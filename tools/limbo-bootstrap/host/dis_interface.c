@@ -127,28 +127,6 @@ static int number(const unsigned char *data, size_t length, int real)
 
 
 /* EN/RU: See dis_interface.h. / См. dis_interface.h. */
-int styxrpc_dis_info_tail(const void *tail, size_t size, size_t *extent)
-{
-    if (!tail || size < STYXRPC_DIS_INFO_TAIL)
-    {
-        return 0;
-    }
-    const unsigned char *bytes = (const unsigned char *)tail + size - STYXRPC_DIS_INFO_TAIL;
-    if (memcmp(bytes + 4, STYXRPC_DIS_INFO_FOOTER, STYXRPC_DIS_INFO_TAIL - 4))
-    {
-        return 0;
-    }
-    uint32_t length = word(bytes);
-    if (length < STYXRPC_DIS_INFO_HEADER || length > STYXRPC_DIS_INFO_LIMIT || !extent)
-    {
-        return -1;
-    }
-    *extent = length;
-    return 1;
-}
-
-
-/* EN/RU: See dis_interface.h. / См. dis_interface.h. */
 int styxrpc_dis_info_next(StyxRpcDisBytes *cursor, StyxRpcDisBytes source, StyxRpcDisSymbol *out)
 {
     if (!cursor || !out)
@@ -167,13 +145,14 @@ int styxrpc_dis_info_next(StyxRpcDisBytes *cursor, StyxRpcDisBytes source, StyxR
     char kind = bytes[0], type = bytes[1];
     size_t name_size = (size_t)bytes[2] * 256U + bytes[3];
     size_t start = word(bytes + 4), decl_size = word(bytes + 8), value_size = word(bytes + 12);
+    uint32_t signature = word(bytes + 16);
     size_t room = cursor->size - STYXRPC_DIS_SYMBOL_HEADER;
     if (!kind || !strchr("ctfve", kind) || !name_size || name_size > STYXRPC_DIS_SYMBOL_NAME ||
         name_size > room || value_size > room - name_size || start > source.size ||
         !decl_size || decl_size > source.size - start ||
         (source.data[start] & 192U) == 128U ||
         (start + decl_size < source.size && (source.data[start + decl_size] & 192U) == 128U) ||
-        (kind != 'c' && type))
+        (kind != 'c' && type) || (kind != 'f' && signature))
     {
         return -1;
     }
@@ -186,7 +165,7 @@ int styxrpc_dis_info_next(StyxRpcDisBytes *cursor, StyxRpcDisBytes source, StyxR
         return -1;
     }
     *out = (StyxRpcDisSymbol){kind, type, {name, name_size}, {source.data + start, decl_size},
-        {value, value_size}};
+        {value, value_size}, signature};
     cursor->data = value + value_size;
     cursor->size = room - name_size - value_size;
     return 1;
@@ -227,21 +206,6 @@ int styxrpc_dis_info_parse(const void *input, size_t size, StyxRpcDisInfo *out)
     }
     *out = info;
     return 1;
-}
-
-
-/* EN/RU: See dis_interface.h. / См. dis_interface.h. */
-int styxrpc_dis_info_image(const void *image, size_t size, StyxRpcDisInfo *out)
-{
-    size_t extent;
-    int found = styxrpc_dis_info_tail(image, size, &extent);
-    if (found <= 0)
-    {
-        return found;
-    }
-    return extent <= size - STYXRPC_DIS_INFO_TAIL &&
-        styxrpc_dis_info_parse((const unsigned char *)image + size - STYXRPC_DIS_INFO_TAIL - extent,
-            extent, out) ? 1 : -1;
 }
 
 

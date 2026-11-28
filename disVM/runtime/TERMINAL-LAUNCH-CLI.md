@@ -417,7 +417,7 @@ disvm --styx-library-serve-fd 3 \
 `PUBLIC.dis` is the name under `/peer/mounted` on the caller.
 `OWNER.dis` is the provider's implementation path, and `NAME` is the
 export name in that image. Compile the owner implementations and caller
-with `limbo -D R` for scoped export type metadata. `scalarowner.dis` is
+with the hosted Limbo compiler, which supplies scoped export type metadata. `scalarowner.dis` is
 the dispatcher built from [scalarowner.b](../limbo/scalarowner.b). Arguments
 after `--` are ordinary VM options followed by the dispatcher image.
 

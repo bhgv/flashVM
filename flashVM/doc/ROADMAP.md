@@ -1,5 +1,28 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1826 — compressed Dis interfaces and Limbo values in AS2
+
+The first hosted 64-bit Dis metadata layout stores public declarations
+and ref field maps in one checked zlib stream. Styx serves the decoded
+description from DisVM live load and FlashVM publication. The fetch
+utility writes Limbo source or a reusable `.module-info` block. Limbo
+clients build from downloaded descriptions and link the remote providers.
+AS2 View adds `nil`, cons chains, tuples, named ADT construction and
+projection. Native channels and calls transfer copied plain value ADTs
+through the checked tuple layout.
+
+Первый формат метаданных хостового 64-битного Dis хранит открытые
+декларации и имена полей ref одним проверяемым потоком zlib. DisVM и
+FlashVM публикуют готовые описания по Styx. Выгрузка даёт исходник Limbo
+или `.module-info`. Клиент собирается по полученному интерфейсу и
+связывается с удалённой реализацией. В AS2 View появились `nil`, списки
+`::`, кортежи, именованные ADT и преобразование полей. Обычный ADT
+передаётся по значению через проверенную раскладку кортежа.
+
+[Формат](../../lib/styxrpc/DIS_INTERFACE.ru.md) ·
+[Выгрузка](../../lib/styxrpc/reference/fetch_interface.ru.md) ·
+[Типы AS2](../../compiler/as2/view/LIMBO-VALUES.ru.md)
+
 ## v0.1825 — compiled Limbo module interfaces
 
 Hosted 64-bit Limbo compilation retains managed call types, ref ADT field
@@ -7,7 +30,7 @@ names and the public `module` declaration by default. A Limbo caller can use
 `include "catalogue.dis"` and the ordinary typed `load`. DisVM and the
 independent C SDK expose `.module-info` on held module directories.
 FlashVM reads that description or inspects an open image, with exact
-named constants and declarations. Older positional images are accepted.
+named constants and declarations.
 The Linux matrix covers local binding, mounted C providers, two DisVMs
 using the live loader, and AS2 over Unix and TCP with both Dis engines.
 
@@ -16,8 +39,8 @@ using the live loader, and AS2 over Unix and TCP with both Dis engines.
 собирается с `include "catalogue.dis"` и связывает модуль через обычный
 `load`. DisVM и независимый SDK C публикуют `.module-info` в удерживаемом
 каталоге. FlashVM читает описание из этого каталога или открытого образа
-и находит объявления и точные константы по имени. Прежние позиционные
-образы поддерживаются. В Linux проверены локальное связывание, провайдер
+и находит объявления и точные константы по имени. В Linux проверены
+локальное связывание, провайдер
 C, живая загрузка между двумя DisVM и AS2 по Unix и TCP, с интерпретатором
 и JIT.
 [DisVM](../../disVM/COMPILED-INTERFACES.ru.md) ·

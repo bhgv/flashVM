@@ -20,13 +20,14 @@ set(host_include "${CMAKE_CURRENT_SOURCE_DIR}/host/include")
 set(sdk_include "${host_include}" "${u}/Linux/arm/include" "${u}/include" "${u}/libinterp")
 
 # Keep legacy modules unchanged; an explicit experimental target matches native cells.
-set(LIMBO_BOOTSTRAP_CELL_BYTES "4" CACHE STRING "Dis target cell bytes: legacy 4 or experimental native 8")
+set(LIMBO_BOOTSTRAP_CELL_BYTES "4" CACHE STRING "Dis target cell bytes: classic 4 or hosted 8")
 set_property(CACHE LIMBO_BOOTSTRAP_CELL_BYTES PROPERTY STRINGS 4 8)
 if(NOT LIMBO_BOOTSTRAP_CELL_BYTES MATCHES "^(4|8)$")
   message(FATAL_ERROR "LIMBO_BOOTSTRAP_CELL_BYTES must be 4 or 8")
 endif()
 # Python is a source-preparation tool only; no Python is deployed with the runtime.
 find_package(PythonInterp 3 REQUIRED)
+find_package(ZLIB REQUIRED)
 set(limbo_ecom "${CMAKE_CURRENT_BINARY_DIR}/prepared-ecom.c")
 execute_process(COMMAND "${PYTHON_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/prepare_ecom.py"
   --source "${u}/limbo/ecom.c" --output "${limbo_ecom}" --cells "${LIMBO_BOOTSTRAP_CELL_BYTES}"
@@ -219,7 +220,7 @@ add_custom_command(OUTPUT "${limbo_lexer}"
 add_executable(limbo-bootstrap
   upstream/limbo/asm.c
   "${limbo_com}"
-  host/styx_export.c host/dis_interface.c host/interface_source.c host/interface_write.c host/interface_include.c
+  host/styx_export.c host/dis_interface.c host/dis_metadata.c host/interface_source.c host/interface_write.c host/interface_include.c
   upstream/limbo/decls.c
   upstream/limbo/dis.c
   upstream/limbo/dis64.c
@@ -242,13 +243,14 @@ add_executable(limbo-bootstrap
 target_include_directories(limbo-bootstrap PRIVATE "${u}/limbo" "${CMAKE_CURRENT_SOURCE_DIR}/host" "${limbo_token_directory}")
 target_compile_definitions(limbo-bootstrap PRIVATE "INCPATH=\"${u}/module\"")
 # Repeat support archives to resolve the old mutually dependent lib9/math helpers.
-target_link_libraries(limbo-bootstrap PRIVATE limbo_bootstrap_bio limbo_bootstrap_support limbo_bootstrap_lib9 limbo_bootstrap_support m)
+target_link_libraries(limbo-bootstrap PRIVATE limbo_bootstrap_bio limbo_bootstrap_support limbo_bootstrap_lib9 limbo_bootstrap_support m ZLIB::ZLIB)
 
 include(CTest)
 if(BUILD_TESTING)
   # FindPython3 starts at CMake 3.12; retain standalone 3.10 builds.
   if(CMAKE_VERSION VERSION_LESS "3.12")
     find_package(PythonInterp 3 REQUIRED)
+find_package(ZLIB REQUIRED)
     set(Python3_EXECUTABLE "${PYTHON_EXECUTABLE}")
     set(Python3_Interpreter_FOUND "${PYTHONINTERP_FOUND}")
   else()

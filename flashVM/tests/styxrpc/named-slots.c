@@ -6,6 +6,7 @@
 #include "flashvm/property.h"
 #include "flashvm/styxrpc_module.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 static const char shape[] = "(r[i]r[i])"; /* Equal types at two distinct argument positions. */
@@ -87,20 +88,32 @@ static int check_alias(FVM_Context *context, FVM_GCRootScope *roots, FVM_Value *
 static int offline_description(FVM_Context *context, FVM_GCRootScope *roots)
 {
     static const char declaration[] = "Local: module { };\n"; /* Bounded fixture declaration. */
-    static const unsigned char header[] = "DIM1\0\0\0\023\0\005Local"; /* Name and 19 source bytes. */
-    static const unsigned char tail[] = "\0\0\0\042DISINFO1"; /* Metadata extent 34 bytes. */
-    unsigned char image[sizeof(header) + sizeof(declaration) + sizeof(tail) - 3];
+    static const unsigned char raw[] = "DIM1\0\0\0\023\0\005Local" "Local: module { };\n"; /* Test declaration. */
+    unsigned char image[256];
+    StyxRpcDisBytes packed = {0};
+    StyxRpcDisBytes empty = {0};
+    StyxRpcDisBytes description = {raw, sizeof(raw) - 1};
     FVM_Value info, name, source;
-    memcpy(image, header, sizeof(header) - 1);
-    memcpy(image + sizeof(header) - 1, declaration, sizeof(declaration) - 1);
-    memcpy(image + sizeof(header) + sizeof(declaration) - 2, tail, sizeof(tail) - 1);
-    if (fvm_styxrpc_dis_info(context, image, sizeof(image), &info) != FVM_OK ||
+    if (!styxrpc_dis_metadata_pack(empty, description, &packed) || packed.size > sizeof(image) - STYXRPC_DIS_INFO_TAIL)
+    {
+        free((void *)packed.data);
+        return 0;
+    }
+    size_t length = packed.size;
+    memcpy(image, packed.data, length);
+    free((void *)packed.data);
+    image[length] = 0;
+    image[length + 1] = 0;
+    image[length + 2] = 0;
+    image[length + 3] = (unsigned char)length;
+    memcpy(image + length + 4, STYXRPC_DIS_INFO_FOOTER, STYXRPC_DIS_INFO_TAIL - 4);
+    if (fvm_styxrpc_dis_info(context, image, length + STYXRPC_DIS_INFO_TAIL, &info) != FVM_OK ||
         info.type != FVM_VALUE_OBJECT || fvm_gc_roots_add(roots, &info) != FVM_OK)
     {
         return 0;
     }
-    image[0] = 'X'; /* The held snapshot must survive modification of caller storage. */
-    return fvm_styxrpc_dis_info(context, image, sizeof(image), &name) == FVM_INVALID_ARGUMENT &&
+    image[STYXRPC_DIS_METADATA_HEADER] ^= 1; /* The held snapshot outlives corrupt caller storage. */
+    return fvm_styxrpc_dis_info(context, image, length + STYXRPC_DIS_INFO_TAIL, &name) == FVM_INVALID_ARGUMENT &&
         fvm_styxrpc_dis_info(context, image, STYXRPC_DIS_INFO_TAIL - 1, &name) == FVM_OK &&
         name.type == FVM_VALUE_UNDEFINED && fvm_object_get(context, info.object, "name", &name) == FVM_OK &&
         name.type == FVM_VALUE_STRING && fvm_value_string_size(&name) == 5 && !memcmp(name.string, "Local", 5) &&

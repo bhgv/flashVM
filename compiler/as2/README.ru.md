@@ -1,6 +1,6 @@
 # AS2
 
-Версия 0.5.0. [English](README.md).
+Версия 0.6.0. [English](README.md).
 
 Независимый проект компилятора на C99. Общий [фронтенд Coco/R](frontend/README.ru.md)
 теперь используется [исполняемым backend отображения](view/README.ru.md): библиотека
@@ -54,3 +54,5 @@ Coco/R сбрасываются перед каждым вызовом. Коор
 [Подробные примеры](examples/README.ru.md).
 
 [Лексический профиль 0.6.0](../LEXICAL_PROFILE.ru.md).
+
+[Типы и значения Limbo в AS2](view/LIMBO-VALUES.ru.md).

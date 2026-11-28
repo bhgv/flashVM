@@ -15,7 +15,7 @@ init()
 {
     sys := load Sys Sys->PATH;
     target := load Dynamicset "/peer/mounted/dynamic.dis";
-    if (sys->open("expect-legacy-dynamic-refusal", Sys->OREAD) != nil) {
+    if (sys->open("expect-unshaped-dynamic-refusal", Sys->OREAD) != nil) {
         if (target != nil) {
             raise "dynamic export linked without compiled import types";
         }

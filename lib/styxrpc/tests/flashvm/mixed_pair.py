@@ -80,7 +80,7 @@ def main():
         if name == "live-stage":
             (directory / "live/.var").mkdir(parents=True)
             (directory / "live-stage-gate").write_bytes(b"0")
-            compile_image(args, directory, tests / "live-stage_library.b", "stage-library.dis", legacy=True)
+            compile_image(args, directory, tests / "live-stage_library.b", "stage-library.dis")
         if name == "named-adt":
             compile_image(args, directory, tests / "live-stage_library.b", "named-adt-library.dis")
         if name == "cancel-dis-call":
@@ -167,7 +167,7 @@ def main():
                          "live-dis_reuse.as", "live-dis_closed.as", "live-dis_cancel.as"),
             "live-values": ("live-values_calls.as",),
             "live-stage": ("live-stage_calls.as", "live-stage_mixed.as", "live-stage_values.as", "live-stage_stale.as"),
-            "named-adt": ("named-adt_calls.as", "named-adt_graph.as", "named-adt_info.as"),
+            "named-adt": ("named-adt_calls.as", "named-adt_graph.as", "named-adt_info.as", "limbo-types_calls.as"),
             "result-channels": ("result-channels_compose.as", "result-channels_buffered.as",
                                 "result-channels_meeting.as", "result-channels_retired.as"),
             "cancel-dis-call": ("cancel-dis-call_worker.as",),

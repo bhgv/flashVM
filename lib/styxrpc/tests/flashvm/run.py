@@ -13,10 +13,10 @@ from movie_assets import movie, prepare as prepare_movies, push, terminal_movie
 
 # EN: Compile a source with resolved imports/exports and return the image path.
 # RU: Собрать исходник с типами импортов/экспортов и вернуть путь образа.
-def compile_image(args, directory, source, image, *, legacy=False):
+def compile_image(args, directory, source, image):
     target = directory / image
     subprocess.run(
-        [args.limbo, *(("-D", "LG") if legacy else ()), "-I", args.source / "upstream/module",
+        [args.limbo, "-I", args.source / "upstream/module",
          "-I", args.source / "module", "-I", source.parent, "-o", target, source],
         check=True, timeout=15,
     )
@@ -49,6 +49,8 @@ def listener_port(output, timeout=10):
         if not selector.select(timeout):
             raise RuntimeError("native Styx listener did not announce its port")
         line = output.readline().strip()
+    if isinstance(line, bytes):
+        line = line.decode("ascii")
     prefix = "styx listening "
     port = line.removeprefix(prefix)
     if port == line or not port.isdecimal() or not 1 <= int(port) <= 65535:

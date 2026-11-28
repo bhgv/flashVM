@@ -14,7 +14,7 @@ init()
 {
     sys := load Sys Sys->PATH;
     target := load Compiledref "/peer/mounted/compiled-ref.dis";
-    if (sys->open("expect-legacy-compiled-ref-refusal", Sys->OREAD) != nil) {
+    if (sys->open("expect-unshaped-compiled-ref-refusal", Sys->OREAD) != nil) {
         if (target != nil) {
             raise "schema-selected ref accepted an untyped import";
         }

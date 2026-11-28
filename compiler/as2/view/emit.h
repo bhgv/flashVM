@@ -4,6 +4,7 @@
  */
 #ifndef AS2_VIEW_EMIT_H
 #define AS2_VIEW_EMIT_H
+#include <stddef.h>
 
 #define AS2_TARGET_GLOBAL 0  /* No member suffix on the assignment target. */
 #define AS2_TARGET_NAMED 1   /* A literal name following a dot. */
@@ -44,8 +45,6 @@ void emit_property(void);
 /* EN: Capture the LHS owner before parsing a computed key.
  * RU: Захватить владельца левой части до разбора вычисляемого ключа. */
 void emit_owner(void);
-/* Emit a named global read and push its SSA identity on the bounded expression stack. */
-void emit_global(void);
 
 /* EN: Push the namespace and the named owner for a reference capture.
  * RU: Поместить пространство каналов и именованного владельца для захвата ссылки. */
@@ -82,4 +81,42 @@ void emit_not(void);
 void emit_binary(int operation);
 /* EN/RU: Commit the assignment using kind. / Выпустить присваивание с видом цели kind. */
 void emit_assign(int kind);
+
+#define AS2_LIMBO_SHAPE_BYTES 46U /* One type before a channel's outer parentheses. */
+
+
+/* EN: One compiler-owned encoded type without a surrounding argument list.
+ * RU: Один закодированный тип без внешнего списка аргументов. */
+typedef struct As2LimboType
+{
+    char bytes[AS2_LIMBO_SHAPE_BYTES + 1]; /* Counted and NUL-terminated shape. */
+    size_t size;                         /* Initialized bytes excluding the NUL. */
+} As2LimboType;
+
+/* EN/RU: Look at the next word or punctuation / Посмотреть следующее слово или знак. */
+int emit_word_ahead(const char *word);
+int emit_type_ahead(void);
+int emit_adt_ahead(void);
+
+/* EN/RU: Emit nil, grouping, tuple and cons chain / Записать nil, группу, кортеж или цепочку ::. */
+void emit_nil(void);
+void emit_tuple(unsigned count);
+void emit_cons(unsigned count);
+void emit_read_binding(const char *key);
+
+/* EN/RU: Construct and emit one checked wire type / Построить и записать проверенный тип. */
+void emit_type_char(As2LimboType *type, char token);
+void emit_type_name(As2LimboType *type, int reference);
+void emit_type_prefix(As2LimboType *type);
+void emit_type_of(void);
+void emit_type_literal(const As2LimboType *type);
+
+/* EN/RU: Record and apply ADT fields / Записать и применить поля ADT. */
+void emit_adt_begin(void);
+void emit_adt_field(void);
+void emit_adt_field_type(const As2LimboType *type);
+void emit_adt_end(void);
+void emit_adt_construct(const char *key, unsigned count);
+int emit_adt_conversion_ahead(const char *key);
+void emit_adt_convert(const char *key, const char *operation);
 #endif

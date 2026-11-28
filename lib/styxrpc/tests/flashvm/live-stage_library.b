@@ -25,7 +25,27 @@ Library: module {
     revise: fn(entry: ref Bundle): (ref Bundle, ref Width);
     WideMin: con big "-9223372036854775808"; # Reflect the exact value in C, Limbo and AS2.
     Sun: con "☀"; # Keep compiler metadata and the exported ABI independent.
+    Packet: adt {
+        sequence: int;
+        text: string;
+        missing: string;
+    };
+    carry: fn(input: chan of Packet): Packet;
 };
+
+
+# EN: Receive two native ADTs by value and return one with a changed field.
+# RU: Принять два нативных ADT по значению и вернуть один с изменённым полем.
+carry(input: chan of Packet): Packet
+{
+    first := <-input;
+    second := <-input;
+    if (first.sequence != 8 || first.text != "other word" || first.missing != nil ||
+        second.sequence != 17 || second.text != "native" || second.missing != nil) {
+        raise "incorrect typed ADT input";
+    }
+    return Packet(first.sequence + 1, first.text, nil);
+}
 
 
 # EN: Verify list order and native tuple heads, preserving the empty/nil list.

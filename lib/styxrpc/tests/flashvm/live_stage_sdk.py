@@ -4,6 +4,7 @@
 import argparse
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import zlib
 
 from run import compile_image, exchange
 
@@ -28,14 +29,19 @@ def main():
             lambda fd: [args.runtime, "--styx-library-serve-fd", fd, *options, "--", "--native-spawn", mode, dispatcher],
             lambda fd: [args.driver, fd, "methods"], "PASS independent C SDK and native DisVM", tcp=args.tcp)
         named = compile_image(args, directory, fixtures / "live-stage_library.b", "named-adt-library.dis")
-        corrupt = bytearray(named.read_bytes())
-        signature = corrupt.rindex(b"RN1\n") + len(b"RN1\n")
-        corrupt[signature] ^= 1
-        (directory / "bad-field-names.dis").write_bytes(corrupt)
-        corrupt = bytearray(named.read_bytes())
-        start = len(corrupt) - 12 - int.from_bytes(corrupt[-12:-8], "big")
-        corrupt[start] ^= 1
-        (directory / "bad-module-info.dis").write_bytes(corrupt)
+        compiled = named.read_bytes()
+        end = len(compiled) - 12
+        start = end - int.from_bytes(compiled[-12:-8], "big")
+        lengths = compiled[start:start + 8]
+        expanded = zlib.decompress(compiled[start + 8:end])
+        fields = int.from_bytes(lengths[:4], "big")
+        if compiled[-8:] != b"DISMETA1" or not expanded.startswith(b"RN1\n") or expanded[fields:fields + 4] != b"DIM1":
+            raise RuntimeError("compiled declaration and field names are absent")
+        for name, offset in (("bad-field-names.dis", 4), ("bad-module-info.dis", fields)):
+            corrupt = bytearray(expanded)
+            corrupt[offset] ^= 1
+            packed = lengths + zlib.compress(corrupt)
+            (directory / name).write_bytes(compiled[:start] + packed + len(packed).to_bytes(4, "big") + compiled[-8:])
         replacement = directory / "replacement.b"
         original = (fixtures / "live-stage_library.b").read_text(encoding="utf-8")
         replacement.write_text(original.replace('WideMin: con big "-9223372036854775808"',

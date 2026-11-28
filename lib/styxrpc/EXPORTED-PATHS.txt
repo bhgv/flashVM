@@ -9,6 +9,7 @@ lib/styxrpc/protocol/call_record.h
 lib/styxrpc/protocol/call_scope.c
 lib/styxrpc/protocol/call_scope.h
 lib/styxrpc/protocol/dis_interface.c
+lib/styxrpc/protocol/dis_metadata.c
 lib/styxrpc/protocol/flashvm/utf8.h
 lib/styxrpc/protocol/indexed_variable.c
 lib/styxrpc/protocol/load_profile.c

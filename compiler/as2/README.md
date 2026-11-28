@@ -1,6 +1,6 @@
 # AS2
 
-Version 0.5.0. [Русский](README.ru.md).
+Version 0.6.0. [Русский](README.ru.md).
 
 Independent C99 compiler project. The shared [Coco/R syntax frontend](frontend/README.md)
 now feeds the [executable display backend](view/README.md): CLI and library emit FIR,
@@ -53,3 +53,5 @@ are C99.
 [Detailed examples](examples/README.md).
 
 [Lexical profile 0.6.0](../LEXICAL_PROFILE.md).
+
+[Limbo types and values in AS2](view/LIMBO-VALUES.md).

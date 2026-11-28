@@ -72,6 +72,8 @@ with stable playback controls.
 
 ## Build
 
+Build with zlib headers and library for the Dis metadata codec. Hosted builds install [`styxrpc-fetch-interface`](reference/fetch_interface.md).
+
 Install [libunibus](../libunibus/README.md) first. The core is C99 and links
 `Unibus::wire`. It uses application-owned memory. The optional hosted device
 example also needs [Styx](../styx/README.md) with `Styx::phy_server`.
@@ -108,7 +110,7 @@ callback runs synchronously when a complete request arrives.
 
 ## Managed calls and launch
 
-The managed API accepts strings, arrays and tuples using the existing Dis shape grammar. For supported flat signatures, the callback selects changed ref arguments by bit mask. Return `STYXRPC_MORE` from begin to complete later, and route clunk or disconnect to close. Compile Limbo callers with `-D RG` to retain resolved import types.
+The managed API accepts strings, arrays and tuples using the existing Dis shape grammar. For supported flat signatures, the callback selects changed ref arguments by bit mask. Return `STYXRPC_MORE` from begin to complete later, and route clunk or disconnect to close. The hosted Limbo compiler retains resolved import types by default.
 
 Enable `STYXRPC_HOSTED` for `StyxRpc::launch`. The native client drives the current **one-shot** raw-profile launch service over Styx. Delivery and exit status are separate observations. The portable core continues to need only `Unibus::wire`.
 

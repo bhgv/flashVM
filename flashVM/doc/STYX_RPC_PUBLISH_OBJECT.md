@@ -1,6 +1,6 @@
 # styxrpc.publishObject
 
-[Русский](STYX_RPC_PUBLISH_OBJECT.ru.md) · [Player](STYX_RPC_PLAYER.md) · [Implementation](../src/styxrpc/player_services.c)
+[Русский](STYX_RPC_PUBLISH_OBJECT.ru.md) · [Player](STYX_RPC_PLAYER.md) · [Implementation](../src/styxrpc/player_services.c#L157)
 
 ```actionscript
 receiver.total = 41;
@@ -40,3 +40,6 @@ with project tools and exercises two independent queues, a scalar call and
 live receiver data.
 
 A sole channel result may return an owner endpoint. A composite result supplies queue descriptors at its `c[…]` positions. [Composite result and owner endpoint](STYX_RPC_RESULT_CHANNELS.md).
+
+
+Pass a description Object after `receiver` and before the descriptors to publish it as `mounted/<name>/.module-info`. Obtain it from [`file.moduleInfo()`](STYX_RPC_FILE_MODULEINFO.md) or [`vfs.moduleInfo(proxy)`](STYX_RPC_VFS_MODULEINFO.md). The player checks declared export names and compiled function signatures and retains an independent copy. The call descriptors still select the exports. A peer can save the description and include it in a Limbo client.

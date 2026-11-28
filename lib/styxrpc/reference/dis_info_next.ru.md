@@ -1,6 +1,6 @@
 # styxrpc_dis_info_next
 
-[English](dis_info_next.md) · [Обзор](../DIS_INTERFACE.ru.md) · [Объявление](../include/styxrpc/dis_interface.h#L83) · [Реализация](../protocol/dis_interface.c)
+[English](dis_info_next.md) · [Обзор](../DIS_INTERFACE.ru.md) · [Объявление](../include/styxrpc/dis_interface.h#L104) · [Реализация](../protocol/dis_interface.c#L130)
 
 ```c
 #include <styxrpc/dis_interface.h>

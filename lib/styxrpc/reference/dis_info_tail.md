@@ -1,6 +1,6 @@
 # styxrpc_dis_info_tail
 
-[Русский](dis_info_tail.ru.md) · [Guide](../DIS_INTERFACE.md) · [Declaration](../include/styxrpc/dis_interface.h#L64) · [Implementation](../protocol/dis_interface.c)
+[Русский](dis_info_tail.ru.md) · [Guide](../DIS_INTERFACE.md) · [Declaration](../include/styxrpc/dis_interface.h#L70) · [Implementation](../protocol/dis_metadata.c#L122)
 
 ```c
 #include <styxrpc/dis_interface.h>
@@ -12,7 +12,7 @@ Link `StyxRpc::rpc`.
 
 ## Parameters
 
-`tail` points to at least the final 12 bytes of an image, or to the whole image. `size` is the number of available bytes. On success `extent` receives the number of bytes preceding the footer that belong to the description.
+`tail` points to at least the final 12 bytes of an image, or to the whole image. `size` is the number of available bytes. On success `extent` receives the total stored size of the compressed block preceding the footer.
 
 ## Result and lifetime
 

@@ -23,10 +23,9 @@ def main():
             ('\tlinestack[bstack].line = lineno;', '\tif(interface_inputs[bstack]){\n'
              '\t\tyyerror("a compiled module declaration cannot include another file");\n'
              '\t\treturn;\n\t}\n\tlinestack[bstack].line = lineno;'),
-            ('\tbins[bstack] = b;', '\tinterface_inputs[bstack] = b != nil && strlen(file->name) >= 4 &&\n'
-             '\t\t!strcmp(file->name + strlen(file->name) - 4, ".dis");\n\tbins[bstack] = b;'),
+            ('\tbins[bstack] = b;', '\tinterface_inputs[bstack] = b != nil && limbo_interface_path(file->name);\n\tbins[bstack] = b;'),
             ('return Bopen(buf, OREAD);', 'return limbo_interface_include(buf);'),
-            ('\tc = getrune(); /* ehg:', '\tinterface_offset = IBY2WD == 8 && !debug[\'L\'] ? Boffset(bin) : -1;\n'
+            ('\tc = getrune(); /* ehg:', '\tinterface_offset = IBY2WD == 8 ? Boffset(bin) : -1;\n'
              '\tc = getrune(); /* ehg:'),
             ('\tlasttok = t;\n', '\tif(t >= 0 && interface_offset >= 0){\n'
              '\t\tlimbo_interface_token(bin, t, interface_offset, Boffset(bin), &yylval.tok.src);\n\t}\n\tlasttok = t;\n'),

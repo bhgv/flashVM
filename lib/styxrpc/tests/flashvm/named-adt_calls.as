@@ -3,11 +3,15 @@
 // RU: Проверка именованных аргументов ADT, обратной записи и объектов результата.
 
 
-// EN: Use the ordinary Object constructor through View's member-call form.
-// RU: Вызвать обычный конструктор Object синтаксисом метода из View.
+Box: adt {
+    value: big;
+};
+
+
+// EN: Construct the named ref argument from an ADT declaration in AS.
+// RU: Построить именованный аргумент ref по декларации ADT в AS.
 function proveNamed(proxy) {
-    var box = _global.Object();
-    box.value = "-9223372036854775808";
+    var box = Box("-9223372036854775808");
     var input = vfs.localChannel("i", 1);
     var sent = input.trySend(7);
     var result = proxy.combine(box, input);

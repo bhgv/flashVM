@@ -29,3 +29,7 @@ Here `Catalogue`, `add` and `Step` come from the [exact public declaration](../l
 Load [`Styxmodule`](module/styxmodule.m) and [initialize it](module/STYXMODULE-INIT.md) before using mounted paths. The live service receives one relative image path on the request fid. [`Held.description`](module/STYXMODULE-HELD-DESCRIPTION.md) copies the exact generation's public interface. Keep the request alive through the last typed call. [`Held.close`](module/STYXMODULE-HELD-CLOSE.md) retires the generation. The snapshot remains readable locally.
 
 A descriptor can name types beyond the implemented RPC profiles. Names are available for inspection. Typed remote calls still require supported argument and return types and the provider's advertised signatures. [Shared Styx format and C APIs](../lib/styxrpc/DIS_INTERFACE.md)
+
+## Use an interface from another VM
+
+Save `.module-info` with [`styxrpc-fetch-interface`](../lib/styxrpc/reference/fetch_interface.md), or use [`Styxmodule.readinfo`](module/STYXMODULE-READINFO.md) in an already mounted session. For a human-readable listing omit `--binary`. For compilation save the block with `--binary` and use `include "catalogue.module-info";`. The saved file gives the compiler constant names, types and signatures, and `load Catalogue path` binds the implementation at the selected path. [Example with an AS provider](../lib/styxrpc/examples/disvm/embedded-interface/README.md)

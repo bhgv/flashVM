@@ -1,6 +1,6 @@
 # Необязательные имена полей ADT у модуля Styx RPC
 
-[English](REF_NAMES.md) · [Именованная привязка FlashVM](https://github.com/bhgv/flashVM/blob/master/flashVM/doc/STYX_RPC_NAMED_ADT.ru.md) · [Метаданные компилятора](https://github.com/bhgv/flashVM/blob/master/tools/limbo-bootstrap/STYX-TYPE-TABLE.ru.md#имена-полей-adt)
+[English](REF_NAMES.md) · [Именованная привязка FlashVM](https://github.com/bhgv/flashVM/blob/master/flashVM/doc/STYX_RPC_NAMED_ADT.ru.md) · [Метаданные компилятора](https://github.com/bhgv/flashVM/blob/master/tools/limbo-bootstrap/STYX-TYPE-TABLE.ru.md#сжатые-метаданные)
 
 Файл `.ref-names` содержит имена полей позиционных типов `r[...]` из `.interface` того же удерживаемого каталога. Провайдер может опустить файл или опубликовать карты для части методов. Если у метода есть карта, она покрывает все позиции ref в его схемах аргументов и результата. Номера позиций и сигнатуры задаёт компилятор. Запросы, результаты, дельты и сообщения каналов сохраняют прежний формат.
 
@@ -26,3 +26,7 @@
 C-провайдер может присоединить совместимые с компилятором метаданные к инициализированному графовому или канальному модулю через [`styxrpc_graph_module_ref_names`](reference/graph_module_ref_names.ru.md). Соберите провайдер со `StyxRpc::serve` и удерживайте неизменяемые байты до уничтожения сервера. Перед публикацией модуль сверяет записи со своим профилем. Пересоберите потребителей, которые выделяют публичные структуры графовых или канальных модулей, с обновлёнными заголовками.
 
 В `StyxRpc::rpc` доступны [открытие](reference/ref_names_open.ru.md), [перебор записей](reference/ref_names_next.ru.md), [проверка схемы](reference/ref_names_shape.ru.md), [сверка с профилем](reference/ref_names_profile.ru.md) и [сравнение позиций](reference/ref_names_same.ru.md). [Проверенный пример C](examples/disvm/live_stage_client.c) · [Провайдер и проверки повреждённых метаданных](tests/ref_names.c)
+
+## Сжатие в образе Dis
+
+Компилятор сжимает таблицу вместе с открытой декларацией одним потоком zlib. Живой модуль публикует проверенную таблицу отдельным файлом Styx для чтения. [Формат образа и протокола](DIS_INTERFACE.ru.md)

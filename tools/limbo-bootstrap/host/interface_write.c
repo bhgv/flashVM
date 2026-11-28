@@ -160,6 +160,7 @@ static int symbol(Description *description, const Decl *decl, const LimboSourceM
     put_word(bytes + 4, field->offset);
     put_word(bytes + 8, field->size);
     put_word(bytes + 12, value.size);
+    put_word(bytes + 16, kind == 'f' ? sign((Decl *)decl) : 0);
     memcpy(bytes + STYXRPC_DIS_SYMBOL_HEADER, name, length);
     if (value.size)
     {
@@ -237,14 +238,14 @@ static int members(Description *description, const Decl *module)
 
 
 /* EN/RU: See interface_source.h. / См. interface_source.h. */
-void limbo_interface_write(const Decl *module)
+StyxRpcDisBytes limbo_interface_build(const Decl *module)
 {
     const LimboInterfaceSource *block = limbo_interface_source(module);
     size_t length = strlen(module->sym->name);
     if (!block || !length || length > STYXRPC_DIS_INFO_NAME ||
         block->source.size > STYXRPC_DIS_INFO_LIMIT - STYXRPC_DIS_INFO_HEADER - length)
     {
-        return;
+        return (StyxRpcDisBytes){0};
     }
     unsigned char *bytes = malloc(STYXRPC_DIS_INFO_LIMIT);
     if (!bytes)
@@ -261,19 +262,9 @@ void limbo_interface_write(const Decl *module)
     StyxRpcDisInfo info;
     if (members(&description, module) && styxrpc_dis_info_parse(bytes, description.used, &info))
     {
-        if (Bwrite(bout, bytes, description.used) != description.used)
-        {
-            fatal("cannot write Dis module interface");
-        }
-        disword(description.used);
-        if (Bwrite(bout, STYXRPC_DIS_INFO_FOOTER, STYXRPC_DIS_INFO_TAIL - 4) != STYXRPC_DIS_INFO_TAIL - 4)
-        {
-            fatal("cannot write Dis interface footer");
-        }
+        return (StyxRpcDisBytes){bytes, description.used};
     }
-    else
-    {
-        warn(module->src.start, "Dis interface metadata exceeds the supported format");
-    }
+    warn(module->src.start, "Dis interface metadata exceeds the supported format");
     free(bytes);
+    return (StyxRpcDisBytes){0};
 }

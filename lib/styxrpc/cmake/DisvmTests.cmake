@@ -52,6 +52,11 @@ if(STYXRPC_FLASHVM_TOOLS)
     endforeach()
 endif()
 
+set(embedded_player_args)
+if(STYXRPC_FLASHVM_TOOLS)
+    list(APPEND embedded_player_args --player "${STYXRPC_FLASHVM_PLAYER}" ${tool_args})
+endif()
+
 foreach(mode IN ITEMS interpreter jit)
     set(mode_args)
     if(mode STREQUAL "jit")
@@ -71,7 +76,7 @@ foreach(mode IN ITEMS interpreter jit)
         add_test(NAME "${test_name}"
             COMMAND "${disvm_command}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/flashvm/dis_interface.py" ${disvm_common}
                 --source "${STYXRPC_DISVM_SOURCE}" --device "$<TARGET_FILE:styxrpc-embedded-interface-device>"
-                ${mode_args} ${transport_args})
+                --fetch "$<TARGET_FILE:styxrpc-fetch-interface>" ${embedded_player_args} ${mode_args} ${transport_args})
         set_tests_properties("${test_name}" PROPERTIES TIMEOUT 45)
         set(test_name "styxrpc-disvm-live-stage-sdk-${mode}-${transport}")
         add_test(NAME "${test_name}"

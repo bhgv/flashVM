@@ -1,6 +1,6 @@
 # Optional ADT field names on a Styx RPC module
 
-[Русский](REF_NAMES.ru.md) · [FlashVM named binding](https://github.com/bhgv/flashVM/blob/master/flashVM/doc/STYX_RPC_NAMED_ADT.md) · [Compiled metadata](https://github.com/bhgv/flashVM/blob/master/tools/limbo-bootstrap/STYX-TYPE-TABLE.md#named-adt-fields)
+[Русский](REF_NAMES.ru.md) · [FlashVM named binding](https://github.com/bhgv/flashVM/blob/master/flashVM/doc/STYX_RPC_NAMED_ADT.md) · [Compiled metadata](https://github.com/bhgv/flashVM/blob/master/tools/limbo-bootstrap/STYX-TYPE-TABLE.md#compressed-metadata)
 
 The optional read-only `.ref-names` file describes the field names of the positional `r[...]` types in the same held directory's `.interface`. A provider can omit this file or publish a subset of its methods. Once a method has a map, the map covers every reference occurrence in that method's declared argument and result shapes. The compiler's type positions and signatures remain authoritative. Field names do not enter the request, result, update or channel records.
 
@@ -26,3 +26,7 @@ A consumer reads and verifies the optional file with [`styxrpc_module_ref_names_
 A C provider can attach compiler-compatible metadata to an initialized graph or channel module with [`styxrpc_graph_module_ref_names`](reference/graph_module_ref_names.md). Build the provider with `StyxRpc::serve`. The application supplies immutable bytes. Keep them alive through server destruction. The module checks every entry against its compiled profile before enabling the file. Rebuild consumers that allocate the public graph or channel module structs with the updated headers.
 
 The portable codec in `StyxRpc::rpc` also supports [open](reference/ref_names_open.md), [entry iteration](reference/ref_names_next.md), [shape checking](reference/ref_names_shape.md), [profile checking](reference/ref_names_profile.md) and [site comparison](reference/ref_names_same.md). [Verified C example](examples/disvm/live_stage_client.c) · [C provider and malformed-metadata fixture](tests/ref_names.c)
+
+## Compiled metadata
+
+The compiler stores this table with the public declaration in one zlib stream. The live module presents the verified table as a separate read-only Styx file. [Image and protocol layout](DIS_INTERFACE.md)

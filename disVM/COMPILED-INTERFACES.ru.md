@@ -29,3 +29,7 @@ if (catalogue != nil) {
 Загрузите [`Styxmodule`](module/styxmodule.m) и [инициализируйте](module/STYXMODULE-INIT.ru.md) его перед работой со смонтированными путями. Живая служба получает один относительный путь образа по fid запроса. [`Held.description`](module/STYXMODULE-HELD-DESCRIPTION.ru.md) копирует интерфейс точного поколения. Удерживайте запрос до конца последнего типизированного вызова. [`Held.close`](module/STYXMODULE-HELD-CLOSE.ru.md) освобождает поколение. Снимок остаётся доступен локально.
 
 Декларация может содержать типы за пределами действующих профилей RPC. Их имена доступны для чтения. Для типизированного удалённого вызова нужны поддерживаемые типы и сигнатура, опубликованная провайдером. [Общий формат Styx и API C](../lib/styxrpc/DIS_INTERFACE.ru.md)
+
+## Интерфейс из другой VM
+
+Сохраните `.module-info` через [`styxrpc-fetch-interface`](../lib/styxrpc/reference/fetch_interface.ru.md) или через [`Styxmodule.readinfo`](module/STYXMODULE-READINFO.ru.md) в уже смонтированной сессии. Для чтения человеком команда выводит текст без `--binary`. Для компиляции сохраните блок через `--binary` и используйте `include "catalogue.module-info";`. Этот файл даёт компилятору имена констант, типы и сигнатуры, а `load Catalogue path` связывает реализацию по выбранному пути. [Пример с AS-провайдером](../lib/styxrpc/examples/disvm/embedded-interface/README.ru.md)

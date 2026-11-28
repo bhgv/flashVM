@@ -44,8 +44,13 @@ const LimboInterfaceSource *limbo_interface_source(const Decl *module);
 Biobuf *limbo_interface_include(char *path);
 
 
-/* EN: Emit the description of the checked module at the end of its Dis image.
- * RU: Добавить описание проверенного модуля в конец его образа Dis. */
-void limbo_interface_write(const Decl *module);
+/* EN: Classify an include as text, a Dis image (1), or a description file (2).
+ * RU: Отличить текст, образ Dis (1) или файл описания (2). */
+int limbo_interface_path(const char *path);
+
+
+/* EN: Return owned description bytes for free, or empty if unavailable.
+ * RU: Вернуть собственные байты описания для free либо пустой результат. */
+StyxRpcDisBytes limbo_interface_build(const Decl *module);
 
 #endif

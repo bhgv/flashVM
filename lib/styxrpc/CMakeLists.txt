@@ -7,6 +7,7 @@ include(CTest)
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 find_package(Unibus CONFIG REQUIRED)
+find_package(ZLIB REQUIRED)
 option(STYXRPC_HOSTED "Build the Styx launch and virtual tree adapters" OFF)
 option(STYXRPC_EXAMPLES "Build the hosted Styx callback device" OFF)
 set(STYXRPC_DISVM_SOURCE "" CACHE PATH "DisVM source directory for integration tests")
@@ -16,10 +17,10 @@ set(STYXRPC_FLASHVM_PLAYER "" CACHE FILEPATH "Installed-equivalent flashvm_styx_
 set(STYXRPC_FLASHVM_TOOLS "" CACHE PATH "FlashVM tool build root containing as2/, fir/ and linker/ for compiled pair tests")
 set(STYXRPC_FLASHVM_WINDOW_PLAYER "" CACHE FILEPATH "SDL2-enabled flashvm_styx_player for paired presentation tests")
 add_library(styxrpc STATIC src/rpc.c src/managed.c src/value_codec.c src/graph.c src/hybrid.c src/channel.c src/channel_route.c src/channel_remap.c src/channel_call.c src/channel_fid.c src/channel_scheduler.c src/interface.c src/vfs.c src/message_port.c src/exchange.c src/named_channel_path.c src/named_cell_wire.c src/node_service.c src/unibus_terminal.c protocol/call_record.c protocol/call_scope.c
-    protocol/load_profile.c protocol/dis_interface.c protocol/ref_names.c protocol/ref_pair_record.c protocol/scalar_record.c
+    protocol/load_profile.c protocol/dis_interface.c protocol/dis_metadata.c protocol/ref_names.c protocol/ref_pair_record.c protocol/scalar_record.c
     protocol/scalar_verify.c protocol/tuple_record.c protocol/utf8.c protocol/variable_file.c protocol/variable_ref.c protocol/module_ref.c protocol/indexed_variable.c
     vendor/hybrid/table.c)
-target_link_libraries(styxrpc PUBLIC Unibus::wire)
+target_link_libraries(styxrpc PUBLIC Unibus::wire PRIVATE ZLIB::ZLIB)
 target_include_directories(styxrpc PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
     "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>" PRIVATE protocol include/styxrpc vendor/hybrid)
 set_target_properties(styxrpc PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED YES C_EXTENSIONS NO EXPORT_NAME rpc)
@@ -46,6 +47,10 @@ if(STYXRPC_HOSTED OR STYXRPC_EXAMPLES)
     target_link_libraries(styxrpc_serve PUBLIC StyxRpc::rpc Styx::phy_server Threads::Threads PRIVATE Styx::client)
     set_target_properties(styxrpc_serve PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED YES EXPORT_NAME serve)
     add_library(StyxRpc::serve ALIAS styxrpc_serve)
+    add_executable(styxrpc-fetch-interface src/fetch_interface.c)
+    target_link_libraries(styxrpc-fetch-interface PRIVATE StyxRpc::launch StyxRpc::serve Styx::bidir)
+    set_target_properties(styxrpc-fetch-interface PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED YES)
+    install(TARGETS styxrpc-fetch-interface RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
     list(APPEND styxrpc_targets styxrpc_launch styxrpc_serve)
 endif()
 if(STYXRPC_EXAMPLES)

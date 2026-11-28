@@ -45,12 +45,12 @@ def peer(binary, directory, image, mode, carrier, owner, calls, disconnect, moun
         "tuple": ("tuple.dis", "tuple-owner.dis", "transform"),
         "ref": ("ref.dis", "ref-owner.dis", "revise"),
         "list": ("blend.dis", "blend-owner.dis", "blend"),
-        "legacy-import": ("blend.dis", "blend-owner.dis", "blend"),
+        "unshaped-import": ("blend.dis", "blend-owner.dis", "blend"),
         "import-shape-mismatch": ("blend.dis", "blend-owner.dis", "blend"),
         "refpair": ("refpair.dis", "refpair-owner.dis", "exchange"),
         "load-mismatch": ("blend.dis", "blend-scalar-owner.dis", "blend"),
     }
-    if mounted in ("list", "legacy-import", "import-shape-mismatch"):
+    if mounted in ("list", "unshaped-import", "import-shape-mismatch"):
         env["DVM_TEST_SCALAR_COMPILED_TYPES"] = "1"
     if mounted in loaded_exports:
         publication, implementation, export = loaded_exports[mounted]
@@ -59,9 +59,9 @@ def peer(binary, directory, image, mode, carrier, owner, calls, disconnect, moun
         env["DVM_TEST_SCALAR_LOAD_EXPORT"] = export
     if mounted in ("loaded-set", "loaded-set-reject"):
         env["DVM_TEST_SCALAR_LOADED_SET"] = "reject" if mounted.endswith("reject") else "accept"
-    if mounted in ("dynamic", "legacy-dynamic"):
+    if mounted in ("dynamic", "unshaped-dynamic"):
         env["DVM_TEST_SCALAR_LOADED_SET"] = "dynamic"
-    if mounted in ("compiled-ref", "legacy-compiled-ref"):
+    if mounted in ("compiled-ref", "unshaped-compiled-ref"):
         env["DVM_TEST_SCALAR_LOADED_SET"] = "compiled-ref"
     if mounted in ("scoped-calls", "unbound-scoped-calls"):
         env["DVM_TEST_SCALAR_LOADED_SET"] = "scoped-calls"
@@ -130,13 +130,13 @@ def exchange(binary, owner, caller, mode, marker, calls=1, disconnect=False, mou
                  "ref": "ref.dis", "list": "blend.dis", "refpair": "refpair.dis", "load-mismatch": "wrong-profile.dis"}.get(mounted, "mounted.dis" if mounted else "client.dis")
         if mounted in ("loaded-set", "loaded-set-reject"):
             image = "set.dis"
-        if mounted == "legacy-import":
-            image = "legacy-import.dis"
+        if mounted == "unshaped-import":
+            image = "unshaped-import.dis"
         if mounted == "import-shape-mismatch":
             image = "mismatched-import.dis"
-        if mounted in ("dynamic", "legacy-dynamic"):
-            image = "legacy-dynamic.dis" if mounted == "legacy-dynamic" else "dynamic.dis"
-        if mounted in ("compiled-ref", "legacy-compiled-ref"):
+        if mounted in ("dynamic", "unshaped-dynamic"):
+            image = "unshaped-dynamic.dis" if mounted == "unshaped-dynamic" else "dynamic.dis"
+        if mounted in ("compiled-ref", "unshaped-compiled-ref"):
             image = mounted + ".dis"
         scope_result = None
         if mounted in ("scoped-calls", "unbound-scoped-calls"):
@@ -170,7 +170,7 @@ def exchange(binary, owner, caller, mode, marker, calls=1, disconnect=False, mou
 # RU: Записать тестовый образ с изменённым типом или несовпадающей сигнатурой импорта.
 def mismatch_import_shape(source, target, change_signature=False):
     image = bytearray(source.read_bytes())
-    index = image.rindex(b"STYXCS2!") + 8
+    index = image.rindex(b"STYX64!\n") + 8
     while image[index:index+4] != b"\xff" * 4:
         index += 10 + image[index+8] + image[index+9]
     index += 4
@@ -186,13 +186,13 @@ def mismatch_import_shape(source, target, change_signature=False):
                 image[index+15] = ord("b")
             matches += 1
         index += 14 + args + result
-    if matches != 1 or index + 4 != len(image):
+    if matches != 1:
         raise RuntimeError("no exact compiled Blend import shape to mutate")
     target.write_bytes(image)
 
 
-# EN: Exercise default managed metadata and the explicit legacy image switch.
-# RU: Проверить метаданные по умолчанию и явное включение старого формата.
+# EN: Check the managed shapes and compressed interface of a hosted build.
+# RU: Проверить управляемые формы и сжатый интерфейс хостового образа.
 def managed_metadata(runtime, compiler, directory):
     source = directory / "managed-types.b"
     image = directory / "managed-types.dis"
@@ -215,15 +215,10 @@ shapes(text: string, cells: array of ref Cell): (string, array of ref Cell)
 """
     )
     options = ["-o", str(image), str(source)]
-    run([str(compiler), "-D", "L", *options], directory)
-    plain = image.read_bytes()
-    marker = b"STYXCS1!"
-    if b"(sa[r[sa[y]]])" in plain[plain.rindex(marker):] or plain.endswith(b"DISINFO1"):
-        raise RuntimeError("legacy output retained new metadata")
     run([str(compiler), *options], directory)
     compiled = image.read_bytes()
-    trailer = compiled[compiled.rindex(b"STYXCS3!"):]
-    if b"(sa[r[sa[y]]])((sa[r[sa[y]]]))" not in trailer or not compiled.endswith(b"DISINFO1"):
+    trailer = compiled[compiled.rindex(b"STYX64!\n"):]
+    if b"(sa[r[sa[y]]])((sa[r[sa[y]]]))" not in trailer or not compiled.endswith(b"DISMETA1"):
         raise RuntimeError("compiler omitted the managed export shape")
     run([str(runtime), "--no-jit", image.name], directory)
 
@@ -275,25 +270,25 @@ def main():
             (owner, example / "privatevalue.b", "privatevalue.dis"),
             (caller, example / "privatevalue.b", "privatevalue.dis"),
         ):
-            run([str(compiler), "-D", "L", "-I", str(disvm / "upstream/module"), "-I", str(disvm / "module"),
+            run([str(compiler), "-I", str(disvm / "upstream/module"), "-I", str(disvm / "module"),
                  "-I", str(example), "-o", str(folder / output), str(source)], work)
         (owner / "scoped-extra-owner.dis").write_bytes((owner / "scoped-calls-owner.dis").read_bytes())
-        # Exercise the old profile with the exact pre-table prefix of the same compiler image.
-        # Проверить старый профиль на точном префиксе образа до таблицы.
-        legacy_owner = owner / "blend-scalar-owner.dis"
-        legacy_image = legacy_owner.read_bytes()
-        legacy_owner.write_bytes(legacy_image[:legacy_image.rindex(b"STYXCS1!")])
+        # Exercise scalar binding after removing the optional type data from the fixture.
+        # Проверить связывание скаляра после удаления необязательных типов из тестового образа.
+        unshaped_owner = owner / "blend-scalar-owner.dis"
+        unshaped_image = unshaped_owner.read_bytes()
+        unshaped_owner.write_bytes(unshaped_image[:unshaped_image.rindex(b"STYX64!\n")])
         corrupted = bytearray((owner / "blend-owner.dis").read_bytes())
-        trailer = corrupted.rindex(b"STYXCS1!")
+        trailer = corrupted.rindex(b"STYX64!\n")
         corrupted[trailer + 12] ^= 1
         (caller / "invalid-shape.dis").write_bytes(corrupted)
         mismatch_import_shape(caller / "blend.dis", caller / "mismatched-import.dis")
         client = (caller / "blend.dis").read_bytes()
-        (caller / "legacy-import.dis").write_bytes(client[:client.rindex(b"STYXCS2!")])
+        (caller / "unshaped-import.dis").write_bytes(client[:client.rindex(b"STYX64!\n")])
         dynamic = (caller / "dynamic.dis").read_bytes()
-        (caller / "legacy-dynamic.dis").write_bytes(dynamic[:dynamic.rindex(b"STYXCS2!")])
+        (caller / "unshaped-dynamic.dis").write_bytes(dynamic[:dynamic.rindex(b"STYX64!\n")])
         ref_client = (caller / "compiled-ref.dis").read_bytes()
-        (caller / "legacy-compiled-ref.dis").write_bytes(ref_client[:ref_client.rindex(b"STYXCS2!")])
+        (caller / "unshaped-compiled-ref.dis").write_bytes(ref_client[:ref_client.rindex(b"STYX64!\n")])
         invalid_import = caller / "invalid-import.dis"
         mismatch_import_shape(caller / "blend.dis", invalid_import, change_signature=True)
         refused = subprocess.run([str(runtime), "--no-jit", invalid_import.name], cwd=caller,
@@ -325,7 +320,7 @@ def main():
             exchange(binary, owner, caller, mode, "PASS mounted original ref Dis", calls=0, mounted="ref")
             exchange(binary, owner, caller, mode, "PASS mounted original argument list Dis", calls=0, mounted="list")
             exchange(binary, owner, caller, mode, "PASS mounted original argument list Dis", calls=0,
-                     mounted="legacy-import")
+                     mounted="unshaped-import")
             shape_refusal = caller / "expect-import-shape-refusal"
             shape_refusal.touch()
             try:
@@ -361,20 +356,20 @@ def main():
                          calls=0, mounted="unbound-scoped-calls")
             finally:
                 unbound.unlink()
-            legacy_ref = caller / "expect-legacy-compiled-ref-refusal"
-            legacy_ref.touch()
+            unshaped_ref = caller / "expect-unshaped-compiled-ref-refusal"
+            unshaped_ref.touch()
             try:
                 exchange(binary, owner, caller, mode, "PASS compiled ref requires local import types",
-                         calls=0, mounted="legacy-compiled-ref")
+                         calls=0, mounted="unshaped-compiled-ref")
             finally:
-                legacy_ref.unlink()
-            legacy_refusal = caller / "expect-legacy-dynamic-refusal"
-            legacy_refusal.touch()
+                unshaped_ref.unlink()
+            unshaped_refusal = caller / "expect-unshaped-dynamic-refusal"
+            unshaped_refusal.touch()
             try:
                 exchange(binary, owner, caller, mode, "PASS dynamic export requires compiled import types",
-                         calls=0, mounted="legacy-dynamic")
+                         calls=0, mounted="unshaped-dynamic")
             finally:
-                legacy_refusal.unlink()
+                unshaped_refusal.unlink()
             flag.unlink(missing_ok=True)
             exchange(binary, owner, caller, mode, "PASS owner-local Styx Compute sequence", calls=0)
             disconnect = caller / "expect-disconnect"

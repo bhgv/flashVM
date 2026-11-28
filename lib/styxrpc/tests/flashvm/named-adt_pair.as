@@ -15,13 +15,16 @@ function onEnterFrame() {
         var fileClosed = file.close();
         var calls = _root.proveNamed(proxy);
         var graph = _root.proveNamedGraph(proxy);
+        var types = _root.proveTypes(proxy);
         var moduleClosed = os.unload(proxy);
         if (fileClosed) {
             if (moduleClosed) {
                 if (_root.proveDescription(source, held)) {
                     if (!calls.indexOf("-9223372036854775801|43|-9223372036854775801|true|-9223372036854775801|44|true|")) {
                         if (!graph.indexOf("1|22|103|23|77|19|5|83|83|untouched|")) {
-                            var done = vfs.mkdir("/named-adt-done");
+                            if (types) {
+                                var done = vfs.mkdir("/named-adt-done");
+                            }
                         }
                     }
                 }

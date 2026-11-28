@@ -178,6 +178,7 @@ static int emit_arg(int previous, int operand)
 
 
 #include "emit_binding.inc"
+#include "emit_lim_types.inc"
 
 
 /* Lower a decimal literal after exact int32 range admission, independent of host long. */
@@ -377,6 +378,8 @@ int as2_view_compile(const void *bytes,
     failed = 0;
     detached_method = 0;
     asinc_locals_count = 0;
+    limbo_adts_count = 0;
+    limbo_adt = NULL;
     active = diagnostic;
     Custom_Error = diagnostic_callback;
     view_parser_reset();

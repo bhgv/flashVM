@@ -63,19 +63,17 @@ static int add(void *state, int64_t input, int64_t *result)
  * RU: Скопировать проверенные метаданные в подготовленный независимый модуль. */
 static int attach_description(StyxRpcModule *module, const char *path)
 {
-    size_t size = 0, extent;
+    size_t size = 0;
     unsigned char *image = read_image(path, &size);
     StyxRpcDisInfo info;
     StyxRpcDisSymbol step;
-    int good = image && styxrpc_dis_info_image(image, size, &info) == 1 &&
+    StyxRpcDisBytes bytes = {0};
+    int good = image && styxrpc_dis_info_image(image, size, &bytes) == 1 &&
+        styxrpc_dis_info_parse(bytes.data, bytes.size, &info) &&
         styxrpc_dis_info_find(&info, "Step", 4, &step) && step.value_type == 'i' &&
         step.value.size == 2 && !memcmp(step.value.data, "42", 2) &&
-        styxrpc_dis_info_tail(image, size, &extent) == 1;
-    if (good)
-    {
-        StyxRpcDisBytes bytes = {image + size - STYXRPC_DIS_INFO_TAIL - extent, extent};
-        good = styxrpc_module_set_info(module, bytes) == STYXRPC_OK;
-    }
+        styxrpc_module_set_info(module, bytes) == STYXRPC_OK;
+    free((void *)bytes.data);
     free(image); /* The module already owns its description after the copy. */
     return good;
 }

@@ -117,3 +117,7 @@ python3 lib/styxrpc/tests/flashvm/live_stage_sdk.py \
 Перед проверкой живых полей клиент удерживает отдельное поколение Dis и по `.ref-names` сверяет `value` и `width` в двух позициях `touch`. [Чтение метаданных](../../reference/module_ref_names_at_until.ru.md)
 
 При успехе выводятся `PASS independent C SDK and native DisVM`, `PASS DisVM observed C SDK writes` и `PASS Dis application completed`. SDK сверяет ответ с арендой и выдаёт ссылки на записи в буфере вызывающего. Приложение готовит и применяет свои подтверждённые обновления до повторного использования буфера. [Хостовый API](../../reference/live_open_until.ru.md) работает без VM, когда другая сторона публикует те же файлы.
+
+## Значения Limbo в коде AS2
+
+Обработчик [со списком, кортежем и именованным ADT](../../tests/flashvm/limbo-types_calls.as) передаёт два значения по `chan of Packet` и восстанавливает поля из результата. Точные объявления `Packet` и `carry` находятся в [реализации Limbo](../../tests/flashvm/live-stage_library.b). Второй обработчик создаёт `Box(...)` для `ref Box` и проверяет обратную запись. [Синтаксис и API AS2](https://github.com/bhgv/flashVM/blob/master/compiler/as2/view/LIMBO-VALUES.ru.md)

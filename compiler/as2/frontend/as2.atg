@@ -258,7 +258,7 @@ static int LabelAhead(void)
         }
         else
         {
-            return ch == ':'; /* Only the next non-comment byte decides. */
+            return ch == ':' && S_CurrentCh(pos + 1) != ':'; /* Cons is an expression. */
         }
     }
 }
@@ -327,6 +327,69 @@ static int EventHandlerAhead(void)
         else if (ch == ')' && !--depth)
             return S_CurrentCh(EventTrivia(pos + 1)) == '{';
     }
+}
+
+
+/* EN: Recognize contextual Limbo syntax through the ordinary identifier scanner.
+ * RU: Распознать контекстный синтаксис Limbo штатным сканером идентификаторов. */
+static int LimboWord(const char *word)
+{
+    return IdentifierEqual(S_NextPos, S_NextLen, word);
+}
+
+
+/* EN: Choose a field-only ADT declaration after a source label.
+ * RU: Выбрать декларацию ADT с полями после исходной метки. */
+static int LimboAdtAhead(void)
+{
+    return LimboWord("adt") && S_CurrentCh(EventTrivia(S_NextPos + S_NextLen)) == '{';
+}
+
+
+/* EN: Select a Limbo type expression when collection syntax needs it.
+ * Ordinary limbo calls with regular AS arguments use the normal expression parser.
+ * RU: Выбрать тип Limbo при синтаксисе коллекций. Вызовы limbo с обычными
+ * аргументами AS разбираются стандартным правилом. */
+static int LimboShapeAhead(void)
+{
+    if (!LimboWord("limbo"))
+    {
+        return 0;
+    }
+    long at = EventTrivia(S_NextPos + S_NextLen);
+    if (S_CurrentCh(at) != '(')
+    {
+        return 0;
+    }
+    unsigned depth = 1;
+    for (++at; depth; ++at)
+    {
+        at = EventTrivia(at);
+        int ch = S_CurrentCh(at);
+        if (ch == '(' || ch == ')')
+        {
+            depth = ch == '(' ? depth + 1 : depth - 1;
+        }
+        else if (ch != ',')
+        {
+            long first = at;
+            while ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
+                   (ch >= '0' && ch <= '9') || ch == '_')
+            {
+                ch = S_CurrentCh(++at);
+            }
+            if (at == first)
+            {
+                return 0;
+            }
+            if (at - first == 2 && S_CurrentCh(first) == 'o' && S_CurrentCh(first + 1) == 'f')
+            {
+                return 1;
+            }
+            --at;
+        }
+    }
+    return 0;
 }
 
 /* NoIn applies only to an unparenthesized for initializer. Parentheses and
@@ -661,7 +724,7 @@ PRODUCTIONS
         IF(AsincAhead()) AsincStatement
         | IF(Sym == identSym && EventHandlerAhead()) EventHandler
         | IF(Sym == identSym && LabelAhead()) Identifier ":"
-        Statement
+          ( IF(LimboAdtAhead()) LimboAdt | Statement )
         | IF(Sym == LbraceSym) Block
         | ";"
         | "var" Variables Terminator
@@ -693,6 +756,30 @@ PRODUCTIONS
         Terminator
         | "with" "(" Expression ")" Statement
         | Expression Terminator
+    )
+                                                                        (. as2_syntax_leave(); .)
+  .
+
+  /* EN: A public field-only record with a type per field.
+   * RU: Декларация записи с типом каждого её поля. */
+  LimboAdt =
+    Identifier "{"
+    Identifier ":" LimboType ";"
+    { Identifier ":" LimboType ";" }
+    "}" ";"
+  .
+
+  /* EN: Read a bounded Limbo-shaped type, preserving normal AS identifiers.
+   * RU: Прочитать ограниченный тип Limbo, сохраняя обычные идентификаторы AS. */
+  LimboType =
+                                                                        (. as2_syntax_enter(); .)
+    (
+        IF(LimboWord("list") || LimboWord("array") || LimboWord("chan"))
+        Identifier                                                        (. if (!LimboWord("of")) { SemError(1106); } .)
+        Identifier LimboType
+        | IF(LimboWord("ref")) Identifier Identifier
+        | Identifier
+        | "(" LimboType "," LimboType { "," LimboType } ")"
     )
                                                                         (. as2_syntax_leave(); .)
   .
@@ -958,15 +1045,21 @@ PRODUCTIONS
 
   /* Сдвиги; сложение и вычитание разбираются до выполнения сдвига. */
   Shift =
-    Additive
+    LimboCons
     {
         (
             "<<"
             | ">>"
             | ">>>"
         )
-        Additive
+        LimboCons
     }
+  .
+
+  /* EN: The View emitter groups these cons operands from right to left.
+   * RU: Эмиттер View группирует операнды :: справа налево. */
+  LimboCons =
+    Additive { "::" Additive }
   .
 
   /* Сложение/вычитание: повторение — левая ассоциативность, Product — сильнее. */
@@ -1088,6 +1181,7 @@ PRODUCTIONS
                                                                         (. as2_syntax_enter(); .)
     (
         IF(AsincAhead()) AsincExpression
+        | IF(LimboShapeAhead()) Identifier "(" LimboType ")"
         | Identifier
         | number
         | hexnum

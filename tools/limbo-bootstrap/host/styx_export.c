@@ -9,7 +9,6 @@
 #define SHAPE_MAX 48U /* Shape bytes excluding NUL, consistent with hosted Dis. */
 #define TABLE_MAX 65536U /* Limit for each section, including its final marker. */
 #define DEPTH_MAX 6U /* Per-value bound on nested compiler types. */
-#define REF_NAMES_LIMIT 32768U /* Maximum optional metadata section including its marker. */
 #define REF_NAMES_METHOD 8192U /* Upper bound for one argument and result name map. */
 #define REF_NAMES_RESULT 128U /* Base offset for result sites. */
 #define REF_NAMES_MARKER "RN1\n" /* Shared Styx metadata version. */
@@ -112,14 +111,6 @@ static void collect_names(Shape *shape, const Type *type)
 }
 
 
-/* EN: New hosted images retain the managed shape grammar by default.
- * RU: Новые хостовые образы по умолчанию сохраняют управляемую грамматику типов. */
-static int managed_types(void)
-{
-    return !debug['L'] || debug['G'];
-}
-
-
 /* EN: Serialize a supported resolved type with bounded recursion.
  * RU: Записать поддерживаемый разрешённый тип с ограниченной вложенностью. */
 static int shape_type(Shape *shape, const Type *type, unsigned depth)
@@ -139,32 +130,42 @@ static int shape_type(Shape *shape, const Type *type, unsigned depth)
     case Treal:
         return token(shape, 'f');
     case Tstring:
-        return managed_types() && token(shape, 's');
+        return token(shape, 's');
     case Tarray:
-        return managed_types() && token(shape, 'a') && token(shape, '[') &&
+        return token(shape, 'a') && token(shape, '[') &&
             shape_type(shape, type->tof, depth + 1) && token(shape, ']');
     case Tlist:
-        return managed_types() && token(shape, 'l') && token(shape, '[') &&
+        return token(shape, 'l') && token(shape, '[') &&
             shape_type(shape, type->tof, depth + 1) && token(shape, ']');
     case Tchan:
-        return managed_types() && token(shape, 'c') && token(shape, '[') &&
+        return token(shape, 'c') && token(shape, '[') &&
             shape_type(shape, type->tof, depth + 1) && token(shape, ']');
+    case Tadt:
+        if (type->tags || type->polys)
+        {
+            return 0;
+        }
+        /* EN: A plain value ADT uses the same field layout as a tuple.
+         * RU: Обычный ADT-значение использует раскладку полей кортежа. */
+        /* fall through */
     case Ttuple:
         if (!token(shape, '('))
         {
             return 0;
         }
+        size_t first = shape->size;
         for (const Decl *field = type->ids; field; field = field->next)
         {
-            if (!shape_type(shape, field->ty, depth + 1))
+            if ((type->kind == Ttuple || field->store == Dfield) &&
+                !shape_type(shape, field->ty, depth + 1))
             {
                 return 0;
             }
         }
-        return token(shape, ')');
+        return shape->size > first && token(shape, ')');
     case Tref:
         type = type->tof;
-        if (managed_types() && table_handle(type))
+        if (table_handle(type))
         {
             return token(shape, 'h');
         }
@@ -180,8 +181,7 @@ static int shape_type(Shape *shape, const Type *type, unsigned depth)
         for (const Decl *field = type->ids; field; field = field->next)
         {
             if (field->store == Dfield &&
-                ((!managed_types() && field->ty->kind != Tint && field->ty->kind != Tbig) ||
-                    !shape_type(shape, field->ty, depth + 1)))
+                !shape_type(shape, field->ty, depth + 1))
             {
                 return 0;
             }
@@ -290,12 +290,18 @@ static void write_imports(Decl *ldts)
 }
 
 
-/* EN: Append maps for the exact compiled exports covered by the shape table.
- * RU: Добавить карты для экспортов, представленных в таблице схем. */
-static void write_names(Decl *module)
+/* EN: Build owned name maps for the same ordered exports as the type table.
+ * RU: Собрать собственные карты имён для экспортов из таблицы типов. */
+static StyxRpcDisBytes build_names(Decl *module)
 {
     size_t shapes_size = 4;
     size_t names_size = sizeof(REF_NAMES_MARKER) - 1;
+    unsigned char *bytes = malloc(STYXRPC_DIS_NAMES_LIMIT);
+    if (!bytes)
+    {
+        fatal("cannot allocate Styx field-name maps");
+    }
+    memcpy(bytes, REF_NAMES_MARKER, names_size);
     for (Decl *entry = module->ty->tof->ids; entry; entry = entry->next)
     {
         RefNames names = {0};
@@ -314,24 +320,54 @@ static void write_names(Decl *module)
         const char *name = entry->sym->name;
         size_t length = strlen(name);
         if (!names.size || names.unavailable || !length || length > EXPORT_NAME_LIMIT ||
-            6 + length + 1 + names.size > REF_NAMES_LIMIT - names_size)
+            6 + length + 1 + names.size > STYXRPC_DIS_NAMES_LIMIT - names_size)
         {
             continue;
         }
-        if (names_size == sizeof(REF_NAMES_MARKER) - 1 &&
-            Bwrite(bout, REF_NAMES_MARKER, names_size) != names_size)
-        {
-            fatal("cannot write Styx field names marker");
-        }
-        disword(sign(entry));
-        if (Bputc(bout, names.size >> 8) < 0 || Bputc(bout, names.size & 255U) < 0 ||
-            Bwrite(bout, name, length + 1) != length + 1 ||
-            Bwrite(bout, names.bytes, names.size) != names.size)
-        {
-            fatal("cannot write compiled Styx field names");
-        }
+        unsigned long signature = sign(entry);
+        unsigned char *record = bytes + names_size;
+        record[0] = signature >> 24;
+        record[1] = signature >> 16;
+        record[2] = signature >> 8;
+        record[3] = signature;
+        record[4] = names.size >> 8;
+        record[5] = names.size;
+        memcpy(record + 6, name, length + 1);
+        memcpy(record + 6 + length + 1, names.bytes, names.size);
         names_size += 6 + length + 1 + names.size;
     }
+    if (names_size != sizeof(REF_NAMES_MARKER) - 1)
+    {
+        return (StyxRpcDisBytes){bytes, names_size};
+    }
+    free(bytes);
+    return (StyxRpcDisBytes){0};
+}
+
+
+/* EN: Pack and write the optional metadata after the checked shape tables.
+ * RU: Сжать и записать необязательные метаданные за таблицами форм. */
+static void write_metadata(Decl *module)
+{
+    StyxRpcDisBytes names = build_names(module);
+    StyxRpcDisBytes info = limbo_interface_build(module);
+    if (names.size || info.size)
+    {
+        StyxRpcDisBytes packed;
+        if (!styxrpc_dis_metadata_pack(names, info, &packed) ||
+            Bwrite(bout, (void *)packed.data, packed.size) != packed.size)
+        {
+            fatal("cannot write compressed Dis metadata");
+        }
+        disword(packed.size);
+        if (Bwrite(bout, STYXRPC_DIS_INFO_FOOTER, STYXRPC_DIS_INFO_TAIL - 4) != STYXRPC_DIS_INFO_TAIL - 4)
+        {
+            fatal("cannot write Dis metadata footer");
+        }
+        free((void *)packed.data);
+    }
+    free((void *)names.data);
+    free((void *)info.data);
 }
 
 
@@ -342,27 +378,11 @@ void limbo_styx_export(Decl *module, Decl *ldts)
     {
         return;
     }
-    int named = !debug['L'] || debug['N'];
-    const char *marker = named ? "STYXCS3!" : ldts ? "STYXCS2!" : "STYXCS1!";
-    if (Bwrite(bout, marker, 8) != 8)
+    if (Bwrite(bout, STYXRPC_DIS_TABLE_MAGIC, STYXRPC_DIS_TABLE_MAGIC_SIZE) != STYXRPC_DIS_TABLE_MAGIC_SIZE)
     {
         fatal("cannot write Styx type table");
     }
     write_exports(module);
-    if (ldts)
-    {
-        write_imports(ldts);
-    }
-    else if (named)
-    {
-        disword(0xffffffffUL);
-    }
-    if (named)
-    {
-        write_names(module);
-    }
-    if (!debug['L'])
-    {
-        limbo_interface_write(module);
-    }
+    write_imports(ldts);
+    write_metadata(module);
 }

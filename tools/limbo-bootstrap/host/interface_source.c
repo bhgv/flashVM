@@ -96,7 +96,7 @@ static void member(vlong end)
 /* EN/RU: See interface_source.h. / См. interface_source.h. */
 void limbo_interface_token(Biobuf *input, int token, vlong begin, vlong end, const Src *span)
 {
-    if (IBY2WD != 8 || debug['L'] || token < 0 || begin < 0 || end < begin)
+    if (IBY2WD != 8 || token < 0 || begin < 0 || end < begin)
     {
         return;
     }

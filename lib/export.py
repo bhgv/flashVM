@@ -55,6 +55,7 @@ def files(root):
         yield rpc / (name + ".inc"), root / "lib/styxrpc/protocol" / (name + ".inc")
     for name in ("table.c", "table.h", "relative.h"):
         yield root / "common/table" / name, root / "lib/styxrpc/vendor/hybrid" / name
+    yield root / "tools/limbo-bootstrap/host/dis_metadata.c", root / "lib/styxrpc/protocol/dis_metadata.c"
     yield root / "tools/limbo-bootstrap/host/dis_interface.c", root / "lib/styxrpc/protocol/dis_interface.c"
     yield root / "tools/limbo-bootstrap/host/dis_interface.h", root / "lib/styxrpc/include/styxrpc/dis_interface.h"
     yield rpc / "ref_names.c", root / "lib/styxrpc/protocol/ref_names.c"

@@ -1,6 +1,6 @@
 # styxrpc_dis_info_tail
 
-[English](dis_info_tail.md) · [Обзор](../DIS_INTERFACE.ru.md) · [Объявление](../include/styxrpc/dis_interface.h#L64) · [Реализация](../protocol/dis_interface.c)
+[English](dis_info_tail.md) · [Обзор](../DIS_INTERFACE.ru.md) · [Объявление](../include/styxrpc/dis_interface.h#L70) · [Реализация](../protocol/dis_metadata.c#L122)
 
 ```c
 #include <styxrpc/dis_interface.h>
@@ -12,7 +12,7 @@ int styxrpc_dis_info_tail(const void *tail, size_t size, size_t *extent);
 
 ## Параметры
 
-`tail` указывает на весь образ или как минимум на его последние 12 байт. `size` — длина переданного буфера. При успехе `extent` получает число байт описания перед завершающим блоком.
+`tail` указывает на весь образ или как минимум на его последние 12 байт. `size` — длина переданного буфера. При успехе `extent` получает сохранённый размер сжатой секции перед завершающим блоком.
 
 ## Результат и время жизни
 

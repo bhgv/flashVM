@@ -12,9 +12,9 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки: **0.1825**. [English](README.md).
+Версия разработки: **0.1826**. [English](README.md).
 
-[v0.1825](flashVM/doc/ROADMAP.md#v01825--compiled-limbo-module-interfaces) сохраняет открытый интерфейс Limbo внутри хостового образа Dis. [Связывание в Limbo](disVM/COMPILED-INTERFACES.ru.md) · [Чтение из FlashVM](flashVM/doc/STYX_RPC_MODULE_INFO.ru.md) · [Styx и SDK C](lib/styxrpc/DIS_INTERFACE.ru.md).
+[v0.1826](flashVM/doc/ROADMAP.md#v01826--compressed-dis-interfaces-and-limbo-values-in-as2) сжимает открытые метаданные Dis, передаёт их через Styx и добавляет в AS2 View ADT, кортежи и списки Limbo. [Выгрузка интерфейса](lib/styxrpc/reference/fetch_interface.ru.md) · [Синтаксис AS2](compiler/as2/view/LIMBO-VALUES.ru.md).
 
 [Журнал измеренных замедлений и путей для оптимизации](disVM/runtime/PERFORMANCE-COSTS.md).
 

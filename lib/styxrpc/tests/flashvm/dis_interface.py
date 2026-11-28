@@ -6,11 +6,14 @@ from contextlib import suppress
 from pathlib import Path
 import shutil
 import socket
+import struct
 import subprocess
 from tempfile import TemporaryDirectory
 from threading import Thread
+import zlib
 
-from run import compile_image, exchange, stream_pair, verify_exchange
+from mixed_pair import compile_movie
+from run import compile_image, exchange, listener_port, paired_exchange, stream_pair, verify_exchange
 
 MUX_HEADER = 12  # P9MX v1 header including its little-endian payload length.
 MUX_PAYLOAD = 1024  # Maximum payload of one frame in the selected profile.
@@ -40,7 +43,8 @@ def relay(source, target):
 
 # EN: Exercise the native live service using the same Limbo client and loader.
 # RU: Проверить нативную живую службу тем же клиентом и загрузчиком Limbo.
-def native_exchange(args, mode, owner, client, expected):
+def native_exchange(args, mode, owner, client, expected, image="client.dis"):
+    (owner / "done").unlink(missing_ok=True)
     owner_end, provider = stream_pair(args.tcp)
     client_end, caller = stream_pair(args.tcp)
     with owner_end, provider, client_end, caller:
@@ -55,7 +59,7 @@ def native_exchange(args, mode, owner, client, expected):
                 owner_end.close()
                 try:
                     result = subprocess.run([args.runtime, "--styx-mount-fd", str(client_end.fileno()),
-                                             "--at", "/peer", "--", "--native-spawn", mode, "client.dis"],
+                                             "--at", "/peer", "--", "--native-spawn", mode, image],
                                             cwd=client, pass_fds=(client_end.fileno(),), stdout=subprocess.PIPE,
                                             stderr=subprocess.STDOUT, text=True, timeout=10)
                     client_end.close()
@@ -72,12 +76,117 @@ def native_exchange(args, mode, owner, client, expected):
                 worker.join()
 
 
+# EN: Extract the exact raw metadata and verify the reference zlib stream consumed all input.
+# RU: Извлечь точные метаданные и проверить полное потребление потока zlib.
+def public_description(image):
+    size, footer = struct.unpack(">I8s", image[-12:])
+    if footer != b"DISMETA1":
+        raise RuntimeError("missing compressed metadata footer")
+    packed = image[-12 - size:-12]
+    fields, declaration = struct.unpack(">II", packed[:8])
+    stream = zlib.decompressobj()
+    raw = stream.decompress(packed[8:]) + stream.flush()
+    if (stream.unused_data or not stream.eof or fields + declaration != len(raw) or
+            raw[fields:fields + 4] != b"DIM1" or size + 12 >= len(raw)):
+        raise RuntimeError("invalid or uncompressed example metadata")
+    return raw[fields:]
+
+
+# EN: Save the native Dis owner's exact generation through the installed fetch tool.
+# RU: Сохранить описание точного поколения Dis через штатную команду выгрузки.
+def fetch_native(args, mode, owner, client, expected):
+    (owner / "done").unlink()
+    if args.tcp:
+        with subprocess.Popen([args.fetch, "--listen", "127.0.0.1", "0", "--binary", "--live", "catalogue.dis"],
+                              cwd=client, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as reader:
+            try:
+                port = listener_port(reader.stderr, timeout=5)
+                with subprocess.Popen([args.runtime, "--styx-mount-tcp", "127.0.0.1", port, "--at", "/peer",
+                                       "--live-dis-load", "--", "--native-spawn", mode, "owner.dis"],
+                                      cwd=owner, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as provider:
+                    try:
+                        data, errors = reader.communicate(timeout=10)
+                        if reader.returncode or data != expected:
+                            raise RuntimeError(errors.decode(errors="replace"))
+                        (client / "native.module-info").write_bytes(data)
+                        (owner / "done").write_bytes(b"1")
+                        output, _ = provider.communicate(timeout=7)
+                        if provider.returncode:
+                            raise RuntimeError(output)
+                    finally:
+                        if provider.poll() is None:
+                            provider.kill()
+            finally:
+                if reader.poll() is None:
+                    reader.kill()
+        return
+    caller, server = stream_pair(args.tcp)
+    with caller, server:
+        with subprocess.Popen([args.runtime, "--styx-mount-fd", str(server.fileno()), "--at", "/peer",
+                               "--live-dis-load", "--", "--native-spawn", mode, "owner.dis"],
+                              cwd=owner, pass_fds=(server.fileno(),), stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, text=True) as provider:
+            server.close()
+            try:
+                result = subprocess.run([args.fetch, "--fd", str(caller.fileno()), "--reverse", "--binary",
+                                         "--live", "catalogue.dis"], cwd=client,
+                                        pass_fds=(caller.fileno(),), capture_output=True, timeout=10)
+                if result.returncode or result.stdout != expected:
+                    raise RuntimeError("native Styx metadata differs from the opened image: " +
+                                       result.stderr.decode(errors="replace"))
+                (client / "native.module-info").write_bytes(result.stdout)
+                (owner / "done").write_bytes(b"1")
+                output, _ = provider.communicate(timeout=7)
+                if provider.returncode:
+                    raise RuntimeError(output)
+            finally:
+                if provider.poll() is None:
+                    provider.kill()
+
+
+# EN: Mount a FlashVM provider over the normal paired protocol and save its description.
+# RU: Смонтировать провайдер FlashVM по штатному протоколу и сохранить описание.
+def fetch_flash(args, mode, source, owner, client, expected):
+    shutil.copyfile(owner / "catalogue.dis", client / "catalogue.dis")
+    shutil.copyfile(Path(__file__).with_name("named_movie_upload.b"), client / "named_movie_upload.b")
+    shutil.copyfile(source / "flash-reader.b", client / "flash-reader.b")
+    (client / "flash.module-info").touch()
+    compile_image(args, client, client / "flash-reader.b", "reader.dis")
+    compile_movie(args, client, source / "flash-publish.as", "flash-interface", (source / "flash-increment.as",))
+    for target in ("reader.dis", "recompiled.dis"):
+        paired_exchange(client,
+                        lambda method: [args.player, *method, mode],
+                        lambda method: [args.runtime, *method, "--at", "/peer", "--", "--native-spawn", mode, target],
+                        "PASS FlashVM exported public interface and typed Dis load", tcp=args.tcp)
+        (client / "catalogue.dis").unlink()
+        if (client / "flash.module-info").read_bytes() != expected:
+            raise RuntimeError("FlashVM changed the public description during publication")
+        if target == "reader.dis":
+            body = (client / "flash-reader.b").read_text(encoding="utf-8")
+            (client / "recompiled.b").write_text(
+                body.replace('include "catalogue.dis"', 'include "flash.module-info"'), encoding="utf-8")
+            compile_image(args, client, client / "recompiled.b", "recompiled.dis")
+            shutil.copyfile(owner / "catalogue.dis", client / "catalogue.dis")
+
+
+# EN: Compile a separate client using only a copied description as its target interface.
+# RU: Собрать отдельного клиента, располагающего только копией интерфейса цели.
+def bind_saved(args, mode, owner, client, expected):
+    body = (client / "client.b").read_text(encoding="utf-8")
+    saved = client / "native.b"
+    saved.write_text(body.replace('include "catalogue.dis"', 'include "native.module-info"'), encoding="utf-8")
+    image = compile_image(args, client, saved, "native.dis")
+    native_exchange(args, mode, owner, client, expected, image.name)
+
+
 # EN: Build two separate source trees and verify both runtime bindings.
 # RU: Собрать две отдельные директории и проверить оба связывания.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("source", "runtime", "limbo", "device"):
+    for name in ("source", "runtime", "limbo", "device", "fetch"):
         parser.add_argument("--" + name, required=True, type=lambda path: Path(path).resolve())
+    for name in ("player", "as2", "fir", "fir-opt", "swl"):
+        parser.add_argument("--" + name, type=lambda path: Path(path).resolve())
     parser.add_argument("--jit", action="store_true")
     parser.add_argument("--tcp", action="store_true")
     args = parser.parse_args()
@@ -116,6 +225,16 @@ def main():
                              "--native-spawn", mode, "client.dis"],
                  expected, tcp=args.tcp)
         native_exchange(args, mode, owner, client, expected)
+        description = public_description(catalogue.read_bytes())
+        fetch_native(args, mode, owner, client, description)
+        bind_saved(args, mode, owner, client, expected)
+        source_size, name_size = struct.unpack(">IH", description[4:10])
+        declaration = description[10 + name_size:10 + name_size + source_size].decode("utf-8")
+        exchange(client, lambda fd: [args.device, fd, catalogue],
+                 lambda fd: [args.fetch, "--fd", fd, "--module", "mounted/catalogue.dis"],
+                 declaration, tcp=args.tcp)
+        if args.player:
+            fetch_flash(args, mode, source, owner, client, description)
 
 
 if __name__ == "__main__":

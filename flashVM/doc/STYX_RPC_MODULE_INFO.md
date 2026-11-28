@@ -24,6 +24,7 @@ var unloaded = os.unload(proxy);             // Retire the live proxy after the 
 This example assumes the provider and its description are available. See [`info.symbol(name)`](STYX_RPC_INFO_SYMBOL.md) for missing entries and constant representations. The named methods and constants in the snippet come from [`Catalogue: module`](../../lib/styxrpc/examples/disvm/embedded-interface/catalogue.m). A native DisVM owner runs the compiled code. FlashVM can use a local DisVM companion over a Unix connection or a network peer over Styx TCP. The memory-inspection API also works without a connected companion. All require the FlashVM build option [`FVM_ENABLE_STYXRPC`](../cmake/StyxRpc.cmake).
 
 The declaration documents the public Limbo API. Call admission uses the checked RPC types and signatures. An arbitrary indexed declaration can be read even when the gateway cannot call a method that uses its type. [Shared wire format and C SDK](../../lib/styxrpc/DIS_INTERFACE.md) · [Runnable paired tests](../../lib/styxrpc/examples/disvm/embedded-interface/README.md)
+[Fetch descriptions for compilation and reading](../../lib/styxrpc/reference/fetch_interface.md) · [Limbo types in AS2](../../compiler/as2/view/LIMBO-VALUES.md)
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

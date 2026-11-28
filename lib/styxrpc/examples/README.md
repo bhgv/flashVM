@@ -85,7 +85,7 @@ Expect `PASS one socket, two named Dis modules, reverse .var/.fd/.vfs` in both V
 The `styxrpc-interface` executable prints `device.m` from the device's
 registered shape. The script `examples/disvm/run.py` locates the generator
 next to `--device`, or at `--interface` if provided, and compiles the Limbo
-client with `-D RG`. After `bump`, it checks the changed field and the
+client with the hosted compiler. After `bump`, it checks the changed field and the
 nested object's original identity. Expect
 `PASS Dis load of standalone C device` in both modes.
 

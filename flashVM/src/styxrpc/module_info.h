@@ -12,6 +12,12 @@
 FVM_Result fvm_styxrpc_info_object(FVM_Context *context, StyxRpcDisBytes bytes, FVM_Value *out);
 
 
+/* [GC:] EN: Borrow the checked bytes and parsed views while value remains rooted.
+ * RU: Заимствовать проверенные байты и области, пока value удерживается корнем. */
+StyxRpcDisBytes fvm_styxrpc_info_bytes(FVM_Context *context, const FVM_Value *value,
+    StyxRpcDisInfo *parsed);
+
+
 /* EN: Convert a metadata read failure into the script-facing diagnostic.
  * RU: Преобразовать отказ чтения метаданных в диагностику скрипта. */
 FVM_Result fvm_styxrpc_info_error(FVM_Context *context, StyxRpcStatus status);

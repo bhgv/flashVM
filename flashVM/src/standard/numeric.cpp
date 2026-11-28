@@ -30,6 +30,7 @@
 #include "../core/random.hpp"
 #include "flashvm/standard.h"
 #include "flashvm/property.h"
+#include "limbo_values.hpp"
 #include <cmath>
 #include <limits>
 #include <cstring>
@@ -1000,6 +1001,11 @@ FVM_Result fvm_primitive_activate_loaded(FVM_Context *c)
 /* Map a native numeric callback to its stable serialization identifier. */
 unsigned long fvm_numeric_callback_id(FVM_NativeFunction callback)
 {
+    unsigned long limbo = fvm_limbo_callback_id(callback);
+    if (limbo)
+    {
+        return limbo;
+    }
     if (callback == fvm_builtin_update_after_event)
     {
         return FVM_STAGE_UPDATE_CALLBACK;
@@ -1077,6 +1083,11 @@ unsigned long fvm_numeric_callback_id(FVM_NativeFunction callback)
 /* Restore a native numeric callback from its stable serialization identifier. */
 FVM_NativeFunction fvm_numeric_callback_from_id(unsigned long id)
 {
+    FVM_NativeFunction limbo = fvm_limbo_callback(id);
+    if (limbo)
+    {
+        return limbo;
+    }
     if (id == FVM_STAGE_UPDATE_CALLBACK)
     {
         return fvm_builtin_update_after_event;
@@ -1238,6 +1249,7 @@ extern "C" FVM_Result fvm_standard_install(FVM_Context *c)
                                "setTimeout",
                                "clearTimeout",
                                "updateAfterEvent",
+                               "_limbo",
                                "String",
                                "Object",
                                "Array",
@@ -1568,6 +1580,14 @@ extern "C" FVM_Result fvm_standard_install(FVM_Context *c)
             return result;
         }
         FVM_Object *function_proto = globals["Function"].object->properties["prototype"].object;
+        FVM_Value limbo_namespace;
+        result = fvm_limbo_namespace(c, &limbo_namespace);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        globals["_limbo"] = limbo_namespace;
+        attributes["_limbo"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_PROPERTY_READ_ONLY;
         /* Function.call/apply retain their actual boxing classes in the graph.
          * A restored function can therefore box this without global installation. */
         FVM_Object *boxing = 0;

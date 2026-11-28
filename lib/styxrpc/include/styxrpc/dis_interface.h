@@ -13,11 +13,16 @@ extern "C" {
 
 #define STYXRPC_DIS_INFO_FILE ".module-info"  /* Optional read-only node of a held module. */
 #define STYXRPC_DIS_INFO_MAGIC "DIM1"        /* Module description format version. */
-#define STYXRPC_DIS_INFO_FOOTER "DISINFO1"   /* End marker of an image with a description. */
+#define STYXRPC_DIS_TABLE_MAGIC "STYX64!\n" /* Hosted Dis type table marker. */
+#define STYXRPC_DIS_TABLE_MAGIC_SIZE 8U      /* Byte length before the shape tables. */
+#define STYXRPC_DIS_INFO_FOOTER "DISMETA1"   /* Footer marker of a packed metadata section. */
 #define STYXRPC_DIS_INFO_TAIL 12U            /* Four length bytes followed by the footer. */
 #define STYXRPC_DIS_INFO_LIMIT (256UL * 1024UL) /* Maximum description extent in bytes. */
+#define STYXRPC_DIS_NAMES_LIMIT 32768U       /* Maximum expanded field-name data. */
+#define STYXRPC_DIS_METADATA_HEADER 8U       /* Two expanded lengths before the zlib stream. */
+#define STYXRPC_DIS_METADATA_LIMIT (STYXRPC_DIS_INFO_LIMIT + STYXRPC_DIS_NAMES_LIMIT + 4096U) /* Stored bound. */
 #define STYXRPC_DIS_INFO_HEADER 10U          /* Marker, source length and module-name length. */
-#define STYXRPC_DIS_SYMBOL_HEADER 16U        /* Entry kind, type, name length and three words. */
+#define STYXRPC_DIS_SYMBOL_HEADER 20U        /* Entry kind, type, name length and four words. */
 #define STYXRPC_DIS_INFO_NAME 63U            /* Maximum module name in bytes. */
 #define STYXRPC_DIS_SYMBOL_NAME 255U         /* Maximum qualified symbol name in bytes. */
 #define STYXRPC_DIS_SYMBOL_LIMIT 1024U      /* Maximum indexed declarations. */
@@ -54,6 +59,7 @@ typedef struct StyxRpcDisSymbol
     StyxRpcDisBytes name;      /* Borrowed symbol name, optionally qualified by its ADT. */
     StyxRpcDisBytes source;    /* Borrowed declaration inside the module's source. */
     StyxRpcDisBytes value;     /* Raw string or exact numeric text, by value_type. */
+    uint32_t signature;        /* Compiled Dis signature for kind f, otherwise zero. */
 } StyxRpcDisSymbol;
 
 
@@ -69,11 +75,26 @@ int styxrpc_dis_info_tail(const void *tail, size_t size, size_t *extent);
 int styxrpc_dis_info_parse(const void *bytes, size_t size, StyxRpcDisInfo *out);
 
 
-/* EN: Inspect the footer of image, validating the description in place.
- * Return 1 on success, 0 for a legacy image, or -1 for malformed metadata.
- * RU: Проверить описание на месте по концу образа. Вернуть 1 при успехе,
- * 0 для старого образа либо -1 при повреждении метаданных. */
-int styxrpc_dis_info_image(const void *image, size_t size, StyxRpcDisInfo *out);
+/* EN: Read the public description into owned bytes for free. Return 1 on presence,
+ * 0 and an empty view when absent, or -1 without changing out on failure.
+ * RU: Прочитать описание в собственный буфер для free. Вернуть 1 при наличии,
+ * 0 и пустой результат при отсутствии или -1 без изменения out при отказе. */
+int styxrpc_dis_info_image(const void *image, size_t size, StyxRpcDisBytes *out);
+
+
+/* EN: Compress borrowed fields and description together. Output owns bytes for free.
+ * RU: Сжать заимствованные поля и описание вместе. Выход владеет байтами для free. */
+int styxrpc_dis_metadata_pack(StyxRpcDisBytes fields, StyxRpcDisBytes info, StyxRpcDisBytes *out);
+
+
+/* EN: Expand one bounded section to an owned buffer. fields receives the prefix size.
+ * RU: Распаковать одну ограниченную секцию. fields получает длину префикса полей. */
+int styxrpc_dis_metadata_unpack(const void *data, size_t size, StyxRpcDisBytes *out, size_t *fields);
+
+
+/* EN: Decode and retain just the optional public description from a borrowed section.
+ * RU: Декодировать и удержать только описание из заимствованной секции. */
+int styxrpc_dis_info_section(const void *data, size_t size, StyxRpcDisBytes *out);
 
 
 /* EN: Read the next member, advancing cursor. Return 1, 0 at EOF, or -1 on error.

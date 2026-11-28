@@ -1,6 +1,6 @@
 # info.symbol(name)
 
-[English](STYX_RPC_INFO_SYMBOL.md) · [Реализация](../src/styxrpc/module_info.c#L109) · [Обзор](STYX_RPC_MODULE_INFO.ru.md)
+[English](STYX_RPC_INFO_SYMBOL.md) · [Реализация](../src/styxrpc/module_info.c#L128) · [Обзор](STYX_RPC_MODULE_INFO.ru.md)
 
 ## Синтаксис и параметры
 
@@ -12,7 +12,7 @@ info.symbol(name)
 
 ## Результат и ошибки
 
-Для отсутствующего имени возвращается `undefined`. У найденного Object есть `kind` (`constant`, `type`, `function`, `variable` или `exception`), `declaration` (исходник Limbo), `encoding` (`i`, `b`, `y`, `f`, `s` или пустая String) и `value`. Если скаляр отсутствует, `value` равен `undefined`. `int`, `byte` и конечный `real` возвращаются как Number. `big` возвращается как Number в диапазоне безопасных целых ±9007199254740991 и как десятичная String за его пределами. `string` возвращается как String с длиной. Для составного имени `declaration` может содержать весь ADT.
+Для отсутствующего имени возвращается `undefined`. У найденного Object есть `kind` (`constant`, `type`, `function`, `variable` или `exception`), `declaration` (исходник Limbo), `encoding` (`i`, `b`, `y`, `f`, `s` или пустая String) и `value`. Если скаляр отсутствует, `value` равен `undefined`. `int`, `byte` и конечный `real` возвращаются как Number. `big` возвращается как Number в диапазоне безопасных целых ±9007199254740991 и как десятичная String за его пределами. `string` возвращается как String с длиной. У функции также есть точная беззнаковая 32-битная `signature` как Number. Для составного имени `declaration` может содержать весь ADT.
 
 ## Время жизни и ожидание
 

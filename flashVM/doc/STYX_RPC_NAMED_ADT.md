@@ -15,7 +15,7 @@ Box: adt {
 combine: fn(box: ref Box, input: chan of int): (ref Box, chan of big);
 ```
 
-Build the library with the hosted 64-bit Limbo bootstrap. The field names are retained by default. Mount the peer using [live Dis loading](STYX_RPC_LIVE_DIS.md). The load verifies the module before making `combine` callable. [Compiler metadata](../../tools/limbo-bootstrap/STYX-TYPE-TABLE.md#named-adt-fields)
+Build the library with the hosted 64-bit Limbo bootstrap. The field names are retained by default. Mount the peer using [live Dis loading](STYX_RPC_LIVE_DIS.md). The load verifies the module before making `combine` callable. [Compiler metadata](../../tools/limbo-bootstrap/STYX-TYPE-TABLE.md#compressed-metadata)
 
 ```actionscript
 var file = vfs.open("/named-adt-library.dis"); // Capture the Dis image.

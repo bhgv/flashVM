@@ -2,13 +2,16 @@
 # EN: Upload a project-compiled fixture through the paired player's control files.
 # RU: Загрузить собранный средствами проекта SWF через управляющие файлы плеера.
 
+MaxPairedSwf: con big 131072; # Bound the staged upload while allowing the typed example.
+
+
 # EN: Upload the compiled SWF to the paired player's control endpoint and start it.
 # RU: Загрузить собранный SWF в точку управления плеера и запустить его.
 start(path: string)
 {
     fd := sys->open(path, Sys->OREAD);
     (ok, info) := sys->stat(path);
-    if (fd == nil || ok < 0 || info.length <= big 0 || info.length > big 65535) {
+    if (fd == nil || ok < 0 || info.length <= big 0 || info.length > MaxPairedSwf) {
         raise "cannot size named SWF";
     }
     n := int info.length;

@@ -1,35 +1,35 @@
 # styxrpc_dis_info_image
 
-[English](dis_info_image.md) · [Обзор](../DIS_INTERFACE.ru.md) · [Объявление](../include/styxrpc/dis_interface.h#L76) · [Реализация](../protocol/dis_interface.c)
+[English](dis_info_image.md) · [Объявление](../include/styxrpc/dis_interface.h#L82) · [Реализация](../protocol/dis_metadata.c#L171) · [Формат](../DIS_INTERFACE.ru.md)
 
 ```c
 #include <styxrpc/dis_interface.h>
+#include <stdlib.h>
 
-int styxrpc_dis_info_image(const void *image, size_t size, StyxRpcDisInfo *out);
+int styxrpc_dis_info_image(const void *image, size_t size, StyxRpcDisBytes *out);
 ```
 
-Подключение `StyxRpc::rpc`.
+Подключите `StyxRpc::rpc`.
 
 ## Параметры
 
-`image` — неизменяемый буфер образа, `size` — длина в байтах. `out` получает заимствованные области. Функция находит завершающий блок и проверяет его описание. Уже извлечённый блок можно проверить через `styxrpc_dis_info_parse`.
+`image` — читаемый буфер образа. `size` — точное число байтов, `out` доступен для записи. Перед выдачей копии завершающая секция проверяется, распаковывается и разбирается.
 
 ## Результат и время жизни
 
-Возвращает 1 при наличии описания, 0 при отсутствии распознанного блока (в том числе при null или коротком входе) или −1 для ошибочного блока или отсутствующего `out` при наличии метаданных. Выход доступен при 1. Команды и сигнатуры образа отдельно проверяет загрузчик Dis.
-
-Доступ к памяти выполняется без ввода-вывода и выделения. Не изменяйте буфер одновременно с вызовом.
+Возвращает 1 и собственные байты для `free`, 0 и пустую область при отсутствии декларации или −1 при повреждении, ошибке выходного аргумента или выделения памяти. При отказе `out` сохраняется. Образ можно освободить после возврата. Вызов использует ограниченную память, без ввода-вывода и исполнения. Перед поиском проверьте копию через `styxrpc_dis_info_parse`.
 
 ## Пример
 
 ```c
+StyxRpcDisBytes bytes = {0};
 StyxRpcDisInfo info;
-StyxRpcDisSymbol constant;
-if (styxrpc_dis_info_image(image, size, &info) == 1 &&
-    styxrpc_dis_info_find(&info, "Step", 4, &constant))
+if (styxrpc_dis_info_image(image, size, &bytes) == 1 &&
+    styxrpc_dis_info_parse(bytes.data, bytes.size, &info))
 {
-    /* constant.value is a counted view of the exact text. */
+    /* Use the borrowed name, declaration and symbol index here. */
 }
+free((void *)bytes.data);
 ```
 
 [См. также](dis_info_parse.ru.md) · [Запускаемый пример](../examples/disvm/embedded-interface/README.ru.md)

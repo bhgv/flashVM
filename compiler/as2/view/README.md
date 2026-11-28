@@ -130,3 +130,5 @@ Initializer and `onEnterFrame` units use `@ide_view`. Other root methods use
 are limited to 244 ASCII bytes to fit the generated module name.
 
 The view profile also supports [variable references](../../../flashVM/doc/AS_VARIABLE_REFS.md).
+
+[Limbo values, ADTs and typed channels](LIMBO-VALUES.md).

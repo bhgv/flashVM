@@ -3,6 +3,7 @@
  * RU: Допуск образа AS на том же двустороннем соединении Styx.
  */
 #include "player_services.h"
+#include "module_info.h"
 #include "session_methods.h"
 #include "session_nodes.h"
 #include "session_publish_messages.h"
@@ -161,21 +162,47 @@ static FVM_Result publish_object(FVM_Context *context, FVM_Object *self, unsigne
     char module[STYXRPC_TREE_NAME + 1];
     FVM_StyxRpcObjectSpec spec = {0};
     FVM_StyxRpcObjectImage *image = NULL;
+    StyxRpcDisInfo public_interface;
+    StyxRpcDisBytes info;
     FVM_Result status;
-    unsigned i;
+    unsigned first, i;
     (void)self;
-    if (!services->session.client || services->image || argc < 3 ||
-        argc - 2 > 2 * STYXRPC_MAX_EXPORTS || args[1].type != FVM_VALUE_OBJECT ||
+    if (!services->session.client || services->image || argc < 3 || args[1].type != FVM_VALUE_OBJECT ||
         !fvm_styxrpc_name(args, module, sizeof(module)) || module[0] == '.' || strchr(module, '/'))
     {
         return FVM_INVALID_ARGUMENT;
     }
-    for (i = 0; i < argc - 2; ++i)
+    info = fvm_styxrpc_info_bytes(context, args + 2, &public_interface);
+    first = info.size ? 3 : 2;
+    if (argc <= first || argc - first > 2 * STYXRPC_MAX_EXPORTS)
     {
-        status = object_descriptor(context, args + i + 2, &descriptors, i);
+        return FVM_INVALID_ARGUMENT;
+    }
+    for (i = first; i < argc; ++i)
+    {
+        status = object_descriptor(context, args + i, &descriptors, i - first);
         if (status != FVM_OK)
         {
             return status;
+        }
+    }
+    for (i = 0; info.size && i < descriptors.method_count; ++i)
+    {
+        const char *name = descriptors.methods[i].name;
+        StyxRpcDisSymbol symbol;
+        if (!styxrpc_dis_info_find(&public_interface, name, strlen(name), &symbol) || symbol.kind != 'f' ||
+            symbol.signature != descriptors.methods[i].signature)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+    }
+    for (i = 0; info.size && i < descriptors.variable_count; ++i)
+    {
+        const char *name = descriptors.variables[i].name;
+        StyxRpcDisSymbol symbol;
+        if (!styxrpc_dis_info_find(&public_interface, name, strlen(name), &symbol) || symbol.kind != 'v')
+        {
+            return FVM_INVALID_ARGUMENT;
         }
     }
     if (services->image)
@@ -198,6 +225,12 @@ static FVM_Result publish_object(FVM_Context *context, FVM_Object *self, unsigne
         spec.registry = &services->channels;
     }
     status = fvm_styxrpc_object_image_create(context, &spec, &image);
+    if (status == FVM_OK && info.size &&
+        styxrpc_module_set_info(fvm_styxrpc_object_image_module(image), info) != STYXRPC_OK)
+    {
+        fvm_styxrpc_object_image_destroy(image);
+        return FVM_OUT_OF_MEMORY;
+    }
     if (status == FVM_OK && services->active &&
         styxrpc_module_slot_set(services->slot, fvm_styxrpc_object_image_module(image)) != STYXRPC_OK)
     {

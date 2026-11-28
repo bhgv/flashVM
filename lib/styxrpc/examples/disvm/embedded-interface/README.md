@@ -18,7 +18,7 @@ cmake --build build/rpc --target styxrpc-embedded-interface-device
 ctest --test-dir build/rpc -R styxrpc-disvm-embedded-interface --output-on-failure
 ```
 
-The four tests cover the interpreter and JIT, each over a local Unix stream and loopback TCP. Each runs the three bindings. With `ctest -V`, expect three lines of `PASS embedded declaration and typed Dis load` per test. The driver [dis_interface.py](../../../tests/flashvm/dis_interface.py) builds into separate temporary owner and caller directories. It deletes the owner's source interface after building the image, copies only the compiled target interface to the caller, and deletes that copy after the local run. The mounted runs then depend on their provider. The two DisVM mounts in the live variant use a test relay to pair their two existing Styx streams. The relay leaves the 9P messages unchanged.
+The four tests cover the interpreter and JIT, each over a local Unix stream and loopback TCP. Each runs the three bindings and recompiles against a fetched interface. With `ctest -V`, expect lines with `PASS embedded declaration and typed Dis load` per test. The driver [dis_interface.py](../../../tests/flashvm/dis_interface.py) builds into separate temporary owner and caller directories. It deletes the owner's source interface after building the image, copies only the compiled target interface to the caller, and deletes that copy after the local run. The mounted runs then depend on their provider. The two DisVM mounts in the live variant use a test relay to pair their two existing Styx streams. The relay leaves the 9P messages unchanged.
 
 ## Follow the code
 
@@ -33,3 +33,7 @@ The four tests cover the interpreter and JIT, each over a local Unix stream and 
 The short expression `answer := catalogue->add(Catalogue->Step);` returns `84` on either implementation. The Limbo client also constructs an `Entry` via the compiled alias `Catalogue->Item`. An absent declaration, a mismatched typed link or a failed call raises before the success marker. The C provider validates the constant metadata before starting and refuses Int32 overflow in its callback. Temporary directories, owner processes and the connected streams are released when the driver finishes.
 
 [Limbo loading and reflection reference](https://github.com/bhgv/flashVM/blob/master/disVM/COMPILED-INTERFACES.md) · [AS2 example](../LIVE_STAGE.md#named-adt-calls) · [C provider API](../../../reference/module_set_info.md)
+
+## Fetch and recompile
+
+The driver reads the live DisVM with [`styxrpc-fetch-interface`](../../../reference/fetch_interface.md) and checks the printable declaration from the C provider. A client built from `native.module-info` links a fresh DisVM instance. When the FlashVM player and AS2/FIR/SWL tools are configured, [the SWF publishes the description](flash-publish.as) and [an increment method](flash-increment.as). [The Limbo client](flash-reader.b) finds `Step`, binds `Catalogue` at its mounted path, obtains 84 and saves `flash.module-info`. On the next run a separate client builds from that file and invokes the same AS implementation. With `ctest -V`, the paired variant also prints `PASS FlashVM exported public interface and typed Dis load`.

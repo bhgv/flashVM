@@ -194,67 +194,75 @@ static int check_names(const Module *module, const unsigned char *exports, size_
 /* EN/RU: See module_shapes.h. / См. module_shapes.h. */
 int dvm_module_read_shapes(Module *module, const unsigned char *start, const unsigned char *end)
 {
+    if (start == end)
+    {
+        return 1;
+    }
     const unsigned char *path_end = memchr(start, 0, (size_t)(end - start));
-    if (!path_end || end - path_end - 1 < 8)
+    if (!path_end || path_end + 1 == end)
     {
-        return 1;
+        return path_end != NULL;
     }
-    int has_names = !memcmp(path_end + 1, "STYXCS3!", 8);
-    int has_imports = has_names || !memcmp(path_end + 1, "STYXCS2!", 8);
-    if (!has_imports && memcmp(path_end + 1, "STYXCS1!", 8))
-    {
-        return 1;
-    }
-    const unsigned char *bytes = path_end + 9;
+    const unsigned char *bytes = path_end + 1;
     size_t size = (size_t)(end - bytes);
-    size_t info_size = 0;
-    int has_info = styxrpc_dis_info_tail(bytes, size, &info_size);
-    if (has_info < 0)
+    if (size < STYXRPC_DIS_TABLE_MAGIC_SIZE ||
+        memcmp(bytes, STYXRPC_DIS_TABLE_MAGIC, STYXRPC_DIS_TABLE_MAGIC_SIZE))
     {
         return 0;
     }
-    if (has_info)
+    bytes += STYXRPC_DIS_TABLE_MAGIC_SIZE;
+    size -= STYXRPC_DIS_TABLE_MAGIC_SIZE;
+
+    size_t packed = 0;
+    int has_metadata = styxrpc_dis_info_tail(bytes, size, &packed);
+    if (has_metadata < 0 || (has_metadata && packed > size - STYXRPC_DIS_INFO_TAIL))
     {
-        if (!has_names || info_size > size - STYXRPC_DIS_INFO_TAIL)
-        {
-            return 0;
-        }
-        size -= info_size + STYXRPC_DIS_INFO_TAIL;
-        StyxRpcDisInfo info;
-        if (!styxrpc_dis_info_parse(bytes + size, info_size, &info) ||
-            info.name.size != strlen(module->name) || memcmp(info.name.data, module->name, info.name.size))
-        {
-            return 0;
-        }
+        return 0;
     }
-    if (size > (has_imports ? 2 * SHAPE_TABLE_LIMIT : SHAPE_TABLE_LIMIT) +
-        (has_names ? STYXRPC_REF_NAMES_LIMIT : 0))
+    if (has_metadata)
+    {
+        size -= packed + STYXRPC_DIS_INFO_TAIL;
+    }
+    if (size > 2 * SHAPE_TABLE_LIMIT)
     {
         return 0;
     }
     size_t exports = check_exports(module, bytes, size);
-    if (!exports)
+    size_t imports = exports ? check_imports(module, bytes + exports, size - exports) : 0;
+    if (!imports || exports + imports != size)
     {
         return 0;
     }
-    size_t imports = has_imports ? check_imports(module, bytes + exports, size - exports) : 0;
-    size_t names = size - exports - imports;
-    if ((has_imports && !imports) || (names &&
-        (!has_names || !check_names(module, bytes, exports,
-            (StyxRpcRefNames){bytes + exports + imports, names}))))
+    StyxRpcDisBytes expanded = {0};
+    size_t names = 0;
+    if (has_metadata && !styxrpc_dis_metadata_unpack(bytes + size, packed, &expanded, &names))
     {
         return 0;
     }
-    DVM_ExportShapes *table = malloc(sizeof(*table) + size + info_size);
+    size_t info_size = expanded.size - names;
+    StyxRpcDisInfo info;
+    DVM_ExportShapes *table = NULL;
+    if ((!names || check_names(module, bytes, exports, (StyxRpcRefNames){expanded.data, names})) &&
+        (!info_size || (styxrpc_dis_info_parse(expanded.data + names, info_size, &info) &&
+         info.name.size == strlen(module->name) && !memcmp(info.name.data, module->name, info.name.size))))
+    {
+        table = malloc(sizeof(*table) + size + expanded.size);
+    }
     if (!table)
     {
+        free((void *)expanded.data);
         return 0;
     }
     table->exports_size = exports;
     table->imports_size = imports;
     table->names_size = names;
     table->info_size = info_size;
-    memcpy(table->bytes, bytes, size + info_size);
+    memcpy(table->bytes, bytes, size);
+    if (expanded.size)
+    {
+        memcpy(table->bytes + size, expanded.data, expanded.size);
+    }
+    free((void *)expanded.data);
     module->export_shapes = table;
     return 1;
 }

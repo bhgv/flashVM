@@ -1,6 +1,6 @@
 # fvm_styxrpc_dis_info
 
-[Русский](STYX_RPC_DIS_INFO_C.ru.md) · [Declaration](../include/flashvm/styxrpc_module.h#L97) · [Implementation](../src/styxrpc/module_info.c#L238) · [Guide](STYX_RPC_MODULE_INFO.md)
+[Русский](STYX_RPC_DIS_INFO_C.ru.md) · [Declaration](../include/flashvm/styxrpc_module.h#L97) · [Implementation](../src/styxrpc/module_info.c#L262) · [Guide](STYX_RPC_MODULE_INFO.md)
 
 ```c
 #include <flashvm/styxrpc_module.h>

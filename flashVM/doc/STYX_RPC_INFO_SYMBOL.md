@@ -1,6 +1,6 @@
 # info.symbol(name)
 
-[Русский](STYX_RPC_INFO_SYMBOL.ru.md) · [Implementation](../src/styxrpc/module_info.c#L109) · [Guide](STYX_RPC_MODULE_INFO.md)
+[Русский](STYX_RPC_INFO_SYMBOL.ru.md) · [Implementation](../src/styxrpc/module_info.c#L128) · [Guide](STYX_RPC_MODULE_INFO.md)
 
 ## Syntax and parameters
 
@@ -12,7 +12,7 @@ info.symbol(name)
 
 ## Result and errors
 
-The result is `undefined` for an absent name. For a match, the result has `kind` (`constant`, `type`, `function`, `variable`, or `exception`), `declaration` (Limbo source), `encoding` (one of `i`, `b`, `y`, `f`, `s`, or the empty String), and `value`. The value is `undefined` when no scalar value is stored. `int`, `byte`, and finite `real` produce Number. `big` produces Number in the safe integer range ±9007199254740991 and a decimal String outside that range. `string` produces a counted String. A qualified member may return the containing ADT declaration.
+The result is `undefined` for an absent name. For a match, the result has `kind` (`constant`, `type`, `function`, `variable`, or `exception`), `declaration` (Limbo source), `encoding` (one of `i`, `b`, `y`, `f`, `s`, or the empty String), and `value`. The value is `undefined` when no scalar value is stored. `int`, `byte`, and finite `real` produce Number. `big` produces Number in the safe integer range ±9007199254740991 and a decimal String outside that range. `string` produces a counted String. A function also has the exact unsigned 32-bit `signature` as Number. A qualified member may return the containing ADT declaration.
 
 ## Lifetime and blocking
 

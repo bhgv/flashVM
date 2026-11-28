@@ -1,6 +1,6 @@
 # styxrpc_dis_info_find
 
-[English](dis_info_find.md) · [Обзор](../DIS_INTERFACE.ru.md) · [Объявление](../include/styxrpc/dis_interface.h#L88) · [Реализация](../protocol/dis_interface.c)
+[English](dis_info_find.md) · [Обзор](../DIS_INTERFACE.ru.md) · [Объявление](../include/styxrpc/dis_interface.h#L109) · [Реализация](../protocol/dis_interface.c#L213)
 
 ```c
 #include <styxrpc/dis_interface.h>

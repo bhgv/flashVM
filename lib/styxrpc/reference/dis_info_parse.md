@@ -1,6 +1,6 @@
 # styxrpc_dis_info_parse
 
-[Русский](dis_info_parse.ru.md) · [Guide](../DIS_INTERFACE.md) · [Declaration](../include/styxrpc/dis_interface.h#L69) · [Implementation](../protocol/dis_interface.c)
+[Русский](dis_info_parse.ru.md) · [Guide](../DIS_INTERFACE.md) · [Declaration](../include/styxrpc/dis_interface.h#L75) · [Implementation](../protocol/dis_interface.c#L176)
 
 ```c
 #include <styxrpc/dis_interface.h>
@@ -12,7 +12,7 @@ Link `StyxRpc::rpc`.
 
 ## Parameters
 
-`bytes` is a complete description block, for example a copy of `.module-info`. Pass its exact byte count as `size` and a writable `out`. The `DISINFO1` footer belongs to the image container and is outside this block.
+`bytes` is a complete description block, for example a copy of `.module-info`. Pass its exact byte count as `size` and a writable `out`. The `DISMETA1` footer belongs to the image container and is outside this block.
 
 ## Result and lifetime
 

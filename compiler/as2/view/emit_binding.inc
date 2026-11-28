@@ -52,7 +52,7 @@ static void asinc_binding_error(void)
 static int binding_read(const char *key)
 {
     if (detached_method && !asinc_local(key) && strcmp(key, "Math") &&
-        strcmp(key, "vfs") && strcmp(key, "os"))
+        strcmp(key, "vfs") && strcmp(key, "os") && strcmp(key, "_limbo"))
     {
         asinc_binding_error();
         return 0;
@@ -111,15 +111,11 @@ void emit_property(void)
 }
 
 
-/* EN: Read an observable global from the current token onto the expression stack.
- * RU: Прочитать наблюдаемую глобальную переменную из текущего токена на стек. */
-void emit_global(void)
+/* EN: Push a captured identifier after distinguishing an ADT constructor.
+ * RU: Поместить захваченный идентификатор после выбора между чтением и конструктором. */
+void emit_read_binding(const char *key)
 {
-    char key[256];
-    if (name(key))
-    {
-        push(binding_read(key));
-    }
+    push(binding_read(key));
 }
 
 

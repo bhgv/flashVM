@@ -10,26 +10,67 @@
 #include <unistd.h>
 
 
-/* EN: Read the description from the exact open file, borrowing its descriptor.
- * RU: Прочитать описание из точного открытого файла, заимствуя дескриптор. */
-static unsigned char *read_description(int fd, size_t *size)
+/* EN/RU: See interface_source.h. / См. interface_source.h. */
+int limbo_interface_path(const char *path)
 {
-    struct stat statbuf;
-    unsigned char tail[STYXRPC_DIS_INFO_TAIL];
-    if (fstat(fd, &statbuf) || statbuf.st_size < (off_t)sizeof(tail) ||
-        pread(fd, tail, sizeof(tail), statbuf.st_size - sizeof(tail)) != sizeof(tail) ||
-        styxrpc_dis_info_tail(tail, sizeof(tail), size) != 1 ||
-        (uvlong)statbuf.st_size < *size + sizeof(tail))
+    size_t length = strlen(path);
+    size_t info = sizeof(STYXRPC_DIS_INFO_FILE) - 1;
+    if (length >= info && !strcmp(path + length - info, STYXRPC_DIS_INFO_FILE))
     {
-        return NULL;
+        return 2;
     }
-    unsigned char *data = malloc(*size);
-    if (data && pread(fd, data, *size, statbuf.st_size - sizeof(tail) - *size) == (ssize_t)*size)
+    return length >= 4 && !strcmp(path + length - 4, ".dis");
+}
+
+
+/* EN: Copy exactly length bytes at offset, returning an owned buffer or NULL.
+ * RU: Скопировать length байт по offset в собственный буфер либо вернуть NULL. */
+static unsigned char *read_extent(int fd, off_t offset, size_t length)
+{
+    unsigned char *bytes = malloc(length);
+    if (bytes && pread(fd, bytes, length, offset) == (ssize_t)length)
     {
-        return data;
+        return bytes;
     }
-    free(data);
+    free(bytes);
     return NULL;
+}
+
+
+/* EN: Read raw or packed description bytes from the already opened file.
+ * RU: Прочитать готовое или сжатое описание из уже открытого файла. */
+static StyxRpcDisBytes read_description(int fd, int kind)
+{
+    StyxRpcDisBytes result = {0};
+    struct stat statbuf;
+    if (fstat(fd, &statbuf) || statbuf.st_size <= 0)
+    {
+        return result;
+    }
+    if (kind == 2)
+    {
+        if ((uvlong)statbuf.st_size <= STYXRPC_DIS_INFO_LIMIT)
+        {
+            result.data = read_extent(fd, 0, statbuf.st_size);
+            result.size = result.data ? statbuf.st_size : 0;
+        }
+        return result;
+    }
+    unsigned char tail[STYXRPC_DIS_INFO_TAIL];
+    size_t size;
+    if (statbuf.st_size >= (off_t)sizeof(tail) &&
+        pread(fd, tail, sizeof(tail), statbuf.st_size - sizeof(tail)) == sizeof(tail) &&
+        styxrpc_dis_info_tail(tail, sizeof(tail), &size) == 1 &&
+        (uvlong)statbuf.st_size >= size + sizeof(tail))
+    {
+        unsigned char *packed = read_extent(fd, statbuf.st_size - sizeof(tail) - size, size);
+        if (packed)
+        {
+            styxrpc_dis_info_section(packed, size, &result);
+            free(packed);
+        }
+    }
+    return result;
 }
 
 
@@ -74,8 +115,8 @@ static Biobuf *temporary_source(StyxRpcDisBytes source)
 /* EN/RU: See interface_source.h. / См. interface_source.h. */
 Biobuf *limbo_interface_include(char *path)
 {
-    size_t length = strlen(path);
-    if (length < 4 || strcmp(path + length - 4, ".dis"))
+    int kind = limbo_interface_path(path);
+    if (!kind)
     {
         return Bopen(path, OREAD);
     }
@@ -84,13 +125,12 @@ Biobuf *limbo_interface_include(char *path)
     {
         return NULL;
     }
-    size_t size;
-    unsigned char *data = read_description(fd, &size);
+    StyxRpcDisBytes description = read_description(fd, kind);
     close(fd);
     StyxRpcDisInfo metadata;
-    Biobuf *source = data && styxrpc_dis_info_parse(data, size, &metadata) ?
+    Biobuf *source = styxrpc_dis_info_parse(description.data, description.size, &metadata) ?
         temporary_source(metadata.source) : NULL;
-    free(data);
+    free((void *)description.data);
     if (!source)
     {
         werrstr("missing or invalid Dis module interface");

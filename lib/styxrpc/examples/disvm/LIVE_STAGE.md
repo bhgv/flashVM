@@ -117,3 +117,7 @@ The same two mode flags apply. The [C driver](live_stage_client.c) has two roles
 Before checking the live fields, the client holds another Dis generation and reads `.ref-names` to distinguish `value` and `width` in the two positions of `touch`. [Read metadata](../../reference/module_ref_names_at_until.md)
 
 Expect `PASS independent C SDK and native DisVM`, `PASS DisVM observed C SDK writes` and `PASS Dis application completed`. The SDK validates a leased reply and lends record views into the caller's buffer. The application stages and applies its own validated updates before reusing that buffer. The [hosted session APIs](../../reference/live_open_until.md) operate without either VM when the peer provides the same files.
+
+## Limbo values in AS2 code
+
+The [list, tuple and named ADT handler](../../tests/flashvm/limbo-types_calls.as) sends two values to `chan of Packet` and restores the returned field names. See the `Packet` and `carry` declarations in [the exact Limbo implementation](../../tests/flashvm/live-stage_library.b). A separate handler constructs `Box(...)` for `ref Box` and verifies copy-back. [AS2 syntax and reference](https://github.com/bhgv/flashVM/blob/master/compiler/as2/view/LIMBO-VALUES.md)

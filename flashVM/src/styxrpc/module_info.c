@@ -8,6 +8,7 @@
 #include "wire_wait.h"
 #include "flashvm/standard.h"
 #include "flashvm/userdata.h"
+#include "../capi/userdata_internal.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -25,6 +26,24 @@ static void release(void *state)
     FVM_StyxInfo *info = state;
     free((void *)info->bytes.data);
     free(info);
+}
+
+
+/* [GC:] EN/RU: See module_info.h. / См. module_info.h. */
+StyxRpcDisBytes fvm_styxrpc_info_bytes(FVM_Context *context, const FVM_Value *value,
+    StyxRpcDisInfo *parsed)
+{
+    StyxRpcDisBytes bytes = {0};
+    if (value->type == FVM_VALUE_OBJECT)
+    {
+        const FVM_StyxInfo *info = fvm_userdata_get_bound(context, value->object, release);
+        if (info)
+        {
+            bytes = info->bytes;
+            *parsed = info->info;
+        }
+    }
+    return bytes;
 }
 
 
@@ -155,6 +174,11 @@ static FVM_Result symbol(FVM_Context *context, FVM_Object *self, unsigned argc,
     {
         status = fvm_object_set(context, item.object, "value", &value);
     }
+    if (status == FVM_OK && found.kind == 'f')
+    {
+        fvm_value_number(&value, (double)found.signature);
+        status = fvm_object_set(context, item.object, "signature", &value);
+    }
     if (status == FVM_OK)
     {
         *out = item;
@@ -237,31 +261,10 @@ FVM_Result fvm_styxrpc_info_error(FVM_Context *context, StyxRpcStatus status)
 /* EN/RU: See flashvm/styxrpc_module.h. / См. flashvm/styxrpc_module.h. */
 FVM_Result fvm_styxrpc_dis_info(FVM_Context *context, const void *image, size_t size, FVM_Value *out)
 {
-    StyxRpcDisInfo description;
-    StyxRpcDisBytes bytes = {0};
-    size_t extent;
-    int found;
-    unsigned char *copy;
-    if (!context || !image || !out)
+    StyxRpcDisBytes bytes;
+    if (!context || !image || !out || styxrpc_dis_info_image(image, size, &bytes) < 0)
     {
         return FVM_INVALID_ARGUMENT;
-    }
-    found = styxrpc_dis_info_image(image, size, &description);
-    if (found < 0)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    if (found)
-    {
-        styxrpc_dis_info_tail(image, size, &extent);
-        copy = malloc(extent);
-        if (!copy)
-        {
-            return FVM_OUT_OF_MEMORY;
-        }
-        memcpy(copy, (const unsigned char *)image + size - STYXRPC_DIS_INFO_TAIL - extent, extent);
-        bytes.data = copy;
-        bytes.size = extent;
     }
     return fvm_styxrpc_info_object(context, bytes, out);
 }
@@ -278,7 +281,8 @@ FVM_Result fvm_os_file_module_info(FVM_Context *context, FVM_Object *self, unsig
     StyxRpcStatus status;
     (void)self;
     (void)args;
-    if (argc || (!handle->module && (!handle->file || !fvm_os_extension(handle->path, ".dis"))))
+    if (argc || (!handle->module && (!handle->file ||
+        (!fvm_os_extension(handle->path, ".dis") && !fvm_os_extension(handle->path, STYXRPC_DIS_INFO_FILE)))))
     {
         return FVM_INVALID_ARGUMENT;
     }
