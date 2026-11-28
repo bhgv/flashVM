@@ -6,6 +6,8 @@
 
 ## Сборка и запуск
 
+Для включения скомпилированных описаний Limbo нужен временный каталог с правом записи. Задайте `TMPDIR`, если в рабочей среде недоступен `/tmp`.
+
 Нужны актуальная нативная DisVM с хостовым 64-битным Limbo bootstrap, Python 3 и отдельно установленные пакеты `Styx` и `Unibus` для SDK C. Выполните из корня репозитория, подставив пути к своей сборке. [Сборка DisVM](https://github.com/bhgv/flashVM/blob/master/disVM/runtime/README.md) · [Сборка SDK](../../../README.ru.md#сборка)
 
 ```sh
@@ -15,6 +17,7 @@ cmake -S lib/styxrpc -B build/rpc \
     -DSTYXRPC_DISVM_SOURCE="$PWD/disVM" \
     -DSTYXRPC_DISVM_BUILD="$PWD/build/disvm"
 cmake --build build/rpc --target styxrpc-embedded-interface-device
+cmake --build build/rpc --target styxrpc-fetch-interface
 ctest --test-dir build/rpc -R styxrpc-disvm-embedded-interface --output-on-failure
 ```
 

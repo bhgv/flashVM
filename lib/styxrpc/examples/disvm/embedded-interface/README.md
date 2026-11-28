@@ -6,6 +6,8 @@ This example uses one Limbo caller for three providers. It first loads the origi
 
 ## Build and run
 
+The compiler uses a writable temporary directory for binary includes. Set `TMPDIR` when the workspace has no writable `/tmp`.
+
 Requirements are a current native DisVM and its hosted 64-bit Limbo bootstrap, Python 3, and independently installed `Styx` and `Unibus` packages for the C SDK. In the checkout root, with those tools already built, put their paths into the following commands. [Native runtime build](https://github.com/bhgv/flashVM/blob/master/disVM/runtime/README.md) · [SDK build](../../../README.md#build)
 
 ```sh
@@ -15,6 +17,7 @@ cmake -S lib/styxrpc -B build/rpc \
     -DSTYXRPC_DISVM_SOURCE="$PWD/disVM" \
     -DSTYXRPC_DISVM_BUILD="$PWD/build/disvm"
 cmake --build build/rpc --target styxrpc-embedded-interface-device
+cmake --build build/rpc --target styxrpc-fetch-interface
 ctest --test-dir build/rpc -R styxrpc-disvm-embedded-interface --output-on-failure
 ```
 
