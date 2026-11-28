@@ -214,12 +214,32 @@ static int replace_text(const StyxRpcLive *name)
 }
 
 
+/* EN: Check types and methods in a held directory, with the exact expected big.
+ * RU: Сверить типы, методы и точное ожидаемое big в удерживаемом каталоге. */
+static int description(StyxFid *directory, const char *expected)
+{
+    StyxRpcDisBytes bytes = {0};
+    StyxRpcDisInfo info;
+    StyxRpcDisSymbol symbol;
+    int valid = styxrpc_module_info_at_until(directory, &bytes, NULL, NULL) == STYXRPC_OK &&
+        styxrpc_dis_info_parse(bytes.data, bytes.size, &info) &&
+        info.name.size == sizeof("Library") - 1 && !memcmp(info.name.data, "Library", info.name.size) &&
+        styxrpc_dis_info_find(&info, "Box.value", sizeof("Box.value") - 1, &symbol) && symbol.kind == 'v' &&
+        styxrpc_dis_info_find(&info, "combine", sizeof("combine") - 1, &symbol) && symbol.kind == 'f' &&
+        styxrpc_dis_info_find(&info, "WideMin", sizeof("WideMin") - 1, &symbol) && symbol.value_type == 'b' &&
+        symbol.value.size == strlen(expected) && !memcmp(symbol.value.data, expected, symbol.value.size);
+    free((void *)bytes.data);
+    return valid;
+}
+
+
 /* EN: Check field names of the actual compiled argument sites for two shapes
  * that are identical on the wire. The borrowed file outlives its site views.
  * RU: Сверить имена аргументов с одинаковой схемой на проводе. Заимствованные
  * виды позиций действуют, пока жив файл метаданных. */
 static int field_names(StyxClient *client)
 {
+    const char *initial = "-9223372036854775808", *replacement = "9223372036854775807";
     StyxFid *directory = NULL, *request = NULL;
     StyxRpcModuleExports exports;
     StyxRpcRefNames names = {0};
@@ -229,7 +249,7 @@ static int field_names(StyxClient *client)
         &directory, &request, NULL, NULL) == STYXRPC_IO_OK &&
         styxrpc_module_exports_at(directory, CALLER_PID, &exports) == STYXRPC_OK &&
         target(client, &exports, "touch", &touch) && !strcmp(touch.schema.arguments, "(r[b]r[b])") &&
-        styxrpc_module_ref_names_at_until(directory, &names, NULL, NULL) == STYXRPC_OK;
+        styxrpc_module_ref_names_at_until(directory, &names, NULL, NULL) == STYXRPC_OK && description(directory, initial);
     if (valid)
     {
         StyxRpcRefNames sites = styxrpc_ref_names_method(names, touch.name, touch.signature);
@@ -237,6 +257,12 @@ static int field_names(StyxClient *client)
             styxrpc_ref_names_site(sites, 5, keys) == 1 && !strcmp(keys[0], "width");
     }
     free((void *)names.bytes);
+    StyxFid *fresh = NULL, *fresh_request = NULL;
+    valid = valid && !rename("replacement.dis", "named-adt-library.dis") &&
+        styxrpc_module_live_open_until(client, "named-adt-library.dis", &fresh, &fresh_request, NULL, NULL) == STYXRPC_IO_OK &&
+        description(fresh, replacement) && description(directory, initial);
+    styxrpc_vfs_close(fresh, 0);
+    styxrpc_vfs_close(fresh_request, 0);
     styxrpc_vfs_close(directory, 0);
     styxrpc_vfs_close(request, 0);
     if (!valid)
@@ -248,6 +274,12 @@ static int field_names(StyxClient *client)
     /* The test supplies a second image with an intentionally mismatched signature.
      * Тест даёт второй образ с намеренно несовпадающей сигнатурой. */
     valid = styxrpc_module_live_open_until(client, "bad-field-names.dis",
+        &directory, &request, NULL, NULL) != STYXRPC_IO_OK;
+    styxrpc_vfs_close(directory, 0);
+    styxrpc_vfs_close(request, 0);
+    directory = NULL;
+    request = NULL;
+    valid = valid && styxrpc_module_live_open_until(client, "bad-module-info.dis",
         &directory, &request, NULL, NULL) != STYXRPC_IO_OK;
     styxrpc_vfs_close(directory, 0);
     styxrpc_vfs_close(request, 0);
@@ -265,7 +297,7 @@ static int variables(StyxClient *client)
     int valid = ready(client, &root);
     if (valid && !field_names(client))
     {
-        fputs("Cannot read field names from the loaded Dis generation\n", stderr);
+        fputs("Cannot read or validate the loaded Dis generation description\n", stderr);
         valid = 0;
     }
     valid = valid && styxrpc_live_field_until(root, "numbers", &numbers, NULL, NULL) == STYXRPC_IO_OK &&

@@ -29,6 +29,8 @@ module availability and missing /prog/VFS services are documented separately.
 [Reviewed synchronization](SYNC.md) · [Native64 profiles](PLATFORM-PROFILES.md) ·
 [Cooperative task owner](../compiler/runtime/ASINC-TASKS.md).
 
+[Compiled public interfaces and binary-only Limbo clients](COMPILED-INTERFACES.md).
+
 ## Build and test
 
 ```sh

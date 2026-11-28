@@ -65,4 +65,9 @@ FVM_Result fvm_styxrpc_channels_at(FVM_Context *, struct StyxFid *, const FVM_St
  * Заимствовать reverse для нативного обслуживания методов, отмеченных в scoped. */
 FVM_Result fvm_styxrpc_module_load_at(FVM_Context *, struct StyxFid *, const FVM_StyxRpcLoadSpec *,
     struct StyxFid **lease, FVM_Value *, StyxRpcServer *reverse, uint32_t scoped);
+
+/* EN: Read the description of the loaded proxy argument on its owner context.
+ * RU: Прочитать описание прокси из аргумента у владельца контекста. */
+FVM_Result fvm_styxrpc_proxy_info(FVM_Context *, FVM_Object *, unsigned,
+    const FVM_Value *, FVM_Value *, void *);
 #endif

@@ -15,6 +15,8 @@ Styx connection.
 
 [Mixed module images, typed imports and owner control files](MODULES.md).
 
+[Compiled Dis interfaces and named metadata](DIS_INTERFACE.md) cover raw images, held directories and the standalone C provider.
+
 ## Protocol compatibility with DisVM
 
 Native DisVM Styx RPC and the standalone C SDK share one wire contract.

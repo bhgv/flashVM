@@ -317,6 +317,13 @@ static Module *anchor_module(Modlink *anchor)
 }
 
 
+/* EN/RU: See module_shapes.h. / См. module_shapes.h. */
+StyxRpcDisBytes dvm_loaded_description(Modlink *anchor)
+{
+    return dvm_module_description(anchor ? anchor_module(anchor) : NULL);
+}
+
+
 /* EN: Retain the original Module belonging to the rooted anchor, for linking.
  * RU: Удержать исходный Module укоренённого экземпляра для связывания. */
 static Module *retain_anchor(Modlink *anchor)

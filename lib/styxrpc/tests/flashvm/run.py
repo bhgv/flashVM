@@ -13,10 +13,10 @@ from movie_assets import movie, prepare as prepare_movies, push, terminal_movie
 
 # EN: Compile a source with resolved imports/exports and return the image path.
 # RU: Собрать исходник с типами импортов/экспортов и вернуть путь образа.
-def compile_image(args, directory, source, image, *, named=False):
+def compile_image(args, directory, source, image, *, legacy=False):
     target = directory / image
     subprocess.run(
-        [args.limbo, "-D", "RGN" if named else "RG", "-I", args.source / "upstream/module",
+        [args.limbo, *(("-D", "LG") if legacy else ()), "-I", args.source / "upstream/module",
          "-I", args.source / "module", "-I", source.parent, "-o", target, source],
         check=True, timeout=15,
     )

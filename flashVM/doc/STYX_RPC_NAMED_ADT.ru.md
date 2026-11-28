@@ -15,7 +15,7 @@ Box: adt {
 combine: fn(box: ref Box, input: chan of int): (ref Box, chan of big);
 ```
 
-Соберите библиотеку 64-битным компилятором Limbo bootstrap с `-D RGN`. Буква `N` включает имена полей. Подключите [сессию с живой загрузкой Dis](STYX_RPC_LIVE_DIS.ru.md). Загрузчик проверит модуль перед тем, как сделать `combine` доступным. [Метаданные компилятора](../../tools/limbo-bootstrap/STYX-TYPE-TABLE.ru.md#имена-полей-adt)
+Соберите библиотеку хостовым 64-битным Limbo bootstrap. Имена полей сохраняются по умолчанию. Подключите [сессию с живой загрузкой Dis](STYX_RPC_LIVE_DIS.ru.md). Загрузчик проверит модуль перед тем, как сделать `combine` доступным. [Метаданные компилятора](../../tools/limbo-bootstrap/STYX-TYPE-TABLE.ru.md#имена-полей-adt)
 
 ```actionscript
 var file = vfs.open("/named-adt-library.dis"); // Открываем образ Dis.

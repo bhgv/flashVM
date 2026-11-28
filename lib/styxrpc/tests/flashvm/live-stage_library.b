@@ -23,6 +23,8 @@ Library: module {
     };
     touch: fn(left: ref Box, right: ref Width): int;
     revise: fn(entry: ref Bundle): (ref Bundle, ref Width);
+    WideMin: con big "-9223372036854775808"; # Reflect the exact value in C, Limbo and AS2.
+    Sun: con "☀"; # Keep compiler metadata and the exported ABI independent.
 };
 
 

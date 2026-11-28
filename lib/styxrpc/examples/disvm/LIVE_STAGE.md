@@ -88,7 +88,7 @@ The movie also passes a hybrid table to `update`. The callback adds key `"wide"`
 
 ## Named ADT calls
 
-Pass an ordinary Object with an own `value` property for `ref Box`. The runnable scenario compiles the same module with `-D RGN`. The `N` option enables the field-name table. The AS2 code gets copy-back in `box.value`, and the returned alias refers to the same Object. [Binding rules and short example](https://github.com/bhgv/flashVM/blob/master/flashVM/doc/STYX_RPC_NAMED_ADT.md)
+Pass an ordinary Object with an own `value` property for `ref Box`. The runnable scenario compiles the module with the current hosted Limbo defaults, including the field-name table and the public declaration. The AS2 code gets copy-back in `box.value`, and the returned alias refers to the same Object. [Binding rules and short example](https://github.com/bhgv/flashVM/blob/master/flashVM/doc/STYX_RPC_NAMED_ADT.md)
 
 | AS2 call | Limbo declaration | Implementation |
 | --- | --- | --- |

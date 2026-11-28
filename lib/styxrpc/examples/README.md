@@ -1,5 +1,7 @@
 # Calling an independent C device
 
+[Bind a compiled Dis interface locally, through C and through DisVM](disvm/embedded-interface/README.md).
+
 [Русский](README.ru.md) · [libstyxrpc](../README.md)
 
 [A graph, several channels and duplex mailboxes](disvm/CHANNEL_RESULTS.md).

@@ -4,6 +4,7 @@
  */
 #include "limbo.h"
 #include "styx_export.h"
+#include "interface_source.h"
 
 #define SHAPE_MAX 48U /* Shape bytes excluding NUL, consistent with hosted Dis. */
 #define TABLE_MAX 65536U /* Limit for each section, including its final marker. */
@@ -111,6 +112,14 @@ static void collect_names(Shape *shape, const Type *type)
 }
 
 
+/* EN: New hosted images retain the managed shape grammar by default.
+ * RU: Новые хостовые образы по умолчанию сохраняют управляемую грамматику типов. */
+static int managed_types(void)
+{
+    return !debug['L'] || debug['G'];
+}
+
+
 /* EN: Serialize a supported resolved type with bounded recursion.
  * RU: Записать поддерживаемый разрешённый тип с ограниченной вложенностью. */
 static int shape_type(Shape *shape, const Type *type, unsigned depth)
@@ -130,16 +139,15 @@ static int shape_type(Shape *shape, const Type *type, unsigned depth)
     case Treal:
         return token(shape, 'f');
     case Tstring:
-        /* Keep ordinary images readable by loaders with the scalar grammar. */
-        return debug['G'] && token(shape, 's');
+        return managed_types() && token(shape, 's');
     case Tarray:
-        return debug['G'] && token(shape, 'a') && token(shape, '[') &&
+        return managed_types() && token(shape, 'a') && token(shape, '[') &&
             shape_type(shape, type->tof, depth + 1) && token(shape, ']');
     case Tlist:
-        return debug['G'] && token(shape, 'l') && token(shape, '[') &&
+        return managed_types() && token(shape, 'l') && token(shape, '[') &&
             shape_type(shape, type->tof, depth + 1) && token(shape, ']');
     case Tchan:
-        return debug['G'] && token(shape, 'c') && token(shape, '[') &&
+        return managed_types() && token(shape, 'c') && token(shape, '[') &&
             shape_type(shape, type->tof, depth + 1) && token(shape, ']');
     case Ttuple:
         if (!token(shape, '('))
@@ -156,7 +164,7 @@ static int shape_type(Shape *shape, const Type *type, unsigned depth)
         return token(shape, ')');
     case Tref:
         type = type->tof;
-        if (debug['G'] && table_handle(type))
+        if (managed_types() && table_handle(type))
         {
             return token(shape, 'h');
         }
@@ -172,7 +180,7 @@ static int shape_type(Shape *shape, const Type *type, unsigned depth)
         for (const Decl *field = type->ids; field; field = field->next)
         {
             if (field->store == Dfield &&
-                ((!debug['G'] && field->ty->kind != Tint && field->ty->kind != Tbig) ||
+                ((!managed_types() && field->ty->kind != Tint && field->ty->kind != Tbig) ||
                     !shape_type(shape, field->ty, depth + 1)))
             {
                 return 0;
@@ -334,7 +342,7 @@ void limbo_styx_export(Decl *module, Decl *ldts)
     {
         return;
     }
-    int named = debug['N'] != 0;
+    int named = !debug['L'] || debug['N'];
     const char *marker = named ? "STYXCS3!" : ldts ? "STYXCS2!" : "STYXCS1!";
     if (Bwrite(bout, marker, 8) != 8)
     {
@@ -352,5 +360,9 @@ void limbo_styx_export(Decl *module, Decl *ldts)
     if (named)
     {
         write_names(module);
+    }
+    if (!debug['L'])
+    {
+        limbo_interface_write(module);
     }
 }

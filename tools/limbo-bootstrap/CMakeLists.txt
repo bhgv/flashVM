@@ -209,10 +209,17 @@ add_custom_command(OUTPUT "${limbo_com}"
   COMMAND "${PYTHON_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/prepare_styx_export.py"
     --source "${u}/limbo/com.c" --output "${limbo_com}"
   DEPENDS "${u}/limbo/com.c" prepare_styx_export.py VERBATIM)
+set(limbo_source_lexer "${limbo_lexer}")
+get_filename_component(limbo_token_directory "${limbo_source_lexer}" DIRECTORY)
+set(limbo_lexer "${CMAKE_CURRENT_BINARY_DIR}/prepared-interface-lex.c")
+add_custom_command(OUTPUT "${limbo_lexer}"
+  COMMAND "${PYTHON_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/prepare_styx_export.py"
+    --lexer --source "${limbo_source_lexer}" --output "${limbo_lexer}"
+  DEPENDS "${limbo_source_lexer}" "${limbo_token_directory}/y.tab.h" prepare_styx_export.py VERBATIM)
 add_executable(limbo-bootstrap
   upstream/limbo/asm.c
   "${limbo_com}"
-  host/styx_export.c
+  host/styx_export.c host/dis_interface.c host/interface_source.c host/interface_write.c host/interface_include.c
   upstream/limbo/decls.c
   upstream/limbo/dis.c
   upstream/limbo/dis64.c
@@ -232,7 +239,7 @@ add_executable(limbo-bootstrap
   upstream/limbo/types.c
   "${limbo_parser}"
 )
-target_include_directories(limbo-bootstrap PRIVATE "${u}/limbo" "${CMAKE_CURRENT_SOURCE_DIR}/host")
+target_include_directories(limbo-bootstrap PRIVATE "${u}/limbo" "${CMAKE_CURRENT_SOURCE_DIR}/host" "${limbo_token_directory}")
 target_compile_definitions(limbo-bootstrap PRIVATE "INCPATH=\"${u}/module\"")
 # Repeat support archives to resolve the old mutually dependent lib9/math helpers.
 target_link_libraries(limbo-bootstrap PRIVATE limbo_bootstrap_bio limbo_bootstrap_support limbo_bootstrap_lib9 limbo_bootstrap_support m)

@@ -1,10 +1,12 @@
 /* Copyright (c) 2026 bhgv
- * EN: Verify named reference admission and atomic copy-back on the context owner.
- * RU: Проверка допуска именованных ссылок и атомарной обратной записи у владельца.
+ * EN: Verify local metadata and atomic named copy-back on the context owner.
+ * RU: Проверка локальных метаданных и обратной записи по именам у владельца.
  */
 #include "../../src/styxrpc/managed_values.h"
 #include "flashvm/property.h"
+#include "flashvm/styxrpc_module.h"
 #include <stdio.h>
+#include <string.h>
 
 static const char shape[] = "(r[i]r[i])"; /* Equal types at two distinct argument positions. */
 static const unsigned char sites[] = "\001\001first\0\005\001second\0"; /* Exact verified site layout. */
@@ -80,8 +82,36 @@ static int check_alias(FVM_Context *context, FVM_GCRootScope *roots, FVM_Value *
 }
 
 
-/* EN: Run both checks under one embedding context and release all roots.
- * RU: Выполнить обе проверки в контексте и освободить все корни. */
+/* [GC:] EN: Inspect a local image footer and verify the Object outlives the input.
+ * RU: Проверить конец локального образа и независимость Object от входа. */
+static int offline_description(FVM_Context *context, FVM_GCRootScope *roots)
+{
+    static const char declaration[] = "Local: module { };\n"; /* Bounded fixture declaration. */
+    static const unsigned char header[] = "DIM1\0\0\0\023\0\005Local"; /* Name and 19 source bytes. */
+    static const unsigned char tail[] = "\0\0\0\042DISINFO1"; /* Metadata extent 34 bytes. */
+    unsigned char image[sizeof(header) + sizeof(declaration) + sizeof(tail) - 3];
+    FVM_Value info, name, source;
+    memcpy(image, header, sizeof(header) - 1);
+    memcpy(image + sizeof(header) - 1, declaration, sizeof(declaration) - 1);
+    memcpy(image + sizeof(header) + sizeof(declaration) - 2, tail, sizeof(tail) - 1);
+    if (fvm_styxrpc_dis_info(context, image, sizeof(image), &info) != FVM_OK ||
+        info.type != FVM_VALUE_OBJECT || fvm_gc_roots_add(roots, &info) != FVM_OK)
+    {
+        return 0;
+    }
+    image[0] = 'X'; /* The held snapshot must survive modification of caller storage. */
+    return fvm_styxrpc_dis_info(context, image, sizeof(image), &name) == FVM_INVALID_ARGUMENT &&
+        fvm_styxrpc_dis_info(context, image, STYXRPC_DIS_INFO_TAIL - 1, &name) == FVM_OK &&
+        name.type == FVM_VALUE_UNDEFINED && fvm_object_get(context, info.object, "name", &name) == FVM_OK &&
+        name.type == FVM_VALUE_STRING && fvm_value_string_size(&name) == 5 && !memcmp(name.string, "Local", 5) &&
+        fvm_object_get(context, info.object, "source", &source) == FVM_OK && source.type == FVM_VALUE_STRING &&
+        fvm_value_string_size(&source) == sizeof(declaration) - 1 &&
+        !memcmp(source.string, declaration, sizeof(declaration) - 1);
+}
+
+
+/* EN: Run checks under one embedding context and release all roots.
+ * RU: Выполнить проверки в контексте и освободить все корни. */
 int main(void)
 {
     FVM_Config config;
@@ -93,7 +123,8 @@ int main(void)
         fvm_context_create(runtime, &context) == FVM_OK && fvm_gc_roots_begin(context, &roots) == FVM_OK &&
         make_object(context, roots, "first", 1, objects) &&
         make_object(context, roots, "second", 2, objects + 1) &&
-        copy_back(context, roots, objects) && check_alias(context, roots, objects);
+        copy_back(context, roots, objects) && check_alias(context, roots, objects) &&
+        offline_description(context, roots);
     if (roots)
     {
         fvm_gc_roots_end(roots);
@@ -102,7 +133,7 @@ int main(void)
     fvm_runtime_destroy(runtime);
     if (!ok)
     {
-        fputs("named ADT destination or alias check failed\n", stderr);
+        fputs("named ADT destination, alias or local description check failed\n", stderr);
     }
     return ok ? 0 : 1;
 }

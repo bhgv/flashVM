@@ -97,3 +97,5 @@ Discovery also accepts compiled value lists and scoped schemas that combine grap
 [Paired example](../../lib/styxrpc/examples/disvm/LIVE_STAGE.md)
 
 A module compiled with field names also accepts ordinary AS2 Objects in supported `ref ADT` positions. The names are checked on the same held directory as the interface. [Named ADT binding](STYX_RPC_NAMED_ADT.md)
+
+Read the held public declaration and named constants with [`moduleInfo`](STYX_RPC_MODULE_INFO.md).

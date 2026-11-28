@@ -56,21 +56,23 @@ static LiveModule *resident(LiveModules *session, int pid, LiveModulePhase phase
 }
 
 
-/* EN: Expose copied field names next to the exact server root. Consume root.
- * RU: Опубликовать копию имён рядом с точным корнем сервера. Принять root. */
-static DVM_Provider *named_root(DVM_Provider *root, StyxRpcRefNames names)
+/* EN: Expose copied description files next to the exact server root. Consume root.
+ * RU: Опубликовать копии описаний рядом с точным корнем сервера. Принять root. */
+static DVM_Provider *metadata_root(DVM_Provider *root, StyxRpcRefNames names, StyxRpcDisBytes info)
 {
-    if (!root || !names.size)
+    if (!root || (!names.size && !info.size))
     {
         return root;
     }
     DVM_View *view = dvm_view_create(NULL, NULL, NULL);
-    DVM_Provider *metadata = dvm_module_ref_names_file(names.bytes, names.size);
-    int mapped = view && metadata &&
-        dvm_view_map(view, "/", root, ".", FVM_ACCESS_MASK, DVM_VIEW_TREE) &&
-        dvm_view_map(view, "/" STYXRPC_REF_NAMES_FILE, metadata, ".", FVM_ACCESS_READ, 0);
+    DVM_Provider *fields = names.size ? dvm_module_ref_names_file(names.bytes, names.size) : NULL;
+    DVM_Provider *description = info.size ? dvm_module_description_file(info.data, info.size) : NULL;
+    int mapped = view && dvm_view_map(view, "/", root, ".", FVM_ACCESS_MASK, DVM_VIEW_TREE) &&
+        (!names.size || (fields && dvm_view_map(view, "/" STYXRPC_REF_NAMES_FILE, fields, ".", FVM_ACCESS_READ, 0))) &&
+        (!info.size || (description && dvm_view_map(view, "/" STYXRPC_DIS_INFO_FILE, description, ".", FVM_ACCESS_READ, 0)));
     dvm_provider_release(root);
-    dvm_provider_release(metadata);
+    dvm_provider_release(fields);
+    dvm_provider_release(description);
     if (mapped)
     {
         return dvm_view_freeze(view);
@@ -83,7 +85,7 @@ static DVM_Provider *named_root(DVM_Provider *root, StyxRpcRefNames names)
 /* EN: Publish one resident's validated route while its original anchor remains live.
  * RU: Опубликовать проверенный маршрут владельца при удерживаемом исходном anchor. */
 int dvm_live_module_prepare(DVM_Namespace *group, int pid, const void *offers, size_t size,
-    StyxRpcRefNames field_names)
+    StyxRpcRefNames field_names, StyxRpcDisBytes info)
 {
     LiveModules *session = dvm_live_modules_get();
     const char *names[STYX_MOUNTED_EXPORT_LIMIT];
@@ -125,7 +127,7 @@ int dvm_live_module_prepare(DVM_Namespace *group, int pid, const void *offers, s
     StyxClient *loop = styxclientmountphy(
         phyposixfd(pair[0], PHY_STREAM | PHY_ORDERED | PHY_RELIABLE), 4096, "owner", "", 3000, 8);
     DVM_Provider *root = loop ? styxmountproviderat(loop, DVM_LIVE_MODULE_WIRE, FVM_ACCESS_MASK) : NULL;
-    root = named_root(root, field_names);
+    root = metadata_root(root, field_names, info);
     DVM_Provider *routes = server ? owner_routes(server, count) : NULL;
     DVM_NamespacePlan plan;
     int ready = root && routes && dvm_namespace_plan(group, DVM_LIVE_MODULE_OWNER, &plan) &&

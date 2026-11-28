@@ -141,5 +141,4 @@ private output, custom error text and ordinary OS error fallback.
 
 ## Styx export types
 
-The hosted eight-byte target adds [resolved call types](STYX-TYPE-TABLE.md)
-to ordinary Dis images by default.
+The hosted eight-byte target retains [resolved call types, field names and the public module declaration](STYX-TYPE-TABLE.md) in ordinary Dis images.

@@ -191,8 +191,8 @@ def mismatch_import_shape(source, target, change_signature=False):
     target.write_bytes(image)
 
 
-# EN: Exercise the compiler's optional managed trailer and load the resulting Dis image.
-# RU: Проверить необязательные метаданные управляемых типов и загрузить образ Dis.
+# EN: Exercise default managed metadata and the explicit legacy image switch.
+# RU: Проверить метаданные по умолчанию и явное включение старого формата.
 def managed_metadata(runtime, compiler, directory):
     source = directory / "managed-types.b"
     image = directory / "managed-types.dis"
@@ -215,15 +215,15 @@ shapes(text: string, cells: array of ref Cell): (string, array of ref Cell)
 """
     )
     options = ["-o", str(image), str(source)]
-    run([str(compiler), *options], directory)
+    run([str(compiler), "-D", "L", *options], directory)
     plain = image.read_bytes()
     marker = b"STYXCS1!"
-    if b"(sa[r[sa[y]]])" in plain[plain.rindex(marker):]:
-        raise RuntimeError("managed metadata changed default compiler output")
-    run([str(compiler), "-D", "G", *options], directory)
+    if b"(sa[r[sa[y]]])" in plain[plain.rindex(marker):] or plain.endswith(b"DISINFO1"):
+        raise RuntimeError("legacy output retained new metadata")
+    run([str(compiler), *options], directory)
     compiled = image.read_bytes()
-    trailer = compiled[compiled.rindex(marker):]
-    if b"(sa[r[sa[y]]])((sa[r[sa[y]]]))" not in trailer:
+    trailer = compiled[compiled.rindex(b"STYXCS3!"):]
+    if b"(sa[r[sa[y]]])((sa[r[sa[y]]]))" not in trailer or not compiled.endswith(b"DISINFO1"):
         raise RuntimeError("compiler omitted the managed export shape")
     run([str(runtime), "--no-jit", image.name], directory)
 
@@ -275,7 +275,7 @@ def main():
             (owner, example / "privatevalue.b", "privatevalue.dis"),
             (caller, example / "privatevalue.b", "privatevalue.dis"),
         ):
-            run([str(compiler), "-I", str(disvm / "upstream/module"), "-I", str(disvm / "module"),
+            run([str(compiler), "-D", "L", "-I", str(disvm / "upstream/module"), "-I", str(disvm / "module"),
                  "-I", str(example), "-o", str(folder / output), str(source)], work)
         (owner / "scoped-extra-owner.dis").write_bytes((owner / "scoped-calls-owner.dis").read_bytes())
         # Exercise the old profile with the exact pre-table prefix of the same compiler image.

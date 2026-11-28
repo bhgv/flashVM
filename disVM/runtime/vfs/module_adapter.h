@@ -33,4 +33,8 @@ DVM_Provider *dvm_module_publish_scalar_files(DVM_Provider *original, DVM_Provid
 /* EN: Copy verified .ref-names bytes into an owned read-only, non-executable file.
  * RU: Скопировать проверенные .ref-names в собственный файл только для чтения. */
 DVM_Provider *dvm_module_ref_names_file(const void *bytes, size_t size);
+
+/* EN: Copy verified module description bytes to an owned read-only file.
+ * RU: Скопировать описание модуля в собственный файл только для чтения. */
+DVM_Provider *dvm_module_description_file(const void *bytes, size_t size);
 #endif

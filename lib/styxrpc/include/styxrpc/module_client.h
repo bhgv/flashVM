@@ -6,6 +6,7 @@
 #define STYXRPC_MODULE_CLIENT_H
 #include "styxrpc/module.h"
 #include "styxrpc/ref_names.h"
+#include "styxrpc/dis_interface.h"
 #include "styxrpc/managed_client.h"
 #include "styxrpc/vfs_client.h"
 
@@ -122,6 +123,22 @@ StyxRpcStatus styxrpc_module_check_at(struct StyxFid *directory,
  * При успехе out владеет байтами для free либо обнулён при отсутствии. */
 StyxRpcStatus styxrpc_module_ref_names_at_until(struct StyxFid *directory,
     StyxRpcRefNames *out, StyxRpcModuleStop stop, void *state);
+
+
+/* EN: Copy the optional .module-info of the held unopened directory.
+ * Success gives owned bytes to free, or a zero view on absent metadata.
+ * RU: Скопировать .module-info удерживаемого неоткрытого каталога.
+ * При успехе выдать собственные байты для free либо пустой результат. */
+StyxRpcStatus styxrpc_module_info_at_until(struct StyxFid *directory, StyxRpcDisBytes *out,
+    StyxRpcModuleStop stop, void *state);
+
+
+/* EN: Read metadata from the end of the exact opened, immutable Dis image.
+ * The file stays borrowed. After cancellation, retire the file before reuse.
+ * RU: Прочитать метаданные с конца открытого неизменяемого образа Dis.
+ * Файл заимствуется. После отмены его нужно закрыть. */
+StyxRpcStatus styxrpc_module_info_file_until(StyxRpcVfsFile *file, StyxRpcDisBytes *out,
+    StyxRpcModuleStop stop, void *state);
 
 #ifdef __cplusplus
 }

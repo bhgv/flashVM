@@ -168,6 +168,11 @@ Vfsnative: module
     # EN: Return the complete private wire offers of the same compiled catalogue.
     # RU: Вернуть полный набор частных предложений того же каталога.
     scalarloadedprofile: fn(anchor: Scalarloadedanchor): array of byte;
+    # EN: Copy the interface of a local loaded instance and inspect copied metadata.
+    # RU: Скопировать интерфейс локального экземпляра и прочитать копию метаданных.
+    moduleinfo: fn(anchor: Scalarloadedanchor): array of byte;
+    moduledeclaration: fn(info: array of byte): (string, string);
+    modulesymbol: fn(info: array of byte, name: string): (int, string, int, string);
     # EN: Prepare routes for the active internal load owner. Nil commits the offers.
     # RU: Подготовить маршруты внутреннего владельца. Nil фиксирует предложения.
     scalarliveprepare: fn(profile: array of byte): int;

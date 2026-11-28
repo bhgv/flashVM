@@ -3,6 +3,7 @@
  * RU: Создание пространства ActionScript для проверенного интерфейса удалённого модуля.
  */
 #include "module_import.h"
+#include "module_info.h"
 #include "managed_values.h"
 #include "../capi/userdata_internal.h"
 #include "flashvm/styxrpc.h"
@@ -224,6 +225,38 @@ FVM_Result fvm_styxrpc_unload_module(FVM_Context *context, FVM_Object *self, uns
         retire(module, 0);
     }
     return FVM_OK;
+}
+
+
+/* [ASINC] [GC:] EN/RU: See module_import.h. / См. module_import.h. */
+FVM_Result fvm_styxrpc_proxy_info(FVM_Context *context, FVM_Object *self, unsigned argc,
+    const FVM_Value *args, FVM_Value *out, void *state)
+{
+    LoadedModule *module;
+    FVM_Worker *worker = NULL;
+    StyxRpcDisBytes info = {0};
+    StyxRpcStatus status;
+    (void)self;
+    (void)state;
+    if (argc != 1 || args->type != FVM_VALUE_OBJECT)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    module = fvm_userdata_get_bound(context, args->object, release);
+    if (!module || module->closed)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    ++module->active;
+    fvm_worker_current(context, &worker);
+    status = styxrpc_module_info_at_until(module->directory, &info,
+        worker ? fvm_styxrpc_worker_stopped : NULL, worker);
+    --module->active;
+    if (module->closed)
+    {
+        retire(module, status == STYXRPC_CANCELLED);
+    }
+    return status == STYXRPC_OK ? fvm_styxrpc_info_object(context, info, out) : fvm_styxrpc_info_error(context, status);
 }
 
 

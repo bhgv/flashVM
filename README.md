@@ -8,9 +8,9 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version: **0.1824**. [Русская версия](README.ru.md).
+Development version: **0.1825**. [Русская версия](README.ru.md).
 
-[v0.1824](flashVM/doc/ROADMAP.md#v01824--named-adt-fields-for-loaded-dis-modules) adds named ActionScript Object arguments and copy-back for loaded Dis ADTs.
+[v0.1825](flashVM/doc/ROADMAP.md#v01825--compiled-limbo-module-interfaces) embeds public Limbo interfaces in hosted Dis images. [Binding in Limbo](disVM/COMPILED-INTERFACES.md) · [Inspection in FlashVM](flashVM/doc/STYX_RPC_MODULE_INFO.md) · [Styx and C SDK](lib/styxrpc/DIS_INTERFACE.md).
 
 [Measured slow paths / performance cost register](disVM/runtime/PERFORMANCE-COSTS.md).
 

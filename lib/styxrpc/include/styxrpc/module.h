@@ -8,6 +8,7 @@
 #include "styxrpc/channel_module.h"
 #include "styxrpc/variable_file.h"
 #include "styxrpc/control.h"
+#include "styxrpc/dis_interface.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -62,6 +63,10 @@ StyxRpcStatus styxrpc_module_create(const StyxRpcModuleSpec *spec, StyxRpcModule
 /* EN: Release a quiescent image. All using servers must already be destroyed. NULL is accepted.
  * RU: Освободить остановленный образ после уничтожения всех его серверов. Допускается NULL. */
 void styxrpc_module_destroy(StyxRpcModule *module);
+
+/* EN: Copy an optional description before serving the module. A zero size clears it.
+ * RU: Скопировать описание перед запуском сервера. Нулевой размер удаляет его. */
+StyxRpcStatus styxrpc_module_set_info(StyxRpcModule *module, StyxRpcDisBytes info);
 
 extern const StyxRpcTree styxrpc_module_tree; /* Serve with a created StyxRpcModule as context. */
 

@@ -89,6 +89,13 @@ typedef struct FVM_StyxRpcModuleCatalog
 FVM_Result fvm_styxrpc_module_loader_install(FVM_Context *context, const char *global,
     const FVM_StyxRpcModuleCatalog *catalog);
 
+
+/* [GC:] EN: Inspect borrowed .dis image bytes on the context owner and return
+ * a local description, or undefined for an image without metadata.
+ * RU: Прочитать заимствованный образ .dis у владельца контекста и вернуть
+ * локальное описание либо undefined при отсутствии метаданных. */
+FVM_API FVM_Result fvm_styxrpc_dis_info(FVM_Context *context, const void *image, size_t size, FVM_Value *out);
+
 #ifdef __cplusplus
 }
 #endif

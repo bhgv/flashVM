@@ -40,6 +40,8 @@ cmake --build build/disvm -- -j2
 Python 3 и C-компилятор. Limbo/CocoR, SDL/Tk, графический SDK, crypto-сервис и
 полная Inferno не нужны. Старый 386 backend оставлен как reference.
 
+[Скомпилированный интерфейс и клиенты Limbo без исходного .m](COMPILED-INTERFACES.ru.md).
+
 ## Что ещё не готово
 
 Архив **пока не самостоятельная исполняемая Dis VM**. Нужны настоящие host/kernel

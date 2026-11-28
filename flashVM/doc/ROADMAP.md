@@ -1,5 +1,30 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1825 — compiled Limbo module interfaces
+
+Hosted 64-bit Limbo compilation retains managed call types, ref ADT field
+names and the public `module` declaration by default. A Limbo caller can use
+`include "catalogue.dis"` and the ordinary typed `load`. DisVM and the
+independent C SDK expose `.module-info` on held module directories.
+FlashVM reads that description or inspects an open image, with exact
+named constants and declarations. Older positional images are accepted.
+The Linux matrix covers local binding, mounted C providers, two DisVMs
+using the live loader, and AS2 over Unix and TCP with both Dis engines.
+
+Хостовая 64-битная сборка Limbo по умолчанию сохраняет типы вызовов,
+имена полей ref ADT и открытую декларацию `module`. Клиент Limbo
+собирается с `include "catalogue.dis"` и связывает модуль через обычный
+`load`. DisVM и независимый SDK C публикуют `.module-info` в удерживаемом
+каталоге. FlashVM читает описание из этого каталога или открытого образа
+и находит объявления и точные константы по имени. Прежние позиционные
+образы поддерживаются. В Linux проверены локальное связывание, провайдер
+C, живая загрузка между двумя DisVM и AS2 по Unix и TCP, с интерпретатором
+и JIT.
+[DisVM](../../disVM/COMPILED-INTERFACES.ru.md) ·
+[FlashVM](STYX_RPC_MODULE_INFO.ru.md) ·
+[Проводной формат](../../lib/styxrpc/DIS_INTERFACE.ru.md) ·
+[Запускаемый пример](../../lib/styxrpc/examples/disvm/embedded-interface/README.ru.md).
+
 ## v0.1824 — named ADT fields for loaded Dis modules
 
 The hosted Limbo compiler can retain field names of exported ref sites.

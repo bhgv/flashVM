@@ -165,6 +165,13 @@ DVM_Provider *dvm_module_ref_names_file(const void *bytes, size_t size)
 }
 
 
+/* EN/RU: See module_adapter.h. / См. module_adapter.h. */
+DVM_Provider *dvm_module_description_file(const void *bytes, size_t size)
+{
+    return image_provider(bytes, size, STYXRPC_DIS_INFO_FILE, 0444);
+}
+
+
 typedef struct ModulePublication
 {
     DVM_Provider *original; /* Owned fixed-root original file. */

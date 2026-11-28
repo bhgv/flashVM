@@ -20,7 +20,7 @@
 #ifdef DVM_TERMINAL_LAUNCH
 /* [GC:] EN: Enter the native wait with only copied bytes, then restore the owner.
  * RU: Войти в нативное ожидание с копиями байтов и восстановить владельца. */
-static WORD prepare_live(const void *bytes, size_t size, StyxRpcRefNames names)
+static WORD prepare_live(const void *bytes, size_t size, StyxRpcRefNames names, StyxRpcDisBytes info)
 {
     Prog *guest = currun();
     DVM_Namespace *group = dvm_namespace_current_group();
@@ -33,7 +33,7 @@ static WORD prepare_live(const void *bytes, size_t size, StyxRpcRefNames names)
     int released = dvm_vfs_path_enter(&wait);
     if (released >= 0)
     {
-        result = size ? dvm_live_module_prepare(group, guest->pid, bytes, size, names) :
+        result = size ? dvm_live_module_prepare(group, guest->pid, bytes, size, names, info) :
             dvm_live_module_commit(guest->pid);
         result = !dvm_vfs_wait_end(wait) && result;
         dvm_runtime_gc_native_enter(released);
@@ -55,12 +55,12 @@ void Vfsnative_scalarliveprepare(void *frame)
     unsigned char bytes[STYX_MOUNTED_EXPORT_LIMIT * STYX_SHAPED_OFFER_MAX];
     if (array == H)
     {
-        result = prepare_live(NULL, 0, (StyxRpcRefNames){0});
+        result = prepare_live(NULL, 0, (StyxRpcRefNames){0}, (StyxRpcDisBytes){0});
     }
     else if (array && array->len > 0 && (size_t)array->len <= sizeof(bytes))
     {
         memcpy(bytes, array->data, (size_t)array->len);
-        result = prepare_live(bytes, (size_t)array->len, (StyxRpcRefNames){0});
+        result = prepare_live(bytes, (size_t)array->len, (StyxRpcRefNames){0}, (StyxRpcDisBytes){0});
     }
 #endif
     dvm_sys_scalar_result(&result, call.ret, sizeof(result));
@@ -81,7 +81,17 @@ void Vfsnative_scalarliveprepareanchor(void *frame)
     StyxRpcRefNames names = {0};
     if (size && dvm_loaded_ref_names(anchor, &names))
     {
-        result = prepare_live(profile, size, names);
+        StyxRpcDisBytes info = dvm_loaded_description(anchor);
+        unsigned char *snapshot = info.size ? malloc(info.size) : NULL;
+        if (snapshot || !info.size)
+        {
+            if (snapshot)
+            {
+                memcpy(snapshot, info.data, info.size);
+            }
+            result = prepare_live(profile, size, names, (StyxRpcDisBytes){snapshot, info.size});
+        }
+        free(snapshot);
         free((void *)names.bytes);
     }
 #endif

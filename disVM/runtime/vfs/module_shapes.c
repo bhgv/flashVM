@@ -15,7 +15,8 @@ typedef struct DVM_ExportShapes
 {
     size_t exports_size; /* First validated section, including its terminator. */
     size_t imports_size; /* Optional second validated section. */
-    size_t names_size;   /* Optional verified metadata file at the end. */
+    size_t names_size;   /* Optional verified field names. */
+    size_t info_size;    /* Optional public interface bytes after the names. */
     unsigned char bytes[]; /* Immutable records through the end marker. */
 } DVM_ExportShapes;
 
@@ -206,6 +207,26 @@ int dvm_module_read_shapes(Module *module, const unsigned char *start, const uns
     }
     const unsigned char *bytes = path_end + 9;
     size_t size = (size_t)(end - bytes);
+    size_t info_size = 0;
+    int has_info = styxrpc_dis_info_tail(bytes, size, &info_size);
+    if (has_info < 0)
+    {
+        return 0;
+    }
+    if (has_info)
+    {
+        if (!has_names || info_size > size - STYXRPC_DIS_INFO_TAIL)
+        {
+            return 0;
+        }
+        size -= info_size + STYXRPC_DIS_INFO_TAIL;
+        StyxRpcDisInfo info;
+        if (!styxrpc_dis_info_parse(bytes + size, info_size, &info) ||
+            info.name.size != strlen(module->name) || memcmp(info.name.data, module->name, info.name.size))
+        {
+            return 0;
+        }
+    }
     if (size > (has_imports ? 2 * SHAPE_TABLE_LIMIT : SHAPE_TABLE_LIMIT) +
         (has_names ? STYXRPC_REF_NAMES_LIMIT : 0))
     {
@@ -224,7 +245,7 @@ int dvm_module_read_shapes(Module *module, const unsigned char *start, const uns
     {
         return 0;
     }
-    DVM_ExportShapes *table = malloc(sizeof(*table) + size);
+    DVM_ExportShapes *table = malloc(sizeof(*table) + size + info_size);
     if (!table)
     {
         return 0;
@@ -232,7 +253,8 @@ int dvm_module_read_shapes(Module *module, const unsigned char *start, const uns
     table->exports_size = exports;
     table->imports_size = imports;
     table->names_size = names;
-    memcpy(table->bytes, bytes, size);
+    table->info_size = info_size;
+    memcpy(table->bytes, bytes, size + info_size);
     module->export_shapes = table;
     return 1;
 }
@@ -255,6 +277,19 @@ StyxRpcRefNames dvm_module_ref_names(const Module *module)
         return (StyxRpcRefNames){table->bytes + table->exports_size + table->imports_size, table->names_size};
     }
     return (StyxRpcRefNames){0};
+}
+
+
+/* EN/RU: See module_shapes.h. / См. module_shapes.h. */
+StyxRpcDisBytes dvm_module_description(const Module *module)
+{
+    const DVM_ExportShapes *table = module ? module->export_shapes : NULL;
+    if (table && table->info_size)
+    {
+        return (StyxRpcDisBytes){table->bytes + table->exports_size + table->imports_size + table->names_size,
+            table->info_size};
+    }
+    return (StyxRpcDisBytes){0};
 }
 
 

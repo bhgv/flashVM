@@ -1,5 +1,7 @@
 # Вызов независимого устройства на C
 
+[Связывание скомпилированного интерфейса локально, через C и через DisVM](disvm/embedded-interface/README.ru.md).
+
 [English](README.md) · [libstyxrpc](../README.ru.md)
 
 [Граф, несколько каналов и двусторонние очереди](disvm/CHANNEL_RESULTS.ru.md).

@@ -27,11 +27,21 @@ def main():
         exchange(directory,
             lambda fd: [args.runtime, "--styx-library-serve-fd", fd, *options, "--", "--native-spawn", mode, dispatcher],
             lambda fd: [args.driver, fd, "methods"], "PASS independent C SDK and native DisVM", tcp=args.tcp)
-        named = compile_image(args, directory, fixtures / "live-stage_library.b", "named-adt-library.dis", named=True)
+        named = compile_image(args, directory, fixtures / "live-stage_library.b", "named-adt-library.dis")
         corrupt = bytearray(named.read_bytes())
         signature = corrupt.rindex(b"RN1\n") + len(b"RN1\n")
         corrupt[signature] ^= 1
         (directory / "bad-field-names.dis").write_bytes(corrupt)
+        corrupt = bytearray(named.read_bytes())
+        start = len(corrupt) - 12 - int.from_bytes(corrupt[-12:-8], "big")
+        corrupt[start] ^= 1
+        (directory / "bad-module-info.dis").write_bytes(corrupt)
+        replacement = directory / "replacement.b"
+        original = (fixtures / "live-stage_library.b").read_text(encoding="utf-8")
+        replacement.write_text(original.replace('WideMin: con big "-9223372036854775808"',
+                                                'WideMin: con big "9223372036854775807"'),
+                               encoding="utf-8")
+        compile_image(args, directory, replacement, "replacement.dis")
         (directory / "live/.var").mkdir(parents=True)
         (directory / "sdk-done").write_bytes(b"0")
         guest = compile_image(args, directory, fixtures / "live-stage_sdk.b", "sdk.dis").name

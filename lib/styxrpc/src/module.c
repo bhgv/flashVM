@@ -10,7 +10,8 @@
 
 enum
 {
-    CONTROL_OFFSET = FIRST_EXPORT + 2 * STYXRPC_MAX_EXPORTS + 4 /* IDs above all module functions and cells. */
+    CONTROL_OFFSET = FIRST_EXPORT + 2 * STYXRPC_MAX_EXPORTS + 4, /* IDs above all functions and cells. */
+    INFO_NODE = CONTROL_OFFSET + CONTROL_STATE + 1 /* Read-only public declaration. */
 };
 
 typedef struct ModuleRoute
@@ -24,7 +25,7 @@ typedef struct ModuleFile
 {
     const StyxRpcVfs *operations; /* Borrowed delegate, NULL for compiled interface reads. */
     void *cookie;                /* Owned delegate cursor. */
-    const StyxRpcModule *module; /* Borrowed interface backing. */
+    StyxRpcDisBytes metadata; /* Borrowed metadata of this exact open. */
     const StyxIntVariable *variable; /* Borrowed .var binding when a cell is open. */
     unsigned access;                /* Requested read and write rights for the cell. */
 } ModuleFile;
@@ -37,6 +38,8 @@ struct StyxRpcModule
     ModuleRoute routes[STYXRPC_MAX_EXPORTS + 3]; /* Private delegates from FIRST_EXPORT. */
     size_t count; /* Number of functions and markers. */
     size_t profile_size; /* Number of bytes in compiled interface. */
+    StyxRpcEntry info_node; /* Optional public declaration file. */
+    StyxRpcDisBytes info; /* Owned public description bytes. */
     unsigned char profile[STYXRPC_MANAGED_PROFILE_BYTES]; /* Merged compiled interface. */
     StyxRpcScalarModule scalar; /* Scalar codec and tree. */
     StyxRpcManagedModule managed; /* Managed codec and tree. */
@@ -268,7 +271,36 @@ StyxRpcStatus styxrpc_module_create(const StyxRpcModuleSpec *spec, StyxRpcModule
 /* EN/RU: See styxrpc/module.h. / См. styxrpc/module.h. */
 void styxrpc_module_destroy(StyxRpcModule *module)
 {
-    free(module);
+    if (module)
+    {
+        free((void *)module->info.data);
+        free(module);
+    }
+}
+
+
+/* EN/RU: See styxrpc/module.h. / См. styxrpc/module.h. */
+StyxRpcStatus styxrpc_module_set_info(StyxRpcModule *module, StyxRpcDisBytes info)
+{
+    StyxRpcDisInfo checked;
+    if (!module || (info.size && !styxrpc_dis_info_parse(info.data, info.size, &checked)))
+    {
+        return STYXRPC_INVALID;
+    }
+    unsigned char *copy = NULL;
+    if (info.size)
+    {
+        copy = malloc(info.size);
+        if (!copy)
+        {
+            return STYXRPC_INVALID;
+        }
+        memcpy(copy, info.data, info.size);
+    }
+    free((void *)module->info.data);
+    module->info = (StyxRpcDisBytes){copy, info.size};
+    module->info_node = (StyxRpcEntry){INFO_NODE, STYXRPC_DIS_INFO_FILE, 0444, 0};
+    return STYXRPC_OK;
 }
 
 
@@ -284,6 +316,10 @@ static const StyxRpcEntry *enumerate(void *context, uint64_t directory, size_t i
     if (module->control && directory == ROOT && index > 0 && index <= CONTROL_STATE)
     {
         return module->control_entries + index - 1;
+    }
+    if (directory == MODULE && index == module->count + 1 && module->info.size)
+    {
+        return &module->info_node;
     }
     return styxrpc_module_child(module->entries, module->count, directory, index);
 }
@@ -303,6 +339,11 @@ static int describe(void *context, uint64_t id, StyxRpcNode *node)
     if (module->control && id > CONTROL_OFFSET && id - CONTROL_OFFSET <= CONTROL_STATE)
     {
         *node = (StyxRpcNode){.entry = module->control_entries[id - CONTROL_OFFSET - 1], .parent = ROOT};
+        return 1;
+    }
+    if (id == INFO_NODE && module->info.size)
+    {
+        *node = (StyxRpcNode){.entry = module->info_node, .parent = MODULE, .length = module->info.size};
         return 1;
     }
     if (!styxrpc_module_stat(module->entries, module->count, module->profile_size, id, node))
@@ -330,8 +371,10 @@ static int open_file(void *context, uint64_t id, unsigned access, void **cookie)
     const StyxRpcModule *module = context;
     int variable = module->environment && id > module->environment && id - module->environment <= module->variable_count;
     int control = module->control && id > CONTROL_OFFSET && id - CONTROL_OFFSET <= CONTROL_STATE;
-    if (id < INTERFACE || id == module->environment || (!control && !variable && id >= FIRST_EXPORT + module->count) ||
-        (id == INTERFACE && access != STYXRPC_READ))
+    int info = id == INFO_NODE && module->info.size;
+    if (id < INTERFACE || id == module->environment ||
+        (!control && !variable && !info && id >= FIRST_EXPORT + module->count) ||
+        ((id == INTERFACE || info) && access != STYXRPC_READ))
     {
         return 0;
     }
@@ -340,8 +383,11 @@ static int open_file(void *context, uint64_t id, unsigned access, void **cookie)
     {
         return 0;
     }
-    file->module = module;
-    if (variable)
+    if (id == INTERFACE || info)
+    {
+        file->metadata = info ? module->info : (StyxRpcDisBytes){module->profile, module->profile_size};
+    }
+    else if (variable)
     {
         const StyxIntVariable *cell = module->variables + id - module->environment - 1;
         unsigned allowed = (cell->load ? STYXRPC_READ : 0) | (cell->store ? STYXRPC_WRITE : 0);
@@ -383,11 +429,11 @@ static int read_file(void *state, uint64_t offset, void *bytes, size_t capacity,
     {
         return file->operations->read(file->cookie, offset, bytes, capacity, used);
     }
-    size_t remaining = offset < file->module->profile_size ? file->module->profile_size - (size_t)offset : 0;
+    size_t remaining = offset < file->metadata.size ? file->metadata.size - (size_t)offset : 0;
     *used = remaining < capacity ? remaining : capacity;
     if (*used)
     {
-        memcpy(bytes, file->module->profile + (size_t)offset, *used);
+        memcpy(bytes, file->metadata.data + (size_t)offset, *used);
     }
     return 1;
 }

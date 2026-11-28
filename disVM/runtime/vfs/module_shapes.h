@@ -7,6 +7,7 @@
 
 #include "../../native/terminal/load_profile.h"
 #include "../../native/terminal/ref_names.h"
+#include "../../../tools/limbo-bootstrap/host/dis_interface.h"
 
 struct Module;
 struct Import;
@@ -43,4 +44,13 @@ size_t dvm_loaded_profile(struct Modlink *anchor, unsigned char *bytes, size_t c
  * RU: При успехе вернуть собственные метаданные вызываемых экспортов anchor.
  * После использования освободить out->bytes. При отсутствии имён выдать пустой вид. */
 int dvm_loaded_ref_names(struct Modlink *anchor, StyxRpcRefNames *out);
+
+/* EN: Borrow the public interface bytes for the lifetime of the loaded module.
+ * RU: Заимствовать байты открытого интерфейса на время жизни модуля. */
+StyxRpcDisBytes dvm_module_description(const struct Module *module);
+
+
+/* EN: Borrow public interface bytes of the exact rooted original module.
+ * RU: Заимствовать байты открытого интерфейса точного удержанного модуля. */
+StyxRpcDisBytes dvm_loaded_description(struct Modlink *anchor);
 #endif

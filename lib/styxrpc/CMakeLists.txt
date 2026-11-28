@@ -16,7 +16,7 @@ set(STYXRPC_FLASHVM_PLAYER "" CACHE FILEPATH "Installed-equivalent flashvm_styx_
 set(STYXRPC_FLASHVM_TOOLS "" CACHE PATH "FlashVM tool build root containing as2/, fir/ and linker/ for compiled pair tests")
 set(STYXRPC_FLASHVM_WINDOW_PLAYER "" CACHE FILEPATH "SDL2-enabled flashvm_styx_player for paired presentation tests")
 add_library(styxrpc STATIC src/rpc.c src/managed.c src/value_codec.c src/graph.c src/hybrid.c src/channel.c src/channel_route.c src/channel_remap.c src/channel_call.c src/channel_fid.c src/channel_scheduler.c src/interface.c src/vfs.c src/message_port.c src/exchange.c src/named_channel_path.c src/named_cell_wire.c src/node_service.c src/unibus_terminal.c protocol/call_record.c protocol/call_scope.c
-    protocol/load_profile.c protocol/ref_names.c protocol/ref_pair_record.c protocol/scalar_record.c
+    protocol/load_profile.c protocol/dis_interface.c protocol/ref_names.c protocol/ref_pair_record.c protocol/scalar_record.c
     protocol/scalar_verify.c protocol/tuple_record.c protocol/utf8.c protocol/variable_file.c protocol/variable_ref.c protocol/module_ref.c protocol/indexed_variable.c
     vendor/hybrid/table.c)
 target_link_libraries(styxrpc PUBLIC Unibus::wire)
@@ -30,7 +30,7 @@ if(STYXRPC_HOSTED OR STYXRPC_EXAMPLES)
     find_package(Threads REQUIRED)
     set(STYXRPC_HAS_LAUNCH ON)
     add_library(styxrpc_launch STATIC src/launch.c src/channel_exchange.c src/channel_pid.c src/channel_client.c src/channel_arguments.c
-        src/scalar_client.c src/managed_client.c src/client_exchange.c src/live_module_client.c src/live_collection.c src/vfs_client.c src/vfs_int.c src/vfs_control.c src/vfs_create.c src/named_channel_client.c src/node_exec_client.c src/vfs_directory.c src/variable_ref_client.c src/module_ref_port.c src/graph_client.c src/message_client.c)
+        src/scalar_client.c src/managed_client.c src/client_exchange.c src/live_module_client.c src/image_info.c src/live_collection.c src/vfs_client.c src/vfs_int.c src/vfs_control.c src/vfs_create.c src/named_channel_client.c src/node_exec_client.c src/vfs_directory.c src/variable_ref_client.c src/module_ref_port.c src/graph_client.c src/message_client.c)
     target_include_directories(styxrpc_launch PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
         "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
     target_include_directories(styxrpc_launch PRIVATE protocol)
@@ -65,6 +65,9 @@ if(STYXRPC_EXAMPLES)
     add_executable(styxrpc-channel-results-device examples/disvm/channel_results_device.c)
     target_link_libraries(styxrpc-channel-results-device PRIVATE StyxRpc::serve Styx::bidir)
     set_target_properties(styxrpc-channel-results-device PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED YES)
+    add_executable(styxrpc-embedded-interface-device examples/disvm/embedded-interface/device.c)
+    target_link_libraries(styxrpc-embedded-interface-device PRIVATE StyxRpc::serve Styx::bidir)
+    set_target_properties(styxrpc-embedded-interface-device PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED YES)
     add_executable(styxrpc-live-stage-client examples/disvm/live_stage_client.c)
     target_link_libraries(styxrpc-live-stage-client PRIVATE StyxRpc::launch StyxRpc::serve Styx::bidir)
     set_target_properties(styxrpc-live-stage-client PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED YES)

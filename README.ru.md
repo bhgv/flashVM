@@ -12,9 +12,9 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки: **0.1824**. [English](README.md).
+Версия разработки: **0.1825**. [English](README.md).
 
-[v0.1824](flashVM/doc/ROADMAP.md#v01824--named-adt-fields-for-loaded-dis-modules) добавляет вызовы Dis с обычными объектами AS2 и обратной записью по именам полей.
+[v0.1825](flashVM/doc/ROADMAP.md#v01825--compiled-limbo-module-interfaces) сохраняет открытый интерфейс Limbo внутри хостового образа Dis. [Связывание в Limbo](disVM/COMPILED-INTERFACES.ru.md) · [Чтение из FlashVM](flashVM/doc/STYX_RPC_MODULE_INFO.ru.md) · [Styx и SDK C](lib/styxrpc/DIS_INTERFACE.ru.md).
 
 [Журнал измеренных замедлений и путей для оптимизации](disVM/runtime/PERFORMANCE-COSTS.md).
 
