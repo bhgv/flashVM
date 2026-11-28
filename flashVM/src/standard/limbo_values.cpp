@@ -7,6 +7,7 @@
 #include "flashvm/execution.h"
 #include "flashvm/gc_roots.h"
 #include "flashvm/property.h"
+#include "flashvm/table.h"
 #include <new>
 
 #define FVM_LIMBO_MAX_FIELDS 8U       /* Maximum direct fields in a source ADT. */
@@ -68,11 +69,80 @@ static FVM_Result tuple(FVM_Context *context, FVM_Object *, unsigned argc,
 }
 
 
-/* [GC:] EN: Construct an Object from alternating field names and values.
- * RU: Построить Object из чередующихся имён полей и значений. */
+/* [GC:] EN: Rebuild a value using the names array. Root each entry before
+ * property reads that can enter script. Input can be a tuple or a named result.
+ * RU: Собрать значение по массиву имён. Удержать каждое поле до чтения,
+ * которое может вызвать AS. На входе кортеж или именованный результат. */
+static FVM_Result project(FVM_Context *context, FVM_Object *keys, FVM_Object *input, FVM_Value *out)
+{
+    FVM_Value length;
+    FVM_Result status = fvm_object_get(context, keys, "length", &length);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    if (length.type != FVM_VALUE_NUMBER || !(length.number >= 1 && length.number <= FVM_LIMBO_MAX_FIELDS) ||
+        length.number != static_cast<unsigned>(length.number))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    unsigned count = static_cast<unsigned>(length.number);
+    FVM_ExecutionLiteralEntry entries[FVM_LIMBO_MAX_FIELDS];
+    FVM_GCRootScope *roots;
+    status = fvm_gc_roots_begin(context, &roots);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    bool named = input->resource_kind != FVM_RESOURCE_ARRAY;
+    for (unsigned i = 0; status == FVM_OK && i < count; ++i)
+    {
+        FVM_Value &key = entries[i].name;
+        status = fvm_table_get_index(context, keys, i, &key);
+        if (status == FVM_OK && key.type != FVM_VALUE_STRING)
+        {
+            status = FVM_INVALID_ARGUMENT;
+        }
+        if (status == FVM_OK)
+        {
+            status = fvm_gc_roots_add(roots, &key);
+        }
+        if (status == FVM_OK && named)
+        {
+            int own = 0;
+            status = fvm_object_has_own_bytes(context, input, key.string, fvm_value_string_size(&key), &own);
+            named = own != 0;
+        }
+    }
+    for (unsigned i = 0; status == FVM_OK && i < count; ++i)
+    {
+        const FVM_Value &key = entries[i].name;
+        status = named ? fvm_object_get_bytes(context, input, key.string, fvm_value_string_size(&key), &entries[i].value) :
+            fvm_table_get_index(context, input, i, &entries[i].value);
+        if (status == FVM_OK)
+        {
+            status = fvm_gc_roots_add(roots, &entries[i].value);
+        }
+    }
+    if (status == FVM_OK)
+    {
+        status = fvm_exec_literal_object(context, count, entries, out);
+    }
+    fvm_gc_roots_end(roots);
+    return status;
+}
+
+
+/* [GC:] EN: Construct an Object from two arrays or legacy alternating operands.
+ * RU: Построить Object из двух массивов или прежних чередующихся операндов. */
 static FVM_Result record(FVM_Context *context, FVM_Object *, unsigned argc,
     const FVM_Value *args, FVM_Value *out, void *)
 {
+    if (argc == 2 && args[0].type == FVM_VALUE_OBJECT && args[1].type == FVM_VALUE_OBJECT &&
+        args[0].object->resource_kind == FVM_RESOURCE_ARRAY)
+    {
+        return project(context, args[0].object, args[1].object, out);
+    }
     unsigned fields = argc / 2;
     if (argc % 2 || !fields || fields > FVM_LIMBO_MAX_FIELDS)
     {

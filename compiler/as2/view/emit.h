@@ -101,6 +101,8 @@ int emit_adt_ahead(void);
 /* EN/RU: Emit nil, grouping, tuple and cons chain / Записать nil, группу, кортеж или цепочку ::. */
 void emit_nil(void);
 void emit_tuple(unsigned count);
+/* EN/RU: Build a dense Array, including empty. / Создать плотный Array, в том числе пустой. */
+void emit_array(unsigned count);
 void emit_cons(unsigned count);
 void emit_read_binding(const char *key);
 

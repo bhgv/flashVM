@@ -6,6 +6,7 @@
 #define FVM_STYXRPC_CHANNEL_PRIVATE_H
 #include "flashvm/styxrpc_channel.h"
 #include "styxrpc/channel_mailbox.h"
+#include "styxrpc/ref_names.h"
 #include "flashvm/gc_roots.h"
 
 #ifdef __cplusplus
@@ -23,6 +24,7 @@ typedef struct FVM_StyxChannelSet
     StyxRpcChannelCall *call;          /* Mutable copy of the scoped reverse grants. */
     StyxRpcChannelMailbox *pid_mailbox; /* Owned result-mailbox reference, if serving Dis. */
     StyxRpcChannelRoutes pid_routes;     /* Checked reverse PIDs for this result only. */
+    StyxRpcRefNames names;             /* Owned method field names through the last wrapper. */
     char pid_shape[STYXRPC_MANAGED_SHAPE]; /* Typed element of the hosted mailbox. */
     size_t references;                 /* Owner-local count including each live wrapper. */
     unsigned wait_ms;                  /* Per-operation polling budget. */
@@ -35,6 +37,7 @@ typedef struct FVM_StyxRemoteChannel
     FVM_StyxChannelSet *set;    /* Retained family until close or GC. */
     StyxRpcChannelGrant grant; /* Exact key and element type from the wire. */
     size_t index;              /* Stable slot in the family's grant table. */
+    unsigned element_position; /* Offset of the element's synthetic list, or no metadata. */
 } FVM_StyxRemoteChannel;
 
 typedef struct FVM_StyxChannelDecode
@@ -89,15 +92,17 @@ void fvm_styxrpc_channel_set_disarm(FVM_Context *context, FVM_StyxChannelSet *se
 
 
 /* [GC:] EN: Find or allocate the wrapper for a checked grant and root it in roots.
- * RU: Найти или выделить обёртку проверенного полномочия и удержать её в roots. */
+ * element_position locates its names in set, or is STYXRPC_REF_NAMES_NONE.
+ * RU: Найти или выделить обёртку проверенного полномочия и удержать её в roots.
+ * element_position задаёт позиции имён в set либо STYXRPC_REF_NAMES_NONE. */
 int fvm_styxrpc_channel_materialize(FVM_Context *context, FVM_GCRootScope *roots,
-    FVM_StyxChannelSet *set, size_t index, const StyxRpcChannelGrant *grant, FVM_Value *value);
+    FVM_StyxChannelSet *set, size_t index, const StyxRpcChannelGrant *grant, unsigned element_position, FVM_Value *value);
 
 
 /* [GC:] EN: Decode a prevalidated leaf against its scoped family's already admitted keys.
  * RU: Декодировать проверенный лист по уже допущенным ключам его семейства. */
 int fvm_styxrpc_channel_decode(FVM_Context *context, FVM_GCRootScope *roots, void *state,
-    const char *type, const FVM_SRecord *record, FVM_Value *value);
+    const char *type, unsigned position, const FVM_SRecord *record, FVM_Value *value);
 
 
 typedef struct FVM_StyxPidGrant

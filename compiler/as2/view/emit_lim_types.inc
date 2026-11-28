@@ -275,40 +275,11 @@ void emit_adt_end(void)
 }
 
 
-/* EN: Emit an ordinary Object with checked field names and captured values.
- * RU: Создать обычный Object с проверенными именами и вычисленными значениями. */
-void emit_adt_construct(const char *key, unsigned count)
-{
-    const As2LimboAdt *adt = adt_named(key);
-    if (!adt || adt->count != count)
-    {
-        failed = 1;
-        return;
-    }
-    int fields[AS2_LIMBO_FIELDS];
-    for (unsigned i = count; i > 0; --i)
-    {
-        fields[i - 1] = pop();
-    }
-    int receiver = binding_read("_limbo");
-    int pairs = -1;
-    for (unsigned i = 0; i < count; ++i)
-    {
-        key_literal(adt->fields[i]);
-        pairs = emit_arg(pairs, pop());
-        pairs = emit_arg(pairs, fields[i]);
-    }
-    int object = values++;
-    append("    %%v%d: any = as.member_call_args %%v%d, \"record\", %%v%d\n", object, receiver, pairs);
-    push(object);
-}
-
-
 /* EN: Emit an Array of exactly count values, even for a single number.
  * RU: Создать Array ровно из count значений, даже из одного числа. */
-static void tuple_values(unsigned count)
+void emit_array(unsigned count)
 {
-    if (!count || count > AS2_LIMBO_FIELDS)
+    if (count > AS2_LIMBO_FIELDS)
     {
         failed = 1;
         return;
@@ -333,45 +304,97 @@ void emit_tuple(unsigned count)
 {
     if (count != 1)
     {
-        tuple_values(count);
+        emit_array(count);
     }
 }
 
 
-/* EN: Project a named ADT to its positional wire Array or rebuild its named Object.
- * RU: Спроецировать именованный ADT в позиционный Array или восстановить Object. */
+/* EN: Push a fresh Array of the declared field names in source order.
+ * RU: Поместить новый Array имён полей в порядке декларации. */
+static void adt_keys(const As2LimboAdt *adt)
+{
+    for (unsigned i = 0; i < adt->count; ++i)
+    {
+        key_literal(adt->fields[i]);
+    }
+    emit_array(adt->count);
+}
+
+
+/* EN: Build a checked named Object from the already evaluated values.
+ * RU: Создать проверенный именованный Object из вычисленных значений. */
+static void adt_object(const As2LimboAdt *adt, int input)
+{
+    push(binding_read("_limbo"));
+    adt_keys(adt);
+    push(input);
+    emit_method_call("record", 2);
+}
+
+
+/* EN: Emit a record with the declared arity, holding its captures in an Array.
+ * RU: Создать запись с объявленным числом полей, удержав операнды в Array. */
+void emit_adt_construct(const char *key, unsigned count)
+{
+    const As2LimboAdt *adt = adt_named(key);
+    if (!adt || adt->count != count)
+    {
+        failed = 1;
+        return;
+    }
+    emit_array(count);
+    int input = pop();
+    adt_object(adt, input);
+}
+
+
+/* EN: Call the existing typed FIFO factory with exact shape and own keys.
+ * RU: Вызвать создание типизированной очереди с точной формой и именами полей. */
+static void adt_channel(const As2LimboAdt *adt, int capacity)
+{
+    As2LimboType type = {0};
+    emit_type_char(&type, '(');
+    type_bytes(&type, adt->layout.bytes, adt->layout.size);
+    emit_type_char(&type, ')');
+    push(binding_read("vfs"));
+    emit_type_literal(&type);
+    push(capacity);
+    adt_keys(adt);
+    emit_method_call("localChannel", 3);
+}
+
+
+/* EN: Project a named ADT, rebuild its Object or open its local value channel.
+ * RU: Спроецировать ADT, восстановить его Object или открыть канал значений. */
 void emit_adt_convert(const char *key, const char *operation)
 {
     const As2LimboAdt *adt = adt_named(key);
-    int positional = !strcmp(operation, "toTuple");
-    if (!adt || (!positional && strcmp(operation, "fromTuple")))
+    if (!adt)
     {
         failed = 1;
         return;
     }
     int input = pop();
-    for (unsigned i = 0; i < adt->count; ++i)
+    if (!strcmp(operation, "fromTuple"))
     {
-        push(input);
-        if (positional)
+        adt_object(adt, input);
+    }
+    else if (!strcmp(operation, "channel"))
+    {
+        adt_channel(adt, input);
+    }
+    else if (!strcmp(operation, "toTuple"))
+    {
+        for (unsigned i = 0; i < adt->count; ++i)
         {
+            push(input);
             emit_named_read(adt->fields[i]);
         }
-        else
-        {
-            int index = values++;
-            append("    %%v%d: i32 = const.i32 %u\n", index, i);
-            push(index);
-            emit_member_read();
-        }
-    }
-    if (positional)
-    {
-        tuple_values(adt->count);
+        emit_array(adt->count);
     }
     else
     {
-        emit_adt_construct(key, adt->count);
+        failed = 1;
     }
 }
 

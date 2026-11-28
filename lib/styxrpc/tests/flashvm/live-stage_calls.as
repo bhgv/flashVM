@@ -6,18 +6,14 @@
 // EN: Round-trip two by-value types through compiled Limbo methods.
 // RU: Передать два типа по значению и получить их из скомпилированных методов Limbo.
 function proveSequences(proxy) {
-    var empty = "";
-    var first = empty.split("");
-    var countFirst = first.push("☀", "-9223372036854775808");
-    var second = empty.split("");
-    var countSecond = second.push("end", "9223372036854775807");
-    var list = empty.split("");
-    var countList = list.push(first, second);
+    var first = ["☀", "-9223372036854775808"];
+    var second = ["end", "9223372036854775807"];
+    var list = [first, second];
     var received = proxy.words(list);
     var start = received[0];
     var end = received[1];
-    var missing = proxy.words(empty.split(""));
-    var values = empty.split("");
+    var missing = proxy.words([]);
+    var values = [];
     values[5] = "end";
     values[2] = "☀";
     values.length = 12;

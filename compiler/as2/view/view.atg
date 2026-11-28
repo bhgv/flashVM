@@ -166,11 +166,20 @@ PRODUCTIONS
         | string                                                        (. emit_string(); .)
         | "true"                                                       (. emit_boolean(1); .)
         | "false"                                                      (. emit_boolean(0); .)
+        | ArrayLiteral { Member }
         | "("                                                          (. unsigned count = 1; .)
           Expression
           { "," Expression                                              (. ++count; .) }
           ")"                                                           (. emit_tuple(count); .)
           { Member }
+    .
+
+    /* EN: Evaluate dense Array elements in order, including the empty literal.
+     * RU: Вычислить элементы плотного Array по порядку, включая пустой литерал. */
+    ArrayLiteral =                                                       (. unsigned count = 0; .)
+        "[" [ Expression                                                (. ++count; .)
+              { "," Expression                                         (. ++count; .)
+              } ] "]"                                                  (. emit_array(count); .)
     .
 
     /* EN: Distinguish an ADT constructor from reading a binding. Chain its members normally.

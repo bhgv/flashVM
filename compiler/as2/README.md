@@ -1,6 +1,6 @@
 # AS2
 
-Version 0.6.0. [Русский](README.ru.md).
+Version 0.7.0. [Русский](README.ru.md).
 
 Independent C99 compiler project. The shared [Coco/R syntax frontend](frontend/README.md)
 now feeds the [executable display backend](view/README.md): CLI and library emit FIR,

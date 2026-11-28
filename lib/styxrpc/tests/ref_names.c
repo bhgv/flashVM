@@ -36,6 +36,30 @@ static const StyxRpcGraphExport method = { /* Nested argument and one returned r
 };
 
 
+/* EN: Accept named tuple sites at exact inner positions. Reject wrong arity and
+ * metadata on the outer argument list or on a primitive.
+ * RU: Принять имена на внутренних позициях кортежа. Отклонить неверное
+ * число полей, метаданные внешнего списка или примитива. */
+static int value_sites(void)
+{
+    static const unsigned char sites[] = "\003\001" "item\0" "\201\002" "low\0" "high\0";
+    unsigned char invalid[sizeof(sites)];
+    StyxRpcRefNames names = {sites, sizeof(sites) - 1};
+    StyxRpcRefNames bad = {invalid, sizeof(invalid) - 1};
+    memcpy(invalid, sites, sizeof(sites));
+    invalid[0] = 4;
+    if (!styxrpc_ref_names_shape(names, "(a[(i)])", "((ib))") ||
+        styxrpc_ref_names_shape(names, "(a[(ii)])", "((ib))") ||
+        styxrpc_ref_names_shape(bad, "(a[(i)])", "((ib))") ||
+        styxrpc_ref_names_shape(names, "(a[(i)]r[i])", "((ib))"))
+    {
+        return 0;
+    }
+    invalid[0] = 0;
+    return !styxrpc_ref_names_shape(bad, "(a[(i)])", "((ib))");
+}
+
+
 /* EN: Verify valid configuration, malformed maps and atomic refusal of replacement.
  * RU: Проверить настройку, повреждённые карты и сохранение при отказе замены. */
 static int configure(StyxRpcGraphModule *module)
@@ -112,7 +136,7 @@ int main(void)
 {
     StyxRpcGraphModule module;
     int pair[2];
-    if (!configure(&module) || socketpair(AF_UNIX, SOCK_STREAM, 0, pair))
+    if (!value_sites() || !configure(&module) || socketpair(AF_UNIX, SOCK_STREAM, 0, pair))
     {
         fputs("ref names: provider configuration failed\n", stderr);
         return 1;

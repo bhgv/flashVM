@@ -39,6 +39,7 @@ void fvm_styxrpc_channel_set_release(FVM_StyxChannelSet *set, int deferred)
         styxrpc_channel_lease_release(set->lease, deferred);
         styxrpc_channel_mailbox_owner_release(set->pid_mailbox);
         fvm_styxrpc_live_lease_release(set->module, deferred);
+        free((void *)set->names.bytes);
         free(set);
     }
 }
@@ -117,7 +118,7 @@ static int same_leaf(const FVM_StyxChannelDecode *decode, size_t index,
 
 /* [GC:] EN/RU: See channel_private.h. / См. channel_private.h. */
 int fvm_styxrpc_channel_decode(FVM_Context *context, FVM_GCRootScope *roots, void *state,
-    const char *type, const FVM_SRecord *record, FVM_Value *value)
+    const char *type, unsigned position, const FVM_SRecord *record, FVM_Value *value)
 {
     const FVM_StyxChannelDecode *decode = state;
     FVM_StyxChannelSet *set = decode->set;
@@ -141,7 +142,9 @@ int fvm_styxrpc_channel_decode(FVM_Context *context, FVM_GCRootScope *roots, voi
         if (grant && (!route || decode->exported || decode->delegated || same_bus(set, decode->parent, index)) &&
             same_leaf(decode, index, grant, record))
         {
-            return fvm_styxrpc_channel_materialize(context, roots, set, index, grant, value);
+            unsigned element = set->names.size && position < STYXRPC_REF_NAMES_NONE ?
+                position + 1U : STYXRPC_REF_NAMES_NONE;
+            return fvm_styxrpc_channel_materialize(context, roots, set, index, grant, element, value);
         }
     }
     return 0;

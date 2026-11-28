@@ -77,20 +77,61 @@ static int encode_value(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRe
     unsigned position, const FVM_Value *value, unsigned char *bytes, size_t capacity, size_t *used);
 
 
-/* [GC:] EN: Snapshot listed indices under roots while encoding a compound.
- * RU: Снять значения индексов под корнями при кодировании составного значения. */
+/* [GC:] EN: Snapshot own fields of a named ADT before recursively encoding them.
+ * A dense Array of the exact arity is also accepted at this site.
+ * RU: Снять собственные поля ADT до рекурсивного кодирования. В этой позиции
+ * также допустим плотный Array с точным числом полей. */
+static int encode_fields(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRefs *refs,
+    const FVM_Value *value, const char *const *keys, unsigned count, FVM_Value *fields)
+{
+    unsigned i;
+    if (!fvm_styxrpc_ref_snapshot(context, value->object, count, fields))
+    {
+        if (!fvm_styxrpc_named_snapshot(context, value->object, keys, count, fields))
+        {
+            return 0;
+        }
+        ++refs->named_uses;
+    }
+    for (i = 0; i < count; ++i)
+    {
+        if (fvm_gc_roots_add(roots, fields + i) != FVM_OK)
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+
+/* [GC:] EN: Encode a checked collection, tuple or the named fields of a value ADT.
+ * RU: Закодировать проверенную коллекцию, кортеж либо именованные поля ADT. */
 static int encode_compound(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRefs *refs, const char *type,
     unsigned position, const FVM_Value *value, unsigned char *bytes, size_t capacity, size_t *used)
 {
     FVM_Value length, element;
+    FVM_Value fields[STYXRPC_REF_NAMES_FIELDS];
+    const char *keys[STYXRPC_REF_NAMES_FIELDS];
+    unsigned named = *type == '(' && refs ? styxrpc_ref_names_site(refs->names, position, keys) : 0;
     int64_t count;
     const char *child = type + ((*type == 'a' || *type == 'l') ? 2 : 1);
     unsigned char *body;
     size_t size = 0, placed;
     unsigned i;
     int present, encoded;
-    if (value->type != FVM_VALUE_OBJECT ||
-        fvm_object_get(context, value->object, "length", &length) != FVM_OK ||
+    if (value->type != FVM_VALUE_OBJECT)
+    {
+        return 0;
+    }
+    if (named)
+    {
+        if (!encode_fields(context, roots, refs, value, keys, named, fields))
+        {
+            return 0;
+        }
+        count = named;
+    }
+    else if (fvm_object_get(context, value->object, "length", &length) != FVM_OK ||
         !exact_integer(&length, 0, FVM_STYXRPC_ARRAY_ITEMS, &count))
     {
         return 0;
@@ -106,13 +147,27 @@ static int encode_compound(FVM_Context *context, FVM_GCRootScope *roots, FVM_Sty
     }
     for (i = 0; i < (unsigned)count; ++i)
     {
-        char index[FVM_STYXRPC_INDEX_BYTES];
-        sprintf(index, "%u", i);
-        if (*child == ')' || fvm_object_has_own(context, value->object, index, &present) != FVM_OK ||
-            !present || fvm_object_get(context, value->object, index, &element) != FVM_OK ||
-            fvm_gc_roots_add(roots, &element) != FVM_OK ||
-            !encode_value(context, roots, (*type == 'a' || *type == 'l') && (!refs || !refs->graph) ? NULL : refs, child,
-                position + (unsigned)(child - type), &element, body + size, capacity - size, &placed))
+        if (*child == ')')
+        {
+            break;
+        }
+        if (named)
+        {
+            element = fields[i];
+        }
+        else
+        {
+            char index[FVM_STYXRPC_INDEX_BYTES];
+            sprintf(index, "%u", i);
+            if (fvm_object_has_own(context, value->object, index, &present) != FVM_OK ||
+                !present || fvm_object_get(context, value->object, index, &element) != FVM_OK ||
+                fvm_gc_roots_add(roots, &element) != FVM_OK)
+            {
+                break;
+            }
+        }
+        if (!encode_value(context, roots, refs, child, position + (unsigned)(child - type),
+            &element, body + size, capacity - size, &placed))
         {
             break;
         }
@@ -231,8 +286,8 @@ FVM_Result fvm_styxrpc_return_text(FVM_Context *context, const char *bytes, size
 }
 
 
-/* [GC:] EN: Materialize a compound as a dense AS Array with rooted elements.
- * RU: Собрать составное значение как плотный Array AS с корнями элементов. */
+/* [GC:] EN: Materialize one tuple or collection as Array, or an ADT as an Object.
+ * RU: Собрать кортеж или коллекцию как Array, а ADT как Object. */
 static int decode_compound(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRefs *refs, const char *type,
     unsigned position, FVM_SRecord record, FVM_Value *value)
 {
@@ -260,8 +315,7 @@ static int decode_compound(FVM_Context *context, FVM_GCRootScope *roots, FVM_Sty
     }
     for (i = 0; i < count; ++i)
     {
-        if (*shape == ')' || !fvm_styxrpc_value_decode_at(context, roots,
-            (*type == 'a' || *type == 'l') && (!refs || !refs->graph) ? NULL : refs,
+        if (*shape == ')' || !fvm_styxrpc_value_decode_at(context, roots, refs,
             shape, position + (unsigned)(shape - type), &record, items + i))
         {
             break;
@@ -271,8 +325,24 @@ static int decode_compound(FVM_Context *context, FVM_GCRootScope *roots, FVM_Sty
             shape = fvm_styxrpc_type_end(shape);
         }
     }
-    ok = i == count && ((*type == 'a' || *type == 'l') || *shape == ')') &&
-        fvm_exec_literal_array(context, count, items, value) == FVM_OK;
+    ok = i == count && ((*type == 'a' || *type == 'l') || *shape == ')');
+    if (ok)
+    {
+        const char *keys[STYXRPC_REF_NAMES_FIELDS];
+        unsigned named = *type == '(' && refs ? styxrpc_ref_names_site(refs->names, position, keys) : 0;
+        if (named)
+        {
+            ok = named == count && fvm_styxrpc_named_record(context, roots, keys, count, items, value);
+            if (ok)
+            {
+                ++refs->named_uses;
+            }
+        }
+        else
+        {
+            ok = fvm_exec_literal_array(context, count, items, value) == FVM_OK;
+        }
+    }
     free(items);
     return ok;
 }
@@ -295,7 +365,7 @@ int fvm_styxrpc_value_decode_at(FVM_Context *context, FVM_GCRootScope *roots, FV
     if (*type == 'c')
     {
         return refs && refs->decode_channel &&
-            refs->decode_channel(context, roots, refs->channel_context, type, &node, value);
+            refs->decode_channel(context, roots, refs->channel_context, type, position, &node, value);
     }
     if (*type == 'r' || *type == 'h')
     {

@@ -1,6 +1,6 @@
 # Packet.toTuple(record)
 
-[English](LIMBO-TO-TUPLE.md) · [Руководство](LIMBO-VALUES.ru.md) · [IdentifierValue](view.atg#L178) · [Генерация](emit_lim_types.inc)
+[English](LIMBO-TO-TUPLE.md) · [Руководство](LIMBO-VALUES.ru.md) · [IdentifierValue](view.atg#L187) · [Генерация](emit_lim_types.inc)
 
 ## Синтаксис и параметры
 

@@ -85,7 +85,8 @@ FVM_Result fvm_styxrpc_managed_at(FVM_Context *context, struct StyxFid *director
                 {
                     fvm_value_undefined(&decoded);
                 }
-                else if (!fvm_styxrpc_values_decode(context, roots, NULL, target->schema.result, &result.result,
+                else if (!fvm_styxrpc_values_decode_at(context, roots, &refs, target->schema.result,
+                    STYXRPC_REF_NAMES_RESULT, &result.result,
                     &decoded, 1, &count) || count != 1)
                 {
                     error = "Styx RPC managed result cannot be represented";

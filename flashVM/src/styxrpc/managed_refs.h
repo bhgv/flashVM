@@ -41,11 +41,13 @@ typedef struct FVM_StyxRefs
     unsigned count;        /* Number of distinct IDs. */
     unsigned originals;    /* Original IDs whose graph slots remain selected. */
     StyxRpcRefNames names; /* Borrowed method map through the call. */
-    unsigned named_uses;  /* Named identities visited so far, including aliases. */
+    unsigned element_position; /* Outer-list offset when decoding or packing a channel element. */
+    unsigned named_uses;  /* Named identities and values visited, including aliases. */
     unsigned slots;        /* Number of ref positions visited, including nil and aliases. */
     unsigned char *storage; /* Owned client baseline storage; NULL on server. */
     size_t used;           /* Stored baseline byte extent. */
-    int (*decode_channel)(FVM_Context *, FVM_GCRootScope *, void *, const char *, const FVM_SRecord *, FVM_Value *); /* Optional scoped channel decoder. */
+    int (*decode_channel)(FVM_Context *, FVM_GCRootScope *, void *, const char *, unsigned,
+        const FVM_SRecord *, FVM_Value *); /* Optional scoped channel decoder with the current shape position. */
     int (*encode_channel)(FVM_Context *, FVM_GCRootScope *, void *, const char *, const FVM_Value *,
         unsigned char *, size_t, size_t *); /* Optional scoped channel encoder. */
     void *channel_context; /* Borrowed decoder state for one call. */

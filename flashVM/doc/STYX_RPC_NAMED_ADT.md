@@ -2,7 +2,7 @@
 
 [Русский](STYX_RPC_NAMED_ADT.ru.md) · [Live Dis loading](STYX_RPC_LIVE_DIS.md) · [Graph copy-back](STYX_RPC_GRAPH.md) · [Metadata format and C SDK](../../lib/styxrpc/REF_NAMES.md)
 
-A loaded Dis method can accept an ordinary AS2 `Object` for a `ref ADT`. The compiler records the field names and types at each argument and result position. DisVM publishes these names in `.ref-names` on the held module directory. FlashVM verifies the metadata against `.interface` and uses the declared order to encode the same positional call as an `Array` argument.
+A loaded Dis method can accept an ordinary AS2 `Object` for a value ADT or `ref ADT`. The compiler records the field names and types at each applicable argument and result position. DisVM publishes these names in `.ref-names` on the held module directory. FlashVM verifies the metadata against `.interface` and encodes the declared fields in their original order. See the [value and channel example](../../lib/styxrpc/examples/disvm/LIVE_STAGE.md#limbo-values-in-as2-code).
 
 ## Declare the type and open the module
 

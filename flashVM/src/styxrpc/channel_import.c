@@ -27,6 +27,18 @@ static int decode_result(FVM_Context *context, FVM_GCRootScope *roots, const Sty
         {
             return 0;
         }
+        if (refs->names.size)
+        {
+            unsigned char *copy = malloc(refs->names.size);
+            if (!copy)
+            {
+                fvm_styxrpc_channel_set_release(decode.set, 0);
+                return 0;
+            }
+            memcpy(copy, refs->names.bytes, refs->names.size);
+            decode.set->names.bytes = copy;
+            decode.set->names.size = refs->names.size;
+        }
         fvm_styxrpc_live_lease_retain(lease);
         decode.set->module = lease;
     }

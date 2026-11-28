@@ -31,11 +31,11 @@ python3 lib/styxrpc/tests/flashvm/mixed_pair.py \
 
 | Вызов AS2 | Объявление Limbo | Реализация |
 | --- | --- | --- |
-| `proxy.words(list)` | [`Library.words`](../../tests/flashvm/live-stage_library.b#L11) | [`words`](../../tests/flashvm/live-stage_library.b#L21) |
-| `proxy.sparse(packed)` | [`Library.sparse`](../../tests/flashvm/live-stage_library.b#L12) | [`sparse`](../../tests/flashvm/live-stage_library.b#L41) |
-| `proxy.combine(refFields, input)` | [`Library.combine`](../../tests/flashvm/live-stage_library.b#L13) | [`combine`](../../tests/flashvm/live-stage_library.b#L59) |
-| `proxy.newtable()` | [`Library.newtable`](../../tests/flashvm/live-stage_library.b#L14) | [`newtable`](../../tests/flashvm/live-stage_library.b#L74) |
-| `proxy.update(table)` | [`Library.update`](../../tests/flashvm/live-stage_library.b#L15) | [`update`](../../tests/flashvm/live-stage_library.b#L83) |
+| `proxy.words(list)` | [`Library.words`](../../tests/flashvm/live-stage_library.b#L11) | [`words`](../../tests/flashvm/live-stage_library.b#L53) |
+| `proxy.sparse(packed)` | [`Library.sparse`](../../tests/flashvm/live-stage_library.b#L12) | [`sparse`](../../tests/flashvm/live-stage_library.b#L73) |
+| `proxy.combine(refFields, input)` | [`Library.combine`](../../tests/flashvm/live-stage_library.b#L13) | [`combine`](../../tests/flashvm/live-stage_library.b#L91) |
+| `proxy.newtable()` | [`Library.newtable`](../../tests/flashvm/live-stage_library.b#L14) | [`newtable`](../../tests/flashvm/live-stage_library.b#L106) |
+| `proxy.update(table)` | [`Library.update`](../../tests/flashvm/live-stage_library.b#L15) | [`update`](../../tests/flashvm/live-stage_library.b#L115) |
 
 Тип гибридной таблицы объявлен в модуле Bigtable. [`Bigtable->Handle`](../../../../disVM/module/bigtable.m#L10)
 
@@ -92,9 +92,9 @@ AS2-клиент также передаёт гибридную таблицу �
 
 | Вызов AS2 | Объявление Limbo | Реализация |
 | --- | --- | --- |
-| `proxy.combine(box, input)` | [`combine`](../../tests/flashvm/live-stage_library.b#L13) | [`combine`](../../tests/flashvm/live-stage_library.b#L69) |
-| `proxy.touch(item, width)` | [`touch`](../../tests/flashvm/live-stage_library.b#L24) | [`touch`](../../tests/flashvm/live-stage_library.b#L108) |
-| `proxy.revise(entry)` | [`revise`](../../tests/flashvm/live-stage_library.b#L25) | [`revise`](../../tests/flashvm/live-stage_library.b#L118) |
+| `proxy.combine(box, input)` | [`combine`](../../tests/flashvm/live-stage_library.b#L13) | [`combine`](../../tests/flashvm/live-stage_library.b#L91) |
+| `proxy.touch(item, width)` | [`touch`](../../tests/flashvm/live-stage_library.b#L24) | [`touch`](../../tests/flashvm/live-stage_library.b#L130) |
+| `proxy.revise(entry)` | [`revise`](../../tests/flashvm/live-stage_library.b#L25) | [`revise`](../../tests/flashvm/live-stage_library.b#L140) |
 
 Повторите команду сборки и запуска выше с `--named-adt` вместо `--live-stage`. Успех подтверждают `PASS native named-adt RPC paired VMs` и `PASS Dis application completed`. Сценарий проверяет широкое значение `big`, тот же вызов с `Array`, два ADT с разными именами при одинаковой схеме и обратную запись вложенной структуры с новой общей ссылкой. [Аргументы AS2](../../tests/flashvm/named-adt_calls.as) · [Вложенные объекты](../../tests/flashvm/named-adt_graph.as)
 
@@ -114,10 +114,19 @@ python3 lib/styxrpc/tests/flashvm/live_stage_sdk.py \
 | Вызов типизированных методов | Публикует встречный PID, считывает скомпилированные предложения, отправляет список `l[(sb)]` и проверяет ответ и случай nil. Вызывает метод таблицы с каналом, подготавливает `result.updates` на основе исходной таблицы, проверяет независимый ключ и получает точный знаковый минимум из канала. Освобождает аренду перед закрытием клиента. |
 | Работа с живыми полями | Открывает клиента, захватывает [запись гостя Limbo](../../tests/flashvm/live-stage_sdk.b) и четыре поля. Закрывает родителя. Отличает nil от пустой строки, затем пишет пятибайтную строку с нулём. Меняет скаляр `big` на знаковый максимум. Выбирает относительный индекс плотной части таблицы и обновляет разреженный числовой ключ. Записывает Int32 и считывает значение через другой алиас. Ставит метку завершения только после успешной сверки. Закрывает поля, затем сессию. |
 
-Перед проверкой живых полей клиент удерживает отдельное поколение Dis и по `.ref-names` сверяет `value` и `width` в двух позициях `touch`. [Чтение метаданных](../../reference/module_ref_names_at_until.ru.md)
+Перед проверкой живых полей клиент удерживает отдельное поколение Dis и по `.ref-names` сверяет `value` и `width` в двух позициях `touch`. Он также проверяет поля `Packet` для входного канала и значения результата `carry`. [Чтение метаданных](../../reference/module_ref_names_at_until.ru.md)
 
 При успехе выводятся `PASS independent C SDK and native DisVM`, `PASS DisVM observed C SDK writes` и `PASS Dis application completed`. SDK сверяет ответ с арендой и выдаёт ссылки на записи в буфере вызывающего. Приложение готовит и применяет свои подтверждённые обновления до повторного использования буфера. [Хостовый API](../../reference/live_open_until.ru.md) работает без VM, когда другая сторона публикует те же файлы.
 
 ## Значения Limbo в коде AS2
 
-Обработчик [со списком, кортежем и именованным ADT](../../tests/flashvm/limbo-types_calls.as) передаёт два значения по `chan of Packet` и восстанавливает поля из результата. Точные объявления `Packet` и `carry` находятся в [реализации Limbo](../../tests/flashvm/live-stage_library.b). Второй обработчик создаёт `Box(...)` для `ref Box` и проверяет обратную запись. [Синтаксис и API AS2](https://github.com/bhgv/flashVM/blob/master/compiler/as2/view/LIMBO-VALUES.ru.md)
+Запустите ту же команду сборки с `--named-adt`. Драйвер собирает первый модуль Limbo, затем собирает `Packets` с `include "named-adt-library.dis"`. Второй провайдер использует точную скомпилированную декларацию `Packet`. [Первый модуль](../../tests/flashvm/live-stage_library.b#L28) · [Второй модуль](../../tests/flashvm/packet_values.b#L8)
+
+| Вызов из AS2 | Декларация Limbo | Результат |
+| --- | --- | --- |
+| `port.trySend(Packet(17, "native", nil))` | [Packet](../../tests/flashvm/live-stage_library.b#L28) | Очередь хранит копию трёх полей. Изменение исходника на очередь не влияет. |
+| `proxy.carry(port)` | [carry](../../tests/flashvm/live-stage_library.b#L33) | Метод Dis принимает два сообщения и возвращает Object с `sequence == 9`. |
+| `packets.packets([reply, owned])` | [packets](../../tests/flashvm/packet_values.b#L10) | Array именованных записей в обратном порядке. Каждая запись — копия. |
+| `packets.packetport(restored)` | [packetport](../../tests/flashvm/packet_values.b#L11) | Нативный `chan of Packet` с начальным `sequence == 10`. Канал удерживает карту полей и поколение модуля после `os.unload(packets)`. |
+
+Обработчик обращается к арендованной очереди через `recv()` и `trySelect()`, закрывает обе очереди и сверяет поля перед сигналом об успехе. Во всех четырёх сочетаниях движка и транспорта ожидается `PASS native named-adt RPC paired VMs`. [Полный обработчик AS2](../../tests/flashvm/limbo-types_calls.as) · [Синтаксис и API AS2](https://github.com/bhgv/flashVM/blob/master/compiler/as2/view/LIMBO-VALUES.ru.md)

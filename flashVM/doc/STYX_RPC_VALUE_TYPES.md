@@ -33,6 +33,7 @@ A function can return a temporary graph and reuse its objects within that caller
 | `array of T` | `a[T]` | Dense indexed AS values of the element shape, or `null` for nil. Each nested array has its own length. |
 | `list of T` | `l[T]` | Dense Array of copied elements or `null` for nil. An empty Array also encodes nil. |
 | Tuple | `(T1T2…)` | An Array in declaration order with exactly the declared arity. |
+| Plain ADT by value | `(T1T2…)` | An Object with own data fields or an exact dense Array. Published field names let FlashVM return an Object. |
 | `ref ADT` | `r[T1T2…]` | Positional Array or `null` for nil. Its permitted position and copy-back rules depend on the ref profile. |
 | Managed hybrid table | `h` | Table with separate numeric and string key spaces, carried in the graph profile. |
 | `chan of T` | `c[T]` | Live channel object or `null` for nil, in the scoped channel profile. Its element uses shape `T`. |

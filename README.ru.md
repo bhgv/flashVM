@@ -12,9 +12,9 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки: **0.1826**. [English](README.md).
+Версия разработки: **0.1827**. [English](README.md).
 
-[v0.1826](flashVM/doc/ROADMAP.md#v01826--compressed-dis-interfaces-and-limbo-values-in-as2) сжимает открытые метаданные Dis, передаёт их через Styx и добавляет в AS2 View ADT, кортежи и списки Limbo. [Выгрузка интерфейса](lib/styxrpc/reference/fetch_interface.ru.md) · [Синтаксис AS2](compiler/as2/view/LIMBO-VALUES.ru.md).
+[v0.1827](flashVM/doc/ROADMAP.md#v01827--named-value-adts-in-calls-and-channels) использует имена полей ADT из Dis в вызовах, массивах и типизированных каналах. AS2 View принимает плотные литералы Array и создаёт локальные каналы с именами полей. [Синтаксис AS2](compiler/as2/view/LIMBO-VALUES.ru.md) · [Парный пример](lib/styxrpc/examples/disvm/LIVE_STAGE.ru.md#значения-limbo-в-коде-as2).
 
 [Журнал измеренных замедлений и путей для оптимизации](disVM/runtime/PERFORMANCE-COSTS.md).
 

@@ -5,6 +5,7 @@
 #ifndef FVM_STYXRPC_CHANNEL_LOCAL_H
 #define FVM_STYXRPC_CHANNEL_LOCAL_H
 #include "channel_private.h"
+#include "styxrpc/ref_names.h"
 
 
 /* EN: The ActionScript userdata and a reverse publication may each own this arena.
@@ -12,6 +13,7 @@
 typedef struct LocalChannel
 {
     StyxRpcChannelQueue queue; /* The local queue, including when published on a reverse PID. */
+    StyxRpcRefNames names; /* Local presentation map; borrows bytes after queue storage. */
     size_t sizes[FVM_STYXRPC_CHANNEL_QUEUE_SLOTS]; /* Length of each encoded element. */
     uint32_t keys[FVM_STYXRPC_CHANNEL_QUEUE_SLOTS][STYXRPC_CHANNEL_SLOTS]; /* Typed leaves of each physical slot. */
     unsigned issued;           /* Physical slots using native capacity flags. */
@@ -32,10 +34,10 @@ int fvm_styxrpc_local_sync(FVM_Context *context, FVM_Object *owner, LocalChannel
 
 
 
-/* [GC:] EN: Create a typed local queue from the element shape and capacity in args.
- * On success out owns the script object; receiver and unused state are ignored.
- * RU: Создать локальную типизированную очередь по форме элемента и ёмкости из args.
- * При успехе записать объект AS в out. Получатель и состояние игнорируются. */
+/* [GC:] EN: Create a typed queue from the shape, capacity and optional owned field names.
+ * Copy names from args and return the owner-local script object in out.
+ * RU: Создать очередь по форме, ёмкости и необязательным именам. Скопировать
+ * имена из args и вернуть локальный объект сценария в out. */
 FVM_Result fvm_styxrpc_new_local_channel(FVM_Context *, FVM_Object *, unsigned,
     const FVM_Value *, FVM_Value *, void *);
 #endif

@@ -256,6 +256,19 @@ static int field_names(StyxClient *client)
         valid = styxrpc_ref_names_site(sites, 1, keys) == 1 && !strcmp(keys[0], "value") &&
             styxrpc_ref_names_site(sites, 5, keys) == 1 && !strcmp(keys[0], "width");
     }
+    StyxRpcManagedTarget carry;
+    if (valid && target(client, &exports, "carry", &carry))
+    {
+        StyxRpcRefNames sites = styxrpc_ref_names_method(names, carry.name, carry.signature);
+        valid = !strcmp(carry.schema.arguments, "(c[(iss)])") &&
+            styxrpc_ref_names_site(sites, 3, keys) == 3 &&
+            !strcmp(keys[0], "sequence") && !strcmp(keys[1], "text") && !strcmp(keys[2], "missing") &&
+            styxrpc_ref_names_same(sites, 3, STYXRPC_REF_NAMES_RESULT + 1, 5);
+    }
+    else
+    {
+        valid = 0;
+    }
     free((void *)names.bytes);
     StyxFid *fresh = NULL, *fresh_request = NULL;
     valid = valid && !rename("replacement.dis", "named-adt-library.dis") &&

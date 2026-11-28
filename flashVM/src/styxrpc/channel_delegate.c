@@ -152,7 +152,8 @@ FVM_Result fvm_styxrpc_channel_admit_module(FVM_Context *context, const FVM_Valu
         if (status == FVM_OK)
         {
             const StyxRpcChannelRoute *accepted = styxrpc_channel_lease_route(set->lease, index);
-            if (fvm_styxrpc_channel_materialize(context, roots, set, index, &accepted->channel, &value))
+            if (fvm_styxrpc_channel_materialize(context, roots, set, index, &accepted->channel,
+                STYXRPC_REF_NAMES_NONE, &value))
             {
                 *out = value;
             }

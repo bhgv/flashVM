@@ -291,8 +291,8 @@ static int checked(const FVM_StyxRpcLoadSpec *spec)
 }
 
 
-/* EN: Fetch optional metadata only when a selected method uses an ADT.
- * RU: Получить имена полей, если выбранный метод использует ADT. */
+/* EN: Fetch names if an argument or result can contain a named ADT.
+ * RU: Получить карту имён, если аргумент или результат может содержать ADT. */
 static StyxRpcStatus check_names(struct StyxFid *directory, const FVM_StyxRpcLoadSpec *spec,
     StyxRpcRefNames *out, StyxRpcModuleStop stop, void *state)
 {
@@ -301,7 +301,8 @@ static StyxRpcStatus check_names(struct StyxFid *directory, const FVM_StyxRpcLoa
     {
         const StyxRpcModuleImport *method = spec->methods + i;
         if (method->kind != STYXRPC_MODULE_INT &&
-            (strchr(method->schema.arguments, 'r') || strchr(method->schema.result, 'r')))
+            (strpbrk(method->schema.arguments + 1, "r(") ||
+             strpbrk(method->schema.result + 1, "r(")))
         {
             return styxrpc_module_ref_names_at_until(directory, out, stop, state);
         }

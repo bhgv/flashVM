@@ -119,24 +119,33 @@ static unsigned read_site(StyxRpcRefNames *cursor, unsigned *position,
 }
 
 
-/* EN: Match all ref sites of one shape in its exact byte order.
- * RU: Сопоставить все позиции ref одной схемы в точном порядке байтов. */
+/* EN: Match required ref sites and optional value ADTs in exact shape order.
+ * RU: Сопоставить обязательные ref и необязательные ADT-значения по порядку схемы. */
 static int check_sites(StyxRpcRefNames *cursor, const char *shape, unsigned base)
 {
-    for (const char *type = shape; *type; ++type)
+    if (*shape != '(')
     {
-        if (*type != 'r')
+        return 0;
+    }
+    for (const char *type = shape + 1; *type; ++type)
+    {
+        unsigned expected = base + (unsigned)(type - shape);
+        if (cursor->size && cursor->bytes[0] < expected)
+        {
+            return 0;
+        }
+        if (*type != 'r' && (!cursor->size || cursor->bytes[0] != expected))
         {
             continue;
         }
         const char *fields[STYXRPC_REF_NAMES_FIELDS];
         unsigned position;
         unsigned count = read_site(cursor, &position, fields);
-        if (!count || position != base + (size_t)(type - shape))
+        if (!count || position != expected || (*type != 'r' && *type != '('))
         {
             return 0;
         }
-        const char *child = type + 2;
+        const char *child = type + (*type == 'r' ? 2 : 1);
         for (unsigned i = 0; i < count; ++i)
         {
             child = styxshape_end(child);
@@ -145,7 +154,7 @@ static int check_sites(StyxRpcRefNames *cursor, const char *shape, unsigned base
                 return 0;
             }
         }
-        if (*child != ']')
+        if (*child != (*type == 'r' ? ']' : ')'))
         {
             return 0;
         }

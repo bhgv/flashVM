@@ -2,7 +2,7 @@
 
 [Русский](STYX-TYPE-TABLE.ru.md) · [Writer](host/styx_export.c) · [Loader](../../disVM/runtime/vfs/module_shapes.c)
 
-Build the CMake-hosted Limbo compiler with `LIMBO_BOOTSTRAP_CELL_BYTES=8` and zlib. The ordinary invocation retains call shapes, named ref fields and public declarations. For example, from the repository root:
+Build the CMake-hosted Limbo compiler with `LIMBO_BOOTSTRAP_CELL_BYTES=8` and zlib. The ordinary invocation retains call shapes, ADT field names and public declarations. For example, from the repository root:
 
 ```sh
 build/disvm/bootstrap/limbo-bootstrap \
@@ -20,6 +20,6 @@ Each export record contains a zero-based 32-bit export index, a 32-bit signature
 
 ## Compressed metadata
 
-One zlib stream stores the applicable [named field maps](../../lib/styxrpc/REF_NAMES.md) and [public declaration](../../lib/styxrpc/DIS_INTERFACE.md). The name maps still follow the verified positional order. A ref position supports up to eight field names, each with up to 63 UTF-8 bytes. The declaration preserves the full public module block, indexed names and the signatures of its functions. Use `include "catalogue.dis"` for a local image or `include "catalogue.module-info"` after a remote fetch. Other module dependencies still need their own declarations.
+One zlib stream stores the applicable [named field maps](../../lib/styxrpc/REF_NAMES.md) and [public declaration](../../lib/styxrpc/DIS_INTERFACE.md). The maps record up to eight fields of a plain ADT at a ref or value position, including a channel element. Each name may occupy up to 63 UTF-8 bytes. The declaration preserves the full public module block, indexed names and the signatures of its functions. Use `include "catalogue.dis"` for a local image or `include "catalogue.module-info"` after a remote fetch. Other module dependencies still need their own declarations.
 
 The loader expands the two sections under fixed bounds and validates them before publishing either. The `.ref-names` and `.module-info` files on a held Styx generation expose the decoded data. [Binary layout](../../lib/styxrpc/DIS_INTERFACE.md#image-and-styx-formats) · [Limbo binding](../../disVM/COMPILED-INTERFACES.md) · [Fetch tool](../../lib/styxrpc/reference/fetch_interface.md)

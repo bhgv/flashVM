@@ -33,6 +33,8 @@ Unary `!` inverts AVM1 truthiness, and parentheses group expressions.
 `+` lowers to dynamic `as.add`; the other arithmetic operators explicitly
 convert operands with `as.to_number` before f64 arithmetic. Values retain AS
 semantics, including strings passed to a property. The LHS owner and computed key are evaluated before the RHS.
+`[]` and dense literals such as `[left, right]` create an Array with up to eight
+elements. Use [Limbo types](LIMBO-VALUES.md) for named records and typed channels.
 `ref binding`, `ref object.property` and `ref object[key]` capture a slot for
 the [reference API](../../../flashVM/doc/AS_VARIABLE_REFS.md).
 Identifiers and separators are ASCII. UTF-8 `//` comments

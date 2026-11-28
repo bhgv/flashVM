@@ -4,6 +4,7 @@
 import argparse
 from functools import partial
 from pathlib import Path
+from shutil import copyfile
 import subprocess
 from tempfile import TemporaryDirectory
 
@@ -83,6 +84,9 @@ def main():
             compile_image(args, directory, tests / "live-stage_library.b", "stage-library.dis")
         if name == "named-adt":
             compile_image(args, directory, tests / "live-stage_library.b", "named-adt-library.dis")
+            source = directory / "packet_values.b"
+            copyfile(tests / source.name, source)
+            compile_image(args, directory, source, "packet-values.dis")
         if name == "cancel-dis-call":
             compile_image(args, directory, tests / "cancel-dis-call_library.b", "cancel-target.dis")
             (directory / "call-gate").write_bytes(b"0")

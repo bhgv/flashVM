@@ -1,23 +1,25 @@
-# vfs.localChannel(shape, slots)
+# vfs.localChannel(shape, slots, names)
 
 [Русский](ASINC_LOCAL_CHANNEL.ru.md) · [VFS in tasks](ASINC_VFS.md) ·
 [Implementation](../src/styxrpc/channel_local.c)
 
-Call `vfs.localChannel(shape, slots)` or `os.localChannel(shape, slots)`
-inside a detached task in the stock paired player. It creates a local
+Call `vfs.localChannel(shape, slots[, names])` or `os.localChannel(shape, slots[, names])`
+on the main context or in a detached task in the stock paired player with a hosted argument bus. It creates a local
 channel for a compiled Limbo parameter. The remote method's schema
 determines the element type. For example, use `"i"` for `chan of int`
 and `"s"` for `chan of string`. The slot count is an integer from 0 to 8,
 where zero gives a rendezvous. An invalid shape or slot count fails with
 [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47). An allocation failure returns [`FVM_OUT_OF_MEMORY`](../include/flashvm/flashvm.h#L46).
 
-The returned object belongs to this task. `trySend(value)` attempts a
+With an ADT shape such as `"(is)"`, pass `["sequence", "text"]` as the optional third argument. The factory copies the dense Array of 1–8 distinct UTF-8 identifiers in declaration order. Each name contains 1–63 bytes. The reserved name `__proto__` and a count different from the number of direct fields fail creation. This channel accepts Objects with own fields or exact dense Arrays. A received value becomes an Object with those field names. AS2 View can supply the shape and names via [`Packet.channel(slots)`](../../compiler/as2/view/LIMBO-CHANNEL.md).
+
+The returned object belongs to the current context. `trySend(value)` attempts a
 local enqueue and returns whether it succeeded. `tryReceive()` consumes
 an element or returns `undefined` for an empty queue. `close()` retires
 the whole queue and can be called repeatedly. While a DisVM call has the
 queue on loan, its operations go through the reverse scope of that call.
 The call retires the loan before local use resumes. It may wait for the
-peer. The movie continues to serve the reverse Styx requests.
+peer. The main FlashVM context serves reverse Styx requests while a detached task waits.
 
 The [AS worker fixture](../tests/styxrpc/peer-asinc-scope-worker.as)
 seeds one slot, passes the queue to a Dis method and reads the reply from

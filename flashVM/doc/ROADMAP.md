@@ -1,5 +1,25 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1827 — named value ADTs in calls and channels
+
+The hosted Limbo compiler records value ADT field names by exact shape
+position. Native Dis and libstyxrpc check the same optional metadata.
+FlashVM uses each map for copied arguments, results and leased channel
+elements, including named values inside arrays. A native result channel
+holds its map and owner after unloading the module proxy.
+AS2 View supports dense Array literals and `Packet.channel(slots)`.
+
+Хостовый Limbo записывает имена полей ADT по значению в точных позициях
+схемы. DisVM и libstyxrpc проверяют одни и те же метаданные. FlashVM
+применяет имена к копируемым аргументам, результатам и элементам
+арендованных каналов, в том числе к записям внутри массивов.
+Выходной канал удерживает карту и владельца после освобождения прокси.
+AS2 View поддерживает плотные литералы Array и `Packet.channel(slots)`.
+
+[Карта полей](../../lib/styxrpc/REF_NAMES.ru.md) ·
+[API AS2](../../compiler/as2/view/LIMBO-VALUES.ru.md) ·
+[Парная проверка](../../lib/styxrpc/examples/disvm/LIVE_STAGE.ru.md#значения-limbo-в-коде-as2)
+
 ## v0.1826 — compressed Dis interfaces and Limbo values in AS2
 
 The first hosted 64-bit Dis metadata layout stores public declarations

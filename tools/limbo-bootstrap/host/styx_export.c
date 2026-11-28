@@ -12,7 +12,7 @@
 #define REF_NAMES_METHOD 8192U /* Upper bound for one argument and result name map. */
 #define REF_NAMES_RESULT 128U /* Base offset for result sites. */
 #define REF_NAMES_MARKER "RN1\n" /* Shared Styx metadata version. */
-#define FIELD_LIMIT 8U /* Maximum direct fields in an RPC reference. */
+#define FIELD_LIMIT 8U /* Maximum direct fields at one named ADT site. */
 #define FIELD_NAME_LIMIT 63U /* Maximum bytes of one field name. */
 #define EXPORT_NAME_LIMIT 48U /* Maximum export name that can accompany a map. */
 
@@ -75,18 +75,18 @@ static int table_handle(const Type *type)
 
 /* EN: Remember one ADT's direct fields before descending into its children.
  * RU: Сохранить непосредственные поля ADT перед обходом вложенных типов. */
-static void collect_names(Shape *shape, const Type *type)
+static int collect_names(Shape *shape, const Type *type)
 {
     RefNames *names = shape->names;
     if (!names || names->unavailable)
     {
-        return;
+        return 1;
     }
     if (sizeof(names->bytes) - names->size < 2)
     {
-        names->unavailable = 1;
-        return;
+        return 0;
     }
+    size_t start = names->size;
     names->bytes[names->size++] = shape->base + shape->size;
     size_t count_at = names->size++;
     unsigned count = 0;
@@ -96,18 +96,22 @@ static void collect_names(Shape *shape, const Type *type)
         {
             const char *name = field->sym ? field->sym->name : nil;
             size_t size = name ? strlen(name) : 0;
-            if (++count > FIELD_LIMIT || !size || size > FIELD_NAME_LIMIT ||
+            if (++count > FIELD_LIMIT || !size || size > FIELD_NAME_LIMIT || !strcmp(name, "__proto__") ||
                 size + 1 > sizeof(names->bytes) - names->size)
             {
-                names->unavailable = 1;
-                return;
+                names->size = start;
+                return 0;
             }
             memcpy(names->bytes + names->size, name, size + 1);
             names->size += size + 1;
         }
     }
     names->bytes[count_at] = count;
-    names->unavailable = !count;
+    if (!count)
+    {
+        names->size = start;
+    }
+    return count != 0;
 }
 
 
@@ -145,6 +149,7 @@ static int shape_type(Shape *shape, const Type *type, unsigned depth)
         {
             return 0;
         }
+        collect_names(shape, type);
         /* EN: A plain value ADT uses the same field layout as a tuple.
          * RU: Обычный ADT-значение использует раскладку полей кортежа. */
         /* fall through */
@@ -173,7 +178,10 @@ static int shape_type(Shape *shape, const Type *type, unsigned depth)
         {
             return 0;
         }
-        collect_names(shape, type);
+        if (!collect_names(shape, type))
+        {
+            shape->names->unavailable = 1;
+        }
         if (!token(shape, 'r') || !token(shape, '['))
         {
             return 0;

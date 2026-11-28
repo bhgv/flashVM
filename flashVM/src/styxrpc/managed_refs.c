@@ -213,7 +213,7 @@ int fvm_styxrpc_ref_encode(FVM_Context *context, FVM_GCRootScope *roots, FVM_Sty
     {
         return 0;
     }
-    ok = fvm_styxrpc_values_encode_at(context, roots, refs->graph ? refs : NULL, fields, position + 1U,
+    ok = fvm_styxrpc_values_encode_at(context, roots, refs, fields, position + 1U,
         ref->original, count, body, room, &size) &&
         fvm_srecord_write_pair(STYXRPC_VALUE_REF, &id, 1, body, size, bytes, capacity, used) == FVM_S_OK;
     if (refs->graph)
@@ -311,7 +311,7 @@ int fvm_styxrpc_ref_decode(FVM_Context *context, FVM_GCRootScope *roots, FVM_Sty
     ref->before.size = node->size - 1;
     named = refs->named_uses;
     keys = styxrpc_ref_names_site(refs->names, position, ref->names);
-    if (!fvm_styxrpc_values_decode_at(context, roots, refs->graph ? refs : NULL, fields, position + 1U,
+    if (!fvm_styxrpc_values_decode_at(context, roots, refs, fields, position + 1U,
         &ref->before, ref->original, FVM_STYXRPC_REF_FIELDS, &actual) || actual != count)
     {
         return 0;
@@ -447,7 +447,7 @@ int fvm_styxrpc_refs_stage(FVM_Context *context, FVM_GCRootScope *roots, FVM_Sty
             ++node.payload;
             --node.size;
             if (!changed_fields(ref, &node) ||
-                !fvm_styxrpc_values_decode(context, roots, NULL, fields, &node, ref->updated,
+                !fvm_styxrpc_values_decode_at(context, roots, refs, fields, ref->position + 1U, &node, ref->updated,
                     FVM_STYXRPC_REF_FIELDS, &count) || count != ref->count)
             {
                 return 0;

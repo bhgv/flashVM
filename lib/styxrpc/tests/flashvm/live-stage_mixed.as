@@ -6,9 +6,7 @@
 // EN: Observe copy-back, then keep a result channel live after unloading the issuing proxy.
 // RU: Проверить обратную запись и удержать канал результата после освобождения прокси модуля.
 function proveMixed(proxy) {
-    var empty = "";
-    var box = empty.split("");
-    var fields = box.push("-9223372036854775808");
+    var box = ["-9223372036854775808"];
     var input = vfs.localChannel("i", 1);
     var sent = input.trySend(7);
     var returned = proxy.combine(box, input);

@@ -27,8 +27,8 @@
 {"path": "protocol/dis_metadata.c", "sha256": "5f971efba9b04d435476b016ce572fe0a27125c0917314878504e345e5366260", "source": "tools/limbo-bootstrap/host/dis_metadata.c", "transform": "identity"}
 {"path": "protocol/dis_interface.c", "sha256": "1b73619d28f3a08be6372c3ee85d4ec8aaa4f077c03f5eb7bcdafdd110cde097", "source": "tools/limbo-bootstrap/host/dis_interface.c", "transform": "identity"}
 {"path": "include/styxrpc/dis_interface.h", "sha256": "d6406a74e43674bbaa96a5c9e961a8a9bcde5628a847741ab0c70f7f8144c63e", "source": "tools/limbo-bootstrap/host/dis_interface.h", "transform": "identity"}
-{"path": "protocol/ref_names.c", "sha256": "d77620fad4ed8fdb8976fff84389133ca9e26279bdd850b7eddc855661d991b2", "source": "disVM/native/terminal/ref_names.c", "transform": "identity"}
-{"path": "include/styxrpc/ref_names.h", "sha256": "72a1e5d54c92acec10611b9bdf657552cc72ac68917942a0de83b2d5d9505d3b", "source": "disVM/native/terminal/ref_names.h", "transform": "identity"}
+{"path": "protocol/ref_names.c", "sha256": "b59fa13734b2d9b4c0371a1862d52a87f05d6e1bcd032c202d5a68cc9449ecca", "source": "disVM/native/terminal/ref_names.c", "transform": "identity"}
+{"path": "include/styxrpc/ref_names.h", "sha256": "b5c375dafcaf2696ab3dfc9b9fbd1cd39d028416c9dfc914afdb8b2741c4c250", "source": "disVM/native/terminal/ref_names.h", "transform": "identity"}
 {"path": "include/styxrpc/live_variable.h", "sha256": "a9e3fdaf8e4dc7ac97ac8685117f8c2b64fb68beebcfd54aa18bf4c198c12529", "source": "disVM/native/terminal/live_variable.h", "transform": "identity"}
 {"path": "protocol/variable_file.c", "sha256": "81d8aab20e5a42ca6bbca5503cd5b0f991fa8b346250b6fd6986dfebcaf01661", "source": "disVM/native/terminal/variable_file.c", "transform": "identity"}
 {"path": "include/styxrpc/variable_file.h", "sha256": "0911face361138911e92ed61696d1c407075424c8143e671656f877ae344edb0", "source": "disVM/native/terminal/variable_file.h", "transform": "identity"}

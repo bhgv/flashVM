@@ -72,7 +72,8 @@ int fvm_styxrpc_channel_pack_refs(FVM_Context *context, FVM_GCRootScope *roots, 
     const FVM_Value *value, unsigned char *payload, unsigned char *element, StyxRpcGuard *guard)
 {
     size_t size;
-    if (!fvm_styxrpc_values_encode(context, roots, refs, shape, value, 1, payload, STYXRPC_MANAGED_LIMIT, &size))
+    unsigned position = refs ? refs->element_position : STYXRPC_REF_NAMES_NONE;
+    if (!fvm_styxrpc_values_encode_at(context, roots, refs, shape, position, value, 1, payload, STYXRPC_MANAGED_LIMIT, &size))
     {
         return 0;
     }
@@ -104,6 +105,7 @@ int fvm_styxrpc_channel_unpack_refs(FVM_Context *context, FVM_GCRootScope *roots
     FVM_SRecord record;
     unsigned count;
     size_t used;
+    unsigned position = refs ? refs->element_position : STYXRPC_REF_NAMES_NONE;
     if (!result->selected)
     {
         fvm_value_undefined(out);
@@ -116,7 +118,7 @@ int fvm_styxrpc_channel_unpack_refs(FVM_Context *context, FVM_GCRootScope *roots
     }
     return fvm_srecord_read(result->value, result->size, STYXRPC_MANAGED_LIMIT, &record, &used) == FVM_S_OK &&
         record.tag == STYXRPC_CHANNEL_ELEMENT_TAG && used == result->size &&
-        fvm_styxrpc_values_decode(context, roots, refs, shape, &record, out, 1, &count) && count == 1;
+        fvm_styxrpc_values_decode_at(context, roots, refs, shape, position, &record, out, 1, &count) && count == 1;
 }
 
 
@@ -145,6 +147,8 @@ int fvm_styxrpc_channel_unpack_remote(FVM_Context *context, FVM_GCRootScope *roo
     decode.set = set;
     decode.parent = channel->index;
     refs.graph = 1;
+    refs.names = set->names;
+    refs.element_position = channel->element_position;
     refs.decode_channel = fvm_styxrpc_channel_decode;
     refs.channel_context = &decode;
     ++set->references;
@@ -213,6 +217,7 @@ static FVM_Result operate(FVM_Context *context, FVM_Object *self, unsigned argc,
 {
     const RemoteMethod *method = state;
     FVM_StyxRemoteChannel *channel = fvm_styxrpc_channel_lookup(context, self);
+    FVM_StyxChannelSet *set;
     FVM_GCRootScope *roots;
     unsigned char *buffers;
     StyxRpcSelection selection = {0};
@@ -235,6 +240,8 @@ static FVM_Result operate(FVM_Context *context, FVM_Object *self, unsigned argc,
     {
         return FVM_OUT_OF_MEMORY;
     }
+    set = channel->set;
+    ++set->references;
     status = fvm_gc_roots_begin(context, &roots);
     if (status == FVM_OK)
     {
@@ -243,6 +250,8 @@ static FVM_Result operate(FVM_Context *context, FVM_Object *self, unsigned argc,
         selection.guards[0].key = channel->grant.key;
         selection.guards[0].receive = !argc;
         refs.graph = 1;
+        refs.names = set->names;
+        refs.element_position = channel->element_position;
         refs.encode_channel = fvm_styxrpc_channel_encode;
         send.receiver = channel;
         policy.allow = fvm_styxrpc_channel_send_allow;
@@ -270,6 +279,7 @@ static FVM_Result operate(FVM_Context *context, FVM_Object *self, unsigned argc,
         fvm_gc_roots_end(roots);
     }
     free(buffers);
+    fvm_styxrpc_channel_set_release(set, 0);
     return error ? fvm_styxrpc_managed_fail(context, error) : status;
 }
 
@@ -277,7 +287,7 @@ static FVM_Result operate(FVM_Context *context, FVM_Object *self, unsigned argc,
 /* [GC:] EN: Define the methods and attach one owned wrapper to the family on success.
  * RU: Определить методы и при успехе добавить собственную обёртку в семейство. */
 static FVM_Result create_object(FVM_Context *context, FVM_StyxChannelSet *set,
-    const StyxRpcChannelGrant *grant, size_t index, FVM_Value *out)
+    const StyxRpcChannelGrant *grant, size_t index, unsigned element_position, FVM_Value *out)
 {
     FVM_StyxRemoteChannel *channel = calloc(1, sizeof(*channel));
     FVM_GCRootScope *roots;
@@ -291,6 +301,7 @@ static FVM_Result create_object(FVM_Context *context, FVM_StyxChannelSet *set,
     }
     channel->grant = *grant;
     channel->index = index;
+    channel->element_position = element_position;
     status = fvm_gc_roots_begin(context, &roots);
     if (status == FVM_OK)
     {
@@ -338,11 +349,19 @@ static FVM_Result create_object(FVM_Context *context, FVM_StyxChannelSet *set,
 
 /* [GC:] EN/RU: See channel_private.h. / См. channel_private.h. */
 int fvm_styxrpc_channel_materialize(FVM_Context *context, FVM_GCRootScope *roots,
-    FVM_StyxChannelSet *set, size_t index, const StyxRpcChannelGrant *grant, FVM_Value *value)
+    FVM_StyxChannelSet *set, size_t index, const StyxRpcChannelGrant *grant, unsigned element_position, FVM_Value *value)
 {
     FVM_Object *existing = set->objects[index];
     if (existing)
     {
+        const FVM_StyxRemoteChannel *channel = fvm_styxrpc_channel_lookup(context, existing);
+        if (!channel || (element_position != STYXRPC_REF_NAMES_NONE &&
+            channel->element_position != STYXRPC_REF_NAMES_NONE &&
+            !styxrpc_ref_names_same(set->names, element_position + 1U, channel->element_position + 1U,
+                strlen(grant->shape) - 2U)))
+        {
+            return 0;
+        }
         fvm_value_undefined(value);
         value->type = FVM_VALUE_OBJECT;
         value->object = existing;
@@ -356,7 +375,7 @@ int fvm_styxrpc_channel_materialize(FVM_Context *context, FVM_GCRootScope *roots
             return 0;
         }
         set->staging |= slot;
-        status = create_object(context, set, grant, index, value);
+        status = create_object(context, set, grant, index, element_position, value);
         set->staging &= ~slot;
         if (status != FVM_OK)
         {

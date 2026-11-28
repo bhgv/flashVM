@@ -94,6 +94,12 @@ static const char *pack(FVM_Context *context, FVM_GCRootScope *roots, StyxRpcSel
         StyxRpcGuard *guard = selection->guards + i;
         if (!guard->receive)
         {
+            if (!fvm_styxrpc_channels_share_bus(send->receiver, channels[i]))
+            {
+                return "Styx RPC select requires open channels on one bus";
+            }
+            refs.names = channels[i]->set->names;
+            refs.element_position = channels[i]->element_position;
             if (!fvm_styxrpc_channel_pack_refs(context, roots, &refs, channels[i]->grant.shape,
                 operands + i, buffers, buffers + FRAME, guard) || guard->size > FRAME - used)
             {
@@ -147,6 +153,7 @@ static FVM_Result choose(FVM_Context *context, FVM_Object *self, unsigned argc,
     const FVM_Value *args, FVM_Value *out, void *state)
 {
     FVM_StyxRemoteChannel *anchor = fvm_styxrpc_channel_lookup(context, self);
+    FVM_StyxChannelSet *set;
     FVM_GCRootScope *roots;
     FVM_StyxRemoteChannel *channels[STYXRPC_CHANNEL_SLOTS];
     FVM_Value operands[STYXRPC_CHANNEL_SLOTS];
@@ -170,6 +177,8 @@ static FVM_Result choose(FVM_Context *context, FVM_Object *self, unsigned argc,
     {
         return status;
     }
+    set = anchor->set;
+    ++set->references;
     selection.mode = *(const StyxRpcChannelMode *)state;
     send.receiver = anchor;
     policy.allow = allow;
@@ -196,6 +205,7 @@ static FVM_Result choose(FVM_Context *context, FVM_Object *self, unsigned argc,
         }
     }
     fvm_gc_roots_end(roots);
+    fvm_styxrpc_channel_set_release(set, 0);
     return status;
 }
 

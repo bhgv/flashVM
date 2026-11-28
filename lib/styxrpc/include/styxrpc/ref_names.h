@@ -46,10 +46,10 @@ int styxrpc_ref_names_open(StyxRpcRefNames file, StyxRpcRefNames *cursor);
 int styxrpc_ref_names_next(StyxRpcRefNames *cursor, StyxRpcRefNamesEntry *entry);
 
 
-/* EN: Verify ordered positions, complete coverage and exact field counts against
- * two already validated shape strings. Retains neither string.
- * RU: Проверить порядок позиций, полноту и размеры по двум проверенным схемам.
- * Строки остаются у вызывающего. */
+/* EN: Verify positions for every ref and optional value-ADT sites with exact
+ * arity against two already validated shape strings. Retains neither string.
+ * RU: Сверить позиции всех ref и необязательных ADT-значений с точным числом
+ * полей по двум проверенным схемам. Строки остаются у вызывающего. */
 int styxrpc_ref_names_shape(StyxRpcRefNames sites, const char *arguments, const char *result);
 
 

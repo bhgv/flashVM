@@ -9,6 +9,7 @@
 #include <string.h>
 
 #define LOCAL_CHANNEL_KEY 1U /* Private key before publication assigns a call key. */
+#define LOCAL_NAMES_BYTES (2U + STYXRPC_REF_NAMES_FIELDS * (STYXRPC_REF_NAMES_KEY + 1U)) /* One root site. */
 
 /* [GC:] EN: Encode a matching open local channel, rooting each new alias through staging.
  * RU: Кодировать подходящий открытый канал и удерживать каждый новый алиас при подготовке. */
@@ -71,12 +72,13 @@ static int still_open(FVM_Context *context, const FVM_StyxLocalRefs *refs)
 /* [GC:] EN: Decode a stored ordinary channel key using this message's traced identities.
  * RU: Декодировать сохранённый обычный ключ по удерживаемым объектам этого сообщения. */
 static int decode_child(FVM_Context *context, FVM_GCRootScope *roots, void *state,
-    const char *type, const FVM_SRecord *record, FVM_Value *value)
+    const char *type, unsigned position, const FVM_SRecord *record, FVM_Value *value)
 {
     const FVM_StyxLocalRefs *refs = state;
     size_t index;
     const char *end = fvm_styxrpc_type_end(type);
     unsigned char wire[48];
+    (void)position;
     fvm_value_undefined(value);
     if (record->tag == STYXRPC_VALUE_NIL && !record->size)
     {
@@ -157,6 +159,7 @@ static FVM_Result try_send(FVM_Context *context, FVM_Object *self, unsigned argc
         return status;
     }
     refs.graph = 1;
+    refs.names = local->names;
     refs.encode_channel = encode_child;
     refs.channel_context = &edges;
     ++local->writing;
@@ -247,6 +250,7 @@ static FVM_Result try_receive(FVM_Context *context, FVM_Object *self, unsigned a
         return status;
     }
     nested = strchr(local->queue.grant.shape, 'c') != NULL;
+    refs.names = local->names;
     if (nested)
     {
         fvm_styxrpc_local_slot(context, self, local->queue.head, &edges, 0);
@@ -254,7 +258,7 @@ static FVM_Result try_receive(FVM_Context *context, FVM_Object *self, unsigned a
         refs.decode_channel = decode_child;
         refs.channel_context = &edges;
     }
-    decoded = fvm_styxrpc_channel_unpack_refs(context, roots, nested ? &refs : NULL, local->queue.grant.shape, &result, out);
+    decoded = fvm_styxrpc_channel_unpack_refs(context, roots, &refs, local->queue.grant.shape, &result, out);
     fvm_gc_roots_end(roots);
     local->reading = 0;
     if (!decoded)
@@ -332,6 +336,48 @@ static int local_shape(const FVM_Value *args, char *shape, unsigned *slots)
 }
 
 
+/* EN: Snapshot and validate the optional root field names in caller-owned bytes.
+ * Return the used extent, or zero for an invalid map.
+ * RU: Снять и проверить имена полей в буфере вызывающего. Вернуть число
+ * записанных байтов либо ноль при отказе. */
+static size_t local_names(FVM_Context *context, const char *shape, const FVM_Value *keys,
+    unsigned char bytes[LOCAL_NAMES_BYTES])
+{
+    FVM_Value items[STYXRPC_REF_NAMES_FIELDS];
+    unsigned i;
+    unsigned count = keys->type == FVM_VALUE_OBJECT ?
+        fvm_styxrpc_array_snapshot(context, keys->object, STYXRPC_REF_NAMES_FIELDS, items) : 0;
+    size_t used = 2;
+    StyxRpcRefNames names;
+    if (!count || shape[1] != '(')
+    {
+        return 0;
+    }
+    bytes[0] = 1;
+    bytes[1] = (unsigned char)count;
+    for (i = 0; i < count; ++i)
+    {
+        size_t size;
+        if (items[i].type != FVM_VALUE_STRING)
+        {
+            return 0;
+        }
+        size = fvm_value_string_size(items + i);
+        if (!size || size > STYXRPC_REF_NAMES_KEY || memchr(items[i].string, 0, size) ||
+            (size == 9 && !memcmp(items[i].string, "__proto__", size)))
+        {
+            return 0;
+        }
+        memcpy(bytes + used, items[i].string, size);
+        used += size;
+        bytes[used++] = 0;
+    }
+    names.bytes = bytes;
+    names.size = used;
+    return styxrpc_ref_names_shape(names, shape, "()") ? used : 0;
+}
+
+
 /* [GC:] EN/RU: See channel_local.h. / См. channel_local.h. */
 FVM_Result fvm_styxrpc_new_local_channel(FVM_Context *context, FVM_Object *self, unsigned argc,
     const FVM_Value *args, FVM_Value *out, void *unused)
@@ -342,14 +388,25 @@ FVM_Result fvm_styxrpc_new_local_channel(FVM_Context *context, FVM_Object *self,
     FVM_Value value;
     FVM_Result status;
     unsigned slots;
+    unsigned char names[LOCAL_NAMES_BYTES];
+    size_t names_size = 0, queue_size;
     char shape[STYXRPC_MANAGED_SHAPE] = {0};
     (void)self;
     (void)unused;
-    if (argc != 2 || !local_shape(args, shape, &slots))
+    if ((argc != 2 && argc != 3) || !local_shape(args, shape, &slots))
     {
         return FVM_INVALID_ARGUMENT;
     }
-    local = calloc(1, sizeof(*local) + slots * (size_t)STYXRPC_MANAGED_LIMIT);
+    if (argc == 3)
+    {
+        names_size = local_names(context, shape, args + 2, names);
+        if (!names_size)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+    }
+    queue_size = slots * (size_t)STYXRPC_MANAGED_LIMIT;
+    local = calloc(1, sizeof(*local) + queue_size + names_size);
     if (!local)
     {
         return FVM_OUT_OF_MEMORY;
@@ -358,6 +415,13 @@ FVM_Result fvm_styxrpc_new_local_channel(FVM_Context *context, FVM_Object *self,
     local->references = 1;
     memcpy(local->queue.grant.shape, shape, sizeof(shape));
     local->queue.bytes = (unsigned char *)(local + 1);
+    if (names_size)
+    {
+        unsigned char *storage = local->queue.bytes + queue_size;
+        memcpy(storage, names, names_size);
+        local->names.bytes = storage;
+        local->names.size = names_size;
+    }
     local->queue.sizes = local->sizes;
     local->queue.capacity = slots;
     local->queue.stride = STYXRPC_MANAGED_LIMIT;
