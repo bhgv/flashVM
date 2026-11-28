@@ -171,6 +171,9 @@ Vfsnative: module
     # EN: Prepare routes for the active internal load owner. Nil commits the offers.
     # RU: Подготовить маршруты внутреннего владельца. Nil фиксирует предложения.
     scalarliveprepare: fn(profile: array of byte): int;
+    # EN: Prepare a live publication with the same anchor's field names.
+    # RU: Подготовить живую публикацию с именами полей того же anchor.
+    scalarliveprepareanchor: fn(anchor: Scalarloadedanchor): int;
     # EN: Receive internal session load requests on the dedicated listener.
     # RU: Принимать внутренние запросы загрузки на выделенном приёмнике.
     scalarlivelisten: fn();

@@ -132,8 +132,7 @@ serve_loaded_set(routes: Vfsnative, count: int, fields: list of string, table: i
 serve_live_loaded(sys: Sys, routes: Vfsnative, path: string)
 {
     anchor := routes->scalarloadanchor(path);
-    profile := routes->scalarloadedprofile(anchor);
-    if (profile == nil || !routes->scalarliveprepare(profile)) {
+    if (anchor == nil || !routes->scalarliveprepareanchor(anchor)) {
         return;
     }
     (count, names) := sys->tokenize(routes->scalarloadedexports(anchor), "\t");

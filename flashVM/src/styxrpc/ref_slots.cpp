@@ -1,12 +1,14 @@
 /* Copyright (c) 2026 bhgv
- * EN: Access fixed own Array ref slots, and commit checked copies without AS callbacks.
- * RU: Доступ к фиксированным собственным слотам Array и запись без колбэков AS.
+ * EN: Access fixed own Array and Object ref slots, and commit checked copies without AS callbacks.
+ * RU: Доступ к фиксированным слотам Array и Object и запись без колбэков AS.
  */
 #include "managed_refs.h"
 #include "hybrid.h"
 #include "flashvm/property.h"
 #include "../standard/base_state.hpp"
+#include "../core/property_lookup.hpp"
 #include <cstring>
+#include <new>
 
 
 /* EN: Find a bounded raw extent of an owner-local Array without invoking script.
@@ -59,6 +61,116 @@ unsigned fvm_styxrpc_array_snapshot(FVM_Context *context, FVM_Object *object, un
 }
 
 
+/* EN: Select direct stored slots of an ordinary Object. Reject callbacks,
+ * ambiguous legacy spellings and virtual prototype access.
+ * RU: Выбрать собственные слоты обычного Object. Отклонить колбэки,
+ * неоднозначные имена старых SWF и виртуальный доступ к прототипу. */
+static bool named_slots(FVM_Context *context, FVM_Object *object, const char *const *names,
+    unsigned count, unsigned changed, FVM_Value **slots)
+{
+    if (!context || context->destroying || context->gc_releasing || !object ||
+        object->owner != context ||
+        (object->resource_kind != FVM_RESOURCE_OBJECT && object->resource_kind != FVM_RESOURCE_PLAIN_OBJECT) ||
+        object->metatable || !object->watchers.empty() || !object->accessors.empty() ||
+        !count || count > FVM_STYXRPC_REF_FIELDS)
+    {
+        return false;
+    }
+    for (unsigned i = 0; i < count; ++i)
+    {
+        const fvm_detail::string key(names[i]);
+        fvm_detail::map<fvm_detail::string, FVM_Value>::iterator slot =
+            fvm_property_find(context, object->properties, key);
+        if (slot == object->properties.end() || key == "__proto__" ||
+            !fvm_property_available(context, object, key))
+        {
+            return false;
+        }
+        slots[i] = &slot->second;
+        for (unsigned prior = 0; prior < i; ++prior)
+        {
+            if (slots[i] == slots[prior])
+            {
+                return false;
+            }
+        }
+        if (changed & (1U << i))
+        {
+            unsigned flags;
+            if (fvm_object_property_flags(context, object, names[i], &flags) != FVM_OK ||
+                (flags & FVM_PROPERTY_READ_ONLY))
+            {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+
+/* [GC:] EN/RU: See managed_refs.h. / См. managed_refs.h. */
+int fvm_styxrpc_named_snapshot(FVM_Context *context, FVM_Object *object, const char *const *names,
+    unsigned count, FVM_Value *values)
+{
+    try
+    {
+        FVM_Value *slots[FVM_STYXRPC_REF_FIELDS];
+        if (!named_slots(context, object, names, count, 0, slots))
+        {
+            return 0;
+        }
+        for (unsigned i = 0; i < count; ++i)
+        {
+            values[i] = *slots[i];
+        }
+        return 1;
+    }
+    catch (const std::bad_alloc &)
+    {
+        return 0;
+    }
+}
+
+
+/* [GC:] EN/RU: See managed_refs.h. / См. managed_refs.h. */
+int fvm_styxrpc_named_record(FVM_Context *context, FVM_GCRootScope *roots, const char *const *names,
+    unsigned count, const FVM_Value *values, FVM_Value *result)
+{
+    try
+    {
+        FVM_Object *object;
+        if (fvm_object_create(context, &object) != FVM_OK)
+        {
+            return 0;
+        }
+        fvm_value_undefined(result);
+        result->type = FVM_VALUE_OBJECT;
+        result->object = object;
+        if (fvm_gc_roots_add(roots, result) != FVM_OK)
+        {
+            return 0;
+        }
+        object->resource_kind = FVM_RESOURCE_OBJECT;
+        object->prototype = context->object_builtin_prototype;
+        for (unsigned i = 0; i < count; ++i)
+        {
+            const fvm_detail::string key(names[i]);
+            if (key == "__proto__" ||
+                fvm_property_find(context, object->properties, key) != object->properties.end())
+            {
+                return 0;
+            }
+            object->properties[key] = values[i];
+        }
+        return 1;
+    }
+    catch (const std::bad_alloc &)
+    {
+        return 0;
+    }
+}
+
+
 /* EN: Compare the exact local slot value without allocation or invoking a getter.
  * RU: Сравнить точное значение слота без выделения памяти или вызова геттера. */
 static bool unchanged(const FVM_Value &left, const FVM_Value &right)
@@ -71,10 +183,45 @@ static bool unchanged(const FVM_Value &left, const FVM_Value &right)
 }
 
 
+/* [GC:] EN: Recheck named destinations before collecting write pointers.
+ * RU: Сверить именованные назначения перед сбором адресов записи. */
+static bool prepare_named(FVM_Context *context, FVM_StyxRef &ref, FVM_Value **targets)
+{
+    try
+    {
+        FVM_Value *slots[FVM_STYXRPC_REF_FIELDS];
+        if (!named_slots(context, ref.object, ref.names, ref.count, ref.changed, slots))
+        {
+            return false;
+        }
+        for (unsigned i = 0; i < ref.count; ++i)
+        {
+            if (!unchanged(*slots[i], ref.original[i]))
+            {
+                return false;
+            }
+            if (ref.changed & (1U << i))
+            {
+                targets[i] = slots[i];
+            }
+        }
+        return true;
+    }
+    catch (const std::bad_alloc &)
+    {
+        return false;
+    }
+}
+
+
 /* [GC:] EN: Validate every slot before returning the addresses of existing map entries.
  * RU: Сверить все слоты до выдачи адресов существующих элементов таблицы. */
 static bool prepare(FVM_Context *context, FVM_StyxRef &ref, FVM_Value **targets)
 {
+    if (ref.names[0])
+    {
+        return prepare_named(context, ref, targets);
+    }
     if (!ref.count || array_size(context, ref.object, ref.count) != ref.count)
     {
         return false;

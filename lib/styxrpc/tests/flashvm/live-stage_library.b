@@ -13,6 +13,16 @@ Library: module {
     combine: fn(box: ref Box, input: chan of int): (ref Box, chan of big);
     newtable: fn(): ref Bigtable->Handle;
     update: fn(table: ref Bigtable->Handle): chan of big;
+    Width: adt {
+        width: big; # Same field type as Box, with a different name.
+    };
+    Bundle: adt {
+        item: ref Box;           # Updated in place.
+        bounds: ref Width;       # Replaced by a fresh reference.
+        note: (int, ref Width);  # Scalar and ref changes inside one tuple.
+    };
+    touch: fn(left: ref Box, right: ref Width): int;
+    revise: fn(entry: ref Bundle): (ref Bundle, ref Width);
 };
 
 
@@ -89,4 +99,27 @@ update(table: ref Bigtable->Handle): chan of big
     output := chan[1] of big;
     output <-= big "-9223372036854775808";
     return output;
+}
+
+
+
+# EN: Change two equally shaped but differently named flat refs in the same call.
+# RU: Изменить две одинаковые по схеме плоские ссылки с разными именами за вызов.
+touch(left: ref Box, right: ref Width): int
+{
+    left.value += big 12;
+    right.width += big 3;
+    return 1;
+}
+
+
+# EN: Update a retained child and replace two slots with a new shared ref.
+# RU: Изменить удержанное поле и заполнить два слота общей новой ссылкой.
+revise(entry: ref Bundle): (ref Bundle, ref Width)
+{
+    entry.item.value += big 1;
+    entry.bounds = ref Width(big 77);
+    (number, nil) := entry.note;
+    entry.note = (number + 1, entry.bounds);
+    return (entry, entry.bounds);
 }

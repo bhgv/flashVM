@@ -4,6 +4,7 @@
  */
 #ifndef DVM_LIVE_MODULES_PRIVATE_H
 #define DVM_LIVE_MODULES_PRIVATE_H
+#include "../../native/terminal/ref_names.h"
 #include "live_modules.h"
 #include "unibus_server.h"
 #include "styxrpc/vfs_client.h"
@@ -74,7 +75,8 @@ uint32_t dvm_live_module_parse(const char *input);
 
 /* EN: Prepare the calling resident's routes from its copied offer sequence.
  * RU: Подготовить маршруты вызывающего владельца из копии его предложений. */
-int dvm_live_module_prepare(DVM_Namespace *group, int pid, const void *offers, size_t size);
+int dvm_live_module_prepare(DVM_Namespace *group, int pid, const void *offers, size_t size,
+    StyxRpcRefNames names);
 
 /* EN: Commit the calling resident's directory after all matched offers arrive.
  * RU: Опубликовать каталог вызывающего после получения всех совпавших предложений. */

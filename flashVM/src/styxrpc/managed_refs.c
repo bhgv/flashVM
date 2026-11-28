@@ -74,17 +74,47 @@ static int admit_slot(FVM_StyxRefs *refs)
 }
 
 
-/* [GC:] EN: Snapshot before any nested encoding or allocation can collect the fields.
- * RU: Снять исходные поля до вложенного кодирования и выделения памяти. */
-static int snapshot(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRef *ref,
-    const FVM_Value *value, unsigned count)
+/* EN: Check shape and, when used, the named layout of an alias and its children.
+ * RU: Сверить схему и используемые имена алиаса и его дочерних значений. */
+static int alias_matches(FVM_StyxRefs *refs, const FVM_StyxRef *ref, const char *type, unsigned position)
 {
-    unsigned i;
-    if (!count || !fvm_styxrpc_ref_snapshot(context, value->object, count, ref->original) ||
-        fvm_gc_roots_add(roots, value) != FVM_OK)
+    if (!ref->type[0] || !same_type(type, ref->type))
     {
         return 0;
     }
+    if (ref->uses_names)
+    {
+        size_t width = (size_t)(fvm_styxrpc_type_end(type) - type);
+        if (!styxrpc_ref_names_same(refs->names, ref->position, position, width))
+        {
+            return 0;
+        }
+        ++refs->named_uses;
+    }
+    return 1;
+}
+
+
+/* [GC:] EN: Snapshot before any nested encoding or allocation can collect the fields.
+ * RU: Снять исходные поля до вложенного кодирования и выделения памяти. */
+static int snapshot(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRef *ref,
+    const FVM_Value *value, unsigned count, FVM_StyxRefs *refs, unsigned position)
+{
+    unsigned i;
+    if (!count || fvm_gc_roots_add(roots, value) != FVM_OK)
+    {
+        return 0;
+    }
+    if (!fvm_styxrpc_ref_snapshot(context, value->object, count, ref->original))
+    {
+        if (styxrpc_ref_names_site(refs->names, position, ref->names) != count ||
+            !fvm_styxrpc_named_snapshot(context, value->object, ref->names, count, ref->original))
+        {
+            return 0;
+        }
+        ++refs->named_uses;
+    }
+    ref->position = position;
     ref->object = value->object;
     ref->count = count;
     for (i = 0; i < count; ++i)
@@ -130,11 +160,11 @@ static int encode_table(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRe
 
 /* [GC:] EN/RU: See managed_refs.h. / См. managed_refs.h. */
 int fvm_styxrpc_ref_encode(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRefs *refs,
-    const char *type, const FVM_Value *value, unsigned char *bytes, size_t capacity, size_t *used)
+    const char *type, unsigned position, const FVM_Value *value, unsigned char *bytes, size_t capacity, size_t *used)
 {
     FVM_StyxRef *ref;
     char fields[STYXRPC_MANAGED_SHAPE];
-    unsigned count, i;
+    unsigned count, i, named;
     unsigned char id;
     unsigned char *body;
     size_t size, room;
@@ -157,7 +187,7 @@ int fvm_styxrpc_ref_encode(FVM_Context *context, FVM_GCRootScope *roots, FVM_Sty
         if (ref->object == value->object)
         {
             id = (unsigned char)i;
-            return ref->type[0] && same_type(type, ref->type) &&
+            return alias_matches(refs, ref, type, position) &&
                 fvm_srecord_write(STYXRPC_VALUE_REF, &id, 1, bytes, capacity, used) == FVM_S_OK;
         }
     }
@@ -172,7 +202,8 @@ int fvm_styxrpc_ref_encode(FVM_Context *context, FVM_GCRootScope *roots, FVM_Sty
         return encode_table(context, roots, ref, value, id, bytes, capacity, used);
     }
     count = fvm_styxrpc_ref_fields(type, refs->graph, fields);
-    if (!snapshot(context, roots, ref, value, count))
+    named = refs->named_uses;
+    if (!snapshot(context, roots, ref, value, count, refs, position))
     {
         return 0;
     }
@@ -182,8 +213,8 @@ int fvm_styxrpc_ref_encode(FVM_Context *context, FVM_GCRootScope *roots, FVM_Sty
     {
         return 0;
     }
-    ok = fvm_styxrpc_values_encode(context, roots, refs->graph ? refs : NULL, fields, ref->original, count,
-        body, room, &size) &&
+    ok = fvm_styxrpc_values_encode_at(context, roots, refs->graph ? refs : NULL, fields, position + 1U,
+        ref->original, count, body, room, &size) &&
         fvm_srecord_write_pair(STYXRPC_VALUE_REF, &id, 1, body, size, bytes, capacity, used) == FVM_S_OK;
     if (refs->graph)
     {
@@ -199,6 +230,7 @@ int fvm_styxrpc_ref_encode(FVM_Context *context, FVM_GCRootScope *roots, FVM_Sty
     if (ok)
     {
         save_type(ref, type);
+        ref->uses_names = refs->named_uses != named;
     }
     return ok;
 }
@@ -232,11 +264,11 @@ static int decode_table(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRe
 
 /* [GC:] EN/RU: See managed_refs.h. / См. managed_refs.h. */
 int fvm_styxrpc_ref_decode(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRefs *refs,
-    const char *type, const FVM_SRecord *node, FVM_Value *value)
+    const char *type, unsigned position, const FVM_SRecord *node, FVM_Value *value)
 {
     FVM_StyxRef *ref;
     char fields[STYXRPC_MANAGED_SHAPE];
-    unsigned index, count, actual;
+    unsigned index, count, actual, named, keys;
     if (!admit_slot(refs))
     {
         return 0;
@@ -255,7 +287,7 @@ int fvm_styxrpc_ref_decode(FVM_Context *context, FVM_GCRootScope *roots, FVM_Sty
     ref = refs->definitions + index;
     if (index < refs->count)
     {
-        if (node->size != 1 || !ref->type[0] || !same_type(type, ref->type))
+        if (node->size != 1 || !alias_matches(refs, ref, type, position))
         {
             return 0;
         }
@@ -277,14 +309,29 @@ int fvm_styxrpc_ref_decode(FVM_Context *context, FVM_GCRootScope *roots, FVM_Sty
     ref->record = *node;
     ref->before.payload = node->payload + 1;
     ref->before.size = node->size - 1;
-    if (!fvm_styxrpc_values_decode(context, roots, refs->graph ? refs : NULL, fields, &ref->before,
-        ref->original, FVM_STYXRPC_REF_FIELDS, &actual) || actual != count ||
-        fvm_exec_literal_array(context, count, ref->original, value) != FVM_OK ||
+    named = refs->named_uses;
+    keys = styxrpc_ref_names_site(refs->names, position, ref->names);
+    if (!fvm_styxrpc_values_decode_at(context, roots, refs->graph ? refs : NULL, fields, position + 1U,
+        &ref->before, ref->original, FVM_STYXRPC_REF_FIELDS, &actual) || actual != count)
+    {
+        return 0;
+    }
+    if (keys)
+    {
+        if (keys != count || !fvm_styxrpc_named_record(context, roots, ref->names, count, ref->original, value))
+        {
+            return 0;
+        }
+        ++refs->named_uses;
+    }
+    else if (fvm_exec_literal_array(context, count, ref->original, value) != FVM_OK ||
         fvm_gc_roots_add(roots, value) != FVM_OK)
     {
         return 0;
     }
     save_type(ref, type);
+    ref->position = position;
+    ref->uses_names = refs->named_uses != named;
     ref->object = value->object;
     ref->count = count;
     if (!refs->graph)

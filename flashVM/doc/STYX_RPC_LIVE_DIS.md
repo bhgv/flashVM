@@ -95,3 +95,5 @@ written, the named enrollment is retired, and fresh operations succeed.
 Discovery also accepts compiled value lists and scoped schemas that combine graph values with a channel. A live-loaded method uses the same codecs as the standalone SDK. For access to a published backing variable, open the [live VFS binding](STYX_RPC_LIVE_VARIABLES.md) through the session.
 
 [Paired example](../../lib/styxrpc/examples/disvm/LIVE_STAGE.md)
+
+A module compiled with field names also accepts ordinary AS2 Objects in supported `ref ADT` positions. The names are checked on the same held directory as the interface. [Named ADT binding](STYX_RPC_NAMED_ADT.md)

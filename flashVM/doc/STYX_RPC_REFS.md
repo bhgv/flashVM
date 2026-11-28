@@ -35,3 +35,5 @@ The [Limbo interface](https://github.com/bhgv/flashVM/blob/master/lib/styxrpc/te
 [FlashVM acceptance host](../tests/styxrpc/refs.c) exercise aliasing,
 unchanged fields and rollback in both directions. The DisVM runner uses
 both interpreter and JIT modes.
+
+A loaded module with named metadata also accepts an AS2 `Object`. [Named ADT binding](STYX_RPC_NAMED_ADT.md)

@@ -5,6 +5,7 @@
 #ifndef STYXRPC_MODULE_CLIENT_H
 #define STYXRPC_MODULE_CLIENT_H
 #include "styxrpc/module.h"
+#include "styxrpc/ref_names.h"
 #include "styxrpc/managed_client.h"
 #include "styxrpc/vfs_client.h"
 
@@ -113,6 +114,14 @@ StyxRpcStatus styxrpc_module_exports_scoped_at(struct StyxFid *directory, uint32
  * RU: Проверить точные импорты от заимствованного неоткрытого fid модуля. */
 StyxRpcStatus styxrpc_module_check_at(struct StyxFid *directory,
     const StyxRpcModuleImport *imports, size_t count, uint32_t pid);
+
+
+/* EN: Read optional field names from this held directory and validate against
+ * its .interface. On success out owns bytes to free, or is zero if absent.
+ * RU: Прочитать имена из удерживаемого каталога и сверить с его .interface.
+ * При успехе out владеет байтами для free либо обнулён при отсутствии. */
+StyxRpcStatus styxrpc_module_ref_names_at_until(struct StyxFid *directory,
+    StyxRpcRefNames *out, StyxRpcModuleStop stop, void *state);
 
 #ifdef __cplusplus
 }

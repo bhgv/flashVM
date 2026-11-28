@@ -8,9 +8,9 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version: **0.1823**. [Русская версия](README.ru.md).
+Development version: **0.1824**. [Русская версия](README.ru.md).
 
-[v0.1823](flashVM/doc/ROADMAP.md#v01823--composite-channel-results-and-owner-endpoints) adds composite channel results and duplex owner endpoints.
+[v0.1824](flashVM/doc/ROADMAP.md#v01824--named-adt-fields-for-loaded-dis-modules) adds named ActionScript Object arguments and copy-back for loaded Dis ADTs.
 
 [Measured slow paths / performance cost register](disVM/runtime/PERFORMANCE-COSTS.md).
 

@@ -54,6 +54,7 @@ target_sources(disvm PRIVATE "${root}/disVM/native/terminal/scalar_verify.c" "${
 target_sources(disvm PRIVATE vfs/managed_value.c vfs/scalar_call.c vfs/tuple_call.c vfs/ref_call.c vfs/ref_pair_owner.c vfs/scalar_owner.c vfs/loaded_owner.c vfs/live_module_owner.c vfs/dynamic_owner.c vfs/module_shapes.c vfs/scalar_files.c vfs/scalar_direct.c vfs/program_view.c vfs/program_publication.c
     "${root}/disVM/native/terminal/unibus_inbox.c"
     "${root}/disVM/native/terminal/load_profile.c"
+    "${root}/disVM/native/terminal/ref_names.c"
     "${root}/disVM/native/terminal/record_write.c"
     "${root}/disVM/native/terminal/scalar_record.c"
     "${root}/disVM/native/terminal/call_record.c"

@@ -86,6 +86,18 @@ var outputClosed = output.close();
 
 The movie also passes a hybrid table to `update`. The callback adds key `"wide"` and returns its own channel. The changed key is applied when the reply validates. The earlier table object remains the same. A scoped call keeps a single identity table for args, result and updates. A borrowed argument queue belongs to the caller and its grant ends with the call. A result queue is owned independently until released. [Leased callers](../../reference/channel_invoke.md) · [Graph updates](../../reference/graph_update_index.md).
 
+## Named ADT calls
+
+Pass an ordinary Object with an own `value` property for `ref Box`. The runnable scenario compiles the same module with `-D RGN`. The `N` option enables the field-name table. The AS2 code gets copy-back in `box.value`, and the returned alias refers to the same Object. [Binding rules and short example](https://github.com/bhgv/flashVM/blob/master/flashVM/doc/STYX_RPC_NAMED_ADT.md)
+
+| AS2 call | Limbo declaration | Implementation |
+| --- | --- | --- |
+| `proxy.combine(box, input)` | [`combine`](../../tests/flashvm/live-stage_library.b#L13) | [`combine`](../../tests/flashvm/live-stage_library.b#L69) |
+| `proxy.touch(item, width)` | [`touch`](../../tests/flashvm/live-stage_library.b#L24) | [`touch`](../../tests/flashvm/live-stage_library.b#L108) |
+| `proxy.revise(entry)` | [`revise`](../../tests/flashvm/live-stage_library.b#L25) | [`revise`](../../tests/flashvm/live-stage_library.b#L118) |
+
+Repeat the build and run command above with `--named-adt` in place of `--live-stage`. Success prints `PASS native named-adt RPC paired VMs` and `PASS Dis application completed`. The scenario checks a wide `big`, the same call with an `Array`, distinct field names for equal wire shapes, and copy-back to a nested structure with a fresh shared reference. [AS2 argument fixture](../../tests/flashvm/named-adt_calls.as) · [Nested objects](../../tests/flashvm/named-adt_graph.as)
+
 ## Run the C client against native DisVM
 
 ```sh
@@ -101,5 +113,7 @@ The same two mode flags apply. The [C driver](live_stage_client.c) has two roles
 | --- | --- |
 | Invoke typed methods | Publish a reverse caller PID, read compiled offers, send the `l[(sb)]` list and verify the reply and nil case. Invoke the table-plus-channel method, stage `result.updates` against the original table, verify the unrelated key and receive the exact signed minimum from the owned lease. Release the lease before closing the client. |
 | Operate on live fields | Start a mounted client, open the [Limbo guest's record](../../tests/flashvm/live-stage_sdk.b), and capture four fields and release the parent fid. Distinguish nil from empty text, then write a five-byte string containing zero. Update the scalar `big` to its signed maximum. Select a relative dense index and update a sparse numeric key on a hybrid table. Write an Int32 element and read the matching alias. Submit the completion marker only after all readbacks succeed. Close the fields and then the session. |
+
+Before checking the live fields, the client holds another Dis generation and reads `.ref-names` to distinguish `value` and `width` in the two positions of `touch`. [Read metadata](../../reference/module_ref_names_at_until.md)
 
 Expect `PASS independent C SDK and native DisVM`, `PASS DisVM observed C SDK writes` and `PASS Dis application completed`. The SDK validates a leased reply and lends record views into the caller's buffer. The application stages and applies its own validated updates before reusing that buffer. The [hosted session APIs](../../reference/live_open_until.md) operate without either VM when the peer provides the same files.

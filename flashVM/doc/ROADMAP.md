@@ -1,5 +1,21 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1824 — named ADT fields for loaded Dis modules
+
+The hosted Limbo compiler can retain field names of exported ref sites.
+DisVM publishes the optional name maps on the held module directory.
+FlashVM can encode ordinary AS2 Objects and write validated changes to
+their named fields. Newly returned refs use the advertised names.
+Array arguments, aliases and the compiled call frames remain compatible.
+
+Хостовый компилятор Limbo сохраняет имена полей экспортируемых позиций
+ref при сборке с `-D RGN`. DisVM публикует карты имён в удерживаемом
+каталоге модуля. FlashVM принимает `Object` AS2 и применяет проверенные
+изменения к его свойствам. Новые возвращённые ссылки получают имена
+полей. Прежние аргументы `Array` и формат кадров вызова совместимы.
+[EN](STYX_RPC_NAMED_ADT.md) · [RU](STYX_RPC_NAMED_ADT.ru.md) ·
+[Runnable example](../../lib/styxrpc/examples/disvm/LIVE_STAGE.md#named-adt-calls).
+
 ## v0.1823 — composite channel results and owner endpoints
 
 The hosted C SDK and FlashVM can return a typed graph value and multiple

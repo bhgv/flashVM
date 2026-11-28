@@ -5,6 +5,7 @@
 #ifndef STYXRPC_GRAPH_MODULE_H
 #define STYXRPC_GRAPH_MODULE_H
 #include "styxrpc/graph.h"
+#include "styxrpc/ref_names.h"
 #include "styxrpc/managed_module.h"
 
 #ifdef __cplusplus
@@ -41,6 +42,8 @@ typedef struct StyxRpcGraphModule
     StyxRpcEntry entries[STYXRPC_MAX_EXPORTS + 5]; /* Standard module nodes plus .ref-fields. */
     size_t profile_size;              /* Compiled interface byte count. */
     unsigned char profile[STYXRPC_MANAGED_PROFILE_BYTES]; /* Owned encoded interface. */
+    StyxRpcEntry ref_names_node; /* Optional read-only node beside .interface. */
+    StyxRpcRefNames ref_names;   /* Borrowed immutable metadata through tree destruction. */
 } StyxRpcGraphModule;
 
 
@@ -48,6 +51,12 @@ typedef struct StyxRpcGraphModule
  * RU: Подготовить модуль вызывающего; заимствовать имена и описатели до уничтожения сервера. */
 StyxRpcStatus styxrpc_graph_module_init(StyxRpcGraphModule *module, const char *name,
     const StyxRpcGraphExport *exports, size_t count);
+
+/* EN: Set or clear read-only ref names on an initialized graph module before
+ * serving. For a channel module use its embedded graph. Borrow bytes on success.
+ * RU: Установить или очистить имена полей инициализированного модуля до запуска
+ * сервера. Для канального модуля использовать его graph. Байты заимствуются. */
+StyxRpcStatus styxrpc_graph_module_ref_names(StyxRpcGraphModule *module, StyxRpcRefNames file);
 
 extern const StyxRpcTree styxrpc_graph_module_tree; /* Context is an initialized StyxRpcGraphModule. */
 

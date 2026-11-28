@@ -7,6 +7,7 @@
 #include "flashvm/gc_roots.h"
 #include "styxrpc/graph.h"
 #include "styxrpc/hybrid.h"
+#include "styxrpc/ref_names.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -18,7 +19,10 @@ extern "C" {
 typedef struct FVM_StyxRef
 {
     char type[STYXRPC_MANAGED_SHAPE]; /* Owned exact ref token, empty while defining. */
-    FVM_Object *object;    /* Rooted same-context native Array or table. */
+    FVM_Object *object;    /* Rooted same-context Array, Object or table. */
+    const char *names[FVM_STYXRPC_REF_FIELDS]; /* Borrowed keys, or zero for positional slots. */
+    unsigned position;     /* Original shape byte position for nested field sites. */
+    int uses_names;        /* This identity or its descendants use named objects. */
     FVM_SRecord before;    /* Borrowed original field bytes, without the ref index. */
     FVM_SRecord record;    /* Complete original definition for graph writers. */
     FVM_Value original[FVM_STYXRPC_REF_FIELDS]; /* Rooted live slots before submission. */
@@ -36,6 +40,8 @@ typedef struct FVM_StyxRefs
     int graph;             /* Positional graph permits nested/returned identities. */
     unsigned count;        /* Number of distinct IDs. */
     unsigned originals;    /* Original IDs whose graph slots remain selected. */
+    StyxRpcRefNames names; /* Borrowed method map through the call. */
+    unsigned named_uses;  /* Named identities visited so far, including aliases. */
     unsigned slots;        /* Number of ref positions visited, including nil and aliases. */
     unsigned char *storage; /* Owned client baseline storage; NULL on server. */
     size_t used;           /* Stored baseline byte extent. */
@@ -61,6 +67,18 @@ int fvm_styxrpc_ref_snapshot(FVM_Context *context, FVM_Object *object, unsigned 
 unsigned fvm_styxrpc_array_snapshot(FVM_Context *context, FVM_Object *object, unsigned limit, FVM_Value *values);
 
 
+/* [GC:] EN: Read own Object data slots in the compiler's order, without callbacks.
+ * RU: Прочитать собственные свойства Object в порядке компилятора, без колбэков. */
+int fvm_styxrpc_named_snapshot(FVM_Context *context, FVM_Object *object,
+    const char *const *names, unsigned count, FVM_Value *values);
+
+
+/* [GC:] EN: Build a rooted native Object and install its own named data slots.
+ * RU: Создать нативный Object под корнем с собственными именованными свойствами. */
+int fvm_styxrpc_named_record(FVM_Context *context, FVM_GCRootScope *roots,
+    const char *const *names, unsigned count, const FVM_Value *values, FVM_Value *result);
+
+
 /* [GC:] EN: Verify all destination slots, then apply staged changes in a nonallocating, callback-free pass.
  * RU: Сверить все слоты назначения, затем применить изменения без выделения и колбэков. */
 int fvm_styxrpc_refs_commit(FVM_Context *context, FVM_StyxRefs *refs);
@@ -69,13 +87,13 @@ int fvm_styxrpc_refs_commit(FVM_Context *context, FVM_StyxRefs *refs);
 /* [GC:] EN: Encode a nil, first definition or alias; retain baseline for copy-back.
  * RU: Закодировать nil, первое определение или алиас и удержать исходные поля. */
 int fvm_styxrpc_ref_encode(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRefs *refs,
-    const char *type, const FVM_Value *value, unsigned char *bytes, size_t capacity, size_t *used);
+    const char *type, unsigned position, const FVM_Value *value, unsigned char *bytes, size_t capacity, size_t *used);
 
 
 /* [GC:] EN: Decode a nil, first definition or alias into a rooted local reference.
  * RU: Декодировать nil, первое определение или алиас в локальную ссылку под корнем. */
 int fvm_styxrpc_ref_decode(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRefs *refs,
-    const char *type, const FVM_SRecord *node, FVM_Value *value);
+    const char *type, unsigned position, const FVM_SRecord *node, FVM_Value *value);
 
 
 /* [GC:] EN: Encode changed definitions in first-argument order, skipping aliases and nil.

@@ -7,6 +7,7 @@
 #include "provider_internal.h"
 #include "view_internal.h"
 #include "loader.h"
+#include "module_shapes.h"
 #include "cancel.h"
 #include <stdlib.h>
 #include <string.h>
@@ -14,7 +15,9 @@
 
 typedef struct AdapterImage
 {
-    size_t size; /* Immutable positive image length below Dis loader limit. */
+    size_t size; /* Immutable positive byte length below the loader limit. */
+    const char *name; /* Static file name with lifetime beyond the provider. */
+    unsigned mode; /* Exact access mask, including optional Dis execute rights. */
     unsigned char bytes[]; /* Copied native bytes, pinned by provider and open handles. */
 } AdapterImage;
 
@@ -40,8 +43,8 @@ static FVM_Result image_info(void *state, const char *relative, FVM_FileInfo *ou
         return FVM_ERROR;
     }
     memset(out, 0, sizeof(*out));
-    strcpy(out->name, "adapter.dis");
-    out->mode = 0555;
+    strcpy(out->name, image->name);
+    out->mode = image->mode;
     out->length.low = (unsigned long)image->size;
     return FVM_OK;
 }
@@ -106,12 +109,12 @@ static FVM_Result image_open(void *state, const char *relative, const char *mode
  * Сообщить MAUTORWX права точного неизменяемого узла. */
 static FVM_Result image_access(void *state, const char *relative, unsigned access)
 {
-    (void)state;
+    const AdapterImage *image = state;
     if (strcmp(relative, "."))
     {
         return FVM_NOT_FOUND;
     }
-    return (access & FVM_ACCESS_WRITE) || dvm_cancel_requested(dvm_cancel_current()) ?
+    return (access & ~image->mode) || dvm_cancel_requested(dvm_cancel_current()) ?
         FVM_ERROR : FVM_OK;
 }
 
@@ -121,9 +124,9 @@ static const DVM_ProviderOps factory = { /* Private identity distinguishes local
 };
 
 
-/* EN/RU: See module_adapter.h; adopt copied bytes only on successful construction.
- * См. module_adapter.h; принять копию байтов только при успехе. */
-DVM_Provider *dvm_module_adapter(const void *bytes, size_t size)
+/* EN: Copy immutable bytes and use the supplied static name and permissions.
+ * RU: Скопировать неизменяемые байты со статическим именем и заданными правами. */
+static DVM_Provider *image_provider(const void *bytes, size_t size, const char *name, unsigned mode)
 {
     if (!bytes || !size || size >= DVM_MODULE_IMAGE_LIMIT)
     {
@@ -135,6 +138,8 @@ DVM_Provider *dvm_module_adapter(const void *bytes, size_t size)
         return NULL;
     }
     image->size = size;
+    image->name = name;
+    image->mode = mode;
     memcpy(image->bytes, bytes, size);
     DVM_Provider *provider = dvm_provider_create_native(&factory, image, NULL, 1,
         DVM_PROVIDER_CANCEL_PATH | DVM_PROVIDER_CANCEL_CAPTURE);
@@ -143,6 +148,20 @@ DVM_Provider *dvm_module_adapter(const void *bytes, size_t size)
         free(image);
     }
     return provider;
+}
+
+
+/* EN/RU: See module_adapter.h. / См. module_adapter.h. */
+DVM_Provider *dvm_module_adapter(const void *bytes, size_t size)
+{
+    return image_provider(bytes, size, "adapter.dis", 0555);
+}
+
+
+/* EN/RU: See module_adapter.h. / См. module_adapter.h. */
+DVM_Provider *dvm_module_ref_names_file(const void *bytes, size_t size)
+{
+    return image_provider(bytes, size, STYXRPC_REF_NAMES_FILE, 0444);
 }
 
 

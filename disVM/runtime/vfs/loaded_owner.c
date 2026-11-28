@@ -15,6 +15,7 @@
 #include "../../native/terminal/load_profile.h"
 #include "../../native/terminal/scalar_record.h"
 #include "../../native/terminal/scalar_verify.h"
+#include <stdlib.h>
 
 _Static_assert(sizeof(WORD) == sizeof(Modlink *), "NC64 typed load result cell");
 

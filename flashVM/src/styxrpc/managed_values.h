@@ -69,4 +69,25 @@ int fvm_styxrpc_values_decode(FVM_Context *context, FVM_GCRootScope *roots, FVM_
  * RU: Кодировать заимствованные значения с удержанием результатов геттеров. */
 int fvm_styxrpc_values_encode(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRefs *refs, const char *shape,
     const FVM_Value *values, unsigned count, unsigned char *bytes, size_t capacity, size_t *used);
+
+
+
+/* [GC:] EN: Encode a list located at the given method shape offset.
+ * RU: Кодировать список со смещением в схеме метода. */
+int fvm_styxrpc_values_encode_at(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRefs *refs,
+    const char *shape, unsigned position, const FVM_Value *values, unsigned count,
+    unsigned char *bytes, size_t capacity, size_t *used);
+
+
+/* [GC:] EN: Decode the list at position under the caller's root scope.
+ * RU: Декодировать список в позиции position под корнями вызывающего. */
+int fvm_styxrpc_values_decode_at(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRefs *refs,
+    const char *shape, unsigned position, const FVM_SRecord *record, FVM_Value *values,
+    unsigned capacity, unsigned *count);
+
+
+/* [GC:] EN: Decode one typed child at position and advance its wire cursor.
+ * RU: Декодировать дочернее значение по позиции и сдвинуть курсор протокола. */
+int fvm_styxrpc_value_decode_at(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRefs *refs,
+    const char *type, unsigned position, FVM_SRecord *cursor, FVM_Value *value);
 #endif

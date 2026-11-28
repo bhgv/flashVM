@@ -45,7 +45,7 @@ Unicode with embedded NUL, and rejection before writing on shape mismatch
 or a missing reverse PID. The AS session object adds named
 Dis launch with independent wait and cancellation tickets, and positional stat,
 read and write of Styx files. The host selects the reverse PID. The launched
-program can use its delegated `.var`, `.fd` and `.vfs`. Ordinary ref arguments copy back to their original Arrays. The graph profile adds nested
+program can use its delegated `.var`, `.fd` and `.vfs`. Ref arguments copy back to the original `Array` or to the own properties of a named `Object`. [Named ADT binding](STYX_RPC_NAMED_ADT.md). The graph profile adds nested
 and returned refs, shared identities and sparse copy-back. It also carries native
 hybrid tables with exact signed 64-bit values and ordered key patches.
 The scoped channel binding carries live result channels in both directions and

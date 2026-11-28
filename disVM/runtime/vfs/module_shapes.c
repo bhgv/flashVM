@@ -15,6 +15,7 @@ typedef struct DVM_ExportShapes
 {
     size_t exports_size; /* First validated section, including its terminator. */
     size_t imports_size; /* Optional second validated section. */
+    size_t names_size;   /* Optional verified metadata file at the end. */
     unsigned char bytes[]; /* Immutable records through the end marker. */
 } DVM_ExportShapes;
 
@@ -88,7 +89,7 @@ static size_t check_exports(const Module *module, const unsigned char *bytes, si
 
 /* EN: Verify the complete import section against the exact decoded LDT.
  * RU: Проверить полную секцию импортов по точной разобранной LDT. */
-static int check_imports(const Module *module, const unsigned char *bytes, size_t size)
+static size_t check_imports(const Module *module, const unsigned char *bytes, size_t size)
 {
     size_t groups = 0;
     while (module->ldt && module->ldt[groups])
@@ -102,7 +103,7 @@ static int check_imports(const Module *module, const unsigned char *bytes, size_
         uint32_t group = word(entry);
         if (group == UINT32_MAX)
         {
-            return size - offset == 4;
+            return offset + 4 <= SHAPE_TABLE_LIMIT ? offset + 4 : 0;
         }
         if (group >= groups || size - offset < 14 || (previous_group != groups && group < previous_group))
         {
@@ -132,6 +133,63 @@ static int check_imports(const Module *module, const unsigned char *bytes, size_
 }
 
 
+/* EN: Look up an ordinal in an already validated export section.
+ * RU: Найти порядковый номер в проверенной секции экспортов. */
+static int export_shape(const unsigned char *bytes, size_t size, size_t index, StyxCallShape *shape)
+{
+    for (size_t offset = 0; size - offset >= 4;)
+    {
+        const unsigned char *entry = bytes + offset;
+        uint32_t current = word(entry);
+        if (current > index || current == UINT32_MAX)
+        {
+            break;
+        }
+        if (current == index)
+        {
+            size_t extent;
+            return copy_shape(entry, size - offset, shape, &extent);
+        }
+        offset += 10U + entry[8] + entry[9];
+    }
+    return 0;
+}
+
+
+/* EN: Check each name map against the same export ordinal, signature and shape.
+ * RU: Сверить каждую карту имён с номером, сигнатурой и схемой экспорта. */
+static int check_names(const Module *module, const unsigned char *exports, size_t size,
+    StyxRpcRefNames file)
+{
+    StyxRpcRefNames cursor;
+    if (!styxrpc_ref_names_open(file, &cursor))
+    {
+        return 0;
+    }
+    size_t index = 0;
+    while (cursor.size)
+    {
+        StyxRpcRefNamesEntry entry;
+        if (styxrpc_ref_names_next(&cursor, &entry) != 1 || !module->ext)
+        {
+            return 0;
+        }
+        while (module->ext[index].name && strcmp(module->ext[index].name, entry.name))
+        {
+            ++index;
+        }
+        StyxCallShape shape;
+        if (!module->ext[index].name || (uint32_t)module->ext[index].sig != entry.signature ||
+            !export_shape(exports, size, index++, &shape) ||
+            !styxrpc_ref_names_shape(entry.sites, shape.arguments, shape.result))
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+
 /* EN/RU: See module_shapes.h. / См. module_shapes.h. */
 int dvm_module_read_shapes(Module *module, const unsigned char *start, const unsigned char *end)
 {
@@ -140,14 +198,16 @@ int dvm_module_read_shapes(Module *module, const unsigned char *start, const uns
     {
         return 1;
     }
-    int has_imports = !memcmp(path_end + 1, "STYXCS2!", 8);
+    int has_names = !memcmp(path_end + 1, "STYXCS3!", 8);
+    int has_imports = has_names || !memcmp(path_end + 1, "STYXCS2!", 8);
     if (!has_imports && memcmp(path_end + 1, "STYXCS1!", 8))
     {
         return 1;
     }
     const unsigned char *bytes = path_end + 9;
     size_t size = (size_t)(end - bytes);
-    if (size > (has_imports ? 2 * SHAPE_TABLE_LIMIT : SHAPE_TABLE_LIMIT))
+    if (size > (has_imports ? 2 * SHAPE_TABLE_LIMIT : SHAPE_TABLE_LIMIT) +
+        (has_names ? STYXRPC_REF_NAMES_LIMIT : 0))
     {
         return 0;
     }
@@ -156,8 +216,11 @@ int dvm_module_read_shapes(Module *module, const unsigned char *start, const uns
     {
         return 0;
     }
-    size_t imports = size - exports;
-    if (has_imports ? imports > SHAPE_TABLE_LIMIT || !check_imports(module, bytes + exports, imports) : imports != 0)
+    size_t imports = has_imports ? check_imports(module, bytes + exports, size - exports) : 0;
+    size_t names = size - exports - imports;
+    if ((has_imports && !imports) || (names &&
+        (!has_names || !check_names(module, bytes, exports,
+            (StyxRpcRefNames){bytes + exports + imports, names}))))
     {
         return 0;
     }
@@ -168,6 +231,7 @@ int dvm_module_read_shapes(Module *module, const unsigned char *start, const uns
     }
     table->exports_size = exports;
     table->imports_size = imports;
+    table->names_size = names;
     memcpy(table->bytes, bytes, size);
     module->export_shapes = table;
     return 1;
@@ -178,26 +242,19 @@ int dvm_module_read_shapes(Module *module, const unsigned char *start, const uns
 int dvm_module_export_shape(const Module *module, size_t index, StyxCallShape *shape)
 {
     const DVM_ExportShapes *table = module->export_shapes;
-    if (!table)
+    return table && export_shape(table->bytes, table->exports_size, index, shape);
+}
+
+
+/* EN/RU: See module_shapes.h. / См. module_shapes.h. */
+StyxRpcRefNames dvm_module_ref_names(const Module *module)
+{
+    const DVM_ExportShapes *table = module ? module->export_shapes : NULL;
+    if (table && table->names_size)
     {
-        return 0;
+        return (StyxRpcRefNames){table->bytes + table->exports_size + table->imports_size, table->names_size};
     }
-    for (size_t offset = 0; table->exports_size - offset >= 4;)
-    {
-        const unsigned char *entry = table->bytes + offset;
-        uint32_t current = word(entry);
-        if (current > index || current == UINT32_MAX)
-        {
-            break;
-        }
-        if (current == index)
-        {
-            size_t extent;
-            return copy_shape(entry, table->exports_size - offset, shape, &extent);
-        }
-        offset += 10U + entry[8] + entry[9];
-    }
-    return 0;
+    return (StyxRpcRefNames){0};
 }
 
 

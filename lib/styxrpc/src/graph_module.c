@@ -10,6 +10,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#define REF_NAMES_NODE (FIRST_EXPORT + STYXRPC_MAX_EXPORTS + 3U) /* Beyond the last bus ID. */
+
 typedef struct GraphFile
 {
     const StyxRpcGraphModule *module;  /* Borrowed backing for metadata reads. */
@@ -59,6 +61,7 @@ StyxRpcStatus styxrpc_graph_module_init(StyxRpcGraphModule *module, const char *
     module->exports = exports;
     module->count = count;
     module->profile_size = size;
+    module->ref_names = (StyxRpcRefNames){0};
     memcpy(module->profile, profile, size);
     styxrpc_module_nodes(module->entries, name);
     for (size_t i = 0; i < count; ++i)
@@ -71,11 +74,29 @@ StyxRpcStatus styxrpc_graph_module_init(StyxRpcGraphModule *module, const char *
 }
 
 
+/* EN/RU: See graph_module.h. / См. graph_module.h. */
+StyxRpcStatus styxrpc_graph_module_ref_names(StyxRpcGraphModule *module, StyxRpcRefNames file)
+{
+    if (!module || !module->count || (file.size &&
+        !styxrpc_ref_names_profile(file, module->profile, module->profile_size)))
+    {
+        return STYXRPC_INVALID;
+    }
+    module->ref_names = file;
+    module->ref_names_node = (StyxRpcEntry){REF_NAMES_NODE, STYXRPC_REF_NAMES_FILE, 0444, 0};
+    return STYXRPC_OK;
+}
+
+
 /* EN: Return the requested child, including the graph marker on the module.
  * RU: Вернуть потомка по индексу, включая маркер графа в модуле. */
 static const StyxRpcEntry *enumerate(void *context, uint64_t directory, size_t index)
 {
     const StyxRpcGraphModule *module = context;
+    if (directory == MODULE && module->ref_names.size && index == module->count + 2)
+    {
+        return &module->ref_names_node;
+    }
     return styxrpc_module_child(module->entries, module->count + 1, directory, index);
 }
 
@@ -85,6 +106,12 @@ static const StyxRpcEntry *enumerate(void *context, uint64_t directory, size_t i
 static int describe(void *context, uint64_t id, StyxRpcNode *node)
 {
     const StyxRpcGraphModule *module = context;
+    if (module->ref_names.size && id == REF_NAMES_NODE)
+    {
+        *node = (StyxRpcNode){.entry = module->ref_names_node, .parent = MODULE,
+            .length = module->ref_names.size};
+        return 1;
+    }
     if (!styxrpc_module_stat(module->entries, module->count + 1, module->profile_size, id, node))
     {
         return 0;
@@ -105,7 +132,8 @@ static int open_common(const StyxRpcGraphModule *module, const StyxRpcChannelMod
     size_t marker = FIRST_EXPORT + module->count;
     int function = id >= FIRST_EXPORT && id < marker;
     int bus = scoped && id == scoped->bus.id;
-    if (id < INTERFACE || id > (scoped ? scoped->bus.id : marker) ||
+    int metadata = module->ref_names.size && id == REF_NAMES_NODE;
+    if (id < INTERFACE || (!metadata && id > (scoped ? scoped->bus.id : marker)) ||
         access != ((function || bus) ? STYXRPC_READ | STYXRPC_WRITE : STYXRPC_READ))
     {
         return 0;
@@ -158,13 +186,15 @@ static int open_channel(void *context, uint64_t id, unsigned access, void **cook
 static const StyxRpcEntry *enumerate_channel(void *context, uint64_t directory, size_t index)
 {
     StyxRpcChannelModule *module = context;
-    const StyxRpcEntry *entry = enumerate(&module->graph, directory, index);
+    const StyxRpcEntry *entry = styxrpc_module_child(module->graph.entries, module->graph.count + 1,
+        directory, index);
     if (entry || directory != MODULE)
     {
         return entry;
     }
     return index == module->graph.count + 2 ? &module->version :
-        index == module->graph.count + 3 ? &module->bus : NULL;
+        index == module->graph.count + 3 ? &module->bus :
+        index == module->graph.count + 4 && module->graph.ref_names.size ? &module->graph.ref_names_node : NULL;
 }
 
 
@@ -272,8 +302,10 @@ static int read_file(void *cookie, uint64_t offset, void *bytes, size_t capacity
     int call = file->function || file->channel;
     const void *source = call ? (const void *)(file->storage + STYXRPC_MANAGED_LIMIT) :
         file->id == INTERFACE ? (const void *)file->module->profile :
+        file->id == REF_NAMES_NODE ? (const void *)file->module->ref_names.bytes :
         file->version ? STYXRPC_CHANNEL_VERSION : STYXRPC_POSITIONAL_GRAPH;
     size_t length = call ? file->ready : file->id == INTERFACE ? file->module->profile_size :
+        file->id == REF_NAMES_NODE ? file->module->ref_names.size :
         file->version ? sizeof(STYXRPC_CHANNEL_VERSION) - 1 : sizeof(STYXRPC_POSITIONAL_GRAPH) - 1;
     size_t remaining = offset < length ? length - (size_t)offset : 0;
     *size = remaining < capacity ? remaining : capacity;

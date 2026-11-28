@@ -32,7 +32,7 @@ FVM_Result fvm_styxrpc_managed_fail(FVM_Context *context, const char *message)
 /* [GC:] EN: Encode checked arguments, perform exactly one call and root its decoded result.
  * RU: Закодировать аргументы, выполнить один вызов и удержать декодированный результат. */
 FVM_Result fvm_styxrpc_managed_at(FVM_Context *context, struct StyxFid *directory, const StyxRpcManagedTarget *target,
-    unsigned argc, const FVM_Value *argv, FVM_Value *value, StyxRpcServer *reverse)
+    unsigned argc, const FVM_Value *argv, FVM_Value *value, StyxRpcServer *reverse, StyxRpcRefNames names)
 {
     FVM_GCRootScope *roots;
     unsigned char *buffers;
@@ -57,11 +57,12 @@ FVM_Result fvm_styxrpc_managed_at(FVM_Context *context, struct StyxFid *director
     reply = buffers + STYXRPC_MANAGED_LIMIT;
     refs.definitions = definitions;
     refs.capacity = FVM_STYXRPC_REF_SLOTS;
+    refs.names = names;
     refs.storage = strchr(target->schema.arguments, 'r') ? reply + STYXRPC_MANAGED_LIMIT : NULL;
     status = fvm_gc_roots_begin(context, &roots);
     if (status == FVM_OK)
     {
-        if (!fvm_styxrpc_values_encode(context, roots, &refs, target->schema.arguments, argv, argc,
+        if (!fvm_styxrpc_values_encode_at(context, roots, &refs, target->schema.arguments, 0, argv, argc,
             buffers, STYXRPC_MANAGED_LIMIT, &size))
         {
             error = "Styx RPC managed arguments do not fit the schema";
@@ -112,8 +113,9 @@ FVM_Result fvm_styxrpc_managed_at(FVM_Context *context, struct StyxFid *director
 FVM_Result fvm_styxrpc_invoke_managed(FVM_Context *context, FVM_Object *self, unsigned argc,
     const FVM_Value *argv, FVM_Value *value, void *state)
 {
+    StyxRpcRefNames none = {0};
     (void)self;
-    return fvm_styxrpc_managed_at(context, NULL, state, argc, argv, value, NULL);
+    return fvm_styxrpc_managed_at(context, NULL, state, argc, argv, value, NULL, none);
 }
 
 

@@ -16,7 +16,7 @@ set(STYXRPC_FLASHVM_PLAYER "" CACHE FILEPATH "Installed-equivalent flashvm_styx_
 set(STYXRPC_FLASHVM_TOOLS "" CACHE PATH "FlashVM tool build root containing as2/, fir/ and linker/ for compiled pair tests")
 set(STYXRPC_FLASHVM_WINDOW_PLAYER "" CACHE FILEPATH "SDL2-enabled flashvm_styx_player for paired presentation tests")
 add_library(styxrpc STATIC src/rpc.c src/managed.c src/value_codec.c src/graph.c src/hybrid.c src/channel.c src/channel_route.c src/channel_remap.c src/channel_call.c src/channel_fid.c src/channel_scheduler.c src/interface.c src/vfs.c src/message_port.c src/exchange.c src/named_channel_path.c src/named_cell_wire.c src/node_service.c src/unibus_terminal.c protocol/call_record.c protocol/call_scope.c
-    protocol/load_profile.c protocol/ref_pair_record.c protocol/scalar_record.c
+    protocol/load_profile.c protocol/ref_names.c protocol/ref_pair_record.c protocol/scalar_record.c
     protocol/scalar_verify.c protocol/tuple_record.c protocol/utf8.c protocol/variable_file.c protocol/variable_ref.c protocol/module_ref.c protocol/indexed_variable.c
     vendor/hybrid/table.c)
 target_link_libraries(styxrpc PUBLIC Unibus::wire)
@@ -124,6 +124,10 @@ if(BUILD_TESTING)
         target_link_libraries(styxrpc-named-peer-test PRIVATE StyxRpc::serve StyxRpc::launch)
         add_test(NAME styxrpc-named-peer COMMAND styxrpc-named-peer-test)
         set_tests_properties(styxrpc-named-peer PROPERTIES TIMEOUT 10)
+        add_executable(styxrpc-ref-names-test tests/ref_names.c)
+        target_link_libraries(styxrpc-ref-names-test PRIVATE StyxRpc::serve StyxRpc::launch)
+        set_target_properties(styxrpc-ref-names-test PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED YES)
+        add_test(NAME styxrpc-ref-names COMMAND styxrpc-ref-names-test)
         add_executable(styxrpc-directory-test tests/directory.c)
         target_link_libraries(styxrpc-directory-test PRIVATE StyxRpc::serve StyxRpc::launch)
         add_test(NAME styxrpc-live-directory COMMAND styxrpc-directory-test)

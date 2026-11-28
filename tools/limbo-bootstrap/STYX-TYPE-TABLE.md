@@ -69,3 +69,28 @@ Recursive shapes that exceed those limits are omitted.
 DisVM validates these shapes when reading an image. The remote gateway
 continues to admit the supported scalar and reference call profiles.
 Compilation without `-D G` preserves the existing set of types.
+
+## Named ADT fields
+
+Add `N` to the compiler's debug-letter option to retain field names for
+the supported reference positions. The runnable FlashVM example uses
+`-D RGN` with the hosted 64-bit compiler. This option uses the marker
+`STYXCS3!`, followed by the existing export and import sections. Emit
+the import terminator even when there are no import records. An optional
+[ADT field-name table](../../lib/styxrpc/REF_NAMES.md#wire-format) consumes
+the remainder of the image after that terminator.
+
+The compiler visits the resolved ADT fields in the same order used to
+construct the positional shape. An export with a supported name map can
+carry up to eight direct fields per ref site, with at most 63 UTF-8 bytes
+per field name. If one name or the available table capacity prevents a
+complete map, the export retains its positional schema.
+
+DisVM checks the complete extra section against the compiled export order,
+signatures and shapes. A live owner reads the names from that same loaded
+instance and publishes matching callable exports in `.ref-names`. Use the
+new hosted loader for `STYXCS3!` images. For a previous hosted loader,
+compile without `N` to retain its known `STYXCS1!` or `STYXCS2!` marker.
+Existing positional images load in the updated runtime. The call frames
+and shape signatures stay compatible with positional peers.
+[Example and build command](../../lib/styxrpc/examples/disvm/LIVE_STAGE.md#named-adt-calls)

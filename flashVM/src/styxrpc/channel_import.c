@@ -48,7 +48,8 @@ static int decode_result(FVM_Context *context, FVM_GCRootScope *roots, const Sty
 /* [GC:] EN: Invoke one verified function and preserve the exact fid in its channel objects.
  * RU: Выполнить проверенную функцию и удержать точный fid в объектах её каналов. */
 static FVM_Result invoke_scoped(FVM_Context *context, struct StyxFid *directory, const StyxRpcManagedTarget *descriptor,
-    StyxRpcArgumentBus *bus, unsigned argc, const FVM_Value *argv, FVM_Value *out, FVM_StyxModuleLease *lease, StyxRpcServer *reverse)
+    StyxRpcArgumentBus *bus, unsigned argc, const FVM_Value *argv, FVM_Value *out, FVM_StyxModuleLease *lease, StyxRpcServer *reverse,
+    StyxRpcRefNames names)
 {
     const StyxRpcManagedTarget target = *descriptor;
     FVM_GCRootScope *roots;
@@ -82,6 +83,7 @@ static FVM_Result invoke_scoped(FVM_Context *context, struct StyxFid *directory,
         return status;
     }
     refs.graph = 1;
+    refs.names = names;
     if ((strpbrk(target.schema.arguments, "rh") || strpbrk(target.schema.result, "rh")) &&
         !fvm_styxrpc_graph_init(&refs))
     {
@@ -99,7 +101,7 @@ static FVM_Result invoke_scoped(FVM_Context *context, struct StyxFid *directory,
     {
         error = "Styx RPC channel argument scope is unavailable";
     }
-    else if (!fvm_styxrpc_values_encode(context, roots, &refs, target.schema.arguments, argv, argc,
+    else if (!fvm_styxrpc_values_encode_at(context, roots, &refs, target.schema.arguments, 0, argv, argc,
         buffer, STYXRPC_MANAGED_LIMIT, &size))
     {
         error = "Styx RPC channel arguments do not fit the schema";
@@ -156,8 +158,9 @@ static FVM_Result invoke_scoped(FVM_Context *context, struct StyxFid *directory,
 static FVM_Result invoke(FVM_Context *context, FVM_Object *self, unsigned argc,
     const FVM_Value *argv, FVM_Value *out, void *state)
 {
+    StyxRpcRefNames none = {0};
     (void)self;
-    return invoke_scoped(context, NULL, state, NULL, argc, argv, out, NULL, NULL);
+    return invoke_scoped(context, NULL, state, NULL, argc, argv, out, NULL, NULL, none);
 }
 
 
@@ -167,16 +170,18 @@ FVM_Result fvm_styxrpc_invoke_channels(FVM_Context *context, FVM_Object *self, u
     const FVM_Value *argv, FVM_Value *out, void *state)
 {
     const FVM_StyxRpcChannelArguments *binding = state;
+    StyxRpcRefNames none = {0};
     (void)self;
-    return fvm_styxrpc_channels_at(context, NULL, binding, argc, argv, out, NULL, NULL);
+    return fvm_styxrpc_channels_at(context, NULL, binding, argc, argv, out, NULL, NULL, none);
 }
 
 
 /* EN/RU: See module_import.h. / См. module_import.h. */
 FVM_Result fvm_styxrpc_channels_at(FVM_Context *context, struct StyxFid *directory,
-    const FVM_StyxRpcChannelArguments *binding, unsigned argc, const FVM_Value *argv, FVM_Value *out, FVM_StyxModuleLease *lease, StyxRpcServer *reverse)
+    const FVM_StyxRpcChannelArguments *binding, unsigned argc, const FVM_Value *argv, FVM_Value *out, FVM_StyxModuleLease *lease, StyxRpcServer *reverse,
+    StyxRpcRefNames names)
 {
-    return invoke_scoped(context, directory, binding->target, binding->bus, argc, argv, out, lease, reverse);
+    return invoke_scoped(context, directory, binding->target, binding->bus, argc, argv, out, lease, reverse, names);
 }
 
 

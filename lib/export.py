@@ -55,6 +55,8 @@ def files(root):
         yield rpc / (name + ".inc"), root / "lib/styxrpc/protocol" / (name + ".inc")
     for name in ("table.c", "table.h", "relative.h"):
         yield root / "common/table" / name, root / "lib/styxrpc/vendor/hybrid" / name
+    yield rpc / "ref_names.c", root / "lib/styxrpc/protocol/ref_names.c"
+    yield rpc / "ref_names.h", root / "lib/styxrpc/include/styxrpc/ref_names.h"
     yield rpc / "live_variable.h", root / "lib/styxrpc/include/styxrpc/live_variable.h"
     yield rpc / "variable_file.c", root / "lib/styxrpc/protocol/variable_file.c"
     yield rpc / "variable_file.h", root / "lib/styxrpc/include/styxrpc/variable_file.h"

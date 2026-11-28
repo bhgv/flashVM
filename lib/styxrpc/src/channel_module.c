@@ -74,6 +74,7 @@ StyxRpcStatus styxrpc_channel_module_init(StyxRpcChannelModule *module, const ch
     module->registry = registry;
     module->graph.count = count;
     module->graph.profile_size = size;
+    module->graph.ref_names = (StyxRpcRefNames){0};
     memcpy(module->graph.profile, profile, size);
     styxrpc_module_nodes(module->graph.entries, name);
     for (size_t i = 0; i < count; ++i)

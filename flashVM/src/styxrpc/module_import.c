@@ -27,6 +27,7 @@ typedef struct LoadedMethod
     LoadedModule *module;   /* Borrowed rooted proxy throughout the call. */
     StyxRpcServer *reverse; /* Borrowed owner dispatcher for direct scoped calls. */
     StyxRpcModuleKind kind; /* Existing codec chosen from the compiled export. */
+    StyxRpcRefNames names; /* Borrowed map in the pinned module metadata. */
     char name[STYXRPC_TREE_NAME + 1]; /* Owned verified export name. */
 } LoadedMethod;
 
@@ -42,6 +43,7 @@ struct LoadedModule
     struct StyxFid *directory; /* Owned unopened directory for all method walks. */
     unsigned active;           /* Invocations already holding this directory on the VM stack. */
     int closed;                /* Explicit retirement immediately rejects new invocations. */
+    StyxRpcRefNames names;     /* Owned metadata bytes through callback retirement. */
     char path[STYXRPC_VFS_PATH_MAX + 1]; /* Owned relative module path. */
     LoadedMethod methods[STYXRPC_MAX_EXPORTS]; /* Stable callback state for native methods. */
 };
@@ -114,6 +116,7 @@ static LoadedMethod *prepare(LoadedModule *module, size_t index, const FVM_StyxR
     target->signature = entry->signature;
     target->pid = spec->pid;
     target->wait_ms = spec->wait_ms;
+    method->names = styxrpc_ref_names_method(module->names, entry->name, entry->signature);
     if (entry->kind == STYXRPC_MODULE_CHANNEL)
     {
         method->channels.target = target;
@@ -150,12 +153,14 @@ static FVM_Result call(FVM_Context *context, LoadedMethod *method, unsigned argc
     case STYXRPC_MODULE_INT:
         return fvm_styxrpc_int_at(context, directory, &method->target.integer, argc, argv, out);
     case STYXRPC_MODULE_MANAGED:
-        return fvm_styxrpc_managed_at(context, directory, &method->target.managed, argc, argv, out, method->reverse);
+        return fvm_styxrpc_managed_at(context, directory, &method->target.managed, argc, argv, out,
+            method->reverse, method->names);
     case STYXRPC_MODULE_GRAPH:
-        return fvm_styxrpc_graph_at(context, directory, &method->target.managed, argc, argv, out, method->reverse);
+        return fvm_styxrpc_graph_at(context, directory, &method->target.managed, argc, argv, out,
+            method->reverse, method->names);
     case STYXRPC_MODULE_CHANNEL:
         return fvm_styxrpc_channels_at(context, directory, &method->channels, argc, argv, out,
-            method->module->lease, method->reverse);
+            method->module->lease, method->reverse, method->names);
     }
     return FVM_UNSUPPORTED;
 }
@@ -191,6 +196,7 @@ static void release(void *state)
 {
     LoadedModule *module = state;
     retire(module, 1);
+    free((void *)module->names.bytes);
     free(module);
 }
 
@@ -252,6 +258,25 @@ static int checked(const FVM_StyxRpcLoadSpec *spec)
 }
 
 
+/* EN: Fetch optional metadata only when a selected method uses an ADT.
+ * RU: Получить имена полей, если выбранный метод использует ADT. */
+static StyxRpcStatus check_names(struct StyxFid *directory, const FVM_StyxRpcLoadSpec *spec,
+    StyxRpcRefNames *out, StyxRpcModuleStop stop, void *state)
+{
+    size_t i;
+    for (i = 0; i < spec->count; ++i)
+    {
+        const StyxRpcModuleImport *method = spec->methods + i;
+        if (method->kind != STYXRPC_MODULE_INT &&
+            (strchr(method->schema.arguments, 'r') || strchr(method->schema.result, 'r')))
+        {
+            return styxrpc_module_ref_names_at_until(directory, out, stop, state);
+        }
+    }
+    return STYXRPC_OK;
+}
+
+
 /* [GC:] EN/RU: See module_import.h. / См. module_import.h. */
 FVM_Result fvm_styxrpc_module_load_at(FVM_Context *context, struct StyxFid *base,
     const FVM_StyxRpcLoadSpec *spec, struct StyxFid **lease, FVM_Value *out, StyxRpcServer *reverse, uint32_t scoped)
@@ -265,6 +290,7 @@ FVM_Result fvm_styxrpc_module_load_at(FVM_Context *context, struct StyxFid *base
     StyxRpcModuleStop stop;
     StyxRpcIoOutcome opened;
     StyxRpcStatus verified;
+    StyxRpcRefNames names = {0};
     size_t i;
     if (!context || !out || !checked(spec))
     {
@@ -279,6 +305,10 @@ FVM_Result fvm_styxrpc_module_load_at(FVM_Context *context, struct StyxFid *base
             fvm_styxrpc_managed_fail(context, "Styx RPC module binding cancelled") : FVM_NOT_FOUND;
     }
     verified = styxrpc_module_check_at_until(directory, spec->methods, spec->count, spec->pid, stop, worker);
+    if (verified == STYXRPC_OK)
+    {
+        verified = check_names(directory, spec, &names, stop, worker);
+    }
     if (verified != STYXRPC_OK)
     {
         styxrpc_vfs_close(directory, verified == STYXRPC_CANCELLED);
@@ -289,6 +319,7 @@ FVM_Result fvm_styxrpc_module_load_at(FVM_Context *context, struct StyxFid *base
     if (status != FVM_OK)
     {
         styxrpc_vfs_close(directory, 0);
+        free((void *)names.bytes);
         return status;
     }
     fvm_value_undefined(&value);
@@ -306,6 +337,8 @@ FVM_Result fvm_styxrpc_module_load_at(FVM_Context *context, struct StyxFid *base
         {
             module->directory = directory;
             directory = NULL;
+            module->names = names;
+            names.bytes = NULL;
             strcpy(module->path, spec->path);
             for (i = 0; status == FVM_OK && i < spec->count; ++i)
             {
@@ -345,6 +378,7 @@ FVM_Result fvm_styxrpc_module_load_at(FVM_Context *context, struct StyxFid *base
     }
     fvm_gc_roots_end(roots);
     styxrpc_vfs_close(directory, 0);
+    free((void *)names.bytes);
     return status;
 }
 

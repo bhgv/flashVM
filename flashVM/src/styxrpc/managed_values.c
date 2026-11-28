@@ -74,13 +74,13 @@ FVM_Result fvm_styxrpc_return_big(FVM_Context *context, int64_t number, FVM_Valu
 /* EN: Encode a checked scalar, string or compound value to the supplied output.
  * RU: Закодировать проверенный скаляр, строку или составное значение в буфер. */
 static int encode_value(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRefs *refs, const char *type,
-    const FVM_Value *value, unsigned char *bytes, size_t capacity, size_t *used);
+    unsigned position, const FVM_Value *value, unsigned char *bytes, size_t capacity, size_t *used);
 
 
 /* [GC:] EN: Snapshot listed indices under roots while encoding a compound.
  * RU: Снять значения индексов под корнями при кодировании составного значения. */
 static int encode_compound(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRefs *refs, const char *type,
-    const FVM_Value *value, unsigned char *bytes, size_t capacity, size_t *used)
+    unsigned position, const FVM_Value *value, unsigned char *bytes, size_t capacity, size_t *used)
 {
     FVM_Value length, element;
     int64_t count;
@@ -111,7 +111,8 @@ static int encode_compound(FVM_Context *context, FVM_GCRootScope *roots, FVM_Sty
         if (*child == ')' || fvm_object_has_own(context, value->object, index, &present) != FVM_OK ||
             !present || fvm_object_get(context, value->object, index, &element) != FVM_OK ||
             fvm_gc_roots_add(roots, &element) != FVM_OK ||
-            !encode_value(context, roots, (*type == 'a' || *type == 'l') && (!refs || !refs->graph) ? NULL : refs, child, &element, body + size, capacity - size, &placed))
+            !encode_value(context, roots, (*type == 'a' || *type == 'l') && (!refs || !refs->graph) ? NULL : refs, child,
+                position + (unsigned)(child - type), &element, body + size, capacity - size, &placed))
         {
             break;
         }
@@ -131,7 +132,7 @@ static int encode_compound(FVM_Context *context, FVM_GCRootScope *roots, FVM_Sty
 
 /* EN/RU: See declaration above. / См. объявление выше. */
 static int encode_value(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRefs *refs, const char *type,
-    const FVM_Value *value, unsigned char *bytes, size_t capacity, size_t *used)
+    unsigned position, const FVM_Value *value, unsigned char *bytes, size_t capacity, size_t *used)
 {
     int64_t number;
     if (*type == 'c')
@@ -142,7 +143,7 @@ static int encode_value(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRe
     if (*type == 'r' || *type == 'h')
     {
         return refs && (*type == 'r' || refs->graph) &&
-            fvm_styxrpc_ref_encode(context, roots, refs, type, value, bytes, capacity, used);
+            fvm_styxrpc_ref_encode(context, roots, refs, type, position, value, bytes, capacity, used);
     }
     if ((*type == 's' || *type == 'a' || *type == 'l') && value->type == FVM_VALUE_NULL)
     {
@@ -161,7 +162,7 @@ static int encode_value(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRe
     }
     if (*type == '(' || *type == 'a' || *type == 'l')
     {
-        return encode_compound(context, roots, refs, type, value, bytes, capacity, used);
+        return encode_compound(context, roots, refs, type, position, value, bytes, capacity, used);
     }
     if (*type == 'b')
     {
@@ -174,16 +175,17 @@ static int encode_value(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRe
 
 
 /* EN/RU: See managed_values.h. / См. managed_values.h. */
-int fvm_styxrpc_values_encode(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRefs *refs, const char *shape,
-    const FVM_Value *values, unsigned count, unsigned char *bytes, size_t capacity, size_t *used)
+int fvm_styxrpc_values_encode_at(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRefs *refs,
+    const char *shape, unsigned position, const FVM_Value *values, unsigned count,
+    unsigned char *bytes, size_t capacity, size_t *used)
 {
     const char *type = shape + 1;
     size_t size = 0, placed;
     unsigned i;
     for (i = 0; i < count; ++i)
     {
-        if (*type == ')' || !encode_value(context, roots, refs, type, values + i, bytes + size,
-            capacity - size, &placed))
+        if (*type == ')' || !encode_value(context, roots, refs, type, position + (unsigned)(type - shape),
+            values + i, bytes + size, capacity - size, &placed))
         {
             return 0;
         }
@@ -192,6 +194,15 @@ int fvm_styxrpc_values_encode(FVM_Context *context, FVM_GCRootScope *roots, FVM_
     }
     *used = size;
     return *type == ')';
+}
+
+
+/* [GC:] EN/RU: See managed_values.h. / См. managed_values.h. */
+int fvm_styxrpc_values_encode(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRefs *refs,
+    const char *shape, const FVM_Value *values, unsigned count, unsigned char *bytes, size_t capacity, size_t *used)
+{
+    return fvm_styxrpc_values_encode_at(context, roots, refs, shape, STYXRPC_REF_NAMES_NONE,
+        values, count, bytes, capacity, used);
 }
 
 
@@ -220,16 +231,10 @@ FVM_Result fvm_styxrpc_return_text(FVM_Context *context, const char *bytes, size
 }
 
 
-/* [GC:] EN: Decode one bounded record and root any fresh context value.
- * RU: Декодировать одну ограниченную запись и удержать новое значение контекста. */
-static int decode_value(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRefs *refs, const char *type,
-    FVM_SRecord *cursor, FVM_Value *value);
-
-
 /* [GC:] EN: Materialize a compound as a dense AS Array with rooted elements.
  * RU: Собрать составное значение как плотный Array AS с корнями элементов. */
 static int decode_compound(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRefs *refs, const char *type,
-    FVM_SRecord record, FVM_Value *value)
+    unsigned position, FVM_SRecord record, FVM_Value *value)
 {
     FVM_SRecord scan = record, child;
     size_t used;
@@ -255,7 +260,9 @@ static int decode_compound(FVM_Context *context, FVM_GCRootScope *roots, FVM_Sty
     }
     for (i = 0; i < count; ++i)
     {
-        if (*shape == ')' || !decode_value(context, roots, (*type == 'a' || *type == 'l') && (!refs || !refs->graph) ? NULL : refs, shape, &record, items + i))
+        if (*shape == ')' || !fvm_styxrpc_value_decode_at(context, roots,
+            (*type == 'a' || *type == 'l') && (!refs || !refs->graph) ? NULL : refs,
+            shape, position + (unsigned)(shape - type), &record, items + i))
         {
             break;
         }
@@ -271,9 +278,9 @@ static int decode_compound(FVM_Context *context, FVM_GCRootScope *roots, FVM_Sty
 }
 
 
-/* [GC:] EN/RU: See declaration above. / См. объявление выше. */
-static int decode_value(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRefs *refs, const char *type,
-    FVM_SRecord *cursor, FVM_Value *value)
+/* [GC:] EN/RU: See managed_values.h. / См. managed_values.h. */
+int fvm_styxrpc_value_decode_at(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRefs *refs,
+    const char *type, unsigned position, FVM_SRecord *cursor, FVM_Value *value)
 {
     FVM_SRecord node;
     int64_t integer;
@@ -293,7 +300,7 @@ static int decode_value(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRe
     if (*type == 'r' || *type == 'h')
     {
         return refs && (*type == 'r' || refs->graph) &&
-            fvm_styxrpc_ref_decode(context, roots, refs, type, &node, value);
+            fvm_styxrpc_ref_decode(context, roots, refs, type, position, &node, value);
     }
     if (node.tag == STYXRPC_VALUE_NIL && !node.size && (*type == 's' || (*type == 'a' || *type == 'l')))
     {
@@ -311,7 +318,7 @@ static int decode_value(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRe
     {
         return (*type != 'l' || node.size) &&
             node.tag == (*type == '(' ? STYXRPC_VALUE_TUPLE : STYXRPC_VALUE_ARRAY) &&
-            decode_compound(context, roots, refs, type, node, value) && fvm_gc_roots_add(roots, value) == FVM_OK;
+            decode_compound(context, roots, refs, type, position, node, value) && fvm_gc_roots_add(roots, value) == FVM_OK;
     }
     if (*type == 'f')
     {
@@ -338,15 +345,17 @@ static int decode_value(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRe
 
 
 /* [GC:] EN/RU: See managed_values.h. / См. managed_values.h. */
-int fvm_styxrpc_values_decode(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRefs *refs, const char *shape,
-    const FVM_SRecord *record, FVM_Value *values, unsigned capacity, unsigned *count)
+int fvm_styxrpc_values_decode_at(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRefs *refs,
+    const char *shape, unsigned position, const FVM_SRecord *record, FVM_Value *values,
+    unsigned capacity, unsigned *count)
 {
     const char *type = shape + 1;
     FVM_SRecord cursor = *record;
     unsigned i = 0;
     while (*type != ')')
     {
-        if (i == capacity || !decode_value(context, roots, refs, type, &cursor, values + i))
+        if (i == capacity || !fvm_styxrpc_value_decode_at(context, roots, refs, type,
+            position + (unsigned)(type - shape), &cursor, values + i))
         {
             return 0;
         }
@@ -355,4 +364,14 @@ int fvm_styxrpc_values_decode(FVM_Context *context, FVM_GCRootScope *roots, FVM_
     }
     *count = i;
     return cursor.size == 0;
+}
+
+
+
+/* [GC:] EN/RU: See managed_values.h. / См. managed_values.h. */
+int fvm_styxrpc_values_decode(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRefs *refs,
+    const char *shape, const FVM_SRecord *record, FVM_Value *values, unsigned capacity, unsigned *count)
+{
+    return fvm_styxrpc_values_decode_at(context, roots, refs, shape, STYXRPC_REF_NAMES_NONE,
+        record, values, capacity, count);
 }

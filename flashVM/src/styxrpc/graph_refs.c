@@ -12,9 +12,8 @@ typedef struct GraphLanes
 {
     unsigned mask;      /* Sparse mask in flattened schema order. */
     unsigned lane;      /* Next original field lane, including unchanged lanes. */
-    unsigned used;      /* Number of consumed selected values. */
-    unsigned available; /* Exact selected value count. */
-    FVM_Value values[FVM_STYXRPC_REF_FIELDS]; /* Rooted changed leaf values. */
+    FVM_SRecord children; /* Unconsumed wire values of the selected lanes. */
+    FVM_StyxRefs *refs;   /* Borrowed graph identity and named layout map. */
 } GraphLanes;
 
 
@@ -32,7 +31,8 @@ static int encode_definition(FVM_Context *context, FVM_GCRootScope *roots, FVM_S
         return styxrpc_hybrid_snapshot(table, bytes, capacity, used);
     }
     if (!fvm_styxrpc_ref_fields(ref->type, 1, fields) ||
-        !fvm_styxrpc_ref_snapshot(context, ref->object, ref->count, current))
+        !(ref->names[0] ? fvm_styxrpc_named_snapshot(context, ref->object, ref->names, ref->count, current) :
+            fvm_styxrpc_ref_snapshot(context, ref->object, ref->count, current)))
     {
         return 0;
     }
@@ -43,8 +43,8 @@ static int encode_definition(FVM_Context *context, FVM_GCRootScope *roots, FVM_S
             return 0;
         }
     }
-    return fvm_styxrpc_values_encode(context, roots, refs, fields, current, ref->count,
-        bytes, capacity, used);
+    return fvm_styxrpc_values_encode_at(context, roots, refs, fields, ref->position + 1U,
+        current, ref->count, bytes, capacity, used);
 }
 
 
@@ -94,7 +94,7 @@ int fvm_styxrpc_graph_updates(FVM_Context *context, FVM_GCRootScope *roots, FVM_
 
 /* [GC:] EN: Rebuild only the tuple path to a changed lane; preserve other value identities.
  * RU: Пересобрать только путь к изменённому полю кортежа, сохраняя остальные значения. */
-static int apply_lane(FVM_Context *context, FVM_GCRootScope *roots, const char *type,
+static int apply_lane(FVM_Context *context, FVM_GCRootScope *roots, const char *type, unsigned position,
     const FVM_Value *before, GraphLanes *lanes, FVM_Value *after, int *changed)
 {
     const char *child;
@@ -112,11 +112,11 @@ static int apply_lane(FVM_Context *context, FVM_GCRootScope *roots, const char *
         }
         if (lanes->mask & (1U << lanes->lane))
         {
-            if (lanes->used == lanes->available)
+            if (!fvm_styxrpc_value_decode_at(context, roots, lanes->refs, type, position,
+                &lanes->children, after))
             {
                 return 0;
             }
-            *after = lanes->values[lanes->used++];
             *changed = 1;
         }
         ++lanes->lane;
@@ -138,7 +138,8 @@ static int apply_lane(FVM_Context *context, FVM_GCRootScope *roots, const char *
     for (i = 0; i < count; ++i, child = fvm_styxrpc_type_end(child))
     {
         int selected;
-        if (!apply_lane(context, roots, child, fields + i, lanes, updated + i, &selected))
+        if (!apply_lane(context, roots, child, position + (unsigned)(child - type),
+            fields + i, lanes, updated + i, &selected))
         {
             return 0;
         }
@@ -159,17 +160,19 @@ static int stage_ref(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRefs 
     GraphLanes lanes = {0};
     const char *type = ref->type + 2;
     unsigned i;
-    if (!styxrpc_graph_update_fields(ref->type, record, &fields) ||
-        !fvm_styxrpc_values_decode(context, roots, refs, fields.shape, &fields.children, lanes.values,
-            FVM_STYXRPC_REF_FIELDS, &lanes.available))
+    if (!styxrpc_graph_update_fields(ref->type, record, &fields))
     {
         return 0;
     }
     lanes.mask = fields.mask;
+    lanes.children = fields.children;
+    lanes.refs = refs;
     for (i = 0; i < ref->count; ++i, type = fvm_styxrpc_type_end(type))
     {
         int changed;
-        if (!apply_lane(context, roots, type, ref->original + i, &lanes, ref->updated + i, &changed))
+        unsigned position = ref->position + (unsigned)(type - ref->type);
+        if (!apply_lane(context, roots, type, position, ref->original + i, &lanes,
+            ref->updated + i, &changed))
         {
             return 0;
         }
@@ -178,7 +181,7 @@ static int stage_ref(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRefs 
             ref->changed |= 1U << i;
         }
     }
-    return lanes.used == lanes.available;
+    return !lanes.children.size;
 }
 
 

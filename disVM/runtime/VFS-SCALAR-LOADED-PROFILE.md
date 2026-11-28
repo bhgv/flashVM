@@ -36,3 +36,5 @@ The native [publication validator](../native/terminal/publish_profile.h)
 checks the full sequence and stages the public profile. It rejects malformed
 records, duplicate names and reserved children. When the session supplies
 a reverse root, shape-driven calls receive the corresponding scoped tags.
+
+The live owner can prepare both offers and field names directly from one anchor. [`scalarliveprepareanchor`](VFS-SCALAR-LIVE-PREPARE-ANCHOR.md)

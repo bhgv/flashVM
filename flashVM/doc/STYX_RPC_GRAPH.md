@@ -6,14 +6,14 @@ Use the graph binding for nested or returned Limbo refs. A module publishes its 
 
 | Limbo value | ActionScript representation |
 | --- | --- |
-| `ref ADT` | A dense native Array in declared field order, or `null` for nil. |
-| `array of ref ADT` | An array of ADT Arrays or nil elements. |
+| `ref ADT` | A dense `Array` in declaration order or, for a loaded named position, an `Object`. Nil becomes `null`. [Named ADT binding](STYX_RPC_NAMED_ADT.md) |
+| `array of ref ADT` | An `Array` of ADT references using the same mapping, with `null` for nil. |
 | Tuple fields | An Array in tuple order. Copy-back replaces the tuple on a changed path. |
 | Scalars and value arrays | The [managed mappings](STYX_RPC_IMPORT_MANAGED.md). |
 
-The identity table is shared by arguments, result and updates for one call. Repeating a ref returns the same local Array. A new ref can be shared by the result and a changed field. An unchanged field keeps its local value, including an array's identity. The caller checks and stages the whole reply before updating writable native slots. A remote exception or local copy-back failure leaves the caller's ref slots intact. A local failure can occur after the remote function has run.
+The identity table is shared by arguments, result and updates for one call. Repeating a ref returns the same local object. A new ref can be shared by the result and a changed field. An unchanged field keeps its local value, including an array's identity. The caller checks and stages the whole reply before updating writable native slots. A remote exception or local copy-back failure leaves the caller's ref slots intact. A local failure can occur after the remote function has run.
 
-A changed field of type `big` uses the [signed 64-bit mapping](STYX_RPC_VALUE_TYPES.md#pass-a-signed-64-bit-integer). The original ref Array receives a Number or decimal String with the same rules as an ordinary result.
+A changed field of type `big` uses the [signed 64-bit mapping](STYX_RPC_VALUE_TYPES.md#pass-a-signed-64-bit-integer). The original ref field receives a Number or decimal String with the same rules as an ordinary result.
 
 ## Call Dis from FlashVM
 

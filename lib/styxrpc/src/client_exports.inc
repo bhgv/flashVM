@@ -147,3 +147,52 @@ StyxRpcStatus styxrpc_module_exports(StyxClient *session, const char *path, uint
     styxclientclunk(dir);
     return status;
 }
+
+
+
+/* EN/RU: See module_client.h. / См. module_client.h. */
+StyxRpcStatus styxrpc_module_ref_names_at_until(StyxFid *dir, StyxRpcRefNames *out,
+    StyxRpcModuleStop stop, void *state)
+{
+    if (!dir || !out)
+    {
+        return STYXRPC_INVALID;
+    }
+    StyxFid *fid = NULL;
+    StyxRpcVfsWait wait = {stop, state, 0};
+    StyxRpcIoOutcome walked = styxrpc_vfs_control_walk_from(dir, STYXRPC_REF_NAMES_FILE, &wait, &fid);
+    if (walked == STYXRPC_IO_NOT_OPEN && !wait.stopped)
+    {
+        *out = (StyxRpcRefNames){0};
+        return STYXRPC_OK;
+    }
+    StyxMeta meta;
+    unsigned char *names = NULL;
+    size_t size = 0;
+    if (walked == STYXRPC_IO_OK &&
+        styxrpc_vfs_control_stat(fid, &meta, &wait, STYXRPC_IO_NOT_OPEN) == STYXRPC_IO_OK &&
+        !meta.directory && (meta.mode & 0444U) && !(meta.mode & 0333U) &&
+        meta.length && meta.length <= STYXRPC_REF_NAMES_LIMIT &&
+        styxrpc_vfs_control_open(fid, STYXRPC_FILE_READ, &wait) == STYXRPC_IO_OK)
+    {
+        names = malloc((size_t)meta.length + 1U);
+        if (names)
+        {
+            size = read_control_fid(fid, names, (size_t)meta.length + 1U, &wait);
+        }
+    }
+    styxrpc_vfs_control_close(fid, &wait);
+    if (size && size == meta.length && !wait.stopped)
+    {
+        unsigned char profile[PROFILE_CAPACITY + 1];
+        size_t length = read_control(dir, ".interface", profile, sizeof(profile), &wait);
+        StyxRpcRefNames file = {names, size};
+        if (!wait.stopped && styxrpc_ref_names_profile(file, profile, length))
+        {
+            *out = file;
+            return STYXRPC_OK;
+        }
+    }
+    free(names);
+    return wait.stopped ? STYXRPC_CANCELLED : STYXRPC_INVALID;
+}

@@ -51,11 +51,11 @@ FVM_Result fvm_styxrpc_invoke_channels(FVM_Context *, FVM_Object *, unsigned,
 FVM_Result fvm_styxrpc_int_at(FVM_Context *, struct StyxFid *, const FVM_StyxRpcImport *,
     unsigned, const FVM_Value *, FVM_Value *);
 FVM_Result fvm_styxrpc_managed_at(FVM_Context *, struct StyxFid *, const StyxRpcManagedTarget *,
-    unsigned, const FVM_Value *, FVM_Value *, StyxRpcServer *);
+    unsigned, const FVM_Value *, FVM_Value *, StyxRpcServer *, StyxRpcRefNames);
 FVM_Result fvm_styxrpc_graph_at(FVM_Context *, struct StyxFid *, const StyxRpcManagedTarget *,
-    unsigned, const FVM_Value *, FVM_Value *, StyxRpcServer *);
+    unsigned, const FVM_Value *, FVM_Value *, StyxRpcServer *, StyxRpcRefNames);
 FVM_Result fvm_styxrpc_channels_at(FVM_Context *, struct StyxFid *, const FVM_StyxRpcChannelArguments *,
-unsigned, const FVM_Value *, FVM_Value *, FVM_StyxModuleLease *, StyxRpcServer *);
+    unsigned, const FVM_Value *, FVM_Value *, FVM_StyxModuleLease *, StyxRpcServer *, StyxRpcRefNames);
 
  /* [GC:] EN: Validate and load on a clone of the held unopened module directory.
  * Consume the optional request fid only on success and clear its caller slot.

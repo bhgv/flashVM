@@ -29,4 +29,8 @@ DVM_Provider *dvm_module_publish_scalar(DVM_Provider *original, DVM_Provider *pr
 DVM_Provider *dvm_module_publish_scalar_files(DVM_Provider *original, DVM_Provider *profile,
     unsigned long profile_tag, DVM_Provider *request, unsigned long request_tag,
     DVM_Provider *reply, unsigned long reply_tag);
+
+/* EN: Copy verified .ref-names bytes into an owned read-only, non-executable file.
+ * RU: Скопировать проверенные .ref-names в собственный файл только для чтения. */
+DVM_Provider *dvm_module_ref_names_file(const void *bytes, size_t size);
 #endif

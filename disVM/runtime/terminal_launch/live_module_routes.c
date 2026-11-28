@@ -7,6 +7,7 @@
 #include "publish_profile.h"
 #include "drivers/posix/fd.h"
 #include "../vfs/export.h"
+#include "../vfs/module_adapter.h"
 #include <stdio.h>
 #include <sys/socket.h>
 #include <unistd.h>
@@ -55,9 +56,34 @@ static LiveModule *resident(LiveModules *session, int pid, LiveModulePhase phase
 }
 
 
+/* EN: Expose copied field names next to the exact server root. Consume root.
+ * RU: Опубликовать копию имён рядом с точным корнем сервера. Принять root. */
+static DVM_Provider *named_root(DVM_Provider *root, StyxRpcRefNames names)
+{
+    if (!root || !names.size)
+    {
+        return root;
+    }
+    DVM_View *view = dvm_view_create(NULL, NULL, NULL);
+    DVM_Provider *metadata = dvm_module_ref_names_file(names.bytes, names.size);
+    int mapped = view && metadata &&
+        dvm_view_map(view, "/", root, ".", FVM_ACCESS_MASK, DVM_VIEW_TREE) &&
+        dvm_view_map(view, "/" STYXRPC_REF_NAMES_FILE, metadata, ".", FVM_ACCESS_READ, 0);
+    dvm_provider_release(root);
+    dvm_provider_release(metadata);
+    if (mapped)
+    {
+        return dvm_view_freeze(view);
+    }
+    dvm_view_discard(view);
+    return NULL;
+}
+
+
 /* EN: Publish one resident's validated route while its original anchor remains live.
  * RU: Опубликовать проверенный маршрут владельца при удерживаемом исходном anchor. */
-int dvm_live_module_prepare(DVM_Namespace *group, int pid, const void *offers, size_t size)
+int dvm_live_module_prepare(DVM_Namespace *group, int pid, const void *offers, size_t size,
+    StyxRpcRefNames field_names)
 {
     LiveModules *session = dvm_live_modules_get();
     const char *names[STYX_MOUNTED_EXPORT_LIMIT];
@@ -65,7 +91,8 @@ int dvm_live_module_prepare(DVM_Namespace *group, int pid, const void *offers, s
     StyxPublishedExport entries[STYX_MOUNTED_EXPORT_LIMIT];
     size_t used, count;
     if (!session || !styxpublishprofile(offers, size, NULL, 1,
-        profile, sizeof(profile), &used, entries, STYX_MOUNTED_EXPORT_LIMIT, &count))
+        profile, sizeof(profile), &used, entries, STYX_MOUNTED_EXPORT_LIMIT, &count) ||
+        (field_names.size && !styxrpc_ref_names_profile(field_names, profile, used)))
     {
         return 0;
     }
@@ -98,6 +125,7 @@ int dvm_live_module_prepare(DVM_Namespace *group, int pid, const void *offers, s
     StyxClient *loop = styxclientmountphy(
         phyposixfd(pair[0], PHY_STREAM | PHY_ORDERED | PHY_RELIABLE), 4096, "owner", "", 3000, 8);
     DVM_Provider *root = loop ? styxmountproviderat(loop, DVM_LIVE_MODULE_WIRE, FVM_ACCESS_MASK) : NULL;
+    root = named_root(root, field_names);
     DVM_Provider *routes = server ? owner_routes(server, count) : NULL;
     DVM_NamespacePlan plan;
     int ready = root && routes && dvm_namespace_plan(group, DVM_LIVE_MODULE_OWNER, &plan) &&

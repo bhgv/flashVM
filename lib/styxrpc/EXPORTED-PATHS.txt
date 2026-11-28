@@ -1,6 +1,7 @@
 lib/styxrpc/LICENSE.bhgv
 lib/styxrpc/include/styxrpc/indexed_variable.h
 lib/styxrpc/include/styxrpc/live_variable.h
+lib/styxrpc/include/styxrpc/ref_names.h
 lib/styxrpc/include/styxrpc/variable_file.h
 lib/styxrpc/protocol/call_record.c
 lib/styxrpc/protocol/call_record.h
@@ -19,6 +20,7 @@ lib/styxrpc/protocol/managed_result_validation.inc
 lib/styxrpc/protocol/managed_sequence_edits.inc
 lib/styxrpc/protocol/managed_table_state.inc
 lib/styxrpc/protocol/managed_table_wire.inc
+lib/styxrpc/protocol/ref_names.c
 lib/styxrpc/protocol/ref_pair_record.c
 lib/styxrpc/protocol/ref_pair_record.h
 lib/styxrpc/protocol/scalar_record.c

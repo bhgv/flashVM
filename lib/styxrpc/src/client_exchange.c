@@ -17,6 +17,30 @@
 #define PROFILE_CAPACITY (STYX_MOUNTED_EXPORT_LIMIT * STYX_SHAPED_OFFER_MAX) /* Whole interface bound. */
 
 
+/* EN: Read an opened protocol fid through EOF, or zero on overflow or failure.
+ * RU: Прочитать открытый fid до EOF. При переполнении или отказе вернуть ноль. */
+static size_t read_control_fid(StyxFid *fid, void *bytes, size_t capacity, StyxRpcVfsWait *wait)
+{
+    size_t size = 0;
+    while (size < capacity)
+    {
+        StyxTransfer part;
+        styxclientreaduntil(fid, size, (unsigned char *)bytes + size, capacity - size,
+            wait->stop ? styxrpc_vfs_control_poll : NULL, wait, &part);
+        if (!part.success || !part.confirmed || part.uncertain || part.again || part.count > capacity - size)
+        {
+            break;
+        }
+        if (!part.count)
+        {
+            return size;
+        }
+        size += part.count;
+    }
+    return 0;
+}
+
+
 /* EN: Read a complete bounded protocol file below borrowed directory using
  * wait for walk, open, data and cleanup. Return zero on failure or overflow.
  * RU: Прочитать ограниченный служебный файл заимствованного directory.
@@ -25,26 +49,11 @@ static size_t read_control(StyxFid *directory, const char *name, void *bytes,
     size_t capacity, StyxRpcVfsWait *wait)
 {
     StyxFid *fid = NULL;
-    size_t size = 0, complete = 0;
+    size_t complete = 0;
     if (styxrpc_vfs_control_walk_from(directory, name, wait, &fid) == STYXRPC_IO_OK &&
         styxrpc_vfs_control_open(fid, STYXRPC_FILE_READ, wait) == STYXRPC_IO_OK)
     {
-        while (size < capacity)
-        {
-            StyxTransfer part;
-            styxclientreaduntil(fid, size, (unsigned char *)bytes + size, capacity - size,
-                wait->stop ? styxrpc_vfs_control_poll : NULL, wait, &part);
-            if (!part.success || !part.confirmed || part.uncertain || part.again || part.count > capacity - size)
-            {
-                break;
-            }
-            if (!part.count)
-            {
-                complete = size;
-                break;
-            }
-            size += part.count;
-        }
+        complete = read_control_fid(fid, bytes, capacity, wait);
     }
     styxrpc_vfs_control_close(fid, wait);
     return complete;

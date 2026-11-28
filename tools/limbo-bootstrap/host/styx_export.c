@@ -8,12 +8,29 @@
 #define SHAPE_MAX 48U /* Shape bytes excluding NUL, consistent with hosted Dis. */
 #define TABLE_MAX 65536U /* Limit for each section, including its final marker. */
 #define DEPTH_MAX 6U /* Per-value bound on nested compiler types. */
+#define REF_NAMES_LIMIT 32768U /* Maximum optional metadata section including its marker. */
+#define REF_NAMES_METHOD 8192U /* Upper bound for one argument and result name map. */
+#define REF_NAMES_RESULT 128U /* Base offset for result sites. */
+#define REF_NAMES_MARKER "RN1\n" /* Shared Styx metadata version. */
+#define FIELD_LIMIT 8U /* Maximum direct fields in an RPC reference. */
+#define FIELD_NAME_LIMIT 63U /* Maximum bytes of one field name. */
+#define EXPORT_NAME_LIMIT 48U /* Maximum export name that can accompany a map. */
+
+
+typedef struct RefNames
+{
+    unsigned char bytes[REF_NAMES_METHOD]; /* Position records in shape order. */
+    size_t size; /* Current count of emitted bytes. */
+    int unavailable; /* A field cannot be represented in this optional map. */
+} RefNames;
 
 
 typedef struct Shape
 {
     char text[SHAPE_MAX]; /* Current shape bytes, counted without NUL. */
     size_t size; /* Bytes written into text. */
+    RefNames *names; /* Optional borrowed map shared with the other shape. */
+    unsigned base; /* Argument or result offset base. */
 } Shape;
 
 
@@ -53,6 +70,44 @@ static int table_handle(const Type *type)
         }
     }
     return 0;
+}
+
+
+/* EN: Remember one ADT's direct fields before descending into its children.
+ * RU: Сохранить непосредственные поля ADT перед обходом вложенных типов. */
+static void collect_names(Shape *shape, const Type *type)
+{
+    RefNames *names = shape->names;
+    if (!names || names->unavailable)
+    {
+        return;
+    }
+    if (sizeof(names->bytes) - names->size < 2)
+    {
+        names->unavailable = 1;
+        return;
+    }
+    names->bytes[names->size++] = shape->base + shape->size;
+    size_t count_at = names->size++;
+    unsigned count = 0;
+    for (const Decl *field = type->ids; field; field = field->next)
+    {
+        if (field->store == Dfield)
+        {
+            const char *name = field->sym ? field->sym->name : nil;
+            size_t size = name ? strlen(name) : 0;
+            if (++count > FIELD_LIMIT || !size || size > FIELD_NAME_LIMIT ||
+                size + 1 > sizeof(names->bytes) - names->size)
+            {
+                names->unavailable = 1;
+                return;
+            }
+            memcpy(names->bytes + names->size, name, size + 1);
+            names->size += size + 1;
+        }
+    }
+    names->bytes[count_at] = count;
+    names->unavailable = !count;
 }
 
 
@@ -105,8 +160,12 @@ static int shape_type(Shape *shape, const Type *type, unsigned depth)
         {
             return token(shape, 'h');
         }
-        if (!type || type->kind != Tadt || type->tags || type->polys ||
-            !token(shape, 'r') || !token(shape, '['))
+        if (!type || type->kind != Tadt || type->tags || type->polys)
+        {
+            return 0;
+        }
+        collect_names(shape, type);
+        if (!token(shape, 'r') || !token(shape, '['))
         {
             return 0;
         }
@@ -168,7 +227,7 @@ static void write_exports(Decl *module)
     size_t bytes = 4; /* Reserve the final record terminator. */
     for (Decl *entry = module->ty->tof->ids; entry; entry = entry->next, index++)
     {
-        Shape args = {{0}, 0}, result = {{0}, 0};
+        Shape args = {0}, result = {0};
         if (entry->store != Dfn || !shape_function(entry->ty, &args, &result))
         {
             continue;
@@ -201,7 +260,7 @@ static void write_imports(Decl *ldts)
         unsigned long index = 0;
         for (Decl *entry = table->init->decl->ty->ids; entry; entry = entry->next, index++)
         {
-            Shape args = {{0}, 0}, result = {{0}, 0};
+            Shape args = {0}, result = {0};
             if (!shape_function(entry->ty, &args, &result))
             {
                 continue;
@@ -223,6 +282,51 @@ static void write_imports(Decl *ldts)
 }
 
 
+/* EN: Append maps for the exact compiled exports covered by the shape table.
+ * RU: Добавить карты для экспортов, представленных в таблице схем. */
+static void write_names(Decl *module)
+{
+    size_t shapes_size = 4;
+    size_t names_size = sizeof(REF_NAMES_MARKER) - 1;
+    for (Decl *entry = module->ty->tof->ids; entry; entry = entry->next)
+    {
+        RefNames names = {0};
+        Shape args = {{0}, 0, &names, 0};
+        Shape result = {{0}, 0, &names, REF_NAMES_RESULT};
+        if (entry->store != Dfn || !shape_function(entry->ty, &args, &result))
+        {
+            continue;
+        }
+        size_t shape_record = 10 + args.size + result.size;
+        if (shape_record > TABLE_MAX - shapes_size)
+        {
+            break;
+        }
+        shapes_size += shape_record;
+        const char *name = entry->sym->name;
+        size_t length = strlen(name);
+        if (!names.size || names.unavailable || !length || length > EXPORT_NAME_LIMIT ||
+            6 + length + 1 + names.size > REF_NAMES_LIMIT - names_size)
+        {
+            continue;
+        }
+        if (names_size == sizeof(REF_NAMES_MARKER) - 1 &&
+            Bwrite(bout, REF_NAMES_MARKER, names_size) != names_size)
+        {
+            fatal("cannot write Styx field names marker");
+        }
+        disword(sign(entry));
+        if (Bputc(bout, names.size >> 8) < 0 || Bputc(bout, names.size & 255U) < 0 ||
+            Bwrite(bout, name, length + 1) != length + 1 ||
+            Bwrite(bout, names.bytes, names.size) != names.size)
+        {
+            fatal("cannot write compiled Styx field names");
+        }
+        names_size += 6 + length + 1 + names.size;
+    }
+}
+
+
 /* EN/RU: See styx_export.h. / См. styx_export.h. */
 void limbo_styx_export(Decl *module, Decl *ldts)
 {
@@ -230,7 +334,9 @@ void limbo_styx_export(Decl *module, Decl *ldts)
     {
         return;
     }
-    if (Bwrite(bout, ldts ? "STYXCS2!" : "STYXCS1!", 8) != 8)
+    int named = debug['N'] != 0;
+    const char *marker = named ? "STYXCS3!" : ldts ? "STYXCS2!" : "STYXCS1!";
+    if (Bwrite(bout, marker, 8) != 8)
     {
         fatal("cannot write Styx type table");
     }
@@ -238,5 +344,13 @@ void limbo_styx_export(Decl *module, Decl *ldts)
     if (ldts)
     {
         write_imports(ldts);
+    }
+    else if (named)
+    {
+        disword(0xffffffffUL);
+    }
+    if (named)
+    {
+        write_names(module);
     }
 }

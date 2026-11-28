@@ -12,9 +12,9 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки: **0.1823**. [English](README.md).
+Версия разработки: **0.1824**. [English](README.md).
 
-[v0.1823](flashVM/doc/ROADMAP.md#v01823--composite-channel-results-and-owner-endpoints) добавляет составные результаты и двусторонние очереди владельца.
+[v0.1824](flashVM/doc/ROADMAP.md#v01824--named-adt-fields-for-loaded-dis-modules) добавляет вызовы Dis с обычными объектами AS2 и обратной записью по именам полей.
 
 [Журнал измеренных замедлений и путей для оптимизации](disVM/runtime/PERFORMANCE-COSTS.md).
 

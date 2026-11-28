@@ -27,11 +27,17 @@ def main():
         exchange(directory,
             lambda fd: [args.runtime, "--styx-library-serve-fd", fd, *options, "--", "--native-spawn", mode, dispatcher],
             lambda fd: [args.driver, fd, "methods"], "PASS independent C SDK and native DisVM", tcp=args.tcp)
+        named = compile_image(args, directory, fixtures / "live-stage_library.b", "named-adt-library.dis", named=True)
+        corrupt = bytearray(named.read_bytes())
+        signature = corrupt.rindex(b"RN1\n") + len(b"RN1\n")
+        corrupt[signature] ^= 1
+        (directory / "bad-field-names.dis").write_bytes(corrupt)
         (directory / "live/.var").mkdir(parents=True)
         (directory / "sdk-done").write_bytes(b"0")
         guest = compile_image(args, directory, fixtures / "live-stage_sdk.b", "sdk.dis").name
         exchange(directory, lambda fd: [args.driver, fd, "variables"],
-            lambda fd: [args.runtime, "--styx-mount-fd", fd, "--at", "/peer", "--", "--native-spawn", mode, guest],
+            lambda fd: [args.runtime, "--styx-mount-fd", fd, "--at", "/peer", "--live-dis-load", "--",
+                        "--native-spawn", mode, guest],
             "PASS DisVM observed C SDK writes", ("PASS independent C SDK and native DisVM",), tcp=args.tcp)
 
 

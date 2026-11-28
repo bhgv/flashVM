@@ -4,6 +4,8 @@ Copyright (c) 2026 bhgv
 
 [Русский](README.ru.md)
 
+Read or publish the optional ADT name map beside the compiled interface. [ADT metadata](REF_NAMES.md)
+
 [Composite replies and owner endpoints](examples/disvm/CHANNEL_RESULTS.md).
 
 Portable mounted RPC over Styx and UniBus S-records. A device registers C

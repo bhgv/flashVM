@@ -51,8 +51,8 @@ int fvm_styxrpc_graph_result(FVM_Context *context, FVM_GCRootScope *roots, FVM_S
     {
         fvm_value_undefined(&value);
     }
-    else if (!fvm_styxrpc_values_decode(context, roots, refs, schema->result, &reply->result,
-        &value, 1, &count) || count != 1)
+    else if (!fvm_styxrpc_values_decode_at(context, roots, refs, schema->result,
+        STYXRPC_REF_NAMES_RESULT, &reply->result, &value, 1, &count) || count != 1)
     {
         return 0;
     }
@@ -69,7 +69,7 @@ int fvm_styxrpc_graph_result(FVM_Context *context, FVM_GCRootScope *roots, FVM_S
 /* [GC:] EN: Encode once, exchange one graph, then validate and commit under roots.
  * RU: Однократно кодировать и обменять граф, затем проверить и применить под GC-корнями. */
 FVM_Result fvm_styxrpc_graph_at(FVM_Context *context, struct StyxFid *directory, const StyxRpcManagedTarget *target,
-    unsigned argc, const FVM_Value *argv, FVM_Value *out, StyxRpcServer *reverse)
+    unsigned argc, const FVM_Value *argv, FVM_Value *out, StyxRpcServer *reverse, StyxRpcRefNames names)
 {
     FVM_StyxRefs refs = {0};
     FVM_GCRootScope *roots;
@@ -88,13 +88,14 @@ FVM_Result fvm_styxrpc_graph_at(FVM_Context *context, struct StyxFid *directory,
         free(buffer);
         return FVM_OUT_OF_MEMORY;
     }
+    refs.names = names;
     status = fvm_gc_roots_begin(context, &roots);
     if (status == FVM_OK)
     {
         arguments.tag = STYXRPC_GRAPH_REQUEST_TAG;
         arguments.payload = buffer;
         arguments.encoded_size = 0;
-        if (!fvm_styxrpc_values_encode(context, roots, &refs, target->schema.arguments, argv, argc,
+        if (!fvm_styxrpc_values_encode_at(context, roots, &refs, target->schema.arguments, 0, argv, argc,
             buffer, STYXRPC_MANAGED_LIMIT, &arguments.size))
         {
             error = "Styx RPC graph arguments do not fit the schema";
@@ -129,8 +130,9 @@ FVM_Result fvm_styxrpc_graph_at(FVM_Context *context, struct StyxFid *directory,
 FVM_Result fvm_styxrpc_invoke_graph(FVM_Context *context, FVM_Object *self, unsigned argc,
     const FVM_Value *argv, FVM_Value *out, void *userdata)
 {
+    StyxRpcRefNames none = {0};
     (void)self;
-    return fvm_styxrpc_graph_at(context, NULL, userdata, argc, argv, out, NULL);
+    return fvm_styxrpc_graph_at(context, NULL, userdata, argc, argv, out, NULL, none);
 }
 
 
