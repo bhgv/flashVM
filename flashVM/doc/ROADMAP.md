@@ -1,5 +1,22 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1830 — reference binding replacement and literals
+
+AS2 supports reference literals for strings and Arrays. Whole-variable
+assignment replaces a received binding locally. A same-context Array
+reference supports indexed writes, including Array growth, and a literal
+can contain both ordinary and live elements. The paired DisVM test covers
+sending a literal cell, rebinding an AS name to a different cell and
+observing each original cell independently.
+
+В AS2 появились ссылки на литералы String и Array. Присваивание самому
+имени заменяет принятую привязку локально. Через ссылку на Array в одном
+контексте можно писать элементы, расширять массив и смешивать обычные
+и ссылочные элементы литерала. Парный тест с DisVM проверяет передачу
+приватной ячейки, замену привязки и чтение исходных ячеек.
+
+[Reference bindings](AS_VARIABLE_REFS.md) · [Ссылки и привязки](AS_VARIABLE_REFS.ru.md)
+
 ## v0.1829 — channel wait flags
 
 AS channel objects use `send(value, flags)` and `recv(flags)`.

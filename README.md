@@ -8,7 +8,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version: **0.1829**. [Русская версия](README.ru.md).
+Development version: **0.1830**. [Русская версия](README.ru.md).
 
 [v0.1829](flashVM/doc/AS_CHANNEL_OPTIONS.md) uses `send()` and `recv()` with the optional `channel.NOWAIT` flag.
 

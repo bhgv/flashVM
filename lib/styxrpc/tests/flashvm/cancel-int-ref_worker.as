@@ -9,15 +9,16 @@
 // После отмены прочитать неподтверждённую запись и установить другое значение.
 asinc function setupOperation(stage) {
     var port = os.chan("/int-ref-" + stage);
-    var alias = port.recv();
+    var bindings = []; // Keep the received ref in a writable field.
+    bindings.alias = port.recv();
     var answer = 0;
     if (stage - 4) {
-        answer = alias + 0;
+        answer = bindings.alias + 0;
         if (!(stage - 5)) {
-            alias = 73;
+            bindings.alias = 73;
         }
     } else {
-        alias = 42;
+        bindings.alias = 42;
     }
     var released = port.delete();
     return answer;

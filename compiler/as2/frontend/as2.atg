@@ -431,8 +431,8 @@ void as2_syntax_leave(void);
 
 
 
-/* EN: Admit the contextual ref only before a candidate variable name.
- * RU: Распознать контекстное ref только перед предполагаемым именем переменной. */
+/* EN: Admit contextual ref before a candidate name or a separated literal.
+ * RU: Распознать контекстное ref перед именем или отделённым литералом. */
 static int RefAhead(int symbol)
 {
     long start, end;
@@ -444,6 +444,10 @@ static int RefAhead(int symbol)
     }
     start = EventTrivia(S_NextPos + S_NextLen);
     ch = S_CurrentCh(start);
+    if (start > S_NextPos + S_NextLen && (ch == '[' || ch == '"'))
+    {
+        return 1;
+    }
     if (!((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
           ch == '_' || ch == '$' || ch == 92 || ch >= 128))
     {
@@ -1108,8 +1112,12 @@ PRODUCTIONS
             | "new"
         )
         Unary
-        | IF(RefAhead(Sym)) Identifier Identifier
-            [ IF(Sym == PointSym || Sym == LbrackSym) ( "." Identifier | Subscript ) ]
+        | IF(RefAhead(Sym)) Identifier
+            ( Identifier
+              [ IF(Sym == PointSym || Sym == LbrackSym) ( "." Identifier | Subscript ) ]
+              | ArrayLiteral
+              | text
+            )
         | Postfix
     )
                                                                         (. as2_syntax_leave(); .)

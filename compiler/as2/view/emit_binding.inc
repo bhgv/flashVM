@@ -146,7 +146,21 @@ int emit_ref_ahead(void)
         }
         ++cursor;
     }
-    return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch == '_';
+    return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch == '_' ||
+        (cursor > S_NextPos + S_NextLen && (ch == '[' || ch == '"'));
+}
+
+
+/* EN: Prepare the namespace for a literal reference before its value is evaluated.
+ * RU: Подготовить пространство имён для ссылки до вычисления литерала. */
+void emit_ref_literal_begin(void)
+{
+    if (detached_method)
+    {
+        asinc_binding_error();
+        return;
+    }
+    push(binding_read("channel"));
 }
 
 

@@ -233,17 +233,24 @@ PRODUCTIONS
           ")"                                                           (. emit_type_char(type, ')'); .)
     .
 
-    /* EN: Capture exactly one own slot. Evaluate the owner before any key expression.
-     * RU: Захватить один собственный слот. Вычислить владельца до выражения ключа. */
+    /* EN: Capture a named slot, or allocate a private slot for an evaluated Array or String.
+     * RU: Захватить именованный слот или создать приватный слот для вычисленного Array либо String. */
     Reference =                                                         (. char binding[256]; .)
-        ident ident                                                     (. emit_method_name(binding); .)
+        ident
         (
-            "." ident                                                   (. emit_ref_named(binding, 1); .)
-            | "["                                                       (. emit_ref_owner(binding); .)
-                Expression "]"
-            |                                                           (. emit_ref_named(binding, 0); .)
-        )
+            ident                                                       (. emit_method_name(binding); .)
+            (
+                "." ident                                               (. emit_ref_named(binding, 1); .)
+                | "["                                                   (. emit_ref_owner(binding); .)
+                    Expression "]"
+                |                                                       (. emit_ref_named(binding, 0); .)
+            )
                                                                         (. emit_method_call("ref", 2); .)
+            |                                                           (. emit_ref_literal_begin(); .)
+              (ArrayLiteral | string                                    (. emit_string(); .)
+              )
+                                                                        (. emit_method_call("ref", 1); .)
+        )
     .
 
     /* EN: The owner is already on the stack. A dot may read a named member or invoke it.

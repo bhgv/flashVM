@@ -6,6 +6,7 @@
 #include "variable_set_constants.h"
 #include "reference_path_constants.h"
 #include "../../core/property_key.hpp"
+#include "../../capi/variable_refs.hpp"
 
 
 /* Select assignment destinations without reading the previous value or accepting interpreter state.
@@ -146,12 +147,13 @@ extern "C" FVM_Result fvm_exec_variable_set(FVM_Context *c,
                 }
                 if (own || (with && fvm_avm1_movieclip_path_kind(c, cursor, key) != FVM_SCOPE_PATH_NONE))
                 {
-                    return fvm_object_set_bytes(
-                        c, object, key.data(), key.size(), &roots.values[FVM_VARIABLE_SET_VALUE_ROOT]);
+                    const FVM_Value *assigned = &roots.values[FVM_VARIABLE_SET_VALUE_ROOT];
+                    return with ? fvm_object_set_bytes(c, object, key.data(), key.size(), assigned) :
+                        fvm_assign_variable_binding(c, object, key.data(), key.size(), assigned);
                 }
             }
         }
-        return fvm_object_set_bytes(
+        return fvm_assign_variable_binding(
             c, target ? target : c->global, key.data(), key.size(), &roots.values[FVM_VARIABLE_SET_VALUE_ROOT]);
     }
     catch (const std::bad_alloc &)

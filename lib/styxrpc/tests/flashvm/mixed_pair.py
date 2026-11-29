@@ -162,6 +162,7 @@ def main():
             (directory / "named-area").mkdir()
         client = compile_image(args, directory, tests / (name + "_pair.b"), name + ".dis")
         companions = {
+            "named": ("named_exchange.as", "named_ref_bindings.as"),
             "execute": ("execute_apply.as", "execute_refuse.as"),
             "positioned": ("positioned_transfer.as",),
             "withdraw": ("withdraw_original.as", "withdraw_replacement.as"),

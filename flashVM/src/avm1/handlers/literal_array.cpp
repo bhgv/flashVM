@@ -2,6 +2,9 @@
 #include "support.hpp"
 #include "literal_constants.h"
 #include "../../standard/base_state.hpp"
+#include "../../capi/variable_refs.hpp"
+#include "../../capi/table_constants.h"
+#include <cstdio>
 
 
 /* Define own indexed slots without invoking inherited setters or numeric-length overloads. */
@@ -40,7 +43,17 @@ fvm_exec_literal_array(FVM_Context *c, unsigned int count, const FVM_Value *valu
         result.object = array;
         for (unsigned int i = 0; i < count; ++i)
         {
-            status = fvm_array_store_own(c, array, i, roots.values[FVM_LITERAL_ARRAY_VALUE_BASE + i]);
+            const FVM_Value &item = roots.values[FVM_LITERAL_ARRAY_VALUE_BASE + i];
+            if (fvm_is_variable_ref(&item))
+            {
+                char key[FVM_TABLE_INDEX_KEY_BYTES];
+                const int size = std::sprintf(key, "%u", i);
+                status = fvm_bind_variable_ref(c, array, key, static_cast<size_t>(size), &item);
+            }
+            else
+            {
+                status = fvm_array_store_own(c, array, i, item);
+            }
             if (status != FVM_OK)
             {
                 return status;

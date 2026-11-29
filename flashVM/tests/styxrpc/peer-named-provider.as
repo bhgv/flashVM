@@ -15,12 +15,13 @@ function onEnterFrame() {
         var self = copy.self;
         self.tag = 12;
         var bytes = copy.data;
-        var alias = port.recv();
-        var arrived = alias;
-        alias = "edited";
-        var forwarded = port.send(ref alias);
+        var bindings = []; // Keep the received ref in a writable field.
+        bindings.alias = port.recv();
+        var arrived = bindings.alias;
+        bindings.alias = "edited";
+        var forwarded = port.send(ref bindings.alias);
         var counter = port.recv();
-        var observed = alias;
+        var observed = bindings.alias;
 
         var other = 15;
         var refSent = port.send(ref other);

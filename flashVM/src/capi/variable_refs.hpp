@@ -17,6 +17,13 @@ bool fvm_is_variable_ref(const FVM_Value *);
 FVM_Result fvm_bind_variable_ref(FVM_Context *, FVM_Object *, const char *, size_t, const FVM_Value *);
 
 
+/* EN: Assign a borrowed value to an unqualified AS binding. A received reference
+ * detaches locally. Value and owner are rooted by the evaluator.
+ * RU: Присвоить заимствованное значение имени AS. Принятая ссылка отвязывается
+ * локально. Значение и владелец защищены корнями вычислителя. */
+FVM_Result fvm_assign_variable_binding(FVM_Context *, FVM_Object *, const char *, size_t, const FVM_Value *);
+
+
 /* [GC:] EN: Borrow the captured operand of an actual transparent alias.
  * RU: Заимствовать захваченный операнд настоящей прозрачной привязки. */
 FVM_Object *fvm_variable_ref_accessor(const FVM_AccessorEntry &entry);
@@ -28,9 +35,11 @@ const unsigned long *fvm_variable_ref_index(const FVM_Object *ref);
 
 
 /* [GC:] EN: Capture an existing own slot of args[0]. Resolve the evaluated key in args[1]
- * as a native numeric index or a named property. Transfer the reference operand into out.
+ * as a native numeric index or a named property. With one argument, root it in
+ * a private slot. Transfer the reference operand into out.
  * RU: Захватить собственный слот args[0], разрешив вычисленный ключ args[1] как числовой
- * индекс нативной таблицы или имя свойства. Вернуть ссылочный операнд в out. */
+ * индекс нативной таблицы или имя свойства. Один аргумент удержать
+ * в приватном слоте. Вернуть ссылочный операнд в out. */
 extern "C" FVM_Result fvm_capture_variable_ref(FVM_Context *, FVM_Object *, unsigned, const FVM_Value *, FVM_Value *, void *);
 
 

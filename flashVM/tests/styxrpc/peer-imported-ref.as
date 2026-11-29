@@ -11,8 +11,9 @@ function onEnterFrame() {
         var refs = channel.create("ref", 2);
         var forwarded = refs.send(ref importedCounter);
         var snapshot = importedCounter;
-        var echoed = refs.recv();
-        echoed = 111;
+        var bindings = []; // Keep the received ref in a writable field.
+        bindings.echoed = refs.recv();
+        bindings.echoed = 111;
         _root.proofBefore = snapshot;
         _root.proofAfter = importedCounter;
         var closed = refs.close();

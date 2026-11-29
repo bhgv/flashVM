@@ -46,6 +46,10 @@ void emit_property(void);
  * RU: Захватить владельца левой части до разбора вычисляемого ключа. */
 void emit_owner(void);
 
+/* EN: Push the namespace before compiling an anonymous slot's initial value.
+ * RU: Поместить пространство имён перед компиляцией значения приватного слота. */
+void emit_ref_literal_begin(void);
+
 /* EN: Push the namespace and the named owner for a reference capture.
  * RU: Поместить пространство каналов и именованного владельца для захвата ссылки. */
 void emit_ref_owner(const char *binding);

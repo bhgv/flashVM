@@ -20,7 +20,7 @@ the session provides named channels. `port` is the object returned by
 
 A regular message returns a decoded value. A live cell descriptor
 issued by this session attaches a new lease and returns a transparent
-reference. Reading or assigning through the reference accesses the cell.
+reference. Reading a bound name accesses the cell. Assigning to the name replaces its local binding. A write through a field bound to the reference accesses the shared cell.
 Its lease can remain live after the channel participant closes.
 
 A closed channel, malformed frame, failed attachment or broken connection
@@ -43,9 +43,10 @@ or in the peer VM.
 
 ```actionscript
 var port = vfs.chan("/jobs");
-var counter = port.recv();
-var previous = counter + 0; // Read the shared value here.
-counter = previous + 1;   // Assign through the received reference.
+var state = [];
+state.counter = port.recv();
+var previous = state.counter + 0; // Read the shared value here.
+state.counter = previous + 1;   // Assign through the received reference.
 var released = port.delete(); // Release this channel participant.
 ```
 

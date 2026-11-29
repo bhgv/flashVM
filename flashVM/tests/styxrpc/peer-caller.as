@@ -36,9 +36,10 @@ function onEnterFrame() {
             peerBefore = peerVar.value;
             peerRefQueue = channel.create("ref", 1);
             peerRefSent = peerRefQueue.send(ref peerVar.value);
-            peerAlias = peerRefQueue.recv();
-            peerAlias = 77;
-            peerReadBack = peerAlias;
+            var bindings = []; // Keep the received ref in a writable field.
+            bindings.peerAlias = peerRefQueue.recv();
+            bindings.peerAlias = 77;
+            peerReadBack = bindings.peerAlias;
             peerObserver = styxrpc.intVariable("/mounted/peer.dis/.var/count", false);
             peerRemoteAfter = peerObserver.value;
             peerHidden = styxrpc.stat("mounted/peer.dis/.var/count");

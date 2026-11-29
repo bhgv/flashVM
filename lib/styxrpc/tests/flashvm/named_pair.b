@@ -85,6 +85,7 @@ init()
     indexexchange(port);
     raw := nativeindices(port);
     snapshotexchange(port, raw, graph);
+    literalexchange(port, graph);
     port.close();
     for (i := 0; i < 100; ++i) {
         (exists, meta) = sys->stat("/jobs");
@@ -347,4 +348,46 @@ blocking()
     }
     writer.close();
     reader.close();
+}
+
+
+# EN: Accept a literal reference and verify local root replacement and rebinding.
+# RU: Принять ссылку на литерал и проверить локальную замену и перепривязку.
+literalexchange(port: ref Port, snapshot: array of byte)
+{
+    literal := named->adopt(port.recv());
+    initial := literal.get();
+    if (len initial < 2 || int initial[0] != Styxnamed->Snapshot) {
+        raise "anonymous array reference did not hold an array";
+    }
+    port.send(literal.payload());
+    if (!equal(port.recv(), initial)) {
+        raise "returned anonymous reference did not expose its value";
+    }
+    replacement := port.recv();
+    if (equal(replacement, initial) || !equal(literal.get(), initial)) {
+        raise "assigning a received root reference modified its original cell";
+    }
+    literal.close();
+
+    first := named->share(snapshot);
+    second := named->share(count111());
+    port.send(first.payload());
+    port.send(second.payload());
+    if (!equal(port.recv(), second.payload()) || !equal(port.recv(), count111()) ||
+        !equal(first.get(), snapshot) || !equal(second.get(), count111())) {
+        raise "root rebinding changed a cell instead of replacing the local descriptor";
+    }
+    first.close();
+    second.close();
+
+    mixed := port.recv();
+    if (len mixed < 2 || int mixed[0] != Styxnamed->Snapshot) {
+        raise "mixed literal was not copied as a snapshot";
+    }
+    port.send(mixed);
+    proof := port.recv();
+    if (len proof < 2 || int proof[0] != Styxnamed->Text || string proof[1:] != "99,77,6,17,new,again") {
+        raise "local array write, root replacement or mixed literal alias differs";
+    }
 }

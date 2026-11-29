@@ -4,6 +4,7 @@
  */
 #include "variable_refs.hpp"
 #include "table_index_binding.hpp"
+#include "channel_options.h"
 #include "../core/runtime.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../core/property_lookup.hpp"
@@ -11,6 +12,7 @@
 #include "../core/string_internal.hpp"
 #include "../avm1/member_key.hpp"
 #include "flashvm/execution.h"
+#include "flashvm/property.h"
 #include "flashvm/table.h"
 #include <cstring>
 #include <new>
@@ -137,7 +139,7 @@ FVM_Result capture(FVM_Context *context, FVM_Object *owner, fvm_detail::string &
  * RU: Поставить скаляр или ссылку в очередь. False означает заполнение. */
 FVM_Result send(FVM_Context *c, FVM_Object *self, unsigned argc, const FVM_Value *args, FVM_Value *out, void *)
 {
-    if (!self || self->resource_kind != FVM_RESOURCE_REF_QUEUE || argc != 1 ||
+    if (!self || self->resource_kind != FVM_RESOURCE_REF_QUEUE || fvm_channel_as_mode(argc, args, 1) < 0 ||
         (args->type == FVM_VALUE_OBJECT && !fvm_is_variable_ref(args)))
     {
         return FVM_INVALID_ARGUMENT;
@@ -166,9 +168,9 @@ FVM_Result send(FVM_Context *c, FVM_Object *self, unsigned argc, const FVM_Value
 
 /* EN: Return the oldest value or undefined on an empty queue.
  * RU: Вернуть старейшее значение или undefined из пустой очереди. */
-FVM_Result recv(FVM_Context *, FVM_Object *self, unsigned argc, const FVM_Value *, FVM_Value *out, void *)
+FVM_Result recv(FVM_Context *, FVM_Object *self, unsigned argc, const FVM_Value *args, FVM_Value *out, void *)
 {
-    if (!self || self->resource_kind != FVM_RESOURCE_REF_QUEUE || argc)
+    if (!self || self->resource_kind != FVM_RESOURCE_REF_QUEUE || fvm_channel_as_mode(argc, args, 0) < 0)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -242,10 +244,79 @@ FVM_Result fvm_bind_variable_ref(FVM_Context *c, FVM_Object *owner, const char *
 }
 
 
+/* [GC:] EN/RU: See variable_refs.hpp. / См. variable_refs.hpp. */
+FVM_Result fvm_assign_variable_binding(FVM_Context *context, FVM_Object *owner,
+    const char *bytes, size_t size, const FVM_Value *value)
+{
+    fvm_detail::string key;
+    FVM_Result status = fvm_property_key(bytes, size, key);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    fvm_detail::map<fvm_detail::string, FVM_AccessorEntry>::iterator binding =
+        fvm_property_find(context, owner->accessors, key);
+    if (binding == owner->accessors.end() || !fvm_variable_ref_accessor(binding->second))
+    {
+        return fvm_object_set_bytes(context, owner, bytes, size, value);
+    }
+    unsigned flags;
+    status = fvm_object_property_flags_bytes(context, owner, bytes, size, &flags);
+    if (status != FVM_OK || (flags & FVM_PROPERTY_READ_ONLY))
+    {
+        return status;
+    }
+    if (fvm_is_variable_ref(value))
+    {
+        binding->second.root = value->object;
+        binding->second.userdata = value->object;
+        return FVM_OK;
+    }
+    FVM_Value own = *value;
+    status = fvm_native_result(context, FVM_OK, &own);
+    if (status == FVM_OK)
+    {
+        key = binding->first;
+        owner->properties[key] = own;
+        owner->accessors.erase(key);
+    }
+    return status;
+}
+
+
+/* [GC:] EN: Store one evaluated value from args in a private cell rooted by out.
+ * RU: Сохранить вычисленное значение args в приватной ячейке, удерживаемой out. */
+static FVM_Result fvm_capture_value_ref(FVM_Context *context, const FVM_Value *args, FVM_Value *out)
+{
+    if (fvm_is_variable_ref(args))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_Object *holder = NULL;
+    FVM_Result status = fvm_object_create(context, &holder);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    FVM_ObjectRootScope keep(context, holder);
+    status = fvm_object_set(context, holder, FVM_TABLE_INDEX_VALUE, args);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    fvm_detail::string key(FVM_TABLE_INDEX_VALUE);
+    return capture(context, holder, key, NULL, out);
+}
+
+
 /* EN/RU: See variable_refs.hpp. / См. variable_refs.hpp. */
 FVM_Result fvm_capture_variable_ref(FVM_Context *c, FVM_Object *, unsigned argc,
     const FVM_Value *args, FVM_Value *out, void *)
 {
+    if (argc == 1)
+    {
+        return fvm_capture_value_ref(c, args, out);
+    }
     if (argc != 2 || args[0].type != FVM_VALUE_OBJECT ||
         fvm_validate_value(c, args) != FVM_OK || fvm_validate_value(c, args + 1) != FVM_OK)
     {

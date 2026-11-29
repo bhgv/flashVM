@@ -25,9 +25,10 @@ function onEnterFrame() {
 
         var counter = 41;
         var refSent = port.send(ref counter);
-        var alias = port.recv();
-        var changed = alias;
-        alias = 77;
+        var bindings = []; // Keep the received ref in a writable field.
+        bindings.alias = port.recv();
+        var changed = bindings.alias;
+        bindings.alias = 77;
         var sentCounter = port.send(counter);
         var other = port.recv();
         var initialOther = other;

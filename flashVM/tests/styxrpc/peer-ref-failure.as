@@ -9,7 +9,8 @@ function onEnterFrame() {
     var counter = 41;
     var refs = channel.create("ref", 1);
     var sent = refs.send(ref counter);
-    var alias = refs.recv();
+    var bindings = []; // Keep the received ref in a writable field.
+    bindings.alias = refs.recv();
     var sentAgain = refs.send(ref counter);
-    alias = refs.recv();
+    bindings.alias = refs.recv();
 }
