@@ -2,6 +2,7 @@
  * EN: Check result-channel aliases, confirmed selections, exact data and retirement.
  * RU: Проверка алиасов каналов, операций выбора, точных данных и отзыва.
  */
+#include "../channel_options_fixture.h"
 #include "channel-test.h"
 #include "managed-test.h"
 #include "flashvm/exception.h"
@@ -42,7 +43,7 @@ static int number(FVM_Context *context, const FVM_Value *channel, const char *me
 static int idle(FVM_Context *context, const FVM_Value *channel)
 {
     FVM_Value value;
-    return fvm_object_call(context, channel->object, "tryRecv", 0, NULL, &value) == FVM_OK &&
+    return test_channel_recv(context, channel->object, FVM_CHANNEL_NOWAIT, &value) == FVM_OK &&
         value.type == FVM_VALUE_UNDEFINED;
 }
 
@@ -187,9 +188,9 @@ static int exercise(FVM_Context *context, FVM_GCRootScope *roots, const FVM_Valu
         return 0;
     }
     fvm_value_number(&value, -7);
-    return fvm_object_call(context, left.object, "trySend", 1, &value, &reply) == FVM_OK &&
+    return test_channel_send(context, left.object, &value, FVM_CHANNEL_NOWAIT, &reply) == FVM_OK &&
         reply.type == FVM_VALUE_BOOLEAN && reply.boolean &&
-        fvm_object_call(context, left.object, "trySend", 1, &value, &reply) == FVM_OK &&
+        test_channel_send(context, left.object, &value, FVM_CHANNEL_NOWAIT, &reply) == FVM_OK &&
         reply.type == FVM_VALUE_BOOLEAN && !reply.boolean &&
         number(context, &alias, "recv", -7) &&
         fvm_object_call(context, left.object, "close", 0, NULL, &reply) == FVM_OK && closed(context, &alias) &&
@@ -281,9 +282,9 @@ static int nested(FVM_Context *context, FVM_GCRootScope *roots, StyxRpcManagedTa
     {
         return 0;
     }
-    return fvm_object_call(context, outer.object, "trySend", 1, &foreign, &reply) == FVM_EXCEPTION &&
+    return test_channel_send(context, outer.object, &foreign, FVM_CHANNEL_NOWAIT, &reply) == FVM_EXCEPTION &&
         fvm_exception_clear(context) == FVM_OK && idle(context, &outer) &&
-        fvm_object_call(context, outer.object, "trySend", 1, &batch, &reply) == FVM_OK &&
+        test_channel_send(context, outer.object, &batch, FVM_CHANNEL_NOWAIT, &reply) == FVM_OK &&
         reply.type == FVM_VALUE_BOOLEAN && reply.boolean &&
         test_channel_nested_message(context, roots, &outer, &reply, &again) && again.object == inner.object &&
         fvm_object_call(context, outer.object, "close", 0, NULL, &reply) == FVM_OK &&

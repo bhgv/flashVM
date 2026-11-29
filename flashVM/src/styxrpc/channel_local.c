@@ -3,6 +3,7 @@
  * RU: Локальные типизированные FIFO, доступные одному контекстному RPC.
  */
 #include "channel_local.h"
+#include "../capi/channel_options.h"
 #include "managed_values.h"
 #include "flashvm/userdata.h"
 #include <stdlib.h>
@@ -119,7 +120,7 @@ static int decode_child(FVM_Context *context, FVM_GCRootScope *roots, void *stat
 
 /* [GC:] EN: Enqueue one verified typed value without yielding the script owner.
  * RU: Поставить проверенное значение в очередь без ожидания владельца. */
-static FVM_Result try_send(FVM_Context *context, FVM_Object *self, unsigned argc,
+static FVM_Result send_local(FVM_Context *context, FVM_Object *self, unsigned argc,
     const FVM_Value *args, FVM_Value *out, void *unused)
 {
     LocalChannel *local = fvm_styxrpc_local_channel_lookup(context, self);
@@ -131,7 +132,7 @@ static FVM_Result try_send(FVM_Context *context, FVM_Object *self, unsigned argc
     FVM_StyxLocalRefs edges = {0};
     FVM_StyxRefs refs = {0};
     (void)unused;
-    if (!local || argc != 1)
+    if (!local || fvm_channel_as_mode(argc, args, 1) < 0)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -194,7 +195,7 @@ static FVM_Result try_send(FVM_Context *context, FVM_Object *self, unsigned argc
 
 /* [GC:] EN: Decode before consuming and distinguish an empty FIFO from a received nil.
  * RU: Декодировать до удаления и различать пустую очередь и полученный nil. */
-static FVM_Result try_recv(FVM_Context *context, FVM_Object *self, unsigned argc,
+static FVM_Result recv_local(FVM_Context *context, FVM_Object *self, unsigned argc,
     const FVM_Value *args, FVM_Value *out, void *unused)
 {
     LocalChannel *local = fvm_styxrpc_local_channel_lookup(context, self);
@@ -209,7 +210,7 @@ static FVM_Result try_recv(FVM_Context *context, FVM_Object *self, unsigned argc
     int nested;
     (void)args;
     (void)unused;
-    if (!local || argc)
+    if (!local || fvm_channel_as_mode(argc, args, 0) < 0)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -438,11 +439,11 @@ FVM_Result fvm_styxrpc_new_local_channel(FVM_Context *context, FVM_Object *self,
         }
         if (status == FVM_OK)
         {
-            status = fvm_object_define_method_rooted(context, object, "trySend", try_send, NULL, NULL);
+            status = fvm_object_define_method_rooted(context, object, "send", send_local, NULL, NULL);
         }
         if (status == FVM_OK)
         {
-            status = fvm_object_define_method_rooted(context, object, "tryRecv", try_recv, NULL, NULL);
+            status = fvm_object_define_method_rooted(context, object, "recv", recv_local, NULL, NULL);
         }
         if (status == FVM_OK)
         {

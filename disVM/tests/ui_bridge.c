@@ -146,7 +146,7 @@ int main(void)
     value.object = receiver;
     if (fvm_set_global(context, "BridgeRx", &value) != FVM_OK ||
         dvm_ui_encode(&message, storage, sizeof(storage), &value) != FVM_OK ||
-        fvm_object_get(context, sender, "trySend", &method) != FVM_OK ||
+        fvm_object_get(context, sender, "send", &method) != FVM_OK ||
         fvm_function_invoke(context, method.object, sender, 1, &value, &result) != FVM_OK ||
         result.type != FVM_VALUE_BOOLEAN || !result.boolean ||
         dvm_ui_recv(bridge, DVM_UI_DIS, &received, 0) != FVM_OK || received.id != 17)
@@ -156,7 +156,7 @@ int main(void)
     }
     received.kind = DVM_UI_REPLY;
     if (dvm_ui_send(bridge, DVM_UI_DIS, &received, 0) != FVM_OK ||
-        fvm_object_get(context, receiver, "tryRecv", &method) != FVM_OK ||
+        fvm_object_get(context, receiver, "recv", &method) != FVM_OK ||
         fvm_function_invoke(context, method.object, receiver, 0, 0, &result) != FVM_OK ||
         dvm_ui_decode(&result, &received) != FVM_OK || received.kind != DVM_UI_REPLY)
     {

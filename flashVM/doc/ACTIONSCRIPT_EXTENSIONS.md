@@ -71,20 +71,22 @@ starting and joins remaining workers even when one reports an error.
 
 ## Channels
 
+[Channel wait modes](AS_CHANNEL_OPTIONS.md) apply to the operations below.
+
 | Method | Contract |
 | --- | --- |
 | `channel.create(capacity?)` | Create wrapper; default / zero is unbounded |
 | `ch.send(value)` | Wait for space, snapshot objects, return true |
-| `ch.trySend(value)` | True on enqueue, false on full open queue |
+| `ch.send(value, channel.NOWAIT)` | True on enqueue, false on full open queue |
 | `ch.recv()` | Wait for message, copy into receiver VM |
-| `ch.tryRecv()` | Undefined when empty/open; otherwise message |
+| `ch.recv(channel.NOWAIT)` | Undefined when empty/open; otherwise message |
 | `ch.ready()` / `ch.pending()` | Readiness / queue-count snapshots |
 | `ch.capacity(n)` | Set capacity; existing messages retained |
 | `ch.close()` | Wake waiters; sends fail, queued messages remain drainable |
 
 Empty closed queues and sends to closed queues return [`FVM_ERROR`](../include/flashvm/flashvm.h#L45). Readiness
 cannot guarantee the next receive will complete immediately with multiple
-consumers. Undefined messages and empty `tryRecv` have the same return value;
+consumers. Undefined messages and an idle `recv(channel.NOWAIT)` have the same return value;
 use an envelope object if that distinction matters.
 
 `fvm_extensions_wrap_channel(context, nativeHandle, &object)` provides an

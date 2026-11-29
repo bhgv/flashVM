@@ -3,6 +3,7 @@
  * RU: Передача копий строк терминала AVM1 через один узел UniBus.
  */
 #include "player_terminal.h"
+#include "../capi/channel_options.h"
 #include "flashvm/gc_roots.h"
 #include <string.h>
 
@@ -55,7 +56,7 @@ static FVM_Result send_frame(FVM_Context *context, FVM_Object *object, unsigned 
     StyxRpcTerminal *terminal = state;
     (void)context;
     (void)object;
-    if (argc != 1 || args->type != FVM_VALUE_STRING)
+    if (fvm_channel_as_mode(argc, args, 1) < 0 || args->type != FVM_VALUE_STRING)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -75,8 +76,7 @@ static FVM_Result recv_frame(FVM_Context *context, FVM_Object *object, unsigned 
     unsigned short units[STYXRPC_TERMINAL_MAX];
     size_t count;
     (void)object;
-    (void)args;
-    if (argc)
+    if (fvm_channel_as_mode(argc, args, 0) < 0)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -154,11 +154,11 @@ FVM_Result fvm_styxrpc_player_terminal(FVM_Context *context, StyxRpcTerminal *te
     }
     if (status == FVM_OK)
     {
-        status = fvm_object_define_method_rooted(context, object.object, "trySendFrame", send_frame, terminal, NULL);
+        status = fvm_object_define_method_rooted(context, object.object, "send", send_frame, terminal, NULL);
     }
     if (status == FVM_OK)
     {
-        status = fvm_object_define_method_rooted(context, object.object, "tryRecvFrame", recv_frame, terminal, NULL);
+        status = fvm_object_define_method_rooted(context, object.object, "recv", recv_frame, terminal, NULL);
     }
     if (status == FVM_OK)
     {

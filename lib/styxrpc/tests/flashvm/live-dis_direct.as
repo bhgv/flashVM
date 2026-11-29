@@ -17,7 +17,7 @@ function directDisProof() {
     var boxCount = box.push(leaf);
     var incremented = proxy.measure(box);
     var queue = vfs.localChannel("i", 1);
-    var sent = queue.trySend(41);
+    var sent = queue.send(41, channel.NOWAIT);
     var reply = proxy.bounce(queue);
     var first = vfs.unload(proxy);
     var duplicate = os.unload(proxy);

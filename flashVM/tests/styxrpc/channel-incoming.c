@@ -2,6 +2,7 @@
  * EN: Exercise borrowed Dis arguments on a real AVM1 owner and a separate Styx dispatcher.
  * RU: Проверка аргументов Dis у настоящего владельца AVM1 и отдельного диспетчера Styx.
  */
+#include "../channel_options_fixture.h"
 #include "channel-test.h"
 #include "flashvm/execution.h"
 #include "flashvm/exception.h"
@@ -45,12 +46,12 @@ static FVM_Result failure(const char *reason)
 }
 
 
-/* EN: Send one value with trySend and confirm the queue selected the operation.
- * RU: Отправить значение через trySend и проверить выбор операции очередью. */
+/* EN: Send one value in NOWAIT mode and confirm the queue selected the operation.
+ * RU: Отправить значение в режиме NOWAIT и проверить выбор операции очередью. */
 static int send(FVM_Context *context, FVM_Object *port, const FVM_Value *value)
 {
     FVM_Value out;
-    return fvm_object_call(context, port, "trySend", 1, value, &out) == FVM_OK &&
+    return test_channel_send(context, port, value, FVM_CHANNEL_NOWAIT, &out) == FVM_OK &&
         out.type == FVM_VALUE_BOOLEAN && out.boolean;
 }
 
@@ -85,7 +86,7 @@ static FVM_Result exchange(FVM_Context *context, FVM_Object *self, unsigned argc
     }
     fvm_value_number(&value, 42);
     if (!send(context, alias.object, &value) ||
-        fvm_object_call(context, args[1].object, "tryRecv", 0, NULL, &value) != FVM_OK ||
+        test_channel_recv(context, args[1].object, FVM_CHANNEL_NOWAIT, &value) != FVM_OK ||
         value.type != FVM_VALUE_STRING || fvm_value_string_size(&value) != sizeof(original) ||
         memcmp(value.string, original, sizeof(original)) ||
         fvm_value_string_bytes(&value, changed, sizeof(changed)) != FVM_OK ||
@@ -104,7 +105,7 @@ static int closed(FVM_Context *context, const char *global)
 {
     FVM_Value channel, result;
     return fvm_get_global(context, global, &channel) == FVM_OK && channel.type == FVM_VALUE_OBJECT &&
-        fvm_object_call(context, channel.object, "tryRecv", 0, NULL, &result) == FVM_EXCEPTION &&
+        test_channel_recv(context, channel.object, FVM_CHANNEL_NOWAIT, &result) == FVM_EXCEPTION &&
         fvm_exception_get(context, &result) == FVM_OK && result.type == FVM_VALUE_STRING &&
         !strcmp(result.string, "Styx RPC channel is closed") && fvm_exception_clear(context) == FVM_OK;
 }
@@ -139,7 +140,7 @@ static FVM_Result finish(FVM_Context *context, FVM_Object *self, unsigned argc,
     (void)unused;
     if (argc != 1 || args->type != FVM_VALUE_OBJECT || !closed(context, "rejected") ||
         !closed(context, "resultBorrow") || !closed(context, "nestedBorrow") ||
-        fvm_object_call(context, args->object, "tryRecv", 0, NULL, out) != FVM_OK ||
+        test_channel_recv(context, args->object, FVM_CHANNEL_NOWAIT, out) != FVM_OK ||
         out->type != FVM_VALUE_UNDEFINED ||
         fvm_object_call(context, args->object, "close", 0, NULL, out) != FVM_OK ||
         fvm_set_global(context, "explicitlyClosed", args) != FVM_OK || !closed(context, "explicitlyClosed"))
@@ -221,7 +222,7 @@ static FVM_Result result_empty(FVM_Context *context, FVM_Object *self, unsigned 
     (void)self;
     (void)unused;
     if (argc != 1 || args->type != FVM_VALUE_OBJECT ||
-        fvm_object_call(context, args->object, "tryRecv", 0, NULL, out) != FVM_OK ||
+        test_channel_recv(context, args->object, FVM_CHANNEL_NOWAIT, out) != FVM_OK ||
         out->type != FVM_VALUE_UNDEFINED || fvm_gc_roots_begin(context, &roots) != FVM_OK)
     {
         return failure("expected an empty source for the result rendezvous");

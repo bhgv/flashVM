@@ -23,9 +23,9 @@ function onEnterFrame() {
     }
     if (bufferedPort) {
         if (bufferedPort.active()) {
-            var incoming = bufferedPort.tryRecv();
+            var incoming = bufferedPort.recv(channel.NOWAIT);
             if (incoming) {
-                var accepted = bufferedPort.trySend("echo:" + incoming);
+                var accepted = bufferedPort.send("echo:" + incoming, channel.NOWAIT);
             }
         }
     }
@@ -33,10 +33,10 @@ function onEnterFrame() {
         if (meetingPort.active()) {
             if (!sentMeeting) {
                 if (!pendingMeeting) {
-                    pendingMeeting = meetingPort.tryRecv();
+                    pendingMeeting = meetingPort.recv(channel.NOWAIT);
                 }
                 if (pendingMeeting) {
-                    sentMeeting = meetingPort.trySend(pendingMeeting + increment);
+                    sentMeeting = meetingPort.send(pendingMeeting + increment, channel.NOWAIT);
                 }
             }
         }

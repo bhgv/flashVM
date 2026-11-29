@@ -3,6 +3,7 @@
  * RU: Представить блокирующий канал StyxRPC объектом ActionScript.
  */
 #include "session_named_values.hpp"
+#include "../capi/channel_options.h"
 #include "flashvm/userdata.h"
 #include "flashvm/worker.h"
 #include "styxrpc/named_channel.h"
@@ -65,7 +66,7 @@ FVM_Result send_channel(FVM_Context *context, FVM_Object *, unsigned argc,
     const FVM_Value *args, FVM_Value *out, void *state)
 {
     NamedHandle *handle = static_cast<NamedHandle *>(state);
-    if (!handle->file || argc != 1)
+    if (!handle->file || fvm_channel_as_mode(argc, args, 1) != 0)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -95,10 +96,10 @@ FVM_Result send_channel(FVM_Context *context, FVM_Object *, unsigned argc,
 /* [ASINC] [GC:] EN: Wait for a matching write and bind a descriptor or unpack its graph.
  * RU: Дождаться парной записи и связать дескриптор либо восстановить граф. */
 FVM_Result recv_channel(FVM_Context *context, FVM_Object *, unsigned argc,
-    const FVM_Value *, FVM_Value *out, void *state)
+    const FVM_Value *args, FVM_Value *out, void *state)
 {
     NamedHandle *handle = static_cast<NamedHandle *>(state);
-    if (!handle->file || argc)
+    if (!handle->file || fvm_channel_as_mode(argc, args, 0) != 0)
     {
         return FVM_INVALID_ARGUMENT;
     }

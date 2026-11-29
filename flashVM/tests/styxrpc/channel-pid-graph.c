@@ -2,6 +2,7 @@
  * EN: Exchange one leased graph of existing local queues with native Dis and restore it under GC.
  * RU: Обмен графом локальных очередей с нативной Dis в одной аренде и восстановление с GC.
  */
+#include "../channel_options_fixture.h"
 #include "channel-test.h"
 #include "flashvm/exception.h"
 #include "flashvm/gc.h"
@@ -34,7 +35,7 @@ static int queue(FVM_Context *context, FVM_GCRootScope *roots, const char *shape
 static int enqueue(FVM_Context *context, const FVM_Value *queue, const FVM_Value *value)
 {
     FVM_Value reply;
-    return fvm_object_call(context, queue->object, "trySend", 1, value, &reply) == FVM_OK &&
+    return test_channel_send(context, queue->object, value, FVM_CHANNEL_NOWAIT, &reply) == FVM_OK &&
         reply.type == FVM_VALUE_BOOLEAN && reply.boolean;
 }
 
@@ -70,7 +71,7 @@ static int rejects_closed(FVM_Context *context, FVM_GCRootScope *roots, StyxRpcS
         queue(context, roots, "i", 1, &child) && enqueue(context, &parent, &child) &&
         fvm_object_call(context, child.object, "close", 0, NULL, &result) == FVM_OK &&
         fvm_styxrpc_channel_delegate_local(context, anchor, &parent, reverse, &result) == FVM_INVALID_ARGUMENT &&
-        fvm_object_call(context, parent.object, "tryRecv", 0, NULL, &result) == FVM_OK &&
+        test_channel_recv(context, parent.object, FVM_CHANNEL_NOWAIT, &result) == FVM_OK &&
         result.type == FVM_VALUE_OBJECT && result.object == child.object;
 }
 
@@ -103,7 +104,7 @@ static int exchange(FVM_Context *context, FVM_GCRootScope *roots, StyxClient *cl
     args[1] = *root;
     if (fvm_call_bytes(context, "publishPort", 11, 2, args, &port) != FVM_OK ||
         fvm_gc_roots_add(roots, &port) != FVM_OK ||
-        fvm_object_call(context, root->object, "tryRecv", 0, NULL, &result) != FVM_EXCEPTION ||
+        test_channel_recv(context, root->object, FVM_CHANNEL_NOWAIT, &result) != FVM_EXCEPTION ||
         fvm_exception_clear(context) != FVM_OK ||
         !test_channel_avm1_send(context, &input, &port))
     {
@@ -124,20 +125,20 @@ static int exchange(FVM_Context *context, FVM_GCRootScope *roots, StyxClient *cl
 static int check_return(FVM_Context *context, FVM_GCRootScope *roots, const FVM_Value *root)
 {
     FVM_Value first, rendezvous, alias, fifo, result;
-    return fvm_object_call(context, root->object, "tryRecv", 0, NULL, &first) == FVM_OK &&
+    return test_channel_recv(context, root->object, FVM_CHANNEL_NOWAIT, &first) == FVM_OK &&
         first.type == FVM_VALUE_OBJECT && fvm_gc_roots_add(roots, &first) == FVM_OK &&
-        fvm_object_call(context, root->object, "tryRecv", 0, NULL, &result) == FVM_OK &&
+        test_channel_recv(context, root->object, FVM_CHANNEL_NOWAIT, &result) == FVM_OK &&
         result.type == FVM_VALUE_UNDEFINED && fvm_gc_collect(context, NULL) == FVM_OK &&
-        fvm_object_call(context, first.object, "tryRecv", 0, NULL, &rendezvous) == FVM_OK &&
+        test_channel_recv(context, first.object, FVM_CHANNEL_NOWAIT, &rendezvous) == FVM_OK &&
         rendezvous.type == FVM_VALUE_OBJECT && fvm_gc_roots_add(roots, &rendezvous) == FVM_OK &&
-        fvm_object_call(context, first.object, "tryRecv", 0, NULL, &fifo) == FVM_OK &&
+        test_channel_recv(context, first.object, FVM_CHANNEL_NOWAIT, &fifo) == FVM_OK &&
         fifo.type == FVM_VALUE_OBJECT && fvm_gc_roots_add(roots, &fifo) == FVM_OK &&
-        fvm_object_call(context, first.object, "tryRecv", 0, NULL, &alias) == FVM_OK && alias.type == FVM_VALUE_OBJECT &&
+        test_channel_recv(context, first.object, FVM_CHANNEL_NOWAIT, &alias) == FVM_OK && alias.type == FVM_VALUE_OBJECT &&
         alias.object == rendezvous.object && fifo.object != rendezvous.object &&
-        fvm_object_call(context, first.object, "tryRecv", 0, NULL, &result) == FVM_OK && result.type == FVM_VALUE_NULL &&
-        fvm_object_call(context, rendezvous.object, "tryRecv", 0, NULL, &result) == FVM_OK &&
+        test_channel_recv(context, first.object, FVM_CHANNEL_NOWAIT, &result) == FVM_OK && result.type == FVM_VALUE_NULL &&
+        test_channel_recv(context, rendezvous.object, FVM_CHANNEL_NOWAIT, &result) == FVM_OK &&
         result.type == FVM_VALUE_UNDEFINED &&
-        fvm_object_call(context, fifo.object, "tryRecv", 0, NULL, &result) == FVM_OK &&
+        test_channel_recv(context, fifo.object, FVM_CHANNEL_NOWAIT, &result) == FVM_OK &&
         result.type == FVM_VALUE_NUMBER && result.number == 43;
 }
 

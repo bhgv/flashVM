@@ -279,7 +279,7 @@ link demonstrated API functions to public headers and feature guides.
 
 **Тип:** ActionScript — исходник для внешнего AVM1-компилятора. **README:** [actionscript/file_channels.md](actionscript/file_channels.md).
 
-Сохраняет циклический граф объектов в файловый канал, закрывает его и читает граф обратно. Различает receive и tryRecv на EOF и описывает режим добавления; расширения устанавливает приложение через [fvm_extensions_install](../include/flashvm/extensions.h#L19).
+Сохраняет циклический граф объектов в файловый канал, закрывает его и читает граф обратно. Различает receive и recv на EOF и описывает режим добавления; расширения устанавливает приложение через [fvm_extensions_install](../include/flashvm/extensions.h#L19).
 
 **Файлы:** [file_channels.as](actionscript/file_channels.as).
 

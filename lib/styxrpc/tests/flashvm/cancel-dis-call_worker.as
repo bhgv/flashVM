@@ -22,11 +22,11 @@ asinc function parkDisCall(mode) {
         }
     } else {
         var queue = vfs.localChannel("i", 1);
-        var sent = queue.trySend(41);
+        var sent = queue.send(41, channel.NOWAIT);
         var blank = "";
         var pending = blank.split("");
         var fields = pending.push(40);
-        var channel = remote.park(pending, queue);
+        var resultChannel = remote.park(pending, queue);
     }
     return 1;
 }

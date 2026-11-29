@@ -3,6 +3,7 @@
  * RU: Представление встречных PID Dis каналами AS под арендой хостового результата модуля.
  */
 #include "channel_private.h"
+#include "../capi/channel_options.h"
 #include "managed_values.h"
 #include "wire_wait.h"
 #include "flashvm/avm1.h"
@@ -37,7 +38,7 @@ static FVM_Result recv(FVM_Context *context, FVM_Object *self, unsigned argc,
     unsigned char *bytes;
     (void)args;
     (void)unused;
-    if (argc || !set)
+    if (fvm_channel_as_mode(argc, args, 0) < 0 || !set)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -109,7 +110,7 @@ static FVM_Result send(FVM_Context *context, FVM_Object *self, unsigned argc,
     FVM_Result status;
     unsigned char *bytes;
     (void)unused;
-    if (argc != 1 || !set)
+    if (fvm_channel_as_mode(argc, args, 1) < 0 || !set)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -161,8 +162,8 @@ static int make_object(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxCha
     value->type = FVM_VALUE_OBJECT;
     value->object = object;
     if (fvm_gc_roots_add(roots, value) != FVM_OK ||
-        fvm_object_define_method_rooted(context, object, "tryRecv", recv, NULL, NULL) != FVM_OK ||
-        fvm_object_define_method_rooted(context, object, "trySend", send, NULL, NULL) != FVM_OK ||
+        fvm_object_define_method_rooted(context, object, "recv", recv, NULL, NULL) != FVM_OK ||
+        fvm_object_define_method_rooted(context, object, "send", send, NULL, NULL) != FVM_OK ||
         fvm_userdata_attach(context, object, set, fvm_styxrpc_result_mailbox_release) != FVM_OK)
     {
         return 0;

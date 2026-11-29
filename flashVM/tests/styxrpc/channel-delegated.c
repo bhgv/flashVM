@@ -3,6 +3,7 @@
  * RU: Проверка каналов FlashVM с нативными встречными PID и токенами модуля на одном соединении.
  */
 #define _POSIX_C_SOURCE 200809L
+#include "../channel_options_fixture.h"
 #include "channel-test.h"
 #include "flashvm/exception.h"
 #include "flashvm/avm1.h"
@@ -325,7 +326,7 @@ static int exchange(FVM_Context *context, FVM_GCRootScope *roots, StyxClient *cl
         fvm_gc_roots_add(roots, &offered) != FVM_OK ||
         fvm_call_bytes(context, "publishPort", 11, 2, args, &value) != FVM_EXCEPTION ||
         fvm_exception_clear(context) != FVM_OK ||
-        fvm_object_call(context, local->object, "tryRecv", 0, NULL, &value) != FVM_EXCEPTION ||
+        test_channel_recv(context, local->object, FVM_CHANNEL_NOWAIT, &value) != FVM_EXCEPTION ||
         fvm_exception_clear(context) != FVM_OK || !test_channel_avm1_send(context, &alias, &offered))
     {
         fputs("The second reverse PID could not be forwarded via the separate module token\n", stderr);
@@ -349,7 +350,7 @@ static int seed(FVM_Context *context, FVM_GCRootScope *roots, FVM_Value *local)
         fvm_value_string_bytes(args, "i", 1) == FVM_OK &&
         fvm_call_bytes(context, "newRpcChannel", 13, 2, args, local) == FVM_OK &&
         local->type == FVM_VALUE_OBJECT && fvm_gc_roots_add(roots, local) == FVM_OK &&
-        fvm_object_call(context, local->object, "trySend", 1, &integer, &reply) == FVM_OK &&
+        test_channel_send(context, local->object, &integer, FVM_CHANNEL_NOWAIT, &reply) == FVM_OK &&
         reply.type == FVM_VALUE_BOOLEAN && reply.boolean;
 }
 
@@ -386,9 +387,9 @@ static int run_exchange(FVM_Context *context, StyxClient *client, const TestRout
         fvm_set_global(context, "publishPort", &value) == FVM_OK;
     int collected = fvm_gc_collect(context, &reclaimed) == FVM_OK;
     ok = ok && cleared && collected &&
-        fvm_object_call(context, local.object, "tryRecv", 0, NULL, &value) == FVM_OK &&
+        test_channel_recv(context, local.object, FVM_CHANNEL_NOWAIT, &value) == FVM_OK &&
         value.type == FVM_VALUE_NUMBER && value.number == 43 &&
-        fvm_object_call(context, local.object, "tryRecv", 0, NULL, &value) == FVM_OK &&
+        test_channel_recv(context, local.object, FVM_CHANNEL_NOWAIT, &value) == FVM_OK &&
         value.type == FVM_VALUE_UNDEFINED;
     fvm_gc_roots_end(outer);
     return ok;

@@ -7,7 +7,7 @@
 // RU: Обработать одну запись с кредитом или повторить отправку у владельца FlashVM.
 function onTerminalFrame() {
     if (desktopOutgoing) {
-        desktopAccepted = styxTerminal.trySendFrame(desktopOutgoing);
+        desktopAccepted = styxTerminal.send(desktopOutgoing, channel.NOWAIT);
         if (desktopAccepted) {
             desktopOutgoing = "";
             desktopReady = false;
@@ -16,7 +16,7 @@ function onTerminalFrame() {
             }
         }
     } else {
-        desktopWire = styxTerminal.tryRecvFrame();
+        desktopWire = styxTerminal.recv(channel.NOWAIT);
         if (desktopWire) {
             if (!desktopWire.indexOf("fvd1:000000070000000000010021")) {
                 desktopBegan = _root.beginDesktopScene();

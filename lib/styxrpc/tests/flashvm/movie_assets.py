@@ -154,16 +154,16 @@ def terminal_movie():
     reply = "fvd1:000000020000002a00000000000000000000004200000000Я"
     done = "fvd1:000000070000000000000000000000000000004200000000"
     terminal = push("styxTerminal") + b"\x1c"
-    send = push("trySendFrame") + b"\x52"
-    recv = push(0) + terminal + push("tryRecvFrame") + b"\x52"
+    send = push("send") + b"\x52"
+    recv = push(1, 1) + terminal + push("recv") + b"\x52"
     sent = push("_root.sent") + b"\x1c"
     received = push("_root.received") + b"\x1c"
     finished = push("_root.finished") + b"\x1c"
-    poll = skip_when_true(sent, push("_root.sent", event, 1) + terminal + send + b"\x1d")
+    poll = skip_when_true(sent, push("_root.sent", 1, event, 2) + terminal + send + b"\x1d")
     poll += skip_when_true(received, push("_root.received") + recv + push(reply) + b"\x49\x1d")
     view = push("_root") + b"\x1c" + push("keyView") + b"\x4e"
     ack = view + push("_x", 66) + b"\x4f"
-    ack += push("_root.finished", done, 1) + terminal + send + b"\x1d"
+    ack += push("_root.finished", 1, done, 2) + terminal + send + b"\x1d"
     poll += skip_when_true(finished + received + b"\x12\x11", ack)
     first = key_shape() + push("_root") + b"\x1c" + push("onEnterFrame") + anonymous((), poll + b"\0") + b"\x4f"
     return movie(first, b"", b"\x07", width=100, height=60)

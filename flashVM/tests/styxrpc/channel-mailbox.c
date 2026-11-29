@@ -3,6 +3,7 @@
  * RU: Проверка обмена полномочием модуля через штатную очередь ActionScript.
  */
 #define _POSIX_C_SOURCE 200809L
+#include "../channel_options_fixture.h"
 #include "channel-test.h"
 #include "flashvm/exception.h"
 #include "flashvm/gc.h"
@@ -20,7 +21,7 @@ static int poll(FVM_Context *context, const FVM_Value *mailbox, FVM_Value *out)
     const struct timespec pause = {0, 1000000};
     for (unsigned i = 0; i < WAIT_MS; ++i)
     {
-        if (fvm_object_call(context, mailbox->object, "tryRecv", 0, NULL, out) != FVM_OK)
+        if (test_channel_recv(context, mailbox->object, FVM_CHANNEL_NOWAIT, out) != FVM_OK)
         {
             return 0;
         }
@@ -44,7 +45,7 @@ static int seed(FVM_Context *context, FVM_GCRootScope *roots, FVM_Value *local)
     return fvm_value_string(args, "i") == FVM_OK &&
         fvm_call_bytes(context, "newRpcChannel", 13, 2, args, local) == FVM_OK &&
         local->type == FVM_VALUE_OBJECT && fvm_gc_roots_add(roots, local) == FVM_OK &&
-        fvm_object_call(context, local->object, "trySend", 1, &value, &reply) == FVM_OK &&
+        test_channel_send(context, local->object, &value, FVM_CHANNEL_NOWAIT, &reply) == FVM_OK &&
         reply.type == FVM_VALUE_BOOLEAN && reply.boolean;
 }
 
@@ -73,12 +74,12 @@ static int exchange(FVM_Context *context, FVM_GCRootScope *roots, struct StyxCli
     if (fvm_value_string(args + 1, "(c[c[i]])") != FVM_OK ||
         fvm_call_bytes(context, "openMailbox", 11, 3, args, &mailbox) != FVM_OK ||
         mailbox.type != FVM_VALUE_OBJECT || fvm_gc_roots_add(roots, &mailbox) != FVM_OK ||
-        fvm_object_call(context, mailbox.object, "tryRecv", 0, NULL, &value) != FVM_OK ||
+        test_channel_recv(context, mailbox.object, FVM_CHANNEL_NOWAIT, &value) != FVM_OK ||
         value.type != FVM_VALUE_UNDEFINED || !test_channel_avm1_send(context, &input, &mailbox) ||
         fvm_object_call(context, input.object, "close", 0, NULL, &value) != FVM_OK ||
         !poll(context, &mailbox, &channel) || fvm_gc_roots_add(roots, &channel) != FVM_OK ||
         !poll(context, &mailbox, &alias) || alias.object != channel.object ||
-        fvm_object_call(context, mailbox.object, "trySend", 1, &channel, &value) != FVM_OK ||
+        test_channel_send(context, mailbox.object, &channel, FVM_CHANNEL_NOWAIT, &value) != FVM_OK ||
         value.type != FVM_VALUE_BOOLEAN || !value.boolean)
     {
         fputs("Mailbox could not receive and echo the native module grant\n", stderr);
@@ -90,7 +91,7 @@ static int exchange(FVM_Context *context, FVM_GCRootScope *roots, struct StyxCli
         value.type == FVM_VALUE_NUMBER && value.number == 81 &&
         fvm_object_call(context, mailbox.object, "close", 0, NULL, &value) == FVM_OK &&
         fvm_object_call(context, mailbox.object, "close", 0, NULL, &value) == FVM_OK &&
-        fvm_object_call(context, mailbox.object, "tryRecv", 0, NULL, &value) == FVM_EXCEPTION &&
+        test_channel_recv(context, mailbox.object, FVM_CHANNEL_NOWAIT, &value) == FVM_EXCEPTION &&
         fvm_exception_clear(context) == FVM_OK &&
         fvm_object_call(context, channel.object, "close", 0, NULL, &value) == FVM_OK &&
         fvm_object_call(context, completion.object, "close", 0, NULL, &value) == FVM_OK;
@@ -119,7 +120,7 @@ int test_channel_mailbox(FVM_Context *context, struct StyxClient *client, StyxRp
     fvm_value_undefined(&value);
     int retired = fvm_set_global(context, "p", &value) == FVM_OK &&
         fvm_set_global(context, "c", &value) == FVM_OK && fvm_gc_collect(context, NULL) == FVM_OK;
-    ok = ok && retired && fvm_object_call(context, local.object, "tryRecv", 0, NULL, &value) == FVM_OK &&
+    ok = ok && retired && test_channel_recv(context, local.object, FVM_CHANNEL_NOWAIT, &value) == FVM_OK &&
         value.type == FVM_VALUE_NUMBER && value.number == 43;
     fvm_gc_roots_end(outer);
     return ok;

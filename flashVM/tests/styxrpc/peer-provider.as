@@ -20,6 +20,6 @@ function onEnterFrame() {
         peerPublished = styxrpc.publishObject("peer.dis", Math, peerDescriptor, peerRealDescriptor, peerGraphDescriptor, peerCountDescriptor);
     }
     if (!peerSentFrame) {
-        peerSentFrame = styxTerminal.trySendFrame("fvd1:012345678901234567890123456789012345678901234567");
+        peerSentFrame = styxTerminal.send("fvd1:012345678901234567890123456789012345678901234567", channel.NOWAIT);
     }
 }

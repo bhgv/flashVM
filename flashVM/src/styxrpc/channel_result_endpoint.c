@@ -3,6 +3,7 @@
  * RU: Владение концом ActionScript для типизированного двустороннего результата модуля.
  */
 #include "channel_private.h"
+#include "../capi/channel_options.h"
 #include "session_methods.h"
 #include "managed_values.h"
 #include "flashvm/userdata.h"
@@ -75,7 +76,7 @@ static FVM_Result send(FVM_Context *context, FVM_Object *self, unsigned argc,
     StyxRpcStatus sent = STYXRPC_INVALID;
     FVM_Result status;
     (void)unused;
-    if (!endpoint || argc != 1)
+    if (!endpoint || fvm_channel_as_mode(argc, args, 1) < 0)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -122,7 +123,7 @@ static FVM_Result recv(FVM_Context *context, FVM_Object *self, unsigned argc,
     StyxRpcChannelResult frame = {0};
     (void)args;
     (void)unused;
-    if (!endpoint || argc)
+    if (!endpoint || fvm_channel_as_mode(argc, args, 0) < 0)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -215,7 +216,7 @@ static FVM_Result wrap(FVM_Context *context, FVM_GCRootScope *roots, ResultEndpo
     {
         const char *name;          /* Name on the script endpoint. */
         FVM_NativeFunction call; /* Handler in the owner context. */
-    } methods[] = {{"trySend", send}, {"tryRecv", recv}, {"active", active}, {"close", close_local}};
+    } methods[] = {{"send", send}, {"recv", recv}, {"active", active}, {"close", close_local}};
     FVM_Value value;
     FVM_Result status;
     size_t i;

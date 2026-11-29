@@ -10,7 +10,7 @@ asinc function callScoped(input) {
     var proxy = image.load();
     var closed = image.close();
     var queue = vfs.localChannel("i", 1);
-    var sent = queue.trySend(input);
+    var sent = queue.send(input, channel.NOWAIT);
     var reply = proxy.bounce(queue);
     var value = reply.recv();
     var retired = reply.close();

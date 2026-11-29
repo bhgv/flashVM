@@ -19,7 +19,7 @@ first.send(42);
 first.close();
 ```
 
-The fixture puts the same channel into the first two array positions. Both positions give the same AS object, and repeated deliveries reuse that object while it is live. The initial value on that channel is 41. Nil channel positions decode as `null`. An empty `tryRecv()` returns `undefined`.
+The fixture puts the same channel into the first two array positions. Both positions give the same AS object, and repeated deliveries reuse that object while it is live. The initial value on that channel is 41. Nil channel positions decode as `null`. An empty `recv(channel.NOWAIT)` returns `undefined`.
 
 Sending the array back uses the admitted keys on the original bus. A channel object taken from another call is rejected before the operation is sent. The module token and issuing fid remain live while any admitted result wrapper is open. Closing the containing channel leaves a received child usable. Closing the child closes every AS reference to that same wrapper.
 
@@ -59,11 +59,11 @@ Use [the local queue constructor](STYX_RPC_CHANNEL_FACTORY.md) and [the argument
 var batch = newRpcChannel("a[c[i]]", 1);
 var item = newRpcChannel("i", 1);
 var direct = newRpcChannel("i", 1);
-item.trySend(41);
-batch.trySend([item, item, null, direct]);
+item.send(41, channel.NOWAIT);
+batch.send([item, item, null, direct], channel.NOWAIT);
 var original = nested(batch, direct, 0);
-var again = batch.tryRecv();
-var updated = again[0].tryRecv();
+var again = batch.recv(channel.NOWAIT);
+var updated = again[0].recv(channel.NOWAIT);
 ```
 
 The fixture returns 41 and enqueues a reply with the same channels. The first two slots share `item`, the fourth is `direct`, and `updated` is 42. The FIFO holds child objects through GC while the message is queued. Each call borrows the direct queues and the open descendants reachable from their queued messages, up to eight distinct queues in total. The SDK gives each queue a fresh scope key and uses the same key whether it appears directly or inside a message. A closed or mismatched child or an oversized graph prevents publication.

@@ -3,6 +3,7 @@
  * RU: Выполняет штатные операции UniBus для одного полномочия ActionScript.
  */
 #include "channel_private.h"
+#include "../capi/channel_options.h"
 #include "managed_values.h"
 #include "wire_wait.h"
 #include "flashvm/userdata.h"
@@ -14,15 +15,12 @@
 typedef struct RemoteMethod
 {
     const char *name;         /* Script member name. */
-    StyxRpcChannelMode mode; /* Native selection mode. */
-    unsigned argc;           /* Exact arity, one for send. */
+    unsigned argc;           /* Required operands, one for send. */
 } RemoteMethod;
 
 static const RemoteMethod methods[] = {
-    {"send", STYXRPC_CHANNEL_ONE, 1},
-    {"recv", STYXRPC_CHANNEL_ONE, 0},
-    {"trySend", STYXRPC_CHANNEL_TRY, 1},
-    {"tryRecv", STYXRPC_CHANNEL_TRY, 0}
+    {"send", 1},
+    {"recv", 0}
 }; /* Shared immutable methods bound to the actual receiver. */
 
 
@@ -226,7 +224,8 @@ static FVM_Result operate(FVM_Context *context, FVM_Object *self, unsigned argc,
     StyxRpcChannelResult result;
     FVM_Result status;
     const char *error = NULL;
-    if (!channel || argc != method->argc)
+    const int mode = fvm_channel_as_mode(argc, args, method->argc);
+    if (!channel || mode < 0)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -244,10 +243,10 @@ static FVM_Result operate(FVM_Context *context, FVM_Object *self, unsigned argc,
     status = fvm_gc_roots_begin(context, &roots);
     if (status == FVM_OK)
     {
-        selection.mode = method->mode;
+        selection.mode = mode ? STYXRPC_CHANNEL_TRY : STYXRPC_CHANNEL_ONE;
         selection.count = 1;
         selection.guards[0].key = channel->grant.key;
-        selection.guards[0].recv = !argc;
+        selection.guards[0].recv = !method->argc;
         refs.graph = 1;
         refs.names = set->names;
         refs.element_position = channel->element_position;
@@ -256,7 +255,7 @@ static FVM_Result operate(FVM_Context *context, FVM_Object *self, unsigned argc,
         policy.allow = fvm_styxrpc_channel_send_allow;
         policy.context = &send;
         refs.channel_context = &send;
-        if (argc && !fvm_styxrpc_channel_pack_refs(context, roots, &refs, channel->grant.shape, args,
+        if (method->argc && !fvm_styxrpc_channel_pack_refs(context, roots, &refs, channel->grant.shape, args,
             buffers, buffers + STYXRPC_MANAGED_LIMIT, selection.guards))
         {
             error = "Styx RPC channel value does not fit the schema";
@@ -266,7 +265,7 @@ static FVM_Result operate(FVM_Context *context, FVM_Object *self, unsigned argc,
             selection.policy = send.delegated.count ? &policy : NULL;
             error = fvm_styxrpc_channel_run(context, channel, &selection,
                 buffers + 2U * STYXRPC_MANAGED_LIMIT, &result);
-            if (!error && argc)
+            if (!error && method->argc)
             {
                 fvm_value_boolean(out, result.selected != 0);
             }

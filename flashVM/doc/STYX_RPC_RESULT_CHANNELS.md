@@ -28,12 +28,12 @@ For a method whose sole result is `c[T]`, create an owner endpoint with [`vfs.re
 ```actionscript
 function buffered(seed) {
     ownerPort = vfs.resultChannel("s", 1);
-    ownerPort.trySend(seed);         // Before publication, this can seed a buffered send lane.
+    ownerPort.send(seed, channel.NOWAIT);         // Before publication, this can seed a buffered send lane.
     return ownerPort;                // Transfer the publication to the result.
 }
 ```
 
-The peer receives the outgoing value and places each send in a separate incoming lane. The movie polls `tryRecv()` and `trySend()` between calls or frames. With zero slots these methods match a waiting peer operation immediately. A false send requires the application to keep the unsent value if it plans to try again. With a single result the legacy initializer can also return a seed, using the configured capacity.
+The peer receives the outgoing value and places each send in a separate incoming lane. The movie polls `recv(channel.NOWAIT)` and `send(value, channel.NOWAIT)` between calls or frames. With zero slots these methods match a waiting peer operation immediately. A false send requires the application to keep the unsent value if it plans to try again. With a single result the legacy initializer can also return a seed, using the configured capacity.
 
 An endpoint may be returned once, in a sole channel result of the exact element type. Compound results use their own queue descriptors. Use [the PID mailbox API](STYX_RPC_PID_MAILBOX_EXPORT.md) when elements must carry reverse-PID channel grants. A value endpoint accepts copied scalars, strings, dense arrays, tuples and lists admitted by the compiled element type.
 

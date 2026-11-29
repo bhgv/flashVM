@@ -43,7 +43,7 @@ PASS Dis application completed
 var queue = vfs.localChannel("a[b]", 1); // Одна ячейка для массива big.
 var values = "".split("");
 values.push("9223372036854775807", "-9223372036854775808");
-if (queue.trySend(values)) {
+if (queue.send(values, channel.NOWAIT)) {
     var reply = proxy.widepipe(queue); // Одолжить живую очередь на время вызова.
     var edited = reply.recv();        // ["9223372036854775806", "-9223372036854775807"]
     reply.close();                   // Освободить отдельную аренду результата.

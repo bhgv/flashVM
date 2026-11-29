@@ -12,7 +12,9 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки: **0.1828**. [English](README.md).
+Версия разработки: **0.1829**. [English](README.md).
+
+[v0.1829](flashVM/doc/AS_CHANNEL_OPTIONS.ru.md) объединяет операции каналов в `send()` и `recv()` с флагом `channel.NOWAIT`.
 
 [v0.1828](flashVM/doc/ROADMAP.md#v01828--recv-names-for-channel-operations) именует операции чтения из канала `recv()`, `tryRecv()` и `tryRecvFrame()`. Обновлены API AS2 и C, вывод компилятора и парные примеры. [Справка о каналах](flashVM/doc/CHANNEL_RENDEZVOUS.ru.md)
 

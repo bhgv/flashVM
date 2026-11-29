@@ -52,7 +52,7 @@ static void asinc_binding_error(void)
 static int binding_read(const char *key)
 {
     if (detached_method && !asinc_local(key) && strcmp(key, "Math") &&
-        strcmp(key, "vfs") && strcmp(key, "os") && strcmp(key, "_limbo"))
+        strcmp(key, "vfs") && strcmp(key, "os") && strcmp(key, "_limbo") && strcmp(key, "channel"))
     {
         asinc_binding_error();
         return 0;

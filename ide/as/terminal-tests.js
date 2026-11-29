@@ -4,7 +4,7 @@
 const fs = require("fs");
 const vm = require("vm");
 const path = require("path");
-const scope = {};
+const scope = {channel: {NOWAIT: 1}};
 vm.createContext(scope);
 vm.runInContext(fs.readFileSync(process.argv[2], "utf8"), scope);
 vm.runInContext(fs.readFileSync(path.join(__dirname, "terminal-bridge.as"), "utf8"), scope);
@@ -27,8 +27,9 @@ const terminal = {
 
 
     // EN/RU: Copy on acceptance, refuse without effects on pressure. / Copy при acceptance, отказ без effects.
-    trySendFrame(frame)
+    send(frame, flags)
     {
+        check(flags === scope.channel.NOWAIT, "send did not request NOWAIT");
         if (full)
         {
             return false;
@@ -39,8 +40,9 @@ const terminal = {
 
 
     // EN/RU: Deliver one routed frame, never a batch. / Выдать один frame, не batch.
-    tryRecvFrame()
+    recv(flags)
     {
+        check(flags === scope.channel.NOWAIT, "recv did not request NOWAIT");
         return incoming.shift();
     }
 };
@@ -49,15 +51,15 @@ check(scope.makeIdeTerminalBridge({bidir: true}) === undefined, "missing dispatc
 const codec = scope.makeIdeTerminalBridge(terminal);
 check(codec !== undefined, "bidir bridge refused");
 const request = {kind: 1, id: 17, code: 2, flags: 0, first: -1, second: 2, text: "A\u0000Я😀"};
-check(codec.trySend(request) === false && sent.length === 0, "pressure lost acceptance semantics");
+check(codec.send(request) === false && sent.length === 0, "pressure lost acceptance semantics");
 full = false;
-check(codec.trySend(request) === true && sent.length === 1, "UI request not accepted exactly once");
+check(codec.send(request) === true && sent.length === 1, "UI request not accepted exactly once");
 incoming.push(sent[0]);
 incoming.push(sent[0]);
-const first = codec.tryRecv();
+const first = codec.recv();
 check(first.id === 17 && first.text === request.text && incoming.length === 1, "first UI frame changed or batched");
-check(codec.tryRecv().first === -1 && incoming.length === 0, "second UI frame changed");
-check(codec.tryRecv() === undefined, "empty input fabricated a frame");
+check(codec.recv().first === -1 && incoming.length === 0, "second UI frame changed");
+check(codec.recv() === undefined, "empty input fabricated a frame");
 check(scope.makeIdeTerminalPresentation(terminal, {}) !== undefined, "existing presentation not attached");
 check(scope.makeIdeTerminalPresentation({bidir: false}, {}) === undefined, "ordinary presentation terminal admitted");
 console.log("PASS existing IDE codec on explicit bidir dispatcher: pressure, one-frame delivery, Unicode/NUL");

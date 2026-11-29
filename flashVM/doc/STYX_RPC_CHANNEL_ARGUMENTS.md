@@ -15,9 +15,9 @@ A scoped Limbo function can receive live FlashVM argument channels while the cal
 
 ```actionscript
 var port = newRpcChannel("i", 1);
-port.trySend(41);
+port.send(41, channel.NOWAIT);
 var observed = exchange(port);
-var reply = port.tryRecv();
+var reply = port.recv(channel.NOWAIT);
 ```
 
 The function can receive from `port` and send back to the same queue before it returns. Limbo also uses ordinary `alt` on admitted channels. Channel positions can occur in value arrays and tuples. A repeated argument maps to one key and one queue. AS `null` represents a nil channel.

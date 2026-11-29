@@ -7,8 +7,8 @@
 // RU: Удержать двустороннюю строковую очередь и поставить первое исходящее значение.
 function buffered(seed) {
     bufferedPort = vfs.resultChannel("s", 1);
-    var first = bufferedPort.trySend(seed);
-    var full = bufferedPort.trySend("unwanted");
+    var first = bufferedPort.send(seed, channel.NOWAIT);
+    var full = bufferedPort.send("unwanted", channel.NOWAIT);
     var result = "incorrect buffer capacity";
     if (first) {
         if (!full) {

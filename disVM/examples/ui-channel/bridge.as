@@ -125,21 +125,21 @@ function makeUiBridge(tx, rx)
 
 
     // Try to send m without blocking the UI thread. Returns false on invalid input/backpressure.
-    api.trySend = function(m)
+    api.send = function(m)
     {
         var frame = api.encode(m); // Construct one atomic channel message.
         if (typeof frame == "undefined") // Avoid sending an invalid record.
         {
             return false; // Caller retains its original request for diagnosis or retry.
         } // Finish invalid-record handling.
-        return tx.trySend(frame); // False means not accepted; retain and retry the request.
+        return tx.send(frame, channel.NOWAIT); // False means not accepted; retain and retry the request.
     }; // Finish the nonblocking send method.
 
 
     // Poll at most one reply/event. Returns undefined when empty or malformed; no UI mutation.
-    api.tryRecv = function()
+    api.recv = function()
     {
-        return api.decode(rx.tryRecv()); // The owner decides how to apply the returned record.
+        return api.decode(rx.recv(channel.NOWAIT)); // The owner decides how to apply the returned record.
     }; // Finish the nonblocking receive method.
     api.byteLength = byteLength; // Expose transport byte counts for bounded application fragments.
     return api; // The caller retains the helper and its channel wrappers.

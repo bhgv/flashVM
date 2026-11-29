@@ -2,7 +2,7 @@
 const fs = require("fs");
 const vm = require("vm");
 const path = require("path");
-const environment = {};
+const environment = {channel: {NOWAIT: 1}};
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, "diagnostics.as"), "utf8"), environment);
 const frame = fs.readFileSync(process.argv[2], "ascii");
 const decoded = environment.decodeBrokerDiagnostic(frame);
@@ -19,8 +19,8 @@ if (environment.decodeBrokerDiagnostic(frame + "0") !== undefined) {
     throw new Error("AS accepted trailing diagnostic bytes");
 }
 let received = 0;
-const client = environment.makeBrokerDiagnostics({tryRecv: function () {return received++ ? undefined : frame;}});
-if (!client.tryRecv() || client.tryRecv() !== undefined) {
+const client = environment.makeBrokerDiagnostics({recv: function () {return received++ ? undefined : frame;}});
+if (!client.recv() || client.recv() !== undefined) {
     throw new Error("AS channel helper changed empty/nonblocking semantics");
 }
 process.stdout.write(JSON.stringify(decoded));

@@ -6,6 +6,7 @@
 #include "variable_refs.hpp"
 #include "../core/filesystem_internal.h"
 #include "channel_method_constants.h"
+#include "channel_options.h"
 #include "flashvm/extensions.h"
 #include "flashvm/mutex.h"
 #include "flashvm/capability.h"
@@ -22,6 +23,29 @@
 #include <new>
 #include <climits>
 #include <cstring>
+
+/* EN: Read the optional Number after required borrowed operands. Return 0 for
+ * the port default, FVM_CHANNEL_NOWAIT for a probe, or -1 for invalid arguments.
+ * RU: Прочитать необязательный Number после обязательных заимствованных
+ * аргументов. Вернуть 0 для режима порта, FVM_CHANNEL_NOWAIT для пробы
+ * или -1 при неверных аргументах. */
+extern "C" int fvm_channel_as_mode(unsigned argc, const FVM_Value *args, unsigned required)
+{
+    if (argc == required)
+    {
+        return 0;
+    }
+    if (argc != required + 1 || args[required].type != FVM_VALUE_NUMBER)
+    {
+        return -1;
+    }
+    if (args[required].number == FVM_CHANNEL_NOWAIT)
+    {
+        return FVM_CHANNEL_NOWAIT;
+    }
+    return args[required].number == 0 ? 0 : -1;
+}
+
 
 namespace
 { /* Define anonymous enum and its representation. */
@@ -283,16 +307,17 @@ channel_op(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *a,
     size_t pending;
     int ready;
     FVM_Value v;
-    if (op == 0 || op == 1)
+    if (op == 0)
     {
-        if (n != 1)
+        const int mode = fvm_channel_as_mode(n, a, 1);
+        if (mode < 0)
         {
             return FVM_INVALID_ARGUMENT;
         }
         do
         {
             r = fvm_channel_send_value(c, ch, &a[0], 0);
-            if (r == FVM_NOT_FOUND && op == 0 && !stopped(c))
+            if (r == FVM_NOT_FOUND && !mode && !stopped(c))
             {
                 if (!wait.record(c, ch, 1))
                 {
@@ -310,11 +335,11 @@ channel_op(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *a,
             fvm_resource_fault(c,
                                FVM_RESOURCE_CANCELLED,
                                fvm_channel_identity(ch),
-                               op < 2 ? "channel.send" : "channel.recv",
+                               "channel.send",
                                fvm_channel_remote_address(ch));
             return FVM_ERROR;
         }
-        if (op == 1 && r == FVM_NOT_FOUND)
+        if (mode && r == FVM_NOT_FOUND)
         {
             fvm_value_boolean(out, 0);
             return FVM_OK;
@@ -322,9 +347,10 @@ channel_op(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *a,
         fvm_value_boolean(out, r == FVM_OK);
         return r;
     }
-    if (op == 2 || op == 3)
+    if (op == 2)
     {
-        if (n)
+        const int mode = fvm_channel_as_mode(n, a, 0);
+        if (mode < 0)
         {
             return FVM_INVALID_ARGUMENT;
         }
@@ -333,12 +359,12 @@ channel_op(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *a,
             r = fvm_channel_recv_value(c, ch, &v, 0);
             int file = 0;
             fvm_channel_is_file(ch, &file);
-            if (r == FVM_NOT_FOUND && op == 2 && file)
+            if (r == FVM_NOT_FOUND && !mode && file)
             {
                 fvm_resource_fault(c, FVM_RESOURCE_IO, fvm_channel_identity(ch), "channel.recv", 0);
                 return FVM_ERROR;
             }
-            if (r == FVM_NOT_FOUND && op == 2 && !stopped(c))
+            if (r == FVM_NOT_FOUND && !mode && !stopped(c))
             {
                 if (!wait.record(c, ch, 0))
                 {
@@ -356,11 +382,11 @@ channel_op(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *a,
             fvm_resource_fault(c,
                                FVM_RESOURCE_CANCELLED,
                                fvm_channel_identity(ch),
-                               op < 2 ? "channel.send" : "channel.recv",
+                               "channel.recv",
                                fvm_channel_remote_address(ch));
             return FVM_ERROR;
         }
-        if (r == FVM_NOT_FOUND && op == 3)
+        if (r == FVM_NOT_FOUND && mode)
         {
             fvm_value_undefined(out);
             return FVM_OK;
@@ -445,11 +471,7 @@ channel_op(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *a,
 /* Dispatch this channel method through the shared channel bridge. */
 CHANNEL_WRAPPER(ch_send, 0)
 /* Dispatch this channel method through the shared channel bridge. */
-CHANNEL_WRAPPER(ch_try_send, 1)
-/* Dispatch this channel method through the shared channel bridge. */
 CHANNEL_WRAPPER(ch_recv, 2)
-/* Dispatch this channel method through the shared channel bridge. */
-CHANNEL_WRAPPER(ch_try_recv, 3)
 /* Dispatch this channel method through the shared channel bridge. */
 CHANNEL_WRAPPER(ch_close, 4)
 /* Dispatch this channel method through the shared channel bridge. */
@@ -1078,9 +1100,7 @@ extern "C" FVM_Result fvm_extensions_wrap_channel(FVM_Context *c, FVM_Channel *c
             o->resource_path = path;
         }
         method(o, "send", ch_send, 0);
-        method(o, "trySend", ch_try_send, 1);
         method(o, "recv", ch_recv, 2);
-        method(o, "tryRecv", ch_try_recv, 3);
         method(o, "close", ch_close, 4);
         method(o, "ready", ch_ready, 5);
         method(o, "pending", ch_pending, 6);
@@ -1446,6 +1466,8 @@ extern "C" FVM_Result fvm_extensions_install(FVM_Context *c)
         /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
         method(objects[2], "create", create_channel, 0);
         method(objects[2], "ref", fvm_capture_variable_ref, 0);
+        fvm_value_number(&v, FVM_CHANNEL_NOWAIT);
+        objects[2]->properties["NOWAIT"] = v;
         /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
         method(objects[3], "attach", meta_attach, 0);
         /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */

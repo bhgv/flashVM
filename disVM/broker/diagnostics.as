@@ -195,9 +195,9 @@ function decodeBrokerDiagnostic(frame)
 function makeBrokerDiagnostics(rx)
 {
     var api = new Object(); // Helper and received values belong solely to this AS context.
-    api.tryRecv = function()
+    api.recv = function()
     {
-        return decodeBrokerDiagnostic(rx.tryRecv());
+        return decodeBrokerDiagnostic(rx.recv(channel.NOWAIT));
     };
     return api;
 }

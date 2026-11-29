@@ -110,7 +110,7 @@ void terminalbridgeas(DVM_UIBridge *local, StyxBidirRoute *route)
     value.object = receiver;
     check(fvm_set_global(context, "BridgeRx", &value) == FVM_OK, "root receiver");
     queued(incoming);
-    check(fvm_object_get(context, receiver, "tryRecv", &method) == FVM_OK &&
+    check(fvm_object_get(context, receiver, "recv", &method) == FVM_OK &&
         fvm_function_invoke(context, method.object, receiver, 0, NULL, &result) == FVM_OK &&
         dvm_ui_decode(&result, &message) == FVM_OK && message.id == 42 && message.size == 4 &&
         !memcmp(message.text, "A\0\320\257", 4), "real 9P payload arrives through AS wrapper");
@@ -131,7 +131,7 @@ void terminalbridgeas(DVM_UIBridge *local, StyxBidirRoute *route)
     message.size = 5;
     memcpy(message.text, "reply", 5);
     check(dvm_ui_encode(&message, storage, sizeof(storage), &value) == FVM_OK &&
-        fvm_object_get(context, sender, "trySend", &method) == FVM_OK &&
+        fvm_object_get(context, sender, "send", &method) == FVM_OK &&
         fvm_function_invoke(context, method.object, sender, 1, &value, &result) == FVM_OK &&
         result.type == FVM_VALUE_BOOLEAN && result.boolean, "AS wrapper copies the outgoing frame");
     /* [GC:] Retire the original owner while the independent copied TX frame is still held. */

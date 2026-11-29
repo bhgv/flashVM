@@ -84,7 +84,7 @@ LeakSanitizer не может перечислять задачи из-за не
 | Локальные переменные AVM1 | actionscript_extensions — объектный DefineLocal переживает явный GC |
 | Защита повторного входа | Существующие gc_native_reentry, gc_native_roots, nested scopes |
 | Join и публикация | worker_join_concurrent, worker_context — одновременный/self-join, текущий handle |
-| Закрытие и ёмкость | channel_owned, channel_close_races — trySend, строки, гонки close |
+| Закрытие и ёмкость | channel_owned, channel_close_races — send, строки, гонки close |
 | Снимки графов | channel_graph_transfer — циклы, общие ссылки, прототип/индексы, уничтожение источника, запрет ресурсов |
 | ActionScript API | actionscript_extensions — реальные инструкции, общий канал, входные снимки, результаты, кэш-корни, multi-join |
 | Отмена | actionscript_extensions — цикл, receive и вложенный join, очистка через GC |

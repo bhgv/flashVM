@@ -102,7 +102,7 @@ void orderedterminalas(DVM_UIBridge *local)
     value.object = receiver;
     check(fvm_set_global(context, "TerminalRx", &value) == FVM_OK);
     queued(incoming);
-    check(fvm_object_get(context, receiver, "tryRecv", &method) == FVM_OK &&
+    check(fvm_object_get(context, receiver, "recv", &method) == FVM_OK &&
         fvm_function_invoke(context, method.object, receiver, 0, NULL, &result) == FVM_OK &&
         dvm_ui_decode(&result, &message) == FVM_OK && message.id == 42 && message.size == 4 &&
         !memcmp(message.text, "A\0\320\257", 4));
@@ -112,7 +112,7 @@ void orderedterminalas(DVM_UIBridge *local)
     message.size = 5;
     memcpy(message.text, "reply", 5);
     check(dvm_ui_encode(&message, bytes, sizeof(bytes), &value) == FVM_OK &&
-        fvm_object_get(context, sender, "trySend", &method) == FVM_OK &&
+        fvm_object_get(context, sender, "send", &method) == FVM_OK &&
         fvm_function_invoke(context, method.object, sender, 1, &value, &result) == FVM_OK &&
         result.type == FVM_VALUE_BOOLEAN && result.boolean);
     struct timespec deadline; /* Five-second fixture-only TX handoff budget. */

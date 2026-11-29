@@ -37,11 +37,11 @@ function proveTypes(proxy) {
     var owned = Packet(17, "native", nil);
     // EN: Changing the source tests that the FIFO keeps the original copy.
     // RU: Изменение исходника проверяет, что очередь хранит прежнюю копию.
-    var sent = port.trySend(owned);
+    var sent = port.send(owned, channel.NOWAIT);
     owned.sequence = 71;
-    var copied = port.tryRecv();
-    var admitted = port.trySend(tuple);
-    var second = port.trySend(copied);
+    var copied = port.recv(channel.NOWAIT);
+    var admitted = port.send(tuple, channel.NOWAIT);
+    var second = port.send(copied, channel.NOWAIT);
     var reply = proxy.carry(port);
     var closed = port.close();
     var fields = reply.sequence + "|" + reply.text + "|" + reply.missing;

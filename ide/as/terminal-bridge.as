@@ -4,15 +4,15 @@
 
 
 // EN: Borrow terminal through all returned endpoint uses; return the ordinary UI codec or undefined.
-// The host supplies bidir=true and type-routed trySendFrame/tryRecvFrame operations.
+// The host supplies bidir=true and type-routed send/recv operations.
 // Calls remain nonblocking; false means not accepted, undefined means no incoming UI frame.
 // This adapter does not consume other terminal types, perform network I/O or interpret S tags.
 // RU: Borrow terminal до retirement endpoints; вернуть UI codec либо undefined.
 // Host задаёт bidir=true и маршрутизированные nonblocking методы; чужие terminal types не читаются.
 function makeIdeTerminalBridge(terminal)
 {
-    if (!terminal || terminal.bidir !== true || typeof terminal.trySendFrame != "function"
-        || typeof terminal.tryRecvFrame != "function")
+    if (!terminal || terminal.bidir !== true || typeof terminal.send != "function"
+        || typeof terminal.recv != "function")
     {
         return undefined;
     }
@@ -22,17 +22,17 @@ function makeIdeTerminalBridge(terminal)
 
     // EN: Borrow one existing fvd1 string; return true only after copied bounded acceptance.
     // RU: Borrow fvd1 string; true только после bounded copied acceptance.
-    tx.trySend = function(frame)
+    tx.send = function(frame, flags)
     {
-        return terminal.trySendFrame(frame) === true;
+        return terminal.send(frame, flags) === true;
     };
 
 
     // EN: Return at most one routed fvd1 string, leaving every unrelated type to its dispatcher.
     // RU: Вернуть не более одной fvd1 строки; прочие types остаются dispatcher.
-    rx.tryRecv = function()
+    rx.recv = function(flags)
     {
-        return terminal.tryRecvFrame();
+        return terminal.recv(flags);
     };
     return makeUiBridge(tx, rx);
 }

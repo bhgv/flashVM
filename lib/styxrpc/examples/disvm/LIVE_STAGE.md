@@ -74,7 +74,7 @@ combine: fn(box: ref Box, input: chan of int): (ref Box, chan of big);
 ```actionscript
 var refFields = ["-9223372036854775808"];
 var input = vfs.localChannel("i", 1);
-var sent = input.trySend(7);                   // Seed a buffered input for the native receive.
+var sent = input.send(7, channel.NOWAIT);                   // Seed a buffered input for the native receive.
 var result = proxy.combine(refFields, input);  // The owner returns the same ref and a new queue.
 var copyback = refFields[0];                   // "-9223372036854775801"
 var output = result[1];                        // One result channel with its own lease.
@@ -124,7 +124,7 @@ Run the same build command with `--named-adt`. The driver compiles the first Lim
 
 | Call in the AS2 handler | Limbo declaration | Result |
 | --- | --- | --- |
-| `port.trySend(Packet(17, "native", nil))` | [Packet](../../tests/flashvm/live-stage_library.b#L28) | The local channel keeps a snapshot of the three fields. Changing the source leaves the queued copy intact. |
+| `port.send(Packet(17, "native", nil), channel.NOWAIT)` | [Packet](../../tests/flashvm/live-stage_library.b#L28) | The local channel keeps a snapshot of the three fields. Changing the source leaves the queued copy intact. |
 | `proxy.carry(port)` | [carry](../../tests/flashvm/live-stage_library.b#L33) | The Dis method reads two messages and returns a fresh Object with `sequence == 9`. |
 | `packets.packets([reply, owned])` | [packets](../../tests/flashvm/packet_values.b#L10) | An Array of named records in reverse order. Each record is a copy. |
 | `packets.packetport(restored)` | [packetport](../../tests/flashvm/packet_values.b#L11) | A native `chan of Packet` seeded with sequence 10. The channel retains the field map and generation through `os.unload(packets)`. |

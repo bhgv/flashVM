@@ -8,7 +8,7 @@
 function proveMixed(proxy) {
     var box = ["-9223372036854775808"];
     var input = vfs.localChannel("i", 1);
-    var sent = input.trySend(7);
+    var sent = input.send(7, channel.NOWAIT);
     var returned = proxy.combine(box, input);
     var copyback = box[0];
     var same = returned[0];

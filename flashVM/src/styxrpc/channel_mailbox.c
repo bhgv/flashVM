@@ -3,6 +3,7 @@
  * RU: Публикация встречной очереди с обработкой типизированных сообщений у владельца FlashVM.
  */
 #include "channel_private.h"
+#include "../capi/channel_options.h"
 #include "managed_values.h"
 #include "wire_wait.h"
 #include <stdlib.h>
@@ -62,7 +63,7 @@ static FVM_Result recv(FVM_Context *context, FVM_Object *self, unsigned argc,
     StyxRpcStatus received;
     (void)args;
     (void)unused;
-    if (argc || !grant || !grant->mailbox_server)
+    if (fvm_channel_as_mode(argc, args, 0) < 0 || !grant || !grant->mailbox_server)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -152,7 +153,7 @@ static FVM_Result send(FVM_Context *context, FVM_Object *self, unsigned argc,
     FVM_Result status;
     unsigned char *scratch;
     (void)unused;
-    if (argc != 1 || !grant || !grant->mailbox_server)
+    if (fvm_channel_as_mode(argc, args, 1) < 0 || !grant || !grant->mailbox_server)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -235,11 +236,11 @@ FVM_Result fvm_styxrpc_channel_mailbox(FVM_Context *context, const FVM_Value *an
         }
         if (status == FVM_OK)
         {
-            status = fvm_object_define_method_rooted(context, value.object, "tryRecv", recv, NULL, NULL);
+            status = fvm_object_define_method_rooted(context, value.object, "recv", recv, NULL, NULL);
         }
         if (status == FVM_OK)
         {
-            status = fvm_object_define_method_rooted(context, value.object, "trySend", send, NULL, NULL);
+            status = fvm_object_define_method_rooted(context, value.object, "send", send, NULL, NULL);
         }
         if (status == FVM_OK)
         {

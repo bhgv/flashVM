@@ -74,7 +74,7 @@ combine: fn(box: ref Box, input: chan of int): (ref Box, chan of big);
 ```actionscript
 var refFields = ["-9223372036854775808"];
 var input = vfs.localChannel("i", 1);
-var sent = input.trySend(7);                   // Заполняем буфер для нативного приёма.
+var sent = input.send(7, channel.NOWAIT);                   // Заполняем буфер для нативного приёма.
 var result = proxy.combine(refFields, input);  // Владелец возвращает ту же ссылку и новую очередь.
 var copyback = refFields[0];                   // "-9223372036854775801"
 var output = result[1];                        // Канал результата держит свою аренду.
@@ -124,7 +124,7 @@ python3 lib/styxrpc/tests/flashvm/live_stage_sdk.py \
 
 | Вызов из AS2 | Декларация Limbo | Результат |
 | --- | --- | --- |
-| `port.trySend(Packet(17, "native", nil))` | [Packet](../../tests/flashvm/live-stage_library.b#L28) | Очередь хранит копию трёх полей. Изменение исходника на очередь не влияет. |
+| `port.send(Packet(17, "native", nil), channel.NOWAIT)` | [Packet](../../tests/flashvm/live-stage_library.b#L28) | Очередь хранит копию трёх полей. Изменение исходника на очередь не влияет. |
 | `proxy.carry(port)` | [carry](../../tests/flashvm/live-stage_library.b#L33) | Метод Dis принимает два сообщения и возвращает Object с `sequence == 9`. |
 | `packets.packets([reply, owned])` | [packets](../../tests/flashvm/packet_values.b#L10) | Array именованных записей в обратном порядке. Каждая запись — копия. |
 | `packets.packetport(restored)` | [packetport](../../tests/flashvm/packet_values.b#L11) | Нативный `chan of Packet` с начальным `sequence == 10`. Канал удерживает карту полей и поколение модуля после `os.unload(packets)`. |

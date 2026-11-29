@@ -1,3 +1,4 @@
+#include "channel_options_fixture.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include "flashvm/extensions.h"
@@ -259,6 +260,24 @@ int main()
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
+    }
+    FVM_Value channel_namespace, nowait, invalid_mode, payload;
+    fvm_value_number(&payload, 17);
+    fvm_value_number(&invalid_mode, FVM_CHANNEL_NOWAIT + 1);
+    if (fvm_get_global(c, "channel", &channel_namespace) != FVM_OK ||
+        channel_namespace.type != FVM_VALUE_OBJECT ||
+        fvm_object_get(c, channel_namespace.object, "NOWAIT", &nowait) != FVM_OK ||
+        nowait.type != FVM_VALUE_NUMBER || nowait.number != FVM_CHANNEL_NOWAIT ||
+        fvm_object_call(c, ch.object, "recv", 1, &nowait, &v) != FVM_OK ||
+        v.type != FVM_VALUE_UNDEFINED ||
+        test_channel_send(c, ch.object, &payload, FVM_CHANNEL_NOWAIT, &v) != FVM_OK ||
+        v.type != FVM_VALUE_BOOLEAN || !v.boolean ||
+        fvm_object_call(c, ch.object, "recv", 1, &invalid_mode, &v) != FVM_INVALID_ARGUMENT ||
+        test_channel_recv(c, ch.object, FVM_CHANNEL_NOWAIT, &v) != FVM_OK ||
+        v.type != FVM_VALUE_NUMBER || v.number != 17)
+    {
+        fputs("ActionScript channel wait flags failed\n", stderr);
+        return EXIT_FAILURE;
     }
     if (!(fvm_object_call(c, handle.object, "ret", 0, 0, &v) == FVM_OK && v.number == 42))
     {
