@@ -15,7 +15,7 @@ Slots: con 2; # Number of frames in each test FIFO.
 # RU: Принять ячейку и проверить значение после закрытия писателя.
 check(reader: ref Port)
 {
-    pick incoming := reader.recvvalue() {
+    pick incoming := reader.recvval() {
     Shared =>
         raw := incoming.cell.get();
         if (len raw != 2 || raw[0] != byte Styxnamed->Boolean || raw[1] != byte 1) {
@@ -51,8 +51,8 @@ init()
         raise "C SDK did not enqueue the first cell";
     }
     check(reader);
-    cell := named->sharevalue(values->text("Dis"));
-    writer.sendvalue(ref Message.Shared(cell));
+    cell := named->shareval(values->text("Dis"));
+    writer.sendval(ref Message.Shared(cell));
     writer.close();
     cell.close();
     sync.send(queued); # Tell C that the source and producer have closed.

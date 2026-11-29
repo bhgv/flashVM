@@ -68,7 +68,7 @@ They use the same typed descriptors as their Limbo equivalents.
 [Paired Limbo example](../../lib/styxrpc/tests/flashvm/named_typed_paths.b)
 
 [Cell.at](../../disVM/runtime/styx-named-api/at.md) opens an independent
-lease for a path relative to another cell. Use `getvalue()`, `setvalue()`,
+lease for a path relative to another cell. Use `getval()`, `setval()`,
 `payload()` and `close()`.
 The [AS example](../../lib/styxrpc/tests/flashvm/named_path_refs.as) and
 [Limbo example](../../lib/styxrpc/tests/flashvm/named_path_refs.b) change a

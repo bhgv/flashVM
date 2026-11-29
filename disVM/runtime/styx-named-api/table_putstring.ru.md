@@ -3,7 +3,7 @@
 [English](table_putstring.md) · [Руководство](../STYX-NAMED-TABLE.ru.md) · [Объявление](../../module/styxnamed.m#L123) · [Реализация](../../limbo/styxnamed_table.b#L211)
 
 ```limbo
-putstring: fn(table: self ref Table, value: string): string;
+putstring: fn(table: self ref Table, val: string): string;
 ```
 
 Записать заимствованный `string` Limbo как UTF-8 с длиной и вернуть аргумент после подтверждения. Так выполняется присваивание `string` выбранному члену.

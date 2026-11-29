@@ -6,8 +6,8 @@ include "sys.m";
 include "styxnamed.m";
 
 sys: Sys; # Owned module initialized before use.
-values: Styxvalue; # Typed codec, optional for callers of the raw interface.
-Value, DataGraph, Node, Slot, Tableaccess: import values;
+codecmod: Styxvalue; # Typed codec, optional for callers of the raw interface.
+Value, DataGraph, Node, Slot, Tableaccess: import codecmod;
 Open, Read, Write, Newcell, Attachcell, Getcell, Setcell, Samplecell, Commitcell: con iota+1; # Request opcodes.
 Openbuffered: con 10; # A slot byte precedes the named port path.
 Header: con 5; # Request header, bytes.
@@ -24,9 +24,9 @@ Intrefbytes: con 8; # Legacy Int32 descriptor byte count.
 init()
 {
     sys = load Sys Sys->PATH;
-    values = load Styxvalue Styxvalue->PATH;
-    if (values != nil) {
-        values->init();
+    codecmod = load Styxvalue Styxvalue->PATH;
+    if (codecmod != nil) {
+        codecmod->init();
     }
 }
 
@@ -115,13 +115,13 @@ adopt(frame: array of byte): ref Cell
 
 
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
-share(value: array of byte): ref Cell
+share(val: array of byte): ref Cell
 {
-    if (!len value) {
+    if (!len val) {
         raise "named cell value is empty";
     }
     fd := control();
-    submit(fd, Newcell, value);
+    submit(fd, Newcell, val);
     token := readframe(fd, Token);
     if (len token != Token) {
         raise "invalid named cell token";
@@ -140,19 +140,19 @@ Cell.get(cell: self ref Cell): array of byte
     frame := readframe(cell.fd, Maxframe);
     if (len cell.frame > Token+1) {
         v := codec();
-        return v->encode(tablevalue(v, frame, refkeys(cell.frame, 1)));
+        return v->encode(tableval(v, frame, refkeys(cell.frame, 1)));
     }
     return frame;
 }
 
 
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
-Cell.set(cell: self ref Cell, value: array of byte)
+Cell.set(cell: self ref Cell, val: array of byte)
 {
     if (len cell.frame > Token+1) {
-        writetable(ref Table(cell, refkeys(cell.frame, 1), nil), value, nil);
+        writetable(ref Table(cell, refkeys(cell.frame, 1), nil), val, nil);
     } else {
-        submit(cell.fd, Setcell, value);
+        submit(cell.fd, Setcell, val);
     }
 }
 
@@ -181,10 +181,10 @@ Cell.close(cell: self ref Cell)
 # RU: Выдать инициализированный кодек для типизированных операций.
 codec(): Styxvalue
 {
-    if (values == nil) {
+    if (codecmod == nil) {
         raise "cannot load styxvalue.dis for typed named channels";
     }
-    return values;
+    return codecmod;
 }
 
 
@@ -242,7 +242,7 @@ encodeone(message: ref Message): array of byte
     pick item := message {
     Data =>
         v := codec();
-        return v->encode(item.value);
+        return v->encode(item.val);
     Shared =>
         if (item.cell == nil) {
             raise "missing named cell lease";
@@ -343,7 +343,7 @@ encodevector(items: array of ref Field): array of byte
         pick item := items[i] {
         Data =>
             v := codec();
-            field = v->encode(item.value);
+            field = v->encode(item.val);
         Shared =>
             if (item.cell == nil) {
                 raise "missing named vector cell";
@@ -409,20 +409,20 @@ pack(message: ref Message): array of byte
 
 
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
-Port.recvvalue(port: self ref Port): ref Message
+Port.recvval(port: self ref Port): ref Message
 {
     return unpack(port.recv());
 }
 
 
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
-Port.sendvalue(port: self ref Port, message: ref Message)
+Port.sendval(port: self ref Port, message: ref Message)
 {
     port.send(pack(message));
 }
 
 
-include "styxnamed_cell_value.b";
+include "styxnamed_cell_val.b";
 include "styxnamed_cell_path.b";
 include "styxnamed_path_wire.b";
 include "styxnamed_table.b";

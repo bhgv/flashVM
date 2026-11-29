@@ -50,7 +50,7 @@ checkhybridpaths(message: ref Message, cell: ref Table)
 # RU: Проверить доступ к корню и вложенной таблице, затем подключить таблицу от AS.
 hybridviewexchange(port: ref Port)
 {
-    root := named->sharevalue(hybridmodel());
+    root := named->shareval(hybridmodel());
     cell := root.view();
     port.send(root.payload()); # Give FlashVM the whole live table and its cell token.
     root.close(); # The FlashVM binding and Limbo view hold the root independently.
@@ -58,7 +58,7 @@ hybridviewexchange(port: ref Port)
         raise "shared hybrid lookup did not distinguish the keys";
     }
     port.send(v->encode(ref Value.Numeric(real 2))); # Supply the computed capture key.
-    checkhybridpaths(port.recvvalue(), cell);
+    checkhybridpaths(port.recvval(), cell);
     if (int cell[2] != 19 || string cell["2"] != "Flash" ||
         int cell.nested[2] != 23 || string cell.nested["2"] != "child" ||
         int cell[big 4294967294] != 91 || string cell["4294967294"] != "wide") {
@@ -71,7 +71,7 @@ hybridviewexchange(port: ref Port)
         raise "copied local aliases merged the hybrid keys";
     }
     copied := port.recv();
-    if (!equal(copied, v->encode(cell.value()))) {
+    if (!equal(copied, v->encode(cell.val()))) {
         raise "by-value transfer of the live hybrid lost own data or its cycle";
     }
     cell[2] = 29;
@@ -79,7 +79,7 @@ hybridviewexchange(port: ref Port)
     replacement := ref Node(Styxvalue->Tablekind, big 0,
         array[] of {Styxvalue->Field("2", v->text("Limbo"))},
         array[] of {Styxvalue->Slot(big 2, ref Value.Numeric(real 24))}, nil);
-    cell.nested.putvalue(v->build(ref DataGraph(ref Value.Link(0), array[] of {replacement})));
+    cell.nested.putval(v->build(ref DataGraph(ref Value.Link(0), array[] of {replacement})));
     port.send(copied); # The copied graph still has the earlier values.
     if (!equal(port.recv(), v->encode(v->text("29,Limbo,19,child,109")))) {
         raise "live and copied hybrid tables did not diverge";

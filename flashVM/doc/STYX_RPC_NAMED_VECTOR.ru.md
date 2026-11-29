@@ -23,17 +23,17 @@ var sent = port.send([17, ref 2, ref label]); // Получатель получ
 
 В Limbo это `Styxnamed->Message.Mixed`. Массив `items` содержит
 `Styxnamed->Field.Data` и `Styxnamed->Field.Shared`. Последний содержит
-`Cell` с методами `getvalue()`, `setvalue()` и `close()`. В примере ниже
+`Cell` с методами `getval()`, `setval()` и `close()`. В примере ниже
 порт уже открыт, а отправитель передаёт три элемента из примера выше.
 
 ```limbo
 values := load Styxvalue Styxvalue->PATH;
 values->init();
-pick m := port.recvvalue() {
+pick m := port.recvval() {
 Mixed =>
     pick field := m.items[2] {
     Shared =>
-        field.cell.setvalue(values->text("edited"));
+        field.cell.setval(values->text("edited"));
     }
 }
 ```

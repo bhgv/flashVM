@@ -1,16 +1,16 @@
 # Cell.commit
 
-[English](commit.md) · [Руководство](../STYX-NAMED-VALUES.ru.md) · [Объявление](../../module/styxnamed.m#L153) · [Реализация](../../limbo/styxnamed_cell_value.b#L46)
+[English](commit.md) · [Руководство](../STYX-NAMED-VALUES.ru.md) · [Объявление](../../module/styxnamed.m#L206) · [Реализация](../../limbo/styxnamed_cell_val.b#L46)
 
 Заменить общее значение при совпадении с ревизией из `Cell.sample`.
 
 ```limbo
-Cell.commit: fn(cell: self ref Cell, revision, value: array of byte): int;
+Cell.commit: fn(cell: self ref Cell, revision, val: array of byte): int;
 ```
 
 Подключите `sys.m` и `styxnamed.m`. Используйте живой `cell` из
 инициализированного модуля `styxnamed.dis`. Передайте неизменённую
-8-байтовую `revision` этой ячейки и заимствованный `value` с одним полным
+8-байтовую `revision` этой ячейки и заимствованный `val` с одним полным
 кадром значения с тегом, до 65 536 байт. Аргументы остаются у вызывающего.
 
 Результат 1 подтверждает полную замену. Результат 0 означает, что ревизия
@@ -22,7 +22,7 @@ Cell.commit: fn(cell: self ref Cell, revision, value: array of byte): int;
 Прочитайте ячейку до повтора. Вызовы на одном fid `Cell` выполняются
 последовательно.
 
-Метод требует аренду корня. Для аренды пути используйте getvalue и setvalue. [Cell.at](at.ru.md)
+Метод требует аренду корня. Для аренды пути используйте getval и setval. [Cell.at](at.ru.md)
 
 ```limbo
 (revision, frame) := cell.sample(); # Сохранить ревизию для записи.

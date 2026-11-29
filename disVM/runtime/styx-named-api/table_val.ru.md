@@ -1,9 +1,9 @@
-# Table.value
+# Table.val
 
-[English](table_value.md) · [Руководство](../STYX-NAMED-TABLE.ru.md) · [Объявление](../../module/styxnamed.m#L95) · [Реализация](../../limbo/styxnamed_table.b#L93)
+[English](table_val.md) · [Руководство](../STYX-NAMED-TABLE.ru.md) · [Объявление](../../module/styxnamed.m#L128) · [Реализация](../../limbo/styxnamed_table.b#L97)
 
 ```limbo
-value: fn(table: self ref Table): ref Styxvalue->Value;
+val: fn(table: self ref Table): ref Styxvalue->Value;
 ```
 
 Прочитать выбранное значение в собственный `Styxvalue->Value`. Контейнер даёт копию достижимого графа. Отсутствующий конечный член даёт Undefinedval. Закрытая аренда, отсутствующий промежуточный контейнер и сбой I/O дают исключение.
@@ -13,5 +13,5 @@ value: fn(table: self ref Table): ref Styxvalue->Value;
 Чтение может ждать ответа. Ошибка пути, закрытая аренда или сбой I/O дают исключение. Сериализуйте операции на общем fid.
 
 ```limbo
-snapshot := entry.value();
+snapshot := entry.val();
 ```

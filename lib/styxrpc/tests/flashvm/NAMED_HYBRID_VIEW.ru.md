@@ -38,5 +38,5 @@ AS2 View, FIR и SWL. Запустите [команду парного тест
 
 [AS send](../../../../flashVM/doc/STYX_RPC_NAMED_SEND.ru.md) ·
 [AS recv](../../../../flashVM/doc/STYX_RPC_NAMED_RECV.ru.md) ·
-[Limbo sharevalue](../../../../disVM/runtime/styx-named-api/sharevalue.ru.md) ·
+[Limbo shareval](../../../../disVM/runtime/styx-named-api/shareval.ru.md) ·
 [Limbo Table.capture](../../../../disVM/runtime/styx-named-api/table_capture.ru.md)

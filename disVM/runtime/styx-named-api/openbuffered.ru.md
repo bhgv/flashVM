@@ -20,8 +20,8 @@ openbuffered: fn(path: string, slots: int): ref Port;
 
 ```limbo
 port := named->openbuffered("/jobs", 2);
-port.sendvalue(ref Message.Data(codec->text("queued")));
+port.sendval(ref Message.Data(codec->text("queued")));
 port.close(); # Другой открытый порт может прочитать кадр из очереди.
 ```
 
-[`Port.sendvalue`](sendvalue.ru.md) · [`Port.recvvalue`](recvvalue.ru.md) · [Полный пример FlashVM и Limbo](../../../lib/styxrpc/tests/flashvm/NAMED_BUFFER.ru.md)
+[`Port.sendval`](sendval.ru.md) · [`Port.recvval`](recvval.ru.md) · [Полный пример FlashVM и Limbo](../../../lib/styxrpc/tests/flashvm/NAMED_BUFFER.ru.md)

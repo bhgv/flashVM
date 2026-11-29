@@ -38,5 +38,5 @@ writes. [Supported operations and limits](../../../../flashVM/doc/STYX_RPC_NAMED
 
 [AS send](../../../../flashVM/doc/STYX_RPC_NAMED_SEND.md) ·
 [AS recv](../../../../flashVM/doc/STYX_RPC_NAMED_RECV.md) ·
-[Limbo sharevalue](../../../../disVM/runtime/styx-named-api/sharevalue.md) ·
+[Limbo shareval](../../../../disVM/runtime/styx-named-api/shareval.md) ·
 [Limbo Table.capture](../../../../disVM/runtime/styx-named-api/table_capture.md)

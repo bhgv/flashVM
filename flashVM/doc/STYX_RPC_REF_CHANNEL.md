@@ -21,6 +21,6 @@ var reply = proxy.relay(carrier);
 
 The Limbo side reads and writes frames using [Styxnamed.unpack](../../disVM/runtime/styx-named-api/unpack.md) and [Styxnamed.pack](../../disVM/runtime/styx-named-api/pack.md). See the [typed relay and native group example](../../lib/styxrpc/tests/flashvm/AGGREGATE.md).
 
-For a copied RPC parameter or result without a channel, use [vfs.packValue](STYX_RPC_PACK_VALUE.md) or [vfs.unpackValue](STYX_RPC_UNPACK_VALUE.md) with `array of byte`.
+For a copied RPC parameter or result without a channel, use [vfs.packVal](STYX_RPC_PACK_VAL.md) or [vfs.unpackVal](STYX_RPC_UNPACK_VAL.md) with `array of byte`.
 
 For a buffered queue that owns incoming named-registry cell leases, use [`vfs.chan(path, slots)`](STYX_RPC_NAMED_CHANNEL.md).

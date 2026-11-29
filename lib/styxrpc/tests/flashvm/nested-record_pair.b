@@ -144,7 +144,7 @@ init()
     local.close();
     port := named->open("/nested-record-rpc");
     start("nested-record.swf");
-    port.sendvalue(group.message);
+    port.sendval(group.message);
     proof := port.recv();
     if (len proof < 2 || proof[0] != byte Styxnamed->Text ||
         string proof[1:] != "4,63,Caption,false,71,edited,9007199254740993,null,0,0,changed,Caption,edited,null") {
@@ -159,7 +159,7 @@ init()
     board.layout.rows = array[] of {caption};
     board.featured = nil;
     all := fields->publishrecords(Base+"all", 1, array[] of {board, board});
-    port.sendvalue(all.message);
+    port.sendval(all.message);
     proof = port.recv();
     if (len proof < 2 || proof[0] != byte Styxnamed->Text ||
         string proof[1:] != "changed,71,Caption") {

@@ -70,7 +70,7 @@ Limbo может отправить `ref cell.items[2]` и `ref cell.items["2"]`
 
 [Cell.at](../../disVM/runtime/styx-named-api/at.ru.md) выдаёт собственную
 аренду на путь относительно другой ячейки. Принимающая программа
-использует `getvalue()`, `setvalue()`, `payload()` и `close()`.
+использует `getval()`, `setval()`, `payload()` и `close()`.
 В [примере AS](../../lib/styxrpc/tests/flashvm/named_path_refs.as) и
 [примере Limbo](../../lib/styxrpc/tests/flashvm/named_path_refs.b)
 Limbo меняет строку, FlashVM пишет по возвращённой ссылке, затем Limbo

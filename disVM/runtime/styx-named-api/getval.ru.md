@@ -1,9 +1,9 @@
-# Cell.getvalue
+# Cell.getval
 
-[English](getvalue.md) · [Руководство](../STYX-NAMED-VALUES.ru.md) · [Объявление](../../module/styxnamed.m) · [Реализация](../../limbo/styxnamed_cell_value.b)
+[English](getval.md) · [Руководство](../STYX-NAMED-VALUES.ru.md) · [Объявление](../../module/styxnamed.m#L210) · [Реализация](../../limbo/styxnamed_cell_val.b#L75)
 
 ```limbo
-Cell.getvalue(): ref Styxvalue->Value
+Cell.getval(): ref Styxvalue->Value
 ```
 
 Читает ячейку через её открытый fid и возвращает текущее значение во владение вызывающему. Чтение может ждать ответа. Закрытая аренда, неверный ответ или сбой транспорта дают исключение. Операции на fid выполняются последовательно.
@@ -11,5 +11,5 @@ Cell.getvalue(): ref Styxvalue->Value
 Аренда пути возвращает выбранный член как независимое значение. [Cell.at](at.ru.md)
 
 ```limbo
-current := cell.getvalue();
+current := cell.getval();
 ```

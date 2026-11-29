@@ -19,13 +19,13 @@ capture: fn(table: self ref Table): ref Cell;
 | Закрытый источник, ошибочное кодирование пути или сбой подключения | Исключение Limbo. |
 
 Путь ограничен 32 ключами и 65 536 байтами вместе с жетоном и тегом.
-[Cell.getvalue](getvalue.ru.md) читает текущее значение,
-[Cell.setvalue](setvalue.ru.md) изменяет общую запись. Операции с одной
+[Cell.getval](getval.ru.md) читает текущее значение,
+[Cell.setval](setval.ru.md) изменяет общую запись. Операции с одной
 арендой выполняйте последовательно.
 
 ```limbo
 entry := ref cell.items[2]; # Синтаксис хостового Limbo для cell.items[2].capture().
-port.sendvalue(ref Message.Shared(entry));
+port.sendval(ref Message.Shared(entry));
 entry.close();
 ```
 

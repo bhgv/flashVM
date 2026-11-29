@@ -21,7 +21,7 @@ publishstrings(prefix: string, writable: int, items: array of string): ref Group
 
 ```limbo
 group := fields->publishstrings("/mounted/demo.dis/.var/strings", 1, array[] of {"first", "second"});
-port.sendvalue(group.message); # Передаём проекцию, пока исходная группа открыта.
+port.sendval(group.message); # Передаём проекцию, пока исходная группа открыта.
 ```
 
 [Рабочий пример пары](../../../lib/styxrpc/tests/flashvm/AGGREGATE.ru.md)

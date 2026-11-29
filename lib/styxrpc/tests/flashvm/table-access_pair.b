@@ -38,9 +38,9 @@ init()
     named->init();
     port := named->open("/table-access-rpc");
     start("table-access.swf");
-    pick request := port.recvvalue() {
+    pick request := port.recvval() {
     Data =>
-        cell := named->sharevalue(request.value);
+        cell := named->shareval(request.val);
         view := cell.view();
         if (string view.proof != "false,false,true,false,undefined" ||
             !refuses(view.alias["2"]) || !refuses(view.draft[3]) ||
@@ -49,7 +49,7 @@ init()
         }
         view.alias[2] = 12;
         view.sealed.child[0] = 23;
-        port.sendvalue(ref Message.Data(view.value()));
+        port.sendval(ref Message.Data(view.val()));
         view.close();
         cell.close();
     * =>
@@ -69,12 +69,12 @@ init()
     child := v->build(ref DataGraph(ref Value.Link(0), array[] of {
         ref Node(Styxvalue->Arraykind, big 1, nil, array[] of {Slot(big 0, ref Value.Numeric(29.0))}, nil)
     }));
-    native.child.putvalue(child);
+    native.child.putval(child);
     native.seal();
     if (!refuses(native.extra)) {
         raise "local Table shape remained writable";
     }
-    port.sendvalue(ref Message.Data(native.value()));
+    port.sendval(ref Message.Data(native.val()));
     native.close();
     proof := port.recv();
     if (len proof < 2 || proof[0] != byte Styxnamed->Text ||

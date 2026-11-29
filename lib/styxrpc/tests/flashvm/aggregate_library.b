@@ -80,7 +80,7 @@ transform(input: array of byte): array of byte
     table := cycletable(named, first);
     table[2] = numeric;
     table["2"] = name;
-    packed := named->pack(ref Message.Data(table.value()));
+    packed := named->pack(ref Message.Data(table.val()));
     table.close();
     return packed;
 }

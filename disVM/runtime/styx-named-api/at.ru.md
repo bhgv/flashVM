@@ -17,14 +17,14 @@ Cell.at: fn(cell: self ref Cell, keys: array of string): ref Cell;
 результат. Освободите его через `close()`. Вызов ждёт подключения корня
 и может дать исключение при ошибке дескриптора, закрытой ячейке или
 сбое транспорта. Форма графа проверяется при чтении и записи. Используйте
-`getvalue()` и `setvalue()` последовательно на каждом fid.
+`getval()` и `setval()` последовательно на каждом fid.
 
 ```limbo
 entry := cell.at(array[] of {"items", "2"}); # Отдельная аренда индекса.
-before := entry.getvalue(); # Прочитать текущее значение.
+before := entry.getval(); # Прочитать текущее значение.
 entry.close(); # Закрыть только аренду entry.
 ```
 
-[Cell.getvalue](getvalue.ru.md) · [Cell.setvalue](setvalue.ru.md) · [AS and Limbo](../../../flashVM/doc/STYX_RPC_NAMED_PATH_REFS.ru.md)
+[Cell.getval](getval.ru.md) · [Cell.setval](setval.ru.md) · [AS and Limbo](../../../flashVM/doc/STYX_RPC_NAMED_PATH_REFS.ru.md)
 
 Чтобы указать типы ключей гибридной таблицы, используйте [Table.capture](table_capture.ru.md).

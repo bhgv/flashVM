@@ -83,8 +83,8 @@ var closed = pipe.delete();
 ```limbo
 pipe := named->open("/dis-module-refs");
 cell := refs->capturelocal("mounted/counter.dis/.var/value", 1);
-pipe.sendvalue(ref Message.Modref(cell));
-pick returned := pipe.recvvalue() {
+pipe.sendval(ref Message.Modref(cell));
+pick returned := pipe.recvval() {
 Modref =>
     updated := returned.reference.read();
     returned.reference.close();

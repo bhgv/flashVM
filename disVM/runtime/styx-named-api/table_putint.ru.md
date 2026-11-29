@@ -3,7 +3,7 @@
 [English](table_putint.md) · [Руководство](../STYX-NAMED-TABLE.ru.md) · [Объявление](../../module/styxnamed.m#L115) · [Реализация](../../limbo/styxnamed_table.b#L195)
 
 ```limbo
-putint: fn(table: self ref Table, value: int): int;
+putint: fn(table: self ref Table, val: int): int;
 ```
 
 Записать `int` как точное число и вернуть аргумент после подтверждения. Так выполняется присваивание `int` выбранному члену.

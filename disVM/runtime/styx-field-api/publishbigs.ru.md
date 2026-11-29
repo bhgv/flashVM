@@ -21,7 +21,7 @@ publishbigs(prefix: string, writable: int, items: array of big): ref Group
 
 ```limbo
 group := fields->publishbigs("/mounted/demo.dis/.var/bigs", 1, array[] of {big 9007199254740993});
-port.sendvalue(group.message); # Передаём проекцию, пока исходная группа открыта.
+port.sendval(group.message); # Передаём проекцию, пока исходная группа открыта.
 ```
 
 [Рабочий пример пары](../../../lib/styxrpc/tests/flashvm/AGGREGATE.ru.md)

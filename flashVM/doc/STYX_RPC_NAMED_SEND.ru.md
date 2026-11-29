@@ -1,4 +1,4 @@
-# send(value [, flags]) именованного канала
+# send(val [, flags]) именованного канала
 
 [English](STYX_RPC_NAMED_SEND.md) · [vfs.chan](STYX_RPC_NAMED_CHANNEL.ru.md) · [Код](../src/styxrpc/session_named_values.cpp)
 
@@ -24,7 +24,7 @@ var sent = port.send(payload); // Копируем String и Array. state ост
 var copied = port.send(payload, channel.COPY); // Копируем и текущее значение state.
 ```
 
-`port.send(value)` возвращает `undefined`, когда значение принимает
+`port.send(val)` возвращает `undefined`, когда значение принимает
 участник или свободный слот [буфера](STYX_RPC_NAMED_CHANNEL.ru.md).
 Запись в полный буфер ждёт читателя. Очередь удерживает общие ячейки
 принятого кадра до передачи читающему fid или последнего закрытия. Обычная переменная передаёт текущее значение. Строки, числа,

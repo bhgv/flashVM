@@ -94,25 +94,25 @@ tablewalk(graph: ref DataGraph, keys: array of ref Tablekey, count: int): ref Va
 
 
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
-Table.value(table: self ref Table): ref Value
+Table.val(table: self ref Table): ref Value
 {
     (selected, scalar) := projectionroute(table);
     if (scalar != nil) {
         return boxexport(scalar);
     }
     if (selected.projection != nil) {
-        return projectionvalue(selected);
+        return projectionval(selected);
     }
     table = selected;
     v := codec();
     submit(table.cell.fd, Getcell, nil);
-    return tablevalue(v, readframe(table.cell.fd, Maxframe), table.keys);
+    return tableval(v, readframe(table.cell.fd, Maxframe), table.keys);
 }
 
 
 # EN: Decode the selected atom or rebuild the reachable part of a sampled graph.
 # RU: Декодировать выбранный атом или собрать достижимую часть графа снимка.
-tablevalue(v: Styxvalue, frame: array of byte, keys: array of ref Tablekey): ref Value
+tableval(v: Styxvalue, frame: array of byte, keys: array of ref Tablekey): ref Value
 {
     if (!len keys) {
         return v->decode(frame);
@@ -136,7 +136,7 @@ editgraph(v: Styxvalue, frame: array of byte, table: ref Table, encoded: array o
     graph := pathgraph(v, frame);
     next: ref Value;
     if (source == nil) {
-        next = pathvalue(v, graph, encoded);
+        next = pathval(v, graph, encoded);
     } else {
         next = tablewalk(graph, source.keys, len source.keys);
     }
@@ -184,14 +184,14 @@ writetable(table: ref Table, encoded: array of byte, source: ref Table)
 
 
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
-Table.putvalue(table: self ref Table, value: ref Value)
+Table.putval(table: self ref Table, val: ref Value)
 {
     (selected, scalar) := projectionroute(table);
     if (scalar != nil) {
-        writeexport(scalar, value);
+        writeexport(scalar, val);
         return;
     }
-    writetable(selected, codec()->encode(value), nil);
+    writetable(selected, codec()->encode(val), nil);
 }
 
 
@@ -209,14 +209,14 @@ Table.asint(table: self ref Table): int
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
 Table.asbig(table: self ref Table): big
 {
-    return valuebig(table.value());
+    return valbig(table.val());
 }
 
 
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
 Table.asreal(table: self ref Table): real
 {
-    pick item := table.value() {
+    pick item := table.val() {
     Numeric =>
         return item.value;
     }
@@ -227,7 +227,7 @@ Table.asreal(table: self ref Table): real
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
 Table.asstring(table: self ref Table): string
 {
-    pick item := table.value() {
+    pick item := table.val() {
     Textual =>
         return pathname(item.bytes);
     Nullval =>
@@ -240,38 +240,38 @@ Table.asstring(table: self ref Table): string
 
 
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
-Table.putint(table: self ref Table, value: int): int
+Table.putint(table: self ref Table, val: int): int
 {
-    table.putreal(real value);
-    return value;
+    table.putreal(real val);
+    return val;
 }
 
 
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
-Table.putbig(table: self ref Table, value: big): big
+Table.putbig(table: self ref Table, val: big): big
 {
-    table.putvalue(bigvalue(value));
-    return value;
+    table.putval(bigval(val));
+    return val;
 }
 
 
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
-Table.putreal(table: self ref Table, value: real): real
+Table.putreal(table: self ref Table, val: real): real
 {
-    table.putvalue(ref Value.Numeric(value));
-    return value;
+    table.putval(ref Value.Numeric(val));
+    return val;
 }
 
 
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
-Table.putstring(table: self ref Table, value: string): string
+Table.putstring(table: self ref Table, val: string): string
 {
-    if (value == nil && table.projection != nil) {
-        table.putvalue(ref Value.Nullval(0));
+    if (val == nil && table.projection != nil) {
+        table.putval(ref Value.Nullval(0));
     } else {
-        table.putvalue(codec()->text(value));
+        table.putval(codec()->text(val));
     }
-    return value;
+    return val;
 }
 
 
@@ -292,21 +292,21 @@ sametablecell(left, right: ref Cell): int
 
 
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
-Table.puttable(table: self ref Table, value: ref Table): ref Table
+Table.puttable(table: self ref Table, source_table: ref Table): ref Table
 {
-    if (value == nil) {
+    if (source_table == nil) {
         raise "missing Styxnamed Table assignment source";
     }
     (target, nil) := projectionroute(table);
-    (source, nil) := projectionroute(value);
+    (source, nil) := projectionroute(source_table);
     if (target != nil && source != nil &&
         (sametablecell(target.cell, source.cell) ||
         (target.projection != nil && target.projection.local && target.projection == source.projection))) {
         writetable(target, nil, source);
     } else {
-        table.putvalue(value.value());
+        table.putval(source_table.val());
     }
-    return value;
+    return source_table;
 }
 
 

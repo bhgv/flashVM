@@ -1,6 +1,6 @@
 # Cell.sample
 
-[Русский](sample.ru.md) · [Guide](../STYX-NAMED-VALUES.md) · [Declaration](../../module/styxnamed.m#L149) · [Implementation](../../limbo/styxnamed_cell_value.b#L23)
+[Русский](sample.ru.md) · [Guide](../STYX-NAMED-VALUES.md) · [Declaration](../../module/styxnamed.m#L202) · [Implementation](../../limbo/styxnamed_cell_val.b#L23)
 
 Read the current revision and full value of the borrowed live `cell`.
 
@@ -19,7 +19,7 @@ The call blocks for the reply and raises on I/O error, invalid framing or
 a closed cell. Serialize operations on a single `Cell`. Other leases may
 read and write independently.
 
-This operation requires a root lease. Use getvalue and setvalue on a projected lease. [Cell.at](at.md)
+This operation requires a root lease. Use getval and setval on a projected lease. [Cell.at](at.md)
 
 ```limbo
 (revision, frame) := cell.sample(); # Sample both from the same cell state.

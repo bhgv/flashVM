@@ -105,7 +105,7 @@ struct FVM_StyxRpcMovies; /* Owning playback state borrowed by vfs methods. */
 #ifdef __cplusplus
 extern "C"
 #endif
-FVM_Result fvm_styxrpc_value_members(FVM_Context *, FVM_Object *, struct FVM_StyxRpcMovies *);
+FVM_Result fvm_styxrpc_val_members(FVM_Context *, FVM_Object *, struct FVM_StyxRpcMovies *);
 
 
 /* [GC:] EN: Retain one typed byte-array carrier for exact references on this pair.

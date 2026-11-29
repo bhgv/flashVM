@@ -42,13 +42,13 @@ nestedmemberexchange(port: ref Port)
         Styxvalue->Field("alias", ref Value.Link(1))
     }, nil, nil);
     incoming := ref DataGraph(ref Value.Link(0), array[] of {model, items});
-    shared := named->sharevalue(v->build(incoming));
+    shared := named->shareval(v->build(incoming));
 
     donor := ref Node(Styxvalue->Arraykind, big 2, nil, array[] of {
         Styxvalue->Slot(big 0, ref Value.Numeric(real 41)),
         Styxvalue->Slot(big 1, ref Value.Numeric(real 42))
     }, nil);
-    independent := named->sharevalue(v->build(ref DataGraph(ref Value.Link(0), array[] of {donor})));
+    independent := named->shareval(v->build(ref DataGraph(ref Value.Link(0), array[] of {donor})));
     port.send(shared.payload());
     port.send(independent.payload());
     port.send(v->encode(ref Value.Numeric(real 2))); # Supply the AS computed key.

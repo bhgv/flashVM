@@ -123,7 +123,7 @@ expect(pipe: ref Port, expected: string)
 # RU: Принять и проверить тип точной ссылки через API значений именованных каналов.
 recvref(pipe: ref Port): ref Cell
 {
-    pick item := pipe.recvvalue() {
+    pick item := pipe.recvval() {
     Modref =>
         return item.reference;
     * =>
@@ -180,8 +180,8 @@ init()
     }
     wrong.close();
     start("modref-reverse.swf");
-    pipe.sendvalue(ref Message.Modref(cell));
-    pipe.sendvalue(ref Message.Modref(observer));
+    pipe.sendval(ref Message.Modref(cell));
+    pipe.sendval(ref Message.Modref(observer));
     returned := recvref(pipe);
     returnedObserver := recvref(pipe);
     maximum := 2147483647;
@@ -191,8 +191,8 @@ init()
         !same(returnedObserver.payload(), observe)) {
         raise "write-through or original reference frame differs";
     }
-    pipe.sendvalue(ref Message.Modref(returned));
-    pipe.sendvalue(ref Message.Modref(returnedObserver));
+    pipe.sendval(ref Message.Modref(returned));
+    pipe.sendval(ref Message.Modref(returnedObserver));
     expect(pipe, "41,2147483647,-2147483648");
     pipe.close();
     if (cell.read() != minimum || <-done != minimum) {
@@ -212,7 +212,7 @@ init()
     }
     ready = nil;
     freshCell := refs->capturelocal(Export[1:], 0);
-    replacement.sendvalue(ref Message.Modref(freshCell));
+    replacement.sendval(ref Message.Modref(freshCell));
     expect(replacement, "value=77");
     alias := recvref(replacement);
     frame := alias.payload();

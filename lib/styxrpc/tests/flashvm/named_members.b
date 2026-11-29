@@ -89,7 +89,7 @@ memberexchange(port: ref Port)
     # This cell begins in Limbo with a single named field.
     initial := ref Node(Styxvalue->Objectkind, big 0,
         array[] of {Styxvalue->Field("name", v->text("Limbo"))}, nil, nil);
-    config := named->sharevalue(v->build(ref DataGraph(ref Value.Link(0), array[] of {initial})));
+    config := named->shareval(v->build(ref DataGraph(ref Value.Link(0), array[] of {initial})));
     port.send(config.payload());
     if (!equal(port.recv(), v->encode(v->text("Limbo,FlashVM,2")))) {
         raise "FlashVM did not read and update the named fields";

@@ -10,7 +10,9 @@ enrolled while messages are still needed.
 ## FlashVM and Limbo
 
 1. The [Limbo runner](named-buffer_pair.b) opens two data ports with two
-   slots each. A separate rendezvous port provides checkpoints and orders
+   slots each. It first checks that `sendval` produces a three-byte
+   text frame. Passing those bytes through `send` and `recvval` restores
+   the typed message. A separate rendezvous port provides checkpoints and orders
    the closes and reads. The runner uploads the compiled SWF.
 2. The [ActionScript entry point](named-buffer_pair.as) queues `ref 2` in
    the first slot and a Table with a live nested Array slot in the second.

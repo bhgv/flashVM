@@ -11,7 +11,7 @@ function exerciseValueCall(module) {
     variant.next.tag = "Count";
     variant.next.count = 12;
     variant.next.next = variant;
-    var converted = vfs.unpackValue(module.transform(vfs.packValue(variant)));
+    var converted = vfs.unpackVal(module.transform(vfs.packVal(variant)));
     converted.next.next.label = "local";
     var byValue = converted.tag + "/" + converted.next.tag + "/" + converted.next.count + "/" +
         converted.label + "/" + converted[2] + "/" + converted["2"] + "/" + variant.label;

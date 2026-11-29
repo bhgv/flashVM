@@ -21,8 +21,8 @@ var current = items[2]; // The saved path still reads the shared cell.
 var closed = port.delete(); // Retire this channel participant.
 ```
 
-The peer can create the cell in Limbo with [sharevalue](../../disVM/runtime/styx-named-api/sharevalue.md)
-and forward its lease by calling [sendvalue](../../disVM/runtime/styx-named-api/sendvalue.md).
+The peer can create the cell in Limbo with [shareval](../../disVM/runtime/styx-named-api/shareval.md)
+and forward its lease by calling [sendval](../../disVM/runtime/styx-named-api/sendval.md).
 In AS2 View, the receiver and computed keys on the left side are evaluated
 left to right, once, before the right side. The assignment then resolves the
 saved path in the current revision, including after a confirmed conflict.

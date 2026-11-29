@@ -3,7 +3,7 @@
 [Русский](table_putint.ru.md) · [Guide](../STYX-NAMED-TABLE.md) · [Declaration](../../module/styxnamed.m#L115) · [Implementation](../../limbo/styxnamed_table.b#L195)
 
 ```limbo
-putint: fn(table: self ref Table, value: int): int;
+putint: fn(table: self ref Table, val: int): int;
 ```
 
 Write an `int` as an exact Number and return the argument on confirmation. This is the operation used for an `int` assigned to a selected member.

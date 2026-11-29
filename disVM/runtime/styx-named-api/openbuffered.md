@@ -20,8 +20,8 @@ and frees their cell pins.
 
 ```limbo
 port := named->openbuffered("/jobs", 2);
-port.sendvalue(ref Message.Data(codec->text("queued")));
+port.sendval(ref Message.Data(codec->text("queued")));
 port.close(); # Another enrolled participant can still read the queued message.
 ```
 
-[`Port.sendvalue`](sendvalue.md) · [`Port.recvvalue`](recvvalue.md) · [Complete FlashVM and Limbo example](../../../lib/styxrpc/tests/flashvm/NAMED_BUFFER.md)
+[`Port.sendval`](sendval.md) · [`Port.recvval`](recvval.md) · [Complete FlashVM and Limbo example](../../../lib/styxrpc/tests/flashvm/NAMED_BUFFER.md)

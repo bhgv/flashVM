@@ -110,8 +110,8 @@ init()
     local.close();
     port := named->open("/inline-record-rpc");
     start("inline-record.swf");
-    port.sendvalue(enclosed.message);
-    port.sendvalue(readable.message);
+    port.sendval(enclosed.message);
+    port.sendval(readable.message);
     proof := port.recv();
     if (len proof < 2 || proof[0] != byte Styxnamed->Text ||
         string proof[1:] != "2,0,current,first,second,9007199254740993" || samples != 1 ||

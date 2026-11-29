@@ -26,9 +26,9 @@ pathgraph(v: Styxvalue, frame: array of byte): ref DataGraph
 
 # EN: Resolve a node link at one step. Allow Object and undecorated Array nodes.
 # RU: Разрешить ссылку шага. Допустимы Object и Array без именованных полей.
-pathnode(graph: ref DataGraph, value: ref Value): ref Node
+pathnode(graph: ref DataGraph, val: ref Value): ref Node
 {
-    pick link := value {
+    pick link := val {
     Link =>
         node := graph.nodes[link.index];
         if (node.kind == Styxvalue->Tablekind || node.kind == Styxvalue->Objectkind || (node.kind == Styxvalue->Arraykind &&
@@ -105,9 +105,9 @@ readslot(node: ref Node, name: string, index: big): ref Value
 
 # EN: Add offset to links in an independent imported graph atom.
 # RU: Прибавить offset к ссылкам независимого импортируемого значения.
-shiftlink(value: ref Value, offset: int)
+shiftlink(val: ref Value, offset: int)
 {
-    pick edge := value {
+    pick edge := val {
     Link =>
         edge.index += offset;
     }
@@ -116,10 +116,10 @@ shiftlink(value: ref Value, offset: int)
 
 # EN: Append an independent imported graph, or use a copied scalar directly.
 # RU: Присоединить независимый импортируемый граф либо взять скалярную копию.
-pathvalue(v: Styxvalue, graph: ref DataGraph, frame: array of byte): ref Value
+pathval(v: Styxvalue, graph: ref DataGraph, frame: array of byte): ref Value
 {
-    value := v->decode(frame);
-    pick snapshot := value {
+    val := v->decode(frame);
+    pick snapshot := val {
     Graph =>
         addition := v->inspect(snapshot.bytes);
         if (addition == nil || len graph.nodes > Graphnodes-len addition.nodes) {
@@ -144,13 +144,13 @@ pathvalue(v: Styxvalue, graph: ref DataGraph, frame: array of byte): ref Value
         graph.nodes = combined;
         return addition.root;
     }
-    return value;
+    return val;
 }
 
 
 # EN: Commit one local data mutation with the key domain chosen by the caller.
 # RU: Выполнить локальную правку в пространстве ключей, выбранном вызывающим.
-writeslot(node: ref Node, name: string, index: big, value: ref Value)
+writeslot(node: ref Node, name: string, index: big, val: ref Value)
 {
     if (tableprotected(node, name, index)) {
         raise "Styxnamed Table slot is read-only";
@@ -164,13 +164,13 @@ writeslot(node: ref Node, name: string, index: big, value: ref Value)
     if (index >= big 0) {
         for (i := 0; i < len node.slots; ++i) {
             if (node.slots[i].key == index) {
-                node.slots[i].value = value;
+                node.slots[i].value = val;
                 return;
             }
         }
         slots := array[len node.slots+1] of Slot;
         slots[0:] = node.slots;
-        slots[len slots-1] = Slot(index, value);
+        slots[len slots-1] = Slot(index, val);
         node.slots = slots;
         if (node.kind == Styxvalue->Arraykind && node.length <= index) {
             node.length = index + big 1;
@@ -179,12 +179,12 @@ writeslot(node: ref Node, name: string, index: big, value: ref Value)
     }
     for (j := 0; j < len node.fields; ++j) {
         if (node.fields[j].name == name) {
-            node.fields[j].value = value;
+            node.fields[j].value = val;
             return;
         }
     }
     fields := array[len node.fields+1] of Styxvalue->Field;
     fields[0:] = node.fields;
-    fields[len fields-1] = Styxvalue->Field(name, value);
+    fields[len fields-1] = Styxvalue->Field(name, val);
     node.fields = fields;
 }

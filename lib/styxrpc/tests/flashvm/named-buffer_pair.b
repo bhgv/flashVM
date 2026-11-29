@@ -21,9 +21,9 @@ include "named_movie_upload.b";
 # ActionScript к этому моменту уже закрыл свой порт.
 accept_incoming(reader: ref Port): ref Table
 {
-    pick message := reader.recvvalue() {
+    pick message := reader.recvval() {
     Shared =>
-        pick value := message.cell.getvalue() {
+        pick value := message.cell.getval() {
         Numeric =>
             if (value.value != real 2) {
                 raise "buffered scalar ref changed";
@@ -35,11 +35,35 @@ accept_incoming(reader: ref Port): ref Table
     * =>
         raise "first buffered message lost the reference";
     }
-    table := named->project(reader.recvvalue());
+    table := named->project(reader.recvval());
     if (table == nil) {
         raise "second buffered message lost its structured graph";
     }
     return table;
+}
+
+
+# EN: Show that raw and typed port methods exchange the same text bytes.
+# RU: Проверить один текстовый формат у байтовых и типизированных методов.
+check_wire()
+{
+    port := named->openbuffered("/fifo-frame", 1);
+    port.sendval(ref Message.Data(v->text("OK")));
+    wire := port.recv();
+    if (len wire != 3 || wire[0] != byte Styxnamed->Text || string wire[1:] != "OK") {
+        raise "named string frame differs";
+    }
+    port.send(wire);
+    decoded := port.recvval();
+    pick data := decoded {
+    Data =>
+        if (string named->pack(data)[1:] != "OK") {
+            raise "typed reply differs from its raw frame";
+        }
+    * =>
+        raise "named string frame decoded as another message kind";
+    }
+    port.close();
 }
 
 
@@ -54,6 +78,7 @@ init()
     v->init();
     named = load Styxnamed Styxnamed->PATH;
     named->init();
+    check_wire();
     reader := named->openbuffered("/fifo-to-dis", 2);
     writer := named->openbuffered("/fifo-to-as", 2);
     sync := named->open("/fifo-sync");
@@ -62,12 +87,12 @@ init()
     if (len entered != 7 || string entered[1:] != "queued") {
         raise "AS did not finish enqueueing";
     }
-    outgoing := named->sharevalue(v->text("retained"));
-    writer.sendvalue(ref Message.Shared(outgoing));
+    outgoing := named->shareval(v->text("retained"));
+    writer.sendval(ref Message.Shared(outgoing));
     outgoing.close();
-    writer.sendvalue(ref Message.Data(v->text("next")));
+    writer.sendval(ref Message.Data(v->text("next")));
     writer.close();
-    sync.sendvalue(ref Message.Data(v->text("queued by Dis")));
+    sync.sendval(ref Message.Data(v->text("queued by Dis")));
     graph := accept_incoming(reader);
     reader.close();
     alias := graph.selectname("alias").selectindex(0);
@@ -75,7 +100,7 @@ init()
     if (graph.selectname("items").selectindex(0).asstring() != "changed in Dis") {
         raise "buffered nested ref missed its original slot";
     }
-    sync.sendvalue(ref Message.Data(v->text("written")));
+    sync.sendval(ref Message.Data(v->text("written")));
     proof := sync.recv();
     if (!len proof || string proof[1:] != "retained|next|changed in Dis") {
         raise "AS buffered result or live writeback differed";

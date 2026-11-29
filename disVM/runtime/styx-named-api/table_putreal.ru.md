@@ -3,7 +3,7 @@
 [English](table_putreal.md) · [Руководство](../STYX-NAMED-TABLE.ru.md) · [Объявление](../../module/styxnamed.m#L119) · [Реализация](../../limbo/styxnamed_table.b#L203)
 
 ```limbo
-putreal: fn(table: self ref Table, value: real): real;
+putreal: fn(table: self ref Table, val: real): real;
 ```
 
 Записать заимствованное число binary64 `real` и вернуть аргумент после подтверждения. Так выполняется присваивание `real` выбранному члену.

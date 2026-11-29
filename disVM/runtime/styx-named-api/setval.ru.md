@@ -1,9 +1,9 @@
-# Cell.setvalue
+# Cell.setval
 
-[English](setvalue.md) · [Руководство](../STYX-NAMED-VALUES.ru.md) · [Объявление](../../module/styxnamed.m) · [Реализация](../../limbo/styxnamed_cell_value.b)
+[English](setval.md) · [Руководство](../STYX-NAMED-VALUES.ru.md) · [Объявление](../../module/styxnamed.m#L214) · [Реализация](../../limbo/styxnamed_cell_val.b#L83)
 
 ```limbo
-Cell.setvalue(value: ref Styxvalue->Value)
+Cell.setval(val: ref Styxvalue->Value)
 ```
 
 Кодирует заимствованное значение до записи. При подтверждении ячейка заменяет значение целиком, включая тип. Неверный аргумент даёт исключение до ввода-вывода. При обрыве после отправки исход записи может быть неопределён. Перед повтором прочитайте значение. Операции на fid последовательны.
@@ -11,5 +11,5 @@ Cell.setvalue(value: ref Styxvalue->Value)
 Аренда пути меняет выбранный член. Клиент собирает переносимые собственные данные и записывает корень с проверкой ревизии. При подтверждённом конфликте выполняется до восьми попыток. Прототипы, атрибуты и колбэки VM не входят в собираемый граф. [Cell.at](at.ru.md)
 
 ```limbo
-cell.setvalue(ref Value.Logical(1));
+cell.setval(ref Value.Logical(1));
 ```

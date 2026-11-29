@@ -425,7 +425,7 @@ checkmixednumber(value: ref Value, expected: real)
 # RU: Вернуть три поля, повторить одну аренду и добавить ячейку владельца Dis.
 mixedexchange(port: ref Port)
 {
-    message := port.recvvalue();
+    message := port.recvval();
     items: array of ref Field;
     pick m := message {
     Mixed =>
@@ -436,29 +436,29 @@ mixedexchange(port: ref Port)
     }
     pick item := items[0] {
     Data =>
-        checkmixednumber(item.value, real 17);
+        checkmixednumber(item.val, real 17);
     * =>
         raise "first named vector field was not copied";
     }
     number := mixedcell(items[1]);
     text := mixedcell(items[2]);
-    checkmixednumber(number.getvalue(), real 31);
+    checkmixednumber(number.getval(), real 31);
     if (!equal(text.get(), v->encode(v->text("new")))) {
         raise "wrong initial named vector text";
     }
-    text.setvalue(v->text("Limbo"));
-    own := named->sharevalue(v->text("Dis"));
+    text.setval(v->text("Limbo"));
+    own := named->shareval(v->text("Dis"));
     reply := array[] of {
         ref Field.Data(ref Value.Numeric(real 77)),
         items[1], items[2], ref Field.Shared(own), items[1]
     };
-    port.sendvalue(ref Message.Mixed(reply));
+    port.sendval(ref Message.Mixed(reply));
     proof := port.recv();
     if (len proof < 2 || int proof[0] != Styxnamed->Text ||
         string proof[1:] != "99,77,6,17,2,str,77,42,Limbo,again,42") {
         raise "copy or live alias differs after named vector exchange";
     }
-    checkmixednumber(number.getvalue(), real 42);
+    checkmixednumber(number.getval(), real 42);
     if (!equal(text.get(), v->encode(v->text("again"))) ||
         !equal(own.get(), v->encode(v->text("edited")))) {
         raise "FlashVM write did not reach the two leased cells";

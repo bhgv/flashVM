@@ -72,7 +72,7 @@ init()
     single := fields->publishrecord(Base+"single", 1, title);
     start("pick-record.swf");
     port := named->open("/pick-record-rpc");
-    port.sendvalue(single.message);
+    port.sendval(single.message);
     proof := port.recv();
     if (len proof < 2 || proof[0] != byte Styxnamed->Text ||
         string proof[1:] != "false,Caption,7,native,12,undefined,Title,41,local,3,undefined") {
@@ -98,7 +98,7 @@ init()
         raise sys->sprint("native projection lost the case or row identity: %s, %d, %d", tag, identity, emptyid);
     }
     view.close();
-    port.sendvalue(grid.message);
+    port.sendval(grid.message);
     proof = port.recv();
     if (len proof < 2 || proof[0] != byte Styxnamed->Text ||
         string proof[1:] != "5,Caption,19,flash,27,Count,2,9007199254740993,undefined,null,Empty,1,9") {

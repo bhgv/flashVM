@@ -27,9 +27,9 @@ UTF-8/WTF-8 с длиной), `Logical`, `Nullval`, `Undefinedval` и `Graph`.
 дескриптор. Если владелец смонтирован, передайте его точку монтирования
 и байты в [Styxintref.accept](../module/styxintref.m).
 
-Для публикации ячейки используйте `sharevalue`, для её пересылки
-вызовите `sendvalue(ref Message.Shared(cell))`. `cell.getvalue()` и
-`cell.setvalue(value)` читают и меняют текущее значение любого
+Для публикации ячейки используйте `shareval`, для её пересылки
+вызовите `sendval(ref Message.Shared(cell))`. `cell.getval()` и
+`cell.setval(value)` читают и меняют текущее значение любого
 поддерживаемого типа. Закрывайте свою аренду через `cell.close()`.
 Вызовы на одном файловом дескрипторе последовательны. Отправка ждёт
 слот буфера или читателя. Доступны и кадровые `send`, `recv`, `get`, `set`.
@@ -38,11 +38,45 @@ UTF-8/WTF-8 с длиной), `Logical`, `Nullval`, `Undefinedval` и `Graph`.
 на точный экспорт Int32 любой VM. Отправьте `ref Message.Modref(cell)`.
 При приёме выберите этот вариант и прочитайте его поле `reference`.
 Адаптер загружает `styxmodref.dis` при обработке этого варианта.
-Пересоберите программы Limbo, вызывающие `sendvalue` или `recvvalue`,
+Пересоберите программы Limbo, вызывающие `sendval` или `recvval`,
 с обновлённым `styxnamed.m`, чтобы совпали сигнатуры типа `Message`.
 Кадровые методы и теги протокола сохраняют прежний контракт.
 
 [Styxfield](STYX-NATIVE-FIELDS.ru.md) публикует нативное поле Int32 Limbo для передачи через `Message.Modref`.
+
+## Байтовые кадры
+
+Байтовый кадр — это одно сообщение, закодированное в массив байтов.
+В Limbo [`Port.send`](styx-named-api/port_send.ru.md) принимает
+`array of byte`, а [`Port.recv`](styx-named-api/port_recv.ru.md)
+возвращает его. Первый байт текстового кадра — тег `Styxnamed->Text` (4),
+за ним идут байты текста. Например, кадр строки `"OK"` состоит из
+байтов `[4, 79, 75]`. Длину сообщения Styx передаёт отдельно.
+
+В прикладном коде Limbo обычно удобнее `sendval` и `recvval`.
+`sendval` сам кодирует и отправляет `Message`. `recvval` разбирает
+полученные байты и открывает аренды живых ссылок до возврата.
+
+```limbo
+# named и codec — инициализированные Styxnamed и Styxvalue.
+# Message импортирован из named. Один слот позволяет проверить обмен на одном порту.
+port := named->openbuffered("/demo", 1);
+port.sendval(ref Message.Data(codec->text("OK")));
+wire := port.recv();         # array of byte из байтов 4, 79, 75.
+port.send(wire);             # Вернуть те же байты в FIFO.
+decoded := port.recvval();   # Message.Data с типизированным текстом в поле val.
+port.close();
+```
+
+В обычном ActionScript [`vfs.chan(...).send/recv`](../../flashVM/doc/STYX_RPC_NAMED_CHANNEL.ru.md)
+уже работают со значениями. Байты видны при явном вызове
+[`vfs.packVal`](../../flashVM/doc/STYX_RPC_PACK_VAL.ru.md) и
+[`vfs.unpackVal`](../../flashVM/doc/STYX_RPC_UNPACK_VAL.ru.md) или
+когда RPC-метод прямо принимает или возвращает `array of byte`.
+Обычный файловый ввод-вывод тоже работает с байтами и передаёт их
+без тега сообщения Styxnamed.
+
+[Исполняемый пример с байтами и FIFO](../../lib/styxrpc/tests/flashvm/NAMED_BUFFER.ru.md)
 
 ## Содержимое графа
 
@@ -75,18 +109,18 @@ Object и разреженные Array с целой логической дли
 
 ## Справочник
 
-- Транспорт и аренды — [openbuffered](styx-named-api/openbuffered.ru.md), [sendvalue](styx-named-api/sendvalue.ru.md), [recvvalue](styx-named-api/recvvalue.ru.md), [sharevalue](styx-named-api/sharevalue.ru.md), [getvalue](styx-named-api/getvalue.ru.md), [setvalue](styx-named-api/setvalue.ru.md).
+- Транспорт и аренды — [openbuffered](styx-named-api/openbuffered.ru.md), [send](styx-named-api/port_send.ru.md), [recv](styx-named-api/port_recv.ru.md), [sendval](styx-named-api/sendval.ru.md), [recvval](styx-named-api/recvval.ru.md), [shareval](styx-named-api/shareval.ru.md), [getval](styx-named-api/getval.ru.md), [setval](styx-named-api/setval.ru.md).
 - Кодек — [init](styx-named-api/value_init.ru.md), [text](styx-named-api/text.ru.md), [encode](styx-named-api/encode.ru.md), [decode](styx-named-api/decode.ru.md), [inspect](styx-named-api/inspect.ru.md), [build](styx-named-api/build.ru.md).
 
 ## Смешанный граф с живыми слотами
 
-`Port.recvvalue()` возвращает `Message.Structure(snapshot, attachments)`
+`Port.recvval()` возвращает `Message.Structure(snapshot, attachments)`
 для нового смешанного сообщения. `snapshot` содержит переносимый граф со
 связями и заполнителями `Undefinedval`. Каждый `Attachment.Shared`
 или `Attachment.Modref` содержит массив ключей и отдельную живую ссылку.
 `NumericKey` выбирает индекс, `TextKey` выбирает именованный ключ.
 Читайте и пишите через приложенный `Cell`. Передайте то же сообщение
-через `Port.sendvalue()`, чтобы сохранить граф и ссылки при пересылке.
+через `Port.sendval()`, чтобы сохранить граф и ссылки при пересылке.
 Закрывайте каждую принятую аренду после последнего использования.
 [Точное сопоставление путей](../../lib/styxrpc/tests/flashvm/named-field_compound.b) ·
 [Формат](../../lib/styxrpc/reference/named_channel.ru.md#граф-с-живыми-слотами)

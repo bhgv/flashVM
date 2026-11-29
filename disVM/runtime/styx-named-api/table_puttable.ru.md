@@ -1,9 +1,9 @@
 # Table.puttable
 
-[English](table_puttable.md) · [Руководство](../STYX-NAMED-TABLE.ru.md) · [Объявление](../../module/styxnamed.m#L127) · [Реализация](../../limbo/styxnamed_table.b#L235)
+[English](table_puttable.md) · [Руководство](../STYX-NAMED-TABLE.ru.md) · [Объявление](../../module/styxnamed.m#L180) · [Реализация](../../limbo/styxnamed_table.b#L295)
 
 ```limbo
-puttable: fn(table: self ref Table, value: ref Table): ref Table;
+puttable: fn(table: self ref Table, source_table: ref Table): ref Table;
 ```
 
 Записать значение заимствованного живого пути и вернуть его дескриптор. При общей ячейке источник разрешается в той же ревизии, сохраняя связи графа. При разных ячейках используется копия поддерева.

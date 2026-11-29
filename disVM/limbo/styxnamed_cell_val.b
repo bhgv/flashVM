@@ -43,25 +43,25 @@ sampleroot(cell: ref Cell): (array of byte, array of byte)
 
 
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
-Cell.commit(cell: self ref Cell, revision, value: array of byte): int
+Cell.commit(cell: self ref Cell, revision, val: array of byte): int
 {
     if (len cell.frame != Token+1) {
         raise "revision commit requires a root cell";
     }
-    return commitroot(cell, revision, value);
+    return commitroot(cell, revision, val);
 }
 
 
 # EN: Submit a graph revision internally for a root or a member edit.
 # RU: Отправить ревизию графа при правке корня либо члена.
-commitroot(cell: ref Cell, revision, value: array of byte): int
+commitroot(cell: ref Cell, revision, val: array of byte): int
 {
-    if (!validrevision(revision) || !len value || len value > Maxframe) {
+    if (!validrevision(revision) || !len val || len val > Maxframe) {
         raise "invalid named cell commit";
     }
-    body := array[Revision+len value] of byte;
+    body := array[Revision+len val] of byte;
     body[0:] = revision;
-    body[Revision:] = value;
+    body[Revision:] = val;
     submit(cell.fd, Commitcell, body);
     reply := readframe(cell.fd, 1);
     if (len reply != 1 || int reply[0] > 1) {
@@ -72,7 +72,7 @@ commitroot(cell: ref Cell, revision, value: array of byte): int
 
 
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
-Cell.getvalue(cell: self ref Cell): ref Value
+Cell.getval(cell: self ref Cell): ref Value
 {
     v := codec();
     return v->decode(cell.get());
@@ -80,16 +80,16 @@ Cell.getvalue(cell: self ref Cell): ref Value
 
 
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
-Cell.setvalue(cell: self ref Cell, value: ref Value)
+Cell.setval(cell: self ref Cell, val: ref Value)
 {
     v := codec();
-    cell.set(v->encode(value));
+    cell.set(v->encode(val));
 }
 
 
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
-sharevalue(value: ref Value): ref Cell
+shareval(val: ref Value): ref Cell
 {
     v := codec();
-    return share(v->encode(value));
+    return share(v->encode(val));
 }

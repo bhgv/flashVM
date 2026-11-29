@@ -19,7 +19,7 @@ capturelocal: fn(path: string, writable: int): ref Cell;
 Вызов может ждать местного провайдера и выдаёт исключение при неверных
 параметрах, отсутствии парной службы, отказе в доступе или подмене
 экспорта во время открытия. Для пересылки передайте
-`ref Message.Modref(cell)` в [Port.sendvalue](../styx-named-api/sendvalue.ru.md).
+`ref Message.Modref(cell)` в [Port.sendval](../styx-named-api/sendval.ru.md).
 Выполняйте операции на ячейке последовательно и
 [закройте](close.ru.md) её после использования. Для экспорта FlashVM
 вызывайте [capture](capture.ru.md).

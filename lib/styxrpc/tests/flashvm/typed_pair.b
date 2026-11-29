@@ -21,9 +21,9 @@ include "named_movie_upload.b";
 # RU: Принять сообщение по значению и вернуть его типизированный ADT.
 readvalue(port: ref Port): ref Value
 {
-    pick m := port.recvvalue() {
+    pick m := port.recvval() {
     Data =>
-        return m.value;
+        return m.val;
     }
     raise "expected named data";
 }
@@ -33,7 +33,7 @@ readvalue(port: ref Port): ref Value
 # RU: Принять уже привязанную ячейку, переживающую следующую встречу.
 readcell(port: ref Port): ref Cell
 {
-    pick m := port.recvvalue() {
+    pick m := port.recvval() {
     Shared =>
         return m.cell;
     }
@@ -118,10 +118,10 @@ field(record: ref Node, name: string): ref Value
 # RU: Проверить скаляры, смену типа, автоматическое подключение и запись по ссылке.
 values(port: ref Port)
 {
-    port.sendvalue(ref Message.Data(ref Value.Numeric(-13.25)));
+    port.sendval(ref Message.Data(ref Value.Numeric(-13.25)));
     checknumber(readvalue(port), -26.5);
     payload := array[] of {byte 'A', byte 0, byte 'B'};
-    port.sendvalue(ref Message.Data(ref Value.Textual(payload)));
+    port.sendval(ref Message.Data(ref Value.Textual(payload)));
     checktext(readvalue(port), payload);
     pick flag := readvalue(port) {
     Logical =>
@@ -131,27 +131,27 @@ values(port: ref Port)
     * =>
         raise "expected Boolean";
     }
-    original := named->sharevalue(ref Value.Nullval(0));
-    pick n := original.getvalue() {
+    original := named->shareval(ref Value.Nullval(0));
+    pick n := original.getval() {
     Nullval =>
         ;
     * =>
         raise "typed cell lost its initial null";
     }
-    port.sendvalue(ref Message.Shared(original));
+    port.sendval(ref Message.Shared(original));
     alias := readcell(port);
-    checktext(alias.getvalue(), array of byte "changed");
-    alias.setvalue(ref Value.Undefinedval(0));
-    pick value := original.getvalue() {
+    checktext(alias.getval(), array of byte "changed");
+    alias.setval(ref Value.Undefinedval(0));
+    pick value := original.getval() {
     Undefinedval =>
         ;
     * =>
         raise "typed cell replacement did not reach first lease";
     }
     own := readcell(port);
-    checknumber(own.getvalue(), 41.0);
-    own.setvalue(ref Value.Numeric(42.25));
-    port.sendvalue(ref Message.Data(ref Value.Logical(1)));
+    checknumber(own.getval(), 41.0);
+    own.setval(ref Value.Numeric(42.25));
+    port.sendval(ref Message.Data(ref Value.Logical(1)));
     checknumber(readvalue(port), 42.25);
     own.close();
     alias.close();
@@ -171,7 +171,7 @@ graphs(port: ref Port)
     elements := array[] of {Slot(big 0, ref Value.Numeric(4.0))};
     graph := ref DataGraph(root, array[] of {ref Node(Styxvalue->Tablekind, big 0, members, slots, nil),
         ref Node(Styxvalue->Arraykind, big 3, nil, elements, nil)});
-    port.sendvalue(ref Message.Data(v->build(graph)));
+    port.sendval(ref Message.Data(v->build(graph)));
     checknumber(readvalue(port), 23.0);
     checknumber(readvalue(port), 77.0);
     back := readgraph(port);

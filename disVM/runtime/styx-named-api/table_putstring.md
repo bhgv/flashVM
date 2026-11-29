@@ -3,7 +3,7 @@
 [Русский](table_putstring.ru.md) · [Guide](../STYX-NAMED-TABLE.md) · [Declaration](../../module/styxnamed.m#L123) · [Implementation](../../limbo/styxnamed_table.b#L211)
 
 ```limbo
-putstring: fn(table: self ref Table, value: string): string;
+putstring: fn(table: self ref Table, val: string): string;
 ```
 
 Write a borrowed Limbo `string` as counted UTF-8 and return the argument after confirmation. This is the operation used for a `string` assigned to a selected member.

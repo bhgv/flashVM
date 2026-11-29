@@ -1,13 +1,13 @@
-# Port.sendvalue
+# Port.sendval
 
-[English](sendvalue.md) · [Руководство](../STYX-NAMED-VALUES.ru.md) · [Объявление](../../module/styxnamed.m) · [Реализация](../../limbo/styxnamed.b)
+[English](sendval.md) · [Руководство](../STYX-NAMED-VALUES.ru.md) · [Объявление](../../module/styxnamed.m#L74) · [Реализация](../../limbo/styxnamed.b#L419)
 
 ```limbo
-Port.sendvalue(message: ref Message)
+Port.sendval(message: ref Message)
 ```
 
 Отправляет одно типизированное сообщение по открытому каналу. Data кодируется до записи. Shared заимствует живую аренду Cell до допуска в очередь или передачи читателю. Intrefdata заимствует проверенный прежний дескриптор. Modref пересылает [ссылку на переменную модуля](../STYX-MODULE-REFS.ru.md) с исходной областью и режимом доступа. Держите ссылку открытой на время вызова. Вызов возвращается после передачи читателю либо допуска в [буфер](openbuffered.ru.md). Некорректные данные или сбой ввода-вывода дают исключение. Вызовы на канале последовательны.
 
 ```limbo
-port.sendvalue(ref Message.Data(codec->text("ready")));
+port.sendval(ref Message.Data(codec->text("ready")));
 ```

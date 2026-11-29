@@ -13,12 +13,12 @@ pathrefexchange(port: ref Port)
     }, nil);
     model := ref Node(Styxvalue->Objectkind, big 0,
         array[] of {Styxvalue->Field("items", ref Value.Link(1))}, nil, nil);
-    root := named->sharevalue(v->build(ref DataGraph(ref Value.Link(0), array[] of {model, leaf})));
+    root := named->shareval(v->build(ref DataGraph(ref Value.Link(0), array[] of {model, leaf})));
     port.send(root.payload());
     port.send(v->encode(ref Value.Numeric(real 1)));
     descriptor := port.recv(); # Attach before the next operation releases the transfer pin.
     chosen := named->adopt(descriptor);
-    checkmixednumber(chosen.getvalue(), real 22);
+    checkmixednumber(chosen.getval(), real 22);
     cell := root.view();
     if (int cell["items"][1] != 22) {
         raise "indexed view did not read the FlashVM path";
@@ -31,28 +31,28 @@ pathrefexchange(port: ref Port)
     items := array[2] of ref Field;
     items[0] = ref Field.Shared(chosen);
     items[1] = ref Field.Shared(growth);
-    port.sendvalue(ref Message.Mixed(items));
+    port.sendval(ref Message.Mixed(items));
     if (!equal(port.recv(), v->encode(v->text("from Limbo,undefined")))) {
         raise "FlashVM did not see Limbo's selected value and hole";
     }
     if (!equal(port.recv(), descriptor) || !equal(chosen.get(), v->encode(v->text("from Flash")))) {
         raise "forwarding or writing a projected slot differed";
     }
-    checkmixednumber(growth.getvalue(), real 77);
+    checkmixednumber(growth.getval(), real 77);
     (snap, outer) := container(port.recv());
     inner := linkednode(snap, outer.slots[0].value);
     if (!equal(v->encode(inner.slots[0].value), v->encode(v->text("from Flash")))) {
         raise "snapshot did not sample the projected slot";
     }
     slotnumber(inner, big 1, real 77);
-    checkreturnedpaths(port.recvvalue(), chosen, growth);
+    checkreturnedpaths(port.recvval(), chosen, growth);
     port.send(chosen.payload());
     if (!equal(port.recv(), v->encode(v->text("99,from Flash,77")))) {
         raise "replacing the AS root binding reached the shared member";
     }
     replacement := ref Node(Styxvalue->Arraykind, big 1, nil,
         array[] of {Styxvalue->Slot(big 0, ref Value.Numeric(real 40))}, nil);
-    chosen.setvalue(v->build(ref DataGraph(ref Value.Link(0), array[] of {replacement})));
+    chosen.setval(v->build(ref DataGraph(ref Value.Link(0), array[] of {replacement})));
     port.send(v->encode(ref Value.Logical(1)));
     checkmixednumber(v->decode(port.recv()), real 41);
     (sample, readback) := container(chosen.get());
@@ -75,7 +75,7 @@ checkreturnedpaths(message: ref Message, first, second: ref Cell)
         if (len mixed.items == 3) {
             pick copied := mixed.items[0] {
             Data =>
-                checkmixednumber(copied.value, real 73);
+                checkmixednumber(copied.val, real 73);
             * =>
                 raise "expected a copied mixed field";
             }

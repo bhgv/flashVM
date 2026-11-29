@@ -12,7 +12,7 @@ typedpathexchange(port: ref Port)
     hybrid := ref Node(Styxvalue->Tablekind, big 0,
         array[] of {Styxvalue->Field("2", v->text("named"))},
         array[] of {Styxvalue->Slot(big 2, ref Value.Numeric(real 7))}, nil);
-    root := named->sharevalue(v->build(ref DataGraph(ref Value.Link(0), array[] of {object, hybrid})));
+    root := named->shareval(v->build(ref DataGraph(ref Value.Link(0), array[] of {object, hybrid})));
     cell := root.view();
     root.close();
 
@@ -26,12 +26,12 @@ typedpathexchange(port: ref Port)
     entries := array[2] of ref Field;
     entries[0] = ref Field.Shared(numeric);
     entries[1] = ref Field.Shared(name);
-    port.sendvalue(ref Message.Mixed(entries));
+    port.sendval(ref Message.Mixed(entries));
 
     if (!equal(port.recv(), v->encode(v->text("7,named")))) {
         raise "FlashVM merged two key domains on a read";
     }
-    forwarded := port.recvvalue();
+    forwarded := port.recvval();
     pick pair := forwarded {
     Mixed =>
         if (len pair.items != 2) {
@@ -42,7 +42,7 @@ typedpathexchange(port: ref Port)
     * =>
         raise "FlashVM lost the mixed typed descriptor";
     }
-    checkmixednumber(numeric.getvalue(), real 19);
+    checkmixednumber(numeric.getval(), real 19);
     if (!equal(name.get(), v->encode(v->text("updated")))) {
         raise "FlashVM wrote a typed name into the wrong slot";
     }
@@ -59,7 +59,7 @@ typedpathexchange(port: ref Port)
     selected := numeric.view();
     selected.putint(29);
     selected.close();
-    name.setvalue(v->text("Limbo"));
+    name.setval(v->text("Limbo"));
     port.send(v->encode(ref Value.Logical(1)));
     if (!equal(port.recv(), v->encode(v->text("29,Limbo,99")))) {
         raise "FlashVM did not see revised aliases after local root reassignment";

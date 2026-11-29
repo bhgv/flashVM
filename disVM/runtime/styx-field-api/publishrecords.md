@@ -24,7 +24,7 @@ Row: adt { amount: int; };
 entry := ref Row(7);
 items := array[] of {entry, entry};
 group := fields->publishrecords("/mounted/demo.dis/.var/rows", 1, items);
-port.sendvalue(group.message); # Both row indices share the same original entry.
+port.sendval(group.message); # Both row indices share the same original entry.
 proof := port.recv();         # The reader confirms its last write.
 group.close();
 ```

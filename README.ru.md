@@ -12,7 +12,9 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки: **0.1850**. [English](README.md).
+Версия разработки: **0.1851**. [English](README.md).
+
+[v0.1851](flashVM/doc/ROADMAP.md) вводит имена `sendval` и `recvval` для типизированных вызовов Styxnamed. [Как работать с байтами в Limbo и AS](disVM/runtime/STYX-NAMED-VALUES.ru.md#байтовые-кадры)
 
 [v0.1850](flashVM/doc/ROADMAP.md) добавляет буфер именованным портам StyxRPC с живыми ссылками. [Примеры FlashVM, Limbo и SDK](lib/styxrpc/tests/flashvm/NAMED_BUFFER.ru.md)
 

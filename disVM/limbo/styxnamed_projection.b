@@ -22,14 +22,14 @@ project(message: ref Message): ref Table
     pick item := message {
     Data =>
         v := codec();
-        pick snapshot := item.value {
+        pick snapshot := item.val {
         Graph =>
             graph := v->inspect(snapshot.bytes);
             if (graph != nil) {
                 return ref Table(nil, nil, ref Projection(nil, graph, nil, 0, 0));
             }
         }
-        copy := v->decode(v->encode(item.value));
+        copy := v->decode(v->encode(item.val));
         return ref Table(nil, nil, ref Projection(copy, nil, nil, 0, 0));
     Shared =>
         if (item.cell == nil) {
@@ -76,24 +76,24 @@ sameprojectkey(node: ref Node, left, right: ref Tablekey): int
 projectplaceholder(node: ref Node, key: ref Tablekey): int
 {
     index := tableindex(node, key);
-    value: ref Value;
+    val: ref Value;
     if (index >= big 0) {
         for (i := 0; i < len node.slots; ++i) {
             if (node.slots[i].key == index) {
-                value = node.slots[i].value;
+                val = node.slots[i].value;
                 break;
             }
         }
     } else {
         for (i := 0; i < len node.fields; ++i) {
             if (node.fields[i].name == key.name) {
-                value = node.fields[i].value;
+                val = node.fields[i].value;
                 break;
             }
         }
     }
-    if (value != nil && !tableprotected(node, key.name, index)) {
-        pick item := value {
+    if (val != nil && !tableprotected(node, key.name, index)) {
+        pick item := val {
         Undefinedval =>
             return 1;
         }
@@ -148,9 +148,9 @@ projectslot(shape: ref Projection, keys: array of ref Tablekey): (ref Attachment
     if (shape.graph == nil) {
         return (shape.slots[0].attachment, 0);
     }
-    value := shape.graph.root;
+    val := shape.graph.root;
     for (i := 0; i < len keys; ++i) {
-        node := pathnode(shape.graph, value);
+        node := pathnode(shape.graph, val);
         key := keys[i];
         for (j := 0; j < len shape.slots; ++j) {
             slot := shape.slots[j];
@@ -158,7 +158,7 @@ projectslot(shape: ref Projection, keys: array of ref Tablekey): (ref Attachment
                 return (slot.attachment, i+1);
             }
         }
-        value = readslot(node, key.name, tableindex(node, key));
+        val = readslot(node, key.name, tableindex(node, key));
     }
     return (nil, 0);
 }
@@ -213,7 +213,7 @@ projectionroute(table: ref Table): (ref Table, ref Styxmodref->Cell)
 
 # EN: Read a copied projection subtree or its portable scalar.
 # RU: Прочитать скопированное поддерево проекции или его переносимый скаляр.
-projectionvalue(table: ref Table): ref Value
+projectionval(table: ref Table): ref Value
 {
     v := codec();
     graph := table.projection.graph;
@@ -225,7 +225,7 @@ projectionvalue(table: ref Table): ref Value
         }
         return v->decode(v->encode(selected));
     }
-    return tablevalue(v, v->encode(table.projection.snapshot), table.keys);
+    return tableval(v, v->encode(table.projection.snapshot), table.keys);
 }
 
 
@@ -240,7 +240,7 @@ boxexport(source: ref Styxmodref->Cell): ref Value
     Styxmodref->Int =>
         return ref Value.Numeric(real cell.read());
     Styxmodref->Big =>
-        return bigvalue(cell.readbig());
+        return bigval(cell.readbig());
     Styxmodref->String =>
         text := cell.readstring();
         if (text == nil) {
@@ -254,7 +254,7 @@ boxexport(source: ref Styxmodref->Cell): ref Value
 
 # EN: Keep large signed integers exact in a boxed or ordinary shared Table slot.
 # RU: Сохранить широкие знаковые целые точно в упакованном или общем слоте Table.
-bigvalue(number: big): ref Value
+bigval(number: big): ref Value
 {
     if (number >= big -9007199254740991 && number <= big 9007199254740991) {
         return ref Value.Numeric(real number);
@@ -265,12 +265,12 @@ bigvalue(number: big): ref Value
 
 # EN: Convert an exact Number or a canonical decimal string to a signed big.
 # RU: Преобразовать точное число или каноническую десятичную строку в знаковый big.
-valuebig(value: ref Value): big
+valbig(val: ref Value): big
 {
-    if (value == nil) {
+    if (val == nil) {
         raise "missing Styxnamed Table big value";
     }
-    pick scalar := value {
+    pick scalar := val {
     Numeric =>
         number := scalar.value;
         if (number >= real -9223372036854775808.0 && number < real 9223372036854775808.0) {
@@ -292,17 +292,17 @@ valuebig(value: ref Value): big
 
 # EN: Replace a boxed live scalar using the original descriptor's kind and mode.
 # RU: Заменить упакованный живой скаляр с типом и режимом исходного дескриптора.
-writeexport(target: ref Styxmodref->Cell, value: ref Value)
+writeexport(target: ref Styxmodref->Cell, val: ref Value)
 {
     refs := refcodec();
     Cell: import refs;
     cell: ref Cell = target;
-    if (value == nil) {
+    if (val == nil) {
         raise "missing Styxnamed projection value";
     }
     case cell.kind {
     Styxmodref->Int =>
-        pick integer := value {
+        pick integer := val {
         Numeric =>
             number := integer.value;
             if (number >= Minint && number <= Maxint && real int number == number) {
@@ -311,10 +311,10 @@ writeexport(target: ref Styxmodref->Cell, value: ref Value)
             }
         }
     Styxmodref->Big =>
-        cell.writebig(valuebig(value));
+        cell.writebig(valbig(val));
         return;
     Styxmodref->String =>
-        pick text := value {
+        pick text := val {
         Textual =>
             cell.writestring(pathname(text.bytes));
             return;

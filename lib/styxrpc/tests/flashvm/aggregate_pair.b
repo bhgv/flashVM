@@ -83,7 +83,7 @@ checkshared()
             Slot(big 0, v->text("-9223372036854775808"))
         }, nil)
     }));
-    original := named->sharevalue(payload);
+    original := named->shareval(payload);
     seed := v->build(ref DataGraph(ref Value.Link(0), array[] of {
         ref Node(Styxvalue->Arraykind, big 1, nil, array[] of {
             Slot(big 0, ref Value.Undefinedval(0))
@@ -151,10 +151,10 @@ init()
     owner.profile.detail = ref Details(23, replacement, nil);
     start("aggregate.swf");
     port := named->open("/aggregate-rpc");
-    port.sendvalue(record.message);
-    port.sendvalue(strings.message);
-    port.sendvalue(ints.message);
-    port.sendvalue(bigs.message);
+    port.sendval(record.message);
+    port.sendval(strings.message);
+    port.sendval(ints.message);
+    port.sendval(bigs.message);
     proof := port.recv();
     if (len proof < 2 || int proof[0] != Styxnamed->Text) {
         raise "missing aggregate proof";
@@ -192,7 +192,7 @@ init()
         raise "native row aliases do not select the same leaf";
     }
     view.close();
-    port.sendvalue(grid.message);
+    port.sendval(grid.message);
     board := port.recv();
     if (len board < 2 || int board[0] != Styxnamed->Text || string board[1:] != "4,32,61,112,71,named,18,null" ||
         entry.offset != 61 || entry.values[0] != big 112 || another.offset != 18) {

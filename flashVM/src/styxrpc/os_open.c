@@ -181,7 +181,7 @@ FVM_Result fvm_styxrpc_os_install(FVM_StyxRpcMovies *movies)
     }
     if (status == FVM_OK)
     {
-        status = fvm_styxrpc_value_members(context, vfs.object, movies);
+        status = fvm_styxrpc_val_members(context, vfs.object, movies);
     }
     if (status == FVM_OK && movies->named)
     {

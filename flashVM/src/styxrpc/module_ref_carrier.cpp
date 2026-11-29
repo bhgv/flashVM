@@ -98,7 +98,7 @@ FVM_Result new_table(FVM_Context *context, FVM_Object *, unsigned argc, const FV
 
 /* [GC:] EN: Pack one copied value, resolving live members while sampling the graph.
  * RU: Упаковать значение по копии, прочитав живые члены при создании снимка. */
-FVM_Result pack_value(FVM_Context *context, FVM_Object *, unsigned argc, const FVM_Value *args,
+FVM_Result pack_val(FVM_Context *context, FVM_Object *, unsigned argc, const FVM_Value *args,
     FVM_Value *out, void *state)
 {
     if (argc != 1 || fvm_is_variable_ref(args))
@@ -122,7 +122,7 @@ FVM_Result pack_value(FVM_Context *context, FVM_Object *, unsigned argc, const F
 
 /* [GC:] EN: Unpack one dense byte Array into a new independently owned value graph.
  * RU: Разобрать плотный Array байтов в новый граф значения с независимым владением. */
-FVM_Result unpack_value(FVM_Context *context, FVM_Object *, unsigned argc, const FVM_Value *args,
+FVM_Result unpack_val(FVM_Context *context, FVM_Object *, unsigned argc, const FVM_Value *args,
     FVM_Value *out, void *state)
 {
     if (argc != 1)
@@ -271,10 +271,10 @@ extern "C" FVM_Result fvm_styxrpc_module_ref_carrier(FVM_Context *context, FVM_O
 
 
 /* [GC:] EN/RU: See session_methods.h. / См. session_methods.h. */
-extern "C" FVM_Result fvm_styxrpc_value_members(FVM_Context *context, FVM_Object *object, FVM_StyxRpcMovies *movies)
+extern "C" FVM_Result fvm_styxrpc_val_members(FVM_Context *context, FVM_Object *object, FVM_StyxRpcMovies *movies)
 {
-    static const char *const names[] = {"newTable", "packValue", "unpackValue"};
-    static const FVM_NativeFunction methods[] = {new_table, pack_value, unpack_value};
+    static const char *const names[] = {"newTable", "packVal", "unpackVal"};
+    static const FVM_NativeFunction methods[] = {new_table, pack_val, unpack_val};
     FVM_Result status = FVM_OK;
     for (size_t i = 0; status == FVM_OK && i < sizeof methods / sizeof methods[0]; ++i)
     {

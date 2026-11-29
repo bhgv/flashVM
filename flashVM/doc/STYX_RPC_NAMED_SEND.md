@@ -1,4 +1,4 @@
-# Named channel send(value [, flags])
+# Named channel send(val [, flags])
 
 [Русский](STYX_RPC_NAMED_SEND.ru.md) · [vfs.chan](STYX_RPC_NAMED_CHANNEL.md) · [Code](../src/styxrpc/session_named_values.cpp)
 
@@ -23,7 +23,7 @@ var sent = port.send(payload); // Copy "label" and the arrays. Keep state live.
 var copied = port.send(payload, channel.COPY); // Copy the current state too.
 ```
 
-`port.send(value)` returns `undefined` once a reader accepts the message
+`port.send(val)` returns `undefined` once a reader accepts the message
 or a free slot in a [buffered port](STYX_RPC_NAMED_CHANNEL.md) takes it.
 A full buffer waits for a consumer. The queue owns any accepted shared
 cell leases until their handoff to a reading fid or final port close. An ordinary variable supplies its current

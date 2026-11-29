@@ -17,7 +17,7 @@ Styxnamed: module
     {
         pick {
         Data =>
-            value: ref Styxvalue->Value; # Scalar or graph by value.
+            val: ref Styxvalue->Value; # Scalar or graph by value.
         Shared =>
             cell: ref Cell; # Attached live lease.
         Intrefdata =>
@@ -47,7 +47,7 @@ Styxnamed: module
     {
         pick {
         Data =>
-            value: ref Styxvalue->Value; # Independent copy.
+            val: ref Styxvalue->Value; # Independent copy.
         Shared =>
             cell: ref Cell; # Live named cell.
         }
@@ -67,11 +67,11 @@ Styxnamed: module
 
         # EN: Wait for a typed value or attach a received cell before returning.
         # RU: Дождаться значения или привязать принятую ячейку перед возвратом.
-        recvvalue: fn(port: self ref Port): ref Message;
+        recvval: fn(port: self ref Port): ref Message;
 
         # EN: Send a typed value or an existing cell to this port, waiting for acceptance.
         # RU: Отправить значение или существующую ячейку в порт и дождаться подтверждения.
-        sendvalue: fn(port: self ref Port, message: ref Message);
+        sendval: fn(port: self ref Port, message: ref Message);
 
         # EN: Drop this participant. Repeated close is harmless.
         # RU: Освободить участника. Повторное закрытие безопасно.
@@ -125,11 +125,11 @@ Styxnamed: module
 
         # EN: Read the selected value or graph as owned data.
         # RU: Прочитать выбранное значение или граф во владение.
-        value: fn(table: self ref Table): ref Styxvalue->Value;
+        val: fn(table: self ref Table): ref Styxvalue->Value;
 
         # EN: Write one boxed value with a revision check.
         # RU: Записать упакованное значение с проверкой ревизии.
-        putvalue: fn(table: self ref Table, value: ref Styxvalue->Value);
+        putval: fn(table: self ref Table, val: ref Styxvalue->Value);
 
         # EN: Protect the selected existing own key in a local hybrid Table.
         # RU: Защитить выбранный существующий собственный ключ локального Table.
@@ -161,23 +161,23 @@ Styxnamed: module
 
         # EN: Write an Int32 and return it.
         # RU: Записать Int32 и вернуть его.
-        putint: fn(table: self ref Table, value: int): int;
+        putint: fn(table: self ref Table, val: int): int;
 
         # EN: Write a signed big and return it.
         # RU: Записать знаковый big и вернуть его.
-        putbig: fn(table: self ref Table, value: big): big;
+        putbig: fn(table: self ref Table, val: big): big;
 
         # EN: Write a binary64 Number and return it.
         # RU: Записать binary64 и вернуть его.
-        putreal: fn(table: self ref Table, value: real): real;
+        putreal: fn(table: self ref Table, val: real): real;
 
         # EN: Write a counted UTF-8 string and return it.
         # RU: Записать строку UTF-8 с длиной и вернуть её.
-        putstring: fn(table: self ref Table, value: string): string;
+        putstring: fn(table: self ref Table, val: string): string;
 
         # EN: Store a same-cell link or an independent snapshot.
         # RU: Сохранить ссылку внутри ячейки или независимый снимок.
-        puttable: fn(table: self ref Table, value: ref Table): ref Table;
+        puttable: fn(table: self ref Table, source_table: ref Table): ref Table;
 
         # EN: Retire the lease shared by this family of views.
         # RU: Закрыть общую аренду этой группы представлений.
@@ -195,7 +195,7 @@ Styxnamed: module
 
         # EN: Replace the value with a complete tagged frame.
         # RU: Заменить значение полным кадром с тегом.
-        set: fn(cell: self ref Cell, value: array of byte);
+        set: fn(cell: self ref Cell, val: array of byte);
 
         # EN: Get the current revision and complete value in one server operation.
         # RU: Получить текущую ревизию и полное значение одной командой сервера.
@@ -203,15 +203,15 @@ Styxnamed: module
 
         # EN: Replace value only at revision. Return one for applied, zero for conflict.
         # RU: Заменить значение только при revision. Единица при записи, ноль при конфликте.
-        commit: fn(cell: self ref Cell, revision, value: array of byte): int;
+        commit: fn(cell: self ref Cell, revision, val: array of byte): int;
 
         # EN: Read and decode the shared value, preserving counted text.
         # RU: Прочитать и декодировать общее значение, сохраняя длину текста.
-        getvalue: fn(cell: self ref Cell): ref Styxvalue->Value;
+        getval: fn(cell: self ref Cell): ref Styxvalue->Value;
 
         # EN: Encode and atomically replace the cell value.
         # RU: Закодировать и атомарно заменить значение ячейки.
-        setvalue: fn(cell: self ref Cell, value: ref Styxvalue->Value);
+        setval: fn(cell: self ref Cell, val: ref Styxvalue->Value);
 
         # EN: Open an independent lease for keys relative to this cell.
         # RU: Открыть отдельную аренду ключей относительно этой ячейки.
@@ -252,11 +252,11 @@ Styxnamed: module
 
     # EN: Create one shared value cell. The returned Cell is its first lease.
     # RU: Создать общую ячейку значения. Возвращаемый Cell — её первая аренда.
-    share: fn(value: array of byte): ref Cell;
+    share: fn(val: array of byte): ref Cell;
 
     # EN: Create a shared cell from a typed value and return its first lease.
     # RU: Создать общую ячейку из типизированного значения и вернуть первую аренду.
-    sharevalue: fn(value: ref Styxvalue->Value): ref Cell;
+    shareval: fn(val: ref Styxvalue->Value): ref Cell;
 
     # EN: Load Sys and initialize the typed codec if available.
     # RU: Загрузить Sys и инициализировать типизированный кодек, если он доступен.

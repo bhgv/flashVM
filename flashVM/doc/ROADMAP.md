@@ -1,5 +1,19 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1851 — Styxnamed val API
+
+Limbo uses `sendval`, `recvval`, `shareval`, `getval`, `setval`, `Table.val`
+and `Table.putval`. The copied payload in a `Message.Data` or `Field.Data`
+is `val`. The ActionScript byte-array helpers are `vfs.packVal` and
+`vfs.unpackVal`. Rebuild Limbo clients with the updated declarations.
+
+В Limbo используются `sendval`, `recvval`, `shareval`, `getval`, `setval`,
+`Table.val` и `Table.putval`. Копия в `Message.Data` или `Field.Data`
+лежит в поле `val`. В ActionScript явное преобразование байтов выполняют
+`vfs.packVal` и `vfs.unpackVal`. Пересоберите клиенты Limbo с новым объявлением.
+
+[Byte frames](../../disVM/runtime/STYX-NAMED-VALUES.md#byte-frames) · [Байтовые кадры](../../disVM/runtime/STYX-NAMED-VALUES.ru.md#байтовые-кадры)
+
 ## v0.1850 — Named FIFO lease handoff
 
 FlashVM, Limbo and the C SDK can enroll in the same named port with one

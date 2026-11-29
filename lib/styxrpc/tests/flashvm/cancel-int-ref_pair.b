@@ -84,7 +84,7 @@ init()
     start("cancel-int-ref.swf");
     for (stage := 0; stage <= 5; ++stage) {
         port := named->open("/int-ref-" + string stage);
-        port.sendvalue(ref Message.Modref(cell));
+        port.sendval(ref Message.Modref(cell));
         port.close();
     }
     began := sys->millisec();

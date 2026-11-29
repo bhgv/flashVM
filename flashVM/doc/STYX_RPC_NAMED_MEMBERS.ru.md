@@ -163,6 +163,7 @@ var deleted = delete q[0]; // Оставляем пропуск без умен�
 и копирование графа.
 
 [Протокол общей ячейки](../../lib/styxrpc/reference/named_cell.ru.md) · [Ревизии в API Limbo](../../disVM/runtime/styx-named-api/sample.ru.md)
+Локальный гибридный Table создаётся через [vfs.newTable](STYX_RPC_NEW_TABLE.ru.md). [vfs.packVal](STYX_RPC_PACK_VAL.ru.md) и [vfs.unpackVal](STYX_RPC_UNPACK_VAL.ru.md) используют этот граф для прямого вызова с байтовыми аргументами и результатами.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -177,5 +178,3 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_table_get_index` | function | [include/flashvm/table.h:30](../include/flashvm/table.h#L30) |
 | `fvm_table_set_index` | function | [include/flashvm/table.h:24](../include/flashvm/table.h#L24) |
 <!-- source-links:end -->
-
-Локальный гибридный Table создаётся через [vfs.newTable](STYX_RPC_NEW_TABLE.ru.md). [vfs.packValue](STYX_RPC_PACK_VALUE.ru.md) и [vfs.unpackValue](STYX_RPC_UNPACK_VALUE.ru.md) используют этот граф для прямого вызова с байтовыми аргументами и результатами.

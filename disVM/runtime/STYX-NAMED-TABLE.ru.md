@@ -28,8 +28,8 @@ cell.close();             # Закрыть общую аренду cell и entry
 ```
 
 `real entry` и `string entry` читают соответствующие скаляры. Когда тип
-заранее неизвестен, `entry.value()` выдаёт собственное значение или
-снимок выбранного поддерева. `entry.putvalue(value)` принимает значение
+заранее неизвестен, `entry.val()` выдаёт собственное значение или
+снимок выбранного поддерева. `entry.putval(value)` принимает значение
 с тегом, в том числе переносимый граф. Прямое присваивание выбранному
 элементу принимает `int`, `real`, `string` или другой путь Table.
 Источник в той же ячейке добавляет ребро к выбранному узлу и может
@@ -46,16 +46,16 @@ cell.close();             # Закрыть общую аренду cell и entry
 # Cell, Table и Message импортированы из загруженного модуля Styxnamed.
 numeric := ref cell.items[2];           # Захватить числовой индекс 2.
 textual := cell.items["2"].capture();   # Захватить строковый ключ "2".
-port.sendvalue(ref Message.Shared(numeric));
-port.sendvalue(ref Message.Shared(textual));
+port.sendval(ref Message.Shared(numeric));
+port.sendval(ref Message.Shared(textual));
 numeric.close();
 textual.close();
 ```
 
 В примере `items` содержит гибридную таблицу. Два ключа выбирают разные
 записи в обеих ВМ. Чтобы передать снимок, упакуйте
-`cell.items[2].value()` в `Message.Data`. У принятой `Cell` вызовы
-`getvalue()`, `setvalue()`, `view()` и `payload()` сохраняют типы
+`cell.items[2].val()` в `Message.Data`. У принятой `Cell` вызовы
+`getval()`, `setval()`, `view()` и `payload()` сохраняют типы
 ключей. [Table.capture](styx-named-api/table_capture.ru.md)
 
 ## Ключи
@@ -101,7 +101,7 @@ textual.close();
 а [AS пишет по ссылкам и пересылает их обратно](../../lib/styxrpc/tests/flashvm/named_typed_paths.as).
 
 Тест собирает вложенный граф через [Styxvalue.Node и DataGraph](../module/styxvalue.m#L43).
-Вызовы [Styxnamed.Port.sendvalue и recvvalue](../module/styxnamed.m#L40)
+Вызовы [Styxnamed.Port.sendval и recvval](../module/styxnamed.m#L40)
 с [Message.Mixed и Field.Shared](../module/styxnamed.m#L14) передают обе ссылки
 одним пакетом. FlashVM меняет числовую и строковую записи и пересылает обе
 ссылки. Limbo проверяет пути, копию Array и замену корневой привязки в AS.
@@ -114,4 +114,4 @@ textual.close();
 
 ## Справочник
 
-[`Cell.view`](styx-named-api/view.ru.md) · [`Table.selectname`](styx-named-api/table_selectname.ru.md) · [`Table.selectindex`](styx-named-api/table_selectindex.ru.md) · [`Table.selectbig`](styx-named-api/table_selectbig.ru.md) · [`Table.capture`](styx-named-api/table_capture.ru.md) · [`Table.value`](styx-named-api/table_value.ru.md) · [`Table.putvalue`](styx-named-api/table_putvalue.ru.md) · [`Table.asint`](styx-named-api/table_asint.ru.md) · [`Table.asreal`](styx-named-api/table_asreal.ru.md) · [`Table.asstring`](styx-named-api/table_asstring.ru.md) · [`Table.putint`](styx-named-api/table_putint.ru.md) · [`Table.putreal`](styx-named-api/table_putreal.ru.md) · [`Table.putstring`](styx-named-api/table_putstring.ru.md) · [`Table.puttable`](styx-named-api/table_puttable.ru.md) · [`Table.close`](styx-named-api/table_close.ru.md)
+[`Cell.view`](styx-named-api/view.ru.md) · [`Table.selectname`](styx-named-api/table_selectname.ru.md) · [`Table.selectindex`](styx-named-api/table_selectindex.ru.md) · [`Table.selectbig`](styx-named-api/table_selectbig.ru.md) · [`Table.capture`](styx-named-api/table_capture.ru.md) · [`Table.val`](styx-named-api/table_val.ru.md) · [`Table.putval`](styx-named-api/table_putval.ru.md) · [`Table.asint`](styx-named-api/table_asint.ru.md) · [`Table.asreal`](styx-named-api/table_asreal.ru.md) · [`Table.asstring`](styx-named-api/table_asstring.ru.md) · [`Table.putint`](styx-named-api/table_putint.ru.md) · [`Table.putreal`](styx-named-api/table_putreal.ru.md) · [`Table.putstring`](styx-named-api/table_putstring.ru.md) · [`Table.puttable`](styx-named-api/table_puttable.ru.md) · [`Table.close`](styx-named-api/table_close.ru.md)

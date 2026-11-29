@@ -25,17 +25,17 @@ reachable elements survive closing the channel.
 The matching Limbo declaration is `Styxnamed->Message.Mixed`. The
 `items` Array contains `Styxnamed->Field.Data` and
 `Styxnamed->Field.Shared` values. The latter exposes a `Cell` with
-`getvalue()`, `setvalue()` and `close()`. In the example below,
+`getval()`, `setval()` and `close()`. In the example below,
 `port` is already open and the sender sends the three elements above.
 
 ```limbo
 values := load Styxvalue Styxvalue->PATH;
 values->init();
-pick m := port.recvvalue() {
+pick m := port.recvval() {
 Mixed =>
     pick field := m.items[2] {
     Shared =>
-        field.cell.setvalue(values->text("edited"));
+        field.cell.setval(values->text("edited"));
     }
 }
 ```

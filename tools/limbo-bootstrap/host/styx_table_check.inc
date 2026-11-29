@@ -133,7 +133,7 @@ static Ok styxstore(Node *target, Node *left, Node *right)
         return styxcall(target, left, name, right);
     }
     Ok result = {0, 0};
-    nerror(target, "Styxnamed Table assignment requires int, big, real, string or Table; use putvalue for a boxed value");
+    nerror(target, "Styxnamed Table assignment requires int, big, real, string or Table; use putval for a boxed value");
     target->ty = terror;
     return result;
 }

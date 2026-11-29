@@ -22,7 +22,7 @@ forward player, including its name reservations and cell leases.
 | Method | Effect |
 | --- | --- |
 | [`recv()`](STYX_RPC_NAMED_RECV.md) | Takes the oldest queued message or waits for a writer. |
-| [`send(value [, flags])`](STYX_RPC_NAMED_SEND.md) | Waits for a free buffer slot or a matching reader. |
+| [`send(val [, flags])`](STYX_RPC_NAMED_SEND.md) | Waits for a free buffer slot or a matching reader. |
 | [`delete()`](STYX_RPC_NAMED_DELETE.md) | Releases this participant. |
 
 The last release discards unread messages, releases their cell leases and removes the exact VFS binding. GC of an unreachable object

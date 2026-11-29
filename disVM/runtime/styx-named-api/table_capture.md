@@ -19,13 +19,13 @@ it with [Cell.close](../../module/styxnamed.m#L177).
 | Closed source, invalid path encoding or failed attachment | A Limbo exception. |
 
 Paths allow up to 32 keys and 65,536 bytes including the token and tag.
-Read the current value with [Cell.getvalue](getvalue.md). Mutate the
-shared entry with [Cell.setvalue](setvalue.md). Serialize operations on
+Read the current value with [Cell.getval](getval.md). Mutate the
+shared entry with [Cell.setval](setval.md). Serialize operations on
 a single lease.
 
 ```limbo
 entry := ref cell.items[2]; # Hosted syntax for cell.items[2].capture().
-port.sendvalue(ref Message.Shared(entry));
+port.sendval(ref Message.Shared(entry));
 entry.close();
 ```
 

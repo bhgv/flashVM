@@ -28,9 +28,9 @@ cell.close();             # Close the lease shared by cell and entry.
 ```
 
 An explicit `real entry` or `string entry` reads the corresponding
-scalar. Use `entry.value()` for owned data when its type is dynamic.
+scalar. Use `entry.val()` for owned data when its type is dynamic.
 The result may be a scalar or a snapshot of the selected subtree.
-`entry.putvalue(value)` accepts ordinary tagged values, including a
+`entry.putval(value)` accepts ordinary tagged values, including a
 portable graph. Direct assignment to a selected entry accepts `int`,
 `real`, `string`, or another Table view. A source on the same cell
 adds an edge to the selected node, preserving aliases and cycles.
@@ -47,16 +47,16 @@ root. A capture can outlive the Table used to create it.
 # Cell, Table and Message are imported from the loaded Styxnamed module.
 numeric := ref cell.items[2];           # Capture numeric index 2.
 textual := cell.items["2"].capture();   # Capture the name "2".
-port.sendvalue(ref Message.Shared(numeric));
-port.sendvalue(ref Message.Shared(textual));
+port.sendval(ref Message.Shared(numeric));
+port.sendval(ref Message.Shared(textual));
 numeric.close();
 textual.close();
 ```
 
 This example assumes `items` contains a hybrid table. Its two keys address
-separate entries in both VMs. Pass `cell.items[2].value()` in
+separate entries in both VMs. Pass `cell.items[2].val()` in
 `Message.Data` to send a snapshot. A received `Cell` exposes
-`getvalue()`, `setvalue()`, `view()` and `payload()` with the same
+`getval()`, `setval()`, `view()` and `payload()` with the same
 saved key types. [Table.capture](styx-named-api/table_capture.md)
 
 ## Keys
@@ -102,7 +102,7 @@ The typed round trip shows [capture and validation in Limbo](../../lib/styxrpc/t
 and [live edits and forwarding in AS](../../lib/styxrpc/tests/flashvm/named_typed_paths.as).
 
 The test builds the nested graph with [Styxvalue.Node and DataGraph](../module/styxvalue.m#L43).
-It calls [Styxnamed.Port.sendvalue and recvvalue](../module/styxnamed.m#L40) with
+It calls [Styxnamed.Port.sendval and recvval](../module/styxnamed.m#L40) with
 [Message.Mixed and Field.Shared](../module/styxnamed.m#L14) to carry both aliases
 in one rendezvous. FlashVM changes the numeric and named entries and forwards
 both aliases. Limbo checks both paths, a copied Array and an AS root reassignment.
@@ -115,4 +115,4 @@ Protect an individual key or the whole container of a local Table. Protection is
 
 ## Reference
 
-[`Cell.view`](styx-named-api/view.md) · [`Table.selectname`](styx-named-api/table_selectname.md) · [`Table.selectindex`](styx-named-api/table_selectindex.md) · [`Table.selectbig`](styx-named-api/table_selectbig.md) · [`Table.capture`](styx-named-api/table_capture.md) · [`Table.value`](styx-named-api/table_value.md) · [`Table.putvalue`](styx-named-api/table_putvalue.md) · [`Table.asint`](styx-named-api/table_asint.md) · [`Table.asreal`](styx-named-api/table_asreal.md) · [`Table.asstring`](styx-named-api/table_asstring.md) · [`Table.putint`](styx-named-api/table_putint.md) · [`Table.putreal`](styx-named-api/table_putreal.md) · [`Table.putstring`](styx-named-api/table_putstring.md) · [`Table.puttable`](styx-named-api/table_puttable.md) · [`Table.close`](styx-named-api/table_close.md)
+[`Cell.view`](styx-named-api/view.md) · [`Table.selectname`](styx-named-api/table_selectname.md) · [`Table.selectindex`](styx-named-api/table_selectindex.md) · [`Table.selectbig`](styx-named-api/table_selectbig.md) · [`Table.capture`](styx-named-api/table_capture.md) · [`Table.val`](styx-named-api/table_val.md) · [`Table.putval`](styx-named-api/table_putval.md) · [`Table.asint`](styx-named-api/table_asint.md) · [`Table.asreal`](styx-named-api/table_asreal.md) · [`Table.asstring`](styx-named-api/table_asstring.md) · [`Table.putint`](styx-named-api/table_putint.md) · [`Table.putreal`](styx-named-api/table_putreal.md) · [`Table.putstring`](styx-named-api/table_putstring.md) · [`Table.puttable`](styx-named-api/table_puttable.md) · [`Table.close`](styx-named-api/table_close.md)
