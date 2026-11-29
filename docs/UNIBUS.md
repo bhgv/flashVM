@@ -65,6 +65,13 @@ Read-only ревизии могут сочетаться с разрешённы
 
 ## File facade and framing / Файловый фасад и S-записи
 
+The [unified S-record specification](../flashVM/doc/UNIBUS_SRECORD.md)
+defines the next framing profile, inspection views and the channel
+`send`/`recv` interface.
+[Спецификация единой S-записи](../flashVM/doc/UNIBUS_SRECORD.ru.md)
+описывает следующий профиль обрамления, представления для просмотра
+и интерфейс каналов `send`/`recv`.
+
 The proposed FlashVM facade includes the user's `file` and `state` nodes: writing
 SWF bytes to `file` prepares the module; writing `run` to `state` starts it.
 Control/statistics nodes for both FlashVM and DisVM can be exposed through the

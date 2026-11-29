@@ -1,5 +1,19 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1852 — Unified UniBus S-record specification
+
+The specification defines the CRC5 length prefix, 1/2/4-byte record CRC,
+nested records, the diagnostic `SRecord` and `SRecordData` views and one
+`send`/`recv` pair for byte and typed values. Integration into FlashVM,
+DisVM and the C SDK remains open.
+
+Спецификация задаёт префикс длины с CRC5, CRC записи шириной 1/2/4 байта,
+вложенные записи, представления `SRecord` и `SRecordData` и общие
+`send`/`recv` для байтов и типизированных значений. Подключение к FlashVM,
+DisVM и SDK C остаётся открытым.
+
+[Specification](UNIBUS_SRECORD.md) · [Спецификация](UNIBUS_SRECORD.ru.md)
+
 ## v0.1851 — Styxnamed val API
 
 Limbo uses `sendval`, `recvval`, `shareval`, `getval`, `setval`, `Table.val`

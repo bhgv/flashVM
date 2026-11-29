@@ -1,0 +1,108 @@
+# Unified UniBus S-records
+
+[Русский](UNIBUS_SRECORD.ru.md) · [UniBus architecture](../../docs/UNIBUS.md#file-facade-and-framing--файловый-фасад-и-s-записи)
+
+This specification defines common binary framing for FlashVM, DisVM and the
+C SDK and the behavior of `chan.send` and `chan.recv` when they adopt it.
+It describes the next profile. The current
+[profile 1](SRECORD.md) and
+[Styxnamed frames](../../disVM/runtime/STYX-NAMED-VALUES.md#byte-frames)
+still have their own formats. Select the profile before the first exchange.
+
+## Size, CRC, tag and body
+
+```text
+[CRC5 and width: 1 byte][L: 1–8 bytes][record CRC: 1/2/4 bytes][tag ID][body]
+```
+
+| Field | Binary representation |
+| --- | --- |
+| First byte | Bits 7–3 hold CRC5. Bits 2–0 hold the number of length bytes minus one. |
+| Length `L` | Minimal 1–8-byte unsigned number, most significant byte first. Leading zero bytes are invalid. `L` counts all bytes after the length field, including the record CRC, tag and body. The full wire size is `1 + length field width + L`. |
+| Record CRC | Checksum over the exact bytes of the **encoded tag and body**. Stored in full, most significant byte first. Its width follows from `L`. |
+| Tag ID | Canonical nonnegative [S-record integer](SRECORD.md#integers) up to `0xffffffff`. Tag 0 remains reserved for services. Other IDs resolve through the schema bindings for that direction and namespace. |
+| Body | Arbitrary bytes, including an empty sequence. The tag's schema determines how to interpret the body, including the positions and order of nested records. |
+
+CRC5 uses the parameters of the [packet ordinal prefix](../../disVM/native/terminal/order/README.md#exact-wire-format--точный-формат).
+The polynomial is `0x05` (`x⁵ + x² + 1`), with initial register and final
+XOR both `0x1f`. Feed exactly the three width bits and then the bytes of
+`L`, most significant bit first, with no reflection or padding. The
+decoder checks CRC5, canonical length and channel limits before allocating
+from `L`. Once all bytes arrive, it verifies the record CRC, reads the
+tag and delivers the body. Truncated or corrupt records are rejected. The
+transport establishes the next boundary.
+
+## Record CRC width
+
+| Length `L` | Width | Algorithm | Polynomial | Initial value | Final XOR | Input and output reflected |
+| --- | --- | --- | --- | --- | --- | --- |
+| Through 31 bytes | 1 byte | CRC-8/SAE-J1850 | `0x1d` | `0xff` | `0xff` | No |
+| 32–4095 bytes | 2 bytes | CRC-16/IBM-3740 | `0x1021` | `0xffff` | `0x0000` | No |
+| From 4096 bytes | 4 bytes | CRC-32C | `0x1edc6f41` | `0xffffffff` | `0xffffffff` | Yes |
+
+The respective check values for ASCII `123456789` are `4b`, `29b1` and
+`e3069283`. See the [CRC catalogue](https://reveng.sourceforge.io/crc-catalogue/all.htm)
+for algorithm parameters.
+
+The CRC width is itself part of `L`. The writer picks the shortest valid
+width. For `N` bytes of encoded tag and body, use one byte when `N ≤ 30`,
+two when `31 ≤ N ≤ 4093` and four when `N ≥ 4094`. Set
+`L = N + CRC width`. The canonical stream therefore jumps from `L = 31`
+to `L = 33` and from `L = 4095` to `L = 4098`. The reader rejects
+lengths `0`, `1`, `32`, `4096` and `4097`, and values outside the
+channel's limit or the counter's range.
+
+## Nested records
+
+A container body can hold one or more complete S-records. The outer CRC covers
+those bytes as part of the body. Each nested record includes its own CRC5
+prefix, length, CRC, tag and body. The schema defines where a nested sequence
+starts and in which namespace to resolve its tags. In a sequence schema the
+records are adjacent, with each boundary found from that record's own length.
+An opaque byte body remains opaque even if some bytes resemble a record header.
+
+For example, a sample namespace uses tag 1 for text, tag 2 for empty byte data
+and tag 3 for a sequence of records. These are local IDs for the example.
+A complete record for the text `OK` is `e0 04 2b 81 4f 4b`; the empty byte
+data record is `10 02 27 82`. They are both inside the following record with
+`L = 12`, CRC `0b` and encoded tag `83`.
+
+```text
+88 0c 0b 83 e0 04 2b 81 4f 4b 10 02 27 82
+```
+
+## Inspection views
+
+| Operation | `SRecord` | `SRecordData` |
+| --- | --- | --- |
+| `[idx]`, `length` | All bytes starting at the CRC5 prefix, and their count. | Body bytes starting just after the tag, and their count. |
+| `recordLength`, `crc5`, `crc`, `crcWidth`, `tagId` | The field `L`, both checksums, the record CRC width and the numeric tag ID. | The same properties when obtained from a record. Standalone byte data has no framing yet. |
+| `typeName` | The textual schema ID from that direction's tag bindings. An unknown tag has no name. | The same record's schema name, or `SRecordData` for standalone bytes. |
+| `data()` | The body as an `SRecordData` view. | The body view itself. |
+| `nested()` | Direct children in wire order. Each is a complete `SRecord` with the same inspection operations. | The same child list when the body's schema is known. |
+
+The views are read-only. Indices are zero-based and return a number from 0 to
+255. `nested()` returns an empty list for opaque byte data, unknown schemas
+and schemas without nested records. When the schema declares nested records, a
+damaged or truncated child raises an error instead of yielding a partial list.
+
+For the example record, `record.length` is 14, `record.recordLength` is
+12 and `record.data().length` is 10. The first element of
+`record.nested()` has tag 1 and body bytes `4f 4b`.
+
+## One send and one recv
+
+On a sender, `chan.send(value)` chooses the encoding using the argument's
+type. Ordinary typed values use their own schemas. `SRecordData` means a
+byte body that receives S-record framing like any other value. An explicit
+`SRecord` is sent as a complete validated record when its bindings match the
+outgoing tag namespace. The channel does not wrap a complete record again.
+
+On a receiver, `chan.recv()` verifies the record and decodes it using the
+incoming tag binding and the channel's declared type. A byte channel yields
+`SRecordData`, a typed channel yields a value of its declared type, and an
+inspection channel yields a complete `SRecord`. A channel with a declared
+value type rejects an incompatible tag. On a mixed-type channel,
+known schemas are decoded and an unknown tag yields an `SRecord` for
+inspection without guessing the type. The method is `recv()` in each case.
+The new interface only needs `send` and `recv`.

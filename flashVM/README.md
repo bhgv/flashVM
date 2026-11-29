@@ -6,7 +6,7 @@
 
 [Exclusive binary file creation / Эксклюзивное создание](doc/EXCLUSIVE_FILES.md)
 
-Development version: **0.1851** (see [VERSION.txt](VERSION.txt)). New commit subjects
+Development version: **0.1852** (see [VERSION.txt](VERSION.txt)). New commit subjects
 start with `v<version> ` and an English description. Increase the subversion before each
 commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
 
@@ -2323,7 +2323,9 @@ Explicit mixed-rate/channel audio: [EN](doc/SWF_SOUND_CONVERSION.md) /
 with legacy strict API preserved and an annotated --convert-demo tutorial.
 [Auditable native release evidence](doc/RELEASE_EVIDENCE.md).
 [Build for the host or another OS/CPU](../BUILDING.md).
-Binary S-record profile / Двоичные S-записи: [EN](doc/SRECORD.md) / [RU](doc/SRECORD.ru.md).
+[Unified UniBus S-record specification](doc/UNIBUS_SRECORD.md) · [Русский](doc/UNIBUS_SRECORD.ru.md).
+
+Binary S-record profile 1 / Двоичные S-записи профиля 1: [EN](doc/SRECORD.md) / [RU](doc/SRECORD.ru.md).
 Resource namespace design / План пространства ресурсов: [EN](doc/RESOURCE_NAMESPACE.md) / [RU](doc/RESOURCE_NAMESPACE.ru.md).
 Resource owner control / Управление ресурсами у владельца: [EN](doc/RESOURCE_DISPATCH.md) / [RU](doc/RESOURCE_DISPATCH.ru.md).
 

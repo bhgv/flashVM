@@ -6,7 +6,7 @@
 
 [Exclusive binary file creation / Эксклюзивное создание](doc/EXCLUSIVE_FILES.md)
 
-Версия разработки **0.1851** ([VERSION.txt](VERSION.txt)). Все стадии
+Версия разработки **0.1852** ([VERSION.txt](VERSION.txt)). Все стадии
 [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
 ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
 
@@ -2085,7 +2085,9 @@ with legacy strict API preserved and an annotated --convert-demo tutorial.
 v0.583: отдельный audio worker и [StopSounds](doc/AUDIO_STOP_BINDINGS.ru.md); исправление треска Android требует проверки на телефоне.
 [Проверяемые результаты платформенной приёмки](doc/RELEASE_EVIDENCE.ru.md).
 [Сборка для своей и другой ОС/CPU](../BUILDING.ru.md).
-Binary S-record profile / Двоичные S-записи: [EN](doc/SRECORD.md) / [RU](doc/SRECORD.ru.md).
+[Спецификация единой S-записи UniBus](doc/UNIBUS_SRECORD.ru.md) · [English](doc/UNIBUS_SRECORD.md).
+
+Binary S-record profile 1 / Двоичные S-записи профиля 1: [EN](doc/SRECORD.md) / [RU](doc/SRECORD.ru.md).
 Resource namespace design / План пространства ресурсов: [EN](doc/RESOURCE_NAMESPACE.md) / [RU](doc/RESOURCE_NAMESPACE.ru.md).
 Resource owner control / Управление ресурсами у владельца: [EN](doc/RESOURCE_DISPATCH.md) / [RU](doc/RESOURCE_DISPATCH.ru.md).
 

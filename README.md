@@ -8,9 +8,11 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version: **0.1851**. [Русская версия](README.ru.md).
+Development version: **0.1852**. [Русская версия](README.ru.md).
 
-[v0.1851](flashVM/doc/ROADMAP.md) names the typed Styxnamed calls `sendval` and `recvval` and explains when the byte array is visible. [Guide](disVM/runtime/STYX-NAMED-VALUES.md#byte-frames)
+[Unified UniBus S-record specification](flashVM/doc/UNIBUS_SRECORD.md).
+
+[v0.1851](flashVM/doc/ROADMAP.md#v01851--styxnamed-val-api) names the typed Styxnamed calls `sendval` and `recvval` and explains when the byte array is visible. [Guide](disVM/runtime/STYX-NAMED-VALUES.md#byte-frames)
 
 [v0.1850](flashVM/doc/ROADMAP.md) buffers named StyxRPC messages with live references. [FlashVM, Limbo and SDK examples](lib/styxrpc/tests/flashvm/NAMED_BUFFER.md)
 

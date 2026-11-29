@@ -2,6 +2,9 @@
 
 [Русский](SRECORD.ru.md) · [Public C89 API](../include/flashvm/srecord.h) · [Roadmap](ROADMAP_STATUS.md).
 
+The [unified UniBus S-record specification](UNIBUS_SRECORD.md) defines the
+next profile. The codec described on this page implements profile 1.
+
 This implements the user-proposed binary framing, not textual S-expressions.
 The first profile fixes otherwise unspecified choices explicitly. It is not an
 existing 9P/Styx wire dialect and is not automatically enabled on VM channels.
