@@ -387,7 +387,7 @@ literalexchange(port: ref Port, snapshot: array of byte)
     }
     port.send(mixed);
     proof := port.recv();
-    if (len proof < 2 || int proof[0] != Styxnamed->Text || string proof[1:] != "99,77,6,17,new,again") {
+    if (len proof < 2 || int proof[0] != Styxnamed->Text || string proof[1:] != "99,77,6,17,2,str,31,new,42,again") {
         raise "local array write, root replacement or mixed literal alias differs";
     }
 }

@@ -247,7 +247,9 @@ PRODUCTIONS
             )
                                                                         (. emit_method_call("ref", 2); .)
             |                                                           (. emit_ref_literal_begin(); .)
-              (ArrayLiteral | string                                    (. emit_string(); .)
+              (ArrayLiteral
+              | number                                                  (. emit_number(); .)
+              | string                                                  (. emit_string(); .)
               )
                                                                         (. emit_method_call("ref", 1); .)
         )

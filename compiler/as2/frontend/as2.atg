@@ -444,7 +444,7 @@ static int RefAhead(int symbol)
     }
     start = EventTrivia(S_NextPos + S_NextLen);
     ch = S_CurrentCh(start);
-    if (start > S_NextPos + S_NextLen && (ch == '[' || ch == '"'))
+    if (start > S_NextPos + S_NextLen && (ch == '[' || ch == '"' || (ch >= '0' && ch <= '9')))
     {
         return 1;
     }
@@ -1116,6 +1116,8 @@ PRODUCTIONS
             ( Identifier
               [ IF(Sym == PointSym || Sym == LbrackSym) ( "." Identifier | Subscript ) ]
               | ArrayLiteral
+              | number
+              | hexnum
               | text
             )
         | Postfix

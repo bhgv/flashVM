@@ -29,13 +29,15 @@ function checkRefBindings(port) {
     localView[2] = 99;
     localView[8] = 77;
     localView = [4, 5, 6];
-    var text = ref "old";
-    var mixed = [17, ref text];
-    mixed[1] = "new";
+    var mixed = [17, ref 2, ref "str"]; // Each ref literal owns a different cell.
+    var initial = mixed[1] + "," + mixed[2];
+    mixed[1] = 31;
+    mixed[2] = "new";
     var sentMixed = port.send(mixed);
     var copiedMixed = port.recv();
-    mixed[1] = "again";
-    var copiedField = copiedMixed[1] + "," + text;
+    mixed[1] = 42;
+    mixed[2] = "again";
+    var copiedField = initial + "," + copiedMixed[1] + "," + copiedMixed[2] + "," + mixed[1] + "," + mixed[2];
     var localProof = port.send(source[2] + "," + source[8] + "," + localView[2] + "," + mixed[0] + "," + copiedField);
     var localClosed = local.close();
 }

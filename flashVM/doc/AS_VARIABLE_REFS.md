@@ -20,7 +20,7 @@ var observed = source[2]; // 99
 var closed = ch.close();
 ```
 
-`ref [1, 2, 3]` and `ref "text"` evaluate the literal once and store it
+`ref [1, 2, 3]`, `ref 2` and `ref "text"` evaluate the literal once and store it
 in a private cell. The reference keeps that cell alive. Within one context
 `view[2] = 99` reaches the original Array. An ordinary Array can grow when
 a write targets a new index under the usual ActionScript rules.

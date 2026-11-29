@@ -147,7 +147,7 @@ int emit_ref_ahead(void)
         ++cursor;
     }
     return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch == '_' ||
-        (cursor > S_NextPos + S_NextLen && (ch == '[' || ch == '"'));
+        (cursor > S_NextPos + S_NextLen && (ch == '[' || ch == '"' || (ch >= '0' && ch <= '9')));
 }
 
 
