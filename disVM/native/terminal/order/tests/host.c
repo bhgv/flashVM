@@ -32,7 +32,7 @@ typedef struct Broker
 /* EN/RU: Native broker alone consumes data lane; queues copies and never waits for a client to consume.
  * Только native-брокер читает data lane; копирует в очереди, не ждёт потребления клиентом.
  */
-static void *receive(void *argument)
+static void *recv(void *argument)
 {
     Broker *broker = argument; /* Borrowed through join. */
     unsigned char storage[256]; /* Original S-stream retained body. */
@@ -84,7 +84,7 @@ int main(void)
     CHECK(input && output && styxclientopen(input, 0) && styxclientopen(output, 1));
     Broker broker = {order, input}; /* Borrowed by native worker through join. */
     pthread_t worker; /* Independent data-lane reader. */
-    CHECK(!pthread_create(&worker, NULL, receive, &broker));
+    CHECK(!pthread_create(&worker, NULL, recv, &broker));
     CHECK(styxorderwait(order, 9, 3000));
     take(order, 9, 0, "nine");
     CHECK(!styxorderwait(order, 7, 0));

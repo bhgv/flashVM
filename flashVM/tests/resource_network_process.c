@@ -137,7 +137,7 @@ int main(int argc, char **argv)
         puts(queue_uri);
         fflush(stdout);
         /* Receive a handshake only after the client has observed contention. */
-        if (!(fvm_channel_receive_value(context, queue, &received, 1) == FVM_OK))
+        if (!(fvm_channel_recv_value(context, queue, &received, 1) == FVM_OK))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
@@ -152,7 +152,7 @@ int main(int argc, char **argv)
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
         }
-        if (!(fvm_channel_receive_value(context, queue, &received, 1) == FVM_OK))
+        if (!(fvm_channel_recv_value(context, queue, &received, 1) == FVM_OK))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
@@ -178,7 +178,7 @@ int main(int argc, char **argv)
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
         }
-        if (!(fvm_channel_receive_value(context, queue, &received, 1) == FVM_OK && received.number == 44))
+        if (!(fvm_channel_recv_value(context, queue, &received, 1) == FVM_OK && received.number == 44))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
@@ -208,7 +208,7 @@ int main(int argc, char **argv)
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
         }
-        if (!(fvm_channel_receive_value(context, queue, &received, 1) == FVM_OK && received.number == 66))
+        if (!(fvm_channel_recv_value(context, queue, &received, 1) == FVM_OK && received.number == 66))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
@@ -234,7 +234,7 @@ int main(int argc, char **argv)
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
         }
-        if (!(fvm_channel_receive_value(context, file, &received, 0) == FVM_OK))
+        if (!(fvm_channel_recv_value(context, file, &received, 0) == FVM_OK))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
@@ -245,7 +245,7 @@ int main(int argc, char **argv)
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
         }
-        if (!(fvm_channel_receive_value(context, file, &received, 0) == FVM_OK))
+        if (!(fvm_channel_recv_value(context, file, &received, 0) == FVM_OK))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
@@ -255,7 +255,7 @@ int main(int argc, char **argv)
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
         }
-        if (!(fvm_channel_receive_value(context, file, &received, 0) == FVM_OK))
+        if (!(fvm_channel_recv_value(context, file, &received, 0) == FVM_OK))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
@@ -298,7 +298,7 @@ int main(int argc, char **argv)
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
         }
-        if (!(fvm_object_call(context, reply_object, "receive", 0, 0, &received) == FVM_OK && received.number == 33))
+        if (!(fvm_object_call(context, reply_object, "recv", 0, 0, &received) == FVM_OK && received.number == 33))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
@@ -314,7 +314,7 @@ int main(int argc, char **argv)
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
         }
-        if (!(fvm_object_call(context, reply_object, "receive", 0, 0, &received) == FVM_OK && received.number == 55))
+        if (!(fvm_object_call(context, reply_object, "recv", 0, 0, &received) == FVM_OK && received.number == 55))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);

@@ -21,7 +21,7 @@ static void key(FVM_DesktopWindow *view, Uint32 type, SDL_Keycode symbol, Uint16
 
 
 /* A real native listener observes both halves of a tap queued before a movie tick. */
-static FVM_Result receive_key(
+static FVM_Result recv_key(
     FVM_Context *context, FVM_Object *self, unsigned int count, const FVM_Value *args, FVM_Value *out, void *raw)
 {
     unsigned int *calls = (unsigned int *)raw;
@@ -166,12 +166,12 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_object_define_method_rooted(context, listener, "onKeyDown", receive_key, &calls, 0) == FVM_OK))
+    if (!(fvm_object_define_method_rooted(context, listener, "onKeyDown", recv_key, &calls, 0) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_object_define_method_rooted(context, listener, "onKeyUp", receive_key, &calls, 0) == FVM_OK))
+    if (!(fvm_object_define_method_rooted(context, listener, "onKeyUp", recv_key, &calls, 0) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);

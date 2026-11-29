@@ -56,7 +56,7 @@ static void write_submit(void *state, const void *bytes, size_t size, DVM_IoResu
 {
     StyxLaunchPublication *publication = ((LaunchOpen *)state)->file->publication;
     pthread_mutex_lock(&publication->lock);
-    int accepted = styxterminallaunchreceive(&publication->process.receiver, 0, bytes, size);
+    int accepted = styxterminallaunchrecv(&publication->process.receiver, 0, bytes, size);
     pthread_mutex_unlock(&publication->lock);
     *out = (DVM_IoResult){.count = accepted ? size : 0, .status = accepted ? FVM_OK : FVM_ERROR,
         .stop = accepted ? DVM_IO_NONE : DVM_IO_DENIED, .flags = DVM_IO_PREFIX};
@@ -180,7 +180,7 @@ int styxlaunchpublicationdispatch(StyxLaunchPublication *publication, uint64_t o
         return 0;
     }
     pthread_mutex_lock(&publication->lock);
-    int accepted = styxterminallaunchreceive(&publication->process.receiver, offset, bytes, size);
+    int accepted = styxterminallaunchrecv(&publication->process.receiver, offset, bytes, size);
     pthread_mutex_unlock(&publication->lock);
     return accepted ? 1 : -1;
 }

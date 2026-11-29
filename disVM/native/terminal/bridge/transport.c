@@ -35,7 +35,7 @@ void uibridgetransportfree(StyxBidirUIBridge *bridge)
 /* EN/RU: See internal.h; native relay owns the selected UI consumer, ordinal stays transport metadata.
  * См. internal.h; native relay владеет UI-потребителем, номер остаётся transport-метаданными.
  */
-int uibridgetransportreceive(StyxBidirUIBridge *bridge, DVM_UIMessage *message)
+int uibridgetransportrecv(StyxBidirUIBridge *bridge, DVM_UIMessage *message)
 {
     if (!bridge->ordered)
     {

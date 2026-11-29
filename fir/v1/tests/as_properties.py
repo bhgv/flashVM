@@ -24,7 +24,7 @@ def main():
         body = ('%owner: any = as.global_get "owner"\n'
                 '%value: any = as.global_get "value"\n'
                 'as.member_set %owner, "text", %value\n'
-                '%received: any = as.member_call %owner, "receive"\n'
+                '%received: any = as.member_call %owner, "recv"\n'
                 '%sent: any = as.member_call %owner, "send", %received\n'
                 '%first: as.args = as.arg %received\n'
                 '%last: as.args = as.arg %value, %first\n'
@@ -38,7 +38,7 @@ def main():
         command([optimizer, source, optimized])
         text = optimized.read_text()
         expected = ['as.global_get "owner"', 'as.global_get "value"', 'as.member_set',
-                    '%received: any = as.member_call %owner, "receive"',
+                    '%received: any = as.member_call %owner, "recv"',
                     '%sent: any = as.member_call %owner, "send", %received',
                     '%drawn: any = as.member_call_args %owner, "draw", %last',
                     '%member: any = as.member_get %owner, %received',

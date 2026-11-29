@@ -23,7 +23,7 @@
 #include "../../native/terminal/scalar_record.h"
 #include <string.h>
 
-extern int dvm_runtime_alt_try_transfer(Channel *channel, void *payload, int receive);
+extern int dvm_runtime_alt_try_transfer(Channel *channel, void *payload, int recv);
 
 
 /* EN: Write a complete request and accumulate its framed reply on one fid.
@@ -125,7 +125,7 @@ static int write_choice(const DVM_ChannelSchema *schema, const DVM_ProxyGuard *g
 {
     unsigned char value[DVM_CHANNEL_BUS_WIRE];
     size_t size = 0;
-    if (!guard->receive)
+    if (!guard->recv)
     {
         if (!strcmp(schema->shape, "(i)"))
         {
@@ -156,13 +156,13 @@ static int write_choice(const DVM_ChannelSchema *schema, const DVM_ProxyGuard *g
             }
         }
     }
-    return dvm_channel_bus_write(schema->key, guard->receive, value, size, bytes, capacity, used);
+    return dvm_channel_bus_write(schema->key, guard->recv, value, size, bytes, capacity, used);
 }
 
 
 /* [GC:] EN: Apply the selected receive, using the declared mapped layout.
  * RU: Применить выбранный приём в рамках объявленной раскладки. */
-static void receive_value(const DVM_ChannelSchema *schema, void *destination,
+static void recv_value(const DVM_ChannelSchema *schema, void *destination,
     DVM_Cancel *scope, DVM_ReturnedLease *lease, const void *bytes, size_t size)
 {
     DVM_StyxValueFrame frame = {0};
@@ -178,7 +178,7 @@ static void receive_value(const DVM_ChannelSchema *schema, void *destination,
 
 /* EN: Decode one reply, validate the guard ordinal, then apply its optional value.
  * RU: Декодировать ответ, проверить номер ветки и применить её значение при наличии. */
-static unsigned receive_selection(const unsigned char *bytes, size_t size,
+static unsigned recv_selection(const unsigned char *bytes, size_t size,
     const DVM_ProxyGuard *guards, const DVM_ChannelSchema *const *schemas,
     const unsigned *order, unsigned count, int alt, int block, int typed, DVM_Cancel *scope)
 {
@@ -217,11 +217,11 @@ static unsigned receive_selection(const unsigned char *bytes, size_t size,
     }
     unsigned selected = order[ordinal - 1];
     const DVM_ProxyGuard *guard = &guards[selected];
-    if (guard->receive)
+    if (guard->recv)
     {
         if (typed)
         {
-            receive_value(schemas[selected], guard->operand, scope,
+            recv_value(schemas[selected], guard->operand, scope,
                 dvm_returned_proxy_lease(guard->channel), record.payload, record.size);
         }
         else
@@ -311,10 +311,10 @@ static unsigned submit(const DVM_ProxyGuard *guards, unsigned count, unsigned lo
     if (alt_tag)
     {
         channel_rpc(context, cancel, token, bytes, sent, payload, &received);
-        return receive_selection(payload, received, guards, schemas, order, count, 1, block, typed, cancel);
+        return recv_selection(payload, received, guards, schemas, order, count, 1, block, typed, cancel);
     }
     channel_rpc(context, cancel, token, payload, sent, bytes, &received);
-    return receive_selection(bytes, received, guards, schemas, order, count, 0, block, typed, cancel);
+    return recv_selection(bytes, received, guards, schemas, order, count, 0, block, typed, cancel);
 }
 
 
@@ -328,7 +328,7 @@ static int submit_operation(void *argument)
 
 
 /* EN/RU: See channel_proxy.h. / См. channel_proxy.h. */
-void dvm_call_channel_operate(Channel *channel, const void *cell, int receive, void *operand)
+void dvm_call_channel_operate(Channel *channel, const void *cell, int recv, void *operand)
 {
     DVM_HeapHold hold = {0};
     const char *problem = dvm_runtime_heap_hold(cell, &Tchannel, 0, &hold);
@@ -341,7 +341,7 @@ void dvm_call_channel_operate(Channel *channel, const void *cell, int receive, v
         dvm_runtime_heap_finish(&hold, 1);
         error("remote channel operand changed");
     }
-    DVM_ProxyGuard guard = {.channel = channel, .receive = receive, .operand = operand};
+    DVM_ProxyGuard guard = {.channel = channel, .recv = recv, .operand = operand};
     dvm_runtime_heap_finish(&hold, kprotect(submit_operation, &guard));
 }
 
@@ -369,7 +369,7 @@ static int try_transfer(void *state)
     if (dvm_call_channel_is_proxy(transfer->channel))
     {
         DVM_ProxyGuard guard = {.channel = transfer->channel, .operand = transfer->frame.words,
-            .receive = transfer->local_receives};
+            .recv = transfer->local_receives};
         unsigned long tag = transfer->immediate ? DVM_CHANNEL_BUS_TRY_ALT : DVM_CHANNEL_BUS_WAIT_ALT;
         transfer->delivered = submit(&guard, 1, tag, 0) == 0;
         return 1;
@@ -393,12 +393,12 @@ static void progress_operation(DVM_ChannelBus *bus, DVM_CallChannels *channels,
         }
         const DVM_ChannelChoice *choice = &operation->choices[i];
         const char *shape = channels->schemas[choice->slot].shape;
-        ChannelTransfer transfer = {.channel = channels->objects[choice->slot], .local_receives = choice->receive,
+        ChannelTransfer transfer = {.channel = channels->objects[choice->slot], .local_receives = choice->recv,
             .immediate = operation->immediate || operation->deadline};
         int scalar = !strcmp(shape, "(i)");
-        int valid = choice->receive || scalar ? dvm_channel_value_empty(shape, &transfer.frame) :
+        int valid = choice->recv || scalar ? dvm_channel_value_empty(shape, &transfer.frame) :
             dvm_channel_value_unpack(shape, operation->bytes + choice->offset, choice->size, channels, &transfer.frame);
-        if (!choice->receive && scalar)
+        if (!choice->recv && scalar)
         {
             WORD value = choice->integer;
             memcpy(transfer.frame.words, &value, sizeof(value));
@@ -409,7 +409,7 @@ static void progress_operation(DVM_ChannelBus *bus, DVM_CallChannels *channels,
         unsigned char element[DVM_CHANNEL_BUS_WIRE];
         size_t size = 0;
         int settled = !valid || transfer.delivered;
-        if (transfer.delivered && choice->receive && operation->typed)
+        if (transfer.delivered && choice->recv && operation->typed)
         {
             const size_t previous = channels->count;
             valid = valid && dvm_channel_value_root(&transfer.frame) &&

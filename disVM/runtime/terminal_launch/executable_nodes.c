@@ -136,7 +136,7 @@ static FVM_Result owner_info(void *state, const char *path, FVM_FileInfo *out)
  * RU: Каждое открытие принимает одну публикацию и удерживает её до закрытия. */
 static FVM_Result owner_open(void *state, const char *path, const char *mode, DVM_VfsHandle *out)
 {
-    static const DVM_VfsOps ops = {.read = dvm_exec_receive, .write = dvm_exec_answer,
+    static const DVM_VfsOps ops = {.read = dvm_exec_recv, .write = dvm_exec_answer,
         .close = dvm_exec_close_owner};
     if (strcmp(path, ".") || (strcmp(mode, "rw") && strcmp(mode, "rwo")))
     {

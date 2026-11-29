@@ -124,7 +124,7 @@ void fvm_resource_fault(FVM_Context *c, unsigned long code, unsigned long id, co
     copy(info.message, sizeof(info.message), message(code));
     copy(info.operation, sizeof(info.operation), op);
     copy(info.address, sizeof(info.address), address);
-    copy(info.path, sizeof(info.path), c->resource_receive_path.c_str());
+    copy(info.path, sizeof(info.path), c->resource_recv_path.c_str());
     if (info.address[0])
     {
         info.flags |= FVM_EXCEPTION_NETWORK;

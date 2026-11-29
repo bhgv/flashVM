@@ -93,7 +93,7 @@ static void next(StyxBidirRoute *route, MovieReply *reply, int *status)
 void terminalprobe(StyxClient *client, const DVM_TerminalChannels *descriptor)
 {
     DVM_TerminalChannels channels = *descriptor; /* Borrow exact original bidir grant. */
-    strcpy(channels.receive, "records");
+    strcpy(channels.recv, "records");
     strcpy(channels.send, "records");
     StyxRouteType schema = {MOVIE_TYPE, MOVIE_VERSION}; /* Existing schema, no new wire identity. */
     StyxBidirRoute *route = styxbidirbindingroutes(client, &channels, 512, 2,

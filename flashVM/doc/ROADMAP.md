@@ -1,5 +1,28 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1828 — recv names for channel operations
+
+Use `recv()`, `tryRecv()` and `waitingRecvs()` on ActionScript channel
+objects where the corresponding operations are available. The paired IDE
+terminal reads available frames with `tryRecvFrame()`. AS2 View emits
+`recv()` for the channel input operator. In C, use [`fvm_channel_recv`](../include/flashvm/channel.h#L110),
+`styxrpc_channel_mailbox_recv` and the `recv` member of `StyxRpcGuard`.
+Rebuild native FlashVM clients for ABI 4 and recompile SWFs that used the
+former method names. Styx and libstyxrpc retain the same wire protocol.
+
+Для объектов каналов ActionScript используются `recv()`, `tryRecv()` и
+`waitingRecvs()` там, где предусмотрена соответствующая операция.
+Парный терминал IDE читает готовые кадры через `tryRecvFrame()`. Для
+оператора чтения из канала AS2 View генерирует вызов `recv()`. В C
+используйте [`fvm_channel_recv`](../include/flashvm/channel.h#L110), `styxrpc_channel_mailbox_recv` и поле
+`recv` структуры `StyxRpcGuard`. Пересоберите нативных клиентов FlashVM
+для ABI 4 и SWF, вызывающие методы под прежними именами. Протокол Styx
+и libstyxrpc сохраняет совместимость.
+
+[Channel guide](CHANNEL_RENDEZVOUS.md) · [Справка о каналах](CHANNEL_RENDEZVOUS.ru.md) ·
+[Mailbox C API](../../lib/styxrpc/reference/channel_mailbox_recv.md) ·
+[Терминал IDE](../../ide/examples/paired-terminal/README.ru.md)
+
 ## v0.1827 — named value ADTs in calls and channels
 
 The hosted Limbo compiler records value ADT field names by exact shape
@@ -4190,6 +4213,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_audio_stop_all` | function | [include/flashvm/multimedia.h:120](../include/flashvm/multimedia.h#L120) |
 | `fvm_call_bytes` | function | [include/flashvm/value.h:148](../include/flashvm/value.h#L148) |
 | `FVM_CallScope` | class | [src/core/call_scope.hpp:9](../src/core/call_scope.hpp#L9) |
+| `fvm_channel_recv` | function | [include/flashvm/channel.h:110](../include/flashvm/channel.h#L110) |
 | `fvm_construct_bytes` | function | [include/flashvm/value.h:227](../include/flashvm/value.h#L227) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_function_construct` | function | [include/flashvm/function.h:85](../include/flashvm/function.h#L85) |

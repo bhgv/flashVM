@@ -50,7 +50,7 @@ static FVM_Result close_mailbox(FVM_Context *context, FVM_Object *self, unsigned
 
 /* [GC:] EN: Dequeue one copied frame and verify its tokens on the original lease.
  * RU: Извлечь один кадр и подтвердить токены на исходной аренде. */
-static FVM_Result receive(FVM_Context *context, FVM_Object *self, unsigned argc,
+static FVM_Result recv(FVM_Context *context, FVM_Object *self, unsigned argc,
     const FVM_Value *args, FVM_Value *out, void *unused)
 {
     FVM_StyxPidGrant *grant = fvm_styxrpc_pid_lookup(context, self);
@@ -83,7 +83,7 @@ static FVM_Result receive(FVM_Context *context, FVM_Object *self, unsigned argc,
     status = fvm_gc_roots_begin(context, &roots);
     if (status == FVM_OK)
     {
-        received = styxrpc_channel_mailbox_receive(grant->mailbox, bytes, FRAME, &size);
+        received = styxrpc_channel_mailbox_recv(grant->mailbox, bytes, FRAME, &size);
         if (received == STYXRPC_MORE)
         {
             fvm_value_undefined(out);
@@ -235,7 +235,7 @@ FVM_Result fvm_styxrpc_channel_mailbox(FVM_Context *context, const FVM_Value *an
         }
         if (status == FVM_OK)
         {
-            status = fvm_object_define_method_rooted(context, value.object, "tryReceive", receive, NULL, NULL);
+            status = fvm_object_define_method_rooted(context, value.object, "tryRecv", recv, NULL, NULL);
         }
         if (status == FVM_OK)
         {

@@ -212,7 +212,7 @@ Prog *__wrap_dvm_runtime_launch_module(Module *module, DVM_LaunchHandoff *unused
     if (CONTROL != 2)
     {
         channels.provider = dvm_provider_create_native(&ops, NULL, NULL, 1, DVM_PROVIDER_CANCEL_PATH);
-        strcpy(channels.receive, CONTROL == 1 ? "ctl" : "rx");
+        strcpy(channels.recv, CONTROL == 1 ? "ctl" : "rx");
         strcpy(channels.send, CONTROL == 1 ? "ctl" : "tx");
     }
     if (channels.provider)

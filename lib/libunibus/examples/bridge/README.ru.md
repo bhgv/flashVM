@@ -44,7 +44,7 @@ ctest --test-dir build -R 'unibus-(gateway|bridge-)' --output-on-failure
 
 1. [bridge_run](lifecycle.c#L136) создаёт private wake pipe и два соединения. [bridge_worker_start](lifecycle.c#L20) поглощает каждый fd и откатывает partial init при ошибке.
 2. Служба объявляет внешние теги 7/8 через тег 0, схема example.9p.v1 версии 1. Peer присылает своё назначение до клиентских записей; точные повторы разрешены, конфликт запрещён immutable bindings API.
-3. [bridge_receive](receive.c#L61) ждёт stdin либо сообщение о потере вывода. [dispatch](receive.c#L25) обрабатывает служебный тег 0 внутри RX; клиентам он недоступен.
+3. [bridge_recv](recv.c#L61) ждёт stdin либо сообщение о потере вывода. [dispatch](recv.c#L25) обрабатывает служебный тег 0 внутри RX; клиентам он недоступен.
 4. [bridge_enqueue](worker.c#L18) копирует 9P frame либо ставит маркер ошибки в FIFO клиента. RX не вызывает [bridge_reply](io.c#L94) и не ждёт backend execution.
 5. [bridge_worker](worker.c#L89) выполняет RPC своего клиента по одному и выдаёт inner tag 1 (ответ) либо 2 (ошибка) внутри его outer tag. Ошибки также идут в FIFO-порядке.
 6. [bridge_worker_stop](lifecycle.c#L57) прекращает admission; [bridge_worker_finish](lifecycle.c#L78) делает join, затем освобождает socket, остаток FIFO и синхронизацию. Номер fd не закрывается и не переиспользуется до join.

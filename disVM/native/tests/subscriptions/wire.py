@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'event-resource'))
-from wire import line, send, receive, record, emit, pending, stop
+from wire import line, send, recv, record, emit, pending, stop
 sys.path.insert(0, sys.argv[2])
 from loopback import connection, openfile, rpc
 
@@ -28,7 +28,7 @@ def refused(sock):
     name = b'events'
     rpc(sock, 110, struct.pack('<IIHH', 1, 3, 1, len(name))+name)
     send(sock, 112, 41, struct.pack('<IB', 3, 0))
-    receive(sock, 107, 41)
+    recv(sock, 107, 41)
     rpc(sock, 120, struct.pack('<I', 3), tag=42)
 
 
@@ -55,7 +55,7 @@ def main():
         emit(server, 'e')
         offb += record(b, 60, 2, 4)
         if mode == 'short':
-            receive(a, 107, 50)
+            recv(a, 107, 50)
             send(a, 116, 51, struct.pack('<IQI', 3, offa, 256))
             offa += record(a, 51, 2, 4)
         elif mode == 'flush':
@@ -66,8 +66,8 @@ def main():
         if mode == 'reopen':
             pending(server, a, offa, 52)
             send(a, 120, 82, struct.pack('<I', 3))
-            receive(a, 107, 52)
-            receive(a, 121, 82)
+            recv(a, 107, 52)
+            recv(a, 121, 82)
             openfile(a, 3, 'events', 0)
             send(a, 116, 53, struct.pack('<IQI', 3, 0, 256))
             offa = record(a, 53, 2, 5)

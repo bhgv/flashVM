@@ -33,21 +33,21 @@ void scopeservicefree(ScopeServiceHandler *handler)
 /* EN/RU: See service.h; allocate before state adoption, never run release under hub lock.
  * См. service.h; allocation до state adoption, release никогда не работает под hub lock.
  */
-int styxscopeservicehandler(StyxScope *root, StyxScopeService receive, void *state, void (*release)(void *))
+int styxscopeservicehandler(StyxScope *root, StyxScopeService recv, void *state, void (*release)(void *))
 {
-    if (!root || root->parent || root->leaf || (!receive && (state || release)))
+    if (!root || root->parent || root->leaf || (!recv && (state || release)))
     {
         return 0;
     }
-    ScopeServiceHandler *handler = receive ? calloc(1, sizeof(*handler)) : NULL; /* Private until replacement succeeds. */
-    if (receive && !handler)
+    ScopeServiceHandler *handler = recv ? calloc(1, sizeof(*handler)) : NULL; /* Private until replacement succeeds. */
+    if (recv && !handler)
     {
         return 0;
     }
     if (handler)
     {
         handler->references = 1;
-        handler->receive = receive;
+        handler->recv = recv;
         handler->state = state;
         handler->release = release;
     }
@@ -87,7 +87,7 @@ int scopeservicehandle(ScopeHub *hub, const void *bytes, size_t size)
     }
     else if (handler)
     {
-        result = handler->receive(handler->state, hub->root, bytes, size);
+        result = handler->recv(handler->state, hub->root, bytes, size);
         if (result != STYX_SCOPE_PASS && result != STYX_SCOPE_HANDLED)
         {
             result = STYX_SCOPE_SERVICE_ERROR;

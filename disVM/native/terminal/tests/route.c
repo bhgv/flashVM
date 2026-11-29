@@ -33,7 +33,7 @@ static void check(int valid, const char *why)
 void terminalprobe(StyxClient *client, const DVM_TerminalChannels *descriptor)
 {
     DVM_TerminalChannels channels = *descriptor; /* Borrowed original launch authority. */
-    strcpy(channels.receive, "records");
+    strcpy(channels.recv, "records");
     strcpy(channels.send, "records");
     check(!styxbidirbindingroute(client, &channels, 256, 1, "", 1) &&
         !styxbidirbindingroute(client, &channels, 256, 1, "bad type", 1), "schema preflight");

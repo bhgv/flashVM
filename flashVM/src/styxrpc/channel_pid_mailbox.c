@@ -23,7 +23,7 @@ void fvm_styxrpc_result_mailbox_release(void *state)
 
 /* [GC:] EN: Dequeue and confirm all PID leaves before exposing typed values on the owner.
  * RU: Извлечь кадр и подтвердить все PID до выдачи типизированного значения владельцу. */
-static FVM_Result receive(FVM_Context *context, FVM_Object *self, unsigned argc,
+static FVM_Result recv(FVM_Context *context, FVM_Object *self, unsigned argc,
     const FVM_Value *args, FVM_Value *out, void *unused)
 {
     FVM_StyxChannelSet *set = fvm_styxrpc_result_mailbox_lookup(context, self);
@@ -58,7 +58,7 @@ static FVM_Result receive(FVM_Context *context, FVM_Object *self, unsigned argc,
     status = fvm_gc_roots_begin(context, &roots);
     if (status == FVM_OK)
     {
-        received = styxrpc_channel_mailbox_receive(set->pid_mailbox, bytes, FRAME, &result.size);
+        received = styxrpc_channel_mailbox_recv(set->pid_mailbox, bytes, FRAME, &result.size);
         if (received == STYXRPC_OK)
         {
             received = styxrpc_channel_pid_import_until(set->reverse, set->pid_shape, bytes, result.size,
@@ -161,7 +161,7 @@ static int make_object(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxCha
     value->type = FVM_VALUE_OBJECT;
     value->object = object;
     if (fvm_gc_roots_add(roots, value) != FVM_OK ||
-        fvm_object_define_method_rooted(context, object, "tryReceive", receive, NULL, NULL) != FVM_OK ||
+        fvm_object_define_method_rooted(context, object, "tryRecv", recv, NULL, NULL) != FVM_OK ||
         fvm_object_define_method_rooted(context, object, "trySend", send, NULL, NULL) != FVM_OK ||
         fvm_userdata_attach(context, object, set, fvm_styxrpc_result_mailbox_release) != FVM_OK)
     {

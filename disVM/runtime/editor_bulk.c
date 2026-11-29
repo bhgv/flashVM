@@ -103,7 +103,7 @@ int dvm_editor_bulk_poll(void)
             return -1;
         }
         progress |= result == FVM_OK;
-        result = dvm_ui_receive(port->bridge, DVM_UI_UI, &message, 0);
+        result = dvm_ui_recv(port->bridge, DVM_UI_UI, &message, 0);
         if (result == FVM_NOT_FOUND)
         {
             continue;

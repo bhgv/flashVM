@@ -5,7 +5,7 @@ import fcntl
 import re
 import struct
 
-from network_proxy_faults import frame, exchange, receive
+from network_proxy_faults import frame, exchange, recv
 from network_proxy_results import result_reply
 
 from network_proxy_fixture import Guest, connected_tcp
@@ -83,7 +83,7 @@ def forwarding_oracle(runtime, work, mode, locked, tag):
         a.close()
         b.close()
         c.close()
-        hello = receive(peer)
+        hello = recv(peer)
         # B uses a different externally provisioned connection epoch from A.
         if hello[16:32] != (33333).to_bytes(8, "big") + (44444).to_bytes(8, "big"):
             raise RuntimeError("forwarding oracle received wrong B epoch")
@@ -153,12 +153,12 @@ def forwarding_oracle(runtime, work, mode, locked, tag):
 # caller loss закрывает B/C до первого Add reply B, затем даёт B закончить один раз.
 def source_relay(source, middle, caller, errors, mode):
     try:
-        middle.sendall(receive(source))
+        middle.sendall(recv(source))
         lost = False
         while True:
-            request = receive(middle)
+            request = recv(middle)
             source.sendall(request)
-            response = receive(source)
+            response = recv(source)
             operation = struct.unpack_from(">Q", request, 40)[0]
             if operation == 9 and not lost:
                 lost = True
@@ -232,12 +232,12 @@ def import_relay(server, caller, log, errors):
     import time
 
     try:
-        caller.sendall(receive(server))
+        caller.sendall(recv(server))
         held = False
         while True:
-            request = receive(caller)
+            request = recv(caller)
             server.sendall(request)
-            response = receive(server)
+            response = recv(server)
             operation = struct.unpack_from(">Q", request, 40)[0]
             if operation == 11 and not held:
                 deadline = time.monotonic() + 10

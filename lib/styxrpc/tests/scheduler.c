@@ -69,7 +69,7 @@ static int rendezvous(StyxRpcChannelScheduler *scheduler)
     const StyxRpcSelection send = {.count = 1, .guards = {{1, 0, value, size}}};
     const StyxRpcSelection select_self = {.mode = STYXRPC_CHANNEL_TRY, .count = 2,
         .guards = {{1, 0, value, size}, {1, 1, NULL, 0}}};
-    const StyxRpcSelection receive = {.mode = STYXRPC_CHANNEL_ALT, .count = 2,
+    const StyxRpcSelection recv = {.mode = STYXRPC_CHANNEL_ALT, .count = 2,
         .guards = {{2, 1, NULL, 0}, {1, 1, NULL, 0}}};
     if (!issue(scheduler, &self, &select_self) || !answer(&self, 0, NULL, 0) ||
         !issue(scheduler, &closed, &send) || !closed.fid.pending)
@@ -77,7 +77,7 @@ static int rendezvous(StyxRpcChannelScheduler *scheduler)
         return 0;
     }
     styxrpc_channel_fid_close(&closed.fid);
-    return issue(scheduler, &receiver, &receive) && receiver.fid.pending &&
+    return issue(scheduler, &receiver, &recv) && receiver.fid.pending &&
         issue(scheduler, &sender, &send) && answer(&sender, 1, NULL, 0) && answer(&receiver, 2, wrapped, extent) &&
         !scheduler->used;
 }
@@ -98,15 +98,15 @@ static int fifo_and_wait(StyxRpcChannelScheduler *scheduler, uint64_t *now)
         }
     }
     Operation sender[2], receiver[2], waiting;
-    const StyxRpcSelection receive = {.count = 1, .guards = {{2, 1, NULL, 0}}};
+    const StyxRpcSelection recv = {.count = 1, .guards = {{2, 1, NULL, 0}}};
     const StyxRpcSelection wait = {.mode = STYXRPC_CHANNEL_WAIT, .count = 1, .guards = {{2, 1, NULL, 0}}};
     const StyxRpcSelection first = {.count = 1, .guards = {{2, 0, value[0], size[0]}}};
     const StyxRpcSelection second = {.count = 1, .guards = {{2, 0, value[1], size[1]}}};
     if (!issue(scheduler, &sender[0], &first) || !answer(&sender[0], 1, NULL, 0) ||
         !issue(scheduler, &sender[1], &second) || !sender[1].fid.pending ||
-        !issue(scheduler, &receiver[0], &receive) || !answer(&receiver[0], 1, value[0], size[0]) ||
+        !issue(scheduler, &receiver[0], &recv) || !answer(&receiver[0], 1, value[0], size[0]) ||
         !answer(&sender[1], 1, NULL, 0) ||
-        !issue(scheduler, &receiver[1], &receive) || !answer(&receiver[1], 1, value[1], size[1]) ||
+        !issue(scheduler, &receiver[1], &recv) || !answer(&receiver[1], 1, value[1], size[1]) ||
         !issue(scheduler, &waiting, &wait) || !waiting.fid.pending)
     {
         return 0;

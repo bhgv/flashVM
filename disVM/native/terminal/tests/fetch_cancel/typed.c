@@ -100,7 +100,7 @@ static void general(StyxBidirRoute *route, unsigned long expected, const char *p
 void terminalprobe(StyxClient *client, const DVM_TerminalChannels *descriptor)
 {
     DVM_TerminalChannels channels = *descriptor; /* Same trusted bidir grant as ordinary RPCs. */
-    strcpy(channels.receive, "records");
+    strcpy(channels.recv, "records");
     strcpy(channels.send, "records");
     StyxRouteType type = {MOVIE_TYPE, MOVIE_VERSION}; /* One exclusive native resource RX queue. */
     StyxBidirRoute *route = styxbidirbindingroutes(client, &channels, MOVIE_FRAME + 32, 2, "test.ide.fvd1", 1, &type, 1);

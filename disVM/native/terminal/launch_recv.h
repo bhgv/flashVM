@@ -2,8 +2,8 @@
  * EN: Owner-side admission for a path-only Styx launch endpoint.
  * RU: Приём запроса запуска по пути на стороне владельца Styx.
  */
-#ifndef STYX_TERMINAL_LAUNCH_RECEIVE_H
-#define STYX_TERMINAL_LAUNCH_RECEIVE_H
+#ifndef STYX_TERMINAL_LAUNCH_RECV_H
+#define STYX_TERMINAL_LAUNCH_RECV_H
 #include <stddef.h>
 #include <stdint.h>
 
@@ -29,7 +29,7 @@ typedef struct StyxLaunchReceiver
  * только при принятии владельцем. Обработчик start принимает только пустые данные. Некорректный кадр оставляет узел доступным,
  * вызов callback поглощает его даже при отказе. Хост сериализует вызовы,
  * управляет правом записи и удерживает receiver и bytes. */
-int styxterminallaunchreceive(StyxLaunchReceiver *receiver, uint64_t offset,
+int styxterminallaunchrecv(StyxLaunchReceiver *receiver, uint64_t offset,
     const void *bytes, size_t size);
 
 #endif

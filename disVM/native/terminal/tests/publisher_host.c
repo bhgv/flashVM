@@ -126,7 +126,7 @@ void terminalprobe(StyxClient *client, const DVM_TerminalChannels *descriptor)
 {
     const int scenario = STYX_PUBLISHER_CASE; /* Compile-time deterministic fault selection. */
     DVM_TerminalChannels channels = *descriptor; /* Exact granted client association. */
-    strcpy(channels.receive, "records");
+    strcpy(channels.recv, "records");
     strcpy(channels.send, "records");
     StyxRouteType type = {MOVIE_OFFER_TYPE, MOVIE_OFFER_VERSION}; /* Exclusive incoming offer consumer. */
     int gated = scenario == 4 || scenario == 7 || scenario == 9; /* Native TX deliberately held. */

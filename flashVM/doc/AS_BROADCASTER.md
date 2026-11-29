@@ -101,7 +101,7 @@ physical devices, other operating systems or complete Flash compatibility.
 ## Transport and player v0.616
 
 The C89 tutorial now clones a broadcaster between two owner-thread contexts using
-[`fvm_channel_send_value`](../include/flashvm/transfer.h#L24) and [`fvm_channel_receive_value`](../include/flashvm/transfer.h#L29), with explicit native callback
+[`fvm_channel_send_value`](../include/flashvm/transfer.h#L24) and [`fvm_channel_recv_value`](../include/flashvm/transfer.h#L29), with explicit native callback
 registration in each heap. Payload 42 reaches the original, 84 reaches the copied
 listener after destination collection. See the tutorial's ownership/API table.
 
@@ -158,7 +158,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_broadcaster_initialize` | function | [include/flashvm/broadcaster.h:24](../include/flashvm/broadcaster.h#L24) |
 | `FVM_BROADCASTER_MAX_LISTENERS` | macro / define | [include/flashvm/broadcaster.h:6](../include/flashvm/broadcaster.h#L6) |
-| `fvm_channel_receive_value` | function | [include/flashvm/transfer.h:29](../include/flashvm/transfer.h#L29) |
+| `fvm_channel_recv_value` | function | [include/flashvm/transfer.h:29](../include/flashvm/transfer.h#L29) |
 | `fvm_channel_send_value` | function | [include/flashvm/transfer.h:24](../include/flashvm/transfer.h#L24) |
 | `FVM_Config` | struct | [include/flashvm/flashvm.h:55](../include/flashvm/flashvm.h#L55) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |

@@ -8,7 +8,7 @@
 [`fvm_channel_value_copy`](../include/flashvm/channel_value.h#L32) создаёт **нового владельца того же канала**:
 сообщения и очередь не копируются. [`fvm_channel_value_release`](../include/flashvm/channel_value.h#L37) освобождает
 одну ссылку и обнуляет дескриптор. [`fvm_channel_value_send`](../include/flashvm/channel_value.h#L41) и
-[`fvm_channel_value_receive`](../include/flashvm/channel_value.h#L46) выполняют блокирующие операции канала.
+[`fvm_channel_value_recv`](../include/flashvm/channel_value.h#L46) выполняют блокирующие операции канала.
 
 ### `fvm_channel_value_create`
 
@@ -30,7 +30,7 @@
 
 `value` — действующий дескриптор, `message` — примитивное значение. Для очереди копирует значение (и байты строки), не забирая владение оригиналом. Блокируется при заполнении ограниченной очереди до освобождения места или закрытия. Возвращает [`FVM_OK`](../include/flashvm/flashvm.h#L44), [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47) для неверных указателей/типа/NULL-строки, [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48) для metatable, [`FVM_OUT_OF_MEMORY`](../include/flashvm/flashvm.h#L46) при выделении памяти или [`FVM_ERROR`](../include/flashvm/flashvm.h#L45) при закрытом канале. Для файловых/удалённых каналов делегирует underlying send и передаёт его ошибки сериализации/ввода-вывода.
 
-### `fvm_channel_value_receive`
+### `fvm_channel_value_recv`
 
 `value` — действующий дескриптор, `message` — ненулевой адрес результата. Для очереди ожидает сообщение (также ждёт снятия заморозки); закрытая очередь может отдать оставшиеся примитивы. Возвращает [`FVM_OK`](../include/flashvm/flashvm.h#L44), [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47) для неверных указателей, [`FVM_ERROR`](../include/flashvm/flashvm.h#L45) при закрытой пустой/замороженной очереди, [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48) для graph packet во главе очереди (он не извлекается). Результат читают только после [FVM_OK](../include/flashvm/flashvm.h#L44). Строка заимствована до следующего успешного чтения из того же канала или его уничтожения; дополнительная ссылка не продлевает жизнь этой строки через чтение. Для нескольких получателей используйте owned receive из channel API. Файловые/удалённые каналы передают статусы underlying receive; файловый EOF не ждёт внешнего писателя.
 
@@ -68,7 +68,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_channel_value_copy` | function | [include/flashvm/channel_value.h:32](../include/flashvm/channel_value.h#L32) |
 | `fvm_channel_value_create` | function | [include/flashvm/channel_value.h:24](../include/flashvm/channel_value.h#L24) |
 | `fvm_channel_value_from_channel` | function | [include/flashvm/channel_value.h:28](../include/flashvm/channel_value.h#L28) |
-| `fvm_channel_value_receive` | function | [include/flashvm/channel_value.h:46](../include/flashvm/channel_value.h#L46) |
+| `fvm_channel_value_recv` | function | [include/flashvm/channel_value.h:46](../include/flashvm/channel_value.h#L46) |
 | `fvm_channel_value_release` | function | [include/flashvm/channel_value.h:37](../include/flashvm/channel_value.h#L37) |
 | `fvm_channel_value_send` | function | [include/flashvm/channel_value.h:41](../include/flashvm/channel_value.h#L41) |
 | `FVM_ChannelValue` | struct | [include/flashvm/channel_value.h:17](../include/flashvm/channel_value.h#L17) |

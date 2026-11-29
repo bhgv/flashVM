@@ -39,7 +39,7 @@ struct ScriptMessagePort
 
 /* EN: Copy the SDK's borrowed payload into the current batch. Zero retires the SDK port.
  * RU: Скопировать заимствованные байты SDK в текущую порцию. Ноль выводит порт SDK из работы. */
-static int receive_message(StyxRpcMessagePort *port, void *state, const void *payload, size_t size)
+static int recv_message(StyxRpcMessagePort *port, void *state, const void *payload, size_t size)
 {
     ScriptMessageType *type = state;
     ReceivedMessage *received = malloc(sizeof(*received) + size);
@@ -228,7 +228,7 @@ static FVM_Result open_messages(FVM_Context *context, FVM_Object *self, unsigned
     {
         ScriptMessageType *type = messages->types + i;
         type->owner = messages;
-        status = fvm_styxrpc_message_descriptor(context, args + i + 1, &type->names, receive_message, type, types + i);
+        status = fvm_styxrpc_message_descriptor(context, args + i + 1, &type->names, recv_message, type, types + i);
     }
     if (status == FVM_OK)
     {

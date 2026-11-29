@@ -104,7 +104,7 @@ static void receiving(const char *mode)
         input_size += size;
     }
     StyxBidirControl *control = fixture(!strcmp(mode, "limit") ? 4 : 64, 1);
-    check(!pthread_create(&control->workers[0], NULL, controlreceive, control), "native receiver fixture");
+    check(!pthread_create(&control->workers[0], NULL, controlrecv, control), "native receiver fixture");
     control->started = 1;
     if (!strcmp(mode, "batch"))
     {

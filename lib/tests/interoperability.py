@@ -36,7 +36,7 @@ class Lane:
             if self.router.queues[self.tag]:
                 self.pending = self.router.queues[self.tag].pop(0)
                 break
-            tag, body = self.router.peer.receive()
+            tag, body = self.router.peer.recv()
             inner, data = unpack(body)
             require(tag in self.router.queues and inner == 1, "gateway reply namespace")
             self.router.queues[tag].append(data)
@@ -73,7 +73,7 @@ class Router:
         self.process = subprocess.Popen([str(binary), str(port)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         self.peer = Peer(self.process)
         self.queues = {7: [], 8: []}
-        require(self.peer.receive() == (0, bindings()), "stock tag0 binding declaration")
+        require(self.peer.recv() == (0, bindings()), "stock tag0 binding declaration")
         self.peer.send(record(0, bindings()))
 
     # EN/RU: Drain/join all gateway workers before backend server shutdown; reject sanitizer or protocol failures.

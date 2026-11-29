@@ -105,7 +105,7 @@ watch_call(sys: Sys, pid: int, entered: chan of int)
 
 # EN: Observe a native receive wait by lifetime ID before requesting the link break.
 # RU: Найти нативное ожидание приёма по ID времени жизни перед разрывом связи.
-watch_receive(sys: Sys, ctl: Processctl, pids: chan of int)
+watch_recv(sys: Sys, ctl: Processctl, pids: chan of int)
 {
     pid := <-pids;
     cursor := big 0;
@@ -133,7 +133,7 @@ watch_receive(sys: Sys, ctl: Processctl, pids: chan of int)
 
 # EN: Start a native receive in a resident registered with Processctl.
 # RU: Начать нативный приём в потоке, зарегистрированном в Processctl.
-receive_until_break(ctl: Processctl, port, pids: chan of int, done: chan of string)
+recv_until_break(ctl: Processctl, port, pids: chan of int, done: chan of string)
 {
     pids <-= ctl->pid();
     problem := "";
@@ -192,8 +192,8 @@ init()
     }
     pids := chan of int;
     done := chan of string;
-    spawn receive_until_break(ctl, port, pids, done);
-    watch_receive(sys, ctl, pids);
+    spawn recv_until_break(ctl, port, pids, done);
+    watch_recv(sys, ctl, pids);
     problem := <-done;
     if (problem != "remote channel operation failed") {
         raise "unexpected channel wait outcome " + problem;

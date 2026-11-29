@@ -36,7 +36,7 @@ typedef enum StyxRpcChannelMode
 typedef struct StyxRpcGuard
 {
     uint32_t key;        /* Key present in the local grant table. */
-    int receive;         /* Exactly 1 for receive, 0 for send. */
+    int recv;            /* Exactly 1 for receive, 0 for send. */
     const void *value;   /* Complete element record borrowed through completion. */
     size_t size;         /* Bytes in the record, zero for receive. */
 } StyxRpcGuard;

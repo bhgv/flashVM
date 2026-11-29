@@ -78,7 +78,7 @@ static FVM_Result consumer(FVM_Context *c, const FVM_Value *in, FVM_Value *out, 
     canonical = 0;
     for (i = 0; i < 400; ++i)
     {
-        if (!(fvm_channel_receive_value(c, task->channel, &graph, 1) == FVM_OK))
+        if (!(fvm_channel_recv_value(c, task->channel, &graph, 1) == FVM_OK))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
@@ -177,12 +177,12 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_channel_try_receive(task.channel, &value) == FVM_NOT_FOUND))
+    if (!(fvm_channel_try_recv(task.channel, &value) == FVM_NOT_FOUND))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_channel_receive_owned(task.channel, &value, 0) == FVM_NOT_FOUND))
+    if (!(fvm_channel_recv_owned(task.channel, &value, 0) == FVM_NOT_FOUND))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -202,7 +202,7 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_channel_receive_owned(task.channel, &value, 0) == FVM_OK))
+    if (!(fvm_channel_recv_owned(task.channel, &value, 0) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -328,7 +328,7 @@ int main(void)
         exit(EXIT_FAILURE);
     }
     fvm_channel_close(task.channel);
-    if (!(fvm_channel_try_receive(task.channel, &value) == FVM_ERROR))
+    if (!(fvm_channel_try_recv(task.channel, &value) == FVM_ERROR))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -343,7 +343,7 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_channel_receive_owned(task.channel, &value, 0) == FVM_OK && value.number == 7))
+    if (!(fvm_channel_recv_owned(task.channel, &value, 0) == FVM_OK && value.number == 7))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);

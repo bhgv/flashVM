@@ -123,7 +123,7 @@ static int allocate(StyxRpcChannelQueue *queue, const StyxRpcChannelQueue *sourc
 static int seed(ChannelGroup *group, size_t index, const StyxRpcChannelQueue *source, void *frame, int copy)
 {
     StyxRpcChannelQueue *queue = group->queues + index;
-    const StyxRpcSelection receive = {.count = 1, .guards = {{queue->grant.key, 1, NULL, 0}},
+    const StyxRpcSelection recv = {.count = 1, .guards = {{queue->grant.key, 1, NULL, 0}},
         .policy = &group->policy};
     int nested = strchr(queue->grant.shape, 'c') != NULL;
     for (size_t i = 0; i < source->count; ++i)
@@ -132,7 +132,7 @@ static int seed(ChannelGroup *group, size_t index, const StyxRpcChannelQueue *so
         const unsigned char *bytes = source->bytes + slot * source->stride;
         size_t size = source->sizes[slot], extent;
         if (!size || size > source->stride || styxrpc_channel_reply(group->grants, group->count,
-            &receive, 1, bytes, size, frame, STYXRPC_MANAGED_LIMIT, &extent) != STYXRPC_OK)
+            &recv, 1, bytes, size, frame, STYXRPC_MANAGED_LIMIT, &extent) != STYXRPC_OK)
         {
             return 0;
         }
@@ -144,7 +144,7 @@ static int seed(ChannelGroup *group, size_t index, const StyxRpcChannelQueue *so
         if (nested)
         {
             if (!styxrpc_group_normalize(group, bytes, size, target, queue->stride, &size) ||
-                styxrpc_channel_reply(group->grants, group->count, &receive, 1,
+                styxrpc_channel_reply(group->grants, group->count, &recv, 1,
                     target, size, frame, STYXRPC_MANAGED_LIMIT, &extent) != STYXRPC_OK)
             {
                 return 0;

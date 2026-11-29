@@ -41,7 +41,7 @@ static void alt_publication_failure(void)
     Channel *sibling = H;
     WORD payload = 47;
     WORD untouched = 61;
-    int receive = 0;
+    int recv = 0;
     check(guards && prior && !prior->link && dvm_runqueue_pop(Psend) == prior,
         "withdraw startup process for ALT publication probe");
     selected = dvm_runtime_channel_new(&selected, NULL, 0, failing_channel_move, 0);
@@ -59,14 +59,14 @@ static void alt_publication_failure(void)
     registers->s = &payload;
     registers->d = &selected;
     waiter.channel_claimed = &waiter;
-    check(!kprotect(direct_channel_transfer, &receive) &&
+    check(!kprotect(direct_channel_transfer, &recv) &&
         !strcmp(getup()->env->errstr, "channel waiter cannot be claimed") &&
         selected->recv->prog == &waiter.process && sibling->recv->prog == &waiter.process &&
         waiter.lifetime_holds == 2 && waiter.channel_claimed == &waiter,
         "competing match leaves both queue holds intact");
     waiter.channel_claimed = NULL;
     sibling->recv->next = sibling->recv;
-    check(!kprotect(direct_channel_transfer, &receive) &&
+    check(!kprotect(direct_channel_transfer, &recv) &&
         !strcmp(getup()->env->errstr, exHeap), "reject cyclic sibling queue");
     check(selected->recv->prog == &waiter.process &&
         sibling->recv->prog == &waiter.process && sibling->recv->next == sibling->recv &&
@@ -74,7 +74,7 @@ static void alt_publication_failure(void)
         !waiter.process.kill && !dvm_runqueue_head() &&
         untouched == 61, "refused ALT cancellation preserves all registrations");
     sibling->recv->next = NULL;
-    check(!kprotect(direct_channel_transfer, &receive) &&
+    check(!kprotect(direct_channel_transfer, &recv) &&
         !strcmp(getup()->env->errstr, exBounds), "initiator observes ALT bounds error");
     check(!waiter.lifetime_holds && !selected->recv->prog && !sibling->recv->prog && untouched == 61 &&
         !waiter.process.ptr && waiter.process.kill &&
@@ -89,7 +89,7 @@ static void alt_publication_failure(void)
         cqadd(&selected->recv, &waiter.process);
         cqadd(&sibling->recv, &waiter.process);
         refused_alt_result = &result;
-        check(!kprotect(direct_channel_transfer, &receive) &&
+        check(!kprotect(direct_channel_transfer, &recv) &&
             !strcmp(getup()->env->errstr, exHeap) && !refused_alt_result &&
             result == 71 && untouched == 61 && !waiter.channel_claimed &&
             !waiter.lifetime_holds && !selected->recv->prog && !sibling->recv->prog &&

@@ -71,17 +71,17 @@ static int exercise(int reverse)
     }
     size_t sent_size = size;
     memset(bytes, 0, sizeof(bytes));
-    const StyxRpcSelection receive = {.count = 1, .guards = {{1, 1, NULL, 0}}};
+    const StyxRpcSelection recv = {.count = 1, .guards = {{1, 1, NULL, 0}}};
     const StyxRpcSelection send = {.count = 1, .guards = {{1, 0, bytes, sent_size}}};
     StyxRpcChannelResult result;
     StyxRpcChannelRoutes nested;
     int valid = output.key == 1 && !output.unbuffered &&
-        exchange(&output, grants, 2, &receive, reply, &result, reverse) &&
+        exchange(&output, grants, 2, &recv, reply, &result, reverse) &&
         styxrpc_channel_element_routes(grants[0].shape, result.value, result.size, &nested) == STYXRPC_OK &&
         nested.count == 1 && nested.entries[0].channel.key == 2 && nested.entries[0].unbuffered &&
         message(&route, bytes, &size) && size == sent_size &&
         exchange(&output, grants, 2, &send, reply, &result, reverse) &&
-        exchange(&output, grants, 2, &receive, reply, &result, reverse) &&
+        exchange(&output, grants, 2, &recv, reply, &result, reverse) &&
         styxrpc_channel_element_routes(grants[0].shape, result.value, result.size, &nested) == STYXRPC_OK &&
         nested.count == 1 && nested.entries[0].channel.key == 2 && nested.entries[0].unbuffered;
     output.release(output.resource.context);
@@ -108,11 +108,11 @@ static int exercise_borrow(void)
         return 0;
     }
     const StyxRpcSelection send = {.count = 1, .guards = {{1, 0, value, length}}};
-    const StyxRpcSelection receive = {.count = 1, .guards = {{1, 1, NULL, 0}}};
+    const StyxRpcSelection recv = {.count = 1, .guards = {{1, 1, NULL, 0}}};
     StyxRpcChannelResult result;
     int valid = output.key == 1 && !output.unbuffered &&
         exchange(&output, &grant, 1, &send, reply, &result, 1) &&
-        exchange(&output, &grant, 1, &receive, reply, &result, 1) && result.integer == 81;
+        exchange(&output, &grant, 1, &recv, reply, &result, 1) && result.integer == 81;
     output.release(output.resource.context);
     int64_t received;
     return valid && queue.head == 0 && queue.count == 1 &&
@@ -134,18 +134,18 @@ static int exercise_rendezvous(void)
     {
         return 0;
     }
-    const StyxRpcSelection receive = {.count = 1, .guards = {{1, 1, NULL, 0}}};
+    const StyxRpcSelection recv = {.count = 1, .guards = {{1, 1, NULL, 0}}};
     const StyxRpcSelection send = {.count = 1, .guards = {{1, 0, value, integer}}};
     const StyxRpcResource *bus = &output.resource;
     void *receiver = NULL;
     StyxRpcChannelResult result;
     int valid = output.unbuffered &&
-        styxrpc_channel_request(&grant, 1, &receive, NULL, 0, request, sizeof(request), &length) == STYXRPC_OK &&
+        styxrpc_channel_request(&grant, 1, &recv, NULL, 0, request, sizeof(request), &length) == STYXRPC_OK &&
         bus->open(bus->context, STYXRPC_READ | STYXRPC_WRITE, &receiver) &&
         bus->write(receiver, 0, request, length, &used) && used == length &&
         exchange(&output, &grant, 1, &send, reply, &result, 1) &&
         bus->read(receiver, length, reply, sizeof(reply), &used) &&
-        styxrpc_channel_result(&grant, 1, &receive, reply, used, &result) == STYXRPC_OK &&
+        styxrpc_channel_result(&grant, 1, &recv, reply, used, &result) == STYXRPC_OK &&
         result.selected == 1 && result.integer == 12;
     if (receiver)
     {
@@ -188,12 +188,12 @@ static int exercise_borrow_graph(void)
     {
         return 0;
     }
-    const StyxRpcSelection receive = {.count = 1, .guards = {{4, 1, NULL, 0}}};
+    const StyxRpcSelection recv = {.count = 1, .guards = {{4, 1, NULL, 0}}};
     const StyxRpcSelection send = {.count = 1, .guards = {{4, 0, request, sent}}};
     StyxRpcChannelResult result;
     StyxRpcChannelRoutes nested;
     int good = output.key == 4 && !output.unbuffered &&
-        exchange(&output, grants, 2, &receive, reply, &result, 1) &&
+        exchange(&output, grants, 2, &recv, reply, &result, 1) &&
         styxrpc_channel_element_routes(grants[0].shape, result.value, result.size, &nested) == STYXRPC_OK &&
         nested.count == 1 && nested.entries[0].channel.key == 7 && nested.entries[0].unbuffered &&
         exchange(&output, grants, 2, &send, reply, &result, 1);

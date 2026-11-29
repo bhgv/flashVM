@@ -33,7 +33,7 @@ DVM_LaunchDelivery styxscalargatewaysend(StyxScalarGateway *gateway, int64_t arg
 
 /* EN/RU: Read one reply after delivery; output changes only for value/error.
  * Прочитать ответ после доставки; выход меняется только при значении/ошибке. */
-StyxScalarOutcome styxscalargatewayreceive(StyxScalarGateway *gateway, int64_t *value);
+StyxScalarOutcome styxscalargatewayrecv(StyxScalarGateway *gateway, int64_t *value);
 
 
 /* EN/RU: Close the reply and release the request; NULL admitted.

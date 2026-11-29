@@ -16,7 +16,7 @@ function onTerminalFrame() {
             }
         }
     } else {
-        desktopWire = styxTerminal.tryReceiveFrame();
+        desktopWire = styxTerminal.tryRecvFrame();
         if (desktopWire) {
             if (!desktopWire.indexOf("fvd1:000000070000000000010021")) {
                 desktopBegan = _root.beginDesktopScene();
@@ -38,7 +38,7 @@ function onTerminalFrame() {
                 desktopVectorStarted = _root.beginDesktopVector();
             }
             if (!desktopWire.indexOf("fvd1:000000070000000000010029")) {
-                desktopVectorReceived = _root.receiveDesktopVector();
+                desktopVectorReady = _root.recvDesktopVector();
             }
             if (onDesktopRecord) {
                 desktopObserved = _root.onDesktopRecord();

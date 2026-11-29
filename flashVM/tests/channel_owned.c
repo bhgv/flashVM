@@ -33,7 +33,7 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_channel_receive_owned(c, &a, 0) == FVM_OK))
+    if (!(fvm_channel_recv_owned(c, &a, 0) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -48,7 +48,7 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_channel_receive_owned(c, &b, 1) == FVM_OK))
+    if (!(fvm_channel_recv_owned(c, &b, 1) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -64,7 +64,7 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_channel_receive_owned(c, &in, 0) == FVM_ERROR))
+    if (!(fvm_channel_recv_owned(c, &in, 0) == FVM_ERROR))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);

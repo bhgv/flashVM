@@ -13,14 +13,14 @@ static int entered; /* Journal callback admitted but not yet delivered to actual
 static int proceed; /* Main permits the held callback to deliver to independently retained state. */
 static int freed; /* Actual recipient allocation has reached free, gate-protected. */
 static void *recipient; /* Native wait allocation identity, never dereferenced by fixture. */
-static DVM_NoticeReceive receive_callback; /* Actual journal callback, preserved unchanged. */
+static DVM_NoticeRecv recv_callback; /* Actual journal callback, preserved unchanged. */
 static DVM_NoticeRelease release_callback; /* Actual consuming recipient release, preserved unchanged. */
 
 
 /* EN/RU: Original subscribe owns state only on success; native dispatcher pins callbacks until retirement.
  * Исходный subscribe принимает state лишь при success; dispatcher удерживает callbacks до retirement.
  */
-extern DVM_NoticeTap *__real_dvm_notice_subscribe(DVM_NoticeHub *, DVM_NoticeReceive, void *, DVM_NoticeRelease);
+extern DVM_NoticeTap *__real_dvm_notice_subscribe(DVM_NoticeHub *, DVM_NoticeRecv, void *, DVM_NoticeRelease);
 
 
 /* EN/RU: Original native wait borrows locked sync, returning with the same mutex ownership.
@@ -63,25 +63,25 @@ static void held(void *state, const DVM_ChangeEvent *event)
         pthread_cond_wait(&progress, &gate);
     }
     pthread_mutex_unlock(&gate);
-    receive_callback(state, event); /* Actual callback must still have a live native recipient/condition. */
+    recv_callback(state, event); /* Actual callback must still have a live native recipient/condition. */
 }
 
 
 /* EN/RU: Intercept only the wait's journal tap; cancellation tap stays real and can wake independently.
  * Перехватить лишь journal tap ожидания; cancellation tap остаётся настоящим и будит независимо.
  */
-DVM_NoticeTap *__wrap_dvm_notice_subscribe(DVM_NoticeHub *hub, DVM_NoticeReceive receive, void *state, DVM_NoticeRelease release)
+DVM_NoticeTap *__wrap_dvm_notice_subscribe(DVM_NoticeHub *hub, DVM_NoticeRecv recv, void *state, DVM_NoticeRelease release)
 {
     if (waiter_thread && !recipient)
     {
         pthread_mutex_lock(&gate);
         recipient = state;
-        receive_callback = receive;
+        recv_callback = recv;
         release_callback = release;
         pthread_mutex_unlock(&gate);
         return __real_dvm_notice_subscribe(hub, held, state, release);
     }
-    return __real_dvm_notice_subscribe(hub, receive, state, release);
+    return __real_dvm_notice_subscribe(hub, recv, state, release);
 }
 
 
@@ -193,7 +193,7 @@ int main(void)
     dvm_launch_service_free(owner); /* No live waiter borrows owner; publisher still holds its separate endpoint pin. */
     dvm_cancel_release(cancel);
     pthread_mutex_lock(&gate);
-    launch_check(recipient && receive_callback && release_callback && !freed, "admitted callback lost native recipient pin");
+    launch_check(recipient && recv_callback && release_callback && !freed, "admitted callback lost native recipient pin");
     proceed = 1;
     pthread_cond_broadcast(&progress);
     pthread_mutex_unlock(&gate);

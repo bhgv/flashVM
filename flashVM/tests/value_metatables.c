@@ -247,12 +247,12 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_channel_try_receive(channel, &value) == FVM_UNSUPPORTED))
+    if (!(fvm_channel_try_recv(channel, &value) == FVM_UNSUPPORTED))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_channel_receive_value(dst, channel, &value, 0) == FVM_OK && value.number == 5))
+    if (!(fvm_channel_recv_value(dst, channel, &value, 0) == FVM_OK && value.number == 5))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -311,7 +311,7 @@ int main(void)
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
         }
-        if (!(fvm_channel_receive_value(dst, channel, &out, 0) == FVM_OK && out.type == value.type))
+        if (!(fvm_channel_recv_value(dst, channel, &out, 0) == FVM_OK && out.type == value.type))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
@@ -333,7 +333,7 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_channel_receive_value(dst, channel, &out, 0) == FVM_OK && out.number == 5 && out.metatable))
+    if (!(fvm_channel_recv_value(dst, channel, &out, 0) == FVM_OK && out.number == 5 && out.metatable))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);

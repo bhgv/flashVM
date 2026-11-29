@@ -13,7 +13,7 @@ both replies in order and detaches. Both paths use the same libstyxrpc session.
 
 ## Run
 
-Run the included `terminal.dis` and `terminal.swf` with the project's mounted
+Build the current `terminal.dis` and `terminal.swf` as shown below and run them with the project's mounted
 `disvm` executable and the SDK-enabled
 `flashvm_styx_player`. On POSIX, the optional Python 3 launcher creates the
 socketpair, passes file descriptors to the two executables and checks exit
@@ -21,8 +21,8 @@ status. Application logic runs entirely from `terminal.dis` and `terminal.swf`.
 Delivery takes place while the movie is running. Its callback polls once per tick.
 
 ```sh
-python3 launch.py /path/to/disvm /path/to/flashvm_styx_player
-python3 launch.py /path/to/disvm /path/to/flashvm_styx_player --jit --capture frame.ppm
+python3 launch.py /path/to/disvm /path/to/flashvm_styx_player --directory /output/terminal
+python3 launch.py /path/to/disvm /path/to/flashvm_styx_player --directory /output/terminal --jit --capture frame.ppm
 ```
 
 The launcher defaults to interpretation. `--jit` selects JIT in both VMs.

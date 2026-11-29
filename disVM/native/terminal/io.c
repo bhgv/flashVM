@@ -93,7 +93,7 @@ static int publish(StyxBidirControl *control, const FVM_SRecord *record)
 
 /* EN/RU: See internal.h; idle input uses untimed native watch, fragmented/coalesced reads preserve records.
  * См. internal.h; idle input через untimed native watch, fragments/coalescing не меняют records. */
-void *controlreceive(void *opaque)
+void *controlrecv(void *opaque)
 {
     StyxBidirControl *control = opaque;
     FVM_SStream decoder;

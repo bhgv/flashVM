@@ -13,7 +13,7 @@ void styxmuxdestroy(StyxMux *mux)
 {
     phyfree(mux->phy);
     free(mux->beat.wire);
-    free(mux->receive);
+    free(mux->recv);
     free(mux->decode);
     free(mux->slots);
     styxlifedrop(mux->life);
@@ -359,7 +359,7 @@ StyxMux *styxmuxcreatewalkphy(RemotePhy *phy, unsigned capacity, unsigned timeou
     mux->limit = limit;
     mux->references = 2;
     mux->want = 4;
-    mux->receive = malloc(mux->wire_capacity);
+    mux->recv = malloc(mux->wire_capacity);
     mux->decode = malloc(capacity);
     mux->slots = calloc(limit, sizeof(*mux->slots));
     mux->life = styxlifecreate();
@@ -367,7 +367,7 @@ StyxMux *styxmuxcreatewalkphy(RemotePhy *phy, unsigned capacity, unsigned timeou
     pthread_attr_t attributes;
     int initialized = pthread_attr_init(&attributes) == 0;
     int good = initialized && !pthread_attr_setdetachstate(&attributes, PTHREAD_CREATE_DETACHED);
-    if (!mux->receive || !mux->decode || !mux->slots || !mux->life || !good || pthread_create(&thread, &attributes, styxmuxrun, mux))
+    if (!mux->recv || !mux->decode || !mux->slots || !mux->life || !good || pthread_create(&thread, &attributes, styxmuxrun, mux))
     {
         if (initialized)
         {

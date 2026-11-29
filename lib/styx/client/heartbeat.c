@@ -202,14 +202,14 @@ void styxbeatsend(StyxMux *mux)
  */
 int styxbeatreply(StyxMux *mux)
 {
-    if (GBIT16(mux->receive + 5) != 2 * mux->limit + 1)
+    if (GBIT16(mux->recv + 5) != 2 * mux->limit + 1)
     {
         return -1;
     }
     StyxBeat *beat = &mux->beat;
     Fcall reply;
     if (!beat->active || beat->sent != beat->length || mux->want != 7 ||
-        convM2S(mux->receive, mux->want, &reply) != mux->want || reply.type != Rflush)
+        convM2S(mux->recv, mux->want, &reply) != mux->want || reply.type != Rflush)
     {
         return 0;
     }

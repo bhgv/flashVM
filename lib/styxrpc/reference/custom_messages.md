@@ -43,7 +43,7 @@ remain governed by their protocol grants.
    `StyxRpc::launch` on the client.
 2. On each side, list the types in a `StyxRpcMessageSpec`. Match the schema's
    name and version. Choose a locally unique nonzero `send_tag` for each type
-   you send. Set a `receive` callback for each type you accept. For example,
+   you send. Set a `recv` callback for each type you accept. For example,
    a server sending `sensor.sample` version 1 may use tag 6 and a NULL
    handler, while a receive-only client registers it with tag 0 and a handler.
 3. Call [styxrpc_messages_enable](messages_enable.md) before the server's first

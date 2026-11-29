@@ -24,7 +24,7 @@ struct SoundSnapshot
 };
 
 
-static FVM_Result sound_snapshot_receive(FVM_Context *c, FVM_Object *clip, size_t ordinal, void *raw)
+static FVM_Result sound_snapshot_recv(FVM_Context *c, FVM_Object *clip, size_t ordinal, void *raw)
 {
     SoundSnapshot *p = static_cast<SoundSnapshot *>(raw);
     if (!(p->count < 8))
@@ -87,7 +87,7 @@ static FVM_Object *sound_snapshot_root(FVM_Context *c, SoundSnapshot &p, unsigne
     }
     FVM_Object *frames = clip->resource_result.object->properties["frames"].object;
     p.list = frames->indexed[1].object->properties["sounds"].object;
-    if (!(fvm_movieclip_set_sound_callback(c, sound_snapshot_receive, &p) == FVM_OK))
+    if (!(fvm_movieclip_set_sound_callback(c, sound_snapshot_recv, &p) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);

@@ -10,7 +10,7 @@ from relink_private import relink
 
 FIXTURES = Path(__file__).parent / "fixtures/shared-array-length"  # Immutable private inputs.
 GUEST = (FIXTURES / "main.b").read_text()  # Real reference-mode capture workload.
-RECEIVE_ERRORS = (FIXTURES / "receive-errors.b").read_text()  # Native commit-boundary workload.
+RECV_ERRORS = (FIXTURES / "receive-errors.b").read_text()  # Native commit-boundary workload.
 WRAPPER = "".join(
     (FIXTURES / name).read_text()
     for name in (
@@ -39,8 +39,8 @@ def main():
         subprocess.run(
             [str(compiler), "-F", "-I", str(include), "-o", str(image), str(source)], check=True
         )
-        error_source, error_image = work / "receive.b", work / "receive.dis"
-        error_source.write_text(RECEIVE_ERRORS)
+        error_source, error_image = work / "recv.b", work / "recv.dis"
+        error_source.write_text(RECV_ERRORS)
         subprocess.run(
             [str(compiler), "-F", "-I", str(include), "-o", str(error_image), str(error_source)],
             check=True,
@@ -91,7 +91,7 @@ def main():
                         capture_output=True,
                         text=True,
                         timeout=30,
-                        env=dict(os.environ, DVM_TEST_RECEIVE_ERRORS="1"),
+                        env=dict(os.environ, DVM_TEST_RECV_ERRORS="1"),
                     )
                     if (
                         run.returncode

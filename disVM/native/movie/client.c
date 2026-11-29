@@ -35,7 +35,7 @@ static int sendrecord(StyxClient *client, StyxFid *fid, unsigned long long *offs
 /* EN/RU: Read one bounded record on exact client/fid, retaining framing in borrowed bytes/size/previous; 1/0.
  * view borrows bytes until the next call; offset advances only for confirmed data. EOF before END fails.
  * Прочитать bounded record через exact client/fid с borrowed framing state; 1/0, EOF до END — ошибка. */
-static int receive(StyxClient *client, StyxFid *fid, unsigned long long *offset, unsigned char *bytes,
+static int recv(StyxClient *client, StyxFid *fid, unsigned long long *offset, unsigned char *bytes,
     size_t *size, size_t *previous, FVM_SRecord *view)
 {
     size_t consumed;
@@ -141,7 +141,7 @@ FVM_Result movie_fetch_fid(StyxClient *client, StyxFid *fid, unsigned int purpos
     }
     fvm_sbindings_init(&bindings, &slot, 1);
     size = 0;
-    while (receive(client, fid, &offset, buffer, &size, &previous, &record))
+    while (recv(client, fid, &offset, buffer, &size, &previous, &record))
     {
         if (record.tag == FVM_SRECORD_CONTROL_TAG)
         {

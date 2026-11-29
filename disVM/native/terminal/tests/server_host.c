@@ -66,7 +66,7 @@ static void general(StyxBidirRoute *route, unsigned long expected_tag, const cha
 void terminalprobe(StyxClient *client, const DVM_TerminalChannels *descriptor)
 {
     DVM_TerminalChannels channels = *descriptor; /* Exact original trusted grant. */
-    strcpy(channels.receive, "records");
+    strcpy(channels.recv, "records");
     strcpy(channels.send, "records");
     StyxRouteType types[] = {{MOVIE_TYPE, MOVIE_VERSION}, {"test.unused", 1}}; /* Separate local consumer registrations. */
     int data_only = STYX_SERVER_CASE == 11; /* No UI decoder/context is required by the server. */

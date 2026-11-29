@@ -29,7 +29,7 @@ cmake --build build-examples --target flashvm_examples_embedding_file_channels_m
 | --- | --- |
 | [`fvm_channel_destroy`](../../../include/flashvm/channel.h#L100) | [CHANNELS.md#implemented-api](../../../doc/CHANNELS.md#implemented-api) — FIFO, передача значений и закрытие. |
 | [`fvm_channel_open_file`](../../../include/flashvm/channel.h#L63) | [FILE_CHANNELS.md](../../../doc/FILE_CHANNELS.md) — Открытие файлового канала и режимы доступа. |
-| [`fvm_channel_receive_value`](../../../include/flashvm/transfer.h#L29) | [RESOURCE_TRANSPORT.md#русский](../../../doc/RESOURCE_TRANSPORT.md#русский) — Сериализованные графы и ресурсные ссылки. |
+| [`fvm_channel_recv_value`](../../../include/flashvm/transfer.h#L29) | [RESOURCE_TRANSPORT.md#русский](../../../doc/RESOURCE_TRANSPORT.md#русский) — Сериализованные графы и ресурсные ссылки. |
 | [`fvm_channel_send_value`](../../../include/flashvm/transfer.h#L24) | [RESOURCE_TRANSPORT.md#русский](../../../doc/RESOURCE_TRANSPORT.md#русский) — Сериализованные графы и ресурсные ссылки. |
 | [`fvm_config_init`](../../../include/flashvm/flashvm.h#L70) | [API_INDEX.md#runtime-and-context](../../../doc/API_INDEX.md#runtime-and-context) — Жизненный цикл runtime/context; точные сигнатуры и ownership — в заголовке. |
 | [`fvm_context_create`](../../../include/flashvm/flashvm.h#L82) | [API_INDEX.md#runtime-and-context](../../../doc/API_INDEX.md#runtime-and-context) — Жизненный цикл runtime/context; точные сигнатуры и ownership — в заголовке. |
@@ -56,7 +56,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_channel_destroy` | function | [include/flashvm/channel.h:100](../../../include/flashvm/channel.h#L100) |
 | `fvm_channel_open_file` | function | [include/flashvm/channel.h:63](../../../include/flashvm/channel.h#L63) |
-| `fvm_channel_receive_value` | function | [include/flashvm/transfer.h:29](../../../include/flashvm/transfer.h#L29) |
+| `fvm_channel_recv_value` | function | [include/flashvm/transfer.h:29](../../../include/flashvm/transfer.h#L29) |
 | `fvm_channel_send_value` | function | [include/flashvm/transfer.h:24](../../../include/flashvm/transfer.h#L24) |
 | `fvm_config_init` | function | [include/flashvm/flashvm.h:70](../../../include/flashvm/flashvm.h#L70) |
 | `fvm_context_create` | function | [include/flashvm/flashvm.h:82](../../../include/flashvm/flashvm.h#L82) |

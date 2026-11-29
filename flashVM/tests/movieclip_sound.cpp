@@ -64,7 +64,7 @@ struct Delivery
 };
 
 
-static FVM_Result receive(FVM_Context *c, FVM_Object *clip, size_t ordinal, void *raw)
+static FVM_Result recv(FVM_Context *c, FVM_Object *clip, size_t ordinal, void *raw)
 {
     Delivery *state = (Delivery *)raw;
     state->ordinals.push_back(ordinal);
@@ -180,7 +180,7 @@ static void run(FVM_ExecutionMode mode)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_movieclip_set_sound_callback(context, receive, &state) == FVM_OK))
+    if (!(fvm_movieclip_set_sound_callback(context, recv, &state) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -283,7 +283,7 @@ static void run(FVM_ExecutionMode mode)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_movieclip_set_sound_callback(context, receive, &state) == FVM_OK))
+    if (!(fvm_movieclip_set_sound_callback(context, recv, &state) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -305,7 +305,7 @@ static void run(FVM_ExecutionMode mode)
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
         }
-        if (!(fvm_movieclip_set_sound_callback(context, receive, &state) == FVM_OK))
+        if (!(fvm_movieclip_set_sound_callback(context, recv, &state) == FVM_OK))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
@@ -350,7 +350,7 @@ static void run(FVM_ExecutionMode mode)
 
 int main()
 {
-    if (!(fvm_movieclip_set_sound_callback(0, receive, 0) == FVM_INVALID_ARGUMENT))
+    if (!(fvm_movieclip_set_sound_callback(0, recv, 0) == FVM_INVALID_ARGUMENT))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);

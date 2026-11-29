@@ -14,6 +14,6 @@ StyxRpcStatus styxrpc_channel_mailbox_create(const char *shape, unsigned slots,
 
 При `STYXRPC_OK` ресурс принадлежит `output`, а `mailbox` заимствует его. При неверных параметрах или ошибке выделения возвращается `STYXRPC_INVALID`, оба результата сохраняются. Зарегистрируйте `output.resource` на [сервере программ](program_server_grant.ru.md). Используйте выданный PID и `output.key` с признаком буферизованного канала. Каждый открытый fid принимает одну нативную ветку. Ответ читается со смещения, равного длине запроса.
 
-Владелец может [отправлять](channel_mailbox_send.ru.md) и [принимать](channel_mailbox_receive.ru.md) при работающем диспетчере. Колбэки сервера перемещают копии кадров. Хост может [проверить токены](channel_lease_import_message.ru.md) под соответствующей арендой результата при извлечении кадра. Отзовите PID и завершите вызовы владельца, затем вызовите `output.release(output.resource.context)`.
+Владелец может [отправлять](channel_mailbox_send.ru.md) и [принимать](channel_mailbox_recv.ru.md) при работающем диспетчере. Колбэки сервера перемещают копии кадров. Хост может [проверить токены](channel_lease_import_message.ru.md) под соответствующей арендой результата при извлечении кадра. Отзовите PID и завершите вызовы владельца, затем вызовите `output.release(output.resource.context)`.
 
 [Проверка на C](../tests/channel_mailbox.c)

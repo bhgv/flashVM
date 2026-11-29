@@ -167,7 +167,7 @@ int main(int argc, char **argv)
     DVM_Provider *grant = styxmountproviderat(client, ".", FVM_ACCESS_MASK); /* Consumes retained client reference. */
     DVM_TerminalChannels channels = {0}; /* Trusted fixture descriptor, no ambient discovery. */
     channels.provider = grant;
-    strcpy(channels.receive, "records");
+    strcpy(channels.recv, "records");
     strcpy(channels.send, "records");
     check(grant != NULL, "native Styx grant");
     if (scenario >= 8 && scenario <= 10)

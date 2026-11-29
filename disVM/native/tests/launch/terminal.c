@@ -167,10 +167,10 @@ static DVM_LaunchHandoff *launch(DVM_LaunchOptions *options, DVM_TerminalChannel
     strcpy(spec.expected_provider, options->provider_origin.system);
     strcpy(spec.module, "remote-entry");
     DVM_TerminalChannels invalid = *channels;
-    memset(invalid.receive, 'x', sizeof(invalid.receive));
+    memset(invalid.recv, 'x', sizeof(invalid.recv));
     spec.flashvm = &invalid;
     launch_check(!dvm_launch_service_submit(endpoint, &spec), "unterminated grant accepted");
-    strcpy(invalid.receive, "../escape");
+    strcpy(invalid.recv, "../escape");
     launch_check(!dvm_launch_service_submit(endpoint, &spec), "escaping grant accepted");
     DVM_LaunchServiceInfo counters;
     launch_check(dvm_launch_service_info(service, &counters) && !counters.outstanding && !counters.queued,
@@ -182,7 +182,7 @@ static DVM_LaunchHandoff *launch(DVM_LaunchOptions *options, DVM_TerminalChannel
     DVM_LaunchDescription description;
     launch_check(ticket && request && dvm_launch_describe(request, &description) && description.terminal_channels,
         "channel grant lost at admission");
-    strcpy(channels->receive, "caller-mutated");
+    strcpy(channels->recv, "caller-mutated");
     launch_check(dvm_launch_request_prepare(request, options->provider, &options->provider_origin), "channel launch prepare");
     DVM_LaunchHandoff *handoff = dvm_launch_request_take(request);
     launch_check(handoff && handoff->flashvm.provider && !dvm_launch_request_take(request), "one-use channel handoff");
@@ -207,19 +207,19 @@ int main(void)
         DVM_LaunchOptions options = launch_options(&terminal, &provider);
         DVM_TerminalChannels channels = {0};
         channels.provider = dvm_provider_create_native(&ports, &connection, NULL, 1, DVM_PROVIDER_CANCEL_PATH);
-        strcpy(channels.receive, pair ? "rx" : ".");
+        strcpy(channels.recv, pair ? "rx" : ".");
         strcpy(channels.send, pair ? "tx" : ".");
         launch_check(dvm_terminal_channels_valid(&channels), "duplex/pair grant validation");
         DVM_LaunchHandoff *handoff = launch(&options, &channels);
         launch_check(!connection.opens, "channel opened before handoff consumer requested it");
         dvm_provider_release(channels.provider);
-        launch_check(!connection.destroyed && !strcmp(handoff->flashvm.receive, pair ? "rx" : "."),
+        launch_check(!connection.destroyed && !strcmp(handoff->flashvm.recv, pair ? "rx" : "."),
             "copied channel paths or transferred pin lost");
         launch_check(!connection.opens, "submission/preparation opened a channel before handoff");
         DVM_VfsHandle input = {0}, output = {0}, bulk = {0};
         if (pair)
         {
-            launch_check(dvm_terminal_channel_open(&handoff->flashvm, handoff->flashvm.receive, "r", &input) == FVM_OK &&
+            launch_check(dvm_terminal_channel_open(&handoff->flashvm, handoff->flashvm.recv, "r", &input) == FVM_OK &&
                 dvm_terminal_channel_open(&handoff->flashvm, handoff->flashvm.send, "w", &output) == FVM_OK,
                 "paired channel acquisition");
             records(&input, &output);

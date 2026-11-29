@@ -56,7 +56,7 @@ static int dispatch(StyxOrdered *peer, unsigned long tag, const void *bytes, siz
 /* EN/RU: See internal.h; underlying native watch wakes immediately on connection retirement.
  * См. internal.h; native watch транспорта немедленно будит при завершении соединения.
  */
-void *orderedreceive(void *argument)
+void *orderedrecv(void *argument)
 {
     StyxOrdered *peer = argument; /* Borrowed until owner joins this worker. */
     unsigned char *bytes = malloc(peer->control->limit); /* Sole dispatcher scratch, no guest buffer. */

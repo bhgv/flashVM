@@ -174,7 +174,7 @@ int main()
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
         }
-        if (!(fvm_channel_receive_value(other, ch, &copy, 0) == FVM_OK))
+        if (!(fvm_channel_recv_value(other, ch, &copy, 0) == FVM_OK))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);

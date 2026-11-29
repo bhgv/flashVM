@@ -26,7 +26,7 @@ struct Binding
 };
 
 
-static FVM_Result receive(FVM_Context *c, FVM_Object *, unsigned, const FVM_Value *, FVM_Value *out, void *raw)
+static FVM_Result recv(FVM_Context *c, FVM_Object *, unsigned, const FVM_Value *, FVM_Value *out, void *raw)
 {
     Binding *b = (Binding *)raw;
     Trace *t = b->trace;
@@ -140,7 +140,7 @@ int main()
     {
         b[i].trace = &t;
         b[i].kind = i == 1 ? 2 : i == 2 ? 4 : 1;
-        if (!(fvm_object_define_method_rooted(c, o, names[i], receive, b + i, 0) == FVM_OK))
+        if (!(fvm_object_define_method_rooted(c, o, names[i], recv, b + i, 0) == FVM_OK))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);

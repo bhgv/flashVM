@@ -9,7 +9,7 @@
 
 
 /* Borrow the host counter until unregistration; MOUSE.md#delivery defines event lifetime. */
-static FVM_Result receive(FVM_Context *context, FVM_Object *receiver, unsigned int count, /* Borrow owners. */
+static FVM_Result recv(FVM_Context *context, FVM_Object *receiver, unsigned int count, /* Borrow owners. */
                           const FVM_Value *args, FVM_Value *out, void *raw)               /* Borrow call storage. */
 {                                                                                         /* Begin one synchronous listener call. */
     unsigned int *calls = (unsigned int *)raw;                                            /* Main owns this counter through context teardown. */
@@ -70,7 +70,7 @@ int main(void)                                          /* Use one owning thread
     } /* End temporary root acquisition. */
     if (status == FVM_OK)                                                                                /* Define only the wheel handler; down/move/up remain independent. */
     {                                                                                                    /* Begin conditional branch: Define only the wheel handler; down/move/up remain independent. */
-        status = fvm_object_define_method_rooted(context, listener, "onMouseWheel", receive, &calls, 0); /* Native userdata. */
+        status = fvm_object_define_method_rooted(context, listener, "onMouseWheel", recv, &calls, 0); /* Native userdata. */
     } /* End conditional branch: Define only the wheel handler; down/move/up remain independent. */
     if (status == FVM_OK)                                         /* Register one strong context-owned identity. */
     {                                                             /* Track registration for explicit cleanup. */

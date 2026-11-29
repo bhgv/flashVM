@@ -13,9 +13,9 @@ A typed Limbo function can return channels that remain live after the function r
 | Method | Result |
 | --- | --- |
 | `send(value)` | `true` on a confirmed send. Waits for space or for a receiver. |
-| `receive()` | One confirmed typed value. Waits for an element. |
+| `recv()` | One confirmed typed value. Waits for an element. |
 | `trySend(value)` | `true` on a confirmed send, `false` on a confirmed idle selection. |
-| `tryReceive()` | One typed value or `undefined` on an idle selection. |
+| `tryRecv()` | One typed value or `undefined` on an idle selection. |
 | `select(guards)` | One [native selection](STYX_RPC_CHANNEL_SELECT.md) that waits for a send or receive guard on the same bus. |
 | `trySelect(guards)` | One immediate selection. An idle reply gives `undefined`. |
 | `close()` | Disarms this object and its aliases. Repeated close succeeds. Other distinct channels from the same call keep their lease. |
@@ -23,7 +23,7 @@ A typed Limbo function can return channels that remain live after the function r
 Methods run synchronously on the FlashVM owner. A timeout, refusal or uncertain transport outcome raises an exception. A timeout can occur after an operation has taken effect. Release discarded objects normally through GC or call `close()` for explicit release.
 
 In a detached task, [`cancel()`](ASINC_CANCEL.md) stops a pending
-`send()`, `receive()` (`recv()`) or `select()`. The paired client can
+`send()`, `recv()` or `select()`. The paired client can
 flush the bus walk, open, token authentication or guard exchange by tag.
 Before a guard is written, the selection has not been submitted.
 After submission a matching peer may already have consumed or sent a

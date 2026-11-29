@@ -62,7 +62,7 @@ static FVM_Result ingress(DVM_UIPump *pump, int *progress)
     FVM_Result result;
     if (!pump->state.pending_service)
     {
-        result = dvm_ui_receive(pump->bridge, DVM_UI_DIS, &pump->ingress, 0);
+        result = dvm_ui_recv(pump->bridge, DVM_UI_DIS, &pump->ingress, 0);
         if (result != FVM_OK)
         {
             return result;

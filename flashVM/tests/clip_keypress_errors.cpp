@@ -9,7 +9,7 @@ static unsigned mode;        /* Normal/error/exception/native-throw policy for o
 
 
 /* A real retained AVM1 callback observes the outer scope and cannot collect or destroy its owner. */
-static FVM_Result receive(FVM_Context *c, FVM_Object *, unsigned count, const FVM_Value *, FVM_Value *out, void *)
+static FVM_Result recv(FVM_Context *c, FVM_Object *, unsigned count, const FVM_Value *, FVM_Value *out, void *)
 {
     if (!(!count && c->clip_input_dispatching && c->stage_update_allowed))
     {
@@ -84,8 +84,8 @@ int main()
     for (mode = 0; mode < 5; ++mode)
     {
         FVM_Context *c = clip_context(runtime);
-        selected = keypress_root(c, 8, 1, keypress_call("receiveKey"));
-        if (!(fvm_register_function(c, "receiveKey", receive, 0) == FVM_OK))
+        selected = keypress_root(c, 8, 1, keypress_call("recvKey"));
+        if (!(fvm_register_function(c, "recvKey", recv, 0) == FVM_OK))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);

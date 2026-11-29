@@ -1,10 +1,10 @@
-# styxrpc_channel_mailbox_receive
+# styxrpc_channel_mailbox_recv
 
-[English](channel_mailbox_receive.md) · [Объявление](../include/styxrpc/channel_mailbox.h#L31) · [Реализация](../src/channel_mailbox.c#L406)
+[English](channel_mailbox_recv.md) · [Объявление](../include/styxrpc/channel_mailbox.h#L31) · [Реализация](../src/channel_mailbox.c#L406)
 
 ```c
 #include <styxrpc/channel_mailbox.h>
-StyxRpcStatus styxrpc_channel_mailbox_receive(StyxRpcChannelMailbox *mailbox,
+StyxRpcStatus styxrpc_channel_mailbox_recv(StyxRpcChannelMailbox *mailbox,
     void *bytes, size_t capacity, size_t *size);
 ```
 

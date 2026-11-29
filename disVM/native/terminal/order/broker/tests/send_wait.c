@@ -164,7 +164,7 @@ typedef struct Notice
 /* EN/RU: Nonwaiting idempotent native subscriber, counts allowed repeated notifications only.
  * Native-подписчик без ожиданий, учитывает лишь допустимые повторные уведомления.
  */
-static void receive(void *argument)
+static void recv(void *argument)
 {
     Notice *notice = argument; /* Source pins callback context. */
     (*notice->calls)++;
@@ -241,7 +241,7 @@ int main(void)
         CHECK(notice);
         notice->calls = calls + i;
         notice->released = &released;
-        taps[i] = styxorderedwatch(peer, receive, notice, release);
+        taps[i] = styxorderedwatch(peer, recv, notice, release);
         CHECK(taps[i]);
     }
     CHECK(!pthread_join(worker, NULL) && sender.result == STYX_ORDERED_END && calls[0] && calls[1]);

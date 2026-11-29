@@ -6,7 +6,7 @@
  * RU: styxlifeobserve: нативные client-операции life и время жизни.
  * life (StyxLife *life): Referenced value of the declared type; lifetime and input/output effects remain those of the implementation.
  * RU: Ссылка на значение объявленного типа; время жизни и input/output-эффекты соответствуют реализации.
- * receive (StyxLinkReceive receive): Scalar operand of this operation; protocol/algorithm ranges are described below.
+ * recv (StyxLinkRecv recv): Scalar operand of this operation; protocol/algorithm ranges are described below.
  * RU: Скалярный операнд операции; диапазон протокола/алгоритма описан ниже.
  * state (void *state): Opaque callback context; its lifetime/transfer is specified by the creating API.
  * RU: Непрозрачный контекст callback; время жизни/передача заданы создающим API.
@@ -17,9 +17,9 @@
  * Ownership/threading: retain the original contract immediately above and the public header's requirements.
  * Владение/потоки: действуют исходный контракт выше и требования публичного header.
  */
-StyxWatch *styxlifeobserve(StyxLife *life, StyxLinkReceive receive, void *state, void (*release)(void *))
+StyxWatch *styxlifeobserve(StyxLife *life, StyxLinkRecv recv, void *state, void (*release)(void *))
 {
-    if (!life || !receive)
+    if (!life || !recv)
     {
         return NULL;
     }
@@ -36,7 +36,7 @@ StyxWatch *styxlifeobserve(StyxLife *life, StyxLinkReceive receive, void *state,
         return NULL;
     }
     watch->life = life;
-    watch->observe = receive;
+    watch->observe = recv;
     watch->state = state;
     watch->release = release;
     watch->active = 1;
@@ -47,7 +47,7 @@ StyxWatch *styxlifeobserve(StyxLife *life, StyxLinkReceive receive, void *state,
     life->watchers++;
     StyxLinkEvent event = life->event;
     pthread_mutex_unlock(&life->lock);
-    receive(state, &event);
+    recv(state, &event);
     drop(watch);
     return watch;
 }

@@ -1,6 +1,6 @@
 # Окна приёма уникальных частей
 
-[English](RECEIVE_WINDOWS.md), [адаптация](CHANNEL_ADAPTATION.ru.md),
+[English](RECV_WINDOWS.md), [адаптация](CHANNEL_ADAPTATION.ru.md),
 [части данных](MEDIA_SLOTS.ru.md). `smeasure.h` превращает явно проверенные
 хостом поступления в существующий компактный отчёт tag 0. Это отдельный C89
 модуль без сокетов, выделения памяти, часов, VM roots и глобального состояния.

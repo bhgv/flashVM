@@ -17,7 +17,7 @@ struct StyxWatch
     struct StyxWatch *next;  /* Borrowed attached chain, immutable after source detach. */
     size_t references;       /* Caller plus attached/in-flight callback. */
     int active;              /* A new callback may be admitted. */
-    StyxLinkReceive observe; /* Optional persistent snapshot recipient. */
+    StyxLinkRecv observe; /* Optional persistent snapshot recipient. */
     StyxTerminal notify;     /* Nonwaiting native recipient. */
     void (*release)(void *); /* Consumes state after last reference, outside source lock. */
     void *state;             /* Owned native recipient state. */

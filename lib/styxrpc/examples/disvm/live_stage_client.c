@@ -98,19 +98,19 @@ static int lists(const StyxRpcManagedTarget *call)
 
 /* EN: Receive the exact signed big seeded by the Dis export on its retained lease.
  * RU: Прочитать точный знаковый big, отправленный экспортом Dis по удержанной аренде. */
-static int receive_big(const StyxRpcLeasedReply *result)
+static int recv_big(const StyxRpcLeasedReply *result)
 {
     if (!result->lease || result->routes.count != 1 || strcmp(result->routes.entries[0].channel.shape, "(b)"))
     {
         return 0;
     }
-    const StyxRpcSelection receive = {.count = 1, .guards = {{result->routes.entries[0].channel.key, 1, NULL, 0}}};
+    const StyxRpcSelection recv = {.count = 1, .guards = {{result->routes.entries[0].channel.key, 1, NULL, 0}}};
     unsigned char request[96], reply[96];
     StyxRpcChannelResult selected;
     FVM_SRecord value;
     size_t used;
     int64_t number;
-    return styxrpc_channel_lease_exchange(result->lease, 0, &receive, CALL_WAIT, NULL, 0,
+    return styxrpc_channel_lease_exchange(result->lease, 0, &recv, CALL_WAIT, NULL, 0,
         request, sizeof(request), reply, sizeof(reply), &selected) == STYXRPC_OK &&
         selected.selected == 1 &&
         fvm_srecord_read(selected.value, selected.size, sizeof(reply), &value, &used) == FVM_S_OK &&
@@ -143,7 +143,7 @@ static int table_and_channel(const StyxRpcManagedTarget *call)
         valid = fvm_srecord_read(result.updates.payload, result.updates.size, FRAME, &delta, &used) == FVM_S_OK &&
             used == result.updates.size && styxrpc_graph_update_index(&call->schema, &baseline, &delta, 1, &index) &&
             !index && (changed = styxrpc_hybrid_stage(table, delta.payload + 1, delta.size - 1)) &&
-            styxrpc_hybrid_apply(changed, &read) && read.value == INT64_MAX && receive_big(&result);
+            styxrpc_hybrid_apply(changed, &read) && read.value == INT64_MAX && recv_big(&result);
     }
     if (valid)
     {

@@ -279,7 +279,7 @@ link demonstrated API functions to public headers and feature guides.
 
 **Тип:** ActionScript — исходник для внешнего AVM1-компилятора. **README:** [actionscript/file_channels.md](actionscript/file_channels.md).
 
-Сохраняет циклический граф объектов в файловый канал, закрывает его и читает граф обратно. Различает receive и tryReceive на EOF и описывает режим добавления; расширения устанавливает приложение через [fvm_extensions_install](../include/flashvm/extensions.h#L19).
+Сохраняет циклический граф объектов в файловый канал, закрывает его и читает граф обратно. Различает receive и tryRecv на EOF и описывает режим добавления; расширения устанавливает приложение через [fvm_extensions_install](../include/flashvm/extensions.h#L19).
 
 **Файлы:** [file_channels.as](actionscript/file_channels.as).
 
@@ -479,7 +479,7 @@ listener и 9P. [main.c](debugger/resource_debugger/main.c), [контракт](
 <a id="example-embedding-media_parts"></a>
 #### media_parts
 
-Дополнительно: native окна приёма считают проверенные уникальные части, замораживают FILE отчёт до восстановления и отдельно закрывают LIVE с неизвестным RTT. [Контракт RU](../doc/RECEIVE_WINDOWS.ru.md) / [EN](../doc/RECEIVE_WINDOWS.md).
+Дополнительно: native окна приёма считают проверенные уникальные части, замораживают FILE отчёт до восстановления и отдельно закрывают LIVE с неизвестным RTT. [Контракт RU](../doc/RECV_WINDOWS.ru.md) / [EN](../doc/RECV_WINDOWS.md).
 
 **Тип:** C89, самостоятельный пример без VM/SDL, сокетов и декодеров.
 **README:** [EN](embedding/media_parts/README.md) / [RU](embedding/media_parts/README.ru.md).
@@ -676,7 +676,7 @@ owner и читает ответ по одному байту с проверк�
 
 **Тип:** C/C++ — собираемый пример. **README:** [embedding/gc/README.md](embedding/gc/README.md).
 
-Создаёт объект, закрепляет его C-корнем, запускает сборку, снимает закрепление и собирает снова. Показывает, когда borrowed [FVM_Object](../src/core/runtime.hpp#L133) перестаёт быть допустимым для доступа.
+Создаёт объект, закрепляет его C-корнем, запускает сборку, снимает закрепление и собирает снова. Показывает, когда borrowed [FVM_Object](../src/core/runtime.hpp#L134) перестаёт быть допустимым для доступа.
 
 **Файлы:** [main.c](embedding/gc/main.c), [usage.as](embedding/gc/usage.as).
 
@@ -1985,7 +1985,7 @@ window chrome/letterbox. Флаг --offscreen отключает собстве�
 <a id="example-player-frame_parts"></a>
 ### frame_parts
 
-Тест строит native feedback по реальным UDP поступлениям и TCP echo RTT, затем управляет повторным запуском настоящего плеера. [RU](../doc/RECEIVE_WINDOWS.ru.md) / [EN](../doc/RECEIVE_WINDOWS.md).
+Тест строит native feedback по реальным UDP поступлениям и TCP echo RTT, затем управляет повторным запуском настоящего плеера. [RU](../doc/RECV_WINDOWS.ru.md) / [EN](../doc/RECV_WINDOWS.md).
 
 Опциональный `--feedback` связывает отчёты хоста, политику выбора размеров и ACK на следующем кадре; [контракт RU](../doc/CHANNEL_ADAPTATION.ru.md) / [EN](../doc/CHANNEL_ADAPTATION.md). Это воспроизведение измерений, не сетевой сборщик.
 
@@ -2179,7 +2179,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_extensions_install` | function | [include/flashvm/extensions.h:19](../include/flashvm/extensions.h#L19) |
 | `FVM_JitCode` | struct | [src/jit/internal.hpp:84](../src/jit/internal.hpp#L84) |
 | `FVM_MediaOutput` | struct | [include/flashvm/multimedia.h:80](../include/flashvm/multimedia.h#L80) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:133](../src/core/runtime.hpp#L133) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:134](../src/core/runtime.hpp#L134) |
 | `FVM_Stack` | struct | [src/capi/stack_c.cpp:18](../src/capi/stack_c.cpp#L18) |
 | `FVM_Value` | struct | [include/flashvm/value.h:26](../include/flashvm/value.h#L26) |
 | `fvm_video_present` | function | [include/flashvm/multimedia.h:189](../include/flashvm/multimedia.h#L189) |

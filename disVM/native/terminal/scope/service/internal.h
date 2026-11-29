@@ -25,7 +25,7 @@ typedef struct ScopeServiceMessage
 typedef struct ScopeServiceHandler
 {
     size_t references;        /* Registered owner plus admitted broker invocation. */
-    StyxScopeService receive; /* Nonwaiting native-only handler. */
+    StyxScopeService recv; /* Nonwaiting native-only handler. */
     void *state;              /* Owned adopted native state, never a guest pointer. */
     void (*release)(void *);  /* Final disposal outside hub locks. */
 } ScopeServiceHandler;

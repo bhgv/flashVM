@@ -55,27 +55,27 @@ static int exercise(StyxRpcChannelMailbox *mailbox, const StyxRpcResource *bus, 
         return 0;
     }
     const StyxRpcSelection send = {.count = 1, .guards = {{1, 0, value, length}}, .policy = &policy};
-    const StyxRpcSelection receive = {.count = 1, .guards = {{1, 1, NULL, 0}}, .policy = &policy};
+    const StyxRpcSelection recv = {.count = 1, .guards = {{1, 1, NULL, 0}}, .policy = &policy};
     StyxRpcChannelResult decoded;
-    int ok = styxrpc_channel_mailbox_receive(mailbox, copy, sizeof(copy), &size) == STYXRPC_MORE &&
+    int ok = styxrpc_channel_mailbox_recv(mailbox, copy, sizeof(copy), &size) == STYXRPC_MORE &&
         start(bus, &send, fids, extents) && start(bus, &send, fids + 1, extents + 1) &&
         bus->read(fids[1], result ? 0 : extents[1], reply, sizeof(reply), &size) && !size &&
-        start(bus, &receive, fids + 2, extents + 2) &&
+        start(bus, &recv, fids + 2, extents + 2) &&
         bus->read(fids[2], result ? 0 : extents[2], reply, sizeof(reply), &size) && !size &&
         styxrpc_channel_mailbox_send(mailbox, value, length) == STYXRPC_OK &&
         bus->read(fids[2], result ? 0 : extents[2], reply, sizeof(reply), &size) &&
-        styxrpc_channel_result(&grant, 1, &receive, reply, size, &decoded) == STYXRPC_OK &&
+        styxrpc_channel_result(&grant, 1, &recv, reply, size, &decoded) == STYXRPC_OK &&
         decoded.size == length && !memcmp(decoded.value, value, length) &&
         styxrpc_channel_mailbox_send(mailbox, value, length) == STYXRPC_OK &&
         styxrpc_channel_mailbox_send(mailbox, value, length) == STYXRPC_MORE &&
-        styxrpc_channel_mailbox_receive(mailbox, copy, 1, &size) == STYXRPC_INVALID &&
-        styxrpc_channel_mailbox_receive(mailbox, copy, sizeof(copy), &size) == STYXRPC_OK &&
+        styxrpc_channel_mailbox_recv(mailbox, copy, 1, &size) == STYXRPC_INVALID &&
+        styxrpc_channel_mailbox_recv(mailbox, copy, sizeof(copy), &size) == STYXRPC_OK &&
         size == length && !memcmp(copy, value, length) &&
         bus->read(fids[1], result ? 0 : extents[1], reply, sizeof(reply), &size) &&
         styxrpc_channel_result(&grant, 1, &send, reply, size, &decoded) == STYXRPC_OK &&
         decoded.selected == 1 &&
-        styxrpc_channel_mailbox_receive(mailbox, copy, sizeof(copy), &size) == STYXRPC_OK &&
-        styxrpc_channel_mailbox_receive(mailbox, copy, sizeof(copy), &size) == STYXRPC_MORE;
+        styxrpc_channel_mailbox_recv(mailbox, copy, sizeof(copy), &size) == STYXRPC_OK &&
+        styxrpc_channel_mailbox_recv(mailbox, copy, sizeof(copy), &size) == STYXRPC_MORE;
     for (size_t i = 0; i < sizeof(fids) / sizeof(fids[0]); ++i)
     {
         if (fids[i])
@@ -102,7 +102,7 @@ static int module_result(void)
     int ok = styxrpc_channel_mailbox_active(mailbox) && exercise(mailbox, &output.resource, 1);
     output.release(output.resource.context);
     ok = ok && !styxrpc_channel_mailbox_active(mailbox) &&
-        styxrpc_channel_mailbox_receive(mailbox, &byte, 1, &size) == STYXRPC_INVALID;
+        styxrpc_channel_mailbox_recv(mailbox, &byte, 1, &size) == STYXRPC_INVALID;
     styxrpc_channel_mailbox_owner_release(mailbox);
     return ok;
 }

@@ -165,7 +165,7 @@ void terminalprobe(StyxClient *client, const DVM_TerminalChannels *descriptor)
 {
     preflight();
     DVM_TerminalChannels channels = *descriptor; /* Borrow original bidir authority. */
-    strcpy(channels.receive, "records");
+    strcpy(channels.recv, "records");
     strcpy(channels.send, "records");
     char opaque[] = "test.opaque"; /* Constructor must copy this identity before publishing worker. */
     StyxRouteType types[] = { /* Exercise maximum registration count and stable index order. */

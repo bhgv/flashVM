@@ -15,7 +15,7 @@
 
 /* EN: Read a fixed-width generation into id, polling request until the deadline or stop.
  * RU: Прочитать поколение в id, опрашивая request до срока или сигнала stop. */
-static StyxRpcIoOutcome receive_generation(StyxFid *request, char *id, StyxRpcModuleStop stop, void *state)
+static StyxRpcIoOutcome recv_generation(StyxFid *request, char *id, StyxRpcModuleStop stop, void *state)
 {
     struct timespec start, now;
     if (clock_gettime(CLOCK_MONOTONIC, &start))
@@ -80,7 +80,7 @@ StyxRpcIoOutcome styxrpc_module_live_open_until(StyxClient *session, const char 
         char address[] = STYXRPC_LIVE_MODULE_ROOT "/00000000";
         if (outcome == STYXRPC_IO_OK)
         {
-            outcome = sent.count == length ? receive_generation(request,
+            outcome = sent.count == length ? recv_generation(request,
                 address + sizeof(STYXRPC_LIVE_MODULE_ROOT), poll, &wait) : STYXRPC_IO_FAILED;
         }
         if (outcome == STYXRPC_IO_OK)

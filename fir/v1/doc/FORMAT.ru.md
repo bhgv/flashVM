@@ -92,7 +92,7 @@ NaN и отрицательный ноль. Fast-math не использует�
 | --- | --- | --- |
 | `limbo.chan_create` | → channel | `channel.create()`, неограниченная очередь |
 | `limbo.chan_send %ch, %value` | channel,scalar → void | `ch.send(value)`, успешный true отбрасывается |
-| `limbo.chan_receive %ch` | channel → any | `ch.receive()`, может блокироваться |
+| `limbo.chan_recv %ch` | channel → any | `ch.recv()`, может блокироваться |
 | `limbo.chan_close %ch` | channel → void | `ch.close()`, результат отбрасывается |
 
 [Пример](../examples/channels/main.fir). Перед выполнением хост вызывает

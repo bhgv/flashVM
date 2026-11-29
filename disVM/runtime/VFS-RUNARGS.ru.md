@@ -44,4 +44,4 @@ delivery := vfs->runargs("/payload.dis", data);
 ```
 
 См. [запускаемый TCP-клиент](../examples/vfs-run/runexample.b) и
-[обработчик владельца](../native/terminal/LAUNCH-RECEIVE.ru.md).
+[обработчик владельца](../native/terminal/LAUNCH-RECV.ru.md).

@@ -421,10 +421,10 @@ int fir_object(FILE *output, FirModule *m, char *error, size_t cap)
             text(&actions, "create");
             byte(&actions, 0x52);
             break;
-        case O_RECEIVE:
+        case O_RECV:
             integer(&actions, 0);
             load(&actions, m, in->a);
-            text(&actions, "receive");
+            text(&actions, "recv");
             byte(&actions, 0x52);
             break;
         case O_SEND:

@@ -10,7 +10,7 @@
 
 /* [GC:] EN/RU: See session_message_types.h. / См. session_message_types.h. */
 FVM_Result fvm_styxrpc_message_descriptor(FVM_Context *context, const FVM_Value *value,
-    ScriptMessageNames *names, StyxRpcMessageHandler receive, void *cookie, StyxRpcMessageType *type)
+    ScriptMessageNames *names, StyxRpcMessageHandler recv, void *cookie, StyxRpcMessageType *type)
 {
     FVM_Value fields[4];
     FVM_GCRootScope *roots;
@@ -35,7 +35,7 @@ FVM_Result fvm_styxrpc_message_descriptor(FVM_Context *context, const FVM_Value 
         type->name = names->type;
         type->version = (uint32_t)version;
         type->send_tag = (uint32_t)tag;
-        type->receive = count == 4 ? receive : NULL;
+        type->recv = count == 4 ? recv : NULL;
         type->context = cookie;
     }
     fvm_gc_roots_end(roots);

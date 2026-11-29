@@ -28,7 +28,7 @@ static FVM_Value object(FVM_Object *o)
 }
 
 
-static FVM_Result receive(FVM_Context *c, FVM_Object *, unsigned, const FVM_Value *, FVM_Value *out, void *raw)
+static FVM_Result recv(FVM_Context *c, FVM_Object *, unsigned, const FVM_Value *, FVM_Value *out, void *raw)
 {
     Trace *t = (Trace *)raw;
     ++t->calls;
@@ -146,7 +146,7 @@ int main()
                 fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                 exit(EXIT_FAILURE);
             }
-            if (!(fvm_object_define_method_rooted(c, listener, handler, receive, &t, 0) == FVM_OK))
+            if (!(fvm_object_define_method_rooted(c, listener, handler, recv, &t, 0) == FVM_OK))
             {
                 fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                 exit(EXIT_FAILURE);

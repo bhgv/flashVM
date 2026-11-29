@@ -74,7 +74,7 @@ void __wrap_dvm_runtime_root_registry_probe(DVM_GCWorkers *workers)
     channel_case();
     mapped_channel_move_case();
     mapped_channel_send_case();
-    mapped_channel_receive_case();
+    mapped_channel_recv_case();
     prog_hold_race();
     channel_drain_case();
     channel_finalize_case(workers);

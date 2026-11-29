@@ -26,7 +26,7 @@ static FVM_Result task(FVM_Context *context, const FVM_Value *input, FVM_Value *
     unsigned int i;
     (void)context;
     (void)input;
-    if (!(fvm_channel_receive_owned(shared->gate, &token, 1) == FVM_OK))
+    if (!(fvm_channel_recv_owned(shared->gate, &token, 1) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);

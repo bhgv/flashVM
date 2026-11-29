@@ -36,7 +36,7 @@ input.pipe = pipe; // Сохраняем вычисленное значение
 /* Объявляем task и сохраняем начальное значение. */
 var task = thread.run("protectedWorker", input); // Объявляем task и сохраняем начальное значение.
 /* Объявляем message и сохраняем начальное значение. */
-var message = pipe.receive(); // Объявляем message и сохраняем начальное значение.
+var message = pipe.recv(); // Объявляем message и сохраняем начальное значение.
 /* Объявляем sameLock и сохраняем начальное значение. */
 var sameLock = task.join(); // Объявляем sameLock и сохраняем начальное значение.
 // sameLock identifies the same native mutex as lock, rather than a copied lock.

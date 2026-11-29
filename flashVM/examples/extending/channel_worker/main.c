@@ -35,12 +35,12 @@ static FVM_Result task(FVM_Context *ctx, const FVM_Value *input, FVM_Value *outp
     (void)ctx;
     /* Завершаем выражение с указанным значением или аргументами. */
     (void)input;
-    /* Вызываем fvm_channel_value_receive: ожидаем сообщение из общего канала и получаем его
+    /* Вызываем fvm_channel_value_recv: ожидаем сообщение из общего канала и получаем его
      * значение.
      * channel — удерживаемая обёртка общего канала.
      * &message — адрес для сообщения;
      * строку используем до следующего receive. */
-    r = fvm_channel_value_receive(channel, &message);
+    r = fvm_channel_value_recv(channel, &message);
     /* Проверяем условие перед выполнением следующей ветки. */
     if (r == FVM_OK && message.type == FVM_VALUE_NUMBER)
     { /* Begin conditional branch: if (r == FVM_OK && message.type == FVM_VALUE_NUMBER). */

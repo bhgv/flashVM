@@ -56,7 +56,7 @@ static void init(Event *event, StyxClient *client, int blocked)
  * Копировать payload; local liveness query проверяет отсутствие client/engine locks.
  * Only this fixture deliberately blocks to expose unmount during admitted delivery.
  * Только fixture блокирует callback для проверки unmount во время delivery. */
-static void receive(void *opaque, const DVM_ChangeEvent *value)
+static void recv_notice(void *opaque, const DVM_ChangeEvent *value)
 {
     Event *event = opaque;
     check(!styxclientalive(event->client), "callback saw live failed source");
@@ -171,8 +171,8 @@ int main(int argc, char **argv)
     Event a, b;
     init(&a, client, inflight);
     init(&b, client, 0);
-    DVM_NoticeTap *tap = dvm_notice_subscribe(dvm_changes_notices(dvm_provider_changes(first)), receive, &a, release);
-    DVM_NoticeTap *other = second ? dvm_notice_subscribe(dvm_changes_notices(dvm_provider_changes(second)), receive, &b, release) : NULL;
+    DVM_NoticeTap *tap = dvm_notice_subscribe(dvm_changes_notices(dvm_provider_changes(first)), recv_notice, &a, release);
+    DVM_NoticeTap *other = second ? dvm_notice_subscribe(dvm_changes_notices(dvm_provider_changes(second)), recv_notice, &b, release) : NULL;
     check(tap && (!second || other), "journal taps");
     DVM_Changes *retained = NULL;
     if (detached || dropped)

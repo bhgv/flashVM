@@ -43,7 +43,7 @@ FVM_API FVM_Result fvm_channel_value_send(const FVM_ChannelValue *value,
 
 
 /* Receive channel value. */
-FVM_API FVM_Result fvm_channel_value_receive(const FVM_ChannelValue *value, FVM_Value *message);
+FVM_API FVM_Result fvm_channel_value_recv(const FVM_ChannelValue *value, FVM_Value *message);
 #ifdef __cplusplus
 }
 #endif

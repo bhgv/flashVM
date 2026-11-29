@@ -58,11 +58,11 @@ static FVM_Result drain(FVM_Context *context, FVM_Object *self, unsigned argc,
     }
     fvm_value_number(&number, 43);
     int ok = fvm_get_global(context, "heldMailbox", &mailbox) == FVM_OK && mailbox.type == FVM_VALUE_OBJECT &&
-        fvm_object_call(context, mailbox.object, "tryReceive", 0, NULL, &first) == FVM_OK &&
+        fvm_object_call(context, mailbox.object, "tryRecv", 0, NULL, &first) == FVM_OK &&
         first.type == FVM_VALUE_OBJECT && fvm_gc_roots_add(roots, &first) == FVM_OK &&
-        fvm_object_call(context, mailbox.object, "tryReceive", 0, NULL, &second) == FVM_OK &&
+        fvm_object_call(context, mailbox.object, "tryRecv", 0, NULL, &second) == FVM_OK &&
         second.type == FVM_VALUE_OBJECT && first.object == second.object &&
-        fvm_object_call(context, first.object, "receive", 0, NULL, out) == FVM_OK &&
+        fvm_object_call(context, first.object, "recv", 0, NULL, out) == FVM_OK &&
         out->type == FVM_VALUE_NUMBER && out->number == 81 &&
         fvm_object_call(context, first.object, "send", 1, &number, &sent) == FVM_OK &&
         sent.type == FVM_VALUE_BOOLEAN && sent.boolean &&
@@ -84,7 +84,7 @@ static FVM_Result drain(FVM_Context *context, FVM_Object *self, unsigned argc,
 
 /* [GC:] EN: Receive a live object through port and retain it in the fixture roots.
  * RU: Принять живой объект через port и добавить его к корням проверки. */
-static int receive_object(FVM_Context *context, FVM_GCRootScope *roots,
+static int recv_object(FVM_Context *context, FVM_GCRootScope *roots,
     const FVM_Value *port, const char *method, FVM_Value *out)
 {
     return fvm_object_call(context, port->object, method, 0, NULL, out) == FVM_OK &&
@@ -135,11 +135,11 @@ static FVM_Result drain_nested(FVM_Context *context, FVM_Object *self, unsigned 
         return FVM_INVALID_ARGUMENT;
     }
     int ok = fvm_get_global(context, "heldMailbox", &mailbox) == FVM_OK && mailbox.type == FVM_VALUE_OBJECT &&
-        receive_object(context, roots, &mailbox, "tryReceive", &first) &&
-        receive_object(context, roots, &mailbox, "tryReceive", &alias) && first.object == alias.object &&
-        receive_object(context, roots, &mailbox, "tryReceive", &second) && first.object != second.object &&
-        receive_object(context, roots, &first, "receive", &left) &&
-        receive_object(context, roots, &second, "receive", &right) &&
+        recv_object(context, roots, &mailbox, "tryRecv", &first) &&
+        recv_object(context, roots, &mailbox, "tryRecv", &alias) && first.object == alias.object &&
+        recv_object(context, roots, &mailbox, "tryRecv", &second) && first.object != second.object &&
+        recv_object(context, roots, &first, "recv", &left) &&
+        recv_object(context, roots, &second, "recv", &right) &&
         fvm_object_get(context, left.object, "0", &child) == FVM_OK && child.type == FVM_VALUE_OBJECT &&
         fvm_object_get(context, left.object, "1", &alias) == FVM_OK && alias.type == FVM_VALUE_OBJECT &&
         alias.object == child.object &&
@@ -152,7 +152,7 @@ static FVM_Result drain_nested(FVM_Context *context, FVM_Object *self, unsigned 
         send_value(context, &first, "send", &left) && send_value(context, &second, "send", &right) &&
         send_value(context, &mailbox, "trySend", &first) &&
         fvm_object_call(context, first.object, "close", 0, NULL, &value) == FVM_OK &&
-        fvm_object_call(context, sync.object, "receive", 0, NULL, &value) == FVM_OK &&
+        fvm_object_call(context, sync.object, "recv", 0, NULL, &value) == FVM_OK &&
         value.type == FVM_VALUE_NUMBER && value.number == 19;
     if (ok)
     {
@@ -187,7 +187,7 @@ static FVM_Result retired(FVM_Context *context, FVM_Object *self, unsigned argc,
     {
         return FVM_INVALID_ARGUMENT;
     }
-    status = fvm_object_call(context, mailbox.object, "tryReceive", 0, NULL, &result);
+    status = fvm_object_call(context, mailbox.object, "tryRecv", 0, NULL, &result);
     if (status == FVM_OK && result.type == FVM_VALUE_UNDEFINED)
     {
         fvm_value_number(out, 0);
@@ -197,7 +197,7 @@ static FVM_Result retired(FVM_Context *context, FVM_Object *self, unsigned argc,
         result.type != FVM_VALUE_STRING || strcmp(result.string, "Styx RPC mailbox is closed") ||
         fvm_exception_clear(context) != FVM_OK ||
         fvm_get_global(context, "heldProxy", &proxy) != FVM_OK || proxy.type != FVM_VALUE_OBJECT ||
-        fvm_object_call(context, proxy.object, "tryReceive", 0, NULL, &result) != FVM_EXCEPTION ||
+        fvm_object_call(context, proxy.object, "tryRecv", 0, NULL, &result) != FVM_EXCEPTION ||
         fvm_exception_get(context, &result) != FVM_OK || result.type != FVM_VALUE_STRING ||
         strcmp(result.string, "Styx RPC channel is closed") || fvm_exception_clear(context) != FVM_OK)
     {

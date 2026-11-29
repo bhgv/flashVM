@@ -289,7 +289,7 @@ int dvm_editor_ui_poll(int stopping)
     }
     for (count = 0; count < DVM_UI_PENDING_MAX; ++count)
     {
-        result = dvm_ui_receive(transport,DVM_UI_UI,&message,0);
+        result = dvm_ui_recv(transport,DVM_UI_UI,&message,0);
         if (result == FVM_NOT_FOUND || ((stopping || dvm_editor_thread_is_stopping()) && result == FVM_ERROR))
         {
             break;

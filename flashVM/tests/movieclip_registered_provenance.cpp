@@ -135,7 +135,7 @@ int main()
             case_loaded(other, source < 7 ? 8 : 6);
             FVM_Value value = case_object(root), copy;
             if (!(fvm_channel_send_value(c, ch, &value, 0) == FVM_OK &&
-                  fvm_channel_receive_value(other, ch, &copy, 0) == FVM_OK &&
+                  fvm_channel_recv_value(other, ch, &copy, 0) == FVM_OK &&
                   fvm_gc_pin(other, copy.object) == FVM_OK && fvm_gc_collect(other, 0) == FVM_OK))
             {
                 fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);

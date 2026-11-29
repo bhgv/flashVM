@@ -15,7 +15,7 @@ static pthread_mutex_t gate = PTHREAD_MUTEX_INITIALIZER; /* Test-only ordered EO
 static pthread_cond_t changed = PTHREAD_COND_INITIALIZER; /* Native checkpoint condition. */
 static int lower_ended; /* Original lower retirement callback completed. */
 static int peer_ended; /* Broker itself completed accepted-record drain and ended. */
-static void (*original_receive)(void *); /* Original native callback, not a replacement implementation. */
+static void (*original_recv)(void *); /* Original native callback, not a replacement implementation. */
 static void (*original_release)(void *); /* Original callback state ownership. */
 
 
@@ -60,7 +60,7 @@ extern DVM_CancelTap *__real_styxbidircontrolwatch(StyxBidirControl *, void (*)(
  */
 static void lower(void *state)
 {
-    original_receive(state);
+    original_recv(state);
     pthread_mutex_lock(&gate);
     lower_ended = 1;
     pthread_cond_broadcast(&changed);
@@ -80,9 +80,9 @@ static void release(void *state)
 /* EN/RU: Wrap one production subscription, preserving all real retirement/state work.
  * Обернуть production-подписку, сохранив всю реальную retirement/state-работу.
  */
-DVM_CancelTap *__wrap_styxbidircontrolwatch(StyxBidirControl *control, void (*receive)(void *), void *state, void (*dispose)(void *))
+DVM_CancelTap *__wrap_styxbidircontrolwatch(StyxBidirControl *control, void (*recv)(void *), void *state, void (*dispose)(void *))
 {
-    original_receive = receive;
+    original_recv = recv;
     original_release = dispose;
     return __real_styxbidircontrolwatch(control, lower, state, release);
 }

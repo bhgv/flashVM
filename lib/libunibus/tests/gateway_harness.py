@@ -132,7 +132,7 @@ class Gateway:
             self.process = subprocess.Popen([binary, *(str(backend.port) for backend in self.backends)],
                                             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
             self.peer = Peer(self.process)
-            require(self.peer.receive() == (0, bindings()), 'gateway service assignment')
+            require(self.peer.recv() == (0, bindings()), 'gateway service assignment')
             self.peer.send(record(0, bindings()))
         except BaseException:
             self.__exit__(*sys.exc_info())
@@ -145,8 +145,8 @@ class Gateway:
 
     # EN: Receive one client reply/error, requiring a known outer client. Return (client, inner, payload).
     # RU: Получить ответ/ошибку известного outer client. Вернуть (client, inner, payload).
-    def receive(self):
-        client, payload = self.peer.receive()
+    def recv(self):
+        client, payload = self.peer.recv()
         require(client in (7, 8), 'client received service/foreign outer traffic')
         inner, data = unpack(payload)
         return client, inner, data

@@ -25,17 +25,17 @@ This example does not implement `thread.run`, `<...>` or `<-` in ActionScript.
 | [`fvm_channel_close`](../../../include/flashvm/channel.h#L85) | [CHANNELS.md#implemented-api](../../../doc/CHANNELS.md#implemented-api) — FIFO, передача значений и закрытие. |
 | [`fvm_channel_create`](../../../include/flashvm/channel.h#L56) | [CHANNELS.md#implemented-api](../../../doc/CHANNELS.md#implemented-api) — FIFO, передача значений и закрытие. |
 | [`fvm_channel_destroy`](../../../include/flashvm/channel.h#L100) | [CHANNELS.md#implemented-api](../../../doc/CHANNELS.md#implemented-api) — FIFO, передача значений и закрытие. |
-| [`fvm_channel_receive`](../../../include/flashvm/channel.h#L110) | [CHANNELS.md#implemented-api](../../../doc/CHANNELS.md#implemented-api) — FIFO, передача значений и закрытие. |
+| [`fvm_channel_recv`](../../../include/flashvm/channel.h#L110) | [CHANNELS.md#implemented-api](../../../doc/CHANNELS.md#implemented-api) — FIFO, передача значений и закрытие. |
 | [`fvm_channel_send`](../../../include/flashvm/channel.h#L106) | [CHANNELS.md#implemented-api](../../../doc/CHANNELS.md#implemented-api) — FIFO, передача значений и закрытие. |
-| [`fvm_channel_try_receive`](../../../include/flashvm/channel.h#L133) | [CHANNELS.md#implemented-api](../../../doc/CHANNELS.md#implemented-api) — FIFO, передача значений и закрытие. |
+| [`fvm_channel_try_recv`](../../../include/flashvm/channel.h#L133) | [CHANNELS.md#implemented-api](../../../doc/CHANNELS.md#implemented-api) — FIFO, передача значений и закрытие. |
 | [`fvm_config_init`](../../../include/flashvm/flashvm.h#L70) | [API_INDEX.md#runtime-and-context](../../../doc/API_INDEX.md#runtime-and-context) — Жизненный цикл runtime/context; точные сигнатуры и ownership — в заголовке. |
 | [`fvm_value_number`](../../../include/flashvm/value.h#L50) | [API_INDEX.md#values-and-borrowed-views](../../../doc/API_INDEX.md#values-and-borrowed-views) — Типы значений, borrowed-данные и преобразования. |
 | [`fvm_value_string`](../../../include/flashvm/value.h#L58) | [API_INDEX.md#values-and-borrowed-views](../../../doc/API_INDEX.md#values-and-borrowed-views) — Типы значений, borrowed-данные и преобразования. |
 | [`fvm_value_undefined`](../../../include/flashvm/value.h#L46) | [API_INDEX.md#values-and-borrowed-views](../../../doc/API_INDEX.md#values-and-borrowed-views) — Типы значений, borrowed-данные и преобразования. |
-| [`fvm_worker_destroy`](../../../include/flashvm/worker.h#L113) | [WORKERS.md](../../../doc/WORKERS.md) — Изолированные worker-контексты и join. |
-| [`fvm_worker_join`](../../../include/flashvm/worker.h#L75) | [WORKERS.md](../../../doc/WORKERS.md) — Изолированные worker-контексты и join. |
-| [`fvm_worker_run_suspended`](../../../include/flashvm/worker.h#L47) | [WORKER_LIFECYCLE.md](../../../doc/WORKER_LIFECYCLE.md) — Создание worker без немедленного запуска. |
-| [`fvm_worker_start`](../../../include/flashvm/worker.h#L53) | [WORKER_LIFECYCLE.md](../../../doc/WORKER_LIFECYCLE.md) — Разрешение запуска приостановленного worker. |
+| [`fvm_worker_destroy`](../../../include/flashvm/worker.h#L128) | [WORKERS.md](../../../doc/WORKERS.md) — Изолированные worker-контексты и join. |
+| [`fvm_worker_join`](../../../include/flashvm/worker.h#L90) | [WORKERS.md](../../../doc/WORKERS.md) — Изолированные worker-контексты и join. |
+| [`fvm_worker_run_suspended`](../../../include/flashvm/worker.h#L62) | [WORKER_LIFECYCLE.md](../../../doc/WORKER_LIFECYCLE.md) — Создание worker без немедленного запуска. |
+| [`fvm_worker_start`](../../../include/flashvm/worker.h#L68) | [WORKER_LIFECYCLE.md](../../../doc/WORKER_LIFECYCLE.md) — Разрешение запуска приостановленного worker. |
 
 [Описание в общем каталоге](../../README.md#example-embedding-worker_channels).
 <!-- example-catalog-api:end -->
@@ -53,15 +53,15 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_channel_close` | function | [include/flashvm/channel.h:85](../../../include/flashvm/channel.h#L85) |
 | `fvm_channel_create` | function | [include/flashvm/channel.h:56](../../../include/flashvm/channel.h#L56) |
 | `fvm_channel_destroy` | function | [include/flashvm/channel.h:100](../../../include/flashvm/channel.h#L100) |
-| `fvm_channel_receive` | function | [include/flashvm/channel.h:110](../../../include/flashvm/channel.h#L110) |
+| `fvm_channel_recv` | function | [include/flashvm/channel.h:110](../../../include/flashvm/channel.h#L110) |
 | `fvm_channel_send` | function | [include/flashvm/channel.h:106](../../../include/flashvm/channel.h#L106) |
-| `fvm_channel_try_receive` | function | [include/flashvm/channel.h:133](../../../include/flashvm/channel.h#L133) |
+| `fvm_channel_try_recv` | function | [include/flashvm/channel.h:133](../../../include/flashvm/channel.h#L133) |
 | `fvm_config_init` | function | [include/flashvm/flashvm.h:70](../../../include/flashvm/flashvm.h#L70) |
 | `fvm_value_number` | function | [include/flashvm/value.h:50](../../../include/flashvm/value.h#L50) |
 | `fvm_value_string` | function | [include/flashvm/value.h:58](../../../include/flashvm/value.h#L58) |
 | `fvm_value_undefined` | function | [include/flashvm/value.h:46](../../../include/flashvm/value.h#L46) |
-| `fvm_worker_destroy` | function | [include/flashvm/worker.h:113](../../../include/flashvm/worker.h#L113) |
-| `fvm_worker_join` | function | [include/flashvm/worker.h:75](../../../include/flashvm/worker.h#L75) |
-| `fvm_worker_run_suspended` | function | [include/flashvm/worker.h:47](../../../include/flashvm/worker.h#L47) |
-| `fvm_worker_start` | function | [include/flashvm/worker.h:53](../../../include/flashvm/worker.h#L53) |
+| `fvm_worker_destroy` | function | [include/flashvm/worker.h:128](../../../include/flashvm/worker.h#L128) |
+| `fvm_worker_join` | function | [include/flashvm/worker.h:90](../../../include/flashvm/worker.h#L90) |
+| `fvm_worker_run_suspended` | function | [include/flashvm/worker.h:62](../../../include/flashvm/worker.h#L62) |
+| `fvm_worker_start` | function | [include/flashvm/worker.h:68](../../../include/flashvm/worker.h#L68) |
 <!-- source-links:end -->

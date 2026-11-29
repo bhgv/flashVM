@@ -46,7 +46,7 @@ Processctl: module
     UnknownActivity: con 0; # Unrecognized publication.
     ReadyActivity: con 1; # Ready hint, not OS CPU state.
     SendActivity: con 2; # Channel send registration.
-    ReceiveActivity: con 3; # Channel receive registration.
+    RecvActivity: con 3; # Channel receive registration.
     AltActivity: con 4; # Channel alt registration.
     NativeActivity: con 5; # Released native continuation.
     TableActivity: con 6; # Cooperative table admission.

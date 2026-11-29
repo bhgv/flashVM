@@ -50,9 +50,9 @@ def movie(version, wrong=False):
     else:
         actions = b"".join(push(name) + push(0) + b"\x43\x1d" for name in ("source", "observer"))
         body = variable("this") + push("received") + variable("payload") + b"\x4f\x00"
-        definition = b"__receive\0\x01\x00payload\0" + struct.pack("<H", len(body)) + body
+        definition = b"__recv\0\x01\x00payload\0" + struct.pack("<H", len(body)) + body
         actions += b"\x9b" + struct.pack("<H", len(definition)) + definition
-        actions += variable("observer") + push("onValue") + variable("__receive") + b"\x4f"
+        actions += variable("observer") + push("onValue") + variable("__recv") + b"\x4f"
         actions += call("AsBroadcaster", "initialize", [variable("source")]) + b"\x17"
         actions += call("source", "addListener", [variable("observer")]) + b"\x17"
         actions += (

@@ -27,7 +27,7 @@ typedef struct UnibusCliConfig
     unsigned long *tags; /* Owned explicit unique inner grants, including optional application-local0. */
     size_t count; /* Number of grants copied from repeated --tag arguments. */
     char root[DVM_NS_PATH_LIMIT]; /* Canonical remote capture path, default dot. */
-    char receive[DVM_NS_PATH_LIMIT]; /* Canonical channel relative to captured root, default records. */
+    char recv[DVM_NS_PATH_LIMIT]; /* Canonical channel relative to captured root, default records. */
     char send[DVM_NS_PATH_LIMIT]; /* Canonical outgoing channel, default records. */
 } UnibusCliConfig;
 

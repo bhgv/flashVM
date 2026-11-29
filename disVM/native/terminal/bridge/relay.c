@@ -24,13 +24,13 @@ static void pending(StyxBidirUIBridge *bridge, int direction, const DVM_UIMessag
 /* EN/RU: See internal.h; one copied route message is held until the real local channel accepts it.
  * См. internal.h; одна копия удерживается до принятия настоящим локальным каналом.
  */
-void *uibridgereceive(void *opaque)
+void *uibridgerecv(void *opaque)
 {
     StyxBidirUIBridge *bridge = opaque; /* Native owner retained through join. */
     while (!styxbidiruibridgestate(bridge))
     {
         DVM_UIMessage message; /* Private copy, never a pointer into either VM. */
-        int status = uibridgetransportreceive(bridge, &message); /* One mailbox item. */
+        int status = uibridgetransportrecv(bridge, &message); /* One mailbox item. */
         if (status == STYX_CONTROL_EMPTY)
         {
             uibridgetransportwait(bridge);
@@ -62,7 +62,7 @@ void *uibridgetransmit(void *opaque)
     while (!styxbidiruibridgestate(bridge))
     {
         DVM_UIMessage message; /* Private local-channel copy, retained through pressure/failure. */
-        if (dvm_ui_receive(bridge->local, bridge->side, &message, 1) != FVM_OK)
+        if (dvm_ui_recv(bridge->local, bridge->side, &message, 1) != FVM_OK)
         {
             uibridgeend(bridge, STYX_UI_BRIDGE_LOCAL);
             return NULL;

@@ -4,8 +4,8 @@
 [Implementation](../src/capi/channel_c.c) · [Shared Dis host](../../disVM/host/README.md)
 
 The existing in-process channel remains a copied-value FIFO by default.
-[`fvm_channel_receive`](../include/flashvm/channel.h#L110) blocks on empty; [`fvm_channel_send`](../include/flashvm/channel.h#L106) blocks when a configured
-capacity is full. `try_send`/`try_receive` do not wait for a peer. Calling blocking
+[`fvm_channel_recv`](../include/flashvm/channel.h#L110) blocks on empty; [`fvm_channel_send`](../include/flashvm/channel.h#L106) blocks when a configured
+capacity is full. `try_send`/`try_recv` do not wait for a peer. Calling blocking
 operations from a VM/render owner can stall that owner; use an appropriate worker.
 
 `fvm_channel_set_rendezvous(channel, 1)` selects explicit handshake behavior on an
@@ -31,16 +31,16 @@ or close wakes waiters.
 snapshot without waiting for data, capacity or a peer. It briefly locks the
 channel; it is not a lock-free API. The output contains pending message count,
 waiting sender and receiver counts, closed/frozen/mode flags and direction bits
-[`FVM_CHANNEL_WAIT_SEND`](../include/flashvm/channel.h#L21) / [`FVM_CHANNEL_WAIT_RECEIVE`](../include/flashvm/channel.h#L22). Both direction bits can be
+[`FVM_CHANNEL_WAIT_SEND`](../include/flashvm/channel.h#L21) / [`FVM_CHANNEL_WAIT_RECV`](../include/flashvm/channel.h#L22). Both direction bits can be
 set. Counts include native condition waits and the balanced cancellable
 ActionScript polling scopes. They are observations, not reservations, thread
 identities or permission to assume the next try operation will succeed.
 
 [`fvm_channel_available`](../include/flashvm/channel.h#L139) / `pending` continue to inspect queued data. A frozen
 queue may have pending data that is not yet deliverable. `waitingSenders()`,
-`waitingReceivers()` and `waitDirections()` expose the new observations on an
+`waitingRecvs()` and `waitDirections()` expose the new observations on an
 ActionScript channel wrapper; they return numbers without blocking for a peer.
-The existing `ready()`, `pending()`, `trySend()` and `tryReceive()` stay available.
+The existing `ready()`, `pending()`, `trySend()` and `tryRecv()` stay available.
 Script waits retain existing cooperative cancellation and debugger bookkeeping.
 Native rendezvous is configured explicitly by the embedding host; this series
 does not add a script mode-changing operation or remote wire opcode.
@@ -69,10 +69,10 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_channel_available` | function | [include/flashvm/channel.h:139](../include/flashvm/channel.h#L139) |
-| `fvm_channel_receive` | function | [include/flashvm/channel.h:110](../include/flashvm/channel.h#L110) |
+| `fvm_channel_recv` | function | [include/flashvm/channel.h:110](../include/flashvm/channel.h#L110) |
 | `fvm_channel_send` | function | [include/flashvm/channel.h:106](../include/flashvm/channel.h#L106) |
 | `fvm_channel_set_rendezvous` | function | [include/flashvm/channel.h:48](../include/flashvm/channel.h#L48) |
-| `FVM_CHANNEL_WAIT_RECEIVE` | macro / define | [include/flashvm/channel.h:22](../include/flashvm/channel.h#L22) |
+| `FVM_CHANNEL_WAIT_RECV` | macro / define | [include/flashvm/channel.h:22](../include/flashvm/channel.h#L22) |
 | `FVM_CHANNEL_WAIT_SEND` | macro / define | [include/flashvm/channel.h:21](../include/flashvm/channel.h#L21) |
 | `fvm_channel_wait_state` | function | [include/flashvm/channel.h:41](../include/flashvm/channel.h#L41) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |

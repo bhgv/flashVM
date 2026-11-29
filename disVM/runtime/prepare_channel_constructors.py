@@ -221,10 +221,10 @@ def adapt_channel_operand_replay(source):
     }}""",
             1,
         )
-        receive = operation == "irecv"
-        mover = "cgetb(c, DVM_R.d)" if receive else "cputb(c, DVM_R.s)"
-        value = "DVM_R.d" if receive else "DVM_R.s"
-        direction = int(receive)
+        recv = operation == "irecv"
+        mover = "cgetb(c, DVM_R.d)" if recv else "cputb(c, DVM_R.s)"
+        value = "DVM_R.d" if recv else "DVM_R.s"
+        direction = int(recv)
         prefix = f"\tif((p = dvm_runtime_channel_peer(c, {direction}, DVM_R.{operand}))"
         if body.count(prefix) != 1:
             raise ValueError("remote channel operand boundary drift: " + operation)
@@ -240,7 +240,7 @@ def adapt_channel_operand_replay(source):
         if body.count(mover) != 1:
             raise ValueError("direct channel buffer route drift: " + operation)
         body = body.replace(
-            mover, f"transfer_channel_buffer(c, {value}, {int(receive)}, {opcode}, NULL, NULL)", 1
+            mover, f"transfer_channel_buffer(c, {value}, {int(recv)}, {opcode}, NULL, NULL)", 1
         )
         source = source[:start] + body + source[end:]
     declarations = '#ifdef DVM_TERMINAL_LAUNCH\n#include "channel_proxy.h"\n#endif\n'

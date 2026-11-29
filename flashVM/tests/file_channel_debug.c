@@ -13,7 +13,7 @@ static FVM_Result read_worker(FVM_Context *c, const FVM_Value *in, FVM_Value *ou
 {
     (void)c;
     (void)in;
-    return fvm_channel_receive_owned((FVM_Channel *)ud, out, 1);
+    return fvm_channel_recv_owned((FVM_Channel *)ud, out, 1);
 }
 
 
@@ -97,12 +97,12 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_channel_try_receive(ch, &out) == FVM_NOT_FOUND))
+    if (!(fvm_channel_try_recv(ch, &out) == FVM_NOT_FOUND))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_channel_receive_value(c, ch, &out, 0) == FVM_NOT_FOUND))
+    if (!(fvm_channel_recv_value(c, ch, &out, 0) == FVM_NOT_FOUND))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -142,7 +142,7 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_channel_receive_value(c, ch, &out, 0) == FVM_OK && out.object != peek.object))
+    if (!(fvm_channel_recv_value(c, ch, &out, 0) == FVM_OK && out.object != peek.object))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -261,7 +261,7 @@ int main(void)
         exit(EXIT_FAILURE);
     }
     fvm_worker_destroy(worker);
-    if (!(fvm_channel_receive_owned(ch, &out, 0) == FVM_ERROR))
+    if (!(fvm_channel_recv_owned(ch, &out, 0) == FVM_ERROR))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);

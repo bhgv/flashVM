@@ -23,7 +23,7 @@ struct Trace
 };
 
 
-static FVM_Result receive(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_Value *, FVM_Value *out, void *raw)
+static FVM_Result recv(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_Value *, FVM_Value *out, void *raw)
 {
     Trace *t = (Trace *)raw;
     if (!(!n && t->calls < 16))
@@ -104,7 +104,7 @@ static FVM_Object *listener(FVM_Context *c, Trace *t, FVM_Object *capture)
     const char *names[] = {"onMouseDown", "onMouseMove", "onMouseUp"};
     for (unsigned i = 0; i < 3; ++i)
     {
-        if (!(fvm_object_define_method_rooted(c, o, names[i], receive, t, capture) == FVM_OK))
+        if (!(fvm_object_define_method_rooted(c, o, names[i], recv, t, capture) == FVM_OK))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
@@ -287,7 +287,7 @@ int main()
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_register_function(c, "onMouseMove", receive, &t) == FVM_OK))
+    if (!(fvm_register_function(c, "onMouseMove", recv, &t) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);

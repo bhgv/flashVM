@@ -13,7 +13,7 @@ lib/libunibus/order/inbox.c
 lib/libunibus/order/internal.h
 lib/libunibus/order/life.c
 lib/libunibus/order/order.h
-lib/libunibus/order/receive.c
+lib/libunibus/order/recv.c
 lib/libunibus/order/rollover.c
 lib/libunibus/order/send.c
 lib/libunibus/order/tests/check.h

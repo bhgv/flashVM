@@ -21,7 +21,7 @@ struct DVM_CancelTap; /* Owned native subscription, retired with dvm_cancel_unsu
  * Подписка на local retirement, свой tap/NULL; state принят при успехе, release после callbacks.
  * Callback native без ожидания/VM/I/O; sticky replay возможен до return, без queue locks.
  */
-struct DVM_CancelTap *styxbidirroutewatch(StyxBidirRoute *route, void (*receive)(void *),
+struct DVM_CancelTap *styxbidirroutewatch(StyxBidirRoute *route, void (*recv)(void *),
     void *state, void (*release)(void *));
 
 

@@ -179,23 +179,23 @@ int __wrap_dvm_runtime_channel_wait_change(uint64_t generation)
 }
 
 
-int __real_dvm_runtime_alt_try_transfer(Channel *channel, void *payload, int receive);
+int __real_dvm_runtime_alt_try_transfer(Channel *channel, void *payload, int recv);
 
 
-int __wrap_dvm_runtime_alt_try_transfer(Channel *channel, void *payload, int receive)
+int __wrap_dvm_runtime_alt_try_transfer(Channel *channel, void *payload, int recv)
 {
     static int forced;
     if (getenv("DVM_TEST_ALT_STALE") && !forced)
     {
         forced = 1;
-        WORD contender = receive ? 0 : 11;
-        check(__real_dvm_runtime_alt_try_transfer(channel, &contender, receive) &&
-                  (contender == 11 || (receive && contender == 31)),
+        WORD contender = recv ? 0 : 11;
+        check(__real_dvm_runtime_alt_try_transfer(channel, &contender, recv) &&
+                  (contender == 11 || (recv && contender == 31)),
               "change readiness after ALT selected the branch");
-        check(!__real_dvm_runtime_alt_try_transfer(channel, payload, receive),
+        check(!__real_dvm_runtime_alt_try_transfer(channel, payload, recv),
               "stale ALT must not publish a channel wait");
         puts("PASS stale ALT selection refused");
         return 0;
     }
-    return __real_dvm_runtime_alt_try_transfer(channel, payload, receive);
+    return __real_dvm_runtime_alt_try_transfer(channel, payload, recv);
 }

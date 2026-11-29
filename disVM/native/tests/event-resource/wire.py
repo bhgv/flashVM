@@ -29,7 +29,7 @@ def send(sock, kind, tag, payload):
 
 # EN/RU: Receive one response with original tag, preserving exact record boundaries.
 # Получить один ответ с original tag и точными record boundaries.
-def receive(sock, kind, tag):
+def recv(sock, kind, tag):
     size = struct.unpack('<I', exact(sock, 4))[0]
     packet = exact(sock, size-4)
     if size < 7 or size > 1024 or struct.unpack_from('<BH', packet) != (kind, tag):
@@ -40,7 +40,7 @@ def receive(sock, kind, tag):
 # EN/RU: Read an actual fixture-encoded event and return its consumed byte count.
 # Прочитать actual fixture-encoded event и вернуть consumed byte count.
 def record(sock, tag, generation, kinds):
-    payload = receive(sock, 117, tag)
+    payload = recv(sock, 117, tag)
     count = struct.unpack_from('<I', payload)[0]
     expected = f'event {generation} {kinds} 0 0\n'.encode()
     if payload[4:] != expected or count != len(expected):
@@ -94,7 +94,7 @@ def main():
             stop(server, port)
         elif mode == 'finish':
             emit(server, 'f')
-            if receive(sock, 117, 50) != b'\0\0\0\0':
+            if recv(sock, 117, 50) != b'\0\0\0\0':
                 raise RuntimeError('finished empty source did not return EOF')
             stop(server, port)
         else:
@@ -108,7 +108,7 @@ def main():
             offset += record(sock, 51, 5, 5)
             pending(server, sock, offset, 52, 1)
             emit(server, 'e')
-            receive(sock, 107, 52)
+            recv(sock, 107, 52)
             if mode == 'reopen':
                 rpc(sock, 120, struct.pack('<I', 3), tag=82)
                 openfile(sock, 3, 'events', 0)
@@ -121,7 +121,7 @@ def main():
             send(sock, 116, 55, struct.pack('<IQI', 3, offset, 256))
             offset += record(sock, 55, 8, 4)
             send(sock, 116, 56, struct.pack('<IQI', 3, offset, 256))
-            if receive(sock, 117, 56) != b'\0\0\0\0':
+            if recv(sock, 117, 56) != b'\0\0\0\0':
                 raise RuntimeError('queued finish did not drain before EOF')
             stop(server, port)
         print(f'PASS actual event resource/StyX: {mode}')

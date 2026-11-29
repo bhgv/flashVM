@@ -17,7 +17,7 @@
 var port = newRpcChannel("i", 1);
 port.trySend(41);
 var observed = exchange(port);
-var reply = port.tryReceive();
+var reply = port.tryRecv();
 ```
 
 Функция может принять значение из `port` и отправить ответ в ту же очередь до возврата. Limbo также использует обычный `alt` с выданными каналами. Ссылки на каналы могут находиться в массивах и кортежах. Повторная ссылка получает тот же ключ и ту же очередь. Значение AS `null` обозначает nil-канал.
@@ -32,7 +32,7 @@ SDK сверяет контекстное предложение, PID и клю�
 
 ## Передача каналов из DisVM во FlashVM
 
-1. На владельце FlashVM определите функцию AS и подготовьте точное компилированное предложение Limbo со схемой через [привязку обработчика](STYX_RPC_CHANNEL_HANDLER.ru.md). Например, тело функции AS `relay(p)` может быть `return p.receive();`.
+1. На владельце FlashVM определите функцию AS и подготовьте точное компилированное предложение Limbo со схемой через [привязку обработчика](STYX_RPC_CHANNEL_HANDLER.ru.md). Например, тело функции AS `relay(p)` может быть `return p.recv();`.
 2. Создайте [хостовый модуль обработчиков C](../../lib/styxrpc/reference/channel_handlers_create.ru.md). Смонтируйте встречный клиент Styx в той же двунаправленной сессии. Обслуживайте прямое дерево в отдельном диспетчере. На владельце FlashVM [выполняйте колбэки](../../lib/styxrpc/reference/channel_handlers_step.ru.md). Диспетчер подтверждает полную запись и обслуживает опрос, пока колбэк AS работает со встречной шиной.
 3. В нативной DisVM смонтируйте прямое дерево через `--styx-mount-fd FD --at /rpc` и загрузите `load Incoming "/rpc/mounted/flash-incoming.dis"` с [компилированным объявлением модуля](../../lib/styxrpc/tests/flashvm/channel_incoming.m). Для канала нулевой ёмкости запустите второй процесс Dis для отправки значения, затем вызовите `api->relay(port)`.
 4. При отключении освободите сервер и [остановите очередь колбэков](../../lib/styxrpc/reference/channel_handlers_stop.ru.md). После завершения обоих потоков уничтожьте модуль и освободите встречный клиент.
@@ -47,7 +47,7 @@ AS использует [те же методы каналов](STYX_RPC_CHANNEL
 
 ```actionscript
 function makeResult(port) {
-    return port.receive();
+    return port.recv();
 }
 ```
 

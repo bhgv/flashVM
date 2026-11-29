@@ -51,7 +51,7 @@ int __wrap_scopefeed(ScopeHub *hub, unsigned long tag, const void *bytes, size_t
  * Один main-thread constructor fault; delayed subscription state живёт до explicit finish.
  */
 static __thread int armed;                   /* Case7 watch refusal, case9 worker refusal, case10 sticky replay. */
-static void (*late_receive)(void *); /* Original native callback, delayed until after rootfree. */
+static void (*late_recv)(void *); /* Original native callback, delayed until after rootfree. */
 static void (*late_release)(void *); /* Original independent context destructor. */
 static void *late_state;            /* Adopted original context, never the root allocation. */
 static int admitted;                /* Atomic actual retirement callback marker. */
@@ -102,7 +102,7 @@ static void delayed_release(void *unused)
 /* EN/RU: Refuse watch once, inject real sticky stop, or retain original callback through joined root disposal.
  * Один отказ watch, настоящий sticky stop либо удержание callback до joined root disposal.
  */
-DVM_CancelTap *__wrap_styxbidircontrolwatch(StyxBidirControl *control, void (*receive)(void *), void *state, void (*release)(void *))
+DVM_CancelTap *__wrap_styxbidircontrolwatch(StyxBidirControl *control, void (*recv)(void *), void *state, void (*release)(void *))
 {
     if (armed && STYX_SCOPE_CASE == 7)
     {
@@ -116,12 +116,12 @@ DVM_CancelTap *__wrap_styxbidircontrolwatch(StyxBidirControl *control, void (*re
     }
     if (STYX_SCOPE_CASE == 8)
     {
-        late_receive = receive;
+        late_recv = recv;
         late_release = release;
         late_state = state;
         return __real_styxbidircontrolwatch(control, delayed, NULL, delayed_release);
     }
-    return __real_styxbidircontrolwatch(control, receive, state, release);
+    return __real_styxbidircontrolwatch(control, recv, state, release);
 }
 
 
@@ -148,8 +148,8 @@ int scopelate(void)
     {
         return 0;
     }
-    late_receive(late_state);
-    late_receive(late_state);
+    late_recv(late_state);
+    late_recv(late_state);
     late_release(late_state);
     late_state = NULL;
     return 1;

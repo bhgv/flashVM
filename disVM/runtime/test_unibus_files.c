@@ -152,7 +152,7 @@ static DVM_LaunchHandoff *prepare_launch(void)
     submit_mounted(connection, &options);
     DVM_TerminalChannels ingress = {0};
     ingress.provider = assets;
-    strcpy(ingress.receive, "launch");
+    strcpy(ingress.recv, "launch");
     strcpy(ingress.send, STYX_UNIBUS_NODE);
     const StyxRouteType launch_type = {"disvm.launch", 1}; /* Dedicated fixture schema. */
     StyxBidirRoute *route = styxbidirbindingroutes(connection, &ingress, 128, 2,

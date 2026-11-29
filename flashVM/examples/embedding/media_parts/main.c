@@ -16,7 +16,7 @@ typedef struct ExampleReceiver   /* Caller-owned batch callback policy, no manag
 
 
 /* The callback advances only through batch-provided fixed boundaries, never a damaged length. */
-static void receive_part(size_t index, FVM_SResult result, const FVM_SRecord *record, void *raw) /* Called synchronously. */
+static void recv_part(size_t index, FVM_SResult result, const FVM_SRecord *record, void *raw) /* Called synchronously. */
 {                                                                                                /* Called synchronously. */
     ExampleReceiver *state = (ExampleReceiver *)raw;                                             /* Borrow stable owner state. */
     (void)index;                                                                                 /* Batch position is not an object identity or part number. */
@@ -121,7 +121,7 @@ int main(void)                                                                  
     {                                                                                                              /* Begin conditional branch: Condition for this action: Bind pristine agreed identity/profile. */
         return 1;                                                                                                  /* Bind pristine agreed identity/profile. */
     } /* End conditional branch: Condition for this action: Bind pristine agreed identity/profile. */
-    if (fvm_sslot_batch(slots, sizeof(slots), receive_part, &state, &report) != FVM_S_OK || report.valid != 2 || state.damaged != 1 || state.failed) /* Fixed resynchronization. */
+    if (fvm_sslot_batch(slots, sizeof(slots), recv_part, &state, &report) != FVM_S_OK || report.valid != 2 || state.damaged != 1 || state.failed) /* Fixed resynchronization. */
     {                                                                                                                                                /* Begin conditional branch: Fixed resynchronization. */
         return 1;                                                                                                                                    /* The third slot must remain independently readable. */
     } /* End conditional branch: Fixed resynchronization. */

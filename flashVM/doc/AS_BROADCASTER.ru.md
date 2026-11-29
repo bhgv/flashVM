@@ -99,7 +99,7 @@ Array, общие ссылки, циклы и корень аксессора; �
 ## Перенос и плеер v0.616
 
 C89-пример теперь копирует broadcaster через [`fvm_channel_send_value`](../include/flashvm/transfer.h#L24) и
-[`fvm_channel_receive_value`](../include/flashvm/transfer.h#L29) между двумя контекстами одного потока владельца.
+[`fvm_channel_recv_value`](../include/flashvm/transfer.h#L29) между двумя контекстами одного потока владельца.
 Нативный callback отдельно регистрируется в каждой куче: оригинал получает 42,
 копия — 84 после сборки GC получателя. Владение и каждое API описаны в README.
 
@@ -155,7 +155,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_broadcaster_initialize` | function | [include/flashvm/broadcaster.h:24](../include/flashvm/broadcaster.h#L24) |
 | `FVM_BROADCASTER_MAX_LISTENERS` | macro / define | [include/flashvm/broadcaster.h:6](../include/flashvm/broadcaster.h#L6) |
-| `fvm_channel_receive_value` | function | [include/flashvm/transfer.h:29](../include/flashvm/transfer.h#L29) |
+| `fvm_channel_recv_value` | function | [include/flashvm/transfer.h:29](../include/flashvm/transfer.h#L29) |
 | `fvm_channel_send_value` | function | [include/flashvm/transfer.h:24](../include/flashvm/transfer.h#L24) |
 | `FVM_Config` | struct | [include/flashvm/flashvm.h:55](../include/flashvm/flashvm.h#L55) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |

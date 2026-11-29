@@ -84,6 +84,6 @@ void Vfsexport_terminalpath(void *frame)
         dvm_cap_publish(H, call.ret);
         return;
     }
-    char *name = call.direction ? source->send : source->receive;
+    char *name = call.direction ? source->send : source->recv;
     dvm_cap_publish_string(name, strlen(name), call.ret);
 }

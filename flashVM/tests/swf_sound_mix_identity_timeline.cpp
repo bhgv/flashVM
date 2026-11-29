@@ -14,7 +14,7 @@ struct TrackedDelivery
 };
 
 
-static FVM_Result tracked_receive(FVM_Context *c, FVM_Object *clip, size_t ordinal, void *raw)
+static FVM_Result tracked_recv(FVM_Context *c, FVM_Object *clip, size_t ordinal, void *raw)
 {
     TrackedDelivery *d = (TrackedDelivery *)raw;
     if (!(fvm_movieclip_advance(c, clip, 1) == FVM_INVALID_ARGUMENT))
@@ -98,7 +98,7 @@ int main()
             exit(EXIT_FAILURE);
         }
         TrackedDelivery delivery = {queue, 0};
-        if (!(fvm_movieclip_set_sound_callback(c, tracked_receive, &delivery) == FVM_OK))
+        if (!(fvm_movieclip_set_sound_callback(c, tracked_recv, &delivery) == FVM_OK))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);

@@ -6,5 +6,5 @@
 // EN: Distinguish the credit callback from the frame callback.
 // RU: Отдельно от колбэка кадра учесть колбэк разрешения.
 function onPeerCredit() {
-    peerReceivedCredit = true;
+    peerRecvCredit = true;
 }

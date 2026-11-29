@@ -66,7 +66,7 @@ static int admit(void *context, StyxRpcChannelFid *fid)
     {
         StyxRpcGuard *guard = fid->selection.guards + i;
         const StyxRpcChannelQueue *queue = find_queue(operation->group, guard->key);
-        if (guard->receive || !queue || !strchr(queue->grant.shape, 'c'))
+        if (guard->recv || !queue || !strchr(queue->grant.shape, 'c'))
         {
             continue;
         }

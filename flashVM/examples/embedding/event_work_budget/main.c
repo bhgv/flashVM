@@ -9,7 +9,7 @@
 
 
 /* Count a native callback without allocating, collecting or retaining its borrowed receiver. */
-static FVM_Result receive(FVM_Context *context, FVM_Object *self, unsigned int count, const FVM_Value *args, FVM_Value *out, void *raw) /* Runs synchronously in dispatch. */
+static FVM_Result recv(FVM_Context *context, FVM_Object *self, unsigned int count, const FVM_Value *args, FVM_Value *out, void *raw) /* Runs synchronously in dispatch. */
 {                                                                                                                                       /* The enclosing main frame owns the counter until context destruction. */
     unsigned int *calls = (unsigned int *)raw;                                                                                          /* Borrow stack storage, never transport it to a worker. */
     (void)context;                                                                                                                      /* This observer needs no payload or managed access. */
@@ -53,7 +53,7 @@ int main(void)                                          /* Compile with a strict
         } /* [GC:] End temporary root acquisition. */
         if (status == FVM_OK)                                                                                /* Borrow calls until main releases the context. */
         {                                                                                                    /* Begin conditional branch: Borrow calls until main releases the context. */
-            status = fvm_object_define_method_rooted(context, temporary, "onMouseDown", receive, &calls, 0); /* No global handler fallback. */
+            status = fvm_object_define_method_rooted(context, temporary, "onMouseDown", recv, &calls, 0); /* No global handler fallback. */
         } /* End conditional branch: Borrow calls until main releases the context. */
         if (status == FVM_OK)                                          /* Each add fits: one, three and five work units respectively. */
         {                                                              /* Begin conditional branch: Each add fits: one, three and five work units respectively. */

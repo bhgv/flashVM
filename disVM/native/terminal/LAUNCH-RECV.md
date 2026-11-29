@@ -1,11 +1,11 @@
-# styxterminallaunchreceive
+# styxterminallaunchrecv
 
-[Русский](LAUNCH-RECEIVE.ru.md) · [API](launch_receive.h) · [Caller](../../runtime/VFS-RUN.md)
+[Русский](LAUNCH-RECV.ru.md) · [API](launch_recv.h) · [Caller](../../runtime/VFS-RUN.md)
 
-Link `styx_terminal` and use `launch_receive.h`. For each authorized one-shot
+Link `styx_terminal` and use `launch_recv.h`. For each authorized one-shot
 Styx file, initialize a `StyxLaunchReceiver` with its fixed S-record tag,
 owner start callback, callback state, and `used = 0`. Call
-`styxterminallaunchreceive(&receiver, offset, bytes, size)` from the file's
+`styxterminallaunchrecv(&receiver, offset, bytes, size)` from the file's
 serialized write handler. Offset and size are byte counts. The function borrows
 the frame and receiver during the call.
 

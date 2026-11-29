@@ -91,7 +91,7 @@ void styxrpc_exchange_destroy(StyxRpcExchange *exchange)
 
 /* EN: Copy one accepted record from the active port. On exhaustion fail that port.
  * RU: Скопировать запись активного порта. При исчерпании ресурсов закрыть порт с ошибкой. */
-static int receive(StyxRpcMessagePort *port, void *context, const void *bytes, size_t size)
+static int recv(StyxRpcMessagePort *port, void *context, const void *bytes, size_t size)
 {
     ExchangeRoute *route = context;
     StyxRpcExchange *exchange = route->exchange;
@@ -154,7 +154,7 @@ void styxrpc_exchange_spec(StyxRpcExchange *exchange, int hosted,
     {
         ExchangeRoute *route = &exchange->types[kind];
         *route = (ExchangeRoute){exchange, (StyxRpcExchangeKind)kind};
-        types[kind - 1] = (StyxRpcMessageType){names[kind], STYXRPC_CHANNEL_MESSAGE_VERSION, kind, receive, route};
+        types[kind - 1] = (StyxRpcMessageType){names[kind], STYXRPC_CHANNEL_MESSAGE_VERSION, kind, recv, route};
     }
     *spec = (StyxRpcMessageSpec){types, STYXRPC_EXCHANGE_END - 1,
         hosted ? opened : NULL, hosted ? closed : NULL, exchange};

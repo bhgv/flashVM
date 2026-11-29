@@ -7,7 +7,7 @@ import threading
 import time
 
 from network_proxy_fixture import Guest, connected_tcp
-from network_proxy_faults import receive, exchange, frame, handles, server
+from network_proxy_faults import recv, exchange, frame, handles, server
 
 
 # EN: Relay canonical records between real VMs. Hold the first Add response until
@@ -18,11 +18,11 @@ from network_proxy_faults import receive, exchange, frame, handles, server
 # overlap до reply; одни sleep либо sequential sums этого не доказывают.
 def relay(server, client, log, errors, overlap, lose_reply):
     try:
-        client.sendall(receive(server))
+        client.sendall(recv(server))
         while True:
-            request = receive(client)
+            request = recv(client)
             server.sendall(request)
-            response = receive(server)
+            response = recv(server)
             operation = struct.unpack_from(">Q", request, 40)[0]
             if operation == 9 and not overlap:
                 deadline = time.monotonic() + 10

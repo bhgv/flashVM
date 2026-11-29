@@ -1,15 +1,15 @@
-# styxorderreceivewindow
+# styxorderrecvwindow
 
 Copyright (c) 2026 bhgv — reference annotations; original component licenses remain applicable.
 
-[Русский](styxorderreceivewindow.ru.md) · [Index](../index.md)
+[Русский](styxorderrecvwindow.ru.md) · [Index](../index.md)
 
 ## Syntax
 
 ```c
 #include <unibus/order.h>
 
-int styxorderreceivewindow(StyxOrder *order, unsigned long long window);
+int styxorderrecvwindow(StyxOrder *order, unsigned long long window);
 ```
 
 ## Library
@@ -25,7 +25,7 @@ Unibus::queues; C99 + pthread
 
 ## Description
 
-styxorderreceivewindow: independent per-tag life state.
+styxorderrecvwindow: independent per-tag life state.
 
 ### Preserved implementation/header contract
 

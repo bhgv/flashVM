@@ -6,14 +6,14 @@ import struct
 import time
 
 from network_proxy_fixture import Guest
-from network_proxy_faults import exchange, frame, handles, receive, scalar, server
+from network_proxy_faults import exchange, frame, handles, recv, scalar, server
 
 
 # EN/RU: One complete result request; compare exact correlation and all extension fields.
 # Полный result request; проверить exact correlation и все extension fields.
 def result_reply(peer, request, expected_kind):
     peer.sendall(request)
-    reply = receive(peer)
+    reply = recv(peer)
     if reply[5] != 3 or reply[:5] != request[:5] or reply[6:136] != request[6:136]:
         raise RuntimeError("uncorrelated callback result")
     if scalar(reply, 136) != 0 or scalar(reply, 144) != 0 or scalar(reply, 152) != expected_kind:
@@ -83,7 +83,7 @@ def orphan_result(runtime, work, mode, locked, tag):
     try:
         variable, function, returned = (1, 0, 1), (1, 1, 1), (1, 2, 1)
         peer.sendall(frame(1, target=variable, left=function))
-        request = receive(peer)
+        request = recv(peer)
         if scalar(request, 40) != 7:
             raise RuntimeError("orphan caller did not offer an actual result request")
         deadline = time.monotonic() + 10
@@ -95,20 +95,20 @@ def orphan_result(runtime, work, mode, locked, tag):
         reply[5] = 3
         struct.pack_into(">4Q", reply, 152, 1, *returned)
         peer.sendall(reply)
-        release = receive(peer)
+        release = recv(peer)
         if scalar(release, 40) != 4 or struct.unpack_from(">3Q", release, 64) != returned:
             raise RuntimeError("orphan result did not release its exact returned owner")
         reply = bytearray(release)
         reply[5] = 3
         peer.sendall(reply)
-        invoke = receive(peer)
+        invoke = recv(peer)
         if scalar(invoke, 40) != 3 or struct.unpack_from(">3Q", invoke, 64) != function:
             raise RuntimeError("orphan result replayed or released an original owner")
         reply = bytearray(invoke)
         reply[5] = 3
         struct.pack_into(">q", reply, 144, 16)
         peer.sendall(reply)
-        stop = receive(peer)
+        stop = recv(peer)
         if scalar(stop, 40) != 5:
             raise RuntimeError("orphan result emitted another unexpected effect")
         reply = bytearray(stop)

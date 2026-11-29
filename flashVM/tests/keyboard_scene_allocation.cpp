@@ -11,7 +11,7 @@ static unsigned calls; /* Counter for one sequential context's native observer. 
 
 
 /* Accept the published held snapshot without allocating inside this fixture callback. */
-static FVM_Result receive(FVM_Context *c, FVM_Object *, unsigned count, const FVM_Value *, FVM_Value *out, void *)
+static FVM_Result recv(FVM_Context *c, FVM_Object *, unsigned count, const FVM_Value *, FVM_Value *out, void *)
 {
     if (!(!count && c->keyboard.down[FVM_KEY_LEFT]))
     {
@@ -45,7 +45,7 @@ int main()
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
         }
-        if (!(fvm_object_define_method_rooted(c, listener, "onKeyDown", receive, 0, 0) == FVM_OK))
+        if (!(fvm_object_define_method_rooted(c, listener, "onKeyDown", recv, 0, 0) == FVM_OK))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);

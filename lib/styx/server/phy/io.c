@@ -8,9 +8,9 @@
  * См. internal.h; physical prefix может завершить request до terminal failure. */
 
 
-/* [standalone-contract:styxphyreceive]
- * EN: styxphyreceive: phy/io implementation and native state.
- * RU: styxphyreceive: реализация phy/io и нативное состояние.
+/* [standalone-contract:styxphyrecv]
+ * EN: styxphyrecv: phy/io implementation and native state.
+ * RU: styxphyrecv: реализация phy/io и нативное состояние.
  * context (StyxPhyWake *context): Referenced value of the declared type; lifetime and input/output effects remain those of the implementation.
  * RU: Ссылка на значение объявленного типа; время жизни и input/output-эффекты соответствуют реализации.
  * Return: No C return value; output/state/ownership effects are specified in Description.
@@ -18,16 +18,16 @@
  * Ownership/threading: retain the original contract immediately above and the public header's requirements.
  * Владение/потоки: действуют исходный контракт выше и требования публичного header.
  */
-void styxphyreceive(StyxPhyWake *context)
+void styxphyrecv(StyxPhyWake *context)
 {
     for (unsigned step = 0; step < 64 && !context->complete && !context->failed; step++)
     {
-        PhyTransfer out = phyread(context->phy, context->receive + context->used, context->wanted - context->used);
+        PhyTransfer out = phyread(context->phy, context->recv + context->used, context->wanted - context->used);
         context->used += out.count;
         int terminal = (out.flags & PHY_UNCERTAIN) || (out.status != PHY_OK && out.status != PHY_AGAIN);
         if (context->used == 4 && context->wanted == 4)
         {
-            context->wanted = GBIT32(context->receive);
+            context->wanted = GBIT32(context->recv);
             if (context->wanted < 7 || context->wanted > context->capacity)
             {
                 context->failed = 1;
@@ -121,9 +121,9 @@ int styxrecv(Styxserver *server, int token, char *bytes, int size, int flags)
         return 0;
     }
     unsigned count = context->used < (unsigned)size ? context->used : (unsigned)size;
-    memmove(bytes, context->receive, count);
+    memmove(bytes, context->recv, count);
     context->used -= count;
-    memmove(context->receive, context->receive + count, context->used);
+    memmove(context->recv, context->recv + count, context->used);
     if (!context->used)
     {
         context->complete = 0;

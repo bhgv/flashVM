@@ -78,11 +78,11 @@ extern DVM_CancelTap *__real_styxorderedwatch(StyxOrdered *, void (*)(void *), v
 /* EN/RU: Refuse CLI lifecycle subscription without adopting its fence; broker construction remains production code.
  * Отказать CLI-подписке без принятия fence; создание брокера остаётся production-кодом.
  */
-DVM_CancelTap *__wrap_styxorderedwatch(StyxOrdered *peer, void (*receive)(void *), void *state, void (*release)(void *))
+DVM_CancelTap *__wrap_styxorderedwatch(StyxOrdered *peer, void (*recv)(void *), void *state, void (*release)(void *))
 {
     if (scenario && !strcmp(scenario, "watch"))
     {
         return NULL;
     }
-    return __real_styxorderedwatch(peer, receive, state, release);
+    return __real_styxorderedwatch(peer, recv, state, release);
 }

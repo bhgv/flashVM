@@ -38,7 +38,7 @@ StyxWatch *styxlifewatch(StyxLife *life, StyxTerminal notify, void *state, void 
 
 /* EN/RU: Persistent native observer adopts state on success, immediate snapshot outside lock.
  * Persistent observer принимает state при успехе, snapshot вне lock. */
-StyxWatch *styxlifeobserve(StyxLife *, StyxLinkReceive, void *, void (*)(void *));
+StyxWatch *styxlifeobserve(StyxLife *, StyxLinkRecv, void *, void (*)(void *));
 
 
 /* EN/RU: Publish changed observation including first terminal state; engine serializes publications.

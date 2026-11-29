@@ -37,7 +37,7 @@ static void run(void *user)
         }
         else
         {
-            if (fvm_channel_receive_owned(job->channel, &value, 1) != FVM_OK)
+            if (fvm_channel_recv_owned(job->channel, &value, 1) != FVM_OK)
             {
                 job->failed = 1;
             }
@@ -95,7 +95,7 @@ int main(void)
         }
     }
     if (sum != TRANSFERS * 3UL || fvm_channel_wait_state(channel, &state) != FVM_OK || state.pending ||
-        state.waiting_senders || state.waiting_receivers)
+        state.waiting_senders || state.waiting_recvs)
     {
         return 5;
     }

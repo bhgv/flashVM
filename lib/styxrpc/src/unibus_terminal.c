@@ -8,7 +8,7 @@
 
 /* EN: Receive one checked transport frame, bounded by previously issued credit.
  * RU: Принять один проверенный кадр в пределах ранее выданного разрешения. */
-static int receive_frame(StyxRpcMessagePort *port, void *context, const void *bytes, size_t size)
+static int recv_frame(StyxRpcMessagePort *port, void *context, const void *bytes, size_t size)
 {
     StyxRpcTerminal *terminal = context;
     if (terminal->port != port || !terminal->granted || terminal->size ||
@@ -25,7 +25,7 @@ static int receive_frame(StyxRpcMessagePort *port, void *context, const void *by
 
 /* EN: Accept one empty credit from the exact peer. Duplicate credits retire that port.
  * RU: Принять одно пустое разрешение от точной стороны. Повтор разрешения закрывает порт. */
-static int receive_credit(StyxRpcMessagePort *port, void *context, const void *bytes, size_t size)
+static int recv_credit(StyxRpcMessagePort *port, void *context, const void *bytes, size_t size)
 {
     StyxRpcTerminal *terminal = context;
     (void)bytes;
@@ -45,12 +45,12 @@ void styxrpc_terminal_types(StyxRpcTerminal *terminal, StyxRpcMessageType *types
     types[0].name = STYXRPC_TERMINAL_FRAME;
     types[0].version = 1;
     types[0].send_tag = 1;
-    types[0].receive = receive_frame;
+    types[0].recv = recv_frame;
     types[0].context = terminal;
     types[1].name = STYXRPC_TERMINAL_CREDIT;
     types[1].version = 1;
     types[1].send_tag = 2;
-    types[1].receive = receive_credit;
+    types[1].recv = recv_credit;
     types[1].context = terminal;
 }
 

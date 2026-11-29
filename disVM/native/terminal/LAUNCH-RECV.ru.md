@@ -1,11 +1,11 @@
-# styxterminallaunchreceive
+# styxterminallaunchrecv
 
-[English](LAUNCH-RECEIVE.md) · [API](launch_receive.h) · [Клиент](../../runtime/VFS-RUN.ru.md)
+[English](LAUNCH-RECV.md) · [API](launch_recv.h) · [Клиент](../../runtime/VFS-RUN.ru.md)
 
-Подключите библиотеку `styx_terminal` и заголовок `launch_receive.h`. Для
+Подключите библиотеку `styx_terminal` и заголовок `launch_recv.h`. Для
 каждого разрешённого одноразового файла Styx создайте `StyxLaunchReceiver`
 с фиксированным тегом S-записи, callback запуска, его состоянием и `used = 0`.
-Вызывайте `styxterminallaunchreceive(&receiver, offset, bytes, size)` из
+Вызывайте `styxterminallaunchrecv(&receiver, offset, bytes, size)` из
 последовательного обработчика записи. Смещение и размер измеряются в байтах.
 Функция заимствует кадр и receiver до возврата.
 

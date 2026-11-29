@@ -95,9 +95,9 @@ StyxBidirControl *styxbidircontrol(StyxClient *client, const DVM_TerminalChannel
     control->root = styxmountgrantfid(channels->provider, client, FVM_ACCESS_READ | FVM_ACCESS_WRITE);
     StyxFid *base = control->root; /* Borrowed immutable base; control retains it for later resource walks. */
     if (base && (styxclientfiddirectory(base) != 0 ||
-        (!strcmp(channels->receive, ".") && !strcmp(channels->send, "."))))
+        (!strcmp(channels->recv, ".") && !strcmp(channels->send, "."))))
     {
-        control->rx = styxmountwalkcancel(client, base, channels->receive);
+        control->rx = styxmountwalkcancel(client, base, channels->recv);
         control->tx = styxmountwalkcancel(client, base, channels->send);
     }
     if (!control->rx || !control->tx || styxclientfiddirectory(control->rx) != 0 ||
@@ -112,7 +112,7 @@ StyxBidirControl *styxbidircontrol(StyxClient *client, const DVM_TerminalChannel
         styxbidircontrolfree(control);
         return NULL;
     }
-    if (!pthread_create(&control->workers[0], NULL, controlreceive, control))
+    if (!pthread_create(&control->workers[0], NULL, controlrecv, control))
     {
         control->started = 1;
         if (!styxbidircontrolstate(control) && !dvm_cancel_requested(dvm_cancel_current()) &&

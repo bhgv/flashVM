@@ -16,7 +16,7 @@ static unsigned refused; /* Constructor owner only, single injected refusal. */
  */
 typedef struct Deferred
 {
-    void (*receive)(void *); /* Original source-only cancellation callback. */
+    void (*recv)(void *); /* Original source-only cancellation callback. */
     void (*release)(void *); /* Original independent source pin release. */
     void *state;             /* Retained cancellation source, never a server/route pointer. */
     unsigned noticed;        /* Atomic admission count of delayed notices. */
@@ -56,8 +56,8 @@ void activelate(void)
         fputs("active resource I/O: missing deferred subscription ownership\n", stderr);
         exit(2);
     }
-    deferred.receive(deferred.state);
-    deferred.receive(deferred.state);
+    deferred.recv(deferred.state);
+    deferred.recv(deferred.state);
     deferred.release(deferred.state);
     deferred.state = NULL;
 }
@@ -72,7 +72,7 @@ extern struct DVM_CancelTap *__real_styxbidirroutewatch(StyxBidirRoute *, void (
 /* EN/RU: Delay case 12; refuse first case 13 call without adoption; otherwise forward unchanged.
  * Отложить case 12; отказать первому call case 13 без adoption; прочие calls без изменений.
  */
-struct DVM_CancelTap *__wrap_styxbidirroutewatch(StyxBidirRoute *route, void (*receive)(void *),
+struct DVM_CancelTap *__wrap_styxbidirroutewatch(StyxBidirRoute *route, void (*recv)(void *),
     void *state, void (*release)(void *))
 {
     if (STYX_ACTIVE_IO_CASE == 13 && !refused++)
@@ -81,10 +81,10 @@ struct DVM_CancelTap *__wrap_styxbidirroutewatch(StyxBidirRoute *route, void (*r
     }
     if (STYX_ACTIVE_IO_CASE == 12)
     {
-        deferred.receive = receive;
+        deferred.recv = recv;
         deferred.release = release;
         deferred.state = state;
         return __real_styxbidirroutewatch(route, delayed, &deferred, delayed_release);
     }
-    return __real_styxbidirroutewatch(route, receive, state, release);
+    return __real_styxbidirroutewatch(route, recv, state, release);
 }

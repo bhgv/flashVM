@@ -70,6 +70,8 @@ def adapt_alt_result_guards(source):
         "\t\t\tmemmove(selected.tuple, &selected.member, sizeof(selected.member));"
     )
     replacements = (
+        ("int receive;", "int recv;"),
+        ("selected->receive = 1;", "selected->recv = 1;"),
         (
             matched,
             """        const char *problem = altpublish(selected.result, selected.guard,
@@ -219,13 +221,13 @@ def adapt_alt_selection_capture(source):
 
 
 ALT_TRY_TRANSFER = r"""
-extern int dvm_runtime_alt_try_transfer(Channel *channel, void *payload, int receive);
+extern int dvm_runtime_alt_try_transfer(Channel *channel, void *payload, int recv);
 
 /* A stale selection has no channel or result side effects. */
 static int
 alttransfer(AltSelection *selected)
 {
-    if (!dvm_runtime_alt_try_transfer(selected->channel, selected->payload, selected->receive))
+    if (!dvm_runtime_alt_try_transfer(selected->channel, selected->payload, selected->recv))
         return 0;
     const char *problem = altpublish(selected->result, selected->guard,
         selected->array ? selected->tuple : NULL, selected->member);

@@ -155,12 +155,12 @@ def terminal_movie():
     done = "fvd1:000000070000000000000000000000000000004200000000"
     terminal = push("styxTerminal") + b"\x1c"
     send = push("trySendFrame") + b"\x52"
-    receive = push(0) + terminal + push("tryReceiveFrame") + b"\x52"
+    recv = push(0) + terminal + push("tryRecvFrame") + b"\x52"
     sent = push("_root.sent") + b"\x1c"
     received = push("_root.received") + b"\x1c"
     finished = push("_root.finished") + b"\x1c"
     poll = skip_when_true(sent, push("_root.sent", event, 1) + terminal + send + b"\x1d")
-    poll += skip_when_true(received, push("_root.received") + receive + push(reply) + b"\x49\x1d")
+    poll += skip_when_true(received, push("_root.received") + recv + push(reply) + b"\x49\x1d")
     view = push("_root") + b"\x1c" + push("keyView") + b"\x4e"
     ack = view + push("_x", 66) + b"\x4f"
     ack += push("_root.finished", done, 1) + terminal + send + b"\x1d"

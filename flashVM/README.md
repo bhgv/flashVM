@@ -6,7 +6,7 @@
 
 [Exclusive binary file creation / Эксклюзивное создание](doc/EXCLUSIVE_FILES.md)
 
-Development version: **0.1827** (see [VERSION.txt](VERSION.txt)). New commit subjects
+Development version: **0.1828** (see [VERSION.txt](VERSION.txt)). New commit subjects
 start with `v<version> ` and an English description. Increase the subversion before each
 commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
 
@@ -1577,9 +1577,9 @@ v0.750: [Native stream PCM export after VM teardown](doc/STREAM_PCM_READER.md).
 
 v0.749: [Frame-aware prepared PCM reader](doc/STREAM_PCM_READER.md).
 
-v0.748: [Verified receiver measurements drive actual player profile changes](doc/RECEIVE_WINDOWS.md).
+v0.748: [Verified receiver measurements drive actual player profile changes](doc/RECV_WINDOWS.md).
 
-v0.747: [Unique-part receive windows with frozen feedback](doc/RECEIVE_WINDOWS.md).
+v0.747: [Unique-part receive windows with frozen feedback](doc/RECV_WINDOWS.md).
 
 v0.746: [Connect explicit host feedback to actual player frame export](doc/CHANNEL_ADAPTATION.md).
 

@@ -187,14 +187,14 @@ typedef struct StyxLinkEvent
  * provider/transport I/O or target wait. Nonblocking native readiness is allowed.
  * Native observation вне locks; без guest/provider/transport I/O/target wait;
  * nonblocking native readiness разрешён. */
-typedef void (*StyxLinkReceive)(void *state, const StyxLinkEvent *event);
+typedef void (*StyxLinkRecv)(void *state, const StyxLinkEvent *event);
 
 
 /* EN/RU: Own state only on success; persistent watch/NULL, immediate current snapshot.
  * Caller pins client; ordered generations fence replay racing with native delivery.
  * Detach with clientunwatch; release follows all admitted callbacks, no guest calls.
  * Persistent watch/NULL принимает state при успехе; snapshot немедленно, generations ordered. */
-StyxWatch *styxclientobserve(StyxClient *client, StyxLinkReceive receive, void *state, void (*release)(void *));
+StyxWatch *styxclientobserve(StyxClient *client, StyxLinkRecv recv, void *state, void (*release)(void *));
 
 
 /* EN/RU: Copy local latest observation without I/O;1/0, output untouched on invalid input.

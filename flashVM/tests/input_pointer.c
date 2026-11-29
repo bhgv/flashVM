@@ -19,7 +19,7 @@ static void position(FVM_Context *c, double x, double y)
 }
 
 
-static void receive(FVM_Context *c, const FVM_InputEvent *e, FVM_InputPhase phase, FVM_MouseButton button, void *raw)
+static void recv(FVM_Context *c, const FVM_InputEvent *e, FVM_InputPhase phase, FVM_MouseButton button, void *raw)
 {
     (void)phase;
     (void)button;
@@ -74,7 +74,7 @@ int main(void)
         exit(EXIT_FAILURE);
     }
     position(c, DBL_MAX, -DBL_MAX);
-    if (!(fvm_input_set_pointer(c, 3, 5) == FVM_OK && fvm_input_set_callback(c, receive, 0) == FVM_OK))
+    if (!(fvm_input_set_pointer(c, 3, 5) == FVM_OK && fvm_input_set_callback(c, recv, 0) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);

@@ -258,7 +258,7 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_channel_receive_value(owner, queue, &received, 0) == FVM_OK && received.number == 123))
+    if (!(fvm_channel_recv_value(owner, queue, &received, 0) == FVM_OK && received.number == 123))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -272,7 +272,7 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_channel_receive_value(owner, queue, &received, 0) == FVM_OK))
+    if (!(fvm_channel_recv_value(owner, queue, &received, 0) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -287,7 +287,7 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_channel_receive_value(client, network, &received, 0) == FVM_OK && received.object == proxy))
+    if (!(fvm_channel_recv_value(client, network, &received, 0) == FVM_OK && received.object == proxy))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -303,7 +303,7 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_channel_receive_value(client, file, &received, 0) == FVM_OK && received.object == proxy))
+    if (!(fvm_channel_recv_value(client, file, &received, 0) == FVM_OK && received.object == proxy))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -368,7 +368,7 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_channel_receive_value(owner, queue, &received, 0) == FVM_ERROR))
+    if (!(fvm_channel_recv_value(owner, queue, &received, 0) == FVM_ERROR))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);

@@ -74,6 +74,6 @@ Separate pages cover actual public definitions. Syntax and source anchors come f
 - [styxorderprepare](reference/styxorderprepare.md) — `Unibus::queues; C99 + pthread`
 - [styxorderreached](reference/styxorderreached.md) — `Unibus::queues; C99 + pthread`
 - [styxorderready](reference/styxorderready.md) — `Unibus::queues; C99 + pthread`
-- [styxorderreceivewindow](reference/styxorderreceivewindow.md) — `Unibus::queues; C99 + pthread`
+- [styxorderrecvwindow](reference/styxorderrecvwindow.md) — `Unibus::queues; C99 + pthread`
 - [styxorderstart](reference/styxorderstart.md) — `Unibus::queues; C99 + pthread`
 - [styxorderwait](reference/styxorderwait.md) — `Unibus::queues; C99 + pthread`

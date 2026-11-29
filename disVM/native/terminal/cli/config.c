@@ -112,7 +112,7 @@ void unibuscli_clear(UnibusCliConfig *config)
 int unibuscli_parse(int argc, char *const *argv, UnibusCliConfig *config, const char **error)
 {
     static const char *names[CLI_OPTIONS] = { /* Singleton options; --tag deliberately repeats. */
-        "--profile", "--phy-fd", "--channel", "--limit", "--timeout-ms", "--window", "--lane", "--receive-records", "--root", "--rx", "--tx"
+        "--profile", "--phy-fd", "--channel", "--limit", "--timeout-ms", "--window", "--lane", "--recv-records", "--root", "--rx", "--tx"
     };
     unsigned seen = 0; /* Singleton presence bitset, no semantic inference from defaults. */
     if (!config || !error)
@@ -130,7 +130,7 @@ int unibuscli_parse(int argc, char *const *argv, UnibusCliConfig *config, const 
     config->timeout = 3000;
     config->window = 1024;
     strcpy(config->root, ".");
-    strcpy(config->receive, "records");
+    strcpy(config->recv, "records");
     strcpy(config->send, "records");
     if ((size_t)argc > (size_t)-1 / sizeof(*config->tags))
     {
@@ -197,7 +197,7 @@ int unibuscli_parse(int argc, char *const *argv, UnibusCliConfig *config, const 
         }
         if (index >= CLI_ROOT)
         {
-            char *destination = index == CLI_ROOT ? config->root : index == CLI_RX ? config->receive : config->send; /* Exact native path field. */
+            char *destination = index == CLI_ROOT ? config->root : index == CLI_RX ? config->recv : config->send; /* Exact native path field. */
             if (!path(destination, value))
             {
                 return 0;
@@ -250,5 +250,5 @@ int unibuscli_parse(int argc, char *const *argv, UnibusCliConfig *config, const 
     StyxOrderedOptions options = {sizeof(options), config->limit, config->window, config->lane, config->tags, config->count}; /* Shared no-I/O profile validation. */
     return styxorderedoptionsvalid(&options) && config->fd >= 3 && config->lane && config->count &&
         dvm_terminal_channel_paths_valid(config->root, config->root) &&
-        dvm_terminal_channel_paths_valid(config->receive, config->send);
+        dvm_terminal_channel_paths_valid(config->recv, config->send);
 }

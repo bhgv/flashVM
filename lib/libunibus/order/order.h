@@ -51,9 +51,9 @@ StyxOrder *styxordercreate(unsigned limit, unsigned long long window);
  */
 
 
-/* [standalone-contract:styxorderreceivewindow]
- * EN: styxorderreceivewindow: independent per-tag life state.
- * RU: styxorderreceivewindow: независимое состояние тегов life.
+/* [standalone-contract:styxorderrecvwindow]
+ * EN: styxorderrecvwindow: independent per-tag life state.
+ * RU: styxorderrecvwindow: независимое состояние тегов life.
  * order (StyxOrder *order): Native per-tag queue engine; keep it alive until all concurrent calls retire.
  * RU: Нативный механизм очередей тегов; удерживать до завершения параллельных вызовов.
  * window (unsigned long long window): Scalar operand of this operation; protocol/algorithm ranges are described below.
@@ -63,7 +63,7 @@ StyxOrder *styxordercreate(unsigned limit, unsigned long long window);
  * Ownership/threading: retain the original contract immediately above and the public header's requirements.
  * Владение/потоки: действуют исходный контракт выше и требования публичного header.
  */
-int styxorderreceivewindow(StyxOrder *order, unsigned long long window);
+int styxorderrecvwindow(StyxOrder *order, unsigned long long window);
 
 
 /* EN/RU: Native-only seed an unused directional counter before peer traffic,1/0; default starts at0.

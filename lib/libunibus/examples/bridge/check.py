@@ -76,7 +76,7 @@ def run(binary, malformed=False):
     process = subprocess.Popen([binary, str(listener.getsockname()[1])], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     try:
         peer = Peer(process)
-        if peer.receive() != (0, bindings()):
+        if peer.recv() != (0, bindings()):
             raise RuntimeError("broker-owned tag0 assignment")
         peer.send(record(0, bindings()))
         if malformed:
@@ -88,7 +88,7 @@ def run(binary, malformed=False):
                 peer.send(record(tag, record(1, frame)))
             received = {}
             for _ in range(2):
-                tag, payload = peer.receive()
+                tag, payload = peer.recv()
                 inner, reply = unpack(payload)
                 if inner != 1 or reply[4] != 101 or reply[7:] != f"client-{tag}".encode():
                     raise RuntimeError("cross-client response or nested-ID confusion")
@@ -99,7 +99,7 @@ def run(binary, malformed=False):
                 peer.send(record(tag, record(1, struct.pack("<IBH", 7 + len(payload), 100, 2) + payload)))
             outcomes = {}
             for _ in range(2):
-                tag, payload = peer.receive()
+                tag, payload = peer.recv()
                 outcomes[tag] = unpack(payload)
             if outcomes[7][0] != 2 or outcomes[8][0] != 1 or outcomes[8][1][7:] != b"progress":
                 raise RuntimeError("failed client blocked another client")

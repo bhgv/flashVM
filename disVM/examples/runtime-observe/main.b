@@ -18,7 +18,7 @@ init()
     sys->print("NATIVERESIDENT_SUMMARY status=%d created=%bd registered=%bd reaping=%bd reaped=%bd done=%bd\n",
                summary, created, registered, reaping, reaped, finished);
     names := array[] of {"starting", "dispatch", "scheduler", "wait-work", "teardown", "done"};
-    activities := array[] of {"unknown", "ready", "send", "receive", "alt", "native",
+    activities := array[] of {"unknown", "ready", "send", "recv", "alt", "native",
                               "table", "child", "debug", "exiting", "broken"};
     cursor := big 0;
     for (;;) {

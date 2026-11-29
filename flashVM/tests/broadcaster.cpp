@@ -35,7 +35,7 @@ struct State
 
 
 static FVM_Result
-receive(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_Value *args, FVM_Value *out, void *data)
+recv(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_Value *args, FVM_Value *out, void *data)
 {
     State *s = static_cast<State *>(data);
     if (!(n == 2 && args[0].type == FVM_VALUE_NUMBER && args[0].number == 7))
@@ -123,7 +123,7 @@ static FVM_Object *make(FVM_Context *c)
 
 static void attach(FVM_Context *c, FVM_Object *o, State *s, const char *name, size_t size)
 {
-    if (!(fvm_object_define_method_rooted_bytes(c, o, name, size, receive, s, 0) == FVM_OK))
+    if (!(fvm_object_define_method_rooted_bytes(c, o, name, size, recv, s, 0) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);

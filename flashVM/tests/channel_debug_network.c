@@ -22,7 +22,7 @@ typedef struct Task
 } Task;
 
 
-static FVM_Result receive(FVM_Context *c, const FVM_Value *in, FVM_Value *out, void *ud)
+static FVM_Result recv(FVM_Context *c, const FVM_Value *in, FVM_Value *out, void *ud)
 {
     Task *task = (Task *)ud;
     FVM_Object *wrapper = 0;
@@ -38,7 +38,7 @@ static FVM_Result receive(FVM_Context *c, const FVM_Value *in, FVM_Value *out, v
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    result = fvm_object_call(c, wrapper, "receive", 0, 0, out);
+    result = fvm_object_call(c, wrapper, "recv", 0, 0, out);
     if (result == FVM_EXCEPTION)
     {
         if (!(fvm_exception_info(c, &task->fault) == FVM_OK))
@@ -147,7 +147,7 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_channel_receive_value(client, network, &out, 0) == FVM_NOT_FOUND))
+    if (!(fvm_channel_recv_value(client, network, &out, 0) == FVM_NOT_FOUND))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -162,7 +162,7 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_channel_try_receive(queue, &out) == FVM_NOT_FOUND))
+    if (!(fvm_channel_try_recv(queue, &out) == FVM_NOT_FOUND))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -191,7 +191,7 @@ int main(void)
     fvm_value_undefined(&input);
     task.channel = network;
     task.has_fault = 0;
-    if (!(fvm_worker_run(&cfg, receive, &input, &task, &worker) == FVM_OK))
+    if (!(fvm_worker_run(&cfg, recv, &input, &task, &worker) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -213,7 +213,7 @@ int main(void)
         exit(EXIT_FAILURE);
     }
     fvm_worker_destroy(worker);
-    if (!(fvm_channel_receive_value(client, network, &out, 0) == FVM_OK && out.number == 9))
+    if (!(fvm_channel_recv_value(client, network, &out, 0) == FVM_OK && out.number == 9))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -349,7 +349,7 @@ int main(void)
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
         }
-        if (!(fvm_channel_receive_value(owner, shared, &out, 0) == FVM_OK && out.number == 23))
+        if (!(fvm_channel_recv_value(owner, shared, &out, 0) == FVM_OK && out.number == 23))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
@@ -369,7 +369,7 @@ int main(void)
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
         }
-        if (!(fvm_channel_receive_value(client, network, &out, 0) == FVM_OK && out.object != first))
+        if (!(fvm_channel_recv_value(client, network, &out, 0) == FVM_OK && out.object != first))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
@@ -425,7 +425,7 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_channel_receive_value(client, remote_file, &out, 0) == FVM_NOT_FOUND))
+    if (!(fvm_channel_recv_value(client, remote_file, &out, 0) == FVM_NOT_FOUND))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -450,7 +450,7 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_channel_receive_value(client, remote_file, &out, 0) == FVM_OK && out.number == 11))
+    if (!(fvm_channel_recv_value(client, remote_file, &out, 0) == FVM_OK && out.number == 11))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -466,7 +466,7 @@ int main(void)
         exit(EXIT_FAILURE);
     }
     task.has_fault = 0;
-    if (!(fvm_worker_run(&cfg, receive, &input, &task, &worker) == FVM_OK))
+    if (!(fvm_worker_run(&cfg, recv, &input, &task, &worker) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);

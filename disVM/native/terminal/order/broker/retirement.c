@@ -107,7 +107,7 @@ void orderedretirementdetach(StyxOrdered *peer)
 /* EN/RU: See broker.h; source-pinning subscription may outlive owner, but its state must fence owner access.
  * См. broker.h; подписка удерживает source после owner, её state обязан защищать доступ к owner.
  */
-struct DVM_CancelTap *styxorderedwatch(StyxOrdered *peer, void (*receive)(void *), void *state, void (*dispose)(void *))
+struct DVM_CancelTap *styxorderedwatch(StyxOrdered *peer, void (*recv)(void *), void *state, void (*dispose)(void *))
 {
-    return peer ? dvm_cancel_subscribe(peer->retired, receive, state, dispose) : NULL;
+    return peer ? dvm_cancel_subscribe(peer->retired, recv, state, dispose) : NULL;
 }

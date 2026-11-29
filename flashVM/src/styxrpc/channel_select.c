@@ -56,7 +56,7 @@ static FVM_Result snapshot(FVM_Context *context, FVM_GCRootScope *roots, const F
             return status;
         }
         selection->guards[i].key = channels[i]->grant.key;
-        selection->guards[i].receive = arity == 1;
+        selection->guards[i].recv = arity == 1;
     }
     selection->count = count;
     return FVM_OK;
@@ -92,7 +92,7 @@ static const char *pack(FVM_Context *context, FVM_GCRootScope *roots, StyxRpcSel
     for (i = 0; i < selection->count; ++i)
     {
         StyxRpcGuard *guard = selection->guards + i;
-        if (!guard->receive)
+        if (!guard->recv)
         {
             if (!fvm_styxrpc_channels_share_bus(send->receiver, channels[i]))
             {
@@ -135,7 +135,7 @@ static FVM_Result publish(FVM_Context *context, FVM_GCRootScope *roots, const St
     }
     fvm_value_number(fields, result->selected);
     fvm_value_undefined(fields + 1);
-    if (selection->guards[result->selected - 1].receive &&
+    if (selection->guards[result->selected - 1].recv &&
         !fvm_styxrpc_channel_unpack_remote(context, roots, channels[result->selected - 1], result, fields + 1))
     {
         return fvm_styxrpc_managed_fail(context, "Styx RPC channel result could not be decoded");

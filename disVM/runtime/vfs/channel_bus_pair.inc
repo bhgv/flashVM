@@ -85,10 +85,10 @@ static void pair_fids(BusFid *first, BusFid *second, unsigned unbuffered_mask)
         for (unsigned j = 0; j < second->request.count; j++)
         {
             const DVM_ChannelChoice *b = &second->request.choices[j];
-            if (a->slot == b->slot && a->receive != b->receive)
+            if (a->slot == b->slot && a->recv != b->recv)
             {
                 int scalar = !strcmp(first->bus->schemas[a->slot].shape, "(i)");
-                if (a->receive)
+                if (a->recv)
                 {
                     pair_replies(second, j, first, i, scalar);
                 }

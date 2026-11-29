@@ -42,7 +42,7 @@ static int valid_fds(const DVM_TerminalChannels *terminal, const StyxLaunchFile 
     {
         const StyxLaunchFd *fd = &fds[i];
         if (!guest_path(fd->path) || !dvm_terminal_channel_paths_valid(fd->node, fd->node) ||
-            !strcmp(fd->node, ".") || !strcmp(fd->node, terminal->receive) ||
+            !strcmp(fd->node, ".") || !strcmp(fd->node, terminal->recv) ||
             !strcmp(fd->node, terminal->send) || !fd->access ||
             (fd->access & ~(FVM_ACCESS_READ | FVM_ACCESS_WRITE)))
         {

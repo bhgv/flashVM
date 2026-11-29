@@ -22,7 +22,7 @@
 #define COMBINE_SIGNATURE UINT32_C(0xe9d2eec9) /* Ref box with borrowed and returned int channels. */
 #define RESULT_LEASES 4U  /* Independent result leases for the native test client. */
 #define STYX_WAIT 3000U     /* Client mount/operation polling budget, in ms. */
-#define RECEIVE_WAIT 450U  /* Bound relay waits, including the controlled empty receive. */
+#define RECV_WAIT 450U  /* Bound relay waits, including the controlled empty receive. */
 #define ACTION_PUSH 0x96          /* Push a typed operand. */
 #define ACTION_GET_VARIABLE 0x1c  /* Resolve the callable's formal. */
 #define ACTION_CALL_METHOD 0x52   /* Call one method on the borrowed object. */
@@ -85,7 +85,7 @@ static FVM_Result exchange(FVM_Context *context, FVM_Object *self, unsigned argc
     }
     fvm_value_number(&value, 42);
     if (!send(context, alias.object, &value) ||
-        fvm_object_call(context, args[1].object, "tryReceive", 0, NULL, &value) != FVM_OK ||
+        fvm_object_call(context, args[1].object, "tryRecv", 0, NULL, &value) != FVM_OK ||
         value.type != FVM_VALUE_STRING || fvm_value_string_size(&value) != sizeof(original) ||
         memcmp(value.string, original, sizeof(original)) ||
         fvm_value_string_bytes(&value, changed, sizeof(changed)) != FVM_OK ||
@@ -104,7 +104,7 @@ static int closed(FVM_Context *context, const char *global)
 {
     FVM_Value channel, result;
     return fvm_get_global(context, global, &channel) == FVM_OK && channel.type == FVM_VALUE_OBJECT &&
-        fvm_object_call(context, channel.object, "tryReceive", 0, NULL, &result) == FVM_EXCEPTION &&
+        fvm_object_call(context, channel.object, "tryRecv", 0, NULL, &result) == FVM_EXCEPTION &&
         fvm_exception_get(context, &result) == FVM_OK && result.type == FVM_VALUE_STRING &&
         !strcmp(result.string, "Styx RPC channel is closed") && fvm_exception_clear(context) == FVM_OK;
 }
@@ -139,7 +139,7 @@ static FVM_Result finish(FVM_Context *context, FVM_Object *self, unsigned argc,
     (void)unused;
     if (argc != 1 || args->type != FVM_VALUE_OBJECT || !closed(context, "rejected") ||
         !closed(context, "resultBorrow") || !closed(context, "nestedBorrow") ||
-        fvm_object_call(context, args->object, "tryReceive", 0, NULL, out) != FVM_OK ||
+        fvm_object_call(context, args->object, "tryRecv", 0, NULL, out) != FVM_OK ||
         out->type != FVM_VALUE_UNDEFINED ||
         fvm_object_call(context, args->object, "close", 0, NULL, out) != FVM_OK ||
         fvm_set_global(context, "explicitlyClosed", args) != FVM_OK || !closed(context, "explicitlyClosed"))
@@ -161,7 +161,7 @@ static FVM_Result result_seed(FVM_Context *context, FVM_Object *self, unsigned a
     if (argc != 1 || args->type != FVM_VALUE_OBJECT ||
         (fvm_get_global(context, "resultBorrow", &previous) == FVM_OK &&
          previous.type == FVM_VALUE_OBJECT && !closed(context, "resultBorrow")) ||
-        fvm_object_call(context, args->object, "receive", 0, NULL, out) != FVM_OK ||
+        fvm_object_call(context, args->object, "recv", 0, NULL, out) != FVM_OK ||
         fvm_set_global(context, "resultBorrow", args) != FVM_OK)
     {
         return failure("invalid seed or stale argument of a leased reply");
@@ -221,7 +221,7 @@ static FVM_Result result_empty(FVM_Context *context, FVM_Object *self, unsigned 
     (void)self;
     (void)unused;
     if (argc != 1 || args->type != FVM_VALUE_OBJECT ||
-        fvm_object_call(context, args->object, "tryReceive", 0, NULL, out) != FVM_OK ||
+        fvm_object_call(context, args->object, "tryRecv", 0, NULL, out) != FVM_OK ||
         out->type != FVM_VALUE_UNDEFINED || fvm_gc_roots_begin(context, &roots) != FVM_OK)
     {
         return failure("expected an empty source for the result rendezvous");
@@ -249,7 +249,7 @@ static FVM_Result nested(FVM_Context *context, FVM_Object *self, unsigned argc,
     int ok = test_channel_nested_message(context, roots, args, &message, &first) &&
         test_channel_nested_message(context, roots, args, &again, &second) &&
         first.object == second.object &&
-        fvm_object_call(context, first.object, "receive", 0, NULL, out) == FVM_OK &&
+        fvm_object_call(context, first.object, "recv", 0, NULL, out) == FVM_OK &&
         out->type == FVM_VALUE_NUMBER && out->number == 41 && send(context, second.object, &value) &&
         fvm_object_call(context, args->object, "send", 1, &message, &ack) == FVM_OK &&
         ack.type == FVM_VALUE_BOOLEAN && ack.boolean && fvm_set_global(context, "nestedBorrow", &first) == FVM_OK;
@@ -258,14 +258,14 @@ static FVM_Result nested(FVM_Context *context, FVM_Object *self, unsigned argc,
 }
 
 
-/* EN: Install real AVM1 bytecode for return p.receive().
- * RU: Установить настоящий байткод AVM1 для return p.receive(). */
-static int define_receive(FVM_Context *context)
+/* EN: Install real AVM1 bytecode for return p.recv().
+ * RU: Установить настоящий байткод AVM1 для return p.recv(). */
+static int define_recv(FVM_Context *context)
 {
     static const unsigned char actions[] = {
         ACTION_PUSH, 5, 0, 7, 0, 0, 0, 0,
         ACTION_PUSH, 3, 0, 0, 'p', 0, ACTION_GET_VARIABLE,
-        ACTION_PUSH, 9, 0, 0, 'r', 'e', 'c', 'e', 'i', 'v', 'e', 0,
+        ACTION_PUSH, 6, 0, 0, 'r', 'e', 'c', 'v', 0,
         ACTION_CALL_METHOD, ACTION_RETURN, ACTION_END
     };
     const char *parameters[] = {"p"};
@@ -278,7 +278,7 @@ static int define_receive(FVM_Context *context)
     fvm_value_undefined(&value);
     value.type = FVM_VALUE_OBJECT;
     value.object = function;
-    return fvm_set_global(context, "receiveDis", &value) == FVM_OK;
+    return fvm_set_global(context, "recvDis", &value) == FVM_OK;
 }
 
 
@@ -308,7 +308,7 @@ int test_channel_incoming(FVM_Context *context, int fd)
         "flash-incoming", "", STYX_WAIT, 8);
     FVM_StyxRpcChannelHandler bindings[] = {
         {context, "exchangeDis", reverse, {"(a[c[i]]c[s])", "(i)"}, STYX_WAIT},
-        {context, "receiveDis", reverse, {"(c[i])", "(i)"}, RECEIVE_WAIT},
+        {context, "recvDis", reverse, {"(c[i])", "(i)"}, RECV_WAIT},
         {context, "rejectDis", reverse, {"(c[i])", "()"}, STYX_WAIT},
         {context, "finishDis", reverse, {"(c[i])", "()"}, STYX_WAIT},
         {context, "nestedDis", reverse, {"(c[a[c[i]]])", "(i)"}, STYX_WAIT}
@@ -316,7 +316,7 @@ int test_channel_incoming(FVM_Context *context, int fd)
     FVM_StyxRpcChannelHandlerExport result_bindings[] = {
         {{context, "combineDis", reverse, {"(r[b]c[i])", "((r[b]c[i]))"}, STYX_WAIT}, 0},
         {{context, "resultEmpty", reverse, {"(c[i])", "(c[c[i]])"}, STYX_WAIT}, 1},
-        {{context, "receiveDis", reverse, {"(c[i])", "(c[i])"}, STYX_WAIT}, 0}
+        {{context, "recvDis", reverse, {"(c[i])", "(c[i])"}, STYX_WAIT}, 0}
     };
     const char *result_names[] = {"make", "sync", "badseed"};
     const uint32_t result_signatures[] = {COMBINE_SIGNATURE, NESTED_RESULT_SIGNATURE, LEASE_SIGNATURE};
@@ -330,7 +330,7 @@ int test_channel_incoming(FVM_Context *context, int fd)
     };
     StyxRpcChannelFunction functions[sizeof(bindings) / sizeof(*bindings)];
     size_t count = sizeof(functions) / sizeof(*functions);
-    int ok = reverse && define_receive(context) &&
+    int ok = reverse && define_recv(context) &&
         fvm_register_function(context, "exchangeDis", exchange, NULL) == FVM_OK &&
         fvm_register_function(context, "rejectDis", reject, NULL) == FVM_OK &&
         fvm_register_function(context, "finishDis", finish, NULL) == FVM_OK &&

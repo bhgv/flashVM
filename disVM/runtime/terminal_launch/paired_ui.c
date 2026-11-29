@@ -42,7 +42,7 @@ typedef struct Transfer
 {
     Channel *channel;        /* [GC:] Borrowed pinned channel on the controller. */
     Array *array;            /* [GC:] Temporary typed send source or receive destination. */
-    int receive;             /* Ordinary ALT receive when set, send otherwise. */
+    int recv;             /* Ordinary ALT receive when set, send otherwise. */
     int matched;             /* Whether the native scheduler committed a transfer. */
     const void *bytes;       /* Borrowed incoming bytes when sending. */
     size_t size;             /* Incoming bytes; at most the terminal bound. */
@@ -50,7 +50,7 @@ typedef struct Transfer
 
 static PairedUi *current_ui; /* One mounted runtime, set before and reset after its controller. */
 
-extern int dvm_runtime_alt_try_transfer(Channel *channel, void *payload, int receive);
+extern int dvm_runtime_alt_try_transfer(Channel *channel, void *payload, int recv);
 
 
 /* [GC:] EN: Pin a live pointer-mover channel with independent counted and GC ownership.
@@ -303,12 +303,12 @@ int dvm_paired_ui_active(void)
 static int transfer(void *context)
 {
     Transfer *attempt = context;
-    if (!attempt->receive)
+    if (!attempt->recv)
     {
         attempt->array = H2D(Array *, heaparray(&Tbyte, (int)attempt->size));
         memmove(attempt->array->data, attempt->bytes, attempt->size);
     }
-    attempt->matched = dvm_runtime_alt_try_transfer(attempt->channel, &attempt->array, attempt->receive);
+    attempt->matched = dvm_runtime_alt_try_transfer(attempt->channel, &attempt->array, attempt->recv);
     return 1;
 }
 
@@ -344,7 +344,7 @@ static int move_local(PairedUi *ui)
     }
     if (!ui->queued_size && ui->terminal.writable)
     {
-        Transfer attempt = {.channel = ui->output, .array = H, .receive = 1};
+        Transfer attempt = {.channel = ui->output, .array = H, .recv = 1};
         REG saved = DVM_R;
         int ok = kprotect(transfer, &attempt);
         DVM_R = saved;

@@ -12,7 +12,7 @@ endpoint.active():Boolean
 
 ```actionscript
 if (owner.active()) {
-    last = owner.tryReceive();
+    last = owner.tryRecv();
 }
 ```
 

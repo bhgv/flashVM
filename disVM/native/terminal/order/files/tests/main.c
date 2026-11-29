@@ -94,7 +94,7 @@ int main(void)
     DVM_Provider *grant = styxmountproviderat(client, ".", FVM_ACCESS_MASK); /* Consumes extra client pin. */
     DVM_TerminalChannels channels = {0}; /* Exact granted stream pair. */
     channels.provider = grant;
-    strcpy(channels.receive, "records");
+    strcpy(channels.recv, "records");
     strcpy(channels.send, "records");
     unsigned long tags[] = {0, 7, 9, 99}; /* Last tag is a deliberately idle independent client. */
     StyxOrderedOptions options = {sizeof(options), 128, 16, 71, tags, 4}; /* Explicit ordered profile. */

@@ -15,7 +15,7 @@ DVM_Namespace *__wrap_dvm_namespace_rebase(DVM_ResourcePlan *cwd)
     DVM_LaunchOptions options = launch_options(&terminal, &execution);
     DVM_TerminalChannels channels = {0};
     channels.provider = dvm_provider_create_native(&ops, NULL, NULL, 1, DVM_PROVIDER_CANCEL_PATH);
-    strcpy(channels.receive, "rx");
+    strcpy(channels.recv, "rx");
     strcpy(channels.send, "tx");
     DVM_LaunchSpec spec = {0};
     spec.policy = options.policy;

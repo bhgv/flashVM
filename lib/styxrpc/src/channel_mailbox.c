@@ -80,7 +80,7 @@ static int admit(void *context, StyxRpcChannelFid *fid)
     {
         return 0;
     }
-    opened->lane = fid->selection.guards[0].receive ? &opened->mailbox->outgoing : &opened->mailbox->incoming;
+    opened->lane = fid->selection.guards[0].recv ? &opened->mailbox->outgoing : &opened->mailbox->incoming;
     return styxrpc_scheduler_admit(&opened->lane->scheduler, fid);
 }
 
@@ -288,9 +288,9 @@ static int fits_reply(const StyxRpcChannelMailbox *mailbox, const void *bytes, s
         return 1;
     }
     unsigned char *reply = malloc(FRAME);
-    const StyxRpcSelection receive = {.count = 1, .guards = {{MAILBOX_KEY, 1, NULL, 0}}, .policy = &mailbox->policy};
+    const StyxRpcSelection recv = {.count = 1, .guards = {{MAILBOX_KEY, 1, NULL, 0}}, .policy = &mailbox->policy};
     size_t used;
-    int fits = reply && styxrpc_channel_reply(&mailbox->grant, 1, &receive, 1, bytes, size, reply, FRAME, &used) == STYXRPC_OK;
+    int fits = reply && styxrpc_channel_reply(&mailbox->grant, 1, &recv, 1, bytes, size, reply, FRAME, &used) == STYXRPC_OK;
     free(reply);
     return fits;
 }
@@ -371,7 +371,7 @@ StyxRpcStatus styxrpc_channel_mailbox_send(StyxRpcChannelMailbox *mailbox, const
 
 /* EN: Receive one rendezvous value only if the caller can hold any valid frame.
  * RU: Принять rendezvous лишь если буфер вызывающего вмещает любой допустимый кадр. */
-static StyxRpcStatus receive_direct(StyxRpcChannelMailbox *mailbox, void *bytes, size_t capacity, size_t *size)
+static StyxRpcStatus recv_direct(StyxRpcChannelMailbox *mailbox, void *bytes, size_t capacity, size_t *size)
 {
     if (capacity < FRAME)
     {
@@ -403,7 +403,7 @@ static StyxRpcStatus receive_direct(StyxRpcChannelMailbox *mailbox, void *bytes,
 
 
 /* EN/RU: See channel_mailbox.h. / См. channel_mailbox.h. */
-StyxRpcStatus styxrpc_channel_mailbox_receive(StyxRpcChannelMailbox *mailbox, void *bytes, size_t capacity, size_t *size)
+StyxRpcStatus styxrpc_channel_mailbox_recv(StyxRpcChannelMailbox *mailbox, void *bytes, size_t capacity, size_t *size)
 {
     if (!mailbox || !bytes || !size)
     {
@@ -415,7 +415,7 @@ StyxRpcStatus styxrpc_channel_mailbox_receive(StyxRpcChannelMailbox *mailbox, vo
     StyxRpcStatus status = mailbox->active ? STYXRPC_MORE : STYXRPC_INVALID;
     if (mailbox->active && !queue->capacity)
     {
-        status = receive_direct(mailbox, bytes, capacity, size);
+        status = recv_direct(mailbox, bytes, capacity, size);
     }
     else if (mailbox->active && queue->count)
     {

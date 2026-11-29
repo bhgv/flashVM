@@ -187,7 +187,7 @@ int main(void)
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
         }
-        if (!(!strcmp(fault.operation, "capability.receive")))
+        if (!(!strcmp(fault.operation, "capability.recv")))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
@@ -220,7 +220,7 @@ int main(void)
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
         }
-        if (!(fvm_object_call(client, proxy, "receive", 0, 0, &out) == FVM_EXCEPTION))
+        if (!(fvm_object_call(client, proxy, "recv", 0, 0, &out) == FVM_EXCEPTION))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
@@ -245,7 +245,7 @@ int main(void)
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
         }
-        if (!(!strcmp(fault.operation, "capability.receive")))
+        if (!(!strcmp(fault.operation, "capability.recv")))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
@@ -285,7 +285,7 @@ int main(void)
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
         }
-        if (!(fvm_channel_receive_value(client, network, &out, 0) == FVM_OK && out.number == 19))
+        if (!(fvm_channel_recv_value(client, network, &out, 0) == FVM_OK && out.number == 19))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);

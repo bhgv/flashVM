@@ -148,7 +148,7 @@ void orderedend(StyxOrdered *peer, int reason);
 /* EN/RU: Borrow peer until joined; RX dispatcher/TX sender entries never execute guest code.
  * Заимствовать peer до join; RX/TX workers не исполняют гостевой код.
  */
-void *orderedreceive(void *argument);
+void *orderedrecv(void *argument);
 
 
 /* EN/RU: Native sender borrows peer through join; only this worker submits retained TX nodes.

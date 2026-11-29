@@ -72,9 +72,9 @@ int styxclientkeepalive(StyxClient *client, unsigned idle, unsigned reply, unsig
 
 /* EN/RU: See client.h; subscription context owns only explicitly retained native data.
  * См. client.h; context владеет только явно удержанными native data. */
-StyxWatch *styxclientobserve(StyxClient *client, StyxLinkReceive receive, void *state, void (*release)(void *))
+StyxWatch *styxclientobserve(StyxClient *client, StyxLinkRecv recv, void *state, void (*release)(void *))
 {
-    return client ? styxlifeobserve(client->life, receive, state, release) : NULL;
+    return client ? styxlifeobserve(client->life, recv, state, release) : NULL;
 }
 
 

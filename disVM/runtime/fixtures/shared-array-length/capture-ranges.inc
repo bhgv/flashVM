@@ -136,7 +136,7 @@ DVM_CellResult __wrap_dvm_managed_ranges_begin(const void *source, size_t source
     if (CONTROL == 0 && !active && source && destination)
     {
         int opcode = dvm_native_execution()->arithmetic_retry_opcode;
-        if (!getenv("DVM_TEST_RECEIVE_ERRORS") && ((ring_kind == 1 && ((opcode == ISEND && contend_capture(42)) ||
+        if (!getenv("DVM_TEST_RECV_ERRORS") && ((ring_kind == 1 && ((opcode == ISEND && contend_capture(42)) ||
                                 (opcode == IRECV && contend_capture(43)))) ||
             (ring_kind == 3 && ((opcode == ISEND && contend_capture(46)) ||
                                 (opcode == IRECV && contend_capture(47))))))

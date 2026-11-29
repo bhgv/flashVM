@@ -71,7 +71,7 @@ server_module(null).dispatch(request, r => {
 });
 // AS -> Dis: queue requests in a fake checked endpoint, then deliver replies.
 let pending = [];
-const proxy = client_proxy((request, receive) => pending.push({request, receive}));
+const proxy = client_proxy((request, recv) => pending.push({request, recv}));
 let completed = [];
 const args = [5,6];
 const first = proxy.call('Native', 'add', args, (value,error) => completed.push({value,error}));
@@ -82,16 +82,16 @@ const sent = pending[0].request;
 assert.strictEqual(sent.engine, 'dis');
 const response = {schema:1, engine:'dis', interface_id:client_contract.interface_id,
                   id:sent.id, declaration:sent.declaration, status:'ok', value:11, error:null};
-pending[0].receive(Object.assign({}, response, {id:999}));
-pending[0].receive(Object.assign({}, response, {engine:'as'}));
-pending[0].receive(Object.assign({}, response, {interface_id:'old'}));
+pending[0].recv(Object.assign({}, response, {id:999}));
+pending[0].recv(Object.assign({}, response, {engine:'as'}));
+pending[0].recv(Object.assign({}, response, {interface_id:'old'}));
 assert.strictEqual(completed.length, 0);
-pending[0].receive(response);
-pending[0].receive(response);
+pending[0].recv(response);
+pending[0].recv(response);
 assert.deepStrictEqual(completed, [{value:11,error:null}]);
 assert.strictEqual(proxy.callById(add.declaration, [1,2], (v,e) => completed.push({value:v,error:e})), 2);
 const second = pending[1].request;
-pending[1].receive(Object.assign({}, response, {id:second.id,status:'error',value:null,error:'typed call rejected'}));
+pending[1].recv(Object.assign({}, response, {id:second.id,status:'error',value:null,error:'typed call rejected'}));
 assert.strictEqual(completed[1].error, 'typed call rejected');
 assert.throws(() => proxy.call('Native', 'missing', [], () => {}));
 assert.throws(() => proxy.callById(String(add.declaration), [], () => {}));
@@ -102,8 +102,8 @@ for (const args of [[1], ['1',2], [0.5,2], [1,Infinity]]) {
 assert.strictEqual(pending.length, 2);
 const third = proxy.callById(add.declaration, [1,2], (v,e) => completed.push({value:v,error:e}));
 assert.strictEqual(third, 3);
-pending[2].receive(Object.assign({}, response, {id:third,value:'bad'}));
-pending[2].receive(Object.assign({}, response, {id:third,value:3}));
+pending[2].recv(Object.assign({}, response, {id:third,value:'bad'}));
+pending[2].recv(Object.assign({}, response, {id:third,value:3}));
 assert.deepStrictEqual(completed[2], {value:null,error:'result type mismatch'});
 const failed = client_proxy(() => { throw 'transport failed'; });
 let errors = [];

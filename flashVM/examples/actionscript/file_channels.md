@@ -1,6 +1,6 @@
 # file_channels.as
 
-Сохраняет циклический граф объектов в файловый канал, закрывает его и читает граф обратно. Различает receive и tryReceive на EOF и описывает режим добавления; расширения устанавливает приложение через [fvm_extensions_install](../../include/flashvm/extensions.h#L19).
+Сохраняет циклический граф объектов в файловый канал, закрывает его и читает граф обратно. Различает receive и tryRecv на EOF и описывает режим добавления; расширения устанавливает приложение через [fvm_extensions_install](../../include/flashvm/extensions.h#L19).
 
 ## Запуск и особенности
 
@@ -14,7 +14,7 @@ FlashVM не компилирует этот текст самостоятель
 - `channel.create` — [FILE_CHANNELS.md](../../doc/FILE_CHANNELS.md).
 - `send` — [FILE_CHANNELS.md](../../doc/FILE_CHANNELS.md).
 - `receive` — [FILE_CHANNELS.md](../../doc/FILE_CHANNELS.md).
-- `tryReceive` — [FILE_CHANNELS.md](../../doc/FILE_CHANNELS.md).
+- `tryRecv` — [FILE_CHANNELS.md](../../doc/FILE_CHANNELS.md).
 - `close` — [FILE_CHANNELS.md](../../doc/FILE_CHANNELS.md).
 
 [Описание в общем каталоге](../README.md#example-actionscript-file_channels-as).

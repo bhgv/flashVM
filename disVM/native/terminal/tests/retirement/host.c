@@ -109,7 +109,7 @@ static void general(StyxBidirRoute *route, unsigned long expected)
 void terminalprobe(StyxClient *client, const DVM_TerminalChannels *descriptor)
 {
     DVM_TerminalChannels channels = *descriptor; /* Existing trusted bidir handoff. */
-    strcpy(channels.receive, "records");
+    strcpy(channels.recv, "records");
     strcpy(channels.send, "records");
     StyxRouteType types[] = { /* Exclusive resource owners and one fixture-only blocked queue. */
         {"test.blocked", 1}, {MOVIE_OFFER_TYPE, MOVIE_OFFER_VERSION}, {MOVIE_TYPE, MOVIE_VERSION}

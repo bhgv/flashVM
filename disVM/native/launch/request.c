@@ -36,7 +36,7 @@ static DVM_LaunchTicket *create(StyxClient *terminal, const DVM_LaunchSpec *spec
     }
     if ((!request && !endpoint) || !terminal || !valid(spec, access) || !styxclientcancellable(terminal) ||
         (paths && (!styxclientbidir(terminal) || !(access & FVM_ACCESS_WRITE) ||
-            !dvm_terminal_channel_paths_valid(paths->receive, paths->send))) ||
+            !dvm_terminal_channel_paths_valid(paths->recv, paths->send))) ||
         dvm_cancel_requested(dvm_cancel_current()))
     {
         styxclientfree(terminal);
@@ -59,7 +59,7 @@ static DVM_LaunchTicket *create(StyxClient *terminal, const DVM_LaunchSpec *spec
         if (paths)
         {
             channels.provider = root;
-            strcpy(channels.receive, paths->receive);
+            strcpy(channels.recv, paths->recv);
             strcpy(channels.send, paths->send);
             channels.offers = paths->offers;
             prepared.flashvm = &channels;

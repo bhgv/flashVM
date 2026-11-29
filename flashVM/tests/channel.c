@@ -23,7 +23,7 @@ int main(void)
     {
         return 3;
     }
-    if (fvm_channel_receive(c, &out) != FVM_OK || strcmp(out.string, "hello"))
+    if (fvm_channel_recv(c, &out) != FVM_OK || strcmp(out.string, "hello"))
     {
         return 4;
     }
@@ -33,11 +33,11 @@ int main(void)
         return 5;
     }
     fvm_channel_close(c);
-    if (fvm_channel_receive(c, &out) != FVM_OK || out.number != 42.0)
+    if (fvm_channel_recv(c, &out) != FVM_OK || out.number != 42.0)
     {
         return 6;
     }
-    if (fvm_channel_receive(c, &out) != FVM_ERROR)
+    if (fvm_channel_recv(c, &out) != FVM_ERROR)
     {
         return 7;
     }

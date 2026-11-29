@@ -5,7 +5,7 @@ import struct
 
 from network_proxy_fixture import Guest, connected_tcp, compile_one
 from network_proxy_forwarding import three_vms
-from network_proxy_faults import receive, frame
+from network_proxy_faults import recv, frame
 from relink_private import relink
 
 
@@ -60,13 +60,13 @@ def reserve_refusal(runtime, root, work, expired=False):
         hello = bytearray(frame(1, target=(1, 0, 1), left=(1, 1, 1), low=44444))
         struct.pack_into(">Q", hello, 16, 33333)
         peer.sendall(hello)
-        request = receive(peer)
+        request = recv(peer)
         if struct.unpack_from(">Q", request, 40)[0] != 1:
             raise RuntimeError("refused forwarding reservation emitted a wire import")
         request = bytearray(request)
         request[5] = 3
         peer.sendall(request)
-        stop = bytearray(receive(peer))
+        stop = bytearray(recv(peer))
         if struct.unpack_from(">Q", stop, 40)[0] != 5:
             raise RuntimeError("forward reserve refusal changed connection lifecycle")
         stop[5] = 3

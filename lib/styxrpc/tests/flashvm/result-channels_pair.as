@@ -23,7 +23,7 @@ function onEnterFrame() {
     }
     if (bufferedPort) {
         if (bufferedPort.active()) {
-            var incoming = bufferedPort.tryReceive();
+            var incoming = bufferedPort.tryRecv();
             if (incoming) {
                 var accepted = bufferedPort.trySend("echo:" + incoming);
             }
@@ -33,7 +33,7 @@ function onEnterFrame() {
         if (meetingPort.active()) {
             if (!sentMeeting) {
                 if (!pendingMeeting) {
-                    pendingMeeting = meetingPort.tryReceive();
+                    pendingMeeting = meetingPort.tryRecv();
                 }
                 if (pendingMeeting) {
                     sentMeeting = meetingPort.trySend(pendingMeeting + increment);

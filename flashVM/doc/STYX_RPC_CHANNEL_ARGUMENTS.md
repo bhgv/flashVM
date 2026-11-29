@@ -17,7 +17,7 @@ A scoped Limbo function can receive live FlashVM argument channels while the cal
 var port = newRpcChannel("i", 1);
 port.trySend(41);
 var observed = exchange(port);
-var reply = port.tryReceive();
+var reply = port.tryRecv();
 ```
 
 The function can receive from `port` and send back to the same queue before it returns. Limbo also uses ordinary `alt` on admitted channels. Channel positions can occur in value arrays and tuples. A repeated argument maps to one key and one queue. AS `null` represents a nil channel.
@@ -32,7 +32,7 @@ Each call admits up to eight distinct queues. Each local queue has zero to eight
 
 ## Pass DisVM channels to FlashVM
 
-1. On the FlashVM owner, define the AS function and use [the handler binding](STYX_RPC_CHANNEL_HANDLER.md) to register the exact compiled Limbo offer with its schema. For example, let AS implement `relay(p)` as `return p.receive();`.
+1. On the FlashVM owner, define the AS function and use [the handler binding](STYX_RPC_CHANNEL_HANDLER.md) to register the exact compiled Limbo offer with its schema. For example, let AS implement `relay(p)` as `return p.recv();`.
 2. Create the [hosted C handler module](../../lib/styxrpc/reference/channel_handlers_create.md). Mount the reverse Styx client on the same bidirectional session. In a separate dispatcher, serve the forward tree. On the FlashVM owner, [run the callbacks](../../lib/styxrpc/reference/channel_handlers_step.md). The dispatcher acknowledges the complete write and permits polling while the AS callback uses the reverse bus.
 3. Mount the forward tree in native DisVM with `--styx-mount-fd FD --at /rpc` and `load Incoming "/rpc/mounted/flash-incoming.dis"` using the [compiled module declaration](../../lib/styxrpc/tests/flashvm/channel_incoming.m). Start a second Dis process to send a value if the port has zero capacity, then call `api->relay(port)`.
 4. At disconnection, release the server and [stop the callback queue](../../lib/styxrpc/reference/channel_handlers_stop.md). Once both threads have returned, destroy the module and release the reverse client.
@@ -47,7 +47,7 @@ Use [the result binding](STYX_RPC_CHANNEL_HANDLER_EXPORT.md) for an offer such a
 
 ```actionscript
 function makeResult(port) {
-    return port.receive();
+    return port.recv();
 }
 ```
 

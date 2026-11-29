@@ -82,7 +82,7 @@ extern struct DVM_CancelTap *__real_styxbidircontrolwatch(StyxBidirControl *, vo
  */
 typedef struct Deferred
 {
-    void (*receive)(void *); /* Original native route wake callback. */
+    void (*recv)(void *); /* Original native route wake callback. */
     void (*release)(void *); /* Original context disposal, delayed with callback. */
     void *state; /* Adopted original private fence, never a serialized pointer. */
     unsigned noticed; /* Atomic count of source callback admissions. */
@@ -122,8 +122,8 @@ void retirementlate(void)
         fputs("route retirement: missing delayed callback ownership\n", stderr);
         exit(2);
     }
-    deferred.receive(deferred.state);
-    deferred.receive(deferred.state);
+    deferred.recv(deferred.state);
+    deferred.recv(deferred.state);
     deferred.release(deferred.state);
     deferred.state = NULL;
 }
@@ -132,7 +132,7 @@ void retirementlate(void)
 /* EN/RU: Refuse case 6 once; case 7 delays adopted callback/state through explicit post-free delivery.
  * Case 6 — один отказ; case 7 удерживает adopted callback/state до post-free delivery.
  */
-struct DVM_CancelTap *__wrap_styxbidircontrolwatch(StyxBidirControl *control, void (*receive)(void *),
+struct DVM_CancelTap *__wrap_styxbidircontrolwatch(StyxBidirControl *control, void (*recv)(void *),
     void *state, void (*release)(void *))
 {
     if (STYX_RETIREMENT_CASE == 6 && !refused)
@@ -142,10 +142,10 @@ struct DVM_CancelTap *__wrap_styxbidircontrolwatch(StyxBidirControl *control, vo
     }
     if (STYX_RETIREMENT_CASE == 7)
     {
-        deferred.receive = receive;
+        deferred.recv = recv;
         deferred.release = release;
         deferred.state = state;
         return __real_styxbidircontrolwatch(control, delayed, &deferred, delayed_release);
     }
-    return __real_styxbidircontrolwatch(control, receive, state, release);
+    return __real_styxbidircontrolwatch(control, recv, state, release);
 }

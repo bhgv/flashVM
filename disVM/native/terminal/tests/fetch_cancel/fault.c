@@ -38,7 +38,7 @@ extern DVM_CancelTap *__real_dvm_cancel_subscribe(DVM_Cancel *, void (*)(void *)
 /* EN/RU: Refuse exactly one fetch-local subscription without state adoption or parent mutation.
  * Отказать ровно одной fetch-local subscription без adoption state либо mutation parent.
  */
-DVM_CancelTap *__wrap_dvm_cancel_subscribe(DVM_Cancel *source, void (*receive)(void *), void *state, void (*release)(void *))
+DVM_CancelTap *__wrap_dvm_cancel_subscribe(DVM_Cancel *source, void (*recv)(void *), void *state, void (*release)(void *))
 {
     pthread_mutex_lock(&lock);
     int refuse = remaining && pthread_equal(pthread_self(), owner) && !--remaining; /* Only the armed caller can consume countdown. */
@@ -47,7 +47,7 @@ DVM_CancelTap *__wrap_dvm_cancel_subscribe(DVM_Cancel *source, void (*receive)(v
     {
         return NULL;
     }
-    return __real_dvm_cancel_subscribe(source, receive, state, release);
+    return __real_dvm_cancel_subscribe(source, recv, state, release);
 }
 
 
@@ -60,11 +60,11 @@ extern struct DVM_CancelTap *__real_styxbidirroutewatch(StyxBidirRoute *, void (
 /* EN/RU: Reject one selected receiver/client constructor subscription, forwarding every later call unchanged.
  * Отклонить одну выбранную constructor subscription receiver/client; последующие calls без изменений.
  */
-struct DVM_CancelTap *__wrap_styxbidirroutewatch(StyxBidirRoute *route, void (*receive)(void *), void *state, void (*release)(void *))
+struct DVM_CancelTap *__wrap_styxbidirroutewatch(StyxBidirRoute *route, void (*recv)(void *), void *state, void (*release)(void *))
 {
     if ((STYX_FETCH_CANCEL_CASE == 12 || STYX_TYPED_FETCH_CASE == 4) && !refused++)
     {
         return NULL;
     }
-    return __real_styxbidirroutewatch(route, receive, state, release);
+    return __real_styxbidirroutewatch(route, recv, state, release);
 }

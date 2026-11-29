@@ -29,7 +29,7 @@ static FVM_Result run(FVM_Context *c, const FVM_Value *in, FVM_Value *out, void 
     FVM_Result result;
     (void)in;
     t->context = fvm_context_identity(c);
-    if (!(fvm_channel_receive_value(c, t->input, &proxy, 1) == FVM_OK))
+    if (!(fvm_channel_recv_value(c, t->input, &proxy, 1) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -62,7 +62,7 @@ static FVM_Result run(FVM_Context *c, const FVM_Value *in, FVM_Value *out, void 
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_channel_receive_owned(t->go, &value, 1) == FVM_OK))
+    if (!(fvm_channel_recv_owned(t->go, &value, 1) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -239,7 +239,7 @@ int main(void)
         }
         for (i = 0; i < 2; ++i)
         {
-            if (!(fvm_channel_receive_owned(ready, &value, 1) == FVM_OK))
+            if (!(fvm_channel_recv_owned(ready, &value, 1) == FVM_OK))
             {
                 fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                 exit(EXIT_FAILURE);

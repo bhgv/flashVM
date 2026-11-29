@@ -52,7 +52,7 @@ static FVM_Result mixed_stop(void *raw)
 }
 
 
-static FVM_Result mixed_receive(FVM_Context *c, FVM_Object *, size_t ordinal, void *raw)
+static FVM_Result mixed_recv(FVM_Context *c, FVM_Object *, size_t ordinal, void *raw)
 {
     MixedControl *h = (MixedControl *)raw;
     FVM_SWFSoundVoice *v = 0;
@@ -115,7 +115,7 @@ int main()
         }
         FVM_AudioStopBinding *binding = 0;
         if (!(fvm_audio_stop_binding_create(c, mixed_stop, &h, &binding) == FVM_OK &&
-              fvm_movieclip_set_sound_callback(c, mixed_receive, &h) == FVM_OK))
+              fvm_movieclip_set_sound_callback(c, mixed_recv, &h) == FVM_OK))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);

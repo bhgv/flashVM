@@ -57,23 +57,23 @@ static void readhandoff(DVM_LaunchHandoff *handoff, const char *path, const char
 static void terminalhandoff(DVM_LaunchHandoff *handoff, const char *path)
 {
     check(handoff->description.terminal_channels && handoff->flashvm.provider &&
-        !strcmp(handoff->flashvm.receive, "terminal") && !strcmp(handoff->flashvm.send, "terminal"),
+        !strcmp(handoff->flashvm.recv, "terminal") && !strcmp(handoff->flashvm.send, "terminal"),
         "immutable bidir terminal descriptor");
     DVM_ResourcePlan plan;
     check(dvm_resource_plan(handoff->group, path, 0, &plan) && plan.layers &&
         dvm_stack_move(&plan, plan.names.version, plan.layer_id, -1) == 1, "application VFS reorder");
     dvm_resource_close(&plan);
-    DVM_VfsHandle receive = {0};
+    DVM_VfsHandle recv = {0};
     DVM_VfsHandle send = {0};
-    check(dvm_terminal_channel_open(&handoff->flashvm, handoff->flashvm.receive, "r", &receive) == FVM_OK &&
+    check(dvm_terminal_channel_open(&handoff->flashvm, handoff->flashvm.recv, "r", &recv) == FVM_OK &&
         dvm_terminal_channel_open(&handoff->flashvm, handoff->flashvm.send, "w", &send) == FVM_OK,
         "bidir terminal stream pair opens on pinned root");
     char bytes[16];
-    DVM_IoResult input = dvm_vfs_read_chunk(&receive, bytes, sizeof(bytes));
+    DVM_IoResult input = dvm_vfs_read_chunk(&recv, bytes, sizeof(bytes));
     DVM_IoResult output = dvm_vfs_write_chunk(&send, "output", 6);
     check(input.status == FVM_OK && input.count == 5 && !memcmp(bytes, "input", 5) &&
         output.status == FVM_OK && output.count == 6, "actual terminal input/output over bidir 9P");
-    dvm_vfs_close(&receive);
+    dvm_vfs_close(&recv);
     dvm_vfs_close(&send);
 }
 
@@ -139,7 +139,7 @@ static void invalid(StyxClient *client, const DVM_LaunchOptions *options)
     DVM_LaunchRequest *output = NULL;
     check(styxclientretain(client) && !styxbidirlaunchrequest(client, &input, FVM_ACCESS_MASK, &paths, &output) &&
         !output, "invalid FlashVM endpoint paths refuse before acquisition");
-    paths.receive = "terminal";
+    paths.recv = "terminal";
     check(styxclientretain(client) && !styxbidirlaunchrequest(client, &input, access, &paths, &output) &&
         !output, "FlashVM needs write ceiling and bidir");
     if (!styxclientbidir(client))
@@ -185,15 +185,15 @@ static void lifecycle(StyxClient *client, const DVM_LaunchOptions *options,
     DVM_LaunchSpec input = spec(options, bytes);
     DVM_LaunchRequest *request = NULL;
     check(styxclientretain(client), "constructor client pin");
-    char receive[] = "terminal";
+    char recv[] = "terminal";
     char send[] = "terminal";
-    StyxTerminalPaths paths = {receive, send, NULL};
+    StyxTerminalPaths paths = {recv, send, NULL};
     DVM_LaunchTicket *ticket = kind == 4 ?
         styxbidirlaunchrequest(client, &input, FVM_ACCESS_MASK, &paths, &request) :
         styxlaunchrequest(client, &input, FVM_ACCESS_READ|FVM_ACCESS_EXEC, &request);
     check(ticket && request && dvm_launch_ticket_status(ticket) == DVM_LAUNCH_PENDING && !input.terminal,
         "separate requester/provider capabilities");
-    receive[0] = send[0] = 'X';
+    recv[0] = send[0] = 'X';
     bytes[0] = 99;
     input.module[0] = 'X';
     DVM_LaunchDescription description;

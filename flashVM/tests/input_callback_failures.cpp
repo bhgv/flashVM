@@ -10,7 +10,7 @@ static unsigned callback_mode, callback_calls;
 static double last_x;
 
 
-static void receive(FVM_Context *c, const FVM_InputEvent *event, FVM_InputPhase, FVM_MouseButton, void *)
+static void recv(FVM_Context *c, const FVM_InputEvent *event, FVM_InputPhase, FVM_MouseButton, void *)
 {
     double x, y;
     if (!(fvm_input_get_pointer(c, &x, &y) == FVM_OK && x == event->x && y == event->y))
@@ -64,7 +64,7 @@ int main()
     FVM_InputEvent event;
     unsigned pending, processed, before;
     if (!(fvm_config_init(&cfg) == FVM_OK && fvm_runtime_create(&cfg, &rt) == FVM_OK &&
-          fvm_context_create(rt, &c) == FVM_OK && fvm_input_set_callback(c, receive, 0) == FVM_OK))
+          fvm_context_create(rt, &c) == FVM_OK && fvm_input_set_callback(c, recv, 0) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);

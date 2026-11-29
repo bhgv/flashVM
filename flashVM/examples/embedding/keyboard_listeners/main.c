@@ -9,7 +9,7 @@
 
 
 /* Read the already published state from inside either receiver-bound notification. */
-static FVM_Result receive(FVM_Context *context, FVM_Object *self,    /* Borrow VM and receiver. */
+static FVM_Result recv(FVM_Context *context, FVM_Object *self,    /* Borrow VM and receiver. */
                           unsigned int count, const FVM_Value *args, /* Borrow argument storage. */
                           FVM_Value *out, void *raw)                 /* Borrow the result slot and native counter. */
 {                                                                    /* Start one synchronous notification. */
@@ -72,12 +72,12 @@ int main(void)                                          /* Run all VM operations
     if (status == FVM_OK)                                                        /* Bind a parameterless press callback to this receiver. */
     {                                                                            /* Begin conditional branch: Bind a parameterless press callback to this receiver. */
         status = fvm_object_define_method_rooted(context, listener, "onKeyDown", /* Select press. */
-                                                 receive, &deliveries, 0);       /* Borrow the native counter. */
+                                                 recv, &deliveries, 0);       /* Borrow the native counter. */
     } /* End conditional branch: Bind a parameterless press callback to this receiver. */
     if (status == FVM_OK)                                                      /* The release callback reads the same published polling state. */
     {                                                                          /* Begin conditional branch: The release callback reads the same published polling state. */
         status = fvm_object_define_method_rooted(context, listener, "onKeyUp", /* Select release. */
-                                                 receive, &deliveries, 0);     /* Retain no managed capture. */
+                                                 recv, &deliveries, 0);     /* Retain no managed capture. */
     } /* End conditional branch: The release callback reads the same published polling state. */
     if (status == FVM_OK)                                       /* Publish a strong context registration once construction is complete. */
     {                                                           /* Begin conditional branch: Publish a strong context registration once construction is complete. */
@@ -115,12 +115,12 @@ int main(void)                                          /* Run all VM operations
     if (status == FVM_OK)                                                    /* Bind the same handler with the clip as its receiver. */
     {                                                                        /* Begin conditional branch: Bind the same handler with the clip as its receiver. */
         status = fvm_object_define_method_rooted(context, clip, "onKeyDown", /* Select press. */
-                                                 receive, &deliveries, 0);   /* Keep userdata in main. */
+                                                 recv, &deliveries, 0);   /* Keep userdata in main. */
     } /* End conditional branch: Bind the same handler with the clip as its receiver. */
     if (status == FVM_OK)                                                  /* Bind a release handler too. */
     {                                                                      /* Begin conditional branch: Bind a release handler too. */
         status = fvm_object_define_method_rooted(context, clip, "onKeyUp", /* Select release. */
-                                                 receive, &deliveries, 0); /* Borrow the shared counter. */
+                                                 recv, &deliveries, 0); /* Borrow the shared counter. */
     } /* End conditional branch: Bind a release handler too. */
     if (status == FVM_OK)                                         /* Query the host selection without executing script. */
     {                                                             /* Begin conditional branch: Query the host selection without executing script. */

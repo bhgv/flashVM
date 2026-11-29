@@ -21,7 +21,7 @@ Extra bulk/stream channels can be offered through the control exchange.
 [`terminal.h`](vfs/launch/terminal.h) adds a native channel capability to the
 [launch request](LAUNCH-TICKETS.md) and [admission service](LAUNCH-SERVICE.md).
 It is a pinned provider root plus copied relative receive/send names. The root
-may be one duplex node (`receive = send = "."`) or a live channel namespace with
+may be one duplex node (`recv = send = "."`) or a live channel namespace with
 separate names. Names in this document are examples, not reserved device paths.
 The native launch structures grow; SDK consumers must rebuild and initialize
 request specifications to zero before setting fields.
@@ -55,7 +55,7 @@ FVM_Result result;
 
 /* handoff remains owned and live throughout these calls. */
 result = dvm_terminal_channel_open(&handoff->flashvm,
-    handoff->flashvm.receive, "r", &rx);
+    handoff->flashvm.recv, "r", &rx);
 if (result != FVM_OK)
 {
     return result;
@@ -75,7 +75,7 @@ dvm_vfs_close(&rx);
 For one duplex endpoint, open its name once with `"r+"` and use that one handle
 for both directions under the normal handle ownership/serialization contract.
 For a pair, direction is always from the executing module's perspective:
-`receive` receives from FlashVM; `send` sends to FlashVM. The backend determines
+`recv` receives from FlashVM; `send` sends to FlashVM. The backend determines
 whether independent opens share a connection or create independent streams.
 The adapter must supply endpoints with the intended semantics.
 

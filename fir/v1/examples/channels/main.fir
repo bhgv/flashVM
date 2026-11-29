@@ -10,7 +10,7 @@ func @main() -> void {
     // Unbounded queue: send before receive does not wait for a consumer.
     // Неограниченная очередь: отправка не ждёт получателя.
     limbo.chan_send %ch, %answer
-    %received: any = limbo.chan_receive %ch
+    %received: any = limbo.chan_recv %ch
     trace %received
     // Close wakes waiters; wrapper lifetime is owned by the VM.
     // Close будит ожидающих; временем жизни обёртки управляет VM.

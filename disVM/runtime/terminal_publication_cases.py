@@ -4,7 +4,7 @@
 import socket
 
 from network_proxy_fixture import Guest, compile_one
-from network_proxy_faults import frame, receive
+from network_proxy_faults import frame, recv
 from disconnect_waiter_cases import negative
 
 
@@ -52,7 +52,7 @@ def run(runtime, work, mode, locked, tag, kind, denied=False):
     child.close()
     try:
         peer.sendall(frame(1, target=(1, 0, 1), left=(1, 1, 1)))
-        response = bytearray(receive(peer))
+        response = bytearray(recv(peer))
         response[0] = 0
         response[5] = 3
         peer.sendall(response)

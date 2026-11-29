@@ -201,7 +201,7 @@ int main()
     byte(body, 0);
     define(defs, "createMutex", 0, body);
     body.clear();
-    call(body, "sharedChannel", "receive", 0);
+    call(body, "sharedChannel", "recv", 0);
     byte(body, 0x3e);
     byte(body, 0);
     define(defs, "waitForPacket", 0, body);

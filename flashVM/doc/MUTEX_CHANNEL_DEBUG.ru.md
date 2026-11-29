@@ -71,20 +71,20 @@ C89 API находится в `flashvm/debug.h`. Снимки реестра м�
 функции и файла ограничены 255 байтами. Недостаточный размер массива возвращает
 [`FVM_NOT_FOUND`](../include/flashvm/flashvm.h#L49) и необходимое количество строк, без частичного снимка.
 
-- [`fvm_debug_mutex_snapshot`](../include/flashvm/debug.h#L108): ID, создатель, владелец, состояние, ожидающий,
+- [`fvm_debug_mutex_snapshot`](../include/flashvm/debug.h#L116): ID, создатель, владелец, состояние, ожидающий,
   место захвата владельцем и место ожидания. `deadlocked` помечает участников
   доказанного цикла ожидания мутексов. Ожидающий за таким циклом не считается
   участником самого цикла.
-- [`fvm_debug_channel_wait_snapshot`](../include/flashvm/debug.h#L178): блокирующие ожидания скриптовых `send` и
-  `receive`, ID канала и интерпретатора, направление и место в скрипте.
+- [`fvm_debug_channel_wait_snapshot`](../include/flashvm/debug.h#L186): блокирующие ожидания скриптовых `send` и
+  `recv`, ID канала и интерпретатора, направление и место в скрипте.
   Дедлоки только на каналах или смешанные циклы каналов/мутексов пока не
   доказываются: неизвестно, кто обязан отправить или принять данные.
-- [`fvm_debug_channel_state`](../include/flashvm/debug.h#L150): согласованные ID, размер и ёмкость очереди,
+- [`fvm_debug_channel_state`](../include/flashvm/debug.h#L158): согласованные ID, размер и ёмкость очереди,
   признаки закрытия и заморозки.
-- [`fvm_debug_channel_freeze`](../include/flashvm/debug.h#L144): запретить извлечение сообщений, включая C API
+- [`fvm_debug_channel_freeze`](../include/flashvm/debug.h#L152): запретить извлечение сообщений, включая C API
   примитивов. Отправка продолжается. Возобновление — явный вызов с нулём.
   Закрытие не отменяет заморозку. Весь интерпретатор не приостанавливается.
-- [`fvm_debug_channel_message`](../include/flashvm/debug.h#L159): посмотреть посылку по индексу без извлечения.
+- [`fvm_debug_channel_message`](../include/flashvm/debug.h#L167): посмотреть посылку по индексу без извлечения.
   Обычные данные — неизменный снимок на момент отправки, восстановленный в
   контекст отладчика. Общие дескрипторы остаются живыми: для фиксации их
   состояния отдельно получите снимки мутексов/каналов.
@@ -95,10 +95,10 @@ C89 API находится в `flashvm/debug.h`. Снимки реестра м�
 отладчика; одновременно обращаться к контексту исполняющегося worker нельзя.
 
 AVM1 фиксирует имя функции и смещение действия в её блоке. Привязку к исходному
-файлу задаёт хост или компилятор через `[fvm_debug_map_action](../include/flashvm/debug.h#L79)(context, function,
+файлу задаёт хост или компилятор через `[fvm_debug_map_action](../include/flashvm/debug.h#L87)(context, function,
 offset, source, line)`: выбирается ближайшая предшествующая запись этой функции.
 Пустое имя означает верхний блок. Карты копируются в скриптовые worker при
-запуске. Для нативных callback есть [`fvm_debug_set_location`](../include/flashvm/debug.h#L73).
+запуске. Для нативных callback есть [`fvm_debug_set_location`](../include/flashvm/debug.h#L81).
 Автоматическое восстановление исходника, интерактивный UI и полный стек вызовов
 пока отсутствуют. У примитивного нативного API каналов нет VM-контекста, поэтому
 скриптовое место ожидания неизвестно. Отладочная заморозка файлов не реализована.
@@ -130,13 +130,13 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_context_identity` | function | [include/flashvm/mutex.h:18](../include/flashvm/mutex.h#L18) |
-| `fvm_debug_channel_freeze` | function | [include/flashvm/debug.h:144](../include/flashvm/debug.h#L144) |
-| `fvm_debug_channel_message` | function | [include/flashvm/debug.h:159](../include/flashvm/debug.h#L159) |
-| `fvm_debug_channel_state` | function | [include/flashvm/debug.h:150](../include/flashvm/debug.h#L150) |
-| `fvm_debug_channel_wait_snapshot` | function | [include/flashvm/debug.h:178](../include/flashvm/debug.h#L178) |
-| `fvm_debug_map_action` | function | [include/flashvm/debug.h:79](../include/flashvm/debug.h#L79) |
-| `fvm_debug_mutex_snapshot` | function | [include/flashvm/debug.h:108](../include/flashvm/debug.h#L108) |
-| `fvm_debug_set_location` | function | [include/flashvm/debug.h:73](../include/flashvm/debug.h#L73) |
+| `fvm_debug_channel_freeze` | function | [include/flashvm/debug.h:152](../include/flashvm/debug.h#L152) |
+| `fvm_debug_channel_message` | function | [include/flashvm/debug.h:167](../include/flashvm/debug.h#L167) |
+| `fvm_debug_channel_state` | function | [include/flashvm/debug.h:158](../include/flashvm/debug.h#L158) |
+| `fvm_debug_channel_wait_snapshot` | function | [include/flashvm/debug.h:186](../include/flashvm/debug.h#L186) |
+| `fvm_debug_map_action` | function | [include/flashvm/debug.h:87](../include/flashvm/debug.h#L87) |
+| `fvm_debug_mutex_snapshot` | function | [include/flashvm/debug.h:116](../include/flashvm/debug.h#L116) |
+| `fvm_debug_set_location` | function | [include/flashvm/debug.h:81](../include/flashvm/debug.h#L81) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_extensions_install` | function | [include/flashvm/extensions.h:19](../include/flashvm/extensions.h#L19) |
 | `fvm_mutex_set` | function | [include/flashvm/mutex.h:36](../include/flashvm/mutex.h#L36) |

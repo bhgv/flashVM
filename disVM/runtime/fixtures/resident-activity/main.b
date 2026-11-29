@@ -95,7 +95,7 @@ init()
     gates := array[5] of chan of int;
     pids := array[5] of {* => 0};
     ids := array[5] of big;
-    expected := array[] of {control->SendActivity, control->ReceiveActivity,
+    expected := array[] of {control->SendActivity, control->RecvActivity,
                            control->AltActivity, control->TableActivity, control->NativeActivity};
     for (index := 0; index < 5; index++) {
         kind := (index + 4) % 5;

@@ -17,7 +17,7 @@ static int resident_activity(int state)
     case Psend:
         return DVM_ACTIVITY_SEND;
     case Precv:
-        return DVM_ACTIVITY_RECEIVE;
+        return DVM_ACTIVITY_RECV;
     case Palt:
         return DVM_ACTIVITY_ALT;
     case Prelease:

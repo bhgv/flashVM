@@ -1,6 +1,6 @@
 # Styx owner execution
 
-[Русский](LAUNCH-PROCESS.ru.md) · [API](launch_process.h) · [Receiver](LAUNCH-RECEIVE.md)
+[Русский](LAUNCH-PROCESS.ru.md) · [API](launch_process.h) · [Receiver](LAUNCH-RECV.md)
 
 The POSIX `styx_terminal` library provides `StyxLaunchProcess` for a published,
 one-shot command. The host authorizes the Styx write and chooses the executable,
@@ -15,7 +15,7 @@ and vector live until submission and the process object at a stable address
 until retirement. Returns 1 on success or 0 for invalid inputs. No process
 starts during initialization.
 
-Delegate the write to `styxterminallaunchreceive(&process.receiver, offset, bytes,
+Delegate the write to `styxterminallaunchrecv(&process.receiver, offset, bytes,
 size)`. An accepted frame starts the child and acknowledges scheduling.
 The child inherits the owner's environment. Mark private host descriptors
 close-on-exec. Calls on the same process object must be serialized.

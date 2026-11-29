@@ -51,7 +51,7 @@ int main()
                     FVM_Channel *ch = 0;
                     if (!(fvm_channel_create(&ch) == FVM_OK &&
                           fvm_channel_send_value(source, ch, &input, 0) == FVM_OK &&
-                          fvm_channel_receive_value(c, ch, &received, 0) == FVM_OK))
+                          fvm_channel_recv_value(c, ch, &received, 0) == FVM_OK))
                     {
                         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                         exit(EXIT_FAILURE);
@@ -72,7 +72,7 @@ int main()
                     fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                     exit(EXIT_FAILURE);
                 }
-                if (!(fvm_movieclip_set_sound_callback(c, sound_snapshot_receive, &to) == FVM_OK))
+                if (!(fvm_movieclip_set_sound_callback(c, sound_snapshot_recv, &to) == FVM_OK))
                 {
                     fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                     exit(EXIT_FAILURE);

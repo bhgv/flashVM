@@ -46,4 +46,4 @@ delivery := vfs->runargs("/payload.dis", data);
 ```
 
 See the [runnable TCP client](../examples/vfs-run/runexample.b) and
-[owner receiver](../native/terminal/LAUNCH-RECEIVE.md).
+[owner receiver](../native/terminal/LAUNCH-RECV.md).

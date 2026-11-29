@@ -21,7 +21,7 @@ typedef struct StyxMovieMonitor StyxMovieMonitor; /* Owned native I/O worker; ne
  * release после worker join. Для общего control direction callback обязателен по контракту host. */
 typedef struct StyxMovieInput
 {
-    int (*receive)(void *, const void *, size_t); /* Optional native raw-fragment dispatch, bindings included. */
+    int (*recv)(void *, const void *, size_t); /* Optional native raw-fragment dispatch, bindings included. */
     void *state; /* Adopted only on success, immutable pointer until release. */
     void (*release)(void *); /* Optional final native context cleanup after all receives retire. */
 } StyxMovieInput;

@@ -8,7 +8,7 @@
 pointer in the destination handle. [`fvm_channel_value_copy`](../include/flashvm/channel_value.h#L32) retains the
 source handle's channel; it does **not** duplicate messages or queue state.
 [`fvm_channel_value_release`](../include/flashvm/channel_value.h#L37) relinquishes one reference and clears the handle.
-[`fvm_channel_value_send`](../include/flashvm/channel_value.h#L41) and [`fvm_channel_value_receive`](../include/flashvm/channel_value.h#L46) delegate to the
+[`fvm_channel_value_send`](../include/flashvm/channel_value.h#L41) and [`fvm_channel_value_recv`](../include/flashvm/channel_value.h#L46) delegate to the
 existing blocking channel operations.
 
 ### `fvm_channel_value_create`
@@ -31,7 +31,7 @@ existing blocking channel operations.
 
 `value` is a live handle; `message` is a primitive value. In-process queues copy the value and string bytes without consuming the original. Waits while a bounded queue is full until space is available or it closes. Returns [`FVM_OK`](../include/flashvm/flashvm.h#L44), [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47) for invalid pointers/type/NULL string, [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48) for a metatable, [`FVM_OUT_OF_MEMORY`](../include/flashvm/flashvm.h#L46) on allocation failure, or [`FVM_ERROR`](../include/flashvm/flashvm.h#L45) for a closed queue. File/remote channels delegate to underlying send and propagate serialization/I/O errors.
 
-### `fvm_channel_value_receive`
+### `fvm_channel_value_recv`
 
 `value` is a live handle; `message` is a non-NULL output. Waits for an in-process message, including while frozen. A closed queue can still yield pending primitives. Returns [`FVM_OK`](../include/flashvm/flashvm.h#L44), [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47) for invalid pointers, [`FVM_ERROR`](../include/flashvm/flashvm.h#L45) for a closed empty/frozen queue, or [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48) for a graph packet at the head (not consumed). Read the output only after [FVM_OK](../include/flashvm/flashvm.h#L44). Strings are borrowed until the next successful receive on the same channel or destruction; retaining another handle does not protect a string across receives. Multiple consumers should use owned receive in the channel API. File/remote channels propagate underlying receive statuses; file EOF does not wait for an external writer.
 
@@ -69,7 +69,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_channel_value_copy` | function | [include/flashvm/channel_value.h:32](../include/flashvm/channel_value.h#L32) |
 | `fvm_channel_value_create` | function | [include/flashvm/channel_value.h:24](../include/flashvm/channel_value.h#L24) |
 | `fvm_channel_value_from_channel` | function | [include/flashvm/channel_value.h:28](../include/flashvm/channel_value.h#L28) |
-| `fvm_channel_value_receive` | function | [include/flashvm/channel_value.h:46](../include/flashvm/channel_value.h#L46) |
+| `fvm_channel_value_recv` | function | [include/flashvm/channel_value.h:46](../include/flashvm/channel_value.h#L46) |
 | `fvm_channel_value_release` | function | [include/flashvm/channel_value.h:37](../include/flashvm/channel_value.h#L37) |
 | `fvm_channel_value_send` | function | [include/flashvm/channel_value.h:41](../include/flashvm/channel_value.h#L41) |
 | `FVM_ChannelValue` | struct | [include/flashvm/channel_value.h:17](../include/flashvm/channel_value.h#L17) |

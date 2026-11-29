@@ -35,7 +35,7 @@ typedef struct StyxLinkEvent
  * provider/transport I/O or target wait. Nonblocking native readiness is allowed.
  * Native observation вне locks; без guest/provider/transport I/O/target wait;
  * nonblocking native readiness разрешён. */
-typedef void (*StyxLinkReceive)(void *state, const StyxLinkEvent *event);
+typedef void (*StyxLinkRecv)(void *state, const StyxLinkEvent *event);
 
 
 /* EN/RU: Own state only on success; persistent watch/NULL, immediate current snapshot.
@@ -49,7 +49,7 @@ typedef void (*StyxLinkReceive)(void *state, const StyxLinkEvent *event);
  * RU: styxclientobserve: нативные client-операции fd и время жизни.
  * client (StyxClient *client): Native client/session context; retain or consume it exactly as specified by this API.
  * RU: Нативный контекст клиента/сессии; удерживать либо поглощать по контракту API.
- * receive (StyxLinkReceive receive): Scalar operand of this operation; protocol/algorithm ranges are described below.
+ * receive (StyxLinkRecv recv): Scalar operand of this operation; protocol/algorithm ranges are described below.
  * RU: Скалярный операнд операции; диапазон протокола/алгоритма описан ниже.
  * state (void *state): Opaque callback context; its lifetime/transfer is specified by the creating API.
  * RU: Непрозрачный контекст callback; время жизни/передача заданы создающим API.
@@ -60,7 +60,7 @@ typedef void (*StyxLinkReceive)(void *state, const StyxLinkEvent *event);
  * Ownership/threading: retain the original contract immediately above and the public header's requirements.
  * Владение/потоки: действуют исходный контракт выше и требования публичного header.
  */
-StyxWatch *styxclientobserve(StyxClient *client, StyxLinkReceive receive, void *state, void (*release)(void *));
+StyxWatch *styxclientobserve(StyxClient *client, StyxLinkRecv recv, void *state, void (*release)(void *));
 
 
 /* EN/RU: Copy local latest observation without I/O;1/0, output untouched on invalid input.

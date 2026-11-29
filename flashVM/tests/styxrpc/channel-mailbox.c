@@ -20,7 +20,7 @@ static int poll(FVM_Context *context, const FVM_Value *mailbox, FVM_Value *out)
     const struct timespec pause = {0, 1000000};
     for (unsigned i = 0; i < WAIT_MS; ++i)
     {
-        if (fvm_object_call(context, mailbox->object, "tryReceive", 0, NULL, out) != FVM_OK)
+        if (fvm_object_call(context, mailbox->object, "tryRecv", 0, NULL, out) != FVM_OK)
         {
             return 0;
         }
@@ -73,7 +73,7 @@ static int exchange(FVM_Context *context, FVM_GCRootScope *roots, struct StyxCli
     if (fvm_value_string(args + 1, "(c[c[i]])") != FVM_OK ||
         fvm_call_bytes(context, "openMailbox", 11, 3, args, &mailbox) != FVM_OK ||
         mailbox.type != FVM_VALUE_OBJECT || fvm_gc_roots_add(roots, &mailbox) != FVM_OK ||
-        fvm_object_call(context, mailbox.object, "tryReceive", 0, NULL, &value) != FVM_OK ||
+        fvm_object_call(context, mailbox.object, "tryRecv", 0, NULL, &value) != FVM_OK ||
         value.type != FVM_VALUE_UNDEFINED || !test_channel_avm1_send(context, &input, &mailbox) ||
         fvm_object_call(context, input.object, "close", 0, NULL, &value) != FVM_OK ||
         !poll(context, &mailbox, &channel) || fvm_gc_roots_add(roots, &channel) != FVM_OK ||
@@ -86,11 +86,11 @@ static int exchange(FVM_Context *context, FVM_GCRootScope *roots, struct StyxCli
     }
     return fvm_styxrpc_channel_delegate_local(context, &channel, local, reverse, &offer) == FVM_OK &&
         fvm_gc_roots_add(roots, &offer) == FVM_OK && test_channel_avm1_send(context, &channel, &offer) &&
-        fvm_object_call(context, completion.object, "receive", 0, NULL, &value) == FVM_OK &&
+        fvm_object_call(context, completion.object, "recv", 0, NULL, &value) == FVM_OK &&
         value.type == FVM_VALUE_NUMBER && value.number == 81 &&
         fvm_object_call(context, mailbox.object, "close", 0, NULL, &value) == FVM_OK &&
         fvm_object_call(context, mailbox.object, "close", 0, NULL, &value) == FVM_OK &&
-        fvm_object_call(context, mailbox.object, "tryReceive", 0, NULL, &value) == FVM_EXCEPTION &&
+        fvm_object_call(context, mailbox.object, "tryRecv", 0, NULL, &value) == FVM_EXCEPTION &&
         fvm_exception_clear(context) == FVM_OK &&
         fvm_object_call(context, channel.object, "close", 0, NULL, &value) == FVM_OK &&
         fvm_object_call(context, completion.object, "close", 0, NULL, &value) == FVM_OK;
@@ -119,7 +119,7 @@ int test_channel_mailbox(FVM_Context *context, struct StyxClient *client, StyxRp
     fvm_value_undefined(&value);
     int retired = fvm_set_global(context, "p", &value) == FVM_OK &&
         fvm_set_global(context, "c", &value) == FVM_OK && fvm_gc_collect(context, NULL) == FVM_OK;
-    ok = ok && retired && fvm_object_call(context, local.object, "tryReceive", 0, NULL, &value) == FVM_OK &&
+    ok = ok && retired && fvm_object_call(context, local.object, "tryRecv", 0, NULL, &value) == FVM_OK &&
         value.type == FVM_VALUE_NUMBER && value.number == 43;
     fvm_gc_roots_end(outer);
     return ok;

@@ -7,7 +7,7 @@ import threading
 import time
 
 from network_proxy_fixture import Guest, connected_tcp, compile_one
-from network_proxy_faults import receive
+from network_proxy_faults import recv
 
 
 # EN/RU: Compile private gates from matched fixtures into work using compiler/include.
@@ -95,12 +95,12 @@ def local(runtime, work, mode, locked, tag, fixture, denied=False):
 # Borrow endpoints/work/log; записывать errors, всегда закрывать оба направления.
 def relay(server, client, work, log, errors):
     try:
-        client.sendall(receive(server))
+        client.sendall(recv(server))
         held = False
         while True:
-            request = receive(client)
+            request = recv(client)
             server.sendall(request)
-            response = receive(server)
+            response = recv(server)
             operation = struct.unpack_from(">Q", request, 40)[0]
             if operation == 9 and not held:
                 if (

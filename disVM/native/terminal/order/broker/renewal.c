@@ -63,7 +63,7 @@ int orderedrequest(StyxOrderedClient *client)
 /* EN/RU: Begin one RX request or replay its completed ACK; exact pending duplicates never bypass consumption.
  * Начать один RX-запрос либо повторить завершённое ACK; pending-повторы не обходят выдачу старых записей.
  */
-static int receive(StyxOrderedClient *client, const FVM_SOrderControl *request)
+static int recv(StyxOrderedClient *client, const FVM_SOrderControl *request)
 {
     StyxOrdered *peer = client->peer; /* Caller holds peer lock. */
     unsigned long long operation = orderedvalue(request->operation); /* Peer tag's monotonic reset ID. */
@@ -127,7 +127,7 @@ int orderedrenewal(StyxOrdered *peer, const FVM_SOrderControl *message)
     }
     if (message->command == FVM_SORDER_RENEW)
     {
-        return receive(client, message);
+        return recv(client, message);
     }
     if (orderedvalue(message->operation) != orderedvalue(client->tx_request.operation))
     {

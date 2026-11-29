@@ -9,7 +9,7 @@
 #include "vfs/loader.h"
 #include "vfs/cancel.h"
 #include "unibus_server.h"
-#include "launch_receive.h"
+#include "launch_recv.h"
 #include "program_record.h"
 #include "mount.h"
 #include "peer_mount.h"
@@ -60,7 +60,7 @@ static int save_startup(void *state, const void *bytes, size_t size)
 
 /* EN: Wait for one validated inbox record or a bounded refusal/EOF.
  * RU: Дождаться одной проверенной записи либо ограниченного отказа или EOF. */
-static int receive_startup(DVM_Provider *inbox, Startup *startup, unsigned seconds)
+static int recv_startup(DVM_Provider *inbox, Startup *startup, unsigned seconds)
 {
     DVM_VfsHandle reader = {0};
     struct timespec start, now;
@@ -77,7 +77,7 @@ static int receive_startup(DVM_Provider *inbox, Startup *startup, unsigned secon
         DVM_IoResult result = dvm_vfs_read_chunk(&reader, wire, sizeof(wire));
         if (result.status == FVM_OK && (result.flags & DVM_IO_RECORD))
         {
-            accepted = styxterminallaunchreceive(&receiver, 0, wire, result.count);
+            accepted = styxterminallaunchrecv(&receiver, 0, wire, result.count);
             break;
         }
         if (result.stop != DVM_IO_AGAIN)
@@ -279,7 +279,7 @@ int dvm_styx_serve_cli(int argc, char **argv)
     LibrarySession sessions[LIBRARY_MOUNT_LIMIT] = {0};
     size_t opened = 0;
     int library_ready = ready && dvm_terminal_mount_libraries(handoff.group, libraries, count, sessions, &opened);
-    int received = !persistent && library_ready && receive_startup(styxunibusserverinbox(server), &startup, OWNER_WAIT_SECONDS);
+    int received = !persistent && library_ready && recv_startup(styxunibusserverinbox(server), &startup, OWNER_WAIT_SECONDS);
     if (persistent && library_ready)
     {
         strcpy(handoff.description.module, "styx-launch-listener");
@@ -339,7 +339,7 @@ static int dvm_terminal_prepare_shared_launch(StyxUnibusServer *server, DVM_Prov
     Startup startup = {.scoped = 1};
     StyxLaunchReceiver receiver = {.tag = DVM_STYX_LAUNCH_TAG, .start_payload = save_startup,
         .state = &startup, .payload_limit = sizeof(startup.bytes)};
-    if (!styxterminallaunchreceive(&receiver, 0, wire, size) ||
+    if (!styxterminallaunchrecv(&receiver, 0, wire, size) ||
         !dvm_launch_handoff_program(handoff, root, startup.program.pid,
             startup.program.parent_pid, startup.program.hidden_fds))
     {

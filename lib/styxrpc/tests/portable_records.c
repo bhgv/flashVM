@@ -29,7 +29,7 @@ static int channel_round_trip(void)
             request, sizeof(request), &request_size) != STYXRPC_OK ||
         styxrpc_channel_read(grants, 1, request, request_size, &request_view) != STYXRPC_INVALID ||
         styxrpc_channel_read(grants, 2, request, request_size, &request_view) != STYXRPC_OK ||
-        request_view.count != 2 || !request_view.guards[1].receive ||
+        request_view.count != 2 || !request_view.guards[1].recv ||
         fvm_srecord_write(STYXRPC_VALUE_STRING, "hello", 5, child, sizeof(child), &field) != FVM_S_OK ||
         fvm_srecord_write(STYX_MANAGED_GRAPH_TAG, child, field, message, sizeof(message), &extent) != FVM_S_OK ||
         styxrpc_channel_reply(grants, 2, &request_view, 2, message, extent,
@@ -234,8 +234,8 @@ static int nested_replies(void)
     const uint32_t pid = UINT32_C(0x80000007);
     const StyxRpcChannelGrant parent = {7, "(c[s])"};
     const StyxRpcChannelPolicy policy = {allow_pid, &pid};
-    const StyxRpcSelection receive = {.count = 1, .guards = {{7, 1, NULL, 0}}};
-    StyxRpcSelection delegated = receive;
+    const StyxRpcSelection recv = {.count = 1, .guards = {{7, 1, NULL, 0}}};
+    StyxRpcSelection delegated = recv;
     StyxRpcChannelRoute route = {.kind = STYXRPC_ROUTE_CURRENT, .channel = {2, "(s)"}, .unbuffered = 1};
     unsigned char leaf[32], element[48], reply[64];
     size_t child, extent, written;
@@ -243,8 +243,8 @@ static int nested_replies(void)
     delegated.policy = &policy;
     if (styxrpc_channel_route_value(&route, leaf, sizeof(leaf), &child) != STYXRPC_OK ||
         fvm_srecord_write(STYXRPC_CHANNEL_ELEMENT_TAG, leaf, child, element, sizeof(element), &extent) != FVM_S_OK ||
-        styxrpc_channel_reply(&parent, 1, &receive, 1, element, extent, reply, sizeof(reply), &written) != STYXRPC_OK ||
-        styxrpc_channel_result(&parent, 1, &receive, reply, written, &result) != STYXRPC_OK || result.selected != 1)
+        styxrpc_channel_reply(&parent, 1, &recv, 1, element, extent, reply, sizeof(reply), &written) != STYXRPC_OK ||
+        styxrpc_channel_result(&parent, 1, &recv, reply, written, &result) != STYXRPC_OK || result.selected != 1)
     {
         return 0;
     }
@@ -253,7 +253,7 @@ static int nested_replies(void)
     return styxrpc_channel_route_value(&route, leaf, sizeof(leaf), &child) == STYXRPC_OK &&
         fvm_srecord_write(STYXRPC_CHANNEL_ELEMENT_TAG, leaf, child, element, sizeof(element), &extent) == FVM_S_OK &&
         styxrpc_channel_reply(&parent, 1, &delegated, 1, element, extent, reply, sizeof(reply), &written) == STYXRPC_OK &&
-        styxrpc_channel_result(&parent, 1, &receive, reply, written, &result) == STYXRPC_INVALID &&
+        styxrpc_channel_result(&parent, 1, &recv, reply, written, &result) == STYXRPC_INVALID &&
         styxrpc_channel_result(&parent, 1, &delegated, reply, written, &result) == STYXRPC_OK && result.selected == 1;
 }
 

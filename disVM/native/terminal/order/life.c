@@ -152,7 +152,7 @@ void styxorderfree(StyxOrder *order)
 /* EN/RU: See order.h; tighten the agreed receive window before first RX data, preserving existing TX counters.
  * См. order.h; сузить окно RX до первых данных, сохраняя существующие TX-счётчики.
  */
-int styxorderreceivewindow(StyxOrder *order, unsigned long long window)
+int styxorderrecvwindow(StyxOrder *order, unsigned long long window)
 {
     if (!order || !window || window >= (1ULL << 63))
     {

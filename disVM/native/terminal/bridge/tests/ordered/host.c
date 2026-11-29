@@ -125,7 +125,7 @@ int main(void)
     DVM_Provider *grant = styxmountproviderat(client, ".", FVM_ACCESS_MASK); /* Captured VFS authority, consumes extra pin. */
     DVM_TerminalChannels channels = {0}; /* Borrowed captured terminal paths through construction. */
     channels.provider = grant;
-    strcpy(channels.receive, "records");
+    strcpy(channels.recv, "records");
     strcpy(channels.send, "records");
     unsigned side = ORDERED_TERMINAL_CASE == 1 || ORDERED_TERMINAL_CASE == 5 ? DVM_UI_UI : DVM_UI_DIS; /* Local owner role. */
     unsigned long ui_tag = ORDERED_TERMINAL_CASE == 1 ? 0 : 7; /* Test application-local zero too. */
@@ -152,7 +152,7 @@ int main(void)
         bridge = styxbidirordereduibridge(peer, side, ui_tag); /* Sticky replay closes local channels before relay use. */
         CHECK(bridge && styxbidiruibridgestate(bridge) == STYX_UI_BRIDGE_REMOTE);
         DVM_UIMessage message; /* Empty closed local endpoint. */
-        CHECK(dvm_ui_receive(styxbidiruibridgelocal(bridge), side, &message, 1) == FVM_ERROR);
+        CHECK(dvm_ui_recv(styxbidiruibridgelocal(bridge), side, &message, 1) == FVM_ERROR);
     }
     else
     {
@@ -177,13 +177,13 @@ int main(void)
                 CHECK(dvm_ui_send(local, side, &message, 1) == FVM_OK);
                 orderedterminalblocked();
                 linkfixturebreak();
-                CHECK(dvm_ui_receive(local, side, &message, 1) == FVM_ERROR);
+                CHECK(dvm_ui_recv(local, side, &message, 1) == FVM_ERROR);
                 CHECK(styxbidiruibridgestate(bridge) == STYX_UI_BRIDGE_REMOTE);
                 orderedterminalrelease();
             }
             else if (ORDERED_TERMINAL_CASE == 4)
             {
-                CHECK(dvm_ui_receive(local, side, &message, 1) == FVM_ERROR);
+                CHECK(dvm_ui_recv(local, side, &message, 1) == FVM_ERROR);
                 CHECK(styxbidiruibridgestate(bridge) == STYX_UI_BRIDGE_REMOTE);
                 styxbidiruibridgejoin(bridge);
                 CHECK(!styxbidiruibridgepending(bridge, 0, &message));
@@ -195,7 +195,7 @@ int main(void)
                 {
                     full(local, side);
                     linkfixturebreak();
-                    while (dvm_ui_receive(local, side, &message, 1) == FVM_OK)
+                    while (dvm_ui_recv(local, side, &message, 1) == FVM_OK)
                     {
                     }
                     CHECK(styxbidiruibridgestate(bridge) == STYX_UI_BRIDGE_REMOTE);
@@ -207,7 +207,7 @@ int main(void)
                 }
                 else
                 {
-                    CHECK(dvm_ui_receive(local, side, &message, 1) == FVM_OK && message.id == 42 &&
+                    CHECK(dvm_ui_recv(local, side, &message, 1) == FVM_OK && message.id == 42 &&
                         message.size == 4 && !memcmp(message.text, "A\0\320\257", 4));
                     message.kind = DVM_UI_REPLY;
                     message.id = 43;
@@ -221,7 +221,7 @@ int main(void)
                     CHECK(dvm_ui_send(local, side, &message, 1) == FVM_OK);
                     if (ORDERED_TERMINAL_CASE == 3)
                     {
-                        CHECK(dvm_ui_receive(local, side, &message, 1) == FVM_ERROR);
+                        CHECK(dvm_ui_recv(local, side, &message, 1) == FVM_ERROR);
                         CHECK(styxbidiruibridgestate(bridge) == STYX_UI_BRIDGE_REMOTE);
                         styxbidiruibridgejoin(bridge);
                         CHECK(styxbidiruibridgepending(bridge, 1, &message) && message.size == 300);

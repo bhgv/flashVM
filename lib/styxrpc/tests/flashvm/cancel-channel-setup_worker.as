@@ -4,7 +4,7 @@
 
 
 // EN: Borrow the stage number. Earlier stages stop before any typed guard is sent.
-// Return 42 only after confirming a real named enrollment and native typed receive.
+// Return 42 only after confirming a real named enrollment and native typed recv.
 // RU: Принять номер этапа. До последнего этапа ветвь типизированного обмена не отправляется.
 // Вернуть 42 после успешного входа в именованный канал и типизированного приёма.
 asinc function setupOperation(stage) {

@@ -104,14 +104,14 @@ char *styxphywalkinit(Styxserver *server,
 int styxphywalkenter(StyxPhyWake *context, WalkScope *scope)
 {
     WalkPacket packet;
-    if (!walk_packet_read(context->receive, context->used, &packet) || packet.kind != WALK_PACKET_REQUEST ||
+    if (!walk_packet_read(context->recv, context->used, &packet) || packet.kind != WALK_PACKET_REQUEST ||
         packet.frame_size > MSGMAX || (context->walk_tag && context->walk_tag != packet.tag) ||
         walk_import(scope, packet.history, packet.history_size) != WALK_OK)
     {
         return 0;
     }
     context->walk_tag = packet.tag;
-    memmove(context->receive, packet.frame, packet.frame_size);
+    memmove(context->recv, packet.frame, packet.frame_size);
     context->used = context->wanted = (unsigned)packet.frame_size;
     return 1;
 }

@@ -6,7 +6,7 @@ import threading
 import time
 
 from network_proxy_fixture import Guest, compile_one, connected_tcp
-from network_proxy_faults import receive
+from network_proxy_faults import recv
 
 
 # EN: Relay real owner responses, gating the first Read until the queued Write
@@ -15,12 +15,12 @@ from network_proxy_faults import receive
 # Последующие frames передавать без изменений; actual owner наблюдает effects.
 def relay(server, client, work, log, errors):
     try:
-        client.sendall(receive(server))
+        client.sendall(recv(server))
         first = True
         while True:
-            request = receive(client)
+            request = recv(client)
             server.sendall(request)
-            response = receive(server)
+            response = recv(server)
             if first:
                 if struct.unpack_from(">Q", request, 40)[0] != 1:
                     raise RuntimeError("deadline gate did not receive first Read")

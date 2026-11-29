@@ -287,7 +287,7 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_channel_receive_value(b, transport, &second, 0) == FVM_OK))
+    if (!(fvm_channel_recv_value(b, transport, &second, 0) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -307,7 +307,7 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_channel_receive_value(b, transport, &result, 0) == FVM_NOT_FOUND))
+    if (!(fvm_channel_recv_value(b, transport, &result, 0) == FVM_NOT_FOUND))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -372,7 +372,7 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_channel_receive_value(b, transport, &result, 0) == FVM_OK))
+    if (!(fvm_channel_recv_value(b, transport, &result, 0) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -408,7 +408,7 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_channel_receive_owned(shared, &value, 0) == FVM_OK && value.number == 42))
+    if (!(fvm_channel_recv_owned(shared, &value, 0) == FVM_OK && value.number == 42))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -434,7 +434,7 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_channel_receive_value(b, transport, &value, 0) == FVM_OK && value.object == mb))
+    if (!(fvm_channel_recv_value(b, transport, &value, 0) == FVM_OK && value.object == mb))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);

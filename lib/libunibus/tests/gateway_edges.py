@@ -42,7 +42,7 @@ def endpoints(binary):
     with Gateway(binary) as gateway:
         gateway.send(7, b'one')
         gateway.send(8, b'two')
-        replies = {reply[0]: reply for reply in (gateway.receive(), gateway.receive())}
+        replies = {reply[0]: reply for reply in (gateway.recv(), gateway.recv())}
         require(replies[7][1:] == (1, frame(b'left:one', kind=101)), 'wrong left backend')
         require(replies[8][1:] == (1, frame(b'right:two', kind=101)), 'wrong right backend')
         gateway.finish()
@@ -57,10 +57,10 @@ def pending_and_drain(binary):
         gateway.send(7, b'stall')
         require(gateway.backends[0].gate.wait(5), 'client 7 never reached its backend')
         gateway.send(8, b'progress')
-        require(gateway.receive() == (8, 1, frame(b'right:progress', kind=101)), 'pending client blocked another')
+        require(gateway.recv() == (8, 1, frame(b'right:progress', kind=101)), 'pending client blocked another')
         gateway.end_input()
         gateway.backends[0].release.set()
-        require(gateway.receive() == (7, 1, frame(b'left:stall', kind=101)), 'EOF cancelled accepted work')
+        require(gateway.recv() == (7, 1, frame(b'left:stall', kind=101)), 'EOF cancelled accepted work')
         gateway.finish()
 
 
@@ -76,7 +76,7 @@ def malformed_client(binary):
         gateway.send(8, b'valid')
         clients = {7: [], 8: []}
         for _ in range(5):
-            client, inner, data = gateway.receive()
+            client, inner, data = gateway.recv()
             clients[client].append((inner, data))
         require([entry[0] for entry in clients[7]] == [2, 2, 2, 1], 'client error/reply FIFO changed')
         require(clients[8] == [(1, frame(b'right:valid', kind=101))], 'malformed peer poisoned client 8')
@@ -91,9 +91,9 @@ def malformed_client(binary):
 def application_error(binary):
     with Gateway(binary) as gateway:
         gateway.send(7, b'rerror')
-        require(gateway.receive() == (7, 1, frame(b'\x06\x00denied', kind=107)), 'Rerror was reclassified as carrier failure')
+        require(gateway.recv() == (7, 1, frame(b'\x06\x00denied', kind=107)), 'Rerror was reclassified as carrier failure')
         gateway.send(7, b'after-error')
-        require(gateway.receive() == (7, 1, frame(b'left:after-error', kind=101)), 'Rerror poisoned a healthy connection')
+        require(gateway.recv() == (7, 1, frame(b'left:after-error', kind=101)), 'Rerror poisoned a healthy connection')
         require(gateway.backends[0].requests == [b'rerror', b'after-error'], 'application error changed backend session')
         gateway.finish()
 
@@ -105,12 +105,12 @@ def application_error(binary):
 def backend_failure(binary, cause):
     with Gateway(binary) as gateway:
         gateway.send(7, cause)
-        client, inner, _ = gateway.receive()
+        client, inner, _ = gateway.recv()
         require((client, inner) == (7, 2), 'backend failure was not client-local')
         gateway.send(7, b'never-replay-1')
         gateway.send(7, b'never-replay-2')
         gateway.send(8, b'survives')
-        replies = [gateway.receive() for _ in range(3)]
+        replies = [gateway.recv() for _ in range(3)]
         require(sum(client == 7 and inner == 2 for client, inner, _ in replies) == 2, 'sticky failure missing')
         require((8, 1, frame(b'right:survives', kind=101)) in replies, 'other backend lost progress')
         require(gateway.backends[0].requests == [cause], 'failed/uncertain operation was replayed')

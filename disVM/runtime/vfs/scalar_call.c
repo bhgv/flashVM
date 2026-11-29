@@ -77,7 +77,7 @@ typedef enum ScalarRead
 
 /* EN/RU: Read a complete reply, repeating only empty pending reads for up to 3 seconds.
  * Прочитать полный ответ, повторяя только пустые чтения до трёх секунд. */
-static const char *receive(DVM_VfsHandle *reply, unsigned long tag, int64_t *value, ScalarRead mode, DVM_OwnerDecode decoder, void *decoded, int *required)
+static const char *recv(DVM_VfsHandle *reply, unsigned long tag, int64_t *value, ScalarRead mode, DVM_OwnerDecode decoder, void *decoded, int *required)
 {
     struct timespec start;
     if (mode != READ_SESSION && mode != READ_POLL && clock_gettime(CLOCK_MONOTONIC, &start))
@@ -149,7 +149,7 @@ static const char *exchange(DVM_Provider *request, DVM_Provider *reply,
         DVM_LaunchDelivery sent = styxscalarcallfile(request, request_tag, argument);
         if (sent == DVM_LAUNCH_DELIVERED)
         {
-            failure = receive(&handle, reply_tag, value, READ_REPLY, NULL, NULL, NULL);
+            failure = recv(&handle, reply_tag, value, READ_REPLY, NULL, NULL, NULL);
         }
         else if (sent == DVM_LAUNCH_UNKNOWN)
         {
@@ -253,7 +253,7 @@ static const char *take_request(String *name, int64_t tag, ScalarRead mode, WORD
         dvm_provider_open(provider, ".", "r", &handle) == FVM_OK && (handle.native_flags & DVM_VFS_CANCEL_DATA))
     {
         int required = 0;
-        failure = receive(&handle, (unsigned long)tag, &value, mode, decoder, decoded, scoped ? &required : NULL);
+        failure = recv(&handle, (unsigned long)tag, &value, mode, decoder, decoded, scoped ? &required : NULL);
         if (!failure && required && !dvm_scalar_caller_begin(scoped, group, &handle))
         {
             failure = scope_failed;

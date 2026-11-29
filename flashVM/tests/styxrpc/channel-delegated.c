@@ -73,7 +73,7 @@ static int hub_admit(void *state, StyxRpcChannelFid *fid)
     {
         return 0;
     }
-    if (guard->receive)
+    if (guard->recv)
     {
         return count == 2 &&
             styxrpc_channel_fid_finish(fid, 1, routes->message, routes->extent) == STYXRPC_OK;
@@ -325,13 +325,13 @@ static int exchange(FVM_Context *context, FVM_GCRootScope *roots, StyxClient *cl
         fvm_gc_roots_add(roots, &offered) != FVM_OK ||
         fvm_call_bytes(context, "publishPort", 11, 2, args, &value) != FVM_EXCEPTION ||
         fvm_exception_clear(context) != FVM_OK ||
-        fvm_object_call(context, local->object, "tryReceive", 0, NULL, &value) != FVM_EXCEPTION ||
+        fvm_object_call(context, local->object, "tryRecv", 0, NULL, &value) != FVM_EXCEPTION ||
         fvm_exception_clear(context) != FVM_OK || !test_channel_avm1_send(context, &alias, &offered))
     {
         fputs("The second reverse PID could not be forwarded via the separate module token\n", stderr);
         return 0;
     }
-    return fvm_object_call(context, result.object, "receive", 0, NULL, &value) == FVM_OK &&
+    return fvm_object_call(context, result.object, "recv", 0, NULL, &value) == FVM_OK &&
         value.type == FVM_VALUE_NUMBER && value.number == 81 &&
         fvm_object_call(context, channel.object, "close", 0, NULL, &value) == FVM_OK &&
         fvm_object_call(context, result.object, "close", 0, NULL, &value) == FVM_OK;
@@ -386,9 +386,9 @@ static int run_exchange(FVM_Context *context, StyxClient *client, const TestRout
         fvm_set_global(context, "publishPort", &value) == FVM_OK;
     int collected = fvm_gc_collect(context, &reclaimed) == FVM_OK;
     ok = ok && cleared && collected &&
-        fvm_object_call(context, local.object, "tryReceive", 0, NULL, &value) == FVM_OK &&
+        fvm_object_call(context, local.object, "tryRecv", 0, NULL, &value) == FVM_OK &&
         value.type == FVM_VALUE_NUMBER && value.number == 43 &&
-        fvm_object_call(context, local.object, "tryReceive", 0, NULL, &value) == FVM_OK &&
+        fvm_object_call(context, local.object, "tryRecv", 0, NULL, &value) == FVM_OK &&
         value.type == FVM_VALUE_UNDEFINED;
     fvm_gc_roots_end(outer);
     return ok;

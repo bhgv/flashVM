@@ -7,7 +7,7 @@ import threading
 import time
 
 from network_proxy_fixture import Guest, connected_tcp, compile_one
-from network_proxy_faults import receive
+from network_proxy_faults import recv
 from resident_evidence import retirement_evidence
 from native_gc_evidence import require_concurrent_gc
 
@@ -44,11 +44,11 @@ def prepare(root, work, compiler, include):
 # удержать reply до семи queued offers, затем закрыть оба направления.
 def relay(server, client, work, errors):
     try:
-        client.sendall(receive(server))
+        client.sendall(recv(server))
         while True:
-            request = receive(client)
+            request = recv(client)
             server.sendall(request)
-            response = receive(server)
+            response = recv(server)
             if struct.unpack_from(">Q", request, 40)[0] == 9:
                 if struct.unpack_from(">qq", response, 136) != (0, 11):
                     raise RuntimeError("disconnect relay did not confirm original single effect")

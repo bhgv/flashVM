@@ -69,7 +69,7 @@ static int http_token(char c)
 
 
 /* Route one read through the verified TLS layer when present, otherwise native TCP. */
-static int http_receive(FVM_SocketReader *r, void *bytes, size_t size, size_t *received)
+static int http_recv(FVM_SocketReader *r, void *bytes, size_t size, size_t *received)
 {
 #ifdef FVM_DESKTOP_SOCKET_TLS
     if (r->tls)
@@ -106,7 +106,7 @@ static int http_fill(FVM_SocketReader *r)
         return 1;
     }
     r->position = 0;
-    if (!http_receive(r, r->bytes, sizeof(r->bytes), &r->size))
+    if (!http_recv(r, r->bytes, sizeof(r->bytes), &r->size))
     {
         return -1;
     }

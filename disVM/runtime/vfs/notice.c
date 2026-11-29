@@ -15,7 +15,7 @@ struct DVM_NoticeTap
     struct DVM_NoticeTap *next; /* Owning next-link reference, under hub lock. */
     size_t references; /* Caller, attached link, traversal and predecessor links. */
     int active; /* Whether a newly admitted callback is still allowed. */
-    DVM_NoticeReceive receive; /* Native nonblocking recipient callback. */
+    DVM_NoticeRecv recv; /* Native nonblocking recipient callback. */
     DVM_NoticeRelease release; /* Final callback state cleanup outside locks. */
     void *state; /* Owned native recipient state, never managed pointers. */
 };
@@ -119,11 +119,11 @@ int dvm_notice_destroy(DVM_NoticeHub *hub)
 
 /* EN/RU: See notice.h; old head's owning link transfers to the new tap.
  * См. notice.h; owning link старого head переходит новому tap. */
-DVM_NoticeTap *dvm_notice_subscribe(DVM_NoticeHub *hub, DVM_NoticeReceive receive,
+DVM_NoticeTap *dvm_notice_subscribe(DVM_NoticeHub *hub, DVM_NoticeRecv recv,
                                    void *state, DVM_NoticeRelease release)
 {
     DVM_NoticeTap *tap;
-    if (!hub || !receive)
+    if (!hub || !recv)
     {
         return NULL;
     }
@@ -140,7 +140,7 @@ DVM_NoticeTap *dvm_notice_subscribe(DVM_NoticeHub *hub, DVM_NoticeReceive receiv
         return NULL;
     }
     tap->hub = hub;
-    tap->receive = receive;
+    tap->recv = recv;
     tap->release = release;
     tap->state = state;
     tap->references = 2;
@@ -228,7 +228,7 @@ void dvm_notice_publish(DVM_NoticeHub *hub, const struct DVM_ChangeEvent *event)
         fvm_port_sync_unlock(hub->lock);
         if (active)
         {
-            tap->receive(tap->state, event);
+            tap->recv(tap->state, event);
         }
         tap_drop(tap);
         tap = next;

@@ -4,7 +4,7 @@
  */
 #ifndef STYX_TERMINAL_LAUNCH_PROCESS_H
 #define STYX_TERMINAL_LAUNCH_PROCESS_H
-#include "launch_receive.h"
+#include "launch_recv.h"
 #include <sys/types.h>
 
 

@@ -164,7 +164,7 @@ int main()
     byte(body, 0);
     define(defs, "forever", 0, body);
     body.clear();
-    call(body, "sharedChannel", "receive", 0);
+    call(body, "sharedChannel", "recv", 0);
     byte(body, 0x3e);
     byte(body, 0);
     define(defs, "blocked", 0, body);
@@ -208,7 +208,7 @@ int main()
     call(code, "pipe", "send", 1);
     byte(code, 0x17);
     str(code, "received");
-    call(code, "pipe", "receive", 0);
+    call(code, "pipe", "recv", 0);
     byte(code, 0x1d);
     call(code, "gc", "collect", 0);
     byte(code, 0x17);
@@ -255,7 +255,7 @@ int main()
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_object_call(c, ch.object, "receive", 0, 0, &v) == FVM_OK && v.number == 42))
+    if (!(fvm_object_call(c, ch.object, "recv", 0, 0, &v) == FVM_OK && v.number == 42))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -392,7 +392,7 @@ int main()
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_object_call(c, ch.object, "receive", 0, 0, &v) == FVM_OK && v.number == 1))
+    if (!(fvm_object_call(c, ch.object, "recv", 0, 0, &v) == FVM_OK && v.number == 1))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -502,7 +502,7 @@ int main()
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_object_call(c, ch.object, "receive", 0, 0, &v) == FVM_OK && v.type == FVM_VALUE_OBJECT))
+    if (!(fvm_object_call(c, ch.object, "recv", 0, 0, &v) == FVM_OK && v.type == FVM_VALUE_OBJECT))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);

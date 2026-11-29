@@ -27,7 +27,7 @@ over the existing attachment's `.unibus` service.
 
 The host capability declares `bidir === true` and supplies two nonblocking methods:
 `trySendFrame(frame)` copies one accepted existing `fvd1` string and returns true;
-false means no acceptance/backpressure. `tryReceiveFrame()` returns one routed
+false means no acceptance/backpressure. `tryRecvFrame()` returns one routed
 UI frame or undefined. The capability remains alive on the FlashVM owner through
 all adapter uses. It is an embedding capability, not a native object serialized
 over the network. Other terminal types never pass through its UI-only reader.

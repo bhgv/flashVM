@@ -8,7 +8,9 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version: **0.1827**. [Русская версия](README.ru.md).
+Development version: **0.1828**. [Русская версия](README.ru.md).
+
+[v0.1828](flashVM/doc/ROADMAP.md#v01828--recv-names-for-channel-operations) uses `recv()`, `tryRecv()` and `tryRecvFrame()` for channel input. It updates the AS2 and C APIs, compiler output and paired examples. [Channel guide](flashVM/doc/CHANNEL_RENDEZVOUS.md)
 
 [v0.1827](flashVM/doc/ROADMAP.md#v01827--named-value-adts-in-calls-and-channels) uses compiled ADT field names in calls, arrays and typed channels. AS2 View accepts dense array literals and creates named local channels. [AS2 syntax](compiler/as2/view/LIMBO-VALUES.md) · [Paired example](lib/styxrpc/examples/disvm/LIVE_STAGE.md#limbo-values-in-as2-code).
 

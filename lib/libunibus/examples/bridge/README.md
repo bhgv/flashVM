@@ -44,7 +44,7 @@ Run from the package root. The Python checks create real loopback listeners and 
 
 1. [bridge_run](lifecycle.c#L136) creates a private wake pipe and two connections. [bridge_worker_start](lifecycle.c#L20) consumes each fd and unwinds partial initialization failures.
 2. The service declares outer tags 7/8 under tag 0, schema example.9p.v1 version 1. The peer sends its assignments before client traffic; identical repeats are allowed, conflicts rejected by immutable bindings.
-3. [bridge_receive](receive.c#L61) waits for stdin or an output-loss wake. [dispatch](receive.c#L25) handles service tag 0 inside RX; clients never receive it.
+3. [bridge_recv](recv.c#L61) waits for stdin or an output-loss wake. [dispatch](recv.c#L25) handles service tag 0 inside RX; clients never receive it.
 4. [bridge_enqueue](worker.c#L18) copies the 9P frame or an error marker into that client's FIFO. RX never calls [bridge_reply](io.c#L94) or waits for backend execution.
 5. [bridge_worker](worker.c#L89) executes one RPC at a time for its own client and emits inner tag 1 (reply) or 2 (error) inside that outer client tag. Errors preserve FIFO order too.
 6. [bridge_worker_stop](lifecycle.c#L57) ends admission; [bridge_worker_finish](lifecycle.c#L78) joins before releasing socket, remaining FIFO and synchronization. The fd number cannot be closed/reused before join.

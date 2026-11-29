@@ -8,7 +8,7 @@
 
 
 /* Receive borrowed arguments synchronously; retain no VM pointers after return. */
-static FVM_Result receive(FVM_Context *context, FVM_Object *self, unsigned int count, /* Borrow owners. */
+static FVM_Result recv(FVM_Context *context, FVM_Object *self, unsigned int count, /* Borrow owners. */
                           const FVM_Value *args, FVM_Value *out, void *data)          /* Borrow payload storage. */
 {                                                                                     /* Begin the receiver's onValue method. */
     (void)context;                                                                    /* No recursive VM work is needed in this example. */
@@ -38,11 +38,11 @@ static FVM_Result deliver_copy(FVM_Runtime *runtime, FVM_Context *source_context
     } /* End conditional branch: Supply Object/Array support to the receiving heap. */
     if (status == FVM_OK)                                                                                     /* Bind the sender's native callback to a stable application name. */
     {                                                                                                         /* Begin conditional branch: Bind the sender's native callback to a stable application name. */
-        status = fvm_serialization_register_callback(source_context, "example.broadcaster.receive", receive); /* Code identity only. */
+        status = fvm_serialization_register_callback(source_context, "example.broadcaster.recv", recv); /* Code identity only. */
     } /* End conditional branch: Bind the sender's native callback to a stable application name. */
     if (status == FVM_OK)                                                                                  /* The receiver independently provides its local implementation. */
     {                                                                                                      /* Begin conditional branch: The receiver independently provides its local implementation. */
-        status = fvm_serialization_register_callback(destination, "example.broadcaster.receive", receive); /* Never serialize machine addresses. */
+        status = fvm_serialization_register_callback(destination, "example.broadcaster.recv", recv); /* Never serialize machine addresses. */
     } /* End conditional branch: The receiver independently provides its local implementation. */
     if (status == FVM_OK)                    /* Create an unbounded empty memory queue. */
     {                                        /* Begin conditional branch: Create an unbounded empty memory queue. */
@@ -57,7 +57,7 @@ static FVM_Result deliver_copy(FVM_Runtime *runtime, FVM_Context *source_context
     } /* End source capture. */
     if (status == FVM_OK)                                                 /* Import the owned snapshot into destination storage. */
     {                                                                     /* Begin conditional branch: Import the owned snapshot into destination storage. */
-        status = fvm_channel_receive_value(destination, queue, &copy, 0); /* Nonblocking; successful output belongs to destination. */
+        status = fvm_channel_recv_value(destination, queue, &copy, 0); /* Nonblocking; successful output belongs to destination. */
     } /* End conditional branch: Import the owned snapshot into destination storage. */
     if (status == FVM_OK)                              /* Retain the imported root across explicit collection. */
     {                                                  /* [GC:] Pin one destination object, which retains its whole listener graph. */
@@ -143,7 +143,7 @@ int main(void)                                          /* Compile as strict C89
     } /* End receiver pin setup. */
     if (status == FVM_OK)                                                                      /* Install the application event handler. */
     {                                                                                          /* Begin conditional branch: Install the application event handler. */
-        status = fvm_object_define_method_rooted(context, listener, "onValue", receive, 0, 0); /* No userdata or capture. */
+        status = fvm_object_define_method_rooted(context, listener, "onValue", recv, 0, 0); /* No userdata or capture. */
     } /* End conditional branch: Install the application event handler. */
     if (status == FVM_OK)                                                        /* Register the listener through the same method used by ActionScript. */
     {                                                                            /* Prepare one same-context object argument. */

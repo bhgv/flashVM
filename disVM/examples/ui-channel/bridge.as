@@ -137,9 +137,9 @@ function makeUiBridge(tx, rx)
 
 
     // Poll at most one reply/event. Returns undefined when empty or malformed; no UI mutation.
-    api.tryReceive = function()
+    api.tryRecv = function()
     {
-        return api.decode(rx.tryReceive()); // The owner decides how to apply the returned record.
+        return api.decode(rx.tryRecv()); // The owner decides how to apply the returned record.
     }; // Finish the nonblocking receive method.
     api.byteLength = byteLength; // Expose transport byte counts for bounded application fragments.
     return api; // The caller retains the helper and its channel wrappers.

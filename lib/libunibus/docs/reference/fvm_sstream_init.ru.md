@@ -51,7 +51,7 @@ Unibus::wire; C89, no OS/allocator/threads
 Фрагмент настоящего вызова; инициализация переменных и cleanup находятся в окружающем исходнике.
 
 ```c
-result = fvm_sstream_init(&stream, receive_storage, sizeof(receive_storage), 256);
+result = fvm_sstream_init(&stream, recv_storage, sizeof(recv_storage), 256);
 ```
 
 [Complete calling context](../../examples/nested.c#L99)

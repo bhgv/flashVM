@@ -85,7 +85,7 @@ struct StyxMux
     unsigned next;          /* Round-robin original-frame selection. */
     unsigned used;          /* Buffered input bytes. */
     unsigned want;          /* Current header/full-frame receive target. */
-    uchar *receive;         /* Owned raw frame buffer. */
+    uchar *recv;         /* Owned raw frame buffer. */
     uchar *decode;          /* Owned original-codec scratch, never caller storage. */
     StyxFlight **slots;     /* Owned bounded table of admitted flights. */
     StyxFlight *sending;    /* Borrowed current noninterleaved output frame. */

@@ -148,7 +148,7 @@ int main(int argc, char **argv)
     spec.argument_bytes = 4;
     DVM_TerminalChannels channels = {0};
     channels.provider = options.terminal;
-    strcpy(channels.receive, ".");
+    strcpy(channels.recv, ".");
     strcpy(channels.send, ".");
     spec.flashvm = &channels;
     DVM_LaunchSymbol symbol = {"value", 0x80000000UL};

@@ -57,6 +57,9 @@ outputs and deliberately raw oracle fixtures unchanged.
 - Write Coco/R in human-facing prose. Preserve existing executable, path and
   variable identifiers such as `cocor` and COCOR_ROOT. The CMake generator tests
   automatically check SDK selection and Markdown prose spelling.
+- Name channel input operations with `recv`, `Recv` or `RECV` according to
+  the identifier's case convention. Use those names throughout the API,
+  documentation, examples and tests.
 
 # Documentation, help and README standard (2026-11-19)
 

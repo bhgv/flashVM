@@ -180,7 +180,7 @@ int main()
                 }
             }
             if (!(fvm_channel_send_value(c, channel, &boxed, 0) == FVM_OK &&
-                  fvm_channel_receive_value(other, channel, &copy, 0) == FVM_OK &&
+                  fvm_channel_recv_value(other, channel, &copy, 0) == FVM_OK &&
                   fvm_gc_pin(other, copy.object) == FVM_OK && fvm_gc_collect(other, 0) == FVM_OK))
             {
                 fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);

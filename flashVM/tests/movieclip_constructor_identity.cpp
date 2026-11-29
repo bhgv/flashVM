@@ -213,7 +213,7 @@ int main()
                 case_loaded(other, source < 7 ? 8 : 6);
                 value = case_object(root);
                 if (!(fvm_channel_send_value(c, channel, &value, 0) == FVM_OK &&
-                      fvm_channel_receive_value(other, channel, &value, 0) == FVM_OK &&
+                      fvm_channel_recv_value(other, channel, &value, 0) == FVM_OK &&
                       fvm_gc_pin(other, value.object) == FVM_OK && fvm_gc_collect(other, 0) == FVM_OK))
                 {
                     fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);

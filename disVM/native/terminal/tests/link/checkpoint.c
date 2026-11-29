@@ -10,7 +10,7 @@ static pthread_cond_t changed = PTHREAD_COND_INITIALIZER; /* Actual RX capacity 
 static unsigned entered;   /* Count of full RX waits actually admitted, including re-waits. */
 static int routed;        /* Atomic mode: route tests observe recipient accumulation instead of raw capacity. */
 static int armed;         /* Main-only next watch behavior, consumed synchronously during setup. */
-static void (*late_receive)(void *, int); /* Retained original callback for post-free delivery. */
+static void (*late_recv)(void *, int); /* Retained original callback for post-free delivery. */
 static void (*late_release)(void *);      /* Retained original state disposal after post-free callback. */
 static void *late_state;                 /* Independently adopted original context, never freed owner. */
 static int late_admitted;                /* Atomic original terminal callback admission marker. */
@@ -23,7 +23,7 @@ static int late_detached;                /* Atomic original subscription disposa
 extern int __real_pthread_cond_wait(pthread_cond_t *, pthread_mutex_t *);
 
 
-/* EN/RU: Observe RX queue capacity from a registered control; thread-local target from controlreceive wrapper.
+/* EN/RU: Observe RX queue capacity from a registered control; thread-local target from controlrecv wrapper.
  * Наблюдать RX capacity зарегистрированного control; thread-local target задан receive wrapper.
  */
 static __thread StyxBidirControl *receiving; /* Borrowed only on RX worker until wrapper returns. */
@@ -32,16 +32,16 @@ static __thread StyxBidirControl *receiving; /* Borrowed only on RX worker until
 /* EN/RU: Original RX worker entry, control owned by constructor through join.
  * Исходная RX worker entry, control принадлежит constructor до join.
  */
-extern void *__real_controlreceive(void *);
+extern void *__real_controlrecv(void *);
 
 
 /* EN/RU: Publish RX identity only on its native owner; never change queue data or worker scheduling.
  * Опубликовать RX identity только на native owner, без изменения queue data либо scheduling.
  */
-void *__wrap_controlreceive(void *state)
+void *__wrap_controlrecv(void *state)
 {
     receiving = state;
-    void *result = __real_controlreceive(state); /* Original blocking native entry. */
+    void *result = __real_controlrecv(state); /* Original blocking native entry. */
     receiving = NULL;
     return result;
 }
@@ -129,7 +129,7 @@ static void delayed_release(void *state)
 /* EN/RU: Interpose one watch only; all successful registrations still use original native source/lifecycle.
  * Перехватить один watch; успешные registrations используют original native source/lifecycle.
  */
-StyxWatch *__wrap_styxclientwatch(StyxClient *client, StyxTerminal receive, void *state, void (*release)(void *))
+StyxWatch *__wrap_styxclientwatch(StyxClient *client, StyxTerminal recv, void *state, void (*release)(void *))
 {
     int mode = armed; /* Consumed by constructor on the arming main thread. */
     armed = 0;
@@ -143,12 +143,12 @@ StyxWatch *__wrap_styxclientwatch(StyxClient *client, StyxTerminal receive, void
     }
     if (mode == 3)
     {
-        late_receive = receive;
+        late_recv = recv;
         late_release = release;
         late_state = state;
         return __real_styxclientwatch(client, delayed, NULL, delayed_release);
     }
-    return __real_styxclientwatch(client, receive, state, release);
+    return __real_styxclientwatch(client, recv, state, release);
 }
 
 
@@ -162,8 +162,8 @@ int linklate(void)
     {
         return 0;
     }
-    late_receive(late_state, STYX_LINK_FAILED);
-    late_receive(late_state, STYX_LINK_CLOSED);
+    late_recv(late_state, STYX_LINK_FAILED);
+    late_recv(late_state, STYX_LINK_CLOSED);
     late_release(late_state);
     late_state = NULL;
     return 1;

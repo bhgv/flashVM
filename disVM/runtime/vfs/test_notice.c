@@ -42,7 +42,7 @@ static void require(int ok, const char *label)
 
 /* EN/RU: Count one synchronous native notification, optionally self-detach.
  * event is borrowed; no VM/owner operations. Посчитать notification; optional self-detach. */
-static void receive(void *state, const DVM_ChangeEvent *event)
+static void recv(void *state, const DVM_ChangeEvent *event)
 {
     Recipient *recipient = state;
     DVM_NoticeTap *self = recipient->self;
@@ -78,7 +78,7 @@ static DVM_NoticeTap *subscribe(DVM_NoticeHub *hub, Counts *counts, int self)
     DVM_NoticeTap *tap;
     require(recipient != NULL, "allocation");
     recipient->counts = counts;
-    tap = dvm_notice_subscribe(hub, receive, recipient, release);
+    tap = dvm_notice_subscribe(hub, recv, recipient, release);
     require(tap != NULL, "subscription");
     if (self)
     {

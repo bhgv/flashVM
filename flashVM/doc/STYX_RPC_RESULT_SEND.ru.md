@@ -17,4 +17,4 @@ if (!sent) {
 }
 ```
 
-[Приём](STYX_RPC_RESULT_RECEIVE.ru.md) · [Пример](../../lib/styxrpc/examples/disvm/CHANNEL_RESULTS.ru.md)
+[Приём](STYX_RPC_RESULT_RECV.ru.md) · [Пример](../../lib/styxrpc/examples/disvm/CHANNEL_RESULTS.ru.md)

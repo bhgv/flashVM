@@ -106,7 +106,7 @@ static void lost(FVM_DesktopWindow *v)
 
 
 static FVM_Result
-receive(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *args, FVM_Value *out, void *raw)
+recv(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *args, FVM_Value *out, void *raw)
 {
     struct Receiver *receiver = (struct Receiver *)raw;
     struct Trace *t = receiver->trace;
@@ -226,7 +226,7 @@ int main(void)
     {
         receivers[i].trace = &t;
         receivers[i].kind = i + 1;
-        if (!(fvm_object_define_method_rooted(context, i < 3 ? mouse : keyboard, names[i], receive, receivers + i, 0) ==
+        if (!(fvm_object_define_method_rooted(context, i < 3 ? mouse : keyboard, names[i], recv, receivers + i, 0) ==
               FVM_OK))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);

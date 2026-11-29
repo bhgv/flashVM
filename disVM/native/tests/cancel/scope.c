@@ -37,7 +37,7 @@ static void check(int valid, const char *why)
 /* EN/RU: Copy a native signal; a deliberate test gate exposes already-admitted callback teardown.
  * Скопировать native signal; test gate показывает teardown already-admitted callback.
  * Production callbacks do not wait. Production callbacks не ожидают. */
-static void receive(void *opaque)
+static void recv(void *opaque)
 {
     State *state = opaque;
     pthread_mutex_lock(&state->lock);
@@ -104,7 +104,7 @@ static void replay(void)
         check(dvm_cancel_retain(state.cancel), "producer pin");
         pthread_t worker;
         check(!pthread_create(&worker, NULL, producer, &state), "native producer");
-        DVM_CancelTap *tap = dvm_cancel_subscribe(state.cancel, receive, &state, release);
+        DVM_CancelTap *tap = dvm_cancel_subscribe(state.cancel, recv, &state, release);
         check(tap != NULL && !pthread_join(worker, NULL), "subscription/producer completion");
         dvm_cancel_request(state.cancel);
         dvm_cancel_unsubscribe(tap);
@@ -129,7 +129,7 @@ int main(void)
     check(!dvm_cancel_leave(&outer) && dvm_cancel_current() == other, "out-of-order leave changed scope");
     check(dvm_cancel_leave(&inner) && dvm_cancel_current() == state.cancel, "restore enclosing scope");
     dvm_cancel_release(other);
-    DVM_CancelTap *tap = dvm_cancel_subscribe(state.cancel, receive, &state, release);
+    DVM_CancelTap *tap = dvm_cancel_subscribe(state.cancel, recv, &state, release);
     check(tap && dvm_cancel_retain(state.cancel), "in-flight source pin");
     pthread_t worker;
     check(!pthread_create(&worker, NULL, producer, &state), "in-flight producer");

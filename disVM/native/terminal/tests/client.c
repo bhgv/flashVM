@@ -26,7 +26,7 @@ static void check(int valid, const char *why)
 void terminalprobe(StyxClient *client, const DVM_TerminalChannels *descriptor)
 {
     DVM_TerminalChannels channels = *descriptor;
-    strcpy(channels.receive, "records");
+    strcpy(channels.recv, "records");
     strcpy(channels.send, "records");
     check(!styxbidircontrol(client, &channels, 0, 2) && !styxbidircontrol(client, &channels, 256, 33),
         "invalid limits refuse without protocol work");

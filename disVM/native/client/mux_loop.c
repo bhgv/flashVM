@@ -176,7 +176,7 @@ static int dispatch(StyxMux *mux)
     {
         return probe;
     }
-    ushort tag = GBIT16(mux->receive+5);
+    ushort tag = GBIT16(mux->recv+5);
     StyxFlight *flight = NULL;
     int flush = 0;
     for (unsigned i = 0; i < mux->limit; i++)
@@ -197,7 +197,7 @@ static int dispatch(StyxMux *mux)
     {
         return 0;
     }
-    memcpy(mux->decode, mux->receive, mux->want);
+    memcpy(mux->decode, mux->recv, mux->want);
     Fcall reply;
     if (convM2S(mux->decode, mux->want, &reply) != mux->want)
     {
@@ -223,7 +223,7 @@ static int dispatch(StyxMux *mux)
     {
         return 0;
     }
-    memcpy(flight->answer.bytes, mux->receive, mux->want);
+    memcpy(flight->answer.bytes, mux->recv, mux->want);
     flight->answer.length = mux->want;
     if (cycle && reply.type != Rerror)
     {
@@ -247,7 +247,7 @@ static void receiveframes(StyxMux *mux)
 {
     for (;;)
     {
-        PhyTransfer out = phyread(mux->phy, mux->receive+mux->used, mux->want-mux->used);
+        PhyTransfer out = phyread(mux->phy, mux->recv+mux->used, mux->want-mux->used);
         int terminal = (out.flags & PHY_UNCERTAIN) || (out.status != PHY_OK && out.status != PHY_AGAIN);
         mux->used += out.count;
         if (!out.count)
@@ -260,7 +260,7 @@ static void receiveframes(StyxMux *mux)
         }
         if (mux->used == 4 && mux->want == 4)
         {
-            mux->want = GBIT32(mux->receive);
+            mux->want = GBIT32(mux->recv);
             if (mux->want < 7 || mux->want > mux->wire_capacity)
             {
                 styxmuxbroken(mux);

@@ -188,7 +188,7 @@ int dvm_exec_invoke(void *context, const char *path, void *bytes, size_t size, s
 
 
 /* EN/RU: See exec_private.h. / См. exec_private.h. */
-FVM_Result dvm_exec_receive(void *state, void *buffer, size_t size, size_t *used)
+FVM_Result dvm_exec_recv(void *state, void *buffer, size_t size, size_t *used)
 {
     ExecOwner *owner = state;
     DvmExecBroker *broker = owner->broker;

@@ -39,7 +39,7 @@ function proveTypes(proxy) {
     // RU: Изменение исходника проверяет, что очередь хранит прежнюю копию.
     var sent = port.trySend(owned);
     owned.sequence = 71;
-    var copied = port.tryReceive();
+    var copied = port.tryRecv();
     var admitted = port.trySend(tuple);
     var second = port.trySend(copied);
     var reply = proxy.carry(port);

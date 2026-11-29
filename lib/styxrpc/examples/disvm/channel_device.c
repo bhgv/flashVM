@@ -218,10 +218,10 @@ static int run_exchange(Call *call, const StyxRpcChannelCall *context)
 static int run_nested(Call *call, StyxRpcChannelCall *context)
 {
     const uint32_t outer_key = context->grants[0].key;
-    const StyxRpcSelection receive_outer = {.count = 1, .guards = {{outer_key, 1, NULL, 0}}};
+    const StyxRpcSelection recv_outer = {.count = 1, .guards = {{outer_key, 1, NULL, 0}}};
     StyxRpcChannelResult result;
     unsigned char reply[128], child[32], value[48];
-    if (!operate(call, context, &receive_outer, reply, sizeof(reply), &result) || result.selected != 1 ||
+    if (!operate(call, context, &recv_outer, reply, sizeof(reply), &result) || result.selected != 1 ||
         styxrpc_channel_import_element(context, outer_key, result.value, result.size) != STYXRPC_OK ||
         context->count != 2 || strcmp(context->grants[1].shape, "(s)"))
     {
@@ -235,10 +235,10 @@ static int run_nested(Call *call, StyxRpcChannelCall *context)
         return 0;
     }
 
-    const StyxRpcSelection receive_inner = {.count = 1, .guards = {{inner_key, 1, NULL, 0}}};
+    const StyxRpcSelection recv_inner = {.count = 1, .guards = {{inner_key, 1, NULL, 0}}};
     FVM_SRecord outer, message;
     size_t length, extent;
-    if (!operate(call, context, &receive_inner, reply, sizeof(reply), &result) || result.selected != 1 ||
+    if (!operate(call, context, &recv_inner, reply, sizeof(reply), &result) || result.selected != 1 ||
         fvm_srecord_read(result.value, result.size, sizeof(reply), &outer, &extent) != FVM_S_OK ||
         outer.tag != STYXRPC_CHANNEL_ELEMENT_TAG || extent != result.size ||
         fvm_srecord_read(outer.payload, outer.size, sizeof(reply), &message, &extent) != FVM_S_OK ||

@@ -77,7 +77,7 @@ static FVM_Result work(FVM_Context *context, const FVM_Value *input, FVM_Value *
     }
     else if (input->number == 2)
     {
-        r = fvm_channel_receive_value(context, channel, out, 1);
+        r = fvm_channel_recv_value(context, channel, out, 1);
     }
     else
     {
@@ -220,7 +220,7 @@ int main(void)
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
         }
-        if (!(fvm_channel_receive(shared.ready, &result) == FVM_OK))
+        if (!(fvm_channel_recv(shared.ready, &result) == FVM_OK))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);

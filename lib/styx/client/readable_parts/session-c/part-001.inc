@@ -83,13 +83,13 @@ static int serialrpc(StyxClient *client, Fcall *request, Fcall *reply)
     {
         return -1;
     }
-    if (!transfer(client, client->send, length, 1) || !transfer(client, client->receive, BIT32SZ, 0))
+    if (!transfer(client, client->send, length, 1) || !transfer(client, client->recv, BIT32SZ, 0))
     {
         goto failed;
     }
-    length = GBIT32(client->receive);
-    if (length < 7 || length > client->msize || !transfer(client, client->receive + BIT32SZ, length - BIT32SZ, 0) ||
-        convM2S(client->receive, length, reply) != length || reply->tag != request->tag ||
+    length = GBIT32(client->recv);
+    if (length < 7 || length > client->msize || !transfer(client, client->recv + BIT32SZ, length - BIT32SZ, 0) ||
+        convM2S(client->recv, length, reply) != length || reply->tag != request->tag ||
         (reply->type != request->type + 1 && reply->type != Rerror))
     {
         goto failed;
@@ -176,8 +176,8 @@ static int exchange(StyxClient *client, Fcall *request, Fcall *reply, StyxCancel
     int status = answer.status;
     if (answer.length)
     {
-        memcpy(client->receive, answer.bytes, answer.length);
-        if (convM2S(client->receive, answer.length, reply) != answer.length)
+        memcpy(client->recv, answer.bytes, answer.length);
+        if (convM2S(client->recv, answer.length, reply) != answer.length)
         {
             styxrpcbad(client);
             status = -1;
@@ -391,7 +391,7 @@ void styxclientfree(StyxClient *client)
         styxlifedrop(client->life);
         pthread_mutex_destroy(&client->lock);
         free(client->send);
-        free(client->receive);
+        free(client->recv);
         free(client);
     }
 }

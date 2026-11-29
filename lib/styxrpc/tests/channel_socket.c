@@ -48,7 +48,7 @@ static int schedule(void *context, StyxRpcChannelFid *fid)
 {
     Endpoint *endpoint = context;
     if (fid->selection.mode == STYXRPC_CHANNEL_TRY && fid->selection.count == 1 &&
-        fid->selection.guards[0].key == 1 && fid->selection.guards[0].receive)
+        fid->selection.guards[0].key == 1 && fid->selection.guards[0].recv)
     {
         unsigned before = endpoint->cancelled;
         uint32_t retired = endpoint->pid;
@@ -61,12 +61,12 @@ static int schedule(void *context, StyxRpcChannelFid *fid)
         return endpoint->pid == retired + 1 && styxrpc_channel_fid_finish(fid, 0, NULL, 0) == STYXRPC_OK;
     }
     unsigned selected;
-    if (fid->selection.count == 1 && fid->selection.guards[0].key == 2 && fid->selection.guards[0].receive)
+    if (fid->selection.count == 1 && fid->selection.guards[0].key == 2 && fid->selection.guards[0].recv)
     {
         selected = 1;
     }
     else if (fid->selection.mode == STYXRPC_CHANNEL_TRY && fid->selection.count == 2 &&
-        fid->selection.guards[1].key == 2 && fid->selection.guards[1].receive)
+        fid->selection.guards[1].key == 2 && fid->selection.guards[1].recv)
     {
         selected = 2;
     }
@@ -195,7 +195,7 @@ static int exchange(StyxClient *client)
 {
     StyxFid *park = styxclientwalk(client, ".prog/42/.unibus");
     StyxFid *ready = styxclientwalk(client, ".prog/42/.unibus");
-    const StyxRpcSelection receive = {.count = 1, .guards = {{1, 1, NULL, 0}}};
+    const StyxRpcSelection recv = {.count = 1, .guards = {{1, 1, NULL, 0}}};
     const StyxRpcSelection selection = {.mode = STYXRPC_CHANNEL_TRY, .count = 2,
         .guards = {{1, 1, NULL, 0}, {2, 1, NULL, 0}}};
     unsigned char request[128], scratch[96], reply[96];
@@ -203,7 +203,7 @@ static int exchange(StyxClient *client)
     StyxTransfer sent, prefix, received;
     StyxRpcChannelResult result;
     int good = park && ready && styxclientopen(park, 2) && styxclientopen(ready, 2) &&
-        styxrpc_channel_request(grants, 2, &receive, NULL, 0,
+        styxrpc_channel_request(grants, 2, &recv, NULL, 0,
             request, sizeof(request), &length) == STYXRPC_OK;
     if (good)
     {
@@ -234,16 +234,16 @@ static int exchange_routed(StyxClient *client, uint32_t pid)
 {
     StyxRpcChannelRoute route = {.kind = STYXRPC_ROUTE_PID, .pid = pid, .channel = grants[1]};
     unsigned char request[96], reply[96];
-    const StyxRpcSelection receive = {.count = 1, .guards = {{2, 1, NULL, 0}}};
+    const StyxRpcSelection recv = {.count = 1, .guards = {{2, 1, NULL, 0}}};
     StyxRpcChannelResult result;
-    if (styxrpc_channel_route_exchange(client, NULL, &route, &receive, 500, NULL, 0,
+    if (styxrpc_channel_route_exchange(client, NULL, &route, &recv, 500, NULL, 0,
             request, sizeof(request), reply, sizeof(reply), &result) != STYXRPC_OK ||
         result.selected != 1 || !result.size)
     {
         return 0;
     }
     route.pid++;
-    return styxrpc_channel_route_exchange(client, NULL, &route, &receive, 500, NULL, 0,
+    return styxrpc_channel_route_exchange(client, NULL, &route, &recv, 500, NULL, 0,
         request, sizeof(request), reply, sizeof(reply), &result) == STYXRPC_INVALID;
 }
 
@@ -266,16 +266,16 @@ static int import_pid(StyxClient *client, uint32_t pid, StyxRpcStatus expected, 
 static int exchange_imported(StyxClient *client, StyxRpcChannelRoutes *routes)
 {
     unsigned char request[96], reply[96];
-    StyxRpcSelection receive = {.count = 1, .guards = {{2, 1, NULL, 0}}};
+    StyxRpcSelection recv = {.count = 1, .guards = {{2, 1, NULL, 0}}};
     StyxRpcChannelResult result;
-    if (styxrpc_channel_pid_exchange(client, routes, 0, &receive, 500, NULL, 0,
+    if (styxrpc_channel_pid_exchange(client, routes, 0, &recv, 500, NULL, 0,
             request, sizeof(request), reply, sizeof(reply), &result) != STYXRPC_OK ||
         result.selected != 1 || !result.size)
     {
         return 0;
     }
-    receive.guards[0].key = grants[0].key;
-    return styxrpc_channel_pid_exchange(client, routes, 0, &receive, 500, NULL, 0,
+    recv.guards[0].key = grants[0].key;
+    return styxrpc_channel_pid_exchange(client, routes, 0, &recv, 500, NULL, 0,
         request, sizeof(request), reply, sizeof(reply), &result) == STYXRPC_INVALID &&
         result.selected == 1 && routes->count == 1;
 }

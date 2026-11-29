@@ -1,6 +1,6 @@
 # Исполнение команды у владельца Styx
 
-[English](LAUNCH-PROCESS.md) · [API](launch_process.h) · [Приём](LAUNCH-RECEIVE.ru.md)
+[English](LAUNCH-PROCESS.md) · [API](launch_process.h) · [Приём](LAUNCH-RECV.ru.md)
 
 Библиотека POSIX `styx_terminal` предоставляет `StyxLaunchProcess` для
 одноразовой опубликованной команды. Хост разрешает запись Styx и выбирает
@@ -15,7 +15,7 @@
 работы. Функция возвращает 1 при успехе или 0 при неверных аргументах.
 Инициализация не запускает процесс.
 
-Передайте запись в `styxterminallaunchreceive(&process.receiver, offset, bytes,
+Передайте запись в `styxterminallaunchrecv(&process.receiver, offset, bytes,
 size)`. Принятый кадр создаёт дочерний процесс и подтверждает постановку
 на исполнение. Процесс наследует окружение владельца. Частные FD хоста нужно
 пометить close-on-exec. Вызовы для одного состояния выполняются последовательно.

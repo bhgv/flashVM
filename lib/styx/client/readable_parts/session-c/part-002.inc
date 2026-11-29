@@ -38,11 +38,11 @@ styxclientstart(const StyxTransport *transport, StyxMux *mux, unsigned msize, co
         return NULL;
     }
     client->send = malloc(msize);
-    client->receive = malloc(msize);
-    if (!client->send || !client->receive || pthread_mutex_init(&client->lock, NULL))
+    client->recv = malloc(msize);
+    if (!client->send || !client->recv || pthread_mutex_init(&client->lock, NULL))
     {
         free(client->send);
-        free(client->receive);
+        free(client->recv);
         free(client);
         startfailed(transport, mux);
         return NULL;
@@ -52,7 +52,7 @@ styxclientstart(const StyxTransport *transport, StyxMux *mux, unsigned msize, co
     {
         pthread_mutex_destroy(&client->lock);
         free(client->send);
-        free(client->receive);
+        free(client->recv);
         free(client);
         startfailed(transport, mux);
         return NULL;
@@ -72,7 +72,7 @@ styxclientstart(const StyxTransport *transport, StyxMux *mux, unsigned msize, co
     request.version = VERSION9P;
     request.msize = msize;
     if (styxrpc(client, &request, &reply) != 1 || reply.msize < 256 || reply.msize > msize ||
-        GBIT32(client->receive) != 7 + BIT32SZ + BIT16SZ + 6 || strcmp(reply.version, VERSION9P))
+        GBIT32(client->recv) != 7 + BIT32SZ + BIT16SZ + 6 || strcmp(reply.version, VERSION9P))
     {
         pthread_mutex_unlock(&client->lock);
         styxclientshutdown(client);

@@ -20,10 +20,9 @@ typedef struct RemoteMethod
 
 static const RemoteMethod methods[] = {
     {"send", STYXRPC_CHANNEL_ONE, 1},
-    {"receive", STYXRPC_CHANNEL_ONE, 0},
     {"recv", STYXRPC_CHANNEL_ONE, 0},
     {"trySend", STYXRPC_CHANNEL_TRY, 1},
-    {"tryReceive", STYXRPC_CHANNEL_TRY, 0}
+    {"tryRecv", STYXRPC_CHANNEL_TRY, 0}
 }; /* Shared immutable methods bound to the actual receiver. */
 
 
@@ -248,7 +247,7 @@ static FVM_Result operate(FVM_Context *context, FVM_Object *self, unsigned argc,
         selection.mode = method->mode;
         selection.count = 1;
         selection.guards[0].key = channel->grant.key;
-        selection.guards[0].receive = !argc;
+        selection.guards[0].recv = !argc;
         refs.graph = 1;
         refs.names = set->names;
         refs.element_position = channel->element_position;

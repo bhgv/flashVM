@@ -28,7 +28,7 @@ released exactly once. Build using `FVM_BUILD_EXAMPLES=ON`.
 | --- | --- |
 | [`fvm_channel_value_copy`](../../../include/flashvm/channel_value.h#L32) | Удерживает дополнительную ссылку на тот же канал; очередь и сообщения не копируются. Каждую успешную копию нужно освободить. Подробнее: [CHANNEL_VALUES.md#fvm_channel_value_copy](../../../doc/CHANNEL_VALUES.md#fvm_channel_value_copy). |
 | [`fvm_channel_value_create`](../../../include/flashvm/channel_value.h#L24) | Создаёт новый внутрипроцессный канал с одной владеющей ссылкой; сохраняет дескриптор в out. Подробнее: [CHANNEL_VALUES.md#fvm_channel_value_create](../../../doc/CHANNEL_VALUES.md#fvm_channel_value_create). |
-| [`fvm_channel_value_receive`](../../../include/flashvm/channel_value.h#L46) | Получает примитивное сообщение; ждёт при пустой очереди. Полученная строка заимствована у канала. Подробнее: [CHANNEL_VALUES.md#fvm_channel_value_receive](../../../doc/CHANNEL_VALUES.md#fvm_channel_value_receive). |
+| [`fvm_channel_value_recv`](../../../include/flashvm/channel_value.h#L46) | Получает примитивное сообщение; ждёт при пустой очереди. Полученная строка заимствована у канала. Подробнее: [CHANNEL_VALUES.md#fvm_channel_value_recv](../../../doc/CHANNEL_VALUES.md#fvm_channel_value_recv). |
 | [`fvm_channel_value_release`](../../../include/flashvm/channel_value.h#L37) | Освобождает одну ссылку и обнуляет дескриптор; последний release уничтожает канал, а не просто закрывает его. Подробнее: [CHANNEL_VALUES.md#fvm_channel_value_release](../../../doc/CHANNEL_VALUES.md#fvm_channel_value_release). |
 | [`fvm_channel_value_send`](../../../include/flashvm/channel_value.h#L41) | Копирует примитивное сообщение в общий канал; ждёт при заполненной ограниченной очереди. Исходное значение остаётся у вызывающего. Подробнее: [CHANNEL_VALUES.md#fvm_channel_value_send](../../../doc/CHANNEL_VALUES.md#fvm_channel_value_send). |
 | [`fvm_value_number`](../../../include/flashvm/value.h#L50) | [API_INDEX.md#values-and-borrowed-views](../../../doc/API_INDEX.md#values-and-borrowed-views) — Типы значений, borrowed-данные и преобразования. |
@@ -47,7 +47,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_channel_value_copy` | function | [include/flashvm/channel_value.h:32](../../../include/flashvm/channel_value.h#L32) |
 | `fvm_channel_value_create` | function | [include/flashvm/channel_value.h:24](../../../include/flashvm/channel_value.h#L24) |
-| `fvm_channel_value_receive` | function | [include/flashvm/channel_value.h:46](../../../include/flashvm/channel_value.h#L46) |
+| `fvm_channel_value_recv` | function | [include/flashvm/channel_value.h:46](../../../include/flashvm/channel_value.h#L46) |
 | `fvm_channel_value_release` | function | [include/flashvm/channel_value.h:37](../../../include/flashvm/channel_value.h#L37) |
 | `fvm_channel_value_send` | function | [include/flashvm/channel_value.h:41](../../../include/flashvm/channel_value.h#L41) |
 | `fvm_value_number` | function | [include/flashvm/value.h:50](../../../include/flashvm/value.h#L50) |

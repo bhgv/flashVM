@@ -77,7 +77,7 @@ static int answer(StyxMux *mux, StyxFlight *flight, int flushing)
     reply.tag = flushing ? flight->flush : flight->tag;
     reply.count = 2;
     reply.data = "ok";
-    mux->want = convS2M(&reply, mux->receive, 256);
+    mux->want = convS2M(&reply, mux->recv, 256);
     return dispatch(mux);
 }
 
@@ -99,14 +99,14 @@ int main(void)
     StyxMux mux;
     StyxFlight first, second;
     StyxFlight *slots[2] = {nil, nil};
-    uchar receive[256], decode[256];
+    uchar recv[256], decode[256];
     memset(&mux, 0, sizeof(mux));
     check(!pthread_mutex_init(&mux.lock, nil), "native lock");
     pthread_mutex_lock(&mux.lock);
     mux.slots = slots;
     mux.limit = 2;
     mux.timeout = 1000;
-    mux.receive = receive;
+    mux.recv = recv;
     mux.decode = decode;
     StyxCancel *cancel = styxcancelcreate();
     check(cancel && styxcancelbind(cancel, &mux), "token admission");

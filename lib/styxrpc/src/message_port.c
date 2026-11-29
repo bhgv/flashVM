@@ -58,7 +58,7 @@ int styxrpc_message_config(MessageConfig *config, const StyxRpcMessageSpec *spec
     {
         const StyxRpcMessageType *type = &spec->types[i];
         size_t length = type_length(type->name);
-        if (!length || !type->version || (!type->send_tag && !type->receive) ||
+        if (!length || !type->version || (!type->send_tag && !type->recv) ||
             find_type(config, type->name, type->version))
         {
             return 0;
@@ -73,7 +73,7 @@ int styxrpc_message_config(MessageConfig *config, const StyxRpcMessageSpec *spec
         MessageRegistration *entry = &config->types[config->count++];
         *entry = (MessageRegistration){.binding = {.tag = type->send_tag,
             .version = type->version, .type_size = (unsigned int)length},
-            .receive = type->receive, .context = type->context};
+            .recv = type->recv, .context = type->context};
         memcpy(entry->binding.type, type->name, length + 1);
     }
     return 1;
@@ -151,7 +151,7 @@ static int accept_record(StyxRpcMessagePort *port, const unsigned char *bytes,
         return 0;
     }
     const MessageRegistration *entry = find_type(port->config, binding.type, (uint32_t)binding.version);
-    if (!entry || !entry->receive || entry->receive(port, entry->context, record->payload, record->size) != 1)
+    if (!entry || !entry->recv || entry->recv(port, entry->context, record->payload, record->size) != 1)
     {
         return 0;
     }

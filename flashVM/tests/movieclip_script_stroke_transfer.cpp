@@ -45,7 +45,7 @@ int main()
                 }
                 FVM_Channel *ch = 0;
                 if (!(fvm_channel_create(&ch) == FVM_OK && fvm_channel_send_value(c, ch, &value, 0) == FVM_OK &&
-                      fvm_channel_receive_value(e, ch, &out, 0) == FVM_OK))
+                      fvm_channel_recv_value(e, ch, &out, 0) == FVM_OK))
                 {
                     fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                     exit(EXIT_FAILURE);

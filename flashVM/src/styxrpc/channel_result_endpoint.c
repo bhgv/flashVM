@@ -112,7 +112,7 @@ static FVM_Result send(FVM_Context *context, FVM_Object *self, unsigned argc,
 
 /* [GC:] EN: Copy one received element off the mailbox and decode it on the VM owner.
  * RU: Скопировать принятое значение из очереди и декодировать у владельца VM. */
-static FVM_Result receive(FVM_Context *context, FVM_Object *self, unsigned argc,
+static FVM_Result recv(FVM_Context *context, FVM_Object *self, unsigned argc,
     const FVM_Value *args, FVM_Value *out, void *unused)
 {
     ResultEndpoint *endpoint = fvm_styxrpc_result_endpoint_lookup(context, self);
@@ -138,7 +138,7 @@ static FVM_Result receive(FVM_Context *context, FVM_Object *self, unsigned argc,
     status = fvm_gc_roots_begin(context, &roots);
     if (status == FVM_OK)
     {
-        StyxRpcStatus received = styxrpc_channel_mailbox_receive(endpoint->mailbox, bytes, FRAME, &frame.size);
+        StyxRpcStatus received = styxrpc_channel_mailbox_recv(endpoint->mailbox, bytes, FRAME, &frame.size);
         int64_t number;
         if (received == STYXRPC_MORE)
         {
@@ -215,7 +215,7 @@ static FVM_Result wrap(FVM_Context *context, FVM_GCRootScope *roots, ResultEndpo
     {
         const char *name;          /* Name on the script endpoint. */
         FVM_NativeFunction call; /* Handler in the owner context. */
-    } methods[] = {{"trySend", send}, {"tryReceive", receive}, {"active", active}, {"close", close_local}};
+    } methods[] = {{"trySend", send}, {"tryRecv", recv}, {"active", active}, {"close", close_local}};
     FVM_Value value;
     FVM_Result status;
     size_t i;

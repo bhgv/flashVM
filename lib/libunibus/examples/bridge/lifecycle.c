@@ -168,7 +168,7 @@ int bridge_run(const unsigned *ports)
         valid = fvm_sbindings_payload_write(assignments, 2, metadata, sizeof(metadata), &size) == FVM_S_OK &&
             bridge_record(0, metadata, size); /* Startup must publish a complete service record before application traffic. */
     }
-    int received = valid ? bridge_receive(workers, wake[0]) : 0;
+    int received = valid ? bridge_recv(workers, wake[0]) : 0;
     valid = valid && received == 1;
     int aborting = received < 0;
     for (unsigned index = 0; index < started; index++)

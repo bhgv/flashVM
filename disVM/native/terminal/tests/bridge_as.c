@@ -110,7 +110,7 @@ void terminalbridgeas(DVM_UIBridge *local, StyxBidirRoute *route)
     value.object = receiver;
     check(fvm_set_global(context, "BridgeRx", &value) == FVM_OK, "root receiver");
     queued(incoming);
-    check(fvm_object_get(context, receiver, "tryReceive", &method) == FVM_OK &&
+    check(fvm_object_get(context, receiver, "tryRecv", &method) == FVM_OK &&
         fvm_function_invoke(context, method.object, receiver, 0, NULL, &result) == FVM_OK &&
         dvm_ui_decode(&result, &message) == FVM_OK && message.id == 42 && message.size == 4 &&
         !memcmp(message.text, "A\0\320\257", 4), "real 9P payload arrives through AS wrapper");

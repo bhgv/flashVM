@@ -38,7 +38,7 @@ typedef struct StyxRpcMessageType
     const char *name;             /* Exact, case-sensitive ASCII 0x21..0x7e, 1..63 bytes. */
     uint32_t version;             /* Nonzero schema version. */
     uint32_t send_tag;            /* Direction-local numeric tag, 0 for receive-only. */
-    StyxRpcMessageHandler receive; /* NULL for send-only. */
+    StyxRpcMessageHandler recv; /* NULL for send-only. */
     void *context;                /* Borrowed receiver state. */
 } StyxRpcMessageType;
 

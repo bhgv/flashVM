@@ -15,7 +15,7 @@
 typedef struct DVM_TerminalChannels
 {
     DVM_Provider *provider; /* Granted anchored live channel root; no union/native fallback. */
-    char receive[DVM_NS_PATH_LIMIT]; /* Provider-to-Dis direction, canonical relative path. */
+    char recv[DVM_NS_PATH_LIMIT]; /* Provider-to-Dis direction, canonical relative path. */
     char send[DVM_NS_PATH_LIMIT]; /* Dis-to-provider direction, canonical relative path. */
     DVM_MovieOffer *offers; /* Optional trusted per-job announcement source, retained with the descriptor. */
 } DVM_TerminalChannels;
@@ -24,7 +24,7 @@ typedef struct DVM_TerminalChannels
 /* EN/RU: Validate two borrowed canonical channel paths bounded by DVM_NS_PATH_LIMIT;1/0.
  * No provider/transport I/O, no rewriting of absolute/dotdot/empty components.
  * Проверить два borrowed canonical path с bound DVM_NS_PATH_LIMIT;1/0, без I/O/rewrite. */
-int dvm_terminal_channel_paths_valid(const char *receive, const char *send);
+int dvm_terminal_channel_paths_valid(const char *recv, const char *send);
 
 
 /* EN/RU: Validate borrowed descriptor without callbacks/I/O;1 valid/0 invalid.

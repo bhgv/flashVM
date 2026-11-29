@@ -23,7 +23,7 @@ typedef struct Notice
 /* EN/RU: Native nonwaiting callback counts a notice, no route, queue, provider or guest access.
  * Native callback без ожидания считает notice, не обращаясь к route/queue/provider/guest.
  */
-static void receive(void *state)
+static void recv(void *state)
 {
     Notice *notice = state; /* Caller pins stack until all taps retire. */
     pthread_mutex_lock(&notice->lock);
@@ -50,9 +50,9 @@ static void release(void *state)
 void publisherwatchfree(StyxBidirRoute *route)
 {
     Notice notice = {PTHREAD_MUTEX_INITIALIZER, 0, 0}; /* Both subscriptions share synchronized diagnostics. */
-    DVM_CancelTap *early = styxbidirroutewatch(route, receive, &notice, release); /* Before local stop or sticky failure replay. */
+    DVM_CancelTap *early = styxbidirroutewatch(route, recv, &notice, release); /* Before local stop or sticky failure replay. */
     styxbidirroutestop(route);
-    DVM_CancelTap *late = styxbidirroutewatch(route, receive, &notice, release); /* Must replay retirement before/after return. */
+    DVM_CancelTap *late = styxbidirroutewatch(route, recv, &notice, release); /* Must replay retirement before/after return. */
     styxbidirroutefree(route);
     dvm_cancel_unsubscribe(early);
     dvm_cancel_unsubscribe(late);

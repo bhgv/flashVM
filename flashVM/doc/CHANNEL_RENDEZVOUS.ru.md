@@ -4,8 +4,8 @@
 [Реализация](../src/capi/channel_c.c) · [Общий хост Dis](../../disVM/host/README.ru.md)
 
 Обычный локальный канал по умолчанию остаётся FIFO с копированием значений.
-[`fvm_channel_receive`](../include/flashvm/channel.h#L110) ждёт данные; [`fvm_channel_send`](../include/flashvm/channel.h#L106) ждёт при заполнении заданной
-ёмкости. `try_send`/`try_receive` не ждут партнёра. Блокирующий вызов на потоке
+[`fvm_channel_recv`](../include/flashvm/channel.h#L110) ждёт данные; [`fvm_channel_send`](../include/flashvm/channel.h#L106) ждёт при заполнении заданной
+ёмкости. `try_send`/`try_recv` не ждут партнёра. Блокирующий вызов на потоке
 VM/отрисовки остановит этот поток: используйте подходящий worker.
 
 `fvm_channel_set_rendezvous(channel, 1)` включает встречу отправителя и получателя
@@ -31,16 +31,16 @@ VM/отрисовки остановит этот поток: используй
 мьютексом, не ожидая данных, свободного места или партнёра. Краткий захват мьютекса
 есть: API не является lock-free. Снимок содержит число сообщений, ожидающих
 отправителей и получателей, флаги закрытия/заморозки/режима и биты
-[`FVM_CHANNEL_WAIT_SEND`](../include/flashvm/channel.h#L21) / [`FVM_CHANNEL_WAIT_RECEIVE`](../include/flashvm/channel.h#L22). Оба бита могут присутствовать
+[`FVM_CHANNEL_WAIT_SEND`](../include/flashvm/channel.h#L21) / [`FVM_CHANNEL_WAIT_RECV`](../include/flashvm/channel.h#L22). Оба бита могут присутствовать
 одновременно. Считаются нативные ожидания и сбалансированные отменяемые polling-
 ожидания ActionScript. Это наблюдение, а не резервирование операции, идентификатор
 конкретного потока или гарантия успешности следующего try-вызова.
 
 Существующие [`fvm_channel_available`](../include/flashvm/channel.h#L139) / `pending` показывают наличие данных.
 При заморозке данные могут быть в очереди, но ещё не доступны для выдачи.
-На AS-обёртке добавлены числовые методы `waitingSenders()`, `waitingReceivers()`
+На AS-обёртке добавлены числовые методы `waitingSenders()`, `waitingRecvs()`
 и `waitDirections()`. Они не ждут партнёра. Сохранены `ready()`, `pending()`,
-`trySend()` и `tryReceive()`, отмена ожиданий и учёт отладчика. Режим rendezvous
+`trySend()` и `tryRecv()`, отмена ожиданий и учёт отладчика. Режим rendezvous
 в этой серии включает хост; отдельного AS-переключателя и нового remote-opcode нет.
 
 Снимок ожиданий и переключение режима поддержаны для локальных очередей.
@@ -66,10 +66,10 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_channel_available` | function | [include/flashvm/channel.h:139](../include/flashvm/channel.h#L139) |
-| `fvm_channel_receive` | function | [include/flashvm/channel.h:110](../include/flashvm/channel.h#L110) |
+| `fvm_channel_recv` | function | [include/flashvm/channel.h:110](../include/flashvm/channel.h#L110) |
 | `fvm_channel_send` | function | [include/flashvm/channel.h:106](../include/flashvm/channel.h#L106) |
 | `fvm_channel_set_rendezvous` | function | [include/flashvm/channel.h:48](../include/flashvm/channel.h#L48) |
-| `FVM_CHANNEL_WAIT_RECEIVE` | macro / define | [include/flashvm/channel.h:22](../include/flashvm/channel.h#L22) |
+| `FVM_CHANNEL_WAIT_RECV` | macro / define | [include/flashvm/channel.h:22](../include/flashvm/channel.h#L22) |
 | `FVM_CHANNEL_WAIT_SEND` | macro / define | [include/flashvm/channel.h:21](../include/flashvm/channel.h#L21) |
 | `fvm_channel_wait_state` | function | [include/flashvm/channel.h:41](../include/flashvm/channel.h#L41) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |

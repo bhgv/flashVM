@@ -56,7 +56,7 @@ Unibus::wire; C89, no OS/allocator/threads
 fvm_sbindings_apply(bindings, encoded, size, &used) == FVM_S_OK && used == size;
 ```
 
-[Complete calling context](../../examples/bridge/receive.c#L33)
+[Complete calling context](../../examples/bridge/recv.c#L33)
 
 ## См. также
 

@@ -113,7 +113,7 @@ unsigned fir_effects(FirOp op)
     case O_ASADD:
     case O_NUMBER:
     case O_CHANNEL:
-    case O_RECEIVE:
+    case O_RECV:
     case O_TRACE:
     case O_SEND:
     case O_CLOSE:

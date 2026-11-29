@@ -41,7 +41,7 @@ int main(void)                              /* No external process or network co
         goto cleanup;                                                                                                  /* Leave the actual queue message untouched if inspection fails. */
     } /* End conditional branch: Decode an independent snapshot of the first unread message. */
     fprintf(stdout, "Inspected value: %.17g\n", peeked.number);         /* Read this fixture's numeric value without user coercion. */
-    status = fvm_channel_receive_value(context, channel, &received, 0); /* Attempt a nonblocking ordinary receive while delivery is frozen. */
+    status = fvm_channel_recv_value(context, channel, &received, 0); /* Attempt a nonblocking ordinary receive while delivery is frozen. */
     if (status != FVM_NOT_FOUND)                                        /* A frozen open queue must not deliver the pending message here. */
     {                                                                   /* Report a violated expectation without aborting the process. */
         fprintf(stderr, "Frozen receive returned %d\n", (int)status);   /* Preserve the actual queue result. */
@@ -51,7 +51,7 @@ int main(void)                              /* No external process or network co
     {                                                                               /* Begin conditional branch: Re-enable ordinary queue delivery explicitly. */
         goto cleanup;                                                               /* Keep resume failures visible to the host. */
     } /* End conditional branch: Re-enable ordinary queue delivery explicitly. */
-    if (!debugger_ok(fvm_channel_receive_value(context, channel, &received, 0), "channel_receive_value")) /* Consume the same message after the debugger releases delivery. */
+    if (!debugger_ok(fvm_channel_recv_value(context, channel, &received, 0), "channel_recv_value")) /* Consume the same message after the debugger releases delivery. */
     {                                                                                                     /* Begin conditional branch: Consume the same message after the debugger releases delivery. */
         goto cleanup;                                                                                     /* Avoid reading output from a failed receive. */
     } /* End conditional branch: Consume the same message after the debugger releases delivery. */

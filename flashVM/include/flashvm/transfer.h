@@ -26,7 +26,7 @@ FVM_API FVM_Result fvm_channel_send_value(FVM_Context *, FVM_Channel *, const FV
 
 
 /* Receive channel value. */
-FVM_API FVM_Result fvm_channel_receive_value(FVM_Context *, FVM_Channel *, FVM_Value *,
+FVM_API FVM_Result fvm_channel_recv_value(FVM_Context *, FVM_Channel *, FVM_Value *,
                                              int blocking);
 #ifdef __cplusplus
 }

@@ -78,7 +78,7 @@ int dvm_call_channel_is_proxy(struct Channel *channel);
 
 /* EN: Forward one blocking Dis operation. On receive, set the mapped destination.
  * RU: Передать блокирующую операцию Dis. При приёме записать mapped назначение. */
-void dvm_call_channel_operate(struct Channel *channel, const void *cell, int receive, void *operand);
+void dvm_call_channel_operate(struct Channel *channel, const void *cell, int recv, void *operand);
 
 
 /* EN: One already captured guard of a remote selection.
@@ -88,7 +88,7 @@ typedef struct DVM_ProxyGuard
     struct Channel *channel; /* Borrowed, live proxy from the active frame. */
     void *operand; /* Mapped receive destination or borrowed send value. */
     unsigned index; /* Original Dis alt arm number. */
-    int receive; /* True for receive. */
+    int recv; /* True for receive. */
 } DVM_ProxyGuard;
 
 

@@ -64,7 +64,7 @@ static const char *const ops[] = {"const.i32",
                                   "as.add",
                                   "as.to_number",
                                   "limbo.chan_create",
-                                  "limbo.chan_receive",
+                                  "limbo.chan_recv",
                                   "trace",
                                   "limbo.chan_send",
                                   "limbo.chan_close",
@@ -609,7 +609,7 @@ int fir_verify(FirModule *m, char *error, size_t cap)
                 in->op == O_REF_LOCAL || in->op == O_REF_LOAD || in->op == O_BIG_LOAD || in->op == O_TABLE_LOCK ||
                 in->op == O_TABLE_UNLOCK || in->op == O_RUNE_TEXT || in->op == O_STRING_LEN || in->op == O_BOOL_LOAD ||
                 in->op == O_TABLE_COUNT || in->op == O_TABLE_HAS || in->op == O_TABLE_DELETE || in->op == O_COPY ||
-                in->op == O_NUMBER || in->op == O_RECEIVE || in->op == O_TRACE || in->op == O_CLOSE || in->op == O_IF ||
+                in->op == O_NUMBER || in->op == O_RECV || in->op == O_TRACE || in->op == O_CLOSE || in->op == O_IF ||
                 in->op == O_TABLE_LOAD || in->op == O_TABLE_LEN || in->op == O_TABLE_KEYS || in->op == O_KEYS_LEN ||
                 in->op == O_VALUE_TYPE || in->op == O_TO_BIG || in->op == O_TO_INT || in->op == O_TO_TEXT ||
                 in->op == O_BIG_NEG || in->op == O_BIG_NOT;
@@ -1223,7 +1223,7 @@ int fir_verify(FirModule *m, char *error, size_t cap)
             }
             expected = T_CHANNEL;
             break;
-        case O_RECEIVE:
+        case O_RECV:
             if (a != T_CHANNEL || !m->channels)
             {
                 goto bad_type;

@@ -2,14 +2,14 @@
  * EN: Validate an ordinary Styx launch write before handing it to the owner.
  * RU: Проверить обычную запись Styx до передачи запуска владельцу.
  */
-#include "launch_receive.h"
+#include "launch_recv.h"
 #include "flashvm/srecord.h"
 #include "launch/ticket.h"
 
 
-/* EN/RU: See launch_receive.h; consume admission before any callback side effects.
- * См. launch_receive.h; поглотить выдачу до любых действий callback. */
-int styxterminallaunchreceive(StyxLaunchReceiver *receiver, uint64_t offset,
+/* EN/RU: See launch_recv.h; consume admission before any callback side effects.
+ * См. launch_recv.h; поглотить выдачу до любых действий callback. */
+int styxterminallaunchrecv(StyxLaunchReceiver *receiver, uint64_t offset,
     const void *bytes, size_t size)
 {
     FVM_SRecord record;

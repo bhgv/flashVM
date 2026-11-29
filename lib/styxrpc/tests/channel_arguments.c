@@ -62,8 +62,8 @@ static int exercise(StyxRpcArgumentBus *owner)
         stage(scope, &queue, &first) && styxrpc_argument_scope_activate(scope) && bus.open(bus.context, access, &old);
     if (valid)
     {
-        const StyxRpcSelection receive = {.count = 1, .guards = {{first.key, 1, NULL, 0}}};
-        valid = submit(&bus, old, &first, &receive, &request_size) &&
+        const StyxRpcSelection recv = {.count = 1, .guards = {{first.key, 1, NULL, 0}}};
+        valid = submit(&bus, old, &first, &recv, &request_size) &&
             bus.read(old, request_size, reply, sizeof(reply), &used) && !used;
     }
     styxrpc_argument_scope_close(scope);
@@ -147,8 +147,8 @@ static int nested_scope(StyxRpcArgumentBus *owner)
     }
     if (ok)
     {
-        const StyxRpcSelection receive = {.count = 1, .guards = {{before.key, 1, NULL, 0}}};
-        ok = submit(&bus, pending, &before, &receive, &length) &&
+        const StyxRpcSelection recv = {.count = 1, .guards = {{before.key, 1, NULL, 0}}};
+        ok = submit(&bus, pending, &before, &recv, &length) &&
             bus.read(pending, length, reply, sizeof(reply), &used) && !used;
     }
     styxrpc_argument_scope_close(scope);

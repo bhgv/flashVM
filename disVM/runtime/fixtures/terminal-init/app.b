@@ -21,7 +21,7 @@ init(terminal: ref Terminal->Session, args: list of string)
 {
     sys := load Sys Sys->PATH;
     api := load Vfsexport Vfsexport->PATH;
-    check(terminal != nil && terminal.receive != nil && terminal.send != nil && args != nil &&
+    check(terminal != nil && terminal.recv != nil && terminal.send != nil && args != nil &&
         hd args == "on-provider", "typed init argument missing");
     payload := array[2048] of byte;
     for (i := 0; i < len payload; i++) {
@@ -29,17 +29,17 @@ init(terminal: ref Terminal->Session, args: list of string)
     }
     check(sys->write(terminal.send, payload, len payload) == len payload, "terminal binary send");
     reply := array[len payload] of byte;
-    check(sys->readn(terminal.receive, reply, len reply) == len reply, "fragmented terminal receive");
+    check(sys->readn(terminal.recv, reply, len reply) == len reply, "fragmented terminal receive");
     for (i = 0; i < len reply; i++) {
         check(reply[i] == payload[i], "terminal payload changed");
     }
     check(api->open(terminal.root, "streams/17", Sys->ORDWR) == nil, "bulk visible before offer");
     check(sys->write(terminal.send, array of byte "offer", 5) == 5, "control offer");
     name := array[10] of byte;
-    check(sys->readn(terminal.receive, name, len name) == len name && string name == "streams/17", "control reply");
+    check(sys->readn(terminal.recv, name, len name) == len name && string name == "streams/17", "control reply");
     bulk := api->open(terminal.root, string name, Sys->ORDWR);
     check(bulk != nil && sys->write(bulk, payload, len payload) == len payload &&
         sys->readn(bulk, reply, len reply) == len reply, "additional bulk channel");
-    check(sys->read(terminal.receive, reply, 1) == 0, "bulk mixed into control");
+    check(sys->read(terminal.recv, reply, 1) == 0, "bulk mixed into control");
     sys->print("PASS typed terminal application init\n");
 }

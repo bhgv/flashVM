@@ -128,7 +128,7 @@ void attachmentpreflight(StyxClient *client, const DVM_TerminalChannels *channel
     empty.count = 0;
     require(styxorderedoptionsvalid(&empty));
     DVM_TerminalChannels invalid = *channels; /* Refuse unsafe path before lower control setup. */
-    strcpy(invalid.receive, "../other");
+    strcpy(invalid.recv, "../other");
     require(!styxbidirorderedchannels(client, &invalid, valid) && !controls);
     require(!styxbidirorderedlaunch(client, NULL, valid) && !controls);
     DVM_Cancel *cancel = dvm_cancel_create(); /* Own native pre-cancel source. */

@@ -132,7 +132,7 @@ int main(void)
     feed(peer, "new");
     CHECK(orderedrenewal(peer, &reset)); /* Replay ACK, never reset new queued data. */
     CHECK(styxorderedclientnext(client, &ordinal, bytes, sizeof(bytes), &size) == STYX_ORDER_RECORD && !ordinal && !memcmp(bytes, "new", 3));
-    CHECK(!styxorderreceivewindow(peer->engine, 2));
+    CHECK(!styxorderrecvwindow(peer->engine, 2));
     CHECK(!styxorderedofferwait(peer, 99, 0));
     styxorderedstop(peer);
     CHECK(styxorderedagreed(peer, STYX_ORDER_TX) && !styxorderedready(peer, STYX_ORDER_TX));

@@ -8,7 +8,7 @@
 #include <string.h>
 
 #define CHANNEL_SEND 25UL        /* Capability key followed by one element. */
-#define CHANNEL_RECEIVE 26UL     /* Capability key with no element. */
+#define CHANNEL_RECV 26UL     /* Capability key with no element. */
 #define CHANNEL_SCALAR 27UL      /* Legacy int-only reply. */
 #define CHANNEL_TYPED_REPLY 30UL /* Selected guard byte and optional element. */
 
@@ -135,8 +135,8 @@ static int check(const StyxRpcChannelGrant *grants, size_t grant_count,
         }
         const int managed = strcmp(shape, "(i)") != 0;
         const GrantTable scope = {grants, grant_count};
-        if (guard->receive == 1 ? guard->size != 0 :
-            guard->receive != 0 || !element_valid(shape, managed, guard->value, guard->size, &scope, operation->policy))
+        if (guard->recv == 1 ? guard->size != 0 :
+            guard->recv != 0 || !element_valid(shape, managed, guard->value, guard->size, &scope, operation->policy))
         {
             return 0;
         }
@@ -152,7 +152,7 @@ static int write_guard(const StyxRpcGuard *guard, void *bytes, size_t capacity, 
 {
     const uint32_t key = guard->key;
     unsigned char identity[] = {key >> 24, key >> 16, key >> 8, key};
-    return fvm_srecord_write_pair(guard->receive ? CHANNEL_RECEIVE : CHANNEL_SEND, identity, sizeof(identity),
+    return fvm_srecord_write_pair(guard->recv ? CHANNEL_RECV : CHANNEL_SEND, identity, sizeof(identity),
         guard->value, guard->size, bytes, capacity, used) == FVM_S_OK;
 }
 
@@ -204,14 +204,14 @@ StyxRpcStatus styxrpc_channel_request(const StyxRpcChannelGrant *grants, size_t 
 static int read_guard(const FVM_SRecord *record, StyxRpcSelection *operation)
 {
     if (operation->count == STYXRPC_CHANNEL_SLOTS || record->size < 4 ||
-        (record->tag != CHANNEL_SEND && record->tag != CHANNEL_RECEIVE))
+        (record->tag != CHANNEL_SEND && record->tag != CHANNEL_RECV))
     {
         return 0;
     }
     const unsigned char *id = record->payload;
     const uint32_t key = (uint32_t)id[0] << 24 | (uint32_t)id[1] << 16 | (uint32_t)id[2] << 8 | id[3];
     operation->guards[operation->count++] =
-        (StyxRpcGuard){key, record->tag == CHANNEL_RECEIVE, id + 4, record->size - 4};
+        (StyxRpcGuard){key, record->tag == CHANNEL_RECV, id + 4, record->size - 4};
     return 1;
 }
 
@@ -288,8 +288,8 @@ StyxRpcStatus styxrpc_channel_reply(const StyxRpcChannelGrant *grants, size_t gr
     {
         return STYXRPC_INVALID;
     }
-    int receive = selected && selected != 255 && operation->guards[selected - 1].receive;
-    if (receive ? !element_valid(grant_shape(grants, grant_count, operation->guards[selected - 1].key), typed,
+    int recv = selected && selected != 255 && operation->guards[selected - 1].recv;
+    if (recv ? !element_valid(grant_shape(grants, grant_count, operation->guards[selected - 1].key), typed,
         value, size, NULL, operation->policy) : size != 0)
     {
         return STYXRPC_INVALID;
@@ -305,7 +305,7 @@ StyxRpcStatus styxrpc_channel_reply(const StyxRpcChannelGrant *grants, size_t gr
             STYXRPC_OK : STYXRPC_INVALID;
     }
     int64_t integer = 0;
-    if (receive && !integer_value(value, size, &integer))
+    if (recv && !integer_value(value, size, &integer))
     {
         return STYXRPC_INVALID;
     }
@@ -341,7 +341,7 @@ static StyxRpcStatus scalar_result(const StyxRpcSelection *operation, const void
         return STYXRPC_INVALID;
     }
     result->selected = index;
-    if (index && operation->guards[index - 1].receive)
+    if (index && operation->guards[index - 1].recv)
     {
         result->integer = bits <= INT32_MAX ? (int32_t)bits : -1 - (int32_t)(UINT32_MAX - bits);
     }
@@ -372,7 +372,7 @@ static StyxRpcStatus typed_result(const StyxRpcChannelGrant *grants, size_t gran
         return STYXRPC_INVALID;
     }
     result->selected = index;
-    if (!index || !operation->guards[index - 1].receive)
+    if (!index || !operation->guards[index - 1].recv)
     {
         return record.size == 1 ? STYXRPC_OK : STYXRPC_INVALID;
     }

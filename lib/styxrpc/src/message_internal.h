@@ -12,7 +12,7 @@
 typedef struct MessageRegistration
 {
     FVM_SBinding binding;         /* Copied type name, version and optional send tag. */
-    StyxRpcMessageHandler receive; /* Handler for incoming records of this schema. */
+    StyxRpcMessageHandler recv; /* Handler for incoming records of this schema. */
     void *context;                /* Borrowed handler state. */
 } MessageRegistration;
 

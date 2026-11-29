@@ -59,10 +59,10 @@ unsigned orderedterminalcalls(void)
 /* EN/RU: Refuse notification setup without adopting state; constructor must perform its normal rollback.
  * Отказать подписке без принятия state; конструктор должен выполнить обычный rollback.
  */
-DVM_CancelTap *__wrap_styxorderedwatch(StyxOrdered *peer, void (*receive)(void *), void *state, void (*release)(void *))
+DVM_CancelTap *__wrap_styxorderedwatch(StyxOrdered *peer, void (*recv)(void *), void *state, void (*release)(void *))
 {
     (void)peer;
-    (void)receive;
+    (void)recv;
     (void)state;
     (void)release;
     return NULL;
@@ -75,10 +75,10 @@ DVM_CancelTap *__wrap_styxorderedwatch(StyxOrdered *peer, void (*receive)(void *
 /* EN/RU: Refuse lower-control watch without adopting state; broker rollback must release its partial owner.
  * Отказать нижней подписке без принятия state; rollback брокера освобождает частично созданный owner.
  */
-DVM_CancelTap *__wrap_styxbidircontrolwatch(StyxBidirControl *control, void (*receive)(void *), void *state, void (*release)(void *))
+DVM_CancelTap *__wrap_styxbidircontrolwatch(StyxBidirControl *control, void (*recv)(void *), void *state, void (*release)(void *))
 {
     (void)control;
-    (void)receive;
+    (void)recv;
     (void)state;
     (void)release;
     return NULL;
@@ -120,7 +120,7 @@ void orderedterminalarm(void)
 }
 
 #if ORDERED_TERMINAL_CASE == 9 || ORDERED_TERMINAL_CASE == 10
-static void (*saved_receive)(void *); /* Original callback retained beyond owner's disposal by fixture. */
+static void (*saved_recv)(void *); /* Original callback retained beyond owner's disposal by fixture. */
 static void (*saved_release)(void *); /* Original final state disposal. */
 static void *saved_state; /* Fixture-retained independent lifetime fence, never owner itself. */
 static int detached; /* Actual subscription final release occurred. */
@@ -156,10 +156,10 @@ extern DVM_CancelTap *__real_styxorderedwatch(StyxOrdered *, void (*)(void *), v
 /* EN/RU: Delay an actual UI-bridge retirement callback until its bridge has been freed.
  * Задержать настоящий callback UI-моста до освобождения его bridge.
  */
-DVM_CancelTap *__wrap_styxorderedwatch(StyxOrdered *peer, void (*receive)(void *), void *state, void (*release)(void *))
+DVM_CancelTap *__wrap_styxorderedwatch(StyxOrdered *peer, void (*recv)(void *), void *state, void (*release)(void *))
 {
     check(!saved_state);
-    saved_receive = receive;
+    saved_recv = recv;
     saved_release = release;
     saved_state = state;
     return __real_styxorderedwatch(peer, delay, state, retain);
@@ -176,10 +176,10 @@ extern DVM_CancelTap *__real_styxbidircontrolwatch(StyxBidirControl *, void (*)(
 /* EN/RU: Delay lower-control callback until ordered peer/engine/control have all retired.
  * Задержать callback нижнего control до завершения peer/engine/control.
  */
-DVM_CancelTap *__wrap_styxbidircontrolwatch(StyxBidirControl *control, void (*receive)(void *), void *state, void (*release)(void *))
+DVM_CancelTap *__wrap_styxbidircontrolwatch(StyxBidirControl *control, void (*recv)(void *), void *state, void (*release)(void *))
 {
     check(!saved_state);
-    saved_receive = receive;
+    saved_recv = recv;
     saved_release = release;
     saved_state = state;
     return __real_styxbidircontrolwatch(control, delay, state, retain);
@@ -194,8 +194,8 @@ DVM_CancelTap *__wrap_styxbidircontrolwatch(StyxBidirControl *control, void (*re
 void orderedterminallate(void)
 {
 #if ORDERED_TERMINAL_CASE == 9 || ORDERED_TERMINAL_CASE == 10
-    check(detached && saved_state && saved_receive && saved_release);
-    saved_receive(saved_state);
+    check(detached && saved_state && saved_recv && saved_release);
+    saved_recv(saved_state);
     saved_release(saved_state);
     saved_state = NULL;
 #else
@@ -214,13 +214,13 @@ static int released; /* Main observed actual physical retirement and permits joi
 /* EN/RU: Original native dispatcher, owner borrowed until join.
  * Исходный native-dispatcher, owner заимствован до join.
  */
-extern void *__real_orderedreceive(void *);
+extern void *__real_orderedrecv(void *);
 
 
 /* EN/RU: Hold dispatcher before it can see an input/terminal record; physical watch must still close UI channels.
  * Удерживать dispatcher до input/terminal-записей; physical watch всё равно обязан закрыть UI-каналы.
  */
-void *__wrap_orderedreceive(void *peer)
+void *__wrap_orderedrecv(void *peer)
 {
     pthread_mutex_lock(&gate);
     rx_entered = 1;
@@ -230,7 +230,7 @@ void *__wrap_orderedreceive(void *peer)
         pthread_cond_wait(&changed, &gate);
     }
     pthread_mutex_unlock(&gate);
-    return __real_orderedreceive(peer);
+    return __real_orderedrecv(peer);
 }
 
 

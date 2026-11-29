@@ -142,7 +142,7 @@ static void *reading(void *state)
             break;
         }
         offset += transfer.count;
-        if (monitor->input.receive && monitor->input.receive(monitor->input.state, bytes, transfer.count) != 1)
+        if (monitor->input.recv && monitor->input.recv(monitor->input.state, bytes, transfer.count) != 1)
         {
             reason = STYX_MOVIE_FAILED;
             break;

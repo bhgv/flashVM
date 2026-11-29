@@ -71,13 +71,13 @@ int main(void)
             "fill actual transport");
     require(dvm_broker_tick(broker, 1) == DVM_BROKER_OK && dvm_broker_flash_step(pump) == FVM_NOT_FOUND,
             "full output never blocks or loses the pending deviation");
-    require(fvm_channel_receive_owned(output, &value, 0) == FVM_OK, "drain occupied output");
+    require(fvm_channel_recv_owned(output, &value, 0) == FVM_OK, "drain occupied output");
     fvm_channel_message_release(&value);
     fvm_channel_close(output);
     require(dvm_broker_flash_step(pump) == FVM_ERROR, "closed output retains pending frame");
     require(dvm_broker_flash_rebind(pump, rebound) == FVM_OK && dvm_broker_flash_step(pump) == FVM_OK,
             "rebind delivers the same pending deviation");
-    require(fvm_channel_receive_owned(rebound, &value, 0) == FVM_OK, "receive actual owned bytes");
+    require(fvm_channel_recv_owned(rebound, &value, 0) == FVM_OK, "receive actual owned bytes");
     require(dvm_broker_decode(value.string, fvm_value_string_size(&value), &event) == DVM_BROKER_OK &&
                 event.kind == DVM_BROKER_SLOW && event.origin.column == 17,
             "decode exact source from copied transport");

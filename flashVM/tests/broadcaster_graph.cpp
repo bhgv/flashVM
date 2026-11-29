@@ -19,7 +19,7 @@ static FVM_Value value(FVM_Object *o)
 }
 
 
-static FVM_Result receive(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_Value *args, FVM_Value *out, void *)
+static FVM_Result recv(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_Value *args, FVM_Value *out, void *)
 {
     if (!(n == 1 && args[0].number == 91))
     {
@@ -51,12 +51,12 @@ int main()
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_serialization_register_callback(a, "test.broadcaster.receive", receive) == FVM_OK))
+    if (!(fvm_serialization_register_callback(a, "test.broadcaster.recv", recv) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_serialization_register_callback(b, "test.broadcaster.receive", receive) == FVM_OK))
+    if (!(fvm_serialization_register_callback(b, "test.broadcaster.recv", recv) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -88,7 +88,7 @@ int main()
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_object_define_method_rooted(a, listener, "onValue", receive, 0, 0) == FVM_OK))
+    if (!(fvm_object_define_method_rooted(a, listener, "onValue", recv, 0, 0) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);

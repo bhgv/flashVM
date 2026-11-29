@@ -10,22 +10,22 @@ The [DisVM fixture](../../lib/styxrpc/tests/flashvm/channel_owner.b) exports `ne
 
 ```actionscript
 var inbox = nestedRPC(41);
-var batch = inbox.receive();
+var batch = inbox.recv();
 var first = batch[0];
-var number = first.receive();
+var number = first.recv();
 inbox.send(batch);
 inbox.close();
 first.send(42);
 first.close();
 ```
 
-The fixture puts the same channel into the first two array positions. Both positions give the same AS object, and repeated deliveries reuse that object while it is live. The initial value on that channel is 41. Nil channel positions decode as `null`. An empty `tryReceive()` returns `undefined`.
+The fixture puts the same channel into the first two array positions. Both positions give the same AS object, and repeated deliveries reuse that object while it is live. The initial value on that channel is 41. Nil channel positions decode as `null`. An empty `tryRecv()` returns `undefined`.
 
 Sending the array back uses the admitted keys on the original bus. A channel object taken from another call is rejected before the operation is sent. The module token and issuing fid remain live while any admitted result wrapper is open. Closing the containing channel leaves a received child usable. Closing the child closes every AS reference to that same wrapper.
 
 ## Use a nested argument in a FlashVM callback
 
-Mount the [FlashVM handler module](../../lib/styxrpc/tests/flashvm/channel_incoming.b) from DisVM and lend a buffered channel with the matching element type. The same `receive()` and `send()` methods work in the handler. The transport checks the received message and admits current-bus keys under the original reverse PID. FlashVM closes every borrowed wrapper at callback exit, including children obtained from later messages. Confirmed sends and receives remain visible in DisVM.
+Mount the [FlashVM handler module](../../lib/styxrpc/tests/flashvm/channel_incoming.b) from DisVM and lend a buffered channel with the matching element type. The same `recv()` and `send()` methods work in the handler. The transport checks the received message and admits current-bus keys under the original reverse PID. FlashVM closes every borrowed wrapper at callback exit, including children obtained from later messages. Confirmed sends and receives remain visible in DisVM.
 
 The bridge tracks up to eight distinct keys in one call or lease. This includes the containing channel and any keys discovered in messages. ActionScript supports same-bus round trips for Dis-owned channels. [Host-bound delegation](STYX_RPC_CHANNEL_DELEGATION.md) handles separate reverse PIDs and admitted module tokens. The C SDK exposes the [explicit route policy](../../lib/styxrpc/reference/channel_read_routed.md) for C applications that manage those addresses.
 
@@ -62,8 +62,8 @@ var direct = newRpcChannel("i", 1);
 item.trySend(41);
 batch.trySend([item, item, null, direct]);
 var original = nested(batch, direct, 0);
-var again = batch.tryReceive();
-var updated = again[0].tryReceive();
+var again = batch.tryRecv();
+var updated = again[0].tryRecv();
 ```
 
 The fixture returns 41 and enqueues a reply with the same channels. The first two slots share `item`, the fourth is `direct`, and `updated` is 42. The FIFO holds child objects through GC while the message is queued. Each call borrows the direct queues and the open descendants reachable from their queued messages, up to eight distinct queues in total. The SDK gives each queue a fresh scope key and uses the same key whether it appears directly or inside a message. A closed or mismatched child or an oversized graph prevents publication.

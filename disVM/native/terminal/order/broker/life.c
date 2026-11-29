@@ -148,7 +148,7 @@ StyxOrdered *styxbidirordered(StyxBidirControl *control, unsigned limit, unsigne
             }
         }
     }
-    if (valid && !pthread_create(peer->workers, NULL, orderedreceive, peer))
+    if (valid && !pthread_create(peer->workers, NULL, orderedrecv, peer))
     {
         peer->started = 1;
         if (!pthread_create(peer->workers + 1, NULL, orderedtransmit, peer))

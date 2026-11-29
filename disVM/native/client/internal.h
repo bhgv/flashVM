@@ -26,7 +26,7 @@ struct StyxClient
     pthread_mutex_t lock; /* Protects refs/fids/reply copying; legacy RPC stays serialized. */
     StyxTransport transport; /* Legacy adopted stream; unused with native fd owner. */
     uchar *send; /* Owned bounded outgoing frame. */
-    uchar *receive; /* Owned bounded incoming frame, decoded pointers borrow it. */
+    uchar *recv; /* Owned bounded incoming frame, decoded pointers borrow it. */
     unsigned msize; /* Negotiated complete-message bound. */
     u32int lastfid; /* Monotonic remote fid allocator; never wraps/reuses. */
     size_t references; /* Owner plus separately owned fids. */

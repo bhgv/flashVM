@@ -33,9 +33,9 @@ extern DVM_CancelTap *__real_dvm_cancel_subscribe(DVM_Cancel *, void (*)(void *)
 /* EN/RU: Signal successful subscription before the sender can block on the control mutex.
  * Сообщить об успешной подписке до блокировки sender на control mutex.
  */
-DVM_CancelTap *__wrap_dvm_cancel_subscribe(DVM_Cancel *source, void (*receive)(void *), void *state, void (*release)(void *))
+DVM_CancelTap *__wrap_dvm_cancel_subscribe(DVM_Cancel *source, void (*recv)(void *), void *state, void (*release)(void *))
 {
-    DVM_CancelTap *tap = __real_dvm_cancel_subscribe(source, receive, state, release); /* Original ownership semantics. */
+    DVM_CancelTap *tap = __real_dvm_cancel_subscribe(source, recv, state, release); /* Original ownership semantics. */
     pthread_mutex_lock(&gate);
     subscribed = tap != NULL;
     pthread_cond_broadcast(&changed);

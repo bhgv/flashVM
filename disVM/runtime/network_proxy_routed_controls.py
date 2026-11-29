@@ -4,7 +4,7 @@
 import struct
 
 from network_proxy_fixture import Guest, compile_one, connected_tcp
-from network_proxy_faults import frame, receive
+from network_proxy_faults import frame, recv
 from relink_private import relink
 
 
@@ -66,7 +66,7 @@ def capacity(runtime, root, work, compiler, include):
         struct.pack_into(">Q", hello, 16, 33333)
         peer.sendall(hello)
         for expected in (1, 5):
-            request = bytearray(receive(peer))
+            request = bytearray(recv(peer))
             if struct.unpack_from(">Q", request, 40)[0] != expected:
                 raise RuntimeError("routed reserve refusal emitted callback bytes")
             request[5] = 3

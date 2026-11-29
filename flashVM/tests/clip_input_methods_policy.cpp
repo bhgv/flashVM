@@ -14,7 +14,7 @@ struct Policy
 
 
 /* Native host clips receive global input independently of visibility and playback. */
-static FVM_Result receive(FVM_Context *c, FVM_Object *, unsigned count, const FVM_Value *, FVM_Value *out, void *raw)
+static FVM_Result recv(FVM_Context *c, FVM_Object *, unsigned count, const FVM_Value *, FVM_Value *out, void *raw)
 {
     Policy *policy = static_cast<Policy *>(raw);
     if (!(!count && c->clip_input_dispatching))
@@ -86,7 +86,7 @@ int main()
             }
         }
         Policy policy = {0, 0, 0};
-        if (!(fvm_function_create_native(c, receive, &policy, 0, &policy.function) == FVM_OK))
+        if (!(fvm_function_create_native(c, recv, &policy, 0, &policy.function) == FVM_OK))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
@@ -94,7 +94,7 @@ int main()
         if (!(fvm_object_define_method_rooted(c,
                                               root,
                                               loaded ? "__resolve" : "onMouseMove",
-                                              loaded ? resolve : receive,
+                                              loaded ? resolve : recv,
                                               &policy,
                                               policy.function) == FVM_OK))
         {

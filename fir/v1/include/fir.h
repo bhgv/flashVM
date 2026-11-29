@@ -107,7 +107,7 @@ typedef enum
     O_ASADD,
     O_NUMBER,
     O_CHANNEL,
-    O_RECEIVE,
+    O_RECV,
     O_TRACE,
     O_SEND,
     O_CLOSE,

@@ -47,20 +47,20 @@ static void mapped_channel_send_case(void)
     REG *registers = dvm_native_registers();
     REG saved = *registers;
     Channel *channel = H;
-    int receive = 0;
+    int recv = 0;
     void *pointer;
     WORD scalar;
     channel = dvm_runtime_channel_new(&channel, record, 1, movtmp, 0);
     registers->s = &source;
     registers->d = &channel;
-    check(!kprotect(direct_channel_transfer, &receive) && channel->size == 0,
+    check(!kprotect(direct_channel_transfer, &recv) && channel->size == 0,
         "refused mapped send does not publish occupancy");
     memmove(&pointer, channel->buf->data, sizeof(pointer));
     check(pointer == H, "refused mapped send preserves empty slot");
     source.pointer = H;
     registers->s = &source;
     registers->d = &channel;
-    check(kprotect(direct_channel_transfer, &receive) && channel->size == 1,
+    check(kprotect(direct_channel_transfer, &recv) && channel->size == 1,
         "successful mapped send publishes occupancy");
     memmove(&scalar, channel->buf->data + sizeof(pointer), sizeof(scalar));
     check(scalar == 73, "published mapped slot contains the complete payload");
@@ -71,7 +71,7 @@ static void mapped_channel_send_case(void)
 
 
 /* Check both sides of the ownership commit through the actual SEND/RECV. */
-static void mapped_channel_receive_case(void)
+static void mapped_channel_recv_case(void)
 {
     struct {
         void *pointer;
@@ -80,7 +80,7 @@ static void mapped_channel_receive_case(void)
     REG *registers = dvm_native_registers();
     REG saved = *registers;
     Channel *channel = H;
-    int receive = 0;
+    int recv = 0;
     void *incoming;
     void *slot;
     channel = dvm_runtime_channel_new(&channel, record, 1, movtmp, 0);
@@ -88,14 +88,14 @@ static void mapped_channel_receive_case(void)
     incoming = source.pointer;
     registers->s = &source;
     registers->d = &channel;
-    check(kprotect(direct_channel_transfer, &receive) && channel->size == 1,
+    check(kprotect(direct_channel_transfer, &recv) && channel->size == 1,
         "seed mapped ring with an owned reference");
     destroy(source.pointer);
     source.pointer = H;
-    receive = 1;
+    recv = 1;
     registers->s = &channel;
     registers->d = &output;
-    check(!kprotect(direct_channel_transfer, &receive) && channel->size == 1 &&
+    check(!kprotect(direct_channel_transfer, &recv) && channel->size == 1 &&
         !output.pointer && output.scalar == 31, "failed mapped read preserves occupancy");
     memmove(&slot, channel->buf->data, sizeof(slot));
     check(slot == incoming, "failed mapped read retains source ownership");
@@ -105,7 +105,7 @@ static void mapped_channel_receive_case(void)
     refill_release_failure = output.pointer;
     registers->s = &channel;
     registers->d = &output;
-    check(!kprotect(direct_channel_transfer, &receive) && !refill_release_failure &&
+    check(!kprotect(direct_channel_transfer, &recv) && !refill_release_failure &&
         strstr(getup()->env->errstr, "fixture channel release failure") &&
         channel->size == 0 && output.pointer == incoming && output.scalar == 83,
         "committed mapped read publishes despite displaced-owner error");
@@ -142,12 +142,12 @@ static void buffer_owner_case(void)
     REG saved = *registers;
     Channel *channel = H;
     WORD value = 53;
-    int receive = 0;
+    int recv = 0;
     channel = dvm_runtime_channel_new(&channel, &Tword, 1, drop_buffer_owner, 0);
     buffer_owner_slot = &channel;
     registers->s = &value;
     registers->d = &channel;
-    check(kprotect(direct_channel_transfer, &receive) && channel == H,
+    check(kprotect(direct_channel_transfer, &recv) && channel == H,
         "send completes after application owner disappears");
     buffer_owner_slot = NULL;
     *registers = saved;
@@ -215,7 +215,7 @@ static void buffer_wait_case(void)
 {
     REG *registers = dvm_native_registers();
     REG saved = *registers;
-    int receive = 0;
+    int recv = 0;
     int fail;
     for (fail = 0; fail <= 1; fail++)
     {
@@ -228,7 +228,7 @@ static void buffer_wait_case(void)
         buffer_wait_probe = &probe;
         registers->s = &value;
         registers->d = &probe.channel;
-        check(kprotect(direct_channel_transfer, &receive) == !fail, "buffer mover outcome");
+        check(kprotect(direct_channel_transfer, &recv) == !fail, "buffer mover outcome");
         check(!pthread_join(probe.thread, NULL) && probe.result &&
             probe.channel->size == !fail, "native waiter wakes after reservation exits");
         pthread_barrier_destroy(&probe.parked);

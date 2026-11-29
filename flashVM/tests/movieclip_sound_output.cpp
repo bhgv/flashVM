@@ -41,7 +41,7 @@ static void output_timeline(FVM_ExecutionMode mode)
     Delivery delivery;
     delivery.source = &swf;
     delivery.mixer = conversion_fixture::create(48000, 2);
-    if (!(fvm_movieclip_set_sound_callback(context, receive, &delivery) == FVM_OK))
+    if (!(fvm_movieclip_set_sound_callback(context, recv, &delivery) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);

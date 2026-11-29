@@ -110,7 +110,7 @@ StyxBidirUIBridge *uibridgecreate(StyxBidirRoute *route, StyxOrdered *ordered, u
         styxbidiruibridgefree(bridge);
         return NULL;
     }
-    if (pthread_create(&bridge->workers[0], NULL, uibridgereceive, bridge))
+    if (pthread_create(&bridge->workers[0], NULL, uibridgerecv, bridge))
     {
         styxbidiruibridgefree(bridge);
         return NULL;

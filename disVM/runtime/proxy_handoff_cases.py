@@ -5,7 +5,7 @@ import socket
 import threading
 
 from network_proxy_fixture import Guest, connected_tcp, compile_one
-from network_proxy_faults import frame, receive, handles, scalar
+from network_proxy_faults import frame, recv, handles, scalar
 from disconnect_waiter_cases import negative
 
 
@@ -89,12 +89,12 @@ def variant(source, role, omitted):
 # Наблюдать actual source wire order и передавать все records до Stop; не владеть VM.
 def relay(server, client, operations, errors):
     try:
-        client.sendall(receive(server))
+        client.sendall(recv(server))
         while True:
-            record = receive(client)
+            record = recv(client)
             operations.append(scalar(record, 40))
             server.sendall(record)
-            client.sendall(receive(server))
+            client.sendall(recv(server))
             if operations[-1] == 5:
                 return
     except Exception as error:
@@ -177,7 +177,7 @@ def owner(runtime, work, mode, locked, tag, role, omitted):
     guest = Guest(runtime, work, "handoff-owner-server", mode, locked, child, tag)
     child.close()
     try:
-        variable, function = handles(receive(peer))
+        variable, function = handles(recv(peer))
         operation = 2 if role == "owner" else (7 if role == "variable" else 8)
         record = (
             frame(2, 1, operation, value=999, target=variable)

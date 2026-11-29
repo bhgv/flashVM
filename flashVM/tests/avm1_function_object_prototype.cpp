@@ -171,7 +171,7 @@ int main()
             }
             value.object = fn;
             if (!(fvm_channel_send_value(c, channel, &value, 0) == FVM_OK &&
-                  fvm_channel_receive_value(other, channel, &out, 0) == FVM_OK))
+                  fvm_channel_recv_value(other, channel, &out, 0) == FVM_OK))
             {
                 fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                 exit(EXIT_FAILURE);

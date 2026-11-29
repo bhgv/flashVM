@@ -114,7 +114,7 @@ namespace_event(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_Value *a
 
 
 /* Record state and test retained-stage append/error/reentry behavior. */
-static FVM_Result receive(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_Value *a, FVM_Value *out, void *raw)
+static FVM_Result recv(FVM_Context *c, FVM_Object *self, unsigned n, const FVM_Value *a, FVM_Value *out, void *raw)
 {
     struct Trace *t = (struct Trace *)raw;
     unsigned i = t->count++;
@@ -262,7 +262,7 @@ int main(void)
             exit(EXIT_FAILURE);
         }
     }
-    if (!(fvm_register_function(c, "clipInput", receive, &t) == FVM_OK))
+    if (!(fvm_register_function(c, "clipInput", recv, &t) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);

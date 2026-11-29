@@ -13,8 +13,8 @@ Terminal: module
     Session: adt
     {
         root: ref Vfsexport->Root; # Grant for additional named channels, retained independently of mounts.
-        receive: ref Sys->FD; # Bytes from FlashVM to the executing module.
-        send: ref Sys->FD; # Bytes from the module to FlashVM; may alias receive for duplex.
+        recv: ref Sys->FD; # Bytes from FlashVM to the executing module.
+        send: ref Sys->FD; # Bytes from the module to FlashVM; may alias recv for duplex.
         movie: ref Vfsexport->Root; # Separate read-only job-VFS acquisition service; nil for explicit connect.
     };
 
@@ -29,9 +29,9 @@ Terminal: module
     current: fn(): ref Session;
 
 
-    # EN/RU: Open duplex same-name or receive/send pair on explicit grant; owned session/nil.
+    # EN/RU: Open duplex same-name or recv/send pair on explicit grant; owned session/nil.
     # Открыть duplex либо pair на grant; owned session/nil, без mount/create/truncate/fallback.
-    connect: fn(root: ref Vfsexport->Root, receive, send: string): ref Session;
+    connect: fn(root: ref Vfsexport->Root, recv, send: string): ref Session;
 
 
     # EN/RU: Open additional live channel with Sys OREAD/OWRITE/ORDWR; owned FD/nil.

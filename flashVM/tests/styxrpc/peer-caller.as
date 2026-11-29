@@ -58,9 +58,9 @@ function onEnterFrame() {
     }
     if (peerReady) {
         if (!peerDone) {
-            peerReceived = peerMessages.pump(_root);
-            if (peerReceivedFrame) {
-                if (peerReceivedCredit) {
+            peerRead = peerMessages.pump(_root);
+            if (peerRecvFrame) {
+                if (peerRecvCredit) {
                     peerResultText = "[" + peerResult + "," + peerReal + "," + peerGraph + "," + peerAutoGraph + "," + peerOldCall + "," + peerQueued + "," + peerBefore + "," + peerReadBack + "," + peerRemoteAfter + "]";
                     if (!peerHiddenText.indexOf("1,")) {
                         if (!peerResultText.indexOf("[12,12.5,14.5,15.5,8,0,41,77,77]")) {

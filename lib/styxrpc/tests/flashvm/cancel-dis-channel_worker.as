@@ -3,7 +3,7 @@
 // RU: Войти в блокирующую операцию возвращённого канала после выгрузки прокси.
 
 
-// EN: Wait in recv on an empty FIFO, send on a full FIFO or select one empty receive.
+// EN: Wait in recv on an empty FIFO, send on a full FIFO or select one empty recv.
 // RU: Ждать recv на пустой, send на полной очереди или select с пустой ветвью приёма.
 asinc function parkDisChannel(mode) {
     var source = vfs.open("/queues.dis");

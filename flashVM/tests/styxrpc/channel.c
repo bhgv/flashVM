@@ -42,7 +42,7 @@ static int number(FVM_Context *context, const FVM_Value *channel, const char *me
 static int idle(FVM_Context *context, const FVM_Value *channel)
 {
     FVM_Value value;
-    return fvm_object_call(context, channel->object, "tryReceive", 0, NULL, &value) == FVM_OK &&
+    return fvm_object_call(context, channel->object, "tryRecv", 0, NULL, &value) == FVM_OK &&
         value.type == FVM_VALUE_UNDEFINED;
 }
 
@@ -52,7 +52,7 @@ static int idle(FVM_Context *context, const FVM_Value *channel)
 static int text(FVM_Context *context, const FVM_Value *channel, const char *expected, size_t size)
 {
     FVM_Value value;
-    return fvm_object_call(context, channel->object, "receive", 0, NULL, &value) == FVM_OK &&
+    return fvm_object_call(context, channel->object, "recv", 0, NULL, &value) == FVM_OK &&
         value.type == FVM_VALUE_STRING && fvm_value_string_size(&value) == size &&
         !memcmp(value.string, expected, size);
 }
@@ -63,7 +63,7 @@ static int text(FVM_Context *context, const FVM_Value *channel, const char *expe
 static int closed(FVM_Context *context, const FVM_Value *channel)
 {
     FVM_Value error;
-    return fvm_object_call(context, channel->object, "receive", 0, NULL, &error) == FVM_EXCEPTION &&
+    return fvm_object_call(context, channel->object, "recv", 0, NULL, &error) == FVM_EXCEPTION &&
         fvm_exception_get(context, &error) == FVM_OK && error.type == FVM_VALUE_STRING &&
         !strcmp(error.string, "Styx RPC channel is closed") && fvm_exception_clear(context) == FVM_OK;
 }
@@ -161,7 +161,7 @@ static int alternatives(FVM_Context *context, const FVM_Value *left, const FVM_V
     ports[1] = *right;
     operands[1] = &replacement;
     return test_channel_select(context, left, "trySelect", 2, ports, operands, &branch, &out) == FVM_OK &&
-        branch == 2 && out.type == FVM_VALUE_UNDEFINED && number(context, left, "receive", -7) &&
+        branch == 2 && out.type == FVM_VALUE_UNDEFINED && number(context, left, "recv", -7) &&
         idle(context, left) && text(context, right, counted, length) && idle(context, right);
 }
 
@@ -182,7 +182,7 @@ static int exercise(FVM_Context *context, FVM_GCRootScope *roots, const FVM_Valu
         left.object != alias.object || left.object == second.object || left.object == right.object ||
         fvm_gc_collect(context, &reclaimed) != FVM_OK ||
         !alternatives(context, &left, &right, &second, counted, sizeof(counted)) || !idle(context, &alias) ||
-        !number(context, &second, "receive", 91))
+        !number(context, &second, "recv", 91))
     {
         return 0;
     }
@@ -191,7 +191,7 @@ static int exercise(FVM_Context *context, FVM_GCRootScope *roots, const FVM_Valu
         reply.type == FVM_VALUE_BOOLEAN && reply.boolean &&
         fvm_object_call(context, left.object, "trySend", 1, &value, &reply) == FVM_OK &&
         reply.type == FVM_VALUE_BOOLEAN && !reply.boolean &&
-        number(context, &alias, "receive", -7) &&
+        number(context, &alias, "recv", -7) &&
         fvm_object_call(context, left.object, "close", 0, NULL, &reply) == FVM_OK && closed(context, &alias) &&
         idle(context, &right) &&
         fvm_value_string_bytes(&value, counted, sizeof(counted)) == FVM_OK &&
@@ -221,7 +221,7 @@ int test_channel_nested_message(FVM_Context *context, FVM_GCRootScope *roots,
     const FVM_Value *outer, FVM_Value *message, FVM_Value *child)
 {
     return outer->type == FVM_VALUE_OBJECT &&
-        fvm_object_call(context, outer->object, "receive", 0, NULL, message) == FVM_OK &&
+        fvm_object_call(context, outer->object, "recv", 0, NULL, message) == FVM_OK &&
         nested_fields(context, roots, message, child);
 }
 
@@ -255,7 +255,7 @@ static int recollect(FVM_Context *context, FVM_GCRootScope *roots, const FVM_Val
     fvm_gc_roots_end(small);
     return ok && fvm_gc_collect(context, &reclaimed) == FVM_OK &&
         test_channel_nested_message(context, roots, outer, &batch, &child) &&
-        number(context, &child, "receive", 123);
+        number(context, &child, "recv", 123);
 }
 
 
@@ -287,8 +287,8 @@ static int nested(FVM_Context *context, FVM_GCRootScope *roots, StyxRpcManagedTa
         reply.type == FVM_VALUE_BOOLEAN && reply.boolean &&
         test_channel_nested_message(context, roots, &outer, &reply, &again) && again.object == inner.object &&
         fvm_object_call(context, outer.object, "close", 0, NULL, &reply) == FVM_OK &&
-        fvm_gc_collect(context, &reclaimed) == FVM_OK && number(context, &inner, "receive", 123) &&
-        number(context, &sibling, "receive", 123) &&
+        fvm_gc_collect(context, &reclaimed) == FVM_OK && number(context, &inner, "recv", 123) &&
+        number(context, &sibling, "recv", 123) &&
         fvm_object_call(context, inner.object, "close", 0, NULL, &reply) == FVM_OK && closed(context, &again) &&
         call(context, 1, &value, &dropped) == FVM_OK && fvm_gc_roots_add(roots, &dropped) == FVM_OK &&
         recollect(context, roots, &dropped);
@@ -320,17 +320,17 @@ static int retained_lease(const StyxRpcManagedTarget *target)
         return 0;
     }
     const StyxRpcChannelRoute *route = styxrpc_channel_lease_route(opened.lease, 0);
-    StyxRpcSelection receive = {.count = 1, .guards = {{0, 1, NULL, 0}}};
+    StyxRpcSelection recv = {.count = 1, .guards = {{0, 1, NULL, 0}}};
     StyxRpcSelection send = {.count = 1, .guards = {{0, 0, encoded, 0}}};
     StyxRpcChannelResult result = {0};
     double deadline;
     if (route)
     {
-        receive.guards[0].key = route->channel.key;
+        recv.guards[0].key = route->channel.key;
         send.guards[0].key = route->channel.key;
     }
     int ok = route && !strcmp(route->channel.shape, "(i)") &&
-        styxrpc_channel_lease_exchange_until(opened.lease, 0, &receive, CHANNEL_TEST_WAIT_MS, NULL, 0,
+        styxrpc_channel_lease_exchange_until(opened.lease, 0, &recv, CHANNEL_TEST_WAIT_MS, NULL, 0,
             request, sizeof(request), reply, sizeof(reply), &result, stop_operation, NULL) ==
             STYXRPC_CANCELLED && !result.selected &&
         styxrpc_value_integer(STYXRPC_VALUE_INT, 17, encoded, sizeof(encoded), &encoded_size) == STYXRPC_OK;
@@ -342,7 +342,7 @@ static int retained_lease(const StyxRpcManagedTarget *target)
         ok = styxrpc_channel_lease_exchange_until(opened.lease, 0, &send, CHANNEL_TEST_WAIT_MS, NULL, 0,
                 request, sizeof(request), reply, sizeof(reply), &result, stop_operation, &deadline) ==
                 STYXRPC_CANCELLED_UNCERTAIN && !result.selected &&
-            styxrpc_channel_lease_exchange(opened.lease, 0, &receive, CHANNEL_TEST_WAIT_MS, NULL, 0,
+            styxrpc_channel_lease_exchange(opened.lease, 0, &recv, CHANNEL_TEST_WAIT_MS, NULL, 0,
                 request, sizeof(request), reply, sizeof(reply), &result) == STYXRPC_OK && result.integer == 83;
     }
     result.selected = 0;
@@ -350,7 +350,7 @@ static int retained_lease(const StyxRpcManagedTarget *target)
     if (ok)
     {
         deadline += CHANNEL_TEST_STOP_MS;
-        ok = styxrpc_channel_lease_exchange_until(opened.lease, 0, &receive, CHANNEL_TEST_WAIT_MS, NULL, 0,
+        ok = styxrpc_channel_lease_exchange_until(opened.lease, 0, &recv, CHANNEL_TEST_WAIT_MS, NULL, 0,
             request, sizeof(request), reply, sizeof(reply), &result, stop_operation, &deadline) ==
             STYXRPC_CANCELLED_UNCERTAIN && !result.selected &&
             styxrpc_value_integer(STYXRPC_VALUE_INT, 29, encoded, sizeof(encoded), &encoded_size) == STYXRPC_OK;
@@ -360,7 +360,7 @@ static int retained_lease(const StyxRpcManagedTarget *target)
         send.guards[0].size = encoded_size;
         ok = styxrpc_channel_lease_exchange(opened.lease, 0, &send, CHANNEL_TEST_WAIT_MS, NULL, 0,
                 request, sizeof(request), reply, sizeof(reply), &result) == STYXRPC_OK &&
-            styxrpc_channel_lease_exchange(opened.lease, 0, &receive, CHANNEL_TEST_WAIT_MS, NULL, 0,
+            styxrpc_channel_lease_exchange(opened.lease, 0, &recv, CHANNEL_TEST_WAIT_MS, NULL, 0,
                 request, sizeof(request), reply, sizeof(reply), &result) == STYXRPC_OK && result.integer == 29;
     }
     styxrpc_channel_lease_release(opened.lease, 0);

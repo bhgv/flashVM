@@ -75,15 +75,15 @@ join/ret кэшируют декодированный объектный рез
 | `channel.create(capacity?)` | Создать обёртку; 0/по умолчанию — без ограничения |
 | `ch.send(value)` | Дождаться места, передать снимок графа, вернуть true |
 | `ch.trySend(value)` | True при отправке, false при полной открытой очереди |
-| `ch.receive()` | Дождаться сообщения, скопировать в VM получателя |
-| `ch.tryReceive()` | Undefined при пустой открытой очереди, иначе сообщение |
+| `ch.recv()` | Дождаться сообщения, скопировать в VM получателя |
+| `ch.tryRecv()` | Undefined при пустой открытой очереди, иначе сообщение |
 | `ch.ready()`, `ch.pending()` | Моментальный снимок готовности/размера |
 | `ch.capacity(n)` | Изменить ёмкость, сохранить уже поставленные сообщения |
 | `ch.close()` | Разбудить ожидающих; запретить отправку, разрешить чтение остатка |
 
 Пустой закрытый канал и отправка в закрытый возвращают [FVM_ERROR](../include/flashvm/flashvm.h#L45). При нескольких
 потребителях ready не гарантирует немедленный receive. Undefined-сообщение и
-пустой tryReceive выглядят одинаково; для различения использовать объект-конверт.
+пустой tryRecv выглядят одинаково; для различения использовать объект-конверт.
 
 `fvm_extensions_wrap_channel(context, handle, &object)` удерживает нативный канал
 и предоставляет обёртку для embedding. Глобальная ссылка или pin удерживает её;
@@ -92,7 +92,7 @@ GC снимает её ссылку на канал. Последний нати
 
 ## Передача графов через C API
 
-`flashvm/transfer.h`: [fvm_channel_send_value](../include/flashvm/transfer.h#L24) / [fvm_channel_receive_value](../include/flashvm/transfer.h#L29).
+`flashvm/transfer.h`: [fvm_channel_send_value](../include/flashvm/transfer.h#L24) / [fvm_channel_recv_value](../include/flashvm/transfer.h#L29).
 Итеративно копируются именованные и индексированные свойства, прототипы и
 метатаблицы. Сохраняются циклы и повторные ссылки. После успешной отправки
 исходную VM можно собрать или уничтожить. Ограничения и поддержанные нативные кодеки описаны в
@@ -136,7 +136,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_channel_receive_value` | function | [include/flashvm/transfer.h:29](../include/flashvm/transfer.h#L29) |
+| `fvm_channel_recv_value` | function | [include/flashvm/transfer.h:29](../include/flashvm/transfer.h#L29) |
 | `fvm_channel_send_value` | function | [include/flashvm/transfer.h:24](../include/flashvm/transfer.h#L24) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_extensions_install` | function | [include/flashvm/extensions.h:19](../include/flashvm/extensions.h#L19) |

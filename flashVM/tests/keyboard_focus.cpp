@@ -18,7 +18,7 @@ struct Host
 };
 
 
-static FVM_Result receive(FVM_Context *c, FVM_Object *self, unsigned argc, const FVM_Value *, FVM_Value *out, void *raw)
+static FVM_Result recv(FVM_Context *c, FVM_Object *self, unsigned argc, const FVM_Value *, FVM_Value *out, void *raw)
 {
     Host *h = (Host *)raw;
     if (!(!argc && c->keyboard_dispatching && c->keyboard.down[FVM_KEY_LEFT]))
@@ -121,7 +121,7 @@ int main()
     FVM_Object *targets[] = {h.first, h.next, h.listener};
     for (unsigned i = 0; i < 3; ++i)
     {
-        if (!(fvm_object_define_method_rooted(c, targets[i], "onKeyDown", receive, &h, 0) == FVM_OK))
+        if (!(fvm_object_define_method_rooted(c, targets[i], "onKeyDown", recv, &h, 0) == FVM_OK))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);

@@ -182,7 +182,7 @@ static StyxRpcIoOutcome read_frame(StyxRpcVfsFile *file, const NamedWait *wait, 
 
 /* EN: Submit a zero-body receive or get request and fetch its reply.
  * RU: Отправить пустой запрос приёма или чтения ячейки и получить ответ. */
-static StyxRpcIoOutcome receive(StyxRpcVfsFile *file, unsigned operation, unsigned char **bytes, size_t *size,
+static StyxRpcIoOutcome recv(StyxRpcVfsFile *file, unsigned operation, unsigned char **bytes, size_t *size,
     const NamedWait *wait)
 {
     if (!file || !bytes || !size)
@@ -213,7 +213,7 @@ StyxRpcIoOutcome styxrpc_named_recv_until(StyxRpcVfsFile *file, unsigned char **
     StyxRpcNamedStop stop, void *state)
 {
     const NamedWait wait = {stop, state, 1};
-    return receive(file, STYXRPC_NAMED_READ, bytes, size, &wait);
+    return recv(file, STYXRPC_NAMED_READ, bytes, size, &wait);
 }
 
 
@@ -308,7 +308,7 @@ static StyxRpcIoOutcome read_cell(StyxRpcVfsFile *file, const NamedWait *wait, u
 {
     unsigned char *frame;
     size_t length;
-    StyxRpcIoOutcome status = receive(file, STYXRPC_CELL_GET, &frame, &length, wait);
+    StyxRpcIoOutcome status = recv(file, STYXRPC_CELL_GET, &frame, &length, wait);
     if (status != STYXRPC_IO_OK)
     {
         return status;

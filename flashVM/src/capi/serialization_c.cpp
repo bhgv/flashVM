@@ -2029,7 +2029,7 @@ void restore(FVM_Context *c, const Graph &g, FVM_Value *out)
             if (src.kind == FVM_GRAPH_REMOTE_FUNCTION || src.kind == FVM_GRAPH_REMOTE_CHANNEL ||
                 src.kind == FVM_GRAPH_REMOTE_MUTEX)
             {
-                o->resource_path = c->resource_receive_path;
+                o->resource_path = c->resource_recv_path;
             }
             objects.push_back(o);
         }

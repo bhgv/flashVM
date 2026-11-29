@@ -65,7 +65,7 @@ int controlio(StyxBidirControl *control, unsigned worker, unsigned long long off
 
 
 /* EN/RU: Native RX/TX entries; borrowed control retained through join. / Native workers, control до join. */
-void *controlreceive(void *control);
+void *controlrecv(void *control);
 
 
 /* EN/RU: Native TX entry; borrowed control, no foreign callbacks. / Native TX, без foreign callbacks. */

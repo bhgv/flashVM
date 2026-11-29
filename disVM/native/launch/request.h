@@ -37,7 +37,7 @@ DVM_LaunchTicket *styxlaunchrequest(StyxClient *terminal, const DVM_LaunchSpec *
  * Borrow explicit FlashVM names/offers до return; только granted terminal VFS. */
 typedef struct StyxTerminalPaths
 {
-    const char *receive; /* Borrowed canonical FlashVM-to-Dis control/data endpoint. */
+    const char *recv; /* Borrowed canonical FlashVM-to-Dis control/data endpoint. */
     const char *send; /* Borrowed canonical Dis-to-FlashVM control/data endpoint; may equal receive. */
     DVM_MovieOffer *offers; /* Optional borrowed native extra-channel announcement source. */
 } StyxTerminalPaths;

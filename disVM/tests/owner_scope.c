@@ -161,7 +161,7 @@ static void aliases(void *argument)
 
 /* Consume exclusively published envelope. Acceptance moves its owner without
  * retain; creator may already have closed its ledger. Last scope close frees. */
-static void receive(void *argument)
+static void recv(void *argument)
 {
     DVM_OwnerTransfer *transfer = argument;
     DVM_NativeContext *context = context_new();
@@ -287,7 +287,7 @@ int main(void)
         drop(message);
         check(dvm_owner_scope_export(&entry, &transfer), "handoff export");
         check(dvm_owner_scope_close(&scope), "sender closes before receiver");
-        threads[0] = fvm_port_thread_start(receive, &transfer);
+        threads[0] = fvm_port_thread_start(recv, &transfer);
         check(threads[0] != NULL, "receiver start");
         fvm_port_thread_join(threads[0]);
     }

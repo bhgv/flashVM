@@ -1,6 +1,6 @@
 # Unique-part receive windows
 
-[Русский](RECEIVE_WINDOWS.ru.md), [adaptation](CHANNEL_ADAPTATION.md),
+[Русский](RECV_WINDOWS.ru.md), [adaptation](CHANNEL_ADAPTATION.md),
 [media parts](MEDIA_SLOTS.md). `smeasure.h` turns explicit verified host arrivals
 into the existing compact tag-zero feedback schema. It is standalone C89, with
 no sockets, allocation, timer, VM roots or process-global state.

@@ -39,12 +39,12 @@ init()
     check(api->open(readonly, "tx", Sys->OWRITE) == nil && term->connect(readonly, "rx", "tx") == nil,
         "channel grant rights bypass");
     duplex := term->connect(root, "ctl", "ctl");
-    check(duplex != nil && duplex.receive == duplex.send && duplex.movie == nil && term->movies(duplex) == nil, "duplex opened twice");
+    check(duplex != nil && duplex.recv == duplex.send && duplex.movie == nil && term->movies(duplex) == nil, "duplex opened twice");
     check(sys->write(duplex.send, array of byte "x", 1) == 1, "duplex write");
     bytebuf := array[1] of byte;
-    check(sys->read(duplex.receive, bytebuf, 1) == 1 && string bytebuf == "x", "duplex read");
+    check(sys->read(duplex.recv, bytebuf, 1) == 1 && string bytebuf == "x", "duplex read");
     session := term->connect(root, "rx", "tx");
-    check(session != nil && session.receive != session.send, "paired channels");
+    check(session != nil && session.recv != session.send, "paired channels");
     app->init(session, "on-provider" :: nil);
     extra := term->open(session, "streams/17", Sys->ORDWR);
     check(extra != nil, "generic extra channel helper");

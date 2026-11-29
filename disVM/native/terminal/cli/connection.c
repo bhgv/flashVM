@@ -94,7 +94,7 @@ int unibuscli_connect(const UnibusCliConfig *config, UnibusCliLink *link)
     link->grant = styxmountproviderat(link->client, config->root, FVM_ACCESS_MASK); /* Consumes extra retained client reference. */
     DVM_TerminalChannels channels = {0}; /* Captured exact association, no ambient VFS fallback. */
     channels.provider = link->grant;
-    strcpy(channels.receive, config->receive);
+    strcpy(channels.recv, config->recv);
     strcpy(channels.send, config->send);
     StyxOrderedOptions options = {0}; /* Shared native attachment profile, independent of display and CLI parsing. */
     options.struct_size = sizeof(options);

@@ -128,10 +128,10 @@ static void publish(StyxRpcChannelFid *fid, size_t size)
 /* EN: Match two different fids atomically or fail both without transferring a value.
  * RU: Сопоставить разные fid атомарно либо отклонить оба без передачи значения. */
 static void pair(StyxRpcChannelQueue *queue, StyxRpcChannelFid *sender, unsigned send,
-    StyxRpcChannelFid *receiver, unsigned receive)
+    StyxRpcChannelFid *receiver, unsigned recv)
 {
     const StyxRpcGuard *guard = &sender->selection.guards[send];
-    size_t received = stage(receiver, receive + 1, queue, guard->value, guard->size);
+    size_t received = stage(receiver, recv + 1, queue, guard->value, guard->size);
     size_t sent = received ? stage(sender, send + 1, NULL, NULL, 0) : 0;
     if (!sent || !received)
     {
@@ -159,9 +159,9 @@ static int rendezvous(StyxRpcChannelScheduler *scheduler, StyxRpcChannelQueue *q
         for (size_t j = 0; j < peer->selection.count; ++j)
         {
             const StyxRpcGuard *other = &peer->selection.guards[j];
-            if (other->key == guard->key && other->receive != guard->receive)
+            if (other->key == guard->key && other->recv != guard->recv)
             {
-                if (guard->receive)
+                if (guard->recv)
                 {
                     pair(queue, peer, (unsigned)j, fid, index);
                 }
@@ -182,20 +182,20 @@ static int rendezvous(StyxRpcChannelScheduler *scheduler, StyxRpcChannelQueue *q
 static int buffered(StyxRpcChannelQueue *queue, StyxRpcChannelFid *fid, unsigned index)
 {
     const StyxRpcGuard *guard = &fid->selection.guards[index];
-    if (guard->receive ? !queue->count : queue->count == queue->capacity)
+    if (guard->recv ? !queue->count : queue->count == queue->capacity)
     {
         return 0;
     }
-    size_t position = guard->receive ? queue->head : (queue->head + queue->count) % queue->capacity;
+    size_t position = guard->recv ? queue->head : (queue->head + queue->count) % queue->capacity;
     unsigned char *storage = queue->bytes + position * queue->stride;
-    size_t ready = guard->receive ? stage(fid, index + 1, queue, storage, queue->sizes[position]) :
+    size_t ready = guard->recv ? stage(fid, index + 1, queue, storage, queue->sizes[position]) :
         guard->size <= queue->stride ? stage(fid, index + 1, NULL, NULL, 0) : 0;
     if (!ready)
     {
         publish(fid, stage(fid, 255, NULL, NULL, 0));
         return 1;
     }
-    if (guard->receive)
+    if (guard->recv)
     {
         queue->head = (queue->head + 1) % queue->capacity;
         queue->count--;

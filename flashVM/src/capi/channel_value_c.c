@@ -69,11 +69,11 @@ FVM_Result fvm_channel_value_send(const FVM_ChannelValue *value, const FVM_Value
 
 
 /* Receive channel value. */
-FVM_Result fvm_channel_value_receive(const FVM_ChannelValue *value, FVM_Value *message)
+FVM_Result fvm_channel_value_recv(const FVM_ChannelValue *value, FVM_Value *message)
 {
     if (!value || !value->channel)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    return fvm_channel_receive(value->channel, message);
+    return fvm_channel_recv(value->channel, message);
 }

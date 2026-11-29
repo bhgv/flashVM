@@ -130,9 +130,9 @@ FVM_API FVM_Result fvm_styxrpc_channel_handler_export(FVM_StyxRpcChannelHandlerE
 
 
 /* [GC:] EN: Publish a duplex reverse mailbox bound to a live result. Return its
- * script capability with tryReceive, trySend and close. Borrow reverse through close.
+ * script capability with tryRecv, trySend and close. Borrow reverse through close.
  * RU: Опубликовать двустороннюю встречную очередь для живого результата. Вернуть
- * объект со tryReceive, trySend и close. Заимствовать reverse до закрытия. */
+ * объект со tryRecv, trySend и close. Заимствовать reverse до закрытия. */
 FVM_API FVM_Result fvm_styxrpc_channel_mailbox(FVM_Context *context, const FVM_Value *anchor,
     const char *shape, unsigned slots, StyxRpcServer *reverse, FVM_Value *out);
 

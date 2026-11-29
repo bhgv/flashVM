@@ -39,7 +39,7 @@ const terminal = {
 
 
     // EN/RU: Deliver one routed frame, never a batch. / Выдать один frame, не batch.
-    tryReceiveFrame()
+    tryRecvFrame()
     {
         return incoming.shift();
     }
@@ -54,10 +54,10 @@ full = false;
 check(codec.trySend(request) === true && sent.length === 1, "UI request not accepted exactly once");
 incoming.push(sent[0]);
 incoming.push(sent[0]);
-const first = codec.tryReceive();
+const first = codec.tryRecv();
 check(first.id === 17 && first.text === request.text && incoming.length === 1, "first UI frame changed or batched");
-check(codec.tryReceive().first === -1 && incoming.length === 0, "second UI frame changed");
-check(codec.tryReceive() === undefined, "empty input fabricated a frame");
+check(codec.tryRecv().first === -1 && incoming.length === 0, "second UI frame changed");
+check(codec.tryRecv() === undefined, "empty input fabricated a frame");
 check(scope.makeIdeTerminalPresentation(terminal, {}) !== undefined, "existing presentation not attached");
 check(scope.makeIdeTerminalPresentation({bidir: false}, {}) === undefined, "ordinary presentation terminal admitted");
 console.log("PASS existing IDE codec on explicit bidir dispatcher: pressure, one-frame delivery, Unicode/NUL");

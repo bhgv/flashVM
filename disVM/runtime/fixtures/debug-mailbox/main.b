@@ -222,7 +222,7 @@ init()
     spawn target(ready, gate, ack);
     pid := <-ready;
     id := identity(pid);
-    waitstate(id, ctl->ReceiveActivity);
+    waitstate(id, ctl->RecvActivity);
     r := ref Reply(12345, 0, 0, big 0, big 0, big 0, big 0, 54321);
     if (Mode == 1) {
         (status, ticket) := ctl->residentrequest(id, big 77);

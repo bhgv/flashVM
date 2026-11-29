@@ -120,7 +120,7 @@ In a bidirectional launch, the Limbo program registers its
 `chan of array of byte` with `$Unibus.attach(input, output)` and disconnects
 them with `detach()`. The SWF receives `styxTerminal` with `bidir == true`.
 `trySendFrame(frame)` queues a single counted fvd1 string and returns true
-on acceptance. A false result permits a later attempt. `tryReceiveFrame()`
+on acceptance. A false result permits a later attempt. `tryRecvFrame()`
 returns the next string or undefined. A movie can poll these methods
 from `onEnterFrame`. Each direction has space for one frame. Consumption
 grants credit for the next frame.
@@ -129,7 +129,7 @@ Define a root method `onTerminalFrame()` and call
 `styxTerminal.enableNotifications()` to receive a turn after the player has
 copied an inbound frame. The player calls the method with no arguments between
 Styx dispatches while playback is running. Read the frame through
-`tryReceiveFrame()` to return credit. A frame left unread can trigger another
+`tryRecvFrame()` to return credit. A frame left unread can trigger another
 turn. The callback runs on the FlashVM owner alongside the movie clock.
 
 The [IDE terminal contract](../../ide/TERMINAL-BIDIR.md) shows how to pass

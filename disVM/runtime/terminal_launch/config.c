@@ -119,7 +119,7 @@ static int compatible_fds(const TerminalLaunchConfig *config)
     for (size_t i = 0; i < config->fd_count; i++)
     {
         const StyxLaunchFd *fd = &config->fds[i];
-        if (!strcmp(fd->node, config->request) || !strcmp(fd->node, config->paths.receive) ||
+        if (!strcmp(fd->node, config->request) || !strcmp(fd->node, config->paths.recv) ||
             !strcmp(fd->node, config->paths.send) || !strcmp(fd->node, config->code) ||
             (strcmp(config->dependency, "-") && !strcmp(fd->node, config->dependency)))
         {
@@ -170,7 +170,7 @@ static int compatible_inherited(const TerminalLaunchConfig *config)
             return 0;
         }
         const char *node = path + 1;
-        if (!strcmp(node, config->request) || !strcmp(node, config->paths.receive) ||
+        if (!strcmp(node, config->request) || !strcmp(node, config->paths.recv) ||
             !strcmp(node, config->paths.send) || !strcmp(node, config->code) ||
             !strcmp(node, config->dependency))
         {
@@ -225,7 +225,7 @@ int dvm_terminal_launch_config(int argc, char **argv, TerminalLaunchConfig *conf
         else if (!strcmp(argv[at], "--records") && at + 2 < argc && !(seen & 2) &&
             dvm_terminal_channel_paths_valid(argv[at + 1], argv[at + 2]))
         {
-            config->paths.receive = argv[at + 1];
+            config->paths.recv = argv[at + 1];
             config->paths.send = argv[at + 2];
             seen |= 2;
             at += 3;
@@ -261,7 +261,7 @@ int dvm_terminal_launch_config(int argc, char **argv, TerminalLaunchConfig *conf
             return 0;
         }
     }
-    if (at + 1 >= argc || !strcmp(config->request, config->paths.receive))
+    if (at + 1 >= argc || !strcmp(config->request, config->paths.recv))
     {
         return 0;
     }

@@ -204,7 +204,7 @@ static int open_batch(DVM_Provider *source, DVM_Provider *base, uint32_t from_ba
         FVM_FileInfo info;
         if ((mode & ~(FVM_ACCESS_READ | FVM_ACCESS_WRITE)) ||
             !dvm_launch_fd_path(absolute, i) || !selected ||
-            (terminal && (!strcmp(absolute + 1, terminal->receive) || !strcmp(absolute + 1, terminal->send))) ||
+            (terminal && (!strcmp(absolute + 1, terminal->recv) || !strcmp(absolute + 1, terminal->send))) ||
             dvm_provider_info(selected, absolute + 1, &info) != FVM_OK || info.directory)
         {
             return 0;

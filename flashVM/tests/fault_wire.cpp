@@ -16,13 +16,13 @@ int main()
     sender.flags = FVM_EXCEPTION_FILE | FVM_EXCEPTION_THREAD;
     std::strcpy(sender.kind, "mutex");
     std::strcpy(sender.path, "remote-file.bin");
-    std::strcpy(sender.operation, "capability.receive");
+    std::strcpy(sender.operation, "capability.recv");
     std::strcpy(sender.message, "closed nested mutex");
     caller.thread = 33;
     caller.line = 29;
     caller.offset = 17;
     std::strcpy(caller.source, "caller.as");
-    std::strcpy(caller.function, "receive");
+    std::strcpy(caller.function, "recv");
     std::strcpy(caller.address, "fvm://outer/authority");
     fvm_fault_wire_encode(valid, sender);
     if (!(valid[8] == 0xf1 && valid[9] == 0x23 && valid[12] == 0x81))

@@ -10,7 +10,7 @@ only after the profile matches the expected compiled import.
 | --- | --- |
 | `styxscalargateway` | Compare one profile record with the supplied name, signature and tag. On success retain the request provider and open the reply. Return an owned gateway or NULL. |
 | `styxscalargatewaysend` | Attempt one signed 64-bit argument on the configured request tag. Return the existing delivery status. Every subsequent send is refused. |
-| `styxscalargatewayreceive` | Read a complete reply on the configured reply tag. Return pending on an empty pending read, value or owner error on success, and unknown otherwise. Only value and owner error change the output. |
+| `styxscalargatewayrecv` | Read a complete reply on the configured reply tag. Return pending on an empty pending read, value or owner error on success, and unknown otherwise. Only value and owner error change the output. |
 | `styxscalargatewayfree` | Release the request provider and close the reply cursor. NULL is allowed. |
 
 Use fresh one-shot files for each call and serialize access to each gateway.

@@ -194,7 +194,7 @@ static FVM_Result try_send(FVM_Context *context, FVM_Object *self, unsigned argc
 
 /* [GC:] EN: Decode before consuming and distinguish an empty FIFO from a received nil.
  * RU: Декодировать до удаления и различать пустую очередь и полученный nil. */
-static FVM_Result try_receive(FVM_Context *context, FVM_Object *self, unsigned argc,
+static FVM_Result try_recv(FVM_Context *context, FVM_Object *self, unsigned argc,
     const FVM_Value *args, FVM_Value *out, void *unused)
 {
     LocalChannel *local = fvm_styxrpc_local_channel_lookup(context, self);
@@ -442,7 +442,7 @@ FVM_Result fvm_styxrpc_new_local_channel(FVM_Context *context, FVM_Object *self,
         }
         if (status == FVM_OK)
         {
-            status = fvm_object_define_method_rooted(context, object, "tryReceive", try_receive, NULL, NULL);
+            status = fvm_object_define_method_rooted(context, object, "tryRecv", try_recv, NULL, NULL);
         }
         if (status == FVM_OK)
         {

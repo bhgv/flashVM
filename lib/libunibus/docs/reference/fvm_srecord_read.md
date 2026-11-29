@@ -57,7 +57,7 @@ Actual call-site excerpt; its enclosing source provides variable initialization 
 int invalid = fvm_srecord_read(record.payload, record.size, BRIDGE_LIMIT + 32, &request, &used) != FVM_S_OK;
 ```
 
-[Complete calling context](../../examples/bridge/receive.c#L43)
+[Complete calling context](../../examples/bridge/recv.c#L43)
 
 ## See also
 

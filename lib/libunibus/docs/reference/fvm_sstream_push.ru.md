@@ -62,7 +62,7 @@ Unibus::wire; C89, no OS/allocator/threads
 FVM_SResult result = fvm_sstream_push(&stream, input + cursor, (size_t)amount - cursor, &record, &consumed);
 ```
 
-[Complete calling context](../../examples/bridge/receive.c#L109)
+[Complete calling context](../../examples/bridge/recv.c#L109)
 
 ## См. также
 

@@ -105,7 +105,7 @@ class Peer:
     # RU: Начать receive budget10с, проверить outer length1..16384 и checksum, вернуть tag/payload
     # bytes. При malformed tag oracle может дать RuntimeError/IndexError; это не production parser.
     # Не владеет gateway process и не подтверждает consumption.
-    def receive(self):
+    def recv(self):
         self.deadline = time.monotonic() + 10
         checksum, _ = self.scalar()
         size, length = self.scalar()

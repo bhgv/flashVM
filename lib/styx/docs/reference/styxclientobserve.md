@@ -9,7 +9,7 @@ Copyright (c) 2026 bhgv — reference annotations; original component licenses r
 ```c
 #include <styx/client/client.h>
 
-StyxWatch *styxclientobserve(StyxClient *client, StyxLinkReceive receive, void *state, void (*release)(void *));
+StyxWatch *styxclientobserve(StyxClient *client, StyxLinkRecv recv, void *state, void (*release)(void *));
 ```
 
 ## Library
@@ -21,7 +21,7 @@ Styx::client; hosted native build
 | Parameter | Declaration | Meaning and constraints |
 | --- | --- | --- |
 | `client` | `StyxClient *client` | Native client/session context; retain or consume it exactly as specified by this API. |
-| `receive` | `StyxLinkReceive receive` | Scalar operand of this operation; protocol/algorithm ranges are described below. |
+| `recv` | `StyxLinkRecv recv` | Scalar operand of this operation; protocol/algorithm ranges are described below. |
 | `state` | `void *state` | Opaque callback context; its lifetime/transfer is specified by the creating API. |
 | `void (*release)(void *)` | `void (*release)(void *)` | Referenced value of the declared type; lifetime and input/output effects remain those of the implementation. |
 
@@ -53,7 +53,7 @@ Styx::client; hosted native build
 Actual call-site excerpt; its enclosing source provides variable initialization and cleanup.
 
 ```c
-StyxWatch *styxclientobserve(StyxClient *client, StyxLinkReceive receive, void *state, void (*release)(void *));
+StyxWatch *styxclientobserve(StyxClient *client, StyxLinkRecv recv, void *state, void (*release)(void *));
 ```
 
 [Complete calling context](../../client/readable_parts/client-h/part-002.inc#L63)

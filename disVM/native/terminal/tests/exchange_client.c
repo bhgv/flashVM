@@ -170,7 +170,7 @@ static void waitraces(StyxBidirRoute *route)
 void terminalprobe(StyxClient *client, const DVM_TerminalChannels *descriptor)
 {
     DVM_TerminalChannels channels = *descriptor; /* Original trusted grant, never inferred from a filename. */
-    strcpy(channels.receive, "records");
+    strcpy(channels.recv, "records");
     strcpy(channels.send, "records");
     StyxRouteType types[] = {{MOVIE_TYPE, MOVIE_VERSION}, {"test.unused", 1}}; /* Independent typed consumers. */
     StyxBidirRoute *route = styxbidirbindingroutes(client, &channels, 16384, 2, "test.ide.fvd1", 1, types, 2);

@@ -11,7 +11,7 @@ function onEnterFrame() {
             terminalPending = "";
         }
     } else {
-        terminalFrame = styxTerminal.tryReceiveFrame();
+        terminalFrame = styxTerminal.tryRecvFrame();
         if (terminalFrame) {
             // The 53-character fvd1 header and one prefix character precede the offset.
             // Смещению предшествует 53-символьный заголовок fvd1 и один символ префикса.

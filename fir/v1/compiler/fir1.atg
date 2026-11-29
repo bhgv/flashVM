@@ -388,7 +388,7 @@ PRODUCTIONS
     | "as.to_boolean"                                                   (. fir_build_op(O_AS_TO_BOOLEAN); .)
     A
     | "limbo.chan_create"                                               (. fir_build_op(O_CHANNEL); .)
-    | "limbo.chan_receive"                                              (. fir_build_op(O_RECEIVE); .)
+    | "limbo.chan_recv"                                              (. fir_build_op(O_RECV); .)
     A
   .
 

@@ -6,7 +6,7 @@
 
 [Exclusive binary file creation / Эксклюзивное создание](doc/EXCLUSIVE_FILES.md)
 
-Версия разработки: **0.1827** ([VERSION.txt](VERSION.txt)). Все стадии
+Версия разработки: **0.1828** ([VERSION.txt](VERSION.txt)). Все стадии
 [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
 ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
 
@@ -1582,9 +1582,9 @@ v0.750: [Native stream PCM export after VM teardown](doc/STREAM_PCM_READER.ru.md
 
 v0.749: [Frame-aware prepared PCM reader](doc/STREAM_PCM_READER.ru.md).
 
-v0.748: [Verified receiver measurements drive actual player profile changes](doc/RECEIVE_WINDOWS.ru.md).
+v0.748: [Verified receiver measurements drive actual player profile changes](doc/RECV_WINDOWS.ru.md).
 
-v0.747: [Unique-part receive windows with frozen feedback](doc/RECEIVE_WINDOWS.ru.md).
+v0.747: [Unique-part receive windows with frozen feedback](doc/RECV_WINDOWS.ru.md).
 
 v0.746: [Connect explicit host feedback to actual player frame export](doc/CHANNEL_ADAPTATION.ru.md).
 

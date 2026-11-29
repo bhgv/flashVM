@@ -48,7 +48,7 @@ FVM_Result fvm_channel_stream_send(FVM_Context *, FVM_Channel *, const unsigned 
 
 
 /* Receive channel stream. */
-FVM_Result fvm_channel_stream_receive(FVM_Context *, FVM_Channel *, unsigned char **, size_t *, int);
+FVM_Result fvm_channel_stream_recv(FVM_Context *, FVM_Channel *, unsigned char **, size_t *, int);
 
 
 /* Copy an indexed stream record locally or by remote opcode 9; caller frees data. */
@@ -70,7 +70,7 @@ FVM_Result fvm_channel_packet_send(FVM_Channel *, void *, void (*)(void *), FVM_
 
 
 /* Receive channel mixed. */
-FVM_Result fvm_channel_receive_mixed(FVM_Channel *, FVM_Value *, void **, int);
+FVM_Result fvm_channel_recv_mixed(FVM_Channel *, FVM_Value *, void **, int);
 
 
 /* Implement channel peek mixed for this subsystem. */
@@ -83,7 +83,7 @@ FVM_Result fvm_channel_file_send_record(FVM_Channel *, const unsigned char *, si
 
 
 /* Receive channel file record. */
-FVM_Result fvm_channel_file_receive_record(FVM_Channel *, unsigned char **, size_t *, int);
+FVM_Result fvm_channel_file_recv_record(FVM_Channel *, unsigned char **, size_t *, int);
 
 
 /* Copy an indexed local file record without advancing its read position; caller frees data. */

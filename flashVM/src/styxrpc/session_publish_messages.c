@@ -31,7 +31,7 @@ struct ScriptMessageRoot
 
 /* [ASINC] [GC:] EN: Dispatch one checked record on the owner. Failure retires the peer port.
  * RU: Доставить проверенную запись в потоке владельца. Ошибка отзывает порт клиента. */
-static int receive_message(StyxRpcMessagePort *port, void *cookie, const void *payload, size_t size)
+static int recv_message(StyxRpcMessagePort *port, void *cookie, const void *payload, size_t size)
 {
     ScriptHostedType *type = cookie;
     ScriptMessageRoot *root = type->root;
@@ -209,7 +209,7 @@ static FVM_Result publish_messages(FVM_Context *context, FVM_Object *self, unsig
         ScriptHostedType *type = root->types + i;
         type->root = root;
         status = fvm_styxrpc_message_descriptor(context, args + i + 2, &type->names,
-            receive_message, type, types + i);
+            recv_message, type, types + i);
     }
     if (status == FVM_OK)
     {

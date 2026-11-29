@@ -49,7 +49,7 @@ int main()
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_movieclip_set_sound_callback(source, receive, &state) == FVM_OK))
+    if (!(fvm_movieclip_set_sound_callback(source, recv, &state) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -83,7 +83,7 @@ int main()
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_movieclip_set_sound_callback(target, receive, &state) == FVM_OK))
+    if (!(fvm_movieclip_set_sound_callback(target, recv, &state) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);

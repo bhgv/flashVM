@@ -28,7 +28,7 @@ StyxRpcStatus styxrpc_channel_mailbox_send(StyxRpcChannelMailbox *mailbox, const
 
 /* EN: Receive one frame. MORE if idle. Rendezvous requires STYXRPC_MANAGED_LIMIT bytes.
  * RU: Принять кадр. MORE без готового значения. Для rendezvous нужен буфер STYXRPC_MANAGED_LIMIT. */
-StyxRpcStatus styxrpc_channel_mailbox_receive(StyxRpcChannelMailbox *mailbox,
+StyxRpcStatus styxrpc_channel_mailbox_recv(StyxRpcChannelMailbox *mailbox,
     void *bytes, size_t capacity, size_t *size);
 
 

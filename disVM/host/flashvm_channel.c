@@ -86,7 +86,7 @@ dvm_image_channel(const char *name, FVM_Channel *channel, int blocking, size_t q
     {
         return DVM_IMAGE_INVALID;
     }
-    status = fvm_channel_receive_owned(channel, &message, blocking);
+    status = fvm_channel_recv_owned(channel, &message, blocking);
     if (status == FVM_NOT_FOUND)
     {
         return DVM_IMAGE_PENDING;

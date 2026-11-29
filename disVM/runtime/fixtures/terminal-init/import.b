@@ -23,7 +23,7 @@ check(ok: int, message: string)
 inherited(term: Terminal, movies: Moviecheck, ready: chan of int)
 {
     session := term->current();
-    check(session != nil && session.root != nil && session.receive != nil && session.send != nil,
+    check(session != nil && session.root != nil && session.recv != nil && session.send != nil,
         "child lost inherited launch grant");
     movies->run(term, session);
     movies->scope(term, session);
@@ -68,7 +68,7 @@ init()
     }
     check(api->terminalpath(-1) == nil && api->terminalpath(2) == nil, "invalid channel direction");
     session := term->current();
-    check(session != nil && (session.receive == session.send) == (api->terminalpath(0) == api->terminalpath(1)),
+    check(session != nil && (session.recv == session.send) == (api->terminalpath(0) == api->terminalpath(1)),
         "current terminal duplex/pair association");
     movies->denied(term, session);
     app->init(session, "on-provider" :: nil);

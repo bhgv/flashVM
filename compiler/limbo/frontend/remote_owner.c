@@ -340,8 +340,8 @@ int limbo_styx_client(FILE *output, const LimboInterface *catalog, const char *i
     char *error, size_t capacity)
 {
     LimboDeclaration module, function;
-    unsigned long send, receive;
-    if (!styx_route(include_name, request, reply, request_tag, reply_tag, &send, &receive))
+    unsigned long send, recv;
+    if (!styx_route(include_name, request, reply, request_tag, reply_tag, &send, &recv))
     {
         return refused(error, capacity, "invalid Styx route paths or tags");
     }
@@ -369,7 +369,7 @@ int limbo_styx_client(FILE *output, const LimboInterface *catalog, const char *i
         "    route := load Vfsnative Vfsnative->PATH;\n"
         "    if (route == nil) { raise \"scalar transport unavailable\"; }\n"
         "    return route->scalarcall(\"%s\", \"%s\", big %lu, big %lu, value);\n}\n",
-        module.name, include_name, function.name, request, reply, send, receive);
+        module.name, include_name, function.name, request, reply, send, recv);
     return ferror(output) ? refused(error, capacity, "client output failed") : 1;
 }
 
@@ -381,12 +381,12 @@ int limbo_styx_owner(FILE *output, const LimboInterface *catalog, const char *in
     const char *request_tag, const char *reply_tag, char *error, size_t capacity)
 {
     LimboDeclaration module, function;
-    unsigned long receive, send;
+    unsigned long recv, send;
     if (!spelling(implementation, 1))
     {
         return refused(error, capacity, "invalid owner implementation path");
     }
-    if (!styx_route(include_name, request, reply, request_tag, reply_tag, &receive, &send))
+    if (!styx_route(include_name, request, reply, request_tag, reply_tag, &recv, &send))
     {
         return refused(error, capacity, "invalid Styx route paths or tags");
     }
@@ -422,6 +422,6 @@ int limbo_styx_owner(FILE *output, const LimboInterface *catalog, const char *in
         "    } exception {\n        \"*\" => success = 0; result = 1;\n    }\n"
         "    route->scalarreply(\"%s\", big %lu, success, result);\n"
         "}\n", include_name, module.name, implementation, request,
-        receive, function.name, reply, send);
+        recv, function.name, reply, send);
     return ferror(output) ? refused(error, capacity, "owner output failed") : 1;
 }

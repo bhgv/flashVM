@@ -48,7 +48,7 @@ struct StyxPhyWake
     unsigned stride;                   /* Fixed outgoing slot extent, reply history is always empty. */
     RemotePhy *phy;                    /* Owned until the final owner/wake pin retires. */
     size_t references;                 /* Atomic server owner plus independent native wake pins. */
-    uchar *receive;                    /* Owned one-frame receive buffer, MSGMAX bytes. */
+    uchar *recv;                    /* Owned one-frame receive buffer, MSGMAX bytes. */
     unsigned used;                     /* Received confirmed prefix. */
     unsigned wanted;                   /*4 for size header, then full original frame length. */
     int complete;                      /* One full frame may be handed to original server. */
@@ -89,9 +89,9 @@ void styxendserver(Styxserver *);
  * Owner выполняет bounded nonblocking receive/send; callbacks без VM entry. */
 
 
-/* [standalone-contract:styxphyreceive]
- * EN: styxphyreceive: phy/io implementation and native state.
- * RU: styxphyreceive: реализация phy/io и нативное состояние.
+/* [standalone-contract:styxphyrecv]
+ * EN: styxphyrecv: phy/io implementation and native state.
+ * RU: styxphyrecv: реализация phy/io и нативное состояние.
  * context (StyxPhyWake *context): Referenced value of the declared type; lifetime and input/output effects remain those of the implementation.
  * RU: Ссылка на значение объявленного типа; время жизни и input/output-эффекты соответствуют реализации.
  * Return: No C return value; output/state/ownership effects are specified in Description.
@@ -99,7 +99,7 @@ void styxendserver(Styxserver *);
  * Ownership/threading: retain the original contract immediately above and the public header's requirements.
  * Владение/потоки: действуют исходный контракт выше и требования публичного header.
  */
-void styxphyreceive(StyxPhyWake *context);
+void styxphyrecv(StyxPhyWake *context);
 
 /* EN/RU: Shared explicit raw/history constructor; consumes PHY always, copies optional root metadata. */
 

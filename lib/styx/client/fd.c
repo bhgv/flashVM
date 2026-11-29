@@ -139,7 +139,7 @@ int styxclientkeepalive(StyxClient *client, unsigned idle, unsigned reply, unsig
  * RU: styxclientobserve: нативные client-операции fd и время жизни.
  * client (StyxClient *client): Native client/session context; retain or consume it exactly as specified by this API.
  * RU: Нативный контекст клиента/сессии; удерживать либо поглощать по контракту API.
- * receive (StyxLinkReceive receive): Scalar operand of this operation; protocol/algorithm ranges are described below.
+ * receive (StyxLinkRecv recv): Scalar operand of this operation; protocol/algorithm ranges are described below.
  * RU: Скалярный операнд операции; диапазон протокола/алгоритма описан ниже.
  * state (void *state): Opaque callback context; its lifetime/transfer is specified by the creating API.
  * RU: Непрозрачный контекст callback; время жизни/передача заданы создающим API.
@@ -150,9 +150,9 @@ int styxclientkeepalive(StyxClient *client, unsigned idle, unsigned reply, unsig
  * Ownership/threading: retain the original contract immediately above and the public header's requirements.
  * Владение/потоки: действуют исходный контракт выше и требования публичного header.
  */
-StyxWatch *styxclientobserve(StyxClient *client, StyxLinkReceive receive, void *state, void (*release)(void *))
+StyxWatch *styxclientobserve(StyxClient *client, StyxLinkRecv recv, void *state, void (*release)(void *))
 {
-    return client ? styxlifeobserve(client->life, receive, state, release) : NULL;
+    return client ? styxlifeobserve(client->life, recv, state, release) : NULL;
 }
 
 /* EN/RU: See client.h; copy independent native source state, without transport access.

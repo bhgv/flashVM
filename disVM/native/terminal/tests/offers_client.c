@@ -141,7 +141,7 @@ static void general(StyxBidirRoute *route, unsigned long expected_tag, const cha
 void terminalprobe(StyxClient *client, const DVM_TerminalChannels *descriptor)
 {
     DVM_TerminalChannels channels = *descriptor; /* Original exact-client bidir grant. */
-    strcpy(channels.receive, "records");
+    strcpy(channels.recv, "records");
     strcpy(channels.send, "records");
     StyxRouteType types[] = {{MOVIE_OFFER_TYPE, MOVIE_OFFER_VERSION}, {"test.unused", 1}}; /* Exclusive native subscriptions. */
     StyxBidirRoute *route = styxbidirbindingroutes(client, &channels, 512, 2, "test.ide.fvd1", 1, types, 2);

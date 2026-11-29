@@ -65,7 +65,7 @@ int main()
         }
         FVM_Channel *channel = 0;
         if (!(fvm_channel_create(&channel) == FVM_OK && fvm_channel_send_value(c, channel, &root, 0) == FVM_OK &&
-              fvm_channel_receive_value(d, channel, &out, 0) == FVM_OK &&
+              fvm_channel_recv_value(d, channel, &out, 0) == FVM_OK &&
               counted_metric(d, out.object, "textWidth") == 199))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);

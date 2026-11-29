@@ -157,11 +157,11 @@ static int publish_channel_park(void *argument)
     Prog *peer = currun();
     if (dvm_runtime_guest_unbounded)
     {
-        int receive = request->state == Precv;
+        int recv = request->state == Precv;
         if (dvm_runtime_channel_wait_state(request->channel) ||
-            vmchanready(request->channel, receive))
+            vmchanready(request->channel, recv))
         {
-            if (!dvm_runtime_scalar_retry(receive ? IRECV : ISEND))
+            if (!dvm_runtime_scalar_retry(recv ? IRECV : ISEND))
             {
                 error("channel readiness changed repeatedly before parking");
             }

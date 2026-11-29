@@ -77,7 +77,7 @@ def relay(cli, server, mode="normal", channel=0, payload=None, extra=(), quota=7
     remote.close()
     command = [cli, "--profile", "ordered", "--phy-fd", str(local.fileno()), "--channel", str(channel),
                "--limit", str(limit), "--window", "8", "--lane", "71",
-               "--receive-records", str(quota), *extra]
+               "--recv-records", str(quota), *extra]
     for tag in tags:
         command.extend(["--tag", str(tag)])
     try:

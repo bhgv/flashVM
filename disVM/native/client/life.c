@@ -15,7 +15,7 @@ struct StyxWatch
     struct StyxWatch *next; /* Borrowed attached chain, immutable after source detach. */
     size_t references; /* Caller plus attached/in-flight callback. */
     int active; /* A new callback may be admitted. */
-    StyxLinkReceive observe; /* Optional persistent snapshot recipient. */
+    StyxLinkRecv observe; /* Optional persistent snapshot recipient. */
     StyxTerminal notify; /* Nonwaiting native recipient. */
     void (*release)(void *); /* Consumes state after last reference, outside source lock. */
     void *state; /* Owned native recipient state. */
@@ -316,9 +316,9 @@ void styxlifechange(StyxLife *life, int state)
 
 /* EN/RU: See life.h; caller already pins source, replay owns independent callback reference.
  * См. life.h; caller удерживает source, replay имеет независимую callback reference. */
-StyxWatch *styxlifeobserve(StyxLife *life, StyxLinkReceive receive, void *state, void (*release)(void *))
+StyxWatch *styxlifeobserve(StyxLife *life, StyxLinkRecv recv, void *state, void (*release)(void *))
 {
-    if (!life || !receive)
+    if (!life || !recv)
     {
         return NULL;
     }
@@ -335,7 +335,7 @@ StyxWatch *styxlifeobserve(StyxLife *life, StyxLinkReceive receive, void *state,
         return NULL;
     }
     watch->life = life;
-    watch->observe = receive;
+    watch->observe = recv;
     watch->state = state;
     watch->release = release;
     watch->active = 1;
@@ -346,7 +346,7 @@ StyxWatch *styxlifeobserve(StyxLife *life, StyxLinkReceive receive, void *state,
     life->watchers++;
     StyxLinkEvent event = life->event;
     pthread_mutex_unlock(&life->lock);
-    receive(state, &event);
+    recv(state, &event);
     drop(watch);
     return watch;
 }

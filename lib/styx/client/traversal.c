@@ -113,7 +113,7 @@ int styxclientwalktarget(StyxClient *client, WalkEntity *root)
 int styxmuxwalkreply(StyxMux *mux, unsigned *cycle)
 {
     WalkPacket packet;
-    if (!walk_packet_read(mux->receive, mux->want, &packet) || packet.tag != mux->walk_tag ||
+    if (!walk_packet_read(mux->recv, mux->want, &packet) || packet.tag != mux->walk_tag ||
         (packet.kind & ~WALK_PACKET_CYCLE) != WALK_PACKET_REPLY || packet.frame_size > mux->capacity ||
         (mux->walk_bound && memcmp(&mux->walk_root, &packet.root, sizeof(packet.root))))
     {
@@ -122,7 +122,7 @@ int styxmuxwalkreply(StyxMux *mux, unsigned *cycle)
     mux->walk_root = packet.root;
     mux->walk_bound = 1;
     *cycle = (packet.kind & WALK_PACKET_CYCLE) != 0;
-    memmove(mux->receive, packet.frame, packet.frame_size);
+    memmove(mux->recv, packet.frame, packet.frame_size);
     mux->want = (unsigned)packet.frame_size;
     return 1;
 }

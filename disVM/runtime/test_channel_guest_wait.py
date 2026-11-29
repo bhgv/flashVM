@@ -35,11 +35,11 @@ init()
 '''
 
 
-RECEIVE_GUEST = r'''implement ChannelWait;
+RECV_GUEST = r'''implement ChannelWait;
 include "sys.m";
 ChannelWait: module { init: fn(); };
 
-receive(messages, output: chan of int)
+recv(messages, output: chan of int)
 {
     output <-= <-messages;
 }
@@ -51,7 +51,7 @@ init()
     output := chan[1] of int;
     messages <-= 11;
     messages <-= 31;
-    spawn receive(messages, output);
+    spawn recv(messages, output);
     first := <-messages;
     second := <-output;
     if (!((first == 11 && second == 31) || (first == 31 && second == 11)))
@@ -106,7 +106,7 @@ ALT_SEND_GUEST = SEND_GUEST.replace(
 )
 
 
-ALT_RECEIVE_GUEST = RECEIVE_GUEST.replace(
+ALT_RECV_GUEST = RECV_GUEST.replace(
     "    first := <-messages;",
     """    first := 0;
     alt {
@@ -427,7 +427,7 @@ send(messages: chan of int)
     messages <-= 11;
 }
 
-receive(messages: chan of int): int
+recv(messages: chan of int): int
 {
     gate := chan[9] of int;
     if (gate == nil)
@@ -441,7 +441,7 @@ receive(messages: chan of int): int
 
 receivechild(messages, output: chan of int)
 {
-    output <-= receive(messages);
+    output <-= recv(messages);
 }
 
 init()
@@ -451,7 +451,7 @@ init()
     output := chan[1] of int;
     spawn send(messages);
     spawn receivechild(messages, output);
-    first := receive(messages);
+    first := recv(messages);
     second := <-output;
     if (!((first == 11 && second == -1) || (first == -1 && second == 11)))
         raise "wrong guest cancellation";
@@ -1087,7 +1087,7 @@ init()
 '''
 
 
-PARKED_RECEIVE_GUEST = PARKED_SEND_GUEST.replace("        first <-= 99;", "        <-first;")
+PARKED_RECV_GUEST = PARKED_SEND_GUEST.replace("        first <-= 99;", "        <-first;")
 
 
 PARKED_ALT_GUEST = PARKED_SEND_GUEST.replace(
@@ -1869,8 +1869,8 @@ def main():
                              "dvm_runtime_kill_child", "dvm_runqueue_complete_channel_wait", "dvm_runqueue_claim", "dvm_managed_workers_yield",
                              "dvm_native_owner_progress", "dvm_gc_workers_create", "dvm_runtime_alt_try_transfer"])
         if "--dedicated-buffer-only" in sys.argv[4:]:
-            for name, guest in (("send", SEND_GUEST), ("receive", RECEIVE_GUEST),
-                                ("alt-send", ALT_SEND_GUEST), ("alt-receive", ALT_RECEIVE_GUEST),
+            for name, guest in (("send", SEND_GUEST), ("recv", RECV_GUEST),
+                                ("alt-send", ALT_SEND_GUEST), ("alt-recv", ALT_RECV_GUEST),
                                 ("alt-ready", ALT_READY_GUEST), ("alt-default", ALT_DEFAULT_GUEST),
                                 ("stale-alt", ALT_STALE_GUEST),
                                 ("stale-alt-send", ALT_STALE_SEND_GUEST),
@@ -1880,7 +1880,7 @@ def main():
                                 ("alt-array-peer", ALT_ARRAY_PEER_GUEST),
                                 ("alt-cancel", ALT_STOP_GUEST.replace("chan[8]", "chan[10]")),
                                 ("alt-array-cancel", ALT_ARRAY_CANCEL_GUEST),
-                                ("parked-send", PARKED_SEND_GUEST), ("parked-receive", PARKED_RECEIVE_GUEST),
+                                ("parked-send", PARKED_SEND_GUEST), ("parked-recv", PARKED_RECV_GUEST),
                                 ("parked-alt", PARKED_ALT_GUEST), ("parked-array-alt", PARKED_ARRAY_ALT_GUEST),
                                 ("parked-isolation", DEDICATED_PARKED_ISOLATION_GUEST),
                                 ("parked-cancel-both", DEDICATED_CANCEL_BOTH_GUEST),
@@ -2119,9 +2119,9 @@ def main():
             return
         (work / "directory-publication").mkdir()
         (work / "directory-publication" / "entry").touch()
-        for name, guest in (("send", SEND_GUEST), ("receive", RECEIVE_GUEST),
+        for name, guest in (("send", SEND_GUEST), ("recv", RECV_GUEST),
                             ("failure", FAILURE_GUEST), ("alt-send", ALT_SEND_GUEST),
-                            ("alt-receive", ALT_RECEIVE_GUEST), ("alt-failure", ALT_FAILURE_GUEST),
+                            ("alt-recv", ALT_RECV_GUEST), ("alt-failure", ALT_FAILURE_GUEST),
                             ("alt-ready", ALT_READY_GUEST), ("alt-default", ALT_DEFAULT_GUEST),
                             ("alt-empty", ALT_EMPTY_GUEST), ("alt-shared", ALT_SHARED_GUEST),
                             ("alt-shared-retry", ALT_SHARED_RETRY_GUEST), ("alt-distinct", ALT_DISTINCT_GUEST),
@@ -2140,7 +2140,7 @@ def main():
                             ("broken-pipe-partial", BROKEN_PIPE_PARTIAL_GUEST),
                             ("stdio-alias-protected", STDOUT_ALIAS_PROTECTED_GUEST),
                             ("directory-publication", DIRECTORY_PUBLICATION_GUEST),
-                            ("parked-send", PARKED_SEND_GUEST), ("parked-receive", PARKED_RECEIVE_GUEST),
+                            ("parked-send", PARKED_SEND_GUEST), ("parked-recv", PARKED_RECV_GUEST),
                             ("parked-alt", PARKED_ALT_GUEST), ("parked-array-alt", PARKED_ARRAY_ALT_GUEST),
                             ("parked-isolation", PARKED_ISOLATION_GUEST), ("host-before-park", HOST_CANCEL_GUEST),
                             ("host-after-snapshot", HOST_CANCEL_GUEST.replace("chan[35]", "chan[36]")),
@@ -2166,7 +2166,7 @@ def main():
             for mode in ("--no-jit", "--jit"):
                 dedicated_markers = {
                     "parked-send": "PASS cancelled scheduler channel wait",
-                    "parked-receive": "PASS cancelled scheduler channel wait",
+                    "parked-recv": "PASS cancelled scheduler channel wait",
                     "parked-alt": "PASS cancelled scheduler channel wait",
                     "parked-array-alt": "PASS cancelled scheduler channel wait",
                     "processctl": "PASS guest process control",

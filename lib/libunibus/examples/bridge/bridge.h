@@ -133,7 +133,7 @@ int bridge_worker_finish(Worker *worker);
  * RU: Принимать/распределять stdin, передавая workers копии; наблюдать wake fd
  * вместе со stdin. Вернуть 1 при полном EOF, 0 при input/protocol failure, -1 при output wake.
  */
-int bridge_receive(Worker *workers, int wake);
+int bridge_recv(Worker *workers, int wake);
 
 
 /* EN: Own two backend connections/workers and wake pipe for ports[2]. Return

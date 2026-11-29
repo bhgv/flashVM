@@ -56,7 +56,7 @@ Actual call-site excerpt; its enclosing source provides variable initialization 
 fvm_sbindings_apply(bindings, encoded, size, &used) == FVM_S_OK && used == size;
 ```
 
-[Complete calling context](../../examples/bridge/receive.c#L33)
+[Complete calling context](../../examples/bridge/recv.c#L33)
 
 ## See also
 

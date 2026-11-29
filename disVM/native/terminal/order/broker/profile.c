@@ -85,7 +85,7 @@ static int respond(StyxOrdered *peer, const FVM_SOrderControl *offer)
     }
     if (operation > previous)
     {
-        if (reply.command == FVM_SORDER_ACCEPT && !styxorderreceivewindow(peer->engine, orderedvalue(reply.window)))
+        if (reply.command == FVM_SORDER_ACCEPT && !styxorderrecvwindow(peer->engine, orderedvalue(reply.window)))
         {
             free(message);
             return 0;

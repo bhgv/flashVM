@@ -27,7 +27,7 @@ def main(base):
     source = base / 'examples/bridge'
     funcs = {name: function(source, filename, name) for filename, names in [
         ('lifecycle.c', ['bridge_run', 'bridge_worker_start', 'bridge_worker_stop', 'bridge_worker_finish']),
-        ('receive.c', ['bridge_receive', 'dispatch']), ('worker.c', ['bridge_enqueue', 'bridge_worker']),
+        ('recv.c', ['bridge_recv', 'dispatch']), ('worker.c', ['bridge_enqueue', 'bridge_worker']),
         ('io.c', ['bridge_exact', 'bridge_record', 'bridge_reply'])] for name in names}
     for ru in (False, True):
         suffix = '.ru.md' if ru else '.md'
@@ -56,7 +56,7 @@ ctest --test-dir build -R 'unibus-(gateway|bridge-)' --output-on-failure
         if ru:
             text += f'''1. {funcs['bridge_run']} создаёт private wake pipe и два соединения. {funcs['bridge_worker_start']} поглощает каждый fd и откатывает partial init при ошибке.
 2. Служба объявляет внешние теги 7/8 через тег 0, схема example.9p.v1 версии 1. Peer присылает своё назначение до клиентских записей; точные повторы разрешены, конфликт запрещён immutable bindings API.
-3. {funcs['bridge_receive']} ждёт stdin либо сообщение о потере вывода. {funcs['dispatch']} обрабатывает служебный тег 0 внутри RX; клиентам он недоступен.
+3. {funcs['bridge_recv']} ждёт stdin либо сообщение о потере вывода. {funcs['dispatch']} обрабатывает служебный тег 0 внутри RX; клиентам он недоступен.
 4. {funcs['bridge_enqueue']} копирует 9P frame либо ставит маркер ошибки в FIFO клиента. RX не вызывает {funcs['bridge_reply']} и не ждёт backend execution.
 5. {funcs['bridge_worker']} выполняет RPC своего клиента по одному и выдаёт inner tag 1 (ответ) либо 2 (ошибка) внутри его outer tag. Ошибки также идут в FIFO-порядке.
 6. {funcs['bridge_worker_stop']} прекращает admission; {funcs['bridge_worker_finish']} делает join, затем освобождает socket, остаток FIFO и синхронизацию. Номер fd не закрывается и не переиспользуется до join.
@@ -65,7 +65,7 @@ ctest --test-dir build -R 'unibus-(gateway|bridge-)' --output-on-failure
         else:
             text += f'''1. {funcs['bridge_run']} creates a private wake pipe and two connections. {funcs['bridge_worker_start']} consumes each fd and unwinds partial initialization failures.
 2. The service declares outer tags 7/8 under tag 0, schema example.9p.v1 version 1. The peer sends its assignments before client traffic; identical repeats are allowed, conflicts rejected by immutable bindings.
-3. {funcs['bridge_receive']} waits for stdin or an output-loss wake. {funcs['dispatch']} handles service tag 0 inside RX; clients never receive it.
+3. {funcs['bridge_recv']} waits for stdin or an output-loss wake. {funcs['dispatch']} handles service tag 0 inside RX; clients never receive it.
 4. {funcs['bridge_enqueue']} copies the 9P frame or an error marker into that client's FIFO. RX never calls {funcs['bridge_reply']} or waits for backend execution.
 5. {funcs['bridge_worker']} executes one RPC at a time for its own client and emits inner tag 1 (reply) or 2 (error) inside that outer client tag. Errors preserve FIFO order too.
 6. {funcs['bridge_worker_stop']} ends admission; {funcs['bridge_worker_finish']} joins before releasing socket, remaining FIFO and synchronization. The fd number cannot be closed/reused before join.

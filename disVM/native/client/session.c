@@ -49,14 +49,14 @@ static int serialrpc(StyxClient *client, Fcall *request, Fcall *reply)
         return -1;
     }
     if (!transfer(client, client->send, length, 1) ||
-        !transfer(client, client->receive, BIT32SZ, 0))
+        !transfer(client, client->recv, BIT32SZ, 0))
     {
         goto failed;
     }
-    length = GBIT32(client->receive);
+    length = GBIT32(client->recv);
     if (length < 7 || length > client->msize ||
-        !transfer(client, client->receive+BIT32SZ, length-BIT32SZ, 0) ||
-        convM2S(client->receive, length, reply) != length || reply->tag != request->tag ||
+        !transfer(client, client->recv+BIT32SZ, length-BIT32SZ, 0) ||
+        convM2S(client->recv, length, reply) != length || reply->tag != request->tag ||
         (reply->type != request->type+1 && reply->type != Rerror))
     {
         goto failed;
@@ -123,8 +123,8 @@ static int exchange(StyxClient *client, Fcall *request, Fcall *reply, StyxCancel
     int status = answer.status;
     if (answer.length)
     {
-        memcpy(client->receive, answer.bytes, answer.length);
-        if (convM2S(client->receive, answer.length, reply) != answer.length)
+        memcpy(client->recv, answer.bytes, answer.length);
+        if (convM2S(client->recv, answer.length, reply) != answer.length)
         {
             styxrpcbad(client);
             status = -1;
@@ -243,7 +243,7 @@ void styxclientfree(StyxClient *client)
         styxlifedrop(client->life);
         pthread_mutex_destroy(&client->lock);
         free(client->send);
-        free(client->receive);
+        free(client->recv);
         free(client);
     }
 }
@@ -285,11 +285,11 @@ StyxClient *styxclientstart(const StyxTransport *transport, StyxMux *mux, unsign
         return NULL;
     }
     client->send = malloc(msize);
-    client->receive = malloc(msize);
-    if (!client->send || !client->receive || pthread_mutex_init(&client->lock, NULL))
+    client->recv = malloc(msize);
+    if (!client->send || !client->recv || pthread_mutex_init(&client->lock, NULL))
     {
         free(client->send);
-        free(client->receive);
+        free(client->recv);
         free(client);
         startfailed(transport, mux);
         return NULL;
@@ -299,7 +299,7 @@ StyxClient *styxclientstart(const StyxTransport *transport, StyxMux *mux, unsign
     {
         pthread_mutex_destroy(&client->lock);
         free(client->send);
-        free(client->receive);
+        free(client->recv);
         free(client);
         startfailed(transport, mux);
         return NULL;
@@ -319,7 +319,7 @@ StyxClient *styxclientstart(const StyxTransport *transport, StyxMux *mux, unsign
     request.version = VERSION9P;
     request.msize = msize;
     if (styxrpc(client, &request, &reply) != 1 || reply.msize < 256 || reply.msize > msize ||
-        GBIT32(client->receive) != 7+BIT32SZ+BIT16SZ+6 || strcmp(reply.version, VERSION9P))
+        GBIT32(client->recv) != 7+BIT32SZ+BIT16SZ+6 || strcmp(reply.version, VERSION9P))
     {
         pthread_mutex_unlock(&client->lock);
         styxclientshutdown(client);

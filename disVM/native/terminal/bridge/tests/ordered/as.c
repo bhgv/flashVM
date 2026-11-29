@@ -102,7 +102,7 @@ void orderedterminalas(DVM_UIBridge *local)
     value.object = receiver;
     check(fvm_set_global(context, "TerminalRx", &value) == FVM_OK);
     queued(incoming);
-    check(fvm_object_get(context, receiver, "tryReceive", &method) == FVM_OK &&
+    check(fvm_object_get(context, receiver, "tryRecv", &method) == FVM_OK &&
         fvm_function_invoke(context, method.object, receiver, 0, NULL, &result) == FVM_OK &&
         dvm_ui_decode(&result, &message) == FVM_OK && message.id == 42 && message.size == 4 &&
         !memcmp(message.text, "A\0\320\257", 4));

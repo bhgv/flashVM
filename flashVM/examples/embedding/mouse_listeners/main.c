@@ -8,7 +8,7 @@
 
 
 /* Borrow the host counter until unregistration; MOUSE.md#delivery defines event lifetime. */
-static FVM_Result receive(FVM_Context *context, FVM_Object *receiver, unsigned int count, /* Borrow owners. */
+static FVM_Result recv(FVM_Context *context, FVM_Object *receiver, unsigned int count, /* Borrow owners. */
                           const FVM_Value *args, FVM_Value *out, void *raw)               /* Borrow call storage. */
 {                                                                                         /* Begin one synchronous listener call. */
     unsigned int *calls = (unsigned int *)raw;                                            /* Main owns this counter through context teardown. */
@@ -66,15 +66,15 @@ int main(void)                                          /* Use one owning thread
     } /* End temporary root acquisition. */
     if (status == FVM_OK)                                                                               /* Map primary-button/contact begin to this handler. */
     {                                                                                                   /* Begin conditional branch: Map primary-button/contact begin to this handler. */
-        status = fvm_object_define_method_rooted(context, listener, "onMouseDown", receive, &calls, 0); /* Borrow counter. */
+        status = fvm_object_define_method_rooted(context, listener, "onMouseDown", recv, &calls, 0); /* Borrow counter. */
     } /* End conditional branch: Map primary-button/contact begin to this handler. */
     if (status == FVM_OK)                                                                               /* Map primary-pointer movement to the same handler. */
     {                                                                                                   /* Begin conditional branch: Map primary-pointer movement to the same handler. */
-        status = fvm_object_define_method_rooted(context, listener, "onMouseMove", receive, &calls, 0); /* No capture root. */
+        status = fvm_object_define_method_rooted(context, listener, "onMouseMove", recv, &calls, 0); /* No capture root. */
     } /* End conditional branch: Map primary-pointer movement to the same handler. */
     if (status == FVM_OK)                                                                             /* Map primary-button/contact end to the same handler. */
     {                                                                                                 /* Begin conditional branch: Map primary-button/contact end to the same handler. */
-        status = fvm_object_define_method_rooted(context, listener, "onMouseUp", receive, &calls, 0); /* Keep userdata live. */
+        status = fvm_object_define_method_rooted(context, listener, "onMouseUp", recv, &calls, 0); /* Keep userdata live. */
     } /* End conditional branch: Map primary-button/contact end to the same handler. */
     if (status == FVM_OK)                                         /* Register one strong context-owned identity. */
     {                                                             /* Track registration for explicit cleanup. */

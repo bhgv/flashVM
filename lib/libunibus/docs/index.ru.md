@@ -74,6 +74,6 @@ Copyright (c) 2026 bhgv
 - [styxorderprepare](reference/styxorderprepare.ru.md) — `Unibus::queues; C99 + pthread`
 - [styxorderreached](reference/styxorderreached.ru.md) — `Unibus::queues; C99 + pthread`
 - [styxorderready](reference/styxorderready.ru.md) — `Unibus::queues; C99 + pthread`
-- [styxorderreceivewindow](reference/styxorderreceivewindow.ru.md) — `Unibus::queues; C99 + pthread`
+- [styxorderrecvwindow](reference/styxorderrecvwindow.ru.md) — `Unibus::queues; C99 + pthread`
 - [styxorderstart](reference/styxorderstart.ru.md) — `Unibus::queues; C99 + pthread`
 - [styxorderwait](reference/styxorderwait.ru.md) — `Unibus::queues; C99 + pthread`

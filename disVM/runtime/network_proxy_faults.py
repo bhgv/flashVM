@@ -16,7 +16,7 @@ HIGH, LOW = 12345, 67890  # Test-only externally provisioned connection incarnat
 
 # EN/RU: Read one bounded record or fail; EOF/partial read is never an RPC reply.
 # Прочитать bounded record либо отказать; EOF/partial read не является RPC reply.
-def receive(peer):
+def recv(peer):
     data = bytearray()
     while len(data) < SIZE:
         part = peer.recv(SIZE - len(data))
@@ -80,7 +80,7 @@ def exchange(peer, request):
     for first in range(0, SIZE, 7):
         peer.sendall(request[first : first + 7])
         time.sleep(0.0002)
-    reply = receive(peer)
+    reply = recv(peer)
     if reply[:5] != request[:5] or reply[5] != 3 or reply[6:136] != request[6:136]:
         raise RuntimeError("uncorrelated real server reply")
     return scalar(reply, 136), scalar(reply, 144)
@@ -95,7 +95,7 @@ def server(runtime, work, mode, locked, tag, name="server"):
     guest = Guest(runtime, work, name, mode, locked, child, tag)
     child.close()
     try:
-        yield peer, guest, receive(peer)
+        yield peer, guest, recv(peer)
     finally:
         peer.close()
         guest.abort()
@@ -218,7 +218,7 @@ def client_refusal(runtime, work, mode, locked, tag, mutation, name="failure-cli
     child.close()
     try:
         peer.sendall(frame(1, target=(1, 0, 1), left=(1, 1, 1)))
-        response = bytearray(receive(peer))
+        response = bytearray(recv(peer))
         response[5] = 3
         struct.pack_into(">q", response, 144, 999)
         if name == "result-failure-client":
@@ -245,7 +245,7 @@ def orphan(runtime, work, mode, locked, tag, name):
     child.close()
     try:
         if name == "orphan-server":
-            handles(receive(peer))
+            handles(recv(peer))
         output = guest.finish("PASS retired")
         if not re.search(r"NATIVEINPUT pins=0 staging=0 peak=184 fragments=[1-9]", output):
             raise RuntimeError("orphan probe never entered actual native input")

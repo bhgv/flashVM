@@ -58,7 +58,7 @@ static int dispatch(FVM_SRecord record, FVM_SBindings *bindings, Worker *workers
 /* EN/RU: See bridge.h; complete EOF drains accepted messages, a wake interrupts idle RX.
  * См. bridge.h; полный EOF допускает drain, wake прерывает ожидающий RX.
  */
-int bridge_receive(Worker *workers, int wake)
+int bridge_recv(Worker *workers, int wake)
 {
     unsigned char storage[BRIDGE_LIMIT + 256]; /* Decoder storage is separate from raw read fragments. */
     unsigned char input[4096]; /* A physical read may contain partial, complete or several S-records. */

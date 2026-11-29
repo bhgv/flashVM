@@ -16,7 +16,7 @@ struct Server
 };
 
 
-static int receive(FVM_PortSocket *socket, void *data, size_t length)
+static int recv(FVM_PortSocket *socket, void *data, size_t length)
 {
     size_t offset = 0;
     while (offset < length)
@@ -52,7 +52,7 @@ static void serve(void *arg)
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
         }
-        if (!(receive(socket, request, sizeof(request))))
+        if (!(recv(socket, request, sizeof(request))))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);

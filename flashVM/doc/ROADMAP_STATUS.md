@@ -626,9 +626,9 @@ v0.750: C cursor tutorial exports actual PCM after source VM teardown; four nati
 
 v0.749: Allocation-free frame-aware PCM reader over prepared native stream snapshots. [EN](STREAM_PCM_READER.md) / [RU](STREAM_PCM_READER.ru.md). Root stream playback/scheduling remain open.
 
-v0.748: Actual verified media reception feeds host-timed feedback; UDP/TCP loopback measurements drive another real FILE/LIVE player export. [EN](RECEIVE_WINDOWS.md) / [RU](RECEIVE_WINDOWS.ru.md). No production listener or foreign runtime acceptance.
+v0.748: Actual verified media reception feeds host-timed feedback; UDP/TCP loopback measurements drive another real FILE/LIVE player export. [EN](RECV_WINDOWS.md) / [RU](RECV_WINDOWS.ru.md). No production listener or foreign runtime acceptance.
 
-v0.747: Bounded unique receive windows, exclusive repair categories and frozen tag-zero feedback. [EN](RECEIVE_WINDOWS.md) / [RU](RECEIVE_WINDOWS.ru.md).
+v0.747: Bounded unique receive windows, exclusive repair categories and frozen tag-zero feedback. [EN](RECV_WINDOWS.md) / [RU](RECV_WINDOWS.ru.md).
 
 v0.746: Replay explicit channel feedback through actual frame export, ACK-bound profile selection and independent FILE/LIVE UDP/TCP checks. [EN](CHANNEL_ADAPTATION.md) / [RU](CHANNEL_ADAPTATION.ru.md). No production network sampler or completed platform acceptance.
 

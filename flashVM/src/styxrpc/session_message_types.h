@@ -17,7 +17,7 @@ typedef struct ScriptMessageNames
 /* [GC:] EN: Parse value into names and the SDK registration with borrowed callback state.
  * RU: Разобрать value в names и регистрацию SDK с заимствованным состоянием колбэка. */
 FVM_Result fvm_styxrpc_message_descriptor(FVM_Context *context, const FVM_Value *value,
-    ScriptMessageNames *names, StyxRpcMessageHandler receive, void *cookie, StyxRpcMessageType *type);
+    ScriptMessageNames *names, StyxRpcMessageHandler recv, void *cookie, StyxRpcMessageType *type);
 
 
 /* [GC:] EN: Convert method arguments and queue one payload if *port is still live.

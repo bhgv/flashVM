@@ -46,9 +46,9 @@ extern DVM_CancelTap *__real_dvm_cancel_subscribe(DVM_Cancel *, void (*)(void *)
 /* EN/RU: Observe only the selected source after real admission, preserving all callbacks and owned pins.
  * Наблюдать выбранный source после настоящего допуска, сохраняя callbacks и owned pins.
  */
-DVM_CancelTap *__wrap_dvm_cancel_subscribe(DVM_Cancel *source, void (*receive)(void *), void *state, void (*release)(void *))
+DVM_CancelTap *__wrap_dvm_cancel_subscribe(DVM_Cancel *source, void (*recv)(void *), void *state, void (*release)(void *))
 {
-    DVM_CancelTap *tap = __real_dvm_cancel_subscribe(source, receive, state, release); /* Production lifecycle. */
+    DVM_CancelTap *tap = __real_dvm_cancel_subscribe(source, recv, state, release); /* Production lifecycle. */
     if (tap && source == __atomic_load_n(&observing, __ATOMIC_ACQUIRE))
     {
         pthread_mutex_lock(&lock);

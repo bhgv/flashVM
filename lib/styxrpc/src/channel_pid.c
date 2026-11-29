@@ -203,7 +203,7 @@ StyxRpcStatus styxrpc_channel_pid_exchange_until(StyxClient *reverse, StyxRpcCha
     if (status == STYXRPC_OK)
     {
         const StyxRpcGuard *guard = decoded.selected ? selection->guards + decoded.selected - 1 : NULL;
-        if (guard && guard->receive && !import_current(routes, pid, grants, count, guard->key, &decoded))
+        if (guard && guard->recv && !import_current(routes, pid, grants, count, guard->key, &decoded))
         {
             return STYXRPC_INVALID;
         }

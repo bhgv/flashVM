@@ -20,7 +20,7 @@ returns an owned adapter or NULL. The record limit must be at least
 misinterpreting an encoding limit as temporary queue pressure.
 
 `styxbidiruibridgelocal` returns the borrowed real local queue pair. Use the
-constructor's local role with the ordinary `dvm_ui_send`/`dvm_ui_receive` calls;
+constructor's local role with the ordinary `dvm_ui_send`/`dvm_ui_recv` calls;
 their acceptance and one-message receive semantics do not change. The two native
 relays own the opposite role. A UI/AS owner can use `dvm_ui_channels` and the
 existing `fvm_extensions_wrap_channel` API on its own context. Wrappers remain

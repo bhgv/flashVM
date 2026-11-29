@@ -27,7 +27,7 @@ enum
     DVM_ACTIVITY_UNKNOWN, /* No recognized publication. */
     DVM_ACTIVITY_READY,   /* Ready state; not a guarantee of CPU execution. */
     DVM_ACTIVITY_SEND,    /* Channel send registration. */
-    DVM_ACTIVITY_RECEIVE, /* Channel receive registration. */
+    DVM_ACTIVITY_RECV, /* Channel receive registration. */
     DVM_ACTIVITY_ALT,     /* Channel alternative registration. */
     DVM_ACTIVITY_NATIVE,  /* Native continuation released admission. */
     DVM_ACTIVITY_TABLE,   /* Cooperative table admission wait. */

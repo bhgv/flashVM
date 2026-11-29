@@ -21,7 +21,7 @@ static FVM_Result exchange_worker(FVM_Context *ctx, const FVM_Value *input, FVM_
     FVM_Result r;
     (void)ctx;
     (void)input;
-    r = fvm_channel_receive(ex->requests, &request);
+    r = fvm_channel_recv(ex->requests, &request);
     if (r != FVM_OK)
     {
         return r;
@@ -62,7 +62,7 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_channel_try_receive(ex.replies, &reply) == FVM_NOT_FOUND))
+    if (!(fvm_channel_try_recv(ex.replies, &reply) == FVM_NOT_FOUND))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -88,7 +88,7 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_channel_receive(ex.replies, &reply) == FVM_OK))
+    if (!(fvm_channel_recv(ex.replies, &reply) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -110,7 +110,7 @@ int main(void)
     }
     fvm_worker_destroy(worker);
     fvm_channel_close(ex.requests);
-    if (!(fvm_channel_try_receive(ex.requests, &reply) == FVM_ERROR))
+    if (!(fvm_channel_try_recv(ex.requests, &reply) == FVM_ERROR))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);

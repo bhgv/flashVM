@@ -78,7 +78,7 @@ static void cancelled(void *state)
  * Заимствовать owner/wake state до конца native wait; при success выдать ровно один owned review через out.
  * Hint очищается до queue inspection: publication перед/во время sleep не теряется. Без provider I/O/guest execution.
  */
-static DVM_LaunchWaitResult receive(DVM_LaunchService *owner, LaunchWait *wait, DVM_LaunchReview **out)
+static DVM_LaunchWaitResult recv(DVM_LaunchService *owner, LaunchWait *wait, DVM_LaunchReview **out)
 {
     for (;;)
     {
@@ -163,7 +163,7 @@ DVM_LaunchWaitResult dvm_launch_service_wait(DVM_LaunchService *owner, DVM_Launc
             release(wait);
         }
     }
-    DVM_LaunchWaitResult result = source && !cancel ? DVM_LAUNCH_WAIT_FAILED : receive(owner, wait, out);
+    DVM_LaunchWaitResult result = source && !cancel ? DVM_LAUNCH_WAIT_FAILED : recv(owner, wait, out);
     dvm_cancel_unsubscribe(cancel);
     dvm_notice_unsubscribe(notice);
     release(wait);

@@ -68,7 +68,7 @@ static void release(void *opaque)
 
 /* EN/RU: Copy terminal reason; self-unsubscribe and test-only gate expose lifetime races.
  * Копировать reason; self-unsubscribe и test-only gate раскрывают lifetime races. */
-static void receive(void *opaque, int reason)
+static void recv(void *opaque, int reason)
 {
     State *state = opaque;
     if (state->self)
@@ -93,7 +93,7 @@ static void receive(void *opaque, int reason)
  * Переиспользовать native fixture для persistent observation snapshots. */
 static void observe(void *opaque, const StyxLinkEvent *event)
 {
-    receive(opaque, event->state);
+    recv(opaque, event->state);
 }
 
 
@@ -115,14 +115,14 @@ static void replay(void)
     init(&late);
     StyxLife *life = styxlifecreate();
     check(life != NULL, "source allocation");
-    first.self = styxlifewatch(life, receive, &first, release);
+    first.self = styxlifewatch(life, recv, &first, release);
     check(first.self != NULL, "self watch");
     styxlifeemit(life, STYX_LINK_FAILED);
     styxlifeemit(life, STYX_LINK_CLOSED);
-    StyxWatch *watch = styxlifewatch(life, receive, &late, release);
+    StyxWatch *watch = styxlifewatch(life, recv, &late, release);
     check(watch && first.calls == 1 && late.calls == 1 && late.reason == STYX_LINK_FAILED, "sticky replay");
     styxlifequiet(life);
-    check(!styxlifewatch(life, receive, &late, release), "quiet subscription accepted");
+    check(!styxlifewatch(life, recv, &late, release), "quiet subscription accepted");
     styxclientunwatch(watch);
     styxlifedrop(life);
     done(&first);
@@ -141,7 +141,7 @@ static void limits(void)
     for (unsigned i = 0; i < 257; i++)
     {
         init(&states[i]);
-        StyxWatch *watch = styxlifewatch(life, receive, &states[i], release);
+        StyxWatch *watch = styxlifewatch(life, recv, &states[i], release);
         check((watch != NULL) == (i < 256), "watcher limit");
         if (i < 256)
         {
@@ -173,8 +173,8 @@ static void inflight(int persistent)
     init(&pending);
     StyxLife *life = styxlifecreate();
     check(life != NULL, "inflight source");
-    StyxWatch *next = persistent ? styxlifeobserve(life, observe, &pending, release) : styxlifewatch(life, receive, &pending, release);
-    StyxWatch *first = persistent ? styxlifeobserve(life, observe, &held, release) : styxlifewatch(life, receive, &held, release);
+    StyxWatch *next = persistent ? styxlifeobserve(life, observe, &pending, release) : styxlifewatch(life, recv, &pending, release);
+    StyxWatch *first = persistent ? styxlifeobserve(life, observe, &held, release) : styxlifewatch(life, recv, &held, release);
     held.block = 1;
     held.entered = 0;
     held.calls = 0;
@@ -213,7 +213,7 @@ static void persistent(void)
     init(&terminal);
     StyxLife *life = styxlifecreate();
     check(life != NULL, "persistent source");
-    StyxWatch *once = styxlifewatch(life, receive, &terminal, release);
+    StyxWatch *once = styxlifewatch(life, recv, &terminal, release);
     StyxWatch *watch = styxlifeobserve(life, observe, &state, release);
     check(watch && state.calls == 1 && state.reason == STYX_LINK_READY, "initial health replay");
     styxlifechange(life, STYX_LINK_SUSPECT);

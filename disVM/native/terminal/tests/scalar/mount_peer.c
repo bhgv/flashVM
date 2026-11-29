@@ -6,7 +6,7 @@
 #include <styx.h>
 #include <styxserver.h>
 #include "server.h"
-#include "launch_receive.h"
+#include "launch_recv.h"
 #include "caller_styx.h"
 #include "unibus_server.h"
 #include "scalar_function.h"
@@ -222,7 +222,7 @@ static int launched; /* Number of accepted launch records. */
  * RU: Принять запись запуска на настроенном файле только для записи. */
 static char *submit(Qid qid, char *bytes, ulong *count, vlong offset)
 {
-    if (qid.path != 3 || offset < 0 || !styxterminallaunchreceive(&launch_receiver, offset, bytes, *count))
+    if (qid.path != 3 || offset < 0 || !styxterminallaunchrecv(&launch_receiver, offset, bytes, *count))
     {
         return Ebadarg;
     }

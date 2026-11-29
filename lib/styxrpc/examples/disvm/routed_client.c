@@ -66,7 +66,7 @@ static int hub_operation(void *context, StyxRpcChannelFid *fid)
     }
     const StyxRpcGuard *guard = fid->selection.guards;
     unsigned seen = __atomic_load_n(&device->seen, __ATOMIC_RELAXED);
-    if (guard->receive)
+    if (guard->recv)
     {
         return seen == 2 &&
             styxrpc_channel_fid_finish(fid, 1, device->received, device->size) == STYXRPC_OK;
@@ -96,10 +96,10 @@ static int leaf_operation(void *context, StyxRpcChannelFid *fid)
     unsigned char value[24];
     size_t size;
     if (fid->selection.count != 1 || device->leaf_stage >= 2 ||
-        guard->receive != (int)device->leaf_stage ||
-        styxrpc_value_integer(STYXRPC_VALUE_INT, guard->receive ? 81 : 43, value, sizeof(value), &size) != STYXRPC_OK ||
-        (!guard->receive && (guard->size != size || memcmp(guard->value, value, size))) ||
-        styxrpc_channel_fid_finish(fid, 1, guard->receive ? value : NULL, guard->receive ? size : 0) != STYXRPC_OK)
+        guard->recv != (int)device->leaf_stage ||
+        styxrpc_value_integer(STYXRPC_VALUE_INT, guard->recv ? 81 : 43, value, sizeof(value), &size) != STYXRPC_OK ||
+        (!guard->recv && (guard->size != size || memcmp(guard->value, value, size))) ||
+        styxrpc_channel_fid_finish(fid, 1, guard->recv ? value : NULL, guard->recv ? size : 0) != STYXRPC_OK)
     {
         return 0;
     }
@@ -240,7 +240,7 @@ static int send_grant(StyxClient *client, const char *bus, const StyxRpcChannelR
 
 /* EN: Receive on the exact module route and distinguish refusal from timeout.
  * RU: Принять по точному маршруту модуля и отличить отказ от истечения срока. */
-static StyxRpcStatus receive_one(StyxClient *client, const char *bus, const StyxRpcChannelRoute *target,
+static StyxRpcStatus recv_one(StyxClient *client, const char *bus, const StyxRpcChannelRoute *target,
     StyxRpcChannelResult *outcome)
 {
     unsigned char request[96], reply[96];
@@ -357,7 +357,7 @@ static int exercise(StyxClient *client, Device *device, char *marker)
         step = 4;
         StyxRpcChannelRoute wrong = accepted.routes.entries[1];
         wrong.token[0] ^= 0x80;
-        StyxRpcStatus denied = receive_one(client, bus, &wrong, &result);
+        StyxRpcStatus denied = recv_one(client, bus, &wrong, &result);
         valid = denied == STYXRPC_INVALID || denied == STYXRPC_REMOTE_ERROR;
     }
     if (valid)
@@ -375,8 +375,8 @@ static int exercise(StyxClient *client, Device *device, char *marker)
     if (valid)
     {
         step = 6;
-        StyxRpcStatus revoked = receive_one(client, bus, &accepted.routes.entries[1], &result);
-        StyxRpcStatus child = receive_one(client, bus, &delegated.entries[0], &result);
+        StyxRpcStatus revoked = recv_one(client, bus, &accepted.routes.entries[1], &result);
+        StyxRpcStatus child = recv_one(client, bus, &delegated.entries[0], &result);
         valid = (revoked == STYXRPC_INVALID || revoked == STYXRPC_REMOTE_ERROR) &&
             (child == STYXRPC_INVALID || child == STYXRPC_REMOTE_ERROR);
     }

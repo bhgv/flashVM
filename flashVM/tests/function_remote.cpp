@@ -141,7 +141,7 @@ int main()
         value = object(fn[i]);
         if (!(fvm_broker_export(source, fn[i], uris + i) == FVM_OK &&
               fvm_channel_send_value(source, channel, &value, 0) == FVM_OK &&
-              fvm_channel_receive_value(client, channel, &out, 0) == FVM_OK &&
+              fvm_channel_recv_value(client, channel, &out, 0) == FVM_OK &&
               fvm_gc_pin(client, out.object) == FVM_OK))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
@@ -210,7 +210,7 @@ int main()
     }
     value = object(proxies[1]);
     if (!(fvm_channel_send_value(client, channel, &value, 0) == FVM_OK &&
-          fvm_channel_receive_value(third, channel, &out, 0) == FVM_OK && fvm_gc_pin(third, out.object) == FVM_OK))
+          fvm_channel_recv_value(third, channel, &out, 0) == FVM_OK && fvm_gc_pin(third, out.object) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -251,7 +251,7 @@ int main()
     }
     value = object(script);
     if (!(fvm_channel_send_value(source, channel, &value, 0) == FVM_OK &&
-          fvm_channel_receive_value(client, channel, &out, 0) == FVM_OK && fvm_gc_pin(client, out.object) == FVM_OK))
+          fvm_channel_recv_value(client, channel, &out, 0) == FVM_OK && fvm_gc_pin(client, out.object) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);

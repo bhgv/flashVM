@@ -91,7 +91,7 @@ static char *queue_call(Qid qid, char *bytes, ulong *count, vlong offset)
 #ifdef STYX_SCALAR_GUEST
 /* EN/RU: Validate the request and send a separate S-record through the reverse session.
  * Проверить запрос и отправить отдельную S-запись через встречную сессию. */
-static char *receive_call(Qid qid, char *bytes, ulong *count, vlong offset)
+static char *recv_call(Qid qid, char *bytes, ulong *count, vlong offset)
 {
     if (getenv("DVM_TEST_SCALAR_DROP_REPLY"))
     {
@@ -115,7 +115,7 @@ static char *receive_call(Qid qid, char *bytes, ulong *count, vlong offset)
 #ifndef STYX_SCALAR_GUEST
 static Styxops operations = {.write = queue_call};
 #else
-static Styxops operations = {.write = receive_call};
+static Styxops operations = {.write = recv_call};
 #endif
 
 
@@ -198,11 +198,11 @@ static void exchange(DVM_Provider *request, DVM_Provider *inbox, int64_t argumen
     check(owner && styxscalarownertake(owner, &input) == STYX_GATEWAY_PENDING && input == 0,
         "owner inbox pending");
     int64_t value = 99;
-    check(styxscalargatewayreceive(gateway, &value) == STYX_GATEWAY_UNKNOWN && value == 99,
+    check(styxscalargatewayrecv(gateway, &value) == STYX_GATEWAY_UNKNOWN && value == 99,
         "no reply before submission");
     check(styxscalargatewaysend(gateway, argument) == DVM_LAUNCH_DELIVERED, "admitted scalar call");
     check(styxscalargatewaysend(gateway, argument) == DVM_LAUNCH_NOT_SENT, "gateway never resends");
-    check(styxscalargatewayreceive(gateway, &value) == STYX_GATEWAY_PENDING && value == 99,
+    check(styxscalargatewayrecv(gateway, &value) == STYX_GATEWAY_PENDING && value == 99,
         "Styx acknowledgement precedes method execution");
     check(styxscalarownertake(owner, &input) == STYX_GATEWAY_VALUE && input == argument &&
         styxscalarownertake(owner, &input) == STYX_GATEWAY_UNKNOWN, "admit request exactly once");
@@ -212,8 +212,8 @@ static void exchange(DVM_Provider *request, DVM_Provider *inbox, int64_t argumen
         styxscalarownersend(owner, success, result) == DVM_LAUNCH_NOT_SENT, "send reply once");
     styxscalarownerfree(owner);
     StyxScalarOutcome outcome = expected_kind == STYX_SCALAR_VALUE ? STYX_GATEWAY_VALUE : STYX_GATEWAY_ERROR;
-    check(styxscalargatewayreceive(gateway, &value) == outcome && value == expected, "decode reverse scalar reply");
-    check(styxscalargatewayreceive(gateway, &value) == STYX_GATEWAY_UNKNOWN && value == expected,
+    check(styxscalargatewayrecv(gateway, &value) == outcome && value == expected, "decode reverse scalar reply");
+    check(styxscalargatewayrecv(gateway, &value) == STYX_GATEWAY_UNKNOWN && value == expected,
         "reply consumed exactly once");
     styxscalargatewayfree(gateway);
 }

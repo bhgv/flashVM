@@ -125,7 +125,7 @@ int main(void)
     DVM_Provider *grant = styxmountproviderat(client, ".", FVM_ACCESS_MASK); /* Consumes retained client. */
     DVM_TerminalChannels channels = {0}; /* Actual pinned fixture root. */
     channels.provider = grant;
-    strcpy(channels.receive, "records");
+    strcpy(channels.recv, "records");
     strcpy(channels.send, "records");
     StyxRouteType types[] = {{"test.blocked", 1}, {"test.late", 1}}; /* Late binding destination initially unknown. */
     StyxBidirRoute *route = styxbidirbindingroutes(client, &channels, 512, 1, "test.ide.fvd1", 1, types, 2);

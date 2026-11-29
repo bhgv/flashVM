@@ -92,7 +92,7 @@ int main()
                 exit(EXIT_FAILURE);
             }
             fvm_context_destroy(c);
-            if (!(fvm_channel_receive_value(e, channel, &out, 0) == FVM_OK && fvm_gc_pin(e, out.object) == FVM_OK))
+            if (!(fvm_channel_recv_value(e, channel, &out, 0) == FVM_OK && fvm_gc_pin(e, out.object) == FVM_OK))
             {
                 fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                 exit(EXIT_FAILURE);

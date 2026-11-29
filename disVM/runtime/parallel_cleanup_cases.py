@@ -5,7 +5,7 @@ import struct
 import threading
 
 from network_proxy_fixture import Guest, connected_tcp, compile_one
-from network_proxy_faults import receive
+from network_proxy_faults import recv
 
 
 # EN/RU: Compile the matched three-VM cleanup coordinator into borrowed work.
@@ -21,12 +21,12 @@ def prepare(root, work, compiler, include):
 # Drop. Записать ordering до bounded fallback; loss теряет один completed reply.
 def relay(server, client, index, lock, seen, released, ordered, errors, loss):
     try:
-        client.sendall(receive(server))
+        client.sendall(recv(server))
         held = False
         while True:
-            request = receive(client)
+            request = recv(client)
             server.sendall(request)
-            response = receive(server)
+            response = recv(server)
             operation = struct.unpack_from(">Q", request, 40)[0]
             if operation == 4 and not held:
                 if struct.unpack_from(">q", response, 136)[0] != 0:

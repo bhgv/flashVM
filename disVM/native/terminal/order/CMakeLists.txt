@@ -1,7 +1,7 @@
 # Copyright (c) 2026 bhgv
 # EN: Explicit native per-tag ordered-packet layer over the existing standalone S-record codecs.
 # RU: Явный native per-tag ordered-packet layer над existing standalone S-record codecs.
-add_library(styx_terminal_order STATIC life.c receive.c inbox.c send.c rollover.c)
+add_library(styx_terminal_order STATIC life.c recv.c inbox.c send.c rollover.c)
 target_include_directories(styx_terminal_order PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(styx_terminal_order PUBLIC styx_movie_protocol Threads::Threads)
 target_compile_options(styx_terminal_order PRIVATE -Wall -Wextra -Wpedantic -Werror)

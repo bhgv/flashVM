@@ -66,7 +66,7 @@ static unsigned mixed_alt(DVM_ProxyGuard *guards, unsigned count, int block)
         {
             DVM_ProxyGuard *guard = &guards[order[i]];
             if (!dvm_call_channel_is_proxy(guard->channel) &&
-                dvm_runtime_alt_try_transfer(guard->channel, guard->operand, guard->receive))
+                dvm_runtime_alt_try_transfer(guard->channel, guard->operand, guard->recv))
             {
                 dvm_runtime_mixed_alt_probe_end();
                 return guard->index;
@@ -97,7 +97,7 @@ static unsigned mixed_alt(DVM_ProxyGuard *guards, unsigned count, int block)
                 return guard->index;
             }
         }
-        else if (dvm_runtime_alt_try_transfer(guard->channel, guard->operand, guard->receive))
+        else if (dvm_runtime_alt_try_transfer(guard->channel, guard->operand, guard->recv))
         {
             return guard->index;
         }
@@ -122,7 +122,7 @@ static void remote_alt_append(RemoteAlt *state, DVM_HeapHold *hold,
     int receiving = branch >= state->sends;
     for (unsigned i = 0; i < index; i++)
     {
-        if (state->guards[i].channel == channel && state->guards[i].receive != receiving)
+        if (state->guards[i].channel == channel && state->guards[i].recv != receiving)
         {
             error(exAlt);
         }
@@ -131,14 +131,14 @@ static void remote_alt_append(RemoteAlt *state, DVM_HeapHold *hold,
     *hold = (DVM_HeapHold){0};
     state->owners[index] = retained;
     state->guards[index] = (DVM_ProxyGuard){.channel = channel, .operand = operand,
-        .index = index, .receive = receiving};
+        .index = index, .recv = receiving};
     state->results[index] = (RemoteAltResult){.branch = branch, .member = member, .tuple = tuple};
     state->proxies += dvm_call_channel_is_proxy(channel);
     state->count++;
 }
 
 
-/* [GC:] EN: Snapshot non-nil members from the rooted receive array. Each
+/* [GC:] EN: Snapshot non-nil members from the rooted recv array. Each
  * member keeps its original array index and writes after the tuple index.
  * RU: Захватить отличные от nil элементы удерживаемого массива приёма.
  * Каждый сохраняет исходный индекс и записывает значение после индекса кортежа. */

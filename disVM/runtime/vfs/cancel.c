@@ -33,7 +33,7 @@ struct DVM_CancelTap
  * Удерживается только native dispatcher, без pointer назад к source/guest. */
 typedef struct Receiver
 {
-    void (*receive)(void *); /* Idempotent native interrupt signal. */
+    void (*recv)(void *); /* Idempotent native interrupt signal. */
     void (*release)(void *); /* Optional final consuming cleanup. */
     void *state; /* Owned native cancellation capability. */
 } Receiver;
@@ -42,11 +42,11 @@ static _Thread_local DVM_CancelScope *current; /* Borrowed LIFO native stack, ne
 
 /* EN/RU: Forward one native signal; event contents do not grant authority.
  * Передать native signal; event не даёт authority. */
-static void receive(void *opaque, const DVM_ChangeEvent *event)
+static void recv(void *opaque, const DVM_ChangeEvent *event)
 {
     Receiver *receiver = opaque;
     (void)event;
-    receiver->receive(receiver->state);
+    receiver->recv(receiver->state);
 }
 
 
@@ -177,11 +177,11 @@ DVM_CancelTap *dvm_cancel_subscribe(DVM_Cancel *cancel, void (*callback)(void *)
         dvm_cancel_release(cancel);
         return NULL;
     }
-    receiver->receive = callback;
+    receiver->recv = callback;
     receiver->release = cleanup;
     receiver->state = state;
     tap->source = cancel;
-    tap->tap = dvm_notice_subscribe(cancel->notices, receive, receiver, release);
+    tap->tap = dvm_notice_subscribe(cancel->notices, recv, receiver, release);
     if (!tap->tap)
     {
         free(receiver);

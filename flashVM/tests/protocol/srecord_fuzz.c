@@ -16,7 +16,7 @@ static unsigned long random_word(unsigned long *state)
 /* Explore malformed prefixes and CRC-valid arbitrary metadata without performing VM operations. */
 int main(void)
 {
-    unsigned char input[512], receive[512], wire[1024], payload[128];
+    unsigned char input[512], recv[512], wire[1024], payload[128];
     FVM_SStream stream;
     FVM_SRecord record;
     FVM_SBindings table;
@@ -35,7 +35,7 @@ int main(void)
         fvm_sinteger_read(input, size, &number, &used);
         fvm_srecord_read(input, size, 500, &record, &used);
         if (fvm_sbindings_init(&table, slots, 4) != FVM_S_OK ||
-            fvm_sstream_init(&stream, receive, sizeof(receive), 500) != FVM_S_OK)
+            fvm_sstream_init(&stream, recv, sizeof(recv), 500) != FVM_S_OK)
         {
             return 1;
         }

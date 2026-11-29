@@ -70,7 +70,7 @@ static int rejects_closed(FVM_Context *context, FVM_GCRootScope *roots, StyxRpcS
         queue(context, roots, "i", 1, &child) && enqueue(context, &parent, &child) &&
         fvm_object_call(context, child.object, "close", 0, NULL, &result) == FVM_OK &&
         fvm_styxrpc_channel_delegate_local(context, anchor, &parent, reverse, &result) == FVM_INVALID_ARGUMENT &&
-        fvm_object_call(context, parent.object, "tryReceive", 0, NULL, &result) == FVM_OK &&
+        fvm_object_call(context, parent.object, "tryRecv", 0, NULL, &result) == FVM_OK &&
         result.type == FVM_VALUE_OBJECT && result.object == child.object;
 }
 
@@ -103,14 +103,14 @@ static int exchange(FVM_Context *context, FVM_GCRootScope *roots, StyxClient *cl
     args[1] = *root;
     if (fvm_call_bytes(context, "publishPort", 11, 2, args, &port) != FVM_OK ||
         fvm_gc_roots_add(roots, &port) != FVM_OK ||
-        fvm_object_call(context, root->object, "tryReceive", 0, NULL, &result) != FVM_EXCEPTION ||
+        fvm_object_call(context, root->object, "tryRecv", 0, NULL, &result) != FVM_EXCEPTION ||
         fvm_exception_clear(context) != FVM_OK ||
         !test_channel_avm1_send(context, &input, &port))
     {
         fputs("Could not publish or send the nested reverse graph\n", stderr);
         return 0;
     }
-    return fvm_object_call(context, completion.object, "receive", 0, NULL, &result) == FVM_OK &&
+    return fvm_object_call(context, completion.object, "recv", 0, NULL, &result) == FVM_OK &&
         result.type == FVM_VALUE_NUMBER && result.number == 81 &&
         fvm_object_call(context, input.object, "close", 0, NULL, &result) == FVM_OK &&
         fvm_object_call(context, completion.object, "close", 0, NULL, &result) == FVM_OK;
@@ -124,20 +124,20 @@ static int exchange(FVM_Context *context, FVM_GCRootScope *roots, StyxClient *cl
 static int check_return(FVM_Context *context, FVM_GCRootScope *roots, const FVM_Value *root)
 {
     FVM_Value first, rendezvous, alias, fifo, result;
-    return fvm_object_call(context, root->object, "tryReceive", 0, NULL, &first) == FVM_OK &&
+    return fvm_object_call(context, root->object, "tryRecv", 0, NULL, &first) == FVM_OK &&
         first.type == FVM_VALUE_OBJECT && fvm_gc_roots_add(roots, &first) == FVM_OK &&
-        fvm_object_call(context, root->object, "tryReceive", 0, NULL, &result) == FVM_OK &&
+        fvm_object_call(context, root->object, "tryRecv", 0, NULL, &result) == FVM_OK &&
         result.type == FVM_VALUE_UNDEFINED && fvm_gc_collect(context, NULL) == FVM_OK &&
-        fvm_object_call(context, first.object, "tryReceive", 0, NULL, &rendezvous) == FVM_OK &&
+        fvm_object_call(context, first.object, "tryRecv", 0, NULL, &rendezvous) == FVM_OK &&
         rendezvous.type == FVM_VALUE_OBJECT && fvm_gc_roots_add(roots, &rendezvous) == FVM_OK &&
-        fvm_object_call(context, first.object, "tryReceive", 0, NULL, &fifo) == FVM_OK &&
+        fvm_object_call(context, first.object, "tryRecv", 0, NULL, &fifo) == FVM_OK &&
         fifo.type == FVM_VALUE_OBJECT && fvm_gc_roots_add(roots, &fifo) == FVM_OK &&
-        fvm_object_call(context, first.object, "tryReceive", 0, NULL, &alias) == FVM_OK && alias.type == FVM_VALUE_OBJECT &&
+        fvm_object_call(context, first.object, "tryRecv", 0, NULL, &alias) == FVM_OK && alias.type == FVM_VALUE_OBJECT &&
         alias.object == rendezvous.object && fifo.object != rendezvous.object &&
-        fvm_object_call(context, first.object, "tryReceive", 0, NULL, &result) == FVM_OK && result.type == FVM_VALUE_NULL &&
-        fvm_object_call(context, rendezvous.object, "tryReceive", 0, NULL, &result) == FVM_OK &&
+        fvm_object_call(context, first.object, "tryRecv", 0, NULL, &result) == FVM_OK && result.type == FVM_VALUE_NULL &&
+        fvm_object_call(context, rendezvous.object, "tryRecv", 0, NULL, &result) == FVM_OK &&
         result.type == FVM_VALUE_UNDEFINED &&
-        fvm_object_call(context, fifo.object, "tryReceive", 0, NULL, &result) == FVM_OK &&
+        fvm_object_call(context, fifo.object, "tryRecv", 0, NULL, &result) == FVM_OK &&
         result.type == FVM_VALUE_NUMBER && result.number == 43;
 }
 

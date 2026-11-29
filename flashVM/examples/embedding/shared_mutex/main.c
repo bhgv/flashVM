@@ -40,7 +40,7 @@ static FVM_Result worker(FVM_Context *c, const FVM_Value *in, FVM_Value *out, vo
     /* Завершаем выражение с указанным значением или аргументами. */
     (void)in;
     /* Восстанавливаем полученный граф значения в контексте получателя. */
-    r = fvm_channel_receive_value(c, (FVM_Channel *)user, &lock, 1);
+    r = fvm_channel_recv_value(c, (FVM_Channel *)user, &lock, 1);
     /* Проверяем условие перед выполнением следующей ветки. */
     if (r != FVM_OK)
     { /* Begin conditional branch: if (r != FVM_OK). */

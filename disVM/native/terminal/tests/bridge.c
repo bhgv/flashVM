@@ -75,7 +75,7 @@ static void blocked_sender(FVM_Channel *channel)
 void terminalprobe(StyxClient *client, const DVM_TerminalChannels *descriptor)
 {
     DVM_TerminalChannels channels = *descriptor; /* Original launch authority, borrowed here. */
-    strcpy(channels.receive, "records");
+    strcpy(channels.recv, "records");
     strcpy(channels.send, "records");
     unsigned limit = STYX_UI_BRIDGE_CASE == 3 ? 256 : 2048; /* Known codec capacity requirement. */
     StyxBidirRoute *route = styxbidirbindingroute(client, &channels, limit, 1, "test.ide.fvd1", 1);
@@ -99,7 +99,7 @@ void terminalprobe(StyxClient *client, const DVM_TerminalChannels *descriptor)
     {
         DVM_UIMessage empty; /* No local UI item accepted after pre-construction retirement. */
         check(styxbidiruibridgestate(bridge) == STYX_UI_BRIDGE_REMOTE &&
-            dvm_ui_receive(local, side, &empty, 1) == FVM_ERROR, "sticky retirement closes channels before relays start");
+            dvm_ui_recv(local, side, &empty, 1) == FVM_ERROR, "sticky retirement closes channels before relays start");
         styxbidiruibridgefree(bridge);
         check(styxclientalive(client), "sticky constructor retirement preserves ordinary client");
         return;
@@ -124,7 +124,7 @@ void terminalprobe(StyxClient *client, const DVM_TerminalChannels *descriptor)
         {
             styxbidirroutestop(route);
             FVM_Value idle; /* Outgoing stays empty in this fixture; observe close without draining full incoming. */
-            check(fvm_channel_receive_owned(outgoing, &idle, 1) == FVM_ERROR &&
+            check(fvm_channel_recv_owned(outgoing, &idle, 1) == FVM_ERROR &&
                 styxbidiruibridgestate(bridge) == STYX_UI_BRIDGE_REMOTE,
                 "route retirement closes idle direction while preserving blocked incoming copy");
         }
@@ -148,7 +148,7 @@ void terminalprobe(StyxClient *client, const DVM_TerminalChannels *descriptor)
     DVM_UIMessage message; /* Copied UI request, later reused for replies. */
     if (STYX_UI_BRIDGE_CASE == 5)
     {
-        check(dvm_ui_receive(local, side, &message, 1) == FVM_ERROR &&
+        check(dvm_ui_recv(local, side, &message, 1) == FVM_ERROR &&
             styxbidiruibridgestate(bridge) == STYX_UI_BRIDGE_REMOTE, "malformed remote UI closes local endpoint");
         styxbidiruibridgejoin(bridge);
         check(!styxbidiruibridgepending(bridge, 0, &message), "malformed UI never becomes a pending local message");
@@ -156,13 +156,13 @@ void terminalprobe(StyxClient *client, const DVM_TerminalChannels *descriptor)
         check(styxclientalive(client), "remote relay failure preserves shared client");
         return;
     }
-    check(dvm_ui_receive(local, side, &message, 1) == FVM_OK && message.id == 42 &&
+    check(dvm_ui_recv(local, side, &message, 1) == FVM_OK && message.id == 42 &&
         message.first == -2147483647L - 1 && message.size == 4 &&
         !memcmp(message.text, "A\0\320\257", 4), "automatic remote-to-real-local UI delivery");
     if (STYX_UI_BRIDGE_CASE == 10)
     {
         styxbidirroutestop(route);
-        check(dvm_ui_receive(local, side, &message, 1) == FVM_ERROR &&
+        check(dvm_ui_recv(local, side, &message, 1) == FVM_ERROR &&
             styxbidiruibridgestate(bridge) == STYX_UI_BRIDGE_REMOTE,
             "idle local channels close on route retirement, without sending a local frame");
         styxbidiruibridgefree(bridge);
@@ -200,7 +200,7 @@ void terminalprobe(StyxClient *client, const DVM_TerminalChannels *descriptor)
         check(dvm_ui_send(local, side, &message, 1) == FVM_OK, "real local queue accepts copied reply");
     }
 #if STYX_UI_BRIDGE_CASE == 7
-    check(dvm_ui_receive(local, side, &message, 1) == FVM_ERROR &&
+    check(dvm_ui_recv(local, side, &message, 1) == FVM_ERROR &&
         styxbidiruibridgestate(bridge) == STYX_UI_BRIDGE_REMOTE, "TX refusal closes the local endpoint");
     styxbidiruibridgejoin(bridge);
     check(styxbidiruibridgepending(bridge, 1, &message) && message.id == 43 &&

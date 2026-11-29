@@ -10,7 +10,7 @@ static double deltas[4];
 
 
 static FVM_Result
-receive(FVM_Context *c, FVM_Object *self, unsigned int argc, const FVM_Value *args, FVM_Value *out, void *user)
+recv(FVM_Context *c, FVM_Object *self, unsigned int argc, const FVM_Value *args, FVM_Value *out, void *user)
 {
     double x, y;
     (void)self;
@@ -101,7 +101,7 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_object_define_method_rooted(c, listener, "onMouseWheel", receive, NULL, NULL) == FVM_OK))
+    if (!(fvm_object_define_method_rooted(c, listener, "onMouseWheel", recv, NULL, NULL) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);

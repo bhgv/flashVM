@@ -123,7 +123,7 @@ NodeOutcome dvm_exec_transfer(DvmExecBroker *broker, uint32_t marker, NodeOperat
 
 /* EN: Receive or complete one local request via the owner fd.
  * RU: Принять или завершить один локальный запрос через fd владельца. */
-FVM_Result dvm_exec_receive(void *state, void *bytes, size_t size, size_t *used);
+FVM_Result dvm_exec_recv(void *state, void *bytes, size_t size, size_t *used);
 FVM_Result dvm_exec_answer(void *state, const void *bytes, size_t size);
 void dvm_exec_close_owner(void *state);
 

@@ -26,7 +26,7 @@
 | [`fvm_channel_close`](../../../include/flashvm/channel.h#L85) | [CHANNELS.md#implemented-api](../../../doc/CHANNELS.md#implemented-api) — FIFO, передача значений и закрытие. |
 | [`fvm_channel_create`](../../../include/flashvm/channel.h#L56) | [CHANNELS.md#implemented-api](../../../doc/CHANNELS.md#implemented-api) — FIFO, передача значений и закрытие. |
 | [`fvm_channel_destroy`](../../../include/flashvm/channel.h#L100) | [CHANNELS.md#implemented-api](../../../doc/CHANNELS.md#implemented-api) — FIFO, передача значений и закрытие. |
-| [`fvm_channel_receive`](../../../include/flashvm/channel.h#L110) | [CHANNELS.md#implemented-api](../../../doc/CHANNELS.md#implemented-api) — FIFO, передача значений и закрытие. |
+| [`fvm_channel_recv`](../../../include/flashvm/channel.h#L110) | [CHANNELS.md#implemented-api](../../../doc/CHANNELS.md#implemented-api) — FIFO, передача значений и закрытие. |
 | [`fvm_channel_send`](../../../include/flashvm/channel.h#L106) | [CHANNELS.md#implemented-api](../../../doc/CHANNELS.md#implemented-api) — FIFO, передача значений и закрытие. |
 | [`fvm_value_number`](../../../include/flashvm/value.h#L50) | [API_INDEX.md#values-and-borrowed-views](../../../doc/API_INDEX.md#values-and-borrowed-views) — Типы значений, borrowed-данные и преобразования. |
 
@@ -45,7 +45,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_channel_close` | function | [include/flashvm/channel.h:85](../../../include/flashvm/channel.h#L85) |
 | `fvm_channel_create` | function | [include/flashvm/channel.h:56](../../../include/flashvm/channel.h#L56) |
 | `fvm_channel_destroy` | function | [include/flashvm/channel.h:100](../../../include/flashvm/channel.h#L100) |
-| `fvm_channel_receive` | function | [include/flashvm/channel.h:110](../../../include/flashvm/channel.h#L110) |
+| `fvm_channel_recv` | function | [include/flashvm/channel.h:110](../../../include/flashvm/channel.h#L110) |
 | `fvm_channel_send` | function | [include/flashvm/channel.h:106](../../../include/flashvm/channel.h#L106) |
 | `fvm_value_number` | function | [include/flashvm/value.h:50](../../../include/flashvm/value.h#L50) |
 <!-- source-links:end -->

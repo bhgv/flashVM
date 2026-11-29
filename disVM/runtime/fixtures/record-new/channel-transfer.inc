@@ -58,9 +58,9 @@ static void failing_channel_move(void)
 /* Call the production C opcode with the active register view. */
 static int direct_channel_transfer(void *argument)
 {
-    int receive = *(int *)argument;
+    int recv = *(int *)argument;
     extern void isend(void), irecv(void);
-    if (receive)
+    if (recv)
     {
         irecv();
     }
@@ -96,23 +96,23 @@ static void direct_channel_failure(void)
     REG saved = *registers;
     Channel *channel = H;
     WORD payload = 13;
-    int receive;
+    int recv;
     check(prior && !prior->link && dvm_runqueue_pop(Psend) == prior,
         "withdraw startup process for direct transfer probe");
     channel = dvm_runtime_channel_new(&channel, NULL, 0, failing_channel_move, 0);
-    for (receive = 0; receive <= 1; receive++)
+    for (recv = 0; recv <= 1; recv++)
     {
         DVM_RuntimeProcess waiter = {0};
-        Progq **queue = receive ? &channel->send : &channel->recv;
-        dvm_runqueue_set_state(&waiter.process, receive ? Psend : Precv);
+        Progq **queue = recv ? &channel->send : &channel->recv;
+        dvm_runqueue_set_state(&waiter.process, recv ? Psend : Precv);
         waiter.process.ptr = &payload;
         waiter.process.chan = channel;
         cqadd(queue, &waiter.process);
-        registers->s = receive ? (void *)&channel : (void *)&payload;
-        registers->d = receive ? (void *)&payload : (void *)&channel;
+        registers->s = recv ? (void *)&channel : (void *)&payload;
+        registers->d = recv ? (void *)&payload : (void *)&channel;
         waiter_notifications = 0;
         claimed_waiter = &waiter;
-        check(!kprotect(direct_channel_transfer, &receive) &&
+        check(!kprotect(direct_channel_transfer, &recv) &&
             strstr(getup()->env->errstr, "fixture channel mover failure"),
             "initiator receives original mover error");
         claimed_waiter = NULL;
@@ -169,10 +169,10 @@ static void staged_refill_move(void)
     {
         REG saved = *registers;
         WORD nested_output = 0;
-        int receive = 1;
+        int recv = 1;
         registers->s = &refill_observed_channel;
         registers->d = &nested_output;
-        check(!kprotect(direct_channel_transfer, &receive) &&
+        check(!kprotect(direct_channel_transfer, &recv) &&
             strstr(getup()->env->errstr, "channel buffer transfer already active"),
             "nested transfer cannot reuse a reserved slot");
         check(!kprotect(finalize_channel, refill_observed_channel) &&
@@ -199,7 +199,7 @@ static void buffered_channel_completion(void)
     REG *registers = dvm_native_registers();
     REG saved = *registers;
     Channel *channel = H;
-    int receive = 1;
+    int recv = 1;
     int stage;
     check(prior && !prior->link && dvm_runqueue_pop(Psend) == prior,
         "withdraw startup process for buffered transfer probe");
@@ -225,7 +225,7 @@ static void buffered_channel_completion(void)
         refill_release_failure = stage >= 3 ? channel : NULL;
         registers->s = &channel;
         registers->d = &received;
-        ok = kprotect(direct_channel_transfer, &receive);
+        ok = kprotect(direct_channel_transfer, &recv);
         dvm_runtime_channel_queue_guard(channel_match_released, channel);
         check(ok == (stage == 0) && refill_moves == (stage == 1 ? 1 : 2),
             "buffered transfer reaches selected stage");
@@ -265,7 +265,7 @@ static void buffered_channel_completion(void)
             refill_fail_at = 0;
             registers->s = &channel;
             registers->d = &received;
-            check(kprotect(direct_channel_transfer, &receive) && refill_moves == 1 &&
+            check(kprotect(direct_channel_transfer, &recv) && refill_moves == 1 &&
                 received == buffered && channel->size == 0,
                 "retry receives the preserved buffered word");
         }
@@ -276,7 +276,7 @@ static void buffered_channel_completion(void)
         registers->d = &received;
         if (channel->size)
         {
-            check(kprotect(direct_channel_transfer, &receive) && !channel->size,
+            check(kprotect(direct_channel_transfer, &recv) && !channel->size,
                 "recovered channel drains the preserved or committed slot");
         }
         {
@@ -289,7 +289,7 @@ static void buffered_channel_completion(void)
                 "recovered channel admits a fresh send");
             registers->s = &channel;
             registers->d = &received;
-            check(kprotect(direct_channel_transfer, &receive) && received == fresh && !channel->size,
+            check(kprotect(direct_channel_transfer, &recv) && received == fresh && !channel->size,
                 "recovered channel receives fresh payload exactly once");
         }
     }

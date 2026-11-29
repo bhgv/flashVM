@@ -38,7 +38,7 @@ enum { CHANNEL_ALT_TRY = -1 };
 typedef struct ChannelReservation
 {
     ChannelRead read; /* Receive retains the array through its mover. */
-    int receive;
+    int recv;
     int available;
     int publish_after_move;
     int next_size;
@@ -139,10 +139,10 @@ static int reserve_channel_buffer(void *argument)
         return 1;
     }
     if (reservation->replay_opcode == CHANNEL_ALT_TRY &&
-        channelpeer(channel, reservation->receive))
+        channelpeer(channel, reservation->recv))
         return 1;
     if (dvm_runtime_guest_unbounded && reservation->replay_opcode > 0 &&
-        channelpeer(channel, reservation->receive))
+        channelpeer(channel, reservation->recv))
     {
         if (!dvm_runtime_scalar_retry(reservation->replay_opcode))
         {
@@ -151,7 +151,7 @@ static int reserve_channel_buffer(void *argument)
         reservation->available = 2;
         return 1;
     }
-    status = channelbuffer(channel, reservation->receive, 0, &buffer);
+    status = channelbuffer(channel, reservation->recv, 0, &buffer);
     if (status < 0)
         error(buffer.error);
     if (!status)
@@ -167,7 +167,7 @@ static int reserve_channel_buffer(void *argument)
          (buffer.type == &Tptr && buffer.width == sizeof(void *) && channel->mover == movp)))
     {
         if ((channel->mover == movtmp && channel->mid.t != buffer.type) ||
-            (!reservation->receive && !channel_slot_is_empty(&buffer)))
+            (!reservation->recv && !channel_slot_is_empty(&buffer)))
             error(exHeap);
         reservation->transaction_type = buffer.type;
     }
@@ -180,7 +180,7 @@ static int reserve_channel_buffer(void *argument)
     {
         reservation->transaction_type = buffer.type;
     }
-    if (reservation->receive)
+    if (reservation->recv)
     {
         Heap *header = D2H(buffer.array);
         ulong refs = dvm_refcount_load_u(&header->ref);
@@ -195,7 +195,7 @@ static int reserve_channel_buffer(void *argument)
     reservation->publish_after_move = !buffer.type->np || reservation->transaction_type != nil;
     if (!reservation->publish_after_move)
     {
-        if (reservation->receive)
+        if (reservation->recv)
             channel->front = buffer.front;
         channel->size = buffer.size;
     }
@@ -236,7 +236,7 @@ static int finish_channel_buffer(void *argument)
         abort();
     if (reservation->committed || (reservation->completed && !reservation->deferred && reservation->publish_after_move))
     {
-        if (reservation->receive)
+        if (reservation->recv)
             channel->front = reservation->next_front;
         channel->size = reservation->next_size;
     }
@@ -258,7 +258,7 @@ static int consume_channel_buffer(void *argument)
 }
 
 
-/* Consume the captured receive-array owner exactly once, outside the queue guard. */
+/* Consume the captured recv-array owner exactly once, outside the queue guard. */
 static int release_channel_read_array(void *array)
 {
     destroy(array);
@@ -266,7 +266,7 @@ static int release_channel_read_array(void *array)
 }
 
 
-/* Keep the receive array live through the mover and its mapped cleanup. */
+/* Keep the recv array live through the mover and its mapped cleanup. */
 static int read_buffer_owned(Channel *channel, void *destination, int replay_opcode)
 {
     ChannelReservation reservation = {{channel, nil, nil, destination}, 1, 0, 0, 0, 0, nil, 0, 0, nil, nil, replay_opcode, 0, nil};
@@ -339,7 +339,7 @@ typedef struct RootedBufferTransfer
 {
     Channel *channel;
     void *operand;
-    int receive;
+    int recv;
     int transferred;
     int replay_opcode; /* Zero for refill after claiming a peer. */
     int *committed; /* Optional publication result for a queued sender. */
@@ -351,7 +351,7 @@ typedef struct RootedBufferTransfer
 static int run_rooted_buffer_transfer(void *argument)
 {
     RootedBufferTransfer *transfer = argument;
-    transfer->transferred = transfer->receive ?
+    transfer->transferred = transfer->recv ?
         read_buffer_owned(transfer->channel, transfer->operand, transfer->replay_opcode) :
         write_buffer_owned(transfer->channel, transfer->operand, transfer->replay_opcode,
             transfer->committed, transfer->refill_sender);
@@ -361,10 +361,10 @@ static int run_rooted_buffer_transfer(void *argument)
 
 /* Root the channel outside the queue mutex. Its owning buffer and mover
  * descriptor then survive callbacks through reservation completion. */
-static int transfer_channel_buffer(Channel *channel, void *operand, int receive, int replay_opcode,
+static int transfer_channel_buffer(Channel *channel, void *operand, int recv, int replay_opcode,
     int *committed, Prog *refill_sender)
 {
-    RootedBufferTransfer transfer = {channel, operand, receive, 0, replay_opcode, committed, refill_sender};
+    RootedBufferTransfer transfer = {channel, operand, recv, 0, replay_opcode, committed, refill_sender};
     DVM_HeapHold owner = {0};
     const char *problem;
     int completed;

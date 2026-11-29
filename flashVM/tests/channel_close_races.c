@@ -24,7 +24,7 @@ static FVM_Result blocked(FVM_Context *c, const FVM_Value *in, FVM_Value *out, v
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    r = d->send ? fvm_channel_send(d->channel, &v) : fvm_channel_receive_owned(d->channel, &v, 1);
+    r = d->send ? fvm_channel_send(d->channel, &v) : fvm_channel_recv_owned(d->channel, &v, 1);
     fvm_value_number(out, (double)r);
     return FVM_OK;
 }
@@ -74,7 +74,7 @@ int main(void)
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
         }
-        if (!(fvm_channel_receive(d.entered, &out) == FVM_OK))
+        if (!(fvm_channel_recv(d.entered, &out) == FVM_OK))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);

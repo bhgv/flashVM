@@ -47,12 +47,12 @@ struct BusFid
 
 
 /* EN/RU: See channel_bus.h. / См. channel_bus.h. */
-int dvm_channel_bus_write(uint32_t key, int receive, const void *element, size_t extent,
+int dvm_channel_bus_write(uint32_t key, int recv, const void *element, size_t extent,
     unsigned char *bytes, size_t capacity, size_t *size)
 {
     unsigned char identity[4] = {key >> 24, key >> 16, key >> 8, key};
-    return key && (receive ? extent == 0 : extent != 0) &&
-        fvm_srecord_write_pair(receive ? DVM_CHANNEL_BUS_RECV : DVM_CHANNEL_BUS_SEND,
+    return key && (recv ? extent == 0 : extent != 0) &&
+        fvm_srecord_write_pair(recv ? DVM_CHANNEL_BUS_RECV : DVM_CHANNEL_BUS_SEND,
             identity, sizeof(identity), element, extent, bytes, capacity, size) == FVM_S_OK;
 }
 
@@ -100,10 +100,10 @@ static int parse_choice(const DVM_ChannelBus *bus, const FVM_SRecord *record,
     }
     const char *shape = bus->schemas[slot].shape;
     int typed = strcmp(shape, "(i)") != 0;
-    int receive = record->tag == DVM_CHANNEL_BUS_RECV;
+    int recv = record->tag == DVM_CHANNEL_BUS_RECV;
     size_t size = record->size - 4;
     int64_t integer = 0;
-    if (receive)
+    if (recv)
     {
         if (size)
         {
@@ -130,7 +130,7 @@ static int parse_choice(const DVM_ChannelBus *bus, const FVM_SRecord *record,
         }
     }
     request->typed |= typed;
-    request->choices[request->count++] = (DVM_ChannelChoice){.slot = slot, .receive = receive,
+    request->choices[request->count++] = (DVM_ChannelChoice){.slot = slot, .recv = recv,
         .offset = (size_t)(id + 4 - request->bytes), .size = size, .integer = (int32_t)integer};
     return 1;
 }

@@ -17,7 +17,7 @@ struct Probe
 
 /* Verify inherited method identity and the event/collector/reentry boundaries. */
 static FVM_Result
-receive(FVM_Context *c, FVM_Object *self, unsigned count, const FVM_Value *, FVM_Value *out, void *raw)
+recv(FVM_Context *c, FVM_Object *self, unsigned count, const FVM_Value *, FVM_Value *out, void *raw)
 {
     Probe *probe = static_cast<Probe *>(raw);
     if (!(self == probe->self && c->calling_owner == probe->owner && !count))
@@ -113,7 +113,7 @@ int main()
                 exit(EXIT_FAILURE);
             }
             probe.owner = route == 3 ? 0 : route ? proto : root;
-            if (!(fvm_function_create_native(c, receive, &probe, 0, &probe.function) == FVM_OK))
+            if (!(fvm_function_create_native(c, recv, &probe, 0, &probe.function) == FVM_OK))
             {
                 fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                 exit(EXIT_FAILURE);
@@ -132,7 +132,7 @@ int main()
                 }
                 else if (route == 3)
                 {
-                    if (!(fvm_object_define_method_rooted(c, proto, names[i], receive, &probe, 0) == FVM_OK))
+                    if (!(fvm_object_define_method_rooted(c, proto, names[i], recv, &probe, 0) == FVM_OK))
                     {
                         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                         exit(EXIT_FAILURE);

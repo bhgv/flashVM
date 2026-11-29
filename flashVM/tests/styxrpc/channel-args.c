@@ -56,7 +56,7 @@ static int send(FVM_Context *context, const FVM_Value *channel, const FVM_Value 
 
 /* EN: Read one expected signed int from the selected channel method.
  * RU: Прочитать ожидаемый знаковый int выбранным методом канала. */
-static int receive_int(FVM_Context *context, const FVM_Value *channel, const char *method, int expected)
+static int recv_int(FVM_Context *context, const FVM_Value *channel, const char *method, int expected)
 {
     FVM_Value value;
     return channel->type == FVM_VALUE_OBJECT &&
@@ -132,15 +132,15 @@ static int exercise(FVM_Context *context, FVM_GCRootScope *roots, StyxRpcManaged
     }
     args[1] = *text;
     if (!script_exchange(context, args, &out) ||
-        out.type != FVM_VALUE_NUMBER || out.number != 41 || !receive_int(context, ints, "tryReceive", 42) ||
-        fvm_object_call(context, text->object, "tryReceive", 0, NULL, &out) != FVM_OK ||
+        out.type != FVM_VALUE_NUMBER || out.number != 41 || !recv_int(context, ints, "tryRecv", 42) ||
+        fvm_object_call(context, text->object, "tryRecv", 0, NULL, &out) != FVM_OK ||
         out.type != FVM_VALUE_STRING || fvm_value_string_size(&out) != sizeof(counted) ||
         memcmp(out.string, counted, sizeof(counted)))
     {
         return 0;
     }
     if (call(context, target, "reject", REJECT_SIGNATURE, &reject, 1, ints, &out) != FVM_EXCEPTION ||
-        !exception(context, "Styx RPC remote function failed") || !receive_int(context, ints, "tryReceive", 99))
+        !exception(context, "Styx RPC remote function failed") || !recv_int(context, ints, "tryRecv", 99))
     {
         return 0;
     }
@@ -155,7 +155,7 @@ static int exercise(FVM_Context *context, FVM_GCRootScope *roots, StyxRpcManaged
     fvm_value_number(&value, 19);
     if (!send(context, ints, &value, 1) ||
         call(context, target, "result", RESULT_SIGNATURE, &result, 1, ints, &remote) != FVM_OK ||
-        !receive_int(context, &remote, "receive", 21) ||
+        !recv_int(context, &remote, "recv", 21) ||
         fvm_object_call(context, remote.object, "close", 0, NULL, &out) != FVM_OK)
     {
         return 0;
@@ -211,7 +211,7 @@ static int nested_calls(FVM_Context *context, FVM_GCRootScope *roots, StyxRpcMan
     return call(context, target, "nested", NESTED_SIGNATURE, &schema, 3, args, &out) == FVM_EXCEPTION &&
         exception(context, "Styx RPC remote function failed") &&
         fvm_gc_collect(context, &reclaimed) == FVM_OK &&
-        fvm_object_call(context, args[0].object, "tryReceive", 0, NULL, &message) == FVM_OK &&
+        fvm_object_call(context, args[0].object, "tryRecv", 0, NULL, &message) == FVM_OK &&
         message.type == FVM_VALUE_OBJECT && fvm_gc_roots_add(roots, &message) == FVM_OK &&
         fvm_object_get(context, message.object, "0", &child) == FVM_OK && child.type == FVM_VALUE_OBJECT &&
         fvm_object_get(context, message.object, "1", &alias) == FVM_OK &&
@@ -219,8 +219,8 @@ static int nested_calls(FVM_Context *context, FVM_GCRootScope *roots, StyxRpcMan
         fvm_object_get(context, message.object, "2", &nil) == FVM_OK && nil.type == FVM_VALUE_NULL &&
         fvm_object_get(context, message.object, "3", &direct) == FVM_OK &&
         direct.type == FVM_VALUE_OBJECT && direct.object == args[1].object &&
-        receive_int(context, &child, "tryReceive", 43) &&
-        fvm_object_call(context, args[0].object, "tryReceive", 0, NULL, &out) == FVM_OK &&
+        recv_int(context, &child, "tryRecv", 43) &&
+        fvm_object_call(context, args[0].object, "tryRecv", 0, NULL, &out) == FVM_OK &&
         out.type == FVM_VALUE_UNDEFINED;
 }
 

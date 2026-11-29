@@ -41,7 +41,7 @@ void uibridgeend(StyxBidirUIBridge *bridge, int reason);
 /* EN/RU: Native receive relay, borrowing bridge until host join; no VM access.
  * Native-передача RX, bridge заимствован до join, доступа к VM нет.
  */
-void *uibridgereceive(void *bridge);
+void *uibridgerecv(void *bridge);
 
 
 /* EN/RU: Native transmit relay, borrowing bridge until host join; no VM access.
@@ -82,7 +82,7 @@ void uibridgetransportfree(StyxBidirUIBridge *bridge);
 /* EN/RU: Copy one frame or RECORD/EMPTY/END; malformed frames return END, never enter local channels.
  * Скопировать один frame: RECORD/EMPTY/END; ошибочный frame не попадает в локальные каналы.
  */
-int uibridgetransportreceive(StyxBidirUIBridge *bridge, DVM_UIMessage *message);
+int uibridgetransportrecv(StyxBidirUIBridge *bridge, DVM_UIMessage *message);
 
 
 /* EN/RU: Native wait only this UI inbox, borrowed bridge remains pinned until return.

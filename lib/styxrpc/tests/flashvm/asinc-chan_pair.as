@@ -4,7 +4,7 @@
 function onEnterFrame() {
     if (!good) {
         good = _root.useChannel("/work", false);
-        receiveTask = _root.useChannel("/wait-read", false);
+        recvTask = _root.useChannel("/wait-read", false);
         sendTask = _root.useChannel("/wait-write", true);
     }
     var answer = good.poll();
@@ -13,11 +13,11 @@ function onEnterFrame() {
             var value = answer.value;
             if (!value.indexOf("typed|")) {
                 if (!cancelled) {
-                    var stoppedRead = receiveTask.cancel();
+                    var stoppedRead = recvTask.cancel();
                     var stoppedWrite = sendTask.cancel();
                     cancelled = true;
                 }
-                var readState = receiveTask.poll();
+                var readState = recvTask.poll();
                 var writeState = sendTask.poll();
                 if (readState.done) {
                     if (writeState.done) {

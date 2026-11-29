@@ -189,7 +189,7 @@ FVM_Result dvm_ui_send(DVM_UIBridge *bridge, unsigned int side, const DVM_UIMess
 
 /* Consume an independently owned string so another receiver cannot invalidate decoding.
  * Parameters/return follow ui_bridge.h; every successfully received message is released. */
-FVM_Result dvm_ui_receive(DVM_UIBridge *bridge, unsigned int side, DVM_UIMessage *out, int blocking)
+FVM_Result dvm_ui_recv(DVM_UIBridge *bridge, unsigned int side, DVM_UIMessage *out, int blocking)
 {
     FVM_Channel *outgoing;
     FVM_Channel *incoming;
@@ -204,7 +204,7 @@ FVM_Result dvm_ui_receive(DVM_UIBridge *bridge, unsigned int side, DVM_UIMessage
     {
         return result;
     }
-    result = fvm_channel_receive_owned(incoming, &value, blocking);
+    result = fvm_channel_recv_owned(incoming, &value, blocking);
     if (result != FVM_OK)
     {
         return result;

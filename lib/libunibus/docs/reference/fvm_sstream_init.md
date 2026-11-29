@@ -51,7 +51,7 @@ Unibus::wire; C89, no OS/allocator/threads
 Actual call-site excerpt; its enclosing source provides variable initialization and cleanup.
 
 ```c
-result = fvm_sstream_init(&stream, receive_storage, sizeof(receive_storage), 256);
+result = fvm_sstream_init(&stream, recv_storage, sizeof(recv_storage), 256);
 ```
 
 [Complete calling context](../../examples/nested.c#L99)

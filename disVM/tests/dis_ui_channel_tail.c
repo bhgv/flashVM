@@ -69,7 +69,7 @@ int main(void)
     R.d = &frame;
     irecv();
     if (frame == H || frame->t != &Tbyte || dvm_ui_create(0, &bridge) != FVM_OK ||
-        dvm_ui_dis_export(bridge, frame) != FVM_OK || dvm_ui_receive(bridge, DVM_UI_UI, &received, 0) != FVM_OK ||
+        dvm_ui_dis_export(bridge, frame) != FVM_OK || dvm_ui_recv(bridge, DVM_UI_UI, &received, 0) != FVM_OK ||
         received.id != 29 || received.first != -17 || received.size != 5 || memcmp(received.text, message.text, 5))
     {
         fprintf(stderr, "Dis byte-array receive to FlashVM export failed\n");
@@ -125,7 +125,7 @@ int main(void)
         destroy(frame);
         message.kind = DVM_UI_REPLY;
         if (dvm_ui_dis_offer(&replies.c, &message) != FVM_OK || dvm_ui_pump_step(pump, 1, &state) != FVM_OK ||
-            state.to_ui != 1 || dvm_ui_receive(bridge, DVM_UI_UI, &received, 0) != FVM_OK || received.id != 73)
+            state.to_ui != 1 || dvm_ui_recv(bridge, DVM_UI_UI, &received, 0) != FVM_OK || received.id != 73)
         {
             fprintf(stderr, "production Dis irecv-to-UI pump routing failed\n");
             return 1;
@@ -142,7 +142,7 @@ int main(void)
         message.id = 73;
         if (dvm_ui_dis_offer(&replies.c, &message) != FVM_OK || dvm_ui_pump_step(pump, 1, &state) != FVM_OK ||
             !state.pending_ui || dvm_ui_pump_pending(pump, 0, &pending) != FVM_OK || pending.id != 73 ||
-            dvm_ui_receive(bridge, DVM_UI_UI, &received, 0) != FVM_OK || received.id != 100 ||
+            dvm_ui_recv(bridge, DVM_UI_UI, &received, 0) != FVM_OK || received.id != 100 ||
             dvm_ui_pump_step(pump, 1, &state) != FVM_OK || state.pending_ui || state.to_ui != 2)
         {
             fprintf(stderr, "Dis owner pump lost/reordered backpressured output\n");
@@ -150,13 +150,13 @@ int main(void)
         }
         for (index = 1; index < DVM_UI_PENDING_MAX; index++)
         {
-            if (dvm_ui_receive(bridge, DVM_UI_UI, &received, 0) != FVM_OK || received.id != 100 + index)
+            if (dvm_ui_recv(bridge, DVM_UI_UI, &received, 0) != FVM_OK || received.id != 100 + index)
             {
                 fprintf(stderr, "owner output overtook an earlier queued reply\n");
                 return 1;
             }
         }
-        if (dvm_ui_receive(bridge, DVM_UI_UI, &received, 0) != FVM_OK || received.id != 73)
+        if (dvm_ui_recv(bridge, DVM_UI_UI, &received, 0) != FVM_OK || received.id != 73)
         {
             fprintf(stderr, "retained Dis reply did not reach the UI\n");
             return 1;

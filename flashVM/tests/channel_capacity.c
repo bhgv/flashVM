@@ -28,7 +28,7 @@ int main(void)
     {
         return 5;
     }
-    if (fvm_channel_try_receive(c, &out) != FVM_OK)
+    if (fvm_channel_try_recv(c, &out) != FVM_OK)
     {
         return 6;
     }
@@ -37,7 +37,7 @@ int main(void)
         return 7;
     }
     fvm_channel_close(c);
-    if (fvm_channel_receive(c, &out) != FVM_OK)
+    if (fvm_channel_recv(c, &out) != FVM_OK)
     {
         return 8;
     }

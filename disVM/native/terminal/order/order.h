@@ -34,7 +34,7 @@ StyxOrder *styxordercreate(unsigned limit, unsigned long long window);
  * Borrow engine; native peer has agreed this bound. Existing TX counters are untouched.
  * RU: Сузить окно приёма до первых RX-данных: 1/0, равное окно идемпотентно. TX не меняется.
  */
-int styxorderreceivewindow(StyxOrder *order, unsigned long long window);
+int styxorderrecvwindow(StyxOrder *order, unsigned long long window);
 
 
 /* EN/RU: Native-only seed an unused directional counter before peer traffic,1/0; default starts at0.

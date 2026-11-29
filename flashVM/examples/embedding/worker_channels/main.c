@@ -55,7 +55,7 @@ exchange_worker(FVM_Context *ctx, const FVM_Value *input, FVM_Value *output,
     /* Завершаем выражение с указанным значением или аргументами. */
     (void)input;
     /* Получаем значение; вызов ожидает сообщение или закрытие канала. */
-    r = fvm_channel_receive(ex->requests, &request);
+    r = fvm_channel_recv(ex->requests, &request);
     /* Проверяем условие перед выполнением следующей ветки. */
     if (r != FVM_OK)
     { /* Begin conditional branch: if (r != FVM_OK). */
@@ -135,15 +135,15 @@ int main(void)
         fvm_example_fail("fvm_channel_create(&ex.replies) == FVM_OK", __FILE__, __LINE__);
         /* Завершаем ветку ошибки. */
     } /* End scope: Начинаем обработку неуспешного вызова или неверного результата. */
-    /* Вызываем fvm_channel_try_receive: пытаемся прочитать сообщение без ожидания.
+    /* Вызываем fvm_channel_try_recv: пытаемся прочитать сообщение без ожидания.
      * ex.replies — контекст интерпретатора.
      * &reply — адрес или буфер для результата.
      * Если условие ниже нарушено, печатаем место ошибки и завершаем учебный процесс. */
-    if (!(fvm_channel_try_receive(ex.replies, &reply) == FVM_NOT_FOUND))
+    if (!(fvm_channel_try_recv(ex.replies, &reply) == FVM_NOT_FOUND))
     /* Начинаем обработку неуспешного вызова или неверного результата. */
     { /* Begin scope: Начинаем обработку неуспешного вызова или неверного результата. */
         /* Выводим исходное условие, имя файла и номер строки; этот вызов не возвращается. */
-        fvm_example_fail("fvm_channel_try_receive(ex.replies, &reply) == FVM_NOT_FOUND", __FILE__,
+        fvm_example_fail("fvm_channel_try_recv(ex.replies, &reply) == FVM_NOT_FOUND", __FILE__,
                          /* Передаём имя исходного файла и номер строки неуспешной проверки. */
                          __LINE__);
         /* Завершаем ветку ошибки. */
@@ -204,15 +204,15 @@ int main(void)
         fvm_example_fail("fvm_worker_start(worker) == FVM_OK", __FILE__, __LINE__);
         /* Завершаем ветку ошибки. */
     } /* End scope: Начинаем обработку неуспешного вызова или неверного результата. */
-    /* Вызываем fvm_channel_receive: ожидаем сообщение и получаем значение из очереди.
+    /* Вызываем fvm_channel_recv: ожидаем сообщение и получаем значение из очереди.
      * ex.replies — канал-источник.
      * &reply — адрес для сообщения; полученная строка временно принадлежит каналу.
      * Если условие ниже нарушено, печатаем место ошибки и завершаем учебный процесс. */
-    if (!(fvm_channel_receive(ex.replies, &reply) == FVM_OK))
+    if (!(fvm_channel_recv(ex.replies, &reply) == FVM_OK))
     /* Начинаем обработку неуспешного вызова или неверного результата. */
     { /* Begin scope: Начинаем обработку неуспешного вызова или неверного результата. */
         /* Выводим исходное условие, имя файла и номер строки; этот вызов не возвращается. */
-        fvm_example_fail("fvm_channel_receive(ex.replies, &reply) == FVM_OK", __FILE__, __LINE__);
+        fvm_example_fail("fvm_channel_recv(ex.replies, &reply) == FVM_OK", __FILE__, __LINE__);
         /* Завершаем ветку ошибки. */
     } /* End scope: Начинаем обработку неуспешного вызова или неверного результата. */
     /* Проверяем результат предыдущей операции: reply.type == FVM_VALUE_NUMBER && reply.number
@@ -255,15 +255,15 @@ int main(void)
     /* Computation / Вычисление и обновление состояния. */
     /* Закрываем канал и пробуждаем ожидающих участников. */
     fvm_channel_close(ex.requests);
-    /* Вызываем fvm_channel_try_receive: пытаемся прочитать сообщение без ожидания.
+    /* Вызываем fvm_channel_try_recv: пытаемся прочитать сообщение без ожидания.
      * ex.requests — контекст интерпретатора.
      * &reply — адрес или буфер для результата.
      * Если условие ниже нарушено, печатаем место ошибки и завершаем учебный процесс. */
-    if (!(fvm_channel_try_receive(ex.requests, &reply) == FVM_ERROR))
+    if (!(fvm_channel_try_recv(ex.requests, &reply) == FVM_ERROR))
     /* Начинаем обработку неуспешного вызова или неверного результата. */
     { /* Begin scope: Начинаем обработку неуспешного вызова или неверного результата. */
         /* Выводим исходное условие, имя файла и номер строки; этот вызов не возвращается. */
-        fvm_example_fail("fvm_channel_try_receive(ex.requests, &reply) == FVM_ERROR", __FILE__,
+        fvm_example_fail("fvm_channel_try_recv(ex.requests, &reply) == FVM_ERROR", __FILE__,
                          /* Передаём имя исходного файла и номер строки неуспешной проверки. */
                          __LINE__);
         /* Завершаем ветку ошибки. */

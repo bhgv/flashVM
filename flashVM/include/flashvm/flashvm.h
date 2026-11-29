@@ -22,7 +22,7 @@ extern "C"
 #define FVM_API
 #endif
 /* Define FVM ABI VERSION constant or compilation switch. */
-#define FVM_ABI_VERSION 3UL
+#define FVM_ABI_VERSION 4UL
 /* Define FVM FEATURE JIT constant or compilation switch. */
 #define FVM_FEATURE_JIT 0x01UL
 /* Define FVM FEATURE RENDER constant or compilation switch. */

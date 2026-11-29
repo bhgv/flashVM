@@ -124,7 +124,7 @@ StyxWatch *styxlifewatch(StyxLife *life, StyxTerminal notify, void *state, void 
  * RU: styxlifeobserve: нативные client-операции life и время жизни.
  * life (StyxLife *life): Referenced value of the declared type; lifetime and input/output effects remain those of the implementation.
  * RU: Ссылка на значение объявленного типа; время жизни и input/output-эффекты соответствуют реализации.
- * receive (StyxLinkReceive receive): Scalar operand of this operation; protocol/algorithm ranges are described below.
+ * receive (StyxLinkRecv recv): Scalar operand of this operation; protocol/algorithm ranges are described below.
  * RU: Скалярный операнд операции; диапазон протокола/алгоритма описан ниже.
  * state (void *state): Opaque callback context; its lifetime/transfer is specified by the creating API.
  * RU: Непрозрачный контекст callback; время жизни/передача заданы создающим API.
@@ -135,7 +135,7 @@ StyxWatch *styxlifewatch(StyxLife *life, StyxTerminal notify, void *state, void 
  * Ownership/threading: retain the original contract immediately above and the public header's requirements.
  * Владение/потоки: действуют исходный контракт выше и требования публичного header.
  */
-StyxWatch *styxlifeobserve(StyxLife *, StyxLinkReceive, void *, void (*)(void *));
+StyxWatch *styxlifeobserve(StyxLife *, StyxLinkRecv, void *, void (*)(void *));
 
 
 /* EN/RU: Publish changed observation including first terminal state; engine serializes publications.

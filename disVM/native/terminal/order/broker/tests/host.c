@@ -63,7 +63,7 @@ int main(void)
     DVM_Provider *grant = styxmountproviderat(client, ".", FVM_ACCESS_MASK); /* Consumes retained connection pin. */
     DVM_TerminalChannels channels = {0}; /* Captured native root, no ambient path fallback. */
     channels.provider = grant;
-    strcpy(channels.receive, "records");
+    strcpy(channels.recv, "records");
     strcpy(channels.send, "records");
     unsigned long tags[] = {0, 7, 9, 99}; /* Distinct predeclared application inbox capabilities. */
     StyxBidirControl *control = styxbidircontrol(client, &channels, 512, 1); /* Owned ordinary S-record workers. */

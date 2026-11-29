@@ -34,7 +34,7 @@ def send(sock, kind, tag, payload):
 
 # EN/RU: Read and validate one bounded original-libstyx response.
 # Прочитать и проверить bounded original-libstyx response.
-def receive(sock, kind, tag):
+def recv(sock, kind, tag):
     size = struct.unpack('<I', exact(sock, 4))[0]
     if not 7 <= size <= 256:
         raise RuntimeError('invalid 9P size')
@@ -47,7 +47,7 @@ def receive(sock, kind, tag):
 # EN/RU: Require exact independently encoded declaration/state bytes, including CRC and generation.
 # Требовать точные независимо закодированные bytes declaration/state, включая CRC/generation.
 def offer(sock, tag, generation, closed=False):
-    payload = receive(sock, 117, tag)
+    payload = recv(sock, 117, tag)
     identity = b'flashvm.movie.offer'
     binding = record(0, b''.join(integer(v) for v in (1, 1, 7, 1, len(identity)))+identity)
     expected = binding+record(7, bytes([2 if closed else 1])+integer(generation))
@@ -106,7 +106,7 @@ def main():
             emit(server, 'c')
             offset += offer(sock, 55, 3, closed=True)
             send(sock, 116, 56, struct.pack('<IQI', 3, offset, 240))
-            if receive(sock, 117, 56) != b'\0\0\0\0':
+            if recv(sock, 117, 56) != b'\0\0\0\0':
                 raise RuntimeError('CLOSED did not drain before EOF')
             emit(server, 'q')
             sock.close()

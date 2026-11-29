@@ -67,7 +67,7 @@ static int contend_capture(int stage)
     static Inst *pcs[50]; /* Post-decode PC for each refused capture. */
     static int replayed[50]; /* One successful replay for each stage. */
 
-    if (getenv("DVM_TEST_RECEIVE_ERRORS") || replayed[stage])
+    if (getenv("DVM_TEST_RECV_ERRORS") || replayed[stage])
     {
         return 0;
     }
@@ -87,7 +87,7 @@ static int contend_capture(int stage)
 }
 
 
-static int receive_fault; /* Prepublication then postpublication. */
+static int recv_fault; /* Prepublication then postpublication. */
 static __thread int release_fault; /* Fail once after dropping the captured array owner. */
 void __real_destroy(void *);
 
@@ -117,7 +117,7 @@ int __real_dvm_runtime_guest_sleep(unsigned long milliseconds);
 void __wrap_dvm_runtime_channel_waiter_published(void)
 {
     __real_dvm_runtime_channel_waiter_published();
-    if (getenv("DVM_TEST_RECEIVE_ERRORS") && up->prog && ((Prog *)up->prog)->state == Psend)
+    if (getenv("DVM_TEST_RECV_ERRORS") && up->prog && ((Prog *)up->prog)->state == Psend)
     {
         pthread_mutex_lock(&sender_gate);
         queued_senders++;
@@ -133,7 +133,7 @@ void __wrap_dvm_runtime_channel_waiter_published(void)
  * Иные milliseconds передаются штатному ожиданию. При подтверждении вернуть единицу. */
 int __wrap_dvm_runtime_guest_sleep(unsigned long milliseconds)
 {
-    if (milliseconds != 42421 || !getenv("DVM_TEST_RECEIVE_ERRORS"))
+    if (milliseconds != 42421 || !getenv("DVM_TEST_RECV_ERRORS"))
     {
         return __real_dvm_runtime_guest_sleep(milliseconds);
     }
@@ -160,36 +160,36 @@ int __wrap_dvm_runtime_mapped_buffer_transfer(const void *source, void *destinat
     Type *type, int consume, int *committed, int opcode, const Prog *sender)
 {
     int result;
-    int inject = getenv("DVM_TEST_RECEIVE_ERRORS") != NULL;
+    int inject = getenv("DVM_TEST_RECV_ERRORS") != NULL;
     int fault = inject && consume && opcode == IRECV;
-    if (fault && receive_fault == 0)
+    if (fault && recv_fault == 0)
     {
-        receive_fault = 1;
+        recv_fault = 1;
         release_fault = 1;
         error("receive failed before publication");
     }
-    if (inject && opcode == 0 && !consume && receive_fault == 4)
+    if (inject && opcode == 0 && !consume && recv_fault == 4)
     {
-        receive_fault = 5;
+        recv_fault = 5;
         error("refill failed before publication");
     }
     ring_kind = type->np ? 1 : (type->size <= sizeof(void *) ? 2 : 3);
     result = __real_dvm_runtime_mapped_buffer_transfer(source, destination, type, consume, committed, opcode, sender);
     ring_kind = 0;
-    if (fault && receive_fault == 1 && *committed)
+    if (fault && recv_fault == 1 && *committed)
     {
-        receive_fault = 2;
+        recv_fault = 2;
         release_fault = 1;
         error("receive failed after publication");
     }
-    if (inject && opcode == ISEND && receive_fault == 2 && *committed)
+    if (inject && opcode == ISEND && recv_fault == 2 && *committed)
     {
-        receive_fault = 3;
+        recv_fault = 3;
         error("send failed after publication");
     }
-    if (inject && opcode == 0 && !consume && receive_fault == 3 && *committed)
+    if (inject && opcode == 0 && !consume && recv_fault == 3 && *committed)
     {
-        receive_fault = 4;
+        recv_fault = 4;
         error("refill failed after publication");
     }
     return result;

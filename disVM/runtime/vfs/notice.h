@@ -15,7 +15,7 @@ struct DVM_ChangeEvent;
  * I/O, waits or target-thread execution. Nonblocking native readiness is allowed.
  * Called outside hub/journal/namespace locks. Скопировать event без VM/provider/
  * transport I/O/waits/участия target; native readiness signal разрешён вне locks. */
-typedef void (*DVM_NoticeReceive)(void *state, const struct DVM_ChangeEvent *event);
+typedef void (*DVM_NoticeRecv)(void *state, const struct DVM_ChangeEvent *event);
 
 
 /* EN/RU: Consume native callback state after unsubscribe and all in-flight calls.
@@ -39,7 +39,7 @@ int dvm_notice_destroy(DVM_NoticeHub *hub);
  * state until release; callbacks already in flight may finish after unsubscribe.
  * Subscribe принимает state только при успехе. Это push, не scheduler poll.
  * Native recipient должен жить до release; in-flight callback может завершиться позже. */
-DVM_NoticeTap *dvm_notice_subscribe(DVM_NoticeHub *hub, DVM_NoticeReceive receive,
+DVM_NoticeTap *dvm_notice_subscribe(DVM_NoticeHub *hub, DVM_NoticeRecv recv,
                                    void *state, DVM_NoticeRelease release);
 
 

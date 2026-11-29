@@ -19,7 +19,7 @@ extern "C"
 typedef struct FVM_Channel FVM_Channel;
 /* Wait directions are flags: both can occur on one bidirectional queue. */
 #define FVM_CHANNEL_WAIT_SEND 1U
-#define FVM_CHANNEL_WAIT_RECEIVE 2U
+#define FVM_CHANNEL_WAIT_RECV 2U
 
 
 /* One mutex-protected snapshot; no wait for data, capacity or a peer occurs.
@@ -28,7 +28,7 @@ typedef struct FVM_ChannelWaitState
 {
     size_t pending;           /* Messages currently offered for reception. */
     size_t waiting_senders;   /* Threads waiting/polling for space or receipt. */
-    size_t waiting_receivers; /* Threads waiting/polling for input or thaw. */
+    size_t waiting_recvs; /* Threads waiting/polling for input or thaw. */
     unsigned int directions;  /* SEND/RECEIVE flags from the two counts. */
     int closed;               /* Close has been requested. */
     int frozen;               /* Debugger currently suspends delivery. */
@@ -107,7 +107,7 @@ FVM_API FVM_Result fvm_channel_send(FVM_Channel *channel, const FVM_Value *value
 
 
 /* Receive channel. */
-FVM_API FVM_Result fvm_channel_receive(FVM_Channel *channel, FVM_Value *out_value);
+FVM_API FVM_Result fvm_channel_recv(FVM_Channel *channel, FVM_Value *out_value);
 /* Nonblocking send: FVM_NOT_FOUND when full, FVM_ERROR when closed. */
 
 
@@ -119,18 +119,18 @@ FVM_API FVM_Result fvm_channel_try_send(FVM_Channel *, const FVM_Value *);
 
 
 /* Receive channel owned. */
-FVM_API FVM_Result fvm_channel_receive_owned(FVM_Channel *, FVM_Value *, int blocking);
+FVM_API FVM_Result fvm_channel_recv_owned(FVM_Channel *, FVM_Value *, int blocking);
 
 
 /* Release channel message. */
 FVM_API void fvm_channel_message_release(FVM_Value *);
 /* Nonblocking receive: returns FVM_NOT_FOUND when empty and open;
      * FVM_ERROR when empty and closed. Received strings follow the same
-     * borrowed-lifetime rule as fvm_channel_receive(). */
+     * borrowed-lifetime rule as fvm_channel_recv(). */
 
 
 /* Attempt channel receive. */
-FVM_API FVM_Result fvm_channel_try_receive(FVM_Channel *channel, FVM_Value *out_value);
+FVM_API FVM_Result fvm_channel_try_recv(FVM_Channel *channel, FVM_Value *out_value);
 /* Nonblocking: available=0 means no message; a closed channel may still
      * contain unread messages. */
 

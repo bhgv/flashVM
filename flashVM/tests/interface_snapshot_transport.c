@@ -191,7 +191,7 @@ int main(void)
         check(dst, &copy, empty);
         fvm_serialized_free(data);
         if (!(fvm_channel_create(&channel) == FVM_OK && fvm_channel_send_value(c, channel, &graph, 0) == FVM_OK &&
-              fvm_channel_receive_value(dst, channel, &copy, 0) == FVM_OK && fvm_gc_pin(dst, copy.object) == FVM_OK &&
+              fvm_channel_recv_value(dst, channel, &copy, 0) == FVM_OK && fvm_gc_pin(dst, copy.object) == FVM_OK &&
               fvm_gc_collect(dst, 0) == FVM_OK))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
@@ -207,7 +207,7 @@ int main(void)
         }
         fvm_channel_destroy(channel);
         if (!(fvm_channel_open_file("interface-snapshot-test.bin", "r", &channel) == FVM_OK &&
-              fvm_channel_receive_value(dst, channel, &copy, 0) == FVM_OK && fvm_gc_pin(dst, copy.object) == FVM_OK &&
+              fvm_channel_recv_value(dst, channel, &copy, 0) == FVM_OK && fvm_gc_pin(dst, copy.object) == FVM_OK &&
               fvm_gc_collect(dst, 0) == FVM_OK))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
@@ -233,7 +233,7 @@ int main(void)
             }
             fvm_serialized_free(uri);
             if (!(fvm_channel_send_value(c, network, &graph, 0) == FVM_OK &&
-                  fvm_channel_receive_value(dst, queue, &copy, 0) == FVM_OK && fvm_gc_pin(dst, copy.object) == FVM_OK &&
+                  fvm_channel_recv_value(dst, queue, &copy, 0) == FVM_OK && fvm_gc_pin(dst, copy.object) == FVM_OK &&
                   fvm_gc_collect(dst, 0) == FVM_OK))
             {
                 fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);

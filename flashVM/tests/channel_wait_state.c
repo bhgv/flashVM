@@ -54,7 +54,7 @@ static void invoke(void *user)
         }
         if (call->result == FVM_OK)
         {
-            call->result = fvm_object_call(context, wrapper, "receive", 0, 0, &call->value);
+            call->result = fvm_object_call(context, wrapper, "recv", 0, 0, &call->value);
         }
         if (context)
         {
@@ -71,11 +71,11 @@ static void invoke(void *user)
     }
     else if (call->borrowed)
     {
-        call->result = fvm_channel_receive(call->channel, &call->value);
+        call->result = fvm_channel_recv(call->channel, &call->value);
     }
     else
     {
-        call->result = fvm_channel_receive_owned(call->channel, &call->value, 1);
+        call->result = fvm_channel_recv_owned(call->channel, &call->value, 1);
     }
 }
 
@@ -121,7 +121,7 @@ int main(void)
     CHECK(fvm_channel_set_rendezvous(channel, 1) == FVM_OK);
     fvm_value_number(&value, 42);
     CHECK(fvm_channel_try_send(channel, &value) == FVM_NOT_FOUND);
-    CHECK(fvm_channel_try_receive(channel, &value) == FVM_NOT_FOUND);
+    CHECK(fvm_channel_try_recv(channel, &value) == FVM_NOT_FOUND);
     call.channel = channel;
     call.sending = 1;
     fvm_value_number(&call.value, 42);
@@ -132,14 +132,14 @@ int main(void)
     CHECK(fvm_context_create(runtime, &context) == FVM_OK);
     CHECK(fvm_extensions_wrap_channel(context, channel, &wrapper) == FVM_OK);
     CHECK(fvm_object_call(context, wrapper, "waitingSenders", 0, 0, &value) == FVM_OK && value.number == 1);
-    CHECK(fvm_object_call(context, wrapper, "waitingReceivers", 0, 0, &value) == FVM_OK && value.number == 0);
+    CHECK(fvm_object_call(context, wrapper, "waitingRecvs", 0, 0, &value) == FVM_OK && value.number == 0);
     CHECK(fvm_object_call(context, wrapper, "waitDirections", 0, 0, &value) == FVM_OK &&
           value.number == FVM_CHANNEL_WAIT_SEND);
     fvm_context_destroy(context);
     fvm_runtime_destroy(runtime);
     CHECK(fvm_channel_available(channel, &available) == FVM_OK && available);
     CHECK(fvm_channel_set_rendezvous(channel, 0) == FVM_INVALID_ARGUMENT);
-    CHECK(fvm_channel_receive_owned(channel, &value, 0) == FVM_OK && value.number == 42);
+    CHECK(fvm_channel_recv_owned(channel, &value, 0) == FVM_OK && value.number == 42);
     fvm_channel_message_release(&value);
     fvm_port_thread_join(thread);
     CHECK(call.result == FVM_OK);
@@ -148,7 +148,7 @@ int main(void)
     call.sending = 0;
     call.borrowed = 1;
     thread = fvm_port_thread_start(invoke, &call);
-    CHECK(thread && wait_for(channel, FVM_CHANNEL_WAIT_RECEIVE, 0));
+    CHECK(thread && wait_for(channel, FVM_CHANNEL_WAIT_RECV, 0));
     fvm_value_number(&value, 99);
     CHECK(fvm_channel_try_send(channel, &value) == FVM_OK);
     fvm_port_thread_join(thread);
@@ -156,7 +156,7 @@ int main(void)
 
     call.script = 1;
     thread = fvm_port_thread_start(invoke, &call);
-    CHECK(thread && wait_for(channel, FVM_CHANNEL_WAIT_RECEIVE, 0));
+    CHECK(thread && wait_for(channel, FVM_CHANNEL_WAIT_RECV, 0));
     CHECK(fvm_channel_try_send(channel, &value) == FVM_OK);
     fvm_port_thread_join(thread);
     CHECK(call.result == FVM_OK && call.value.number == 99);
@@ -171,7 +171,7 @@ int main(void)
     receiver.sending = 0;
     receiver.borrowed = 0;
     receiver_thread = fvm_port_thread_start(invoke, &receiver);
-    CHECK(receiver_thread && wait_for(channel, FVM_CHANNEL_WAIT_SEND | FVM_CHANNEL_WAIT_RECEIVE, 1));
+    CHECK(receiver_thread && wait_for(channel, FVM_CHANNEL_WAIT_SEND | FVM_CHANNEL_WAIT_RECV, 1));
     CHECK(fvm_debug_channel_freeze(channel, 0) == FVM_OK);
     fvm_port_thread_join(thread);
     fvm_port_thread_join(receiver_thread);
@@ -194,16 +194,16 @@ int main(void)
     call.sending = 1;
     thread = fvm_port_thread_start(invoke, &call);
     CHECK(thread && wait_for(channel, FVM_CHANNEL_WAIT_SEND, 1));
-    CHECK(fvm_channel_receive_owned(channel, &value, 0) == FVM_OK);
+    CHECK(fvm_channel_recv_owned(channel, &value, 0) == FVM_OK);
     fvm_channel_message_release(&value);
     fvm_port_thread_join(thread);
     CHECK(call.result == FVM_OK);
-    CHECK(fvm_channel_receive_owned(channel, &value, 0) == FVM_OK);
+    CHECK(fvm_channel_recv_owned(channel, &value, 0) == FVM_OK);
     fvm_channel_message_release(&value);
     call.sending = 0;
     call.borrowed = 0;
     thread = fvm_port_thread_start(invoke, &call);
-    CHECK(thread && wait_for(channel, FVM_CHANNEL_WAIT_RECEIVE, 0));
+    CHECK(thread && wait_for(channel, FVM_CHANNEL_WAIT_RECV, 0));
     fvm_channel_close(channel);
     fvm_port_thread_join(thread);
     CHECK(call.result == FVM_ERROR);

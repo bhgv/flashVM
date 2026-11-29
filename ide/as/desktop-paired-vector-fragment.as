@@ -7,7 +7,7 @@
 // the complete staged MovieClip is held by the scene until EndView.
 // RU: Принять очередной фрагмент, сохранив только остаток неполной записи.
 // Готовый MovieClip остаётся частью скрытой сцены до EndView.
-function receiveDesktopVector() {
+function recvDesktopVector() {
     if (!(!desktopOpen) * !desktopVectorFailed) {
         desktopVectorChunk = desktopWire.substr(53);
         desktopVectorBytes = 0;

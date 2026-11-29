@@ -17,7 +17,7 @@ void unibuscli_help(void)
     puts("Usage: unibus-bidir --profile ordered --phy-fd FD --lane ID --tag ID [--tag ID ...]");
     puts("       unibus-bidir [--profile none] | --help");
     puts("Options: --channel 0|1 --root PATH --rx PATH --tx PATH --limit BYTES");
-    puts("         --window NUMBER --timeout-ms MS --receive-records COUNT");
+    puts("         --window NUMBER --timeout-ms MS --recv-records COUNT");
     puts("FD>=3 delegates an already connected reliable ordered stream; both peers select P9MX v1.");
     puts("stdin/stdout carry ordinary application S-records, never outer transport root0.");
     puts("Inner tag0 is application-local when explicitly granted. stderr carries diagnostics.");

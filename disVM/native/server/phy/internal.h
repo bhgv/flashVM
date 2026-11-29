@@ -49,7 +49,7 @@ struct StyxPhyWake
     unsigned stride; /* Fixed outgoing slot extent, reply history is always empty. */
     RemotePhy *phy; /* Owned until the final owner/wake pin retires. */
     size_t references; /* Atomic server owner plus independent native wake pins. */
-    uchar *receive; /* Owned one-frame receive buffer, MSGMAX bytes. */
+    uchar *recv; /* Owned one-frame receive buffer, MSGMAX bytes. */
     unsigned used; /* Received confirmed prefix. */
     unsigned wanted; /*4 for size header, then full original frame length. */
     int complete; /* One full frame may be handed to original server. */
@@ -75,7 +75,7 @@ void styxendserver(Styxserver *);
 
 /* EN/RU: Owner pumps bounded nonblocking receive/send; callbacks never enter a VM.
  * Owner выполняет bounded nonblocking receive/send; callbacks без VM entry. */
-void styxphyreceive(StyxPhyWake *context);
+void styxphyrecv(StyxPhyWake *context);
 
 /* EN/RU: Shared explicit raw/history constructor; consumes PHY always, copies optional root metadata. */
 char *styxphyinitprofile(Styxserver *, Styxops *, RemotePhy *, int, int, unsigned, const WalkEntity *);

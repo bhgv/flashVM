@@ -50,7 +50,7 @@ int dvm_cancel_requested(DVM_Cancel *cancel);
  * by caller. No provider/Prog/guest pointers in callback state.
  * State принят только при успехе; sticky replay может дублировать delivery;
  * unsubscribe без ожидания, release после callbacks; NULL оставляет state caller. */
-DVM_CancelTap *dvm_cancel_subscribe(DVM_Cancel *cancel, void (*receive)(void *), void *state, void (*release)(void *));
+DVM_CancelTap *dvm_cancel_subscribe(DVM_Cancel *cancel, void (*recv)(void *), void *state, void (*release)(void *));
 
 
 /* EN/RU: Consume tap/source pin; NULL harmless, admitted callbacks own state until release.

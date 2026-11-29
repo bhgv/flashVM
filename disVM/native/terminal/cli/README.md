@@ -61,7 +61,7 @@ must already be open; stdin must be readable and stdout writable.
 | `--limit` | 4096 | inner body bytes1..65472, including encoded tag |
 | `--window` | 1024 | future displacement1..2^63−1 |
 | `--timeout-ms` | 3000 | attach/profile deadline1..120000ms |
-| `--receive-records` | 0 | 0=unbounded; otherwise owner receive quota up to SIZE_MAX |
+| `--recv-records` | 0 | 0=unbounded; otherwise owner receive quota up to SIZE_MAX |
 
 Numbers are canonical unsigned decimal; signs, redundant leading zeroes, overflow,
 duplicate singleton options and duplicate grants fail. Non-profile transport

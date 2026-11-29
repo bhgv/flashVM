@@ -495,7 +495,7 @@ static void read_file(const char *path)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_channel_receive_value(c, file, &v, 0) == FVM_OK))
+    if (!(fvm_channel_recv_value(c, file, &v, 0) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -575,7 +575,7 @@ static void network_receiver(void)
     }
     fvm_serialized_free(uri);
     /* A fresh process restores the complete graph without standard installation. */
-    if (!(fvm_channel_receive_value(c, queue, &graph, 10000) == FVM_OK))
+    if (!(fvm_channel_recv_value(c, queue, &graph, 10000) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);

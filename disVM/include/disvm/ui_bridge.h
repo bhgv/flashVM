@@ -61,7 +61,7 @@ FVM_Result dvm_ui_send(DVM_UIBridge *bridge, unsigned int side, const DVM_UIMess
 /* Receive one owned queue message and decode it. blocking is 0/1.
  * Invalid messages are consumed/released; out stays unchanged on all failures.
  * Returns FVM_NOT_FOUND for empty/open, FVM_ERROR for closed/empty, or codec status. */
-FVM_Result dvm_ui_receive(DVM_UIBridge *bridge, unsigned int side, DVM_UIMessage *out, int blocking);
+FVM_Result dvm_ui_recv(DVM_UIBridge *bridge, unsigned int side, DVM_UIMessage *out, int blocking);
 
 
 /* Observe the already-dispatched FlashVM pointer and queue one event without waiting.

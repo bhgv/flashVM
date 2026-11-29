@@ -217,7 +217,7 @@ static void echo_text(Owner *owner)
     unsigned char frame[EXAMPLE_FRAME];
     FVM_SRecord outer, child;
     size_t extent, used;
-    if (styxrpc_channel_mailbox_receive(owner->text, frame, sizeof(frame), &extent) != STYXRPC_OK ||
+    if (styxrpc_channel_mailbox_recv(owner->text, frame, sizeof(frame), &extent) != STYXRPC_OK ||
         fvm_srecord_read(frame, extent, sizeof(frame), &outer, &used) != FVM_S_OK ||
         fvm_srecord_read(outer.payload, outer.size, sizeof(frame), &child, &used) != FVM_S_OK ||
         child.tag != STYXRPC_VALUE_STRING || child.size != 8 || memcmp(child.payload, "from-dis", 8))
@@ -239,7 +239,7 @@ static void echo_int(Owner *owner)
     unsigned char frame[STYXRPC_MANAGED_LIMIT];
     size_t used;
     int64_t value;
-    if (!owner->received && styxrpc_channel_mailbox_receive(owner->sync, frame, sizeof(frame), &used) == STYXRPC_OK &&
+    if (!owner->received && styxrpc_channel_mailbox_recv(owner->sync, frame, sizeof(frame), &used) == STYXRPC_OK &&
         styxrpc_value_get_integer(STYXRPC_VALUE_INT, frame, used, &value) == STYXRPC_OK)
     {
         owner->received = 1;

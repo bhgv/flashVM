@@ -15,7 +15,7 @@ static int exchange(const char *identity, const unsigned char *data, size_t size
     FVM_SStream stream;                                                           /* Incremental decoder with explicit caller storage. */
     FVM_SRecord view;                                                             /* Borrowed only until decoder reset or storage reuse. */
     unsigned char payload[EXAMPLE_CAPACITY], wire[EXAMPLE_CAPACITY],              /* Separate metadata payload from framed wire output. */
-        receive[EXAMPLE_CAPACITY];                                                /* Disjoint buffers. */
+        recv[EXAMPLE_CAPACITY];                                                /* Disjoint buffers. */
     size_t payload_size, wire_size, used, position;                               /* Exact byte counts, never strlen(binary). */
     FVM_SResult status = FVM_S_MORE;                                              /* Track complete/incomplete decode explicitly. */
     memset(&declaration, 0, sizeof(declaration));                                 /* Native padding is never written on wire. */
@@ -55,7 +55,7 @@ static int exchange(const char *identity, const unsigned char *data, size_t size
     {                                                          /* Begin conditional branch: Check the full value write separately from declaration output. */
         return 0;                                              /* No text conversion/NUL truncation. */
     } /* End conditional branch: Check the full value write separately from declaration output. */
-    if (fvm_sstream_init(&stream, receive, sizeof(receive), EXAMPLE_CAPACITY) != FVM_S_OK) /* Prepare one receive buffer with an explicit body quota. */
+    if (fvm_sstream_init(&stream, recv, sizeof(recv), EXAMPLE_CAPACITY) != FVM_S_OK) /* Prepare one receive buffer with an explicit body quota. */
     {                                                                                      /* Begin conditional branch: Prepare one receive buffer with an explicit body quota. */
         return 0;                                                                          /* No allocation/I/O. */
     } /* End conditional branch: Prepare one receive buffer with an explicit body quota. */

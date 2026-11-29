@@ -3,7 +3,7 @@
 [English](README.md).
 
 `limbo.chan_create` создаёт неограниченную очередь, `limbo.chan_send %ch,
-%answer` копирует сообщение в неё, `limbo.chan_receive %ch` получает сообщение,
+%answer` копирует сообщение в неё, `limbo.chan_recv %ch` получает сообщение,
 `limbo.chan_close %ch` закрывает канал. Эффекты не удаляются оптимизатором.
 Перед исполнением хост вызывает `fvm_extensions_install(context)`.
 Это привязка к существующему расширению, не новая реализация каналов.

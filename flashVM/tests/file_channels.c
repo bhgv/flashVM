@@ -217,7 +217,7 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_object_call(src, copy.object, "receive", 0, 0, &other) == FVM_EXCEPTION))
+    if (!(fvm_object_call(src, copy.object, "recv", 0, 0, &other) == FVM_EXCEPTION))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -254,12 +254,12 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_channel_try_receive(channel, &copy) == FVM_UNSUPPORTED))
+    if (!(fvm_channel_try_recv(channel, &copy) == FVM_UNSUPPORTED))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_channel_receive_value(dst, channel, &copy, 1) == FVM_OK))
+    if (!(fvm_channel_recv_value(dst, channel, &copy, 1) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -309,12 +309,12 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_channel_try_receive(channel, &other) == FVM_NOT_FOUND))
+    if (!(fvm_channel_try_recv(channel, &other) == FVM_NOT_FOUND))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_channel_receive_value(dst, channel, &other, 1) == FVM_ERROR))
+    if (!(fvm_channel_recv_value(dst, channel, &other, 1) == FVM_ERROR))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -330,7 +330,7 @@ int main(void)
         exit(EXIT_FAILURE);
     }
     fvm_channel_close(channel);
-    if (!(fvm_channel_receive_value(dst, channel, &other, 0) == FVM_ERROR))
+    if (!(fvm_channel_recv_value(dst, channel, &other, 0) == FVM_ERROR))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -352,12 +352,12 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_channel_receive_value(dst, channel, &other, 0) == FVM_OK))
+    if (!(fvm_channel_recv_value(dst, channel, &other, 0) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_channel_receive_owned(channel, &other, 0) == FVM_OK && !strcmp(other.string, "persisted")))
+    if (!(fvm_channel_recv_owned(channel, &other, 0) == FVM_OK && !strcmp(other.string, "persisted")))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -381,7 +381,7 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_channel_receive(channel, &other) == FVM_OK && other.number == -2.5))
+    if (!(fvm_channel_recv(channel, &other) == FVM_OK && other.number == -2.5))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -431,7 +431,7 @@ int main(void)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(fvm_channel_receive_value(dst, channel, &other, 0) == FVM_INVALID_ARGUMENT))
+    if (!(fvm_channel_recv_value(dst, channel, &other, 0) == FVM_INVALID_ARGUMENT))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);

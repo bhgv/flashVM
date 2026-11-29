@@ -69,9 +69,9 @@ expected=3, on_time=2, late=damaged=0. Повреждённый slot без ин
 
 | API | Ownership / владение |
 | --- | --- |
-| [`fvm_smeasure_media_init`](../../../include/flashvm/smeasure.h#L81) | Bind pristine receiver and its existing storage until finish; copy agreed identity/profile, no image allocation. Привязывает пустой receiver до finish, без новой картинки. [Contract](../../../doc/RECEIVE_WINDOWS.md). |
-| [`fvm_smeasure_media_accept`](../../../include/flashvm/smeasure.h#L90) | Verify bytes before copying and crediting a unique part; corrupt slots preserve all outputs. Проверяет данные до копирования и учёта; ошибка атомарна. [Contract](../../../doc/RECEIVE_WINDOWS.md). |
-| [`fvm_smeasure_media_finish`](../../../include/flashvm/smeasure.h#L96) | Freeze historical counts at the chosen deadline; release borrow without freeing storage. Замораживает историю, завершает заимствование без освобождения памяти. [Contract](../../../doc/RECEIVE_WINDOWS.md). |
+| [`fvm_smeasure_media_init`](../../../include/flashvm/smeasure.h#L81) | Bind pristine receiver and its existing storage until finish; copy agreed identity/profile, no image allocation. Привязывает пустой receiver до finish, без новой картинки. [Contract](../../../doc/RECV_WINDOWS.md). |
+| [`fvm_smeasure_media_accept`](../../../include/flashvm/smeasure.h#L90) | Verify bytes before copying and crediting a unique part; corrupt slots preserve all outputs. Проверяет данные до копирования и учёта; ошибка атомарна. [Contract](../../../doc/RECV_WINDOWS.md). |
+| [`fvm_smeasure_media_finish`](../../../include/flashvm/smeasure.h#L96) | Freeze historical counts at the chosen deadline; release borrow without freeing storage. Замораживает историю, завершает заимствование без освобождения памяти. [Contract](../../../doc/RECV_WINDOWS.md). |
 | [`fvm_sadapt_feedback_write`](../../../include/flashvm/sadapt.h#L135) | Encode the owned FILE report as a compact tag-zero service-3 record in caller storage. Кодирует отчёт в caller buffer, без padding. [Contract](../../../doc/CHANNEL_ADAPTATION.md). |
 
 <!-- source-links:start -->

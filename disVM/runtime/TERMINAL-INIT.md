@@ -65,7 +65,7 @@ cooperative guest callback is introduced.
 | `Terminal.connect(root, receive, send)` | Owned Session/nil; equal names open one ORDWR FD, distinct names open a receive/send pair |
 | `Terminal.open(session, name, mode)` | Independent FD for a live additional stream through the same explicit root |
 
-`Session.root` retains the grant; `Session.receive` and `Session.send` retain
+`Session.root` retains the grant; `Session.recv` and `Session.send` retain
 ordinary FDs. With duplex, both fields refer to the same FD owner. With paired
 channels, each FD has its own native ownership. A failed second open releases
 the staged input through normal managed ownership cleanup. The caller keeps the

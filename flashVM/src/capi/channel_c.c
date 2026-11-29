@@ -47,7 +47,7 @@ struct FVM_Channel
     size_t capacity;
     size_t references;
     size_t waiting_senders;   /* Native waiters, including rendezvous receipt waits. */
-    size_t waiting_receivers; /* Native waiters for data or debugger thaw. */
+    size_t waiting_recvs; /* Native waiters for data or debugger thaw. */
     int rendezvous;           /* Explicit zero-buffer handshake mode. */
 };
 
@@ -55,7 +55,7 @@ struct FVM_Channel
 /* Record a native sleep under the same mutex used by observer snapshots. */
 static void channel_wait(FVM_Channel *channel, int sending)
 {
-    size_t *count = sending ? &channel->waiting_senders : &channel->waiting_receivers;
+    size_t *count = sending ? &channel->waiting_senders : &channel->waiting_recvs;
     ++*count;
     fvm_port_sync_wait(channel->sync);
     --*count;
@@ -67,7 +67,7 @@ static int channel_send_waits(FVM_Channel *channel, int blocking)
 {
     if (channel->rendezvous)
     {
-        return channel->pending != 0 || (!blocking && (!channel->waiting_receivers || channel->frozen));
+        return channel->pending != 0 || (!blocking && (!channel->waiting_recvs || channel->frozen));
     }
     return channel->capacity && channel->pending >= channel->capacity;
 }
@@ -413,12 +413,12 @@ FVM_Result fvm_channel_file_peek_record(FVM_Channel *c, size_t index, unsigned c
 
 
 /* Receive channel file record. */
-FVM_Result fvm_channel_file_receive_record(FVM_Channel *c, unsigned char **data, size_t *size, int blocking)
+FVM_Result fvm_channel_file_recv_record(FVM_Channel *c, unsigned char **data, size_t *size, int blocking)
 {
     FVM_Result result;
     if (c && c->remote_request)
     {
-        return fvm_channel_stream_receive(0, c, data, size, blocking);
+        return fvm_channel_stream_recv(0, c, data, size, blocking);
     }
     if (!c || !data || !size)
     {
@@ -448,7 +448,7 @@ static FVM_Result file_primitive(FVM_Channel *c, FVM_Value *out, int blocking, i
     fvm_value_undefined(out);
     if (c->remote_request)
     {
-        result = fvm_channel_stream_receive(0, c, &data, &size, blocking);
+        result = fvm_channel_stream_recv(0, c, &data, &size, blocking);
         if (result != FVM_OK)
         {
             return result;
@@ -704,7 +704,7 @@ FVM_Result fvm_channel_send_primitive(FVM_Channel *c, const FVM_Value *v, int bl
 
 
 /* Receive channel. */
-FVM_Result fvm_channel_receive(FVM_Channel *c, FVM_Value *out)
+FVM_Result fvm_channel_recv(FVM_Channel *c, FVM_Value *out)
 {
 
     /* Initialization / Инициализация локального состояния. */
@@ -760,7 +760,7 @@ FVM_Result fvm_channel_receive(FVM_Channel *c, FVM_Value *out)
 
 
 /* Attempt channel receive. */
-FVM_Result fvm_channel_try_receive(FVM_Channel *c, FVM_Value *out)
+FVM_Result fvm_channel_try_recv(FVM_Channel *c, FVM_Value *out)
 {
 
     /* Initialization / Инициализация локального состояния. */
@@ -893,7 +893,7 @@ FVM_Result fvm_channel_try_send(FVM_Channel *c, const FVM_Value *v)
 
 
 /* Receive channel owned. */
-FVM_Result fvm_channel_receive_owned(FVM_Channel *c, FVM_Value *out, int blocking)
+FVM_Result fvm_channel_recv_owned(FVM_Channel *c, FVM_Value *out, int blocking)
 {
 
     /* Initialization / Инициализация локального состояния. */
@@ -1028,7 +1028,7 @@ FVM_Result fvm_channel_packet_send(
 
 
 /* Receive channel mixed. */
-FVM_Result fvm_channel_receive_mixed(FVM_Channel *c, FVM_Value *out, void **packet, int blocking)
+FVM_Result fvm_channel_recv_mixed(FVM_Channel *c, FVM_Value *out, void **packet, int blocking)
 {
 
     /* Initialization / Инициализация локального состояния. */
@@ -1378,7 +1378,7 @@ FVM_Result fvm_channel_stream_send(FVM_Context *context, FVM_Channel *c, const u
 
 /* Receive channel stream. */
 FVM_Result
-fvm_channel_stream_receive(FVM_Context *context, FVM_Channel *c, unsigned char **data, size_t *size, int blocking)
+fvm_channel_stream_recv(FVM_Context *context, FVM_Channel *c, unsigned char **data, size_t *size, int blocking)
 {
     int closed;
     if (!c || !data || !size)
@@ -1391,7 +1391,7 @@ fvm_channel_stream_receive(FVM_Context *context, FVM_Channel *c, unsigned char *
     *size = 0;
     if (!c->remote_request)
     {
-        return fvm_channel_file_receive_record(c, data, size, blocking);
+        return fvm_channel_file_recv_record(c, data, size, blocking);
     }
 
     /* Computation / Вычисление и обновление состояния. */
@@ -1455,15 +1455,15 @@ FVM_Result fvm_channel_wait_state(FVM_Channel *channel, FVM_ChannelWaitState *ou
     fvm_port_sync_lock(channel->sync);
     state.pending = channel->pending;
     state.waiting_senders = channel->waiting_senders;
-    state.waiting_receivers = channel->waiting_receivers;
+    state.waiting_recvs = channel->waiting_recvs;
     state.directions = 0;
     if (state.waiting_senders)
     {
         state.directions |= FVM_CHANNEL_WAIT_SEND;
     }
-    if (state.waiting_receivers)
+    if (state.waiting_recvs)
     {
-        state.directions |= FVM_CHANNEL_WAIT_RECEIVE;
+        state.directions |= FVM_CHANNEL_WAIT_RECV;
     }
     state.closed = channel->closed;
     state.frozen = channel->frozen;
@@ -1486,7 +1486,7 @@ FVM_Result fvm_channel_set_rendezvous(FVM_Channel *channel, int enabled)
         return FVM_UNSUPPORTED;
     }
     fvm_port_sync_lock(channel->sync);
-    if (channel->closed || channel->pending || channel->waiting_senders || channel->waiting_receivers)
+    if (channel->closed || channel->pending || channel->waiting_senders || channel->waiting_recvs)
     {
         fvm_port_sync_unlock(channel->sync);
         return FVM_INVALID_ARGUMENT;
@@ -1511,7 +1511,7 @@ void fvm_channel_poll_wait_begin(FVM_Channel *channel, int sending)
     }
     else
     {
-        ++channel->waiting_receivers;
+        ++channel->waiting_recvs;
     }
     fvm_port_sync_signal_all(channel->sync);
     fvm_port_sync_unlock(channel->sync);
@@ -1532,7 +1532,7 @@ void fvm_channel_poll_wait_end(FVM_Channel *channel, int sending)
     }
     else
     {
-        --channel->waiting_receivers;
+        --channel->waiting_recvs;
     }
     fvm_port_sync_unlock(channel->sync);
 }

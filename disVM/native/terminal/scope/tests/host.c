@@ -179,7 +179,7 @@ int main(void)
     DVM_Provider *grant = styxmountproviderat(client, ".", FVM_ACCESS_MASK); /* Consumes retained client pin. */
     DVM_TerminalChannels channels = {0}; /* Actual captured native grant. */
     channels.provider = grant;
-    strcpy(channels.receive, "records");
+    strcpy(channels.recv, "records");
     strcpy(channels.send, "records");
     StyxBidirControl *control = styxbidircontrol(client, &channels, 4096, 1); /* Owned by scoped root after create. */
     scopefaultarm();

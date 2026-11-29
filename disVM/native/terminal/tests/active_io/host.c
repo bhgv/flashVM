@@ -105,7 +105,7 @@ void terminalprobe(StyxClient *client, const DVM_TerminalChannels *descriptor)
 {
     const unsigned scenario = STYX_ACTIVE_IO_CASE; /* Compile-time deterministic failure/stage selection. */
     DVM_TerminalChannels channels = *descriptor; /* Exact trusted bidir grant. */
-    strcpy(channels.receive, "records");
+    strcpy(channels.recv, "records");
     strcpy(channels.send, "records");
     StyxRouteType type = {MOVIE_TYPE, MOVIE_VERSION}; /* Exclusive resource request queue. */
     StyxBidirRoute *route = styxbidirbindingroutes(client, &channels, MOVIE_FRAME + 32, 2, "test.ide.fvd1", 1, &type, 1);

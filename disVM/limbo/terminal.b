@@ -38,19 +38,19 @@ current(): ref Session
 
 # EN/RU: Borrow root/names; return owned session/nil. Same name opens one duplex FD.
 # Root/names borrowed; owned session/nil, одинаковое имя открывает один duplex FD.
-connect(root: ref Vfsexport->Root, receive, send: string): ref Session
+connect(root: ref Vfsexport->Root, recv, send: string): ref Session
 {
     if (root == nil) {
         return nil;
     }
-    if (receive == send) {
-        fd := api->open(root, receive, Sys->ORDWR);
+    if (recv == send) {
+        fd := api->open(root, recv, Sys->ORDWR);
         if (fd == nil) {
             return nil;
         }
         return ref Session(root, fd, fd, nil);
     }
-    input := api->open(root, receive, Sys->OREAD);
+    input := api->open(root, recv, Sys->OREAD);
     if (input == nil) {
         return nil;
     }

@@ -319,9 +319,9 @@ FVM_Result fvm_transfer_restore_resource(FVM_Context *c, unsigned long kind, uns
                                   : fvm_channel_is_closed((FVM_Channel *)r.handle, &closed);
     if (status != FVM_OK || closed)
     {
-        fvm_resource_fault(c, closed ? FVM_RESOURCE_CLOSED : FVM_RESOURCE_DISCONNECTED, 0, "capability.receive", 0);
+        fvm_resource_fault(c, closed ? FVM_RESOURCE_CLOSED : FVM_RESOURCE_DISCONNECTED, 0, "capability.recv", 0);
         fvm_resource_fault_resource(c, kind, r.handle, r.origin);
-        fvm_debug_resource_error(c, 0, "capability.receive", 0);
+        fvm_debug_resource_error(c, 0, "capability.recv", 0);
         return FVM_ERROR;
     }
     FVM_Result result = kind == 8 ? fvm_extensions_wrap_mutex(c, (FVM_Mutex *)r.handle, out)
@@ -436,7 +436,7 @@ fvm_channel_send_value(FVM_Context *context, FVM_Channel *channel, const FVM_Val
 
 /* Receive value. */
 static FVM_Result
-receive_value(FVM_Context *context, FVM_Channel *channel, FVM_Value *out, int blocking, bool peek, size_t index)
+recv_value(FVM_Context *context, FVM_Channel *channel, FVM_Value *out, int blocking, bool peek, size_t index)
 {
 
     /* Initialization / Инициализация локального состояния. */
@@ -465,11 +465,11 @@ receive_value(FVM_Context *context, FVM_Channel *channel, FVM_Value *out, int bl
 
 
                 /* Initialize Path Scope and its owned state. */
-                PathScope(FVM_Context *c, const char *path) : context(c), previous(c->resource_receive_path)
+                PathScope(FVM_Context *c, const char *path) : context(c), previous(c->resource_recv_path)
                 {
                     if (path)
                     {
-                        c->resource_receive_path = path;
+                        c->resource_recv_path = path;
                     }
                 }
 
@@ -477,12 +477,12 @@ receive_value(FVM_Context *context, FVM_Channel *channel, FVM_Value *out, int bl
                 /* Release the resources owned by this PathScope instance. */
                 ~PathScope()
                 {
-                    context->resource_receive_path.swap(previous);
+                    context->resource_recv_path.swap(previous);
                 }
             } provenance(context, fvm_channel_file_path(channel));
 
             result = peek ? fvm_channel_stream_peek(context, channel, index, &data, &size)
-                          : fvm_channel_stream_receive(context, channel, &data, &size, blocking);
+                          : fvm_channel_stream_recv(context, channel, &data, &size, blocking);
             if (result == FVM_OK)
             {
                 result = fvm_value_deserialize(context, data, size, out);
@@ -498,10 +498,10 @@ receive_value(FVM_Context *context, FVM_Channel *channel, FVM_Value *out, int bl
                 fvm_resource_fault(context,
                                    closed ? FVM_RESOURCE_CLOSED : FVM_RESOURCE_IO,
                                    fvm_channel_identity(channel),
-                                   "channel.receive",
+                                   "channel.recv",
                                    fvm_channel_remote_address(channel));
                 fvm_debug_resource_error(
-                    context, fvm_channel_identity(channel), "channel.receive", fvm_channel_remote_address(channel));
+                    context, fvm_channel_identity(channel), "channel.recv", fvm_channel_remote_address(channel));
             }
             return result;
         }
@@ -512,7 +512,7 @@ receive_value(FVM_Context *context, FVM_Channel *channel, FVM_Value *out, int bl
         }
     }
     result = peek ? fvm_channel_peek_mixed(channel, index, &value, &raw)
-                  : fvm_channel_receive_mixed(channel, &value, &raw, blocking);
+                  : fvm_channel_recv_mixed(channel, &value, &raw, blocking);
     if (result != FVM_OK)
     {
         if (result == FVM_ERROR)
@@ -522,9 +522,9 @@ receive_value(FVM_Context *context, FVM_Channel *channel, FVM_Value *out, int bl
             fvm_resource_fault(context,
                                closed ? FVM_RESOURCE_CLOSED : FVM_RESOURCE_FAILURE,
                                fvm_channel_identity(channel),
-                               "channel.receive",
+                               "channel.recv",
                                0);
-            fvm_debug_resource_error(context, fvm_channel_identity(channel), "channel.receive", 0);
+            fvm_debug_resource_error(context, fvm_channel_identity(channel), "channel.recv", 0);
         }
         return result;
     }
@@ -588,9 +588,9 @@ receive_value(FVM_Context *context, FVM_Channel *channel, FVM_Value *out, int bl
 
 
 /* Receive channel value. */
-extern "C" FVM_Result fvm_channel_receive_value(FVM_Context *c, FVM_Channel *ch, FVM_Value *out, int blocking)
+extern "C" FVM_Result fvm_channel_recv_value(FVM_Context *c, FVM_Channel *ch, FVM_Value *out, int blocking)
 {
-    return receive_value(c, ch, out, blocking, false, 0);
+    return recv_value(c, ch, out, blocking, false, 0);
 }
 
 
@@ -598,7 +598,7 @@ extern "C" FVM_Result fvm_channel_receive_value(FVM_Context *c, FVM_Channel *ch,
  * caller must retain a root if the returned graph is kept across a later collection. */
 extern "C" FVM_Result fvm_debug_channel_message(FVM_Context *c, FVM_Channel *ch, size_t index, FVM_Value *out)
 {
-    return receive_value(c, ch, out, 0, true, index);
+    return recv_value(c, ch, out, 0, true, index);
 }
 
 
@@ -651,7 +651,7 @@ channel_wire(FVM_Context *c, FVM_Channel *ch, unsigned char **out, size_t *size,
     *out = 0;
     *size = 0;
     FVM_Result r =
-        peek ? fvm_channel_peek_mixed(ch, index, &value, &raw) : fvm_channel_receive_mixed(ch, &value, &raw, 0);
+        peek ? fvm_channel_peek_mixed(ch, index, &value, &raw) : fvm_channel_recv_mixed(ch, &value, &raw, 0);
     if (r != FVM_OK)
     {
         return r;
@@ -703,7 +703,7 @@ channel_wire(FVM_Context *c, FVM_Channel *ch, unsigned char **out, size_t *size,
 
 
 /* Remove and encode the next queued value for remote receipt. */
-FVM_Result fvm_channel_receive_wire(FVM_Context *c, FVM_Channel *ch, unsigned char **out, size_t *size)
+FVM_Result fvm_channel_recv_wire(FVM_Context *c, FVM_Channel *ch, unsigned char **out, size_t *size)
 {
     return channel_wire(c, ch, out, size, false, 0);
 }

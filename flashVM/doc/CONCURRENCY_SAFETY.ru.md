@@ -1,12 +1,12 @@
 # Владение потоками и каналами
 
-Одновременные [`fvm_worker_join`](../include/flashvm/worker.h#L75) одного живого handle сериализуются. Self-join
+Одновременные [`fvm_worker_join`](../include/flashvm/worker.h#L90) одного живого handle сериализуются. Self-join
 возвращает [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47). Состояние FINISHED публикуется после
 уничтожения приватного контекста и его финализаторов. Destroy выполняет один
 владелец: join, завершение остальных пользователей handle, destroy. Кооперативная
 отмена не прерывает произвольный нативный callback.
 
-`fvm_channel_receive_owned(channel, &value, blocking)` передаёт выделенную строку
+`fvm_channel_recv_owned(channel, &value, blocking)` передаёт выделенную строку
 потребителю. Освобождать один раз через [`fvm_channel_message_release`](../include/flashvm/channel.h#L126). Значение
 не инвалидируется следующим receive или уничтожением канала. Это API для
 нескольких потребителей строк. Старый receive возвращает заимствованную строку
@@ -36,9 +36,9 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_channel_message_release` | function | [include/flashvm/channel.h:126](../include/flashvm/channel.h#L126) |
-| `fvm_channel_receive_owned` | function | [include/flashvm/channel.h:122](../include/flashvm/channel.h#L122) |
+| `fvm_channel_recv_owned` | function | [include/flashvm/channel.h:122](../include/flashvm/channel.h#L122) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
-| `fvm_worker_join` | function | [include/flashvm/worker.h:75](../include/flashvm/worker.h#L75) |
+| `fvm_worker_join` | function | [include/flashvm/worker.h:90](../include/flashvm/worker.h#L90) |
 <!-- source-links:end -->

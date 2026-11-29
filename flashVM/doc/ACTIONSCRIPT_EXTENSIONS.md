@@ -76,15 +76,15 @@ starting and joins remaining workers even when one reports an error.
 | `channel.create(capacity?)` | Create wrapper; default / zero is unbounded |
 | `ch.send(value)` | Wait for space, snapshot objects, return true |
 | `ch.trySend(value)` | True on enqueue, false on full open queue |
-| `ch.receive()` | Wait for message, copy into receiver VM |
-| `ch.tryReceive()` | Undefined when empty/open; otherwise message |
+| `ch.recv()` | Wait for message, copy into receiver VM |
+| `ch.tryRecv()` | Undefined when empty/open; otherwise message |
 | `ch.ready()` / `ch.pending()` | Readiness / queue-count snapshots |
 | `ch.capacity(n)` | Set capacity; existing messages retained |
 | `ch.close()` | Wake waiters; sends fail, queued messages remain drainable |
 
 Empty closed queues and sends to closed queues return [`FVM_ERROR`](../include/flashvm/flashvm.h#L45). Readiness
 cannot guarantee the next receive will complete immediately with multiple
-consumers. Undefined messages and empty `tryReceive` have the same return value;
+consumers. Undefined messages and empty `tryRecv` have the same return value;
 use an envelope object if that distinction matters.
 
 `fvm_extensions_wrap_channel(context, nativeHandle, &object)` provides an
@@ -95,7 +95,7 @@ Final native release must occur after all native users have stopped.
 ## Graph transfer C API
 
 `flashvm/transfer.h` exposes [`fvm_channel_send_value`](../include/flashvm/transfer.h#L24) and
-[`fvm_channel_receive_value`](../include/flashvm/transfer.h#L29). Named/indexed properties, prototypes and metatables
+[`fvm_channel_recv_value`](../include/flashvm/transfer.h#L29). Named/indexed properties, prototypes and metatables
 are copied iteratively; cycles and repeated references survive. Source VM
 reclamation/destruction after a successful send is safe. Limits and the supported native codecs are described in
 [FILE_CHANNELS.md](FILE_CHANNELS.md). Since development 0.3 snapshots have a bounded,
@@ -139,7 +139,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_channel_receive_value` | function | [include/flashvm/transfer.h:29](../include/flashvm/transfer.h#L29) |
+| `fvm_channel_recv_value` | function | [include/flashvm/transfer.h:29](../include/flashvm/transfer.h#L29) |
 | `fvm_channel_send_value` | function | [include/flashvm/transfer.h:24](../include/flashvm/transfer.h#L24) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_extensions_install` | function | [include/flashvm/extensions.h:19](../include/flashvm/extensions.h#L19) |

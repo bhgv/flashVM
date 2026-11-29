@@ -22,7 +22,7 @@ static void service(void *opaque)
 {
     Worker *worker = (Worker *)opaque;
     DVM_UIMessage message;
-    worker->result = dvm_ui_receive(worker->bridge, DVM_UI_DIS, &message, 1);
+    worker->result = dvm_ui_recv(worker->bridge, DVM_UI_DIS, &message, 1);
     if (worker->result == FVM_OK && worker->reply)
     {
         message.kind = DVM_UI_REPLY;
@@ -43,7 +43,7 @@ static int await_receiver(FVM_Channel *channel)
         {
             return 0;
         }
-        if (state.waiting_receivers)
+        if (state.waiting_recvs)
         {
             return 1;
         }
@@ -119,7 +119,7 @@ int main(void)
     message.size = 5;
     memcpy(message.text, "A\0\xd0\xafZ", 5);
     if (dvm_ui_create(0, &bridge) != FVM_OK || dvm_ui_channels(bridge, DVM_UI_UI, &outgoing, &incoming) != FVM_OK ||
-        outgoing == incoming || dvm_ui_receive(bridge, DVM_UI_DIS, &received, 0) != FVM_NOT_FOUND)
+        outgoing == incoming || dvm_ui_recv(bridge, DVM_UI_DIS, &received, 0) != FVM_NOT_FOUND)
     {
         fprintf(stderr, "directional queue construction/empty observation failed\n");
         return 1;
@@ -149,14 +149,14 @@ int main(void)
         fvm_object_get(context, sender, "trySend", &method) != FVM_OK ||
         fvm_function_invoke(context, method.object, sender, 1, &value, &result) != FVM_OK ||
         result.type != FVM_VALUE_BOOLEAN || !result.boolean ||
-        dvm_ui_receive(bridge, DVM_UI_DIS, &received, 0) != FVM_OK || received.id != 17)
+        dvm_ui_recv(bridge, DVM_UI_DIS, &received, 0) != FVM_OK || received.id != 17)
     {
         fprintf(stderr, "AS wrapper to native adapter transport failed\n");
         return 1;
     }
     received.kind = DVM_UI_REPLY;
     if (dvm_ui_send(bridge, DVM_UI_DIS, &received, 0) != FVM_OK ||
-        fvm_object_get(context, receiver, "tryReceive", &method) != FVM_OK ||
+        fvm_object_get(context, receiver, "tryRecv", &method) != FVM_OK ||
         fvm_function_invoke(context, method.object, receiver, 0, 0, &result) != FVM_OK ||
         dvm_ui_decode(&result, &received) != FVM_OK || received.kind != DVM_UI_REPLY)
     {
@@ -170,7 +170,7 @@ int main(void)
     input.y = 40.5;
     if (fvm_input_dispatch(context, &input, FVM_INPUT_BEGIN) != FVM_OK ||
         dvm_ui_pointer(bridge, context, FVM_MOUSE_LEFT, FVM_INPUT_BEGIN, &captured) != FVM_OK ||
-        dvm_ui_receive(bridge, DVM_UI_DIS, &received, 0) != FVM_OK || received.kind != DVM_UI_POINTER ||
+        dvm_ui_recv(bridge, DVM_UI_DIS, &received, 0) != FVM_OK || received.kind != DVM_UI_POINTER ||
         received.first != -245 || received.second != 810)
     {
         fprintf(stderr, "FlashVM pointer dispatch/capture failed\n");
@@ -183,7 +183,7 @@ int main(void)
     keyboard.down[65] = 1;
     if (fvm_input_dispatch_keyboard(context, &keyboard, 1) != FVM_OK ||
         dvm_ui_keyboard(bridge, context, 65, 1, &captured) != FVM_OK ||
-        dvm_ui_receive(bridge, DVM_UI_DIS, &received, 0) != FVM_OK || received.kind != DVM_UI_KEY ||
+        dvm_ui_recv(bridge, DVM_UI_DIS, &received, 0) != FVM_OK || received.kind != DVM_UI_KEY ||
         received.code != 65 || received.first != 65 ||
         dvm_ui_keyboard(bridge, context, 65, 0, &captured) != FVM_INVALID_ARGUMENT)
     {
@@ -192,9 +192,9 @@ int main(void)
     }
     fvm_value_number(&value, 1);
     if (fvm_channel_send(outgoing, &value) != FVM_OK ||
-        dvm_ui_receive(bridge, DVM_UI_DIS, &received, 0) != FVM_INVALID_ARGUMENT ||
+        dvm_ui_recv(bridge, DVM_UI_DIS, &received, 0) != FVM_INVALID_ARGUMENT ||
         dvm_ui_send(bridge, DVM_UI_UI, &message, 0) != FVM_OK ||
-        dvm_ui_receive(bridge, DVM_UI_DIS, &received, 0) != FVM_OK)
+        dvm_ui_recv(bridge, DVM_UI_DIS, &received, 0) != FVM_OK)
     {
         fprintf(stderr, "invalid envelope poisoned subsequent delivery\n");
         return 1;
@@ -222,13 +222,13 @@ int main(void)
     dvm_ui_close(bridge);
     for (index = 0; index < DVM_UI_PENDING_MAX; index++)
     {
-        if (dvm_ui_receive(bridge, DVM_UI_DIS, &received, 0) != FVM_OK || received.id != index + 1)
+        if (dvm_ui_recv(bridge, DVM_UI_DIS, &received, 0) != FVM_OK || received.id != index + 1)
         {
             fprintf(stderr, "close lost or reordered buffered requests\n");
             return 1;
         }
     }
-    if (dvm_ui_receive(bridge, DVM_UI_DIS, &received, 0) != FVM_ERROR)
+    if (dvm_ui_recv(bridge, DVM_UI_DIS, &received, 0) != FVM_ERROR)
     {
         fprintf(stderr, "closed empty queue did not terminate reception\n");
         return 1;
@@ -254,7 +254,7 @@ int main(void)
         return 1;
     }
     if (!await_receiver(outgoing) || dvm_ui_send(bridge, DVM_UI_UI, &message, 0) != FVM_OK ||
-        dvm_ui_receive(bridge, DVM_UI_UI, &received, 1) != FVM_OK || received.id != message.id ||
+        dvm_ui_recv(bridge, DVM_UI_UI, &received, 1) != FVM_OK || received.id != message.id ||
         received.kind != DVM_UI_REPLY)
     {
         dvm_ui_close(bridge);

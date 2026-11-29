@@ -3,7 +3,7 @@
 [Русский](README.ru.md).
 
 `limbo.chan_create` makes an unbounded queue; `limbo.chan_send %ch, %answer`
-copies a message; `limbo.chan_receive %ch` receives it; `limbo.chan_close %ch`
+copies a message; `limbo.chan_recv %ch` receives it; `limbo.chan_close %ch`
 closes the channel. The optimiser preserves these effects. The host must call
 `fvm_extensions_install(context)` before execution. This maps to the existing
 extension, not a new channel implementation.

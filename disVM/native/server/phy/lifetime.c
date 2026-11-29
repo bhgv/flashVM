@@ -14,7 +14,7 @@ void styxphywakefree(StyxPhyWake *context)
         styxphywalkclear(context);
         free(context->walk_decode);
         phyfree(context->phy);
-        free(context->receive);
+        free(context->recv);
         free(context->output);
         free(context->lengths);
         free(context);
@@ -98,10 +98,10 @@ char *styxphyinitprofile(Styxserver *server, Styxops *ops, RemotePhy *phy,
     context->wanted = 4;
     context->slots = queued_frames;
     context->walk_decode = root ? malloc(MSGMAX) : NULL;
-    context->receive = malloc(context->capacity);
+    context->recv = malloc(context->capacity);
     context->output = malloc((size_t)queued_frames*context->stride);
     context->lengths = calloc(queued_frames, sizeof(*context->lengths));
-    if (!context->receive || !context->output || !context->lengths || (root && !context->walk_decode))
+    if (!context->recv || !context->output || !context->lengths || (root && !context->walk_decode))
     {
         styxphywakefree(context);
         return Enomem;
@@ -140,7 +140,7 @@ char *styxprocess(Styxserver *server)
         return "invalid traversal control/data record";
     }
     if (context->walk_mode && context->complete &&
-        !styxphywalkrequest(context, context->receive, context->used, &endpoint))
+        !styxphywalkrequest(context, context->recv, context->used, &endpoint))
     {
         int cycle = walk_cycles() != context->walk_before;
         context->processing = 1;

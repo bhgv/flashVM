@@ -118,7 +118,7 @@ void terminalprobe(StyxClient *client, const DVM_TerminalChannels *descriptor)
     const unsigned scenario = STYX_GRANT_CASE; /* Compile-time deterministic grant variant. */
     DVM_TerminalChannels channels = *descriptor; /* Borrow launch descriptor, replace only the caller's local copy. */
     channels.provider = NULL;
-    strcpy(channels.receive, "records");
+    strcpy(channels.recv, "records");
     strcpy(channels.send, "records");
     const char *label = scenario == 1 || scenario == 14 ? "nested" : "scoped"; /* Independent remote byte oracle. */
     const char *path = scenario == 1 ? "grant/nested" : scenario == 2 || scenario == 9 || scenario == 19 ? "grant/records" : "grant";
@@ -129,7 +129,7 @@ void terminalprobe(StyxClient *client, const DVM_TerminalChannels *descriptor)
     check(channels.provider != NULL, "owned captured native provider");
     if (scenario == 2 || scenario == 19)
     {
-        strcpy(channels.receive, ".");
+        strcpy(channels.recv, ".");
         strcpy(channels.send, ".");
     }
     if (scenario == 3)
@@ -168,7 +168,7 @@ void terminalprobe(StyxClient *client, const DVM_TerminalChannels *descriptor)
     }
     if (scenario == 8)
     {
-        strcpy(channels.receive, "../records");
+        strcpy(channels.recv, "../records");
     }
     if (scenario == 9)
     {
@@ -176,17 +176,17 @@ void terminalprobe(StyxClient *client, const DVM_TerminalChannels *descriptor)
     }
     if (scenario == 10)
     {
-        strcpy(channels.receive, "readonly");
+        strcpy(channels.recv, "readonly");
         strcpy(channels.send, "readonly");
     }
     if (scenario == 15)
     {
-        strcpy(channels.receive, "nested");
+        strcpy(channels.recv, "nested");
         strcpy(channels.send, "nested");
     }
     if (scenario == 16)
     {
-        strcpy(channels.receive, "input");
+        strcpy(channels.recv, "input");
         strcpy(channels.send, "output");
     }
     if (scenario == 17)
@@ -229,7 +229,7 @@ void terminalprobe(StyxClient *client, const DVM_TerminalChannels *descriptor)
         }
         dvm_provider_release(channels.provider);
         channels.provider = captured(client, scenario == 3 ? "moved" : "grant", FVM_ACCESS_MASK);
-        strcpy(channels.receive, "records");
+        strcpy(channels.recv, "records");
         strcpy(channels.send, "records");
         if (scenario == 17)
         {

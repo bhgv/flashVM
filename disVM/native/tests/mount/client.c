@@ -82,7 +82,7 @@ static int remaining(Stream *stream)
 
 /* EN/RU: Force exact-reader continuation independently of TCP packet boundaries.
  * Принудительно проверить exact-reader continuation независимо от TCP packets. */
-static long receive(void *state, void *bytes, size_t n)
+static long recvbytes(void *state, void *bytes, size_t n)
 {
     Stream *stream = state;
     long count;
@@ -419,7 +419,7 @@ int main(int argc, char **argv)
     setsockopt(stream.fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one));
     check(!connect(stream.fd, (struct sockaddr *)&address, sizeof(address)), "connect");
     stream.budget = !strcmp(argv[2], "slow") ? 120 : 5000;
-    StyxTransport transport = {&stream, receive, sendbytes, closestream, begin};
+    StyxTransport transport = {&stream, recvbytes, sendbytes, closestream, begin};
     int multiplex = getenv("STYX_NATIVE_MUX") != NULL;
     StyxClient *client = multiplex ? styxclientmountfd(stream.fd, 1024, "alice",
         !strcmp(argv[2], "prepared") ? "service" : "", stream.budget, 8) :

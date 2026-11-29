@@ -112,7 +112,7 @@ static uint64_t monotonic_ms(void)
 
 /* EN: Poll for the first response bytes, then consume exactly one framed reply.
  * RU: Дождаться первых байтов ответа и прочитать ровно одну запись. */
-static StyxRpcOutcome receive_reply(StyxFid *fid, unsigned wait_ms, unsigned char *reply,
+static StyxRpcOutcome recv_reply(StyxFid *fid, unsigned wait_ms, unsigned char *reply,
     size_t capacity, size_t *received, StyxRpcCallStop stop, void *state)
 {
     const struct timespec pause = {0, 1000000}; /* Yield one millisecond between empty reads. */
@@ -382,7 +382,7 @@ StyxRpcOutcome styxrpc_client_exchange(StyxFid *fid, const void *request, size_t
 {
     StyxRpcOutcome sent = send_request(fid, request, size, stop, state);
     return sent == STYXRPC_CALL_OK ?
-        receive_reply(fid, wait_ms, reply, capacity, received, stop, state) : sent;
+        recv_reply(fid, wait_ms, reply, capacity, received, stop, state) : sent;
 }
 
 

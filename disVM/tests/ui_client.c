@@ -47,7 +47,7 @@ int main(void)
     }
     for (index = 1; index <= 32; index++)
     {
-        if (dvm_ui_receive(bridge, DVM_UI_DIS, &received, 0) != FVM_OK || received.id != index ||
+        if (dvm_ui_recv(bridge, DVM_UI_DIS, &received, 0) != FVM_OK || received.id != index ||
             received.text[0] != 'A')
         {
             fprintf(stderr, "client FIFO lost order or borrowed mutable source bytes\n");
@@ -62,14 +62,14 @@ int main(void)
     }
     for (index = 33; index <= 64; index++)
     {
-        if (dvm_ui_receive(bridge, DVM_UI_DIS, &received, 0) != FVM_OK || received.id != index)
+        if (dvm_ui_recv(bridge, DVM_UI_DIS, &received, 0) != FVM_OK || received.id != index)
         {
             fprintf(stderr, "wrapped FIFO reordered an earlier accepted request\n");
             return 1;
         }
     }
     if (dvm_ui_client_flush(client, 1, &sent) != FVM_OK || sent != 1 ||
-        dvm_ui_receive(bridge, DVM_UI_DIS, &received, 0) != FVM_OK || received.id != 65 || received.text[0] != 'B' ||
+        dvm_ui_recv(bridge, DVM_UI_DIS, &received, 0) != FVM_OK || received.id != 65 || received.text[0] != 'B' ||
         dvm_ui_client_flush(client, 1, &sent) != FVM_NOT_FOUND || sent != 0)
     {
         fprintf(stderr, "wrapped tail or idle result incorrect\n");
@@ -79,7 +79,7 @@ int main(void)
         fvm_context_create(runtime, &context) != FVM_OK || fvm_input_set_pointer(context, 1.25, -2.5) != FVM_OK ||
         dvm_ui_capture_pointer(context, FVM_MOUSE_LEFT, FVM_INPUT_BEGIN, &message) != FVM_OK ||
         dvm_ui_client_post(client, &message) != FVM_OK || fvm_input_set_pointer(context, 99, 99) != FVM_OK ||
-        dvm_ui_client_flush(client, 1, &sent) != FVM_OK || dvm_ui_receive(bridge, DVM_UI_DIS, &received, 0) != FVM_OK ||
+        dvm_ui_client_flush(client, 1, &sent) != FVM_OK || dvm_ui_recv(bridge, DVM_UI_DIS, &received, 0) != FVM_OK ||
         received.kind != DVM_UI_POINTER || received.first != 25 || received.second != -50)
     {
         fprintf(stderr, "queued input was recaptured from changed FlashVM state\n");

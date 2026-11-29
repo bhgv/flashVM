@@ -789,8 +789,8 @@ FVM_Result dispatch(FVM_ResourceBroker *b,
     }
     if (h[5] == 6 && !size)
     {
-        r = stream ? fvm_channel_stream_receive(c, (FVM_Channel *)e.handle, output, length, 0)
-                   : fvm_channel_receive_wire(c, (FVM_Channel *)e.handle, output, length);
+        r = stream ? fvm_channel_stream_recv(c, (FVM_Channel *)e.handle, output, length, 0)
+                   : fvm_channel_recv_wire(c, (FVM_Channel *)e.handle, output, length);
         return channel_result(r, c, fault, details);
     }
     return FVM_INVALID_ARGUMENT;

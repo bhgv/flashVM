@@ -148,7 +148,7 @@ static DVM_Provider *code_root(DVM_Provider *root, const char *file, const char 
 
 /* EN/RU: Read one configured launch route and atomically take its reviewed environment.
  * Принять одну запись заданного маршрута, проверить запрос и забрать окружение. */
-static DVM_LaunchHandoff *receive_launch(StyxClient *client, DVM_Provider *root,
+static DVM_LaunchHandoff *recv_launch(StyxClient *client, DVM_Provider *root,
     const TerminalLaunchConfig *config, DVM_Provider *inbox)
 {
     DVM_LaunchSpec spec = {0};
@@ -168,7 +168,7 @@ static DVM_LaunchHandoff *receive_launch(StyxClient *client, DVM_Provider *root,
 
     DVM_TerminalChannels ingress = {0};
     ingress.provider = root;
-    strcpy(ingress.receive, config->request);
+    strcpy(ingress.recv, config->request);
     strcpy(ingress.send, config->paths.send);
     const StyxRouteType type = {"disvm.launch", 1};
     DVM_Provider *code = code_root(root, config->code, config->dependency, inbox);
@@ -237,7 +237,7 @@ int dvm_terminal_launch_cli(int argc, char **argv)
     }
     DVM_Provider *root = client && styxclientretain(client) ?
         styxmountproviderat(client, ".", FVM_ACCESS_MASK) : NULL;
-    DVM_LaunchHandoff *handoff = root ? receive_launch(client, root, &config, styxunibusserverinbox(reverse)) : NULL;
+    DVM_LaunchHandoff *handoff = root ? recv_launch(client, root, &config, styxunibusserverinbox(reverse)) : NULL;
     const StyxOrderedOptions ordered = {sizeof(ordered), 128, 16, config.lane, config.tags, config.count};
     StyxOrderedFiles *files = handoff ? styxorderedlaunchfileswithfds(client, handoff, &ordered,
         config.files, config.count, config.fds, config.fd_count) : NULL;

@@ -66,7 +66,7 @@ static void check(int valid, const char *message)
 /* Receive only native ticket ownership. Bare context cannot borrow its managed
  * referent. Explicit cleanup queues retirement; this thread never calls destroy
  * or ptrdel, even if it is the final native owner. argument lives until join. */
-static void receive(void *argument)
+static void recv(void *argument)
 {
     Receiver *receiver = argument;
     Probe *probe = receiver->probe;
@@ -340,7 +340,7 @@ void dvm_managed_owner_probe_run(DVM_NativeWorld *world, DVM_GCWorkers *workers)
     for (index = 0; index < PROBE_THREADS; index++)
     {
         receivers[index].probe = &probe;
-        threads[index] = fvm_port_thread_start(receive, &receivers[index]);
+        threads[index] = fvm_port_thread_start(recv, &receivers[index]);
         check(threads[index] != NULL, "receiver creation");
     }
     fvm_port_sync_lock(probe.sync);

@@ -19,8 +19,8 @@ if (environment.decodeBrokerDiagnostic(frame + "0") !== undefined) {
     throw new Error("AS accepted trailing diagnostic bytes");
 }
 let received = 0;
-const client = environment.makeBrokerDiagnostics({tryReceive: function () {return received++ ? undefined : frame;}});
-if (!client.tryReceive() || client.tryReceive() !== undefined) {
+const client = environment.makeBrokerDiagnostics({tryRecv: function () {return received++ ? undefined : frame;}});
+if (!client.tryRecv() || client.tryRecv() !== undefined) {
     throw new Error("AS channel helper changed empty/nonblocking semantics");
 }
 process.stdout.write(JSON.stringify(decoded));

@@ -96,7 +96,7 @@ static FVM_Value value(FVM_Object *o)
 }
 
 
-static FVM_Result receive(FVM_Context *, FVM_Object *, unsigned, const FVM_Value *, FVM_Value *out, void *data)
+static FVM_Result recv(FVM_Context *, FVM_Object *, unsigned, const FVM_Value *, FVM_Value *out, void *data)
 {
     ++*static_cast<unsigned *>(data);
     fvm_value_undefined(out);
@@ -138,7 +138,7 @@ int main()
             }
             FVM_Value args = value(a), out, before;
             unsigned calls = 0;
-            if (!(fvm_object_define_method_rooted(c, a, "onEvent", receive, &calls, 0) == FVM_OK))
+            if (!(fvm_object_define_method_rooted(c, a, "onEvent", recv, &calls, 0) == FVM_OK))
             {
                 fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                 exit(EXIT_FAILURE);

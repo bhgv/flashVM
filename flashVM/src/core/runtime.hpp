@@ -276,7 +276,7 @@ struct FVM_Context
     FVM_Value exception_value; /* [GC:] Pending ActionScript thrown value. */
     FVM_ExceptionInfo fault;   /* [GC:] Structured pending resource fault information. */
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-    fvm_detail::string resource_receive_path; /* [GC:] File origin retained while restoring received resources. */
+    fvm_detail::string resource_recv_path; /* [GC:] File origin retained while restoring received resources. */
     FVM_ResourceBroker *broker;               /* [GC:] Broker serving distributed shared resources. */
     unsigned long identity;                   /* [GC:] Stable identity of this shared resource. */
     unsigned long debug_line /* [GC:] Current debugger source line. */,

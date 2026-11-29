@@ -310,7 +310,7 @@ channel_op(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *a,
             fvm_resource_fault(c,
                                FVM_RESOURCE_CANCELLED,
                                fvm_channel_identity(ch),
-                               op < 2 ? "channel.send" : "channel.receive",
+                               op < 2 ? "channel.send" : "channel.recv",
                                fvm_channel_remote_address(ch));
             return FVM_ERROR;
         }
@@ -330,12 +330,12 @@ channel_op(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *a,
         }
         do
         {
-            r = fvm_channel_receive_value(c, ch, &v, 0);
+            r = fvm_channel_recv_value(c, ch, &v, 0);
             int file = 0;
             fvm_channel_is_file(ch, &file);
             if (r == FVM_NOT_FOUND && op == 2 && file)
             {
-                fvm_resource_fault(c, FVM_RESOURCE_IO, fvm_channel_identity(ch), "channel.receive", 0);
+                fvm_resource_fault(c, FVM_RESOURCE_IO, fvm_channel_identity(ch), "channel.recv", 0);
                 return FVM_ERROR;
             }
             if (r == FVM_NOT_FOUND && op == 2 && !stopped(c))
@@ -356,7 +356,7 @@ channel_op(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *a,
             fvm_resource_fault(c,
                                FVM_RESOURCE_CANCELLED,
                                fvm_channel_identity(ch),
-                               op < 2 ? "channel.send" : "channel.receive",
+                               op < 2 ? "channel.send" : "channel.recv",
                                fvm_channel_remote_address(ch));
             return FVM_ERROR;
         }
@@ -402,7 +402,7 @@ channel_op(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *a,
         fvm_value_number(out, (double)pending);
         return r;
     }
-    if (op == FVM_CHANNEL_OP_WAIT_SENDERS || op == FVM_CHANNEL_OP_WAIT_RECEIVERS ||
+    if (op == FVM_CHANNEL_OP_WAIT_SENDERS || op == FVM_CHANNEL_OP_WAIT_RECVS ||
         op == FVM_CHANNEL_OP_WAIT_DIRECTIONS)
     {
         FVM_ChannelWaitState state;
@@ -419,9 +419,9 @@ channel_op(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *a,
         {
             fvm_value_number(out, (double)state.waiting_senders);
         }
-        else if (op == FVM_CHANNEL_OP_WAIT_RECEIVERS)
+        else if (op == FVM_CHANNEL_OP_WAIT_RECVS)
         {
-            fvm_value_number(out, (double)state.waiting_receivers);
+            fvm_value_number(out, (double)state.waiting_recvs);
         }
         else
         {
@@ -447,9 +447,9 @@ CHANNEL_WRAPPER(ch_send, 0)
 /* Dispatch this channel method through the shared channel bridge. */
 CHANNEL_WRAPPER(ch_try_send, 1)
 /* Dispatch this channel method through the shared channel bridge. */
-CHANNEL_WRAPPER(ch_receive, 2)
+CHANNEL_WRAPPER(ch_recv, 2)
 /* Dispatch this channel method through the shared channel bridge. */
-CHANNEL_WRAPPER(ch_try_receive, 3)
+CHANNEL_WRAPPER(ch_try_recv, 3)
 /* Dispatch this channel method through the shared channel bridge. */
 CHANNEL_WRAPPER(ch_close, 4)
 /* Dispatch this channel method through the shared channel bridge. */
@@ -461,7 +461,7 @@ CHANNEL_WRAPPER(ch_capacity, 7)
 /* Observe send waiters without waiting for a peer or allocating an object. */
 CHANNEL_WRAPPER(ch_wait_senders, FVM_CHANNEL_OP_WAIT_SENDERS)
 /* Observe receive waiters, including cancellable ActionScript polling scopes. */
-CHANNEL_WRAPPER(ch_wait_receivers, FVM_CHANNEL_OP_WAIT_RECEIVERS)
+CHANNEL_WRAPPER(ch_wait_recvs, FVM_CHANNEL_OP_WAIT_RECVS)
 /* Return SEND/RECEIVE bits; both may be present at the same time. */
 CHANNEL_WRAPPER(ch_wait_directions, FVM_CHANNEL_OP_WAIT_DIRECTIONS)
 
@@ -640,7 +640,7 @@ static FVM_Result worker_op(FVM_Context *c, FVM_Object *s, unsigned int n, FVM_V
         return FVM_OK;
     }
     ScriptTask *task = (ScriptTask *)s->resource;
-    r = fvm_channel_receive_value(c, task->output, &v, 0);
+    r = fvm_channel_recv_value(c, task->output, &v, 0);
     if (r != FVM_OK)
     {
         return r;
@@ -749,7 +749,7 @@ static FVM_Result script_worker(FVM_Context *c, const FVM_Value *in, FVM_Value *
     }
     (void)in;
     FVM_Value argument, result;
-    r = fvm_channel_receive_value(c, t->input, &argument, 0);
+    r = fvm_channel_recv_value(c, t->input, &argument, 0);
     if (r != FVM_OK)
     {
         return r;
@@ -1079,15 +1079,14 @@ extern "C" FVM_Result fvm_extensions_wrap_channel(FVM_Context *c, FVM_Channel *c
         }
         method(o, "send", ch_send, 0);
         method(o, "trySend", ch_try_send, 1);
-        method(o, "receive", ch_receive, 2);
-        method(o, "recv", ch_receive, 2);
-        method(o, "tryReceive", ch_try_receive, 3);
+        method(o, "recv", ch_recv, 2);
+        method(o, "tryRecv", ch_try_recv, 3);
         method(o, "close", ch_close, 4);
         method(o, "ready", ch_ready, 5);
         method(o, "pending", ch_pending, 6);
         method(o, "capacity", ch_capacity, 7);
         method(o, "waitingSenders", ch_wait_senders, FVM_CHANNEL_OP_WAIT_SENDERS);
-        method(o, "waitingReceivers", ch_wait_receivers, FVM_CHANNEL_OP_WAIT_RECEIVERS);
+        method(o, "waitingRecvs", ch_wait_recvs, FVM_CHANNEL_OP_WAIT_RECVS);
         method(o, "waitDirections", ch_wait_directions, FVM_CHANNEL_OP_WAIT_DIRECTIONS);
     }
     catch (...)

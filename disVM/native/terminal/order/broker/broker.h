@@ -101,7 +101,7 @@ size_t styxorderedclientceiling(StyxOrderedClient *client);
  * RU: Native-подписка на завершение, свой tap/NULL; state принят только при успехе. Callback может прийти
  * до возврата, не ждёт и не исполняет гостя/I/O/free. Release после callbacks; peer удерживается при setup.
  */
-struct DVM_CancelTap *styxorderedwatch(StyxOrdered *peer, void (*receive)(void *), void *state, void (*release)(void *));
+struct DVM_CancelTap *styxorderedwatch(StyxOrdered *peer, void (*recv)(void *), void *state, void (*release)(void *));
 
 
 /* EN: One copied record, order result codes; SMALL changes only size. Native wait only this client's tag.

@@ -6,5 +6,5 @@
 // EN: Record that the callback registered for the frame was called.
 // RU: Зафиксировать вызов колбэка, зарегистрированного для кадра.
 function onPeerFrame() {
-    peerReceivedFrame = true;
+    peerRecvFrame = true;
 }

@@ -36,7 +36,7 @@ typedef struct DVM_ChannelSchema
 typedef struct DVM_ChannelChoice
 {
     unsigned slot; /* Zero-based capability slot. */
-    int receive; /* True if the remote process is receiving. */
+    int recv; /* True if the remote process is receiving. */
     size_t offset; /* Offset of a send payload within the native request. */
     size_t size; /* Wire extent of a send element. */
     int32_t integer; /* Legacy scalar int send, if this is an int channel. */
@@ -105,7 +105,7 @@ void dvm_channel_bus_seal(DVM_ChannelBus *bus);
 
 /* EN: Encode a request for key, copying the borrowed complete element for a send.
  * RU: Кодировать запрос для key, копируя заимствованную запись элемента при отправке. */
-int dvm_channel_bus_write(uint32_t key, int receive, const void *element, size_t extent,
+int dvm_channel_bus_write(uint32_t key, int recv, const void *element, size_t extent,
     unsigned char *bytes, size_t capacity, size_t *size);
 
 #endif

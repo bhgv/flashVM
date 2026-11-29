@@ -93,7 +93,7 @@ Add `requires flashvm.channels` after `module` to opt into the extension.
 | --- | --- | --- |
 | `limbo.chan_create` | → channel | `channel.create()`; unbounded queue |
 | `limbo.chan_send %ch, %value` | channel,scalar → void | `ch.send(value)`; discard successful true |
-| `limbo.chan_receive %ch` | channel → any | `ch.receive()`; may block |
+| `limbo.chan_recv %ch` | channel → any | `ch.recv()`; may block |
 | `limbo.chan_close %ch` | channel → void | `ch.close()`; discard returned value |
 
 Example: [channels/main.fir](../examples/channels/main.fir). The host installs

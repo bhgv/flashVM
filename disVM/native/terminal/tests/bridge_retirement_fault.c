@@ -22,7 +22,7 @@ extern struct DVM_CancelTap *__real_styxbidirroutewatch(StyxBidirRoute *, void (
  */
 typedef struct Deferred
 {
-    void (*receive)(void *); /* Original relay native wake. */
+    void (*recv)(void *); /* Original relay native wake. */
     void (*release)(void *); /* Original independent fence disposal. */
     void *state; /* Original fence retained through late callback. */
     unsigned noticed; /* Atomic native notification count. */
@@ -62,8 +62,8 @@ void terminalbridgelate(void)
         fputs("terminal relay: missing delayed callback ownership\n", stderr);
         exit(2);
     }
-    deferred.receive(deferred.state);
-    deferred.receive(deferred.state);
+    deferred.recv(deferred.state);
+    deferred.recv(deferred.state);
     deferred.release(deferred.state);
     deferred.state = NULL;
 }
@@ -72,7 +72,7 @@ void terminalbridgelate(void)
 /* EN/RU: Case 11 refuses first constructor call without adoption; case 13 retains a delayed native notice.
  * Case 11 отклоняет первый constructor call без adoption; case 13 удерживает delayed native notice.
  */
-struct DVM_CancelTap *__wrap_styxbidirroutewatch(StyxBidirRoute *route, void (*receive)(void *),
+struct DVM_CancelTap *__wrap_styxbidirroutewatch(StyxBidirRoute *route, void (*recv)(void *),
     void *state, void (*release)(void *))
 {
     if (STYX_UI_BRIDGE_CASE == 11 && !refused++)
@@ -81,10 +81,10 @@ struct DVM_CancelTap *__wrap_styxbidirroutewatch(StyxBidirRoute *route, void (*r
     }
     if (STYX_UI_BRIDGE_CASE == 13)
     {
-        deferred.receive = receive;
+        deferred.recv = recv;
         deferred.release = release;
         deferred.state = state;
         return __real_styxbidirroutewatch(route, delayed, &deferred, delayed_release);
     }
-    return __real_styxbidirroutewatch(route, receive, state, release);
+    return __real_styxbidirroutewatch(route, recv, state, release);
 }

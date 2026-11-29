@@ -65,7 +65,7 @@ static int reply(StyxMux *mux)
     memset(&response, 0, sizeof(response));
     response.type = Rflush;
     response.tag = 2*mux->limit+1;
-    mux->want = convS2M(&response, mux->receive, 256);
+    mux->want = convS2M(&response, mux->recv, 256);
     return dispatch(mux);
 }
 
@@ -77,13 +77,13 @@ int main(void)
     StyxMux mux;
     StyxFlight flight;
     StyxFlight *slots[1] = {nil};
-    uchar receive[256], decode[256], request[256], answer[256];
+    uchar recv[256], decode[256], request[256], answer[256];
     memset(&mux, 0, sizeof(mux));
     memset(&flight, 0, sizeof(flight));
     mux.limit = 1;
     mux.timeout = 1000;
     mux.slots = slots;
-    mux.receive = receive;
+    mux.recv = recv;
     mux.decode = decode;
     mux.beat.idle = 10;
     mux.beat.reply = 20;

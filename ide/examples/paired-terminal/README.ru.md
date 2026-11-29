@@ -3,8 +3,8 @@
 [English](README.md)
 
 Два файла байткода проверяют последовательные обновления через транспорт IDE.
-Программа на Limbo передаёт собранный фильм в `.upload`, подключает два обычных
-канала `chan of array of byte` через `$Unibus.attach`, запускает фильм командой
+Программа на Limbo передаёт собранный SWF в `.upload`, подключает два обычных
+канала `chan of array of byte` через `$Unibus.attach`, запускает SWF командой
 `start` в `.state` и отправляет два кадра fvd1 с данными Unicode.
 Обработчик `onEnterFrame` читает кадры из `styxTerminal`, задаёт горизонтальные
 смещения 64 и 96 пикселей и возвращает каждый кадр с суффиксом ` AS2`.
@@ -14,7 +14,7 @@ Limbo сверяет оба ответа по порядку и отключае
 
 ## Запуск
 
-Запустите входящие в комплект `terminal.dis` и `terminal.swf` на штатном
+Соберите `terminal.dis` и `terminal.swf` по инструкции ниже и запустите на штатном
 `disvm` с поддержкой встречного монтирования и
 `flashvm_styx_player` с SDK. В POSIX-среде скрипт на Python 3 создаёт пару
 сокетов, передаёт дескрипторы двум VM и проверяет завершение. Прикладная
@@ -22,8 +22,8 @@ Limbo сверяет оба ответа по порядку и отключае
 во время воспроизведения. Обработчик опрашивает терминал при каждом обновлении.
 
 ```sh
-python3 launch.py /path/to/disvm /path/to/flashvm_styx_player
-python3 launch.py /path/to/disvm /path/to/flashvm_styx_player --jit --capture frame.ppm
+python3 launch.py /path/to/disvm /path/to/flashvm_styx_player --directory /output/terminal
+python3 launch.py /path/to/disvm /path/to/flashvm_styx_player --directory /output/terminal --jit --capture frame.ppm
 ```
 
 По умолчанию обе VM работают в режиме интерпретатора. `--jit` включает JIT.

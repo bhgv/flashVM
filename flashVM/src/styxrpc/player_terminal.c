@@ -66,7 +66,7 @@ static FVM_Result send_frame(FVM_Context *context, FVM_Object *object, unsigned 
 
 /* EN: Materialize one counted frame into context-owned string storage.
  * RU: Скопировать один кадр с длиной в хранилище строки контекста. */
-static FVM_Result receive_frame(FVM_Context *context, FVM_Object *object, unsigned argc,
+static FVM_Result recv_frame(FVM_Context *context, FVM_Object *object, unsigned argc,
     const FVM_Value *args, FVM_Value *result, void *state)
 {
     StyxRpcTerminal *terminal = state;
@@ -158,7 +158,7 @@ FVM_Result fvm_styxrpc_player_terminal(FVM_Context *context, StyxRpcTerminal *te
     }
     if (status == FVM_OK)
     {
-        status = fvm_object_define_method_rooted(context, object.object, "tryReceiveFrame", receive_frame, terminal, NULL);
+        status = fvm_object_define_method_rooted(context, object.object, "tryRecvFrame", recv_frame, terminal, NULL);
     }
     if (status == FVM_OK)
     {

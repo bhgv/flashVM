@@ -46,12 +46,12 @@ int main(void)
     FVM_SBinding found;      /* Lookup copies the agreed assignment; it does not expose table storage. */
     FVM_SBindings bindings;  /* The application, not the sensor client, owns this transport-level table. */
     FVM_SStream stream;      /* One decoder instance for this receive direction. */
-    FVM_SRecord outer;       /* On successful push, payload borrows receive_storage. */
-    FVM_SRecord inner;       /* After inner decode, payload borrows the same receive_storage. */
+    FVM_SRecord outer;       /* On successful push, payload borrows recv_storage. */
+    FVM_SRecord inner;       /* After inner decode, payload borrows the same recv_storage. */
     unsigned char metadata[128];        /* Encoded service payload, before its tag-zero envelope. */
     unsigned char wire[256];            /* A complete record produced by the simulated sender. */
     unsigned char nested[128];          /* The client's encoded inner record, before outer routing. */
-    unsigned char receive_storage[256]; /* Distinct receiver storage: input/output must not overlap. */
+    unsigned char recv_storage[256]; /* Distinct receiver storage: input/output must not overlap. */
     size_t metadata_size; /* Service payload bytes returned only after successful encoding. */
     size_t wire_size;     /* Complete transport record bytes to feed into the receiver. */
     size_t nested_size;   /* Complete inner record bytes, including its own framing. */
@@ -96,7 +96,7 @@ int main(void)
     {
         return failed("client envelope encoding", result); /* Routing and the nested payload share one checked outer record. */
     }
-    result = fvm_sstream_init(&stream, receive_storage, sizeof(receive_storage), 256); /* Local body quota; no OS or transport is opened. */
+    result = fvm_sstream_init(&stream, recv_storage, sizeof(recv_storage), 256); /* Local body quota; no OS or transport is opened. */
     if (result != FVM_S_OK)
     {
         return failed("incremental receiver initialization", result); /* Capacity/quota errors are local configuration failures. */

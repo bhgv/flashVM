@@ -58,7 +58,7 @@ styxorderfeed(context.receiver, packet, used) == STYX_ORDER_ACCEPTED;
 
 ## See also
 
-- [Implementation: order/receive.c:66](../../order/receive.c#L66)
+- [Implementation: order/recv.c:66](../../order/recv.c#L66)
 - [Public declaration](../../order/order.h)
 - [API index](../index.md)
 - [Protocol and lifetime](../protocol.md)

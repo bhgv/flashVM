@@ -6,7 +6,7 @@ import threading
 import time
 
 from network_proxy_fixture import Guest, connected_tcp
-from network_proxy_faults import receive, exchange
+from network_proxy_faults import recv, exchange
 from network_proxy_forwarding import forward_request, forwarded_gc
 from network_proxy_results import result_reply
 
@@ -54,7 +54,7 @@ def oracle(runtime, work, mode, locked, tag):
         a.close()
         b.close()
         c.close()
-        hello = receive(peer)
+        hello = recv(peer)
         function = struct.unpack_from(">3Q", hello, 88)
         _, view = result_reply(peer, forward_request(1, 11, target=function), 1)
         request = forward_request(2, 12, 2, 2, function, view, view)
@@ -98,11 +98,11 @@ def oracle(runtime, work, mode, locked, tag):
 # ждать retirement caller в log, записывать errors и всегда закрывать stream.
 def orphan_relay(server, caller, work, log, errors, lost=False):
     try:
-        caller.sendall(receive(server))
+        caller.sendall(recv(server))
         while True:
-            request = receive(caller)
+            request = recv(caller)
             server.sendall(request)
-            response = receive(server)
+            response = recv(server)
             operation = struct.unpack_from(">Q", request, 40)[0]
             if operation == 12:
                 if (

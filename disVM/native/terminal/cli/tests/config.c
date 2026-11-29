@@ -29,7 +29,7 @@ int main(void)
 {
     char *arguments[] = {"unibus", "--profile", "ordered", "--phy-fd", "3", "--lane", "4294967295",
         "--tag", "0", "--tag", "4294967295", "--limit", "65472", "--window", "9223372036854775807",
-        "--receive-records", "18446744073709551615"}; /* Native64 CLI maximums, no FD touched. */
+        "--recv-records", "18446744073709551615"}; /* Native64 CLI maximums, no FD touched. */
     UnibusCliConfig config; /* Empty owned output after every parse attempt. */
     const char *error; /* Parameter-only diagnostic. */
     CHECK(unibuscli_parse(sizeof(arguments) / sizeof(*arguments), arguments, &config, &error));

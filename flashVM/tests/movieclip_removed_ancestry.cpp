@@ -156,7 +156,7 @@ int main()
         packet.type = FVM_VALUE_OBJECT;
         packet.object = old;
         if (!(fvm_channel_create(&channel) == FVM_OK && fvm_channel_send_value(c, channel, &packet, 0) == FVM_OK &&
-              fvm_channel_receive_value(other, channel, &packet, 0) == FVM_OK &&
+              fvm_channel_recv_value(other, channel, &packet, 0) == FVM_OK &&
               fvm_gc_pin(other, packet.object) == FVM_OK && fvm_gc_collect(other, 0) == FVM_OK))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);

@@ -7,8 +7,8 @@
 int main(void)
 {
     const char *good = "panel.text = text; panel._x = width - 16; "
-                       "sent = bus.send(bus.receive() + \"Я\\n\\\"\"); // EOF comment";
-    const char *handler = "function onEnterFrame() { if (!(position - 1)) { received = bus.receive(); "
+                       "sent = bus.send(bus.recv() + \"Я\\n\\\"\"); // EOF comment";
+    const char *handler = "function onEnterFrame() { if (!(position - 1)) { received = bus.recv(); "
                           "if (received) { sent = bus.send(received); } } else { ready = true; } }";
     const char *bad[] = {"panel.x = 2147483648;",
                          "panel.x = value();",
@@ -60,7 +60,7 @@ int main(void)
         fprintf(stderr, "callback parameters or result lost\n");
         return 1;
     }
-    const char *method = "function drawItem() { value = target.draw(1, bus.receive(), 3); }";
+    const char *method = "function drawItem() { value = target.draw(1, bus.recv(), 3); }";
     if (!as2_view_compile(method, strlen(method), output, sizeof(output) - 1, &length, &diagnostic))
     {
         fprintf(stderr, "valid named root method rejected\n");
@@ -93,7 +93,7 @@ int main(void)
     }
     memcpy(expected, output, original);
     output[original] = 0;
-    if (strstr((const char *)output, "source_entry") || !strstr((const char *)output, ", \"receive\"\n") ||
+    if (strstr((const char *)output, "source_entry") || !strstr((const char *)output, ", \"recv\"\n") ||
         !strstr((const char *)output, ", \"send\", %") ||
         !strstr((const char *)output, "const.string \"Я\\n\\\"\""))
     {

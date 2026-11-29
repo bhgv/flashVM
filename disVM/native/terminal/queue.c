@@ -147,10 +147,10 @@ int styxbidircontrolflush(StyxBidirControl *control, unsigned timeout)
 /* EN/RU: See control.h; tap pins only the sticky native source, never the transport object.
  * См. control.h; tap удерживает sticky native source, не transport object.
  */
-DVM_CancelTap *styxbidircontrolwatch(StyxBidirControl *control, void (*receive)(void *),
+DVM_CancelTap *styxbidircontrolwatch(StyxBidirControl *control, void (*recv)(void *),
     void *state, void (*release)(void *))
 {
-    return control ? dvm_cancel_subscribe(control->retired, receive, state, release) : NULL;
+    return control ? dvm_cancel_subscribe(control->retired, recv, state, release) : NULL;
 }
 
 

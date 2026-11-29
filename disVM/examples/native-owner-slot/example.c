@@ -41,7 +41,7 @@ int example_publish_owner(DVM_OwnerSlot *slot, DVM_OwnerEntry *source)
  * Return 1 after acquiring an owner, 0 on nil/refusal with unchanged destination.
  * Caller drops entry or closes scope when done. For a managed ticket, obtaining
  * its managed value additionally requires matching ACTIVE runtime admission. */
-int example_receive_owner(DVM_OwnerSlot *slot, DVM_OwnerScope *scope,
+int example_recv_owner(DVM_OwnerSlot *slot, DVM_OwnerScope *scope,
     DVM_OwnerEntry *entry)
 {
     return dvm_owner_slot_copy(slot, scope, entry);

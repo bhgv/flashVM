@@ -90,7 +90,7 @@ int dvm_runtime_channel_wait_state(Channel *channel);
 typedef struct ChannelPeerRead
 {
     Channel *channel;
-    int receive;
+    int recv;
     int busy;
     void *owner_cell; /* Saved decoded channel operand. */
     Prog *peer; /* Borrowed under the surrounding NativeWorld turn. */
@@ -103,7 +103,7 @@ static int read_channel_peer(void *argument)
     ChannelPeerRead *read = argument;
     read->busy = dvm_runtime_channel_wait_state(read->channel);
     if (!read->busy)
-        read->peer = channelpeer(read->channel, read->receive);
+        read->peer = channelpeer(read->channel, read->recv);
     return 1;
 }
 
@@ -135,9 +135,9 @@ static int wait_and_read_channel_peer(void *argument)
 
 /* Resolve a peer under NativeWorld. owner_cell identifies the captured
  * channel operand and must stay live through any native suspension. */
-Prog *dvm_runtime_channel_peer(Channel *channel, int receive, void *owner_cell)
+Prog *dvm_runtime_channel_peer(Channel *channel, int recv, void *owner_cell)
 {
-    ChannelPeerRead read = {channel, receive, 0, owner_cell, nil};
+    ChannelPeerRead read = {channel, recv, 0, owner_cell, nil};
     DVM_HeapHold hold = {0};
     const char *problem;
     int completed;
@@ -187,7 +187,7 @@ def adapt_match_claims(body):
         prefix = prefix[:preflight_start]
         if opcode == "irecv":
             if prefix.count("\tHeap *h;\n") != 1:
-                raise ValueError("channel receive preflight declaration drift")
+                raise ValueError("channel recv preflight declaration drift")
             prefix = prefix.replace("\tHeap *h;\n", "", 1)
             local += "\tHeap *h;\n"
         callback = f"""/* Complete a matched {opcode} while the caller owns the wait claim. */
@@ -224,9 +224,9 @@ static int validate_alt_channel_head(void *argument)
 }
 
 /* Try the captured channel without publishing a new SEND or RECV wait. */
-int dvm_runtime_alt_try_transfer(Channel *channel, void *payload, int receive)
+int dvm_runtime_alt_try_transfer(Channel *channel, void *payload, int recv)
 {
-    ChannelPeerRead read = {channel, receive, 0, nil, nil};
+    ChannelPeerRead read = {channel, recv, 0, nil, nil};
     dvm_runtime_channel_queue_guard(read_channel_peer, &read);
     if (read.busy)
         return 0;
@@ -236,17 +236,17 @@ int dvm_runtime_alt_try_transfer(Channel *channel, void *payload, int receive)
     int done;
     if (!read.peer)
     {
-        done = transfer_channel_buffer(channel, payload, receive, CHANNEL_ALT_TRY, NULL, NULL);
+        done = transfer_channel_buffer(channel, payload, recv, CHANNEL_ALT_TRY, NULL, NULL);
     }
     else
     {
-        ChannelMatch request = {channel, read.peer, receive ? &channel->send : &channel->recv};
-        if (receive)
+        ChannelMatch request = {channel, read.peer, recv ? &channel->send : &channel->recv};
+        if (recv)
             DVM_R.d = payload;
         else
             DVM_R.s = payload;
         done = dvm_runtime_channel_with_queue_claim(read.peer, validate_alt_channel_head,
-            receive ? channel_match_irecv : channel_match_isend, &request, channel);
+            recv ? channel_match_irecv : channel_match_isend, &request, channel);
     }
     DVM_R.s = source;
     DVM_R.d = destination;

@@ -10,7 +10,7 @@
 #include <unistd.h>
 #include "flashvm/sbindings.h"
 #include "../../../launch/program_record.h"
-#include "launch_receive.h"
+#include "launch_recv.h"
 #include "images.h"
 #include "variable_file.h"
 #include "indexed_styx.h"
@@ -437,10 +437,10 @@ char *fixturelaunchwrite(char *bytes, ulong *count, vlong offset)
             payload_receiver.payload_limit = STYX_LAUNCH_PROGRAM_HEADER + 7;
             if (payload_receiver.used)
             {
-                return offset >= 0 && styxterminallaunchreceive(&second_receiver, offset, bytes, *count) ? nil : Ebadarg;
+                return offset >= 0 && styxterminallaunchrecv(&second_receiver, offset, bytes, *count) ? nil : Ebadarg;
             }
         }
-        return offset >= 0 && styxterminallaunchreceive(&payload_receiver, offset, bytes, *count) ? nil : Ebadarg;
+        return offset >= 0 && styxterminallaunchrecv(&payload_receiver, offset, bytes, *count) ? nil : Ebadarg;
     }
     FVM_SRecord record;
     size_t consumed;

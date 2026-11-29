@@ -253,7 +253,7 @@ char *styxphywait(Styxserver *server, int timeout)
         styxphyoutput(context);
         if (context->queued < context->slots)
         {
-            styxphyreceive(context);
+            styxphyrecv(context);
         }
         if (context->complete || context->failed || context->queued < before)
         {

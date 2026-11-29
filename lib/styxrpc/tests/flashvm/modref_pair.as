@@ -1,5 +1,5 @@
 // Copyright (c) 2026 bhgv
-// EN: Publish a Flash-owned Int32, receive its two aliases and send them back.
+// EN: Publish a Flash-owned Int32, recv its two aliases and send them back.
 // RU: Опубликовать Int32 во FlashVM, принять две ссылки и вернуть их обратно.
 
 
