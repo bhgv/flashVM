@@ -3,6 +3,7 @@
  * RU: Выполнять выбранные колбэки файлов, освобождая диспетчер 9P.
  */
 #define TREE_IO_LIMIT 16U /* Per-server bound, including workers retiring after a flush. */
+#define TREE_OWNER_DEPTH 8U /* Maximum nested calls into deferred owner files. */
 
 
 /* EN: Owner keeps the wire request and pins the file cookie through worker join.
@@ -19,6 +20,7 @@ typedef struct TreeIo
     size_t used;           /* Confirmed count, published with done. */
     int writing;           /* Bytes are input for a write and output for a read. */
     int started;           /* Owner must join when thread creation succeeded. */
+    int running;           /* Owner-only transfer running higher on this call stack. */
     int done;              /* Worker publishes completion atomically. */
     int cancelled;         /* Owner publishes retirement atomically. */
     StyxRpcStatus status;  /* Provider outcome, published with done. */
@@ -86,13 +88,11 @@ static void retire_io(void *state)
 }
 
 
-/* EN: Invoke the selected callback once, sharing only the cancel flag and
- * publishing the result before waking the owner. Borrow state through join.
- * RU: Вызвать выбранный колбэк один раз. Общий только флаг остановки.
- * Опубликовать результат перед пробуждением владельца. State живёт до join. */
-static void *run_io(void *state)
+/* EN: Execute one admitted operation using its saved bytes and cancellation flag.
+ * RU: Выполнить одну принятую операцию с сохранёнными байтами и флагом отмены. */
+static void transfer_io(TreeIo *io)
 {
-    TreeIo *io = state;
+    TreeIo *previous = worker_io;
     worker_io = io;
     if (!styxrpc_server_io_cancelled())
     {
@@ -105,8 +105,17 @@ static void *run_io(void *state)
             io->status = styxrpc_file_read(&io->fid->file, io->offset, io->bytes, io->capacity, &io->used);
         }
     }
-    worker_io = NULL;
+    worker_io = previous;
     __atomic_store_n(&io->done, 1, __ATOMIC_RELEASE);
+}
+
+
+/* EN: Run the selected native transfer on a worker and wake the dispatcher.
+ * RU: Выполнить выбранную нативную передачу в рабочем потоке и разбудить диспетчер. */
+static void *run_io(void *state)
+{
+    TreeIo *io = state;
+    transfer_io(io);
     styxphywake(io->wake);
     return NULL;
 }
@@ -119,7 +128,8 @@ static void *run_io(void *state)
 static char *defer_file_io(StyxRpcServer *server, TreeFid *fid, const void *input,
     ulong *count, uint64_t offset)
 {
-    if (server->io_count >= TREE_IO_LIMIT || *count > SIZE_MAX - sizeof(TreeIo))
+    if (server->io_count >= TREE_IO_LIMIT || *count > SIZE_MAX - sizeof(TreeIo) ||
+        (fid->owner_file && server->owner_depth >= TREE_OWNER_DEPTH))
     {
         return "too many pending data requests";
     }
@@ -149,14 +159,53 @@ static char *defer_file_io(StyxRpcServer *server, TreeFid *fid, const void *inpu
     server->pending_io = io;
     ++server->io_count;
     fid->io = io;
-    if (pthread_create(&io->thread, NULL, run_io, io))
+    if (!fid->owner_file)
     {
-        __atomic_store_n(&io->done, 1, __ATOMIC_RELEASE);
-        return Enomem;
+        if (pthread_create(&io->thread, NULL, run_io, io))
+        {
+            __atomic_store_n(&io->done, 1, __ATOMIC_RELEASE);
+            return Enomem;
+        }
+        io->started = 1;
     }
-    io->started = 1;
     *count = 0;
     return nil;
+}
+
+
+/* EN: Choose the oldest unrun owner operation allowed in the current phase.
+ * RU: Выбрать самую раннюю незапущенную операцию владельца текущей фазы. */
+static TreeIo *owner_ready(StyxRpcServer *server)
+{
+    if ((server->program_only && !server->owner_wait) || server->owner_depth >= TREE_OWNER_DEPTH)
+    {
+        return NULL;
+    }
+    TreeIo *oldest = NULL;
+    for (TreeIo *io = server->pending_io; io; io = io->next)
+    {
+        if (io->fid->owner_file && !io->running &&
+            !__atomic_load_n(&io->done, __ATOMIC_ACQUIRE))
+        {
+            oldest = io;
+        }
+    }
+    return oldest;
+}
+
+
+/* EN: Enter one callback only after the native dispatcher has released its packet.
+ * RU: Войти в один колбэк после освобождения пакета нативным диспетчером. */
+static void run_owner_io(StyxRpcServer *server)
+{
+    TreeIo *io = owner_ready(server);
+    if (io)
+    {
+        io->running = 1;
+        ++server->owner_depth;
+        transfer_io(io);
+        --server->owner_depth;
+    }
 }
 
 

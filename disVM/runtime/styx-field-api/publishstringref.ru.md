@@ -2,10 +2,10 @@
 
 [English](publishstringref.md)
 
-[Нативные поля](../STYX-NATIVE-FIELDS.ru.md) · [Объявление](../../module/styxfield.m#L44) · [Реализация](../../limbo/styxfield_scalars.b#L93)
+[Нативные поля](../STYX-NATIVE-FIELDS.ru.md) · [Объявление](../../module/styxfield.m#L68) · [Реализация](../../limbo/styxfield_scalars.b#L93)
 
 Опубликовать живое поле или элемент типа `string` (строка UTF-8), захваченный
-хостовым компилятором Limbo. Подключите `sys.m`, `styxmodref.m` и
+хостовым компилятором Limbo. Подключите `sys.m`, `styxnamed.m` и
 `styxfield.m`, загрузите и [инициализируйте Styxfield](init.ru.md) в парном
 пространстве имён.
 

@@ -192,6 +192,14 @@ Styxnamed: module
         close: fn(cell: self ref Cell);
     };
 
+    # EN: Encode a typed message without posting it to a named rendezvous.
+    # RU: Закодировать сообщение без отправки в именованный канал.
+    pack: fn(message: ref Message): array of byte;
+
+    # EN: Decode bytes and attach retained references on this exact pairing.
+    # RU: Декодировать байты и подключить удерживаемые ссылки этой пары.
+    unpack: fn(frame: array of byte): ref Message;
+
     # EN: Attach a frame received from a channel before its next operation.
     # RU: Принять полученный кадр ссылки до следующей операции на канале.
     adopt: fn(frame: array of byte): ref Cell;

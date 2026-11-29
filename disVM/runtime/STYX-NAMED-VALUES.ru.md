@@ -2,6 +2,8 @@
 
 [English](STYX-NAMED-VALUES.md) · [Объявления транспорта](../module/styxnamed.m) · [Объявления значений](../module/styxvalue.m) · [Протокол](../../lib/styxrpc/reference/named_channel.ru.md)
 
+Типизированные каналы байтов используют [Styxnamed.pack](styx-named-api/pack.ru.md) / [Styxnamed.unpack](styx-named-api/unpack.ru.md).
+
 [Доступ через table](STYX-NAMED-TABLE.ru.md) даёт члены общей ячейки через точку и квадратные скобки.
 
 Используйте [Table.capture](styx-named-api/table_capture.ru.md) для передачи живого пути с типами ключей из Limbo. [Cell.at](styx-named-api/at.ru.md) добавляет ключи с приведением десятичной записи в индекс. Тот же канал переносит такие аренды из ActionScript.

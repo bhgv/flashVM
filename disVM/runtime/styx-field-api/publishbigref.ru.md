@@ -2,10 +2,10 @@
 
 [English](publishbigref.md)
 
-[Нативные поля](../STYX-NATIVE-FIELDS.ru.md) · [Объявление](../../module/styxfield.m#L39) · [Реализация](../../limbo/styxfield_scalars.b#L79)
+[Нативные поля](../STYX-NATIVE-FIELDS.ru.md) · [Объявление](../../module/styxfield.m#L63) · [Реализация](../../limbo/styxfield_scalars.b#L79)
 
 Опубликовать живое поле или элемент типа `big` (знаковое 64-битное число), захваченный
-хостовым компилятором Limbo. Подключите `sys.m`, `styxmodref.m` и
+хостовым компилятором Limbo. Подключите `sys.m`, `styxnamed.m` и
 `styxfield.m`, загрузите и [инициализируйте Styxfield](init.ru.md) в парном
 пространстве имён.
 

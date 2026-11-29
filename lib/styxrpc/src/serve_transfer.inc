@@ -10,7 +10,7 @@ static char *read_node(Qid qid, char *bytes, ulong *count, vlong offset)
 {
     TreeFid *fid = styxgetaux(&active->wire);
     if (!fid || offset < 0 || (active->control_only && qid.path != CONTROL_STATE) ||
-        (active->program_only && !fid->program))
+        (active->program_only && (!qid.path || !wait_route(active, qid.path))))
     {
         return Ebadarg;
     }
@@ -26,7 +26,7 @@ static char *read_node(Qid qid, char *bytes, ulong *count, vlong offset)
     {
         return Eperm;
     }
-    if (fid->deferred_access & STYXRPC_READ)
+    if (fid->owner_file || (fid->deferred_access & STYXRPC_READ))
     {
         return *count ? defer_file_io(active, fid, NULL, count, (uint64_t)offset) : nil;
     }
@@ -48,7 +48,7 @@ static char *write_node(Qid qid, char *bytes, ulong *count, vlong offset)
     size_t size;
     if (!fid || offset < 0 || (qid.type & QTDIR) ||
         (active->control_only && qid.path != CONTROL_STATE) ||
-        (active->program_only && !fid->program) || !(fid->file.access & STYXRPC_WRITE))
+        !wait_route(active, qid.path) || !(fid->file.access & STYXRPC_WRITE))
     {
         return Ebadarg;
     }
@@ -56,7 +56,7 @@ static char *write_node(Qid qid, char *bytes, ulong *count, vlong offset)
     {
         return Eperm;
     }
-    if (fid->deferred_access & STYXRPC_WRITE)
+    if (fid->owner_file || (fid->deferred_access & STYXRPC_WRITE))
     {
         return *count ? defer_file_io(active, fid, bytes, count, (uint64_t)offset) : nil;
     }

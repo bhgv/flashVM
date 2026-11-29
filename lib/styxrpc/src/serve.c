@@ -43,7 +43,9 @@ struct StyxRpcServer
     struct TreeIo *pending_io;      /* Owner list of deferred byte operations. */
     size_t io_count;                 /* Bounded number of active and retiring callbacks. */
     int started;                    /* Legacy message enable is only allowed before dispatch. */
-    int program_only;                /* Serve only the native reverse program tree during a synchronous call. */
+    int program_only;                /* Restrict routes during a synchronous reverse wait. */
+    int owner_wait;                  /* Include staged callback files in that restricted turn. */
+    unsigned owner_depth;            /* Active owner-file callbacks on this native thread. */
     struct TreeFid *deferred;        /* Unrelated clunks whose callbacks must wait for ordinary dispatch. */
     int control_only;               /* Serve .state while a host activation is stopped. */
     StyxRpcPrograms *programs;       /* Exclusive borrowed registry for a program server. */
@@ -56,6 +58,7 @@ typedef struct TreeFid
 {
     struct TreeFid *next; /* Deferred clunk linkage, used at most once. */
     int program;      /* Open belongs to the native reverse program tree. */
+    int owner_file;   /* Callback file whose byte operations run outside styxprocess. */
     StyxRpcFile file; /* Owned state of an opened byte file, empty on directories. */
     struct TreeIo *io; /* Current deferred operation, including worker retirement. */
     unsigned deferred_access; /* Read and write modes explicitly chosen by the provider. */
@@ -141,8 +144,7 @@ static void describe(StyxRpcServer *server, const StyxRpcNode *node, Dir *out)
 static char *walk_node(Qid *qid, char *name)
 {
     StyxRpcNode parent, child;
-    if (active->program_only &&
-        (qid->path ? !native_program(qid->path) : strcmp(name, ".prog")))
+    if (active->program_only && qid->path && !wait_route(active, qid->path))
     {
         return Eperm;
     }
@@ -167,7 +169,8 @@ static char *walk_node(Qid *qid, char *name)
     {
         uint64_t service = !strcmp(name, ".prog") ? STYXRPC_SLOT_PROGRAM_ROOT :
             !strcmp(name, STYXRPC_NODE_EXEC_SERVICE) ? STYXRPC_NODE_EXEC_QID : 0;
-        if (active->tree == &styxrpc_module_slot_tree && service && lookup(active, service, &child))
+        if (active->tree == &styxrpc_module_slot_tree && service && lookup(active, service, &child) &&
+            wait_route(active, child.entry.id))
         {
             *qid = identity(&child);
             return nil;
@@ -175,7 +178,7 @@ static char *walk_node(Qid *qid, char *name)
         for (size_t slot = 0; slot < STYXRPC_MESSAGE_ROOTS_MAX; ++slot)
         {
             const MessageRoot *root = &active->messages[slot];
-            if (root->service && !strcmp(name, root->name))
+            if (!active->program_only && root->service && !strcmp(name, root->name))
             {
                 *qid = (Qid){.path = STYXRPC_MESSAGE_NODE - slot, .vers = root->generation};
                 return nil;
@@ -196,6 +199,10 @@ static char *walk_node(Qid *qid, char *name)
                 child.parent != qid->path || strcmp(child.entry.name, name))
             {
                 return Enonexist;
+            }
+            if (!wait_route(active, child.entry.id))
+            {
+                return Eperm;
             }
             *qid = identity(&child);
             return nil;
@@ -232,7 +239,7 @@ static char *open_node(Qid *qid, int mode)
 {
     StyxRpcNode node;
     if ((active->control_only && qid->path != CONTROL_STATE) ||
-        (active->program_only && !native_program(qid->path)))
+        (active->program_only && (!qid->path || !wait_route(active, qid->path))))
     {
         return Eperm;
     }
@@ -256,6 +263,7 @@ static char *open_node(Qid *qid, int mode)
         return Enomem;
     }
     fid->program = native_program(qid->path);
+    fid->owner_file = !node.entry.directory && callback_route(active, qid->path);
     const StyxRpcVfs *files = messages ? &styxrpc_message_files : &active->tree->files;
     void *context = messages ? active->messages[slot].service : active->context;
     if ((!node.entry.directory && styxrpc_file_open(&fid->file, files, context,
@@ -282,7 +290,7 @@ static char *open_node(Qid *qid, int mode)
 static char *stat_node(Qid qid, Dir *dir)
 {
     StyxRpcNode node;
-    if (active->program_only && qid.path && !native_program(qid.path))
+    if (!wait_route(active, qid.path))
     {
         return Eperm;
     }
@@ -364,7 +372,7 @@ StyxRpcServer *styxrpc_program_server_create(RemotePhy *phy, StyxRpcPrograms *pr
 /* EN/RU: See serve.h. / См. serve.h. */
 int styxrpc_server_step_for(StyxRpcServer *server, int timeout_ms)
 {
-    if (!server || timeout_ms < -1)
+    if (!server || active == server || timeout_ms < -1)
     {
         return 0;
     }
@@ -374,6 +382,10 @@ int styxrpc_server_step_for(StyxRpcServer *server, int timeout_ms)
     if (!server->program_only)
     {
         drain_clunks(server);
+    }
+    if (owner_ready(server))
+    {
+        timeout_ms = 0;
     }
     int ready = !styxphywait(&server->wire, timeout_ms);
     if (ready)
@@ -388,11 +400,14 @@ int styxrpc_server_step_for(StyxRpcServer *server, int timeout_ms)
             pthread_mutex_unlock(&server->program_lock);
         }
     }
+    active = previous;
     if (ready)
     {
+        run_owner_io(server);
+        active = server;
         finish_io(server, 0);
+        active = previous;
     }
-    active = previous;
     return ready;
 }
 

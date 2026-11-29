@@ -232,7 +232,7 @@ static FVM_Result load_file(FVM_Context *context, FVM_Object *self, unsigned arg
         {
             spec.methods = exports.methods;
             spec.count = exports.count;
-            spec.wait_ms = FVM_SESSION_CALL_WAIT_MS;
+            spec.wait_ms = live ? FVM_LIVE_MODULE_WAIT_MS : FVM_SESSION_CALL_WAIT_MS;
             status = fvm_styxrpc_module_load_at(context, module, &spec, &lease, out, handle->movies->reverse, scoped);
         }
         else if (checked == STYXRPC_CANCELLED)

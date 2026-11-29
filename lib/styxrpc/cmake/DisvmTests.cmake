@@ -40,7 +40,7 @@ if(STYXRPC_FLASHVM_TOOLS)
                 list(APPEND transport_args --tcp)
             endif()
             foreach(profile IN ITEMS cancel-int-ref cancel-ref-port cancel-dis-call live-values live-stage
-                    named named-adt named-field result-channels)
+                    named named-adt named-field aggregate reenter result-channels)
                 string(REGEX REPLACE "^cancel-" "" profile_name "${profile}")
                 set(test_name "styxrpc-native-${profile_name}-${mode}-${transport}")
                 add_test(NAME "${test_name}"

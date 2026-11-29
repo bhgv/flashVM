@@ -17,6 +17,7 @@
 #define STYXRPC_CELL_REVISION 8U /* Opaque big-endian UInt64 revision, never zero. */
 #define STYXRPC_CELL_VERSIONED_MAX (STYXRPC_NAMED_MAX + STYXRPC_CELL_REVISION) /* Revision and full frame. */
 #define STYXRPC_NAMED_STRUCTURED 11U /* FVMG snapshot with separately retained live slots. */
+#define STYXRPC_NAMED_CARRIER_MAX 8192U /* Maximum typed byte-array element count. */
 #define STYXRPC_NAMED_ATTACHMENTS 64U /* Maximum live slots per structured message. */
 #define STYXRPC_NAMED_CELL_REF 8U /* Cell token with an optional counted member path. */
 #define STYXRPC_CELL_PATH_KEYS 32U /* Maximum path component count. */
@@ -53,6 +54,13 @@ int styxrpc_named_structured_read(const void *frame, size_t size, StyxRpcNamedFi
  * вычислить размер. Неверные дескрипторы сохраняют frame и size. */
 int styxrpc_named_structured_write(const StyxRpcNamedField *snapshot, const StyxRpcNamedAttachment *attachments,
     size_t count, void *frame, size_t capacity, size_t *size);
+
+
+/* EN: Check one portable value or exact module-reference graph for the typed
+ * byte carrier. Reject registry tokens that need a named rendezvous pin.
+ * RU: Проверить переносимое значение или граф точных ссылок для байтового
+ * канала. Отклонить жетоны реестра, которым нужно удержание именованного канала. */
+int styxrpc_named_carrier_value(const void *frame, size_t size);
 
 
 /* EN: One typed selector. Only index or name is used according to kind.

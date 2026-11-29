@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * [ASINC] [GC:] EN: Carry exact published references on a typed byte-array channel.
- * RU: Передавать точные опубликованные ссылки по типизированному каналу байтовых массивов.
+ * [ASINC] [GC:] EN: Carry portable values and exact export references over typed byte channels.
+ * RU: Передавать значения и точные ссылки по типизированным байтовым каналам.
  */
 #include "session_module_refs.hpp"
 #include "channel_local.h"
@@ -8,7 +8,8 @@
 #include "../capi/channel_options.h"
 #include "../capi/variable_refs.hpp"
 #include "../core/object_root_scope.hpp"
-#include "styxrpc/named_channel.h"
+#include "styxrpc/named_cell.h"
+#include <cstdlib>
 #include <cstring>
 
 extern "C"
@@ -25,7 +26,7 @@ namespace
  * RU: Заимствовать область пары и обычное подключение текущего SWF. */
 FVM_NamedRoute route(FVM_StyxRpcMovies *movies)
 {
-    const FVM_NamedRoute result = {movies->binding, movies->binding->client, movies->refs};
+    const FVM_NamedRoute result = {movies->binding, NULL, movies->refs};
     return result;
 }
 
@@ -44,50 +45,90 @@ bool typed_carrier(FVM_Context *context, const FVM_Value &value)
 }
 
 
-/* [GC:] EN: Transfer one explicit module reference over the retained typed carrier.
- * A module owner controls the lease lifetime across the wait or buffered queue.
- * RU: Передать одну явную модульную ссылку по удерживаемому типизированному каналу.
- * Время жизни аренды при ожидании или буферизации определяет владелец модуля. */
+/* EN: Keep an encoded frame until it is copied to an AS Array.
+ * RU: Удерживать кодированный кадр до копирования в Array языка AS. */
+struct EncodedFrame
+{
+    unsigned char *bytes; /* Owned by this stack frame after a successful encode. */
+    size_t size;          /* Exact byte count in bytes. */
+
+
+    /* EN: Initialize both outputs for failure paths. / RU: Инициализировать выходы для ошибок. */
+    EncodedFrame() : bytes(NULL), size(0) {}
+
+
+    /* EN: Drop any completed encoding. / RU: Освободить завершённое кодирование. */
+    ~EncodedFrame() { free(bytes); }
+};
+
+
+/* EN: Check the required value and optional NOWAIT/COPY bit flags.
+ * RU: Проверить обязательное значение и необязательные биты NOWAIT/COPY. */
+int send_flags(unsigned argc, const FVM_Value *args)
+{
+    if (argc == 1)
+    {
+        return 0;
+    }
+    const int maximum = FVM_CHANNEL_NOWAIT | FVM_CHANNEL_COPY;
+    if (argc != 2 || args[1].type != FVM_VALUE_NUMBER ||
+        !(args[1].number >= 0 && args[1].number <= maximum))
+    {
+        return -1;
+    }
+    const int mode = static_cast<int>(args[1].number);
+    return mode == args[1].number ? mode : -1;
+}
+
+
+/* [GC:] EN: Encode one carrier-compatible value or mixed graph, then send it.
+ * The original publication must stay live through use by the other VM.
+ * RU: Закодировать допустимое значение или смешанный граф и отправить его.
+ * Исходная публикация должна оставаться действующей до завершения обращений. */
 FVM_Result send(FVM_Context *context, FVM_Object *self, unsigned argc, const FVM_Value *args,
     FVM_Value *out, void *state)
 {
-    if (!self || self->resource_kind != FVM_RESOURCE_STYXRPC_REF_CHANNEL ||
-        fvm_channel_as_mode(argc, args, 1) < 0 || !fvm_is_variable_ref(args))
+    const int flags = send_flags(argc, args);
+    if (!self || self->resource_kind != FVM_RESOURCE_STYXRPC_REF_CHANNEL || flags < 0 ||
+        ((flags & FVM_CHANNEL_COPY) && fvm_is_variable_ref(args)))
     {
         return FVM_INVALID_ARGUMENT;
     }
-    unsigned char descriptor[1 + STYXRPC_MODULE_REF_WIRE_MAX];
-    size_t size;
     const FVM_NamedRoute binding = route(static_cast<FVM_StyxRpcMovies *>(state));
-    FVM_Result status = fvm_named_module_ref_encode(context, binding, args, descriptor + 1, sizeof(descriptor) - 1, &size);
-    if (status != FVM_OK || !size)
+    EncodedFrame frame;
+    FVM_Result status = flags & FVM_CHANNEL_COPY ? FVM_NOT_FOUND :
+        fvm_named_encode_structured(context, binding, args, false, &frame.bytes, &frame.size);
+    if (status == FVM_NOT_FOUND)
     {
-        return status == FVM_OK ? FVM_INVALID_ARGUMENT : status;
+        status = fvm_named_encode(context, binding, args, &frame.bytes, &frame.size);
     }
-    descriptor[0] = STYXRPC_NAMED_MODULE_REF;
-    ++size;
-    FVM_ExecutionRoots roots(context, size + 2);
-    for (size_t i = 0; i < size; ++i)
+    if (status != FVM_OK)
     {
-        fvm_value_number(&roots.values[i], descriptor[i]);
+        return status;
     }
-    FVM_Value *packet = &roots.values[size];
-    status = fvm_exec_literal_array(context, static_cast<unsigned>(size), roots.values.begin(), packet);
+    if (!styxrpc_named_carrier_value(frame.bytes, frame.size))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_ExecutionRoots roots(context, frame.size + 2);
+    for (size_t i = 0; i < frame.size; ++i)
+    {
+        fvm_value_number(&roots.values[i], frame.bytes[i]);
+    }
+    FVM_Value *packet = &roots.values[frame.size];
+    status = fvm_exec_literal_array(context, static_cast<unsigned>(frame.size), roots.values.begin(), packet);
     if (status == FVM_OK)
     {
-        if (argc == 2)
-        {
-            packet[1] = args[1];
-        }
+        fvm_value_number(packet + 1, flags & FVM_CHANNEL_NOWAIT);
         status = fvm_object_call(context, self->resource_result.object, "send", argc, packet, out);
     }
     return status;
 }
 
 
-/* [GC:] EN: Convert one complete byte-array value into its original exact reference.
+/* [GC:] EN: Decode one portable frame and attach its admitted exact references.
  * Return the carrier's undefined when the optional probe found no value.
- * RU: Восстановить точную ссылку из полного байтового массива.
+ * RU: Разобрать переносимый кадр и присоединить допустимые точные ссылки.
  * При пустой пробе сохранить undefined от канала-носителя. */
 FVM_Result recv(FVM_Context *context, FVM_Object *self, unsigned argc, const FVM_Value *args,
     FVM_Value *out, void *state)
@@ -108,14 +149,14 @@ FVM_Result recv(FVM_Context *context, FVM_Object *self, unsigned argc, const FVM
         return FVM_OK;
     }
     FVM_ObjectRootScope keep(context, packet.type == FVM_VALUE_OBJECT ? packet.object : NULL);
-    unsigned char bytes[1 + STYXRPC_MODULE_REF_WIRE_MAX];
+    unsigned char bytes[STYXRPC_NAMED_CARRIER_MAX];
     size_t size;
     status = fvm_styxrpc_bytes(context, &packet, bytes, sizeof(bytes), &size);
-    if (status != FVM_OK || size < 2 || bytes[0] != STYXRPC_NAMED_MODULE_REF)
+    if (status != FVM_OK || !styxrpc_named_carrier_value(bytes, size))
     {
         return status == FVM_OK ? FVM_INVALID_ARGUMENT : status;
     }
-    return fvm_named_module_ref_decode(context, route(static_cast<FVM_StyxRpcMovies *>(state)), bytes + 1, size - 1, out);
+    return fvm_named_decode(context, route(static_cast<FVM_StyxRpcMovies *>(state)), bytes, size, out);
 }
 }
 

@@ -19,6 +19,12 @@ def prepare(source):
     start = source.index("\nOk\necheck(Node")
     before, expression = source[:start], source[start:]
     changes = (
+        (
+            "kidsok = echeck(right, 0, isglobal, nil);\n\t\tt = left->ty;\n\t\tusedty(t);",
+            "kidsok = echeck(right, 0, isglobal, nil);\n"
+            "\t\tif(kidsok.allok)\n\t\t\tkidsok = styxrecordargs(n, isglobal);\n"
+            "\t\tt = left->ty;\n\t\tusedty(t);",
+        ),
         ("int max, nocheck;", "int max, nocheck, selectorleft;"),
         (
             "left = n->left;\n\tright = n->right;\n\n\tnocheck = 0;",
@@ -73,7 +79,7 @@ def prepare(source):
                           + expression[mdot:])
         else:
             expression = replace_once(expression, anchor, replacement)
-    return before + '\n#include "styx_table_check.inc"\n#include "styx_field_check.inc"\n' + expression
+    return before + '\n#include "styx_table_check.inc"\n#include "styx_field_check.inc"\n#include "styx_record_check.inc"\n' + expression
 
 
 # EN: Read pristine compiler source and write only a derived build artifact.

@@ -62,7 +62,7 @@ def main():
     profiles = parser.add_mutually_exclusive_group()
     for profile in ("named", "typed", "modref", "modref-reverse", "execute", "publish", "nodes",
                     "positioned", "withdraw", "dirlive", "rebind", "module-channel", "asinc-vfs", "asinc-chan",
-                    "live-dis", "live-values", "live-stage", "named-adt", "named-field", "result-channels",
+                    "live-dis", "live-values", "live-stage", "named-adt", "named-field", "aggregate", "reenter", "result-channels",
                     "cancel-dis-call", "cancel-dis-channel", "cancel-vfs-read", "cancel-vfs-write",
                     "cancel-vfs-control", "cancel-dis-setup", "cancel-channel-setup", "cancel-cell-setup",
                     "cancel-int-ref", "cancel-ref-port"):
@@ -96,6 +96,11 @@ def main():
             (directory / "gate").write_bytes(b"0")
             (directory / "cancel-gate").write_bytes(b"0")
             (directory / "malformed.dis").write_bytes(b"not a Dis image\n")
+        if name == "aggregate":
+            (directory / "mounted/aggregate.dis/.var").mkdir(parents=True)
+            compile_image(args, directory, tests / "aggregate_library.b", "aggregate-library.dis")
+        if name == "reenter":
+            compile_image(args, directory, tests / "reenter_library.b", "reenter-library.dis")
         if name == "live-values":
             compile_image(args, directory, wide_library(directory, tests / "live-values_library.b"), "wide.dis")
         if name == "live-stage":
@@ -175,6 +180,8 @@ def main():
             "asinc-vfs": ("styxnodes",),
             "asinc-chan": ("styxvalue", "styxnamed"),
             "named": ("styxvalue", "styxnamed"),
+            "reenter": (),
+            "aggregate": ("styxvalue", "styxnamed", "styxmodref", "styxnodes", "styxfield"),
             "named-field": ("styxvalue", "styxnamed", "styxmodref", "styxnodes", "styxfield"),
             "mixed": ("styxintref", "styxchannel"),
         }[name]
@@ -196,6 +203,7 @@ def main():
             "live-dis": ("live-dis_worker.as", "live-dis_refusal.as", "live-dis_direct.as",
                          "live-dis_reuse.as", "live-dis_closed.as", "live-dis_cancel.as"),
             "live-values": ("live-values_calls.as",),
+            "reenter": ("reenter_callback.as",),
             "live-stage": ("live-stage_calls.as", "live-stage_mixed.as", "live-stage_values.as", "live-stage_stale.as"),
             "named-adt": ("named-adt_calls.as", "named-adt_graph.as", "named-adt_info.as", "limbo-types_calls.as"),
             "result-channels": ("result-channels_compose.as", "result-channels_buffered.as",
@@ -227,7 +235,7 @@ def main():
             directory,
             lambda connection: [args.player, *connection, mode],
             lambda connection: [args.runtime, *connection, "--at", "/peer",
-                                *(("--live-dis-load",) if name in ("live-dis", "live-values", "live-stage", "named-adt", "named-field", "cancel-dis-call",
+                                *(("--live-dis-load",) if name in ("live-dis", "live-values", "live-stage", "named-adt", "named-field", "aggregate", "reenter", "cancel-dis-call",
                                                                   "cancel-dis-channel", "cancel-dis-setup",
                                                                   "cancel-channel-setup") else ()), "--",
                                 "--native-spawn", mode, client.name],

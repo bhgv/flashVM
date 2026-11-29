@@ -32,3 +32,5 @@ For example, while a native wire job is outstanding, call
 `styxrpc_server_program_step_for(server, 5)` between completion checks.
 Join the wire job before returning to the application. Resume with
 [ordinary server stepping](server_step_for.md).
+
+[styxrpc_server_owner_step_for](server_owner_step_for.md)

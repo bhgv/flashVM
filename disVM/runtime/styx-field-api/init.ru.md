@@ -1,6 +1,6 @@
 # Styxfield.init
 
-[English](init.md) · [Руководство](../STYX-NATIVE-FIELDS.ru.md) · [Объявление](../../module/styxfield.m#L23) · [Реализация](../../limbo/styxfield.b#L20)
+[English](init.md) · [Руководство](../STYX-NATIVE-FIELDS.ru.md) · [Объявление](../../module/styxfield.m#L47) · [Реализация](../../limbo/styxfield.b#L20)
 
 ```limbo
 init: fn();
@@ -13,7 +13,7 @@ Styxfield. Вызывайте один раз в процессе-публика
 и вызывает исключение при отсутствии зависимости. Экземпляр хранит
 загруженные модули для всех запущенных через него владельцев полей.
 
-Подключите `sys.m`, `styxmodref.m` и `styxfield.m` или используйте
+Подключите `sys.m`, `styxnamed.m` и `styxfield.m` или используйте
 `styxnamed.m`, который подключает объявление Styxmodref.
 
 ```limbo

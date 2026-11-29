@@ -32,3 +32,5 @@ int styxrpc_server_program_step_for(StyxRpcServer *server, int timeout_ms);
 `styxrpc_server_program_step_for(server, 5)`. Дождитесь потока обмена
 перед возвратом в приложение. Затем продолжайте
 [обычное обслуживание сервера](server_step_for.ru.md).
+
+[styxrpc_server_owner_step_for](server_owner_step_for.ru.md)

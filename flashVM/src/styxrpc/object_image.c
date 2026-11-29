@@ -237,7 +237,7 @@ FVM_Result fvm_styxrpc_object_image_create(FVM_Context *context, const FVM_StyxR
     FVM_StyxRpcObjectImage **out)
 {
     StyxRpcModuleEntry entries[STYXRPC_MAX_EXPORTS];
-    StyxRpcModuleVariable variables[STYXRPC_MAX_EXPORTS];
+    StyxRpcModuleVariable variables[STYXRPC_MAX_EXPORTS] = {0};
     StyxRpcModuleSpec module;
     FVM_StyxRpcObjectImage *image;
     FVM_Result status;

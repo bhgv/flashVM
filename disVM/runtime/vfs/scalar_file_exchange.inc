@@ -112,8 +112,7 @@ static int exchange_buffers(DVM_ScalarFiles *files, const void *request, size_t 
                 {
                     break;
                 }
-                if (!used && !got.count && (files->explicit_end == STYX_CALL_PATH_FRAMING ||
-                    files->explicit_end == STYX_CALL_RECORD_FRAMING))
+                if (!used && !got.count)
                 {
                     if (dvm_cancel_requested(dvm_cancel_current()) ||
                         (side && side->bus && !dvm_call_channel_progress(side->bus, side->channels, side->native)) ||

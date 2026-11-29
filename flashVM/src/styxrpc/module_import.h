@@ -49,7 +49,7 @@ FVM_Result fvm_styxrpc_invoke_channels(FVM_Context *, FVM_Object *, unsigned,
 /* EN/RU: Borrow an exact module fid, or use the ordinary path when NULL.
  * Заимствовать точный fid модуля. При NULL использовать обычный путь. */
 FVM_Result fvm_styxrpc_int_at(FVM_Context *, struct StyxFid *, const FVM_StyxRpcImport *,
-    unsigned, const FVM_Value *, FVM_Value *);
+    unsigned, const FVM_Value *, FVM_Value *, StyxRpcServer *);
 FVM_Result fvm_styxrpc_managed_at(FVM_Context *, struct StyxFid *, const StyxRpcManagedTarget *,
     unsigned, const FVM_Value *, FVM_Value *, StyxRpcServer *, StyxRpcRefNames);
 FVM_Result fvm_styxrpc_graph_at(FVM_Context *, struct StyxFid *, const StyxRpcManagedTarget *,

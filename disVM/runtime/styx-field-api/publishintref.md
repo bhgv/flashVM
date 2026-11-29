@@ -1,6 +1,6 @@
 # Styxfield.publishintref
 
-[Русский](publishintref.ru.md) · [Guide](../STYX-NATIVE-FIELDS.md) · [Declaration](../../module/styxfield.m#L34) · [Implementation](../../limbo/styxfield.b#L158)
+[Русский](publishintref.ru.md) · [Guide](../STYX-NATIVE-FIELDS.md) · [Declaration](../../module/styxfield.m#L58) · [Implementation](../../limbo/styxfield.b#L158)
 
 ```limbo
 publishintref: fn[T](path: string, writable: int,

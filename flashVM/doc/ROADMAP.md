@@ -1,5 +1,37 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1842 — native projections and reentrant StyxRPC
+
+Hosted Limbo derives all field accessors for a flat native ADT. It can
+publish the original indices of `array of int`, `array of big` and
+`array of string` in one group. FlashVM sees standard named fields and
+array indices. A typed `chan of array of byte` carries a copied graph
+with original published module references inside it. The paired example
+also projects a native recursive `pick` value explicitly and verifies
+its cycle. A reverse file callback can invoke independent exports on
+the same loaded module while the outer scalar call remains pending.
+
+Pending are automatic nested native projections, direct typed signatures
+for recursive and variant layouts, buffered references to generic named
+cells with transfer of their leases, and recursion into the same serialized
+export.
+
+Хостовый Limbo выводит все аксессоры плоского нативного ADT и может
+опубликовать исходные индексы `array of int`, `array of big` и
+`array of string` одной группой. FlashVM видит именованные поля и
+индексы массива. Типизированный `chan of array of byte` переносит
+снимок графа с исходными ссылками на опубликованные экспорты.
+Парный пример явно проецирует нативный рекурсивный `pick` и проверяет
+его цикл. Встречный файловый колбэк вызывает независимые экспорты
+того же модуля, пока внешний скалярный вызов ждёт ответа.
+
+Остаются автоматическая проекция вложенных нативных структур, прямые
+сигнатуры рекурсивных и вариантных типов, передача аренды произвольных
+ячеек через типизированный буфер и рекурсивный вход в тот же
+сериализованный экспорт.
+
+[Native groups](../../disVM/runtime/STYX-NATIVE-GROUPS.md) · [Нативные группы](../../disVM/runtime/STYX-NATIVE-GROUPS.ru.md) · [Typed relay](../../lib/styxrpc/tests/flashvm/AGGREGATE.md) · [Встречный вызов](../../lib/styxrpc/tests/flashvm/REENTER.ru.md)
+
 ## v0.1841 — live scalars, structured refs and typed RPC
 
 Hosted Limbo captures existing `int`, `big` and `string` fields or array

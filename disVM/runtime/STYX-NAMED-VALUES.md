@@ -2,6 +2,8 @@
 
 [Русский](STYX-NAMED-VALUES.ru.md) · [Transport declarations](../module/styxnamed.m) · [Value declarations](../module/styxvalue.m) · [Wire protocol](../../lib/styxrpc/reference/named_channel.md)
 
+Typed byte carriers use [Styxnamed.pack](styx-named-api/pack.md) / [Styxnamed.unpack](styx-named-api/unpack.md).
+
 [Table access](STYX-NAMED-TABLE.md) exposes shared members through dotted and indexed selectors.
 
 Use [Table.capture](styx-named-api/table_capture.md) to transmit a live path with typed keys from Limbo. [Cell.at](styx-named-api/at.md) appends keys with decimal coercion. The same named channel carries projected leases from ActionScript.

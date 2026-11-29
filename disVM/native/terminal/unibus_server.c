@@ -101,8 +101,12 @@ static char *open_node(Qid *qid, int mode)
             return Eperm;
         }
         StyxChannelExports *exports = current->modules[module->directory_leader].channel_exports;
+        /* EN: A live scalar may invoke the reverse VM before it can reply.
+         * RU: Живой скаляр может вызвать встречную VM до выдачи ответа. */
+        int asynchronous = current->loaded && (module->function.program_root ||
+            (current->caller_root && module->function.method && module->owner.request));
         return styxscalarfunctionopen_export(&current->server, mode, &module->function, module->owner.request != NULL,
-            module->function.program_root && current->loaded ? &current->function_workers : NULL, &module->busy, exports);
+            asynchronous ? &current->function_workers : NULL, &module->busy, exports);
     }
     StyxChannelExports *exports = channels_for_node(qid->path);
     if (exports)

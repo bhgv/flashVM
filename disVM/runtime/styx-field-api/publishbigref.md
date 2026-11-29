@@ -2,10 +2,10 @@
 
 [Русский](publishbigref.ru.md)
 
-[Native fields](../STYX-NATIVE-FIELDS.md) · [Declaration](../../module/styxfield.m#L39) · [Implementation](../../limbo/styxfield_scalars.b#L79)
+[Native fields](../STYX-NATIVE-FIELDS.md) · [Declaration](../../module/styxfield.m#L63) · [Implementation](../../limbo/styxfield_scalars.b#L79)
 
 Publish a live signed 64-bit integer selected by the hosted Limbo compiler. Include
-`sys.m`, `styxmodref.m` and `styxfield.m`. Load and
+`sys.m`, `styxnamed.m` and `styxfield.m`. Load and
 [initialize Styxfield](init.md) on the paired namespace before calling.
 
 ## Syntax / Синтаксис

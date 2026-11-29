@@ -152,7 +152,7 @@ static FVM_Result call(FVM_Context *context, LoadedMethod *method, unsigned argc
     switch (method->kind)
     {
     case STYXRPC_MODULE_INT:
-        return fvm_styxrpc_int_at(context, directory, &method->target.integer, argc, argv, out);
+        return fvm_styxrpc_int_at(context, directory, &method->target.integer, argc, argv, out, method->reverse);
     case STYXRPC_MODULE_MANAGED:
         return fvm_styxrpc_managed_at(context, directory, &method->target.managed, argc, argv, out,
             method->reverse, method->names);
@@ -377,7 +377,8 @@ FVM_Result fvm_styxrpc_module_load_at(FVM_Context *context, struct StyxFid *base
             for (i = 0; status == FVM_OK && i < spec->count; ++i)
             {
                 LoadedMethod *state = prepare(module, i, spec);
-                state->reverse = scoped & (UINT32_C(1) << i) ? reverse : NULL;
+                int live_scalar = state->kind == STYXRPC_MODULE_INT && lease && *lease;
+                state->reverse = live_scalar || (scoped & (UINT32_C(1) << i)) ? reverse : NULL;
                 status = fvm_object_define_method_rooted(context, value.object, module->methods[i].name,
                     invoke, state, value.object);
             }

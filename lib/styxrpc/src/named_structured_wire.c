@@ -35,6 +35,24 @@ static int next(const unsigned char **cursor, size_t *left, StyxRpcNamedField *o
 }
 
 
+/* EN: Validate exact descriptor syntax against the scope included in its frame.
+ * Actual authority is checked by the importing side against its connection.
+ * RU: Проверить синтаксис дескриптора по содержащейся в кадре области.
+ * Права проверяет получатель по своему подключению. */
+static int module_frame(const StyxRpcNamedField *field)
+{
+    if (!field->bytes || field->size <= 1 + STYXRPC_MODULE_REF_HEADER ||
+        field->bytes[0] != STYXRPC_NAMED_MODULE_REF)
+    {
+        return 0;
+    }
+    const unsigned char *payload = field->bytes + 1;
+    const unsigned char *scope = payload + STYXRPC_MODULE_REF_HEADER - STYXRPC_MODULE_REF_SCOPE_SIZE;
+    StyxRpcModuleRef exact;
+    return styxrpc_module_ref_decode(payload, field->size - 1, scope, &exact);
+}
+
+
 /* EN: Check a typed location and one exact reference. The receiver checks pair scope.
  * RU: Проверить типизированный путь и точную ссылку. Область пары проверяет получатель. */
 static int valid_attachment(const StyxRpcNamedAttachment *item)
@@ -62,14 +80,7 @@ static int valid_attachment(const StyxRpcNamedAttachment *item)
     {
         return styxrpc_named_cell_path_read(reference->bytes, reference->size, NULL, 0, &count);
     }
-    if (reference->bytes[0] == STYXRPC_NAMED_MODULE_REF && reference->size > 1 + STYXRPC_MODULE_REF_HEADER)
-    {
-        const unsigned char *payload = reference->bytes + 1;
-        const unsigned char *scope = payload + STYXRPC_MODULE_REF_HEADER - STYXRPC_MODULE_REF_SCOPE_SIZE;
-        StyxRpcModuleRef exact;
-        return styxrpc_module_ref_decode(payload, reference->size - 1, scope, &exact);
-    }
-    return 0;
+    return module_frame(reference);
 }
 
 
@@ -184,5 +195,34 @@ int styxrpc_named_structured_write(const StyxRpcNamedField *snapshot, const Styx
         }
     }
     *size = total;
+    return 1;
+}
+
+/* EN/RU: See styxrpc/named_cell.h. / См. styxrpc/named_cell.h. */
+int styxrpc_named_carrier_value(const void *frame, size_t size)
+{
+    if (!frame || !size || size > STYXRPC_NAMED_CARRIER_MAX)
+    {
+        return 0;
+    }
+    const StyxRpcNamedField direct = {frame, size};
+    if (styxrpc_cell_value(frame, size) || module_frame(&direct))
+    {
+        return 1;
+    }
+    StyxRpcNamedField snapshot;
+    StyxRpcNamedAttachment items[STYXRPC_NAMED_ATTACHMENTS];
+    size_t count;
+    if (!styxrpc_named_structured_read(frame, size, &snapshot, items, STYXRPC_NAMED_ATTACHMENTS, &count))
+    {
+        return 0;
+    }
+    for (size_t i = 0; i < count; ++i)
+    {
+        if (!module_frame(&items[i].reference))
+        {
+            return 0;
+        }
+    }
     return 1;
 }

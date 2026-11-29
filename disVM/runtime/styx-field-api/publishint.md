@@ -1,6 +1,6 @@
 # Styxfield.publishint
 
-[Русский](publishint.ru.md) · [Guide](../STYX-NATIVE-FIELDS.md) · [Declaration](../../module/styxfield.m#L29) · [Implementation](../../limbo/styxfield.b#L111)
+[Русский](publishint.ru.md) · [Guide](../STYX-NATIVE-FIELDS.md) · [Declaration](../../module/styxfield.m#L53) · [Implementation](../../limbo/styxfield.b#L145)
 
 ```limbo
 publishint: fn[T](path: string, writable: int, owner: T,

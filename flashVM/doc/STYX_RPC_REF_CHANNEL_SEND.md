@@ -1,30 +1,24 @@
 # Reference channel send
 
-[Русский](STYX_RPC_REF_CHANNEL_SEND.ru.md)
-
-[vfs.refChannel](STYX_RPC_REF_CHANNEL.md) · [Implementation](../src/styxrpc/module_ref_carrier.cpp)
+[Русский](STYX_RPC_REF_CHANNEL_SEND.ru.md) · [vfs.refChannel](STYX_RPC_REF_CHANNEL.md) · [Implementation](../src/styxrpc/module_ref_carrier.cpp)
 
 ```actionscript
-refs.send(ref value [, flags])
+refs.send(value [, flags])
 ```
 
-Send a published export reference already available on this pair.
-`value` selects a member or binding holding that reference. The `ref`
-operand preserves its exact role, Qid, mode and kind. The scalar content
-is left in its original VM. Supported kinds are `int`, `big` and `string`.
-An ordinary local binding would require publication first.
+Encode `value` and send one frame through the carrier. Ordinary values and objects are copied, retaining supported object aliases and cycles. Explicit `ref` selects an existing publication of type `int`, `big` or `string` at the root or in an object or Array member. The descriptor retains its original pair, Qid, access mode and kind.
 
-Omit `flags` or pass 0 for the carrier's default. `channel.NOWAIT` asks
-the carrier for a probe. The return value is the carrier's Boolean
-result. A failed probe leaves the frame unsent. An unavailable scope,
-closed channel or unsupported operand raises an error. Keep the export
-published while the reader may use it. Serialize operations on a channel
-handle. The carrier controls blocking, delivery and cancellation.
+| Flags | Behavior |
+| --- | --- |
+| 0 or omitted | Use the underlying channel's ordinary send. |
+| `channel.NOWAIT` | Probe. False means the frame was left unsent. |
+| `channel.COPY` | Snapshot an ordinary argument, including the current contents of live members. |
+| `channel.NOWAIT + channel.COPY` | Probe with a snapshot. |
+
+Returns the carrier's Boolean. An explicit root `ref` with `COPY`, a missing publication, invalid flags, a closed channel, or a frame exceeding 8192 bytes raises an error. Serialize calls on the handle. A copied graph is captured before the carrier attempts the send.
 
 ```actionscript
-var sent = refs.send(ref state.total, channel.NOWAIT);
+var sent = refs.send(["counter", ref state.total], channel.NOWAIT);
 ```
 
-Use the opposite [recv](STYX_RPC_REF_CHANNEL_RECV.md) or a Limbo
-`<-carrier` followed by [Styxmodref.adopt](../../disVM/runtime/styx-modref-api/adopt.md).
-[Running pair](../../lib/styxrpc/tests/flashvm/NAMED_FIELDS.md)
+[recv](STYX_RPC_REF_CHANNEL_RECV.md) · [Limbo decoder](../../disVM/runtime/styx-named-api/unpack.md) · [Running pair](../../lib/styxrpc/tests/flashvm/AGGREGATE.md)

@@ -126,6 +126,13 @@ int styxrpc_server_step_for(StyxRpcServer *server, int timeout_ms);
 int styxrpc_server_program_step_for(StyxRpcServer *server, int timeout_ms);
 
 
+/* EN: Step the native program tree and stage dynamic file I/O on the same
+ * owner after leaving the transport parser. Safe from a staged file callback.
+ * RU: Обслужить дерево программ и выполнить I/O динамических файлов у того же
+ * владельца после выхода из парсера. Допустимо из отложенного колбэка файла. */
+int styxrpc_server_owner_step_for(StyxRpcServer *server, int timeout_ms);
+
+
 /* EN: Consume the server on its owner, including after link loss. Signal
  * deferred callbacks, join them, then retire their remaining fid cookies.
  * RU: Освободить сервер у владельца, в том числе после обрыва. Подать отмену

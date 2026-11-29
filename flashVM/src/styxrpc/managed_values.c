@@ -3,6 +3,7 @@
  * RU: Перевод управляемых записей по значению без указателей на транспорт в FlashVM.
  */
 #include "managed_values.h"
+#include "styxrpc/named_cell.h"
 #include "flashvm/execution.h"
 #include "styxrpc/hybrid.h"
 #include <stdio.h>
@@ -77,6 +78,14 @@ static int encode_value(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRe
     unsigned position, const FVM_Value *value, unsigned char *bytes, size_t capacity, size_t *used);
 
 
+/* EN: Allow a larger dense byte payload within the same bounded record.
+ * RU: Допустить больший плотный массив байтов в той же ограниченной записи. */
+static unsigned array_limit(const char *type)
+{
+    return !strncmp(type, "a[y]", 4) ? STYXRPC_NAMED_CARRIER_MAX : FVM_STYXRPC_ARRAY_ITEMS;
+}
+
+
 /* [GC:] EN: Snapshot own fields of a named ADT before recursively encoding them.
  * A dense Array of the exact arity is also accepted at this site.
  * RU: Снять собственные поля ADT до рекурсивного кодирования. В этой позиции
@@ -132,7 +141,7 @@ static int encode_compound(FVM_Context *context, FVM_GCRootScope *roots, FVM_Sty
         count = named;
     }
     else if (fvm_object_get(context, value->object, "length", &length) != FVM_OK ||
-        !exact_integer(&length, 0, FVM_STYXRPC_ARRAY_ITEMS, &count))
+        !exact_integer(&length, 0, array_limit(type), &count))
     {
         return 0;
     }
@@ -299,7 +308,7 @@ static int decode_compound(FVM_Context *context, FVM_GCRootScope *roots, FVM_Sty
     int ok;
     while (scan.size)
     {
-        if (count == FVM_STYXRPC_ARRAY_ITEMS ||
+        if (count == array_limit(type) ||
             fvm_srecord_read(scan.payload, scan.size, STYXRPC_MANAGED_LIMIT, &child, &used) != FVM_S_OK)
         {
             return 0;

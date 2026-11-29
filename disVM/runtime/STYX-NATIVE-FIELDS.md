@@ -1,6 +1,6 @@
 # Share a native Limbo ADT field
 
-[Русский](STYX-NATIVE-FIELDS.ru.md) · [Module declaration](../module/styxfield.m) · [Transport](STYX-MODULE-REFS.md)
+[Русский](STYX-NATIVE-FIELDS.ru.md) · [Module declaration](../module/styxfield.m) · [Transport](STYX-MODULE-REFS.md) · [Native groups](STYX-NATIVE-GROUPS.md)
 
 `Styxfield` lets a peer read and edit an `int`, `big` or `string` field
 of an existing Limbo ADT. It can also capture one element of a native

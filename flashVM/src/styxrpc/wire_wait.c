@@ -1,10 +1,11 @@
 /* Copyright (c) 2026 bhgv
- * EN: Drive only native reverse routes while the movie waits for an exact Dis call.
- * RU: Обслуживать только нативные встречные маршруты, пока фильм ждёт вызов Dis.
+ * EN: Drive native reverse routes and staged owner-file callbacks during a Dis call.
+ * RU: Обслуживать нативные маршруты и колбэки файлов владельца при вызове Dis.
  */
 #include "wire_wait.h"
 #include "styxrpc/graph_client.h"
 #include "styxrpc/managed_client.h"
+#include "styxrpc/scalar_client.h"
 #include "../../ports/channel_sync.h"
 #include "../../ports/thread_port.h"
 
@@ -57,6 +58,10 @@ static StyxRpcOutcome exchange(FVM_StyxWireCall *call, FVM_Worker *worker)
     call->scope = NULL;
     switch (call->kind)
     {
+    case FVM_STYX_WIRE_SCALAR:
+        return styxrpc_scalar_invoke_at_until(call->directory, call->scalar->session,
+            call->scalar->module, call->scalar->name, STYXRPC_INT_SIGNATURE,
+            call->scalar_argument, call->scalar->wait_ms, call->result, stop, worker);
     case FVM_STYX_WIRE_MANAGED:
         return styxrpc_managed_invoke_at_until(call->directory, call->target, call->arguments, call->size,
             call->reply, call->capacity, call->result, stop, worker);
@@ -108,7 +113,7 @@ StyxRpcOutcome fvm_styxrpc_wire_call(FVM_Context *context, StyxRpcServer *revers
         return exchange(call, worker);
     }
     wait.call = call;
-    if (styxrpc_server_program_step_for(reverse, 0))
+    if (styxrpc_server_owner_step_for(reverse, 0))
     {
         wait.lock = fvm_port_sync_create();
         if (wait.lock)
@@ -118,7 +123,7 @@ StyxRpcOutcome fvm_styxrpc_wire_call(FVM_Context *context, StyxRpcServer *revers
     }
     if (thread)
     {
-        while (!completed(&wait) && styxrpc_server_program_step_for(reverse, REVERSE_WAIT_SLICE_MS))
+        while (!completed(&wait) && styxrpc_server_owner_step_for(reverse, REVERSE_WAIT_SLICE_MS))
         {
         }
         fvm_port_thread_join(thread);

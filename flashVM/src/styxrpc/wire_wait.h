@@ -5,11 +5,13 @@
 #ifndef FVM_STYXRPC_WIRE_WAIT_H
 #define FVM_STYXRPC_WIRE_WAIT_H
 #include "flashvm/worker.h"
+#include "flashvm/styxrpc.h"
 #include "styxrpc/channel_arguments.h"
 #include "styxrpc/serve.h"
 
 typedef enum FVM_StyxWireKind
 {
+    FVM_STYX_WIRE_SCALAR,   /* Exact signed Int32 argument and result. */
     FVM_STYX_WIRE_MANAGED,  /* Simple managed values and reference updates. */
     FVM_STYX_WIRE_GRAPH,    /* Graph values with positional updates. */
     FVM_STYX_WIRE_CHANNEL   /* Graph values with live channel grants. */
@@ -25,16 +27,18 @@ typedef struct FVM_StyxWireCall
     void *reply;                      /* Owner-allocated reply storage. */
     size_t capacity;                  /* Reply capacity in bytes. */
     void *result;                     /* Native result matching kind. */
+    const FVM_StyxRpcImport *scalar;    /* Borrowed scalar method binding for SCALAR. */
+    int64_t scalar_argument;           /* Encoded scalar argument for SCALAR. */
     StyxRpcArgumentScope *scope;       /* Optional channel scope consumed by the channel codec. */
 } FVM_StyxWireCall;
 
 
-/* EN: Run a native exchange once. With reverse, keep only native program requests
- * moving on the caller thread and join the wire worker before returning. Consumes
+/* EN: Run a native exchange once. With reverse, service native program requests
+ * and staged callback files on the caller thread. Join the wire worker. Consumes
  * call->scope on every outcome. Borrow all native buffers through return.
  * Poll the stop flag of context's detached task, if present.
- * RU: Однократно выполнить нативный обмен. При reverse обслуживать только запросы
- * нативного дерева программ у вызывающего. Дождаться потока обмена. Всегда
+ * RU: Однократно выполнить нативный обмен. При reverse обслуживать дерево программ
+ * и отложенные колбэки файлов у вызывающего. Дождаться потока обмена. Всегда
  * поглотить call->scope, нативные буферы заимствовать до возврата.
  * Проверять флаг остановки отделённой задачи, если context ей принадлежит. */
 StyxRpcOutcome fvm_styxrpc_wire_call(FVM_Context *context, StyxRpcServer *reverse, FVM_StyxWireCall *call);

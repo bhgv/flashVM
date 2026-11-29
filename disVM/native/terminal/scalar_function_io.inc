@@ -96,7 +96,37 @@ char *styxscalarfunctionwrite(void *state, const char *bytes, ulong count, vlong
         fid->write_offset += count;
         return nil;
     }
-    return !fid->workers && !fid->context_written && count <= fid->stage_capacity ? dispatch(fid, bytes, count) : Ebadarg;
+    if (fid->context_written || count > fid->stage_capacity)
+    {
+        return Ebadarg;
+    }
+    if (!fid->workers)
+    {
+        return dispatch(fid, bytes, count);
+    }
+    const StyxScalarFunction *function = &fid->function;
+    StyxScalarKind kind;
+    int64_t argument;
+    if (!complete || function->program_root || !function->method ||
+        !styxscalarread(function->request_tag, bytes, count, &kind, &argument) ||
+        kind != STYX_SCALAR_CALL ||
+        (styxscalar_request_signature(function->request_tag) == DVM_SCALAR_INT_SIGNATURE &&
+            function->reply_tag == STYX_FUNCTION_REPLY_TAG && (argument < INT32_MIN || argument > INT32_MAX)))
+    {
+        return Ebadarg;
+    }
+    memcpy(fid->staged, bytes, count);
+    fid->staged_size = count;
+    char *failure = schedule(fid);
+    if (failure)
+    {
+        fid->staged_size = 0;
+    }
+    else
+    {
+        fid->write_offset = count;
+    }
+    return failure;
 }
 
 

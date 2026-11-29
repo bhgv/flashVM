@@ -9,6 +9,7 @@
 #include "styxrpc/exchange.h"
 
 #define FVM_SESSION_CALL_WAIT_MS 1000U /* Reply polling budget after submission. */
+#define FVM_LIVE_MODULE_WAIT_MS 5000U /* Live reply budget, including typed channels and reverse callbacks. */
 
 
 typedef enum FVM_StyxRpcPathResult

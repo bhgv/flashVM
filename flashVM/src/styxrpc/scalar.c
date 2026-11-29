@@ -37,20 +37,22 @@ static FVM_Result raise_status(FVM_Context *context, const char *message)
 
 /* EN/RU: See module_import.h. / См. module_import.h. */
 FVM_Result fvm_styxrpc_int_at(FVM_Context *context, struct StyxFid *directory, const FVM_StyxRpcImport *binding,
-    unsigned argc, const FVM_Value *argv, FVM_Value *result)
+    unsigned argc, const FVM_Value *argv, FVM_Value *result, StyxRpcServer *reverse)
 {
     int64_t argument;
     int64_t answer;
+    FVM_StyxWireCall call = {0};
     StyxRpcOutcome outcome;
-    FVM_Worker *worker = NULL;
     if (argc != 1 || !scalar_int(argv, &argument))
     {
         return raise_status(context, "Styx RPC requires one exact int32 argument");
     }
-    fvm_worker_current(context, &worker);
-    outcome = styxrpc_scalar_invoke_at_until(directory, binding->session, binding->module, binding->name,
-        STYXRPC_INT_SIGNATURE, argument, binding->wait_ms, &answer,
-        worker ? fvm_styxrpc_worker_stopped : NULL, worker);
+    call.kind = FVM_STYX_WIRE_SCALAR;
+    call.directory = directory;
+    call.scalar = binding;
+    call.scalar_argument = argument;
+    call.result = &answer;
+    outcome = fvm_styxrpc_wire_call(context, reverse, &call);
     if (outcome == STYXRPC_CALL_OK)
     {
         fvm_value_number(result, (double)answer);
@@ -66,7 +68,7 @@ FVM_Result fvm_styxrpc_invoke_int(FVM_Context *context, FVM_Object *self, unsign
     const FVM_Value *argv, FVM_Value *result, void *userdata)
 {
     (void)self;
-    return fvm_styxrpc_int_at(context, NULL, userdata, argc, argv, result);
+    return fvm_styxrpc_int_at(context, NULL, userdata, argc, argv, result, NULL);
 }
 
 

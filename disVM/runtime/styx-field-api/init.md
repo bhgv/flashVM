@@ -1,6 +1,6 @@
 # Styxfield.init
 
-[Русский](init.ru.md) · [Guide](../STYX-NATIVE-FIELDS.md) · [Declaration](../../module/styxfield.m#L23) · [Implementation](../../limbo/styxfield.b#L20)
+[Русский](init.ru.md) · [Guide](../STYX-NATIVE-FIELDS.md) · [Declaration](../../module/styxfield.m#L47) · [Implementation](../../limbo/styxfield.b#L20)
 
 ```limbo
 init: fn();
@@ -13,7 +13,7 @@ The load can wait for file operations. The function returns no value
 and raises if a dependency is unavailable. Its local state includes the
 loaded modules used by all field owners launched from the instance.
 
-Include `sys.m`, `styxmodref.m` and `styxfield.m`, or use
+Include `sys.m`, `styxnamed.m` and `styxfield.m`, or use
 `styxnamed.m` to bring in the Styxmodref declaration.
 
 ```limbo

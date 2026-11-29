@@ -18,6 +18,30 @@ Styxfield: module
         close: fn(field: self ref Field);
     };
 
+
+    Group: adt
+    {
+        fields: array of ref Field; # Owned leaf publications, in projection order.
+        message: ref Styxnamed->Message; # Borrowable shape and live leaf references.
+
+        # EN: Withdraw every live leaf before returning. Later close is harmless.
+        # RU: Снять все живые поля до возврата. Повторное закрытие допустимо.
+        close: fn(group: self ref Group);
+    };
+
+    # EN: The hosted compiler supplies the three lists from a direct-field ref ADT.
+    # RU: Хостовый компилятор строит три списка по непосредственным полям ref ADT.
+    publishrecord: fn[T](prefix: string, writable: int, owner: T,
+        ints: list of (string, ref fn(owner: T, operation, value: int): (int, int)),
+        bigs: list of (string, ref fn(owner: T, operation: int, value: big): (int, big)),
+        strings: list of (string, ref fn(owner: T, operation: int, value: string): (int, string))): ref Group;
+
+    # EN: Publish each index of the supplied native array with its original storage.
+    # RU: Опубликовать каждый индекс массива с захватом исходного хранилища.
+    publishints: fn(prefix: string, writable: int, items: array of int): ref Group;
+    publishbigs: fn(prefix: string, writable: int, items: array of big): ref Group;
+    publishstrings: fn(prefix: string, writable: int, items: array of string): ref Group;
+
     # EN: Load the positioned-node and exact module-reference adapters.
     # RU: Загрузить адаптеры позиционных файлов и точных ссылок на экспорт.
     init: fn();

@@ -442,9 +442,11 @@ encodevector(items: array of ref Field): array of byte
 
 
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
-Port.recvvalue(port: self ref Port): ref Message
+unpack(frame: array of byte): ref Message
 {
-    frame := port.recv();
+    if (!len frame || len frame > Maxframe) {
+        raise "invalid named message frame";
+    }
     if (int frame[0] == Vector) {
         return decodevector(frame);
     }
@@ -456,19 +458,33 @@ Port.recvvalue(port: self ref Port): ref Message
 
 
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
-Port.sendvalue(port: self ref Port, message: ref Message)
+pack(message: ref Message): array of byte
 {
     if (message == nil) {
         raise "missing named message";
     }
     pick item := message {
     Mixed =>
-        port.send(encodevector(item.items));
+        return encodevector(item.items);
     Structure =>
-        port.send(encodestructure(item.snapshot, item.attachments));
+        return encodestructure(item.snapshot, item.attachments);
     * =>
-        port.send(encodeone(message));
+        return encodeone(message);
     }
+}
+
+
+# EN/RU: See styxnamed.m. / См. styxnamed.m.
+Port.recvvalue(port: self ref Port): ref Message
+{
+    return unpack(port.recv());
+}
+
+
+# EN/RU: See styxnamed.m. / См. styxnamed.m.
+Port.sendvalue(port: self ref Port, message: ref Message)
+{
+    port.send(pack(message));
 }
 
 

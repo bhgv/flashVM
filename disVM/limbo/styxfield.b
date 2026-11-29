@@ -3,7 +3,7 @@
 # RU: Обращаться к скалярному полю в выделенном процессе Limbo через Styxnodes.
 implement Styxfield;
 include "sys.m";
-include "styxmodref.m";
+include "styxnamed.m";
 include "styxfield.m";
 include "styxnodes.m";
 
@@ -179,3 +179,5 @@ Field.close(field: self ref Field)
 
 include "styxmodref_value.b";
 include "styxfield_scalars.b";
+include "styxfield_groups.b";
+include "styxfield_arrays.b";

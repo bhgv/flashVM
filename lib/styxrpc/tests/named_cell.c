@@ -3,6 +3,7 @@
  * RU: Проверить идентичность полномочий и завершение аренды при передаче.
  */
 #include "styxrpc/named_cell.h"
+#include "styxrpc/module_ref.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -270,6 +271,30 @@ static int check_typed_codec(void)
 }
 
 
+/* EN: Check typed admission for one snapshot and exact attachments.
+ * RU: Проверить допуск снимка и точных вложений к типизированной передаче. */
+static int check_carrier(const StyxRpcNamedField *snapshot, StyxRpcNamedAttachment slot)
+{
+    const unsigned char scope[STYXRPC_MODULE_REF_SCOPE_SIZE] = {1};
+    const StyxRpcModuleRef exact = {42, STYXRPC_MODULE_REF_FORWARD, 1,
+        "mounted/test.dis/.var/total", STYXRPC_MODULE_REF_BIG};
+    unsigned char reference[1 + STYXRPC_MODULE_REF_WIRE_MAX] = {STYXRPC_NAMED_MODULE_REF};
+    unsigned char wire[256];
+    size_t size;
+    slot.reference.bytes = reference;
+    slot.reference.size = 1 + styxrpc_module_ref_encode(&exact, scope, reference + 1, sizeof(reference) - 1);
+    if (slot.reference.size == 1 ||
+        !styxrpc_named_carrier_value(reference, slot.reference.size) ||
+        !styxrpc_named_carrier_value(snapshot->bytes, snapshot->size) ||
+        styxrpc_named_carrier_value(snapshot->bytes, STYXRPC_NAMED_CARRIER_MAX + 1) ||
+        !styxrpc_named_structured_write(snapshot, &slot, 1, wire, sizeof(wire), &size))
+    {
+        return 0;
+    }
+    return styxrpc_named_carrier_value(wire, size) && !styxrpc_named_carrier_value(wire, size - 1);
+}
+
+
 /* EN: Validate a nested mixed wire frame and attach its live cell after both senders retire.
  * RU: Проверить вложенный смешанный кадр и привязать ячейку после закрытия отправителей. */
 static int check_structured(StyxRpcNamedRegistry *registry)
@@ -297,6 +322,8 @@ static int check_structured(StyxRpcNamedRegistry *registry)
     ok = ok && styxrpc_named_structured_write(&snapshot, &slot, 1, NULL, 0, &measured) &&
         styxrpc_named_structured_write(&snapshot, &slot, 1, wire, sizeof(wire), &size) && size == measured &&
         !styxrpc_named_structured_read(wire, size - 1, &copy, &decoded, 1, &count) && !count &&
+        !styxrpc_named_carrier_value(ref, sizeof(ref)) && !styxrpc_named_carrier_value(wire, size) &&
+        check_carrier(&snapshot, slot) &&
         styxrpc_named_structured_read(wire, size, &copy, &decoded, 1, &count) && count == 1 &&
         copy.size == sizeof(graph) && !memcmp(copy.bytes, graph, sizeof(graph)) &&
         decoded.path.size == length && !memcmp(decoded.path.bytes, keys, length) &&

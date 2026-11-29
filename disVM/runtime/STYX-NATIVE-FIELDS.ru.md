@@ -1,6 +1,6 @@
 # Общий доступ к полю нативного ADT Limbo
 
-[English](STYX-NATIVE-FIELDS.md) · [Объявление модуля](../module/styxfield.m) · [Транспорт](STYX-MODULE-REFS.ru.md)
+[English](STYX-NATIVE-FIELDS.md) · [Объявление модуля](../module/styxfield.m) · [Транспорт](STYX-MODULE-REFS.ru.md) · [Нативные группы](STYX-NATIVE-GROUPS.ru.md)
 
 Модуль `Styxfield` позволяет другому участнику читать и менять поля
 `int`, `big` и `string` существующего ADT Limbo. Так же можно захватить

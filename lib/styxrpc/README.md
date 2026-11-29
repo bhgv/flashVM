@@ -2,6 +2,8 @@
 
 Copyright (c) 2026 bhgv
 
+[Typed byte carrier](reference/named_carrier_value.md) · [Owner progress during reverse callbacks](reference/server_owner_step_for.md)
+
 [Русский](README.ru.md)
 
 Read or publish the optional ADT name map beside the compiled interface. [ADT metadata](REF_NAMES.md)
