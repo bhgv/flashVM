@@ -25,6 +25,27 @@ FVM_Value project_index(FVM_Context *c, const FVM_Value &entry, const FVM_GraphS
 }
 
 
+/* [ASINC] [GC:] EN: Record value after any admitted copy substitution, sharing
+ * its identity map and byte budget with the caller's graph.
+ * RU: Записать value после допустимой подстановки копии через общую для
+ * графа таблицу объектов seen и ограничение размера budget. */
+Value capture_data(FVM_Context *c, const FVM_Value &value, const FVM_GraphSlotReader *reader,
+    fvm_detail::vector<FVM_Object *> &seen, size_t &budget)
+{
+    if (reader && reader->value)
+    {
+        FVM_Value projected;
+        FVM_Result status = reader->value(c, value, reader->state, &projected);
+        if (status != FVM_NOT_FOUND)
+        {
+            require(status == FVM_OK, status);
+            return capture_value(c, projected, seen, budget);
+        }
+    }
+    return capture_value(c, value, seen, budget);
+}
+
+
 /* [ASINC] [GC:] EN: Project an admitted own accessor as a value of dst. Native
  * table names remain strings. Array and standard Object indices restore as slots.
  * RU: Сохранить допущенный собственный аксессор как значение dst. Имена нативной
@@ -50,12 +71,12 @@ bool project_property(FVM_Context *c, FVM_Object *owner, Object &dst, const fvm_
     {
         if (dst.indexed.find(index) == dst.indexed.end())
         {
-            dst.indexed[index] = capture_value(c, sample, seen, budget);
+            dst.indexed[index] = capture_data(c, sample, reader, seen, budget);
         }
     }
     else if (dst.properties.find(key) == dst.properties.end())
     {
-        dst.properties[key] = capture_value(c, sample, seen, budget);
+        dst.properties[key] = capture_data(c, sample, reader, seen, budget);
     }
     return true;
 }

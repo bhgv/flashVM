@@ -1,19 +1,17 @@
 /* Copyright (c) 2026 bhgv
- * EN: Resolve direct Array and Object members and retry only confirmed conflicts.
- * RU: Разрешать непосредственные члены Array и Object, повторяя только подтверждённые конфликты.
+ * EN: Resolve live paths in shared cells using one root sample per operation.
+ * RU: Разрешать живые пути в общих ячейках, читая корень один раз на операцию.
  */
 #include "session_named_members.hpp"
-#include "session_methods.h"
+#include "session_named_member_data.hpp"
 #include "../capi/variable_refs.hpp"
 #include "../core/object_root_scope.hpp"
-#include "../core/numeric_constants.h"
-#include "../core/property_key.hpp"
-#include "../core/property_lookup.hpp"
-#include "../standard/base_state.hpp"
+#include "../core/value_vector_root_scope.hpp"
 #include "flashvm/metamethod.h"
-#include "flashvm/property.h"
 #include "flashvm/worker.h"
 #include <cstdlib>
+#include <cstring>
+#include <new>
 
 extern "C"
 {
@@ -21,147 +19,130 @@ extern "C"
 #include "wire_wait.h"
 }
 
+#define FVM_NAMED_MEMBER_DEPTH 32U /* Maximum key count in one projected container path. */
 #define FVM_NAMED_EDIT_ATTEMPTS 8U /* Maximum compare-and-commit attempts for one assignment. */
 
 namespace
 {
 
 
-/* EN: Recognize the single intrinsic hidden Object constructor property.
- * RU: Распознать единственное встроенное скрытое свойство конструктора Object. */
-bool object_data(const FVM_Object &object)
+/* EN: Each view owns one counted path component and traces its parent in the VM.
+ * RU: Представление владеет одним компонентом пути и удерживает родителя в VM. */
+struct MemberView
 {
-    if (!object.accessors.empty())
+    FVM_NamedCell &cell;         /* Borrowed through the traced root view. */
+    FVM_Object *object;         /* [GC:] Exact view rooted by callbacks. */
+    unsigned depth;             /* Number of keys from the cell root. */
+    const MemberView *parent;   /* Borrowed parent state, NULL at the cell root. */
+    fvm_detail::string key;      /* Owned last key, empty and unused at the root. */
+
+
+    /* EN: Retain the supplied path edge in this view. VM roots are installed separately.
+     * RU: Сохранить ребро пути. Корни VM устанавливаются отдельно. */
+    MemberView(FVM_NamedCell &owner, FVM_Object *view, const MemberView *prefix, const fvm_detail::string &edge)
+        : cell(owner), object(view), depth(prefix ? prefix->depth + 1 : 0), parent(prefix), key(edge)
     {
-        return false;
     }
-    fvm_detail::map<fvm_detail::string, FVM_Value>::const_iterator constructor =
-        object.properties.find("__constructor__");
-    if (constructor == object.properties.end())
-    {
-        return object.attributes.empty();
-    }
-    return object.attributes.size() == 1 && object.attributes.begin()->first == "__constructor__" &&
-        object.attributes.begin()->second == FVM_PROPERTY_DONT_ENUM &&
-        constructor->second.type == FVM_VALUE_OBJECT &&
-        constructor->second.object->resource_kind == FVM_RESOURCE_OBJECT_CLASS;
+};
+
+
+/* EN: Release only the owned path state. Its VM parent has independent lifetime.
+ * RU: Освободить только собственное состояние пути. Родитель VM независим. */
+void release_view(void *state)
+{
+    delete static_cast<MemberView *>(state);
 }
 
 
-/* EN: Accept ordinary own Object data and undecorated Array storage.
- * RU: Принимать обычные собственные данные Object и хранилище Array без расширений. */
-bool plain_container(const FVM_Value &value)
+/* EN: Borrow the path state from a rooted view value, or return NULL.
+ * RU: Заимствовать состояние пути из удержанного представления либо вернуть NULL. */
+const MemberView *member_view(const FVM_Value &value)
 {
-    if (value.type != FVM_VALUE_OBJECT)
-    {
-        return false;
-    }
-    const FVM_Object *object = value.object;
-    if (object->metatable || !object->methods.empty() || !object->watchers.empty())
-    {
-        return false;
-    }
-    if (object->resource_kind == FVM_RESOURCE_OBJECT)
-    {
-        return object_data(*object);
-    }
-    uint64_t length;
-    if (object->resource_kind != FVM_RESOURCE_ARRAY || !object->resource_result_valid ||
-        !fvm_styxrpc_number(&object->resource_result, FVM_INT32_MAX_LONG, &length) ||
-        !object->properties.empty())
-    {
-        return false;
-    }
-    fvm_detail::map<fvm_detail::string, FVM_AccessorEntry>::const_iterator accessor = object->accessors.find("length");
-    return object->accessors.size() == 1 && accessor != object->accessors.end() &&
-        fvm_base_array_length_accessor(accessor->second) && object->attributes.size() == 1 &&
-        object->attributes.begin()->first == "length" && object->attributes.begin()->second == FVM_PROPERTY_BUILTIN_FLAGS;
+    return value.type == FVM_VALUE_OBJECT && value.object->resource_kind == FVM_RESOURCE_STYXRPC_CELL_VIEW ?
+        static_cast<const MemberView *>(value.object->resource) : NULL;
 }
 
 
-/* [GC:] EN: Read one own data key into out. A hole or absent key yields undefined.
- * RU: Прочитать один собственный ключ в out. Пропуск либо отсутствие даёт undefined. */
-FVM_Result read_member(FVM_Context *context, FVM_Object *object, const fvm_detail::string &key, FVM_Value *out)
+/* EN: Resolve view's bounded own-data path from the borrowed root in out.
+ * Each step replaces out only within this operation's sample.
+ * RU: Выбрать ограниченный путь view из заимствованного корня в out.
+ * На каждом шаге out заменяется только в текущем снимке. */
+FVM_Result project(FVM_Context *context, const MemberView &view, FVM_Value *out)
 {
-    fvm_value_undefined(out);
-    if (object->resource_kind == FVM_RESOURCE_ARRAY &&
-        fvm_property_find(context, object->accessors, key) != object->accessors.end())
+    const MemberView *path[FVM_NAMED_MEMBER_DEPTH];
+    unsigned count = 0;
+    for (const MemberView *node = &view; node->parent; node = node->parent)
     {
-        *out = object->resource_result;
-        return FVM_OK;
+        path[count++] = node;
     }
-    unsigned long index;
-    if (fvm_property_terminated(key) && fvm_as_index(key.c_str(), &index))
+    while (count)
     {
-        fvm_detail::map<unsigned long, FVM_Value>::const_iterator slot = object->indexed.find(index);
-        if (slot != object->indexed.end())
+        if (!fvm_named_plain_container(*out))
         {
-            *out = slot->second;
+            return fvm_styxrpc_managed_fail(context, "shared member path no longer selects a container");
         }
-        return FVM_OK;
-    }
-    fvm_detail::map<fvm_detail::string, FVM_Value>::const_iterator slot =
-        fvm_property_find(context, object->properties, key);
-    if (slot != object->properties.end() && slot->first != "__constructor__")
-    {
-        *out = slot->second;
+        FVM_Result result = fvm_named_read_member(context, out->object, path[--count]->key, out);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
     }
     return FVM_OK;
 }
 
 
-/* [GC:] EN: Store one borrowed value on a detached candidate without invoking
- * user getters, setters or watchers. Array writes can extend logical length.
- * RU: Записать заимствованное значение в независимого кандидата без вызова
- * сторонних геттеров, сеттеров и наблюдателей. Запись в Array может увеличить длину. */
-FVM_Result write_member(FVM_Context *context, FVM_Object *object, const fvm_detail::string &key,
-    const FVM_Value &value)
+/* [ASINC] [GC:] EN: Sample view's cell once, then resolve its path into out.
+ * RU: Один раз прочитать ячейку view и разрешить её путь в out. */
+FVM_Result sample_path(FVM_Context *context, const MemberView &view, FVM_Value *out)
 {
-    if (fvm_is_variable_ref(&value) || fvm_avm1_folded_name_equal(key, "__proto__") ||
-        fvm_avm1_folded_name_equal(key, "__constructor__"))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    if (object->resource_kind == FVM_RESOURCE_ARRAY)
-    {
-        unsigned long index;
-        if (!fvm_property_terminated(key) || !fvm_as_index(key.c_str(), &index) || index >= FVM_INT32_MAX_LONG)
-        {
-            return fvm_styxrpc_managed_fail(context, "shared Array assignment needs an index below 2147483647");
-        }
-        FVM_Result status = fvm_array_store_own(context, object, index, value);
-        if (status == FVM_OK && object->resource_result.number < static_cast<double>(index + 1))
-        {
-            fvm_value_number(&object->resource_result, static_cast<double>(index + 1));
-        }
-        return status;
-    }
-    return fvm_base_store_data(context, object, key, value, false);
+    FVM_Result status = fvm_named_cell_value(context, view.cell, false, out);
+    return status == FVM_OK ? project(context, view, out) : status;
 }
+
+
+/* [GC:] EN: Make a view under parent and key. A null parent selects the cell root.
+ * RU: Создать представление члена parent с ключом key. NULL выбирает корень. */
+FVM_Result create_view(FVM_Context *context, FVM_NamedCell &cell, FVM_Object *parent,
+    const fvm_detail::string &key, FVM_Value *out);
 
 
 /* [ASINC] [GC:] EN: Read the current own member named by args[2] into out.
  * state borrows the cell through the metatable's retained holder.
  * RU: Прочитать текущий собственный член args[2] в out. state заимствует
  * ячейку через владельца, удерживаемого метатаблицей. */
-FVM_Result get_member(FVM_Context *context, FVM_Object *, unsigned argc, const FVM_Value *args, FVM_Value *out, void *state)
+FVM_Result get_member(FVM_Context *context, FVM_Object *, unsigned argc,
+    const FVM_Value *args, FVM_Value *out, void *state)
 {
     if (argc != 3 || args[2].type != FVM_VALUE_STRING)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    FVM_NamedCell &cell = *static_cast<FVM_NamedCell *>(state);
+    const MemberView &view = *static_cast<MemberView *>(state);
     FVM_Value value;
-    FVM_Result status = fvm_named_cell_value(context, cell, false, &value);
+    FVM_Result status = sample_path(context, view, &value);
     if (status != FVM_OK)
     {
         return status;
     }
-    if (!plain_container(value))
+    if (!fvm_named_plain_container(value))
     {
-        return fvm_styxrpc_managed_fail(context, "shared cell no longer holds a plain container");
+        return fvm_styxrpc_managed_fail(context, "shared member path no longer selects a container");
     }
-    return read_member(context, value.object, fvm_detail::string(args[2].string, fvm_value_string_size(args + 2)), out);
+    const fvm_detail::string key(args[2].string, fvm_value_string_size(args + 2));
+    status = fvm_named_read_member(context, value.object, key, out);
+    if (status == FVM_OK && fvm_named_plain_container(*out))
+    {
+        return create_view(context, view.cell, view.object, key, out);
+    }
+    return status;
+}
+
+
+/* EN: Compare exact issuer and token. Distinct local leases can address one cell.
+ * RU: Сравнить точный выдавший конец и жетон. Аренды могут обращаться к одной ячейке. */
+bool same_cell(const FVM_NamedCell &left, const FVM_NamedCell &right)
+{
+    return left.route.client == right.route.client && !std::memcmp(left.token, right.token, STYXRPC_CELL_TOKEN);
 }
 
 
@@ -175,7 +156,21 @@ FVM_Result set_member(FVM_Context *context, FVM_Object *, unsigned argc, const F
     {
         return FVM_INVALID_ARGUMENT;
     }
-    FVM_NamedCell &cell = *static_cast<FVM_NamedCell *>(state);
+    const MemberView &view = *static_cast<MemberView *>(state);
+    FVM_NamedCell &cell = view.cell;
+    const MemberView *source = member_view(args[3]);
+    fvm_detail::vector<FVM_Value> retained(1);
+    retained[0] = args[3];
+    FVM_ValueVectorRootScope keep_source(context, retained);
+    if (source && !same_cell(source->cell, cell))
+    {
+        const FVM_Result status = sample_path(context, *source, &retained[0]);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        source = NULL;
+    }
     FVM_Worker *worker = NULL;
     fvm_worker_current(context, &worker);
     StyxRpcNamedStop stop = worker ? fvm_styxrpc_worker_stopped : NULL;
@@ -199,12 +194,28 @@ FVM_Result set_member(FVM_Context *context, FVM_Object *, unsigned argc, const F
         {
             return status;
         }
-        if (!plain_container(candidate))
+        FVM_ObjectRootScope keep(context, candidate.type == FVM_VALUE_OBJECT ? candidate.object : NULL);
+        FVM_Value target = candidate;
+        status = project(context, view, &target);
+        if (status != FVM_OK)
         {
-            return fvm_styxrpc_managed_fail(context, "shared cell no longer holds a plain container");
+            return status;
         }
-        FVM_ObjectRootScope keep(context, candidate.object);
-        status = write_member(context, candidate.object, key, args[3]);
+        if (!fvm_named_plain_container(target))
+        {
+            return fvm_styxrpc_managed_fail(context, "shared member path no longer selects a container");
+        }
+        FVM_Value value = retained[0];
+        if (source)
+        {
+            value = candidate;
+            status = project(context, *source, &value);
+            if (status != FVM_OK)
+            {
+                return status;
+            }
+        }
+        status = fvm_named_write_member(context, target.object, key, value);
         if (status != FVM_OK)
         {
             return status;
@@ -233,16 +244,15 @@ FVM_Result set_member(FVM_Context *context, FVM_Object *, unsigned argc, const F
 }
 
 
-/* [GC:] EN: Give out a view cached on cell's holder. Both the view and its
- * callbacks root the holder independently. No extra network fid.
- * RU: Выдать представление, сохранённое у владельца cell. Представление
- * и его колбэки независимо удерживают владельца. Без нового fid. */
-FVM_Result view(FVM_Context *context, FVM_NamedCell &cell, FVM_Value *out)
+/* [GC:] EN: Create a view and retain the exact preceding view or cell holder.
+ * RU: Создать представление и удержать точное предыдущее представление либо держателя ячейки. */
+FVM_Result create_view(FVM_Context *context, FVM_NamedCell &cell, FVM_Object *parent,
+    const fvm_detail::string &key, FVM_Value *out)
 {
-    if (cell.holder->resource_result_valid)
+    const MemberView *prior = parent ? static_cast<const MemberView *>(parent->resource) : NULL;
+    if (prior && prior->depth == FVM_NAMED_MEMBER_DEPTH)
     {
-        *out = cell.holder->resource_result;
-        return FVM_OK;
+        return fvm_styxrpc_managed_fail(context, "shared member path is too deep");
     }
     FVM_Object *object = NULL;
     FVM_Result result = fvm_object_create(context, &object);
@@ -251,6 +261,17 @@ FVM_Result view(FVM_Context *context, FVM_NamedCell &cell, FVM_Value *out)
         return result;
     }
     FVM_ObjectRootScope keep(context, object);
+    MemberView *state = new (std::nothrow) MemberView(cell, object, prior, key);
+    if (!state)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    object->resource_kind = FVM_RESOURCE_STYXRPC_CELL_VIEW;
+    object->resource = state;
+    object->release_resource = release_view;
+    object->resource_result.type = FVM_VALUE_OBJECT;
+    object->resource_result.object = parent ? parent : cell.holder;
+    object->resource_result_valid = true;
     FVM_Object *meta = NULL;
     result = fvm_object_create(context, &meta);
     if (result != FVM_OK)
@@ -258,24 +279,35 @@ FVM_Result view(FVM_Context *context, FVM_NamedCell &cell, FVM_Value *out)
         return result;
     }
     object->metatable = meta;
-    result = fvm_meta_register_rooted(context, meta, "__index", get_member, &cell, cell.holder);
+    result = fvm_meta_register_rooted(context, meta, "__index", get_member, state, object);
     if (result == FVM_OK)
     {
-        result = fvm_meta_register_rooted(context, meta, "__newindex", set_member, &cell, cell.holder);
+        result = fvm_meta_register_rooted(context, meta, "__newindex", set_member, state, object);
     }
     if (result == FVM_OK)
     {
-        object->resource_kind = FVM_RESOURCE_STYXRPC_CELL_VIEW;
-        object->resource = &cell;
-        object->resource_result.type = FVM_VALUE_OBJECT;
-        object->resource_result.object = cell.holder;
-        object->resource_result_valid = true;
-        FVM_Value &stored = cell.holder->resource_result;
-        fvm_value_undefined(&stored);
-        stored.type = FVM_VALUE_OBJECT;
-        stored.object = object;
+        fvm_value_undefined(out);
+        out->type = FVM_VALUE_OBJECT;
+        out->object = object;
+    }
+    return result;
+}
+
+
+/* [GC:] EN: Reuse the cell's traced root view or create it on the first read.
+ * RU: Переиспользовать корневое представление ячейки или создать при первом чтении. */
+FVM_Result root_view(FVM_Context *context, FVM_NamedCell &cell, FVM_Value *out)
+{
+    if (cell.holder->resource_result_valid)
+    {
+        *out = cell.holder->resource_result;
+        return FVM_OK;
+    }
+    FVM_Result result = create_view(context, cell, NULL, fvm_detail::string(), out);
+    if (result == FVM_OK)
+    {
+        cell.holder->resource_result = *out;
         cell.holder->resource_result_valid = true;
-        *out = stored;
     }
     return result;
 }
@@ -315,9 +347,9 @@ FVM_Result fvm_named_cell_value(FVM_Context *context, FVM_NamedCell &cell, bool 
     free(frame);
     if (status == FVM_OK)
     {
-        if (live && plain_container(value))
+        if (live && fvm_named_plain_container(value))
         {
-            return view(context, cell, out);
+            return root_view(context, cell, out);
         }
         *out = value;
     }
@@ -326,8 +358,37 @@ FVM_Result fvm_named_cell_value(FVM_Context *context, FVM_NamedCell &cell, bool 
 
 
 /* [GC:] EN/RU: See session_named_members.hpp. / См. session_named_members.hpp. */
-const FVM_NamedCell *fvm_named_member_cell(const FVM_Value &value)
+FVM_Result fvm_named_member_frame(FVM_Context *context, const FVM_NamedRoute &route,
+    const FVM_Value &value, unsigned char **bytes, size_t *size)
 {
-    return value.type == FVM_VALUE_OBJECT && value.object->resource_kind == FVM_RESOURCE_STYXRPC_CELL_VIEW ?
-        static_cast<const FVM_NamedCell *>(value.object->resource) : NULL;
+    const MemberView *view = member_view(value);
+    if (!view)
+    {
+        return FVM_NOT_FOUND;
+    }
+    if (!view->parent)
+    {
+        return fvm_named_cell_frame(context, view->cell, bytes, size);
+    }
+    fvm_detail::vector<FVM_Value> sample(1);
+    fvm_value_undefined(&sample[0]);
+    FVM_ValueVectorRootScope keep(context, sample);
+    const FVM_Result status = sample_path(context, *view, &sample[0]);
+    return status == FVM_OK ? fvm_named_encode(context, route, &sample[0], bytes, size) : status;
+}
+
+
+/* EN/RU: See session_named_members.hpp. / См. session_named_members.hpp. */
+FVM_NamedCell *fvm_named_member_cell(const FVM_Value &value)
+{
+    const MemberView *view = member_view(value);
+    return view ? &view->cell : NULL;
+}
+
+
+/* EN/RU: See session_named_members.hpp. / См. session_named_members.hpp. */
+FVM_Result fvm_named_member_select(FVM_Context *context, const FVM_Value &value, FVM_Value *out)
+{
+    const MemberView *view = member_view(value);
+    return view ? project(context, *view, out) : FVM_INVALID_ARGUMENT;
 }

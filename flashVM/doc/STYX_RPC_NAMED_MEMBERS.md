@@ -61,8 +61,8 @@ ordinary `port.send(q)` sends the complete current graph by value.
 The returned member view keeps its cell lease until it becomes unreachable.
 It addresses the named cell through the original published variable or a
 received binding. Another variable holding the original Array before its
-publication can still hold that earlier local object. Plain values nested
-inside the cell are read as copies. This profile exposes direct data access.
+publication can still hold that earlier local object. Plain Arrays and Objects support [live paths](STYX_RPC_NAMED_PATHS.md)
+through the nested own data. This profile exposes data access.
 Array methods, deletion, enumeration, writing `length` and installing new
 live references inside the view are outside the profile. An Array with
 custom members or an Object with custom accessors retains snapshot behavior

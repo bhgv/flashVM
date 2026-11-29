@@ -29,7 +29,22 @@ FVM_Result fvm_named_cell_frame(FVM_Context *context, const FVM_NamedCell &cell,
 FVM_Result fvm_named_cell_value(FVM_Context *context, FVM_NamedCell &cell, bool live, FVM_Value *out);
 
 
-/* [GC:] EN: Return the borrowed cell behind a member view, or NULL for ordinary values.
- * RU: Вернуть заимствованную ячейку представления членов или NULL для обычных значений. */
-const FVM_NamedCell *fvm_named_member_cell(const FVM_Value &value);
+/* [ASINC] [GC:] EN: Encode the current subtree of a member view as a copied
+ * value. Use route to encode and return bytes for free. FVM_NOT_FOUND means value
+ * is ordinary. The root view can reuse the already encoded cell frame.
+ * RU: Закодировать текущее поддерево представления по значению. Для кодирования
+ * использовать route. Буфер bytes освобождается через free. FVM_NOT_FOUND
+ * означает обычное значение. Для корня можно взять готовый кадр ячейки. */
+FVM_Result fvm_named_member_frame(FVM_Context *context, const FVM_NamedRoute &route,
+    const FVM_Value &value, unsigned char **bytes, size_t *size);
+
+
+/* EN: Borrow value's cell, or return NULL for ordinary values.
+ * RU: Заимствовать ячейку value либо вернуть NULL для обычного значения. */
+FVM_NamedCell *fvm_named_member_cell(const FVM_Value &value);
+
+
+/* EN: Resolve a known view path from a detached root already in out.
+ * RU: Выбрать путь известного представления из независимого корня в out. */
+FVM_Result fvm_named_member_select(FVM_Context *context, const FVM_Value &view, FVM_Value *out);
 #endif

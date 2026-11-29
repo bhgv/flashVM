@@ -49,7 +49,7 @@ A read followed by a write uses two operations.
 
 [VFS named channels](STYX_RPC_NAMED_SEND.md) also publish fresh writable
 slots on the StyxRPC session. A slot may hold a scalar or a serializable
-graph. Plain Arrays and Objects support [direct live members](STYX_RPC_NAMED_MEMBERS.md).
+graph. Plain Arrays and Objects support [live member paths](STYX_RPC_NAMED_PATHS.md).
 Other graphs read as snapshots. Assignment through a bound field replaces the whole cell.
 Existing Array elements and Object properties are supported. In an Array,
 `1` and `"1"` identify the same element. In a native table, these are

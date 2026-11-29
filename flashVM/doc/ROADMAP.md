@@ -1,5 +1,25 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1834 — nested paths in shared cells
+
+AS2 View lowers chained member assignments with one evaluation of each key.
+FlashVM retains live paths into ordinary shared Arrays and Objects. It
+commits changes under the cell's revision. Assignment within a cell can
+preserve graph aliases and cycles. Assignment between cells copies the
+selected subtree. A by-value graph captures each source cell once.
+The paired Limbo test uses the same existing wire contract to read and
+change nested data. Native Limbo ADT projections and Array methods remain open.
+
+AS2 View понижает цепочки присваиваний с однократным вычислением ключей.
+FlashVM удерживает живые пути в обычных общих Array и Object. Изменения
+подтверждаются по ревизии ячейки. Присваивание внутри ячейки может
+сохранить общие рёбра и циклы, а между ячейками копирует поддерево.
+При передаче графа по значению каждая ячейка читается один раз.
+Парный тест Limbo читает и меняет вложенные данные по существующему
+протоколу. Проекции нативных ADT Limbo и методы Array остаются открытыми.
+
+[AS and Limbo](STYX_RPC_NAMED_PATHS.md) · [Примеры](STYX_RPC_NAMED_PATHS.ru.md)
+
 ## v0.1833 — direct members of a shared named cell
 
 A shared data Array supports indexed access, length reads and sparse growth.

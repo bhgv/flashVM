@@ -4,6 +4,7 @@
  */
 #include "session_named_snapshot.hpp"
 #include "session_named_refs.hpp"
+#include "session_named_members.hpp"
 #include "../capi/graph_slot_reader.hpp"
 #include "../capi/table_index_binding.hpp"
 #include "../capi/variable_refs.hpp"
@@ -127,6 +128,57 @@ bool same_sample(const SampleKey &left, const SampleKey &right)
 }
 
 
+/* EN: Return the cached root of this exact live cell in out, if sampled.
+ * RU: Выдать сохранённый корень точной общей ячейки в out, если он прочитан. */
+bool cached(const Samples &cache, const SampleKey &key, FVM_Value *out)
+{
+    for (size_t i = 0; i < cache.keys.size(); ++i)
+    {
+        if (same_sample(key, cache.keys[i]))
+        {
+            *out = cache.data[i];
+            return true;
+        }
+    }
+    return false;
+}
+
+
+/* [GC:] EN: Retain one sampled root and its borrowed key until graph capture ends.
+ * RU: Удержать корень снимка и его заимствованный ключ до конца записи графа. */
+void remember(Samples &cache, const SampleKey &key, const FVM_Value &root)
+{
+    cache.keys.push_back(key);
+    cache.data.push_back(root);
+}
+
+
+/* [ASINC] [GC:] EN: Substitute an embedded view from the same cached cell
+ * sample as any other path or slot to that cell in this message.
+ * RU: Подставить вложенное представление из того же снимка ячейки, что и
+ * остальные пути и привязки к ней в этом сообщении. */
+FVM_Result read_value(FVM_Context *context, const FVM_Value &value, void *state, FVM_Value *out)
+{
+    FVM_NamedCell *cell = fvm_named_member_cell(value);
+    if (!cell)
+    {
+        return FVM_NOT_FOUND;
+    }
+    Samples &cache = *static_cast<Samples *>(state);
+    const SampleKey key = {cell->route.client, cell->token};
+    if (!cached(cache, key, out))
+    {
+        const FVM_Result status = fvm_named_cell_value(context, *cell, false, out);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        remember(cache, key, *out);
+    }
+    return fvm_named_member_select(context, value, out);
+}
+
+
 /* [ASINC] [GC:] EN: Read only one of the SDK's own getters. Cache the decoded value
  * so several aliases capture a single identity. No script dispatch occurs.
  * RU: Прочитать только собственный getter SDK. Сохранить декодированное значение
@@ -142,21 +194,16 @@ FVM_Result sample(FVM_Context *context, const SelectedSlot &slot, Samples &cache
         return FVM_NOT_FOUND;
     }
     key.issuer = key.token ? static_cast<const void *>(issuer) : entry.userdata;
-    for (size_t i = 0; i < cache.keys.size(); ++i)
+    if (cached(cache, key, out))
     {
-        if (same_sample(key, cache.keys[i]))
-        {
-            *out = cache.data[i];
-            return FVM_OK;
-        }
+        return FVM_OK;
     }
     FVM_Value value;
     FVM_Result status = key.token ? fvm_named_cell_copied(context, entry, &value) :
         entry.getter(context, slot.owner, 0, NULL, &value, entry.userdata);
     if (status == FVM_OK)
     {
-        cache.keys.push_back(key);
-        cache.data.push_back(value);
+        remember(cache, key, value);
         *out = value;
     }
     return status;
@@ -201,6 +248,6 @@ FVM_Result fvm_named_snapshot(FVM_Context *context, const FVM_Value *value, unsi
     }
     Samples samples;
     FVM_ValueVectorRootScope roots(context, samples.data);
-    const FVM_GraphSlotReader reader = {read_slot, &samples};
+    const FVM_GraphSlotReader reader = {read_slot, read_value, &samples};
     return fvm_serialize_graph_slots(context, value, data, size, &reader);
 }

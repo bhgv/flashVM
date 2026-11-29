@@ -56,7 +56,11 @@ worker-local `Math` and the paired player's [`vfs` and `os`](../../../flashVM/do
 Owner captures, `ref`, block and expression forms are rejected.
 See [the task contract](../../../flashVM/doc/ASINC_TASK.md).
 
-Early returns, standalone call statements, chained member expressions, other loop forms
+In `object.items[index].name = expression;`, the owner and keys are
+evaluated left to right before the right-hand side. See the
+[shared cell example](../../../flashVM/doc/STYX_RPC_NAMED_PATHS.md).
+
+Early returns, standalone call statements, other loop forms
 and classes remain outside the profile. The shared syntax frontend
 can recognize more than this profile; unsupported lowering fails explicitly.
 Bounds: source 16 KiB, names 253 bytes, spelled string contents 255 bytes,

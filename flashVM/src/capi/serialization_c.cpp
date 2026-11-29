@@ -396,7 +396,7 @@ Graph capture(FVM_Context *c, const FVM_Value &value, const FVM_GraphSlotReader 
     Graph graph;
     fvm_detail::vector<FVM_Object *> seen;
     size_t entries = 0, budget = 32;
-    graph.value = capture_value(c, value, seen, budget);
+    graph.value = capture_data(c, value, reader, seen, budget);
     for (size_t i = 0; i < seen.size(); ++i)
     {
         FVM_Object *src = seen[i];
@@ -606,13 +606,13 @@ Graph capture(FVM_Context *c, const FVM_Value &value, const FVM_GraphSlotReader 
              p != src->properties.end();
              ++p)
         {
-            dst.properties[p->first] = capture_value(c, p->second, seen, budget);
+            dst.properties[p->first] = capture_data(c, p->second, reader, seen, budget);
         }
         for (fvm_detail::map<unsigned long, FVM_Value>::iterator p = src->indexed.begin(); p != src->indexed.end(); ++p)
         {
             require(p->first <= 0xffffffffUL, FVM_UNSUPPORTED);
             FVM_Value value = project_index(c, p->second, reader);
-            dst.indexed[p->first] = capture_value(c, value, seen, budget);
+            dst.indexed[p->first] = capture_data(c, value, reader, seen, budget);
         }
         for (fvm_detail::map<fvm_detail::string, FVM_NativeEntry>::iterator p = src->methods.begin();
              p != src->methods.end();

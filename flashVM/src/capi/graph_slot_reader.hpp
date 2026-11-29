@@ -19,9 +19,17 @@ typedef FVM_Result (*FVM_GraphSlotRead)(FVM_Context *, FVM_Object *,
     const FVM_AccessorEntry &, void *, FVM_Value *);
 
 
+/* [GC:] EN: Optionally substitute a copied value for a borrowed data entry.
+ * Same ownership and status policy as FVM_GraphSlotRead.
+ * RU: При необходимости заменить заимствованные данные копией. Правила
+ * владения и результатов такие же, как у FVM_GraphSlotRead. */
+typedef FVM_Result (*FVM_GraphValueRead)(FVM_Context *, const FVM_Value &, void *, FVM_Value *);
+
+
 struct FVM_GraphSlotReader
 {
     FVM_GraphSlotRead read; /* Optional projection called under the native GC barrier. */
+    FVM_GraphValueRead value; /* Optional substitution before recording graph identities. */
     void *state;           /* Borrowed reader state valid until serialization finishes. */
 };
 

@@ -114,11 +114,18 @@ PRODUCTIONS
         [ "var"                                                         (. local = 1; .)
         ] ident                                                         (. emit_target(local); .)
         [
-            "." ident                                                   (. emit_property(); kind = AS2_TARGET_NAMED; .)
-            | "["                                                       (. emit_owner(); kind = AS2_TARGET_KEY; .)
-                Expression "]"
+            (. emit_owner(); .)
+            AssignmentKey<&kind>
+            { (. emit_target_member(kind); .) AssignmentKey<&kind> }
         ]
         "=" Expression ";"                                              (. emit_assign(kind); .)
+    .
+
+    /* EN: Save the last name or evaluated key in kind for the next suffix or store.
+     * RU: Сохранить последнее имя или вычисленный ключ в kind для следующего члена или записи. */
+    AssignmentKey<int *kind> =
+        "." ident                                                       (. emit_property(); *kind = AS2_TARGET_NAMED; .)
+        | "[" Expression "]"                                            (. *kind = AS2_TARGET_KEY; .)
     .
 
     /* EN: Evaluate all operands in order. Lower cons right-to-left after the last sum.

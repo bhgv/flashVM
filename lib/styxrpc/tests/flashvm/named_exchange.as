@@ -130,5 +130,6 @@ function namedExchange() {
     var publishedSnapshot = port.send(ref model);
     var referenceProof = _root.checkRefBindings(port);
     var membersProof = _root.checkNamedMembers(port);
+    var nestedProof = _root.checkNamedNested(port); // Exercise nested members before closing the port.
     var retired = port.delete();
 }

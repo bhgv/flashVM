@@ -102,12 +102,11 @@ void emit_owner(void)
 }
 
 
-/* EN: Capture the literal LHS member key following a dot and evaluate its owner.
- * RU: Сохранить имя поля левой части после точки и вычислить его владельца. */
+/* EN: Capture the literal LHS member key. Its owner was already evaluated.
+ * RU: Сохранить имя поля левой части. Владелец уже вычислен. */
 void emit_property(void)
 {
     name(property);
-    emit_owner();
 }
 
 
@@ -210,6 +209,26 @@ void emit_named_read(const char *key)
 {
     key_literal(key);
     emit_member_read();
+}
+
+
+/* EN: Read the preceding member with its captured kind. Use the result as owner.
+ * RU: Прочитать предыдущий член согласно kind. Результат становится владельцем. */
+void emit_target_member(int kind)
+{
+    if (kind == AS2_TARGET_KEY)
+    {
+        int key = pop();
+        push(owner);
+        push(key);
+        emit_member_read();
+    }
+    else
+    {
+        push(owner);
+        emit_named_read(property);
+    }
+    owner = pop();
 }
 
 

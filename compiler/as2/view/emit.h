@@ -40,8 +40,12 @@ void emit_while_test(int label);
 void emit_while_end(int label);
 /* Capture current ASCII target token; no runtime global is read for a simple assignment. */
 void emit_target(int local);
-/* Capture member name and emit a FIR read of the LHS owner before its RHS. */
+/* EN/RU: Save the literal target key. / Сохранить буквальный ключ цели. */
 void emit_property(void);
+
+/* EN: Resolve the preceding member before reading the next key.
+ * RU: Разрешить предыдущий член до вычисления следующего ключа. */
+void emit_target_member(int kind);
 /* EN: Capture the LHS owner before parsing a computed key.
  * RU: Захватить владельца левой части до разбора вычисляемого ключа. */
 void emit_owner(void);

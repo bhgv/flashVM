@@ -77,10 +77,10 @@ FVM_Result unpack_text(FVM_Context *context, const unsigned char *payload, size_
 FVM_Result fvm_named_encode(FVM_Context *context, const FVM_NamedRoute &route,
     const FVM_Value *value, unsigned char **bytes, size_t *size)
 {
-    const FVM_NamedCell *cell = fvm_named_member_cell(*value);
-    if (cell)
+    FVM_Result projected = fvm_named_member_frame(context, route, *value, bytes, size);
+    if (projected != FVM_NOT_FOUND)
     {
-        return fvm_named_cell_frame(context, *cell, bytes, size);
+        return projected;
     }
     unsigned char wire[STYXRPC_NAMED_NUMBER_BYTES];
     if (fvm_is_variable_ref(value))
