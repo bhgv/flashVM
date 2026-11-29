@@ -86,8 +86,7 @@ FVM_Result fvm_named_encode(FVM_Context *context, const FVM_NamedRoute &route,
     unsigned char wire[STYXRPC_NAMED_NUMBER_BYTES];
     if (fvm_is_variable_ref(value))
     {
-        FVM_Result path = fvm_named_member_ref_frame(context, route,
-            value->object->resource_result.object, value->object->resource_path, bytes, size);
+        FVM_Result path = fvm_named_member_ref_frame(context, route, *value->object, bytes, size);
         if (path != FVM_NOT_FOUND)
         {
             return path;

@@ -32,7 +32,7 @@ extern "C" FVM_Result fvm_exec_member(FVM_Context *c,
         FVM_Value result;
         fvm_value_undefined(&result);
         FVM_Result status;
-        if (fvm_avm1_raw_table_key(c, owner, member))
+        if (fvm_avm1_raw_table_key(c, owner, member) || fvm_avm1_cell_index(owner, member))
         {
             if (write)
             {

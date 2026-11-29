@@ -1,6 +1,6 @@
 # Доступ к общей ячейке как к таблице в Limbo
 
-[English](STYX-NAMED-TABLE.md) · [Именованные значения](STYX-NAMED-VALUES.ru.md) · [Пути AS и Limbo](../../flashVM/doc/STYX_RPC_NAMED_PATH_REFS.ru.md)
+[English](STYX-NAMED-TABLE.md) · [Именованные значения](STYX-NAMED-VALUES.ru.md) · [Пути AS и Limbo](../../flashVM/doc/STYX_RPC_NAMED_PATH_REFS.ru.md) · [Целые гибридные таблицы в AS](../../flashVM/doc/STYX_RPC_NAMED_MEMBERS.ru.md)
 
 `Styxnamed->Table` даёт доступ к общему графу, чьи поля известны во время
 выполнения. Хостовый компилятор Limbo понимает `cell.items` как выбор

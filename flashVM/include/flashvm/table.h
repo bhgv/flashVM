@@ -17,16 +17,16 @@ extern "C"
        slots retain direct table-metatable fallback. Primitive metadata uses value APIs. */
 
 
-/* EN: Store value at key on object. A private reference binds a free native slot,
- * and later writes update its target. A live remote write can block or fail.
- * RU: Записать значение по key в object. Внутренняя ссылка привязывает свободный
- * числовой слот. Последующие записи идут в источник и могут ждать ответа или отказать. */
+/* EN: Store value at key. A reference can bind a free native slot.
+ * Writes through a shared cell view may block and commit at the sampled revision.
+ * RU: Записать значение по key. Ссылка может привязать свободный нативный слот.
+ * Запись через представление ячейки может ждать ответа и проверяет ревизию. */
 FVM_API FVM_Result fvm_table_set_index(FVM_Context *, FVM_Object *, unsigned long,
                                        const FVM_Value *);
 
 
-/* EN: Return the current numeric entry at key. A live binding can wait for its peer.
- * RU: Прочитать текущую числовую запись по key. Живая привязка может ждать ответа участника. */
+/* EN: Read numeric key. A shared cell view may wait for the current graph.
+ * RU: Прочитать числовой key. Представление может ждать текущего общего графа. */
 FVM_API FVM_Result fvm_table_get_index(FVM_Context *, FVM_Object *, unsigned long, FVM_Value *);
 
 

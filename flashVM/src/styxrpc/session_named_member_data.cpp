@@ -44,9 +44,59 @@ bool object_data(const FVM_Object &object)
 }
 
 
-/* EN: Accept ordinary own Object data and undecorated Array storage.
- * RU: Принимать обычные собственные данные Object и хранилище Array без расширений. */
-bool fvm_named_plain_container(const FVM_Value &value, bool hybrid)
+/* EN/RU: See session_named_member_data.hpp. / См. session_named_member_data.hpp. */
+bool fvm_named_member_key(const FVM_Value &value, FVM_NamedMemberKey &key)
+{
+    if (value.type == FVM_VALUE_STRING)
+    {
+        key.kind = STYXRPC_CELL_PATH_NAME;
+        key.index = 0;
+        key.name = fvm_detail::string(value.string, fvm_value_string_size(&value));
+        return true;
+    }
+    uint64_t index;
+    if (!fvm_styxrpc_number(&value, STYXRPC_CELL_PATH_INDEX_MAX, &index))
+    {
+        return false;
+    }
+    key.kind = STYXRPC_CELL_PATH_INDEX;
+    key.index = static_cast<uint32_t>(index);
+    key.name = fvm_detail::string();
+    return true;
+}
+
+
+/* EN/RU: See session_named_member_data.hpp. / См. session_named_member_data.hpp. */
+FVM_NamedMemberKey fvm_named_member_ref_key(const FVM_Object &ref)
+{
+    FVM_NamedMemberKey key;
+    const unsigned long *index = fvm_variable_ref_index(&ref);
+    if (index)
+    {
+        key.kind = STYXRPC_CELL_PATH_INDEX;
+        key.index = static_cast<uint32_t>(*index);
+    }
+    else
+    {
+        key.kind = STYXRPC_CELL_PATH_NAME;
+        key.name = ref.resource_path;
+    }
+    return key;
+}
+
+
+/* EN/RU: See session_named_member_data.hpp. / См. session_named_member_data.hpp. */
+StyxRpcCellPathKey fvm_named_member_wire_key(const FVM_NamedMemberKey &key)
+{
+    const StyxRpcCellPathKey wire = {key.kind, key.index,
+        {reinterpret_cast<const unsigned char *>(key.name.data()), key.name.size()}};
+    return wire;
+}
+
+
+/* EN: Accept ordinary own Object, Array and hybrid table data.
+ * RU: Принимать обычные собственные данные Object, Array и гибридной таблицы. */
+bool fvm_named_plain_container(const FVM_Value &value)
 {
     if (value.type != FVM_VALUE_OBJECT)
     {
@@ -61,7 +111,7 @@ bool fvm_named_plain_container(const FVM_Value &value, bool hybrid)
     {
         return object_data(*object);
     }
-    if (hybrid && object->resource_kind == FVM_RESOURCE_PLAIN_OBJECT)
+    if (object->resource_kind == FVM_RESOURCE_PLAIN_OBJECT)
     {
         return object->accessors.empty() && object->attributes.empty();
     }

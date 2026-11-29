@@ -12,9 +12,9 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки: **0.1837**. [English](README.md).
+Версия разработки: **0.1838**. [English](README.md).
 
-[v0.1837](disVM/runtime/STYX-NAMED-TABLE.ru.md) передаёт живые пути Limbo с типами ключей.
+[v0.1838](flashVM/doc/STYX_RPC_NAMED_MEMBERS.ru.md) даёт ActionScript живой доступ к гибридным таблицам с отдельными числовыми и строковыми ключами.
 
 [v0.1829](flashVM/doc/AS_CHANNEL_OPTIONS.ru.md) объединяет операции каналов в `send()` и `recv()` с флагом `channel.NOWAIT`.
 

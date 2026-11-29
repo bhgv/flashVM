@@ -163,7 +163,7 @@ def main():
         client = compile_image(args, directory, tests / (name + "_pair.b"), name + ".dis")
         companions = {
             "named": ("named_exchange.as", "named_ref_bindings.as", "named_members.as", "named_nested_members.as",
-                      "named_path_refs.as", "named_typed_paths.as"),
+                      "named_path_refs.as", "named_typed_paths.as", "named_hybrid_view.as"),
             "execute": ("execute_apply.as", "execute_refuse.as"),
             "positioned": ("positioned_transfer.as",),
             "withdraw": ("withdraw_original.as", "withdraw_replacement.as"),
@@ -208,7 +208,7 @@ def main():
                                                                   "cancel-channel-setup") else ()), "--",
                                 "--native-spawn", mode, client.name],
             f"PASS native {name} RPC paired VMs",
-            tcp=args.tcp, timeout=30 if name == "live-dis" else 15,
+            tcp=args.tcp, timeout=30 if name in ("live-dis", "named") else 15,
         )
         if name == "asinc-vfs" and ((directory / "tools/result").read_bytes() != b"0" or
                                     (directory / "task-temp").exists()):

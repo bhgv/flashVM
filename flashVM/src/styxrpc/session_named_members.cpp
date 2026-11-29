@@ -79,7 +79,7 @@ FVM_Result project(FVM_Context *context, const MemberView &view, FVM_Value *out)
     }
     while (count)
     {
-        if (!fvm_named_plain_container(*out, true))
+        if (!fvm_named_plain_container(*out))
         {
             return fvm_styxrpc_managed_fail(context, "shared member path no longer selects a container");
         }
@@ -114,36 +114,30 @@ FVM_Result create_view(FVM_Context *context, FVM_NamedCell &cell, FVM_Object *pa
 FVM_Result get_member(FVM_Context *context, FVM_Object *, unsigned argc,
     const FVM_Value *args, FVM_Value *out, void *state)
 {
-    if (argc != 3 || args[2].type != FVM_VALUE_STRING)
+    if (argc != 3)
     {
         return FVM_INVALID_ARGUMENT;
     }
     const MemberView &view = *static_cast<MemberView *>(state);
-    FVM_Value value;
-    FVM_Result status = sample_path(context, view, &value);
-    if (status != FVM_OK)
+    FVM_NamedMemberKey supplied;
+    if (!view.bound && !fvm_named_member_key(args[2], supplied))
     {
-        return status;
+        return FVM_INVALID_ARGUMENT;
     }
-    if (view.bound)
+    const FVM_NamedMemberKey &key = view.bound ? view.key : supplied;
+    FVM_Result status = sample_path(context, view, out);
+    if (status == FVM_OK && !view.bound)
     {
-        if (fvm_named_plain_container(value))
+        if (!fvm_named_plain_container(*out))
         {
-            return create_view(context, view.cell, view.parent->object, view.key, false, out);
+            return fvm_styxrpc_managed_fail(context, "shared member path no longer selects a container");
         }
-        *out = value;
-        return FVM_OK;
+        status = fvm_named_read_member(context, out->object, key, out);
     }
-    if (!fvm_named_plain_container(value))
-    {
-        return fvm_styxrpc_managed_fail(context, "shared member path no longer selects a container");
-    }
-    FVM_NamedMemberKey key;
-    key.name = fvm_detail::string(args[2].string, fvm_value_string_size(args + 2));
-    status = fvm_named_read_member(context, value.object, key, out);
     if (status == FVM_OK && fvm_named_plain_container(*out))
     {
-        return create_view(context, view.cell, view.object, key, false, out);
+        FVM_Object *parent = view.bound ? view.parent->object : view.object;
+        return create_view(context, view.cell, parent, key, false, out);
     }
     return status;
 }
@@ -163,11 +157,17 @@ bool same_cell(const FVM_NamedCell &left, const FVM_NamedCell &right)
  * только подтверждённый конфликт. При успехе выдать undefined. */
 FVM_Result set_member(FVM_Context *context, FVM_Object *, unsigned argc, const FVM_Value *args, FVM_Value *out, void *state)
 {
-    if (argc != 4 || args[2].type != FVM_VALUE_STRING)
+    if (argc != 4)
     {
         return FVM_INVALID_ARGUMENT;
     }
     const MemberView &owner = *static_cast<MemberView *>(state);
+    FVM_NamedMemberKey supplied;
+    if (!owner.bound && !fvm_named_member_key(args[2], supplied))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const FVM_NamedMemberKey &key = owner.bound ? owner.key : supplied;
     const MemberView &view = owner.bound ? *owner.parent : owner;
     FVM_NamedCell &cell = view.cell;
     const MemberView *source = member_view(args[3]);
@@ -186,12 +186,6 @@ FVM_Result set_member(FVM_Context *context, FVM_Object *, unsigned argc, const F
     FVM_Worker *worker = NULL;
     fvm_worker_current(context, &worker);
     StyxRpcNamedStop stop = worker ? fvm_styxrpc_worker_stopped : NULL;
-    FVM_NamedMemberKey key = owner.key;
-    if (!owner.bound)
-    {
-        key.kind = STYXRPC_CELL_PATH_LEGACY;
-        key.name = fvm_detail::string(args[2].string, fvm_value_string_size(args + 2));
-    }
     for (unsigned i = 0; i < FVM_NAMED_EDIT_ATTEMPTS; ++i)
     {
         uint64_t revision;
@@ -218,7 +212,7 @@ FVM_Result set_member(FVM_Context *context, FVM_Object *, unsigned argc, const F
         {
             return status;
         }
-        if (!fvm_named_plain_container(target, owner.bound))
+        if (!fvm_named_plain_container(target))
         {
             return fvm_styxrpc_managed_fail(context, "shared member path no longer selects a container");
         }
@@ -412,10 +406,9 @@ FVM_Result fvm_named_member_select(FVM_Context *context, const FVM_Value &value,
 
 
 /* EN/RU: See session_named_members.hpp. / См. session_named_members.hpp. */
-FVM_Result fvm_named_member_ref_select(FVM_Context *context, const FVM_Value &owner,
-    const fvm_detail::string &name, FVM_Value *value)
+FVM_Result fvm_named_member_ref_select(FVM_Context *context, const FVM_Object &ref, FVM_Value *value)
 {
-    const MemberView *view = member_view(owner);
+    const MemberView *view = member_view(ref.resource_result);
     if (view->bound)
     {
         return FVM_OK; /* The sampler already selected this exact path. */
@@ -424,9 +417,7 @@ FVM_Result fvm_named_member_ref_select(FVM_Context *context, const FVM_Value &ow
     {
         return FVM_UNSUPPORTED;
     }
-    FVM_NamedMemberKey key;
-    key.name = name;
-    return fvm_named_read_member(context, value->object, key, value);
+    return fvm_named_read_member(context, value->object, fvm_named_member_ref_key(ref), value);
 }
 
 
@@ -469,31 +460,28 @@ FVM_Result fvm_named_member_ref_bind(FVM_Context *context, FVM_NamedCell &cell,
 
 /* [GC:] EN/RU: See session_named_members.hpp. / См. session_named_members.hpp. */
 FVM_Result fvm_named_member_ref_frame(FVM_Context *context, const FVM_NamedRoute &route,
-    FVM_Object *owner, const fvm_detail::string &key, unsigned char **frame, size_t *size)
+    const FVM_Object &ref, unsigned char **frame, size_t *size)
 {
-    if (owner->resource_kind != FVM_RESOURCE_STYXRPC_CELL_VIEW)
+    const MemberView *view = member_view(ref.resource_result);
+    if (!view)
     {
         return FVM_NOT_FOUND;
     }
-    const MemberView *view = static_cast<const MemberView *>(owner->resource);
     size_t count = view->depth + !view->bound;
     if (count > STYXRPC_CELL_PATH_KEYS || view->cell.route.client != route.client)
     {
         return fvm_styxrpc_managed_fail(context, "shared reference path too deep or on another session");
     }
     StyxRpcCellPathKey keys[STYXRPC_CELL_PATH_KEYS];
+    FVM_NamedMemberKey terminal;
     if (!view->bound)
     {
-        const StyxRpcCellPathKey terminal = {
-            STYXRPC_CELL_PATH_LEGACY, 0, {reinterpret_cast<const unsigned char *>(key.data()), key.size()}};
-        keys[count - 1] = terminal;
+        terminal = fvm_named_member_ref_key(ref);
+        keys[count - 1] = fvm_named_member_wire_key(terminal);
     }
     for (const MemberView *node = view; node->parent; node = node->parent)
     {
-        const FVM_NamedMemberKey &part = node->key;
-        const StyxRpcCellPathKey edge = {part.kind, part.index,
-            {reinterpret_cast<const unsigned char *>(part.name.data()), part.name.size()}};
-        keys[node->depth - 1] = edge;
+        keys[node->depth - 1] = fvm_named_member_wire_key(node->key);
     }
     return fvm_named_path_frame(view->cell.token, keys, count, frame, size);
 }

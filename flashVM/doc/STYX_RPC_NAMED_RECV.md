@@ -23,7 +23,7 @@ issued by this session attaches a new lease and returns a transparent
 reference. Reading a bound name accesses the cell. Assigning to the name replaces its local binding. A write through a field bound to the reference accesses the shared cell.
 Its lease can remain live after the channel participant closes.
 
-A whole plain shared Array or Object supports [live member access](STYX_RPC_NAMED_MEMBERS.md).
+A whole shared Array, Object or hybrid table supports [live member access](STYX_RPC_NAMED_MEMBERS.md).
 
 A mixed vector decodes to an [Array with live slots](STYX_RPC_NAMED_VECTOR.md).
 

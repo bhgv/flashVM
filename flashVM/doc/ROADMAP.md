@@ -1,5 +1,23 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1838 — live hybrid tables in ActionScript
+
+ActionScript reads, writes and captures members of shared hybrid tables.
+A Number selects a numeric slot, and a String selects a named field. A
+saved view tracks the current root. Both VMs can publish a whole table
+and update it on the same StyxRPC session. By-value sends copy the graph
+and preserve its cycles. This uses the existing typed path records.
+Native Limbo ADT leases remain open.
+
+ActionScript читает, записывает и захватывает по `ref` члены общей
+гибридной таблицы. Number выбирает числовой индекс, String — именованное
+поле. Сохранённое представление обращается к текущему корню. Обе ВМ могут
+опубликовать таблицу целиком и менять её в одной сессии StyxRPC. Передача
+по значению копирует граф с его циклами. Для путей используется действующий
+формат с типами ключей. Аренды нативных ADT Limbo остаются открыты.
+
+[AS guide](STYX_RPC_NAMED_MEMBERS.md) · [Руководство](STYX_RPC_NAMED_MEMBERS.ru.md) · [Paired example](../../lib/styxrpc/tests/flashvm/NAMED_HYBRID_VIEW.md)
+
 ## v0.1837 — typed live paths across Limbo and FlashVM
 
 Hosted Limbo captures a Table path with `ref`. Named transport carries

@@ -38,7 +38,7 @@ into an object field to assign to the shared cell. `port.send(ref [1, 2, 3])`
 publishes a private literal cell.
 
 Cells hold the same scalars and serializable object graphs as value messages.
-Plain Arrays and Objects support [direct live members](STYX_RPC_NAMED_MEMBERS.md).
+Plain Arrays, Objects and hybrid tables support [direct live members](STYX_RPC_NAMED_MEMBERS.md).
 Other supported graphs materialize a local snapshot. To publish an edited
 snapshot, assign it through a field bound to the cell. To share a single field
 of a local object, send it with `port.send(ref model.count)` or pass a computed

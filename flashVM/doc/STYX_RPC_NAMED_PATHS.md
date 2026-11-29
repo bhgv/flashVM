@@ -1,9 +1,9 @@
-# Nested members of shared Arrays and Objects
+# Nested members of shared Arrays, Objects and hybrid tables
 
 [Русский](STYX_RPC_NAMED_PATHS.ru.md) · [Direct members](STYX_RPC_NAMED_MEMBERS.md) · [AS2 View](../../compiler/as2/view/README.md) · [Implementation](../src/styxrpc/session_named_members.cpp)
 
-A named StyxRPC reference points to a shared cell. Reading a plain Array or
-Object inside it gives a live view identified by the path of own members from
+A named StyxRPC reference points to a shared cell. Reading a plain Array,
+Object or hybrid table inside it gives a live view identified by the path of own members from
 the cell root. A write traverses that path in the latest version of the graph,
 edits the selected node and commits the graph using the cell's revision.
 

@@ -1,6 +1,6 @@
 # Index a shared cell as a table in Limbo
 
-[Русский](STYX-NAMED-TABLE.ru.md) · [Named values](STYX-NAMED-VALUES.md) · [AS and Limbo paths](../../flashVM/doc/STYX_RPC_NAMED_PATH_REFS.md)
+[Русский](STYX-NAMED-TABLE.ru.md) · [Named values](STYX-NAMED-VALUES.md) · [AS and Limbo paths](../../flashVM/doc/STYX_RPC_NAMED_PATH_REFS.md) · [Whole hybrid tables in AS](../../flashVM/doc/STYX_RPC_NAMED_MEMBERS.md)
 
 Use `Styxnamed->Table` to read and write a shared data graph whose fields
 are known at runtime. The hosted Limbo compiler resolves `cell.items`

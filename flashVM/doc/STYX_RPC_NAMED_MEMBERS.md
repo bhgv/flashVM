@@ -1,9 +1,9 @@
-# Direct members of shared Arrays and Objects
+# Direct members of shared Arrays, Objects and hybrid tables
 
 [Русский](STYX_RPC_NAMED_MEMBERS.ru.md) · [send](STYX_RPC_NAMED_SEND.md) · [recv](STYX_RPC_NAMED_RECV.md) · [Implementation](../src/styxrpc/session_named_members.cpp)
 
 Use a [named StyxRPC channel](STYX_RPC_NAMED_CHANNEL.md) to share an entire
-ordinary Array or Object. The variable supplied with `ref` and the variable
+ordinary Array, Object or hybrid table. The variable supplied with `ref` and the variable
 that receives the reference both read the current data. Writing a direct
 member updates the same cell. Its contents live in the issuing StyxRPC
 registry while any participant holds a lease.
@@ -51,22 +51,50 @@ var sent = port.send(ref model);
 The other participant can use `var q = port.recv(); q.name = "done";`. An
 ordinary `port.send(q)` sends the complete current graph by value.
 
+## Hybrid tables
+
+A hybrid table has separate numeric slots and named fields. The sender can
+publish a native table populated in ActionScript or a [portable graph from Limbo](../../disVM/runtime/STYX-NAMED-TABLE.md).
+In this example the peer sends a reference to a hybrid table with both
+kinds of key.
+
+```actionscript
+var port = vfs.chan("/jobs");
+var cell = port.recv(); // Retain the live table from the peer.
+cell[2] = 19; // Write numeric slot 2 in the shared cell.
+cell["2"] = "named"; // Write a separate field with the name "2".
+var copied = port.send(cell); // Copy the current graph, including both entries.
+var forwarded = port.send([ref cell[2], ref cell["2"]]); // Send two writable aliases.
+var closed = port.delete();
+```
+
+The peer matches each send with a recv. Use a received alias in a member
+binding to write through it. Assignment to the AS variable `cell` itself
+replaces that local binding. A separately saved view, such as
+`var items = cell.items`, still addresses the original cell.
+
 ## Supported operations
 
 | Value | Direct reads | Direct writes |
 | --- | --- | --- |
 | Array with ordinary indexed data and standard length | `q[i]`, `q["2"]`, `q.length`. An absent index yields `undefined`. | Canonical indices 0 through 2,147,483,646. A write at or beyond the end extends length to index + 1. |
 | Object with ordinary own data | `q.name` and `q[key]`. An absent field yields `undefined`. | Replace or add an own field. `__proto__` and `__constructor__` are reserved. |
+| Hybrid table with ordinary own data | `q[2]` reads an index. `q["2"]` reads a named field. An absent member yields `undefined`. | Add or replace either kind of member, including sparse indices. |
 
 The returned member view keeps its cell lease until it becomes unreachable.
 It addresses the named cell through the original published variable or a
 received binding. Another variable holding the original Array before its
-publication can still hold that earlier local object. Plain Arrays and Objects support [live paths](STYX_RPC_NAMED_PATHS.md)
+publication can still hold that earlier local object. Arrays, Objects and hybrid tables support [live paths](STYX_RPC_NAMED_PATHS.md)
 through the nested own data. This profile exposes data access.
 Array methods, deletion, enumeration, writing `length` and installing new
 live references inside the view are outside the profile. An Array with
 custom members or an Object with custom accessors retains snapshot behavior
-when its graph can be serialized. Limbo uses the portable graph data and
+when its graph can be serialized. Live hybrid indices range from 0 through
+4,294,967,294. The Number 4,294,967,295 is refused as a live index. Its
+decimal String can be a named field in a hybrid table. Other property
+expressions use the usual AS conversion to a name. Array and Object keep
+their canonical decimal index rules. Hybrid names are counted and exact.
+Limbo uses the portable graph data and
 cell operations. Native Limbo arrays remain fixed length.
 
 ## Confirmation and errors
@@ -86,6 +114,11 @@ outcome after submission reports uncertainty. Read the current state before
 deciding whether to repeat it. The [AS task cancellation contract](ASINC_CANCEL.md)
 applies when a worker performs the operation.
 
+For embedding, [`fvm_table_get_index`](../include/flashvm/table.h#L30)
+and [`fvm_table_set_index`](../include/flashvm/table.h#L24) operate on
+the numeric domain of a cell view. Both use the owning context, can wait
+for the transport and follow the same range and error contract.
+
 ## Run with DisVM
 
 The [AS client](../../lib/styxrpc/tests/flashvm/named_members.as) and
@@ -94,5 +127,20 @@ revision, a sparse Array write past the end and a Limbo-created Object.
 Use the [paired test command](../../disVM/runtime/STYX-CHANNEL.md#acceptance)
 with `--named`. Expect `PASS native named RPC paired VMs`. Add `--tcp`
 for loopback TCP or `--jit` for the DisVM JIT.
+The [whole hybrid table example](../../lib/styxrpc/tests/flashvm/NAMED_HYBRID_VIEW.md)
+shows publication from both VMs, nested writes, typed refs and a graph copy.
 
 [Shared cell protocol](../../lib/styxrpc/reference/named_cell.md) · [Limbo revision API](../../disVM/runtime/styx-named-api/sample.md)
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_table_get_index` | function | [include/flashvm/table.h:30](../include/flashvm/table.h#L30) |
+| `fvm_table_set_index` | function | [include/flashvm/table.h:24](../include/flashvm/table.h#L24) |
+<!-- source-links:end -->

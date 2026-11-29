@@ -42,7 +42,7 @@ value and the second entry retains the live reference.
 ## Limits and errors
 
 Each path contains 1 through 32 keys, including its terminal key.
-Intermediate keys must select ordinary Array or Object data. An absent
+Intermediate keys must select ordinary Array, Object or hybrid table data. An absent
 final member reads as `undefined`. Writing a supported index can grow the
 Array. The write checks the revision of the owning cell. Invalid path
 shape, a stale token or a broken session reports an error. A lost
@@ -58,9 +58,10 @@ Limbo can send `ref cell.items[2]` and `ref cell.items["2"]` as independent
 aliases to two entries of the same hybrid table. FlashVM reads and writes
 each alias in its original key domain. Recapturing a binding with `ref`
 forwards its token and complete typed path. Snapshotting an outer Array
-copies the aliases' current values from the same root sample. A whole
-hybrid node sent into an AS binding is available as a snapshot. Use
-captured member aliases for live updates to hybrid entries.
+copies the aliases' current values from the same root sample. When AS
+binds a whole hybrid table, it can also capture `ref q[2]` and `ref q["2"]`.
+They use the same typed descriptors as their Limbo equivalents.
+[Whole table example](../../lib/styxrpc/tests/flashvm/NAMED_HYBRID_VIEW.md)
 
 [Table.capture](../../disVM/runtime/styx-named-api/table_capture.md) ·
 [Paired AS example](../../lib/styxrpc/tests/flashvm/named_typed_paths.as) ·

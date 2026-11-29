@@ -21,9 +21,24 @@ struct FVM_NamedMemberKey
 };
 
 
-/* EN: Check own data accepted by cell paths. hybrid permits plain hybrid nodes.
- * RU: Проверить собственные данные для путей ячейки. hybrid допускает гибридные узлы. */
-bool fvm_named_plain_container(const FVM_Value &value, bool hybrid = false);
+/* EN: Copy a counted property or valid numeric graph index from an evaluated operand.
+ * RU: Скопировать строковый ключ с длиной или допустимый индекс из вычисленного операнда. */
+bool fvm_named_member_key(const FVM_Value &value, FVM_NamedMemberKey &key);
+
+
+/* EN: Copy the captured reference's terminal selector without evaluating it again.
+ * RU: Скопировать последний ключ захваченной ссылки без повторного вычисления. */
+FVM_NamedMemberKey fvm_named_member_ref_key(const FVM_Object &ref);
+
+
+/* EN: Expose key as a wire record borrowing its counted name.
+ * RU: Выдать запись протокола, заимствующую строку из key. */
+StyxRpcCellPathKey fvm_named_member_wire_key(const FVM_NamedMemberKey &key);
+
+
+/* EN: Check whether value is an ordinary Array, Object or hybrid table node.
+ * RU: Проверить, что value — обычный узел Array, Object или гибридная таблица. */
+bool fvm_named_plain_container(const FVM_Value &value);
 
 
 /* EN: Look up key on object without callbacks. Absent data yields undefined in out.

@@ -231,7 +231,7 @@ FVM_Result read_slot(FVM_Context *context, FVM_Object *owner, const FVM_Accessor
         if (fvm_named_member_cell(owner_ref))
         {
             FVM_Result status = read_value(context, owner_ref, &cache, out);
-            return status == FVM_OK ? fvm_named_member_ref_select(context, owner_ref, ref->resource_path, out) : status;
+            return status == FVM_OK ? fvm_named_member_ref_select(context, *ref, out) : status;
         }
         slot = select_target(context, ref);
         if (slot.value)

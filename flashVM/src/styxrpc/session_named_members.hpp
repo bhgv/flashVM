@@ -54,8 +54,7 @@ FVM_Result fvm_named_member_select(FVM_Context *context, const FVM_Value &view, 
  * A bound owner has already selected the typed terminal component.
  * RU: Завершить чтение ссылки из снимка её владельца, заменив value на месте.
  * Связанный владелец уже выбрал типизированный последний ключ. */
-FVM_Result fvm_named_member_ref_select(FVM_Context *context, const FVM_Value &owner,
-    const fvm_detail::string &name, FVM_Value *value);
+FVM_Result fvm_named_member_ref_select(FVM_Context *context, const FVM_Object &ref, FVM_Value *value);
 
 
 /* [GC:] EN: Build an AS reference from an attached cell and 1..32 borrowed keys.
@@ -69,5 +68,5 @@ FVM_Result fvm_named_member_ref_bind(FVM_Context *context, FVM_NamedCell &cell,
  * RU: Закодировать цель на общем представлении. Обычный владелец даёт NOT_FOUND.
  * При успехе frame принадлежит вызывающему. Владелец и route заимствуются. */
 FVM_Result fvm_named_member_ref_frame(FVM_Context *context, const FVM_NamedRoute &route,
-    FVM_Object *owner, const fvm_detail::string &key, unsigned char **frame, size_t *size);
+    const FVM_Object &ref, unsigned char **frame, size_t *size);
 #endif

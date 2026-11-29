@@ -329,6 +329,11 @@ FVM_Result fvm_capture_variable_ref(FVM_Context *c, FVM_Object *, unsigned argc,
     FVM_Object *owner = args[0].object;
     FVM_ObjectRootScope keep(c, owner);
     fvm_detail::string key;
+    if (fvm_avm1_cell_index(args[0], args[1]))
+    {
+        unsigned long index = static_cast<unsigned long>(args[1].number);
+        return index < FVM_UINT32_MASK ? capture(c, owner, key, &index, out) : FVM_INVALID_ARGUMENT;
+    }
     if (fvm_avm1_raw_table_key(c, args[0], args[1]))
     {
         unsigned long index = static_cast<unsigned long>(args[1].number);

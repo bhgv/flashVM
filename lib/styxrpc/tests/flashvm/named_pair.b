@@ -95,6 +95,7 @@ init()
     pathrefexchange(port);
     checktableview();
     typedpathexchange(port);
+    hybridviewexchange(port);
     port.close();
     for (i := 0; i < 100; ++i) {
         (exists, meta) = sys->stat("/jobs");
@@ -473,3 +474,4 @@ include "named_nested_members.b";
 include "named_path_refs.b";
 include "named_table_view.b";
 include "named_typed_paths.b";
+include "named_hybrid_view.b";

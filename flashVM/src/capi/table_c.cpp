@@ -3,6 +3,7 @@
  */
 
 #include "../core/string_internal.hpp"
+#include "../core/numeric_constants.h"
 #include "table_constants.h"
 #include "table_index_binding.hpp"
 #include "variable_refs.hpp"
@@ -15,6 +16,7 @@
 #include "../core/object_root_scope.hpp"
 #include "../core/value_vector_root_scope.hpp"
 #include "flashvm/property.h"
+#include "flashvm/metamethod.h"
 #include <cstdio>
 #include "../core/runtime.hpp"
 #include "flashvm/table.h"
@@ -98,6 +100,35 @@ static FVM_Result bind_index(FVM_Context *c, FVM_Object *owner, unsigned long ke
 }
 
 
+/* [ASINC] [GC:] EN: Invoke the cell view's index hook with an uncoerced key.
+ * value selects assignment when present. out publishes the hook result. Keep
+ * owner and the assigned value rooted during the potentially blocking call.
+ * RU: Вызвать обработчик ячейки с числовым ключом. При value выполнить запись.
+ * Выдать результат в out. Удерживать owner и значение при возможном ожидании. */
+static FVM_Result cell_index(FVM_Context *context, FVM_Object *owner, unsigned long key,
+    const FVM_Value *value, FVM_Value *out)
+{
+    if (key >= FVM_UINT32_MASK)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_ObjectRootScope keep_owner(context, owner);
+    FVM_ObjectRootScope keep_value(context, value && value->type == FVM_VALUE_OBJECT ? value->object : NULL);
+    FVM_Value receiver;
+    fvm_value_undefined(&receiver);
+    receiver.type = FVM_VALUE_OBJECT;
+    receiver.object = owner;
+    FVM_Value args[2];
+    fvm_value_number(args, static_cast<double>(key));
+    if (value)
+    {
+        args[1] = *value;
+        return fvm_value_meta_invoke(context, &receiver, "__newindex", 2, args, out);
+    }
+    return fvm_value_meta_invoke(context, &receiver, "__index", 1, args, out);
+}
+
+
 /* Update index. */
 static FVM_Result set_index(FVM_Context *c, FVM_Object *o, unsigned long key, const FVM_Value *v)
 {
@@ -112,6 +143,11 @@ static FVM_Result set_index(FVM_Context *c, FVM_Object *o, unsigned long key, co
         return FVM_INVALID_ARGUMENT;
     }
 
+
+    if (o->resource_kind == FVM_RESOURCE_STYXRPC_CELL_VIEW)
+    {
+        return cell_index(c, o, key, v, &x);
+    }
 
     /* [GC:] Length conversion can detach the receiver and watched value before storage. */
     FVM_ObjectRootScope receiver_roots(c, o);
@@ -266,6 +302,10 @@ static FVM_Result get_index(FVM_Context *c, FVM_Object *o, unsigned long key, FV
         return FVM_INVALID_ARGUMENT;
     }
 
+    if (o->resource_kind == FVM_RESOURCE_STYXRPC_CELL_VIEW)
+    {
+        return cell_index(c, o, key, NULL, out);
+    }
     /* Initialization / Инициализация локального состояния. */
     FVM_Object *receiver = o;
     bool standard_indices = o->resource_kind == FVM_RESOURCE_ARRAY || o->resource_kind == FVM_RESOURCE_OBJECT;
