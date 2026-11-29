@@ -40,15 +40,14 @@ The stock playback owner and every `asinc` task have distinct reverse
 PIDs and argument buses. A direct call on a live Dis image suspends the
 SWF script and runs its transport on a native thread. The owner services
 native `.prog` requests and staged reverse file read/write callbacks.
-The callback runs outside the Styx parser and can invoke another export
-on the same session. If the primary Dis worker is blocked in native VFS
-descriptor I/O, a nested call to the same scoped export may use a
-separate worker with its own reply and cancellation. A live module allows
-up to eight additional workers and the reverse server allows eight active
-callback levels. Serialized narrow scalar exports still run one call at
-a time. Unrelated reverse services or another operation on the same
-active fid receive a refusal. Run work in an `asinc` task when playback must advance
-during the call. [Paired callback example](../../lib/styxrpc/tests/flashvm/REENTER.md)
+The callback runs outside the Styx parser and can invoke the same live
+export, including `int → int` and `big → big`. While the primary Dis
+worker is blocked in native VFS descriptor I/O, the nested call can use
+a separate worker with its own reply and cancellation. A live module
+allows up to eight additional workers and the reverse server allows
+eight active callback levels. The reverse server rejects unrelated
+services and another operation on the same active fid. Run work in an
+`asinc` task when playback must advance during the call. [Paired callback example](../../lib/styxrpc/tests/flashvm/REENTER.md)
 
 The live image adapter allows up to 5000 ms of reply polling after a confirmed submission. Each Styx operation also has its own transport deadline.
 
@@ -73,6 +72,14 @@ A [positioned Limbo file](../../disVM/runtime/STYX-NODE-OFFSETS.md) can
 serve an image if it has the true byte length and read and execute
 permissions. Publish it from an owner that can respond while the caller
 loads. A read cancelled after delivery expires its ticket.
+
+A compiled `fn(big): big` takes one exact ActionScript Number between
+−9007199254740991 and 9007199254740991, inclusive, or a signed decimal
+String in the range from −9223372036854775808 to 9223372036854775807.
+The return is a Number in the smaller range and a canonical decimal
+String otherwise. A compiled `fn(int): int` takes and returns an exact
+signed Int32 Number. Argument conversion can throw before sending.
+A failed remote invocation raises an ActionScript exception.
 
 The existing proxy checks the entire advertised interface. An unsupported
 contract, a refused image, a missing service or an expired load request

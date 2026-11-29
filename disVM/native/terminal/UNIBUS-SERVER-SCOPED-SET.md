@@ -31,7 +31,15 @@ directory's profile. Configure a bidirectional client with
 the reverse grant before giving the owner VM a request. A missing
 reverse binding prevents ordinary Limbo `load` of scoped exports.
 
-The dispatcher serializes requests on its forward session. A grant is
+The ordinary live-load service uses a resident-specific variant of this
+setup. For live `int → int` and `big → big` exports it uses a
+private reply and cancellation token per open call fid. The owner runs
+them via [`Vfsnative.scalarlivedispatchnext`](../../runtime/VFS-SCALAR-LIVE-DISPATCH-NEXT.md).
+They use the resident's existing namespace and the ordinary scalar
+request tags. The dispatcher may accept another invocation while a live
+worker waits on a reverse file. [Paired and SDK examples](../../../lib/styxrpc/tests/flashvm/REENTER.md)
+
+The forward dispatcher processes Styx messages in order. A grant is
 valid for one invocation, including reverse reads before the reply.
 A new reverse operation through a saved fid is refused after the lease
 ends. Close the carrier and call `styxunibusserverjoin` to reap the server.

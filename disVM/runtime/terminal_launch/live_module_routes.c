@@ -5,6 +5,7 @@
 #include "live_modules_private.h"
 #include "mount.h"
 #include "publish_profile.h"
+#include "unibus_live_server.h"
 #include "drivers/posix/fd.h"
 #include "../vfs/export.h"
 #include "../vfs/module_adapter.h"
@@ -121,7 +122,7 @@ int dvm_live_module_prepare(DVM_Namespace *group, int pid, const void *offers, s
         close(pair[1]);
         return 0;
     }
-    StyxUnibusServer *server = styxunibusserverstartscopedset(
+    StyxUnibusServer *server = styxunibusserverstartliveset(
         phyposixfd(pair[1], PHY_STREAM | PHY_ORDERED | PHY_RELIABLE), "live.dis",
         names, count, session->reverse);
     StyxClient *loop = styxclientmountphy(

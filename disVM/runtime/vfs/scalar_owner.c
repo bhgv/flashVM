@@ -203,7 +203,7 @@ void Vfsnative_scalarreply(void *frame)
         error(exBounds);
     }
     memmove(&call, frame, sizeof(call));
-    dvm_scalar_owner_reply(call.path, call.tag, call.success, call.value);
+    dvm_scalar_owner_reply(call.path, call.tag, call.success, call.value, 0);
 }
 
 
@@ -217,14 +217,14 @@ void Vfsnative_scalarbigreply(void *frame)
         error(exBounds);
     }
     memmove(&call, frame, sizeof(call));
-    dvm_scalar_owner_reply(call.path, call.tag, call.success, call.value);
+    dvm_scalar_owner_reply(call.path, call.tag, call.success, call.value, 0);
 }
 
 
 
 /* EN: Encode a scalar reply and use the common owner mailbox sender.
  * RU: Закодировать скалярный ответ и использовать общий приёмник. */
-void dvm_scalar_owner_reply(String *name, int64_t tag, WORD success, int64_t value)
+void dvm_scalar_owner_reply(String *name, int64_t tag, WORD success, int64_t value, int scoped)
 {
     unsigned char bytes[STYX_SCALAR_RECORD_CAPACITY];
     size_t size;
@@ -233,7 +233,7 @@ void dvm_scalar_owner_reply(String *name, int64_t tag, WORD success, int64_t val
     {
         error("invalid scalar reply");
     }
-    dvm_scalar_owner_record(name, bytes, size, 0);
+    dvm_scalar_owner_record(name, bytes, size, scoped);
 }
 
 

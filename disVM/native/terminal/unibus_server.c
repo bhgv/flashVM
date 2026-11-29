@@ -104,6 +104,7 @@ static char *open_node(Qid *qid, int mode)
         /* EN: A live scalar may invoke the reverse VM before it can reply.
          * RU: Живой скаляр может вызвать встречную VM до выдачи ответа. */
         int asynchronous = current->loaded && (module->function.program_root ||
+            module->function.live_scalar_method ||
             (current->caller_root && module->function.method && module->owner.request));
         return styxscalarfunctionopen_export(&current->server, mode, &module->function, module->owner.request != NULL,
             asynchronous ? &current->function_workers : NULL, &module->busy, exports);

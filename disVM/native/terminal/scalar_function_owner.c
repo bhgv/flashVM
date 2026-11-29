@@ -113,22 +113,44 @@ static int retire(StyxScalarFunctionOwner *owner)
 }
 
 
-/* EN: Exchange the existing narrow or wide scalar with the owner instance.
- * RU: Обменять прежний узкий или широкий скаляр с экземпляром владельца. */
-int styxscalarfunctiondispatch(void *state, int64_t argument, int64_t *value)
+/* EN: Exchange argument and value with the borrowed owner. A private context
+ * isolates failed exchanges; ambiguity on a shared reply retires the route.
+ * RU: Обменять argument и value с заимствованным владельцем. Частный контекст
+ * изолирует обрыв; неопределённый результат с общим ответом закрывает маршрут. */
+static int scalar_dispatch(StyxScalarFunctionOwner *owner, DVM_Provider *context, int64_t argument, int64_t *value)
 {
-    StyxScalarFunctionOwner *owner = state;
     unsigned char record[STYX_FUNCTION_FRAME_CAPACITY];
     size_t size, received;
     StyxScalarKind kind;
     if (!styxscalarwrite(owner->request_tag, STYX_SCALAR_CALL, argument, record, sizeof(record), &size) ||
-        !exchange(owner, record, size, sizeof(record), &received, NULL) ||
+        !exchange(owner, record, size, sizeof(record), &received, context) ||
         !styxscalarread(STYX_FUNCTION_REPLY_TAG, record, received, &kind, value) ||
         (kind != STYX_SCALAR_ERROR && kind != STYX_SCALAR_VALUE))
     {
-        return retire(owner);
+        return context ? -1 : retire(owner);
     }
     return kind == STYX_SCALAR_VALUE;
+}
+
+
+/* EN/RU: See scalar_function_owner.h. / См. scalar_function_owner.h. */
+int styxscalarfunctiondispatch(void *state, int64_t argument, int64_t *value)
+{
+    return scalar_dispatch(state, NULL, argument, value);
+}
+
+
+/* EN/RU: See scalar_function_owner.h. / См. scalar_function_owner.h. */
+int styxlivescalardispatch(void *state, DVM_Cancel *cancel, int64_t argument, int64_t *value)
+{
+    DVM_Provider *context = dvm_provider_local_scalar_call(cancel);
+    if (!context)
+    {
+        return -1;
+    }
+    int result = scalar_dispatch(state, context, argument, value);
+    dvm_provider_release(context);
+    return result;
 }
 
 

@@ -4,8 +4,8 @@
  */
 
 
-/* EN: Decode one advertised contract, accepting both published forms for Int32.
- * RU: Декодировать один объявленный контракт, включая обе формы Int32. */
+/* EN: Decode one advertised contract, accepting both published forms for scalars.
+ * RU: Декодировать один объявленный контракт, включая обе формы скаляров. */
 static int decode_export(const FVM_SRecord *record, StyxRpcModuleImport *method, char *name)
 {
     if (record->tag == STYX_FUNCTION_PROFILE_TAG || record->tag == STYX_FUNCTION_CALLER_PROFILE)
@@ -27,7 +27,8 @@ static int decode_export(const FVM_SRecord *record, StyxRpcModuleImport *method,
     }
     StyxCallShape shape;
     unsigned long request = styxshapedpayload(record->payload, record->size, name, &method->signature, &shape);
-    if (request == STYX_FUNCTION_REQUEST_TAG && method->signature == STYXRPC_INT_SIGNATURE)
+    if ((request == STYX_FUNCTION_REQUEST_TAG && method->signature == STYXRPC_INT_SIGNATURE) ||
+        (request == STYX_FUNCTION_BIG_TAG && method->signature == STYXRPC_BIG_SIGNATURE))
     {
         method->kind = STYXRPC_MODULE_INT;
         return 1;

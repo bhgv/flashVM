@@ -11,7 +11,7 @@
 
 typedef enum FVM_StyxWireKind
 {
-    FVM_STYX_WIRE_SCALAR,   /* Exact signed Int32 argument and result. */
+    FVM_STYX_WIRE_SCALAR,   /* Exact signed int or big argument and result. */
     FVM_STYX_WIRE_MANAGED,  /* Simple managed values and reference updates. */
     FVM_STYX_WIRE_GRAPH,    /* Graph values with positional updates. */
     FVM_STYX_WIRE_CHANNEL   /* Graph values with live channel grants. */
@@ -28,6 +28,7 @@ typedef struct FVM_StyxWireCall
     size_t capacity;                  /* Reply capacity in bytes. */
     void *result;                     /* Native result matching kind. */
     const FVM_StyxRpcImport *scalar;    /* Borrowed scalar method binding for SCALAR. */
+    uint32_t scalar_signature;         /* Verified compiled signature for SCALAR. */
     int64_t scalar_argument;           /* Encoded scalar argument for SCALAR. */
     StyxRpcArgumentScope *scope;       /* Optional channel scope consumed by the channel codec. */
 } FVM_StyxWireCall;

@@ -21,6 +21,14 @@ typedef struct StyxScalarFunctionOwner
 
 int styxscalarfunctiondispatch(void *state, int64_t argument, int64_t *value);
 
+
+/* EN: Call a live owner through a private reply. Borrow state and cancel, write
+ * the scalar or error code to value after a confirmed reply, return 0 for an owner error or -1 on route loss.
+ * RU: Вызвать живого владельца с отдельным ответом. Заимствовать state и cancel,
+ * записать число или код ошибки в value после ответа, вернуть 0 при ошибке
+ * владельца либо -1 при обрыве. */
+int styxlivescalardispatch(void *state, struct DVM_Cancel *cancel, int64_t argument, int64_t *value);
+
 /* EN: Create the local mailbox pair and select the compiled callback.
  * RU: Создать локальную пару приёмников и выбрать callback по ABI. */
 int styxscalarownerconfigure(StyxScalarFunctionOwner *owner, struct StyxScalarFunction *function,

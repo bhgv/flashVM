@@ -191,7 +191,8 @@ static int check_import(StyxFid *directory, const void *bytes, size_t size, cons
     }
     if (required->kind == STYXRPC_MODULE_INT)
     {
-        if (required->signature != STYXRPC_INT_SIGNATURE || scoped || framing)
+        if ((required->signature != STYXRPC_INT_SIGNATURE && required->signature != STYXRPC_BIG_SIGNATURE) ||
+            scoped || framing)
         {
             return 0;
         }

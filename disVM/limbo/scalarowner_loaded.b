@@ -33,7 +33,9 @@ run_loaded(routes: Vfsnative, view: Scalarloadedview, request, reply: string, po
     if (tag == 0) {
         return;
     }
-    if (narrow != nil) {
+    if (pool.extra != nil && (narrow != nil || wide != nil)) {
+        run_live_scalar(routes, request, big tag, narrow, wide, pool);
+    } else if (narrow != nil) {
         run_int(routes, narrow, request, reply, big tag, big 73, 0);
     } else if (wide != nil) {
         run_big(routes, wide, request, reply, big tag, big 73);
@@ -52,13 +54,33 @@ run_loaded(routes: Vfsnative, view: Scalarloadedview, request, reply: string, po
                 return;
             }
             submit_call(routes, pool, ref Calljob(reply, 0, 0, (big 0,big 0,big 0,big 0),
-                nil, nil, nil, managed, wire));
+                nil, nil, nil, managed, wire, nil, nil));
         }
     } else if (raw != nil) {
         run_raw(routes, raw, request, reply, inputs, outputs, pool);
     }
 }
 
+
+
+# EN: Take complete scalar calls from request and submit each armed scope to pool.
+# The linked narrow or wide target belongs to the retained live image.
+# RU: Принять скаляры из request и передать контекст каждого вызова в pool.
+# Узкий или широкий связанный экспорт принадлежит удержанному образу.
+run_live_scalar(routes: Vfsnative, request: string, tag: big, narrow: Scalarimplementation,
+    wide: Scalarbigimplementation, pool: Callpool)
+{
+    for (;;) {
+        (ready, value) := routes->scalarlivedispatchnext(request, tag);
+        if (ready == 0) {
+            return;
+        }
+        if (ready == 2) {
+            submit_call(routes, pool, ref Calljob(nil, 0, 0, (value,big 0,big 0,big 0),
+                nil, nil, nil, nil, nil, narrow, wide));
+        }
+    }
+}
 
 
 # EN: Drain one verified inbox, then acknowledge its EOF to the owner process.
@@ -216,7 +238,7 @@ run_raw(routes: Vfsnative, target: Scalarrawinvoke, request, reply: string, inpu
         if (ready != 2) {
             finish_raw(routes, target, reply, inputs, outputs, ready, a, b, c, d);
         } else {
-            submit_call(routes, pool, ref Calljob(reply, outputs, inputs, (a,b,c,d), target, nil, nil, nil, nil));
+            submit_call(routes, pool, ref Calljob(reply, outputs, inputs, (a,b,c,d), target, nil, nil, nil, nil, nil, nil));
         }
     }
 }
@@ -256,7 +278,7 @@ run_ref(routes: Vfsnative, target: Scalarrefimplementation, request, reply: stri
             return;
         }
         if (ready == 2) {
-            submit_call(routes, pool, ref Calljob(reply, outputs, 1, (big narrow,wide,big 0,big 0), nil, target, nil, nil, nil));
+            submit_call(routes, pool, ref Calljob(reply, outputs, 1, (big narrow,wide,big 0,big 0), nil, target, nil, nil, nil, nil, nil));
         } else {
             finish_ref(routes, target, reply, outputs, ready, narrow, wide);
         }
@@ -302,7 +324,7 @@ run_ref_pair(routes: Vfsnative, target: Scalarrefpairimplementation, request, re
             return;
         }
         if (count > 2) {
-            submit_call(routes, pool, ref Calljob(reply, outputs, count-2, (big firstn,firstw,big secondn,secondw), nil, nil, target, nil, nil));
+            submit_call(routes, pool, ref Calljob(reply, outputs, count-2, (big firstn,firstw,big secondn,secondw), nil, nil, target, nil, nil, nil, nil));
         } else {
             finish_ref_pair(routes, target, reply, outputs, count, 0, firstn, firstw, secondn, secondw);
         }

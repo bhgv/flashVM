@@ -1,5 +1,27 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1849 — Live scalar reentry
+
+FlashVM and the standalone C SDK can call the same live Dis `int → int`
+or `big → big` export from a reverse file callback. Each invocation owns
+its reply and cancellation. FlashVM preserves the entire signed `big`
+range using decimal strings for large values. Both widths keep the
+existing Styx wire format.
+
+FlashVM и самостоятельный SDK C могут повторно вызвать тот же живой
+экспорт Dis `int → int` или `big → big` из встречного файлового колбэка.
+У каждого вызова свой ответ и отмена. FlashVM сохраняет весь знаковый
+диапазон `big`, используя десятичные строки для больших чисел. Обе
+ширины сохраняют действующий формат Styx.
+
+Open are recursive and variant layouts in direct native RPC signatures
+and buffered generic reference lease handoff.
+
+Остаются рекурсивные и вариантные типы в прямых сигнатурах RPC и
+передача аренды произвольной ссылки через буфер канала.
+
+[Examples](../../lib/styxrpc/tests/flashvm/REENTER.md) · [Примеры](../../lib/styxrpc/tests/flashvm/REENTER.ru.md)
+
 ## v0.1848 — Live inline record slots
 
 Hosted Limbo publishes `array of ADT` at the root and in nested fields.

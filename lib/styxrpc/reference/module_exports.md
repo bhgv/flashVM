@@ -15,3 +15,5 @@ copies verified imports and owned names to `out`. Keep the output at the
 same address while using its name pointers. Unavailable or unsupported
 interfaces return `STYXRPC_INVALID` and preserve `out`. The call may block
 on the session and runs no exports.
+
+Both ordinary scalar widths appear as `STYXRPC_MODULE_INT`. The returned `signature` distinguishes `int → int` and `big → big`.

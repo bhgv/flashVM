@@ -46,10 +46,14 @@ FVM_Result fvm_styxrpc_invoke_graph(FVM_Context *, FVM_Object *, unsigned,
 FVM_Result fvm_styxrpc_invoke_channels(FVM_Context *, FVM_Object *, unsigned,
     const FVM_Value *, FVM_Value *, void *);
 
-/* EN/RU: Borrow an exact module fid, or use the ordinary path when NULL.
- * Заимствовать точный fid модуля. При NULL использовать обычный путь. */
-FVM_Result fvm_styxrpc_int_at(FVM_Context *, struct StyxFid *, const FVM_StyxRpcImport *,
-    unsigned, const FVM_Value *, FVM_Value *, StyxRpcServer *);
+/* [GC:] EN: Convert one AS argument to the checked int or big signature and
+ * return the exact value on the owner. Borrow directory or resolve binding's path
+ * if NULL. Pump reverse callbacks when reverse is present. Raise on call failure.
+ * RU: Преобразовать один аргумент AS по сигнатуре int или big и вернуть точное
+ * значение у владельца. Заимствовать directory либо искать путь binding при NULL.
+ * Обслуживать reverse при наличии. При ошибке вызова выдать исключение. */
+FVM_Result fvm_styxrpc_scalar_at(FVM_Context *, struct StyxFid *, const FVM_StyxRpcImport *,
+    uint32_t, unsigned, const FVM_Value *, FVM_Value *, StyxRpcServer *);
 FVM_Result fvm_styxrpc_managed_at(FVM_Context *, struct StyxFid *, const StyxRpcManagedTarget *,
     unsigned, const FVM_Value *, FVM_Value *, StyxRpcServer *, StyxRpcRefNames);
 FVM_Result fvm_styxrpc_graph_at(FVM_Context *, struct StyxFid *, const StyxRpcManagedTarget *,

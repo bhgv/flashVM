@@ -109,3 +109,61 @@ DVM_Provider *dvm_provider_call_export(DVM_Provider *context)
     fvm_port_sync_unlock(context->lock);
     return dvm_provider_retain(control) ? control : NULL;
 }
+
+
+/* EN: This context has no files and never writes into the borrowed info output.
+ * RU: У контекста нет файлов, в заимствованный выход info он не пишет. */
+static FVM_Result local_scalar_info(void *state, const char *relative, FVM_FileInfo *output)
+{
+    (void)state;
+    (void)relative;
+    (void)output;
+    return FVM_UNSUPPORTED;
+}
+
+
+/* EN: Reject every path and mode on the context; the borrowed handle stays empty.
+ * RU: Отклонить любой путь и режим; заимствованный дескриптор остаётся пустым. */
+static FVM_Result local_scalar_open(void *state, const char *relative, const char *mode, DVM_VfsHandle *output)
+{
+    (void)state;
+    (void)relative;
+    (void)mode;
+    (void)output;
+    return FVM_UNSUPPORTED;
+}
+
+
+/* EN: There is no payload state. The generic provider drops the attachments.
+ * RU: Собственного состояния нет. Общий provider освобождает привязки. */
+static void local_scalar_destroy(void *state)
+{
+    (void)state;
+}
+
+
+static const DVM_ProviderOps local_scalar_ops = { /* Private type identifier and deny-only VFS operations. */
+    .info = local_scalar_info,
+    .open = local_scalar_open,
+    .destroy = local_scalar_destroy
+};
+
+
+/* EN/RU: See provider.h. / См. provider.h. */
+DVM_Provider *dvm_provider_local_scalar_call(DVM_Cancel *cancel)
+{
+    DVM_Provider *context = dvm_provider_create(&local_scalar_ops, NULL);
+    if (!dvm_provider_set_call_cancel(context, cancel))
+    {
+        dvm_provider_release(context);
+        return NULL;
+    }
+    return context;
+}
+
+
+/* EN/RU: See provider.h. / См. provider.h. */
+int dvm_provider_is_local_scalar_call(DVM_Provider *context)
+{
+    return context && context->ops == &local_scalar_ops;
+}

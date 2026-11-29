@@ -27,6 +27,7 @@ typedef struct LoadedMethod
     FVM_StyxRpcChannelArguments channels; /* Bridges the managed target to the reverse bus. */
     LoadedModule *module;   /* Borrowed rooted proxy throughout the call. */
     StyxRpcServer *reverse; /* Borrowed owner dispatcher for direct scoped calls. */
+    uint32_t scalar_signature; /* Exact signature for the scalar adapter. */
     StyxRpcModuleKind kind; /* Existing codec chosen from the compiled export. */
     StyxRpcRefNames names; /* Borrowed map in the pinned module metadata. */
     char name[STYXRPC_TREE_NAME + 1]; /* Owned verified export name. */
@@ -78,7 +79,7 @@ static int supported(const FVM_StyxRpcLoadSpec *spec, const StyxRpcModuleImport 
     switch (method->kind)
     {
     case STYXRPC_MODULE_INT:
-        return method->signature == STYXRPC_INT_SIGNATURE;
+        return method->signature == STYXRPC_INT_SIGNATURE || method->signature == STYXRPC_BIG_SIGNATURE;
     case STYXRPC_MODULE_MANAGED:
         return fvm_styxrpc_values_supported(&method->schema);
     case STYXRPC_MODULE_GRAPH:
@@ -104,6 +105,7 @@ static LoadedMethod *prepare(LoadedModule *module, size_t index, const FVM_StyxR
     if (entry->kind == STYXRPC_MODULE_INT)
     {
         FVM_StyxRpcImport *scalar = &method->target.integer;
+        method->scalar_signature = entry->signature;
         scalar->session = spec->session;
         scalar->module = module->path;
         scalar->name = method->name;
@@ -152,7 +154,8 @@ static FVM_Result call(FVM_Context *context, LoadedMethod *method, unsigned argc
     switch (method->kind)
     {
     case STYXRPC_MODULE_INT:
-        return fvm_styxrpc_int_at(context, directory, &method->target.integer, argc, argv, out, method->reverse);
+        return fvm_styxrpc_scalar_at(context, directory, &method->target.integer, method->scalar_signature,
+            argc, argv, out, method->reverse);
     case STYXRPC_MODULE_MANAGED:
         return fvm_styxrpc_managed_at(context, directory, &method->target.managed, argc, argv, out,
             method->reverse, method->names);

@@ -5,7 +5,7 @@
 #include <lib9.h>
 #include <styx.h>
 #include <styxserver.h>
-#include "unibus_server.h"
+#include "unibus_live_server.h"
 #include "scalar_function.h"
 #include "scalar_function_owner.h"
 #include "scalar_verify.h"
@@ -110,6 +110,12 @@ int styxunibusawaitload(StyxUnibusServer *server)
             }
             return 0;
         }
+        if (server->loaded == STYX_LOADED_LIVE &&
+            (entry.request == STYX_FUNCTION_REQUEST_TAG || entry.request == STYX_FUNCTION_BIG_TAG))
+        {
+            module->function.method = NULL;
+            module->function.live_scalar_method = styxlivescalardispatch;
+        }
         memcpy(directory->interface + directory->interface_size, offer, size);
         directory->interface_size += size;
         directory->profile_node->d.length = directory->interface_size;
@@ -143,10 +149,12 @@ StyxUnibusServer *styxunibusserverstartloaded(RemotePhy *channel, const char *mo
 }
 
 
-/* EN: Reserve loaded owner endpoints with an optional native reverse root.
- * RU: Зарезервировать экспорты владельца с необязательным встречным корнем. */
+/* EN: Reserve names in module with the selected owner mode. Loaded scopes
+ * borrow reverse. Consume channel on every path and return the owned server.
+ * RU: Зарезервировать names в module с указанным режимом владельца. Заимствовать
+ * reverse. Принять channel в любом случае и вернуть свой сервер. */
 static StyxUnibusServer *start_loaded_set(RemotePhy *channel, const char *module,
-    const char *const *names, size_t count, DVM_Provider *reverse)
+    const char *const *names, size_t count, int loaded, DVM_Provider *reverse)
 {
     if (!names || !count || count > STYX_MOUNTED_EXPORT_LIMIT)
     {
@@ -159,7 +167,7 @@ static StyxUnibusServer *start_loaded_set(RemotePhy *channel, const char *module
         entries[i].module = module;
         entries[i].name = names[i];
     }
-    return styxunibusstarttable(channel, entries, count, 1, reverse, NULL);
+    return styxunibusstarttable(channel, entries, count, loaded, reverse, NULL);
 }
 
 
@@ -167,7 +175,7 @@ static StyxUnibusServer *start_loaded_set(RemotePhy *channel, const char *module
 StyxUnibusServer *styxunibusserverstartloadedset(RemotePhy *channel, const char *module,
     const char *const *names, size_t count)
 {
-    return start_loaded_set(channel, module, names, count, NULL);
+    return start_loaded_set(channel, module, names, count, 1, NULL);
 }
 
 
@@ -180,7 +188,20 @@ StyxUnibusServer *styxunibusserverstartscopedset(RemotePhy *channel, const char 
         phyfree(channel);
         return NULL;
     }
-    return start_loaded_set(channel, module, names, count, reverse);
+    return start_loaded_set(channel, module, names, count, 1, reverse);
+}
+
+
+/* EN/RU: See unibus_live_server.h. / См. unibus_live_server.h. */
+StyxUnibusServer *styxunibusserverstartliveset(RemotePhy *channel, const char *module,
+    const char *const *names, size_t count, DVM_Provider *reverse)
+{
+    if (!reverse)
+    {
+        phyfree(channel);
+        return NULL;
+    }
+    return start_loaded_set(channel, module, names, count, STYX_LOADED_LIVE, reverse);
 }
 
 

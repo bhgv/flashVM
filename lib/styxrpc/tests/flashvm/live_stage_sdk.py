@@ -9,12 +9,26 @@ import zlib
 from run import compile_image, exchange
 
 
+# EN: Run C SDK reentry against a live DisVM owner in the chosen mode and transport.
+# RU: Проверить повторный вход SDK C у владельца DisVM в выбранном режиме и транспорте.
+def reenter(args, fixtures, directory, mode):
+    compile_image(args, directory, fixtures / "reenter_library.b", "reenter-library.dis")
+    guest = compile_image(args, directory, fixtures / "reenter_sdk.b", "sdk.dis").name
+    (directory / "sdk-done").write_bytes(b"0")
+    exchange(directory, lambda fd: [args.driver, fd],
+        lambda fd: [args.runtime, "--styx-mount-fd", fd, "--at", "/peer", "--live-dis-load", "--",
+                    "--native-spawn", mode, guest],
+        "PASS DisVM observed the C SDK cleanup", ("PASS C SDK reentered the same live scalar exports",),
+        tcp=args.tcp)
+
+
 # EN: Compile the same exports as the AS test, run calls, then check live VFS from C.
 # RU: Собрать те же экспорты, что в тесте AS, вызвать их и проверить живую VFS из C.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("source", "runtime", "limbo", "driver"):
         parser.add_argument("--" + key, type=lambda path: Path(path).resolve(), required=True)
+    parser.add_argument("--reenter", action="store_true")
     parser.add_argument("--jit", action="store_true")
     parser.add_argument("--tcp", action="store_true")
     args = parser.parse_args()
@@ -22,6 +36,9 @@ def main():
     fixtures = Path(__file__).resolve().parent
     with TemporaryDirectory(prefix="styx-live-sdk-") as scratch:
         directory = Path(scratch)
+        if args.reenter:
+            reenter(args, fixtures, directory, mode)
+            return
         module = compile_image(args, directory, fixtures / "live-stage_library.b", "stage-library.dis").name
         dispatcher = compile_image(args, directory, args.source / "limbo/scalarowner.b", "dispatcher.dis").name
         options = [part for name in ("words", "update") for part in ("--export", module, module, name)]

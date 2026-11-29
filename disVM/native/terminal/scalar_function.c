@@ -53,6 +53,14 @@ int styxscalarfunctionvalid(const StyxScalarFunction *fn)
     {
         return 0;
     }
+    if (fn->live_scalar_method)
+    {
+        return (fn->request_tag == STYX_FUNCTION_REQUEST_TAG || fn->request_tag == STYX_FUNCTION_BIG_TAG) &&
+            fn->reply_tag == STYX_FUNCTION_REPLY_TAG && !fn->method && !fn->caller_method &&
+            !fn->program_root && !fn->program_method && !fn->tuple_method && !fn->ref_method &&
+            !fn->call_method && !fn->ref_pair_method && !fn->dynamic_shape && !fn->scoped_call_method &&
+            !fn->scoped_ref_pair_method && !fn->managed_method;
+    }
     if (fn->managed_method)
     {
         return fn->request_tag == STYX_MANAGED_REQUEST_TAG && fn->reply_tag == STYX_MANAGED_REPLY_TAG &&
@@ -348,6 +356,7 @@ static char *dispatch(FunctionFid *fid, const void *bytes, size_t count)
     fid->submitted = 1;
     int outcome = self ? function->program_method(function->state, self, argument, &value) :
         function->caller_method ? function->caller_method(function->state, pid, argument, &value) :
+        function->live_scalar_method ? function->live_scalar_method(function->state, fid->cancel, argument, &value) :
         function->method(function->state, argument, &value);
     dvm_provider_release(self);
     if (outcome < 0 && fid->report_transport_failure)
@@ -401,8 +410,9 @@ static void *run_async(void *state)
     const struct timespec pause = {0, 1000000};
     /* EN: Scoped exports with worker handoff have independent reply routes.
      * RU: У экспортов с передачей вызова исполнителю отдельные маршруты ответа. */
-    int independent = fid->function.program_root && (fid->function.dynamic_shape ||
-        fid->function.ref_method || fid->function.scoped_ref_pair_method);
+    int independent = fid->function.live_scalar_method ||
+        (fid->function.program_root && (fid->function.dynamic_shape ||
+            fid->function.ref_method || fid->function.scoped_ref_pair_method));
     while (!__atomic_load_n(&fid->closed, __ATOMIC_ACQUIRE))
     {
         int idle = 0;

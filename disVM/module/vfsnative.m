@@ -199,6 +199,12 @@ Vfsnative: module
     callcancelled: fn(): int;
 
     scalarrawnext: fn(path: string): (int,big,big,big,big);
+    # EN: Stage one live scalar argument and claim its private reply for handoff.
+    # RU: Принять скаляр живого вызова и подготовить его отдельный ответ к передаче.
+    scalarlivedispatchnext: fn(path: string, tag: big): (int,big);
+    # EN: Reply to the current live scalar and release its scope.
+    # RU: Ответить на текущий живой вызов и освободить его контекст.
+    scalarlivereply: fn(success: int, value: big);
     scalarrawdispatchnext: fn(path: string): (int,big,big,big,big);
     scalarrefdispatchnext: fn(path: string): (int,int,big);
     scalarrefpairdispatchnext: fn(path: string): (int,int,big,int,big);

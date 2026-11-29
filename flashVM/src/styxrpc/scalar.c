@@ -1,9 +1,10 @@
 /* Copyright (c) 2026 bhgv
- * EN: Translate exact signed Int32 values between a FlashVM owner and libstyxrpc.
- * RU: Передача точных знаковых Int32 между владельцем FlashVM и libstyxrpc.
+ * EN: Translate exact signed scalar values between a FlashVM owner and libstyxrpc.
+ * RU: Передача точных знаковых скаляров между владельцем FlashVM и libstyxrpc.
  */
 #include "module_import.h"
 #include "wire_wait.h"
+#include "managed_values.h"
 #include "object_handlers.h"
 #include "flashvm/styxrpc.h"
 #include "flashvm/avm1.h"
@@ -36,25 +37,32 @@ static FVM_Result raise_status(FVM_Context *context, const char *message)
 
 
 /* EN/RU: See module_import.h. / См. module_import.h. */
-FVM_Result fvm_styxrpc_int_at(FVM_Context *context, struct StyxFid *directory, const FVM_StyxRpcImport *binding,
-    unsigned argc, const FVM_Value *argv, FVM_Value *result, StyxRpcServer *reverse)
+FVM_Result fvm_styxrpc_scalar_at(FVM_Context *context, struct StyxFid *directory, const FVM_StyxRpcImport *binding,
+    uint32_t signature, unsigned argc, const FVM_Value *argv, FVM_Value *result, StyxRpcServer *reverse)
 {
     int64_t argument;
     int64_t answer;
     FVM_StyxWireCall call = {0};
     StyxRpcOutcome outcome;
-    if (argc != 1 || !scalar_int(argv, &argument))
+    const int wide = signature == STYXRPC_BIG_SIGNATURE;
+    if (argc != 1 || !(wide ? fvm_styxrpc_read_big(argv, &argument) : scalar_int(argv, &argument)))
     {
-        return raise_status(context, "Styx RPC requires one exact int32 argument");
+        return raise_status(context, wide ? "Styx RPC requires one exact big argument" :
+            "Styx RPC requires one exact int32 argument");
     }
     call.kind = FVM_STYX_WIRE_SCALAR;
     call.directory = directory;
     call.scalar = binding;
+    call.scalar_signature = signature;
     call.scalar_argument = argument;
     call.result = &answer;
     outcome = fvm_styxrpc_wire_call(context, reverse, &call);
     if (outcome == STYXRPC_CALL_OK)
     {
+        if (wide)
+        {
+            return fvm_styxrpc_return_big(context, answer, result);
+        }
         fvm_value_number(result, (double)answer);
         return FVM_OK;
     }
@@ -68,7 +76,7 @@ FVM_Result fvm_styxrpc_invoke_int(FVM_Context *context, FVM_Object *self, unsign
     const FVM_Value *argv, FVM_Value *result, void *userdata)
 {
     (void)self;
-    return fvm_styxrpc_int_at(context, NULL, userdata, argc, argv, result, NULL);
+    return fvm_styxrpc_scalar_at(context, NULL, userdata, STYXRPC_INT_SIGNATURE, argc, argv, result, NULL);
 }
 
 

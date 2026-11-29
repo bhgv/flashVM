@@ -121,6 +121,8 @@ if(STYXRPC_DISVM_SOURCE OR STYXRPC_DISVM_BUILD OR STYXRPC_FLASHVM_TEST_HOST OR S
         message(FATAL_ERROR "DisVM tests require both DisVM paths, BUILD_TESTING and STYXRPC_EXAMPLES")
     endif()
     find_package(PythonInterp 3 REQUIRED)
+    add_executable(styxrpc-reenter-sdk tests/flashvm/reenter_sdk.c)
+    target_link_libraries(styxrpc-reenter-sdk PRIVATE StyxRpc::launch StyxRpc::serve Styx::bidir)
     include(cmake/DisvmTests.cmake)
 endif()
 if(BUILD_TESTING)

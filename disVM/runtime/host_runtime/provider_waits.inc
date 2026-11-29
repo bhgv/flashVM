@@ -10,7 +10,7 @@ struct DVM_VfsWait
 {
     NativeGuestWait wait; /* Linked native wait, no managed pointer. */
     DVM_Cancel *cancel; /* Owned per-operation cancellation source. */
-    DVM_CancelTap *parent; /* Optional active remote call forwarded into this path operation. */
+    DVM_CancelTap *parent; /* Optional active remote call forwarded into this native operation. */
     int remote; /* This wait publishes a scoped worker as blocked. */
     DVM_CancelScope scope; /* Same-thread synchronous native propagation. */
 };
@@ -62,7 +62,7 @@ static DVM_VfsWait *vfs_wait_start(DVM_FileGate *gate, DVM_FileTicket *ticket, D
         return NULL;
     }
     DVM_RuntimeProcess *owner = (DVM_RuntimeProcess *)currun();
-    if (!parent && !gate && owner && !owner->remote_call_cancel_delivered)
+    if (!parent && owner && !owner->remote_call_cancel_delivered)
     {
         parent = owner->remote_call_cancel;
     }
@@ -95,7 +95,7 @@ int dvm_vfs_gate_enter(DVM_FileGate *gate, DVM_FileTicket *ticket, DVM_VfsWait *
         dvm_file_gate_cancel(gate, ticket);
         return -1;
     }
-    int released = native_guest_wait_try_leave(&wait->wait);
+    int released = dvm_cancel_requested(wait->cancel) ? -2 : native_guest_wait_try_leave(&wait->wait);
     if (released < 0)
     {
         dvm_file_gate_cancel(gate, ticket);

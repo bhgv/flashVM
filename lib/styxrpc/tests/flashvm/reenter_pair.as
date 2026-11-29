@@ -18,12 +18,13 @@ function onEnterFrame() {
         reenterText = "";
         var response = reenterModule.ask(5);
         var nested = reenterModule.caption("outer");
-        var later = reenterModule.bump(100);
+        var wide = reenterModule.magnitude("-9223372036854775808");
+        var later = reenterModule.ask(100);  // Use the same export again after both nested calls.
         var retired = vfs.rmnode("/roundtrip/answer");
         var retiredReport = vfs.rmnode("/roundtrip/report");
         var unloaded = os.unload(reenterModule);
-        var proof = response + "/" + later + "/" + reenterCount + "/" + reenterText + "/" + reenterWrite + "/" + nested;
-        if (!proof.indexOf("4216/101/1/inner:probe/34/round:4216")) {
+        var proof = response + "/" + later + "/" + reenterCount + "/" + reenterText + "/" + reenterWrite + "/" + nested + "/" + wide;
+        if (!proof.indexOf("4216/101/1/inner:probe/34/round:4216/-9223372036854771597")) {
             var done = vfs.mkdir("/reenter-done");
         }
     }

@@ -31,6 +31,8 @@ typedef struct MountedExport
 
 typedef struct StyxLaunchQueue StyxLaunchQueue;
 
+#define STYX_LOADED_LIVE 2 /* Load-backed resident with a private reply for each scalar call. */
+
 struct StyxUnibusServer
 {
     MountedExport *modules; /* Fixed entries; the dispatcher finalizes loaded profiles. */
@@ -43,7 +45,7 @@ struct StyxUnibusServer
     StyxLaunchQueue *launches; /* Optional persistent request queue. */
     int exit_value; /* Atomic encoded status; zero while pending. */
     int stopped; /* Atomic flag set after the dispatch transport stops. */
-    int loaded; /* Load-backed directory; all profiles arrive from the owner. */
+    int loaded; /* Zero for static, one for standard loaded, STYX_LOADED_LIVE for resident. */
     size_t load_ready; /* Dispatcher-owned checked prefix of the export list. */
     int load_state; /* Dispatcher-owned: pending zero, ready one, rejected minus one. */
     DVM_Provider *inbox; /* Owner reference for local readers. */

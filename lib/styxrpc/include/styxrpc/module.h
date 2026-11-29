@@ -16,7 +16,7 @@ extern "C" {
 
 typedef enum StyxRpcModuleKind
 {
-    STYXRPC_MODULE_INT,     /* Legacy fn(int): int. */
+    STYXRPC_MODULE_INT,     /* Scalar int or big; signature selects the width. */
     STYXRPC_MODULE_MANAGED, /* Managed by-value and flat-ref call. */
     STYXRPC_MODULE_GRAPH,   /* Positional graph and hybrid call. */
     STYXRPC_MODULE_CHANNEL  /* Scoped result containing live channel positions. */

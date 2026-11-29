@@ -60,7 +60,7 @@ static StyxRpcOutcome exchange(FVM_StyxWireCall *call, FVM_Worker *worker)
     {
     case FVM_STYX_WIRE_SCALAR:
         return styxrpc_scalar_invoke_at_until(call->directory, call->scalar->session,
-            call->scalar->module, call->scalar->name, STYXRPC_INT_SIGNATURE,
+            call->scalar->module, call->scalar->name, call->scalar_signature,
             call->scalar_argument, call->scalar->wait_ms, call->result, stop, worker);
     case FVM_STYX_WIRE_MANAGED:
         return styxrpc_managed_invoke_at_until(call->directory, call->target, call->arguments, call->size,

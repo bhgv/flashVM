@@ -16,6 +16,8 @@ Calljob: adt {
     pair: Scalarrefpairimplementation;
     managed: Scalarmanagedinvoke;
     wire: array of byte;
+    narrow: Scalarimplementation; # Linked int -> int export, or nil.
+    wide: Scalarbigimplementation; # Linked big -> big export, or nil.
 };
 
 # EN: Per-caller state. Receiving its gate grants access to PID and pending status.
@@ -198,6 +200,9 @@ invoke_call_job(routes: Vfsnative, job: ref Calljob): int
         }
     }
     (a,b,c,d) := job.args;
+    if (job.narrow != nil || job.wide != nil) {
+        return finish_live_scalar(routes, job.narrow, job.wide, a);
+    }
     if (job.raw != nil) {
         return finish_raw(routes, job.raw, job.reply, job.inputs, job.outputs, 2, a, b, c, d);
     }
@@ -205,6 +210,32 @@ invoke_call_job(routes: Vfsnative, job: ref Calljob): int
         return finish_ref(routes, job.single, job.reply, job.outputs, 2, int a, b);
     }
     return finish_ref_pair(routes, job.pair, job.reply, job.outputs, job.inputs, 1, int a, b, int c, d);
+}
+
+
+# EN: Invoke the linked scalar target and send its result or error on this scope.
+# Return cancellation so the pool can retire the executing Prog.
+# RU: Вызвать связанный скаляр и ответить числом или ошибкой в текущем контексте.
+# Вернуть признак отмены, чтобы пул мог завершить этот Prog.
+finish_live_scalar(routes: Vfsnative, narrow: Scalarimplementation, wide: Scalarbigimplementation, argument: big): int
+{
+    success := 0;
+    value := big 1;
+    {
+        routes->scalarcallstart();
+        if (narrow != nil) {
+            value = big narrow->invoke(int argument);
+        } else {
+            value = wide->invoke(argument);
+        }
+        success = 1;
+    } exception {
+        "*" =>
+            ;
+    }
+    cancelled := routes->callcancelled();
+    routes->scalarlivereply(success, value);
+    return cancelled;
 }
 
 

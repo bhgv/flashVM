@@ -107,7 +107,7 @@ char *styxscalarfunctionwrite(void *state, const char *bytes, ulong count, vlong
     const StyxScalarFunction *function = &fid->function;
     StyxScalarKind kind;
     int64_t argument;
-    if (!complete || function->program_root || !function->method ||
+    if (!complete || function->program_root || (!function->method && !function->live_scalar_method) ||
         !styxscalarread(function->request_tag, bytes, count, &kind, &argument) ||
         kind != STYX_SCALAR_CALL ||
         (styxscalar_request_signature(function->request_tag) == DVM_SCALAR_INT_SIGNATURE &&

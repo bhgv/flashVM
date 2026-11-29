@@ -8,7 +8,9 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version: **0.1848**. [Русская версия](README.ru.md).
+Development version: **0.1849**. [Русская версия](README.ru.md).
+
+[v0.1849](flashVM/doc/ROADMAP.md) supports reentry into the same live Dis scalar export and exact `big` calls from FlashVM. [Paired and C SDK examples](lib/styxrpc/tests/flashvm/REENTER.md)
 
 [v0.1848](flashVM/doc/ROADMAP.md) projects inline Limbo record arrays and exact indexed fields over StyxRPC. [Paired example](lib/styxrpc/tests/flashvm/INLINE-RECORD.md)
 

@@ -26,6 +26,7 @@
 #include "../../native/terminal/call_scope.h"
 #include "../../native/terminal/load_profile.h"
 #include "../../native/terminal/scalar_record.h"
+#include "../../native/terminal/scalar_verify.h"
 #include "../../native/terminal/tuple_record.h"
 #include "../../native/terminal/unibus_inbox.h"
 #include <string.h>
@@ -79,7 +80,15 @@ int dvm_scalar_caller_begin(Prog *process, DVM_Namespace *group, DVM_VfsHandle *
     DVM_Provider *reply = dvm_provider_call_reply(caller);
     DVM_StyxCallerKey key = {0};
     int identified = dvm_provider_styx_caller(caller, &key);
-    DVM_Namespace *scope = caller && (identified || !reply) ? caller_namespace(group, caller, key.pid) : NULL;
+    DVM_Namespace *scope = NULL;
+    if (reply && dvm_provider_is_local_scalar_call(caller))
+    {
+        scope = dvm_namespace_retain(group) ? group : NULL;
+    }
+    else if (caller && (identified || !reply))
+    {
+        scope = caller_namespace(group, caller, key.pid);
+    }
     DVM_SysEvents *events = scope ? dvm_sysevents_create(scope) : NULL;
     if (!events)
     {
@@ -461,3 +470,5 @@ void Vfsnative_callcancelled(void *frame)
     WORD result = owner && dvm_cancel_requested(owner->remote_call_cancel);
     dvm_sys_scalar_result(&result, call.ret, sizeof(result));
 }
+
+#include "scalar_live_owner.inc"

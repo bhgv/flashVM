@@ -12,7 +12,9 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки: **0.1848**. [English](README.md).
+Версия разработки: **0.1849**. [English](README.md).
+
+[v0.1849](flashVM/doc/ROADMAP.md) поддерживает повторный вход в тот же скалярный экспорт Dis и точные вызовы `big` из FlashVM. [Примеры для пары VM и SDK C](lib/styxrpc/tests/flashvm/REENTER.ru.md)
 
 [v0.1848](flashVM/doc/ROADMAP.md) публикует встроенные массивы записей Limbo и отдельные поля по индексу через StyxRPC. [Парный пример](lib/styxrpc/tests/flashvm/INLINE-RECORD.ru.md)
 

@@ -206,6 +206,16 @@ int dvm_provider_bindable(DVM_Provider *provider);
 DVM_Changes *dvm_provider_changes(DVM_Provider *provider);
 struct DVM_Cancel;
 
+
+/* EN: Own an opaque local call context retaining the borrowed token, or return NULL.
+ * RU: Вернуть непрозрачный локальный контекст с удержанным токеном либо NULL. */
+DVM_Provider *dvm_provider_local_scalar_call(struct DVM_Cancel *cancel);
+
+
+/* EN: Identify the native context on a borrowed provider. No filesystem authority.
+ * RU: Опознать нативный контекст в заимствованном provider. Доступа к файлам нет. */
+int dvm_provider_is_local_scalar_call(DVM_Provider *context);
+
 /* EN: Bind a native cancellation token before publishing the captured context.
  * RU: Привязать токен отмены до публикации захваченного контекста вызова. */
 int dvm_provider_set_call_cancel(DVM_Provider *provider, struct DVM_Cancel *token);
