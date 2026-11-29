@@ -1,6 +1,6 @@
 # styxrpc_cell_value
 
-[English](cell_value.md) · [Объявление](../include/styxrpc/named_cell.h#L30) · [Реализация](../src/named_cell_wire.c#L70) · [Ячейки](named_cell.ru.md)
+[English](cell_value.md) · [Объявление](../include/styxrpc/named_cell.h#L34) · [Реализация](../src/named_cell_wire.c#L70) · [Ячейки](named_cell.ru.md)
 
 ```c
 #include <styxrpc/named_cell.h>

@@ -233,6 +233,10 @@ const unsigned long *fvm_variable_ref_index(const FVM_Object *ref)
 /* EN/RU: See variable_refs.hpp. / См. variable_refs.hpp. */
 FVM_Result fvm_bind_variable_ref(FVM_Context *c, FVM_Object *owner, const char *key, size_t size, const FVM_Value *value)
 {
+    if (owner && owner->resource_kind == FVM_RESOURCE_STYXRPC_CELL_VIEW)
+    {
+        return FVM_UNSUPPORTED;
+    }
     int own = 0;
     FVM_Result status = fvm_object_has_own_bytes(c, owner, key, size, &own);
     if (status != FVM_OK || own)

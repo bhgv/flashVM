@@ -1,6 +1,6 @@
 # styxrpc_cell_set
 
-[Русский](cell_set.ru.md) · [Declaration](../include/styxrpc/named_cell.h#L59) · [Implementation](../src/named_channel_client.c#L335)
+[Русский](cell_set.ru.md) · [Declaration](../include/styxrpc/named_cell.h#L63) · [Implementation](../src/named_channel_client.c#L353)
 
 Replace the current frame through an existing cell fid.
 

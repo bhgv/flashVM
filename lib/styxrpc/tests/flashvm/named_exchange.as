@@ -129,5 +129,6 @@ function namedExchange() {
     var stillOriginal = port.send(nativeTable[index]);
     var publishedSnapshot = port.send(ref model);
     var referenceProof = _root.checkRefBindings(port);
+    var membersProof = _root.checkNamedMembers(port);
     var retired = port.delete();
 }

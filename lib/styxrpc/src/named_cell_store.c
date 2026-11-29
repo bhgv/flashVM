@@ -10,6 +10,7 @@ struct NamedCell
 {
     NamedCell *next; /* Link in the registry of live cells. */
     size_t refs; /* Leases plus queued transfers. */
+    uint64_t revision; /* Monotonic within this cell lease. */
     size_t size; /* Count of bytes in the owned frame. */
     unsigned char *frame; /* Current complete value frame. */
     unsigned char token[STYXRPC_CELL_TOKEN]; /* Exact identity until final release. */
@@ -41,6 +42,7 @@ NamedCell *styxrpc_cells_create(NamedCells *cells, const unsigned char *nonce,
         serial >>= 8;
     }
     memcpy(cell->token, token, STYXRPC_CELL_TOKEN);
+    cell->revision = 1;
     cell->frame = copy;
     cell->size = size;
     cell->refs = 1;
@@ -82,8 +84,9 @@ void styxrpc_cells_release(NamedCells *cells, NamedCell *cell)
 }
 
 
-/* EN/RU: See named_cell_store.h. / См. named_cell_store.h. */
-unsigned char *styxrpc_cells_get(const NamedCell *cell, size_t *size)
+/* EN: Copy cell's current frame to an owned buffer of *size bytes.
+ * RU: Скопировать текущий кадр cell в собственный буфер из *size байт. */
+static unsigned char *copy_value(const NamedCell *cell, size_t *size)
 {
     unsigned char *copy = malloc(cell->size);
     if (copy)
@@ -95,12 +98,117 @@ unsigned char *styxrpc_cells_get(const NamedCell *cell, size_t *size)
 }
 
 
-/* EN/RU: See named_cell_store.h. / См. named_cell_store.h. */
-void styxrpc_cells_set(NamedCell *cell, unsigned char *frame, size_t size)
+/* EN: Replace cell's frame, consuming the size-byte buffer on success only.
+ * RU: Заменить кадр cell, приняв буфер из size байт только при успехе. */
+static int replace_value(NamedCell *cell, unsigned char *frame, size_t size)
 {
+    if (cell->revision == UINT64_MAX)
+    {
+        return 0;
+    }
     free(cell->frame);
     cell->frame = frame;
     cell->size = size;
+    ++cell->revision;
+    return 1;
+}
+
+
+/* EN: Copy cell's revision and value to an owned buffer of *size bytes.
+ * RU: Скопировать ревизию и значение cell в собственный буфер из *size байт. */
+static unsigned char *sample_value(const NamedCell *cell, size_t *size)
+{
+    size_t total = STYXRPC_CELL_REVISION + cell->size;
+    unsigned char *copy = malloc(total);
+    if (copy)
+    {
+        uint64_t revision = cell->revision;
+        for (size_t i = STYXRPC_CELL_REVISION; i; --i)
+        {
+            copy[i - 1] = (unsigned char)revision;
+            revision >>= 8;
+        }
+        memcpy(copy + STYXRPC_CELL_REVISION, cell->frame, cell->size);
+        *size = total;
+    }
+    return copy;
+}
+
+
+/* EN: Compare the revision in request and commit its value on match. Borrow
+ * size bytes. Consume request on commit (1). 0 means conflict, -1 rejection.
+ * RU: Сравнить ревизию из request и записать значение при совпадении.
+ * Заимствовать size байт. Поглотить request при записи (1). 0 означает
+ * конфликт, -1 означает отказ. */
+static int commit_value(NamedCell *cell, unsigned char *request, size_t size)
+{
+    size_t length = size - STYXRPC_CELL_REVISION;
+    if (!styxrpc_cell_value(request + STYXRPC_CELL_REVISION, length))
+    {
+        return -1;
+    }
+    uint64_t expected = 0;
+    for (size_t i = 0; i < STYXRPC_CELL_REVISION; ++i)
+    {
+        expected = (expected << 8) | request[i];
+    }
+    if (!expected || cell->revision == UINT64_MAX)
+    {
+        return -1;
+    }
+    if (expected != cell->revision)
+    {
+        return 0;
+    }
+    memmove(request, request + STYXRPC_CELL_REVISION, length);
+    return replace_value(cell, request, length);
+}
+
+
+/* EN/RU: See named_cell_store.h. / См. named_cell_store.h. */
+int styxrpc_cells_execute(NamedCell *cell, unsigned operation, unsigned char **request,
+    size_t length, unsigned char **reply, size_t *reply_size)
+{
+    switch (operation)
+    {
+    case STYXRPC_CELL_GET:
+        *reply = copy_value(cell, reply_size);
+        return *reply != NULL;
+    case STYXRPC_CELL_SAMPLE:
+        *reply = sample_value(cell, reply_size);
+        return *reply != NULL;
+    case STYXRPC_CELL_SET:
+        if (styxrpc_cell_value(*request, length) && replace_value(cell, *request, length))
+        {
+            *request = NULL;
+            return 1;
+        }
+        return 0;
+    case STYXRPC_CELL_COMMIT:
+    {
+        unsigned char *status = malloc(1);
+        if (!status)
+        {
+            return 0;
+        }
+        int result = commit_value(cell, *request, length);
+        if (result < 0)
+        {
+            free(status);
+            return 0;
+        }
+        if (result)
+        {
+            *request = NULL;
+        }
+        status[0] = (unsigned char)result;
+        *reply = status;
+        *reply_size = 1;
+        return 1;
+    }
+    default:
+        return 0;
+    }
 }
 
 

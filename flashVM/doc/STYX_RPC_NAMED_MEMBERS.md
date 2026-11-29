@@ -1,0 +1,98 @@
+# Direct members of shared Arrays and Objects
+
+[Русский](STYX_RPC_NAMED_MEMBERS.ru.md) · [send](STYX_RPC_NAMED_SEND.md) · [recv](STYX_RPC_NAMED_RECV.md) · [Implementation](../src/styxrpc/session_named_members.cpp)
+
+Use a [named StyxRPC channel](STYX_RPC_NAMED_CHANNEL.md) to share an entire
+ordinary Array or Object. The variable supplied with `ref` and the variable
+that receives the reference both read the current data. Writing a direct
+member updates the same cell. Its contents live in the issuing StyxRPC
+registry while any participant holds a lease.
+
+## Syntax and examples
+
+Run the producer and consumer in separate execution tasks with access to the
+same named channel. Build both ends with the current protocol.
+
+```actionscript
+// Producer
+var port = vfs.chan("/jobs");
+var values = [1, 2, 3];
+var sent = port.send(ref values); // Publish the writable variable.
+var completed = port.recv(); // Wait for the consumer's completion signal.
+var third = values[2]; // 99
+var ninth = values[8]; // 77
+var count = values.length; // 9
+var closed = port.delete();
+```
+
+```actionscript
+// Consumer
+var port = vfs.chan("/jobs");
+var q = port.recv(); // Bind this name to the shared Array cell.
+q[2] = 99; // Commit one existing index.
+q[8] = 77; // Extend the shared logical length, leaving holes.
+q = [4, 5, 6]; // Replace this name's binding locally.
+var completed = port.send(true); // Let the producer observe the edits.
+var closed = port.delete();
+```
+
+In AS2 View a named constructor creates an Object with an own field.
+
+```actionscript
+SharedConfig: adt {
+    name: string;
+};
+
+var model = SharedConfig("ready");
+var port = vfs.chan("/jobs");
+var sent = port.send(ref model);
+```
+
+The other participant can use `var q = port.recv(); q.name = "done";`. An
+ordinary `port.send(q)` sends the complete current graph by value.
+
+## Supported operations
+
+| Value | Direct reads | Direct writes |
+| --- | --- | --- |
+| Array with ordinary indexed data and standard length | `q[i]`, `q["2"]`, `q.length`. An absent index yields `undefined`. | Canonical indices 0 through 2,147,483,646. A write at or beyond the end extends length to index + 1. |
+| Object with ordinary own data | `q.name` and `q[key]`. An absent field yields `undefined`. | Replace or add an own field. `__proto__` and `__constructor__` are reserved. |
+
+The returned member view keeps its cell lease until it becomes unreachable.
+It addresses the named cell through the original published variable or a
+received binding. Another variable holding the original Array before its
+publication can still hold that earlier local object. Plain values nested
+inside the cell are read as copies. This profile exposes direct data access.
+Array methods, deletion, enumeration, writing `length` and installing new
+live references inside the view are outside the profile. An Array with
+custom members or an Object with custom accessors retains snapshot behavior
+when its graph can be serialized. Limbo uses the portable graph data and
+cell operations. Native Limbo arrays remain fixed length.
+
+## Confirmation and errors
+
+Member reads decode a fresh cell frame. Each member assignment samples a
+revision and frame, edits a private copy and conditionally commits the
+complete updated frame. The shared service checks that revision under its
+operation lock. A conflict causes a fresh sample and retry, up to eight
+attempts total. A different field written before re-sampling is preserved.
+A compound operation such as `q[i] = q[i] + 1` still has a separate read
+and assignment. Multiple assignments have separate commits.
+
+The frame limit is 65,536 bytes including the tag. Operations may block on
+the session. A repeatedly conflicting write, invalid key, changed container
+shape or broken connection reports an error. A write with an unknown
+outcome after submission reports uncertainty. Read the current state before
+deciding whether to repeat it. The [AS task cancellation contract](ASINC_CANCEL.md)
+applies when a worker performs the operation.
+
+## Run with DisVM
+
+The [AS client](../../lib/styxrpc/tests/flashvm/named_members.as) and
+[Limbo peer](../../lib/styxrpc/tests/flashvm/named_members.b) cover a stale
+revision, a sparse Array write past the end and a Limbo-created Object.
+Use the [paired test command](../../disVM/runtime/STYX-CHANNEL.md#acceptance)
+with `--named`. Expect `PASS native named RPC paired VMs`. Add `--tcp`
+for loopback TCP or `--jit` for the DisVM JIT.
+
+[Shared cell protocol](../../lib/styxrpc/reference/named_cell.md) · [Limbo revision API](../../disVM/runtime/styx-named-api/sample.md)

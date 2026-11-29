@@ -1,6 +1,6 @@
 # styxrpc_cell_read_until
 
-[English](cell_read_until.md) · [Объявление](../include/styxrpc/named_cell.h#L82) · [Реализация](../src/named_channel_client.c#L346)
+[English](cell_read_until.md) · [Объявление](../include/styxrpc/named_cell.h#L86) · [Реализация](../src/named_channel_client.c#L364)
 
 Читает полный кадр по жетону через временный fid.
 

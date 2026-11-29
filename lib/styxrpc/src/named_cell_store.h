@@ -44,11 +44,11 @@ NamedCell *styxrpc_cells_attach(NamedCells *, const unsigned char *token);
  * RU: Освободить ссылку. Последняя освобождает значение и жетон. */
 void styxrpc_cells_release(NamedCells *, NamedCell *);
 
-/* EN: Copy the current frame to freshly allocated storage.
- * RU: Скопировать текущий кадр в новый буфер. */
-unsigned char *styxrpc_cells_get(const NamedCell *, size_t *size);
 
-/* EN: Consume the validated value frame and replace the old value.
- * RU: Принять проверенный кадр во владение и заменить старое значение. */
-void styxrpc_cells_set(NamedCell *, unsigned char *frame, size_t size);
+/* EN: Execute operation on a leased cell under the registry lock. The caller
+ * owns the request and returned reply. Successful writes consume *request.
+ * RU: Выполнить operation на арендованной ячейке под блокировкой реестра.
+ * Запрос и ответ принадлежат вызывающему. Успешная запись поглощает *request. */
+int styxrpc_cells_execute(NamedCell *cell, unsigned operation, unsigned char **request,
+    size_t length, unsigned char **reply, size_t *reply_size);
 #endif

@@ -1,6 +1,6 @@
 # styxrpc_cell_attach
 
-[Русский](cell_attach.ru.md) · [Declaration](../include/styxrpc/named_cell.h#L51) · [Implementation](../src/named_channel_client.c#L296)
+[Русский](cell_attach.ru.md) · [Declaration](../include/styxrpc/named_cell.h#L55) · [Implementation](../src/named_channel_client.c#L314)
 
 Attach another lease to the cell identified by a live token.
 

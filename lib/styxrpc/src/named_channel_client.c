@@ -43,9 +43,21 @@ static StyxRpcIoOutcome submit(StyxRpcVfsFile *file, unsigned operation, const v
     {
         return STYXRPC_IO_OK;
     }
-    status = operation == STYXRPC_CELL_SET ?
-        styxrpc_vfs_effect_write(file, sizeof(header), bytes, size, &used, stop, state) :
-        styxrpc_vfs_file_write_until(file, sizeof(header), bytes, size, &used, stop, state);
+    size_t offset = sizeof(header);
+    if (operation == STYXRPC_CELL_COMMIT)
+    {
+        status = styxrpc_vfs_file_write_until(file, offset, bytes, STYXRPC_CELL_REVISION, &used, stop, state);
+        if (status != STYXRPC_IO_OK || used != STYXRPC_CELL_REVISION)
+        {
+            return status == STYXRPC_IO_OK ? STYXRPC_IO_FAILED : status;
+        }
+        offset += STYXRPC_CELL_REVISION;
+        bytes = (const unsigned char *)bytes + STYXRPC_CELL_REVISION;
+        size -= STYXRPC_CELL_REVISION;
+    }
+    status = operation == STYXRPC_CELL_SET || operation == STYXRPC_CELL_COMMIT ?
+        styxrpc_vfs_effect_write(file, offset, bytes, size, &used, stop, state) :
+        styxrpc_vfs_file_write_until(file, offset, bytes, size, &used, stop, state);
     return status == STYXRPC_IO_OK && used != size ? STYXRPC_IO_FAILED : status;
 }
 
@@ -153,11 +165,11 @@ static StyxRpcIoOutcome wait_reply(StyxRpcVfsFile *file, size_t *size, const Nam
  * On success, give ownership of the buffer in bytes and its length in size to the caller.
  * RU: Прочитать непустое ограниченное тело ответа file. Режим ожидания допускает позднее подключение участника.
  * При успехе передать буфер bytes во владение и вернуть его размер в size. */
-static StyxRpcIoOutcome read_frame(StyxRpcVfsFile *file, const NamedWait *wait, unsigned char **bytes, size_t *size)
+static StyxRpcIoOutcome read_frame(StyxRpcVfsFile *file, const NamedWait *wait, unsigned char **bytes, size_t *size, size_t max)
 {
     size_t length;
     StyxRpcIoOutcome status = wait_reply(file, &length, wait);
-    if (status != STYXRPC_IO_OK || !length || length > STYXRPC_NAMED_MAX)
+    if (status != STYXRPC_IO_OK || !length || length > max)
     {
         return status == STYXRPC_IO_OK ? STYXRPC_IO_FAILED : status;
     }
@@ -166,13 +178,18 @@ static StyxRpcIoOutcome read_frame(StyxRpcVfsFile *file, const NamedWait *wait, 
     {
         return STYXRPC_IO_FAILED;
     }
-    size_t used;
-    status = styxrpc_vfs_file_read_until(file, STYXRPC_NAMED_REPLY, frame, length, &used,
-        wait ? wait->stop : NULL, wait ? wait->state : NULL);
-    if (status != STYXRPC_IO_OK || used != length)
+    for (size_t at = 0; at < length;)
     {
-        free(frame);
-        return status == STYXRPC_IO_OK ? STYXRPC_IO_FAILED : status;
+        size_t chunk = length - at > STYXRPC_VFS_TRANSFER_MAX ? STYXRPC_VFS_TRANSFER_MAX : length - at;
+        size_t used;
+        status = styxrpc_vfs_file_read_until(file, STYXRPC_NAMED_REPLY + at, frame + at, chunk, &used,
+            wait ? wait->stop : NULL, wait ? wait->state : NULL);
+        if (status != STYXRPC_IO_OK || used != chunk)
+        {
+            free(frame);
+            return status == STYXRPC_IO_OK ? STYXRPC_IO_FAILED : status;
+        }
+        at += used;
     }
     *bytes = frame;
     *size = length;
@@ -190,7 +207,8 @@ static StyxRpcIoOutcome recv(StyxRpcVfsFile *file, unsigned operation, unsigned 
         return STYXRPC_IO_NOT_OPEN;
     }
     StyxRpcIoOutcome status = submit(file, operation, NULL, 0, wait);
-    return status == STYXRPC_IO_OK ? read_frame(file, wait, bytes, size) : status;
+    return status == STYXRPC_IO_OK ? read_frame(file, wait, bytes, size,
+        operation == STYXRPC_CELL_SAMPLE ? STYXRPC_CELL_VERSIONED_MAX : STYXRPC_NAMED_MAX) : status;
 }
 
 
@@ -252,7 +270,7 @@ StyxRpcIoOutcome styxrpc_cell_create_until(StyxClient *session, const void *fram
         const NamedWait wait = {stop ? styxrpc_vfs_control_poll : NULL, &control, 0};
         unsigned char *reply;
         size_t returned;
-        status = read_frame(file, &wait, &reply, &returned);
+        status = read_frame(file, &wait, &reply, &returned, STYXRPC_CELL_TOKEN);
         if (status == STYXRPC_IO_OK)
         {
             if (returned == STYXRPC_CELL_TOKEN)
@@ -380,5 +398,101 @@ StyxRpcIoOutcome styxrpc_cell_write_until(StyxClient *session, const void *token
         status = submit(file, STYXRPC_CELL_SET, frame, size, &wait);
     }
     styxrpc_vfs_control_close(file, &control);
+    return status;
+}
+
+
+/* EN/RU: See named_cell.h. / См. named_cell.h. */
+StyxRpcIoOutcome styxrpc_cell_sample_until(StyxClient *session, const void *token,
+    uint64_t *revision, unsigned char **frame, size_t *size, StyxRpcNamedStop stop, void *state)
+{
+    if (!session || !token || !revision || !frame || !size)
+    {
+        return STYXRPC_IO_NOT_OPEN;
+    }
+    StyxRpcVfsWait control = {stop, state, 0};
+    StyxRpcVfsFile *file = NULL;
+    StyxRpcIoOutcome status = bind_endpoint(session, STYXRPC_CELL_ATTACH, token, STYXRPC_CELL_TOKEN, &control, &file);
+    unsigned char *bytes = NULL;
+    size_t length = 0;
+    if (status == STYXRPC_IO_OK)
+    {
+        const NamedWait wait = {stop ? styxrpc_vfs_control_poll : NULL, &control, 0};
+        status = recv(file, STYXRPC_CELL_SAMPLE, &bytes, &length, &wait);
+    }
+    styxrpc_vfs_control_close(file, &control);
+    if (status != STYXRPC_IO_OK)
+    {
+        return status;
+    }
+    if (length <= STYXRPC_CELL_REVISION || !styxrpc_cell_value(bytes + STYXRPC_CELL_REVISION,
+        length - STYXRPC_CELL_REVISION))
+    {
+        free(bytes);
+        return STYXRPC_IO_FAILED;
+    }
+    uint64_t version = 0;
+    for (size_t i = 0; i < STYXRPC_CELL_REVISION; ++i)
+    {
+        version = (version << 8) | bytes[i];
+    }
+    if (!version)
+    {
+        free(bytes);
+        return STYXRPC_IO_FAILED;
+    }
+    *revision = version;
+    *size = length - STYXRPC_CELL_REVISION;
+    memmove(bytes, bytes + STYXRPC_CELL_REVISION, *size);
+    *frame = bytes;
+    return STYXRPC_IO_OK;
+}
+
+
+/* EN/RU: See named_cell.h. / См. named_cell.h. */
+StyxRpcIoOutcome styxrpc_cell_commit_until(StyxClient *session, const void *token,
+    uint64_t revision, const void *frame, size_t size, int *applied, StyxRpcNamedStop stop, void *state)
+{
+    if (!session || !token || !revision || !applied || !styxrpc_cell_value(frame, size))
+    {
+        return STYXRPC_IO_NOT_OPEN;
+    }
+    size_t length = STYXRPC_CELL_REVISION + size;
+    unsigned char *request = malloc(length);
+    if (!request)
+    {
+        return STYXRPC_IO_FAILED;
+    }
+    for (size_t i = STYXRPC_CELL_REVISION; i; --i)
+    {
+        request[i - 1] = (unsigned char)revision;
+        revision >>= 8;
+    }
+    memcpy(request + STYXRPC_CELL_REVISION, frame, size);
+    StyxRpcVfsWait control = {stop, state, 0};
+    StyxRpcVfsFile *file = NULL;
+    StyxRpcIoOutcome status = bind_endpoint(session, STYXRPC_CELL_ATTACH, token, STYXRPC_CELL_TOKEN, &control, &file);
+    if (status == STYXRPC_IO_OK)
+    {
+        const NamedWait wait = {stop ? styxrpc_vfs_control_poll : NULL, &control, 0};
+        status = submit(file, STYXRPC_CELL_COMMIT, request, length, &wait);
+        if (status == STYXRPC_IO_OK)
+        {
+            unsigned char *reply = NULL;
+            size_t reply_size = 0;
+            status = read_frame(file, &wait, &reply, &reply_size, 1);
+            if (status == STYXRPC_IO_OK && reply[0] <= 1)
+            {
+                *applied = reply[0];
+            }
+            else
+            {
+                status = STYXRPC_IO_UNCERTAIN;
+            }
+            free(reply);
+        }
+    }
+    styxrpc_vfs_control_close(file, &control);
+    free(request);
     return status;
 }

@@ -10,7 +10,7 @@ sys: Sys; # Paired runtime filesystem and scheduler.
 named: Styxnamed; # Limbo binding to the common native registry.
 v: Styxvalue; # Codec for copied scalar fields.
 Port, Cell, Message, Field: import named;
-Value: import v;
+Value, Node, DataGraph: import v;
 
 
 include "named_movie_upload.b";
@@ -90,6 +90,7 @@ init()
     raw := nativeindices(port);
     snapshotexchange(port, raw, graph);
     literalexchange(port, graph);
+    memberexchange(port);
     port.close();
     for (i := 0; i < 100; ++i) {
         (exists, meta) = sys->stat("/jobs");
@@ -461,3 +462,6 @@ mixedexchange(port: ref Port)
     text.close();
     own.close();
 }
+
+
+include "named_members.b";

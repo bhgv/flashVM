@@ -44,12 +44,29 @@ with [`styxrpc_named_cells_enable`](named_cells_enable.md) before opening endpoi
 The [value frame validator](cell_value.md) checks the envelope and checksum of graph
 frames. The receiving VM validates and decodes the graph body.
 
-The wire extends [`/.channels`](named_channel.md) with operations 4 through 7.
+The wire extends [`/.channels`](named_channel.md) with operations 4 through 9.
 Create takes a value frame and replies with a 24-byte token. Attach takes
 that token and acknowledges at completion of the request. Get takes an empty
 body and replies with the current value frame. Set takes a value frame and
 acknowledges the replacement. Each cell uses a separate read/write Styx fid.
 Send a reference as tag 8 followed by the 24-byte token.
+
+Use [sample](cell_sample_until.md) and [conditional commit](cell_commit_until.md)
+to edit a sampled frame without overwriting a newer revision. Every accepted
+replacement, including an ordinary set, advances the revision. A conflict
+leaves the current value unchanged. Both commands use the same leased service.
+
+| `/.channels` command | Request body on a cell fid | Reply body after the UInt32BE byte count |
+| --- | --- | --- |
+| 8 | Empty | Nonzero UInt64BE revision followed by a full value frame. |
+| 9 | Expected UInt64BE revision followed by a full replacement frame. | One byte. 1 means applied and 0 means conflict. |
+
+The frame includes its tag and can contain up to 65,536 bytes. The revision
+adds eight bytes where specified. Revisions start at 1. UInt64 exhaustion
+rejects further writes. Invalid or incomplete commands leave the cell
+unchanged. A commit reply must be drained before reusing its fid. Native
+DisVM and standalone libstyxrpc check and replace under the same service
+operation lock.
 
 In [Limbo](https://github.com/bhgv/flashVM/blob/master/disVM/module/styxnamed.m), `share(frame)` allocates a cell and
 `adopt(frame)` attaches to a received descriptor. Use `cell.get()` and

@@ -12,6 +12,10 @@
 #define STYXRPC_CELL_ATTACH 5U /* Hold the cell identified by one token. */
 #define STYXRPC_CELL_GET 6U /* Reply with the current value frame. */
 #define STYXRPC_CELL_SET 7U /* Replace the value frame. */
+#define STYXRPC_CELL_SAMPLE 8U /* Read revision and value in one reply. */
+#define STYXRPC_CELL_COMMIT 9U /* Try to replace a value at the expected revision. */
+#define STYXRPC_CELL_REVISION 8U /* Opaque big-endian UInt64 revision, never zero. */
+#define STYXRPC_CELL_VERSIONED_MAX (STYXRPC_NAMED_MAX + STYXRPC_CELL_REVISION) /* Revision and full frame. */
 #define STYXRPC_NAMED_CELL_REF 8U /* Channel value tag followed by one cell token. */
 
 #ifdef __cplusplus
@@ -89,6 +93,25 @@ StyxRpcIoOutcome styxrpc_cell_read_until(struct StyxClient *session, const void 
  * session. Прерванная после отправки запись может иметь неопределённый исход. */
 StyxRpcIoOutcome styxrpc_cell_write_until(struct StyxClient *session, const void *token, const void *frame,
     size_t size, StyxRpcNamedStop stop, void *state);
+
+/* EN: Sample the current revision and value together on a private fid.
+ * Borrow session, token and optional stop(state). Keep the cell live. On success
+ * publish revision and a malloc-owned value frame; failures preserve outputs.
+ * RU: Прочитать ревизию и значение через временный fid. Заимствовать session,
+ * token и stop(state). Удерживать ячейку. При успехе выдать ревизию и кадр
+ * для free, при ошибке сохранить выходные параметры. */
+StyxRpcIoOutcome styxrpc_cell_sample_until(struct StyxClient *session, const void *token,
+    uint64_t *revision, unsigned char **frame, size_t *size, StyxRpcNamedStop stop, void *state);
+
+
+/* EN: With a private fid, replace frame only if revision still matches. On OK,
+ * applied is one on replacement or zero on conflict. After submission a lost
+ * result is UNCERTAIN, so reconcile before retrying. Borrow all inputs.
+ * RU: Через временный fid заменить frame только при совпадении revision.
+ * При OK applied равно единице после замены или нулю при конфликте. Потеря
+ * результата после отправки даёт UNCERTAIN. Все входы заимствуются. */
+StyxRpcIoOutcome styxrpc_cell_commit_until(struct StyxClient *session, const void *token,
+    uint64_t revision, const void *frame, size_t size, int *applied, StyxRpcNamedStop stop, void *state);
 
 #ifdef __cplusplus
 }

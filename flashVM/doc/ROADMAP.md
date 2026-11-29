@@ -1,5 +1,27 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1833 — direct members of a shared named cell
+
+A shared data Array supports indexed access, length reads and sparse growth.
+A shared data Object supports ordinary own fields. The original AS slot and
+the received alias see committed changes. Independent member edits use
+revision-checked commits in the common native DisVM and libstyxrpc service.
+Limbo exposes raw sample and commit operations. The paired checks cover a
+stale revision, sparse growth, the reverse Limbo publication and AS root
+rebinding over Unix and TCP in interpreter and JIT. Nested live views,
+typed Limbo ADT projections and complete Array method coverage remain open.
+
+У общего Array доступны индексы, чтение длины и разреженный рост.
+У общего Object доступны обычные собственные поля. Исходный слот AS и
+принятая привязка видят подтверждённые изменения. Независимые правки
+используют проверку ревизии в общей службе DisVM и libstyxrpc. В Limbo
+появились sample и commit. Парные тесты проверяют конфликт ревизий,
+разреженный рост, публикацию со стороны Limbo и замену привязки AS по Unix
+и TCP в интерпретаторе и JIT. Вложенные живые представления, типизированные
+проекции ADT Limbo и полный набор методов Array остаются открытыми.
+
+[AS and Limbo](STYX_RPC_NAMED_MEMBERS.md) · [Примеры и протокол](STYX_RPC_NAMED_MEMBERS.ru.md)
+
 ## v0.1832 — copied values and live slots in named channels
 
 One bounded named frame transfers ordinary fields and explicit Array slots

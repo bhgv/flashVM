@@ -1,6 +1,6 @@
 # styxrpc_cell_attach
 
-[English](cell_attach.md) · [Объявление](../include/styxrpc/named_cell.h#L51) · [Реализация](../src/named_channel_client.c#L296)
+[English](cell_attach.md) · [Объявление](../include/styxrpc/named_cell.h#L55) · [Реализация](../src/named_channel_client.c#L314)
 
 Открывает ещё одну аренду по действующему жетону.
 

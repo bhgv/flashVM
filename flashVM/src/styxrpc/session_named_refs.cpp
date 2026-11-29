@@ -3,7 +3,7 @@
  * RU: Разделять простой слот AS и восстанавливать ссылки без доступа к чужой куче.
  */
 #include "session_named_refs.hpp"
-#include "session_named_values.hpp"
+#include "session_named_members.hpp"
 #include "../core/runtime.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../core/property_key.hpp"
@@ -25,44 +25,21 @@ extern "C"
 
 namespace
 {
-struct CellProxy
-{
-    FVM_NamedRoute route;        /* Borrowed clients through the owning context. */
-    StyxRpcVfsFile *lease;        /* Owned fid independently retaining its connection. */
-    unsigned char token[STYXRPC_CELL_TOKEN]; /* Immutable capability for forwarding. */
-};
-
-
 /* [GC:] EN: Queue only the native fid release while collecting a proxy.
  * RU: При сборке прокси поставить в очередь только освобождение нативного fid. */
 void release(void *state)
 {
-    CellProxy *proxy = static_cast<CellProxy *>(state);
+    FVM_NamedCell *proxy = static_cast<FVM_NamedCell *>(state);
     styxrpc_vfs_close(proxy->lease, 1);
     delete proxy;
 }
 
 
-/* [ASINC] [GC:] EN: Read and decode the current value frame from the leased cell.
- * RU: Прочитать и декодировать текущий кадр значения арендованной ячейки. */
+/* [ASINC] [GC:] EN: Read current data or return a live container view.
+ * RU: Прочитать текущие данные или вернуть живое представление контейнера. */
 FVM_Result get(FVM_Context *context, FVM_Object *, unsigned, const FVM_Value *, FVM_Value *out, void *state)
 {
-    CellProxy *proxy = static_cast<CellProxy *>(state);
-    unsigned char *frame;
-    size_t size;
-    FVM_Worker *worker = NULL;
-    fvm_worker_current(context, &worker);
-    StyxRpcIoOutcome outcome = worker ?
-        styxrpc_cell_read_until(proxy->route.client, proxy->token, &frame, &size, fvm_styxrpc_worker_stopped, worker) :
-        styxrpc_cell_get(proxy->lease, &frame, &size);
-    if (outcome != STYXRPC_IO_OK)
-    {
-        return fvm_styxrpc_managed_fail(context, outcome == STYXRPC_IO_CANCELLED ?
-            "shared cell read cancelled" : "cannot read the shared cell");
-    }
-    FVM_Result result = fvm_named_decode(context, proxy->route, frame, size, out);
-    free(frame);
-    return result;
+    return fvm_named_cell_value(context, *static_cast<FVM_NamedCell *>(state), true, out);
 }
 
 
@@ -70,7 +47,7 @@ FVM_Result get(FVM_Context *context, FVM_Object *, unsigned, const FVM_Value *, 
  * RU: Заменить арендованное значение. При неверном аргументе сохранить значение. */
 FVM_Result set(FVM_Context *context, FVM_Object *, unsigned argc, const FVM_Value *args, FVM_Value *out, void *state)
 {
-    CellProxy *proxy = static_cast<CellProxy *>(state);
+    FVM_NamedCell *proxy = static_cast<FVM_NamedCell *>(state);
     if (argc != 1 || fvm_is_variable_ref(args))
     {
         return FVM_INVALID_ARGUMENT;
@@ -101,18 +78,19 @@ FVM_Result set(FVM_Context *context, FVM_Object *, unsigned argc, const FVM_Valu
 
 /* EN: Recognize only accessors installed by this adapter at the captured own key.
  * RU: Распознать только аксессоры этого адаптера в захваченном собственном ключе. */
-CellProxy *existing(FVM_Object *owner, const fvm_detail::string &key)
+FVM_NamedCell *existing(FVM_Object *owner, const fvm_detail::string &key)
 {
     fvm_detail::map<fvm_detail::string, FVM_AccessorEntry>::const_iterator found = owner->accessors.find(key);
     return found != owner->accessors.end() && found->second.getter == get ?
-        static_cast<CellProxy *>(found->second.userdata) : NULL;
+        static_cast<FVM_NamedCell *>(found->second.userdata) : NULL;
 }
 
 
 /* [GC:] EN: Give the owning VM object the native state and its deferred disposer.
  * RU: Передать нативное состояние и отложенное освобождение владеющему объекту VM. */
-void adopt(FVM_Object *holder, CellProxy *proxy)
+void adopt(FVM_Object *holder, FVM_NamedCell *proxy)
 {
+    proxy->holder = holder;
     holder->resource = proxy;
     holder->release_resource = release;
 }
@@ -121,9 +99,9 @@ void adopt(FVM_Object *holder, CellProxy *proxy)
 /* [ASINC] EN: Create a proxy for initial. On success out owns the new cell lease.
  * RU: Создать прокси для initial. При успехе out владеет новой арендой ячейки. */
 FVM_Result create_proxy(FVM_Context *context, const FVM_NamedRoute &route, const FVM_Value *initial,
-    CellProxy **out)
+    FVM_NamedCell **out)
 {
-    CellProxy *proxy = new (std::nothrow) CellProxy;
+    FVM_NamedCell *proxy = new (std::nothrow) FVM_NamedCell;
     if (!proxy)
     {
         return FVM_OUT_OF_MEMORY;
@@ -156,7 +134,7 @@ FVM_Result create_proxy(FVM_Context *context, const FVM_NamedRoute &route, const
 /* [GC:] EN: Consume proxy. Install the private accessor and adopt its lease, or close it.
  * RU: Принять proxy во владение. Установить внутренний аксессор и удержать аренду
  * либо закрыть её при ошибке. */
-FVM_Result install_proxy(FVM_Context *context, FVM_Object *holder, CellProxy *proxy)
+FVM_Result install_proxy(FVM_Context *context, FVM_Object *holder, FVM_NamedCell *proxy)
 {
     FVM_Result status = fvm_object_define_accessor_rooted(
         context, holder, FVM_TABLE_INDEX_VALUE, get, set, proxy, holder);
@@ -174,7 +152,7 @@ FVM_Result install_proxy(FVM_Context *context, FVM_Object *holder, CellProxy *pr
 
 /* EN: Copy the token of a live proxy only on its issuing connection.
  * RU: Скопировать жетон живого прокси только в выдавшем его соединении. */
-FVM_Result forward_proxy(FVM_Context *context, const FVM_NamedRoute &route, CellProxy *proxy,
+FVM_Result forward_proxy(FVM_Context *context, const FVM_NamedRoute &route, FVM_NamedCell *proxy,
     unsigned char *token)
 {
     if (proxy->route.client != route.client)
@@ -206,7 +184,7 @@ const FVM_Value *indexed_value(FVM_Object *owner, const fvm_detail::string &key,
 /* [GC:] EN: Replace only a plain data slot. Commit after the traced accessor map can store the entry.
  * RU: Заменить только простой слот данных после записи аксессора с отслеживаемым корнем. */
 FVM_Result link_slot(FVM_Object *owner, const fvm_detail::string &key, FVM_Object *holder,
-    CellProxy *proxy, const unsigned long *index)
+    FVM_NamedCell *proxy, const unsigned long *index)
 {
     FVM_AccessorEntry entry;
     entry.root = holder;
@@ -260,7 +238,7 @@ FVM_Result publish(FVM_Context *context, const FVM_NamedRoute &route, FVM_Object
         return status;
     }
     FVM_ObjectRootScope keep(context, holder);
-    CellProxy *proxy;
+    FVM_NamedCell *proxy;
     status = create_proxy(context, route, value, &proxy);
     if (status != FVM_OK)
     {
@@ -292,7 +270,7 @@ FVM_Result publish_index(FVM_Context *context, const FVM_NamedRoute &route, FVM_
     FVM_Object *holder = fvm_table_index_binding(slot->second);
     if (holder)
     {
-        CellProxy *proxy = existing(holder, FVM_TABLE_INDEX_VALUE);
+        FVM_NamedCell *proxy = existing(holder, FVM_TABLE_INDEX_VALUE);
         return proxy ? forward_proxy(context, route, proxy, token) :
             fvm_styxrpc_managed_fail(context, "numeric reference target changed");
     }
@@ -302,7 +280,7 @@ FVM_Result publish_index(FVM_Context *context, const FVM_NamedRoute &route, FVM_
         return status;
     }
     FVM_ObjectRootScope keep_holder(context, holder);
-    CellProxy *proxy;
+    FVM_NamedCell *proxy;
     status = create_proxy(context, route, &slot->second, &proxy);
     if (status == FVM_OK)
     {
@@ -329,9 +307,20 @@ const unsigned char *fvm_named_cell_identity(const FVM_AccessorEntry &entry, str
     {
         return NULL;
     }
-    const CellProxy *proxy = static_cast<const CellProxy *>(entry.userdata);
+    const FVM_NamedCell *proxy = static_cast<const FVM_NamedCell *>(entry.userdata);
     *issuer = proxy->route.client;
     return proxy->token;
+}
+
+
+/* [ASINC] [GC:] EN/RU: See session_named_refs.hpp. / См. session_named_refs.hpp. */
+FVM_Result fvm_named_cell_copied(FVM_Context *context, const FVM_AccessorEntry &entry, FVM_Value *out)
+{
+    if (entry.getter != get)
+    {
+        return FVM_NOT_FOUND;
+    }
+    return fvm_named_cell_value(context, *static_cast<FVM_NamedCell *>(entry.userdata), false, out);
 }
 
 
@@ -350,7 +339,7 @@ FVM_Result fvm_named_ref_token(FVM_Context *context, const FVM_NamedRoute &route
     {
         return publish_index(context, route, owner, *index, token);
     }
-    CellProxy *proxy = existing(owner, key);
+    FVM_NamedCell *proxy = existing(owner, key);
     return proxy ? forward_proxy(context, route, proxy, token) : publish(context, route, owner, key, token);
 }
 
@@ -370,7 +359,7 @@ FVM_Result fvm_named_ref_bind(FVM_Context *context, const FVM_NamedRoute &route,
         return status;
     }
     FVM_ObjectRootScope keep(context, holder);
-    CellProxy *proxy = new (std::nothrow) CellProxy;
+    FVM_NamedCell *proxy = new (std::nothrow) FVM_NamedCell;
     if (!proxy)
     {
         return FVM_OUT_OF_MEMORY;

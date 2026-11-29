@@ -12,9 +12,9 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки: **0.1832**. [English](README.md).
+Версия разработки: **0.1833**. [English](README.md).
 
-[v0.1832](flashVM/doc/STYX_RPC_NAMED_VECTOR.ru.md) передаёт копии и живые элементы в одном Array между FlashVM и DisVM.
+[v0.1833](flashVM/doc/STYX_RPC_NAMED_MEMBERS.ru.md) добавляет живые индексы Array и поля Object для именованных каналов.
 
 [v0.1829](flashVM/doc/AS_CHANNEL_OPTIONS.ru.md) объединяет операции каналов в `send()` и `recv()` с флагом `channel.NOWAIT`.
 

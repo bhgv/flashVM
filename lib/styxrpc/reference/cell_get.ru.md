@@ -1,6 +1,6 @@
 # styxrpc_cell_get
 
-[English](cell_get.md) · [Объявление](../include/styxrpc/named_cell.h#L55) · [Реализация](../src/named_channel_client.c#L328)
+[English](cell_get.md) · [Объявление](../include/styxrpc/named_cell.h#L59) · [Реализация](../src/named_channel_client.c#L346)
 
 Читает снимок текущего значения через существующий fid ячейки.
 

@@ -1,6 +1,6 @@
 # Cell.setvalue
 
-[Русский](setvalue.ru.md) · [Guide](../STYX-NAMED-VALUES.md) · [Declaration](../../module/styxnamed.m) · [Implementation](../../limbo/styxnamed.b)
+[Русский](setvalue.ru.md) · [Guide](../STYX-NAMED-VALUES.md) · [Declaration](../../module/styxnamed.m) · [Implementation](../../limbo/styxnamed_cell_value.b)
 
 ```limbo
 Cell.setvalue(value: ref Styxvalue->Value)

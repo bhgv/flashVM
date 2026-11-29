@@ -182,13 +182,49 @@ static int check_vector(StyxRpcNamedRegistry *registry, int invalid)
 }
 
 
+/* EN: Interleave two leases to prove coherent revisions and conflict replies.
+ * RU: Чередовать две аренды для проверки согласованных ревизий и ответа о конфликте. */
+static int check_revision(StyxRpcNamedRegistry *registry)
+{
+    const unsigned char initial[] = {STYXRPC_NAMED_BOOLEAN, 1};
+    const unsigned char changed[] = {STYXRPC_NAMED_BOOLEAN, 0};
+    unsigned char token[STYXRPC_CELL_TOKEN];
+    unsigned char sample[STYXRPC_CELL_REVISION + sizeof(initial)];
+    unsigned char reply[1];
+    StyxRpcNamedEndpoint *first = styxrpc_named_endpoint(registry);
+    StyxRpcNamedEndpoint *other = styxrpc_named_endpoint(registry);
+    int ok = request(first, STYXRPC_CELL_NEW, initial, sizeof(initial)) &&
+        response(first, token, sizeof(token)) &&
+        request(other, STYXRPC_CELL_ATTACH, token, sizeof(token)) &&
+        request(first, STYXRPC_CELL_SAMPLE, NULL, 0) &&
+        response(first, sample, sizeof(sample)) &&
+        !memcmp(sample + STYXRPC_CELL_REVISION, initial, sizeof(initial)) &&
+        request(other, STYXRPC_CELL_SET, changed, sizeof(changed)) &&
+        request(first, STYXRPC_CELL_COMMIT, sample, sizeof(sample)) &&
+        response(first, reply, sizeof(reply)) && !reply[0] &&
+        request(first, STYXRPC_CELL_SAMPLE, NULL, 0) &&
+        response(first, sample, sizeof(sample)) &&
+        !memcmp(sample + STYXRPC_CELL_REVISION, changed, sizeof(changed));
+    memcpy(sample + STYXRPC_CELL_REVISION, initial, sizeof(initial));
+    ok = ok && request(first, STYXRPC_CELL_COMMIT, sample, sizeof(sample)) &&
+        response(first, reply, sizeof(reply)) && reply[0] == 1 &&
+        request(other, STYXRPC_CELL_COMMIT, sample, sizeof(sample)) &&
+        response(other, reply, sizeof(reply)) && !reply[0] &&
+        request(other, STYXRPC_CELL_GET, NULL, 0) &&
+        response(other, sample, sizeof(initial)) && !memcmp(sample, initial, sizeof(initial));
+    styxrpc_named_retire(first);
+    styxrpc_named_retire(other);
+    return ok;
+}
+
+
 /* EN: Construct and retire one test registry. Return nonzero on any contract failure.
  * RU: Создать и удалить тестовый реестр. Вернуть ненулевой код при нарушении контракта. */
 int main(void)
 {
     StyxRpcNamedRegistry *registry = styxrpc_named_registry(NULL, NULL, NULL, NULL);
     int ok = styxrpc_named_cells_enable(registry, entropy, NULL) && check(registry) && check_graph(registry) &&
-        check_vector(registry, 0) && check_vector(registry, 1);
+        check_vector(registry, 0) && check_vector(registry, 1) && check_revision(registry);
     styxrpc_named_destroy(registry);
     if (!ok)
     {

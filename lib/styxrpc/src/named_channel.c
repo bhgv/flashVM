@@ -329,17 +329,9 @@ static int cell_request(StyxRpcNamedEndpoint *endpoint)
         endpoint->cell = styxrpc_cells_attach(cells, endpoint->body);
         accepted = endpoint->cell != NULL;
         break;
-    case STYXRPC_CELL_GET:
-        reply = styxrpc_cells_get(endpoint->cell, &reply_size);
-        accepted = reply != NULL;
-        break;
-    case STYXRPC_CELL_SET:
-        if (styxrpc_cell_value(endpoint->body, endpoint->length))
-        {
-            styxrpc_cells_set(endpoint->cell, endpoint->body, endpoint->length);
-            endpoint->body = NULL;
-            accepted = 1;
-        }
+    default:
+        accepted = styxrpc_cells_execute(endpoint->cell, endpoint->header[0],
+            &endpoint->body, endpoint->length, &reply, &reply_size);
         break;
     }
     free(endpoint->body);
@@ -368,8 +360,9 @@ static int valid_body(const StyxRpcNamedEndpoint *endpoint, unsigned operation, 
     }
     if (endpoint->cell)
     {
-        return (operation == STYXRPC_CELL_GET && !length) ||
-            (operation == STYXRPC_CELL_SET && length && length <= STYXRPC_NAMED_MAX);
+        return ((operation == STYXRPC_CELL_GET || operation == STYXRPC_CELL_SAMPLE) && !length) ||
+            (operation == STYXRPC_CELL_SET && length && length <= STYXRPC_NAMED_MAX) ||
+            (operation == STYXRPC_CELL_COMMIT && length > STYXRPC_CELL_REVISION && length <= STYXRPC_CELL_VERSIONED_MAX);
     }
     return (operation == STYXRPC_NAMED_OPEN && length && length < STYXRPC_VFS_PATH_MAX) ||
         (operation == STYXRPC_CELL_NEW && length && length <= STYXRPC_NAMED_MAX) ||

@@ -56,6 +56,10 @@ paired executables. To compile and run them, use the
 The expected marker is `PASS native typed RPC paired VMs`. Run with
 `--tcp` to use the loopback TCP path and with `--jit` to enable JIT.
 
+## Revision-checked edits
+
+Use [Cell.sample](styx-named-api/sample.md) to read a frame and its revision. [Cell.commit](styx-named-api/commit.md) applies the edited frame while its revision still matches. Zero signals a conflict. Take a fresh sample before making another edit. Limbo can use these methods to work on a [shared Array or Object](../../flashVM/doc/STYX_RPC_NAMED_MEMBERS.md) with FlashVM.
+
 ## Reference
 
 - Transport and leases — [sendvalue](styx-named-api/sendvalue.md), [recvvalue](styx-named-api/recvvalue.md), [sharevalue](styx-named-api/sharevalue.md), [getvalue](styx-named-api/getvalue.md), [setvalue](styx-named-api/setvalue.md).

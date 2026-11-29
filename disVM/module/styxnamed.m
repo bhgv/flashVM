@@ -9,6 +9,7 @@ Styxnamed: module
     PATH: con "styxnamed.dis"; # Compiled portable Limbo implementation.
     Snapshot, Intref, Number, Text, Boolean, Null, Undefined, Cellref, Moduleref, Vector: con iota+1; # Wire type byte.
     Maxvector: con 64; # Maximum positions in a mixed message.
+    Revision: con 8; # Opaque revision byte count.
 
     Message: adt
     {
@@ -73,6 +74,14 @@ Styxnamed: module
         # EN: Replace the value with a complete tagged frame.
         # RU: Заменить значение полным кадром с тегом.
         set: fn(cell: self ref Cell, value: array of byte);
+
+        # EN: Get the current revision and complete value in one server operation.
+        # RU: Получить текущую ревизию и полное значение одной командой сервера.
+        sample: fn(cell: self ref Cell): (array of byte, array of byte);
+
+        # EN: Replace value only at revision. Return one for applied, zero for conflict.
+        # RU: Заменить значение только при revision. Единица при записи, ноль при конфликте.
+        commit: fn(cell: self ref Cell, revision, value: array of byte): int;
 
         # EN: Read and decode the shared value, preserving counted text.
         # RU: Прочитать и декодировать общее значение, сохраняя длину текста.

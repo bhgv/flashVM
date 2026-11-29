@@ -1,6 +1,6 @@
 # styxrpc_cell_attach_until
 
-[English](cell_attach_until.md) · [Объявление](../include/styxrpc/named_cell.h#L74) · [Реализация](../src/named_channel_client.c#L283)
+[English](cell_attach_until.md) · [Объявление](../include/styxrpc/named_cell.h#L78) · [Реализация](../src/named_channel_client.c#L301)
 
 Получает независимый fid ячейки с поддержкой отмены.
 

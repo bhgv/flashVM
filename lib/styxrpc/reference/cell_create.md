@@ -1,6 +1,6 @@
 # styxrpc_cell_create
 
-[Русский](cell_create.ru.md) · [Declaration](../include/styxrpc/named_cell.h#L46) · [Implementation](../src/named_channel_client.c#L275)
+[Русский](cell_create.ru.md) · [Declaration](../include/styxrpc/named_cell.h#L50) · [Implementation](../src/named_channel_client.c#L293)
 
 Create a cell with its first lease and a token for forwarding.
 

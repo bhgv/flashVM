@@ -8,7 +8,7 @@ include "styxnamed.m";
 sys: Sys; # Owned module initialized before use.
 values: Styxvalue; # Typed codec, optional for callers of the raw interface.
 Value: import values;
-Open, Read, Write, Newcell, Attachcell, Getcell, Setcell: con iota+1; # Request opcodes.
+Open, Read, Write, Newcell, Attachcell, Getcell, Setcell, Samplecell, Commitcell: con iota+1; # Request opcodes.
 Header: con 5; # Request header, bytes.
 Reply: con 4; # Reply length prefix, bytes.
 Maxframe: con 65536; # Maximum payload in one request.
@@ -49,7 +49,11 @@ writeall(fd: ref Sys->FD, bytes: array of byte)
 # RU: Начать новый запрос в позиции ноль и передать необязательное тело.
 submit(fd: ref Sys->FD, operation: int, body: array of byte)
 {
-    if (fd == nil || len body > Maxframe || sys->seek(fd, big 0, Sys->SEEKSTART) != big 0) {
+    limit := Maxframe;
+    if (operation == Commitcell) {
+        limit += Revision;
+    }
+    if (fd == nil || len body > limit || sys->seek(fd, big 0, Sys->SEEKSTART) != big 0) {
         raise "invalid named channel request";
     }
     size := len body;
@@ -66,7 +70,7 @@ submit(fd: ref Sys->FD, operation: int, body: array of byte)
 
 # EN: Read a complete acknowledgement length, sleeping only while waiting to pair.
 # RU: Прочитать длину ответа целиком, ожидая только до сопоставления с другой операцией.
-response(fd: ref Sys->FD): int
+response(fd: ref Sys->FD, limit: int): int
 {
     if (sys->seek(fd, big 0, Sys->SEEKSTART) != big 0) {
         raise sys->sprint("seek named channel reply: %r");
@@ -87,7 +91,7 @@ response(fd: ref Sys->FD): int
     for (i := 0; i < Reply; ++i) {
         size = (size << 8) | int prefix[i];
     }
-    if (size < 0 || size > Maxframe) {
+    if (size < 0 || size > limit) {
         raise "invalid named channel reply length";
     }
     return size;
@@ -117,9 +121,9 @@ open(path: string): ref Port
 
 # EN: Read one nonempty reply frame from the current fid.
 # RU: Прочитать один непустой кадр ответа из текущего fid.
-readframe(fd: ref Sys->FD): array of byte
+readframe(fd: ref Sys->FD, limit: int): array of byte
 {
-    size := response(fd);
+    size := response(fd, limit);
     if (!size) {
         raise "empty named channel read reply";
     }
@@ -140,7 +144,7 @@ readframe(fd: ref Sys->FD): array of byte
 Port.recv(port: self ref Port): array of byte
 {
     submit(port.fd, Read, nil);
-    return readframe(port.fd);
+    return readframe(port.fd, Maxframe);
 }
 
 
@@ -151,7 +155,7 @@ Port.send(port: self ref Port, frame: array of byte)
         raise "named channel frame is empty";
     }
     submit(port.fd, Write, frame);
-    if (response(port.fd)) {
+    if (response(port.fd, Maxframe)) {
         raise "nonempty named channel write reply";
     }
 }
@@ -186,7 +190,7 @@ share(value: array of byte): ref Cell
     }
     fd := control();
     submit(fd, Newcell, value);
-    token := readframe(fd);
+    token := readframe(fd, Token);
     if (len token != Token) {
         raise "invalid named cell token";
     }
@@ -201,7 +205,7 @@ share(value: array of byte): ref Cell
 Cell.get(cell: self ref Cell): array of byte
 {
     submit(cell.fd, Getcell, nil);
-    return readframe(cell.fd);
+    return readframe(cell.fd, Maxframe);
 }
 
 
@@ -453,25 +457,4 @@ Port.sendvalue(port: self ref Port, message: ref Message)
 }
 
 
-# EN/RU: See styxnamed.m. / См. styxnamed.m.
-Cell.getvalue(cell: self ref Cell): ref Value
-{
-    v := codec();
-    return v->decode(cell.get());
-}
-
-
-# EN/RU: See styxnamed.m. / См. styxnamed.m.
-Cell.setvalue(cell: self ref Cell, value: ref Value)
-{
-    v := codec();
-    cell.set(v->encode(value));
-}
-
-
-# EN/RU: See styxnamed.m. / См. styxnamed.m.
-sharevalue(value: ref Value): ref Cell
-{
-    v := codec();
-    return share(v->encode(value));
-}
+include "styxnamed_cell_value.b";

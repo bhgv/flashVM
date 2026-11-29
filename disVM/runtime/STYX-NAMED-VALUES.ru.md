@@ -57,6 +57,10 @@ Object и разреженные Array с целой логической дли
 Ожидаемый вывод — `PASS native typed RPC paired VMs`.
 `--tcp` включает локальный TCP, а `--jit` включает JIT.
 
+## Правки с проверкой ревизии
+
+Используйте [Cell.sample](styx-named-api/sample.ru.md) для чтения кадра и его ревизии. [Cell.commit](styx-named-api/commit.ru.md) записывает отредактированный кадр, пока ревизия совпадает. Ноль означает конфликт. Возьмите свежий снимок перед следующей попыткой. Так Limbo может менять элементы [общего Array или Object](../../flashVM/doc/STYX_RPC_NAMED_MEMBERS.ru.md) вместе с FlashVM.
+
 ## Справочник
 
 - Транспорт и аренды — [sendvalue](styx-named-api/sendvalue.ru.md), [recvvalue](styx-named-api/recvvalue.ru.md), [sharevalue](styx-named-api/sharevalue.ru.md), [getvalue](styx-named-api/getvalue.ru.md), [setvalue](styx-named-api/setvalue.ru.md).

@@ -1,6 +1,6 @@
 # sharevalue
 
-[English](sharevalue.md) · [Руководство](../STYX-NAMED-VALUES.ru.md) · [Объявление](../../module/styxnamed.m) · [Реализация](../../limbo/styxnamed.b)
+[English](sharevalue.md) · [Руководство](../STYX-NAMED-VALUES.ru.md) · [Объявление](../../module/styxnamed.m) · [Реализация](../../limbo/styxnamed_cell_value.b)
 
 ```limbo
 sharevalue(value: ref Styxvalue->Value): ref Cell

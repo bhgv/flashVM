@@ -15,6 +15,11 @@ struct FVM_NamedRoute;
 const unsigned char *fvm_named_cell_identity(const FVM_AccessorEntry &entry, struct StyxClient **issuer);
 
 
+/* [ASINC] [GC:] EN: Decode a detached value from the known live getter entry.
+ * RU: Декодировать независимое значение из известной живой привязки entry. */
+FVM_Result fvm_named_cell_copied(FVM_Context *context, const FVM_AccessorEntry &entry, FVM_Value *out);
+
+
 /* [GC:] EN: Resolve ref to a live cell on session, publishing a fresh slot if needed.
  * RU: Получить живую ячейку ref на session, при необходимости опубликовав новый слот. */
 FVM_Result fvm_named_ref_token(FVM_Context *, const FVM_NamedRoute &, const FVM_Value *, unsigned char *token);

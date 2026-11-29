@@ -1,6 +1,6 @@
 # Cell.getvalue
 
-[Русский](getvalue.ru.md) · [Guide](../STYX-NAMED-VALUES.md) · [Declaration](../../module/styxnamed.m) · [Implementation](../../limbo/styxnamed.b)
+[Русский](getvalue.ru.md) · [Guide](../STYX-NAMED-VALUES.md) · [Declaration](../../module/styxnamed.m) · [Implementation](../../limbo/styxnamed_cell_value.b)
 
 ```limbo
 Cell.getvalue(): ref Styxvalue->Value

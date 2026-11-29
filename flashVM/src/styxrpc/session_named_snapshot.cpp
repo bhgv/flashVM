@@ -151,7 +151,8 @@ FVM_Result sample(FVM_Context *context, const SelectedSlot &slot, Samples &cache
         }
     }
     FVM_Value value;
-    FVM_Result status = entry.getter(context, slot.owner, 0, NULL, &value, entry.userdata);
+    FVM_Result status = key.token ? fvm_named_cell_copied(context, entry, &value) :
+        entry.getter(context, slot.owner, 0, NULL, &value, entry.userdata);
     if (status == FVM_OK)
     {
         cache.keys.push_back(key);

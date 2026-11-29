@@ -4,6 +4,7 @@
  */
 #include "session_named_values.hpp"
 #include "session_named_refs.hpp"
+#include "session_named_members.hpp"
 #include "session_named_snapshot.hpp"
 #include "session_module_refs.hpp"
 #include "flashvm/serialization.h"
@@ -76,6 +77,11 @@ FVM_Result unpack_text(FVM_Context *context, const unsigned char *payload, size_
 FVM_Result fvm_named_encode(FVM_Context *context, const FVM_NamedRoute &route,
     const FVM_Value *value, unsigned char **bytes, size_t *size)
 {
+    const FVM_NamedCell *cell = fvm_named_member_cell(*value);
+    if (cell)
+    {
+        return fvm_named_cell_frame(context, *cell, bytes, size);
+    }
     unsigned char wire[STYXRPC_NAMED_NUMBER_BYTES];
     if (fvm_is_variable_ref(value))
     {

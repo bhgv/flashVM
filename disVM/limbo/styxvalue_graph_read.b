@@ -6,8 +6,10 @@ Gbase: con 8; # FVMG with counted member keys.
 Ginterfaces: con 9; # FVMG with an explicit interface mode.
 Gnone: con -1; # Absent object link.
 Gobjects: con 4096; # FlashVM graph codec object limit.
+Gobjectclass: con 31; # Standard Object constructor, outside portable data.
+Gdontenum: con 1; # Attribute of the intrinsic __constructor__ edge.
 Gtextfield: con 1002; # Native payload layout outside this data view.
-Callbacks, Accessors, Attributes, Storedvalues: con iota; # Shapes of named metadata records.
+Callbacks, Accessors, Storedvalues: con iota; # Shapes of named metadata records.
 
 GraphReader: adt
 {
@@ -126,8 +128,6 @@ skipnamed(r: ref GraphReader, kind: int)
         Accessors =>
             skipcallback(r);
             skipcallback(r);
-        Attributes =>
-            gword(r);
         Storedvalues =>
             gvalue(r, 0);
         }
@@ -145,9 +145,26 @@ skipcallback(r: ref GraphReader)
 }
 
 
+# EN: Consume attributes and detect a hidden intrinsic constructor candidate.
+# RU: Прочитать атрибуты и отметить возможный скрытый встроенный конструктор.
+constructorattribute(r: ref GraphReader): int
+{
+    count := gcount(r);
+    hidden := 0;
+    for (i := 0; i < count; ++i) {
+        key := scan(r, gcount(r));
+        flags := gword(r);
+        if (flags == Gdontenum && len key == 15 && string key == "__constructor__") {
+            hidden = 1;
+        }
+    }
+    return hidden;
+}
+
+
 # EN: Read one record. Preserve only own data for the three supported kinds.
 # RU: Прочитать запись. Сохранить только собственные данные трёх поддержанных видов.
-gnode(r: ref GraphReader): ref Node
+gnode(r: ref GraphReader): (ref Node, int, int)
 {
     kind := gword(r);
     if (kind == Gtextfield) {
@@ -179,6 +196,7 @@ gnode(r: ref GraphReader): ref Node
         }
         node = ref Node(kind, length, nil, nil);
     }
+    constructor := Gnone;
     count := gcount(r);
     if (node != nil) {
         node.fields = array[count] of Field;
@@ -187,6 +205,9 @@ gnode(r: ref GraphReader): ref Node
         if (node != nil) {
             name := fieldname(r);
             node.fields[i] = Field(name, gvalue(r, 1));
+            if (kind == Objectkind && name == "__constructor__") {
+                constructor = i;
+            }
         } else {
             scan(r, gcount(r));
             gvalue(r, 0);
@@ -206,12 +227,40 @@ gnode(r: ref GraphReader): ref Node
     skipnamed(r, Callbacks);
     skipnamed(r, Callbacks);
     skipnamed(r, Accessors);
-    skipnamed(r, Attributes);
+    if (!constructorattribute(r)) {
+        constructor = Gnone;
+    }
     skipcallback(r);
     skipcallback(r);
     skipnamed(r, Storedvalues);
     skipnamed(r, Storedvalues);
-    return node;
+    return (node, kind, constructor);
+}
+
+
+# EN: Exclude the intrinsic hidden edge to the built-in Object constructor.
+# Keep other members, including a user data field with the same spelling.
+# RU: Исключить скрытую внутреннюю ссылку на встроенный конструктор Object.
+# Остальные члены, включая одноимённые пользовательские данные, сохраняются.
+omitconstructor(node: ref Node, kinds: array of int, slot: int)
+{
+    if (slot == Gnone) {
+        return;
+    }
+    pick edge := node.fields[slot].value {
+    Link =>
+        if (edge.index < 0 || edge.index >= len kinds || kinds[edge.index] != Gobjectclass) {
+            return;
+        }
+        fields := array[len node.fields-1] of Field;
+        if (slot > 0) {
+            fields[0:] = node.fields[:slot];
+        }
+        if (slot < len fields) {
+            fields[slot:] = node.fields[slot+1:];
+        }
+        node.fields = fields;
+    }
 }
 
 
@@ -233,11 +282,16 @@ inspect(bytes: array of byte): ref DataGraph
             raise "too many named graph objects";
         }
         nodes := array[count] of ref Node;
+        kinds := array[count] of int;
+        constructors := array[count] of int;
         for (i := 0; i < count; ++i) {
-            nodes[i] = gnode(r);
+            (nodes[i], kinds[i], constructors[i]) = gnode(r);
         }
         if (r.at != len bytes) {
             raise "invalid named graph trailing bytes";
+        }
+        for (i = 0; i < count; ++i) {
+            omitconstructor(nodes[i], kinds, constructors[i]);
         }
         graph := ref DataGraph(root, nodes);
         reachable(graph);

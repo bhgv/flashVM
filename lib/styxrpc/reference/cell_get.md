@@ -1,6 +1,6 @@
 # styxrpc_cell_get
 
-[Русский](cell_get.ru.md) · [Declaration](../include/styxrpc/named_cell.h#L55) · [Implementation](../src/named_channel_client.c#L328)
+[Русский](cell_get.ru.md) · [Declaration](../include/styxrpc/named_cell.h#L59) · [Implementation](../src/named_channel_client.c#L346)
 
 Read a snapshot of the current frame through an existing cell fid.
 

@@ -3,6 +3,7 @@
  * RU: Проверка двух подключений службы имён и точного освобождения имён VFS.
  */
 #include "styxrpc/module_slot.h"
+#include "styxrpc/named_cell.h"
 #include "styxrpc/named_peer.h"
 #include "styxrpc/nodes.h"
 #include "client.h"
@@ -171,6 +172,59 @@ static int stop_waits(StyxRpcModuleSlot *slot, StyxClient *local, StyxClient *re
 }
 
 
+/* EN: Supply size constant test bytes; use only on this disposable registry.
+ * RU: Выдать size постоянных байт для одноразового тестового реестра. */
+static int cell_entropy(void *state, unsigned char *bytes, size_t size)
+{
+    (void)state;
+    memset(bytes, 0x5a, size);
+    return 1;
+}
+
+
+/* EN: Exercise both SDK client directions and the maximum sized versioned frame.
+ * local and remote are borrowed. Retire the cell even on a failed exchange.
+ * RU: Проверить оба направления клиента SDK и максимальный кадр с ревизией.
+ * local и remote заимствуются. Закрыть ячейку и при ошибке. */
+static int versioned_cell(StyxClient *local, StyxClient *remote)
+{
+    unsigned char token[STYXRPC_CELL_TOKEN];
+    unsigned char *large = malloc(STYXRPC_NAMED_MAX);
+    if (!large)
+    {
+        return 0;
+    }
+    memset(large, 'x', STYXRPC_NAMED_MAX);
+    large[0] = STYXRPC_NAMED_TEXT;
+    StyxRpcVfsFile *owner = styxrpc_cell_create(local, large, STYXRPC_NAMED_MAX, token);
+    uint64_t version = 0;
+    unsigned char *frame = NULL;
+    size_t size = 0;
+    const unsigned char flag[] = {STYXRPC_NAMED_BOOLEAN, 1};
+    int applied = -1;
+    int ok = owner && styxrpc_cell_sample_until(remote, token, &version, &frame, &size, NULL, NULL) == STYXRPC_IO_OK &&
+        size == STYXRPC_NAMED_MAX && !memcmp(large, frame, size) &&
+        styxrpc_cell_commit_until(remote, token, version, flag, sizeof(flag), &applied, NULL, NULL) == STYXRPC_IO_OK &&
+        applied == 1 &&
+        styxrpc_cell_commit_until(local, token, version, large, STYXRPC_NAMED_MAX, &applied, NULL, NULL) == STYXRPC_IO_OK &&
+        applied == 0;
+    free(frame);
+    frame = NULL;
+    ok = ok && styxrpc_cell_sample_until(local, token, &version, &frame, &size, NULL, NULL) == STYXRPC_IO_OK &&
+        size == sizeof(flag) && !memcmp(frame, flag, size) &&
+        styxrpc_cell_commit_until(local, token, version, large, STYXRPC_NAMED_MAX, &applied, NULL, NULL) == STYXRPC_IO_OK &&
+        applied == 1;
+    free(frame);
+    frame = NULL;
+    ok = ok && styxrpc_cell_sample_until(remote, token, &version, &frame, &size, NULL, NULL) == STYXRPC_IO_OK &&
+        size == STYXRPC_NAMED_MAX && !memcmp(large, frame, size);
+    free(frame);
+    free(large);
+    styxrpc_vfs_close(owner, 0);
+    return ok;
+}
+
+
 /* EN: Disconnect the shared peer and require a local unanswered read to return.
  * RU: Разорвать связь и проверить возврат локального чтения без пары. */
 static int cancellation(StyxClient *local, StyxClient *remote)
@@ -206,7 +260,7 @@ static int check(StyxRpcModuleSlot *slot, StyxRpcNamedRegistry *registry)
     StyxClient *local = styxrpc_named_peer_client(peer);
     int ok = local && remote && lifetime(slot, local, remote) &&
         replaced_parent(slot, local, remote) && stop_waits(slot, local, remote) &&
-        cancellation(local, remote);
+        versioned_cell(local, remote) && cancellation(local, remote);
     styxclientshutdown(remote);
     styxclientfree(remote);
     styxrpc_named_peer_destroy(peer);
@@ -226,7 +280,7 @@ int main(void)
     }
     StyxRpcModuleSlot *slot = styxrpc_module_slot_create(control);
     StyxRpcNamedRegistry *registry = styxrpc_module_slot_named_registry(slot);
-    int ok = check(slot, registry);
+    int ok = styxrpc_named_cells_enable(registry, cell_entropy, NULL) && check(slot, registry);
     styxrpc_named_destroy(registry);
     styxrpc_module_slot_destroy(slot);
     styxrpc_control_destroy(control);

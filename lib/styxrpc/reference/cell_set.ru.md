@@ -1,6 +1,6 @@
 # styxrpc_cell_set
 
-[English](cell_set.md) · [Объявление](../include/styxrpc/named_cell.h#L59) · [Реализация](../src/named_channel_client.c#L335)
+[English](cell_set.md) · [Объявление](../include/styxrpc/named_cell.h#L63) · [Реализация](../src/named_channel_client.c#L353)
 
 Заменяет текущий кадр через существующий fid ячейки.
 

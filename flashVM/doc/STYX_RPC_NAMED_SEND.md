@@ -36,9 +36,10 @@ into an object field to assign to the shared cell. `port.send(ref [1, 2, 3])`
 publishes a private literal cell.
 
 Cells hold the same scalars and serializable object graphs as value messages.
-A read of a graph slot materializes a local snapshot. To publish edits, assign
-the edited snapshot through a field bound to the shared cell. For direct updates to one field
-of a local object, share it with `port.send(ref model.count)` or pass a computed
+Plain Arrays and Objects support [direct live members](STYX_RPC_NAMED_MEMBERS.md).
+Other supported graphs materialize a local snapshot. To publish an edited
+snapshot, assign it through a field bound to the cell. To share a single field
+of a local object, send it with `port.send(ref model.count)` or pass a computed
 key with `port.send(ref rows[index])`. The slot must already exist as a writable
 own data property, Array element, or native numeric table entry. Direct reads and assignments such as
 `rows[index] = 42` then act on the shared cell through ordinary AS access. Custom accessors,
