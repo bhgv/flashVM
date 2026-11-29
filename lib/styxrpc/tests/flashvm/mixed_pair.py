@@ -43,7 +43,8 @@ def main():
     profiles = parser.add_mutually_exclusive_group()
     for profile in ("named", "typed", "modref", "modref-reverse", "execute", "publish", "nodes",
                     "positioned", "withdraw", "dirlive", "rebind", "module-channel", "asinc-vfs", "asinc-chan",
-                    "live-dis", "live-values", "live-stage", "named-adt", "result-channels", "cancel-dis-call", "cancel-dis-channel", "cancel-vfs-read", "cancel-vfs-write",
+                    "live-dis", "live-values", "live-stage", "named-adt", "named-field", "result-channels",
+                    "cancel-dis-call", "cancel-dis-channel", "cancel-vfs-read", "cancel-vfs-write",
                     "cancel-vfs-control", "cancel-dis-setup", "cancel-channel-setup", "cancel-cell-setup",
                     "cancel-int-ref", "cancel-ref-port"):
         profiles.add_argument("--" + profile, dest="profile", action="store_const", const=profile)
@@ -114,6 +115,8 @@ def main():
             (directory / "tools/before").touch()
         if name in ("modref-reverse", "cancel-int-ref"):
             (directory / "mounted/counter.dis/.var").mkdir(parents=True)
+        if name == "named-field":
+            (directory / "mounted/native-fields.dis/.var").mkdir(parents=True)
         if name == "rebind":
             for path, byte, unique in (("live", b"A", "base-only"), ("front", b"CCC", "front-only"),
                                        ("tail", b"BB", "tail-only")):
@@ -152,6 +155,7 @@ def main():
             "asinc-vfs": ("styxnodes",),
             "asinc-chan": ("styxvalue", "styxnamed"),
             "named": ("styxvalue", "styxnamed"),
+            "named-field": ("styxvalue", "styxnamed", "styxmodref", "styxnodes", "styxfield"),
             "mixed": ("styxintref", "styxchannel"),
         }[name]
         for module in modules:

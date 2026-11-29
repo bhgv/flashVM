@@ -1,6 +1,6 @@
 # Styxnodes.Node.close
 
-[Русский](styx-nodes-close.ru.md) · [Guide](STYX-NODES.md) · [Interface](../module/styxnodes.m#L55) · [Implementation](../limbo/styxnodes.b#L239)
+[Русский](styx-nodes-close.ru.md) · [Guide](STYX-NODES.md) · [Interface](../module/styxnodes.m#L55) · [Implementation](../limbo/styxnodes.b#L255)
 
 ```limbo
 include "sys.m";

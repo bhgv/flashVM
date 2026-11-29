@@ -35,6 +35,8 @@ Rebuild compiled Limbo callers of `sendvalue` or `recvvalue` with the
 updated `styxnamed.m` so their `Message` type signatures match. The
 raw channel methods and wire tags keep their existing contracts.
 
+Use [Styxfield](STYX-NATIVE-FIELDS.md) to expose a native Limbo Int32 field as a `Message.Modref`.
+
 ## Graph contents
 
 `Value.Graph` carries a checked FVMG envelope. Forward it unchanged to

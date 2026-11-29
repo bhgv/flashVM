@@ -117,14 +117,30 @@ publishat(path, permissions: string, length: big): ref Node
 # EN/RU: See styxnodes.m. / См. styxnodes.m.
 recvat(node: ref Node): (ref Request, big)
 {
+    while (node != nil && node.fd != nil) {
+        (request, offset) := pollat(node);
+        if (request != nil) {
+            return (request, offset);
+        }
+        sys->sleep(10);
+    }
+    raise "Styx node is closed";
+}
+
+
+# EN/RU: See styxnodes.m. / См. styxnodes.m.
+pollat(node: ref Node): (ref Request, big)
+{
+    if (node == nil) {
+        return (nil, big 0);
+    }
     fd := node.fd;
     if (fd == nil) {
-        raise "Styx node is closed";
+        return (nil, big 0);
     }
     got := sys->read(fd, node.wire, len node.wire);
-    while (!got) {
-        sys->sleep(10);
-        got = sys->read(fd, node.wire, len node.wire);
+    if (!got) {
+        return (nil, big 0);
     }
     if (got < Requestheader) {
         raise sys->sprint("cannot receive Styx node request: %r");

@@ -38,6 +38,8 @@ or assignment. These operations support cancellation in an `asinc` task.
 References to local exports use the movie context.
 [Runnable FlashVM and DisVM example](../../lib/styxrpc/examples/disvm/INT32_REFERENCES.md).
 
+[Native Limbo Int32 fields](../../disVM/runtime/STYX-NATIVE-FIELDS.md) also use module references.
+
 ## Example
 
 The sender publishes a numeric cell with

@@ -7,6 +7,9 @@ either VM through a named channel. `Styxmodref` returns a typed
 `ref Cell` to Limbo. FlashVM uses transparent ActionScript aliases.
 The reference retains the original export identity and access mode.
 
+The [Styxfield adapter](STYX-NATIVE-FIELDS.md) publishes and serves a native
+Int32 ADT field through this same profile.
+
 ## Export owned by FlashVM
 
 Include `sys.m` and `styxnamed.m` in the Limbo application.

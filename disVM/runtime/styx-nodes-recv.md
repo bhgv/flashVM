@@ -1,6 +1,6 @@
 # Styxnodes.Node.recv
 
-[Русский](styx-nodes-recv.ru.md) · [Guide](STYX-NODES.md) · [Interface](../module/styxnodes.m#L39) · [Implementation](../limbo/styxnodes.b#L152)
+[Русский](styx-nodes-recv.ru.md) · [Guide](STYX-NODES.md) · [Interface](../module/styxnodes.m#L39) · [Implementation](../limbo/styxnodes.b#L168)
 
 ```limbo
 include "sys.m";

@@ -1,6 +1,6 @@
 # Styxnodes.dispatchat
 
-[English](styx-nodes-dispatchat.md) · [Руководство](STYX-NODE-OFFSETS.ru.md) · [Объявление](../module/styxnodes.m#L76) · [Исходник](../limbo/styxnodes.b#L218)
+[English](styx-nodes-dispatchat.md) · [Руководство](STYX-NODE-OFFSETS.ru.md) · [Объявление](../module/styxnodes.m#L80) · [Исходник](../limbo/styxnodes.b#L234)
 
 ```limbo
 include "sys.m";

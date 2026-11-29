@@ -1,6 +1,6 @@
 # Styxnodes.Node.refuse
 
-[Русский](styx-nodes-refuse.ru.md) · [Guide](STYX-NODES.md) · [Interface](../module/styxnodes.m#L47) · [Implementation](../limbo/styxnodes.b#L190)
+[Русский](styx-nodes-refuse.ru.md) · [Guide](STYX-NODES.md) · [Interface](../module/styxnodes.m#L47) · [Implementation](../limbo/styxnodes.b#L206)
 
 ```limbo
 include "sys.m";

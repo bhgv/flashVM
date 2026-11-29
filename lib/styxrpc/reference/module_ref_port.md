@@ -9,6 +9,8 @@ Qid check. Each port binds one export. The expected owner role and
 connection scope come from the pairing, and an application can close
 its channel once it holds the port.
 
+A native Limbo ADT Int32 field can be published through this same port. [Styxfield](https://github.com/bhgv/flashVM/blob/master/disVM/runtime/STYX-NATIVE-FIELDS.md)
+
 | Operation | Position | Bytes |
 | --- | --- | --- |
 | Capture | Write at 0 on an unbound port | Opcode `1`, mode `0` or `1`, then the canonical relative path without NUL |

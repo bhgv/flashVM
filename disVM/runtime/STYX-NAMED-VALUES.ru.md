@@ -36,6 +36,8 @@ UTF-8/WTF-8 с длиной), `Logical`, `Nullval`, `Undefinedval` и `Graph`.
 с обновлённым `styxnamed.m`, чтобы совпали сигнатуры типа `Message`.
 Кадровые методы и теги протокола сохраняют прежний контракт.
 
+[Styxfield](STYX-NATIVE-FIELDS.ru.md) публикует нативное поле Int32 Limbo для передачи через `Message.Modref`.
+
 ## Содержимое графа
 
 `Value.Graph` содержит проверенную оболочку FVMG. Перешлите её целиком,

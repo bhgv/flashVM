@@ -8,9 +8,9 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version: **0.1838**. [Русская версия](README.ru.md).
+Development version: **0.1839**. [Русская версия](README.ru.md).
 
-[v0.1838](flashVM/doc/STYX_RPC_NAMED_MEMBERS.md) exposes shared hybrid tables to ActionScript with distinct numeric and string keys.
+[v0.1839](disVM/runtime/STYX-NATIVE-FIELDS.md) sends live Int32 fields of native Limbo ADTs to ActionScript.
 
 [v0.1829](flashVM/doc/AS_CHANNEL_OPTIONS.md) uses `send()` and `recv()` with the optional `channel.NOWAIT` flag.
 

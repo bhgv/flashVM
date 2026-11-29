@@ -1,5 +1,23 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1839 — live native Limbo Int32 ADT fields
+
+Styxfield publishes a typed accessor of an original Limbo ADT instance.
+ActionScript reads, writes and forwards the field through the established
+Int32 module-reference profile. The owner stays in its dedicated Limbo
+process and the reference preserves mode and Qid. Tests cover local
+rebinding, read-only fields, refused writes and same-path replacement.
+Other native field types and implicit capture syntax remain open.
+
+Styxfield публикует типизированный обработчик поля исходного экземпляра
+ADT Limbo. ActionScript читает, меняет и пересылает поле по действующему
+профилю ссылок Int32. Владелец работает в выделенном процессе Limbo,
+а дескриптор сохраняет режим и Qid. Проверены смена локальной привязки,
+режим чтения, отказ записи и замена по тому же пути. Открыты другие типы
+нативных полей и синтаксис неявного захвата.
+
+[Native field guide](../../disVM/runtime/STYX-NATIVE-FIELDS.md) · [Руководство](../../disVM/runtime/STYX-NATIVE-FIELDS.ru.md)
+
 ## v0.1838 — live hybrid tables in ActionScript
 
 ActionScript reads, writes and captures members of shared hybrid tables.

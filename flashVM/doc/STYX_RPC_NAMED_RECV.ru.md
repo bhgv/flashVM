@@ -39,6 +39,8 @@ port.recv()
 отмену. Ссылки на локальные экспорты доступны в контексте фильма.
 [Парный пример FlashVM и DisVM](../../lib/styxrpc/examples/disvm/INT32_REFERENCES.ru.md).
 
+[Нативные поля Int32 Limbo](../../disVM/runtime/STYX-NATIVE-FIELDS.ru.md) тоже используют ссылки на экспорт.
+
 ## Пример
 
 Отправитель публикует числовую ячейку через

@@ -49,6 +49,9 @@ The ordinary Styx messages carry all data and positions in the existing
 libstyxrpc session. The callback runs in the owner’s VM. Use the
 [stream publication](STYX-NODES.md) for content driven by arrival order.
 
+Use [pollat](styx-nodes-pollat.md) when the owner needs to check another
+channel between calls. [Styxfield](STYX-NATIVE-FIELDS.md) uses this owner loop.
+
 ## Paired check
 
 Add `--positioned` to the [paired build command](STYX-CHANNEL.md#acceptance).

@@ -71,6 +71,10 @@ Styxnodes: module
     # RU: Принять собственный запрос и абсолютное смещение в байтах (ноль для исполнения).
     recvat: fn(node: ref Node): (ref Request, big);
 
+    # EN: Poll once for a positioned request. Nil means no request or closed node.
+    # RU: Один раз проверить позиционный запрос. Nil означает отсутствие запроса или закрытый узел.
+    pollat: fn(node: ref Node): (ref Request, big);
+
     # EN: Serve a positioned request on the owner's thread using the borrowed module.
     # RU: Обработать запрос со смещением в потоке владельца через заимствованный модуль.
     dispatchat: fn(node: ref Node, handler: StyxnodePositionedHandler): int;

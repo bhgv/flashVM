@@ -1,6 +1,6 @@
 # Styxnodes.Node.dispatch
 
-[Русский](styx-nodes-dispatch.ru.md) · [Guide](STYX-NODES.md) · [Interface](../module/styxnodes.m#L51) · [Implementation](../limbo/styxnodes.b#L197)
+[Русский](styx-nodes-dispatch.ru.md) · [Guide](STYX-NODES.md) · [Interface](../module/styxnodes.m#L51) · [Implementation](../limbo/styxnodes.b#L213)
 
 ```limbo
 include "sys.m";

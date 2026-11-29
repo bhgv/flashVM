@@ -1,0 +1,31 @@
+# Copyright (c) 2026 bhgv
+# EN: Publish a native Limbo field as a paired Styx Int32 reference.
+# RU: Публиковать поле нативного ADT Limbo как парную ссылку Styx Int32.
+
+Styxfield: module
+{
+    PATH: con "styxfield.dis"; # Installed adapter name.
+    Get, Set: con iota; # Accessor operation. Set supplies the value to store.
+
+    Field: adt
+    {
+        stop: chan of int; # Private request to retire publication.
+        stopped: chan of int; # Buffered retirement acknowledgement.
+        reference: ref Styxmodref->Cell; # Owned exact module reference for this field.
+
+        # EN: Retire this publication and close its own reference.
+        # RU: Снять публикацию и закрыть её собственную ссылку.
+        close: fn(field: self ref Field);
+    };
+
+    # EN: Load the positioned-node and exact module-reference adapters.
+    # RU: Загрузить адаптеры позиционных файлов и точных ссылок на экспорт.
+    init: fn();
+
+    # EN: Publish one field at an absent absolute .var path. The callback
+    # receives the original owner and returns (accepted, current Int32).
+    # RU: Опубликовать поле по свободному абсолютному пути .var. Обработчик
+    # получает исходного владельца и возвращает (принято, текущее Int32).
+    publishint: fn[T](path: string, writable: int, owner: T,
+        access: ref fn(owner: T, operation, value: int): (int, int)): ref Field;
+};
