@@ -16,7 +16,7 @@ publishrecord(prefix: string, writable: int, owner: ref ADT): ref Group
 | `writable` | 0 for read-only or 1 for read/write. |
 | `owner` | A non-nil reference to the native ADT, including a root `pick` or an individual case. |
 
-The hosted Limbo compiler supplies the accessors and evaluates the owner expression once. It accepts an acyclic tree of inline or referenced ADTs with scalar `int`, `big`, and `string` leaves and arrays of those scalars. A field can also hold `array of ref ADT` or a `ref` to a tagged record. Rows and tagged references are Tables, with the exact constant `tag` on tagged records. A nil tagged reference appears as `null`.
+The hosted Limbo compiler supplies the accessors and evaluates the owner expression once. It accepts an acyclic tree of inline or referenced ADTs with scalar `int`, `big`, and `string` leaves and arrays of those scalars. A field can also hold `array of ADT`, `array of ref ADT` or a `ref` to a tagged record. Rows and tagged references are Tables, with the exact constant `tag` on tagged records. A nil tagged reference appears as `null`.
 
 There are up to eight named steps per row and 32 total selector keys, including array indices. The group admits up to 64 live scalar leaves and 64 captured record positions. An array position counts even if it is nil or an alias. A separately captured tagged reference counts as one position. Names come from the declarations. For example, a field in a nested array uses the suffix `-layout.rows.2-metrics.0-value`. The full basename must fit the paired node-name limit.
 
@@ -32,3 +32,5 @@ port.sendvalue(group.message); # Forward the projection while the original group
 ```
 
 [Ordinary record example](../../../lib/styxrpc/tests/flashvm/AGGREGATE.md) · [Nested rows and tagged references](../../../lib/styxrpc/tests/flashvm/NESTED-RECORD.md)
+
+An inline array slot follows its current record at the retained index. For example, publishing `board.rows` and then assigning `original[0] = Row(...)` exposes the new row's scalar fields through the same paths. A nested array selected from the previous inline value retains that array's original storage. [Inline arrays](../../../lib/styxrpc/tests/flashvm/INLINE-RECORD.md)

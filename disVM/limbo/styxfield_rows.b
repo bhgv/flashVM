@@ -97,3 +97,60 @@ appendrow[T](build: ref Rowbuild, branch: ref Projection, prefix: string, input:
             intarrays, bigarrays, stringarrays, records, choose);
     }
 }
+
+
+# EN: Prepare one typed owner per exact index without copying the inline element.
+# RU: Подготовить типизированного владельца для каждого индекса без копии встроенного элемента.
+inlineslots[A, T](items: A, extent: ref fn(items: A): int, slot: ref fn(items: A, index: int): T,
+    remaining: int): array of T
+{
+    count := extent(items);
+    if (count < 0 || count > remaining) {
+        raise "too many Styxfield record rows";
+    }
+    owners := array[count] of T;
+    for (i := 0; i < count; ++i) {
+        owners[i] = slot(items, i);
+    }
+    return owners;
+}
+
+
+# EN/RU: See styxfield.m. / См. styxfield.m.
+appendinline[A, T](build: ref Rowbuild, branch: ref Projection, prefix: string,
+    input: (int, A), extent: ref fn(items: A): int, slot: ref fn(items: A, index: int): T,
+    ints: list of (int, string, ref fn(owner: T, operation, value: int): (int, int)),
+    bigs: list of (int, string, ref fn(owner: T, operation: int, value: big): (int, big)),
+    strings: list of (int, string, ref fn(owner: T, operation: int, value: string): (int, string)),
+    intarrays: list of (int, string, ref fn(owner: T): (int, array of int)),
+    bigarrays: list of (int, string, ref fn(owner: T): (int, array of big)),
+    stringarrays: list of (int, string, ref fn(owner: T): (int, array of string)),
+    records: list of (int, string, ref fn(owner: T, adapter: Styxfield, build: ref Rowbuild, branch: ref Projection, prefix: string)),
+    choose: ref fn(owner: T): (int, string))
+{
+    (ok, items) := input;
+    if (!ok) {
+        raise "nil ancestor of a Styxfield inline array";
+    }
+    owners := inlineslots(items, extent, slot, GroupMax-build.rows);
+    addrows(build, branch, prefix, ".", owners, ints, bigs, strings,
+        intarrays, bigarrays, stringarrays, records, choose);
+}
+
+
+# EN/RU: See styxfield.m. / См. styxfield.m.
+publishinline[A, T](prefix: string, writable: int, items: A,
+    extent: ref fn(items: A): int, slot: ref fn(items: A, index: int): T,
+    ints: list of (int, string, ref fn(owner: T, operation, value: int): (int, int)),
+    bigs: list of (int, string, ref fn(owner: T, operation: int, value: big): (int, big)),
+    strings: list of (int, string, ref fn(owner: T, operation: int, value: string): (int, string)),
+    intarrays: list of (int, string, ref fn(owner: T): (int, array of int)),
+    bigarrays: list of (int, string, ref fn(owner: T): (int, array of big)),
+    stringarrays: list of (int, string, ref fn(owner: T): (int, array of string)),
+    records: list of (int, string, ref fn(owner: T, adapter: Styxfield, build: ref Rowbuild, branch: ref Projection, prefix: string)),
+    choose: ref fn(owner: T): (int, string)): ref Group
+{
+    owners := inlineslots(items, extent, slot, GroupMax);
+    return publishrecords(prefix, writable, owners, ints, bigs, strings,
+        intarrays, bigarrays, stringarrays, records, choose);
+}

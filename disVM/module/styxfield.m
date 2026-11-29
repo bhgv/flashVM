@@ -92,6 +92,32 @@ Styxfield: module
         records: list of (int, string, ref fn(owner: T, adapter: Styxfield, build: ref Rowbuild, branch: ref Projection, prefix: string)),
         choose: ref fn(owner: T): (int, string));
 
+    # EN: Compiler entry for a captured inline array inside an existing group.
+    # RU: Вход компилятора для захваченного массива встроенных записей в существующей группе.
+    appendinline: fn[A, T](build: ref Rowbuild, branch: ref Projection, prefix: string,
+        input: (int, A), extent: ref fn(items: A): int, slot: ref fn(items: A, index: int): T,
+        ints: list of (int, string, ref fn(owner: T, operation, value: int): (int, int)),
+        bigs: list of (int, string, ref fn(owner: T, operation: int, value: big): (int, big)),
+        strings: list of (int, string, ref fn(owner: T, operation: int, value: string): (int, string)),
+        intarrays: list of (int, string, ref fn(owner: T): (int, array of int)),
+        bigarrays: list of (int, string, ref fn(owner: T): (int, array of big)),
+        stringarrays: list of (int, string, ref fn(owner: T): (int, array of string)),
+        records: list of (int, string, ref fn(owner: T, adapter: Styxfield, build: ref Rowbuild, branch: ref Projection, prefix: string)),
+        choose: ref fn(owner: T): (int, string));
+
+    # EN: Compiler entry for a root array of inline records.
+    # RU: Вход компилятора для корневого массива встроенных записей.
+    publishinline: fn[A, T](prefix: string, writable: int, items: A,
+        extent: ref fn(items: A): int, slot: ref fn(items: A, index: int): T,
+        ints: list of (int, string, ref fn(owner: T, operation, value: int): (int, int)),
+        bigs: list of (int, string, ref fn(owner: T, operation: int, value: big): (int, big)),
+        strings: list of (int, string, ref fn(owner: T, operation: int, value: string): (int, string)),
+        intarrays: list of (int, string, ref fn(owner: T): (int, array of int)),
+        bigarrays: list of (int, string, ref fn(owner: T): (int, array of big)),
+        stringarrays: list of (int, string, ref fn(owner: T): (int, array of string)),
+        records: list of (int, string, ref fn(owner: T, adapter: Styxfield, build: ref Rowbuild, branch: ref Projection, prefix: string)),
+        choose: ref fn(owner: T): (int, string)): ref Group;
+
     # EN: Bind one captured tagged reference using the generated layout.
     # RU: Связать одну захваченную ссылку с тегом через сгенерированную раскладку.
     appendrow: fn[T](build: ref Rowbuild, branch: ref Projection, prefix: string,

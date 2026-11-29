@@ -103,3 +103,5 @@ port.sendvalue(ref Message.Modref(value.reference));
 [Парный пример](../../lib/styxrpc/tests/flashvm/NAMED_FIELDS.ru.md) ·
 [publishbigref](styx-field-api/publishbigref.ru.md) ·
 [publishstringref](styx-field-api/publishstringref.ru.md)
+
+Захват `ref rows[index].amount` также работает для поля встроенного ADT в массиве. Компилятор один раз вычисляет массив и индекс. Обращение к скаляру следует за текущим содержимым позиции даже после замены всей записи. [Парный пример](../../lib/styxrpc/tests/flashvm/INLINE-RECORD.ru.md)

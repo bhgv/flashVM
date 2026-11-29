@@ -1,5 +1,29 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1848 — Live inline record slots
+
+Hosted Limbo publishes `array of ADT` at the root and in nested fields.
+The live Table captures the original buffer and index, with a distinct
+row for each inline element. A direct `ref items[index].field` captures
+one scalar with the same lifetime. The compiler skips optional shape
+metadata for one-member aggregate types outside the shared grammar.
+
+Хостовый Limbo публикует `array of ADT` в корне и во вложенных полях.
+Живой Table хранит исходный буфер и индекс отдельно для каждой позиции.
+Прямой захват `ref items[index].field` даёт ту же семантику для скаляра.
+Компилятор пропускает необязательные метаданные формы для одноэлементных
+агрегатов вне общей грамматики.
+
+Open are recursive and variant layouts in direct native RPC signatures,
+buffered generic reference lease handoff and reentry into the same
+serialized scalar export.
+
+Остаются рекурсивные и вариантные типы в прямых сигнатурах RPC, передача
+аренды произвольной ссылки через буфер и повторный вход в тот же
+сериализованный скалярный экспорт.
+
+[Reference](../../disVM/runtime/styx-field-api/publishrecords.md) · [Парный пример](../../lib/styxrpc/tests/flashvm/INLINE-RECORD.ru.md)
+
 ## v0.1847 — Nested live record arrays and tagged references
 
 Both Styxfield publication calls support `array of ref ADT` fields inside

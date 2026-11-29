@@ -43,6 +43,12 @@ def prepare(source):
             "case Oref:\n\t\tt = left->ty;",
             "case Oref:\n\t\tif(styxtable(left->ty) && !valistype(left))\n"
             "\t\t\treturn styxcall(n, left, \"capture\", nil);\n"
+            "\t\tif(!isglobal){\n"
+            "\t\t\tStyxRecordPath path = {0};\n"
+            "\t\t\tNode *index = styxinlineselection(left, &path);\n"
+            "\t\t\tif(index != nil)\n"
+            "\t\t\t\treturn styxinlinecapture(n, index, &path);\n"
+            "\t\t}\n"
             "\t\tif(!isglobal && styxfieldoperand(left))\n"
             "\t\t\treturn styxfieldcapture(n, left);\n\t\tt = left->ty;",
         ),

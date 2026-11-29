@@ -63,7 +63,7 @@ def main():
     for profile in ("named", "typed", "modref", "modref-reverse", "execute", "publish", "nodes",
                     "positioned", "withdraw", "dirlive", "rebind", "module-channel", "asinc-vfs", "asinc-chan",
                     "live-dis", "live-values", "live-stage", "named-adt", "named-field", "aggregate", "pick-record",
-                    "table-access", "nested-record", "reenter", "result-channels",
+                    "table-access", "nested-record", "inline-record", "reenter", "result-channels",
                     "cancel-dis-call", "cancel-dis-channel", "cancel-vfs-read", "cancel-vfs-write",
                     "cancel-vfs-control", "cancel-dis-setup", "cancel-channel-setup", "cancel-cell-setup",
                     "cancel-int-ref", "cancel-ref-port"):
@@ -100,7 +100,7 @@ def main():
         if name == "aggregate":
             (directory / "mounted/aggregate.dis/.var").mkdir(parents=True)
             compile_image(args, directory, tests / "aggregate_library.b", "aggregate-library.dis")
-        if name in ("pick-record", "nested-record"):
+        if name in ("pick-record", "nested-record", "inline-record"):
             (directory / ("mounted/" + name + ".dis/.var")).mkdir(parents=True)
         if name == "reenter":
             compile_image(args, directory, tests / "reenter_library.b", "reenter-library.dis")
@@ -187,6 +187,7 @@ def main():
             "aggregate": ("styxvalue", "styxnamed", "styxmodref", "styxnodes", "styxfield"),
             "pick-record": ("styxvalue", "styxnamed", "styxmodref", "styxnodes", "styxfield"),
             "nested-record": ("styxvalue", "styxnamed", "styxmodref", "styxnodes", "styxfield"),
+            "inline-record": ("styxvalue", "styxnamed", "styxmodref", "styxnodes", "styxfield"),
             "table-access": ("styxvalue", "styxnamed"),
             "named-field": ("styxvalue", "styxnamed", "styxmodref", "styxnodes", "styxfield"),
             "mixed": ("styxintref", "styxchannel"),
@@ -250,7 +251,7 @@ def main():
                                                                   "cancel-channel-setup") else ()), "--",
                                 "--native-spawn", mode, client.name],
             f"PASS native {name} RPC paired VMs",
-            tcp=args.tcp, timeout=30 if name in ("live-dis", "named", "table-access", "nested-record") else 15,
+            tcp=args.tcp, timeout=30 if name in ("live-dis", "named", "table-access", "nested-record", "inline-record") else 15,
         )
         if name == "asinc-vfs" and ((directory / "tools/result").read_bytes() != b"0" or
                                     (directory / "task-temp").exists()):

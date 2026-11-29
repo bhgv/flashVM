@@ -69,7 +69,8 @@ static Node *styxfieldbounds(Src *src, Sym *capture, Sym *array, Sym *index, Sym
     Node *negative = mkbin(Olt, mkname(src, index), mkconst(src, 0));
     Node *large = mkbin(Ogeq, mkname(src, index), mkunary(Olen, mkname(src, array)));
     Node *invalid = mkbin(Ooror, missing, mkbin(Ooror, negative, large));
-    Node *refusal = mkbin(Oif, invalid, mkunary(Oseq, styxfieldreturn(src, 0, mkname(src, value))));
+    Node *fallback = mkname(src, value ? value : enter("nil", 0));
+    Node *refusal = mkbin(Oif, invalid, mkunary(Oseq, styxfieldreturn(src, 0, fallback)));
     return mkbin(Oseq, binding, mkbin(Oseq, refusal, body));
 }
 
@@ -176,14 +177,10 @@ static Node *styxfieldindexowner(Node *selection)
 }
 
 
-/* EN: Turn target into a typed (owner, function reference) capture of selection.
- * The receiver subtree is moved once into the result expression.
- * RU: Превратить target в захват selection типизированной парой (объект, функция).
- * Выражение получателя переносится в результат один раз. */
-static Ok styxfieldcapture(Node *target, Node *selection)
+/* EN: Publish the staged typed owner and field callback as a single capture.
+ * RU: Выдать подготовленного типизированного владельца и аксессор одной парой. */
+static Ok styxfieldpair(Node *target, Node *owner, Decl *accessor)
 {
-    Node *owner = selection->op == Oindex ? styxfieldindexowner(selection) : selection->left;
-    Decl *accessor = styxfieldaccessor(&selection->src, owner->ty, selection);
     if (!accessor)
     {
         Ok refused = {0, 0};
@@ -201,4 +198,14 @@ static Ok styxfieldcapture(Node *target, Node *selection)
     target->ty = usetype(mktype(&target->src.start, &target->src.stop, Ttuple, nil, tuplefields(pair)));
     Ok captured = {1, 1};
     return captured;
+}
+
+
+/* EN: Capture the evaluated receiver and its selected scalar.
+ * RU: Захватить вычисленного владельца и выбранный скаляр. */
+static Ok styxfieldcapture(Node *target, Node *selection)
+{
+    Node *owner = selection->op == Oindex ? styxfieldindexowner(selection) : selection->left;
+    Decl *accessor = styxfieldaccessor(&selection->src, owner->ty, selection);
+    return styxfieldpair(target, owner, accessor);
 }

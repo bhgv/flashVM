@@ -8,7 +8,9 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version: **0.1847**. [Русская версия](README.ru.md).
+Development version: **0.1848**. [Русская версия](README.ru.md).
+
+[v0.1848](flashVM/doc/ROADMAP.md) projects inline Limbo record arrays and exact indexed fields over StyxRPC. [Paired example](lib/styxrpc/tests/flashvm/INLINE-RECORD.md)
 
 [v0.1847](flashVM/doc/ROADMAP.md) publishes nested native arrays of record references and live tagged fields through StyxRPC. [Paired example](lib/styxrpc/tests/flashvm/NESTED-RECORD.md)
 

@@ -158,16 +158,21 @@ static int shape_type(Shape *shape, const Type *type, unsigned depth)
         {
             return 0;
         }
-        size_t first = shape->size;
+        unsigned fields = 0;
         for (const Decl *field = type->ids; field; field = field->next)
         {
-            if ((type->kind == Ttuple || field->store == Dfield) &&
-                !shape_type(shape, field->ty, depth + 1))
+            if (type->kind == Ttuple || field->store == Dfield)
             {
-                return 0;
+                if (!shape_type(shape, field->ty, depth + 1))
+                {
+                    return 0;
+                }
+                ++fields;
             }
         }
-        return shape->size > first && token(shape, ')');
+        /* EN: The shared shape grammar requires at least two members within a tuple.
+         * RU: Общая грамматика форм требует не менее двух членов внутри кортежа. */
+        return fields >= 2 && token(shape, ')');
     case Tref:
         type = type->tof;
         if (table_handle(type))
@@ -178,7 +183,7 @@ static int shape_type(Shape *shape, const Type *type, unsigned depth)
         {
             return 0;
         }
-        if (!collect_names(shape, type))
+        if (!collect_names(shape, type) && shape->names)
         {
             shape->names->unavailable = 1;
         }

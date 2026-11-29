@@ -104,3 +104,5 @@ four distinct slots.
 [Runnable pair](../../lib/styxrpc/tests/flashvm/NAMED_FIELDS.md) ·
 [publishbigref](styx-field-api/publishbigref.md) ·
 [publishstringref](styx-field-api/publishstringref.md)
+
+The capture `ref rows[index].amount` also accepts an inline ADT field. The compiler evaluates the array and index once. Later read and write operations follow the current record at that position. [Paired example](../../lib/styxrpc/tests/flashvm/INLINE-RECORD.md)

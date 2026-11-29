@@ -54,6 +54,10 @@ static int styxrecordkind(Type *type)
     {
         return STYX_RECORD_CHILD;
     }
+    if (array && element->kind == Tadt && !element->tags)
+    {
+        return STYX_RECORD_CHILD;
+    }
     return slot < 0 ? -1 : slot + 3*array;
 }
 
@@ -155,9 +159,13 @@ static int styxrecordfields(Type *type, Type *variant, Type **ancestors, StyxRec
 
 /* EN: Build an ordinary member read on an already checked prefix.
  * RU: Построить обычное обращение к полю проверенного префикса. */
-static Node *styxrecordselect(Src *src, Sym *owner, const StyxRecordPath *path, int first, int end)
+static Node *styxrecordselect(Src *src, Sym *owner, Sym *index, const StyxRecordPath *path, int first, int end)
 {
     Node *node = mkname(src, owner);
+    if (index)
+    {
+        node = mkbin(Oindex, node, mkname(src, index));
+    }
     for (int i = first; i < end; ++i)
     {
         node = mkbin(Odot, node, mkname(src, path->members[i]->sym));
@@ -168,7 +176,7 @@ static Node *styxrecordselect(Src *src, Sym *owner, const StyxRecordPath *path, 
 
 /* EN: Capture each reference edge once per operation, then check it before descent.
  * RU: Захватить каждый переход по ссылке один раз за операцию и проверить перед спуском. */
-static Node *styxrecordbody(Src *src, Sym *owner, const StyxRecordPath *path, int first,
+static Node *styxrecordbody(Src *src, Sym *owner, Sym *index, const StyxRecordPath *path, int first,
     Decl *operation, Decl *value)
 {
     for (int i = first; i < path->depth - 1; ++i)
@@ -178,23 +186,23 @@ static Node *styxrecordbody(Src *src, Sym *owner, const StyxRecordPath *path, in
             char name[24];
             snprint(name, sizeof name, ".record.%d", i);
             Sym *saved = enter(name, 0);
-            Node *read = styxrecordselect(src, owner, path, first, i + 1);
+            Node *read = styxrecordselect(src, owner, index, path, first, i + 1);
             Node *capture = mkbin(Odas, mkname(src, saved), read);
             Node *missing = mkbin(Oeq, mkname(src, saved), mkname(src, enter("nil", 0)));
             Node *fallback = mkname(src, value ? value->sym : enter("nil", 0));
             Node *refusal = mkbin(Oif, missing, mkunary(Oseq, styxfieldreturn(src, 0, fallback)));
-            Node *rest = styxrecordbody(src, saved, path, i + 1, operation, value);
+            Node *rest = styxrecordbody(src, saved, nil, path, i + 1, operation, value);
             return mkbin(Oseq, capture, mkbin(Oseq, refusal, rest));
         }
     }
-    Node *read = styxrecordselect(src, owner, path, first, path->depth);
+    Node *read = styxrecordselect(src, owner, index, path, first, path->depth);
     Node *reply = styxfieldreturn(src, 1, read);
     if (!operation)
     {
         return reply;
     }
     Node *writing = mkbin(Oeq, mkname(src, operation->sym), mkconst(src, 1));
-    Node *target = styxrecordselect(src, owner, path, first, path->depth);
+    Node *target = styxrecordselect(src, owner, index, path, first, path->depth);
     Node *write = mkbin(Oas, target, mkname(src, value->sym));
     return mkbin(Oseq, mkbin(Oif, writing, mkunary(Oseq, write)), reply);
 }
@@ -241,7 +249,17 @@ static Decl *styxrecordaccess(Src *src, Type *owner, const StyxRecordPath *path)
     Type *tuple = mktype(&src->start, &src->stop, Ttuple, nil, accepted);
     int narrow = path->tag && owner->tof->kind == Tadt;
     Sym *selected = narrow ? enter(".record_picked", 0) : instance->sym;
-    Node *body = styxrecordbody(src, selected, path, 0, operation, value);
+    Sym *index = nil;
+    if (owner->tof->kind == Ttuple)
+    {
+        selected = enter(".inline_array", 0);
+        index = enter(".inline_index", 0);
+    }
+    Node *body = styxrecordbody(src, selected, index, path, 0, operation, value);
+    if (index)
+    {
+        body = styxfieldbounds(src, instance->sym, selected, index, value ? value->sym : nil, body);
+    }
     if (narrow)
     {
         Node *fallback = mkname(src, value ? value->sym : enter("nil", 0));
@@ -277,7 +295,10 @@ static Decl *styxrecordchoice(Src *src, Type *owner, Type *type, Type *variant)
     return styxrecordfn(src, instance, tuple, mkbin(Oseq, capture, body));
 }
 
-static Node *styxrecordlists(Src *src, Type *row, StyxRecordPlan *plan, int depth, int keys);
+static Node *styxrecordlists(Src *src, Type *row, Type *inlinearray, StyxRecordPlan *plan, int depth, int keys);
+
+
+#include "styx_inline_check.inc"
 
 
 /* EN: Enter the shared builder with a captured reference or array and its checked layout.
@@ -287,10 +308,17 @@ static Decl *styxrecordexpand(Src *src, Type *owner, const StyxRecordPath *path,
 {
     Type *child = path->members[path->depth - 1]->ty;
     int array = child->kind == Tarray;
-    Node *layout = styxrecordlists(src, array ? child->tof : child, plan,
+    Type *inlinearray = array && child->tof->kind == Tadt ? child : nil;
+    Type *row = inlinearray ? styxinlineowner(src, child) : array ? child->tof : child;
+    Node *layout = styxrecordlists(src, row, inlinearray, plan,
         depth + 1, keys + path->depth + array);
+    if (inlinearray)
+    {
+        layout = styxinlinerows(src, child, row, layout);
+    }
     Decl *reader = layout ? styxrecordaccess(src, owner, path) : nil;
-    Decl *append = namedot(plan->adapter->ids, enter(array ? "appendrows" : "appendrow", 0));
+    const char *method = inlinearray ? "appendinline" : array ? "appendrows" : "appendrow";
+    Decl *append = namedot(plan->adapter->ids, enter((char *)method, 0));
     if (!reader || !append)
     {
         return nil;
@@ -322,19 +350,19 @@ static Decl *styxrecordexpand(Src *src, Type *owner, const StyxRecordPath *path,
 
 /* EN: Build one layout, rejecting recursion via nested arrays before checking generated functions.
  * RU: Построить раскладку, отклоняя рекурсию через вложенные массивы до проверки функций. */
-static Node *styxrecordlists(Src *src, Type *row, StyxRecordPlan *plan, int depth, int keys)
+static Node *styxrecordlists(Src *src, Type *row, Type *inlinearray, StyxRecordPlan *plan, int depth, int keys)
 {
     StyxRecordPath leaves[STYX_RECORD_FIELDS];
     StyxRecordPath root = {0};
     Type *ancestors[STYX_RECORD_DEPTH];
     int count = 0;
-    Type *type = row->kind == Tref ? row->tof : nil;
+    Type *type = inlinearray ? inlinearray->tof : row->kind == Tref ? row->tof : nil;
     Type *variant = type && type->kind == Tadtpick ? type : nil;
     if (variant)
     {
         type = variant->decl->dot->ty;
     }
-    if (depth == STYX_RECORD_DEPTH || keys > STYX_RECORD_KEYS || !type ||
+    if (depth == STYX_RECORD_DEPTH || keys > STYX_RECORD_KEYS || !type || (inlinearray && type->tags) ||
         !styxrecordfields(type, variant, ancestors, root, leaves, &count))
     {
         return nil;
@@ -411,11 +439,38 @@ static Ok styxrecordargs(Node *call, int global)
     }
     Node *last = args->right->right;
     Node *owner = last->left;
-    Type *row = owner->ty;
+    Type *source = owner->ty;
     StyxRecordPlan plan = {0};
     plan.adapter = call->left->left->ty;
-    Node *tail = method == 2 && row->kind != Tarray ? nil :
-        styxrecordlists(&call->src, method == 2 ? row->tof : row, &plan, 0, method == 2);
+    Src *src = &call->src;
+    Node *tail = nil;
+    if (method == 2 && source->kind == Tarray && source->tof->kind == Tadt)
+    {
+        Type *row = styxinlineowner(src, source);
+        tail = styxinlinerows(src, source, row, styxrecordlists(src, row, source, &plan, 0, 1));
+        if (tail)
+        {
+            Node *callee = call->left;
+            Decl *publish = namedot(plan.adapter->ids, enter("publishinline", 0));
+            if (!publish)
+            {
+                tail = nil;
+            }
+            else
+            {
+                callee->right = mkdeclname(src, publish);
+                Ok checked = echeck(callee, 0, global, call);
+                if (!checked.allok)
+                {
+                    return checked;
+                }
+            }
+        }
+    }
+    else if (method == 1 || source->kind == Tarray)
+    {
+        tail = styxrecordlists(src, method == 2 ? source->tof : source, nil, &plan, 0, method == 2);
+    }
     if (!tail)
     {
         Ok refused = {0, 0};
