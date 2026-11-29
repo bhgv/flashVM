@@ -1,6 +1,6 @@
 # Table.selectbig
 
-[English](table_selectbig.md) · [Руководство](../STYX-NAMED-TABLE.ru.md) · [Объявление](../../module/styxnamed.m#L87) · [Реализация](../../limbo/styxnamed_table.b#L53)
+[English](table_selectbig.md) · [Руководство](../STYX-NAMED-TABLE.ru.md) · [Объявление](../../module/styxnamed.m#L87) · [Реализация](../../limbo/styxnamed_table.b#L48)
 
 ```limbo
 selectbig: fn(table: self ref Table, index: big): ref Table;

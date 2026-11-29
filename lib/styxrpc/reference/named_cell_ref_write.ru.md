@@ -1,9 +1,11 @@
 # styxrpc_named_cell_ref_write
 
-[English](named_cell_ref_write.md) · [Объявление](../include/styxrpc/named_cell.h#L41) · [Реализация](../src/named_cell_wire.c#L135)
+[English](named_cell_ref_write.md) · [Объявление](../include/styxrpc/named_cell.h#L70) · [Реализация](../src/named_cell_wire.c#L266)
 
 Кодирует дескриптор от корня ячейки. Префиксы длин записываются старшим
 байтом вперёд.
+
+Типизированный кодек сохраняет различие числовых и строковых ключей. [`styxrpc_named_cell_path_write`](named_cell_path_write.ru.md)
 
 ```c
 #include <styxrpc/named_cell.h>

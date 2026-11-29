@@ -10,6 +10,8 @@
 #include "../core/property_lookup.hpp"
 #include "../standard/base_state.hpp"
 #include "flashvm/property.h"
+#include "flashvm/standard.h"
+#include <cstdlib>
 
 extern "C"
 {
@@ -44,7 +46,7 @@ bool object_data(const FVM_Object &object)
 
 /* EN: Accept ordinary own Object data and undecorated Array storage.
  * RU: Принимать обычные собственные данные Object и хранилище Array без расширений. */
-bool fvm_named_plain_container(const FVM_Value &value)
+bool fvm_named_plain_container(const FVM_Value &value, bool hybrid)
 {
     if (value.type != FVM_VALUE_OBJECT)
     {
@@ -58,6 +60,10 @@ bool fvm_named_plain_container(const FVM_Value &value)
     if (object->resource_kind == FVM_RESOURCE_OBJECT)
     {
         return object_data(*object);
+    }
+    if (hybrid && object->resource_kind == FVM_RESOURCE_PLAIN_OBJECT)
+    {
+        return object->accessors.empty() && object->attributes.empty();
     }
     uint64_t length;
     if (object->resource_kind != FVM_RESOURCE_ARRAY || !object->resource_result_valid ||
@@ -73,19 +79,29 @@ bool fvm_named_plain_container(const FVM_Value &value)
 }
 
 
-/* [GC:] EN: Read one own data key into out. A hole or absent key yields undefined.
- * RU: Прочитать один собственный ключ в out. Пропуск либо отсутствие даёт undefined. */
-FVM_Result fvm_named_read_member(FVM_Context *context, FVM_Object *object, const fvm_detail::string &key, FVM_Value *out)
+/* EN: Resolve an explicit index or an ordinary canonical decimal property.
+ * RU: Разрешить явный индекс или обычное каноническое десятичное имя. */
+static bool member_index(const FVM_Object &object, const FVM_NamedMemberKey &key, unsigned long &index)
+{
+    if (key.kind == STYXRPC_CELL_PATH_INDEX)
+    {
+        index = key.index;
+        return true;
+    }
+    if (key.kind == STYXRPC_CELL_PATH_NAME && object.resource_kind == FVM_RESOURCE_PLAIN_OBJECT)
+    {
+        return false;
+    }
+    return fvm_property_terminated(key.name) && fvm_as_index(key.name.c_str(), &index);
+}
+
+
+/* [GC:] EN: See session_named_member_data.hpp. / RU: См. session_named_member_data.hpp. */
+FVM_Result fvm_named_read_member(FVM_Context *context, FVM_Object *object, const FVM_NamedMemberKey &key, FVM_Value *out)
 {
     fvm_value_undefined(out);
-    if (object->resource_kind == FVM_RESOURCE_ARRAY &&
-        fvm_property_find(context, object->accessors, key) != object->accessors.end())
-    {
-        *out = object->resource_result;
-        return FVM_OK;
-    }
     unsigned long index;
-    if (fvm_property_terminated(key) && fvm_as_index(key.c_str(), &index))
+    if (member_index(*object, key, index))
     {
         fvm_detail::map<unsigned long, FVM_Value>::const_iterator slot = object->indexed.find(index);
         if (slot != object->indexed.end())
@@ -94,9 +110,19 @@ FVM_Result fvm_named_read_member(FVM_Context *context, FVM_Object *object, const
         }
         return FVM_OK;
     }
+    const bool legacy = key.kind == STYXRPC_CELL_PATH_LEGACY;
+    if (object->resource_kind == FVM_RESOURCE_ARRAY &&
+        (key.name == "length" || (legacy &&
+            fvm_property_find(context, object->accessors, key.name) != object->accessors.end())))
+    {
+        *out = object->resource_result;
+        return FVM_OK;
+    }
+    const bool hybrid = object->resource_kind == FVM_RESOURCE_PLAIN_OBJECT;
     fvm_detail::map<fvm_detail::string, FVM_Value>::const_iterator slot =
-        fvm_property_find(context, object->properties, key);
-    if (slot != object->properties.end() && slot->first != "__constructor__")
+        legacy && !hybrid ? fvm_property_find(context, object->properties, key.name) :
+            object->properties.find(key.name);
+    if (slot != object->properties.end() && (hybrid || slot->first != "__constructor__"))
     {
         *out = slot->second;
     }
@@ -104,22 +130,62 @@ FVM_Result fvm_named_read_member(FVM_Context *context, FVM_Object *object, const
 }
 
 
-/* [GC:] EN: Store one borrowed value on a detached candidate without invoking
- * user getters, setters or watchers. Array writes can extend logical length.
- * RU: Записать заимствованное значение в независимого кандидата без вызова
- * сторонних геттеров, сеттеров и наблюдателей. Запись в Array может увеличить длину. */
-FVM_Result fvm_named_write_member(FVM_Context *context, FVM_Object *object, const fvm_detail::string &key,
+/* [GC:] EN: Write the exact own slot of a detached node, keeping VM-owned text.
+ * RU: Записать точную собственную запись отделённого узла, сохранив строку во владении VM. */
+static FVM_Result write_slot(FVM_Context *context, FVM_Object *object, const FVM_NamedMemberKey &key,
+    bool numeric, unsigned long index, const FVM_Value &value)
+{
+    FVM_Value stored = value;
+    FVM_Result status = fvm_validate_value(context, &value);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    if (value.type == FVM_VALUE_STRING)
+    {
+        status = fvm_value_to_string(context, &value, &stored);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        stored.metatable = value.metatable;
+    }
+    if (numeric)
+    {
+        object->indexed[index] = stored;
+    }
+    else
+    {
+        object->properties[key.name] = stored;
+    }
+    return FVM_OK;
+}
+
+
+/* [GC:] EN: See session_named_member_data.hpp. / RU: См. session_named_member_data.hpp. */
+FVM_Result fvm_named_write_member(FVM_Context *context, FVM_Object *object, const FVM_NamedMemberKey &key,
     const FVM_Value &value)
 {
-    if (fvm_is_variable_ref(&value) || fvm_avm1_folded_name_equal(key, "__proto__") ||
-        fvm_avm1_folded_name_equal(key, "__constructor__"))
+    if (fvm_is_variable_ref(&value))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    unsigned long index = 0;
+    bool numeric = member_index(*object, key, index);
+    if (object->resource_kind == FVM_RESOURCE_PLAIN_OBJECT)
+    {
+        return write_slot(context, object, key, numeric, index, value);
+    }
+    bool reserved = key.kind == STYXRPC_CELL_PATH_LEGACY ?
+        fvm_avm1_folded_name_equal(key.name, "__proto__") || fvm_avm1_folded_name_equal(key.name, "__constructor__") :
+        key.name == "__proto__" || key.name == "__constructor__";
+    if (reserved)
     {
         return FVM_INVALID_ARGUMENT;
     }
     if (object->resource_kind == FVM_RESOURCE_ARRAY)
     {
-        unsigned long index;
-        if (!fvm_property_terminated(key) || !fvm_as_index(key.c_str(), &index) || index >= FVM_INT32_MAX_LONG)
+        if (!numeric || index >= FVM_INT32_MAX_LONG)
         {
             return fvm_styxrpc_managed_fail(context, "shared Array assignment needs an index below 2147483647");
         }
@@ -130,5 +196,30 @@ FVM_Result fvm_named_write_member(FVM_Context *context, FVM_Object *object, cons
         }
         return status;
     }
-    return fvm_base_store_data(context, object, key, value, false);
+    return key.kind == STYXRPC_CELL_PATH_LEGACY ? fvm_base_store_data(context, object, key.name, value, false) :
+        write_slot(context, object, key, numeric, index, value);
+}
+
+
+/* EN/RU: See session_named_member_data.hpp. / См. session_named_member_data.hpp. */
+FVM_Result fvm_named_path_frame(const void *token, const StyxRpcCellPathKey *keys, size_t count,
+    unsigned char **frame, size_t *size)
+{
+    size_t total;
+    if (!styxrpc_named_cell_path_write(token, keys, count, NULL, 0, &total))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    unsigned char *bytes = static_cast<unsigned char *>(malloc(total));
+    if (!bytes)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    if (!styxrpc_named_cell_path_write(token, keys, count, bytes, total, size))
+    {
+        free(bytes);
+        return FVM_INVALID_ARGUMENT;
+    }
+    *frame = bytes;
+    return FVM_OK;
 }

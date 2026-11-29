@@ -1,6 +1,6 @@
 # Table.selectname
 
-[Русский](table_selectname.ru.md) · [Guide](../STYX-NAMED-TABLE.md) · [Declaration](../../module/styxnamed.m#L79) · [Implementation](../../limbo/styxnamed_table.b#L39)
+[Русский](table_selectname.ru.md) · [Guide](../STYX-NAMED-TABLE.md) · [Declaration](../../module/styxnamed.m#L79) · [Implementation](../../limbo/styxnamed_table.b#L34)
 
 ```limbo
 selectname: fn(table: self ref Table, name: string): ref Table;

@@ -1,6 +1,6 @@
 # Cell.at
 
-[English](at.md) · [Объявление](../../module/styxnamed.m#L161) · [Реализация](../../limbo/styxnamed_cell_path.b#L49)
+[English](at.md) · [Объявление](../../module/styxnamed.m#L165) · [Реализация](../../limbo/styxnamed_path_wire.b#L148)
 
 Открывает собственную аренду пути относительно текущей ячейки.
 
@@ -26,3 +26,5 @@ entry.close(); # Закрыть только аренду entry.
 ```
 
 [Cell.getvalue](getvalue.ru.md) · [Cell.setvalue](setvalue.ru.md) · [AS and Limbo](../../../flashVM/doc/STYX_RPC_NAMED_PATH_REFS.ru.md)
+
+Чтобы указать типы ключей гибридной таблицы, используйте [Table.capture](table_capture.ru.md).

@@ -1,6 +1,6 @@
 # Cell.sample
 
-[English](sample.md) · [Руководство](../STYX-NAMED-VALUES.ru.md) · [Объявление](../../module/styxnamed.m#L145) · [Реализация](../../limbo/styxnamed_cell_value.b#L23)
+[English](sample.md) · [Руководство](../STYX-NAMED-VALUES.ru.md) · [Объявление](../../module/styxnamed.m#L149) · [Реализация](../../limbo/styxnamed_cell_value.b#L23)
 
 Прочитать текущую ревизию и полное значение открытой ячейки `cell`.
 

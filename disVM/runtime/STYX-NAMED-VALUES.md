@@ -4,7 +4,7 @@
 
 [Table access](STYX-NAMED-TABLE.md) exposes shared members through dotted and indexed selectors.
 
-Use [Cell.at](styx-named-api/at.md) to create a projected cell lease from Limbo. The same named channel carries projected leases from ActionScript.
+Use [Table.capture](styx-named-api/table_capture.md) to transmit a live path with typed keys from Limbo. [Cell.at](styx-named-api/at.md) appends keys with decimal coercion. The same named channel carries projected leases from ActionScript.
 
 A channel in the paired namespace carries different types in successive
 messages. In an application, include `sys.m` and `styxnamed.m`. The latter

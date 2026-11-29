@@ -36,6 +36,29 @@ portable graph. Direct assignment to a selected entry accepts `int`,
 adds an edge to the selected node, preserving aliases and cycles.
 A source on a different cell supplies an independent copy.
 
+## Send a live entry
+
+`ref cell.items[2]` acquires an independent `ref Cell` for that path.
+The equivalent explicit call is `cell.items[2].capture()`. The selector
+runs once and later operations follow its saved keys against the current
+root. A capture can outlive the Table used to create it.
+
+```limbo
+# Cell, Table and Message are imported from the loaded Styxnamed module.
+numeric := ref cell.items[2];           # Capture numeric index 2.
+textual := cell.items["2"].capture();   # Capture the name "2".
+port.sendvalue(ref Message.Shared(numeric));
+port.sendvalue(ref Message.Shared(textual));
+numeric.close();
+textual.close();
+```
+
+This example assumes `items` contains a hybrid table. Its two keys address
+separate entries in both VMs. Pass `cell.items[2].value()` in
+`Message.Data` to send a snapshot. A received `Cell` exposes
+`getvalue()`, `setvalue()`, `view()` and `payload()` with the same
+saved key types. [Table.capture](styx-named-api/table_capture.md)
+
 ## Keys
 
 | Container | Key rules |
@@ -64,9 +87,10 @@ other VM-specific metadata are outside that data model.
 
 All subviews of one `view()` share its fid. Serialize their operations.
 Two calls to `view()` own separate fids and can operate independently.
-The named-cell protocol is unchanged. Typed selector kinds stay in these
-Limbo views. Use the existing [Cell.at](styx-named-api/at.md) path
-descriptor for transmission under its existing key rules.
+The [wire descriptor](../../lib/styxrpc/reference/named_cell.md)
+retains numeric and string key types. [Cell.at](styx-named-api/at.md)
+can append string keys using canonical decimal coercion while preserving
+any typed prefix.
 
 ## Run the paired example
 
@@ -74,10 +98,19 @@ The [hybrid table test](../../lib/styxrpc/tests/flashvm/named_table_view.b)
 covers distinct numeric and text keys, sparse growth and same-cell aliases.
 The [AS and Limbo exchange](../../lib/styxrpc/tests/flashvm/named_path_refs.b)
 writes through the Limbo syntax and checks the same value in FlashVM.
+The typed round trip shows [capture and validation in Limbo](../../lib/styxrpc/tests/flashvm/named_typed_paths.b)
+and [live edits and forwarding in AS](../../lib/styxrpc/tests/flashvm/named_typed_paths.as).
+
+The test builds the nested graph with [Styxvalue.Node and DataGraph](../module/styxvalue.m#L43).
+It calls [Styxnamed.Port.sendvalue and recvvalue](../module/styxnamed.m#L40) with
+[Message.Mixed and Field.Shared](../module/styxnamed.m#L14) to carry both aliases
+in one rendezvous. FlashVM changes the numeric and named entries and forwards
+both aliases. Limbo checks both paths, a copied Array and an AS root reassignment.
+
 Use the [paired test command](STYX-CHANNEL.md#acceptance) with
 `--named`, optionally `--tcp` or `--jit`. The success marker is
 `PASS native named RPC paired VMs`.
 
 ## Reference
 
-[`Cell.view`](styx-named-api/view.md) · [`Table.selectname`](styx-named-api/table_selectname.md) · [`Table.selectindex`](styx-named-api/table_selectindex.md) · [`Table.selectbig`](styx-named-api/table_selectbig.md) · [`Table.value`](styx-named-api/table_value.md) · [`Table.putvalue`](styx-named-api/table_putvalue.md) · [`Table.asint`](styx-named-api/table_asint.md) · [`Table.asreal`](styx-named-api/table_asreal.md) · [`Table.asstring`](styx-named-api/table_asstring.md) · [`Table.putint`](styx-named-api/table_putint.md) · [`Table.putreal`](styx-named-api/table_putreal.md) · [`Table.putstring`](styx-named-api/table_putstring.md) · [`Table.puttable`](styx-named-api/table_puttable.md) · [`Table.close`](styx-named-api/table_close.md)
+[`Cell.view`](styx-named-api/view.md) · [`Table.selectname`](styx-named-api/table_selectname.md) · [`Table.selectindex`](styx-named-api/table_selectindex.md) · [`Table.selectbig`](styx-named-api/table_selectbig.md) · [`Table.capture`](styx-named-api/table_capture.md) · [`Table.value`](styx-named-api/table_value.md) · [`Table.putvalue`](styx-named-api/table_putvalue.md) · [`Table.asint`](styx-named-api/table_asint.md) · [`Table.asreal`](styx-named-api/table_asreal.md) · [`Table.asstring`](styx-named-api/table_asstring.md) · [`Table.putint`](styx-named-api/table_putint.md) · [`Table.putreal`](styx-named-api/table_putreal.md) · [`Table.putstring`](styx-named-api/table_putstring.md) · [`Table.puttable`](styx-named-api/table_puttable.md) · [`Table.close`](styx-named-api/table_close.md)

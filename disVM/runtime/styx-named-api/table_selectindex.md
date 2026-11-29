@@ -1,6 +1,6 @@
 # Table.selectindex
 
-[Русский](table_selectindex.ru.md) · [Guide](../STYX-NAMED-TABLE.md) · [Declaration](../../module/styxnamed.m#L83) · [Implementation](../../limbo/styxnamed_table.b#L46)
+[Русский](table_selectindex.ru.md) · [Guide](../STYX-NAMED-TABLE.md) · [Declaration](../../module/styxnamed.m#L83) · [Implementation](../../limbo/styxnamed_table.b#L41)
 
 ```limbo
 selectindex: fn(table: self ref Table, index: int): ref Table;

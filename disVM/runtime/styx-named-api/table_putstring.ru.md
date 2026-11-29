@@ -1,6 +1,6 @@
 # Table.putstring
 
-[English](table_putstring.md) · [Руководство](../STYX-NAMED-TABLE.ru.md) · [Объявление](../../module/styxnamed.m#L119) · [Реализация](../../limbo/styxnamed_table.b#L206)
+[English](table_putstring.md) · [Руководство](../STYX-NAMED-TABLE.ru.md) · [Объявление](../../module/styxnamed.m#L123) · [Реализация](../../limbo/styxnamed_table.b#L211)
 
 ```limbo
 putstring: fn(table: self ref Table, value: string): string;

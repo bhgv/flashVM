@@ -1,6 +1,6 @@
 # Table.close
 
-[English](table_close.md) · [Руководство](../STYX-NAMED-TABLE.ru.md) · [Объявление](../../module/styxnamed.m#L127) · [Реализация](../../limbo/styxnamed_table.b#L245)
+[English](table_close.md) · [Руководство](../STYX-NAMED-TABLE.ru.md) · [Объявление](../../module/styxnamed.m#L131) · [Реализация](../../limbo/styxnamed_table.b#L250)
 
 ```limbo
 close: fn(table: self ref Table);

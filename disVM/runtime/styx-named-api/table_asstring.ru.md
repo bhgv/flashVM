@@ -1,6 +1,6 @@
 # Table.asstring
 
-[English](table_asstring.md) · [Руководство](../STYX-NAMED-TABLE.ru.md) · [Объявление](../../module/styxnamed.m#L107) · [Реализация](../../limbo/styxnamed_table.b#L179)
+[English](table_asstring.md) · [Руководство](../STYX-NAMED-TABLE.ru.md) · [Объявление](../../module/styxnamed.m#L111) · [Реализация](../../limbo/styxnamed_table.b#L184)
 
 ```limbo
 asstring: fn(table: self ref Table): string;

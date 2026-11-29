@@ -1,6 +1,6 @@
 # Cell.sample
 
-[Русский](sample.ru.md) · [Guide](../STYX-NAMED-VALUES.md) · [Declaration](../../module/styxnamed.m#L145) · [Implementation](../../limbo/styxnamed_cell_value.b#L23)
+[Русский](sample.ru.md) · [Guide](../STYX-NAMED-VALUES.md) · [Declaration](../../module/styxnamed.m#L149) · [Implementation](../../limbo/styxnamed_cell_value.b#L23)
 
 Read the current revision and full value of the borrowed live `cell`.
 

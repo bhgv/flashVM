@@ -54,6 +54,18 @@ session. A path descriptor carries the authority of the root cell.
 
 The [indexed Limbo view](../../disVM/runtime/STYX-NAMED-TABLE.md) supports `cell.items[2]`.
 
+Limbo can send `ref cell.items[2]` and `ref cell.items["2"]` as independent
+aliases to two entries of the same hybrid table. FlashVM reads and writes
+each alias in its original key domain. Recapturing a binding with `ref`
+forwards its token and complete typed path. Snapshotting an outer Array
+copies the aliases' current values from the same root sample. A whole
+hybrid node sent into an AS binding is available as a snapshot. Use
+captured member aliases for live updates to hybrid entries.
+
+[Table.capture](../../disVM/runtime/styx-named-api/table_capture.md) ·
+[Paired AS example](../../lib/styxrpc/tests/flashvm/named_typed_paths.as) ·
+[Paired Limbo example](../../lib/styxrpc/tests/flashvm/named_typed_paths.b)
+
 [Cell.at](../../disVM/runtime/styx-named-api/at.md) opens an independent
 lease for a path relative to another cell. Use `getvalue()`, `setvalue()`,
 `payload()` and `close()`.

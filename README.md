@@ -8,9 +8,9 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version: **0.1836**. [Русская версия](README.ru.md).
+Development version: **0.1837**. [Русская версия](README.ru.md).
 
-[v0.1836](disVM/runtime/STYX-NAMED-TABLE.md) adds indexed views of shared cells in Limbo.
+[v0.1837](disVM/runtime/STYX-NAMED-TABLE.md) sends live Limbo member paths with their key types.
 
 [v0.1829](flashVM/doc/AS_CHANNEL_OPTIONS.md) uses `send()` and `recv()` with the optional `channel.NOWAIT` flag.
 

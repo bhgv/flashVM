@@ -1,9 +1,11 @@
 # styxrpc_named_cell_ref_read
 
-[Русский](named_cell_ref_read.ru.md) · [Declaration](../include/styxrpc/named_cell.h#L33) · [Implementation](../src/named_cell_wire.c#L86)
+[Русский](named_cell_ref_read.ru.md) · [Declaration](../include/styxrpc/named_cell.h#L62) · [Implementation](../src/named_cell_wire.c#L240)
 
-Accept either a root descriptor or a complete projected path descriptor.
+Accept either a root descriptor or a path with decimal coercion.
 The last key must end at the frame boundary.
+
+Use the typed codec to preserve distinct numeric and string keys. [`styxrpc_named_cell_path_read`](named_cell_path_read.md)
 
 ```c
 #include <styxrpc/named_cell.h>

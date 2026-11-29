@@ -1,6 +1,6 @@
 # Cell.commit
 
-[Русский](commit.ru.md) · [Guide](../STYX-NAMED-VALUES.md) · [Declaration](../../module/styxnamed.m#L149) · [Implementation](../../limbo/styxnamed_cell_value.b#L46)
+[Русский](commit.ru.md) · [Guide](../STYX-NAMED-VALUES.md) · [Declaration](../../module/styxnamed.m#L153) · [Implementation](../../limbo/styxnamed_cell_value.b#L46)
 
 Replace a shared value under the revision returned by `Cell.sample`.
 

@@ -1,9 +1,11 @@
 # styxrpc_named_cell_ref_write
 
-[Русский](named_cell_ref_write.ru.md) · [Declaration](../include/styxrpc/named_cell.h#L41) · [Implementation](../src/named_cell_wire.c#L135)
+[Русский](named_cell_ref_write.ru.md) · [Declaration](../include/styxrpc/named_cell.h#L70) · [Implementation](../src/named_cell_wire.c#L266)
 
 Encode a descriptor from the cell root. Key byte lengths use big-endian
 order.
+
+Use the typed codec to preserve distinct numeric and string keys. [`styxrpc_named_cell_path_write`](named_cell_path_write.md)
 
 ```c
 #include <styxrpc/named_cell.h>

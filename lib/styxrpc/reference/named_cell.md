@@ -50,15 +50,30 @@ that token and acknowledges at completion of the request. Get takes an empty
 body and replies with the current value frame. Set takes a value frame and
 acknowledges the replacement. Each cell uses a separate read/write Styx fid.
 
-A root reference is tag 8 followed by the 24-byte token. A projected
-reference appends one key count byte, 1 through 32, then a UInt16BE byte
-length and that many bytes per key. An empty key is allowed. The whole
-descriptor is limited to 65,536 bytes. Keys denote own members. A canonical
-decimal index selects a numeric slot. The registry validates the extents
-and retains the root until the recipient's next operation or clunk.
-Clients resolve the keys against the current graph. Cell attachment still
-takes the 24-byte token. A path descriptor carries root authority.
-[Decode a descriptor](named_cell_ref_read.md) · [Encode a descriptor](named_cell_ref_write.md)
+Every descriptor starts with tag 8 and the 24-byte token.
+
+| Form | Bytes after the token |
+| --- | --- |
+| Root | Empty. |
+| Path with decimal coercion | Count (UInt8, 1–32), then each key as a UInt16BE length and that many bytes. |
+| Typed path | Zero marker, count (UInt8, 1–32), then the typed records below. |
+
+| Kind (UInt8) | Payload | Meaning |
+| --- | --- | --- |
+| 0 | UInt32BE in 0–4,294,967,294 | Numeric slot. |
+| 1 | UInt16BE length and counted name | String key in a hybrid table. For plain Array and Object, canonical decimal names address numeric storage. |
+| 2 | UInt16BE length and counted name | Canonical decimal coercion, including in hybrid tables. |
+
+The total descriptor limit is 65,536 bytes. Counted names may be empty.
+Encoders use the short form for paths consisting entirely of kind 2.
+The common C validator runs in both the native DisVM service and the
+standalone libstyxrpc service. Both keep the root alive through rendezvous
+and until the recipient's next operation or clunk. Clients resolve keys
+against the current graph. Attachment takes the original token. A path
+descriptor carries root authority.
+
+[Read typed descriptors](named_cell_path_read.md) · [Write typed descriptors](named_cell_path_write.md)
+· [Read coerced paths](named_cell_ref_read.md) · [Write coerced paths](named_cell_ref_write.md)
 
 Use [sample](cell_sample_until.md) and [conditional commit](cell_commit_until.md)
 to edit a sampled frame without overwriting a newer revision. Every accepted
@@ -82,4 +97,5 @@ In [Limbo](https://github.com/bhgv/flashVM/blob/master/disVM/module/styxnamed.m)
 `cell.set(value)` for the shared value frame. `cell.payload()` returns the descriptor
 for forwarding and `cell.close()` releases the lease. The tagged frames can
 carry scalars or graph snapshots while the Limbo handle has type `ref Cell`.
-[Executable AS](../tests/flashvm/named_pair.as) · [Executable Limbo](../tests/flashvm/named_pair.b).
+[Paired AS example](../tests/flashvm/named_typed_paths.as) · [Paired Limbo example](../tests/flashvm/named_typed_paths.b).
+[Styx integration test for the standalone SDK](../tests/named_peer.c)

@@ -1,6 +1,6 @@
 # Table.putint
 
-[Русский](table_putint.ru.md) · [Guide](../STYX-NAMED-TABLE.md) · [Declaration](../../module/styxnamed.m#L111) · [Implementation](../../limbo/styxnamed_table.b#L190)
+[Русский](table_putint.ru.md) · [Guide](../STYX-NAMED-TABLE.md) · [Declaration](../../module/styxnamed.m#L115) · [Implementation](../../limbo/styxnamed_table.b#L195)
 
 ```limbo
 putint: fn(table: self ref Table, value: int): int;

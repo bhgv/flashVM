@@ -5,7 +5,6 @@
 #include "session_named_snapshot.hpp"
 #include "session_named_refs.hpp"
 #include "session_named_members.hpp"
-#include "session_named_member_data.hpp"
 #include "../capi/graph_slot_reader.hpp"
 #include "../capi/table_index_binding.hpp"
 #include "../capi/variable_refs.hpp"
@@ -231,14 +230,8 @@ FVM_Result read_slot(FVM_Context *context, FVM_Object *owner, const FVM_Accessor
         const FVM_Value &owner_ref = ref->resource_result;
         if (fvm_named_member_cell(owner_ref))
         {
-            FVM_Value parent;
-            FVM_Result status = read_value(context, owner_ref, &cache, &parent);
-            if (status != FVM_OK)
-            {
-                return status;
-            }
-            return fvm_named_plain_container(parent) ?
-                fvm_named_read_member(context, parent.object, ref->resource_path, out) : FVM_UNSUPPORTED;
+            FVM_Result status = read_value(context, owner_ref, &cache, out);
+            return status == FVM_OK ? fvm_named_member_ref_select(context, owner_ref, ref->resource_path, out) : status;
         }
         slot = select_target(context, ref);
         if (slot.value)

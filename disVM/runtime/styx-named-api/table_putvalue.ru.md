@@ -1,6 +1,6 @@
 # Table.putvalue
 
-[English](table_putvalue.md) · [Руководство](../STYX-NAMED-TABLE.ru.md) · [Объявление](../../module/styxnamed.m#L95) · [Реализация](../../limbo/styxnamed_table.b#L150)
+[English](table_putvalue.md) · [Руководство](../STYX-NAMED-TABLE.ru.md) · [Объявление](../../module/styxnamed.m#L99) · [Реализация](../../limbo/styxnamed_table.b#L155)
 
 ```limbo
 putvalue: fn(table: self ref Table, value: ref Styxvalue->Value);

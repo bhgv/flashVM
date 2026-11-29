@@ -1,9 +1,11 @@
 # styxrpc_named_cell_ref_read
 
-[English](named_cell_ref_read.md) · [Объявление](../include/styxrpc/named_cell.h#L33) · [Реализация](../src/named_cell_wire.c#L86)
+[English](named_cell_ref_read.md) · [Объявление](../include/styxrpc/named_cell.h#L62) · [Реализация](../src/named_cell_wire.c#L240)
 
 Допускает корневой дескриптор и дескриптор пути. Замыкающий байт
 должен совпадать с концом последнего ключа.
+
+Типизированный кодек сохраняет различие числовых и строковых ключей. [`styxrpc_named_cell_path_read`](named_cell_path_read.ru.md)
 
 ```c
 #include <styxrpc/named_cell.h>

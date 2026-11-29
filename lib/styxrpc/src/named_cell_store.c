@@ -239,7 +239,7 @@ int styxrpc_cells_pin_frame(NamedCells *cells, const unsigned char *frame, size_
     else if (frame[0] == STYXRPC_NAMED_CELL_REF)
     {
         size_t keys;
-        if (!styxrpc_named_cell_ref_read(frame, size, NULL, 0, &keys))
+        if (!styxrpc_named_cell_path_read(frame, size, NULL, 0, &keys))
         {
             return 0;
         }

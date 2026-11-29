@@ -13,8 +13,8 @@ def replace_once(source, anchor, replacement):
     return source.replace(anchor, replacement, 1)
 
 
-# EN: Derive source with narrow hooks for checked selectors, assignments and casts.
-# RU: Получить производный исходник с точечными проверками селекторов, присваиваний и приведений.
+# EN: Derive source with narrow hooks for checked selectors, captures, assignments and casts.
+# RU: Получить производный исходник с точечными проверками селекторов, захвата ссылок, присваиваний и приведений.
 def prepare(source):
     start = source.index("\nOk\necheck(Node")
     before, expression = source[:start], source[start:]
@@ -32,6 +32,11 @@ def prepare(source):
             "\t\tkidsok = styxassignread(&n->right, left->ty);\n"
             "\t\tif(!kidsok.allok)\n\t\t\treturn kidsok;\n"
             "\t\tright = n->right;\n\t\tt = right->ty;",
+        ),
+        (
+            "case Oref:\n\t\tt = left->ty;",
+            "case Oref:\n\t\tif(styxtable(left->ty) && !valistype(left))\n"
+            "\t\t\treturn styxcall(n, left, \"capture\", nil);\n\t\tt = left->ty;",
         ),
         (
             "tt = left->ty;\n\t\tif(tcompat(t, tt, 0)){",

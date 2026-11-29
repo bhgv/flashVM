@@ -1,6 +1,6 @@
 # Table.asint
 
-[Русский](table_asint.ru.md) · [Guide](../STYX-NAMED-TABLE.md) · [Declaration](../../module/styxnamed.m#L99) · [Implementation](../../limbo/styxnamed_table.b#L157)
+[Русский](table_asint.ru.md) · [Guide](../STYX-NAMED-TABLE.md) · [Declaration](../../module/styxnamed.m#L103) · [Implementation](../../limbo/styxnamed_table.b#L162)
 
 ```limbo
 asint: fn(table: self ref Table): int;

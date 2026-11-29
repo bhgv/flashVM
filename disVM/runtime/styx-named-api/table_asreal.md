@@ -1,6 +1,6 @@
 # Table.asreal
 
-[Русский](table_asreal.ru.md) · [Guide](../STYX-NAMED-TABLE.md) · [Declaration](../../module/styxnamed.m#L103) · [Implementation](../../limbo/styxnamed_table.b#L168)
+[Русский](table_asreal.ru.md) · [Guide](../STYX-NAMED-TABLE.md) · [Declaration](../../module/styxnamed.m#L107) · [Implementation](../../limbo/styxnamed_table.b#L173)
 
 ```limbo
 asreal: fn(table: self ref Table): real;

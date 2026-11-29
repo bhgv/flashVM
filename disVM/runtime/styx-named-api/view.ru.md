@@ -1,6 +1,6 @@
 # Cell.view
 
-[English](view.md) · [Руководство](../STYX-NAMED-TABLE.ru.md) · [Объявление](../../module/styxnamed.m#L165) · [Реализация](../../limbo/styxnamed_table.b#L11)
+[English](view.md) · [Руководство](../STYX-NAMED-TABLE.ru.md) · [Объявление](../../module/styxnamed.m#L169) · [Реализация](../../limbo/styxnamed_table.b#L10)
 
 ```limbo
 view: fn(cell: self ref Cell): ref Table;

@@ -2,89 +2,10 @@
 # EN: Share counted paths and operate on portable own members of sampled cell graphs.
 # RU: Передавать пути с длиной и обращаться к собственным членам графов ячеек.
 
-Pathkeys: con 32; # Maximum count of keys including the terminal member.
-Keymax: con 65535; # Largest length encodable in a two-byte key prefix.
 Maxarrayindex: con big 2147483646; # Largest growing Array index in this profile.
 Maxindex: con big 4294967294; # Largest canonical numeric Object index.
 Graphnodes: con 4096; # Maximum FVMG graph node count.
 Pathattempts: con 8; # Maximum number of attempts after definite conflicts.
-
-
-# EN: Validate frame and return borrowed key slices, or nil for a plain token.
-# RU: Проверить frame и вернуть заимствованные срезы ключей либо nil для одного жетона.
-refkeys(frame: array of byte): array of array of byte
-{
-    if (len frame < Token+1 || len frame > Maxframe || int frame[0] != Cellref) {
-        raise "invalid named cell descriptor";
-    }
-    if (len frame == Token+1) {
-        return nil;
-    }
-    count := int frame[Token+1];
-    if (!count || count > Pathkeys) {
-        raise "invalid named reference path count";
-    }
-    keys := array[count] of array of byte;
-    offset := Token+2;
-    for (i := 0; i < count; ++i) {
-        if (len frame-offset < 2) {
-            raise "short named reference key";
-        }
-        length := (int frame[offset] << 8) | int frame[offset+1];
-        offset += 2;
-        if (length > len frame-offset) {
-            raise "invalid named reference key extent";
-        }
-        keys[i] = frame[offset:offset+length];
-        offset += length;
-    }
-    if (offset != len frame) {
-        raise "trailing named reference data";
-    }
-    return keys;
-}
-
-
-# EN/RU: See styxnamed.m. / См. styxnamed.m.
-Cell.at(cell: self ref Cell, keys: array of string): ref Cell
-{
-    if (cell.fd == nil) {
-        raise "named cell lease is closed";
-    }
-    prior := refkeys(cell.frame);
-    if (!len keys || len keys > Pathkeys-len prior) {
-        raise "invalid named reference path count";
-    }
-    count := len prior + len keys;
-    encoded := array[len keys] of array of byte;
-    total := len cell.frame;
-    if (prior == nil) {
-        ++total; # Leave room for the first count byte.
-    }
-    for (i := 0; i < len keys; ++i) {
-        encoded[i] = array of byte keys[i];
-        length := len encoded[i];
-        if (length > Keymax || length > Maxframe-total-2) {
-            raise "named reference path is too large";
-        }
-        total += 2 + length;
-    }
-    frame := array[total] of byte;
-    frame[0:] = cell.frame;
-    frame[Token+1] = byte count;
-    offset := len cell.frame;
-    if (prior == nil) {
-        ++offset;
-    }
-    for (i = 0; i < len encoded; ++i) {
-        length := len encoded[i];
-        frame[offset++] = byte (length >> 8);
-        frame[offset++] = byte length;
-        frame[offset:] = encoded[i];
-        offset += length;
-    }
-    return adopt(frame);
-}
 
 
 # EN: Get an independent editable graph from a borrowed value frame.
@@ -105,12 +26,12 @@ pathgraph(v: Styxvalue, frame: array of byte): ref DataGraph
 
 # EN: Resolve a node link at one step. Allow Object and undecorated Array nodes.
 # RU: Разрешить ссылку шага. Допустимы Object и Array без именованных полей.
-pathnode(graph: ref DataGraph, value: ref Value, hybrid: int): ref Node
+pathnode(graph: ref DataGraph, value: ref Value): ref Node
 {
     pick link := value {
     Link =>
         node := graph.nodes[link.index];
-        if ((hybrid && node.kind == Styxvalue->Tablekind) || node.kind == Styxvalue->Objectkind || (node.kind == Styxvalue->Arraykind &&
+        if (node.kind == Styxvalue->Tablekind || node.kind == Styxvalue->Objectkind || (node.kind == Styxvalue->Arraykind &&
             !len node.fields && node.length <= Maxarrayindex + big 1)) {
             return node;
         }
@@ -158,14 +79,6 @@ pathindex(name: string): big
 }
 
 
-# EN: Select one own member of node. An absent key yields ordinary undefined.
-# RU: Выбрать собственный член node. Отсутствующий ключ даёт undefined.
-pathread(node: ref Node, name: string): ref Value
-{
-    return readslot(node, name, pathindex(name));
-}
-
-
 # EN: Read an already resolved numeric slot or string field in the current graph.
 # RU: Прочитать разрешённую числовую запись или строковое поле текущего графа.
 readslot(node: ref Node, name: string, index: big): ref Value
@@ -187,34 +100,6 @@ readslot(node: ref Node, name: string, index: big): ref Value
         }
     }
     return ref Value.Undefinedval(0);
-}
-
-
-# EN: Walk all but the final key in this sample and return the writable owner.
-# RU: Пройти все ключи снимка до последнего и вернуть владельца записи.
-pathowner(graph: ref DataGraph, keys: array of array of byte): ref Node
-{
-    current := graph.root;
-    for (i := 0; i+1 < len keys; ++i) {
-        current = pathread(pathnode(graph, current, 0), pathname(keys[i]));
-    }
-    return pathnode(graph, current, 0);
-}
-
-
-# EN: Return an independent frame of the selected value or reachable subtree.
-# RU: Вернуть независимый кадр выбранного значения или достижимого поддерева.
-getpath(descriptor, frame: array of byte): array of byte
-{
-    v := codec();
-    keys := refkeys(descriptor);
-    graph := pathgraph(v, frame);
-    selected := pathread(pathowner(graph, keys), pathname(keys[len keys-1]));
-    pick link := selected {
-    Link =>
-        return v->encode(v->build(ref DataGraph(selected, graph.nodes)));
-    }
-    return v->encode(selected);
 }
 
 
@@ -263,14 +148,6 @@ pathvalue(v: Styxvalue, graph: ref DataGraph, frame: array of byte): ref Value
 }
 
 
-# EN: Replace or append the selected own member on this private sampled node.
-# RU: Заменить либо добавить собственный член частного узла снимка.
-pathwrite(node: ref Node, name: string, value: ref Value)
-{
-    writeslot(node, name, pathindex(name), value);
-}
-
-
 # EN: Commit one local data mutation with the key domain chosen by the caller.
 # RU: Выполнить локальную правку в пространстве ключей, выбранном вызывающим.
 writeslot(node: ref Node, name: string, index: big, value: ref Value)
@@ -307,24 +184,4 @@ writeslot(node: ref Node, name: string, index: big, value: ref Value)
     fields[0:] = node.fields;
     fields[len fields-1] = Styxvalue->Field(name, value);
     node.fields = fields;
-}
-
-
-# EN: Commit a member edit under its root revision. Retry only explicit conflicts.
-# RU: Записать член с проверкой ревизии. Повторять только явные конфликты.
-setpath(cell: ref Cell, frame: array of byte)
-{
-    v := codec();
-    keys := refkeys(cell.frame);
-    name := pathname(keys[len keys-1]);
-    for (i := 0; i < Pathattempts; ++i) {
-        (revision, root) := sampleroot(cell);
-        graph := pathgraph(v, root);
-        node := pathowner(graph, keys);
-        pathwrite(node, name, pathvalue(v, graph, frame));
-        if (commitroot(cell, revision, v->encode(v->build(graph)))) {
-            return;
-        }
-    }
-    raise "named reference assignment conflicted repeatedly";
 }

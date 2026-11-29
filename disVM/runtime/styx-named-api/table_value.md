@@ -1,6 +1,6 @@
 # Table.value
 
-[Русский](table_value.ru.md) · [Guide](../STYX-NAMED-TABLE.md) · [Declaration](../../module/styxnamed.m#L91) · [Implementation](../../limbo/styxnamed_table.b#L91)
+[Русский](table_value.ru.md) · [Guide](../STYX-NAMED-TABLE.md) · [Declaration](../../module/styxnamed.m#L95) · [Implementation](../../limbo/styxnamed_table.b#L93)
 
 ```limbo
 value: fn(table: self ref Table): ref Styxvalue->Value;

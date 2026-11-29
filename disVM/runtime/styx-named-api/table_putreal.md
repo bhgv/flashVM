@@ -1,6 +1,6 @@
 # Table.putreal
 
-[Русский](table_putreal.ru.md) · [Guide](../STYX-NAMED-TABLE.md) · [Declaration](../../module/styxnamed.m#L115) · [Implementation](../../limbo/styxnamed_table.b#L198)
+[Русский](table_putreal.ru.md) · [Guide](../STYX-NAMED-TABLE.md) · [Declaration](../../module/styxnamed.m#L119) · [Implementation](../../limbo/styxnamed_table.b#L203)
 
 ```limbo
 putreal: fn(table: self ref Table, value: real): real;

@@ -1,5 +1,23 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1837 — typed live paths across Limbo and FlashVM
+
+Hosted Limbo captures a Table path with `ref`. Named transport carries
+numeric and text keys separately. FlashVM reads, updates, snapshots and
+forwards the exact selected entries. Native DisVM and standalone
+libstyxrpc use the same wire validator and hold the same root lease.
+Native Limbo ADT leases and direct live access to whole hybrid nodes
+from AS remain open.
+
+Хостовый Limbo захватывает путь Table через `ref`. Именованный канал
+передаёт числовые и строковые ключи отдельно. FlashVM читает, меняет,
+копирует и пересылает выбранные записи. Родной сервис DisVM и отдельный
+libstyxrpc проверяют один формат и удерживают корневую аренду по общим
+правилам. Открыты аренды нативных ADT Limbo и прямой живой доступ из AS
+к гибридному узлу целиком.
+
+[Limbo guide](../../disVM/runtime/STYX-NAMED-TABLE.md) · [Руководство](../../disVM/runtime/STYX-NAMED-TABLE.ru.md) · [Wire format](../../lib/styxrpc/reference/named_cell.md)
+
 ## v0.1836 — named cells as indexed Limbo data
 
 The hosted compiler lowers dotted and indexed access to Styxnamed Table

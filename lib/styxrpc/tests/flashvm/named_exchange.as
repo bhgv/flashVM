@@ -132,5 +132,6 @@ function namedExchange() {
     var membersProof = _root.checkNamedMembers(port);
     var nestedProof = _root.checkNamedNested(port); // Exercise nested members before closing the port.
     var pathsProof = _root.checkNamedPathRefs(port); // Exchange projected leases in both directions.
+    var typedPathsProof = _root.checkNamedTypedPaths(port);
     var retired = port.delete();
 }

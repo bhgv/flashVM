@@ -18,16 +18,45 @@
 #define STYXRPC_CELL_VERSIONED_MAX (STYXRPC_NAMED_MAX + STYXRPC_CELL_REVISION) /* Revision and full frame. */
 #define STYXRPC_NAMED_CELL_REF 8U /* Cell token with an optional counted member path. */
 #define STYXRPC_CELL_PATH_KEYS 32U /* Maximum path component count. */
+#define STYXRPC_CELL_PATH_INDEX 0U /* Explicit UInt32 index. */
+#define STYXRPC_CELL_PATH_NAME 1U /* Explicit counted name. */
+#define STYXRPC_CELL_PATH_LEGACY 2U /* Counted name with numeric coercion. */
+#define STYXRPC_CELL_PATH_INDEX_MAX UINT32_C(4294967294) /* Largest graph index. */
 #define STYXRPC_CELL_PATH_KEY_MAX 65535U /* UInt16 length limit for one counted key. */
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-/* EN: Validate a full tag-8 descriptor and publish borrowed key spans and count.
+/* EN: One typed selector. Only index or name is used according to kind.
+ * RU: Типизированный ключ. Используется index или name в зависимости от kind. */
+typedef struct StyxRpcCellPathKey
+{
+    unsigned kind;         /* STYXRPC_CELL_PATH_INDEX, NAME or LEGACY. */
+    uint32_t index;        /* Numeric selector for INDEX. */
+    StyxRpcNamedField name; /* Borrowed counted bytes for NAME or LEGACY. */
+} StyxRpcCellPathKey;
+
+/* EN: Read a complete descriptor with typed or legacy keys. With keys == NULL,
+ * publish only count. Failure preserves outputs. Key bytes borrow frame.
+ * RU: Прочитать полный дескриптор с типизированными или прежними ключами.
+ * При keys == NULL вернуть только count. При ошибке выходы сохраняются. */
+int styxrpc_named_cell_path_read(const void *frame, size_t size,
+    StyxRpcCellPathKey *keys, size_t capacity, size_t *count);
+
+/* EN: Write a path with typed or legacy keys into a separate buffer. Zero keys
+ * write a root descriptor. With a NULL frame and zero capacity, publish only
+ * the required size. Failure preserves all outputs.
+ * RU: Записать путь с типизированными или прежними ключами в отдельный буфер.
+ * Ноль ключей даёт корневой дескриптор. При frame == NULL и нулевой capacity
+ * вернуть только необходимый размер. При ошибке выходы сохраняются. */
+int styxrpc_named_cell_path_write(const void *token, const StyxRpcCellPathKey *keys,
+    size_t count, void *frame, size_t capacity, size_t *size);
+
+/* EN: Validate a root or all-legacy tag-8 descriptor and publish borrowed key spans and count.
  * If keys is NULL, only count is published and capacity is ignored. Failed
  * validation preserves all outputs. The token begins at byte 1.
- * RU: Проверить полный дескриптор тега 8 и выдать заимствованные ключи и число.
+ * RU: Проверить корневой или прежний дескриптор тега 8 и выдать ключи и число.
  * При keys == NULL выдать только число, capacity не используется. При ошибке
  * выходы не меняются. Жетон начинается с байта 1. */
 int styxrpc_named_cell_ref_read(const void *frame, size_t size,

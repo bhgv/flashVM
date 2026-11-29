@@ -171,7 +171,7 @@ Port.close(port: self ref Port)
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
 adopt(frame: array of byte): ref Cell
 {
-    refkeys(frame);
+    refkeys(frame, 0);
     fd := control();
     copy := array[len frame] of byte;
     copy[0:] = frame;
@@ -205,7 +205,8 @@ Cell.get(cell: self ref Cell): array of byte
     submit(cell.fd, Getcell, nil);
     frame := readframe(cell.fd, Maxframe);
     if (len cell.frame > Token+1) {
-        return getpath(cell.frame, frame);
+        v := codec();
+        return v->encode(tablevalue(v, frame, refkeys(cell.frame, 1)));
     }
     return frame;
 }
@@ -215,7 +216,7 @@ Cell.get(cell: self ref Cell): array of byte
 Cell.set(cell: self ref Cell, value: array of byte)
 {
     if (len cell.frame > Token+1) {
-        setpath(cell, value);
+        writetable(ref Table(cell, refkeys(cell.frame, 1)), value, nil);
     } else {
         submit(cell.fd, Setcell, value);
     }
@@ -339,7 +340,7 @@ encodeone(message: ref Message): array of byte
 checkfield(frame: array of byte)
 {
     if (len frame && int frame[0] == Cellref) {
-        refkeys(frame);
+        refkeys(frame, 0);
     }
     if (!len frame || int frame[0] < Snapshot || int frame[0] > Cellref || int frame[0] == Intref) {
         raise "invalid named vector field";
@@ -468,4 +469,5 @@ Port.sendvalue(port: self ref Port, message: ref Message)
 
 include "styxnamed_cell_value.b";
 include "styxnamed_cell_path.b";
+include "styxnamed_path_wire.b";
 include "styxnamed_table.b";

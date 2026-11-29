@@ -1,6 +1,6 @@
 # Cell.at
 
-[Русский](at.ru.md) · [Declaration](../../module/styxnamed.m#L161) · [Implementation](../../limbo/styxnamed_cell_path.b#L49)
+[Русский](at.ru.md) · [Declaration](../../module/styxnamed.m#L165) · [Implementation](../../limbo/styxnamed_path_wire.b#L148)
 
 Open an independent live path lease relative to this cell.
 
@@ -26,3 +26,5 @@ entry.close(); # Retire only the new lease.
 ```
 
 [Cell.getvalue](getvalue.md) · [Cell.setvalue](setvalue.md) · [AS and Limbo](../../../flashVM/doc/STYX_RPC_NAMED_PATH_REFS.md)
+
+Use [Table.capture](table_capture.md) for explicit key types on a hybrid table.

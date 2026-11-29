@@ -86,6 +86,10 @@ Styxnamed: module
         # RU: Добавить ключ UInt32 графа, переданный как big.
         selectbig: fn(table: self ref Table, index: big): ref Table;
 
+        # EN: Acquire an independent Cell for the exact selected path.
+        # RU: Получить независимую Cell для выбранного пути с типами ключей.
+        capture: fn(table: self ref Table): ref Cell;
+
         # EN: Read the selected value or graph as owned data.
         # RU: Прочитать выбранное значение или граф во владение.
         value: fn(table: self ref Table): ref Styxvalue->Value;

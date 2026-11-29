@@ -50,10 +50,18 @@ FVM_NamedCell *fvm_named_member_cell(const FVM_Value &value);
 FVM_Result fvm_named_member_select(FVM_Context *context, const FVM_Value &view, FVM_Value *out);
 
 
+/* EN: Complete an alias lookup from a sampled owner, replacing value in place.
+ * A bound owner has already selected the typed terminal component.
+ * RU: Завершить чтение ссылки из снимка её владельца, заменив value на месте.
+ * Связанный владелец уже выбрал типизированный последний ключ. */
+FVM_Result fvm_named_member_ref_select(FVM_Context *context, const FVM_Value &owner,
+    const fvm_detail::string &name, FVM_Value *value);
+
+
 /* [GC:] EN: Build an AS reference from an attached cell and 1..32 borrowed keys.
  * RU: Собрать ссылку AS из подключённой ячейки и 1..32 заимствованных ключей. */
 FVM_Result fvm_named_member_ref_bind(FVM_Context *context, FVM_NamedCell &cell,
-    const StyxRpcNamedField *keys, size_t count, FVM_Value *out);
+    const StyxRpcCellPathKey *keys, size_t count, FVM_Value *out);
 
 
 /* [GC:] EN: Encode the target on a shared view. Ordinary owners return NOT_FOUND.

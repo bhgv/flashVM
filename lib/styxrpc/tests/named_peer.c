@@ -225,6 +225,57 @@ static int versioned_cell(StyxClient *local, StyxClient *remote)
 }
 
 
+/* EN: Transfer one mixed typed path across two mounted SDK clients and attach
+ * after the writer's root fid closes. All acquired fids are retired here.
+ * RU: Передать смешанный пакет с путём между подключениями SDK и открыть
+ * аренду после закрытия корневого fid отправителя. Закрыть полученные fid. */
+static int typed_path(StyxClient *sender, StyxClient *recipient)
+{
+    const unsigned char value[] = {STYXRPC_NAMED_BOOLEAN, 1};
+    const StyxRpcCellPathKey path[] = {
+        {STYXRPC_CELL_PATH_NAME, 0, {(const unsigned char *)"items", 5}},
+        {STYXRPC_CELL_PATH_INDEX, 2, {NULL, 0}}
+    };
+    unsigned char token[STYXRPC_CELL_TOKEN], descriptor[64], body[96];
+    size_t depth, size, used;
+    StyxRpcVfsFile *owner = styxrpc_cell_create(sender, value, sizeof(value), token);
+    StyxRpcVfsFile *writer = styxrpc_named_open(sender, "/typed");
+    StyxRpcVfsFile *reader = styxrpc_named_open(recipient, "/typed");
+    StyxRpcNamedField fields[] = {{value, sizeof(value)}, {descriptor, 0}};
+    int ok = owner && writer && reader &&
+        styxrpc_named_cell_path_write(token, path, 2, descriptor, sizeof(descriptor), &fields[1].size) &&
+        styxrpc_named_vector_write(fields, 2, body, sizeof(body), &size);
+    if (ok)
+    {
+        /* Submit the complete offer before waiting on the other mount. */
+        unsigned char header[STYXRPC_NAMED_HEADER] = {STYXRPC_NAMED_WRITE, 0, 0, 0, (unsigned char)size};
+        ok = styxrpc_vfs_file_write(writer, 0, header, sizeof(header), &used) == STYXRPC_IO_OK &&
+            used == sizeof(header) &&
+            styxrpc_vfs_file_write(writer, sizeof(header), body, size, &used) == STYXRPC_IO_OK && used == size;
+    }
+    styxrpc_vfs_close(owner, 0);
+    unsigned char *received = NULL;
+    size_t length;
+    ok = ok && styxrpc_named_recv(reader, &received, &length) == STYXRPC_IO_OK && length == size &&
+        !memcmp(body, received, size) &&
+        styxrpc_named_vector_read(received, length, fields, 2, &used) && used == 2;
+    styxrpc_vfs_close(writer, 0);
+    StyxRpcCellPathKey decoded[2];
+    ok = ok && styxrpc_named_cell_path_read(fields[1].bytes, fields[1].size, decoded, 2, &depth) && depth == 2 &&
+        decoded[0].kind == STYXRPC_CELL_PATH_NAME &&
+        decoded[1].kind == STYXRPC_CELL_PATH_INDEX && decoded[1].index == 2;
+    StyxRpcVfsFile *lease = ok ? styxrpc_cell_attach(recipient, fields[1].bytes + 1) : NULL;
+    free(received);
+    styxrpc_vfs_close(reader, 0);
+    received = NULL;
+    ok = ok && lease && styxrpc_cell_get(lease, &received, &length) == STYXRPC_IO_OK &&
+        length == sizeof(value) && !memcmp(received, value, sizeof(value));
+    free(received);
+    styxrpc_vfs_close(lease, 0);
+    return ok;
+}
+
+
 /* EN: Disconnect the shared peer and require a local unanswered read to return.
  * RU: Разорвать связь и проверить возврат локального чтения без пары. */
 static int cancellation(StyxClient *local, StyxClient *remote)
@@ -260,7 +311,8 @@ static int check(StyxRpcModuleSlot *slot, StyxRpcNamedRegistry *registry)
     StyxClient *local = styxrpc_named_peer_client(peer);
     int ok = local && remote && lifetime(slot, local, remote) &&
         replaced_parent(slot, local, remote) && stop_waits(slot, local, remote) &&
-        versioned_cell(local, remote) && cancellation(local, remote);
+        versioned_cell(local, remote) && typed_path(local, remote) && typed_path(remote, local) &&
+        cancellation(local, remote);
     styxclientshutdown(remote);
     styxclientfree(remote);
     styxrpc_named_peer_destroy(peer);

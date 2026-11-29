@@ -35,6 +35,29 @@ cell.close();             # Закрыть общую аренду cell и entry
 Источник в той же ячейке добавляет ребро к выбранному узлу и может
 сохранить общие ссылки и циклы. Источник в другой ячейке даёт копию.
 
+## Передача живой ссылки
+
+Выражение `ref cell.items[2]` открывает независимую аренду `ref Cell`
+на этот путь. Явная форма — `cell.items[2].capture()`. Выражения ключей
+вычисляются один раз. Затем сохранённые ключи применяются к текущему
+значению корня. Полученная ссылка остаётся действующей после закрытия Table.
+
+```limbo
+# Cell, Table и Message импортированы из загруженного модуля Styxnamed.
+numeric := ref cell.items[2];           # Захватить числовой индекс 2.
+textual := cell.items["2"].capture();   # Захватить строковый ключ "2".
+port.sendvalue(ref Message.Shared(numeric));
+port.sendvalue(ref Message.Shared(textual));
+numeric.close();
+textual.close();
+```
+
+В примере `items` содержит гибридную таблицу. Два ключа выбирают разные
+записи в обеих ВМ. Чтобы передать снимок, упакуйте
+`cell.items[2].value()` в `Message.Data`. У принятой `Cell` вызовы
+`getvalue()`, `setvalue()`, `view()` и `payload()` сохраняют типы
+ключей. [Table.capture](styx-named-api/table_capture.ru.md)
+
 ## Ключи
 
 | Контейнер | Правила ключей |
@@ -63,9 +86,10 @@ cell.close();             # Закрыть общую аренду cell и entry
 
 Все дочерние пути одного `view()` делят fid. Выполняйте их операции
 последовательно. Два вызова `view()` выдают отдельные fid.
-Именованный протокол сохраняет прежний формат. Типы ключей хранятся
-в этих представлениях Limbo. Для передачи дескриптора применяется
-[Cell.at](styx-named-api/at.ru.md) с его правилами ключей.
+[Дескриптор протокола](../../lib/styxrpc/reference/named_cell.ru.md)
+сохраняет типы ключей. [Cell.at](styx-named-api/at.ru.md) может добавить
+строковые ключи с приведением канонической десятичной записи в индекс.
+Типы ключей унаследованной части пути сохраняются.
 
 ## Парный пример
 
@@ -73,10 +97,19 @@ cell.close();             # Закрыть общую аренду cell и entry
 показывает разные типы ключей, разреженный рост и общие связи.
 [Обмен AS и Limbo](../../lib/styxrpc/tests/flashvm/named_path_refs.b)
 меняет значение через синтаксис Limbo и проверяет его в FlashVM.
+В примере типизированного обмена [Limbo захватывает и сверяет пути](../../lib/styxrpc/tests/flashvm/named_typed_paths.b),
+а [AS пишет по ссылкам и пересылает их обратно](../../lib/styxrpc/tests/flashvm/named_typed_paths.as).
+
+Тест собирает вложенный граф через [Styxvalue.Node и DataGraph](../module/styxvalue.m#L43).
+Вызовы [Styxnamed.Port.sendvalue и recvvalue](../module/styxnamed.m#L40)
+с [Message.Mixed и Field.Shared](../module/styxnamed.m#L14) передают обе ссылки
+одним пакетом. FlashVM меняет числовую и строковую записи и пересылает обе
+ссылки. Limbo проверяет пути, копию Array и замену корневой привязки в AS.
+
 Используйте [команду парного теста](STYX-CHANNEL.md#acceptance)
 с `--named`, при необходимости `--tcp` или `--jit`.
 Маркер успеха — `PASS native named RPC paired VMs`.
 
 ## Справочник
 
-[`Cell.view`](styx-named-api/view.ru.md) · [`Table.selectname`](styx-named-api/table_selectname.ru.md) · [`Table.selectindex`](styx-named-api/table_selectindex.ru.md) · [`Table.selectbig`](styx-named-api/table_selectbig.ru.md) · [`Table.value`](styx-named-api/table_value.ru.md) · [`Table.putvalue`](styx-named-api/table_putvalue.ru.md) · [`Table.asint`](styx-named-api/table_asint.ru.md) · [`Table.asreal`](styx-named-api/table_asreal.ru.md) · [`Table.asstring`](styx-named-api/table_asstring.ru.md) · [`Table.putint`](styx-named-api/table_putint.ru.md) · [`Table.putreal`](styx-named-api/table_putreal.ru.md) · [`Table.putstring`](styx-named-api/table_putstring.ru.md) · [`Table.puttable`](styx-named-api/table_puttable.ru.md) · [`Table.close`](styx-named-api/table_close.ru.md)
+[`Cell.view`](styx-named-api/view.ru.md) · [`Table.selectname`](styx-named-api/table_selectname.ru.md) · [`Table.selectindex`](styx-named-api/table_selectindex.ru.md) · [`Table.selectbig`](styx-named-api/table_selectbig.ru.md) · [`Table.capture`](styx-named-api/table_capture.ru.md) · [`Table.value`](styx-named-api/table_value.ru.md) · [`Table.putvalue`](styx-named-api/table_putvalue.ru.md) · [`Table.asint`](styx-named-api/table_asint.ru.md) · [`Table.asreal`](styx-named-api/table_asreal.ru.md) · [`Table.asstring`](styx-named-api/table_asstring.ru.md) · [`Table.putint`](styx-named-api/table_putint.ru.md) · [`Table.putreal`](styx-named-api/table_putreal.ru.md) · [`Table.putstring`](styx-named-api/table_putstring.ru.md) · [`Table.puttable`](styx-named-api/table_puttable.ru.md) · [`Table.close`](styx-named-api/table_close.ru.md)

@@ -1,6 +1,6 @@
 # Cell.commit
 
-[English](commit.md) · [Руководство](../STYX-NAMED-VALUES.ru.md) · [Объявление](../../module/styxnamed.m#L149) · [Реализация](../../limbo/styxnamed_cell_value.b#L46)
+[English](commit.md) · [Руководство](../STYX-NAMED-VALUES.ru.md) · [Объявление](../../module/styxnamed.m#L153) · [Реализация](../../limbo/styxnamed_cell_value.b#L46)
 
 Заменить общее значение при совпадении с ревизией из `Cell.sample`.
 

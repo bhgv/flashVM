@@ -2,7 +2,6 @@
 # EN: Provide indexed live views over portable Array, Object and hybrid table data.
 # RU: Дать живые индексируемые представления переносимых Array, Object и гибридных таблиц.
 
-Indexkey, Namekey, Legacykey: con iota; # Key domains, preserving the legacy wire interpretation.
 Minint: con real -2147483648; # Exact minimum for the scalar int cast.
 Maxint: con real 2147483647; # Exact maximum for the scalar int cast.
 
@@ -11,11 +10,7 @@ Maxint: con real 2147483647; # Exact maximum for the scalar int cast.
 Cell.view(cell: self ref Cell): ref Table
 {
     frame := cell.payload();
-    parts := refkeys(frame);
-    keys := array[len parts] of ref Tablekey;
-    for (i := 0; i < len parts; ++i) {
-        keys[i] = ref Tablekey(Legacykey, pathname(parts[i]), big -1);
-    }
+    keys := refkeys(frame, 1);
     return ref Table(adopt(frame), keys);
 }
 
@@ -59,6 +54,13 @@ Table.selectbig(table: self ref Table, index: big): ref Table
 }
 
 
+# EN/RU: See styxnamed.m. / См. styxnamed.m.
+Table.capture(table: self ref Table): ref Cell
+{
+    return adopt(pathframe(table.cell.payload(), table.keys));
+}
+
+
 # EN: Resolve key's domain on node. Hybrid string keys keep their identity.
 # RU: Разрешить пространство key для node. Строки гибридной таблицы сохраняются.
 tableindex(node: ref Node, key: ref Tablekey): big
@@ -79,7 +81,7 @@ tablewalk(graph: ref DataGraph, keys: array of ref Tablekey, count: int): ref Va
 {
     selected := graph.root;
     for (i := 0; i < count; ++i) {
-        node := pathnode(graph, selected, 1);
+        node := pathnode(graph, selected);
         key := keys[i];
         selected = readslot(node, key.name, tableindex(node, key));
     }
@@ -92,12 +94,19 @@ Table.value(table: self ref Table): ref Value
 {
     v := codec();
     submit(table.cell.fd, Getcell, nil);
-    frame := readframe(table.cell.fd, Maxframe);
-    if (!len table.keys) {
+    return tablevalue(v, readframe(table.cell.fd, Maxframe), table.keys);
+}
+
+
+# EN: Decode the selected atom or rebuild the reachable part of a sampled graph.
+# RU: Декодировать выбранный атом или собрать достижимую часть графа снимка.
+tablevalue(v: Styxvalue, frame: array of byte, keys: array of ref Tablekey): ref Value
+{
+    if (!len keys) {
         return v->decode(frame);
     }
     graph := pathgraph(v, frame);
-    selected := tablewalk(graph, table.keys, len table.keys);
+    selected := tablewalk(graph, keys, len keys);
     pick link := selected {
     Link =>
         return v->build(ref DataGraph(selected, graph.nodes));
@@ -110,13 +119,9 @@ Table.value(table: self ref Table): ref Value
 # a path on the same lease and can make another edge to an existing node.
 # RU: Записать правку после чтения корня. При наличии source заимствует путь
 # той же аренды и может добавить ребро к существующему узлу.
-writetable(table: ref Table, value: ref Value, source: ref Table)
+writetable(table: ref Table, encoded: array of byte, source: ref Table)
 {
     v := codec();
-    encoded: array of byte;
-    if (source == nil) {
-        encoded = v->encode(value);
-    }
     count := len table.keys;
     if (!count && source == nil) {
         submit(table.cell.fd, Setcell, encoded);
@@ -134,7 +139,7 @@ writetable(table: ref Table, value: ref Value, source: ref Table)
         if (!count) {
             graph.root = next;
         } else {
-            node := pathnode(graph, tablewalk(graph, table.keys, count-1), 1);
+            node := pathnode(graph, tablewalk(graph, table.keys, count-1));
             key := table.keys[count-1];
             writeslot(node, key.name, tableindex(node, key), next);
         }
@@ -149,7 +154,7 @@ writetable(table: ref Table, value: ref Value, source: ref Table)
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
 Table.putvalue(table: self ref Table, value: ref Value)
 {
-    writetable(table, value, nil);
+    writetable(table, codec()->encode(value), nil);
 }
 
 

@@ -55,6 +55,18 @@ var closed = port.delete(); // Освободить участие в канал
 
 [Индексируемое представление Limbo](../../disVM/runtime/STYX-NAMED-TABLE.ru.md) позволяет писать `cell.items[2]`.
 
+Limbo может отправить `ref cell.items[2]` и `ref cell.items["2"]` как
+живые ссылки на две записи одной гибридной таблицы. FlashVM читает и
+пишет по каждой ссылке с исходным типом ключа. При повторной передаче
+через `ref` сохраняются жетон и все ключи пути. При копировании
+внешнего Array текущие значения ссылок берутся из одного снимка корня.
+Гибридный узел целиком доступен из привязки AS как снимок. Для живой
+правки его записей используйте захваченные ссылки на отдельные члены.
+
+[Table.capture](../../disVM/runtime/styx-named-api/table_capture.ru.md) ·
+[Парный пример на AS](../../lib/styxrpc/tests/flashvm/named_typed_paths.as) ·
+[Парный пример на Limbo](../../lib/styxrpc/tests/flashvm/named_typed_paths.b)
+
 [Cell.at](../../disVM/runtime/styx-named-api/at.ru.md) выдаёт собственную
 аренду на путь относительно другой ячейки. Принимающая программа
 использует `getvalue()`, `setvalue()`, `payload()` и `close()`.

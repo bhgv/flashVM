@@ -348,9 +348,9 @@ FVM_Result fvm_named_ref_token(FVM_Context *context, const FVM_NamedRoute &route
 FVM_Result fvm_named_ref_bind(FVM_Context *context, const FVM_NamedRoute &route,
     const void *token, size_t size, FVM_Value *out)
 {
-    StyxRpcNamedField keys[STYXRPC_CELL_PATH_KEYS];
+    StyxRpcCellPathKey keys[STYXRPC_CELL_PATH_KEYS];
     size_t count;
-    if (!route.client || !styxrpc_named_cell_ref_read(token, size, keys, STYXRPC_CELL_PATH_KEYS, &count))
+    if (!route.client || !styxrpc_named_cell_path_read(token, size, keys, STYXRPC_CELL_PATH_KEYS, &count))
     {
         return FVM_INVALID_ARGUMENT;
     }

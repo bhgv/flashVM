@@ -83,8 +83,8 @@ int styxrpc_cell_value(const void *frame, size_t size)
 }
 
 /* EN/RU: See named_cell.h. / См. named_cell.h. */
-int styxrpc_named_cell_ref_read(const void *frame, size_t size,
-    StyxRpcNamedField *keys, size_t capacity, size_t *count)
+int styxrpc_named_cell_path_read(const void *frame, size_t size,
+    StyxRpcCellPathKey *keys, size_t capacity, size_t *count)
 {
     const unsigned char *bytes = frame;
     size_t at = 1 + STYXRPC_CELL_TOKEN;
@@ -98,14 +98,35 @@ int styxrpc_named_cell_ref_read(const void *frame, size_t size,
         return 1;
     }
     size_t used = bytes[at++];
+    const int typed = used == 0;
+    if (typed && at < size)
+    {
+        used = bytes[at++];
+    }
     if (!used || used > STYXRPC_CELL_PATH_KEYS || (keys && used > capacity))
     {
         return 0;
     }
-    StyxRpcNamedField staged[STYXRPC_CELL_PATH_KEYS];
+    StyxRpcCellPathKey staged[STYXRPC_CELL_PATH_KEYS] = {0};
     for (size_t i = 0; i < used; ++i)
     {
-        if (size - at < 2)
+        if (at == size)
+        {
+            return 0;
+        }
+        unsigned kind = typed ? bytes[at++] : STYXRPC_CELL_PATH_LEGACY;
+        staged[i].kind = kind;
+        if (kind == STYXRPC_CELL_PATH_INDEX)
+        {
+            if (size - at < 4 || graph_word(bytes + at) > STYXRPC_CELL_PATH_INDEX_MAX)
+            {
+                return 0;
+            }
+            staged[i].index = graph_word(bytes + at);
+            at += 4;
+            continue;
+        }
+        if (kind > STYXRPC_CELL_PATH_LEGACY || size - at < 2)
         {
             return 0;
         }
@@ -115,7 +136,7 @@ int styxrpc_named_cell_ref_read(const void *frame, size_t size,
         {
             return 0;
         }
-        staged[i] = (StyxRpcNamedField){bytes + at, length};
+        staged[i].name = (StyxRpcNamedField){bytes + at, length};
         at += length;
     }
     if (at != size)
@@ -132,49 +153,129 @@ int styxrpc_named_cell_ref_read(const void *frame, size_t size,
 
 
 /* EN/RU: See named_cell.h. / См. named_cell.h. */
-int styxrpc_named_cell_ref_write(const void *token, const StyxRpcNamedField *keys,
+int styxrpc_named_cell_path_write(const void *token, const StyxRpcCellPathKey *keys,
     size_t count, void *frame, size_t capacity, size_t *size)
 {
-    if (!token || (count && !keys) || count > STYXRPC_CELL_PATH_KEYS || !frame || !size)
+    if (!token || (count && !keys) || count > STYXRPC_CELL_PATH_KEYS || (!frame && capacity) || !size)
     {
         return 0;
     }
     size_t total = 1 + STYXRPC_CELL_TOKEN + (count != 0);
+    int typed = 0;
     for (size_t i = 0; i < count; ++i)
     {
-        size_t length = keys[i].size;
-        if ((length && !keys[i].bytes) || length > STYXRPC_CELL_PATH_KEY_MAX ||
-            STYXRPC_NAMED_MAX - total < 2 || length > STYXRPC_NAMED_MAX - total - 2)
+        const StyxRpcCellPathKey *key = keys + i;
+        size_t length = 2; /* An index record has four payload bytes. */
+        if (key->kind == STYXRPC_CELL_PATH_INDEX)
         {
-            return 0;
+            if (key->index > STYXRPC_CELL_PATH_INDEX_MAX)
+            {
+                return 0;
+            }
         }
+        else
+        {
+            length = key->name.size;
+            if (key->kind > STYXRPC_CELL_PATH_LEGACY || (length && !key->name.bytes) ||
+                length > STYXRPC_CELL_PATH_KEY_MAX)
+            {
+                return 0;
+            }
+        }
+        typed |= key->kind != STYXRPC_CELL_PATH_LEGACY;
         total += 2 + length;
     }
-    if (total > capacity)
+    total += typed ? 1 + count : 0;
+    if (total > STYXRPC_NAMED_MAX || (frame && total > capacity))
     {
         return 0;
+    }
+    if (!frame)
+    {
+        *size = total;
+        return 1;
     }
     unsigned char *bytes = frame;
     bytes[0] = STYXRPC_NAMED_CELL_REF;
     memcpy(bytes + 1, token, STYXRPC_CELL_TOKEN);
+    size_t at = 1 + STYXRPC_CELL_TOKEN;
+    if (typed)
+    {
+        bytes[at++] = 0;
+    }
     if (count)
     {
-        bytes[1 + STYXRPC_CELL_TOKEN] = (unsigned char)count;
+        bytes[at++] = (unsigned char)count;
     }
-    size_t at = 2 + STYXRPC_CELL_TOKEN;
     for (size_t i = 0; i < count; ++i)
     {
-        size_t length = keys[i].size;
+        const StyxRpcCellPathKey *key = keys + i;
+        if (typed)
+        {
+            bytes[at++] = (unsigned char)key->kind;
+        }
+        if (key->kind == STYXRPC_CELL_PATH_INDEX)
+        {
+            for (unsigned shift = 32; shift; shift -= 8)
+            {
+                bytes[at++] = (unsigned char)(key->index >> (shift - 8));
+            }
+            continue;
+        }
+        size_t length = key->name.size;
         bytes[at++] = (unsigned char)(length >> 8);
         bytes[at++] = (unsigned char)length;
         if (length)
         {
-            memcpy(bytes + at, keys[i].bytes, length);
+            memcpy(bytes + at, key->name.bytes, length);
+            at += length;
         }
-        at += length;
     }
     *size = total;
     return 1;
+}
+
+
+/* EN/RU: See named_cell.h. / См. named_cell.h. */
+int styxrpc_named_cell_ref_read(const void *frame, size_t size,
+    StyxRpcNamedField *keys, size_t capacity, size_t *count)
+{
+    const unsigned char *bytes = frame;
+    size_t root = 1 + STYXRPC_CELL_TOKEN;
+    StyxRpcCellPathKey parsed[STYXRPC_CELL_PATH_KEYS];
+    size_t used;
+    if (!count || (bytes && size > root && !bytes[root]) ||
+        !styxrpc_named_cell_path_read(bytes, size, parsed, STYXRPC_CELL_PATH_KEYS, &used) ||
+        (keys && used > capacity))
+    {
+        return 0;
+    }
+    if (keys)
+    {
+        for (size_t i = 0; i < used; ++i)
+        {
+            keys[i] = parsed[i].name;
+        }
+    }
+    *count = used;
+    return 1;
+}
+
+
+/* EN/RU: See named_cell.h. / См. named_cell.h. */
+int styxrpc_named_cell_ref_write(const void *token, const StyxRpcNamedField *keys,
+    size_t count, void *frame, size_t capacity, size_t *size)
+{
+    if (count > STYXRPC_CELL_PATH_KEYS || (count && !keys) || !frame)
+    {
+        return 0;
+    }
+    StyxRpcCellPathKey path[STYXRPC_CELL_PATH_KEYS];
+    for (size_t i = 0; i < count; ++i)
+    {
+        path[i] = (StyxRpcCellPathKey){STYXRPC_CELL_PATH_LEGACY, 0, keys[i]};
+    }
+    return styxrpc_named_cell_path_write(token, path, count, frame, capacity, size);
 }
 
 
@@ -184,7 +285,7 @@ static int vector_field(const unsigned char *bytes, size_t size)
 {
     size_t count;
     return bytes && size && (bytes[0] == STYXRPC_NAMED_CELL_REF ?
-        styxrpc_named_cell_ref_read(bytes, size, NULL, 0, &count) : styxrpc_cell_value(bytes, size));
+        styxrpc_named_cell_path_read(bytes, size, NULL, 0, &count) : styxrpc_cell_value(bytes, size));
 }
 
 
