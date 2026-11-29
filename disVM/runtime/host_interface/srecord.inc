@@ -3,6 +3,9 @@
  * RU: Передать общему кодеку S-записей байтовый массив владельца Limbo.
  */
 #include "flashvm/sunified.h"
+#ifdef DVM_TERMINAL_LAUNCH
+#include "styxrpc/named_srecord.h"
+#endif
 
 #define NAMED_WIRE_MAX 65536U /* Counted named-port frame quota. */
 #define METADATA_FIELDS 5U    /* UInt32 fields: wire size, L, body size, tag, CRC. */
@@ -70,4 +73,51 @@ void Unibus_srecordinfo(void *frame)
     result->data[METADATA_SIZE - 2] = (unsigned char)view.crc_width;
     result->data[METADATA_SIZE - 1] = (unsigned char)view.crc5;
     return_bytes(call.ret, result);
+}
+
+
+#ifdef DVM_TERMINAL_LAUNCH
+/* [GC:] EN: Copy a malloc-owned codec result into a rooted Dis array.
+ * RU: Скопировать собственный результат кодека в корневой массив Dis. */
+static void return_owned_bytes(unsigned char *bytes, size_t size, Array **slot)
+{
+    if (waserror())
+    {
+        free(bytes);
+        nexterror();
+    }
+    Array *result = H2D(Array *, heaparray(&Tbyte, (int)size));
+    memcpy(result->data, bytes, size);
+    poperror();
+    free(bytes);
+    return_bytes(slot, result);
+}
+#endif
+
+
+/* [GC:] EN: Adapt one container through the common SDK codec on the VM owner.
+ * RU: Преобразовать один контейнер общим кодеком SDK у владельца VM. */
+void Unibus_srecordcontainer(void *frame)
+{
+#ifdef DVM_TERMINAL_LAUNCH
+    F_Unibus_srecordcontainer call;
+    dvm_sys_capture(frame, &call, sizeof(call), offsetof(F_Unibus_srecordcontainer, ret), sizeof(*call.ret));
+    if (call.wire == H || (call.pack != 0 && call.pack != 1))
+    {
+        error("invalid S-record container request");
+    }
+    unsigned char *bytes;
+    size_t size;
+    int ok = call.pack ?
+        styxrpc_named_srecord_pack_container(call.wire->data, (size_t)call.wire->len, &bytes, &size) :
+        styxrpc_named_srecord_unpack_container(call.wire->data, (size_t)call.wire->len, &bytes, &size);
+    if (!ok)
+    {
+        error("invalid S-record container");
+    }
+    return_owned_bytes(bytes, size, call.ret);
+#else
+    USED(frame);
+    error("S-record container support requires named ports");
+#endif
 }

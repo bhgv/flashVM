@@ -141,6 +141,33 @@ The [FlashVM and Limbo](../../lib/styxrpc/tests/flashvm/NAMED_BUFFER.md)
 and [C SDK](../../lib/styxrpc/tests/flashvm/named_buffer_sdk.c) integration
 tests exercise a typed value, a byte body and an already framed sequence.
 
+## Nested typed containers
+
+Open this profile with `vfs.chan(path, slots, "mixed", "nested")` in
+ActionScript, `named->openrecordnested(path, slots, Styxnamed->MixedRecords)`
+in Limbo, or [`styxrpc_named_open_nested_srecord_until`](../../lib/styxrpc/reference/named_open_nested_srecord_until.md)
+in the C SDK. Byte and inspection receive modes also work with the profile.
+In command 11 at `/.channels`, the high bit of the capacity byte requests
+the container profile. Participants on one name agree on that bit and
+capacity. Opening without the bit selects the original S-record profile.
+
+| Tag | Body |
+| --- | --- |
+| 14, `Vector` | 1–64 complete consecutive field records. |
+| 15, `Structure` | One complete FVMG graph record (tag 1), then 1–64 pairs of full path and live reference records. |
+| 16, `Path` | Typed selector keys. It uses the key layout of a [StyxRPC descriptor](../../lib/styxrpc/reference/named_cell.md) with the lease token omitted. |
+
+Every child has its own length and CRC. In inspection mode, `nested()`
+returns the child records in wire order, including each graph, path and
+reference. The provider and VM check the typed fields before admitting
+and reconstructing a container. A path carries no cell authority. The
+paired reference carries the descriptor.
+
+`send` preserves complete records byte for byte and frames an already
+prepared body once. For an ordinary typed vector or structure on this
+profile, the encoder frames each field before wrapping the container.
+The existing value codecs preserve cycles, aliases and live slots.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

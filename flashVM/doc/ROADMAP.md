@@ -1,5 +1,21 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1854 — Nested typed S-record containers
+
+On the negotiated named-port profile, a vector holds complete field
+records, and a structured message holds a graph followed by separate
+path and reference records. The registry checks every child CRC and
+retains live references through the FIFO. Typed recv restores aliases
+and live slots. Raw recv exposes the same fields through `nested()`.
+
+В согласуемом профиле именованного порта вектор содержит полные записи
+полей, а структурированное сообщение содержит граф и отдельные записи
+путей и ссылок. Реестр проверяет CRC каждого поля и удерживает живые
+ссылки в FIFO. Типизированный recv восстанавливает алиасы и живые слоты,
+а режим просмотра выдаёт те же поля через `nested()`.
+
+[Wire and API](UNIBUS_SRECORD.md#nested-typed-containers) · [Формат и API](UNIBUS_SRECORD.ru.md#вложенные-типизированные-контейнеры)
+
 ## v0.1853 — Unified S-record ports
 
 FlashVM, Limbo and the independent C SDK exchange the same CRC-checked

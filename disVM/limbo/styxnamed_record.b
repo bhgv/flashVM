@@ -2,6 +2,7 @@
 # EN: Named S-record port and byte inspection using the shared native codec.
 # RU: Порт S-записей и просмотр байтов через общий нативный кодек.
 
+Nestedslots: con 128; # Capability flag carried above the slot count.
 Openrecord: con 11; # Unified enrollment; slot byte, then absolute path.
 Recordinfo: con 22; # Five native UInt32 metadata fields, CRC width and CRC5.
 
@@ -102,7 +103,7 @@ SRecord.bytes(record: self ref SRecord): array of byte
 SRecord.typeName(record: self ref SRecord): string
 {
     names := array[] of {"", "Graph", "IntRef", "Number", "String", "Boolean",
-        "null", "undefined", "CellRef", "ModuleRef", "Vector", "Structure", "SRecordData", "SRecordSequence"};
+        "null", "undefined", "CellRef", "ModuleRef", "Vector", "Structure", "SRecordData", "SRecordSequence", "Vector", "Structure", "Path"};
     if (record.tagId >= big len names) {
         return "";
     }
@@ -122,7 +123,7 @@ SRecord.data(record: self ref SRecord): ref SRecordData
 # RU: Вернуть непосредственные элементы последовательности; непрозрачные схемы без детей.
 SRecord.nested(record: self ref SRecord): list of ref SRecord
 {
-    if (record.tagId != big RecordSequence) {
+    if (record.tagId < big RecordSequence || record.tagId > big RecordStructure) {
         return nil;
     }
     codec := recordcodec();
@@ -186,19 +187,34 @@ SRecordData.nested(data: self ref SRecordData): list of ref SRecord
 }
 
 
-# EN/RU: See styxnamed.m. / См. styxnamed.m.
-openrecord(path: string, slots, mode: int): ref RecordPort
+# EN: Open the same control operation with the chosen profile bit.
+# RU: Открыть ту же управляющую операцию с выбранным флагом профиля.
+openrecordprofile(path: string, slots, mode, profile: int): ref RecordPort
 {
     if (slots < 0 || slots > Maxslots || mode < MixedRecords || mode > ByteRecords) {
         raise "invalid S-record channel options";
     }
     name := array of byte path;
     body := array[1+len name] of byte;
-    body[0] = byte slots;
+    body[0] = byte (slots | profile);
     body[1:] = name;
     fd := control();
     submit(fd, Openrecord, body);
-    return ref RecordPort(ref Port(fd), mode);
+    return ref RecordPort(ref Port(fd), mode | profile);
+}
+
+
+# EN/RU: See styxnamed.m. / См. styxnamed.m.
+openrecord(path: string, slots, mode: int): ref RecordPort
+{
+    return openrecordprofile(path, slots, mode, 0);
+}
+
+
+# EN/RU: See styxnamed.m. / См. styxnamed.m.
+openrecordnested(path: string, slots, mode: int): ref RecordPort
+{
+    return openrecordprofile(path, slots, mode, Nestedslots);
 }
 
 
@@ -222,7 +238,12 @@ RecordPort.send(port: self ref RecordPort, message: ref RecordMessage)
     Typed =>
         codec := recordcodec();
         bytes := pack(item.message);
-        port.port.send(codec->srecordpack(big int bytes[0], bytes[1:]));
+        if ((port.mode & Nestedslots) &&
+            (bytes[0] == byte Vector || bytes[0] == byte Structured)) {
+            port.port.send(codec->srecordcontainer(bytes, 1));
+        } else {
+            port.port.send(codec->srecordpack(big int bytes[0], bytes[1:]));
+        }
     }
 }
 
@@ -232,14 +253,19 @@ RecordPort.send(port: self ref RecordPort, message: ref RecordMessage)
 RecordPort.recv(port: self ref RecordPort): ref RecordMessage
 {
     record := srecord(port.port.recv());
-    if (port.mode == RawRecords) {
+    mode := port.mode & (Nestedslots - 1);
+    if (mode == RawRecords) {
         return ref RecordMessage.Framed(record);
     }
     if (record.tagId == big ByteData) {
         return ref RecordMessage.Bytes(record.data());
     }
-    if (port.mode == ByteRecords) {
+    if (mode == ByteRecords) {
         raise "S-record tag does not match byte channel";
+    }
+    if ((port.mode & Nestedslots) && (record.tagId == big RecordVector || record.tagId == big RecordStructure)) {
+        codec := recordcodec();
+        return ref RecordMessage.Typed(unpack(codec->srecordcontainer(record.wire, 0)));
     }
     if (record.tagId < big Snapshot || record.tagId > big Structured) {
         return ref RecordMessage.Framed(record);

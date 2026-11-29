@@ -9,7 +9,7 @@ Client: module { init: fn(); };
 sys: Sys; # VM filesystem used by the SWF launcher.
 named: Styxnamed; # Shared named registry binding.
 v: Styxvalue; # Portable value codec for the FIFO contents.
-Port, Cell, Message, Table, RecordPort, RecordMessage, SRecord, SRecordData: import named;
+Port, Cell, Field, Message, Table, RecordPort, RecordMessage, SRecord, SRecordData: import named;
 Value: import v;
 
 include "named_movie_upload.b";
@@ -67,6 +67,55 @@ check_wire()
 }
 
 
+# EN: Inspect a Flash vector and a graph, then resolve the latter through the typed recv.
+# RU: Просмотреть вектор и граф Flash, затем разрешить граф через типизированный recv.
+check_containers(reader, writer: ref RecordPort)
+{
+    pick vector := reader.recv() {
+    Framed =>
+        fields := vector.record.nested();
+        if (vector.record.tagId != big Styxnamed->RecordVector || len fields != 2 ||
+            string (hd fields).data().bytes() != "from Flash" ||
+            (hd tl fields).tagId != big Styxnamed->Cellref) {
+            raise "vector fields did not get individual S-records";
+        }
+    * =>
+        raise "vector S-record missing";
+    }
+    pick structure := reader.recv() {
+    Framed =>
+        records := structure.record.nested();
+        if (structure.record.tagId != big Styxnamed->RecordStructure || len records < 3 ||
+            (hd records).tagId != big Styxnamed->Snapshot ||
+            (hd tl records).tagId != big Styxnamed->RecordPath ||
+            (hd tl tl records).tagId != big Styxnamed->Cellref) {
+            raise "structure children did not get individual S-records";
+        }
+        decoder := named->openrecordnested("/nested-typed-loopback", 1, Styxnamed->MixedRecords);
+        decoder.send(structure);
+        pick decoded := decoder.recv() {
+        Typed =>
+            graph := named->project(decoded.message);
+            graph.selectname("alias").selectindex(0).putstring("updated through nested wire");
+            if (graph.selectname("items").selectindex(0).asstring() != "updated through nested wire") {
+                raise "nested structure lost alias or live path";
+            }
+            graph.close();
+        * =>
+            raise "typed recv did not decode nested structure";
+        }
+        decoder.close();
+        cell := named->shareval(v->text("cell from Limbo"));
+        fields := array[] of {ref Field.Data(v->text("vector from Limbo")), ref Field.Shared(cell)};
+        writer.send(ref RecordMessage.Typed(ref Message.Mixed(fields)));
+        cell.close();
+        writer.send(structure);
+    * =>
+        raise "structure S-record missing";
+    }
+}
+
+
 # EN: Inspect all received wire forms and echo the exact nested record back.
 # RU: Проверить все входные формы и вернуть вложенную запись байт в байт.
 check_records(reader, writer: ref RecordPort, sync: ref Port)
@@ -113,7 +162,9 @@ check_records(reader, writer: ref RecordPort, sync: ref Port)
     * =>
         raise "reframed body missing";
     }
+    check_containers(reader, writer);
     proof := sync.recv();
+    expected += "|vector from Limbo|cell from Limbo|updated through nested wire|updated through nested wire|updated through nested wire";
     if (string proof[1:] != expected) {
         raise "AS S-record fields differ: " + string proof[1:];
     }
@@ -137,8 +188,8 @@ init()
     reader := named->openbuffered("/fifo-to-dis", 2);
     writer := named->openbuffered("/fifo-to-as", 2);
     sync := named->open("/fifo-sync");
-    recordreader := named->openrecord("/srecord-to-dis", 4, Styxnamed->RawRecords);
-    recordwriter := named->openrecord("/srecord-to-as", 3, Styxnamed->MixedRecords);
+    recordreader := named->openrecordnested("/srecord-to-dis", 6, Styxnamed->RawRecords);
+    recordwriter := named->openrecordnested("/srecord-to-as", 5, Styxnamed->MixedRecords);
     start("named-buffer.swf");
     entered := sync.recv();
     if (len entered != 7 || string entered[1:] != "queued") {

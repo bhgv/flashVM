@@ -58,6 +58,7 @@ if(DVM_TERMINAL_LAUNCH_SDK)
     target_include_directories(disvm PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
     target_sources(disvm PRIVATE terminal_launch/cli.c terminal_launch/config.c terminal_launch/mount.c terminal_launch/serve.c terminal_launch/library.c terminal_launch/local_pair.c terminal_launch/mount_assets.c)
     target_compile_definitions(disvm PRIVATE DVM_TERMINAL_LAUNCH=1)
+    target_include_directories(disvm PRIVATE "${root}/lib/styxrpc/include")
     set(launch_sources terminal_launch/cli.c terminal_launch/config.c terminal_launch/mount.c
         terminal_launch/serve.c terminal_launch/library.c ${live_module_sources})
     set(launch_includes
@@ -81,6 +82,7 @@ if(DVM_TERMINAL_LAUNCH_SDK)
         "${root}/lib/styxrpc/src/named_structured_wire.c"
         "${root}/lib/styxrpc/src/named_channel_path.c"
         "${root}/lib/styxrpc/src/named_srecord.c"
+        "${root}/lib/styxrpc/src/named_srecord_container.c"
         "${root}/lib/styxrpc/src/exchange.c"
         "${root}/lib/styxrpc/src/value_codec.c"
         "${root}/lib/styxrpc/src/unibus_terminal.c"

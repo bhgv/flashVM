@@ -80,6 +80,9 @@ Styxnamed: module
 
     MixedRecords, RawRecords, ByteRecords: con iota; # Local receive modes.
     ByteData: con 12; # Opaque record tag.
+    RecordVector: con 14; # Complete field records in wire order.
+    RecordStructure: con 15; # Complete graph, paths and live references.
+    RecordPath: con 16; # Typed selector without a lease token.
     RecordSequence: con 13; # Complete adjacent S-records in the body.
 
     SRecord: adt
@@ -125,7 +128,7 @@ Styxnamed: module
     RecordPort: adt
     {
         port: ref Port; # Owned channel enrollment.
-        mode: int; # MixedRecords, RawRecords or ByteRecords.
+        mode: int; # Local receive mode with a private negotiated profile flag.
         send: fn(port: self ref RecordPort, message: ref RecordMessage);
         recv: fn(port: self ref RecordPort): ref RecordMessage;
         close: fn(port: self ref RecordPort);
@@ -134,6 +137,10 @@ Styxnamed: module
     # EN: Open a unified channel with 0..Maxslots slots and a local receive mode.
     # RU: Открыть единый канал с 0..Maxslots слотами и локальным режимом приёма.
     openrecord: fn(path: string, slots, mode: int): ref RecordPort;
+
+    # EN: Enroll in an S-record port with complete child records for typed containers.
+    # RU: Подключиться к порту S-записей с полными дочерними записями контейнеров.
+    openrecordnested: fn(path: string, slots, mode: int): ref RecordPort;
 
     # EN: Copy standalone opaque bytes or inspect one exact complete S-record.
     # RU: Скопировать самостоятельные байты или проверить одну полную S-запись.

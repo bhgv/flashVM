@@ -41,8 +41,8 @@ init()
     reader := named->openbuffered("/sdk-fifo-to-dis", Slots);
     writer := named->openbuffered("/sdk-fifo-to-c", Slots);
     sync := named->open("/sdk-fifo-sync");
-    recordsin := named->openrecord("/sdk-srecord-in", Slots, Styxnamed->RawRecords);
-    recordsout := named->openrecord("/sdk-srecord-out", Slots, Styxnamed->MixedRecords);
+    recordsin := named->openrecordnested("/sdk-srecord-in", Slots, Styxnamed->RawRecords);
+    recordsout := named->openrecordnested("/sdk-srecord-out", Slots, Styxnamed->MixedRecords);
     marker := sys->open("/sdk-ready", Sys->OWRITE);
     ready := array[] of {byte '1'};
     if (marker == nil || sys->write(marker, ready, len ready) != len ready) {

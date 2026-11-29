@@ -372,6 +372,55 @@ static int srecord_port(StyxClient *sender, StyxClient *recipient)
 }
 
 
+/* EN: Round-trip a vector through the nested profile and reject one child
+ * with a bad CRC even if the enclosing record's CRC is valid.
+ * RU: Передать вектор во вложенном профиле и отклонить неверную CRC поля
+ * даже при правильной CRC внешней записи. */
+static int container_port(StyxClient *sender, StyxClient *recipient)
+{
+    const char path[] = "/typed-records";
+    const unsigned char text[] = {STYXRPC_NAMED_TEXT, 'V'};
+    const unsigned char boolean[] = {STYXRPC_NAMED_BOOLEAN, 1};
+    const StyxRpcNamedField fields[] = {{text, sizeof(text)}, {boolean, sizeof(boolean)}};
+    unsigned char legacy[64], corrupt[64], body[64];
+    unsigned char *wire = NULL, *got = NULL, *decoded = NULL;
+    size_t source_size, wire_size, corrupt_size, size, decoded_size;
+    StyxRpcVfsFile *writer = NULL, *reader = NULL, *wrong = NULL, *bad = NULL;
+    FVM_SUnified outer;
+    int ok = styxrpc_named_open_nested_srecord_until(sender, path, 1, &writer, NULL, NULL) == STYXRPC_IO_OK &&
+        styxrpc_named_open_nested_srecord_until(recipient, path, 1, &reader, NULL, NULL) == STYXRPC_IO_OK &&
+        styxrpc_named_open_srecord_until(recipient, path, 1, &wrong, NULL, NULL) != STYXRPC_IO_OK &&
+        styxrpc_named_open_nested_srecord_until(sender, path, 1, &bad, NULL, NULL) == STYXRPC_IO_OK &&
+        styxrpc_named_vector_write(fields, 2, legacy, sizeof(legacy), &source_size) &&
+        styxrpc_named_srecord_pack_container(legacy, source_size, &wire, &wire_size) &&
+        styxrpc_named_srecord_read(wire, wire_size, &outer) && outer.tag == STYXRPC_SRECORD_VECTOR &&
+        outer.body_size && outer.body_size <= sizeof(body);
+    if (ok)
+    {
+        memcpy(body, outer.body, outer.body_size);
+        body[outer.body_size - 1U] ^= 1;
+        FVM_SUnified opaque;
+        ok = fvm_sunified_write(outer.tag, body, outer.body_size, corrupt, sizeof(corrupt), &corrupt_size) == FVM_S_OK &&
+            styxrpc_named_srecord_read_profile(corrupt, corrupt_size, 0, &opaque) &&
+            !styxrpc_named_srecord_read(corrupt, corrupt_size, &opaque) &&
+            styxrpc_named_send(bad, corrupt, corrupt_size) != STYXRPC_IO_OK;
+    }
+    ok = ok && styxrpc_named_send(writer, wire, wire_size) == STYXRPC_IO_OK &&
+        styxrpc_named_recv(reader, &got, &size) == STYXRPC_IO_OK &&
+        size == wire_size && !memcmp(got, wire, size) &&
+        styxrpc_named_srecord_unpack_container(got, size, &decoded, &decoded_size) &&
+        decoded_size == source_size && !memcmp(decoded, legacy, source_size);
+    free(decoded);
+    free(got);
+    free(wire);
+    styxrpc_vfs_close(bad, 0);
+    styxrpc_vfs_close(wrong, 0);
+    styxrpc_vfs_close(reader, 0);
+    styxrpc_vfs_close(writer, 0);
+    return ok;
+}
+
+
 /* EN: Disconnect the shared peer and require a local unanswered read to return.
  * RU: Разорвать связь и проверить возврат локального чтения без пары. */
 static int cancellation(StyxClient *local, StyxClient *remote)
@@ -409,7 +458,8 @@ static int check(StyxRpcModuleSlot *slot, StyxRpcNamedRegistry *registry)
         replaced_parent(slot, local, remote) && stop_waits(slot, local, remote) &&
         versioned_cell(local, remote) && typed_path(local, remote) && typed_path(remote, local) &&
         buffered(local, remote) && buffered(remote, local) &&
-        srecord_port(local, remote) && srecord_port(remote, local) && cancellation(local, remote);
+        srecord_port(local, remote) && srecord_port(remote, local) &&
+        container_port(local, remote) && container_port(remote, local) && cancellation(local, remote);
     styxclientshutdown(remote);
     styxclientfree(remote);
     styxrpc_named_peer_destroy(peer);

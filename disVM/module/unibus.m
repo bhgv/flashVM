@@ -102,4 +102,8 @@ Unibus: module
     # EN: Inspect a record prefix at offset. Returns counted native metadata.
     # RU: Проверить запись с offset и выдать нативные метаданные.
     srecordinfo: fn(wire: array of byte, offset: int): array of byte;
+
+    # EN: Convert one counted VM container to the nested wire form or back.
+    # RU: Преобразовать один контейнер VM во вложенный формат и обратно.
+    srecordcontainer: fn(wire: array of byte, pack: int): array of byte;
 };

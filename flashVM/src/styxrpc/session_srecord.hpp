@@ -27,12 +27,12 @@ bool fvm_record_mode(const FVM_Value *value, FVM_RecordMode *out);
 /* [GC:] EN: Encode the supplied argument into an owned frame; caller frees it.
  * RU: Выдать собственный кадр для аргумента; освобождает вызывающий. */
 FVM_Result fvm_record_encode(FVM_Context *context, const FVM_NamedRoute &route,
-    const FVM_Value *value, bool copy, unsigned char **wire, size_t *size);
+    const FVM_Value *value, bool copy, bool nested, unsigned char **wire, size_t *size);
 
 
 /* [GC:] EN: Decode exactly one unified frame under mode and the issuer route.
  * RU: Декодировать один единый кадр по mode и маршруту владельца. */
-FVM_Result fvm_record_decode(FVM_Context *context, const FVM_NamedRoute &route, FVM_RecordMode mode,
+FVM_Result fvm_record_decode(FVM_Context *context, const FVM_NamedRoute &route, FVM_RecordMode mode, bool nested,
     const unsigned char *wire, size_t size, FVM_Value *out);
 
 
@@ -43,6 +43,7 @@ const FVM_SUnified *fvm_record_view(FVM_Context *context, const FVM_Value *value
 
 /* [GC:] EN: Snapshot an existing verified record as a script view.
  * RU: Сделать скриптовое представление проверенной записи. */
-FVM_Result fvm_record_object(FVM_Context *context, const FVM_SUnified &record, bool body, FVM_Value *out);
+FVM_Result fvm_record_object(FVM_Context *context, const FVM_SUnified &record, bool body, FVM_Value *out,
+    bool containers = true);
 
 #endif

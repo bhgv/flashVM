@@ -29,8 +29,8 @@ function onEnterFrame() {
         var updated = sync.recv(); // Limbo wrote through graph.alias[0].
         var confirmed = sync.send(reply.cell + "|" + label + "|" + original);
         // Exercise the three send paths and inspect the reflected nested record.
-        var recordsTx = vfs.chan("/srecord-to-dis", 4, "mixed");
-        var recordsRx = vfs.chan("/srecord-to-as", 3, "mixed");
+        var recordsTx = vfs.chan("/srecord-to-dis", 6, "mixed", "nested");
+        var recordsRx = vfs.chan("/srecord-to-as", 5, "mixed", "nested");
         var child = vfs.srecord(12, [0, 255]);
         var tail = vfs.srecord(4, [79, 75]);
         var childBytes = child.bytes();
@@ -43,6 +43,13 @@ function onEnterFrame() {
         var recordSent = recordsTx.send(frame);
         var extracted = tail.data();
         var extractedSent = recordsTx.send(extracted);
+        var wireVector = ["from Flash", ref original];
+        var vectorSent = recordsTx.send(wireVector);
+        var wireStructure = vfs.newTable();
+        wireStructure.alias = data;
+        wireStructure.items = data;
+        wireStructure.loop = wireStructure;
+        var structureSent = recordsTx.send(wireStructure);
         var textReply = recordsRx.recv();
         var byteReply = recordsRx.recv();
         byteReply[0] = 1; // An inspection view retains the original byte.
@@ -57,7 +64,13 @@ function onEnterFrame() {
             byteReply.crcWidth + "|" + byteReply.length + "|" + echo[0] + "|" + frame[0] + "|" +
             echo.crc + "|" + frame.crc + "|" + echo.length + "|" + children.length + "|" +
             firstChild.tagId + "|" + firstData[1] + "|" + secondChild.typeName + "|" + secondData[0];
-        var recordsAck = sync.send(answer);
+        var vectorReply = recordsRx.recv();
+        var graphReply = recordsRx.recv();
+        var graphItems = graphReply.items;
+        var graphAlias = graphReply.alias;
+        var typedProof = answer + "|" + vectorReply[0] + "|" + vectorReply[1] + "|" +
+            graphItems[0] + "|" + graphAlias[0] + "|" + original;
+        var recordsAck = sync.send(typedProof);
         var recordWriterClosed = recordsTx.delete();
         var recordReaderClosed = recordsRx.delete();
         var ended = sync.delete();

@@ -83,7 +83,7 @@ static void buffer_read(NamedChannel *channel, StyxRpcNamedEndpoint *reader)
 /* EN: Pin live fields of a validated unified frame; the previous descriptor
  * schemas share the same bodies, so reuse the existing lease validator.
  * RU: Удержать живые поля проверенной S-записи через существующую проверку дескрипторов. */
-static int pin_record(NamedCells *cells, const FVM_SUnified *view, NamedCellPins *pins)
+static int pin_record(NamedCells *cells, const FVM_SUnified *view, NamedCellPins *pins, int containers)
 {
     if (view->tag == STYXRPC_SRECORD_SEQUENCE)
     {
@@ -91,12 +91,24 @@ static int pin_record(NamedCells *cells, const FVM_SUnified *view, NamedCellPins
         for (size_t offset = 0; offset < view->body_size; offset += child.size)
         {
             if (fvm_sunified_read(view->body + offset, view->body_size - offset,
-                STYXRPC_NAMED_MAX, &child) != FVM_S_OK || !pin_record(cells, &child, pins))
+                STYXRPC_NAMED_MAX, &child) != FVM_S_OK || !pin_record(cells, &child, pins, containers))
             {
                 return 0;
             }
         }
         return 1;
+    }
+    if (containers && (view->tag == STYXRPC_SRECORD_VECTOR || view->tag == STYXRPC_SRECORD_STRUCTURE))
+    {
+        unsigned char *legacy;
+        size_t size;
+        if (!styxrpc_named_srecord_unpack_container(view->wire, view->size, &legacy, &size))
+        {
+            return 0;
+        }
+        int ok = styxrpc_cells_pin_frame(cells, legacy, size, pins);
+        free(legacy);
+        return ok;
     }
     if (view->tag != STYXRPC_NAMED_CELL_REF && view->tag != STYXRPC_NAMED_VECTOR &&
         view->tag != STYXRPC_NAMED_STRUCTURED)
@@ -126,15 +138,16 @@ static int pair_or_wait(StyxRpcNamedEndpoint *endpoint, unsigned operation)
     StyxRpcNamedRegistry *registry = endpoint->registry;
     const int write = operation == STYXRPC_NAMED_WRITE;
     NamedChannel *channel = endpoint->channel;
+    const int containers = channel->srecord == NAMED_PROFILE_NESTED;
     FVM_SUnified view;
     if (write && channel->srecord &&
-        !styxrpc_named_srecord_read(endpoint->frame.body, endpoint->frame.length, &view))
+        !styxrpc_named_srecord_read_profile(endpoint->frame.body, endpoint->frame.length, containers, &view))
     {
         return 0;
     }
     pthread_mutex_lock(&registry->lock);
     NamedCellPins pins = {0};
-    if (write && !(channel->srecord ? pin_record(&registry->cells, &view, &pins) :
+    if (write && !(channel->srecord ? pin_record(&registry->cells, &view, &pins, containers) :
         styxrpc_cells_pin_frame(&registry->cells, endpoint->frame.body, endpoint->frame.length, &pins)))
     {
         styxrpc_cells_unpin(&registry->cells, &pins);

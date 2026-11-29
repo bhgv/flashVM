@@ -186,7 +186,7 @@ bool fvm_record_mode(const FVM_Value *value, FVM_RecordMode *mode)
 
 /* [GC:] EN/RU: See session_srecord.hpp. / См. session_srecord.hpp. */
 FVM_Result fvm_record_encode(FVM_Context *context, const FVM_NamedRoute &route,
-    const FVM_Value *value, bool copy, unsigned char **wire, size_t *size)
+    const FVM_Value *value, bool copy, bool nested, unsigned char **wire, size_t *size)
 {
     bool body = false;
     const FVM_SUnified *record = fvm_record_view(context, value, &body);
@@ -213,7 +213,14 @@ FVM_Result fvm_record_encode(FVM_Context *context, const FVM_NamedRoute &route,
         fvm_named_encode_message(context, route, value, &legacy, &length);
     if (status == FVM_OK)
     {
-        status = pack(legacy[0], legacy + 1, length - 1, wire, size);
+        if (nested && (legacy[0] == STYXRPC_NAMED_VECTOR || legacy[0] == STYXRPC_NAMED_STRUCTURED))
+        {
+            status = styxrpc_named_srecord_pack_container(legacy, length, wire, size) ? FVM_OK : FVM_INVALID_ARGUMENT;
+        }
+        else
+        {
+            status = pack(legacy[0], legacy + 1, length - 1, wire, size);
+        }
         std::free(legacy);
     }
     return status;
@@ -221,27 +228,40 @@ FVM_Result fvm_record_encode(FVM_Context *context, const FVM_NamedRoute &route,
 
 
 /* [GC:] EN/RU: See session_srecord.hpp. / См. session_srecord.hpp. */
-FVM_Result fvm_record_decode(FVM_Context *context, const FVM_NamedRoute &route, FVM_RecordMode mode,
+FVM_Result fvm_record_decode(FVM_Context *context, const FVM_NamedRoute &route, FVM_RecordMode mode, bool nested,
     const unsigned char *wire, size_t size, FVM_Value *out)
 {
     FVM_SUnified record;
-    if (!styxrpc_named_srecord_read(wire, size, &record) ||
+    if (!styxrpc_named_srecord_read_profile(wire, size, nested, &record) ||
         (mode == FVM_RECORD_BYTES && record.tag != STYXRPC_SRECORD_BYTES))
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (mode == FVM_RECORD_WIRE || record.tag > STYXRPC_NAMED_STRUCTURED)
+    const bool container = nested && (record.tag == STYXRPC_SRECORD_VECTOR || record.tag == STYXRPC_SRECORD_STRUCTURE);
+    if (mode == FVM_RECORD_WIRE || (record.tag > STYXRPC_NAMED_STRUCTURED && !container))
     {
-        return fvm_record_object(context, record, mode != FVM_RECORD_WIRE && record.tag == STYXRPC_SRECORD_BYTES, out);
+        return fvm_record_object(context, record, mode != FVM_RECORD_WIRE && record.tag == STYXRPC_SRECORD_BYTES, out, nested);
     }
-    const size_t length = 1 + record.body_size;
-    unsigned char *legacy = static_cast<unsigned char *>(std::malloc(length));
-    if (!legacy)
+    size_t length;
+    unsigned char *legacy;
+    if (container)
     {
-        return FVM_OUT_OF_MEMORY;
+        if (!styxrpc_named_srecord_unpack_container(wire, size, &legacy, &length))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
     }
-    legacy[0] = static_cast<unsigned char>(record.tag);
-    std::memcpy(legacy + 1, record.body, record.body_size);
+    else
+    {
+        length = 1 + record.body_size;
+        legacy = static_cast<unsigned char *>(std::malloc(length));
+        if (!legacy)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        legacy[0] = static_cast<unsigned char>(record.tag);
+        std::memcpy(legacy + 1, record.body, record.body_size);
+    }
     FVM_Result status = fvm_named_decode(context, route, legacy, length, out);
     std::free(legacy);
     return status;

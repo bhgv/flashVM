@@ -9,6 +9,7 @@
 #include "flashvm/worker.h"
 #include "styxrpc/named_channel.h"
 #include <stdlib.h>
+#include <string.h>
 
 extern "C"
 {
@@ -24,6 +25,7 @@ struct NamedHandle
 {
     FVM_NamedRoute route;       /* Borrowed path binding and issuer until context destruction. */
     FVM_RecordMode mode;        /* Local receive projection and enrollment profile. */
+    bool nested;                /* Encode typed containers as full child records. */
     StyxRpcVfsFile *file;        /* Owned channel enrollment, NULL after delete. */
 };
 
@@ -76,7 +78,7 @@ FVM_Result send_channel(FVM_Context *context, FVM_Object *, unsigned argc,
     unsigned char *frame;
     size_t size;
     FVM_Result encoded = handle->mode != FVM_RECORD_LEGACY ?
-        fvm_record_encode(context, handle->route, args, copy, &frame, &size) :
+        fvm_record_encode(context, handle->route, args, copy, handle->nested, &frame, &size) :
         copy ? fvm_named_encode(context, handle->route, args, &frame, &size) :
         fvm_named_encode_message(context, handle->route, args, &frame, &size);
     if (encoded != FVM_OK)
@@ -123,7 +125,7 @@ FVM_Result recv_channel(FVM_Context *context, FVM_Object *, unsigned argc,
     }
     FVM_Result result = handle->mode == FVM_RECORD_LEGACY ?
         fvm_named_decode(context, handle->route, frame, size, out) :
-        fvm_record_decode(context, handle->route, handle->mode, frame, size, out);
+        fvm_record_decode(context, handle->route, handle->mode, handle->nested, frame, size, out);
     free(frame);
     return result;
 }
@@ -183,14 +185,20 @@ FVM_Result open_channel(FVM_Context *context, const FVM_NamedRoute &route, unsig
     const FVM_Value *args, FVM_Value *out)
 {
     char path[FVM_STYXRPC_ABSOLUTE_PATH];
-    if (!route.client || (argc < 1 || argc > 3) ||
+    if (!route.client || (argc < 1 || argc > 4) ||
         !fvm_styxrpc_resolve_path(route.vfs, args, path) || !styxrpc_named_path(path))
     {
         return FVM_INVALID_ARGUMENT;
     }
     unsigned slots = 0;
     FVM_RecordMode mode = FVM_RECORD_LEGACY;
-    if (argc == 3 && !fvm_record_mode(args + 2, &mode))
+    if (argc >= 3 && !fvm_record_mode(args + 2, &mode))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const bool nested = argc == 4;
+    char profile[sizeof("nested")];
+    if (nested && (!fvm_styxrpc_name(args + 3, profile, sizeof(profile)) || strcmp(profile, "nested")))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -214,10 +222,13 @@ FVM_Result open_channel(FVM_Context *context, const FVM_NamedRoute &route, unsig
     }
     handle->route = route;
     handle->mode = mode;
+    handle->nested = nested;
     FVM_Worker *worker = NULL;
     fvm_worker_current(context, &worker);
     StyxRpcNamedStop stop = worker ? fvm_styxrpc_worker_stopped : NULL;
-    StyxRpcIoOutcome opened = mode != FVM_RECORD_LEGACY ?
+    StyxRpcIoOutcome opened = nested ?
+        styxrpc_named_open_nested_srecord_until(route.client, path, slots, &handle->file, stop, worker) :
+        mode != FVM_RECORD_LEGACY ?
         styxrpc_named_open_srecord_until(route.client, path, slots, &handle->file, stop, worker) : slots ?
         styxrpc_named_open_buffered_until(route.client, path, slots, &handle->file, stop, worker) :
         styxrpc_named_open_until(route.client, path, &handle->file, stop, worker);

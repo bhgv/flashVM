@@ -141,9 +141,10 @@ StyxRpcIoOutcome styxrpc_named_open_buffered_until(StyxClient *session, const ch
 }
 
 
-/* EN/RU: See named_channel.h. / См. named_channel.h. */
-StyxRpcIoOutcome styxrpc_named_open_srecord_until(StyxClient *session, const char *path,
-    unsigned slots, StyxRpcVfsFile **out, StyxRpcNamedStop stop, void *state)
+/* EN: Open one unified profile, adding the capability flag to its slot byte.
+ * RU: Открыть единый профиль, добавив флаг возможности к байту ёмкости. */
+static StyxRpcIoOutcome open_srecord(StyxClient *session, const char *path, unsigned slots,
+    unsigned flags, StyxRpcVfsFile **out, StyxRpcNamedStop stop, void *state)
 {
     unsigned char body[STYXRPC_VFS_PATH_MAX];
     if (!out || !session || slots > STYXRPC_NAMED_SLOTS || !styxrpc_named_path(path))
@@ -151,10 +152,26 @@ StyxRpcIoOutcome styxrpc_named_open_srecord_until(StyxClient *session, const cha
         return STYXRPC_IO_NOT_OPEN;
     }
     size_t length = strlen(path);
-    body[0] = (unsigned char)slots;
+    body[0] = (unsigned char)(slots | flags);
     memcpy(body + 1, path, length);
     StyxRpcVfsWait control = {stop, state, 0};
     return bind_endpoint(session, STYXRPC_NAMED_OPEN_SRECORD, body, length + 1, &control, out);
+}
+
+
+/* EN/RU: See named_srecord.h. / См. named_srecord.h. */
+StyxRpcIoOutcome styxrpc_named_open_srecord_until(StyxClient *session, const char *path,
+    unsigned slots, StyxRpcVfsFile **out, StyxRpcNamedStop stop, void *state)
+{
+    return open_srecord(session, path, slots, 0, out, stop, state);
+}
+
+
+/* EN/RU: See named_srecord.h. / См. named_srecord.h. */
+StyxRpcIoOutcome styxrpc_named_open_nested_srecord_until(StyxClient *session, const char *path,
+    unsigned slots, StyxRpcVfsFile **out, StyxRpcNamedStop stop, void *state)
+{
+    return open_srecord(session, path, slots, STYXRPC_SRECORD_NESTED_SLOTS, out, stop, state);
 }
 
 

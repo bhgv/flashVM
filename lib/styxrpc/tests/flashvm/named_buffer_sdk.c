@@ -109,9 +109,9 @@ static int probe_records(StyxClient *client)
     size_t size, extent;
     unsigned char *echo = NULL, *reply = NULL;
     FVM_SUnified view;
-    int valid = styxrpc_named_open_srecord_until(client, "/sdk-srecord-in", QUEUE_SLOTS,
+    int valid = styxrpc_named_open_nested_srecord_until(client, "/sdk-srecord-in", QUEUE_SLOTS,
         &writer, NULL, NULL) == STYXRPC_IO_OK &&
-        styxrpc_named_open_srecord_until(client, "/sdk-srecord-out", QUEUE_SLOTS,
+        styxrpc_named_open_nested_srecord_until(client, "/sdk-srecord-out", QUEUE_SLOTS,
             &reader, NULL, NULL) == STYXRPC_IO_OK &&
         fvm_sunified_write(STYXRPC_SRECORD_BYTES, body, sizeof(body), wire, sizeof(wire), &size) == FVM_S_OK &&
         styxrpc_named_send(writer, wire, size) == STYXRPC_IO_OK &&
