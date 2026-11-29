@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Named rendezvous channels on an attached Styx session.
- * RU: Именованные каналы без буфера в подключённой сессии Styx.
+ * EN: Named rendezvous and buffered channels on an attached Styx session.
+ * RU: Именованные каналы с буфером и без буфера в подключённой сессии Styx.
  */
 #ifndef STYXRPC_NAMED_CHANNEL_H
 #define STYXRPC_NAMED_CHANNEL_H
@@ -11,8 +11,10 @@
 #define STYXRPC_NAMED_SERVICE ".channels" /* Private service at the attachment root. */
 #define STYXRPC_NAMED_MAX STYXRPC_VFS_TRANSFER_MAX /* Maximum counted value, in bytes. */
 #define STYXRPC_NAMED_OPEN 1U /* Request body is a canonical absolute VFS path. */
-#define STYXRPC_NAMED_READ 2U /* No body. Wait for an opposite write. */
-#define STYXRPC_NAMED_WRITE 3U /* Nonempty encoded value. Wait for an opposite read. */
+#define STYXRPC_NAMED_READ 2U /* No body. Take the oldest frame or wait for a writer. */
+#define STYXRPC_NAMED_WRITE 3U /* Nonempty encoded value. Enter the queue or meet a reader. */
+#define STYXRPC_NAMED_OPEN_BUFFERED 10U /* One slot-count byte followed by an absolute VFS path. */
+#define STYXRPC_NAMED_SLOTS 8U /* Maximum queued frames per buffered name. */
 #define STYXRPC_NAMED_HEADER 5U /* Operation followed by big-endian UInt32 size. */
 #define STYXRPC_NAMED_REPLY 4U /* Big-endian UInt32 size, zero acknowledges write. */
 #define STYXRPC_NAMED_VALUE 1U /* FlashVM graph snapshot. */
@@ -90,8 +92,8 @@ void styxrpc_named_retire(StyxRpcNamedEndpoint *endpoint);
  * RU: Принять последовательный фрагмент либо отклонить всю операцию. */
 int styxrpc_named_submit(StyxRpcNamedEndpoint *endpoint, uint64_t offset, const void *bytes, size_t size);
 
-/* EN: Copy a confirmed reply fragment. A zero count means an unresolved rendezvous.
- * RU: Скопировать фрагмент подтверждения. Нулевой размер означает ожидание пары. */
+/* EN: Copy a confirmed reply fragment. A zero count means the operation is pending.
+ * RU: Скопировать фрагмент подтверждения. Нулевой размер означает, что операция ожидает. */
 int styxrpc_named_reply(StyxRpcNamedEndpoint *endpoint, uint64_t offset, void *bytes, size_t capacity, size_t *used);
 
 /* EN: Open or create a channel by absolute path; transfer one owned fid on success.
@@ -102,8 +104,8 @@ StyxRpcVfsFile *styxrpc_named_open(struct StyxClient *session, const char *path)
  * RU: Дождаться одной принятой непустой записи. Результат освобождается через free. */
 StyxRpcIoOutcome styxrpc_named_recv(StyxRpcVfsFile *file, unsigned char **bytes, size_t *size);
 
-/* EN: Wait until a reader pairs with this write. Serialize operations on each fid.
- * RU: Дождаться пары для этой записи. Сериализовать операции на каждом fid. */
+/* EN: Wait for a queue slot or matching reader. Serialize operations on each fid.
+ * RU: Дождаться слота буфера либо читающего участника. Сериализовать операции на fid. */
 StyxRpcIoOutcome styxrpc_named_send(StyxRpcVfsFile *file, const void *bytes, size_t size);
 
 
@@ -123,6 +125,16 @@ StyxRpcIoOutcome styxrpc_named_open_until(struct StyxClient *session, const char
     StyxRpcNamedStop stop, void *state);
 
 
+/* EN: Open a named FIFO with slots in 1..STYXRPC_NAMED_SLOTS. All participants
+ * request the same capacity. Borrow path, stop and state until return, and issue
+ * one owned fid through out only on success. See named_open_until for cleanup.
+ * RU: Открыть именованный FIFO с 1..STYXRPC_NAMED_SLOTS слотами. Все участники
+ * запрашивают одну ёмкость. Заимствовать path, stop и state до возврата. Выдать
+ * собственный fid в out только при успехе. Освобождение как в named_open_until. */
+StyxRpcIoOutcome styxrpc_named_open_buffered_until(struct StyxClient *session, const char *path,
+    unsigned slots, StyxRpcVfsFile **out, StyxRpcNamedStop stop, void *state);
+
+
 /* EN: Receive like styxrpc_named_recv, checking optional stop before submission
  * and while multiplexed data frames are pending. On CANCELLED close file.
  * RU: Принять как styxrpc_named_recv, проверяя stop до отправки и во время
@@ -132,9 +144,9 @@ StyxRpcIoOutcome styxrpc_named_recv_until(StyxRpcVfsFile *file, unsigned char **
 
 
 /* EN: Send like styxrpc_named_send with the same cancellation protocol as recv_until.
- * A cancelled submitted send may have matched. Close file and never retry blindly.
+ * A cancelled submitted send may be queued or matched. Close file and avoid blind retries.
  * RU: Послать как styxrpc_named_send с отменой по правилам recv_until.
- * Пара могла принять посылку. Закрыть file и не повторять отправку вслепую. */
+ * Посылка могла попасть в буфер или к читателю. Закрыть file и избегать повтора вслепую. */
 StyxRpcIoOutcome styxrpc_named_send_until(StyxRpcVfsFile *file, const void *bytes, size_t size,
     StyxRpcNamedStop stop, void *state);
 

@@ -1,11 +1,23 @@
 /* Copyright (c) 2026 bhgv
- * EN: Own named endpoints and pair pending sends and receives without a buffer.
- * RU: Владеть именованными участниками и сопоставлять запись и чтение без буфера.
+ * EN: Own named ports and transfer leased frames between fids and their FIFO.
+ * RU: Владеть портами и передавать арендованные кадры между fid и буфером.
  */
 #include "named_cell_store.h"
 #include <pthread.h>
 #include <stdlib.h>
 #include <string.h>
+
+
+
+/* EN: Single owner for a message buffer and the cells it keeps reachable.
+ * RU: Единый владелец буфера сообщения и удерживаемых им ячеек. */
+typedef struct NamedFrame
+{
+    unsigned char *body; /* Owned frame or reply payload. */
+    size_t length;       /* Exact extent of the owned payload. */
+    NamedCellPins pins;   /* Owned live cells referenced by that frame. */
+} NamedFrame;
+
 
 typedef struct NamedChannel
 {
@@ -14,13 +26,17 @@ typedef struct NamedChannel
     StyxRpcNamedEndpoint *tail;       /* Newest unresolved operation. */
     uint64_t lease;                  /* Exact native name reservation. */
     unsigned participants;           /* Every enrolled endpoint owns one reference. */
-    char path[STYXRPC_VFS_PATH_MAX];    /* Absolute NUL-terminated name. */
+    unsigned slots;                  /* Immutable FIFO capacity. Zero selects rendezvous. */
+    unsigned first;                  /* Index of oldest queued frame under registry lock. */
+    unsigned count;                  /* Queued frames under registry lock. */
+    char path[STYXRPC_VFS_PATH_MAX];   /* Absolute NUL-terminated name. */
+    NamedFrame queue[];              /* Ring that owns accepted frames until recv or final close. */
 } NamedChannel;
 
 struct StyxRpcNamedRegistry
 {
     pthread_mutex_t lock;      /* Serializes pending request/reply state. */
-    pthread_mutex_t names_lock; /* Serializes new paths, visibility checks and final release. */
+    pthread_mutex_t names_lock; /* Serializes admission and last close; acquire before lock if both are needed. */
     NamedChannel *names;   /* Owned live names. */
     NamedCells cells;      /* Live leases and transfer pins under lock. */
     StyxRpcCellEntropy entropy; /* Issuer callback for unpredictable cell capabilities. */
@@ -36,12 +52,10 @@ struct StyxRpcNamedEndpoint
     StyxRpcNamedRegistry *registry;  /* Borrowed from the native provider. */
     NamedChannel *channel;           /* One owned enrollment, NULL until open. */
     NamedCell *cell;                 /* Cell lease on a cell operation fid. */
-    NamedCellPins transfer;          /* Pins for a pending send or most recent recv. */
     StyxRpcNamedEndpoint *next;      /* Pending FIFO only. */
-    unsigned char *body;             /* Owned staging or reply payload. */
+    NamedFrame frame;                /* Request or reply and its exact transfer pins. */
     unsigned char header[STYXRPC_NAMED_HEADER]; /* Partial request header. */
     size_t staged;                   /* Confirmed bytes in the current request. */
-    size_t length;                   /* Request or reply body length. */
     size_t delivered;                /* Confirmed bytes in the current reply. */
     unsigned pending;                /* Read/write opcode while in the FIFO. */
     int ready;                       /* Reply available for transfer. */
@@ -117,32 +131,7 @@ StyxRpcNamedEndpoint *styxrpc_named_endpoint(StyxRpcNamedRegistry *registry)
 }
 
 
-/* EN: Remove endpoint from its channel's queue under the registry lock.
- * RU: Удалить endpoint из очереди канала под блокировкой реестра. */
-static void unlink_waiter(NamedChannel *channel, StyxRpcNamedEndpoint *endpoint)
-{
-    StyxRpcNamedEndpoint *previous = NULL, *current = channel->head;
-    while (current && current != endpoint)
-    {
-        previous = current;
-        current = current->next;
-    }
-    if (current)
-    {
-        if (previous)
-        {
-            previous->next = current->next;
-        }
-        else
-        {
-            channel->head = current->next;
-        }
-        if (channel->tail == current)
-        {
-            channel->tail = previous;
-        }
-    }
-}
+#include "named_channel_queue.inc"
 
 
 /* EN/RU: See named_channel.h. / См. named_channel.h. */
@@ -160,7 +149,7 @@ void styxrpc_named_retire(StyxRpcNamedEndpoint *endpoint)
         unlink_waiter(channel, endpoint);
     }
     styxrpc_cells_release(&registry->cells, endpoint->cell);
-    styxrpc_cells_unpin(&registry->cells, &endpoint->transfer);
+    release_frame(&registry->cells, &endpoint->frame);
     pthread_mutex_unlock(&registry->lock);
     if (channel)
     {
@@ -173,6 +162,12 @@ void styxrpc_named_retire(StyxRpcNamedEndpoint *endpoint)
                 link = &(*link)->next;
             }
             *link = channel->next;
+            pthread_mutex_lock(&registry->lock);
+            for (unsigned i = 0; i < channel->slots; ++i)
+            {
+                release_frame(&registry->cells, &channel->queue[i]);
+            }
+            pthread_mutex_unlock(&registry->lock);
             if (registry->drop)
             {
                 registry->drop(registry->state, channel->path, channel->lease);
@@ -181,7 +176,6 @@ void styxrpc_named_retire(StyxRpcNamedEndpoint *endpoint)
         }
         pthread_mutex_unlock(&registry->names_lock);
     }
-    free(endpoint->body);
     free(endpoint);
 }
 
@@ -191,13 +185,17 @@ void styxrpc_named_retire(StyxRpcNamedEndpoint *endpoint)
 static int enroll(StyxRpcNamedEndpoint *endpoint)
 {
     char path[STYXRPC_VFS_PATH_MAX];
-    if (endpoint->channel || !endpoint->length || endpoint->length >= sizeof(path) ||
-        memchr(endpoint->body, 0, endpoint->length))
+    const int buffered = endpoint->header[0] == STYXRPC_NAMED_OPEN_BUFFERED;
+    const unsigned slots = buffered ? endpoint->frame.body[0] : 0;
+    const size_t length = endpoint->frame.length - buffered;
+    const unsigned char *name = endpoint->frame.body + buffered;
+    if (endpoint->channel || !length || length >= sizeof(path) ||
+        (buffered && (!slots || slots > STYXRPC_NAMED_SLOTS)) || memchr(name, 0, length))
     {
         return 0;
     }
-    memcpy(path, endpoint->body, endpoint->length);
-    path[endpoint->length] = 0;
+    memcpy(path, name, length);
+    path[length] = 0;
     StyxRpcNamedRegistry *registry = endpoint->registry;
     if (!styxrpc_named_path(path))
     {
@@ -209,19 +207,21 @@ static int enroll(StyxRpcNamedEndpoint *endpoint)
     {
         channel = channel->next;
     }
-    if (channel && registry->visible && !registry->visible(registry->state, path, channel->lease))
+    if (channel && (channel->slots != slots ||
+        (registry->visible && !registry->visible(registry->state, path, channel->lease))))
     {
         pthread_mutex_unlock(&registry->names_lock);
         return 0;
     }
     if (!channel)
     {
-        channel = calloc(1, sizeof(*channel));
+        channel = calloc(1, sizeof(*channel) + slots * sizeof(channel->queue[0]));
         if (channel)
         {
             channel->lease = registry->claim ? registry->claim(registry->state, path) : 1;
             if (channel->lease)
             {
+                channel->slots = slots;
                 strcpy(channel->path, path);
                 channel->next = registry->names;
                 registry->names = channel;
@@ -239,61 +239,10 @@ static int enroll(StyxRpcNamedEndpoint *endpoint)
         endpoint->channel = channel;
     }
     pthread_mutex_unlock(&registry->names_lock);
-    free(endpoint->body);
-    endpoint->body = NULL;
-    endpoint->length = 0;
+    free(endpoint->frame.body);
+    endpoint->frame.body = NULL;
+    endpoint->frame.length = 0;
     return channel != NULL;
-}
-
-
-/* EN: Move the staged frame to the oldest opposite operation, or enqueue it.
- * RU: Передать подготовленный кадр старейшей встречной операции либо поставить в очередь. */
-static int pair_or_wait(StyxRpcNamedEndpoint *endpoint, unsigned operation)
-{
-    StyxRpcNamedRegistry *registry = endpoint->registry;
-    pthread_mutex_lock(&registry->lock);
-    NamedCellPins transfer = {0};
-    if (operation == STYXRPC_NAMED_WRITE &&
-        !styxrpc_cells_pin_frame(&registry->cells, endpoint->body, endpoint->length, &transfer))
-    {
-        pthread_mutex_unlock(&registry->lock);
-        return 0;
-    }
-    styxrpc_cells_unpin(&registry->cells, &endpoint->transfer);
-    endpoint->transfer = transfer;
-    NamedChannel *channel = endpoint->channel;
-    StyxRpcNamedEndpoint *peer = channel->head;
-    if (peer && peer->pending != operation)
-    {
-        StyxRpcNamedEndpoint *writer = operation == STYXRPC_NAMED_WRITE ? endpoint : peer;
-        StyxRpcNamedEndpoint *reader = writer == endpoint ? peer : endpoint;
-        unlink_waiter(channel, peer);
-        reader->body = writer->body;
-        reader->length = writer->length;
-        reader->transfer = writer->transfer;
-        writer->transfer = (NamedCellPins){0};
-        writer->body = NULL;
-        writer->length = 0;
-        peer->pending = 0;
-        writer->ready = 1;
-        reader->ready = 1;
-    }
-    else
-    {
-        endpoint->pending = operation;
-        endpoint->next = NULL;
-        if (channel->tail)
-        {
-            channel->tail->next = endpoint;
-        }
-        else
-        {
-            channel->head = endpoint;
-        }
-        channel->tail = endpoint;
-    }
-    pthread_mutex_unlock(&registry->lock);
-    return 1;
 }
 
 
@@ -309,7 +258,7 @@ static int cell_request(StyxRpcNamedEndpoint *endpoint)
     switch (endpoint->header[0])
     {
     case STYXRPC_CELL_NEW:
-        if (styxrpc_cell_value(endpoint->body, endpoint->length))
+        if (styxrpc_cell_value(endpoint->frame.body, endpoint->frame.length))
         {
             unsigned char nonce[STYXRPC_CELL_NONCE];
             StyxRpcNamedRegistry *registry = endpoint->registry;
@@ -318,7 +267,7 @@ static int cell_request(StyxRpcNamedEndpoint *endpoint)
                 reply = malloc(STYXRPC_CELL_TOKEN);
                 if (reply)
                 {
-                    endpoint->cell = styxrpc_cells_create(cells, nonce, endpoint->body, endpoint->length, reply);
+                    endpoint->cell = styxrpc_cells_create(cells, nonce, endpoint->frame.body, endpoint->frame.length, reply);
                     reply_size = STYXRPC_CELL_TOKEN;
                     accepted = endpoint->cell != NULL;
                 }
@@ -326,23 +275,23 @@ static int cell_request(StyxRpcNamedEndpoint *endpoint)
         }
         break;
     case STYXRPC_CELL_ATTACH:
-        endpoint->cell = styxrpc_cells_attach(cells, endpoint->body);
+        endpoint->cell = styxrpc_cells_attach(cells, endpoint->frame.body);
         accepted = endpoint->cell != NULL;
         break;
     default:
         accepted = styxrpc_cells_execute(endpoint->cell, endpoint->header[0],
-            &endpoint->body, endpoint->length, &reply, &reply_size);
+            &endpoint->frame.body, endpoint->frame.length, &reply, &reply_size);
         break;
     }
-    free(endpoint->body);
+    free(endpoint->frame.body);
     if (!accepted)
     {
         free(reply);
         reply = NULL;
         reply_size = 0;
     }
-    endpoint->body = reply;
-    endpoint->length = reply_size;
+    endpoint->frame.body = reply;
+    endpoint->frame.length = reply_size;
     endpoint->ready = reply != NULL;
     pthread_mutex_unlock(&endpoint->registry->lock);
     return accepted;
@@ -365,6 +314,7 @@ static int valid_body(const StyxRpcNamedEndpoint *endpoint, unsigned operation, 
             (operation == STYXRPC_CELL_COMMIT && length > STYXRPC_CELL_REVISION && length <= STYXRPC_CELL_VERSIONED_MAX);
     }
     return (operation == STYXRPC_NAMED_OPEN && length && length < STYXRPC_VFS_PATH_MAX) ||
+        (operation == STYXRPC_NAMED_OPEN_BUFFERED && length > 1 && length <= STYXRPC_VFS_PATH_MAX) ||
         (operation == STYXRPC_CELL_NEW && length && length <= STYXRPC_NAMED_MAX) ||
         (operation == STYXRPC_CELL_ATTACH && length == STYXRPC_CELL_TOKEN);
 }
@@ -382,9 +332,9 @@ static int begin_body(StyxRpcNamedEndpoint *endpoint)
     {
         return 0;
     }
-    endpoint->length = length;
-    endpoint->body = length ? malloc(length) : NULL;
-    return !length || endpoint->body != NULL;
+    endpoint->frame.length = length;
+    endpoint->frame.body = length ? malloc(length) : NULL;
+    return !length || endpoint->frame.body != NULL;
 }
 
 
@@ -419,20 +369,20 @@ int styxrpc_named_submit(StyxRpcNamedEndpoint *endpoint, uint64_t offset, const 
         }
     }
     size_t filled = endpoint->staged - STYXRPC_NAMED_HEADER;
-    if (size > endpoint->length - filled)
+    if (size > endpoint->frame.length - filled)
     {
         endpoint->failed = 1;
         return 0;
     }
     if (size)
     {
-        memcpy(endpoint->body + filled, bytes, size);
+        memcpy(endpoint->frame.body + filled, bytes, size);
         endpoint->staged += size;
     }
-    if (filled + size == endpoint->length)
+    if (filled + size == endpoint->frame.length)
     {
         endpoint->staged = 0;
-        if (endpoint->header[0] == STYXRPC_NAMED_OPEN)
+        if (endpoint->header[0] == STYXRPC_NAMED_OPEN || endpoint->header[0] == STYXRPC_NAMED_OPEN_BUFFERED)
         {
             endpoint->failed = !enroll(endpoint);
             return !endpoint->failed;
@@ -455,11 +405,11 @@ int styxrpc_named_reply(StyxRpcNamedEndpoint *endpoint, uint64_t offset, void *d
     *used = 0;
     if (valid && endpoint->ready)
     {
-        size_t end = STYXRPC_NAMED_REPLY + endpoint->length;
+        size_t end = STYXRPC_NAMED_REPLY + endpoint->frame.length;
         size_t next = endpoint->delivered;
         while (next < STYXRPC_NAMED_REPLY && capacity)
         {
-            *bytes++ = (unsigned char)(endpoint->length >> (8U * (STYXRPC_NAMED_REPLY - next - 1)));
+            *bytes++ = (unsigned char)(endpoint->frame.length >> (8U * (STYXRPC_NAMED_REPLY - next - 1)));
             ++next;
             --capacity;
         }
@@ -467,18 +417,18 @@ int styxrpc_named_reply(StyxRpcNamedEndpoint *endpoint, uint64_t offset, void *d
         size_t chunk = remaining < capacity ? remaining : capacity;
         if (chunk)
         {
-            memcpy(bytes, endpoint->body + next - STYXRPC_NAMED_REPLY, chunk);
+            memcpy(bytes, endpoint->frame.body + next - STYXRPC_NAMED_REPLY, chunk);
             next += chunk;
         }
         *used = next - endpoint->delivered;
         endpoint->delivered = next;
         if (next == end)
         {
-            free(endpoint->body);
-            endpoint->body = NULL;
+            free(endpoint->frame.body);
+            endpoint->frame.body = NULL;
             endpoint->ready = 0;
             endpoint->delivered = 0;
-            endpoint->length = 0;
+            endpoint->frame.length = 0;
         }
     }
     pthread_mutex_unlock(&registry->lock);

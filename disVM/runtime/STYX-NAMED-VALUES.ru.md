@@ -11,7 +11,11 @@
 Один канал в парном пространстве имён принимает сообщения разных типов.
 В приложении подключите `sys.m` и `styxnamed.m`. Вторая декларация включает
 типы значений и ссылки на переменные модулей. Загрузите `styxnamed.dis`, вызовите `init()` и откройте имя
-через `open()`, например `/jobs`. Типизированные методы используют
+через `open()`, например `/jobs`. Для буфера полных сообщений используйте
+[`openbuffered(path, slots)`](styx-named-api/openbuffered.ru.md). Обе
+стороны указывают одну ёмкость. Ссылка из очереди действует до принятия
+даже после закрытия порта отправителя и исходного fid ячейки.
+Типизированные методы используют
 `styxvalue.dis` и модуль Math DisVM. Для прямой работы с кодеком загрузите
 `Styxvalue` и вызовите его `init()`.
 
@@ -27,8 +31,8 @@ UTF-8/WTF-8 с длиной), `Logical`, `Nullval`, `Undefinedval` и `Graph`.
 вызовите `sendvalue(ref Message.Shared(cell))`. `cell.getvalue()` и
 `cell.setvalue(value)` читают и меняют текущее значение любого
 поддерживаемого типа. Закрывайте свою аренду через `cell.close()`.
-Вызовы на одном файловом дескрипторе последовательны. Обмен блокируется
-до встречи с другой стороной. Доступны и кадровые `send`, `recv`, `get`, `set`.
+Вызовы на одном файловом дескрипторе последовательны. Отправка ждёт
+слот буфера или читателя. Доступны и кадровые `send`, `recv`, `get`, `set`.
 
 `Message.Modref` несёт дескриптор [Styxmodref](STYX-MODULE-REFS.ru.md)
 на точный экспорт Int32 любой VM. Отправьте `ref Message.Modref(cell)`.
@@ -59,7 +63,7 @@ Object и разреженные Array с целой логической дли
 ## Исполняемый сценарий
 
 [Приложение Limbo](../../lib/styxrpc/tests/flashvm/typed_pair.b) и
-[фильм AS](../../lib/styxrpc/tests/flashvm/typed_pair.as) запускаются
+[код ActionScript](../../lib/styxrpc/tests/flashvm/typed_pair.as) запускаются
 в обычной паре. Для сборки и запуска используйте
 [команду парной проверки](STYX-CHANNEL.ru.md) с `--typed`.
 Ожидаемый вывод — `PASS native typed RPC paired VMs`.
@@ -71,7 +75,7 @@ Object и разреженные Array с целой логической дли
 
 ## Справочник
 
-- Транспорт и аренды — [sendvalue](styx-named-api/sendvalue.ru.md), [recvvalue](styx-named-api/recvvalue.ru.md), [sharevalue](styx-named-api/sharevalue.ru.md), [getvalue](styx-named-api/getvalue.ru.md), [setvalue](styx-named-api/setvalue.ru.md).
+- Транспорт и аренды — [openbuffered](styx-named-api/openbuffered.ru.md), [sendvalue](styx-named-api/sendvalue.ru.md), [recvvalue](styx-named-api/recvvalue.ru.md), [sharevalue](styx-named-api/sharevalue.ru.md), [getvalue](styx-named-api/getvalue.ru.md), [setvalue](styx-named-api/setvalue.ru.md).
 - Кодек — [init](styx-named-api/value_init.ru.md), [text](styx-named-api/text.ru.md), [encode](styx-named-api/encode.ru.md), [decode](styx-named-api/decode.ru.md), [inspect](styx-named-api/inspect.ru.md), [build](styx-named-api/build.ru.md).
 
 ## Смешанный граф с живыми слотами

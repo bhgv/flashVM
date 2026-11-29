@@ -8,6 +8,7 @@ Styxnamed: module
 {
     PATH: con "styxnamed.dis"; # Compiled portable Limbo implementation.
     Snapshot, Intref, Number, Text, Boolean, Null, Undefined, Cellref, Moduleref, Vector, Structured: con iota+1; # Wire type byte.
+    Maxslots: con 8; # Maximum number of queued messages per named port.
     Maxvector: con 64; # Maximum positions in a mixed message.
     NumericKey, TextKey: con iota; # Exact selector kinds for structured slots.
     Revision: con 8; # Opaque revision byte count.
@@ -56,20 +57,20 @@ Styxnamed: module
     {
         fd: ref Sys->FD; # One participant; GC of the fd also releases the name.
 
-        # EN: Wait for a write and return its tagged, counted frame.
-        # RU: Дождаться записи и вернуть кадр с тегом и длиной.
+        # EN: Take the oldest buffered frame or wait for a write, then return its tagged, counted frame.
+        # RU: Взять старейший кадр буфера либо дождаться записи и вернуть кадр с тегом и длиной.
         recv: fn(port: self ref Port): array of byte;
 
-        # EN: Wait for a participant to accept this nonempty frame.
-        # RU: Дождаться принятия непустого кадра участником.
+        # EN: Wait for a buffer slot or a reader to take the nonempty frame.
+        # RU: Дождаться слота буфера или принятия непустого кадра читателем.
         send: fn(port: self ref Port, frame: array of byte);
 
         # EN: Wait for a typed value or attach a received cell before returning.
         # RU: Дождаться значения или привязать принятую ячейку перед возвратом.
         recvvalue: fn(port: self ref Port): ref Message;
 
-        # EN: Send a typed value or an existing cell and wait for reception.
-        # RU: Отправить значение или существующую ячейку и дождаться приёма.
+        # EN: Send a typed value or an existing cell to this port, waiting for acceptance.
+        # RU: Отправить значение или существующую ячейку в порт и дождаться подтверждения.
         sendvalue: fn(port: self ref Port, message: ref Message);
 
         # EN: Drop this participant. Repeated close is harmless.
@@ -264,4 +265,8 @@ Styxnamed: module
     # EN: Open or create at a canonical absolute path on the current paired namespace.
     # RU: Открыть или создать канал по абсолютному пути текущего парного пространства.
     open: fn(path: string): ref Port;
+
+    # EN: Join a named FIFO with slots from 1 to Maxslots. Other participants use the same capacity.
+    # RU: Открыть именованный FIFO с 1..Maxslots слотами. Участники указывают одну ёмкость.
+    openbuffered: fn(path: string, slots: int): ref Port;
 };

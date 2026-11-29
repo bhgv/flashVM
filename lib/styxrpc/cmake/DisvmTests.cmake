@@ -40,7 +40,7 @@ if(STYXRPC_FLASHVM_TOOLS)
                 list(APPEND transport_args --tcp)
             endif()
             foreach(profile IN ITEMS cancel-int-ref cancel-ref-port cancel-dis-call live-values live-stage
-                    named named-adt named-field aggregate pick-record table-access nested-record inline-record
+                    named named-buffer named-adt named-field aggregate pick-record table-access nested-record inline-record
                     reenter result-channels)
                 string(REGEX REPLACE "^cancel-" "" profile_name "${profile}")
                 set(test_name "styxrpc-native-${profile_name}-${mode}-${transport}")
@@ -84,6 +84,12 @@ foreach(mode IN ITEMS interpreter jit)
         add_test(NAME "${test_name}"
             COMMAND "${disvm_command}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/flashvm/live_stage_sdk.py" ${disvm_common}
                 --source "${STYXRPC_DISVM_SOURCE}" --driver "$<TARGET_FILE:styxrpc-live-stage-client>"
+                ${mode_args} ${transport_args})
+        set_tests_properties("${test_name}" PROPERTIES TIMEOUT 45)
+        set(test_name "styxrpc-disvm-named-buffer-sdk-${mode}-${transport}")
+        add_test(NAME "${test_name}"
+            COMMAND "${disvm_command}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/flashvm/named_buffer_sdk.py" ${disvm_common}
+                --source "${STYXRPC_DISVM_SOURCE}" --driver "$<TARGET_FILE:styxrpc-named-buffer-sdk>"
                 ${mode_args} ${transport_args})
         set_tests_properties("${test_name}" PROPERTIES TIMEOUT 45)
         set(test_name "styxrpc-disvm-reenter-sdk-${mode}-${transport}")

@@ -123,6 +123,8 @@ if(STYXRPC_DISVM_SOURCE OR STYXRPC_DISVM_BUILD OR STYXRPC_FLASHVM_TEST_HOST OR S
     find_package(PythonInterp 3 REQUIRED)
     add_executable(styxrpc-reenter-sdk tests/flashvm/reenter_sdk.c)
     target_link_libraries(styxrpc-reenter-sdk PRIVATE StyxRpc::launch StyxRpc::serve Styx::bidir)
+    add_executable(styxrpc-named-buffer-sdk tests/flashvm/named_buffer_sdk.c)
+    target_link_libraries(styxrpc-named-buffer-sdk PRIVATE StyxRpc::launch StyxRpc::serve Styx::bidir)
     include(cmake/DisvmTests.cmake)
 endif()
 if(BUILD_TESTING)

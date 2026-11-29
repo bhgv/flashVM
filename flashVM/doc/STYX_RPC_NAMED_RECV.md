@@ -2,7 +2,7 @@
 
 [Русский](STYX_RPC_NAMED_RECV.ru.md) · [vfs.chan](STYX_RPC_NAMED_CHANNEL.md) · [Implementation](../src/styxrpc/session_named_channel.cpp)
 
-Wait for the oldest pending writer on this named channel.
+Take the oldest queued message or wait for the oldest pending writer.
 
 A structured message preserves the copied graph’s aliases and rebinds its declared live own slots. Read a member normally and assign to it to write through its lease. [Structured message example](../../lib/styxrpc/tests/flashvm/NAMED_FIELDS.md).
 
@@ -16,7 +16,7 @@ port.recv()
 
 Available in the StyxRPC-enabled player and paired detached tasks when
 the session provides named channels. `port` is the object returned by
-[`vfs.chan(path)`](STYX_RPC_NAMED_CHANNEL.md). The method takes no arguments.
+[`vfs.chan(path [, slots])`](STYX_RPC_NAMED_CHANNEL.md). The method takes no arguments.
 
 ## Return value and errors
 
@@ -32,8 +32,7 @@ A mixed vector decodes to an [Array with live slots](STYX_RPC_NAMED_VECTOR.md).
 A closed channel, malformed frame, failed attachment or broken connection
 raises an exception. A movie-owner call can wait between frames. In an
 [asinc task](ASINC_TASK.md), [`cancel()`](ASINC_CANCEL.md) can also stop
-attachment to the incoming cell. A successful rendezvous may already
-have consumed the descriptor before cancellation.
+attachment to the incoming cell. The read may already have consumed a frame before cancellation.
 
 A remote module Int32 reference opens the original export on its first read
 or assignment. These operations support cancellation in an `asinc` task.

@@ -12,7 +12,9 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки: **0.1849**. [English](README.md).
+Версия разработки: **0.1850**. [English](README.md).
+
+[v0.1850](flashVM/doc/ROADMAP.md) добавляет буфер именованным портам StyxRPC с живыми ссылками. [Примеры FlashVM, Limbo и SDK](lib/styxrpc/tests/flashvm/NAMED_BUFFER.ru.md)
 
 [v0.1849](flashVM/doc/ROADMAP.md) поддерживает повторный вход в тот же скалярный экспорт Dis и точные вызовы `big` из FlashVM. [Примеры для пары VM и SDK C](lib/styxrpc/tests/flashvm/REENTER.ru.md)
 

@@ -8,7 +8,9 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version: **0.1849**. [Русская версия](README.ru.md).
+Development version: **0.1850**. [Русская версия](README.ru.md).
+
+[v0.1850](flashVM/doc/ROADMAP.md) buffers named StyxRPC messages with live references. [FlashVM, Limbo and SDK examples](lib/styxrpc/tests/flashvm/NAMED_BUFFER.md)
 
 [v0.1849](flashVM/doc/ROADMAP.md) supports reentry into the same live Dis scalar export and exact `big` calls from FlashVM. [Paired and C SDK examples](lib/styxrpc/tests/flashvm/REENTER.md)
 

@@ -11,7 +11,10 @@ Use [Table.capture](styx-named-api/table_capture.md) to transmit a live path wit
 A channel in the paired namespace carries different types in successive
 messages. In an application, include `sys.m` and `styxnamed.m`. The latter
 includes the value and module-reference definitions. Load `styxnamed.dis`, call its `init()`, then
-open a name such as `/jobs` with `open()`. The typed methods use the installed
+open a name such as `/jobs` with `open()`. To queue complete messages,
+use [`openbuffered(path, slots)`](styx-named-api/openbuffered.md). Both
+participants specify the same capacity. A queued reference stays valid
+through adoption even if the sending port and original cell fid close. The typed methods use the installed
 `styxvalue.dis` and DisVM's Math module. A program using the codec directly
 loads `Styxvalue` and calls its own `init()`.
 
@@ -26,7 +29,8 @@ If its issuer is mounted, pass the bytes and the issuer's mount to
 Use `sharevalue` to publish a cell and `sendvalue(ref Message.Shared(cell))`
 to forward it. `cell.getvalue()` and `cell.setvalue(value)` operate on the
 current value regardless of its type. Close an owned lease with `cell.close()`.
-Keep operations on one port or cell fid serialized. A rendezvous is blocking.
+Keep operations on one port or cell fid serialized. A send waits for a
+queue slot or a matching reader.
 The old byte-oriented `send`, `recv`, `get`, and `set` remain available.
 
 `Message.Modref` carries a [Styxmodref](STYX-MODULE-REFS.md) handle to an
@@ -58,7 +62,7 @@ view. The standard Array length accessor is included for rebuilt Arrays.
 ## Executable scenario
 
 The [Limbo test application](../../lib/styxrpc/tests/flashvm/typed_pair.b)
-and [AS movie](../../lib/styxrpc/tests/flashvm/typed_pair.as) use the regular
+and [ActionScript source](../../lib/styxrpc/tests/flashvm/typed_pair.as) use the regular
 paired executables. To compile and run them, use the
 [paired test command](STYX-CHANNEL.md#acceptance) with `--typed`.
 The expected marker is `PASS native typed RPC paired VMs`. Run with
@@ -70,7 +74,7 @@ Use [Cell.sample](styx-named-api/sample.md) to read a frame and its revision. [C
 
 ## Reference
 
-- Transport and leases — [sendvalue](styx-named-api/sendvalue.md), [recvvalue](styx-named-api/recvvalue.md), [sharevalue](styx-named-api/sharevalue.md), [getvalue](styx-named-api/getvalue.md), [setvalue](styx-named-api/setvalue.md).
+- Transport and leases — [openbuffered](styx-named-api/openbuffered.md), [sendvalue](styx-named-api/sendvalue.md), [recvvalue](styx-named-api/recvvalue.md), [sharevalue](styx-named-api/sharevalue.md), [getvalue](styx-named-api/getvalue.md), [setvalue](styx-named-api/setvalue.md).
 - Codec — [init](styx-named-api/value_init.md), [text](styx-named-api/text.md), [encode](styx-named-api/encode.md), [decode](styx-named-api/decode.md), [inspect](styx-named-api/inspect.md), [build](styx-named-api/build.md).
 
 ## Mixed graph with live slots

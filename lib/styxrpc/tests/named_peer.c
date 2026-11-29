@@ -20,8 +20,8 @@
 #define TEST_STREAM (PHY_STREAM | PHY_ORDERED | PHY_RELIABLE) /* Connected socket pair. */
 
 
-/* EN: Refuse all movie uploads in this metadata-only slot.
- * RU: Отклонить загрузки фильмов в слоте проверки метаданных. */
+/* EN: Refuse all SWF uploads in this metadata-only slot.
+ * RU: Отклонить загрузки SWF в слоте проверки метаданных. */
 static int upload(void *state, const void *bytes, size_t size)
 {
     (void)state;
@@ -276,6 +276,39 @@ static int typed_path(StyxClient *sender, StyxClient *recipient)
 }
 
 
+/* EN: Hold a cell in the hosted FIFO while its writer and issuer close.
+ * Run with both mounts in each role. Close every allocated fid on return.
+ * RU: Удерживать ячейку в хостовом FIFO после закрытия писателя и владельца.
+ * Проверить обе роли обоих подключений и закрыть все созданные fid. */
+static int buffered(StyxClient *sender, StyxClient *recipient)
+{
+    const char path[] = "/buffered-cell";
+    const unsigned char value[] = {STYXRPC_NAMED_TEXT, 'q'};
+    unsigned char descriptor[1 + STYXRPC_CELL_TOKEN] = {STYXRPC_NAMED_CELL_REF};
+    StyxRpcVfsFile *owner = styxrpc_cell_create(sender, value, sizeof(value), descriptor + 1);
+    StyxRpcVfsFile *writer = NULL, *reader = NULL;
+    int valid = owner &&
+        styxrpc_named_open_buffered_until(sender, path, 2, &writer, NULL, NULL) == STYXRPC_IO_OK &&
+        styxrpc_named_open_buffered_until(recipient, path, 2, &reader, NULL, NULL) == STYXRPC_IO_OK &&
+        styxrpc_named_send(writer, descriptor, sizeof(descriptor)) == STYXRPC_IO_OK;
+    styxrpc_vfs_close(writer, 0);
+    styxrpc_vfs_close(owner, 0);
+    unsigned char *frame = NULL;
+    size_t size;
+    valid = valid && styxrpc_named_recv(reader, &frame, &size) == STYXRPC_IO_OK &&
+        size == sizeof(descriptor) && !memcmp(frame, descriptor, size);
+    StyxRpcVfsFile *lease = valid ? styxrpc_cell_attach(recipient, frame + 1) : NULL;
+    free(frame);
+    styxrpc_vfs_close(reader, 0);
+    frame = NULL;
+    valid = lease && styxrpc_cell_get(lease, &frame, &size) == STYXRPC_IO_OK &&
+        size == sizeof(value) && !memcmp(frame, value, size);
+    free(frame);
+    styxrpc_vfs_close(lease, 0);
+    return valid;
+}
+
+
 /* EN: Disconnect the shared peer and require a local unanswered read to return.
  * RU: Разорвать связь и проверить возврат локального чтения без пары. */
 static int cancellation(StyxClient *local, StyxClient *remote)
@@ -312,7 +345,7 @@ static int check(StyxRpcModuleSlot *slot, StyxRpcNamedRegistry *registry)
     int ok = local && remote && lifetime(slot, local, remote) &&
         replaced_parent(slot, local, remote) && stop_waits(slot, local, remote) &&
         versioned_cell(local, remote) && typed_path(local, remote) && typed_path(remote, local) &&
-        cancellation(local, remote);
+        buffered(local, remote) && buffered(remote, local) && cancellation(local, remote);
     styxclientshutdown(remote);
     styxclientfree(remote);
     styxrpc_named_peer_destroy(peer);

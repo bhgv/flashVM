@@ -189,7 +189,7 @@ DisVM обрабатывает обе отложенные операции че
 Используйте [open](reference/vfs_open.ru.md) для удерживаемого дескриптора с [stat](reference/vfs_file_stat.ru.md), [чтением](reference/vfs_file_read.ru.md), [записью](reference/vfs_file_write.ru.md) и [закрытием](reference/vfs_close.ru.md). [List](reference/vfs_list.ru.md) читает каталог. Внешние переменные int используют [чтение целого значения](reference/vfs_int_read.ru.md) и [запись](reference/vfs_int_write.ru.md). Для исключительного создания файла на запись используйте [create](reference/vfs_create.ru.md).
 Создание каталогов и удаление выполняют [mkdir](reference/vfs_mkdir.ru.md) и [remove](reference/vfs_remove.ru.md).
 
-[Именованные каналы без буфера](reference/named_channel.ru.md) работают через
+[Именованные каналы и FIFO](reference/named_channel.ru.md) работают через
 подключённую сессию, а её провайдер проверяет и освобождает точные имена VFS.
 [Парная хостовая служба](reference/named_peer_host.ru.md) обслуживает один
 реестр для двух клиентов, включая локального клиента в процессе провайдера.

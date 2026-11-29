@@ -407,6 +407,9 @@ static int check_revision(StyxRpcNamedRegistry *registry)
 }
 
 
+#include "named_cell_buffer.inc"
+
+
 /* EN: Construct and retire one test registry. Return nonzero on any contract failure.
  * RU: Создать и удалить тестовый реестр. Вернуть ненулевой код при нарушении контракта. */
 int main(void)
@@ -414,7 +417,8 @@ int main(void)
     StyxRpcNamedRegistry *registry = styxrpc_named_registry(NULL, NULL, NULL, NULL);
     int ok = styxrpc_named_cells_enable(registry, entropy, NULL) && check(registry) && check_graph(registry) &&
         check_vector(registry, 0) && check_vector(registry, 1) && check_revision(registry) &&
-        check_path(registry, 0) && check_path(registry, 1) && check_typed_codec() && check_structured(registry);
+        check_path(registry, 0) && check_path(registry, 1) && check_typed_codec() && check_structured(registry) &&
+        check_buffered_fifo(registry) && check_buffered_discard(registry);
     styxrpc_named_destroy(registry);
     if (!ok)
     {

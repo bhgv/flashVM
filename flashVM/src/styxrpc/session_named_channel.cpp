@@ -61,8 +61,8 @@ FVM_Result delete_channel(FVM_Context *, FVM_Object *, unsigned argc,
 }
 
 
-/* [ASINC] [GC:] EN: Wait for a read from another participant, sending a copy or live descriptor.
- * RU: Дождаться чтения другим участником, посылая копию либо живой дескриптор. */
+/* [ASINC] [GC:] EN: Send a copy or live descriptor, waiting for a queue slot or reader.
+ * RU: Отправить копию или живой дескриптор, дождавшись слота буфера или чтения. */
 FVM_Result send_channel(FVM_Context *context, FVM_Object *, unsigned argc,
     const FVM_Value *args, FVM_Value *out, void *state)
 {
@@ -96,8 +96,8 @@ FVM_Result send_channel(FVM_Context *context, FVM_Object *, unsigned argc,
 }
 
 
-/* [ASINC] [GC:] EN: Wait for a matching write and bind a descriptor or unpack its graph.
- * RU: Дождаться парной записи и связать дескриптор либо восстановить граф. */
+/* [ASINC] [GC:] EN: Take a buffered frame or wait for a writer, then bind its leases.
+ * RU: Взять кадр из буфера или дождаться записи, затем удержать принятые ссылки. */
 FVM_Result recv_channel(FVM_Context *context, FVM_Object *, unsigned argc,
     const FVM_Value *args, FVM_Value *out, void *state)
 {
@@ -116,7 +116,7 @@ FVM_Result recv_channel(FVM_Context *context, FVM_Object *, unsigned argc,
     {
         close_handle(handle, 0);
         return fvm_styxrpc_managed_fail(context, outcome == STYXRPC_IO_CANCELLED ?
-            "named channel receive cancelled" : "named channel receive failed");
+            "named channel recv cancelled" : "named channel recv failed");
     }
     FVM_Result result = fvm_named_decode(context, handle->route, frame, size, out);
     free(frame);
@@ -178,9 +178,24 @@ FVM_Result open_channel(FVM_Context *context, const FVM_NamedRoute &route, unsig
     const FVM_Value *args, FVM_Value *out)
 {
     char path[FVM_STYXRPC_ABSOLUTE_PATH];
-    if (!route.client || argc != 1 || !fvm_styxrpc_resolve_path(route.vfs, args, path) || !styxrpc_named_path(path))
+    if (!route.client || (argc != 1 && argc != 2) ||
+        !fvm_styxrpc_resolve_path(route.vfs, args, path) || !styxrpc_named_path(path))
     {
         return FVM_INVALID_ARGUMENT;
+    }
+    unsigned slots = 0;
+    if (argc == 2)
+    {
+        if (args[1].type != FVM_VALUE_NUMBER ||
+            !(args[1].number >= 0 && args[1].number <= STYXRPC_NAMED_SLOTS))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        slots = static_cast<unsigned>(args[1].number);
+        if (slots != args[1].number)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
     }
     NamedHandle *handle = static_cast<NamedHandle *>(calloc(1, sizeof(*handle)));
     if (!handle)
@@ -190,8 +205,10 @@ FVM_Result open_channel(FVM_Context *context, const FVM_NamedRoute &route, unsig
     handle->route = route;
     FVM_Worker *worker = NULL;
     fvm_worker_current(context, &worker);
-    StyxRpcIoOutcome opened = styxrpc_named_open_until(route.client, path, &handle->file,
-        worker ? fvm_styxrpc_worker_stopped : NULL, worker);
+    StyxRpcNamedStop stop = worker ? fvm_styxrpc_worker_stopped : NULL;
+    StyxRpcIoOutcome opened = slots ?
+        styxrpc_named_open_buffered_until(route.client, path, slots, &handle->file, stop, worker) :
+        styxrpc_named_open_until(route.client, path, &handle->file, stop, worker);
     if (opened != STYXRPC_IO_OK)
     {
         free(handle);

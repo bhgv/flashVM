@@ -4,5 +4,5 @@
 
 `port.delete()` releases the object's participation and returns
 `undefined`. It accepts no arguments and can be called again safely. The
-channel remains available until its last participant retires. Each later
-`vfs.chan(path)` creates a fresh channel if the path has become free.
+channel and unread queued messages remain available until its last participant retires. That close discards the remaining messages and drops their cell leases. Each later
+`vfs.chan(path [, slots])` creates a fresh channel if the path has become free.

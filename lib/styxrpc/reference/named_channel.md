@@ -1,4 +1,4 @@
-# Named rendezvous channels
+# Named StyxRPC channels
 
 [Русский](named_channel.ru.md) · [C declarations](../include/styxrpc/named_channel.h) · [Client](../src/named_channel_client.c) · [Registry](../src/named_channel.c) · [FlashVM](../../../flashVM/doc/STYX_RPC_NAMED_CHANNEL.md)
 
@@ -6,8 +6,9 @@ Link the hosted `StyxRpc::launch` target and use an already attached client.
 `styxrpc_named_open(session, path)` returns one owned, read/write fid or NULL.
 Pass a canonical absolute VFS path with fewer than 1024 bytes including the
 leading slash. Release the fid with `styxrpc_vfs_close`.
-`styxrpc_named_recv` blocks until a match and transfers a malloc-owned frame.
-`styxrpc_named_send` borrows a nonempty frame until the other side accepts it.
+`styxrpc_named_recv` takes the oldest buffered frame or waits for a writer and
+transfers a malloc-owned frame. `styxrpc_named_send` borrows a nonempty frame
+until a matching reader or a free slot accepts it.
 Both return a `StyxRpcIoOutcome`. Serialize operations on each individual fid.
 Different fids can operate in separate OS threads. Pending waits poll in bounded
 requests without holding the transport lock between polls. A broken session
@@ -17,8 +18,8 @@ Providers can link `StyxRpc::serve` and use `styxrpc_named_registry` with
 optional namespace claim, visibility and release hooks. For each control fid
 allocate `styxrpc_named_endpoint`, dispatch offsets through
 `styxrpc_named_submit` and `styxrpc_named_reply`, and call
-`styxrpc_named_retire` on clunk or connection loss. The registry pairs the oldest
-opposite operation without buffering completed writes. Destroy the registry
+`styxrpc_named_retire` on clunk or connection loss. The registry pairs
+the oldest compatible waiters and owns any accepted frames in a buffered port. Destroy the registry
 after its final endpoint. Callbacks must keep state alive and must not reenter
 the registry.
 
@@ -27,7 +28,7 @@ fid. Write the operation byte followed by a four-byte big-endian body length
 and the body. Operation 1 enrolls an absolute VFS path, 2 posts a read and 3 posts
 a write. Each operation begins at offset zero. For read and write, poll the
 reply at offset zero. A zero-byte read means pending. Replies start with a
-four-byte big-endian payload size. A size of zero acknowledges a matched write.
+four-byte big-endian payload size. A size of zero acknowledges a matched or queued write.
 A read reply carries the writer's frame. Fragments are transferred at consecutive
 offsets. Each value carries a mandatory type byte. The header defines the
 scalar, snapshot and issuer-descriptor tags.
@@ -51,6 +52,28 @@ Use [cancellable receive](named_recv_until.md) and [cancellable send](named_send
 
 Use [cancellable enrollment](named_open_until.md) to stop during service setup or the registration write.
 
+## Buffered enrollment
+
+[`styxrpc_named_open_buffered_until`](named_open_buffered_until.md) uses
+operation 10 instead of 1. Its body is one unsigned capacity byte in
+1–8 followed by the canonical absolute path without a NUL terminator.
+The extent includes the capacity byte. Operation 1 selects capacity zero.
+An existing path requires the original capacity. Successful enrollment
+is confirmed by the successful final write.
+
+Both modes use the same read and write operations and the same frame
+tags. A full queue makes further writes wait. The next read takes the
+oldest buffered frame and moves the oldest waiting writer into the freed
+slot before a later writer can enter. Readers wait in arrival order.
+Clunk removes an unaccepted waiting operation. An already accepted
+frame stays available to the remaining participants. The final clunk
+discards all unread frames and releases their registry cell leases.
+
+The queue owns the bytes and cell pins together. A read moves the pins
+to the reading fid until its next operation or close. Attach any needed
+cells before that point. The existing module-reference descriptors keep
+their issuer-specific lifetime. [FlashVM, Limbo and C SDK example](../tests/flashvm/NAMED_BUFFER.md)
+
 ## Mixed Array wire frame
 
 Tag `10` is followed by one byte containing the field count from 1 to 64.
@@ -60,8 +83,8 @@ The complete message fits in 65,536 bytes. Nested vectors and other
 descriptor tags are refused. Invalid lengths, trailing bytes and stale
 tokens reject the whole send.
 
-The registry pins every cell until the rendezvous and transfers those pins
-to the reading fid. The pins live until that fid's next operation or close.
+The registry pins every cell through a pending send or buffered frame
+and transfers those pins to the reading fid. The pins live until that fid's next operation or close.
 Attach the wanted cells on independent fids before the next channel call.
 A failed pin releases every pin acquired from that frame and refuses the
 send. Cancellation uses the same uncertain-outcome rules as a regular send.

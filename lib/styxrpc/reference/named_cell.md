@@ -4,8 +4,9 @@
 
 A cell belongs to one attached registry. The issuer uses host entropy and a
 serial to identify it. Each open cell fid holds a lease. A named channel also
-holds the lease while the descriptor is pending and after receiving its
-frame, up to the next request or clunk. The receiver opens its own lease before
+holds the lease while the descriptor is pending, while it is queued in a
+buffered port and after moving to the reading fid, up to its next
+request or clunk. The receiver opens its own lease before
 starting another channel operation. Final release retires the token.
 
 A cell accepts portable number, counted text, Boolean, null and undefined

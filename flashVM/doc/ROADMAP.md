@@ -1,5 +1,30 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1850 — Named FIFO lease handoff
+
+FlashVM, Limbo and the C SDK can enroll in the same named port with one
+to eight buffer slots. A complete accepted frame owns its named-cell
+leases through the FIFO and the reading fid. A reader can adopt the
+cells after the writer and their original fids have closed. Structured
+messages retain cycles, aliases and live slots. Closing the last port
+discards unread messages and releases their pins.
+
+FlashVM, Limbo и SDK C открывают общий именованный порт с буфером от
+одного до восьми сообщений. У принятого кадра есть аренды общих ячеек
+на время хранения в FIFO и чтения с fid. Читатель может удержать ячейки
+после закрытия писателя и исходных fid. Структурные сообщения сохраняют
+циклы, алиасы и живые поля. Закрытие последнего порта освобождает
+непрочитанные кадры и их удержания.
+
+Direct native RPC signatures for recursive and variant layouts, and
+automatic generic-cell lease transfer on typed byte carriers, remain open.
+
+Остаются прямые сигнатуры RPC с рекурсивными и вариантными типами и
+автоматическая передача аренды произвольной ячейки на типизированном
+байтовом канале.
+
+[Examples](../../lib/styxrpc/tests/flashvm/NAMED_BUFFER.md) · [Примеры](../../lib/styxrpc/tests/flashvm/NAMED_BUFFER.ru.md)
+
 ## v0.1849 — Live scalar reentry
 
 FlashVM and the standalone C SDK can call the same live Dis `int → int`

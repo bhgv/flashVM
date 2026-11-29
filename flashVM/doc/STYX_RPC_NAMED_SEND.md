@@ -13,8 +13,7 @@ receiver. Assigning to an attached slot writes through to its issuer.
 
 Pass `channel.COPY` to snapshot all nested slots by value. The optional
 flag is a Number. Use 0 or omit it to keep explicit nested references.
-`channel.COPY` refuses a top-level `ref`. Named send waits for the reader
-in either mode. The [wire format](../../lib/styxrpc/reference/named_channel.md#structured-graph-with-live-slots)
+`channel.COPY` refuses a top-level `ref`. Both flag modes wait for the same admission event. The [wire format](../../lib/styxrpc/reference/named_channel.md#structured-graph-with-live-slots)
 bounds a structured message to 64 live slots and 65,536 bytes.
 
 ```actionscript
@@ -24,8 +23,10 @@ var sent = port.send(payload); // Copy "label" and the arrays. Keep state live.
 var copied = port.send(payload, channel.COPY); // Copy the current state too.
 ```
 
-`port.send(value)` waits until a reader on another participant accepts
-the value and returns `undefined`. An ordinary variable supplies its current
+`port.send(value)` returns `undefined` once a reader accepts the message
+or a free slot in a [buffered port](STYX_RPC_NAMED_CHANNEL.md) takes it.
+A full buffer waits for a consumer. The queue owns any accepted shared
+cell leases until their handoff to a reading fid or final port close. An ordinary variable supplies its current
 value. Strings, numbers, Booleans, null and undefined use portable tags. Arrays,
 tables and objects use the FlashVM graph codec, including supported shared
 edges and cycles. One encoded frame may contain up to 65,536 bytes including
@@ -36,7 +37,7 @@ An explicit value snapshot samples supported live entries in the whole graph. Th
 include named cell bindings, published int/big/string module fields and transparent AS
 aliases that terminate in own data or one of those cells. Other getters are
 never invoked during capture. A missing own target or an unreadable shared
-cell fails the send before it enters the rendezvous. The standalone
+cell fails the send before the port admits it. The standalone
 [serialization API](../include/flashvm/serialization.h) keeps its original policy.
 
 The snapshot preserves cycles and shared object identities. Aliases to one

@@ -186,7 +186,7 @@ iteration and namespace mutations.
 Use [open](reference/vfs_open.md) for a persistent descriptor with [stat](reference/vfs_file_stat.md), [read](reference/vfs_file_read.md), [write](reference/vfs_file_write.md) and [close](reference/vfs_close.md). [List](reference/vfs_list.md) reads a mounted directory. Native external int variables use [one-value reads](reference/vfs_int_read.md) and [writes](reference/vfs_int_write.md). Use [create](reference/vfs_create.md) for an exclusive write-only create.
 Use [mkdir](reference/vfs_mkdir.md) to create a directory and [remove](reference/vfs_remove.md) to remove an ordinary entry.
 
-[Named rendezvous channels](reference/named_channel.md) use an attached session
+[Named channels and buffered FIFOs](reference/named_channel.md) use an attached session
 and let providers claim and release exact names in the VFS.
 The [hosted peer service](reference/named_peer_host.md) serves one registry
 for two native clients, including a local client in the provider process.
