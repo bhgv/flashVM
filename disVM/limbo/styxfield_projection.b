@@ -3,21 +3,6 @@
 # RU: Представить нативную запись как граф Object/Array с точными живыми путями.
 
 
-# EN: One temporary shape node, with names chosen by the Limbo compiler.
-# RU: Временный узел формы с именами из компилятора Limbo.
-Projection: adt
-{
-    name: string; # Own field name or decimal index in the parent.
-    length: int; # -1 for Object, otherwise the held native Array length.
-    field: ref Field; # Live scalar leaf; nil identifies a container.
-    children: list of ref Projection; # Own shape children in reverse insertion order.
-    alias: ref Projection; # Earlier canonical row, if this index shares its native identity.
-    id: int; # Assigned graph index, or -1 before numbering.
-    nullslot: int; # A nil record array element encoded as null.
-    literal: string; # Snapshot of the exact native pick label.
-};
-
-
 # EN: Separate portable node numbering from the exact live attachment table.
 # RU: Разделить нумерацию переносимых узлов и таблицу точных живых вложений.
 ProjectionBuilder: adt
@@ -33,7 +18,7 @@ ProjectionBuilder: adt
 # RU: Выделить ненумерованную ветку с собственным ключом в родителе.
 projectbranch(name: string): ref Projection
 {
-    return ref Projection(name, -1, nil, nil, nil, -1, 0, nil);
+    return ref Projection(name, -1, nil, nil, nil, -1, 0, nil, 0);
 }
 
 
@@ -120,6 +105,7 @@ projectnode(tree: ref Projection, build: ref ProjectionBuilder,
         }
         return ref Value.Link(tree.alias.id);
     }
+    tables |= tree.tablekind;
     id := build.nodecount++;
     if (id >= len build.nodes) {
         raise "too many Styxfield projection containers";

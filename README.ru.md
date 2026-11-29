@@ -12,7 +12,9 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки: **0.1846**. [English](README.md).
+Версия разработки: **0.1847**. [English](README.md).
+
+[v0.1847](flashVM/doc/ROADMAP.md) публикует вложенные массивы ссылок на записи и живые вариантные поля через StyxRPC. [Парный пример](lib/styxrpc/tests/flashvm/NESTED-RECORD.ru.md)
 
 [v0.1846](flashVM/doc/ROADMAP.md) добавляет постоянные ключи и readonly Table. Правила сохраняются при передаче StyxRPC, а тег живого pick доступен только для чтения. [Парный пример](lib/styxrpc/tests/flashvm/TABLE-ACCESS.ru.md)
 

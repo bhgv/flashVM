@@ -15,4 +15,8 @@ Limbo can use the same shape as a [Table projection](styx-named-api/project.md).
 
 For an array of references to native records, use [publishrecords](styx-field-api/publishrecords.md). Repeated references share a hybrid Table in the resulting Array. The same live members are accessible through each index.
 
+Both publication calls can include fields of type `array of ref ADT` and a `ref` to a tagged record. A publication captures the selected array entries and separately projected tagged references when it builds the group. Nested arrays contribute live leaves and captured positions to the same group. [Nested arrays and tagged references](../../lib/styxrpc/tests/flashvm/NESTED-RECORD.md)
+
+The hosted compiler still supplies every accessor for the three-argument source calls. Its internal `appendrows` and `appendrow` entry points receive the shared arena and one checked layout. Rebuild Limbo publishers and Styxfield together after updating the interface. [Compiler callbacks](../../tools/limbo-bootstrap/host/styx_record_check.inc) · [Runtime expansion](../limbo/styxfield_rows.b)
+
 For a tagged root, the Table carries the exact `tag` and holds live slots only for common fields and the active case. The hosted compiler can infer an individual case from its constructor. ActionScript can access the Table directly or use [toTuple](../../compiler/as2/view/LIMBO-TO-TUPLE.md) to take a positional snapshot of its current fields. [Paired variant tutorial](../../lib/styxrpc/tests/flashvm/PICK-RECORD.md)

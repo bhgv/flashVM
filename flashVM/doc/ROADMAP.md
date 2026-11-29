@@ -1,5 +1,29 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1847 — Nested live record arrays and tagged references
+
+Both Styxfield publication calls support `array of ref ADT` fields inside
+records, including inside selected native pick cases. A standalone tagged
+reference is projected as a live Table with a constant discriminator.
+The compiler stages the nested types and the runtime owns their exact
+publications in one group, including rollback of nested failures.
+
+Оба вызова Styxfield поддерживают `array of ref ADT` внутри записей,
+в том числе в активных вариантах нативного pick. Отдельная вариантная
+ссылка представляется как живой Table с постоянным тегом. Компилятор
+выводит вложенные типы, а среда владеет всеми публикациями одной группой
+и откатывает их при ошибке во вложенной записи.
+
+Open are inline record-array elements, recursive and variant layouts in
+direct native RPC signatures, buffered generic reference lease handoff,
+and reentry into the same serialized scalar export.
+
+Остаются массивы со встроенными записями, рекурсивные и вариантные типы
+в прямых сигнатурах RPC, передача аренды произвольной ссылки через
+буфер и повторный вход в тот же сериализованный скалярный экспорт.
+
+[Reference](../../disVM/runtime/styx-field-api/publishrecord.md) · [Парный пример](../../lib/styxrpc/tests/flashvm/NESTED-RECORD.ru.md)
+
 ## v0.1846 — Constant keys and readonly Tables
 
 AS2 View builds hybrid Table literals with constant named and indexed

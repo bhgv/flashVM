@@ -29,6 +29,32 @@ Styxfield: module
         close: fn(group: self ref Group);
     };
 
+    # EN: One temporary shape node, with names chosen by the Limbo compiler.
+    # RU: Временный узел формы с именами из компилятора Limbo.
+    Projection: adt
+    {
+        name: string; # Own field name or decimal index in the parent.
+        length: int; # -1 for Object, otherwise the held native Array length.
+        field: ref Field; # Live scalar leaf; nil identifies a container.
+        children: list of ref Projection; # Own shape children in reverse insertion order.
+        alias: ref Projection; # Earlier canonical row, if this index shares its native identity.
+        id: int; # Assigned graph index, or -1 before numbering.
+        nullslot: int; # A nil record array element encoded as null.
+        literal: string; # Snapshot of the exact native pick label.
+        tablekind: int; # Table row even under an ordinary Object parent.
+    };
+
+    # EN: One private build arena passed to compiler-generated row callbacks.
+    # RU: Общее хранилище для сгенерированных обработчиков строк.
+    Rowbuild: adt
+    {
+        group: ref Group; # Owns every installed publication for rollback.
+        used: int; # Number of installed live leaves.
+        rows: int; # Number of captured record-array positions.
+        writable: int; # Mode inherited by every nested leaf.
+        adapter: Styxfield; # Self link shared by nested expansions in this group.
+    };
+
     # EN: The hosted compiler supplies the accessor lists and the exact tag selector for a root pick.
     # RU: Хостовый компилятор строит списки аксессоров и селектор точного тега для корневого pick.
     publishrecord: fn[T](prefix: string, writable: int, owner: T,
@@ -38,6 +64,7 @@ Styxfield: module
         intarrays: list of (int, string, ref fn(owner: T): (int, array of int)),
         bigarrays: list of (int, string, ref fn(owner: T): (int, array of big)),
         stringarrays: list of (int, string, ref fn(owner: T): (int, array of string)),
+        records: list of (int, string, ref fn(owner: T, adapter: Styxfield, build: ref Rowbuild, branch: ref Projection, prefix: string)),
         choose: ref fn(owner: T): (int, string)): ref Group;
 
     # EN: Publish an array of ref ADT, selecting the active case separately for each native row.
@@ -49,7 +76,34 @@ Styxfield: module
         intarrays: list of (int, string, ref fn(owner: T): (int, array of int)),
         bigarrays: list of (int, string, ref fn(owner: T): (int, array of big)),
         stringarrays: list of (int, string, ref fn(owner: T): (int, array of string)),
+        records: list of (int, string, ref fn(owner: T, adapter: Styxfield, build: ref Rowbuild, branch: ref Projection, prefix: string)),
         choose: ref fn(owner: T): (int, string)): ref Group;
+
+    # EN: Enter one captured record array from a compiler-generated callback.
+    # RU: Войти в захваченный массив записей из сгенерированного обработчика.
+    appendrows: fn[T](build: ref Rowbuild, branch: ref Projection, prefix: string,
+        input: (int, array of T),
+        ints: list of (int, string, ref fn(owner: T, operation, value: int): (int, int)),
+        bigs: list of (int, string, ref fn(owner: T, operation: int, value: big): (int, big)),
+        strings: list of (int, string, ref fn(owner: T, operation: int, value: string): (int, string)),
+        intarrays: list of (int, string, ref fn(owner: T): (int, array of int)),
+        bigarrays: list of (int, string, ref fn(owner: T): (int, array of big)),
+        stringarrays: list of (int, string, ref fn(owner: T): (int, array of string)),
+        records: list of (int, string, ref fn(owner: T, adapter: Styxfield, build: ref Rowbuild, branch: ref Projection, prefix: string)),
+        choose: ref fn(owner: T): (int, string));
+
+    # EN: Bind one captured tagged reference using the generated layout.
+    # RU: Связать одну захваченную ссылку с тегом через сгенерированную раскладку.
+    appendrow: fn[T](build: ref Rowbuild, branch: ref Projection, prefix: string,
+        input: (int, T),
+        ints: list of (int, string, ref fn(owner: T, operation, value: int): (int, int)),
+        bigs: list of (int, string, ref fn(owner: T, operation: int, value: big): (int, big)),
+        strings: list of (int, string, ref fn(owner: T, operation: int, value: string): (int, string)),
+        intarrays: list of (int, string, ref fn(owner: T): (int, array of int)),
+        bigarrays: list of (int, string, ref fn(owner: T): (int, array of big)),
+        stringarrays: list of (int, string, ref fn(owner: T): (int, array of string)),
+        records: list of (int, string, ref fn(owner: T, adapter: Styxfield, build: ref Rowbuild, branch: ref Projection, prefix: string)),
+        choose: ref fn(owner: T): (int, string));
 
     # EN: Publish each index of the supplied native array with its original storage.
     # RU: Опубликовать каждый индекс массива с захватом исходного хранилища.

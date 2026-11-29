@@ -8,7 +8,9 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version: **0.1846**. [Русская версия](README.ru.md).
+Development version: **0.1847**. [Русская версия](README.ru.md).
+
+[v0.1847](flashVM/doc/ROADMAP.md) publishes nested native arrays of record references and live tagged fields through StyxRPC. [Paired example](lib/styxrpc/tests/flashvm/NESTED-RECORD.md)
 
 [v0.1846](flashVM/doc/ROADMAP.md) adds constant Table keys and readonly Tables. StyxRPC preserves the policy, and the live pick tag is read-only. [Paired example](lib/styxrpc/tests/flashvm/TABLE-ACCESS.md)
 

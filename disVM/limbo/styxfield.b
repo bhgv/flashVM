@@ -180,6 +180,7 @@ Field.close(field: self ref Field)
 include "styxmodref_value.b";
 include "styxfield_scalars.b";
 include "styxfield_groups.b";
+include "styxfield_rows.b";
 include "styxfield_projection.b";
 include "styxfield_record_arrays.b";
 include "styxfield_arrays.b";

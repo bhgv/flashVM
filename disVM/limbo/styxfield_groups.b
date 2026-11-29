@@ -2,7 +2,7 @@
 # EN: Build named projections and own their scalar publications as a group.
 # RU: Собирать именованные проекции и владеть скалярными публикациями группой.
 
-GroupMax: con 64; # Maximum number of scalar leaf paths in a named structure.
+GroupMax: con 64; # Separate caps for scalar exports and captured record positions.
 
 
 # EN: Allocate ownership slots before making the first publication.
@@ -44,19 +44,23 @@ recordspace(used: int)
 
 # EN: Install one row's scalar and array accessors into the group's exact slot arena.
 # RU: Установить аксессоры одной записи в хранилище точных слотов группы.
-recordleaves[T](group: ref Group, root: ref Projection, used: int, prefix: string, writable: int, owner: T,
+recordleaves[T](build: ref Rowbuild, root: ref Projection, prefix: string, owner: T,
     ints: list of (int, string, ref fn(owner: T, operation, value: int): (int, int)),
     bigs: list of (int, string, ref fn(owner: T, operation: int, value: big): (int, big)),
     strings: list of (int, string, ref fn(owner: T, operation: int, value: string): (int, string)),
     intarrays: list of (int, string, ref fn(owner: T): (int, array of int)),
     bigarrays: list of (int, string, ref fn(owner: T): (int, array of big)),
     stringarrays: list of (int, string, ref fn(owner: T): (int, array of string)),
-    choose: ref fn(owner: T): (int, string)): int
+    records: list of (int, string, ref fn(owner: T, adapter: Styxfield, build: ref Rowbuild, branch: ref Projection, prefix: string)),
+    choose: ref fn(owner: T): (int, string))
 {
-    count := len ints + len bigs + len strings + len intarrays + len bigarrays + len stringarrays;
+    count := len ints + len bigs + len strings + len intarrays + len bigarrays + len stringarrays + len records;
     if (owner == nil || count > GroupMax || (count == 0 && choose == nil)) {
         raise "invalid native record owner or fields";
     }
+    group := build.group;
+    writable := build.writable;
+    used := build.used;
     active := 0;
     if (choose != nil) {
         tag: string;
@@ -66,6 +70,7 @@ recordleaves[T](group: ref Group, root: ref Projection, used: int, prefix: strin
         }
         leaf := projectionpath(root, "tag");
         leaf.literal = tag;
+        root.tablekind = 1;
     }
     for (; ints != nil; ints = tl ints) {
         (branchid, name, access) := hd ints;
@@ -124,7 +129,22 @@ recordleaves[T](group: ref Group, root: ref Projection, used: int, prefix: strin
         branch := recordarray(root, name, ok, len items, GroupMax-used);
         used = recordstrings(group, branch, prefix+"-"+name, writable, used, items);
     }
-    return used;
+    build.used = used;
+    if (records != nil) {
+        if (build.adapter == nil) {
+            build.adapter = load Styxfield "$self";
+            if (build.adapter == nil) {
+                raise "cannot link the active Styxfield instance";
+            }
+        }
+        for (; records != nil; records = tl records) {
+            (branchid, name, expand) := hd records;
+            if (branchid == 0 || branchid == active) {
+                branch := projectionpath(root, name);
+                expand(owner, build.adapter, build, branch, prefix+"-"+name);
+            }
+        }
+    }
 }
 
 
@@ -136,15 +156,17 @@ publishrecord[T](prefix: string, writable: int, owner: T,
     intarrays: list of (int, string, ref fn(owner: T): (int, array of int)),
     bigarrays: list of (int, string, ref fn(owner: T): (int, array of big)),
     stringarrays: list of (int, string, ref fn(owner: T): (int, array of string)),
+    records: list of (int, string, ref fn(owner: T, adapter: Styxfield, build: ref Rowbuild, branch: ref Projection, prefix: string)),
     choose: ref fn(owner: T): (int, string)): ref Group
 {
     group := newgroup(prefix, writable, GroupMax);
     root := projectbranch(nil);
     {
-        used := recordleaves(group, root, 0, prefix, writable, owner, ints, bigs, strings,
-            intarrays, bigarrays, stringarrays, choose);
-        group.message = projectionmessage(root, used, choose != nil);
-        group.fields = group.fields[:used];
+        build := ref Rowbuild(group, 0, 0, writable, nil);
+        recordleaves(build, root, prefix, owner, ints, bigs, strings,
+            intarrays, bigarrays, stringarrays, records, choose);
+        group.message = projectionmessage(root, build.used, 0);
+        group.fields = group.fields[:build.used];
         return group;
     } exception e {
     "*" =>
@@ -162,43 +184,17 @@ publishrecords[T](prefix: string, writable: int, items: array of T,
     intarrays: list of (int, string, ref fn(owner: T): (int, array of int)),
     bigarrays: list of (int, string, ref fn(owner: T): (int, array of big)),
     stringarrays: list of (int, string, ref fn(owner: T): (int, array of string)),
+    records: list of (int, string, ref fn(owner: T, adapter: Styxfield, build: ref Rowbuild, branch: ref Projection, prefix: string)),
     choose: ref fn(owner: T): (int, string)): ref Group
 {
-    if (len items > GroupMax) {
-        raise "too many Styxfield record rows";
-    }
     group := newgroup(prefix, writable, GroupMax);
     root := projectbranch(nil);
-    root.length = len items;
     {
-        used := 0;
-        rows := array[len items] of ref Projection;
-        saved := array[len items] of T;
-        if (len items) {
-            saved[:] = items;
-        }
-        for (i := 0; i < len saved; ++i) {
-            row := projectbranch(string i);
-            rows[i] = row;
-            root.children = row :: root.children;
-            owner := saved[i];
-            if (owner == nil) {
-                row.nullslot = 1;
-                continue;
-            }
-            for (j := 0; j < i; ++j) {
-                if (saved[j] == owner) {
-                    row.alias = rows[j];
-                    break;
-                }
-            }
-            if (row.alias == nil) {
-                used = recordleaves(group, row, used, prefix+"-"+row.name, writable, owner,
-                    ints, bigs, strings, intarrays, bigarrays, stringarrays, choose);
-            }
-        }
-        group.message = projectionmessage(root, used, 1);
-        group.fields = group.fields[:used];
+        build := ref Rowbuild(group, 0, 0, writable, nil);
+        addrows(build, root, prefix, "-", items, ints, bigs, strings,
+            intarrays, bigarrays, stringarrays, records, choose);
+        group.message = projectionmessage(root, build.used, 1);
+        group.fields = group.fields[:build.used];
         return group;
     } exception e {
     "*" =>

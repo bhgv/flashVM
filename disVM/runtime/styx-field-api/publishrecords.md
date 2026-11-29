@@ -14,9 +14,9 @@ Include `sys.m`, `styxnamed.m` and `styxfield.m`. Load and initialize Styxfield 
 | `writable` | 0 for reading or 1 for reading and writing. |
 | `items` | Native array of references, up to 64 slots. Each distinct record publishes its scalar fields and scalar-array elements. Nil elements become null and repeated record references share one Table. A nil array gives an empty Array. |
 
-The group captures the original record references once. Reassigning an array element later leaves its original publication active. Record fields and nested scalar-array elements are addressed as `rows[i].field` or `rows[i].items[j]`. Limbo reaches them through [Styxnamed.project](../styx-named-api/project.md). ActionScript gets an Array containing hybrid Tables. Separate numeric slots and named fields on a Table retain their key domains.
+The group captures the original record references once. Reassigning an array element later leaves its original publication active. Record fields, nested scalar arrays, and nested record arrays are addressed as `rows[i].field`, `rows[i].items[j]`, or `rows[i].records[j].field`. Limbo reaches them through [Styxnamed.project](../styx-named-api/project.md). ActionScript gets an Array containing hybrid Tables. Separate numeric slots and named fields on a Table retain their key domains.
 
-The Group owns up to 64 live leaves, subject to the mounted session’s available files. A busy path, an invalid type or mode, a missing array ancestor, or quotas can refuse the publication. Runtime failures retire all leaves created by this call. Publish and [close the Group](group-close.md) on one owner and keep it alive until the last remote read or write.
+The Group owns up to 64 live leaves and 64 captured record positions across the outer array and its nested arrays and tagged references, subject to the mounted session’s available files. A busy path, an invalid type or mode, a missing array ancestor, or quotas can refuse the publication. Runtime failures retire all leaves created by this call. Publish and [close the Group](group-close.md) on one owner and keep it alive until the last remote read or write.
 
 ```limbo
 Row: adt { amount: int; };
@@ -28,4 +28,4 @@ proof := port.recv();         # The reader confirms its last write.
 group.close();
 ```
 
-[Ordinary rows](../../../lib/styxrpc/tests/flashvm/AGGREGATE.md) · [Rows with different cases](../../../lib/styxrpc/tests/flashvm/PICK-RECORD.md)
+[Ordinary rows](../../../lib/styxrpc/tests/flashvm/AGGREGATE.md) · [Rows with nested arrays](../../../lib/styxrpc/tests/flashvm/NESTED-RECORD.md)

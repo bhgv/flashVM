@@ -5,7 +5,9 @@
 #define STYX_RECORD_FIELDS 64 /* Maximum number of statically described leaf paths. */
 #define STYX_RECORD_DEPTH 8 /* Maximum number of named components in a path. */
 #define STYX_RECORD_PATH 63 /* Maximum bytes in the dotted export suffix. */
-#define STYX_RECORD_KINDS 6 /* Three scalar kinds and an array loader for each. */
+#define STYX_RECORD_CHILD 6 /* Callback for a tagged reference or an array of record references. */
+#define STYX_RECORD_KINDS 7 /* Scalar, scalar-array and record-array accessors. */
+#define STYX_RECORD_KEYS 32 /* Maximum keys in a structured StyxRPC selector. */
 
 typedef struct StyxRecordPath
 {
@@ -15,6 +17,13 @@ typedef struct StyxRecordPath
     int slot; /* Scalar or array accessor list in the runtime ABI. */
     Decl *tag; /* Exact root variant, or nil for fields shared by all cases. */
 } StyxRecordPath;
+
+typedef struct StyxRecordPlan
+{
+    Type *adapter; /* Checked module type of the active Styxfield instance. */
+    Type *rows[STYX_RECORD_DEPTH]; /* Types of ancestor array rows on this path. */
+    int fields; /* Total number of staged callback paths. */
+} StyxRecordPlan;
 
 
 /* EN: Recognize the checked module-qualified publication call.
@@ -40,6 +49,11 @@ static int styxrecordkind(Type *type)
     int array = type->kind == Tarray;
     Type *element = array ? type->tof : type;
     int slot = element == tint ? 0 : element == tbig ? 1 : element == tstring ? 2 : -1;
+    if (element->kind == Tref && (element->tof->kind == Tadtpick ||
+        (element->tof->kind == Tadt && (array || element->tof->tags))))
+    {
+        return STYX_RECORD_CHILD;
+    }
     return slot < 0 ? -1 : slot + 3*array;
 }
 
@@ -263,44 +277,80 @@ static Decl *styxrecordchoice(Src *src, Type *owner, Type *type, Type *variant)
     return styxrecordfn(src, instance, tuple, mkbin(Oseq, capture, body));
 }
 
+static Node *styxrecordlists(Src *src, Type *row, StyxRecordPlan *plan, int depth, int keys);
 
-/* EN: Pass checked named accessors while preserving single evaluation of the source owner.
- * RU: Передать проверенные именованные аксессоры и вычислить владельца один раз. */
-static Ok styxrecordargs(Node *call, int global)
+
+/* EN: Enter the shared builder with a captured reference or array and its checked layout.
+ * RU: Войти в общий построитель с захваченной ссылкой или массивом и проверенной раскладкой. */
+static Decl *styxrecordexpand(Src *src, Type *owner, const StyxRecordPath *path,
+    StyxRecordPlan *plan, int depth, int keys)
 {
-    Ok unchanged = {1, 1};
-    Node *args = call->right;
-    int method = global ? 0 : styxrecordmethod(call->left);
-    if (!method || !args || !args->right ||
-        !args->right->right || args->right->right->right)
+    Type *child = path->members[path->depth - 1]->ty;
+    int array = child->kind == Tarray;
+    Node *layout = styxrecordlists(src, array ? child->tof : child, plan,
+        depth + 1, keys + path->depth + array);
+    Decl *reader = layout ? styxrecordaccess(src, owner, path) : nil;
+    Decl *append = namedot(plan->adapter->ids, enter(array ? "appendrows" : "appendrow", 0));
+    if (!reader || !append)
     {
-        return unchanged;
+        return nil;
     }
-    Node *last = args->right->right;
-    Node *owner = last->left;
+    /* EN: Keep the typed tuple return in its own Dis frame while building the next layout.
+     * RU: Сохранить типизированный возврат кортежа в отдельном кадре Dis при построении следующей раскладки. */
+    reader->caninline = -1;
+    Decl *instance = styxfieldarg(src, ".row_owner", owner);
+    Decl *adapter = styxfieldarg(src, ".row_adapter", plan->adapter);
+    Decl *build = styxfieldarg(src, ".row_build", append->ty->ids->ty);
+    Decl *branch = styxfieldarg(src, ".row_branch", append->ty->ids->next->ty);
+    Decl *prefix = styxfieldarg(src, ".row_prefix", tstring);
+    instance->next = adapter;
+    adapter->next = build;
+    build->next = branch;
+    branch->next = prefix;
+    Sym *input = enter(".row_input", 0);
+    Node *read = mkbin(Ocall, mkdeclname(src, reader), mkunary(Oseq, mkname(src, instance->sym)));
+    Node *capture = mkbin(Odas, mkname(src, input), read);
+    Node *arguments = mkbin(Oseq, mkname(src, input), layout);
+    arguments = mkbin(Oseq, mkname(src, prefix->sym), arguments);
+    arguments = mkbin(Oseq, mkname(src, branch->sym), arguments);
+    arguments = mkbin(Oseq, mkname(src, build->sym), arguments);
+    Node *member = mkbin(Omdot, mkname(src, adapter->sym), mkname(src, append->sym));
+    Node *invoke = mkbin(Ocall, member, arguments);
+    return styxrecordfn(src, instance, tnone, mkbin(Oseq, capture, invoke));
+}
+
+
+/* EN: Build one layout, rejecting recursion via nested arrays before checking generated functions.
+ * RU: Построить раскладку, отклоняя рекурсию через вложенные массивы до проверки функций. */
+static Node *styxrecordlists(Src *src, Type *row, StyxRecordPlan *plan, int depth, int keys)
+{
     StyxRecordPath leaves[STYX_RECORD_FIELDS];
     StyxRecordPath root = {0};
     Type *ancestors[STYX_RECORD_DEPTH];
     int count = 0;
-    Ok refused = {0, 0};
-    Type *row = owner->ty;
-    if (method == 2 && row->kind == Tarray)
-    {
-        row = row->tof;
-    }
     Type *type = row->kind == Tref ? row->tof : nil;
     Type *variant = type && type->kind == Tadtpick ? type : nil;
     if (variant)
     {
         type = variant->decl->dot->ty;
     }
-    if ((method == 2 && owner->ty->kind != Tarray) || !type ||
+    if (depth == STYX_RECORD_DEPTH || keys > STYX_RECORD_KEYS || !type ||
         !styxrecordfields(type, variant, ancestors, root, leaves, &count))
     {
-        nerror(owner, "Styxfield projection requires ref ADT rows with acyclic scalar paths and optional root pick");
-        return refused;
+        return nil;
     }
-    Src *src = &call->src;
+    for (int i = 0; i < depth; ++i)
+    {
+        if (plan->rows[i] == type)
+        {
+            return nil;
+        }
+    }
+    plan->rows[depth] = type;
+    if ((plan->fields += count) > STYX_RECORD_DEPTH * STYX_RECORD_FIELDS)
+    {
+        return nil;
+    }
     Node *lists[STYX_RECORD_KINDS];
     for (int i = 0; i < STYX_RECORD_KINDS; ++i)
     {
@@ -309,10 +359,15 @@ static Ok styxrecordargs(Node *call, int global)
     for (int i = count - 1; i >= 0; --i)
     {
         StyxRecordPath *path = leaves + i;
-        Decl *access = styxrecordaccess(src, row, path);
+        if (keys + path->depth + (path->slot >= 3 && path->slot < STYX_RECORD_CHILD) > STYX_RECORD_KEYS)
+        {
+            return nil;
+        }
+        Decl *access = path->slot == STYX_RECORD_CHILD ? styxrecordexpand(src, row, path, plan, depth, keys) :
+            styxrecordaccess(src, row, path);
         if (!access)
         {
-            return refused;
+            return nil;
         }
         int length = strlen(path->name);
         char *name = allocmem(length + 1);
@@ -329,7 +384,7 @@ static Ok styxrecordargs(Node *call, int global)
         Decl *select = styxrecordchoice(src, row, type, variant);
         if (!select)
         {
-            return refused;
+            return nil;
         }
         choice = mkdeclname(src, select);
     }
@@ -337,6 +392,35 @@ static Ok styxrecordargs(Node *call, int global)
     for (int i = STYX_RECORD_KINDS - 1; i >= 0; --i)
     {
         tail = mkbin(Oseq, lists[i], tail);
+    }
+    return tail;
+}
+
+
+/* EN: Pass checked named accessors while preserving single evaluation of the source owner.
+ * RU: Передать проверенные именованные аксессоры и вычислить владельца один раз. */
+static Ok styxrecordargs(Node *call, int global)
+{
+    Ok unchanged = {1, 1};
+    Node *args = call->right;
+    int method = global ? 0 : styxrecordmethod(call->left);
+    if (!method || !args || !args->right ||
+        !args->right->right || args->right->right->right)
+    {
+        return unchanged;
+    }
+    Node *last = args->right->right;
+    Node *owner = last->left;
+    Type *row = owner->ty;
+    StyxRecordPlan plan = {0};
+    plan.adapter = call->left->left->ty;
+    Node *tail = method == 2 && row->kind != Tarray ? nil :
+        styxrecordlists(&call->src, method == 2 ? row->tof : row, &plan, 0, method == 2);
+    if (!tail)
+    {
+        Ok refused = {0, 0};
+        nerror(owner, "Styxfield projection requires acyclic ref ADT rows with scalar leaves and supported array paths");
+        return refused;
     }
     Ok checked = echeck(tail, 0, global, nil);
     if (checked.allok)

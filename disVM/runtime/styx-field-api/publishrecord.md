@@ -16,11 +16,13 @@ publishrecord(prefix: string, writable: int, owner: ref ADT): ref Group
 | `writable` | 0 for read-only or 1 for read/write. |
 | `owner` | A non-nil reference to the native ADT, including a root `pick` or an individual case. |
 
-The hosted Limbo compiler supplies the accessors and evaluates the owner expression once. It accepts an acyclic tree of inline or referenced ADTs with `int`, `big`, `string` or arrays of those scalars. Only the root may have a `pick`. The limit is eight named steps per path and 64 declared paths across the supported cases, as well as 64 live scalar leaves counting each array element. Names are taken from the Limbo declarations. Each export appends its dotted path to `prefix`, for example `-settings.limits.0`. The final VFS basename must fit the paired node-name limit.
+The hosted Limbo compiler supplies the accessors and evaluates the owner expression once. It accepts an acyclic tree of inline or referenced ADTs with scalar `int`, `big`, and `string` leaves and arrays of those scalars. A field can also hold `array of ref ADT` or a `ref` to a tagged record. Rows and tagged references are Tables, with the exact constant `tag` on tagged records. A nil tagged reference appears as `null`.
+
+There are up to eight named steps per row and 32 total selector keys, including array indices. The group admits up to 64 live scalar leaves and 64 captured record positions. An array position counts even if it is nil or an alias. A separately captured tagged reference counts as one position. Names come from the declarations. For example, a field in a nested array uses the suffix `-layout.rows.2-metrics.0-value`. The full basename must fit the paired node-name limit.
 
 For a root `pick`, the peer gets a Table with the common fields and the active case's fields. The reserved `tag` key holds the exact case name by value, including when several names share a Limbo layout. Assignments to live scalar fields and array indices follow the selected mode. The `tag` key is constant and rejects both replacement and deletion. AS2 View uses its exact case name for `toTuple`.
 
-A scalar access follows the captured root’s current reference fields, including replacements. If an intermediate reference is nil, the operation fails and can succeed after Limbo repairs the path. Each array is selected once at publication. Its indices remain attached to that storage even if the field is later reassigned. A nil array becomes an empty Array. A nil ancestor of an array or a group exceeding 64 leaves raises an exception and withdraws earlier publications.
+A scalar access follows the captured root’s current ordinary reference fields, including replacements. If an intermediate reference is nil, the operation fails and can succeed after Limbo repairs the path. Publication selects each array, its record references and each separately projected tagged reference once. Reassigning the original field or a record-array entry afterwards leaves the published view attached to its captured storage. A nil array becomes an empty Array. Repeated records within one array share a Table. Nil ancestors of arrays or tagged references and exceeded group limits raise an exception and withdraw earlier publications.
 
 The returned Group owns its publications. Borrow `group.message` to send the shape and exact references. The call waits for each node reservation and identifies its Qid. A busy path, invalid mode or unavailable publication raises a Limbo exception and withdraws the nodes already created by the call. Serialize publication and [Group.close](group-close.md) with use of the group. Separate fields are separate operations.
 
@@ -29,4 +31,4 @@ group := fields->publishrecord("/mounted/demo.dis/.var/state", 1, model);
 port.sendvalue(group.message); # Forward the projection while the original group stays open.
 ```
 
-[Ordinary record example](../../../lib/styxrpc/tests/flashvm/AGGREGATE.md) · [Variant example](../../../lib/styxrpc/tests/flashvm/PICK-RECORD.md)
+[Ordinary record example](../../../lib/styxrpc/tests/flashvm/AGGREGATE.md) · [Nested rows and tagged references](../../../lib/styxrpc/tests/flashvm/NESTED-RECORD.md)
