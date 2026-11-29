@@ -204,6 +204,9 @@ Vfsnative: module
     scalarrefpairdispatchnext: fn(path: string): (int,int,big,int,big);
     scalarcallstart: fn();
     scalarcallstage: fn(worker: int);
+    # EN: Probe a retained worker while this dispatcher owns an armed scoped call.
+    # RU: Проверить ожидание удержанного исполнителя из диспетчера с подготовленным вызовом.
+    scalarcallwaiting: fn(worker: int): int;
     scalarcalltake: fn();
     scalarcalltakefrom: fn(source: int);
     acceptsharedlaunch: fn();

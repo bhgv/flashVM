@@ -88,32 +88,57 @@ groupmessage(group: ref Group, names: array of string): ref Styxnamed->Message
 publishrecord[T](prefix: string, writable: int, owner: T,
     ints: list of (string, ref fn(owner: T, operation, value: int): (int, int)),
     bigs: list of (string, ref fn(owner: T, operation: int, value: big): (int, big)),
-    strings: list of (string, ref fn(owner: T, operation: int, value: string): (int, string))): ref Group
+    strings: list of (string, ref fn(owner: T, operation: int, value: string): (int, string)),
+        intarrays: list of (string, ref fn(owner: T): (int, array of int)),
+        bigarrays: list of (string, ref fn(owner: T): (int, array of big)),
+        stringarrays: list of (string, ref fn(owner: T): (int, array of string))): ref Group
 {
-    count := len ints + len bigs + len strings;
-    if (owner == nil || !count) {
-        raise "missing native record owner or fields";
+    count := len ints + len bigs + len strings + len intarrays + len bigarrays + len stringarrays;
+    if (owner == nil || count < 1 || count > GroupMax) {
+        raise "invalid native record owner or fields";
     }
-    group := newgroup(prefix, writable, count);
-    names := array[count] of string;
+    group := newgroup(prefix, writable, GroupMax);
+    root := ref Projection(nil, -1, nil, nil);
     {
-        i := 0;
+        used := 0;
         for (; ints != nil; ints = tl ints) {
             (name, access) := hd ints;
-            names[i] = name;
-            group.fields[i++] = publishint(prefix+"-"+name, writable, owner, access);
+            leaf := projectionpath(root, name);
+            leaf.field = publishint(prefix+"-"+name, writable, owner, access);
+            group.fields[used++] = leaf.field;
         }
         for (; bigs != nil; bigs = tl bigs) {
             (name, access) := hd bigs;
-            names[i] = name;
-            group.fields[i++] = publishbigref(prefix+"-"+name, writable, (owner, access));
+            leaf := projectionpath(root, name);
+            leaf.field = publishbigref(prefix+"-"+name, writable, (owner, access));
+            group.fields[used++] = leaf.field;
         }
         for (; strings != nil; strings = tl strings) {
             (name, access) := hd strings;
-            names[i] = name;
-            group.fields[i++] = publishstringref(prefix+"-"+name, writable, (owner, access));
+            leaf := projectionpath(root, name);
+            leaf.field = publishstringref(prefix+"-"+name, writable, (owner, access));
+            group.fields[used++] = leaf.field;
         }
-        group.message = groupmessage(group, names);
+        for (; intarrays != nil; intarrays = tl intarrays) {
+            (name, access) := hd intarrays;
+            (ok, items) := access(owner);
+            branch := recordarray(root, name, ok, len items, GroupMax-used);
+            used = recordints(group, branch, prefix+"-"+name, writable, used, items);
+        }
+        for (; bigarrays != nil; bigarrays = tl bigarrays) {
+            (name, access) := hd bigarrays;
+            (ok, items) := access(owner);
+            branch := recordarray(root, name, ok, len items, GroupMax-used);
+            used = recordbigs(group, branch, prefix+"-"+name, writable, used, items);
+        }
+        for (; stringarrays != nil; stringarrays = tl stringarrays) {
+            (name, access) := hd stringarrays;
+            (ok, items) := access(owner);
+            branch := recordarray(root, name, ok, len items, GroupMax-used);
+            used = recordstrings(group, branch, prefix+"-"+name, writable, used, items);
+        }
+        group.message = projectionmessage(root, used);
+        group.fields = group.fields[:used];
         return group;
     } exception e {
     "*" =>

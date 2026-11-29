@@ -2,7 +2,7 @@
 
 [Русский](publishrecord.ru.md) · [Native groups](../STYX-NATIVE-GROUPS.md) · [Declaration](../../module/styxfield.m) · [Implementation](../../limbo/styxfield_groups.b)
 
-Capture every direct field of a non-generic, ordinary native ADT. Include `sys.m`, `styxnamed.m` and `styxfield.m`. Load and [initialize Styxfield](init.md) on the paired namespace.
+Publish nested native ADTs and scalar arrays by their field names and indices. Include `sys.m`, `styxnamed.m` and `styxfield.m`. Load and [initialize Styxfield](init.md) on the paired namespace.
 
 ## Syntax
 
@@ -15,7 +15,9 @@ publishrecord(prefix: string, writable: int, owner: ref ADT): ref Group
 | `prefix` | Absolute paired `.var` path prefix. Prepare its parent directory. Each publication appends a hyphen and a field name or decimal index. |
 | `writable` | 0 for read-only or 1 for read/write. |
 
-The hosted compiler supplies the accessors. The owner expression runs once. It must return a non-nil reference to an ADT with 1–64 fields of types `int`, `big` or `string`. Each export uses its original field name. The same ADT variable can later be rebound while the group keeps its original instance.
+The hosted Limbo compiler supplies the accessors. The non-nil owner expression runs once. It must be a ref to an ordinary ADT containing an acyclic tree of inline or referenced ADTs with `int`, `big`, `string` or arrays of those scalars. The limit is eight named steps per path and 64 live scalar leaves, counting each array element. Names are taken from the Limbo declarations. Each export appends its dotted path to `prefix`, for example `-settings.limits.0`. The final VFS basename must fit the paired node-name limit.
+
+A scalar access follows the captured root’s current reference fields, including replacements. If an intermediate reference is nil, the operation fails and can succeed after Limbo repairs the path. Each array is selected once at publication. Its indices remain attached to that storage even if the field is later reassigned. A nil array becomes an empty Array. A nil ancestor of an array or a group exceeding 64 leaves raises an exception and withdraws earlier publications.
 
 The returned Group owns its publications. Borrow `group.message` to send the shape and exact references. The call waits for each node reservation and identifies its Qid. A busy path, invalid mode or unavailable publication raises a Limbo exception and withdraws the nodes already created by the call. Serialize publication and [Group.close](group-close.md) with use of the group. Separate fields are separate operations.
 

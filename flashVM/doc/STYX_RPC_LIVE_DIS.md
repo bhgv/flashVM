@@ -40,11 +40,14 @@ The stock playback owner and every `asinc` task have distinct reverse
 PIDs and argument buses. A direct call on a live Dis image suspends the
 SWF script and runs its transport on a native thread. The owner services
 native `.prog` requests and staged reverse file read/write callbacks.
-The callback runs outside the Styx parser and can invoke another
-independent export on the same session. The maximum is eight active
-callback levels. Unrelated reverse services or another operation on the
-same active fid receive a refusal. A recursive call to the same serialized
-export can time out. Run work in an `asinc` task when playback must advance
+The callback runs outside the Styx parser and can invoke another export
+on the same session. If the primary Dis worker is blocked in native VFS
+descriptor I/O, a nested call to the same scoped export may use a
+separate worker with its own reply and cancellation. A live module allows
+up to eight additional workers and the reverse server allows eight active
+callback levels. Serialized narrow scalar exports still run one call at
+a time. Unrelated reverse services or another operation on the same
+active fid receive a refusal. Run work in an `asinc` task when playback must advance
 during the call. [Paired callback example](../../lib/styxrpc/tests/flashvm/REENTER.md)
 
 The live image adapter allows up to 5000 ms of reply polling after a confirmed submission. Each Styx operation also has its own transport deadline.

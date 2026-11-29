@@ -65,7 +65,7 @@ turn(input: chan of array of byte): chan of array of byte
     if (named == nil || v == nil || refs == nil) {
         raise "missing typed graph codecs";
     }
-    Attachment, Message: import named;
+    Attachment, Message, Table: import named;
     Cell: import refs;
     named->init();
     v->init();
@@ -77,23 +77,29 @@ turn(input: chan of array of byte): chan of array of byte
         if (len record.attachments != 2) {
             raise "mixed typed graph lost its leaves";
         }
-        for (i := 0; i < len record.attachments; ++i) {
-            pick slot := record.attachments[i] {
-            Modref =>
-                case slot.reference.kind {
-                Styxmodref->Big =>
-                    slot.reference.writebig(slot.reference.readbig()+big 1);
-                Styxmodref->String =>
-                    slot.reference.writestring("native");
-                * =>
-                    raise "unexpected typed scalar";
-                }
-            * =>
-                raise "typed graph lost a module reference";
-            }
+        view := named->project(message);
+        title := string view.loop.title;
+        exact: big;
+        exact = view.data[0];
+        original := string view.data[1];
+        if (title != "roundtrip" || exact != big 9007199254740992 || original != "last") {
+            raise "typed projection lost its snapshot or exact leaves";
         }
+        rejected := 0;
+        {
+            view.loop.title = "invalid write";
+        } exception {
+            "*" =>
+                rejected = 1;
+        }
+        if (!rejected) {
+            raise "copied projection member accepted a write";
+        }
+        view.data[0] = exact+big 1;
+        view.data[1] = "native";
+        view.close();
         output <-= named->pack(message);
-        for (i = 0; i < len record.attachments; ++i) {
+        for (i := 0; i < len record.attachments; ++i) {
             pick slot := record.attachments[i] {
             Modref =>
                 slot.reference.close();

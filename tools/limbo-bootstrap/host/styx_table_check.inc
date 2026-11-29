@@ -112,6 +112,10 @@ static Ok styxstore(Node *target, Node *left, Node *right)
     {
         name = "putint";
     }
+    else if (right->ty == tbig)
+    {
+        name = "putbig";
+    }
     else if (right->ty == treal)
     {
         name = "putreal";
@@ -129,7 +133,7 @@ static Ok styxstore(Node *target, Node *left, Node *right)
         return styxcall(target, left, name, right);
     }
     Ok result = {0, 0};
-    nerror(target, "Styxnamed Table assignment requires int, real, string or Table; use putvalue for a boxed value");
+    nerror(target, "Styxnamed Table assignment requires int, big, real, string or Table; use putvalue for a boxed value");
     target->ty = terror;
     return result;
 }
@@ -142,6 +146,10 @@ static char *styxcast(Type *type)
     if (type == tint)
     {
         return "asint";
+    }
+    if (type == tbig)
+    {
+        return "asbig";
     }
     if (type == treal)
     {

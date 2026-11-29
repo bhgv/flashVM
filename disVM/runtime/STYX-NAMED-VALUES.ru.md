@@ -86,3 +86,5 @@ Object и разреженные Array с целой логической дли
 Закрывайте каждую принятую аренду после последнего использования.
 [Точное сопоставление путей](../../lib/styxrpc/tests/flashvm/named-field_compound.b) ·
 [Формат](../../lib/styxrpc/reference/named_channel.ru.md#граф-с-живыми-слотами)
+
+[Просмотр структурированного сообщения как Table](styx-named-api/project.ru.md)

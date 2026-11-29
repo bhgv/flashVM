@@ -302,6 +302,27 @@ int dvm_runtime_scalar_take(Prog *child, int source_pid)
 }
 
 
+/* EN: Inspect a registered worker's native wait flag without acquiring its managed turn.
+ * RU: Проверить флаг нативного ожидания зарегистрированного исполнителя без захвата его такта. */
+int dvm_runtime_scalar_waiting(int pid)
+{
+    if (!native_spawn)
+    {
+        return 0;
+    }
+    fvm_port_sync_lock(channel_queue_mutex);
+    Prog *worker = dvm_runtime_process_roots();
+    while (worker && worker->pid != pid)
+    {
+        worker = worker->next;
+    }
+    int waiting = worker && __atomic_load_n(&((DVM_RuntimeProcess *)worker)->remote_call_waiting,
+        __ATOMIC_ACQUIRE);
+    fvm_port_sync_unlock(channel_queue_mutex);
+    return waiting;
+}
+
+
 /* Authorize the hosted builtin against immutable spawning identity. */
 int dvm_runtime_cancel_child_wait(Prog *caller, int pid)
 {

@@ -4,6 +4,8 @@ Copyright (c) 2026 bhgv
 
 [Типизированный байтовый канал](reference/named_carrier_value.ru.md) · [Обслуживание встречных колбэков владельцем](reference/server_owner_step_for.ru.md)
 
+[Живые проекции Table](../../disVM/runtime/styx-named-api/project.ru.md) · [Повторный вход через встречный колбэк](tests/flashvm/REENTER.ru.md)
+
 [English](README.md)
 
 Читайте или публикуйте необязательную карту полей ADT рядом с компилированным интерфейсом. [Метаданные ADT](REF_NAMES.ru.md)

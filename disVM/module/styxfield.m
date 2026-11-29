@@ -34,7 +34,10 @@ Styxfield: module
     publishrecord: fn[T](prefix: string, writable: int, owner: T,
         ints: list of (string, ref fn(owner: T, operation, value: int): (int, int)),
         bigs: list of (string, ref fn(owner: T, operation: int, value: big): (int, big)),
-        strings: list of (string, ref fn(owner: T, operation: int, value: string): (int, string))): ref Group;
+        strings: list of (string, ref fn(owner: T, operation: int, value: string): (int, string)),
+        intarrays: list of (string, ref fn(owner: T): (int, array of int)),
+        bigarrays: list of (string, ref fn(owner: T): (int, array of big)),
+        stringarrays: list of (string, ref fn(owner: T): (int, array of string))): ref Group;
 
     # EN: Publish each index of the supplied native array with its original storage.
     # RU: Опубликовать каждый индекс массива с захватом исходного хранилища.

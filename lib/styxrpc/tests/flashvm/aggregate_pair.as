@@ -16,6 +16,9 @@ function onEnterFrame() {
         var bigs = port.recv();
         var initial = bigs[0];
         row.count = 29;
+        var replacedOffset = row.profile.detail.offset;
+        row.profile.detail.offset = 31;
+        row.profile.detail.values[1] = "77";
         text[0] = "edited";
         ints[0] = 91;
         bigs[0] = "17";
@@ -38,8 +41,9 @@ function onEnterFrame() {
         var closedArgument = argument.close();
         var closedResult = result.close();
         var unloaded = os.unload(module);
-        var proof = port.send(row.label + "," + row.count + "," + row.total + "," + text[0] + "," +
-            text[1] + "," + ints[0] + "," + bigs[0] + "," + initial + "," + bigs.length + "/" + preserved);
+        var proof = port.send(row.profile.label + "," + row.count + "," + row.total + "," + text[0] + "," +
+            text[1] + "," + ints[0] + "," + bigs[0] + "," + initial + "," + bigs.length + "," +
+            replacedOffset + "," + row.profile.detail.values[1] + "," + row.profile.detail.empty.length + "/" + preserved);
         var closed = port.delete();
         aggregateDone = true;
     }

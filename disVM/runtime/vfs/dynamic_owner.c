@@ -374,6 +374,22 @@ void Vfsnative_scalarcalltakefrom(void *frame)
 }
 
 
+extern int dvm_runtime_scalar_waiting(int pid);
+
+
+/* EN: Test a scoped worker's VFS wait while the dispatcher owns an armed call.
+ * RU: Проверить ожидание VFS у исполнителя, пока диспетчер владеет подготовленным вызовом. */
+void Vfsnative_scalarcallwaiting(void *frame)
+{
+    F_Vfsnative_scalarcallwaiting call;
+    dvm_sys_capture(frame, &call, sizeof(call), offsetof(F_Vfsnative_scalarcallwaiting, ret), sizeof(*call.ret));
+    DVM_RuntimeProcess *owner = (DVM_RuntimeProcess *)currun();
+    WORD waiting = owner && owner->remote_call_handoff == 1 && call.worker > 0 &&
+        call.worker <= INT_MAX && dvm_runtime_scalar_waiting((int)call.worker);
+    dvm_sys_scalar_result(&waiting, call.ret, sizeof(waiting));
+}
+
+
 /* EN: Copy the full session identity and checked PID to the dispatcher.
  * RU: Скопировать полную идентичность сессии и проверенный PID диспетчеру. */
 void Vfsnative_scalarcallkey(void *frame)

@@ -11,7 +11,7 @@ Cell.view(cell: self ref Cell): ref Table
 {
     frame := cell.payload();
     keys := refkeys(frame, 1);
-    return ref Table(adopt(frame), keys);
+    return ref Table(adopt(frame), keys, nil);
 }
 
 
@@ -26,7 +26,7 @@ extend(table: ref Table, key: ref Tablekey): ref Table
     keys := array[count+1] of ref Tablekey;
     keys[0:] = table.keys;
     keys[count] = key;
-    return ref Table(table.cell, keys);
+    return ref Table(table.cell, keys, table.projection);
 }
 
 
@@ -57,7 +57,11 @@ Table.selectbig(table: self ref Table, index: big): ref Table
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
 Table.capture(table: self ref Table): ref Cell
 {
-    return adopt(pathframe(table.cell.payload(), table.keys));
+    (selected, nil) := projectionroute(table);
+    if (selected == nil || selected.cell == nil) {
+        raise "Styxnamed projection path has no registered Cell";
+    }
+    return adopt(pathframe(selected.cell.payload(), selected.keys));
 }
 
 
@@ -92,6 +96,14 @@ tablewalk(graph: ref DataGraph, keys: array of ref Tablekey, count: int): ref Va
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
 Table.value(table: self ref Table): ref Value
 {
+    (selected, scalar) := projectionroute(table);
+    if (scalar != nil) {
+        return boxexport(scalar);
+    }
+    if (selected.projection != nil) {
+        return projectionvalue(selected);
+    }
+    table = selected;
     v := codec();
     submit(table.cell.fd, Getcell, nil);
     return tablevalue(v, readframe(table.cell.fd, Maxframe), table.keys);
@@ -154,7 +166,15 @@ writetable(table: ref Table, encoded: array of byte, source: ref Table)
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
 Table.putvalue(table: self ref Table, value: ref Value)
 {
-    writetable(table, codec()->encode(value), nil);
+    (selected, scalar) := projectionroute(table);
+    if (scalar != nil) {
+        writeexport(scalar, value);
+        return;
+    }
+    if (selected.projection != nil) {
+        raise "Styxnamed projection snapshot is read-only";
+    }
+    writetable(selected, codec()->encode(value), nil);
 }
 
 
@@ -166,6 +186,13 @@ Table.asint(table: self ref Table): int
         raise "Styxnamed Table value is not an exact int";
     }
     return int number;
+}
+
+
+# EN/RU: See styxnamed.m. / См. styxnamed.m.
+Table.asbig(table: self ref Table): big
+{
+    return valuebig(table.value());
 }
 
 
@@ -186,6 +213,10 @@ Table.asstring(table: self ref Table): string
     pick item := table.value() {
     Textual =>
         return pathname(item.bytes);
+    Nullval =>
+        if (table.projection != nil) {
+            return nil;
+        }
     }
     raise "Styxnamed Table value is not a string";
 }
@@ -195,6 +226,14 @@ Table.asstring(table: self ref Table): string
 Table.putint(table: self ref Table, value: int): int
 {
     table.putreal(real value);
+    return value;
+}
+
+
+# EN/RU: See styxnamed.m. / См. styxnamed.m.
+Table.putbig(table: self ref Table, value: big): big
+{
+    table.putvalue(bigvalue(value));
     return value;
 }
 
@@ -210,7 +249,11 @@ Table.putreal(table: self ref Table, value: real): real
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
 Table.putstring(table: self ref Table, value: string): string
 {
-    table.putvalue(codec()->text(value));
+    if (value == nil && table.projection != nil) {
+        table.putvalue(ref Value.Nullval(0));
+    } else {
+        table.putvalue(codec()->text(value));
+    }
     return value;
 }
 
@@ -219,7 +262,7 @@ Table.putstring(table: self ref Table, value: string): string
 # RU: Сравнить жетон двух живых аренд Cell в парном подключении.
 sametablecell(left, right: ref Cell): int
 {
-    if (left.fd == nil || right.fd == nil) {
+    if (left == nil || right == nil || left.fd == nil || right.fd == nil) {
         return 0;
     }
     for (i := 1; i <= Token; ++i) {
@@ -237,8 +280,10 @@ Table.puttable(table: self ref Table, value: ref Table): ref Table
     if (value == nil) {
         raise "missing Styxnamed Table assignment source";
     }
-    if (sametablecell(table.cell, value.cell)) {
-        writetable(table, nil, value);
+    (target, nil) := projectionroute(table);
+    (source, nil) := projectionroute(value);
+    if (target != nil && source != nil && sametablecell(target.cell, source.cell)) {
+        writetable(target, nil, source);
     } else {
         table.putvalue(value.value());
     }
@@ -249,5 +294,11 @@ Table.puttable(table: self ref Table, value: ref Table): ref Table
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
 Table.close(table: self ref Table)
 {
-    table.cell.close();
+    if (table.projection == nil) {
+        table.cell.close();
+    } else {
+        table.projection.closed = 1;
+        table.projection.snapshot = nil;
+        table.projection.attachments = nil;
+    }
 }

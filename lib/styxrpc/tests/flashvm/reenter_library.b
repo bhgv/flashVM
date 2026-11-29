@@ -43,5 +43,8 @@ bump(value: int): int
 # RU: Сохранить строковое значение и добавить известный префикс для проверки.
 caption(value: string): string
 {
+    if (value == "outer") {
+        return "round:" + string ask(5);
+    }
     return "inner:" + value;
 }

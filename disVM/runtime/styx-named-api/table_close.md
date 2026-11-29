@@ -13,3 +13,5 @@ Requires the loaded Styxnamed module. Use the hosted Limbo compiler for the sele
 ```limbo
 cell.close();
 ```
+
+For a [structured projection](project.md), closing a view invalidates all selectors derived from it and drops references to the source message. The original message still owns its handles.

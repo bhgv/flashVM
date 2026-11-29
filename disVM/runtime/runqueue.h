@@ -82,6 +82,7 @@ typedef struct DVM_RuntimeProcess
     struct DVM_ChannelRoute *remote_channels; /* Owned outbound channel route of this invocation. */
     struct DVM_ChannelRoute *inherited_channels; /* Owned, revocable channel route inherited at spawn. */
     struct DVM_Provider *remote_call_reply; /* Owned private return mailbox of the active call. */
+    int remote_call_waiting; /* Published while this scoped worker waits in native VFS. */
     int remote_call_handoff; /* 1 transfers on spawn, 2 waits for worker cancellation activation. */
     int remote_call_cancel_delivered;     /* The owner has raised cancellation for this call. */
     struct DVM_Cancel *remote_call_cancel; /* Owned cancellation source of the active remote call. */

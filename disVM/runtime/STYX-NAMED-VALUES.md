@@ -85,3 +85,5 @@ Use the attached `Cell` to access that slot. Pass the message to
 retained lease after its last use.
 [Exact path mapping](../../lib/styxrpc/tests/flashvm/named-field_compound.b) ·
 [Wire format](../../lib/styxrpc/reference/named_channel.md#structured-graph-with-live-slots)
+
+[View a structured message as a Table](styx-named-api/project.md)

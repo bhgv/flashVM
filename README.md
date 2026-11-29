@@ -10,7 +10,7 @@
 
 Development version: **0.1840**. [Русская версия](README.ru.md).
 
-[v0.1842](flashVM/doc/ROADMAP.md) adds live Limbo ADT and Array projections, mixed graphs over typed StyxRPC channels, and same-session calls from reverse file callbacks.
+[v0.1843](flashVM/doc/ROADMAP.md) adds live nested Limbo ADTs and arrays, exact typed Table access to mixed messages, and reentry into a waiting scoped export.
 
 [v0.1829](flashVM/doc/AS_CHANNEL_OPTIONS.md) uses `send()` and `recv()` with the optional `channel.NOWAIT` flag.
 

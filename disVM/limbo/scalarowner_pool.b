@@ -27,16 +27,32 @@ Callworker: adt {
     jobs: chan of (int, ref Calljob);
 };
 
-Callpool: type chan of list of ref Callworker;
+LiveOverlap: con 8; # Maximum additional scoped workers for one live module.
 
 
-# EN: Return a pool shared by dispatchers of the same loaded instance.
-# RU: Вернуть пул диспетчеров одного загруженного экземпляра.
-new_call_pool(): Callpool
+# EN: Keep the primary owners and a bounded set of extra execution permits.
+# RU: Хранить основных исполнителей и ограниченный набор разрешений для дополнительных.
+Callpooldata: adt {
+    workers: chan of list of ref Callworker; # Caller-indexed persistent exec workers.
+    extra: chan of int; # Nil outside live images or eight reusable permits.
+};
+Callpool: type ref Callpooldata;
+
+
+# EN: Return the owner pool, allowing bounded overlap for a live image.
+# RU: Вернуть пул исполнителей с ограниченным перекрытием вызовов живого образа.
+new_call_pool(live: int): Callpool
 {
-    pool := chan[1] of list of ref Callworker;
-    pool <-= nil;
-    return pool;
+    workers := chan[1] of list of ref Callworker;
+    workers <-= nil;
+    extra: chan of int;
+    if (live) {
+        extra = chan[LiveOverlap] of int;
+        for (i := 0; i < LiveOverlap; ++i) {
+            extra <-= 1;
+        }
+    }
+    return ref Callpooldata(workers, extra);
 }
 
 
@@ -54,7 +70,7 @@ same_call_key(left, right: Callkey): int
 # RU: Найти или добавить запись клиента под владением канала пула.
 find_call_worker(pool: Callpool, key: Callkey): ref Callworker
 {
-    workers := <-pool;
+    workers := <-pool.workers;
     worker: ref Callworker;
     for (remaining := workers; remaining != nil; remaining = tl remaining) {
         current := hd remaining;
@@ -69,8 +85,56 @@ find_call_worker(pool: Callpool, key: Callkey): ref Callworker
         worker.gate <-= 1;
         workers = worker :: workers;
     }
-    pool <-= workers;
+    pool.workers <-= workers;
     return worker;
+}
+
+
+# EN: Run one nested call with its own exact private reply, then return the permit.
+# RU: Выполнить вложенный вызов с отдельным точным ответом и вернуть разрешение.
+overlap_call(routes: Vfsnative, job: ref Calljob, extra: chan of int)
+{
+    {
+        invoke_call_job(routes, job);
+    } exception {
+        "*" =>
+            ;
+    }
+    extra <-= 1;
+}
+
+
+# EN: Keep the primary PID when it is done, or dispatch around its blocked VFS wait.
+# RU: Переиспользовать основной PID после ответа или обойти его ожидание VFS.
+finish_or_overlap(sys: Sys, routes: Vfsnative, pool: Callpool,
+    worker: ref Callworker, job: ref Calljob): int
+{
+    if (pool.extra == nil) {
+        return <-worker.completed;
+    }
+    for (;;) {
+        alt {
+        reusable := <-worker.completed =>
+            return reusable;
+        * =>
+            if (routes->scalarcallwaiting(worker.pid)) {
+                alt {
+                <-pool.extra =>
+                    {
+                        spawn overlap_call(routes, job, pool.extra);
+                    } exception {
+                        "*" =>
+                            pool.extra <-= 1;
+                            routes->scalarcallabort();
+                    }
+                * =>
+                    routes->scalarcallabort();
+                }
+                return -1;
+            }
+            sys->sleep(1);
+        }
+    }
 }
 
 
@@ -83,8 +147,13 @@ submit_call(routes: Vfsnative, pool: Callpool, job: ref Calljob)
     <-worker.gate;
     {
         if (worker.pending) {
+            reusable := finish_or_overlap(sys, routes, pool, worker, job);
+            if (reusable < 0) {
+                worker.gate <-= 1;
+                return;
+            }
             worker.pending = 0;
-            if (<-worker.completed == 0) {
+            if (!reusable) {
                 worker.pid = 0;
             }
         }
@@ -181,10 +250,15 @@ call_worker(sys: Sys, routes: Vfsnative, jobs: chan of (int, ref Calljob), compl
 # RU: Остановить исполнителей после закрытия всех приёмников экспортов.
 close_call_pool(pool: Callpool)
 {
-    for (remaining := <-pool; remaining != nil; remaining = tl remaining) {
+    for (remaining := <-pool.workers; remaining != nil; remaining = tl remaining) {
         worker := hd remaining;
         if (worker.pid != 0 && (!worker.pending || <-worker.completed != 0)) {
             worker.jobs <-= (0, nil);
+        }
+    }
+    if (pool.extra != nil) {
+        for (i := 0; i < LiveOverlap; ++i) {
+            <-pool.extra;
         }
     }
 }

@@ -159,8 +159,7 @@ Workflow details / RU+EN policy: [doc/DOCUMENTATION_GUIDELINES.md](doc/DOCUMENTA
   test-only store/key password android), saved separately with deliverables.
   Reuse it rather than generating a replacement. It is not a production identity.
 
-- User instruction on 2026-10-19 supersedes direct-master and publication rules:
-  do not commit on master and do not push. Prepare commits on a local work branch
-  only to produce downloadable format-patch files. Deliver each patch with raw
-  Termux pull/am/author+committer verification/push commands; the user applies
-  and publishes the changes from Android.
+- Prepare commits on a local work branch and retain a verified format-patch.
+  Follow the [standing repository-wide publication authorization](../AGENTS.md#standing-publication-authorization-2026-10-25)
+  for direct fast-forward publication to `bhgv/flashVM master`. Verify the
+  destination ref, expected parent, author and tested tree before publication.

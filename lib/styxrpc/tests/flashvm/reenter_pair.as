@@ -17,12 +17,13 @@ function onEnterFrame() {
         reenterWrite = 0;
         reenterText = "";
         var response = reenterModule.ask(5);
+        var nested = reenterModule.caption("outer");
         var later = reenterModule.bump(100);
         var retired = vfs.rmnode("/roundtrip/answer");
         var retiredReport = vfs.rmnode("/roundtrip/report");
         var unloaded = os.unload(reenterModule);
-        var proof = response + "/" + later + "/" + reenterCount + "/" + reenterText + "/" + reenterWrite;
-        if (!proof.indexOf("4216/101/1/inner:probe/34")) {
+        var proof = response + "/" + later + "/" + reenterCount + "/" + reenterText + "/" + reenterWrite + "/" + nested;
+        if (!proof.indexOf("4216/101/1/inner:probe/34/round:4216")) {
             var done = vfs.mkdir("/reenter-done");
         }
     }

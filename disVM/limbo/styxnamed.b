@@ -216,7 +216,7 @@ Cell.get(cell: self ref Cell): array of byte
 Cell.set(cell: self ref Cell, value: array of byte)
 {
     if (len cell.frame > Token+1) {
-        writetable(ref Table(cell, refkeys(cell.frame, 1)), value, nil);
+        writetable(ref Table(cell, refkeys(cell.frame, 1), nil), value, nil);
     } else {
         submit(cell.fd, Setcell, value);
     }
@@ -493,3 +493,4 @@ include "styxnamed_cell_path.b";
 include "styxnamed_path_wire.b";
 include "styxnamed_table.b";
 include "styxnamed_structured.b";
+include "styxnamed_projection.b";

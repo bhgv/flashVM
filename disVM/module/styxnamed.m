@@ -84,10 +84,18 @@ Styxnamed: module
         index: big; # Numeric key when applicable.
     };
 
+    Projection: adt
+    {
+        snapshot: ref Styxvalue->Value; # Borrowed copied data including its object links.
+        attachments: array of ref Attachment; # Borrowed live leaves.
+        closed: int; # Set by close on any member of this family.
+    };
+
     Table: adt
     {
         cell: ref Cell; # Independent lease shared by this family of views.
         keys: array of ref Tablekey; # Immutable route from the sampled root.
+        projection: ref Projection; # Optional structured message and lifetime flag.
 
         # EN: Extend by a counted string key.
         # RU: Добавить строковый ключ.
@@ -117,6 +125,10 @@ Styxnamed: module
         # RU: Прочитать точный Int32.
         asint: fn(table: self ref Table): int;
 
+        # EN: Read a signed big without binary64 precision loss.
+        # RU: Прочитать знаковый big без потери точности binary64.
+        asbig: fn(table: self ref Table): big;
+
         # EN: Read one binary64 Number.
         # RU: Прочитать одно число binary64.
         asreal: fn(table: self ref Table): real;
@@ -128,6 +140,10 @@ Styxnamed: module
         # EN: Write an Int32 and return it.
         # RU: Записать Int32 и вернуть его.
         putint: fn(table: self ref Table, value: int): int;
+
+        # EN: Write a signed big and return it.
+        # RU: Записать знаковый big и вернуть его.
+        putbig: fn(table: self ref Table, value: big): big;
 
         # EN: Write a binary64 Number and return it.
         # RU: Записать binary64 и вернуть его.
@@ -191,6 +207,10 @@ Styxnamed: module
         # RU: Освободить эту аренду, сохраняя действительность остальных.
         close: fn(cell: self ref Cell);
     };
+
+    # EN: Expose a structured message as a Table with typed live leaves.
+    # RU: Представить структурированное сообщение как Table с живыми скалярами.
+    project: fn(message: ref Message): ref Table;
 
     # EN: Encode a typed message without posting it to a named rendezvous.
     # RU: Закодировать сообщение без отправки в именованный канал.

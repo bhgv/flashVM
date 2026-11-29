@@ -8,11 +8,24 @@ include "styxfield.m";
 
 Test: module { init: fn(); };
 
+Details: adt
+{
+    offset: int; # Scalar of the current referenced descendant.
+    values: array of big; # Initial native buffer retained by the projection.
+    empty: array of string; # A nil native array still has an Array shape.
+};
+
+Profile: adt
+{
+    label: string; # An inline ADT field accessed through the same root.
+    detail: ref Details; # A checked live reference edge.
+};
+
 Model: adt
 {
     count: int; # Read and written by both VMs.
     total: big; # Checked outside the exact range of binary64 integers.
-    label: string; # UTF-8 text from the actual native field.
+    profile: Profile; # Inline and referenced descendants with a scalar array.
 };
 
 sys: Sys; # Paired runtime and SWF upload.
@@ -54,6 +67,46 @@ rollback(values: array of string): int
 }
 
 
+# EN: Retain a shared Number/decimal slot across views without losing 64-bit precision.
+# RU: Удержать общий числовой или десятичный слот в представлениях с точностью 64 бит.
+checkshared()
+{
+    v := load Styxvalue Styxvalue->PATH;
+    DataGraph, Node, Value, Slot: import v;
+    Attachment, Cell, Table, Tablekey, Message: import named;
+    if (v == nil) {
+        raise "missing aggregate value codec";
+    }
+    v->init();
+    payload := v->build(ref DataGraph(ref Value.Link(0), array[] of {
+        ref Node(Styxvalue->Arraykind, big 1, nil, array[] of {
+            Slot(big 0, v->text("-9223372036854775808"))
+        })
+    }));
+    original := named->sharevalue(payload);
+    seed := v->build(ref DataGraph(ref Value.Link(0), array[] of {
+        ref Node(Styxvalue->Arraykind, big 1, nil, array[] of {
+            Slot(big 0, ref Value.Undefinedval(0))
+        })
+    }));
+    attachments := array[1] of ref Attachment;
+    attachments[0] = ref Attachment.Shared(
+        array[] of {ref Tablekey(Styxnamed->NumericKey, nil, big 0)}, original);
+    view := named->project(ref Message.Structure(seed, attachments));
+    if (big view[0][0] != big -9223372036854775808) {
+        raise "shared projection lost the minimum big";
+    }
+    view[0][0] = big 9223372036854775807;
+    view.close();
+    readback := named->project(ref Message.Shared(original));
+    if (big readback[0] != big 9223372036854775807) {
+        raise "shared projection lost the maximum big or closed the original";
+    }
+    readback.close();
+    original.close();
+}
+
+
 # EN: Offer the compiled record and the complete native array; verify the original owners and withdrawal.
 # RU: Предложить скомпилированную запись и полный массив; проверить владельцев и снятие.
 init()
@@ -66,10 +119,26 @@ init()
     }
     fields->init();
     named->init();
-    owner := ref Model(17, big 9007199254740992, "source");
+    checkshared();
+    captured := array[] of {big 41, big 9007199254741000};
+    old := ref Details(10, captured, nil);
+    owner := ref Model(17, big 9007199254740992, Profile("source", old));
     original := array[] of {"first", "last"};
     if (!rollback(original)) {
         raise "aggregate publication did not roll back after a collision";
+    }
+    rejected := 0;
+    excessive := ref Details(9, array[64] of big, nil);
+    {
+        overflow := fields->publishrecord(Base+"overflow", 1, excessive);
+        overflow.close();
+    } exception {
+        "*" =>
+            rejected = 1;
+    }
+    (exists, nil) := sys->stat(Base+"overflow-offset");
+    if (!rejected || exists == 0) {
+        raise "oversized record left a partial publication";
     }
     record := fields->publishrecord(Base+"model", 1, source(owner));
     strings := fields->publishstrings(Base+"text", 1, original);
@@ -77,7 +146,9 @@ init()
     ints := fields->publishints(Base+"ints", 1, values);
     wide := array[] of {big -9223372036854775808};
     bigs := fields->publishbigs(Base+"bigs", 1, wide);
-    owner.label = "updated";
+    owner.profile.label = "updated";
+    replacement := array[] of {big 7, big 8};
+    owner.profile.detail = ref Details(23, replacement, nil);
     start("aggregate.swf");
     port := named->open("/aggregate-rpc");
     port.sendvalue(record.message);
@@ -88,12 +159,13 @@ init()
     if (len proof < 2 || int proof[0] != Styxnamed->Text) {
         raise "missing aggregate proof";
     }
-    expected := "updated,29,9007199254740993,edited,native,91,17,-9223372036854775808,1" +
+    expected := "updated,29,9007199254740993,edited,native,91,17,-9223372036854775808,1,23,77,0" +
         "/shared/9007199254740993/native/Title/Count/6/cycled";
     if (string proof[1:] != expected ||
         selected != 1 || owner.count != 29 || owner.total != big 9007199254740993 ||
         original[0] != "edited" || original[1] != "native" ||
-        values[0] != 91 || wide[0] != big 17) {
+        values[0] != 91 || wide[0] != big 17 || old.offset != 10 ||
+        owner.profile.detail.offset != 31 || old.values[1] != big 77 || replacement[1] != big 8) {
         raise sys->sprint("aggregate proof or exact owner inconsistent: %s", string proof[1:]);
     }
     record.close();
@@ -101,7 +173,7 @@ init()
     ints.close();
     bigs.close();
     port.close();
-    (absent, nil) := sys->stat(Base+"model-label");
+    (absent, nil) := sys->stat(Base+"model-profile.detail.values.1");
     if (absent == 0) {
         raise "aggregate close left a live field";
     }

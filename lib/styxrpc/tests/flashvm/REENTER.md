@@ -7,6 +7,6 @@
 3. The [ActionScript callback](reenter_callback.as) calls the same loaded proxy's independent `bump: fn(int): int` and `caption: fn(string): string` exports. It returns the scalar and the string length as the file's two bytes. The original call stays pending. The write callback takes byte 33 and confirms that the same nested scalar export returns 34.
 4. Limbo returns 4216 using both bytes. ActionScript checks the result, calls the proxy again, removes the reverse node, unloads the proxy and creates a completion marker. Limbo prints `PASS native reenter RPC paired VMs` after the marker appears.
 
-The work in each independent export can finish while the original export is waiting. Invoking the same serialized export recursively can leave the two calls waiting for each other. Serialize operations on the same open callback fid and keep both the reverse node and the loaded proxy alive until the outer call finishes.
+The script then calls `caption("outer")`. It enters the same read callback again, which calls `caption("probe")` on the same loaded proxy. The first `caption` is waiting in descriptor I/O, so DisVM assigns the second to a temporary worker. The outer call returns `round:4216`. Each invocation owns its reply and cancellation scope. The legacy narrow scalar grammar still serializes a given export. Serialize operations on the same open callback fid and keep both the reverse node and the loaded proxy alive until the outer call finishes.
 
 Run `ctest --test-dir <build> -R 'styxrpc-native-reenter' --output-on-failure` in an enabled paired StyxRPC build.

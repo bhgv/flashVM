@@ -19,7 +19,7 @@ serve_loaded(routes: Vfsnative, fields: list of string)
     reply := hd fields;
     offer := hd tl fields;
     anchor := routes->scalarloadanchor(implementation);
-    pool := new_call_pool();
+    pool := new_call_pool(0);
     run_loaded(routes, routes->scalarloadedslot(anchor, name, offer), request, reply, pool);
     close_call_pool(pool);
 }
@@ -123,7 +123,7 @@ serve_loaded_set(routes: Vfsnative, count: int, fields: list of string, table: i
         }
         planned = (view, request, reply) :: planned;
     }
-    serve_live_views(routes, planned, count/stride, table == 2);
+    serve_live_views(routes, planned, count/stride, table == 2, 0);
 }
 
 
@@ -150,16 +150,16 @@ serve_live_loaded(sys: Sys, routes: Vfsnative, path: string)
     if (!routes->scalarliveprepare(nil)) {
         return;
     }
-    serve_live_views(routes, planned, count, 0);
+    serve_live_views(routes, planned, count, 0, 1);
 }
 
 
 # EN: Dispatch the prepared views and wait for every exact inbox to retire.
 # RU: Запустить подготовленные представления и дождаться закрытия каждой очереди.
-serve_live_views(routes: Vfsnative, planned: list of (Scalarloadedview, string, string), count, listen: int)
+serve_live_views(routes: Vfsnative, planned: list of (Scalarloadedview, string, string), count, listen, live: int)
 {
     done := chan of int;
-    pool := new_call_pool();
+    pool := new_call_pool(live);
     for (pending := planned; pending != nil; pending = tl pending) {
         (view, request, reply) := hd pending;
         spawn serve_loaded_view(routes, view, request, reply, pool, done);

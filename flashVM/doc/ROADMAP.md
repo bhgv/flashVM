@@ -1,5 +1,33 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1843 — nested projections and scoped reentry
+
+Hosted Limbo derives live paths for inline and ref ADTs and native scalar
+arrays inside records. Both VMs use the existing structured named format.
+Limbo can open an unpacked message as a Table and use members and indices
+for exact live reads and writes, including signed `big`. A reverse file
+callback can re-enter the same scoped export while the original worker
+waits on native VFS. Each overlapping call owns an independent reply.
+
+Open work includes recursive and variant types in direct RPC signatures,
+arrays of composite records in live projections, buffered generic-cell
+lease handoff and same-export reentry for the serialized scalar profile.
+
+Хостовый Limbo выводит живые пути для встроенных и ссылочных ADT и
+нативных массивов скаляров внутри записей. Обе VM используют действующий
+структурированный именованный формат. Limbo может открыть разобранное
+сообщение как Table и обращаться через поля и индексы к исходным
+значениям, включая точный знаковый `big`. Встречный файловый колбэк
+может снова вызвать тот же контекстный экспорт, пока его основной
+исполнитель ждёт нативную операцию VFS. У каждого вызова свой ответ.
+
+Остаются рекурсивные и вариантные типы прямо в сигнатурах RPC, живые
+массивы составных записей, передача аренды произвольной ячейки через
+типизированный буфер и повторный вход в тот же сериализованный
+скалярный экспорт.
+
+[Publication](../../disVM/runtime/STYX-NATIVE-GROUPS.md) · [Проекции Table](../../disVM/runtime/styx-named-api/project.ru.md) · [Вложенные вызовы](../../lib/styxrpc/tests/flashvm/REENTER.ru.md)
+
 ## v0.1842 — native projections and reentrant StyxRPC
 
 Hosted Limbo derives all field accessors for a flat native ADT. It can
