@@ -15,3 +15,5 @@ The write may block and reject invalid data or paths. Confirmed conflicts permit
 ```limbo
 cell.backup = cell.items;
 ```
+
+An edit in a local [newtable](newtable.md) follows these same copy and alias rules, with no Styx read or revision exchange.

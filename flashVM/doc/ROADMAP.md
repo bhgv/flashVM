@@ -1,5 +1,32 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1844 — Table graphs and live record arrays
+
+`publishrecords` publishes one native array of refs. Repeated rows share
+one hybrid Table and nil rows stay null. Limbo resolves structured live
+attachments by own slot identity, including when an alias or cycle reaches
+the slot. Both languages can build independent hybrid Tables. A direct RPC
+with byte-array parameters and results can carry a Table with a recursive
+`pick` mapping and true graph cycles by value.
+
+Open are recursive and tagged native layouts directly in RPC signatures,
+record arrays inside other records, automatic buffered generic-cell lease
+handoff and same-export reentry for the serialized scalar profile.
+
+`publishrecords` публикует нативный массив ссылок. Повторяющиеся записи
+разделяют один гибридный Table, элементы nil становятся null. Limbo
+разрешает живое вложение по собственному слоту узла графа даже через
+алиас или цикл. Обе стороны могут строить независимые гибридные Table.
+Прямой RPC с байтовым аргументом и результатом передаёт по значению
+Table с отображением нативного `pick` и циклическими ссылками.
+
+Остаются нативные рекурсивные и вариантные типы прямо в сигнатурах RPC,
+массивы записей внутри других записей, автоматическая передача аренды
+произвольной ячейки через типизированный буфер и повторный вход в тот же
+сериализованный скалярный экспорт.
+
+[Record array publication](../../disVM/runtime/styx-field-api/publishrecords.md) · [Локальные Table](../../disVM/runtime/styx-named-api/newtable.ru.md) · [Парный тест](../../lib/styxrpc/tests/flashvm/AGGREGATE.ru.md)
+
 ## v0.1843 — nested projections and scoped reentry
 
 Hosted Limbo derives live paths for inline and ref ADTs and native scalar

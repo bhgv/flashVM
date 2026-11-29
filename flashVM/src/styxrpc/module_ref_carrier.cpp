@@ -62,6 +62,84 @@ struct EncodedFrame
 };
 
 
+/* [GC:] EN: Copy one validated bounded frame into a dense AS byte Array.
+ * RU: Скопировать один проверенный кадр в плотный байтовый Array языка AS. */
+FVM_Result array_from_frame(FVM_Context *context, const EncodedFrame &frame, FVM_Value *out)
+{
+    FVM_ExecutionRoots roots(context, frame.size);
+    for (size_t i = 0; i < frame.size; ++i)
+    {
+        fvm_value_number(&roots.values[i], frame.bytes[i]);
+    }
+    return fvm_exec_literal_array(context, static_cast<unsigned>(frame.size), roots.values.begin(), out);
+}
+
+
+/* [GC:] EN: Make one independent hybrid Table whose named and numeric keys remain distinct.
+ * RU: Создать независимый гибридный Table с разными пространствами имён и индексов. */
+FVM_Result new_table(FVM_Context *context, FVM_Object *, unsigned argc, const FVM_Value *,
+    FVM_Value *out, void *)
+{
+    if (argc)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_Object *object;
+    FVM_Result status = fvm_object_create(context, &object);
+    if (status == FVM_OK)
+    {
+        fvm_value_undefined(out);
+        out->type = FVM_VALUE_OBJECT;
+        out->object = object;
+    }
+    return status;
+}
+
+
+/* [GC:] EN: Pack one copied value, resolving live members while sampling the graph.
+ * RU: Упаковать значение по копии, прочитав живые члены при создании снимка. */
+FVM_Result pack_value(FVM_Context *context, FVM_Object *, unsigned argc, const FVM_Value *args,
+    FVM_Value *out, void *state)
+{
+    if (argc != 1 || fvm_is_variable_ref(args))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    EncodedFrame frame;
+    const FVM_NamedRoute binding = route(static_cast<FVM_StyxRpcMovies *>(state));
+    FVM_Result status = fvm_named_encode(context, binding, args, &frame.bytes, &frame.size);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    if (frame.size > STYXRPC_NAMED_CARRIER_MAX || !styxrpc_cell_value(frame.bytes, frame.size))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    return array_from_frame(context, frame, out);
+}
+
+
+/* [GC:] EN: Unpack one dense byte Array into a new independently owned value graph.
+ * RU: Разобрать плотный Array байтов в новый граф значения с независимым владением. */
+FVM_Result unpack_value(FVM_Context *context, FVM_Object *, unsigned argc, const FVM_Value *args,
+    FVM_Value *out, void *state)
+{
+    if (argc != 1)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    unsigned char bytes[STYXRPC_NAMED_CARRIER_MAX];
+    size_t size;
+    FVM_Result status = fvm_styxrpc_bytes(context, args, bytes, sizeof(bytes), &size);
+    if (status != FVM_OK || !styxrpc_cell_value(bytes, size))
+    {
+        return status == FVM_OK ? FVM_INVALID_ARGUMENT : status;
+    }
+    return fvm_named_decode(context, route(static_cast<FVM_StyxRpcMovies *>(state)), bytes, size, out);
+}
+
+
 /* EN: Check the required value and optional NOWAIT/COPY bit flags.
  * RU: Проверить обязательное значение и необязательные биты NOWAIT/COPY. */
 int send_flags(unsigned argc, const FVM_Value *args)
@@ -110,13 +188,9 @@ FVM_Result send(FVM_Context *context, FVM_Object *self, unsigned argc, const FVM
     {
         return FVM_INVALID_ARGUMENT;
     }
-    FVM_ExecutionRoots roots(context, frame.size + 2);
-    for (size_t i = 0; i < frame.size; ++i)
-    {
-        fvm_value_number(&roots.values[i], frame.bytes[i]);
-    }
-    FVM_Value *packet = &roots.values[frame.size];
-    status = fvm_exec_literal_array(context, static_cast<unsigned>(frame.size), roots.values.begin(), packet);
+    FVM_ExecutionRoots roots(context, 2);
+    FVM_Value *packet = roots.values.begin();
+    status = array_from_frame(context, frame, packet);
     if (status == FVM_OK)
     {
         fvm_value_number(packet + 1, flags & FVM_CHANNEL_NOWAIT);
@@ -191,6 +265,20 @@ extern "C" FVM_Result fvm_styxrpc_module_ref_carrier(FVM_Context *context, FVM_O
         fvm_value_undefined(out);
         out->type = FVM_VALUE_OBJECT;
         out->object = object;
+    }
+    return status;
+}
+
+
+/* [GC:] EN/RU: See session_methods.h. / См. session_methods.h. */
+extern "C" FVM_Result fvm_styxrpc_value_members(FVM_Context *context, FVM_Object *object, FVM_StyxRpcMovies *movies)
+{
+    static const char *const names[] = {"newTable", "packValue", "unpackValue"};
+    static const FVM_NativeFunction methods[] = {new_table, pack_value, unpack_value};
+    FVM_Result status = FVM_OK;
+    for (size_t i = 0; status == FVM_OK && i < sizeof methods / sizeof methods[0]; ++i)
+    {
+        status = fvm_object_define_method_rooted(context, object, names[i], methods[i], movies, NULL);
     }
     return status;
 }

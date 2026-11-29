@@ -179,6 +179,10 @@ FVM_Result fvm_styxrpc_os_install(FVM_StyxRpcMovies *movies)
     {
         status = fvm_object_define_method_rooted(context, vfs.object, names[i], methods[i], movies, NULL);
     }
+    if (status == FVM_OK)
+    {
+        status = fvm_styxrpc_value_members(context, vfs.object, movies);
+    }
     if (status == FVM_OK && movies->named)
     {
         status = fvm_object_define_method_rooted(context, vfs.object, "chan",

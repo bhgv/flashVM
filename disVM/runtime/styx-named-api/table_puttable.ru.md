@@ -15,3 +15,5 @@ puttable: fn(table: self ref Table, value: ref Table): ref Table;
 ```limbo
 cell.backup = cell.items;
 ```
+
+Для локального [newtable](newtable.ru.md) действуют те же правила копирования и общих ссылок. Чтения Styx и обмена ревизиями нет.

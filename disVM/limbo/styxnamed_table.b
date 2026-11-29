@@ -127,35 +127,55 @@ tablevalue(v: Styxvalue, frame: array of byte, keys: array of ref Tablekey): ref
 }
 
 
-# EN: Commit a table edit after sampling its root. source, if present, borrows
-# a path on the same lease and can make another edge to an existing node.
-# RU: Записать правку после чтения корня. При наличии source заимствует путь
-# той же аренды и может добавить ребро к существующему узлу.
+# EN: Stage one mutation on an independent graph. A same-graph source can form an alias or cycle.
+# RU: Подготовить правку на отдельном графе. Источник в том же графе может создать алиас или цикл.
+editgraph(v: Styxvalue, frame: array of byte, table: ref Table, encoded: array of byte,
+    source: ref Table): ref Value
+{
+    count := len table.keys;
+    graph := pathgraph(v, frame);
+    next: ref Value;
+    if (source == nil) {
+        next = pathvalue(v, graph, encoded);
+    } else {
+        next = tablewalk(graph, source.keys, len source.keys);
+    }
+    if (!count) {
+        graph.root = next;
+    } else {
+        node := pathnode(graph, tablewalk(graph, table.keys, count-1));
+        key := table.keys[count-1];
+        writeslot(node, key.name, tableindex(node, key), next);
+    }
+    return v->build(graph);
+}
+
+
+# EN: Commit to the local graph or use the shared cell's revision to publish an edit.
+# RU: Сохранить локальную правку или записать её в общую ячейку с проверкой ревизии.
 writetable(table: ref Table, encoded: array of byte, source: ref Table)
 {
     v := codec();
-    count := len table.keys;
-    if (!count && source == nil) {
+    if (table.projection != nil) {
+        if (!table.projection.local) {
+            raise "Styxnamed projection snapshot is read-only";
+        }
+        if (!len table.keys && source == nil) {
+            table.projection.snapshot = v->decode(encoded);
+        } else {
+            graph := editgraph(v, v->encode(table.projection.snapshot), table, encoded, source);
+            table.projection.snapshot = graph;
+        }
+        return;
+    }
+    if (!len table.keys && source == nil) {
         submit(table.cell.fd, Setcell, encoded);
         return;
     }
     for (attempt := 0; attempt < Pathattempts; ++attempt) {
         (revision, root) := sampleroot(table.cell);
-        graph := pathgraph(v, root);
-        next: ref Value;
-        if (source == nil) {
-            next = pathvalue(v, graph, encoded);
-        } else {
-            next = tablewalk(graph, source.keys, len source.keys);
-        }
-        if (!count) {
-            graph.root = next;
-        } else {
-            node := pathnode(graph, tablewalk(graph, table.keys, count-1));
-            key := table.keys[count-1];
-            writeslot(node, key.name, tableindex(node, key), next);
-        }
-        if (commitroot(table.cell, revision, v->encode(v->build(graph)))) {
+        graph := editgraph(v, root, table, encoded, source);
+        if (commitroot(table.cell, revision, v->encode(graph))) {
             return;
         }
     }
@@ -170,9 +190,6 @@ Table.putvalue(table: self ref Table, value: ref Value)
     if (scalar != nil) {
         writeexport(scalar, value);
         return;
-    }
-    if (selected.projection != nil) {
-        raise "Styxnamed projection snapshot is read-only";
     }
     writetable(selected, codec()->encode(value), nil);
 }
@@ -282,7 +299,9 @@ Table.puttable(table: self ref Table, value: ref Table): ref Table
     }
     (target, nil) := projectionroute(table);
     (source, nil) := projectionroute(value);
-    if (target != nil && source != nil && sametablecell(target.cell, source.cell)) {
+    if (target != nil && source != nil &&
+        (sametablecell(target.cell, source.cell) ||
+        (target.projection != nil && target.projection.local && target.projection == source.projection))) {
         writetable(target, nil, source);
     } else {
         table.putvalue(value.value());
@@ -299,6 +318,7 @@ Table.close(table: self ref Table)
     } else {
         table.projection.closed = 1;
         table.projection.snapshot = nil;
-        table.projection.attachments = nil;
+        table.projection.graph = nil;
+        table.projection.slots = nil;
     }
 }

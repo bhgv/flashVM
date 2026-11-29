@@ -11,7 +11,6 @@ Graphheader: con 16; # FVMG header byte count.
 Graphversion: con 7; # Envelope version offset.
 Graphsize: con 8; # Big-endian body length offset.
 Graphcrc: con 12; # Big-endian checksum offset.
-Crcpoly: con big 16redb88320; # Reflected IEEE CRC-32 polynomial.
 Uintword: con big 16rffffffff; # Unsigned value mask of a binary word.
 
 
@@ -37,18 +36,23 @@ word(bytes: array of byte, at: int): int
 }
 
 
-# EN: Return the IEEE CRC-32 of borrowed bytes as an unsigned word.
-# RU: Вернуть IEEE CRC-32 заимствованных байтов как беззнаковое слово.
+# EN: Fold two nibbles per byte using the reflected IEEE CRC-32 polynomial.
+# RU: Обработать две тетрады каждого байта с отражённым полиномом IEEE CRC-32.
 crc(bytes: array of byte): big
 {
-    sum := Uintword;
+    table := array[] of {
+        16r0, 16r1db71064, 16r3b6e20c8, 16r26d930ac,
+        16r76dc4190, 16r6b6b51f4, 16r4db26158, 16r5005713c,
+        -16r12477ce0, -16rff06cbc, -16r29295c18, -16r349e4c74,
+        -16r649b3d50, -16r792c2d2c, -16r5ff51d88, -16r42420de4
+    };
+    sum := -1;
     for (i := 0; i < len bytes; ++i) {
-        sum ^= big bytes[i];
-        for (bit := 0; bit < 8; ++bit) {
-            sum = (sum >> 1) ^ (-(sum & big 1) & Crcpoly);
-        }
+        sum ^= int bytes[i];
+        sum = ((sum >> 4) & 16r0fffffff) ^ table[sum & 15];
+        sum = ((sum >> 4) & 16r0fffffff) ^ table[sum & 15];
     }
-    return sum ^ Uintword;
+    return big (~sum) & Uintword;
 }
 
 

@@ -12,7 +12,7 @@ publishints(prefix: string, writable: int, items: array of int): ref Group
         for (i := 0; i < len items; ++i) {
             group.fields[i] = publishintref(prefix+"-"+string i, writable, ref items[i]);
         }
-        group.message = groupmessage(group, nil);
+        group.message = arraymessage(group);
         return group;
     } exception e {
     "*" =>
@@ -31,7 +31,7 @@ publishbigs(prefix: string, writable: int, items: array of big): ref Group
         for (i := 0; i < len items; ++i) {
             group.fields[i] = publishbigref(prefix+"-"+string i, writable, ref items[i]);
         }
-        group.message = groupmessage(group, nil);
+        group.message = arraymessage(group);
         return group;
     } exception e {
     "*" =>
@@ -50,7 +50,7 @@ publishstrings(prefix: string, writable: int, items: array of string): ref Group
         for (i := 0; i < len items; ++i) {
             group.fields[i] = publishstringref(prefix+"-"+string i, writable, ref items[i]);
         }
-        group.message = groupmessage(group, nil);
+        group.message = arraymessage(group);
         return group;
     } exception e {
     "*" =>

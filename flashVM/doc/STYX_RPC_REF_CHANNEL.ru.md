@@ -20,3 +20,5 @@ var reply = proxy.relay(carrier);
 ```
 
 На стороне Limbo кадры читаются и записываются через [Styxnamed.unpack](../../disVM/runtime/styx-named-api/unpack.ru.md) и [Styxnamed.pack](../../disVM/runtime/styx-named-api/pack.ru.md). См. [пример типизированной передачи и нативных групп](../../lib/styxrpc/tests/flashvm/AGGREGATE.ru.md).
+
+Для копии параметра или результата RPC без канала используйте [vfs.packValue](STYX_RPC_PACK_VALUE.ru.md) или [vfs.unpackValue](STYX_RPC_UNPACK_VALUE.ru.md) с `array of byte`.

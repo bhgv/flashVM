@@ -20,11 +20,15 @@ typedef struct StyxRecordPath
  * RU: Распознать проверенный вызов публикации через имя модуля. */
 static int styxrecordmethod(const Node *callee)
 {
-    return callee->op == Omdot && callee->left->ty->kind == Tmodule &&
-        callee->left->ty->decl && callee->left->ty->decl->sym &&
-        !strcmp(callee->left->ty->decl->sym->name, "Styxfield") &&
-        callee->right->op == Oname && callee->right->decl && callee->right->decl->sym &&
-        !strcmp(callee->right->decl->sym->name, "publishrecord");
+    if (callee->op != Omdot || callee->left->ty->kind != Tmodule ||
+        !callee->left->ty->decl || !callee->left->ty->decl->sym ||
+        strcmp(callee->left->ty->decl->sym->name, "Styxfield") ||
+        callee->right->op != Oname || !callee->right->decl || !callee->right->decl->sym)
+    {
+        return 0;
+    }
+    const char *name = callee->right->decl->sym->name;
+    return !strcmp(name, "publishrecords") ? 2 : !strcmp(name, "publishrecord");
 }
 
 
@@ -192,7 +196,8 @@ static Ok styxrecordargs(Node *call, int global)
 {
     Ok unchanged = {1, 1};
     Node *args = call->right;
-    if (global || !styxrecordmethod(call->left) || !args || !args->right ||
+    int method = global ? 0 : styxrecordmethod(call->left);
+    if (!method || !args || !args->right ||
         !args->right->right || args->right->right->right)
     {
         return unchanged;
@@ -204,9 +209,15 @@ static Ok styxrecordargs(Node *call, int global)
     Type *ancestors[STYX_RECORD_DEPTH];
     int count = 0;
     Ok refused = {0, 0};
-    if (owner->ty->kind != Tref || !styxrecordfields(owner->ty, ancestors, root, leaves, &count))
+    Type *row = owner->ty;
+    if (method == 2 && row->kind == Tarray)
     {
-        nerror(owner, "Styxfield.publishrecord requires a ref ADT with an acyclic tree of int, big, string or scalar arrays");
+        row = row->tof;
+    }
+    if ((method == 2 && owner->ty->kind != Tarray) || row->kind != Tref ||
+        !styxrecordfields(row, ancestors, root, leaves, &count))
+    {
+        nerror(owner, "Styxfield projection requires a ref ADT or an array of ref ADT with acyclic scalar fields");
         return refused;
     }
     Src *src = &call->src;
@@ -218,7 +229,7 @@ static Ok styxrecordargs(Node *call, int global)
     for (int i = count - 1; i >= 0; --i)
     {
         StyxRecordPath *path = leaves + i;
-        Decl *access = styxrecordaccess(src, owner->ty, path);
+        Decl *access = styxrecordaccess(src, row, path);
         if (!access)
         {
             return refused;

@@ -4,6 +4,16 @@
 
 
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
+newtable(): ref Table
+{
+    v := codec();
+    nodes := array[] of {ref Node(Styxvalue->Tablekind, big 0, nil, nil)};
+    graph := v->build(ref DataGraph(ref Value.Link(0), nodes));
+    return ref Table(nil, nil, ref Projection(graph, nil, nil, 1, 0));
+}
+
+
+# EN/RU: See styxnamed.m. / См. styxnamed.m.
 project(message: ref Message): ref Table
 {
     if (message == nil) {
@@ -11,7 +21,16 @@ project(message: ref Message): ref Table
     }
     pick item := message {
     Data =>
-        return ref Table(nil, nil, ref Projection(item.value, nil, 0));
+        v := codec();
+        pick snapshot := item.value {
+        Graph =>
+            graph := v->inspect(snapshot.bytes);
+            if (graph != nil) {
+                return ref Table(nil, nil, ref Projection(nil, graph, nil, 0, 0));
+            }
+        }
+        copy := v->decode(v->encode(item.value));
+        return ref Table(nil, nil, ref Projection(copy, nil, nil, 0, 0));
     Shared =>
         if (item.cell == nil) {
             raise "missing Styxnamed projection cell";
@@ -21,33 +40,127 @@ project(message: ref Message): ref Table
         if (item.reference == nil) {
             raise "missing Styxnamed projected export";
         }
-        slots := array[1] of ref Attachment;
-        slots[0] = ref Attachment.Modref(nil, item.reference);
-        return ref Table(nil, nil, ref Projection(nil, slots, 0));
+        slots := array[] of {Projectedslot(nil, nil, ref Attachment.Modref(nil, item.reference))};
+        return ref Table(nil, nil, ref Projection(nil, nil, slots, 0, 0));
     Structure =>
-        return ref Table(nil, nil, ref Projection(item.snapshot, item.attachments, 0));
+        v := codec();
+        pick snapshot := item.snapshot {
+        Graph =>
+            graph := v->inspect(snapshot.bytes);
+            if (graph != nil) {
+                slots := projectslots(graph, item.attachments);
+                return ref Table(nil, nil, ref Projection(nil, graph, slots, 0, 0));
+            }
+        }
+        raise "structured Styxnamed projection requires a data graph";
     }
     raise "unsupported Styxnamed projection message";
 }
 
 
-# EN: Compare exact key domains while locating a live prefix.
-# RU: Сравнить точные типы ключей при поиске живого префикса.
-projectionprefix(prefix, keys: array of ref Tablekey): int
+# EN: Compare exact numeric or named own slots, keeping the two Table key domains apart.
+# RU: Сравнить числовые и именованные слоты, сохраняя разделение ключей Table.
+sameprojectkey(node: ref Node, left, right: ref Tablekey): int
 {
-    if (len prefix > len keys) {
-        return 0;
+    if (left == nil || right == nil) {
+        return left == right;
     }
-    for (i := 0; i < len prefix; ++i) {
-        first := prefix[i];
-        second := keys[i];
-        if (first == nil || second == nil || first.kind != second.kind ||
-            (first.kind == Indexkey && first.index != second.index) ||
-            (first.kind == Namekey && first.name != second.name)) {
-            return 0;
+    first := tableindex(node, left);
+    second := tableindex(node, right);
+    return first == second && (first >= big 0 || left.name == right.name);
+}
+
+
+# EN: Require an existing undefined own slot before binding its exact live capability.
+# RU: Потребовать существующий собственный слот undefined до привязки полномочия.
+projectplaceholder(node: ref Node, key: ref Tablekey): int
+{
+    index := tableindex(node, key);
+    value: ref Value;
+    if (index >= big 0) {
+        for (i := 0; i < len node.slots; ++i) {
+            if (node.slots[i].key == index) {
+                value = node.slots[i].value;
+                break;
+            }
+        }
+    } else {
+        for (i := 0; i < len node.fields; ++i) {
+            if (node.fields[i].name == key.name) {
+                value = node.fields[i].value;
+                break;
+            }
         }
     }
-    return 1;
+    if (value != nil) {
+        pick item := value {
+        Undefinedval =>
+            return 1;
+        }
+    }
+    return 0;
+}
+
+
+# EN: Resolve each incoming path to a graph identity and reject duplicate bindings.
+# RU: Разрешить каждый входящий путь до узла графа и отклонить повторные привязки.
+projectslots(graph: ref DataGraph, attachments: array of ref Attachment): array of Projectedslot
+{
+    if (len attachments > Maxvector) {
+        raise "too many Styxnamed projection attachments";
+    }
+    slots := array[len attachments] of Projectedslot;
+    for (i := 0; i < len attachments; ++i) {
+        slot := attachments[i];
+        if (slot == nil || len slot.keys == 0 || len slot.keys > Pathkeys) {
+            raise "invalid Styxnamed projection selector";
+        }
+        for (j := 0; j < len slot.keys; ++j) {
+            key := slot.keys[j];
+            if (key == nil || (key.kind != Indexkey && key.kind != Namekey)) {
+                raise "invalid Styxnamed projection key";
+            }
+        }
+        node := pathnode(graph, tablewalk(graph, slot.keys, len slot.keys-1));
+        key := slot.keys[len slot.keys-1];
+        if (!projectplaceholder(node, key)) {
+            raise "Styxnamed projected attachment has no placeholder";
+        }
+        for (j = 0; j < i; ++j) {
+            existing := slots[j];
+            if (existing.node == node && sameprojectkey(node, existing.key, key)) {
+                raise "duplicate Styxnamed projected slot";
+            }
+        }
+        slots[i] = Projectedslot(node, ref Tablekey(key.kind, key.name, key.index), slot);
+    }
+    return slots;
+}
+
+
+# EN: Walk only the requested path. An alias or cycle reaches the same slot identity.
+# RU: Пройти только запрошенный путь. Алиас или цикл приводит к тому же слоту.
+projectslot(shape: ref Projection, keys: array of ref Tablekey): (ref Attachment, int)
+{
+    if (!len shape.slots) {
+        return (nil, 0);
+    }
+    if (shape.graph == nil) {
+        return (shape.slots[0].attachment, 0);
+    }
+    value := shape.graph.root;
+    for (i := 0; i < len keys; ++i) {
+        node := pathnode(shape.graph, value);
+        key := keys[i];
+        for (j := 0; j < len shape.slots; ++j) {
+            slot := shape.slots[j];
+            if (slot.node == node && sameprojectkey(node, slot.key, key)) {
+                return (slot.attachment, i+1);
+            }
+        }
+        value = readslot(node, key.name, tableindex(node, key));
+    }
+    return (nil, 0);
 }
 
 
@@ -78,15 +191,7 @@ projectionroute(table: ref Table): (ref Table, ref Styxmodref->Cell)
     if (shape.closed) {
         raise "closed Styxnamed projection";
     }
-    found: ref Attachment;
-    length := -1;
-    for (i := 0; i < len shape.attachments; ++i) {
-        slot := shape.attachments[i];
-        if (slot != nil && len slot.keys > length && projectionprefix(slot.keys, table.keys)) {
-            found = slot;
-            length = len slot.keys;
-        }
-    }
+    (found, length) := projectslot(shape, table.keys);
     if (found == nil) {
         return (table, nil);
     }
@@ -110,9 +215,17 @@ projectionroute(table: ref Table): (ref Table, ref Styxmodref->Cell)
 # RU: Прочитать скопированное поддерево проекции или его переносимый скаляр.
 projectionvalue(table: ref Table): ref Value
 {
-    value := table.projection.snapshot;
     v := codec();
-    return tablevalue(v, v->encode(value), table.keys);
+    graph := table.projection.graph;
+    if (graph != nil) {
+        selected := tablewalk(graph, table.keys, len table.keys);
+        pick item := selected {
+        Link =>
+            return v->build(ref DataGraph(selected, graph.nodes));
+        }
+        return v->decode(v->encode(selected));
+    }
+    return tablevalue(v, v->encode(table.projection.snapshot), table.keys);
 }
 
 

@@ -2,8 +2,6 @@
 // EN: Update complete projections, then carry a mixed nested graph through typed RPC.
 // RU: Изменить целые проекции, затем передать вложенный граф через типизированный RPC.
 
-Packet: adt { title: string; data: array of string; };
-
 
 // EN: Write ordinary-looking members while the original values stay in Limbo.
 // RU: Записать обычные члены, исходные значения которых хранятся в Limbo.
@@ -27,23 +25,29 @@ function onEnterFrame() {
         var closedFile = moduleFile.close();
         var argument = vfs.localChannel("a[y]", 1);
         var sender = vfs.refChannel(argument);
-        var graph = Packet("roundtrip", [ref row.total, ref text[1]]);
+        var graph = vfs.newTable();
+        graph.title = "roundtrip";
+        graph.data = [ref row.total, ref text[1]];
+        graph[2] = 19;
+        graph["2"] = "named";
         graph.loop = graph;
         var sent = sender.send(graph, channel.NOWAIT);
         var result = module.turn(argument);
         var refs = vfs.refChannel(result);
         var echo = refs.recv();
-        var cycle = refs.recv();
         echo.loop.title = "shared";
-        cycle.next.next.label = "cycled";
-        var preserved = echo.title + "/" + echo.data[0] + "/" + echo.data[1] + "/" +
-            cycle.tag + "/" + cycle.next.tag + "/" + cycle.next.count + "/" + cycle.label;
+        var preserved = echo.title + "/" + echo.data[0] + "/" + echo.data[1];
         var closedArgument = argument.close();
         var closedResult = result.close();
+        var byValue = _root.exerciseValueCall(module);
         var unloaded = os.unload(module);
         var proof = port.send(row.profile.label + "," + row.count + "," + row.total + "," + text[0] + "," +
             text[1] + "," + ints[0] + "," + bigs[0] + "," + initial + "," + bigs.length + "," +
-            replacedOffset + "," + row.profile.detail.values[1] + "," + row.profile.detail.empty.length + "/" + preserved);
+            replacedOffset + "," + row.profile.detail.values[1] + "," + row.profile.detail.empty.length + "/" +
+            preserved + "/" + byValue);
+        var grid = port.recv();
+        var board = _root.exerciseRecordGrid(grid);
+        var boardProof = port.send(board);
         var closed = port.delete();
         aggregateDone = true;
     }

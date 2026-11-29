@@ -171,3 +171,5 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_table_get_index` | function | [include/flashvm/table.h:30](../include/flashvm/table.h#L30) |
 | `fvm_table_set_index` | function | [include/flashvm/table.h:24](../include/flashvm/table.h#L24) |
 <!-- source-links:end -->
+
+Create a local hybrid Table with [vfs.newTable](STYX_RPC_NEW_TABLE.md). [vfs.packValue](STYX_RPC_PACK_VALUE.md) and [vfs.unpackValue](STYX_RPC_UNPACK_VALUE.md) also use this graph for direct typed byte-array arguments and results.

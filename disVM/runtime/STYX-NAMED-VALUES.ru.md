@@ -88,3 +88,5 @@ Object и разреженные Array с целой логической дли
 [Формат](../../lib/styxrpc/reference/named_channel.ru.md#граф-с-живыми-слотами)
 
 [Просмотр структурированного сообщения как Table](styx-named-api/project.ru.md)
+
+Для редактирования графа до публикации создайте локальный [Styxnamed.newtable](styx-named-api/newtable.ru.md). В структурированной проекции алиас и цикл ведут к тому же живому слоту.

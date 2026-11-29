@@ -11,6 +11,9 @@ Projection: adt
     length: int; # -1 for Object, otherwise the held native Array length.
     field: ref Field; # Live scalar leaf; nil identifies a container.
     children: list of ref Projection; # Own shape children in reverse insertion order.
+    alias: ref Projection; # Earlier canonical row, if this index shares its native identity.
+    id: int; # Assigned graph index, or -1 before numbering.
+    nullslot: int; # A nil record array element encoded as null.
 };
 
 
@@ -23,6 +26,24 @@ ProjectionBuilder: adt
     nodecount: int; # Next free graph node index.
     leafcount: int; # Next free attachment index.
 };
+
+
+# EN: Allocate an unnumbered branch with its own parent key.
+# RU: Выделить ненумерованную ветку с собственным ключом в родителе.
+projectbranch(name: string): ref Projection
+{
+    return ref Projection(name, -1, nil, nil, nil, -1, 0);
+}
+
+
+# EN: Allocate a scalar leaf borrowing its complete publication.
+# RU: Выделить скалярный лист с заимствованием полной публикации.
+projectleaf(name: string, field: ref Field): ref Projection
+{
+    branch := projectbranch(name);
+    branch.field = field;
+    return branch;
+}
 
 
 # EN: Resolve each compiler-emitted name, creating the required Object ancestors.
@@ -46,7 +67,7 @@ projectionpath(root: ref Projection, path: string): ref Projection
             }
         }
         if (child == nil) {
-            child = ref Projection(name, -1, nil, nil);
+            child = projectbranch(name);
             root.children = child :: root.children;
         }
         root = child;
@@ -74,7 +95,7 @@ projectionkeys(path: list of ref Styxnamed->Tablekey): array of ref Styxnamed->T
 # EN: Emit a portable subtree and append each scalar leaf to the attachment table.
 # RU: Записать переносимое поддерево и добавить каждое скалярное поле в таблицу вложений.
 projectnode(tree: ref Projection, build: ref ProjectionBuilder,
-    path: list of ref Styxnamed->Tablekey): ref Styxvalue->Value
+    path: list of ref Styxnamed->Tablekey, tables: int): ref Styxvalue->Value
 {
     v: Styxvalue;
     named: Styxnamed;
@@ -85,15 +106,31 @@ projectnode(tree: ref Projection, build: ref ProjectionBuilder,
         build.attachments[build.leafcount++] = ref Attachment.Modref(keys, tree.field.reference);
         return ref Value.Undefinedval(0);
     }
+    if (tree.nullslot) {
+        return ref Value.Nullval(0);
+    }
+    if (tree.alias != nil) {
+        if (tree.alias.id < 0) {
+            raise "unresolved Styxfield record alias";
+        }
+        return ref Value.Link(tree.alias.id);
+    }
     id := build.nodecount++;
+    if (id >= len build.nodes) {
+        raise "too many Styxfield projection containers";
+    }
+    tree.id = id;
     count := len tree.children;
     if (tree.length >= 0) {
         slots := array[count] of Slot;
+        children := array[count] of ref Projection;
         for (remaining := tree.children; remaining != nil; remaining = tl remaining) {
             child := hd remaining;
-            index := int child.name;
+            children[int child.name] = child;
+        }
+        for (index := 0; index < count; ++index) {
             key := ref Tablekey(Styxnamed->NumericKey, nil, big index);
-            slots[index] = Slot(big index, projectnode(child, build, key :: path));
+            slots[index] = Slot(big index, projectnode(children[index], build, key :: path, tables));
         }
         build.nodes[id] = ref Node(Styxvalue->Arraykind, big tree.length, nil, slots);
     } else {
@@ -101,9 +138,13 @@ projectnode(tree: ref Projection, build: ref ProjectionBuilder,
         for (remaining := tree.children; remaining != nil; remaining = tl remaining) {
             child := hd remaining;
             key := ref Tablekey(Styxnamed->TextKey, child.name, big 0);
-            fields[--count] = Field(child.name, projectnode(child, build, key :: path));
+            fields[--count] = Field(child.name, projectnode(child, build, key :: path, tables));
         }
-        build.nodes[id] = ref Node(Styxvalue->Objectkind, big 0, fields, nil);
+        kind := Styxvalue->Objectkind;
+        if (tables) {
+            kind = Styxvalue->Tablekind;
+        }
+        build.nodes[id] = ref Node(kind, big 0, fields, nil);
     }
     return ref Value.Link(id);
 }
@@ -111,7 +152,7 @@ projectnode(tree: ref Projection, build: ref ProjectionBuilder,
 
 # EN: Finalize a complete projection with up to 64 static paths of eight named steps.
 # RU: Завершить проекцию из не более 64 статических путей по восемь имён.
-projectionmessage(root: ref Projection, count: int): ref Styxnamed->Message
+projectionmessage(root: ref Projection, count, tables: int): ref Styxnamed->Message
 {
     v := load Styxvalue Styxvalue->PATH;
     named: Styxnamed;
@@ -122,10 +163,23 @@ projectionmessage(root: ref Projection, count: int): ref Styxnamed->Message
     }
     v->init();
     build := ref ProjectionBuilder(array[1+GroupMax*8] of ref Node, array[count] of ref Attachment, 0, 0);
-    value := projectnode(root, build, nil);
+    value := projectnode(root, build, nil, tables);
     graph := v->build(ref DataGraph(value, build.nodes[:build.nodecount]));
     if (count == 0) {
         return ref Message.Data(graph);
     }
     return ref Message.Structure(graph, build.attachments);
+}
+
+
+# EN: Assemble the shape of an ordinary scalar array from its existing publications.
+# RU: Собрать форму обычного массива скаляров из существующих публикаций.
+arraymessage(group: ref Group): ref Styxnamed->Message
+{
+    root := projectbranch(nil);
+    root.length = len group.fields;
+    for (i := 0; i < root.length; ++i) {
+        root.children = projectleaf(string i, group.fields[i]) :: root.children;
+    }
+    return projectionmessage(root, root.length, 0);
 }

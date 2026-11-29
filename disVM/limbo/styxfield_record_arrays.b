@@ -28,7 +28,7 @@ recordints(group: ref Group, branch: ref Projection, path: string, writable, use
         name := string i;
         field := publishintref(path+"."+name, writable, ref items[i]);
         group.fields[used++] = field;
-        branch.children = ref Projection(name, -1, field, nil) :: branch.children;
+        branch.children = projectleaf(name, field) :: branch.children;
     }
     return used;
 }
@@ -43,7 +43,7 @@ recordbigs(group: ref Group, branch: ref Projection, path: string, writable, use
         name := string i;
         field := publishbigref(path+"."+name, writable, ref items[i]);
         group.fields[used++] = field;
-        branch.children = ref Projection(name, -1, field, nil) :: branch.children;
+        branch.children = projectleaf(name, field) :: branch.children;
     }
     return used;
 }
@@ -58,7 +58,7 @@ recordstrings(group: ref Group, branch: ref Projection, path: string, writable, 
         name := string i;
         field := publishstringref(path+"."+name, writable, ref items[i]);
         group.fields[used++] = field;
-        branch.children = ref Projection(name, -1, field, nil) :: branch.children;
+        branch.children = projectleaf(name, field) :: branch.children;
     }
     return used;
 }

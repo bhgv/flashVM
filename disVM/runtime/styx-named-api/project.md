@@ -22,3 +22,5 @@ view.close();                 # Drop all views in this family.
 ```
 
 [Table.asbig](table_asbig.md) · [Table.putbig](table_putbig.md) · [Running paired example](../../../lib/styxrpc/tests/flashvm/AGGREGATE.md)
+
+Attached members are indexed by their containing graph node and own key. Any route to that node reaches the same live member. A duplicate capability placement on one own slot, even if expressed through two different graph paths, is rejected.

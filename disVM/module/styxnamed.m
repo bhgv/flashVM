@@ -84,10 +84,19 @@ Styxnamed: module
         index: big; # Numeric key when applicable.
     };
 
+    Projectedslot: adt
+    {
+        node: ref Styxvalue->Node; # Exact containing graph node, nil for a root reference.
+        key: ref Tablekey; # Own slot of that node, nil at the root.
+        attachment: ref Attachment; # Borrowed source capability.
+    };
+
     Projection: adt
     {
-        snapshot: ref Styxvalue->Value; # Borrowed copied data including its object links.
-        attachments: array of ref Attachment; # Borrowed live leaves.
+        snapshot: ref Styxvalue->Value; # Copied data as a complete portable value.
+        graph: ref Styxvalue->DataGraph; # Parsed container identities for attached slots.
+        slots: array of Projectedslot; # Exact own slots, independent of paths used to reach them.
+        local: int; # A locally created graph can be edited and published as copied data.
         closed: int; # Set by close on any member of this family.
     };
 
@@ -207,6 +216,10 @@ Styxnamed: module
         # RU: Освободить эту аренду, сохраняя действительность остальных.
         close: fn(cell: self ref Cell);
     };
+
+    # EN: Create an independent editable hybrid Table without opening a named lease.
+    # RU: Создать собственный редактируемый гибридный Table без именованной аренды.
+    newtable: fn(): ref Table;
 
     # EN: Expose a structured message as a Table with typed live leaves.
     # RU: Представить структурированное сообщение как Table с живыми скалярами.

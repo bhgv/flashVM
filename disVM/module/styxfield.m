@@ -29,9 +29,19 @@ Styxfield: module
         close: fn(group: self ref Group);
     };
 
-    # EN: The hosted compiler supplies the three lists from a direct-field ref ADT.
-    # RU: Хостовый компилятор строит три списка по непосредственным полям ref ADT.
+    # EN: The hosted compiler supplies the accessor lists from the resolved ref ADT.
+    # RU: Хостовый компилятор строит списки аксессоров по разрешённому ref ADT.
     publishrecord: fn[T](prefix: string, writable: int, owner: T,
+        ints: list of (string, ref fn(owner: T, operation, value: int): (int, int)),
+        bigs: list of (string, ref fn(owner: T, operation: int, value: big): (int, big)),
+        strings: list of (string, ref fn(owner: T, operation: int, value: string): (int, string)),
+        intarrays: list of (string, ref fn(owner: T): (int, array of int)),
+        bigarrays: list of (string, ref fn(owner: T): (int, array of big)),
+        stringarrays: list of (string, ref fn(owner: T): (int, array of string))): ref Group;
+
+    # EN: Publish an array of ref ADT with the same compiler-generated row accessors.
+    # RU: Опубликовать массив ref ADT с теми же сгенерированными аксессорами строки.
+    publishrecords: fn[T](prefix: string, writable: int, items: array of T,
         ints: list of (string, ref fn(owner: T, operation, value: int): (int, int)),
         bigs: list of (string, ref fn(owner: T, operation: int, value: big): (int, big)),
         strings: list of (string, ref fn(owner: T, operation: int, value: string): (int, string)),

@@ -97,6 +97,17 @@ FVM_Result fvm_styxrpc_open_peer_channel(FVM_Context *, FVM_Object *, unsigned,
     const FVM_Value *, FVM_Value *, void *);
 
 
+struct FVM_StyxRpcMovies; /* Owning playback state borrowed by vfs methods. */
+
+
+/* [GC:] EN: Install local Table construction and pure value frame adapters.
+ * RU: Установить создание локальных Table и адаптеры кадров значений. */
+#ifdef __cplusplus
+extern "C"
+#endif
+FVM_Result fvm_styxrpc_value_members(FVM_Context *, FVM_Object *, struct FVM_StyxRpcMovies *);
+
+
 /* [GC:] EN: Retain one typed byte-array carrier for exact references on this pair.
  * RU: Удержать типизированный канал массивов байтов для точных ссылок этой пары. */
 FVM_Result fvm_styxrpc_module_ref_carrier(FVM_Context *, FVM_Object *, unsigned,

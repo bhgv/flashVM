@@ -8,6 +8,7 @@ include "styxnamed.m";
 Relay: module
 {
     turn: fn(input: chan of array of byte): chan of array of byte; # Echo refs and return a native graph.
+    transform: fn(input: array of byte): array of byte; # One by-value typed RPC, with no channel operand.
 };
 
 Branch: adt
@@ -22,36 +23,66 @@ Branch: adt
 };
 
 
-# EN: Retain the native branch tag and its own selected data in a portable node.
-# RU: Сохранить в переносимом узле тег ветви и её собственные данные.
-project(v: Styxvalue, branch: ref Branch, next: int): ref Styxvalue->Node
+# EN: Write the selected native pick case to the corresponding Table.
+# RU: Записать выбранную нативную ветвь pick в соответствующий Table.
+putbranch(named: Styxnamed, branch: ref Branch, table: ref Styxnamed->Table)
 {
-    Field, Node, Value: import v;
-    link := Field("next", ref Value.Link(next));
+    Table: import named;
+    view: ref Table = table;
     pick selected := branch {
     Title =>
-        return ref Node(Styxvalue->Objectkind, big 0, array[] of {
-            Field("tag", v->text("Title")), Field("label", v->text(selected.label)), link
-        }, nil);
+        view.tag = "Title";
+        view.label = selected.label;
     Count =>
-        return ref Node(Styxvalue->Objectkind, big 0, array[] of {
-            Field("tag", v->text("Count")), Field("count", ref Value.Numeric(real selected.count)), link
-        }, nil);
+        view.tag = "Count";
+        view.count = selected.count;
     }
-    raise "missing native branch";
 }
 
 
-# EN: Project the exact two native objects and both links of their cycle.
-# RU: Спроецировать два нативных объекта и обе связи их цикла.
-cycle(v: Styxvalue): ref Styxvalue->Value
+# EN: Encode a two-node native cycle using ordinary Table members and one back edge.
+# RU: Закодировать нативный цикл из двух узлов через обычные поля Table и обратную ссылку.
+cycletable(named: Styxnamed, root: ref Branch): ref Styxnamed->Table
 {
-    DataGraph, Value: import v;
-    first := ref Branch.Title(nil, "original");
-    second := ref Branch.Count(first, 6);
+    Table: import named;
+    first := named->newtable();
+    putbranch(named, root, first);
+    child := named->newtable();
+    putbranch(named, root.next, child);
+    first.next = child;
+    child.close(); # first now owns a local copy of the child.
+    first.next.next = first; # Within one graph this is an identity edge.
+    return first;
+}
+
+
+# EN: Transform native pick data through a copied Table graph on one typed export.
+# RU: Преобразовать нативный pick через граф Table по значению в одном типизированном экспорте.
+transform(input: array of byte): array of byte
+{
+    named := load Styxnamed Styxnamed->PATH;
+    Table, Message: import named;
+    named->init();
+    view := named->project(named->unpack(input));
+    tag := string view.tag;
+    nexttag := string view.next.tag;
+    title := string view.label;
+    if (tag != "Title" || nexttag != "Count" || title != string view.next.next.label) {
+        raise "invalid typed Table pick cycle";
+    }
+    count := int view.next.count;
+    numeric := int view[2];
+    name := string view["2"];
+    view.close();
+    first := ref Branch.Title(nil, title);
+    second := ref Branch.Count(first, count+1);
     first.next = second;
-    return v->build(ref DataGraph(ref Value.Link(0),
-        array[] of {project(v, first, 1), project(v, first.next, 0)}));
+    table := cycletable(named, first);
+    table[2] = numeric;
+    table["2"] = name;
+    packed := named->pack(ref Message.Data(table.value()));
+    table.close();
+    return packed;
 }
 
 
@@ -60,18 +91,16 @@ cycle(v: Styxvalue): ref Styxvalue->Value
 turn(input: chan of array of byte): chan of array of byte
 {
     named := load Styxnamed Styxnamed->PATH;
-    v := load Styxvalue Styxvalue->PATH;
     refs := load Styxmodref Styxmodref->PATH;
-    if (named == nil || v == nil || refs == nil) {
+    if (named == nil || refs == nil) {
         raise "missing typed graph codecs";
     }
     Attachment, Message, Table: import named;
     Cell: import refs;
     named->init();
-    v->init();
     refs->init();
     message := named->unpack(<-input);
-    output := chan[2] of array of byte;
+    output := chan[1] of array of byte;
     pick record := message {
     Structure =>
         if (len record.attachments != 2) {
@@ -80,9 +109,10 @@ turn(input: chan of array of byte): chan of array of byte
         view := named->project(message);
         title := string view.loop.title;
         exact: big;
-        exact = view.data[0];
+        exact = view.loop.data[0];
         original := string view.data[1];
-        if (title != "roundtrip" || exact != big 9007199254740992 || original != "last") {
+        if (title != "roundtrip" || exact != big 9007199254740992 || original != "last" ||
+            int view.loop[2] != 19 || string view.loop["2"] != "named") {
             raise "typed projection lost its snapshot or exact leaves";
         }
         rejected := 0;
@@ -95,8 +125,11 @@ turn(input: chan of array of byte): chan of array of byte
         if (!rejected) {
             raise "copied projection member accepted a write";
         }
-        view.data[0] = exact+big 1;
-        view.data[1] = "native";
+        view.loop.data[0] = exact+big 1;
+        if (big view.data[0] != exact+big 1) {
+            raise "two slots lost the same live capability";
+        }
+        view.loop.data[1] = "native";
         view.close();
         output <-= named->pack(message);
         for (i := 0; i < len record.attachments; ++i) {
@@ -108,6 +141,5 @@ turn(input: chan of array of byte): chan of array of byte
     * =>
         raise "expected a typed structured message";
     }
-    output <-= named->pack(ref Message.Data(cycle(v)));
     return output;
 }

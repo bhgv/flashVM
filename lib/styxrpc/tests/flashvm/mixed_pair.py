@@ -193,6 +193,7 @@ def main():
             (directory / "named-area").mkdir()
         client = compile_image(args, directory, tests / (name + "_pair.b"), name + ".dis")
         companions = {
+            "aggregate": ("aggregate_grid.as", "aggregate_value.as"),
             "named": ("named_exchange.as", "named_ref_bindings.as", "named_members.as", "named_nested_members.as",
                       "named_path_refs.as", "named_typed_paths.as", "named_hybrid_view.as"),
             "execute": ("execute_apply.as", "execute_refuse.as"),

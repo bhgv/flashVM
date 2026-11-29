@@ -87,3 +87,5 @@ retained lease after its last use.
 [Wire format](../../lib/styxrpc/reference/named_channel.md#structured-graph-with-live-slots)
 
 [View a structured message as a Table](styx-named-api/project.md)
+
+For a mutable graph before publication, create a local [Styxnamed.newtable](styx-named-api/newtable.md). A structured view follows aliases and cycles to the same live slot.

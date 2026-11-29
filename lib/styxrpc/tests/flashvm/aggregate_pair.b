@@ -160,7 +160,8 @@ init()
         raise "missing aggregate proof";
     }
     expected := "updated,29,9007199254740993,edited,native,91,17,-9223372036854775808,1,23,77,0" +
-        "/shared/9007199254740993/native/Title/Count/6/cycled";
+        "/shared/9007199254740993/native" +
+        "/Title/Count/13/local/19/intonation/request";
     if (string proof[1:] != expected ||
         selected != 1 || owner.count != 29 || owner.total != big 9007199254740993 ||
         original[0] != "edited" || original[1] != "native" ||
@@ -172,10 +173,32 @@ init()
     strings.close();
     ints.close();
     bigs.close();
-    port.close();
     (absent, nil) := sys->stat(Base+"model-profile.detail.values.1");
     if (absent == 0) {
         raise "aggregate close left a live field";
     }
+    entry := ref Details(14, array[] of {big 81}, nil);
+    another := ref Details(18, nil, nil);
+    rows := array[4] of ref Details;
+    rows[0] = entry;
+    rows[1] = entry;
+    rows[3] = another;
+    grid := fields->publishrecords(Base+"grid", 1, rows);
+    rows[0] = another; # The published row still owns entry, including both aliases.
+    Table: import named;
+    view := named->project(grid.message);
+    view[1].offset = 32;
+    if (int view[0].offset != 32 || entry.offset != 32 || another.offset != 18) {
+        raise "native row aliases do not select the same leaf";
+    }
+    view.close();
+    port.sendvalue(grid.message);
+    board := port.recv();
+    if (len board < 2 || int board[0] != Styxnamed->Text || string board[1:] != "4,32,61,112,71,named,18,null" ||
+        entry.offset != 61 || entry.values[0] != big 112 || another.offset != 18) {
+        raise "record array lost aliases or exact numeric and named slots";
+    }
+    grid.close();
+    port.close();
     sys->print("PASS native aggregate RPC paired VMs\n");
 }
