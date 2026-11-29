@@ -42,3 +42,5 @@ port.sendvalue(ref Message.Modref(field.reference)); # Send the exact field.
 
 The [paired example](../../../lib/styxrpc/tests/flashvm/NAMED_FIELDS.md)
 publishes two fields from one instance with different permissions.
+
+Use [publishintref](publishintref.md) with `ref object.field` to get a generated accessor.

@@ -13,11 +13,22 @@ Model: adt
     misses: int; # Second independent field published read-only.
 };
 
+Tagged: adt
+{
+    pick {
+    Amount or Count =>
+        amount: int; # Native field shared by these two tags.
+    Label =>
+        label: string; # Live managed value under a different tag.
+    }
+};
+
 sys: Sys; # Native system operations and terminal upload.
 named: Styxnamed; # Paired channel for reference transfer.
 refs: Styxmodref; # Typed exact field leases.
 fields: Styxfield; # Guest owner of each publication.
 v: Styxvalue; # Encode a synchronization pulse.
+selections: int; # Count evaluations of the receiver used for native capture.
 Port, Message: import named;
 Cell: import refs;
 Field: import fields;
@@ -26,6 +37,48 @@ Hits: con "/mounted/native-fields.dis/.var/hits"; # Stable path for the first pu
 Misses: con "/mounted/native-fields.dis/.var/misses"; # The read-only field.
 
 include "named_movie_upload.b";
+
+
+# EN: Return the original instance and count each evaluation of its expression.
+# RU: Вернуть исходный экземпляр и посчитать вычисления выражения получателя.
+choose(owner: ref Model): ref Model
+{
+    ++selections;
+    return owner;
+}
+
+
+# EN: Escape the pick scope with a capture of an exact tagged instance.
+# RU: Вернуть захват точного экземпляра за пределы области pick.
+captureamount(owner: ref Tagged): (ref Tagged, ref fn(owner: ref Tagged, operation, value: int): (int, int))
+{
+    pick item := owner {
+    Amount or Count =>
+        return ref item.amount;
+    * =>
+        raise "expected a tagged amount";
+    }
+}
+
+
+# EN: Verify the generated tag check before it may touch a different layout.
+# RU: Проверить сгенерированную проверку тега до обращения к другой раскладке.
+checktagged()
+{
+    (owner, access) := captureamount(ref Tagged.Count(5));
+    other := ref Tagged.Label("retained");
+    (ok, found) := access(other, Styxfield->Set, 73);
+    if (ok || found != 0) {
+        raise "tagged accessor accepted a different layout";
+    }
+    (ok, found) = access(owner, Styxfield->Set, 25);
+    if (!ok || found != 25) {
+        raise "escaped tagged capture lost the selected field";
+    }
+    if (other.label != "retained") {
+        raise "refusing the tag changed another field";
+    }
+}
 
 
 # EN: Access the actual Model.hits slot. Thirteen demonstrates application refusal.
@@ -39,14 +92,6 @@ hits(owner: ref Model, operation, value: int): (int,int)
         owner.hits = value;
     }
     return (1, owner.hits);
-}
-
-
-# EN: Read the second field of that Model through its permanently read-only export.
-# RU: Прочитать второе поле Model через экспорт только для чтения.
-misses(owner: ref Model, operation, value: int): (int,int)
-{
-    return (operation == Styxfield->Get, owner.misses);
 }
 
 
@@ -166,13 +211,18 @@ init()
     refs->init();
     fields->init();
     v->init();
+    checktagged();
     port := named->open("/native-fields");
     first := ref Model(41, 7);
     original := first;
     invalidpath(first);
-    published := fields->publishint(Hits, 1, first, hits);
-    observer := fields->publishint(Misses, 0, first, misses);
-    first = ref Model(901, 902); # The publications must keep the preceding instance.
+    saved := ref choose(first).hits; # Capture occurs before publication and evaluates choose once.
+    first = ref Model(901, 902); # The saved reference keeps the preceding instance.
+    published := fields->publishintref(Hits, 1, saved);
+    observer := fields->publishintref(Misses, 0, ref original.misses);
+    if (selections != 1) {
+        raise "native field capture evaluated its receiver more than once";
+    }
     start("named-field.swf");
     port.sendvalue(ref Message.Modref(published.reference));
     port.sendvalue(ref Message.Modref(observer.reference));
@@ -194,9 +244,9 @@ init()
         first.hits != 901 || first.misses != 902) {
         raise "FlashVM changed the wrong Limbo ADT or field";
     }
-    if (canwrite(readOnly, 78) || canwrite(forwarded, 13) || original.hits != -2147483647-1 ||
-        !canwrite(forwarded, -5) || original.hits != -5 || readOnly.read() != 12) {
-        raise "readonly field or rejected write changed native state";
+    if (canwrite(readOnly, 78) || original.misses != 12 || !canwrite(forwarded, -5) ||
+        original.hits != -5 || readOnly.read() != 12 || selections != 1) {
+        raise "readonly field or saved capture selected the wrong native state";
     }
 
     published.close();
@@ -206,7 +256,7 @@ init()
     retired(Misses);
     replacement := fields->publishint(Hits, 1, first, hits);
     if (canread(forwarded) || canread(readOnly) || same(old, replacement.reference.payload()) ||
-        replacement.reference.read() != 901) {
+        canwrite(replacement.reference, 13) || replacement.reference.read() != 901 || first.hits != 901) {
         raise "old reference reached a replacement publication";
     }
     replacement.close();

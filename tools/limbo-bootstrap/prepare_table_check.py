@@ -36,7 +36,9 @@ def prepare(source):
         (
             "case Oref:\n\t\tt = left->ty;",
             "case Oref:\n\t\tif(styxtable(left->ty) && !valistype(left))\n"
-            "\t\t\treturn styxcall(n, left, \"capture\", nil);\n\t\tt = left->ty;",
+            "\t\t\treturn styxcall(n, left, \"capture\", nil);\n"
+            "\t\tif(!isglobal && styxfieldoperand(left))\n"
+            "\t\t\treturn styxfieldcapture(n, left);\n\t\tt = left->ty;",
         ),
         (
             "tt = left->ty;\n\t\tif(tcompat(t, tt, 0)){",
@@ -71,7 +73,7 @@ def prepare(source):
                           + expression[mdot:])
         else:
             expression = replace_once(expression, anchor, replacement)
-    return before + '\n#include "styx_table_check.inc"\n' + expression
+    return before + '\n#include "styx_table_check.inc"\n#include "styx_field_check.inc"\n' + expression
 
 
 # EN: Read pristine compiler source and write only a derived build artifact.

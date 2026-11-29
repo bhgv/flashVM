@@ -28,4 +28,9 @@ Styxfield: module
     # получает исходного владельца и возвращает (принято, текущее Int32).
     publishint: fn[T](path: string, writable: int, owner: T,
         access: ref fn(owner: T, operation, value: int): (int, int)): ref Field;
+
+    # EN: Publish a captured Int32 field with the chosen path and permission.
+    # RU: Опубликовать захваченное поле Int32 с заданным путём и правами.
+    publishintref: fn[T](path: string, writable: int,
+        captured: (T, ref fn(owner: T, operation, value: int): (int, int))): ref Field;
 };

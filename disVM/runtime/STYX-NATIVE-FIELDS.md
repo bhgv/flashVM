@@ -4,7 +4,7 @@
 
 Use `Styxfield` when an application already holds a native Limbo ADT and
 another participant needs to read or write one of its `int` fields.
-The application supplies a typed accessor. Styxfield keeps the original
+Hosted Limbo captures the field with `ref object.field`. Styxfield keeps the original
 instance in a dedicated Limbo process and serves each access on that
 process. Other Limbo code can still read and assign the original field.
 The remote binding follows the published instance when a Limbo variable
@@ -27,34 +27,32 @@ directory of the example export must exist. The example uses
 
 ```limbo
 Counter: adt {
-    count: int; # The original field in the Limbo heap.
+    count: int; # Live field of the native Limbo instance.
 };
 
-# The typed accessor runs on the field's dedicated owner process.
-count(owner: ref Counter, operation, value: int): (int, int)
-{
-    if (operation == Styxfield->Set) {
-        owner.count = value; # Make one ordinary assignment to the original field.
-    }
-    return (1, owner.count); # Acknowledge and return the current signed Int32.
-}
-```
-
-```limbo
 # Import Field from loaded fields and Message from loaded named.
 counter := ref Counter(41);
-field := fields->publishint("/mounted/counter.dis/.var/count", 1, counter, count);
+entry := ref counter.count; # Save the selected instance and field now.
+field := fields->publishintref("/mounted/counter.dis/.var/count", 1, entry);
 port.sendvalue(ref Message.Modref(field.reference)); # Transfer the writable reference.
 proof := port.recv(); # Wait for AS to complete its write.
 current := counter.count; # 99 after the ActionScript example.
-field.close(); # Withdraw the publication and release the owner's lease.
+field.close(); # Withdraw the publication and release its reference.
 ```
 
-A second instance or field can use a different available export path.
-Use mode `0` to issue a read-only reference. An accessor can decline a
-request with `(0, 0)` before changing the ADT. In this profile each
-operation reads or writes one signed Int32. Use application
-synchronization for changes that span more than one field.
+You can also pass `ref counter.count` directly to
+[publishintref](styx-field-api/publishintref.md). The compiler evaluates
+the receiver expression once, including a computed receiver such as
+`ref pickcounter().count`. A saved capture continues to select the
+original instance after assigning another ADT to `counter`. Capture
+itself performs no network I/O. A field selected inside a `pick` arm
+retains the variant check in the generated accessor. An accessor called
+with an incompatible tag declines before touching the field.
+
+Choose mode `0` for read-only publication. If the application needs
+validation or other logic on access, supply your own typed callback
+with [publishint](styx-field-api/publishint.md). Both APIs publish an
+Int32. Use application synchronization for changes across several fields.
 
 ## ActionScript participant
 
@@ -83,4 +81,4 @@ fresh identity. Closing the registration hands retirement to the native
 FD worker, so wait for the old entry to disappear before reusing the name.
 
 [Runnable example](../../lib/styxrpc/tests/flashvm/NAMED_FIELDS.md) ·
-[Styxfield.publishint](styx-field-api/publishint.md) · [Styxfield.init](styx-field-api/init.md)
+[Styxfield.publishintref](styx-field-api/publishintref.md) · [Styxfield.init](styx-field-api/init.md)

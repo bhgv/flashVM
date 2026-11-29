@@ -136,6 +136,15 @@ publishint[T](path: string, writable: int, owner: T,
 
 
 # EN/RU: See styxfield.m. / См. styxfield.m.
+publishintref[T](path: string, writable: int,
+    captured: (T, ref fn(owner: T, operation, value: int): (int, int))): ref Field
+{
+    (owner, access) := captured;
+    return publishint(path, writable, owner, access);
+}
+
+
+# EN/RU: See styxfield.m. / См. styxfield.m.
 Field.close(field: self ref Field)
 {
     if (field.stop != nil) {

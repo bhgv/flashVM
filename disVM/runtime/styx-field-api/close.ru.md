@@ -1,6 +1,6 @@
 # Styxfield.Field.close
 
-[English](close.md) · [Руководство](../STYX-NATIVE-FIELDS.ru.md) · [Объявление](../../module/styxfield.m#L18) · [Реализация](../../limbo/styxfield.b#L139)
+[English](close.md) · [Руководство](../STYX-NATIVE-FIELDS.ru.md) · [Объявление](../../module/styxfield.m#L18) · [Реализация](../../limbo/styxfield.b#L148)
 
 ```limbo
 close: fn(field: self ref Field);

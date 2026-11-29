@@ -3,8 +3,8 @@
 [English](STYX-NATIVE-FIELDS.md) · [Объявление модуля](../module/styxfield.m) · [Транспорт](STYX-MODULE-REFS.ru.md)
 
 Модуль `Styxfield` позволяет другому участнику читать или менять поле
-`int` уже существующего ADT Limbo. Программа передаёт типизированную
-функцию доступа. Styxfield удерживает исходный экземпляр в выделенном
+`int` уже существующего ADT Limbo. Хостовый Limbo захватывает поле
+выражением `ref object.field`. Styxfield удерживает исходный экземпляр в выделенном
 процессе Limbo и обслуживает обращения в нём. Другой код Limbo продолжает
 читать и присваивать исходное поле напрямую. Если переменной Limbo
 присвоить другой экземпляр, ссылка по-прежнему указывает на опубликованный.
@@ -26,34 +26,33 @@ Qid через [Styxmodref.capturelocal](styx-modref-api/capturelocal.ru.md).
 
 ```limbo
 Counter: adt {
-    count: int; # Исходное поле в куче Limbo.
+    count: int; # Живое поле нативного экземпляра Limbo.
 };
 
-# Типизированный обработчик исполняется в выделенном процессе поля.
-count(owner: ref Counter, operation, value: int): (int, int)
-{
-    if (operation == Styxfield->Set) {
-        owner.count = value; # Обычное присваивание исходному полю.
-    }
-    return (1, owner.count); # Подтверждение и текущее знаковое Int32.
-}
-```
-
-```limbo
 # Field импортирован из загруженного fields, Message из загруженного named.
 counter := ref Counter(41);
-field := fields->publishint("/mounted/counter.dis/.var/count", 1, counter, count);
-port.sendvalue(ref Message.Modref(field.reference)); # Передать записываемую ссылку.
-proof := port.recv(); # Дождаться завершения записи из AS.
+entry := ref counter.count; # Сохраняем выбранный экземпляр и его поле.
+field := fields->publishintref("/mounted/counter.dis/.var/count", 1, entry);
+port.sendvalue(ref Message.Modref(field.reference)); # Передаём записываемую ссылку.
+proof := port.recv(); # Дожидаемся завершения записи из AS.
 current := counter.count; # 99 после примера ActionScript.
-field.close(); # Снять публикацию и закрыть аренду владельца.
+field.close(); # Снимаем публикацию и закрываем её ссылку.
 ```
 
-Для другого экземпляра или поля выберите отдельный свободный путь.
-Режим `0` выдаёт ссылку только для чтения. Функция доступа может
-отклонить операцию, вернув `(0, 0)` до изменения ADT. Одна операция
-читает или пишет одно знаковое Int32. Для согласованных изменений
-нескольких полей используйте синхронизацию приложения.
+Выражение `ref counter.count` можно передать сразу в
+[publishintref](styx-field-api/publishintref.ru.md). Компилятор вычисляет
+выражение получателя один раз, в том числе в форме
+`ref pickcounter().count`. После присваивания другого ADT переменной
+`counter` сохранённая ссылка указывает на исходный экземпляр.
+Захват выполняется локально. Для поля, выбранного внутри ветви `pick`,
+сгенерированная функция сохраняет проверку варианта. Если передать ей
+экземпляр с другим тегом, она отклонит обращение до доступа к полю.
+
+Режим `0` публикует поле только для чтения. Когда при обращении нужна
+валидация или другая логика приложения, передайте собственную функцию
+в [publishint](styx-field-api/publishint.ru.md). Обе функции публикуют
+Int32. Для согласованных изменений нескольких полей используйте
+синхронизацию приложения.
 
 ## Участник ActionScript
 
@@ -83,4 +82,4 @@ var closed = port.delete(); // Закрываем участие в канале
 старого узла.
 
 [Рабочий пример](../../lib/styxrpc/tests/flashvm/NAMED_FIELDS.ru.md) ·
-[Styxfield.publishint](styx-field-api/publishint.ru.md) · [Styxfield.init](styx-field-api/init.ru.md)
+[Styxfield.publishintref](styx-field-api/publishintref.ru.md) · [Styxfield.init](styx-field-api/init.ru.md)

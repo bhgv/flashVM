@@ -8,9 +8,9 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version: **0.1839**. [Русская версия](README.ru.md).
+Development version: **0.1840**. [Русская версия](README.ru.md).
 
-[v0.1839](disVM/runtime/STYX-NATIVE-FIELDS.md) sends live Int32 fields of native Limbo ADTs to ActionScript.
+[v0.1840](disVM/runtime/STYX-NATIVE-FIELDS.md) captures native Limbo Int32 fields with `ref object.field`.
 
 [v0.1829](flashVM/doc/AS_CHANNEL_OPTIONS.md) uses `send()` and `recv()` with the optional `channel.NOWAIT` flag.
 

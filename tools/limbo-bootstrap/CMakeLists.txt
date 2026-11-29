@@ -271,6 +271,10 @@ find_package(ZLIB REQUIRED)
 endif()
 
 if(BUILD_TESTING)
+  add_test(NAME limbo_bootstrap_native_field_capture COMMAND "${Python3_EXECUTABLE}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/native_field_capture.py" $<TARGET_FILE:limbo-bootstrap>)
+  set_tests_properties(limbo_bootstrap_native_field_capture PROPERTIES TIMEOUT 30
+    ENVIRONMENT "TMPDIR=${CMAKE_CURRENT_BINARY_DIR}/tmp")
   add_test(NAME limbo_bootstrap_big_constant_pool COMMAND "${Python3_EXECUTABLE}"
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/big_constants.py" $<TARGET_FILE:limbo-bootstrap>)
   set_tests_properties(limbo_bootstrap_big_constant_pool PROPERTIES TIMEOUT 30

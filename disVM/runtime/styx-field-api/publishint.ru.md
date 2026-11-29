@@ -42,3 +42,5 @@ port.sendvalue(ref Message.Modref(field.reference)); # Передаём точн
 
 [Парный пример](../../../lib/styxrpc/tests/flashvm/NAMED_FIELDS.ru.md)
 публикует два поля одного экземпляра с разными правами.
+
+Чтобы получить сгенерированную функцию доступа, вызовите [publishintref](publishintref.ru.md) с `ref object.field`.

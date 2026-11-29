@@ -1,5 +1,22 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1840 — direct native Limbo field capture
+
+Hosted Limbo lowers `ref object.field` for an Int32 field into a typed
+capture of the original receiver and a checked accessor. The capture can
+be saved and passed to Styxfield.publishintref. The generated accessor
+checks pick tags before touching variant fields. Styxfield sends the
+same Int32 reference to FlashVM. Native field types beyond Int32 remain
+open.
+
+Хостовый Limbo преобразует `ref object.field` для Int32 в типизированный
+захват исходного экземпляра и проверенную функцию доступа. Захват можно
+сохранить и передать в Styxfield.publishintref. Для поля варианта функция
+проверяет тег pick перед обращением. FlashVM получает ссылку Int32 по
+действующему профилю. Остальные типы нативных полей остаются открытыми.
+
+[Limbo field capture](../../disVM/runtime/STYX-NATIVE-FIELDS.md) · [Справочник и примеры](../../disVM/runtime/STYX-NATIVE-FIELDS.ru.md)
+
 ## v0.1839 — live native Limbo Int32 ADT fields
 
 Styxfield publishes a typed accessor of an original Limbo ADT instance.
