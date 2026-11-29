@@ -110,6 +110,8 @@ textual.close();
 с `--named`, при необходимости `--tcp` или `--jit`.
 Маркер успеха — `PASS native named RPC paired VMs`.
 
+Для локального Table можно защитить отдельный ключ или весь контейнер. Защита неглубокая и сохраняется в переносимом снимке. [Table.lock](styx-named-api/table_lock.ru.md) · [Table.seal](styx-named-api/table_seal.ru.md) · [Table.delete](styx-named-api/table_delete.ru.md)
+
 ## Справочник
 
 [`Cell.view`](styx-named-api/view.ru.md) · [`Table.selectname`](styx-named-api/table_selectname.ru.md) · [`Table.selectindex`](styx-named-api/table_selectindex.ru.md) · [`Table.selectbig`](styx-named-api/table_selectbig.ru.md) · [`Table.capture`](styx-named-api/table_capture.ru.md) · [`Table.value`](styx-named-api/table_value.ru.md) · [`Table.putvalue`](styx-named-api/table_putvalue.ru.md) · [`Table.asint`](styx-named-api/table_asint.ru.md) · [`Table.asreal`](styx-named-api/table_asreal.ru.md) · [`Table.asstring`](styx-named-api/table_asstring.ru.md) · [`Table.putint`](styx-named-api/table_putint.ru.md) · [`Table.putreal`](styx-named-api/table_putreal.ru.md) · [`Table.putstring`](styx-named-api/table_putstring.ru.md) · [`Table.puttable`](styx-named-api/table_puttable.ru.md) · [`Table.close`](styx-named-api/table_close.ru.md)

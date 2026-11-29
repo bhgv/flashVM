@@ -99,3 +99,5 @@ for forwarding and `cell.close()` releases the lease. The tagged frames can
 carry scalars or graph snapshots while the Limbo handle has type `ref Cell`.
 [Paired AS example](../tests/flashvm/named_typed_paths.as) · [Paired Limbo example](../tests/flashvm/named_typed_paths.b).
 [Styx integration test for the standalone SDK](../tests/named_peer.c)
+
+[Portable Table access attributes](table_access.md)

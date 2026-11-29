@@ -102,7 +102,7 @@ projectnode(tree: ref Projection, build: ref ProjectionBuilder,
     v: Styxvalue;
     named: Styxnamed;
     Attachment, Tablekey: import named;
-    Field, Node, Slot, Value: import v;
+    Field, Node, Slot, Tableaccess, Value: import v;
     if (tree.field != nil) {
         keys := projectionkeys(path);
         build.attachments[build.leafcount++] = ref Attachment.Modref(keys, tree.field.reference);
@@ -137,19 +137,23 @@ projectnode(tree: ref Projection, build: ref ProjectionBuilder,
             key := ref Tablekey(Styxnamed->NumericKey, nil, big index);
             slots[index] = Slot(big index, projectnode(children[index], build, key :: path, tables));
         }
-        build.nodes[id] = ref Node(Styxvalue->Arraykind, big tree.length, nil, slots);
+        build.nodes[id] = ref Node(Styxvalue->Arraykind, big tree.length, nil, slots, nil);
     } else {
         fields := array[count] of Field;
+        access: array of Tableaccess;
         for (remaining := tree.children; remaining != nil; remaining = tl remaining) {
             child := hd remaining;
             key := ref Tablekey(Styxnamed->TextKey, child.name, big 0);
             fields[--count] = Field(child.name, projectnode(child, build, key :: path, tables));
+            if (child.literal != nil) {
+                access = array[] of {Tableaccess(child.name, Styxvalue->Constname)};
+            }
         }
         kind := Styxvalue->Objectkind;
         if (tables) {
             kind = Styxvalue->Tablekind;
         }
-        build.nodes[id] = ref Node(kind, big 0, fields, nil);
+        build.nodes[id] = ref Node(kind, big 0, fields, nil, access);
     }
     return ref Value.Link(id);
 }

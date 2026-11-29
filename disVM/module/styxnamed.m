@@ -130,6 +130,18 @@ Styxnamed: module
         # RU: Записать упакованное значение с проверкой ревизии.
         putvalue: fn(table: self ref Table, value: ref Styxvalue->Value);
 
+        # EN: Protect the selected existing own key in a local hybrid Table.
+        # RU: Защитить выбранный существующий собственный ключ локального Table.
+        lock: fn(table: self ref Table);
+
+        # EN: Protect all own slots and the shape of the selected local hybrid Table.
+        # RU: Защитить собственные слоты и форму выбранного локального Table.
+        seal: fn(table: self ref Table);
+
+        # EN: Delete the selected own key. Return zero for absent or protected keys.
+        # RU: Удалить выбранный собственный ключ. Для отсутствующего или защищённого вернуть ноль.
+        delete: fn(table: self ref Table): int;
+
         # EN: Read an exact Int32.
         # RU: Прочитать точный Int32.
         asint: fn(table: self ref Table): int;

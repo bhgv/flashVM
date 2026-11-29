@@ -8,7 +8,9 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version: **0.1840**. [Русская версия](README.ru.md).
+Development version: **0.1846**. [Русская версия](README.ru.md).
+
+[v0.1846](flashVM/doc/ROADMAP.md) adds constant Table keys and readonly Tables. StyxRPC preserves the policy, and the live pick tag is read-only. [Paired example](lib/styxrpc/tests/flashvm/TABLE-ACCESS.md)
 
 [v0.1845](flashVM/doc/ROADMAP.md) projects native Limbo `pick` records as live Tables, including in arrays. AS2 View selects the tuple layout from the active tag. [Paired example](lib/styxrpc/tests/flashvm/PICK-RECORD.md)
 

@@ -152,6 +152,9 @@ pathvalue(v: Styxvalue, graph: ref DataGraph, frame: array of byte): ref Value
 # RU: Выполнить локальную правку в пространстве ключей, выбранном вызывающим.
 writeslot(node: ref Node, name: string, index: big, value: ref Value)
 {
+    if (tableprotected(node, name, index)) {
+        raise "Styxnamed Table slot is read-only";
+    }
     if (node.kind == Styxvalue->Arraykind && (index < big 0 || index > Maxarrayindex)) {
         raise "invalid named reference Array assignment";
     }

@@ -6,6 +6,7 @@
 #include "graph_slot_reader.hpp"
 #include "table_index_binding.hpp"
 #include "../core/property_version_constants.h"
+#include "../core/table_access.hpp"
 #include "../core/numeric_constants.h"
 #include "../core/string_internal.hpp"
 #include "../core/property_key.hpp"
@@ -151,6 +152,28 @@ struct Graph
     Value value;
     fvm_detail::vector<Object> objects;
 };
+
+
+/* EN: Admit portable access bits only on the declared own slots of a hybrid Table.
+ * RU: Принять переносимые биты доступа только у объявленных собственных слотов Table. */
+template <class Names, class Indices>
+bool valid_attributes(unsigned long kind, const fvm_detail::string &name, unsigned long flags,
+    const Names &names, const Indices &indices)
+{
+    if (flags <= FVM_PROPERTY_AVM1_FLAGS_MASK)
+    {
+        return true;
+    }
+    if (kind != FVM_RESOURCE_PLAIN_OBJECT || (flags & ~(FVM_TABLE_ACCESS_FLAGS | FVM_PROPERTY_AVM1_FLAGS_MASK)) ||
+        ((flags & FVM_TABLE_READONLY) && !name.empty()) ||
+        ((flags & FVM_TABLE_CONST_NAME) && names.find(name) == names.end()))
+    {
+        return false;
+    }
+    unsigned long index;
+    return !(flags & FVM_TABLE_CONST_INDEX) ||
+        (fvm_property_terminated(name) && fvm_as_index(name.c_str(), &index) && indices.find(index) != indices.end());
+}
 
 
 /* Compute and return known kind. */
@@ -490,7 +513,7 @@ Graph capture(FVM_Context *c, const FVM_Value &value, const FVM_GraphSlotReader 
              flag != dst.attributes.end();
              ++flag)
         {
-            require(flag->second <= FVM_PROPERTY_AVM1_FLAGS_MASK);
+            require(valid_attributes(dst.kind, flag->first, flag->second, src->properties, src->indexed));
             charge(budget, flag->first.size() + 12);
             ++entries;
             require(entries <= max_entries, FVM_UNSUPPORTED);
@@ -1458,7 +1481,8 @@ Graph read_graph(Reader &r, unsigned int version)
             {
                 fvm_detail::string name = r.key();
                 unsigned long flags = r.u32();
-                require(flags <= FVM_PROPERTY_AVM1_FLAGS_MASK && o.attributes.find(name) == o.attributes.end());
+                require(valid_attributes(o.kind, name, flags, o.properties, o.indexed) &&
+                    o.attributes.find(name) == o.attributes.end());
                 o.attributes[name] = (unsigned int)flags;
             }
         }

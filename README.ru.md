@@ -12,7 +12,9 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки: **0.1840**. [English](README.md).
+Версия разработки: **0.1846**. [English](README.md).
+
+[v0.1846](flashVM/doc/ROADMAP.md) добавляет постоянные ключи и readonly Table. Правила сохраняются при передаче StyxRPC, а тег живого pick доступен только для чтения. [Парный пример](lib/styxrpc/tests/flashvm/TABLE-ACCESS.ru.md)
 
 [v0.1845](flashVM/doc/ROADMAP.md) публикует нативные записи Limbo с `pick` как живые Table, в том числе в массивах. AS2 View выбирает раскладку кортежа по активному тегу. [Парный пример](lib/styxrpc/tests/flashvm/PICK-RECORD.ru.md)
 

@@ -48,9 +48,8 @@ int emit_word_ahead(const char *word)
 
 /* EN: Return the byte after the next token and any intervening comments.
  * RU: Вернуть байт за следующим токеном и необязательными комментариями. */
-static int after_word(void)
+static long next_word_offset(long at)
 {
-    long at = S_NextPos + S_NextLen;
     for (;;)
     {
         int ch = S_CurrentCh(at);
@@ -66,9 +65,16 @@ static int after_word(void)
         }
         else
         {
-            return ch;
+            return at;
         }
     }
+}
+
+/* EN: Return the first byte after the next token and whitespace.
+ * RU: Вернуть первый байт после следующего токена и пробелов. */
+static int after_word(void)
+{
+    return S_CurrentCh(next_word_offset(S_NextPos + S_NextLen));
 }
 
 
@@ -327,7 +333,6 @@ void emit_array(unsigned count)
     emit_method_call("tuple", count);
 }
 
-
 /* EN: Emit a parenthesized tuple, preserving ordinary single-value grouping.
  * RU: Создать кортеж в скобках, сохранив обычную группировку одного значения. */
 void emit_tuple(unsigned count)
@@ -456,3 +461,4 @@ void emit_nil(void)
 }
 
 #include "emit_lim_pick.inc"
+#include "emit_lim_table.inc"

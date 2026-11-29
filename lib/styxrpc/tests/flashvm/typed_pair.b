@@ -169,8 +169,8 @@ graphs(port: ref Port)
         Field("1", v->text("string-key")), Field("left", child)};
     slots := array[] of {Slot(big 1, ref Value.Numeric(21.0))};
     elements := array[] of {Slot(big 0, ref Value.Numeric(4.0))};
-    graph := ref DataGraph(root, array[] of {ref Node(Styxvalue->Tablekind, big 0, members, slots),
-        ref Node(Styxvalue->Arraykind, big 3, nil, elements)});
+    graph := ref DataGraph(root, array[] of {ref Node(Styxvalue->Tablekind, big 0, members, slots, nil),
+        ref Node(Styxvalue->Arraykind, big 3, nil, elements, nil)});
     port.sendvalue(ref Message.Data(v->build(graph)));
     checknumber(readvalue(port), 23.0);
     checknumber(readvalue(port), 77.0);

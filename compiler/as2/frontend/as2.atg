@@ -353,6 +353,19 @@ static int LimboFieldAhead(void)
     return S_CurrentCh(EventTrivia(S_NextPos + S_NextLen)) == ':';
 }
 
+/* EN: Recognize a contextual Table literal, preserving ordinary identifier uses.
+ * RU: Распознать контекстный литерал Table, сохранив обычное использование имён. */
+static int TableLiteralAhead(void)
+{
+    long at = EventTrivia(S_NextPos + S_NextLen);
+    if (LimboWord("table"))
+    {
+        return S_CurrentCh(at) == '{';
+    }
+    return LimboWord("readonly") && IdentifierEqual(at, 5, "table") &&
+        S_CurrentCh(EventTrivia(at + 5)) == '{';
+}
+
 
 /* EN: Select a Limbo type expression when collection syntax needs it.
  * Ordinary limbo calls with regular AS arguments use the normal expression parser.
@@ -1212,6 +1225,7 @@ PRODUCTIONS
     (
         IF(AsincAhead()) AsincExpression
         | IF(LimboShapeAhead()) Identifier "(" LimboType ")"
+        | IF(TableLiteralAhead()) TableLiteral
         | Identifier
         | number
         | hexnum
@@ -1255,6 +1269,23 @@ PRODUCTIONS
         ]
     }
     "]"                                                                 (. allow_in = outer; .)
+  .
+
+  /* EN: Parse a hybrid Table with optional fixed shape and whole-expression values.
+   * RU: Разобрать гибридный Table с необязательной фиксированной формой и выражениями в значениях. */
+  TableLiteral =
+                                                                        (. int outer = allow_in; .)
+    [ IF(LimboWord("readonly")) Identifier ]
+    Identifier "{"                                                      (. allow_in = 1; .)
+    [ TableProperty { "," TableProperty } ]
+    "}"                                                                 (. allow_in = outer; .)
+  .
+
+  /* EN: Distinguish a constant key from the ordinary property spelling const.
+   * RU: Отличить постоянный ключ от обычного свойства с именем const. */
+  TableProperty =
+    [ IF(LimboWord("const") && !LimboFieldAhead()) Identifier ]
+    ( Identifier | text | number | hexnum ) ":" Assignment
   .
 
   /* Object property initializers restore the surrounding NoIn mode afterwards. */

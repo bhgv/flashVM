@@ -2,6 +2,8 @@
 
 Copyright (c) 2026 bhgv
 
+[Переносимые атрибуты Table](reference/table_access.ru.md)
+
 [Типизированный байтовый канал](reference/named_carrier_value.ru.md) · [Обслуживание встречных колбэков владельцем](reference/server_owner_step_for.ru.md)
 
 [Живые проекции Table](../../disVM/runtime/styx-named-api/project.ru.md) · [Повторный вход через встречный колбэк](tests/flashvm/REENTER.ru.md)

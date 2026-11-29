@@ -9,6 +9,7 @@
 #include <new>
 #include "../core/property_key.hpp"
 #include "../core/property_lookup.hpp"
+#include "../core/table_access.hpp"
 #include "../core/styxrpc_view_hooks.h"
 #include "flashvm/metamethod.h"
 
@@ -70,6 +71,10 @@ extern "C" FVM_Result fvm_object_set_property_flags_bytes(
         if (normalized != FVM_OK)
         {
             return normalized;
+        }
+        if (fvm_table_locked_name(c, *o, key))
+        {
+            return FVM_OK;
         }
         /* Resolve an own spelling before mutating flags or erasing its tables. */
         if (!fvm_property_select_own_name(c, o, key))
@@ -150,6 +155,10 @@ fvm_object_delete_bytes(FVM_Context *c, FVM_Object *o, const char *name, size_t 
         {
             return normalized;
         }
+        if (fvm_table_locked_name(c, *o, key))
+        {
+            return FVM_OK;
+        }
         /* Resolve an own spelling before mutating flags or erasing its tables. */
         if (!fvm_property_select_own_name(c, o, key))
         {
@@ -200,7 +209,16 @@ fvm_object_delete_bytes(FVM_Context *c, FVM_Object *o, const char *name, size_t 
             fvm_value_number(&o->resource_result, 0);
         }
         o->accessors.erase(key);
-        o->attributes.erase(key);
+        /* The same decimal spelling may still describe a separate numeric slot. */
+        const unsigned int numeric_policy = flags & FVM_TABLE_CONST_INDEX;
+        if (numeric_policy)
+        {
+            o->attributes[key] = numeric_policy;
+        }
+        else
+        {
+            o->attributes.erase(key);
+        }
         *deleted = 1;
         return FVM_OK;
     }

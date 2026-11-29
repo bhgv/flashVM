@@ -30,6 +30,7 @@
 #include "../core/property_watch.hpp"
 #include "../core/property_key.hpp"
 #include "../core/property_lookup.hpp"
+#include "../core/table_access.hpp"
 #include "../core/property_write.hpp"
 #include "../core/call_scope.hpp"
 #include "string_order.hpp"
@@ -553,6 +554,10 @@ FVM_Result set_flags(FVM_Context *c, FVM_Object *, unsigned int n, const FVM_Val
         return FVM_OK;
     }
     FVM_Object *o = target.object;
+    if (fvm_table_fixed(*o))
+    {
+        return FVM_OK;
+    }
     fvm_detail::vector<fvm_detail::string> names;
     if (args[FVM_AS_PROPERTY_FLAGS_NAMES_ARGUMENT].type == FVM_VALUE_NULL)
     {
@@ -614,6 +619,10 @@ FVM_Result set_flags(FVM_Context *c, FVM_Object *, unsigned int n, const FVM_Val
         if (c->swf_loaded)
         {
             fvm_property_flag_select_own_name(o, names[i]);
+        }
+        if (fvm_table_locked_name(NULL, *o, names[i]))
+        {
+            continue;
         }
         int own = 0;
         r = fvm_object_has_own_bytes(c, o, names[i].data(), names[i].size(), &own);
@@ -2759,6 +2768,10 @@ FVM_Result add_property(FVM_Context *c,
     }
     /* Existing legacy-equivalent slots keep their stored name, data and attributes. */
     fvm_property_select_own_name(c, receiver, name);
+    if (fvm_table_locked_name(c, *receiver, name))
+    {
+        return FVM_OK;
+    }
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     fvm_detail::map<fvm_detail::string, unsigned int>::iterator flag =
         /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */

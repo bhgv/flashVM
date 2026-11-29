@@ -10,7 +10,7 @@ Choice.toTuple(record)
 Choice.Caption.toTuple(record)
 ```
 
-`Packet` or `Choice` names an ADT declared in the AS2 View source unit. `record` is a named Object or Table. The expression evaluates its argument once. For a `pick` base such as `Choice`, it reads the exact String `tag` once to select a declared variant. An explicitly qualified case such as `Choice.Caption` always uses that case's fields.
+`Packet` or `Choice` names an ADT declared in the AS2 View source unit. `record` is a named Object or Table. The expression evaluates its argument once. For a `pick` base such as `Choice`, it reads the exact String `tag` once to select a declared variant. A live Limbo projection marks this key constant and supplies it through the Table's own data. An explicitly qualified case such as `Choice.Caption` always uses that case's fields.
 
 ## Result and lifetime
 

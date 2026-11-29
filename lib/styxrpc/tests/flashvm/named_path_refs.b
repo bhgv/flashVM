@@ -10,9 +10,9 @@ pathrefexchange(port: ref Port)
     leaf := ref Node(Styxvalue->Arraykind, big 2, nil, array[] of {
         Styxvalue->Slot(big 0, ref Value.Numeric(real 11)),
         Styxvalue->Slot(big 1, ref Value.Numeric(real 22))
-    });
+    }, nil);
     model := ref Node(Styxvalue->Objectkind, big 0,
-        array[] of {Styxvalue->Field("items", ref Value.Link(1))}, nil);
+        array[] of {Styxvalue->Field("items", ref Value.Link(1))}, nil, nil);
     root := named->sharevalue(v->build(ref DataGraph(ref Value.Link(0), array[] of {model, leaf})));
     port.send(root.payload());
     port.send(v->encode(ref Value.Numeric(real 1)));
@@ -51,7 +51,7 @@ pathrefexchange(port: ref Port)
         raise "replacing the AS root binding reached the shared member";
     }
     replacement := ref Node(Styxvalue->Arraykind, big 1, nil,
-        array[] of {Styxvalue->Slot(big 0, ref Value.Numeric(real 40))});
+        array[] of {Styxvalue->Slot(big 0, ref Value.Numeric(real 40))}, nil);
     chosen.setvalue(v->build(ref DataGraph(ref Value.Link(0), array[] of {replacement})));
     port.send(v->encode(ref Value.Logical(1)));
     checkmixednumber(v->decode(port.recv()), real 41);

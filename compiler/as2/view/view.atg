@@ -175,6 +175,7 @@ PRODUCTIONS
     Value =
         IF(emit_ref_ahead()) Reference
         | IF(emit_type_ahead()) ShapeLiteral
+        | IF(emit_table_ahead()) TableLiteral { Member }
         | IdentifierValue
         | "nil"                                                         (. emit_nil(); .)
         | "null"                                                        (. emit_nil(); .)
@@ -196,6 +197,29 @@ PRODUCTIONS
         "[" [ Expression                                                (. ++count; .)
               { "," Expression                                         (. ++count; .)
               } ] "]"                                                  (. emit_array(count); .)
+    .
+
+    /* EN: Construct own Table data, then optionally protect the whole container.
+     * RU: Собрать собственные данные Table, затем при необходимости защитить контейнер. */
+    TableLiteral =                                                       (. int readonly = 0; unsigned count = 0; .)
+        [ IF(emit_word_ahead("readonly")) ident                           (. readonly = 1; .) ]
+        ident "{"                                                       (. emit_table_start(readonly); .)
+        [ TableEntry                                                      (. ++count; .)
+          { "," TableEntry                                                (. ++count; .)
+          } ]
+        "}"                                                             (. emit_table_end(count); .)
+    .
+
+    /* EN: Capture the modifier, exact key domain and one value in evaluation order.
+     * RU: Захватить модификатор, пространство ключа и значение в порядке вычисления. */
+    TableEntry =                                                         (. int constant = 0; .)
+        [ IF(emit_const_key_ahead()) ident                                (. constant = 1; .) ]
+                                                                         (. emit_boolean(constant); .)
+        ( ident                                                          (. emit_table_name(); .)
+        | string                                                         (. emit_string(); .)
+        | number                                                         (. emit_number(); .)
+        )
+        ":" Expression                                                   (. emit_array(3); .)
     .
 
     /* EN: Distinguish an ADT constructor from reading a binding. Chain its members normally.

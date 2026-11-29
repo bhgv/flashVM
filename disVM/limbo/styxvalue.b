@@ -181,3 +181,4 @@ decode(frame: array of byte): ref Value
 
 include "styxvalue_graph_read.b";
 include "styxvalue_graph_write.b";
+include "styxvalue_table_access.b";

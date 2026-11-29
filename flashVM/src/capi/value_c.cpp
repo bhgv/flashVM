@@ -27,6 +27,7 @@
 #include "../core/string_internal.hpp"
 #include "../core/property_key.hpp"
 #include "../core/property_lookup.hpp"
+#include "../core/table_access.hpp"
 #include "../core/property_write.hpp"
 #include <new>
 #include "../core/call_scope.hpp"
@@ -488,6 +489,10 @@ FVM_Result fvm_object_set_from(FVM_Context *c,
         return FVM_INVALID_ARGUMENT;
     }
 
+    if (fvm_table_locked_name(c, *o, name))
+    {
+        return FVM_OK;
+    }
     /* Loaded Object.set ignores an empty name before descriptor, watcher or metadata dispatch. */
     if (c->swf_loaded && name.empty())
     {
@@ -1028,6 +1033,10 @@ FVM_Result fvm_object_set_prototype(FVM_Context *c, FVM_Object *o, FVM_Object *p
     {
         return FVM_INVALID_ARGUMENT;
     }
+    if (fvm_table_fixed(*o))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
     cursor = proto;
     unsigned int prototype_depth = 0;
     while (cursor && prototype_depth++ < FVM_PROTOTYPE_MAX_DEPTH)
@@ -1222,6 +1231,10 @@ FVM_Result fvm_object_set_bytes(FVM_Context *c, FVM_Object *o, const char *name,
         if (o->resource_kind == FVM_RESOURCE_SUPER)
         {
             return fvm_super_set(c, o, key, v);
+        }
+        if (fvm_table_locked_name(c, *o, key))
+        {
+            return FVM_OK;
         }
         unsigned long index;
         if ((o->resource_kind == FVM_RESOURCE_ARRAY || o->resource_kind == FVM_RESOURCE_OBJECT) &&
@@ -1718,7 +1731,7 @@ FVM_Result fvm_object_define_method_rooted_bytes(
         /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
 
         /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */
-        if (object->properties.find(key) != object->properties.end() ||
+        if (fvm_table_locked_name(c, *object, key) || object->properties.find(key) != object->properties.end() ||
             /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
             object->accessors.find(key) != object->accessors.end())
         { /* [GC:] Возвращаем результат операции сборщика или защиты корней. */
@@ -1820,7 +1833,7 @@ FVM_Result fvm_object_define_accessor_rooted_bytes(
         fvm_property_select_own_name(c, object, key);
 
         /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-        if (object->properties.find(key) != object->properties.end())
+        if (fvm_table_locked_name(c, *object, key) || object->properties.find(key) != object->properties.end())
         {
             return FVM_INVALID_ARGUMENT;
         }

@@ -17,6 +17,8 @@ Use these source forms with the hosted AS2 View compiler and FlashVM's standard 
 | [`Packet.toTuple(record)`](LIMBO-TO-TUPLE.md), [`Packet.fromTuple(items)`](LIMBO-FROM-TUPLE.md) | Project to a positional Array or build a new named Object. Use these conversions with positional endpoints or for explicit projection. |
 | `limbo(list of (string, big))` | A String containing the typed wire shape. Also supports `array of`, `chan of`, `int`, `big`, `real`, `byte`, and `string`. |
 
+[Table literals and access](TABLE-LITERAL.md)
+
 ## Send a record on a typed channel
 
 ```actionscript

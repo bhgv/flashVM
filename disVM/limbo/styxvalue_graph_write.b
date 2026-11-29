@@ -116,6 +116,7 @@ reachable(graph: ref DataGraph): (array of int, array of int, int)
         }
         checkfields(node.fields);
         checkslots(node);
+        checkaccess(node);
         for (j := 0; j < len node.fields; ++j) {
             used = visit(node.fields[j].value, graph, ids, order, used);
         }
@@ -264,10 +265,15 @@ putnode(w: ref GraphWriter, node: ref Node, ids: array of int)
         putcallback(w, Lengthgetter);
         putcallback(w, Lengthsetter);
     }
-    putword(w, arraynode); # Attributes.
+    putword(w, arraynode + len node.access); # Attributes.
     if (arraynode) {
         puttext(w, array of byte "length");
         putword(w, Lengthflags);
+    }
+    for (i = 0; i < len node.access; ++i) {
+        item := node.access[i];
+        puttext(w, array of byte item.name);
+        putword(w, item.flags);
     }
     putcallback(w, 0); # Callable.
     putcallback(w, 0); # Constructor.

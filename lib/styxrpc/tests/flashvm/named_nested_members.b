@@ -36,18 +36,18 @@ nestedmemberexchange(port: ref Port)
     items := ref Node(Styxvalue->Arraykind, big 3, nil, array[] of {
         Styxvalue->Slot(big 0, ref Value.Numeric(real 10)),
         Styxvalue->Slot(big 2, ref Value.Numeric(real 30))
-    });
+    }, nil);
     model := ref Node(Styxvalue->Objectkind, big 0, array[] of {
         Styxvalue->Field("items", ref Value.Link(1)),
         Styxvalue->Field("alias", ref Value.Link(1))
-    }, nil);
+    }, nil, nil);
     incoming := ref DataGraph(ref Value.Link(0), array[] of {model, items});
     shared := named->sharevalue(v->build(incoming));
 
     donor := ref Node(Styxvalue->Arraykind, big 2, nil, array[] of {
         Styxvalue->Slot(big 0, ref Value.Numeric(real 41)),
         Styxvalue->Slot(big 1, ref Value.Numeric(real 42))
-    });
+    }, nil);
     independent := named->sharevalue(v->build(ref DataGraph(ref Value.Link(0), array[] of {donor})));
     port.send(shared.payload());
     port.send(independent.payload());

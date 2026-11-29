@@ -8,10 +8,10 @@
 typedpathexchange(port: ref Port)
 {
     object := ref Node(Styxvalue->Objectkind, big 0,
-        array[] of {Styxvalue->Field("items", ref Value.Link(1))}, nil);
+        array[] of {Styxvalue->Field("items", ref Value.Link(1))}, nil, nil);
     hybrid := ref Node(Styxvalue->Tablekind, big 0,
         array[] of {Styxvalue->Field("2", v->text("named"))},
-        array[] of {Styxvalue->Slot(big 2, ref Value.Numeric(real 7))});
+        array[] of {Styxvalue->Slot(big 2, ref Value.Numeric(real 7))}, nil);
     root := named->sharevalue(v->build(ref DataGraph(ref Value.Link(0), array[] of {object, hybrid})));
     cell := root.view();
     root.close();

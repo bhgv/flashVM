@@ -145,18 +145,36 @@ skipcallback(r: ref GraphReader)
 }
 
 
-# EN: Consume attributes and detect a hidden intrinsic constructor candidate.
-# RU: Прочитать атрибуты и отметить возможный скрытый встроенный конструктор.
-constructorattribute(r: ref GraphReader): int
+# EN: Keep Table access bits and detect the hidden intrinsic constructor of Object.
+# RU: Сохранить биты доступа Table и отметить скрытый встроенный конструктор Object.
+readattributes(r: ref GraphReader, node: ref Node): int
 {
     count := gcount(r);
     hidden := 0;
+    access: array of Tableaccess;
+    used := 0;
     for (i := 0; i < count; ++i) {
         key := scan(r, gcount(r));
         flags := gword(r);
         if (flags == Gdontenum && len key == 15 && string key == "__constructor__") {
             hidden = 1;
         }
+        if (flags & ~16rffff) {
+            if (node == nil || node.kind != Tablekind || (flags & ~(16rffff | Accessflags))) {
+                raise "invalid Table graph attributes";
+            }
+            if (access == nil) {
+                access = array[count] of Tableaccess;
+            }
+            name := string key;
+            if (!samebytes(array of byte name, key)) {
+                raise "invalid Table access key";
+            }
+            access[used++] = Tableaccess(name, flags & Accessflags);
+        }
+    }
+    if (used) {
+        node.access = access[:used];
     }
     return hidden;
 }
@@ -194,7 +212,7 @@ gnode(r: ref GraphReader): (ref Node, int, int)
                 raise "named graph data profile";
             }
         }
-        node = ref Node(kind, length, nil, nil);
+        node = ref Node(kind, length, nil, nil, nil);
     }
     constructor := Gnone;
     count := gcount(r);
@@ -227,7 +245,7 @@ gnode(r: ref GraphReader): (ref Node, int, int)
     skipnamed(r, Callbacks);
     skipnamed(r, Callbacks);
     skipnamed(r, Accessors);
-    if (!constructorattribute(r)) {
+    if (!readattributes(r, node)) {
         constructor = Gnone;
     }
     skipcallback(r);

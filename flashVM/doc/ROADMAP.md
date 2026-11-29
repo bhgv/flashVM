@@ -1,5 +1,21 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1846 — Constant keys and readonly Tables
+
+AS2 View builds hybrid Table literals with constant named and indexed
+slots or a readonly own shape. Limbo supports `Table.lock`, `Table.seal`
+and `Table.delete`. FVMG snapshots retain the policy and share it across
+aliases. A live native pick tag is constant and supplies the exact tag
+to automatic tuple selection.
+
+AS2 View создаёт гибридные Table с постоянными строковыми и числовыми
+слотами либо с формой только для чтения. Limbo поддерживает
+`Table.lock`, `Table.seal` и `Table.delete`. Снимки FVMG сохраняют
+правила доступа и общие ссылки. Тег живого нативного pick постоянный,
+по нему определяется раскладка кортежа.
+
+[Reference](../../compiler/as2/view/TABLE-LITERAL.md) · [Парный пример](../../lib/styxrpc/tests/flashvm/TABLE-ACCESS.ru.md) · [Wire attributes](../../lib/styxrpc/reference/table_access.md)
+
 ## v0.1845 — Live pick projections and inferred tuples
 
 `Styxfield.publishrecord` and `publishrecords` project the common and active

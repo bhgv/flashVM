@@ -4,6 +4,7 @@
  */
 #include "limbo_values.hpp"
 #include "../core/runtime.hpp"
+#include "../core/table_access.hpp"
 #include "flashvm/execution.h"
 #include "flashvm/gc_roots.h"
 #include "flashvm/property.h"
@@ -18,6 +19,7 @@
 #define FVM_LIMBO_ADT_CALLBACK 171UL   /* Stable native identity for the ADT constructor. */
 #define FVM_LIMBO_ERASE_CALLBACK 172UL /* Stable native identity for compiled member deletion. */
 #define FVM_LIMBO_PICK_TUPLE_CALLBACK 173UL /* Stable native identity for inferred variant tuples. */
+#define FVM_LIMBO_TABLE_CALLBACK 174UL /* Stable native identity for Table literals. */
 
 
 /* [GC:] EN: Return nil, or prepend a head to the supplied Array, nil or scalar tail.
@@ -194,6 +196,8 @@ static FVM_Result descriptor_count(FVM_Context *context, const FVM_Value &descri
     return status;
 }
 
+#include "limbo_table.inc"
+
 
 /* EN: Find the field-name Array for the exact String tag. Leave it undefined if absent.
  * RU: Найти Array имён полей по точной строке тега. При отсутствии вернуть undefined. */
@@ -246,7 +250,24 @@ static FVM_Result pick_tuple(FVM_Context *context, FVM_Object *, unsigned argc,
         return FVM_OK;
     }
     FVM_Value tag;
-    FVM_Result status = fvm_object_get(context, args[0].object, "tag", &tag);
+    const FVM_Object &object = *args[0].object;
+    fvm_detail::map<fvm_detail::string, unsigned int>::const_iterator flags = object.attributes.find("tag");
+    const bool fixed_tag = object.resource_kind == FVM_RESOURCE_PLAIN_OBJECT &&
+        flags != object.attributes.end() && (flags->second & FVM_TABLE_CONST_NAME);
+    FVM_Result status = FVM_OK;
+    if (fixed_tag)
+    {
+        fvm_detail::map<fvm_detail::string, FVM_Value>::const_iterator field = object.properties.find("tag");
+        if (field == object.properties.end())
+        {
+            return FVM_ERROR;
+        }
+        tag = field->second;
+    }
+    else
+    {
+        status = fvm_object_get(context, args[0].object, "tag", &tag);
+    }
     if (status != FVM_OK || tag.type != FVM_VALUE_STRING || !fvm_value_string_size(&tag))
     {
         return status;
@@ -311,7 +332,8 @@ static const LimboMethod methods[] = { /* All utility calls installed together. 
     {"tuple", FVM_LIMBO_TUPLE_CALLBACK, tuple},
     {"record", FVM_LIMBO_ADT_CALLBACK, record},
     {"erase", FVM_LIMBO_ERASE_CALLBACK, erase},
-    {"pickTuple", FVM_LIMBO_PICK_TUPLE_CALLBACK, pick_tuple}
+    {"pickTuple", FVM_LIMBO_PICK_TUPLE_CALLBACK, pick_tuple},
+    {"table", FVM_LIMBO_TABLE_CALLBACK, table_literal}
 };
 
 

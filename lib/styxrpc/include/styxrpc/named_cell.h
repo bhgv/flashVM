@@ -26,6 +26,9 @@
 #define STYXRPC_CELL_PATH_LEGACY 2U /* Counted name with numeric coercion. */
 #define STYXRPC_CELL_PATH_INDEX_MAX UINT32_C(4294967294) /* Largest graph index. */
 #define STYXRPC_CELL_PATH_KEY_MAX 65535U /* UInt16 length limit for one counted key. */
+#define STYXRPC_TABLE_CONST_NAME UINT32_C(0x10000) /* FVMG Table attribute for an own name. */
+#define STYXRPC_TABLE_CONST_INDEX UINT32_C(0x20000) /* FVMG Table attribute for an own decimal index. */
+#define STYXRPC_TABLE_READONLY UINT32_C(0x40000) /* FVMG Table shape attribute under the empty name. */
 
 #ifdef __cplusplus
 extern "C" {

@@ -75,7 +75,7 @@ init()
     port.sendvalue(single.message);
     proof := port.recv();
     if (len proof < 2 || proof[0] != byte Styxnamed->Text ||
-        string proof[1:] != "Caption,7,native,12,undefined,Title,41,local,3,undefined") {
+        string proof[1:] != "false,Caption,7,native,12,undefined,Title,41,local,3,undefined") {
         raise sys->sprint("single pick proof: %s", string proof[1:]);
     }
     single.close();

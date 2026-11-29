@@ -119,6 +119,12 @@ void emit_tuple(unsigned count);
 void emit_array(unsigned count);
 void emit_cons(unsigned count);
 void emit_read_binding(const char *key);
+/* EN/RU: Table literal parsing and emission. / Разбор и генерация литерала Table. */
+int emit_table_ahead(void);
+int emit_const_key_ahead(void);
+void emit_table_start(int readonly);
+void emit_table_name(void);
+void emit_table_end(unsigned count);
 
 /* EN/RU: Construct and emit one checked wire type / Построить и записать проверенный тип. */
 void emit_type_char(As2LimboType *type, char token);

@@ -8,6 +8,7 @@
 #include "../core/numeric_constants.h"
 #include "../core/property_key.hpp"
 #include "../core/property_lookup.hpp"
+#include "../core/table_access.hpp"
 #include "../standard/base_state.hpp"
 #include "flashvm/property.h"
 #include "flashvm/standard.h"
@@ -113,7 +114,19 @@ bool fvm_named_plain_container(const FVM_Value &value)
     }
     if (object->resource_kind == FVM_RESOURCE_PLAIN_OBJECT)
     {
-        return object->accessors.empty() && object->attributes.empty();
+        if (!object->accessors.empty())
+        {
+            return false;
+        }
+        for (fvm_detail::map<fvm_detail::string, unsigned int>::const_iterator it = object->attributes.begin();
+             it != object->attributes.end(); ++it)
+        {
+            if (it->second & ~FVM_TABLE_ACCESS_FLAGS)
+            {
+                return false;
+            }
+        }
+        return true;
     }
     uint64_t length;
     if (object->resource_kind != FVM_RESOURCE_ARRAY || !object->resource_result_valid ||
@@ -248,6 +261,10 @@ FVM_Result fvm_named_write_member(FVM_Context *context, FVM_Object *object, cons
     bool numeric = member_index(*object, key, index);
     if (object->resource_kind == FVM_RESOURCE_PLAIN_OBJECT)
     {
+        if (numeric ? fvm_table_locked_index(*object, index) : fvm_table_locked_name(NULL, *object, key.name))
+        {
+            return fvm_styxrpc_managed_fail(context, "shared Table slot is read-only");
+        }
         return write_slot(context, object, key, numeric, index, value);
     }
     bool reserved = key.kind == STYXRPC_CELL_PATH_LEGACY ?
@@ -285,7 +302,11 @@ bool fvm_named_delete_member(FVM_Object &object, const FVM_NamedMemberKey &key)
     unsigned long index;
     if (member_index(object, key, index))
     {
-        return object.indexed.erase(index);
+        return !fvm_table_locked_index(object, index) && object.indexed.erase(index);
+    }
+    if (fvm_table_locked_name(NULL, object, key.name))
+    {
+        return false;
     }
     if (object.resource_kind != FVM_RESOURCE_PLAIN_OBJECT &&
         (key.name == "__proto__" || key.name == "__constructor__" ||

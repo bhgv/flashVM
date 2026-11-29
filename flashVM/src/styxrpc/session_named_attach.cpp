@@ -3,6 +3,7 @@
  * RU: Привязать объявленные ссылочные слоты собственного снимка именованного графа.
  */
 #include "session_named_values.hpp"
+#include "../core/table_access.hpp"
 #include "session_named_member_data.hpp"
 #include "../avm1/handlers/support.hpp"
 #include "../capi/table_constants.h"
@@ -104,6 +105,10 @@ FVM_Result bind(FVM_Context *context, const Target &slot, const FVM_Value &ref)
     const StyxRpcCellPathKey &key = slot.terminal;
     if (key.kind == STYXRPC_CELL_PATH_INDEX)
     {
+        if (fvm_table_locked_index(*owner, key.index))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
         owner->indexed.erase(key.index);
         if (owner->resource_kind == FVM_RESOURCE_PLAIN_OBJECT)
         {
@@ -114,7 +119,12 @@ FVM_Result bind(FVM_Context *context, const Target &slot, const FVM_Value &ref)
         return fvm_bind_variable_ref(context, owner, name, std::strlen(name), &ref);
     }
     const char *name = reinterpret_cast<const char *>(key.name.bytes);
-    owner->properties.erase(fvm_detail::string(name, key.name.size));
+    const fvm_detail::string text(name, key.name.size);
+    if (fvm_table_locked_name(NULL, *owner, text))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    owner->properties.erase(text);
     return fvm_bind_variable_ref(context, owner, name, key.name.size, &ref);
 }
 }

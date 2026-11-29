@@ -9,6 +9,10 @@ Styxvalue: module
     Arraykind: con 28; # Standard Flash Array with a logical length.
     Objectkind: con 30; # Standard Flash Object.
     Maxframe: con 65536; # Maximum byte count including the tag.
+    Constname: con 16r10000; # Constant string-keyed slot.
+    Constindex: con 16r20000; # Constant numeric slot, keyed by its decimal spelling.
+    Readonly: con 16r40000; # Constant own slots and shape, recorded with the empty name.
+    Accessflags: con Constname | Constindex | Readonly; # Portable Table access metadata.
 
     Value: adt
     {
@@ -40,12 +44,19 @@ Styxvalue: module
         value: ref Value; # Scalar or graph link.
     };
 
+    Tableaccess: adt
+    {
+        name: string; # Exact named key, decimal numeric key, or the empty shape marker.
+        flags: int; # Combination of Constname, Constindex and Readonly.
+    };
+
     Node: adt
     {
         kind: int; # Tablekind, Arraykind or Objectkind.
         length: big; # Logical length for Arraykind; zero otherwise.
         fields: array of Field; # Own named entries, preserving their order.
         slots: array of Slot; # Own indexed entries, preserving their order.
+        access: array of Tableaccess; # Optional portable access metadata for a Table.
     };
 
     DataGraph: adt

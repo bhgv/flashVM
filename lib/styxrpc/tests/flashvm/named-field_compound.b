@@ -40,14 +40,14 @@ nativegraph(): ref Value
         Styxvalue->Field("items", ref Value.Link(1)),
         Styxvalue->Field("child", ref Value.Link(2)),
         Styxvalue->Field("copied", v->text("fixed"))
-    }, nil);
+    }, nil, nil);
     items := ref Node(Styxvalue->Arraykind, big 3, nil, array[] of {
         Styxvalue->Slot(big 0, ref Value.Numeric(real 12)),
         Styxvalue->Slot(big 2, slot)
-    });
+    }, nil);
     child := ref Node(Styxvalue->Objectkind, big 0, array[] of {
         Styxvalue->Field("hits", slot)
-    }, nil);
+    }, nil, nil);
     return v->build(ref DataGraph(ref Value.Link(0), array[] of {root, items, child}));
 }
 
@@ -164,7 +164,7 @@ nestedandarray(port: ref Port)
         Styxvalue->Slot(big 0, ref Value.Numeric(real 3)),
         Styxvalue->Slot(big 1, ref Value.Numeric(real 1)),
         Styxvalue->Slot(big 2, ref Value.Numeric(real 2))
-    });
+    }, nil);
     graph := v->build(ref DataGraph(ref Value.Link(0), array[] of {arraynode}));
     live := named->sharevalue(graph);
     port.sendvalue(ref Message.Shared(live));

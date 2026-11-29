@@ -2,6 +2,8 @@
 
 Copyright (c) 2026 bhgv
 
+[Portable Table access attributes](reference/table_access.md)
+
 [Typed byte carrier](reference/named_carrier_value.md) · [Owner progress during reverse callbacks](reference/server_owner_step_for.md)
 
 [Live Table projections](../../disVM/runtime/styx-named-api/project.md) · [Scoped reentry through a reverse callback](tests/flashvm/REENTER.md)

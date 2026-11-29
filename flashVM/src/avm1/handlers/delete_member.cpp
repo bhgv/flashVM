@@ -1,6 +1,7 @@
 /* FlashVM: value-based property deletion shared by interpreter and generated code. */
 #include "support.hpp"
 #include "../../core/styxrpc_view_hooks.h"
+#include "../../core/table_access.hpp"
 #include "flashvm/metamethod.h"
 #include "value_operation_constants.h"
 #include "../member_key.hpp"
@@ -30,7 +31,8 @@ fvm_exec_delete_member(FVM_Context *c, const FVM_Value *owner_value, const FVM_V
         if (fvm_avm1_raw_table_key(c, owner, name))
         {
             unsigned long index = static_cast<unsigned long>(name.number);
-            bool own = owner.object->indexed.find(index) != owner.object->indexed.end();
+            bool own = !fvm_table_locked_index(*owner.object, index) &&
+                owner.object->indexed.find(index) != owner.object->indexed.end();
             if (own)
             {
                 owner.object->indexed.erase(index);

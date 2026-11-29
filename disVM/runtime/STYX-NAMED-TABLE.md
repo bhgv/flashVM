@@ -111,6 +111,8 @@ Use the [paired test command](STYX-CHANNEL.md#acceptance) with
 `--named`, optionally `--tcp` or `--jit`. The success marker is
 `PASS native named RPC paired VMs`.
 
+Protect an individual key or the whole container of a local Table. Protection is shallow and remains in the portable snapshot. [Table.lock](styx-named-api/table_lock.md) · [Table.seal](styx-named-api/table_seal.md) · [Table.delete](styx-named-api/table_delete.md)
+
 ## Reference
 
 [`Cell.view`](styx-named-api/view.md) · [`Table.selectname`](styx-named-api/table_selectname.md) · [`Table.selectindex`](styx-named-api/table_selectindex.md) · [`Table.selectbig`](styx-named-api/table_selectbig.md) · [`Table.capture`](styx-named-api/table_capture.md) · [`Table.value`](styx-named-api/table_value.md) · [`Table.putvalue`](styx-named-api/table_putvalue.md) · [`Table.asint`](styx-named-api/table_asint.md) · [`Table.asreal`](styx-named-api/table_asreal.md) · [`Table.asstring`](styx-named-api/table_asstring.md) · [`Table.putint`](styx-named-api/table_putint.md) · [`Table.putreal`](styx-named-api/table_putreal.md) · [`Table.putstring`](styx-named-api/table_putstring.md) · [`Table.puttable`](styx-named-api/table_puttable.md) · [`Table.close`](styx-named-api/table_close.md)

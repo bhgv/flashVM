@@ -81,13 +81,13 @@ checkshared()
     payload := v->build(ref DataGraph(ref Value.Link(0), array[] of {
         ref Node(Styxvalue->Arraykind, big 1, nil, array[] of {
             Slot(big 0, v->text("-9223372036854775808"))
-        })
+        }, nil)
     }));
     original := named->sharevalue(payload);
     seed := v->build(ref DataGraph(ref Value.Link(0), array[] of {
         ref Node(Styxvalue->Arraykind, big 1, nil, array[] of {
             Slot(big 0, ref Value.Undefinedval(0))
-        })
+        }, nil)
     }));
     attachments := array[1] of ref Attachment;
     attachments[0] = ref Attachment.Shared(

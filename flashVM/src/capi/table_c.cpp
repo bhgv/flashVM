@@ -6,6 +6,7 @@
 #include "../core/numeric_constants.h"
 #include "table_constants.h"
 #include "table_index_binding.hpp"
+#include "../core/table_access.hpp"
 #include "variable_refs.hpp"
 #include "../standard/base_state.hpp"
 #include "../standard/super.hpp"
@@ -149,6 +150,10 @@ static FVM_Result set_index(FVM_Context *c, FVM_Object *o, unsigned long key, co
         return cell_index(c, o, key, v, &x);
     }
 
+    if (fvm_table_locked_index(*o, key))
+    {
+        return FVM_OK;
+    }
     /* [GC:] Length conversion can detach the receiver and watched value before storage. */
     FVM_ObjectRootScope receiver_roots(c, o);
     if (o->resource_kind == FVM_RESOURCE_PLAIN_OBJECT && o != c->global && fvm_is_variable_ref(v))
@@ -427,6 +432,10 @@ FVM_Result fvm_table_get_index(FVM_Context *c, FVM_Object *o, unsigned long key,
 FVM_Result fvm_table_set_metatable(FVM_Context *c, FVM_Object *o, FVM_Object *meta)
 {
     if (!valid(c, o) || (meta && !valid(c, meta)))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (fvm_table_fixed(*o))
     {
         return FVM_INVALID_ARGUMENT;
     }

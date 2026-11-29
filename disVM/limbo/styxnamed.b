@@ -7,7 +7,7 @@ include "styxnamed.m";
 
 sys: Sys; # Owned module initialized before use.
 values: Styxvalue; # Typed codec, optional for callers of the raw interface.
-Value, DataGraph, Node, Slot: import values;
+Value, DataGraph, Node, Slot, Tableaccess: import values;
 Open, Read, Write, Newcell, Attachcell, Getcell, Setcell, Samplecell, Commitcell: con iota+1; # Request opcodes.
 Header: con 5; # Request header, bytes.
 Reply: con 4; # Reply length prefix, bytes.
@@ -492,5 +492,6 @@ include "styxnamed_cell_value.b";
 include "styxnamed_cell_path.b";
 include "styxnamed_path_wire.b";
 include "styxnamed_table.b";
+include "styxnamed_table_access.b";
 include "styxnamed_structured.b";
 include "styxnamed_projection.b";

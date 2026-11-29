@@ -40,32 +40,56 @@ static int response(StyxRpcNamedEndpoint *endpoint, void *body, size_t size)
 }
 
 
-/* EN: Validate opaque snapshot framing independently of the FlashVM decoder. Invalid
- * writes must preserve the prior graph. The body uses the standard CRC-32 test vector.
- * RU: Проверить оболочку снимка независимо от декодера FlashVM. Неверные записи
- * сохраняют предыдущий граф. Для тела используется стандартный вектор CRC-32. */
-static int check_graph(StyxRpcNamedRegistry *registry)
+/* EN: Store opaque snapshot bytes. An invalid write must preserve the prior graph.
+ * RU: Хранить непрозрачные байты снимка. Неверная запись сохраняет предыдущий граф. */
+static int check_graph_frame(StyxRpcNamedRegistry *registry, const unsigned char *graph, size_t size)
 {
-    const unsigned char graph[] = {STYXRPC_NAMED_VALUE, 'F', 'V', 'M', 'G', 0, 0, 0, 8,
-        0, 0, 0, 9, 0xcb, 0xf4, 0x39, 0x26, '1', '2', '3', '4', '5', '6', '7', '8', '9'};
-    unsigned char token[STYXRPC_CELL_TOKEN], corrupt[sizeof(graph)], actual[sizeof(graph)];
+    unsigned char token[STYXRPC_CELL_TOKEN], corrupt[256], actual[256];
+    if (!size || size >= sizeof(corrupt))
+    {
+        return 0;
+    }
     StyxRpcNamedEndpoint *owner = styxrpc_named_endpoint(registry);
     StyxRpcNamedEndpoint *writer = styxrpc_named_endpoint(registry);
-    memcpy(corrupt, graph, sizeof(graph));
-    corrupt[sizeof(corrupt) - 1] = '0';
-    int ok = styxrpc_cell_value(graph, sizeof(graph)) && !styxrpc_cell_scalar(graph, sizeof(graph)) &&
-        !styxrpc_cell_value(graph, sizeof(graph) - 1) && !styxrpc_cell_value(corrupt, sizeof(corrupt)) &&
-        request(owner, STYXRPC_CELL_NEW, graph, sizeof(graph)) &&
+    memcpy(corrupt, graph, size);
+    corrupt[size - 1] ^= 1;
+    int ok = styxrpc_cell_value(graph, size) && !styxrpc_cell_scalar(graph, size) &&
+        !styxrpc_cell_value(graph, size - 1) && !styxrpc_cell_value(corrupt, size) &&
+        request(owner, STYXRPC_CELL_NEW, graph, size) &&
         response(owner, token, sizeof(token)) &&
         request(writer, STYXRPC_CELL_ATTACH, token, sizeof(token)) &&
-        !request(writer, STYXRPC_CELL_SET, corrupt, sizeof(corrupt)) &&
+        !request(writer, STYXRPC_CELL_SET, corrupt, size) &&
         request(owner, STYXRPC_CELL_GET, NULL, 0) &&
-        response(owner, actual, sizeof(actual)) && !memcmp(actual, graph, sizeof(graph));
+        response(owner, actual, size) && !memcmp(actual, graph, size);
     styxrpc_named_retire(writer);
     styxrpc_named_retire(owner);
     return ok;
 }
 
+/* EN: Cover the CRC test vector and a real readonly Table descriptor independently of either VM.
+ * RU: Проверить вектор CRC и настоящий дескриптор readonly Table независимо от обеих VM. */
+static int check_graph(StyxRpcNamedRegistry *registry)
+{
+    const unsigned char vector[] = {STYXRPC_NAMED_VALUE, 'F', 'V', 'M', 'G', 0, 0, 0, 8,
+        0, 0, 0, 9, 0xcb, 0xf4, 0x39, 0x26, '1', '2', '3', '4', '5', '6', '7', '8', '9'};
+    /* EN: One Table with the constant own name tag and the whole-shape flag.
+     * RU: Один Table с постоянным собственным именем tag и флагом всей формы. */
+    const unsigned char table[] = {
+        STYXRPC_NAMED_VALUE, 'F', 'V', 'M', 'G', 0, 0, 0, 8, 0, 0, 0, 122,
+        0x61, 0xeb, 0x2f, 0x41,
+        5, 0, 0, 0, 0, 0, 0, 0, 1, /* Link zero, then one node. */
+        0, 0, 0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255, 0, 0, 0, 0,
+        0, 0, 0, 1, 0, 0, 0, 3, 't', 'a', 'g', 4, 0, 0, 0, 7, 'C', 'a', 'p', 't', 'i', 'o', 'n',
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 2, 0, 0, 0, 3, 't', 'a', 'g', 0, STYXRPC_TABLE_CONST_NAME >> 16, 0, 0,
+        0, 0, 0, 0, 0, STYXRPC_TABLE_READONLY >> 16, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255, 0,
+        0, 0, 0, 0, 0, 0, 0, 0
+    };
+    return check_graph_frame(registry, vector, sizeof(vector)) &&
+        check_graph_frame(registry, table, sizeof(table));
+}
 
 /* EN: Retire the sender before the receiver attaches, then prove final revocation.
  * RU: Закрыть отправителя до получения аренды и подтвердить окончательный отзыв. */

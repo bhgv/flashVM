@@ -19,11 +19,11 @@ tablekey(): string
 checktableview()
 {
     arraynode := ref Node(Styxvalue->Arraykind, big 1, nil,
-        array[] of {Styxvalue->Slot(big 0, ref Value.Numeric(real 40))});
+        array[] of {Styxvalue->Slot(big 0, ref Value.Numeric(real 40))}, nil);
     rootnode := ref Node(Styxvalue->Tablekind, big 0, array[] of {
         Styxvalue->Field("2", v->text("text")),
         Styxvalue->Field("items", ref Value.Link(1))
-    }, array[] of {Styxvalue->Slot(big 2, ref Value.Numeric(real 11))});
+    }, array[] of {Styxvalue->Slot(big 2, ref Value.Numeric(real 11))}, nil);
     root := named->sharevalue(v->build(ref DataGraph(ref Value.Link(0), array[] of {rootnode, arraynode})));
     cell := root.view();
     peer := root.view();

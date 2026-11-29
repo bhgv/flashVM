@@ -63,7 +63,7 @@ def main():
     for profile in ("named", "typed", "modref", "modref-reverse", "execute", "publish", "nodes",
                     "positioned", "withdraw", "dirlive", "rebind", "module-channel", "asinc-vfs", "asinc-chan",
                     "live-dis", "live-values", "live-stage", "named-adt", "named-field", "aggregate", "pick-record",
-                    "reenter", "result-channels",
+                    "table-access", "reenter", "result-channels",
                     "cancel-dis-call", "cancel-dis-channel", "cancel-vfs-read", "cancel-vfs-write",
                     "cancel-vfs-control", "cancel-dis-setup", "cancel-channel-setup", "cancel-cell-setup",
                     "cancel-int-ref", "cancel-ref-port"):
@@ -186,6 +186,7 @@ def main():
             "reenter": (),
             "aggregate": ("styxvalue", "styxnamed", "styxmodref", "styxnodes", "styxfield"),
             "pick-record": ("styxvalue", "styxnamed", "styxmodref", "styxnodes", "styxfield"),
+            "table-access": ("styxvalue", "styxnamed"),
             "named-field": ("styxvalue", "styxnamed", "styxmodref", "styxnodes", "styxfield"),
             "mixed": ("styxintref", "styxchannel"),
         }[name]
@@ -199,6 +200,7 @@ def main():
         companions = {
             "aggregate": ("aggregate_grid.as", "aggregate_value.as"),
             "pick-record": ("pick-record_single.as", "pick-record_rows.as"),
+            "table-access": ("table-access_source.as", "table-access_returned.as"),
             "named": ("named_exchange.as", "named_ref_bindings.as", "named_members.as", "named_nested_members.as",
                       "named_path_refs.as", "named_typed_paths.as", "named_hybrid_view.as"),
             "execute": ("execute_apply.as", "execute_refuse.as"),
@@ -246,7 +248,7 @@ def main():
                                                                   "cancel-channel-setup") else ()), "--",
                                 "--native-spawn", mode, client.name],
             f"PASS native {name} RPC paired VMs",
-            tcp=args.tcp, timeout=30 if name in ("live-dis", "named") else 15,
+            tcp=args.tcp, timeout=30 if name in ("live-dis", "named", "table-access") else 15,
         )
         if name == "asinc-vfs" and ((directory / "tools/result").read_bytes() != b"0" or
                                     (directory / "task-temp").exists()):

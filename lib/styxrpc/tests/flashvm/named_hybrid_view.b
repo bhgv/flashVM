@@ -10,11 +10,11 @@ hybridmodel(): ref Value
     root := ref Node(Styxvalue->Tablekind, big 0, array[] of {
         Styxvalue->Field("2", v->text("named")),
         Styxvalue->Field("nested", ref Value.Link(1))
-    }, array[] of {Styxvalue->Slot(big 2, ref Value.Numeric(real 7))});
+    }, array[] of {Styxvalue->Slot(big 2, ref Value.Numeric(real 7))}, nil);
     nested := ref Node(Styxvalue->Tablekind, big 0, array[] of {
         Styxvalue->Field("2", v->text("inside")),
         Styxvalue->Field("root", ref Value.Link(0))
-    }, array[] of {Styxvalue->Slot(big 2, ref Value.Numeric(real 8))});
+    }, array[] of {Styxvalue->Slot(big 2, ref Value.Numeric(real 8))}, nil);
     return v->build(ref DataGraph(ref Value.Link(0), array[] of {root, nested}));
 }
 
@@ -78,7 +78,7 @@ hybridviewexchange(port: ref Port)
     # Replace the whole nested node before AS uses its saved path again.
     replacement := ref Node(Styxvalue->Tablekind, big 0,
         array[] of {Styxvalue->Field("2", v->text("Limbo"))},
-        array[] of {Styxvalue->Slot(big 2, ref Value.Numeric(real 24))});
+        array[] of {Styxvalue->Slot(big 2, ref Value.Numeric(real 24))}, nil);
     cell.nested.putvalue(v->build(ref DataGraph(ref Value.Link(0), array[] of {replacement})));
     port.send(copied); # The copied graph still has the earlier values.
     if (!equal(port.recv(), v->encode(v->text("29,Limbo,19,child,109")))) {

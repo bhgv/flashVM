@@ -7,7 +7,7 @@
 newtable(): ref Table
 {
     v := codec();
-    nodes := array[] of {ref Node(Styxvalue->Tablekind, big 0, nil, nil)};
+    nodes := array[] of {ref Node(Styxvalue->Tablekind, big 0, nil, nil, nil)};
     graph := v->build(ref DataGraph(ref Value.Link(0), nodes));
     return ref Table(nil, nil, ref Projection(graph, nil, nil, 1, 0));
 }
@@ -92,7 +92,7 @@ projectplaceholder(node: ref Node, key: ref Tablekey): int
             }
         }
     }
-    if (value != nil) {
+    if (value != nil && !tableprotected(node, key.name, index)) {
         pick item := value {
         Undefinedval =>
             return 1;

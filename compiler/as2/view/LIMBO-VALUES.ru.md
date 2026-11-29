@@ -17,6 +17,8 @@
 | [`Packet.toTuple(record)`](LIMBO-TO-TUPLE.ru.md), [`Packet.fromTuple(items)`](LIMBO-FROM-TUPLE.ru.md) | Преобразовать поля в позиционный Array или собрать новый именованный Object. Подходит для позиционных провайдеров и явного преобразования в коде. |
 | `limbo(list of (string, big))` | Строка с формой для RPC. Также доступны `array of`, `chan of`, `int`, `big`, `real`, `byte` и `string`. |
 
+[Литералы и правила доступа Table](TABLE-LITERAL.ru.md)
+
 ## Передать ADT по каналу
 
 ```actionscript

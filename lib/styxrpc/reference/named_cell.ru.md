@@ -100,3 +100,5 @@ fid Styx на чтение и запись.
 Limbo имеет тип `ref Cell`.
 [Пример на AS](../tests/flashvm/named_typed_paths.as) · [Пример на Limbo](../tests/flashvm/named_typed_paths.b).
 [Интеграционный тест отдельного SDK по Styx](../tests/named_peer.c)
+
+[Переносимые атрибуты Table](table_access.ru.md)
