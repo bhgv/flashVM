@@ -23,6 +23,8 @@ issued by this session attaches a new lease and returns a transparent
 reference. Reading a bound name accesses the cell. Assigning to the name replaces its local binding. A write through a field bound to the reference accesses the shared cell.
 Its lease can remain live after the channel participant closes.
 
+A mixed vector decodes to an [Array with live slots](STYX_RPC_NAMED_VECTOR.md).
+
 A closed channel, malformed frame, failed attachment or broken connection
 raises an exception. A movie-owner call can wait between frames. In an
 [asinc task](ASINC_TASK.md), [`cancel()`](ASINC_CANCEL.md) can also stop

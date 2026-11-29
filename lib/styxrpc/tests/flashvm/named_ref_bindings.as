@@ -34,10 +34,12 @@ function checkRefBindings(port) {
     mixed[1] = 31;
     mixed[2] = "new";
     var sentMixed = port.send(mixed);
-    var copiedMixed = port.recv();
-    mixed[1] = 42;
+    var remote = port.recv();
+    var changedByLimbo = mixed[2]; // Limbo writes through the shared string slot.
+    remote[1] = 42; // Both number positions in the reply alias our original cell.
     mixed[2] = "again";
-    var copiedField = initial + "," + copiedMixed[1] + "," + copiedMixed[2] + "," + mixed[1] + "," + mixed[2];
-    var localProof = port.send(source[2] + "," + source[8] + "," + localView[2] + "," + mixed[0] + "," + copiedField);
+    remote[3] = "edited"; // Write through a cell created by Limbo.
+    var cells = remote[0] + "," + remote[4] + "," + changedByLimbo + "," + remote[2] + "," + mixed[1];
+    var localProof = port.send(source[2] + "," + source[8] + "," + localView[2] + "," + mixed[0] + "," + initial + "," + cells);
     var localClosed = local.close();
 }

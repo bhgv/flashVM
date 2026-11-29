@@ -14,6 +14,8 @@ Reply: con 4; # Reply length prefix, bytes.
 Maxframe: con 65536; # Maximum payload in one request.
 Idlems: con 10; # Sleep between empty polls.
 Token: con 24; # Cell capability byte count.
+Vectorhead: con 2; # Tag and field count.
+Vectorlength: con 4; # Big-endian field extent.
 Intrefbytes: con 8; # Legacy Int32 descriptor byte count.
 
 
@@ -263,10 +265,10 @@ intdescriptor(bytes: array of byte): int
 }
 
 
-# EN/RU: See styxnamed.m. / См. styxnamed.m.
-Port.recvvalue(port: self ref Port): ref Message
+# EN: Decode one ordinary frame, attaching a cell before releasing its transfer pin.
+# RU: Декодировать обычный кадр и подключить ячейку до освобождения её удержания.
+decodeone(frame: array of byte): ref Message
 {
-    frame := port.recv();
     case int frame[0] {
     Cellref =>
         return ref Message.Shared(adopt(frame));
@@ -285,8 +287,9 @@ Port.recvvalue(port: self ref Port): ref Message
 }
 
 
-# EN/RU: See styxnamed.m. / См. styxnamed.m.
-Port.sendvalue(port: self ref Port, message: ref Message)
+# EN: Encode a borrowed ordinary message, returning a complete independent frame.
+# RU: Закодировать заимствованное сообщение в отдельный полный кадр.
+encodeone(message: ref Message): array of byte
 {
     if (message == nil) {
         raise "missing named message";
@@ -294,12 +297,12 @@ Port.sendvalue(port: self ref Port, message: ref Message)
     pick item := message {
     Data =>
         v := codec();
-        port.send(v->encode(item.value));
+        return v->encode(item.value);
     Shared =>
         if (item.cell == nil) {
             raise "missing named cell lease";
         }
-        port.send(item.cell.payload());
+        return item.cell.payload();
     Intrefdata =>
         if (!intdescriptor(item.descriptor)) {
             raise "invalid named Int32 descriptor";
@@ -307,14 +310,145 @@ Port.sendvalue(port: self ref Port, message: ref Message)
         frame := array[Intrefbytes+1] of byte;
         frame[0] = byte Intref;
         frame[1:] = item.descriptor;
-        port.send(frame);
+        return frame;
     Modref =>
         if (item.reference == nil) {
             raise "missing named module reference";
         }
         refs := refcodec();
         Cell: import refs;
-        port.send(item.reference.payload());
+        return item.reference.payload();
+    Mixed =>
+        raise "nested named vectors are unsupported";
+    }
+}
+
+
+# EN: Check the borrowed field's tag before opening leases or writing a vector.
+# RU: Проверить тег поля до открытия аренд или записи вектора.
+checkfield(frame: array of byte)
+{
+    if (!len frame || int frame[0] < Snapshot || int frame[0] > Cellref || int frame[0] == Intref) {
+        raise "invalid named vector field";
+    }
+}
+
+
+# EN: Validate the complete layout, then materialize copied fields and live leases.
+# RU: Проверить полную раскладку, затем создать значения и живые аренды.
+decodevector(frame: array of byte): ref Message
+{
+    if (len frame < Vectorhead || len frame > Maxframe ||
+        int frame[1] < 1 || int frame[1] > Maxvector) {
+        raise "invalid named vector size";
+    }
+    count := int frame[1];
+    frames := array[count] of array of byte;
+    offset := Vectorhead;
+    for (i := 0; i < count; ++i) {
+        if (len frame-offset < Vectorlength) {
+            raise "short named vector length";
+        }
+        length := 0;
+        for (j := 0; j < Vectorlength; ++j) {
+            length = (length << 8) | int frame[offset++];
+        }
+        if (length <= 0 || length > len frame-offset) {
+            raise "invalid named vector extent";
+        }
+        frames[i] = frame[offset:offset+length];
+        checkfield(frames[i]);
+        offset += length;
+    }
+    if (offset != len frame) {
+        raise "trailing data in named vector";
+    }
+    items := array[count] of ref Field;
+    for (i = 0; i < count; ++i) {
+        field := frames[i];
+        if (int field[0] == Cellref) {
+            items[i] = ref Field.Shared(adopt(field));
+        } else {
+            v := codec();
+            items[i] = ref Field.Data(v->decode(field));
+        }
+    }
+    return ref Message.Mixed(items);
+}
+
+
+# EN: Encode all fields before sending an ordered vector under one rendezvous.
+# RU: Закодировать все поля до отправки упорядоченного вектора одной операцией.
+encodevector(items: array of ref Field): array of byte
+{
+    count := len items;
+    if (!count || count > Maxvector) {
+        raise "invalid named vector count";
+    }
+    frames := array[count] of array of byte;
+    total := Vectorhead;
+    for (i := 0; i < count; ++i) {
+        if (items[i] == nil) {
+            raise "missing named vector field";
+        }
+        field: array of byte;
+        pick item := items[i] {
+        Data =>
+            v := codec();
+            field = v->encode(item.value);
+        Shared =>
+            if (item.cell == nil) {
+                raise "missing named vector cell";
+            }
+            field = item.cell.payload();
+        }
+        checkfield(field);
+        if (len field > Maxframe-Vectorlength-total) {
+            raise "named vector too large";
+        }
+        frames[i] = field;
+        total += Vectorlength + len field;
+    }
+    frame := array[total] of byte;
+    frame[0] = byte Vector;
+    frame[1] = byte count;
+    offset := Vectorhead;
+    for (i = 0; i < count; ++i) {
+        length := len frames[i];
+        for (j := Vectorlength; j > 0; --j) {
+            frame[offset+j-1] = byte length;
+            length >>= 8;
+        }
+        offset += Vectorlength;
+        frame[offset:] = frames[i];
+        offset += len frames[i];
+    }
+    return frame;
+}
+
+
+# EN/RU: See styxnamed.m. / См. styxnamed.m.
+Port.recvvalue(port: self ref Port): ref Message
+{
+    frame := port.recv();
+    if (int frame[0] == Vector) {
+        return decodevector(frame);
+    }
+    return decodeone(frame);
+}
+
+
+# EN/RU: See styxnamed.m. / См. styxnamed.m.
+Port.sendvalue(port: self ref Port, message: ref Message)
+{
+    if (message == nil) {
+        raise "missing named message";
+    }
+    pick item := message {
+    Mixed =>
+        port.send(encodevector(item.items));
+    * =>
+        port.send(encodeone(message));
     }
 }
 

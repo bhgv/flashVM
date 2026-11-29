@@ -36,7 +36,7 @@ struct StyxRpcNamedEndpoint
     StyxRpcNamedRegistry *registry;  /* Borrowed from the native provider. */
     NamedChannel *channel;           /* One owned enrollment, NULL until open. */
     NamedCell *cell;                 /* Cell lease on a cell operation fid. */
-    NamedCell *transfer;             /* Pin for a pending send or most recent receive. */
+    NamedCellPins transfer;          /* Pins for a pending send or most recent recv. */
     StyxRpcNamedEndpoint *next;      /* Pending FIFO only. */
     unsigned char *body;             /* Owned staging or reply payload. */
     unsigned char header[STYXRPC_NAMED_HEADER]; /* Partial request header. */
@@ -160,7 +160,7 @@ void styxrpc_named_retire(StyxRpcNamedEndpoint *endpoint)
         unlink_waiter(channel, endpoint);
     }
     styxrpc_cells_release(&registry->cells, endpoint->cell);
-    styxrpc_cells_release(&registry->cells, endpoint->transfer);
+    styxrpc_cells_unpin(&registry->cells, &endpoint->transfer);
     pthread_mutex_unlock(&registry->lock);
     if (channel)
     {
@@ -252,20 +252,14 @@ static int pair_or_wait(StyxRpcNamedEndpoint *endpoint, unsigned operation)
 {
     StyxRpcNamedRegistry *registry = endpoint->registry;
     pthread_mutex_lock(&registry->lock);
-    NamedCell *transfer = NULL;
-    if (operation == STYXRPC_NAMED_WRITE && endpoint->body[0] == STYXRPC_NAMED_CELL_REF)
+    NamedCellPins transfer = {0};
+    if (operation == STYXRPC_NAMED_WRITE &&
+        !styxrpc_cells_pin_frame(&registry->cells, endpoint->body, endpoint->length, &transfer))
     {
-        if (endpoint->length == 1 + STYXRPC_CELL_TOKEN)
-        {
-            transfer = styxrpc_cells_attach(&registry->cells, endpoint->body + 1);
-        }
-        if (!transfer)
-        {
-            pthread_mutex_unlock(&registry->lock);
-            return 0;
-        }
+        pthread_mutex_unlock(&registry->lock);
+        return 0;
     }
-    styxrpc_cells_release(&registry->cells, endpoint->transfer);
+    styxrpc_cells_unpin(&registry->cells, &endpoint->transfer);
     endpoint->transfer = transfer;
     NamedChannel *channel = endpoint->channel;
     StyxRpcNamedEndpoint *peer = channel->head;
@@ -277,7 +271,7 @@ static int pair_or_wait(StyxRpcNamedEndpoint *endpoint, unsigned operation)
         reader->body = writer->body;
         reader->length = writer->length;
         reader->transfer = writer->transfer;
-        writer->transfer = NULL;
+        writer->transfer = (NamedCellPins){0};
         writer->body = NULL;
         writer->length = 0;
         peer->pending = 0;

@@ -33,10 +33,10 @@ Array можно расширить записью в новый индекс п
 
 В одном контексте в `[17, ref counter]` первый элемент хранит обычное
 значение, а второй ссылается на `counter`. Чтение и присваивание второго
-элемента работают с исходным слотом. При передаче такого массива по
-именованному каналу составное значение сериализуется как снимок.
-Для сетевой передачи отдельной живой ссылки используйте
-`send(ref rows[index])`.
+элемента работают с исходным слотом. При передаче плотного Array по
+[именованному каналу](STYX_RPC_NAMED_VECTOR.ru.md) явные ссылки в его
+непосредственных позициях остаются живыми. Для передачи одного слота
+используйте `send(ref rows[index])`.
 
 `channel.create("ref", capacity)` создаёт FIFO одного контекста с ёмкостью
 от 1 до 65536 сообщений. `send` принимает скаляр или ссылку и возвращает
@@ -70,15 +70,3 @@ Array можно расширить записью в новый индекс п
 [Парный AS](../../lib/styxrpc/tests/flashvm/named_exchange.as) · [Проверка перепривязки](../../lib/styxrpc/tests/flashvm/named_ref_bindings.as) ·
 [Парный Limbo](../../lib/styxrpc/tests/flashvm/named_pair.b) ·
 [C API таблиц](../include/flashvm/table.h).
-
-<!-- source-links:start -->
-## Исходники / Source declarations
-
-Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
-номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
-Source line links describe the current checkout, including in historical notes.
-
-| Символ / Symbol | Вид / Kind | Исходник / Source |
-| --- | --- | --- |
-| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-<!-- source-links:end -->

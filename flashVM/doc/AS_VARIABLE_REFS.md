@@ -33,9 +33,9 @@ field. [Field write example](STYX_RPC_NAMED_RECV.md)
 
 Within one context, `[17, ref counter]` stores an ordinary value followed
 by a live slot for `counter`. Reading or assigning the second element
-accesses the source slot. Sending the array over a named channel serializes
-the composite as a snapshot. Use `send(ref rows[index])` to pass an
-individual live slot over the connection.
+accesses the source slot. A dense Array sent on a
+[named channel](STYX_RPC_NAMED_VECTOR.md) preserves its explicit direct
+reference slots. Use `send(ref rows[index])` to pass a single live slot.
 
 `channel.create("ref", capacity)` creates a same-context FIFO of 1 through
 65536 elements. `send` accepts a scalar or reference and returns false when
@@ -69,15 +69,3 @@ arrays, and objects as well. Use `ref` to forward a live slot itself.
 [Paired AS](../../lib/styxrpc/tests/flashvm/named_exchange.as) ·
 [Rebinding test](../../lib/styxrpc/tests/flashvm/named_ref_bindings.as) · [Paired Limbo](../../lib/styxrpc/tests/flashvm/named_pair.b) ·
 [C table API](../include/flashvm/table.h).
-
-<!-- source-links:start -->
-## Исходники / Source declarations
-
-Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
-номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
-Source line links describe the current checkout, including in historical notes.
-
-| Символ / Symbol | Вид / Kind | Исходник / Source |
-| --- | --- | --- |
-| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-<!-- source-links:end -->

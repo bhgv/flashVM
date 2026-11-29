@@ -1,5 +1,19 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1832 — copied values and live slots in named channels
+
+One bounded named frame transfers ordinary fields and explicit Array slots
+backed by live cells. Limbo reads and writes the same frame as `Message.Mixed`.
+The registry retains each cell until its recipient can attach, rolling back
+partial retention on rejection.
+
+Именованный канал передаёт копии и явные ссылочные элементы Array одним
+кадром. Limbo читает и пишет тот же формат через `Message.Mixed`.
+Реестр удерживает каждую ячейку до присоединения получателя и освобождает
+уже полученные удержания при отказе.
+
+[AS and Limbo](STYX_RPC_NAMED_VECTOR.md) · [Примеры и протокол](STYX_RPC_NAMED_VECTOR.ru.md)
+
 ## v0.1830 — reference binding replacement and literals
 
 AS2 supports reference literals for strings and Arrays. Whole-variable

@@ -8,7 +8,9 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version: **0.1831**. [Русская версия](README.ru.md).
+Development version: **0.1832**. [Русская версия](README.ru.md).
+
+[v0.1832](flashVM/doc/STYX_RPC_NAMED_VECTOR.md) exchanges copied values and live Array slots between FlashVM and DisVM.
 
 [v0.1829](flashVM/doc/AS_CHANNEL_OPTIONS.md) uses `send()` and `recv()` with the optional `channel.NOWAIT` flag.
 

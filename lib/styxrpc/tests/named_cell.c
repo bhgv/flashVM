@@ -116,12 +116,79 @@ static int check(StyxRpcNamedRegistry *registry)
 }
 
 
+/* EN: Verify complete framing, retention for two cells, and rollback when the last
+ * descriptor is stale. Both issuers close before the recipient attaches.
+ * RU: Проверить кадр, удержание двух ячеек и откат при устаревшем последнем
+ * дескрипторе. Оба владельца закрываются до подключения получателя. */
+static int check_vector(StyxRpcNamedRegistry *registry, int invalid)
+{
+    const char path[] = "/vector";
+    const unsigned char text[] = {STYXRPC_NAMED_TEXT, 'a', 0, 'b'};
+    const unsigned char flags[] = {STYXRPC_NAMED_BOOLEAN, 1};
+    unsigned char left[1 + STYXRPC_CELL_TOKEN] = {STYXRPC_NAMED_CELL_REF};
+    unsigned char right[1 + STYXRPC_CELL_TOKEN] = {STYXRPC_NAMED_CELL_REF};
+    const StyxRpcNamedField entries[] = {{text, sizeof(text)}, {left, sizeof(left)}, {right, sizeof(right)}};
+    StyxRpcNamedField decoded[sizeof(entries) / sizeof(*entries)];
+    unsigned char frame[128], echo[sizeof(frame)], value[sizeof(text)];
+    size_t size = 0, count = 0;
+    StyxRpcNamedEndpoint *one = styxrpc_named_endpoint(registry);
+    StyxRpcNamedEndpoint *two = styxrpc_named_endpoint(registry);
+    StyxRpcNamedEndpoint *writer = styxrpc_named_endpoint(registry);
+    StyxRpcNamedEndpoint *reader = styxrpc_named_endpoint(registry);
+    StyxRpcNamedEndpoint *recv_left = styxrpc_named_endpoint(registry);
+    StyxRpcNamedEndpoint *recv_right = styxrpc_named_endpoint(registry);
+    int ok = request(one, STYXRPC_CELL_NEW, text, sizeof(text)) &&
+        response(one, left + 1, STYXRPC_CELL_TOKEN) &&
+        request(two, STYXRPC_CELL_NEW, flags, sizeof(flags)) &&
+        response(two, right + 1, STYXRPC_CELL_TOKEN) &&
+        request(writer, STYXRPC_NAMED_OPEN, path, sizeof(path) - 1) &&
+        request(reader, STYXRPC_NAMED_OPEN, path, sizeof(path) - 1) &&
+        styxrpc_named_vector_write(entries, sizeof(entries) / sizeof(*entries), frame, sizeof(frame), &size) &&
+        !styxrpc_named_vector_read(frame, size - 1, decoded, sizeof(decoded) / sizeof(*decoded), &count) &&
+        !count && !styxrpc_cell_value(frame, size);
+    if (invalid)
+    {
+        styxrpc_named_retire(two);
+        two = NULL;
+    }
+    ok = ok && request(writer, STYXRPC_NAMED_WRITE, frame, size) == !invalid;
+    styxrpc_named_retire(one);
+    styxrpc_named_retire(two);
+    if (invalid)
+    {
+        ok = ok && !request(recv_left, STYXRPC_CELL_ATTACH, left + 1, STYXRPC_CELL_TOKEN);
+    }
+    else
+    {
+        ok = ok && request(reader, STYXRPC_NAMED_READ, NULL, 0) &&
+            response(writer, NULL, 0) && response(reader, echo, size) && !memcmp(echo, frame, size) &&
+            styxrpc_named_vector_read(echo, size, decoded, sizeof(decoded) / sizeof(*decoded), &count) &&
+            count == sizeof(entries) / sizeof(*entries) &&
+            request(recv_left, STYXRPC_CELL_ATTACH, decoded[1].bytes + 1, STYXRPC_CELL_TOKEN) &&
+            request(recv_right, STYXRPC_CELL_ATTACH, decoded[2].bytes + 1, STYXRPC_CELL_TOKEN);
+    }
+    styxrpc_named_retire(writer);
+    styxrpc_named_retire(reader);
+    if (!invalid)
+    {
+        ok = ok && request(recv_left, STYXRPC_CELL_GET, NULL, 0) &&
+            response(recv_left, value, sizeof(text)) && !memcmp(value, text, sizeof(text)) &&
+            request(recv_right, STYXRPC_CELL_GET, NULL, 0) &&
+            response(recv_right, value, sizeof(flags)) && !memcmp(value, flags, sizeof(flags));
+    }
+    styxrpc_named_retire(recv_left);
+    styxrpc_named_retire(recv_right);
+    return ok;
+}
+
+
 /* EN: Construct and retire one test registry. Return nonzero on any contract failure.
  * RU: Создать и удалить тестовый реестр. Вернуть ненулевой код при нарушении контракта. */
 int main(void)
 {
     StyxRpcNamedRegistry *registry = styxrpc_named_registry(NULL, NULL, NULL, NULL);
-    int ok = styxrpc_named_cells_enable(registry, entropy, NULL) && check(registry) && check_graph(registry);
+    int ok = styxrpc_named_cells_enable(registry, entropy, NULL) && check(registry) && check_graph(registry) &&
+        check_vector(registry, 0) && check_vector(registry, 1);
     styxrpc_named_destroy(registry);
     if (!ok)
     {

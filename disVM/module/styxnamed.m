@@ -7,7 +7,8 @@ include "styxmodref.m";
 Styxnamed: module
 {
     PATH: con "styxnamed.dis"; # Compiled portable Limbo implementation.
-    Snapshot, Intref, Number, Text, Boolean, Null, Undefined, Cellref, Moduleref: con iota+1; # Wire type byte.
+    Snapshot, Intref, Number, Text, Boolean, Null, Undefined, Cellref, Moduleref, Vector: con iota+1; # Wire type byte.
+    Maxvector: con 64; # Maximum positions in a mixed message.
 
     Message: adt
     {
@@ -20,6 +21,18 @@ Styxnamed: module
             descriptor: array of byte; # Legacy descriptor for the issuer's Styxintref adapter.
         Modref =>
             reference: ref Styxmodref->Cell; # Exact live reference to a publication on this pair.
+        Mixed =>
+            items: array of ref Field; # Ordered Data and Shared fields.
+        }
+    };
+
+    Field: adt
+    {
+        pick {
+        Data =>
+            value: ref Styxvalue->Value; # Independent copy.
+        Shared =>
+            cell: ref Cell; # Live named cell.
         }
     };
 

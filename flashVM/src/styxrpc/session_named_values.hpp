@@ -20,6 +20,20 @@ struct FVM_NamedRoute
 FVM_Result fvm_named_encode(FVM_Context *context, const FVM_NamedRoute &route,
     const FVM_Value *value, unsigned char **bytes, size_t *size);
 
+
+/* [GC:] EN: Pack a named channel message, preserving direct Array reference slots.
+ * Return owned bytes for free. Cell value encoding uses fvm_named_encode.
+ * RU: Собрать сообщение канала, сохранив прямые ссылочные слоты Array.
+ * Вернуть собственный кадр для free. Значения ячеек кодирует fvm_named_encode. */
+FVM_Result fvm_named_encode_message(FVM_Context *context, const FVM_NamedRoute &route,
+    const FVM_Value *value, unsigned char **bytes, size_t *size);
+
+
+/* [GC:] EN: Validate the borrowed vector before decoding and attaching its fields.
+ * RU: Проверить заимствованный вектор до декодирования и подключения полей. */
+FVM_Result fvm_named_decode_vector(FVM_Context *context, const FVM_NamedRoute &route,
+    const unsigned char *frame, size_t size, FVM_Value *out);
+
 /* [GC:] EN: Decode a borrowed frame into a by-value snapshot or an issuer-backed alias.
  * RU: Декодировать кадр в снимок либо ссылку с доступом к владельцу. */
 FVM_Result fvm_named_decode(FVM_Context *context, const FVM_NamedRoute &route,

@@ -102,3 +102,60 @@ void styxrpc_cells_set(NamedCell *cell, unsigned char *frame, size_t size)
     cell->frame = frame;
     cell->size = size;
 }
+
+
+/* EN/RU: See named_cell_store.h. / См. named_cell_store.h. */
+void styxrpc_cells_unpin(NamedCells *cells, NamedCellPins *pins)
+{
+    for (size_t i = 0; i < pins->count; ++i)
+    {
+        styxrpc_cells_release(cells, pins->items[i]);
+    }
+    free(pins->items);
+    *pins = (NamedCellPins){0};
+}
+
+
+/* EN/RU: See named_cell_store.h. / См. named_cell_store.h. */
+int styxrpc_cells_pin_frame(NamedCells *cells, const unsigned char *frame, size_t size, NamedCellPins *pins)
+{
+    StyxRpcNamedField fields[STYXRPC_NAMED_VECTOR_SLOTS];
+    size_t count = 1;
+    if (frame[0] == STYXRPC_NAMED_VECTOR)
+    {
+        if (!styxrpc_named_vector_read(frame, size, fields, STYXRPC_NAMED_VECTOR_SLOTS, &count))
+        {
+            return 0;
+        }
+    }
+    else if (frame[0] == STYXRPC_NAMED_CELL_REF && size == 1 + STYXRPC_CELL_TOKEN)
+    {
+        fields[0] = (StyxRpcNamedField){frame, size};
+    }
+    else
+    {
+        return frame[0] != STYXRPC_NAMED_CELL_REF;
+    }
+    for (size_t i = 0; i < count; ++i)
+    {
+        if (fields[i].bytes[0] == STYXRPC_NAMED_CELL_REF)
+        {
+            if (!pins->items)
+            {
+                pins->items = calloc(count, sizeof(*pins->items));
+                if (!pins->items)
+                {
+                    return 0;
+                }
+            }
+            NamedCell *cell = styxrpc_cells_attach(cells, fields[i].bytes + 1);
+            if (!cell)
+            {
+                styxrpc_cells_unpin(cells, pins);
+                return 0;
+            }
+            pins->items[pins->count++] = cell;
+        }
+    }
+    return 1;
+}

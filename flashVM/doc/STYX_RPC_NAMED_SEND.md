@@ -2,6 +2,8 @@
 
 [Русский](STYX_RPC_NAMED_SEND.ru.md) · [vfs.chan](STYX_RPC_NAMED_CHANNEL.md) · [Code](../src/styxrpc/session_named_values.cpp)
 
+A dense Array with explicit references [transfers both copies and live slots](STYX_RPC_NAMED_VECTOR.md).
+
 `port.send(value)` waits until a reader on another participant accepts
 the value and returns `undefined`. An ordinary variable supplies its current
 value. Strings, numbers, Booleans, null and undefined use portable tags. Arrays,

@@ -72,7 +72,7 @@ FVM_Result send_channel(FVM_Context *context, FVM_Object *, unsigned argc,
     }
     unsigned char *frame;
     size_t size;
-    FVM_Result encoded = fvm_named_encode(context, handle->route, args, &frame, &size);
+    FVM_Result encoded = fvm_named_encode_message(context, handle->route, args, &frame, &size);
     if (encoded != FVM_OK)
     {
         return encoded;

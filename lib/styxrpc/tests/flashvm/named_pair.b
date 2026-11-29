@@ -8,7 +8,9 @@ include "styxnamed.m";
 Client: module { init: fn(); };
 sys: Sys; # Paired runtime filesystem and scheduler.
 named: Styxnamed; # Limbo binding to the common native registry.
-Port, Cell: import named;
+v: Styxvalue; # Codec for copied scalar fields.
+Port, Cell, Message, Field: import named;
+Value: import v;
 
 
 include "named_movie_upload.b";
@@ -55,6 +57,8 @@ init()
         raise "cannot load Styxnamed";
     }
     named->init();
+    v = load Styxvalue Styxvalue->PATH;
+    v->init();
     if (!collision()) {
         raise "named channel replaced an existing file";
     }
@@ -381,13 +385,79 @@ literalexchange(port: ref Port, snapshot: array of byte)
     first.close();
     second.close();
 
-    mixed := port.recv();
-    if (len mixed < 2 || int mixed[0] != Styxnamed->Snapshot) {
-        raise "mixed literal was not copied as a snapshot";
+    mixedexchange(port);
+}
+
+
+# EN: Select the attached lease at a mixed slot of the expected kind.
+# RU: Взять подключённую аренду поля требуемого вида.
+mixedcell(message: ref Field): ref Cell
+{
+    pick m := message {
+    Shared =>
+        return m.cell;
     }
-    port.send(mixed);
+    raise "expected named vector cell";
+}
+
+
+# EN: Verify one exact integral payload in a typed numeric field.
+# RU: Проверить целое значение в типизированном числовом поле.
+checkmixednumber(value: ref Value, expected: real)
+{
+    pick n := value {
+    Numeric =>
+        if (n.value == expected) {
+            return;
+        }
+    }
+    raise "wrong named vector number";
+}
+
+
+# EN: Round-trip three fields, repeat a lease and append a new Dis-owned cell.
+# RU: Вернуть три поля, повторить одну аренду и добавить ячейку владельца Dis.
+mixedexchange(port: ref Port)
+{
+    message := port.recvvalue();
+    items: array of ref Field;
+    pick m := message {
+    Mixed =>
+        items = m.items;
+    }
+    if (len items != 3) {
+        raise "wrong named vector length";
+    }
+    pick item := items[0] {
+    Data =>
+        checkmixednumber(item.value, real 17);
+    * =>
+        raise "first named vector field was not copied";
+    }
+    number := mixedcell(items[1]);
+    text := mixedcell(items[2]);
+    checkmixednumber(number.getvalue(), real 31);
+    if (!equal(text.get(), v->encode(v->text("new")))) {
+        raise "wrong initial named vector text";
+    }
+    text.setvalue(v->text("Limbo"));
+    own := named->sharevalue(v->text("Dis"));
+    reply := array[] of {
+        ref Field.Data(ref Value.Numeric(real 77)),
+        items[1], items[2], ref Field.Shared(own), items[1]
+    };
+    port.sendvalue(ref Message.Mixed(reply));
     proof := port.recv();
-    if (len proof < 2 || int proof[0] != Styxnamed->Text || string proof[1:] != "99,77,6,17,2,str,31,new,42,again") {
-        raise "local array write, root replacement or mixed literal alias differs";
+    if (len proof < 2 || int proof[0] != Styxnamed->Text ||
+        string proof[1:] != "99,77,6,17,2,str,77,42,Limbo,again,42") {
+        raise "copy or live alias differs after named vector exchange";
     }
+    checkmixednumber(number.getvalue(), real 42);
+    if (!equal(text.get(), v->encode(v->text("again"))) ||
+        !equal(own.get(), v->encode(v->text("edited")))) {
+        raise "FlashVM write did not reach the two leased cells";
+    }
+    number.close();
+    text.close();
+    own.close();
 }

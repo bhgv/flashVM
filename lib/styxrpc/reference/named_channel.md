@@ -50,3 +50,21 @@ against a live callback tree.
 Use [cancellable receive](named_recv_until.md) and [cancellable send](named_send_until.md) for a local stop hook.
 
 Use [cancellable enrollment](named_open_until.md) to stop during service setup or the registration write.
+
+## Mixed Array wire frame
+
+Tag `10` is followed by one byte containing the field count from 1 to 64.
+Each field has a four-byte big-endian length including its own tag, followed
+by an ordinary scalar, FVMG snapshot or tag `8` with one 24-byte cell token.
+The complete message fits in 65,536 bytes. Nested vectors and other
+descriptor tags are refused. Invalid lengths, trailing bytes and stale
+tokens reject the whole send.
+
+The registry pins every cell until the rendezvous and transfers those pins
+to the reading fid. The pins live until that fid's next operation or close.
+Attach the wanted cells on independent fids before the next channel call.
+A failed pin releases every pin acquired from that frame and refuses the
+send. Cancellation uses the same uncertain-outcome rules as a regular send.
+
+[C vector read](named_vector_read.md) · [C vector write](named_vector_write.md) ·
+[AS and Limbo](../../../flashVM/doc/STYX_RPC_NAMED_VECTOR.md)

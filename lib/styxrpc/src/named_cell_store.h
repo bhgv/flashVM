@@ -14,6 +14,22 @@ typedef struct NamedCells
     uint64_t latest; /* Last serial. Exhaustion refuses further creation. */
 } NamedCells;
 
+typedef struct NamedCellPins
+{
+    NamedCell **items; /* Owned array of retained cells, or NULL. */
+    size_t count;     /* Number of initialized pins. */
+} NamedCellPins;
+
+
+/* EN: Pin every live descriptor in the borrowed frame. A failure retains none.
+ * RU: Удержать все живые дескрипторы кадра. При ошибке не удерживать ни одного. */
+int styxrpc_cells_pin_frame(NamedCells *, const unsigned char *frame, size_t size, NamedCellPins *);
+
+
+/* EN: Release all pins and reset the owner under the registry lock.
+ * RU: Освободить все удержания и очистить владельца под блокировкой реестра. */
+void styxrpc_cells_unpin(NamedCells *, NamedCellPins *);
+
 
 /* EN: Allocate one leased cell copied from nonce and a validated value frame.
  * RU: Выделить арендованную ячейку с копией nonce и проверенного кадра значения. */

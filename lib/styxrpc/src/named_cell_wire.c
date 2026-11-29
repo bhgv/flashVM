@@ -81,3 +81,94 @@ int styxrpc_cell_value(const void *frame, size_t size)
         graph_word(bytes + CELL_GRAPH_SIZE_OFFSET) == size - CELL_GRAPH_HEADER &&
         graph_word(bytes + CELL_GRAPH_CRC_OFFSET) == graph_crc(bytes + CELL_GRAPH_HEADER, size - CELL_GRAPH_HEADER);
 }
+
+/* EN: Accept one complete scalar, snapshot, or cell descriptor as a vector field.
+ * RU: Проверить скаляр, снимок или дескриптор ячейки как поле вектора. */
+static int vector_field(const unsigned char *bytes, size_t size)
+{
+    return bytes && size && (bytes[0] == STYXRPC_NAMED_CELL_REF ?
+        size == 1 + STYXRPC_CELL_TOKEN : styxrpc_cell_value(bytes, size));
+}
+
+
+/* EN/RU: See named_channel.h. / См. named_channel.h. */
+int styxrpc_named_vector_read(const void *frame, size_t size,
+    StyxRpcNamedField *fields, size_t capacity, size_t *count)
+{
+    const unsigned char *bytes = frame;
+    if (!bytes || size < STYXRPC_NAMED_VECTOR_HEADER || size > STYXRPC_NAMED_MAX ||
+        bytes[0] != STYXRPC_NAMED_VECTOR || !bytes[1] ||
+        bytes[1] > STYXRPC_NAMED_VECTOR_SLOTS || bytes[1] > capacity || !fields || !count)
+    {
+        return 0;
+    }
+    StyxRpcNamedField staged[STYXRPC_NAMED_VECTOR_SLOTS];
+    size_t offset = STYXRPC_NAMED_VECTOR_HEADER;
+    for (size_t i = 0; i < bytes[1]; ++i)
+    {
+        if (size - offset < STYXRPC_NAMED_VECTOR_LENGTH)
+        {
+            return 0;
+        }
+        size_t length = graph_word(bytes + offset);
+        offset += STYXRPC_NAMED_VECTOR_LENGTH;
+        if (length > size - offset || !vector_field(bytes + offset, length))
+        {
+            return 0;
+        }
+        staged[i].bytes = bytes + offset;
+        staged[i].size = length;
+        offset += length;
+    }
+    if (offset != size)
+    {
+        return 0;
+    }
+    memcpy(fields, staged, bytes[1] * sizeof(*fields));
+    *count = bytes[1];
+    return 1;
+}
+
+
+/* EN/RU: See named_channel.h. / См. named_channel.h. */
+int styxrpc_named_vector_write(const StyxRpcNamedField *fields, size_t count,
+    void *frame, size_t capacity, size_t *size)
+{
+    unsigned char *bytes = frame;
+    size_t total = STYXRPC_NAMED_VECTOR_HEADER;
+    if (!fields || !count || count > STYXRPC_NAMED_VECTOR_SLOTS || !bytes || !size)
+    {
+        return 0;
+    }
+    for (size_t i = 0; i < count; ++i)
+    {
+        if (total > STYXRPC_NAMED_MAX - STYXRPC_NAMED_VECTOR_LENGTH ||
+            fields[i].size > STYXRPC_NAMED_MAX - STYXRPC_NAMED_VECTOR_LENGTH - total ||
+            !vector_field(fields[i].bytes, fields[i].size))
+        {
+            return 0;
+        }
+        total += STYXRPC_NAMED_VECTOR_LENGTH + fields[i].size;
+    }
+    if (total > capacity)
+    {
+        return 0;
+    }
+    bytes[0] = STYXRPC_NAMED_VECTOR;
+    bytes[1] = (unsigned char)count;
+    size_t offset = STYXRPC_NAMED_VECTOR_HEADER;
+    for (size_t i = 0; i < count; ++i)
+    {
+        size_t length = fields[i].size;
+        for (size_t j = STYXRPC_NAMED_VECTOR_LENGTH; j; --j)
+        {
+            bytes[offset + j - 1] = (unsigned char)length;
+            length >>= 8;
+        }
+        offset += STYXRPC_NAMED_VECTOR_LENGTH;
+        memcpy(bytes + offset, fields[i].bytes, fields[i].size);
+        offset += fields[i].size;
+    }
+    *size = total;
+    return 1;
+}

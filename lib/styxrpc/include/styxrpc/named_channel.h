@@ -23,6 +23,10 @@
 #define STYXRPC_NAMED_NULL 6U /* Empty null body. */
 #define STYXRPC_NAMED_UNDEFINED 7U /* Empty undefined body. */
 #define STYXRPC_NAMED_MODULE_REF 9U /* Scoped reference to a live hosted .var export. */
+#define STYXRPC_NAMED_VECTOR 10U /* Flat counted Array with independent value or cell frames. */
+#define STYXRPC_NAMED_VECTOR_SLOTS 64U /* Maximum positions in one named vector. */
+#define STYXRPC_NAMED_VECTOR_HEADER 2U /* Tag and one-byte field count. */
+#define STYXRPC_NAMED_VECTOR_LENGTH 4U /* Big-endian extent before each field. */
 #define STYXRPC_NAMED_NUMBER_BYTES 8U /* Fixed width of one IEEE-754 binary64. */
 
 #ifdef __cplusplus
@@ -34,6 +38,28 @@ typedef struct StyxRpcNamedEndpoint StyxRpcNamedEndpoint; /* One server-side par
 typedef uint64_t (*StyxRpcNamedClaim)(void *state, const char *path); /* Own the new name; zero refuses it. */
 typedef int (*StyxRpcNamedVisible)(void *state, const char *path, uint64_t lease); /* Is the claimed name still visible? */
 typedef void (*StyxRpcNamedDrop)(void *state, const char *path, uint64_t lease); /* Retire the exact claimed name. */
+
+typedef struct StyxRpcNamedField
+{
+    const unsigned char *bytes; /* Borrowed complete named frame. */
+    size_t size;                /* Frame extent including its tag. */
+} StyxRpcNamedField;
+
+
+/* EN: Validate a complete vector of size bytes and return borrowed field views.
+ * On failure leave fields and count untouched. No I/O or allocation.
+ * RU: Проверить полный вектор и вернуть заимствованные поля. При отказе
+ * оставить fields и count без изменений. Без I/O и выделения памяти. */
+int styxrpc_named_vector_read(const void *frame, size_t size,
+    StyxRpcNamedField *fields, size_t capacity, size_t *count);
+
+
+/* EN: Copy count independent field frames into a separate writable byte buffer.
+ * Return one and set size on success. Refusal preserves destination and size.
+ * RU: Скопировать count кадров в отдельный буфер. При успехе вернуть единицу
+ * и записать size. При отказе буфер и size сохраняются. */
+int styxrpc_named_vector_write(const StyxRpcNamedField *fields, size_t count,
+    void *frame, size_t capacity, size_t *size);
 
 /* EN: Create a registry. Optional claim/drop hooks run under the registry name lock and
  * must not reenter it. visible can refuse a join after a namespace replacement.
