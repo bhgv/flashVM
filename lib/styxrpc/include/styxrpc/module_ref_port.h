@@ -13,6 +13,8 @@ extern "C" {
 #define STYXRPC_REF_PORT_CAPTURE 1U /* First write: opcode, writable byte, canonical path. */
 #define STYXRPC_REF_PORT_ADOPT 2U   /* First write: opcode, then the complete named frame. */
 #define STYXRPC_REF_PORT_CAPTURE_LOCAL 3U /* CAPTURE format, for the opposite local owner. */
+#define STYXRPC_REF_PORT_CAPTURE_TYPED 4U /* First write: opcode, writable, kind, path. */
+#define STYXRPC_REF_PORT_CAPTURE_LOCAL_TYPED 5U /* Typed capture of the opposite local owner. */
 #define STYXRPC_REF_PORT_FRAME 4U   /* Read offset of the complete tagged descriptor. */
 
 typedef struct StyxRpcModuleRefPort StyxRpcModuleRefPort; /* Retains the remote mount and owns any opened file. */
@@ -54,18 +56,18 @@ StyxRpcModuleRefPort *styxrpc_module_ref_port_open_owned(struct StyxClient *issu
     const void *scope, StyxRpcModuleRefLocalOpen local, StyxRpcModuleRefLocalCapture capture, void *context);
 
 
-/* EN: Read four value bytes at zero, or a descriptor fragment at FRAME and above.
+/* EN: Read a complete typed value at zero, or a descriptor fragment at FRAME and above.
  * Serialize use of port. Value I/O can wait for its issuer. Confirm the byte count in used.
- * RU: Прочитать четыре байта значения с нуля или фрагмент дескриптора с FRAME и далее.
+ * RU: Прочитать целое типизированное значение с нуля или фрагмент дескриптора с FRAME и далее.
  * Использовать порт последовательно. Чтение значения может ждать владельца. used получает число байтов. */
 StyxRpcIoOutcome styxrpc_module_ref_port_read(StyxRpcModuleRefPort *port, uint64_t offset,
     void *bytes, size_t size, size_t *used);
 
 
-/* EN: Bind with one complete offset-zero command, or replace four bytes on the bound port.
- * ADOPT validates the frame and defers opening. CAPTURE and CAPTURE_LOCAL retain an exact file.
- * RU: Привязать полной командой с нуля либо заменить четыре байта значения привязанного порта.
- * ADOPT проверяет кадр и откладывает открытие. CAPTURE и CAPTURE_LOCAL удерживают точный файл. */
+/* EN: Bind with one complete offset-zero command, or replace one complete typed value on the bound port.
+ * ADOPT validates the frame and defers opening. Capture commands retain an exact file.
+ * RU: Привязать полной командой с нуля либо заменить целое значение привязанного порта.
+ * ADOPT проверяет кадр и откладывает открытие. Команды захвата удерживают точный файл. */
 StyxRpcIoOutcome styxrpc_module_ref_port_write(StyxRpcModuleRefPort *port, uint64_t offset,
     const void *bytes, size_t size);
 

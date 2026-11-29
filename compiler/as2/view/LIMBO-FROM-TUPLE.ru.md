@@ -21,3 +21,5 @@ var packet = Packet.fromTuple((8, "ready", nil));
 ```
 
 [Парный пример с точными декларациями Limbo](../../../lib/styxrpc/tests/flashvm/limbo-types_calls.as)
+
+Квалифицированный вариант `Caption.Text.fromTuple(items)` преобразует поля кортежа в собственные поля выбранного варианта и записывает `tag = "Text"`. [Pick](LIMBO-VALUES.ru.md#варианты-pick).

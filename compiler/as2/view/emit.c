@@ -380,6 +380,7 @@ int as2_view_compile(const void *bytes,
     asinc_locals_count = 0;
     limbo_adts_count = 0;
     limbo_adt = NULL;
+    limbo_pick = NULL;
     active = diagnostic;
     Custom_Error = diagnostic_callback;
     view_parser_reset();

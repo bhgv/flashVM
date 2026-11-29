@@ -15,7 +15,7 @@ forward player, including its name reservations and cell leases.
 | Method | Effect |
 | --- | --- |
 | [`recv()`](STYX_RPC_NAMED_RECV.md) | Waits for a writer and returns its value. |
-| [`send(value)`](STYX_RPC_NAMED_SEND.md) | Waits for a reader to accept the value. |
+| [`send(value [, flags])`](STYX_RPC_NAMED_SEND.md) | Waits for a reader to accept the value. |
 | [`delete()`](STYX_RPC_NAMED_DELETE.md) | Releases this participant. |
 
 The last release removes the exact VFS binding. GC of an unreachable object

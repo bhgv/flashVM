@@ -68,3 +68,25 @@ send. Cancellation uses the same uncertain-outcome rules as a regular send.
 
 [C vector read](named_vector_read.md) · [C vector write](named_vector_write.md) ·
 [AS and Limbo](../../../flashVM/doc/STYX_RPC_NAMED_VECTOR.md)
+
+## Structured graph with live slots
+
+Tag 11 precedes a one-byte slot count from 1 to 64. Next come a complete
+tag-1 FVMG snapshot and, for each slot, a selector and exact descriptor.
+Place a UInt32BE byte count before each snapshot, selector and
+descriptor. The complete message fits in 65,536 bytes.
+
+| Record | Contents |
+| --- | --- |
+| Snapshot | A complete FVMG envelope with its length and CRC-32. The source sets each reference destination to `undefined`. |
+| Selector | A tag-8 record with an all-zero token and a nonempty typed key path. Numeric and text keys address different hybrid entries. |
+| Descriptor | A tag-8 cell or [tag-9 exact module export](module_refs.md). |
+
+The registry validates the framing and pins tag-8 cells through the
+next operation of the reader fid or its close. The receiver checks
+tag-9 scope and that each selector addresses an existing placeholder.
+The publisher keeps tag-9 exports live through use. A stale cell
+rejects the entire write and releases the pins acquired for that frame.
+Attach wanted tag-8 cells before the next `recv`.
+
+[Decode](named_structured_read.md) · [Encode](named_structured_write.md) · [Paired example](../tests/flashvm/NAMED_FIELDS.md)

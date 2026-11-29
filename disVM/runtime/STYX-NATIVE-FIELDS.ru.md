@@ -2,20 +2,19 @@
 
 [English](STYX-NATIVE-FIELDS.md) · [Объявление модуля](../module/styxfield.m) · [Транспорт](STYX-MODULE-REFS.ru.md)
 
-Модуль `Styxfield` позволяет другому участнику читать или менять поле
-`int` уже существующего ADT Limbo. Хостовый Limbo захватывает поле
-выражением `ref object.field`. Styxfield удерживает исходный экземпляр в выделенном
-процессе Limbo и обслуживает обращения в нём. Другой код Limbo продолжает
-читать и присваивать исходное поле напрямую. Если переменной Limbo
-присвоить другой экземпляр, ссылка по-прежнему указывает на опубликованный.
+Модуль `Styxfield` позволяет другому участнику читать и менять поля
+`int`, `big` и `string` существующего ADT Limbo. Так же можно захватить
+один элемент нативного массива. Компилятор удерживает исходный экземпляр
+или массив и единожды вычисленный индекс. Публикатор обслуживает
+запросы в отдельном процессе Limbo. Прямые операции Limbo и удалённая
+ссылка обращаются к одному месту хранения.
 
-Адаптер публикует четырёхбайтовый файл через
-[Styxnodes.publishat](styx-nodes-publishat.ru.md) и захватывает его точный
-Qid через [Styxmodref.capturelocal](styx-modref-api/capturelocal.ru.md).
-[Message.Modref](../module/styxnamed.m#L23) передаёт ссылку Int32 в той же
-сессии StyxRPC. Клиент на C может открыть этот же дескриптор через
-[порт ссылок на экспорт](../../lib/styxrpc/reference/module_ref_port.ru.md).
-Обращения к полю и пересылка используют действующий профиль ссылок на экспорт.
+Адаптер регистрирует файл соответствующего типа и захватывает его
+точный Qid. `Message.Modref` несёт ровно одну ссылку. В `Message.Structure`
+можно сопоставить несколько ссылок именам и индексам одного скопированного
+графа. Получатель может читать и писать эти слоты обычными операциями
+AS. Точные форматы одинаковы у DisVM и C SDK.
+[Формат и сроки жизни](../../lib/styxrpc/reference/module_refs.ru.md) · [Смешанное сообщение](../../lib/styxrpc/reference/named_channel.ru.md#граф-с-живыми-слотами)
 
 ## Публикация из Limbo
 
@@ -77,9 +76,30 @@ var closed = port.delete(); // Закрываем участие в канале
 После закрытия канала ссылки действуют, пока поле опубликовано.
 Владелец вызывает [Field.close](styx-field-api/close.ru.md), чтобы снять
 публикацию. Её Qid становится недоступным. Новая публикация по тому же
-пути получает другой Qid. Регистрационный fid освобождается через нативный
-поток закрытия. Перед повторным использованием пути дождитесь исчезновения
-старого узла.
+пути получает другой Qid. Явный close отзывает публикацию до возвращения. Сборка мусора может позже освободить вспомогательный fid.
 
 [Рабочий пример](../../lib/styxrpc/tests/flashvm/NAMED_FIELDS.ru.md) ·
 [Styxfield.publishintref](styx-field-api/publishintref.ru.md) · [Styxfield.init](styx-field-api/init.ru.md)
+
+## Другие типы
+
+| Limbo | Операции Limbo | Значение в AS |
+| --- | --- | --- |
+| `int` | `Cell.read()`, `Cell.write(value)` | Точный знаковый Int32 в Number. |
+| `big` | `Cell.readbig()`, `Cell.writebig(value)` | Десятичный String. Запись `"9007199254740993"` сохраняет значение целиком. |
+| `string` | `Cell.readstring()`, `Cell.writestring(value)` | String до 1024 байт UTF-8 или null для nil. |
+
+```limbo
+entry := ref state.values[index]; # Здесь state.values имеет тип array of big.
+value := fields->publishbigref("/mounted/counter.dis/.var/value", 1, entry);
+port.sendvalue(ref Message.Modref(value.reference));
+```
+
+Нативный массив сохраняет длину. Захват удерживает исходный массив,
+даже если полю `state.values` присвоен новый. Вложенное поле
+`ref state.child.count` удерживает выбранный дочерний ADT. Чтобы представить
+их в AS как `q.items[2]` и `q.child.count`, сопоставьте пути и ссылки
+в `Message.Structure`. Пример делает это для четырёх разных слотов.
+[Парный пример](../../lib/styxrpc/tests/flashvm/NAMED_FIELDS.ru.md) ·
+[publishbigref](styx-field-api/publishbigref.ru.md) ·
+[publishstringref](styx-field-api/publishstringref.ru.md)

@@ -8,6 +8,7 @@
 #include "flashvm/avm1.h"
 #include "flashvm/table.h"
 #include "flashvm/function.h"
+#include "../core/styxrpc_view_hooks.h"
 #include <cstring>
 #include <cstdio>
 #include <new>
@@ -28,7 +29,8 @@ FVM_Result fvm_meta_register(FVM_Context *c, FVM_Object *m, const char *name, FV
         std::strcmp(name, "__sub") && std::strcmp(name, "__mul") && std::strcmp(name, "__div") &&
         std::strcmp(name, "__mod") && std::strcmp(name, "__pow") && std::strcmp(name, "__unm") &&
         std::strcmp(name, "__eq") && std::strcmp(name, "__lt") && std::strcmp(name, "__le") &&
-        std::strcmp(name, "__concat") && std::strcmp(name, "__tostring"))
+        std::strcmp(name, "__concat") && std::strcmp(name, "__tostring") &&
+        std::strcmp(name, FVM_STYXRPC_VIEW_DELETE) && std::strcmp(name, FVM_STYXRPC_VIEW_ENUMERATE))
     {
         return FVM_UNSUPPORTED;
     }

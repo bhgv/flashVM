@@ -32,6 +32,25 @@ def compile_movie(args, directory, source, name, companions=()):
     subprocess.run([args.swl, "link", movie, *objects], check=True, timeout=15)
 
 
+# EN: Fill the live-value catalogue to sixteen exports. The last method tests
+# selection beyond the original limit on the same generation as managed calls.
+# RU: Дополнить каталог живых значений до шестнадцати экспортов. Последний
+# метод проверяет выбор за старым пределом в одном поколении со сложными вызовами.
+def wide_library(directory, source):
+    definitions = source.read_text()
+    prototypes = []
+    implementations = []
+    for offset in range(13):
+        name = f"offset{offset}"
+        prototypes.append(f"    {name}: fn(value: int): int;")
+        implementations.append(f"{name}(value: int): int {{ return value + {offset}; }}")
+    insertion = definitions.index("    wide: fn")
+    code = definitions[:insertion] + "\n".join(prototypes) + "\n" + definitions[insertion:]
+    output = directory / source.name
+    output.write_text(code + "\n" + "\n".join(implementations) + "\n")
+    return output
+
+
 # EN: Test the stock mounted exchange using only the compiled Limbo and AS applications.
 # RU: Проверить штатный смонтированный обмен только с собранными приложениями Limbo и AS.
 def main():
@@ -78,7 +97,7 @@ def main():
             (directory / "cancel-gate").write_bytes(b"0")
             (directory / "malformed.dis").write_bytes(b"not a Dis image\n")
         if name == "live-values":
-            compile_image(args, directory, tests / "live-values_library.b", "wide.dis")
+            compile_image(args, directory, wide_library(directory, tests / "live-values_library.b"), "wide.dis")
         if name == "live-stage":
             (directory / "live/.var").mkdir(parents=True)
             (directory / "live-stage-gate").write_bytes(b"0")
@@ -117,6 +136,7 @@ def main():
             (directory / "mounted/counter.dis/.var").mkdir(parents=True)
         if name == "named-field":
             (directory / "mounted/native-fields.dis/.var").mkdir(parents=True)
+            compile_image(args, directory, tests / "ref-carrier_library.b", "ref-carrier.dis")
         if name == "rebind":
             for path, byte, unique in (("live", b"A", "base-only"), ("front", b"CCC", "front-only"),
                                        ("tail", b"BB", "tail-only")):
@@ -207,7 +227,7 @@ def main():
             directory,
             lambda connection: [args.player, *connection, mode],
             lambda connection: [args.runtime, *connection, "--at", "/peer",
-                                *(("--live-dis-load",) if name in ("live-dis", "live-values", "live-stage", "named-adt", "cancel-dis-call",
+                                *(("--live-dis-load",) if name in ("live-dis", "live-values", "live-stage", "named-adt", "named-field", "cancel-dis-call",
                                                                   "cancel-dis-channel", "cancel-dis-setup",
                                                                   "cancel-channel-setup") else ()), "--",
                                 "--native-spawn", mode, client.name],

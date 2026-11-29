@@ -338,11 +338,19 @@ static int LimboWord(const char *word)
 }
 
 
-/* EN: Choose a field-only ADT declaration after a source label.
+/* EN: Choose an ADT declaration after a source label.
  * RU: Выбрать декларацию ADT с полями после исходной метки. */
 static int LimboAdtAhead(void)
 {
     return LimboWord("adt") && S_CurrentCh(EventTrivia(S_NextPos + S_NextLen)) == '{';
+}
+
+
+/* EN: Recognize a field before a pick case or the end of an ADT.
+ * RU: Распознать поле перед вариантом pick или концом ADT. */
+static int LimboFieldAhead(void)
+{
+    return S_CurrentCh(EventTrivia(S_NextPos + S_NextLen)) == ':';
 }
 
 
@@ -764,13 +772,25 @@ PRODUCTIONS
                                                                         (. as2_syntax_leave(); .)
   .
 
-  /* EN: A public field-only record with a type per field.
-   * RU: Декларация записи с типом каждого её поля. */
+  /* EN: A record with typed fields and an optional contextual pick block.
+   * RU: Запись с типами полей и необязательным контекстным блоком pick. */
   LimboAdt =
     Identifier "{"
-    Identifier ":" LimboType ";"
-    { Identifier ":" LimboType ";" }
+    { IF(Sym == identSym && LimboFieldAhead()) LimboField }
+    [ IF(LimboWord("pick")) Identifier "{" LimboCase { LimboCase } "}" ]
     "}" ";"
+  .
+
+  /* EN: Parse one named typed field.
+   * RU: Разобрать одно именованное типизированное поле. */
+  LimboField =
+    Identifier ":" LimboType ";"
+  .
+
+  /* EN: Parse one tag and the fields unique to it.
+   * RU: Разобрать тег и присущие только ему поля. */
+  LimboCase =
+    Identifier "=>" { IF(Sym == identSym && LimboFieldAhead()) LimboField }
   .
 
   /* EN: Read a bounded Limbo-shaped type, preserving normal AS identifiers.
@@ -781,8 +801,8 @@ PRODUCTIONS
         IF(LimboWord("list") || LimboWord("array") || LimboWord("chan"))
         Identifier                                                        (. if (!LimboWord("of")) { SemError(1106); } .)
         Identifier LimboType
-        | IF(LimboWord("ref")) Identifier Identifier
-        | Identifier
+        | IF(LimboWord("ref")) Identifier Identifier [ "." Identifier ]
+        | Identifier [ "." Identifier ]
         | "(" LimboType "," LimboType { "," LimboType } ")"
     )
                                                                         (. as2_syntax_leave(); .)

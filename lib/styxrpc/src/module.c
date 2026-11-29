@@ -26,7 +26,7 @@ typedef struct ModuleFile
     const StyxRpcVfs *operations; /* Borrowed delegate, NULL for compiled interface reads. */
     void *cookie;                /* Owned delegate cursor. */
     StyxRpcDisBytes metadata; /* Borrowed metadata of this exact open. */
-    const StyxIntVariable *variable; /* Borrowed .var binding when a cell is open. */
+    const StyxRpcModuleVariable *variable; /* Borrowed .var binding when a cell is open. */
     unsigned access;                /* Requested read and write rights for the cell. */
 } ModuleFile;
 
@@ -52,7 +52,7 @@ struct StyxRpcModule
     uint64_t environment; /* .var directory id, zero when absent. */
     char variable_names[STYXRPC_MAX_EXPORTS][STYXRPC_TREE_NAME + 1]; /* Owned cell names. */
     StyxRpcEntry variable_entries[STYXRPC_MAX_EXPORTS]; /* Immediate children of .var. */
-    StyxIntVariable variables[STYXRPC_MAX_EXPORTS]; /* Copied variable callbacks. */
+    StyxRpcModuleVariable variables[STYXRPC_MAX_EXPORTS]; /* Copied variable callbacks. */
     size_t variable_count; /* Number of live cell descriptors. */
     StyxRpcControl *control; /* Borrowed lifecycle callbacks at the shared server root. */
     StyxRpcEntry control_entries[CONTROL_STATE]; /* Control node IDs remapped to avoid module collisions. */
@@ -173,6 +173,9 @@ static int install_profiles(StyxRpcModule *module, const size_t *counts, StyxRpc
 }
 
 
+#include "module_variables.inc"
+
+
 /* EN: Publish one optional .var directory with copied names and exact access.
  * RU: Опубликовать необязательный каталог .var с копиями имён и точными правами. */
 static int install_variables(StyxRpcModule *module, const StyxRpcModuleVariable *variables, size_t count)
@@ -186,7 +189,7 @@ static int install_variables(StyxRpcModule *module, const StyxRpcModuleVariable 
     for (size_t i = 0; i < count; ++i)
     {
         const StyxRpcModuleVariable *variable = variables + i;
-        unsigned mode = (variable->value.load ? 0444 : 0) | (variable->value.store ? 0222 : 0);
+        unsigned mode = variable_mode(variable);
         if (!mode || !styxrpc_module_name(variable->name))
         {
             return 0;
@@ -199,7 +202,8 @@ static int install_variables(StyxRpcModule *module, const StyxRpcModuleVariable 
             }
         }
         strcpy(module->variable_names[i], variable->name);
-        module->variables[i] = variable->value;
+        module->variables[i] = *variable;
+        module->variables[i].name = module->variable_names[i];
         module->variable_entries[i] = (StyxRpcEntry){module->environment + 1 + i,
             module->variable_names[i], mode, 0};
     }
@@ -332,8 +336,9 @@ static int describe(void *context, uint64_t id, StyxRpcNode *node)
     const StyxRpcModule *module = context;
     if (module->environment && id > module->environment && id - module->environment <= module->variable_count)
     {
-        *node = (StyxRpcNode){.entry = module->variable_entries[id - module->environment - 1],
-            .parent = module->environment, .length = STYX_VARIABLE_INT_SIZE};
+        size_t index = (size_t)(id - module->environment - 1);
+        *node = (StyxRpcNode){.entry = module->variable_entries[index], .parent = module->environment,
+            .length = styxrpc_module_ref_value_size(module->variables[index].typed.kind)};
         return 1;
     }
     if (module->control && id > CONTROL_OFFSET && id - CONTROL_OFFSET <= CONTROL_STATE)
@@ -389,8 +394,10 @@ static int open_file(void *context, uint64_t id, unsigned access, void **cookie)
     }
     else if (variable)
     {
-        const StyxIntVariable *cell = module->variables + id - module->environment - 1;
-        unsigned allowed = (cell->load ? STYXRPC_READ : 0) | (cell->store ? STYXRPC_WRITE : 0);
+        size_t index = (size_t)(id - module->environment - 1);
+        const StyxRpcModuleVariable *cell = module->variables + index;
+        unsigned mode = module->variable_entries[index].mode;
+        unsigned allowed = ((mode & 0444) ? STYXRPC_READ : 0) | ((mode & 0222) ? STYXRPC_WRITE : 0);
         if (!access || (access & ~allowed))
         {
             free(file);
@@ -422,8 +429,7 @@ static int read_file(void *state, uint64_t offset, void *bytes, size_t capacity,
     const ModuleFile *file = state;
     if (file->variable)
     {
-        *used = capacity;
-        return (file->access & STYXRPC_READ) && styxintvariableread(file->variable, offset, bytes, used);
+        return (file->access & STYXRPC_READ) && variable_read(file->variable, offset, bytes, capacity, used);
     }
     if (file->operations)
     {
@@ -446,7 +452,7 @@ static int write_file(void *state, uint64_t offset, const void *bytes, size_t si
     ModuleFile *file = state;
     if (file->variable)
     {
-        if (!(file->access & STYXRPC_WRITE) || !styxintvariablewrite(file->variable, offset, bytes, size))
+        if (!(file->access & STYXRPC_WRITE) || !variable_write(file->variable, offset, bytes, size))
         {
             return 0;
         }

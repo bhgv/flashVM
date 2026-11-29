@@ -15,10 +15,13 @@ typedef struct As2LimboAdt
     char fields[AS2_LIMBO_FIELDS][256];  /* Own property names in constructor order. */
     unsigned count;                    /* Completed named field declarations. */
     As2LimboType layout;               /* Concatenated field types for ref ADT. */
+    char tag[256];                      /* Variant name; empty for a plain declaration. */
+    int tagged;                        /* Base declaration has no fixed wire layout. */
 } As2LimboAdt;
 
 static As2LimboAdt limbo_adts[AS2_LIMBO_ADTS]; /* Per-unit declaration table. */
 static unsigned limbo_adts_count;            /* Completed declarations. */
+static As2LimboAdt *limbo_pick;               /* Borrowed base under effective pick declarations. */
 static As2LimboAdt *limbo_adt;                /* Borrowed current declaration, or NULL. */
 
 
@@ -130,17 +133,31 @@ void emit_type_char(As2LimboType *type, char token)
 }
 
 
+/* EN: Construct one bounded qualified entry name for lookup or declaration.
+ * RU: Собрать ограниченное квалифицированное имя для поиска или объявления. */
+static int qualified(char *dest, size_t capacity, const char *key, const char *variant)
+{
+    int length = snprintf(dest, capacity, "%s.%s", key, variant);
+    return length > 0 && (size_t)length < capacity;
+}
+
+
 /* EN: Resolve a primitive or an explicit reference to a declared ADT.
  * RU: Разрешить примитив или явную ссылку на объявленный ADT. */
-void emit_type_name(As2LimboType *type, int reference)
+void emit_type_name(As2LimboType *type, const char *key, const char *variant, int reference)
 {
-    char key[256];
-    if (!name(key))
+    char full[256];
+    if (*variant)
     {
-        return;
+        if (!qualified(full, sizeof(full), key, variant))
+        {
+            failed = 1;
+            return;
+        }
+        key = full;
     }
     const As2LimboAdt *adt = adt_named(key);
-    if (adt)
+    if (adt && !adt->tagged)
     {
         if (reference)
         {
@@ -154,7 +171,7 @@ void emit_type_name(As2LimboType *type, int reference)
         emit_type_char(type, reference ? ']' : ')');
         return;
     }
-    if (reference)
+    if (reference || adt || *variant)
     {
         failed = 1;
         return;
@@ -241,6 +258,10 @@ void emit_adt_field(void)
     {
         return;
     }
+    if (limbo_pick && !strcmp(field, "tag"))
+    {
+        failed = 1;
+    }
     for (unsigned i = 0; i < limbo_adt->count; ++i)
     {
         if (!strcmp(limbo_adt->fields[i], field))
@@ -267,11 +288,19 @@ void emit_adt_field_type(const As2LimboType *type)
  * RU: Сделать проверенную декларацию доступной последующим выражениям. */
 void emit_adt_end(void)
 {
-    if (!failed)
+    if (!failed && !limbo_pick)
     {
-        ++limbo_adts_count;
+        if (!limbo_adt->count)
+        {
+            failed = 1;
+        }
+        else
+        {
+            ++limbo_adts_count;
+        }
     }
     limbo_adt = NULL;
+    limbo_pick = NULL;
 }
 
 
@@ -329,6 +358,14 @@ static void adt_object(const As2LimboAdt *adt, int input)
     adt_keys(adt);
     push(input);
     emit_method_call("record", 2);
+    if (*adt->tag)
+    {
+        int object = pop();
+        key_literal(adt->tag);
+        int tag = pop();
+        append("    as.member_set %%v%d, \"tag\", %%v%d\n", object, tag);
+        push(object);
+    }
 }
 
 
@@ -337,7 +374,7 @@ static void adt_object(const As2LimboAdt *adt, int input)
 void emit_adt_construct(const char *key, unsigned count)
 {
     const As2LimboAdt *adt = adt_named(key);
-    if (!adt || adt->count != count)
+    if (!adt || adt->tagged || adt->count != count)
     {
         failed = 1;
         return;
@@ -366,20 +403,14 @@ static void adt_channel(const As2LimboAdt *adt, int capacity)
 
 /* EN: Project a named ADT, rebuild its Object or open its local value channel.
  * RU: Спроецировать ADT, восстановить его Object или открыть канал значений. */
-void emit_adt_convert(const char *key, const char *operation)
+static void adt_convert(const As2LimboAdt *adt, const char *operation)
 {
-    const As2LimboAdt *adt = adt_named(key);
-    if (!adt)
-    {
-        failed = 1;
-        return;
-    }
     int input = pop();
     if (!strcmp(operation, "fromTuple"))
     {
         adt_object(adt, input);
     }
-    else if (!strcmp(operation, "channel"))
+    else if (!*adt->tag && !strcmp(operation, "channel"))
     {
         adt_channel(adt, input);
     }
@@ -422,3 +453,5 @@ void emit_nil(void)
     push(binding_read("_limbo"));
     emit_method_call("cons", 0);
 }
+
+#include "emit_lim_pick.inc"

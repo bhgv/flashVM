@@ -23,6 +23,10 @@
 int test_named_channel_ref(FVM_Context *context, FVM_StyxRpcSession *session, const FVM_Value *ref);
 
 
+/* EN/RU: Check live typed keys. / Проверка живых ключей с типами. */
+int test_named_container_views(FVM_Runtime *runtime);
+
+
 /* EN/RU: Read one cell from its owner. / Прочитать ячейку владельца. */
 static int load(void *state, int32_t *out)
 {
@@ -91,7 +95,7 @@ static int script(FVM_Context *context, StyxClient *client, StyxRpcIntRef *refer
 
 
 /* EN: Execute the SWF optionally supplied by the project compiler pipeline in a fresh movie.
- * RU: Выполнить SWF, переданный из штатной цепочки компиляции, в новом фильме. */
+ * RU: Выполнить SWF, переданный из штатной цепочки компиляции, в новом контексте SWF. */
 static int compiled_movie(FVM_Runtime *runtime, StyxClient *client, const char *path, const StyxRpcIntRef *reference)
 {
     unsigned char bytes[65536];
@@ -178,6 +182,7 @@ int main(int argc, char **argv)
     {
         ok = compiled_movie(runtime, client, argv[1], &reference);
     }
+    ok = ok && test_named_container_views(runtime);
     fvm_runtime_destroy(runtime);
     styxclientshutdown(client);
     styxclientfree(client);

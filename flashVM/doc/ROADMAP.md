@@ -1,5 +1,37 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1841 — live scalars, structured refs and typed RPC
+
+Hosted Limbo captures existing `int`, `big` and `string` fields or array
+elements. The descriptor preserves the original publication, kind and
+permissions. DisVM and the C SDK serve the same value formats. A named
+message can mix one cyclic graph snapshot with independently leased live
+slots. FlashVM shared Arrays support methods, deletion and length changes
+through the cell revision. Typed byte-array channels relay exact export
+references. AS2 View builds named pick cases and projects a known case
+to a typed tuple. A live image can expose up to 16 callable exports.
+
+Next are automatic binding of whole native ADTs and arrays, arbitrary
+live values in typed calls, native recursive and tagged value layouts,
+and reentrant native callbacks over the same call session.
+
+Хостовый Limbo захватывает существующие поля и элементы массива типов
+`int`, `big` и `string`. Дескриптор сохраняет исходную публикацию,
+тип и права. DisVM и C SDK обслуживают одинаковый формат скаляров.
+Именованное сообщение передаёт один циклический граф с отдельными
+живыми слотами. У общих Array работают методы, удаление и изменение
+длины через ревизию ячейки. Типизированные каналы байтовых массивов
+переносят точные ссылки на экспорты. AS2 View создаёт именованные
+варианты pick и преобразует известный вариант в типизированный
+кортеж. Живой образ может экспортировать до 16 вызываемых функций.
+
+Следующие задачи — автоматическая проекция целых нативных ADT и
+массивов, произвольные живые значения в типизированных вызовах,
+нативные рекурсивные и вариантные форматы значений и повторный вход
+в нативную RPC-сессию через колбэк.
+
+[Native fields](../../disVM/runtime/STYX-NATIVE-FIELDS.md) · [Поля Limbo](../../disVM/runtime/STYX-NATIVE-FIELDS.ru.md) · [Shared containers](STYX_RPC_NAMED_MEMBERS.md) · [Канал ссылок](STYX_RPC_REF_CHANNEL.ru.md) · [Парный пример](../../lib/styxrpc/tests/flashvm/NAMED_FIELDS.ru.md)
+
 ## v0.1840 — direct native Limbo field capture
 
 Hosted Limbo lowers `ref object.field` for an Int32 field into a typed

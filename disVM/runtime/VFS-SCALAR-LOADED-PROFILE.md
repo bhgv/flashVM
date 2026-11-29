@@ -20,7 +20,7 @@ offer per callable export, in the same compiled order as
 `scalarloadedexports(anchor)`. Each offer carries the compiled name and
 signature and, when present, the argument and result shapes. Admission uses
 the same gateway checks as `scalarloadedslot`. A nil anchor, an empty
-catalogue, more than eight callable exports, or an encoding failure yields
+catalogue, more than sixteen callable exports, or an encoding failure yields
 nil. No partial profile is returned.
 
 The call reads only the loaded instance. It performs no file I/O and invokes

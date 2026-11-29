@@ -1,6 +1,6 @@
 # Styxfield.publishintref
 
-[English](publishintref.md) · [Руководство](../STYX-NATIVE-FIELDS.ru.md) · [Объявление](../../module/styxfield.m#L34) · [Реализация](../../limbo/styxfield.b#L139)
+[English](publishintref.md) · [Руководство](../STYX-NATIVE-FIELDS.ru.md) · [Объявление](../../module/styxfield.m#L34) · [Реализация](../../limbo/styxfield.b#L158)
 
 ```limbo
 publishintref: fn[T](path: string, writable: int,
@@ -38,3 +38,5 @@ field.close(); # Снимаем публикацию после работы у�
 
 [Понижение в компиляторе](../../../tools/limbo-bootstrap/host/styx_field_check.inc) ·
 [Рабочий пример](../../../lib/styxrpc/tests/flashvm/NAMED_FIELDS.ru.md)
+
+Выражение `ref items[index]` захватывает элемент `array of int`. Индекс проверяется при обращении.

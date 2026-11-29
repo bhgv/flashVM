@@ -6,7 +6,7 @@
 #define STYXRPC_MODULE_H
 #include "styxrpc/scalar_module.h"
 #include "styxrpc/channel_module.h"
-#include "styxrpc/variable_file.h"
+#include "styxrpc/module_ref.h"
 #include "styxrpc/control.h"
 #include "styxrpc/dis_interface.h"
 
@@ -36,10 +36,24 @@ typedef struct StyxRpcModuleEntry
 
 typedef struct StyxRpcModule StyxRpcModule; /* Owns compiled offers, copied descriptors and names. */
 
+/* EN: A big or string cell using the public typed module-reference encoding.
+ * RU: Ячейка big или string с открытым форматом типизированной ссылки на экспорт. */
+typedef struct StyxRpcModuleValue
+{
+    unsigned kind; /* STYXRPC_MODULE_REF_BIG or STYXRPC_MODULE_REF_STRING. */
+    void *context; /* Borrowed owner state, alive as long as its module. */
+    int (*load)(void *context, void *bytes, size_t capacity, size_t *used); /* Copy one whole value. */
+    int (*store)(void *context, const void *bytes, size_t size); /* Replace from one validated value. */
+} StyxRpcModuleValue;
+
+
+/* EN: Export one cell with either signed Int32 callbacks or encoded big/string callbacks.
+ * RU: Экспортировать одну ячейку с колбэками Int32 либо кодированными колбэками big/string. */
 typedef struct StyxRpcModuleVariable
 {
-    const char *name;      /* Literal child of .var. */
-    StyxIntVariable value; /* Live signed int32 cell. Null callbacks omit the corresponding access. */
+    const char *name;           /* Literal child of .var. */
+    StyxIntVariable value;      /* Live signed Int32 cell when typed.kind is zero. */
+    StyxRpcModuleValue typed;   /* Nonzero kind selects encoded callbacks instead. */
 } StyxRpcModuleVariable;
 
 typedef struct StyxRpcModuleSpec

@@ -68,6 +68,7 @@ struct ExecOwner
     uint64_t length; /* Declared fixed byte length of a positioned node. */
     int positioned; /* Exchange the extra 64-bit offset in each request. */
     int extended; /* Use the operation-bearing local mailbox format. */
+    int retired; /* Exact registration already removed from the broker. */
     char path[STYXRPC_NODE_PATH_MAX + 2]; /* Canonical absolute publication path. */
 };
 

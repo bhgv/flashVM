@@ -21,3 +21,5 @@ var packet = Packet.fromTuple((8, "ready", nil));
 ```
 
 [Paired example with the exact Limbo declarations](../../../lib/styxrpc/tests/flashvm/limbo-types_calls.as)
+
+A qualified case such as `Caption.Text.fromTuple(items)` builds the selected case and sets its own `tag` to `"Text"`. [Pick](LIMBO-VALUES.md#pick-cases).

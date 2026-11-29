@@ -1,6 +1,6 @@
 # Поля нативных ADT Limbo в парной сессии StyxRPC
 
-[English](NAMED_FIELDS.md) · [Руководство Styxfield](../../../../disVM/runtime/STYX-NATIVE-FIELDS.ru.md) · [Протокол Int32](../../reference/module_ref_port.ru.md)
+[English](NAMED_FIELDS.md) · [Руководство Styxfield](../../../../disVM/runtime/STYX-NATIVE-FIELDS.ru.md) · [Протокол](../../reference/module_ref_port.ru.md)
 
 [Программа Limbo](named-field_pair.b) публикует поля `hits` и `misses`
 одного нативного [ADT Model](named-field_pair.b#L10).
@@ -21,6 +21,37 @@
 Программа Limbo владеет публикациями. Вызов `Field.close()` останавливает
 процесс-владелец. Оба участника закрывают каналы. Limbo освобождает
 пересланные ссылки после проверки их устаревания.
+
+## Нативная запись и типизированный RPC
+
+1. [Limbo Owner](named-field_compound.b#L5) хранит `title: string`,
+   `total: big`, `child: ref Model` и `items: array of int`. Захват
+   `ref owner.items[indexonce()]` выбирает исходный индекс 2 один раз.
+   Затем владелец присваивает `owner.items` новый массив. Захват продолжает
+   обращаться к прежнему.
+2. [nativegraph](named-field_compound.b#L33) создаёт копируемую часть.
+   В четырёх слотах стоят заполнители. [compound](named-field_compound.b#L57)
+   сопоставляет им ссылки. Поля `copied` и `items[0]` остаются обычными
+   значениями. Связь занимает один кадр `Message.Structure`.
+3. [AS-участник](named-field_pair.as) читает `nativeRecord.child.hits` и
+   пишет `nativeRecord.items[2] = 99`. Limbo проверяет 99 в старом
+   массиве и 71 в новом. AS записывает минимум `big` как String
+   `"-9223372036854775808"`. Возвращённые ссылки совпадают с исходными.
+4. [Relay.relay](ref-carrier_library.b) принимает
+   `chan of array of byte`, открывает содержащийся дескриптор через
+   `Styxmodref.adopt`, меняет `big` с 9007199254740992 на
+   9007199254740993 и возвращает дескриптор по каналу результата.
+   [Caption.Text](ref-carrier_library.b) показывает отдельный вызов с
+   нативным pick. Функция экспортирует поля выбранного варианта кортежем
+   `(int, string)`. В AS результат получает имена `id`, `text` и тег `Text`.
+5. [Последние операции](named-field_compound.b) проверяют самоссылку и
+   общий узел вложенного графа в AS, затем изменения общего Array.
+   После удаления индекс 0 отсутствует, а длина остаётся равна 2.
+
+Если публикация снята, существующие дескрипторы устаревают.
+Пара проверяет снятие четырёх публикаций до завершения обмена и
+освобождает каналы и аренды. [Справка Array](../../../../flashVM/doc/STYX_RPC_NAMED_MEMBERS.ru.md) ·
+[Справка канала ссылок](../../../../flashVM/doc/STYX_RPC_REF_CHANNEL.ru.md)
 
 ## Запуск
 

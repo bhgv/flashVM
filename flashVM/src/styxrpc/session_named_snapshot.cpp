@@ -45,6 +45,8 @@ struct SampleKey
 
 struct Samples
 {
+    const FVM_AccessorEntry *const *slots; /* Borrowed list of exactly the transmitted slots. */
+    size_t count;                         /* Count of replaced entries. */
     fvm_detail::vector<SampleKey> keys;  /* One entry per distinct live cell captured. */
     fvm_detail::vector<FVM_Value> data; /* [GC:] Values retained throughout encoding. */
 };
@@ -189,7 +191,7 @@ FVM_Result sample(FVM_Context *context, const SelectedSlot &slot, Samples &cache
     struct StyxClient *issuer = NULL;
     SampleKey key;
     key.token = fvm_named_cell_identity(entry, &issuer);
-    if (!key.token && !fvm_styxrpc_int_variable_getter(entry.getter))
+    if (!key.token && !fvm_styxrpc_variable_getter(entry.getter))
     {
         return FVM_NOT_FOUND;
     }
@@ -219,6 +221,14 @@ FVM_Result read_slot(FVM_Context *context, FVM_Object *owner, const FVM_Accessor
 {
     Samples &cache = *static_cast<Samples *>(state);
     SelectedSlot slot(owner, &entry);
+    for (size_t i = 0; i < cache.count; ++i)
+    {
+        if (cache.slots[i] == &entry)
+        {
+            fvm_value_undefined(out);
+            return FVM_OK;
+        }
+    }
     for (unsigned depth = 0; depth < FVM_PROTOTYPE_MAX_DEPTH && slot.accessor; ++depth)
     {
         FVM_Object *ref = fvm_variable_ref_accessor(*slot.accessor);
@@ -252,7 +262,19 @@ FVM_Result fvm_named_snapshot(FVM_Context *context, const FVM_Value *value, unsi
     {
         return fvm_serialize_graph_slots(context, value, data, size, NULL);
     }
-    Samples samples;
+    Samples samples = {NULL, 0, fvm_detail::vector<SampleKey>(), fvm_detail::vector<FVM_Value>()};
+    FVM_ValueVectorRootScope roots(context, samples.data);
+    const FVM_GraphSlotReader reader = {read_slot, read_value, &samples};
+    return fvm_serialize_graph_slots(context, value, data, size, &reader);
+}
+
+
+
+/* [GC:] EN/RU: See session_named_snapshot.hpp. / См. session_named_snapshot.hpp. */
+FVM_Result fvm_named_snapshot_skeleton(FVM_Context *context, const FVM_Value *value,
+    const FVM_AccessorEntry *const *slots, size_t count, unsigned char **data, size_t *size)
+{
+    Samples samples = {slots, count, fvm_detail::vector<SampleKey>(), fvm_detail::vector<FVM_Value>()};
     FVM_ValueVectorRootScope roots(context, samples.data);
     const FVM_GraphSlotReader reader = {read_slot, read_value, &samples};
     return fvm_serialize_graph_slots(context, value, data, size, &reader);

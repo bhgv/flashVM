@@ -47,7 +47,7 @@ static int matches(StyxRpcModuleSlot *slot, const StyxRpcModuleRef *ref, unsigne
             unsigned required = (access & STYXRPC_WRITE) ? 6U : 4U;
             StyxRpcNode node;
             return !entry.directory && entry.id == ref->node && (entry.mode & required) == required &&
-                styxrpc_module_slot_tree.stat(slot, entry.id, &node) && node.length == STYX_VARIABLE_INT_SIZE;
+                styxrpc_module_slot_tree.stat(slot, entry.id, &node) && node.length == styxrpc_module_ref_value_size(ref->kind);
         }
         if (!entry.directory || !(entry.mode & 1U))
         {
@@ -62,7 +62,7 @@ static int matches(StyxRpcModuleSlot *slot, const StyxRpcModuleRef *ref, unsigne
 /* EN/RU: See module_ref.h. / См. module_ref.h. */
 StyxRpcStatus styxrpc_module_ref_open_local(StyxRpcModuleSlot *slot, const StyxRpcModuleRef *ref, StyxRpcFile *out)
 {
-    if (!slot || !ref || !out || !ref->node || (ref->writable != 0 && ref->writable != 1) ||
+    if (!slot || !ref || !out || !ref->node || !styxrpc_module_ref_value_size(ref->kind) || (ref->writable != 0 && ref->writable != 1) ||
         !memchr(ref->path, 0, sizeof(ref->path)) || !styxrpc_module_ref_path(ref->path))
     {
         return STYXRPC_INVALID;

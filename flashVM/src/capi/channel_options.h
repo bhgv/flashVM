@@ -7,6 +7,7 @@
 #include "flashvm/value.h"
 
 #define FVM_CHANNEL_NOWAIT 1 /* Probe readiness once. */
+#define FVM_CHANNEL_COPY 2 /* A named send snapshots all supported nested slots. */
 
 
 #ifdef __cplusplus

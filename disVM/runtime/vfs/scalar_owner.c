@@ -125,8 +125,8 @@ static void parse_exports(char *names, Import *imports, int mixed)
 }
 
 
-/* EN: Bind eight or fewer int exports into one cloned data area.
- * RU: Связать до восьми экспортов int с одной областью данных. */
+/* EN: Bind up to STYX_MOUNTED_EXPORT_LIMIT int exports into one cloned data area.
+ * RU: Связать до STYX_MOUNTED_EXPORT_LIMIT экспортов int с одной областью данных. */
 void Vfsnative_scalarloadset(void *frame)
 {
     F_Vfsnative_scalarloadset call;

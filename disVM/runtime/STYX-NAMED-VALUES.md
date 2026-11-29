@@ -70,3 +70,16 @@ Use [Cell.sample](styx-named-api/sample.md) to read a frame and its revision. [C
 
 - Transport and leases — [sendvalue](styx-named-api/sendvalue.md), [recvvalue](styx-named-api/recvvalue.md), [sharevalue](styx-named-api/sharevalue.md), [getvalue](styx-named-api/getvalue.md), [setvalue](styx-named-api/setvalue.md).
 - Codec — [init](styx-named-api/value_init.md), [text](styx-named-api/text.md), [encode](styx-named-api/encode.md), [decode](styx-named-api/decode.md), [inspect](styx-named-api/inspect.md), [build](styx-named-api/build.md).
+
+## Mixed graph with live slots
+
+`Port.recvvalue()` returns `Message.Structure(snapshot, attachments)`
+for a structured message. `snapshot` is a portable graph with links and
+`Undefinedval` placeholders. Each `Attachment.Shared` or
+`Attachment.Modref` carries a typed key path and an independent live
+reference. `NumericKey` selects an index and `TextKey` selects a name.
+Use the attached `Cell` to access that slot. Pass the message to
+`Port.sendvalue()` to forward its graph and references. Close each
+retained lease after its last use.
+[Exact path mapping](../../lib/styxrpc/tests/flashvm/named-field_compound.b) ·
+[Wire format](../../lib/styxrpc/reference/named_channel.md#structured-graph-with-live-slots)

@@ -16,6 +16,8 @@
 #define STYXRPC_CELL_COMMIT 9U /* Try to replace a value at the expected revision. */
 #define STYXRPC_CELL_REVISION 8U /* Opaque big-endian UInt64 revision, never zero. */
 #define STYXRPC_CELL_VERSIONED_MAX (STYXRPC_NAMED_MAX + STYXRPC_CELL_REVISION) /* Revision and full frame. */
+#define STYXRPC_NAMED_STRUCTURED 11U /* FVMG snapshot with separately retained live slots. */
+#define STYXRPC_NAMED_ATTACHMENTS 64U /* Maximum live slots per structured message. */
 #define STYXRPC_NAMED_CELL_REF 8U /* Cell token with an optional counted member path. */
 #define STYXRPC_CELL_PATH_KEYS 32U /* Maximum path component count. */
 #define STYXRPC_CELL_PATH_INDEX 0U /* Explicit UInt32 index. */
@@ -27,6 +29,31 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+/* EN: One live slot in a structured message. All bytes borrow a complete frame.
+ * RU: Живой слот структурированного сообщения. Байты заимствуются у полного кадра. */
+typedef struct StyxRpcNamedAttachment
+{
+    StyxRpcNamedField path;      /* Nonempty typed selector record with a zero token. */
+    StyxRpcNamedField reference; /* Cell or exact module-variable descriptor. */
+} StyxRpcNamedAttachment;
+
+
+/* EN: Check the entire envelope and return borrowed spans. No I/O or allocation.
+ * Invalid input leaves snapshot, attachments and count unchanged.
+ * RU: Проверить оболочку и вернуть заимствованные участки. Без I/O и выделений.
+ * При отказе оставить snapshot, attachments и count без изменений. */
+int styxrpc_named_structured_read(const void *frame, size_t size, StyxRpcNamedField *snapshot,
+    StyxRpcNamedAttachment *attachments, size_t capacity, size_t *count);
+
+
+/* EN: Encode a graph and count live slots. With frame NULL and zero capacity,
+ * calculate size only. Invalid descriptors leave frame and size unchanged.
+ * RU: Закодировать граф и count живых слотов. При NULL frame и нулевой capacity
+ * вычислить размер. Неверные дескрипторы сохраняют frame и size. */
+int styxrpc_named_structured_write(const StyxRpcNamedField *snapshot, const StyxRpcNamedAttachment *attachments,
+    size_t count, void *frame, size_t capacity, size_t *size);
+
 
 /* EN: One typed selector. Only index or name is used according to kind.
  * RU: Типизированный ключ. Используется index или name в зависимости от kind. */

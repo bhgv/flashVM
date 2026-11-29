@@ -13,9 +13,9 @@
 FVM_Result fvm_capture_variable_ref(FVM_Context *, FVM_Object *, unsigned, const FVM_Value *, FVM_Value *, void *);
 
 
-/* EN: Return one only for the SDK's native Int32 file getter.
- * RU: Вернуть единицу только для нативного getter файла Int32 из SDK. */
-int fvm_styxrpc_int_variable_getter(FVM_NativeFunction getter);
+/* EN: Return one only for the SDK's native scalar file getter.
+ * RU: Вернуть единицу только для нативного getter скалярного файла из SDK. */
+int fvm_styxrpc_variable_getter(FVM_NativeFunction getter);
 
 
 /* EN: Copy identity from a verified Int32 accessor's private state. Use lane

@@ -13,7 +13,7 @@ anchor produced by `scalarloadanchor(path)`. The builtin copies callable
 export names in compiled order, separated by tabs. It uses the owner
 gateway's signature, shape and frame checks. It skips exports with no
 supported call profile. A nil anchor, an empty catalogue or more than
-eight callable entries returns nil. The limit matches one mounted module's
+sixteen callable entries returns nil. The limit matches one mounted module's
 export table and prevents a partial publication from masquerading as the
 complete catalogue.
 

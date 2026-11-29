@@ -66,7 +66,7 @@ FVM_Result fvm_named_module_ref_encode(FVM_Context *context, const FVM_NamedRout
     fvm_detail::map<fvm_detail::string, FVM_AccessorEntry>::const_iterator found =
         owner->accessors.find(ref->resource_path);
     StyxRpcModuleRef descriptor;
-    if (found == owner->accessors.end() || !fvm_styxrpc_int_variable_getter(found->second.getter) ||
+    if (found == owner->accessors.end() || !fvm_styxrpc_variable_getter(found->second.getter) ||
         !fvm_styxrpc_module_ref_from_binding(found->second.userdata, route.vfs->client,
             route.refs->lane, &descriptor))
     {

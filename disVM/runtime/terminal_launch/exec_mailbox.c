@@ -202,7 +202,7 @@ FVM_Result dvm_exec_recv(void *state, void *buffer, size_t size, size_t *used)
     {
         header = DVM_NODE_AT_HEADER;
     }
-    if (!owner->layer || broker->stopped)
+    if (!owner->layer || owner->retired || broker->stopped)
     {
         status = FVM_ERROR;
     }
@@ -304,6 +304,40 @@ static FVM_Result register_owner(ExecOwner *owner, const unsigned char *bytes, s
 }
 
 
+/* EN: Unlink the exact registration and wake its pending job without freeing the fd.
+ * RU: Снять точную регистрацию и разбудить ожидающий запрос, сохраняя fd. */
+static void retire_owner(ExecOwner *owner)
+{
+    DvmExecBroker *broker = owner->broker;
+    if (owner->layer && !owner->retired)
+    {
+        owner->retired = 1;
+        pthread_mutex_lock(&broker->lock);
+        ExecOwner **link = &broker->owners;
+        while (*link && *link != owner)
+        {
+            link = &(*link)->next;
+        }
+        if (*link)
+        {
+            *link = owner->next;
+        }
+        if (owner->job)
+        {
+            owner->job->owner = NULL;
+            pthread_cond_broadcast(&broker->changed);
+        }
+        int unclaim = !broker->stopped && dvm_namespace_retain(broker->group);
+        pthread_mutex_unlock(&broker->lock);
+        if (unclaim)
+        {
+            dvm_exec_unclaim(owner);
+            dvm_namespace_release(broker->group);
+        }
+    }
+}
+
+
 /* EN/RU: See exec_private.h. / См. exec_private.h. */
 FVM_Result dvm_exec_answer(void *state, const void *buffer, size_t size)
 {
@@ -320,6 +354,16 @@ FVM_Result dvm_exec_answer(void *state, const void *buffer, size_t size)
     uint32_t ticket = get(bytes);
     uint32_t count = get(bytes + DVM_EXEC_WORD);
     size_t body = size - DVM_EXEC_HEADER;
+    /* Ticket zero is reserved for owner-local withdrawal. / Нулевой билет снимает публикацию. */
+    if (!ticket && !count && !body)
+    {
+        retire_owner(owner);
+        return FVM_OK;
+    }
+    if (owner->retired)
+    {
+        return FVM_NOT_FOUND;
+    }
     DvmExecBroker *broker = owner->broker;
     pthread_mutex_lock(&broker->lock);
     ExecJob *job = owner->job;
@@ -353,31 +397,6 @@ FVM_Result dvm_exec_answer(void *state, const void *buffer, size_t size)
 void dvm_exec_close_owner(void *state)
 {
     ExecOwner *owner = state;
-    DvmExecBroker *broker = owner->broker;
-    if (owner->layer)
-    {
-        pthread_mutex_lock(&broker->lock);
-        ExecOwner **link = &broker->owners;
-        while (*link && *link != owner)
-        {
-            link = &(*link)->next;
-        }
-        if (*link)
-        {
-            *link = owner->next;
-        }
-        if (owner->job)
-        {
-            owner->job->owner = NULL;
-            pthread_cond_broadcast(&broker->changed);
-        }
-        int unclaim = !broker->stopped && dvm_namespace_retain(broker->group);
-        pthread_mutex_unlock(&broker->lock);
-        if (unclaim)
-        {
-            dvm_exec_unclaim(owner);
-            dvm_namespace_release(broker->group);
-        }
-    }
+    retire_owner(owner);
     free(owner);
 }

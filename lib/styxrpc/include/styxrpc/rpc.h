@@ -15,7 +15,7 @@ extern "C" {
 #define STYXRPC_INT_SIGNATURE UINT32_C(0xe67bf126) /* Limbo fn(int): int. */
 #define STYXRPC_BIG_SIGNATURE UINT32_C(0x17f525e4) /* Limbo fn(big): big. */
 #define STYXRPC_FRAME_SIZE 32U /* Bounded signed scalar S-record storage. */
-#define STYXRPC_MAX_EXPORTS 8U /* Current mounted module profile limit. */
+#define STYXRPC_MAX_EXPORTS 16U /* Current mounted module profile limit. */
 
 typedef enum StyxRpcStatus
 {

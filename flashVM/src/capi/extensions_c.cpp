@@ -1468,6 +1468,8 @@ extern "C" FVM_Result fvm_extensions_install(FVM_Context *c)
         method(objects[2], "ref", fvm_capture_variable_ref, 0);
         fvm_value_number(&v, FVM_CHANNEL_NOWAIT);
         objects[2]->properties["NOWAIT"] = v;
+        fvm_value_number(&v, FVM_CHANNEL_COPY);
+        objects[2]->properties["COPY"] = v;
         /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
         method(objects[3], "attach", meta_attach, 0);
         /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */

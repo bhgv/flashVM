@@ -23,6 +23,37 @@ The Limbo app owns the field publications. `Field.close()` stops each
 owner process. Both participants close their channel handles. Limbo also
 closes the forwarded handles after verifying staleness.
 
+## Native record and typed RPC
+
+1. [Limbo Owner](named-field_compound.b#L5) holds `title: string`,
+   `total: big`, `child: ref Model` and `items: array of int`.
+   `ref owner.items[indexonce()]` selects the original index 2 once.
+   The publisher assigns a fresh array to `owner.items`. The captured
+   reference stays with the first array.
+2. [nativegraph](named-field_compound.b#L33) creates the value part.
+   Four attachment locations contain placeholders. [compound](named-field_compound.b#L57)
+   maps them to exact references. `copied` and `items[0]` stay ordinary
+   values. A single `Message.Structure` carries the whole message.
+3. The [AS peer](named-field_pair.as) reads `nativeRecord.child.hits` and
+   assigns `nativeRecord.items[2] = 99`. Limbo checks 99 in the retained
+   array and 71 in the new one. AS writes the minimum `big` using
+   the String `"-9223372036854775808"`. Returned references retain their
+   original identities.
+4. [Relay.relay](ref-carrier_library.b) takes `chan of array of byte`,
+   opens the descriptor through `Styxmodref.adopt`, edits the original
+   `big` from 9007199254740992 to 9007199254740993, and returns
+   the same descriptor on its result channel. [Caption.Text](ref-carrier_library.b)
+   is a separate native pick example. This RPC returns the selected
+   fields as `(int, string)`. AS builds a value with `id`, `text` and tag `Text`.
+5. The [remaining operations](named-field_compound.b) verify a self
+   cycle and shared child in a mixed graph, then edit a live Array.
+   After deletion index 0 is absent and length is still 2.
+
+Withdrawing a publication makes previously issued descriptors stale.
+The pair confirms withdrawal of all four publications and releases its
+channels and leases. [Array reference](../../../../flashVM/doc/STYX_RPC_NAMED_MEMBERS.md) ·
+[Reference channel](../../../../flashVM/doc/STYX_RPC_REF_CHANNEL.md)
+
 ## Run
 
 Use the [paired workspace command](../../../../disVM/runtime/STYX-CHANNEL.md#acceptance)

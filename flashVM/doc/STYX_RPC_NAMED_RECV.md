@@ -4,6 +4,8 @@
 
 Wait for the oldest pending writer on this named channel.
 
+A structured message preserves the copied graph’s aliases and rebinds its declared live own slots. Read a member normally and assign to it to write through its lease. [Structured message example](../../lib/styxrpc/tests/flashvm/NAMED_FIELDS.md).
+
 ## Syntax
 
 ```actionscript

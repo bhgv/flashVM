@@ -29,7 +29,7 @@
 #define STYX_FUNCTION_CALLER_TAG 74UL /* Request with current caller PID. */
 #define STYX_FUNCTION_CALLER_PROFILE 75UL /* Export requires caller context. */
 #define STYX_FUNCTION_REPLY_TAG 73UL /* Reply on the same open. */
-#define STYX_MOUNTED_EXPORT_LIMIT 8U /* Maximum function files per module. */
+#define STYX_MOUNTED_EXPORT_LIMIT 16U /* Maximum function files per module. */
 #define INTERFACE_KIND 4U /* Distinct from call, value and error. */
 #define INTERFACE_HEADER 5U /* One kind byte and a network-order signature. */
 #define INTERFACE_NAME_LIMIT 48U /* Name bytes excluding NUL. */

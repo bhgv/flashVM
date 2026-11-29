@@ -71,3 +71,16 @@ Object и разреженные Array с целой логической дли
 
 - Транспорт и аренды — [sendvalue](styx-named-api/sendvalue.ru.md), [recvvalue](styx-named-api/recvvalue.ru.md), [sharevalue](styx-named-api/sharevalue.ru.md), [getvalue](styx-named-api/getvalue.ru.md), [setvalue](styx-named-api/setvalue.ru.md).
 - Кодек — [init](styx-named-api/value_init.ru.md), [text](styx-named-api/text.ru.md), [encode](styx-named-api/encode.ru.md), [decode](styx-named-api/decode.ru.md), [inspect](styx-named-api/inspect.ru.md), [build](styx-named-api/build.ru.md).
+
+## Смешанный граф с живыми слотами
+
+`Port.recvvalue()` возвращает `Message.Structure(snapshot, attachments)`
+для нового смешанного сообщения. `snapshot` содержит переносимый граф со
+связями и заполнителями `Undefinedval`. Каждый `Attachment.Shared`
+или `Attachment.Modref` содержит массив ключей и отдельную живую ссылку.
+`NumericKey` выбирает индекс, `TextKey` выбирает именованный ключ.
+Читайте и пишите через приложенный `Cell`. Передайте то же сообщение
+через `Port.sendvalue()`, чтобы сохранить граф и ссылки при пересылке.
+Закрывайте каждую принятую аренду после последнего использования.
+[Точное сопоставление путей](../../lib/styxrpc/tests/flashvm/named-field_compound.b) ·
+[Формат](../../lib/styxrpc/reference/named_channel.ru.md#граф-с-живыми-слотами)

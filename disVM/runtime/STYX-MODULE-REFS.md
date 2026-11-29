@@ -128,3 +128,16 @@ the new Qid after withdrawal. Expect `PASS native modref-reverse RPC paired VMs`
 
 - [init](styx-modref-api/init.md), [capture](styx-modref-api/capture.md), [capturelocal](styx-modref-api/capturelocal.md), [adopt](styx-modref-api/adopt.md).
 - [Cell.read](styx-modref-api/read.md), [Cell.write](styx-modref-api/write.md), [Cell.payload](styx-modref-api/payload.md), [Cell.close](styx-modref-api/close.md).
+
+## Typed fields and channels
+
+Use [capturetyped](styx-modref-api/capturetyped.md) for the remote owner
+and [capturelocaltyped](styx-modref-api/capturelocaltyped.md) for a local
+publication. Use [readbig](styx-modref-api/readbig.md) and
+[writebig](styx-modref-api/writebig.md) for big, or
+[readstring](styx-modref-api/readstring.md) and
+[writestring](styx-modref-api/writestring.md) for string.
+The same `payload()` can travel through `chan of array of byte`.
+In AS use [vfs.refChannel](../../flashVM/doc/STYX_RPC_REF_CHANNEL.md).
+The owner retains the publication through the peer's use of it.
+[Native field example](../../lib/styxrpc/tests/flashvm/NAMED_FIELDS.md)

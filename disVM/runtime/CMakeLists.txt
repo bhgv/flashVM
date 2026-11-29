@@ -458,7 +458,9 @@ set(module_sources "${root}/ide/dis/bridge/ideatlas.b" "${root}/ide/dis/bridge/i
 file(GLOB module_headers "${root}/ide/dis/*.m" "${root}/ide/dis/bridge/*.m"
   "${root}/ide/dis/examples/workspace/*.m" "${root}/disVM/module/*.m" "${root}/disVM/broker/*.m" "${u}/module/*.m")
 list(APPEND module_headers "${root}/disVM/limbo/scalarowner_loaded.b"
-  "${root}/disVM/limbo/styxvalue_graph_read.b" "${root}/disVM/limbo/styxvalue_graph_write.b")
+  "${root}/disVM/limbo/styxvalue_graph_read.b" "${root}/disVM/limbo/styxvalue_graph_write.b"
+  "${root}/disVM/limbo/styxmodref_value.b" "${root}/disVM/limbo/styxfield_scalars.b"
+  "${root}/disVM/limbo/styxnamed_structured.b")
 list(APPEND module_headers "${root}/disVM/limbo/scalarowner_pool.b")
 list(APPEND module_headers "${root}/ide/dis/bridge/idedeskpane-ink.b"
   "${root}/ide/dis/bridge/idevectorbrushgeometry.b"

@@ -14,7 +14,7 @@
 
 Версия разработки: **0.1840**. [English](README.md).
 
-[v0.1840](disVM/runtime/STYX-NATIVE-FIELDS.ru.md) захватывает нативное поле Int32 Limbo выражением `ref object.field`.
+[v0.1841](flashVM/doc/ROADMAP.md) добавляет живые ссылки на `int`, `big` и `string` из Limbo, передачу смешанных графов и операции над общими Array.
 
 [v0.1829](flashVM/doc/AS_CHANNEL_OPTIONS.ru.md) объединяет операции каналов в `send()` и `recv()` с флагом `channel.NOWAIT`.
 

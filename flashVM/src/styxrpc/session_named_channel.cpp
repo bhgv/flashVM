@@ -4,6 +4,7 @@
  */
 #include "session_named_values.hpp"
 #include "../capi/channel_options.h"
+#include "../capi/variable_refs.hpp"
 #include "flashvm/userdata.h"
 #include "flashvm/worker.h"
 #include "styxrpc/named_channel.h"
@@ -66,13 +67,15 @@ FVM_Result send_channel(FVM_Context *context, FVM_Object *, unsigned argc,
     const FVM_Value *args, FVM_Value *out, void *state)
 {
     NamedHandle *handle = static_cast<NamedHandle *>(state);
-    if (!handle->file || fvm_channel_as_mode(argc, args, 1) != 0)
+    const bool copy = argc == 2 && args[1].type == FVM_VALUE_NUMBER && args[1].number == FVM_CHANNEL_COPY;
+    if (!handle->file || (copy ? fvm_is_variable_ref(args) : fvm_channel_as_mode(argc, args, 1) != 0))
     {
         return FVM_INVALID_ARGUMENT;
     }
     unsigned char *frame;
     size_t size;
-    FVM_Result encoded = fvm_named_encode_message(context, handle->route, args, &frame, &size);
+    FVM_Result encoded = copy ? fvm_named_encode(context, handle->route, args, &frame, &size) :
+        fvm_named_encode_message(context, handle->route, args, &frame, &size);
     if (encoded != FVM_OK)
     {
         return encoded;

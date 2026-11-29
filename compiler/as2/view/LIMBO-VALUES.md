@@ -41,6 +41,38 @@ Both sends fit the two-slot queue. DisVM receives two independent ADT values and
 
 A method expecting `ref Box` uses an Object constructed as `Box(value)` and the published names for copy-back. Typed channel messages copy ADTs and tuples. See the [live references in named channels](../../../flashVM/doc/STYX_RPC_NAMED_CHANNEL.md) for leases on shared cells.
 
-Declaring an ADT here introduces a structural shape and named constructors. Type names are resolved within the unit. Use a previously declared ADT for a nested field; use an explicit `ref` for a reference shape. This initial syntax covers data fields and bounded nonrecursive layouts. There are no Limbo methods, pick variants, con/iota or implicit reference conversions in this AS extension.
+Declaring an ADT here introduces a structural shape and named constructors. Type names are resolved within the unit. Use a previously declared ADT for a nested field; use an explicit `ref` for a reference shape. These declarations cover data fields in bounded nonrecursive layouts.
 
 [Named ref ADTs](../../../flashVM/doc/STYX_RPC_NAMED_ADT.md) · [Typed channel example](../../../lib/styxrpc/examples/disvm/LIVE_STAGE.md#named-adt-calls)
+
+## Pick cases
+
+```actionscript
+Caption: adt {
+    id: int;
+    pick {
+        Text => text: string;
+        Count => count: big;
+    }
+};
+
+var caption = Caption.Text(3, "ready");
+var packet = Caption.Text.toTuple(caption); // (3, "ready")
+var result = Caption.Text.fromTuple(packet);
+var kind = result.tag; // "Text"
+var shape = limbo(Caption.Count); // "(ib)"
+```
+
+Common fields precede the variant fields in constructor and tuple order.
+The Object has an own String `tag` and the declared field names.
+Supply the selected case to `toTuple`, which reads its fields by name.
+`fromTuple` rebuilds that case with its tag. The tuple contains only
+declared fields. To call Limbo, give the exported method a fixed tuple
+argument or result of that shape. Each case supports up to eight fields
+including common fields. `tag` is reserved. The per-unit limit of 32
+declarations includes base types and cases. Wire transport of an
+arbitrary native pick layout, recursive ADTs, Limbo methods in AS
+declarations, and `con`/`iota` remain open.
+
+[AS call](../../../lib/styxrpc/tests/flashvm/named-field_pair.as) ·
+[Native ADT and export](../../../lib/styxrpc/tests/flashvm/ref-carrier_library.b)

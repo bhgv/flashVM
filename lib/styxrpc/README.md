@@ -32,6 +32,8 @@ with real DisVM and exercise the supported caller and provider roles.
 
 [Live VFS variables](LIVE_VALUES.md). Read and update Int32, big, strings and named fields on a mounted session. [Complete DisVM example](examples/disvm/LIVE_STAGE.md).
 
+StyxRPC transfers exact `int`, `big` and `string` references or a graph snapshot with independent live slots. Both owner implementations serve the same format. [Module references](reference/module_refs.md) · [Structured messages](reference/named_channel.md#structured-graph-with-live-slots)
+
 ## Integration scenario
 
 An external application, such as a FlashVM host or a device controller,

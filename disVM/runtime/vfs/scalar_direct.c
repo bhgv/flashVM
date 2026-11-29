@@ -219,11 +219,21 @@ SCALAR_SLOT(4)
 SCALAR_SLOT(5)
 SCALAR_SLOT(6)
 SCALAR_SLOT(7)
+SCALAR_SLOT(8)
+SCALAR_SLOT(9)
+SCALAR_SLOT(10)
+SCALAR_SLOT(11)
+SCALAR_SLOT(12)
+SCALAR_SLOT(13)
+SCALAR_SLOT(14)
+SCALAR_SLOT(15)
 #undef SCALAR_SLOT
 
 static void (*const scalar_slots[STYX_MOUNTED_EXPORT_LIMIT])(void *) = {
     scalar_slot_0, scalar_slot_1, scalar_slot_2, scalar_slot_3,
-    scalar_slot_4, scalar_slot_5, scalar_slot_6, scalar_slot_7
+    scalar_slot_4, scalar_slot_5, scalar_slot_6, scalar_slot_7,
+    scalar_slot_8, scalar_slot_9, scalar_slot_10, scalar_slot_11,
+    scalar_slot_12, scalar_slot_13, scalar_slot_14, scalar_slot_15
 }; /* Export trampolines in captured-route order. */
 
 

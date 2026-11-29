@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Capture a native Int32 field as a typed receiver and accessor function.
- * RU: Захватывать поле Int32 в типизированный получатель и функцию доступа.
+ * EN: Capture a native scalar field or array slot as a typed receiver and accessor function.
+ * RU: Захватывать поле или элемент массива в типизированный получатель и функцию доступа.
  */
 
 
@@ -15,11 +15,11 @@ static Decl *styxfieldarg(Src *src, char *name, Type *type)
 }
 
 
-/* EN: Construct the parsed equivalent of one ordinary ADT field access.
- * RU: Построить разобранный эквивалент обычного обращения к полю ADT. */
-static Node *styxfielddot(Src *src, Sym *owner, Decl *field)
+/* EN: Build a parsed access to a native field or a captured array slot.
+ * RU: Построить обращение к нативному полю или захваченному элементу массива. */
+static Node *styxfieldselect(Src *src, Sym *owner, Sym *member, int indexed)
 {
-    return mkbin(Odot, mkname(src, owner), mkname(src, field->sym));
+    return mkbin(indexed ? Oindex : Odot, mkname(src, owner), mkname(src, member));
 }
 
 
@@ -36,7 +36,7 @@ static Node *styxfieldreturn(Src *src, int accepted, Node *value)
  * function reference can outlive the original narrowing scope.
  * RU: Проверить тег обычным pick до выполнения body. Ссылка на функцию
  * может пережить область первоначального сужения типа. */
-static Node *styxfieldguard(Src *src, Type *variant, Type *base, Sym *instance, Sym *picked, Node *body)
+static Node *styxfieldguard(Src *src, Type *variant, Type *base, Sym *instance, Sym *picked, Node *body, Node *refused)
 {
     Node *qualifiers = nil;
     for (Decl *tag = base->tags; tag; tag = tag->next)
@@ -55,7 +55,22 @@ static Node *styxfieldguard(Src *src, Type *variant, Type *base, Sym *instance, 
     Node *arm = mkbin(Olabel, qualifiers, mkscope(body));
     Node *bind = mkbin(Odas, mkname(src, picked), mkname(src, instance));
     Node *guard = mkbin(Opick, bind, mkunary(Oseq, arm));
-    return mkbin(Oseq, guard, styxfieldreturn(src, 0, mkconst(src, 0)));
+    return mkbin(Oseq, guard, styxfieldreturn(src, 0, refused));
+}
+
+
+/* EN: Extract a captured array and offset. Refuse nil or an invalid offset.
+ * RU: Извлечь захваченный массив и индекс. Отклонить nil или неверный индекс. */
+static Node *styxfieldbounds(Src *src, Sym *capture, Sym *array, Sym *index, Sym *value, Node *body)
+{
+    Node *members = mkbin(Oseq, mkname(src, array), mkunary(Oseq, mkname(src, index)));
+    Node *binding = mkbin(Odas, mkunary(Otuple, members), mkunary(Oind, mkname(src, capture)));
+    Node *missing = mkbin(Oeq, mkname(src, array), mkname(src, enter("nil", 0)));
+    Node *negative = mkbin(Olt, mkname(src, index), mkconst(src, 0));
+    Node *large = mkbin(Ogeq, mkname(src, index), mkunary(Olen, mkname(src, array)));
+    Node *invalid = mkbin(Ooror, missing, mkbin(Ooror, negative, large));
+    Node *refusal = mkbin(Oif, invalid, mkunary(Oseq, styxfieldreturn(src, 0, mkname(src, value))));
+    return mkbin(Oseq, binding, mkbin(Oseq, refusal, body));
 }
 
 
@@ -63,21 +78,23 @@ static Node *styxfieldguard(Src *src, Type *variant, Type *base, Sym *instance, 
  * The getter and setter operate on the owner passed to the existing runtime.
  * RU: Добавить функцию с проверенной сигнатурой для обычной проверки тела.
  * Чтение и запись работают с владельцем, переданным существующему модулю. */
-static Decl *styxfieldaccessor(Src *src, Type *owner, Decl *field)
+static Decl *styxfieldaccessor(Src *src, Type *owner, Node *selection)
 {
     char name[64];
     snprint(name, sizeof name, ".styxfield.%d", nfns);
+    int indexed = selection->op == Oindex;
+    Type *scalar = selection->ty;
     Type *variant = owner->tof->kind == Tadtpick ? owner->tof : nil;
     Type *base = variant ? variant->decl->dot->ty : owner->tof;
     Type *parameter = variant ? usetype(mktype(&src->start, &src->stop, Tref, base, nil)) : owner;
     Decl *instance = styxfieldarg(src, "owner", parameter);
     Decl *operation = styxfieldarg(src, "operation", tint);
-    Decl *value = styxfieldarg(src, "value", tint);
+    Decl *value = styxfieldarg(src, "value", scalar);
     instance->next = operation;
     operation->next = value;
 
     Decl *accepted = mkdecl(src, Dfield, tint);
-    accepted->next = mkdecl(src, Dfield, tint);
+    accepted->next = mkdecl(src, Dfield, scalar);
     Type *tuple = mktype(&src->start, &src->stop, Ttuple, nil, accepted);
     Type *type = usetype(validtype(mktype(&src->start, &src->stop, Tfn, tuple, instance), nil));
     Decl *accessor = styxfieldarg(src, name, type);
@@ -86,13 +103,23 @@ static Decl *styxfieldaccessor(Src *src, Type *owner, Decl *field)
 
     Node *writing = mkbin(Oeq, mkname(src, operation->sym), mkconst(src, 1));
     Sym *bound = variant ? enter(".field_owner", 0) : instance->sym;
-    Node *write = mkbin(Oas, styxfielddot(src, bound, field), mkname(src, value->sym));
+    if (indexed)
+    {
+        bound = enter(".field_array", 0);
+    }
+    Sym *member = indexed ? enter(".field_index", 0) : selection->right->decl->sym;
+    Node *write = mkbin(Oas, styxfieldselect(src, bound, member, indexed), mkname(src, value->sym));
     Node *conditional = mkbin(Oif, writing, mkunary(Oseq, write));
-    Node *result = styxfieldreturn(src, 1, styxfielddot(src, bound, field));
+    Node *result = styxfieldreturn(src, 1, styxfieldselect(src, bound, member, indexed));
     Node *body = mkbin(Oseq, conditional, result);
+    if (indexed)
+    {
+        body = styxfieldbounds(src, instance->sym, bound, member, value->sym, body);
+    }
     if (variant)
     {
-        body = styxfieldguard(src, variant, base, instance->sym, bound, body);
+        Node *refused = scalar == tint ? mkconst(src, 0) : mkname(src, value->sym);
+        body = styxfieldguard(src, variant, base, instance->sym, bound, body, refused);
         if (!body)
         {
             return nil;
@@ -110,17 +137,42 @@ static Decl *styxfieldaccessor(Src *src, Type *owner, Decl *field)
 }
 
 
-/* EN: Recognize a checked native Int32 field whose receiver is a ref ADT.
- * RU: Распознать проверенное нативное поле Int32 у получателя ref ADT. */
+/* EN: Recognize a checked scalar location whose original storage can be retained.
+ * RU: Распознать скалярную позицию, для которой можно удержать исходное хранилище. */
 static int styxfieldoperand(Node *selection)
 {
-    if (selection->op != Odot || selection->ty != tint ||
-        selection->right->decl->store != Dfield)
+    Type *type = selection->ty;
+    if (type != tint && type != tbig && type != tstring)
+    {
+        return 0;
+    }
+    if (selection->op == Oindex)
+    {
+        return selection->left->ty->kind == Tarray;
+    }
+    if (selection->op != Odot || selection->right->decl->store != Dfield)
     {
         return 0;
     }
     Type *owner = selection->left->ty;
     return owner->kind == Tref && (owner->tof->kind == Tadt || owner->tof->kind == Tadtpick);
+}
+
+
+/* EN: Build one ordinary managed reference owning the evaluated array and index.
+ * RU: Построить управляемую ссылку, хранящую вычисленные массив и индекс. */
+static Node *styxfieldindexowner(Node *selection)
+{
+    Src *src = &selection->src;
+    Node *tail = mkunary(Oseq, selection->right);
+    tail->ty = tnone;
+    Node *items = mkbin(Oseq, selection->left, tail);
+    items->ty = tnone;
+    Node *tuple = mkunary(Otuple, items);
+    tuple->ty = usetype(mktype(&src->start, &src->stop, Ttuple, nil, tuplefields(items)));
+    Node *retained = mkunary(Oref, tuple);
+    retained->ty = usetype(mktype(&src->start, &src->stop, Tref, tuple->ty, nil));
+    return retained;
 }
 
 
@@ -130,8 +182,8 @@ static int styxfieldoperand(Node *selection)
  * Выражение получателя переносится в результат один раз. */
 static Ok styxfieldcapture(Node *target, Node *selection)
 {
-    Node *owner = selection->left;
-    Decl *accessor = styxfieldaccessor(&selection->src, owner->ty, selection->right->decl);
+    Node *owner = selection->op == Oindex ? styxfieldindexowner(selection) : selection->left;
+    Decl *accessor = styxfieldaccessor(&selection->src, owner->ty, selection);
     if (!accessor)
     {
         Ok refused = {0, 0};

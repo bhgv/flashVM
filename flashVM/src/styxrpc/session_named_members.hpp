@@ -69,4 +69,7 @@ FVM_Result fvm_named_member_ref_bind(FVM_Context *context, FVM_NamedCell &cell,
  * При успехе frame принадлежит вызывающему. Владелец и route заимствуются. */
 FVM_Result fvm_named_member_ref_frame(FVM_Context *context, const FVM_NamedRoute &route,
     const FVM_Object &ref, unsigned char **frame, size_t *size);
+/* [GC:] EN: Install own-key, deletion and optional Array methods on a private view.
+ * RU: Установить перечисление, удаление и при необходимости методы Array на представление. */
+FVM_Result fvm_named_view_operations(FVM_Context *context, FVM_Object *view, bool array);
 #endif

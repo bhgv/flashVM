@@ -1,10 +1,28 @@
-# Named channel send(value)
+# Named channel send(value [, flags])
 
 [Русский](STYX_RPC_NAMED_SEND.ru.md) · [vfs.chan](STYX_RPC_NAMED_CHANNEL.md) · [Code](../src/styxrpc/session_named_values.cpp)
 
 Use [ref on an already shared path](STYX_RPC_NAMED_PATH_REFS.md) to forward just its selected member.
 
-A dense Array with explicit references [transfers both copies and live slots](STYX_RPC_NAMED_VECTOR.md).
+A dense Array with explicit references can use the [mixed Array codec](STYX_RPC_NAMED_VECTOR.md).
+An ordinary Object, Array or hybrid table can also contain explicit live
+own slots at nested paths. FlashVM sends one graph copy with those exact
+references attached. Shared objects and cycles within the copied graph
+retain their identities. By-value fields can change independently on the
+receiver. Assigning to an attached slot writes through to its issuer.
+
+Pass `channel.COPY` to snapshot all nested slots by value. The optional
+flag is a Number. Use 0 or omit it to keep explicit nested references.
+`channel.COPY` refuses a top-level `ref`. Named send waits for the reader
+in either mode. The [wire format](../../lib/styxrpc/reference/named_channel.md#structured-graph-with-live-slots)
+bounds a structured message to 64 live slots and 65,536 bytes.
+
+```actionscript
+var state = 7;
+var payload = ["label", [ref state]];
+var sent = port.send(payload); // Copy "label" and the arrays. Keep state live.
+var copied = port.send(payload, channel.COPY); // Copy the current state too.
+```
 
 `port.send(value)` waits until a reader on another participant accepts
 the value and returns `undefined`. An ordinary variable supplies its current
@@ -14,8 +32,8 @@ edges and cycles. One encoded frame may contain up to 65,536 bytes including
 its type byte. Values without a graph encoding and oversized frames raise an
 error before sending.
 
-A value snapshot samples supported live entries in the whole graph. These
-include named cell bindings, the Int32 variable adapter, and transparent AS
+An explicit value snapshot samples supported live entries in the whole graph. These
+include named cell bindings, published int/big/string module fields and transparent AS
 aliases that terminate in own data or one of those cells. Other getters are
 never invoked during capture. A missing own target or an unreadable shared
 cell fails the send before it enters the rendezvous. The standalone
@@ -46,7 +64,7 @@ key with `port.send(ref rows[index])`. The slot must already exist as a writable
 own data property, Array element, or native numeric table entry. Direct reads and assignments such as
 `rows[index] = 42` then act on the shared cell through ordinary AS access. Custom accessors,
 watched properties and values the graph codec refuses cannot be published.
-Previously issued Int32 references still forward on their issuing session.
+Published module references forward within their issuing session.
 
 ```actionscript
 var port = vfs.chan("/jobs");

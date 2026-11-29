@@ -14,6 +14,7 @@
 #define FVM_LIMBO_LIST_CALLBACK 169UL /* Stable native identity for cons and nil. */
 #define FVM_LIMBO_TUPLE_CALLBACK 170UL /* Stable native identity for the tuple constructor. */
 #define FVM_LIMBO_ADT_CALLBACK 171UL   /* Stable native identity for the ADT constructor. */
+#define FVM_LIMBO_ERASE_CALLBACK 172UL /* Stable native identity for compiled member deletion. */
 
 
 /* [GC:] EN: Return nil, or prepend a head to the supplied Array, nil or scalar tail.
@@ -158,6 +159,15 @@ static FVM_Result record(FVM_Context *context, FVM_Object *, unsigned argc,
 }
 
 
+/* EN: Delete the exact member selected by args[1] on args[0], returning the AVM1 result in out.
+ * RU: Удалить член args[0] по точному ключу args[1] и выдать результат AVM1 в out. */
+static FVM_Result erase(FVM_Context *context, FVM_Object *, unsigned argc,
+    const FVM_Value *args, FVM_Value *out, void *)
+{
+    return argc == 2 ? fvm_exec_delete_member(context, args, args + 1, out) : FVM_INVALID_ARGUMENT;
+}
+
+
 /* EN: Frozen table of generated calls and graph identifiers.
  * RU: Неизменяемое сопоставление создаваемых вызовов и идентификаторов графа. */
 struct LimboMethod
@@ -170,7 +180,8 @@ struct LimboMethod
 static const LimboMethod methods[] = { /* All utility calls installed together. */
     {"cons", FVM_LIMBO_LIST_CALLBACK, list},
     {"tuple", FVM_LIMBO_TUPLE_CALLBACK, tuple},
-    {"record", FVM_LIMBO_ADT_CALLBACK, record}
+    {"record", FVM_LIMBO_ADT_CALLBACK, record},
+    {"erase", FVM_LIMBO_ERASE_CALLBACK, erase}
 };
 
 

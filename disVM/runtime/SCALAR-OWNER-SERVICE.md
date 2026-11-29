@@ -39,7 +39,7 @@ Start the same service with tab-separated fields in this order:
 set  implementation  export  request  reply  [export request reply ...]
 ```
 
-Supply one to eight export triples. Each request and reply path points to the
+Supply one to sixteen export triples. Each request and reply path points to the
 corresponding local mailbox from [the mounted server](../native/terminal/SCALAR-FUNCTION-MOUNTED.md).
 The service uses request tag 72 and reply tag 73 for all triples. It links all
 names to one instance before reading requests. Module globals are shared across
@@ -140,7 +140,7 @@ fields in the names array's original order.
 loaded-set  implementation  export  request  reply  offer  [export request reply offer ...]
 ```
 
-Supply one to eight export groups. Each group has the same permissions
+Supply one to sixteen export groups. Each group has the same permissions
 as the single-export `loaded` mode. The service loads the original
 image once and creates one local module data instance. Each one-slot
 typed view holds a reference to the same module data. All views are linked

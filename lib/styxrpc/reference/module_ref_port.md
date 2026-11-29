@@ -3,21 +3,22 @@
 [Русский](module_ref_port.ru.md) · [Paired module references](module_refs.md) · [Limbo example](https://github.com/bhgv/flashVM/blob/master/disVM/runtime/STYX-MODULE-REFS.md)
 
 Use a reference port when an embedding needs to expose an exported
-Int32 through a byte-oriented handle. The port retains the attached
+scalar through a byte-oriented handle. The port retains the attached
 issuer and applies the shared module-reference codec, permissions and
 Qid check. Each port binds one export. The expected owner role and
 connection scope come from the pairing, and an application can close
 its channel once it holds the port.
 
-A native Limbo ADT Int32 field can be published through this same port. [Styxfield](https://github.com/bhgv/flashVM/blob/master/disVM/runtime/STYX-NATIVE-FIELDS.md)
+A native Limbo `int`, `big` or `string` field can be published through this same port. [Styxfield](https://github.com/bhgv/flashVM/blob/master/disVM/runtime/STYX-NATIVE-FIELDS.md)
 
 | Operation | Position | Bytes |
 | --- | --- | --- |
 | Capture | Write at 0 on an unbound port | Opcode `1`, mode `0` or `1`, then the canonical relative path without NUL |
 | Adopt | Write at 0 on an unbound port | Opcode `2`, followed by the complete named-channel frame including tag 9 |
 | Capture local | Write at 0 on an unbound port | Opcode `3`, then the mode and path as for Capture |
-| Get | Read at 0 on a bound port | Exactly 4 bytes, signed Int32 in big-endian order |
-| Set | Write at 0 on a writable bound port | Exactly 4 replacement bytes in big-endian order |
+| Typed capture | Write at 0 on an unbound port | Opcode `4` for the remote owner or `5` for the local owner. Then mode, scalar kind and path without NUL. |
+| Get | Read at 0 on a bound port | Supply 4, 8 or 1027 bytes according to kind. A string returns its actual record length. |
+| Set | Write at 0 on a writable bound port | One complete value in the selected scalar encoding. |
 | Forward | Read at 4 or greater on a bound port | Counted by read extent. The full descriptor starts at 4 and ends at EOF. |
 
 Capture opens the original remote fid and constructs a descriptor from
@@ -42,3 +43,5 @@ Use [cancellable reads](module_ref_port_read_until.md) and
 An interrupted remote value access leaves the original descriptor available
 for the next operation to reopen and verify.
 [Runnable Limbo and FlashVM example](../examples/disvm/REF_PORT_CANCELLATION.md).
+
+[Scalar value encoding](module_refs.md)

@@ -3,6 +3,8 @@
  */
 
 #include "../core/runtime.hpp"
+#include "../core/styxrpc_view_hooks.h"
+#include "flashvm/metamethod.h"
 #include "../core/native_call_guard.hpp"
 #include "../standard/base_state.hpp"
 #include "flashvm/property.h"
@@ -58,6 +60,23 @@ fvm_object_enumerate(FVM_Context *c,
     if (!c || !object || object->owner != c)
     { /* [GC:] Возвращаем результат операции сборщика или защиты корней. */
         return FVM_INVALID_ARGUMENT;
+    }
+    if (object->resource_kind == FVM_RESOURCE_STYXRPC_CELL_VIEW)
+    {
+        FVM_Value view, keys;
+        fvm_value_undefined(&view);
+        view.type = FVM_VALUE_OBJECT;
+        view.object = object;
+        FVM_Result status = fvm_value_meta_invoke(c, &view, FVM_STYXRPC_VIEW_ENUMERATE, 0, NULL, &keys);
+        if (status == FVM_OK)
+        {
+            if (keys.type != FVM_VALUE_OBJECT)
+            {
+                return FVM_ERROR;
+            }
+            *out = keys.object;
+        }
+        return status;
     }
     /* [GC:] Сохраняем корректное состояние сборщика при исключениях. */
     try

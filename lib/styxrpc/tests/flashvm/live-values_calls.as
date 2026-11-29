@@ -6,6 +6,7 @@
 // EN: Borrow a typed Dis proxy, leaving the original by-value arrays and their contents unchanged.
 // RU: Заимствовать типизированный прокси Dis, сохранив исходные массивы и их данные.
 function proveWideValues(proxy) {
+    var lastExport = proxy.offset12(30);
     var empty = "";
     var words = empty.split("");
     var wordCount = words.push("9223372036854775807", "text");
@@ -35,7 +36,9 @@ function proveWideValues(proxy) {
                 var incoming = reply.recv();
                 var closeReply = reply.close();
                 var closeQueue = queue.close();
-                answer = incoming[0] + "|" + incoming[1];
+                if (!(lastExport - 42)) {
+                    answer = incoming[0] + "|" + incoming[1];
+                }
             }
         }
     }

@@ -227,13 +227,27 @@ void styxrpc_cells_unpin(NamedCells *cells, NamedCellPins *pins)
 /* EN/RU: See named_cell_store.h. / См. named_cell_store.h. */
 int styxrpc_cells_pin_frame(NamedCells *cells, const unsigned char *frame, size_t size, NamedCellPins *pins)
 {
-    StyxRpcNamedField fields[STYXRPC_NAMED_VECTOR_SLOTS];
+    StyxRpcNamedField fields[STYXRPC_NAMED_VECTOR_SLOTS > STYXRPC_NAMED_ATTACHMENTS ?
+        STYXRPC_NAMED_VECTOR_SLOTS : STYXRPC_NAMED_ATTACHMENTS];
     size_t count = 1;
     if (frame[0] == STYXRPC_NAMED_VECTOR)
     {
         if (!styxrpc_named_vector_read(frame, size, fields, STYXRPC_NAMED_VECTOR_SLOTS, &count))
         {
             return 0;
+        }
+    }
+    else if (frame[0] == STYXRPC_NAMED_STRUCTURED)
+    {
+        StyxRpcNamedField snapshot;
+        StyxRpcNamedAttachment parts[STYXRPC_NAMED_ATTACHMENTS];
+        if (!styxrpc_named_structured_read(frame, size, &snapshot, parts, STYXRPC_NAMED_ATTACHMENTS, &count))
+        {
+            return 0;
+        }
+        for (size_t i = 0; i < count; ++i)
+        {
+            fields[i] = parts[i].reference;
         }
     }
     else if (frame[0] == STYXRPC_NAMED_CELL_REF)

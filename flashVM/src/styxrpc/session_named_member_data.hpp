@@ -53,6 +53,11 @@ FVM_Result fvm_named_write_member(FVM_Context *context, FVM_Object *object, cons
     const FVM_Value &value);
 
 
+/* EN: Remove only the selected own slot, keeping Array length unchanged.
+ * RU: Удалить только выбранный собственный слот, сохранив длину Array. */
+bool fvm_named_delete_member(FVM_Object &object, const FVM_NamedMemberKey &key);
+
+
 /* EN: Encode borrowed keys and token into one owned frame for free on success.
  * RU: Закодировать заимствованные ключи и жетон. При успехе освободить кадр через free. */
 FVM_Result fvm_named_path_frame(const void *token, const StyxRpcCellPathKey *keys, size_t count,

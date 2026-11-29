@@ -9,6 +9,8 @@
 #include <new>
 #include "../core/property_key.hpp"
 #include "../core/property_lookup.hpp"
+#include "../core/styxrpc_view_hooks.h"
+#include "flashvm/metamethod.h"
 
 
 /* Compute and return object property flags. */
@@ -119,6 +121,27 @@ fvm_object_delete_bytes(FVM_Context *c, FVM_Object *o, const char *name, size_t 
         return FVM_INVALID_ARGUMENT;
     }
     *deleted = 0;
+    if (o->resource_kind == FVM_RESOURCE_STYXRPC_CELL_VIEW)
+    {
+        FVM_Value view, key, result;
+        fvm_value_undefined(&view);
+        view.type = FVM_VALUE_OBJECT;
+        view.object = o;
+        FVM_Result status = fvm_value_string_bytes(&key, name, size);
+        if (status == FVM_OK)
+        {
+            status = fvm_value_meta_invoke(c, &view, FVM_STYXRPC_VIEW_DELETE, 1, &key, &result);
+        }
+        if (status == FVM_OK)
+        {
+            if (result.type != FVM_VALUE_BOOLEAN)
+            {
+                return FVM_ERROR;
+            }
+            *deleted = result.boolean;
+        }
+        return status;
+    }
     try
     {
         fvm_detail::string key;

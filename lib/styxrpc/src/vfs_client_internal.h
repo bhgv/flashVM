@@ -95,6 +95,15 @@ StyxRpcIoOutcome styxrpc_vfs_open_variable_fid(StyxClient *session, const char *
     int writable, StyxRpcVfsWait *wait, StyxFid **out);
 
 
+/* EN: Open the live path and issue the current typed identity. A nonzero
+ * ref->node requires the exact original publication. Change ref only on success.
+ * RU: Открыть живой путь и выдать текущую типизированную идентичность. При
+ * ненулевом ref->node проверить исходную публикацию. Изменить ref только при успехе. */
+struct StyxRpcModuleRef;
+StyxRpcIoOutcome styxrpc_module_ref_pin(StyxClient *issuer, struct StyxRpcModuleRef *ref,
+    StyxRpcVfsFile **out, StyxRpcVfsWait *wait);
+
+
 /* EN/RU: Identify hidden metadata. / Определить скрытые метаданные. */
 int styxrpc_vfs_service_meta(const StyxMeta *);
 

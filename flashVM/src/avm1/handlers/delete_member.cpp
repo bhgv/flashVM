@@ -1,5 +1,7 @@
 /* FlashVM: value-based property deletion shared by interpreter and generated code. */
 #include "support.hpp"
+#include "../../core/styxrpc_view_hooks.h"
+#include "flashvm/metamethod.h"
 #include "value_operation_constants.h"
 #include "../member_key.hpp"
 
@@ -21,6 +23,10 @@ fvm_exec_delete_member(FVM_Context *c, const FVM_Value *owner_value, const FVM_V
         roots.values[FVM_EXEC_VALUE_RIGHT_ROOT] = *name_value;
         const FVM_Value &owner = roots.values[FVM_EXEC_VALUE_LEFT_ROOT];
         const FVM_Value &name = roots.values[FVM_EXEC_VALUE_RIGHT_ROOT];
+        if (owner.type == FVM_VALUE_OBJECT && owner.object->resource_kind == FVM_RESOURCE_STYXRPC_CELL_VIEW)
+        {
+            return fvm_value_meta_invoke(c, &owner, FVM_STYXRPC_VIEW_DELETE, 1, &name, out);
+        }
         if (fvm_avm1_raw_table_key(c, owner, name))
         {
             unsigned long index = static_cast<unsigned long>(name.number);

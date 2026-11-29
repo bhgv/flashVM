@@ -2,7 +2,7 @@
 
 [Русский](module_ref_port_write_until.ru.md) · [Declaration](../include/styxrpc/module_ref_port.h#L85) · [Implementation](../src/module_ref_port.c#L238)
 
-Bind a positioned reference port or replace its signed Int32 with a caller stop hook.
+Bind a positioned reference port or replace its typed scalar with a caller stop hook.
 
 ## Syntax
 
@@ -23,8 +23,8 @@ Hosted C SDK, linking `StyxRpc::launch`. Requires an attached session and a live
 | --- | --- |
 | `port` | Borrowed port. An unbound port accepts a command. A bound port needs writable access for replacement. |
 | `offset` | Byte position. Must be zero for both commands and assignments. |
-| `bytes` | Borrowed readable buffer. For a command, pass the full coded command in one API call. For a value, pass four bytes in signed big-endian order. |
-| `size` | Nonzero byte count. For capture it is two bytes plus the 1–1024 byte canonical relative path with no NUL. For adoption it is one command byte plus the complete named descriptor frame. For a bound port it is exactly 4. |
+| `bytes` | Borrowed readable buffer. For a command, pass the full coded command in one API call. For a value, pass the whole selected scalar encoding. |
+| `size` | Nonzero byte count. For capture it is two bytes plus the 1–1024 byte canonical relative path with no NUL. For adoption it is one command byte plus the complete named descriptor frame. For a bound port it is the exact length of the scalar record. Typed capture adds the kind byte after the mode. |
 | `stop` | Optional callback. A nonzero result requests stop. NULL uses the ordinary waits. |
 | `state` | Borrowed callback context through return. It can be NULL when accepted by the callback. |
 
@@ -40,7 +40,7 @@ Hosted C SDK, linking `StyxRpc::launch`. Requires an attached session and a live
 
 ## Behavior and lifetime
 
-Before binding, opcode `STYXRPC_REF_PORT_CAPTURE` opens the original remote export and records its Qid. Opcode `STYXRPC_REF_PORT_ADOPT` validates the tagged scoped frame and defers remote open to the first value access. Opcode `STYXRPC_REF_PORT_CAPTURE_LOCAL` uses the embedding's local capture callback. After binding, a value update sends one four-byte write at offset zero. A full original acknowledgement can win the race with `Rflush`.
+Before binding, opcode `STYXRPC_REF_PORT_CAPTURE` opens the original remote export and records its Qid. Opcode `STYXRPC_REF_PORT_ADOPT` validates the tagged scoped frame and defers remote open to the first value access. Opcode `STYXRPC_REF_PORT_CAPTURE_LOCAL` uses the embedding's local capture callback. After binding, a value update sends one write of the complete value at offset zero. A full original acknowledgement can win the race with `Rflush`.
 
 After an interrupted or unconfirmed remote value operation, the port retires its fid and retains the descriptor and frame bytes. On the next value access it compares the entire original Qid.path. A replacement at the same path is refused. A cancelled capture leaves the port unbound. After an uncertain write, a separate read can report the current value. Avoid automatically replaying the write.
 

@@ -104,7 +104,7 @@ FVM_Result sample_path(FVM_Context *context, const MemberView &view, FVM_Value *
 /* [GC:] EN: Make a view under parent and key. A null parent selects the cell root.
  * RU: Создать представление члена parent с ключом key. NULL выбирает корень. */
 FVM_Result create_view(FVM_Context *context, FVM_NamedCell &cell, FVM_Object *parent,
-    const FVM_NamedMemberKey &key, bool bound, FVM_Value *out);
+    const FVM_NamedMemberKey &key, bool bound, bool array, FVM_Value *out);
 
 
 /* [ASINC] [GC:] EN: Read the current own member named by args[2] into out.
@@ -137,7 +137,7 @@ FVM_Result get_member(FVM_Context *context, FVM_Object *, unsigned argc,
     if (status == FVM_OK && fvm_named_plain_container(*out))
     {
         FVM_Object *parent = view.bound ? view.parent->object : view.object;
-        return create_view(context, view.cell, parent, key, false, out);
+        return create_view(context, view.cell, parent, key, false, out->object->resource_kind == FVM_RESOURCE_ARRAY, out);
     }
     return status;
 }
@@ -258,7 +258,7 @@ FVM_Result set_member(FVM_Context *context, FVM_Object *, unsigned argc, const F
 /* [GC:] EN: Create a view and retain the exact preceding view or cell holder.
  * RU: Создать представление и удержать точное предыдущее представление либо держателя ячейки. */
 FVM_Result create_view(FVM_Context *context, FVM_NamedCell &cell, FVM_Object *parent,
-    const FVM_NamedMemberKey &key, bool bound, FVM_Value *out)
+    const FVM_NamedMemberKey &key, bool bound, bool array, FVM_Value *out)
 {
     const MemberView *prior = parent ? static_cast<const MemberView *>(parent->resource) : NULL;
     if (prior && prior->depth == STYXRPC_CELL_PATH_KEYS)
@@ -295,6 +295,10 @@ FVM_Result create_view(FVM_Context *context, FVM_NamedCell &cell, FVM_Object *pa
     {
         result = fvm_meta_register_rooted(context, meta, "__newindex", set_member, state, object);
     }
+    if (result == FVM_OK && !bound)
+    {
+        result = fvm_named_view_operations(context, object, array);
+    }
     if (result == FVM_OK)
     {
         fvm_value_undefined(out);
@@ -307,14 +311,14 @@ FVM_Result create_view(FVM_Context *context, FVM_NamedCell &cell, FVM_Object *pa
 
 /* [GC:] EN: Reuse the cell's traced root view or create it on the first read.
  * RU: Переиспользовать корневое представление ячейки или создать при первом чтении. */
-FVM_Result root_view(FVM_Context *context, FVM_NamedCell &cell, FVM_Value *out)
+FVM_Result root_view(FVM_Context *context, FVM_NamedCell &cell, bool array, FVM_Value *out)
 {
-    if (cell.holder->resource_result_valid)
+    if (cell.holder->resource_result_valid && array == !cell.holder->resource_result.object->methods.empty())
     {
         *out = cell.holder->resource_result;
         return FVM_OK;
     }
-    FVM_Result result = create_view(context, cell, NULL, FVM_NamedMemberKey(), false, out);
+    FVM_Result result = create_view(context, cell, NULL, FVM_NamedMemberKey(), false, array, out);
     if (result == FVM_OK)
     {
         cell.holder->resource_result = *out;
@@ -360,7 +364,7 @@ FVM_Result fvm_named_cell_value(FVM_Context *context, FVM_NamedCell &cell, bool 
     {
         if (live && fvm_named_plain_container(value))
         {
-            return root_view(context, cell, out);
+            return root_view(context, cell, value.object->resource_kind == FVM_RESOURCE_ARRAY, out);
         }
         *out = value;
     }
@@ -430,7 +434,7 @@ FVM_Result fvm_named_member_ref_bind(FVM_Context *context, FVM_NamedCell &cell,
         return FVM_INVALID_ARGUMENT;
     }
     FVM_Value parent;
-    FVM_Result status = root_view(context, cell, &parent);
+    FVM_Result status = root_view(context, cell, false, &parent);
     for (size_t i = 0; status == FVM_OK && i < count; ++i)
     {
         FVM_ObjectRootScope keep(context, parent.object);
@@ -443,7 +447,7 @@ FVM_Result fvm_named_member_ref_bind(FVM_Context *context, FVM_NamedCell &cell,
         }
         if (status == FVM_OK)
         {
-            status = create_view(context, cell, parent.object, key, i + 1 == count, &parent);
+            status = create_view(context, cell, parent.object, key, i + 1 == count, false, &parent);
         }
     }
     if (status != FVM_OK)

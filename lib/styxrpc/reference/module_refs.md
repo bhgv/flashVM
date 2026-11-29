@@ -2,8 +2,8 @@
 
 [Русский](module_refs.ru.md) · [Named channels](named_channel.md) · [FlashVM](https://github.com/bhgv/flashVM/blob/master/flashVM/doc/STYX_RPC_PEER_CHANNELS.md#pass-an-exported-variable)
 
-A pair of applications can transfer a reference to a mounted Int32
-variable on its existing named channel. The reference identifies one
+A pair of applications can transfer a reference to a mounted `int`, `big` or
+`string` variable on its existing named channel. The reference identifies one
 exact export under `mounted/<image>/.var/<variable>` on the original
 owner's VFS. Access follows the descriptor's mode and the current export's
 permissions. Replacement or withdrawal retires the old variable's fids.
@@ -65,7 +65,7 @@ The channel's existing frame length determines the path size.
 | --- | --- | --- |
 | 0 | 2 | ASCII `MV` |
 | 2 | 1 | Version 1 |
-| 3 | 1 | Bit 0 for write access, bit 1 for reverse owner. Other bits are zero. |
+| 3 | 1 | Bit 0 allows writes. Bit 1 selects the reverse owner. Bits 2–3 select the scalar kind. Bits 4–7 are zero. |
 | 4 | 8 | Nonzero Qid.path, unsigned big-endian |
 | 12 | 16 | Fresh scope bytes for this connection |
 | 28 | Remainder | Canonical [relative export path](module_ref_path.md), without NUL |
@@ -74,3 +74,14 @@ The random scope identifies the pairing. The peers use the permissions
 of their already authorized ordinary VFS. The
 [wire and lifetime test](../tests/module_ref.c) checks the encoded bytes,
 the scope, read-only access and replacement with a second image at the same path.
+
+| Kind | Value read or write at offset 0 |
+| --- | --- |
+| 0, `int` | Four bytes of signed Int32BE. |
+| 1, `big` | Eight bytes of signed Int64BE. |
+| 2, `string` | Tag 4 and a UInt16BE count of up to 1024 UTF-8 bytes. Tag 6 and zero count encode nil. VFS reports a 1027-byte extent and returns the actual length on read. |
+
+The open verifies both published extent and exact Qid. Use
+the [typed port](module_ref_port.md), or [read bytes](module_ref_read_bytes_until.md)
+and [write bytes](module_ref_write_bytes_until.md) on your exact fid.
+[Validation](module_ref_value_valid.md) · [Extent](module_ref_value_size.md) · [C publisher](module_create.md)

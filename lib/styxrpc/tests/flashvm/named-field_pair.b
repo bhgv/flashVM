@@ -101,7 +101,10 @@ expect(port: ref Port, expected: string)
 {
     bytes := port.recv();
     if (!len bytes || int bytes[0] != Styxnamed->Text || string bytes[1:] != expected) {
-        raise sys->sprint("unexpected native field proof: %q", string bytes);
+        if (len bytes) {
+            sys->print("expected %s, got tag %d and text %s\n", expected, int bytes[0], string bytes[1:]);
+        }
+        raise "unexpected native field proof";
     }
 }
 
@@ -174,7 +177,7 @@ retired(path: string)
         }
         sys->sleep(10);
     }
-    raise "native field publication still active";
+    raise "native field publication still active: " + path;
 }
 
 
@@ -235,6 +238,8 @@ init()
     forwarded := take(port);
     readOnly := take(port);
     expect(port, "84,12,-2147483648,99");
+    compound(port);
+    nestedandarray(port);
     port.close(); # The returned references still hold the exact published paths.
     old := forwarded.payload();
     if (!same(old, published.reference.payload()) || !same(readOnly.payload(), observer.reference.payload())) {
@@ -265,3 +270,6 @@ init()
     forwarded.close();
     sys->print("PASS native named-field RPC paired VMs\n");
 }
+
+
+include "named-field_compound.b";

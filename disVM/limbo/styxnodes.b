@@ -254,5 +254,11 @@ dispatchat(node: ref Node, handler: StyxnodePositionedHandler): int
 # EN/RU: See styxnodes.m. / См. styxnodes.m.
 Node.close(node: self ref Node)
 {
-    node.fd = nil;
+    if (node.fd != nil) {
+        # EN/RU: Zero ticket withdraws before deferred FD finalization.
+        # Нулевой билет снимает публикацию до отложенного закрытия FD.
+        command := array[Replyheader] of {* => byte 0};
+        sys->write(node.fd, command, len command);
+        node.fd = nil;
+    }
 }

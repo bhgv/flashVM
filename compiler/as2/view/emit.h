@@ -58,6 +58,9 @@ void emit_ref_literal_begin(void);
  * RU: Поместить пространство каналов и именованного владельца для захвата ссылки. */
 void emit_ref_owner(const char *binding);
 
+/* EN/RU: Stage delete and its receiver. / Подготовить удаление и владельца. */
+void emit_delete_owner(const char *binding);
+
 /* EN: Push namespace, owner and literal key. member selects dot or root syntax.
  * RU: Поместить пространство, владельца и ключ-литерал. member выбирает точку или корень. */
 void emit_ref_named(const char *binding);
@@ -119,7 +122,7 @@ void emit_read_binding(const char *key);
 
 /* EN/RU: Construct and emit one checked wire type / Построить и записать проверенный тип. */
 void emit_type_char(As2LimboType *type, char token);
-void emit_type_name(As2LimboType *type, int reference);
+void emit_type_name(As2LimboType *type, const char *key, const char *variant, int reference);
 void emit_type_prefix(As2LimboType *type);
 void emit_type_of(void);
 void emit_type_literal(const As2LimboType *type);
@@ -128,8 +131,11 @@ void emit_type_literal(const As2LimboType *type);
 void emit_adt_begin(void);
 void emit_adt_field(void);
 void emit_adt_field_type(const As2LimboType *type);
+void emit_adt_pick(void);
+void emit_adt_case_begin(void);
+void emit_adt_case_end(void);
 void emit_adt_end(void);
 void emit_adt_construct(const char *key, unsigned count);
 int emit_adt_conversion_ahead(const char *key);
-void emit_adt_convert(const char *key, const char *operation);
+void emit_adt_member(const char *key, const char *member, const char *operation, unsigned count);
 #endif

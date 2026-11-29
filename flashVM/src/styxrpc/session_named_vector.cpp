@@ -113,7 +113,13 @@ bool collect(FVM_Object *array, FVM_ExecutionRoots &roots, size_t count)
 FVM_Result fvm_named_encode_message(FVM_Context *context, const FVM_NamedRoute &route,
     const FVM_Value *value, unsigned char **bytes, size_t *size)
 {
-    if (!vector_needed(*value))
+    const bool vector = vector_needed(*value);
+    const FVM_Result structured = fvm_named_encode_structured(context, route, value, vector, bytes, size);
+    if (structured != FVM_NOT_FOUND)
+    {
+        return structured;
+    }
+    if (!vector)
     {
         return fvm_named_encode(context, route, value, bytes, size);
     }
@@ -122,13 +128,13 @@ FVM_Result fvm_named_encode_message(FVM_Context *context, const FVM_NamedRoute &
     if (!array->resource_result_valid || array->resource_result.type != FVM_VALUE_NUMBER ||
         !(length >= 1 && length <= STYXRPC_NAMED_VECTOR_SLOTS))
     {
-        return FVM_INVALID_ARGUMENT;
+        return fvm_named_encode_structured(context, route, value, false, bytes, size);
     }
     const size_t count = static_cast<size_t>(length);
     FVM_ExecutionRoots roots(context, count);
     if (count != length || !collect(array, roots, count))
     {
-        return FVM_INVALID_ARGUMENT;
+        return fvm_named_encode_structured(context, route, value, false, bytes, size);
     }
 
     Frames encoded;
@@ -160,7 +166,7 @@ FVM_Result fvm_named_encode_message(FVM_Context *context, const FVM_NamedRoute &
     if (!styxrpc_named_vector_write(encoded.fields, encoded.count, frame, capacity, size))
     {
         free(frame);
-        return FVM_INVALID_ARGUMENT;
+        return fvm_named_encode_structured(context, route, value, false, bytes, size);
     }
     *bytes = frame;
     return FVM_OK;

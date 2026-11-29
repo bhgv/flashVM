@@ -329,8 +329,8 @@ encodeone(message: ref Message): array of byte
         refs := refcodec();
         Cell: import refs;
         return item.reference.payload();
-    Mixed =>
-        raise "nested named vectors are unsupported";
+    * =>
+        raise "nested message envelopes are unsupported";
     }
 }
 
@@ -448,6 +448,9 @@ Port.recvvalue(port: self ref Port): ref Message
     if (int frame[0] == Vector) {
         return decodevector(frame);
     }
+    if (int frame[0] == Structured) {
+        return decodestructure(frame);
+    }
     return decodeone(frame);
 }
 
@@ -461,6 +464,8 @@ Port.sendvalue(port: self ref Port, message: ref Message)
     pick item := message {
     Mixed =>
         port.send(encodevector(item.items));
+    Structure =>
+        port.send(encodestructure(item.snapshot, item.attachments));
     * =>
         port.send(encodeone(message));
     }
@@ -471,3 +476,4 @@ include "styxnamed_cell_value.b";
 include "styxnamed_cell_path.b";
 include "styxnamed_path_wire.b";
 include "styxnamed_table.b";
+include "styxnamed_structured.b";

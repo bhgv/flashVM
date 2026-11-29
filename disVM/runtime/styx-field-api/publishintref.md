@@ -1,6 +1,6 @@
 # Styxfield.publishintref
 
-[Русский](publishintref.ru.md) · [Guide](../STYX-NATIVE-FIELDS.md) · [Declaration](../../module/styxfield.m#L34) · [Implementation](../../limbo/styxfield.b#L139)
+[Русский](publishintref.ru.md) · [Guide](../STYX-NATIVE-FIELDS.md) · [Declaration](../../module/styxfield.m#L34) · [Implementation](../../limbo/styxfield.b#L158)
 
 ```limbo
 publishintref: fn[T](path: string, writable: int,
@@ -38,3 +38,5 @@ field.close(); # Withdraw when peers finish using the field.
 
 [Compiler lowering](../../../tools/limbo-bootstrap/host/styx_field_check.inc) ·
 [Runnable example](../../../lib/styxrpc/tests/flashvm/NAMED_FIELDS.md)
+
+`ref items[index]` also captures an element of `array of int`. The accessor checks its bounds.

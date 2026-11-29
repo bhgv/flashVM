@@ -12,6 +12,7 @@ Probe: module { init: fn(); };
 Counter: adt {
     count: int;
     label: string;
+    total: big;
     Constant: con 5;
 };
 Choice: adt {
@@ -38,13 +39,22 @@ variant(owner: ref Choice)
 
 init()
 {
-    operation := ref Counter(3, "normal ADT reference");
+    operation := ref Counter(3, "normal ADT reference", big 0);
     value := 17;
     saved := ref operation.count;
     (original, access) := saved;
     (accepted, result) := access(original, 1, value);
     if (!accepted || result != value || operation.count != value)
         raise "ordinary field capture";
+    (textowner, textaccess) := ref operation.label;
+    (validtext, text) := textaccess(textowner, 1, "updated");
+    (bigowner, bigaccess) := ref operation.total;
+    (validbig, total) := bigaccess(bigowner, 1, big 9223372036854775807);
+    slots := array[] of {big 4, big 8};
+    (slotowner, slotaccess) := ref slots[1];
+    (validslot, newslot) := slotaccess(slotowner, 1, -total);
+    if (!validtext || !validbig || !validslot || text != "updated" || newslot != -total)
+        raise "typed field and array capture";
     pair := ref (2, "ordinary tuple ref");
     if (pair == nil)
         raise "tuple ref";
@@ -53,11 +63,11 @@ init()
 """  # Keeps both generated functions and ordinary ref forms in the image.
 
 REFUSED = (
-    ("by_value", 'owner := Counter(0, ""); denied := ref owner.count;'),
-    ("string", 'owner := ref Counter(0, ""); denied := ref owner.label;'),
-    ("constant", 'owner := ref Counter(0, ""); denied := ref owner.Constant;'),
+    ("by_value", 'owner := Counter(0, "", big 0); denied := ref owner.count;'),
+    ("string_index", 'label := "a"; denied := ref label[0];'),
+    ("constant", 'owner := ref Counter(0, "", big 0); denied := ref owner.Constant;'),
     ("scalar", "value := 1; denied := ref value;"),
-)  # None of these expressions denotes a native writable Int32 field.
+)  # None of these expressions denotes a supported native scalar location.
 
 
 # EN: Compile one isolated source and return its status, diagnostics and image path.

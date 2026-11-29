@@ -1,6 +1,6 @@
 # Packet.toTuple(record)
 
-[Русский](LIMBO-TO-TUPLE.ru.md) · [Guide](LIMBO-VALUES.md) · [IdentifierValue](view.atg#L187) · [Emission](emit_lim_types.inc)
+[Русский](LIMBO-TO-TUPLE.ru.md) · [Guide](LIMBO-VALUES.md) · [IdentifierValue](view.atg#L203) · [Emission](emit_lim_types.inc)
 
 ## Syntax and parameters
 
@@ -21,3 +21,5 @@ var values = Packet.toTuple(packet);
 ```
 
 [Paired example with the exact Limbo declarations](../../../lib/styxrpc/tests/flashvm/limbo-types_calls.as)
+
+A qualified case such as `Caption.Text.toTuple(record)` projects common and variant fields by name. The tuple omits the synthetic `tag` field. [Pick](LIMBO-VALUES.md#pick-cases).

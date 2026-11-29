@@ -38,4 +38,14 @@ FVM_Result fvm_named_decode_vector(FVM_Context *context, const FVM_NamedRoute &r
  * RU: Декодировать кадр в снимок либо ссылку с доступом к владельцу. */
 FVM_Result fvm_named_decode(FVM_Context *context, const FVM_NamedRoute &route,
     const unsigned char *bytes, size_t size, FVM_Value *out);
+/* [GC:] EN: Try a structured frame. NOT_FOUND leaves ordinary/legacy vector encoding to caller.
+ * RU: Попробовать структурированный кадр. При NOT_FOUND вызывающий применяет прежний формат. */
+FVM_Result fvm_named_encode_structured(FVM_Context *context, const FVM_NamedRoute &route,
+    const FVM_Value *value, bool allow_vector, unsigned char **out, size_t *size);
+
+
+/* [GC:] EN: Decode one snapshot and install typed attachment paths before publishing out.
+ * RU: Декодировать снимок и установить ссылки по типизированным путям до выдачи out. */
+FVM_Result fvm_named_decode_structured(FVM_Context *context, const FVM_NamedRoute &route,
+    const unsigned char *bytes, size_t size, FVM_Value *out);
 #endif

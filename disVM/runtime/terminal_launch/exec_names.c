@@ -310,7 +310,9 @@ static int parent_writable(DVM_Namespace *group, const char *path)
  * RU: Допустить служебный компонент .var только для типизированного позиционного экспорта. */
 static int module_variable(const ExecOwner *owner, const char *absolute)
 {
-    if (absolute[0] != '/' || !owner->positioned || owner->length != STYX_VARIABLE_INT_SIZE ||
+    if (absolute[0] != '/' || !owner->positioned ||
+        (owner->length != STYX_VARIABLE_INT_SIZE && owner->length != STYXRPC_MODULE_REF_BIG_SIZE &&
+            owner->length != STYXRPC_MODULE_REF_STRING_SIZE) ||
         !(owner->mode & FVM_ACCESS_READ) || (owner->mode & FVM_ACCESS_EXEC) ||
         !styxrpc_module_ref_path(absolute + 1))
     {

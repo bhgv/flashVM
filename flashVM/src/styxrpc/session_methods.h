@@ -96,6 +96,12 @@ FVM_Result fvm_styxrpc_open_peer_channel(FVM_Context *, FVM_Object *, unsigned,
     const FVM_Value *, FVM_Value *, void *);
 
 
+/* [GC:] EN: Retain one typed byte-array carrier for exact references on this pair.
+ * RU: Удержать типизированный канал массивов байтов для точных ссылок этой пары. */
+FVM_Result fvm_styxrpc_module_ref_carrier(FVM_Context *, FVM_Object *, unsigned,
+    const FVM_Value *, FVM_Value *, void *);
+
+
 /* [GC:] EN: Bind the player-owned mailbox to the default vfs object in the new movie context.
  * RU: Связать очередь плеера со штатным объектом vfs в контексте нового фильма. */
 FVM_Result fvm_styxrpc_host_exchange(FVM_Context *context, StyxRpcExchange *exchange);

@@ -13,7 +13,7 @@ function checkNamedPathRefs(port) {
     pathFields[0] = "from Flash"; // Update the original Array.
     pathFields[1] = 77; // Grow it through the path created by Limbo.
     var pathForwarded = port.send(ref pathFields[0]); // Recapture the original path, including its token and keys.
-    var pathSnapshots = port.send([pathFields]); // A plain outer Array snapshots both live fields.
+    var pathSnapshots = port.send([pathFields], channel.COPY); // The copy flag snapshots both live fields.
     var mixedPathSent = port.send([73, ref pathFields[0], ref pathFields[1]]); // Send live paths inside a mixed Array from AS.
     var pathAlias = port.recv(); // This root binding holds the same Array position.
     pathAlias = 99; // Drop only the local binding. The Array still contains the shared value.

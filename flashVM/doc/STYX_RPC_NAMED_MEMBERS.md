@@ -85,9 +85,15 @@ The returned member view keeps its cell lease until it becomes unreachable.
 It addresses the named cell through the original published variable or a
 received binding. Another variable holding the original Array before its
 publication can still hold that earlier local object. Arrays, Objects and hybrid tables support [live paths](STYX_RPC_NAMED_PATHS.md)
-through the nested own data. This profile exposes data access.
-Array methods, deletion, enumeration, writing `length` and installing new
-live references inside the view are outside the profile. An Array with
+through the nested own data. Use `delete q.items[0]` to remove one own
+slot without changing Array length. Deleting an absent own slot returns
+false. AVM1 enumeration and [`fvm_object_enumerate`](../include/flashvm/property.h#L53) return current own keys.
+A hybrid table enumerates Number keys and String keys separately.
+
+Set `q.length` to an exact integer from 0 through 2,147,483,647. Shrinking
+removes elements at and above the new length. Use the built-in Array
+methods below. Install fresh live references in a mixed message before
+sending it. An Array with
 custom members or an Object with custom accessors retains snapshot behavior
 when its graph can be serialized. Live hybrid indices range from 0 through
 4,294,967,294. The Number 4,294,967,295 is refused as a live index. Its
@@ -96,6 +102,26 @@ expressions use the usual AS conversion to a name. Array and Object keep
 their canonical decimal index rules. Hybrid names are counted and exact.
 Limbo uses the portable graph data and
 cell operations. Native Limbo arrays remain fixed length.
+
+## Array method calls
+
+| Calls | Effect |
+| --- | --- |
+| `push`, `pop`, `shift`, `unshift`, `reverse`, `splice`, `sort`, `sortOn` | Run the standard method on one sample, then publish the result at that sample's revision. |
+| `slice`, `concat`, `join`, `toString`, `toLocaleString` | Read one snapshot. Results are local values. |
+
+```actionscript
+var q = port.recv(); // The peer sends ref to an ordinary Array.
+var length = q.push(7);
+var removed = q.splice(1, 2, 8);
+q.length = 2;
+var deleted = delete q[0]; // Leave a hole without reducing length.
+```
+
+A mutating method and `delete` commit once. A revision change reports a
+conflict to AS. The standard sort algorithm calls the comparator. StyxRPC never
+restarts the sort after a conflict.
+[Implementation](../src/styxrpc/session_named_member_ops.cpp) · [Runnable pair](../../lib/styxrpc/tests/flashvm/NAMED_FIELDS.md)
 
 ## Confirmation and errors
 
@@ -141,6 +167,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
+| `fvm_object_enumerate` | function | [include/flashvm/property.h:53](../include/flashvm/property.h#L53) |
 | `fvm_table_get_index` | function | [include/flashvm/table.h:30](../include/flashvm/table.h#L30) |
 | `fvm_table_set_index` | function | [include/flashvm/table.h:24](../include/flashvm/table.h#L24) |
 <!-- source-links:end -->

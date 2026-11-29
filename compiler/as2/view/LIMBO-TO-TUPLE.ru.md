@@ -1,6 +1,6 @@
 # Packet.toTuple(record)
 
-[English](LIMBO-TO-TUPLE.md) · [Руководство](LIMBO-VALUES.ru.md) · [IdentifierValue](view.atg#L187) · [Генерация](emit_lim_types.inc)
+[English](LIMBO-TO-TUPLE.md) · [Руководство](LIMBO-VALUES.ru.md) · [IdentifierValue](view.atg#L203) · [Генерация](emit_lim_types.inc)
 
 ## Синтаксис и параметры
 
@@ -21,3 +21,5 @@ var values = Packet.toTuple(packet);
 ```
 
 [Парный пример с точными декларациями Limbo](../../../lib/styxrpc/tests/flashvm/limbo-types_calls.as)
+
+Квалифицированный вариант `Caption.Text.toTuple(record)` берёт общие и вариантные поля по именам. Поле `tag` не входит в кортеж. [Pick](LIMBO-VALUES.ru.md#варианты-pick).

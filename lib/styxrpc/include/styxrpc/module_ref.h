@@ -1,10 +1,11 @@
 /* Copyright (c) 2026 bhgv
- * EN: A named-channel reference to an exact published Int32 module variable.
- * RU: Ссылка именованного канала на точную опубликованную переменную Int32.
+ * EN: A named-channel reference to an exact published scalar module variable.
+ * RU: Ссылка именованного канала на точную опубликованную скалярную переменную.
  */
 #ifndef STYXRPC_MODULE_REF_H
 #define STYXRPC_MODULE_REF_H
 #include "styxrpc/vfs.h"
+#include "styxrpc/live_variable.h"
 #include "styxrpc/vfs_client.h"
 
 #ifdef __cplusplus
@@ -17,6 +18,13 @@ extern "C" {
 #define STYXRPC_MODULE_REF_FORWARD 0U /* Publication on the forward player's ordinary export. */
 #define STYXRPC_MODULE_REF_REVERSE 1U /* Publication on the reverse player's ordinary export. */
 
+#define STYXRPC_MODULE_REF_INT 0U /* The original signed Int32BE format. */
+#define STYXRPC_MODULE_REF_BIG 1U /* Signed Int64BE. */
+#define STYXRPC_MODULE_REF_STRING 2U /* Named Text or Null tag with counted UTF-8. */
+#define STYXRPC_MODULE_REF_BIG_SIZE 8U /* Width of one signed Int64 value. */
+#define STYXRPC_MODULE_REF_STRING_HEADER 3U /* Name tag and UInt16BE byte count. */
+#define STYXRPC_MODULE_REF_STRING_SIZE (STYXRPC_MODULE_REF_STRING_HEADER + STYX_LIVE_STRING_LIMIT) /* Read capacity. */
+
 struct StyxRpcModuleSlot; /* Owner of the current publication. */
 
 typedef struct StyxRpcModuleRef
@@ -25,12 +33,37 @@ typedef struct StyxRpcModuleRef
     unsigned owner; /* Which peer issued the original ordinary VFS identity. */
     int writable; /* The original opening allows replacement when one. */
     char path[STYXRPC_VFS_PATH_MAX + 1U]; /* Canonical mounted/<image>/.var/<export> spelling. */
+    unsigned kind; /* STYXRPC_MODULE_REF_INT, BIG or STRING. */
 } StyxRpcModuleRef;
 
 
 /* EN: Accept only the canonical hosted variable path spelling.
  * RU: Принять только канонический путь опубликованной переменной. */
 int styxrpc_module_ref_path(const char *path);
+
+
+/* EN: Return the published extent and read capacity for kind, or zero for an unknown kind.
+ * RU: Вернуть размер публикации и буфера чтения для kind либо ноль для неизвестного вида. */
+size_t styxrpc_module_ref_value_size(unsigned kind);
+
+
+/* EN: Accept only a complete byte encoding of the selected kind.
+ * RU: Принимать только полную байтовую запись выбранного вида. */
+int styxrpc_module_ref_value_valid(unsigned kind, const void *bytes, size_t size);
+
+
+/* EN: Read a whole valid value on the exact file, with optional cancellation.
+ * Output capacity must cover the published extent. Publish bytes and used only on success.
+ * RU: Прочитать целое допустимое значение из точного файла с возможной отменой.
+ * Буфер покрывает размер публикации. Выдать bytes и used только при успехе. */
+StyxRpcIoOutcome styxrpc_module_ref_read_bytes_until(StyxRpcVfsFile *file, unsigned kind,
+    void *bytes, size_t capacity, size_t *used, StyxRpcVfsStop stop, void *state);
+
+
+/* EN: Write one checked encoding without retrying a lost acknowledgement.
+ * RU: Записать одну проверенную запись без повтора после потери подтверждения. */
+StyxRpcIoOutcome styxrpc_module_ref_write_bytes_until(StyxRpcVfsFile *file, unsigned kind,
+    const void *bytes, size_t size, StyxRpcVfsStop stop, void *state);
 
 
 /* EN: Encode the descriptor with scope into capacity bytes. Zero rejects it.

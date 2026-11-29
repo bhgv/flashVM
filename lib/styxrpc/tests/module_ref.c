@@ -22,6 +22,8 @@
 #define SCOPE_IDENTITY ".prog/123/.pid" /* Direct RPC-only path. */
 #define COUNTER_QID UINT64_C(0x101) /* Local fixture identity, independent of remote Qids. */
 
+#define LABEL_PATH "mounted/ref.dis/.var/label" /* Counted string served by the C SDK. */
+
 static unsigned echo_calls; /* Calls published by the server for cancellation checks. */
 
 typedef struct Fixture
@@ -220,13 +222,19 @@ static int cancel_calls(StyxFid *image)
 }
 
 
+#include "module_ref_scalar.inc"
+
+
 /* EN: Build a module borrowing value. The replacement can expose it read-only.
  * RU: Собрать модуль с заимствованным value. Замена может открывать его только для чтения. */
-static StyxRpcModule *image(int32_t *value, int writable)
+static StyxRpcModule *image(int32_t *value, int writable, ScalarText *text)
 {
     const StyxRpcModuleEntry entry = {STYXRPC_MODULE_INT, {.integer = {"echo", STYXRPC_INT_SIGNATURE, echo, NULL}}};
-    const StyxRpcModuleVariable variable = {"counter", {value, get, writable ? set : NULL}};
-    const StyxRpcModuleSpec spec = {"ref.dis", &entry, 1, &variable, 1, NULL, NULL};
+    const StyxRpcModuleVariable variables[] = {
+        {"counter", {value, get, writable ? set : NULL}, {0}},
+        {"label", {0}, {STYXRPC_MODULE_REF_STRING, text, text_get, writable ? text_set : NULL}}
+    };
+    const StyxRpcModuleSpec spec = {"ref.dis", &entry, 1, variables, 2, NULL, NULL};
     StyxRpcModule *module = NULL;
     return styxrpc_module_create(&spec, &module) == STYXRPC_OK ? module : NULL;
 }
@@ -336,7 +344,7 @@ static int replacement(StyxRpcModuleSlot *slot, StyxRpcFile *local)
     int32_t value = 0;
     int good = client && pid && styxclientopen(pid, 0) && read_scope(pid) &&
         styxrpc_vfs_stat(client, SCOPE_IDENTITY, &info) == STYXRPC_IO_NOT_OPEN &&
-        owned_reference(client) && stopped_port(client) &&
+        owned_reference(client) && stopped_port(client) && typed_roundtrip(client) &&
         styxrpc_module_exports_at(image, 0, &exports) == STYXRPC_OK &&
         styxrpc_module_check_at(image, exports.methods, exports.count, 0) == STYXRPC_OK &&
         cancel_calls(image) &&
@@ -406,8 +414,10 @@ int main(void)
     StyxRpcRegistration nodes[7];
     StyxRpcPrograms programs;
     int32_t original = 41, next = 92;
-    StyxRpcModule *first = image(&original, 1);
-    Fixture test = {NULL, image(&next, 0)};
+    ScalarText original_text = {{STYXRPC_NAMED_TEXT, 0, 2, 0xc3, 0xa9}, 5};
+    ScalarText next_text = {{STYXRPC_NAMED_NULL, 0, 0}, 3};
+    StyxRpcModule *first = image(&original, 1, &original_text);
+    Fixture test = {NULL, image(&next, 0, &next_text)};
     const StyxRpcControlSpec spec = {&test, 1, upload, command, status};
     StyxRpcControl *control = NULL;
     if (styxrpc_control_create(&spec, &control) == STYXRPC_OK)
@@ -429,7 +439,7 @@ int main(void)
     if (good)
     {
         ref.node = counter.id;
-        good = styxrpc_module_ref_open_local(test.slot, &ref, &local) == STYXRPC_OK &&
+        good = typed_wire() && styxrpc_module_ref_open_local(test.slot, &ref, &local) == STYXRPC_OK &&
             styxrpc_module_ref_write_local(&local, -73) == STYXRPC_OK && original == -73 &&
             replacement(test.slot, &local) && original == -4 && next == 92;
     }

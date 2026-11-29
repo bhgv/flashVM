@@ -158,7 +158,16 @@ PRODUCTIONS
      * RU: Логическое отрицание связывается до арифметики и вычисляется справа налево. */
     Unary =
         "!" Unary                                                      (. emit_not(); .)
+        | IF(emit_word_ahead("delete")) DeleteMember
         | Value
+    .
+
+    /* EN: Evaluate each owner and key once before deleting the terminal member.
+     * RU: Вычислить каждого владельца и ключ один раз до удаления конечного члена. */
+    DeleteMember =                                                     (. char binding[256]; .)
+        ident ident                                                    (. emit_method_name(binding); emit_delete_owner(binding); .)
+        ReferenceKey { (. emit_member_read(); .) ReferenceKey }
+                                                                        (. emit_method_call("erase", 2); .)
     .
 
     /* EN: Read a binding, select one of its members, or push a literal.
@@ -191,15 +200,18 @@ PRODUCTIONS
 
     /* EN: Distinguish an ADT constructor from reading a binding. Chain its members normally.
      * RU: Отличить конструктор ADT от чтения переменной. Обходить члены обычной цепочкой. */
-    IdentifierValue =                                                   (. char key[256] = {0}; char convert[256] = {0}; unsigned count = 0; .)
+    IdentifierValue =                                                   (. char key[256] = {0}; char member[256] = {0}; char operation[256] = {0}; unsigned count = 0; .)
         ident                                                           (. emit_method_name(key); .)
         (
             "(" [ Expression                                            (. count = 1; .)
                   { "," Expression                                      (. ++count; .) }
                 ] ")"                                                   (. emit_adt_construct(key, count); .)
             | IF(emit_adt_conversion_ahead(key))
-              "." ident                                                 (. emit_method_name(convert); .)
-              "(" Expression ")"                                        (. emit_adt_convert(key, convert); .)
+              "." ident                                                 (. emit_method_name(member); .)
+              [ "." ident                                               (. emit_method_name(operation); .) ]
+              "(" [ Expression                                          (. count = 1; .)
+                    { "," Expression                                    (. ++count; .) } ]
+              ")"                                                       (. emit_adt_member(key, member, operation, count); .)
             |                                                           (. emit_read_binding(key); .)
         )
         { Member }
@@ -209,7 +221,21 @@ PRODUCTIONS
      * RU: Запомнить именованные поля ADT перед единицей View. */
     LimboAdt =
         ident                                                           (. emit_adt_begin(); .)
-        ":" "adt" "{" LimboField { LimboField } "}" ";"                  (. emit_adt_end(); .)
+        ":" "adt" "{" { IF(emit_adt_ahead()) LimboField } [ IF(emit_word_ahead("pick")) LimboPick ] "}" ";"                (. emit_adt_end(); .)
+    .
+
+    /* EN: Copy common fields into each qualified variant declaration.
+     * RU: Скопировать общие поля в каждое квалифицированное объявление варианта. */
+    LimboPick =
+        ident                                                           (. emit_adt_pick(); .)
+        "{" LimboCase { LimboCase } "}"
+    .
+
+    /* EN: Parse the fields present after selecting this one tag.
+     * RU: Разобрать поля, существующие при выборе этого тега. */
+    LimboCase =
+        ident                                                           (. emit_adt_case_begin(); .)
+        "=>" { IF(emit_adt_ahead()) LimboField }                        (. emit_adt_case_end(); .)
     .
 
     /* EN: Match a field identifier with its parsed Limbo type.
@@ -233,11 +259,20 @@ PRODUCTIONS
         ident                                                           (. emit_type_of(); .)
         LimboType<type>                                                 (. emit_type_char(type, ']'); .)
         | IF(emit_word_ahead("ref"))
-          ident ident                                                   (. emit_type_name(type, 1); .)
-        | ident                                                         (. emit_type_name(type, 0); .)
+          ident LimboNamedType<type, 1>
+        | LimboNamedType<type, 0>
         | "("                                                          (. emit_type_char(type, '('); .)
           LimboType<type> "," LimboType<type> { "," LimboType<type> }
           ")"                                                           (. emit_type_char(type, ')'); .)
+    .
+
+    /* EN: Resolve a fixed record or one explicit qualified pick case as a type.
+     * RU: Разрешить фиксированную запись или явный квалифицированный вариант как тип. */
+    LimboNamedType<As2LimboType *type, int reference> =
+                                                                        (. char key[256] = {0}; char variant[256] = {0}; .)
+        ident                                                           (. emit_method_name(key); .)
+        [ "." ident                                                     (. emit_method_name(variant); .) ]
+                                                                        (. emit_type_name(type, key, variant, reference); .)
     .
 
     /* EN: Capture a named slot, or allocate a private slot for an evaluated Array or String.

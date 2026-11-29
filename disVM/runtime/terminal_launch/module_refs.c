@@ -203,19 +203,19 @@ static int local_write(void *file, uint64_t offset, const void *bytes, size_t co
 }
 
 
-/* EN: Check the Int32 contract on an owned open and transfer it to out on success.
- * RU: Проверить контракт Int32 для своего открытия и передать его в out при успехе. */
-static StyxRpcIoOutcome local_file(StyxOpen *file, int writable, StyxRpcFile *out)
+/* EN: Check the typed extent on an owned open and transfer it to out on success.
+ * RU: Проверить размер типа для своего открытия и передать его в out при успехе. */
+static StyxRpcIoOutcome local_file(StyxOpen *file, const StyxRpcModuleRef *ref, StyxRpcFile *out)
 {
     static const StyxRpcVfs ops = {.read = local_read, .write = local_write, .close = styxfileclose};
     StyxMeta info;
-    if (!file || !styxfileinfo(file, &info) || info.directory || info.length != STYX_VARIABLE_INT_SIZE)
+    if (!file || !styxfileinfo(file, &info) || info.directory || info.length != styxrpc_module_ref_value_size(ref->kind))
     {
         styxfileclose(file);
         return STYXRPC_IO_NOT_OPEN;
     }
     *out = (StyxRpcFile){.ops = &ops, .cookie = file,
-        .access = STYXRPC_READ | (writable ? STYXRPC_WRITE : 0)};
+        .access = STYXRPC_READ | (ref->writable ? STYXRPC_WRITE : 0)};
     return STYXRPC_IO_OK;
 }
 
@@ -225,17 +225,17 @@ static StyxRpcIoOutcome local_file(StyxOpen *file, int writable, StyxRpcFile *ou
 static StyxRpcIoOutcome resolve_local(void *state, const StyxRpcModuleRef *ref, StyxRpcFile *out)
 {
     StyxOpen *file = styxcalleropen_shared(state, ref->path, ref->node, ref->writable ? 2 : 0);
-    return local_file(file, ref->writable, out);
+    return local_file(file, ref, out);
 }
 
 
-/* EN: Capture a current local Int32 export in the reverse Qid registry.
- * RU: Захватить текущий местный экспорт Int32 во встречном реестре Qid. */
+/* EN: Capture a current local typed export in the reverse Qid registry.
+ * RU: Захватить текущий местный типизированный экспорт во встречном реестре Qid. */
 static StyxRpcIoOutcome capture_local(void *state, StyxRpcModuleRef *ref, StyxRpcFile *out)
 {
-    StyxOpen *file = styxcallercapture_shared(state, ref->path, STYX_VARIABLE_INT_SIZE,
+    StyxOpen *file = styxcallercapture_shared(state, ref->path, styxrpc_module_ref_value_size(ref->kind),
         ref->writable ? 2 : 0, &ref->node);
-    return local_file(file, ref->writable, out);
+    return local_file(file, ref, out);
 }
 
 

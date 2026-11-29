@@ -212,6 +212,30 @@ static FVM_Result write_slot(FVM_Context *context, FVM_Object *object, const FVM
 }
 
 
+/* EN: Resize a detached own-data Array. Remove existing tail entries only.
+ * RU: Изменить длину отделённого Array. Удалить только существующие записи хвоста. */
+static FVM_Result resize_array(FVM_Context *context, FVM_Object &object, const FVM_Value &value)
+{
+    uint64_t length;
+    if (!fvm_styxrpc_number(&value, FVM_INT32_MAX_LONG, &length))
+    {
+        return fvm_styxrpc_managed_fail(context, "shared Array length must be a nonnegative Int32");
+    }
+    typedef fvm_detail::map<unsigned long, FVM_Value> Entries;
+    for (Entries::iterator it = object.indexed.begin(); it != object.indexed.end();)
+    {
+        const unsigned long index = it->first;
+        ++it;
+        if (index >= length)
+        {
+            object.indexed.erase(index);
+        }
+    }
+    fvm_value_number(&object.resource_result, static_cast<double>(length));
+    return FVM_OK;
+}
+
+
 /* [GC:] EN: See session_named_member_data.hpp. / RU: См. session_named_member_data.hpp. */
 FVM_Result fvm_named_write_member(FVM_Context *context, FVM_Object *object, const FVM_NamedMemberKey &key,
     const FVM_Value &value)
@@ -235,6 +259,10 @@ FVM_Result fvm_named_write_member(FVM_Context *context, FVM_Object *object, cons
     }
     if (object->resource_kind == FVM_RESOURCE_ARRAY)
     {
+        if (!numeric && key.name == "length")
+        {
+            return resize_array(context, *object, value);
+        }
         if (!numeric || index >= FVM_INT32_MAX_LONG)
         {
             return fvm_styxrpc_managed_fail(context, "shared Array assignment needs an index below 2147483647");
@@ -248,6 +276,24 @@ FVM_Result fvm_named_write_member(FVM_Context *context, FVM_Object *object, cons
     }
     return key.kind == STYXRPC_CELL_PATH_LEGACY ? fvm_base_store_data(context, object, key.name, value, false) :
         write_slot(context, object, key, numeric, index, value);
+}
+
+
+/* EN/RU: See session_named_member_data.hpp. / См. session_named_member_data.hpp. */
+bool fvm_named_delete_member(FVM_Object &object, const FVM_NamedMemberKey &key)
+{
+    unsigned long index;
+    if (member_index(object, key, index))
+    {
+        return object.indexed.erase(index);
+    }
+    if (object.resource_kind != FVM_RESOURCE_PLAIN_OBJECT &&
+        (key.name == "__proto__" || key.name == "__constructor__" ||
+            (object.resource_kind == FVM_RESOURCE_ARRAY && key.name == "length")))
+    {
+        return false;
+    }
+    return object.properties.erase(key.name);
 }
 
 

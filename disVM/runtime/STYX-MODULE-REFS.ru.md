@@ -127,3 +127,16 @@ DisVM через `vfs.intVariable()` и передать `ref proxy.value`.
 
 - [init](styx-modref-api/init.ru.md), [capture](styx-modref-api/capture.ru.md), [capturelocal](styx-modref-api/capturelocal.ru.md), [adopt](styx-modref-api/adopt.ru.md).
 - [Cell.read](styx-modref-api/read.ru.md), [Cell.write](styx-modref-api/write.ru.md), [Cell.payload](styx-modref-api/payload.ru.md), [Cell.close](styx-modref-api/close.ru.md).
+
+## Типизированные поля и каналы
+
+Используйте [capturetyped](styx-modref-api/capturetyped.ru.md) для
+удалённого владельца и [capturelocaltyped](styx-modref-api/capturelocaltyped.ru.md)
+для местного. Выберите [readbig](styx-modref-api/readbig.ru.md) и
+[writebig](styx-modref-api/writebig.ru.md) для big или
+[readstring](styx-modref-api/readstring.ru.md) и
+[writestring](styx-modref-api/writestring.ru.md) для string.
+Тот же `payload()` проходит через `chan of array of byte`.
+В AS используйте [vfs.refChannel](../../flashVM/doc/STYX_RPC_REF_CHANNEL.ru.md).
+Владелец сохраняет экспорт опубликованным до конца использования.
+[Пример нативных полей](../../lib/styxrpc/tests/flashvm/NAMED_FIELDS.ru.md)

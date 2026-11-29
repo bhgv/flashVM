@@ -1,10 +1,9 @@
 /* Copyright (c) 2026 bhgv
- * EN: Bind a named Int32 reference to an exact local or remote file behind a byte handle.
- * RU: Привязка именованной ссылки Int32 к точному местному или удалённому файлу через дескриптор.
+ * EN: Bind a named scalar reference to an exact local or remote file behind a byte handle.
+ * RU: Привязка именованной скалярной ссылки к точному местному или удалённому файлу через дескриптор.
  */
 #include "styxrpc/module_ref_port.h"
 #include "styxrpc/named_channel.h"
-#include "styxrpc/variable_file.h"
 #include "vfs_client_internal.h"
 #include <stdlib.h>
 #include <string.h>
@@ -70,18 +69,27 @@ StyxRpcModuleRefPort *styxrpc_module_ref_port_open_owned(struct StyxClient *issu
 static StyxRpcIoOutcome capture(StyxRpcModuleRefPort *port, const unsigned char *command, size_t size, StyxRpcVfsWait *wait)
 {
     StyxRpcModuleRef ref = {0};
-    if (size <= 2 || size - 2 > sizeof(ref.path) - 1 || command[1] > 1 ||
-        memchr(command + 2, 0, size - 2))
+    int typed = command[0] == STYXRPC_REF_PORT_CAPTURE_TYPED ||
+        command[0] == STYXRPC_REF_PORT_CAPTURE_LOCAL_TYPED;
+    size_t header = typed ? 3 : 2;
+    if (size <= header || size - header > sizeof(ref.path) - 1 || command[1] > 1 ||
+        memchr(command + header, 0, size - header))
     {
         return STYXRPC_IO_NOT_OPEN;
     }
-    memcpy(ref.path, command + 2, size - 2);
+    ref.kind = typed ? command[2] : STYXRPC_MODULE_REF_INT;
+    if (!styxrpc_module_ref_value_size(ref.kind))
+    {
+        return STYXRPC_IO_NOT_OPEN;
+    }
+    memcpy(ref.path, command + header, size - header);
     if (!styxrpc_module_ref_path(ref.path))
     {
         return STYXRPC_IO_NOT_OPEN;
     }
     ref.writable = command[1];
-    int local = command[0] == STYXRPC_REF_PORT_CAPTURE_LOCAL;
+    int local = command[0] == STYXRPC_REF_PORT_CAPTURE_LOCAL ||
+        command[0] == STYXRPC_REF_PORT_CAPTURE_LOCAL_TYPED;
     if (local && !port->capture_local)
     {
         return STYXRPC_IO_NOT_OPEN;
@@ -90,8 +98,7 @@ static StyxRpcIoOutcome capture(StyxRpcModuleRefPort *port, const unsigned char 
     StyxRpcVfsFile *file = NULL;
     StyxRpcFile local_file = {0};
     StyxRpcIoOutcome status = local ? port->capture_local(port->context, &ref, &local_file) :
-        styxrpc_vfs_int_open_identified_until(port->issuer, ref.path, ref.writable, &file, &ref.node,
-            wait->stop ? styxrpc_vfs_control_poll : NULL, wait);
+        styxrpc_module_ref_pin(port->issuer, &ref, &file, wait);
     if (status != STYXRPC_IO_OK)
     {
         styxrpc_file_close(&local_file);
@@ -174,7 +181,7 @@ StyxRpcIoOutcome styxrpc_module_ref_port_read_until(StyxRpcModuleRefPort *port, 
     }
     *used = 0;
     if (!port || !port->size || (!bytes && size) ||
-        (offset < STYXRPC_REF_PORT_FRAME && (offset || size != STYX_VARIABLE_INT_SIZE)))
+        (offset < STYXRPC_REF_PORT_FRAME && (offset || size != styxrpc_module_ref_value_size(port->ref.kind))))
     {
         return STYXRPC_IO_NOT_OPEN;
     }
@@ -201,28 +208,24 @@ StyxRpcIoOutcome styxrpc_module_ref_port_read_until(StyxRpcModuleRefPort *port, 
     }
     if (port->local.ops)
     {
-        unsigned char snapshot[STYX_VARIABLE_INT_SIZE];
+        unsigned char snapshot[STYXRPC_MODULE_REF_STRING_SIZE];
         size_t count;
         if (styxrpc_vfs_control_poll(&wait))
         {
             return STYXRPC_IO_CANCELLED;
         }
-        if (styxrpc_file_read(&port->local, 0, snapshot, sizeof(snapshot), &count) != STYXRPC_OK || count != size)
+        if (styxrpc_file_read(&port->local, 0, snapshot, size, &count) != STYXRPC_OK ||
+            !styxrpc_module_ref_value_valid(port->ref.kind, snapshot, count))
         {
             return styxrpc_vfs_control_poll(&wait) ? STYXRPC_IO_CANCELLED : STYXRPC_IO_FAILED;
         }
-        memcpy(bytes, snapshot, size);
+        memcpy(bytes, snapshot, count);
+        *used = count;
+        return STYXRPC_IO_OK;
     }
-    else
-    {
-        status = styxrpc_vfs_int_read_bytes_until(port->file, bytes, stop ? styxrpc_vfs_control_poll : NULL, &wait);
-        if (status != STYXRPC_IO_OK)
-        {
-            return retire_transfer(port, status, &wait);
-        }
-    }
-    *used = size;
-    return STYXRPC_IO_OK;
+    status = styxrpc_module_ref_read_bytes_until(port->file, port->ref.kind, bytes, size, used,
+        stop ? styxrpc_vfs_control_poll : NULL, &wait);
+    return retire_transfer(port, status, &wait);
 }
 
 
@@ -254,6 +257,8 @@ StyxRpcIoOutcome styxrpc_module_ref_port_write_until(StyxRpcModuleRefPort *port,
         {
         case STYXRPC_REF_PORT_CAPTURE:
         case STYXRPC_REF_PORT_CAPTURE_LOCAL:
+        case STYXRPC_REF_PORT_CAPTURE_TYPED:
+        case STYXRPC_REF_PORT_CAPTURE_LOCAL_TYPED:
             return capture(port, command, size, &wait);
         case STYXRPC_REF_PORT_ADOPT:
             return adopt(port, command + 1, size - 1);
@@ -261,7 +266,7 @@ StyxRpcIoOutcome styxrpc_module_ref_port_write_until(StyxRpcModuleRefPort *port,
             return STYXRPC_IO_NOT_OPEN;
         }
     }
-    if (!port->ref.writable || size != STYX_VARIABLE_INT_SIZE)
+    if (!port->ref.writable || !styxrpc_module_ref_value_valid(port->ref.kind, bytes, size))
     {
         return STYXRPC_IO_NOT_OPEN;
     }
@@ -283,7 +288,8 @@ StyxRpcIoOutcome styxrpc_module_ref_port_write_until(StyxRpcModuleRefPort *port,
         }
         return styxrpc_vfs_control_poll(&wait) ? STYXRPC_IO_UNCERTAIN : STYXRPC_IO_FAILED;
     }
-    status = styxrpc_vfs_int_write_bytes_until(port->file, bytes, stop ? styxrpc_vfs_control_poll : NULL, &wait);
+    status = styxrpc_module_ref_write_bytes_until(port->file, port->ref.kind, bytes, size,
+        stop ? styxrpc_vfs_control_poll : NULL, &wait);
     return retire_transfer(port, status, &wait);
 }
 

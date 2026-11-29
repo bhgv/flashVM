@@ -177,6 +177,15 @@ void emit_ref_owner(const char *binding)
 }
 
 
+/* EN: Stage the delete helper and evaluate the named receiver.
+ * RU: Подготовить обработчик удаления и вычислить именованного владельца. */
+void emit_delete_owner(const char *binding)
+{
+    push(binding_read("_limbo"));
+    push(binding_read(binding));
+}
+
+
 /* EN: Capture the named root binding rather than reading its current value.
  * RU: Захватить именованную корневую привязку без чтения её значения. */
 void emit_ref_named(const char *binding)

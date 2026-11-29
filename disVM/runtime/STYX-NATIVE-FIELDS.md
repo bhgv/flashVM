@@ -2,21 +2,19 @@
 
 [Русский](STYX-NATIVE-FIELDS.ru.md) · [Module declaration](../module/styxfield.m) · [Transport](STYX-MODULE-REFS.md)
 
-Use `Styxfield` when an application already holds a native Limbo ADT and
-another participant needs to read or write one of its `int` fields.
-Hosted Limbo captures the field with `ref object.field`. Styxfield keeps the original
-instance in a dedicated Limbo process and serves each access on that
-process. Other Limbo code can still read and assign the original field.
-The remote binding follows the published instance when a Limbo variable
-is later rebound.
+`Styxfield` lets a peer read and edit an `int`, `big` or `string` field
+of an existing Limbo ADT. It can also capture one element of a native
+array. The compiler keeps the exact receiver or array and its
+once-evaluated index. The publisher serves requests in a separate Limbo
+process. Direct Limbo operations and remote aliases use the same storage.
 
-The adapter publishes a four-byte file with
-[Styxnodes.publishat](styx-nodes-publishat.md) and captures its exact Qid
-through [Styxmodref.capturelocal](styx-modref-api/capturelocal.md).
-[Message.Modref](../module/styxnamed.m#L23) carries that Int32 reference
-across the same StyxRPC session. A C SDK client can open the same descriptor
-with the [module reference port](../../lib/styxrpc/reference/module_ref_port.md).
-The file access and the forwarded reference use the ordinary module-reference profile.
+The adapter publishes a file with the selected scalar kind and captures
+its exact Qid. `Message.Modref` carries one reference. In
+`Message.Structure`, several references can supply the names and
+indices of one copied graph. The peer uses ordinary AS reads and
+assignments at those locations. DisVM and the C SDK use the same wire
+formats. [Reference format](../../lib/styxrpc/reference/module_refs.md) ·
+[Structured message](../../lib/styxrpc/reference/named_channel.md#structured-graph-with-live-slots)
 
 ## Limbo publisher
 
@@ -77,8 +75,32 @@ writes through it. [AS recv](../../flashVM/doc/STYX_RPC_NAMED_RECV.md) ·
 Closing the channel leaves references usable while the publication lives.
 The publisher calls [Field.close](styx-field-api/close.md) to withdraw the
 field. Withdrawal retires its Qid. A later publication at that path has a
-fresh identity. Closing the registration hands retirement to the native
-FD worker, so wait for the old entry to disappear before reusing the name.
+fresh identity. Explicit close withdraws the publication before returning.
+Collection can later retire the auxiliary fid.
 
 [Runnable example](../../lib/styxrpc/tests/flashvm/NAMED_FIELDS.md) ·
 [Styxfield.publishintref](styx-field-api/publishintref.md) · [Styxfield.init](styx-field-api/init.md)
+
+## Other scalar kinds
+
+| Limbo | Limbo access | AS value |
+| --- | --- | --- |
+| `int` | `Cell.read()`, `Cell.write(value)` | Exact signed Int32 Number. |
+| `big` | `Cell.readbig()`, `Cell.writebig(value)` | Decimal String. Assigning `"9007199254740993"` keeps every bit. |
+| `string` | `Cell.readstring()`, `Cell.writestring(value)` | String of up to 1024 UTF-8 bytes or null for nil. |
+
+```limbo
+entry := ref state.values[index]; # state.values is array of big.
+value := fields->publishbigref("/mounted/counter.dis/.var/value", 1, entry);
+port.sendvalue(ref Message.Modref(value.reference));
+```
+
+A native array keeps its length. The capture holds the original array
+even if the program assigns a fresh array to `state.values`.
+A nested field such as `ref state.child.count` holds the selected child ADT.
+To present those locations as `q.items[2]` and `q.child.count` in AS,
+map paths to references in `Message.Structure`. The paired example maps
+four distinct slots.
+[Runnable pair](../../lib/styxrpc/tests/flashvm/NAMED_FIELDS.md) ·
+[publishbigref](styx-field-api/publishbigref.md) ·
+[publishstringref](styx-field-api/publishstringref.md)

@@ -7,8 +7,9 @@ include "styxmodref.m";
 Styxnamed: module
 {
     PATH: con "styxnamed.dis"; # Compiled portable Limbo implementation.
-    Snapshot, Intref, Number, Text, Boolean, Null, Undefined, Cellref, Moduleref, Vector: con iota+1; # Wire type byte.
+    Snapshot, Intref, Number, Text, Boolean, Null, Undefined, Cellref, Moduleref, Vector, Structured: con iota+1; # Wire type byte.
     Maxvector: con 64; # Maximum positions in a mixed message.
+    NumericKey, TextKey: con iota; # Exact selector kinds for structured slots.
     Revision: con 8; # Opaque revision byte count.
 
     Message: adt
@@ -24,6 +25,20 @@ Styxnamed: module
             reference: ref Styxmodref->Cell; # Exact live reference to a publication on this pair.
         Mixed =>
             items: array of ref Field; # Ordered Data and Shared fields.
+        Structure =>
+            snapshot: ref Styxvalue->Value; # FVMG with undefined placeholders at attached paths.
+            attachments: array of ref Attachment; # Exact live targets, resolved at the receiver.
+        }
+    };
+
+    Attachment: adt
+    {
+        keys: array of ref Tablekey; # Nonempty path selecting one undefined own slot.
+        pick {
+        Shared =>
+            cell: ref Cell; # Registry lease retained independently of the graph.
+        Modref =>
+            reference: ref Styxmodref->Cell; # Exact typed live export.
         }
     };
 

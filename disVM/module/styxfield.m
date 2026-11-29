@@ -1,6 +1,6 @@
 # Copyright (c) 2026 bhgv
-# EN: Publish a native Limbo field as a paired Styx Int32 reference.
-# RU: Публиковать поле нативного ADT Limbo как парную ссылку Styx Int32.
+# EN: Publish a native Limbo field as a paired typed Styx reference.
+# RU: Публиковать поле нативного ADT Limbo как парную типизированную ссылку Styx.
 
 Styxfield: module
 {
@@ -33,4 +33,14 @@ Styxfield: module
     # RU: Опубликовать захваченное поле Int32 с заданным путём и правами.
     publishintref: fn[T](path: string, writable: int,
         captured: (T, ref fn(owner: T, operation, value: int): (int, int))): ref Field;
+
+    # EN: Publish a captured big field or element at the exact paired path.
+    # RU: Опубликовать захваченное поле или элемент big по точному парному пути.
+    publishbigref: fn[T](path: string, writable: int,
+        captured: (T, ref fn(owner: T, operation: int, value: big): (int, big))): ref Field;
+
+    # EN: Publish a captured string field or element at the exact paired path.
+    # RU: Опубликовать захваченное строковое поле или элемент по точному парному пути.
+    publishstringref: fn[T](path: string, writable: int,
+        captured: (T, ref fn(owner: T, operation: int, value: string): (int, string))): ref Field;
 };

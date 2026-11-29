@@ -87,6 +87,11 @@ static FVM_Result install_channel_flags(FVM_Context *worker)
     }
     if (status == FVM_OK)
     {
+        fvm_value_number(&flag, FVM_CHANNEL_COPY);
+        status = fvm_object_set(worker, options.object, "COPY", &flag);
+    }
+    if (status == FVM_OK)
+    {
         status = fvm_set_global(worker, "channel", &options);
     }
     fvm_gc_roots_end(roots);

@@ -4,12 +4,17 @@
  */
 #include "styxrpc/module_ref.h"
 #include "styxrpc/serve.h"
+#include "styxrpc/named_channel.h"
+#include "styxrpc/variable_file.h"
+#include "flashvm/utf8.h"
 #include <string.h>
 
 #define REF_VERSION 1U /* This tagged record format. */
-#define REF_FLAGS 3U /* Byte for the two defined flag bits. */
+#define REF_FLAGS 3U /* Byte storing access, owner and value kind. */
 #define REF_WRITE 1U /* Writable opening from the issuer. */
 #define REF_REVERSE 2U /* Origin is the reverse player. */
+#define REF_KIND_SHIFT 2U /* Kind follows the mode and owner bits. */
+#define REF_KIND_MASK (3U << REF_KIND_SHIFT) /* Allowed bit positions for kind. */
 #define REF_QID 4U /* First of eight network-order identity bytes. */
 #define REF_SCOPE 12U /* First byte of the pair nonce. */
 
@@ -46,10 +51,59 @@ int styxrpc_module_ref_path(const char *path)
 
 
 /* EN/RU: See module_ref.h. / См. module_ref.h. */
+size_t styxrpc_module_ref_value_size(unsigned kind)
+{
+    switch (kind)
+    {
+    case STYXRPC_MODULE_REF_INT:
+        return STYX_VARIABLE_INT_SIZE;
+    case STYXRPC_MODULE_REF_BIG:
+        return STYXRPC_MODULE_REF_BIG_SIZE;
+    case STYXRPC_MODULE_REF_STRING:
+        return STYXRPC_MODULE_REF_STRING_SIZE;
+    default:
+        return 0;
+    }
+}
+
+
+/* EN/RU: See module_ref.h. / См. module_ref.h. */
+int styxrpc_module_ref_value_valid(unsigned kind, const void *bytes, size_t size)
+{
+    const unsigned char *frame = bytes;
+    size_t extent = styxrpc_module_ref_value_size(kind);
+    if (!bytes || !size || size > extent)
+    {
+        return 0;
+    }
+    if (kind != STYXRPC_MODULE_REF_STRING)
+    {
+        return size == extent;
+    }
+    if (size < STYXRPC_MODULE_REF_STRING_HEADER)
+    {
+        return 0;
+    }
+    size_t length = size - STYXRPC_MODULE_REF_STRING_HEADER;
+    if (((size_t)frame[1] << 8 | frame[2]) != length)
+    {
+        return 0;
+    }
+    if (frame[0] == STYXRPC_NAMED_NULL)
+    {
+        return length == 0;
+    }
+    size_t count;
+    return frame[0] == STYXRPC_NAMED_TEXT &&
+        fvm_utf8_validate((const char *)frame + STYXRPC_MODULE_REF_STRING_HEADER, length, &count) == FVM_UTF8_OK;
+}
+
+
+/* EN/RU: See module_ref.h. / См. module_ref.h. */
 size_t styxrpc_module_ref_encode(const StyxRpcModuleRef *ref, const void *scope, void *bytes, size_t capacity)
 {
     if (!ref || !scope || !bytes || !ref->node || ref->owner > STYXRPC_MODULE_REF_REVERSE ||
-        (ref->writable != 0 && ref->writable != 1) ||
+        (ref->writable != 0 && ref->writable != 1) || !styxrpc_module_ref_value_size(ref->kind) ||
         !memchr(ref->path, 0, sizeof(ref->path)) || !styxrpc_module_ref_path(ref->path))
     {
         return 0;
@@ -64,7 +118,7 @@ size_t styxrpc_module_ref_encode(const StyxRpcModuleRef *ref, const void *scope,
     frame[1] = 'V';
     frame[2] = REF_VERSION;
     frame[REF_FLAGS] = (ref->writable ? REF_WRITE : 0) |
-        (ref->owner == STYXRPC_MODULE_REF_REVERSE ? REF_REVERSE : 0);
+        (ref->owner == STYXRPC_MODULE_REF_REVERSE ? REF_REVERSE : 0) | (ref->kind << REF_KIND_SHIFT);
     uint64_t node = ref->node;
     for (size_t i = sizeof(node); i; --i)
     {
@@ -83,12 +137,17 @@ int styxrpc_module_ref_decode(const void *bytes, size_t size, const void *scope,
     const unsigned char *frame = bytes;
     if (!frame || !scope || !out || size <= STYXRPC_MODULE_REF_HEADER || size > STYXRPC_MODULE_REF_WIRE_MAX ||
         frame[0] != 'M' || frame[1] != 'V' || frame[2] != REF_VERSION ||
-        (frame[REF_FLAGS] & ~(REF_REVERSE | REF_WRITE)) ||
+        (frame[REF_FLAGS] & ~(REF_REVERSE | REF_WRITE | REF_KIND_MASK)) ||
         memcmp(frame + REF_SCOPE, scope, STYXRPC_MODULE_REF_SCOPE_SIZE))
     {
         return 0;
     }
     StyxRpcModuleRef ref = {0};
+    ref.kind = (frame[REF_FLAGS] & REF_KIND_MASK) >> REF_KIND_SHIFT;
+    if (!styxrpc_module_ref_value_size(ref.kind))
+    {
+        return 0;
+    }
     size_t length = size - STYXRPC_MODULE_REF_HEADER;
     memcpy(ref.path, frame + STYXRPC_MODULE_REF_HEADER, length);
     if (memchr(ref.path, 0, length) || !styxrpc_module_ref_path(ref.path))

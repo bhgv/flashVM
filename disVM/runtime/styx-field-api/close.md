@@ -1,19 +1,17 @@
 # Styxfield.Field.close
 
-[Русский](close.ru.md) · [Guide](../STYX-NATIVE-FIELDS.md) · [Declaration](../../module/styxfield.m#L18) · [Implementation](../../limbo/styxfield.b#L148)
+[Русский](close.ru.md) · [Guide](../STYX-NATIVE-FIELDS.md) · [Declaration](../../module/styxfield.m#L18) · [Implementation](../../limbo/styxfield.b#L167)
 
 ```limbo
 close: fn(field: self ref Field);
 ```
 
-Retire the publication owned by the non-nil Field from
-[publishint](publishint.md). Release its reference fid, signal the owner
-and wait for the owner to release the registration. The native fd close
-worker can finish removing the entry after this function returns.
-Depublish before reusing the pathname and wait until the old entry is gone.
+Withdraw the publication of a non-nil Field, close its own reference
+and wait for the serving process to acknowledge retirement. After
+acknowledgement the old Qid stops serving requests. The call can wait for
+an active callback. A later close on the same Field is harmless.
 
-Call from a serialized owner of the Field. Successive close calls are
-harmless. The wait includes any callback in progress. A write already
+Serialize Field operations on their owner. A write already
 executed by the callback can be visible. After withdrawal, existing and
 deferred references to the old Qid become stale. The reference's own
 [Cell.close](../styx-modref-api/close.md) releases only that fid.

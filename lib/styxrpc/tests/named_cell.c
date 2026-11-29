@@ -270,6 +270,56 @@ static int check_typed_codec(void)
 }
 
 
+/* EN: Validate a nested mixed wire frame and attach its live cell after both senders retire.
+ * RU: Проверить вложенный смешанный кадр и привязать ячейку после закрытия отправителей. */
+static int check_structured(StyxRpcNamedRegistry *registry)
+{
+    const unsigned char graph[] = {STYXRPC_NAMED_VALUE, 'F', 'V', 'M', 'G', 0, 0, 0, 8,
+        0, 0, 0, 9, 0xcb, 0xf4, 0x39, 0x26, '1', '2', '3', '4', '5', '6', '7', '8', '9'};
+    const StyxRpcNamedField snapshot = {graph, sizeof(graph)};
+    const unsigned char value[] = {STYXRPC_NAMED_BOOLEAN, 1};
+    const unsigned char zero[STYXRPC_CELL_TOKEN] = {0};
+    const StyxRpcCellPathKey address[] = {{STYXRPC_CELL_PATH_NAME, 0, {(const unsigned char *)"items", 5}},
+        {STYXRPC_CELL_PATH_INDEX, 8, {NULL, 0}}};
+    const char name[] = "/structured";
+    unsigned char keys[64], wire[192], reply[sizeof(wire)];
+    unsigned char ref[1 + STYXRPC_CELL_TOKEN] = {STYXRPC_NAMED_CELL_REF};
+    StyxRpcNamedEndpoint *owner = styxrpc_named_endpoint(registry);
+    StyxRpcNamedEndpoint *writer = styxrpc_named_endpoint(registry);
+    StyxRpcNamedEndpoint *reader = styxrpc_named_endpoint(registry);
+    StyxRpcNamedEndpoint *lease = styxrpc_named_endpoint(registry);
+    size_t length = 0, measured = 0, size = 0, count = 0;
+    int ok = request(owner, STYXRPC_CELL_NEW, value, sizeof(value)) &&
+        response(owner, ref + 1, STYXRPC_CELL_TOKEN) &&
+        styxrpc_named_cell_path_write(zero, address, 2, keys, sizeof(keys), &length);
+    StyxRpcNamedAttachment slot = {{keys, length}, {ref, sizeof(ref)}}, decoded;
+    StyxRpcNamedField copy;
+    ok = ok && styxrpc_named_structured_write(&snapshot, &slot, 1, NULL, 0, &measured) &&
+        styxrpc_named_structured_write(&snapshot, &slot, 1, wire, sizeof(wire), &size) && size == measured &&
+        !styxrpc_named_structured_read(wire, size - 1, &copy, &decoded, 1, &count) && !count &&
+        styxrpc_named_structured_read(wire, size, &copy, &decoded, 1, &count) && count == 1 &&
+        copy.size == sizeof(graph) && !memcmp(copy.bytes, graph, sizeof(graph)) &&
+        decoded.path.size == length && !memcmp(decoded.path.bytes, keys, length) &&
+        decoded.reference.size == sizeof(ref) && !memcmp(decoded.reference.bytes, ref, sizeof(ref)) &&
+        request(writer, STYXRPC_NAMED_OPEN, name, sizeof(name) - 1) &&
+        request(reader, STYXRPC_NAMED_OPEN, name, sizeof(name) - 1);
+    keys[1] = 1; /* A selector must never carry a nonzero capability token. */
+    ok = ok && !styxrpc_named_structured_write(&snapshot, &slot, 1, NULL, 0, &measured) &&
+        measured == size && request(writer, STYXRPC_NAMED_WRITE, wire, size);
+    styxrpc_named_retire(owner);
+    ok = ok && request(reader, STYXRPC_NAMED_READ, NULL, 0) && response(writer, NULL, 0) &&
+        response(reader, reply, size) && !memcmp(reply, wire, size) &&
+        styxrpc_named_structured_read(reply, size, &copy, &decoded, 1, &count);
+    styxrpc_named_retire(writer);
+    ok = ok && request(lease, STYXRPC_CELL_ATTACH, decoded.reference.bytes + 1, STYXRPC_CELL_TOKEN);
+    styxrpc_named_retire(reader);
+    ok = ok && request(lease, STYXRPC_CELL_GET, NULL, 0) && response(lease, reply, sizeof(value)) &&
+        !memcmp(reply, value, sizeof(value));
+    styxrpc_named_retire(lease);
+    return ok;
+}
+
+
 /* EN: Interleave two leases to prove coherent revisions and conflict replies.
  * RU: Чередовать две аренды для проверки согласованных ревизий и ответа о конфликте. */
 static int check_revision(StyxRpcNamedRegistry *registry)
@@ -313,7 +363,7 @@ int main(void)
     StyxRpcNamedRegistry *registry = styxrpc_named_registry(NULL, NULL, NULL, NULL);
     int ok = styxrpc_named_cells_enable(registry, entropy, NULL) && check(registry) && check_graph(registry) &&
         check_vector(registry, 0) && check_vector(registry, 1) && check_revision(registry) &&
-        check_path(registry, 0) && check_path(registry, 1) && check_typed_codec();
+        check_path(registry, 0) && check_path(registry, 1) && check_typed_codec() && check_structured(registry);
     styxrpc_named_destroy(registry);
     if (!ok)
     {

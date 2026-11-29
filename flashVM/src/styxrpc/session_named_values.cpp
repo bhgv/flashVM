@@ -165,6 +165,8 @@ FVM_Result fvm_named_decode(FVM_Context *context, const FVM_NamedRoute &route,
     --size;
     switch (bytes[0])
     {
+    case STYXRPC_NAMED_STRUCTURED:
+        return fvm_named_decode_structured(context, route, bytes, size + 1, out);
     case STYXRPC_NAMED_VECTOR:
         return fvm_named_decode_vector(context, route, bytes, size + 1, out);
     case STYXRPC_NAMED_CELL_REF:
