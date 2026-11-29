@@ -14,7 +14,7 @@
 
 Версия разработки: **0.1840**. [English](README.md).
 
-[v0.1844](flashVM/doc/ROADMAP.md) добавляет живые массивы нативных записей и гибридные Table для общих ссылок и циклических значений в StyxRPC.
+[v0.1845](flashVM/doc/ROADMAP.md) публикует нативные записи Limbo с `pick` как живые Table, в том числе в массивах. AS2 View выбирает раскладку кортежа по активному тегу. [Парный пример](lib/styxrpc/tests/flashvm/PICK-RECORD.ru.md)
 
 [v0.1829](flashVM/doc/AS_CHANNEL_OPTIONS.ru.md) объединяет операции каналов в `send()` и `recv()` с флагом `channel.NOWAIT`.
 

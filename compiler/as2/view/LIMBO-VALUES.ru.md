@@ -57,24 +57,26 @@ Caption: adt {
 };
 
 var caption = Caption.Text(3, "ready");
-var packet = Caption.Text.toTuple(caption); // (3, "ready")
+var packet = Caption.toTuple(caption); // (3, "ready")
 var result = Caption.Text.fromTuple(packet);
 var kind = result.tag; // "Text"
 var shape = limbo(Caption.Count); // "(ib)"
 ```
 
 Общие поля стоят первыми, поля варианта идут за ними. Результат
-конструктора — Object с собственным `tag` и именами полей. Для
-`toTuple` передавайте выбранный вариант. Преобразование берёт его поля
-по именам. `fromTuple` создаёт Object с заданным тегом. Тег не входит в
+конструктора — Object с собственным `tag` и именами полей.
+`Caption.toTuple(value)` выбирает раскладку по `value.tag`. Так же
+можно преобразовать Table, полученный из Limbo. Если вариант уже
+известен, подходит `Caption.Text.toTuple(value)`.
+`fromTuple` создаёт Object с заданным тегом. Тег не входит в
 кортеж фиксированной формы. Для нативного вызова экспортируйте функцию
 Limbo с такой формой аргумента или результата. Объявление поддерживает
 до восьми полей выбранного варианта вместе с общими. Имя `tag`
 зарезервировано. Лимит в 32 декларации включает общие типы и варианты.
 Хостовый View поддерживает известные ациклические типы, отдельную форму
-каждого варианта и обычные ADT. Для целого pick нужны явный вариант и
-проекция. Передача рекурсивного ADT, нативного объединения pick,
+каждого варианта и обычные ADT. Передача рекурсивного ADT, нативного объединения pick,
 методы Limbo в объявлении AS и `con`/`iota` остаются открытыми.
 
 [Вызов из AS](../../../lib/styxrpc/tests/flashvm/named-field_pair.as) ·
-[ADT и функция Limbo](../../../lib/styxrpc/tests/flashvm/ref-carrier_library.b)
+[ADT и функция Limbo](../../../lib/styxrpc/tests/flashvm/ref-carrier_library.b) ·
+[Живая проекция варианта](../../../lib/styxrpc/tests/flashvm/PICK-RECORD.ru.md)

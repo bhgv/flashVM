@@ -62,7 +62,8 @@ def main():
     profiles = parser.add_mutually_exclusive_group()
     for profile in ("named", "typed", "modref", "modref-reverse", "execute", "publish", "nodes",
                     "positioned", "withdraw", "dirlive", "rebind", "module-channel", "asinc-vfs", "asinc-chan",
-                    "live-dis", "live-values", "live-stage", "named-adt", "named-field", "aggregate", "reenter", "result-channels",
+                    "live-dis", "live-values", "live-stage", "named-adt", "named-field", "aggregate", "pick-record",
+                    "reenter", "result-channels",
                     "cancel-dis-call", "cancel-dis-channel", "cancel-vfs-read", "cancel-vfs-write",
                     "cancel-vfs-control", "cancel-dis-setup", "cancel-channel-setup", "cancel-cell-setup",
                     "cancel-int-ref", "cancel-ref-port"):
@@ -99,6 +100,8 @@ def main():
         if name == "aggregate":
             (directory / "mounted/aggregate.dis/.var").mkdir(parents=True)
             compile_image(args, directory, tests / "aggregate_library.b", "aggregate-library.dis")
+        if name == "pick-record":
+            (directory / "mounted/pick-record.dis/.var").mkdir(parents=True)
         if name == "reenter":
             compile_image(args, directory, tests / "reenter_library.b", "reenter-library.dis")
         if name == "live-values":
@@ -182,6 +185,7 @@ def main():
             "named": ("styxvalue", "styxnamed"),
             "reenter": (),
             "aggregate": ("styxvalue", "styxnamed", "styxmodref", "styxnodes", "styxfield"),
+            "pick-record": ("styxvalue", "styxnamed", "styxmodref", "styxnodes", "styxfield"),
             "named-field": ("styxvalue", "styxnamed", "styxmodref", "styxnodes", "styxfield"),
             "mixed": ("styxintref", "styxchannel"),
         }[name]
@@ -194,6 +198,7 @@ def main():
         client = compile_image(args, directory, tests / (name + "_pair.b"), name + ".dis")
         companions = {
             "aggregate": ("aggregate_grid.as", "aggregate_value.as"),
+            "pick-record": ("pick-record_single.as", "pick-record_rows.as"),
             "named": ("named_exchange.as", "named_ref_bindings.as", "named_members.as", "named_nested_members.as",
                       "named_path_refs.as", "named_typed_paths.as", "named_hybrid_view.as"),
             "execute": ("execute_apply.as", "execute_refuse.as"),

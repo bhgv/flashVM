@@ -8,13 +8,16 @@
 #include "flashvm/gc_roots.h"
 #include "flashvm/property.h"
 #include "flashvm/table.h"
+#include <cstring>
 #include <new>
 
 #define FVM_LIMBO_MAX_FIELDS 8U       /* Maximum direct fields in a source ADT. */
+#define FVM_LIMBO_MAX_CASES 31U       /* Cases in one View unit after the base declaration. */
 #define FVM_LIMBO_LIST_CALLBACK 169UL /* Stable native identity for cons and nil. */
 #define FVM_LIMBO_TUPLE_CALLBACK 170UL /* Stable native identity for the tuple constructor. */
 #define FVM_LIMBO_ADT_CALLBACK 171UL   /* Stable native identity for the ADT constructor. */
 #define FVM_LIMBO_ERASE_CALLBACK 172UL /* Stable native identity for compiled member deletion. */
+#define FVM_LIMBO_PICK_TUPLE_CALLBACK 173UL /* Stable native identity for inferred variant tuples. */
 
 
 /* [GC:] EN: Return nil, or prepend a head to the supplied Array, nil or scalar tail.
@@ -168,6 +171,132 @@ static FVM_Result erase(FVM_Context *context, FVM_Object *, unsigned argc,
 }
 
 
+/* EN: Admit only the compiler's dense Array descriptors, with a bounded integral length.
+ * RU: Принять только плотные описатели Array компилятора с целой длиной в пределах лимита. */
+static FVM_Result descriptor_count(FVM_Context *context, const FVM_Value &descriptor,
+    unsigned limit, unsigned *count)
+{
+    if (descriptor.type != FVM_VALUE_OBJECT || descriptor.object->resource_kind != FVM_RESOURCE_ARRAY)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_Value length;
+    FVM_Result status = fvm_object_get(context, descriptor.object, "length", &length);
+    if (status == FVM_OK)
+    {
+        if (length.type != FVM_VALUE_NUMBER || !(length.number >= 0 && length.number <= limit) ||
+            length.number != static_cast<unsigned>(length.number))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        *count = static_cast<unsigned>(length.number);
+    }
+    return status;
+}
+
+
+/* EN: Find the field-name Array for the exact String tag. Leave it undefined if absent.
+ * RU: Найти Array имён полей по точной строке тега. При отсутствии вернуть undefined. */
+static FVM_Result variant_keys(FVM_Context *context, FVM_Value cases, const FVM_Value &tag,
+    FVM_Value *out)
+{
+    fvm_value_undefined(out);
+    size_t bytes = fvm_value_string_size(&tag);
+    for (unsigned i = 0; i < FVM_LIMBO_MAX_CASES && cases.type != FVM_VALUE_NULL; ++i)
+    {
+        unsigned size = 0;
+        FVM_Result status = descriptor_count(context, cases, 3, &size);
+        if (status != FVM_OK || size != 3)
+        {
+            return status == FVM_OK ? FVM_INVALID_ARGUMENT : status;
+        }
+        FVM_Value name;
+        status = fvm_table_get_index(context, cases.object, 1, &name);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        if (name.type == FVM_VALUE_STRING && fvm_value_string_size(&name) == bytes &&
+            !std::memcmp(name.string, tag.string, bytes))
+        {
+            return fvm_table_get_index(context, cases.object, 2, out);
+        }
+        status = fvm_table_get_index(context, cases.object, 0, &cases);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+    }
+    return cases.type == FVM_VALUE_NULL ? FVM_OK : FVM_INVALID_ARGUMENT;
+}
+
+
+/* [GC:] EN: Read the tag once and project only the selected fields through ordinary member lookup.
+ * RU: Прочитать тег один раз и выбрать поля его варианта через обычный доступ к членам. */
+static FVM_Result pick_tuple(FVM_Context *context, FVM_Object *, unsigned argc,
+    const FVM_Value *args, FVM_Value *out, void *)
+{
+    if (argc != 2)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    fvm_value_undefined(out);
+    if (args[0].type != FVM_VALUE_OBJECT)
+    {
+        return FVM_OK;
+    }
+    FVM_Value tag;
+    FVM_Result status = fvm_object_get(context, args[0].object, "tag", &tag);
+    if (status != FVM_OK || tag.type != FVM_VALUE_STRING || !fvm_value_string_size(&tag))
+    {
+        return status;
+    }
+    FVM_GCRootScope *roots;
+    status = fvm_gc_roots_begin(context, &roots);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    FVM_Value keys;
+    status = fvm_gc_roots_add(roots, &tag);
+    if (status == FVM_OK)
+    {
+        status = variant_keys(context, args[1], tag, &keys);
+    }
+    if (status == FVM_OK && keys.type != FVM_VALUE_UNDEFINED)
+    {
+        unsigned count = 0;
+        status = fvm_gc_roots_add(roots, &keys);
+        if (status == FVM_OK)
+        {
+            status = descriptor_count(context, keys, FVM_LIMBO_MAX_FIELDS, &count);
+        }
+        FVM_Value items[FVM_LIMBO_MAX_FIELDS];
+        for (unsigned i = 0; status == FVM_OK && i < count; ++i)
+        {
+            FVM_Value key;
+            status = fvm_table_get_index(context, keys.object, i, &key);
+            if (status == FVM_OK)
+            {
+                status = key.type == FVM_VALUE_STRING ?
+                    fvm_object_get_bytes(context, args[0].object, key.string, fvm_value_string_size(&key), items + i) :
+                    FVM_INVALID_ARGUMENT;
+            }
+            if (status == FVM_OK)
+            {
+                status = fvm_gc_roots_add(roots, items + i);
+            }
+        }
+        if (status == FVM_OK)
+        {
+            status = fvm_exec_literal_array(context, count, items, out);
+        }
+    }
+    fvm_gc_roots_end(roots);
+    return status;
+}
+
+
 /* EN: Frozen table of generated calls and graph identifiers.
  * RU: Неизменяемое сопоставление создаваемых вызовов и идентификаторов графа. */
 struct LimboMethod
@@ -181,7 +310,8 @@ static const LimboMethod methods[] = { /* All utility calls installed together. 
     {"cons", FVM_LIMBO_LIST_CALLBACK, list},
     {"tuple", FVM_LIMBO_TUPLE_CALLBACK, tuple},
     {"record", FVM_LIMBO_ADT_CALLBACK, record},
-    {"erase", FVM_LIMBO_ERASE_CALLBACK, erase}
+    {"erase", FVM_LIMBO_ERASE_CALLBACK, erase},
+    {"pickTuple", FVM_LIMBO_PICK_TUPLE_CALLBACK, pick_tuple}
 };
 
 

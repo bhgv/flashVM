@@ -38,6 +38,7 @@ void emit_adt_case_begin(void)
     limbo_adt = limbo_adts + limbo_adts_count;
     *limbo_adt = *limbo_pick;
     limbo_adt->tagged = 0;
+    limbo_adt->base = limbo_pick;
     if (!name(limbo_adt->tag) || !qualified(limbo_adt->name, sizeof(limbo_adt->name),
         limbo_pick->name, limbo_adt->tag) || adt_named(limbo_adt->name))
     {
@@ -60,10 +61,30 @@ void emit_adt_case_end(void)
 }
 
 
-/* EN: Dispatch a record conversion or one qualified variant constructor.
- * Qualified conversion operations are explicit because each case has its own layout.
- * RU: Выбрать преобразование записи или квалифицированный конструктор варианта.
- * Квалифицированные преобразования явные, поскольку у каждого варианта своя раскладка. */
+/* EN: Pass the named layouts once with the argument. AVM1 selects from its current tag.
+ * RU: Передать именованные раскладки с аргументом. AVM1 выбирает по его текущему тегу. */
+static void emit_pick_tuple(const As2LimboAdt *base)
+{
+    int input = pop();
+    push(binding_read("_limbo"));
+    push(input);
+    emit_nil();
+    for (unsigned i = 0; i < limbo_adts_count; ++i)
+    {
+        const As2LimboAdt *variant = limbo_adts + i;
+        if (variant->base == base)
+        {
+            key_literal(variant->tag);
+            adt_keys(variant);
+            emit_array(3);
+        }
+    }
+    emit_method_call("pickTuple", 2);
+}
+
+
+/* EN: Infer a tuple layout from a tagged value, or use one explicitly qualified case.
+ * RU: Вывести раскладку кортежа из значения с тегом либо использовать явно указанный вариант. */
 void emit_adt_member(const char *key, const char *member, const char *operation, unsigned count)
 {
     const As2LimboAdt *adt = adt_named(key);
@@ -82,7 +103,14 @@ void emit_adt_member(const char *key, const char *member, const char *operation,
         }
         if (!*operation)
         {
-            emit_adt_construct(full, count);
+            if (!strcmp(member, "toTuple") && count == 1 && !adt_named(full))
+            {
+                emit_pick_tuple(adt);
+            }
+            else
+            {
+                emit_adt_construct(full, count);
+            }
             return;
         }
         adt = adt_named(full);

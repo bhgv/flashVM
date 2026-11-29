@@ -13,6 +13,7 @@ typedef struct StyxRecordPath
     char name[STYX_RECORD_PATH + 1]; /* Dotted path, also used as part of the export name. */
     int depth; /* Number of initialized members. */
     int slot; /* Scalar or array accessor list in the runtime ABI. */
+    Decl *tag; /* Exact root variant, or nil for fields shared by all cases. */
 } StyxRecordPath;
 
 
@@ -43,30 +44,17 @@ static int styxrecordkind(Type *type)
 }
 
 
-/* EN: Enumerate fields in place. Reject cyclic, tagged and unrepresentable structures before emitting code.
- * RU: Обойти поля. Отклонить циклическую, вариантную или непредставимую структуру до генерации. */
-static int styxrecordfields(Type *type, Type **ancestors, StyxRecordPath path,
+static int styxrecordfields(Type *type, Type *variant, Type **ancestors, StyxRecordPath path,
+    StyxRecordPath *leaves, int *count);
+
+
+/* EN: Walk one field list in declaration order. Reserve the root discriminator of a pick.
+ * RU: Обойти один список полей по порядку объявления. Зарезервировать тег корневого pick. */
+static int styxrecordmembers(Decl *fields, Type **ancestors, StyxRecordPath path,
     StyxRecordPath *leaves, int *count)
 {
-    if (type->kind == Tref)
-    {
-        type = type->tof;
-    }
-    if (type->kind != Tadt || type->tags || type->polys || path.depth == STYX_RECORD_DEPTH)
-    {
-        return 0;
-    }
-    for (int i = 0; i < path.depth; ++i)
-    {
-        if (ancestors[i] == type)
-        {
-            return 0;
-        }
-    }
-    ancestors[path.depth] = type;
-    int first = *count;
     size_t prefix = strlen(path.name);
-    for (Decl *field = type->ids; field; field = field->next)
+    for (Decl *field = fields; field; field = field->next)
     {
         if (field->store != Dfield)
         {
@@ -75,6 +63,7 @@ static int styxrecordfields(Type *type, Type **ancestors, StyxRecordPath path,
         const char *name = field->sym->name;
         size_t size = strlen(name);
         if (!size || prefix + (prefix != 0) + size > STYX_RECORD_PATH ||
+            (!prefix && ancestors[0]->tags && !strcmp(name, "tag")) ||
             !strcmp(name, "__proto__") || !strcmp(name, "__constructor__"))
         {
             return 0;
@@ -89,7 +78,7 @@ static int styxrecordfields(Type *type, Type **ancestors, StyxRecordPath path,
         child.slot = styxrecordkind(field->ty);
         if (child.slot < 0)
         {
-            if (!styxrecordfields(field->ty, ancestors, child, leaves, count))
+            if (!styxrecordfields(field->ty, nil, ancestors, child, leaves, count))
             {
                 return 0;
             }
@@ -103,7 +92,50 @@ static int styxrecordfields(Type *type, Type **ancestors, StyxRecordPath path,
             leaves[(*count)++] = child;
         }
     }
-    return first < *count;
+    return 1;
+}
+
+
+/* EN: Enumerate common fields and each named root case, rejecting cyclic or unsupported paths.
+ * RU: Обойти общие поля и каждый именованный корневой вариант, отклоняя циклы и неподдерживаемые пути. */
+static int styxrecordfields(Type *type, Type *variant, Type **ancestors, StyxRecordPath path,
+    StyxRecordPath *leaves, int *count)
+{
+    if (type->kind == Tref)
+    {
+        type = type->tof;
+    }
+    if (type->kind != Tadt || type->polys || path.depth == STYX_RECORD_DEPTH ||
+        (type->tags && path.depth))
+    {
+        return 0;
+    }
+    for (int i = 0; i < path.depth; ++i)
+    {
+        if (ancestors[i] == type)
+        {
+            return 0;
+        }
+    }
+    ancestors[path.depth] = type;
+    int first = *count;
+    if (!styxrecordmembers(type->ids, ancestors, path, leaves, count))
+    {
+        return 0;
+    }
+    for (Decl *tag = type->tags; tag; tag = tag->next)
+    {
+        if (variant && tag->ty != variant)
+        {
+            continue;
+        }
+        path.tag = tag;
+        if (!styxrecordmembers(tag->ty->ids, ancestors, path, leaves, count))
+        {
+            return 0;
+        }
+    }
+    return type->tags || first < *count;
 }
 
 
@@ -154,12 +186,31 @@ static Node *styxrecordbody(Src *src, Sym *owner, const StyxRecordPath *path, in
 }
 
 
-/* EN: Register a private typed getter or setter against the retained root.
- * RU: Зарегистрировать закрытый типизированный аксессор для удерживаемого корня. */
-static Decl *styxrecordaccess(Src *src, Type *owner, const StyxRecordPath *path)
+/* EN: Register a private typed callback for the normal Limbo compiler pass.
+ * RU: Зарегистрировать закрытый типизированный обработчик для обычной компиляции Limbo. */
+static Decl *styxrecordfn(Src *src, Decl *arguments, Type *result, Node *body)
 {
     char name[64];
     snprint(name, sizeof name, ".styxrecord.%d", nfns);
+    Type *type = usetype(validtype(mktype(&src->start, &src->stop, Tfn, result, arguments), nil));
+    Decl *accessor = styxfieldarg(src, name, type);
+    accessor->store = Dfn;
+    accessor->scope = ScopeGlobal;
+    Node *function = fndecl(mkdeclname(src, accessor), type, body);
+    if (!fnchk(function))
+    {
+        return nil;
+    }
+    fns = reallocmem(fns, ((ulong)nfns + 1) * sizeof *fns);
+    fns[nfns++] = accessor;
+    return accessor;
+}
+
+
+/* EN: Register a getter or setter, narrowing the owner before touching a variant field.
+ * RU: Зарегистрировать аксессор, уточняя тип владельца до доступа к полю варианта. */
+static Decl *styxrecordaccess(Src *src, Type *owner, const StyxRecordPath *path)
+{
     Type *leaf = path->members[path->depth - 1]->ty;
     Decl *instance = styxfieldarg(src, "owner", owner);
     Decl *operation = nil;
@@ -174,19 +225,42 @@ static Decl *styxrecordaccess(Src *src, Type *owner, const StyxRecordPath *path)
     Decl *accepted = mkdecl(src, Dfield, tint);
     accepted->next = mkdecl(src, Dfield, leaf);
     Type *tuple = mktype(&src->start, &src->stop, Ttuple, nil, accepted);
-    Type *type = usetype(validtype(mktype(&src->start, &src->stop, Tfn, tuple, instance), nil));
-    Decl *accessor = styxfieldarg(src, name, type);
-    accessor->store = Dfn;
-    accessor->scope = ScopeGlobal;
-    Node *body = styxrecordbody(src, instance->sym, path, 0, operation, value);
-    Node *function = fndecl(mkdeclname(src, accessor), type, body);
-    if (!fnchk(function))
+    int narrow = path->tag && owner->tof->kind == Tadt;
+    Sym *selected = narrow ? enter(".record_picked", 0) : instance->sym;
+    Node *body = styxrecordbody(src, selected, path, 0, operation, value);
+    if (narrow)
     {
-        return nil;
+        Node *fallback = mkname(src, value ? value->sym : enter("nil", 0));
+        body = styxfieldguard(src, path->tag->ty, owner->tof, instance->sym, selected, body, fallback);
     }
-    fns = reallocmem(fns, ((ulong)nfns + 1) * sizeof *fns);
-    fns[nfns++] = accessor;
-    return accessor;
+    return body ? styxrecordfn(src, instance, tuple, body) : nil;
+}
+
+
+/* EN: Resolve the exact tag even when several labels share a native layout.
+ * RU: Определить точный тег, даже если несколько имён имеют общую нативную раскладку. */
+static Decl *styxrecordchoice(Src *src, Type *owner, Type *type, Type *variant)
+{
+    Decl *instance = styxfieldarg(src, "owner", owner);
+    Decl *number = mkdecl(src, Dfield, tint);
+    number->next = mkdecl(src, Dfield, tstring);
+    Type *tuple = mktype(&src->start, &src->stop, Ttuple, nil, number);
+    Node *body = styxfieldreturn(src, 0, mkname(src, enter("nil", 0)));
+    Sym *selected = enter(".record_tag", 0);
+    for (Decl *tag = type->tags; tag; tag = tag->next)
+    {
+        if (variant && tag->ty != variant)
+        {
+            continue;
+        }
+        Node *matches = mkbin(Oeq, mkname(src, selected), mkconst(src, tag->tag));
+        Node *name = mksconst(src, enterstring(strdup(tag->sym->name), tag->sym->len));
+        Node *result = styxfieldreturn(src, tag->tag+1, name);
+        body = mkbin(Oseq, mkbin(Oif, matches, mkunary(Oseq, result)), body);
+    }
+    Node *actual = mkunary(Otagof, mkname(src, instance->sym));
+    Node *capture = mkbin(Odas, mkname(src, selected), actual);
+    return styxrecordfn(src, instance, tuple, mkbin(Oseq, capture, body));
 }
 
 
@@ -214,10 +288,16 @@ static Ok styxrecordargs(Node *call, int global)
     {
         row = row->tof;
     }
-    if ((method == 2 && owner->ty->kind != Tarray) || row->kind != Tref ||
-        !styxrecordfields(row, ancestors, root, leaves, &count))
+    Type *type = row->kind == Tref ? row->tof : nil;
+    Type *variant = type && type->kind == Tadtpick ? type : nil;
+    if (variant)
     {
-        nerror(owner, "Styxfield projection requires a ref ADT or an array of ref ADT with acyclic scalar fields");
+        type = variant->decl->dot->ty;
+    }
+    if ((method == 2 && owner->ty->kind != Tarray) || !type ||
+        !styxrecordfields(type, variant, ancestors, root, leaves, &count))
+    {
+        nerror(owner, "Styxfield projection requires ref ADT rows with acyclic scalar paths and optional root pick");
         return refused;
     }
     Src *src = &call->src;
@@ -239,13 +319,24 @@ static Ok styxrecordargs(Node *call, int global)
         memcpy(name, path->name, length + 1);
         Node *key = mksconst(src, enterstring(name, length));
         Node *method = mkdeclname(src, access);
-        Node *entry = mkunary(Otuple, mkbin(Oseq, key, mkunary(Oseq, method)));
+        Node *branch = mkconst(src, path->tag ? path->tag->tag+1 : 0);
+        Node *entry = mkunary(Otuple, mkbin(Oseq, branch, mkbin(Oseq, key, mkunary(Oseq, method))));
         lists[path->slot] = mkbin(Ocons, entry, lists[path->slot]);
     }
-    Node *tail = nil;
+    Node *choice = mkname(src, enter("nil", 0));
+    if (type->tags)
+    {
+        Decl *select = styxrecordchoice(src, row, type, variant);
+        if (!select)
+        {
+            return refused;
+        }
+        choice = mkdeclname(src, select);
+    }
+    Node *tail = mkunary(Oseq, choice);
     for (int i = STYX_RECORD_KINDS - 1; i >= 0; --i)
     {
-        tail = tail ? mkbin(Oseq, lists[i], tail) : mkunary(Oseq, lists[i]);
+        tail = mkbin(Oseq, lists[i], tail);
     }
     Ok checked = echeck(tail, 0, global, nil);
     if (checked.allok)

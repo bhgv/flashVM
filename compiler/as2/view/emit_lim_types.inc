@@ -17,6 +17,7 @@ typedef struct As2LimboAdt
     As2LimboType layout;               /* Concatenated field types for ref ADT. */
     char tag[256];                      /* Variant name; empty for a plain declaration. */
     int tagged;                        /* Base declaration has no fixed wire layout. */
+    const struct As2LimboAdt *base;      /* Base of a variant, or NULL. */
 } As2LimboAdt;
 
 static As2LimboAdt limbo_adts[AS2_LIMBO_ADTS]; /* Per-unit declaration table. */

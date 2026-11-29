@@ -6,7 +6,7 @@
 publishrecords(prefix: string, writable: int, items: array of ref ADT): ref Group
 ```
 
-Include `sys.m`, `styxnamed.m` and `styxfield.m`. Load and initialize Styxfield on the paired namespace. The hosted Limbo compiler derives accessors for the declared element type. `ADT` stands for an ordinary acyclic record supported by [publishrecord](publishrecord.md).
+Include `sys.m`, `styxnamed.m` and `styxfield.m`. Load and initialize Styxfield on the paired namespace. The hosted Limbo compiler derives accessors for the element type, using the types supported by [publishrecord](publishrecord.md). A `pick` element type can hold different cases in the same array. The tag and active fields are selected separately for each distinct non-nil row.
 
 | Argument | Meaning |
 | --- | --- |
@@ -28,4 +28,4 @@ proof := port.recv();         # The reader confirms its last write.
 group.close();
 ```
 
-[Running FlashVM–DisVM example](../../../lib/styxrpc/tests/flashvm/AGGREGATE.md)
+[Ordinary rows](../../../lib/styxrpc/tests/flashvm/AGGREGATE.md) · [Rows with different cases](../../../lib/styxrpc/tests/flashvm/PICK-RECORD.md)

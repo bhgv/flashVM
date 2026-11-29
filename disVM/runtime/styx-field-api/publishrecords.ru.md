@@ -6,7 +6,7 @@
 publishrecords(prefix: string, writable: int, items: array of ref ADT): ref Group
 ```
 
-Подключите `sys.m`, `styxnamed.m` и `styxfield.m`. Загрузите и инициализируйте Styxfield в парном пространстве имён. Хостовый компилятор Limbo выводит аксессоры из объявленного типа элементов. `ADT` обозначает обычную ациклическую запись, поддерживаемую [publishrecord](publishrecord.ru.md).
+Подключите `sys.m`, `styxnamed.m` и `styxfield.m`. Загрузите и инициализируйте Styxfield в парном пространстве имён. Хостовый компилятор Limbo выводит аксессоры из типа элементов по правилам [publishrecord](publishrecord.ru.md). При типе `pick` один массив может содержать разные варианты. Тег и активные поля определяются отдельно для каждой записи, отличной от nil.
 
 | Аргумент | Назначение |
 | --- | --- |
@@ -28,4 +28,4 @@ proof := port.recv();         # Читатель подтверждает пос
 group.close();
 ```
 
-[Рабочий пример FlashVM–DisVM](../../../lib/styxrpc/tests/flashvm/AGGREGATE.ru.md)
+[Обычные записи](../../../lib/styxrpc/tests/flashvm/AGGREGATE.ru.md) · [Записи с разными вариантами](../../../lib/styxrpc/tests/flashvm/PICK-RECORD.ru.md)

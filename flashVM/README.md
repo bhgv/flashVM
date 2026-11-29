@@ -6,11 +6,13 @@
 
 [Exclusive binary file creation / Эксклюзивное создание](doc/EXCLUSIVE_FILES.md)
 
-Development version: **0.1844** (see [VERSION.txt](VERSION.txt)). New commit subjects
+Development version: **0.1845** (see [VERSION.txt](VERSION.txt)). New commit subjects
 start with `v<version> ` and an English description. Increase the subversion before each
 commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
 
 [Read public Dis interfaces and constants](doc/STYX_RPC_MODULE_INFO.md).
+
+[Live Limbo variants and automatic tuple selection](../lib/styxrpc/tests/flashvm/PICK-RECORD.md).
 
 [Connect FlashVM and DisVM through libstyxrpc](doc/STYX_RPC.md). [Value types, copies and live handles](doc/STYX_RPC_VALUE_TYPES.md). [Live VFS variables](doc/STYX_RPC_LIVE_VARIABLES.md). [Positional reference graphs](doc/STYX_RPC_GRAPH.md). [Named Limbo ADTs](doc/STYX_RPC_NAMED_ADT.md). [Hybrid tables](doc/STYX_RPC_HYBRID.md). [Live UniBus channels](doc/STYX_RPC_CHANNELS.md). [Channel arguments](doc/STYX_RPC_CHANNEL_ARGUMENTS.md). [Nested channels in messages](doc/STYX_RPC_NESTED_CHANNELS.md). [Separate PID and module routes](doc/STYX_RPC_CHANNEL_DELEGATION.md).
 

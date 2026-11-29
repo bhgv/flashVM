@@ -1,5 +1,30 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1845 — Live pick projections and inferred tuples
+
+`Styxfield.publishrecord` and `publishrecords` project the common and active
+fields of a native root `pick` as live members of a Table. The exact tag crosses
+by value. Hosted Limbo accepts a base reference or the inferred case type.
+AS2 View selects a positional layout in `Choice.toTuple(value)` using the
+current tag. The two VMs use the existing Table and typed-reference protocol.
+
+`Styxfield.publishrecord` и `publishrecords` публикуют общие поля и поля
+активного варианта корневого `pick` как живые члены Table. Тег передаётся
+по значению. Хостовый Limbo принимает ссылку на базу или выведенный тип
+варианта. `Choice.toTuple(value)` в AS2 View выбирает раскладку по тегу.
+Обе VM используют существующий протокол Table и типизированных ссылок.
+
+Open are recursive and variant layouts directly in native RPC signatures,
+record arrays nested within a record projection, automatic lease handoff
+through buffered generic reference channels and same-export scalar reentry.
+
+Остаются рекурсивные и вариантные раскладки прямо в сигнатурах RPC, массивы
+записей внутри проекции записи, автоматическая передача аренды через буфер
+типизированного канала произвольных ссылок и повторный вход в тот же
+скалярный экспорт.
+
+[Reference](../../compiler/as2/view/LIMBO-TO-TUPLE.md) · [Парный пример](../../lib/styxrpc/tests/flashvm/PICK-RECORD.ru.md)
+
 ## v0.1844 — Table graphs and live record arrays
 
 `publishrecords` publishes one native array of refs. Repeated rows share

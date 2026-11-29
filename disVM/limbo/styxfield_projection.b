@@ -14,6 +14,7 @@ Projection: adt
     alias: ref Projection; # Earlier canonical row, if this index shares its native identity.
     id: int; # Assigned graph index, or -1 before numbering.
     nullslot: int; # A nil record array element encoded as null.
+    literal: string; # Snapshot of the exact native pick label.
 };
 
 
@@ -32,7 +33,7 @@ ProjectionBuilder: adt
 # RU: Выделить ненумерованную ветку с собственным ключом в родителе.
 projectbranch(name: string): ref Projection
 {
-    return ref Projection(name, -1, nil, nil, nil, -1, 0);
+    return ref Projection(name, -1, nil, nil, nil, -1, 0, nil);
 }
 
 
@@ -56,7 +57,8 @@ projectionpath(root: ref Projection, path: string): ref Projection
     }
     for (; parts != nil; parts = tl parts) {
         name := hd parts;
-        if (root.field != nil || root.length >= 0 || name == "__proto__" || name == "__constructor__") {
+        if (root.field != nil || root.literal != nil || root.length >= 0 ||
+            name == "__proto__" || name == "__constructor__") {
             raise "overlapping or reserved Styxfield path";
         }
         child: ref Projection;
@@ -72,7 +74,7 @@ projectionpath(root: ref Projection, path: string): ref Projection
         }
         root = child;
     }
-    if (root.field != nil || root.children != nil || root.length >= 0) {
+    if (root.field != nil || root.literal != nil || root.children != nil || root.length >= 0) {
         raise "duplicate Styxfield path";
     }
     return root;
@@ -105,6 +107,9 @@ projectnode(tree: ref Projection, build: ref ProjectionBuilder,
         keys := projectionkeys(path);
         build.attachments[build.leafcount++] = ref Attachment.Modref(keys, tree.field.reference);
         return ref Value.Undefinedval(0);
+    }
+    if (tree.literal != nil) {
+        return ref Value.Textual(array of byte tree.literal);
     }
     if (tree.nullslot) {
         return ref Value.Nullval(0);

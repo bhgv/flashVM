@@ -57,7 +57,7 @@ Caption: adt {
 };
 
 var caption = Caption.Text(3, "ready");
-var packet = Caption.Text.toTuple(caption); // (3, "ready")
+var packet = Caption.toTuple(caption); // (3, "ready")
 var result = Caption.Text.fromTuple(packet);
 var kind = result.tag; // "Text"
 var shape = limbo(Caption.Count); // "(ib)"
@@ -65,7 +65,9 @@ var shape = limbo(Caption.Count); // "(ib)"
 
 Common fields precede the variant fields in constructor and tuple order.
 The Object has an own String `tag` and the declared field names.
-Supply the selected case to `toTuple`, which reads its fields by name.
+`Caption.toTuple(value)` selects the layout from `value.tag`, including when
+the argument is a Table received from Limbo. Use `Caption.Text.toTuple(value)`
+when the case has already been determined.
 `fromTuple` rebuilds that case with its tag. The tuple contains only
 declared fields. To call Limbo, give the exported method a fixed tuple
 argument or result of that shape. Each case supports up to eight fields
@@ -75,4 +77,5 @@ arbitrary native pick layout, recursive ADTs, Limbo methods in AS
 declarations, and `con`/`iota` remain open.
 
 [AS call](../../../lib/styxrpc/tests/flashvm/named-field_pair.as) ·
-[Native ADT and export](../../../lib/styxrpc/tests/flashvm/ref-carrier_library.b)
+[Native ADT and export](../../../lib/styxrpc/tests/flashvm/ref-carrier_library.b) ·
+[Live variant projection](../../../lib/styxrpc/tests/flashvm/PICK-RECORD.md)

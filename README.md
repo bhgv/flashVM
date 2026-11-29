@@ -10,7 +10,7 @@
 
 Development version: **0.1840**. [Русская версия](README.ru.md).
 
-[v0.1844](flashVM/doc/ROADMAP.md) adds live arrays of native records and uses hybrid Tables for aliased reads and cyclic values over StyxRPC.
+[v0.1845](flashVM/doc/ROADMAP.md) projects native Limbo `pick` records as live Tables, including in arrays. AS2 View selects the tuple layout from the active tag. [Paired example](lib/styxrpc/tests/flashvm/PICK-RECORD.md)
 
 [v0.1829](flashVM/doc/AS_CHANNEL_OPTIONS.md) uses `send()` and `recv()` with the optional `channel.NOWAIT` flag.
 
