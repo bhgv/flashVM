@@ -1,6 +1,6 @@
 # Cell.at
 
-[English](at.md) · [Объявление](../../module/styxnamed.m#L96) · [Реализация](../../limbo/styxnamed_cell_path.b#L49)
+[English](at.md) · [Объявление](../../module/styxnamed.m#L161) · [Реализация](../../limbo/styxnamed_cell_path.b#L49)
 
 Открывает собственную аренду пути относительно текущей ячейки.
 

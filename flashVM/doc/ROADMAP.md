@@ -1,5 +1,23 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1836 — named cells as indexed Limbo data
+
+The hosted compiler lowers dotted and indexed access to Styxnamed Table
+views. An explicit conversion or a typed destination reads the current
+value; chained assignments use revision-checked updates. Numeric and
+string keys stay distinct on hybrid graphs. The paired tests write
+through Limbo and verify the same data in FlashVM. Transmitted typed
+key paths and native Limbo ADT leases remain open.
+
+Хостовый компилятор понижает выбор полей и индексов представления
+Styxnamed Table. Явное приведение или типизированная цель читает текущее
+значение. Цепочки присваивания записывают через проверку ревизии.
+Числовые и строковые ключи гибридного графа сохраняются отдельно.
+Парный тест пишет из Limbo и проверяет те же данные в FlashVM.
+Передача путей с типами ключей и аренды нативных ADT Limbo остаются открыты.
+
+[Limbo guide](../../disVM/runtime/STYX-NAMED-TABLE.md) · [Примеры](../../disVM/runtime/STYX-NAMED-TABLE.ru.md)
+
 ## v0.1835 — transfer a reference to a nested member
 
 A named descriptor can carry the root cell token and a counted path.

@@ -62,6 +62,71 @@ Styxnamed: module
         close: fn(port: self ref Port);
     };
 
+    Tablekey: adt
+    {
+        kind: int; # Internal numeric, string or legacy selector tag.
+        name: string; # Counted string key when applicable.
+        index: big; # Numeric key when applicable.
+    };
+
+    Table: adt
+    {
+        cell: ref Cell; # Independent lease shared by this family of views.
+        keys: array of ref Tablekey; # Immutable route from the sampled root.
+
+        # EN: Extend by a counted string key.
+        # RU: Добавить строковый ключ.
+        selectname: fn(table: self ref Table, name: string): ref Table;
+
+        # EN: Extend by a nonnegative numeric key.
+        # RU: Добавить неотрицательный числовой ключ.
+        selectindex: fn(table: self ref Table, index: int): ref Table;
+
+        # EN: Extend by a UInt32 graph key supplied as big.
+        # RU: Добавить ключ UInt32 графа, переданный как big.
+        selectbig: fn(table: self ref Table, index: big): ref Table;
+
+        # EN: Read the selected value or graph as owned data.
+        # RU: Прочитать выбранное значение или граф во владение.
+        value: fn(table: self ref Table): ref Styxvalue->Value;
+
+        # EN: Write one boxed value with a revision check.
+        # RU: Записать упакованное значение с проверкой ревизии.
+        putvalue: fn(table: self ref Table, value: ref Styxvalue->Value);
+
+        # EN: Read an exact Int32.
+        # RU: Прочитать точный Int32.
+        asint: fn(table: self ref Table): int;
+
+        # EN: Read one binary64 Number.
+        # RU: Прочитать одно число binary64.
+        asreal: fn(table: self ref Table): real;
+
+        # EN: Read one UTF-8 string.
+        # RU: Прочитать строку UTF-8.
+        asstring: fn(table: self ref Table): string;
+
+        # EN: Write an Int32 and return it.
+        # RU: Записать Int32 и вернуть его.
+        putint: fn(table: self ref Table, value: int): int;
+
+        # EN: Write a binary64 Number and return it.
+        # RU: Записать binary64 и вернуть его.
+        putreal: fn(table: self ref Table, value: real): real;
+
+        # EN: Write a counted UTF-8 string and return it.
+        # RU: Записать строку UTF-8 с длиной и вернуть её.
+        putstring: fn(table: self ref Table, value: string): string;
+
+        # EN: Store a same-cell link or an independent snapshot.
+        # RU: Сохранить ссылку внутри ячейки или независимый снимок.
+        puttable: fn(table: self ref Table, value: ref Table): ref Table;
+
+        # EN: Retire the lease shared by this family of views.
+        # RU: Закрыть общую аренду этой группы представлений.
+        close: fn(table: self ref Table);
+    };
+
     Cell: adt
     {
         fd: ref Sys->FD; # Owned lease preserving the cell independently of the channel.
@@ -94,6 +159,10 @@ Styxnamed: module
         # EN: Open an independent lease for keys relative to this cell.
         # RU: Открыть отдельную аренду ключей относительно этой ячейки.
         at: fn(cell: self ref Cell, keys: array of string): ref Cell;
+
+        # EN: Open an indexed view which survives closure of this lease.
+        # RU: Открыть индексируемое представление, переживающее закрытие этой аренды.
+        view: fn(cell: self ref Cell): ref Table;
 
         # EN: Copy the descriptor for sending this same cell again.
         # RU: Скопировать дескриптор для повторной передачи той же ячейки.

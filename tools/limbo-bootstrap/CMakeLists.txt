@@ -217,6 +217,13 @@ add_custom_command(OUTPUT "${limbo_lexer}"
   COMMAND "${PYTHON_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/prepare_styx_export.py"
     --lexer --source "${limbo_source_lexer}" --output "${limbo_lexer}"
   DEPENDS "${limbo_source_lexer}" "${limbo_token_directory}/y.tab.h" prepare_styx_export.py VERBATIM)
+set(limbo_typecheck "${CMAKE_CURRENT_BINARY_DIR}/prepared-typecheck.c")
+add_custom_command(OUTPUT "${limbo_typecheck}"
+  COMMAND "${PYTHON_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/prepare_table_check.py"
+    --source "${u}/limbo/typecheck.c" --output "${limbo_typecheck}"
+  DEPENDS "${u}/limbo/typecheck.c" "${CMAKE_CURRENT_SOURCE_DIR}/prepare_table_check.py"
+  VERBATIM)
+
 add_executable(limbo-bootstrap
   upstream/limbo/asm.c
   "${limbo_com}"
@@ -236,7 +243,7 @@ add_executable(limbo-bootstrap
   upstream/limbo/sbl.c
   upstream/limbo/native64.c
   upstream/limbo/stubs.c
-  upstream/limbo/typecheck.c
+  "${limbo_typecheck}"
   upstream/limbo/types.c
   "${limbo_parser}"
 )

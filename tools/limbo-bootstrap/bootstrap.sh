@@ -20,7 +20,7 @@ ar=${AR:-ar}
 read -r -a cppflags <<< "${CPPFLAGS:-}"
 read -r -a cflags <<< "${CFLAGS:-}"
 read -r -a ldflags <<< "${LDFLAGS:-}"
-includes=("-I$root/host/include" "-I$root/upstream/Linux/arm/include"
+includes=("-I$root/host" "-I$root/host/include" "-I$root/upstream/Linux/arm/include"
           "-I$root/upstream/include" "-I$root/upstream/libinterp" "-I$root/upstream/limbo")
 export TMPDIR="$output/tmp" TEMP="$output/tmp" TMP="$output/tmp"
 cp "$root/upstream/limbo/limbo.y" "$output/generated/limbo.y"
@@ -63,12 +63,16 @@ for group in lib9 bio support; do compile_archive "$group"; done
 # Use the same checked constant-pool adaptation as the CMake build.
 "${PYTHON:-python3}" "$root/prepare_ecom.py" --source "$root/upstream/limbo/ecom.c" \
     --output "$output/generated/ecom.c" --cells 4
+"${PYTHON:-python3}" "$root/prepare_table_check.py" --source "$root/upstream/limbo/typecheck.c" \
+    --output "$output/generated/typecheck.c"
 objects=()
 while IFS= read -r source; do
     case "$source" in ''|'#'*) continue ;; esac
     object="$output/objects/${source//\//_}.o"
     if [[ "$source" == upstream/limbo/ecom.c ]]; then
         compile_source "$output/generated/ecom.c" "$object"
+    elif [[ "$source" == upstream/limbo/typecheck.c ]]; then
+        compile_source "$output/generated/typecheck.c" "$object"
     else
         compile_source "$root/$source" "$object"
     fi

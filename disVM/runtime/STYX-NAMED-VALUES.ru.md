@@ -2,6 +2,8 @@
 
 [English](STYX-NAMED-VALUES.md) · [Объявления транспорта](../module/styxnamed.m) · [Объявления значений](../module/styxvalue.m) · [Протокол](../../lib/styxrpc/reference/named_channel.ru.md)
 
+[Доступ через table](STYX-NAMED-TABLE.ru.md) даёт члены общей ячейки через точку и квадратные скобки.
+
 Используйте [Cell.at](styx-named-api/at.ru.md) для создания аренды члена из Limbo. Тот же канал переносит такие аренды из ActionScript.
 
 Один канал в парном пространстве имён принимает сообщения разных типов.

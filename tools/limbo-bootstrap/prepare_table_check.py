@@ -1,0 +1,83 @@
+# Copyright (c) 2026 bhgv
+# EN: Install the hosted Styxnamed selector hooks in derived Limbo typechecking source.
+# RU: Подключить селекторы Styxnamed в производном исходнике проверки типов Limbo.
+import argparse
+from pathlib import Path
+
+
+# EN: Inject one Unicode text replacement at anchor. A changed upstream layout fails the build.
+# RU: Вставить одно текстовое изменение на месте anchor. Изменение upstream останавливает сборку.
+def replace_once(source, anchor, replacement):
+    if source.count(anchor) != 1:
+        raise ValueError("pinned Limbo typecheck anchor changed: " + anchor)
+    return source.replace(anchor, replacement, 1)
+
+
+# EN: Derive source with narrow hooks for checked selectors, assignments and casts.
+# RU: Получить производный исходник с точечными проверками селекторов, присваиваний и приведений.
+def prepare(source):
+    start = source.index("\nOk\necheck(Node")
+    before, expression = source[:start], source[start:]
+    changes = (
+        ("int max, nocheck;", "int max, nocheck, selectorleft;"),
+        (
+            "left = n->left;\n\tright = n->right;\n\n\tnocheck = 0;",
+            "left = n->left;\n\tright = n->right;\n"
+            "\tselectorleft = n->op == Oas && (left->op == Odot || left->op == Oindex);\n\n\tnocheck = 0;",
+        ),
+        (
+            "case Oas:\n\t\tt = right->ty;",
+            "case Oas:\n\t\tif(selectorleft && styxselector(left))\n"
+            "\t\t\treturn styxstore(n, left, right);\n"
+            "\t\tkidsok = styxassignread(&n->right, left->ty);\n"
+            "\t\tif(!kidsok.allok)\n\t\t\treturn kidsok;\n"
+            "\t\tright = n->right;\n\t\tt = right->ty;",
+        ),
+        (
+            "tt = left->ty;\n\t\tif(tcompat(t, tt, 0)){",
+            "tt = left->ty;\n\t\tif(styxtable(tt) && styxcast(t))\n"
+            "\t\t\treturn styxcall(n, left, styxcast(t), nil);\n\t\tif(tcompat(t, tt, 0)){",
+        ),
+        (
+            "if(id == nil){\n\t\t\tnerror(n, \"%V is not a member of %Q\", right, left);",
+            "if(id == nil && styxtable(left->ty) && !valistype(left)){\n"
+            "\t\t\tchar *name = right->decl->sym->name;\n"
+            "\t\t\tint length = strlen(name);\n"
+            "\t\t\tchar *bytes = allocmem(length + 1);\n"
+            "\t\t\tmemcpy(bytes, name, length + 1);\n"
+            "\t\t\tNode *key = mksconst(&right->src, enterstring(bytes, length));\n"
+            "\t\t\treturn styxcall(n, left, \"selectname\", key);\n\t\t}\n\t\t"
+            "if(id == nil){\n\t\t\tnerror(n, \"%V is not a member of %Q\", right, left);",
+        ),
+        (
+            "kidsok = echeck(right, 0, isglobal, n);\n\t\tif(t->kind != Tarray && t != tstring){",
+            "kidsok = echeck(right, 0, isglobal, n);\n\t\tif(styxtable(t)){\n"
+            "\t\t\tif(!kidsok.allok)\n\t\t\t\treturn kidsok;\n"
+            "\t\t\treturn styxcall(n, left, right->ty == tstring ? \"selectname\" : right->ty == tbig ? \"selectbig\" : \"selectindex\", right);\n"
+            "\t\t}\n\t\tif(t->kind != Tarray && t != tstring){",
+        ),
+    )
+    for anchor, replacement in changes:
+        # The two member-not-found branches are identical in the upstream source.
+        if anchor.startswith("if(id == nil){"):
+            dot = expression.index("\n\tcase Odot:\n")
+            mdot = expression.index("\n\tcase Omdot:\n", dot)
+            expression = (expression[:dot] + replace_once(expression[dot:mdot], anchor, replacement)
+                          + expression[mdot:])
+        else:
+            expression = replace_once(expression, anchor, replacement)
+    return before + '\n#include "styx_table_check.inc"\n' + expression
+
+
+# EN: Read pristine compiler source and write only a derived build artifact.
+# RU: Прочитать исходник компилятора и записать только производный файл сборки.
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    args.output.write_text(prepare(args.source.read_text()))
+
+
+if __name__ == "__main__":
+    main()

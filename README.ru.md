@@ -12,9 +12,9 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки: **0.1835**. [English](README.md).
+Версия разработки: **0.1836**. [English](README.md).
 
-[v0.1835](flashVM/doc/STYX_RPC_NAMED_PATH_REFS.ru.md) передаёт ссылки на вложенные члены между FlashVM и Limbo.
+[v0.1836](disVM/runtime/STYX-NAMED-TABLE.ru.md) даёт общим ячейкам индексируемое представление в Limbo.
 
 [v0.1829](flashVM/doc/AS_CHANNEL_OPTIONS.ru.md) объединяет операции каналов в `send()` и `recv()` с флагом `channel.NOWAIT`.
 

@@ -53,6 +53,8 @@ var closed = port.delete(); // Освободить участие в канал
 
 ## Обмен с Limbo
 
+[Индексируемое представление Limbo](../../disVM/runtime/STYX-NAMED-TABLE.ru.md) позволяет писать `cell.items[2]`.
+
 [Cell.at](../../disVM/runtime/styx-named-api/at.ru.md) выдаёт собственную
 аренду на путь относительно другой ячейки. Принимающая программа
 использует `getvalue()`, `setvalue()`, `payload()` и `close()`.

@@ -105,12 +105,12 @@ pathgraph(v: Styxvalue, frame: array of byte): ref DataGraph
 
 # EN: Resolve a node link at one step. Allow Object and undecorated Array nodes.
 # RU: Разрешить ссылку шага. Допустимы Object и Array без именованных полей.
-pathnode(graph: ref DataGraph, value: ref Value): ref Node
+pathnode(graph: ref DataGraph, value: ref Value, hybrid: int): ref Node
 {
     pick link := value {
     Link =>
         node := graph.nodes[link.index];
-        if (node.kind == Styxvalue->Objectkind || (node.kind == Styxvalue->Arraykind &&
+        if ((hybrid && node.kind == Styxvalue->Tablekind) || node.kind == Styxvalue->Objectkind || (node.kind == Styxvalue->Arraykind &&
             !len node.fields && node.length <= Maxarrayindex + big 1)) {
             return node;
         }
@@ -162,7 +162,14 @@ pathindex(name: string): big
 # RU: Выбрать собственный член node. Отсутствующий ключ даёт undefined.
 pathread(node: ref Node, name: string): ref Value
 {
-    index := pathindex(name);
+    return readslot(node, name, pathindex(name));
+}
+
+
+# EN: Read an already resolved numeric slot or string field in the current graph.
+# RU: Прочитать разрешённую числовую запись или строковое поле текущего графа.
+readslot(node: ref Node, name: string, index: big): ref Value
+{
     if (index >= big 0) {
         for (i := 0; i < len node.slots; ++i) {
             if (node.slots[i].key == index) {
@@ -189,9 +196,9 @@ pathowner(graph: ref DataGraph, keys: array of array of byte): ref Node
 {
     current := graph.root;
     for (i := 0; i+1 < len keys; ++i) {
-        current = pathread(pathnode(graph, current), pathname(keys[i]));
+        current = pathread(pathnode(graph, current, 0), pathname(keys[i]));
     }
-    return pathnode(graph, current);
+    return pathnode(graph, current, 0);
 }
 
 
@@ -260,11 +267,18 @@ pathvalue(v: Styxvalue, graph: ref DataGraph, frame: array of byte): ref Value
 # RU: Заменить либо добавить собственный член частного узла снимка.
 pathwrite(node: ref Node, name: string, value: ref Value)
 {
-    index := pathindex(name);
+    writeslot(node, name, pathindex(name), value);
+}
+
+
+# EN: Commit one local data mutation with the key domain chosen by the caller.
+# RU: Выполнить локальную правку в пространстве ключей, выбранном вызывающим.
+writeslot(node: ref Node, name: string, index: big, value: ref Value)
+{
     if (node.kind == Styxvalue->Arraykind && (index < big 0 || index > Maxarrayindex)) {
         raise "invalid named reference Array assignment";
     }
-    if (name == "__proto__" || name == "__constructor__") {
+    if (node.kind != Styxvalue->Tablekind && (name == "__proto__" || name == "__constructor__")) {
         raise "reserved named reference field";
     }
     if (index >= big 0) {

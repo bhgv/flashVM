@@ -9,7 +9,7 @@ Client: module { init: fn(); };
 sys: Sys; # Paired runtime filesystem and scheduler.
 named: Styxnamed; # Limbo binding to the common native registry.
 v: Styxvalue; # Codec for copied scalar fields.
-Port, Cell, Message, Field: import named;
+Port, Cell, Message, Field, Table: import named;
 Value, Node, DataGraph: import v;
 
 
@@ -93,6 +93,7 @@ init()
     memberexchange(port);
     nestedmemberexchange(port);
     pathrefexchange(port);
+    checktableview();
     port.close();
     for (i := 0; i < 100; ++i) {
         (exists, meta) = sys->stat("/jobs");
@@ -469,3 +470,4 @@ mixedexchange(port: ref Port)
 include "named_members.b";
 include "named_nested_members.b";
 include "named_path_refs.b";
+include "named_table_view.b";

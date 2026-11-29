@@ -1,0 +1,248 @@
+# Copyright (c) 2026 bhgv
+# EN: Provide indexed live views over portable Array, Object and hybrid table data.
+# RU: Дать живые индексируемые представления переносимых Array, Object и гибридных таблиц.
+
+Indexkey, Namekey, Legacykey: con iota; # Key domains, preserving the legacy wire interpretation.
+Minint: con real -2147483648; # Exact minimum for the scalar int cast.
+Maxint: con real 2147483647; # Exact maximum for the scalar int cast.
+
+
+# EN/RU: See styxnamed.m. / См. styxnamed.m.
+Cell.view(cell: self ref Cell): ref Table
+{
+    frame := cell.payload();
+    parts := refkeys(frame);
+    keys := array[len parts] of ref Tablekey;
+    for (i := 0; i < len parts; ++i) {
+        keys[i] = ref Tablekey(Legacykey, pathname(parts[i]), big -1);
+    }
+    return ref Table(adopt(frame), keys);
+}
+
+
+# EN: Extend a borrowed table path by one immutable key, retaining the same Cell.
+# RU: Добавить неизменяемый ключ к заимствованному пути, удерживая ту же Cell.
+extend(table: ref Table, key: ref Tablekey): ref Table
+{
+    count := len table.keys;
+    if (count >= Pathkeys) {
+        raise "Styxnamed Table path is too deep";
+    }
+    keys := array[count+1] of ref Tablekey;
+    keys[0:] = table.keys;
+    keys[count] = key;
+    return ref Table(table.cell, keys);
+}
+
+
+# EN/RU: See styxnamed.m. / См. styxnamed.m.
+Table.selectname(table: self ref Table, name: string): ref Table
+{
+    return extend(table, ref Tablekey(Namekey, name, big -1));
+}
+
+
+# EN/RU: See styxnamed.m. / См. styxnamed.m.
+Table.selectindex(table: self ref Table, index: int): ref Table
+{
+    return table.selectbig(big index);
+}
+
+
+# EN/RU: See styxnamed.m. / См. styxnamed.m.
+Table.selectbig(table: self ref Table, index: big): ref Table
+{
+    if (index < big 0 || index > Maxindex) {
+        raise "Styxnamed Table index is out of range";
+    }
+    return extend(table, ref Tablekey(Indexkey, nil, index));
+}
+
+
+# EN: Resolve key's domain on node. Hybrid string keys keep their identity.
+# RU: Разрешить пространство key для node. Строки гибридной таблицы сохраняются.
+tableindex(node: ref Node, key: ref Tablekey): big
+{
+    if (key.kind == Indexkey) {
+        return key.index;
+    }
+    if (key.kind == Legacykey || node.kind != Styxvalue->Tablekind) {
+        return pathindex(key.name);
+    }
+    return big -1;
+}
+
+
+# EN: Resolve the first count keys against graph's owned data nodes.
+# RU: Разрешить первые count ключей по узлам собственных данных graph.
+tablewalk(graph: ref DataGraph, keys: array of ref Tablekey, count: int): ref Value
+{
+    selected := graph.root;
+    for (i := 0; i < count; ++i) {
+        node := pathnode(graph, selected, 1);
+        key := keys[i];
+        selected = readslot(node, key.name, tableindex(node, key));
+    }
+    return selected;
+}
+
+
+# EN/RU: See styxnamed.m. / См. styxnamed.m.
+Table.value(table: self ref Table): ref Value
+{
+    v := codec();
+    submit(table.cell.fd, Getcell, nil);
+    frame := readframe(table.cell.fd, Maxframe);
+    if (!len table.keys) {
+        return v->decode(frame);
+    }
+    graph := pathgraph(v, frame);
+    selected := tablewalk(graph, table.keys, len table.keys);
+    pick link := selected {
+    Link =>
+        return v->build(ref DataGraph(selected, graph.nodes));
+    }
+    return selected;
+}
+
+
+# EN: Commit a table edit after sampling its root. source, if present, borrows
+# a path on the same lease and can make another edge to an existing node.
+# RU: Записать правку после чтения корня. При наличии source заимствует путь
+# той же аренды и может добавить ребро к существующему узлу.
+writetable(table: ref Table, value: ref Value, source: ref Table)
+{
+    v := codec();
+    encoded: array of byte;
+    if (source == nil) {
+        encoded = v->encode(value);
+    }
+    count := len table.keys;
+    if (!count && source == nil) {
+        submit(table.cell.fd, Setcell, encoded);
+        return;
+    }
+    for (attempt := 0; attempt < Pathattempts; ++attempt) {
+        (revision, root) := sampleroot(table.cell);
+        graph := pathgraph(v, root);
+        next: ref Value;
+        if (source == nil) {
+            next = pathvalue(v, graph, encoded);
+        } else {
+            next = tablewalk(graph, source.keys, len source.keys);
+        }
+        if (!count) {
+            graph.root = next;
+        } else {
+            node := pathnode(graph, tablewalk(graph, table.keys, count-1), 1);
+            key := table.keys[count-1];
+            writeslot(node, key.name, tableindex(node, key), next);
+        }
+        if (commitroot(table.cell, revision, v->encode(v->build(graph)))) {
+            return;
+        }
+    }
+    raise "Styxnamed Table assignment conflicted repeatedly";
+}
+
+
+# EN/RU: See styxnamed.m. / См. styxnamed.m.
+Table.putvalue(table: self ref Table, value: ref Value)
+{
+    writetable(table, value, nil);
+}
+
+
+# EN/RU: See styxnamed.m. / См. styxnamed.m.
+Table.asint(table: self ref Table): int
+{
+    number := table.asreal();
+    if (!(number >= Minint && number <= Maxint) || real int number != number) {
+        raise "Styxnamed Table value is not an exact int";
+    }
+    return int number;
+}
+
+
+# EN/RU: See styxnamed.m. / См. styxnamed.m.
+Table.asreal(table: self ref Table): real
+{
+    pick item := table.value() {
+    Numeric =>
+        return item.value;
+    }
+    raise "Styxnamed Table value is not a Number";
+}
+
+
+# EN/RU: See styxnamed.m. / См. styxnamed.m.
+Table.asstring(table: self ref Table): string
+{
+    pick item := table.value() {
+    Textual =>
+        return pathname(item.bytes);
+    }
+    raise "Styxnamed Table value is not a string";
+}
+
+
+# EN/RU: See styxnamed.m. / См. styxnamed.m.
+Table.putint(table: self ref Table, value: int): int
+{
+    table.putreal(real value);
+    return value;
+}
+
+
+# EN/RU: See styxnamed.m. / См. styxnamed.m.
+Table.putreal(table: self ref Table, value: real): real
+{
+    table.putvalue(ref Value.Numeric(value));
+    return value;
+}
+
+
+# EN/RU: See styxnamed.m. / См. styxnamed.m.
+Table.putstring(table: self ref Table, value: string): string
+{
+    table.putvalue(codec()->text(value));
+    return value;
+}
+
+
+# EN: Compare the issuing token of two live Cell leases on the paired mount.
+# RU: Сравнить жетон двух живых аренд Cell в парном подключении.
+sametablecell(left, right: ref Cell): int
+{
+    if (left.fd == nil || right.fd == nil) {
+        return 0;
+    }
+    for (i := 1; i <= Token; ++i) {
+        if (left.frame[i] != right.frame[i]) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+
+# EN/RU: See styxnamed.m. / См. styxnamed.m.
+Table.puttable(table: self ref Table, value: ref Table): ref Table
+{
+    if (value == nil) {
+        raise "missing Styxnamed Table assignment source";
+    }
+    if (sametablecell(table.cell, value.cell)) {
+        writetable(table, nil, value);
+    } else {
+        table.putvalue(value.value());
+    }
+    return value;
+}
+
+
+# EN/RU: See styxnamed.m. / См. styxnamed.m.
+Table.close(table: self ref Table)
+{
+    table.cell.close();
+}

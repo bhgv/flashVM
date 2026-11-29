@@ -19,10 +19,15 @@ pathrefexchange(port: ref Port)
     descriptor := port.recv(); # Attach before the next operation releases the transfer pin.
     chosen := named->adopt(descriptor);
     checkmixednumber(chosen.getvalue(), real 22);
-    chosen.setvalue(v->text("from Limbo"));
+    cell := root.view();
+    if (int cell["items"][1] != 22) {
+        raise "indexed view did not read the FlashVM path";
+    }
+    cell.items[1] = "from Limbo";
     prefix := root.at(array[] of {"items"});
     growth := prefix.at(array[] of {"8"}); # The selected hole can be read or later created.
     prefix.close(); # Growth has its own lease and full path.
+    root.close(); # The indexed view owns a separate lease.
     items := array[2] of ref Field;
     items[0] = ref Field.Shared(chosen);
     items[1] = ref Field.Shared(growth);
@@ -54,7 +59,10 @@ pathrefexchange(port: ref Port)
     slotnumber(readback, big 0, real 41);
     chosen.close();
     growth.close();
-    root.close();
+    if (int cell.items[1][0] != 41) {
+        raise "saved Limbo view did not observe the FlashVM write";
+    }
+    cell.close();
 }
 
 

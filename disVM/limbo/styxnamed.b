@@ -468,3 +468,4 @@ Port.sendvalue(port: self ref Port, message: ref Message)
 
 include "styxnamed_cell_value.b";
 include "styxnamed_cell_path.b";
+include "styxnamed_table.b";

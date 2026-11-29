@@ -1,6 +1,6 @@
 # Cell.at
 
-[Русский](at.ru.md) · [Declaration](../../module/styxnamed.m#L96) · [Implementation](../../limbo/styxnamed_cell_path.b#L49)
+[Русский](at.ru.md) · [Declaration](../../module/styxnamed.m#L161) · [Implementation](../../limbo/styxnamed_cell_path.b#L49)
 
 Open an independent live path lease relative to this cell.
 

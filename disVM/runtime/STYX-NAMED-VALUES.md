@@ -2,6 +2,8 @@
 
 [Русский](STYX-NAMED-VALUES.ru.md) · [Transport declarations](../module/styxnamed.m) · [Value declarations](../module/styxvalue.m) · [Wire protocol](../../lib/styxrpc/reference/named_channel.md)
 
+[Table access](STYX-NAMED-TABLE.md) exposes shared members through dotted and indexed selectors.
+
 Use [Cell.at](styx-named-api/at.md) to create a projected cell lease from Limbo. The same named channel carries projected leases from ActionScript.
 
 A channel in the paired namespace carries different types in successive

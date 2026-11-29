@@ -52,6 +52,8 @@ session. A path descriptor carries the authority of the root cell.
 
 ## Exchange with Limbo
 
+The [indexed Limbo view](../../disVM/runtime/STYX-NAMED-TABLE.md) supports `cell.items[2]`.
+
 [Cell.at](../../disVM/runtime/styx-named-api/at.md) opens an independent
 lease for a path relative to another cell. Use `getvalue()`, `setvalue()`,
 `payload()` and `close()`.
