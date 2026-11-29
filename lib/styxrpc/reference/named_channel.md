@@ -55,7 +55,7 @@ Use [cancellable enrollment](named_open_until.md) to stop during service setup o
 
 Tag `10` is followed by one byte containing the field count from 1 to 64.
 Each field has a four-byte big-endian length including its own tag, followed
-by an ordinary scalar, FVMG snapshot or tag `8` with one 24-byte cell token.
+by an ordinary scalar, FVMG snapshot or [tag `8` with a cell token and optional path](named_cell.md).
 The complete message fits in 65,536 bytes. Nested vectors and other
 descriptor tags are refused. Invalid lengths, trailing bytes and stale
 tokens reject the whole send.

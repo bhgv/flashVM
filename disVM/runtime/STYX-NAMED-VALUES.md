@@ -2,6 +2,8 @@
 
 [Русский](STYX-NAMED-VALUES.ru.md) · [Transport declarations](../module/styxnamed.m) · [Value declarations](../module/styxvalue.m) · [Wire protocol](../../lib/styxrpc/reference/named_channel.md)
 
+Use [Cell.at](styx-named-api/at.md) to create a projected cell lease from Limbo. The same named channel carries projected leases from ActionScript.
+
 A channel in the paired namespace carries different types in successive
 messages. In an application, include `sys.m` and `styxnamed.m`. The latter
 includes the value and module-reference definitions. Load `styxnamed.dis`, call its `init()`, then

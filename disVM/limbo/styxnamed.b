@@ -7,7 +7,7 @@ include "styxnamed.m";
 
 sys: Sys; # Owned module initialized before use.
 values: Styxvalue; # Typed codec, optional for callers of the raw interface.
-Value: import values;
+Value, DataGraph, Node, Slot: import values;
 Open, Read, Write, Newcell, Attachcell, Getcell, Setcell, Samplecell, Commitcell: con iota+1; # Request opcodes.
 Header: con 5; # Request header, bytes.
 Reply: con 4; # Reply length prefix, bytes.
@@ -171,13 +171,11 @@ Port.close(port: self ref Port)
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
 adopt(frame: array of byte): ref Cell
 {
-    if (len frame != Token+1 || int frame[0] != Cellref) {
-        raise "invalid named cell descriptor";
-    }
+    refkeys(frame);
     fd := control();
     copy := array[len frame] of byte;
     copy[0:] = frame;
-    submit(fd, Attachcell, copy[1:]);
+    submit(fd, Attachcell, copy[1:Token+1]);
     return ref Cell(fd, copy);
 }
 
@@ -205,14 +203,22 @@ share(value: array of byte): ref Cell
 Cell.get(cell: self ref Cell): array of byte
 {
     submit(cell.fd, Getcell, nil);
-    return readframe(cell.fd, Maxframe);
+    frame := readframe(cell.fd, Maxframe);
+    if (len cell.frame > Token+1) {
+        return getpath(cell.frame, frame);
+    }
+    return frame;
 }
 
 
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
 Cell.set(cell: self ref Cell, value: array of byte)
 {
-    submit(cell.fd, Setcell, value);
+    if (len cell.frame > Token+1) {
+        setpath(cell, value);
+    } else {
+        submit(cell.fd, Setcell, value);
+    }
 }
 
 
@@ -332,6 +338,9 @@ encodeone(message: ref Message): array of byte
 # RU: Проверить тег поля до открытия аренд или записи вектора.
 checkfield(frame: array of byte)
 {
+    if (len frame && int frame[0] == Cellref) {
+        refkeys(frame);
+    }
     if (!len frame || int frame[0] < Snapshot || int frame[0] > Cellref || int frame[0] == Intref) {
         raise "invalid named vector field";
     }
@@ -458,3 +467,4 @@ Port.sendvalue(port: self ref Port, message: ref Message)
 
 
 include "styxnamed_cell_value.b";
+include "styxnamed_cell_path.b";

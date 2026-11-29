@@ -6,6 +6,7 @@
 #include "session_named_member_data.hpp"
 #include "../capi/variable_refs.hpp"
 #include "../core/object_root_scope.hpp"
+#include "../core/property_key.hpp"
 #include "../core/value_vector_root_scope.hpp"
 #include "flashvm/metamethod.h"
 #include "flashvm/worker.h"
@@ -19,7 +20,6 @@ extern "C"
 #include "wire_wait.h"
 }
 
-#define FVM_NAMED_MEMBER_DEPTH 32U /* Maximum key count in one projected container path. */
 #define FVM_NAMED_EDIT_ATTEMPTS 8U /* Maximum compare-and-commit attempts for one assignment. */
 
 namespace
@@ -69,7 +69,7 @@ const MemberView *member_view(const FVM_Value &value)
  * На каждом шаге out заменяется только в текущем снимке. */
 FVM_Result project(FVM_Context *context, const MemberView &view, FVM_Value *out)
 {
-    const MemberView *path[FVM_NAMED_MEMBER_DEPTH];
+    const MemberView *path[STYXRPC_CELL_PATH_KEYS];
     unsigned count = 0;
     for (const MemberView *node = &view; node->parent; node = node->parent)
     {
@@ -250,7 +250,7 @@ FVM_Result create_view(FVM_Context *context, FVM_NamedCell &cell, FVM_Object *pa
     const fvm_detail::string &key, FVM_Value *out)
 {
     const MemberView *prior = parent ? static_cast<const MemberView *>(parent->resource) : NULL;
-    if (prior && prior->depth == FVM_NAMED_MEMBER_DEPTH)
+    if (prior && prior->depth == STYXRPC_CELL_PATH_KEYS)
     {
         return fvm_styxrpc_managed_fail(context, "shared member path is too deep");
     }
@@ -391,4 +391,82 @@ FVM_Result fvm_named_member_select(FVM_Context *context, const FVM_Value &value,
 {
     const MemberView *view = member_view(value);
     return view ? project(context, *view, out) : FVM_INVALID_ARGUMENT;
+}
+
+
+/* [ASINC] [GC:] EN/RU: See session_named_members.hpp. / См. session_named_members.hpp. */
+FVM_Result fvm_named_member_ref_bind(FVM_Context *context, FVM_NamedCell &cell,
+    const StyxRpcNamedField *keys, size_t count, FVM_Value *out)
+{
+    if (!keys || !count || count > STYXRPC_CELL_PATH_KEYS)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_Value parent;
+    FVM_Result status = root_view(context, cell, &parent);
+    for (size_t i = 0; status == FVM_OK && i + 1 < count; ++i)
+    {
+        FVM_ObjectRootScope keep(context, parent.object);
+        fvm_detail::string key;
+        status = fvm_property_key(reinterpret_cast<const char *>(keys[i].bytes), keys[i].size, key);
+        if (status == FVM_OK)
+        {
+            status = create_view(context, cell, parent.object, key, &parent);
+        }
+    }
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    FVM_ObjectRootScope keep(context, parent.object);
+    const StyxRpcNamedField &last = keys[count - 1];
+    FVM_Value args[2];
+    args[0] = parent;
+    status = fvm_value_string_bytes(args + 1, reinterpret_cast<const char *>(last.bytes), last.size);
+    return status == FVM_OK ? fvm_capture_variable_ref(context, NULL, 2, args, out, NULL) : status;
+}
+
+
+/* [GC:] EN/RU: See session_named_members.hpp. / См. session_named_members.hpp. */
+FVM_Result fvm_named_member_ref_frame(FVM_Context *context, const FVM_NamedRoute &route,
+    FVM_Object *owner, const fvm_detail::string &key, unsigned char **frame, size_t *size)
+{
+    if (owner->resource_kind != FVM_RESOURCE_STYXRPC_CELL_VIEW)
+    {
+        return FVM_NOT_FOUND;
+    }
+    const MemberView *view = static_cast<const MemberView *>(owner->resource);
+    if (view->depth >= STYXRPC_CELL_PATH_KEYS || view->cell.route.client != route.client)
+    {
+        return fvm_styxrpc_managed_fail(context, "shared reference path too deep or on another session");
+    }
+    StyxRpcNamedField keys[STYXRPC_CELL_PATH_KEYS];
+    keys[view->depth].bytes = reinterpret_cast<const unsigned char *>(key.data());
+    keys[view->depth].size = key.size();
+    for (const MemberView *node = view; node->parent; node = node->parent)
+    {
+        keys[node->depth - 1].bytes = reinterpret_cast<const unsigned char *>(node->key.data());
+        keys[node->depth - 1].size = node->key.size();
+    }
+    size_t total = 2 + STYXRPC_CELL_TOKEN;
+    for (unsigned i = 0; i <= view->depth; ++i)
+    {
+        if (STYXRPC_NAMED_MAX - total < 2 || keys[i].size > STYXRPC_NAMED_MAX - total - 2)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        total += 2 + keys[i].size;
+    }
+    unsigned char *bytes = static_cast<unsigned char *>(malloc(total));
+    if (!bytes)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    if (!styxrpc_named_cell_ref_write(view->cell.token, keys, view->depth + 1, bytes, total, size))
+    {
+        free(bytes);
+        return FVM_INVALID_ARGUMENT;
+    }
+    *frame = bytes;
+    return FVM_OK;
 }

@@ -82,12 +82,109 @@ int styxrpc_cell_value(const void *frame, size_t size)
         graph_word(bytes + CELL_GRAPH_CRC_OFFSET) == graph_crc(bytes + CELL_GRAPH_HEADER, size - CELL_GRAPH_HEADER);
 }
 
+/* EN/RU: See named_cell.h. / См. named_cell.h. */
+int styxrpc_named_cell_ref_read(const void *frame, size_t size,
+    StyxRpcNamedField *keys, size_t capacity, size_t *count)
+{
+    const unsigned char *bytes = frame;
+    size_t at = 1 + STYXRPC_CELL_TOKEN;
+    if (!bytes || size < at || size > STYXRPC_NAMED_MAX || !count || bytes[0] != STYXRPC_NAMED_CELL_REF)
+    {
+        return 0;
+    }
+    if (size == at)
+    {
+        *count = 0;
+        return 1;
+    }
+    size_t used = bytes[at++];
+    if (!used || used > STYXRPC_CELL_PATH_KEYS || (keys && used > capacity))
+    {
+        return 0;
+    }
+    StyxRpcNamedField staged[STYXRPC_CELL_PATH_KEYS];
+    for (size_t i = 0; i < used; ++i)
+    {
+        if (size - at < 2)
+        {
+            return 0;
+        }
+        size_t length = ((size_t)bytes[at] << 8) | bytes[at + 1];
+        at += 2;
+        if (length > size - at)
+        {
+            return 0;
+        }
+        staged[i] = (StyxRpcNamedField){bytes + at, length};
+        at += length;
+    }
+    if (at != size)
+    {
+        return 0;
+    }
+    if (keys)
+    {
+        memcpy(keys, staged, used * sizeof(*keys));
+    }
+    *count = used;
+    return 1;
+}
+
+
+/* EN/RU: See named_cell.h. / См. named_cell.h. */
+int styxrpc_named_cell_ref_write(const void *token, const StyxRpcNamedField *keys,
+    size_t count, void *frame, size_t capacity, size_t *size)
+{
+    if (!token || (count && !keys) || count > STYXRPC_CELL_PATH_KEYS || !frame || !size)
+    {
+        return 0;
+    }
+    size_t total = 1 + STYXRPC_CELL_TOKEN + (count != 0);
+    for (size_t i = 0; i < count; ++i)
+    {
+        size_t length = keys[i].size;
+        if ((length && !keys[i].bytes) || length > STYXRPC_CELL_PATH_KEY_MAX ||
+            STYXRPC_NAMED_MAX - total < 2 || length > STYXRPC_NAMED_MAX - total - 2)
+        {
+            return 0;
+        }
+        total += 2 + length;
+    }
+    if (total > capacity)
+    {
+        return 0;
+    }
+    unsigned char *bytes = frame;
+    bytes[0] = STYXRPC_NAMED_CELL_REF;
+    memcpy(bytes + 1, token, STYXRPC_CELL_TOKEN);
+    if (count)
+    {
+        bytes[1 + STYXRPC_CELL_TOKEN] = (unsigned char)count;
+    }
+    size_t at = 2 + STYXRPC_CELL_TOKEN;
+    for (size_t i = 0; i < count; ++i)
+    {
+        size_t length = keys[i].size;
+        bytes[at++] = (unsigned char)(length >> 8);
+        bytes[at++] = (unsigned char)length;
+        if (length)
+        {
+            memcpy(bytes + at, keys[i].bytes, length);
+        }
+        at += length;
+    }
+    *size = total;
+    return 1;
+}
+
+
 /* EN: Accept one complete scalar, snapshot, or cell descriptor as a vector field.
  * RU: Проверить скаляр, снимок или дескриптор ячейки как поле вектора. */
 static int vector_field(const unsigned char *bytes, size_t size)
 {
+    size_t count;
     return bytes && size && (bytes[0] == STYXRPC_NAMED_CELL_REF ?
-        size == 1 + STYXRPC_CELL_TOKEN : styxrpc_cell_value(bytes, size));
+        styxrpc_named_cell_ref_read(bytes, size, NULL, 0, &count) : styxrpc_cell_value(bytes, size));
 }
 
 

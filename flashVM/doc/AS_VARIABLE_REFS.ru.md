@@ -2,6 +2,8 @@
 
 [English](AS_VARIABLE_REFS.md) · [Компилятор AS2](../../compiler/as2/view/README.ru.md) · [Исполняемая проверка](../tests/styxrpc/peer-ref.as)
 
+[Ссылка по именованному каналу может нести вложенный путь](STYX_RPC_NAMED_PATH_REFS.ru.md) общей ячейки.
+
 В профиле представления AS2 оператор `ref counter` берёт ссылку на
 существующую переменную корневого фильма. `ref model.count` запоминает
 вычисленный объект `model` и имя собственного свойства. `ref rows[index]`

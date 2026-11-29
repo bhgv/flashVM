@@ -22,6 +22,8 @@ I/O raises an exception. A disconnect after submission can leave the
 outcome uncertain. Inspect the cell before retrying. Serialize calls that
 share one `Cell` fid.
 
+This operation requires a root lease. Use getvalue and setvalue on a projected lease. [Cell.at](at.md)
+
 ```limbo
 (revision, frame) := cell.sample(); # Keep the revision used for the update.
 flag := values->encode(ref Value.Logical(1)); # Construct the complete replacement.

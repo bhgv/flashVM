@@ -1,6 +1,6 @@
 # styxrpc_cell_sample_until
 
-[Русский](cell_sample_until.ru.md) · [Declaration](../include/styxrpc/named_cell.h#L103) · [Implementation](../src/named_channel_client.c#L406)
+[Русский](cell_sample_until.ru.md) · [Declaration](../include/styxrpc/named_cell.h#L123) · [Implementation](../src/named_channel_client.c#L406)
 
 Read a cell's current revision and complete value as one observation.
 

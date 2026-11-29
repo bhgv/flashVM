@@ -9,6 +9,7 @@
 #include "session_module_refs.hpp"
 #include "flashvm/serialization.h"
 #include "../capi/variable_refs.hpp"
+#include "../core/runtime.hpp"
 #include "styxrpc/named_channel.h"
 #include <stdlib.h>
 #include <string.h>
@@ -85,6 +86,12 @@ FVM_Result fvm_named_encode(FVM_Context *context, const FVM_NamedRoute &route,
     unsigned char wire[STYXRPC_NAMED_NUMBER_BYTES];
     if (fvm_is_variable_ref(value))
     {
+        FVM_Result path = fvm_named_member_ref_frame(context, route,
+            value->object->resource_result.object, value->object->resource_path, bytes, size);
+        if (path != FVM_NOT_FOUND)
+        {
+            return path;
+        }
         unsigned char descriptor[STYXRPC_INT_REF_SIZE];
         if (fvm_styxrpc_encode_int_ref(route.vfs, value, descriptor, sizeof(descriptor)))
         {
@@ -162,7 +169,7 @@ FVM_Result fvm_named_decode(FVM_Context *context, const FVM_NamedRoute &route,
     case STYXRPC_NAMED_VECTOR:
         return fvm_named_decode_vector(context, route, bytes, size + 1, out);
     case STYXRPC_NAMED_CELL_REF:
-        return fvm_named_ref_bind(context, route, payload, size, out);
+        return fvm_named_ref_bind(context, route, bytes, size + 1, out);
     case STYXRPC_NAMED_INT_REF:
         return route.client == route.vfs->client ?
             fvm_styxrpc_decode_int_ref(context, route.vfs, payload, size, out) : FVM_INVALID_ARGUMENT;

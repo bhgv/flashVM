@@ -182,6 +182,50 @@ static int check_vector(StyxRpcNamedRegistry *registry, int invalid)
 }
 
 
+/* EN: Round trip a projected descriptor and check that a transfer retains
+ * the root even after its issuer and sender retire. Reject a truncated path.
+ * RU: Проверить дескриптор члена и удержание корня после закрытия владельца
+ * и отправителя. Усечённый путь отвергается. */
+static int check_path(StyxRpcNamedRegistry *registry)
+{
+    const char channel[] = "/path";
+    const unsigned char initial[] = {STYXRPC_NAMED_BOOLEAN, 1};
+    const unsigned char name[] = {'a', 0, 'b'};
+    const StyxRpcNamedField keys[] = {{name, sizeof(name)}, {(const unsigned char *)"8", 1}};
+    unsigned char token[STYXRPC_CELL_TOKEN];
+    unsigned char frame[64], echo[sizeof(frame)];
+    size_t size = 0, count = 0;
+    StyxRpcNamedField decoded[2];
+    StyxRpcNamedEndpoint *source = styxrpc_named_endpoint(registry);
+    StyxRpcNamedEndpoint *writer = styxrpc_named_endpoint(registry);
+    StyxRpcNamedEndpoint *reader = styxrpc_named_endpoint(registry);
+    StyxRpcNamedEndpoint *invalid = styxrpc_named_endpoint(registry);
+    StyxRpcNamedEndpoint *lease = styxrpc_named_endpoint(registry);
+    int ok = request(source, STYXRPC_CELL_NEW, initial, sizeof(initial)) &&
+        response(source, token, sizeof(token)) &&
+        styxrpc_named_cell_ref_write(token, keys, 2, frame, sizeof(frame), &size) &&
+        !styxrpc_named_cell_ref_read(frame, size - 1, decoded, 2, &count) && !count &&
+        styxrpc_named_cell_ref_read(frame, size, decoded, 2, &count) && count == 2 &&
+        decoded[0].size == sizeof(name) && !memcmp(decoded[0].bytes, name, sizeof(name)) &&
+        request(writer, STYXRPC_NAMED_OPEN, channel, sizeof(channel) - 1) &&
+        request(reader, STYXRPC_NAMED_OPEN, channel, sizeof(channel) - 1) &&
+        request(invalid, STYXRPC_NAMED_OPEN, channel, sizeof(channel) - 1) &&
+        !request(invalid, STYXRPC_NAMED_WRITE, frame, size - 1) &&
+        request(writer, STYXRPC_NAMED_WRITE, frame, size);
+    styxrpc_named_retire(invalid);
+    styxrpc_named_retire(source);
+    ok = ok && request(reader, STYXRPC_NAMED_READ, NULL, 0) && response(writer, NULL, 0) &&
+        response(reader, echo, size) && !memcmp(frame, echo, size);
+    styxrpc_named_retire(writer);
+    ok = ok && request(lease, STYXRPC_CELL_ATTACH, echo + 1, STYXRPC_CELL_TOKEN);
+    styxrpc_named_retire(reader);
+    ok = ok && request(lease, STYXRPC_CELL_GET, NULL, 0) &&
+        response(lease, echo, sizeof(initial)) && !memcmp(echo, initial, sizeof(initial));
+    styxrpc_named_retire(lease);
+    return ok;
+}
+
+
 /* EN: Interleave two leases to prove coherent revisions and conflict replies.
  * RU: Чередовать две аренды для проверки согласованных ревизий и ответа о конфликте. */
 static int check_revision(StyxRpcNamedRegistry *registry)
@@ -224,7 +268,7 @@ int main(void)
 {
     StyxRpcNamedRegistry *registry = styxrpc_named_registry(NULL, NULL, NULL, NULL);
     int ok = styxrpc_named_cells_enable(registry, entropy, NULL) && check(registry) && check_graph(registry) &&
-        check_vector(registry, 0) && check_vector(registry, 1) && check_revision(registry);
+        check_vector(registry, 0) && check_vector(registry, 1) && check_revision(registry) && check_path(registry);
     styxrpc_named_destroy(registry);
     if (!ok)
     {

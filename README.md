@@ -8,9 +8,9 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version: **0.1834**. [Русская версия](README.ru.md).
+Development version: **0.1835**. [Русская версия](README.ru.md).
 
-[v0.1834](flashVM/doc/STYX_RPC_NAMED_PATHS.md) adds live access to nested Array and Object members.
+[v0.1835](flashVM/doc/STYX_RPC_NAMED_PATH_REFS.md) passes nested member references between FlashVM and Limbo.
 
 [v0.1829](flashVM/doc/AS_CHANNEL_OPTIONS.md) uses `send()` and `recv()` with the optional `channel.NOWAIT` flag.
 

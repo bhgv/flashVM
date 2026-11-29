@@ -2,7 +2,7 @@
 # EN: Upload a project-compiled fixture through the paired player's control files.
 # RU: Загрузить собранный средствами проекта SWF через управляющие файлы плеера.
 
-MaxPairedSwf: con big 131072; # Bound the staged upload while allowing the typed example.
+MaxPairedSwf: con big 262144; # Bound the jointly linked paired fixtures.
 
 
 # EN: Upload the compiled SWF to the paired player's control endpoint and start it.

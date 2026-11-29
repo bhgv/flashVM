@@ -1,6 +1,6 @@
 # styxrpc_named_vector_write
 
-[English](named_vector_write.md) · [Объявление](../include/styxrpc/named_channel.h#L61) · [Код](../src/named_cell_wire.c#L134)
+[English](named_vector_write.md) · [Объявление](../include/styxrpc/named_channel.h#L61) · [Код](../src/named_cell_wire.c#L231)
 
 ```c
 #include <styxrpc/named_channel.h>

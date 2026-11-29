@@ -16,11 +16,31 @@
 #define STYXRPC_CELL_COMMIT 9U /* Try to replace a value at the expected revision. */
 #define STYXRPC_CELL_REVISION 8U /* Opaque big-endian UInt64 revision, never zero. */
 #define STYXRPC_CELL_VERSIONED_MAX (STYXRPC_NAMED_MAX + STYXRPC_CELL_REVISION) /* Revision and full frame. */
-#define STYXRPC_NAMED_CELL_REF 8U /* Channel value tag followed by one cell token. */
+#define STYXRPC_NAMED_CELL_REF 8U /* Cell token with an optional counted member path. */
+#define STYXRPC_CELL_PATH_KEYS 32U /* Maximum path component count. */
+#define STYXRPC_CELL_PATH_KEY_MAX 65535U /* UInt16 length limit for one counted key. */
 
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+/* EN: Validate a full tag-8 descriptor and publish borrowed key spans and count.
+ * If keys is NULL, only count is published and capacity is ignored. Failed
+ * validation preserves all outputs. The token begins at byte 1.
+ * RU: Проверить полный дескриптор тега 8 и выдать заимствованные ключи и число.
+ * При keys == NULL выдать только число, capacity не используется. При ошибке
+ * выходы не меняются. Жетон начинается с байта 1. */
+int styxrpc_named_cell_ref_read(const void *frame, size_t size,
+    StyxRpcNamedField *keys, size_t capacity, size_t *count);
+
+
+/* EN: Write the borrowed token and count key spans to a separate frame buffer.
+ * Count zero writes a root descriptor. Failure preserves frame and size.
+ * RU: Записать заимствованный жетон и count ключей в отдельный буфер.
+ * Нулевой count выбирает корневой дескриптор. При ошибке выходы сохраняются. */
+int styxrpc_named_cell_ref_write(const void *token, const StyxRpcNamedField *keys,
+    size_t count, void *frame, size_t capacity, size_t *size);
+
 
 /* EN: Check one counted tagged scalar frame for the shared-cell profile.
  * RU: Проверить скалярный кадр с тегом и длиной для общей ячейки. */

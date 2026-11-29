@@ -1,6 +1,6 @@
 # styxrpc_cell_write_until
 
-[Русский](cell_write_until.ru.md) · [Declaration](../include/styxrpc/named_cell.h#L94) · [Implementation](../src/named_channel_client.c#L385)
+[Русский](cell_write_until.ru.md) · [Declaration](../include/styxrpc/named_cell.h#L114) · [Implementation](../src/named_channel_client.c#L385)
 
 Replace a cell frame by token through a cancellable temporary fid.
 

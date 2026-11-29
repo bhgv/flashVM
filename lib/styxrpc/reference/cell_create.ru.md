@@ -1,6 +1,6 @@
 # styxrpc_cell_create
 
-[English](cell_create.md) · [Объявление](../include/styxrpc/named_cell.h#L50) · [Реализация](../src/named_channel_client.c#L293)
+[English](cell_create.md) · [Объявление](../include/styxrpc/named_cell.h#L70) · [Реализация](../src/named_channel_client.c#L293)
 
 Создаёт ячейку, выдаёт первую аренду и жетон для передачи.
 

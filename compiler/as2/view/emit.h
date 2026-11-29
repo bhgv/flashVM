@@ -60,7 +60,10 @@ void emit_ref_owner(const char *binding);
 
 /* EN: Push namespace, owner and literal key. member selects dot or root syntax.
  * RU: Поместить пространство, владельца и ключ-литерал. member выбирает точку или корень. */
-void emit_ref_named(const char *binding, int member);
+void emit_ref_named(const char *binding);
+
+/* EN/RU: Emit a literal ref key. / Выдать буквальный ключ ref. */
+void emit_ref_key(void);
 
 /* EN: Test whether the next token begins contextual ref syntax without consuming it.
  * RU: Проверить начало контекстного ref без чтения токена. */

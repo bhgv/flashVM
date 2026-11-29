@@ -2,6 +2,8 @@
 
 [Русский](STYX_RPC_NAMED_VECTOR.ru.md) · [send](STYX_RPC_NAMED_SEND.md) · [recv](STYX_RPC_NAMED_RECV.md)
 
+A live field can also target a [nested member](STYX_RPC_NAMED_PATH_REFS.md).
+
 Send a dense Array with explicit reference elements through `vfs.chan(path)`
 or `os.chan(path)`. Each ordinary element is copied. An element marked
 with `ref` uses its own live cell. ActionScript receives an Array with the

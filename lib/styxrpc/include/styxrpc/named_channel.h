@@ -41,8 +41,8 @@ typedef void (*StyxRpcNamedDrop)(void *state, const char *path, uint64_t lease);
 
 typedef struct StyxRpcNamedField
 {
-    const unsigned char *bytes; /* Borrowed complete named frame. */
-    size_t size;                /* Frame extent including its tag. */
+    const unsigned char *bytes; /* Borrowed frame or path key bytes. */
+    size_t size;                /* Counted extent, including tag for a frame. */
 } StyxRpcNamedField;
 
 

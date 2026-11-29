@@ -1,6 +1,6 @@
 # styxrpc_cell_commit_until
 
-[English](cell_commit_until.md) · [Объявление](../include/styxrpc/named_cell.h#L113) · [Реализация](../src/named_channel_client.c#L453)
+[English](cell_commit_until.md) · [Объявление](../include/styxrpc/named_cell.h#L133) · [Реализация](../src/named_channel_client.c#L453)
 
 Заменить значение общей ячейки, если её ревизия совпадает с ранее прочитанной.
 

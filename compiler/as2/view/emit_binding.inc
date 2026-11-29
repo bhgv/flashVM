@@ -177,17 +177,24 @@ void emit_ref_owner(const char *binding)
 }
 
 
-/* EN: Start a ref call on the root or on binding and push its literal key onto the stack.
- * RU: Начать вызов ref на корне или binding и поместить ключ-литерал на стек. */
-void emit_ref_named(const char *binding, int member)
+/* EN: Capture the named root binding rather than reading its current value.
+ * RU: Захватить именованную корневую привязку без чтения её значения. */
+void emit_ref_named(const char *binding)
+{
+    emit_ref_owner("_root");
+    key_literal(binding);
+}
+
+
+/* EN: Push the literal reference key following a dot.
+ * RU: Поместить буквальный ключ ссылки после точки на стек. */
+void emit_ref_key(void)
 {
     char key[256];
-    if (member && !name(key))
+    if (name(key))
     {
-        return;
+        key_literal(key);
     }
-    emit_ref_owner(member ? binding : "_root");
-    key_literal(member ? key : binding);
 }
 
 

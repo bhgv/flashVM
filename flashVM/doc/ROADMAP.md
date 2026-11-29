@@ -1,5 +1,25 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1835 — transfer a reference to a nested member
+
+A named descriptor can carry the root cell token and a counted path.
+AS2 View captures chained members with one evaluation of each selector.
+DisVM and standalone libstyxrpc validate and pin the same tagged frame,
+including live positions in a mixed Array. Limbo can attach, forward and
+edit a nested member, or open a new path with Cell.at. A projected edit
+uses the existing revision-checked root commit. Native typed Limbo ADT
+field leases and Array methods remain open.
+
+Именованный дескриптор передаёт жетон корневой ячейки и путь с длинами.
+AS2 View захватывает цепочки членов с однократным вычислением ключей.
+DisVM и libstyxrpc проверяют и удерживают один и тот же формат, включая
+живые элементы смешанного Array. Limbo может принять, переслать и изменить
+член либо открыть новый путь через Cell.at. Правки используют прежнюю
+запись корня с проверкой ревизии. Аренды типизированных полей нативных
+Limbo ADT и методы Array остаются открытыми.
+
+[AS and Limbo](STYX_RPC_NAMED_PATH_REFS.md) · [Примеры и протокол](STYX_RPC_NAMED_PATH_REFS.ru.md)
+
 ## v0.1834 — nested paths in shared cells
 
 AS2 View lowers chained member assignments with one evaluation of each key.

@@ -2,6 +2,8 @@
 
 [English](STYX_RPC_NAMED_VECTOR.md) · [send](STYX_RPC_NAMED_SEND.ru.md) · [recv](STYX_RPC_NAMED_RECV.ru.md)
 
+Живая запись также может указывать на [вложенный член](STYX_RPC_NAMED_PATH_REFS.ru.md).
+
 Передайте плотный Array с явными `ref` через `vfs.chan(path)` или
 `os.chan(path)`. Обычный элемент копируется. Элемент с `ref` обращается
 к собственной живой ячейке. ActionScript принимает Array с тем же порядком

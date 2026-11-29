@@ -1114,7 +1114,7 @@ PRODUCTIONS
         Unary
         | IF(RefAhead(Sym)) Identifier
             ( Identifier
-              [ IF(Sym == PointSym || Sym == LbrackSym) ( "." Identifier | Subscript ) ]
+              { IF(Sym == PointSym || Sym == LbrackSym) ( "." Identifier | Subscript ) }
               | ArrayLiteral
               | number
               | hexnum

@@ -40,9 +40,8 @@ saved path in the current revision, including after a confirmed conflict.
 A view retains its lease until the view becomes unreachable. Own data paths
 support up to 32 container keys. An absent final field reads as `undefined`.
 If an intermediate key no longer leads to a plain container, further
-traversal and mutation report an error. A path travels by value when sent
-on its own. Forward the whole reference with `port.send(ref q)`. Nested
-paths have no separate reference descriptor on the wire. The member profile
+traversal and mutation report an error. [An explicit ref](STYX_RPC_NAMED_PATH_REFS.md)
+carries the live path. An ordinary send of a view copies its value. The member profile
 covers ordinary data fields and indices. [Supported types and bounds](STYX_RPC_NAMED_MEMBERS.md)
 
 A path uses the existing named-cell protocol. Each operation can block.

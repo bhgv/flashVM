@@ -1,6 +1,6 @@
 # styxrpc_cell_commit_until
 
-[Русский](cell_commit_until.ru.md) · [Declaration](../include/styxrpc/named_cell.h#L113) · [Implementation](../src/named_channel_client.c#L453)
+[Русский](cell_commit_until.ru.md) · [Declaration](../include/styxrpc/named_cell.h#L133) · [Implementation](../src/named_channel_client.c#L453)
 
 Replace a shared cell's value only if its revision still matches the sample.
 

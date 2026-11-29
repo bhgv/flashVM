@@ -1,6 +1,6 @@
 # styxrpc_cell_sample_until
 
-[English](cell_sample_until.md) · [Объявление](../include/styxrpc/named_cell.h#L103) · [Реализация](../src/named_channel_client.c#L406)
+[English](cell_sample_until.md) · [Объявление](../include/styxrpc/named_cell.h#L123) · [Реализация](../src/named_channel_client.c#L406)
 
 Прочитать текущую ревизию и полное значение ячейки одним наблюдением.
 

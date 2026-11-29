@@ -1,6 +1,6 @@
 # styxrpc_cell_create_until
 
-[Русский](cell_create_until.ru.md) · [Declaration](../include/styxrpc/named_cell.h#L70) · [Implementation](../src/named_channel_client.c#L258)
+[Русский](cell_create_until.ru.md) · [Declaration](../include/styxrpc/named_cell.h#L90) · [Implementation](../src/named_channel_client.c#L258)
 
 Create a cell with a cancellable setup, request and token read.
 

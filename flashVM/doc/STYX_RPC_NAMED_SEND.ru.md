@@ -2,6 +2,8 @@
 
 [English](STYX_RPC_NAMED_SEND.md) · [vfs.chan](STYX_RPC_NAMED_CHANNEL.ru.md) · [Код](../src/styxrpc/session_named_values.cpp)
 
+Используйте [ref на уже общем пути](STYX_RPC_NAMED_PATH_REFS.ru.md) для передачи ссылки на один выбранный член.
+
 Плотный Array с явными ссылками использует [передачу копий и живых элементов](STYX_RPC_NAMED_VECTOR.ru.md).
 
 `port.send(value)` ждёт, пока другой участник примет значение, и возвращает

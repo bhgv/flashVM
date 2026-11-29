@@ -49,7 +49,16 @@ Create takes a value frame and replies with a 24-byte token. Attach takes
 that token and acknowledges at completion of the request. Get takes an empty
 body and replies with the current value frame. Set takes a value frame and
 acknowledges the replacement. Each cell uses a separate read/write Styx fid.
-Send a reference as tag 8 followed by the 24-byte token.
+
+A root reference is tag 8 followed by the 24-byte token. A projected
+reference appends one key count byte, 1 through 32, then a UInt16BE byte
+length and that many bytes per key. An empty key is allowed. The whole
+descriptor is limited to 65,536 bytes. Keys denote own members. A canonical
+decimal index selects a numeric slot. The registry validates the extents
+and retains the root until the recipient's next operation or clunk.
+Clients resolve the keys against the current graph. Cell attachment still
+takes the 24-byte token. A path descriptor carries root authority.
+[Decode a descriptor](named_cell_ref_read.md) · [Encode a descriptor](named_cell_ref_write.md)
 
 Use [sample](cell_sample_until.md) and [conditional commit](cell_commit_until.md)
 to edit a sampled frame without overwriting a newer revision. Every accepted

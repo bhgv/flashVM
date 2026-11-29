@@ -24,7 +24,7 @@ FVM_Result fvm_named_cell_copied(FVM_Context *context, const FVM_AccessorEntry &
  * RU: Получить живую ячейку ref на session, при необходимости опубликовав новый слот. */
 FVM_Result fvm_named_ref_token(FVM_Context *, const FVM_NamedRoute &, const FVM_Value *, unsigned char *token);
 
-/* [GC:] EN: Resolve a counted token to a new transparent reference operand.
- * RU: Разрешить жетон с длиной в новый прозрачный ссылочный операнд. */
+/* [GC:] EN: Resolve a counted descriptor to a new transparent reference operand.
+ * RU: Разрешить дескриптор с длиной в новый прозрачный ссылочный операнд. */
 FVM_Result fvm_named_ref_bind(FVM_Context *, const FVM_NamedRoute &, const void *token, size_t, FVM_Value *);
 #endif

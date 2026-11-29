@@ -92,6 +92,7 @@ init()
     literalexchange(port, graph);
     memberexchange(port);
     nestedmemberexchange(port);
+    pathrefexchange(port);
     port.close();
     for (i := 0; i < 100; ++i) {
         (exists, meta) = sys->stat("/jobs");
@@ -467,3 +468,4 @@ mixedexchange(port: ref Port)
 
 include "named_members.b";
 include "named_nested_members.b";
+include "named_path_refs.b";

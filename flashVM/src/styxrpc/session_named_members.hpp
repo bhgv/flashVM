@@ -5,6 +5,7 @@
 #ifndef FVM_NAMED_MEMBERS_HPP
 #define FVM_NAMED_MEMBERS_HPP
 #include "session_named_values.hpp"
+#include "../details/string.hpp"
 #include "styxrpc/named_cell.h"
 
 struct FVM_NamedCell
@@ -47,4 +48,18 @@ FVM_NamedCell *fvm_named_member_cell(const FVM_Value &value);
 /* EN: Resolve a known view path from a detached root already in out.
  * RU: Выбрать путь известного представления из независимого корня в out. */
 FVM_Result fvm_named_member_select(FVM_Context *context, const FVM_Value &view, FVM_Value *out);
+
+
+/* [GC:] EN: Build an AS reference from an attached cell and 1..32 borrowed keys.
+ * RU: Собрать ссылку AS из подключённой ячейки и 1..32 заимствованных ключей. */
+FVM_Result fvm_named_member_ref_bind(FVM_Context *context, FVM_NamedCell &cell,
+    const StyxRpcNamedField *keys, size_t count, FVM_Value *out);
+
+
+/* [GC:] EN: Encode the target on a shared view. Ordinary owners return NOT_FOUND.
+ * On success caller owns frame. The binding and route stay borrowed.
+ * RU: Закодировать цель на общем представлении. Обычный владелец даёт NOT_FOUND.
+ * При успехе frame принадлежит вызывающему. Владелец и route заимствуются. */
+FVM_Result fvm_named_member_ref_frame(FVM_Context *context, const FVM_NamedRoute &route,
+    FVM_Object *owner, const fvm_detail::string &key, unsigned char **frame, size_t *size);
 #endif

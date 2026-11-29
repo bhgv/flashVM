@@ -1,6 +1,6 @@
 # styxrpc_named_vector_read
 
-[Русский](named_vector_read.ru.md) · [Declaration](../include/styxrpc/named_channel.h#L53) · [Implementation](../src/named_cell_wire.c#L95)
+[Русский](named_vector_read.ru.md) · [Declaration](../include/styxrpc/named_channel.h#L53) · [Implementation](../src/named_cell_wire.c#L192)
 
 ```c
 #include <styxrpc/named_channel.h>

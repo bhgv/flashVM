@@ -19,6 +19,8 @@ Cell.sample: fn(cell: self ref Cell): (array of byte, array of byte);
 исключение. Операции на одном `Cell` выполняются последовательно.
 Другие аренды могут одновременно читать или писать.
 
+Метод требует аренду корня. Для аренды пути используйте getvalue и setvalue. [Cell.at](at.ru.md)
+
 ```limbo
 (revision, frame) := cell.sample(); # Прочитать оба результата из одного состояния.
 value := values->decode(frame);    # Декодировать независимое значение.

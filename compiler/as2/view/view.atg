@@ -247,10 +247,9 @@ PRODUCTIONS
         (
             ident                                                       (. emit_method_name(binding); .)
             (
-                "." ident                                               (. emit_ref_named(binding, 1); .)
-                | "["                                                   (. emit_ref_owner(binding); .)
-                    Expression "]"
-                |                                                       (. emit_ref_named(binding, 0); .)
+                (. emit_ref_owner(binding); .)
+                ReferenceKey { (. emit_member_read(); .) ReferenceKey }
+                |                                                       (. emit_ref_named(binding); .)
             )
                                                                         (. emit_method_call("ref", 2); .)
             |                                                           (. emit_ref_literal_begin(); .)
@@ -260,6 +259,13 @@ PRODUCTIONS
               )
                                                                         (. emit_method_call("ref", 1); .)
         )
+    .
+
+    /* EN: Leave the terminal reference key on the stack without reading it.
+     * RU: Оставить конечный ключ ссылки на стеке без чтения значения. */
+    ReferenceKey =
+        "." ident                                                       (. emit_ref_key(); .)
+        | "[" Expression "]"
     .
 
     /* EN: The owner is already on the stack. A dot may read a named member or invoke it.

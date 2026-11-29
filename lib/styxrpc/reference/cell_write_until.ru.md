@@ -1,6 +1,6 @@
 # styxrpc_cell_write_until
 
-[English](cell_write_until.md) · [Объявление](../include/styxrpc/named_cell.h#L94) · [Реализация](../src/named_channel_client.c#L385)
+[English](cell_write_until.md) · [Объявление](../include/styxrpc/named_cell.h#L114) · [Реализация](../src/named_channel_client.c#L385)
 
 Заменяет кадр ячейки по жетону через отменяемый временный fid.
 

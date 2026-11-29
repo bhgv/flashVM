@@ -1,6 +1,6 @@
 # styxrpc_cell_read_until
 
-[Русский](cell_read_until.ru.md) · [Declaration](../include/styxrpc/named_cell.h#L86) · [Implementation](../src/named_channel_client.c#L364)
+[Русский](cell_read_until.ru.md) · [Declaration](../include/styxrpc/named_cell.h#L106) · [Implementation](../src/named_channel_client.c#L364)
 
 Read a complete frame by token through a temporary fid.
 

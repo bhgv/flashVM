@@ -12,9 +12,9 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки: **0.1834**. [English](README.md).
+Версия разработки: **0.1835**. [English](README.md).
 
-[v0.1834](flashVM/doc/STYX_RPC_NAMED_PATHS.ru.md) добавляет живой доступ к вложенным членам Array и Object.
+[v0.1835](flashVM/doc/STYX_RPC_NAMED_PATH_REFS.ru.md) передаёт ссылки на вложенные члены между FlashVM и Limbo.
 
 [v0.1829](flashVM/doc/AS_CHANNEL_OPTIONS.ru.md) объединяет операции каналов в `send()` и `recv()` с флагом `channel.NOWAIT`.
 

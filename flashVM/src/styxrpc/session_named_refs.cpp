@@ -348,10 +348,13 @@ FVM_Result fvm_named_ref_token(FVM_Context *context, const FVM_NamedRoute &route
 FVM_Result fvm_named_ref_bind(FVM_Context *context, const FVM_NamedRoute &route,
     const void *token, size_t size, FVM_Value *out)
 {
-    if (!route.client || size != STYXRPC_CELL_TOKEN)
+    StyxRpcNamedField keys[STYXRPC_CELL_PATH_KEYS];
+    size_t count;
+    if (!route.client || !styxrpc_named_cell_ref_read(token, size, keys, STYXRPC_CELL_PATH_KEYS, &count))
     {
         return FVM_INVALID_ARGUMENT;
     }
+    const unsigned char *identity = static_cast<const unsigned char *>(token) + 1;
     FVM_Object *holder = NULL;
     FVM_Result status = fvm_object_create(context, &holder);
     if (status != FVM_OK)
@@ -367,7 +370,7 @@ FVM_Result fvm_named_ref_bind(FVM_Context *context, const FVM_NamedRoute &route,
     proxy->route = route;
     FVM_Worker *worker = NULL;
     fvm_worker_current(context, &worker);
-    StyxRpcIoOutcome outcome = styxrpc_cell_attach_until(route.client, token, &proxy->lease,
+    StyxRpcIoOutcome outcome = styxrpc_cell_attach_until(route.client, identity, &proxy->lease,
         worker ? fvm_styxrpc_worker_stopped : NULL, worker);
     if (outcome != STYXRPC_IO_OK)
     {
@@ -375,10 +378,14 @@ FVM_Result fvm_named_ref_bind(FVM_Context *context, const FVM_NamedRoute &route,
         return fvm_styxrpc_managed_fail(context, outcome == STYXRPC_IO_CANCELLED ?
             "shared cell attachment cancelled" : "cannot attach to the shared cell");
     }
-    memcpy(proxy->token, token, size);
+    memcpy(proxy->token, identity, STYXRPC_CELL_TOKEN);
     status = install_proxy(context, holder, proxy);
     if (status == FVM_OK)
     {
+        if (count)
+        {
+            return fvm_named_member_ref_bind(context, *proxy, keys, count, out);
+        }
         FVM_Value capture[2];
         fvm_value_undefined(capture);
         capture[0].type = FVM_VALUE_OBJECT;

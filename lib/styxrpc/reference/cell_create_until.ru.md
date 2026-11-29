@@ -1,6 +1,6 @@
 # styxrpc_cell_create_until
 
-[English](cell_create_until.md) · [Объявление](../include/styxrpc/named_cell.h#L70) · [Реализация](../src/named_channel_client.c#L258)
+[English](cell_create_until.md) · [Объявление](../include/styxrpc/named_cell.h#L90) · [Реализация](../src/named_channel_client.c#L258)
 
 Создаёт ячейку с отменяемым открытием, запросом и чтением жетона.
 

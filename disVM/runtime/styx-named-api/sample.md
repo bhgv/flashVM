@@ -19,6 +19,8 @@ The call blocks for the reply and raises on I/O error, invalid framing or
 a closed cell. Serialize operations on a single `Cell`. Other leases may
 read and write independently.
 
+This operation requires a root lease. Use getvalue and setvalue on a projected lease. [Cell.at](at.md)
+
 ```limbo
 (revision, frame) := cell.sample(); # Sample both from the same cell state.
 value := values->decode(frame);    # Decode the detached value.

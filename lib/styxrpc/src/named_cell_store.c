@@ -236,13 +236,18 @@ int styxrpc_cells_pin_frame(NamedCells *cells, const unsigned char *frame, size_
             return 0;
         }
     }
-    else if (frame[0] == STYXRPC_NAMED_CELL_REF && size == 1 + STYXRPC_CELL_TOKEN)
+    else if (frame[0] == STYXRPC_NAMED_CELL_REF)
     {
+        size_t keys;
+        if (!styxrpc_named_cell_ref_read(frame, size, NULL, 0, &keys))
+        {
+            return 0;
+        }
         fields[0] = (StyxRpcNamedField){frame, size};
     }
     else
     {
-        return frame[0] != STYXRPC_NAMED_CELL_REF;
+        return 1;
     }
     for (size_t i = 0; i < count; ++i)
     {

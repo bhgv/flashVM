@@ -2,6 +2,8 @@
 
 [Русский](AS_VARIABLE_REFS.ru.md) · [AS2 compiler](../../compiler/as2/view/README.md) · [Executable check](../tests/styxrpc/peer-ref.as)
 
+A [named-channel ref can carry a nested path](STYX_RPC_NAMED_PATH_REFS.md) within a shared cell.
+
 In the AS2 view profile, `ref counter` captures an existing root movie
 variable. `ref model.count` captures the evaluated owner and its own property
 name. `ref rows[index]` also captures the evaluated owner and a computed key.

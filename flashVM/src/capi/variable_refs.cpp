@@ -354,6 +354,10 @@ FVM_Result fvm_capture_variable_ref(FVM_Context *c, FVM_Object *, unsigned argc,
         }
     }
     FVM_Result status = fvm_property_key(text.string, fvm_string_size(text), key);
+    if (status == FVM_OK && owner->resource_kind == FVM_RESOURCE_STYXRPC_CELL_VIEW)
+    {
+        return capture(c, owner, key, NULL, out);
+    }
     int own = 0;
     if (status == FVM_OK)
     {

@@ -1,6 +1,6 @@
 # styxrpc_cell_attach_until
 
-[Русский](cell_attach_until.ru.md) · [Declaration](../include/styxrpc/named_cell.h#L78) · [Implementation](../src/named_channel_client.c#L301)
+[Русский](cell_attach_until.ru.md) · [Declaration](../include/styxrpc/named_cell.h#L98) · [Implementation](../src/named_channel_client.c#L301)
 
 Acquire an independent cell fid while allowing cancellation.
 

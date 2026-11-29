@@ -91,6 +91,10 @@ Styxnamed: module
         # RU: Закодировать и атомарно заменить значение ячейки.
         setvalue: fn(cell: self ref Cell, value: ref Styxvalue->Value);
 
+        # EN: Open an independent lease for keys relative to this cell.
+        # RU: Открыть отдельную аренду ключей относительно этой ячейки.
+        at: fn(cell: self ref Cell, keys: array of string): ref Cell;
+
         # EN: Copy the descriptor for sending this same cell again.
         # RU: Скопировать дескриптор для повторной передачи той же ячейки.
         payload: fn(cell: self ref Cell): array of byte;

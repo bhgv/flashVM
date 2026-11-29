@@ -22,6 +22,8 @@ Cell.commit: fn(cell: self ref Cell, revision, value: array of byte): int;
 Прочитайте ячейку до повтора. Вызовы на одном fid `Cell` выполняются
 последовательно.
 
+Метод требует аренду корня. Для аренды пути используйте getvalue и setvalue. [Cell.at](at.ru.md)
+
 ```limbo
 (revision, frame) := cell.sample(); # Сохранить ревизию для записи.
 flag := values->encode(ref Value.Logical(1)); # Собрать полный кадр замены.

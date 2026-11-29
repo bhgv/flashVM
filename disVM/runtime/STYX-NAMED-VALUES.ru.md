@@ -2,6 +2,8 @@
 
 [English](STYX-NAMED-VALUES.md) · [Объявления транспорта](../module/styxnamed.m) · [Объявления значений](../module/styxvalue.m) · [Протокол](../../lib/styxrpc/reference/named_channel.ru.md)
 
+Используйте [Cell.at](styx-named-api/at.ru.md) для создания аренды члена из Limbo. Тот же канал переносит такие аренды из ActionScript.
+
 Один канал в парном пространстве имён принимает сообщения разных типов.
 В приложении подключите `sys.m` и `styxnamed.m`. Вторая декларация включает
 типы значений и ссылки на переменные модулей. Загрузите `styxnamed.dis`, вызовите `init()` и откройте имя
