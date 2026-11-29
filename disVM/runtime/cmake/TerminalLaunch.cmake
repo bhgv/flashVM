@@ -80,6 +80,7 @@ if(DVM_TERMINAL_LAUNCH_SDK)
         "${root}/lib/styxrpc/src/named_cell_wire.c"
         "${root}/lib/styxrpc/src/named_structured_wire.c"
         "${root}/lib/styxrpc/src/named_channel_path.c"
+        "${root}/lib/styxrpc/src/named_srecord.c"
         "${root}/lib/styxrpc/src/exchange.c"
         "${root}/lib/styxrpc/src/value_codec.c"
         "${root}/lib/styxrpc/src/unibus_terminal.c"

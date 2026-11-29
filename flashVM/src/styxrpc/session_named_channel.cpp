@@ -2,7 +2,7 @@
  * EN: Expose one leased blocking StyxRPC channel as an ActionScript object.
  * RU: Представить блокирующий канал StyxRPC объектом ActionScript.
  */
-#include "session_named_values.hpp"
+#include "session_srecord.hpp"
 #include "../capi/channel_options.h"
 #include "../capi/variable_refs.hpp"
 #include "flashvm/userdata.h"
@@ -23,6 +23,7 @@ namespace
 struct NamedHandle
 {
     FVM_NamedRoute route;       /* Borrowed path binding and issuer until context destruction. */
+    FVM_RecordMode mode;        /* Local receive projection and enrollment profile. */
     StyxRpcVfsFile *file;        /* Owned channel enrollment, NULL after delete. */
 };
 
@@ -74,7 +75,9 @@ FVM_Result send_channel(FVM_Context *context, FVM_Object *, unsigned argc,
     }
     unsigned char *frame;
     size_t size;
-    FVM_Result encoded = copy ? fvm_named_encode(context, handle->route, args, &frame, &size) :
+    FVM_Result encoded = handle->mode != FVM_RECORD_LEGACY ?
+        fvm_record_encode(context, handle->route, args, copy, &frame, &size) :
+        copy ? fvm_named_encode(context, handle->route, args, &frame, &size) :
         fvm_named_encode_message(context, handle->route, args, &frame, &size);
     if (encoded != FVM_OK)
     {
@@ -118,7 +121,9 @@ FVM_Result recv_channel(FVM_Context *context, FVM_Object *, unsigned argc,
         return fvm_styxrpc_managed_fail(context, outcome == STYXRPC_IO_CANCELLED ?
             "named channel recv cancelled" : "named channel recv failed");
     }
-    FVM_Result result = fvm_named_decode(context, handle->route, frame, size, out);
+    FVM_Result result = handle->mode == FVM_RECORD_LEGACY ?
+        fvm_named_decode(context, handle->route, frame, size, out) :
+        fvm_record_decode(context, handle->route, handle->mode, frame, size, out);
     free(frame);
     return result;
 }
@@ -178,13 +183,18 @@ FVM_Result open_channel(FVM_Context *context, const FVM_NamedRoute &route, unsig
     const FVM_Value *args, FVM_Value *out)
 {
     char path[FVM_STYXRPC_ABSOLUTE_PATH];
-    if (!route.client || (argc != 1 && argc != 2) ||
+    if (!route.client || (argc < 1 || argc > 3) ||
         !fvm_styxrpc_resolve_path(route.vfs, args, path) || !styxrpc_named_path(path))
     {
         return FVM_INVALID_ARGUMENT;
     }
     unsigned slots = 0;
-    if (argc == 2)
+    FVM_RecordMode mode = FVM_RECORD_LEGACY;
+    if (argc == 3 && !fvm_record_mode(args + 2, &mode))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (argc >= 2)
     {
         if (args[1].type != FVM_VALUE_NUMBER ||
             !(args[1].number >= 0 && args[1].number <= STYXRPC_NAMED_SLOTS))
@@ -203,10 +213,12 @@ FVM_Result open_channel(FVM_Context *context, const FVM_NamedRoute &route, unsig
         return FVM_OUT_OF_MEMORY;
     }
     handle->route = route;
+    handle->mode = mode;
     FVM_Worker *worker = NULL;
     fvm_worker_current(context, &worker);
     StyxRpcNamedStop stop = worker ? fvm_styxrpc_worker_stopped : NULL;
-    StyxRpcIoOutcome opened = slots ?
+    StyxRpcIoOutcome opened = mode != FVM_RECORD_LEGACY ?
+        styxrpc_named_open_srecord_until(route.client, path, slots, &handle->file, stop, worker) : slots ?
         styxrpc_named_open_buffered_until(route.client, path, slots, &handle->file, stop, worker) :
         styxrpc_named_open_until(route.client, path, &handle->file, stop, worker);
     if (opened != STYXRPC_IO_OK)

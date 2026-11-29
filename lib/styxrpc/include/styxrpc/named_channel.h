@@ -14,6 +14,7 @@
 #define STYXRPC_NAMED_READ 2U /* No body. Take the oldest frame or wait for a writer. */
 #define STYXRPC_NAMED_WRITE 3U /* Nonempty encoded value. Enter the queue or meet a reader. */
 #define STYXRPC_NAMED_OPEN_BUFFERED 10U /* One slot-count byte followed by an absolute VFS path. */
+#define STYXRPC_NAMED_OPEN_SRECORD 11U /* Slot count (0..8) then path; requires unified S-records. */
 #define STYXRPC_NAMED_SLOTS 8U /* Maximum queued frames per buffered name. */
 #define STYXRPC_NAMED_HEADER 5U /* Operation followed by big-endian UInt32 size. */
 #define STYXRPC_NAMED_REPLY 4U /* Big-endian UInt32 size, zero acknowledges write. */

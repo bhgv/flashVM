@@ -267,18 +267,20 @@ int styxrpc_cells_pin_frame(NamedCells *cells, const unsigned char *frame, size_
     {
         if (fields[i].bytes[0] == STYXRPC_NAMED_CELL_REF)
         {
-            if (!pins->items)
+            if (pins->count == pins->capacity)
             {
-                pins->items = calloc(count, sizeof(*pins->items));
-                if (!pins->items)
+                size_t capacity = pins->capacity ? 2 * pins->capacity : count;
+                NamedCell **items = realloc(pins->items, capacity * sizeof(*items));
+                if (!items)
                 {
                     return 0;
                 }
+                pins->items = items;
+                pins->capacity = capacity;
             }
             NamedCell *cell = styxrpc_cells_attach(cells, fields[i].bytes + 1);
             if (!cell)
             {
-                styxrpc_cells_unpin(cells, pins);
                 return 0;
             }
             pins->items[pins->count++] = cell;

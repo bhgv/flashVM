@@ -80,6 +80,43 @@ static void buffer_read(NamedChannel *channel, StyxRpcNamedEndpoint *reader)
 }
 
 
+/* EN: Pin live fields of a validated unified frame; the previous descriptor
+ * schemas share the same bodies, so reuse the existing lease validator.
+ * RU: Удержать живые поля проверенной S-записи через существующую проверку дескрипторов. */
+static int pin_record(NamedCells *cells, const FVM_SUnified *view, NamedCellPins *pins)
+{
+    if (view->tag == STYXRPC_SRECORD_SEQUENCE)
+    {
+        FVM_SUnified child;
+        for (size_t offset = 0; offset < view->body_size; offset += child.size)
+        {
+            if (fvm_sunified_read(view->body + offset, view->body_size - offset,
+                STYXRPC_NAMED_MAX, &child) != FVM_S_OK || !pin_record(cells, &child, pins))
+            {
+                return 0;
+            }
+        }
+        return 1;
+    }
+    if (view->tag != STYXRPC_NAMED_CELL_REF && view->tag != STYXRPC_NAMED_VECTOR &&
+        view->tag != STYXRPC_NAMED_STRUCTURED)
+    {
+        return 1;
+    }
+    size_t size = view->body_size + 1U;
+    unsigned char *legacy = malloc(size);
+    if (!legacy)
+    {
+        return 0;
+    }
+    legacy[0] = (unsigned char)view->tag;
+    memcpy(legacy + 1, view->body, view->body_size);
+    int ok = styxrpc_cells_pin_frame(cells, legacy, size, pins);
+    free(legacy);
+    return ok;
+}
+
+
 /* EN: Validate the staged request and move it or queue its fid. A send owns its
  * pins from admission through cancellation, buffering or transfer to a reader.
  * RU: Проверить запрос и передать его либо поставить fid в очередь. Запись
@@ -88,16 +125,24 @@ static int pair_or_wait(StyxRpcNamedEndpoint *endpoint, unsigned operation)
 {
     StyxRpcNamedRegistry *registry = endpoint->registry;
     const int write = operation == STYXRPC_NAMED_WRITE;
+    NamedChannel *channel = endpoint->channel;
+    FVM_SUnified view;
+    if (write && channel->srecord &&
+        !styxrpc_named_srecord_read(endpoint->frame.body, endpoint->frame.length, &view))
+    {
+        return 0;
+    }
     pthread_mutex_lock(&registry->lock);
     NamedCellPins pins = {0};
-    if (write && !styxrpc_cells_pin_frame(&registry->cells, endpoint->frame.body, endpoint->frame.length, &pins))
+    if (write && !(channel->srecord ? pin_record(&registry->cells, &view, &pins) :
+        styxrpc_cells_pin_frame(&registry->cells, endpoint->frame.body, endpoint->frame.length, &pins)))
     {
+        styxrpc_cells_unpin(&registry->cells, &pins);
         pthread_mutex_unlock(&registry->lock);
         return 0;
     }
     styxrpc_cells_unpin(&registry->cells, &endpoint->frame.pins);
     endpoint->frame.pins = pins;
-    NamedChannel *channel = endpoint->channel;
     StyxRpcNamedEndpoint *peer = channel->head;
     if (!write && channel->count)
     {

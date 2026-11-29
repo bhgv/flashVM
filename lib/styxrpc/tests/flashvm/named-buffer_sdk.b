@@ -7,7 +7,7 @@ include "styxnamed.m";
 
 Client: module { init: fn(); };
 named: Styxnamed; # Registry binding.
-Port, Cell, Message: import named;
+Port, Cell, Message, RecordPort, RecordMessage, SRecord, SRecordData: import named;
 Slots: con 2; # Number of frames in each test FIFO.
 
 
@@ -41,6 +41,8 @@ init()
     reader := named->openbuffered("/sdk-fifo-to-dis", Slots);
     writer := named->openbuffered("/sdk-fifo-to-c", Slots);
     sync := named->open("/sdk-fifo-sync");
+    recordsin := named->openrecord("/sdk-srecord-in", Slots, Styxnamed->RawRecords);
+    recordsout := named->openrecord("/sdk-srecord-out", Slots, Styxnamed->MixedRecords);
     marker := sys->open("/sdk-ready", Sys->OWRITE);
     ready := array[] of {byte '1'};
     if (marker == nil || sys->write(marker, ready, len ready) != len ready) {
@@ -60,6 +62,18 @@ init()
     if (len observed != 2 || observed[0] != byte Styxnamed->Boolean || observed[1] != byte 1) {
         raise "C SDK did not adopt the FIFO cell";
     }
+    pick packet := recordsin.recv() {
+    Framed =>
+        if (packet.record.tagId != big Styxnamed->ByteData || packet.record.data().at(1) != 255) {
+            raise "C S-record body differs";
+        }
+        recordsout.send(packet);
+    * =>
+        raise "C S-record missing";
+    }
+    recordsout.send(ref RecordMessage.Typed(ref Message.Data(values->text("Dis"))));
+    recordsin.close();
+    recordsout.close();
     sync.close();
     sys->print("PASS DisVM named FIFO lease transfer\n");
 }

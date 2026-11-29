@@ -3,6 +3,7 @@
  * RU: Владеть портами и передавать арендованные кадры между fid и буфером.
  */
 #include "named_cell_store.h"
+#include "styxrpc/named_srecord.h"
 #include <pthread.h>
 #include <stdlib.h>
 #include <string.h>
@@ -26,6 +27,7 @@ typedef struct NamedChannel
     StyxRpcNamedEndpoint *tail;       /* Newest unresolved operation. */
     uint64_t lease;                  /* Exact native name reservation. */
     unsigned participants;           /* Every enrolled endpoint owns one reference. */
+    unsigned srecord;                /* One for the explicit unified profile. */
     unsigned slots;                  /* Immutable FIFO capacity. Zero selects rendezvous. */
     unsigned first;                  /* Index of oldest queued frame under registry lock. */
     unsigned count;                  /* Queued frames under registry lock. */
@@ -185,12 +187,14 @@ void styxrpc_named_retire(StyxRpcNamedEndpoint *endpoint)
 static int enroll(StyxRpcNamedEndpoint *endpoint)
 {
     char path[STYXRPC_VFS_PATH_MAX];
-    const int buffered = endpoint->header[0] == STYXRPC_NAMED_OPEN_BUFFERED;
+    const unsigned operation = endpoint->header[0];
+    const int srecord = operation == STYXRPC_NAMED_OPEN_SRECORD;
+    const int buffered = operation != STYXRPC_NAMED_OPEN;
     const unsigned slots = buffered ? endpoint->frame.body[0] : 0;
     const size_t length = endpoint->frame.length - buffered;
     const unsigned char *name = endpoint->frame.body + buffered;
     if (endpoint->channel || !length || length >= sizeof(path) ||
-        (buffered && (!slots || slots > STYXRPC_NAMED_SLOTS)) || memchr(name, 0, length))
+        (buffered && ((!srecord && !slots) || slots > STYXRPC_NAMED_SLOTS)) || memchr(name, 0, length))
     {
         return 0;
     }
@@ -207,7 +211,7 @@ static int enroll(StyxRpcNamedEndpoint *endpoint)
     {
         channel = channel->next;
     }
-    if (channel && (channel->slots != slots ||
+    if (channel && (channel->slots != slots || channel->srecord != (unsigned)srecord ||
         (registry->visible && !registry->visible(registry->state, path, channel->lease))))
     {
         pthread_mutex_unlock(&registry->names_lock);
@@ -222,6 +226,7 @@ static int enroll(StyxRpcNamedEndpoint *endpoint)
             if (channel->lease)
             {
                 channel->slots = slots;
+                channel->srecord = (unsigned)srecord;
                 strcpy(channel->path, path);
                 channel->next = registry->names;
                 registry->names = channel;
@@ -314,7 +319,8 @@ static int valid_body(const StyxRpcNamedEndpoint *endpoint, unsigned operation, 
             (operation == STYXRPC_CELL_COMMIT && length > STYXRPC_CELL_REVISION && length <= STYXRPC_CELL_VERSIONED_MAX);
     }
     return (operation == STYXRPC_NAMED_OPEN && length && length < STYXRPC_VFS_PATH_MAX) ||
-        (operation == STYXRPC_NAMED_OPEN_BUFFERED && length > 1 && length <= STYXRPC_VFS_PATH_MAX) ||
+        ((operation == STYXRPC_NAMED_OPEN_BUFFERED || operation == STYXRPC_NAMED_OPEN_SRECORD) &&
+            length > 1 && length <= STYXRPC_VFS_PATH_MAX) ||
         (operation == STYXRPC_CELL_NEW && length && length <= STYXRPC_NAMED_MAX) ||
         (operation == STYXRPC_CELL_ATTACH && length == STYXRPC_CELL_TOKEN);
 }
@@ -382,7 +388,8 @@ int styxrpc_named_submit(StyxRpcNamedEndpoint *endpoint, uint64_t offset, const 
     if (filled + size == endpoint->frame.length)
     {
         endpoint->staged = 0;
-        if (endpoint->header[0] == STYXRPC_NAMED_OPEN || endpoint->header[0] == STYXRPC_NAMED_OPEN_BUFFERED)
+        if (endpoint->header[0] == STYXRPC_NAMED_OPEN || endpoint->header[0] == STYXRPC_NAMED_OPEN_BUFFERED ||
+            endpoint->header[0] == STYXRPC_NAMED_OPEN_SRECORD)
         {
             endpoint->failed = !enroll(endpoint);
             return !endpoint->failed;

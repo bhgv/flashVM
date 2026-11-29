@@ -4,6 +4,7 @@
  */
 #define _POSIX_C_SOURCE 200809L
 #include "styxrpc/named_cell.h"
+#include "styxrpc/named_srecord.h"
 #include "styxrpc/program.h"
 #include "client.h"
 #include "drivers/posix/fd.h"
@@ -96,6 +97,37 @@ static int recv_cell(StyxClient *client, StyxRpcVfsFile *reader)
 }
 
 
+/* EN: Cross the independent SDK boundary with one borrowed body, preserving
+ * the exact wire on echo, then decode the value produced by Limbo.
+ * RU: Передать тело через самостоятельный SDK, проверить точный кадр эха
+ * и декодировать значение Limbo. */
+static int probe_records(StyxClient *client)
+{
+    StyxRpcVfsFile *writer = NULL, *reader = NULL;
+    const unsigned char body[] = {0, 255};
+    unsigned char wire[FVM_SUNIFIED_OVERHEAD + sizeof(body)];
+    size_t size, extent;
+    unsigned char *echo = NULL, *reply = NULL;
+    FVM_SUnified view;
+    int valid = styxrpc_named_open_srecord_until(client, "/sdk-srecord-in", QUEUE_SLOTS,
+        &writer, NULL, NULL) == STYXRPC_IO_OK &&
+        styxrpc_named_open_srecord_until(client, "/sdk-srecord-out", QUEUE_SLOTS,
+            &reader, NULL, NULL) == STYXRPC_IO_OK &&
+        fvm_sunified_write(STYXRPC_SRECORD_BYTES, body, sizeof(body), wire, sizeof(wire), &size) == FVM_S_OK &&
+        styxrpc_named_send(writer, wire, size) == STYXRPC_IO_OK &&
+        styxrpc_named_recv(reader, &echo, &extent) == STYXRPC_IO_OK &&
+        extent == size && !memcmp(echo, wire, size) &&
+        styxrpc_named_recv(reader, &reply, &extent) == STYXRPC_IO_OK &&
+        styxrpc_named_srecord_read(reply, extent, &view) && view.tag == STYXRPC_NAMED_TEXT &&
+        view.body_size == 3 && !memcmp(view.body, "Dis", 3);
+    free(echo);
+    free(reply);
+    styxrpc_vfs_close(writer, 0);
+    styxrpc_vfs_close(reader, 0);
+    return valid;
+}
+
+
 /* EN: Run both directions on the same attached session. All new fids retire
  * on every path, including an unexpected successful mismatched enrollment.
  * RU: Проверить обе стороны одной сессии. Закрыть все новые fid, включая
@@ -132,7 +164,7 @@ static int probe(StyxClient *client)
     free(confirmed);
     styxrpc_vfs_close(reader, 0);
     styxrpc_vfs_close(sync, 0);
-    return valid;
+    return valid && probe_records(client);
 }
 
 

@@ -1,5 +1,19 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1853 — Unified S-record ports
+
+FlashVM, Limbo and the independent C SDK exchange the same CRC-checked
+wire records through an explicitly opened named-port profile. A single
+send operation handles typed values, byte bodies and ready-made records.
+The receiver can inspect whole records and declared sequences of records.
+
+FlashVM, Limbo и самостоятельный SDK C обмениваются одинаковыми записями
+с CRC в явно открываемом профиле именованного порта. Одна операция send
+принимает типизированные значения, байтовые тела и готовые записи.
+На приёме доступны полные кадры и объявленные последовательности записей.
+
+[Wire and API](UNIBUS_SRECORD.md) · [Формат и API](UNIBUS_SRECORD.ru.md)
+
 ## v0.1852 — Unified UniBus S-record specification
 
 The specification defines the CRC5 length prefix, 1/2/4-byte record CRC,

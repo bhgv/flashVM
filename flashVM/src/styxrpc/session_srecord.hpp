@@ -1,0 +1,48 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Named-channel dispatch for complete S-records, byte bodies and normal values.
+ * RU: Выбор передачи полной S-записи, тела или обычного значения.
+ */
+#ifndef FVM_SESSION_SRECORD_HPP
+#define FVM_SESSION_SRECORD_HPP
+#include "session_named_values.hpp"
+#include "styxrpc/named_srecord.h"
+
+
+/* EN: Local receive projection for a port. Only Legacy changes wire admission.
+ * RU: Локальное представление приёма. Legacy также выбирает прежнее обрамление. */
+enum FVM_RecordMode
+{
+    FVM_RECORD_LEGACY, /* Existing Styxnamed framing. */
+    FVM_RECORD_MIXED,  /* Decode known values; preserve unbound/sequence records. */
+    FVM_RECORD_BYTES,  /* Admit only opaque byte bodies on receive. */
+    FVM_RECORD_WIRE    /* Return the complete S-record for inspection. */
+};
+
+
+/* EN: Select a receive projection from the third channel argument.
+ * RU: Выбрать режим приёма по третьему аргументу канала. */
+bool fvm_record_mode(const FVM_Value *value, FVM_RecordMode *out);
+
+
+/* [GC:] EN: Encode the supplied argument into an owned frame; caller frees it.
+ * RU: Выдать собственный кадр для аргумента; освобождает вызывающий. */
+FVM_Result fvm_record_encode(FVM_Context *context, const FVM_NamedRoute &route,
+    const FVM_Value *value, bool copy, unsigned char **wire, size_t *size);
+
+
+/* [GC:] EN: Decode exactly one unified frame under mode and the issuer route.
+ * RU: Декодировать один единый кадр по mode и маршруту владельца. */
+FVM_Result fvm_record_decode(FVM_Context *context, const FVM_NamedRoute &route, FVM_RecordMode mode,
+    const unsigned char *wire, size_t size, FVM_Value *out);
+
+
+/* [GC:] EN: Borrow the wrapper's counted view or return NULL on type mismatch.
+ * RU: Заимствовать представление объекта или вернуть NULL при несовпадении типа. */
+const FVM_SUnified *fvm_record_view(FVM_Context *context, const FVM_Value *value, bool *body);
+
+
+/* [GC:] EN: Snapshot an existing verified record as a script view.
+ * RU: Сделать скриптовое представление проверенной записи. */
+FVM_Result fvm_record_object(FVM_Context *context, const FVM_SUnified &record, bool body, FVM_Value *out);
+
+#endif

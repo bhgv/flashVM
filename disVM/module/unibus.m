@@ -95,4 +95,11 @@ Unibus: module
     # EN: Retire an exact port. 0 closed, -1 invalid.
     # RU: Закрыть конкретный порт. 0 закрыт, -1 неверный жетон.
     rpcclose: fn(port: int): int;
+    # EN: Frame counted bytes using the shared UniBus codec. Raises on invalid input.
+    # RU: Упаковать байты общим кодеком UniBus. Ошибка при неверном входе.
+    srecordpack: fn(tag: big, body: array of byte): array of byte;
+
+    # EN: Inspect a record prefix at offset. Returns counted native metadata.
+    # RU: Проверить запись с offset и выдать нативные метаданные.
+    srecordinfo: fn(wire: array of byte, offset: int): array of byte;
 };

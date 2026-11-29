@@ -69,7 +69,7 @@ def files(root):
     yield root / "flashVM/include/flashvm/utf8.h", root / "lib/styxrpc/protocol/flashvm/utf8.h"
     yield root / "LICENSE", root / "lib/styxrpc/LICENSE.bhgv"
 
-    for name in ("sbindings", "scontrol", "sslot", "sadapt", "smeasure", "smedia"):
+    for name in ("sunified", "sbindings", "scontrol", "sslot", "sadapt", "smeasure", "smedia"):
         yield root / f"flashVM/src/protocol/{name}.c", root / f"lib/libunibus/protocol/{name}.c"
         yield root / f"flashVM/include/flashvm/{name}.h", root / f"lib/libunibus/include/flashvm/{name}.h"
     for path in sorted((root / "flashVM/src/protocol/order").glob("*.c")):

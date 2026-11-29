@@ -9,6 +9,7 @@ lib/libunibus/include/flashvm/sorder.h
 lib/libunibus/include/flashvm/srecord.h
 lib/libunibus/include/flashvm/sslot.h
 lib/libunibus/include/flashvm/sstream.h
+lib/libunibus/include/flashvm/sunified.h
 lib/libunibus/order/inbox.c
 lib/libunibus/order/internal.h
 lib/libunibus/order/life.c
@@ -35,3 +36,4 @@ lib/libunibus/protocol/smedia.c
 lib/libunibus/protocol/srecord.c
 lib/libunibus/protocol/sslot.c
 lib/libunibus/protocol/sstream.c
+lib/libunibus/protocol/sunified.c

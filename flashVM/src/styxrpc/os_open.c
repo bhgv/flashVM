@@ -185,8 +185,12 @@ FVM_Result fvm_styxrpc_os_install(FVM_StyxRpcMovies *movies)
     }
     if (status == FVM_OK && movies->named)
     {
-        status = fvm_object_define_method_rooted(context, vfs.object, "chan",
-            fvm_styxrpc_open_peer_channel, movies, NULL);
+        status = fvm_styxrpc_record_members(context, vfs.object);
+        if (status == FVM_OK)
+        {
+            status = fvm_object_define_method_rooted(context, vfs.object, "chan",
+                fvm_styxrpc_open_peer_channel, movies, NULL);
+        }
     }
     if (status == FVM_OK && movies->refs)
     {

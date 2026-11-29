@@ -3,6 +3,7 @@
 # RU: Общий список неграфических wire-кодеков для standalone, VM и oracle.
 set(FVM_PROTOCOL_SOURCES
     src/protocol/srecord.c
+    src/protocol/sunified.c
     src/protocol/order/prefix.c
     src/protocol/order/packet.c
     src/protocol/order/stream.c

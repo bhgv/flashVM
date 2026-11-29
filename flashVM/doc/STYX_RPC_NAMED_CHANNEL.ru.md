@@ -2,6 +2,8 @@
 
 [English](STYX_RPC_NAMED_CHANNEL.md) · [Штатная сессия](STYX_RPC_DEFAULT.ru.md) · [Реализация FlashVM](../src/styxrpc/session_named_channel.cpp) · [Протокол и Limbo](../../lib/styxrpc/reference/named_channel.ru.md)
 
+Открытие с третьим аргументом включает [порт единых S-записей](UNIBUS_SRECORD.ru.md#как-открыть-порт).
+
 `vfs.chan(path [, slots])` открывает именованный канал в пространстве имён
 парной сессии. `os.chan(path [, slots])` использует ту же сессию. Абсолютный путь отсчитывается от её корня,
 относительный — от [`pwd()`](STYX_VFS_PWD.ru.md). Каждый вызов получает одного участника.

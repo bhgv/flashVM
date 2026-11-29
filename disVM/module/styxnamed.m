@@ -78,6 +78,68 @@ Styxnamed: module
         close: fn(port: self ref Port);
     };
 
+    MixedRecords, RawRecords, ByteRecords: con iota; # Local receive modes.
+    ByteData: con 12; # Opaque record tag.
+    RecordSequence: con 13; # Complete adjacent S-records in the body.
+
+    SRecord: adt
+    {
+        wire: array of byte; # Validated wire snapshot; use methods to inspect it.
+        recordLength: int; # Counted L of CRC, tag and body.
+        crc5: int; # Header CRC5.
+        crc: big; # Unsigned record CRC.
+        crcWidth: int; # Number of octets in CRC.
+        tagId: big; # Unsigned direction-local tag ID.
+        bodySize: int; # Number of body bytes.
+        length: fn(record: self ref SRecord): int;
+        at: fn(record: self ref SRecord, index: int): int;
+        bytes: fn(record: self ref SRecord): array of byte;
+        typeName: fn(record: self ref SRecord): string;
+        data: fn(record: self ref SRecord): ref SRecordData;
+        nested: fn(record: self ref SRecord): list of ref SRecord;
+    };
+
+    SRecordData: adt
+    {
+        body: array of byte; # Byte body snapshot used when sending.
+        origin: ref SRecord; # Optional framing metadata for received data.
+        length: fn(data: self ref SRecordData): int;
+        at: fn(data: self ref SRecordData, index: int): int;
+        bytes: fn(data: self ref SRecordData): array of byte;
+        typeName: fn(data: self ref SRecordData): string;
+        nested: fn(data: self ref SRecordData): list of ref SRecord;
+    };
+
+    RecordMessage: adt
+    {
+        pick {
+        Framed =>
+            record: ref SRecord; # Pass the complete verified frame through.
+        Bytes =>
+            data: ref SRecordData; # Add one record envelope for opaque bytes.
+        Typed =>
+            message: ref Message; # Encode using the existing typed value schema.
+        }
+    };
+
+    RecordPort: adt
+    {
+        port: ref Port; # Owned channel enrollment.
+        mode: int; # MixedRecords, RawRecords or ByteRecords.
+        send: fn(port: self ref RecordPort, message: ref RecordMessage);
+        recv: fn(port: self ref RecordPort): ref RecordMessage;
+        close: fn(port: self ref RecordPort);
+    };
+
+    # EN: Open a unified channel with 0..Maxslots slots and a local receive mode.
+    # RU: Открыть единый канал с 0..Maxslots слотами и локальным режимом приёма.
+    openrecord: fn(path: string, slots, mode: int): ref RecordPort;
+
+    # EN: Copy standalone opaque bytes or inspect one exact complete S-record.
+    # RU: Скопировать самостоятельные байты или проверить одну полную S-запись.
+    recorddata: fn(bytes: array of byte): ref SRecordData;
+    srecord: fn(wire: array of byte): ref SRecord;
+
     Tablekey: adt
     {
         kind: int; # Internal numeric, string or legacy selector tag.

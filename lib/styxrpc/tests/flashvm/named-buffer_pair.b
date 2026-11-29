@@ -9,7 +9,7 @@ Client: module { init: fn(); };
 sys: Sys; # VM filesystem used by the SWF launcher.
 named: Styxnamed; # Shared named registry binding.
 v: Styxvalue; # Portable value codec for the FIFO contents.
-Port, Cell, Message, Table: import named;
+Port, Cell, Message, Table, RecordPort, RecordMessage, SRecord, SRecordData: import named;
 Value: import v;
 
 include "named_movie_upload.b";
@@ -67,6 +67,61 @@ check_wire()
 }
 
 
+# EN: Inspect all received wire forms and echo the exact nested record back.
+# RU: Проверить все входные формы и вернуть вложенную запись байт в байт.
+check_records(reader, writer: ref RecordPort, sync: ref Port)
+{
+    pick text := reader.recv() {
+    Framed =>
+        if (text.record.tagId != big Styxnamed->Text || string text.record.data().bytes() != "OK") {
+            raise "S-record typed body differs";
+        }
+    * =>
+        raise "typed value was not framed";
+    }
+    pick body := reader.recv() {
+    Framed =>
+        if (body.record.tagId != big Styxnamed->ByteData ||
+            body.record.data().length() != 2 || body.record.data().at(1) != 255) {
+            raise "S-record byte body differs";
+        }
+    * =>
+        raise "byte body was not framed";
+    }
+    writer.send(ref RecordMessage.Typed(ref Message.Data(v->text("Limbo"))));
+    writer.send(ref RecordMessage.Bytes(named->recorddata(array[] of {byte 255, byte 0})));
+    expected: string;
+    pick sequence := reader.recv() {
+    Framed =>
+        children := sequence.record.nested();
+        if (len children != 2 || (hd children).data().at(1) != 255 ||
+            string (hd tl children).data().bytes() != "OK") {
+            raise "S-record sequence differs";
+        }
+        record := sequence.record;
+        expected = sys->sprint("Limbo|SRecordData|255|1|2|%d|%d|%bd|%bd|%d|2|12|255|String|79",
+            record.at(0), record.at(0), record.crc, record.crc, record.length());
+        writer.send(sequence);
+    * =>
+        raise "nested record was wrapped again";
+    }
+    pick extracted := reader.recv() {
+    Framed =>
+        if (extracted.record.tagId != big Styxnamed->Text || string extracted.record.data().bytes() != "OK") {
+            raise "reframed body lost its schema";
+        }
+    * =>
+        raise "reframed body missing";
+    }
+    proof := sync.recv();
+    if (string proof[1:] != expected) {
+        raise "AS S-record fields differ: " + string proof[1:];
+    }
+    reader.close();
+    writer.close();
+}
+
+
 # EN: Send an independently leased cell before AS reads, close it at the source,
 # and verify the mutation of a received structured ref after both data ports close.
 # RU: Отправить ячейку до чтения AS, закрыть исходную аренду и проверить
@@ -82,6 +137,8 @@ init()
     reader := named->openbuffered("/fifo-to-dis", 2);
     writer := named->openbuffered("/fifo-to-as", 2);
     sync := named->open("/fifo-sync");
+    recordreader := named->openrecord("/srecord-to-dis", 4, Styxnamed->RawRecords);
+    recordwriter := named->openrecord("/srecord-to-as", 3, Styxnamed->MixedRecords);
     start("named-buffer.swf");
     entered := sync.recv();
     if (len entered != 7 || string entered[1:] != "queued") {
@@ -106,6 +163,7 @@ init()
         raise "AS buffered result or live writeback differed";
     }
     graph.close();
+    check_records(recordreader, recordwriter, sync);
     sync.close();
     sys->print("PASS native named-buffer RPC paired VMs\n");
 }

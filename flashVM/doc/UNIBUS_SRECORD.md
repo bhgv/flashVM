@@ -2,12 +2,11 @@
 
 [Русский](UNIBUS_SRECORD.ru.md) · [UniBus architecture](../../docs/UNIBUS.md#file-facade-and-framing--файловый-фасад-и-s-записи)
 
-This specification defines common binary framing for FlashVM, DisVM and the
-C SDK and the behavior of `chan.send` and `chan.recv` when they adopt it.
-It describes the next profile. The current
-[profile 1](SRECORD.md) and
-[Styxnamed frames](../../disVM/runtime/STYX-NAMED-VALUES.md#byte-frames)
-still have their own formats. Select the profile before the first exchange.
+FlashVM, DisVM and the C SDK use the same binary framing on named S-record
+ports. Participants select the profile at enrollment and agree on FIFO
+capacity. [Profile 1](SRECORD.md) and
+[ordinary Styxnamed ports](../../disVM/runtime/STYX-NAMED-VALUES.md#byte-frames)
+are available for existing connections.
 
 ## Size, CRC, tag and body
 
@@ -93,16 +92,63 @@ For the example record, `record.length` is 14, `record.recordLength` is
 ## One send and one recv
 
 On a sender, `chan.send(value)` chooses the encoding using the argument's
-type. Ordinary typed values use their own schemas. `SRecordData` means a
-byte body that receives S-record framing like any other value. An explicit
+type. Ordinary typed values use their own schemas. `SRecordData` carries
+a ready-made body. Framing uses its original schema tag when extracted
+from a record or tag 12 for standalone bytes. An explicit
 `SRecord` is sent as a complete validated record when its bindings match the
 outgoing tag namespace. The channel does not wrap a complete record again.
 
 On a receiver, `chan.recv()` verifies the record and decodes it using the
 incoming tag binding and the channel's declared type. A byte channel yields
 `SRecordData`, a typed channel yields a value of its declared type, and an
-inspection channel yields a complete `SRecord`. A channel with a declared
-value type rejects an incompatible tag. On a mixed-type channel,
+inspection channel yields a complete `SRecord`. Byte mode rejects an
+incompatible tag. On a mixed-type channel,
 known schemas are decoded and an unknown tag yields an `SRecord` for
 inspection without guessing the type. The method is `recv()` in each case.
 The new interface only needs `send` and `recv`.
+
+## Opening a port
+
+| Participant | Open | Send and receive |
+| --- | --- | --- |
+| ActionScript | `vfs.chan(path, slots, "mixed")`, `"bytes"` or `"srecord"` | `port.send(value)` and `port.recv()`. |
+| Limbo | `named->openrecord(path, slots, Styxnamed->MixedRecords)`, `ByteRecords` or `RawRecords` | `RecordPort.send` takes `RecordMessage.Typed`, `Bytes` or `Framed`. `recv()` returns the same type with the applicable variant. |
+| C SDK | [`styxrpc_named_open_srecord_until`](../../lib/styxrpc/reference/named_open_srecord_until.md) | `styxrpc_named_send` and `styxrpc_named_recv` transfer one complete record. [`fvm_sunified_write`](../../lib/libunibus/docs/reference/fvm_sunified_write.md) and [`styxrpc_named_srecord_read`](../../lib/styxrpc/reference/named_srecord_read.md) encode and verify it. |
+
+Zero slots select a rendezvous. With one to eight slots, each complete
+frame uses one slot. This transport caps the whole frame at 65,536 bytes
+including the header. Receive modes are local to each participant.
+Wire profile and slot count must match.
+
+In ActionScript `vfs.srecordData([0, 255])` constructs a byte body.
+`vfs.srecord(wire)` verifies a complete record from a byte array.
+`vfs.srecord(tag, body)` builds a record from a numeric tag and body.
+The `bytes()` method returns an independent copy of the visible bytes.
+
+In Limbo `named->recorddata(bytes)` creates a body and
+`named->srecord(wire)` checks a complete record. Index with
+`view.at(i)` or `view.bytes()[i]`. An extracted body exposes its
+framing metadata through `data.origin`.
+
+Built-in port schemas use tags 1–11 for Styxnamed values, 12 for
+`SRecordData` and 13 for a sequence. Sequences can nest to depth 32.
+The queue retains registered cells used by reference-bearing Styxnamed
+messages, including such messages inside a sequence. Inspection
+provides descriptor bytes. To retain a live cell independently, adopt it
+through its issuer before retiring the receiving fid.
+
+The [FlashVM and Limbo](../../lib/styxrpc/tests/flashvm/NAMED_BUFFER.md)
+and [C SDK](../../lib/styxrpc/tests/flashvm/named_buffer_sdk.c) integration
+tests exercise a typed value, a byte body and an already framed sequence.
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_sunified_write` | function | [include/flashvm/sunified.h:37](../include/flashvm/sunified.h#L37) |
+<!-- source-links:end -->

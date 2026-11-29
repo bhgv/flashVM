@@ -7,7 +7,7 @@ include(CTest)
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 option(UNIBUS_QUEUES "Build pthread-backed per-tag ordered queues" ON)
-add_library(unibus_wire STATIC protocol/srecord.c protocol/sstream.c protocol/sbindings.c protocol/scontrol.c
+add_library(unibus_wire STATIC protocol/srecord.c protocol/sunified.c protocol/sstream.c protocol/sbindings.c protocol/scontrol.c
     protocol/sslot.c protocol/sadapt.c protocol/smeasure.c protocol/smedia.c protocol/order/prefix.c
     protocol/order/packet.c protocol/order/stream.c protocol/order/control.c)
 target_include_directories(unibus_wire PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>" "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")

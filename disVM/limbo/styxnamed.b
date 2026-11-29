@@ -4,6 +4,7 @@
 implement Styxnamed;
 include "sys.m";
 include "styxnamed.m";
+include "unibus.m";
 
 sys: Sys; # Owned module initialized before use.
 codecmod: Styxvalue; # Typed codec, optional for callers of the raw interface.
@@ -100,6 +101,7 @@ response(fd: ref Sys->FD, limit: int): int
 
 
 include "styxnamed_port.b";
+include "styxnamed_record.b";
 
 
 # EN/RU: See styxnamed.m. / См. styxnamed.m.

@@ -282,5 +282,9 @@ FVM_Result fvm_styxrpc_channel_members(FVM_Context *context, FVM_Object *object,
     {
         status = fvm_object_define_method_rooted(context, object, "publishchan", publish_channel, binding, NULL);
     }
+    if (status == FVM_OK)
+    {
+        status = fvm_styxrpc_record_members(context, object);
+    }
     return status;
 }

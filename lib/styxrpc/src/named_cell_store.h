@@ -18,11 +18,14 @@ typedef struct NamedCellPins
 {
     NamedCell **items; /* Owned array of retained cells, or NULL. */
     size_t count;     /* Number of initialized pins. */
+    size_t capacity;  /* Allocated pin slots shared across nested records. */
 } NamedCellPins;
 
 
-/* EN: Pin every live descriptor in the borrowed frame. A failure retains none.
- * RU: Удержать все живые дескрипторы кадра. При ошибке не удерживать ни одного. */
+/* EN: Append the live leases of frame to the caller's pin owner under the lock.
+ * On any error the caller releases the combined pins, including partial additions.
+ * RU: Добавить аренды frame во владение pins под блокировкой. При ошибке
+ * вызывающий освобождает весь набор, включая частичные добавления. */
 int styxrpc_cells_pin_frame(NamedCells *, const unsigned char *frame, size_t size, NamedCellPins *);
 
 

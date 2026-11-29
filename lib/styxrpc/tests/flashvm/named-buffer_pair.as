@@ -28,6 +28,38 @@ function onEnterFrame() {
         var readerClosed = rx.delete();
         var updated = sync.recv(); // Limbo wrote through graph.alias[0].
         var confirmed = sync.send(reply.cell + "|" + label + "|" + original);
+        // Exercise the three send paths and inspect the reflected nested record.
+        var recordsTx = vfs.chan("/srecord-to-dis", 4, "mixed");
+        var recordsRx = vfs.chan("/srecord-to-as", 3, "mixed");
+        var child = vfs.srecord(12, [0, 255]);
+        var tail = vfs.srecord(4, [79, 75]);
+        var childBytes = child.bytes();
+        var tailBytes = tail.bytes();
+        var nestedBytes = childBytes.concat(tailBytes);
+        var frame = vfs.srecord(13, nestedBytes);
+        var typedSent = recordsTx.send("OK");
+        var body = vfs.srecordData([0, 255]);
+        var bytesSent = recordsTx.send(body);
+        var recordSent = recordsTx.send(frame);
+        var extracted = tail.data();
+        var extractedSent = recordsTx.send(extracted);
+        var textReply = recordsRx.recv();
+        var byteReply = recordsRx.recv();
+        byteReply[0] = 1; // An inspection view retains the original byte.
+        byteReply.crcWidth = 0;
+        var echo = recordsRx.recv();
+        var children = echo.nested();
+        var firstChild = children[0];
+        var secondChild = children[1];
+        var firstData = firstChild.data();
+        var secondData = secondChild.data();
+        var answer = textReply + "|" + byteReply.typeName + "|" + byteReply[0] + "|" +
+            byteReply.crcWidth + "|" + byteReply.length + "|" + echo[0] + "|" + frame[0] + "|" +
+            echo.crc + "|" + frame.crc + "|" + echo.length + "|" + children.length + "|" +
+            firstChild.tagId + "|" + firstData[1] + "|" + secondChild.typeName + "|" + secondData[0];
+        var recordsAck = sync.send(answer);
+        var recordWriterClosed = recordsTx.delete();
+        var recordReaderClosed = recordsRx.delete();
         var ended = sync.delete();
     }
 }

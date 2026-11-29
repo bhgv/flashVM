@@ -19,10 +19,6 @@
  * RU: Проверить флаг контейнера независимо от строковых и числовых слотов. */
 inline bool fvm_table_fixed(const FVM_Object &table)
 {
-    if (table.resource_kind != FVM_RESOURCE_PLAIN_OBJECT)
-    {
-        return false;
-    }
     fvm_detail::map<fvm_detail::string, unsigned int>::const_iterator flags = table.attributes.find("");
     return flags != table.attributes.end() && (flags->second & FVM_TABLE_READONLY);
 }
@@ -33,13 +29,21 @@ inline bool fvm_table_fixed(const FVM_Object &table)
 inline bool fvm_table_locked_name(FVM_Context *context, const FVM_Object &table,
     const fvm_detail::string &name)
 {
-    if (table.resource_kind != FVM_RESOURCE_PLAIN_OBJECT || table.attributes.empty())
+    if (table.attributes.empty())
+    {
+        return false;
+    }
+    if (fvm_table_fixed(table))
+    {
+        return true;
+    }
+    if (table.resource_kind != FVM_RESOURCE_PLAIN_OBJECT)
     {
         return false;
     }
     fvm_detail::map<fvm_detail::string, unsigned int>::const_iterator flags =
         context ? fvm_property_find(context, table.attributes, name) : table.attributes.find(name);
-    return fvm_table_fixed(table) || (flags != table.attributes.end() && (flags->second & FVM_TABLE_CONST_NAME));
+    return flags != table.attributes.end() && (flags->second & FVM_TABLE_CONST_NAME);
 }
 
 
@@ -47,14 +51,22 @@ inline bool fvm_table_locked_name(FVM_Context *context, const FVM_Object &table,
  * RU: Хранить постоянный числовой ключ независимо от одноимённого строкового ключа. */
 inline bool fvm_table_locked_index(const FVM_Object &table, unsigned long index)
 {
-    if (table.resource_kind != FVM_RESOURCE_PLAIN_OBJECT || table.attributes.empty())
+    if (table.attributes.empty())
+    {
+        return false;
+    }
+    if (fvm_table_fixed(table))
+    {
+        return true;
+    }
+    if (table.resource_kind != FVM_RESOURCE_PLAIN_OBJECT)
     {
         return false;
     }
     char name[3*sizeof(unsigned long) + 1];
     std::sprintf(name, "%lu", index);
     fvm_detail::map<fvm_detail::string, unsigned int>::const_iterator flags = table.attributes.find(name);
-    return fvm_table_fixed(table) || (flags != table.attributes.end() && (flags->second & FVM_TABLE_CONST_INDEX));
+    return flags != table.attributes.end() && (flags->second & FVM_TABLE_CONST_INDEX);
 }
 
 #endif

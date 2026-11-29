@@ -139,6 +139,10 @@ FVM_Result fvm_styxrpc_fields(FVM_Context *context, FVM_GCRootScope *roots, cons
 
 /* EN: Copy a nonempty counted string to a NUL-terminated native name.
  * RU: Скопировать непустую строку с длиной в нуль-терминированное имя. */
+/* [GC:] EN: Install the pure SRecord and SRecordData constructors on vfs.
+ * RU: Установить чистые конструкторы SRecord и SRecordData на vfs. */
+FVM_Result fvm_styxrpc_record_members(FVM_Context *context, FVM_Object *vfs);
+
 int fvm_styxrpc_name(const FVM_Value *value, char *name, size_t capacity);
 
 

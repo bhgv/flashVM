@@ -269,3 +269,6 @@ void dvm_unibus_initialize(void)
         error("cannot initialize Unibus interface");
     }
 }
+
+
+#include "srecord.inc"

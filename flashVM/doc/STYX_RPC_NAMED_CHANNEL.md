@@ -2,6 +2,8 @@
 
 [Русский](STYX_RPC_NAMED_CHANNEL.ru.md) · [Default session](STYX_RPC_DEFAULT.md) · [FlashVM implementation](../src/styxrpc/session_named_channel.cpp) · [Wire protocol and Limbo](../../lib/styxrpc/reference/named_channel.md)
 
+A third argument opens a [unified S-record port](UNIBUS_SRECORD.md#opening-a-port).
+
 `vfs.chan(path [, slots])` opens a named channel on the paired session. `os.chan(path [, slots])`
 uses the same session. An absolute path starts at the session root. A relative path starts at
 [`pwd()`](STYX_VFS_PWD.md). Each call owns one participant. If the name is free, the

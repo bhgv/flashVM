@@ -5,6 +5,7 @@
 #include "styxrpc/module_slot.h"
 #include "styxrpc/named_cell.h"
 #include "styxrpc/named_peer.h"
+#include "styxrpc/named_srecord.h"
 #include "styxrpc/nodes.h"
 #include "client.h"
 #include "drivers/posix/fd.h"
@@ -309,6 +310,68 @@ static int buffered(StyxClient *sender, StyxClient *recipient)
 }
 
 
+/* EN: A standalone provider refuses mixed profiles and corrupt records, then
+ * transfers an exact CRC-32C frame and keeps a buffered reference alive.
+ * RU: Самостоятельный провайдер отклоняет смешанный профиль и испорченный кадр,
+ * передаёт точный кадр CRC-32C и удерживает ссылку в FIFO. */
+static int srecord_port(StyxClient *sender, StyxClient *recipient)
+{
+    const char path[] = "/unified-fifo";
+    const unsigned char value[] = {STYXRPC_NAMED_BOOLEAN, 1};
+    unsigned char body[4096] = {0};
+    unsigned char wire[sizeof(body) + FVM_SUNIFIED_OVERHEAD];
+    unsigned char token[STYXRPC_CELL_TOKEN];
+    StyxRpcVfsFile *writer = NULL, *reader = NULL, *bad = NULL, *legacy = NULL;
+    StyxRpcVfsFile *owner = styxrpc_cell_create(sender, value, sizeof(value), token);
+    size_t written, size;
+    FVM_SUnified view;
+    unsigned char *frame = NULL;
+    int ok = owner &&
+        styxrpc_named_open_srecord_until(sender, path, 2, &writer, NULL, NULL) == STYXRPC_IO_OK &&
+        styxrpc_named_open_srecord_until(recipient, path, 2, &reader, NULL, NULL) == STYXRPC_IO_OK &&
+        styxrpc_named_open_srecord_until(sender, path, 2, &bad, NULL, NULL) == STYXRPC_IO_OK &&
+        styxrpc_named_open_buffered_until(recipient, path, 2, &legacy, NULL, NULL) != STYXRPC_IO_OK &&
+        !legacy && fvm_sunified_write(STYXRPC_SRECORD_BYTES, body, sizeof(body), wire, sizeof(wire), &written) == FVM_S_OK;
+    if (ok)
+    {
+        wire[written - 1] ^= 1;
+        ok = styxrpc_named_send(bad, wire, written) != STYXRPC_IO_OK;
+        wire[written - 1] ^= 1;
+    }
+    styxrpc_vfs_close(bad, 0);
+    styxrpc_vfs_close(legacy, 0);
+    ok = ok && styxrpc_named_send(writer, wire, written) == STYXRPC_IO_OK &&
+        styxrpc_named_recv(reader, &frame, &size) == STYXRPC_IO_OK &&
+        size == written && !memcmp(frame, wire, size) &&
+        styxrpc_named_srecord_read(frame, size, &view) && view.crc_width == 4;
+    free(frame);
+    frame = NULL;
+    unsigned char child[FVM_SUNIFIED_OVERHEAD + STYXRPC_CELL_TOKEN];
+    size_t child_size;
+    ok = ok && fvm_sunified_write(STYXRPC_NAMED_CELL_REF, token, sizeof(token), child, sizeof(child),
+        &child_size) == FVM_S_OK &&
+        fvm_sunified_write(STYXRPC_SRECORD_SEQUENCE, child, child_size, wire, sizeof(wire), &written) == FVM_S_OK &&
+        styxrpc_named_send(writer, wire, written) == STYXRPC_IO_OK;
+    styxrpc_vfs_close(writer, 0);
+    styxrpc_vfs_close(owner, 0);
+    ok = ok && styxrpc_named_recv(reader, &frame, &size) == STYXRPC_IO_OK &&
+        size == written && !memcmp(frame, wire, written) &&
+        styxrpc_named_srecord_read(frame, size, &view) && view.tag == STYXRPC_SRECORD_SEQUENCE;
+    FVM_SUnified leaf;
+    ok = ok && fvm_sunified_read(view.body, view.body_size, STYXRPC_NAMED_MAX, &leaf) == FVM_S_OK &&
+        leaf.tag == STYXRPC_NAMED_CELL_REF && leaf.body_size == sizeof(token);
+    StyxRpcVfsFile *lease = ok ? styxrpc_cell_attach(recipient, leaf.body) : NULL;
+    free(frame);
+    styxrpc_vfs_close(reader, 0);
+    frame = NULL;
+    ok = ok && lease && styxrpc_cell_get(lease, &frame, &size) == STYXRPC_IO_OK &&
+        size == sizeof(value) && !memcmp(frame, value, size);
+    free(frame);
+    styxrpc_vfs_close(lease, 0);
+    return ok;
+}
+
+
 /* EN: Disconnect the shared peer and require a local unanswered read to return.
  * RU: Разорвать связь и проверить возврат локального чтения без пары. */
 static int cancellation(StyxClient *local, StyxClient *remote)
@@ -345,7 +408,8 @@ static int check(StyxRpcModuleSlot *slot, StyxRpcNamedRegistry *registry)
     int ok = local && remote && lifetime(slot, local, remote) &&
         replaced_parent(slot, local, remote) && stop_waits(slot, local, remote) &&
         versioned_cell(local, remote) && typed_path(local, remote) && typed_path(remote, local) &&
-        buffered(local, remote) && buffered(remote, local) && cancellation(local, remote);
+        buffered(local, remote) && buffered(remote, local) &&
+        srecord_port(local, remote) && srecord_port(remote, local) && cancellation(local, remote);
     styxclientshutdown(remote);
     styxclientfree(remote);
     styxrpc_named_peer_destroy(peer);

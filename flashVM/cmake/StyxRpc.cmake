@@ -15,6 +15,7 @@ if(FVM_ENABLE_STYXRPC)
         src/styxrpc/channel_pid_mailbox.c src/styxrpc/channel_result_endpoint.c src/styxrpc/channel_select.c
         src/styxrpc/session.c src/styxrpc/session_launch.c src/styxrpc/session_vfs.c src/styxrpc/session_paths.c src/styxrpc/session_calls.c src/styxrpc/session_exec.c
         src/styxrpc/session_modules.c src/styxrpc/session_live_values.c src/styxrpc/session_sparse.cpp src/styxrpc/session_messages.c src/styxrpc/session_channel.c src/styxrpc/session_named_channel.cpp src/styxrpc/session_named_values.cpp src/styxrpc/session_named_refs.cpp
+        src/styxrpc/session_srecord.cpp src/styxrpc/session_srecord_view.cpp
         src/styxrpc/session_message_types.c src/styxrpc/session_publish_messages.c
         src/styxrpc/session_named_structured.cpp src/styxrpc/session_named_attach.cpp src/styxrpc/module_ref_carrier.cpp src/styxrpc/session_named_member_ops.cpp
         src/styxrpc/session_named_members.cpp src/styxrpc/session_named_member_data.cpp src/styxrpc/session_named_snapshot.cpp src/styxrpc/session_named_vector.cpp src/styxrpc/session_module_refs.cpp src/styxrpc/session_nodes.cpp
