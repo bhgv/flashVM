@@ -9,7 +9,23 @@ RelativeSequences: module
         number: int;
         text: string;
     };
+    Numbers: adt
+    {
+        words: array of int;
+    };
+    Owner: adt
+    {
+        numbers: ref Numbers;
+    };
 };
+
+
+# EN: Read through nested references while the array and its parent are live.
+# RU: Прочитать элемент через вложенные ссылки, удерживая массив и его владельца.
+readword(owner: ref Owner, index: int): int
+{
+    return owner.numbers.words[index];
+}
 
 
 # Exercise the native array/string operations under both actual VM dispatch modes.
@@ -26,6 +42,15 @@ init()
     if (len full != 3 || words[0] != 10 || full[-1] != 42) {
         raise "fail: independent int array copy";
     }
+    owner := ref Owner(ref Numbers(words));
+    if (readword(owner, 1) != 20) {
+        raise "fail: nested array field read";
+    }
+    owner.numbers.words[1] = 21;
+    if (words[1] != 21) {
+        raise "fail: nested array field write";
+    }
+    owner.numbers.words[1] = 20;
     tail := words[-2:-1];
     tail[-1] = 7;
     if (len tail != 2 || tail[0] != 20 || words[-1] != 42) {

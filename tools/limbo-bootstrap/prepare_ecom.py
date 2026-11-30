@@ -17,17 +17,27 @@ def prepare(source, cells):
         if result.count(duplicate) != 1:
             raise ValueError("pinned native-cell array-index anchor changed")
         result = result.replace(duplicate, "")
-        index = "\t\top = IINDX;\n\t\tswitch(left->ty->tof->size)"
-        if result.count(index) != 1:
+        index = "\tcase Oindx:\n\t\tif(right->addable < Rcant){"
+        capture = "\t\top = IINDX;\n\t\tswitch(left->ty->tof->size)"
+        release = "\t\tgenrawop(src, op, left, nto, right);\n"
+        if any(result.count(anchor) != 1 for anchor in (index, capture, release)):
             raise ValueError("pinned native-cell array source anchor changed")
-        # Keep the source array alive through the generated element access.
-        # Удержать исходный массив до завершения доступа к элементу.
-        capture = ("\t\tif(left->addable == Radr || left->addable == Rmadr){\n"
-                   "\t\t\tNode *array = talloc(&tl, left->ty, nil);\n"
-                   "\t\t\tgenrawop(src, IMOVP, left, nil, array);\n"
-                   "\t\t\tleft = array;\n"
-                   "\t\t}\n")
-        result = result.replace(index, capture + index)
+        # eacom can already own tl while returning an indirect operand. The
+        # loaded array needs its own slot until the element address is consumed.
+        # eacom может занять tl и вернуть косвенный операнд. Загруженному
+        # массиву нужен отдельный слот до использования адреса элемента.
+        result = result.replace(index, "\tcase Oindx: {\n\t\tNode array;\n"
+                                "\t\tarray.decl = nil;\n\t\tif(right->addable < Rcant){")
+        result = result.replace(capture, "\t\tif(left->addable == Radr || left->addable == Rmadr){\n"
+                                 "\t\t\ttalloc(&array, left->ty, nil);\n"
+                                 "\t\t\tgenrawop(src, IMOVP, left, nil, &array);\n"
+                                 "\t\t\tleft = &array;\n"
+                                 "\t\t}\n" + capture)
+        result = result.replace(release, release + "\t\ttfreelater(&array);\n")
+        end = "\t\ttfree(&tto);\n\t\tbreak;\n\tcase Oind:\n"
+        if result.count(end) != 1:
+            raise ValueError("pinned native-cell array case boundary changed")
+        result = result.replace(end, "\t\ttfree(&tto);\n\t\tbreak;\n\t}\n\tcase Oind:\n")
     return result
 
 

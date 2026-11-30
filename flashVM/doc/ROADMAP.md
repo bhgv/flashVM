@@ -1,5 +1,19 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1871 — Limbo compilation of nested array fields
+
+The native-cell compiler gives an indirect array operand its own temporary.
+It keeps the previously evaluated owner and the loaded array live until the
+element address is consumed. This lets the bootstrap compile `debug.dis`,
+the vector editor and the full native module set.
+
+Компилятор нативных ячеек загружает массив из косвенного поля в отдельный
+временный слот. Владелец и массив остаются живы до использования адреса
+элемента. Bootstrap собирает `debug.dis`, векторный редактор и весь набор
+нативных модулей.
+
+[Array regression](../../disVM/examples/relative-sequences/main.b)
+
 ## v0.1870 — Event-driven paired IDE and restored desktop chrome
 
 The paired ActionScript desktop runs between network and window dispatches.
