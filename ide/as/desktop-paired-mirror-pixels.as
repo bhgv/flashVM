@@ -14,7 +14,7 @@ function paintDesktopMirrorPixels() {
         desktopMirrorShiftY = desktopMirrorTop - desktopMirrorCrop
             + (desktopMirrorHeight - desktopMirrorFit * desktopSourceHeight) / 2;
         desktopMirrorPixels = desktopMirrorSource.snapshotBitmap(desktopW, desktopH, desktopMirrorFit,
-            desktopMirrorFit, desktopMirrorShiftX, desktopMirrorShiftY);
+            desktopMirrorFit, desktopMirrorShiftX, desktopMirrorShiftY, true);
         if (desktopMirrorPixels) {
             desktopMirrorAttached = desktopPane.attachBitmap(desktopMirrorPixels, 1, "never", false);
         }

@@ -7,5 +7,5 @@
 // RU: Опубликовать ревизию отображения у единственного владельца MovieClip.
 function publishDesktopInk() {
     desktopPresentation = desktopPresentation + 1;
-    desktopInkPublished = hostInput.publishFrame(desktopPresentation);
+    desktopInkPublished = hostInput.publishFrame(desktopPresentation, true);
 }

@@ -21,9 +21,20 @@ The launcher uses the selected file's directory as the live workspace. With
 no selected file it uses the current directory. DisVM mounts the installed modules, font
 and SWF at the read-only `/ide-assets` path. Limbo opens the SWF there and
 uploads it to the player. FlashVM opens the font in the mounted DisVM VFS
-across the same StyxRPC connection. `--no-jit` is the launcher default.
+across the same StyxRPC connection. The launcher defaults to `--jit` for both VMs.
+Pass `--no-jit` to select the interpreters.
 For deterministic local probes, use `--headless --capture frame.ppm`.
 The legacy embedded renderer remains available through `run-desktop-local.sh`.
+
+## Graphics and input
+
+ActionScript prepares display lists in FlashVM and hands detached drawing
+commands to a native raster worker. The worker paints paths, text and
+bitmaps, including the shelf thumbnails and zoomed SVG viewport. ActionScript
+workers inherit the player's execution mode. The SDL owner polls input and
+presents completed frames. Pointer events use the geometry of the scene
+actually presented. DisVM serves the files and keeps the editable document
+state.
 
 ## Verified paired path
 
@@ -252,6 +263,7 @@ released preview when the new document is drawn.
 Use `--ink` with the same SDL fixture. It suspends its own Dis process
 to observe preview pixels and cancellation, then sends a surviving stroke
 across more than one fragment and verifies the saved SVG and final raster.
+It reports the median and 95th percentile of SDL motion-to-present latency.
 Use `--merge` to paint across an SVG fill drawn twice in the same path, move
 the stroke away, and verify the two remaining islands, the original cubic
 handles, the untouched hole, and the visible gap.

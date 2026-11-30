@@ -4,7 +4,7 @@
 # RU: Запуск установленной IDE на Limbo/AS по одной локальной паре StyxRPC.
 set -eu
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-mode=--no-jit
+mode=--jit
 document=
 document_mode=--document
 capture=

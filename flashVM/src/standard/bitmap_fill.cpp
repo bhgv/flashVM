@@ -1,5 +1,6 @@
 /* FlashVM: retained BitmapData drawing styles with copied matrices and live pixel/color sampling.
  */
+#include "../render/movie_raster.hpp"
 #include "../render/quality_internal.hpp"
 
 #include "bitmap_fill.hpp"
@@ -143,7 +144,7 @@ fvm_movieclip_bitmap_begin(FVM_Context *c, FVM_Object *clip, unsigned n, const F
         return result;
     }
     /* [GC:] Re-resolve the bitmap after all user-controlled matrix getters may have disposed it. */
-    FVM_BitmapState *pixels = fvm_bitmap_pixels(image);
+    FVM_BitmapState *pixels = fvm_bitmap_paint_source(image);
     if (!pixels || pixels->disposed)
     {
         return FVM_INVALID_ARGUMENT;
@@ -201,7 +202,7 @@ FVM_Result fvm_movieclip_bitmap_draw(FVM_Context *c,
                                      int even_odd,
                                      double stroke_width,
                                      unsigned cap,
-                                     unsigned join)
+                                     unsigned join, FVM_MovieRaster *recording)
 {
     Properties::iterator b = part->properties.find(stroke_width > 0 ? "lineBitmap" : "bitmap");
     if (b == part->properties.end() || b->second.type != FVM_VALUE_OBJECT || !b->second.object ||
@@ -218,7 +219,7 @@ FVM_Result fvm_movieclip_bitmap_draw(FVM_Context *c,
         return FVM_INVALID_ARGUMENT;
     }
     /* [GC:] The retained bitmap instance owns this borrowed pixel buffer. */
-    FVM_BitmapState *pixels = fvm_bitmap_pixels(s->second.object);
+    FVM_BitmapState *pixels = fvm_bitmap_paint_source(s->second.object);
     if (!pixels)
     {
         return FVM_INVALID_ARGUMENT;
@@ -278,6 +279,19 @@ FVM_Result fvm_movieclip_bitmap_draw(FVM_Context *c,
     {
         paint.multiply[i] = multiply_values[i];
         paint.add[i] = add[i];
+    }
+    if (recording)
+    {
+        return fvm_movie_raster_bitmap(recording, path, &paint, stroke_width, even_odd,
+            c->stage_quality != FVM_STAGE_QUALITY_LOW, cap, join, pixels->deferred);
+    }
+    if (pixels->deferred)
+    {
+        result = fvm_deferred_raster_surface(pixels->deferred, &source);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
     }
     return fvm_path_bitmap_paint_quality(
         path, destination, &paint, stroke_width, even_odd, c->stage_quality != FVM_STAGE_QUALITY_LOW, cap, join);

@@ -242,6 +242,7 @@ static FVM_Result start_task(FVM_Context *context, FVM_Object *function, unsigne
         FVM_Config config = context->runtime->config;
         config.userdata = 0;
         task->setup = context->async_setup;
+        task->setup.mode = context->execution_mode.mode;
         FVM_Object *descriptor = binding ? function->resource_result.object : 0;
         if (descriptor)
         {

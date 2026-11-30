@@ -26,10 +26,11 @@ void release(void *pointer)
 }
 
 
-/* [GC:] Resolve only bitmap-owned storage with the expected internal resource destructor. */
+/* [GC:] Resolve writable pixel storage. Private snapshots only participate in drawing. */
 FVM_BitmapState *state(FVM_Object *o)
 {
-    return o && o->resource_kind == bitmap_kind && o->release_resource == release ? (FVM_BitmapState *)o->resource : 0;
+    FVM_BitmapState *bitmap = fvm_bitmap_paint_source(o);
+    return bitmap && !bitmap->deferred ? bitmap : 0;
 }
 
 
@@ -731,6 +732,49 @@ FVM_BitmapState *fvm_bitmap_pixels(FVM_Object *object)
 }
 
 
+/* EN: Borrow pixels or native snapshot commands for rendering or serialization.
+ * RU: Заимствовать пиксели или команды растера для отрисовки и сериализации. */
+FVM_BitmapState *fvm_bitmap_paint_source(FVM_Object *object)
+{
+    return object && object->resource_kind == bitmap_kind && object->release_resource == release
+        ? static_cast<FVM_BitmapState *>(object->resource) : 0;
+}
+
+
+/* EN: Adopt native snapshot commands into a private bitmap with no script pixel methods.
+ * RU: Передать нативную запись частному изображению без скриптовых методов пикселей. */
+FVM_Result fvm_bitmap_create_deferred(FVM_Context *c, unsigned width, unsigned height,
+    FVM_MovieRaster *commands, FVM_Value *out)
+{
+    FVM_Object *object = 0;
+    FVM_Result result = fvm_object_create(c, &object);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_BitmapState *storage = new (std::nothrow) FVM_BitmapState;
+    if (!storage)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    storage->deferred = fvm_deferred_raster_create(commands, width, height);
+    if (!storage->deferred)
+    {
+        delete storage;
+        return FVM_OUT_OF_MEMORY;
+    }
+    storage->width = width;
+    storage->height = height;
+    storage->disposed = false;
+    object->resource_kind = bitmap_kind;
+    object->resource = storage;
+    object->release_resource = release;
+    fvm_value_undefined(out);
+    out->type = FVM_VALUE_OBJECT;
+    out->object = object;
+    return FVM_OK;
+}
+
 /* [GC:] Build a resource bitmap with independent pixels and optional installed class identity. */
 FVM_Result fvm_bitmap_create_pixels(FVM_Context *c,
                                     unsigned width,
@@ -952,12 +996,25 @@ FVM_NativeFunction fvm_bitmap_callback_from_id(unsigned long id)
 /* Snapshot dimensions/flags and arbitrary pixel bytes without encoding them as script text. */
 FVM_Result fvm_bitmap_snapshot(FVM_Object *o, fvm_detail::string &out)
 {
-    FVM_BitmapState *s = state(o);
+    FVM_BitmapState *s = fvm_bitmap_paint_source(o);
     if (!s)
     {
         return FVM_UNSUPPORTED;
     }
-    fvm_detail::vector<char> bytes(12 + s->pixels.size());
+    FVM_RasterSurface deferred;
+    size_t size = s->pixels.size();
+    const unsigned char *pixels = s->pixels.begin();
+    if (s->deferred)
+    {
+        FVM_Result result = fvm_deferred_raster_surface(s->deferred, &deferred);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        pixels = deferred.pixels;
+        size = deferred.stride * deferred.height;
+    }
+    fvm_detail::vector<char> bytes(12 + size);
     std::memcpy(bytes.begin(), "FBM1", 4);
     bytes[4] = (char)s->width;
     bytes[5] = (char)(s->width >> 8);
@@ -966,9 +1023,9 @@ FVM_Result fvm_bitmap_snapshot(FVM_Object *o, fvm_detail::string &out)
     bytes[8] = s->transparent ? 1 : 0;
     bytes[9] = s->disposed ? 1 : 0;
     bytes[10] = bytes[11] = 0;
-    if (s->pixels.size())
+    if (size)
     {
-        std::memcpy(bytes.begin() + 12, s->pixels.begin(), s->pixels.size());
+        std::memcpy(bytes.begin() + 12, pixels, size);
     }
     out = fvm_detail::string(bytes.begin(), bytes.size());
     return FVM_OK;

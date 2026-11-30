@@ -1,5 +1,19 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1872 — Asynchronous paired IDE raster
+
+FlashVM records the current display list and rasterizes its paths, text,
+thumbnails and zoomed vector documents on a native worker. SDL presents
+completed frames on the owner thread. The desktop launcher defaults to JIT
+and ActionScript workers inherit their parent's execution mode.
+
+FlashVM записывает текущий список отображения и растеризует контуры, текст,
+миниатюры и увеличенные векторные документы в нативном рабочем потоке.
+SDL показывает готовые кадры в потоке владельца. Парная IDE запускается с JIT
+по умолчанию, а рабочие потоки ActionScript наследуют режим исполнения.
+
+[Paired desktop](../../ide/DESKTOP-PAIRED.md) · [Парная IDE](../../ide/DESKTOP-PAIRED.ru.md)
+
 ## v0.1871 — Limbo compilation of nested array fields
 
 The native-cell compiler gives an indirect array operand its own temporary.

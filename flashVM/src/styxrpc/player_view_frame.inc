@@ -19,23 +19,30 @@ static int valid_frame_revision(const FVM_Value *value)
 static FVM_Result publish_frame(FVM_Context *c, FVM_Object *object, unsigned count,
     const FVM_Value *args, FVM_Value *out, void *state)
 {
+    FVM_Result result;
     (void)state;
-    if (count != 1 || !valid_frame_revision(args))
+    if ((count != 1 && count != 2) || !valid_frame_revision(args) ||
+        (count == 2 && args[1].type != FVM_VALUE_BOOLEAN))
     {
         return FVM_INVALID_ARGUMENT;
     }
     fvm_value_boolean(out, 1);
-    return input_number(c, object, "frameRevision", args[0].number);
+    result = input_number(c, object, "frameRevision", args[0].number);
+    if (result == FVM_OK && (count == 1 || !args[1].boolean))
+    {
+        result = input_number(c, object, "sceneRevision", args[0].number);
+    }
+    return result;
 }
 
 
 /* EN: Read the current movie's optional revision between owner dispatches.
  * RU: Прочитать необязательную ревизию текущего фильма между обработками владельца. */
-static unsigned long frame_revision(FVM_Context *c)
+static unsigned long input_revision(FVM_Context *c, const char *field)
 {
     FVM_Value object, revision;
     if (fvm_get_global(c, "hostInput", &object) == FVM_OK && object.type == FVM_VALUE_OBJECT &&
-        fvm_object_get(c, object.object, "frameRevision", &revision) == FVM_OK && valid_frame_revision(&revision))
+        fvm_object_get(c, object.object, field, &revision) == FVM_OK && valid_frame_revision(&revision))
     {
         return (unsigned long)revision.number;
     }

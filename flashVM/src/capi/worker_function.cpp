@@ -93,6 +93,10 @@ static FVM_Result invoke_snapshot(FVM_Context *context, const FVM_Value *input,
     result = fvm_standard_install(context);
     if (result == FVM_OK && setup)
     {
+        result = fvm_execution_set_mode(context, setup->mode, 0);
+    }
+    if (result == FVM_OK && setup)
+    {
         result = fvm_async_install(context);
     }
     if (result == FVM_OK && setup && setup->install)

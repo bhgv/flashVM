@@ -152,6 +152,7 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->async_setup.install = 0;
     context->async_setup.state = 0;
     context->async_setup.capture = 0;
+    context->async_setup.mode = context->execution_mode.mode;
     context->async_tasks = 0;
     context->async_capture = 0;
     context->async_capture_scope = 0;

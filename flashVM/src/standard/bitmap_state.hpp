@@ -2,6 +2,7 @@
 #ifndef FVM_BITMAP_STATE_HPP
 #define FVM_BITMAP_STATE_HPP /* Include guard for managed bitmap integration. */
 #include "geometry_support.hpp"
+#include "../render/movie_raster.hpp"
 
 #define FVM_BITMAP_MAX_EXTENT 2880U /* Maximum public BitmapData width or height in pixels. */
 
@@ -12,20 +13,28 @@ struct FVM_BitmapState
     unsigned int width;                       /* Pixel width; zero after disposal. */
     unsigned int height;                      /* Pixel height; zero after disposal. */
     bool transparent;                         /* Whether alpha bytes are retained. */
+    FVM_DeferredRaster *deferred; /* Native raster recording on private snapshot bitmaps. */
     bool disposed;                            /* Whether pixel operations are invalid. */
     fvm_detail::vector<unsigned char> pixels; /* Straight RGBA bytes owned independently of script strings. */
 
 
     /* Initialize an invalid empty allocation before construction or restoration. */
-    FVM_BitmapState() : width(0), height(0), transparent(true), disposed(true)
+    FVM_BitmapState() : width(0), height(0), transparent(true), deferred(0), disposed(true)
     {
     }
+    /* EN: Retire the private recording with its bitmap. / RU: Освободить запись вместе с изображением. */
+    ~FVM_BitmapState() { fvm_deferred_raster_release(deferred); }
 };
 
 
 /* [GC:] Borrow only bitmap-owned native pixels during a protected native call; never retain the
  * pointer. */
 FVM_BitmapState *fvm_bitmap_pixels(FVM_Object *);
+
+
+/* EN: Borrow a renderable bitmap resource from the protected owner object.
+ * RU: Заимствовать изображение для отрисовки из защищённого объекта владельца. */
+FVM_BitmapState *fvm_bitmap_paint_source(FVM_Object *);
 
 
 /* [GC:] Copy source and optional mask pixels under a native barrier, preserving receiver ownership.
@@ -38,6 +47,10 @@ FVM_Result fvm_bitmap_copy_pixels(FVM_Context *, FVM_Object *, unsigned, const F
 FVM_Result fvm_bitmap_create_pixels(
     FVM_Context *, unsigned, unsigned, bool, const fvm_detail::vector<unsigned char> &, FVM_Value *);
 
+
+/* EN: Transfer native commands on success to a private bitmap of the given size.
+ * RU: При успехе передать команды частному изображению указанного размера. */
+FVM_Result fvm_bitmap_create_deferred(FVM_Context *, unsigned, unsigned, FVM_MovieRaster *, FVM_Value *);
 
 /* [GC:] Stage BitmapData under flash.display and retain geometry factory classes. */
 FVM_Result fvm_bitmap_stage(FVM_Context *,

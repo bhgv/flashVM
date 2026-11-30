@@ -1,0 +1,31 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Internal append operations for native movie raster recordings.
+ * RU: Внутренние операции построения записи для растеризации фильма.
+ */
+#ifndef FVM_MOVIE_RASTER_HPP
+#define FVM_MOVIE_RASTER_HPP
+#include "movie_raster.h"
+#include "quality_internal.hpp"
+#include "flashvm/standard_text.h"
+
+struct FVM_DeferredRaster;
+
+FVM_DeferredRaster *fvm_deferred_raster_create(FVM_MovieRaster *, unsigned width, unsigned height);
+void fvm_deferred_raster_retain(FVM_DeferredRaster *);
+void fvm_deferred_raster_release(FVM_DeferredRaster *);
+FVM_Result fvm_deferred_raster_surface(FVM_DeferredRaster *, FVM_RasterSurface *);
+
+FVM_MovieRaster *fvm_movie_raster_create(unsigned width, unsigned height, FVM_RasterColor background);
+FVM_Result fvm_movie_raster_path(FVM_MovieRaster *, const FVM_Path *, FVM_RasterColor,
+    double width, int even_odd, bool antialias, unsigned cap = FVM_STROKE_CAP_ROUND,
+    unsigned join = FVM_STROKE_JOIN_ROUND);
+FVM_Result fvm_movie_raster_bitmap(FVM_MovieRaster *, const FVM_Path *, const FVM_BitmapPaint *,
+    double width, int even_odd, bool antialias, unsigned cap, unsigned join, FVM_DeferredRaster *deferred = 0);
+FVM_Result fvm_movie_raster_gradient(FVM_MovieRaster *, const FVM_Path *, const FVM_Gradient *,
+    double width, int even_odd, unsigned spread, unsigned interpolation, double focal,
+    bool antialias, unsigned cap, unsigned join);
+FVM_Result fvm_movie_raster_text(FVM_MovieRaster *, const FVM_Path *, const FVM_Affine &,
+    const FVM_TextFieldScrollInfo &, FVM_RasterColor, bool antialias, unsigned long memory_limit);
+FVM_Result fvm_paint_text_tile(bool antialias, unsigned long memory_limit, const FVM_Path *,
+    const FVM_Affine &, const FVM_TextFieldScrollInfo &, FVM_RasterColor, FVM_RasterSurface *);
+#endif

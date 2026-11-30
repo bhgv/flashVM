@@ -35,7 +35,7 @@ function finishDesktopVector() {
         desktopVectorShiftY = desktopVectorHeight / 2 - desktopVectorCenterY * desktopVectorDisplayScale;
         desktopVectorPixels = desktopVectorClip.snapshotBitmap(Math.max(1, Math.floor(desktopVectorWidth)),
             Math.max(1, Math.floor(desktopVectorHeight)), desktopVectorDisplayScale, desktopVectorDisplayScale,
-            desktopVectorShiftX, desktopVectorShiftY);
+            desktopVectorShiftX, desktopVectorShiftY, true);
         desktopVectorRemoved = desktopVectorClip.removeMovieClip();
         if (desktopVectorPixels) {
             desktopVectorAttached = desktopVectorViewport.attachBitmap(desktopVectorPixels, 2, "never", false);

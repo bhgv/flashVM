@@ -1,4 +1,5 @@
 /* FlashVM: restore portable gradient descriptions from managed scene paint records. */
+#include "../render/movie_raster.hpp"
 #include "../render/quality_internal.hpp"
 
 #include "gradient.hpp"
@@ -63,7 +64,7 @@ FVM_Result fvm_movieclip_gradient_draw(FVM_Context *c,
                                        int even_odd,
                                        double stroke_width,
                                        unsigned cap,
-                                       unsigned join)
+                                       unsigned join, FVM_MovieRaster *recording)
 {
     if (!c || !paint || paint->owner != c || !surface || !multiply || !add)
     {
@@ -210,6 +211,11 @@ FVM_Result fvm_movieclip_gradient_draw(FVM_Context *c,
     }
     gradient.stops = values.begin();
     gradient.count = values.size();
+    if (recording)
+    {
+        return fvm_movie_raster_gradient(recording, path, &gradient, stroke_width, even_odd, spread,
+            interpolation, focal, c->stage_quality != FVM_STAGE_QUALITY_LOW, cap, join);
+    }
     return fvm_path_gradient_focal_quality(path,
                                            surface,
                                            &gradient,

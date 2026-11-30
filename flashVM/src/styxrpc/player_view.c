@@ -13,6 +13,10 @@
 #include "../../ports/monotonic_port.h"
 #ifdef FVM_STYXRPC_WINDOW
 #include "window.h"
+#ifdef FVM_STYXRPC_ASYNC_RASTER
+#include "../render/movie_raster.h"
+#include "flashvm/render_queue.h"
+#endif
 #endif
 #include <stdio.h>
 #include <stdlib.h>
@@ -31,10 +35,15 @@ struct FVM_PairedView
     const char *capture;       /* Borrowed PPM path, NULL without capture. */
 #ifdef FVM_STYXRPC_WINDOW
     FVM_DesktopWindow *window; /* Owned on the same thread as the VM. */
-    double next;              /* Next monotonic presentation deadline in milliseconds. */
+    double next;              /* Next native input poll deadline in monotonic milliseconds. */
     int windowed;             /* Open a window after the first movie arrives. */
     unsigned long input_serial; /* Identity assigned to each newly installed input object. */
     unsigned long input_owner;  /* Identity whose queued events belong to the visible movie. */
+#ifdef FVM_STYXRPC_ASYNC_RASTER
+    FVM_RenderQueue *raster_queue; /* Bounded persistent worker for detached desktop frames. */
+    int raster_pending; /* One worker job is outstanding. */
+    unsigned long displayed_scene; /* Hit geometry revision actually presented to the window. */
+#endif
     unsigned long painted_revision; /* Most recent explicitly published raster, or zero initially. */
 #endif
 };
@@ -149,6 +158,9 @@ static int render(FVM_RasterSurface *surface, FVM_Context *context, FVM_Object *
 
 
 #ifdef FVM_STYXRPC_WINDOW
+#ifdef FVM_STYXRPC_ASYNC_RASTER
+#include "player_view_raster.inc"
+#endif
 /* EN: Read native input on the owner and keep its window matched to the current canvas.
  * RU: Принять нативный ввод у владельца и согласовать окно с текущим холстом. */
 static int poll_window(FVM_PairedView *view, FVM_Context *context, FVM_Object *root, FVM_Affine *viewport)
@@ -230,18 +242,21 @@ int fvm_paired_view_step(FVM_PairedView *view, FVM_StyxRpcPlayback *playback,
             }
             view->next = now + period;
         }
-        remaining = view->next - now;
-        input_wait = (int)remaining;
-        input_wait += input_wait < remaining;
-        if (*wait_ms < 0 || *wait_ms > input_wait)
-        {
-            *wait_ms = input_wait;
-        }
         if (fvm_styxrpc_playback_dispatch(playback, dispatch, wait_ms) != FVM_OK)
         {
             return -1;
         }
-        revision = frame_revision(context);
+        revision = input_revision(context, "frameRevision");
+#ifdef FVM_STYXRPC_ASYNC_RASTER
+        if (revision)
+        {
+            if (!present_async(view, context, root, revision, wait_ms))
+            {
+                return -1;
+            }
+        }
+        else
+#endif
         if ((polled && !revision) || (revision && revision != view->painted_revision))
         {
             if (!stage_surface(view, context, &viewport) ||
@@ -254,7 +269,20 @@ int fvm_paired_view_step(FVM_PairedView *view, FVM_StyxRpcPlayback *playback,
             }
             view->painted_revision = revision;
         }
-        return fvm_desktop_window_sync_cursor(view->window, context) == FVM_OK ? 1 : -1;
+        if (fvm_desktop_window_sync_cursor(view->window, context) != FVM_OK || !fvm_port_monotonic_ms(&now))
+        {
+            return -1;
+        }
+        /* EN: Charge dispatch and raster work to the input poll interval.
+         * RU: Учитывать обработку событий и растер в интервале опроса ввода. */
+        remaining = now < view->next ? view->next - now : 0;
+        input_wait = (int)remaining;
+        input_wait += input_wait < remaining;
+        if (*wait_ms < 0 || *wait_ms > input_wait)
+        {
+            *wait_ms = input_wait;
+        }
+        return 1;
     }
 #else
     (void)view;
@@ -350,6 +378,9 @@ void fvm_paired_view_destroy(FVM_PairedView *view)
     if (view)
     {
 #ifdef FVM_STYXRPC_WINDOW
+#ifdef FVM_STYXRPC_ASYNC_RASTER
+        fvm_render_queue_destroy(view->raster_queue);
+#endif
         fvm_desktop_window_close(view->window);
 #endif
         free(view->surface.pixels);

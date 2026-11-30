@@ -1,0 +1,127 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Present raster jobs on the SDL owner while FlashVM continues dispatching.
+ * RU: Показывать результаты растера у владельца SDL, пока FlashVM обрабатывает события.
+ */
+#define PAIRED_RASTER_POLL_MS 2 /* Bound completion polling only while raster work is outstanding. */
+
+typedef struct PairedRasterFrame
+{
+    FVM_MovieRaster *recording;
+    FVM_RasterSurface surface;
+    unsigned long owner, revision, scene;
+} PairedRasterFrame;
+
+/* EN: Drop an independent frame on either thread. / RU: Освободить независимый кадр в любом потоке. */
+static void release_raster(void *job)
+{
+    PairedRasterFrame *frame = job;
+    fvm_movie_raster_destroy(frame->recording);
+    free(frame->surface.pixels);
+    free(frame);
+}
+
+/* EN: Paint on the worker. / RU: Растеризовать в рабочем потоке. */
+static FVM_Result execute_raster(void *job)
+{
+    PairedRasterFrame *frame = job;
+    return fvm_movie_raster_draw(frame->recording, &frame->surface);
+}
+
+/* EN: Transfer the current scene to the raster worker, with no live heap edges.
+ * RU: Передать текущий снимок рабочему потоку без ссылок на живую кучу. */
+static int submit_raster(FVM_PairedView *view, FVM_Context *context, FVM_Object *root,
+    unsigned long revision, unsigned long scene)
+{
+    FVM_Affine viewport;
+    FVM_RasterColor background = {255, 255, 255, 255};
+    FVM_Result result = fvm_stage_get_background(context, &background);
+    PairedRasterFrame *frame;
+    if ((result != FVM_OK && result != FVM_NOT_FOUND) || !stage_surface(view, context, &viewport))
+    {
+        return 0;
+    }
+    frame = calloc(1, sizeof(*frame));
+    if (!frame)
+    {
+        return 0;
+    }
+    frame->owner = view->input_serial;
+    frame->revision = revision;
+    frame->scene = scene;
+    frame->surface = view->surface;
+    frame->surface.pixels = malloc(frame->surface.stride * frame->surface.height);
+    if (!frame->surface.pixels ||
+        fvm_movie_raster_capture(context, root, &viewport, frame->surface.width, frame->surface.height,
+            background, &frame->recording) != FVM_OK ||
+        fvm_render_queue_submit(view->raster_queue, frame) != FVM_OK)
+    {
+        release_raster(frame);
+        return 0;
+    }
+    view->raster_pending = 1;
+    return 1;
+}
+
+/* EN: Accept the completed frame when its hit geometry is still current.
+ * RU: Принять готовый кадр, если его геометрия для ввода ещё актуальна. */
+static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long scene)
+{
+    PairedRasterFrame *frame;
+    FVM_Result rendered, result;
+    void *job;
+    unsigned int bounds[4];
+    int success = 1;
+    result = fvm_render_queue_take(view->raster_queue, &job, &rendered, 0);
+    if (result != FVM_OK)
+    {
+        return result == FVM_NOT_FOUND;
+    }
+    view->raster_pending = 0;
+    frame = job;
+    if (frame->owner == view->input_serial && frame->scene == scene)
+    {
+        success = rendered == FVM_OK &&
+            (!resize_policy(context, bounds) ||
+                fvm_desktop_window_canvas(view->window, frame->surface.width, frame->surface.height)) &&
+            fvm_desktop_window_present(view->window, &frame->surface, frame->surface.stride * frame->surface.height);
+        if (success)
+        {
+            view->painted_revision = frame->revision;
+            view->displayed_scene = frame->scene;
+        }
+    }
+    release_raster(frame);
+    return success;
+}
+
+/* EN: Keep one raster in flight. Newer overlay revisions remain on the owner until the next submission.
+ * RU: Удерживать одну задачу растера. Новые ревизии наложения остаются у владельца до следующей отправки. */
+static int present_async(FVM_PairedView *view, FVM_Context *context, FVM_Object *root,
+    unsigned long revision, int *wait_ms)
+{
+    unsigned long scene = input_revision(context, "sceneRevision");
+    unsigned long shown = view->displayed_scene;
+    if (!view->raster_queue &&
+        fvm_render_queue_create(1, execute_raster, release_raster, &view->raster_queue) != FVM_OK)
+    {
+        return 0;
+    }
+    if (view->raster_pending && !take_raster(view, context, scene))
+    {
+        return 0;
+    }
+    if (!view->raster_pending && revision != view->painted_revision &&
+        !submit_raster(view, context, root, revision, scene))
+    {
+        return 0;
+    }
+    if (shown != view->displayed_scene)
+    {
+        *wait_ms = 0;
+    }
+    if (view->raster_pending && (*wait_ms < 0 || *wait_ms > PAIRED_RASTER_POLL_MS))
+    {
+        *wait_ms = PAIRED_RASTER_POLL_MS;
+    }
+    return 1;
+}

@@ -5,9 +5,15 @@
 #include <signal.h>
 #include <unistd.h>
 
+#define INK_MOTION_COUNT 201U /* Enough samples to span more than one stroke fragment. */
+
 static pid_t ink_dis;        /* Verified child in this fixture's process group. */
 static unsigned ink_phase;  /* Zero until requested; 1..6 track presented transitions. */
 static unsigned ink_steps;  /* Samples posted after the second stroke becomes visible. */
+static Uint32 ink_time;     /* SDL timestamp of the test stroke press. */
+static Uint32 ink_elapsed;  /* Deterministic input clock for the saved contour. */
+static Uint64 ink_posted;   /* Monotonic counter immediately before the pending SDL motion. */
+static Uint64 ink_latency[INK_MOTION_COUNT]; /* Counter deltas through the renderer on the owner. */
 static unsigned sweep_phase; /* Preview, timed release, Undo, Redo, then save. */
 static Uint32 sweep_time;    /* Explicit SDL time at the test stroke's press. */
 
@@ -38,17 +44,78 @@ static unsigned ink_pixel(SDL_Renderer *renderer, int x, int y)
 }
 
 
-/* EN: Queue exactly one held-button movement between presented frames.
- * RU: Поставить ровно одно движение с зажатой кнопкой между показанными кадрами. */
-static void ink_motion(int x, int y)
+/* EN: Queue a pointer event at a prescribed elapsed time, including wrap.
+ * SDL_PushEvent would replace the timestamp with the current clock reading.
+ * RU: Поставить событие указателя с заданным временем, включая переполнение.
+ * SDL_PushEvent заменил бы время текущим значением часов. */
+static void timed_pointer(Uint32 start, Uint32 type, Uint32 elapsed, int x, int y)
 {
     SDL_Event event;
     memset(&event, 0, sizeof(event));
-    event.type = SDL_MOUSEMOTION;
-    event.motion.state = SDL_BUTTON_LMASK;
-    event.motion.x = x;
-    event.motion.y = y;
-    post(&event);
+    event.type = type;
+    event.common.timestamp = start + elapsed;
+    if (type == SDL_MOUSEMOTION)
+    {
+        event.motion.state = SDL_BUTTON_LMASK;
+        event.motion.x = x;
+        event.motion.y = y;
+    }
+    else
+    {
+        event.button.button = BUTTON_LEFT;
+        event.button.state = type == SDL_MOUSEBUTTONDOWN ? SDL_PRESSED : SDL_RELEASED;
+        event.button.x = x;
+        event.button.y = y;
+    }
+    if (SDL_PeepEvents(&event, 1, SDL_ADDEVENT, type, type) != 1)
+    {
+        fprintf(stderr, "paired timed pointer event: %s\n", SDL_GetError());
+        exit(2);
+    }
+}
+
+
+/* EN: Queue exactly one motion and track real latency independently of its gesture time.
+ * RU: Передать одно движение и измерить реальную задержку отдельно от времени жеста. */
+static void ink_motion(int x, int y)
+{
+    ink_elapsed += 16;
+    ink_posted = SDL_GetPerformanceCounter();
+    timed_pointer(ink_time, SDL_MOUSEMOTION, ink_elapsed, x, y);
+}
+
+
+/* EN: Start a fixture stroke with a fixed elapsed-time origin.
+ * RU: Начать тестовый штрих с фиксированным началом отсчёта. */
+static void ink_press(int x, int y)
+{
+    ink_time = SDL_GetTicks();
+    ink_elapsed = 0;
+    timed_pointer(ink_time, SDL_MOUSEBUTTONDOWN, 0, x, y);
+}
+
+
+/* EN: Save each motion's latency in microseconds for the test runner.
+ * RU: Сохранить задержку каждого движения в микросекундах для сценария проверки. */
+static void report_ink_latency(void)
+{
+    FILE *report = fopen("paired-ink-latency.txt", "w");
+    double microseconds = 1000000.0 / (double)SDL_GetPerformanceFrequency();
+    unsigned i;
+    if (!report)
+    {
+        perror("paired ink latency");
+        exit(2);
+    }
+    for (i = 0; i < ink_steps; ++i)
+    {
+        fprintf(report, "%.0f\n", (double)ink_latency[i] * microseconds);
+    }
+    if (fclose(report) != 0)
+    {
+        perror("paired ink latency");
+        exit(2);
+    }
 }
 
 
@@ -96,7 +163,7 @@ static void inspect_ink_frame(SDL_Renderer *renderer)
     {
         suspend_ink_dis();
         ink_phase = 2;
-        button(SDL_MOUSEBUTTONDOWN, 235, 490);
+        ink_press(235, 490);
         ink_motion(276, 490);
     }
     else if (ink_phase == 2 && ink_pixel(renderer, 255, 490) == 0x245ac4)
@@ -109,8 +176,8 @@ static void inspect_ink_frame(SDL_Renderer *renderer)
         ink_phase = 4;
         resume_ink_dis();
         puts("PASS local ink drew and canceled while Dis was suspended");
-        button(SDL_MOUSEBUTTONUP, 276, 490);
-        button(SDL_MOUSEBUTTONDOWN, 235, 518);
+        timed_pointer(ink_time, SDL_MOUSEBUTTONUP, ink_elapsed + 16, 276, 490);
+        ink_press(235, 518);
         ink_motion(276, 518);
     }
     else if (ink_phase == 4 && ink_pixel(renderer, 255, 518) == 0x245ac4)
@@ -121,7 +188,8 @@ static void inspect_ink_frame(SDL_Renderer *renderer)
     }
     else if (ink_phase == 5)
     {
-        if (++ink_steps < 201)
+        ink_latency[ink_steps++] = SDL_GetPerformanceCounter() - ink_posted;
+        if (ink_steps < INK_MOTION_COUNT)
         {
             ink_motion(277 + ink_steps % 101, 518 + 5 * (ink_steps / 101));
         }
@@ -129,8 +197,9 @@ static void inspect_ink_frame(SDL_Renderer *renderer)
         {
             ink_phase = 6;
             resume_ink_dis();
+            report_ink_latency();
             puts("PASS 201 local ink motions before release");
-            button(SDL_MOUSEBUTTONUP, 382, 523);
+            timed_pointer(ink_time, SDL_MOUSEBUTTONUP, ink_elapsed + 16, 382, 523);
             shortcut(SDLK_s);
             memset(&event, 0, sizeof(event));
             event.type = SDL_QUIT;
@@ -149,37 +218,6 @@ static void sweep_burst(void)
 }
 
 
-/* EN: Queue a pointer event at a prescribed elapsed time, including wrap.
- * SDL_PushEvent would replace the timestamp with the current clock reading.
- * RU: Поставить событие указателя с заданным временем, включая переполнение.
- * SDL_PushEvent заменил бы время текущим значением часов. */
-static void sweep_pointer(Uint32 type, Uint32 elapsed, int x, int y)
-{
-    SDL_Event event;
-    memset(&event, 0, sizeof(event));
-    event.type = type;
-    event.common.timestamp = sweep_time + elapsed;
-    if (type == SDL_MOUSEMOTION)
-    {
-        event.motion.state = SDL_BUTTON_LMASK;
-        event.motion.x = x;
-        event.motion.y = y;
-    }
-    else
-    {
-        event.button.button = BUTTON_LEFT;
-        event.button.state = type == SDL_MOUSEBUTTONDOWN ? SDL_PRESSED : SDL_RELEASED;
-        event.button.x = x;
-        event.button.y = y;
-    }
-    if (SDL_PeepEvents(&event, 1, SDL_ADDEVENT, type, type) != 1)
-    {
-        fprintf(stderr, "paired sweep event: %s\n", SDL_GetError());
-        exit(2);
-    }
-}
-
-
 /* EN: Wait for each previewed side, inject jitter, then verify Undo and Redo
  * through presented pixels before saving the restored stroke.
  * RU: Дождаться предпросмотра каждой стороны, добавить подрагивания и проверить
@@ -193,36 +231,36 @@ static void inspect_sweep_frame(SDL_Renderer *renderer)
         sweep_phase = 2;
         text("++++++++");
         sweep_time = (Uint32)-20;
-        sweep_pointer(SDL_MOUSEBUTTONDOWN, 0, 160, 448);
-        sweep_pointer(SDL_MOUSEMOTION, 39, 204, 477);
-        sweep_pointer(SDL_MOUSEMOTION, 40, 285, 448);
-        sweep_pointer(SDL_MOUSEMOTION, 50, 287, 446);
-        sweep_pointer(SDL_MOUSEMOTION, 60, 283, 450);
+        timed_pointer(sweep_time, SDL_MOUSEBUTTONDOWN, 0, 160, 448);
+        timed_pointer(sweep_time, SDL_MOUSEMOTION, 39, 204, 477);
+        timed_pointer(sweep_time, SDL_MOUSEMOTION, 40, 285, 448);
+        timed_pointer(sweep_time, SDL_MOUSEMOTION, 50, 287, 446);
+        timed_pointer(sweep_time, SDL_MOUSEMOTION, 60, 283, 450);
     }
     else if (sweep_phase == 2 && ink_pixel(renderer, 282, 448) == 0x245ac4)
     {
         sweep_phase = 3;
-        sweep_pointer(SDL_MOUSEMOTION, 100, 285, 540);
+        timed_pointer(sweep_time, SDL_MOUSEMOTION, 100, 285, 540);
     }
     else if (sweep_phase == 3 && ink_pixel(renderer, 285, 490) == 0x245ac4)
     {
         sweep_phase = 4;
-        sweep_pointer(SDL_MOUSEMOTION, 160, 160, 540);
+        timed_pointer(sweep_time, SDL_MOUSEMOTION, 160, 160, 540);
     }
     else if (sweep_phase == 4 && ink_pixel(renderer, 220, 540) == 0x245ac4)
     {
         sweep_phase = 5;
-        sweep_pointer(SDL_MOUSEMOTION, 220, 160, 448);
+        timed_pointer(sweep_time, SDL_MOUSEMOTION, 220, 160, 448);
     }
     else if (sweep_phase == 5 && ink_pixel(renderer, 160, 490) == 0x245ac4)
     {
         sweep_phase = 6;
-        sweep_pointer(SDL_MOUSEMOTION, 269, 210, 470);
+        timed_pointer(sweep_time, SDL_MOUSEMOTION, 269, 210, 470);
     }
     else if (sweep_phase == 6 && ink_pixel(renderer, 210, 470) == 0x245ac4)
     {
         sweep_phase = 7;
-        sweep_pointer(SDL_MOUSEBUTTONUP, 270, 160, 448);
+        timed_pointer(sweep_time, SDL_MOUSEBUTTONUP, 270, 160, 448);
     }
     else if (sweep_phase == 7 && ink_pixel(renderer, 220, 540) == 0x245ac4 &&
         ink_pixel(renderer, 210, 470) == 0xffffff)

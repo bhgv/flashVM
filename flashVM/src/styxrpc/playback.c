@@ -134,6 +134,7 @@ static FVM_Result prepare(FVM_StyxRpcPlayback *playback, const void *bytes, size
                 setup.install = fvm_styxrpc_worker_vfs;
                 setup.state = playback;
                 setup.capture = 0;
+                setup.mode = playback->spec.mode;
                 fvm_async_worker_setup(context, &setup);
             }
         }

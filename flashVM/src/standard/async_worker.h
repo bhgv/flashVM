@@ -5,6 +5,7 @@
 #ifndef FVM_STANDARD_ASYNC_WORKER_H
 #define FVM_STANDARD_ASYNC_WORKER_H
 #include "flashvm/worker.h"
+#include "flashvm/execution_mode.h"
 
 #define FVM_ASYNC_MAX_TASKS 16U /* Retained or pending-reap tasks per context. */
 
@@ -20,6 +21,7 @@ typedef struct FVM_AsyncWorkerSetup
     FVM_Result (*install)(FVM_Context *, void *); /* Runs before deserialization in the worker. */
     void *state;                                 /* Borrowed native state, independent of the owner heap. */
     struct FVM_AsyncCapture *capture; /* Private publication state, borrowed until join. */
+    FVM_ExecutionMode mode;          /* Owner's copied execution policy at script launch. */
 } FVM_AsyncWorkerSetup;
 
 

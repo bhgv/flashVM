@@ -9,7 +9,8 @@
 FVM_Result snapshot_bitmap(FVM_Context *c, FVM_Object *clip, unsigned count, const FVM_Value *values,
     FVM_Value *out, void *)
 {
-    if (!c || !clip || clip->owner != c || clip->resource_kind != CLIP || !out || count != 6 || !values)
+    if (!c || !clip || clip->owner != c || clip->resource_kind != CLIP || !out || (count != 6 && count != 7) || !values ||
+        (count == 7 && values[6].type != FVM_VALUE_BOOLEAN))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -38,10 +39,40 @@ FVM_Result snapshot_bitmap(FVM_Context *c, FVM_Object *clip, unsigned count, con
     {
         return FVM_OUT_OF_MEMORY;
     }
-    fvm_detail::vector<unsigned char> pixels(bytes);
-    FVM_RasterSurface surface = {pixels.begin(), width, height, pitch};
     const FVM_Affine projection = {input[2], 0, 0, input[3], input[4], input[5]};
     const double multiply[] = {1, 1, 1, 1}, add[] = {0, 0, 0, 0};
+    if (count == 7 && values[6].boolean)
+    {
+        const FVM_RasterColor clear = {0, 0, 0, 0};
+        FVM_MovieRaster *recording = fvm_movie_raster_create(width, height, clear);
+        if (!recording)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        FVM_RasterSurface extent = {0, width, height, pitch};
+        ColorAffine color;
+        FVM_Result result;
+        try
+        {
+            FVM_NativeCallGuard guard(c);
+            result = render(c, clip, &extent, color, 0, &projection, 0, 0, 0, 0, recording);
+            if (result == FVM_OK)
+            {
+                result = fvm_bitmap_create_deferred(c, width, height, recording, out);
+            }
+        }
+        catch (const std::bad_alloc &)
+        {
+            result = FVM_OUT_OF_MEMORY;
+        }
+        if (result != FVM_OK)
+        {
+            fvm_movie_raster_destroy(recording);
+        }
+        return result;
+    }
+    fvm_detail::vector<unsigned char> pixels(bytes);
+    FVM_RasterSurface surface = {pixels.begin(), width, height, pitch};
     FVM_Result result = fvm_movieclip_render_bitmap(c, clip, &surface, projection, multiply, add, NULL);
     return result == FVM_OK ? fvm_bitmap_create_pixels(c, width, height, true, pixels, out) : result;
 #else

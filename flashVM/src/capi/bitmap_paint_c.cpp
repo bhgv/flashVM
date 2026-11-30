@@ -31,7 +31,8 @@ bool validate(const FVM_Path *path,
               FVM_RasterSurface *destination,
               const FVM_BitmapPaint *paint,
               int even_odd,
-              FVM_Affine &inverse)
+              FVM_Affine &inverse,
+              FVM_PathBounds &bounds)
 {
     if (!path || !surface(destination) || !paint || !surface(paint->source) ||
         (paint->repeat != 0 && paint->repeat != 1) || (paint->smoothing != 0 && paint->smoothing != 1) ||
@@ -39,6 +40,8 @@ bool validate(const FVM_Path *path,
     {
         return false;
     }
+    bounds.x_min = bounds.y_min = 4096;
+    bounds.x_max = bounds.y_max = -4096;
     for (size_t i = 0; i < fvm_path_count(path); ++i)
     {
         FVM_PathCommand command;
@@ -55,6 +58,22 @@ bool validate(const FVM_Path *path,
             if (!bounded(command.x[j], 4096) || !bounded(command.y[j], 4096))
             {
                 return false;
+            }
+            if (command.x[j] < bounds.x_min)
+            {
+                bounds.x_min = command.x[j];
+            }
+            if (command.x[j] > bounds.x_max)
+            {
+                bounds.x_max = command.x[j];
+            }
+            if (command.y[j] < bounds.y_min)
+            {
+                bounds.y_min = command.y[j];
+            }
+            if (command.y[j] > bounds.y_max)
+            {
+                bounds.y_max = command.y[j];
             }
         }
     }
@@ -206,7 +225,8 @@ FVM_Result fvm_path_draw_bitmap_quality(
 }
 
 
-/* Sample the complete source before preparing either a fill or round-stroke coverage mask. */
+/* EN: Rasterize coverage and sample the borrowed image before writing the destination.
+ * RU: Вычислить покрытие и прочитать заимствованное изображение перед записью результата. */
 FVM_Result fvm_path_bitmap_paint_quality(const FVM_Path *path,
                                          FVM_RasterSurface *destination,
                                          const FVM_BitmapPaint *paint,
@@ -217,8 +237,10 @@ FVM_Result fvm_path_bitmap_paint_quality(const FVM_Path *path,
                                          unsigned join)
 {
     FVM_Affine inverse;
+    FVM_PathBounds bounds;
     if (cap > FVM_STROKE_CAP_SQUARE || join > FVM_STROKE_JOIN_BEVEL ||
-        !(width >= 0 && width <= FVM_BITMAP_STROKE_MAX_WIDTH) || !validate(path, destination, paint, even_odd, inverse))
+        !(width >= 0 && width <= FVM_BITMAP_STROKE_MAX_WIDTH) ||
+        !validate(path, destination, paint, even_odd, inverse, bounds))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -228,19 +250,90 @@ FVM_Result fvm_path_bitmap_paint_quality(const FVM_Path *path,
 #else
     try
     {
-        size_t stride = (size_t)destination->width * 4;
-        fvm_detail::vector<unsigned char> pixels(stride * destination->height);
-        for (unsigned y = 0; y < destination->height; ++y)
+        const FVM_Path *placed = path;
+        unsigned left = 0, top = 0, right = destination->width, bottom = destination->height;
+        /* EN: Clip fills to the control-point hull. Integer translation preserves sample centers.
+         * RU: Ограничить заливку оболочкой контрольных точек. Целый сдвиг сохраняет центры пикселей. */
+        if (!width && bounds.x_min <= bounds.x_max)
         {
-            for (unsigned x = 0; x < destination->width; ++x)
+            const double x0 = std::floor(bounds.x_min) - 1;
+            const double y0 = std::floor(bounds.y_min) - 1;
+            const double x1 = std::ceil(bounds.x_max) + 1;
+            const double y1 = std::ceil(bounds.y_max) + 1;
+            if (x1 <= 0 || y1 <= 0 || x0 >= right || y0 >= bottom)
             {
+                return FVM_OK;
+            }
+            left = x0 > 0 ? (unsigned)x0 : 0;
+            top = y0 > 0 ? (unsigned)y0 : 0;
+            right = x1 < right ? (unsigned)x1 : right;
+            bottom = y1 < bottom ? (unsigned)y1 : bottom;
+        }
+        size_t stride = (size_t)(right - left) * 4;
+        fvm_detail::vector<unsigned char> pixels(stride * (bottom - top));
+        FVM_Path *shifted = 0;
+        if (left || top)
+        {
+            FVM_Result result = fvm_path_create(&shifted);
+            if (result == FVM_OK)
+            {
+                const FVM_Affine offset = {1, 0, 0, 1, -(double)left, -(double)top};
+                result = fvm_path_append(shifted, path, &offset);
+            }
+            if (result != FVM_OK)
+            {
+                fvm_path_destroy(shifted);
+                return result;
+            }
+            placed = shifted;
+        }
+        FVM_RasterSurface coverage = {pixels.begin(), right - left, bottom - top, stride};
+        const FVM_RasterColor opaque = {255, 255, 255, 255};
+        FVM_Result result = fvm_path_draw_quality(placed, &coverage, opaque, width, even_odd, antialias, cap, join);
+        fvm_path_destroy(shifted);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        /* EN: Keep sampling separate from destination writes to preserve aliased bitmap fills.
+         * RU: Завершить выборку до записи, сохраняя заливку из перекрывающегося изображения. */
+        for (unsigned y = top; y < bottom; ++y)
+        {
+            for (unsigned x = left; x < right; ++x)
+            {
+                unsigned char *pixel = pixels.begin() + (y - top) * stride + (x - left) * 4;
+                const unsigned mask = pixel[3];
+                if (!mask)
+                {
+                    continue;
+                }
                 double sx = inverse.xx * (x + 0.5) + inverse.xy * (y + 0.5) + inverse.x0;
                 double sy = inverse.yx * (x + 0.5) + inverse.yy * (y + 0.5) + inverse.y0;
-                sample(*paint, sx, sy, pixels.begin() + y * stride + x * 4);
+                sample(*paint, sx, sy, pixel);
+                pixel[3] = (unsigned char)((pixel[3] * mask + 127) / 255);
             }
         }
-        FVM_RasterSurface source = {pixels.begin(), destination->width, destination->height, stride};
-        return fvm_path_mask_width_quality(path, destination, &source, width, even_odd, antialias, cap, join);
+        for (unsigned y = top; y < bottom; ++y)
+        {
+            for (unsigned x = left; x < right; ++x)
+            {
+                const unsigned char *source = pixels.begin() + (y - top) * stride + (x - left) * 4;
+                unsigned char *dest = destination->pixels + y * destination->stride + x * 4;
+                const unsigned a = source[3];
+                if (!a)
+                {
+                    continue;
+                }
+                const unsigned alpha = a * 255 + dest[3] * (255 - a);
+                for (unsigned channel = 0; channel < 3; ++channel)
+                {
+                    dest[channel] = (unsigned char)((source[channel] * a * 255 +
+                        dest[channel] * dest[3] * (255 - a) + alpha / 2) / alpha);
+                }
+                dest[3] = (unsigned char)((alpha + 127) / 255);
+            }
+        }
+        return FVM_OK;
     }
     catch (const std::bad_alloc &)
     {

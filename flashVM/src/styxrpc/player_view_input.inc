@@ -58,6 +58,13 @@ static FVM_Result take_input(FVM_Context *c, FVM_Object *receiver, unsigned coun
     {
         return FVM_INVALID_ARGUMENT;
     }
+#ifdef FVM_STYXRPC_ASYNC_RASTER
+    if (input_revision(c, "sceneRevision") != view->displayed_scene)
+    {
+        fvm_value_number(out, 0);
+        return FVM_OK;
+    }
+#endif
     if (!fvm_desktop_window_take_input(view->window, &event))
     {
         fvm_value_number(out, 0);
@@ -126,6 +133,9 @@ static int update_input_owner(FVM_PairedView *view, FVM_Context *c)
         fvm_desktop_window_host_input(view->window, 0);
         view->input_owner = owner;
         view->painted_revision = 0;
+#ifdef FVM_STYXRPC_ASYNC_RASTER
+        view->displayed_scene = 0;
+#endif
     }
     fvm_desktop_window_host_input(view->window, direct);
     return direct;

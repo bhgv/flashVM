@@ -10,6 +10,7 @@
 #include "flashvm/clip_actions.h"
 #include "stage_update.hpp"
 #include "../render/quality_internal.hpp"
+#include "../render/movie_raster.hpp"
 
 
 #include "../core/string_internal.hpp"
@@ -2995,7 +2996,7 @@ FVM_Result render(FVM_Context *c,
                   FVM_RasterSurface *coverage = 0,
                   const FVM_Affine *viewport = 0,
                   FVM_MoviePathSink sink = 0,
-                  void *sink_data = 0)
+                  void *sink_data = 0, FVM_MovieRaster *recording = 0)
 {
     if (!o || o->owner != c || depth > FVM_MOVIECLIP_RENDER_MAX_DEPTH)
     {
@@ -3085,7 +3086,7 @@ FVM_Result render(FVM_Context *c,
     FVM_Object *published = display_value(o);
     if (published != o)
     {
-        return sink ? FVM_UNSUPPORTED : render_text(c, published, world, transform, surface, coverage);
+        return sink ? FVM_UNSUPPORTED : render_text(c, published, world, transform, surface, coverage, recording);
     }
     for (Slots::iterator i = paths->indexed.begin(); i != paths->indexed.end(); ++i)
     {
@@ -3131,16 +3132,20 @@ FVM_Result render(FVM_Context *c,
                 if (part->properties.find("bitmap") != part->properties.end())
                 {
                     r = fvm_movieclip_bitmap_draw(
-                        c, part, world, p, surface, transform.multiply, transform.add, even_odd);
+                        c, part, world, p, surface, transform.multiply, transform.add, even_odd,
+                            0, FVM_STROKE_CAP_ROUND, FVM_STROKE_JOIN_ROUND, recording);
                 }
                 else if (part->properties.find("gradient") != part->properties.end())
                 {
                     r = fvm_movieclip_gradient_draw(
-                        c, part, world, p, surface, transform.multiply, transform.add, even_odd);
+                        c, part, world, p, surface, transform.multiply, transform.add, even_odd,
+                            0, FVM_STROKE_CAP_ROUND, FVM_STROKE_JOIN_ROUND, recording);
                 }
                 else
                 {
                     r = sink ? sink(sink_data, p, color(rgb, a, transform), 0, even_odd)
+                             : recording ? fvm_movie_raster_path(recording, p, color(rgb, a, transform),
+                                 0, even_odd, c->stage_quality != FVM_STAGE_QUALITY_LOW)
                              : fvm_path_draw_quality(p,
                                                      surface,
                                                      color(rgb, a, transform),
@@ -3190,7 +3195,7 @@ FVM_Result render(FVM_Context *c,
                                                       0,
                                                       width ? width * scale : 1,
                                                       cap,
-                                                      join);
+                                                      join, recording);
                     }
                 }
                 else if (part->properties.find("lineGradient") != part->properties.end())
@@ -3207,7 +3212,7 @@ FVM_Result render(FVM_Context *c,
                                                         0,
                                                         width ? width * scale : 1,
                                                         cap,
-                                                        join);
+                                                        join, recording);
                     }
                 }
                 else
@@ -3217,6 +3222,8 @@ FVM_Result render(FVM_Context *c,
                         return FVM_UNSUPPORTED;
                     }
                     r = sink ? sink(sink_data, p, color(rgb, a, transform), width ? width * scale : 1, 0)
+                             : recording ? fvm_movie_raster_path(recording, p, color(rgb, a, transform),
+                                 width ? width * scale : 1, 0, c->stage_quality != FVM_STAGE_QUALITY_LOW, cap, join)
                              : fvm_path_draw_quality(p,
                                                      surface,
                                                      color(rgb, a, transform),
@@ -3294,7 +3301,7 @@ FVM_Result render(FVM_Context *c,
             continue;
         }
         r = render(
-            c, child, surface, transform, depth + 1, drawing_base ? &world : 0, coverage, viewport, sink, sink_data);
+            c, child, surface, transform, depth + 1, drawing_base ? &world : 0, coverage, viewport, sink, sink_data, recording);
         if (r != FVM_OK)
         {
             return r;
@@ -3907,7 +3914,7 @@ attach_bitmap(FVM_Context *c, FVM_Object *parent_clip, unsigned n, const FVM_Val
         }
     }
     /* [GC:] Resolve the texture after user-controlled option/depth coercions can dispose it. */
-    FVM_BitmapState *pixels = fvm_bitmap_pixels(args_in[0].object);
+    FVM_BitmapState *pixels = fvm_bitmap_paint_source(args_in[0].object);
     if (!pixels || pixels->disposed)
     {
         return FVM_INVALID_ARGUMENT;
@@ -5529,6 +5536,46 @@ fvm_movieclip_render_view(FVM_Context *c, FVM_Object *clip, FVM_RasterSurface *s
     {
         return FVM_OUT_OF_MEMORY;
     }
+}
+
+
+/* EN/RU: See movie_raster.h. / См. movie_raster.h. */
+extern "C" FVM_Result fvm_movie_raster_capture(FVM_Context *c, FVM_Object *clip, const FVM_Affine *view,
+    unsigned width, unsigned height, FVM_RasterColor background, FVM_MovieRaster **out)
+{
+    if (!c || !clip || clip->owner != c || !view || !out || !width || !height ||
+        width > 4096 || height > 4096 || c->destroying || c->gc_collecting || c->gc_releasing)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_MovieRaster *recording = fvm_movie_raster_create(width, height, background);
+    if (!recording)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    FVM_Result result;
+    try
+    {
+        FVM_NativeCallGuard guard(c);
+        ColorAffine root_color;
+        FVM_RasterSurface extent = {0, width, height, (size_t)width * 4};
+        result = ancestor_color(c, clip, root_color);
+        if (result == FVM_OK)
+        {
+            result = render(c, clip, &extent, root_color, 0, 0, 0, view, 0, 0, recording);
+        }
+    }
+    catch (const std::bad_alloc &)
+    {
+        result = FVM_OUT_OF_MEMORY;
+    }
+    if (result != FVM_OK)
+    {
+        fvm_movie_raster_destroy(recording);
+        return result;
+    }
+    *out = recording;
+    return FVM_OK;
 }
 
 

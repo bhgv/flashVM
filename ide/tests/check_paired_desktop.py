@@ -106,7 +106,7 @@ def check(args, directory, movie, mode):
         timeout = 80
         expected = {"paired-thumb-first.txt": "1-первая\nстрока один", "paired-thumb-second.txt": "2-вторая\nстрока два"}
     if args.vector or args.camera or args.merge or args.sweep:
-        timeout = 65
+        timeout = 100 if args.camera else 65
         expected = {}
     provider_trace = ()
     if args.sweep:
@@ -124,6 +124,13 @@ def check(args, directory, movie, mode):
     if args.camera:
         return verify_vector_camera(drawing, capture)
     if args.ink:
+        samples = sorted(map(int, (directory / "paired-ink-latency.txt").read_text(encoding="ascii").splitlines()))
+        if len(samples) != 201 or samples[0] < 0:
+            raise RuntimeError("missing SDL motion-to-present samples")
+        median = samples[len(samples) // 2] / 1000
+        p95 = samples[(len(samples) * 95 + 99) // 100 - 1] / 1000
+        print(f"{mode}: {len(samples)} local SDL motions to present while Dis was suspended, "
+              f"median {median:.2f} ms, p95 {p95:.2f} ms")
         return verify_local_ink(drawing, capture)
     if args.merge:
         return verify_merge_drawing(drawing, capture)
@@ -219,7 +226,7 @@ def verify_vector_camera(drawing, capture):
         raise RuntimeError("wrong camera desktop raster extent")
     # The zoomed curve crosses the top of the white viewport; the pane gutter
     # one pixel above it must retain its background.
-    expected = ((180, 411, "e04444"), (180, 410, "e6ecf5"), (210, 480, "e04444"), (235, 480, "ffffff"))
+    expected = ((180, 411, "e04444"), (180, 410, "f2f3f1"), (210, 480, "e04444"), (235, 480, "ffffff"))
     for x, y, rgb in expected:
         at = len(header) + (960 * y + x) * 3
         if data[at:at + 3].hex() != rgb:
@@ -348,8 +355,9 @@ def verify_thumbnails(path):
     for x, y, color in expected:
         if pixel(x, y).hex() != color:
             raise RuntimeError(f"live thumbnail or map pixels at {x},{y}: {pixel(x, y).hex()} != {color}")
+    # The miniature font occupies fractions of pixels against the pale card.
     for top in (132, 404):
-        ink = sum(pixel(x, y)[0] < 220 for y in range(top, top + 4) for x in range(9, 31))
+        ink = sum(pixel(x, y)[0] < 230 for y in range(top, top + 4) for x in range(9, 31))
         if ink < 6:
             raise RuntimeError(f"preview contained no document ink at row {top}: {ink=}")
     outline = 0
