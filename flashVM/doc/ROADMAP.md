@@ -1,5 +1,23 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1881 — Window input and SVG camera controls
+
+ActionScript gives the SVG magnifier and reset controls priority over a title
+drag, and assigns the close button its own MovieClip depth. A resize at the head
+of the input queue starts an `asinc` task during scene preparation. The owner
+uses the current scene ticket when sending the resulting extent. Vector and
+gesture completion callbacks retain their own invocation's task state.
+Attaching the paired terminal wakes the DisVM controller.
+
+ActionScript обрабатывает лупу и сброс камеры SVG перед захватом заголовка.
+Кнопка закрытия занимает отдельную глубину MovieClip. Изменение размера
+в голове очереди запускает `asinc` во время подготовки сцены. Владелец
+добавляет текущий билет при отправке размера. Колбэки геометрии и жестов
+удерживают состояние своего вызова. Подключение парного терминала будит
+контроллер DisVM.
+
+[Paired desktop](../../ide/DESKTOP-PAIRED.md) · [Парная IDE](../../ide/DESKTOP-PAIRED.ru.md)
+
 ## v0.1880 — Asynchronous task retirement and paired scene preparation
 
 The FlashVM owner releases native resources when each `asinc` task finishes.

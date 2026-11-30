@@ -24,7 +24,7 @@ static int post_contact(Uint32 type, SDL_FingerID id, float x)
 static int expect_contact(FVM_DesktopWindow *view, unsigned kind, unsigned code, int phase, double x)
 {
     FVM_DesktopHostEvent event;
-    if (!fvm_desktop_window_take_input(view, &event))
+    if (!fvm_desktop_window_take_input(view, 0, &event))
     {
         fprintf(stderr, "missing contact transition %u/%u/%d\n", kind, code, phase);
         return 0;
@@ -56,7 +56,7 @@ static int check_contacts(FVM_DesktopWindow *view)
         !expect_contact(view, FVM_DESKTOP_EVENT_TOUCH, FVM_DESKTOP_TOUCH_CANCEL, 3, 0.855) ||
         !expect_contact(view, FVM_DESKTOP_EVENT_TOUCH, FVM_DESKTOP_TOUCH_GROW, 1, 0.855) ||
         !expect_contact(view, FVM_DESKTOP_EVENT_TOUCH, 2, 3, 0.855) ||
-        fvm_desktop_window_take_input(view, &extra))
+        fvm_desktop_window_take_input(view, 0, &extra))
     {
         return 0;
     }
@@ -72,7 +72,7 @@ static int check_contacts(FVM_DesktopWindow *view)
         !expect_contact(view, FVM_DESKTOP_EVENT_TOUCH, 3, 1, 0.4) ||
         !expect_contact(view, FVM_DESKTOP_EVENT_TOUCH, 3, 2, 0.6) ||
         !expect_contact(view, FVM_DESKTOP_EVENT_TOUCH, 3, 3, 0.6) ||
-        fvm_desktop_window_take_input(view, &extra))
+        fvm_desktop_window_take_input(view, 0, &extra))
     {
         return 0;
     }

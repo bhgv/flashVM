@@ -317,6 +317,14 @@ static int dedicated_controller_pending(void)
     {
         return 1;
     }
+#ifdef DVM_TERMINAL_LAUNCH
+    /* EN: The paired resident can attach between the idle turn and this wait.
+     * RU: Парный резидент может подключиться между холостым проходом и ожиданием. */
+    if (dvm_paired_ui_active())
+    {
+        return 1;
+    }
+#endif
     DVM_RuntimeProcess *resident = (DVM_RuntimeProcess *)initial_guest;
     return (resident &&
             (__atomic_load_n(&resident->queued, __ATOMIC_ACQUIRE) || dvm_messages_pending(resident->messages, 0, 0) ||

@@ -401,7 +401,7 @@ void fvm_desktop_window_host_input(FVM_DesktopWindow *view, int enabled)
 
 
 /* EN/RU: See window.h. / См. window.h. */
-int fvm_desktop_window_take_input(FVM_DesktopWindow *view, FVM_DesktopHostEvent *out)
+int fvm_desktop_window_take_input(FVM_DesktopWindow *view, unsigned kind, FVM_DesktopHostEvent *out)
 {
     const FVM_DesktopEvent *event;
     if (!view || !view->direct_input || !view->event_count)
@@ -409,6 +409,10 @@ int fvm_desktop_window_take_input(FVM_DesktopWindow *view, FVM_DesktopHostEvent 
         return 0;
     }
     event = view->pending_events + view->event_head;
+    if (kind && kind != event->kind)
+    {
+        return 0;
+    }
     out->kind = event->kind;
     out->code = event->code;
     out->phase = event->kind == FVM_DESKTOP_EVENT_MOUSE ? (int)event->mouse_type : event->pressed;

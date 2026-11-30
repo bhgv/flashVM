@@ -130,7 +130,7 @@ static void advance_drag_input(FVM_PairedView *view)
     {
         return;
     }
-    while (fvm_desktop_window_take_input(view->window, &view->drag_event))
+    while (fvm_desktop_window_take_input(view->window, 0, &view->drag_event))
     {
         view->drag_event_result = drag_transition(view, &view->drag_event);
         if (view->drag_event_result)

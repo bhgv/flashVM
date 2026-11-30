@@ -59,8 +59,12 @@ static FVM_Result input_field(FVM_Context *c, FVM_Object *receiver, unsigned cou
 }
 
 
-/* EN: Pop at most one native event. Snapshot fields remain readable until the next successful take.
- * RU: Снять не более одного события. Поля снимка доступны до следующего успешного вызова. */
+/* EN: Pop at most one event. Passing the resize kind only accepts a head resize,
+ * even while the next scene is unpresented, since its dimensions need no hit test.
+ * Fields remain readable until the next successful take.
+ * RU: Снять до одного события. Аргумент изменения размера допускает лишь такое
+ * событие в голове очереди, даже пока новая сцена не показана. Поля остаются
+ * доступны до следующего успешного вызова. */
 static FVM_Result take_input(FVM_Context *c, FVM_Object *receiver, unsigned count,
     const FVM_Value *args, FVM_Value *out, void *state)
 {
@@ -71,32 +75,41 @@ static FVM_Result take_input(FVM_Context *c, FVM_Object *receiver, unsigned coun
     double numbers[sizeof(names) / sizeof(names[0])];
     size_t i;
     int drag = -1;
-    (void)args;
+    unsigned kind = 0;
     if (count)
     {
-        return FVM_INVALID_ARGUMENT;
+        if (count != 1 || args[0].type != FVM_VALUE_NUMBER || args[0].number != FVM_DESKTOP_EVENT_RESIZE)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        kind = FVM_DESKTOP_EVENT_RESIZE;
     }
 #ifdef FVM_STYXRPC_ASYNC_RASTER
-    if (input_revision(c, "sceneRevision") != view->displayed_scene)
+    if (!kind && input_revision(c, "sceneRevision") != view->displayed_scene)
     {
         fvm_value_number(out, 0);
         return FVM_OK;
     }
 #endif
 #ifdef FVM_STYXRPC_ASYNC_RASTER
-    if (view->drag_key)
+    if (!kind && view->drag_key)
     {
         advance_drag_input(view);
     }
     if (view->drag_event_pending)
     {
+        if (kind && view->drag_event.kind != kind)
+        {
+            fvm_value_number(out, 0);
+            return FVM_OK;
+        }
         event = view->drag_event;
         drag = view->drag_event_result;
         view->drag_event_pending = 0;
     }
     else
 #endif
-    if (!fvm_desktop_window_take_input(view->window, &event))
+    if (!fvm_desktop_window_take_input(view->window, kind, &event))
     {
         fvm_value_number(out, 0);
         return FVM_OK;

@@ -76,11 +76,10 @@ An independent preview worker composites those tiles at the latest pointer posit
 
 The title press starts an independent ActionScript `asinc` task for the drop
 transaction. It waits for the copied release coordinates on its own thread
-using [`Async.wait()`](../flashVM/doc/ASINC_WAIT.md). Resizing starts a separate
-task for the current extent, with cooperative cancellation for an older unsent
-resize. Worker completion wakes the owner and queues an ActionScript callback.
-The owner submits completed messages on the existing typed channel
-and keeps SDL presentation and live MovieClip changes on their owning context.
+using [`Async.wait()`](../flashVM/doc/ASINC_WAIT.md). Worker completion wakes
+the owner and queues an ActionScript callback. The owner submits completed
+messages on the typed channel and owns SDL presentation and live MovieClip
+changes.
 
 Dropping on the shelf hides the window in the local preview. DisVM validates
 the displayed ticket and commits focus, placement and docking. The next
@@ -192,10 +191,13 @@ Shelf and map mirrors capture the staged sources after their geometry is
 ready. MovieClips, focus and hit testing stay on the FlashVM owner. The
 previous complete scene stays visible until the entire new scene commits.
 
-An SDL resize proposes the window's width and height using the current scene
-ticket. DisVM recomputes and returns the layout. FlashVM applies the new raster
-extent after the matching `EndView` and keeps the same native window and queue.
-The IDE accepts widths of 240–2048 and heights of 160–2048 pixels.
+An SDL resize at the head of the input queue starts an `asinc` task even
+while a scene is being staged. A newer size replaces any unsent plan. The
+owner attaches the current scene ticket at send time. DisVM recomputes and
+returns the layout. FlashVM applies the acknowledged extent at `EndView`
+and keeps the native window and input queue. A key, click or other event at
+the head retains its place. The IDE accepts widths of 240–2048 and heights
+of 160–2048 pixels.
 
 The left shelf and overview map show small rasters of the staged document
 MovieClips, including their text. Docked panes and inactive MDI tabs keep a
@@ -262,7 +264,9 @@ MovieClip. Cubic SVG paths retain their original controls in Dis. FlashVM
 uses a segmented approximation for display.
 
 The two buttons on the right of the vector pane header turn the magnifier
-on or off and reset the camera to the fitted page. In magnifier mode, use
+on or off and reset the camera to the fitted page. ActionScript tests the
+buttons before starting a title drag. The close button occupies a separate
+depth inside the pane. In magnifier mode, use
 the wheel over the page to zoom around the pointer or drag a rectangle to
 fit an area. You can resume drawing at the new scale. Limbo owns the camera
 and sends its scale and centre with the vector stream. ActionScript uses

@@ -33,11 +33,12 @@ def chrome_sources(work):
 def build_movie(output, as2, fir, swl, observers=(), fps=60):
     output = output.resolve()
     parts = ("word", "layers", "placement", "group", "pick-layer", "pick", "resize", "pointer", "menu-pointer", "pointer-queue", "drag", "drag-finish", "raise",
-             "gesture-task", "gesture-send", "gesture-recover",
+             "gesture-task", "gesture-result", "gesture-send", "gesture-recover",
              "poll", "touch", "text", "source", "mirror-source", "mirror-card", "mirror-pixels", "mirror", "atlas",
-             "compose", "theme", "primitive", "round", "cull", "item", "vector", "vector-fragment", "vector-plan",
+             "compose", "theme", "primitive", "round", "cull", "item",
+             "vector", "vector-fragment", "vector-plan", "vector-result",
              "vector-reset", "vector-paint", "vector-decode", "vector-path", "vector-node", "vector-cubic", "vector-draw",
-             "vector-finish", "vector-tools", "vector-button", "vector-input",
+             "vector-finish", "vector-tools", "vector-button", "vector-control", "vector-input",
              "vector-pointer", "vector-origin", "vector-unproject", "ink-style", "ink-input",
              "ink-start", "ink-paint", "ink-dot", "ink-sample", "ink-cancel", "ink-present", "ink-release", "ink-send",
              "ink-next", "begin", "end", "apply-record", "terminal", "view")

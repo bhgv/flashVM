@@ -4,11 +4,10 @@
 
 
 // EN: Preserve the originating ticket and pane. A drag receives its release
-// in a lexical binding; a resize already has its complete target extent.
+// in a lexical binding. A resize encodes only its extent and gets its ticket on send.
 // RU: Сохранить исходный билет и панель. Перенос получает отпускание через
-// лексическую привязку. Изменение размера уже имеет конечные размеры.
-function startDesktopGesture(ticket, identity, startX, startY, mode, size) {
-    var sample = size;
+// лексическую привязку. Изменение размера кодирует размер и получает билет при отправке.
+function startDesktopGesture(ticket, identity, startX, startY, mode, sample) {
     var plan = asinc function(viewTicket, pane, originX, originY, contact) {
         var word = function(value) {
             var padded = "00000000" + value.toString(16);
@@ -17,12 +16,10 @@ function startDesktopGesture(ticket, identity, startX, startY, mode, size) {
         while (!sample) {
             var waited = Async.wait();
         }
-        var packet = "fvd1:0000000100000001000100";
+        var packet = word(sample[0]) + word(sample[1]);
         if (pane) {
-            packet = packet + "24" + viewTicket + word(sample[0]) + word(sample[1])
+            packet = "fvd1:000000010000000100010024" + viewTicket + packet
                 + "000000030000000d" + pane + "ffffffff" + word(originX) + word(originY) + word(contact);
-        } else {
-            packet = packet + "25" + viewTicket + word(sample[0]) + word(sample[1]);
         }
         return packet;
     };
@@ -42,16 +39,6 @@ function startDesktopGesture(ticket, identity, startX, startY, mode, size) {
         generation = desktopResizeGeneration;
         desktopResizeResult = false;
     }
-    var subscribed = worker.onDone(function(result) {
-        if (identity) {
-            if (!(desktopDragGeneration - generation)) {
-                desktopDragResult = result;
-            }
-        } else {
-            if (!(desktopResizeGeneration - generation)) {
-                desktopResizeResult = result;
-            }
-        }
-    });
+    var subscribed = _root.watchDesktopGestureResult(worker, identity, generation);
     return worker;
 }

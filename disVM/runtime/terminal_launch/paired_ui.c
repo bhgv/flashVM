@@ -16,6 +16,7 @@
 #include "paired_ui.h"
 #include "paired_exchange.h"
 #include "styxrpc/unibus_terminal.h"
+#include "managed_workers.h"
 #include "root_registry.h"
 #include "runtime_gc.h"
 #include "sys_capture.h"
@@ -171,6 +172,12 @@ static int attach(PairedUi *ui, Channel *input, Channel *output)
         }
     }
     pthread_mutex_unlock(&ui->lock);
+    if (!result)
+    {
+        /* EN: A resident may attach just after the controller enters its idle wait.
+         * RU: Резидент может подключиться уже после перехода контроллера в ожидание. */
+        dvm_managed_workers_wake();
+    }
     return result;
 }
 

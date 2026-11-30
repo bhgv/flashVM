@@ -19,6 +19,12 @@ function endDesktopScene() {
                     if (desktopFront) {
                         desktopFront._visible = false;
                     }
+                    if (desktopResizeEnabled) {
+                        if (!desktopFrontWidth + Math.abs(desktopWidth - desktopFrontWidth)
+                            + Math.abs(desktopHeight - desktopFrontHeight)) {
+                            var viewport = hostInput.commitViewport(desktopWidth, desktopHeight);
+                        }
+                    }
                     if (desktopDragTask) {
                         var cancelled = desktopDragTask.cancel();
                         desktopDragGeneration = desktopDragGeneration + 1;
@@ -48,13 +54,10 @@ function endDesktopScene() {
                         desktopInkDiscarded = _root.discardDesktopInk();
                     }
                     desktopReady = !desktopInkSending;
-                    if (desktopResizePending) {
-                        if (Math.abs(desktopResizeWidth - desktopWidth) + Math.abs(desktopResizeHeight - desktopHeight)) {
-                            desktopResizeSent = _root.sendDesktopResize();
-                        } else {
-                            desktopResizeCommitted = hostInput.commitViewport(desktopWidth, desktopHeight);
-                            desktopResizePending = false;
-                        }
+                    if (desktopResizeWidth) {
+                        var difference = Math.abs(desktopResizeWidth - desktopWidth)
+                            + Math.abs(desktopResizeHeight - desktopHeight);
+                        desktopResizePending = !(!difference);
                     }
                     if (desktopInputEnabled) {
                         desktopPresentation = desktopPresentation + 1;

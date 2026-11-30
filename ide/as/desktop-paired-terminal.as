@@ -7,6 +7,9 @@
 // RU: Обработать доступные события по порядку. Вернуть задержку до локальной работы
 // или -1 для ожидания транспорта или нативного ввода. Между порциями хост обслуживает сеть.
 function onTerminalEvent() {
+    if (desktopInputEnabled * desktopFrontWidth) {
+        var resize = _root.pollDesktopInput(true);
+    }
     var budget = 24;
     var delay = 0;
     while (budget) {
@@ -37,8 +40,8 @@ function onTerminalEvent() {
                     desktopApplied = _root.applyDesktopRecord();
                 } else {
                     desktopPolled = 0;
-                    if (desktopReady * desktopInputEnabled * !desktopDragWaiting) {
-                        desktopPolled = _root.pollDesktopInput();
+                    if (desktopReady * desktopInputEnabled * !desktopDragWaiting * !desktopResizePending) {
+                        desktopPolled = _root.pollDesktopInput(false);
                     }
                     if (!desktopPolled) {
                         delay = 0 - 1;

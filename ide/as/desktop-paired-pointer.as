@@ -9,38 +9,46 @@ function sendDesktopPointer() {
     desktopPointerX = hostInput.get("x");
     desktopPointerY = hostInput.get("y");
     desktopPicked = _root.pickDesktopPane();
-    desktopMenuConsumed = _root.routeDesktopMenuPointer();
-    if (!desktopMenuConsumed) {
-        desktopDragTarget = hostInput.get("dragDrop");
-        if (desktopDragTarget) {
-            desktopDragFinished = _root.finishDesktopDrag(desktopDragTarget);
-        } else {
-            desktopDragStarted = _root.startDesktopDrag();
-            if (!desktopDragStarted) {
-                desktopPointerOffset = 0 - 1;
-                if (desktopPointerPane) {
-                    if (desktopFrontVectorSlots.indexOf("|" + desktopPointerId + "|") + 1) {
-                        desktopVectorPointMapped = _root.routeDesktopVectorPointer();
-                    } else {
-                        if (!(desktopPointerCode - 1)) {
-                            desktopPointerScalar = desktopPointerPane.getTextScalarAtPoint(2, desktopPointerX, desktopPointerY);
-                            if (desktopPointerScalar + 1) {
-                                desktopPointerCaption = desktopPointerPane.getInstanceAtDepth(1);
-                                if (desktopPointerCaption) {
-                                    desktopPointerOffset = desktopPointerScalar + desktopPointerCaption.getScalarCount() + 1;
-                                }
+    var handled = _root.routeDesktopMenuPointer();
+    if (!handled) {
+        var drop = hostInput.get("dragDrop");
+        if (drop) {
+            var finished = _root.finishDesktopDrag(drop);
+            handled = true;
+        }
+    }
+    if (!handled) {
+        desktopPointerOffset = 0 - 1;
+        var vector = !(!desktopPointerPane) * (desktopFrontVectorSlots.indexOf("|" + desktopPointerId + "|") + 1);
+        var control = false;
+        if (vector) {
+            control = _root.routeDesktopVectorControl();
+        }
+        if (!control) {
+            handled = _root.startDesktopDrag();
+            if (!handled) {
+                if (vector) {
+                    var mapped = _root.routeDesktopVectorPointer();
+                } else {
+                    if (!(!desktopPointerPane) * !(desktopPointerCode - 1)) {
+                        var scalar = desktopPointerPane.getTextScalarAtPoint(2, desktopPointerX, desktopPointerY);
+                        if (scalar + 1) {
+                            var caption = desktopPointerPane.getInstanceAtDepth(1);
+                            if (caption) {
+                                desktopPointerOffset = scalar + caption.getScalarCount() + 1;
                             }
                         }
                     }
                 }
                 desktopInkConsumed = false;
                 if (!(desktopPointerCode - 1)) {
-                    desktopInkRouted = _root.routeDesktopInk();
+                    var routed = _root.routeDesktopInk();
                 }
-                if (!desktopInkConsumed) {
-                    desktopPointerQueued = _root.queueDesktopPointer();
-                }
+                handled = desktopInkConsumed;
             }
         }
+    }
+    if (!handled) {
+        var queued = _root.queueDesktopPointer();
     }
 }

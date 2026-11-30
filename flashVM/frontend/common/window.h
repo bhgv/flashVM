@@ -77,9 +77,11 @@ typedef struct FVM_DesktopHostEvent
 void fvm_desktop_window_host_input(FVM_DesktopWindow *, int enabled);
 
 
-/* EN: Copy/pop the oldest opted-in event; return zero when the FIFO is empty.
- * RU: Снять копию первого события, вернуть ноль при пустой очереди. */
-int fvm_desktop_window_take_input(FVM_DesktopWindow *, FVM_DesktopHostEvent *);
+/* EN: Copy/pop the oldest opted-in event matching kind (zero accepts any).
+ * Return zero without changing the FIFO or out if the head does not match.
+ * RU: Снять копию первого события, совпадающего с kind (ноль допускает любое).
+ * При несовпадении головы вернуть ноль, сохранив очередь и out. */
+int fvm_desktop_window_take_input(FVM_DesktopWindow *, unsigned kind, FVM_DesktopHostEvent *out);
 
 
 /* EN: Follow native window pixels within the movie's min/max extent. A zero minimum restores fixed-stage input.

@@ -20,8 +20,11 @@ function pickDesktopLayer() {
             if (desktopPointerGroup + !(!desktopPointerPane._desktopCloseDepth)) {
                 desktopPointerChild = desktopPointerPane.getChildDepthAtPoint(desktopPointerX, desktopPointerY);
                 if (desktopPointerChild * (desktopPointerGroup + !(desktopPointerChild - desktopPointerPane._desktopCloseDepth))) {
-                    desktopPointerId = desktopFrontOrder.substr((desktopPointerChild - 1) * 8, 8);
-                    desktopPointerPane = desktopPointerPane.getInstanceAtDepth(desktopPointerChild);
+                    var child = desktopPointerPane.getInstanceAtDepth(desktopPointerChild);
+                    if (child._desktopIdentity) {
+                        desktopPointerId = child._desktopIdentity;
+                        desktopPointerPane = child;
+                    }
                 }
             }
         }

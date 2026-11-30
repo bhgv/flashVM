@@ -1,12 +1,16 @@
 // Copyright (c) 2026 bhgv
-// EN: Pull one input transition after Dis acknowledges the previous scene.
-// RU: Снять одно событие ввода после подтверждения предыдущей сцены Dis.
+// EN: Pull one event from the head of the window's ordered input queue.
+// RU: Снять одно событие из головы упорядоченной очереди ввода окна.
 
 
-// EN: Stage a single transition for the existing credit-based sender.
-// RU: Подготовить одно событие к передаче существующим отправителем с кредитом.
-function pollDesktopInput() {
-    desktopInputKind = hostInput.take();
+// EN: A geometry-independent turn accepts only a native resize at the head.
+// RU: Независимый от геометрии проход принимает только изменение размера в голове.
+function pollDesktopInput(resizeOnly) {
+    if (resizeOnly) {
+        desktopInputKind = hostInput.take(7);
+    } else {
+        desktopInputKind = hostInput.take();
+    }
     if (desktopInputKind * (desktopInputKind - 2) * !(!desktopInkClip)) {
         desktopInkDiscarded = _root.discardDesktopInk();
         desktopInkPresented = _root.publishDesktopInk();
@@ -74,12 +78,7 @@ function pollDesktopInput() {
         desktopGestureRouted = _root.routeDesktopTouch();
     }
     if (!(desktopInputKind - 7)) {
-        desktopResizeWidth = hostInput.get("x");
-        desktopResizeHeight = hostInput.get("y");
-        if (Math.abs(desktopResizeWidth - desktopFrontWidth) + Math.abs(desktopResizeHeight - desktopFrontHeight)) {
-            desktopResizePending = true;
-            desktopResizeSent = _root.sendDesktopResize();
-        }
+        var resize = _root.prepareDesktopResize(hostInput.get("x"), hostInput.get("y"));
     }
     return desktopInputKind;
 }

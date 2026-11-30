@@ -48,10 +48,7 @@ function recvDesktopVector() {
                     if (!job.curves) {
                         job.task = _root.prepareDesktopVector(source);
                         if (job.task) {
-                            var subscribed = job.task.onDone(function(reply) {
-                                job.reply = reply;
-                                job.task = false;
-                            });
+                            var subscribed = _root.watchDesktopVectorResult(job);
                         } else {
                             desktopVectorFailed = true;
                         }

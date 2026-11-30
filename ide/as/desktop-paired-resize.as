@@ -1,14 +1,19 @@
 // Copyright (c) 2026 bhgv
-// EN: Propose a native window extent against the displayed scene ticket.
-// RU: Предложить размер окна на основании билета показанного снимка.
+// EN: Prepare the latest native extent independently of acknowledged hit geometry.
+// RU: Подготовить последние размеры окна независимо от подтверждённой геометрии попаданий.
 
 
-// EN: Encode the already bounded native dimensions and preserve them for acknowledgement.
-// RU: Закодировать допустимый размер окна и сохранить его до подтверждения.
-function sendDesktopResize() {
-    if (desktopResizeTask) {
-        var cancelled = desktopResizeTask.cancel();
+// EN: Copy bounded width and height in pixels. A new pair replaces any older unsent plan.
+// RU: Скопировать допустимые ширину и высоту в пикселях. Новая пара заменяет старый план.
+function prepareDesktopResize(width, height) {
+    if (Math.abs(width - desktopResizeWidth) + Math.abs(height - desktopResizeHeight)) {
+        desktopResizeWidth = width;
+        desktopResizeHeight = height;
+        var difference = Math.abs(width - desktopFrontWidth) + Math.abs(height - desktopFrontHeight);
+        desktopResizePending = !(!difference);
+        if (desktopResizeTask) {
+            var cancelled = desktopResizeTask.cancel();
+        }
+        desktopResizeTask = _root.startDesktopGesture("", false, 0, 0, 0, [width, height]);
     }
-    desktopResizeTask = _root.startDesktopGesture(desktopFrontTicket, false, 0, 0, 0,
-        [desktopResizeWidth, desktopResizeHeight]);
 }

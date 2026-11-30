@@ -30,13 +30,17 @@ function composeDesktopItem() {
     desktopTab = desktopTabs.indexOf("," + desktopId + ",") + 1;
     desktopPlaced = _root.placeDesktopItem();
     if (desktopOwner) {
-        desktopPane = desktopOwner.createEmptyMovieClip("item" + desktopId, desktopSeen);
+        var depth = desktopSeen;
+        if (!(Math.max(13, desktopParent) - desktopParent)) {
+            // The close button has a fixed depth above the pane's own display and controls.
+            // Кнопка закрытия занимает фиксированную глубину над содержимым и кнопками панели.
+            depth = 32;
+            desktopOwner._desktopCloseDepth = depth;
+        }
+        desktopPane = desktopOwner.createEmptyMovieClip("item" + desktopId, depth);
         desktopPane._desktopIdentity = desktopWire.substr(37, 8);
         desktopPane._x = desktopX;
         desktopPane._y = desktopY;
-        if (!(Math.max(13, desktopParent) - desktopParent)) {
-            desktopOwner._desktopCloseDepth = desktopSeen;
-        }
         if (desktopBand * !(desktopParent - 1) * (desktopGroup + (desktopPanes.indexOf("," + desktopId + ",") + 1))) {
             desktopPane._dragRasterKey = desktopId;
             desktopPane._dragRasterWidth = desktopW;

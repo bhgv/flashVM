@@ -16,14 +16,12 @@ function collectDesktopGesture() {
         desktopDragResult = false;
         desktopDragWaiting = false;
     } else {
-        if (!desktopDragWaiting * !(!desktopResizeResult)) {
+        if (!desktopDragWaiting * desktopResizePending * !(!desktopResizeResult)) {
             if (!desktopResizeResult.status) {
-                desktopOutgoing = desktopResizeResult.value;
+                desktopOutgoing = "fvd1:000000010000000100010025" + desktopFrontTicket + desktopResizeResult.value;
             } else {
                 var resized = _root.recoverDesktopGesture(false);
             }
-            desktopResizeTask = false;
-            desktopResizeResult = false;
         }
     }
 }
