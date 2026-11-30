@@ -1,7 +1,7 @@
 /* FlashVM: shared execution accounting and safe-point polling for interpreter/generated code. */
 #include "../../core/runtime.hpp"
 #include "flashvm/execution.h"
-#include "flashvm/gc.h"
+#include "../../gc/background/background.h"
 #include "flashvm/worker.h"
 #include "../../jit/mode_internal.hpp"
 #include "../../standard/async_capture.hpp"
@@ -53,7 +53,7 @@ fvm_exec_checkpoint(FVM_Context *c, unsigned long units, unsigned long location,
             }
             if (!c->gc_collecting)
             {
-                FVM_Result collected = fvm_gc_step(c, 0);
+                FVM_Result collected = fvm_gc_background_step(c, 0);
                 if (collected != FVM_OK)
                 {
                     return collected;

@@ -3,6 +3,7 @@
  * RU: Shared player composition; подключается в порядке owner-thread зависимостей.
  */
 
+#include "../../src/gc/background/background.h"
 #include "player_impl/platform_io.inc"
 #include "player_impl/presentation.inc"
 #include "player_impl/background.inc"

@@ -7,6 +7,7 @@
 
 #include "../multimedia/audio/channel.hpp" /* Stop registered host outputs before releasing the context. */
 #include "../core/runtime.hpp"
+#include "../gc/background/workers.hpp"
 #include "../core/filesystem_internal.h"
 #include "../core/call_scope_constants.h"
 #include "../core/random_constants.h"
@@ -69,6 +70,7 @@ FVM_Result fvm_runtime_create(const FVM_Config *config, FVM_Runtime **out_runtim
 
     /* Computation / Вычисление и обновление состояния. */
     runtime->config = *config;
+    runtime->gc_workers = 0;
     *out_runtime = runtime;
     return FVM_OK;
 }
@@ -77,6 +79,10 @@ FVM_Result fvm_runtime_create(const FVM_Config *config, FVM_Runtime **out_runtim
 /* Destroy runtime. */
 void fvm_runtime_destroy(FVM_Runtime *runtime)
 {
+    if (runtime)
+    {
+        fvm_gc_workers_destroy(runtime->gc_workers);
+    }
     delete runtime;
 }
 /* Create context. */
@@ -302,6 +308,8 @@ void fvm_context_destroy(FVM_Context *context)
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     fvm_function_context_cleanup(context);
     context->destroying = true;
+    /* [GC:] Cancel its copied result and native wake before tearing down the heap. */
+    fvm_gc_background_cancel(context);
     fvm_audio_context_cleanup(context); /* Host userdata remains borrowed through final output stopping. */
     /* [GC:] Release the native drag root before finalization destroys the object graph. */
     context->drag_clip = 0;

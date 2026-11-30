@@ -6,7 +6,7 @@
 
 [Exclusive binary file creation / Эксклюзивное создание](doc/EXCLUSIVE_FILES.md)
 
-Development version: **0.1882** (see [VERSION.txt](VERSION.txt)). New commit subjects
+Development version: **0.1883** (see [VERSION.txt](VERSION.txt)). New commit subjects
 start with `v<version> ` and an English description. Increase the subversion before each
 commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
 
@@ -2102,8 +2102,8 @@ examples in `examples/embedding/channel_values`, `channel_cpp98`, and
 
 `flashvm/gc.h` exposes a context-local mark-and-sweep collector, native roots,
 mode tuning and one-shot finalization. It can reclaim unreachable **cyclic**
-object graphs. It is not yet integrated with AVM1 execution stack roots, so
-collection must be invoked only at explicit safe points. See
+object graphs. AVM1 and JIT publish active stack roots at collection safe
+points. See
 [`doc/GARBAGE_COLLECTION.md`](doc/GARBAGE_COLLECTION.md) and
 [`examples/embedding/gc/`](examples/embedding/gc/).
 The script-level `gc.mode()` / `gc.state()` API is installed by [`fvm_extensions_install`](include/flashvm/extensions.h#L19).
@@ -2125,9 +2125,9 @@ collection guards, root ownership and the versioned C89 diagnostic API.
 
 ### Automatic AVM1 GC safe points
 
-The interpreter polls GC between instructions, with live VM frame roots
-registered. See [GC safe points](doc/GC_AVM1_SAFE_POINTS.md) for native
-ownership rules and limitations.
+The interpreter and JIT schedule automatic collection at rooted instruction
+boundaries. Two native threads trace copied graphs and free detached memory.
+[Background collection](doc/GC_BACKGROUND.md) · [GC safe points](doc/GC_AVM1_SAFE_POINTS.md)
 
 ## Tested development update
 

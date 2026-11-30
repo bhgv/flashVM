@@ -194,11 +194,14 @@ def check_vector_worker(args, root):
                                check=True, capture_output=True, text=True, cwd=workspace, timeout=40)
         if "PASS paired worker scene acknowledged" not in child.stdout:
             raise RuntimeError(child.stdout + child.stderr)
-        counters = ("native_entries", "interpreter_entries", "compiled_bodies")
+        counters = ("native_entries", "interpreter_entries", "compiled_bodies", "gc.workers",
+                    "gc.completed", "gc.detached", "gc.released")
         observed = {key: int(value) for key, _, value in
                     (line.partition("=") for line in child.stdout.splitlines()) if key in counters}
         if set(observed) != set(counters) or (mode == "--no-jit" and observed["native_entries"]):
             raise RuntimeError("unexpected FlashVM execution counters: " + child.stdout)
+        if observed["gc.workers"] != 2 or not all(observed[key] for key in counters[4:]):
+            raise RuntimeError("background GC did not retire allocations during SVG scene updates: " + child.stdout)
         print(mode, "FlashVM", *(f"{key}={observed[key]}" for key in counters))
         data = capture.read_bytes()
         header = b"P6\n960 640\n255\n"

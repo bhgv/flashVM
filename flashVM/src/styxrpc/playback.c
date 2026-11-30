@@ -9,6 +9,7 @@
 #include "../standard/movieclip_constants.h"
 #include "flashvm/swf.h"
 #include "flashvm/gc.h"
+#include "../gc/background/background.h"
 #include "flashvm/movieclip.h"
 #include "flashvm/async.h"
 #include "flashvm/timers.h"
@@ -59,6 +60,7 @@ static FVM_Result prepare(FVM_StyxRpcPlayback *playback, const void *bytes, size
     FVM_Result status = fvm_context_create(playback->spec.runtime, &context);
     if (status == FVM_OK)
     {
+        fvm_gc_background_notify(context, playback->wake_lane ? wake_task_owner : NULL, playback);
         status = fvm_load_memory(context, bytes, size);
     }
     if (status == FVM_OK)

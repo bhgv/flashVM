@@ -1,7 +1,7 @@
 /* [GC:] FlashVM: opt-in traced string marking, interior-view lookup and allocation-free sweep. */
 #ifndef FVM_CORE_STRING_GC_HPP
 #define FVM_CORE_STRING_GC_HPP /* [GC:] Guard internal string collector declarations. */
-#include "runtime.hpp"
+#include "../../core/runtime.hpp"
 
 
 /* [GC:] One immutable allocation range captured before finalizers may grow the string arena. */
@@ -37,8 +37,10 @@ class FVM_StringGCPlan
     void mark(const char *);
 
 
-    /* [GC:] Free unmarked original buffers after resource release and compact both ownership
-     * indexes. */
-    void sweep();
+    /* [GC:] EN: Compact ownership indexes. Append unmarked buffers to reserved
+     * retired storage, or free directly when retired is null.
+     * RU: Уплотнить индексы. Добавить буферы в зарезервированный retired,
+     * либо освободить сразу, если retired равен нулю. */
+    void sweep(fvm_detail::vector<char *> *retired);
 };
 #endif

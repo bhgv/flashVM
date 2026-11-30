@@ -2828,7 +2828,7 @@ void fvm_textfield_upgrade_accessor(const char *name, FVM_AccessorEntry &entry)
 
 
 /* [GC:] Retain native TextField text only when its owning managed object is reachable. */
-const char *fvm_textfield_string_root(FVM_Object *object)
+const char *fvm_textfield_string_root(const FVM_Object *object)
 { /* [GC:] Other native kinds and released fields do not own context text buffers. */
     return object && object->resource_kind == TEXT_FIELD && object->resource ? ((Field *)object->resource)->text : 0;
 }

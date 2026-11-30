@@ -96,7 +96,7 @@
         /* [GC:] Input listeners and HostInput publication also allocate without timers.
          * Step once per foreground turn after all callbacks return; roots stay pinned.
          * The collector threshold decides whether this safe point actually collects. */
-        if (!checked(fvm_gc_step(context, 0), "event GC step", path))
+        if (!checked(fvm_gc_background_step(context, 0), "event GC step", path))
         {
             goto cleanup;
         }
@@ -278,7 +278,7 @@
             break;
         }
         /* [GC:] Collect only at a safe host boundary; the root and its library remain pinned. */
-        if (!checked(fvm_gc_step(context, 0), "GC step", path))
+        if (!checked(fvm_gc_background_step(context, 0), "GC step", path))
         {
             goto cleanup;
         }

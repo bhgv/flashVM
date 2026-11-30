@@ -92,5 +92,5 @@ void *fvm_text_callback_userdata(unsigned long, const char *);
 
 
 /* [GC:] Expose the native text buffer as an implicit root of a reachable TextField. */
-const char *fvm_textfield_string_root(FVM_Object *);
+const char *fvm_textfield_string_root(const FVM_Object *);
 #endif

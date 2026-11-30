@@ -5,6 +5,7 @@
 #define _POSIX_C_SOURCE 200809L /* Expose optional POSIX owner CPU and monotonic clocks. */
 #include "playback_internal.h"
 #include "flashvm/gc.h"
+#include "../gc/background/background.h"
 #include "styxrpc/diagnostics.h"
 #include <inttypes.h>
 #include <stdio.h>
@@ -159,6 +160,7 @@ int fvm_styxrpc_playback_snapshot(void *data, char *bytes, size_t capacity, size
     static const char *const states[] = {"empty", "ready", "running", "paused", "debug", "failed"};
     FVM_StyxRpcPlayback *playback = data;
     FVM_GCStats gc;
+    FVM_GCBackgroundStats background;
     FVM_GCStringStats strings;
     FVM_ExecutionStats execution;
     double cpu;
@@ -170,6 +172,7 @@ int fvm_styxrpc_playback_snapshot(void *data, char *bytes, size_t capacity, size
     memset(&execution, 0, sizeof(execution));
     gc.struct_size = sizeof(gc);
     execution.struct_size = sizeof(execution);
+    fvm_gc_background_stats(playback->context, &background);
     if (playback->context &&
         (fvm_gc_stats(playback->context, &gc) != FVM_OK ||
          fvm_gc_string_stats(playback->context, &strings) != FVM_OK ||
@@ -185,11 +188,14 @@ int fvm_styxrpc_playback_snapshot(void *data, char *bytes, size_t capacity, size
     length = snprintf(bytes, capacity,
         "state=%s\nlast_result=%d\nticks=%lu\nthreads.owner=1\nthread.owner.cpu_percent=%s\n"
         "swf_bytes=%lu\nstring_bytes=%lu\nlive_objects=%lu\npinned_objects=%lu\ngc_pending=%lu\n"
+        "gc.workers=%u\ngc.submitted=%lu\ngc.completed=%lu\ngc.detached=%lu\ngc.released=%lu\ngc.in_flight=%d\n"
         "interpreter_entries=%lu\nnative_entries=%lu\ncompiled_bodies=%lu\n"
         "movies_loaded=%lu\nmovie_load_errors=%lu\nlast_movie_result=%d\n",
         states[playback->debug.stopped ? PLAYBACK_DEBUG : playback->state], (int)playback->last, playback->ticks, load,
         (unsigned long)playback->size, (unsigned long)strings.allocated_bytes,
         gc.live_objects, gc.pinned_objects, gc.pending_allocations,
+        background.workers, background.submitted, background.completed, background.detached,
+        background.released, background.pending,
         execution.interpreter_entries, execution.native_entries, execution.compiled_bodies,
         playback->movies ? playback->movies->loaded : 0UL,
         playback->movies ? playback->movies->failed : 0UL,

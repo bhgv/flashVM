@@ -2261,6 +2261,8 @@ void restore(FVM_Context *c, const Graph &g, FVM_Value *out)
     catch (...)
     /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
     { /* [GC:] No graph was published and no user finalizer may run on failed input. */
+        /* [GC:] A draft cannot outlive rollback of the slots it could have copied. */
+        fvm_gc_background_cancel(c);
         /* [GC:] Обходим корни, ссылки или записи кучи в этой фазе сборки. */
         for (size_t i = old_objects; i < c->objects.size(); ++i)
         /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */

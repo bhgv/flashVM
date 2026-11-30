@@ -1,8 +1,9 @@
 # AVM1 automatic GC safe points
 
-The AVM1 interpreter checks the allocation threshold at instruction boundaries,
-currently once every 64 dispatched instructions (including the first). This
-interval is a polling cadence, not a guarantee that a collection occurs.
+The AVM1 interpreter and JIT check automatic GC at rooted instruction
+boundaries, once every 64 dispatched instructions including the first.
+These checks capture a slice or apply a completed
+[background collection](GC_BACKGROUND.md) when due.
 
 Before the check, the interpreter has registered the operand stack, local
 bindings and receiver (`this`) in its root chain. Collection is skipped while
@@ -19,12 +20,7 @@ must not be reused. Do not call the context concurrently from multiple threads.
 
 ## Test
 
-`tests/gc_avm1_safe_point.c` allocates unreachable objects, runs an AVM1 End
-action and verifies that the automatic safe point reclaims the objects while
-preserving the global object.
-
-## Remaining limitations
-
-This does not complete the collector: native ownership, finalizer reentrancy,
-script-defined `__gc`, value/string lifetimes and cross-context object transfer
-still require further work and validation.
+`tests/gc_avm1_safe_point.c` allocates unreachable objects and runs AVM1 End
+in interpreter and JIT modes. It checks that the first entry schedules the
+trace, then drives safe points until background retirement frees the objects
+and the global object remains.

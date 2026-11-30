@@ -2,9 +2,12 @@
 
 ## Model
 
-Each [`FVM_Context`](../src/core/runtime.hpp#L257) owns its objects. A full mark-and-sweep pass begins at the VM global object and all explicitly pinned objects. It traces own named properties, numeric indexed properties, prototypes and metatables. It therefore collects **cycles** that are unreachable from roots; reference counting alone cannot do this.
+Each [`FVM_Context`](../src/core/runtime.hpp#L264) owns its objects. A full mark-and-sweep pass begins at the VM global object and all explicitly pinned objects. It traces own named properties, numeric indexed properties, prototypes and metatables. It therefore collects **cycles** that are unreachable from roots; reference counting alone cannot do this.
 
-The collector is not concurrent. Use it only on the context's owning thread, at a VM safe point. Never call collection recursively from `__gc` or while the AVM1 interpreter is actively using unrooted temporary objects. AVM1 frames are rooted and automatic safe points are enabled. Public stacks and registered native captures are also traced; arbitrary native C locals are not scanned. See [collector contracts](GC_COMPLETION.md).
+Automatic collection uses two native threads for copied graph tracing and
+physical memory release. The context owner publishes roots and commits the
+result at safe points. Native clients register temporary roots or pin objects
+across collection. [Background collection](GC_BACKGROUND.md) · [Collector contracts](GC_COMPLETION.md)
 
 ## API
 
@@ -15,7 +18,10 @@ The collector is not concurrent. Use it only on the context's owning thread, at 
 - `fvm_gc_step(context, &reclaimed)`: performs a pass only after an allocation threshold. Suspended mode prevents it.
 - `fvm_gc_object_count(context, &count)`: diagnostic count.
 
-The threshold is `1000 - 9*mode` allocations: at `-100` it is 1900, at 0 it is 1000, and at `100` it is 100. The count is reset after a collection. This is a simple tunable policy, not a time-based or incremental GC.
+The threshold is `1000 - 9*mode` allocations. At `-100` it is 1900, at 0 it
+is 1000, and at `100` it is 100. A completed background pass consumes the
+allocation debt captured at its start. Allocations during the pass count
+towards the next one.
 
 ## Finalizers
 
@@ -32,7 +38,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:257](../src/core/runtime.hpp#L257) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:264](../src/core/runtime.hpp#L264) |
 | `fvm_gc_collect` | function | [include/flashvm/gc.h:54](../include/flashvm/gc.h#L54) |
 | `FVM_GC_FULL` | macro / define | [include/flashvm/gc.h:26](../include/flashvm/gc.h#L26) |
 | `fvm_gc_mode` | function | [include/flashvm/gc.h:43](../include/flashvm/gc.h#L43) |
@@ -42,5 +48,5 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_gc_step` | function | [include/flashvm/gc.h:116](../include/flashvm/gc.h#L116) |
 | `FVM_GC_SUSPENDED` | macro / define | [include/flashvm/gc.h:23](../include/flashvm/gc.h#L23) |
 | `fvm_gc_unpin` | function | [include/flashvm/gc.h:70](../include/flashvm/gc.h#L70) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:133](../src/core/runtime.hpp#L133) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:135](../src/core/runtime.hpp#L135) |
 <!-- source-links:end -->

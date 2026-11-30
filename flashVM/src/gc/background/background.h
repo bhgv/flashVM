@@ -1,0 +1,52 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Owner-side access to automatic collection and native wakeups.
+ * RU: Доступ владельца к автоматическому GC и сигналам фоновых потоков.
+ */
+#ifndef FVM_BACKGROUND_GC_H
+#define FVM_BACKGROUND_GC_H /* Private C entry points for the VM and players. */
+#include "flashvm/flashvm.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+
+/* [GC:] EN: Context-local publication counters. Detached counts describe
+ * objects removed from this heap before asynchronous physical release.
+ * RU: Счётчики публикации контекста. detached считает объекты, уже исключённые
+ * из кучи перед фоновым освобождением памяти. */
+typedef struct FVM_GCBackgroundStats
+{
+    unsigned long submitted;  /* Snapshots queued for native tracing. */
+    unsigned long completed;  /* Snapshot results committed by this owner. */
+    unsigned long detached;   /* Objects handed to the native retirement queue. */
+    unsigned long released;   /* Physical object frees across the attached runtime. */
+    unsigned int workers;     /* Runtime lanes attached to this context. */
+    int pending;             /* A snapshot is being captured or awaited. */
+} FVM_GCBackgroundStats;
+
+
+/* [GC:] EN: Advance automatic GC at a rooted safe point of context. Optional
+ * more becomes nonzero if another owner turn can continue snapshot capture.
+ * Completed workers notify separately. Return the finalization status, if any.
+ * RU: Продвинуть автоматический GC в безопасной точке context. Необязательный
+ * more получает ненулевое значение, если владелец может продолжить копирование.
+ * Завершение потока будит отдельно. Вернуть статус финализации, если она была. */
+FVM_Result fvm_gc_background_step(FVM_Context *context, int *more);
+
+
+/* [GC:] EN: Set a nonblocking, native-only wake on a newly prepared context.
+ * Borrow state until context teardown cancels any in-flight wake.
+ * RU: Установить неблокирующий нативный сигнал у нового context. Заимствовать
+ * state до отмены сигнала при уничтожении контекста. */
+void fvm_gc_background_notify(FVM_Context *context, void (*wake)(void *), void *state);
+
+
+/* [GC:] EN: Read copied counters on the owner. A null context returns zeros.
+ * RU: Прочитать счётчики у владельца. При нулевом context вернуть нули. */
+void fvm_gc_background_stats(const FVM_Context *context, FVM_GCBackgroundStats *out);
+
+#ifdef __cplusplus
+}
+#endif
+#endif

@@ -976,6 +976,7 @@ FVM_Result fvm_object_create(FVM_Context *c, FVM_Object **out)
     o->finalized = false;
     /* [GC:] Сбрасываем метку перед очередным проходом достижимости. */
     o->gc_marked = false;
+    o->gc_slot = c->objects.size(); /* [GC:] The slot is published with the object. */
     /* [GC:] Проверяем или инициализируем количество явных корней объекта. */
     o->gc_pins = 0;
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */

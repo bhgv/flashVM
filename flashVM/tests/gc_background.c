@@ -1,0 +1,290 @@
+/* Copyright (c) 2026 bhgv
+ * [GC:] EN: Check multiple heap owners, late roots, callbacks and cancellation.
+ * RU: Проверить разных владельцев, поздние корни, колбэки и отмену заданий.
+ */
+#include "flashvm/gc.h"
+#include "flashvm/metamethod.h"
+#include "flashvm/table.h"
+#include "flashvm/userdata.h"
+#include "flashvm/value.h"
+#include "../ports/channel_sync.h"
+#include "../ports/thread_port.h"
+#include "../src/gc/background/background.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define REQUIRE(check) do { if (!(check)) { fail(#check, __LINE__); } } while (0) /* Report a failed contract. */
+
+
+/* [GC:] EN: One mutator test. Only owner publication and wake count are shared.
+ * RU: Тест одного владельца. Общие поля — публикация потока и счётчик сигналов. */
+typedef struct Probe
+{
+    FVM_Runtime *runtime;   /* Shared test runtime. */
+    FVM_Context *context;   /* Heap accessed only by this probe's owner. */
+    FVM_PortThread *owner;  /* Published under sync before starting the context. */
+    FVM_PortSync *sync;     /* Protects the startup gate and wake observations. */
+    FVM_Object *anchor;     /* Global survivor used for late writes. */
+    FVM_Object *late;       /* Candidate published during native release. */
+    unsigned int wakes;     /* Completed native trace notifications. */
+    unsigned int finalized; /* Owner-side finalizer calls. */
+    unsigned int released;  /* Owner-side userdata release calls. */
+} Probe;
+
+
+/* [GC:] EN: Report check and line before terminating the fixture.
+ * RU: Вывести проверку и строку перед завершением теста. */
+static void fail(const char *check, int line)
+{
+    fprintf(stderr, "background GC at line %d: %s\n", line, check);
+    exit(EXIT_FAILURE);
+}
+
+
+/* [GC:] EN: Record completion from the tracing lane without entering the VM.
+ * RU: Отметить завершение потока обхода без входа в VM. */
+static void wake(void *state)
+{
+    Probe *probe = state;
+    fvm_port_sync_lock(probe->sync);
+    REQUIRE(!fvm_port_thread_is_current(probe->owner));
+    ++probe->wakes;
+    fvm_port_sync_unlock(probe->sync);
+}
+
+
+/* [GC:] EN: Wait for the first copied graph before publishing late roots.
+ * RU: Дождаться обхода первой копии перед публикацией поздних корней. */
+static void await_trace(Probe *probe)
+{
+    unsigned int turn, seen = 0;
+    for (turn = 0; turn < 3000 && !seen; ++turn)
+    {
+        fvm_port_sync_lock(probe->sync);
+        seen = probe->wakes;
+        fvm_port_sync_unlock(probe->sync);
+        if (!seen)
+        {
+            fvm_port_thread_sleep_us(1000);
+        }
+    }
+    REQUIRE(seen == 1);
+}
+
+
+/* [GC:] EN: Allocate one object on context's thread.
+ * RU: Выделить один объект в потоке context. */
+static FVM_Object *object(FVM_Context *context)
+{
+    FVM_Object *value;
+    REQUIRE(fvm_object_create(context, &value) == FVM_OK);
+    return value;
+}
+
+
+/* [GC:] EN: Set a strong owner property or global if parent is null.
+ * RU: Установить сильную ссылку либо глобальное значение при нулевом parent. */
+static void edge(FVM_Context *context, FVM_Object *parent, const char *name, FVM_Object *child)
+{
+    FVM_Value value;
+    fvm_value_undefined(&value);
+    value.type = FVM_VALUE_OBJECT;
+    value.object = child;
+    REQUIRE((parent ? fvm_object_set(context, parent, name, &value) :
+        fvm_set_global(context, name, &value)) == FVM_OK);
+}
+
+
+/* [GC:] EN: Retrieve the retained child or global on the owner.
+ * RU: Прочитать удержанный объект или глобальную переменную у владельца. */
+static FVM_Object *child(FVM_Context *context, FVM_Object *parent, const char *name)
+{
+    FVM_Value value;
+    REQUIRE((parent ? fvm_object_get(context, parent, name, &value) :
+        fvm_get_global(context, name, &value)) == FVM_OK && value.type == FVM_VALUE_OBJECT);
+    return value.object;
+}
+
+
+/* [GC:] EN: Resurrect args[0] through its owner context's global.
+ * RU: Восстановить достижимость args[0] через глобальную переменную context. */
+static FVM_Result finalize(FVM_Context *context, FVM_Object *receiver, unsigned int argc,
+    const FVM_Value *args, FVM_Value *out, void *state)
+{
+    Probe *probe = state;
+    (void)receiver;
+    REQUIRE(argc >= 1 && args[0].type == FVM_VALUE_OBJECT && fvm_port_thread_is_current(probe->owner));
+    ++probe->finalized;
+    edge(context, NULL, "revived", args[0].object);
+    fvm_value_undefined(out);
+    return FVM_OK;
+}
+
+
+/* [GC:] EN: Publish a late edge during owner-side native resource release.
+ * RU: Записать позднюю ссылку при нативном освобождении у владельца. */
+static void release(void *state)
+{
+    Probe *probe = state;
+    REQUIRE(fvm_port_thread_is_current(probe->owner));
+    ++probe->released;
+    edge(probe->context, probe->anchor, "late", probe->late);
+}
+
+
+/* [GC:] EN: Create unreachable cycles that require multiple capture slices.
+ * RU: Создать недостижимые циклы для проверки копирования порциями. */
+static void fill(FVM_Context *context)
+{
+    unsigned int i;
+    for (i = 0; i < 160; ++i)
+    {
+        FVM_Object *first = object(context);
+        FVM_Object *second = object(context);
+        edge(context, first, "next", second);
+        edge(context, second, "next", first);
+    }
+}
+
+
+/* [GC:] EN: Advance the owner until submitted increases exactly once.
+ * RU: Продвинуть владельца до публикации ровно одного нового снимка. */
+static void submit(FVM_Context *context, unsigned long previous)
+{
+    FVM_GCBackgroundStats stats;
+    int more = 0, sliced = 0;
+    do
+    {
+        REQUIRE(fvm_gc_background_step(context, &more) == FVM_OK);
+        sliced |= more;
+    } while (more);
+    fvm_gc_background_stats(context, &stats);
+    REQUIRE(sliced && stats.pending && stats.submitted == previous + 1 && stats.workers == 2);
+}
+
+
+/* [GC:] EN: Check both retirement phases and mutations after trace completion.
+ * RU: Проверить обе фазы освобождения и изменения после завершения обхода. */
+static void exercise(Probe *probe)
+{
+    FVM_Context *context = probe->context;
+    FVM_Object *head = object(context), *tail = object(context);
+    FVM_Object *pinned = object(context), *new_target = object(context);
+    FVM_Object *revived = object(context), *meta = object(context);
+    FVM_Object *fresh;
+    FVM_Value value;
+    FVM_GCBackgroundStats stats;
+    unsigned int turn;
+    probe->anchor = object(context);
+    probe->late = object(context);
+    edge(context, NULL, "anchor", probe->anchor);
+    edge(context, head, "next", tail);
+    edge(context, tail, "next", head);
+    REQUIRE(fvm_value_string(&value, "preserved string") == FVM_OK);
+    REQUIRE(fvm_object_set(context, tail, "text", &value) == FVM_OK);
+    REQUIRE(fvm_meta_register(context, meta, "__gc", finalize, probe) == FVM_OK);
+    REQUIRE(fvm_table_set_metatable(context, revived, meta) == FVM_OK);
+    REQUIRE(fvm_userdata_attach(context, object(context), probe, release) == FVM_OK);
+    fill(context);
+    submit(context, 0);
+    await_trace(probe);
+    edge(context, probe->anchor, "late_head", head);
+    REQUIRE(fvm_gc_pin(context, pinned) == FVM_OK);
+    fresh = object(context);
+    edge(context, fresh, "new_target", new_target);
+    REQUIRE(fvm_gc_background_step(context, NULL) == FVM_OK);
+    fvm_gc_background_stats(context, &stats);
+    REQUIRE(stats.completed == 1 && stats.detached == 321 && !stats.pending);
+    REQUIRE(probe->finalized == 1 && probe->released == 1);
+    REQUIRE(child(context, NULL, "revived") == revived);
+    REQUIRE(child(context, probe->anchor, "late") == probe->late);
+    REQUIRE(child(context, probe->anchor, "late_head") == head);
+    REQUIRE(child(context, head, "next") == tail && child(context, tail, "next") == head);
+    REQUIRE(child(context, fresh, "new_target") == new_target);
+    REQUIRE(fvm_object_get(context, tail, "text", &value) == FVM_OK &&
+        value.type == FVM_VALUE_STRING && strcmp(value.string, "preserved string") == 0);
+    REQUIRE(fvm_gc_unpin(context, pinned) == FVM_OK);
+    for (turn = 0; turn < 3000 && stats.released < stats.detached; ++turn)
+    {
+        fvm_port_thread_sleep_us(1000);
+        fvm_gc_background_stats(context, &stats);
+    }
+    REQUIRE(stats.released >= stats.detached);
+}
+
+
+/* [GC:] EN: Suspend, force a precise pass, and leave work to cancel at teardown.
+ * RU: Приостановить фон, выполнить точный проход и оставить задание для отмены. */
+static void cancel_jobs(FVM_Context *context)
+{
+    FVM_GCBackgroundStats stats;
+    unsigned long freed;
+    fill(context);
+    submit(context, 1);
+    REQUIRE(fvm_gc_mode(context, FVM_GC_SUSPENDED) == FVM_OK);
+    REQUIRE(fvm_gc_background_step(context, NULL) == FVM_OK);
+    fvm_gc_background_stats(context, &stats);
+    REQUIRE(!stats.pending && stats.completed == 1);
+    REQUIRE(fvm_gc_mode(context, 100) == FVM_OK);
+    submit(context, 2);
+    REQUIRE(fvm_gc_collect(context, &freed) == FVM_OK && freed >= 320);
+    fvm_gc_background_stats(context, &stats);
+    REQUIRE(!stats.pending && stats.completed == 1);
+    fill(context);
+    submit(context, 3);
+}
+
+
+/* [GC:] EN: Run one heap on its own OS thread and retire it before returning.
+ * RU: Обслужить одну кучу в её потоке ОС и завершить перед выходом. */
+static void run_owner(void *state)
+{
+    Probe *probe = state;
+    fvm_port_sync_lock(probe->sync);
+    while (!probe->owner)
+    {
+        fvm_port_sync_wait(probe->sync);
+    }
+    fvm_port_sync_unlock(probe->sync);
+    REQUIRE(fvm_context_create(probe->runtime, &probe->context) == FVM_OK);
+    REQUIRE(fvm_gc_mode(probe->context, 100) == FVM_OK);
+    REQUIRE(fvm_gc_string_mode(probe->context, FVM_GC_STRINGS_TRACED) == FVM_OK);
+    fvm_gc_background_notify(probe->context, wake, probe);
+    exercise(probe);
+    cancel_jobs(probe->context);
+    fvm_context_destroy(probe->context);
+}
+
+
+/* [GC:] EN: Run two independent owners against one runtime's native workers.
+ * RU: Запустить двух независимых владельцев с общими нативными потоками runtime. */
+int main(void)
+{
+    FVM_Config config;
+    FVM_Runtime *runtime;
+    Probe probes[2];
+    unsigned int i;
+    REQUIRE(fvm_config_init(&config) == FVM_OK && fvm_runtime_create(&config, &runtime) == FVM_OK);
+    memset(probes, 0, sizeof(probes));
+    for (i = 0; i < 2; ++i)
+    {
+        FVM_PortThread *owner;
+        probes[i].runtime = runtime;
+        probes[i].sync = fvm_port_sync_create();
+        REQUIRE(probes[i].sync);
+        owner = fvm_port_thread_start(run_owner, &probes[i]);
+        REQUIRE(owner);
+        fvm_port_sync_lock(probes[i].sync);
+        probes[i].owner = owner;
+        fvm_port_sync_signal_all(probes[i].sync);
+        fvm_port_sync_unlock(probes[i].sync);
+    }
+    for (i = 0; i < 2; ++i)
+    {
+        fvm_port_thread_join(probes[i].owner);
+        fvm_port_sync_destroy(probes[i].sync);
+    }
+    fvm_runtime_destroy(runtime);
+    return EXIT_SUCCESS;
+}

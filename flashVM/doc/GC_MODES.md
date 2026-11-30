@@ -1,11 +1,15 @@
 # GC modes
 
-- `0`: normal allocation threshold, 1000 objects.
+- `0`: normal threshold, 1000 allocations.
 - `-100`: threshold 1900; `100`: threshold 100.
 - `101` ([`FVM_GC_SUSPENDED`](../include/flashvm/gc.h#L23)): skip automatic steps.
 - `102` ([`FVM_GC_FULL`](../include/flashvm/gc.h#L26)): one forced pass, preserving prior mode.
 
-A threshold does not schedule collection on its own: the host must invoke [`fvm_gc_step`](../include/flashvm/gc.h#L116) at safe points. Do not collect inside AVM1 execution until evaluation stack roots are traced.
+At the threshold, AVM1, JIT and player safe points schedule
+[background collection](GC_BACKGROUND.md). Explicit
+[`fvm_gc_step`](../include/flashvm/gc.h#L116) checks the threshold and performs
+a synchronous pass when due. It reports the objects collected by that call.
+Objects and buffers in traced-string mode count towards the threshold.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

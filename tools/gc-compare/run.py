@@ -115,8 +115,8 @@ def main():
         "compiler": subprocess.check_output(
             [os.environ.get("CC", "cc"), "--version"], universal_newlines=True
         ).splitlines()[0],
-        "flashvm_gc_sha256": source_hash(ROOT / "flashVM/src/core/gc.cpp"),
-        "flashvm_string_gc_sha256": source_hash(ROOT / "flashVM/src/core/string_gc.cpp"),
+        "flashvm_gc_sha256": source_hash(ROOT / "flashVM/src/gc/mark_sweep/collect.cpp"),
+        "flashvm_string_gc_sha256": source_hash(ROOT / "flashVM/src/gc/mark_sweep/strings.cpp"),
         "inferno_performance_comparison": "NOT MEASURED: allocator/runtime ABI gate must pass; test-pool timings are invalid",
         "repeats": args.repeats,
         "summary": summary,

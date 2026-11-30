@@ -5,6 +5,7 @@
 #include "player_loop.h"
 #include "playback_clock.h"
 #include "flashvm/timers.h"
+#include "../gc/background/background.h"
 #include "../../ports/monotonic_port.h"
 #include <limits.h>
 #include <stdio.h>
@@ -19,9 +20,10 @@ static FVM_Result dispatch(FVM_Context *context, FVM_Object *root, void *state)
     unsigned int delivered;
     unsigned long wait;
     int timers_pending;
+    int gc_more;
     if (!fvm_styxrpc_player_terminal_enabled(context))
     {
-        return FVM_OK;
+        return fvm_gc_background_step(context, NULL);
     }
     result = fvm_timers_poll(context, &delivered);
     if (result == FVM_OK)
@@ -36,6 +38,15 @@ static FVM_Result dispatch(FVM_Context *context, FVM_Object *root, void *state)
         (*wait_ms < 0 || *wait_ms > (int)work.number))
     {
         *wait_ms = (int)work.number;
+    }
+    result = fvm_gc_background_step(context, &gc_more);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (gc_more)
+    {
+        *wait_ms = 0;
     }
     result = fvm_timers_next_delay(context, *wait_ms < 0 ? (unsigned long)INT_MAX :
         (unsigned long)*wait_ms, &wait, &timers_pending);

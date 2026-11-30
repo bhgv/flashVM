@@ -1,6 +1,6 @@
 /* [GC:] FlashVM: traced context strings with counted allocation ranges and transactional metadata.
  */
-#include "string_gc.hpp"
+#include "strings.hpp"
 #include "flashvm/gc.h"
 #include <cstdlib>
 #include <cstring>
@@ -123,7 +123,7 @@ void FVM_StringGCPlan::mark(const char *text)
 
 /* [GC:] Reclaim only original unmarked strings; finalizer-created buffers survive this collection.
  */
-void FVM_StringGCPlan::sweep()
+void FVM_StringGCPlan::sweep(fvm_detail::vector<char *> *retired)
 { /* [GC:] Arena mode continues retaining every buffer until context destruction. */
     if (!enabled_)
     {
@@ -138,7 +138,14 @@ void FVM_StringGCPlan::sweep()
         if (i < live_.size() && !live_[i])
         { /* [GC:] Remove the address index before freeing memory that an allocator may reuse. */
             context_->string_allocations.erase(address);
-            delete[] entry.data;
+            if (retired)
+            {
+                retired->push_back(entry.data);
+            }
+            else
+            {
+                delete[] entry.data;
+            }
         }
         else
         { /* [GC:] Update an existing map entry without insertion, allocation or rehashing. */

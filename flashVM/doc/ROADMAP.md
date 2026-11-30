@@ -1,5 +1,17 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1883 — Native background collection
+
+FlashVM copies heap references at safe points and traces them on a native
+worker. The owner checks current references and runs finalizers. A separate
+retirement thread frees detached objects and traced string buffers.
+
+FlashVM копирует ссылки кучи в безопасных точках и обходит копию в нативном
+потоке. Владелец проверяет текущие ссылки и запускает финализаторы.
+Другой поток освобождает память отсоединённых объектов и трассируемых строк.
+
+[Background collection](GC_BACKGROUND.md) · [Фоновая сборка](GC_BACKGROUND.ru.md)
+
 ## v0.1882 — Local drops and native IDE execution
 
 FlashVM applies a released drag to the MovieClip tree and admits the next

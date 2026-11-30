@@ -10,6 +10,7 @@
 #include "../jit/mode_state.hpp"
 #include "crash_state.hpp"
 #include "timer_state.hpp"
+#include "../gc/background/state.hpp"
 #include "resource_kinds.h"
 #include "numeric_constants.h"
 #include "../swf/format_constants.h"
@@ -154,6 +155,7 @@ struct FVM_Object
     bool finalized;                     /* [GC:] Whether finalization has already run. */
     /* [GC:] Описываем или используем состояние сборщика и его активные корни. */
     bool gc_marked; /* Reachability mark for the current collection. */
+    size_t gc_slot; /* [GC:] Index in the owner's object table, stable during snapshot work. */
     /* [GC:] Проверяем или инициализируем количество явных корней объекта. */
     unsigned long gc_pins;           /* Explicit host roots retaining this object. */
     FVM_ScriptBodyEntry script_body; /* [GC:] Optional native body and retained capture. */
@@ -183,6 +185,7 @@ struct FVM_Object
 struct FVM_Runtime
 {
     FVM_Config config; /* Configuration used by this runtime. */
+    FVM_GCWorkers *gc_workers; /* [GC:] Lazily created native queues, joined at runtime teardown. */
 };
 
 
@@ -410,6 +413,7 @@ struct FVM_Context
     int gc_mode; /* Collector scheduling mode. */
     /* [GC:] Учитываем выделения для планирования следующего прохода сборки. */
     unsigned long gc_allocations; /* Allocations charged since the last collection. */
+    FVM_GCBackground gc_background; /* [GC:] Owner's draft/result and native GC wake. */
     /* [GC:] Учитываем флаг активной сборки и предотвращаем повторный вход. */
     bool gc_collecting;     /* Whether collection is currently running. */
     bool gc_strings_traced; /* [GC:] Opt-in reclamation of unreachable context string buffers. */
