@@ -6,6 +6,24 @@
 #include "styxrpc/named_cell.h"
 
 
+/* EN: Check the body width of each exact integer schema.
+ * RU: Проверить ширину тела у каждой точной целочисленной схемы. */
+static int integer_body_ok(const FVM_SUnified *view)
+{
+    switch (view->tag)
+    {
+    case STYXRPC_SRECORD_INT32:
+        return view->body_size == 4;
+    case STYXRPC_SRECORD_BYTE:
+        return view->body_size == 1;
+    case STYXRPC_SRECORD_INT64:
+        return view->body_size == 8;
+    default:
+        return 1;
+    }
+}
+
+
 /* EN/RU: See named_srecord.h. / См. named_srecord.h. */
 int styxrpc_named_srecord_has_children(unsigned long tag)
 {
@@ -48,7 +66,8 @@ static int children_ok(const FVM_SUnified *view, unsigned depth, int containers)
     {
         FVM_SUnified child;
         if (fvm_sunified_read(view->body + offset, view->body_size - offset,
-            STYXRPC_NAMED_MAX, &child) != FVM_S_OK || !child_ok(view->tag, count, child.tag))
+            STYXRPC_NAMED_MAX, &child) != FVM_S_OK || !child_ok(view->tag, count, child.tag) ||
+            !integer_body_ok(&child))
         {
             return 0;
         }
@@ -74,7 +93,7 @@ int styxrpc_named_srecord_read_profile(const void *frame, size_t size, int conta
     FVM_SUnified next;
     if (!view || size > STYXRPC_NAMED_MAX ||
         fvm_sunified_read(frame, size, STYXRPC_NAMED_MAX, &next) != FVM_S_OK ||
-        next.size != size || !next.tag ||
+        next.size != size || !next.tag || !integer_body_ok(&next) ||
         ((next.tag == STYXRPC_SRECORD_SEQUENCE || (containers && styxrpc_named_srecord_has_children(next.tag))) &&
             !children_ok(&next, 1, containers)))
     {
@@ -96,7 +115,8 @@ int styxrpc_named_srecord_read(const void *frame, size_t size, FVM_SUnified *vie
 const char *styxrpc_named_srecord_name(unsigned long tag)
 {
     static const char *const names[] = {NULL, "Graph", "IntRef", "Number", "String", "Boolean",
-        "null", "undefined", "CellRef", "ModuleRef", "Vector", "Structure", "SRecordData", "SRecordSequence", "Vector", "Structure", "Path", "CarrierTicket", "Int32"};
+        "null", "undefined", "CellRef", "ModuleRef", "Vector", "Structure", "SRecordData", "SRecordSequence",
+        "Vector", "Structure", "Path", "CarrierTicket", "Int32", "Byte", "Int64"};
     return tag < sizeof(names) / sizeof(*names) ? names[tag] : NULL;
 }
 

@@ -10,37 +10,10 @@ Carriertoken: con 24; # Entropy plus serial in the issuer's namespace.
 Carriermax: con 8192; # Maximum typed carrier frame bytes.
 
 
-# EN: Encode one value or use its existing frame while preserving the schema.
-# RU: Кодировать значение либо его готовый кадр с сохранением схемы.
-carrierframe(message: ref RecordMessage): array of byte
-{
-    if (message == nil) {
-        raise "missing carrier message";
-    }
-    codec := recordcodec();
-    pick item := message {
-    Framed =>
-        return item.record.bytes();
-    Bytes =>
-        tag := big ByteData;
-        if (item.data.origin != nil) {
-            tag = item.data.origin.tagId;
-        }
-        return codec->srecordpack(tag, item.data.body);
-    Typed =>
-        legacy := packlegacy(item.message);
-        if (legacy[0] == byte Vector || legacy[0] == byte Structured) {
-            return codec->srecordcontainer(legacy, 1);
-        }
-        return codec->srecordpack(big int legacy[0], legacy[1:]);
-    }
-}
-
-
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
 packrecord(message: ref RecordMessage): array of byte
 {
-    wire := carrierframe(message);
+    wire := recordframe(message, Nestedslots);
     if (len wire > Carriermax) {
         raise "carrier record exceeds limit";
     }
@@ -64,6 +37,14 @@ packrecord(message: ref RecordMessage): array of byte
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
 unpackrecord(wire: array of byte): ref RecordMessage
 {
+    return readcarrier(wire, 1);
+}
+
+
+# EN: Read a complete carrier record and select the caller's typed representation.
+# RU: Прочитать полную запись носителя в типизированном представлении вызывающего.
+readcarrier(wire: array of byte, standard: int): ref RecordMessage
+{
     if (len wire > Carriermax) {
         raise "carrier record exceeds limit";
     }
@@ -73,7 +54,7 @@ unpackrecord(wire: array of byte): ref RecordMessage
         if (codec->srecordclass(wire) != 1) {
             raise "named carrier leases require a ticket";
         }
-        return projectrecord(record, MixedRecords | Nestedslots);
+        return projectrecord(record, MixedRecords | Nestedslots, standard);
     }
     token := record.data().bytes();
     if (len token != Carriertoken) {
@@ -81,7 +62,7 @@ unpackrecord(wire: array of byte): ref RecordMessage
     }
     lease := control();
     submit(lease, Tickettake, token);
-    result := projectrecord(srecord(readframe(lease, Carriermax)), MixedRecords | Nestedslots);
+    result := projectrecord(srecord(readframe(lease, Carriermax)), MixedRecords | Nestedslots, standard);
     lease = nil;
     return result;
 }
@@ -111,7 +92,7 @@ pack(message: ref Message): array of byte
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
 unpack(frame: array of byte): ref Message
 {
-    pick value := unpackrecord(frame) {
+    pick value := readcarrier(frame, 0) {
     Typed =>
         return value.message;
     * =>

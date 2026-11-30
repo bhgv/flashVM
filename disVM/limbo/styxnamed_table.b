@@ -110,6 +110,66 @@ Table.val(table: self ref Table): ref Value
 }
 
 
+# EN/RU: See styxnamed.m. / См. styxnamed.m.
+typeof(table: ref Table): string
+{
+    if (table == nil) {
+        return "null";
+    }
+    (selected, scalar) := projectionroute(table);
+    if (scalar != nil) {
+        case scalar.kind {
+        Styxmodref->Int =>
+            return "int";
+        Styxmodref->Big =>
+            return "big";
+        Styxmodref->String =>
+            return "string";
+        }
+        raise "unknown Styxnamed export type";
+    }
+    return value_type(selected.val());
+}
+
+
+# EN: Resolve a portable value or the actual root type of its validated graph.
+# RU: Определить переносимый тип значения или корня проверенного графа.
+value_type(value: ref Value): string
+{
+    pick item := value {
+    Numeric =>
+        return "real";
+    Textual =>
+        return "string";
+    Logical =>
+        return "boolean";
+    Nullval =>
+        return "null";
+    Undefinedval =>
+        return "undefined";
+    Graph =>
+        graph := codec()->inspect(item.bytes);
+        if (graph != nil) {
+            pick root := graph.root {
+            Link =>
+                case graph.nodes[root.index].kind {
+                Styxvalue->Tablekind =>
+                    return "Table";
+                Styxvalue->Arraykind =>
+                    return "Array";
+                Styxvalue->Objectkind =>
+                    return "Object";
+                }
+            * =>
+                return value_type(root);
+            }
+        }
+        return "Graph";
+    }
+    raise "unknown Styxnamed Table value type";
+}
+
+
 # EN: Decode the selected atom or rebuild the reachable part of a sampled graph.
 # RU: Декодировать выбранный атом или собрать достижимую часть графа снимка.
 tableval(v: Styxvalue, frame: array of byte, keys: array of ref Tablekey): ref Value

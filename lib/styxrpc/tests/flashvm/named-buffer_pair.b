@@ -10,6 +10,7 @@ sys: Sys; # VM filesystem used by the SWF launcher.
 named: Styxnamed; # Shared named registry binding.
 v: Styxvalue; # Portable value codec for the FIFO contents.
 Port, Cell, Field, Message, Table, RecordPort, RecordMessage, SRecord, SRecordData: import named;
+typeof: import named;
 Value: import v;
 
 include "named_movie_upload.b";
@@ -163,13 +164,66 @@ check_records(reader, writer: ref RecordPort, sync: ref Port)
         raise "reframed body missing";
     }
     check_containers(reader, writer);
+    writer.send(ref RecordMessage.Byteval(byte 255));
+    writer.send(ref RecordMessage.Intval(-2147483647-1));
+    writer.send(ref RecordMessage.Bigval(big -9223372036854775808));
     proof := sync.recv();
-    expected += "|vector from Limbo|cell from Limbo|updated through nested wire|updated through nested wire|updated through nested wire";
+    expected += "|vector from Limbo|cell from Limbo|updated through nested wire|updated through nested wire|updated through nested wire" +
+        "|255|-2147483648|-9223372036854775808";
     if (string proof[1:] != expected) {
         raise "AS S-record fields differ: " + string proof[1:];
     }
     reader.close();
     writer.close();
+}
+
+
+# EN: Exercise default scalar picks and receive a live Table after its sender closes.
+# RU: Проверить стандартные скалярные варианты и получить живой Table после закрытия отправителя.
+check_standard()
+{
+    port := named->openrecordnested("/standard-values", 8, Styxnamed->MixedRecords);
+    port.send(ref RecordMessage.Textval("payload"));
+    port.send(ref RecordMessage.Realval(12.5));
+    port.send(ref RecordMessage.Boolval(1));
+    port.send(ref RecordMessage.Nullval(0));
+    port.send(ref RecordMessage.Undefinedval(0));
+    port.send(ref RecordMessage.Bigval(big 9223372036854775807));
+    cell := named->shareval(v->text("retained standard reference"));
+    source := cell.view();
+    port.send(ref RecordMessage.Reference(source));
+    source.close();
+    cell.close();
+    count := 0;
+    for (i := 0; i < 7; ++i) {
+        pick message := port.recv() {
+        Textval =>
+            count += int (i == 0 && message.value == "payload");
+        Realval =>
+            count += int (i == 1 && message.value == 12.5);
+        Boolval =>
+            count += int (i == 2 && message.value == 1);
+        Nullval =>
+            count += int (i == 3);
+        Undefinedval =>
+            count += int (i == 4);
+        Bigval =>
+            count += int (i == 5 && message.value == big 9223372036854775807);
+        Reference =>
+            view: ref Table = message.target;
+            count += int (i == 6 && typeof(view) == "string" &&
+                view.asstring() == "retained standard reference");
+            view.putreal(7.5);
+            if (typeof(view) != "real") {
+                raise "typeof did not follow the live value type";
+            }
+            view.close();
+        }
+    }
+    if (count != 7) {
+        raise "standard S-record values differ";
+    }
+    port.close();
 }
 
 
@@ -184,6 +238,7 @@ init()
     v->init();
     named = load Styxnamed Styxnamed->PATH;
     named->init();
+    check_standard();
     check_wire();
     reader := named->openbuffered("/fifo-to-dis", 2);
     writer := named->openbuffered("/fifo-to-as", 2);

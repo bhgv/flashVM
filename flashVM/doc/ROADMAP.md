@@ -1,5 +1,17 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1856 — Standard Limbo channel values and typeof
+
+Unified S-record ports carry scalar picks with exact byte, Int32 and Int64
+tags. Live references arrive as Table views. The module-level `typeof`
+function reports a selected slot's value or export type.
+
+Порты S-записей передают простые варианты с точными тегами byte, int
+и big. Живые ссылки приходят как Table. Функция модуля `typeof`
+возвращает тип значения или объявленный тип выбранного экспорта.
+
+[Wire and API](UNIBUS_SRECORD.md#standard-limbo-values) · [Формат и API](UNIBUS_SRECORD.ru.md#стандартные-значения-limbo)
+
 ## v0.1855 — S-records on typed byte channels and the default exchange
 
 Typed byte channels and copied RPC arguments use unified records. A

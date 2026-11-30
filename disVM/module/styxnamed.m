@@ -84,6 +84,7 @@ Styxnamed: module
     RecordStructure: con 15; # Complete graph, paths and live references.
     RecordPath: con 16; # Typed selector without a lease token.
     RecordSequence: con 13; # Complete adjacent S-records in the body.
+    RecordInt, RecordByte, RecordBig: con iota+18; # Canonical integer S-record tags.
 
     SRecord: adt
     {
@@ -121,7 +122,23 @@ Styxnamed: module
         Bytes =>
             data: ref SRecordData; # Add one record envelope for opaque bytes.
         Typed =>
-            message: ref Message; # Encode using the existing typed value schema.
+            message: ref Message; # Graph, vector or structured value.
+        Byteval =>
+            value: byte; # Unsigned eight-bit value.
+        Intval =>
+            value: int; # Exact signed 32-bit value.
+        Bigval =>
+            value: big; # Exact signed 64-bit value.
+        Realval =>
+            value: real; # IEEE binary64 value.
+        Textval =>
+            value: string; # Native Limbo string.
+        Boolval =>
+            value: int; # Logical zero or one.
+        Nullval or Undefinedval =>
+            reserved: int; # Zero, carries no payload.
+        Reference =>
+            target: ref Table; # Live slot; module-level typeof reports its effective type.
         }
     };
 
@@ -302,6 +319,10 @@ Styxnamed: module
     # EN: Create an independent editable hybrid Table without opening a named lease.
     # RU: Создать собственный редактируемый гибридный Table без именованной аренды.
     newtable: fn(): ref Table;
+
+    # EN: Report the selected Table value's type or its live export's declared type.
+    # RU: Вернуть тип выбранного значения Table либо объявленный тип живого экспорта.
+    typeof: fn(table: ref Table): string;
 
     # EN: Expose a structured message as a Table with typed live leaves.
     # RU: Представить структурированное сообщение как Table с живыми скалярами.

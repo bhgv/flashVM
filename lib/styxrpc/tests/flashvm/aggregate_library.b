@@ -119,6 +119,10 @@ turn(input: chan of array of byte): chan of array of byte
             raise "mixed typed graph lost its leaves";
         }
         view := named->project(message);
+        if (named->typeof(view.data[0]) != "big" || named->typeof(view.data[1]) != "string" ||
+            named->typeof(view) != "Table") {
+            raise "typeof lost a projected slot type";
+        }
         title := string view.loop.title;
         exact: big;
         exact = view.loop.data[0];

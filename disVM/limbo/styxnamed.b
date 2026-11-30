@@ -103,6 +103,7 @@ response(fd: ref Sys->FD, limit: int): int
 include "styxnamed_port.b";
 include "styxnamed_record.b";
 include "styxnamed_carrier.b";
+include "styxnamed_scalar.b";
 
 
 # EN/RU: See styxnamed.m. / См. styxnamed.m.

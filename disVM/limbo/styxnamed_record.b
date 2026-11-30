@@ -103,7 +103,7 @@ SRecord.bytes(record: self ref SRecord): array of byte
 SRecord.typeName(record: self ref SRecord): string
 {
     names := array[] of {"", "Graph", "IntRef", "Number", "String", "Boolean",
-        "null", "undefined", "CellRef", "ModuleRef", "Vector", "Structure", "SRecordData", "SRecordSequence", "Vector", "Structure", "Path", "CarrierTicket", "Int32"};
+        "null", "undefined", "CellRef", "ModuleRef", "Vector", "Structure", "SRecordData", "SRecordSequence", "Vector", "Structure", "Path", "CarrierTicket", "Int32", "Byte", "Int64"};
     if (record.tagId >= big len names) {
         return "";
     }
@@ -222,29 +222,7 @@ openrecordnested(path: string, slots, mode: int): ref RecordPort
 # RU: Выбрать путь по варианту сообщения Limbo и отправить одну полную S-запись.
 RecordPort.send(port: self ref RecordPort, message: ref RecordMessage)
 {
-    if (message == nil) {
-        raise "missing S-record message";
-    }
-    pick item := message {
-    Framed =>
-        port.port.send(item.record.wire);
-    Bytes =>
-        codec := recordcodec();
-        tag := big ByteData;
-        if (item.data.origin != nil) {
-            tag = item.data.origin.tagId;
-        }
-        port.port.send(codec->srecordpack(tag, item.data.body));
-    Typed =>
-        codec := recordcodec();
-        bytes := packlegacy(item.message);
-        if ((port.mode & Nestedslots) &&
-            (bytes[0] == byte Vector || bytes[0] == byte Structured)) {
-            port.port.send(codec->srecordcontainer(bytes, 1));
-        } else {
-            port.port.send(codec->srecordpack(big int bytes[0], bytes[1:]));
-        }
-    }
+    port.port.send(recordframe(message, port.mode));
 }
 
 
@@ -252,13 +230,13 @@ RecordPort.send(port: self ref RecordPort, message: ref RecordMessage)
 # RU: Прочитать одну проверенную запись и представить согласно режиму канала.
 RecordPort.recv(port: self ref RecordPort): ref RecordMessage
 {
-    return projectrecord(srecord(port.port.recv()), port.mode);
+    return projectrecord(srecord(port.port.recv()), port.mode, 1);
 }
 
 
 # EN: Decode a whole checked record using the caller's local receive profile.
 # RU: Декодировать проверенную запись в локальном режиме приёма.
-projectrecord(record: ref SRecord, profile: int): ref RecordMessage
+projectrecord(record: ref SRecord, profile, standard: int): ref RecordMessage
 {
     mode := profile & (Nestedslots - 1);
     if (mode == RawRecords) {
@@ -269,6 +247,12 @@ projectrecord(record: ref SRecord, profile: int): ref RecordMessage
     }
     if (mode == ByteRecords) {
         raise "S-record tag does not match byte channel";
+    }
+    if (standard) {
+        value := standardrecord(record);
+        if (value != nil) {
+            return value;
+        }
     }
     if ((profile & Nestedslots) && (record.tagId == big RecordVector || record.tagId == big RecordStructure)) {
         codec := recordcodec();

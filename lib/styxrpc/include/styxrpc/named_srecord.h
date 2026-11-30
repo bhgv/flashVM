@@ -14,7 +14,9 @@
 #define STYXRPC_SRECORD_PATH 16U     /* Token-free typed path in a Structure. */
 #define STYXRPC_SRECORD_NESTED_SLOTS 0x80U /* Enrollment flag above the slot count. */
 #define STYXRPC_SRECORD_TICKET 17U   /* One-shot lease handoff on a paired carrier. */
-#define STYXRPC_SRECORD_INT32 18U    /* Exact big-endian signed Int32 in the default exchange. */
+#define STYXRPC_SRECORD_INT32 18U    /* Exact big-endian signed Int32. */
+#define STYXRPC_SRECORD_BYTE 19U     /* Unsigned byte. */
+#define STYXRPC_SRECORD_INT64 20U    /* Exact big-endian signed Int64. */
 #define STYXRPC_SRECORD_DEPTH 32U  /* Maximum declared sequence nesting depth. */
 
 #define STYXRPC_CARRIER_RESERVE 12U /* Retain one unified record and its named-cell leases. */

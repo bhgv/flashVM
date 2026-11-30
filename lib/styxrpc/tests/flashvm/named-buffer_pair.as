@@ -68,8 +68,11 @@ function onEnterFrame() {
         var graphReply = recordsRx.recv();
         var graphItems = graphReply.items;
         var graphAlias = graphReply.alias;
+        var octet = recordsRx.recv();
+        var word = recordsRx.recv();
+        var exactBig = recordsRx.recv();
         var typedProof = answer + "|" + vectorReply[0] + "|" + vectorReply[1] + "|" +
-            graphItems[0] + "|" + graphAlias[0] + "|" + original;
+            graphItems[0] + "|" + graphAlias[0] + "|" + original + "|" + octet + "|" + word + "|" + exactBig;
         var recordsAck = sync.send(typedProof);
         var recordWriterClosed = recordsTx.delete();
         var recordReaderClosed = recordsRx.delete();

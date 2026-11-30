@@ -11,6 +11,7 @@
 
 extern "C"
 {
+#include "managed_values.h"
 #include "session_methods.h"
 }
 
@@ -40,6 +41,28 @@ FVM_Result pack(unsigned long tag, const unsigned char *body, size_t length,
     }
     *out = wire;
     *size = count;
+    return FVM_OK;
+}
+
+
+/* EN: Decode an exact integer whose byte width was already validated.
+ * RU: Декодировать точное целое, ширина которого уже проверена. */
+FVM_Result unpack_integer(FVM_Context *context, const FVM_SUnified &record, FVM_Value *out)
+{
+    uint64_t bits = 0;
+    for (size_t i = 0; i < record.body_size; ++i)
+    {
+        bits = (bits << 8) | record.body[i];
+    }
+    if (record.tag == STYXRPC_SRECORD_INT64)
+    {
+        const int64_t value = bits <= INT64_MAX ? static_cast<int64_t>(bits) :
+            -1 - static_cast<int64_t>(UINT64_MAX - bits);
+        return fvm_styxrpc_return_big(context, value, out);
+    }
+    const int64_t value = bits <= INT32_MAX ? static_cast<int64_t>(bits) :
+        -1 - static_cast<int64_t>(UINT32_MAX - bits);
+    fvm_value_number(out, static_cast<double>(value));
     return FVM_OK;
 }
 
@@ -239,6 +262,10 @@ FVM_Result fvm_record_decode(FVM_Context *context, const FVM_NamedRoute &route, 
         return FVM_INVALID_ARGUMENT;
     }
     const bool container = nested && (record.tag == STYXRPC_SRECORD_VECTOR || record.tag == STYXRPC_SRECORD_STRUCTURE);
+    if (mode == FVM_RECORD_MIXED && record.tag >= STYXRPC_SRECORD_INT32 && record.tag <= STYXRPC_SRECORD_INT64)
+    {
+        return unpack_integer(context, record, out);
+    }
     if (mode == FVM_RECORD_WIRE || (record.tag > STYXRPC_NAMED_STRUCTURED && !container))
     {
         return fvm_record_object(context, record, mode != FVM_RECORD_WIRE && record.tag == STYXRPC_SRECORD_BYTES, out, nested);
@@ -316,7 +343,8 @@ extern "C" FVM_Result fvm_styxrpc_exchange_record_decode(FVM_Context *context,
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (record.tag == STYXRPC_NAMED_VALUE || record.tag == STYXRPC_NAMED_UNDEFINED)
+    if (record.tag == STYXRPC_NAMED_VALUE || record.tag == STYXRPC_NAMED_UNDEFINED ||
+        (record.tag >= STYXRPC_SRECORD_INT32 && record.tag <= STYXRPC_SRECORD_INT64))
     {
         const FVM_NamedRoute route = {NULL, NULL, NULL};
         return fvm_record_decode(context, route, FVM_RECORD_MIXED, true, wire, size, out);

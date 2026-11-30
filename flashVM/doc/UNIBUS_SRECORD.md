@@ -190,6 +190,30 @@ kinds keep their API representations. Counted strings at the old
 payload limit may still use the earlier scalar schema when their unified
 record would exceed the mailbox payload limit.
 
+## Standard Limbo values
+
+The mixed port's `RecordMessage` is a pick ADT. Its scalar cases are
+`Byteval`, `Intval`, `Bigval`, `Realval`, `Textval`, `Boolval`,
+`Nullval` and `Undefinedval`. The ordinary `send` and `recv` use them.
+
+| Wire tag | Native Limbo type | Body |
+| --- | --- | --- |
+| 19 | `byte` | One unsigned byte |
+| 18 | `int` | Four signed two's-complement bytes, most significant first |
+| 20 | `big` | Eight signed two's-complement bytes, most significant first |
+| 3, 4, 5, 6, 7 | `real`, `string`, Boolean, null, undefined | Existing scalar bodies |
+
+FlashVM decodes byte and Int32 as `Number`. A signed Int64 uses a
+`Number` through the binary64 safe integer range and an exact decimal
+string outside that range. An input string whose counted bytes cannot
+round-trip through a native Limbo string keeps its counted text value.
+
+A live named cell or native module reference arrives as
+`RecordMessage.Reference` with a `ref Table` target. The same `send`
+accepts that view for forwarding. Use the module-level
+[`typeof(view[key])`](../../disVM/runtime/styx-named-api/typeof.md) to get
+the selected value's current type or the module export's declared type.
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
