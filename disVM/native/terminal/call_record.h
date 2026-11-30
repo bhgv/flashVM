@@ -92,6 +92,7 @@ void styxscalar_pack(const StyxScalarLayout *layout, const StyxCallValues *value
 #define STYX_MANAGED_ARRAY_TAG 8UL /* Sequence of nested records of one declared element type. */
 #define STYX_MANAGED_NIL_TAG 9UL /* Empty payload for a nil managed leaf. */
 #define STYX_MANAGED_REF_TAG 10UL /* Index byte, then fields on first occurrence. */
+#define STYX_MANAGED_BYTE_ARRAY_TAG 36UL /* Contiguous bytes, sized by the record. */
 
 
 #define STYX_MANAGED_TABLE_TAG 20UL /* Complete hybrid table, using ordered typed pairs. */

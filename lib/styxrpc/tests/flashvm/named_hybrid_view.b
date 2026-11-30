@@ -58,7 +58,7 @@ hybridviewexchange(port: ref Port)
         raise "shared hybrid lookup did not distinguish the keys";
     }
     port.send(v->encode(ref Value.Numeric(real 2))); # Supply the computed capture key.
-    checkhybridpaths(port.recvval(), cell);
+    checkhybridpaths(named->unpacklegacy(port.recv()), cell);
     if (int cell[2] != 19 || string cell["2"] != "Flash" ||
         int cell.nested[2] != 23 || string cell.nested["2"] != "child" ||
         int cell[big 4294967294] != 91 || string cell["4294967294"] != "wide") {

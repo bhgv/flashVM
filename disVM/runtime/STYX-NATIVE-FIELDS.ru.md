@@ -32,7 +32,7 @@ Counter: adt {
 counter := ref Counter(41);
 entry := ref counter.count; # Сохраняем выбранный экземпляр и его поле.
 field := fields->publishintref("/mounted/counter.dis/.var/count", 1, entry);
-port.sendval(ref Message.Modref(field.reference)); # Передаём записываемую ссылку.
+port.send(named->packlegacy(ref Message.Modref(field.reference))); # Передаём записываемую ссылку.
 proof := port.recv(); # Дожидаемся завершения записи из AS.
 current := counter.count; # 99 после примера ActionScript.
 field.close(); # Снимаем публикацию и закрываем её ссылку.
@@ -92,7 +92,7 @@ var closed = port.delete(); // Закрываем участие в канале
 ```limbo
 entry := ref state.values[index]; # Здесь state.values имеет тип array of big.
 value := fields->publishbigref("/mounted/counter.dis/.var/value", 1, entry);
-port.sendval(ref Message.Modref(value.reference));
+port.send(named->packlegacy(ref Message.Modref(value.reference)));
 ```
 
 Нативный массив сохраняет длину. Захват удерживает исходный массив,

@@ -2,11 +2,12 @@
 
 [Русский](STYX_RPC_CHAN_SEND.ru.md) · [Receive](STYX_RPC_CHAN_RECV.md) · [Implementation](../src/styxrpc/session_channel.c) · [Default session](STYX_RPC_DEFAULT.md)
 
-`vfs.send(value)` queues one AS Number, Boolean, counted string of up to
-16,384 bytes, or `null` on the player's default exchange. Use it on the
-movie owner thread. It returns `true` after the SDK copies the payload,
-or `false` when the peer's message port is closed or the queue is full.
-It does no synchronous wire I/O. An unsupported payload or argument
-count raises an argument error.
+`vfs.send(value [, flags])` queues one message on the player’s default exchange. It returns `true` after the SDK copies the message or `false` when the peer port is closed or the queue is full. Call it on the movie owner thread. It performs no synchronous wire I/O.
 
-After `styxrpc.srecord` negotiation, this method also accepts copied Object and Array values, `SRecordData` and complete `SRecord` values. It frames a byte body once and preserves a complete record byte for byte. The full record limit is 16,384 bytes. The local queue and its capacity limit still apply.
+Strings, scalars and `null` are sent as values. A negotiated `styxrpc.srecord` schema also accepts copied Object and Array values, `SRecordData` bodies and complete `SRecord` values. The complete record limit is 16,384 bytes. A body gets one envelope. A complete record keeps every byte.
+
+Supply `channel.SRECORD` for a complete record or a dense Array of its bytes. `channel.SRECORD_DATA` accepts a body or a dense byte Array. A body view retains its original tag. A new byte Array uses tag 12. Passing both view flags raises an argument error. `channel.NOWAIT` and `channel.COPY` can combine with one view flag. The queue always copies the message and checks capacity immediately.
+
+```actionscript
+var ok = vfs.send([0, 255], channel.SRECORD_DATA);
+```

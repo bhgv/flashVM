@@ -113,6 +113,14 @@ init()
         field(first, "debug.offset=") != "0" || field(first, "debug.frame.0=") == "") {
         raise "invalid first stop: " + first;
     }
+    turns := field(first, "rpc.turns=");
+    if (turns != "") {
+        if (big turns <= big 0 || big field(first, "rpc.dispatch_ns=") <= big 0 ||
+            field(first, "rpc.clients=") != "1" || field(first, "rpc.free_slots=") == "") {
+            raise "invalid paused transport profile: " + first;
+        }
+        sys->print("PASS paired StyxRPC state profile\n");
+    }
     if (sys->open(upload, Sys->OWRITE) != nil) {
         raise "upload remained openable during an AVM1 activation";
     }
@@ -140,7 +148,15 @@ init()
 
     loadmovie();
     command("debug", 1);
-    pending := sys->open(upload, Sys->OWRITE);
+    # EN: The prior upload owns its slot until the remote fid is retired.
+    # RU: Предыдущая загрузка держит слот до освобождения встречного fid.
+    pending: ref Sys->FD;
+    for (attempt = 0; attempt < 100 && pending == nil; ++attempt) {
+        pending = sys->open(upload, Sys->OWRITE);
+        if (pending == nil) {
+            sys->sleep(10);
+        }
+    }
     if (pending == nil) {
         raise sys->sprint("open pending upload before stop: %r");
     }

@@ -21,9 +21,10 @@ def main():
     source = Path(__file__).resolve().parent
     with TemporaryDirectory(prefix="styx-fifo-sdk-") as scratch:
         directory = Path(scratch)
-        for module in ("styxvalue", "styxnamed"):
+        for module in ("styxvalue", "styxnamed", "styxmodref", "styxnodes"):
             compile_image(args, directory, args.source / "limbo" / (module + ".b"), module + ".dis")
         guest = compile_image(args, directory, source / "named-buffer_sdk.b", "sdk.dis").name
+        (directory / "mounted/fifo-dis.dis/.var").mkdir(parents=True)
         (directory / "sdk-ready").write_bytes(b"0")
         exchange(
             directory,

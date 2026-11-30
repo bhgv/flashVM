@@ -9,70 +9,48 @@ Typed byte carriers use [Styxnamed.pack](styx-named-api/pack.md) / [Styxnamed.un
 Use [Table.capture](styx-named-api/table_capture.md) to transmit a live path with typed keys from Limbo. [Cell.at](styx-named-api/at.md) appends keys with decimal coercion. The same named channel carries projected leases from ActionScript.
 
 A channel in the paired namespace carries different types in successive
-messages. In an application, include `sys.m` and `styxnamed.m`. The latter
-includes the value and module-reference definitions. Load `styxnamed.dis`, call its `init()`, then
-open a name such as `/jobs` with `open()`. To queue complete messages,
-use [`openbuffered(path, slots)`](styx-named-api/openbuffered.md). Both
-participants specify the same capacity. A queued reference stays valid
-through adoption even if the sending port and original cell fid close. The typed methods use the installed
-`styxvalue.dis` and DisVM's Math module. A program using the codec directly
-loads `Styxvalue` and calls its own `init()`.
+messages. Include `sys.m` and `styxnamed.m`, load `styxnamed.dis` and
+call `init()`. Open a rendezvous with [`open(path)`](styx-named-api/open.md).
+For a FIFO, call `openrecordnested(path, slots, Styxnamed->MixedRecords)`
+with `slots` from 1–8. The sender and receiver use
+the same name and capacity. A queued reference stays valid through
+adoption after the sender closes its port and original cell fid.
 
-`Message.Data` carries `Value.Numeric` (binary64), `Textual` (counted
-UTF-8/WTF-8 bytes), `Logical`, `Nullval`, `Undefinedval`, or `Graph`. Use
-`Styxvalue.text(s)` to wrap a Limbo string. `Textual` preserves embedded zero
-bytes. `Message.Shared` carries a live cell lease. A typed receive attaches it
-before returning. `Message.Intrefdata` carries the original legacy descriptor.
-If its issuer is mounted, pass the bytes and the issuer's mount to
-[Styxintref.accept](../module/styxintref.m).
-
-Use `shareval` to publish a cell and `sendval(ref Message.Shared(cell))`
-to forward it. `cell.getval()` and `cell.setval(value)` operate on the
-current value regardless of its type. Close an owned lease with `cell.close()`.
-Keep operations on one port or cell fid serialized. A send waits for a
-queue slot or a matching reader.
-The old byte-oriented `send`, `recv`, `get`, and `set` remain available.
-
-`Message.Modref` carries a [Styxmodref](STYX-MODULE-REFS.md) handle to an
-exact Int32 export owned by either VM. Send `ref Message.Modref(cell)` and
-read the returned `reference` field after matching that variant.
-The adapter loads `styxmodref.dis` only when handling this variant.
-Rebuild compiled Limbo callers of `sendval` or `recvval` with the
-updated `styxnamed.m` so their `Message` type signatures match. The
-raw channel methods and wire tags keep their existing contracts.
-
-Use [Styxfield](STYX-NATIVE-FIELDS.md) to expose a native Limbo Int32 field as a `Message.Modref`.
+`RecordMessage` is a pick ADT. Its scalar variants carry ordinary
+Limbo values. `Reference` carries a live Table view. Use `shareval`
+and `cell.view()` to acquire such a view, or project a
+[Styxmodref](STYX-MODULE-REFS.md) export with `project`. `Typed` carries
+a [graph or collection](#mixed-graph-with-live-slots), `Framed` carries
+a complete S-record and `Bytes` carries its body. Serialize operations
+on one port or cell fid. A send waits for a queue slot or a reader.
 
 ## Byte frames
 
-A byte frame is the encoded form of one port message. In Limbo,
-[`Port.send`](styx-named-api/port_send.md) accepts an `array of byte`
-and [`Port.recv`](styx-named-api/port_recv.md) returns it. For text,
-the first byte is the `Styxnamed->Text` tag (4), followed by the
-text's bytes. `"OK"` is therefore the three-byte frame
-`[4, 79, 75]`. Styx transfers the message extent separately.
-
-Use `sendval` and `recvval` for normal Limbo application code.
-`sendval` packs the `Message` and sends the frame. `recvval` takes
-the frame, decodes it and attaches any live references in the message.
+For one message, `send` creates the envelope when given a typed value
+or body, or forwards an existing record. `recv()` returns a decoded
+value on a mixed port. Pass `Styxnamed->RawRecords` to inspect the
+complete record or `Styxnamed->ByteRecords` to inspect its body.
 
 ```limbo
-# named and codec are initialized Styxnamed and Styxvalue modules.
-# Message is imported from named. One FIFO slot allows this round trip on one port.
-port := named->openbuffered("/demo", 1);
-port.sendval(ref Message.Data(codec->text("OK")));
-wire := port.recv();         # array of byte with bytes 4, 79, 75.
-port.send(wire);             # Send the same bytes back through the FIFO.
-decoded := port.recvval();   # Message.Data, with the typed text in decoded's Data case.
+# named is initialized and RecordMessage is imported from it.
+port := named->openrecordnested("/demo", 1, Styxnamed->MixedRecords);
+port.send(ref RecordMessage.Textval("OK"));
+wire := port.recv(Styxnamed->RawRecords);
+port.send(wire);
+decoded := port.recv();
 port.close();
 ```
 
-ActionScript's [`vfs.chan(...).send/recv`](../../flashVM/doc/STYX_RPC_NAMED_CHANNEL.md)
-already uses values. Bytes are visible when you explicitly call
-[`vfs.packVal`](../../flashVM/doc/STYX_RPC_PACK_VAL.md) and
-[`vfs.unpackVal`](../../flashVM/doc/STYX_RPC_UNPACK_VAL.md), or when
-a compiled RPC method explicitly uses `array of byte`. Ordinary
-file I/O also takes bytes and does not add a Styxnamed message tag.
+`wire` is a `Framed` value with the original CRC and tag.
+`decoded` is `Textval("OK")`. See [RecordPort.send](styx-named-api/record_send.md)
+and [RecordPort.recv](styx-named-api/record_recv.md).
+
+The original wire profile uses
+[`openbuffered()`](styx-named-api/openbuffered.md) and transmits byte arrays
+with [Port.send](styx-named-api/port_send.md) and
+[Port.recv](styx-named-api/port_recv.md). Use
+[packlegacy](styx-named-api/packlegacy.md) and
+[unpacklegacy](styx-named-api/unpacklegacy.md) to convert legacy frames.
 
 [Runnable byte and FIFO example](../../lib/styxrpc/tests/flashvm/NAMED_BUFFER.md)
 
@@ -107,18 +85,18 @@ Use [Cell.sample](styx-named-api/sample.md) to read a frame and its revision. [C
 
 ## Reference
 
-- Transport and leases — [openbuffered](styx-named-api/openbuffered.md), [send](styx-named-api/port_send.md), [recv](styx-named-api/port_recv.md), [sendval](styx-named-api/sendval.md), [recvval](styx-named-api/recvval.md), [shareval](styx-named-api/shareval.md), [getval](styx-named-api/getval.md), [setval](styx-named-api/setval.md).
+- Transport and leases — [open](styx-named-api/open.md), [send](styx-named-api/record_send.md), [recv](styx-named-api/record_recv.md), [shareval](styx-named-api/shareval.md), [getval](styx-named-api/getval.md), [setval](styx-named-api/setval.md).
 - Codec — [init](styx-named-api/value_init.md), [text](styx-named-api/text.md), [encode](styx-named-api/encode.md), [decode](styx-named-api/decode.md), [inspect](styx-named-api/inspect.md), [build](styx-named-api/build.md).
 
 ## Mixed graph with live slots
 
-`Port.recvval()` returns `Message.Structure(snapshot, attachments)`
-for a structured message. `snapshot` is a portable graph with links and
+`RecordPort.recv()` returns the `Typed` variant with
+`Message.Structure(snapshot, attachments)` for a structured message. `snapshot` is a portable graph with links and
 `Undefinedval` placeholders. Each `Attachment.Shared` or
 `Attachment.Modref` carries a typed key path and an independent live
 reference. `NumericKey` selects an index and `TextKey` selects a name.
 Use the attached `Cell` to access that slot. Pass the message to
-`Port.sendval()` to forward its graph and references. Close each
+`RecordPort.send(ref RecordMessage.Typed(message))` to forward its graph and references. Close each
 retained lease after its last use.
 [Exact path mapping](../../lib/styxrpc/tests/flashvm/named-field_compound.b) ·
 [Wire format](../../lib/styxrpc/reference/named_channel.md#structured-graph-with-live-slots)

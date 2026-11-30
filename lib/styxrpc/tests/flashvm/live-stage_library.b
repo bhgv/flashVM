@@ -31,6 +31,7 @@ Library: module {
         missing: string;
     };
     carry: fn(input: chan of Packet): Packet;
+    octets: fn(data: array of byte): array of byte;
 };
 
 
@@ -144,4 +145,15 @@ revise(entry: ref Bundle): (ref Bundle, ref Width)
     (number, nil) := entry.note;
     entry.note = (number + 1, entry.bounds);
     return (entry, entry.bounds);
+}
+
+
+# EN: Change the first copied byte and return the same native array shape.
+# RU: Изменить первый байт копии и вернуть массив того же нативного типа.
+octets(data: array of byte): array of byte
+{
+    if (len data) {
+        data[0] ^= byte 255;
+    }
+    return data;
 }

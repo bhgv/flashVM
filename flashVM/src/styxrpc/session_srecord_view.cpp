@@ -8,6 +8,7 @@
 #include "../core/runtime.hpp"
 #include "../core/table_access.hpp"
 #include "../standard/base_state.hpp"
+#include "flashvm/metamethod.h"
 #include "flashvm/property.h"
 #include <cstdlib>
 #include <cstring>
@@ -44,9 +45,9 @@ void bytes(const Record &record, const unsigned char **data, size_t *size)
 }
 
 
-/* [GC:] EN: Implement numeric property reads using canonical decimal indices.
- * RU: Читать числовые свойства по каноническим десятичным индексам. */
-FVM_Result resolve(FVM_Context *, FVM_Object *, unsigned argc, const FVM_Value *args,
+/* [GC:] EN: Resolve a native index hook's canonical decimal property name.
+ * RU: Разрешить десятичный индекс из нативного обработчика свойств. */
+FVM_Result read_index(FVM_Context *, FVM_Object *, unsigned argc, const FVM_Value *args,
     FVM_Value *out, void *state)
 {
     const unsigned char *data;
@@ -54,9 +55,10 @@ FVM_Result resolve(FVM_Context *, FVM_Object *, unsigned argc, const FVM_Value *
     bytes(*static_cast<Record *>(state), &data, &size);
     unsigned long index;
     fvm_value_undefined(out);
-    if (argc == 1 && args->type == FVM_VALUE_STRING && args->string &&
-        std::strlen(args->string) == fvm_value_string_size(args) &&
-        fvm_as_index(args->string, &index) && index < size)
+    const FVM_Value *key = argc == 3 ? args + 2 : NULL;
+    if (key && key->type == FVM_VALUE_STRING && key->string &&
+        std::strlen(key->string) == fvm_value_string_size(key) &&
+        fvm_as_index(key->string, &index) && index < size)
     {
         fvm_value_number(out, data[index]);
     }
@@ -282,8 +284,18 @@ FVM_Result fvm_record_object(FVM_Context *context, const FVM_SUnified &view, boo
         return status;
     }
     status = metadata(context, object, record->view, body, containers);
-    static const char *const names[] = {"__resolve", "bytes", "data", "nested"};
-    static const FVM_NativeFunction functions[] = {resolve, as_bytes, as_body, as_nested};
+    if (status == FVM_OK)
+    {
+        FVM_Object *meta;
+        status = fvm_object_create(context, &meta);
+        if (status == FVM_OK)
+        {
+            object->metatable = meta;
+            status = fvm_meta_register_rooted(context, meta, "__index", read_index, record, object);
+        }
+    }
+    static const char *const names[] = {"bytes", "data", "nested"};
+    static const FVM_NativeFunction functions[] = {as_bytes, as_body, as_nested};
     for (unsigned i = 0; i < sizeof(names) / sizeof(*names) && status == FVM_OK; ++i)
     {
         status = fvm_object_define_method_rooted(context, object, names[i], functions[i], record, object);

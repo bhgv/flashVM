@@ -23,7 +23,7 @@ var closed = port.delete(); // Завершаем участие в канале
 ```
 
 Участник Limbo может создать ячейку через [shareval](../../disVM/runtime/styx-named-api/shareval.ru.md)
-и передать её аренду функцией [sendval](../../disVM/runtime/styx-named-api/sendval.ru.md).
+и передать живое представление Table как `RecordMessage.Reference` через [send](UNIBUS_SRECORD.ru.md).
 AS2 View вычисляет получателя и вычисляемые ключи левой части слева
 направо по одному разу, до правой части. Присваивание затем разрешает
 сохранённый путь в текущей ревизии, в том числе после подтверждённого конфликта.

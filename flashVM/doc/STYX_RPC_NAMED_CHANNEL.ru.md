@@ -2,7 +2,8 @@
 
 [English](STYX_RPC_NAMED_CHANNEL.md) · [Штатная сессия](STYX_RPC_DEFAULT.ru.md) · [Реализация FlashVM](../src/styxrpc/session_named_channel.cpp) · [Протокол и Limbo](../../lib/styxrpc/reference/named_channel.ru.md)
 
-Открытие с третьим аргументом включает [порт единых S-записей](UNIBUS_SRECORD.ru.md#как-открыть-порт).
+По умолчанию используется [профиль единых S-записей](UNIBUS_SRECORD.ru.md#как-открыть-порт)
+с вложенными записями. Третий аргумент `"legacy"` выбирает прежний формат именованного канала.
 
 `vfs.chan(path [, slots])` открывает именованный канал в пространстве имён
 парной сессии. `os.chan(path [, slots])` использует ту же сессию. Абсолютный путь отсчитывается от её корня,
@@ -23,7 +24,7 @@
 
 | Метод | Действие |
 | --- | --- |
-| [`recv()`](STYX_RPC_NAMED_RECV.ru.md) | Берёт старейшее сообщение из FIFO либо ждёт отправителя. |
+| [`recv([flags])`](STYX_RPC_NAMED_RECV.ru.md) | Берёт старейшее сообщение из FIFO либо ждёт отправителя. |
 | [`send(val [, flags])`](STYX_RPC_NAMED_SEND.ru.md) | Ждёт свободный слот буфера либо читающего участника. |
 | [`delete()`](STYX_RPC_NAMED_DELETE.ru.md) | Закрывает участие этого объекта. |
 

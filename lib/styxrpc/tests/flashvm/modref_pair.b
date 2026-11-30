@@ -118,7 +118,7 @@ init()
     }
     named->init();
     refs->init();
-    pipe := named->open("/module-refs");
+    pipe := named->openbuffered("/module-refs", 0);
     start("modref.swf");
     first := publication(big 0);
     if (sys->chdir("/peer") < 0) {

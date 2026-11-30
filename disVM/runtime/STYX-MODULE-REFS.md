@@ -26,7 +26,7 @@ The path is relative to the original attachment, independent of the
 working directory and the mount's visible name in the guest namespace.
 
 ```limbo
-pipe := named->open("/module-refs");
+pipe := named->openbuffered("/module-refs", 0);
 cell := refs->capture("mounted/ref-pair.dis/.var/counter", 1);
 pipe.send(cell.payload());
 returned := refs->adopt(pipe.recv());
@@ -82,10 +82,10 @@ The path starts at the original exported root. A typed receive returns
 that the same path and Qid still identify the export.
 
 ```limbo
-pipe := named->open("/dis-module-refs");
+pipe := named->openbuffered("/dis-module-refs", 0);
 cell := refs->capturelocal("mounted/counter.dis/.var/value", 1);
-pipe.sendval(ref Message.Modref(cell));
-pick returned := pipe.recvval() {
+pipe.send(named->packlegacy(ref Message.Modref(cell)));
+pick returned := named->unpacklegacy(pipe.recv()) {
 Modref =>
     updated := returned.reference.read();
     returned.reference.close();
@@ -138,6 +138,6 @@ publication. Use [readbig](styx-modref-api/readbig.md) and
 [readstring](styx-modref-api/readstring.md) and
 [writestring](styx-modref-api/writestring.md) for string.
 The same `payload()` can travel through `chan of array of byte`.
-In AS use [vfs.refChannel](../../flashVM/doc/STYX_RPC_REF_CHANNEL.md).
+In AS use [Paired byte channel](../../flashVM/doc/STYX_RPC_BYTE_CHANNEL.md).
 The owner retains the publication through the peer's use of it.
 [Native field example](../../lib/styxrpc/tests/flashvm/NAMED_FIELDS.md)

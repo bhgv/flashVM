@@ -8,7 +8,7 @@
  * RU: Патчи работают с байтами массива или строки UTF-8. */
 static int patchable(unsigned long tag)
 {
-    return tag == STYX_MANAGED_ARRAY_TAG || tag == STYX_MANAGED_STRING_TAG;
+    return tag == STYX_MANAGED_ARRAY_TAG || tag == STYX_MANAGED_BYTE_ARRAY_TAG || tag == STYX_MANAGED_STRING_TAG;
 }
 
 
@@ -191,7 +191,8 @@ static int expand_splice(const FVM_SRecord *before, const FVM_SRecord *patch,
 int styxmanaged_span_expand(const char *type, const FVM_SRecord *before, const FVM_SRecord *patch,
     unsigned char *scratch, size_t capacity, void *bytes, size_t limit, size_t *used)
 {
-    if (!((type[0] == 'a' && before->tag == STYX_MANAGED_ARRAY_TAG) ||
+    unsigned long array_tag = !strncmp(type, "a[y]", 4) ? STYX_MANAGED_BYTE_ARRAY_TAG : STYX_MANAGED_ARRAY_TAG;
+    if (!((type[0] == 'a' && before->tag == array_tag) ||
         (type[0] == 's' && before->tag == STYX_MANAGED_STRING_TAG)) || before->size > capacity ||
         patch->size <= 4 || (patch->tag != STYX_MANAGED_SPAN_TAG && patch->tag != STYX_MANAGED_RUN_TAG &&
         patch->tag != STYX_MANAGED_SPLICE_TAG && patch->tag != STYX_MANAGED_EDIT_TAG))

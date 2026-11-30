@@ -54,4 +54,8 @@ void styxrpc_cells_release(NamedCells *, NamedCell *);
  * Запрос и ответ принадлежат вызывающему. Успешная запись поглощает *request. */
 int styxrpc_cells_execute(NamedCell *cell, unsigned operation, unsigned char **request,
     size_t length, unsigned char **reply, size_t *reply_size);
+
+/* EN: Count live cells and their aggregate fid leases plus transfer pins under the registry lock.
+ * RU: Посчитать живые ячейки, аренды fid и удержания передач под замком реестра. */
+void styxrpc_cells_diagnostics(const NamedCells *cells, size_t *count, size_t *holds);
 #endif

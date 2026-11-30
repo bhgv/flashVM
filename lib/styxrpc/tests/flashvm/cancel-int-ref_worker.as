@@ -8,7 +8,7 @@
 // RU: Прочитать смонтированное значение или заменить его на выбранном этапе.
 // После отмены прочитать неподтверждённую запись и установить другое значение.
 asinc function setupOperation(stage) {
-    var port = os.chan("/int-ref-" + stage);
+    var port = os.chan("/int-ref-" + stage, 0, "legacy");
     var bindings = []; // Keep the received ref in a writable field.
     bindings.alias = port.recv();
     var answer = 0;

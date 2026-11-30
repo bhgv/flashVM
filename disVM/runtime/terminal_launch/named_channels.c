@@ -3,8 +3,11 @@
  * RU: Обслуживать протокол имён каналов на закрытом узле VFS DisVM.
  */
 #include "named_channels.h"
+#include "styxrpc/diagnostics.h"
 #include "styxrpc/named_cell.h"
 #include "entropy.h"
+#include <inttypes.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -248,6 +251,21 @@ static void unclaim(void *state, const char *path, uint64_t id)
  * RU: Освободить после снятия ссылок пространства имён и открытых курсоров. */
 static void destroy(void *state)
 {
+    StyxRpcNamedDiagnostics stats;
+    if (styxrpc_named_diagnostics_read(state, &stats))
+    {
+        fprintf(stderr, "NATIVESTYXRPC_NAMED engine=disvm names=%zu participants=%zu queued_frames=%zu"
+            " waiting_senders=%zu waiting_receivers=%zu cells=%zu cell_holds=%zu carrier_tickets=%zu"
+            " requests=%" PRIu64 " rejected=%" PRIu64 " sends=%" PRIu64 " receives=%" PRIu64
+            " sent_bytes=%" PRIu64 " received_bytes=%" PRIu64 " abandoned=%" PRIu64
+            " send_wait_samples=%" PRIu64 " send_wait_ns=%" PRIu64 " send_wait_max_ns=%" PRIu64
+            " recv_wait_samples=%" PRIu64 " recv_wait_ns=%" PRIu64 " recv_wait_max_ns=%" PRIu64 "\n",
+            stats.names, stats.participants, stats.queued_frames, stats.waiting_senders, stats.waiting_receivers,
+            stats.cells, stats.cell_holds, stats.carrier_tickets, stats.requests, stats.rejected, stats.sends,
+            stats.receives, stats.sent_bytes, stats.received_bytes, stats.abandoned, stats.send_wait.samples,
+            stats.send_wait.total_ns, stats.send_wait.max_ns, stats.recv_wait.samples, stats.recv_wait.total_ns,
+            stats.recv_wait.max_ns);
+    }
     styxrpc_named_destroy(state);
 }
 
@@ -271,6 +289,11 @@ int dvm_named_channels_install(DVM_Namespace *group)
     {
         styxrpc_named_destroy(registry);
         return 0;
+    }
+    const char *profile = getenv(STYXRPC_DIAGNOSTICS_ENV);
+    if (profile && !strcmp(profile, "1"))
+    {
+        styxrpc_named_diagnostics_enable(registry);
     }
     DVM_NamespacePlan target;
     int mounted = dvm_namespace_plan(group, "/" STYXRPC_NAMED_SERVICE, &target) &&

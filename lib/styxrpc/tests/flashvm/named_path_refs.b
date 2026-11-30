@@ -31,7 +31,7 @@ pathrefexchange(port: ref Port)
     items := array[2] of ref Field;
     items[0] = ref Field.Shared(chosen);
     items[1] = ref Field.Shared(growth);
-    port.sendval(ref Message.Mixed(items));
+    port.send(named->packlegacy(ref Message.Mixed(items)));
     if (!equal(port.recv(), v->encode(v->text("from Limbo,undefined")))) {
         raise "FlashVM did not see Limbo's selected value and hole";
     }
@@ -45,7 +45,7 @@ pathrefexchange(port: ref Port)
         raise "snapshot did not sample the projected slot";
     }
     slotnumber(inner, big 1, real 77);
-    checkreturnedpaths(port.recvval(), chosen, growth);
+    checkreturnedpaths(named->unpacklegacy(port.recv()), chosen, growth);
     port.send(chosen.payload());
     if (!equal(port.recv(), v->encode(v->text("99,from Flash,77")))) {
         raise "replacing the AS root binding reached the shared member";

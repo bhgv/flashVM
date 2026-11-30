@@ -13,4 +13,4 @@ int styxrpc_server_state(StyxRpcServer *server, StyxRpcServerState *state);
 
 Hosted Linux64. `StyxRpc::serve`.
 
-[Пример](../tests/directory.c) · [Исходник](../src/serve.c)
+[Пример](../tests/directory.c) · [Исходник](../src/serve_diagnostics.inc)

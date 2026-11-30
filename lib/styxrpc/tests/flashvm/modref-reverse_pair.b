@@ -123,7 +123,7 @@ expect(pipe: ref Port, expected: string)
 # RU: Принять и проверить тип точной ссылки через API значений именованных каналов.
 recvref(pipe: ref Port): ref Cell
 {
-    pick item := pipe.recvval() {
+    pick item := named->unpacklegacy(pipe.recv()) {
     Modref =>
         return item.reference;
     * =>
@@ -161,8 +161,8 @@ init()
     named->init();
     nodes->init();
     refs->init();
-    pipe := named->open("/dis-module-refs");
-    replacement := named->open("/dis-module-replacement");
+    pipe := named->openbuffered("/dis-module-refs", 0);
+    replacement := named->openbuffered("/dis-module-replacement", 0);
     node := nodes->publishat(Export, "rw", big 4);
     done := chan of int;
     spawn serve(node, 41, 8, done);
@@ -180,8 +180,8 @@ init()
     }
     wrong.close();
     start("modref-reverse.swf");
-    pipe.sendval(ref Message.Modref(cell));
-    pipe.sendval(ref Message.Modref(observer));
+    pipe.send(named->packlegacy(ref Message.Modref(cell)));
+    pipe.send(named->packlegacy(ref Message.Modref(observer)));
     returned := recvref(pipe);
     returnedObserver := recvref(pipe);
     maximum := 2147483647;
@@ -191,8 +191,8 @@ init()
         !same(returnedObserver.payload(), observe)) {
         raise "write-through or original reference frame differs";
     }
-    pipe.sendval(ref Message.Modref(returned));
-    pipe.sendval(ref Message.Modref(returnedObserver));
+    pipe.send(named->packlegacy(ref Message.Modref(returned)));
+    pipe.send(named->packlegacy(ref Message.Modref(returnedObserver)));
     expect(pipe, "41,2147483647,-2147483648");
     pipe.close();
     if (cell.read() != minimum || <-done != minimum) {
@@ -212,7 +212,7 @@ init()
     }
     ready = nil;
     freshCell := refs->capturelocal(Export[1:], 0);
-    replacement.sendval(ref Message.Modref(freshCell));
+    replacement.send(named->packlegacy(ref Message.Modref(freshCell)));
     expect(replacement, "value=77");
     alias := recvref(replacement);
     frame := alias.payload();

@@ -70,6 +70,9 @@ def verify_exchange(provider, result, expected, provider_trace):
             f"provider ({provider.returncode}):\n{output}"
         )
     print(result.stdout, end="")
+    for line in output.splitlines():
+        if line.startswith("NATIVESTYXRPC_"):
+            print(line)
 
 
 # EN: Connect the argv builders; bound the client by timeout seconds and check both exit codes.

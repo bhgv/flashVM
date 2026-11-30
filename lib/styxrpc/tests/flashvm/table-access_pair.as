@@ -3,7 +3,7 @@
 // RU: Отправить Table по значению и проверить точную политику обоих ответов.
 function onEnterFrame() {
     if (!tableAccessDone) {
-        var port = vfs.chan("/table-access-rpc");
+        var port = vfs.chan("/table-access-rpc", 0, "legacy");
         var sent = port.send(_root.sourceTable());
         var reply = port.recv();
         var native = port.recv();

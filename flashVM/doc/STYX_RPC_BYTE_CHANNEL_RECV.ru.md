@@ -1,18 +1,20 @@
 # Чтение из канала ссылок
 
-[English](STYX_RPC_REF_CHANNEL_RECV.md) · [vfs.refChannel](STYX_RPC_REF_CHANNEL.ru.md) · [Реализация](../src/styxrpc/module_ref_carrier.cpp)
+[English](STYX_RPC_BYTE_CHANNEL_RECV.md) · [Парный байтовый канал](STYX_RPC_BYTE_CHANNEL.ru.md) · [Реализация](../src/styxrpc/module_ref_carrier.cpp)
 
 ```actionscript
-refs.recv([flags])
+port.recv([flags])
 ```
 
 Читает очередное типизированное байтовое сообщение и разбирает его как копию значения, корневую ссылку или граф с живыми членами. Если `flags` отсутствует или равен 0, вызов ждёт в обычном режиме. `channel.NOWAIT` возвращает `undefined` при пустой пробе. Переданное значение `undefined` даёт тот же результат. Ошибка формата, недопустимое вложение, чужая область или ошибка канала вызывают исключение. Кадр с ошибкой декодирования уже извлечён.
 
 Живые слоты графа присоединяются до возврата. Чтение и запись используют исходные Qid и права. Чтобы удержать отдельную корневую ссылку как изменяемый член, присвойте её собственному свойству объекта. Присваивание переменной, хранящей корневую ссылку, меняет локальную привязку. Согласуйте вызовы одного канала и закройте исходный канал после использования.
 
+Флаг `channel.SRECORD` возвращает полную запись, а `channel.SRECORD_DATA` — её тело с исходным тегом. Оба флага сочетаются с `channel.NOWAIT`.
+
 ```actionscript
-var result = refs.recv();
+var result = port.recv();
 var current = result[1]; // Точный десятичный String для опубликованного big.
 ```
 
-[send](STYX_RPC_REF_CHANNEL_SEND.ru.md) · [Кодер Limbo](../../disVM/runtime/styx-named-api/pack.ru.md) · [Рабочий пример](../../lib/styxrpc/tests/flashvm/AGGREGATE.ru.md)
+[send](STYX_RPC_BYTE_CHANNEL_SEND.ru.md) · [Кодер Limbo](../../disVM/runtime/styx-named-api/pack.ru.md) · [Рабочий пример](../../lib/styxrpc/tests/flashvm/AGGREGATE.ru.md)

@@ -190,8 +190,8 @@ static int managed_array_span(void)
     memset(old, 3, sizeof(old));
     memcpy(next, old, sizeof(next));
     next[64] = 7;
-    FVM_SRecord before = {.tag = STYX_MANAGED_ARRAY_TAG, .payload = old, .size = sizeof(old)};
-    FVM_SRecord after = {.tag = STYX_MANAGED_ARRAY_TAG, .payload = next, .size = sizeof(next)};
+    FVM_SRecord before = {.tag = STYX_MANAGED_BYTE_ARRAY_TAG, .payload = old, .size = sizeof(old)};
+    FVM_SRecord after = {.tag = STYX_MANAGED_BYTE_ARRAY_TAG, .payload = next, .size = sizeof(next)};
     FVM_SRecord span, rebuilt;
     size_t packed, expanded, used;
     if (!styxmanaged_span_write(&before, &after, patch, sizeof(patch), &packed) || packed >= 16 ||
@@ -199,7 +199,7 @@ static int managed_array_span(void)
         used != packed || !styxmanaged_span_expand("a[y]", &before, &span, scratch,
             sizeof(scratch), array, sizeof(array), &expanded) ||
         fvm_srecord_read(array, expanded, sizeof(array), &rebuilt, &used) != FVM_S_OK ||
-        rebuilt.tag != STYX_MANAGED_ARRAY_TAG || rebuilt.size != sizeof(next) ||
+        rebuilt.tag != STYX_MANAGED_BYTE_ARRAY_TAG || rebuilt.size != sizeof(next) ||
         memcmp(rebuilt.payload, next, sizeof(next)))
     {
         return 0;
@@ -218,15 +218,15 @@ static int managed_array_runs(void)
     next[12] = 7;
     next[450] = 8;
     size_t an, bn, n, used;
-    if (fvm_srecord_write(STYX_MANAGED_ARRAY_TAG, old, sizeof(old), a + 1, sizeof(a) - 1, &an) != FVM_S_OK ||
-        fvm_srecord_write(STYX_MANAGED_ARRAY_TAG, next, sizeof(next), b + 1, sizeof(b) - 1, &bn) != FVM_S_OK)
+    if (fvm_srecord_write(STYX_MANAGED_BYTE_ARRAY_TAG, old, sizeof(old), a + 1, sizeof(a) - 1, &an) != FVM_S_OK ||
+        fvm_srecord_write(STYX_MANAGED_BYTE_ARRAY_TAG, next, sizeof(next), b + 1, sizeof(b) - 1, &bn) != FVM_S_OK)
     {
         return 0;
     }
     a[0] = b[0] = 0;
     FVM_SRecord before = {.tag = STYX_MANAGED_RUN_REQUEST_TAG, .payload = a, .size = an + 1};
     FVM_SRecord after = {.tag = STYX_MANAGED_REF_TAG, .payload = b, .size = bn + 1};
-    FVM_SRecord original = {.tag = STYX_MANAGED_ARRAY_TAG, .payload = old, .size = sizeof(old)};
+    FVM_SRecord original = {.tag = STYX_MANAGED_BYTE_ARRAY_TAG, .payload = old, .size = sizeof(old)};
     FVM_SRecord patch, restored;
     if (!styxmanaged_diff_fields("r[a[y]]", &before, &after, fields, sizeof(fields), &n) ||
         n >= 20 || fields[0] != 1 ||
@@ -264,9 +264,9 @@ static int managed_array_splice(void)
     memcpy(long_bytes + 65, short_bytes + 64, 64);
     first[0] = second[0] = 0;
     size_t a, b;
-    if (fvm_srecord_write(STYX_MANAGED_ARRAY_TAG, short_bytes, sizeof(short_bytes), first + 1,
+    if (fvm_srecord_write(STYX_MANAGED_BYTE_ARRAY_TAG, short_bytes, sizeof(short_bytes), first + 1,
         sizeof(first) - 1, &a) != FVM_S_OK ||
-        fvm_srecord_write(STYX_MANAGED_ARRAY_TAG, long_bytes, sizeof(long_bytes), second + 1,
+        fvm_srecord_write(STYX_MANAGED_BYTE_ARRAY_TAG, long_bytes, sizeof(long_bytes), second + 1,
             sizeof(second) - 1, &b) != FVM_S_OK)
     {
         return 0;
@@ -281,7 +281,7 @@ static int managed_array_splice(void)
     {
         size_t n, consumed, expanded;
         FVM_SRecord patch, rebuilt;
-        FVM_SRecord before = {.tag = STYX_MANAGED_ARRAY_TAG, .payload = arrays[i], .size = sizes[i]};
+        FVM_SRecord before = {.tag = STYX_MANAGED_BYTE_ARRAY_TAG, .payload = arrays[i], .size = sizes[i]};
         if (!styxmanaged_diff_fields("r[a[y]]", &refs[i], &refs[1 - i], fields, sizeof(fields), &n) ||
             n >= 20 || fields[0] != 1 ||
             fvm_srecord_read(fields + 1, n - 1, sizeof(fields), &patch, &consumed) != FVM_S_OK ||
@@ -362,14 +362,14 @@ static int managed_sequence_edits(void)
     next[451] = 254;
     a[0] = b[0] = 0;
     size_t an, bn, n, used;
-    if (fvm_srecord_write(STYX_MANAGED_ARRAY_TAG, old, sizeof(old), a + 1, sizeof(a) - 1, &an) != FVM_S_OK ||
-        fvm_srecord_write(STYX_MANAGED_ARRAY_TAG, next, sizeof(next), b + 1, sizeof(b) - 1, &bn) != FVM_S_OK)
+    if (fvm_srecord_write(STYX_MANAGED_BYTE_ARRAY_TAG, old, sizeof(old), a + 1, sizeof(a) - 1, &an) != FVM_S_OK ||
+        fvm_srecord_write(STYX_MANAGED_BYTE_ARRAY_TAG, next, sizeof(next), b + 1, sizeof(b) - 1, &bn) != FVM_S_OK)
     {
         return 0;
     }
     FVM_SRecord before = {.tag = STYX_MANAGED_EDIT_REQUEST_TAG, .payload = a, .size = an + 1};
     FVM_SRecord after = {.tag = STYX_MANAGED_REF_TAG, .payload = b, .size = bn + 1};
-    FVM_SRecord base = {.tag = STYX_MANAGED_ARRAY_TAG, .payload = old, .size = sizeof(old)};
+    FVM_SRecord base = {.tag = STYX_MANAGED_BYTE_ARRAY_TAG, .payload = old, .size = sizeof(old)};
     FVM_SRecord patch, restored;
     if (!styxmanaged_diff_fields("r[a[y]]", &before, &after, fields, sizeof(fields), &n) ||
         n >= 24 || fields[0] != 1 ||

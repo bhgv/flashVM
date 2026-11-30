@@ -31,11 +31,14 @@ The matching Limbo declaration is `Styxnamed->Message.Mixed`. The
 ```limbo
 values := load Styxvalue Styxvalue->PATH;
 values->init();
-pick m := port.recvval() {
-Mixed =>
-    pick field := m.items[2] {
-    Shared =>
-        field.cell.setval(values->text("edited"));
+pick record := port.recv() {
+Typed =>
+    pick m := record.message {
+    Mixed =>
+        pick field := m.items[2] {
+        Shared =>
+            field.cell.setval(values->text("edited"));
+        }
     }
 }
 ```

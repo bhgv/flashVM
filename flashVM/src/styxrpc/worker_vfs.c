@@ -60,9 +60,9 @@ static void release(void *state)
 }
 
 
-/* [GC:] EN: Publish the wait flag in this detached context. The scope roots the
+/* [GC:] EN: Publish the channel flags in this detached context. The scope roots the
  * namespace through publication. Return the first VM allocation or registration error.
- * RU: Опубликовать флаг ожидания в отделённом контексте. Временный корень
+ * RU: Опубликовать флаги канала в отделённом контексте. Временный корень
  * удерживает пространство имён до публикации. Вернуть первую ошибку VM. */
 static FVM_Result install_channel_flags(FVM_Context *worker)
 {
@@ -89,6 +89,16 @@ static FVM_Result install_channel_flags(FVM_Context *worker)
     {
         fvm_value_number(&flag, FVM_CHANNEL_COPY);
         status = fvm_object_set(worker, options.object, "COPY", &flag);
+    }
+    if (status == FVM_OK)
+    {
+        fvm_value_number(&flag, FVM_CHANNEL_SRECORD);
+        status = fvm_object_set(worker, options.object, "SRECORD", &flag);
+    }
+    if (status == FVM_OK)
+    {
+        fvm_value_number(&flag, FVM_CHANNEL_SRECORD_DATA);
+        status = fvm_object_set(worker, options.object, "SRECORD_DATA", &flag);
     }
     if (status == FVM_OK)
     {

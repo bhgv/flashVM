@@ -32,7 +32,7 @@ publishintref: fn[T](path: string, writable: int,
 
 ```limbo
 field := fields->publishintref("/mounted/counter.dis/.var/count", 1, ref counter.count);
-port.sendval(ref Message.Modref(field.reference)); # Передаём ту же живую ссылку Int32.
+port.send(named->packlegacy(ref Message.Modref(field.reference))); # Передаём ту же живую ссылку Int32.
 field.close(); # Снимаем публикацию после работы участников.
 ```
 

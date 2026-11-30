@@ -38,7 +38,7 @@ init()
         raise "cannot load Styxnamed";
     }
     named->init();
-    let := named->open("/work");
+    let := named->openbuffered("/work", 0);
     start("asinc-chan.swf");
     await("/wait-read", 1);
     await("/wait-write", 1);

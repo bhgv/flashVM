@@ -1,6 +1,6 @@
 # Port.recv
 
-[Русский](port_recv.ru.md) · [Declaration](../../module/styxnamed.m#L62) · [Implementation](../../limbo/styxnamed_port.b#L65) · [Byte frame guide](../STYX-NAMED-VALUES.md#byte-frames)
+[Русский](port_recv.ru.md) · [Declaration](../../module/styxnamed.m#L62) · [Implementation](../../limbo/styxnamed_port.b#L60) · [Byte frame guide](../STYX-NAMED-VALUES.md#byte-frames)
 
 ```limbo
 port.recv(): array of byte
@@ -13,12 +13,12 @@ malformed reply or failed I/O raises a Limbo exception. Serialize
 operations on this port.
 
 A frame can contain cell descriptors. The reading fid holds those
-cells through its next operation or close. Use [`unpack`](unpack.md)
+cells through its next operation or close. Use [`unpacklegacy`](unpacklegacy.md)
 to decode the message and attach any needed references before that point.
 
 ```limbo
 frame := port.recv();
-message := named->unpack(frame);
+message := named->unpacklegacy(frame);
 ```
 
-[`recvval`](recvval.md) performs both operations in one call.
+On unified ports, [RecordPort.recv](record_recv.md) returns typed values.

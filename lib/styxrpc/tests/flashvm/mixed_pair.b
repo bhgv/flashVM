@@ -13,43 +13,7 @@ rpc: Styxchannel; # Typed mixed UniBus channels.
 Port, Message: import rpc;
 
 
-# EN: Upload the compiled SWF to the paired player's control endpoint and start it.
-# RU: Загрузить собранный SWF в точку управления плеера и запустить его.
-start()
-{
-    fd := sys->open("mixed.swf", Sys->OREAD);
-    bytes := array[8192] of byte;
-    n := sys->read(fd, bytes[4:], len bytes - 4);
-    if (n <= 0 || n >= len bytes - 4) {
-        raise "cannot read mixed SWF";
-    }
-    bytes[0] = byte (n >> 24);
-    bytes[1] = byte (n >> 16);
-    bytes[2] = byte (n >> 8);
-    bytes[3] = byte n;
-    upload := sys->open("/peer/.upload", Sys->OWRITE);
-    if (upload == nil) {
-        raise sys->sprint("cannot open mixed SWF upload: %r");
-    }
-    offset := 0;
-    while (offset < n+4) {
-        count := n+4-offset;
-        if (count > 2048) {
-            count = 2048;
-        }
-        written := sys->write(upload, bytes[offset:], count);
-        if (written <= 0) {
-            raise sys->sprint("cannot upload mixed SWF at %d: %r", offset);
-        }
-        offset += written;
-    }
-    upload = nil;
-    state := sys->open("/peer/.state", Sys->OWRITE);
-    command := array of byte "start";
-    if (state == nil || sys->write(state, command, len command) != len command) {
-        raise sys->sprint("cannot start mixed SWF: %r");
-    }
-}
+include "named_movie_upload.b";
 
 
 # EN: Send one typed message and poll the same port for its echoed reply.
@@ -135,6 +99,20 @@ check_frame(port: ref Port, tag: big)
 }
 
 
+# EN: Ask FlashVM to inspect an Int32 record and echo its unchanged schema and value.
+# RU: Запросить просмотр записи Int32 в FlashVM и сверить схему и значение эха.
+check_view(port: ref Port)
+{
+    pick payload := exchange(port, ref Message.Integer(-2147483647-1)) {
+    Integer =>
+        if (payload.value != -2147483647-1) {
+            raise "default mailbox view changed the Int32 value";
+        }
+    * => raise "default mailbox view changed the Int32 schema";
+    }
+}
+
+
 # EN: Verify the service is invisible through the ordinary mount and then use the RPC API.
 # RU: Проверить скрытие службы в обычном маунте и обратиться через API RPC.
 init()
@@ -160,7 +138,7 @@ init()
         }
     }
     dir = nil;
-    start();
+    start("mixed.swf");
     port := rpc->newchan("/.rpc", "/peer");
     refused := 0;
     {
@@ -172,6 +150,8 @@ init()
     if (!refused) {
         raise "mixed mailbox admitted a second peer";
     }
+    check_view(port);
+    check_view(port);
     check(port);
     check_frame(port, big 65);
     check_frame(port, big 12);

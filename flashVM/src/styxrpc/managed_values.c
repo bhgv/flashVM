@@ -3,6 +3,7 @@
  * RU: Перевод управляемых записей по значению без указателей на транспорт в FlashVM.
  */
 #include "managed_values.h"
+#include "channel_carrier.h"
 #include "styxrpc/named_cell.h"
 #include "flashvm/execution.h"
 #include "styxrpc/hybrid.h"
@@ -78,11 +79,19 @@ static int encode_value(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRe
     unsigned position, const FVM_Value *value, unsigned char *bytes, size_t capacity, size_t *used);
 
 
+/* EN: Match the declared byte array independently of following shape tokens.
+ * RU: Распознать объявленный массив байтов независимо от следующих токенов. */
+static int is_byte_array(const char *type)
+{
+    return !strncmp(type, "a[y]", 4);
+}
+
+
 /* EN: Allow a larger dense byte payload within the same bounded record.
  * RU: Допустить больший плотный массив байтов в той же ограниченной записи. */
 static unsigned array_limit(const char *type)
 {
-    return !strncmp(type, "a[y]", 4) ? STYXRPC_NAMED_CARRIER_MAX : FVM_STYXRPC_ARRAY_ITEMS;
+    return is_byte_array(type) ? STYXRPC_NAMED_CARRIER_MAX : FVM_STYXRPC_ARRAY_ITEMS;
 }
 
 
@@ -122,6 +131,8 @@ static int encode_compound(FVM_Context *context, FVM_GCRootScope *roots, FVM_Sty
     FVM_Value fields[STYXRPC_REF_NAMES_FIELDS];
     const char *keys[STYXRPC_REF_NAMES_FIELDS];
     unsigned named = *type == '(' && refs ? styxrpc_ref_names_site(refs->names, position, keys) : 0;
+    int packed = is_byte_array(type);
+    unsigned long tag = *type == '(' ? STYXRPC_VALUE_TUPLE : packed ? STYXRPC_VALUE_BYTE_ARRAY : STYXRPC_VALUE_ARRAY;
     int64_t count;
     const char *child = type + ((*type == 'a' || *type == 'l') ? 2 : 1);
     unsigned char *body;
@@ -175,6 +186,16 @@ static int encode_compound(FVM_Context *context, FVM_GCRootScope *roots, FVM_Sty
                 break;
             }
         }
+        if (packed)
+        {
+            int64_t byte;
+            if (size == capacity || !exact_integer(&element, 0, UINT8_MAX, &byte))
+            {
+                break;
+            }
+            body[size++] = (unsigned char)byte;
+            continue;
+        }
         if (!encode_value(context, roots, refs, child, position + (unsigned)(child - type),
             &element, body + size, capacity - size, &placed))
         {
@@ -186,9 +207,8 @@ static int encode_compound(FVM_Context *context, FVM_GCRootScope *roots, FVM_Sty
             child = fvm_styxrpc_type_end(child);
         }
     }
-    encoded = i == (unsigned)count && ((*type == 'a' || *type == 'l') || *child == ')') &&
-        fvm_srecord_write((*type == 'a' || *type == 'l') ? STYXRPC_VALUE_ARRAY : STYXRPC_VALUE_TUPLE,
-            body, size, bytes, capacity, used) == FVM_S_OK;
+    encoded = i == (unsigned)count && (*type != '(' || *child == ')') &&
+        fvm_srecord_write(tag, body, size, bytes, capacity, used) == FVM_S_OK;
     free(body);
     return encoded;
 }
@@ -223,6 +243,16 @@ static int encode_value(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRe
     {
         return value->type == FVM_VALUE_NUMBER &&
             styxrpc_value_real(value->number, bytes, capacity, used) == STYXRPC_OK;
+    }
+    if (is_byte_array(type))
+    {
+        const unsigned char *body;
+        size_t length;
+        if (fvm_styxrpc_byte_span(context, value, &body, &length))
+        {
+            return length <= array_limit(type) &&
+                fvm_srecord_write(STYXRPC_VALUE_BYTE_ARRAY, body, length, bytes, capacity, used) == FVM_S_OK;
+        }
     }
     if (*type == '(' || *type == 'a' || *type == 'l')
     {
@@ -391,6 +421,12 @@ int fvm_styxrpc_value_decode_at(FVM_Context *context, FVM_GCRootScope *roots, FV
     {
         return node.tag == STYXRPC_VALUE_STRING &&
             fvm_styxrpc_return_text(context, (const char *)node.payload, node.size, value) == FVM_OK &&
+            fvm_gc_roots_add(roots, value) == FVM_OK;
+    }
+    if (is_byte_array(type))
+    {
+        return node.tag == STYXRPC_VALUE_BYTE_ARRAY && node.size <= array_limit(type) &&
+            fvm_styxrpc_byte_value(context, node.payload, node.size, value) == FVM_OK &&
             fvm_gc_roots_add(roots, value) == FVM_OK;
     }
     if (*type == '(' || *type == 'a' || *type == 'l')

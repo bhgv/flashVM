@@ -37,7 +37,7 @@ equal(a, b: array of byte): int
 collision(): int
 {
     {
-        port := named->open("/named.swf");
+        port := named->openbuffered("/named.swf", 0);
         port.close();
     } exception e {
     "*" =>
@@ -63,8 +63,8 @@ init()
         raise "named channel replaced an existing file";
     }
     blocking();
-    port := named->open("/jobs");
-    temporary := named->open("/jobs");
+    port := named->openbuffered("/jobs", 0);
+    temporary := named->openbuffered("/jobs", 0);
     temporary.close();
     (exists, meta) := sys->stat("/jobs");
     if (exists != 0 || meta.mode != 0 || sys->open("/jobs", Sys->OREAD) != nil) {
@@ -341,8 +341,8 @@ send(port: ref Port, sent: chan of int)
 # RU: Запись должна ждать, пока другой участник не запустит чтение.
 blocking()
 {
-    writer := named->open("/waiting");
-    reader := named->open("/waiting");
+    writer := named->openbuffered("/waiting", 0);
+    reader := named->openbuffered("/waiting", 0);
     sent := chan[1] of int;
     spawn send(writer, sent);
     sys->sleep(50);
@@ -425,7 +425,7 @@ checkmixednumber(value: ref Value, expected: real)
 # RU: Вернуть три поля, повторить одну аренду и добавить ячейку владельца Dis.
 mixedexchange(port: ref Port)
 {
-    message := port.recvval();
+    message := named->unpacklegacy(port.recv());
     items: array of ref Field;
     pick m := message {
     Mixed =>
@@ -452,7 +452,7 @@ mixedexchange(port: ref Port)
         ref Field.Data(ref Value.Numeric(real 77)),
         items[1], items[2], ref Field.Shared(own), items[1]
     };
-    port.sendval(ref Message.Mixed(reply));
+    port.send(named->packlegacy(ref Message.Mixed(reply)));
     proof := port.recv();
     if (len proof < 2 || int proof[0] != Styxnamed->Text ||
         string proof[1:] != "99,77,6,17,2,str,77,42,Limbo,again,42") {

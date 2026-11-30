@@ -256,6 +256,7 @@ struct FVM_ThisCell
 /* [GC:] Объявляем представление состояния сборщика или корней. */
 struct FVM_AudioChannel; /* Host-owned callback state has no managed GC edges. */
 struct FVM_AsyncTask; /* Private owner-side record for a detached ActionScript task. */
+struct FVM_StyxRpcMovies; /* Optional paired byte-channel codec state. */
 
 struct FVM_Context
 /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
@@ -287,6 +288,7 @@ struct FVM_Context
     fvm_detail::vector<FVM_SourceLocation>
         debug_locations;                 /* [GC:] Bytecode-to-source mappings registered by the host. */
     void *transfer_resources;            /* [GC:] Resource identity registry used by graph transfer. */
+    FVM_StyxRpcMovies *styxrpc_movies;    /* Borrowed paired state through context teardown. */
     FVM_AsyncWorkerSetup async_setup;    /* Borrowed native capabilities for future script tasks. */
     FVM_AsyncTask *async_tasks;           /* Script tasks and released workers awaiting reaping. */
     FVM_Worker *worker;                  /* [GC:] Worker executing this context, when present. */

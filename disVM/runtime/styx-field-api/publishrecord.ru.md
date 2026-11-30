@@ -28,7 +28,7 @@ publishrecord(prefix: string, writable: int, owner: ref ADT): ref Group
 
 ```limbo
 group := fields->publishrecord("/mounted/demo.dis/.var/state", 1, model);
-port.sendval(group.message); # Передаём проекцию, пока исходная группа открыта.
+port.send(named->packlegacy(group.message)); # Передаём проекцию, пока исходная группа открыта.
 ```
 
 [Пример обычной записи](../../../lib/styxrpc/tests/flashvm/AGGREGATE.ru.md) · [Вложенные массивы и вариантные ссылки](../../../lib/styxrpc/tests/flashvm/NESTED-RECORD.ru.md)

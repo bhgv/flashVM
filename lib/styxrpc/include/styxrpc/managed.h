@@ -25,6 +25,7 @@ extern "C" {
 #define STYXRPC_VALUE_ARRAY 8UL  /* Ordered encoded elements. */
 #define STYXRPC_VALUE_NIL 9UL    /* Empty payload. */
 #define STYXRPC_VALUE_REF 10UL   /* Object index byte followed by fields on first appearance. */
+#define STYXRPC_VALUE_BYTE_ARRAY 36UL /* Contiguous bytes for a[y], with no child records. */
 
 
 /* EN: Bounded shape strings use the existing compiled Dis wire grammar.

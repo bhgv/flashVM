@@ -17,4 +17,4 @@ if (styxrpc_named_carrier_value(frame, size))
 }
 ```
 
-[Typed byte channel](../../../flashVM/doc/STYX_RPC_REF_CHANNEL.md)
+[Typed byte channel](../../../flashVM/doc/STYX_RPC_BYTE_CHANNEL.md)

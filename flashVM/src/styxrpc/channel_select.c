@@ -3,6 +3,7 @@
  * RU: Преобразует массивы веток сценария в один нативный ALT на выбранной шине UniBus.
  */
 #include "channel_private.h"
+#include "channel_carrier.h"
 #include "managed_values.h"
 #include "flashvm/execution.h"
 #include <stdlib.h>
@@ -81,7 +82,7 @@ static int allow(const void *state, const StyxRpcChannelRoute *route)
  * Вернуть статическую ошибку либо NULL. Вызывающий удерживает операнды, потомков и получателей. */
 static const char *pack(FVM_Context *context, FVM_GCRootScope *roots, StyxRpcSelection *selection,
     FVM_StyxChannelSend *send, FVM_StyxRemoteChannel **channels, const FVM_Value *operands,
-    unsigned char *buffers)
+    unsigned char *buffers, FVM_StyxCarrier *held)
 {
     FVM_StyxRefs refs = {0};
     unsigned char *arena = buffers + 2U * FRAME;
@@ -94,14 +95,26 @@ static const char *pack(FVM_Context *context, FVM_GCRootScope *roots, StyxRpcSel
         StyxRpcGuard *guard = selection->guards + i;
         if (!guard->recv)
         {
+            const char *shape = channels[i]->grant.shape;
+            const FVM_Value *operand = operands + i;
+            FVM_Value packet;
             if (!fvm_styxrpc_channels_share_bus(send->receiver, channels[i]))
             {
                 return "Styx RPC select requires open channels on one bus";
             }
             refs.names = channels[i]->set->names;
             refs.element_position = channels[i]->element_position;
-            if (!fvm_styxrpc_channel_pack_refs(context, roots, &refs, channels[i]->grant.shape,
-                operands + i, buffers, buffers + FRAME, guard) || guard->size > FRAME - used)
+            if (fvm_styxrpc_carrier_active(context, shape))
+            {
+                if (fvm_styxrpc_carrier_pack(context, operand, 0, held + i, &packet) != FVM_OK ||
+                    fvm_gc_roots_add(roots, &packet) != FVM_OK)
+                {
+                    return "Styx RPC byte channel value could not be framed";
+                }
+                operand = &packet;
+            }
+            if (!fvm_styxrpc_channel_pack_refs(context, roots, &refs, shape, operand,
+                buffers, buffers + FRAME, guard) || guard->size > FRAME - used)
             {
                 return "Styx RPC channel value does not fit the schema or selection frame";
             }
@@ -128,6 +141,7 @@ static FVM_Result publish(FVM_Context *context, FVM_GCRootScope *roots, const St
 {
     FVM_Value fields[2];
     FVM_Result status;
+    unsigned index;
     if (!result->selected)
     {
         fvm_value_undefined(out);
@@ -135,10 +149,22 @@ static FVM_Result publish(FVM_Context *context, FVM_GCRootScope *roots, const St
     }
     fvm_value_number(fields, result->selected);
     fvm_value_undefined(fields + 1);
-    if (selection->guards[result->selected - 1].recv &&
-        !fvm_styxrpc_channel_unpack_remote(context, roots, channels[result->selected - 1], result, fields + 1))
+    index = result->selected - 1;
+    if (selection->guards[index].recv)
     {
-        return fvm_styxrpc_managed_fail(context, "Styx RPC channel result could not be decoded");
+        FVM_StyxRemoteChannel *channel = channels[index];
+        if (!fvm_styxrpc_channel_unpack_remote(context, roots, channel, result, fields + 1))
+        {
+            return fvm_styxrpc_managed_fail(context, "Styx RPC channel result could not be decoded");
+        }
+        if (fvm_styxrpc_carrier_active(context, channel->grant.shape))
+        {
+            status = fvm_styxrpc_carrier_unpack(context, fields + 1, 0, fields + 1);
+            if (status != FVM_OK)
+            {
+                return status;
+            }
+        }
     }
     status = fvm_gc_roots_add(roots, fields + 1);
     return status == FVM_OK ? fvm_exec_literal_array(context, 2, fields, out) : status;
@@ -160,6 +186,7 @@ static FVM_Result choose(FVM_Context *context, FVM_Object *self, unsigned argc,
     StyxRpcSelection selection = {0};
     StyxRpcChannelResult result;
     FVM_StyxChannelSend send = {0};
+    FVM_StyxCarrier held[STYXRPC_CHANNEL_SLOTS] = {{0}};
     StyxRpcChannelPolicy policy;
     FVM_Result status;
     unsigned char *buffers;
@@ -189,11 +216,24 @@ static FVM_Result choose(FVM_Context *context, FVM_Object *self, unsigned argc,
         buffers = malloc(SELECT_BUFFERS * FRAME);
         if (buffers)
         {
-            error = pack(context, roots, &selection, &send, channels, operands, buffers);
+            unsigned unsent;
+            error = pack(context, roots, &selection, &send, channels, operands, buffers, held);
+            unsent = error != NULL;
             if (!error)
             {
                 selection.policy = send.delegated.count ? &policy : NULL;
                 error = fvm_styxrpc_channel_run(context, anchor, &selection, buffers + 3U * FRAME, &result);
+            }
+            if (unsent || !error)
+            {
+                unsigned i;
+                for (i = 0; i < selection.count; ++i)
+                {
+                    if (unsent || i + 1 != result.selected)
+                    {
+                        fvm_styxrpc_carrier_discard(held + i);
+                    }
+                }
             }
             status = error ? fvm_styxrpc_managed_fail(context, error) :
                 publish(context, roots, &selection, channels, &result, out);

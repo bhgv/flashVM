@@ -18,8 +18,9 @@ capturelocal: fn(path: string, writable: int): ref Cell;
 Дескриптор содержит тот же Qid, что и поиск со стороны пары.
 Вызов может ждать местного провайдера и выдаёт исключение при неверных
 параметрах, отсутствии парной службы, отказе в доступе или подмене
-экспорта во время открытия. Для пересылки передайте
-`ref Message.Modref(cell)` в [Port.sendval](../styx-named-api/sendval.ru.md).
+экспорта во время открытия. Для прежнего порта упакуйте `ref Message.Modref(cell)` через
+[packlegacy](../styx-named-api/packlegacy.ru.md) и отправьте
+кадр вызовом [Port.send](../styx-named-api/port_send.ru.md).
 Выполняйте операции на ячейке последовательно и
 [закройте](close.ru.md) её после использования. Для экспорта FlashVM
 вызывайте [capture](capture.ru.md).

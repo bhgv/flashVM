@@ -22,7 +22,7 @@ include "named_movie_upload.b";
 # ActionScript к этому моменту уже закрыл свой порт.
 accept_incoming(reader: ref Port): ref Table
 {
-    pick message := reader.recvval() {
+    pick message := named->unpacklegacy(reader.recv()) {
     Shared =>
         pick value := message.cell.getval() {
         Numeric =>
@@ -36,7 +36,7 @@ accept_incoming(reader: ref Port): ref Table
     * =>
         raise "first buffered message lost the reference";
     }
-    table := named->project(reader.recvval());
+    table := named->project(named->unpacklegacy(reader.recv()));
     if (table == nil) {
         raise "second buffered message lost its structured graph";
     }
@@ -49,13 +49,13 @@ accept_incoming(reader: ref Port): ref Table
 check_wire()
 {
     port := named->openbuffered("/fifo-frame", 1);
-    port.sendval(ref Message.Data(v->text("OK")));
+    port.send(named->packlegacy(ref Message.Data(v->text("OK"))));
     wire := port.recv();
     if (len wire != 3 || wire[0] != byte Styxnamed->Text || string wire[1:] != "OK") {
         raise "named string frame differs";
     }
     port.send(wire);
-    decoded := port.recvval();
+    decoded := named->unpacklegacy(port.recv());
     pick data := decoded {
     Data =>
         if (string named->packlegacy(data)[1:] != "OK") {
@@ -227,6 +227,69 @@ check_standard()
 }
 
 
+# EN: Forward the body and frame of a text value, then receive its typed form on the same port.
+# RU: Переслать тело и кадр строки, затем получить её типизированное значение на том же порту.
+check_receive_views()
+{
+    port := named->openrecordnested("/record-views", 1, Styxnamed->MixedRecords);
+    port.send(ref RecordMessage.Textval("same value"));
+    rejected := 0;
+    {
+        invalid := port.recv(3);
+    } exception {
+        "invalid S-record receive mode" =>
+            rejected = 1;
+    }
+    if (!rejected) {
+        raise "invalid receive mode was accepted";
+    }
+    pick body := port.recv(Styxnamed->ByteRecords) {
+    Bytes =>
+        if (body.data.origin.tagId != big Styxnamed->Text || string body.data.bytes() != "same value") {
+            raise "explicit body receive lost its original schema";
+        }
+        port.send(body);
+    * =>
+        raise "explicit body receive returned another view";
+    }
+    pick raw := port.recv(Styxnamed->RawRecords) {
+    Framed =>
+        if (raw.record.tagId != big Styxnamed->Text || string raw.record.data().bytes() != "same value") {
+            raise "explicit frame receive lost its original payload";
+        }
+        port.send(raw);
+    * =>
+        raise "explicit frame receive returned another view";
+    }
+    pick value := port.recv() {
+    Textval =>
+        if (value.value != "same value") {
+            raise "typed receive lost its original text";
+        }
+    * =>
+        raise "receive override changed the port default";
+    }
+    port.close();
+}
+
+
+# EN: Exchange typed values through the no-profile rendezvous on both VMs.
+# RU: Обменяться типизированными значениями через встречу без параметра профиля.
+check_default(port: ref RecordPort)
+{
+    port.send(ref RecordMessage.Textval("default-dis"));
+    pick reply := port.recv() {
+    Textval =>
+        if (reply.value != "default-dis-as") {
+            raise "default FlashVM port did not receive the Limbo value";
+        }
+    * =>
+        raise "default Limbo port did not receive a typed value";
+    }
+    port.close();
+}
+
+
 # EN: Send an independently leased cell before AS reads, close it at the source,
 # and verify the mutation of a received structured ref after both data ports close.
 # RU: Отправить ячейку до чтения AS, закрыть исходную аренду и проверить
@@ -238,24 +301,27 @@ init()
     v->init();
     named = load Styxnamed Styxnamed->PATH;
     named->init();
+    check_receive_views();
     check_standard();
     check_wire();
     reader := named->openbuffered("/fifo-to-dis", 2);
     writer := named->openbuffered("/fifo-to-as", 2);
-    sync := named->open("/fifo-sync");
+    sync := named->openbuffered("/fifo-sync", 0);
     recordreader := named->openrecordnested("/srecord-to-dis", 6, Styxnamed->RawRecords);
     recordwriter := named->openrecordnested("/srecord-to-as", 5, Styxnamed->MixedRecords);
+    defaultport := named->open("/record-default");
     start("named-buffer.swf");
+    check_default(defaultport);
     entered := sync.recv();
     if (len entered != 7 || string entered[1:] != "queued") {
         raise "AS did not finish enqueueing";
     }
     outgoing := named->shareval(v->text("retained"));
-    writer.sendval(ref Message.Shared(outgoing));
+    writer.send(named->packlegacy(ref Message.Shared(outgoing)));
     outgoing.close();
-    writer.sendval(ref Message.Data(v->text("next")));
+    writer.send(named->packlegacy(ref Message.Data(v->text("next"))));
     writer.close();
-    sync.sendval(ref Message.Data(v->text("queued by Dis")));
+    sync.send(named->packlegacy(ref Message.Data(v->text("queued by Dis"))));
     graph := accept_incoming(reader);
     reader.close();
     alias := graph.selectname("alias").selectindex(0);
@@ -263,7 +329,7 @@ init()
     if (graph.selectname("items").selectindex(0).asstring() != "changed in Dis") {
         raise "buffered nested ref missed its original slot";
     }
-    sync.sendval(ref Message.Data(v->text("written")));
+    sync.send(named->packlegacy(ref Message.Data(v->text("written"))));
     proof := sync.recv();
     if (!len proof || string proof[1:] != "retained|next|changed in Dis") {
         raise "AS buffered result or live writeback differed";

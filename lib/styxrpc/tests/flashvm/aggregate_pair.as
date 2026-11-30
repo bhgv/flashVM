@@ -7,7 +7,7 @@
 // RU: Записать обычные члены, исходные значения которых хранятся в Limbo.
 function onEnterFrame() {
     if (!aggregateDone) {
-        var port = vfs.chan("/aggregate-rpc");
+        var port = vfs.chan("/aggregate-rpc", 0, "legacy");
         var row = port.recv();
         var text = port.recv();
         var ints = port.recv();
@@ -24,7 +24,6 @@ function onEnterFrame() {
         var module = moduleFile.load();
         var closedFile = moduleFile.close();
         var argument = vfs.localChannel("a[y]", 1);
-        var sender = vfs.refChannel(argument);
         var graph = vfs.newTable();
         graph.title = "roundtrip";
         var carrierSample = "carrier seed";
@@ -32,14 +31,19 @@ function onEnterFrame() {
         graph[2] = 19;
         graph["2"] = "named";
         graph.loop = graph;
-        var sent = sender.send(graph, channel.NOWAIT);
+        var sent = argument.send(graph, channel.NOWAIT);
         var result = module.turn(argument);
-        var refs = vfs.refChannel(result);
-        var echo = refs.recv();
+        var echo = result.recv();
         echo.loop.title = "shared";
-        var leased = refs.recv();
+        var leased = result.recv();
+        var probe = vfs.localChannel("a[y]", 1);
+        var probeSent = probe.send([0, 255], channel.SRECORD_DATA);
+        var probeFrame = probe.recv(channel.SRECORD);
+        var replay = probe.send(probeFrame, channel.SRECORD);
+        var probeBody = probe.recv(channel.SRECORD_DATA);
+        var probeClosed = probe.close();
         var preserved = echo.title + "/" + echo.data[0] + "/" + echo.data[1] + "/" +
-            echo.data[2] + "/" + carrierSample + "/" + leased;
+            echo.data[2] + "/" + carrierSample + "/" + leased + "/" + probeFrame.tagId + "/" + probeBody[1];
         var closedArgument = argument.close();
         var closedResult = result.close();
         var byValue = _root.exerciseValueCall(module);

@@ -5,6 +5,8 @@
 #define _POSIX_C_SOURCE 200809L /* Expose optional POSIX owner CPU and monotonic clocks. */
 #include "playback_internal.h"
 #include "flashvm/gc.h"
+#include "styxrpc/diagnostics.h"
+#include <inttypes.h>
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
@@ -98,6 +100,29 @@ static size_t append_process(FVM_StyxRpcPlayback *playback, char *bytes, size_t 
 }
 
 
+/* EN: Append a detached native transport snapshot, when profiling is enabled.
+ * RU: Дописать независимый снимок транспорта при включённом профилировании. */
+static size_t append_transport(FVM_StyxRpcPlayback *playback, char *bytes, size_t capacity)
+{
+    StyxRpcServerDiagnostics stats;
+    int count;
+    if (!styxrpc_server_diagnostics_read(playback->message_server, &stats))
+    {
+        return 0;
+    }
+    count = snprintf(bytes, capacity, "rpc.clients=%lu\nrpc.reply_bytes=%lu\nrpc.free_slots=%u\n"
+        "rpc.turns=%" PRIu64 "\nrpc.wait_samples=%" PRIu64 "\nrpc.wait_ns=%" PRIu64
+        "\nrpc.wait_max_ns=%" PRIu64 "\nrpc.dispatch_samples=%" PRIu64 "\nrpc.dispatch_ns=%" PRIu64
+        "\nrpc.dispatch_max_ns=%" PRIu64 "\nrpc.owner_io_samples=%" PRIu64
+        "\nrpc.owner_io_ns=%" PRIu64 "\nrpc.owner_io_max_ns=%" PRIu64 "\n",
+        (unsigned long)stats.state.clients, (unsigned long)stats.state.reply_bytes, stats.state.free_slots, stats.turns,
+        stats.waiting.samples, stats.waiting.total_ns, stats.waiting.max_ns, stats.dispatch.samples,
+        stats.dispatch.total_ns, stats.dispatch.max_ns, stats.owner_io.samples, stats.owner_io.total_ns,
+        stats.owner_io.max_ns);
+    return count >= 0 && (size_t)count < capacity ? (size_t)count : 0;
+}
+
+
 /* EN/RU: See playback_internal.h. / См. playback_internal.h. */
 int fvm_styxrpc_playback_snapshot(void *data, char *bytes, size_t capacity, size_t *used)
 {
@@ -145,6 +170,7 @@ int fvm_styxrpc_playback_snapshot(void *data, char *bytes, size_t capacity, size
     }
     used_bytes = (size_t)length;
     used_bytes += fvm_styxrpc_debug_sample(&playback->debug, bytes + used_bytes, capacity - used_bytes);
+    used_bytes += append_transport(playback, bytes + used_bytes, capacity - used_bytes);
     used_bytes += append_process(playback, bytes + used_bytes, capacity - used_bytes);
     if (playback->spec.statistics)
     {

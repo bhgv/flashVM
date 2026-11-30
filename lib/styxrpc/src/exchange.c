@@ -11,6 +11,7 @@
 
 #define EXCHANGE_BUFFER_LIMIT (2U * STYXRPC_MESSAGE_PAYLOAD_MAX) /* Total pending payload bytes. */
 #define EXCHANGE_RECORD_LIMIT 1024U /* Bound the number of empty or tiny pending records. */
+#define EXCHANGE_SCALAR_BUFFER (3U * FVM_SRECORD_INTEGER_MAX + 9U) /* Managed scalar projection scratch. */
 
 typedef struct ExchangeRoute
 {
@@ -21,7 +22,7 @@ typedef struct ExchangeRoute
 typedef struct ExchangeRecord
 {
     struct ExchangeRecord *next; /* Following allocated record. */
-    StyxRpcExchangeKind kind;    /* Wire schema of this record. */
+    StyxRpcExchangeKind kind;    /* Wire schema of the unmodified stored bytes. */
     size_t size;                /* Appended payload byte count. */
 } ExchangeRecord;
 
@@ -91,34 +92,47 @@ void styxrpc_exchange_destroy(StyxRpcExchange *exchange)
 }
 
 
+/* EN: Validate one complete unified message and borrow its scalar projection
+ * from the wire or optional numeric scratch. Unknown tags borrow the full frame.
+ * RU: Проверить единое сообщение и заимствовать скаляр из кадра либо буфера
+ * чисел. Для неизвестного тега заимствовать полный кадр. */
+static int project_record(const void *bytes, size_t size, unsigned char scratch[EXCHANGE_SCALAR_BUFFER],
+    StyxRpcExchangeKind *kind, const void **data, size_t *length)
+{
+    FVM_SUnified view;
+    return styxrpc_named_srecord_read(bytes, size, &view) &&
+        styxrpc_exchange_record_value(&view, scratch, EXCHANGE_SCALAR_BUFFER, kind, data, length);
+}
+
+
 /* EN: Copy one accepted record from the active port. On exhaustion fail that port.
  * RU: Скопировать запись активного порта. При исчерпании ресурсов закрыть порт с ошибкой. */
 static int recv(StyxRpcMessagePort *port, void *context, const void *bytes, size_t size)
 {
     ExchangeRoute *route = context;
     StyxRpcExchange *exchange = route->exchange;
-    StyxRpcExchangeKind kind = route->kind;
-    unsigned char scratch[3U * FVM_SRECORD_INTEGER_MAX + 9U];
-    if (kind == STYXRPC_EXCHANGE_RECORD)
-    {
-        FVM_SUnified view;
-        if (!styxrpc_named_srecord_read(bytes, size, &view) ||
-            !styxrpc_exchange_record_value(&view, scratch, sizeof(scratch), &kind, &bytes, &size))
-        {
-            return 0;
-        }
-    }
     if (port != exchange->port || exchange->pending_records == EXCHANGE_RECORD_LIMIT ||
         size > EXCHANGE_BUFFER_LIMIT - exchange->pending_bytes)
     {
         return 0;
+    }
+    if (route->kind == STYXRPC_EXCHANGE_RECORD)
+    {
+        StyxRpcExchangeKind kind;
+        unsigned char scratch[EXCHANGE_SCALAR_BUFFER];
+        const void *data;
+        size_t length;
+        if (!project_record(bytes, size, scratch, &kind, &data, &length))
+        {
+            return 0;
+        }
     }
     ExchangeRecord *record = malloc(sizeof(*record) + size);
     if (!record)
     {
         return 0;
     }
-    *record = (ExchangeRecord){NULL, kind, size};
+    *record = (ExchangeRecord){NULL, route->kind, size};
     if (size)
     {
         memcpy(record + 1, bytes, size);
@@ -247,24 +261,48 @@ int styxrpc_exchange_pending(const StyxRpcExchange *exchange)
 
 
 /* EN/RU: See exchange.h. / См. exchange.h. */
-StyxRpcStatus styxrpc_exchange_recv(StyxRpcExchange *exchange, StyxRpcExchangeKind *kind,
-    void *bytes, size_t capacity, size_t *size)
+StyxRpcStatus styxrpc_exchange_recv(StyxRpcExchange *exchange, StyxRpcExchangeView view,
+    StyxRpcExchangeKind *kind, void *bytes, size_t capacity, size_t *size)
 {
     ExchangeRecord *record = exchange->head;
     if (!record)
     {
         return STYXRPC_MORE;
     }
-    if (!kind || !size || record->size > capacity || (record->size && !bytes))
+    if (!kind || !size || (view != STYXRPC_EXCHANGE_TYPED && view != STYXRPC_EXCHANGE_WIRE))
     {
         return STYXRPC_INVALID;
     }
-    if (record->size)
+    unsigned char scratch[EXCHANGE_SCALAR_BUFFER];
+    StyxRpcExchangeKind value_kind = record->kind;
+    const void *data = record + 1;
+    size_t length = record->size;
+    if (view == STYXRPC_EXCHANGE_WIRE && record->kind != STYXRPC_EXCHANGE_RECORD)
     {
-        memcpy(bytes, record + 1, record->size);
+        if (!bytes || styxrpc_exchange_pack_record(value_kind, data, length, bytes, capacity, &length) != FVM_S_OK)
+        {
+            return STYXRPC_INVALID;
+        }
+        value_kind = STYXRPC_EXCHANGE_RECORD;
     }
-    *kind = record->kind;
-    *size = record->size;
+    else
+    {
+        if (view == STYXRPC_EXCHANGE_TYPED && value_kind == STYXRPC_EXCHANGE_RECORD &&
+            !project_record(data, length, scratch, &value_kind, &data, &length))
+        {
+            return STYXRPC_INVALID;
+        }
+        if (length > capacity || (length && !bytes))
+        {
+            return STYXRPC_INVALID;
+        }
+        if (length)
+        {
+            memcpy(bytes, data, length);
+        }
+    }
+    *kind = value_kind;
+    *size = length;
     drop_record(exchange);
     return STYXRPC_OK;
 }

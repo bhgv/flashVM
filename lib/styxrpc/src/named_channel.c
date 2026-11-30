@@ -3,6 +3,7 @@
  * RU: Владеть портами и передавать арендованные кадры между fid и буфером.
  */
 #include "named_cell_store.h"
+#include "styxrpc/diagnostics.h"
 #include "styxrpc/named_srecord.h"
 #include <pthread.h>
 #include <stdlib.h>
@@ -71,6 +72,8 @@ struct StyxRpcNamedRegistry
     StyxRpcNamedVisible visible; /* Verifies the exact claim before another participant joins. */
     StyxRpcNamedDrop drop;   /* Removes the claim from the ordinary namespace. */
     void *state;             /* Borrowed by claim/drop until destroy. */
+    int diagnostics_enabled; /* Set once before the registry starts. */
+    StyxRpcNamedDiagnostics diagnostics; /* Cumulative counters under the operation lock. */
 };
 
 struct StyxRpcNamedEndpoint
@@ -87,6 +90,7 @@ struct StyxRpcNamedEndpoint
     unsigned pending;                /* Read/write opcode while in the FIFO. */
     int ready;                       /* Reply available for transfer. */
     int failed;                      /* Terminal protocol error on this endpoint. */
+    uint64_t wait_since;             /* Monotonic start of a pending operation, if measured. */
 };
 
 
@@ -166,6 +170,7 @@ StyxRpcNamedEndpoint *styxrpc_named_endpoint(StyxRpcNamedRegistry *registry)
 }
 
 
+#include "named_diagnostics.inc"
 #include "named_channel_queue.inc"
 #include "named_carrier_ticket.inc"
 
@@ -183,6 +188,10 @@ void styxrpc_named_retire(StyxRpcNamedEndpoint *endpoint)
     if (endpoint->pending)
     {
         unlink_waiter(channel, endpoint);
+        if (registry->diagnostics_enabled)
+        {
+            diagnostic_add(&registry->diagnostics.abandoned, 1);
+        }
     }
     abandon_ticket(endpoint);
     styxrpc_cells_release(&registry->cells, endpoint->cell);
@@ -340,48 +349,7 @@ static int cell_request(StyxRpcNamedEndpoint *endpoint)
 }
 
 
-/* EN: Check the requested operation and length against the bound fid role.
- * RU: Проверить операцию и длину с учётом роли открытого fid. */
-static int valid_body(const StyxRpcNamedEndpoint *endpoint, unsigned operation, size_t length)
-{
-    if (endpoint->channel)
-    {
-        return (operation == STYXRPC_NAMED_READ && !length) ||
-            (operation == STYXRPC_NAMED_WRITE && length && length <= STYXRPC_NAMED_MAX);
-    }
-    if (endpoint->cell)
-    {
-        return ((operation == STYXRPC_CELL_GET || operation == STYXRPC_CELL_SAMPLE) && !length) ||
-            (operation == STYXRPC_CELL_SET && length && length <= STYXRPC_NAMED_MAX) ||
-            (operation == STYXRPC_CELL_COMMIT && length > STYXRPC_CELL_REVISION && length <= STYXRPC_CELL_VERSIONED_MAX);
-    }
-    return (operation == STYXRPC_CARRIER_RESERVE && length && length <= STYXRPC_NAMED_CARRIER_MAX) ||
-        ((operation == STYXRPC_CARRIER_TAKE || operation == STYXRPC_CARRIER_DROP) &&
-            length == STYXRPC_CARRIER_TICKET) ||
-        (operation == STYXRPC_NAMED_OPEN && length && length < STYXRPC_VFS_PATH_MAX) ||
-        ((operation == STYXRPC_NAMED_OPEN_BUFFERED || operation == STYXRPC_NAMED_OPEN_SRECORD) &&
-            length > 1 && length <= STYXRPC_VFS_PATH_MAX) ||
-        (operation == STYXRPC_CELL_NEW && length && length <= STYXRPC_NAMED_MAX) ||
-        (operation == STYXRPC_CELL_ATTACH && length == STYXRPC_CELL_TOKEN);
-}
-
-
-/* EN: Decode a complete request header and allocate the exact sized staging buffer.
- * RU: Разобрать полный заголовок и выделить буфер точной длины. */
-static int begin_body(StyxRpcNamedEndpoint *endpoint)
-{
-    const unsigned char *header = endpoint->header;
-    unsigned operation = header[0];
-    size_t length = ((uint32_t)header[1] << 24) | ((uint32_t)header[2] << 16) |
-        ((uint32_t)header[3] << 8) | header[4];
-    if (!valid_body(endpoint, operation, length))
-    {
-        return 0;
-    }
-    endpoint->frame.length = length;
-    endpoint->frame.body = length ? malloc(length) : NULL;
-    return !length || endpoint->frame.body != NULL;
-}
+#include "named_channel_request.inc"
 
 
 /* EN/RU: See named_channel.h. / См. named_channel.h. */
@@ -428,19 +396,27 @@ int styxrpc_named_submit(StyxRpcNamedEndpoint *endpoint, uint64_t offset, const 
     if (filled + size == endpoint->frame.length)
     {
         endpoint->staged = 0;
-        if (endpoint->header[0] == STYXRPC_NAMED_OPEN || endpoint->header[0] == STYXRPC_NAMED_OPEN_BUFFERED ||
-            endpoint->header[0] == STYXRPC_NAMED_OPEN_SRECORD)
+        const unsigned operation = endpoint->header[0];
+        int accepted;
+        diagnostic_request(endpoint->registry, 0);
+        if (operation == STYXRPC_NAMED_OPEN || operation == STYXRPC_NAMED_OPEN_BUFFERED ||
+            operation == STYXRPC_NAMED_OPEN_SRECORD)
         {
-            endpoint->failed = !enroll(endpoint);
-            return !endpoint->failed;
+            accepted = enroll(endpoint);
         }
-        if (endpoint->header[0] >= STYXRPC_CARRIER_RESERVE && endpoint->header[0] <= STYXRPC_CARRIER_DROP)
+        else if (operation >= STYXRPC_CARRIER_RESERVE && operation <= STYXRPC_CARRIER_DROP)
         {
-            endpoint->failed = !ticket_request(endpoint);
-            return !endpoint->failed;
+            accepted = ticket_request(endpoint);
         }
-        endpoint->failed = endpoint->channel ? !pair_or_wait(endpoint, endpoint->header[0]) :
-            !cell_request(endpoint);
+        else
+        {
+            accepted = endpoint->channel ? pair_or_wait(endpoint, operation) : cell_request(endpoint);
+        }
+        if (!accepted)
+        {
+            diagnostic_request(endpoint->registry, 1);
+        }
+        endpoint->failed = !accepted;
         return !endpoint->failed;
     }
     return 1;

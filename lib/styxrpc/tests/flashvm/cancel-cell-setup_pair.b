@@ -29,7 +29,7 @@ init()
         byte 0, byte 0, byte 0, byte 0, byte 0, byte 0});
     start("cancel-cell-setup.swf");
     for (stage := 0; stage <= 5; stage++) {
-        port := named->open("/cell-" + string stage);
+        port := named->openbuffered("/cell-" + string stage, 0);
         port.send(original.payload());
         port.close();
     }

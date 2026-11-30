@@ -102,22 +102,19 @@ CRC5 использует те же параметры, что
 запись целиком, если её привязки соответствуют исходящему пространству
 тегов. Полная запись в этом случае не оборачивается повторно.
 
-На стороне получателя `chan.recv()` проверяет запись и выбирает декодирование
-по входящей привязке тега и объявленному типу канала. На канале для байтов
-выдаётся `SRecordData`, на типизированном — значение объявленного типа.
-На канале для просмотра выдаётся полный `SRecord`. В режиме байтов
-несовместимый тег даёт ошибку. Получатель канала
-со смешанными типами декодирует известные схемы, а неизвестный тег
-возвращает как `SRecord` для просмотра без угадывания типа. Вызов
-остаётся `recv()` во всех случаях. `sendVal` и `recvVal` в новом
-интерфейсе излишни.
+`recv()` декодирует запись по тегу. `channel.SRECORD` возвращает полный
+кадр. `channel.SRECORD_DATA` возвращает тело с исходным тегом. В Limbo
+для разового просмотра используйте `recv(RawRecords)` или
+`recv(ByteRecords)`. Неизвестный тег доступен как полный кадр.
+В FlashVM те же флаги отправки принимают готовое представление или
+плотный Array его байтов. Без флага `send` выбирает по типу аргумента.
 
 ## Как открыть порт
 
 | Участник | Открытие | Отправка и приём |
 | --- | --- | --- |
-| ActionScript | `vfs.chan(path, slots, "mixed")`, `"bytes"` или `"srecord"` | `port.send(value)` и `port.recv()`. |
-| Limbo | `named->openrecord(path, slots, Styxnamed->MixedRecords)`, `ByteRecords` или `RawRecords` | `RecordPort.send` принимает вариант `RecordMessage.Typed`, `Bytes` или `Framed`. `recv()` возвращает тот же тип с подходящим вариантом. |
+| ActionScript | `vfs.chan(path [, slots])` | `port.send(value [, flags])`, `port.recv([flags])`. |
+| Limbo | `named->open(path)` или `named->openrecordnested(path, slots, MixedRecords)` | `port.send(message)` и `port.recv([mode])` с `RecordMessage`. |
 | SDK C | [`styxrpc_named_open_srecord_until`](../../lib/styxrpc/reference/named_open_srecord_until.ru.md) | `styxrpc_named_send` и `styxrpc_named_recv` обмениваются полной записью. [`fvm_sunified_write`](../../lib/libunibus/docs/reference/fvm_sunified_write.ru.md) и [`styxrpc_named_srecord_read`](../../lib/styxrpc/reference/named_srecord_read.ru.md) выполняют упаковку и проверку. |
 
 `slots = 0` означает передачу при встрече. При 1–8 слотах полный
@@ -177,7 +174,7 @@ C SDK используйте [`styxrpc_named_open_nested_srecord_until`](../../l
 
 ## Байтовый носитель и штатный обмен
 
-[`vfs.refChannel(carrier)`](STYX_RPC_REF_CHANNEL.ru.md) и функции Limbo
+[Байтовые каналы](STYX_RPC_BYTE_CHANNEL.ru.md) и функции Limbo
 [`Styxnamed.pack`](../../disVM/runtime/styx-named-api/pack.ru.md) /
 [`Styxnamed.unpack`](../../disVM/runtime/styx-named-api/unpack.ru.md)
 используют вложенный профиль на `chan of array of byte`. Предел полной
@@ -196,6 +193,11 @@ C SDK используйте [`styxrpc_named_open_nested_srecord_until`](../../l
 порядке. Существующие скалярные типы сохраняют представление в API.
 Для строк предельной длины действует прежняя скалярная схема, если
 из-за заголовка S-запись превысит лимит данных штатной очереди.
+
+В типизированных вызовах RPC `array of byte` занимает одно поле
+с непрерывными байтами. Его объявленный тип уже известен из сигнатуры.
+В FlashVM декодированный массив представлен `SRecordData`.
+Массивы других типов используют существующие схемы своих элементов.
 
 ## Стандартные значения Limbo
 

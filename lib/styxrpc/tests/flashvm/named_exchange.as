@@ -7,7 +7,7 @@
 // RU: Проверить передачу значений и ссылок в одной подключённой сессии.
 function namedExchange() {
     var entered = os.cd("/named-area");
-    var port = vfs.chan("../jobs");
+    var port = vfs.chan("../jobs", 0, "legacy");
     var input = port.recv();
     var sent = port.send(input);
     var numbers = "3,7";

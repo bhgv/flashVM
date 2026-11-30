@@ -10,7 +10,7 @@ Caption: adt { id: int; pick { Text => text: string; Count => count: big; } };
 
 function onEnterFrame() {
     if (!nativeFieldsOpened) {
-        var port = vfs.chan("/native-fields"); // Use the same mounted named service.
+        var port = vfs.chan("/native-fields", 0, "legacy"); // Use the same mounted named service.
         var fields = []; // Keep each received reference as a writable member binding.
         fields.hits = port.recv();
         fields.misses = port.recv();
@@ -38,12 +38,10 @@ function onEnterFrame() {
         var relay = relayFile.load();
         var relayFileClosed = relayFile.close();
         var outgoing = vfs.localChannel("a[y]", 1);
-        var sending = vfs.refChannel(outgoing);
-        var accepted = sending.send(ref nativeRecord.total, channel.NOWAIT);
+        var accepted = outgoing.send(ref nativeRecord.total, channel.NOWAIT);
         var incoming = relay.relay(outgoing);
-        var replies = vfs.refChannel(incoming);
         var wire = [];
-        wire.total = replies.recv();
+        wire.total = incoming.recv();
         var exact = port.send(wire.total + "," + nativeRecord.total);
         // Native pick fields cross through the declared fixed tuple of one known case.
         var sourceCaption = Caption.Text(3, "relay");

@@ -31,11 +31,11 @@ At startup, `file.load()` returns `proxy` for the compiled `Library` module. Thi
 
 | AS2 call | Limbo declaration | Implementation |
 | --- | --- | --- |
-| `proxy.words(list)` | [`Library.words`](../../tests/flashvm/live-stage_library.b#L11) | [`words`](../../tests/flashvm/live-stage_library.b#L53) |
-| `proxy.sparse(packed)` | [`Library.sparse`](../../tests/flashvm/live-stage_library.b#L12) | [`sparse`](../../tests/flashvm/live-stage_library.b#L73) |
-| `proxy.combine(refFields, input)` | [`Library.combine`](../../tests/flashvm/live-stage_library.b#L13) | [`combine`](../../tests/flashvm/live-stage_library.b#L91) |
-| `proxy.newtable()` | [`Library.newtable`](../../tests/flashvm/live-stage_library.b#L14) | [`newtable`](../../tests/flashvm/live-stage_library.b#L106) |
-| `proxy.update(table)` | [`Library.update`](../../tests/flashvm/live-stage_library.b#L15) | [`update`](../../tests/flashvm/live-stage_library.b#L115) |
+| `proxy.words(list)` | [`Library.words`](../../tests/flashvm/live-stage_library.b#L11) | [`words`](../../tests/flashvm/live-stage_library.b#L54) |
+| `proxy.sparse(packed)` | [`Library.sparse`](../../tests/flashvm/live-stage_library.b#L12) | [`sparse`](../../tests/flashvm/live-stage_library.b#L74) |
+| `proxy.combine(refFields, input)` | [`Library.combine`](../../tests/flashvm/live-stage_library.b#L13) | [`combine`](../../tests/flashvm/live-stage_library.b#L92) |
+| `proxy.newtable()` | [`Library.newtable`](../../tests/flashvm/live-stage_library.b#L14) | [`newtable`](../../tests/flashvm/live-stage_library.b#L107) |
+| `proxy.update(table)` | [`Library.update`](../../tests/flashvm/live-stage_library.b#L15) | [`update`](../../tests/flashvm/live-stage_library.b#L116) |
 
 The hybrid table type is declared in the Bigtable module. [`Bigtable->Handle`](../../../../disVM/module/bigtable.m#L10)
 
@@ -92,9 +92,9 @@ Pass an ordinary Object with an own `value` property for `ref Box`. The runnable
 
 | AS2 call | Limbo declaration | Implementation |
 | --- | --- | --- |
-| `proxy.combine(box, input)` | [`combine`](../../tests/flashvm/live-stage_library.b#L13) | [`combine`](../../tests/flashvm/live-stage_library.b#L91) |
-| `proxy.touch(item, width)` | [`touch`](../../tests/flashvm/live-stage_library.b#L24) | [`touch`](../../tests/flashvm/live-stage_library.b#L130) |
-| `proxy.revise(entry)` | [`revise`](../../tests/flashvm/live-stage_library.b#L25) | [`revise`](../../tests/flashvm/live-stage_library.b#L140) |
+| `proxy.combine(box, input)` | [`combine`](../../tests/flashvm/live-stage_library.b#L13) | [`combine`](../../tests/flashvm/live-stage_library.b#L92) |
+| `proxy.touch(item, width)` | [`touch`](../../tests/flashvm/live-stage_library.b#L24) | [`touch`](../../tests/flashvm/live-stage_library.b#L131) |
+| `proxy.revise(entry)` | [`revise`](../../tests/flashvm/live-stage_library.b#L25) | [`revise`](../../tests/flashvm/live-stage_library.b#L141) |
 
 Repeat the build and run command above with `--named-adt` in place of `--live-stage`. Success prints `PASS native named-adt RPC paired VMs` and `PASS Dis application completed`. The scenario checks a wide `big`, the same call with an `Array`, distinct field names for equal wire shapes, and copy-back to a nested structure with a fresh shared reference. [AS2 argument fixture](../../tests/flashvm/named-adt_calls.as) · [Nested objects](../../tests/flashvm/named-adt_graph.as)
 
@@ -117,6 +117,8 @@ The same two mode flags apply. The [C driver](live_stage_client.c) has two roles
 Before checking the live fields, the client holds another Dis generation and reads `.ref-names` to distinguish `value` and `width` in the two positions of `touch`. It also checks the `Packet` names in the input channel and the result of `carry`. [Read metadata](../../reference/module_ref_names_at_until.md)
 
 Expect `PASS independent C SDK and native DisVM`, `PASS DisVM observed C SDK writes` and `PASS Dis application completed`. The SDK validates a leased reply and lends record views into the caller's buffer. The application stages and applies its own validated updates before reusing that buffer. The [hosted session APIs](../../reference/live_open_until.md) operate without either VM when the peer provides the same files.
+
+The C driver also calls [octets](../../tests/flashvm/live-stage_library.b). It sends a contiguous body containing all byte values, checks the changed first byte, and distinguishes empty and nil arrays. [Managed byte-array mapping](../../reference/managed_invoke.md).
 
 ## Limbo values in AS2 code
 

@@ -56,6 +56,7 @@ static void move_frame(NamedFrame *destination, NamedFrame *source)
 static void buffer_write(NamedChannel *channel, StyxRpcNamedEndpoint *writer)
 {
     unsigned tail = (channel->first + channel->count) % channel->slots;
+    diagnostic_transfer(writer, 1, writer->frame.length);
     move_frame(&channel->queue[tail], &writer->frame);
     ++channel->count;
     writer->pending = 0;
@@ -68,6 +69,7 @@ static void buffer_write(NamedChannel *channel, StyxRpcNamedEndpoint *writer)
 static void buffer_read(NamedChannel *channel, StyxRpcNamedEndpoint *reader)
 {
     move_frame(&reader->frame, &channel->queue[channel->first]);
+    diagnostic_transfer(reader, 0, reader->frame.length);
     channel->first = (channel->first + 1) % channel->slots;
     --channel->count;
     reader->ready = 1;
@@ -167,6 +169,8 @@ static int pair_or_wait(StyxRpcNamedEndpoint *endpoint, unsigned operation)
         StyxRpcNamedEndpoint *reader = write ? peer : endpoint;
         unlink_waiter(channel, peer);
         move_frame(&reader->frame, &writer->frame);
+        diagnostic_transfer(writer, 1, reader->frame.length);
+        diagnostic_transfer(reader, 0, reader->frame.length);
         peer->pending = 0;
         writer->ready = 1;
         reader->ready = 1;
@@ -178,6 +182,10 @@ static int pair_or_wait(StyxRpcNamedEndpoint *endpoint, unsigned operation)
     else
     {
         endpoint->pending = operation;
+        if (registry->diagnostics_enabled)
+        {
+            endpoint->wait_since = diagnostic_now();
+        }
         endpoint->next = NULL;
         if (channel->tail)
         {

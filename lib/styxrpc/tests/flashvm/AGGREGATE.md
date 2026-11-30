@@ -1,6 +1,6 @@
 # Live records and mixed graphs over typed RPC
 
-[Русский](AGGREGATE.ru.md) · [Native groups](../../../../disVM/runtime/STYX-NATIVE-GROUPS.md) · [vfs.refChannel](../../../../flashVM/doc/STYX_RPC_REF_CHANNEL.md)
+[Русский](AGGREGATE.ru.md) · [Native groups](../../../../disVM/runtime/STYX-NATIVE-GROUPS.md) · [Paired byte channel](../../../../flashVM/doc/STYX_RPC_BYTE_CHANNEL.md)
 
 The [Limbo publisher](aggregate_pair.b) declares `Model` with `count: int`, `total: big` and an inline `Profile` ADT holding a `ref Details` and `label: string`. The publisher sends the entire instance and three standalone scalar arrays. It replaces `profile.detail` after publication. The next scalar write follows the replacement, while the projected array still holds its initial storage. It also puts a conflicting publication at a later index and checks that the unsuccessful group removes its earlier export.
 

@@ -25,7 +25,7 @@ capture: fn(table: self ref Table): ref Cell;
 
 ```limbo
 entry := ref cell.items[2]; # Синтаксис хостового Limbo для cell.items[2].capture().
-port.sendval(ref Message.Shared(entry));
+port.send(named->packlegacy(ref Message.Shared(entry)));
 entry.close();
 ```
 

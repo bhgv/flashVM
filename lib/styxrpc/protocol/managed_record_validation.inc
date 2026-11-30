@@ -64,6 +64,10 @@ static int managed_value(const char *shape, const unsigned char *bytes, size_t s
         return value.tag == STYX_MANAGED_ARRAY_TAG && value.size &&
             managed_children(shape + 2, value.payload, value.size, STYX_MANAGED_LIST_ITEMS, depth + 1, keys);
     case 'a':
+        if (shape[2] == 'y' && shape[3] == ']')
+        {
+            return value.tag == STYX_MANAGED_BYTE_ARRAY_TAG;
+        }
         return value.tag == STYX_MANAGED_ARRAY_TAG &&
             managed_children(shape + 2, value.payload, value.size, STYX_MANAGED_LIST_LIMIT, depth + 1, keys);
     case '(':

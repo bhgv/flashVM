@@ -8,8 +8,10 @@ openbuffered: fn(path: string, slots: int): ref Port;
 
 Load `styxnamed.dis` in the paired DisVM namespace and call `init()`.
 Pass a canonical absolute VFS `path` under a writable, traversable
-directory and `slots` from 1 to `Styxnamed->Maxslots` (8). Another
-participant can join that path using the same capacity.
+directory. This method selects the original byte-frame profile.
+Use zero slots for a rendezvous or 1 through `Styxnamed->Maxslots` (8)
+for a FIFO. Another participant can join with the same capacity and
+profile. [Styxnamed.open](open.md) opens the unified record profile.
 
 Success returns an owned `ref Port` backed by a read/write control fid.
 Invalid capacity, a conflicting path or failed I/O raises a Limbo
@@ -20,8 +22,8 @@ and frees their cell pins.
 
 ```limbo
 port := named->openbuffered("/jobs", 2);
-port.sendval(ref Message.Data(codec->text("queued")));
+port.send(named->packlegacy(ref Message.Data(codec->text("queued"))));
 port.close(); # Another enrolled participant can still read the queued message.
 ```
 
-[`Port.sendval`](sendval.md) · [`Port.recvval`](recvval.md) · [Complete FlashVM and Limbo example](../../../lib/styxrpc/tests/flashvm/NAMED_BUFFER.md)
+[`Port.send`](port_send.md) · [`Port.recv`](port_recv.md) · [Complete FlashVM and Limbo example](../../../lib/styxrpc/tests/flashvm/NAMED_BUFFER.md)

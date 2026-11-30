@@ -13,4 +13,4 @@ Read a snapshot of current clients, queued reply bytes and free reply slots from
 
 Hosted Linux64. `StyxRpc::serve`.
 
-[Example](../tests/directory.c) · [Source](../src/serve.c)
+[Example](../tests/directory.c) · [Source](../src/serve_diagnostics.inc)

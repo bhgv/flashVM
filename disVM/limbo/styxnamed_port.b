@@ -16,25 +16,20 @@ control(): ref Sys->FD
 
 
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
-open(path: string): ref Port
-{
-    fd := control();
-    submit(fd, Open, array of byte path);
-    return ref Port(fd);
-}
-
-
-# EN/RU: See styxnamed.m. / См. styxnamed.m.
 openbuffered(path: string, slots: int): ref Port
 {
-    if (slots < 1 || slots > Maxslots) {
+    if (slots < 0 || slots > Maxslots) {
         raise "invalid named channel capacity";
     }
     name := array of byte path;
+    fd := control();
+    if (slots == 0) {
+        submit(fd, Open, name);
+        return ref Port(fd);
+    }
     body := array[1+len name] of byte;
     body[0] = byte slots;
     body[1:] = name;
-    fd := control();
     submit(fd, Openbuffered, body);
     return ref Port(fd);
 }

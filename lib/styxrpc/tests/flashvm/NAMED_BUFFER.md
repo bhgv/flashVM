@@ -10,8 +10,8 @@ enrolled while messages are still needed.
 ## FlashVM and Limbo
 
 1. The [Limbo runner](named-buffer_pair.b) opens two data ports with two
-   slots each. It first checks that `sendval` produces a three-byte
-   text frame. Passing those bytes through `send` and `recvval` restores
+   slots each. It first checks that `packlegacy` produces a three-byte
+   text frame. Passing it through `send`, `recv` and `unpacklegacy` restores
    the typed message. A separate rendezvous port provides checkpoints and orders
    the closes and reads. The runner uploads the compiled SWF.
 2. The [ActionScript entry point](named-buffer_pair.as) queues `ref 2` in
@@ -27,6 +27,11 @@ enrolled while messages are still needed.
    confirms that `items[0]` has the same value. ActionScript reads its
    own original variable and reports `retained|next|changed in Dis`.
 
+5. The default no-profile rendezvous exchanges typed values in both
+   directions. A Limbo loopback forwards the body then the complete
+   frame through ordinary `send` before receiving the same text as a
+   typed value.
+
 ## Standalone C SDK
 
 The [C client](named_buffer_sdk.c) opens two buffered data ports against
@@ -37,6 +42,11 @@ The reader attaches an independent cell fid, closes its port and then
 checks the cell value. The C reader also replaces the value after closing
 the port. The provider closes the name and any unread messages after
 the last participant retires.
+
+The same fixture forwards exact module references in both directions.
+DisVM reads C-owned `big` and `string` exports. The C client mutates an
+exported DisVM Int32 and checks that readonly or replaced exports refuse
+writes or reuse of their obsolete Qid.
 
 Use a hosted StyxRPC build configured with DisVM and the FlashVM player.
 CTest runs both programs with the interpreter and JIT over Unix
@@ -50,4 +60,4 @@ Expected markers are `PASS native named-buffer RPC paired VMs`,
 `PASS C SDK named FIFO lease transfer` and
 `PASS DisVM named FIFO lease transfer`.
 
-[Wire format and ordering](../../reference/named_channel.md#buffered-enrollment) · [Typed byte carrier](../../../../flashVM/doc/STYX_RPC_REF_CHANNEL.md)
+[Wire format and ordering](../../reference/named_channel.md#buffered-enrollment) · [Typed byte carrier](../../../../flashVM/doc/STYX_RPC_BYTE_CHANNEL.md)

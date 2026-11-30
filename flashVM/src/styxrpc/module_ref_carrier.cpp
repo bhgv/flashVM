@@ -5,11 +5,12 @@
 #include "session_module_refs.hpp"
 #include "session_srecord.hpp"
 #include "flashvm/worker.h"
-#include "channel_local.h"
+#include "channel_carrier.h"
 #include "../avm1/handlers/support.hpp"
 #include "../capi/channel_options.h"
 #include "../capi/variable_refs.hpp"
 #include "../core/object_root_scope.hpp"
+#include "../core/runtime.hpp"
 #include "styxrpc/named_cell.h"
 #include <cstdlib>
 #include <cstring>
@@ -31,20 +32,6 @@ FVM_NamedRoute route(FVM_StyxRpcMovies *movies)
 {
     const FVM_NamedRoute result = {movies->binding, NULL, movies->refs};
     return result;
-}
-
-
-/* EN: Borrow only an open typed channel with one array of byte per message.
- * RU: Заимствовать только открытый типизированный канал с массивом byte в сообщении. */
-bool typed_carrier(FVM_Context *context, const FVM_Value &value)
-{
-    const StyxRpcChannelQueue *local = fvm_styxrpc_local_channel_queue(context, &value);
-    if (local)
-    {
-        return !std::strcmp(local->grant.shape, "(a[y])");
-    }
-    const FVM_StyxRemoteChannel *remote = fvm_styxrpc_channel_lookup(context, value.object);
-    return remote && remote->set && !std::strcmp(remote->grant.shape, "(a[y])");
 }
 
 
@@ -153,7 +140,12 @@ FVM_Result unpack_val(FVM_Context *context, FVM_Object *, unsigned argc, const F
     }
     unsigned char bytes[STYXRPC_NAMED_CARRIER_MAX];
     size_t size;
-    FVM_Result status = fvm_styxrpc_bytes(context, args, bytes, sizeof(bytes), &size);
+    const unsigned char *input = bytes;
+    FVM_Result status = FVM_OK;
+    if (!fvm_styxrpc_byte_span(context, args, &input, &size))
+    {
+        status = fvm_styxrpc_bytes(context, args, bytes, sizeof(bytes), &size);
+    }
     if (status != FVM_OK)
     {
         return status;
@@ -161,134 +153,78 @@ FVM_Result unpack_val(FVM_Context *context, FVM_Object *, unsigned argc, const F
     const FVM_NamedRoute binding = route(static_cast<FVM_StyxRpcMovies *>(state));
     if (legacy)
     {
-        return styxrpc_cell_value(bytes, size) ? fvm_named_decode(context, binding, bytes, size, out) :
+        return size <= sizeof(bytes) && styxrpc_cell_value(input, size) ?
+            fvm_named_decode(context, binding, input, size, out) :
             FVM_INVALID_ARGUMENT;
     }
-    return copied_record(bytes, size) ?
-        fvm_record_decode(context, binding, FVM_RECORD_MIXED, true, bytes, size, out) : FVM_INVALID_ARGUMENT;
+    return copied_record(input, size) ?
+        fvm_record_decode(context, binding, FVM_RECORD_MIXED, true, input, size, out) : FVM_INVALID_ARGUMENT;
 }
 
 
-/* EN: Check the required value and optional NOWAIT/COPY bit flags.
- * RU: Проверить обязательное значение и необязательные биты NOWAIT/COPY. */
-int send_flags(unsigned argc, const FVM_Value *args)
+/* EN: Select the paired registry that issues and holds the carrier's leases.
+ * RU: Выбрать реестр пары, выдающий и удерживающий аренды носителя. */
+FVM_NamedRoute carrier_route(FVM_Context *context)
 {
-    if (argc == 1)
-    {
-        return 0;
-    }
-    const int maximum = FVM_CHANNEL_NOWAIT | FVM_CHANNEL_COPY;
-    if (argc != 2 || args[1].type != FVM_VALUE_NUMBER ||
-        !(args[1].number >= 0 && args[1].number <= maximum))
-    {
-        return -1;
-    }
-    const int mode = static_cast<int>(args[1].number);
-    return mode == args[1].number ? mode : -1;
-}
-
-
-/* [GC:] EN: Encode one carrier-compatible value or mixed graph, then send it.
- * The original publication must stay live through use by the other VM.
- * RU: Закодировать допустимое значение или смешанный граф и отправить его.
- * Исходная публикация должна оставаться действующей до завершения обращений. */
-FVM_Result send_legacy(FVM_Context *context, FVM_Object *self, unsigned argc, const FVM_Value *args,
-    FVM_Value *out, void *state)
-{
-    const int flags = send_flags(argc, args);
-    if (!self || self->resource_kind != FVM_RESOURCE_STYXRPC_REF_CHANNEL || flags < 0 ||
-        ((flags & FVM_CHANNEL_COPY) && fvm_is_variable_ref(args)))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    const FVM_NamedRoute binding = route(static_cast<FVM_StyxRpcMovies *>(state));
-    EncodedFrame frame;
-    FVM_Result status = flags & FVM_CHANNEL_COPY ? FVM_NOT_FOUND :
-        fvm_named_encode_structured(context, binding, args, false, &frame.bytes, &frame.size);
-    if (status == FVM_NOT_FOUND)
-    {
-        status = fvm_named_encode(context, binding, args, &frame.bytes, &frame.size);
-    }
-    if (status != FVM_OK)
-    {
-        return status;
-    }
-    if (!styxrpc_named_carrier_value(frame.bytes, frame.size))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    FVM_ExecutionRoots roots(context, 2);
-    FVM_Value *packet = roots.values.begin();
-    status = array_from_frame(context, frame, packet);
-    if (status == FVM_OK)
-    {
-        fvm_value_number(packet + 1, flags & FVM_CHANNEL_NOWAIT);
-        status = fvm_object_call(context, self->resource_result.object, "send", argc, packet, out);
-    }
-    return status;
-}
-
-
-/* [GC:] EN: Decode one portable frame and attach its admitted exact references.
- * Return the carrier's undefined when the optional probe found no value.
- * RU: Разобрать переносимый кадр и присоединить допустимые точные ссылки.
- * При пустой пробе сохранить undefined от канала-носителя. */
-FVM_Result recv_legacy(FVM_Context *context, FVM_Object *self, unsigned argc, const FVM_Value *args,
-    FVM_Value *out, void *state)
-{
-    if (!self || self->resource_kind != FVM_RESOURCE_STYXRPC_REF_CHANNEL || fvm_channel_as_mode(argc, args, 0) < 0)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    FVM_Value packet;
-    FVM_Result status = fvm_object_call(context, self->resource_result.object, "recv", argc, args, &packet);
-    if (status != FVM_OK)
-    {
-        return status;
-    }
-    if (packet.type == FVM_VALUE_UNDEFINED)
-    {
-        *out = packet;
-        return FVM_OK;
-    }
-    FVM_ObjectRootScope keep(context, packet.type == FVM_VALUE_OBJECT ? packet.object : NULL);
-    unsigned char bytes[STYXRPC_NAMED_CARRIER_MAX];
-    size_t size;
-    status = fvm_styxrpc_bytes(context, &packet, bytes, sizeof(bytes), &size);
-    if (status != FVM_OK || !styxrpc_named_carrier_value(bytes, size))
-    {
-        return status == FVM_OK ? FVM_INVALID_ARGUMENT : status;
-    }
-    return fvm_named_decode(context, route(static_cast<FVM_StyxRpcMovies *>(state)), bytes, size, out);
-}
-
-/* EN: Select the paired named registry as issuer of the carrier's leased cells.
- * RU: Выбрать общий реестр пары как владельца аренд байтового носителя. */
-FVM_NamedRoute carrier_route(FVM_StyxRpcMovies *movies)
-{
+    FVM_StyxRpcMovies *movies = context->styxrpc_movies;
     FVM_NamedRoute binding = route(movies);
     binding.client = movies->named ? movies->named : movies->binding->client;
     return binding;
 }
+}
 
 
-/* [GC:] EN: Frame one value, then transfer a broker ticket only when leases
- * are needed. A definitely rejected enqueue retires the unused ticket.
- * RU: Обрамить значение и передать жетон реестра для аренды. Если носитель
- * точно отказал в очереди, освободить непереданный жетон. */
-FVM_Result send_record(FVM_Context *context, FVM_Object *self, unsigned argc, const FVM_Value *args,
-    FVM_Value *out, void *state)
+/* EN/RU: See channel_carrier.h. / См. channel_carrier.h. */
+extern "C" void fvm_styxrpc_carrier_bind(FVM_Context *context, FVM_StyxRpcMovies *movies)
 {
-    const int flags = send_flags(argc, args);
-    if (!self || self->resource_kind != FVM_RESOURCE_STYXRPC_REF_CHANNEL || flags < 0 ||
-        ((flags & FVM_CHANNEL_COPY) && fvm_is_variable_ref(args)))
+    context->styxrpc_movies = movies;
+}
+
+
+/* EN/RU: See channel_carrier.h. / См. channel_carrier.h. */
+extern "C" int fvm_styxrpc_carrier_active(FVM_Context *context, const char *shape)
+{
+    return context->styxrpc_movies && !std::strcmp(shape, "(a[y])");
+}
+
+
+/* [GC:] EN/RU: See channel_carrier.h. / См. channel_carrier.h. */
+extern "C" FVM_Result fvm_styxrpc_byte_value(FVM_Context *context, const void *bytes, size_t size, FVM_Value *out)
+{
+    FVM_SUnified view = FVM_SUnified();
+    view.body = static_cast<const unsigned char *>(bytes);
+    view.body_size = size;
+    return fvm_record_object(context, view, true, out);
+}
+
+
+/* EN/RU: See channel_carrier.h. / См. channel_carrier.h. */
+extern "C" int fvm_styxrpc_byte_span(FVM_Context *context, const FVM_Value *value,
+    const unsigned char **bytes, size_t *size)
+{
+    bool body;
+    const FVM_SUnified *view = fvm_record_view(context, value, &body);
+    if (!view || !body)
+    {
+        return 0;
+    }
+    *bytes = view->body;
+    *size = view->body_size;
+    return 1;
+}
+
+
+/* [GC:] EN/RU: See channel_carrier.h. / См. channel_carrier.h. */
+extern "C" FVM_Result fvm_styxrpc_carrier_pack(FVM_Context *context, const FVM_Value *value, unsigned flags,
+    FVM_StyxCarrier *held, FVM_Value *packet)
+{
+    if ((flags & FVM_CHANNEL_COPY) && fvm_is_variable_ref(value))
     {
         return FVM_INVALID_ARGUMENT;
     }
-    const FVM_NamedRoute binding = carrier_route(static_cast<FVM_StyxRpcMovies *>(state));
+    const FVM_NamedRoute binding = carrier_route(context);
     EncodedFrame frame;
-    FVM_Result status = fvm_record_encode(context, binding, args, (flags & FVM_CHANNEL_COPY) != 0,
-        true, &frame.bytes, &frame.size);
+    FVM_Result status = fvm_record_encode_flags(context, binding, value, flags, true, &frame.bytes, &frame.size);
     if (status != FVM_OK)
     {
         return status;
@@ -298,84 +234,72 @@ FVM_Result send_record(FVM_Context *context, FVM_Object *self, unsigned argc, co
     {
         return FVM_INVALID_ARGUMENT;
     }
-    unsigned char token[STYXRPC_CARRIER_TICKET];
-    EncodedFrame ticket;
-    const EncodedFrame *outgoing = &frame;
-    if (kind == 2)
+    if (kind == 1)
     {
-        FVM_Worker *worker = NULL;
-        fvm_worker_current(context, &worker);
-        if (styxrpc_carrier_reserve_until(binding.client, frame.bytes, frame.size, token,
-            worker ? fvm_styxrpc_worker_stopped : NULL, worker) != STYXRPC_IO_OK)
-        {
-            return FVM_ERROR;
-        }
-        ticket.bytes = static_cast<unsigned char *>(std::malloc(sizeof(token) + FVM_SUNIFIED_OVERHEAD));
-        if (!ticket.bytes || fvm_sunified_write(STYXRPC_SRECORD_TICKET, token, sizeof(token),
-            ticket.bytes, sizeof(token) + FVM_SUNIFIED_OVERHEAD, &ticket.size) != FVM_S_OK)
-        {
-            styxrpc_carrier_drop(binding.client, token);
-            return FVM_OUT_OF_MEMORY;
-        }
-        outgoing = &ticket;
+        return fvm_styxrpc_byte_value(context, frame.bytes, frame.size, packet);
     }
-    FVM_ExecutionRoots roots(context, 2);
-    FVM_Value *packet = roots.values.begin();
-    status = array_from_frame(context, *outgoing, packet);
-    if (status != FVM_OK)
+    FVM_Worker *worker = NULL;
+    fvm_worker_current(context, &worker);
+    if (styxrpc_carrier_reserve_until(binding.client, frame.bytes, frame.size, held->token,
+        worker ? fvm_styxrpc_worker_stopped : NULL, worker) != STYXRPC_IO_OK)
     {
-        if (kind == 2)
-        {
-            styxrpc_carrier_drop(binding.client, token);
-        }
-        return status;
+        return FVM_ERROR;
     }
-    fvm_value_number(packet + 1, flags & FVM_CHANNEL_NOWAIT);
-    status = fvm_object_call(context, self->resource_result.object, "send", argc, packet, out);
-    if (kind == 2 && status == FVM_OK && out->type == FVM_VALUE_BOOLEAN && !out->boolean)
+    held->issuer = binding.client;
+    unsigned char ticket[STYXRPC_CARRIER_TICKET + FVM_SUNIFIED_OVERHEAD];
+    size_t size;
+    if (fvm_sunified_write(STYXRPC_SRECORD_TICKET, held->token, sizeof(held->token),
+        ticket, sizeof(ticket), &size) != FVM_S_OK)
     {
-        styxrpc_carrier_drop(binding.client, token);
+        return FVM_ERROR;
     }
-    return status;
+    return fvm_styxrpc_byte_value(context, ticket, size, packet);
 }
 
 
-/* [GC:] EN: Redeem a transported token while a temporary fid pins the whole
- * graph, then let the decoded objects own their individual leases.
- * RU: Погасить жетон с удержанием графа временным fid, затем передать аренды
- * декодированным объектам. */
-FVM_Result recv_record(FVM_Context *context, FVM_Object *self, unsigned argc, const FVM_Value *args,
-    FVM_Value *out, void *state)
+/* EN/RU: See channel_carrier.h. / См. channel_carrier.h. */
+extern "C" void fvm_styxrpc_carrier_discard(FVM_StyxCarrier *held)
 {
-    if (!self || self->resource_kind != FVM_RESOURCE_STYXRPC_REF_CHANNEL || fvm_channel_as_mode(argc, args, 0) < 0)
+    if (held->issuer)
+    {
+        styxrpc_carrier_drop(held->issuer, held->token);
+        held->issuer = NULL;
+    }
+}
+
+
+/* [GC:] EN/RU: See channel_carrier.h. / См. channel_carrier.h. */
+extern "C" FVM_Result fvm_styxrpc_carrier_unpack(FVM_Context *context, const FVM_Value *packet,
+    unsigned flags, FVM_Value *out)
+{
+    if (packet->type == FVM_VALUE_UNDEFINED || packet->type == FVM_VALUE_NULL)
+    {
+        *out = *packet;
+        return FVM_OK;
+    }
+    FVM_ObjectRootScope keep(context, packet->type == FVM_VALUE_OBJECT ? packet->object : NULL);
+    const unsigned char *bytes;
+    size_t size;
+    unsigned char storage[STYXRPC_NAMED_CARRIER_MAX];
+    FVM_SUnified view;
+    if (!fvm_styxrpc_byte_span(context, packet, &bytes, &size))
+    {
+        if (fvm_styxrpc_bytes(context, packet, storage, sizeof(storage), &size) != FVM_OK)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        bytes = storage;
+    }
+    if (size > STYXRPC_NAMED_CARRIER_MAX || !styxrpc_named_srecord_read(bytes, size, &view))
     {
         return FVM_INVALID_ARGUMENT;
     }
-    FVM_Value packet;
-    FVM_Result status = fvm_object_call(context, self->resource_result.object, "recv", argc, args, &packet);
-    if (status != FVM_OK)
-    {
-        return status;
-    }
-    if (packet.type == FVM_VALUE_UNDEFINED)
-    {
-        *out = packet;
-        return FVM_OK;
-    }
-    FVM_ObjectRootScope keep(context, packet.type == FVM_VALUE_OBJECT ? packet.object : NULL);
-    unsigned char bytes[STYXRPC_NAMED_CARRIER_MAX];
-    size_t size;
-    FVM_SUnified view;
-    status = fvm_styxrpc_bytes(context, &packet, bytes, sizeof(bytes), &size);
-    if (status != FVM_OK || !styxrpc_named_srecord_read(bytes, size, &view))
-    {
-        return status == FVM_OK ? FVM_INVALID_ARGUMENT : status;
-    }
-    const FVM_NamedRoute binding = carrier_route(static_cast<FVM_StyxRpcMovies *>(state));
+    const FVM_NamedRoute binding = carrier_route(context);
+    const FVM_RecordMode mode = fvm_record_projection(flags, FVM_RECORD_MIXED);
     if (view.tag != STYXRPC_SRECORD_TICKET)
     {
         return styxrpc_named_carrier_class(bytes, size) == 1 ?
-            fvm_record_decode(context, binding, FVM_RECORD_MIXED, true, bytes, size, out) : FVM_INVALID_ARGUMENT;
+            fvm_record_decode(context, binding, mode, true, bytes, size, out) : FVM_INVALID_ARGUMENT;
     }
     EncodedFrame claimed;
     StyxRpcVfsFile *lease = NULL;
@@ -387,48 +311,8 @@ FVM_Result recv_record(FVM_Context *context, FVM_Object *self, unsigned argc, co
     {
         return FVM_ERROR;
     }
-    status = fvm_record_decode(context, binding, FVM_RECORD_MIXED, true, claimed.bytes, claimed.size, out);
+    FVM_Result status = fvm_record_decode(context, binding, mode, true, claimed.bytes, claimed.size, out);
     styxrpc_vfs_close(lease, 0);
-    return status;
-}
-
-}
-
-
-/* [GC:] EN/RU: See session_methods.h. / См. session_methods.h. */
-extern "C" FVM_Result fvm_styxrpc_module_ref_carrier(FVM_Context *context, FVM_Object *, unsigned argc,
-    const FVM_Value *args, FVM_Value *out, void *state)
-{
-    FVM_StyxRpcMovies *movies = static_cast<FVM_StyxRpcMovies *>(state);
-    char option[sizeof("legacy")];
-    const bool legacy = argc == 2;
-    if (!movies || !movies->refs || !movies->binding->client || (argc != 1 && !legacy) ||
-        (legacy && (!fvm_styxrpc_name(args + 1, option, sizeof(option)) || std::strcmp(option, "legacy"))) ||
-        args[0].type != FVM_VALUE_OBJECT || !typed_carrier(context, args[0]))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    FVM_Object *object;
-    FVM_Result status = fvm_object_create(context, &object);
-    if (status != FVM_OK)
-    {
-        return status;
-    }
-    FVM_ObjectRootScope root(context, object);
-    object->resource_kind = FVM_RESOURCE_STYXRPC_REF_CHANNEL;
-    object->resource_result = *args;
-    object->resource_result_valid = true;
-    status = fvm_object_define_method_rooted(context, object, "send", legacy ? send_legacy : send_record, state, object);
-    if (status == FVM_OK)
-    {
-        status = fvm_object_define_method_rooted(context, object, "recv", legacy ? recv_legacy : recv_record, state, object);
-    }
-    if (status == FVM_OK)
-    {
-        fvm_value_undefined(out);
-        out->type = FVM_VALUE_OBJECT;
-        out->object = object;
-    }
     return status;
 }
 

@@ -28,7 +28,7 @@ The returned Group owns its publications. Borrow `group.message` to send the sha
 
 ```limbo
 group := fields->publishrecord("/mounted/demo.dis/.var/state", 1, model);
-port.sendval(group.message); # Forward the projection while the original group stays open.
+port.send(named->packlegacy(group.message)); # Forward the projection while the original group stays open.
 ```
 
 [Ordinary record example](../../../lib/styxrpc/tests/flashvm/AGGREGATE.md) · [Nested rows and tagged references](../../../lib/styxrpc/tests/flashvm/NESTED-RECORD.md)

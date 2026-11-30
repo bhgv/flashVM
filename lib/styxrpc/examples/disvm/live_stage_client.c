@@ -22,6 +22,7 @@
 #define CALLER_PID 37U /* Published reverse context of this C program. */
 #define CALL_WAIT 2000U /* Milliseconds to wait for a confirmed RPC reply. */
 #define FRAME 2048U /* Enough room for the deliberately small example records. */
+#define SAMPLE_BYTES 577U /* Sample includes zero and all other octets. */
 
 static const char module[] = "mounted/stage-library.dis"; /* Exported in the Dis server command. */
 static const struct timespec pause_time = {0, 5000000L}; /* Delay between startup polls. */
@@ -93,6 +94,39 @@ static int lists(const StyxRpcManagedTarget *call)
     return fvm_srecord_write(STYXRPC_VALUE_NIL, NULL, 0, argument, sizeof(argument), &size) == FVM_S_OK &&
         styxrpc_managed_invoke(call, argument, size, reply, sizeof(reply), &result) == STYXRPC_CALL_OK &&
         result.result.size == size && !memcmp(result.result.payload, argument, size);
+}
+
+
+/* EN: Verify a compact byte array call at nonempty, empty and nil positions.
+ * RU: Проверить компактный массив байтов для непустого, пустого и nil. */
+static int octets(const StyxRpcManagedTarget *call)
+{
+    if (strcmp(call->schema.arguments, "(a[y])") || strcmp(call->schema.result, "(a[y])"))
+    {
+        return 0;
+    }
+    unsigned char data[SAMPLE_BYTES], argument[FRAME], reply[FRAME];
+    const size_t sizes[] = {sizeof(data), 0, 0};
+    const unsigned long tags[] = {STYXRPC_VALUE_BYTE_ARRAY, STYXRPC_VALUE_BYTE_ARRAY, STYXRPC_VALUE_NIL};
+    for (size_t i = 0; i < sizeof(data); ++i)
+    {
+        data[i] = (unsigned char)i;
+    }
+    for (size_t i = 0; i < sizeof(sizes) / sizeof(*sizes); ++i)
+    {
+        StyxRpcManagedReply result;
+        FVM_SRecord bytes;
+        size_t size, used;
+        if (fvm_srecord_write(tags[i], data, sizes[i], argument, sizeof(argument), &size) != FVM_S_OK ||
+            styxrpc_managed_invoke(call, argument, size, reply, sizeof(reply), &result) != STYXRPC_CALL_OK ||
+            fvm_srecord_read(result.result.payload, result.result.size, FRAME, &bytes, &used) != FVM_S_OK ||
+            used != result.result.size || bytes.tag != tags[i] || bytes.size != sizes[i] ||
+            (bytes.size && (bytes.payload[0] != 255 || memcmp(bytes.payload + 1, data + 1, bytes.size - 1))))
+        {
+            return 0;
+        }
+    }
+    return 1;
 }
 
 
@@ -171,6 +205,11 @@ static int methods(StyxClient *client)
     if (!target(client, &exports, "words", &call) || !lists(&call))
     {
         fputs("Typed list call failed\n", stderr);
+        return 0;
+    }
+    if (!target(client, &exports, "octets", &call) || !octets(&call))
+    {
+        fputs("Compact byte array call failed\n", stderr);
         return 0;
     }
     if (!target(client, &exports, "update", &call) || !table_and_channel(&call))

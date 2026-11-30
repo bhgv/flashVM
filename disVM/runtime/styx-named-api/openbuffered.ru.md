@@ -8,8 +8,10 @@ openbuffered: fn(path: string, slots: int): ref Port;
 
 Загрузите `styxnamed.dis` в пространстве имён парной DisVM и вызовите
 `init()`. Передайте канонический абсолютный `path` в каталоге с правом
-записи и прохода и число слотов от 1 до `Styxnamed->Maxslots` (8).
-Второй участник указывает тот же путь и ту же ёмкость.
+записи и прохода. Вызов выбирает прежний байтовый профиль. Ноль слотов
+означает встречу, от 1 до `Styxnamed->Maxslots` (8) — FIFO. Второй
+участник указывает тот же путь, профиль и ёмкость. Единый профиль
+открывает [Styxnamed.open](open.ru.md).
 
 При успехе возвращается собственный `ref Port` с управляющим fid на
 чтение и запись. Неверная ёмкость, конфликт пути или сбой I/O
@@ -20,8 +22,8 @@ openbuffered: fn(path: string, slots: int): ref Port;
 
 ```limbo
 port := named->openbuffered("/jobs", 2);
-port.sendval(ref Message.Data(codec->text("queued")));
+port.send(named->packlegacy(ref Message.Data(codec->text("queued"))));
 port.close(); # Другой открытый порт может прочитать кадр из очереди.
 ```
 
-[`Port.sendval`](sendval.ru.md) · [`Port.recvval`](recvval.ru.md) · [Полный пример FlashVM и Limbo](../../../lib/styxrpc/tests/flashvm/NAMED_BUFFER.ru.md)
+[`Port.send`](port_send.ru.md) · [`Port.recv`](port_recv.ru.md) · [Полный пример FlashVM и Limbo](../../../lib/styxrpc/tests/flashvm/NAMED_BUFFER.ru.md)

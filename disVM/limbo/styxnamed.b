@@ -412,20 +412,6 @@ packlegacy(message: ref Message): array of byte
 }
 
 
-# EN/RU: See styxnamed.m. / См. styxnamed.m.
-Port.recvval(port: self ref Port): ref Message
-{
-    return unpacklegacy(port.recv());
-}
-
-
-# EN/RU: See styxnamed.m. / См. styxnamed.m.
-Port.sendval(port: self ref Port, message: ref Message)
-{
-    port.send(packlegacy(message));
-}
-
-
 include "styxnamed_cell_val.b";
 include "styxnamed_cell_path.b";
 include "styxnamed_path_wire.b";

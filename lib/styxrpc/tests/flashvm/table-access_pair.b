@@ -36,9 +36,9 @@ init()
     sys = load Sys Sys->PATH;
     named = load Styxnamed Styxnamed->PATH;
     named->init();
-    port := named->open("/table-access-rpc");
+    port := named->openbuffered("/table-access-rpc", 0);
     start("table-access.swf");
-    pick request := port.recvval() {
+    pick request := named->unpacklegacy(port.recv()) {
     Data =>
         cell := named->shareval(request.val);
         view := cell.view();
@@ -49,7 +49,7 @@ init()
         }
         view.alias[2] = 12;
         view.sealed.child[0] = 23;
-        port.sendval(ref Message.Data(view.val()));
+        port.send(named->packlegacy(ref Message.Data(view.val())));
         view.close();
         cell.close();
     * =>
@@ -74,7 +74,7 @@ init()
     if (!refuses(native.extra)) {
         raise "local Table shape remained writable";
     }
-    port.sendval(ref Message.Data(native.val()));
+    port.send(named->packlegacy(ref Message.Data(native.val())));
     native.close();
     proof := port.recv();
     if (len proof < 2 || proof[0] != byte Styxnamed->Text ||

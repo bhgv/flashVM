@@ -7,7 +7,7 @@
 // RU: Принять, изменить и вернуть значения и живые ссылки в одной сессии.
 function onEnterFrame() {
     if (!done) {
-        var port = vfs.chan("/typed");
+        var port = vfs.chan("/typed", 0, "legacy");
         var number = port.recv();
         var doubled = port.send(number * 2);
         var text = port.recv();

@@ -77,7 +77,7 @@ compound(port: ref Port)
     bindings[3] = ref Attachment.Modref(array[] of {
         ref Tablekey(text, "items", big 0), ref Tablekey(number, nil, big 2)
     }, item.reference);
-    port.sendval(ref Message.Structure(nativegraph(), bindings));
+    port.send(named->packlegacy(ref Message.Structure(nativegraph(), bindings)));
     expect(port, "fresh,9223372036854775807,7,31,fixed,12");
 
     owner.title = "from Limbo";
@@ -94,7 +94,7 @@ compound(port: ref Port)
         raise "typed references did not update the original locations";
     }
 
-    pick returned := port.recvval() {
+    pick returned := named->unpacklegacy(port.recv()) {
     Structure =>
         if (len returned.attachments != len bindings) {
             raise "forwarded structure lost exact native leases";
@@ -142,7 +142,7 @@ nestedandarray(port: ref Port)
 {
     DataGraph, Node: import v;
     Attachment, Cell, Table: import named;
-    pick message := port.recvval() {
+    pick message := named->unpacklegacy(port.recv()) {
     Structure =>
         if (len message.attachments != 1) {
             raise "nested AS message must contain one live slot";
@@ -150,7 +150,7 @@ nestedandarray(port: ref Port)
         pick slot := message.attachments[0] {
         Shared =>
             slot.cell.setval(ref Value.Numeric(real 47));
-            port.sendval(message); # Reconstruct the same alias and self cycle in AS.
+            port.send(named->packlegacy(message)); # Reconstruct the same alias and self cycle in AS.
             slot.cell.close();
         * =>
             raise "expected a shared slot";
@@ -167,7 +167,7 @@ nestedandarray(port: ref Port)
     }, nil);
     graph := v->build(ref DataGraph(ref Value.Link(0), array[] of {arraynode}));
     live := named->shareval(graph);
-    port.sendval(ref Message.Shared(live));
+    port.send(named->packlegacy(ref Message.Shared(live)));
     expect(port, "1,2,3|4|7|2,3|2|1,8");
     view := live.view();
     expect(port, "true,false,2,undefined:8");

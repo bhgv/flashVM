@@ -92,6 +92,14 @@ foreach(mode IN ITEMS interpreter jit)
                 --source "${STYXRPC_DISVM_SOURCE}" --driver "$<TARGET_FILE:styxrpc-named-buffer-sdk>"
                 ${mode_args} ${transport_args})
         set_tests_properties("${test_name}" PROPERTIES TIMEOUT 45)
+        if(STYXRPC_FLASHVM_TOOLS)
+            set(test_name "styxrpc-diagnostics-${mode}-${transport}")
+            add_test(NAME "${test_name}"
+                COMMAND "${disvm_command}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/flashvm/diagnostics_pair.py"
+                    ${disvm_common} --source "${STYXRPC_DISVM_SOURCE}" --driver "$<TARGET_FILE:styxrpc-named-buffer-sdk>"
+                    --player "${STYXRPC_FLASHVM_PLAYER}" ${tool_args} ${mode_args} ${transport_args})
+            set_tests_properties("${test_name}" PROPERTIES TIMEOUT 85)
+        endif()
         set(test_name "styxrpc-disvm-reenter-sdk-${mode}-${transport}")
         add_test(NAME "${test_name}"
             COMMAND "${disvm_command}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/flashvm/live_stage_sdk.py" ${disvm_common}

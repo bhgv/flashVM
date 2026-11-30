@@ -11,6 +11,7 @@
 #include "module_slot_internal.h"
 #include "nodes_internal.h"
 #include "variable_ref_internal.h"
+#include "styxrpc/diagnostics.h"
 #include "styxrpc/exchange.h"
 #include "styxrpc/program.h"
 #include "styxrpc/vfs_client.h"
@@ -43,6 +44,8 @@ struct StyxRpcServer
     struct TreeIo *pending_io;      /* Owner list of deferred byte operations. */
     size_t io_count;                 /* Bounded number of active and retiring callbacks. */
     int started;                    /* Legacy message enable is only allowed before dispatch. */
+    int diagnostics_enabled;        /* Set at bootstrap by the server owner. */
+    StyxRpcServerDiagnostics diagnostics; /* Owner-only accumulated native timings. */
     int program_only;                /* Restrict routes during a synchronous reverse wait. */
     int owner_wait;                  /* Include staged callback files in that restricted turn. */
     unsigned owner_depth;            /* Active owner-file callbacks on this native thread. */
@@ -367,6 +370,8 @@ StyxRpcServer *styxrpc_program_server_create(RemotePhy *phy, StyxRpcPrograms *pr
 
 
 #include "serve_messages.inc"
+#include "diagnostic_timing.inc"
+#include "serve_diagnostics.inc"
 
 
 /* EN/RU: See serve.h. / См. serve.h. */
@@ -387,14 +392,26 @@ int styxrpc_server_step_for(StyxRpcServer *server, int timeout_ms)
     {
         timeout_ms = 0;
     }
+    StyxRpcServerDiagnostics *profile = server->diagnostics_enabled ? &server->diagnostics : NULL;
+    uint64_t started = profile ? diagnostic_now() : 0;
     int ready = !styxphywait(&server->wire, timeout_ms);
+    if (profile)
+    {
+        diagnostic_add(&profile->turns, 1);
+        diagnostic_finish(&profile->waiting, started);
+    }
     if (ready)
     {
         if (server->programs)
         {
             pthread_mutex_lock(&server->program_lock);
         }
+        started = profile ? diagnostic_now() : 0;
         ready = !styxprocess(&server->wire);
+        if (profile)
+        {
+            diagnostic_finish(&profile->dispatch, started);
+        }
         if (server->programs)
         {
             pthread_mutex_unlock(&server->program_lock);
@@ -403,10 +420,15 @@ int styxrpc_server_step_for(StyxRpcServer *server, int timeout_ms)
     active = previous;
     if (ready)
     {
+        started = profile ? diagnostic_now() : 0;
         run_owner_io(server);
         active = server;
         finish_io(server, 0);
         active = previous;
+        if (profile)
+        {
+            diagnostic_finish(&profile->owner_io, started);
+        }
     }
     return ready;
 }
@@ -442,22 +464,4 @@ void styxrpc_server_destroy(StyxRpcServer *server)
         }
         free(server);
     }
-}
-
-
-/* EN/RU: See serve.h. / См. serve.h. */
-int styxrpc_server_state(StyxRpcServer *server, StyxRpcServerState *state)
-{
-    if (!server || !state)
-    {
-        return 0;
-    }
-    size_t count = 0;
-    for (const Client *client = server->wire.clients; client; client = client->next)
-    {
-        ++count;
-    }
-    *state = (StyxRpcServerState){.clients = count, .reply_bytes = styxphypending(&server->wire),
-        .free_slots = styxphyspace(&server->wire)};
-    return 1;
 }

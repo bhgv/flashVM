@@ -3,12 +3,14 @@
  * RU: Позиционные чтение, запись и stat смонтированной VFS Styx из AS.
  */
 #include "session_methods.h"
+#include "channel_carrier.h"
 #include "wire_wait.h"
 #include "flashvm/execution.h"
 #include "styxrpc/vfs_client.h"
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #define FVM_STYXRPC_EXACT_OFFSET UINT64_C(9007199254740991) /* Largest uniformly exact AS integer. */
 #define FVM_STYXRPC_INDEX_BYTES 11U /* Decimal uint32 index including terminating zero. */
@@ -63,13 +65,19 @@ static FVM_Result read_file(FVM_Context *context, FVM_Object *self, unsigned arg
 }
 
 
-/* EN: Read length once and validate its exact byte extent before copying.
- * RU: Один раз прочитать длину и проверить точный размер в байтах. */
-static FVM_Result byte_extent(FVM_Context *context, const FVM_Value *value, size_t capacity, size_t *size)
+/* EN: Borrow contiguous data or validate the dense Array's length once.
+ * RU: Заимствовать непрерывные данные или один раз проверить длину Array. */
+static FVM_Result byte_extent(FVM_Context *context, const FVM_Value *value, size_t capacity,
+    const unsigned char **span, size_t *size)
 {
     FVM_Value property;
     uint64_t count;
     FVM_Result result;
+    if (fvm_styxrpc_byte_span(context, value, span, size))
+    {
+        return *size <= capacity ? FVM_OK : FVM_INVALID_ARGUMENT;
+    }
+    *span = NULL;
     if (value->type != FVM_VALUE_OBJECT || !value->object)
     {
         return FVM_INVALID_ARGUMENT;
@@ -88,11 +96,20 @@ static FVM_Result byte_extent(FVM_Context *context, const FVM_Value *value, size
 }
 
 
-/* EN: Copy count exact own indexed bytes in order. Stop at the first invalid slot.
- * RU: Скопировать count точных собственных байтов по порядку до первого неверного слота. */
-static FVM_Result copy_bytes(FVM_Context *context, FVM_Object *object, unsigned char *bytes, size_t count)
+/* EN: Copy the borrowed byte span or validate each own Array index before copying.
+ * RU: Скопировать заимствованный буфер или проверить каждый собственный индекс Array. */
+static FVM_Result copy_bytes(FVM_Context *context, FVM_Object *object, const unsigned char *span,
+    unsigned char *bytes, size_t count)
 {
     unsigned i;
+    if (span)
+    {
+        if (count)
+        {
+            memcpy(bytes, span, count);
+        }
+        return FVM_OK;
+    }
     for (i = 0; i < count; ++i)
     {
         char name[FVM_STYXRPC_INDEX_BYTES];
@@ -126,10 +143,11 @@ FVM_Result fvm_styxrpc_bytes(FVM_Context *context, const FVM_Value *value, unsig
     size_t capacity, size_t *size)
 {
     size_t count;
-    FVM_Result status = byte_extent(context, value, capacity, &count);
+    const unsigned char *span;
+    FVM_Result status = byte_extent(context, value, capacity, &span, &count);
     if (status == FVM_OK)
     {
-        status = copy_bytes(context, value->object, bytes, count);
+        status = copy_bytes(context, value->object, span, bytes, count);
     }
     if (status == FVM_OK)
     {
@@ -144,8 +162,9 @@ FVM_Result fvm_styxrpc_alloc_bytes(FVM_Context *context, const FVM_Value *value,
     size_t limit, unsigned char **bytes, size_t *size)
 {
     size_t count;
+    const unsigned char *span;
     unsigned char *snapshot;
-    FVM_Result status = byte_extent(context, value, limit, &count);
+    FVM_Result status = byte_extent(context, value, limit, &span, &count);
     if (status != FVM_OK)
     {
         return status;
@@ -155,7 +174,7 @@ FVM_Result fvm_styxrpc_alloc_bytes(FVM_Context *context, const FVM_Value *value,
     {
         return FVM_OUT_OF_MEMORY;
     }
-    status = copy_bytes(context, value->object, snapshot, count);
+    status = copy_bytes(context, value->object, span, snapshot, count);
     if (status != FVM_OK)
     {
         free(snapshot);

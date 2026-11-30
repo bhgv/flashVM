@@ -24,26 +24,33 @@
 #include <climits>
 #include <cstring>
 
-/* EN: Read the optional Number after required borrowed operands. Return 0 for
- * the port default, FVM_CHANNEL_NOWAIT for a probe, or -1 for invalid arguments.
- * RU: Прочитать необязательный Number после обязательных заимствованных
- * аргументов. Вернуть 0 для режима порта, FVM_CHANNEL_NOWAIT для пробы
- * или -1 при неверных аргументах. */
-extern "C" int fvm_channel_as_mode(unsigned argc, const FVM_Value *args, unsigned required)
+
+/* EN/RU: See channel_options.h. / См. channel_options.h. */
+extern "C" int fvm_channel_as_flags(unsigned argc, const FVM_Value *args, unsigned required, unsigned allowed)
 {
     if (argc == required)
     {
         return 0;
     }
-    if (argc != required + 1 || args[required].type != FVM_VALUE_NUMBER)
+    if (argc != required + 1 || args[required].type != FVM_VALUE_NUMBER ||
+        !(args[required].number >= 0 && args[required].number <= allowed))
     {
         return -1;
     }
-    if (args[required].number == FVM_CHANNEL_NOWAIT)
+    const unsigned flags = static_cast<unsigned>(args[required].number);
+    if (flags != args[required].number || (flags & ~allowed) ||
+        (flags & FVM_CHANNEL_RECORD_MASK) == FVM_CHANNEL_RECORD_MASK)
     {
-        return FVM_CHANNEL_NOWAIT;
+        return -1;
     }
-    return args[required].number == 0 ? 0 : -1;
+    return static_cast<int>(flags);
+}
+
+
+/* EN/RU: See channel_options.h. / См. channel_options.h. */
+extern "C" int fvm_channel_as_mode(unsigned argc, const FVM_Value *args, unsigned required)
+{
+    return fvm_channel_as_flags(argc, args, required, FVM_CHANNEL_NOWAIT);
 }
 
 
@@ -1470,6 +1477,10 @@ extern "C" FVM_Result fvm_extensions_install(FVM_Context *c)
         objects[2]->properties["NOWAIT"] = v;
         fvm_value_number(&v, FVM_CHANNEL_COPY);
         objects[2]->properties["COPY"] = v;
+        fvm_value_number(&v, FVM_CHANNEL_SRECORD);
+        objects[2]->properties["SRECORD"] = v;
+        fvm_value_number(&v, FVM_CHANNEL_SRECORD_DATA);
+        objects[2]->properties["SRECORD_DATA"] = v;
         /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
         method(objects[3], "attach", meta_attach, 0);
         /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */

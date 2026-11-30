@@ -65,20 +65,13 @@ Styxnamed: module
         # RU: Дождаться слота буфера или принятия непустого кадра читателем.
         send: fn(port: self ref Port, frame: array of byte);
 
-        # EN: Wait for a typed value or attach a received cell before returning.
-        # RU: Дождаться значения или привязать принятую ячейку перед возвратом.
-        recvval: fn(port: self ref Port): ref Message;
-
-        # EN: Send a typed value or an existing cell to this port, waiting for acceptance.
-        # RU: Отправить значение или существующую ячейку в порт и дождаться подтверждения.
-        sendval: fn(port: self ref Port, message: ref Message);
-
         # EN: Drop this participant. Repeated close is harmless.
         # RU: Освободить участника. Повторное закрытие безопасно.
         close: fn(port: self ref Port);
     };
 
-    MixedRecords, RawRecords, ByteRecords: con iota; # Local receive modes.
+    DefaultRecords: con -1; # Use the port's default receive view.
+    MixedRecords, RawRecords, ByteRecords: con iota; # Typed, complete-frame and body views.
     ByteData: con 12; # Opaque record tag.
     RecordVector: con 14; # Complete field records in wire order.
     RecordStructure: con 15; # Complete graph, paths and live references.
@@ -146,8 +139,17 @@ Styxnamed: module
     {
         port: ref Port; # Owned channel enrollment.
         mode: int; # Local receive mode with a private negotiated profile flag.
+
+        # EN: Send one typed value, prepared body or complete checked frame.
+        # RU: Отправить типизированное значение, подготовленное тело или полный проверенный кадр.
         send: fn(port: self ref RecordPort, message: ref RecordMessage);
-        recv: fn(port: self ref RecordPort): ref RecordMessage;
+
+        # EN: Wait for a frame and select its typed, complete or body view. The hosted
+        # compiler fills DefaultRecords when mode is omitted.
+        # RU: Дождаться кадра и выбрать значение, полный кадр или его тело. При
+        # вызове без mode компилятор подставляет DefaultRecords.
+        recv: fn(port: self ref RecordPort, mode: int): ref RecordMessage;
+
         close: fn(port: self ref RecordPort);
     };
 
@@ -367,11 +369,11 @@ Styxnamed: module
     # RU: Загрузить Sys и инициализировать типизированный кодек, если он доступен.
     init: fn();
 
-    # EN: Open or create at a canonical absolute path on the current paired namespace.
-    # RU: Открыть или создать канал по абсолютному пути текущего парного пространства.
-    open: fn(path: string): ref Port;
+    # EN: Join a typed S-record rendezvous at a canonical absolute path.
+    # RU: Открыть типизированный канал встречи S-записей по абсолютному пути.
+    open: fn(path: string): ref RecordPort;
 
-    # EN: Join a named FIFO with slots from 1 to Maxslots. Other participants use the same capacity.
-    # RU: Открыть именованный FIFO с 1..Maxslots слотами. Участники указывают одну ёмкость.
+    # EN: Join the original wire profile with zero slots for a rendezvous or up to Maxslots.
+    # RU: Открыть прежний кадровый профиль с нулём слотов для встречи или до Maxslots слотов.
     openbuffered: fn(path: string, slots: int): ref Port;
 };

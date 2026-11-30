@@ -26,6 +26,15 @@ typedef enum StyxRpcExchangeKind
 } StyxRpcExchangeKind;
 
 
+/* EN: Select the representation returned by the exchange receive operation.
+ * RU: Выбрать представление результата приёма из очереди обмена. */
+typedef enum StyxRpcExchangeView
+{
+    STYXRPC_EXCHANGE_TYPED, /* Decode known scalar kinds into their native SDK payload. */
+    STYXRPC_EXCHANGE_WIRE   /* Return a complete unified S-record with kind RECORD. */
+} StyxRpcExchangeView;
+
+
 /* EN: Create a disconnected mailbox. Release after the attached port/server is closed.
  * RU: Создать отключённую очередь. Освободить после закрытия порта или сервера. */
 StyxRpcExchange *styxrpc_exchange_create(void);
@@ -60,12 +69,14 @@ StyxRpcStatus styxrpc_exchange_send(StyxRpcExchange *exchange, StyxRpcExchangeKi
 int styxrpc_exchange_pending(const StyxRpcExchange *exchange);
 
 
-/* EN: Pop one record into capacity bytes, returning OK or MORE when empty.
+/* EN: Pop one record into capacity bytes using view. For WIRE, preserve the
+ * original frame or construct it for a legacy scalar. MORE means empty.
  * INVALID leaves the queue unchanged if arguments or capacity are invalid.
- * RU: Извлечь запись в буфер capacity байт, OK либо MORE для пустой очереди.
+ * RU: Извлечь запись в буфер capacity байт в представлении view. WIRE сохраняет
+ * исходный кадр или строит его для прежнего скаляра. MORE означает пустую очередь.
  * INVALID сохраняет очередь при ошибке параметров или ёмкости. */
-StyxRpcStatus styxrpc_exchange_recv(StyxRpcExchange *exchange, StyxRpcExchangeKind *kind,
-    void *bytes, size_t capacity, size_t *size);
+StyxRpcStatus styxrpc_exchange_recv(StyxRpcExchange *exchange, StyxRpcExchangeView view,
+    StyxRpcExchangeKind *kind, void *bytes, size_t capacity, size_t *size);
 
 #ifdef __cplusplus
 }

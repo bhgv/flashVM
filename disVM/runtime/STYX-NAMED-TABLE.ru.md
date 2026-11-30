@@ -46,8 +46,8 @@ cell.close();             # Закрыть общую аренду cell и entry
 # Cell, Table и Message импортированы из загруженного модуля Styxnamed.
 numeric := ref cell.items[2];           # Захватить числовой индекс 2.
 textual := cell.items["2"].capture();   # Захватить строковый ключ "2".
-port.sendval(ref Message.Shared(numeric));
-port.sendval(ref Message.Shared(textual));
+port.send(named->packlegacy(ref Message.Shared(numeric)));
+port.send(named->packlegacy(ref Message.Shared(textual)));
 numeric.close();
 textual.close();
 ```
@@ -101,7 +101,7 @@ textual.close();
 а [AS пишет по ссылкам и пересылает их обратно](../../lib/styxrpc/tests/flashvm/named_typed_paths.as).
 
 Тест собирает вложенный граф через [Styxvalue.Node и DataGraph](../module/styxvalue.m#L43).
-Вызовы [Styxnamed.Port.sendval и recvval](../module/styxnamed.m#L40)
+Вызовы [Styxnamed.Port.send и recv](../module/styxnamed.m)
 с [Message.Mixed и Field.Shared](../module/styxnamed.m#L14) передают обе ссылки
 одним пакетом. FlashVM меняет числовую и строковую записи и пересылает обе
 ссылки. Limbo проверяет пути, копию Array и замену корневой привязки в AS.

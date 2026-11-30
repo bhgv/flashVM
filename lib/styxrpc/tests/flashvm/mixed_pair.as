@@ -29,12 +29,26 @@ function onEnterFrame() {
     if (!pending) {
         var ready = vfs.ready();
         if (ready) {
-            current = vfs.recv();
+            if (!fullChecked) {
+                currentView = channel.SRECORD;
+                var exact = vfs.recv(currentView);
+                current = exact.bytes();
+                fullChecked = true;
+            } else {
+                if (!bodyChecked) {
+                    currentView = channel.SRECORD_DATA;
+                    current = vfs.recv(currentView);
+                    bodyChecked = true;
+                } else {
+                    currentView = 0;
+                    current = vfs.recv();
+                }
+            }
             pending = true;
         }
     }
     if (pending) {
-        var sent = vfs.send(current);
+        var sent = vfs.send(current, currentView);
         if (sent) {
             pending = false;
         }

@@ -152,6 +152,8 @@ Int32 через образ модуля Dis. См. [publishObject](STYX_RPC_PUB
 Хост передаёт `fvm_styxrpc_playback_slot(playback)` как контекст
 `styxrpc_module_slot_tree`.
 
+[Диагностика StyxRPC](../../lib/styxrpc/DIAGNOSTICS.ru.md) описывает снимок владельца и замеры транспорта.
+
 ## Нативная проверка
 
 При настройке тестов SDK укажите исходники и сборку DisVM, а также `-DSTYXRPC_FLASHVM_PLAYER=/path/to/flashvm_styx_player`. Тесты запускают штатные двоичные файлы, проверяют тактовый цикл, паузу, вложенные SWF, поздние привязки VFS, вызовы методов объекта фильма и отзыв старых fid.

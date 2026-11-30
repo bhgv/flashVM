@@ -2,7 +2,8 @@
 
 [Русский](STYX_RPC_NAMED_CHANNEL.ru.md) · [Default session](STYX_RPC_DEFAULT.md) · [FlashVM implementation](../src/styxrpc/session_named_channel.cpp) · [Wire protocol and Limbo](../../lib/styxrpc/reference/named_channel.md)
 
-A third argument opens a [unified S-record port](UNIBUS_SRECORD.md#opening-a-port).
+The default is the [unified S-record profile](UNIBUS_SRECORD.md#opening-a-port) with nested records.
+Set the third argument to `"legacy"` when the peer uses the legacy named wire format.
 
 `vfs.chan(path [, slots])` opens a named channel on the paired session. `os.chan(path [, slots])`
 uses the same session. An absolute path starts at the session root. A relative path starts at
@@ -23,7 +24,7 @@ forward player, including its name reservations and cell leases.
 
 | Method | Effect |
 | --- | --- |
-| [`recv()`](STYX_RPC_NAMED_RECV.md) | Takes the oldest queued message or waits for a writer. |
+| [`recv([flags])`](STYX_RPC_NAMED_RECV.md) | Takes the oldest queued message or waits for a writer. |
 | [`send(val [, flags])`](STYX_RPC_NAMED_SEND.md) | Waits for a free buffer slot or a matching reader. |
 | [`delete()`](STYX_RPC_NAMED_DELETE.md) | Releases this participant. |
 

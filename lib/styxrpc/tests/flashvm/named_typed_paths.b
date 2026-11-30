@@ -26,12 +26,12 @@ typedpathexchange(port: ref Port)
     entries := array[2] of ref Field;
     entries[0] = ref Field.Shared(numeric);
     entries[1] = ref Field.Shared(name);
-    port.sendval(ref Message.Mixed(entries));
+    port.send(named->packlegacy(ref Message.Mixed(entries)));
 
     if (!equal(port.recv(), v->encode(v->text("7,named")))) {
         raise "FlashVM merged two key domains on a read";
     }
-    forwarded := port.recvval();
+    forwarded := named->unpacklegacy(port.recv());
     pick pair := forwarded {
     Mixed =>
         if (len pair.items != 2) {

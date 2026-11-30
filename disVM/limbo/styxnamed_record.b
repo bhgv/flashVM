@@ -205,6 +205,13 @@ openrecordprofile(path: string, slots, mode, profile: int): ref RecordPort
 
 
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
+open(path: string): ref RecordPort
+{
+    return openrecordprofile(path, 0, MixedRecords, Nestedslots);
+}
+
+
+# EN/RU: See styxnamed.m. / См. styxnamed.m.
 openrecord(path: string, slots, mode: int): ref RecordPort
 {
     return openrecordprofile(path, slots, mode, 0);
@@ -226,11 +233,18 @@ RecordPort.send(port: self ref RecordPort, message: ref RecordMessage)
 }
 
 
-# EN: Read exactly one validated record and project it onto the channel's local mode.
-# RU: Прочитать одну проверенную запись и представить согласно режиму канала.
-RecordPort.recv(port: self ref RecordPort): ref RecordMessage
+# EN: Validate mode before consuming one complete record and projecting its view.
+# RU: Проверить mode до чтения одной полной записи и выбора её представления.
+RecordPort.recv(port: self ref RecordPort, mode: int): ref RecordMessage
 {
-    return projectrecord(srecord(port.port.recv()), port.mode, 1);
+    profile := port.mode;
+    if (mode != DefaultRecords) {
+        if (mode < MixedRecords || mode > ByteRecords) {
+            raise "invalid S-record receive mode";
+        }
+        profile = (profile & Nestedslots) | mode;
+    }
+    return projectrecord(srecord(port.port.recv()), profile, 1);
 }
 
 
@@ -242,11 +256,8 @@ projectrecord(record: ref SRecord, profile, standard: int): ref RecordMessage
     if (mode == RawRecords) {
         return ref RecordMessage.Framed(record);
     }
-    if (record.tagId == big ByteData) {
+    if (mode == ByteRecords || record.tagId == big ByteData) {
         return ref RecordMessage.Bytes(record.data());
-    }
-    if (mode == ByteRecords) {
-        raise "S-record tag does not match byte channel";
     }
     if (standard) {
         value := standardrecord(record);

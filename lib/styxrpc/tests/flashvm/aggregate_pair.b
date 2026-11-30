@@ -150,17 +150,17 @@ init()
     replacement := array[] of {big 7, big 8};
     owner.profile.detail = ref Details(23, replacement, nil);
     start("aggregate.swf");
-    port := named->open("/aggregate-rpc");
-    port.sendval(record.message);
-    port.sendval(strings.message);
-    port.sendval(ints.message);
-    port.sendval(bigs.message);
+    port := named->openbuffered("/aggregate-rpc", 0);
+    port.send(named->packlegacy(record.message));
+    port.send(named->packlegacy(strings.message));
+    port.send(named->packlegacy(ints.message));
+    port.send(named->packlegacy(bigs.message));
     proof := port.recv();
     if (len proof < 2 || int proof[0] != Styxnamed->Text) {
         raise "missing aggregate proof";
     }
     expected := "updated,29,9007199254740993,edited,native,91,17,-9223372036854775808,1,23,77,0" +
-        "/shared/9007199254740993/native/native carrier/native carrier/closed Limbo issuer" +
+        "/shared/9007199254740993/native/native carrier/native carrier/closed Limbo issuer/12/255" +
         "/Title/Count/13/local/19/intonation/request";
     if (string proof[1:] != expected ||
         selected != 1 || owner.count != 29 || owner.total != big 9007199254740993 ||
@@ -192,7 +192,7 @@ init()
         raise "native row aliases do not select the same leaf";
     }
     view.close();
-    port.sendval(grid.message);
+    port.send(named->packlegacy(grid.message));
     board := port.recv();
     if (len board < 2 || int board[0] != Styxnamed->Text || string board[1:] != "4,32,61,112,71,named,18,null" ||
         entry.offset != 61 || entry.values[0] != big 112 || another.offset != 18) {

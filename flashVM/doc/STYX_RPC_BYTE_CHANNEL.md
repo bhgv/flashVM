@@ -1,0 +1,26 @@
+# Paired RPC byte channel
+
+[Русский](STYX_RPC_BYTE_CHANNEL.ru.md) · [Implementation](../src/styxrpc/module_ref_carrier.cpp)
+
+Create a channel with `vfs.localChannel("a[y]", slots)` or get one from
+a native RPC call. The Limbo signature is `chan of array of byte`.
+In FlashVM call the channel's own `send` and `recv` methods.
+
+```actionscript
+var request = vfs.localChannel("a[y]", 1);
+request.send([ref model.total], channel.NOWAIT);
+var reply = proxy.relay(request);
+var value = reply.recv();
+```
+
+Each wire element holds one [S-record](UNIBUS_SRECORD.md) of up to
+8192 bytes. The default receive restores the type. The registry retains
+live cells until the receiver opens its leases. The channel handles
+copied values, cyclic graphs, exact exports and named cells.
+
+The Limbo native RPC implementation uses channel operators on a
+complete byte array. Use [Styxnamed.unpack](../../disVM/runtime/styx-named-api/unpack.md)
+and [Styxnamed.pack](../../disVM/runtime/styx-named-api/pack.md) at this
+boundary. The application-level mixed Limbo port decodes in `recv`.
+
+[send](STYX_RPC_BYTE_CHANNEL_SEND.md) · [recv](STYX_RPC_BYTE_CHANNEL_RECV.md) · [Paired example](../../lib/styxrpc/tests/flashvm/AGGREGATE.md)

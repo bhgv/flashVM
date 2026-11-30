@@ -169,25 +169,23 @@ static void styx_value_probe(DVM_HeapOwner *owner, DVM_GCWorkers *workers)
         linked->links[0].frame->map[1] == 0xb0, "link a generated Styx call export with the standard linker");
     destroy(linked);
     const unsigned char utf8[] = {0xd0, 0x96, 0, 0x61};
+    const unsigned char octets[] = {255, 0};
     unsigned char encoded[64];
-    size_t first, second;
     void *text = H;
     void *bytes = H;
     DVM_OwnerScope scope = {0};
     DVM_OwnerEntry text_root = {0}, bytes_root = {0};
     FVM_SRecord string = {.tag = STYX_MANAGED_STRING_TAG, .payload = utf8, .size = sizeof(utf8)};
     check(dvm_styx_managed_new("s", &string, &text) && text != H, "construct counted Styx string");
-    check(styxscalarwrite(STYX_CALL_BYTE_TAG, STYX_SCALAR_VALUE, 255, encoded, sizeof(encoded), &first) &&
-        styxscalarwrite(STYX_CALL_BYTE_TAG, STYX_SCALAR_VALUE, 0, encoded + first, sizeof(encoded) - first, &second),
-        "encode typed bytes");
-    FVM_SRecord array = {.tag = STYX_MANAGED_ARRAY_TAG, .payload = encoded, .size = first + second};
+    memcpy(encoded, octets, sizeof(octets));
+    FVM_SRecord array = {.tag = STYX_MANAGED_BYTE_ARRAY_TAG, .payload = encoded, .size = sizeof(octets)};
     check(dvm_styx_managed_new("a[y]", &array, &bytes) && bytes != H, "construct Styx byte array");
     unsigned char fields[120], frame_wire[128];
     size_t n, m, k, wire_size;
     DVM_StyxValueFrame frame = {0};
     check(styxscalarwrite(STYX_CALL_BYTE_TAG, STYX_SCALAR_VALUE, 93, fields, sizeof(fields), &n) &&
         fvm_srecord_write(STYX_MANAGED_STRING_TAG, utf8, sizeof(utf8), fields + n, sizeof(fields) - n, &m) == FVM_S_OK &&
-        fvm_srecord_write(STYX_MANAGED_ARRAY_TAG, encoded, first + second, fields + n + m,
+        fvm_srecord_write(STYX_MANAGED_BYTE_ARRAY_TAG, encoded, sizeof(octets), fields + n + m,
             sizeof(fields) - n - m, &k) == FVM_S_OK &&
         styxmanaged_list_write(89, "(ysa[y])", fields, n + m + k, frame_wire, sizeof(frame_wire), &wire_size) &&
         dvm_styx_value_frame_read(89, "(ysa[y])", frame_wire, wire_size, &frame),
@@ -247,10 +245,11 @@ static void styx_value_probe(DVM_HeapOwner *owner, DVM_GCWorkers *workers)
         destroy(roundtrip);
         destroy(source);
     }
-    FVM_SRecord truncated = array;
-    truncated.size--;
+    FVM_SRecord wrong_tag = array;
+    wrong_tag.tag = STYX_MANAGED_ARRAY_TAG;
     void *unchanged = text;
-    check(!dvm_styx_managed_new("a[y]", &truncated, &unchanged) && unchanged == text, "malformed array preserves output");
+    check(!dvm_styx_managed_new("a[y]", &wrong_tag, &unchanged) && unchanged == text,
+        "wrong array tag preserves output");
     FVM_SRecord absent = {.tag = STYX_MANAGED_NIL_TAG};
     check(dvm_styx_managed_new("s", &absent, &unchanged) && unchanged == H, "nil string remains nil");
     check(dvm_owner_scope_open(&scope) &&
@@ -276,7 +275,8 @@ static void styx_value_probe(DVM_HeapOwner *owner, DVM_GCWorkers *workers)
         !memcmp(view.payload, utf8, sizeof(utf8)), "encode rooted counted Styx string");
     check(dvm_styx_managed_write("a[y]", restored, encoded, sizeof(encoded), &used) &&
         fvm_srecord_read(encoded, used, sizeof(encoded), &view, &consumed) == FVM_S_OK &&
-        consumed == used && dvm_styx_managed_new("a[y]", &view, &bytes) &&
+        consumed == used && view.tag == STYX_MANAGED_BYTE_ARRAY_TAG && view.size == sizeof(octets) &&
+        !memcmp(view.payload, octets, sizeof(octets)) && dvm_styx_managed_new("a[y]", &view, &bytes) &&
         ((Array *)bytes)->len == 2 && !memcmp(((Array *)bytes)->data, restored->data, 2),
         "round-trip rooted Styx byte array");
     destroy(bytes);

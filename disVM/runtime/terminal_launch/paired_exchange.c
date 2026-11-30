@@ -209,7 +209,7 @@ static WORD send_frame(DvmPairedPort *port, Array *array)
 static StyxRpcStatus take_frame(DvmPairedPort *port, unsigned char *bytes, size_t *size)
 {
     StyxRpcExchangeKind kind;
-    StyxRpcStatus status = styxrpc_exchange_recv(port->exchange, &kind, bytes + 1,
+    StyxRpcStatus status = styxrpc_exchange_recv(port->exchange, STYXRPC_EXCHANGE_TYPED, &kind, bytes + 1,
         STYXRPC_MESSAGE_PAYLOAD_MAX, size);
     if (status == STYXRPC_MORE)
     {
@@ -225,7 +225,8 @@ static StyxRpcStatus take_frame(DvmPairedPort *port, unsigned char *bytes, size_
         }
         else
         {
-            status = styxrpc_exchange_recv(port->exchange, &kind, bytes + 1, STYXRPC_MESSAGE_PAYLOAD_MAX, size);
+            status = styxrpc_exchange_recv(port->exchange, STYXRPC_EXCHANGE_TYPED,
+                &kind, bytes + 1, STYXRPC_MESSAGE_PAYLOAD_MAX, size);
         }
         dvm_runtime_gc_native_enter(released);
     }

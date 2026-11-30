@@ -1,14 +1,17 @@
 /* Copyright (c) 2026 bhgv
- * EN: Transfer live cell leases across real DisVM FIFOs with the independent C SDK.
- * RU: Передача живых аренд через FIFO DisVM самостоятельным SDK C.
+ * EN: Transfer cell leases and live module references between real DisVM and the C SDK.
+ * RU: Передача аренд ячеек и живых ссылок модулей между DisVM и SDK C.
  */
 #define _POSIX_C_SOURCE 200809L
+#include "styxrpc/diagnostics.h"
+#include "styxrpc/module.h"
 #include "styxrpc/named_cell.h"
+#include "styxrpc/named_peer.h"
 #include "styxrpc/named_srecord.h"
-#include "styxrpc/program.h"
 #include "client.h"
 #include "drivers/posix/fd.h"
 #include "mux/bidir.h"
+#include <inttypes.h>
 #include <limits.h>
 #include <pthread.h>
 #include <stdio.h>
@@ -20,6 +23,85 @@
 #define START_POLLS 600U /* Readiness probes up to about three seconds of idle time. */
 #define START_POLL_NS 5000000L /* Five milliseconds between readiness probes. */
 
+static const char wide_path[] = "mounted/fifo-sdk.dis/.var/wide"; /* C-owned big publication. */
+static const char text_path[] = "mounted/fifo-sdk.dis/.var/label"; /* C-owned string publication. */
+static const char guest_path[] = "mounted/fifo-dis.dis/.var/value"; /* Replaced DisVM Int32 publication. */
+
+
+/* EN: Hold one exact C-owned export for the ordinary Styx module tree.
+ * RU: Хранить один точный экспорт владельца C для обычного дерева модуля Styx. */
+typedef struct Scalar
+{
+    unsigned char bytes[STYXRPC_MODULE_REF_STRING_SIZE]; /* Mutable exact value, owned by the server thread. */
+    size_t size;                                        /* Counted valid bytes in bytes. */
+    unsigned kind;                                      /* Declared native type of the published file. */
+} Scalar;
+
+
+/* EN: Keep a received frame intact together with its SDK-verified identity.
+ * RU: Удерживать полученную запись целиком вместе с проверенной SDK идентичностью. */
+typedef struct Reference
+{
+    unsigned char *wire;       /* Owned complete S-record, suitable for forwarding. */
+    size_t size;               /* Extent of wire in bytes. */
+    StyxRpcModuleRef identity; /* Checked publication identity on this pairing. */
+} Reference;
+
+
+/* EN: Copy the owner-thread scalar from state to the bounded output.
+ * RU: Скопировать скаляр потока владельца из state в ограниченный выход. */
+static int load_scalar(void *state, void *bytes, size_t capacity, size_t *used)
+{
+    const Scalar *scalar = state;
+    if (capacity < scalar->size)
+    {
+        return 0;
+    }
+    memcpy(bytes, scalar->bytes, scalar->size);
+    *used = scalar->size;
+    return 1;
+}
+
+
+/* EN: Replace a fixture scalar only with an entire encoding of its declared type.
+ * RU: Заменить скаляр теста только полной записью его объявленного типа. */
+static int store_scalar(void *state, const void *bytes, size_t size)
+{
+    Scalar *scalar = state;
+    if (!styxrpc_module_ref_value_valid(scalar->kind, bytes, size))
+    {
+        return 0;
+    }
+    memcpy(scalar->bytes, bytes, size);
+    scalar->size = size;
+    return 1;
+}
+
+
+/* EN: Satisfy the compiled module's export requirement with one scalar echo.
+ * RU: Дать скомпилированному модулю обязательный скалярный экспорт. */
+static int echo(void *state, int64_t argument, int64_t *result)
+{
+    (void)state;
+    *result = argument;
+    return 1;
+}
+
+
+/* EN: Publish the C-owned big and string while borrowing their fixture states.
+ * RU: Опубликовать big и string владельца C с заимствованием состояния теста. */
+static StyxRpcModule *make_module(Scalar *wide, Scalar *label)
+{
+    const StyxRpcModuleEntry entry = {STYXRPC_MODULE_INT, {.integer = {"echo", STYXRPC_INT_SIGNATURE, echo, NULL}}};
+    const StyxRpcModuleVariable variables[] = {
+        {"wide", {0}, {STYXRPC_MODULE_REF_BIG, wide, load_scalar, store_scalar}},
+        {"label", {0}, {STYXRPC_MODULE_REF_STRING, label, load_scalar, store_scalar}}
+    };
+    const StyxRpcModuleSpec spec = {"fifo-sdk.dis", &entry, 1, variables, 2, NULL, NULL};
+    StyxRpcModule *module = NULL;
+    return styxrpc_module_create(&spec, &module) == STYXRPC_OK ? module : NULL;
+}
+
 
 /* EN: Run and consume the reverse Styx server on a dedicated native thread.
  * RU: Обслуживать и освободить встречный сервер Styx в отдельном потоке. */
@@ -28,6 +110,17 @@ static void *serve(void *state)
     StyxRpcServer *server = state;
     while (styxrpc_server_step(server))
     {
+    }
+    StyxRpcServerDiagnostics stats;
+    if (styxrpc_server_diagnostics_read(server, &stats))
+    {
+        fprintf(stderr, "NATIVESTYXRPC_SERVER engine=sdk turns=%" PRIu64
+            " wait_samples=%" PRIu64 " wait_ns=%" PRIu64 " wait_max_ns=%" PRIu64
+            " dispatch_samples=%" PRIu64 " dispatch_ns=%" PRIu64 " dispatch_max_ns=%" PRIu64
+            " owner_io_samples=%" PRIu64 " owner_io_ns=%" PRIu64 " owner_io_max_ns=%" PRIu64 "\n",
+            stats.turns, stats.waiting.samples, stats.waiting.total_ns, stats.waiting.max_ns,
+            stats.dispatch.samples, stats.dispatch.total_ns, stats.dispatch.max_ns,
+            stats.owner_io.samples, stats.owner_io.total_ns, stats.owner_io.max_ns);
     }
     styxrpc_server_destroy(server);
     return NULL;
@@ -168,6 +261,98 @@ static int probe(StyxClient *client)
 }
 
 
+/* EN: Receive and validate one exact reference, holding its frame until caller frees wire.
+ * RU: Принять точную ссылку и проверить её. Кадр остаётся до освобождения wire вызывающим. */
+static int recv_reference(StyxRpcVfsFile *reader, const void *scope, unsigned owner,
+    unsigned kind, const char *path, int writable, Reference *out)
+{
+    FVM_SUnified view;
+    return styxrpc_named_recv(reader, &out->wire, &out->size) == STYXRPC_IO_OK &&
+        styxrpc_named_srecord_read(out->wire, out->size, &view) && view.tag == STYXRPC_NAMED_MODULE_REF &&
+        styxrpc_module_ref_decode(view.body, view.body_size, scope, &out->identity) &&
+        out->identity.owner == owner && out->identity.kind == kind &&
+        out->identity.writable == writable && !strcmp(out->identity.path, path);
+}
+
+
+/* EN: Return a frame validated against the negotiated native scope unchanged.
+ * RU: Вернуть неизменным кадр, сверенный с исходной областью пары. */
+static int forward_own(StyxRpcVfsFile *reader, StyxRpcVfsFile *writer, const void *scope,
+    unsigned kind, const char *path)
+{
+    Reference member = {0};
+    int valid = recv_reference(reader, scope, STYXRPC_MODULE_REF_FORWARD, kind, path, 1, &member) &&
+        styxrpc_named_send(writer, member.wire, member.size) == STYXRPC_IO_OK;
+    free(member.wire);
+    return valid;
+}
+
+
+/* EN: Open both modes of the same DisVM export, mutate and forward them, then reject
+ * the stale identity and its already open fid after exact replacement.
+ * RU: Открыть экспорт DisVM в обоих режимах, изменить и вернуть ссылки, затем
+ * отклонить отозванную публикацию и её открытый fid после замены. */
+static int guest_references(StyxClient *client, StyxRpcVfsFile *reader, StyxRpcVfsFile *writer, const void *scope)
+{
+    Reference original = {0}, observer = {0}, fresh = {0};
+    StyxRpcVfsFile *write = NULL, *read = NULL, *next = NULL, *stale = NULL;
+    int32_t value;
+    int good = recv_reference(reader, scope, STYXRPC_MODULE_REF_REVERSE, STYXRPC_MODULE_REF_INT, guest_path, 1, &original) &&
+        recv_reference(reader, scope, STYXRPC_MODULE_REF_REVERSE, STYXRPC_MODULE_REF_INT, guest_path, 0, &observer) &&
+        original.identity.node == observer.identity.node &&
+        styxrpc_module_ref_open_remote(client, &original.identity, &write) == STYXRPC_IO_OK &&
+        styxrpc_module_ref_open_remote(client, &observer.identity, &read) == STYXRPC_IO_OK &&
+        styxrpc_vfs_int_read(write, &value) == STYXRPC_IO_OK && value == 41 &&
+        styxrpc_vfs_int_write(write, INT32_MIN) == STYXRPC_IO_OK &&
+        styxrpc_vfs_int_write(read, 17) != STYXRPC_IO_OK &&
+        styxrpc_vfs_int_read(read, &value) == STYXRPC_IO_OK && value == INT32_MIN &&
+        styxrpc_named_send(writer, original.wire, original.size) == STYXRPC_IO_OK &&
+        styxrpc_named_send(writer, observer.wire, observer.size) == STYXRPC_IO_OK &&
+        recv_reference(reader, scope, STYXRPC_MODULE_REF_REVERSE, STYXRPC_MODULE_REF_INT, guest_path, 1, &fresh) &&
+        fresh.identity.node != original.identity.node &&
+        styxrpc_module_ref_open_remote(client, &original.identity, &stale) != STYXRPC_IO_OK &&
+        styxrpc_vfs_int_read(write, &value) != STYXRPC_IO_OK &&
+        styxrpc_module_ref_open_remote(client, &fresh.identity, &next) == STYXRPC_IO_OK &&
+        styxrpc_vfs_int_read(next, &value) == STYXRPC_IO_OK && value == 99 &&
+        styxrpc_named_send(writer, fresh.wire, fresh.size) == STYXRPC_IO_OK;
+    styxrpc_vfs_close(stale, 0);
+    styxrpc_vfs_close(next, 0);
+    styxrpc_vfs_close(read, 0);
+    styxrpc_vfs_close(write, 0);
+    free(fresh.wire);
+    free(observer.wire);
+    free(original.wire);
+    return good;
+}
+
+
+/* EN: Verify negotiated module references on the same full duplex Styx mount.
+ * RU: Проверить согласованные ссылки модулей на том же двунаправленном подключении Styx. */
+static int probe_references(StyxClient *client)
+{
+    unsigned char scope[STYXRPC_MODULE_REF_SCOPE_SIZE];
+    StyxRpcVfsFile *reader = NULL, *writer = NULL;
+    unsigned char *ack = NULL;
+    size_t size;
+    FVM_SUnified view;
+    int valid = styxrpc_named_peer_read_ref_scope(client, scope) &&
+        styxrpc_named_open_nested_srecord_until(client, "/sdk-module-from-dis", QUEUE_SLOTS,
+            &reader, NULL, NULL) == STYXRPC_IO_OK &&
+        styxrpc_named_open_nested_srecord_until(client, "/sdk-module-to-dis", QUEUE_SLOTS,
+            &writer, NULL, NULL) == STYXRPC_IO_OK &&
+        forward_own(reader, writer, scope, STYXRPC_MODULE_REF_BIG, wide_path) &&
+        forward_own(reader, writer, scope, STYXRPC_MODULE_REF_STRING, text_path) &&
+        guest_references(client, reader, writer, scope) &&
+        styxrpc_named_recv(reader, &ack, &size) == STYXRPC_IO_OK &&
+        styxrpc_named_srecord_read(ack, size, &view) && view.tag == STYXRPC_NAMED_BOOLEAN &&
+        view.body_size == 1 && view.body[0] == 1;
+    free(ack);
+    styxrpc_vfs_close(writer, 0);
+    styxrpc_vfs_close(reader, 0);
+    return valid;
+}
+
+
 /* EN: Borrow argv's delegated connection identifier, run and retire both Styx lanes.
  * RU: Принять номер выданного соединения из argv, запустить и закрыть оба потока Styx. */
 int main(int argc, char **argv)
@@ -183,23 +368,35 @@ int main(int argc, char **argv)
     {
         return 1;
     }
-    StyxRpcRegistration storage[4];
-    StyxRpcPrograms programs;
-    StyxRpcServer *server = styxrpc_programs_init(&programs, storage, 4) ?
-        styxrpc_program_server_create(phybidirchannel(mux, 0), &programs) : NULL;
+    Scalar wide = {{0x7f, 255, 255, 255, 255, 255, 255, 255}, 8, STYXRPC_MODULE_REF_BIG};
+    Scalar label = {{STYXRPC_NAMED_TEXT, 0, 2, 0xc3, 0xa9}, 5, STYXRPC_MODULE_REF_STRING};
+    StyxRpcModule *module = make_module(&wide, &label);
+    StyxRpcServer *server = module ?
+        styxrpc_server_create(phybidirchannel(mux, 0), &styxrpc_module_tree, module) : NULL;
+    const char *profile = getenv(STYXRPC_DIAGNOSTICS_ENV);
+    if (profile && !strcmp(profile, "1"))
+    {
+        styxrpc_server_diagnostics_enable(server);
+    }
     pthread_t dispatcher;
     if (!server || pthread_create(&dispatcher, NULL, serve, server))
     {
         styxrpc_server_destroy(server);
+        styxrpc_module_destroy(module);
         phybidirfree(mux);
         return 1;
     }
     StyxClient *client = styxclientmountphy(phybidirchannel(mux, 1), 4096, "fifo-sdk", "", 3000, 8);
-    int valid = client && ready(client) && probe(client);
+    int valid = client && ready(client) && probe(client) && probe_references(client);
     styxclientshutdown(client);
     phybidirfree(mux);
     pthread_join(dispatcher, NULL);
     styxclientfree(client);
+    styxrpc_module_destroy(module);
+    const unsigned char minimum[] = {0x80, 0, 0, 0, 0, 0, 0, 0};
+    const unsigned char nil_text[] = {STYXRPC_NAMED_NULL, 0, 0};
+    valid = valid && wide.size == sizeof(minimum) && !memcmp(wide.bytes, minimum, sizeof(minimum)) &&
+        label.size == sizeof(nil_text) && !memcmp(label.bytes, nil_text, sizeof(nil_text));
     puts(valid ? "PASS C SDK named FIFO lease transfer" : "FAIL C SDK named FIFO lease transfer");
     return valid ? 0 : 1;
 }

@@ -17,4 +17,4 @@ if (styxrpc_named_carrier_value(frame, size))
 }
 ```
 
-[Типизированный канал байтов](../../../flashVM/doc/STYX_RPC_REF_CHANNEL.ru.md)
+[Типизированный канал байтов](../../../flashVM/doc/STYX_RPC_BYTE_CHANNEL.ru.md)

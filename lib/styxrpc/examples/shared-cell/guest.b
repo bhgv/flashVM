@@ -64,7 +64,7 @@ init()
         raise sys->sprint("cannot expose the mounted .channels service: %r");
     }
     named->init();
-    port := named->open("/settings");
+    port := named->openbuffered("/settings", 0);
     cell := named->adopt(port.recv()); # Attach before the next request drops the transfer pin.
     check(cell, 1);
     cell.set(array[] of {byte Styxnamed->Boolean, byte 0});

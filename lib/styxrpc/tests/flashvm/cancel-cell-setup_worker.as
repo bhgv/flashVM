@@ -9,7 +9,7 @@
 // При восстановлении вернуть принятое значение отменённого присваивания 42.
 asinc function setupOperation(stage) {
     var answer = 0;
-    var port = os.chan("/cell-" + stage);
+    var port = os.chan("/cell-" + stage, 0, "legacy");
     var alias = port.recv();
     if (!(stage - 1)) {
         answer = alias + 0;

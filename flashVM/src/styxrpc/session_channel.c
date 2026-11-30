@@ -3,6 +3,8 @@
  * RU: Отправка и приём разных значений ActionScript через очередь парного плеера.
  */
 #include "session_methods.h"
+#include "../capi/channel_options.h"
+#include "flashvm/sunified.h"
 #include "styxrpc/managed.h"
 #include "flashvm/execution.h"
 #include "styxrpc/exchange.h"
@@ -143,17 +145,19 @@ static FVM_Result send_value(FVM_Context *context, FVM_Object *self, unsigned ar
 {
     StyxRpcExchange *exchange = state;
     StyxRpcStatus status;
+    const int flags = fvm_channel_as_flags(argc, args, 1,
+        FVM_CHANNEL_NOWAIT | FVM_CHANNEL_COPY | FVM_CHANNEL_RECORD_MASK);
     (void)self;
-    if (argc != 1)
+    if (flags < 0)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    status = queue_value(exchange, args);
+    status = (flags & FVM_CHANNEL_RECORD_MASK) ? STYXRPC_INVALID : queue_value(exchange, args);
     if (status == STYXRPC_INVALID)
     {
         unsigned char *wire;
         size_t size;
-        FVM_Result encoded = fvm_styxrpc_exchange_record_encode(context, args, &wire, &size);
+        FVM_Result encoded = fvm_styxrpc_exchange_record_encode(context, args, flags, &wire, &size);
         if (encoded != FVM_OK)
         {
             return encoded;
@@ -176,17 +180,18 @@ static FVM_Result recv_value(FVM_Context *context, FVM_Object *self, unsigned ar
     const FVM_Value *args, FVM_Value *out, void *state)
 {
     StyxRpcExchange *exchange = state;
-    unsigned char bytes[STYXRPC_MESSAGE_PAYLOAD_MAX];
+    unsigned char bytes[STYXRPC_MESSAGE_PAYLOAD_MAX + FVM_SUNIFIED_OVERHEAD];
     StyxRpcExchangeKind kind;
     size_t size;
     StyxRpcStatus status;
+    const int flags = fvm_channel_as_flags(argc, args, 0, FVM_CHANNEL_NOWAIT | FVM_CHANNEL_RECORD_MASK);
     (void)self;
-    (void)args;
-    if (argc)
+    if (flags < 0)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    status = styxrpc_exchange_recv(exchange, &kind, bytes, sizeof(bytes), &size);
+    status = styxrpc_exchange_recv(exchange, (flags & FVM_CHANNEL_RECORD_MASK) ?
+        STYXRPC_EXCHANGE_WIRE : STYXRPC_EXCHANGE_TYPED, &kind, bytes, sizeof(bytes), &size);
     if (status == STYXRPC_MORE)
     {
         fvm_value_undefined(out);
@@ -196,7 +201,7 @@ static FVM_Result recv_value(FVM_Context *context, FVM_Object *self, unsigned ar
     {
         return FVM_INVALID_ARGUMENT;
     }
-    return kind == STYXRPC_EXCHANGE_RECORD ? fvm_styxrpc_exchange_record_decode(context, bytes, size, out) :
+    return kind == STYXRPC_EXCHANGE_RECORD ? fvm_styxrpc_exchange_record_decode(context, bytes, size, flags, out) :
         decode_record(context, kind, bytes, size, out);
 }
 

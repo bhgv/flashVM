@@ -113,7 +113,7 @@ expect(port: ref Port, expected: string)
 # RU: Подключить одну пересланную ссылку на поле до следующей операции порта.
 take(port: ref Port): ref Cell
 {
-    pick message := port.recvval() {
+    pick message := named->unpacklegacy(port.recv()) {
     Modref =>
         return message.reference;
     * =>
@@ -215,7 +215,7 @@ init()
     fields->init();
     v->init();
     checktagged();
-    port := named->open("/native-fields");
+    port := named->openbuffered("/native-fields", 0);
     first := ref Model(41, 7);
     original := first;
     invalidpath(first);
@@ -227,9 +227,9 @@ init()
         raise "native field capture evaluated its receiver more than once";
     }
     start("named-field.swf");
-    port.sendval(ref Message.Modref(published.reference));
-    port.sendval(ref Message.Modref(observer.reference));
-    port.sendval(ref Message.Modref(published.reference)); # Also bind the field to an unqualified AS name.
+    port.send(named->packlegacy(ref Message.Modref(published.reference)));
+    port.send(named->packlegacy(ref Message.Modref(observer.reference)));
+    port.send(named->packlegacy(ref Message.Modref(published.reference))); # Also bind the field to an unqualified AS name.
     expect(port, "41,7");
 
     original.hits = 84; # Direct Limbo assignment to the actual published slot.

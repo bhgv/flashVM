@@ -29,11 +29,14 @@ var sent = port.send([17, ref 2, ref label]); // Получатель получ
 ```limbo
 values := load Styxvalue Styxvalue->PATH;
 values->init();
-pick m := port.recvval() {
-Mixed =>
-    pick field := m.items[2] {
-    Shared =>
-        field.cell.setval(values->text("edited"));
+pick record := port.recv() {
+Typed =>
+    pick m := record.message {
+    Mixed =>
+        pick field := m.items[2] {
+        Shared =>
+            field.cell.setval(values->text("edited"));
+        }
     }
 }
 ```

@@ -4,11 +4,17 @@
 
 ```c
 #include <styxrpc/exchange.h>
-StyxRpcStatus styxrpc_exchange_recv(StyxRpcExchange *exchange, StyxRpcExchangeKind *kind,
-    void *bytes, size_t capacity, size_t *size);
+StyxRpcStatus styxrpc_exchange_recv(StyxRpcExchange *exchange, StyxRpcExchangeView view,
+    StyxRpcExchangeKind *kind, void *bytes, size_t capacity, size_t *size);
 ```
 
-У владельца извлекает старейшее полное сообщение в буфер вызывающего ёмкостью capacity
-байт. OK записывает точные kind и size и удаляет запись. MORE означает пустую очередь.
-Если запись готова, неверные указатели или недостаточная ёмкость дают INVALID с
-сохранением очереди и выходов. Копия принадлежит вызывающему. Запросов Styx нет.
+Вызывайте в потоке владельца, чтобы извлечь старейшее сообщение в буфер
+размером `capacity` байт. `STYXRPC_EXCHANGE_TYPED` выдаёт известные
+скаляры в типизированном представлении SDK. `STYXRPC_EXCHANGE_WIRE`
+возвращает полную запись и устанавливает `kind` в `STYXRPC_EXCHANGE_RECORD`.
+Для прежнего скалярного сообщения очередь строит каноническую S-запись.
+
+`STYXRPC_OK` записывает тип и длину и снимает одну запись.
+`STYXRPC_MORE` означает пустую очередь. При неверном представлении,
+указателях или недостаточной ёмкости `STYXRPC_INVALID` сохраняет
+очередь и выходы. Копия принадлежит вызывающему. Запросов Styx нет.

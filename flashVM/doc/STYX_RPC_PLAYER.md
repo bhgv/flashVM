@@ -150,6 +150,8 @@ UniBus exchange, use [openMessages](STYX_RPC_OPEN_MESSAGES.md).
 Embedders pass `fvm_styxrpc_playback_slot(playback)` as the tree context for
 `styxrpc_module_slot_tree`.
 
+For owner and transport diagnostics, see [StyxRPC diagnostics](../../lib/styxrpc/DIAGNOSTICS.md).
+
 ## Run acceptance
 
 Configure the SDK test build with the matching DisVM source/build and pass `-DSTYXRPC_FLASHVM_PLAYER=/path/to/flashvm_styx_player`. These tests execute the production binaries. They check clock-driven playback, pause, live VFS bindings, nested SWFs, calls to the movie’s object and retirement of old fids.

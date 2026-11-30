@@ -3,6 +3,7 @@
  * RU: Представление встречных PID Dis каналами AS под арендой хостового результата модуля.
  */
 #include "channel_private.h"
+#include "channel_carrier.h"
 #include "../capi/channel_options.h"
 #include "managed_values.h"
 #include "wire_wait.h"
@@ -36,9 +37,11 @@ static FVM_Result recv(FVM_Context *context, FVM_Object *self, unsigned argc,
     StyxRpcStatus received;
     FVM_Worker *worker = NULL;
     unsigned char *bytes;
-    (void)args;
+    const int carrier = set && fvm_styxrpc_carrier_active(context, set->pid_shape);
+    const int flags = fvm_channel_as_flags(argc, args, 0, FVM_CHANNEL_NOWAIT |
+        (carrier ? FVM_CHANNEL_RECORD_MASK : 0));
     (void)unused;
-    if (fvm_channel_as_mode(argc, args, 0) < 0 || !set)
+    if (flags < 0 || !set)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -90,6 +93,10 @@ static FVM_Result recv(FVM_Context *context, FVM_Object *self, unsigned argc,
             {
                 status = fvm_styxrpc_managed_fail(context, "Styx RPC mailbox message was refused");
             }
+            else if (carrier)
+            {
+                status = fvm_styxrpc_carrier_unpack(context, out, (unsigned)flags, out);
+            }
         }
         fvm_gc_roots_end(roots);
     }
@@ -109,8 +116,13 @@ static FVM_Result send(FVM_Context *context, FVM_Object *self, unsigned argc,
     FVM_GCRootScope *roots;
     FVM_Result status;
     unsigned char *bytes;
+    FVM_StyxCarrier held = {0};
+    FVM_Value packet;
+    const int carrier = set && fvm_styxrpc_carrier_active(context, set->pid_shape);
+    const int flags = fvm_channel_as_flags(argc, args, 1, FVM_CHANNEL_NOWAIT |
+        (carrier ? FVM_CHANNEL_COPY | FVM_CHANNEL_RECORD_MASK : 0));
     (void)unused;
-    if (fvm_channel_as_mode(argc, args, 1) < 0 || !set)
+    if (flags < 0 || !set)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -130,15 +142,29 @@ static FVM_Result send(FVM_Context *context, FVM_Object *self, unsigned argc,
         refs.graph = 1;
         refs.encode_channel = fvm_styxrpc_channel_encode_grant;
         refs.channel_context = set;
-        if (fvm_styxrpc_channel_pack_refs(context, roots, &refs, set->pid_shape, args, bytes, bytes + FRAME, &frame))
+        if (carrier)
+        {
+            status = fvm_styxrpc_carrier_pack(context, args, (unsigned)flags, &held, &packet);
+            if (status == FVM_OK)
+            {
+                status = fvm_gc_roots_add(roots, &packet);
+                args = &packet;
+            }
+        }
+        if (status == FVM_OK &&
+            fvm_styxrpc_channel_pack_refs(context, roots, &refs, set->pid_shape, args, bytes, bytes + FRAME, &frame))
         {
             sent = styxrpc_channel_mailbox_send(set->pid_mailbox, frame.value, frame.size);
         }
-        if (sent == STYXRPC_INVALID)
+        if (sent != STYXRPC_OK)
+        {
+            fvm_styxrpc_carrier_discard(&held);
+        }
+        if (sent == STYXRPC_INVALID && status == FVM_OK)
         {
             status = fvm_styxrpc_managed_fail(context, "Styx RPC mailbox value was refused");
         }
-        else
+        else if (status == FVM_OK)
         {
             fvm_value_boolean(out, sent == STYXRPC_OK);
         }

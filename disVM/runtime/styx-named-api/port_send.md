@@ -1,6 +1,6 @@
 # Port.send
 
-[Русский](port_send.ru.md) · [Declaration](../../module/styxnamed.m#L66) · [Implementation](../../limbo/styxnamed_port.b#L73) · [Byte frame guide](../STYX-NAMED-VALUES.md#byte-frames)
+[Русский](port_send.ru.md) · [Declaration](../../module/styxnamed.m#L66) · [Implementation](../../limbo/styxnamed_port.b#L68) · [Byte frame guide](../STYX-NAMED-VALUES.md#byte-frames)
 
 ```limbo
 port.send(frame: array of byte)
@@ -17,5 +17,5 @@ a Limbo exception. Serialize operations on this port.
 port.send(array[] of {byte Styxnamed->Text, byte 'O', byte 'K'});
 ```
 
-Use [`sendval`](sendval.md) when you already have a `ref Message`.
-[`pack`](pack.md) builds a frame for forwarding or byte-level use.
+Use [packlegacy](packlegacy.md) to frame a legacy `ref Message`.
+On unified ports, [RecordPort.send](record_send.md) accepts typed values directly.

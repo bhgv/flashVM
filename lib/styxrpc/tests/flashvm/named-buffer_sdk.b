@@ -1,21 +1,27 @@
 # Copyright (c) 2026 bhgv
-# EN: Verify independent C SDK transfers to and from the DisVM named FIFO registry.
-# RU: Проверка обмена с самостоятельным SDK C через реестр FIFO DisVM.
+# EN: Verify independent C SDK transfers of FIFO cells and live module references.
+# RU: Проверка обмена ячейками FIFO и живыми ссылками модулей с самостоятельным SDK C.
 implement Client;
 include "sys.m";
 include "styxnamed.m";
+include "styxnodes.m";
 
 Client: module { init: fn(); };
 named: Styxnamed; # Registry binding.
-Port, Cell, Message, RecordPort, RecordMessage, SRecord, SRecordData: import named;
+refs: Styxmodref; # Exact module reference adapter.
+nodes: Styxnodes; # Owner's positioned callback files.
+sys: Sys; # Runtime filesystem and clocks.
+Port, Cell, Message, RecordPort, RecordMessage, SRecord, SRecordData, Table: import named;
+Node: import nodes;
 Slots: con 2; # Number of frames in each test FIFO.
+Export: con "/mounted/fifo-dis.dis/.var/value"; # Reused after retiring the original identity.
 
 
 # EN: Attach a received cell and confirm its value after the producer closes.
 # RU: Принять ячейку и проверить значение после закрытия писателя.
 check(reader: ref Port)
 {
-    pick incoming := reader.recvval() {
+    pick incoming := named->unpacklegacy(reader.recv()) {
     Shared =>
         raw := incoming.cell.get();
         if (len raw != 2 || raw[0] != byte Styxnamed->Boolean || raw[1] != byte 1) {
@@ -29,20 +35,156 @@ check(reader: ref Port)
 }
 
 
+# EN: Read a standard reference variant as a live view with the reported native kind.
+# RU: Прочитать стандартную ссылку как живое представление указанного нативного типа.
+recvref(reader: ref RecordPort, kind: string): ref Table
+{
+    pick incoming := reader.recv() {
+    Reference =>
+        if (named->typeof(incoming.target) == kind) {
+            return incoming.target;
+        }
+    }
+    raise "incorrect kind in SDK module reference";
+}
+
+
+# EN: Complete the exact positioned Int32 transfers and report the variable's final value.
+# RU: Закончить точные позиционные передачи Int32 и вернуть итоговое значение переменной.
+serve(node: ref Node, value, count: int, done: chan of int)
+{
+    for (i := 0; i < count; ++i) {
+        (request, at) := nodes->recvat(node);
+        if (at != big 0 || len request.buffer != 4) {
+            node.refuse(request);
+            raise "wrong positioned Int32 reference transfer";
+        }
+        case request.operation {
+        "r" =>
+            for (j := 0; j < 4; ++j) {
+                request.buffer[j] = byte (value >> ((3-j)*8));
+            }
+        "w" =>
+            value = int request.buffer[0];
+            if (value >= 128) {
+                value -= 256;
+            }
+            for (j := 1; j < 4; ++j) {
+                value = (value << 8) | int request.buffer[j];
+            }
+        * =>
+            node.refuse(request);
+            raise "unexpected Int32 reference operation";
+        }
+        if (!node.reply(request, 4)) {
+            raise "Int32 reference response was not accepted";
+        }
+    }
+    done <-= value;
+}
+
+
+# EN: Return only when the exact retired path is absent; bound async fid retirement.
+# RU: Вернуться после снятия точного пути, ограничив ожидание отложенного закрытия fid.
+wait_retired()
+{
+    for (i := 0; i < 200; ++i) {
+        (status, nil) := sys->stat(Export);
+        if (status < 0) {
+            return;
+        }
+        sys->sleep(10);
+    }
+    raise "DisVM publication still visible after retirement";
+}
+
+
+# EN: Mutate C-owned signed big and nullable text through forwarded standard references.
+# RU: Изменить знаковый big и допускающую nil строку владельца C через пересланные ссылки.
+check_sdk_exports(reader, writer: ref RecordPort)
+{
+    wide := named->project(ref Message.Modref(
+        refs->capturetyped("mounted/fifo-sdk.dis/.var/wide", 1, Styxmodref->Big)));
+    label := named->project(ref Message.Modref(
+        refs->capturetyped("mounted/fifo-sdk.dis/.var/label", 1, Styxmodref->String)));
+    writer.send(ref RecordMessage.Reference(wide));
+    writer.send(ref RecordMessage.Reference(label));
+    wide.close();
+    label.close();
+    wide = recvref(reader, "big");
+    label = recvref(reader, "string");
+    if (wide.asbig() != big 9223372036854775807 || label.asstring() != "é") {
+        raise "C-owned module references lost their original values";
+    }
+    wide.putbig(big -9223372036854775808);
+    label.putstring(nil);
+    wide.close();
+    label.close();
+}
+
+
+# EN: Publish DisVM aliases in both modes, then replace their exact native file.
+# RU: Опубликовать ссылки DisVM в двух режимах и затем заменить их нативный файл.
+check_dis_exports(reader, writer: ref RecordPort)
+{
+    node := nodes->publishat(Export, "rw", big 4);
+    done := chan of int;
+    spawn serve(node, 41, 5, done);
+    owned := named->project(ref Message.Modref(refs->capturelocal(Export[1:], 1)));
+    readonly := named->project(ref Message.Modref(refs->capturelocal(Export[1:], 0)));
+    writer.send(ref RecordMessage.Reference(owned));
+    writer.send(ref RecordMessage.Reference(readonly));
+    owned.close();
+    readonly.close();
+    owned = recvref(reader, "int");
+    readonly = recvref(reader, "int");
+    minimum := -2147483647-1;
+    changed := owned.asint();
+    observed := readonly.asint();
+    final := <-done;
+    if (changed != minimum || observed != minimum || final != minimum) {
+        raise sys->sprint("SDK write did not update DisVM export: %d %d %d; want %d", changed, observed, final, minimum);
+    }
+    owned.close();
+    readonly.close();
+    node.close();
+    wait_retired();
+    node = nodes->publishat(Export, "rw", big 4);
+    spawn serve(node, 99, 2, done);
+    fresh := named->project(ref Message.Modref(refs->capturelocal(Export[1:], 1)));
+    writer.send(ref RecordMessage.Reference(fresh));
+    returned := recvref(reader, "int");
+    observed = returned.asint();
+    final = <-done;
+    if (observed != 99 || final != 99) {
+        raise "SDK replacement reference changed the new DisVM export";
+    }
+    returned.close();
+    fresh.close();
+    node.close();
+}
+
+
 # EN: Publish readiness after enrolling both queues, then run both lease transfers.
 # RU: Объявить готовность после открытия обеих очередей, затем передать обе аренды.
 init()
 {
-    sys := load Sys Sys->PATH;
+    sys = load Sys Sys->PATH;
     values := load Styxvalue Styxvalue->PATH;
     values->init();
     named = load Styxnamed Styxnamed->PATH;
     named->init();
+    refs = load Styxmodref Styxmodref->PATH;
+    refs->init();
+    nodes = load Styxnodes Styxnodes->PATH;
+    nodes->init();
     reader := named->openbuffered("/sdk-fifo-to-dis", Slots);
     writer := named->openbuffered("/sdk-fifo-to-c", Slots);
-    sync := named->open("/sdk-fifo-sync");
+    sync := named->openbuffered("/sdk-fifo-sync", 0);
     recordsin := named->openrecordnested("/sdk-srecord-in", Slots, Styxnamed->RawRecords);
     recordsout := named->openrecordnested("/sdk-srecord-out", Slots, Styxnamed->MixedRecords);
+    modulein := named->openrecordnested("/sdk-module-to-dis", Slots, Styxnamed->MixedRecords);
+    moduleout := named->openrecordnested("/sdk-module-from-dis", Slots, Styxnamed->MixedRecords);
     marker := sys->open("/sdk-ready", Sys->OWRITE);
     ready := array[] of {byte '1'};
     if (marker == nil || sys->write(marker, ready, len ready) != len ready) {
@@ -54,7 +196,7 @@ init()
     }
     check(reader);
     cell := named->shareval(values->text("Dis"));
-    writer.sendval(ref Message.Shared(cell));
+    writer.send(named->packlegacy(ref Message.Shared(cell)));
     writer.close();
     cell.close();
     sync.send(queued); # Tell C that the source and producer have closed.
@@ -75,5 +217,20 @@ init()
     recordsin.close();
     recordsout.close();
     sync.close();
-    sys->print("PASS DisVM named FIFO lease transfer\n");
+    check_sdk_exports(modulein, moduleout);
+    check_dis_exports(modulein, moduleout);
+    moduleout.send(ref RecordMessage.Boolval(1));
+    modulein.close();
+    moduleout.close();
+    # The SDK retires its connection only after reading the last buffered reply.
+    # SDK закрывает соединение только после чтения последнего ответа.
+    for (i := 0; i < 300; ++i) {
+        (status, nil) := sys->stat("/peer/mounted/fifo-sdk.dis/.var/wide");
+        if (status < 0) {
+            sys->print("PASS DisVM named FIFO lease transfer\n");
+            return;
+        }
+        sys->sleep(10);
+    }
+    raise "C SDK did not retire the completed session";
 }

@@ -4,6 +4,7 @@
  */
 #include "session_srecord.hpp"
 #include "../core/runtime.hpp"
+#include "../capi/channel_options.h"
 #include "../capi/variable_refs.hpp"
 #include "styxrpc/named_cell.h"
 #include <cstdlib>
@@ -200,11 +201,30 @@ bool fvm_record_mode(const FVM_Value *value, FVM_RecordMode *mode)
     {
         *mode = FVM_RECORD_WIRE;
     }
+    else if (!std::strcmp(name, "legacy"))
+    {
+        *mode = FVM_RECORD_LEGACY;
+    }
     else
     {
         return false;
     }
     return true;
+}
+
+
+/* EN/RU: See session_srecord.hpp. / См. session_srecord.hpp. */
+FVM_RecordMode fvm_record_projection(unsigned flags, FVM_RecordMode fallback)
+{
+    if (flags & FVM_CHANNEL_SRECORD)
+    {
+        return FVM_RECORD_WIRE;
+    }
+    if (flags & FVM_CHANNEL_SRECORD_DATA)
+    {
+        return FVM_RECORD_BODY;
+    }
+    return fallback;
 }
 
 
@@ -252,6 +272,69 @@ FVM_Result fvm_record_encode(FVM_Context *context, const FVM_NamedRoute &route,
 
 
 /* [GC:] EN/RU: See session_srecord.hpp. / См. session_srecord.hpp. */
+FVM_Result fvm_record_encode_flags(FVM_Context *context, const FVM_NamedRoute &route,
+    const FVM_Value *value, unsigned flags, bool nested, unsigned char **wire, size_t *size)
+{
+    const unsigned projection = flags & FVM_CHANNEL_RECORD_MASK;
+    const bool copy = (flags & FVM_CHANNEL_COPY) != 0;
+    if (copy && fvm_is_variable_ref(value))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (!projection)
+    {
+        return fvm_record_encode(context, route, value, copy, nested, wire, size);
+    }
+    const bool want_body = projection == FVM_CHANNEL_SRECORD_DATA;
+    bool is_body = false;
+    if (fvm_record_view(context, value, &is_body))
+    {
+        return want_body == is_body ?
+            fvm_record_encode(context, route, value, copy, nested, wire, size) : FVM_INVALID_ARGUMENT;
+    }
+    unsigned char *bytes;
+    size_t length;
+    FVM_Result status = read_array(value, &bytes, &length);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    FVM_SUnified view;
+    if (!want_body && styxrpc_named_srecord_read_profile(bytes, length, nested, &view))
+    {
+        *wire = bytes;
+        *size = length;
+        return FVM_OK;
+    }
+    status = want_body ? pack(STYXRPC_SRECORD_BYTES, bytes, length, wire, size) : FVM_INVALID_ARGUMENT;
+    std::free(bytes);
+    return status;
+}
+
+
+/* [GC:] EN/RU: See session_srecord.hpp. / См. session_srecord.hpp. */
+FVM_Result fvm_record_legacy_view(FVM_Context *context, FVM_RecordMode mode,
+    const unsigned char *bytes, size_t size, FVM_Value *out)
+{
+    if (!size)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    unsigned char *wire;
+    size_t length;
+    FVM_Result status = pack(bytes[0], bytes + 1, size - 1, &wire, &length);
+    if (status == FVM_OK)
+    {
+        FVM_SUnified view;
+        status = styxrpc_named_srecord_read_profile(wire, length, false, &view) ?
+            fvm_record_object(context, view, mode == FVM_RECORD_BODY, out, false) : FVM_INVALID_ARGUMENT;
+        std::free(wire);
+    }
+    return status;
+}
+
+
+/* [GC:] EN/RU: See session_srecord.hpp. / См. session_srecord.hpp. */
 FVM_Result fvm_record_decode(FVM_Context *context, const FVM_NamedRoute &route, FVM_RecordMode mode, bool nested,
     const unsigned char *wire, size_t size, FVM_Value *out)
 {
@@ -266,9 +349,10 @@ FVM_Result fvm_record_decode(FVM_Context *context, const FVM_NamedRoute &route, 
     {
         return unpack_integer(context, record, out);
     }
-    if (mode == FVM_RECORD_WIRE || (record.tag > STYXRPC_NAMED_STRUCTURED && !container))
+    if (mode == FVM_RECORD_WIRE || mode == FVM_RECORD_BODY || (record.tag > STYXRPC_NAMED_STRUCTURED && !container))
     {
-        return fvm_record_object(context, record, mode != FVM_RECORD_WIRE && record.tag == STYXRPC_SRECORD_BYTES, out, nested);
+        const bool body = mode == FVM_RECORD_BODY || (mode != FVM_RECORD_WIRE && record.tag == STYXRPC_SRECORD_BYTES);
+        return fvm_record_object(context, record, body, out, nested);
     }
     size_t length;
     unsigned char *legacy;
@@ -306,7 +390,7 @@ extern "C" FVM_Result fvm_styxrpc_record_members(FVM_Context *context, FVM_Objec
 
 
 /* [GC:] EN/RU: See session_methods.h. / См. session_methods.h. */
-extern "C" FVM_Result fvm_styxrpc_exchange_record_encode(FVM_Context *context, const FVM_Value *value,
+extern "C" FVM_Result fvm_styxrpc_exchange_record_encode(FVM_Context *context, const FVM_Value *value, unsigned flags,
     unsigned char **wire, size_t *size)
 {
     const FVM_NamedRoute route = {NULL, NULL, NULL};
@@ -316,7 +400,7 @@ extern "C" FVM_Result fvm_styxrpc_exchange_record_encode(FVM_Context *context, c
     }
     unsigned char *frame;
     size_t extent;
-    FVM_Result status = fvm_record_encode(context, route, value, true, true, &frame, &extent);
+    FVM_Result status = fvm_record_encode_flags(context, route, value, flags | FVM_CHANNEL_COPY, true, &frame, &extent);
     if (status != FVM_OK)
     {
         return status;
@@ -336,12 +420,16 @@ extern "C" FVM_Result fvm_styxrpc_exchange_record_encode(FVM_Context *context, c
 
 /* [GC:] EN/RU: See session_methods.h. / См. session_methods.h. */
 extern "C" FVM_Result fvm_styxrpc_exchange_record_decode(FVM_Context *context,
-    const unsigned char *wire, size_t size, FVM_Value *out)
+    const unsigned char *wire, size_t size, unsigned flags, FVM_Value *out)
 {
     FVM_SUnified record;
     if (!styxrpc_named_srecord_read(wire, size, &record) || record.tag == STYXRPC_SRECORD_TICKET)
     {
         return FVM_INVALID_ARGUMENT;
+    }
+    if (flags & FVM_CHANNEL_RECORD_MASK)
+    {
+        return fvm_record_object(context, record, (flags & FVM_CHANNEL_SRECORD_DATA) != 0, out);
     }
     if (record.tag == STYXRPC_NAMED_VALUE || record.tag == STYXRPC_NAMED_UNDEFINED ||
         (record.tag >= STYXRPC_SRECORD_INT32 && record.tag <= STYXRPC_SRECORD_INT64))

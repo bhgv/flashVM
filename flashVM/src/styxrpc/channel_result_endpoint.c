@@ -3,6 +3,7 @@
  * RU: Владение концом ActionScript для типизированного двустороннего результата модуля.
  */
 #include "channel_private.h"
+#include "channel_carrier.h"
 #include "../capi/channel_options.h"
 #include "session_methods.h"
 #include "managed_values.h"
@@ -75,8 +76,13 @@ static FVM_Result send(FVM_Context *context, FVM_Object *self, unsigned argc,
     StyxRpcGuard guard = {0};
     StyxRpcStatus sent = STYXRPC_INVALID;
     FVM_Result status;
+    FVM_StyxCarrier held = {0};
+    FVM_Value packet;
+    const int carrier = endpoint && fvm_styxrpc_carrier_active(context, endpoint->shape);
+    const int flags = fvm_channel_as_flags(argc, args, 1, FVM_CHANNEL_NOWAIT |
+        (carrier ? FVM_CHANNEL_COPY | FVM_CHANNEL_RECORD_MASK : 0));
     (void)unused;
-    if (!endpoint || fvm_channel_as_mode(argc, args, 1) < 0)
+    if (!endpoint || flags < 0)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -92,16 +98,30 @@ static FVM_Result send(FVM_Context *context, FVM_Object *self, unsigned argc,
     status = fvm_gc_roots_begin(context, &roots);
     if (status == FVM_OK)
     {
-        if (fvm_styxrpc_channel_pack(context, roots, endpoint->shape, args, bytes, bytes + FRAME, &guard))
+        if (carrier)
+        {
+            status = fvm_styxrpc_carrier_pack(context, args, (unsigned)flags, &held, &packet);
+            if (status == FVM_OK)
+            {
+                status = fvm_gc_roots_add(roots, &packet);
+                args = &packet;
+            }
+        }
+        if (status == FVM_OK &&
+            fvm_styxrpc_channel_pack(context, roots, endpoint->shape, args, bytes, bytes + FRAME, &guard))
         {
             sent = styxrpc_channel_mailbox_send(endpoint->mailbox, guard.value, guard.size);
+        }
+        if (sent != STYXRPC_OK)
+        {
+            fvm_styxrpc_carrier_discard(&held);
         }
         fvm_gc_roots_end(roots);
         if (sent == STYXRPC_OK || sent == STYXRPC_MORE)
         {
             fvm_value_boolean(out, sent == STYXRPC_OK);
         }
-        else
+        else if (status == FVM_OK)
         {
             status = fvm_styxrpc_managed_fail(context, "Styx RPC result channel rejected the send");
         }
@@ -121,9 +141,11 @@ static FVM_Result recv(FVM_Context *context, FVM_Object *self, unsigned argc,
     unsigned char *bytes;
     FVM_Result status;
     StyxRpcChannelResult frame = {0};
-    (void)args;
+    const int carrier = endpoint && fvm_styxrpc_carrier_active(context, endpoint->shape);
+    const int flags = fvm_channel_as_flags(argc, args, 0, FVM_CHANNEL_NOWAIT |
+        (carrier ? FVM_CHANNEL_RECORD_MASK : 0));
     (void)unused;
-    if (!endpoint || fvm_channel_as_mode(argc, args, 0) < 0)
+    if (!endpoint || flags < 0)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -164,6 +186,10 @@ static FVM_Result recv(FVM_Context *context, FVM_Object *self, unsigned argc,
                 !fvm_styxrpc_channel_unpack(context, roots, endpoint->shape, &frame, out))
             {
                 status = fvm_styxrpc_managed_fail(context, "Styx RPC result channel rejected the receive");
+            }
+            else if (carrier)
+            {
+                status = fvm_styxrpc_carrier_unpack(context, out, (unsigned)flags, out);
             }
         }
         fvm_gc_roots_end(roots);

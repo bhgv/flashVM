@@ -3,6 +3,7 @@
  * RU: Выполняет штатные операции UniBus для одного полномочия ActionScript.
  */
 #include "channel_private.h"
+#include "channel_carrier.h"
 #include "../capi/channel_options.h"
 #include "managed_values.h"
 #include "wire_wait.h"
@@ -224,8 +225,13 @@ static FVM_Result operate(FVM_Context *context, FVM_Object *self, unsigned argc,
     StyxRpcChannelResult result;
     FVM_Result status;
     const char *error = NULL;
-    const int mode = fvm_channel_as_mode(argc, args, method->argc);
-    if (!channel || mode < 0)
+    FVM_StyxCarrier held = {0};
+    FVM_Value packet;
+    const int carrier = channel && fvm_styxrpc_carrier_active(context, channel->grant.shape);
+    const unsigned allowed = FVM_CHANNEL_NOWAIT | (carrier ?
+        FVM_CHANNEL_RECORD_MASK | (method->argc ? FVM_CHANNEL_COPY : 0) : 0);
+    const int flags = fvm_channel_as_flags(argc, args, method->argc, allowed);
+    if (!channel || flags < 0)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -243,7 +249,7 @@ static FVM_Result operate(FVM_Context *context, FVM_Object *self, unsigned argc,
     status = fvm_gc_roots_begin(context, &roots);
     if (status == FVM_OK)
     {
-        selection.mode = mode ? STYXRPC_CHANNEL_TRY : STYXRPC_CHANNEL_ONE;
+        selection.mode = flags & FVM_CHANNEL_NOWAIT ? STYXRPC_CHANNEL_TRY : STYXRPC_CHANNEL_ONE;
         selection.count = 1;
         selection.guards[0].key = channel->grant.key;
         selection.guards[0].recv = !method->argc;
@@ -255,9 +261,23 @@ static FVM_Result operate(FVM_Context *context, FVM_Object *self, unsigned argc,
         policy.allow = fvm_styxrpc_channel_send_allow;
         policy.context = &send;
         refs.channel_context = &send;
-        if (method->argc && !fvm_styxrpc_channel_pack_refs(context, roots, &refs, channel->grant.shape, args,
+        if (method->argc && carrier)
+        {
+            status = fvm_styxrpc_carrier_pack(context, args, (unsigned)flags, &held, &packet);
+            if (status == FVM_OK)
+            {
+                status = fvm_gc_roots_add(roots, &packet);
+                args = &packet;
+            }
+        }
+        if (status != FVM_OK)
+        {
+            fvm_styxrpc_carrier_discard(&held);
+        }
+        else if (method->argc && !fvm_styxrpc_channel_pack_refs(context, roots, &refs, channel->grant.shape, args,
             buffers, buffers + STYXRPC_MANAGED_LIMIT, selection.guards))
         {
+            fvm_styxrpc_carrier_discard(&held);
             error = "Styx RPC channel value does not fit the schema";
         }
         else
@@ -267,11 +287,19 @@ static FVM_Result operate(FVM_Context *context, FVM_Object *self, unsigned argc,
                 buffers + 2U * STYXRPC_MANAGED_LIMIT, &result);
             if (!error && method->argc)
             {
+                if (!result.selected)
+                {
+                    fvm_styxrpc_carrier_discard(&held);
+                }
                 fvm_value_boolean(out, result.selected != 0);
             }
             else if (!error && !fvm_styxrpc_channel_unpack_remote(context, roots, channel, &result, out))
             {
                 error = "Styx RPC channel result could not be decoded";
+            }
+            else if (!error && carrier)
+            {
+                status = fvm_styxrpc_carrier_unpack(context, out, (unsigned)flags, out);
             }
         }
         fvm_gc_roots_end(roots);

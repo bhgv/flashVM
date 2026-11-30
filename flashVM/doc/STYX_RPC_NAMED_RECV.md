@@ -1,4 +1,4 @@
-# Named channel recv()
+# Named channel recv([flags])
 
 [Русский](STYX_RPC_NAMED_RECV.ru.md) · [vfs.chan](STYX_RPC_NAMED_CHANNEL.md) · [Implementation](../src/styxrpc/session_named_channel.cpp)
 
@@ -8,15 +8,17 @@ A structured message preserves the copied graph’s aliases and rebinds its decl
 
 ## Syntax
 
+Call `port.recv(channel.SRECORD)` for the complete record. `port.recv(channel.SRECORD_DATA)` gives the body with the original tag and CRC metadata. In the legacy profile these flags construct a canonical record for the legacy message. The two view flags are mutually exclusive and retain the named port’s blocking behavior.
+
 ```actionscript
-port.recv()
+port.recv([flags])
 ```
 
 ## Availability
 
 Available in the StyxRPC-enabled player and paired detached tasks when
 the session provides named channels. `port` is the object returned by
-[`vfs.chan(path [, slots])`](STYX_RPC_NAMED_CHANNEL.md). The method takes no arguments.
+[`vfs.chan(path [, slots])`](STYX_RPC_NAMED_CHANNEL.md). Omit `flags` or use `0` for the port's default.
 
 ## Return value and errors
 

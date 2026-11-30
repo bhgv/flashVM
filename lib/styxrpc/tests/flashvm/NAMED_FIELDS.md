@@ -52,7 +52,7 @@ closes the forwarded handles after verifying staleness.
 Withdrawing a publication makes previously issued descriptors stale.
 The pair confirms withdrawal of all four publications and releases its
 channels and leases. [Array reference](../../../../flashVM/doc/STYX_RPC_NAMED_MEMBERS.md) ·
-[Reference channel](../../../../flashVM/doc/STYX_RPC_REF_CHANNEL.md)
+[Reference channel](../../../../flashVM/doc/STYX_RPC_BYTE_CHANNEL.md)
 
 ## Run
 

@@ -4,6 +4,7 @@
  */
 #include "os_handles.h"
 #include "session_methods.h"
+#include "channel_carrier.h"
 #include "channel_local.h"
 #include "module_import.h"
 #include "managed_values.h"
@@ -192,10 +193,9 @@ FVM_Result fvm_styxrpc_os_install(FVM_StyxRpcMovies *movies)
                 fvm_styxrpc_open_peer_channel, movies, NULL);
         }
     }
-    if (status == FVM_OK && movies->refs)
+    if (status == FVM_OK)
     {
-        status = fvm_object_define_method_rooted(context, vfs.object, "refChannel",
-            fvm_styxrpc_module_ref_carrier, movies, NULL);
+        fvm_styxrpc_carrier_bind(context, movies);
     }
     if (status == FVM_OK && movies->argument_bus)
     {

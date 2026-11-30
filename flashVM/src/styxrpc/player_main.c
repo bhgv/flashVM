@@ -10,11 +10,13 @@
 #include "movie_load.h"
 #include "../../ports/monotonic_port.h"
 #include "flashvm/swf.h"
+#include "styxrpc/diagnostics.h"
 #include "flashvm/standard_text.h"
 #include "client.h"
 #include "drivers/posix/fd.h"
 #include "drivers/posix/tcp.h"
 #include "mux/bidir.h"
+#include <inttypes.h>
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -27,6 +29,24 @@
 #define PLAYER_TCP_DIAL_MS 5000 /* TCP connect budget after name resolution. */
 #define PLAYER_TICK 1U         /* Timed operation advances one frame with no backlog burst. */
 #define PLAYER_FONT_LIMIT (4U * 1024U * 1024U) /* Maximum TTF bytes read from the attached VFS. */
+
+
+/* EN: Emit the selected native peer profile after the last dispatch turn.
+ * RU: Выдать профиль парного сервера после его последнего такта. */
+static void report_diagnostics(StyxRpcServer *server)
+{
+    StyxRpcServerDiagnostics stats;
+    if (styxrpc_server_diagnostics_read(server, &stats))
+    {
+        fprintf(stderr, "NATIVESTYXRPC_SERVER engine=flashvm turns=%" PRIu64
+            " wait_samples=%" PRIu64 " wait_ns=%" PRIu64 " wait_max_ns=%" PRIu64
+            " dispatch_samples=%" PRIu64 " dispatch_ns=%" PRIu64 " dispatch_max_ns=%" PRIu64
+            " owner_io_samples=%" PRIu64 " owner_io_ns=%" PRIu64 " owner_io_max_ns=%" PRIu64 "\n",
+            stats.turns, stats.waiting.samples, stats.waiting.total_ns, stats.waiting.max_ns,
+            stats.dispatch.samples, stats.dispatch.total_ns, stats.dispatch.max_ns,
+            stats.owner_io.samples, stats.owner_io.total_ns, stats.owner_io.max_ns);
+    }
+}
 
 
 /* EN: Borrow the reverse namespace and own the live terminal during one playback session.
@@ -268,11 +288,16 @@ static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned se
         if (fvm_styxrpc_playback_create(&spec, &playback) == FVM_OK &&
             fvm_styxrpc_player_programs(playback, &programs, !flash_peer))
         {
+            const char *profile = getenv(STYXRPC_DIAGNOSTICS_ENV);
             playback->awaiting_session = flash_peer;
             playback->defer_command_tick = 1;
             server = styxrpc_server_create(phybidirchannel(mux, serve_lane), &styxrpc_module_slot_tree,
                 fvm_styxrpc_playback_slot(playback));
             playback->message_server = server;
+            if (profile && !strcmp(profile, "1"))
+            {
+                styxrpc_server_diagnostics_enable(server);
+            }
             fvm_styxrpc_debug_init(playback, server);
         }
     }
@@ -322,6 +347,7 @@ static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned se
         fputs("flashvm_styx_player: cannot attach the paired session\n", stderr);
     }
     fvm_styxrpc_playback_retire_movie(playback);
+    report_diagnostics(server);
     styxrpc_server_destroy(server);
     fvm_styxrpc_player_peer_close(&channels);
     fvm_styxrpc_playback_destroy(playback);

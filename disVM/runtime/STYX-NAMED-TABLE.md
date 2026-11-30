@@ -47,8 +47,8 @@ root. A capture can outlive the Table used to create it.
 # Cell, Table and Message are imported from the loaded Styxnamed module.
 numeric := ref cell.items[2];           # Capture numeric index 2.
 textual := cell.items["2"].capture();   # Capture the name "2".
-port.sendval(ref Message.Shared(numeric));
-port.sendval(ref Message.Shared(textual));
+port.send(named->packlegacy(ref Message.Shared(numeric)));
+port.send(named->packlegacy(ref Message.Shared(textual)));
 numeric.close();
 textual.close();
 ```
@@ -102,7 +102,7 @@ The typed round trip shows [capture and validation in Limbo](../../lib/styxrpc/t
 and [live edits and forwarding in AS](../../lib/styxrpc/tests/flashvm/named_typed_paths.as).
 
 The test builds the nested graph with [Styxvalue.Node and DataGraph](../module/styxvalue.m#L43).
-It calls [Styxnamed.Port.sendval and recvval](../module/styxnamed.m#L40) with
+It calls [Styxnamed.Port.send and recv](../module/styxnamed.m) with
 [Message.Mixed and Field.Shared](../module/styxnamed.m#L14) to carry both aliases
 in one rendezvous. FlashVM changes the numeric and named entries and forwards
 both aliases. Limbo checks both paths, a copied Array and an AS root reassignment.

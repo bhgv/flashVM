@@ -22,7 +22,7 @@ var closed = port.delete(); // Retire this channel participant.
 ```
 
 The peer can create the cell in Limbo with [shareval](../../disVM/runtime/styx-named-api/shareval.md)
-and forward its lease by calling [sendval](../../disVM/runtime/styx-named-api/sendval.md).
+and forward its live Table view as `RecordMessage.Reference` through [send](UNIBUS_SRECORD.md).
 In AS2 View, the receiver and computed keys on the left side are evaluated
 left to right, once, before the right side. The assignment then resolves the
 saved path in the current revision, including after a confirmed conflict.

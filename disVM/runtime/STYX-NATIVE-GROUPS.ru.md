@@ -6,7 +6,7 @@ Group публикует исходное хранилище скаляров в
 
 1. Подготовьте парный каталог VFS и [инициализируйте Styxfield](styx-field-api/init.ru.md).
 2. Вызовите [publishrecord](styx-field-api/publishrecord.ru.md), [publishints](styx-field-api/publishints.ru.md), [publishbigs](styx-field-api/publishbigs.ru.md) или [publishstrings](styx-field-api/publishstrings.ru.md). Передайте свободный абсолютный префикс. Если участник должен писать, запросите этот доступ.
-3. Отправьте `group.message` через [Port.sendval](styx-named-api/sendval.ru.md). В ActionScript `var row = port.recv(); row.profile.detail.offset = 12;` меняет нативное поле `offset`. Для `big` такая проекция возвращает точный десятичный String.
+3. Отправьте `group.message` через [Port.send](styx-named-api/port_send.ru.md) после кодирования через [packlegacy](styx-named-api/packlegacy.ru.md). В ActionScript `var row = port.recv(); row.profile.detail.offset = 12;` меняет нативное поле `offset`. Для `big` такая проекция возвращает точный десятичный String.
 4. Держите группу открытой до подтверждения последнего обращения. Снимите поля через [Group.close](styx-field-api/group-close.ru.md).
 
 Нативный массив сохраняет свою длину. ActionScript может добавлять локальные свойства к проекции. В нативном ADT или массиве остаются поля и индексы, существовавшие при публикации. Если несколько значений должны меняться вместе, согласуйте операции на уровне приложения.

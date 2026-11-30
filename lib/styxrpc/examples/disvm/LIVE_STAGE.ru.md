@@ -31,11 +31,11 @@ python3 lib/styxrpc/tests/flashvm/mixed_pair.py \
 
 | Вызов AS2 | Объявление Limbo | Реализация |
 | --- | --- | --- |
-| `proxy.words(list)` | [`Library.words`](../../tests/flashvm/live-stage_library.b#L11) | [`words`](../../tests/flashvm/live-stage_library.b#L53) |
-| `proxy.sparse(packed)` | [`Library.sparse`](../../tests/flashvm/live-stage_library.b#L12) | [`sparse`](../../tests/flashvm/live-stage_library.b#L73) |
-| `proxy.combine(refFields, input)` | [`Library.combine`](../../tests/flashvm/live-stage_library.b#L13) | [`combine`](../../tests/flashvm/live-stage_library.b#L91) |
-| `proxy.newtable()` | [`Library.newtable`](../../tests/flashvm/live-stage_library.b#L14) | [`newtable`](../../tests/flashvm/live-stage_library.b#L106) |
-| `proxy.update(table)` | [`Library.update`](../../tests/flashvm/live-stage_library.b#L15) | [`update`](../../tests/flashvm/live-stage_library.b#L115) |
+| `proxy.words(list)` | [`Library.words`](../../tests/flashvm/live-stage_library.b#L11) | [`words`](../../tests/flashvm/live-stage_library.b#L54) |
+| `proxy.sparse(packed)` | [`Library.sparse`](../../tests/flashvm/live-stage_library.b#L12) | [`sparse`](../../tests/flashvm/live-stage_library.b#L74) |
+| `proxy.combine(refFields, input)` | [`Library.combine`](../../tests/flashvm/live-stage_library.b#L13) | [`combine`](../../tests/flashvm/live-stage_library.b#L92) |
+| `proxy.newtable()` | [`Library.newtable`](../../tests/flashvm/live-stage_library.b#L14) | [`newtable`](../../tests/flashvm/live-stage_library.b#L107) |
+| `proxy.update(table)` | [`Library.update`](../../tests/flashvm/live-stage_library.b#L15) | [`update`](../../tests/flashvm/live-stage_library.b#L116) |
 
 Тип гибридной таблицы объявлен в модуле Bigtable. [`Bigtable->Handle`](../../../../disVM/module/bigtable.m#L10)
 
@@ -92,9 +92,9 @@ AS2-клиент также передаёт гибридную таблицу �
 
 | Вызов AS2 | Объявление Limbo | Реализация |
 | --- | --- | --- |
-| `proxy.combine(box, input)` | [`combine`](../../tests/flashvm/live-stage_library.b#L13) | [`combine`](../../tests/flashvm/live-stage_library.b#L91) |
-| `proxy.touch(item, width)` | [`touch`](../../tests/flashvm/live-stage_library.b#L24) | [`touch`](../../tests/flashvm/live-stage_library.b#L130) |
-| `proxy.revise(entry)` | [`revise`](../../tests/flashvm/live-stage_library.b#L25) | [`revise`](../../tests/flashvm/live-stage_library.b#L140) |
+| `proxy.combine(box, input)` | [`combine`](../../tests/flashvm/live-stage_library.b#L13) | [`combine`](../../tests/flashvm/live-stage_library.b#L92) |
+| `proxy.touch(item, width)` | [`touch`](../../tests/flashvm/live-stage_library.b#L24) | [`touch`](../../tests/flashvm/live-stage_library.b#L131) |
+| `proxy.revise(entry)` | [`revise`](../../tests/flashvm/live-stage_library.b#L25) | [`revise`](../../tests/flashvm/live-stage_library.b#L141) |
 
 Повторите команду сборки и запуска выше с `--named-adt` вместо `--live-stage`. Успех подтверждают `PASS native named-adt RPC paired VMs` и `PASS Dis application completed`. Сценарий проверяет широкое значение `big`, тот же вызов с `Array`, два ADT с разными именами при одинаковой схеме и обратную запись вложенной структуры с новой общей ссылкой. [Аргументы AS2](../../tests/flashvm/named-adt_calls.as) · [Вложенные объекты](../../tests/flashvm/named-adt_graph.as)
 
@@ -117,6 +117,8 @@ python3 lib/styxrpc/tests/flashvm/live_stage_sdk.py \
 Перед проверкой живых полей клиент удерживает отдельное поколение Dis и по `.ref-names` сверяет `value` и `width` в двух позициях `touch`. Он также проверяет поля `Packet` для входного канала и значения результата `carry`. [Чтение метаданных](../../reference/module_ref_names_at_until.ru.md)
 
 При успехе выводятся `PASS independent C SDK and native DisVM`, `PASS DisVM observed C SDK writes` и `PASS Dis application completed`. SDK сверяет ответ с арендой и выдаёт ссылки на записи в буфере вызывающего. Приложение готовит и применяет свои подтверждённые обновления до повторного использования буфера. [Хостовый API](../../reference/live_open_until.ru.md) работает без VM, когда другая сторона публикует те же файлы.
+
+Драйвер C также вызывает [octets](../../tests/flashvm/live-stage_library.b). Он передаёт все значения байта в непрерывном теле, проверяет изменение первого байта и отличает пустой массив от nil. [Формат массива байтов](../../reference/managed_invoke.ru.md).
 
 ## Значения Limbo в коде AS2
 

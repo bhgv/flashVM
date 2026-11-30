@@ -7,7 +7,7 @@
 // RU: Переслать открытый экспорт, затем новую ссылку после его замены.
 function onEnterFrame() {
     if (!moduleExchangeDone) {
-        var pipe = vfs.chan("/dis-module-refs");
+        var pipe = vfs.chan("/dis-module-refs", 0, "legacy");
         var writable = pipe.recv();
         var observer = pipe.recv();
         var before = writable;
@@ -27,7 +27,7 @@ function onEnterFrame() {
         var marker = os.stat("/module-ref-replacement");
         var status = marker.join(",");
         if (!status.indexOf("0,")) {
-            var replacement = os.chan("/dis-module-replacement");
+            var replacement = os.chan("/dis-module-replacement", 0, "legacy");
             var fresh = replacement.recv();
             var value = fresh;
             var seen = replacement.send("value=" + value);

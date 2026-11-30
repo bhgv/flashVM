@@ -1,4 +1,4 @@
-# Channel wait modes in ActionScript
+# Channel flags in ActionScript
 
 [Русский](AS_CHANNEL_OPTIONS.ru.md) · [Channel objects](ACTIONSCRIPT_EXTENSIONS.md) · [Native channels over StyxRPC](STYX_RPC_CHANNELS.md)
 
@@ -10,7 +10,7 @@ Use the same two methods for a blocking operation and a readiness probe.
 | `port.recv(channel.NOWAIT)` | The accepted value or `undefined` if no value is ready. |
 
 The optional flag is a Number. Omit it or pass `0` to select the port's
-default. `channel.NOWAIT` is the only explicit flag. Unknown flags,
+default. `channel.NOWAIT` selects readiness mode where supported. Unknown flags,
 non-numeric flags and extra arguments raise an argument error before the
 channel operation. Readiness mode can report an empty channel with the same
 value as a transmitted `undefined`. Use a record if you need to distinguish them.
@@ -29,6 +29,11 @@ var empty = port.recv(channel.NOWAIT);       // undefined, channel stays open.
 port.close();
 ```
 
-The flag selects when the operation can complete. Use the
+Use `channel.SRECORD` or `channel.SRECORD_DATA` on a [named port](STYX_RPC_NAMED_CHANNEL.md),
+[default mailbox](STYX_RPC_DEFAULT.md), or [paired byte channel](STYX_RPC_BYTE_CHANNEL.md)
+to select one record view. The flags are mutually exclusive. Combine one
+view flag with `channel.NOWAIT` on paths that support readiness mode.
+
+The wait flag selects when the operation can complete. Use the
 [named channel contract](STYX_RPC_NAMED_SEND.md) for explicit `ref` operands.
 [Flag validation](../src/capi/channel_options.h) · [Leased channel methods](../src/styxrpc/channel_methods.c) · [Paired terminal example](../../ide/examples/paired-terminal/README.md)

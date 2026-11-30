@@ -288,3 +288,16 @@ int styxrpc_cells_pin_frame(NamedCells *cells, const unsigned char *frame, size_
     }
     return 1;
 }
+
+
+/* EN/RU: See named_cell_store.h. / См. named_cell_store.h. */
+void styxrpc_cells_diagnostics(const NamedCells *cells, size_t *count, size_t *holds)
+{
+    *count = 0;
+    *holds = 0;
+    for (const NamedCell *cell = cells->head; cell; cell = cell->next)
+    {
+        ++*count;
+        *holds += cell->refs <= SIZE_MAX - *holds ? cell->refs : SIZE_MAX - *holds;
+    }
+}

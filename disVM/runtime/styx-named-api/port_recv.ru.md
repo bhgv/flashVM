@@ -1,6 +1,6 @@
 # Port.recv
 
-[English](port_recv.md) · [Объявление](../../module/styxnamed.m#L62) · [Реализация](../../limbo/styxnamed_port.b#L65) · [Байтовые кадры](../STYX-NAMED-VALUES.ru.md#байтовые-кадры)
+[English](port_recv.md) · [Объявление](../../module/styxnamed.m#L62) · [Реализация](../../limbo/styxnamed_port.b#L60) · [Байтовые кадры](../STYX-NAMED-VALUES.ru.md#байтовые-кадры)
 
 ```limbo
 port.recv(): array of byte
@@ -12,12 +12,12 @@ port.recv(): array of byte
 исключение Limbo. Выполняйте операции на одном порту последовательно.
 
 В кадре могут быть дескрипторы ячеек. Читающий fid удерживает их до
-своей следующей операции или закрытия. Вызовите [`unpack`](unpack.ru.md)
+своей следующей операции или закрытия. Вызовите [`unpacklegacy`](unpacklegacy.ru.md)
 до этого момента, чтобы разобрать сообщение и открыть аренды ссылок.
 
 ```limbo
 frame := port.recv();
-message := named->unpack(frame);
+message := named->unpacklegacy(frame);
 ```
 
-[`recvval`](recvval.ru.md) выполняет оба действия одним вызовом.
+В едином формате [RecordPort.recv](record_recv.ru.md) возвращает типизированное значение.

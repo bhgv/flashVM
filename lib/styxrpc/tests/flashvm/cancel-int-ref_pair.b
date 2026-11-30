@@ -83,8 +83,8 @@ init()
     cell := refs->capturelocal(Export[1:], 1);
     start("cancel-int-ref.swf");
     for (stage := 0; stage <= 5; ++stage) {
-        port := named->open("/int-ref-" + string stage);
-        port.sendval(ref Message.Modref(cell));
+        port := named->openbuffered("/int-ref-" + string stage, 0);
+        port.send(named->packlegacy(ref Message.Modref(cell)));
         port.close();
     }
     began := sys->millisec();

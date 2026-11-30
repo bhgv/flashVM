@@ -15,6 +15,7 @@ enum FVM_RecordMode
     FVM_RECORD_LEGACY, /* Existing Styxnamed framing. */
     FVM_RECORD_MIXED,  /* Decode known values; preserve unbound/sequence records. */
     FVM_RECORD_BYTES,  /* Admit only opaque byte bodies on receive. */
+    FVM_RECORD_BODY,   /* Return the body of any verified record. */
     FVM_RECORD_WIRE    /* Return the complete S-record for inspection. */
 };
 
@@ -24,10 +25,29 @@ enum FVM_RecordMode
 bool fvm_record_mode(const FVM_Value *value, FVM_RecordMode *out);
 
 
+/* EN: Apply a checked view flag to the caller's default receive projection.
+ * RU: Применить проверенный флаг представления к обычному режиму приёма. */
+FVM_RecordMode fvm_record_projection(unsigned flags, FVM_RecordMode fallback);
+
+
 /* [GC:] EN: Encode the supplied argument into an owned frame; caller frees it.
  * RU: Выдать собственный кадр для аргумента; освобождает вызывающий. */
 FVM_Result fvm_record_encode(FVM_Context *context, const FVM_NamedRoute &route,
     const FVM_Value *value, bool copy, bool nested, unsigned char **wire, size_t *size);
+
+
+/* [GC:] EN: Snapshot value under the checked send flags. A view flag also
+ * accepts a dense octet Array in the requested representation. Caller frees wire.
+ * RU: Снять value с проверенными флагами. Флаг представления также допускает
+ * плотный байтовый Array указанного формата. Вызывающий освобождает wire. */
+FVM_Result fvm_record_encode_flags(FVM_Context *context, const FVM_NamedRoute &route,
+    const FVM_Value *value, unsigned flags, bool nested, unsigned char **wire, size_t *size);
+
+
+/* [GC:] EN: Project one verified legacy value as a unified frame or body view.
+ * RU: Представить проверенное прежнее значение единым кадром или его телом. */
+FVM_Result fvm_record_legacy_view(FVM_Context *context, FVM_RecordMode mode,
+    const unsigned char *bytes, size_t size, FVM_Value *out);
 
 
 /* [GC:] EN: Decode exactly one unified frame under mode and the issuer route.

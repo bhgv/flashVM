@@ -8,15 +8,19 @@
 function onEnterFrame() {
     if (!bufferedDone) {
         bufferedDone = true;
-        var tx = vfs.chan("/fifo-to-dis", 2);
-        var rx = vfs.chan("/fifo-to-as", 2);
-        var sync = vfs.chan("/fifo-sync");
+        var tx = vfs.chan("/fifo-to-dis", 2, "legacy");
+        var rx = vfs.chan("/fifo-to-as", 2, "legacy");
+        var sync = vfs.chan("/fifo-sync", 0, "legacy");
         var original = "untouched";
         var data = [ref original];
         var graph = vfs.newTable();
         graph.items = data;
         graph.alias = data;
         graph.loop = graph;
+        var standard = vfs.chan("/record-default");
+        var fromDis = standard.recv();
+        var response = standard.send(fromDis + "-as");
+        var standardClosed = standard.delete();
         var first = tx.send(ref 2);
         var second = tx.send(graph);
         var writerClosed = tx.delete(); // The FIFO now holds both frames.
@@ -38,9 +42,8 @@ function onEnterFrame() {
         var nestedBytes = childBytes.concat(tailBytes);
         var frame = vfs.srecord(13, nestedBytes);
         var typedSent = recordsTx.send("OK");
-        var body = vfs.srecordData([0, 255]);
-        var bytesSent = recordsTx.send(body);
-        var recordSent = recordsTx.send(frame);
+        var bytesSent = recordsTx.send([0, 255], channel.SRECORD_DATA);
+        var recordSent = recordsTx.send(frame.bytes(), channel.SRECORD);
         var extracted = tail.data();
         var extractedSent = recordsTx.send(extracted);
         var wireVector = ["from Flash", ref original];
@@ -51,10 +54,10 @@ function onEnterFrame() {
         wireStructure.loop = wireStructure;
         var structureSent = recordsTx.send(wireStructure);
         var textReply = recordsRx.recv();
-        var byteReply = recordsRx.recv();
+        var byteReply = recordsRx.recv(channel.SRECORD_DATA);
         byteReply[0] = 1; // An inspection view retains the original byte.
         byteReply.crcWidth = 0;
-        var echo = recordsRx.recv();
+        var echo = recordsRx.recv(channel.SRECORD);
         var children = echo.nested();
         var firstChild = children[0];
         var secondChild = children[1];

@@ -1,5 +1,23 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1857 — Unified channels, live references and transport diagnostics
+
+Named ports and paired native byte channels accept values through their
+ordinary send and recv calls. Per-call flags expose the record or body.
+Managed byte arrays use one contiguous payload. Independent C and DisVM
+peers cross-check both ownership directions and stale publication leases.
+Opt-in transport statistics cover dispatcher timings, queue waits and
+live references in paired executions with FlashVM or independent C.
+
+Именованные порты и парные байтовые каналы принимают значения через
+обычные send и recv. Флаги вызова открывают запись или тело для просмотра.
+Массив байтов RPC занимает одно непрерывное поле. Независимый C SDK и
+DisVM проверяют обе стороны владения ссылками и отзыв публикации.
+Включаемая диагностика измеряет диспетчеризацию, ожидания в очереди
+и состояние аренд в паре с FlashVM или независимым клиентом C.
+
+[Guide](UNIBUS_SRECORD.md) · [Формат и API](UNIBUS_SRECORD.ru.md) · [Diagnostics](../../lib/styxrpc/DIAGNOSTICS.md) · [Диагностика](../../lib/styxrpc/DIAGNOSTICS.ru.md)
+
 ## v0.1856 — Standard Limbo channel values and typeof
 
 Unified S-record ports carry scalar picks with exact byte, Int32 and Int64
@@ -337,7 +355,7 @@ and reentrant native callbacks over the same call session.
 нативные рекурсивные и вариантные форматы значений и повторный вход
 в нативную RPC-сессию через колбэк.
 
-[Native fields](../../disVM/runtime/STYX-NATIVE-FIELDS.md) · [Поля Limbo](../../disVM/runtime/STYX-NATIVE-FIELDS.ru.md) · [Shared containers](STYX_RPC_NAMED_MEMBERS.md) · [Канал ссылок](STYX_RPC_REF_CHANNEL.ru.md) · [Парный пример](../../lib/styxrpc/tests/flashvm/NAMED_FIELDS.ru.md)
+[Native fields](../../disVM/runtime/STYX-NATIVE-FIELDS.md) · [Поля Limbo](../../disVM/runtime/STYX-NATIVE-FIELDS.ru.md) · [Shared containers](STYX_RPC_NAMED_MEMBERS.md) · [Канал ссылок](STYX_RPC_BYTE_CHANNEL.ru.md) · [Парный пример](../../lib/styxrpc/tests/flashvm/NAMED_FIELDS.ru.md)
 
 ## v0.1840 — direct native Limbo field capture
 

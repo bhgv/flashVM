@@ -98,21 +98,19 @@ from a record or tag 12 for standalone bytes. An explicit
 `SRecord` is sent as a complete validated record when its bindings match the
 outgoing tag namespace. The channel does not wrap a complete record again.
 
-On a receiver, `chan.recv()` verifies the record and decodes it using the
-incoming tag binding and the channel's declared type. A byte channel yields
-`SRecordData`, a typed channel yields a value of its declared type, and an
-inspection channel yields a complete `SRecord`. Byte mode rejects an
-incompatible tag. On a mixed-type channel,
-known schemas are decoded and an unknown tag yields an `SRecord` for
-inspection without guessing the type. The method is `recv()` in each case.
-The new interface only needs `send` and `recv`.
+`recv()` decodes the message by its tag. `channel.SRECORD` returns the
+complete frame. `channel.SRECORD_DATA` returns its body with the
+original tag. Limbo offers `recv(RawRecords)` and `recv(ByteRecords)`
+for one call. Unbound tags remain inspectable as complete frames.
+On FlashVM send, the same flags accept a matching view or a dense
+Array of its bytes. Without a flag, `send` uses the argument's type.
 
 ## Opening a port
 
 | Participant | Open | Send and receive |
 | --- | --- | --- |
-| ActionScript | `vfs.chan(path, slots, "mixed")`, `"bytes"` or `"srecord"` | `port.send(value)` and `port.recv()`. |
-| Limbo | `named->openrecord(path, slots, Styxnamed->MixedRecords)`, `ByteRecords` or `RawRecords` | `RecordPort.send` takes `RecordMessage.Typed`, `Bytes` or `Framed`. `recv()` returns the same type with the applicable variant. |
+| ActionScript | `vfs.chan(path [, slots])` | `port.send(value [, flags])`, `port.recv([flags])`. |
+| Limbo | `named->open(path)` or `named->openrecordnested(path, slots, MixedRecords)` | `port.send(message)` and `port.recv([mode])` use `RecordMessage`. |
 | C SDK | [`styxrpc_named_open_srecord_until`](../../lib/styxrpc/reference/named_open_srecord_until.md) | `styxrpc_named_send` and `styxrpc_named_recv` transfer one complete record. [`fvm_sunified_write`](../../lib/libunibus/docs/reference/fvm_sunified_write.md) and [`styxrpc_named_srecord_read`](../../lib/styxrpc/reference/named_srecord_read.md) encode and verify it. |
 
 Zero slots select a rendezvous. With one to eight slots, each complete
@@ -170,7 +168,7 @@ The existing value codecs preserve cycles, aliases and live slots.
 
 ## Typed byte carrier and default exchange
 
-[`vfs.refChannel(carrier)`](STYX_RPC_REF_CHANNEL.md) and Limbo's
+[Typed byte channels](STYX_RPC_BYTE_CHANNEL.md) and Limbo's
 [`Styxnamed.pack`](../../disVM/runtime/styx-named-api/pack.md) /
 [`Styxnamed.unpack`](../../disVM/runtime/styx-named-api/unpack.md) use
 the nested profile on a `chan of array of byte`. The whole record is
@@ -189,6 +187,10 @@ a signed 32-bit value as four bytes in network order. Existing scalar
 kinds keep their API representations. Counted strings at the old
 payload limit may still use the earlier scalar schema when their unified
 record would exceed the mailbox payload limit.
+
+A managed RPC `array of byte` uses one field of contiguous octets.
+Its type is known from the signature. FlashVM presents the decoded
+array as `SRecordData`. Other arrays retain their element schemas.
 
 ## Standard Limbo values
 

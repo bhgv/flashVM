@@ -21,7 +21,7 @@ publishints(prefix: string, writable: int, items: array of int): ref Group
 
 ```limbo
 group := fields->publishints("/mounted/demo.dis/.var/ints", 1, array[] of {1, 2});
-port.sendval(group.message); # Передаём проекцию, пока исходная группа открыта.
+port.send(named->packlegacy(group.message)); # Передаём проекцию, пока исходная группа открыта.
 ```
 
 [Рабочий пример пары](../../../lib/styxrpc/tests/flashvm/AGGREGATE.ru.md)

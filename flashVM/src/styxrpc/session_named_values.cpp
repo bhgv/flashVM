@@ -172,7 +172,7 @@ FVM_Result fvm_named_decode(FVM_Context *context, const FVM_NamedRoute &route,
     case STYXRPC_NAMED_CELL_REF:
         return fvm_named_ref_bind(context, route, bytes, size + 1, out);
     case STYXRPC_NAMED_INT_REF:
-        return route.client == route.vfs->client ?
+        return route.vfs && route.client == route.vfs->client ?
             fvm_styxrpc_decode_int_ref(context, route.vfs, payload, size, out) : FVM_INVALID_ARGUMENT;
     case STYXRPC_NAMED_MODULE_REF:
         return fvm_named_module_ref_decode(context, route, payload, size, out);

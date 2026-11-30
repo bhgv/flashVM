@@ -3,6 +3,7 @@
  * RU: Локальные типизированные FIFO, доступные одному контекстному RPC.
  */
 #include "channel_local.h"
+#include "channel_carrier.h"
 #include "../capi/channel_options.h"
 #include "managed_values.h"
 #include "flashvm/userdata.h"
@@ -131,8 +132,13 @@ static FVM_Result send_local(FVM_Context *context, FVM_Object *self, unsigned ar
     int encoded;
     FVM_StyxLocalRefs edges = {0};
     FVM_StyxRefs refs = {0};
+    FVM_StyxCarrier held = {0};
+    FVM_Value packet;
+    const int carrier = local && fvm_styxrpc_carrier_active(context, local->queue.grant.shape);
+    const unsigned allowed = carrier ? FVM_CHANNEL_NOWAIT | FVM_CHANNEL_COPY | FVM_CHANNEL_RECORD_MASK : FVM_CHANNEL_NOWAIT;
+    const int flags = fvm_channel_as_flags(argc, args, 1, allowed);
     (void)unused;
-    if (!local || fvm_channel_as_mode(argc, args, 1) < 0)
+    if (!local || flags < 0)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -164,7 +170,16 @@ static FVM_Result send_local(FVM_Context *context, FVM_Object *self, unsigned ar
     refs.encode_channel = encode_child;
     refs.channel_context = &edges;
     ++local->writing;
-    encoded = fvm_styxrpc_channel_pack_refs(context, roots, &refs, local->queue.grant.shape, args,
+    if (carrier)
+    {
+        status = fvm_styxrpc_carrier_pack(context, args, (unsigned)flags, &held, &packet);
+        if (status == FVM_OK)
+        {
+            status = fvm_gc_roots_add(roots, &packet);
+            args = &packet;
+        }
+    }
+    encoded = status == FVM_OK && fvm_styxrpc_channel_pack_refs(context, roots, &refs, local->queue.grant.shape, args,
         buffer, buffer + STYXRPC_MANAGED_LIMIT, &guard) && still_open(context, &edges);
     --local->writing;
     if (encoded && !local->closed && local->queue.count < local->queue.capacity)
@@ -182,6 +197,7 @@ static FVM_Result send_local(FVM_Context *context, FVM_Object *self, unsigned ar
     else
     {
         fvm_value_boolean(out, 0);
+        fvm_styxrpc_carrier_discard(&held);
     }
     fvm_gc_roots_end(roots);
     free(buffer);
@@ -189,7 +205,8 @@ static FVM_Result send_local(FVM_Context *context, FVM_Object *self, unsigned ar
     {
         return fvm_styxrpc_managed_fail(context, "Styx RPC channel is closed");
     }
-    return encoded ? FVM_OK : fvm_styxrpc_managed_fail(context, "Styx RPC channel value does not fit the schema");
+    return status != FVM_OK ? status : (encoded ? FVM_OK :
+        fvm_styxrpc_managed_fail(context, "Styx RPC channel value does not fit the schema"));
 }
 
 
@@ -207,10 +224,12 @@ static FVM_Result recv_local(FVM_Context *context, FVM_Object *self, unsigned ar
     int decoded;
     FVM_StyxLocalRefs edges = {0};
     FVM_StyxRefs refs = {0};
-    int nested;
-    (void)args;
+    const int nested = local && strchr(local->queue.grant.shape, 'c') != NULL;
+    const int carrier = local && fvm_styxrpc_carrier_active(context, local->queue.grant.shape);
+    const unsigned allowed = carrier ? FVM_CHANNEL_NOWAIT | FVM_CHANNEL_RECORD_MASK : FVM_CHANNEL_NOWAIT;
+    const int flags = fvm_channel_as_flags(argc, args, 0, allowed);
     (void)unused;
-    if (!local || fvm_channel_as_mode(argc, args, 0) < 0)
+    if (!local || flags < 0)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -250,7 +269,6 @@ static FVM_Result recv_local(FVM_Context *context, FVM_Object *self, unsigned ar
         local->reading = 0;
         return status;
     }
-    nested = strchr(local->queue.grant.shape, 'c') != NULL;
     refs.names = local->names;
     if (nested)
     {
@@ -260,10 +278,10 @@ static FVM_Result recv_local(FVM_Context *context, FVM_Object *self, unsigned ar
         refs.channel_context = &edges;
     }
     decoded = fvm_styxrpc_channel_unpack_refs(context, roots, &refs, local->queue.grant.shape, &result, out);
-    fvm_gc_roots_end(roots);
-    local->reading = 0;
     if (!decoded)
     {
+        fvm_gc_roots_end(roots);
+        local->reading = 0;
         return fvm_styxrpc_managed_fail(context, "Styx RPC channel result could not be decoded");
     }
     if (nested)
@@ -273,7 +291,10 @@ static FVM_Result recv_local(FVM_Context *context, FVM_Object *self, unsigned ar
     }
     local->queue.head = (local->queue.head + 1) % local->queue.capacity;
     --local->queue.count;
-    return FVM_OK;
+    status = carrier ? fvm_styxrpc_carrier_unpack(context, out, (unsigned)flags, out) : FVM_OK;
+    fvm_gc_roots_end(roots);
+    local->reading = 0;
+    return status;
 }
 
 

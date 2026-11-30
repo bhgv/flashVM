@@ -1,9 +1,9 @@
 # Reference channel send
 
-[Русский](STYX_RPC_REF_CHANNEL_SEND.ru.md) · [vfs.refChannel](STYX_RPC_REF_CHANNEL.md) · [Implementation](../src/styxrpc/module_ref_carrier.cpp)
+[Русский](STYX_RPC_BYTE_CHANNEL_SEND.ru.md) · [Paired byte channel](STYX_RPC_BYTE_CHANNEL.md) · [Implementation](../src/styxrpc/module_ref_carrier.cpp)
 
 ```actionscript
-refs.send(value [, flags])
+port.send(value [, flags])
 ```
 
 Encode `value` and send one frame through the carrier. Ordinary values and objects are copied, retaining supported object aliases and cycles. Explicit `ref` selects an existing publication of type `int`, `big` or `string` at the root or in an object or Array member. The descriptor retains its original pair, Qid, access mode and kind.
@@ -16,11 +16,13 @@ A complete `SRecord` keeps its original bytes, and an `SRecordData` body gets on
 | `channel.NOWAIT` | Probe. False means the frame was left unsent. |
 | `channel.COPY` | Snapshot an ordinary argument, including the current contents of live members. |
 | `channel.NOWAIT + channel.COPY` | Probe with a snapshot. |
+| `channel.SRECORD` | Accept a complete record or an Array containing its wire bytes. |
+| `channel.SRECORD_DATA` | Accept a record body or an Array containing its bytes. |
 
 Returns the carrier's Boolean. An explicit root `ref` with `COPY`, a missing publication, invalid flags, a closed channel, or a frame exceeding 8192 bytes raises an error. Serialize calls on the handle. A copied graph is captured before the carrier attempts the send.
 
 ```actionscript
-var sent = refs.send(["counter", ref state.total], channel.NOWAIT);
+var sent = port.send(["counter", ref state.total], channel.NOWAIT);
 ```
 
-[recv](STYX_RPC_REF_CHANNEL_RECV.md) · [Limbo decoder](../../disVM/runtime/styx-named-api/unpack.md) · [Running pair](../../lib/styxrpc/tests/flashvm/AGGREGATE.md)
+[recv](STYX_RPC_BYTE_CHANNEL_RECV.md) · [Limbo decoder](../../disVM/runtime/styx-named-api/unpack.md) · [Running pair](../../lib/styxrpc/tests/flashvm/AGGREGATE.md)

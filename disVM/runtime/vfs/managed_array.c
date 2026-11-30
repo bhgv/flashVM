@@ -61,12 +61,10 @@ static int primitive_array_value(char element, const unsigned char *bytes, size_
         return 0;
     }
     unsigned long tag = element == 'i' ? STYX_CALL_INT_TAG :
-        element == 'b' ? STYX_CALL_BIG_TAG : element == 'f' ? STYX_CALL_REAL_TAG :
-        element == 'y' ? STYX_CALL_BYTE_TAG : 0;
+        element == 'b' ? STYX_CALL_BIG_TAG : element == 'f' ? STYX_CALL_REAL_TAG : 0;
     StyxScalarKind kind;
     return tag && styxscalarread(tag, bytes, *used, &kind, value) && kind == STYX_SCALAR_VALUE &&
-        (element != 'i' || (*value >= INT32_MIN && *value <= INT32_MAX)) &&
-        (element != 'y' || (*value >= 0 && *value <= UINT8_MAX));
+        (element != 'i' || (*value >= INT32_MIN && *value <= INT32_MAX));
 }
 
 
@@ -78,9 +76,21 @@ int dvm_styx_primitive_array_new(char element, const FVM_SRecord *record, void *
     const unsigned char *data;
     size_t remaining, length = 0;
     Type *type = primitive_array_type(element);
-    if (!record || !result || !type || record->tag != STYX_MANAGED_ARRAY_TAG || type->size <= 0)
+    unsigned long tag = element == 'y' ? STYX_MANAGED_BYTE_ARRAY_TAG : STYX_MANAGED_ARRAY_TAG;
+    if (!record || !result || !type || record->tag != tag || type->size <= 0 ||
+        record->size > STYX_MANAGED_LIST_LIMIT || (!record->payload && record->size))
     {
         return 0;
+    }
+    if (element == 'y')
+    {
+        Array *array = H2D(Array *, heaparray(type, (int)record->size));
+        if (record->size)
+        {
+            memcpy(array->data, record->payload, record->size);
+        }
+        *result = array;
+        return 1;
     }
     data = record->payload;
     remaining = record->size;
@@ -109,11 +119,7 @@ int dvm_styx_primitive_array_new(char element, const FVM_SRecord *record, void *
             return 0;
         }
         unsigned char *destination = array->data + i * (size_t)type->size;
-        if (element == 'y')
-        {
-            *destination = (unsigned char)value;
-        }
-        else if (element == 'i')
+        if (element == 'i')
         {
             WORD word = (WORD)value;
             memcpy(destination, &word, sizeof(word));
@@ -143,12 +149,7 @@ static int write_primitive_element(char element, const unsigned char *data, void
 {
     int64_t value;
     unsigned long tag;
-    if (element == 'y')
-    {
-        value = *data;
-        tag = STYX_CALL_BYTE_TAG;
-    }
-    else if (element == 'i')
+    if (element == 'i')
     {
         WORD word;
         memcpy(&word, data, sizeof(word));
@@ -175,8 +176,8 @@ static int write_primitive_element(char element, const unsigned char *data, void
 }
 
 
-/* [GC:] EN: Snapshot and encode every homogeneous child into one array record.
- * RU: Снять копию и закодировать однородные дочерние записи в массив.
+/* [GC:] EN: Copy contiguous byte storage or encode checked scalar children.
+ * RU: Скопировать непрерывные байты или закодировать проверенные скаляры.
  */
 int dvm_styx_primitive_array_write(char element, void *value, void *bytes,
     size_t capacity, size_t *used)
@@ -199,12 +200,13 @@ int dvm_styx_primitive_array_write(char element, void *value, void *bytes,
     }
     size_t length = (size_t)array->len;
     size_t extent = length * (size_t)type->size;
+    int packed = element == 'y';
     unsigned char *snapshot = extent ? malloc(extent) : NULL;
-    unsigned char *payload = length ? malloc(capacity) : NULL;
-    int ok = (!extent || snapshot) && (!length || payload) &&
+    unsigned char *payload = !packed && length ? malloc(capacity) : NULL;
+    int ok = (!extent || snapshot) && (packed || !length || payload) &&
         !dvm_runtime_bytes_snapshot(array->data, snapshot, extent);
     size_t size = 0;
-    for (size_t i = 0; ok && i < length; i++)
+    for (size_t i = 0; ok && !packed && i < length; i++)
     {
         size_t child;
         ok = write_primitive_element(element, snapshot + i * (size_t)type->size,
@@ -214,7 +216,9 @@ int dvm_styx_primitive_array_write(char element, void *value, void *bytes,
             size += child;
         }
     }
-    ok = ok && fvm_srecord_write(STYX_MANAGED_ARRAY_TAG, payload, size, bytes, capacity, used) == FVM_S_OK;
+    unsigned long tag = packed ? STYX_MANAGED_BYTE_ARRAY_TAG : STYX_MANAGED_ARRAY_TAG;
+    ok = ok && fvm_srecord_write(tag, packed ? snapshot : payload, packed ? extent : size,
+        bytes, capacity, used) == FVM_S_OK;
     free(payload);
     free(snapshot);
     return ok;

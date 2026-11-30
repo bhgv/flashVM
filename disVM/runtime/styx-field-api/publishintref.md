@@ -32,7 +32,7 @@ process using the [publishint](publishint.md) contract.
 
 ```limbo
 field := fields->publishintref("/mounted/counter.dis/.var/count", 1, ref counter.count);
-port.sendval(ref Message.Modref(field.reference)); # Forward the same live Int32.
+port.send(named->packlegacy(ref Message.Modref(field.reference))); # Forward the same live Int32.
 field.close(); # Withdraw when peers finish using the field.
 ```
 

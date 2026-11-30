@@ -21,7 +21,9 @@ def prepare(source):
     changes = (
         (
             "kidsok = echeck(right, 0, isglobal, nil);\n\t\tt = left->ty;\n\t\tusedty(t);",
-            "kidsok = echeck(right, 0, isglobal, nil);\n"
+            "styxrecvdefault(n);\n"
+            "\t\tright = n->right;\n"
+            "\t\tkidsok = echeck(right, 0, isglobal, nil);\n"
             "\t\tif(kidsok.allok)\n\t\t\tkidsok = styxrecordargs(n, isglobal);\n"
             "\t\tt = left->ty;\n\t\tusedty(t);",
         ),

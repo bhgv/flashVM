@@ -108,20 +108,14 @@ extern "C"
 FVM_Result fvm_styxrpc_val_members(FVM_Context *, FVM_Object *, struct FVM_StyxRpcMovies *);
 
 
-/* [GC:] EN: Retain one typed byte-array carrier for exact references on this pair.
- * RU: Удержать типизированный канал массивов байтов для точных ссылок этой пары. */
-FVM_Result fvm_styxrpc_module_ref_carrier(FVM_Context *, FVM_Object *, unsigned,
-    const FVM_Value *, FVM_Value *, void *);
-
-
 /* [GC:] EN: Bind the player-owned mailbox to the default vfs object in the new movie context.
  * RU: Связать очередь плеера со штатным объектом vfs в контексте нового фильма. */
 FVM_Result fvm_styxrpc_host_exchange(FVM_Context *context, StyxRpcExchange *exchange);
 
 /* [GC:] EN: Encode or decode the default mailbox's copy-only S-record values.
  * RU: Кодировать и декодировать S-записи почтового ящика со значениями по копии. */
-FVM_Result fvm_styxrpc_exchange_record_encode(FVM_Context *, const FVM_Value *, unsigned char **, size_t *);
-FVM_Result fvm_styxrpc_exchange_record_decode(FVM_Context *, const unsigned char *, size_t, FVM_Value *);
+FVM_Result fvm_styxrpc_exchange_record_encode(FVM_Context *, const FVM_Value *, unsigned, unsigned char **, size_t *);
+FVM_Result fvm_styxrpc_exchange_record_decode(FVM_Context *, const unsigned char *, size_t, unsigned, FVM_Value *);
 
 
 

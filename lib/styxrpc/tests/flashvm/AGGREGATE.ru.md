@@ -1,6 +1,6 @@
 # Живые записи и смешанные графы в типизированном RPC
 
-[English](AGGREGATE.md) · [Нативные группы](../../../../disVM/runtime/STYX-NATIVE-GROUPS.ru.md) · [vfs.refChannel](../../../../flashVM/doc/STYX_RPC_REF_CHANNEL.ru.md)
+[English](AGGREGATE.md) · [Нативные группы](../../../../disVM/runtime/STYX-NATIVE-GROUPS.ru.md) · [Парный байтовый канал](../../../../flashVM/doc/STYX_RPC_BYTE_CHANNEL.ru.md)
 
 [Публикатор Limbo](aggregate_pair.b) объявляет `Model` с полями `count: int`, `total: big` и встроенным ADT `Profile`, который содержит `ref Details` и `label: string`. Публикатор передаёт весь экземпляр и три отдельные скалярные массива. После публикации он заменяет `profile.detail`. Следующая запись в скаляр идёт в новый объект, а индексы массива сохраняют исходное хранилище. Тест резервирует конфликтующий путь для позднего индекса и проверяет, что неудачная групповая публикация снимает ранее созданный экспорт.
 

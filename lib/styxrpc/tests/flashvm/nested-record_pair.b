@@ -142,9 +142,9 @@ init()
         raise "local projection lost the shared nested row";
     }
     local.close();
-    port := named->open("/nested-record-rpc");
+    port := named->openbuffered("/nested-record-rpc", 0);
     start("nested-record.swf");
-    port.sendval(group.message);
+    port.send(named->packlegacy(group.message));
     proof := port.recv();
     if (len proof < 2 || proof[0] != byte Styxnamed->Text ||
         string proof[1:] != "4,63,Caption,false,71,edited,9007199254740993,null,0,0,changed,Caption,edited,null") {
@@ -159,7 +159,7 @@ init()
     board.layout.rows = array[] of {caption};
     board.featured = nil;
     all := fields->publishrecords(Base+"all", 1, array[] of {board, board});
-    port.sendval(all.message);
+    port.send(named->packlegacy(all.message));
     proof = port.recv();
     if (len proof < 2 || proof[0] != byte Styxnamed->Text ||
         string proof[1:] != "changed,71,Caption") {

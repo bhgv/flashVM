@@ -26,7 +26,7 @@ Limbo захватывает файл с правом записи и перед
 каталога Limbo или имени маунта в пространстве гостя.
 
 ```limbo
-pipe := named->open("/module-refs");
+pipe := named->openbuffered("/module-refs", 0);
 cell := refs->capture("mounted/ref-pair.dis/.var/counter", 1);
 pipe.send(cell.payload());
 returned := refs->adopt(pipe.recv());
@@ -81,10 +81,10 @@ var closed = pipe.delete();
 проверяются путь и Qid экспорта.
 
 ```limbo
-pipe := named->open("/dis-module-refs");
+pipe := named->openbuffered("/dis-module-refs", 0);
 cell := refs->capturelocal("mounted/counter.dis/.var/value", 1);
-pipe.sendval(ref Message.Modref(cell));
-pick returned := pipe.recvval() {
+pipe.send(named->packlegacy(ref Message.Modref(cell)));
+pick returned := named->unpacklegacy(pipe.recv()) {
 Modref =>
     updated := returned.reference.read();
     returned.reference.close();
@@ -137,6 +137,6 @@ DisVM через `vfs.intVariable()` и передать `ref proxy.value`.
 [readstring](styx-modref-api/readstring.ru.md) и
 [writestring](styx-modref-api/writestring.ru.md) для string.
 Тот же `payload()` проходит через `chan of array of byte`.
-В AS используйте [vfs.refChannel](../../flashVM/doc/STYX_RPC_REF_CHANNEL.ru.md).
+В AS используйте [Парный байтовый канал](../../flashVM/doc/STYX_RPC_BYTE_CHANNEL.ru.md).
 Владелец сохраняет экспорт опубликованным до конца использования.
 [Пример нативных полей](../../lib/styxrpc/tests/flashvm/NAMED_FIELDS.ru.md)
