@@ -119,7 +119,10 @@ def check(args, directory, movie, mode):
         provider_trace = ("PASS one Undo and Redo for the smoothed brush stroke",)
     if args.drag:
         expected = {}
-        provider_trace = ("PASS local drag: 48 translated frames while Dis was suspended",)
+        provider_trace = ("PASS title press presented with Dis suspended and without pointer motion",
+                          "PASS local drag: 48 translated frames while Dis was suspended",
+                          "PASS second title press raised the overlapping window with Dis suspended",
+                          "PASS shelf drop hid the second capture with Dis suspended")
     if args.ink:
         timeout = 100
         expected = {}

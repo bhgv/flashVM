@@ -11,6 +11,8 @@ def verify_local_drag(directory, capture, mode):
     warmed = sorted(samples[1:])
     median = warmed[len(warmed) // 2] / 1000
     p95 = warmed[(len(warmed) * 95 + 99) // 100 - 1] / 1000
+    shelf = float((directory / "paired-shelf-latency.txt").read_text())
+    print(f"{mode}: visible shelf drop while DisVM stopped {shelf:.2f} ms")
     print(f"{mode}: first move {samples[0] / 1000:.2f} ms, warmed median {median:.2f} ms, p95 {p95:.2f} ms")
 
     header = b"P6\n960 640\n255\n"
@@ -25,7 +27,7 @@ def verify_local_drag(directory, capture, mode):
         return data[at:at + 3].hex()
 
     title = ("9bc1d3", "6ba3be")
-    if pixel(200, 78) in title or pixel(236, 246) not in title:
-        raise RuntimeError(f"drop was not applied by Dis: original={pixel(200, 78)}, drop={pixel(236, 246)}")
-    print("PASS one committed drop after a native-only window drag")
+    if pixel(200, 78) in title or pixel(236, 246) not in title or pixel(600, 78) in title or pixel(110, 356) in title:
+        raise RuntimeError("the committed scene did not preserve the separate move and shelf drop")
+    print("PASS shelf drop persisted in the committed Dis scene")
     return data

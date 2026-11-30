@@ -45,6 +45,7 @@ struct FVM_PairedView
     unsigned long displayed_scene; /* Hit geometry revision actually presented to the window. */
     FVM_MovieRaster *displayed_recording; /* Detached painter tree for the displayed scene. */
     FVM_MovieDrag *drag_layers; /* Frozen native planes, retained until pending jobs return. */
+    unsigned long drag_layers_epoch; /* Capture that owns the retained planes. */
     unsigned drag_key;          /* Captured pane ID, zero when idle. */
     unsigned long drag_epoch;   /* Discards stale drag completions. */
     int drag_origin_x;          /* Press pixel in the displayed scene. */
@@ -55,7 +56,14 @@ struct FVM_PairedView
     int drag_painted_y;         /* Last displayed vertical displacement. */
     int drag_shown;             /* At least one composite of these layers was displayed. */
     int drag_released;          /* Keep the final preview until a replacement scene. */
+    int drag_hidden;            /* Latest local visibility after a drop. */
+    int drag_painted_hidden;    /* Visibility of the last presented composite. */
+    int drag_shelf_width;       /* Right edge of the drop zone in stage pixels. */
+    int drag_shelf_top;         /* Top edge of the drop zone in stage pixels. */
     int drag_touch;             /* Two-contact group instead of a primary mouse drag. */
+    FVM_DesktopHostEvent drag_event; /* First non-motion transition reserved for ActionScript. */
+    int drag_event_pending;     /* Reserved input must be delivered before further dequeue. */
+    int drag_event_result;      /* Positive drop key or negative ordinary event. */
     unsigned last_input_kind;   /* Copied input variant for capture admission. */
 #endif
     unsigned long painted_revision; /* Most recent explicitly published raster, or zero initially. */
@@ -256,6 +264,17 @@ int fvm_paired_view_step(FVM_PairedView *view, FVM_StyxRpcPlayback *playback,
             }
             view->next = now + period;
         }
+#ifdef FVM_STYXRPC_ASYNC_RASTER
+        if (view->drag_key && view->displayed_scene == input_revision(context, "sceneRevision"))
+        {
+            advance_drag_input(view);
+            revision = input_revision(context, "frameRevision");
+            if (!present_async(view, context, root, revision, wait_ms))
+            {
+                return -1;
+            }
+        }
+#endif
         if (fvm_styxrpc_playback_dispatch(playback, dispatch, wait_ms) != FVM_OK)
         {
             return -1;

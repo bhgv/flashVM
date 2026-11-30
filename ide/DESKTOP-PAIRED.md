@@ -69,21 +69,22 @@ state.
 ### Dragging windows
 
 A press on a table window's title bar or a two-contact window drag captures
-a pane in the tree of the last presented scene. FlashVM keeps the detached
-tree and rasterizes the table without that pane, the pane itself and the
-foreground once on demand. The C compositor moves the resulting window
-bitmap underneath the foreground at each ready pointer position. The
-player keeps the last local position visible until a replacement scene
-arrives.
+a pane in the last presented scene, even with raster work already queued.
+The worker starts preparing the detached table, window and foreground layers
+on press, allowing the compositor to raise the window before it moves.
+FlashVM consumes captured motion ahead of the ActionScript terminal handler
+and composites the frozen window at the latest pointer position.
 
-On release the paired pointer request carries the presented ticket, the
-press and final pixels, and the contact mode. DisVM checks the ticket and
-applies focus, positioning and docking through the desktop layout. A new
-scene or an input cancellation can retire the capture.
+When the pointer is released inside the shelf, FlashVM omits the window from
+the next local composite. Outside the shelf it displays the final position.
+The paired pointer request carries the presented ticket, the press and final
+pixels, and the contact mode. DisVM validates the ticket and commits focus,
+placement and docking. The next published scene replaces the local preview.
 
-Pass `--drag` to the native SDL fixture to suspend its DisVM child during
-48 tested translations. It measures the first frame and subsequent motion
-latency and checks the committed drop after the child resumes.
+The `--drag` SDL fixture suspends DisVM to verify title presses, 48 native
+translations, and raising and hiding a second, overlapping window. After
+DisVM resumes, it checks that the committed scene preserves the move and
+the shelf drop.
 
 ## Verified paired path
 

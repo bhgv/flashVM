@@ -13,6 +13,7 @@ typedef struct PairedRasterFrame
     unsigned long drag_epoch;           /* Native capture generation copied on submission. */
     int dx;                             /* Shift of the pane bitmap in stage pixels. */
     int dy;                             /* Shift of the pane bitmap in stage pixels. */
+    int hidden;                         /* Compose only background and front layers. */
     const FVM_MovieRaster *drag_source;  /* Borrowed retained paint tree for preparation. */
     const FVM_MovieDrag *drag_layers;    /* Borrowed immutable planes after preparation. */
     FVM_MovieDrag *prepared;             /* Owned result of a first drag job. */
@@ -43,7 +44,7 @@ static FVM_Result execute_raster(void *job)
             }
             frame->drag_layers = frame->prepared;
         }
-        return fvm_movie_drag_draw(frame->drag_layers, frame->dx, frame->dy, &frame->surface);
+        return fvm_movie_drag_draw(frame->drag_layers, frame->dx, frame->dy, frame->hidden, &frame->surface);
     }
     return fvm_movie_raster_draw(frame->recording, &frame->surface);
 }
@@ -99,7 +100,8 @@ static int submit_drag(FVM_PairedView *view)
     frame->dx = view->drag_dx;
     frame->dy = view->drag_dy;
     frame->drag_source = view->displayed_recording;
-    frame->drag_layers = view->drag_layers;
+    frame->hidden = view->drag_hidden;
+    frame->drag_layers = view->drag_layers_epoch == view->drag_epoch ? view->drag_layers : NULL;
     frame->surface = view->surface;
     frame->surface.pixels = malloc(frame->surface.stride * frame->surface.height);
     if (!frame->surface.pixels || fvm_render_queue_submit(view->raster_queue, frame) != FVM_OK)
@@ -140,13 +142,22 @@ static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long
             {
                 if (frame->prepared)
                 {
+                    fvm_movie_drag_destroy(view->drag_layers);
                     view->drag_layers = frame->prepared;
+                    view->drag_layers_epoch = frame->drag_epoch;
                     frame->prepared = NULL;
+                }
+                if (frame->hidden != view->drag_hidden)
+                {
+                    /* An older move must not flash on screen after a shelf drop. */
+                    release_raster(frame);
+                    return 1;
                 }
                 success = fvm_desktop_window_present(view->window, &frame->surface,
                     frame->surface.stride * frame->surface.height);
                 view->drag_painted_x = frame->dx;
                 view->drag_painted_y = frame->dy;
+                view->drag_painted_hidden = frame->hidden;
                 view->drag_shown = 1;
             }
         }
@@ -197,7 +208,7 @@ static int present_async(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     if (!view->raster_pending && view->drag_key)
     {
         if ((view->drag_dx != view->drag_painted_x || view->drag_dy != view->drag_painted_y ||
-             (!view->drag_shown && (view->drag_dx || view->drag_dy))) && !submit_drag(view))
+             view->drag_hidden != view->drag_painted_hidden || !view->drag_shown) && !submit_drag(view))
         {
             return 0;
         }

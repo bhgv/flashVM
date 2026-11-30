@@ -144,7 +144,7 @@ extern "C" FVM_Result fvm_movie_drag_prepare(const FVM_MovieRaster *job, unsigne
 
 
 /* EN/RU: See movie_raster.h. / См. movie_raster.h. */
-extern "C" FVM_Result fvm_movie_drag_draw(const FVM_MovieDrag *layers, int dx, int dy, FVM_RasterSurface *dst)
+extern "C" FVM_Result fvm_movie_drag_draw(const FVM_MovieDrag *layers, int dx, int dy, int hidden, FVM_RasterSurface *dst)
 {
     if (!layers || !dst || !dst->pixels || dx < -4096 || dx > 4096 || dy < -4096 || dy > 4096 ||
         dst->width != layers->back.surface.width || dst->height != layers->back.surface.height ||
@@ -157,7 +157,10 @@ extern "C" FVM_Result fvm_movie_drag_draw(const FVM_MovieDrag *layers, int dx, i
     {
         std::memcpy(dst->pixels + row * dst->stride, base.pixels + row * base.stride, base.stride);
     }
-    fvm_raster_over(dst, &layers->pane.surface, layers->x + dx, layers->y + dy);
+    if (!hidden)
+    {
+        fvm_raster_over(dst, &layers->pane.surface, layers->x + dx, layers->y + dy);
+    }
     fvm_raster_over(dst, &layers->front.surface, 0, 0);
     return FVM_OK;
 }

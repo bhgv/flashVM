@@ -13,6 +13,10 @@ static void cancel_drag(FVM_PairedView *view, int repaint)
         ++view->drag_epoch;
         view->drag_key = 0;
         view->drag_released = 0;
+        if (view->drag_event_pending)
+        {
+            view->drag_event_result = -1;
+        }
         if (repaint)
         {
             view->painted_revision = 0;
@@ -31,24 +35,26 @@ static FVM_Result begin_drag(FVM_Context *c, FVM_Object *receiver, unsigned coun
     int touch = view->last_input_kind == FVM_DESKTOP_EVENT_TOUCH;
     (void)receiver;
     fvm_value_boolean(out, 0);
-    if (count != 4 || args[0].type != FVM_VALUE_NUMBER || args[1].type != FVM_VALUE_NUMBER ||
+    if (count != 6 || args[0].type != FVM_VALUE_NUMBER || args[1].type != FVM_VALUE_NUMBER ||
         args[2].type != FVM_VALUE_NUMBER || args[3].type != FVM_VALUE_NUMBER ||
+        args[4].type != FVM_VALUE_NUMBER || args[5].type != FVM_VALUE_NUMBER ||
         !(args[0].number >= 1 && args[0].number <= 65535) ||
         !(args[1].number >= 0 && args[1].number < view->surface.width) ||
         !(args[2].number >= 0 && args[2].number < view->surface.height) ||
-        !(args[3].number >= 0 && args[3].number <= 128))
+        !(args[3].number >= 0 && args[3].number <= 128) ||
+        !(args[4].number >= 0 && args[4].number <= view->surface.width) ||
+        !(args[5].number >= 0 && args[5].number <= view->surface.height))
     {
         return FVM_OK;
     }
     key = (unsigned)args[0].number;
-    if (view->drag_key || view->raster_pending || !view->displayed_recording ||
+    if (view->drag_key || !view->displayed_recording ||
         view->displayed_scene != input_revision(c, "sceneRevision") ||
         !fvm_movie_raster_can_drag(view->displayed_recording, key, args[1].number, args[2].number, args[3].number, touch))
     {
         return FVM_OK;
     }
-    fvm_movie_drag_destroy(view->drag_layers);
-    view->drag_layers = NULL;
+    /* The worker may still borrow old planes. Only the current capture can reuse them. */
     view->drag_key = key;
     ++view->drag_epoch;
     view->drag_origin_x = (int)args[1].number;
@@ -59,6 +65,10 @@ static FVM_Result begin_drag(FVM_Context *c, FVM_Object *receiver, unsigned coun
     view->drag_painted_y = 0;
     view->drag_shown = 0;
     view->drag_released = 0;
+    view->drag_hidden = 0;
+    view->drag_painted_hidden = 0;
+    view->drag_shelf_width = (int)args[4].number;
+    view->drag_shelf_top = (int)args[5].number;
     view->drag_touch = touch;
     fvm_value_boolean(out, 1);
     return FVM_OK;
@@ -102,8 +112,31 @@ static int drag_transition(FVM_PairedView *view, FVM_DesktopHostEvent *event)
     view->drag_dy = (int)event->y - view->drag_origin_y;
     if (up)
     {
+        view->drag_hidden = event->x < view->drag_shelf_width && event->y >= view->drag_shelf_top;
         view->drag_released = 1;
         return (int)view->drag_key;
     }
     return 0;
+}
+
+
+/* EN: Apply captured moves before AS dispatch. Hold the first release or other
+ * transition for the regular input consumer, preserving the original FIFO order.
+ * RU: Применить захваченные движения до AS. Сохранить отпускание или другое
+ * событие для обычного обработчика, сохраняя порядок очереди. */
+static void advance_drag_input(FVM_PairedView *view)
+{
+    if (view->drag_event_pending || view->drag_released)
+    {
+        return;
+    }
+    while (fvm_desktop_window_take_input(view->window, &view->drag_event))
+    {
+        view->drag_event_result = drag_transition(view, &view->drag_event);
+        if (view->drag_event_result)
+        {
+            view->drag_event_pending = 1;
+            return;
+        }
+    }
 }

@@ -4,9 +4,21 @@
  */
 #define DRAG_MOTIONS 48U /* One cold preparation followed by warmed raster composites. */
 
-static unsigned drag_phase;                  /* Wait for the ready scene, then test native moves. */
+enum DragFixturePhase
+{
+    DRAG_WAIT_START,   /* The real desktop must start receiving SDL input. */
+    DRAG_WAIT_SCENE,   /* Wait for a presented hit tree. */
+    DRAG_FIRST_PRESS,  /* Present without a move or a running DisVM. */
+    DRAG_FIRST_MOVES,  /* Measure single pointer samples on the frozen window. */
+    DRAG_FIRST_COMMIT, /* Wait for the DisVM reply and presented placement. */
+    DRAG_SECOND_PRESS, /* Raise the overlapping window locally. */
+    DRAG_SHELF_DROP,   /* Confirm local hiding before allowing the reply. */
+    DRAG_DONE         /* Observe no further frames. */
+};
+static enum DragFixturePhase drag_phase;     /* Current event/presentation checkpoint. */
 static unsigned drag_samples;                /* Number of confirmed visible translations. */
 static unsigned drag_header;                 /* Header pixel at the original scene position. */
+static Uint64 shelf_posted;                   /* Counter immediately before release at the shelf. */
 static Uint64 drag_posted;                    /* Counter immediately before the pending move. */
 static Uint64 drag_latency[DRAG_MOTIONS];     /* Counter deltas through actual present. */
 static int drag_x, drag_y;                    /* Latest native pointer move coordinates. */
@@ -16,7 +28,6 @@ static int drag_x, drag_y;                    /* Latest native pointer move coor
  * RU: Закрыть файл замеров и возобновить проверенный процесс перед фиксацией. */
 static void finish_drag_fixture(void)
 {
-    SDL_Event event;
     FILE *output = fopen("paired-drag-latency.txt", "w");
     unsigned index;
     double unit = 1000000.0 / (double)SDL_GetPerformanceFrequency();
@@ -34,13 +45,10 @@ static void finish_drag_fixture(void)
         perror("paired drag timings");
         exit(2);
     }
-    drag_phase = 3;
+    drag_phase = DRAG_FIRST_COMMIT;
     resume_ink_dis();
     puts("PASS local drag: 48 translated frames while Dis was suspended");
     button(SDL_MOUSEBUTTONUP, drag_x, drag_y);
-    memset(&event, 0, sizeof(event));
-    event.type = SDL_QUIT;
-    post(&event);
 }
 
 
@@ -66,9 +74,8 @@ static void next_drag_move(void)
 static void start_drag_fixture(void)
 {
     suspend_ink_dis();
-    drag_phase = 2;
+    drag_phase = DRAG_FIRST_PRESS;
     button(SDL_MOUSEBUTTONDOWN, 200, 82);
-    next_drag_move();
 }
 
 
@@ -78,7 +85,7 @@ static void local_drag_burst(void)
 {
     ink_dis = fixture_dis_pid();
     atexit(resume_ink_dis);
-    drag_phase = 1;
+    drag_phase = DRAG_WAIT_SCENE;
     if (drag_header)
     {
         start_drag_fixture();
@@ -86,23 +93,38 @@ static void local_drag_burst(void)
 }
 
 
+/* EN: Check active and inactive title colors at one viewport pixel.
+ * RU: Проверить цвета активного и неактивного заголовка в одной точке. */
+static int test_title_at(SDL_Renderer *renderer, int x, int y)
+{
+    unsigned pixel = ink_pixel(renderer, x, y);
+    return pixel == 0x9bc1d3 || pixel == 0x6ba3be;
+}
+
+
 /* EN: Confirm that the frozen header moved and exposed the background in its old place.
  * RU: Убедиться, что заголовок сместился, а на прежнем месте виден фон. */
 static void inspect_drag_frame(SDL_Renderer *renderer)
 {
-    if (drag_phase < 2 && getenv("FVM_PAIRED_TEST_LOCAL_DRAG"))
+    if (drag_phase < DRAG_FIRST_PRESS && getenv("FVM_PAIRED_TEST_LOCAL_DRAG"))
     {
         unsigned pixel = ink_pixel(renderer, 200, 78);
         if (pixel == 0x9bc1d3 || pixel == 0x6ba3be)
         {
             drag_header = pixel;
-            if (drag_phase == 1)
+            if (drag_phase == DRAG_WAIT_SCENE)
             {
                 start_drag_fixture();
             }
         }
     }
-    else if (drag_phase == 2 && ink_pixel(renderer, drag_x, drag_y - 4) == drag_header &&
+    else if (drag_phase == DRAG_FIRST_PRESS && ink_pixel(renderer, 200, 78) == drag_header)
+    {
+        drag_phase = DRAG_FIRST_MOVES;
+        puts("PASS title press presented with Dis suspended and without pointer motion");
+        next_drag_move();
+    }
+    else if (drag_phase == DRAG_FIRST_MOVES && ink_pixel(renderer, drag_x, drag_y - 4) == drag_header &&
              ink_pixel(renderer, 200, 78) != drag_header)
     {
         drag_latency[drag_samples++] = SDL_GetPerformanceCounter() - drag_posted;
@@ -113,6 +135,58 @@ static void inspect_drag_frame(SDL_Renderer *renderer)
         else
         {
             next_drag_move();
+        }
+    }
+    else if (drag_phase == DRAG_FIRST_COMMIT && test_title_at(renderer, 236, 246) &&
+             !test_title_at(renderer, 200, 78) && test_title_at(renderer, 600, 78) &&
+             test_title_at(renderer, 490, 246))
+    {
+        suspend_ink_dis();
+        drag_phase = DRAG_SECOND_PRESS;
+        button(SDL_MOUSEBUTTONDOWN, 600, 82);
+    }
+    else if (drag_phase == DRAG_SECOND_PRESS && test_title_at(renderer, 600, 78) && !test_title_at(renderer, 490, 246))
+    {
+        SDL_Event event;
+        int step;
+        drag_phase = DRAG_SHELF_DROP;
+        puts("PASS second title press raised the overlapping window with Dis suspended");
+        memset(&event, 0, sizeof(event));
+        event.type = SDL_MOUSEMOTION;
+        event.motion.state = SDL_BUTTON_LMASK;
+        for (step = 1; step <= 50; ++step)
+        {
+            event.motion.x = 600 - step * 11;
+            event.motion.y = 82 + step * 5;
+            post(&event);
+        }
+        shelf_posted = SDL_GetPerformanceCounter();
+        button(SDL_MOUSEBUTTONUP, 50, 360);
+        memset(&event, 0, sizeof(event));
+        event.type = SDL_MOUSEMOTION;
+        event.motion.x = 700;
+        event.motion.y = 500;
+        post(&event);
+    }
+    else if (drag_phase == DRAG_SHELF_DROP)
+    {
+        if (!test_title_at(renderer, 600, 78) && !test_title_at(renderer, 110, 356))
+        {
+            SDL_Event event;
+            double elapsed = 1000.0 * (double)(SDL_GetPerformanceCounter() - shelf_posted) /
+                (double)SDL_GetPerformanceFrequency();
+            FILE *output = fopen("paired-shelf-latency.txt", "w");
+            if (!output || fprintf(output, "%.2f\n", elapsed) < 0 || fclose(output) != 0)
+            {
+                perror("paired shelf timing");
+                exit(2);
+            }
+            drag_phase = DRAG_DONE;
+            puts("PASS shelf drop hid the second capture with Dis suspended");
+            resume_ink_dis();
+            memset(&event, 0, sizeof(event));
+            event.type = SDL_QUIT;
+            post(&event);
         }
     }
 }

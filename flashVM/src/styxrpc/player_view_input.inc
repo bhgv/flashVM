@@ -83,18 +83,27 @@ static FVM_Result take_input(FVM_Context *c, FVM_Object *receiver, unsigned coun
         return FVM_OK;
     }
 #endif
-    do
-    {
-        if (!fvm_desktop_window_take_input(view->window, &event))
-        {
-            fvm_value_number(out, 0);
-            return FVM_OK;
-        }
 #ifdef FVM_STYXRPC_ASYNC_RASTER
-        view->last_input_kind = event.kind;
-        drag = drag_transition(view, &event);
+    if (view->drag_key)
+    {
+        advance_drag_input(view);
+    }
+    if (view->drag_event_pending)
+    {
+        event = view->drag_event;
+        drag = view->drag_event_result;
+        view->drag_event_pending = 0;
+    }
+    else
 #endif
-    } while (!drag);
+    if (!fvm_desktop_window_take_input(view->window, &event))
+    {
+        fvm_value_number(out, 0);
+        return FVM_OK;
+    }
+#ifdef FVM_STYXRPC_ASYNC_RASTER
+    view->last_input_kind = event.kind;
+#endif
     numbers[0] = event.code;
     numbers[1] = event.phase;
     numbers[2] = event.x;
@@ -161,6 +170,7 @@ static int update_input_owner(FVM_PairedView *view, FVM_Context *c)
         view->painted_revision = 0;
 #ifdef FVM_STYXRPC_ASYNC_RASTER
         view->displayed_scene = 0;
+        view->drag_event_pending = 0;
         cancel_drag(view, 0);
 #endif
     }

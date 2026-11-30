@@ -21,9 +21,9 @@ int fvm_movie_raster_can_drag(const FVM_MovieRaster *, unsigned key, double x, d
  * RU: Растеризовать слои один раз в потоке. Результат принадлежит вызывающему. */
 FVM_Result fvm_movie_drag_prepare(const FVM_MovieRaster *, unsigned key, FVM_MovieDrag **);
 
-/* EN: Composite an integer shift in screen pixels, borrowing the immutable layers.
- * RU: Собрать кадр со сдвигом в пикселях, заимствуя неизменяемые слои. */
-FVM_Result fvm_movie_drag_draw(const FVM_MovieDrag *, int dx, int dy, FVM_RasterSurface *);
+/* EN: Composite an integer shift in screen pixels, omitting the pane if hidden.
+ * RU: Собрать кадр со сдвигом в пикселях, опуская скрытую панель. */
+FVM_Result fvm_movie_drag_draw(const FVM_MovieDrag *, int dx, int dy, int hidden, FVM_RasterSurface *);
 
 /* EN: Release frozen layers after their last draw. / RU: Освободить слои после последнего кадра. */
 void fvm_movie_drag_destroy(FVM_MovieDrag *);
