@@ -1,6 +1,6 @@
 # Styxnamed.unpack
 
-[Русский](unpack.ru.md) · [Guide](../STYX-NAMED-VALUES.md) · [Declaration](../../module/styxnamed.m) · [Implementation](../../limbo/styxnamed.b)
+[Русский](unpack.ru.md) · [Guide](../STYX-NAMED-VALUES.md) · [Declaration](../../module/styxnamed.m) · [Implementation](../../limbo/styxnamed_carrier.b)
 
 Include `sys.m` and `styxnamed.m`. Load and initialize Styxnamed.
 
@@ -8,9 +8,9 @@ Include `sys.m` and `styxnamed.m`. Load and initialize Styxnamed.
 unpack(frame: array of byte): ref Message
 ```
 
-Decode one byte array. The argument must be a complete named frame. The result is an owned Message. Attaching an exact descriptor may perform I/O and fail for a stale or foreign scope. Close all attached module references after use. Malformed data raises an exception. Serialize calls using the same live attachment.
+Decode one complete S-record into a Message and redeem any ticket. The receiver opens independent leases. Attaching a reference may perform I/O and fail for a closed or foreign scope. Close the returned references after use. Invalid data and replayed tickets raise an exception.
 
-For `chan of array of byte` used with FlashVM, follow the [carrier contract](../../../flashVM/doc/STYX_RPC_REF_CHANNEL.md). Named registry cells use the named port, which retains them through matching or buffering until adoption.
+Use [`unpackrecord`](unpackrecord.md) to receive a byte body or an unknown schema as a complete record. [`unpacklegacy`](unpacklegacy.md) reads the earlier format.
 
 ```limbo
 message := named->unpack(<-input); # Decode bytes from a typed channel.

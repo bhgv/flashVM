@@ -1,5 +1,19 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1855 — S-records on typed byte channels and the default exchange
+
+Typed byte channels and copied RPC arguments use unified records. A
+one-shot ticket holds named cell leases until the byte-channel receiver
+adopts them. The default mailbox uses the same framing after schema
+negotiation. Limbo supports direct indexing on S-record inspection views.
+
+Типизированные байтовые каналы и копии аргументов RPC используют единые
+записи. Одноразовый жетон удерживает аренды именованных ячеек до их
+принятия получателем. Штатный обмен использует тот же формат после
+согласования схемы. В Limbo доступны индексы представлений S-записей.
+
+[Wire and API](UNIBUS_SRECORD.md#typed-byte-carrier-and-default-exchange) · [Формат и API](UNIBUS_SRECORD.ru.md#байтовый-носитель-и-штатный-обмен)
+
 ## v0.1854 — Nested typed S-record containers
 
 On the negotiated named-port profile, a vector holds complete field

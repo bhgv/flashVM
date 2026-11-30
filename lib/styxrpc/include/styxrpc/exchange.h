@@ -21,6 +21,7 @@ typedef enum StyxRpcExchangeKind
     STYXRPC_EXCHANGE_TEXT,    /* Counted WTF-8. */
     STYXRPC_EXCHANGE_NULL,    /* Empty payload. */
     STYXRPC_EXCHANGE_REF,     /* Int32 reference relative to the server. */
+    STYXRPC_EXCHANGE_RECORD,  /* Complete unified S-record. */
     STYXRPC_EXCHANGE_END      /* Upper bound, never a message kind. */
 } StyxRpcExchangeKind;
 

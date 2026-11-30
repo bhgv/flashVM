@@ -315,6 +315,21 @@ Styxnamed: module
     # RU: Декодировать байты и подключить удерживаемые ссылки этой пары.
     unpack: fn(frame: array of byte): ref Message;
 
+    # EN: Explicit framing for the original named-port/byte protocol.
+    # RU: Явное обрамление исходного именного и байтового протокола.
+    packlegacy: fn(message: ref Message): array of byte;
+    unpacklegacy: fn(frame: array of byte): ref Message;
+
+    # EN: Pack or unpack a complete unified byte-carrier message, including leases.
+    # RU: Упаковать или разобрать полный пакет единого носителя с арендами.
+    packrecord: fn(message: ref RecordMessage): array of byte;
+    unpackrecord: fn(frame: array of byte): ref RecordMessage;
+
+    # EN: Discard an unread carrier ticket if the application removes its bytes.
+    # RU: Сбросить непрочитанный жетон, если приложение удаляет его байты.
+    dropcarrier: fn(frame: array of byte);
+
+
     # EN: Attach a frame received from a channel before its next operation.
     # RU: Принять полученный кадр ссылки до следующей операции на канале.
     adopt: fn(frame: array of byte): ref Cell;

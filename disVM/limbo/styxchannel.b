@@ -12,7 +12,7 @@ unibus: Unibus; # Mounted-session host functions, loaded on init.
 math: Math; # Exact binary64 conversion, loaded on init.
 refs: Styxintref; # Typed issuer lease adapter.
 Cell: import refs;
-Int, Real, Bool, Text, Null, Ref: con iota + 1; # Local builtin framing, not negotiated wire tags.
+Int, Real, Bool, Text, Null, Ref, Record: con iota + 1; # Local builtin framing, not negotiated wire tags.
 Wordbytes: con 8; # Width of a local numerical message.
 
 
@@ -108,6 +108,8 @@ encode(port: ref Port, message: ref Message): array of byte
             raise "StyxRPC reference issuer mismatch";
         }
         return packet(Ref, item.cell.payload());
+    Framed =>
+        return packet(Record, item.wire);
     }
     raise "invalid StyxRPC message";
 }
@@ -150,6 +152,8 @@ Port.recv(port: self ref Port): ref Message
         return ref Message.Null(0);
     Ref =>
         return ref Message.Variable(refs->accept(port.root, frame[1:]));
+    Record =>
+        return ref Message.Framed(frame[1:]);
     }
     raise "invalid StyxRPC message kind";
 }

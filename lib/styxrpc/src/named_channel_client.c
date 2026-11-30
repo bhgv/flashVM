@@ -307,3 +307,84 @@ StyxRpcIoOutcome styxrpc_named_send_until(StyxRpcVfsFile *file, const void *byte
 
 
 #include "named_cell_client.inc"
+
+
+/* EN: Complete one carrier control operation. Retire any temporary fid on
+ * failed or incomplete replies. On success transfer an optional reply and fid.
+ * RU: Завершить управление носителем. При неполном ответе закрыть временный fid.
+ * При успехе передать ответ и fid, если он запрошен. */
+static StyxRpcIoOutcome carrier_command(StyxClient *session, unsigned op, const void *body, size_t length,
+    unsigned char **bytes, size_t *size, StyxRpcVfsFile **lease, StyxRpcNamedStop stop, void *state)
+{
+    if (!session || !body || !length)
+    {
+        return STYXRPC_IO_NOT_OPEN;
+    }
+    StyxRpcVfsWait control = {stop, state, 0};
+    StyxRpcVfsFile *file = NULL;
+    StyxRpcIoOutcome status = bind_endpoint(session, op, body, length, &control, &file);
+    if (status == STYXRPC_IO_OK && bytes)
+    {
+        const NamedWait wait = {stop ? styxrpc_vfs_control_poll : NULL, &control, 0};
+        status = read_frame(file, &wait, bytes, size, op == STYXRPC_CARRIER_RESERVE ?
+            STYXRPC_CARRIER_TICKET : STYXRPC_NAMED_CARRIER_MAX);
+    }
+    if (status == STYXRPC_IO_OK && lease)
+    {
+        *lease = file;
+    }
+    else
+    {
+        styxrpc_vfs_control_close(file, &control);
+    }
+    return status;
+}
+
+
+/* EN/RU: See named_srecord.h. / См. named_srecord.h. */
+StyxRpcIoOutcome styxrpc_carrier_reserve_until(StyxClient *session, const void *frame, size_t size,
+    unsigned char token[STYXRPC_CARRIER_TICKET], StyxRpcNamedStop stop, void *state)
+{
+    if (!token || styxrpc_named_carrier_class(frame, size) != 2)
+    {
+        return STYXRPC_IO_NOT_OPEN;
+    }
+    unsigned char *reply;
+    size_t used;
+    StyxRpcIoOutcome status = carrier_command(session, STYXRPC_CARRIER_RESERVE, frame, size,
+        &reply, &used, NULL, stop, state);
+    if (status == STYXRPC_IO_OK)
+    {
+        if (used == STYXRPC_CARRIER_TICKET)
+        {
+            memcpy(token, reply, used);
+        }
+        else
+        {
+            status = STYXRPC_IO_FAILED;
+        }
+        free(reply);
+    }
+    return status;
+}
+
+
+/* EN/RU: See named_srecord.h. / См. named_srecord.h. */
+StyxRpcIoOutcome styxrpc_carrier_take_until(StyxClient *session, const unsigned char token[STYXRPC_CARRIER_TICKET],
+    unsigned char **bytes, size_t *size, StyxRpcVfsFile **lease, StyxRpcNamedStop stop, void *state)
+{
+    if (!bytes || !size || !lease)
+    {
+        return STYXRPC_IO_NOT_OPEN;
+    }
+    return carrier_command(session, STYXRPC_CARRIER_TAKE, token, STYXRPC_CARRIER_TICKET,
+        bytes, size, lease, stop, state);
+}
+
+
+/* EN/RU: See named_srecord.h. / См. named_srecord.h. */
+StyxRpcIoOutcome styxrpc_carrier_drop(StyxClient *session, const unsigned char token[STYXRPC_CARRIER_TICKET])
+{
+    return carrier_command(session, STYXRPC_CARRIER_DROP, token, STYXRPC_CARRIER_TICKET,
+        NULL, NULL, NULL, NULL, NULL);
+}

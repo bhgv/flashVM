@@ -45,11 +45,25 @@ typedef struct NamedChannel
     NamedFrame queue[];              /* Ring that owns accepted frames until recv or final close. */
 } NamedChannel;
 
+/* EN: One channel-carried token and the exact frame it owns until redemption.
+ * RU: Один передаваемый жетон и его точный кадр до погашения. */
+typedef struct NamedCarrierTicket
+{
+    struct NamedCarrierTicket *next; /* Pending issuer entries. */
+    NamedFrame frame;                 /* Owned record bytes and pins. */
+    int published;                     /* Complete token reply has been emitted. */
+    unsigned char token[STYXRPC_CARRIER_TICKET]; /* Unpredictable issuer-local identity. */
+} NamedCarrierTicket;
+
+
 struct StyxRpcNamedRegistry
 {
     pthread_mutex_t lock;      /* Serializes pending request/reply state. */
     pthread_mutex_t names_lock; /* Serializes admission and last close; acquire before lock if both are needed. */
     NamedChannel *names;   /* Owned live names. */
+    NamedCarrierTicket *tickets; /* Outstanding carrier handoffs under lock. */
+    size_t pending_tickets;       /* Bounded number of held transfers. */
+    uint64_t ticket_serial;       /* Never reused during this registry's lifetime. */
     NamedCells cells;      /* Live leases and transfer pins under lock. */
     StyxRpcCellEntropy entropy; /* Issuer callback for unpredictable cell capabilities. */
     void *entropy_state;   /* Borrowed by entropy for the lifetime of the registry. */
@@ -66,6 +80,7 @@ struct StyxRpcNamedEndpoint
     NamedCell *cell;                 /* Cell lease on a cell operation fid. */
     StyxRpcNamedEndpoint *next;      /* Pending FIFO only. */
     NamedFrame frame;                /* Request or reply and its exact transfer pins. */
+    NamedCarrierTicket *unpublished;  /* Reserved ticket until its reply completes. */
     unsigned char header[STYXRPC_NAMED_HEADER]; /* Partial request header. */
     size_t staged;                   /* Confirmed bytes in the current request. */
     size_t delivered;                /* Confirmed bytes in the current reply. */
@@ -124,6 +139,14 @@ void styxrpc_named_destroy(StyxRpcNamedRegistry *registry)
 {
     if (registry)
     {
+        while (registry->tickets)
+        {
+            NamedCarrierTicket *ticket = registry->tickets;
+            registry->tickets = ticket->next;
+            styxrpc_cells_unpin(&registry->cells, &ticket->frame.pins);
+            free(ticket->frame.body);
+            free(ticket);
+        }
         pthread_mutex_destroy(&registry->names_lock);
         pthread_mutex_destroy(&registry->lock);
         free(registry);
@@ -144,6 +167,7 @@ StyxRpcNamedEndpoint *styxrpc_named_endpoint(StyxRpcNamedRegistry *registry)
 
 
 #include "named_channel_queue.inc"
+#include "named_carrier_ticket.inc"
 
 
 /* EN/RU: See named_channel.h. / См. named_channel.h. */
@@ -160,6 +184,7 @@ void styxrpc_named_retire(StyxRpcNamedEndpoint *endpoint)
     {
         unlink_waiter(channel, endpoint);
     }
+    abandon_ticket(endpoint);
     styxrpc_cells_release(&registry->cells, endpoint->cell);
     release_frame(&registry->cells, &endpoint->frame);
     pthread_mutex_unlock(&registry->lock);
@@ -330,7 +355,10 @@ static int valid_body(const StyxRpcNamedEndpoint *endpoint, unsigned operation, 
             (operation == STYXRPC_CELL_SET && length && length <= STYXRPC_NAMED_MAX) ||
             (operation == STYXRPC_CELL_COMMIT && length > STYXRPC_CELL_REVISION && length <= STYXRPC_CELL_VERSIONED_MAX);
     }
-    return (operation == STYXRPC_NAMED_OPEN && length && length < STYXRPC_VFS_PATH_MAX) ||
+    return (operation == STYXRPC_CARRIER_RESERVE && length && length <= STYXRPC_NAMED_CARRIER_MAX) ||
+        ((operation == STYXRPC_CARRIER_TAKE || operation == STYXRPC_CARRIER_DROP) &&
+            length == STYXRPC_CARRIER_TICKET) ||
+        (operation == STYXRPC_NAMED_OPEN && length && length < STYXRPC_VFS_PATH_MAX) ||
         ((operation == STYXRPC_NAMED_OPEN_BUFFERED || operation == STYXRPC_NAMED_OPEN_SRECORD) &&
             length > 1 && length <= STYXRPC_VFS_PATH_MAX) ||
         (operation == STYXRPC_CELL_NEW && length && length <= STYXRPC_NAMED_MAX) ||
@@ -406,6 +434,11 @@ int styxrpc_named_submit(StyxRpcNamedEndpoint *endpoint, uint64_t offset, const 
             endpoint->failed = !enroll(endpoint);
             return !endpoint->failed;
         }
+        if (endpoint->header[0] >= STYXRPC_CARRIER_RESERVE && endpoint->header[0] <= STYXRPC_CARRIER_DROP)
+        {
+            endpoint->failed = !ticket_request(endpoint);
+            return !endpoint->failed;
+        }
         endpoint->failed = endpoint->channel ? !pair_or_wait(endpoint, endpoint->header[0]) :
             !cell_request(endpoint);
         return !endpoint->failed;
@@ -443,6 +476,7 @@ int styxrpc_named_reply(StyxRpcNamedEndpoint *endpoint, uint64_t offset, void *d
         endpoint->delivered = next;
         if (next == end)
         {
+            publish_ticket(endpoint);
             free(endpoint->frame.body);
             endpoint->frame.body = NULL;
             endpoint->ready = 0;

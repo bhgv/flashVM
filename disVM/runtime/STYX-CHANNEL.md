@@ -33,6 +33,8 @@ Its independently opened fid outlives the exchange port. The provider
 must already have issued a live Int32 capability. A FlashVM movie
 serving `.rpc` currently handles snapshots.
 
+`Message.Framed(wire)` takes a complete S-record as a byte array when the peer advertises `styxrpc.srecord`. On receive, known scalar tags use their existing Message cases. Other records arrive as `Framed`. Rebuild Limbo applications against the updated module.
+
 ## Acceptance
 
 [Limbo client](../../lib/styxrpc/tests/flashvm/mixed_pair.b) uploads and

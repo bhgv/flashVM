@@ -128,3 +128,5 @@ Object и разреженные Array с целой логической дли
 [Просмотр структурированного сообщения как Table](styx-named-api/project.ru.md)
 
 Для редактирования графа до публикации создайте локальный [Styxnamed.newtable](styx-named-api/newtable.ru.md). В структурированной проекции алиас и цикл ведут к тому же живому слоту.
+
+[packrecord](styx-named-api/packrecord.ru.md) · [unpackrecord](styx-named-api/unpackrecord.ru.md) · [dropcarrier](styx-named-api/dropcarrier.ru.md) · [packlegacy](styx-named-api/packlegacy.ru.md) · [unpacklegacy](styx-named-api/unpacklegacy.ru.md)

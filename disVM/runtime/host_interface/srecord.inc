@@ -121,3 +121,22 @@ void Unibus_srecordcontainer(void *frame)
     error("S-record container support requires named ports");
 #endif
 }
+
+
+/* [GC:] EN: Classify a borrowed carrier packet without I/O.
+ * RU: Классифицировать заимствованный пакет носителя без ввода-вывода. */
+void Unibus_srecordclass(void *frame)
+{
+    F_Unibus_srecordclass call;
+    dvm_sys_capture(frame, &call, sizeof(call), offsetof(F_Unibus_srecordclass, ret), sizeof(*call.ret));
+#ifdef DVM_TERMINAL_LAUNCH
+    WORD classification = call.wire == H ? 0 :
+        styxrpc_named_carrier_class(call.wire->data, (size_t)call.wire->len);
+#else
+    FVM_SUnified view;
+    WORD classification = call.wire != H &&
+        fvm_sunified_read(call.wire->data, (size_t)call.wire->len, NAMED_WIRE_MAX, &view) == FVM_S_OK &&
+        view.size == (size_t)call.wire->len;
+#endif
+    memmove(call.ret, &classification, sizeof(classification));
+}

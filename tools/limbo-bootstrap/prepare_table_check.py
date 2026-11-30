@@ -73,6 +73,10 @@ def prepare(source):
             "kidsok = echeck(right, 0, isglobal, n);\n\t\tif(styxtable(t)){\n"
             "\t\t\tif(!kidsok.allok)\n\t\t\t\treturn kidsok;\n"
             "\t\t\treturn styxcall(n, left, right->ty == tstring ? \"selectname\" : right->ty == tbig ? \"selectbig\" : \"selectindex\", right);\n"
+            "\t\t}\n"
+            "\t\tif(styxrecordview(t)){\n"
+            "\t\t\tif(!kidsok.allok)\n\t\t\t\treturn kidsok;\n"
+            "\t\t\treturn styxcall(n, left, \"at\", right);\n"
             "\t\t}\n\t\tif(t->kind != Tarray && t != tstring){",
         ),
     )

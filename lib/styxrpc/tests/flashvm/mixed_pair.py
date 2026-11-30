@@ -60,7 +60,7 @@ def main():
     parser.add_argument("--jit", action="store_true")
     parser.add_argument("--tcp", action="store_true")
     profiles = parser.add_mutually_exclusive_group()
-    for profile in ("named", "named-buffer", "typed", "modref", "modref-reverse", "execute", "publish", "nodes",
+    for profile in ("mixed", "named", "named-buffer", "typed", "modref", "modref-reverse", "execute", "publish", "nodes",
                     "positioned", "withdraw", "dirlive", "rebind", "module-channel", "asinc-vfs", "asinc-chan",
                     "live-dis", "live-values", "live-stage", "named-adt", "named-field", "aggregate", "pick-record",
                     "table-access", "nested-record", "inline-record", "reenter", "result-channels",

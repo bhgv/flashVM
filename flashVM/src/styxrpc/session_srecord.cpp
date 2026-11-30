@@ -4,6 +4,7 @@
  */
 #include "session_srecord.hpp"
 #include "../core/runtime.hpp"
+#include "../capi/variable_refs.hpp"
 #include "styxrpc/named_cell.h"
 #include <cstdlib>
 #include <cstring>
@@ -274,4 +275,51 @@ extern "C" FVM_Result fvm_styxrpc_record_members(FVM_Context *context, FVM_Objec
     FVM_Result status = fvm_object_define_method_rooted(context, vfs, "srecordData", new_body, NULL, NULL);
     return status == FVM_OK ?
         fvm_object_define_method_rooted(context, vfs, "srecord", new_record, NULL, NULL) : status;
+}
+
+
+/* [GC:] EN/RU: See session_methods.h. / См. session_methods.h. */
+extern "C" FVM_Result fvm_styxrpc_exchange_record_encode(FVM_Context *context, const FVM_Value *value,
+    unsigned char **wire, size_t *size)
+{
+    const FVM_NamedRoute route = {NULL, NULL, NULL};
+    if (fvm_is_variable_ref(value))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    unsigned char *frame;
+    size_t extent;
+    FVM_Result status = fvm_record_encode(context, route, value, true, true, &frame, &extent);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    FVM_SUnified record;
+    if (!styxrpc_named_srecord_read(frame, extent, &record) ||
+        record.tag == STYXRPC_NAMED_CELL_REF || record.tag == STYXRPC_SRECORD_TICKET)
+    {
+        std::free(frame);
+        return FVM_INVALID_ARGUMENT;
+    }
+    *wire = frame;
+    *size = extent;
+    return FVM_OK;
+}
+
+
+/* [GC:] EN/RU: See session_methods.h. / См. session_methods.h. */
+extern "C" FVM_Result fvm_styxrpc_exchange_record_decode(FVM_Context *context,
+    const unsigned char *wire, size_t size, FVM_Value *out)
+{
+    FVM_SUnified record;
+    if (!styxrpc_named_srecord_read(wire, size, &record) || record.tag == STYXRPC_SRECORD_TICKET)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (record.tag == STYXRPC_NAMED_VALUE || record.tag == STYXRPC_NAMED_UNDEFINED)
+    {
+        const FVM_NamedRoute route = {NULL, NULL, NULL};
+        return fvm_record_decode(context, route, FVM_RECORD_MIXED, true, wire, size, out);
+    }
+    return fvm_record_object(context, record, record.tag == STYXRPC_SRECORD_BYTES, out);
 }

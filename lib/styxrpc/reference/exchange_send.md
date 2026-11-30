@@ -13,3 +13,5 @@ and a known kind, with size up to 16384. A NULL bytes pointer is allowed for zer
 OK means queued. MORE means no port or insufficient queue room, and INVALID means bad
 input or a failed port. Call on the owner. The underlying transport subsequently moves
 queued bytes.
+
+For `STYXRPC_EXCHANGE_RECORD`, provide one full S-record including its CRCs. The peer must advertise `styxrpc.srecord` version 1. With that schema the library also frames existing scalar kinds, which keep their original caller-side kind and representation.

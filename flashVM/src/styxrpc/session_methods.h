@@ -118,6 +118,12 @@ FVM_Result fvm_styxrpc_module_ref_carrier(FVM_Context *, FVM_Object *, unsigned,
  * RU: Связать очередь плеера со штатным объектом vfs в контексте нового фильма. */
 FVM_Result fvm_styxrpc_host_exchange(FVM_Context *context, StyxRpcExchange *exchange);
 
+/* [GC:] EN: Encode or decode the default mailbox's copy-only S-record values.
+ * RU: Кодировать и декодировать S-записи почтового ящика со значениями по копии. */
+FVM_Result fvm_styxrpc_exchange_record_encode(FVM_Context *, const FVM_Value *, unsigned char **, size_t *);
+FVM_Result fvm_styxrpc_exchange_record_decode(FVM_Context *, const unsigned char *, size_t, FVM_Value *);
+
+
 
 /* EN: Copy exact own byte properties into bytes up to capacity. Set size on success.
  * RU: Скопировать точные собственные байты в bytes до capacity. При успехе задать size. */

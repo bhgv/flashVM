@@ -96,6 +96,57 @@ int styxrpc_named_srecord_read(const void *frame, size_t size, FVM_SUnified *vie
 const char *styxrpc_named_srecord_name(unsigned long tag)
 {
     static const char *const names[] = {NULL, "Graph", "IntRef", "Number", "String", "Boolean",
-        "null", "undefined", "CellRef", "ModuleRef", "Vector", "Structure", "SRecordData", "SRecordSequence", "Vector", "Structure", "Path"};
+        "null", "undefined", "CellRef", "ModuleRef", "Vector", "Structure", "SRecordData", "SRecordSequence", "Vector", "Structure", "Path", "CarrierTicket", "Int32"};
     return tag < sizeof(names) / sizeof(*names) ? names[tag] : NULL;
+}
+
+
+/* EN: Classify a validated frame recursively. A ticket may occur only as the
+ * complete carrier packet, never inside a user frame sent to reserve.
+ * RU: Классифицировать проверенный кадр рекурсивно. Жетон допустим только
+ * в полном пакете носителя, а не внутри резервируемой записи. */
+static int carrier_class(const FVM_SUnified *record)
+{
+    if (record->tag == STYXRPC_SRECORD_TICKET)
+    {
+        return 0;
+    }
+    if (record->tag == STYXRPC_NAMED_CELL_REF || record->tag == STYXRPC_NAMED_VECTOR ||
+        record->tag == STYXRPC_NAMED_STRUCTURED)
+    {
+        return 2;
+    }
+    if (!styxrpc_named_srecord_has_children(record->tag))
+    {
+        return 1;
+    }
+    int result = 1;
+    FVM_SUnified child;
+    for (size_t offset = 0; offset < record->body_size; offset += child.size)
+    {
+        if (fvm_sunified_read(record->body + offset, record->body_size - offset,
+            STYXRPC_NAMED_CARRIER_MAX, &child) != FVM_S_OK)
+        {
+            return 0;
+        }
+        int classification = carrier_class(&child);
+        if (!classification)
+        {
+            return 0;
+        }
+        if (classification > result)
+        {
+            result = classification;
+        }
+    }
+    return result;
+}
+
+
+/* EN/RU: See named_srecord.h. / См. named_srecord.h. */
+int styxrpc_named_carrier_class(const void *frame, size_t size)
+{
+    FVM_SUnified record;
+    return size <= STYXRPC_NAMED_CARRIER_MAX && styxrpc_named_srecord_read(frame, size, &record) ?
+        carrier_class(&record) : 0;
 }

@@ -4,9 +4,9 @@
  */
 
 
-/* EN: Return the opted-in Table's ADT type for the borrowed receiver type.
- * RU: Вернуть тип ADT Table для заимствованного типа получателя. */
-static Type *styxtable(Type *type)
+/* EN: Locate a checked, borrowed ADT type that belongs to Styxnamed.
+ * RU: Найти проверенный заимствованный тип ADT модуля Styxnamed. */
+static Type *styxnamedadt(Type *type)
 {
     if (!type || type->kind != Tref || type->tof->kind != Tadt)
     {
@@ -14,7 +14,7 @@ static Type *styxtable(Type *type)
     }
     Type *adt = type->tof;
     if (!adt->decl || !adt->decl->dot || !adt->decl->sym || !adt->decl->dot->sym ||
-        strcmp(adt->decl->sym->name, "Table") || strcmp(adt->decl->dot->sym->name, "Styxnamed"))
+        strcmp(adt->decl->dot->sym->name, "Styxnamed"))
     {
         return nil;
     }
@@ -22,11 +22,30 @@ static Type *styxtable(Type *type)
 }
 
 
-/* EN: Locate name on a checked Styxnamed Table receiver; borrow the declaration.
- * RU: Найти name на проверенном получателе Styxnamed Table. Объявление заимствуется. */
+/* EN: Recognize only the opted-in Table type.
+ * RU: Распознать только поддерживаемый тип Table. */
+static Type *styxtable(Type *type)
+{
+    Type *adt = styxnamedadt(type);
+    return adt && !strcmp(adt->decl->sym->name, "Table") ? adt : nil;
+}
+
+
+/* EN: Recognize only the two read-only byte-indexing views.
+ * RU: Распознать два представления для чтения байтов по индексу. */
+static int styxrecordview(Type *type)
+{
+    Type *adt = styxnamedadt(type);
+    return adt && (!strcmp(adt->decl->sym->name, "SRecord") ||
+        !strcmp(adt->decl->sym->name, "SRecordData"));
+}
+
+
+/* EN: Locate name on a checked Styxnamed receiver; borrow the declaration.
+ * RU: Найти name на проверенном получателе Styxnamed. Объявление заимствуется. */
 static Decl *styxmethod(Node *receiver, char *name)
 {
-    Type *adt = styxtable(receiver->ty);
+    Type *adt = styxnamedadt(receiver->ty);
     return adt ? namedot(adt->ids, enter(name, 0)) : nil;
 }
 
@@ -39,10 +58,10 @@ static Ok styxcall(Node *target, Node *receiver, char *name, Node *argument)
 {
     Ok result = {0, 0};
     Decl *method = styxmethod(receiver, name);
-    Type *adt = styxtable(receiver->ty);
+    Type *adt = styxnamedadt(receiver->ty);
     if (!method || method->store != Dfn || !adt)
     {
-        nerror(target, "Styxnamed Table lacks method %s", name);
+        nerror(target, "Styxnamed receiver lacks method %s", name);
         target->ty = terror;
         return result;
     }
@@ -50,7 +69,7 @@ static Ok styxcall(Node *target, Node *receiver, char *name, Node *argument)
     if (method->ty->kind != Tfn || !method->ty->ids || !method->ty->ids->implicit ||
         method->ty->polys || method->ty->varargs)
     {
-        nerror(target, "invalid Styxnamed Table method %s", name);
+        nerror(target, "invalid Styxnamed receiver method %s", name);
         target->ty = terror;
         return result;
     }
@@ -63,7 +82,7 @@ static Ok styxcall(Node *target, Node *receiver, char *name, Node *argument)
     if ((module && (module->ty->kind != Tmodule || valistype(module))) ||
         (!module && method->dot && method->dot->dot && !isimpmod(method->dot->dot->sym)))
     {
-        nerror(target, "import Table from a loaded Styxnamed module before using its selectors");
+        nerror(target, "import the ADT from a loaded Styxnamed module before using its indexing or selectors");
         target->ty = terror;
         return result;
     }

@@ -144,12 +144,23 @@ static FVM_Result send_value(FVM_Context *context, FVM_Object *self, unsigned ar
     StyxRpcExchange *exchange = state;
     StyxRpcStatus status;
     (void)self;
-    (void)context;
     if (argc != 1)
     {
         return FVM_INVALID_ARGUMENT;
     }
     status = queue_value(exchange, args);
+    if (status == STYXRPC_INVALID)
+    {
+        unsigned char *wire;
+        size_t size;
+        FVM_Result encoded = fvm_styxrpc_exchange_record_encode(context, args, &wire, &size);
+        if (encoded != FVM_OK)
+        {
+            return encoded;
+        }
+        status = styxrpc_exchange_send(exchange, STYXRPC_EXCHANGE_RECORD, wire, size);
+        free(wire);
+    }
     if (status == STYXRPC_INVALID)
     {
         return FVM_INVALID_ARGUMENT;
@@ -181,7 +192,12 @@ static FVM_Result recv_value(FVM_Context *context, FVM_Object *self, unsigned ar
         fvm_value_undefined(out);
         return FVM_OK;
     }
-    return status == STYXRPC_OK ? decode_record(context, kind, bytes, size, out) : FVM_INVALID_ARGUMENT;
+    if (status != STYXRPC_OK)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    return kind == STYXRPC_EXCHANGE_RECORD ? fvm_styxrpc_exchange_record_decode(context, bytes, size, out) :
+        decode_record(context, kind, bytes, size, out);
 }
 
 

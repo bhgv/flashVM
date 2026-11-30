@@ -2,8 +2,8 @@
 
 [Русский](UNIBUS_SRECORD.ru.md) · [UniBus architecture](../../docs/UNIBUS.md#file-facade-and-framing--файловый-фасад-и-s-записи)
 
-FlashVM, DisVM and the C SDK use the same binary framing on named S-record
-ports. Participants select the profile at enrollment and agree on FIFO
+FlashVM, DisVM and the C SDK use the same binary framing across named
+ports, typed byte carriers and the default exchange. Named-port participants select the profile at enrollment and agree on FIFO
 capacity. [Profile 1](SRECORD.md) and
 [ordinary Styxnamed ports](../../disVM/runtime/STYX-NAMED-VALUES.md#byte-frames)
 are available for existing connections.
@@ -126,8 +126,8 @@ In ActionScript `vfs.srecordData([0, 255])` constructs a byte body.
 The `bytes()` method returns an independent copy of the visible bytes.
 
 In Limbo `named->recorddata(bytes)` creates a body and
-`named->srecord(wire)` checks a complete record. Index with
-`view.at(i)` or `view.bytes()[i]`. An extracted body exposes its
+`named->srecord(wire)` checks a complete record. Read a byte with
+`view[i]` or `view.at(i)`. An extracted body exposes its
 framing metadata through `data.origin`.
 
 Built-in port schemas use tags 1–11 for Styxnamed values, 12 for
@@ -167,6 +167,28 @@ paired reference carries the descriptor.
 prepared body once. For an ordinary typed vector or structure on this
 profile, the encoder frames each field before wrapping the container.
 The existing value codecs preserve cycles, aliases and live slots.
+
+## Typed byte carrier and default exchange
+
+[`vfs.refChannel(carrier)`](STYX_RPC_REF_CHANNEL.md) and Limbo's
+[`Styxnamed.pack`](../../disVM/runtime/styx-named-api/pack.md) /
+[`Styxnamed.unpack`](../../disVM/runtime/styx-named-api/unpack.md) use
+the nested profile on a `chan of array of byte`. The whole record is
+limited to 8192 bytes. The registry holds named cell references when a
+message uses them. The carrier then carries a tag 17 `CarrierTicket`
+record with a 24-byte token. Redemption returns the original record
+bytes and holds the references on a temporary fid while the receiver
+opens independent leases. Each ticket can be taken once. The registry
+bounds outstanding tickets to 128. If a Limbo sender abandons packed
+bytes before sending, it can retire the ticket with `Styxnamed.dropcarrier`.
+Session teardown retires any remaining tickets.
+
+The [default exchange](STYX_RPC_DEFAULT.md) uses unified S-records when
+the peer advertises `styxrpc.srecord` version 1. Tag 18 `Int32` encodes
+a signed 32-bit value as four bytes in network order. Existing scalar
+kinds keep their API representations. Counted strings at the old
+payload limit may still use the earlier scalar schema when their unified
+record would exceed the mailbox payload limit.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

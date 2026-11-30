@@ -8,6 +8,8 @@ refs.send(value [, flags])
 
 Encode `value` and send one frame through the carrier. Ordinary values and objects are copied, retaining supported object aliases and cycles. Explicit `ref` selects an existing publication of type `int`, `big` or `string` at the root or in an object or Array member. The descriptor retains its original pair, Qid, access mode and kind.
 
+A complete `SRecord` keeps its original bytes, and an `SRecordData` body gets one header. An explicit `ref` to an ordinary slot uses a named-cell lease. A rejected probe retires its unsent ticket.
+
 | Flags | Behavior |
 | --- | --- |
 | 0 or omitted | Use the underlying channel's ordinary send. |

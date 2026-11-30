@@ -84,6 +84,7 @@ if(DVM_TERMINAL_LAUNCH_SDK)
         "${root}/lib/styxrpc/src/named_srecord.c"
         "${root}/lib/styxrpc/src/named_srecord_container.c"
         "${root}/lib/styxrpc/src/exchange.c"
+        "${root}/lib/styxrpc/src/exchange_record.c"
         "${root}/lib/styxrpc/src/value_codec.c"
         "${root}/lib/styxrpc/src/unibus_terminal.c"
         "${root}/lib/styxrpc/src/message_port.c"

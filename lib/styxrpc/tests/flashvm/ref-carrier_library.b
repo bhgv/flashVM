@@ -3,7 +3,7 @@
 # RU: Использовать точную скалярную ссылку из типизированного канала внутри нативного RPC.
 implement Relay;
 include "sys.m";
-include "styxmodref.m";
+include "styxnamed.m";
 
 Relay: module
 {
@@ -38,18 +38,26 @@ caption(id: int, text: string): (int, string)
 relay(input: chan of array of byte): chan of array of byte
 {
     bytes := <-input;
+    named := load Styxnamed Styxnamed->PATH;
     refs := load Styxmodref Styxmodref->PATH;
-    if (refs == nil) {
+    if (refs == nil || named == nil) {
         raise "cannot load the reference adapter";
     }
+    Message: import named;
     Cell: import refs;
     refs->init();
-    value := refs->adopt(bytes);
-    if (value.readbig() != big 9007199254740992) {
-        raise "typed ref channel selected a different export";
+    named->init();
+    pick item := named->unpack(bytes) {
+    Modref =>
+        value: ref Cell = item.reference;
+        if (value.readbig() != big 9007199254740992) {
+            raise "typed ref channel selected a different export";
+        }
+        value.writebig(big 9007199254740993);
+        value.close();
+    * =>
+        raise "typed ref channel lost the module reference";
     }
-    value.writebig(big 9007199254740993);
-    value.close();
     output := chan[1] of array of byte;
     output <-= bytes;
     return output;

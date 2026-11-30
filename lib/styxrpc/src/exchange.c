@@ -4,6 +4,8 @@
  */
 #include "styxrpc/exchange.h"
 #include "message_internal.h"
+#include "exchange_record.h"
+#include "styxrpc/named_srecord.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -35,7 +37,7 @@ struct StyxRpcExchange
 
 static const char *const names[STYXRPC_EXCHANGE_END] = {NULL,
     STYXRPC_CHANNEL_MESSAGE_INT, STYXRPC_CHANNEL_MESSAGE_REAL, STYXRPC_CHANNEL_MESSAGE_BOOL,
-    STYXRPC_CHANNEL_MESSAGE_TEXT, STYXRPC_CHANNEL_MESSAGE_NULL, STYXRPC_CHANNEL_MESSAGE_REF
+    STYXRPC_CHANNEL_MESSAGE_TEXT, STYXRPC_CHANNEL_MESSAGE_NULL, STYXRPC_CHANNEL_MESSAGE_REF, STYXRPC_CHANNEL_MESSAGE_SRECORD
 }; /* Schema identities indexed by their mailbox kind. */
 
 
@@ -95,6 +97,17 @@ static int recv(StyxRpcMessagePort *port, void *context, const void *bytes, size
 {
     ExchangeRoute *route = context;
     StyxRpcExchange *exchange = route->exchange;
+    StyxRpcExchangeKind kind = route->kind;
+    unsigned char scratch[3U * FVM_SRECORD_INTEGER_MAX + 9U];
+    if (kind == STYXRPC_EXCHANGE_RECORD)
+    {
+        FVM_SUnified view;
+        if (!styxrpc_named_srecord_read(bytes, size, &view) ||
+            !styxrpc_exchange_record_value(&view, scratch, sizeof(scratch), &kind, &bytes, &size))
+        {
+            return 0;
+        }
+    }
     if (port != exchange->port || exchange->pending_records == EXCHANGE_RECORD_LIMIT ||
         size > EXCHANGE_BUFFER_LIMIT - exchange->pending_bytes)
     {
@@ -105,7 +118,7 @@ static int recv(StyxRpcMessagePort *port, void *context, const void *bytes, size
     {
         return 0;
     }
-    *record = (ExchangeRecord){NULL, route->kind, size};
+    *record = (ExchangeRecord){NULL, kind, size};
     if (size)
     {
         memcpy(record + 1, bytes, size);
@@ -161,6 +174,27 @@ void styxrpc_exchange_spec(StyxRpcExchange *exchange, int hosted,
 }
 
 
+/* EN: Check the peer's advertised schemas on the bound exchange port.
+ * RU: Проверить объявленные схемы партнёра на связанном порту обмена. */
+static int accepts_records(const StyxRpcMessagePort *port)
+{
+    if (!port->bound)
+    {
+        return 0;
+    }
+    for (size_t i = 0; i < port->incoming.count; ++i)
+    {
+        const FVM_SBinding *binding = port->incoming.slots + i;
+        if (binding->version == STYXRPC_CHANNEL_MESSAGE_VERSION &&
+            !strcmp(binding->type, STYXRPC_CHANNEL_MESSAGE_SRECORD))
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+
 /* EN/RU: See exchange.h. / См. exchange.h. */
 StyxRpcStatus styxrpc_exchange_send(StyxRpcExchange *exchange, StyxRpcExchangeKind kind,
     const void *bytes, size_t size)
@@ -169,8 +203,39 @@ StyxRpcStatus styxrpc_exchange_send(StyxRpcExchange *exchange, StyxRpcExchangeKi
     {
         return STYXRPC_INVALID;
     }
-    return exchange->port ? styxrpc_message_send(exchange->port, names[kind],
-        STYXRPC_CHANNEL_MESSAGE_VERSION, bytes, size) : STYXRPC_MORE;
+    if (!exchange->port)
+    {
+        return STYXRPC_MORE;
+    }
+    const int unified = accepts_records(exchange->port);
+    if (kind == STYXRPC_EXCHANGE_RECORD)
+    {
+        FVM_SUnified view;
+        if (!styxrpc_named_srecord_read(bytes, size, &view))
+        {
+            return STYXRPC_INVALID;
+        }
+        if (!unified)
+        {
+            return exchange->port->bound ? STYXRPC_INVALID : STYXRPC_MORE;
+        }
+    }
+    else if (unified)
+    {
+        unsigned char wire[STYXRPC_MESSAGE_PAYLOAD_MAX];
+        size_t extent;
+        FVM_SResult result = styxrpc_exchange_pack_record(kind, bytes, size, wire, sizeof(wire), &extent);
+        if (result == FVM_S_OK)
+        {
+            return styxrpc_message_send(exchange->port, names[STYXRPC_EXCHANGE_RECORD],
+                STYXRPC_CHANNEL_MESSAGE_VERSION, wire, extent);
+        }
+        if (result != FVM_S_LIMIT)
+        {
+            return STYXRPC_INVALID;
+        }
+    }
+    return styxrpc_message_send(exchange->port, names[kind], STYXRPC_CHANNEL_MESSAGE_VERSION, bytes, size);
 }
 
 

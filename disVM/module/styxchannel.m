@@ -20,6 +20,8 @@ Styxchannel: module
                 reserved: int; # Zero, carries no wire payload.
             Variable =>
                 cell: ref Styxintref->Cell; # Original typed lease, resolved on the issuing mount.
+            Framed =>
+                wire: array of byte; # One complete unified record.
         }
     };
 

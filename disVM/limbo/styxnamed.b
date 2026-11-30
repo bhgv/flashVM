@@ -102,6 +102,7 @@ response(fd: ref Sys->FD, limit: int): int
 
 include "styxnamed_port.b";
 include "styxnamed_record.b";
+include "styxnamed_carrier.b";
 
 
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
@@ -378,7 +379,7 @@ encodevector(items: array of ref Field): array of byte
 
 
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
-unpack(frame: array of byte): ref Message
+unpacklegacy(frame: array of byte): ref Message
 {
     if (!len frame || len frame > Maxframe) {
         raise "invalid named message frame";
@@ -394,7 +395,7 @@ unpack(frame: array of byte): ref Message
 
 
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
-pack(message: ref Message): array of byte
+packlegacy(message: ref Message): array of byte
 {
     if (message == nil) {
         raise "missing named message";
@@ -413,14 +414,14 @@ pack(message: ref Message): array of byte
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
 Port.recvval(port: self ref Port): ref Message
 {
-    return unpack(port.recv());
+    return unpacklegacy(port.recv());
 }
 
 
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
 Port.sendval(port: self ref Port, message: ref Message)
 {
-    port.send(pack(message));
+    port.send(packlegacy(message));
 }
 
 

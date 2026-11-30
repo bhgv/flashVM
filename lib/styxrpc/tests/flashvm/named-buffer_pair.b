@@ -57,7 +57,7 @@ check_wire()
     decoded := port.recvval();
     pick data := decoded {
     Data =>
-        if (string named->pack(data)[1:] != "OK") {
+        if (string named->packlegacy(data)[1:] != "OK") {
             raise "typed reply differs from its raw frame";
         }
     * =>
@@ -131,7 +131,7 @@ check_records(reader, writer: ref RecordPort, sync: ref Port)
     pick body := reader.recv() {
     Framed =>
         if (body.record.tagId != big Styxnamed->ByteData ||
-            body.record.data().length() != 2 || body.record.data().at(1) != 255) {
+            body.record.data().length() != 2 || body.record.data()[1] != 255) {
             raise "S-record byte body differs";
         }
     * =>
@@ -143,13 +143,13 @@ check_records(reader, writer: ref RecordPort, sync: ref Port)
     pick sequence := reader.recv() {
     Framed =>
         children := sequence.record.nested();
-        if (len children != 2 || (hd children).data().at(1) != 255 ||
+        if (len children != 2 || (hd children).data()[1] != 255 ||
             string (hd tl children).data().bytes() != "OK") {
             raise "S-record sequence differs";
         }
         record := sequence.record;
         expected = sys->sprint("Limbo|SRecordData|255|1|2|%d|%d|%bd|%bd|%d|2|12|255|String|79",
-            record.at(0), record.at(0), record.crc, record.crc, record.length());
+            record[0], record[0], record.crc, record.crc, record.length());
         writer.send(sequence);
     * =>
         raise "nested record was wrapped again";

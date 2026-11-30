@@ -86,6 +86,16 @@ transform(input: array of byte): array of byte
 }
 
 
+# EN: Close an individually adopted named lease after the next packet owns it.
+# RU: Закрыть индивидуальную аренду после передачи удержания следующему пакету.
+close_named(named: Styxnamed, value: ref Styxnamed->Cell)
+{
+    Cell: import named;
+    cell: ref Cell = value;
+    cell.close();
+}
+
+
 # EN: Update the original exports through their descriptors and return both messages.
 # RU: Изменить исходные экспорты через дескрипторы и вернуть оба сообщения.
 turn(input: chan of array of byte): chan of array of byte
@@ -95,15 +105,17 @@ turn(input: chan of array of byte): chan of array of byte
     if (named == nil || refs == nil) {
         raise "missing typed graph codecs";
     }
+    values := load Styxvalue Styxvalue->PATH;
     Attachment, Message, Table: import named;
     Cell: import refs;
+
     named->init();
     refs->init();
     message := named->unpack(<-input);
-    output := chan[1] of array of byte;
+    output := chan[2] of array of byte;
     pick record := message {
     Structure =>
-        if (len record.attachments != 2) {
+        if (len record.attachments != 3) {
             raise "mixed typed graph lost its leaves";
         }
         view := named->project(message);
@@ -112,7 +124,8 @@ turn(input: chan of array of byte): chan of array of byte
         exact = view.loop.data[0];
         original := string view.data[1];
         if (title != "roundtrip" || exact != big 9007199254740992 || original != "last" ||
-            int view.loop[2] != 19 || string view.loop["2"] != "named") {
+            int view.loop[2] != 19 || string view.loop["2"] != "named" ||
+            string view.data[2] != "carrier seed") {
             raise "typed projection lost its snapshot or exact leaves";
         }
         rejected := 0;
@@ -130,12 +143,19 @@ turn(input: chan of array of byte): chan of array of byte
             raise "two slots lost the same live capability";
         }
         view.loop.data[1] = "native";
+        view.loop.data[2] = "native carrier";
         view.close();
         output <-= named->pack(message);
+        values->init();
+        fresh := named->shareval(values->text("closed Limbo issuer"));
+        output <-= named->pack(ref Message.Shared(fresh));
+        close_named(named, fresh);
         for (i := 0; i < len record.attachments; ++i) {
             pick slot := record.attachments[i] {
             Modref =>
                 slot.reference.close();
+            Shared =>
+                close_named(named, slot.cell);
             }
         }
     * =>

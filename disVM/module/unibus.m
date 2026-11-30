@@ -106,4 +106,7 @@ Unibus: module
     # EN: Convert one counted VM container to the nested wire form or back.
     # RU: Преобразовать один контейнер VM во вложенный формат и обратно.
     srecordcontainer: fn(wire: array of byte, pack: int): array of byte;
+    # EN: Determine whether one unified record needs a named carrier lease.
+    # RU: Проверить, нужна ли S-записи аренда байтового носителя.
+    srecordclass: fn(wire: array of byte): int;
 };

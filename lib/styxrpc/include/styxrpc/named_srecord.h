@@ -13,7 +13,15 @@
 #define STYXRPC_SRECORD_STRUCTURE 15U /* Graph then alternating path/reference records. */
 #define STYXRPC_SRECORD_PATH 16U     /* Token-free typed path in a Structure. */
 #define STYXRPC_SRECORD_NESTED_SLOTS 0x80U /* Enrollment flag above the slot count. */
+#define STYXRPC_SRECORD_TICKET 17U   /* One-shot lease handoff on a paired carrier. */
+#define STYXRPC_SRECORD_INT32 18U    /* Exact big-endian signed Int32 in the default exchange. */
 #define STYXRPC_SRECORD_DEPTH 32U  /* Maximum declared sequence nesting depth. */
+
+#define STYXRPC_CARRIER_RESERVE 12U /* Retain one unified record and its named-cell leases. */
+#define STYXRPC_CARRIER_TAKE 13U    /* Move a ticket's record and leases to a receiving fid. */
+#define STYXRPC_CARRIER_DROP 14U    /* Idempotently discard one exact unclaimed ticket. */
+#define STYXRPC_CARRIER_TICKET 24U  /* Sixteen bytes of entropy and a UInt64 serial. */
+#define STYXRPC_CARRIER_PENDING 128U /* Maximum reserved carrier transfers per issuer. */
 
 #ifdef __cplusplus
 extern "C" {
@@ -68,6 +76,33 @@ int styxrpc_named_srecord_read_profile(const void *frame, size_t size, int conta
 /* EN: Resolve a built-in named channel schema. A NULL result denotes an unknown tag.
  * RU: Получить имя встроенной схемы канала. NULL означает неизвестный тег. */
 const char *styxrpc_named_srecord_name(unsigned long tag);
+
+/* EN: Return zero for an invalid individual record, one for a portable frame,
+ * or two for a frame needing issuer-retained named-cell leases.
+ * RU: Вернуть ноль для неверной записи, единицу для переносимой записи
+ * либо два для записи, требующей удержания ячеек выдавшим реестром. */
+int styxrpc_named_carrier_class(const void *frame, size_t size);
+
+
+/* EN: Reserve an owned copy and its leases, returning the one-shot opaque token.
+ * Pointers must be valid through return. The optional stop hook borrows state.
+ * RU: Зарезервировать копию и аренды, вернуть непрозрачный одноразовый жетон.
+ * Указатели действуют до возврата. Функция отмены заимствует state. */
+StyxRpcIoOutcome styxrpc_carrier_reserve_until(struct StyxClient *, const void *frame, size_t size,
+    unsigned char token[STYXRPC_CARRIER_TICKET], StyxRpcNamedStop stop, void *state);
+
+
+/* EN: Redeem one token and return the owned frame and a fid holding its leases.
+ * Attach the individual references before closing the fid. Failure preserves outputs.
+ * RU: Погасить жетон, вернуть собственный кадр и fid с арендами. Присоединить
+ * ссылки до закрытия fid. При отказе выходы сохраняются. */
+StyxRpcIoOutcome styxrpc_carrier_take_until(struct StyxClient *, const unsigned char token[STYXRPC_CARRIER_TICKET],
+    unsigned char **bytes, size_t *size, StyxRpcVfsFile **lease, StyxRpcNamedStop stop, void *state);
+
+
+/* EN: Release an unclaimed ticket. Repeating a drop after redemption is harmless.
+ * RU: Освободить непогашенный жетон. Повтор после погашения безопасен. */
+StyxRpcIoOutcome styxrpc_carrier_drop(struct StyxClient *, const unsigned char token[STYXRPC_CARRIER_TICKET]);
 
 #ifdef __cplusplus
 }

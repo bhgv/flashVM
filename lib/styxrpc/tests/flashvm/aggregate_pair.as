@@ -27,7 +27,8 @@ function onEnterFrame() {
         var sender = vfs.refChannel(argument);
         var graph = vfs.newTable();
         graph.title = "roundtrip";
-        graph.data = [ref row.total, ref text[1]];
+        var carrierSample = "carrier seed";
+        graph.data = [ref row.total, ref text[1], ref carrierSample];
         graph[2] = 19;
         graph["2"] = "named";
         graph.loop = graph;
@@ -36,7 +37,9 @@ function onEnterFrame() {
         var refs = vfs.refChannel(result);
         var echo = refs.recv();
         echo.loop.title = "shared";
-        var preserved = echo.title + "/" + echo.data[0] + "/" + echo.data[1];
+        var leased = refs.recv();
+        var preserved = echo.title + "/" + echo.data[0] + "/" + echo.data[1] + "/" +
+            echo.data[2] + "/" + carrierSample + "/" + leased;
         var closedArgument = argument.close();
         var closedResult = result.close();
         var byValue = _root.exerciseValueCall(module);

@@ -13,5 +13,6 @@
 #define STYXRPC_CHANNEL_MESSAGE_TEXT "styxrpc.text"    /* Counted UTF-8/WTF-8 bytes, including NUL. */
 #define STYXRPC_CHANNEL_MESSAGE_NULL "styxrpc.null"    /* Empty payload. */
 #define STYXRPC_CHANNEL_MESSAGE_REF "styxrpc.ref.int32" /* One StyxRpcIntRef from this session's issuer. */
+#define STYXRPC_CHANNEL_MESSAGE_SRECORD "styxrpc.srecord" /* Unified application record. */
 
 #endif

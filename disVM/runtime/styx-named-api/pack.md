@@ -1,6 +1,6 @@
 # Styxnamed.pack
 
-[Русский](pack.ru.md) · [Guide](../STYX-NAMED-VALUES.md) · [Declaration](../../module/styxnamed.m) · [Implementation](../../limbo/styxnamed.b)
+[Русский](pack.ru.md) · [Guide](../STYX-NAMED-VALUES.md) · [Declaration](../../module/styxnamed.m) · [Implementation](../../limbo/styxnamed_carrier.b)
 
 Include `sys.m` and `styxnamed.m`. Load and initialize Styxnamed.
 
@@ -8,9 +8,9 @@ Include `sys.m` and `styxnamed.m`. Load and initialize Styxnamed.
 pack(message: ref Message): array of byte
 ```
 
-Encode a non-nil initialized Message into a new owned byte array. Invalid shape, closed attached descriptors or a message beyond the named frame bound raise an exception. Packing can read a live descriptor to obtain the exact fields; it does not transmit the array. Keep attached publications alive through the downstream operation.
+Encode an initialized Message as a complete S-record. For named cells, the result contains a one-shot ticket that holds the leases until receipt. The original full record is limited to 8192 bytes. An invalid shape or closed reference raises an exception. Call [`dropcarrier(array)`](dropcarrier.md) to retire a ticket if its array will be discarded.
 
-For `chan of array of byte` used with FlashVM, follow the [carrier contract](../../../flashVM/doc/STYX_RPC_REF_CHANNEL.md). Named registry cells use the named port, which retains them through matching or buffering until adoption.
+Use [`packrecord`](packrecord.md) with `RecordMessage.Bytes` or `RecordMessage.Framed` for a byte body or an existing record. [`packlegacy`](packlegacy.md) uses the earlier format.
 
 ```limbo
 output <-= named->pack(message); # Send the owned bytes through a typed channel.

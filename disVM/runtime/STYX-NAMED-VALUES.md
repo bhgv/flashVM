@@ -126,3 +126,5 @@ retained lease after its last use.
 [View a structured message as a Table](styx-named-api/project.md)
 
 For a mutable graph before publication, create a local [Styxnamed.newtable](styx-named-api/newtable.md). A structured view follows aliases and cycles to the same live slot.
+
+[packrecord](styx-named-api/packrecord.md) · [unpackrecord](styx-named-api/unpackrecord.md) · [dropcarrier](styx-named-api/dropcarrier.md) · [packlegacy](styx-named-api/packlegacy.md) · [unpacklegacy](styx-named-api/unpacklegacy.md)

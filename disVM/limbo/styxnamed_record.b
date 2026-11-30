@@ -103,7 +103,7 @@ SRecord.bytes(record: self ref SRecord): array of byte
 SRecord.typeName(record: self ref SRecord): string
 {
     names := array[] of {"", "Graph", "IntRef", "Number", "String", "Boolean",
-        "null", "undefined", "CellRef", "ModuleRef", "Vector", "Structure", "SRecordData", "SRecordSequence", "Vector", "Structure", "Path"};
+        "null", "undefined", "CellRef", "ModuleRef", "Vector", "Structure", "SRecordData", "SRecordSequence", "Vector", "Structure", "Path", "CarrierTicket", "Int32"};
     if (record.tagId >= big len names) {
         return "";
     }
@@ -237,7 +237,7 @@ RecordPort.send(port: self ref RecordPort, message: ref RecordMessage)
         port.port.send(codec->srecordpack(tag, item.data.body));
     Typed =>
         codec := recordcodec();
-        bytes := pack(item.message);
+        bytes := packlegacy(item.message);
         if ((port.mode & Nestedslots) &&
             (bytes[0] == byte Vector || bytes[0] == byte Structured)) {
             port.port.send(codec->srecordcontainer(bytes, 1));
@@ -252,8 +252,15 @@ RecordPort.send(port: self ref RecordPort, message: ref RecordMessage)
 # RU: Прочитать одну проверенную запись и представить согласно режиму канала.
 RecordPort.recv(port: self ref RecordPort): ref RecordMessage
 {
-    record := srecord(port.port.recv());
-    mode := port.mode & (Nestedslots - 1);
+    return projectrecord(srecord(port.port.recv()), port.mode);
+}
+
+
+# EN: Decode a whole checked record using the caller's local receive profile.
+# RU: Декодировать проверенную запись в локальном режиме приёма.
+projectrecord(record: ref SRecord, profile: int): ref RecordMessage
+{
+    mode := profile & (Nestedslots - 1);
     if (mode == RawRecords) {
         return ref RecordMessage.Framed(record);
     }
@@ -263,9 +270,9 @@ RecordPort.recv(port: self ref RecordPort): ref RecordMessage
     if (mode == ByteRecords) {
         raise "S-record tag does not match byte channel";
     }
-    if ((port.mode & Nestedslots) && (record.tagId == big RecordVector || record.tagId == big RecordStructure)) {
+    if ((profile & Nestedslots) && (record.tagId == big RecordVector || record.tagId == big RecordStructure)) {
         codec := recordcodec();
-        return ref RecordMessage.Typed(unpack(codec->srecordcontainer(record.wire, 0)));
+        return ref RecordMessage.Typed(unpacklegacy(codec->srecordcontainer(record.wire, 0)));
     }
     if (record.tagId < big Snapshot || record.tagId > big Structured) {
         return ref RecordMessage.Framed(record);
@@ -273,7 +280,7 @@ RecordPort.recv(port: self ref RecordPort): ref RecordMessage
     frame := array[1+record.bodySize] of byte;
     frame[0] = byte int record.tagId;
     frame[1:] = record.wire[len record.wire-record.bodySize:];
-    return ref RecordMessage.Typed(unpack(frame));
+    return ref RecordMessage.Typed(unpacklegacy(frame));
 }
 
 

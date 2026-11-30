@@ -3,6 +3,8 @@
  * RU: Передавать значения и точные ссылки по типизированным байтовым каналам.
  */
 #include "session_module_refs.hpp"
+#include "session_srecord.hpp"
+#include "flashvm/worker.h"
 #include "channel_local.h"
 #include "../avm1/handlers/support.hpp"
 #include "../capi/channel_options.h"
@@ -16,6 +18,7 @@ extern "C"
 {
 #include "movie_load.h"
 #include "session_methods.h"
+#include "wire_wait.h"
 }
 
 namespace
@@ -96,23 +99,39 @@ FVM_Result new_table(FVM_Context *context, FVM_Object *, unsigned argc, const FV
 }
 
 
+/* EN: Check a standalone copied record without adopting a root reference.
+ * RU: Проверить самостоятельную запись копии без присоединения корневой ссылки. */
+bool copied_record(const unsigned char *bytes, size_t size)
+{
+    FVM_SUnified view;
+    return styxrpc_named_carrier_class(bytes, size) == 1 &&
+        styxrpc_named_srecord_read(bytes, size, &view) &&
+        view.tag != STYXRPC_NAMED_INT_REF && view.tag != STYXRPC_NAMED_MODULE_REF;
+}
+
+
 /* [GC:] EN: Pack one copied value, resolving live members while sampling the graph.
  * RU: Упаковать значение по копии, прочитав живые члены при создании снимка. */
 FVM_Result pack_val(FVM_Context *context, FVM_Object *, unsigned argc, const FVM_Value *args,
     FVM_Value *out, void *state)
 {
-    if (argc != 1 || fvm_is_variable_ref(args))
+    char option[sizeof("legacy")];
+    const bool legacy = argc == 2;
+    if ((argc != 1 && !legacy) || fvm_is_variable_ref(args) ||
+        (legacy && (!fvm_styxrpc_name(args + 1, option, sizeof(option)) || std::strcmp(option, "legacy"))))
     {
         return FVM_INVALID_ARGUMENT;
     }
     EncodedFrame frame;
     const FVM_NamedRoute binding = route(static_cast<FVM_StyxRpcMovies *>(state));
-    FVM_Result status = fvm_named_encode(context, binding, args, &frame.bytes, &frame.size);
+    FVM_Result status = legacy ? fvm_named_encode(context, binding, args, &frame.bytes, &frame.size) :
+        fvm_record_encode(context, binding, args, true, true, &frame.bytes, &frame.size);
     if (status != FVM_OK)
     {
         return status;
     }
-    if (frame.size > STYXRPC_NAMED_CARRIER_MAX || !styxrpc_cell_value(frame.bytes, frame.size))
+    if (frame.size > STYXRPC_NAMED_CARRIER_MAX || (legacy ? !styxrpc_cell_value(frame.bytes, frame.size) :
+        !copied_record(frame.bytes, frame.size)))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -125,18 +144,28 @@ FVM_Result pack_val(FVM_Context *context, FVM_Object *, unsigned argc, const FVM
 FVM_Result unpack_val(FVM_Context *context, FVM_Object *, unsigned argc, const FVM_Value *args,
     FVM_Value *out, void *state)
 {
-    if (argc != 1)
+    char option[sizeof("legacy")];
+    const bool legacy = argc == 2;
+    if ((argc != 1 && !legacy) ||
+        (legacy && (!fvm_styxrpc_name(args + 1, option, sizeof(option)) || std::strcmp(option, "legacy"))))
     {
         return FVM_INVALID_ARGUMENT;
     }
     unsigned char bytes[STYXRPC_NAMED_CARRIER_MAX];
     size_t size;
     FVM_Result status = fvm_styxrpc_bytes(context, args, bytes, sizeof(bytes), &size);
-    if (status != FVM_OK || !styxrpc_cell_value(bytes, size))
+    if (status != FVM_OK)
     {
-        return status == FVM_OK ? FVM_INVALID_ARGUMENT : status;
+        return status;
     }
-    return fvm_named_decode(context, route(static_cast<FVM_StyxRpcMovies *>(state)), bytes, size, out);
+    const FVM_NamedRoute binding = route(static_cast<FVM_StyxRpcMovies *>(state));
+    if (legacy)
+    {
+        return styxrpc_cell_value(bytes, size) ? fvm_named_decode(context, binding, bytes, size, out) :
+            FVM_INVALID_ARGUMENT;
+    }
+    return copied_record(bytes, size) ?
+        fvm_record_decode(context, binding, FVM_RECORD_MIXED, true, bytes, size, out) : FVM_INVALID_ARGUMENT;
 }
 
 
@@ -163,7 +192,7 @@ int send_flags(unsigned argc, const FVM_Value *args)
  * The original publication must stay live through use by the other VM.
  * RU: Закодировать допустимое значение или смешанный граф и отправить его.
  * Исходная публикация должна оставаться действующей до завершения обращений. */
-FVM_Result send(FVM_Context *context, FVM_Object *self, unsigned argc, const FVM_Value *args,
+FVM_Result send_legacy(FVM_Context *context, FVM_Object *self, unsigned argc, const FVM_Value *args,
     FVM_Value *out, void *state)
 {
     const int flags = send_flags(argc, args);
@@ -204,7 +233,7 @@ FVM_Result send(FVM_Context *context, FVM_Object *self, unsigned argc, const FVM
  * Return the carrier's undefined when the optional probe found no value.
  * RU: Разобрать переносимый кадр и присоединить допустимые точные ссылки.
  * При пустой пробе сохранить undefined от канала-носителя. */
-FVM_Result recv(FVM_Context *context, FVM_Object *self, unsigned argc, const FVM_Value *args,
+FVM_Result recv_legacy(FVM_Context *context, FVM_Object *self, unsigned argc, const FVM_Value *args,
     FVM_Value *out, void *state)
 {
     if (!self || self->resource_kind != FVM_RESOURCE_STYXRPC_REF_CHANNEL || fvm_channel_as_mode(argc, args, 0) < 0)
@@ -232,6 +261,137 @@ FVM_Result recv(FVM_Context *context, FVM_Object *self, unsigned argc, const FVM
     }
     return fvm_named_decode(context, route(static_cast<FVM_StyxRpcMovies *>(state)), bytes, size, out);
 }
+
+/* EN: Select the paired named registry as issuer of the carrier's leased cells.
+ * RU: Выбрать общий реестр пары как владельца аренд байтового носителя. */
+FVM_NamedRoute carrier_route(FVM_StyxRpcMovies *movies)
+{
+    FVM_NamedRoute binding = route(movies);
+    binding.client = movies->named ? movies->named : movies->binding->client;
+    return binding;
+}
+
+
+/* [GC:] EN: Frame one value, then transfer a broker ticket only when leases
+ * are needed. A definitely rejected enqueue retires the unused ticket.
+ * RU: Обрамить значение и передать жетон реестра для аренды. Если носитель
+ * точно отказал в очереди, освободить непереданный жетон. */
+FVM_Result send_record(FVM_Context *context, FVM_Object *self, unsigned argc, const FVM_Value *args,
+    FVM_Value *out, void *state)
+{
+    const int flags = send_flags(argc, args);
+    if (!self || self->resource_kind != FVM_RESOURCE_STYXRPC_REF_CHANNEL || flags < 0 ||
+        ((flags & FVM_CHANNEL_COPY) && fvm_is_variable_ref(args)))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const FVM_NamedRoute binding = carrier_route(static_cast<FVM_StyxRpcMovies *>(state));
+    EncodedFrame frame;
+    FVM_Result status = fvm_record_encode(context, binding, args, (flags & FVM_CHANNEL_COPY) != 0,
+        true, &frame.bytes, &frame.size);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    const int kind = styxrpc_named_carrier_class(frame.bytes, frame.size);
+    if (!kind)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    unsigned char token[STYXRPC_CARRIER_TICKET];
+    EncodedFrame ticket;
+    const EncodedFrame *outgoing = &frame;
+    if (kind == 2)
+    {
+        FVM_Worker *worker = NULL;
+        fvm_worker_current(context, &worker);
+        if (styxrpc_carrier_reserve_until(binding.client, frame.bytes, frame.size, token,
+            worker ? fvm_styxrpc_worker_stopped : NULL, worker) != STYXRPC_IO_OK)
+        {
+            return FVM_ERROR;
+        }
+        ticket.bytes = static_cast<unsigned char *>(std::malloc(sizeof(token) + FVM_SUNIFIED_OVERHEAD));
+        if (!ticket.bytes || fvm_sunified_write(STYXRPC_SRECORD_TICKET, token, sizeof(token),
+            ticket.bytes, sizeof(token) + FVM_SUNIFIED_OVERHEAD, &ticket.size) != FVM_S_OK)
+        {
+            styxrpc_carrier_drop(binding.client, token);
+            return FVM_OUT_OF_MEMORY;
+        }
+        outgoing = &ticket;
+    }
+    FVM_ExecutionRoots roots(context, 2);
+    FVM_Value *packet = roots.values.begin();
+    status = array_from_frame(context, *outgoing, packet);
+    if (status != FVM_OK)
+    {
+        if (kind == 2)
+        {
+            styxrpc_carrier_drop(binding.client, token);
+        }
+        return status;
+    }
+    fvm_value_number(packet + 1, flags & FVM_CHANNEL_NOWAIT);
+    status = fvm_object_call(context, self->resource_result.object, "send", argc, packet, out);
+    if (kind == 2 && status == FVM_OK && out->type == FVM_VALUE_BOOLEAN && !out->boolean)
+    {
+        styxrpc_carrier_drop(binding.client, token);
+    }
+    return status;
+}
+
+
+/* [GC:] EN: Redeem a transported token while a temporary fid pins the whole
+ * graph, then let the decoded objects own their individual leases.
+ * RU: Погасить жетон с удержанием графа временным fid, затем передать аренды
+ * декодированным объектам. */
+FVM_Result recv_record(FVM_Context *context, FVM_Object *self, unsigned argc, const FVM_Value *args,
+    FVM_Value *out, void *state)
+{
+    if (!self || self->resource_kind != FVM_RESOURCE_STYXRPC_REF_CHANNEL || fvm_channel_as_mode(argc, args, 0) < 0)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_Value packet;
+    FVM_Result status = fvm_object_call(context, self->resource_result.object, "recv", argc, args, &packet);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    if (packet.type == FVM_VALUE_UNDEFINED)
+    {
+        *out = packet;
+        return FVM_OK;
+    }
+    FVM_ObjectRootScope keep(context, packet.type == FVM_VALUE_OBJECT ? packet.object : NULL);
+    unsigned char bytes[STYXRPC_NAMED_CARRIER_MAX];
+    size_t size;
+    FVM_SUnified view;
+    status = fvm_styxrpc_bytes(context, &packet, bytes, sizeof(bytes), &size);
+    if (status != FVM_OK || !styxrpc_named_srecord_read(bytes, size, &view))
+    {
+        return status == FVM_OK ? FVM_INVALID_ARGUMENT : status;
+    }
+    const FVM_NamedRoute binding = carrier_route(static_cast<FVM_StyxRpcMovies *>(state));
+    if (view.tag != STYXRPC_SRECORD_TICKET)
+    {
+        return styxrpc_named_carrier_class(bytes, size) == 1 ?
+            fvm_record_decode(context, binding, FVM_RECORD_MIXED, true, bytes, size, out) : FVM_INVALID_ARGUMENT;
+    }
+    EncodedFrame claimed;
+    StyxRpcVfsFile *lease = NULL;
+    FVM_Worker *worker = NULL;
+    fvm_worker_current(context, &worker);
+    if (view.body_size != STYXRPC_CARRIER_TICKET ||
+        styxrpc_carrier_take_until(binding.client, view.body, &claimed.bytes, &claimed.size, &lease,
+            worker ? fvm_styxrpc_worker_stopped : NULL, worker) != STYXRPC_IO_OK)
+    {
+        return FVM_ERROR;
+    }
+    status = fvm_record_decode(context, binding, FVM_RECORD_MIXED, true, claimed.bytes, claimed.size, out);
+    styxrpc_vfs_close(lease, 0);
+    return status;
+}
+
 }
 
 
@@ -240,7 +400,10 @@ extern "C" FVM_Result fvm_styxrpc_module_ref_carrier(FVM_Context *context, FVM_O
     const FVM_Value *args, FVM_Value *out, void *state)
 {
     FVM_StyxRpcMovies *movies = static_cast<FVM_StyxRpcMovies *>(state);
-    if (!movies || !movies->refs || !movies->binding->client || argc != 1 ||
+    char option[sizeof("legacy")];
+    const bool legacy = argc == 2;
+    if (!movies || !movies->refs || !movies->binding->client || (argc != 1 && !legacy) ||
+        (legacy && (!fvm_styxrpc_name(args + 1, option, sizeof(option)) || std::strcmp(option, "legacy"))) ||
         args[0].type != FVM_VALUE_OBJECT || !typed_carrier(context, args[0]))
     {
         return FVM_INVALID_ARGUMENT;
@@ -255,10 +418,10 @@ extern "C" FVM_Result fvm_styxrpc_module_ref_carrier(FVM_Context *context, FVM_O
     object->resource_kind = FVM_RESOURCE_STYXRPC_REF_CHANNEL;
     object->resource_result = *args;
     object->resource_result_valid = true;
-    status = fvm_object_define_method_rooted(context, object, "send", send, state, object);
+    status = fvm_object_define_method_rooted(context, object, "send", legacy ? send_legacy : send_record, state, object);
     if (status == FVM_OK)
     {
-        status = fvm_object_define_method_rooted(context, object, "recv", recv, state, object);
+        status = fvm_object_define_method_rooted(context, object, "recv", legacy ? recv_legacy : recv_record, state, object);
     }
     if (status == FVM_OK)
     {

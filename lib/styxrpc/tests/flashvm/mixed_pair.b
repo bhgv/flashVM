@@ -5,6 +5,7 @@ implement Client;
 include "sys.m";
 include "styxintref.m";
 include "styxchannel.m";
+include "unibus.m";
 
 Client: module { init: fn(); };
 sys: Sys; # Ordinary file operations and timer used by the test.
@@ -111,6 +112,29 @@ check(port: ref Port)
 }
 
 
+# EN: Send one ready record and verify the default vfs reflects exact frame bytes.
+# RU: Отправить готовую запись и проверить точные байты эха штатного vfs.
+check_frame(port: ref Port, tag: big)
+{
+    codec := load Unibus Unibus->PATH;
+    body := array[] of {byte 0, byte 255, byte 47};
+    wire := codec->srecordpack(tag, body);
+    pick packet := exchange(port, ref Message.Framed(wire)) {
+    Framed =>
+        if (len packet.wire != len wire) {
+            raise "default mailbox changed record length";
+        }
+        for (i := 0; i < len wire; ++i) {
+            if (packet.wire[i] != wire[i]) {
+                raise "default mailbox changed a complete record";
+            }
+        }
+    * =>
+        raise "default mailbox did not preserve an opaque tag";
+    }
+}
+
+
 # EN: Verify the service is invisible through the ordinary mount and then use the RPC API.
 # RU: Проверить скрытие службы в обычном маунте и обратиться через API RPC.
 init()
@@ -149,10 +173,14 @@ init()
         raise "mixed mailbox admitted a second peer";
     }
     check(port);
+    check_frame(port, big 65);
+    check_frame(port, big 12);
     port.close();
     port.close();
     port = rpc->newchan(".rpc", "/peer");
     check(port);
+    check_frame(port, big 65);
+    check_frame(port, big 12);
     port.close();
     sys->print("PASS native mixed RPC paired VMs\n");
 }

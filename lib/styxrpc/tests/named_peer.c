@@ -440,6 +440,8 @@ static int cancellation(StyxClient *local, StyxClient *remote)
 }
 
 
+#include "named_peer_carrier.inc"
+
 /* EN: Use the library's real remote and local service fids on a connected stream.
  * RU: Использовать настоящие удалённые и локальные fid библиотеки на соединённом потоке. */
 static int check(StyxRpcModuleSlot *slot, StyxRpcNamedRegistry *registry)
@@ -459,7 +461,8 @@ static int check(StyxRpcModuleSlot *slot, StyxRpcNamedRegistry *registry)
         versioned_cell(local, remote) && typed_path(local, remote) && typed_path(remote, local) &&
         buffered(local, remote) && buffered(remote, local) &&
         srecord_port(local, remote) && srecord_port(remote, local) &&
-        container_port(local, remote) && container_port(remote, local) && cancellation(local, remote);
+        container_port(local, remote) && container_port(remote, local) &&
+        carrier_handoff(local, remote) && carrier_handoff(remote, local) && cancellation(local, remote);
     styxclientshutdown(remote);
     styxclientfree(remote);
     styxrpc_named_peer_destroy(peer);
