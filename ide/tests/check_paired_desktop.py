@@ -115,6 +115,8 @@ def check(args, directory, movie, mode):
         timeout = 110 if args.camera or args.overlays else 65
         expected = {}
     provider_trace = ()
+    if args.vector:
+        provider_trace = ("PASS Files palette presented before release",)
     if args.sweep:
         provider_trace = ("PASS one Undo and Redo for the smoothed brush stroke",)
     if args.drag:
@@ -153,6 +155,8 @@ def check(args, directory, movie, mode):
     if args.sweep:
         return verify_brush_sweep(drawing, capture)
     if args.vector:
+        elapsed = float((directory / "paired-files-latency.txt").read_text())
+        print(f"{mode}: Files palette visible before release ({elapsed:.2f} ms)")
         return verify_vector(drawing, capture)
     print(f"PASS {mode}: desktop saved the UTF-8 edit on the mounted pair")
     if args.capture:

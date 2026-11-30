@@ -37,6 +37,10 @@ FVM_Result fvm_movie_raster_capture(FVM_Context *, FVM_Object *, const FVM_Affin
  * RU: Отрисовать независимую задачу в растр вызывающего. Не обращается к VM. */
 FVM_Result fvm_movie_raster_draw(const FVM_MovieRaster *, FVM_RasterSurface *);
 
+/* EN: Draw the desktop and retain reusable pane tiles inside its owned recording.
+ * RU: Отрисовать desktop и сохранить переиспользуемые растры панелей в записи. */
+FVM_Result fvm_movie_raster_draw_desktop(FVM_MovieRaster *, FVM_RasterSurface *);
+
 /* EN: Release the job and its captured data on either thread.
  * RU: Освободить задачу и её данные в любом из потоков. */
 void fvm_movie_raster_destroy(FVM_MovieRaster *);

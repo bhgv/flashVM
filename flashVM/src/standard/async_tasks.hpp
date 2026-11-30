@@ -18,6 +18,9 @@ FVM_Result fvm_builtin_async_run(FVM_Context *context, FVM_Object *self, unsigne
  * RU: Захватить args[0] для вызова из входа рабочей функции. */
 FVM_Result fvm_builtin_async_wrap(FVM_Context *context, FVM_Object *self, unsigned count,
                                  const FVM_Value *args, FVM_Value *out, void *unused);
+/* EN: Wait for an owner publication inside a capturing worker. No owner-loop wait.
+ * RU: Дождаться публикации владельца в потоке с захватами. Поток владельца не ждёт. */
+FVM_Result fvm_builtin_async_wait(FVM_Context *, FVM_Object *, unsigned, const FVM_Value *, FVM_Value *, void *);
 FVM_Result fvm_builtin_async_block(FVM_Context *, FVM_Object *, unsigned, const FVM_Value *, FVM_Value *, void *);
 FVM_Result fvm_builtin_async_observe(FVM_Context *, FVM_Object *, unsigned, const FVM_Value *, FVM_Value *, void *);
 void fvm_async_observers_cleanup(FVM_Context *);

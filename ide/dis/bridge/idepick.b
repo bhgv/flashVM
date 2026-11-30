@@ -16,10 +16,12 @@ topmost(items: array of ref Idedesktop->Item, x, y, width, zoom, pan, scroll: in
         wide := item.width;
         high := item.height;
         parent := item.parent;
-        if (parent >= 5 && parent <= 12) {
+        if (parent >= 5) {
             identity := parent + 8;
             if (parent == 12) {
                 identity = 28;
+            } else if (parent >= Idedesktop->CloseParent) {
+                identity = parent - Idedesktop->CloseParent + 1;
             }
             found := 0;
             for (root := 0; root < len items; root++) {

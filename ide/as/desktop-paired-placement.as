@@ -23,6 +23,13 @@ function placeDesktopItem() {
                 desktopOwner = desktopPending.getInstanceAtDepth(desktopOwnerLayer);
                 desktopOwner = desktopOwner.getInstanceAtDepth(desktopOwnerDepth);
             }
+        } else {
+            // SDI title controls use the same staged source index as the shelf.
+            // Кнопки SDI используют тот же индекс клипов, что и полка.
+            desktopMirror = desktopParent - 12;
+            desktopCloseOwner = _root.resolveDesktopMirror();
+            desktopMirror = 0;
+            desktopOwner = desktopMirrorSource;
         }
     }
 }

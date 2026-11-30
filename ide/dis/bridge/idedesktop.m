@@ -12,6 +12,8 @@ Idedesktop: module
     ColorsView: con 65575; # Same view ticket; pane/revision plus ASCII palette, no geometry/input ack.
     EndView: con 65571; # Commit scene; first=vector count1..8 permits private-stream join,0 is legacy.
     WindowDrop: con 13; # Paired pointer subcode with original pixel and contact mode.
+    PalettePress: con 14; # Paired one-contact press over a palette toolbar button.
+    PalettePhase: con 16; # Layout validates the shown toolbar cell before opening its palette.
     ContactCancel: con 11; # Native pointer subcode: added contacts cancel a provisional one-finger tap.
     PointerEvent: con 65572; # Pixel/phase proposal carrying the completed view ticket.
     AnimationClock: con 65574; # Bounded replay visual-clock acknowledgement; no layout/source mutation.
@@ -22,6 +24,7 @@ Idedesktop: module
     GroupEditor, DetachEditor: con iota + 18; # MDI/SDI commands for the active document.
     MaxCaption: con 96; # Scalars; longer vector captions include tool/fill/width status.
     MaxPaneText: con 232; # Title+body scalar budget preserves bounded UTF-8 envelopes.
+    CloseParent: con 13; # Base parent code for an SDI window's local close control.
     MaxWindows: con 8; # Bounded independent window processes in this first shell.
     View, Update, Pointer, Scroll, Tool, Resize, Select, Cancel, Remove, Activate, TextHit, Shutdown: con iota; # FIFO operations.
     PaneHit: con 16; # Ticket-bound frontmost pane hit including its header.
@@ -36,7 +39,7 @@ Idedesktop: module
         window: int; # Update/Select/Activate/Remove/TextHit/PaneHit: 1..8 ID; Tool: action.
         x: int; # Pointer pixel X; Scroll delta in pixels; Resize width.
         y: int; # Pointer pixel Y; Resize height.
-        phase: int; # Pointer 1/2/3 mouse, 4/5 window/table zoom, 6 native double-click/tap, 9/10/11 two contacts, 13/14/15 three contacts.
+        phase: int; # Pointer 1/2/3 mouse, 4/5 window/table zoom, 6 native double-click/tap, 9/10/11 two contacts, 13/14/15 three contacts, 16 palette press.
         title: string; # Update: at most 32 Unicode scalars.
         body: string; # Update: at most 200 Unicode scalars.
         caret: int; # Update: body-relative caret, -1 hides it.
@@ -48,7 +51,7 @@ Idedesktop: module
     Item: adt
     {
         id: int; # Stable local MovieClip slot, 1..95; never a native object address.
-        parent: int; # 0 stage, 1 table, 2/3 rails, 4 overlay; 5..12 are MDI roots1..8.
+        parent: int; # 0 stage, 1 table, 2/3 rails, 4 overlay; 5..12 are MDI roots 1..8; 13..20 are SDI windows 1..8.
         mirror: int; # Zero, or the source window ID for a live scaled MovieClip view.
         x: int; # Signed parent-local pixels; negative windows can pass under the left rail.
         y: int; # Parent-local pixels, before table translation.

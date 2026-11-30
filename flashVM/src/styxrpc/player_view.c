@@ -40,8 +40,10 @@ struct FVM_PairedView
     unsigned long input_serial; /* Identity assigned to each newly installed input object. */
     unsigned long input_owner;  /* Identity whose queued events belong to the visible movie. */
 #ifdef FVM_STYXRPC_ASYNC_RASTER
-    FVM_RenderQueue *raster_queue; /* Bounded persistent worker for detached desktop frames. */
-    int raster_pending; /* One worker job is outstanding. */
+    FVM_RenderQueue *raster_queue; /* Persistent worker for detached complete scenes. */
+    FVM_RenderQueue *drag_queue; /* Independent worker for compositing the displayed scene. */
+    int raster_pending; /* One complete-scene job is outstanding. */
+    int drag_pending;   /* One preview job borrows the displayed recording or layers. */
     unsigned long displayed_scene; /* Hit geometry revision actually presented to the window. */
     FVM_MovieRaster *displayed_recording; /* Detached painter tree for the displayed scene. */
     FVM_MovieDrag *drag_layers; /* Frozen native planes, retained until pending jobs return. */
@@ -412,6 +414,7 @@ void fvm_paired_view_destroy(FVM_PairedView *view)
     {
 #ifdef FVM_STYXRPC_WINDOW
 #ifdef FVM_STYXRPC_ASYNC_RASTER
+        fvm_render_queue_destroy(view->drag_queue);
         fvm_render_queue_destroy(view->raster_queue);
         fvm_movie_raster_destroy(view->displayed_recording);
         fvm_movie_drag_destroy(view->drag_layers);

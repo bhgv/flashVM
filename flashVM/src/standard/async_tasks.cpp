@@ -45,11 +45,11 @@ static void release_task(void *userdata)
 }
 
 
-/* [GC:] EN: Consume released handles once. Return the number of records that remain.
- * RU: Однократно снять освобождённые потоки и вернуть число оставшихся записей. */
+/* [GC:] EN: Consume released handles once. Return the number of workers still executing.
+ * RU: Однократно снять освобождённые потоки и вернуть число работающих потоков. */
 unsigned fvm_async_tasks_reap(FVM_Context *context, bool teardown)
 {
-    unsigned retained = 0;
+    unsigned running = 0;
     FVM_AsyncTask **link = &context->async_tasks;
     while (*link)
     {
@@ -72,10 +72,13 @@ unsigned fvm_async_tasks_reap(FVM_Context *context, bool teardown)
         else
         {
             link = &task->next;
-            ++retained;
+            if (state != FVM_WORKER_FINISHED)
+            {
+                ++running;
+            }
         }
     }
-    return retained;
+    return running;
 }
 
 

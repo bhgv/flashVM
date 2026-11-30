@@ -17,7 +17,11 @@ enum DragFixturePhase
 };
 static enum DragFixturePhase drag_phase;     /* Current event/presentation checkpoint. */
 static unsigned drag_samples;                /* Number of confirmed visible translations. */
+static unsigned drag_close;                  /* Interior of the first window's close control. */
 static unsigned drag_header;                 /* Header pixel at the original scene position. */
+static Uint64 press_posted;                   /* Counter before a title press enters SDL. */
+static double first_press_ms;                 /* First press to visible frame. */
+static double second_press_ms;                /* Repeat press to visible overlap change. */
 static Uint64 shelf_posted;                   /* Counter immediately before release at the shelf. */
 static Uint64 drag_posted;                    /* Counter immediately before the pending move. */
 static Uint64 drag_latency[DRAG_MOTIONS];     /* Counter deltas through actual present. */
@@ -75,6 +79,7 @@ static void start_drag_fixture(void)
 {
     suspend_ink_dis();
     drag_phase = DRAG_FIRST_PRESS;
+    press_posted = SDL_GetPerformanceCounter();
     button(SDL_MOUSEBUTTONDOWN, 200, 82);
 }
 
@@ -112,6 +117,7 @@ static void inspect_drag_frame(SDL_Renderer *renderer)
         if (pixel == 0x9bc1d3 || pixel == 0x6ba3be)
         {
             drag_header = pixel;
+            drag_close = ink_pixel(renderer, 449, 83);
             if (drag_phase == DRAG_WAIT_SCENE)
             {
                 start_drag_fixture();
@@ -121,12 +127,20 @@ static void inspect_drag_frame(SDL_Renderer *renderer)
     else if (drag_phase == DRAG_FIRST_PRESS && ink_pixel(renderer, 200, 78) == drag_header)
     {
         drag_phase = DRAG_FIRST_MOVES;
+        first_press_ms = 1000.0 * (double)(SDL_GetPerformanceCounter() - press_posted) /
+            (double)SDL_GetPerformanceFrequency();
         puts("PASS title press presented with Dis suspended and without pointer motion");
         next_drag_move();
     }
     else if (drag_phase == DRAG_FIRST_MOVES && ink_pixel(renderer, drag_x, drag_y - 4) == drag_header &&
              ink_pixel(renderer, 200, 78) != drag_header)
     {
+        if (ink_pixel(renderer, 449 + drag_x - 200, 83 + drag_y - 82) != drag_close ||
+            ink_pixel(renderer, 449, 83) == drag_close)
+        {
+            fputs("paired drag: the close control did not move with its pane\n", stderr);
+            exit(2);
+        }
         drag_latency[drag_samples++] = SDL_GetPerformanceCounter() - drag_posted;
         if (drag_samples == DRAG_MOTIONS)
         {
@@ -143,6 +157,7 @@ static void inspect_drag_frame(SDL_Renderer *renderer)
     {
         suspend_ink_dis();
         drag_phase = DRAG_SECOND_PRESS;
+        press_posted = SDL_GetPerformanceCounter();
         button(SDL_MOUSEBUTTONDOWN, 600, 82);
     }
     else if (drag_phase == DRAG_SECOND_PRESS && test_title_at(renderer, 600, 78) && !test_title_at(renderer, 490, 246))
@@ -150,6 +165,8 @@ static void inspect_drag_frame(SDL_Renderer *renderer)
         SDL_Event event;
         int step;
         drag_phase = DRAG_SHELF_DROP;
+        second_press_ms = 1000.0 * (double)(SDL_GetPerformanceCounter() - press_posted) /
+            (double)SDL_GetPerformanceFrequency();
         puts("PASS second title press raised the overlapping window with Dis suspended");
         memset(&event, 0, sizeof(event));
         event.type = SDL_MOUSEMOTION;
@@ -176,7 +193,7 @@ static void inspect_drag_frame(SDL_Renderer *renderer)
             double elapsed = 1000.0 * (double)(SDL_GetPerformanceCounter() - shelf_posted) /
                 (double)SDL_GetPerformanceFrequency();
             FILE *output = fopen("paired-shelf-latency.txt", "w");
-            if (!output || fprintf(output, "%.2f\n", elapsed) < 0 || fclose(output) != 0)
+            if (!output || fprintf(output, "%.2f %.2f %.2f\n", elapsed, first_press_ms, second_press_ms) < 0 || fclose(output) != 0)
             {
                 perror("paired shelf timing");
                 exit(2);

@@ -129,6 +129,7 @@ static FVM_Result restore_binding(FVM_Context *context, unsigned count, unsigned
 static void commit_transfer(FVM_AsyncCapture *capture, bool worker, bool receive,
                             CaptureExchange &exchange, const FVM_Value *roots)
 {
+    bool wake = false;
     for (unsigned i = 0; i < capture->count; ++i)
     {
         CaptureSlot &slot = capture->slots[i];
@@ -157,11 +158,17 @@ static void commit_transfer(FVM_AsyncCapture *capture, bool worker, bool receive
         {
             slot.published.swap(exchange.local[i]);
             ++slot.version;
+            wake = true;
         }
         if (exchange.incoming[i])
         {
             exchange.versions[i] = slot.version;
         }
+    }
+    if (wake)
+    {
+        ++capture->wake_version;
+        fvm_port_sync_signal_all(capture->sync);
     }
 }
 

@@ -3,6 +3,8 @@
  * RU: Публиковать точные изменения привязок на границах VM без общей кучи.
  */
 #include "async_capture.hpp"
+#include "async_tasks.hpp"
+#include "flashvm/worker.h"
 #include "../core/runtime.hpp"
 #include "../avm1/handlers/support.hpp"
 #include "../../ports/channel_sync.h"
@@ -13,6 +15,7 @@
 #include <new>
 
 #define FVM_ASYNC_CAPTURE_SLOTS 16U /* Bounded number of captured variables in one source unit. */
+#define FVM_ASYNC_WAIT_CANCEL_MS 16U /* Bound stop detection when no publication wakes a worker. */
 #define FVM_ASYNC_CAPTURE_BYTES 65536U /* Maximum detached representation of one captured value. */
 
 
@@ -180,9 +183,11 @@ struct FVM_AsyncCapture
     FVM_PortSync *sync; /* Outlives both VM participants. */
     unsigned count;    /* Valid prefix, sealed before the task starts. */
     bool conflict;     /* A simultaneous divergent replacement failed admission. */
+    unsigned long wake_version; /* Last owner notification, under sync. */
+    unsigned long wait_version; /* Last notification consumed by Async.wait, under sync. */
     CaptureSlot slots[FVM_ASYNC_CAPTURE_SLOTS]; /* Exact binding rows in source order. */
 
-    FVM_AsyncCapture() : sync(0), count(0), conflict(false) {}
+    FVM_AsyncCapture() : sync(0), count(0), conflict(false), wake_version(0), wait_version(0) {}
 };
 
 
@@ -340,4 +345,34 @@ void fvm_async_capture_leave(FVM_Context *context)
 FVM_Result fvm_async_capture_poll(FVM_Context *context)
 {
     return exchange(context, context->async_capture, context->async_capture_scope, false, 0);
+}
+
+
+/* EN: Wait for new published capture bytes or cancellation. The timed wake only
+ * checks cooperative stop. Restore copies through the regular capture exchange.
+ * RU: Дождаться новой публикации захвата или отмены. Пробуждение по времени
+ * проверяет отмену. Восстановить копии через обычный обмен захватами. */
+FVM_Result fvm_builtin_async_wait(FVM_Context *context, FVM_Object *, unsigned count,
+                                const FVM_Value *, FVM_Value *out, void *)
+{
+    FVM_AsyncCapture *capture = context->async_capture;
+    if (count || !capture || !context->worker)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    {
+        Lock lock(capture->sync);
+        while (capture->wait_version == capture->wake_version)
+        {
+            int stopped = 0;
+            if (capture->conflict || fvm_worker_stop_requested(context->worker, &stopped) != FVM_OK || stopped ||
+                !fvm_port_sync_wait_ms(capture->sync, FVM_ASYNC_WAIT_CANCEL_MS))
+            {
+                return FVM_ERROR;
+            }
+        }
+        capture->wait_version = capture->wake_version;
+    }
+    fvm_value_undefined(out);
+    return fvm_async_capture_poll(context);
 }

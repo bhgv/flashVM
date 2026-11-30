@@ -22,7 +22,7 @@ function onEnterFrame() {
         var factory = function(local) {
             return asinc function(delta) {
                 while (!gate) {
-                    var waiting = gate;
+                    var waiting = Async.wait();
                 }
                 local = local + delta;
                 shared = shared + 2;
@@ -42,6 +42,10 @@ function onEnterFrame() {
             blockValue = blockValue + 3;
             return blockValue;
         };
+        warmup = 0;
+    }
+    warmup = warmup + 1;
+    if (!(warmup - 3)) {
         gate = 1;
     }
     var named = captureTask.poll();

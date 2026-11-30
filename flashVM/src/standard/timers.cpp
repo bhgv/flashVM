@@ -628,6 +628,10 @@ extern "C" FVM_Result fvm_async_install(FVM_Context *c)
     }
     if (status == FVM_OK)
     {
+        status = fvm_object_define_method_rooted(c, space, "wait", fvm_builtin_async_wait, 0, 0);
+    }
+    if (status == FVM_OK)
+    {
         FVM_Value value;
         fvm_value_undefined(&value);
         value.type = FVM_VALUE_OBJECT;

@@ -3,6 +3,7 @@ include "sys.m";
 include "uibridge.m";
 include "idedeskpane.m";
 include "idedesktop.m";
+include "idetools.m";
 include "ideatlas.m";
 DesktopTest: module { init: fn(); }; # Real pane processes and layout owner admission.
 
@@ -195,12 +196,8 @@ init()
     request.operation = desk->Tool;
     request.window = desk->Debugger;
     view = call(layout, request);
-    request.operation = desk->Pointer;
-    request.ticket = view.ticket;
-    request.x = 600;
-    request.y = 330;
-    request.phase = 1;
-    view = call(layout, request);
+    panels := item(view, 72);
+    view = point(layout, view.ticket, panels.x + 8, panels.y + 8, 1);
     check(view.action == desk->Debugger && view.drawer == 0, "debugger panel proposal without target attachment");
     request.operation = desk->Tool;
     request.window = 0;
@@ -225,10 +222,12 @@ init()
     check(item(view, 1).x == 196, "focus cancellation retires header drag");
     # A title close request is only a proposal. The layout never destroys a source.
     close := item(view, 30);
-    check(close.width == close.height && close.y == item(view, 1).y + 5 && close.height == 17,
-          "square close control fits inside the title strip");
-    view = point(layout, view.ticket, close.x + 8, close.y + 8, 1);
-    view = point(layout, view.ticket, close.x + 8, close.y + 8, 3);
+    closingpane := item(view, 1);
+    check(close.width == close.height && close.parent == desk->CloseParent &&
+          close.x == closingpane.width - 29 && close.y == 5 && close.height == 17,
+          "square close control is parented to the window's title strip");
+    view = point(layout, view.ticket, closingpane.x + close.x + 8, closingpane.y + close.y + 8, 1);
+    view = point(layout, view.ticket, closingpane.x + close.x + 8, closingpane.y + close.y + 8, 3);
     check(view.action == desk->CloseEditor && item(view, 1) != nil, "close proposes without deleting");
     request.operation = desk->Tool;
     request.window = desk->CloseEditor;
@@ -425,6 +424,11 @@ railmetrics(desk: Idedesktop)
     view = call(owner, request);
     view = point(owner, view.ticket, 932, 69, 3);
     check(view.drawer == 0 && view.action == 0, "multi-contact cancellation cannot activate Files");
+    view = point(owner, view.ticket, 932, 69, desk->PalettePhase);
+    check(view.drawer == Idetools->Files && item(view, 76) != nil,
+          "paired palette press presents the SVG cell before release");
+    view = point(owner, view.ticket, 932, 69, desk->PalettePhase);
+    check(view.drawer == 0, "second paired palette press closes Files");
     view = point(owner, view.ticket, 932, 100, 13);
     view = point(owner, view.ticket, 400, 80, 14);
     view = point(owner, view.ticket, 400, 60, 14);

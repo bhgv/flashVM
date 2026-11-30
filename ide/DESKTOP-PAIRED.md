@@ -68,18 +68,23 @@ state.
 
 ### Dragging windows
 
-A press on a table window's title bar or a two-contact window drag captures
-a pane in the last presented scene, even with raster work already queued.
-The worker starts preparing the detached table, window and foreground layers
-on press, allowing the compositor to raise the window before it moves.
-FlashVM consumes captured motion ahead of the ActionScript terminal handler
-and composites the frozen window at the latest pointer position.
+ActionScript raises the selected window or MDI root with `MovieClip.swapDepths`.
+Title controls belong to that window and follow its transform and hit order.
+The native worker prepares reusable pane tiles when it presents the scene.
+An independent preview worker composites those tiles at the latest pointer position while the full-scene worker continues.
 
-When the pointer is released inside the shelf, FlashVM omits the window from
-the next local composite. Outside the shelf it displays the final position.
-The paired pointer request carries the presented ticket, the press and final
-pixels, and the contact mode. DisVM validates the ticket and commits focus,
-placement and docking. The next published scene replaces the local preview.
+The title press starts an independent ActionScript `asinc` task for the drop
+transaction. It waits for the copied release coordinates on its own thread
+using [`Async.wait()`](../flashVM/doc/ASINC_WAIT.md). Resizing starts a separate
+task for the current extent, with cooperative cancellation for an older unsent
+resize. The owner submits completed messages on the existing typed channel
+and keeps SDL presentation and live MovieClip changes on their owning context.
+
+Dropping on the shelf hides the window in the local preview. DisVM validates
+the displayed ticket and commits focus, placement and docking. The next
+published scene replaces the preview. Palette toolbar presses open their
+palette with one input event. Palette rows such as Files → SVG operate on
+their displayed cells.
 
 The `--drag` SDL fixture suspends DisVM to verify title presses, 48 native
 translations, and raising and hiding a second, overlapping window. After

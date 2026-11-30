@@ -1,25 +1,7 @@
-#include "raster_blit.h"
 /* Copyright (c) 2026 bhgv
  * EN: Frozen drag planes prepared from detached painter ranges.
  * RU: Слои перетаскивания из независимых диапазонов команд рисования.
  */
-struct DragPlane
-{
-    std::vector<unsigned char> pixels; /* Native backing storage owned by this plane. */
-    FVM_RasterSurface surface;        /* View of the pixels with a packed pitch. */
-
-    /* EN: Allocate a packed RGBA plane of the given dimensions.
-     * RU: Выделить упакованный слой RGBA указанного размера. */
-    void allocate(unsigned width, unsigned height)
-    {
-        const size_t stride = (size_t)width * 4;
-        pixels.resize(stride * height);
-        surface.pixels = &pixels[0];
-        surface.width = width;
-        surface.height = height;
-        surface.stride = stride;
-    }
-};
 
 
 namespace
@@ -69,9 +51,9 @@ const RasterMark *find_drag(const FVM_MovieRaster *job, unsigned key, size_t &en
 
 struct FVM_MovieDrag
 {
-    DragPlane back;  /* Stage and table siblings. */
-    DragPlane pane;  /* Transparent tile with the entire window. */
-    DragPlane front; /* Shelf, tools and any overlay above the table. */
+    RasterPlane back;  /* Stage and table siblings. */
+    RasterPlane pane;  /* Transparent tile with the entire window. */
+    RasterPlane front; /* Shelf, tools and any overlay above the table. */
     int x;          /* Tile left in the original displayed scene. */
     int y;          /* Tile top in the original displayed scene. */
 };
@@ -116,9 +98,23 @@ extern "C" FVM_Result fvm_movie_drag_prepare(const FVM_MovieRaster *job, unsigne
         layers->pane.allocate(pane->w, pane->h);
         layers->front.allocate(job->width, job->height);
         clear(&layers->back.surface, job->background);
+        size_t cached = 0;
         for (size_t i = 0; i < job->paints.size() && result == FVM_OK; ++i)
         {
-            if (i >= pane->first && i < pane->end)
+            if (cached < job->panes.size() && job->panes[cached]->mark.first == i)
+            {
+                const PaneTile &tile = *job->panes[cached++];
+                if (tile.mark.key == pane->key)
+                {
+                    fvm_raster_over(&layers->pane.surface, &tile.plane.surface, 0, 0);
+                }
+                else
+                {
+                    fvm_raster_over(&layers->back.surface, &tile.plane.surface, tile.mark.x, tile.mark.y);
+                }
+                i = tile.mark.end - 1;
+            }
+            else if (i >= pane->first && i < pane->end)
             {
                 result = draw(*job->paints[i], &layers->pane.surface, -pane->x, -pane->y);
             }

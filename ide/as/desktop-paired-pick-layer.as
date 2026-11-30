@@ -12,11 +12,14 @@ function pickDesktopLayer() {
         if (desktopPointerDepth) {
             desktopPointerId = desktopFrontOrder.substr((desktopPointerDepth - 1) * 8, 8);
             desktopPointerPane = desktopPointerLayer.getInstanceAtDepth(desktopPointerDepth);
+            if (desktopPointerPane._desktopIdentity) {
+                desktopPointerId = desktopPointerPane._desktopIdentity;
+            }
             desktopPointerNumericId = ("0x" + desktopPointerId) * 1;
             desktopPointerGroup = desktopGroupIds.indexOf("|" + desktopPointerNumericId + "|") + 1;
-            if (desktopPointerGroup) {
+            if (desktopPointerGroup + !(!desktopPointerPane._desktopCloseDepth)) {
                 desktopPointerChild = desktopPointerPane.getChildDepthAtPoint(desktopPointerX, desktopPointerY);
-                if (desktopPointerChild) {
+                if (desktopPointerChild * (desktopPointerGroup + !(desktopPointerChild - desktopPointerPane._desktopCloseDepth))) {
                     desktopPointerId = desktopFrontOrder.substr((desktopPointerChild - 1) * 8, 8);
                     desktopPointerPane = desktopPointerPane.getInstanceAtDepth(desktopPointerChild);
                 }

@@ -16,6 +16,12 @@ function endDesktopScene() {
                     if (desktopFront) {
                         desktopFront._visible = false;
                     }
+                    if (desktopDragTask) {
+                        var cancelled = desktopDragTask.cancel();
+                        desktopDragTask = false;
+                        desktopDragRelease = false;
+                        desktopDragWaiting = false;
+                    }
                     desktopFront = desktopPending;
                     desktopFrontDepth = desktopDepth;
                     desktopFront._visible = true;

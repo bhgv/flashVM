@@ -46,7 +46,7 @@ static FVM_Result execute_raster(void *job)
         }
         return fvm_movie_drag_draw(frame->drag_layers, frame->dx, frame->dy, frame->hidden, &frame->surface);
     }
-    return fvm_movie_raster_draw(frame->recording, &frame->surface);
+    return fvm_movie_raster_draw_desktop(frame->recording, &frame->surface);
 }
 
 /* EN: Transfer the current scene to the raster worker, with no live heap edges.
@@ -104,31 +104,33 @@ static int submit_drag(FVM_PairedView *view)
     frame->drag_layers = view->drag_layers_epoch == view->drag_epoch ? view->drag_layers : NULL;
     frame->surface = view->surface;
     frame->surface.pixels = malloc(frame->surface.stride * frame->surface.height);
-    if (!frame->surface.pixels || fvm_render_queue_submit(view->raster_queue, frame) != FVM_OK)
+    if (!frame->surface.pixels || fvm_render_queue_submit(view->drag_queue, frame) != FVM_OK)
     {
         release_raster(frame);
         return 0;
     }
-    view->raster_pending = 1;
+    view->drag_pending = 1;
     return 1;
 }
 
 
 /* EN: Accept the completed frame when its hit geometry is still current.
  * RU: Принять готовый кадр, если его геометрия для ввода ещё актуальна. */
-static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long scene)
+static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long scene, int preview)
 {
     PairedRasterFrame *frame;
     FVM_Result rendered, result;
     void *job;
     unsigned int bounds[4];
     int success = 1;
-    result = fvm_render_queue_take(view->raster_queue, &job, &rendered, 0);
+    FVM_RenderQueue *queue = preview ? view->drag_queue : view->raster_queue;
+    int *pending = preview ? &view->drag_pending : &view->raster_pending;
+    result = fvm_render_queue_take(queue, &job, &rendered, 0);
     if (result != FVM_OK)
     {
         return result == FVM_NOT_FOUND;
     }
-    view->raster_pending = 0;
+    *pending = 0;
     frame = job;
     if (frame->drag_key)
     {
@@ -185,8 +187,10 @@ static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long
     return success;
 }
 
-/* EN: Keep one raster in flight. Newer overlay revisions remain on the owner until the next submission.
- * RU: Удерживать одну задачу растера. Новые ревизии наложения остаются у владельца до следующей отправки. */
+/* EN: Schedule previews independently of complete scenes. Presentation and
+ * the handoff of the displayed recording belong to the SDL owner.
+ * RU: Планировать предпросмотр независимо от полной сцены. Показ и передача
+ * владения показанной записью выполняются владельцем SDL. */
 static int present_async(FVM_PairedView *view, FVM_Context *context, FVM_Object *root,
     unsigned long revision, int *wait_ms)
 {
@@ -197,32 +201,47 @@ static int present_async(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     {
         return 0;
     }
+    if (!view->drag_queue &&
+        fvm_render_queue_create(1, execute_raster, release_raster, &view->drag_queue) != FVM_OK)
+    {
+        return 0;
+    }
     if (scene != view->displayed_scene)
     {
         cancel_drag(view, 0);
     }
-    if (view->raster_pending && !take_raster(view, context, scene))
+    if (view->drag_pending && !take_raster(view, context, scene, 1))
     {
         return 0;
     }
-    if (!view->raster_pending && view->drag_key)
+    if (view->drag_key)
     {
-        if ((view->drag_dx != view->drag_painted_x || view->drag_dy != view->drag_painted_y ||
+        if (!view->drag_pending &&
+            (view->drag_dx != view->drag_painted_x || view->drag_dy != view->drag_painted_y ||
              view->drag_hidden != view->drag_painted_hidden || !view->drag_shown) && !submit_drag(view))
         {
             return 0;
         }
     }
-    else if (!view->raster_pending && revision != view->painted_revision &&
-             !submit_raster(view, context, root, revision, scene))
+    else if (!view->drag_pending)
     {
-        return 0;
+        /* A pending preview still borrows the old displayed recording. */
+        if (view->raster_pending && !take_raster(view, context, scene, 0))
+        {
+            return 0;
+        }
+        if (!view->raster_pending && revision != view->painted_revision &&
+            !submit_raster(view, context, root, revision, scene))
+        {
+            return 0;
+        }
     }
     if (shown != view->displayed_scene)
     {
         *wait_ms = 0;
     }
-    if (view->raster_pending && (*wait_ms < 0 || *wait_ms > PAIRED_RASTER_POLL_MS))
+    if ((view->drag_pending || (!view->drag_key && view->raster_pending)) &&
+        (*wait_ms < 0 || *wait_ms > PAIRED_RASTER_POLL_MS))
     {
         *wait_ms = PAIRED_RASTER_POLL_MS;
     }

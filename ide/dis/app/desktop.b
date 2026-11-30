@@ -366,6 +366,9 @@ run(paired: int)
             }
             if (snapshot.kind == panes->Vector && snapshot.body != "") {
                 request.title += " | " + snapshot.body;
+                if (len request.title > desk->MaxCaption) {
+                    request.title = request.title[:desk->MaxCaption];
+                }
             }
             request.body = snapshot.body;
             if (snapshot.kind == panes->Vector) {
@@ -754,6 +757,17 @@ run(paired: int)
             offset = signedoffset(offset);
             if (len array of byte event.text == 40 && ((phase != 1 && phase != 3) || code != 1 ||
                 (phase == 3 && (hit != drawing || drawing == 0)))) {
+                continue;
+            }
+            if (phaseok && codeok && hitok && offsetok && paired && code == desk->PalettePress &&
+                phase == 1 && len array of byte event.text == 32) {
+                request.operation = desk->Pointer;
+                request.ticket = event.flags;
+                request.x = event.first;
+                request.y = event.second;
+                request.phase = desk->PalettePhase;
+                view = deskcall(layout, request);
+                refresh = 0; # A palette changes no pane owners or snapshots.
                 continue;
             }
             if (phaseok && codeok && hitok && offsetok && (code == 1 || code == 4 || code == 5 || code == 6 || code == 7 || code == 8 || code == 9 || code == 10 || code == 12 || code == desk->ContactCancel)) {

@@ -9,11 +9,15 @@
 function onTerminalEvent() {
     var budget = 24;
     var delay = 0;
+    var gesturePending = false;
     while (budget) {
         if (desktopVectorPending) {
             delay = _root.resumeDesktopVector();
             budget = 1;
         } else {
+            if (!desktopOutgoing * desktopReady) {
+                gesturePending = _root.collectDesktopGesture();
+            }
             if (desktopOutgoing) {
                 desktopAccepted = styxTerminal.send(desktopOutgoing, channel.NOWAIT);
                 if (desktopAccepted) {
@@ -34,11 +38,14 @@ function onTerminalEvent() {
                     desktopApplied = _root.applyDesktopRecord();
                 } else {
                     desktopPolled = 0;
-                    if (desktopReady * desktopInputEnabled) {
+                    if (desktopReady * desktopInputEnabled * !desktopDragWaiting) {
                         desktopPolled = _root.pollDesktopInput();
                     }
                     if (!desktopPolled) {
                         delay = 0 - 1;
+                        if (gesturePending) {
+                            delay = 1;
+                        }
                         budget = 1;
                     }
                 }

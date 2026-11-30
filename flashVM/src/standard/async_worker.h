@@ -7,7 +7,7 @@
 #include "flashvm/worker.h"
 #include "flashvm/execution_mode.h"
 
-#define FVM_ASYNC_MAX_TASKS 16U /* Retained or pending-reap tasks per context. */
+#define FVM_ASYNC_MAX_TASKS 16U /* Concurrent OS workers per context. */
 
 #ifdef __cplusplus
 extern "C" {

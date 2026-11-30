@@ -3,6 +3,7 @@
  * RU: Запись и растеризация независимых контуров FlashVM, текста и изображений.
  */
 #include "movie_raster.hpp"
+#include "raster_blit.h"
 #include <cstring>
 #include <cmath>
 #include <new>
@@ -58,10 +59,38 @@ struct RasterMark
     double scale;  /* Projected horizontal scale for the control inset. */
 };
 
+struct RasterPlane
+{
+    std::vector<unsigned char> pixels; /* Native backing storage owned by this plane. */
+    FVM_RasterSurface surface;        /* View of the pixels with a packed pitch. */
+
+    /* EN: Allocate a packed RGBA plane of the given dimensions.
+     * RU: Выделить упакованный слой RGBA указанного размера. */
+    void allocate(unsigned width, unsigned height)
+    {
+        const size_t stride = (size_t)width * 4;
+        pixels.resize(stride * height);
+        surface.pixels = &pixels[0];
+        surface.width = width;
+        surface.height = height;
+        surface.stride = stride;
+    }
+};
+
+
+/* EN: Cached tile for a marked pane. / RU: Кэш растра одной отмеченной панели. */
+struct PaneTile
+{
+    RasterPlane plane; /* Owned transparent RGBA storage. */
+    RasterMark mark;   /* Pane's range and original screen position. */
+};
+
+
 struct FVM_MovieRaster
 {
     std::vector<Paint *> paints;
     std::vector<RasterMark> marks; /* Owner-copied ranges, with no heap edges. */
+    std::vector<PaneTile *> panes; /* Worker-built tiles in painter order. */
     FVM_RasterColor background;
     unsigned width, height;
     size_t bytes;
@@ -69,6 +98,10 @@ struct FVM_MovieRaster
     /* EN: Release all admitted commands. / RU: Освободить принятые команды. */
     ~FVM_MovieRaster()
     {
+        for (size_t i = 0; i < panes.size(); ++i)
+        {
+            delete panes[i];
+        }
         for (size_t i = 0; i < paints.size(); ++i)
         {
             delete paints[i];
@@ -368,4 +401,5 @@ extern "C" FVM_Result fvm_movie_raster_draw(const FVM_MovieRaster *job, FVM_Rast
     }
 }
 
+#include "movie_raster_tiles.inc"
 #include "movie_raster_drag.inc"

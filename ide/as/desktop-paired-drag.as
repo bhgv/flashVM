@@ -22,10 +22,21 @@ function startDesktopDrag() {
             // Shelf bounds have the same canvas coordinates as Idedocking.inside.
             // Границы полки заданы в тех же координатах, что и в Idedocking.inside.
             started = hostInput.drag(pane._dragRasterKey, desktopPointerX, desktopPointerY, margin, 80, 48);
+            if (started + !(pane._dragRasterKey - (("0x" + desktopPointerId) * 1))) {
+                var raised = _root.raiseDesktopWindow(pane);
+            }
             if (started) {
-                desktopDragX = Math.floor(desktopPointerX);
-                desktopDragY = Math.floor(desktopPointerY);
-                desktopDragMode = desktopPointerCode;
+                desktopWord = pane._dragRasterKey;
+                desktopDragEncoded = _root.encodeDesktopWord();
+                if (desktopDragTask) {
+                    var cancelled = desktopDragTask.cancel();
+                }
+                desktopDragIdentity = desktopHexWord;
+                desktopDragOriginX = Math.floor(desktopPointerX);
+                desktopDragOriginY = Math.floor(desktopPointerY);
+                desktopDragContact = desktopPointerCode;
+                desktopDragTask = _root.startDesktopGesture(desktopFrontTicket, desktopDragIdentity,
+                    desktopDragOriginX, desktopDragOriginY, desktopDragContact, false);
             }
         }
     }

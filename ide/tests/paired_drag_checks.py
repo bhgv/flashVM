@@ -11,8 +11,9 @@ def verify_local_drag(directory, capture, mode):
     warmed = sorted(samples[1:])
     median = warmed[len(warmed) // 2] / 1000
     p95 = warmed[(len(warmed) * 95 + 99) // 100 - 1] / 1000
-    shelf = float((directory / "paired-shelf-latency.txt").read_text())
+    shelf, first_press, second_press = map(float, (directory / "paired-shelf-latency.txt").read_text().split())
     print(f"{mode}: visible shelf drop while DisVM stopped {shelf:.2f} ms")
+    print(f"{mode}: first press {first_press:.2f} ms, repeat press {second_press:.2f} ms")
     print(f"{mode}: first move {samples[0] / 1000:.2f} ms, warmed median {median:.2f} ms, p95 {p95:.2f} ms")
 
     header = b"P6\n960 640\n255\n"

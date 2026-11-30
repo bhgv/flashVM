@@ -31,8 +31,12 @@ function composeDesktopItem() {
     desktopPlaced = _root.placeDesktopItem();
     if (desktopOwner) {
         desktopPane = desktopOwner.createEmptyMovieClip("item" + desktopId, desktopSeen);
+        desktopPane._desktopIdentity = desktopWire.substr(37, 8);
         desktopPane._x = desktopX;
         desktopPane._y = desktopY;
+        if (!(Math.max(13, desktopParent) - desktopParent)) {
+            desktopOwner._desktopCloseDepth = desktopSeen;
+        }
         if (desktopBand * !(desktopParent - 1) * (desktopGroup + (desktopPanes.indexOf("," + desktopId + ",") + 1))) {
             desktopPane._dragRasterKey = desktopId;
             desktopPane._dragRasterWidth = desktopW;

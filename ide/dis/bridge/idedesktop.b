@@ -405,8 +405,7 @@ scene(windows: array of ref Window, width, height, scroll, focus, drawer, moving
             items[used++] = ref Item(30 + index, layer(window), 0, gx + 8 + window.rank * tabwide,
                 gy + 28, tabwide - 2, 26, tabstyle, window.title, -1, -1);
         } else if (window.container == nil && index != 1 && index != 2 && !window.hidden) {
-            (closex, closey, closew, closeh) := position(index, width, height, window);
-            items[used++] = ref Item(30 + index, layer(window), 0, closex + wide - 29, closey + 5, 17, 17, 4, "x", -1, -1);
+            items[used++] = ref Item(30 + index, CloseParent + index, 0, wide - 29, 5, 17, 17, 4, "x", -1, -1);
         }
     }
     items[used++] = ref Item(11, 2, 0, 0, 0, 80, height, 2, "", -1, -1);
@@ -801,13 +800,26 @@ serve(requests: chan of Request)
                     changed = 1;
                     status = Ok;
                 } else if (request.operation == Pointer && request.x >= 0 && request.x < width &&
-                           request.y >= 0 && request.y < height && request.phase >= 1 && request.phase <= 15 && request.phase != 7 && request.phase != 8 && request.phase != 12) {
+                           request.y >= 0 && request.y < height && request.phase >= 1 && request.phase <= PalettePhase && request.phase != 7 && request.phase != 8 && request.phase != 12) {
                     x := request.x;
                     y := request.y;
                     status = Ok;
                     phase := request.phase;
                     fingers := 1;
-                    if (phase >= 9) {
+                    if (phase == PalettePhase) {
+                        relative := y - tools->ButtonTop + rightscroll;
+                        if (x >= width - tools->RightWidth + tools->ButtonLeft && x < width - 6 && relative >= 0 &&
+                            relative % tools->ButtonStep < tools->ButtonHeight) {
+                            ordinal := relative / tools->ButtonStep + 1;
+                            command := tools->action(ordinal);
+                            (mapx, maptop, mapw, maph) := atlas->bounds(width, height);
+                            buttony := tools->ButtonTop + (ordinal - 1) * tools->ButtonStep - rightscroll;
+                            if (tools->palette(command) && buttony >= 48 && buttony + tools->ButtonHeight <= maptop) {
+                                (drawer, focus, action) = toolactivate(windows, drawer, focus, command);
+                                changed = 1;
+                            }
+                        }
+                    } else if (phase >= 9) {
                         fingers = phase / 4;
                         phase %= 4;
                     }
@@ -1153,7 +1165,7 @@ serve(requests: chan of Request)
                             action = Focus;
                         }
                         changed = 1;
-                    } else {
+                    } else if (phase == 3) {
                         zooming = 0;
                         if (moving != 0) {
                             target := windows[moving - 1];

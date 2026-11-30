@@ -229,12 +229,32 @@ static void vector_rectangle(void)
 }
 
 
-/* EN: Open and save an SVG at its initial camera, then close the window.
- * RU: Открыть и сохранить SVG при исходной камере, затем закрыть окно. */
+static Uint64 files_pressed;      /* Counter before the Files press enters SDL. */
+static unsigned files_menu_pixel; /* Last toolbar-panel pixel from the initial scene. */
+static int files_menu_phase;      /* Wait for the menu before releasing the toolbar button. */
+
+
+/* EN: Press Files without releasing. The presented menu must precede mouse-up.
+ * RU: Нажать Files без отпускания. Меню должно появиться до mouse-up. */
 static void vector_burst(void)
 {
+    files_menu_phase = 1;
+    files_pressed = SDL_GetPerformanceCounter();
+    button(SDL_MOUSEBUTTONDOWN, 929, 68);
+}
+
+
+/* EN: Click SVG and Open through the visible palettes, edit the mounted file, then quit.
+ * RU: Сработать через видимые SVG и Open, изменить подключённый файл и завершить проверку. */
+static void files_svg_commands(void)
+{
     SDL_Event event;
-    open_vector();
+    button(SDL_MOUSEBUTTONUP, 929, 68);
+    click(811, 100); /* SVG in the second row, middle column. */
+    click(929, 68);
+    click(859, 100); /* Open in the active SVG editor. */
+    text("paired-drawing.svg");
+    key(SDL_KEYDOWN, SDLK_RETURN, KMOD_NONE);
     vector_rectangle();
     memset(&event, 0, sizeof(event));
     event.type = SDL_QUIT;
