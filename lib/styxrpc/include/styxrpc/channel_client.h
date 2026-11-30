@@ -25,15 +25,19 @@ typedef struct StyxRpcFieldTarget
     const FVM_SRecord *array; /* NULL for an ADT slot, otherwise a view from this service. */
     uint32_t index; /* Element index when array is supplied. */
     int view; /* 1 requests a stable array view from the selected field or element. */
+    const void *expected; /* Optional full comparison record for a compare/write. */
+    size_t expected_size; /* Bytes of expected, zero for an unconditional operation. */
 } StyxRpcFieldTarget;
 
 
 /* EN: Read a field when replacement is NULL and size is zero, or replace it
  * with one complete typed value. The result borrows the reply buffer only on
- * success. A timeout or uncertain cancellation may follow a committed write.
+ * success. A confirmed compare mismatch returns OK with result->selected == 0.
+ * A timeout or uncertain cancellation may follow a committed write.
  * RU: Прочитать поле при replacement == NULL и size == 0 либо заменить
  * его одним полным типизированным значением. Результат заимствует reply
- * только при успехе. Запись могла вступить в силу до тайм-аута или отмены. */
+ * только при успехе. Подтверждённое несовпадение возвращает OK и selected == 0.
+ * Запись могла вступить в силу до тайм-аута или отмены. */
 StyxRpcStatus styxrpc_channel_field_until(const StyxRpcFieldTarget *target,
     const void *replacement, size_t size, void *reply, size_t capacity, StyxRpcChannelResult *result,
     unsigned timeout_ms, StyxRpcCallStop stop, void *state);
@@ -44,6 +48,7 @@ typedef struct StyxRpcLeasedReply
     StyxRpcChannelRoutes routes;  /* Distinct result routes in first-occurrence order. */
     StyxRpcChannelLease *lease;   /* One owned reference, or NULL when no channel was returned. */
     FVM_SRecord updates;         /* Validated positional graph changes borrowing the reply buffer. */
+    int retained_refs;           /* The captured module admits v4 retained live references. */
 } StyxRpcLeasedReply;
 
 

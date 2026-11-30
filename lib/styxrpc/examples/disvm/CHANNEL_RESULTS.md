@@ -91,6 +91,16 @@ the shared service. The array key binds the exact selected array, including
 when the ADT field is later replaced. A grant can relay reads, writes and
 comparisons to the upstream owner.
 
+
+The standalone SDK fixture issues its own native object on a v4 result
+channel. Limbo mutates the C integer, string and an original array element
+and returns the exact reference. The paired ActionScript fixture checks an
+owned ADT and relays a received ADT through a separate result lease. Both
+fixtures exercise ordinary channel sends and receives in interpreter and
+JIT runs over Unix sockets and TCP.
+
+[C issuer](live_stage_channel_owner.inc) · [FlashVM issuer](../../tests/flashvm/live-stage_owned.as) · [Relay](../../tests/flashvm/live-stage_relay.as)
+
 [C field operations](../../reference/channel_field_until.md)
 
 [Shared definitions](../../protocol/call_record.h) · [Native DisVM example](https://github.com/bhgv/flashVM/blob/master/disVM/examples/remote-scalar/STYX-CHANNEL.md#references-in-composite-elements)

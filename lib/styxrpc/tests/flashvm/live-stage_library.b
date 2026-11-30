@@ -29,6 +29,7 @@ Library: module {
         values: array of int;
     };
     fields: fn(): (chan of ref Fieldbox, chan of int);
+    owned: fn(): (chan of ref Fieldbox, chan of int);
     revise: fn(entry: ref Bundle): (ref Bundle, ref Width);
     WideMin: con big "-9223372036854775808"; # Reflect the exact value in C, Limbo and AS2.
     Sun: con "☀"; # Keep compiler metadata and the exported ABI independent.
@@ -63,6 +64,38 @@ fields(): (chan of ref Fieldbox, chan of int)
     data <-= box;
     spawn observe_fields(box, data, report);
     return (data, report);
+}
+
+
+# EN: Mutate a foreign original and return the exact reference under the same channel.
+# RU: Изменить чужой оригинал и вернуть точную ссылку тем же каналом.
+mutate_owned(data: chan of ref Fieldbox, report: chan of int)
+{
+    item := <-data;
+    if (item == nil || item.number != 15 || item.text != "native" || len item.values != 2) {
+        raise "foreign object did not expose its declared fields";
+    }
+    item.number += 8;
+    item.text = "changed";
+    values := item.values;
+    values[0] += 10;
+    child := item.child;
+    if (child != nil) {
+        child.width += big 3;
+    }
+    data <-= item;
+    report <-= 1;
+}
+
+
+# EN: Return synchronous data and confirmation channels for a foreign object.
+# RU: Выдать синхронные каналы данных и подтверждения для чужого объекта.
+owned(): (chan of ref Fieldbox, chan of int)
+{
+    data := chan of ref Fieldbox;
+    signal := chan of int;
+    spawn mutate_owned(data, signal);
+    return (data, signal);
 }
 
 

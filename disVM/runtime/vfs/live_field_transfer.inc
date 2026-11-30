@@ -130,6 +130,22 @@ static DVM_LiveFieldResult access_field(DVM_CallChannels *channels, const LiveFi
     memcpy(shape, entry->layout.shape[ordinal], sizeof(shape));
     DVM_LiveRef *source = dvm_live_ref_acquire(entry->object);
     void *field = source ? NULL : field_address(entry, operation);
+    DVM_ChannelOperation relayed;
+    if (field && entry->shape[0] == 'a' && dvm_live_array_backed(entry->object))
+    {
+        uint32_t index;
+        uintptr_t offset;
+        source = dvm_live_array_acquire(field, &index, &offset);
+        if (!source || offset != entry->layout.frame.offset[ordinal])
+        {
+            dvm_live_ref_release(source);
+            return DVM_LIVE_FIELD_FAILED;
+        }
+        relayed = *operation;
+        relayed.live_index = index;
+        operation = &relayed;
+        field = NULL;
+    }
     DVM_LiveFieldResult result;
     if (!source && !field)
     {

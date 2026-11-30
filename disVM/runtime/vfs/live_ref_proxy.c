@@ -11,6 +11,7 @@
 #include "channel_value.h"
 #include "channel_route.h"
 #include "disvm/refcount.h"
+#include "root_registry.h"
 #include <limits.h>
 #include <pthread.h>
 #include <stdlib.h>
@@ -31,7 +32,7 @@ struct DVM_LiveRef
     int retained; /* Reverse lifetime pinned by its own fid, independent of scope. */
     DVM_GrantIdentity identity; /* Original address for echoing or reusing a grant. */
     DVM_LiveFieldLayout layout; /* Scalar ordinal at each compiled field offset. */
-    uint32_t length; /* Fixed element count for an indexing view. */
+    uint32_t length; /* Fixed element count for an array alias. */
     char shape[STYX_SHAPE_MAX + 1]; /* Checked type of this capability. */
 };
 
@@ -83,7 +84,7 @@ static void free_proxy(Heap *heap, int swept)
 }
 
 
-/* [GC:] EN: Retire an indexing-only array and its element descriptor.
+/* [GC:] EN: Retire the array shell and its element descriptor.
  * RU: Освободить представление индексации и дескриптор его элемента. */
 static void free_array_proxy(Heap *heap, int swept)
 {
@@ -211,6 +212,10 @@ static int allocate_shell(void *opaque)
         array->len = allocation->binding->length;
         array->root = H;
         array->data = (unsigned char *)(array + 1);
+        for (size_t i = 0; map && i < allocation->binding->length; ++i)
+        {
+            initmem(element, array->data + i * layout->size);
+        }
     }
     return 1;
 }

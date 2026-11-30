@@ -178,13 +178,20 @@ static int verify_marker(StyxFid *module, const char *name, const char *marker, 
 
 /* EN: Accept the channel profile used by the mounted module, with optional live fields.
  * RU: Принять профиль каналов модуля, включая вариант с живыми полями. */
-static int verify_channel_profile(StyxFid *directory, StyxRpcVfsWait *wait)
+static int verify_channel_profile(StyxFid *directory, int *retained, StyxRpcVfsWait *wait)
 {
     char bytes[sizeof(STYX_CHANNEL_PROFILE)];
     const size_t length = sizeof(bytes) - 1;
-    return read_control(directory, STYX_CHANNEL_PROFILE_FILE, bytes, sizeof(bytes), wait) == length &&
-        (!memcmp(bytes, STYX_CHANNEL_PROFILE, length) || !memcmp(bytes, STYX_CHANNEL_SCOPED_PROFILE, length) ||
-            !memcmp(bytes, STYX_CHANNEL_LIVE_PROFILE, length));
+    if (read_control(directory, STYX_CHANNEL_PROFILE_FILE, bytes, sizeof(bytes), wait) != length)
+    {
+        return 0;
+    }
+    int live = !memcmp(bytes, STYX_CHANNEL_LIVE_PROFILE, length);
+    if (retained)
+    {
+        *retained = live;
+    }
+    return live || !memcmp(bytes, STYX_CHANNEL_PROFILE, length) || !memcmp(bytes, STYX_CHANNEL_SCOPED_PROFILE, length);
 }
 
 
@@ -220,7 +227,7 @@ static int check_import(StyxFid *directory, const void *bytes, size_t size, cons
             (required->kind != STYXRPC_MODULE_MANAGED &&
                 !verify_marker(directory, STYX_MANAGED_DELTA_FILE, STYX_MANAGED_POSITION_GRAPH_MARKER, wait)) ||
             (required->kind == STYXRPC_MODULE_CHANNEL &&
-                (!scoped || !verify_channel_profile(directory, wait))))
+                (!scoped || !verify_channel_profile(directory, NULL, wait))))
         {
             return 0;
         }
@@ -332,7 +339,7 @@ StyxRpcStatus styxrpc_module_check(StyxClient *session, const char *module,
  * RU: Удерживать модуль до проверки профиля и поиска точной функции. */
 static StyxFid *open_function(StyxFid *base, StyxClient *session, const char *module, const char *name,
     uint32_t signature, const StyxRpcSchema *schema, const char *graph_marker,
-    int *scoped, StyxFid **held, StyxRpcVfsWait *wait)
+    int *scoped, StyxFid **held, int *retained, StyxRpcVfsWait *wait)
 {
     if ((!base && (!session || !module || !*module)) || !styxscalar_name_length(name) ||
         strchr(name, '/') || name[0] == '.')
@@ -348,7 +355,7 @@ static StyxFid *open_function(StyxFid *base, StyxClient *session, const char *mo
         metadata.directory && (metadata.mode & 0444U) && (metadata.mode & 0111U) &&
         verify(directory, name, signature, schema, scoped, wait) &&
         verify_marker(directory, STYX_MANAGED_DELTA_FILE, graph_marker, wait) &&
-        (!held || (*scoped && verify_channel_profile(directory, wait))) &&
+        (!held || (*scoped && verify_channel_profile(directory, retained, wait))) &&
         styxrpc_vfs_control_walk_from(directory, name, wait, &fid) == STYXRPC_IO_OK &&
         styxrpc_vfs_control_stat(fid, &metadata, wait, STYXRPC_IO_NOT_OPEN) == STYXRPC_IO_OK &&
         !metadata.directory && (metadata.mode & 0444U) && (metadata.mode & 0222U) && (metadata.mode & 0111U) &&
@@ -374,17 +381,17 @@ static StyxFid *open_function(StyxFid *base, StyxClient *session, const char *mo
 StyxFid *styxrpc_client_function(StyxFid *base, StyxClient *session, const char *module, const char *name,
     uint32_t signature, const StyxRpcSchema *schema, const char *graph_marker, int *scoped, StyxRpcVfsWait *wait)
 {
-    return open_function(base, session, module, name, signature, schema, graph_marker, scoped, NULL, wait);
+    return open_function(base, session, module, name, signature, schema, graph_marker, scoped, NULL, NULL, wait);
 }
 
 
 /* EN/RU: See client_exchange.h. / См. client_exchange.h. */
 StyxFid *styxrpc_client_channel_function(StyxFid *base, const StyxRpcManagedTarget *target,
-    StyxFid **module, StyxRpcVfsWait *wait)
+    StyxFid **module, int *retained, StyxRpcVfsWait *wait)
 {
     int scoped;
     return open_function(base, target->session, target->module, target->name, target->signature,
-        &target->schema, STYX_MANAGED_POSITION_GRAPH_MARKER, &scoped, module, wait);
+        &target->schema, STYX_MANAGED_POSITION_GRAPH_MARKER, &scoped, module, retained, wait);
 }
 
 

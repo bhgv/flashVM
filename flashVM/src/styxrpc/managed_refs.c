@@ -199,7 +199,7 @@ int fvm_styxrpc_ref_encode(FVM_Context *context, FVM_GCRootScope *roots, FVM_Sty
     ref = refs->definitions + refs->count++;
     if (*type == 'r' && refs->encode_live)
     {
-        int live = refs->encode_live(context, refs->channel_context, type, value, id, bytes, capacity, used);
+        int live = refs->encode_live(context, refs->channel_context, type, position, value, id, bytes, capacity, used);
         if (live)
         {
             ref->object = value->object;

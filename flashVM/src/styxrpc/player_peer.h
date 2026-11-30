@@ -11,7 +11,8 @@
 
 #define PLAYER_PROGRAM_ROOT_SLOTS 2U /* Shared root and hidden .prog. */
 #define PLAYER_PROGRAM_TASK_SLOTS 6U /* One process directory, standard children, and .unibus. */
-#define PLAYER_PROGRAM_SLOTS (PLAYER_PROGRAM_ROOT_SLOTS + (FVM_ASYNC_MAX_TASKS + 1U) * PLAYER_PROGRAM_TASK_SLOTS)
+#define PLAYER_LIVE_REF_SLOTS (3U * 48U) /* Reverse PID, identity and bus for each live owner. */
+#define PLAYER_PROGRAM_SLOTS (PLAYER_PROGRAM_ROOT_SLOTS + PLAYER_LIVE_REF_SLOTS + (FVM_ASYNC_MAX_TASKS + 1U) * PLAYER_PROGRAM_TASK_SLOTS)
 
 
 /* EN: Own reverse program resources for one native connection.

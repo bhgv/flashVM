@@ -1,5 +1,25 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1867 — Live array aliases and native reference owners
+
+An array read from a live ADT keeps its original storage identity in
+Limbo. Indexed writes in Limbo and hosted ActionScript reach that identity,
+including through an alias held after the field is replaced. Standalone
+C and the paired FlashVM player can send objects they own to DisVM on
+ordinary typed result channels. The FlashVM player can forward a received
+ADT to a different UniBus lease in the mounted pair. DisVM updates the
+original scalar and array fields through each of these routes.
+
+Limbo сохраняет идентичность массива при чтении поля живого ADT.
+Индексная запись идёт в исходный массив из Limbo и ActionScript, в том
+числе через алиас, удерживаемый после замены поля. Программа C и парный
+плеер FlashVM отправляют свои объекты в DisVM по обычным типизированным
+каналам результата. Плеер пересылает принятый ADT через другую аренду
+UniBus в подключённой паре. DisVM меняет исходные скаляры и элементы
+массива по каждому из этих маршрутов.
+
+[Typed channels](../../disVM/examples/remote-scalar/STYX-CHANNEL.md#references-in-composite-elements) · [Типизированные каналы](../../disVM/examples/remote-scalar/STYX-CHANNEL.ru.md#ссылки-в-составных-элементах)
+
 ## v0.1866 — Retained field services and indexed live ADTs
 
 Caller-owned ADT references can outlive a call through a retained reverse

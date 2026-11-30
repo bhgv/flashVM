@@ -3,6 +3,7 @@
  * RU: Проверка владельца и типа UniBus userdata до чтения данных.
  */
 #include "channel_private.h"
+#include "movie_load.h"
 #include "flashvm/execution.h"
 #include "../core/runtime.hpp"
 
@@ -15,6 +16,13 @@ extern "C" void *fvm_styxrpc_channel_live_payload(FVM_Context *context, FVM_Obje
         object->release_resource == fvm_styxrpc_channel_live_release ? object->resource : NULL;
 }
 
+
+/* EN/RU: See channel_private.h. / См. channel_private.h. */
+extern "C" int fvm_styxrpc_channel_array(FVM_Context *context, FVM_Object *object)
+{
+    return context && object && object->owner == context && object->resource_kind == FVM_RESOURCE_USERDATA &&
+        object->release_resource == fvm_styxrpc_channel_array_release;
+}
 
 /* EN/RU: See channel_private.h. / См. channel_private.h. */
 extern "C" FVM_StyxRemoteChannel *fvm_styxrpc_channel_lookup(FVM_Context *context, FVM_Object *object)
@@ -111,4 +119,13 @@ extern "C" FVM_Object *fvm_styxrpc_local_graph_node(FVM_Object *graph, uint32_t 
     }
     fvm_detail::map<unsigned long, FVM_Value>::const_iterator node = graph->indexed.find(key - 1);
     return node != graph->indexed.end() && node->second.type == FVM_VALUE_OBJECT ? node->second.object : NULL;
+}
+
+
+/* [GC:] EN/RU: See channel_private.h. / См. channel_private.h. */
+extern "C" FVM_StyxRpcMovies *fvm_styxrpc_channel_movie(FVM_Context *context, const FVM_StyxChannelSet *set)
+{
+    FVM_StyxRpcMovies *movies = context->styxrpc_movies;
+    return movies && set && set->publisher && movies->reverse == set->publisher && movies->session == set->reverse ?
+        movies : NULL;
 }

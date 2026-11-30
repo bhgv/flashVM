@@ -45,6 +45,14 @@ typedef struct FVM_StyxWireCall
 StyxRpcOutcome fvm_styxrpc_wire_call(FVM_Context *context, StyxRpcServer *reverse, FVM_StyxWireCall *call);
 
 
+/* EN: Run native transport while the owner advances its authorized reverse server.
+ * Work must keep VM access on the owner. If provided, worker borrows cancellation.
+ * RU: Вести нативный транспорт, пока владелец обслуживает встречный сервер.
+ * Доступ к VM остаётся у владельца. worker передаёт заимствованную отмену. */
+typedef void (*FVM_StyxWireWork)(void *, FVM_Worker *);
+int fvm_styxrpc_wire_wait(FVM_Context *, StyxRpcServer *, FVM_StyxWireWork, void *);
+
+
 /* EN: Borrow an optional worker and report its stop flag to the SDK.
  * RU: Заимствовать необязательную задачу и сообщить SDK её флаг остановки. */
 int fvm_styxrpc_worker_stopped(void *worker);

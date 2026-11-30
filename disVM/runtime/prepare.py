@@ -916,6 +916,12 @@ def main():
                 "Dis integer arguments occupy four bytes, even on LP64 hosts.",
                 "NC64 arguments occupy the explicitly selected native cell width.",
             )
+        # A standard byte buffer cannot expose the placeholder storage behind a remote slice.
+        # Стандартный байтовый буфер не выдаёт служебную память удалённого среза.
+        if staged_byte_guard:
+            code = relative_replace(code, "if(owner.t != &Tarray)",
+                "if(owner.t != &Tarray || dvm_live_array_backed(a))", 1)
+            code = '#include "vfs/live_ref_proxy.h"\n' + code
         path.write_text(adapt_runt(adapt_registry_runt(code)) if name == "runt.c" else code)
     # Relative indexes are host language extensions, kept outside the snapshot.
     for filename in ("xec.c", "string.c"):
@@ -949,13 +955,19 @@ def main():
                 raise ValueError("array slice preflight changed")
             part = relative_replace(part, needle, needle + '\n\tif(relative){\n\t\tcopy = arraycpy(ds);\n\t\tmemmove(DVM_R.d, &copy, sizeof(copy));\n\t\tdestroy(ds);\n\t\tds = copy;\n\t\tt = ds->t;\n\t\tdata = arrayspan(ds, t, start, n);\n\t}', 1)
             code = code[:start] + part + code[finish:]
+            code = '#include "vfs/live_ref_proxy.h"\n' + code
+            code = relative_replace(code, '&& (ds->root != H || t->np == 0)){',
+                '&& !dvm_live_array_is_view(ds) && (ds->root != H || t->np == 0)){', 1)
             code = adapt_array_slice_captures(code)
             code = adapt_array_slice_publication(code)
             code = adapt_string_conversion_captures(code, (('CVTCL', 's', False),))
             needle = 'if(dl < 0 || dl > ds->len || ss->len < 0 || ss->len > ds->len-dl)'
             if code.count(needle) != 1:
                 raise ValueError("array slice-store boundary changed")
-            code = relative_replace(code, needle, 'dl = dvm_relative_index(ds->len, dl);\n\t' + needle, 1)
+            code = relative_replace(code, needle, '''if(dvm_live_array_backed(ss) || dvm_live_array_backed(ds))
+        error("bulk assignment on a live array");
+    dl = dvm_relative_index(ds->len, dl);
+    ''' + needle, 1)
         else:
             needle = 'if(index < 0 || index >= length)'
             if code.count(needle) != 1:
@@ -1228,6 +1240,14 @@ static int fetch_for_dispatch(VmFetch *instruction)
         path = args.output / (unit+'.c')
         code = adapt_gc_fields(path.read_text(), unit)
         if unit == "heap":
+            code = relative_replace(code, '\tc.source = sa;', """    if(dvm_live_array_backed(sa)){
+        Array *copy = dvm_live_array_snapshot(sa);
+        if(!copy)
+            error("live array copy failed");
+        return copy;
+    }
+\tc.source = sa;""", 1)
+            code = '#include "vfs/live_ref_proxy.h"\n' + code
             code = adapt_channel_finalizer(code)
             anchor = ("\tif(!dvm_runtime_heap_release(&h->ref) || gchalt > 64) "
                       "\t/* Protect 'C' thread stack */\n\t\treturn;")

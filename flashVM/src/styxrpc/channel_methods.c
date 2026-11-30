@@ -196,40 +196,70 @@ int fvm_styxrpc_channel_unpack_remote(FVM_Context *context, FVM_GCRootScope *roo
 }
 
 
+typedef struct ChannelExchange
+{
+    FVM_StyxChannelSet *set; /* Owner-pinned for the duration of the call. */
+    size_t index; /* Channel's exact route under the set. */
+    const StyxRpcSelection *selection; /* Borrowed guard buffers through the join. */
+    unsigned char *buffers; /* Guard, request and reply regions. */
+    StyxRpcChannelResult *result; /* Confirmed result, borrowed by the caller. */
+    StyxRpcStatus status; /* Transport status written once. */
+} ChannelExchange;
+
+
+/* EN: Execute the existing selection on the wire thread without touching the VM.
+ * RU: Выполнить существующий выбор в потоке транспорта без доступа к VM. */
+static void run_channel(void *state, FVM_Worker *worker)
+{
+    ChannelExchange *call = state;
+    FVM_StyxChannelSet *set = call->set;
+    unsigned char *buffers = call->buffers;
+    unsigned char *request = buffers + STYXRPC_MANAGED_LIMIT;
+    unsigned char *reply = request + STYXRPC_MANAGED_LIMIT;
+    StyxRpcCallStop stop = worker ? fvm_styxrpc_worker_stopped : NULL;
+    if (set->pid_mailbox)
+    {
+        call->status = styxrpc_channel_pid_exchange_until(set->reverse, &set->pid_routes, call->index, call->selection,
+            set->wait_ms, buffers, STYXRPC_MANAGED_LIMIT, request, STYXRPC_MANAGED_LIMIT,
+            reply, STYXRPC_MANAGED_LIMIT, call->result, stop, worker);
+    }
+    else if (set->lease)
+    {
+        call->status = styxrpc_channel_lease_exchange_until(set->lease, call->index, call->selection,
+            set->wait_ms, buffers, STYXRPC_MANAGED_LIMIT, request, STYXRPC_MANAGED_LIMIT,
+            reply, STYXRPC_MANAGED_LIMIT, call->result, stop, worker);
+    }
+    else
+    {
+        call->status = styxrpc_channel_exchange_until(set->reverse, set->call, call->selection,
+            set->wait_ms, buffers, STYXRPC_MANAGED_LIMIT, request, STYXRPC_MANAGED_LIMIT,
+            reply, STYXRPC_MANAGED_LIMIT, call->result, stop, worker);
+    }
+}
+
+
 /* EN/RU: See channel_private.h. / См. channel_private.h. */
 const char *fvm_styxrpc_channel_run(FVM_Context *context, const FVM_StyxRemoteChannel *anchor,
     const StyxRpcSelection *selection, unsigned char *buffers, StyxRpcChannelResult *result)
 {
     FVM_StyxChannelSet *set = anchor->set;
-    unsigned char *request = buffers + STYXRPC_MANAGED_LIMIT;
-    unsigned char *reply = request + STYXRPC_MANAGED_LIMIT;
+    ChannelExchange call = {0};
     StyxRpcStatus status;
-    FVM_Worker *worker = NULL;
-    StyxRpcCallStop stop;
     if (!set || (set->pid_mailbox && !styxrpc_channel_mailbox_active(set->pid_mailbox)))
     {
         return "Styx RPC channel is closed";
     }
-    fvm_worker_current(context, &worker);
-    stop = worker ? fvm_styxrpc_worker_stopped : NULL;
-    if (set->pid_mailbox)
+    call.set = set;
+    call.index = anchor->index;
+    call.selection = selection;
+    call.buffers = buffers;
+    call.result = result;
+    call.status = STYXRPC_INVALID;
+    if (!fvm_styxrpc_wire_wait(context, set->publisher, run_channel, &call))
     {
-        status = styxrpc_channel_pid_exchange_until(set->reverse, &set->pid_routes, anchor->index, selection,
-            set->wait_ms, buffers, STYXRPC_MANAGED_LIMIT, request, STYXRPC_MANAGED_LIMIT,
-            reply, STYXRPC_MANAGED_LIMIT, result, stop, worker);
+        return "Styx RPC channel operation was not sent";
     }
-    else if (set->lease)
-    {
-        status = styxrpc_channel_lease_exchange_until(set->lease, anchor->index, selection,
-            set->wait_ms, buffers, STYXRPC_MANAGED_LIMIT, request, STYXRPC_MANAGED_LIMIT,
-            reply, STYXRPC_MANAGED_LIMIT, result, stop, worker);
-    }
-    else
-    {
-        status = styxrpc_channel_exchange_until(set->reverse, set->call, selection,
-            set->wait_ms, buffers, STYXRPC_MANAGED_LIMIT, request, STYXRPC_MANAGED_LIMIT,
-            reply, STYXRPC_MANAGED_LIMIT, result, stop, worker);
-    }
+    status = call.status;
     switch (status)
     {
     case STYXRPC_OK:

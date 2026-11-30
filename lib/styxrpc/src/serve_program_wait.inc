@@ -4,20 +4,12 @@
  */
 
 
-/* EN: Exclude dynamic callback and image generations from the native program ID range.
- * RU: Исключить поколения образов и колбэков из диапазона нативного дерева. */
-static int native_program(uint64_t id)
-{
-    return id > STYXRPC_SLOT_PROGRAM_ID && id - STYXRPC_SLOT_PROGRAM_ID < STYXRPC_TREE_CHILDREN;
-}
-
-
 /* EN: Identify a real callback tree Qid, excluding services and mounted image generations.
  * RU: Опознать настоящий Qid дерева колбэков, исключив сервисы и поколения образов. */
 static int callback_route(const StyxRpcServer *server, uint64_t id)
 {
     return server->tree == &styxrpc_module_slot_tree && id >= STYXRPC_NODE_ID_FIRST &&
-        id <= UINT32_MAX && !native_program(id);
+        id <= UINT32_MAX && !styxrpc_slot_program_id(id);
 }
 
 
@@ -25,7 +17,7 @@ static int callback_route(const StyxRpcServer *server, uint64_t id)
  * RU: Проверить путь метаданных или ввода-вывода в ограниченном такте. Метаданные корня допустимы. */
 static int wait_route(const StyxRpcServer *server, uint64_t id)
 {
-    return !server->program_only || !id || native_program(id) ||
+    return !server->program_only || !id || styxrpc_slot_program_id(id) ||
         (server->owner_wait && callback_route(server, id));
 }
 

@@ -4,6 +4,7 @@
  */
 #define _POSIX_C_SOURCE 200809L
 #include "styxrpc/channel_client.h"
+#include "styxrpc/channel_ref.h"
 #include "styxrpc/graph.h"
 #include "styxrpc/hybrid.h"
 #include "styxrpc/live_client.h"
@@ -192,11 +193,12 @@ static int table_and_channel(const StyxRpcManagedTarget *call)
 
 
 #include "live_stage_channel_fields.inc"
+#include "live_stage_channel_owner.inc"
 
 
 /* EN: Discover checked metadata and use C codecs for the channel and value profiles.
  * RU: Обнаружить проверенные метаданные и применить кодеки C двух профилей. */
-static int methods(StyxClient *client)
+static int methods(StyxClient *client, StyxRpcServer *server)
 {
     StyxRpcModuleExports exports;
     StyxRpcManagedTarget call;
@@ -223,6 +225,11 @@ static int methods(StyxClient *client)
     if (!target(client, &exports, "fields", &call) || !channel_fields(&call))
     {
         fputs("Live channel ADT field exchange failed\n", stderr);
+        return 0;
+    }
+    if (!target(client, &exports, "owned", &call) || !own_channel_fields(&call, server))
+    {
+        fputs("C-owned live channel ADT failed\n", stderr);
         return 0;
     }
     return 1;
@@ -425,7 +432,7 @@ int main(int argc, char **argv)
         return 1;
     }
     StyxClient *client = styxclientmountphy(phybidirchannel(mux, reverse), 4096, "stage-sdk", "", CALL_WAIT, 8);
-    int valid = client && (reverse ? variables(client) : methods(client));
+    int valid = client && (reverse ? variables(client) : methods(client, server));
     if (valid)
     {
         puts("PASS independent C SDK and native DisVM");

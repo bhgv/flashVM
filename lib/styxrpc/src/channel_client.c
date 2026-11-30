@@ -78,13 +78,14 @@ static StyxRpcOutcome invoke(StyxFid *directory, StyxRpcArgumentScope *scope, co
     StyxRpcChannelCall call;
     size_t prefix, request_size, received;
     StyxRpcLeasedReply decoded = {0};
+    int retained = 0;
     StyxRpcOutcome outcome = STYXRPC_CALL_NOT_SENT;
     if (request && lease &&
         styxrpc_value_integer(STYXRPC_VALUE_BIG, target->pid, pid, sizeof(pid), &prefix) == STYXRPC_OK &&
         fvm_srecord_write_pair(STYXRPC_GRAPH_REQUEST_TAG, pid, prefix, arguments, size,
             request, STYXRPC_MANAGED_LIMIT, &request_size) == FVM_S_OK &&
         styxrpc_channel_call(&target->schema, request, request_size, &call) == STYXRPC_OK &&
-        (lease->function = styxrpc_client_channel_function(directory, target, &lease->module, &wait)) &&
+        (lease->function = styxrpc_client_channel_function(directory, target, &lease->module, &retained, &wait)) &&
         (!scope || styxrpc_argument_scope_match(scope, &call)))
     {
         outcome = styxrpc_client_exchange(lease->function, request, request_size,
@@ -104,6 +105,7 @@ static StyxRpcOutcome invoke(StyxFid *directory, StyxRpcArgumentScope *scope, co
                 decoded.lease = lease;
                 lease = NULL;
             }
+            decoded.retained_refs = retained;
             *result = decoded;
         }
     }

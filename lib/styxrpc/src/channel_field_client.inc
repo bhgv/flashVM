@@ -61,6 +61,10 @@ StyxRpcStatus styxrpc_channel_field_until(const StyxRpcFieldTarget *target,
     if (!target || target->ordinal > UINT8_MAX || !result || size > STYXRPC_MANAGED_LIMIT - 32 ||
         (target->view != 0 && target->view != 1) || (target->view && size) ||
         (replacement != NULL) != (size != 0) ||
+        (target->expected != NULL) != (target->expected_size != 0) ||
+        (target->expected_size && (!size || target->expected_size > STYXRPC_MANAGED_LIMIT - 32 - size ||
+            fvm_srecord_read(target->expected, target->expected_size, target->expected_size, &record, &used) !=
+                FVM_S_OK || used != target->expected_size)) ||
         (size && (fvm_srecord_read(replacement, size, size, &record, &used) != FVM_S_OK || used != size)) ||
         !field_route(target, &module, &token, &pid))
     {
@@ -95,15 +99,34 @@ StyxRpcStatus styxrpc_channel_field_until(const StyxRpcFieldTarget *target,
     {
         tag = STYX_CHANNEL_ARRAY_FIELD_TAG;
     }
-    unsigned char *request = malloc(size + 32);
+    if (target->expected_size)
+    {
+        tag = target->array ? STYX_CHANNEL_ELEMENT_COMPARE_TAG : STYX_CHANNEL_FIELD_COMPARE_WRITE_TAG;
+    }
+    size_t extent = size + target->expected_size;
+    unsigned char *request = malloc(extent + 32);
     if (!request)
     {
         return STYXRPC_INVALID;
     }
-    StyxRpcStatus status = fvm_srecord_write_pair(tag, address, prefix, replacement, size,
-        request, size + 32, &sent) == FVM_S_OK ?
+    unsigned char *pair = NULL;
+    if (target->expected_size)
+    {
+        pair = malloc(extent);
+        if (!pair)
+        {
+            free(request);
+            return STYXRPC_INVALID;
+        }
+        memcpy(pair, target->expected, target->expected_size);
+        memcpy(pair + target->expected_size, replacement, size);
+        replacement = pair;
+    }
+    StyxRpcStatus status = fvm_srecord_write_pair(tag, address, prefix, replacement, extent,
+        request, extent + 32, &sent) == FVM_S_OK ?
         styxrpc_channel_record_exchange(target->reverse, pid, module, token, request, sent, reply, capacity,
             &received, timeout_ms, stop, state) : STYXRPC_INVALID;
+    free(pair);
     free(request);
     if (status != STYXRPC_OK)
     {
@@ -119,6 +142,12 @@ StyxRpcStatus styxrpc_channel_field_until(const StyxRpcFieldTarget *target,
         return STYXRPC_REMOTE_ERROR;
     }
     StyxRpcChannelResult value = {.selected = 1};
+    if (target->expected_size && record.size == 1 && !record.payload[0])
+    {
+        value.selected = 0;
+        *result = value;
+        return STYXRPC_OK;
+    }
     if (record.payload[0] != 1 || (size && record.size != 1))
     {
         return STYXRPC_INVALID;

@@ -76,14 +76,14 @@ one back through its issuing bus gives the owner its original reference.
 | A reference forwarded through a different UniBus | The grant keeps the upstream reference alive for the lifetime allowed by its issuing route. Field operations reach the original owner. |
 
 Checked ADTs support up to eight flattened fields. Nested `ref ADT` fields
-can also be live. Direct indexing, such as `box.values[i] += 1`, reads and
-changes the exact element at the owner. The compiler retains the chosen array
-through the operation, even when another process replaces the field.
-Reading the whole array or list yields a typed snapshot with live reference
-elements where supported. Limbo lists have immutable links and elements.
-Assigning a new array or list replaces the field at the owner.
-String values are nil or up to 1024 UTF-8
-bytes. Numeric compound instructions that read and change the
+can also be live. Both `box.values[i] += 1` and `values := box.values`
+follow the original array. The alias still addresses the previous array if
+another process replaces the field. A nonnegative slice retains its backing
+array. A relative slice or value serialization reads a local copy.
+Bulk slice assignment and use as a native byte I/O buffer report an error
+for a live array. Limbo lists retain their immutable link and element
+semantics and are read as typed values. Assigning an array or list replaces
+the field at the owner. String values are nil or up to 1024 UTF-8 bytes. Numeric compound instructions that read and change the
 same field compare and update the previous value at the owner under one
 guard. A confirmed conflict can replay that instruction. An uncertain
 write returns an error. String fields support assignment, comparison and
@@ -95,10 +95,18 @@ share a module token or reverse PID and one pump. The field cache grows with
 the issued objects. It retains its roots while its publisher or a retained
 fid still holds the service.
 C queues that advertise the value profile still exchange copied graphs.
-The C SDK can read fields and indexed elements of DisVM values.
-FlashVM exposes named and numbered fields as ordinary properties after
-`recv`. A contained array remains a typed snapshot in FlashVM. Assigning it
-back to the property updates the original field.
+The C SDK can read and replace fields and indexed elements on the
+issuer's route. A C program can publish its own typed object for a
+`unibus-channel-4` result channel. [SDK field owner](../../../lib/styxrpc/reference/channel_ref.md)
+
+In the paired FlashVM player, `recv` exposes named and numbered ADT fields
+as ordinary properties. Supported array fields have a fixed `length` and
+indexed reads and writes. Arrays of tuples are returned by value. Ordinary
+`send` on a returned v4 channel issues a retained reference for an
+ActionScript object of the declared type or relays a received ADT through
+another lease on the mounted pair. Issued objects and upstream leases are
+held until the movie retires. The player publishes up to 48 root ADTs per
+connection and can retain 256 member identities per root.
 The [S-record byte channel](../../../flashVM/doc/STYX_RPC_BYTE_CHANNEL.md)
 can carry the existing separately published live handles.
 

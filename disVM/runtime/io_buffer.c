@@ -7,6 +7,7 @@
 #include "runt.h"
 #include "raise.h"
 #include "io_buffer.h"
+#include "vfs/live_ref_proxy.h"
 #include "launch_files.h"
 
 extern Type *TFD; /* Runtime descriptor type, initialized before application execution. */
@@ -28,7 +29,7 @@ int dvm_io_span(Sys_FD *descriptor, Array *bytes, WORD count, int *native, uchar
         kwerrstr("invalid native file descriptor");
         return -1;
     }
-    if (bytes == nil || bytes == H || D2H(bytes)->t != &Tarray)
+    if (bytes == nil || bytes == H || D2H(bytes)->t != &Tarray || dvm_live_array_backed(bytes))
     {
         kwerrstr("invalid byte-array I/O owner");
         return -1;

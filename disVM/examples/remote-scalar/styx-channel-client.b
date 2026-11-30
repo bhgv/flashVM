@@ -113,9 +113,20 @@ check_live_result(remote: Chainchannel)
     }
     child.number += 12;
     item.child = child;
-    item.values = array[] of {13, 24};
-    item.values[1] -= 7;
-    if (item.values[1] != 17 || previous[2] != 7) {
+    window := previous[1:3];
+    window[1] = 31;
+    copied := previous[-2:];
+    copied[1] = 33;
+    if (previous[2] != 31 || copied[1] != 33) {
+        raise "array slice lost its alias or explicit copy";
+    }
+    if (item.values[2] != 31 || item.values != previous) {
+        raise "assigned array lost its live identity";
+    }
+    item.values = window;
+    values := item.values;
+    values[1] = 17;
+    if (item.values[1] != 17 || previous[2] != 31) {
         raise "indexed update missed the original array";
     }
     item.queue = 19 :: nil;

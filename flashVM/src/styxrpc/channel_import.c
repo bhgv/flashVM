@@ -15,18 +15,19 @@
  * RU: Создать успешный результат под общей арендой владельца. */
 static int decode_result(FVM_Context *context, FVM_GCRootScope *roots, const StyxRpcManagedTarget *target,
     FVM_StyxRefs *refs, const FVM_SRecord *arguments, const StyxRpcLeasedReply *reply, FVM_Value *out,
-    FVM_StyxModuleLease *lease)
+    FVM_StyxModuleLease *lease, StyxRpcServer *reverse)
 {
     FVM_StyxChannelDecode decode = {0};
     StyxRpcGraphReply graph;
     int ok;
     if (reply->lease)
     {
-        decode.set = fvm_styxrpc_channel_set_create(reply->lease, NULL, NULL, target->wait_ms);
+        decode.set = fvm_styxrpc_channel_set_create(reply->lease, target->session, NULL, target->wait_ms);
         if (!decode.set)
         {
             return 0;
         }
+        decode.set->publisher = reply->retained_refs ? reverse : NULL;
         if (refs->names.size)
         {
             unsigned char *copy = malloc(refs->names.size);
@@ -149,7 +150,7 @@ static FVM_Result invoke_scoped(FVM_Context *context, struct StyxFid *directory,
             arguments_record.tag = STYXRPC_GRAPH_REQUEST_TAG;
             arguments_record.payload = buffer;
             arguments_record.size = size;
-            if (!decode_result(context, roots, &target, &refs, &arguments_record, &reply, out, lease))
+            if (!decode_result(context, roots, &target, &refs, &arguments_record, &reply, out, lease, reverse))
             {
                 error = "Styx RPC channel result could not be decoded";
             }

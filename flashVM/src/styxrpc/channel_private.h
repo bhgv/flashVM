@@ -13,6 +13,7 @@
 extern "C" {
 #endif
 
+struct FVM_StyxRpcMovies; /* Paired movie and its exact reverse registry. */
 struct FVM_StyxModuleLease; /* Context-owned module request. */
 
 typedef struct FVM_StyxChannelSet
@@ -20,6 +21,7 @@ typedef struct FVM_StyxChannelSet
     struct FVM_StyxModuleLease *module; /* Optional retained live module generation. */
     StyxRpcChannelLease *lease;        /* One retained result lease, if any. */
     struct FVM_StyxLocalLoan *loans;   /* Reverse publications owned by this family. */
+    StyxRpcServer *publisher;          /* Borrowed owner reverse dispatcher for this peer. */
     struct StyxClient *reverse;        /* Borrowed reverse mount during a callback. */
     StyxRpcChannelCall *call;          /* Mutable copy of the scoped reverse grants. */
     StyxRpcChannelMailbox *pid_mailbox; /* Owned result-mailbox reference, if serving Dis. */
@@ -53,10 +55,29 @@ typedef struct FVM_StyxChannelDecode
  * RU: Принять или вернуть живой ADT в проверенном кадре канала. */
 int fvm_styxrpc_channel_live_decode(FVM_Context *, FVM_GCRootScope *, void *, const char *,
     unsigned, const FVM_SRecord *, FVM_Value *);
-int fvm_styxrpc_channel_live_encode(FVM_Context *, void *, const char *, const FVM_Value *,
+int fvm_styxrpc_channel_live_encode(FVM_Context *, void *, const char *, unsigned, const FVM_Value *,
     unsigned char, unsigned char *, size_t, size_t *);
 void fvm_styxrpc_channel_live_release(void *);
+
+
+/* [GC:] EN: Release a fixed array view. Only its owner binding is retained.
+ * RU: Освободить представление массива с удерживаемой привязкой владельца. */
+void fvm_styxrpc_channel_array_release(void *);
+
+
+/* EN: Check whether numeric members are virtual array elements.
+ * RU: Проверить, являются ли числовые члены виртуальными элементами массива. */
+int fvm_styxrpc_channel_array(FVM_Context *, FVM_Object *);
 void *fvm_styxrpc_channel_live_payload(FVM_Context *, FVM_Object *);
+
+/* [GC:] EN: Find the exact paired movie that owns the reverse program route.
+ * RU: Найти фильм пары, владеющий точным встречным маршрутом программ. */
+struct FVM_StyxRpcMovies *fvm_styxrpc_channel_movie(FVM_Context *, const FVM_StyxChannelSet *);
+
+
+/* [GC:] EN: Revoke and unpin live objects before destroying the movie and heap.
+ * RU: Отозвать и снять корни живых объектов до уничтожения фильма и кучи. */
+void fvm_styxrpc_channel_retire_refs(struct FVM_StyxRpcMovies *);
 
 /* EN: Borrow one route from a module lease or a hosted PID mailbox.
  * RU: Заимствовать маршрут аренды модуля или очереди PID. */

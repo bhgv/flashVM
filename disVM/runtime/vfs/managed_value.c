@@ -10,6 +10,7 @@
 #include "interp.h"
 #include "runt.h"
 #include "managed_value.h"
+#include "live_ref_proxy.h"
 #include "managed_array.h"
 #include "managed_list.h"
 #include "managed_ref.h"
@@ -140,17 +141,30 @@ static int managed_write(const char *type, void *value, DVM_StyxRefTable *refs,
     {
         return dvm_styx_list_write(type, value, bytes, capacity, used);
     }
-    if (D2H(value)->t != (string ? &Tstring : &Tarray))
-    {
-        return 0;
-    }
     if (string)
     {
-        return write_string(value, bytes, capacity, used);
+        return D2H(value)->t == &Tstring && write_string(value, bytes, capacity, used);
     }
-    return type[3] == ']' && dvm_styx_primitive_array_supported(type[2]) ?
-        dvm_styx_primitive_array_write(type[2], value, bytes, capacity, used) :
-        dvm_styx_composite_array_write(type, value, refs, bytes, capacity, used);
+    Array *snapshot = NULL;
+    if (dvm_live_array_backed(value))
+    {
+        if (((Array *)value)->len > (WORD)capacity || !(snapshot = dvm_live_array_snapshot(value)))
+        {
+            return 0;
+        }
+        ptradd(D2H(snapshot));
+        value = snapshot;
+    }
+    int valid = D2H(value)->t == &Tarray &&
+        (type[3] == ']' && dvm_styx_primitive_array_supported(type[2]) ?
+            dvm_styx_primitive_array_write(type[2], value, bytes, capacity, used) :
+            dvm_styx_composite_array_write(type, value, refs, bytes, capacity, used));
+    if (snapshot)
+    {
+        ptrdel(D2H(snapshot));
+        destroy(snapshot);
+    }
+    return valid;
 }
 
 

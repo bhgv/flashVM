@@ -125,11 +125,11 @@ static const char *managed_shape(const FieldOperand *operand)
 
 /* [GC:] EN: Read an admitted operand into private scalar or rooted managed storage.
  * RU: Прочитать допущенный операнд в частный скаляр либо управляемый кадр под корнем. */
-static int read_field(FieldOperand *operand, int indexing)
+static int read_field(FieldOperand *operand, int array_alias)
 {
     if (*managed_shape(operand))
     {
-        if (indexing && managed_shape(operand)[1] == 'a')
+        if (array_alias && managed_shape(operand)[1] == 'a')
         {
             return dvm_live_ref_array(operand->reference, operand->slot, operand->index, &operand->managed);
         }
@@ -203,8 +203,8 @@ int dvm_live_ref_instruction(const Inst *pc, void (*handler)(void))
     int executed = 0;
     int caught = 0;
     void *s = DVM_R.s, *m = DVM_R.m, *d = DVM_R.d;
-    int indexing = instruction.op == IMOVP && (instruction.add & ARM) == AXIMM &&
-        UDST(instruction.add) == AFP && !instruction.reg && !destination.reference;
+    int array_alias = (instruction.op == IMOVP || instruction.op == ILENA ||
+        instruction.op == IBEQW || instruction.op == IBNEW) && !destination.reference;
     int same = destination.reference && same_field(&source, &destination);
     int read_destination = destination.reference && m == d && kinds && kinds[1] != '-';
     if (!kinds || !field_slot(&source, kinds[0]) || !field_slot(&destination, kinds[2]) ||
@@ -212,7 +212,7 @@ int dvm_live_ref_instruction(const Inst *pc, void (*handler)(void))
     {
         problem = "unsupported operation on a live ADT field";
     }
-    else if ((source.reference && !read_field(&source, indexing)) ||
+    else if ((source.reference && !read_field(&source, array_alias)) ||
         (read_destination && !same && !read_field(&destination, 0)))
     {
         problem = "live ADT field read failed";

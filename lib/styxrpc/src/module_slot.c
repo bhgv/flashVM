@@ -47,16 +47,6 @@ int styxrpc_module_slot_programs(StyxRpcModuleSlot *slot, StyxRpcPrograms *progr
 }
 
 
-/* EN: Identify mapped registry entries without overlapping dynamic callback Qids.
- * RU: Распознать узлы реестра без пересечения с динамическими Qid колбэков. */
-static int program_id(uint64_t id)
-{
-    uint32_t local = (uint32_t)id;
-    return local > STYXRPC_SLOT_PROGRAM_ID &&
-        local - STYXRPC_SLOT_PROGRAM_ID < STYXRPC_TREE_CHILDREN;
-}
-
-
 /* EN: Resolve a child of the registry and copy its entry with the wire ID.
  * RU: Найти потомка реестра и скопировать запись с сетевым ID. */
 static const StyxRpcEntry *program_entry(StyxRpcModuleSlot *slot, uint64_t directory, size_t index)
@@ -263,7 +253,7 @@ static const StyxRpcEntry *enumerate(void *context, uint64_t directory, size_t i
 {
     StyxRpcModuleSlot *slot = context;
     uint64_t generation = directory >> IMAGE_SHIFT;
-    if (program_id(directory))
+    if (styxrpc_slot_program_id(directory))
     {
         return program_entry(slot, directory, index);
     }
@@ -312,7 +302,7 @@ static int describe(void *context, uint64_t id, StyxRpcNode *node)
 {
     StyxRpcModuleSlot *slot = context;
     uint64_t generation = id >> IMAGE_SHIFT;
-    if (program_id(id))
+    if (styxrpc_slot_program_id(id))
     {
         return program_stat(slot, id, node);
     }
@@ -357,7 +347,7 @@ static int open_file(void *context, uint64_t id, unsigned access, void **cookie)
 {
     StyxRpcModuleSlot *slot = context;
     uint64_t generation = id >> IMAGE_SHIFT;
-    int process = program_id(id);
+    int process = styxrpc_slot_program_id(id);
     if ((process && !slot->programs) ||
         (!process && generation && (!slot->module || generation != slot->generation)))
     {

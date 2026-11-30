@@ -26,6 +26,10 @@ int styxrpc_program_server_revoke(StyxRpcServer *server, uint32_t pid)
     }
     pthread_mutex_lock(&server->program_lock);
     int revoked = styxrpc_program_unibus_revoke(server->programs, pid);
+    if (revoked)
+    {
+        retire_channel_ref(server, pid);
+    }
     pthread_mutex_unlock(&server->program_lock);
     return revoked;
 }

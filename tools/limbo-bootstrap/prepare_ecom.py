@@ -20,13 +20,11 @@ def prepare(source, cells):
         index = "\t\top = IINDX;\n\t\tswitch(left->ty->tof->size)"
         if result.count(index) != 1:
             raise ValueError("pinned native-cell array source anchor changed")
-        # Mark the rooted temporary as an indexing operand. Ordinary movp
-        # ignores the middle operand. Hosted live fields can supply an index view.
-        # Пометить укоренённый временный массив для индексации. Обычный movp
-        # игнорирует средний операнд. Живое поле может выдать представление.
+        # Keep the source array alive through the generated element access.
+        # Удержать исходный массив до завершения доступа к элементу.
         capture = ("\t\tif(left->addable == Radr || left->addable == Rmadr){\n"
                    "\t\t\tNode *array = talloc(&tl, left->ty, nil);\n"
-                   "\t\t\tgenrawop(src, IMOVP, left, sumark(mkconst(src, 0)), array);\n"
+                   "\t\t\tgenrawop(src, IMOVP, left, nil, array);\n"
                    "\t\t\tleft = array;\n"
                    "\t\t}\n")
         result = result.replace(index, capture + index)

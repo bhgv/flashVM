@@ -17,7 +17,7 @@ StyxFid *styxrpc_client_function(StyxFid *base, StyxClient *session, const char 
 /* EN: Open a verified scoped channel function and retain its exact module directory.
  * RU: Открыть проверенную функцию с каналами и удержать точный каталог модуля. */
 StyxFid *styxrpc_client_channel_function(StyxFid *base, const StyxRpcManagedTarget *target,
-    StyxFid **module, StyxRpcVfsWait *wait);
+    StyxFid **module, int *retained, StyxRpcVfsWait *wait);
 
 
 /* EN: Borrow the open fid and buffers; publish received only on a complete reply.

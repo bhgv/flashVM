@@ -4,6 +4,7 @@
  */
 #include "flashvm/styxrpc_playback.h"
 #include "movie_load.h"
+#include "channel_private.h"
 #include "playback_clock.h"
 #include "../standard/movieclip_constants.h"
 #include "flashvm/swf.h"
@@ -27,6 +28,7 @@
  * RU: Снять отложенные корни до освобождения VM, затем освободить колбэки. */
 static void dispose_movie(FVM_Context *context, FVM_StyxRpcMovies *movies, FVM_StyxRpcPlayerServices *script)
 {
+    fvm_styxrpc_channel_retire_refs(movies);
     fvm_styxrpc_movies_finish(movies, 0);
     fvm_styxrpc_player_disarm(script);
     fvm_context_destroy(context);

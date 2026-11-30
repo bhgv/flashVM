@@ -92,6 +92,15 @@ unexpected := <-idle => raise "idle branch selected";
 выбранному массиву, даже после замены поля ADT. Выдача может передавать
 чтение, запись и сравнение исходному владельцу ссылки.
 
+
+Тест самостоятельного SDK выдаёт объект C по каналу результата v4. Limbo
+изменяет исходный скаляр, строку и элемент массива C и возвращает ту же
+ссылку. Парный тест ActionScript проверяет свой ADT и пересылает принятый
+ADT через отдельную аренду результата. Оба теста используют обычные
+операции каналов в интерпретаторе и JIT по Unix-сокетам и TCP.
+
+[Владелец C](live_stage_channel_owner.inc) · [Владелец FlashVM](../../tests/flashvm/live-stage_owned.as) · [Пересылка](../../tests/flashvm/live-stage_relay.as)
+
 [Доступ к полям из C](../../reference/channel_field_until.ru.md)
 
 [Общие определения](../../protocol/call_record.h) · [Пример DisVM](https://github.com/bhgv/flashVM/blob/master/disVM/examples/remote-scalar/STYX-CHANNEL.ru.md#ссылки-в-составных-элементах)

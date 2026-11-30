@@ -6,6 +6,7 @@
 #define DVM_LIVE_REF_PROXY_H
 #include "live_fields.h"
 
+struct Array; /* Borrowed valid array during a snapshot. */
 struct Heap; /* Managed header classified only at the GC boundary. */
 typedef struct DVM_LiveRef DVM_LiveRef; /* Native binding pinned during one instruction. */
 
@@ -52,10 +53,18 @@ void dvm_live_ref_release(DVM_LiveRef *reference);
  * RU: Удержать представление индексации по адресу его элемента. */
 DVM_LiveRef *dvm_live_array_acquire(const void *address, uint32_t *index, uintptr_t *offset);
 
-/* EN: Validate that a retained receiver object is an indexing-only array view.
- * RU: Проверить, что удерживаемый объект служит представлением для индексации. */
+/* EN: Check for a retained remote array shell.
+ * RU: Проверить, служит ли удерживаемый объект оболочкой удалённого массива. */
 int dvm_live_array_is_view(const void *object);
 
+
+/* [GC:] EN: Test whether an array or a slice uses a live remote backing.
+ * RU: Проверить, опирается ли массив или срез на живой удалённый массив. */
+int dvm_live_array_backed(const struct Array *);
+
+/* [GC:] EN: Fetch an owned local array for an explicit copy or by-value encoding.
+ * RU: Получить локальный массив для копирования или кодирования по значению. */
+struct Array *dvm_live_array_snapshot(struct Array *);
 
 /* EN: Borrow the scalar layout while a native binding is retained.
  * RU: Получить заимствованную раскладку, пока удерживается привязка. */

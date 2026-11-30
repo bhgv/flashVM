@@ -9,6 +9,8 @@
 #include "control_internal.h"
 #include "message_internal.h"
 #include "module_slot_internal.h"
+#include "styxrpc/channel_ref.h"
+#include "call_record.h"
 #include "nodes_internal.h"
 #include "variable_ref_internal.h"
 #include "styxrpc/diagnostics.h"
@@ -19,6 +21,8 @@
 #include <pthread.h>
 #include <stdlib.h>
 #include <string.h>
+
+typedef struct ChannelRefGrant ChannelRefGrant; /* Owned native live field services. */
 
 typedef struct MessageRoot
 {
@@ -52,6 +56,7 @@ struct StyxRpcServer
     struct TreeFid *deferred;        /* Unrelated clunks whose callbacks must wait for ordinary dispatch. */
     int control_only;               /* Serve .state while a host activation is stopped. */
     StyxRpcPrograms *programs;       /* Exclusive borrowed registry for a program server. */
+    ChannelRefGrant *channel_refs; /* Owned grants in the program tree. */
     pthread_mutex_t program_lock;   /* Serializes requests and changes to that registry. */
 };
 
@@ -265,7 +270,7 @@ static char *open_node(Qid *qid, int mode)
     {
         return Enomem;
     }
-    fid->program = native_program(qid->path);
+    fid->program = styxrpc_slot_program_id(qid->path);
     fid->owner_file = !node.entry.directory && callback_route(active, qid->path);
     const StyxRpcVfs *files = messages ? &styxrpc_message_files : &active->tree->files;
     void *context = messages ? active->messages[slot].service : active->context;
@@ -340,6 +345,14 @@ StyxRpcServer *styxrpc_server_create(RemotePhy *phy, const StyxRpcTree *tree, vo
         free(server);
         return NULL;
     }
+    StyxRpcPrograms *programs = tree == &styxrpc_program_tree ? context :
+        tree == &styxrpc_module_slot_tree ? ((StyxRpcModuleSlot *)context)->programs : NULL;
+    if (programs && pthread_mutex_init(&server->program_lock, NULL))
+    {
+        styxrpc_server_destroy(server);
+        return NULL;
+    }
+    server->programs = programs;
     return server;
 }
 
@@ -352,20 +365,11 @@ StyxRpcServer *styxrpc_program_server_create(RemotePhy *phy, StyxRpcPrograms *pr
         phyfree(phy);
         return NULL;
     }
-    StyxRpcServer *server = styxrpc_server_create(phy, &styxrpc_program_tree, programs);
-    if (server && pthread_mutex_init(&server->program_lock, NULL))
-    {
-        styxrpc_server_destroy(server);
-        return NULL;
-    }
-    if (server)
-    {
-        server->programs = programs;
-    }
-    return server;
+    return styxrpc_server_create(phy, &styxrpc_program_tree, programs);
 }
 
 
+#include "serve_channel_refs.inc"
 #include "serve_grants.inc"
 
 
@@ -456,6 +460,12 @@ void styxrpc_server_destroy(StyxRpcServer *server)
         active = previous;
         if (server->programs)
         {
+            while (server->channel_refs)
+            {
+                uint32_t pid = server->channel_refs->pid;
+                styxrpc_program_unibus_revoke(server->programs, pid);
+                retire_channel_ref(server, pid);
+            }
             pthread_mutex_destroy(&server->program_lock);
         }
         for (size_t i = 0; i < STYXRPC_MESSAGE_ROOTS_MAX; ++i)

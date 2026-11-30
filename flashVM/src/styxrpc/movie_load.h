@@ -29,6 +29,7 @@ typedef struct FVM_StyxRpcMovies
     struct StyxClient *named;            /* Optional borrowed pair-wide channel service. */
     const FVM_PeerRefs *refs;             /* Optional borrowed module-ref route for the pair. */
     StyxRpcArgumentBus *argument_bus;   /* Borrowed reverse bus for scoped calls. */
+    struct FVM_StyxPublishedRef *live_refs; /* Rooted ADTs issued on this movie's reverse route. */
     StyxRpcServer *reverse;              /* Same-thread native progress for direct movie calls. */
     uint32_t caller_pid;                 /* Dedicated main movie PID, zero on detached tasks. */
     FVM_StyxRpcSession *binding;         /* Borrowed AS binding for shared cwd. */

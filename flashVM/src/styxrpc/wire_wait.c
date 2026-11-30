@@ -13,9 +13,9 @@
 
 typedef struct WireWait
 {
-    FVM_StyxWireCall *call; /* Borrowed native inputs and result storage. */
+    FVM_StyxWireWork work; /* Borrowed native exchange callback. */
+    void *state; /* Borrowed inputs and result storage. */
     FVM_PortSync *lock;     /* Guards done until the join. */
-    StyxRpcOutcome result; /* Written by the wire thread, read after join. */
     int done;              /* Publication of the completed wire result. */
 } WireWait;
 
@@ -82,7 +82,7 @@ static StyxRpcOutcome exchange(FVM_StyxWireCall *call, FVM_Worker *worker)
 static void run_wire(void *state)
 {
     WireWait *wait = state;
-    wait->result = exchange(wait->call, NULL);
+    wait->work(wait->state, NULL);
     fvm_port_sync_lock(wait->lock);
     wait->done = 1;
     fvm_port_sync_unlock(wait->lock);
@@ -102,7 +102,7 @@ static int completed(WireWait *wait)
 
 
 /* EN/RU: See wire_wait.h. / См. wire_wait.h. */
-StyxRpcOutcome fvm_styxrpc_wire_call(FVM_Context *context, StyxRpcServer *reverse, FVM_StyxWireCall *call)
+int fvm_styxrpc_wire_wait(FVM_Context *context, StyxRpcServer *reverse, FVM_StyxWireWork work, void *state)
 {
     WireWait wait = {0};
     FVM_PortThread *thread = NULL;
@@ -110,9 +110,11 @@ StyxRpcOutcome fvm_styxrpc_wire_call(FVM_Context *context, StyxRpcServer *revers
     {
         FVM_Worker *worker = NULL;
         fvm_worker_current(context, &worker);
-        return exchange(call, worker);
+        work(state, worker);
+        return 1;
     }
-    wait.call = call;
+    wait.work = work;
+    wait.state = state;
     if (styxrpc_server_owner_step_for(reverse, 0))
     {
         wait.lock = fvm_port_sync_create();
@@ -128,15 +130,39 @@ StyxRpcOutcome fvm_styxrpc_wire_call(FVM_Context *context, StyxRpcServer *revers
         }
         fvm_port_thread_join(thread);
     }
-    else
-    {
-        styxrpc_argument_scope_close(call->scope);
-        call->scope = NULL;
-        wait.result = STYXRPC_CALL_NOT_SENT;
-    }
     if (wait.lock)
     {
         fvm_port_sync_destroy(wait.lock);
     }
-    return wait.result;
+    return thread != NULL;
+}
+
+typedef struct WireCall
+{
+    FVM_StyxWireCall *call; /* Borrowed call frame through join. */
+    StyxRpcOutcome outcome; /* Returned by the native operation. */
+} WireCall;
+
+
+/* EN: Execute an invocation inside the shared owner wait.
+ * RU: Выполнить вызов в общем ожидании владельца. */
+static void invoke_wire(void *state, FVM_Worker *worker)
+{
+    WireCall *pending = state;
+    pending->outcome = exchange(pending->call, worker);
+}
+
+
+/* EN/RU: See wire_wait.h. / См. wire_wait.h. */
+StyxRpcOutcome fvm_styxrpc_wire_call(FVM_Context *context, StyxRpcServer *reverse, FVM_StyxWireCall *call)
+{
+    WireCall pending;
+    pending.call = call;
+    pending.outcome = STYXRPC_CALL_NOT_SENT;
+    if (!fvm_styxrpc_wire_wait(context, reverse, invoke_wire, &pending))
+    {
+        styxrpc_argument_scope_close(call->scope);
+        call->scope = NULL;
+    }
+    return pending.outcome;
 }

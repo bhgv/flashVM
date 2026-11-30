@@ -18,7 +18,7 @@ static int mutable_parent(StyxRpcServer *server, uint64_t id)
     }
     for (size_t depth = 0; id && depth < STYXRPC_VFS_PATH_MAX; ++depth)
     {
-        if (STYXRPC_EXCHANGE_QID(id) || native_program(id) ||
+        if (STYXRPC_EXCHANGE_QID(id) || styxrpc_slot_program_id(id) ||
             styxrpc_vfs_service_name(node.entry.name, strlen(node.entry.name)))
         {
             return 0;
@@ -74,7 +74,7 @@ static char *create_node(Qid *qid, char *name, int permissions, int mode)
     {
         fid->file = (StyxRpcFile){.ops = &server->tree->files, .cookie = cookie, .access = STYXRPC_WRITE};
     }
-    if (!id || STYXRPC_EXCHANGE_QID(id) || native_program(id) ||
+    if (!id || STYXRPC_EXCHANGE_QID(id) || styxrpc_slot_program_id(id) ||
         styxsetauxowned(&server->wire, fid, release_fid) < 0)
     {
         release_fid(fid);
@@ -95,7 +95,7 @@ static char *remove_node(Qid qid)
     StyxRpcServer *server = active;
     StyxRpcNode node;
     if (!server->mutations || !server->mutations->remove || server->control_only || server->program_only ||
-        !qid.path || STYXRPC_EXCHANGE_QID(qid.path) || native_program(qid.path) ||
+        !qid.path || STYXRPC_EXCHANGE_QID(qid.path) || styxrpc_slot_program_id(qid.path) ||
         !lookup(server, qid.path, &node) || styxrpc_vfs_service_name(node.entry.name, strlen(node.entry.name)) ||
         !mutable_parent(server, node.parent))
     {

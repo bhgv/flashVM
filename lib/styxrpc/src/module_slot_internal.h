@@ -11,6 +11,16 @@
 #define STYXRPC_SLOT_PROGRAM_ID (UINT64_C(1) << 30) /* Low-word bit outside control, image and callback IDs. */
 #define STYXRPC_SLOT_PROGRAM_ROOT (STYXRPC_SLOT_PROGRAM_ID | UINT64_C(1)) /* Mapped .prog directory. */
 
+/* EN: The reserved low-word range keeps delegated PID generations distinct from images.
+ * RU: Резерв младшего слова отделяет поколения выданных PID от образов. */
+static inline int styxrpc_slot_program_id(uint64_t id)
+{
+    uint32_t local = (uint32_t)id;
+    return local > STYXRPC_SLOT_PROGRAM_ID &&
+        local - STYXRPC_SLOT_PROGRAM_ID < STYXRPC_TREE_CHILDREN;
+}
+
+
 typedef struct SlotFile SlotFile; /* Owner's tracking of a nested open fid. */
 typedef struct SlotClaim SlotClaim; /* One private named-channel reservation. */
 

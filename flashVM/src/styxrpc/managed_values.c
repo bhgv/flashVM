@@ -3,6 +3,7 @@
  * RU: Перевод управляемых записей по значению без указателей на транспорт в FlashVM.
  */
 #include "managed_values.h"
+#include "channel_private.h"
 #include "channel_carrier.h"
 #include "styxrpc/named_cell.h"
 #include "flashvm/execution.h"
@@ -179,8 +180,9 @@ static int encode_compound(FVM_Context *context, FVM_GCRootScope *roots, FVM_Sty
         {
             char index[FVM_STYXRPC_INDEX_BYTES];
             sprintf(index, "%u", i);
-            if (fvm_object_has_own(context, value->object, index, &present) != FVM_OK ||
-                !present || fvm_object_get(context, value->object, index, &element) != FVM_OK ||
+            if ((!fvm_styxrpc_channel_array(context, value->object) &&
+                    (fvm_object_has_own(context, value->object, index, &present) != FVM_OK || !present)) ||
+                fvm_object_get(context, value->object, index, &element) != FVM_OK ||
                 fvm_gc_roots_add(roots, &element) != FVM_OK)
             {
                 break;

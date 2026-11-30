@@ -20,6 +20,7 @@ StyxRpcStatus styxrpc_channel_field_until(const StyxRpcFieldTarget *target,
 | `target` | Borrowed address. Set `reference` to the live ADT node in a validated channel element and `ordinal` to the zero-based flattened field number. Set `lease` and `route_index` for a module channel or `reverse` and `pid` for a reverse channel. An explicit grant in the node carries its own token or PID. |
 | `target->view` | Set to 1 for a read that captures the selected array. The reply contains a view record or nil. Otherwise use 0. |
 | `target->array`, `target->index` | For an element operation, borrow the view record from this service, select the zero-based index and use `ordinal` for the element's field. Use ordinal 0 for a scalar element. Leave `array` null for an ADT field. |
+| `target->expected`, `target->expected_size` | Optional complete scalar record for a conditional replacement. A confirmed mismatch returns `STYXRPC_OK` and `selected == 0`. Use null and zero for an unconditional operation. |
 | `replacement`, `size` | Null and zero to read. Supply one complete typed S-record to write. Scalars and strings use their value records. Managed fields such as arrays and references use a singleton graph record. |
 | `reply`, `capacity` | Caller-owned response storage in bytes, up to `STYXRPC_MANAGED_LIMIT`. Keep it alive while using the returned view. |
 | `result` | On success, a read sets `value` and `size` to the full field record in `reply`. A write has an empty value. Errors preserve the caller's result. |
