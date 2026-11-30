@@ -10,6 +10,7 @@
 #include "runt.h"
 #include "close_worker.h"
 #include "returned_proxy.h"
+#include "live_ref_proxy.h"
 #include "result_channels.h"
 #include "program_view.h"
 #include "channel_value.h"
@@ -31,9 +32,10 @@ typedef struct ReturnedGrant
     void *publication; /* Owned exact reverse publication, if active. */
     DVM_Cancel *cancel; /* Owned channel pump cancellation. */
     DVM_ReturnedLease *source; /* Borrowed lease held by the rooted source proxy. */
-    Channel *original; /* Borrowed while root keeps the channel live. */
-    DVM_OwnerTransfer root; /* Owned original channel for returning same key. */
-    DVM_ChannelSchema schema; /* Immutable key and element type. */
+    void *original; /* Borrowed while the root keeps the original live. */
+    DVM_OwnerTransfer root; /* Owned original for returning the same key. */
+    DVM_ChannelSchema schema; /* Channel key and element shape, or zero key and ref shape. */
+    unsigned char field_key[STYX_CHANNEL_FIELD_KEY_SIZE]; /* Opaque ADT key for a field grant. */
     DVM_GrantIdentity identity; /* Exact PID or module token. */
     DVM_Provider *control; /* Owned derived module publication, if present. */
 } ReturnedGrant;
@@ -56,6 +58,8 @@ struct DVM_ReturnedLease
     DVM_Cancel *cancel; /* Scope identity and optional cancellation source. */
     unsigned char token[STYX_CHANNEL_EXPORT_TOKEN_SIZE]; /* Set by the first matched result leaf. */
     int token_set; /* Decoder-only flag before publishing the proxies. */
+    int live_fields; /* The peer supports field grants. */
+    int borrowed; /* Committed module field pumps belong to the call's original fid. */
 };
 
 
@@ -143,7 +147,7 @@ DVM_ReturnedLease *dvm_returned_lease_import(DVM_Provider *endpoint, DVM_Provide
         dvm_returned_lease_release(lease);
         return NULL;
     }
-    if (!identity->pid)
+    if (identity && !identity->pid)
     {
         memcpy(lease->token, identity->token, sizeof(lease->token));
         lease->token_set = 1;
@@ -156,6 +160,29 @@ DVM_ReturnedLease *dvm_returned_lease_import(DVM_Provider *endpoint, DVM_Provide
 int dvm_returned_lease_take(DVM_ReturnedLease *lease, DVM_VfsHandle *fid)
 {
     return lease && dvm_vfs_move(&lease->fid, fid);
+}
+
+/* EN/RU: See returned_proxy.h. / См. returned_proxy.h. */
+void dvm_returned_lease_allow_live(DVM_ReturnedLease *lease, int borrowed)
+{
+    lease->live_fields = 1;
+    lease->borrowed = borrowed;
+}
+
+int dvm_returned_lease_live(const DVM_ReturnedLease *lease)
+{
+    return lease && lease->live_fields;
+}
+
+/* EN/RU: See returned_proxy.h. / См. returned_proxy.h. */
+DVM_Provider *dvm_returned_lease_endpoint(const DVM_ReturnedLease *lease)
+{
+    return lease ? lease->endpoint : NULL;
+}
+
+DVM_Cancel *dvm_returned_lease_scope(const DVM_ReturnedLease *lease)
+{
+    return lease ? lease->cancel : NULL;
 }
 
 

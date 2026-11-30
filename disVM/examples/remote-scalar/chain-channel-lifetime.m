@@ -2,6 +2,14 @@
 # EN: Remote mixed selections and channels whose origin owns them across calls.
 # RU: Удалённый смешанный выбор и каналы, которыми источник владеет между вызовами.
 Chainchannellifetime: module {
+    Counter: adt {
+        number: int;
+    };
+    Box: adt {
+        number: int;
+        child: ref Counter;
+        values: array of int;
+    };
     mixed: fn(mode: int, remote, entered: chan of int): (int, int);
     buffered: fn(value: int): (chan of int, chan of int);
     relay: fn(port: chan of int, value: int): (int, chan of int);
@@ -11,4 +19,5 @@ Chainchannellifetime: module {
     grantworker: fn(): (chan of (chan of int, chan of int), chan of int);
     waitvalue: fn(port, entered: chan of int): int;
     worker: fn(start: int): (chan of int, chan of int);
+    openbox: fn(start: int): chan of ref Box;
 };

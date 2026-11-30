@@ -377,7 +377,7 @@ int dvm_call_channel_progress(DVM_ChannelBus *bus, DVM_CallChannels *channels, i
         after = operation.sequence;
         if (operation.live_field)
         {
-            dvm_live_fields_progress(channels->live_fields, bus, &operation);
+            dvm_live_fields_progress(channels, bus, &operation);
         }
         else
         {

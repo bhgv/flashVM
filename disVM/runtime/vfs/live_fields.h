@@ -10,7 +10,7 @@
 
 #define DVM_LIVE_FIELD_RECORD_CAPACITY (STYX_LIVE_STRING_FRAME + 2U * STYX_SCALAR_RECORD_CAPACITY) /* One field and its envelope. */
 
-struct DVM_StyxValueFrame; /* Rooted staging used for a counted string field. */
+struct DVM_StyxValueFrame; /* Rooted staging for one managed field. */
 
 typedef enum DVM_LiveFieldResult
 {
@@ -24,11 +24,12 @@ typedef struct DVM_LiveFieldLayout
 {
     StyxScalarLayout frame; /* Flattened NC64 lanes in source order. */
     char kind[STYX_CALL_VALUES]; /* Exact field kind at each ordinal. */
+    char shape[STYX_CALL_VALUES][STYX_SHAPE_MAX + 1]; /* One checked frame shape per managed field. */
 } DVM_LiveFieldLayout;
 
 
-/* EN: Check one finite ADT schema with scalar and string fields. Borrow shape, fill layout on success.
- * RU: Проверить схему ADT со скалярными и строковыми полями. Заполнить раскладку при успехе. */
+/* EN: Check one finite ADT schema and compute its scalar and managed field layouts.
+ * RU: Проверить конечную схему ADT и вычислить раскладку её скалярных и управляемых полей. */
 int dvm_live_field_layout(const char *shape, DVM_LiveFieldLayout *layout);
 
 
@@ -65,7 +66,7 @@ void *dvm_live_fields_original(const DVM_LiveFields *fields, const char *shape,
 
 /* EN: Serve a pending field request on the active caller using guarded memory access.
  * RU: Обслужить запрос поля у активного владельца под защитой доступа к памяти. */
-void dvm_live_fields_progress(DVM_LiveFields *fields, DVM_ChannelBus *bus, const DVM_ChannelOperation *operation);
+void dvm_live_fields_progress(DVM_CallChannels *channels, DVM_ChannelBus *bus, const DVM_ChannelOperation *operation);
 
 
 /* EN: Convert one scalar lane between NC64 storage and a single S-record.
@@ -78,7 +79,7 @@ int dvm_live_field_decode(char kind, const void *bytes, size_t size, void *slot)
  * caller clears any staged value, or moves its owners into the destination.
  * RU: Снять снимок, декодировать или записать одну строку с корнем и ограничением длины.
  * Вызывающий освобождает временное значение либо переносит его в место назначения. */
-int dvm_live_string_snapshot(const void *slot, struct DVM_StyxValueFrame *frame);
+int dvm_live_managed_snapshot(const char *shape, const void *slot, struct DVM_StyxValueFrame *frame);
 int dvm_live_string_decode(const void *bytes, size_t size, struct DVM_StyxValueFrame *frame);
 int dvm_live_string_encode(const struct DVM_StyxValueFrame *frame, void *bytes, size_t capacity, size_t *used);
 

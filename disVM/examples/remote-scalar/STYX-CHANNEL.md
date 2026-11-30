@@ -56,7 +56,7 @@ python3 disVM/examples/remote-scalar/run_channel_lifetime.py mixed \
 | `mixed` | Blocking local and remote branches, two mixed selections rendezvousing on one UniBus, and cancellation. |
 | `result` | Returning a new provider channel through `load`, using it after releasing the module, selecting across independent leases, forwarding message channels in both directions, and rendezvous through a regranted channel. |
 | `recursive` | New grants through a channel that was itself granted in a message. It alternates directions, checks aliases and recycles the routes. |
-| `bridge` | Three DisVMs, two TCP sessions. B forwards A’s channel to C, returns C’s channels, and propagates cancellation. |
+| `bridge` | Three DisVMs, two TCP sessions. B forwards A’s channel to C, returns C’s channels, relays a compound reference from C to A, and propagates cancellation. |
 
 Select `--unix` to run the same scenario over a Unix socket pair.
 
@@ -71,21 +71,24 @@ one back through its issuing bus gives the owner its original reference.
 | Owner | Lifetime |
 | --- | --- |
 | Caller sending through its channel argument | Active call scope. The reply can give the caller its original object. |
-| Provider sending through a channel it returned | The reference retains the module lease, including after the recipient drops all of its channel handles. |
+| Provider sending through a borrowed or returned channel | The reference retains the function fid. It remains usable after the call returns and the recipient drops the channels. |
+| Caller sending through a returned channel | The reverse grant stays on the enclosing result lease. An echo gives the caller its original reference. |
+| A reference forwarded through a different UniBus | The grant keeps the upstream reference alive for the lifetime allowed by its issuing route. Field operations reach the original owner. |
 
-Live fields support `byte`, `int`, `big`, `real` and `string` in checked
-plain ADTs with up to eight flattened fields. String values are nil or up
-to 1024 UTF-8 bytes. Numeric compound instructions that read and change the
+Checked ADTs support up to eight flattened fields. Nested `ref ADT` fields
+can also be live. Reading an array or list field yields a typed snapshot
+whose elements follow the same rules for references. Assigning the field
+replaces its value at the owner. String values are nil or up to 1024 UTF-8
+bytes. Numeric compound instructions that read and change the
 same field compare and update the previous value at the owner under one
 guard. A confirmed conflict can replay that instruction. An uncertain
 write returns an error. String fields support assignment, comparison and
 length. Taking a native address of a live field or copying the whole live
 object in one instruction raises a runtime error.
 
-Other graph positions use the value codec. This includes newly allocated
-provider objects sent into a borrowed caller channel, and layouts with
-managed containers or nested reference fields at the outer ADT level. An
-eligible nested reference in a snapshot can have its own live key.
+Relative keys use the channel's field service. A new grant uses the
+same module token or reverse PID mechanism as channels sent in messages.
+Caches of separate grants use the existing eight-entry limit per lease.
 C queues that advertise the value profile still exchange copied graphs.
 The [S-record byte channel](../../../flashVM/doc/STYX_RPC_BYTE_CHANNEL.md)
 can carry the existing separately published live handles.

@@ -89,14 +89,14 @@ int dvm_styx_ref_read(DVM_StyxRefTable *table, const char *shape, const FVM_SRec
         *result = H;
         return 1;
     }
-    if (node->tag == STYX_MANAGED_LIVE_REF_TAG)
+    if (node->tag == STYX_MANAGED_LIVE_REF_TAG || node->tag == STYX_MANAGED_LIVE_GRANT_TAG)
     {
-        if (*shape != 'r' || node->size != STYX_CHANNEL_FIELD_ADDRESS_SIZE || node->payload[0] != table->count ||
+        if (*shape != 'r' || node->size < STYX_CHANNEL_FIELD_ADDRESS_SIZE || node->payload[0] != table->count ||
             !table->result || table->count >= table->limit)
         {
             return 0;
         }
-        void *value = dvm_live_ref_decode(table->channels, shape, node->payload + 1);
+        void *value = dvm_live_ref_decode(table->channels, shape, node);
         if (!value)
         {
             return 0;
@@ -305,16 +305,24 @@ int dvm_styx_ref_write(DVM_StyxRefTable *table, const char *shape, void *object,
     {
         return fvm_srecord_write(STYX_MANAGED_REF_TAG, &wire_index, 1, bytes, capacity, used) == FVM_S_OK;
     }
+    int proxy = !hybrid && dvm_live_ref_is_proxy(object);
     DVM_LiveFieldLayout live_layout;
-    if (!hybrid && (dvm_live_ref_is_proxy(object) ||
-        (table->channels && table->channels->live_fields && dvm_live_field_layout(shape, &live_layout))))
+    if (!hybrid && (proxy || (table->channels && dvm_live_field_layout(shape, &live_layout))))
     {
-        if (!table->result || index >= table->limit || !pin_ref_object(object))
+        if (!table->result || index >= table->limit)
         {
             return 0;
         }
-        table->objects[table->count++] = object;
-        return dvm_live_ref_encode(table->channels, shape, object, wire_index, bytes, capacity, used);
+        int encoded = dvm_live_ref_encode(table->channels, shape, object, wire_index, bytes, capacity, used);
+        if (encoded || proxy)
+        {
+            if (encoded < 1 || !pin_ref_object(object))
+            {
+                return 0;
+            }
+            table->objects[table->count++] = object;
+            return 1;
+        }
     }
     if (hybrid)
     {

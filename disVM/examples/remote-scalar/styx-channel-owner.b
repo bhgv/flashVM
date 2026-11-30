@@ -57,13 +57,19 @@ typed_worker(input, output: chan of Payload, wide: chan of big, result: chan of 
 
 # EN: Report the change made at the remote reference, then update the original again.
 # RU: Подтвердить изменение по удалённой ссылке и снова изменить исходный объект.
-check_lease(item: ref Liveitem, report: chan of int)
+check_lease(item: ref Liveitem, data: chan of ref Liveitem, report: chan of int)
 {
     if (<-report != 1 || item.number != 71 || item.wide != big 9007199254740994 ||
-        item.fraction != 2.5 || item.small != byte 239 || item.text != "Юнибас ✓") {
+        item.fraction != 2.5 || item.small != byte 239 || item.text != "Юнибас ✓" ||
+        item.child == nil || item.child.number != 53 || len item.values != 2 ||
+        item.values[1] != 17 || len item.queue != 1 || hd item.queue != 19) {
         report <-= 0;
         return;
     }
+    other := <-data;
+    other.number += 9;
+    data <-= other;
+    item.child.number += 2;
     item.number = 81;
     item.text = nil;
     report <-= 1;
@@ -74,12 +80,29 @@ check_lease(item: ref Liveitem, report: chan of int)
 # RU: Вернуть буферизованный объект и отдельный канал подтверждения.
 livechannel(ignored: int): (chan of ref Liveitem, chan of int)
 {
-    object := ref Liveitem(61 + ignored, big 9007199254740993, 1.25, byte 238, "owner");
+    object := ref Liveitem(61 + ignored, big 9007199254740993, 1.25, byte 238, "owner",
+        array[] of {3, 5, 7}, ref Item(41), 23 :: 29 :: nil);
     data := chan[1] of ref Liveitem;
     report := chan of int;
     data <-= object;
-    spawn check_lease(object, report);
+    spawn check_lease(object, data, report);
     return (data, report);
+}
+
+
+# EN: Send a new provider object twice through a channel owned by the caller.
+# RU: Дважды отправить новый объект провайдера по каналу клиента.
+shareref(input, output: chan of ref Item): int
+{
+    item := ref Item(11);
+    output <-= item;
+    output <-= item;
+    incoming := <-input;
+    if (incoming != item || item.number != 47) {
+        return 0;
+    }
+    item.number = 49;
+    return 1;
 }
 
 

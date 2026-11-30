@@ -60,12 +60,15 @@ static int acyclic_grant(const DVM_ReturnedLease *source, const DVM_ReturnedLeas
 
 /* EN: Stop a private pump, revoke its published tree and retire its object pin.
  * RU: Остановить частную службу, отозвать её дерево и снять ссылку на объект. */
-static void retire_grant(ReturnedGrant *grant)
+static void retire_grant(ReturnedGrant *grant, int keep_pump)
 {
-    dvm_cancel_request(grant->cancel);
+    if (!keep_pump)
+    {
+        dvm_cancel_request(grant->cancel);
 #ifdef DVM_TERMINAL_LAUNCH
-    styxchannel_export_revoke(grant->control);
+        styxchannel_export_revoke(grant->control);
 #endif
+    }
     dvm_provider_release(grant->control);
     if (grant->publication)
     {
@@ -93,7 +96,7 @@ static void retire_grants(DVM_ReturnedLease *lease)
     unlock_grant_graph();
     for (size_t i = 0; i < count; i++)
     {
-        retire_grant(&lease->grants[i]);
+        retire_grant(&lease->grants[i], lease->borrowed && !lease->grants[i].schema.key);
     }
 }
 
@@ -163,24 +166,40 @@ static int publish_module(DVM_ReturnedLease *lease, ReturnedGrant *grant,
  * RU: Укоренить исходный канал и опубликовать свою службу в нужном направлении.
  * Текущий поток заимствует канал. При отказе снять частичную публикацию. */
 static int start_grant(DVM_ReturnedLease *lease, ReturnedGrant *grant,
-    Channel *channel, const char *type)
+    void *object, const char *type, int field)
 {
-    grant->original = channel;
-    grant->source = dvm_call_channel_is_proxy(channel) ? dvm_returned_proxy_lease(channel) : NULL;
+    grant->original = object;
     DVM_CallChannels channels = {0};
     unsigned char record[32];
     size_t used;
-    int valid = dvm_call_channel_encode(&channels, type, channel, record, sizeof(record), &used) &&
-        channels.count == 1 && dvm_managed_owner_capture(channel, &grant->root);
+    int valid = dvm_managed_owner_capture(object, &grant->root);
+    if (field)
+    {
+        grant->source = dvm_live_ref_lease(object);
+        const char *end = styxshape_end(type);
+        valid = valid && end && end - type <= STYX_SHAPE_MAX;
+        if (valid)
+        {
+            memcpy(grant->schema.shape, type, (size_t)(end - type));
+        }
+    }
+    else
+    {
+        grant->source = dvm_call_channel_is_proxy(object) ? dvm_returned_proxy_lease(object) : NULL;
+        valid = valid && dvm_call_channel_encode(&channels, type, object, record, sizeof(record), &used) &&
+            channels.count == 1;
+        grant->schema = channels.schemas[0];
+    }
     DVM_ChannelBus *bus = NULL;
-    DVM_Provider *provider = valid ? dvm_channel_bus_create(channels.schemas, 1, &bus) : NULL;
+    DVM_Provider *provider = valid ? dvm_channel_bus_create(channels.schemas, channels.count, &bus) : NULL;
     DVM_ChannelTransport transport = {0};
-    grant->schema = channels.schemas[0];
     if (provider)
     {
         dvm_channel_bus_allow_grants(bus);
-        valid = lease->publication ? publish_module(lease, grant, provider, &transport) :
-            publish_reverse(lease, grant, provider, &transport);
+        valid = !lease->live_fields || dvm_live_fields_enable(&channels, bus);
+        valid = valid && (!field || dvm_live_fields_export(channels.live_fields, object, type, grant->field_key));
+        valid = valid && (lease->publication ? publish_module(lease, grant, provider, &transport) :
+            publish_reverse(lease, grant, provider, &transport));
         valid = valid && dvm_result_channels_start(&channels, bus, provider, grant->cancel, &transport);
     }
     else
@@ -195,10 +214,10 @@ static int start_grant(DVM_ReturnedLease *lease, ReturnedGrant *grant,
 
 /* EN: Find a reused original or a free entry in the lease's locked grant table.
  * RU: Найти повторный оригинал или свободную запись в закрытой таблице аренды. */
-static size_t grant_slot(const DVM_ReturnedLease *lease, const Channel *channel)
+static size_t grant_slot(const DVM_ReturnedLease *lease, const void *object)
 {
     size_t slot = 0;
-    while (slot < lease->grant_count && lease->grants[slot].original != channel)
+    while (slot < lease->grant_count && lease->grants[slot].original != object)
     {
         slot++;
     }
@@ -206,23 +225,19 @@ static size_t grant_slot(const DVM_ReturnedLease *lease, const Channel *channel)
 }
 
 
-/* EN/RU: See returned_proxy.h. / См. returned_proxy.h. */
-int dvm_returned_lease_grant(DVM_ReturnedLease *lease, Channel *channel,
-    const char *type, DVM_GrantIdentity *identity, uint32_t *key)
+/* [GC:] EN: Prepare a grant and publish it only if its native dependency is acyclic.
+ * RU: Подготовить выдачу и опубликовать её, лишь если нативная зависимость ациклична. */
+static int lease_grant(DVM_ReturnedLease *lease, void *object, const char *type,
+    const char *shape, int field, ReturnedGrant *out)
 {
-    char shape[STYX_SHAPE_MAX + 1];
-    if ((!lease->token_set && !lease->publication) || !dvm_channel_value_shape(type, shape))
-    {
-        return 0;
-    }
     ReturnedGrant prepared = {0};
     fvm_port_sync_lock(lease->lock);
-    size_t slot = grant_slot(lease, channel);
+    size_t slot = grant_slot(lease, object);
     int needs_grant = slot == lease->grant_count && slot < DVM_CHANNEL_BUS_SLOTS;
     fvm_port_sync_unlock(lease->lock);
-    int started = needs_grant && start_grant(lease, &prepared, channel, type);
+    int started = needs_grant && start_grant(lease, &prepared, object, type, field);
     fvm_port_sync_lock(lease->lock);
-    slot = grant_slot(lease, channel);
+    slot = grant_slot(lease, object);
     if (started && slot == lease->grant_count && slot < DVM_CHANNEL_BUS_SLOTS)
     {
         unsigned budget = 128;
@@ -234,16 +249,84 @@ int dvm_returned_lease_grant(DVM_ReturnedLease *lease, Channel *channel,
         }
         unlock_grant_graph();
     }
-    int valid = slot < lease->grant_count && !strcmp(lease->grants[slot].schema.shape, shape);
+    int valid = slot < lease->grant_count && ((lease->grants[slot].schema.key == 0) == field) &&
+        !strcmp(lease->grants[slot].schema.shape, shape);
     if (valid)
     {
-        const ReturnedGrant *grant = &lease->grants[slot];
-        *identity = grant->identity;
-        *key = grant->schema.key | (grant->schema.unbuffered ? UINT32_C(0x80000000) : 0);
+        *out = lease->grants[slot];
     }
     fvm_port_sync_unlock(lease->lock);
-    retire_grant(&prepared);
+    retire_grant(&prepared, 0);
     return valid;
+}
+
+
+/* EN/RU: See returned_proxy.h. / См. returned_proxy.h. */
+int dvm_returned_lease_grant(DVM_ReturnedLease *lease, Channel *channel,
+    const char *type, DVM_GrantIdentity *identity, uint32_t *key)
+{
+    char shape[STYX_SHAPE_MAX + 1];
+    ReturnedGrant grant;
+    if ((!lease->token_set && !lease->publication) || !dvm_channel_value_shape(type, shape) ||
+        !lease_grant(lease, channel, type, shape, 0, &grant))
+    {
+        return 0;
+    }
+    *identity = grant.identity;
+    *key = grant.schema.key | (grant.schema.unbuffered ? UINT32_C(0x80000000) : 0);
+    return 1;
+}
+
+
+/* EN/RU: See returned_proxy.h. / См. returned_proxy.h. */
+int dvm_returned_lease_grant_ref(DVM_ReturnedLease *lease, void *object, const char *type,
+    DVM_GrantIdentity *identity, unsigned char key[STYX_CHANNEL_FIELD_KEY_SIZE])
+{
+    const char *end = styxshape_end(type);
+    if (!dvm_returned_lease_live(lease) || !end || end - type > STYX_SHAPE_MAX)
+    {
+        return 0;
+    }
+    char shape[STYX_SHAPE_MAX + 1] = {0};
+    memcpy(shape, type, (size_t)(end - type));
+    ReturnedGrant grant;
+    if (!lease_grant(lease, object, type, shape, 1, &grant))
+    {
+        return 0;
+    }
+    *identity = grant.identity;
+    memcpy(key, grant.field_key, sizeof(grant.field_key));
+    return 1;
+}
+
+
+/* EN/RU: See returned_proxy.h. / См. returned_proxy.h. */
+void *dvm_returned_lease_original_ref(DVM_ReturnedLease *lease, const char *type,
+    const DVM_GrantIdentity *identity, const unsigned char key[STYX_CHANNEL_FIELD_KEY_SIZE])
+{
+    const char *end = styxshape_end(type);
+    if (!lease || !end)
+    {
+        return NULL;
+    }
+    void *object = NULL;
+    fvm_port_sync_lock(lease->lock);
+    for (size_t i = 0; i < lease->grant_count; i++)
+    {
+        const ReturnedGrant *grant = &lease->grants[i];
+        if (!grant->schema.key && dvm_grant_identity_equal(&grant->identity, identity) &&
+            !memcmp(grant->field_key, key, sizeof(grant->field_key)) &&
+            strlen(grant->schema.shape) == (size_t)(end - type) &&
+            !memcmp(grant->schema.shape, type, (size_t)(end - type)) &&
+            dvm_refcount_retain_u(&D2H(grant->original)->ref) == DVM_REFCOUNT_LIVE)
+        {
+            object = grant->original;
+            Setmark(D2H(object));
+            break;
+        }
+    }
+    fvm_port_sync_unlock(lease->lock);
+    return object;
 }
 
 

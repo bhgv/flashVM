@@ -6,6 +6,34 @@ include "sys.m";
 include "chain-channel-lifetime.m";
 
 
+# EN: Acknowledge writes only after seeing them directly on the original graph.
+# RU: Подтвердить запись только после чтения изменений в исходном графе.
+watch_box(box: ref Box)
+{
+    sys := load Sys Sys->PATH;
+    for (i := 0; i < 140; i++) {
+        if (box.number == 73 && box.child.number == 76 && box.values[0] == 29) {
+            box.child.number += 1;
+            box.number = -11;
+            return;
+        }
+        sys->sleep(10);
+    }
+}
+
+
+# EN: Publish a live composite with its own child and typed array.
+# RU: Выдать составной объект с вложенной ссылкой и типизированным массивом.
+openbox(start: int): chan of ref Box
+{
+    output := chan[1] of ref Box;
+    box := ref Box(start, ref Counter(6), array[] of {5, 7});
+    output <-= box;
+    spawn watch_box(box);
+    return output;
+}
+
+
 # EN: Use one isolated local channel and the supplied remote channel in a blocking ALT.
 # Return the winning branch and value. entered may be nil for calls without synchronization.
 # Modes 0–6 exercise local readiness, delays, cancellation, races and pairing on either VM.

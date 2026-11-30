@@ -8,7 +8,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version: **0.1864**. [Русская версия](README.ru.md).
+Development version: **0.1865**. [Русская версия](README.ru.md).
 
 [Unified UniBus S-record specification](flashVM/doc/UNIBUS_SRECORD.md).
 

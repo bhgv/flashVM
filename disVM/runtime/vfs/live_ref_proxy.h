@@ -14,8 +14,7 @@ typedef struct DVM_LiveRef DVM_LiveRef; /* Native binding pinned during one inst
  * Return a managed owner, or NULL without publishing an invalid reference.
  * RU: Декодировать живой ключ либо вернуть исходный объект у владельца.
  * Результат удерживается вызывающим. При отказе вернуть NULL. */
-void *dvm_live_ref_decode(DVM_CallChannels *channels, const char *shape,
-    const unsigned char key[STYX_CHANNEL_FIELD_KEY_SIZE]);
+void *dvm_live_ref_decode(DVM_CallChannels *channels, const char *shape, const FVM_SRecord *record);
 
 
 /* EN: Test a valid retained Dis object for the native live-shell descriptor.
@@ -23,8 +22,10 @@ void *dvm_live_ref_decode(DVM_CallChannels *channels, const char *shape,
 int dvm_live_ref_is_proxy(const void *object);
 
 
-/* [GC:] EN: Encode a rooted scalar ADT or forward a proxy to its exact issuer.
- * RU: Кодировать удерживаемый скалярный ADT либо вернуть оболочку её владельцу. */
+/* [GC:] EN: Encode a live object or grant. Return one for a record, zero for a
+ * value-only route, or minus one on failure.
+ * RU: Кодировать живой объект или выдачу. Вернуть 1 для записи, 0 для передачи
+ * по значению либо -1 при ошибке. */
 int dvm_live_ref_encode(DVM_CallChannels *channels, const char *shape, void *object,
     unsigned char index, void *bytes, size_t capacity, size_t *size);
 
@@ -52,6 +53,10 @@ void dvm_live_ref_release(DVM_LiveRef *reference);
  * RU: Получить заимствованную раскладку, пока удерживается привязка. */
 const DVM_LiveFieldLayout *dvm_live_ref_layout(const DVM_LiveRef *reference);
 
+/* EN: Borrow the source lease for cycle checks while the shell is rooted.
+ * RU: Заимствовать исходную аренду для проверки циклов, пока оболочка под корнем. */
+DVM_ReturnedLease *dvm_live_ref_lease(const void *object);
+
 
 /* EN: Read or write one field using private typed storage. A borrowed expected value
  * requests an atomic comparison at the owner. Cancellation and uncertainty fail without replay.
@@ -61,7 +66,7 @@ DVM_LiveFieldResult dvm_live_ref_access(DVM_LiveRef *reference, unsigned slot, i
     void *scalar, const void *expected);
 
 
-/* [GC:] EN: Move a bounded counted string between rooted staging and the exact owner.
- * RU: Перенести ограниченную строку между временным корнем и точным владельцем. */
-int dvm_live_ref_string(DVM_LiveRef *reference, unsigned slot, int write, struct DVM_StyxValueFrame *frame);
+/* [GC:] EN: Move a managed field between rooted staging and the exact owner.
+ * RU: Перенести управляемое поле между временным корнем и точным владельцем. */
+int dvm_live_ref_managed(DVM_LiveRef *reference, unsigned slot, int write, struct DVM_StyxValueFrame *frame);
 #endif

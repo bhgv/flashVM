@@ -101,14 +101,28 @@ int dvm_live_fields_exchange(DVM_Provider *peer, DVM_Cancel *scope, const unsign
     const void *request, size_t size,
     void *reply, size_t capacity, size_t *received)
 {
-    DVM_VfsWait *wait;
-    int native = dvm_vfs_path_enter_cancel(&wait, scope);
-    if (native < 0)
+    DVM_Cancel *current = dvm_cancel_current();
+    DVM_Cancel *combined = NULL;
+    DVM_CancelTap *route_tap = NULL, *caller_tap = NULL;
+    if (current && current != scope)
     {
-        return 0;
+        combined = dvm_cancel_create();
+        route_tap = combined ? dvm_cancel_forward(scope, combined) : NULL;
+        caller_tap = route_tap ? dvm_cancel_forward(current, combined) : NULL;
     }
-    int valid = exchange(peer, token, request, size, reply, capacity, received);
-    int cancelled = dvm_vfs_wait_end(wait);
-    dvm_runtime_gc_native_enter(native);
-    return valid && !cancelled;
+    DVM_VfsWait *wait;
+    int native = current && current != scope && !caller_tap ? -1 :
+        dvm_vfs_path_enter_cancel(&wait, combined ? combined : scope);
+    int valid = 0;
+    if (native >= 0)
+    {
+        valid = exchange(peer, token, request, size, reply, capacity, received);
+        int cancelled = dvm_vfs_wait_end(wait);
+        dvm_runtime_gc_native_enter(native);
+        valid = valid && !cancelled;
+    }
+    dvm_cancel_unsubscribe(caller_tap);
+    dvm_cancel_unsubscribe(route_tap);
+    dvm_cancel_release(combined);
+    return valid;
 }

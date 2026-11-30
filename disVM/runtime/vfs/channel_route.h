@@ -21,6 +21,10 @@ struct Channel *dvm_channel_route_proxy(DVM_ChannelRoute *route, const DVM_Chann
  * RU: Заимствовать маршрут потока для точной области отмены сообщения. */
 DVM_ChannelRoute *dvm_channel_route_for_message(DVM_Cancel *scope);
 
+/* EN: Borrow the negotiated field grant publisher of the active route.
+ * RU: Заимствовать согласованного публикатора полей действующего маршрута. */
+DVM_ReturnedLease *dvm_channel_route_live_exports(DVM_Cancel *scope);
+
 /* EN: Resolve a token in this resident's active or inherited routes. Outputs are borrowed.
  * RU: Найти токен в текущем или унаследованном маршруте. Результаты заимствованы. */
 const DVM_ChannelSchema *dvm_channel_route_lookup(uint32_t token, DVM_Provider **provider, DVM_Cancel **cancel);

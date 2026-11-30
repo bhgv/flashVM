@@ -22,6 +22,7 @@ typedef struct DVM_CallChannels
     struct Channel *objects[DVM_CHANNEL_BUS_SLOTS]; /* Owned and rooted until release. */
     DVM_ChannelSchema schemas[DVM_CHANNEL_BUS_SLOTS]; /* Exact exported or imported element types. */
     DVM_LiveFields *live_fields; /* Owned field table on a negotiated reverse route. */
+    DVM_Cancel *live_scope; /* Borrowed stable identity of the local field service. */
     DVM_Provider *live_peer; /* Borrowed endpoint while decoding a channel element. */
     const unsigned char *live_token; /* Borrowed module lease token, NULL on the reverse PID route. */
     DVM_ChannelRoute *route; /* Owned decoding route until published to the call. */
@@ -37,6 +38,10 @@ typedef struct DVM_CallChannels
     DVM_ReturnedLease *persistent; /* Borrowed lease for nested message keys. */
     DVM_ReturnedImport *imports; /* Borrowed caller-owned persistent result staging. */
 } DVM_CallChannels;
+
+/* EN: Capture an exact reverse grant directory in cancellable native I/O.
+ * RU: Захватить каталог точной встречной выдачи в отменяемой нативной операции. */
+DVM_Provider *dvm_channel_grant_capture(DVM_Provider *root, uint32_t pid);
 
 
 /* EN: Release all channel roots on the same admitted Dis resident.

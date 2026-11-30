@@ -375,13 +375,16 @@ DVM_Provider *dvm_channel_bus_create(const DVM_ChannelSchema *schemas, size_t co
     static const DVM_ProviderOps ops = {.info = bus_info, .open = open_bus,
         .destroy = destroy_bus, .flags = DVM_PROVIDER_STABLE_BIND}; /* Virtual .unibus file. */
     *out = NULL;
-    DVM_ChannelBus *bus = count && count <= DVM_CHANNEL_BUS_SLOTS ? calloc(1, sizeof(*bus)) : NULL;
+    DVM_ChannelBus *bus = (!count || schemas) && count <= DVM_CHANNEL_BUS_SLOTS ? calloc(1, sizeof(*bus)) : NULL;
     if (!bus || !(bus->lock = fvm_port_sync_create()))
     {
         free(bus);
         return NULL;
     }
-    memcpy(bus->schemas, schemas, count * sizeof(*schemas));
+    if (count)
+    {
+        memcpy(bus->schemas, schemas, count * sizeof(*schemas));
+    }
     bus->count = count;
     DVM_Provider *provider = dvm_provider_create_native(&ops, bus, NULL, 1,
         DVM_PROVIDER_CANCEL_PATH | DVM_PROVIDER_CANCEL_CAPTURE);

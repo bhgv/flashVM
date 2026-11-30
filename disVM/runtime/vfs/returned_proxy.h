@@ -26,7 +26,7 @@ int dvm_grant_identity_equal(const DVM_GrantIdentity *left, const DVM_GrantIdent
 
 
 /* EN: Create an imported message route with a borrowed native publication anchor,
- * reverse root, or module token. Return an owned unpublished lease or NULL.
+ * reverse root, or optional module token. Return an owned unpublished lease or NULL.
  * RU: Создать входящий маршрут с заимствованным управлением публикацией,
  * встречным корнем либо токеном модуля. Вернуть свою аренду или NULL. */
 DVM_ReturnedLease *dvm_returned_lease_import(DVM_Provider *endpoint,
@@ -52,6 +52,25 @@ DVM_ReturnedLease *dvm_returned_lease_create(DVM_Provider *endpoint);
 /* EN: Transfer the original open function fid into the unpublished lease.
  * RU: Передать исходный открытый fid функции в неопубликованную аренду. */
 int dvm_returned_lease_take(DVM_ReturnedLease *lease, DVM_VfsHandle *fid);
+
+/* EN: Enable field grants on a negotiated lease. A borrowed call's published
+ * module grants remain attached to the function fid when its route ends.
+ * RU: Разрешить выдачу полей для согласованной аренды. Выдачи модуля
+ * заимствованного вызова остаются на fid функции после завершения маршрута. */
+void dvm_returned_lease_allow_live(DVM_ReturnedLease *lease, int borrowed);
+int dvm_returned_lease_live(const DVM_ReturnedLease *lease);
+
+/* EN: Borrow the stable endpoint and cancellation of a retained function lease.
+ * RU: Заимствовать точный узел и отмену удерживаемой аренды функции. */
+DVM_Provider *dvm_returned_lease_endpoint(const DVM_ReturnedLease *lease);
+DVM_Cancel *dvm_returned_lease_scope(const DVM_ReturnedLease *lease);
+
+/* [GC:] EN: Publish or resolve a field grant using a retained lease and exact key.
+ * RU: Выдать или разрешить ссылку на поля через удерживаемую аренду и точный ключ. */
+int dvm_returned_lease_grant_ref(DVM_ReturnedLease *lease, void *object, const char *shape,
+    DVM_GrantIdentity *identity, unsigned char key[STYX_CHANNEL_FIELD_KEY_SIZE]);
+void *dvm_returned_lease_original_ref(DVM_ReturnedLease *lease, const char *shape,
+    const DVM_GrantIdentity *identity, const unsigned char key[STYX_CHANNEL_FIELD_KEY_SIZE]);
 
 
 /* EN: Acquire another pin while the caller owns a live lease.

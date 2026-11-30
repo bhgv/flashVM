@@ -172,12 +172,17 @@ void dvm_managed_call_entry(void *frame, Type *expected_type, DVM_ScalarFiles *f
     uint32_t pid = process && process->pid > 0 ? (uint32_t)process->pid : 0;
     DVM_LaunchFiles *descriptors = process ? ((DVM_RuntimeProcess *)process)->launch_files : NULL;
     DVM_Namespace *group = dvm_namespace_current_group();
-    if (graph && files->channel_endpoint && strchr(files->shape.result, 'c') &&
+    if (graph && files->channel_endpoint && (strchr(files->shape.result, 'c') ||
+        (files->live_fields && channels.count)) &&
         !(imports.lease = dvm_returned_lease_create(files->channel_endpoint)))
     {
         dvm_call_channels_release(&channels);
         dvm_styx_ref_release(&refs, 0);
         error("cannot reserve returned channel lease");
+    }
+    if (imports.lease && files->live_fields)
+    {
+        dvm_returned_lease_allow_live(imports.lease, 0);
     }
     DVM_VfsWait *wait;
     int released = group ? dvm_vfs_path_enter(&wait) : -1;

@@ -96,7 +96,7 @@ static const MessageImport *message_import(const DVM_CallChannels *channels, con
 
 /* EN: Capture the exact reverse tree while the service is in cancellable native I/O.
  * RU: Захватить точное встречное дерево в отменяемой нативной операции. */
-static DVM_Provider *capture_grant(DVM_Provider *root, uint32_t pid)
+DVM_Provider *dvm_channel_grant_capture(DVM_Provider *root, uint32_t pid)
 {
     DVM_VfsWait *wait;
     int native = dvm_vfs_path_enter_cancel(&wait, dvm_cancel_current());
@@ -150,13 +150,17 @@ static Channel *import_grant(DVM_CallChannels *channels, const DVM_GrantIdentity
     DVM_ReturnedLease *lease = NULL;
     if (identity->pid)
     {
-        DVM_Provider *target = capture_grant(channels->reverse, identity->pid);
+        DVM_Provider *target = dvm_channel_grant_capture(channels->reverse, identity->pid);
         lease = dvm_returned_lease_import(target, channels->control, channels->reverse, identity);
         dvm_provider_release(target);
     }
     else
     {
         lease = dvm_returned_lease_import(channels->forward, NULL, NULL, identity);
+    }
+    if (lease && channels->live_fields)
+    {
+        dvm_returned_lease_allow_live(lease, 0);
     }
     Channel *proxy = lease ? lease_proxy(lease, schema) : NULL;
     dvm_returned_lease_release(lease);

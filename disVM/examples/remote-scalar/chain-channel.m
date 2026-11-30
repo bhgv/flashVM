@@ -11,8 +11,12 @@ Chainchannel: module {
         fraction: real;
         small: byte;
         text: string;
+        values: array of int;
+        child: ref Item;
+        queue: list of int;
     };
     livechannel: fn(ignored: int): (chan of ref Liveitem, chan of int);
+    shareref: fn(input, output: chan of ref Item): int;
     Payload: type (string, array of int, ref Item, ref Item);
     Relayed: type (string, array of chan of int, chan of int);
     exchange: fn(op: int, input: chan of int, ports: (chan of int, chan of int)): int;

@@ -17,6 +17,15 @@ def prepare(source, cells):
         if result.count(duplicate) != 1:
             raise ValueError("pinned native-cell array-index anchor changed")
         result = result.replace(duplicate, "")
+        index = "\t\top = IINDX;\n\t\tswitch(left->ty->tof->size)"
+        if result.count(index) != 1:
+            raise ValueError("pinned native-cell array source anchor changed")
+        # Keep indirect arrays rooted through use of the element address.
+        # Удерживать косвенный массив под корнем до использования адреса элемента.
+        capture = ("\t\tif(left->addable == Radr || left->addable == Rmadr){\n"
+                   "\t\t\tleft = ecom(&left->src, talloc(&tl, left->ty, nil), left);\n"
+                   "\t\t}\n")
+        result = result.replace(index, capture + index)
     return result
 
 

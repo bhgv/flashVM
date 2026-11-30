@@ -97,6 +97,7 @@ void styxscalar_pack(const StyxScalarLayout *layout, const StyxCallValues *value
 #define STYX_CHANNEL_FIELD_READ_TAG 38UL /* Key and field ordinal. */
 #define STYX_CHANNEL_FIELD_WRITE_TAG 39UL /* Key, field ordinal and one typed value. */
 #define STYX_CHANNEL_FIELD_COMPARE_WRITE_TAG 40UL /* Key, field ordinal, expected value and replacement. */
+#define STYX_MANAGED_LIVE_GRANT_TAG 41UL /* Reference index, object key and reverse PID or module token. */
 #define STYX_CHANNEL_FIELD_KEY_SIZE 16U /* Opaque key bound to one rooted ADT. */
 #define STYX_CHANNEL_FIELD_ADDRESS_SIZE (STYX_CHANNEL_FIELD_KEY_SIZE + 1U) /* Key plus ordinal. */
 
@@ -108,7 +109,7 @@ void styxscalar_pack(const StyxScalarLayout *layout, const StyxCallValues *value
 #define STYX_MANAGED_CHANNEL_TAG 24UL /* Positive four-byte call-local channel key. */
 #define STYX_CHANNEL_PROFILE_FILE ".unibus-version" /* Mounted channel capability profile. */
 #define STYX_CHANNEL_PROFILE "unibus-channel-1" /* Value and channel capability profile. */
-#define STYX_CHANNEL_LIVE_PROFILE "unibus-channel-2" /* Also supports live field operations through mounted Dis channels. */
+#define STYX_CHANNEL_LIVE_PROFILE "unibus-channel-3" /* Supports live fields and grants in either channel direction. */
 #define STYX_CHANNEL_STATUS_FILE ".unibus-status" /* Read-only native diagnostic snapshot. */
 #define STYX_MANAGED_CHANNEL_MODULE_GRANT_TAG 35UL /* Nested module token and channel key. */
 #define STYX_MANAGED_CHANNEL_GRANT_TAG 33UL /* Nested reverse message grant. */

@@ -259,8 +259,8 @@ static int nested_replies(void)
 }
 
 
-/* EN: Accept a live graph identity only in channel elements and reject empty keys.
- * RU: Принимать живую ссылку графа только в сообщениях канала и отклонять пустой ключ. */
+/* EN: Accept relative and granted live identities only in channel elements.
+ * RU: Принимать относительные ссылки и выдачи только в сообщениях канала. */
 static int live_reference_wire(void)
 {
     unsigned char identity[STYX_CHANNEL_FIELD_ADDRESS_SIZE] = {0};
@@ -279,6 +279,32 @@ static int live_reference_wire(void)
         styxmanaged_request_payload("(r[i]r[i])", &list) ||
         styxrpc_channel_element_routes("(r[i]r[i])", bytes, size, &routes) != STYXRPC_OK || routes.count ||
         styxrpc_channel_element_routes("(r[i]r[b])", bytes, size, &routes) != STYXRPC_INVALID)
+    {
+        return 0;
+    }
+    unsigned char route[STYX_CHANNEL_EXPORT_TOKEN_SIZE] = {0x80};
+    const size_t extents[] = {4, sizeof(route)};
+    const char shape[] = "(r[a[r[is]]])";
+    for (size_t i = 0; i < sizeof(extents) / sizeof(extents[0]); i++)
+    {
+        if (fvm_srecord_write_pair(STYX_MANAGED_LIVE_GRANT_TAG, identity, sizeof(identity), route, extents[i],
+                fields, sizeof(fields), &definition) != FVM_S_OK ||
+            fvm_srecord_write(STYXRPC_CHANNEL_ELEMENT_TAG, fields, definition,
+                bytes, sizeof(bytes), &size) != FVM_S_OK ||
+            fvm_srecord_read(bytes, size, sizeof(bytes), &list, &used) != FVM_S_OK ||
+            styxmanaged_request_payload(shape, &list) ||
+            styxrpc_channel_element_routes(shape, bytes, size, &routes) != STYXRPC_OK ||
+            routes.count)
+        {
+            return 0;
+        }
+    }
+    memset(route, 0, sizeof(route));
+    if (fvm_srecord_write_pair(STYX_MANAGED_LIVE_GRANT_TAG, identity, sizeof(identity), route, sizeof(route),
+            fields, sizeof(fields), &definition) != FVM_S_OK ||
+        fvm_srecord_write(STYXRPC_CHANNEL_ELEMENT_TAG, fields, definition,
+            bytes, sizeof(bytes), &size) != FVM_S_OK ||
+        styxrpc_channel_element_routes("(r[i])", bytes, size, &routes) != STYXRPC_INVALID)
     {
         return 0;
     }

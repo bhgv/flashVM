@@ -54,11 +54,11 @@ unexpected := <-idle => raise "idle branch selected";
 
 ## Live ADT field profile
 
-Mounted DisVM modules advertise `unibus-channel-2` in `.unibus-version`.
-The C SDK accepts both channel profiles for ordinary queues and routes.
-A live ADT record works on the bus that issued it. On that bus it can be
-held or sent back. Ordinary C-backed modules use the value profile and
-can send and receive copied ADT graphs.
+Mounted DisVM modules advertise `unibus-channel-3` in `.unibus-version`.
+A native caller advertises the same profile alongside its reverse bus.
+The C SDK accepts both the value and live profiles. Its typed channel
+validator can carry a live record on the issuing route, including an echo.
+Ordinary C-backed modules use the value profile and exchange copied ADT graphs.
 
 | S-record tag | Body |
 | --- | --- |
@@ -66,13 +66,18 @@ can send and receive copied ADT graphs.
 | 38 | Field ordinal byte and issued key. |
 | 39 | Field ordinal byte, issued key and one typed value S-record. |
 | 40 | Field ordinal byte, issued key, expected value and replacement value as complete S-records. |
+| 41 | Graph index byte, 16-byte object key and either a 4-byte big-endian reverse PID or a 16-byte module token. |
 
 The owner derives the field offset from the admitted type and ordinal.
 The typed UniBus response has tag 30. Its first byte is 1 for confirmation,
 0 for an observed comparison conflict, or 255 for refusal. A confirmed
-read includes the typed value after that byte. Writes, conflicts and
+read includes the typed value after that byte. Strings use their string or
+nil record. Other managed fields use a graph record containing the one
+field with its admitted shape. Writes, conflicts and
 refusals carry only the status. A returned module bus uses the existing
-token preface on the opened operation fid. Closing the issuing route
-revokes its keys.
+token preface on the opened operation fid. A reverse grant selects
+`.prog/<pid>/.unibus` in that session. A separate grant can relay reads,
+writes and comparisons to a reference's upstream owner. Closing an
+issuing route revokes its keys.
 
 [Shared definitions](../../protocol/call_record.h) · [Native DisVM example](https://github.com/bhgv/flashVM/blob/master/disVM/examples/remote-scalar/STYX-CHANNEL.md#references-in-composite-elements)

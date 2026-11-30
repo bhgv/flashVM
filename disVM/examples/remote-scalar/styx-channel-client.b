@@ -100,24 +100,41 @@ check_live_result(remote: Chainchannel)
 {
     (data, report) := remote->livechannel(0);
     item := <-data;
-    data = nil;
     if (item.number != 61 || item.wide != big 9007199254740993 ||
-        item.fraction != 1.25 || item.small != byte 238 || item.text != "owner") {
+        item.fraction != 1.25 || item.small != byte 238 || item.text != "owner" ||
+        len item.values != 3 || len item.queue != 2) {
         raise "provider reference has wrong initial fields";
     }
+    child := item.child;
+    childagain := item.child;
+    previous := item.values;
+    if (child == nil || child != childagain || child.number != 41 || previous[2] != 7) {
+        raise "compound reference lost its typed field or child identity";
+    }
+    child.number += 12;
+    item.child = child;
+    item.values = array[] of {13, 17};
+    item.queue = 19 :: nil;
     item.number += 10;
     item.wide += big 1;
     item.fraction = 2.5;
     item.small = byte 239;
     item.text = "Юнибас ✓";
     report <-= 1;
+    local := ref Chainchannel->Liveitem(40, big 0, 0.0, byte 0, nil, nil, nil, nil);
+    data <-= local;
     if (<-report != 1) {
         raise "provider did not observe its field writes";
     }
+    back := <-data;
+    if (back != local || local.number != 49) {
+        raise "reverse field grant did not update and restore the caller's original";
+    }
+    data = nil;
     report = nil;
     sys := load Sys Sys->PATH;
     sys->sleep(80);
-    if (item.number != 81 || item.text != nil) {
+    if (item.number != 81 || item.text != nil || child.number != 55) {
         raise "live field lost its lease after the channels were released";
     }
     item.number = 82;
@@ -132,7 +149,50 @@ check_live_result(remote: Chainchannel)
     if (<-done + <-done != 2 || item.number != 106) {
         raise "concurrent live field increments lost an update";
     }
+    replacement := ref Chainchannel->Item(97);
+    item.child = replacement;
+    if (item.child == nil || item.child != replacement || item.child.number != 97 || child.number != 55) {
+        raise "child replacement lost its original identity";
+    }
     item = nil;
+}
+
+
+# EN: Check provider aliases and return the issued object on the original channel.
+# RU: Проверить алиасы провайдера и вернуть объект по прежнему каналу.
+fresh_reference(input, output: chan of ref Chainchannel->Item, result: chan of ref Chainchannel->Item)
+{
+    first := <-output;
+    second := <-output;
+    if (first == nil || first != second || first.number != 11) {
+        raise "fresh provider object lost identity between messages";
+    }
+    first.number = 47;
+    input <-= first;
+    result <-= first;
+}
+
+
+# EN: Use a provider's field grant after the borrowed channels and call have ended.
+# RU: Использовать поля объекта провайдера после закрытия заимствованных каналов.
+check_fresh(remote: Chainchannel)
+{
+    input := chan of ref Chainchannel->Item;
+    output := chan of ref Chainchannel->Item;
+    result := chan[1] of ref Chainchannel->Item;
+    spawn fresh_reference(input, output, result);
+    if (remote->shareref(input, output) != 1) {
+        raise "fresh reference did not return to the provider's original";
+    }
+    item := <-result;
+    input = output = nil;
+    if (item.number != 49) {
+        raise "provider reference was released with the borrowed call";
+    }
+    item.number = 67;
+    if (item.number != 67) {
+        raise "provider reference stopped accepting writes after the call";
+    }
 }
 
 
@@ -217,6 +277,7 @@ init()
     }
     check_typed(remote);
     check_live_result(remote);
+    check_fresh(remote);
     check_nested(remote);
     returned := remote->channelresult(buffered, 0);
     if (returned != buffered || remote->channelresult(buffered, 1) != nil) {

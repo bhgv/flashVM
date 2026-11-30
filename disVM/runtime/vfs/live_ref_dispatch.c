@@ -20,7 +20,7 @@ typedef struct FieldOperand
     uintptr_t offset; /* Byte offset from the shell's compiled payload. */
     unsigned slot; /* Validated owner's field ordinal. */
     uint64_t scalar; /* Aligned scratch for a byte, word, long or real. */
-    DVM_StyxValueFrame string; /* Only populated for read-only string operands or moves. */
+    DVM_StyxValueFrame managed; /* Rooted staging for a managed operand. */
 } FieldOperand;
 
 
@@ -48,8 +48,10 @@ static const char *scalar_operands(int opcode)
 {
     switch (opcode)
     {
-    case IMOVP: return "s-s";
+    case IMOVP: return "p-p";
     case ILENC: return "s-i";
+    case ILENA: return "a-i";
+    case ILENL: return "l-i";
     case IBEQC: case IBNEC: case IBLTC: case IBLEC: case IBGTC: case IBGEC: return "ss-";
     case IMOVB: return "y-y";
     case IMOVW: return "i-i";
@@ -64,7 +66,8 @@ static const char *scalar_operands(int opcode)
     case ICVTLF: return "b-f";
     case ICVTFL: return "f-b";
     case IBEQB: case IBNEB: case IBLTB: case IBLEB: case IBGTB: case IBGEB: return "yy-";
-    case IBEQW: case IBNEW: case IBLTW: case IBLEW: case IBGTW: case IBGEW: return "ii-";
+    case IBEQW: case IBNEW: return "ww-";
+    case IBLTW: case IBLEW: case IBGTW: case IBGEW: return "ii-";
     case IBEQL: case IBNEL: case IBLTL: case IBLEL: case IBGTL: case IBGEL: return "bb-";
     case IBEQF: case IBNEF: case IBLTF: case IBLEF: case IBGTF: case IBGEF: return "ff-";
     case IADDB: case ISUBB: case IMULB: case IDIVB: case IMODB: case IANDB: case IORB: case IXORB: return "yyy";
@@ -90,7 +93,9 @@ static int field_slot(FieldOperand *field, char kind)
     const DVM_LiveFieldLayout *layout = dvm_live_ref_layout(field->reference);
     for (size_t slot = 0; slot < layout->frame.count; slot++)
     {
-        if (layout->frame.offset[slot] == field->offset && layout->kind[slot] == kind)
+        int pointer = layout->shape[slot][0] != 0;
+        if (layout->frame.offset[slot] == field->offset && (layout->kind[slot] == kind ||
+            (kind == 'p' && pointer) || (kind == 'w' && (pointer || layout->kind[slot] == 'i'))))
         {
             field->slot = slot;
             return 1;
@@ -100,37 +105,42 @@ static int field_slot(FieldOperand *field, char kind)
 }
 
 
-/* [GC:] EN: Read an admitted operand into private scalar or rooted string storage.
- * RU: Прочитать допущенный операнд в частный скаляр либо строку под корнем. */
-static int read_field(FieldOperand *operand, char kind)
+/* EN: Borrow the managed frame shape for the admitted field.
+ * RU: Заимствовать форму кадра допущенного управляемого поля. */
+static const char *managed_shape(const FieldOperand *operand)
 {
-    if (kind == 's')
+    return dvm_live_ref_layout(operand->reference)->shape[operand->slot];
+}
+
+
+/* [GC:] EN: Read an admitted operand into private scalar or rooted managed storage.
+ * RU: Прочитать допущенный операнд в частный скаляр либо управляемый кадр под корнем. */
+static int read_field(FieldOperand *operand)
+{
+    if (*managed_shape(operand))
     {
-        return dvm_live_ref_string(operand->reference, operand->slot, 0, &operand->string);
+        return dvm_live_ref_managed(operand->reference, operand->slot, 0, &operand->managed);
     }
     return dvm_live_ref_access(operand->reference, operand->slot, 0, &operand->scalar, NULL) == DVM_LIVE_FIELD_OK;
 }
 
 
-/* [GC:] EN: Move one managed string. The source shell has already been sampled.
- * Keep the string rooted independently during native I/O or guarded assignment.
- * RU: Перенести строку. Поле источника уже прочитано из оболочки.
- * Строка независимо удерживается при I/O или записи под блокировкой. */
-static int move_live_string(FieldOperand *source, FieldOperand *destination, const void *from, void *to)
+/* [GC:] EN: Move a typed managed value with an independent root through I/O.
+ * RU: Перенести управляемое значение с точным типом и независимым корнем при I/O. */
+static int move_live_value(FieldOperand *source, FieldOperand *destination, const void *from, void *to)
 {
-    if (!source->reference && !dvm_live_string_snapshot(from, &source->string))
-    {
-        return 0;
-    }
     if (destination->reference)
     {
         if (source->reference == destination->reference && source->slot == destination->slot)
         {
             return 1;
         }
-        return dvm_live_ref_string(destination->reference, destination->slot, 1, &source->string);
+        const char *shape = managed_shape(destination);
+        int valid = source->reference ? !strcmp(managed_shape(source), shape) :
+            dvm_live_managed_snapshot(shape, from, &source->managed);
+        return valid && dvm_live_ref_managed(destination->reference, destination->slot, 1, &source->managed);
     }
-    return dvm_styx_value_frame_move(&source->string, to, sizeof(void *));
+    return dvm_styx_value_frame_move(&source->managed, to, sizeof(void *));
 }
 
 
@@ -175,18 +185,18 @@ int dvm_live_ref_instruction(const Inst *pc, void (*handler)(void))
     {
         problem = "unsupported operation on a live ADT field";
     }
-    else if ((source.reference && !read_field(&source, kinds[0])) ||
+    else if ((source.reference && !read_field(&source)) ||
         (read_destination && (source.reference != destination.reference || source.slot != destination.slot) &&
-            !read_field(&destination, kinds[1])))
+            !read_field(&destination)))
     {
         problem = "live ADT field read failed";
     }
     else if (instruction.op == IMOVP)
     {
-        executed = move_live_string(&source, &destination, s, d);
+        executed = move_live_value(&source, &destination, s, d);
         if (!executed)
         {
-            problem = "live ADT string move failed";
+            problem = "live ADT managed field move failed";
         }
     }
     else
@@ -200,7 +210,7 @@ int dvm_live_ref_instruction(const Inst *pc, void (*handler)(void))
         uint64_t previous = destination.scalar;
         if (source.reference)
         {
-            DVM_R.s = kinds[0] == 's' ? (void *)source.string.words : &source.scalar;
+            DVM_R.s = *managed_shape(&source) ? (void *)source.managed.words : &source.scalar;
         }
         if (destination.reference)
         {
@@ -228,8 +238,8 @@ int dvm_live_ref_instruction(const Inst *pc, void (*handler)(void))
         }
     }
 
-    dvm_styx_value_frame_clear(&destination.string);
-    dvm_styx_value_frame_clear(&source.string);
+    dvm_styx_value_frame_clear(&destination.managed);
+    dvm_styx_value_frame_clear(&source.managed);
     dvm_live_ref_release(destination.reference);
     dvm_live_ref_release(source.reference);
     if (caught)

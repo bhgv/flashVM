@@ -3,7 +3,22 @@
 # RU: Служить промежуточной DisVM между клиентом и владельцем каналов.
 implement Channelbridge;
 include "chain-channel-bridge.m";
-include "chain-channel-lifetime.m";
+
+
+# EN: Forward C's reference into a different session, then drop C's channel.
+# RU: Передать ссылку от C в другую сессию и освободить канал C.
+livevalue(output: chan of ref Chainchannellifetime->Box): int
+{
+    owner := load Chainchannellifetime "/dependency/mounted/channel-lifetime.dis";
+    if (owner == nil) {
+        raise "bridge could not load the ADT owner";
+    }
+    input := owner->openbox(13);
+    box := <-input;
+    input = nil;
+    output <-= box;
+    return 1;
+}
 
 
 # EN: Load C and grant the caller's channel while A's invocation stays alive.

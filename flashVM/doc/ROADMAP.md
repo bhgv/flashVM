@@ -1,5 +1,25 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1865 — Live compound ADTs across UniBus sessions
+
+Typed channels transfer live references in either direction using the
+ordinary Limbo operations. A provider can send a new object through a
+borrowed channel. A reference can hold a function fid after its channel
+handles are dropped, and a grant issued by an intermediate DisVM can
+relay field operations to the original owner. Compound ADTs keep nested
+references live and exchange array and list fields as typed snapshots.
+The independent C SDK validates the same channel records.
+
+Типизированные каналы передают живые ссылки в обоих направлениях обычными
+операциями Limbo. Провайдер может отправить новый объект через
+заимствованный канал. Ссылка может удерживать fid функции после
+освобождения каналов, а промежуточная DisVM может передавать обращения к
+полям исходному владельцу. Составные ADT сохраняют живые вложенные ссылки
+и передают массивы и списки как типизированные снимки. Независимый SDK C
+проверяет те же записи каналов.
+
+[Typed channels](../../disVM/examples/remote-scalar/STYX-CHANNEL.md#references-in-composite-elements) · [Типизированные каналы](../../disVM/examples/remote-scalar/STYX-CHANNEL.ru.md#ссылки-в-составных-элементах)
+
 ## v0.1864 — Live fields on typed Dis channels
 
 Ordinary Limbo field access reaches the original ADT on the caller's scoped

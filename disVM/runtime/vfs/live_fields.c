@@ -7,7 +7,7 @@
 #include "fns.h"
 #include "interp.h"
 #include "kernel.h"
-#include "live_fields.h"
+#include "live_ref_proxy.h"
 #include "disvm/managed_reference.h"
 #include "disvm/refcount.h"
 #include "managed_owner.h"
@@ -19,7 +19,7 @@
 
 typedef struct LiveFieldOwner
 {
-    void *object; /* Borrowed original, pinned by root for every operation. */
+    void *object; /* Original object or a forwarding proxy pinned by root. */
     unsigned char key[STYX_CHANNEL_FIELD_KEY_SIZE]; /* Private published capability. */
     DVM_OwnerTransfer root; /* Owned managed root, released on rollback or call end. */
     DVM_LiveFieldLayout layout; /* Immutable field offsets and types. */
@@ -61,17 +61,36 @@ int dvm_live_field_layout(const char *shape, DVM_LiveFieldLayout *layout)
     }
 
     size_t slot = 0;
-    for (const char *field = fields; *field; field++)
+    for (const char *field = fields; *field;)
     {
         if (*field == '(' || *field == ')')
         {
+            field++;
             continue;
         }
-        if ((!field_tag(*field) && *field != 's') || slot == result.frame.count)
+        const char *end = styxshape_end(field);
+        if (!end || slot == result.frame.count)
         {
             return 0;
         }
-        result.kind[slot++] = *field;
+        result.kind[slot] = *field;
+        if (result.frame.pointers & (1U << slot))
+        {
+            size_t length = (size_t)(end - field);
+            if (length + 2 > STYX_SHAPE_MAX)
+            {
+                return 0;
+            }
+            result.shape[slot][0] = '(';
+            memcpy(result.shape[slot] + 1, field, length);
+            result.shape[slot][length + 1] = ')';
+        }
+        else if (!field_tag(*field))
+        {
+            return 0;
+        }
+        slot++;
+        field = end;
     }
     if (slot != result.frame.count)
     {
@@ -85,19 +104,21 @@ int dvm_live_field_layout(const char *shape, DVM_LiveFieldLayout *layout)
 /* EN/RU: See live_fields.h. / См. live_fields.h. */
 int dvm_live_fields_enable(DVM_CallChannels *channels, DVM_ChannelBus *bus)
 {
-    for (size_t i = 0; i < channels->count; i++)
+    size_t i = 0;
+    while (i < channels->count && !strchr(channels->schemas[i].shape, 'r'))
     {
-        if (strchr(channels->schemas[i].shape, 'r'))
-        {
-            channels->live_fields = calloc(1, sizeof(DVM_LiveFields));
-            if (!channels->live_fields)
-            {
-                return 0;
-            }
-            dvm_channel_bus_allow_live_fields(bus);
-            break;
-        }
+        i++;
     }
+    if (channels->count && i == channels->count)
+    {
+        return 1;
+    }
+    channels->live_fields = calloc(1, sizeof(DVM_LiveFields));
+    if (!channels->live_fields)
+    {
+        return 0;
+    }
+    dvm_channel_bus_allow_live_fields(bus);
     return 1;
 }
 
@@ -289,9 +310,10 @@ static int live_string_record(const void *bytes, size_t size)
 
 
 /* EN/RU: See live_fields.h. / См. live_fields.h. */
-int dvm_live_string_snapshot(const void *slot, DVM_StyxValueFrame *frame)
+int dvm_live_managed_snapshot(const char *shape, const void *slot, DVM_StyxValueFrame *frame)
 {
-    return dvm_channel_value_empty("(s)", frame) && dvm_styx_value_snapshot(slot, frame) && dvm_channel_value_root(frame);
+    return dvm_channel_value_empty(shape, frame) && dvm_styx_value_snapshot(slot, frame) &&
+        dvm_channel_value_root(frame);
 }
 
 
@@ -333,29 +355,6 @@ int dvm_live_string_encode(const DVM_StyxValueFrame *frame, void *bytes, size_t 
 }
 
 
-/* [GC:] EN: Move one string using the ordinary guard and rooted frame transfer.
- * RU: Перенести строку под обычной блокировкой через кадр с корнем. */
-static int access_string(const DVM_ChannelOperation *operation, void *slot, void *reply, size_t *size)
-{
-    DVM_StyxValueFrame frame = {0};
-    int valid;
-    if (operation->live_write)
-    {
-        const DVM_ChannelChoice *value = &operation->choices[0];
-        valid = !operation->live_compare &&
-            dvm_live_string_decode(operation->bytes + value->offset, value->size, &frame) &&
-            dvm_styx_value_frame_move(&frame, slot, sizeof(void *));
-    }
-    else
-    {
-        valid = dvm_live_string_snapshot(slot, &frame) &&
-            dvm_live_string_encode(&frame, reply, DVM_LIVE_FIELD_RECORD_CAPACITY, size);
-    }
-    dvm_styx_value_frame_clear(&frame);
-    return valid;
-}
-
-
 /* EN: Validate the replacement and optional expected value before taking the field guard.
  * RU: Проверить новое и необязательное ожидаемое значение до блокировки поля. */
 static int decode_write(char kind, const DVM_ChannelOperation *operation, void *expected, void *replacement)
@@ -383,21 +382,12 @@ static int decode_write(char kind, const DVM_ChannelOperation *operation, void *
  * A conditional update compares and commits within the single guarded range.
  * RU: Прочитать или записать поле под той же блокировкой, что у владельца.
  * Условное обновление сверяет и меняет значение под одной блокировкой. */
-static DVM_LiveFieldResult access_field(const LiveFieldOwner *entry, const DVM_ChannelOperation *operation,
-    void *reply, size_t *size)
+static DVM_LiveFieldResult access_scalar(const LiveFieldOwner *entry, const DVM_ChannelOperation *operation,
+    void *field, void *reply, size_t *size)
 {
     unsigned ordinal = operation->live_slot;
-    if (ordinal >= entry->layout.frame.count)
-    {
-        return DVM_LIVE_FIELD_FAILED;
-    }
     const char kind = entry->layout.kind[ordinal];
     const size_t width = entry->layout.frame.width[ordinal];
-    unsigned char *field = (unsigned char *)entry->object + entry->layout.frame.offset[ordinal];
-    if (kind == 's')
-    {
-        return access_string(operation, field, reply, size) ? DVM_LIVE_FIELD_OK : DVM_LIVE_FIELD_FAILED;
-    }
     uint64_t scalar = 0, expected = 0;
     int write = operation->live_write;
     if (write && !decode_write(kind, operation, &expected, &scalar))
@@ -433,21 +423,41 @@ static DVM_LiveFieldResult access_field(const LiveFieldOwner *entry, const DVM_C
         DVM_LIVE_FIELD_OK : DVM_LIVE_FIELD_FAILED;
 }
 
+#include "live_field_transfer.inc"
 
 /* EN/RU: See live_fields.h. / См. live_fields.h. */
-void dvm_live_fields_progress(DVM_LiveFields *fields, DVM_ChannelBus *bus, const DVM_ChannelOperation *operation)
+void dvm_live_fields_progress(DVM_CallChannels *channels, DVM_ChannelBus *bus, const DVM_ChannelOperation *operation)
 {
     if (!dvm_channel_bus_pending(bus, operation->sequence))
     {
         return;
     }
-    unsigned char reply[DVM_LIVE_FIELD_RECORD_CAPACITY];
+    unsigned char small[DVM_LIVE_FIELD_RECORD_CAPACITY];
+    unsigned char *reply = small;
+    size_t capacity = sizeof(small);
     size_t used = 0;
-    const LiveFieldOwner *entry = lookup_key(fields, operation->live_key);
-    DVM_LiveFieldResult result = entry ? access_field(entry, operation, reply, &used) : DVM_LIVE_FIELD_FAILED;
+    const LiveFieldOwner *entry = lookup_key(channels->live_fields, operation->live_key);
+    DVM_LiveFieldResult result = DVM_LIVE_FIELD_FAILED;
+    unsigned slot = operation->live_slot;
+    if (entry && slot < entry->layout.frame.count)
+    {
+        if (!operation->live_write && *entry->layout.shape[slot] && entry->layout.kind[slot] != 's')
+        {
+            capacity = DVM_CHANNEL_BUS_WIRE - 16;
+            reply = malloc(capacity);
+        }
+        if (reply)
+        {
+            result = access_field(channels, entry, operation, reply, capacity, &used);
+        }
+    }
     if (result != DVM_LIVE_FIELD_BUSY)
     {
         dvm_channel_bus_finish(bus, operation, result != DVM_LIVE_FIELD_FAILED, 0,
             result == DVM_LIVE_FIELD_CONFLICT ? 0 : 1, reply, used);
+    }
+    if (reply != small)
+    {
+        free(reply);
     }
 }

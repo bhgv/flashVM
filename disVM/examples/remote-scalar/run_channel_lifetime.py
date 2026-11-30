@@ -76,12 +76,14 @@ def exercise_bridge(runtime, compiler, root, mode):
             [runtime, "--styx-library-serve-fd", str(cb.fileno()),
              "--export", leaf, leaf, "relay", "--export", leaf, leaf, "worker",
              "--export", leaf, leaf, "waitvalue",
+             "--export", leaf, leaf, "openbox",
              *vm, "dispatcher.dis"], (cb,), c)
         server_b = workers.submit(delegate,
             [runtime, "--styx-library-serve-fd", str(ba.fileno()),
              "--export", "bridge.dis", "bridge.dis", "roundtrip",
              "--export", "bridge.dis", "bridge.dis", "worker",
              "--export", "bridge.dis", "bridge.dis", "waitvalue",
+             "--export", "bridge.dis", "bridge.dis", "livevalue",
              "--library-bidir-fd", str(bc.fileno()), "--library-at", "/dependency",
              *vm, "dispatcher.dis"], (ba, bc), b)
         stdout, stderr = delegate(

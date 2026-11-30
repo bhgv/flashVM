@@ -232,6 +232,7 @@ int dvm_result_channels_start(DVM_CallChannels *channels, DVM_ChannelBus *bus,
     service->channels.reverse = routes.reverse;
     service->channels.forward = routes.forward;
     service->channels.control = routes.control;
+    service->channels.live_scope = service->cancel;
     service->channels.resolving = 1;
     service->channels.message_owner = routes.reverse || routes.forward;
     service->channels.returning = 0;

@@ -53,10 +53,30 @@ init()
         raise "cancellation did not unwind the two-hop call";
     }
     (input, output) := bridge->worker(100);
+    data := chan[1] of ref Chainchannellifetime->Box;
+    if (bridge->livevalue(data) != 1) {
+        raise "bridge did not forward its received reference";
+    }
     bridge = nil;
     input <-= 13;
     if (<-output != 113) {
         raise "two-hop channel result did not reach C's original queue";
+    }
+    box := <-data;
+    data = nil;
+    child := box.child;
+    if (box.number != 13 || child.number != 6 || box.values[1] != 7) {
+        raise "wrong initial fields through the live ADT bridge";
+    }
+    child.number += 70;
+    box.child = child;
+    box.values = array[] of {29};
+    box.number += 60;
+    for (i := 0; i < 60 && box.number != -11; i++) {
+        sys->sleep(15);
+    }
+    if (box.number != -11 || child.number != 77) {
+        raise "C's original object did not observe the forwarded writes";
     }
     sys->print("PASS live channels across three DisVMs\n");
 }

@@ -15,6 +15,7 @@
 #include "launch_files.h"
 #include "runqueue.h"
 #include "sysevents_internal.h"
+#include "../../native/terminal/call_record.h"
 #include <string.h>
 #include <inttypes.h>
 #include <stdio.h>
@@ -44,7 +45,7 @@ static int map_tree(DVM_View *view, uint32_t pid, const char *name, DVM_Provider
 static int map_program(DVM_View *view, const DVM_ProgramView *program)
 {
     char pid_text[sizeof("4294967295\n")];
-    char path[sizeof("/.prog/4294967295/.sysevents")];
+    char path[sizeof("/.prog/4294967295/" STYX_CHANNEL_PROFILE_FILE)];
     int size = snprintf(pid_text, sizeof(pid_text), "%" PRIu32 "\n", program->pid);
     DVM_Provider *identity = dvm_module_adapter(pid_text, (size_t)size);
     snprintf(path, sizeof(path), "/.prog/%" PRIu32 "/.pid", program->pid);
@@ -52,6 +53,13 @@ static int map_program(DVM_View *view, const DVM_ProgramView *program)
     dvm_provider_release(identity);
     snprintf(path, sizeof(path), "/.prog/%" PRIu32 "/.sysevents", program->pid);
     mapped = mapped && (!program->events || dvm_view_map(view, path, program->events, ".", FVM_ACCESS_READ, 0));
+    if (mapped && program->unibus && program->live_fields)
+    {
+        DVM_Provider *profile = dvm_module_adapter(STYX_CHANNEL_LIVE_PROFILE, sizeof(STYX_CHANNEL_LIVE_PROFILE) - 1);
+        snprintf(path, sizeof(path), "/.prog/%" PRIu32 "/%s", program->pid, STYX_CHANNEL_PROFILE_FILE);
+        mapped = profile && dvm_view_map(view, path, profile, ".", FVM_ACCESS_READ, 0);
+        dvm_provider_release(profile);
+    }
     snprintf(path, sizeof(path), "/.prog/%" PRIu32 "/.unibus", program->pid);
     return mapped && (!program->unibus ||
         dvm_view_map(view, path, program->unibus, ".", FVM_ACCESS_READ | FVM_ACCESS_WRITE, 0)) &&
@@ -205,9 +213,9 @@ static int inherit_grant(DVM_Provider *context, const char *name, DVM_Provider *
 /* EN/RU: See program_view.h. Return an owned tree built from the caller's grants.
  * См. program_view.h. Вернуть своё дерево из полномочий клиента. */
 DVM_Provider *dvm_program_current_unibus(DVM_Namespace *group, DVM_LaunchFiles *descriptors,
-    uint32_t pid, DVM_Provider *unibus)
+    uint32_t pid, DVM_Provider *unibus, int live_fields)
 {
-    DVM_ProgramView entry = {.pid = pid, .unibus = unibus};
+    DVM_ProgramView entry = {.pid = pid, .unibus = unibus, .live_fields = live_fields};
     int captured = capture_grant(group, "/.fd", &entry.fds) &&
         capture_grant(group, "/.vfs", &entry.vfs) &&
         capture_grant(group, "/.var", &entry.vars);
@@ -242,5 +250,5 @@ DVM_Provider *dvm_program_current_unibus(DVM_Namespace *group, DVM_LaunchFiles *
 /* EN/RU: See program_view.h. / См. program_view.h. */
 DVM_Provider *dvm_program_current(DVM_Namespace *group, DVM_LaunchFiles *descriptors, uint32_t pid)
 {
-    return dvm_program_current_unibus(group, descriptors, pid, NULL);
+    return dvm_program_current_unibus(group, descriptors, pid, NULL, 0);
 }
