@@ -5,18 +5,17 @@
 
 // EN: Fit a real clip in its card. The snapshot surface clips any scrolled portion.
 // RU: Вписать настоящий клип в карточку. Растр обрезает вышедшую за полку часть.
-function paintDesktopMirrorPixels() {
-    desktopMirrorResolved = _root.resolveDesktopMirror();
+function paintDesktopMirrorPixels(mirror) {
+    desktopMirror = mirror.source;
+    var resolved = _root.resolveDesktopMirror();
     if (desktopMirrorSource) {
-        desktopMirrorFit = Math.min(desktopMirrorWidth / desktopSourceWidth, desktopMirrorHeight / desktopSourceHeight);
-        desktopMirrorFit = Math.min(1, desktopMirrorFit);
-        desktopMirrorShiftX = (desktopW - desktopMirrorFit * desktopSourceWidth) / 2;
-        desktopMirrorShiftY = desktopMirrorTop - desktopMirrorCrop
-            + (desktopMirrorHeight - desktopMirrorFit * desktopSourceHeight) / 2;
-        desktopMirrorPixels = desktopMirrorSource.snapshotBitmap(desktopW, desktopH, desktopMirrorFit,
-            desktopMirrorFit, desktopMirrorShiftX, desktopMirrorShiftY, true);
-        if (desktopMirrorPixels) {
-            desktopMirrorAttached = desktopPane.attachBitmap(desktopMirrorPixels, 1, "never", false);
+        var fit = Math.min(mirror.fitWidth / desktopSourceWidth, mirror.fitHeight / desktopSourceHeight);
+        fit = Math.min(1, fit);
+        var shiftX = (mirror.width - fit * desktopSourceWidth) / 2;
+        var shiftY = mirror.top - mirror.crop + (mirror.fitHeight - fit * desktopSourceHeight) / 2;
+        var pixels = desktopMirrorSource.snapshotBitmap(mirror.width, mirror.height, fit, fit, shiftX, shiftY, true);
+        if (pixels) {
+            var attached = mirror.target.attachBitmap(pixels, 1, "never", false);
         }
     }
 }

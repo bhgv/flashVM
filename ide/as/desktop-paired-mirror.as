@@ -31,7 +31,18 @@ function drawDesktopMirror() {
             desktopPane._x = desktopX;
             desktopPane._y = desktopY;
             desktopMirrorCard = _root.paintDesktopMirrorCard();
-            desktopMirrorImage = _root.paintDesktopMirrorPixels();
+            // Capture source geometry after all vector plans have been painted.
+            // Снять геометрию источника после выполнения всех векторных планов.
+            var mirror = [];
+            mirror.target = desktopPane;
+            mirror.source = desktopMirror;
+            mirror.width = desktopW;
+            mirror.height = desktopH;
+            mirror.fitWidth = desktopMirrorWidth;
+            mirror.fitHeight = desktopMirrorHeight;
+            mirror.top = desktopMirrorTop;
+            mirror.crop = desktopMirrorCrop;
+            var queued = desktopMirrorJobs.push(mirror);
         }
     }
 }

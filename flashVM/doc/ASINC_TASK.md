@@ -49,11 +49,14 @@ outside the profile.
 | [`task.onDone(callback)`](ASINC_ON_DONE.md) | Queue a completion callback on the launching context. |
 | [`task.cancel()`](ASINC_CANCEL.md) | Request cooperative cancellation at a VM checkpoint. |
 
-The owner can retain up to 16 tasks. The owner keeps a reached block alive
-until completion even if the program drops its result. Collecting a handle
-from a function call requests cancellation. Context teardown requests stops
-and joins workers. The paired player installs `Async` and services its timer
-queue. C embedders enable it with
+The owner can run up to 16 tasks at once. The owner keeps a reached block
+alive until completion even if the program drops its result. Collecting a
+handle from a function call requests cancellation. At the next owner
+boundary after a task finishes, the owner releases the native thread handle
+and its synchronization resources. The script handle keeps its primitive
+result available for repeated polls and late completion callbacks. Context
+teardown requests stops and joins the workers still running. The paired
+player installs `Async` and services its timer queue. C embedders enable it with
 [`fvm_async_install`](../include/flashvm/async.h#L15).
 
 The [paired player test](../../ide/tests/check_flash_peers.py) compiles a real

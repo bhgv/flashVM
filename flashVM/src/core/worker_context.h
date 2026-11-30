@@ -21,6 +21,13 @@ void fvm_context_bind_worker(FVM_Context *, FVM_Worker *);
  * RU: Установить нативный сигнал завершения. Для завершённого потока подать сигнал
  * сразу. Колбэк под замком только будит хост. */
 void fvm_worker_notify_completion(FVM_Worker *, void (*notify)(void *), void *state);
+
+
+/* EN: Move the result of an exclusively owned, joined worker into empty out.
+ * A string becomes malloc-owned by the caller. Return the worker's status.
+ * RU: Перенести итог единственного владельца завершённого потока в пустой out.
+ * Строка выделена через malloc и передаётся вызывающему. Вернуть статус потока. */
+FVM_Result fvm_worker_take_output(FVM_Worker *, FVM_Value *out);
 #ifdef __cplusplus
 }
 #endif

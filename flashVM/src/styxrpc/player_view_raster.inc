@@ -187,6 +187,23 @@ static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long
     return success;
 }
 
+
+/* EN: Create one persistent queue and connect its wake before submitting work.
+ * RU: Создать постоянную очередь и подключить сигнал до отправки задания. */
+static int ensure_raster_queue(FVM_PairedView *view, FVM_RenderQueue **queue)
+{
+    if (!*queue)
+    {
+        if (fvm_render_queue_create(1, execute_raster, release_raster, queue) != FVM_OK)
+        {
+            return 0;
+        }
+        fvm_render_queue_notify(*queue, view->notify, view->notify_state);
+    }
+    return 1;
+}
+
+
 /* EN: Schedule previews independently of complete scenes. Presentation and
  * the handoff of the displayed recording belong to the SDL owner.
  * RU: Планировать предпросмотр независимо от полной сцены. Показ и передача
@@ -196,13 +213,8 @@ static int present_async(FVM_PairedView *view, FVM_Context *context, FVM_Object 
 {
     unsigned long scene = input_revision(context, "sceneRevision");
     unsigned long shown = view->displayed_scene;
-    if (!view->raster_queue &&
-        fvm_render_queue_create(1, execute_raster, release_raster, &view->raster_queue) != FVM_OK)
-    {
-        return 0;
-    }
-    if (!view->drag_queue &&
-        fvm_render_queue_create(1, execute_raster, release_raster, &view->drag_queue) != FVM_OK)
+    if (!ensure_raster_queue(view, &view->raster_queue) ||
+        !ensure_raster_queue(view, &view->drag_queue))
     {
         return 0;
     }
@@ -240,7 +252,7 @@ static int present_async(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     {
         *wait_ms = 0;
     }
-    if ((view->drag_pending || (!view->drag_key && view->raster_pending)) &&
+    if (!view->notify && (view->drag_pending || (!view->drag_key && view->raster_pending)) &&
         (*wait_ms < 0 || *wait_ms > PAIRED_RASTER_POLL_MS))
     {
         *wait_ms = PAIRED_RASTER_POLL_MS;

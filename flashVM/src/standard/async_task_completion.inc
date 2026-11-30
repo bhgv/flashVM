@@ -57,9 +57,16 @@ static FVM_Result on_done(FVM_Context *context, FVM_Object *, unsigned count,
         return FVM_INVALID_ARGUMENT;
     }
     FVM_Result status = fvm_object_set(context, handle, completion_key, args);
-    if (status == FVM_OK && task->setup.notify)
+    if (status == FVM_OK)
     {
-        task->setup.notify(task->setup.state);
+        if (!task->linked)
+        {
+            link_task(context, task);
+        }
+        if (task->setup.notify)
+        {
+            task->setup.notify(task->setup.state);
+        }
     }
     return status;
 }

@@ -6,6 +6,7 @@
 // EN: Read BeginView from the current wire record and prepare an invisible scene.
 // RU: Прочитать BeginView и подготовить невидимый снимок.
 function beginDesktopScene() {
+    var reset = _root.resetDesktopVectorScene();
     // Reuse the hidden depth. Keep the preceding scene visible during transfer.
     // Переиспользовать скрытую глубину, оставляя предыдущую сцену видимой.
     desktopDepth = 21 - desktopFrontDepth;
@@ -29,7 +30,6 @@ function beginDesktopScene() {
     desktopSources = desktopEmptySources + desktopEmptySources;
     desktopSourcePositions = desktopEmptySources + desktopEmptySources;
     desktopGroupPositions = desktopEmptySources + desktopEmptySources;
-    desktopVectorRemaining = 0;
     desktopVectorCount = 0;
     desktopVectorFailed = false;
     desktopVectorSlots = "";

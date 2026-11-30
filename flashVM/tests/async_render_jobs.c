@@ -1,5 +1,5 @@
 /* Deterministic queue concurrency tests: no timing thresholds or sleep-based ordering. */
-#include "flashvm/render_queue.h"
+#include "../src/render/render_queue_internal.h"
 #include "channel_sync.h"
 #include "thread_port.h"
 #include <stdio.h>
@@ -10,6 +10,7 @@
 typedef struct Fixture
 {
     FVM_PortSync *sync;    /* Owned test mutex/condition. */
+    unsigned int wakes;    /* Notifications for full, still-current jobs. */
     unsigned int entered;  /* Number of callbacks parked at the native gate. */
     unsigned int released; /* Number of reclaimed payloads. */
     unsigned int mask;     /* Reclaimed identities; catches double disposal. */
@@ -62,6 +63,17 @@ static void release(void *value)
 }
 
 
+/* EN: Count readiness on the native thread under the fixture lock only.
+ * RU: Учесть готовность в нативном потоке только под замком теста. */
+static void notify(void *value)
+{
+    Fixture *fixture = (Fixture *)value;
+    fvm_port_sync_lock(fixture->sync);
+    fixture->wakes++;
+    fvm_port_sync_unlock(fixture->sync);
+}
+
+
 /* Submit a newly allocated native payload, preserving/releasing it on admission failure. */
 static int submit(FVM_RenderQueue *queue, Fixture *fixture, unsigned int id)
 {
@@ -105,6 +117,7 @@ int main(void)
     int ok;
     fixture.sync = fvm_port_sync_create();
     fixture.entered = 0;
+    fixture.wakes = 0;
     fixture.released = 0;
     fixture.mask = 0;
     fixture.open = 0;
@@ -120,6 +133,7 @@ int main(void)
         fvm_port_sync_destroy(fixture.sync);
         return 1;
     }
+    fvm_render_queue_notify(queue, notify, &fixture);
     ok = fvm_render_queue_take(queue, &job, &rendered, 1) == FVM_NOT_FOUND && job == NULL &&
          rendered == FVM_EXCEPTION && submit(queue, &fixture, 1);
     if (ok)
@@ -147,9 +161,13 @@ int main(void)
         if (ok)
         {
             ok = ((Job *)job)->id == 4 && rendered == FVM_INVALID_ARGUMENT;
+            fvm_port_sync_lock(fixture.sync);
+            ok = ok && fixture.wakes == 1;
+            fvm_port_sync_unlock(fixture.sync);
             release(job);
         }
     }
+    fvm_render_queue_notify(queue, NULL, NULL);
     fvm_render_queue_destroy(queue);
     ok = ok && !fixture.failed && fixture.released == 4 && fixture.mask == 30 && fixture.entered == 3;
     fvm_port_sync_destroy(fixture.sync);
@@ -160,6 +178,6 @@ int main(void)
         return 1;
     }
     puts(
-        "PASS async render: two parked workers, nonblocking admission, bounded replacement, stale discard, exact release");
+        "PASS async render: two parked workers, nonblocking admission, bounded replacement, stale discard, readiness wake, exact release");
     return 0;
 }

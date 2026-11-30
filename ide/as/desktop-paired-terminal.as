@@ -10,7 +10,7 @@ function onTerminalEvent() {
     var budget = 24;
     var delay = 0;
     while (budget) {
-        if (desktopVectorPending) {
+        if (desktopSceneEnded) {
             delay = _root.resumeDesktopVector();
             budget = 1;
         } else {

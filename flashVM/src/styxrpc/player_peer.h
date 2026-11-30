@@ -52,13 +52,14 @@ int fvm_styxrpc_player_programs(FVM_StyxRpcPlayback *playback, PlayerPrograms *p
 void fvm_styxrpc_player_programs_close(PlayerPrograms *programs);
 
 
-/* EN: Consume the client lane. Serve requests on the owner while the lane
- * mounts. Set named when the peer advertises support on its own attach.
- * Return an owned mount or NULL after the mount worker has joined.
- * RU: Принять клиентский канал. Обслуживать запросы у владельца, пока канал
- * монтируется. Записать named, если второй конец объявил поддержку при attach.
- * Вернуть свой mount или NULL после завершения рабочего потока. */
-StyxClient *fvm_styxrpc_player_peer_mount(StyxRpcServer *server, RemotePhy *lane, int *named);
+/* EN: Consume lane in the mount worker. Serve requests on server while the
+ * client mounts. The worker borrows wake to signal the server on completion.
+ * Set named from the opposite attach and return an owned mount or NULL.
+ * RU: Принять lane в потоке монтирования. Обслуживать server у владельца.
+ * Поток заимствует wake и будит сервер по готовности. Записать named по
+ * встречному attach и вернуть полученный mount или NULL. */
+StyxClient *fvm_styxrpc_player_peer_mount(StyxRpcServer *server, RemotePhy *lane,
+    RemotePhy *wake, int *named);
 
 
 /* EN: Attach the negotiated named service. The forward slot provides the

@@ -15,7 +15,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define PLAYER_PEER_POLL_MS 20 /* Maximum owner wait between mount checks. */
 #define PLAYER_FIRST_WORKER_PID 1U  /* First logical caller ID in this connection's reverse tree. */
 
 
@@ -79,6 +78,7 @@ void fvm_styxrpc_player_programs_close(PlayerPrograms *programs)
 typedef struct PeerMount
 {
     RemotePhy *lane;      /* Consumed by the blocking Styx mount. */
+    RemotePhy *wake;      /* Borrowed server lane through worker join. */
     pthread_mutex_t lock; /* Protects the completion notification. */
     int done;             /* Mount has completed, including possible failure. */
     StyxClient *result;   /* Owned client, transferred after worker termination. */
@@ -98,6 +98,7 @@ static void mount_lane(void *state)
     mount->result = result;
     mount->done = 1;
     pthread_mutex_unlock(&mount->lock);
+    phywake(mount->wake);
 }
 
 
@@ -115,19 +116,21 @@ static void peer_attach(void *state, const char *name)
 
 
 /* EN/RU: See player_peer.h. / См. player_peer.h. */
-StyxClient *fvm_styxrpc_player_peer_mount(StyxRpcServer *server, RemotePhy *lane, int *named)
+StyxClient *fvm_styxrpc_player_peer_mount(StyxRpcServer *server, RemotePhy *lane,
+    RemotePhy *wake, int *named)
 {
     PeerMount mount = {0};
     FVM_PortThread *worker;
     int serving = 1;
     double deadline = 0;
     *named = 0;
-    if (!lane || pthread_mutex_init(&mount.lock, NULL))
+    if (!lane || !wake || pthread_mutex_init(&mount.lock, NULL))
     {
         phyfree(lane);
         return NULL;
     }
     mount.lane = lane;
+    mount.wake = wake;
     styxrpc_server_observe_attach(server, peer_attach, &mount);
     worker = fvm_port_thread_start(mount_lane, &mount);
     if (!worker)
@@ -140,6 +143,7 @@ StyxClient *fvm_styxrpc_player_peer_mount(StyxRpcServer *server, RemotePhy *lane
         {
             int done;
             int failed;
+            int wait_ms = -1;
             pthread_mutex_lock(&mount.lock);
             done = mount.done;
             failed = done && !mount.result;
@@ -165,8 +169,9 @@ StyxClient *fvm_styxrpc_player_peer_mount(StyxRpcServer *server, RemotePhy *lane
                 {
                     deadline = now + PLAYER_WAIT_MS;
                 }
+                wait_ms = (int)(deadline - now + 1);
             }
-            serving = styxrpc_server_step_for(server, PLAYER_PEER_POLL_MS);
+            serving = styxrpc_server_step_for(server, wait_ms);
         }
         fvm_port_thread_join(worker);
     }

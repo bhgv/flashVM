@@ -15,7 +15,7 @@
 #include "window.h"
 #ifdef FVM_STYXRPC_ASYNC_RASTER
 #include "../render/movie_raster.h"
-#include "flashvm/render_queue.h"
+#include "../render/render_queue_internal.h"
 #endif
 #endif
 #include <stdio.h>
@@ -40,6 +40,8 @@ struct FVM_PairedView
     unsigned long input_serial; /* Identity assigned to each newly installed input object. */
     unsigned long input_owner;  /* Identity whose queued events belong to the visible movie. */
 #ifdef FVM_STYXRPC_ASYNC_RASTER
+    void (*notify)(void *);    /* Wake a host waiting on the transport. */
+    void *notify_state;        /* Borrowed until the session detaches. */
     FVM_RenderQueue *raster_queue; /* Persistent worker for detached complete scenes. */
     FVM_RenderQueue *drag_queue; /* Independent worker for compositing the displayed scene. */
     int raster_pending; /* One complete-scene job is outstanding. */
@@ -404,6 +406,25 @@ int fvm_paired_view_capture(FVM_PairedView *view, FVM_StyxRpcPlayback *playback)
     }
     free(temporary);
     return good;
+}
+
+
+/* EN/RU: See player_view.h. / См. player_view.h. */
+void fvm_paired_view_notify(FVM_PairedView *view, void (*notify)(void *), void *state)
+{
+#if defined(FVM_STYXRPC_WINDOW) && defined(FVM_STYXRPC_ASYNC_RASTER)
+    if (view)
+    {
+        fvm_render_queue_notify(view->raster_queue, notify, state);
+        fvm_render_queue_notify(view->drag_queue, notify, state);
+        view->notify = notify;
+        view->notify_state = state;
+    }
+#else
+    (void)view;
+    (void)notify;
+    (void)state;
+#endif
 }
 
 

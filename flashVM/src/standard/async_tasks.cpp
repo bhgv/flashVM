@@ -13,6 +13,7 @@
 #include "flashvm/gc.h"
 #include "flashvm/userdata.h"
 #include "flashvm/worker.h"
+#include <cstdlib>
 #include <new>
 
 
@@ -20,82 +21,24 @@
  * RU: Нативная запись обёртки и очистки владельца, недоступная коду рабочего потока. */
 struct FVM_AsyncTask
 {
-    FVM_AsyncWorkerSetup setup; /* Immutable native setup, borrowed by the worker until join. */
-    FVM_Worker *worker;   /* Owned join handle after launch. */
-    FVM_AsyncTask *next;  /* Next record in the launching context. */
-    FVM_Object *handle;   /* Borrowed wrapper while its userdata is still alive. */
-    FVM_Object *retained; /* Reached block retained through completion. */
+    FVM_AsyncWorkerSetup setup;  /* Immutable native setup, borrowed by the worker until join. */
+    FVM_Worker *worker;          /* Owned join handle after launch. */
+    FVM_AsyncTask *next;         /* Next active or subscribed record in the launching context. */
+    FVM_Value output;           /* Detached primitive result after native retirement. */
+    FVM_Result output_status;   /* Native status after joining the worker. */
+    FVM_Object *handle;         /* Borrowed wrapper while its userdata is still alive. */
+    FVM_Object *retained;       /* Reached block retained through completion. */
     FVM_Result exchange_status; /* First publication failure, reported by poll. */
-    unsigned long id;   /* Owner-local publication writer identity. */
-    bool released;      /* Wrapper was collected and no method can use this record. */
+    unsigned long id;           /* Owner-local publication writer identity. */
+    bool linked;                /* Owner list still borrows this record. */
+    bool released;              /* Wrapper was collected and no method can use this record. */
 };
 
 
 static FVM_Result post_completion(FVM_Context *, FVM_AsyncTask *);
 
 
-/* EN: Stop the worker and wake a lexical wait without joining it.
- * RU: Запросить остановку и разбудить ожидание захвата без join. */
-static FVM_Result stop_task(FVM_AsyncTask *task)
-{
-    FVM_Result status = fvm_worker_stop(task->worker);
-    fvm_async_capture_cancel(task->setup.capture);
-    return status;
-}
-
-
-/* [GC:] EN: Request cooperative stop without waiting from GC. Free unlaunched records directly.
- * RU: Запросить кооперативную отмену без ожидания в GC. Запись без потока освободить сразу. */
-static void release_task(void *userdata)
-{
-    FVM_AsyncTask *task = static_cast<FVM_AsyncTask *>(userdata);
-    if (task->worker)
-    {
-        task->released = true;
-        stop_task(task);
-    }
-    else
-    {
-        delete task;
-    }
-}
-
-
-/* [GC:] EN: Consume released handles once. Return the number of workers still executing.
- * RU: Однократно снять освобождённые потоки и вернуть число работающих потоков. */
-unsigned fvm_async_tasks_reap(FVM_Context *context, bool teardown)
-{
-    unsigned running = 0;
-    FVM_AsyncTask **link = &context->async_tasks;
-    while (*link)
-    {
-        FVM_AsyncTask *task = *link;
-        FVM_WorkerState state;
-        fvm_worker_state(task->worker, &state);
-        if (task->retained && (teardown || (state == FVM_WORKER_FINISHED && !task->setup.capture)))
-        {
-            fvm_gc_unpin(context, task->retained);
-            task->retained = 0;
-        }
-        if (task->released && (teardown || state == FVM_WORKER_FINISHED))
-        {
-            fvm_worker_join(task->worker, 0);
-            fvm_worker_destroy(task->worker);
-            fvm_async_capture_destroy(context, task->setup.capture);
-            *link = task->next;
-            delete task;
-        }
-        else
-        {
-            link = &task->next;
-            if (state != FVM_WORKER_FINISHED)
-            {
-                ++running;
-            }
-        }
-    }
-    return running;
-}
+#include "async_task_lifetime.inc"
 
 
 /* [GC:] EN: Publish from the launching context and keep a failure local to its task.
@@ -108,10 +51,13 @@ FVM_Result fvm_async_tasks_exchange(FVM_Context *context, bool receive)
     }
     context->async_exchanging = true;
     FVM_Result status = FVM_OK;
-    for (FVM_AsyncTask *task = context->async_tasks; task && status == FVM_OK; task = task->next)
+    FVM_AsyncTask **link = &context->async_tasks;
+    while (*link && status == FVM_OK)
     {
+        FVM_AsyncTask *task = *link;
         if (task->released || (!receive && !task->setup.capture))
         {
+            link = &task->next;
             continue;
         }
         /* [GC:] Capture deserialization can collect wrappers. A finalizer must
@@ -121,8 +67,7 @@ FVM_Result fvm_async_tasks_exchange(FVM_Context *context, bool receive)
         {
             break;
         }
-        FVM_WorkerState state;
-        fvm_worker_state(task->worker, &state);
+        const bool finished = !worker_running(task);
         if (task->setup.capture)
         {
             if (task->exchange_status == FVM_OK)
@@ -133,15 +78,24 @@ FVM_Result fvm_async_tasks_exchange(FVM_Context *context, bool receive)
                     stop_task(task);
                 }
             }
-            if (receive && state == FVM_WORKER_FINISHED)
+            if (receive && finished)
             {
                 fvm_async_capture_destroy(context, task->setup.capture);
                 task->setup.capture = 0;
             }
         }
-        if (receive && state == FVM_WORKER_FINISHED)
+        if (receive && finished)
         {
+            collect_worker(task);
             status = post_completion(context, task);
+            if (status == FVM_OK)
+            {
+                unlink_task(context, link);
+            }
+        }
+        if (task->linked)
+        {
+            link = &task->next;
         }
         fvm_gc_unpin(context, task->handle);
     }
@@ -160,13 +114,20 @@ static FVM_Result poll_task(FVM_Context *context, FVM_Object *, unsigned count,
         return FVM_INVALID_ARGUMENT;
     }
     FVM_AsyncTask *task = static_cast<FVM_AsyncTask *>(userdata);
-    FVM_WorkerState state;
-    fvm_worker_state(task->worker, &state);
-    const bool done = state == FVM_WORKER_FINISHED;
-    FVM_Value result;
-    fvm_value_undefined(&result);
-    FVM_Result completed = task->exchange_status != FVM_OK ? task->exchange_status :
-        done ? fvm_worker_result(task->worker, &result) : FVM_NOT_FOUND;
+    const bool done = !worker_running(task);
+    FVM_Value result = task->output;
+    FVM_Result completed = task->exchange_status;
+    if (completed == FVM_OK)
+    {
+        if (done)
+        {
+            completed = task->worker ? fvm_worker_result(task->worker, &result) : task->output_status;
+        }
+        else
+        {
+            completed = FVM_NOT_FOUND;
+        }
+    }
     if (completed != FVM_OK)
     {
         fvm_value_undefined(&result);
@@ -263,6 +224,7 @@ static FVM_Result start_task(FVM_Context *context, FVM_Object *function, unsigne
         fvm_gc_unpin(context, wrapper);
         return FVM_OUT_OF_MEMORY;
     }
+    fvm_value_undefined(&task->output);
     status = fvm_userdata_attach(context, wrapper, task, release_task);
     if (status != FVM_OK)
     {
@@ -317,11 +279,11 @@ static FVM_Result start_task(FVM_Context *context, FVM_Object *function, unsigne
         {
             fvm_worker_notify_completion(task->worker, task->setup.notify, task->setup.state);
         }
-        task->next = context->async_tasks;
+
         task->id = ++context->async_task_id;
         task->exchange_status = FVM_OK;
         task->retained = retain ? wrapper : 0;
-        context->async_tasks = task;
+        link_task(context, task);
         fvm_value_undefined(out);
         out->type = FVM_VALUE_OBJECT;
         out->object = wrapper;

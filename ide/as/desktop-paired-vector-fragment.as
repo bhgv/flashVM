@@ -1,54 +1,62 @@
 // Copyright (c) 2026 bhgv
-// EN: Set up a private, counted geometry stream for one pane.
-// RU: Подготовить отдельный поток геометрии панели.
+// EN: Admit geometry fragments and launch an independent plan for each complete pane.
+// RU: Принять фрагменты геометрии и запустить отдельную задачу для каждой полной панели.
 
 
-// EN: Collect consecutive validated fragments and hand the full pane payload to the worker.
-// RU: Собрать проверенные последовательные фрагменты и передать запись панели потоку.
+// EN: Copy counted fragments. The task only fills its own staged job; the
+// transport can continue draining the rest of the scene while it runs.
+// RU: Собрать фрагменты с длиной. Поток заполняет только свою задачу в снимке,
+// а транспорт продолжает принимать остальную сцену.
 function recvDesktopVector() {
     if (!(!desktopOpen) * !desktopVectorFailed) {
-        desktopVectorChunk = desktopWire.substr(53);
-        desktopVectorBytes = 0;
-        desktopVectorProbe = 1024;
-        while (desktopVectorProbe) {
-            if (desktopVectorChunk.substr(desktopVectorBytes + desktopVectorProbe - 1, 1)) {
-                desktopVectorBytes = desktopVectorBytes + desktopVectorProbe;
+        var job = desktopVectorReceive;
+        var chunk = desktopWire.substr(53);
+        var bytes = 0;
+        var probe = 1024;
+        while (probe) {
+            if (chunk.substr(bytes + probe - 1, 1)) {
+                bytes = bytes + probe;
             }
-            desktopVectorProbe = Math.floor(desktopVectorProbe / 2);
+            probe = Math.floor(probe / 2);
         }
-        desktopVectorOffset = ("0x" + desktopWire.substr(45, 8)) * 1;
-        desktopVectorFragmentTicket = desktopWire.substr(29, 8);
-        desktopVectorFragmentSlot = desktopWire.substr(37, 8);
-        if (Math.abs(desktopVectorFragmentTicket.indexOf(desktopTicket))
-            + Math.abs(desktopVectorFragmentSlot.indexOf(desktopVectorSlot))
-            + Math.abs(desktopVectorOffset - desktopVectorRead) + !desktopVectorBytes
-            + Math.max(0, desktopVectorBytes - desktopVectorRemaining)) {
+        var offset = ("0x" + desktopWire.substr(45, 8)) * 1;
+        var ticket = desktopWire.substr(29, 8);
+        var slot = desktopWire.substr(37, 8);
+        if (!job) {
             desktopVectorFailed = true;
         } else {
-            desktopVectorRead = desktopVectorRead + desktopVectorBytes;
-            desktopVectorRemaining = desktopVectorRemaining - desktopVectorBytes;
-            desktopVectorQueued = desktopVectorChunks.push(desktopVectorChunk);
-            if (!desktopVectorRemaining) {
-                desktopVectorBuffer = desktopVectorChunks.join("");
-                desktopVectorChunks = false;
-                desktopVectorPending = true;
-                desktopVectorCurveAt = 1;
-                if (desktopVectorLastSource) {
-                    if (!(Math.abs(desktopVectorLastSource.length - desktopVectorBuffer.length)
-                        + Math.abs(desktopVectorLastSource.indexOf(desktopVectorBuffer)))) {
-                        desktopVectorCurves = desktopVectorLastCurves;
-                    }
-                }
-                if (!desktopVectorCurves) {
-                    desktopVectorTask = _root.prepareDesktopVector(desktopVectorBuffer);
-                    var subscribed = desktopVectorTask.onDone(function(reply) {
-                        desktopVectorTask = false;
-                        if (reply.status + !reply.value) {
-                            desktopVectorFailed = true;
-                        } else {
-                            desktopVectorCurves = reply.value.split("|");
+            if (Math.abs(ticket.indexOf(desktopTicket)) + Math.abs(slot.indexOf(job.slot))
+                + Math.abs(offset - desktopVectorRead) + !bytes + Math.max(0, bytes - desktopVectorRemaining)) {
+                desktopVectorFailed = true;
+            } else {
+                desktopVectorRead = desktopVectorRead + bytes;
+                desktopVectorRemaining = desktopVectorRemaining - bytes;
+                var queued = desktopVectorChunks.push(chunk);
+                if (!desktopVectorRemaining) {
+                    var source = desktopVectorChunks.join("");
+                    desktopVectorChunks = false;
+                    desktopVectorReceive = false;
+                    job.source = source;
+                    var cached = desktopVectorCache[job.index];
+                    if (cached) {
+                        if (!(cached[0].length - source.length)) {
+                            if (!cached[0].indexOf(source)) {
+                                job.curves = cached[1];
+                            }
                         }
-                    });
+                    }
+                    if (!job.curves) {
+                        job.task = _root.prepareDesktopVector(source);
+                        if (job.task) {
+                            var subscribed = job.task.onDone(function(reply) {
+                                job.reply = reply;
+                                job.task = false;
+                            });
+                        } else {
+                            desktopVectorFailed = true;
+                        }
+                    }
+                    var appended = desktopVectorJobs.push(job);
                 }
             }
         }

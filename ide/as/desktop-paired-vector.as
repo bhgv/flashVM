@@ -1,42 +1,35 @@
 // Copyright (c) 2026 bhgv
-// EN: Set up a private, counted geometry stream for one pane.
-// RU: Подготовить отдельный поток геометрии панели.
+// EN: Admit one counted geometry stream in the currently staged scene.
+// RU: Принять один поток геометрии с объявленной длиной в собираемом снимке.
 
 
-// EN: Bind the declaration to the staged pane, ticket and existing wire schema.
-// RU: Привязать объявление к панели снимка, билету и действующему формату.
+// EN: Retain the pane and immutable metadata separately from owner drawing state.
+// RU: Удержать панель и неизменяемые метаданные отдельно от состояния отрисовки.
 function beginDesktopVector() {
-    if (desktopOpen) {
-        desktopVectorTicket = desktopWire.substr(29, 8);
-        desktopVectorSlot = desktopWire.substr(37, 8);
-        desktopVectorTotal = ("0x" + desktopWire.substr(45, 8)) * 1;
-        desktopMirror = ("0x" + desktopVectorSlot) * 1;
-        desktopId = desktopMirror;
-        desktopVectorResolved = _root.resolveDesktopMirror();
-        desktopVectorVersion = desktopWire.substr(61);
-        desktopVectorKey = "|" + desktopVectorSlot + "|";
-        if (Math.abs(desktopVectorTicket.indexOf(desktopTicket)) + desktopVectorRemaining + !desktopMirrorSource
-            + Math.abs(desktopVectorVersion.indexOf("00000002"))
-            + desktopVectorSlots.indexOf(desktopVectorKey) + 1
-            + !desktopVectorTotal + Math.max(0, 56 - desktopVectorTotal)
-            + Math.max(0, desktopVectorTotal - 1230000)) {
+    if (!(!desktopOpen) * !desktopVectorFailed) {
+        var ticket = desktopWire.substr(29, 8);
+        var slot = desktopWire.substr(37, 8);
+        var total = ("0x" + desktopWire.substr(45, 8)) * 1;
+        var version = desktopWire.substr(61);
+        var key = "|" + slot + "|";
+        desktopMirror = ("0x" + slot) * 1;
+        var resolved = _root.resolveDesktopMirror();
+        if (Math.abs(ticket.indexOf(desktopTicket)) + desktopVectorRemaining + !desktopMirrorSource
+            + Math.abs(version.indexOf("00000002")) + desktopVectorSlots.indexOf(key) + 1
+            + !total + Math.max(0, 56 - total) + Math.max(0, total - 1230000)) {
             desktopVectorFailed = true;
         } else {
-            desktopVectorSlots = desktopVectorSlots + desktopVectorKey;
-            desktopVectorRevision = desktopWire.substr(53, 8);
-            desktopVectorPane = desktopMirrorSource;
-            desktopVectorPaneWidth = desktopSourceWidth;
-            desktopVectorPaneHeight = desktopSourceHeight;
-            desktopVectorViewport = desktopVectorPane.createEmptyMovieClip("drawing", 8);
-            desktopVectorClip = desktopVectorViewport.createEmptyMovieClip("paths", 1);
-            desktopVectorCamera = "00000064000001f40000012c";
-            desktopVectorZoom = 100;
-            desktopVectorCenterX = 500;
-            desktopVectorCenterY = 300;
-            desktopVectorPaintOffset = 0;
-            desktopVectorRemaining = desktopVectorTotal;
-            desktopVectorStep = 0;
-            desktopVectorNeed = 48;
+            var job = [];
+            job.slot = slot;
+            job.index = desktopMirror - 1;
+            job.revision = desktopWire.substr(53, 8);
+            job.pane = desktopMirrorSource;
+            job.width = desktopSourceWidth;
+            job.height = desktopSourceHeight;
+            job.total = total;
+            desktopVectorSlots = desktopVectorSlots + key;
+            desktopVectorReceive = job;
+            desktopVectorRemaining = total;
             desktopVectorRead = 0;
             desktopVectorChunks = [];
         }

@@ -36,7 +36,7 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60):
              "gesture-task", "gesture-send", "gesture-recover",
              "poll", "touch", "text", "source", "mirror-source", "mirror-card", "mirror-pixels", "mirror", "atlas",
              "compose", "theme", "primitive", "round", "cull", "item", "vector", "vector-fragment", "vector-plan",
-             "vector-decode", "vector-path", "vector-node", "vector-cubic", "vector-draw",
+             "vector-reset", "vector-paint", "vector-decode", "vector-path", "vector-node", "vector-cubic", "vector-draw",
              "vector-finish", "vector-tools", "vector-button", "vector-input",
              "vector-pointer", "vector-origin", "vector-unproject", "ink-style", "ink-input",
              "ink-start", "ink-paint", "ink-dot", "ink-sample", "ink-cancel", "ink-present", "ink-release", "ink-send",

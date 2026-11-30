@@ -28,6 +28,12 @@ int fvm_paired_view_step(FVM_PairedView *view, FVM_StyxRpcPlayback *playback,
  * RU: Записать последний фильм в заданный PPM либо вернуть один, если снимок выключен. */
 int fvm_paired_view_capture(FVM_PairedView *view, FVM_StyxRpcPlayback *playback);
 
+/* EN: Set a transport wake on the owner for both render queues. Clear it before
+ * destroying the transport; the callback only signals and performs no owner work.
+ * RU: Установить у владельца сигнал транспорту для обеих очередей. Снять до
+ * уничтожения транспорта. Колбэк подаёт сигнал и не выполняет работу владельца. */
+void fvm_paired_view_notify(FVM_PairedView *, void (*notify)(void *), void *state);
+
 /* EN: Release the owned view on the player thread. NULL is harmless.
  * RU: Освободить своё представление в потоке плеера. NULL допустим. */
 void fvm_paired_view_destroy(FVM_PairedView *view);

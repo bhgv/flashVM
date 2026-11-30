@@ -61,10 +61,11 @@ to `/rpc/.upload` and starts it through `/rpc/.state`.
 ActionScript prepares display lists in FlashVM and hands detached drawing
 commands to a native raster worker. The worker paints paths, text and
 bitmaps, including the shelf thumbnails and zoomed SVG viewport. ActionScript
-workers inherit the player's execution mode. The SDL owner polls input and
-presents completed frames. Pointer events use the geometry of the scene
-actually presented. DisVM serves the files and keeps the editable document
-state.
+workers inherit the player's execution mode. A finished scene raster or drag
+preview signals the owner through the session's local wake. The SDL owner
+checks platform input and presents completed frames. Pointer events use the
+geometry of the scene actually presented. DisVM serves the files and keeps
+the editable document state.
 
 ### Dragging windows
 
@@ -183,12 +184,13 @@ FlashVM polls its input FIFO through `hostInput` and the SWF sends events throug
 the same UniBus connection that supplies scenes.
 The stock player dispatches the desktop from wire grants, incoming records,
 native input and pending asynchronous work after the SWF initializer runs.
-Input handling and scene publication continue between SWF frames. The owner
-applies bounded drawing batches and presents a new revision as soon as it is
-ready. The thread created by the AS `asinc` function receives a copied vector
-payload and samples cubic curves. MovieClips, focus and hit testing stay on
-the FlashVM owner. The previous complete scene stays visible until the new
-vector geometry is drawn and its scene is acknowledged.
+Input handling and scene publication continue between SWF frames. Each SVG
+pane's `asinc` task receives its own copied vector payload and samples cubic
+curves while the owner receives the remaining records. After `EndView`, the
+owner applies whichever pane plans are ready in bounded drawing batches.
+Shelf and map mirrors capture the staged sources after their geometry is
+ready. MovieClips, focus and hit testing stay on the FlashVM owner. The
+previous complete scene stays visible until the entire new scene commits.
 
 An SDL resize proposes the window's width and height using the current scene
 ticket. DisVM recomputes and returns the layout. FlashVM applies the new raster
@@ -253,11 +255,11 @@ a vector document in its own graphics MDI group.
 
 The geometry travels on the same UniBus session as input and scene descriptors.
 Dis declares the snapshot ticket, pane, document revision and byte count,
-then sends consecutive fragments before `EndView`. ActionScript decodes
-one record at a time and constructs paths on the staged MovieClip. The new
-scene becomes visible after every declared stream completes. Cubic SVG paths
-retain their original controls in Dis and use a segmented approximation in
-the FlashVM presentation.
+then sends consecutive fragments before `EndView`. ActionScript starts
+preparing each pane as soon as its last fragment arrives. The new scene
+becomes visible after every declared stream has been drawn on its staged
+MovieClip. Cubic SVG paths retain their original controls in Dis. FlashVM
+uses a segmented approximation for display.
 
 The two buttons on the right of the vector pane header turn the magnifier
 on or off and reset the camera to the fitted page. In magnifier mode, use

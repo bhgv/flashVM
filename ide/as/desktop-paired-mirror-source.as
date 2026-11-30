@@ -12,10 +12,13 @@ function resolveDesktopMirror() {
         desktopSourceOffset = (desktopMirror - 1) * 25;
         desktopSourceDepth = ("0x" + desktopSources.substr(desktopSourceOffset + 1, 8)) * 1;
         if (desktopSourceDepth) {
+            var item = desktopId;
+            desktopId = desktopMirror;
             desktopTargetParent = desktopParent;
             desktopParent = ("0x" + desktopSources.substr(desktopSourceOffset, 1)) * 1;
             desktopSourcePlaced = _root.placeDesktopItem();
             desktopParent = desktopTargetParent;
+            desktopId = item;
             if (desktopOwner) {
                 desktopMirrorSource = desktopOwner.getInstanceAtDepth(desktopSourceDepth);
                 desktopSourceWidth = ("0x" + desktopSources.substr(desktopSourceOffset + 9, 8)) * 1;

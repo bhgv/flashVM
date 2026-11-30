@@ -1,5 +1,5 @@
 /* Persistent OS workers with a single replaceable pending native frame. */
-#include "flashvm/render_queue.h"
+#include "render_queue_internal.h"
 #include "../../ports/channel_sync.h"
 #include "../../ports/thread_port.h"
 #include <stdlib.h>
@@ -24,6 +24,8 @@ struct FVM_RenderQueue
     RenderEntry *ready;                                    /* Latest completed job, or null. */
     RenderEntry *latest;                                   /* Identity of newest accepted entry. */
     FVM_RenderExecute execute;                             /* Immutable borrowed callback. */
+    void (*notify)(void *);                                /* Optional native wake, protected by sync. */
+    void *notify_state;                                    /* Borrowed with notify through replacement. */
     FVM_RenderRelease release;                             /* Immutable borrowed native finalizer. */
 };
 
@@ -70,6 +72,10 @@ static void render_worker(void *argument)
         {
             queue->ready = entry;
             entry = NULL;
+            if (queue->notify)
+            {
+                queue->notify(queue->notify_state);
+            }
         }
         fvm_port_sync_signal_all(queue->sync);
         fvm_port_sync_unlock(queue->sync);
@@ -115,6 +121,23 @@ FVM_Result fvm_render_queue_create(unsigned int workers,
     }
     *out = queue;
     return FVM_OK;
+}
+
+
+/* EN/RU: See render_queue_internal.h. / См. render_queue_internal.h. */
+void fvm_render_queue_notify(FVM_RenderQueue *queue, void (*notify)(void *), void *state)
+{
+    if (queue)
+    {
+        fvm_port_sync_lock(queue->sync);
+        queue->notify = notify;
+        queue->notify_state = state;
+        if (notify && queue->ready)
+        {
+            notify(state);
+        }
+        fvm_port_sync_unlock(queue->sync);
+    }
 }
 
 

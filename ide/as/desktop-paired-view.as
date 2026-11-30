@@ -8,6 +8,8 @@ desktopDragGeneration = 0;
 desktopResizeGeneration = 0;
 ideDraw = [];
 desktopOutgoing = "";
+desktopVectorJobs = [];
+desktopVectorCache = [];
 desktopNotifications = styxTerminal.enableNotifications();
 if (hostInput) {
     desktopInputEnabled = hostInput.enable();

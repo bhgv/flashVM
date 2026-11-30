@@ -9,10 +9,13 @@ function endDesktopScene() {
     if (desktopOpen) {
         desktopRecordTicket = desktopWire.substr(29, 8);
         if (!desktopRecordTicket.indexOf(desktopTicket)) {
-            if (desktopExpected) {
-                desktopVectorExpected = ("0x" + desktopWire.substr(37, 8)) * 1;
-                if (!(desktopSeen - desktopExpected) * !desktopVectorFailed * !desktopVectorRemaining
-                    * !(desktopVectorCount - desktopVectorExpected)) {
+            desktopVectorExpected = ("0x" + desktopWire.substr(37, 8)) * 1;
+            var valid = desktopExpected * !(desktopSeen - desktopExpected) * !desktopVectorFailed
+                * !desktopVectorRemaining * !(desktopVectorJobs.length - desktopVectorExpected);
+            if (valid) {
+                if (desktopVectorCount - desktopVectorExpected + desktopMirrorIndex - desktopMirrorJobs.length) {
+                    desktopSceneEnded = true;
+                } else {
                     if (desktopFront) {
                         desktopFront._visible = false;
                     }
@@ -57,9 +60,14 @@ function endDesktopScene() {
                         desktopPresentation = desktopPresentation + 1;
                         desktopPresented = hostInput.publishFrame(desktopPresentation);
                     }
+                    desktopVectorCache = desktopVectorNextCache;
+                    desktopSceneEnded = false;
                 }
             }
-            desktopOpen = false;
+            if (!valid + !desktopSceneEnded) {
+                desktopOpen = false;
+                var reset = _root.resetDesktopVectorScene();
+            }
         }
     }
 }

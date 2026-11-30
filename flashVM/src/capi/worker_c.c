@@ -300,6 +300,19 @@ FVM_Result fvm_worker_join(FVM_Worker *w, FVM_Value *out)
 }
 
 
+/* EN/RU: See worker_context.h. / См. worker_context.h. */
+FVM_Result fvm_worker_take_output(FVM_Worker *w, FVM_Value *out)
+{
+    if (!w || !out || !w->joined)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    *out = w->output;
+    fvm_value_undefined(&w->output);
+    return w->result;
+}
+
+
 /* Destroy worker. */
 void fvm_worker_destroy(FVM_Worker *w)
 {

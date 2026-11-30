@@ -176,6 +176,14 @@ static int open_tcp(const char *host, const char *port, int listen_once)
 }
 
 
+/* EN: Send sticky local readiness to the delegated lane from a render worker.
+ * RU: Передать локальную готовность выданному потоку из рабочего потока растера. */
+static void wake_raster_owner(void *lane)
+{
+    phywake(lane);
+}
+
+
 /* EN: Adopt fd, attach the complementary client lane and serve playback on
  * serve_lane. Stage the optional local startup image on the same owner.
  * RU: Принять fd, подключить встречный клиентский канал и обслуживать плеер
@@ -226,6 +234,10 @@ static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned se
                 fvm_styxrpc_playback_slot(playback));
             playback->message_server = server;
             playback->wake_lane = server ? lane : NULL;
+            if (server)
+            {
+                fvm_paired_view_notify(view, wake_raster_owner, lane);
+            }
             if (profile && !strcmp(profile, "1"))
             {
                 styxrpc_server_diagnostics_enable(server);
@@ -243,7 +255,8 @@ static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned se
     {
         if (flash_peer)
         {
-            root = fvm_styxrpc_player_peer_mount(server, phybidirchannel(mux, client_lane), &named);
+            root = fvm_styxrpc_player_peer_mount(server, phybidirchannel(mux, client_lane),
+                playback->wake_lane, &named);
             playback->spec.session = root;
             playback->awaiting_session = 0;
         }
@@ -278,6 +291,7 @@ static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned se
     {
         fputs("flashvm_styx_player: cannot attach the paired session\n", stderr);
     }
+    fvm_paired_view_notify(view, NULL, NULL);
     fvm_styxrpc_playback_retire_movie(playback);
     report_diagnostics(server);
     styxrpc_server_destroy(server);

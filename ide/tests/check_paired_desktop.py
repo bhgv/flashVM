@@ -191,19 +191,23 @@ def check_vector_worker(args, root):
         child = subprocess.run((args.disvm / "disvm", "--styx-local-pair", args.player, mode, "--capture", capture,
                                 "--", "--at", "/rpc", "--assets", package, "--document", "", "--", "--native-spawn",
                                 mode, package / "desktop-paired.dis"),
-                               check=True, capture_output=True, text=True, cwd=workspace, timeout=15)
+                               check=True, capture_output=True, text=True, cwd=workspace, timeout=40)
         if "PASS paired worker scene acknowledged" not in child.stdout:
             raise RuntimeError(child.stdout + child.stderr)
         data = capture.read_bytes()
         header = b"P6\n960 640\n255\n"
         if not data.startswith(header) or len(data) != len(header) + 960 * 640 * 3:
             raise RuntimeError("unexpected staged vector raster")
-        fill = bytes.fromhex("e04444")
-        pixels = sum(data[i:i + 3] == fill for i in range(len(header), len(data), 3))
-        if pixels < 1000:
-            raise RuntimeError("the worker's cubic contour was not rendered")
+        red = bytes.fromhex("e04444")
+        blue = bytes.fromhex("2e78d2")
+        body = len(header) + 3 * 960 * 100
+        mirror_end = len(header) + 3 * 960 * 69
+        if data[body:].count(red) < 1000 or data[body:].count(blue) < 1000:
+            raise RuntimeError("both SVG panes must render their own contour")
+        if data[len(header):mirror_end].count(blue) < 30:
+            raise RuntimeError("the mirror was captured before its vector contour was painted")
         images.append(data)
-        print(f"PASS {mode}: cubic contour prepared off-thread and presented through the Dis asset mount")
+        print(f"PASS {mode}: two SVG streams queued before painting, both panes and mirror committed")
     if images[0] != images[1]:
         raise RuntimeError("JIT and interpreter produced different vector worker rasters")
 

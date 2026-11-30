@@ -7,6 +7,8 @@
 #include "flashvm/gc.h"
 #include "flashvm/movieclip.h"
 #include "flashvm/standard.h"
+#include "flashvm/timers.h"
+#include "../src/core/runtime.hpp"
 #include "../ports/thread_port.h"
 #include <cstdio>
 #include <cstdlib>
@@ -110,6 +112,51 @@ static void check_tasks(FVM_Context *context)
 }
 
 
+/* [GC:] EN: Keep more than one live-worker quota of completed wrappers and
+ * check the owner drops its native list before those wrappers are released.
+ * RU: Удержать больше завершённых обёрток, чем допускается активных потоков,
+ * и проверить освобождение списка владельца до снятия обёрток. */
+static void check_retirement(FVM_Context *context)
+{
+    const unsigned int count = 24;
+    const unsigned char read_capture[] = {0x96, 3, 0, 0, 'x', 0, 0x1c, 0x3e, 0};
+    const char counted[] = {'t', '\0', 'a', 's', 'k'};
+    FVM_Object *scope = 0;
+    FVM_Value space, value, entry, tasks[count];
+    unsigned int delivered = 0;
+
+    check(fvm_get_global(context, "Async", &space) == FVM_OK && space.type == FVM_VALUE_OBJECT,
+          "get Async for retained wrappers");
+    check(fvm_object_create(context, &scope) == FVM_OK && fvm_gc_pin(context, scope) == FVM_OK &&
+          fvm_value_string_bytes(&value, counted, sizeof(counted)) == FVM_OK &&
+          fvm_object_set(context, scope, "x", &value) == FVM_OK, "root counted input");
+    fvm_value_undefined(&entry);
+    entry.type = FVM_VALUE_OBJECT;
+    check(fvm_function_create_avm1(context, read_capture, sizeof(read_capture), 0, 0, scope, &entry.object) == FVM_OK &&
+          fvm_gc_pin(context, entry.object) == FVM_OK, "root worker function");
+    for (unsigned int i = 0; i < count; ++i)
+    {
+        check(fvm_object_call(context, space.object, "run", 1, &entry, &tasks[i]) == FVM_OK &&
+              fvm_gc_pin(context, tasks[i].object) == FVM_OK, "retain a worker wrapper");
+        finish(context, tasks[i].object, FVM_OK);
+        check(fvm_timers_poll(context, &delivered) == FVM_OK && !context->async_tasks,
+              "native owner list is empty after finishing");
+    }
+    for (unsigned int i = 0; i < count; ++i)
+    {
+        check(fvm_object_call(context, tasks[i].object, "cancel", 0, 0, &value) == FVM_OK,
+              "cancel is harmless after native retirement");
+        value = finish(context, tasks[i].object, FVM_OK);
+        check(value.type == FVM_VALUE_STRING && fvm_value_string_size(&value) == sizeof(counted) &&
+              !std::memcmp(value.string, counted, sizeof(counted)), "detached counted result remains readable");
+        fvm_gc_unpin(context, tasks[i].object);
+    }
+    fvm_gc_unpin(context, entry.object);
+    fvm_gc_unpin(context, scope);
+    check(fvm_gc_collect(context, 0) == FVM_OK, "release detached completed wrappers");
+}
+
+
 /* EN: Snapshot a shared node once even across the closure and an explicit argument.
  * RU: Скопировать общий узел один раз для замыкания и переданного аргумента. */
 static void check_argument_graph(FVM_Context *context)
@@ -202,12 +249,13 @@ int main(int argc, char **argv)
           fvm_async_install(context) == FVM_OK, "install harness");
     check_tasks(context);
     check_argument_graph(context);
+    check_retirement(context);
     if (argc == 2)
     {
         check_compiled(context, argv[1]);
     }
     fvm_context_destroy(context);
     fvm_runtime_destroy(runtime);
-    std::puts("PASS deferred asinc launch, detached capture, nonblocking status and cancellation");
+    std::puts("PASS deferred asinc launch, detached capture, nonblocking status, cancellation and counted result retirement");
     return EXIT_SUCCESS;
 }

@@ -1,5 +1,24 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1880 — Asynchronous task retirement and paired scene preparation
+
+The FlashVM owner releases native resources when each `asinc` task finishes.
+The task handle retains its result and supports late completion subscriptions.
+Each SVG pane prepares its curves on an independent AS worker while the
+remaining scene arrives. The scene commits after the pane plans and their
+mirrors have been applied. Native raster and peer-mount workers signal the
+player owner as soon as their results are ready.
+
+Владелец FlashVM освобождает нативные ресурсы по завершении задачи `asinc`.
+У обёртки остаются результат и возможность подписаться на завершение. Каждая
+SVG-панель готовит кривые в отдельном потоке AS, пока поступает остальная сцена.
+Снимок публикуется после применения планов панелей и отрисовки их миниатюр.
+Рабочие потоки растера и встречного монтирования будят владельца плеера
+по готовности.
+
+[AS2 tasks](ASINC_TASK.md) · [Задачи AS2](ASINC_TASK.ru.md) ·
+[Paired desktop](../../ide/DESKTOP-PAIRED.md) · [Парная IDE](../../ide/DESKTOP-PAIRED.ru.md)
+
 ## v0.1876 — Independently started FlashVM daemon
 
 The desktop launcher starts FlashVM and waits for its private Unix StyxRPC

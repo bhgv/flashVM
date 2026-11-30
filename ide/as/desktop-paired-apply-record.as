@@ -28,7 +28,7 @@ function applyDesktopRecord() {
             desktopVectorQueued = _root.recvDesktopVector();
         }
     }
-    if (onDesktopRecord) {
+    if (!(!onDesktopRecord) * !desktopSceneEnded) {
         desktopObserved = _root.onDesktopRecord();
     }
 }
