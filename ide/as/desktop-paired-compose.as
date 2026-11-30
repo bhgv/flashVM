@@ -33,6 +33,12 @@ function composeDesktopItem() {
         desktopPane = desktopOwner.createEmptyMovieClip("item" + desktopId, desktopSeen);
         desktopPane._x = desktopX;
         desktopPane._y = desktopY;
+        if (desktopBand * !(desktopParent - 1) * (desktopGroup + (desktopPanes.indexOf("," + desktopId + ",") + 1))) {
+            desktopPane._dragRasterKey = desktopId;
+            desktopPane._dragRasterWidth = desktopW;
+            desktopPane._dragRasterHeight = desktopH;
+            desktopPane._dragRasterHeader = desktopHeaderHeight;
+        }
         if (!desktopItemVisible) {
             desktopPane._visible = false;
         }

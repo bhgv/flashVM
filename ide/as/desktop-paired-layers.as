@@ -8,6 +8,7 @@
 function setupDesktopLayers() {
     desktopStageLayer = desktopPending.createEmptyMovieClip("stage", 1);
     desktopTableLayer = desktopPending.createEmptyMovieClip("table", 2);
+    desktopTableLayer._dragRasterKey = 0 - 1;
     desktopLeftLayer = desktopPending.createEmptyMovieClip("leftRail", 3);
     desktopRightLayer = desktopPending.createEmptyMovieClip("rightRail", 4);
     desktopOverlayLayer = desktopPending.createEmptyMovieClip("overlay", 5);

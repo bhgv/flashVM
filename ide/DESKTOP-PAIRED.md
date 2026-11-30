@@ -36,6 +36,25 @@ presents completed frames. Pointer events use the geometry of the scene
 actually presented. DisVM serves the files and keeps the editable document
 state.
 
+### Dragging windows
+
+A press on a table window's title bar or a two-contact window drag captures
+a pane in the tree of the last presented scene. FlashVM keeps the detached
+tree and rasterizes the table without that pane, the pane itself and the
+foreground once on demand. The C compositor moves the resulting window
+bitmap underneath the foreground at each ready pointer position. The
+player keeps the last local position visible until a replacement scene
+arrives.
+
+On release the paired pointer request carries the presented ticket, the
+press and final pixels, and the contact mode. DisVM checks the ticket and
+applies focus, positioning and docking through the desktop layout. A new
+scene or an input cancellation can retire the capture.
+
+Pass `--drag` to the native SDL fixture to suspend its DisVM child during
+48 tested translations. It measures the first frame and subsequent motion
+latency and checks the committed drop after the child resumes.
+
 ## Verified paired path
 
 With the terminal SDK, DisVM also builds `desktop-paired.dis`. Run it with the

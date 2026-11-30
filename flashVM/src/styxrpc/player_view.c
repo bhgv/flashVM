@@ -43,6 +43,20 @@ struct FVM_PairedView
     FVM_RenderQueue *raster_queue; /* Bounded persistent worker for detached desktop frames. */
     int raster_pending; /* One worker job is outstanding. */
     unsigned long displayed_scene; /* Hit geometry revision actually presented to the window. */
+    FVM_MovieRaster *displayed_recording; /* Detached painter tree for the displayed scene. */
+    FVM_MovieDrag *drag_layers; /* Frozen native planes, retained until pending jobs return. */
+    unsigned drag_key;          /* Captured pane ID, zero when idle. */
+    unsigned long drag_epoch;   /* Discards stale drag completions. */
+    int drag_origin_x;          /* Press pixel in the displayed scene. */
+    int drag_origin_y;          /* Press pixel in the displayed scene. */
+    int drag_dx;                /* Latest pointer displacement in output pixels. */
+    int drag_dy;                /* Latest pointer displacement in output pixels. */
+    int drag_painted_x;         /* Last displayed horizontal displacement. */
+    int drag_painted_y;         /* Last displayed vertical displacement. */
+    int drag_shown;             /* At least one composite of these layers was displayed. */
+    int drag_released;          /* Keep the final preview until a replacement scene. */
+    int drag_touch;             /* Two-contact group instead of a primary mouse drag. */
+    unsigned last_input_kind;   /* Copied input variant for capture admission. */
 #endif
     unsigned long painted_revision; /* Most recent explicitly published raster, or zero initially. */
 #endif
@@ -380,6 +394,8 @@ void fvm_paired_view_destroy(FVM_PairedView *view)
 #ifdef FVM_STYXRPC_WINDOW
 #ifdef FVM_STYXRPC_ASYNC_RASTER
         fvm_render_queue_destroy(view->raster_queue);
+        fvm_movie_raster_destroy(view->displayed_recording);
+        fvm_movie_drag_destroy(view->drag_layers);
 #endif
         fvm_desktop_window_close(view->window);
 #endif

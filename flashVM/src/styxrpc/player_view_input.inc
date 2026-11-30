@@ -15,6 +15,23 @@ static FVM_Result input_number(FVM_Context *c, FVM_Object *receiver, const char 
 
 #include "player_view_resize.inc"
 #include "player_view_frame.inc"
+#ifdef FVM_STYXRPC_ASYNC_RASTER
+#include "player_view_drag_input.inc"
+#else
+/* EN: A renderer without jobs declines native drag capture.
+ * RU: Растер без рабочих задач отклоняет нативный захват перетаскивания. */
+static FVM_Result begin_drag(FVM_Context *c, FVM_Object *receiver, unsigned count,
+    const FVM_Value *args, FVM_Value *out, void *data)
+{
+    (void)c;
+    (void)receiver;
+    (void)count;
+    (void)args;
+    (void)data;
+    fvm_value_boolean(out, 0);
+    return FVM_OK;
+}
+#endif
 
 /* EN: Opt the current movie into polling. The SDL owner applies the change on its next turn.
  * RU: Включить опрос для фильма. Владелец SDL применит его на следующем шаге. */
@@ -50,9 +67,10 @@ static FVM_Result take_input(FVM_Context *c, FVM_Object *receiver, unsigned coun
     FVM_PairedView *view = state;
     FVM_DesktopHostEvent event;
     FVM_Result result;
-    const char *names[] = {"code", "phase", "x", "y", "wheel", "control", "timeMs"};
+    const char *names[] = {"code", "phase", "x", "y", "wheel", "control", "timeMs", "dragDrop"};
     double numbers[sizeof(names) / sizeof(names[0])];
     size_t i;
+    int drag = -1;
     (void)args;
     if (count)
     {
@@ -65,11 +83,18 @@ static FVM_Result take_input(FVM_Context *c, FVM_Object *receiver, unsigned coun
         return FVM_OK;
     }
 #endif
-    if (!fvm_desktop_window_take_input(view->window, &event))
+    do
     {
-        fvm_value_number(out, 0);
-        return FVM_OK;
-    }
+        if (!fvm_desktop_window_take_input(view->window, &event))
+        {
+            fvm_value_number(out, 0);
+            return FVM_OK;
+        }
+#ifdef FVM_STYXRPC_ASYNC_RASTER
+        view->last_input_kind = event.kind;
+        drag = drag_transition(view, &event);
+#endif
+    } while (!drag);
     numbers[0] = event.code;
     numbers[1] = event.phase;
     numbers[2] = event.x;
@@ -77,6 +102,7 @@ static FVM_Result take_input(FVM_Context *c, FVM_Object *receiver, unsigned coun
     numbers[4] = event.wheel;
     numbers[5] = event.control;
     numbers[6] = event.time_ms;
+    numbers[7] = drag > 0 ? drag : 0;
     result = FVM_OK;
     for (i = 0; result == FVM_OK && i < sizeof(names) / sizeof(names[0]); ++i)
     {
@@ -135,6 +161,7 @@ static int update_input_owner(FVM_PairedView *view, FVM_Context *c)
         view->painted_revision = 0;
 #ifdef FVM_STYXRPC_ASYNC_RASTER
         view->displayed_scene = 0;
+        cancel_drag(view, 0);
 #endif
     }
     fvm_desktop_window_host_input(view->window, direct);
@@ -191,6 +218,10 @@ FVM_Result fvm_paired_view_install_input(FVM_PairedView *view, FVM_Context *cont
         if (result == FVM_OK)
         {
             result = fvm_object_define_method_rooted(context, object.object, "publishFrame", publish_frame, NULL, NULL);
+        }
+        if (result == FVM_OK)
+        {
+            result = fvm_object_define_method_rooted(context, object.object, "drag", begin_drag, view, NULL);
         }
         if (result == FVM_OK)
         {

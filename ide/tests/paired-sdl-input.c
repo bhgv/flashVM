@@ -451,6 +451,10 @@ int SDLCALL SDL_PollEvent(SDL_Event *event)
         {
             vector_camera_burst();
         }
+        else if (getenv("FVM_PAIRED_TEST_LOCAL_DRAG"))
+        {
+            local_drag_burst();
+        }
         else if (getenv("FVM_PAIRED_TEST_LOCAL_INK"))
         {
             local_ink_burst();

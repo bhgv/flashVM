@@ -698,6 +698,54 @@ run(paired: int)
             }
             continue;
         }
+        if (paired && event.kind == codec->Request && event.code == desk->PointerEvent &&
+            len array of byte event.text == 56) {
+            data := array of byte event.text;
+            (phaseok, phase) := codec->parseword(data, 0);
+            (codeok, code) := codec->parseword(data, 8);
+            (xok, startx) := codec->parseword(data, 32);
+            (yok, starty) := codec->parseword(data, 40);
+            (modeok, dragmode) := codec->parseword(data, 48);
+            if (!phaseok || phase != 3 || !codeok || code != desk->WindowDrop ||
+                !xok || !yok || !modeok || (dragmode != 1 && dragmode != 6) || event.flags != view.ticket ||
+                startx < 0 || startx >= width || starty < 0 || starty >= height ||
+                event.first < 0 || event.first >= width || event.second < 0 || event.second >= height) {
+                continue;
+            }
+            # Both endpoints belong to one visible ticket. Reuse the existing layout
+            # policy and publish only the result of the release.
+            request.operation = desk->Pointer;
+            request.ticket = view.ticket;
+            request.x = startx;
+            request.y = starty;
+            request.phase = 1;
+            if (dragmode == 6) {
+                request.phase = 9;
+            }
+            pressedview := deskcall(layout, request);
+            if (pressedview.status != desk->Ok) {
+                continue;
+            }
+            request.ticket = pressedview.ticket;
+            request.x = event.first;
+            request.y = event.second;
+            movedview := pressedview;
+            if (startx != event.first || starty != event.second) {
+                request.phase++;
+                movedview = deskcall(layout, request);
+                request.phase--;
+            }
+            request.ticket = movedview.ticket;
+            request.phase += 2;
+            view = deskcall(layout, request);
+            if (view.action == desk->Focus || view.focus != active) {
+                panecall(windows[active-1], panes->Input, "", ref Uibridge->Message(codec->Focus, 0, 0, 0, 0, 0, ""));
+                active = view.focus;
+                control = 0;
+                shift = 0;
+            }
+            continue;
+        }
         if (event.kind == codec->Request && event.code == desk->PointerEvent && (len array of byte event.text == 32 || len array of byte event.text == 40)) {
             (phaseok, phase) := codec->parseword(array of byte event.text, 0);
             (codeok, code) := codec->parseword(array of byte event.text, 8);

@@ -9,6 +9,13 @@ typedef struct PairedRasterFrame
     FVM_MovieRaster *recording;
     FVM_RasterSurface surface;
     unsigned long owner, revision, scene;
+    unsigned drag_key;                  /* Zero for a full scene capture. */
+    unsigned long drag_epoch;           /* Native capture generation copied on submission. */
+    int dx;                             /* Shift of the pane bitmap in stage pixels. */
+    int dy;                             /* Shift of the pane bitmap in stage pixels. */
+    const FVM_MovieRaster *drag_source;  /* Borrowed retained paint tree for preparation. */
+    const FVM_MovieDrag *drag_layers;    /* Borrowed immutable planes after preparation. */
+    FVM_MovieDrag *prepared;             /* Owned result of a first drag job. */
 } PairedRasterFrame;
 
 /* EN: Drop an independent frame on either thread. / RU: Освободить независимый кадр в любом потоке. */
@@ -16,6 +23,7 @@ static void release_raster(void *job)
 {
     PairedRasterFrame *frame = job;
     fvm_movie_raster_destroy(frame->recording);
+    fvm_movie_drag_destroy(frame->prepared);
     free(frame->surface.pixels);
     free(frame);
 }
@@ -24,6 +32,19 @@ static void release_raster(void *job)
 static FVM_Result execute_raster(void *job)
 {
     PairedRasterFrame *frame = job;
+    if (frame->drag_key)
+    {
+        if (!frame->drag_layers)
+        {
+            FVM_Result result = fvm_movie_drag_prepare(frame->drag_source, frame->drag_key, &frame->prepared);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+            frame->drag_layers = frame->prepared;
+        }
+        return fvm_movie_drag_draw(frame->drag_layers, frame->dx, frame->dy, &frame->surface);
+    }
     return fvm_movie_raster_draw(frame->recording, &frame->surface);
 }
 
@@ -62,6 +83,35 @@ static int submit_raster(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     return 1;
 }
 
+/* EN: Submit only copied screen displacement and a borrowed detached tree or cached planes.
+ * RU: Передать только экранный сдвиг и заимствованные независимые слои или дерево. */
+static int submit_drag(FVM_PairedView *view)
+{
+    PairedRasterFrame *frame = calloc(1, sizeof(*frame));
+    if (!frame)
+    {
+        return 0;
+    }
+    frame->owner = view->input_serial;
+    frame->scene = view->displayed_scene;
+    frame->drag_key = view->drag_key;
+    frame->drag_epoch = view->drag_epoch;
+    frame->dx = view->drag_dx;
+    frame->dy = view->drag_dy;
+    frame->drag_source = view->displayed_recording;
+    frame->drag_layers = view->drag_layers;
+    frame->surface = view->surface;
+    frame->surface.pixels = malloc(frame->surface.stride * frame->surface.height);
+    if (!frame->surface.pixels || fvm_render_queue_submit(view->raster_queue, frame) != FVM_OK)
+    {
+        release_raster(frame);
+        return 0;
+    }
+    view->raster_pending = 1;
+    return 1;
+}
+
+
 /* EN: Accept the completed frame when its hit geometry is still current.
  * RU: Принять готовый кадр, если его геометрия для ввода ещё актуальна. */
 static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long scene)
@@ -78,6 +128,31 @@ static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long
     }
     view->raster_pending = 0;
     frame = job;
+    if (frame->drag_key)
+    {
+        if (frame->owner == view->input_serial && frame->scene == scene && frame->drag_epoch == view->drag_epoch)
+        {
+            if (rendered != FVM_OK)
+            {
+                cancel_drag(view, 1);
+            }
+            else
+            {
+                if (frame->prepared)
+                {
+                    view->drag_layers = frame->prepared;
+                    frame->prepared = NULL;
+                }
+                success = fvm_desktop_window_present(view->window, &frame->surface,
+                    frame->surface.stride * frame->surface.height);
+                view->drag_painted_x = frame->dx;
+                view->drag_painted_y = frame->dy;
+                view->drag_shown = 1;
+            }
+        }
+        release_raster(frame);
+        return success;
+    }
     if (frame->owner == view->input_serial && frame->scene == scene)
     {
         success = rendered == FVM_OK &&
@@ -88,6 +163,11 @@ static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long
         {
             view->painted_revision = frame->revision;
             view->displayed_scene = frame->scene;
+            fvm_movie_raster_destroy(view->displayed_recording);
+            view->displayed_recording = frame->recording;
+            frame->recording = NULL;
+            fvm_movie_drag_destroy(view->drag_layers);
+            view->drag_layers = NULL;
         }
     }
     release_raster(frame);
@@ -106,12 +186,24 @@ static int present_async(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     {
         return 0;
     }
+    if (scene != view->displayed_scene)
+    {
+        cancel_drag(view, 0);
+    }
     if (view->raster_pending && !take_raster(view, context, scene))
     {
         return 0;
     }
-    if (!view->raster_pending && revision != view->painted_revision &&
-        !submit_raster(view, context, root, revision, scene))
+    if (!view->raster_pending && view->drag_key)
+    {
+        if ((view->drag_dx != view->drag_painted_x || view->drag_dy != view->drag_painted_y ||
+             (!view->drag_shown && (view->drag_dx || view->drag_dy))) && !submit_drag(view))
+        {
+            return 0;
+        }
+    }
+    else if (!view->raster_pending && revision != view->painted_revision &&
+             !submit_raster(view, context, root, revision, scene))
     {
         return 0;
     }

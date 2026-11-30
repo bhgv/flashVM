@@ -119,9 +119,9 @@ static void report_ink_latency(void)
 }
 
 
-/* EN: Resolve the child written by the Python fixture and open its prepared SVG.
- * RU: Определить дочерний Dis из Python-теста и открыть подготовленный SVG. */
-static void local_ink_burst(void)
+/* EN: Read and validate the test's own Dis child before any process signals.
+ * RU: Проверить дочерний процесс Dis, прежде чем посылать ему сигналы. */
+static pid_t fixture_dis_pid(void)
 {
     FILE *identity = fopen("paired-ink-dis.pid", "r");
     int pid = 0;
@@ -131,7 +131,15 @@ static void local_ink_burst(void)
         exit(2);
     }
     fclose(identity);
-    ink_dis = pid;
+    return pid;
+}
+
+
+/* EN: Open the test SVG and retain the verified Dis child for the preview test.
+ * RU: Открыть SVG и запомнить проверенный процесс для теста предпросмотра. */
+static void local_ink_burst(void)
+{
+    ink_dis = fixture_dis_pid();
     atexit(resume_ink_dis);
     ink_phase = 1;
     open_vector();
@@ -285,6 +293,9 @@ static void inspect_sweep_frame(SDL_Renderer *renderer)
 }
 
 
+#include "paired-sdl-drag.inc"
+
+
 /* EN: Read the actual renderer before present, then forward the host operation.
  * RU: Прочитать настоящий растр перед показом и передать вызов SDL. */
 void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
@@ -307,5 +318,6 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     {
         inspect_sweep_frame(renderer);
     }
+    inspect_drag_frame(renderer);
     present_real(renderer);
 }

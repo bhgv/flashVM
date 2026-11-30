@@ -3083,6 +3083,7 @@ FVM_Result render(FVM_Context *c,
             return r;
         }
     }
+    const size_t first_paint = fvm_movie_raster_count(recording);
     FVM_Object *published = display_value(o);
     if (published != o)
     {
@@ -3305,6 +3306,21 @@ FVM_Result render(FVM_Context *c,
         if (r != FVM_OK)
         {
             return r;
+        }
+    }
+    if (recording && !drawing_base)
+    {
+        Properties::const_iterator tag = o->properties.find("_dragRasterKey");
+        if (tag != o->properties.end() && tag->second.type == FVM_VALUE_NUMBER &&
+            tag->second.number >= -1 && tag->second.number <= 65535 && tag->second.number != 0)
+        {
+            Properties::const_iterator w = o->properties.find("_dragRasterWidth");
+            Properties::const_iterator h = o->properties.find("_dragRasterHeight");
+            Properties::const_iterator t = o->properties.find("_dragRasterHeader");
+            const double width = w != o->properties.end() && w->second.type == FVM_VALUE_NUMBER ? w->second.number : 0;
+            const double height = h != o->properties.end() && h->second.type == FVM_VALUE_NUMBER ? h->second.number : 0;
+            const double header = t != o->properties.end() && t->second.type == FVM_VALUE_NUMBER ? t->second.number : 0;
+            fvm_movie_raster_mark(recording, (int)tag->second.number, first_paint, world, width, height, header);
         }
     }
     return FVM_OK;

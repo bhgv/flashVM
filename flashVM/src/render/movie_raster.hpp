@@ -15,6 +15,11 @@ void fvm_deferred_raster_retain(FVM_DeferredRaster *);
 void fvm_deferred_raster_release(FVM_DeferredRaster *);
 FVM_Result fvm_deferred_raster_surface(FVM_DeferredRaster *, FVM_RasterSurface *);
 
+/* EN: Record a subtree's painter range and screen tile extent.
+ * RU: Записать диапазон команд поддерева и размеры его экранной области. */
+size_t fvm_movie_raster_count(const FVM_MovieRaster *);
+void fvm_movie_raster_mark(FVM_MovieRaster *, int key, size_t first, const FVM_Affine &, double width, double height, double header);
+
 FVM_MovieRaster *fvm_movie_raster_create(unsigned width, unsigned height, FVM_RasterColor background);
 FVM_Result fvm_movie_raster_path(FVM_MovieRaster *, const FVM_Path *, FVM_RasterColor,
     double width, int even_odd, bool antialias, unsigned cap = FVM_STROKE_CAP_ROUND,

@@ -4,6 +4,7 @@
  */
 #include "movie_raster.hpp"
 #include <cstring>
+#include <cmath>
 #include <new>
 #include <vector>
 
@@ -38,9 +39,29 @@ struct Paint
 };
 }
 
+/* EN: Copied paint range and tile rectangle of a marked subtree.
+ * RU: Копия диапазона команд и экранного прямоугольника поддерева. */
+struct RasterMark
+{
+    int key;       /* Positive pane ID or -1 for the table boundary. */
+    size_t first;  /* First paint of the subtree in recording order. */
+    size_t end;    /* First paint after the subtree. */
+    int x;         /* Integer horizontal origin in stage pixels. */
+    int y;         /* Integer vertical origin in stage pixels. */
+    unsigned w;    /* Tile width including a small antialias margin. */
+    unsigned h;    /* Tile height including a small antialias margin. */
+    double left;   /* Exact authored pane left after projection. */
+    double top;    /* Exact authored pane top after projection. */
+    double width;  /* Projected pane hit width. */
+    double height; /* Projected pane hit height. */
+    double header; /* Projected title-bar height. */
+    double scale;  /* Projected horizontal scale for the control inset. */
+};
+
 struct FVM_MovieRaster
 {
     std::vector<Paint *> paints;
+    std::vector<RasterMark> marks; /* Owner-copied ranges, with no heap edges. */
     FVM_RasterColor background;
     unsigned width, height;
     size_t bytes;
@@ -205,13 +226,71 @@ FVM_Result fvm_movie_raster_text(FVM_MovieRaster *job, const FVM_Path *path, con
     return result;
 }
 
-/* EN: Draw a single immutable command. / RU: Отрисовать одну неизменяемую команду. */
-static FVM_Result draw(const Paint &p, FVM_RasterSurface *s)
+/* EN: Read current paint count during owner capture.
+ * RU: Прочитать число команд во время записи владельцем. */
+size_t fvm_movie_raster_count(const FVM_MovieRaster *job)
 {
+    return job ? job->paints.size() : 0;
+}
+
+
+/* EN: Retain a native range for a visible axis-aligned pane or table.
+ * RU: Сохранить нативный диапазон видимой прямоугольной панели или стола. */
+void fvm_movie_raster_mark(FVM_MovieRaster *job, int key, size_t first, const FVM_Affine &world,
+    double width, double height, double header)
+{
+    RasterMark mark = {key, first, job->paints.size(), 0, 0, 0, 0,
+        world.x0, world.y0, width * world.xx, height * world.yy, header * world.yy, world.xx};
+    if (key > 0)
+    {
+        const double w = width * world.xx, h = height * world.yy;
+        if (world.xy || world.yx || !(w > 0 && w < 4088 && h > 0 && h < 4088) ||
+            !(world.x0 >= -4096 && world.x0 <= 4096 && world.y0 >= -4096 && world.y0 <= 4096))
+        {
+            return;
+        }
+        mark.x = (int)std::floor(world.x0) - 2;
+        mark.y = (int)std::floor(world.y0) - 2;
+        mark.w = (unsigned)(std::ceil(world.x0 + w) + 2 - mark.x);
+        mark.h = (unsigned)(std::ceil(world.y0 + h) + 2 - mark.y);
+    }
+    job->marks.push_back(mark);
+}
+
+
+/* EN: Own an optional tile-local copy of one path. / RU: Владеть копией пути в координатах плитки. */
+struct PaintPath
+{
+    FVM_Path *owned; /* Null when replay can use the original coordinates. */
+    PaintPath() : owned(0) {}
+    ~PaintPath() { fvm_path_destroy(owned); }
+};
+
+
+/* EN: Replay an immutable command after an integer change of raster origin.
+ * RU: Отрисовать неизменяемую команду с целочисленным сдвигом начала растера. */
+static FVM_Result draw(const Paint &p, FVM_RasterSurface *s, int x = 0, int y = 0)
+{
+    const FVM_Path *path = p.path;
+    PaintPath shifted;
+    if ((x || y) && p.kind != Text)
+    {
+        const FVM_Affine offset = {1, 0, 0, 1, (double)x, (double)y};
+        FVM_Result result = fvm_path_create(&shifted.owned);
+        if (result == FVM_OK)
+        {
+            result = fvm_path_append(shifted.owned, path, &offset);
+        }
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        path = shifted.owned;
+    }
     switch (p.kind)
     {
     case Solid:
-        return fvm_path_draw_quality(p.path, s, p.color, p.width, p.even_odd, p.antialias, p.cap, p.join);
+        return fvm_path_draw_quality(path, s, p.color, p.width, p.even_odd, p.antialias, p.cap, p.join);
     case Bitmap:
     {
         FVM_BitmapPaint style = p.bitmap;
@@ -225,17 +304,46 @@ static FVM_Result draw(const Paint &p, FVM_RasterSurface *s)
             }
             style.source = &source;
         }
-        return fvm_path_bitmap_paint_quality(p.path, s, &style, p.width, p.even_odd, p.antialias, p.cap, p.join);
+        style.matrix.x0 += x;
+        style.matrix.y0 += y;
+        return fvm_path_bitmap_paint_quality(path, s, &style, p.width, p.even_odd, p.antialias, p.cap, p.join);
     }
     case Gradient:
-        return fvm_path_gradient_focal_quality(p.path, s, &p.gradient, p.width, p.even_odd, p.spread,
+    {
+        FVM_Gradient style = p.gradient;
+        style.matrix.x0 += x;
+        style.matrix.y0 += y;
+        return fvm_path_gradient_focal_quality(path, s, &style, p.width, p.even_odd, p.spread,
             p.interpolation, p.focal, p.antialias, p.cap, p.join);
+    }
     case Text:
-        return fvm_paint_text_tile(p.antialias, p.memory_limit, p.path, p.matrix, p.viewport, p.color, s);
+    {
+        FVM_Affine matrix = p.matrix;
+        matrix.x0 += x;
+        matrix.y0 += y;
+        return fvm_paint_text_tile(p.antialias, p.memory_limit, path, matrix, p.viewport, p.color, s);
+    }
     }
     return FVM_ERROR;
 }
 
+
+/* EN: Fill one validated target with its stage or transparent background.
+ * RU: Заполнить проверенный слой цветом сцены или прозрачностью. */
+static void clear(FVM_RasterSurface *surface, FVM_RasterColor color)
+{
+    for (unsigned y = 0; y < surface->height; ++y)
+    {
+        unsigned char *pixel = surface->pixels + y * surface->stride;
+        for (unsigned x = 0; x < surface->width; ++x, pixel += 4)
+        {
+            pixel[0] = color.r;
+            pixel[1] = color.g;
+            pixel[2] = color.b;
+            pixel[3] = color.a;
+        }
+    }
+}
 /* EN/RU: See movie_raster.h. / См. movie_raster.h. */
 extern "C" FVM_Result fvm_movie_raster_draw(const FVM_MovieRaster *job, FVM_RasterSurface *surface)
 {
@@ -246,17 +354,7 @@ extern "C" FVM_Result fvm_movie_raster_draw(const FVM_MovieRaster *job, FVM_Rast
     }
     try
     {
-        for (unsigned y = 0; y < surface->height; ++y)
-        {
-            unsigned char *pixel = surface->pixels + y * surface->stride;
-            for (unsigned x = 0; x < surface->width; ++x, pixel += 4)
-            {
-                pixel[0] = job->background.r;
-                pixel[1] = job->background.g;
-                pixel[2] = job->background.b;
-                pixel[3] = job->background.a;
-            }
-        }
+        clear(surface, job->background);
         FVM_Result result = FVM_OK;
         for (size_t i = 0; result == FVM_OK && i < job->paints.size(); ++i)
         {
@@ -269,3 +367,5 @@ extern "C" FVM_Result fvm_movie_raster_draw(const FVM_MovieRaster *job, FVM_Rast
         return FVM_OUT_OF_MEMORY;
     }
 }
+
+#include "movie_raster_drag.inc"

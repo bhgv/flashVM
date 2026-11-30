@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT / "ide"))
 from build_paired_view import build_movie
 from run import paired_exchange
 from paired_overlay_checks import verify_vector_overlays
+from paired_drag_checks import verify_local_drag
 
 
 # EN: Seed a bounded SVG with line and cubic geometry crossing a fragment boundary.
@@ -84,6 +85,8 @@ def check(args, directory, movie, mode):
                 environment.append("FVM_PAIRED_TEST_VECTOR=1")
             if args.camera:
                 environment.append("FVM_PAIRED_TEST_VECTOR_CAMERA=1")
+            if args.drag:
+                environment.append("FVM_PAIRED_TEST_LOCAL_DRAG=1")
             if args.ink:
                 environment.append("FVM_PAIRED_TEST_LOCAL_INK=1")
             if args.merge:
@@ -96,7 +99,7 @@ def check(args, directory, movie, mode):
     def desktop(connection):
         argv = [args.disvm / "disvm", *connection, "--at", "/rpc", "--",
                 "--native-spawn", mode, "desktop-paired.dis"]
-        if args.ink:
+        if args.ink or args.drag:
             return ["sh", "-c", 'printf "%s\\n" "$$" > paired-ink-dis.pid; exec "$@"', "paired-ink", *argv]
         return argv
 
@@ -114,6 +117,9 @@ def check(args, directory, movie, mode):
     provider_trace = ()
     if args.sweep:
         provider_trace = ("PASS one Undo and Redo for the smoothed brush stroke",)
+    if args.drag:
+        expected = {}
+        provider_trace = ("PASS local drag: 48 translated frames while Dis was suspended",)
     if args.ink:
         timeout = 100
         expected = {}
@@ -124,6 +130,8 @@ def check(args, directory, movie, mode):
     for name, body in expected.items():
         if (directory / name).read_bytes() != body.encode("utf-8"):
             raise RuntimeError(f"{mode}: {name} did not contain the exact edited UTF-8 text")
+    if args.drag:
+        return verify_local_drag(directory, capture, mode)
     if args.overlays:
         return verify_vector_overlays(drawing, capture)
     if args.camera:
@@ -442,6 +450,7 @@ def main():
     scenarios = parser.add_mutually_exclusive_group()
     scenarios.add_argument("--mdi", action="store_true", help="exercise native resize and MDI in the SDL2 fixture")
     scenarios.add_argument("--thumbnails", action="store_true", help="exercise real shelf and overview navigation")
+    scenarios.add_argument("--drag", action="store_true", help="translate a frozen window while Dis is suspended")
     scenarios.add_argument("--overlays", action="store_true", help="check touch cancellation and vector overlays")
     scenarios.add_argument("--vector", action="store_true", help="open, edit and save an SVG through the real window")
     scenarios.add_argument("--camera", action="store_true", help="zoom, draw and reset the paired SVG camera")
@@ -458,7 +467,7 @@ def main():
         args.player = args.disvm / "flashvm_styx_player"
     elif not all(tools):
         parser.error("building a test movie requires --player, --as2, --fir and --swl")
-    if (args.mdi or args.thumbnails or args.vector or args.camera or args.ink or args.merge or args.sweep or args.overlays) and not args.native_events:
+    if (args.mdi or args.thumbnails or args.vector or args.camera or args.ink or args.merge or args.sweep or args.overlays or args.drag) and not args.native_events:
         parser.error("the selected desktop scenario requires --native-events")
     if args.native_events:
         args.text = args.window = True

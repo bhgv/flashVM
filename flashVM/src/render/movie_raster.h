@@ -11,6 +11,22 @@ extern "C" {
 #endif
 
 typedef struct FVM_MovieRaster FVM_MovieRaster;
+typedef struct FVM_MovieDrag FVM_MovieDrag; /* Frozen layers from one displayed recording. */
+
+/* EN: Test whether the recording contains a movable subtree and its table boundary.
+ * RU: Проверить наличие подвижного поддерева и границы его слоя. */
+int fvm_movie_raster_can_drag(const FVM_MovieRaster *, unsigned key, double x, double y, double right_inset, int whole_pane);
+
+/* EN: Rasterize frozen layers once on a worker. The caller owns a successful result.
+ * RU: Растеризовать слои один раз в потоке. Результат принадлежит вызывающему. */
+FVM_Result fvm_movie_drag_prepare(const FVM_MovieRaster *, unsigned key, FVM_MovieDrag **);
+
+/* EN: Composite an integer shift in screen pixels, borrowing the immutable layers.
+ * RU: Собрать кадр со сдвигом в пикселях, заимствуя неизменяемые слои. */
+FVM_Result fvm_movie_drag_draw(const FVM_MovieDrag *, int dx, int dy, FVM_RasterSurface *);
+
+/* EN: Release frozen layers after their last draw. / RU: Освободить слои после последнего кадра. */
+void fvm_movie_drag_destroy(FVM_MovieDrag *);
 
 /* EN: Copy painter-ordered geometry and styles from the owner heap into a new job.
  * RU: Скопировать геометрию и стили из кучи владельца в порядке рисования. */

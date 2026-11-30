@@ -1,5 +1,20 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1874 — Local bitmap window dragging
+
+FlashVM retains the painter tree of the displayed desktop. At the first
+movement of a captured drag, a worker prepares the background, the window
+bitmap and layers above the table. For subsequent movements a C compositor
+translates the bitmap. The paired pointer channel sends a single endpoint
+pair for DisVM to commit the drop.
+
+FlashVM хранит дерево рисования показанного стола. При первом движении
+рабочий поток готовит фон, растр окна и слои над столом. Дальше композитор
+на C сдвигает готовый растр окна. По парному каналу указателя передаются
+обе конечные координаты жеста одним запросом фиксации в DisVM.
+
+[Paired desktop](../../ide/DESKTOP-PAIRED.md) · [Парная IDE](../../ide/DESKTOP-PAIRED.ru.md)
+
 ## v0.1873 — Touch gestures and vector editing overlays in the paired IDE
 
 The SDL owner tracks contact groups, then ActionScript routes cancellation,
