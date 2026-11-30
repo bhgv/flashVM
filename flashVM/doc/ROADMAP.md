@@ -1,5 +1,24 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1866 — Retained field services and indexed live ADTs
+
+Caller-owned ADT references can outlive a call through a retained reverse
+fid. Each issuing lease shares one field service across its object keys.
+Direct Limbo array indexing reaches the original element and supports
+guarded updates through intervening DisVM sessions. The C SDK reads and
+writes fields and indexed elements on the same service. A FlashVM typed
+receive exposes Dis fields through ordinary properties and retains the
+module lease with the object.
+
+Ссылки на ADT клиента удерживают встречный fid и действуют после вызова.
+Одна служба полей обслуживает все ключи выдающей аренды. Прямая индексация
+массива в Limbo обращается к исходному элементу, а защищённое изменение
+проходит через промежуточные DisVM. SDK C читает и меняет поля и элементы
+через ту же службу. FlashVM получает поля Dis как обычные свойства и
+удерживает аренду модуля вместе с объектом.
+
+[Typed channels](../../disVM/examples/remote-scalar/STYX-CHANNEL.md#references-in-composite-elements) · [Типизированные каналы](../../disVM/examples/remote-scalar/STYX-CHANNEL.ru.md#ссылки-в-составных-элементах)
+
 ## v0.1865 — Live compound ADTs across UniBus sessions
 
 Typed channels transfer live references in either direction using the

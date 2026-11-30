@@ -113,8 +113,15 @@ check_live_result(remote: Chainchannel)
     }
     child.number += 12;
     item.child = child;
-    item.values = array[] of {13, 17};
+    item.values = array[] of {13, 24};
+    item.values[1] -= 7;
+    if (item.values[1] != 17 || previous[2] != 7) {
+        raise "indexed update missed the original array";
+    }
     item.queue = 19 :: nil;
+    if (hd item.queue != 19 || len tl item.queue != 0) {
+        raise "direct access to a list field failed";
+    }
     item.number += 10;
     item.wide += big 1;
     item.fraction = 2.5;
@@ -192,6 +199,33 @@ check_fresh(remote: Chainchannel)
     item.number = 67;
     if (item.number != 67) {
         raise "provider reference stopped accepting writes after the call";
+    }
+}
+
+
+# EN: Cover shared publication growth and accesses after the original fid closes.
+# RU: Проверить рост общей публикации и доступ после закрытия исходного fid.
+check_retained(remote: Chainchannel)
+{
+    data := array[24] of ref Chainchannel->Item;
+    for (i := 0; i < len data; i++) {
+        data[i] = ref Chainchannel->Item(i);
+    }
+    input := chan[1] of array of ref Chainchannel->Item;
+    input <-= data;
+    if (remote->saveitems(input) != len data) {
+        raise "retained field service did not admit all objects";
+    }
+    input = nil;
+    sys := load Sys Sys->PATH;
+    sys->sleep(80);
+    if (remote->updateitems(32) != len data) {
+        raise "saved references ended with the original call";
+    }
+    for (j := 0; j < len data; j++) {
+        if (data[j].number != j + 32) {
+            raise "later invocation failed to update a retained original";
+        }
     }
 }
 
@@ -278,6 +312,7 @@ init()
     check_typed(remote);
     check_live_result(remote);
     check_fresh(remote);
+    check_retained(remote);
     check_nested(remote);
     returned := remote->channelresult(buffered, 0);
     if (returned != buffered || remote->channelresult(buffered, 1) != nil) {

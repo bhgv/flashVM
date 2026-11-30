@@ -191,7 +191,10 @@ static int table_and_channel(const StyxRpcManagedTarget *call)
 }
 
 
-/* EN: Discover checked metadata and use C codecs for the two different call profiles.
+#include "live_stage_channel_fields.inc"
+
+
+/* EN: Discover checked metadata and use C codecs for the channel and value profiles.
  * RU: Обнаружить проверенные метаданные и применить кодеки C двух профилей. */
 static int methods(StyxClient *client)
 {
@@ -215,6 +218,11 @@ static int methods(StyxClient *client)
     if (!target(client, &exports, "update", &call) || !table_and_channel(&call))
     {
         fputs("Hybrid delta or returned channel failed\n", stderr);
+        return 0;
+    }
+    if (!target(client, &exports, "fields", &call) || !channel_fields(&call))
+    {
+        fputs("Live channel ADT field exchange failed\n", stderr);
         return 0;
     }
     return 1;

@@ -57,7 +57,7 @@ int dvm_returned_lease_take(DVM_ReturnedLease *lease, DVM_VfsHandle *fid);
  * module grants remain attached to the function fid when its route ends.
  * RU: Разрешить выдачу полей для согласованной аренды. Выдачи модуля
  * заимствованного вызова остаются на fid функции после завершения маршрута. */
-void dvm_returned_lease_allow_live(DVM_ReturnedLease *lease, int borrowed);
+void dvm_returned_lease_allow_live(DVM_ReturnedLease *lease, int profile, int borrowed);
 int dvm_returned_lease_live(const DVM_ReturnedLease *lease);
 
 /* EN: Borrow the stable endpoint and cancellation of a retained function lease.

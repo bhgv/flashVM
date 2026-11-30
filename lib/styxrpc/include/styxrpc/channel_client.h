@@ -12,6 +12,31 @@ extern "C" {
 #endif
 
 typedef struct StyxRpcChannelLease StyxRpcChannelLease; /* Serialized owner of one issuing fid and module. */
+#define STYXRPC_FIELD_KEY_SIZE 16U /* Opaque key from a live reference record. */
+
+typedef struct StyxRpcFieldTarget
+{
+    const StyxRpcChannelLease *lease; /* Borrowed module lease for a forward route. */
+    size_t route_index; /* Channel route for a relative reference in lease. */
+    struct StyxClient *reverse; /* Borrowed authenticated session for a reverse route. */
+    uint32_t pid; /* Current reverse PID for a relative reference. */
+    FVM_SRecord reference; /* Complete reference node borrowed from a typed receive. */
+    unsigned ordinal; /* Flattened field number in the declared ADT. */
+    const FVM_SRecord *array; /* NULL for an ADT slot, otherwise a view from this service. */
+    uint32_t index; /* Element index when array is supplied. */
+    int view; /* 1 requests a stable array view from the selected field or element. */
+} StyxRpcFieldTarget;
+
+
+/* EN: Read a field when replacement is NULL and size is zero, or replace it
+ * with one complete typed value. The result borrows the reply buffer only on
+ * success. A timeout or uncertain cancellation may follow a committed write.
+ * RU: Прочитать поле при replacement == NULL и size == 0 либо заменить
+ * его одним полным типизированным значением. Результат заимствует reply
+ * только при успехе. Запись могла вступить в силу до тайм-аута или отмены. */
+StyxRpcStatus styxrpc_channel_field_until(const StyxRpcFieldTarget *target,
+    const void *replacement, size_t size, void *reply, size_t capacity, StyxRpcChannelResult *result,
+    unsigned timeout_ms, StyxRpcCallStop stop, void *state);
 
 typedef struct StyxRpcLeasedReply
 {

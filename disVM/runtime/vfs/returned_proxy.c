@@ -35,11 +35,22 @@ typedef struct ReturnedGrant
     void *original; /* Borrowed while the root keeps the original live. */
     DVM_OwnerTransfer root; /* Owned original for returning the same key. */
     DVM_ChannelSchema schema; /* Channel key and element shape, or zero key and ref shape. */
-    unsigned char field_key[STYX_CHANNEL_FIELD_KEY_SIZE]; /* Opaque ADT key for a field grant. */
     DVM_GrantIdentity identity; /* Exact PID or module token. */
     DVM_Provider *control; /* Owned derived module publication, if present. */
 } ReturnedGrant;
 
+/* EN: One field-only publication shared by all object keys of a lease.
+ * RU: Одна публикация полей для всех ключей объектов данной аренды. */
+typedef struct ReturnedFields
+{
+    ReturnedGrant route; /* Native publication, retired by the pump. */
+    DVM_Provider *endpoint; /* Keeps the borrowed publication callbacks valid. */
+    DVM_Provider *provider; /* Owns the bus until both native pins retire. */
+    DVM_ChannelBus *bus; /* Borrowed from provider. */
+    DVM_Cancel *cancel; /* Independent pin for cancellation after startup. */
+    DVM_LiveFields *objects; /* Owned table pin independent of the pump. */
+    unsigned refs; /* Publisher and resident pins. */
+} ReturnedFields;
 
 /* EN: Shared native lifetime of an exact returned capability group.
  * RU: Общее нативное время жизни группы возвращённых полномочий. */
@@ -47,7 +58,10 @@ struct DVM_ReturnedLease
 {
     FVM_PortSync *lock; /* Guards weak canonical channel entries. */
     size_t grant_count; /* Active reverse grants protected by lock. */
-    ReturnedGrant grants[DVM_CHANNEL_BUS_SLOTS]; /* At most eight active reverse grants. */
+    size_t grant_capacity; /* Allocated dependency entries. */
+    size_t channel_count; /* Number of independently published channel buses. */
+    ReturnedGrant *grants; /* Rooted channel and field dependencies under graph lock. */
+    ReturnedFields *fields; /* Lazily published field service under lock. */
     struct ReturnedProxy *proxies; /* Live bindings, removed before freeing their channels. */
     unsigned refs; /* Atomic pins across channel owners and the decoder. */
     DVM_Provider *publication; /* Owned local module control on imported reverse routes. */
@@ -163,15 +177,15 @@ int dvm_returned_lease_take(DVM_ReturnedLease *lease, DVM_VfsHandle *fid)
 }
 
 /* EN/RU: See returned_proxy.h. / См. returned_proxy.h. */
-void dvm_returned_lease_allow_live(DVM_ReturnedLease *lease, int borrowed)
+void dvm_returned_lease_allow_live(DVM_ReturnedLease *lease, int profile, int borrowed)
 {
-    lease->live_fields = 1;
+    lease->live_fields = profile;
     lease->borrowed = borrowed;
 }
 
 int dvm_returned_lease_live(const DVM_ReturnedLease *lease)
 {
-    return lease && lease->live_fields;
+    return lease ? lease->live_fields : 0;
 }
 
 /* EN/RU: See returned_proxy.h. / См. returned_proxy.h. */

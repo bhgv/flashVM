@@ -55,7 +55,8 @@ static int map_program(DVM_View *view, const DVM_ProgramView *program)
     mapped = mapped && (!program->events || dvm_view_map(view, path, program->events, ".", FVM_ACCESS_READ, 0));
     if (mapped && program->unibus && program->live_fields)
     {
-        DVM_Provider *profile = dvm_module_adapter(STYX_CHANNEL_LIVE_PROFILE, sizeof(STYX_CHANNEL_LIVE_PROFILE) - 1);
+        const char *marker = program->live_fields > 1 ? STYX_CHANNEL_LIVE_PROFILE : STYX_CHANNEL_SCOPED_PROFILE;
+        DVM_Provider *profile = dvm_module_adapter(marker, strlen(marker));
         snprintf(path, sizeof(path), "/.prog/%" PRIu32 "/%s", program->pid, STYX_CHANNEL_PROFILE_FILE);
         mapped = profile && dvm_view_map(view, path, profile, ".", FVM_ACCESS_READ, 0);
         dvm_provider_release(profile);

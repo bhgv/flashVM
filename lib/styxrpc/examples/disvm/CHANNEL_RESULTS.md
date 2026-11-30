@@ -54,10 +54,12 @@ unexpected := <-idle => raise "idle branch selected";
 
 ## Live ADT field profile
 
-Mounted DisVM modules advertise `unibus-channel-3` in `.unibus-version`.
-A native caller advertises the same profile alongside its reverse bus.
-The C SDK accepts both the value and live profiles. Its typed channel
-validator can carry a live record on the issuing route, including an echo.
+Mounted DisVM modules advertise `unibus-channel-4` in `.unibus-version`.
+A native caller advertises the negotiated profile alongside its reverse bus.
+Profile 4 adds independently retained reverse references and indexed
+operations. Profile 3 supports scoped references and whole-field operations.
+The C SDK accepts the value and live profiles. Its typed channel validator
+can carry a live record on the issuing route, including an echo.
 Ordinary C-backed modules use the value profile and exchange copied ADT graphs.
 
 | S-record tag | Body |
@@ -67,6 +69,12 @@ Ordinary C-backed modules use the value profile and exchange copied ADT graphs.
 | 39 | Field ordinal byte, issued key and one typed value S-record. |
 | 40 | Field ordinal byte, issued key, expected value and replacement value as complete S-records. |
 | 41 | Graph index byte, 16-byte object key and either a 4-byte big-endian reverse PID or a 16-byte module token. |
+| 42 | Graph index byte, 16-byte object key and a 4-byte big-endian reverse PID. |
+| 43 | Field ordinal and key, optionally followed by an array index. Requests an array identity from that slot. |
+| 44 | Array identity in a confirmed field reply. Contains a 16-byte key and 4-byte big-endian length. |
+| 45 | Element field ordinal, 16-byte array key and 4-byte big-endian index. |
+| 46 | Indexed address followed by a replacement S-record. |
+| 47 | Indexed address followed by expected and replacement S-records. |
 
 The owner derives the field offset from the admitted type and ordinal.
 The typed UniBus response has tag 30. Its first byte is 1 for confirmation,
@@ -76,8 +84,13 @@ nil record. Other managed fields use a graph record containing the one
 field with its admitted shape. Writes, conflicts and
 refusals carry only the status. A returned module bus uses the existing
 token preface on the opened operation fid. A reverse grant selects
-`.prog/<pid>/.unibus` in that session. A separate grant can relay reads,
-writes and comparisons to a reference's upstream owner. Closing an
-issuing route revokes its keys.
+`.prog/<pid>/.unibus` in that session. A receiver of tag 42 can retain the
+service with an open read-only fid before the enclosing call completes.
+Operations use a separate read/write fid. The publisher and open fids hold
+the shared service. The array key binds the exact selected array, including
+when the ADT field is later replaced. A grant can relay reads, writes and
+comparisons to the upstream owner.
+
+[C field operations](../../reference/channel_field_until.md)
 
 [Shared definitions](../../protocol/call_record.h) · [Native DisVM example](https://github.com/bhgv/flashVM/blob/master/disVM/examples/remote-scalar/STYX-CHANNEL.md#references-in-composite-elements)

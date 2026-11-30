@@ -253,6 +253,9 @@ const StyxRpcChannelRoute *styxrpc_channel_lease_route(const StyxRpcChannelLease
 }
 
 
+#include "channel_field_client.inc"
+
+
 /* EN: Merge a checked module route, retaining stable indices and rejecting type conflicts.
  * RU: Добавить проверенный маршрут модуля со стабильным индексом и проверкой типа. */
 static int admit_route(StyxRpcChannelRoutes *table, const StyxRpcChannelRoute *route, size_t *index)

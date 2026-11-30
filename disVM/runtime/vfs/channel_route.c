@@ -219,7 +219,13 @@ static void negotiate_live_fields(DVM_ChannelRoute *route)
     }
     int cancelled = dvm_vfs_wait_end(wait);
     dvm_runtime_gc_native_enter(native);
-    if (cancelled || size != sizeof(marker) - 1 || memcmp(marker, STYX_CHANNEL_LIVE_PROFILE, size))
+    if (cancelled || size != sizeof(marker) - 1)
+    {
+        return;
+    }
+    int profile = !memcmp(marker, STYX_CHANNEL_LIVE_PROFILE, size) ? 2 :
+        !memcmp(marker, STYX_CHANNEL_SCOPED_PROFILE, size) ? 1 : 0;
+    if (!profile)
     {
         return;
     }
@@ -230,7 +236,7 @@ static void negotiate_live_fields(DVM_ChannelRoute *route)
         route->live_exports = dvm_returned_lease_import(route->provider, control, reverse, NULL);
         if (route->live_exports)
         {
-            dvm_returned_lease_allow_live(route->live_exports, 1);
+            dvm_returned_lease_allow_live(route->live_exports, profile, 1);
         }
     }
     dvm_provider_release(reverse);

@@ -6,7 +6,7 @@
 
 /* EN: Append the route address to the graph index and object key.
  * RU: Дописать адрес маршрута к индексу графа и ключу объекта. */
-static int write_live_grant(const unsigned char *address, const DVM_GrantIdentity *identity,
+static int write_live_grant(const unsigned char *address, const DVM_GrantIdentity *identity, int retained,
     void *bytes, size_t capacity, size_t *size)
 {
     unsigned char route[STYX_CHANNEL_EXPORT_TOKEN_SIZE];
@@ -24,7 +24,8 @@ static int write_live_grant(const unsigned char *address, const DVM_GrantIdentit
     {
         memcpy(route, identity->token, extent);
     }
-    return fvm_srecord_write_pair(STYX_MANAGED_LIVE_GRANT_TAG, address, STYX_CHANNEL_FIELD_ADDRESS_SIZE,
+    unsigned long tag = identity->pid && retained ? STYX_MANAGED_RETAINED_REF_TAG : STYX_MANAGED_LIVE_GRANT_TAG;
+    return fvm_srecord_write_pair(tag, address, STYX_CHANNEL_FIELD_ADDRESS_SIZE,
         route, extent, bytes, capacity, size) == FVM_S_OK ? 1 : -1;
 }
 
@@ -36,13 +37,14 @@ static void *decode_grant(DVM_CallChannels *channels, const char *shape, const F
     const unsigned char *key = record->payload + 1;
     const unsigned char *route = record->payload + STYX_CHANNEL_FIELD_ADDRESS_SIZE;
     size_t length = record->size - STYX_CHANNEL_FIELD_ADDRESS_SIZE;
-    DVM_LiveRef candidate = {.granted = 1, .scope = message_scope(channels)};
+    DVM_LiveRef candidate = {.granted = 1, .retained = record->tag == STYX_MANAGED_RETAINED_REF_TAG,
+        .scope = message_scope(channels)};
     if (length == 4 && route[0] >= 128)
     {
         candidate.identity.pid = (uint32_t)route[0] << 24 | (uint32_t)route[1] << 16 |
             (uint32_t)route[2] << 8 | route[3];
     }
-    else if (length == STYX_CHANNEL_EXPORT_TOKEN_SIZE)
+    else if (!candidate.retained && length == STYX_CHANNEL_EXPORT_TOKEN_SIZE)
     {
         candidate.has_token = 1;
         memcpy(candidate.identity.token, route, length);
@@ -60,7 +62,14 @@ static void *decode_grant(DVM_CallChannels *channels, const char *shape, const F
     }
     if (candidate.identity.pid)
     {
-        DVM_Provider *target = channels->reverse ? dvm_channel_grant_capture(channels->reverse, candidate.identity.pid) : NULL;
+        DVM_Provider *reverse = channels->reverse;
+        DVM_Provider *borrowed_call = reverse ? NULL : dvm_provider_styx_caller_root(channels->live_peer);
+        if (!reverse)
+        {
+            reverse = borrowed_call;
+        }
+        DVM_Provider *target = reverse ? dvm_channel_grant_capture(reverse, candidate.identity.pid) : NULL;
+        dvm_provider_release(borrowed_call);
         candidate.peer = target;
         object = decode_proxy(shape, key, &candidate);
         dvm_provider_release(target);
@@ -79,7 +88,7 @@ void *dvm_live_ref_decode(DVM_CallChannels *channels, const char *shape, const F
     {
         return NULL;
     }
-    if (record->tag == STYX_MANAGED_LIVE_GRANT_TAG)
+    if (record->tag == STYX_MANAGED_LIVE_GRANT_TAG || record->tag == STYX_MANAGED_RETAINED_REF_TAG)
     {
         return decode_grant(channels, shape, record);
     }

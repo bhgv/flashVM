@@ -98,8 +98,17 @@ void styxscalar_pack(const StyxScalarLayout *layout, const StyxCallValues *value
 #define STYX_CHANNEL_FIELD_WRITE_TAG 39UL /* Key, field ordinal and one typed value. */
 #define STYX_CHANNEL_FIELD_COMPARE_WRITE_TAG 40UL /* Key, field ordinal, expected value and replacement. */
 #define STYX_MANAGED_LIVE_GRANT_TAG 41UL /* Reference index, object key and reverse PID or module token. */
+#define STYX_MANAGED_RETAINED_REF_TAG 42UL /* Reference index, object key and PID of a retainable field service. */
+#define STYX_CHANNEL_FIELD_REPLY_TAG 30UL /* Status and optional complete field value. */
+#define STYX_CHANNEL_ARRAY_FIELD_TAG 43UL /* Read an array identity from a field or indexed slot. */
+#define STYX_CHANNEL_ARRAY_VIEW_TAG 44UL /* Array key and four-byte length in a confirmed reply. */
+#define STYX_CHANNEL_ELEMENT_READ_TAG 45UL /* Field address and four-byte array index. */
+#define STYX_CHANNEL_ELEMENT_WRITE_TAG 46UL /* Indexed address and replacement. */
+#define STYX_CHANNEL_ELEMENT_COMPARE_TAG 47UL /* Indexed address, expected value and replacement. */
 #define STYX_CHANNEL_FIELD_KEY_SIZE 16U /* Opaque key bound to one rooted ADT. */
 #define STYX_CHANNEL_FIELD_ADDRESS_SIZE (STYX_CHANNEL_FIELD_KEY_SIZE + 1U) /* Key plus ordinal. */
+#define STYX_CHANNEL_ELEMENT_ADDRESS_SIZE (STYX_CHANNEL_FIELD_ADDRESS_SIZE + 4U) /* Address with a big-endian index. */
+#define STYX_CHANNEL_FIELD_DIRECT UINT32_MAX /* No array index in a field operation. */
 
 
 #define STYX_MANAGED_TABLE_TAG 20UL /* Complete hybrid table, using ordered typed pairs. */
@@ -109,7 +118,8 @@ void styxscalar_pack(const StyxScalarLayout *layout, const StyxCallValues *value
 #define STYX_MANAGED_CHANNEL_TAG 24UL /* Positive four-byte call-local channel key. */
 #define STYX_CHANNEL_PROFILE_FILE ".unibus-version" /* Mounted channel capability profile. */
 #define STYX_CHANNEL_PROFILE "unibus-channel-1" /* Value and channel capability profile. */
-#define STYX_CHANNEL_LIVE_PROFILE "unibus-channel-3" /* Supports live fields and grants in either channel direction. */
+#define STYX_CHANNEL_SCOPED_PROFILE "unibus-channel-3" /* Field grants tied to a function or callback scope. */
+#define STYX_CHANNEL_LIVE_PROFILE "unibus-channel-4" /* Also supports retained reverse field services. */
 #define STYX_CHANNEL_STATUS_FILE ".unibus-status" /* Read-only native diagnostic snapshot. */
 #define STYX_MANAGED_CHANNEL_MODULE_GRANT_TAG 35UL /* Nested module token and channel key. */
 #define STYX_MANAGED_CHANNEL_GRANT_TAG 33UL /* Nested reverse message grant. */

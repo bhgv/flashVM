@@ -9,6 +9,8 @@ Chainchannellifetime: module {
         number: int;
         child: ref Counter;
         values: array of int;
+        children: array of ref Counter;
+        octets: array of byte;
     };
     mixed: fn(mode: int, remote, entered: chan of int): (int, int);
     buffered: fn(value: int): (chan of int, chan of int);

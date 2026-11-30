@@ -14,7 +14,7 @@
 #define DVM_CHANNEL_BUS_REPLY 27UL /* Accepted operation and optional received value. */
 #define DVM_CHANNEL_BUS_ALT 28UL /* One selection among wrapped send/receive guards. */
 #define DVM_CHANNEL_BUS_TRY_ALT 29UL /* Selection, or zero if no guard was ready. */
-#define DVM_CHANNEL_BUS_TYPED_REPLY 30UL /* Selected guard byte and optional element. */
+#define DVM_CHANNEL_BUS_TYPED_REPLY STYX_CHANNEL_FIELD_REPLY_TAG /* Selected guard byte and optional element. */
 #define DVM_CHANNEL_BUS_WAIT_ALT 32UL /* Bounded authoritative offer with an idle reply. */
 #define DVM_CHANNEL_BUS_WIRE STYX_MANAGED_LIST_LIMIT /* Complete message bound including its S-record. */
 
@@ -57,6 +57,8 @@ typedef struct DVM_ChannelOperation
     unsigned char live_key[STYX_CHANNEL_FIELD_KEY_SIZE]; /* Exact issued object key. */
     int live_field; /* Indicates a field operation instead of a selection. */
     unsigned live_slot; /* Field ordinal checked against the owner schema. */
+    uint32_t live_index; /* Array index or STYX_CHANNEL_FIELD_DIRECT. */
+    int live_view; /* Request a stable array identity for a managed slot. */
     int live_write; /* Commit a typed value rather than reading. */
     int live_compare; /* Commit only if the exact previous value still matches. */
     DVM_ChannelChoice choices[DVM_CHANNEL_BUS_SLOTS]; /* In priority order for this attempt. */
@@ -72,6 +74,11 @@ void dvm_channel_bus_allow_grants(DVM_ChannelBus *bus);
 /* EN: Admit field requests on the exact negotiated reverse route before publishing it.
  * RU: Допустить запросы полей на согласованном встречном маршруте до публикации. */
 void dvm_channel_bus_allow_live_fields(DVM_ChannelBus *bus);
+
+/* EN: Release the publisher's pin and seal the bus once all open fids retire.
+ * RU: Снять удержание публикатора и закрыть шину после ухода открытых fid. */
+void dvm_channel_bus_detach(DVM_ChannelBus *bus);
+int dvm_channel_bus_drained(DVM_ChannelBus *bus);
 
 
 /* EN: Copy count capability schemas; return a provider owning *bus, or NULL.

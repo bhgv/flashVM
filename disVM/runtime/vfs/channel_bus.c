@@ -26,9 +26,11 @@ struct DVM_ChannelBus
     DVM_ChannelSchema schemas[DVM_CHANNEL_BUS_SLOTS]; /* Types tied to the exact capability. */
     size_t count; /* Active capability count. */
     unsigned open; /* Bounded concurrent fids, including idle ones. */
+    size_t holds; /* Lightweight read-only lease fids on field-only buses. */
     int live_fields; /* Admit checked field requests on this reverse route. */
     int grants; /* Provider lease admits typed reverse message capabilities. */
     int sealed; /* Caller has retired or cancelled this route. */
+    int detached; /* The publisher released its local pin. */
 };
 
 
@@ -58,152 +60,7 @@ int dvm_channel_bus_write(uint32_t key, int recv, const void *element, size_t ex
 }
 
 
-/* EN: Admit a nested capability only if this bus already issued its exact key and type.
- * RU: Допустить вложенное полномочие только после выдачи точного ключа и типа этой шиной. */
-static int admit_nested(const void *context, const char *type, uint32_t key)
-{
-    const DVM_ChannelBus *bus = context;
-    const char *end = styxshape_end(type);
-    size_t size = (size_t)(end - type) - 3;
-    for (size_t i = 0; i < bus->count; i++)
-    {
-        if (bus->schemas[i].key == key)
-        {
-            const char *shape = bus->schemas[i].shape;
-            return strlen(shape) == size + 2 && !memcmp(shape + 1, type + 2, size);
-        }
-    }
-    return 0;
-}
-
-
-/* EN: Parse one direction and check its key against immutable call keys.
- * RU: Разобрать одно направление и проверить его ключ по ключам вызова. */
-static int parse_choice(const DVM_ChannelBus *bus, const FVM_SRecord *record,
-    DVM_ChannelOperation *request)
-{
-    if (record->size < 4 ||
-        (record->tag != DVM_CHANNEL_BUS_SEND && record->tag != DVM_CHANNEL_BUS_RECV))
-    {
-        return 0;
-    }
-    const unsigned char *id = record->payload;
-    const uint32_t key = (uint32_t)id[0] << 24 | (uint32_t)id[1] << 16 |
-        (uint32_t)id[2] << 8 | id[3];
-    unsigned slot = 0;
-    while (slot < bus->count && bus->schemas[slot].key != key)
-    {
-        slot++;
-    }
-    if (slot == bus->count)
-    {
-        return 0;
-    }
-    const char *shape = bus->schemas[slot].shape;
-    int typed = strcmp(shape, "(i)") != 0;
-    int recv = record->tag == DVM_CHANNEL_BUS_RECV;
-    size_t size = record->size - 4;
-    int64_t integer = 0;
-    if (recv)
-    {
-        if (size)
-        {
-            return 0;
-        }
-    }
-    else if (typed)
-    {
-        FVM_SRecord value;
-        size_t used;
-        if (fvm_srecord_read(id + 4, size, STYX_MANAGED_LIST_LIMIT, &value, &used) != FVM_S_OK ||
-            used != size || !styxmanaged_channel_value(shape, &value, admit_nested, bus, bus->grants))
-        {
-            return 0;
-        }
-    }
-    else
-    {
-        StyxScalarKind kind;
-        if (!styxscalarread(STYX_CALL_INT_TAG, id + 4, size, &kind, &integer) ||
-            kind != STYX_SCALAR_VALUE || integer < INT32_MIN || integer > INT32_MAX)
-        {
-            return 0;
-        }
-    }
-    request->typed |= typed;
-    request->choices[request->count++] = (DVM_ChannelChoice){.slot = slot, .recv = recv,
-        .offset = (size_t)(id + 4 - request->bytes), .size = size, .integer = (int32_t)integer};
-    return 1;
-}
-
-
-/* EN: Parse one complete operation, including every guard before admission.
- * RU: Разобрать полную операцию и проверить все её ветки до приёма. */
-static FVM_SResult parse_request(const DVM_ChannelBus *bus, size_t size, DVM_ChannelOperation *request)
-{
-    FVM_SRecord record;
-    size_t used;
-    FVM_SResult decoded = fvm_srecord_read(request->bytes, size, DVM_CHANNEL_BUS_WIRE, &record, &used);
-    if (decoded != FVM_S_OK)
-    {
-        return decoded;
-    }
-    if (used != size)
-    {
-        return FVM_S_INVALID;
-    }
-    request->extent = size;
-    if (record.tag == STYX_CHANNEL_FIELD_READ_TAG || record.tag == STYX_CHANNEL_FIELD_WRITE_TAG ||
-        record.tag == STYX_CHANNEL_FIELD_COMPARE_WRITE_TAG)
-    {
-        int write = record.tag != STYX_CHANNEL_FIELD_READ_TAG;
-        const unsigned char *address = record.payload;
-        if (!bus->live_fields || record.size < STYX_CHANNEL_FIELD_ADDRESS_SIZE ||
-            (record.size > STYX_CHANNEL_FIELD_ADDRESS_SIZE) != write)
-        {
-            return FVM_S_INVALID;
-        }
-        request->live_field = 1;
-        request->live_slot = address[0];
-        memcpy(request->live_key, address + 1, sizeof(request->live_key));
-        request->live_write = write;
-        request->live_compare = record.tag == STYX_CHANNEL_FIELD_COMPARE_WRITE_TAG;
-        request->typed = 1;
-        request->choices[0].offset = (size_t)(address - request->bytes) + STYX_CHANNEL_FIELD_ADDRESS_SIZE;
-        request->choices[0].size = record.size - STYX_CHANNEL_FIELD_ADDRESS_SIZE;
-        return FVM_S_OK;
-    }
-    if (record.tag != DVM_CHANNEL_BUS_ALT && record.tag != DVM_CHANNEL_BUS_TRY_ALT &&
-        record.tag != DVM_CHANNEL_BUS_WAIT_ALT)
-    {
-        return parse_choice(bus, &record, request) ? FVM_S_OK : FVM_S_INVALID;
-    }
-    request->alt = 1;
-    request->immediate = record.tag == DVM_CHANNEL_BUS_TRY_ALT;
-    if (record.tag == DVM_CHANNEL_BUS_WAIT_ALT)
-    {
-        uint64_t now;
-        if (!dvm_host_clock_ms(&now) || now > UINT64_MAX - CHANNEL_ALT_WINDOW_MS)
-        {
-            return FVM_S_INVALID;
-        }
-        request->deadline = now + CHANNEL_ALT_WINDOW_MS;
-    }
-    const unsigned char *cursor = record.payload;
-    size_t remaining = record.size;
-    while (remaining)
-    {
-        if (request->count == DVM_CHANNEL_BUS_SLOTS ||
-            fvm_srecord_read(cursor, remaining, DVM_CHANNEL_BUS_WIRE, &record, &used) != FVM_S_OK ||
-            !parse_choice(bus, &record, request))
-        {
-            return FVM_S_INVALID;
-        }
-        cursor += used;
-        remaining -= used;
-    }
-    return request->count ? FVM_S_OK : FVM_S_INVALID;
-}
+#include "channel_bus_wire.inc"
 
 
 /* EN: Stage one request per open fid. A refusal leaves the cursor untouched.
@@ -299,6 +156,28 @@ static void close_bus(void *state)
 }
 
 
+/* EN: A retained field lease is an empty file with no operation buffer.
+ * RU: Удерживающий fid полей представляет пустой файл без буфера операции. */
+static void read_hold(void *state, void *bytes, size_t size, DVM_IoResult *out)
+{
+    (void)state;
+    (void)bytes;
+    (void)size;
+    *out = (DVM_IoResult){.status = FVM_OK, .stop = DVM_IO_EOF, .flags = DVM_IO_PREFIX};
+}
+
+
+/* EN: Return one lease pin from the Styx clunk or disconnect path.
+ * RU: Снять одно удержание при clunk или отключении Styx. */
+static void close_hold(void *state)
+{
+    DVM_ChannelBus *bus = state;
+    fvm_port_sync_lock(bus->lock);
+    bus->holds--;
+    fvm_port_sync_unlock(bus->lock);
+}
+
+
 /* EN: Describe the only node of this native provider.
  * RU: Описать единственный узел этого нативного провайдера. */
 static FVM_Result bus_info(void *state, const char *path, FVM_FileInfo *info)
@@ -322,6 +201,24 @@ static FVM_Result open_bus(void *state, const char *path, const char *mode, DVM_
     static const DVM_VfsOps ops = {.read_chunk = read_bus, .write_chunk = write_bus,
         .close = close_bus}; /* Whole records, no seeking. */
     DVM_ChannelBus *bus = state;
+    if (!strcmp(path, ".") && !strcmp(mode, "r"))
+    {
+        static const DVM_VfsOps hold_ops = {.read_chunk = read_hold, .close = close_hold};
+        fvm_port_sync_lock(bus->lock);
+        int held = !bus->sealed && !bus->count && bus->live_fields && bus->holds < SIZE_MAX;
+        if (held)
+        {
+            bus->holds++;
+        }
+        fvm_port_sync_unlock(bus->lock);
+        if (!held)
+        {
+            return FVM_ERROR;
+        }
+        *out = (DVM_VfsHandle){.state = bus, .ops = &hold_ops,
+            .native_flags = DVM_VFS_CANCEL_DATA | DVM_VFS_CANCEL_CLOSE};
+        return FVM_OK;
+    }
     if (strcmp(path, ".") || strcmp(mode, "rw"))
     {
         return FVM_ERROR;
@@ -366,6 +263,29 @@ static void destroy_bus(void *state)
 void dvm_channel_bus_allow_live_fields(DVM_ChannelBus *bus)
 {
     bus->live_fields = 1;
+}
+
+
+/* EN/RU: See channel_bus.h. / См. channel_bus.h. */
+void dvm_channel_bus_detach(DVM_ChannelBus *bus)
+{
+    fvm_port_sync_lock(bus->lock);
+    bus->detached = 1;
+    fvm_port_sync_unlock(bus->lock);
+}
+
+
+/* EN/RU: See channel_bus.h. / См. channel_bus.h. */
+int dvm_channel_bus_drained(DVM_ChannelBus *bus)
+{
+    fvm_port_sync_lock(bus->lock);
+    int done = bus->detached && !bus->open && !bus->holds;
+    if (done)
+    {
+        bus->sealed = 1;
+    }
+    fvm_port_sync_unlock(bus->lock);
+    return done;
 }
 
 

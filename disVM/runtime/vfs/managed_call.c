@@ -182,7 +182,7 @@ void dvm_managed_call_entry(void *frame, Type *expected_type, DVM_ScalarFiles *f
     }
     if (imports.lease && files->live_fields)
     {
-        dvm_returned_lease_allow_live(imports.lease, 0);
+        dvm_returned_lease_allow_live(imports.lease, files->live_fields, 0);
     }
     DVM_VfsWait *wait;
     int released = group ? dvm_vfs_path_enter(&wait) : -1;

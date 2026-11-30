@@ -4,6 +4,30 @@
 implement Chainchannel;
 include "chain-channel.m";
 
+saved: array of ref Item;  # EN/RU: Retained input refs / удерживаемые входные ссылки.
+
+
+# EN: Keep the caller's objects after this invocation has returned.
+# RU: Сохранить объекты вызывающего после завершения этого вызова.
+saveitems(input: chan of array of ref Item): int
+{
+    saved = <-input;
+    return len saved;
+}
+
+
+# EN: Change the saved originals in a different call, then release their pins.
+# RU: Изменить сохранённые оригиналы в другом вызове и снять удержания.
+updateitems(delta: int): int
+{
+    count := len saved;
+    for (i := 0; i < count; i++) {
+        saved[i].number += delta;
+    }
+    saved = nil;
+    return count;
+}
+
 
 # EN: Run a child using inherited channel authority, then return its outcome.
 # RU: Запустить дочерний поток с унаследованным доступом к каналам и вернуть итог.

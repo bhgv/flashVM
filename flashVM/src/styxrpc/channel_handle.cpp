@@ -8,6 +8,15 @@
 
 
 /* EN/RU: See channel_private.h. / См. channel_private.h. */
+extern "C" void *fvm_styxrpc_channel_live_payload(FVM_Context *context, FVM_Object *object)
+{
+    return context && !context->destroying && !context->gc_releasing && object &&
+        object->owner == context && object->resource_kind == FVM_RESOURCE_USERDATA &&
+        object->release_resource == fvm_styxrpc_channel_live_release ? object->resource : NULL;
+}
+
+
+/* EN/RU: See channel_private.h. / См. channel_private.h. */
 extern "C" FVM_StyxRemoteChannel *fvm_styxrpc_channel_lookup(FVM_Context *context, FVM_Object *object)
 {
     return context && !context->destroying && !context->gc_releasing && object &&

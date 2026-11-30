@@ -39,6 +39,12 @@ int dvm_live_field_layout(const char *shape, DVM_LiveFieldLayout *layout);
  * Вернуть ноль при нехватке памяти. Шине без ссылок таблица не нужна. */
 int dvm_live_fields_enable(DVM_CallChannels *channels, DVM_ChannelBus *bus);
 
+/* [GC:] EN: Share the table with a field publisher before starting its pump.
+ * The returned pin must be released independently of channels.
+ * RU: Разделить таблицу с публикатором до запуска службы.
+ * Полученный корень нужно снять независимо от channels. */
+DVM_LiveFields *dvm_live_fields_share(DVM_LiveFields *fields);
+
 
 /* [GC:] EN: Reuse an object identity or append a rooted owner. Zero on refusal.
  * RU: Повторно использовать идентификатор объекта либо добавить корень. Ноль при отказе. */
@@ -89,4 +95,8 @@ int dvm_live_string_encode(const struct DVM_StyxValueFrame *frame, void *bytes, 
 int dvm_live_fields_exchange(DVM_Provider *peer, DVM_Cancel *scope, const unsigned char *token,
     const void *request, size_t size,
     void *reply, size_t capacity, size_t *received);
+
+/* EN: Open a native pin on an exact reverse field service during import.
+ * RU: Открыть нативное удержание точной встречной службы при приёме. */
+int dvm_live_fields_hold(DVM_Provider *peer, DVM_Cancel *scope, DVM_VfsHandle *out);
 #endif

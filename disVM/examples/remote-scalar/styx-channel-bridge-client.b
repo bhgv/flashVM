@@ -70,7 +70,13 @@ init()
     }
     child.number += 70;
     box.child = child;
-    box.values = array[] of {29};
+    box.values = array[] of {11};
+    box.values[0] += 18;
+    box.children[1] = child;
+    box.octets[1] = byte 239;
+    if (box.children[0] != child || box.children[1].number != 76 || box.octets[1] != byte 239) {
+        raise "indexed fields lost a live reference or a byte value";
+    }
     box.number += 60;
     for (i := 0; i < 60 && box.number != -11; i++) {
         sys->sleep(15);

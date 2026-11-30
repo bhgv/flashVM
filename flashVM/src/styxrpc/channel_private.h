@@ -46,8 +46,17 @@ typedef struct FVM_StyxChannelDecode
     size_t parent;           /* Present route index for a leased element. */
     int exported;            /* Decode module export tokens in an initial result. */
     int delegated;           /* Decode authenticated module grants from a reverse message. */
+    const FVM_SRecord *live_parent; /* Inherited bus of a nested live field. */
 } FVM_StyxChannelDecode;
 
+/* [GC:] EN: Decode or echo a live ADT in a checked channel frame.
+ * RU: Принять или вернуть живой ADT в проверенном кадре канала. */
+int fvm_styxrpc_channel_live_decode(FVM_Context *, FVM_GCRootScope *, void *, const char *,
+    unsigned, const FVM_SRecord *, FVM_Value *);
+int fvm_styxrpc_channel_live_encode(FVM_Context *, void *, const char *, const FVM_Value *,
+    unsigned char, unsigned char *, size_t, size_t *);
+void fvm_styxrpc_channel_live_release(void *);
+void *fvm_styxrpc_channel_live_payload(FVM_Context *, FVM_Object *);
 
 /* EN: Borrow one route from a module lease or a hosted PID mailbox.
  * RU: Заимствовать маршрут аренды модуля или очереди PID. */

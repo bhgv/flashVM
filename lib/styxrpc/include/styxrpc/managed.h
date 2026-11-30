@@ -25,6 +25,10 @@ extern "C" {
 #define STYXRPC_VALUE_ARRAY 8UL  /* Ordered encoded elements. */
 #define STYXRPC_VALUE_NIL 9UL    /* Empty payload. */
 #define STYXRPC_VALUE_REF 10UL   /* Object index byte followed by fields on first appearance. */
+#define STYXRPC_VALUE_LIVE_REF 37UL /* Object index and key on the current field service. */
+#define STYXRPC_VALUE_LIVE_GRANT 41UL /* Object index, key and explicit grant route. */
+#define STYXRPC_VALUE_RETAINED_REF 42UL /* Object index, key and retainable reverse PID. */
+#define STYXRPC_VALUE_ARRAY_VIEW 44UL /* Stable field-service array key and its fixed length. */
 #define STYXRPC_VALUE_BYTE_ARRAY 36UL /* Contiguous bytes for a[y], with no child records. */
 
 

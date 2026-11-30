@@ -50,6 +50,10 @@ typedef struct FVM_StyxRefs
         const FVM_SRecord *, FVM_Value *); /* Optional scoped channel decoder with the current shape position. */
     int (*encode_channel)(FVM_Context *, FVM_GCRootScope *, void *, const char *, const FVM_Value *,
         unsigned char *, size_t, size_t *); /* Optional scoped channel encoder. */
+    int (*decode_live)(FVM_Context *, FVM_GCRootScope *, void *, const char *, unsigned,
+        const FVM_SRecord *, FVM_Value *); /* Optional decoder for live ADT leaves. */
+    int (*encode_live)(FVM_Context *, void *, const char *, const FVM_Value *, unsigned char,
+        unsigned char *, size_t, size_t *); /* 1 for a live definition, 0 for value, -1 on refusal. */
     void *channel_context; /* Borrowed decoder state for one call. */
 } FVM_StyxRefs;
 

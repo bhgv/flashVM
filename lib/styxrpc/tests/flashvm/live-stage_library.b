@@ -22,6 +22,13 @@ Library: module {
         note: (int, ref Width);  # Scalar and ref changes inside one tuple.
     };
     touch: fn(left: ref Box, right: ref Width): int;
+    Fieldbox: adt {
+        number: int;
+        text: string;
+        child: ref Width;
+        values: array of int;
+    };
+    fields: fn(): (chan of ref Fieldbox, chan of int);
     revise: fn(entry: ref Bundle): (ref Bundle, ref Width);
     WideMin: con big "-9223372036854775808"; # Reflect the exact value in C, Limbo and AS2.
     Sun: con "☀"; # Keep compiler metadata and the exported ABI independent.
@@ -33,6 +40,30 @@ Library: module {
     carry: fn(input: chan of Packet): Packet;
     octets: fn(data: array of byte): array of byte;
 };
+
+
+# EN: Confirm writes at the original object and require its identity on echo.
+# RU: Подтвердить запись у оригинала и потребовать его идентичность при возврате.
+observe_fields(box: ref Fieldbox, data: chan of ref Fieldbox, report: chan of int)
+{
+    ready := <-report;
+    again := <-data;
+    valid := ready == 1 && again == box && box.number == 29 && box.text == "confirmed" && box.values[1] == 59;
+    report <-= valid;
+}
+
+
+# EN: Issue a compound object and a separate confirmation port.
+# RU: Выдать составной объект и отдельный канал подтверждения.
+fields(): (chan of ref Fieldbox, chan of int)
+{
+    box := ref Fieldbox(7, "initial", ref Width(big 19), array[] of {3, 5});
+    data := chan[1] of ref Fieldbox;
+    report := chan of int;
+    data <-= box;
+    spawn observe_fields(box, data, report);
+    return (data, report);
+}
 
 
 # EN: Receive two native ADTs by value and return one with a changed field.

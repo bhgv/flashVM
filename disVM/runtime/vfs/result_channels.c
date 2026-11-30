@@ -52,6 +52,8 @@ typedef struct ResultChannelService
     DVM_ChannelBus *bus; /* Borrowed from the retained provider below. */
     DVM_Provider *provider; /* Owns the bus independently of the forward lease. */
     DVM_Cancel *cancel; /* Owned forward lease cancellation. */
+    void (*retire)(void *); /* Optional native publication cleanup. */
+    void *retire_state; /* Owned through the callback. */
 } ResultChannelService;
 
 
@@ -88,6 +90,10 @@ static void service_retire(void *state, int status)
     dvm_call_channels_release(&service->channels);
     dvm_provider_release(service->provider);
     dvm_cancel_release(service->cancel);
+    if (service->retire)
+    {
+        service->retire(service->retire_state);
+    }
     if (service->counted)
     {
         __atomic_fetch_sub(&active_services, 1, __ATOMIC_RELEASE);
@@ -110,7 +116,7 @@ static void service_serve(void *frame)
     {
         return;
     }
-    while (!dvm_cancel_requested(dvm_cancel_current()) &&
+    while (!dvm_cancel_requested(dvm_cancel_current()) && !dvm_channel_bus_drained(service->bus) &&
         dvm_call_channel_progress(service->bus, &service->channels, &native))
     {
         fvm_port_thread_sleep_us(1000);
@@ -207,6 +213,10 @@ int dvm_result_channels_start(DVM_CallChannels *channels, DVM_ChannelBus *bus,
     ResultChannelService *service = calloc(1, sizeof(*service));
     if (!service)
     {
+        if (transport && transport->retire)
+        {
+            transport->retire(transport->retire_state);
+        }
         return 0;
     }
     service->bus = bus;
@@ -219,6 +229,8 @@ int dvm_result_channels_start(DVM_CallChannels *channels, DVM_ChannelBus *bus,
         routes.forward = dvm_provider_retain(transport->forward) ? transport->forward : NULL;
         routes.control = dvm_provider_retain(transport->control) ? transport->control : NULL;
         service->revoke = transport->revoke;
+        service->retire = transport->retire;
+        service->retire_state = transport->retire_state;
     }
     service->channels = routes;
     if (!service->provider || !service->cancel || (transport &&
@@ -316,7 +328,10 @@ int dvm_result_channels_start(DVM_CallChannels *channels, DVM_ChannelBus *bus,
     (void)bus;
     (void)provider;
     (void)cancel;
-    (void)transport;
+    if (transport && transport->retire)
+    {
+        transport->retire(transport->retire_state);
+    }
     return 0;
 }
 #endif

@@ -6,6 +6,7 @@
 #include "channel_carrier.h"
 #include "../capi/channel_options.h"
 #include "managed_values.h"
+#include "graph_refs.h"
 #include "wire_wait.h"
 #include "flashvm/userdata.h"
 #include <stdlib.h>
@@ -64,6 +65,28 @@ static FVM_Result close_channel(FVM_Context *context, FVM_Object *self, unsigned
 }
 
 
+/* EN: Allocate a per-element identity table only for shapes which use it.
+ * RU: Выделить таблицу идентификаторов элемента только для использующих её схем. */
+static int stage_channel_graph(FVM_StyxRefs **refs, FVM_StyxRefs *staging, const char *shape)
+{
+    if (!strpbrk(shape, "rh") || (*refs && (*refs)->definitions))
+    {
+        return 0;
+    }
+    memset(staging, 0, sizeof(*staging));
+    if (*refs)
+    {
+        *staging = **refs;
+    }
+    if (!fvm_styxrpc_graph_init(staging))
+    {
+        return -1;
+    }
+    *refs = staging;
+    return 1;
+}
+
+
 /* [GC:] EN: Encode one copied or routed operand with int or typed-element framing.
  * RU: Закодировать значение или маршруты в форме int либо типизированного элемента. */
 int fvm_styxrpc_channel_pack_refs(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRefs *refs, const char *shape,
@@ -71,7 +94,15 @@ int fvm_styxrpc_channel_pack_refs(FVM_Context *context, FVM_GCRootScope *roots, 
 {
     size_t size;
     unsigned position = refs ? refs->element_position : STYXRPC_REF_NAMES_NONE;
-    if (!fvm_styxrpc_values_encode_at(context, roots, refs, shape, position, value, 1, payload, STYXRPC_MANAGED_LIMIT, &size))
+    FVM_StyxRefs stage;
+    int temporary = stage_channel_graph(&refs, &stage, shape);
+    int valid = temporary >= 0 && fvm_styxrpc_values_encode_at(context, roots, refs, shape, position, value, 1,
+        payload, STYXRPC_MANAGED_LIMIT, &size);
+    if (temporary > 0)
+    {
+        fvm_styxrpc_graph_clear(&stage);
+    }
+    if (!valid)
     {
         return 0;
     }
@@ -104,6 +135,8 @@ int fvm_styxrpc_channel_unpack_refs(FVM_Context *context, FVM_GCRootScope *roots
     unsigned count;
     size_t used;
     unsigned position = refs ? refs->element_position : STYXRPC_REF_NAMES_NONE;
+    FVM_StyxRefs stage;
+    int temporary, valid;
     if (!result->selected)
     {
         fvm_value_undefined(out);
@@ -114,9 +147,15 @@ int fvm_styxrpc_channel_unpack_refs(FVM_Context *context, FVM_GCRootScope *roots
         fvm_value_number(out, result->integer);
         return 1;
     }
-    return fvm_srecord_read(result->value, result->size, STYXRPC_MANAGED_LIMIT, &record, &used) == FVM_S_OK &&
+    temporary = stage_channel_graph(&refs, &stage, shape);
+    valid = temporary >= 0 && fvm_srecord_read(result->value, result->size, STYXRPC_MANAGED_LIMIT, &record, &used) == FVM_S_OK &&
         record.tag == STYXRPC_CHANNEL_ELEMENT_TAG && used == result->size &&
         fvm_styxrpc_values_decode_at(context, roots, refs, shape, position, &record, out, 1, &count) && count == 1;
+    if (temporary > 0)
+    {
+        fvm_styxrpc_graph_clear(&stage);
+    }
+    return valid;
 }
 
 
@@ -148,6 +187,7 @@ int fvm_styxrpc_channel_unpack_remote(FVM_Context *context, FVM_GCRootScope *roo
     refs.names = set->names;
     refs.element_position = channel->element_position;
     refs.decode_channel = fvm_styxrpc_channel_decode;
+    refs.decode_live = fvm_styxrpc_channel_live_decode;
     refs.channel_context = &decode;
     ++set->references;
     ok = fvm_styxrpc_channel_unpack_refs(context, roots, &refs, channel->grant.shape, result, out);
@@ -257,6 +297,7 @@ static FVM_Result operate(FVM_Context *context, FVM_Object *self, unsigned argc,
         refs.names = set->names;
         refs.element_position = channel->element_position;
         refs.encode_channel = fvm_styxrpc_channel_encode;
+        refs.encode_live = fvm_styxrpc_channel_live_encode;
         send.receiver = channel;
         policy.allow = fvm_styxrpc_channel_send_allow;
         policy.context = &send;

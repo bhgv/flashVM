@@ -183,7 +183,8 @@ static int verify_channel_profile(StyxFid *directory, StyxRpcVfsWait *wait)
     char bytes[sizeof(STYX_CHANNEL_PROFILE)];
     const size_t length = sizeof(bytes) - 1;
     return read_control(directory, STYX_CHANNEL_PROFILE_FILE, bytes, sizeof(bytes), wait) == length &&
-        (!memcmp(bytes, STYX_CHANNEL_PROFILE, length) || !memcmp(bytes, STYX_CHANNEL_LIVE_PROFILE, length));
+        (!memcmp(bytes, STYX_CHANNEL_PROFILE, length) || !memcmp(bytes, STYX_CHANNEL_SCOPED_PROFILE, length) ||
+            !memcmp(bytes, STYX_CHANNEL_LIVE_PROFILE, length));
 }
 
 

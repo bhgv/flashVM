@@ -197,6 +197,16 @@ int fvm_styxrpc_ref_encode(FVM_Context *context, FVM_GCRootScope *roots, FVM_Sty
     }
     id = (unsigned char)refs->count;
     ref = refs->definitions + refs->count++;
+    if (*type == 'r' && refs->encode_live)
+    {
+        int live = refs->encode_live(context, refs->channel_context, type, value, id, bytes, capacity, used);
+        if (live)
+        {
+            ref->object = value->object;
+            save_type(ref, type);
+            return live > 0;
+        }
+    }
     if (*type == 'h')
     {
         return encode_table(context, roots, ref, value, id, bytes, capacity, used);
@@ -277,6 +287,20 @@ int fvm_styxrpc_ref_decode(FVM_Context *context, FVM_GCRootScope *roots, FVM_Sty
     if (node->tag == STYXRPC_VALUE_NIL && !node->size)
     {
         value->type = FVM_VALUE_NULL;
+        return 1;
+    }
+    if (node->tag == STYXRPC_VALUE_LIVE_REF || node->tag == STYXRPC_VALUE_LIVE_GRANT ||
+        node->tag == STYXRPC_VALUE_RETAINED_REF)
+    {
+        if (*type != 'r' || !refs->graph || !refs->decode_live || !node->size ||
+            node->payload[0] != refs->count || refs->count >= refs->capacity ||
+            !refs->decode_live(context, roots, refs->channel_context, type, position, node, value))
+        {
+            return 0;
+        }
+        ref = refs->definitions + refs->count++;
+        ref->object = value->object;
+        save_type(ref, type);
         return 1;
     }
     if (node->tag != STYXRPC_VALUE_REF || !node->size || node->payload[0] > refs->count || node->payload[0] >= refs->capacity)

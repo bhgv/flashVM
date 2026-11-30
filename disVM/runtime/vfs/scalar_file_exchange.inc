@@ -233,12 +233,12 @@ int dvm_managed_function_exchange(DVM_ScalarFiles *files, DVM_Namespace *group,
     {
         return -1;
     }
-    if (bus && files->live_fields && !dvm_live_fields_enable(channels, side.bus))
+    if (bus && files->live_fields == 1 && !dvm_live_fields_enable(channels, side.bus))
     {
         dvm_provider_release(bus);
         return -1;
     }
-    DVM_Provider *tree = dvm_program_current_unibus(group, descriptors, pid, bus, channels->live_fields != NULL);
+    DVM_Provider *tree = dvm_program_current_unibus(group, descriptors, pid, bus, files->live_fields);
     void *lease = tree ? binding.begin(binding.state, files->request, tree, pid) : NULL;
     DVM_ScalarFiles route = {.request = files->request, .explicit_end = STYX_CALL_RECORD_FRAMING};
     int result = lease ? exchange_buffers(&route, reply, used, reply, capacity, received,

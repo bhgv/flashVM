@@ -126,3 +126,19 @@ int dvm_live_fields_exchange(DVM_Provider *peer, DVM_Cancel *scope, const unsign
     dvm_cancel_release(combined);
     return valid;
 }
+
+
+/* EN/RU: See live_fields.h. / См. live_fields.h. */
+int dvm_live_fields_hold(DVM_Provider *peer, DVM_Cancel *scope, DVM_VfsHandle *out)
+{
+    DVM_VfsWait *wait;
+    int native = dvm_vfs_path_enter_cancel(&wait, scope);
+    if (native < 0)
+    {
+        return 0;
+    }
+    int valid = dvm_provider_open(peer, ".unibus", "r", out) == FVM_OK;
+    int cancelled = dvm_vfs_wait_end(wait);
+    dvm_runtime_gc_native_enter(native);
+    return valid && !cancelled;
+}

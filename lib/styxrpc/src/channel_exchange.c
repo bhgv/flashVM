@@ -148,17 +148,13 @@ static StyxRpcStatus exchange(StyxFid *fid, const unsigned char *token, const vo
 
 /* EN: Use one authenticated bus and close its temporary fid before publishing an outcome.
  * RU: Использовать одну шину с проверкой и закрыть временный fid до публикации результата. */
-static StyxRpcStatus exchange_on(StyxClient *session, const char *path, StyxFid *module, const unsigned char *token,
-    const StyxRpcChannelGrant *grants, size_t grant_count, const StyxRpcSelection *selection,
-    unsigned timeout_ms, void *scratch, size_t scratch_size, void *request, size_t request_capacity,
-    void *reply, size_t reply_capacity, StyxRpcChannelResult *result, StyxRpcCallStop stop, void *state)
+static StyxRpcStatus record_exchange(StyxClient *session, const char *path, StyxFid *module, const unsigned char *token,
+    const void *request, size_t size, void *reply, size_t capacity, size_t *received,
+    unsigned timeout_ms, StyxRpcCallStop stop, void *state)
 {
-    size_t size, received;
     uint64_t began = now_ms();
-    if ((!module && (!session || !path)) || !reply || !reply_capacity || reply_capacity > STYXRPC_MANAGED_LIMIT ||
-        !result || !began || !timeout_ms || timeout_ms > CHANNEL_TIMEOUT_MAX_MS ||
-        styxrpc_channel_request(grants, grant_count, selection, scratch, scratch_size,
-            request, request_capacity, &size) != STYXRPC_OK)
+    if ((!module && (!session || !path)) || !reply || !capacity || capacity > STYXRPC_MANAGED_LIMIT ||
+        !began || !timeout_ms || timeout_ms > CHANNEL_TIMEOUT_MAX_MS)
     {
         return STYXRPC_INVALID;
     }
@@ -170,7 +166,7 @@ static StyxRpcStatus exchange_on(StyxClient *session, const char *path, StyxFid 
     if (walked == STYXRPC_IO_OK && styxrpc_vfs_control_open(fid, STYXRPC_FILE_RDWR, &wait) == STYXRPC_IO_OK)
     {
         status = styxrpc_vfs_control_poll(&wait) ? STYXRPC_CANCELLED :
-            exchange(fid, token, request, size, reply, reply_capacity, began + timeout_ms, &received,
+            exchange(fid, token, request, size, reply, capacity, began + timeout_ms, received,
                 stop ? styxrpc_vfs_control_poll : NULL, &wait);
     }
     else
@@ -187,6 +183,41 @@ static StyxRpcStatus exchange_on(StyxClient *session, const char *path, StyxFid 
     {
         styxclientclunk(fid);
     }
+    return status;
+}
+
+
+/* EN/RU: See channel_route_internal.h. / См. channel_route_internal.h. */
+StyxRpcStatus styxrpc_channel_record_exchange(StyxClient *reverse, uint32_t pid,
+    StyxFid *module, const unsigned char *token, const void *request, size_t size,
+    void *reply, size_t capacity, size_t *received, unsigned timeout_ms, StyxRpcCallStop stop, void *state)
+{
+    char path[sizeof(".prog/4294967295/.unibus")];
+    if (!module && !pid)
+    {
+        return STYXRPC_INVALID;
+    }
+    snprintf(path, sizeof(path), ".prog/%" PRIu32 "/.unibus", pid);
+    return record_exchange(reverse, path, module, token, request, size, reply, capacity,
+        received, timeout_ms, stop, state);
+}
+
+
+/* EN: Validate guards, perform one exchange and decode the selected branch.
+ * RU: Проверить ветви, выполнить обмен и разобрать выбранную ветвь. */
+static StyxRpcStatus exchange_on(StyxClient *session, const char *path, StyxFid *module, const unsigned char *token,
+    const StyxRpcChannelGrant *grants, size_t grant_count, const StyxRpcSelection *selection,
+    unsigned timeout_ms, void *scratch, size_t scratch_size, void *request, size_t request_capacity,
+    void *reply, size_t reply_capacity, StyxRpcChannelResult *result, StyxRpcCallStop stop, void *state)
+{
+    size_t size, received;
+    if (!result || styxrpc_channel_request(grants, grant_count, selection, scratch, scratch_size,
+        request, request_capacity, &size) != STYXRPC_OK)
+    {
+        return STYXRPC_INVALID;
+    }
+    StyxRpcStatus status = record_exchange(session, path, module, token, request, size, reply, reply_capacity,
+        &received, timeout_ms, stop, state);
     return status == STYXRPC_OK ? styxrpc_channel_result(grants, grant_count,
         selection, reply, received, result) : status;
 }

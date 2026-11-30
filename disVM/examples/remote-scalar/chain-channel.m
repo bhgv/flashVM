@@ -17,6 +17,8 @@ Chainchannel: module {
     };
     livechannel: fn(ignored: int): (chan of ref Liveitem, chan of int);
     shareref: fn(input, output: chan of ref Item): int;
+    saveitems: fn(input: chan of array of ref Item): int;
+    updateitems: fn(delta: int): int;
     Payload: type (string, array of int, ref Item, ref Item);
     Relayed: type (string, array of chan of int, chan of int);
     exchange: fn(op: int, input: chan of int, ports: (chan of int, chan of int)): int;

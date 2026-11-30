@@ -34,6 +34,12 @@ struct StyxRpcVfsWait; /* Borrowed stop state of the full route import. */
 StyxRpcStatus styxrpc_channel_authenticate_bound(struct StyxFid *module,
     const unsigned char *token, struct StyxRpcVfsWait *wait);
 
+/* EN: Exchange one checked UniBus S-record on an exact module or reverse bus.
+ * RU: Обменять проверенную S-запись на точной шине модуля или встречной шине. */
+StyxRpcStatus styxrpc_channel_record_exchange(struct StyxClient *reverse, uint32_t pid,
+    struct StyxFid *module, const unsigned char *token, const void *request, size_t size,
+    void *reply, size_t capacity, size_t *received, unsigned timeout_ms, StyxRpcCallStop stop, void *state);
+
 
 /* EN: Exchange using grants from one already admitted PID on reverse.
  * RU: Выполнить обмен с полномочиями одного принятого PID на reverse. */

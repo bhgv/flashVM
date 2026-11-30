@@ -28,10 +28,20 @@ struct DVM_LiveRef
     unsigned char token[STYX_CHANNEL_EXPORT_TOKEN_SIZE]; /* Opaque authenticated operation prefix. */
     int has_token; /* Use module lease framing when true. */
     int granted; /* Explicit wire address in the enclosing channel's grant scope. */
+    int retained; /* Reverse lifetime pinned by its own fid, independent of scope. */
     DVM_GrantIdentity identity; /* Original address for echoing or reusing a grant. */
     DVM_LiveFieldLayout layout; /* Scalar ordinal at each compiled field offset. */
+    uint32_t length; /* Fixed element count for an indexing view. */
     char shape[STYX_SHAPE_MAX + 1]; /* Checked type of this capability. */
 };
+
+
+/* EN: Borrow the live operation's cancellation identity.
+ * RU: Заимствовать действующий токен отмены обращения к полю. */
+static DVM_Cancel *field_scope(const DVM_LiveRef *reference)
+{
+    return reference->retained ? dvm_returned_lease_scope(reference->lease) : reference->scope;
+}
 
 static pthread_mutex_t live_lock = PTHREAD_MUTEX_INITIALIZER; /* Protect weak shell identities and pin admission. */
 static DVM_LiveRef *proxies; /* Managed shells are never rooted by this index. */
@@ -73,6 +83,26 @@ static void free_proxy(Heap *heap, int swept)
 }
 
 
+/* [GC:] EN: Retire an indexing-only array and its element descriptor.
+ * RU: Освободить представление индексации и дескриптор его элемента. */
+static void free_array_proxy(Heap *heap, int swept)
+{
+    Type *element = H2D(Array *, heap)->t;
+    if (element)
+    {
+        freetype(element);
+    }
+    free_proxy(heap, swept);
+}
+
+
+/* EN/RU: See live_ref_proxy.h. / См. live_ref_proxy.h. */
+int dvm_live_array_is_view(const void *object)
+{
+    return object && object != H && D2H(object)->t->free == free_array_proxy;
+}
+
+
 /* EN/RU: See live_ref_proxy.h. / См. live_ref_proxy.h. */
 int dvm_live_ref_is_proxy(const void *object)
 {
@@ -83,7 +113,8 @@ int dvm_live_ref_is_proxy(const void *object)
 /* EN/RU: See live_ref_proxy.h. / См. live_ref_proxy.h. */
 int dvm_live_ref_gc_eligible(const Heap *heap)
 {
-    return heap->t && heap->t->free == free_proxy && !heap->t->np;
+    return heap->t && !heap->t->np &&
+        (heap->t->free == free_proxy || heap->t->free == free_array_proxy);
 }
 
 
@@ -94,7 +125,7 @@ void dvm_live_ref_gc_finalize(Heap *heap)
     {
         abort();
     }
-    free_proxy(heap, 0);
+    heap->t->free(heap, 0);
 }
 
 
@@ -149,6 +180,7 @@ typedef struct ShellAllocation
 {
     Type *type; /* Borrowed scalar layout descriptor through allocation. */
     void *object; /* Managed owner only after success. */
+    const DVM_LiveRef *binding; /* Borrowed checked identity and optional array layout. */
 } ShellAllocation;
 
 
@@ -158,6 +190,28 @@ static int allocate_shell(void *opaque)
 {
     ShellAllocation *allocation = opaque;
     allocation->object = H2D(void *, heapz(allocation->type));
+    if (allocation->binding->shape[0] == 'a')
+    {
+        const StyxScalarLayout *layout = &allocation->binding->layout.frame;
+        unsigned char map = 0;
+        for (size_t i = 0; i < layout->count; i++)
+        {
+            if (layout->pointers & (1U << i))
+            {
+                map |= 0x80U >> (layout->offset[i] / sizeof(WORD));
+            }
+        }
+        Type *element = dtype(freeheap, (int)layout->size, &map, !!map);
+        if (!element)
+        {
+            return 0;
+        }
+        Array *array = allocation->object;
+        array->t = element;
+        array->len = allocation->binding->length;
+        array->root = H;
+        array->data = (unsigned char *)(array + 1);
+    }
     return 1;
 }
 
@@ -183,7 +237,7 @@ static void *find_alias(const DVM_LiveRef *candidate)
         if (!memcmp(entry->key, candidate->key, sizeof(entry->key)) &&
             (same || same_route(entry, candidate->peer, candidate->scope,
                 candidate->has_token ? candidate->token : NULL)) &&
-            !strcmp(entry->shape, candidate->shape) &&
+            !strcmp(entry->shape, candidate->shape) && entry->length == candidate->length &&
             dvm_refcount_retain_u(&D2H(entry->object)->ref) == DVM_REFCOUNT_LIVE)
         {
             return entry->object;
@@ -250,12 +304,40 @@ static void *decode_proxy(const char *shape, const unsigned char *key, DVM_LiveR
     {
         binding->lease = dvm_returned_lease_create(candidate->peer);
     }
+    if (binding->lease && candidate->retained)
+    {
+        DVM_VfsHandle pin = {0};
+        int held = dvm_live_fields_hold(candidate->peer, candidate->scope, &pin) &&
+            dvm_returned_lease_take(binding->lease, &pin);
+        dvm_vfs_close(&pin);
+        if (!held)
+        {
+            dvm_live_ref_release(binding);
+            return NULL;
+        }
+    }
     size_t extent = (candidate->layout.frame.size + 7U) & ~(size_t)7U;
-    ShellAllocation allocation = {.type = binding->lease ? dtype(free_proxy, (int)extent, NULL, 0) : NULL};
+    int array = candidate->shape[0] == 'a';
+    if (array)
+    {
+        size_t width = candidate->layout.frame.size;
+        if (candidate->length > (INT_MAX - sizeof(Array)) / width)
+        {
+            dvm_live_ref_release(binding);
+            return NULL;
+        }
+        extent = sizeof(Array) + candidate->length * width;
+    }
+    ShellAllocation allocation = {.type = binding->lease ?
+        dtype(array ? free_array_proxy : free_proxy, (int)extent, NULL, 0) : NULL, .binding = binding};
     int valid = allocation.type && kprotect(allocate_shell, &allocation);
     freetype(allocation.type);
     if (!valid)
     {
+        if (allocation.object)
+        {
+            destroy(allocation.object);
+        }
         dvm_live_ref_release(binding);
         return NULL;
     }
@@ -267,7 +349,11 @@ static void *decode_proxy(const char *shape, const unsigned char *key, DVM_LiveR
  * RU: Получить заимствованную аренду, выдающую поля для текущего сообщения. */
 static DVM_ReturnedLease *exports_for_message(DVM_CallChannels *channels)
 {
-    return channels->persistent ? channels->persistent : dvm_channel_route_live_exports(channels->message);
+    if (channels->persistent)
+    {
+        return channels->persistent;
+    }
+    return channels->imports ? channels->imports->lease : dvm_channel_route_live_exports(channels->message);
 }
 
 
@@ -300,7 +386,7 @@ int dvm_live_ref_encode(DVM_CallChannels *channels, const char *shape, void *obj
     if (proxy)
     {
         const char *end = styxshape_end(shape);
-        if (!end || dvm_cancel_requested(proxy->scope) || strlen(proxy->shape) != (size_t)(end - shape) ||
+        if (!end || dvm_cancel_requested(field_scope(proxy)) || strlen(proxy->shape) != (size_t)(end - shape) ||
             memcmp(proxy->shape, shape, (size_t)(end - shape)))
         {
             result = -1;
@@ -314,7 +400,7 @@ int dvm_live_ref_encode(DVM_CallChannels *channels, const char *shape, void *obj
         else if (proxy->granted && proxy->scope == message_scope(channels))
         {
             memcpy(address + 1, proxy->key, sizeof(proxy->key));
-            result = write_live_grant(address, &proxy->identity, bytes, capacity, size);
+            result = write_live_grant(address, &proxy->identity, proxy->retained, bytes, capacity, size);
         }
         dvm_live_ref_release(proxy);
     }
@@ -332,118 +418,13 @@ int dvm_live_ref_encode(DVM_CallChannels *channels, const char *shape, void *obj
     {
         DVM_GrantIdentity identity;
         return dvm_returned_lease_grant_ref(exports, object, shape, &identity, address + 1) ?
-            write_live_grant(address, &identity, bytes, capacity, size) : -1;
+            write_live_grant(address, &identity, dvm_returned_lease_live(exports) > 1, bytes, capacity, size) : -1;
     }
     return proxy ? -1 : 0;
 }
 
 
-/* EN: Transfer one request and keep the returned frame in caller storage.
- * RU: Передать один запрос и оставить кадр ответа в буфере вызывающего. */
-static int field_exchange(DVM_LiveRef *reference, unsigned slot, unsigned long tag,
-    const void *value, size_t size, void *reply, size_t capacity, FVM_SRecord *record)
-{
-    if (slot >= reference->layout.frame.count || dvm_cancel_requested(reference->scope) ||
-        size > DVM_CHANNEL_BUS_WIRE - 32)
-    {
-        return 0;
-    }
-    unsigned char address[STYX_CHANNEL_FIELD_ADDRESS_SIZE] = {slot};
-    memcpy(address + 1, reference->key, sizeof(reference->key));
-    unsigned char small[DVM_LIVE_FIELD_RECORD_CAPACITY];
-    size_t request_capacity = size + 32;
-    unsigned char *request = request_capacity > sizeof(small) ? malloc(request_capacity) : small;
-    size_t sent, received, extent;
-    int valid = request && fvm_srecord_write_pair(tag, address, sizeof(address), value, size,
-            request, request_capacity, &sent) == FVM_S_OK &&
-        dvm_live_fields_exchange(reference->peer, reference->scope, reference->has_token ? reference->token : NULL,
-            request, sent, reply, capacity, &received) &&
-        fvm_srecord_read(reply, received, capacity, record, &extent) == FVM_S_OK &&
-        extent == received && record->tag == DVM_CHANNEL_BUS_TYPED_REPLY && record->size;
-    if (request != small)
-    {
-        free(request);
-    }
-    return valid;
-}
+#include "live_ref_exchange.inc"
 
 
-/* EN/RU: See live_ref_proxy.h. / См. live_ref_proxy.h. */
-DVM_LiveFieldResult dvm_live_ref_access(DVM_LiveRef *reference, unsigned slot, int write,
-    void *scalar, const void *expected)
-{
-    if (slot >= reference->layout.frame.count || dvm_cancel_requested(reference->scope))
-    {
-        return DVM_LIVE_FIELD_FAILED;
-    }
-    const char kind = reference->layout.kind[slot];
-    unsigned char value[2U * STYX_SCALAR_RECORD_CAPACITY];
-    unsigned char reply[DVM_LIVE_FIELD_RECORD_CAPACITY];
-    size_t size = 0;
-    FVM_SRecord record;
-    unsigned long tag = write ? STYX_CHANNEL_FIELD_WRITE_TAG : STYX_CHANNEL_FIELD_READ_TAG;
-    if (write)
-    {
-        size_t replacement;
-        if ((expected && !dvm_live_field_encode(kind, expected, value, sizeof(value), &size)) ||
-            !dvm_live_field_encode(kind, scalar, value + size, sizeof(value) - size, &replacement))
-        {
-            return DVM_LIVE_FIELD_FAILED;
-        }
-        tag = expected ? STYX_CHANNEL_FIELD_COMPARE_WRITE_TAG : STYX_CHANNEL_FIELD_WRITE_TAG;
-        size += replacement;
-    }
-    if (!field_exchange(reference, slot, tag, value, size, reply, sizeof(reply), &record))
-    {
-        return DVM_LIVE_FIELD_FAILED;
-    }
-    if (expected && record.size == 1 && !record.payload[0])
-    {
-        return DVM_LIVE_FIELD_CONFLICT;
-    }
-    return record.payload[0] == 1 && (write ? record.size == 1 :
-        dvm_live_field_decode(kind, record.payload + 1, record.size - 1, scalar)) ?
-        DVM_LIVE_FIELD_OK : DVM_LIVE_FIELD_FAILED;
-}
-
-
-/* EN: Keep the bounded string representation used by scalar ADTs.
- * RU: Сохранить ограниченное представление строк скалярных ADT. */
-static int field_string(DVM_LiveRef *reference, unsigned slot, int write, DVM_StyxValueFrame *frame)
-{
-    unsigned char value[STYX_LIVE_STRING_FRAME], reply[DVM_LIVE_FIELD_RECORD_CAPACITY];
-    size_t size = 0;
-    FVM_SRecord record;
-    unsigned long tag = write ? STYX_CHANNEL_FIELD_WRITE_TAG : STYX_CHANNEL_FIELD_READ_TAG;
-    return (!write || dvm_live_string_encode(frame, value, sizeof(value), &size)) &&
-        field_exchange(reference, slot, tag, value, size, reply, sizeof(reply), &record) && record.payload[0] == 1 &&
-        (write ? record.size == 1 : dvm_live_string_decode(record.payload + 1, record.size - 1, frame));
-}
-
-
-/* EN/RU: See live_ref_proxy.h. / См. live_ref_proxy.h. */
-int dvm_live_ref_managed(DVM_LiveRef *reference, unsigned slot, int write, DVM_StyxValueFrame *frame)
-{
-    if (slot >= reference->layout.frame.count || !reference->layout.shape[slot][0])
-    {
-        return 0;
-    }
-    if (reference->layout.kind[slot] == 's')
-    {
-        return field_string(reference, slot, write, frame);
-    }
-    const char *shape = reference->layout.shape[slot];
-    DVM_CallChannels channels = {.persistent = reference->lease, .message = reference->scope,
-        .live_peer = reference->peer, .live_token = reference->has_token ? reference->token : NULL};
-    size_t capacity = DVM_CHANNEL_BUS_WIRE - 32;
-    unsigned char *bytes = malloc(DVM_CHANNEL_BUS_WIRE);
-    size_t size = 0;
-    FVM_SRecord record;
-    unsigned long tag = write ? STYX_CHANNEL_FIELD_WRITE_TAG : STYX_CHANNEL_FIELD_READ_TAG;
-    int valid = bytes && (!write || dvm_channel_value_pack(shape, frame, &channels, bytes, capacity, &size)) &&
-        field_exchange(reference, slot, tag, bytes, size, bytes, DVM_CHANNEL_BUS_WIRE, &record) &&
-        record.payload[0] == 1 && (write ? record.size == 1 :
-            dvm_channel_value_unpack(shape, record.payload + 1, record.size - 1, &channels, frame));
-    free(bytes);
-    return valid;
-}
+#include "live_array_proxy.inc"

@@ -30,6 +30,8 @@ typedef struct DVM_ChannelTransport
     DVM_Provider *forward; /* Mounted UniBus for module token grants. */
     DVM_Provider *control; /* Provider registry anchor, revoked when owned by this service. */
     int revoke; /* Revoke a derived control at service retirement. */
+    void (*retire)(void *); /* Optional native cleanup called once, including failed startup. */
+    void *retire_state; /* Owned by retire from entry to the start function. */
 } DVM_ChannelTransport;
 
 

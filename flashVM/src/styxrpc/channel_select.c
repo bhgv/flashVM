@@ -89,6 +89,7 @@ static const char *pack(FVM_Context *context, FVM_GCRootScope *roots, StyxRpcSel
     size_t i, used = 0;
     refs.graph = 1;
     refs.encode_channel = fvm_styxrpc_channel_encode;
+    refs.encode_live = fvm_styxrpc_channel_live_encode;
     refs.channel_context = send;
     for (i = 0; i < selection->count; ++i)
     {

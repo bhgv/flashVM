@@ -160,7 +160,7 @@ static Channel *import_grant(DVM_CallChannels *channels, const DVM_GrantIdentity
     }
     if (lease && channels->live_fields)
     {
-        dvm_returned_lease_allow_live(lease, 0);
+        dvm_returned_lease_allow_live(lease, 1, 0);
     }
     Channel *proxy = lease ? lease_proxy(lease, schema) : NULL;
     dvm_returned_lease_release(lease);

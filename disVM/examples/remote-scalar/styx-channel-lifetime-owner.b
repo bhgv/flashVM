@@ -12,7 +12,8 @@ watch_box(box: ref Box)
 {
     sys := load Sys Sys->PATH;
     for (i := 0; i < 140; i++) {
-        if (box.number == 73 && box.child.number == 76 && box.values[0] == 29) {
+        if (box.number == 73 && box.child.number == 76 && box.values[0] == 29 &&
+            box.children[1] == box.child && box.octets[1] == byte 239) {
             box.child.number += 1;
             box.number = -11;
             return;
@@ -27,7 +28,9 @@ watch_box(box: ref Box)
 openbox(start: int): chan of ref Box
 {
     output := chan[1] of ref Box;
-    box := ref Box(start, ref Counter(6), array[] of {5, 7});
+    child := ref Counter(6);
+    box := ref Box(start, child, array[] of {5, 7}, array[] of {child, ref Counter(8)},
+        array[] of {byte 0, byte 17});
     output <-= box;
     spawn watch_box(box);
     return output;

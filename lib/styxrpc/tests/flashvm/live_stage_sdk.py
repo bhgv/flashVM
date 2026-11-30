@@ -41,7 +41,7 @@ def main():
             return
         module = compile_image(args, directory, fixtures / "live-stage_library.b", "stage-library.dis").name
         dispatcher = compile_image(args, directory, args.source / "limbo/scalarowner.b", "dispatcher.dis").name
-        options = [part for name in ("words", "update", "octets") for part in ("--export", module, module, name)]
+        options = [part for name in ("words", "update", "octets", "fields") for part in ("--export", module, module, name)]
         exchange(directory,
             lambda fd: [args.runtime, "--styx-library-serve-fd", fd, *options, "--", "--native-spawn", mode, dispatcher],
             lambda fd: [args.driver, fd, "methods"], "PASS independent C SDK and native DisVM", tcp=args.tcp)

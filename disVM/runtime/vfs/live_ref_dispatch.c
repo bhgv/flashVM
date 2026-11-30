@@ -19,6 +19,7 @@ typedef struct FieldOperand
     DVM_LiveRef *reference; /* Owned native pin through the instruction. */
     uintptr_t offset; /* Byte offset from the shell's compiled payload. */
     unsigned slot; /* Validated owner's field ordinal. */
+    uint32_t index; /* Array element or STYX_CHANNEL_FIELD_DIRECT. */
     uint64_t scalar; /* Aligned scratch for a byte, word, long or real. */
     DVM_StyxValueFrame managed; /* Rooted staging for a managed operand. */
 } FieldOperand;
@@ -30,11 +31,15 @@ typedef struct FieldOperand
  * содержимое операнда и локальной оболочки не читается. */
 static FieldOperand operand(int mode, const void *address, uintptr_t offset)
 {
-    FieldOperand result = {0};
+    FieldOperand result = {.index = STYX_CHANNEL_FIELD_DIRECT};
     if ((mode & AIND) && (uintptr_t)address >= offset)
     {
         result.reference = dvm_live_ref_acquire((const void *)((uintptr_t)address - offset));
         result.offset = offset;
+        if (!result.reference)
+        {
+            result.reference = dvm_live_array_acquire(address, &result.index, &result.offset);
+        }
     }
     return result;
 }
@@ -52,6 +57,11 @@ static const char *scalar_operands(int opcode)
     case ILENC: return "s-i";
     case ILENA: return "a-i";
     case ILENL: return "l-i";
+    case IHEADB: return "l-y";
+    case IHEADW: return "l-i";
+    case IHEADL: return "l-b";
+    case IHEADF: return "l-f";
+    case IHEADP: case IHEADM: case IHEADMP: case ITAIL: return "l--";
     case IBEQC: case IBNEC: case IBLTC: case IBLEC: case IBGTC: case IBGEC: return "ss-";
     case IMOVB: return "y-y";
     case IMOVW: return "i-i";
@@ -115,13 +125,26 @@ static const char *managed_shape(const FieldOperand *operand)
 
 /* [GC:] EN: Read an admitted operand into private scalar or rooted managed storage.
  * RU: Прочитать допущенный операнд в частный скаляр либо управляемый кадр под корнем. */
-static int read_field(FieldOperand *operand)
+static int read_field(FieldOperand *operand, int indexing)
 {
     if (*managed_shape(operand))
     {
-        return dvm_live_ref_managed(operand->reference, operand->slot, 0, &operand->managed);
+        if (indexing && managed_shape(operand)[1] == 'a')
+        {
+            return dvm_live_ref_array(operand->reference, operand->slot, operand->index, &operand->managed);
+        }
+        return dvm_live_ref_managed(operand->reference, operand->slot, operand->index, 0, &operand->managed);
     }
-    return dvm_live_ref_access(operand->reference, operand->slot, 0, &operand->scalar, NULL) == DVM_LIVE_FIELD_OK;
+    return dvm_live_ref_access(operand->reference, operand->slot, operand->index, 0,
+        &operand->scalar, NULL) == DVM_LIVE_FIELD_OK;
+}
+
+
+/* EN: Compare the full addressed leaf, including its index for array views.
+ * RU: Сверить весь адрес поля, включая индекс для массива. */
+static int same_field(const FieldOperand *left, const FieldOperand *right)
+{
+    return left->reference == right->reference && left->slot == right->slot && left->index == right->index;
 }
 
 
@@ -131,14 +154,15 @@ static int move_live_value(FieldOperand *source, FieldOperand *destination, cons
 {
     if (destination->reference)
     {
-        if (source->reference == destination->reference && source->slot == destination->slot)
+        if (same_field(source, destination))
         {
             return 1;
         }
         const char *shape = managed_shape(destination);
         int valid = source->reference ? !strcmp(managed_shape(source), shape) :
             dvm_live_managed_snapshot(shape, from, &source->managed);
-        return valid && dvm_live_ref_managed(destination->reference, destination->slot, 1, &source->managed);
+        return valid && dvm_live_ref_managed(destination->reference, destination->slot, destination->index, 1,
+            &source->managed);
     }
     return dvm_styx_value_frame_move(&source->managed, to, sizeof(void *));
 }
@@ -179,15 +203,17 @@ int dvm_live_ref_instruction(const Inst *pc, void (*handler)(void))
     int executed = 0;
     int caught = 0;
     void *s = DVM_R.s, *m = DVM_R.m, *d = DVM_R.d;
+    int indexing = instruction.op == IMOVP && (instruction.add & ARM) == AXIMM &&
+        UDST(instruction.add) == AFP && !instruction.reg && !destination.reference;
+    int same = destination.reference && same_field(&source, &destination);
     int read_destination = destination.reference && m == d && kinds && kinds[1] != '-';
     if (!kinds || !field_slot(&source, kinds[0]) || !field_slot(&destination, kinds[2]) ||
         (read_destination && !field_slot(&destination, kinds[1])))
     {
         problem = "unsupported operation on a live ADT field";
     }
-    else if ((source.reference && !read_field(&source)) ||
-        (read_destination && (source.reference != destination.reference || source.slot != destination.slot) &&
-            !read_field(&destination)))
+    else if ((source.reference && !read_field(&source, indexing)) ||
+        (read_destination && !same && !read_field(&destination, 0)))
     {
         problem = "live ADT field read failed";
     }
@@ -201,9 +227,7 @@ int dvm_live_ref_instruction(const Inst *pc, void (*handler)(void))
     }
     else
     {
-        int same_field = destination.reference && source.reference == destination.reference &&
-            source.slot == destination.slot;
-        if (same_field)
+        if (same)
         {
             destination.scalar = source.scalar;
         }
@@ -228,8 +252,8 @@ int dvm_live_ref_instruction(const Inst *pc, void (*handler)(void))
         DVM_R.d = d;
         if (executed && destination.reference && dvm_native_execution()->arithmetic_retry_opcode != -1)
         {
-            DVM_LiveFieldResult result = dvm_live_ref_access(destination.reference, destination.slot, 1,
-                &destination.scalar, read_destination || same_field ? &previous : NULL);
+            DVM_LiveFieldResult result = dvm_live_ref_access(destination.reference, destination.slot,
+                destination.index, 1, &destination.scalar, read_destination || same ? &previous : NULL);
             if (result != DVM_LIVE_FIELD_OK &&
                 (result != DVM_LIVE_FIELD_CONFLICT || !dvm_runtime_scalar_retry(instruction.op)))
             {

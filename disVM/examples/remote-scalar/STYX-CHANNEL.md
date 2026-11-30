@@ -70,15 +70,19 @@ one back through its issuing bus gives the owner its original reference.
 
 | Owner | Lifetime |
 | --- | --- |
-| Caller sending through its channel argument | Active call scope. The reply can give the caller its original object. |
+| Caller sending through its channel argument | The recipient retains a reverse fid before delivering the value. The reference stays live after the function returns. An echo on the issuing route gives the caller its original object. |
 | Provider sending through a borrowed or returned channel | The reference retains the function fid. It remains usable after the call returns and the recipient drops the channels. |
-| Caller sending through a returned channel | The reverse grant stays on the enclosing result lease. An echo gives the caller its original reference. |
+| Caller sending through a returned channel | A retained reverse fid can outlive the enclosing result lease. An echo gives the caller its original reference. |
 | A reference forwarded through a different UniBus | The grant keeps the upstream reference alive for the lifetime allowed by its issuing route. Field operations reach the original owner. |
 
 Checked ADTs support up to eight flattened fields. Nested `ref ADT` fields
-can also be live. Reading an array or list field yields a typed snapshot
-whose elements follow the same rules for references. Assigning the field
-replaces its value at the owner. String values are nil or up to 1024 UTF-8
+can also be live. Direct indexing, such as `box.values[i] += 1`, reads and
+changes the exact element at the owner. The compiler retains the chosen array
+through the operation, even when another process replaces the field.
+Reading the whole array or list yields a typed snapshot with live reference
+elements where supported. Limbo lists have immutable links and elements.
+Assigning a new array or list replaces the field at the owner.
+String values are nil or up to 1024 UTF-8
 bytes. Numeric compound instructions that read and change the
 same field compare and update the previous value at the owner under one
 guard. A confirmed conflict can replay that instruction. An uncertain
@@ -86,10 +90,15 @@ write returns an error. String fields support assignment, comparison and
 length. Taking a native address of a live field or copying the whole live
 object in one instruction raises a runtime error.
 
-Relative keys use the channel's field service. A new grant uses the
-same module token or reverse PID mechanism as channels sent in messages.
-Caches of separate grants use the existing eight-entry limit per lease.
+Relative keys use the channel's field service. Object keys from one lease
+share a module token or reverse PID and one pump. The field cache grows with
+the issued objects. It retains its roots while its publisher or a retained
+fid still holds the service.
 C queues that advertise the value profile still exchange copied graphs.
+The C SDK can read fields and indexed elements of DisVM values.
+FlashVM exposes named and numbered fields as ordinary properties after
+`recv`. A contained array remains a typed snapshot in FlashVM. Assigning it
+back to the property updates the original field.
 The [S-record byte channel](../../../flashVM/doc/STYX_RPC_BYTE_CHANNEL.md)
 can carry the existing separately published live handles.
 

@@ -12,13 +12,16 @@ function onEnterFrame() {
         var proxy = file.load();
         var sourceClosed = file.close();
         var sequences = _root.proveSequences(proxy);
+        var fields = _root.proveNativeFields(proxy);
         var mixed = _root.proveMixed(proxy);
         var live = _root.proveLiveVariables();
         if (!sequences.indexOf("end|9223372036854775806|☀|-9223372036854775807|null|12|☀|moved|false|end|")) {
             if (!mixed.indexOf("-9223372036854775801|9223372036854775807|-9223372036854775801|9223372036854775807|-9223372036854775808|true|")) {
                 if (!live.indexOf("3|3|-17|42|42|start|4|d|9223372036854775807|-9223372036854775808|9223372036854775807|true|")) {
-                    var mutated = vfs.mkdir("/live-stage-mutated");
-                    staleTask = _root.rejectStale();
+                    if (!fields.indexOf("7|initial|19|1|29|42|")) {
+                        var mutated = vfs.mkdir("/live-stage-mutated");
+                        staleTask = _root.rejectStale();
+                    }
                 }
             }
         }

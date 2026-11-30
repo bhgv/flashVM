@@ -86,6 +86,31 @@ static void retire_grant(ReturnedGrant *grant, int keep_pump)
 }
 
 
+/* EN: Release the publisher's or pump's pin after its own cleanup.
+ * RU: Снять удержание публикатора или службы после их частей очистки. */
+static void release_fields(ReturnedFields *fields)
+{
+    if (fields && !__atomic_sub_fetch(&fields->refs, 1, __ATOMIC_ACQ_REL))
+    {
+        dvm_live_fields_destroy(fields->objects);
+        dvm_cancel_release(fields->cancel);
+        dvm_provider_release(fields->provider);
+        dvm_provider_release(fields->endpoint);
+        free(fields);
+    }
+}
+
+
+/* EN: Remove the exact native publication when its pump exits.
+ * RU: Снять точную нативную публикацию при завершении службы. */
+static void retire_fields(void *state)
+{
+    ReturnedFields *fields = state;
+    retire_grant(&fields->route, 0);
+    release_fields(fields);
+}
+
+
 /* EN: Unlink a last-owner lease from the graph before retiring its pinned edges.
  * RU: Снять аренду последнего владельца с графа перед освобождением её рёбер. */
 static void retire_grants(DVM_ReturnedLease *lease)
@@ -96,7 +121,20 @@ static void retire_grants(DVM_ReturnedLease *lease)
     unlock_grant_graph();
     for (size_t i = 0; i < count; i++)
     {
-        retire_grant(&lease->grants[i], lease->borrowed && !lease->grants[i].schema.key);
+        retire_grant(&lease->grants[i], 0);
+    }
+    free(lease->grants);
+    if (lease->fields)
+    {
+        if (lease->fields->route.identity.pid)
+        {
+            dvm_channel_bus_detach(lease->fields->bus);
+        }
+        else if (!lease->borrowed)
+        {
+            dvm_cancel_request(lease->fields->cancel);
+        }
+        release_fields(lease->fields);
     }
 }
 
@@ -161,6 +199,9 @@ static int publish_module(DVM_ReturnedLease *lease, ReturnedGrant *grant,
 }
 
 
+#include "returned_field_service.inc"
+
+
 /* [GC:] EN: Root the original and publish one independent pump in either direction.
  * The active Dis resident lends its channel, and cleanup rolls back partial publication.
  * RU: Укоренить исходный канал и опубликовать свою службу в нужном направлении.
@@ -169,9 +210,6 @@ static int start_grant(DVM_ReturnedLease *lease, ReturnedGrant *grant,
     void *object, const char *type, int field)
 {
     grant->original = object;
-    DVM_CallChannels channels = {0};
-    unsigned char record[32];
-    size_t used;
     int valid = dvm_managed_owner_capture(object, &grant->root);
     if (field)
     {
@@ -182,14 +220,15 @@ static int start_grant(DVM_ReturnedLease *lease, ReturnedGrant *grant,
         {
             memcpy(grant->schema.shape, type, (size_t)(end - type));
         }
+        return valid;
     }
-    else
-    {
-        grant->source = dvm_call_channel_is_proxy(object) ? dvm_returned_proxy_lease(object) : NULL;
-        valid = valid && dvm_call_channel_encode(&channels, type, object, record, sizeof(record), &used) &&
-            channels.count == 1;
-        grant->schema = channels.schemas[0];
-    }
+    DVM_CallChannels channels = {0};
+    unsigned char record[32];
+    size_t used;
+    grant->source = dvm_call_channel_is_proxy(object) ? dvm_returned_proxy_lease(object) : NULL;
+    valid = valid && dvm_call_channel_encode(&channels, type, object, record, sizeof(record), &used) &&
+        channels.count == 1;
+    grant->schema = channels.schemas[0];
     DVM_ChannelBus *bus = NULL;
     DVM_Provider *provider = valid ? dvm_channel_bus_create(channels.schemas, channels.count, &bus) : NULL;
     DVM_ChannelTransport transport = {0};
@@ -197,7 +236,6 @@ static int start_grant(DVM_ReturnedLease *lease, ReturnedGrant *grant,
     {
         dvm_channel_bus_allow_grants(bus);
         valid = !lease->live_fields || dvm_live_fields_enable(&channels, bus);
-        valid = valid && (!field || dvm_live_fields_export(channels.live_fields, object, type, grant->field_key));
         valid = valid && (lease->publication ? publish_module(lease, grant, provider, &transport) :
             publish_reverse(lease, grant, provider, &transport));
         valid = valid && dvm_result_channels_start(&channels, bus, provider, grant->cancel, &transport);
@@ -209,6 +247,30 @@ static int start_grant(DVM_ReturnedLease *lease, ReturnedGrant *grant,
     dvm_provider_release(provider);
     dvm_call_channels_release(&channels);
     return valid;
+}
+
+
+/* EN: Grow recorded dependencies under both the lease and graph locks.
+ * RU: Увеличить журнал зависимостей под замками аренды и графа. */
+static int reserve_grant(DVM_ReturnedLease *lease)
+{
+    if (lease->grant_count < lease->grant_capacity)
+    {
+        return 1;
+    }
+    if (lease->grant_capacity > SIZE_MAX / sizeof(*lease->grants) / 2)
+    {
+        return 0;
+    }
+    size_t capacity = lease->grant_capacity ? lease->grant_capacity * 2 : DVM_CHANNEL_BUS_SLOTS;
+    ReturnedGrant *entries = realloc(lease->grants, capacity * sizeof(*entries));
+    if (!entries)
+    {
+        return 0;
+    }
+    lease->grants = entries;
+    lease->grant_capacity = capacity;
+    return 1;
 }
 
 
@@ -233,18 +295,19 @@ static int lease_grant(DVM_ReturnedLease *lease, void *object, const char *type,
     ReturnedGrant prepared = {0};
     fvm_port_sync_lock(lease->lock);
     size_t slot = grant_slot(lease, object);
-    int needs_grant = slot == lease->grant_count && slot < DVM_CHANNEL_BUS_SLOTS;
+    int needs_grant = slot == lease->grant_count && (field || lease->channel_count < DVM_CHANNEL_BUS_SLOTS);
     fvm_port_sync_unlock(lease->lock);
     int started = needs_grant && start_grant(lease, &prepared, object, type, field);
     fvm_port_sync_lock(lease->lock);
     slot = grant_slot(lease, object);
-    if (started && slot == lease->grant_count && slot < DVM_CHANNEL_BUS_SLOTS)
+    if (started && slot == lease->grant_count && (field || lease->channel_count < DVM_CHANNEL_BUS_SLOTS))
     {
         unsigned budget = 128;
         lock_grant_graph();
-        if (acyclic_grant(prepared.source, lease, &budget))
+        if (acyclic_grant(prepared.source, lease, &budget) && reserve_grant(lease))
         {
             lease->grants[lease->grant_count++] = prepared;
+            lease->channel_count += !field;
             prepared = (ReturnedGrant){0};
         }
         unlock_grant_graph();
@@ -294,8 +357,12 @@ int dvm_returned_lease_grant_ref(DVM_ReturnedLease *lease, void *object, const c
     {
         return 0;
     }
-    *identity = grant.identity;
-    memcpy(key, grant.field_key, sizeof(grant.field_key));
+    ReturnedFields *fields = field_publication(lease);
+    if (!fields || !dvm_live_fields_export(fields->objects, object, type, key))
+    {
+        return 0;
+    }
+    *identity = fields->route.identity;
     return 1;
 }
 
@@ -304,29 +371,15 @@ int dvm_returned_lease_grant_ref(DVM_ReturnedLease *lease, void *object, const c
 void *dvm_returned_lease_original_ref(DVM_ReturnedLease *lease, const char *type,
     const DVM_GrantIdentity *identity, const unsigned char key[STYX_CHANNEL_FIELD_KEY_SIZE])
 {
-    const char *end = styxshape_end(type);
-    if (!lease || !end)
+    if (!lease)
     {
         return NULL;
     }
-    void *object = NULL;
     fvm_port_sync_lock(lease->lock);
-    for (size_t i = 0; i < lease->grant_count; i++)
-    {
-        const ReturnedGrant *grant = &lease->grants[i];
-        if (!grant->schema.key && dvm_grant_identity_equal(&grant->identity, identity) &&
-            !memcmp(grant->field_key, key, sizeof(grant->field_key)) &&
-            strlen(grant->schema.shape) == (size_t)(end - type) &&
-            !memcmp(grant->schema.shape, type, (size_t)(end - type)) &&
-            dvm_refcount_retain_u(&D2H(grant->original)->ref) == DVM_REFCOUNT_LIVE)
-        {
-            object = grant->original;
-            Setmark(D2H(object));
-            break;
-        }
-    }
+    ReturnedFields *fields = lease->fields;
     fvm_port_sync_unlock(lease->lock);
-    return object;
+    return fields && dvm_grant_identity_equal(&fields->route.identity, identity) ?
+        dvm_live_fields_original(fields->objects, type, key) : NULL;
 }
 
 

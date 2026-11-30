@@ -56,7 +56,8 @@ int styxmanaged_ref_fields(const char *shape, char fields[STYX_SHAPE_MAX + 1])
  * RU: Принять новый индекс ссылки либо сверить схему ранее объявленного индекса. */
 static int managed_ref(const char *shape, const FVM_SRecord *value, unsigned depth, RefKeys *keys)
 {
-    int grant = value->tag == STYX_MANAGED_LIVE_GRANT_TAG;
+    int retained = value->tag == STYX_MANAGED_RETAINED_REF_TAG;
+    int grant = value->tag == STYX_MANAGED_LIVE_GRANT_TAG || retained;
     int live = value->tag == STYX_MANAGED_LIVE_REF_TAG || grant;
     if ((value->tag != STYX_MANAGED_REF_TAG && !live) || !value->size)
     {
@@ -75,7 +76,7 @@ static int managed_ref(const char *shape, const FVM_SRecord *value, unsigned dep
         }
         size_t route = value->size - address;
         if (grant ? !((route == 4 && value->payload[address] >= 128) ||
-            (route == STYX_CHANNEL_EXPORT_TOKEN_SIZE &&
+            (!retained && route == STYX_CHANNEL_EXPORT_TOKEN_SIZE &&
                 memcmp(value->payload + address, empty, STYX_CHANNEL_EXPORT_TOKEN_SIZE))) : route != 0)
         {
             return 0;

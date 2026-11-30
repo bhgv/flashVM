@@ -89,7 +89,8 @@ int dvm_styx_ref_read(DVM_StyxRefTable *table, const char *shape, const FVM_SRec
         *result = H;
         return 1;
     }
-    if (node->tag == STYX_MANAGED_LIVE_REF_TAG || node->tag == STYX_MANAGED_LIVE_GRANT_TAG)
+    if (node->tag == STYX_MANAGED_LIVE_REF_TAG || node->tag == STYX_MANAGED_LIVE_GRANT_TAG ||
+        node->tag == STYX_MANAGED_RETAINED_REF_TAG)
     {
         if (*shape != 'r' || node->size < STYX_CHANNEL_FIELD_ADDRESS_SIZE || node->payload[0] != table->count ||
             !table->result || table->count >= table->limit)

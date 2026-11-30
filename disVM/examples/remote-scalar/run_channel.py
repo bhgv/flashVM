@@ -44,6 +44,8 @@ def exercise(runtime, compiler, root, mode, unix=False):
              "--export", "channel.dis", "channel.dis", "typed",
              "--export", "channel.dis", "channel.dis", "livechannel",
              "--export", "channel.dis", "channel.dis", "shareref",
+             "--export", "channel.dis", "channel.dis", "saveitems",
+             "--export", "channel.dis", "channel.dis", "updateitems",
              "--export", "channel.dis", "channel.dis", "scalars",
              "--export", "channel.dis", "channel.dis", "channelresult",
              "--export", "channel.dis", "channel.dis", "nested",

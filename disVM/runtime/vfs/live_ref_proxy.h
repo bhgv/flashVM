@@ -48,6 +48,14 @@ int dvm_live_ref_present(void);
 DVM_LiveRef *dvm_live_ref_acquire(const void *object);
 void dvm_live_ref_release(DVM_LiveRef *reference);
 
+/* [GC:] EN: Pin the indexing view containing an indirect element address.
+ * RU: Удержать представление индексации по адресу его элемента. */
+DVM_LiveRef *dvm_live_array_acquire(const void *address, uint32_t *index, uintptr_t *offset);
+
+/* EN: Validate that a retained receiver object is an indexing-only array view.
+ * RU: Проверить, что удерживаемый объект служит представлением для индексации. */
+int dvm_live_array_is_view(const void *object);
+
 
 /* EN: Borrow the scalar layout while a native binding is retained.
  * RU: Получить заимствованную раскладку, пока удерживается привязка. */
@@ -62,11 +70,16 @@ DVM_ReturnedLease *dvm_live_ref_lease(const void *object);
  * requests an atomic comparison at the owner. Cancellation and uncertainty fail without replay.
  * RU: Прочитать или записать поле через типизированный буфер. Ожидаемое значение включает
  * атомарное сравнение у владельца. При отмене и неизвестном исходе повтора нет. */
-DVM_LiveFieldResult dvm_live_ref_access(DVM_LiveRef *reference, unsigned slot, int write,
+DVM_LiveFieldResult dvm_live_ref_access(DVM_LiveRef *reference, unsigned slot, uint32_t index, int write,
     void *scalar, const void *expected);
 
 
 /* [GC:] EN: Move a managed field between rooted staging and the exact owner.
  * RU: Перенести управляемое поле между временным корнем и точным владельцем. */
-int dvm_live_ref_managed(DVM_LiveRef *reference, unsigned slot, int write, struct DVM_StyxValueFrame *frame);
+int dvm_live_ref_managed(DVM_LiveRef *reference, unsigned slot, uint32_t index, int write,
+    struct DVM_StyxValueFrame *frame);
+
+/* [GC:] EN: Capture one rooted indexing view of the exact array in this slot.
+ * RU: Получить укоренённое представление точного массива для индексации поля. */
+int dvm_live_ref_array(DVM_LiveRef *reference, unsigned slot, uint32_t index, struct DVM_StyxValueFrame *frame);
 #endif

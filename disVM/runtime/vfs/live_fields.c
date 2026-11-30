@@ -13,7 +13,9 @@
 #include "managed_owner.h"
 #include "managed_ref.h"
 #include "channel_value.h"
+#include "channel_sync.h"
 #include "walk_boot.h"
+#include <limits.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -28,9 +30,12 @@ typedef struct LiveFieldOwner
 
 struct DVM_LiveFields
 {
+    FVM_PortSync *lock; /* Serializes publication and copies of entries. */
+    unsigned refs; /* Pins owned by the publisher and its pump. */
+    int shared; /* Shared tables retain issued keys through service retirement. */
     size_t count; /* Live entries in publication order. */
-    size_t capacity; /* Allocated entries, never more than STYX_CALL_REF_KEYS. */
-    LiveFieldOwner *entries; /* Accessed only on the active owner of this table. */
+    size_t capacity; /* Allocated slots, independent of an individual graph's size. */
+    LiveFieldOwner *entries; /* Under lock, with roots through last release. */
 };
 
 
@@ -54,8 +59,10 @@ int dvm_live_field_layout(const char *shape, DVM_LiveFieldLayout *layout)
 {
     DVM_LiveFieldLayout result = {0};
     char fields[STYX_SHAPE_MAX + 1];
-    if (!styxmanaged_result_ref_fields(shape, fields) || !styxmanaged_layout(fields, &result.frame) ||
-        !result.frame.count)
+    int array = shape && *shape == 'a';
+    int valid = array ? styxmanaged_array_layout(shape, fields, &result.frame) :
+        styxmanaged_result_ref_fields(shape, fields) && styxmanaged_layout(fields, &result.frame);
+    if (!valid || !result.frame.count)
     {
         return 0;
     }
@@ -101,154 +108,7 @@ int dvm_live_field_layout(const char *shape, DVM_LiveFieldLayout *layout)
 }
 
 
-/* EN/RU: See live_fields.h. / См. live_fields.h. */
-int dvm_live_fields_enable(DVM_CallChannels *channels, DVM_ChannelBus *bus)
-{
-    size_t i = 0;
-    while (i < channels->count && !strchr(channels->schemas[i].shape, 'r'))
-    {
-        i++;
-    }
-    if (channels->count && i == channels->count)
-    {
-        return 1;
-    }
-    channels->live_fields = calloc(1, sizeof(DVM_LiveFields));
-    if (!channels->live_fields)
-    {
-        return 0;
-    }
-    dvm_channel_bus_allow_live_fields(bus);
-    return 1;
-}
-
-
-/* EN: Match the declared complete type to an already admitted key.
- * RU: Сверить полную схему объявленного типа с уже выданным ключом. */
-static int same_shape(const char *stored, const char *type, size_t length)
-{
-    return strlen(stored) == length && !memcmp(stored, type, length);
-}
-
-
-/* EN: Resolve a published opaque key inside its exact owner table.
- * RU: Найти опубликованный непрозрачный ключ в точной таблице владельца. */
-static const LiveFieldOwner *lookup_key(const DVM_LiveFields *fields, const unsigned char *key)
-{
-    for (size_t i = 0; fields && i < fields->count; i++)
-    {
-        if (!memcmp(fields->entries[i].key, key, STYX_CHANNEL_FIELD_KEY_SIZE))
-        {
-            return &fields->entries[i];
-        }
-    }
-    return NULL;
-}
-
-
-/* EN/RU: See live_fields.h. / См. live_fields.h. */
-int dvm_live_fields_export(DVM_LiveFields *fields, void *object, const char *shape,
-    unsigned char key[STYX_CHANNEL_FIELD_KEY_SIZE])
-{
-    const char *end = styxshape_end(shape);
-    if (!end || end - shape > STYX_SHAPE_MAX)
-    {
-        return 0;
-    }
-    size_t extent = (size_t)(end - shape);
-    for (size_t i = 0; i < fields->count; i++)
-    {
-        if (fields->entries[i].object == object)
-        {
-            if (!same_shape(fields->entries[i].shape, shape, extent))
-            {
-                return 0;
-            }
-            memcpy(key, fields->entries[i].key, STYX_CHANNEL_FIELD_KEY_SIZE);
-            return 1;
-        }
-    }
-    if (fields->count == STYX_CALL_REF_KEYS)
-    {
-        return 0;
-    }
-
-    if (fields->count == fields->capacity)
-    {
-        size_t capacity = fields->capacity ? 2 * fields->capacity : STYX_CALL_VALUES;
-        if (capacity > STYX_CALL_REF_KEYS)
-        {
-            capacity = STYX_CALL_REF_KEYS;
-        }
-        LiveFieldOwner *entries = realloc(fields->entries, capacity * sizeof(*entries));
-        if (!entries)
-        {
-            return 0;
-        }
-        fields->entries = entries;
-        fields->capacity = capacity;
-    }
-
-    static const unsigned char empty[STYX_CHANNEL_FIELD_KEY_SIZE]; /* Leave the absent identity unissued. */
-    LiveFieldOwner entry = {.object = object};
-    if (!dvm_live_field_layout(shape, &entry.layout) || !dvm_vfs_entropy(entry.key, sizeof(entry.key)) ||
-        !memcmp(entry.key, empty, sizeof(entry.key)) || lookup_key(fields, entry.key) ||
-        !dvm_managed_owner_capture(object, &entry.root))
-    {
-        return 0;
-    }
-    memcpy(entry.shape, shape, extent);
-    fields->entries[fields->count++] = entry;
-    memcpy(key, entry.key, sizeof(entry.key));
-    return 1;
-}
-
-
-/* EN/RU: See live_fields.h. / См. live_fields.h. */
-size_t dvm_live_fields_count(const DVM_LiveFields *fields)
-{
-    return fields ? fields->count : 0;
-}
-
-
-/* EN/RU: See live_fields.h. / См. live_fields.h. */
-void dvm_live_fields_truncate(DVM_LiveFields *fields, size_t count)
-{
-    while (fields && fields->count > count)
-    {
-        LiveFieldOwner *entry = &fields->entries[--fields->count];
-        entry->root.ops->drop(entry->root.object);
-        *entry = (LiveFieldOwner){0};
-    }
-}
-
-
-/* EN/RU: See live_fields.h. / См. live_fields.h. */
-void dvm_live_fields_destroy(DVM_LiveFields *fields)
-{
-    if (fields)
-    {
-        dvm_live_fields_truncate(fields, 0);
-        free(fields->entries);
-        free(fields);
-    }
-}
-
-
-/* EN/RU: See live_fields.h. / См. live_fields.h. */
-void *dvm_live_fields_original(const DVM_LiveFields *fields, const char *shape,
-    const unsigned char key[STYX_CHANNEL_FIELD_KEY_SIZE])
-{
-    const char *end = styxshape_end(shape);
-    const LiveFieldOwner *entry = lookup_key(fields, key);
-    if (!end || !entry)
-    {
-        return NULL;
-    }
-    void *object = entry->object;
-    return same_shape(entry->shape, shape, (size_t)(end - shape)) &&
-        dvm_refcount_retain_u(&D2H(object)->ref) == DVM_REFCOUNT_LIVE ? object : NULL;
-}
+#include "live_field_registry.inc"
 
 
 /* EN/RU: See live_fields.h. / См. live_fields.h. */
@@ -436,19 +296,20 @@ void dvm_live_fields_progress(DVM_CallChannels *channels, DVM_ChannelBus *bus, c
     unsigned char *reply = small;
     size_t capacity = sizeof(small);
     size_t used = 0;
-    const LiveFieldOwner *entry = lookup_key(channels->live_fields, operation->live_key);
+    LiveFieldOwner entry;
     DVM_LiveFieldResult result = DVM_LIVE_FIELD_FAILED;
     unsigned slot = operation->live_slot;
-    if (entry && slot < entry->layout.frame.count)
+    if (load_entry(channels->live_fields, operation->live_key, &entry) && slot < entry.layout.frame.count)
     {
-        if (!operation->live_write && *entry->layout.shape[slot] && entry->layout.kind[slot] != 's')
+        if (!operation->live_write && !operation->live_view &&
+            *entry.layout.shape[slot] && entry.layout.kind[slot] != 's')
         {
             capacity = DVM_CHANNEL_BUS_WIRE - 16;
             reply = malloc(capacity);
         }
         if (reply)
         {
-            result = access_field(channels, entry, operation, reply, capacity, &used);
+            result = access_field(channels, &entry, operation, reply, capacity, &used);
         }
     }
     if (result != DVM_LIVE_FIELD_BUSY)
