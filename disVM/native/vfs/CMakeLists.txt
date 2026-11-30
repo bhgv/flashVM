@@ -320,8 +320,7 @@ add_test(NAME vfs-bind-cancel-transaction COMMAND vfs-cancel-bind)
 set_tests_properties(vfs-bind-cancel-transaction PROPERTIES TIMEOUT 10)
 
 add_executable(vfs-launch-service ../tests/launch/service.c ../tests/file-root/context.c)
-add_executable(vfs-launch-terminal ../tests/launch/terminal.c ../tests/file-root/context.c
-    "${INFERNO_VFS_SUPPORT}/flashVM/src/protocol/srecord.c")
+add_executable(vfs-launch-terminal ../tests/launch/terminal.c ../tests/file-root/context.c)
 target_include_directories(vfs-launch-terminal PRIVATE "${INFERNO_VFS_SUPPORT}/flashVM/include")
 target_link_libraries(vfs-launch-terminal PRIVATE styx_namespace_fixture)
 add_test(NAME vfs-launch-terminal COMMAND vfs-launch-terminal)

@@ -29,9 +29,36 @@ int styxrpc_call_diagnostics_enable(const char *label)
 
 
 /* EN/RU: See call_diagnostics.h. / См. call_diagnostics.h. */
-uint64_t styxrpc_call_started(void)
+StyxRpcCallSample styxrpc_call_started(StyxRpcCallKind kind, const char *module, const char *function)
 {
-    return engine[0] ? diagnostic_now() : 0;
+    StyxRpcCallSample sample = {engine[0] ? diagnostic_now() : 0, module, function, kind};
+    return sample;
+}
+
+
+/* EN: Emit a diagnostic field as percent-encoded bytes under the stderr lock.
+ * A single dash encodes the absent or empty name. An actual dash is escaped.
+ * RU: Закодировать байты поля через проценты под замком stderr.
+ * Одиночный дефис означает пустое или отсутствующее имя. Сам дефис экранируется. */
+static void name_field(const char *name)
+{
+    if (!name || !*name)
+    {
+        fputc('-', stderr);
+        return;
+    }
+    for (const unsigned char *byte = (const unsigned char *)name; *byte; ++byte)
+    {
+        if ((*byte >= 'A' && *byte <= 'Z') || (*byte >= 'a' && *byte <= 'z') ||
+            (*byte >= '0' && *byte <= '9') || *byte == '_' || *byte == '.' || *byte == '/')
+        {
+            fputc(*byte, stderr);
+        }
+        else
+        {
+            fprintf(stderr, "%%%02X", (unsigned)*byte);
+        }
+    }
 }
 
 
@@ -39,40 +66,44 @@ uint64_t styxrpc_call_started(void)
  * Serialize concurrent output. Duration excludes formatting and the output lock.
  * RU: Записать целую строку с проверенным видом и фиксированным исходом.
  * Сериализовать вывод. Длительность не включает форматирование и замок вывода. */
-static void emit(uint64_t start, StyxRpcCallKind kind, const char *outcome)
+static void emit(const StyxRpcCallSample *sample, const char *outcome)
 {
     static const char *const kinds[] = {"scalar", "managed", "graph", "channel"}; /* Stable profile labels. */
     StyxRpcDuration elapsed = {0};
-    diagnostic_finish(&elapsed, start);
+    diagnostic_finish(&elapsed, sample->start);
     if (elapsed.samples)
     {
         flockfile(stderr);
         diagnostic_add(&calls, 1);
-        fprintf(stderr, "NATIVESTYXRPC_CALL engine=%s id=%" PRIu64 " kind=%s outcome=%s elapsed_ns=%" PRIu64 "\n",
-            engine, calls, kinds[kind], outcome, elapsed.total_ns);
+        fprintf(stderr, "NATIVESTYXRPC_CALL engine=%s id=%" PRIu64 " kind=%s outcome=%s elapsed_ns=%" PRIu64 " module=",
+            engine, calls, kinds[sample->kind], outcome, elapsed.total_ns);
+        name_field(sample->module);
+        fputs(" function=", stderr);
+        name_field(sample->function);
+        fputc('\n', stderr);
         funlockfile(stderr);
     }
 }
 
 
 /* EN/RU: See call_diagnostics.h. / См. call_diagnostics.h. */
-StyxRpcOutcome styxrpc_call_finished(uint64_t start, StyxRpcCallKind kind, StyxRpcOutcome outcome)
+StyxRpcOutcome styxrpc_call_finished(const StyxRpcCallSample *sample, StyxRpcOutcome outcome)
 {
     static const char *const names[] = {"ok", "remote_error", "not_sent", "uncertain",
         "cancelled", "cancelled_uncertain"}; /* Index is the contiguous StyxRpcOutcome value. */
-    if (start)
+    if (sample->start)
     {
-        emit(start, kind, names[outcome]);
+        emit(sample, names[outcome]);
     }
     return outcome;
 }
 
 
 /* EN/RU: See call_diagnostics.h. / См. call_diagnostics.h. */
-void styxrpc_call_raised(uint64_t start, StyxRpcCallKind kind)
+void styxrpc_call_raised(const StyxRpcCallSample *sample)
 {
-    if (start)
+    if (sample->start)
     {
-        emit(start, kind, "error");
+        emit(sample, "error");
     }
 }

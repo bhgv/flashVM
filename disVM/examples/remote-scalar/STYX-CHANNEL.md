@@ -94,12 +94,10 @@ seals its UniBus endpoint and drops the grant. The provider revokes the route
 in its spawned threads at the same boundary. If transport fails after a match
 commits, the provider receives an error and the VM does not repeat the operation.
 
-Channel elements use the managed value codec for numbers, strings, arrays,
-tuples, supported `ref` values and channel handles. Ordinary `ref` aliases
-are local to one message. Channel identity is preserved across messages and
-provider threads in the same call. The provider can send back handles it
-received on this route. The bus checks every such key against the caller's
-published types before admitting a send.
+Typed channels carry numbers, strings, arrays, tuples and channel handles.
+The bus preserves channel identities across messages and provider threads
+within a call. An S-record byte channel can carry exact live references.
+[RPC byte channel](../../../flashVM/doc/STYX_RPC_BYTE_CHANNEL.md)
 
 For new channels returned by the provider, the caller uses the module's
 `.unibus` under `mounted/<module>` on the existing Styx connection. The

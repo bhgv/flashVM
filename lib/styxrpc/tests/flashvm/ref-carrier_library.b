@@ -37,28 +37,26 @@ caption(id: int, text: string): (int, string)
 # RU: Принять дескриптор, изменить исходный big и вернуть тот же дескриптор.
 relay(input: chan of array of byte): chan of array of byte
 {
-    bytes := <-input;
     named := load Styxnamed Styxnamed->PATH;
     refs := load Styxmodref Styxmodref->PATH;
     if (refs == nil || named == nil) {
         raise "cannot load the reference adapter";
     }
-    Message: import named;
-    Cell: import refs;
+    RecordMessage, Table: import named;
     refs->init();
     named->init();
-    pick item := named->unpack(bytes) {
-    Modref =>
-        value: ref Cell = item.reference;
-        if (value.readbig() != big 9007199254740992) {
+    wire := input.recv(Styxnamed->RawRecords);
+    pick item := named->unpack(wire) {
+    Reference =>
+        if (item.target.asbig() != big 9007199254740992) {
             raise "typed ref channel selected a different export";
         }
-        value.writebig(big 9007199254740993);
-        value.close();
+        item.target.putbig(big 9007199254740993);
+        item.target.close();
     * =>
         raise "typed ref channel lost the module reference";
     }
     output := chan[1] of array of byte;
-    output <-= bytes;
+    output.send(wire, Styxnamed->RawRecords);
     return output;
 }

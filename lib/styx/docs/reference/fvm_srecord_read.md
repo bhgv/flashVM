@@ -61,7 +61,7 @@ result = fvm_srecord_read(stream->buffer, stream->filled, stream->limit, view, &
 
 ## See also
 
-- [Implementation: protocol/srecord.c:389](../../protocol/srecord.c#L389)
+- [Implementation: protocol/sunified.c:312](../../protocol/sunified.c#L312)
 - [Public declaration](../../include/flashvm/srecord.h)
 - [API index](../index.md)
 - [Protocol and lifetime](../protocol.md)

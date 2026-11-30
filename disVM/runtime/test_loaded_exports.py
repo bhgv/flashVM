@@ -1,46 +1,23 @@
 # Copyright (c) 2026 bhgv
 """Test the real compiled Dis export catalogue. / Проверить каталог экспортов Dis."""
 
-from io import BytesIO
 from pathlib import Path
 from selectors import DefaultSelector, EVENT_READ
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
-from zlib import crc32
 
-
-# EN: Read an unsigned S-record field, returning the value and its exact bytes.
-# RU: Прочитать беззнаковое поле S-record, вернуть значение и исходные байты.
-def unsigned_field(stream):
-    data = bytearray(stream.read(1))
-    if not data or data[0] & 0x40:
-        raise ValueError("missing or signed profile field")
-    value = data[0] & 0x3F
-    while not data[-1] & 0x80:
-        part = stream.read(1)
-        if not part:
-            raise ValueError("truncated profile field")
-        data.extend(part)
-        value = (value << 7) | (part[0] & 0x7F)
-    return value, data
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "flashVM/scripts"))
+from unibus_srecord import read_frame
 
 
 # EN: Validate complete owner records and extract their named call shapes.
 # RU: Проверить полные записи владельца и извлечь имена со схемами вызовов.
 def offers(profile):
-    stream = BytesIO(profile)
     result = {}
-    while stream.tell() < len(profile):
-        checksum, _ = unsigned_field(stream)
-        length, encoded_length = unsigned_field(stream)
-        encoded_record = stream.read(length)
-        crc_mask = (1 << min(32, 6 + 7 * (len(encoded_length) - 1))) - 1
-        if len(encoded_record) != length or crc32(encoded_length + encoded_record) & crc_mask != checksum:
-            raise ValueError("invalid profile record")
-        record = BytesIO(encoded_record)
-        tag, _ = unsigned_field(record)
-        payload = record.read()
+    at = 0
+    while at < len(profile):
+        tag, payload, at = read_frame(profile, at)
         if len(payload) < 6 or payload[0] != 4 or not any(payload[1:5]):
             raise ValueError("invalid owner offer identity")
         if tag == 71:

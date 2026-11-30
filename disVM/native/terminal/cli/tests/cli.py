@@ -9,62 +9,20 @@ import socket
 import subprocess
 import sys
 import tempfile
-import zlib
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[5] / "flashVM/scripts"))
+from unibus_srecord import frame, read_frame
 
 
-# EN/RU: Independent canonical positive S-integer, final marker only in last byte.
-# Независимое каноническое положительное S-число, признак конца лишь в последнем байте.
-def integer(value):
-    groups = []
-    while value > 63:
-        groups.insert(0, value & 127)
-        value >>= 7
-    groups.insert(0, value)
-    groups[-1] |= 128
-    return bytes(groups)
-
-
-# EN/RU: Independent original S-record CRC/length, not the private ordered-packet prefix.
-# Независимые CRC/длина исходной S-записи, не закрытый префикс нумерованного пакета.
-def frame(tag, payload):
-    body = integer(tag) + payload
-    length = integer(len(body))
-    mask = (1 << min(32, 6 + 7 * (len(length) - 1))) - 1
-    return integer(zlib.crc32(length + body) & mask) + length + body
-
-
-# EN/RU: Decode one checked positive canonical integer, return value/new offset or fail explicitly.
-# Прочитать проверяемое положительное каноническое число, вернуть value/offset либо явную ошибку.
-def read_integer(data, at):
-    begin = at
-    first = data[at]
-    if first & 64:
-        raise RuntimeError("unexpected negative application integer")
-    value = first & 63
-    while not data[at] & 128:
-        at += 1
-        value = (value << 7) | (data[at] & 127)
-    at += 1
-    if data[begin:at] != integer(value):
-        raise RuntimeError("noncanonical output integer")
-    return value, at
-
-
-# EN/RU: Validate complete binary stdout; any leaked transport prefix/root service changes expected records.
-# Проверить весь двоичный stdout; утечка transport-префикса/root-службы меняет ожидаемые записи.
+# EN: Parse every stdout frame and leave transport-private data out of the result.
+# RU: Разобрать все кадры stdout и исключить служебные данные транспорта.
 def records(data):
     result = []
     at = 0
     while at < len(data):
-        begin = at
-        checksum, at = read_integer(data, at)
-        length, body = read_integer(data, at)
-        end = body + length
-        tag, payload = read_integer(data, body)
-        if end > len(data) or data[begin:end] != frame(tag, data[payload:end]):
-            raise RuntimeError(f"invalid application stdout frame, checksum {checksum}")
-        result.append((tag, data[payload:end]))
-        at = end
+        tag, payload, at = read_frame(data, at)
+        result.append((tag, payload))
     return result
 
 

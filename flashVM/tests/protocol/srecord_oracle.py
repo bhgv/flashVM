@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Independent Python big-integer/zlib oracle for the native C89 S-record codec."""
+"""Independent Python big-integer/CRC oracle for the native C89 S-record codec."""
 import ctypes as C
 import random
 import struct
 import sys
-import zlib
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+from unibus_srecord import encode_body, frame, integer, prefix
 
 
 class Integer(C.Structure):
@@ -18,25 +21,6 @@ class Record(C.Structure):
         ("size", C.c_size_t),
         ("encoded_size", C.c_size_t),
     ]
-
-
-def integer(n):
-    negative = n < 0
-    n = abs(n)
-    groups = []
-    while n > 63:
-        groups.insert(0, n % 128)
-        n //= 128
-    groups.insert(0, n | (64 if negative else 0))
-    groups[-1] |= 128
-    return bytes(groups)
-
-
-def frame(tag, payload):
-    body = integer(tag) + payload
-    length = integer(len(body))
-    mask = (1 << min(32, 6 + 7 * (len(length) - 1))) - 1
-    return integer(zlib.crc32(length + body) & mask) + length + body
 
 
 def main():
@@ -115,7 +99,7 @@ def main():
     payloads = [b"", b"\0\xff", struct.pack(">d", -1.25), frame(3, b"\x81")]
     payloads += [
         bytes(rng.randrange(256) for _ in range(n))
-        for n in [1, 62, 63, 64, 127, 128, 8190, 8191, 8192, 65536]
+        for n in [1, 28, 29, 30, 31, 62, 63, 64, 250, 251, 252, 4091, 4092, 4093, 4094, 8192, 65536]
     ]
     for tag in [0, 3, 63, 64, 8191, 8192, 2**32 - 1]:
         for payload in payloads:
@@ -171,8 +155,8 @@ def main():
                 raise AssertionError(
                     "condition check failed: flashVM/tests/protocol/srecord_oracle.py:128"
                 )
-    # Exercise the three-to-four-byte length/20-to-27-bit checksum boundary explicitly.
-    for size in [1048574, 1048575]:
+    # Exercise both sides of a long extent prefix transition.
+    for size in [65530, 65531, 1048575]:
         payload = b"\xa5" * size
         expected = frame(1, payload)
         out = C.create_string_buffer(len(expected))
@@ -198,11 +182,11 @@ def main():
         (16777217, 16777216, 3),
         (16777216, 16777215, 3),
     ]:
-        prefix = integer(0) + integer(length)
+        header = prefix(length + 4)
         rec = Record(19, 20, 21, 22)
         used.value = 777
         if not (
-            rr(prefix, len(prefix), limit, C.byref(rec), C.byref(used)) == status
+            rr(header, len(header), limit, C.byref(rec), C.byref(used)) == status
             and rec.tag == 19
             and (used.value == 777)
         ):
@@ -220,8 +204,7 @@ def main():
     if not (rr(good, len(good), 1, C.byref(rec), C.byref(used)) == 3):
         raise AssertionError("condition check failed: flashVM/tests/protocol/srecord_oracle.py:162")
     for malformed_body in [b"\xc1", b"\x00\x81", b"\x00"]:
-        length = integer(len(malformed_body))
-        data = integer(zlib.crc32(length + malformed_body) & 63) + length + malformed_body
+        data = encode_body(malformed_body)
         if not (rr(data, len(data), 100, C.byref(rec), C.byref(used)) == 2):
             raise AssertionError(
                 "condition check failed: flashVM/tests/protocol/srecord_oracle.py:166"

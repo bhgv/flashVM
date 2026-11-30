@@ -1,4 +1,5 @@
 lib/libunibus/LICENSE.bhgv
+lib/libunibus/examples/bridge/unibus_srecord.py
 lib/libunibus/include/flashvm/sadapt.h
 lib/libunibus/include/flashvm/sbindings.h
 lib/libunibus/include/flashvm/scontrol.h
@@ -34,6 +35,7 @@ lib/libunibus/protocol/scontrol.c
 lib/libunibus/protocol/smeasure.c
 lib/libunibus/protocol/smedia.c
 lib/libunibus/protocol/srecord.c
+lib/libunibus/protocol/srecord_prefix.h
 lib/libunibus/protocol/sslot.c
 lib/libunibus/protocol/sstream.c
 lib/libunibus/protocol/sunified.c

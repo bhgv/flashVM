@@ -41,33 +41,6 @@ static int styxrecordview(Type *type)
 }
 
 
-/* EN: Fill the omitted receive mode for the exact hosted Styxnamed RecordPort method.
- * RU: Подставить опущенный режим приёма для точного метода RecordPort модуля Styxnamed. */
-static void styxrecvdefault(Node *call)
-{
-    Node *method = call->left;
-    if (call->right)
-    {
-        return;
-    }
-    if (method->op == Omdot)
-    {
-        method = method->right;
-    }
-    if (method->op != Odot || !method->right->decl || !method->right->decl->sym ||
-        strcmp(method->right->decl->sym->name, "recv"))
-    {
-        return;
-    }
-    Type *adt = styxnamedadt(method->left->ty);
-    if (!adt || strcmp(adt->decl->sym->name, "RecordPort"))
-    {
-        return;
-    }
-    call->right = mkunary(Oseq, mkconst(&call->src, -1));
-}
-
-
 /* EN: Locate name on a checked Styxnamed receiver; borrow the declaration.
  * RU: Найти name на проверенном получателе Styxnamed. Объявление заимствуется. */
 static Decl *styxmethod(Node *receiver, char *name)

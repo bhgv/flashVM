@@ -63,14 +63,14 @@ Styx::wire; C89
 Фрагмент настоящего вызова; инициализация переменных и cleanup находятся в окружающем исходнике.
 
 ```c
-return fvm_srecord_write_pair(tag, payload, size, 0, 0, out, capacity, used);
+return fvm_srecord_write_pair(tag, payload, size, NULL, 0, out, capacity, used);
 ```
 
-[Complete calling context](../../protocol/srecord.c#L365)
+[Complete calling context](../../protocol/sunified.c#L189)
 
 ## См. также
 
-- [Implementation: protocol/srecord.c:282](../../protocol/srecord.c#L282)
+- [Implementation: protocol/sunified.c:174](../../protocol/sunified.c#L174)
 - [Public declaration](../../include/flashvm/srecord.h)
 - [API index](../index.ru.md)
 - [Protocol and lifetime](../protocol.ru.md)

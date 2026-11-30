@@ -16,6 +16,7 @@ def report(script, values, options, expected="", instructions=False):
     environment = dict(os.environ, STYXRPC_DIAGNOSTICS="1")
     if instructions:
         environment["VM_INSTRUCTION_PROFILE"] = "1"
+        environment["VM_FUNCTION_PROFILE"] = "1"
     command = [sys.executable, ROOT / script, *options]
     for name, value in values.items():
         command.extend(("--" + name, value))
@@ -65,7 +66,9 @@ def verify_profile(profile, engine, jit):
     rows = profile["records"]
     calls = [row["fields"] for row in rows if row["tag"] == "NATIVESTYXRPC_CALL"
              and row["fields"]["engine"] == engine]
-    if not any(row["outcome"] == "ok" and int(row["elapsed_ns"]) > 0 for row in calls):
+    targets = {"disvm": "retained", "flashvm": "ask"}
+    if not any(row["outcome"] == "ok" and int(row["elapsed_ns"]) > 0 and
+               row["function"] == targets[engine] and row["module"] != "-" for row in calls):
         raise RuntimeError(f"missing completed round trip from {engine}: {calls}")
     if len({row["id"] for row in calls}) != len(calls):
         raise RuntimeError(f"duplicate measured call from {engine}")
@@ -73,6 +76,15 @@ def verify_profile(profile, engine, jit):
            and row["fields"]["vm"] == engine}
     if ("jit" if jit else "interpreter") not in ran or (not jit and "jit" in ran):
         raise RuntimeError(f"unexpected execution paths for {engine}: {ran}")
+    functions = [row["fields"] for row in rows if row["tag"] == "NATIVEVM_FUNCTION"]
+    if engine == "flashvm":
+        expected = {"flashvm": "reenterFile", "disvm": "ask"}
+        for vm, function in expected.items():
+            if not any(row["engine"] == vm and row["function"] == function and int(row["total_ns"]) > 0
+                       for row in functions):
+                raise RuntimeError(f"missing guest function {vm}:{function}: {functions}")
+    elif not any(row["engine"] == "disvm" and int(row["calls"]) > 0 for row in functions):
+        raise RuntimeError("missing Dis guest timing summary")
 
 
 # EN: Check two peer pairings in the requested transport and DisVM execution mode.
@@ -103,7 +115,8 @@ def main():
                       ["--reenter", *options])
     calls = parse_styxrpc(measured, "C SDK calls")
     outcomes = {row["fields"]["outcome"] for row in calls["records"] if row["tag"] == "NATIVESTYXRPC_CALL"
-                and row["fields"]["engine"] == "sdk" and int(row["fields"]["elapsed_ns"]) > 0}
+                and row["fields"]["engine"] == "sdk" and row["fields"]["module"] != "-"
+                and row["fields"]["function"] == "ask" and int(row["fields"]["elapsed_ns"]) > 0}
     if not calls["complete"] or not {"ok", "remote_error", "cancelled_uncertain"} <= outcomes:
         raise RuntimeError(f"incomplete C SDK call outcomes: {outcomes}")
     report("run.py", {**common, "flash-host": args["player"]}, ["--direction", "native-debug", *options],

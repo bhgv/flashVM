@@ -128,18 +128,18 @@ void dvm_scalar_entry(void *frame, unsigned index)
     }
     Type *expected_type = module->ext[ordinal].frame;
 #ifdef DVM_TERMINAL_LAUNCH
-    uint64_t started = styxrpc_call_started();
-    if (started)
+    StyxRpcCallSample sample = styxrpc_call_started(profile_kind(files), module->path,
+        files && files->name[0] ? files->name : module->ext[ordinal].name);
+    if (sample.start)
     {
-        StyxRpcCallKind kind = profile_kind(files);
         if (waserror())
         {
-            styxrpc_call_raised(started, kind);
+            styxrpc_call_raised(&sample);
             nexterror();
         }
         invoke_export(frame, module, expected_type, files);
         poperror();
-        styxrpc_call_finished(started, kind, STYXRPC_CALL_OK);
+        styxrpc_call_finished(&sample, STYXRPC_CALL_OK);
         return;
     }
 #endif

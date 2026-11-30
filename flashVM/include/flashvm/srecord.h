@@ -1,11 +1,11 @@
-/* Binary S-record profile 1: canonical signed-magnitude integers and bounded checked records. */
+/* Unified UniBus framing and canonical signed-magnitude integer fields. */
 #ifndef FLASHVM_SRECORD_H
 #define FLASHVM_SRECORD_H /* Guard the standalone C89 wire-format interface. */
 #include "flashvm.h"
 #include <limits.h>
 #define FVM_SRECORD_OCTET_BITS 8U /* Wire octets require eight-bit C bytes. */
 #if CHAR_BIT != FVM_SRECORD_OCTET_BITS
-#error Binary S-record profile 1 requires eight-bit bytes
+#error UniBus requires eight-bit bytes
 #endif
 #define FVM_SRECORD_PROFILE 1U            /* Out-of-band profile; no implicit wire negotiation. */
 #define FVM_SRECORD_FINAL 0x80U           /* Set on the last integer octet, not a continuation octet. */
@@ -18,7 +18,6 @@
                                            */
 #define FVM_SRECORD_INTEGER_MAX 10U       /* Maximum canonical encoding of a 64-bit magnitude. */
 #define FVM_SRECORD_BODY_MAX 16777216UL   /* Absolute profile body bound, including encoded tag. */
-#define FVM_SRECORD_CRC_POLY 0xedb88320UL /* Reflected CRC-32/ISO-HDLC polynomial. */
 #define FVM_SRECORD_CONTROL_TAG 0UL       /* Direction-local type binding records. */
 #ifdef __cplusplus
 extern "C"
@@ -31,7 +30,7 @@ typedef enum FVM_SResult
     FVM_S_MORE = 1,     /* Valid prefix needs more bytes; no output published. */
     FVM_S_INVALID = 2,  /* Invalid argument, integer, geometry or body. */
     FVM_S_LIMIT = 3,    /* Capacity or configured record bound exceeded. */
-    FVM_S_CHECKSUM = 4, /* Complete record checksum mismatch. */
+    FVM_S_CHECKSUM = 4, /* Length or record checksum mismatch. */
     FVM_S_CONFLICT = 5, /* A direction-local tag has another immutable binding. */
     FVM_S_UNKNOWN = 6   /* Requested type binding does not exist. */
 } FVM_SResult;
@@ -67,12 +66,9 @@ FVM_API FVM_SResult fvm_sinteger_read(const unsigned char *, size_t, FVM_SIntege
                                       size_t *used);
 
 
-/* Record = unsigned checksum, unsigned length, unsigned tag, payload. Length counts
-     * tag+payload. CRC covers exact length/tag/payload bytes; profile 1 retains
-     * 6+7*(length-varint-size-1) bits, capped at 32. Integers are canonical, so checksum may use
-     * fewer bytes if its value is small. Write validates all sizes before output. Payload/output
-     * must not overlap; no VM/GC/SDL. Outputs and used remain unchanged on failure. Tag <= U32,
-     * body <= BODY_MAX. */
+/* Write one UniBus S-record using CRC5, big-endian length and CRC-8/16/32C.
+     * CRC covers the encoded tag and payload. The body bound counts tag+payload.
+     * Output and payload must not overlap. Neither output changes on failure. */
 FVM_API FVM_SResult fvm_srecord_write(unsigned long tag, const void *payload, size_t size,
                                       unsigned char *output, size_t capacity, size_t *used);
 

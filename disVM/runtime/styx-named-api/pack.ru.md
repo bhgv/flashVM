@@ -1,19 +1,22 @@
 # Styxnamed.pack
 
-[English](pack.md) · [Руководство](../STYX-NAMED-VALUES.ru.md) · [Объявление](../../module/styxnamed.m) · [Реализация](../../limbo/styxnamed_carrier.b)
-
-Подключите `sys.m` и `styxnamed.m`. Загрузите и инициализируйте Styxnamed.
+[English](pack.md) · [Limbo](../../module/styxnamed.m) · [Implementation](../../limbo/styxnamed_carrier.b)
 
 ```limbo
-pack(message: ref Message): array of byte
+pack: fn(message: ref RecordMessage, mode: int): ref RecordMessage;
 ```
 
-Кодирует инициализированный Message в полную S-запись. Для именованных ячеек возвращает запись с одноразовым жетоном, который удерживает аренды до приёма. Размер исходной полной записи ограничен 8192 байтами. Неверная форма или закрытая ссылка вызывает исключение. Если массив с жетоном не будет отправлен, вызовите [`dropcarrier(array)`](dropcarrier.ru.md).
-
-Используйте [`packrecord`](packrecord.ru.md) с `RecordMessage.Bytes` или `RecordMessage.Framed` для байтового тела или готовой записи.
+Передайте простой тип Limbo, `ref Table`, `RecordMessage`, полную
+запись или тело. По умолчанию и с `RawRecords` результатом будет
+`RecordMessage.Framed` с `SRecord`. `ByteRecords` даёт
+`RecordMessage.Bytes` с `SRecordData`, его исходным тегом и CRC.
+При необходимости представление открывает аренду именованных ячеек.
+В обоих случаях результат можно передать обычным `send`. Неверный
+флаг и недоступные именованные ячейки вызывают исключение.
 
 ```limbo
-output <-= named->pack(message); # Передаём собственный массив по типизированному каналу.
+body := named->pack(big 9007199254740993, Styxnamed->ByteRecords);
+channel.send(body);
 ```
 
-[Парный пример](../../../lib/styxrpc/tests/flashvm/AGGREGATE.ru.md)
+[Styxnamed.unpack](unpack.ru.md)

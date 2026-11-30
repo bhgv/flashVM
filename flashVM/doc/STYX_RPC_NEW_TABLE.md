@@ -17,4 +17,4 @@ table["2"] = "name";
 table.loop = table;
 ```
 
-[vfs.packVal](STYX_RPC_PACK_VAL.md) · [vfs.unpackVal](STYX_RPC_UNPACK_VAL.md) · [Paired tutorial](../../lib/styxrpc/tests/flashvm/AGGREGATE.md)
+[vfs.pack](STYX_RPC_PACK_VAL.md) · [vfs.unpack](STYX_RPC_UNPACK_VAL.md) · [Paired tutorial](../../lib/styxrpc/tests/flashvm/AGGREGATE.md)

@@ -462,13 +462,15 @@ int main(int argc, char **argv)
     {
         const char *rpc = getenv(STYXRPC_DIAGNOSTICS_ENV);
         const char *instructions = getenv(FVM_INSTRUCTION_PROFILE_ENV);
+        const char *functions = getenv(FVM_FUNCTION_PROFILE_ENV);
         if (rpc && !strcmp(rpc, "1"))
         {
             styxrpc_call_diagnostics_enable("flashvm");
         }
-        if (instructions && !strcmp(instructions, "1") && !fvm_instruction_profile_start())
+        if ((instructions && !strcmp(instructions, "1") && !fvm_instruction_profile_start()) ||
+            (functions && !strcmp(functions, "1") && !fvm_function_profile_start()))
         {
-            fputs("flashvm_styx_player: cannot start instruction profiling\n", stderr);
+            fputs("flashvm_styx_player: cannot initialize profiling\n", stderr);
             close(fd);
             result = 1;
         }
@@ -476,6 +478,7 @@ int main(int argc, char **argv)
         {
             result = run(fd, mode, view, serve_lane, flash_peer, movie);
             fvm_instruction_profile_report();
+            fvm_function_profile_report();
         }
     }
     fvm_paired_view_destroy(view);

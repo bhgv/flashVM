@@ -41,9 +41,13 @@ def files(root):
     yield root / "disVM/native/UPSTREAM.json", root / "lib/styx/vendor/UPSTREAM.json"
     for package in ("styx", "libunibus"):
         yield root / "LICENSE", root / "lib" / package / "LICENSE.bhgv"
-        for name in ("srecord", "sstream"):
+        for name in ("srecord", "sunified", "sstream"):
             yield root / f"flashVM/src/protocol/{name}.c", root / f"lib/{package}/protocol/{name}.c"
             yield root / f"flashVM/include/flashvm/{name}.h", root / f"lib/{package}/include/flashvm/{name}.h"
+        yield root / "flashVM/include/flashvm/sorder.h", root / f"lib/{package}/include/flashvm/sorder.h"
+        for name in ("srecord_prefix.h", "order/prefix.c"):
+            yield root / "flashVM/src/protocol" / name, root / "lib" / package / "protocol" / name
+    yield root / "flashVM/scripts/unibus_srecord.py", root / "lib/libunibus/examples/bridge/unibus_srecord.py"
     rpc = root / "disVM/native/terminal"
     for name in ("call_record", "call_scope", "load_profile", "ref_pair_record",
                  "scalar_record", "scalar_verify", "tuple_record"):
@@ -69,13 +73,13 @@ def files(root):
     yield root / "flashVM/include/flashvm/utf8.h", root / "lib/styxrpc/protocol/flashvm/utf8.h"
     yield root / "LICENSE", root / "lib/styxrpc/LICENSE.bhgv"
 
-    for name in ("sunified", "sbindings", "scontrol", "sslot", "sadapt", "smeasure", "smedia"):
+    for name in ("sbindings", "scontrol", "sslot", "sadapt", "smeasure", "smedia"):
         yield root / f"flashVM/src/protocol/{name}.c", root / f"lib/libunibus/protocol/{name}.c"
         yield root / f"flashVM/include/flashvm/{name}.h", root / f"lib/libunibus/include/flashvm/{name}.h"
     for path in sorted((root / "flashVM/src/protocol/order").glob("*.c")):
-        yield path, root / "lib/libunibus/protocol/order" / path.name
-    for name in ("sorder", "sordctl"):
-        yield root / f"flashVM/include/flashvm/{name}.h", root / f"lib/libunibus/include/flashvm/{name}.h"
+        if path.name != "prefix.c":
+            yield path, root / "lib/libunibus/protocol/order" / path.name
+    yield root / "flashVM/include/flashvm/sordctl.h", root / "lib/libunibus/include/flashvm/sordctl.h"
 
 
 # EN: Write or compare each declared snapshot and its deterministic provenance manifest; fail on any drift.

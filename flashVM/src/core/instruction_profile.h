@@ -4,6 +4,7 @@
  */
 #ifndef FVM_INSTRUCTION_PROFILE_H
 #define FVM_INSTRUCTION_PROFILE_H
+#define FVM_FUNCTION_PROFILE_ENV "VM_FUNCTION_PROFILE" /* Enable hosted guest function timings. */
 #define FVM_INSTRUCTION_PROFILE_ENV "VM_INSTRUCTION_PROFILE" /* Enable host opcode reports at launch. */
 
 #ifdef __cplusplus
@@ -28,6 +29,16 @@ void fvm_instruction_profile_count(unsigned opcode, int native);
 /* EN: Print nonzero counts to stderr, including the engine for each action.
  * RU: Вывести ненулевые счётчики в stderr с движком каждого действия. */
 void fvm_instruction_profile_report(void);
+
+
+/* EN: Enable inclusive function timings before starting guest threads.
+ * RU: Включить замеры функций до запуска потоков гостя. */
+int fvm_function_profile_start(void);
+
+
+/* EN: Emit and release the process summary after all guest threads stop.
+ * RU: Вывести и освободить сводку процесса после завершения потоков гостя. */
+void fvm_function_profile_report(void);
 
 #ifdef __cplusplus
 }

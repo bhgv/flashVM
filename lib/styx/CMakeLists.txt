@@ -13,7 +13,7 @@ target_include_directories(styx_codec PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_
     PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/codec")
 set_target_properties(styx_codec PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED YES C_EXTENSIONS NO EXPORT_NAME codec)
 add_library(Styx::codec ALIAS styx_codec)
-add_library(styx_wire STATIC protocol/srecord.c protocol/sstream.c)
+add_library(styx_wire STATIC protocol/srecord.c protocol/sunified.c protocol/sstream.c protocol/order/prefix.c)
 target_include_directories(styx_wire PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>" "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
 set_target_properties(styx_wire PROPERTIES C_STANDARD 90 C_STANDARD_REQUIRED YES C_EXTENSIONS NO EXPORT_NAME wire)
 add_library(Styx::wire ALIAS styx_wire)

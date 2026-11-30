@@ -13,8 +13,12 @@ The returned Table and its descendants share a view of the copied graph and refe
 Closing a structured view closes its descendant views and drops their borrows. The original message and its handles remain usable. A root `Message.Shared` opens a dedicated view lease. Retain the source live handles during access. A foreign or withdrawn publication can fail on first access. Serialize reads, writes and close on each view family.
 
 ```limbo
-Table: import named;
-view := named->project(named->unpack(<-input));
+Table, RecordMessage: import named;
+view: ref Table;
+pick decoded := input.recv() {
+Typed => view = named->project(decoded.message);
+* => raise "expected structured data";
+}
 current: big;
 current = view.data[0];        # Exact signed 64-bit read.
 view.data[0] = current+big 1;  # Update at the original owner.

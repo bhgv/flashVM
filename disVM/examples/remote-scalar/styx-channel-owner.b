@@ -15,8 +15,8 @@ typed(input, output: chan of Payload, wide: chan of big): int
 }
 
 
-# EN: Select a typed payload, verify identity inside it, and send the altered value.
-# RU: Выбрать типизированное значение, проверить общую ссылку и отправить изменения.
+# EN: Select a typed payload, verify its scalar marker, and send the altered value.
+# RU: Выбрать типизированное значение, проверить скалярную метку и отправить изменения.
 typed_worker(input, output: chan of Payload, wide: chan of big, result: chan of int)
 {
     passed := 0;
@@ -26,14 +26,13 @@ typed_worker(input, output: chan of Payload, wide: chan of big, result: chan of 
         selected: (int, Payload);
         alt {
             selected = <-wires =>
-                (member, (text, values, first, second)) := selected;
+                (member, (text, values, marker)) := selected;
                 if (member != 1 || text != "Юнибас" || len values != 900 || values[899] != 1798 ||
-                    first == nil || first != second || first.number != 37) {
+                    marker != 37) {
                     raise "wrong typed channel payload";
                 }
                 values[899] = -18;
-                first.number = 91;
-                output <-= ("✓", values, first, second);
+                output <-= ("✓", values, 91);
             other := <-wide =>
                 raise "unexpected wide guard";
         }

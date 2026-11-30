@@ -8,9 +8,9 @@
 pipe_test_record(reply: int): array of byte
 {
     if (reply) {
-        return array[] of {byte 158, byte 133, byte 129, byte 0, byte 0, byte 0, byte 73};
+        return array[] of {byte 176, byte 6, byte 191, byte 129, byte 0, byte 0, byte 0, byte 73};
     }
-    return array[] of {byte 188, byte 133, byte 129, byte 0, byte 0, byte 0, byte 42};
+    return array[] of {byte 176, byte 6, byte 12, byte 129, byte 0, byte 0, byte 0, byte 42};
 }
 
 

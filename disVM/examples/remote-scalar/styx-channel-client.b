@@ -40,7 +40,6 @@ check_nested(remote: Chainchannel)
 # RU: Передать составное значение больше сообщения Styx и проверить восстановленный итог.
 check_typed(remote: Chainchannel)
 {
-    Item: import remote;
     input := chan[1] of Chainchannel->Payload;
     output := chan[1] of Chainchannel->Payload;
     wide := chan of big;
@@ -51,15 +50,14 @@ check_typed(remote: Chainchannel)
     for (i := 0; i < len data; i++) {
         data[i] = i*2;
     }
-    item := ref Item(37);
-    input <-= ("Юнибас", data, item, item);
+    input <-= ("Юнибас", data, 37);
     tiny <-= byte 251;
     fraction <-= 1.25;
     text <-= nil;
     next := chan of int;
     spawn typed_wide(output, wide, next);
     if (remote->typed(input, output, wide) != 1 || <-next != 1 ||
-        data[899] != 1798 || item.number != 37 ||
+        data[899] != 1798 ||
         remote->scalars(tiny, fraction, text) != 1 || <-text != "✓") {
         raise "typed remote channels failed";
     }
@@ -70,10 +68,10 @@ check_typed(remote: Chainchannel)
 # RU: Сделать широкую ветку готовой после завершения провайдером первой ветки.
 typed_wide(output: chan of Chainchannel->Payload, wide: chan of big, done: chan of int)
 {
-    (text, data, first, second) := <-output;
+    (text, data, marker) := <-output;
     wide <-= big 9223372036854775807;
     done <-= text == "✓" && len data == 900 && data[899] == -18 &&
-        first != nil && first == second && first.number == 91;
+        marker == 91;
 }
 
 

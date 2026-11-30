@@ -2,10 +2,7 @@
 # EN: Ordinary import for a library that takes live integer channels.
 # RU: Обычный импорт библиотеки, принимающей живые каналы int.
 Chainchannel: module {
-    Item: adt {
-        number: int;
-    };
-    Payload: type (string, array of int, ref Item, ref Item);
+    Payload: type (string, array of int, int); # One large copied value and a scalar marker.
     Relayed: type (string, array of chan of int, chan of int);
     exchange: fn(op: int, input: chan of int, ports: (chan of int, chan of int)): int;
     typed: fn(input, output: chan of Payload, wide: chan of big): int;

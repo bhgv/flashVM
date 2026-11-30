@@ -6,6 +6,7 @@
  */
 #include "host_runtime/host_state.inc"
 #include "diagnostics/instruction_profile.h"
+#include "diagnostics/function_profile.h"
 #ifdef DVM_TERMINAL_LAUNCH
 #include "styxrpc/diagnostics.h"
 #endif

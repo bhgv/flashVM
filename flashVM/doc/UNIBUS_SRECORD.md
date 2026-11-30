@@ -3,7 +3,7 @@
 [Русский](UNIBUS_SRECORD.ru.md) · [UniBus architecture](../../docs/UNIBUS.md#file-facade-and-framing--файловый-фасад-и-s-записи)
 
 FlashVM, DisVM and the C SDK use the same binary framing across named
-ports, typed byte carriers and the default exchange. Named-port participants
+ports, native byte channels, RPC calls, launch requests and the default exchange. Named-port participants
 use complete nested records and agree on FIFO capacity.
 
 ## Size, CRC, tag and body
@@ -103,12 +103,19 @@ for one call. Unbound tags remain inspectable as complete frames.
 On FlashVM send, the same flags accept a matching view or a dense
 Array of its bytes. Without a flag, `send` uses the argument's type.
 
+A native Limbo `chan of array of byte` also supports
+`send(value [, mode])` and `recv([mode])` after importing `RecordMessage`.
+For explicit packing use [Styxnamed.pack](../../disVM/runtime/styx-named-api/pack.md)
+or [vfs.pack](STYX_RPC_PACK_VAL.md). The flag chooses a full `SRecord`
+or an `SRecordData` view with the original tag. Both views can go
+through ordinary `send` or be unpacked for inspection.
+
 ## Opening a port
 
 | Participant | Open | Send and receive |
 | --- | --- | --- |
 | ActionScript | `vfs.chan(path [, slots [, mode]])` | `port.send(value [, flags])`, `port.recv([flags])`. |
-| Limbo | `named->open(path)` or `named->openrecord(path, slots, MixedRecords)` | `port.send(message)` and `port.recv([mode])` use `RecordMessage`. |
+| Limbo | `named->open(path)` or `named->openrecord(path, slots, MixedRecords)` | `port.send(message [, mode])` and `port.recv([mode])` use `RecordMessage`. |
 | C SDK | [`styxrpc_named_open_srecord_until`](../../lib/styxrpc/reference/named_open_srecord_until.md) | `styxrpc_named_send` and `styxrpc_named_recv` transfer one complete record. [`fvm_sunified_write`](../../lib/libunibus/docs/reference/fvm_sunified_write.md) and [`styxrpc_named_srecord_read`](../../lib/styxrpc/reference/named_srecord_read.md) encode and verify it. |
 
 Zero slots select a rendezvous. With one to eight slots, each complete

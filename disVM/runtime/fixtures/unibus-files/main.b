@@ -27,20 +27,35 @@ integer(bytes: array of byte, at: int): (int, int)
 }
 
 
-# EN/RU: Read exactly one file-projected original record and verify local tag/payload; no queue or transport polling.
-# Прочитать одну исходную запись из файла, проверить local tag/payload; без queue/transport polling.
+# EN: Read one file-projected S-record and verify its local tag and payload.
+# RU: Прочитать S-запись из файла и сверить локальный тег и тело.
 take(fd: ref Sys->FD, tag: int, expected: string)
 {
     bytes := array[256] of byte;
     n := sys->read(fd, bytes, len bytes);
-    if (n < 3) {
+    if (n < 4) {
         raise "missing Unibus record";
     }
     bytes = bytes[:n];
-    (_, at) := integer(bytes, 0);
-    (size, body) := integer(bytes, at);
-    (actual, payload) := integer(bytes, body);
-    if (body + size != n || actual != tag || string bytes[payload:] != expected) {
+    prefix := (int bytes[0] & 7)+2;
+    if (prefix >= n) {
+        raise "truncated Unibus length";
+    }
+    size := 0;
+    for (i := 1; i < prefix; i++) {
+        size = size*256 + int bytes[i];
+        if (size > n-prefix) {
+            raise "wrong Unibus length";
+        }
+    }
+    width := 4;
+    if (size <= 31) {
+        width = 1;
+    } else if (size <= 4095) {
+        width = 2;
+    }
+    (actual, payload) := integer(bytes, prefix+width);
+    if (prefix + size != n || actual != tag || string bytes[payload:] != expected) {
         raise "wrong Unibus record";
     }
 }
@@ -397,7 +412,7 @@ init()
     take(nine, 9, "rx-live");
     # EN: The fixed tag7 record confirms that this guest reached init and loaded its module.
     # RU: Запись tag7 подтверждает, что этот гость дошёл до init и загрузил модуль.
-    started := array[] of {byte 186, byte 133, byte 135, byte 111, byte 117, byte 116, byte 48};
+    started := array[] of {byte 176, byte 6, byte 3, byte 135, byte 111, byte 117, byte 116, byte 48};
     if (sys->write(seven, started, len started) != len started) {
         raise "Unibus startup record refused";
     }
@@ -425,8 +440,8 @@ init()
     take(seven, 7, "one");
     take(seven, 7, "two");
     take(seven, 7, "new");
-    # Fixed original S-record: tag0/local-out, never root0.
-    local := array[] of {byte 178, byte 138, byte 128, byte 108, byte 111, byte 99, byte 97, byte 108, byte 45, byte 111, byte 117, byte 116};
+    # Application S-record with local tag 0.
+    local := array[] of {byte 80, byte 11, byte 48, byte 128, byte 108, byte 111, byte 99, byte 97, byte 108, byte 45, byte 111, byte 117, byte 116};
     if (sys->write(zero, local, len local) != len local) {
         raise "Unibus write refused";
     }

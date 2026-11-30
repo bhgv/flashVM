@@ -21,11 +21,17 @@ def prepare(source):
     changes = (
         (
             "kidsok = echeck(right, 0, isglobal, nil);\n\t\tt = left->ty;\n\t\tusedty(t);",
-            "styxrecvdefault(n);\n"
-            "\t\tright = n->right;\n"
+            "right = n->right;\n"
             "\t\tkidsok = echeck(right, 0, isglobal, nil);\n"
+            "\t\tif(kidsok.allok)\n\t\t\tkidsok = styxmessageargs(n);\n"
+            "\t\tright = n->right;\n"
             "\t\tif(kidsok.allok)\n\t\t\tkidsok = styxrecordargs(n, isglobal);\n"
             "\t\tt = left->ty;\n\t\tusedty(t);",
+        ),
+        (
+            "case Odot:\n\t\tt = left->ty;",
+            "case Odot:\n\t\tif(styxcarrierselector(n, par))\n"
+            "\t\t\treturn styxcarriercallee(n, par, isglobal);\n\t\tt = left->ty;",
         ),
         ("int max, nocheck;", "int max, nocheck, selectorleft;"),
         (
@@ -91,7 +97,7 @@ def prepare(source):
                           + expression[mdot:])
         else:
             expression = replace_once(expression, anchor, replacement)
-    return before + '\n#include "styx_table_check.inc"\n#include "styx_field_check.inc"\n#include "styx_record_check.inc"\n' + expression
+    return before + '\n#include "styx_table_check.inc"\n#include "styx_field_check.inc"\n#include "styx_record_check.inc"\n#include "styx_carrier_check.inc"\n' + expression
 
 
 # EN: Read pristine compiler source and write only a derived build artifact.

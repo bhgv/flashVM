@@ -1,19 +1,22 @@
 # Styxnamed.pack
 
-[Русский](pack.ru.md) · [Guide](../STYX-NAMED-VALUES.md) · [Declaration](../../module/styxnamed.m) · [Implementation](../../limbo/styxnamed_carrier.b)
-
-Include `sys.m` and `styxnamed.m`. Load and initialize Styxnamed.
+[Русский](pack.ru.md) · [Limbo](../../module/styxnamed.m) · [Implementation](../../limbo/styxnamed_carrier.b)
 
 ```limbo
-pack(message: ref Message): array of byte
+pack: fn(message: ref RecordMessage, mode: int): ref RecordMessage;
 ```
 
-Encode an initialized Message as a complete S-record. For named cells, the result contains a one-shot ticket that holds the leases until receipt. The original full record is limited to 8192 bytes. An invalid shape or closed reference raises an exception. Call [`dropcarrier(array)`](dropcarrier.md) to retire a ticket if its array will be discarded.
-
-Use [`packrecord`](packrecord.md) with `RecordMessage.Bytes` or `RecordMessage.Framed` for a byte body or an existing record.
+Pass a Limbo scalar, a `ref Table`, a boxed `RecordMessage`, a full
+record or a body. The default and `RawRecords` return
+`RecordMessage.Framed` with an `SRecord`. `ByteRecords` returns
+`RecordMessage.Bytes` with an `SRecordData`, source tag and CRC.
+The view obtains a lease for named cells when necessary. Either
+result can be sent with ordinary `send`. Invalid flags and
+unavailable cells raise an exception.
 
 ```limbo
-output <-= named->pack(message); # Send the owned bytes through a typed channel.
+body := named->pack(big 9007199254740993, Styxnamed->ByteRecords);
+channel.send(body);
 ```
 
-[Paired example](../../../lib/styxrpc/tests/flashvm/AGGREGATE.md)
+[Styxnamed.unpack](unpack.md)

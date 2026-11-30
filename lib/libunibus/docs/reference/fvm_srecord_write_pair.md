@@ -70,7 +70,7 @@ fvm_srecord_write_pair(tag, payload, n, data, size, (unsigned char *)output, pro
 
 ## See also
 
-- [Implementation: protocol/srecord.c:282](../../protocol/srecord.c#L282)
+- [Implementation: protocol/sunified.c:174](../../protocol/sunified.c#L174)
 - [Public declaration](../../include/flashvm/srecord.h)
 - [API index](../index.md)
 - [Protocol and lifetime](../protocol.md)

@@ -1,5 +1,21 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1862 — Complete UniBus framing and function profiles
+
+The RPC, launch and incremental readers use the same CRC5 and record CRC
+as named and native byte channels. Hosted Limbo lowers the byte channel’s
+send and recv to the shared codec. Explicit pack chooses a complete record
+or its body for inspection, replay and unpacking. RPC reports identify the
+target function. Both native VMs time guest functions.
+
+RPC, запуск и потоковые читатели используют те же CRC5 и CRC записи,
+что и именованные и нативные байтовые каналы. Компилятор Limbo связывает
+send и recv байтового канала с общим кодеком. Явный pack выбирает полную
+запись или тело для просмотра, повторной отправки и распаковки. Отчёты
+RPC называют целевую функцию. Обе VM измеряют время гостевых функций.
+
+[Wire format](UNIBUS_SRECORD.md) · [Формат](UNIBUS_SRECORD.ru.md) · [Diagnostics](../../lib/styxrpc/DIAGNOSTICS.md) · [Диагностика](../../lib/styxrpc/DIAGNOSTICS.ru.md)
+
 ## v0.1861 — Typed Limbo ports and caller-side RPC profiling
 
 Limbo named ports use RecordPort.send and RecordPort.recv for typed

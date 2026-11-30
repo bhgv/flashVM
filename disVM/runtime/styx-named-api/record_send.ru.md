@@ -3,8 +3,12 @@
 [English](record_send.md) · [Объявление](../../module/styxnamed.m) · [Реализация](../../limbo/styxnamed_record.b) · [Руководство](../STYX-NAMED-VALUES.ru.md#байтовые-кадры)
 
 ```limbo
-port.send(ref RecordMessage.Textval("OK"));
+port.send("OK");
 ```
+
+`port.send(value [, mode])` принимает простые значения, `ref Table`,
+`SRecord`, `SRecordData` и явный `RecordMessage`. Для массива байтов
+режим `RawRecords` означает полный кадр, `ByteRecords` — тело.
 
 Отправляет один `ref RecordMessage` через открытый `ref RecordPort`
 в парном пространстве имён. Значение кодируется по своей схеме.

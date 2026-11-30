@@ -371,6 +371,12 @@ void styxclientclunklater(StyxFid *fid);
  * Заимствовать pinned fid; directory1/file0/invalid-1, без RPC. */
 int styxclientfiddirectory(StyxFid *fid);
 
+/* EN: Borrow the locally resolved path of fid until clunk. NULL if unavailable.
+ * No requests or identity changes. Keeps the path on the held fid.
+ * RU: Заимствовать разрешённый локальный путь fid до clunk. NULL при отсутствии.
+ * Без запросов и смены идентичности удерживаемого fid. */
+const char *styxclientfidpath(const StyxFid *fid);
+
 /* EN: Send one Tcreate on a caller-owned unopened directory fid. Acknowledged
  * success opens the child on the same fid. Uncertainty fences the fid against retry.
  * RU: Передать один Tcreate на неоткрытом fid каталога вызывающего. При успехе

@@ -10,10 +10,10 @@ Carriertoken: con 24; # Entropy plus serial in the issuer's namespace.
 Carriermax: con 8192; # Maximum typed carrier frame bytes.
 
 
-# EN/RU: See styxnamed.m. / См. styxnamed.m.
-packrecord(message: ref RecordMessage): array of byte
+# EN: Publish a ticket only when the wire frame carries live references.
+# RU: Выпустить жетон только для кадра с живыми ссылками.
+carrierframe(wire: array of byte): array of byte
 {
-    wire := recordframe(message);
     if (len wire > Carriermax) {
         raise "carrier record exceeds limit";
     }
@@ -34,27 +34,19 @@ packrecord(message: ref RecordMessage): array of byte
 }
 
 
-# EN/RU: See styxnamed.m. / См. styxnamed.m.
-unpackrecord(wire: array of byte): ref RecordMessage
-{
-    return readcarrier(wire, 1);
-}
-
-
-# EN: Read a complete carrier record and select the caller's typed representation.
-# RU: Прочитать полную запись носителя в типизированном представлении вызывающего.
-readcarrier(wire: array of byte, standard: int): ref RecordMessage
+# EN: Decode one carrier frame, claiming a ticket and retaining its views.
+# RU: Разобрать кадр носителя, погасить жетон и удержать представления.
+readcarrier(wire: array of byte, mode: int): ref RecordMessage
 {
     if (len wire > Carriermax) {
         raise "carrier record exceeds limit";
     }
     record := srecord(wire);
     if (record.tagId != big Carriertag) {
-        codec := recordcodec();
-        if (codec->srecordclass(wire) != 1) {
+        if (recordcodec()->srecordclass(wire) != 1) {
             raise "named carrier leases require a ticket";
         }
-        return projectrecord(record, MixedRecords, standard);
+        return projectrecord(record, mode, 1);
     }
     token := record.data().bytes();
     if (len token != Carriertoken) {
@@ -63,12 +55,35 @@ readcarrier(wire: array of byte, standard: int): ref RecordMessage
     lease := control();
     submit(lease, Tickettake, token);
     claimed := srecord(readframe(lease, Carriermax));
-    result := projectrecord(claimed, MixedRecords, standard);
-    if (claimed.tagId == big RecordSequence) {
-        claimed.lease = lease;
+    claimed.lease = lease;
+    return projectrecord(claimed, mode, 1);
+}
+
+
+# EN/RU: See styxnamed.m. / См. styxnamed.m.
+send(channel: chan of array of byte, message: ref RecordMessage, mode: int)
+{
+    wire := carrierframe(sendframe(message, mode));
+    {
+        channel <-= wire;
+    } exception reason {
+        "*" =>
+            dropcarrier(wire);
+            raise reason;
     }
-    lease = nil;
-    return result;
+}
+
+
+# EN/RU: See styxnamed.m. / См. styxnamed.m.
+recv(channel: chan of array of byte, mode: int): ref RecordMessage
+{
+    if (mode == DefaultRecords) {
+        mode = MixedRecords;
+    }
+    if (mode < MixedRecords || mode > ByteRecords) {
+        raise "invalid S-record receive mode";
+    }
+    return readcarrier(<-channel, mode);
 }
 
 
@@ -87,19 +102,37 @@ dropcarrier(wire: array of byte)
 
 
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
-pack(message: ref Message): array of byte
+pack(message: ref RecordMessage, mode: int): ref RecordMessage
 {
-    return packrecord(ref RecordMessage.Typed(message));
+    if (mode == DefaultRecords) {
+        mode = RawRecords;
+    }
+    if (mode != RawRecords && mode != ByteRecords) {
+        raise "invalid S-record pack mode";
+    }
+    record := srecord(recordframe(message));
+    holdview(record, mode);
+    return projectrecord(record, mode, 1);
 }
 
 
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
-unpack(frame: array of byte): ref Message
+unpack(message: ref RecordMessage): ref RecordMessage
 {
-    pick value := readcarrier(frame, 0) {
-    Typed =>
-        return value.message;
-    * =>
-        raise "carrier record does not hold a Styxnamed message";
+    if (message == nil) {
+        raise "missing S-record to unpack";
     }
+    pick value := message {
+    Framed =>
+        if (value.record.tagId == big Carriertag) {
+            return readcarrier(value.record.wire, MixedRecords);
+        }
+        return projectrecord(value.record, MixedRecords, 1);
+    Bytes =>
+        if (value.data.origin == nil) {
+            return readcarrier(value.data.body, MixedRecords);
+        }
+        return projectrecord(value.data.origin, MixedRecords, 1);
+    }
+    raise "unpack requires an S-record or its body";
 }

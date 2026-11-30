@@ -63,14 +63,14 @@ Styx::wire; C89
 Actual call-site excerpt; its enclosing source provides variable initialization and cleanup.
 
 ```c
-return fvm_srecord_write_pair(tag, payload, size, 0, 0, out, capacity, used);
+return fvm_srecord_write_pair(tag, payload, size, NULL, 0, out, capacity, used);
 ```
 
-[Complete calling context](../../protocol/srecord.c#L365)
+[Complete calling context](../../protocol/sunified.c#L189)
 
 ## See also
 
-- [Implementation: protocol/srecord.c:282](../../protocol/srecord.c#L282)
+- [Implementation: protocol/sunified.c:174](../../protocol/sunified.c#L174)
 - [Public declaration](../../include/flashvm/srecord.h)
 - [API index](../index.md)
 - [Protocol and lifetime](../protocol.md)

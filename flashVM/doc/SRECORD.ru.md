@@ -1,14 +1,8 @@
-# Двоичные S-записи: профиль 1
+# Двоичные S-записи UniBus
 
-[English](SRECORD.md) · [Публичный C89 API](../include/flashvm/srecord.h) · [План](ROADMAP_STATUS.md).
+[English](SRECORD.md) · [Публичный C89 API](../include/flashvm/srecord.h) · [План](ROADMAP_STATUS.md)
 
-[Спецификация единой S-записи UniBus](UNIBUS_SRECORD.ru.md) задаёт следующий
-профиль. На этой странице описан действующий кодек профиля 1.
-
-Реализовано предложенное пользователем двоичное обрамление, без текстовых
-S-выражений. Неоговорённые решения первого профиля указаны явно. Это не
-существующий диалект 9P/Styx; VM-каналы автоматически на него не переключаются.
-Указатели VM, native-структуры и порядок байтов машины в поток не копируются.
+Этот раздел описывает целые числа и C API. [Спецификация формата](UNIBUS_SRECORD.ru.md) задаёт обрамление для FlashVM, DisVM и SDK C.
 
 ## Целые числа
 
@@ -32,55 +26,34 @@ S-выражений. Неоговорённые решения первого �
 времени и изображений отдельно фиксируют точное big-endian представление.
 Сам codec не преобразует произвольные бинарные данные.
 
-## Обрамление и checksum
+## Обрамление и CRC
 
-```text
-checksum : неотрицательное каноническое целое
-length   : неотрицательное каноническое целое
-body     : неотрицательный канонический тег и непрозрачное тело тега
-```
+На проводе идут байт CRC5 с шириной длины, длина `L` от старшего
+байта к младшему, CRC записи, тег и тело. Поле `L` включает CRC записи,
+кодированный тег и тело. Ширина CRC равна 1, 2 или 4 байтам и выводится из
+`L`. CRC записи покрывает тег и тело. [Точные параметры и примеры](UNIBUS_SRECORD.ru.md#размер-crc-тег-и-тело)
 
-Length включает байты тега и payload, исключая свои байты и checksum. Для частых скаляров предпочтительны теги 1..63, для больших контейнеров — большие номера. Теги —
-неотрицательные 32-битные числа. Нуль зарезервирован для метаданных привязок
-конкретного направления. Body непустое, максимум 16 MiB; читатель дополнительно
-задаёт меньший лимит. Пустой payload и NUL допустимы. Внутри могут находиться
-другие полные S-записи, порции данных или метаинформация. Это определяется
-схемой: codec не начинает автоматически рекурсивное исполнение/разбор.
-
-Checksum покрывает точные байты **length + tag + payload**. В предлагаемом
-профиле 1 выбрана CRC-32/ISO-HDLC: reflected polynomial edb88320, initial
-ffffffff, final xor ffffffff. Сохраняются младшие min(32, 6+7*(L-1)) бит, где
-L — число байтов length. Результат записывается как обычное неотрицательное
-каноническое целое. Короткое body имеет меньшую верхнюю границу длины checksum;
-небольшое значение CRC может кодироваться ещё короче. Строгой монотонности длины
-нет. При текущем лимите 16 MiB сохраняется максимум 27 бит CRC; для однобайтной
-length — шесть бит. Это ограниченная проверка случайного повреждения, не
-аутентификация и не защита от активного противника. Полномочия и защищённый
-транспорт — отдельный слой.
-
-Алгоритм checksum пользователь не задавал: этот выбор является явным первым
-профилем. Его изменение требует другого согласованного вне потока профиля.
-Magic/version в предложенное обрамление не добавлены.
-
-Reader сначала проверяет целые и лимиты, затем checksum; лишь после этого
-интерпретирует тег и отдаёт view. MORE означает неполный префикс. Автоматического
-поиска следующей записи после повреждения нет. Транспорт ограничивает память/
-время ожидания и выбирает закрытие/сброс сеанса. Checksum не позволяет безлимитно
-выделять память по непроверенной длине.
+C API [`fvm_srecord_read`](../include/flashvm/srecord.h#L90) ограничивает длину тега и тела. Лимит
+[`fvm_sunified_read`](../include/flashvm/sunified.h#L46) ограничивает поле `L`. Оба читателя проверяют CRC5
+до обработки тела, затем проверяют CRC записи и только после этого
+возвращают тег и заимствованное представление. Писатели и потоковый
+читатель используют то же обрамление. Тег 0 служит метаданным привязок
+в пределах направления. Тело может быть пустым, содержать произвольные
+байты или последовательность вложенных записей по схеме тега.
 
 ## C API: владение и ошибки
 
 | API | Контракт |
 | --- | --- |
-| [`fvm_sinteger_write`](../include/flashvm/srecord.h#L62) | Заимствует число и output хоста, проверяет limbs/знак и ёмкость до записи. Used публикуется только при OK; ошибка сохраняет bytes/used. |
-| [`fvm_sinteger_read`](../include/flashvm/srecord.h#L66) | Заимствует префикс, value/used обязательны. Публикация только при OK. При MORE вызывающий сохраняет и дополняет префикс. |
-| [`fvm_srecord_write`](../include/flashvm/srecord.h#L76) | Заимствует tag/payload, пишет лишь после полной проверки. Payload не пересекается с output. Без выделений памяти, VM и транспорта. |
-| [`fvm_srecord_read`](../include/flashvm/srecord.h#L94) | Возвращает одну проверенную заимствованную view и consumed. Limit считает body. При MORE/ошибке выходы прежние; следующие записи не потребляются. |
+| [`fvm_sinteger_write`](../include/flashvm/srecord.h#L61) | Заимствует число и output хоста, проверяет limbs/знак и ёмкость до записи. Used публикуется только при OK; ошибка сохраняет bytes/used. |
+| [`fvm_sinteger_read`](../include/flashvm/srecord.h#L65) | Заимствует префикс, value/used обязательны. Публикация только при OK. При MORE вызывающий сохраняет и дополняет префикс. |
+| [`fvm_srecord_write`](../include/flashvm/srecord.h#L72) | Заимствует tag/payload, пишет лишь после полной проверки. Payload не пересекается с output. Без выделений памяти, VM и транспорта. |
+| [`fvm_srecord_read`](../include/flashvm/srecord.h#L90) | Возвращает одну проверенную заимствованную view и consumed. Limit считает body. При MORE/ошибке выходы прежние; следующие записи не потребляются. |
 
 Независимое хранение делает вызовы реентерабельными. Глобального изменяемого
 состояния, входа в VM/GC/SDL/device нет. Общие буферы синхронизирует хост.
 Все указатели должны обозначать доступную память; выходы не перекрывают входы
-и друг друга. Доступность произвольного адреса не проверяется. [FVM_S_OK](../include/flashvm/srecord.h#L30)/MORE/
+и друг друга. Доступность произвольного адреса не проверяется. [FVM_S_OK](../include/flashvm/srecord.h#L29)/MORE/
 INVALID/LIMIT/CHECKSUM различают полный результат, ожидание, неверные данные,
 лимит и повреждение. Исключения через C не проходят. Native view не передаётся
 копированием sizeof(struct).
@@ -99,7 +72,7 @@ ctest --test-dir build-srecord -R '^flashvm_srecord_' --output-on-failure
 Отдельная статическая цель flashvm_srecord содержит лишь C-исходники протокола.
 Те же файлы входят в обычный VM SDK; хост выбирает один способ линковки.
 SDL/сеть/startup VM для codec не нужны. Тестовая shared-библиотека проверяется
-независимыми Python big integers и zlib. Cross задаёт target toolchain file;
+независимыми векторами целых чисел, CRC5 и CRC записи. Cross задаёт target toolchain file;
 тесты исполняются на target. Native foreign OS и интеграция 9P/Inferno ФС пока
 не реализованы; формат не зависит от endian/native ABI.
 ## Независимые привязки направлений, тег 0 (v0.723)
@@ -180,16 +153,17 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_S_OK` | enum constant | [include/flashvm/srecord.h:30](../include/flashvm/srecord.h#L30) |
+| `FVM_S_OK` | enum constant | [include/flashvm/srecord.h:29](../include/flashvm/srecord.h#L29) |
 | `fvm_sbindings_apply` | function | [include/flashvm/sbindings.h:59](../include/flashvm/sbindings.h#L59) |
 | `fvm_sbindings_init` | function | [include/flashvm/sbindings.h:37](../include/flashvm/sbindings.h#L37) |
 | `fvm_sbindings_lookup` | function | [include/flashvm/sbindings.h:43](../include/flashvm/sbindings.h#L43) |
 | `fvm_sbindings_payload_write` | function | [include/flashvm/sbindings.h:51](../include/flashvm/sbindings.h#L51) |
-| `fvm_sinteger_read` | function | [include/flashvm/srecord.h:66](../include/flashvm/srecord.h#L66) |
-| `fvm_sinteger_write` | function | [include/flashvm/srecord.h:62](../include/flashvm/srecord.h#L62) |
-| `fvm_srecord_read` | function | [include/flashvm/srecord.h:94](../include/flashvm/srecord.h#L94) |
-| `fvm_srecord_write` | function | [include/flashvm/srecord.h:76](../include/flashvm/srecord.h#L76) |
+| `fvm_sinteger_read` | function | [include/flashvm/srecord.h:65](../include/flashvm/srecord.h#L65) |
+| `fvm_sinteger_write` | function | [include/flashvm/srecord.h:61](../include/flashvm/srecord.h#L61) |
+| `fvm_srecord_read` | function | [include/flashvm/srecord.h:90](../include/flashvm/srecord.h#L90) |
+| `fvm_srecord_write` | function | [include/flashvm/srecord.h:72](../include/flashvm/srecord.h#L72) |
 | `fvm_sstream_init` | function | [include/flashvm/sstream.h:26](../include/flashvm/sstream.h#L26) |
 | `fvm_sstream_push` | function | [include/flashvm/sstream.h:37](../include/flashvm/sstream.h#L37) |
 | `fvm_sstream_reset` | function | [include/flashvm/sstream.h:44](../include/flashvm/sstream.h#L44) |
+| `fvm_sunified_read` | function | [include/flashvm/sunified.h:46](../include/flashvm/sunified.h#L46) |
 <!-- source-links:end -->

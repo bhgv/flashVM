@@ -24,7 +24,7 @@ Choice: adt
 sys: Sys; # Native filesystem and peer upload.
 named: Styxnamed; # Named port and local Table materialization.
 fields: Styxfield; # Original owners of the live publications.
-RecordPort, Table, RecordMessage, Message: import named;
+RecordPort, Table, RecordMessage, Message, SRecord, SRecordData: import named;
 
 include "named_record_checks.b";
 Group: import fields;
@@ -56,6 +56,65 @@ verifywrite(title, count: ref Choice)
 }
 
 
+# EN: Exercise automatic boxing, raw transit and both explicit packing views.
+# RU: Проверить автоупаковку, передачу исходного кадра и оба явных представления.
+byteport()
+{
+    wire := chan[1] of array of byte;
+    wire.send(byte 255);
+    pick narrow := wire.recv() {
+    Byteval =>
+        if (narrow.value != byte 255) {
+            raise "byte channel changed its argument";
+        }
+    * =>
+        raise "byte channel lost byte identity";
+    }
+    frompack := named->pack(42);
+    pick full := frompack {
+    Framed =>
+        if (full.record.tagId != big Styxnamed->RecordInt) {
+            raise "pack lost the Int32 tag";
+        }
+        wire.send(full.record.bytes(), Styxnamed->RawRecords);
+        pick ready := wire.recv(Styxnamed->RawRecords) {
+        Framed =>
+            if (ready.record.crc != full.record.crc || ready.record.length() != full.record.length()) {
+                raise "send wrapped a complete S-record";
+            }
+        * =>
+            raise "recv did not return the full S-record";
+        }
+    * =>
+        raise "default pack has no complete frame";
+    }
+    body := named->pack(big 9007199254740993, Styxnamed->ByteRecords);
+    pick prepared := body {
+    Bytes =>
+        wire.send(prepared.data, Styxnamed->ByteRecords);
+    * =>
+        raise "pack did not return SRecordData";
+    }
+    pick replay := named->unpack(wire.recv(Styxnamed->ByteRecords)) {
+    Bigval =>
+        if (replay.value != big 9007199254740993) {
+            raise "byte channel narrowed big";
+        }
+    * =>
+        raise "unpack lost the SRecordData origin";
+    }
+    wire.send(array[] of {byte 0, byte 255});
+    pick received := wire.recv() {
+    Bytes =>
+        if (received.data.length() != 2 || received.data[0] != 0 || received.data[1] != 255) {
+            raise "byte channel lost opaque data";
+        }
+    * =>
+        raise "byte channel lost array identity";
+    }
+}
+
+
 # EN: Publish one tagged value and an array containing shared, distinct and nil rows.
 # RU: Опубликовать вариант и массив с общими, отдельными и пустыми ссылками.
 init()
@@ -68,6 +127,7 @@ init()
     }
     named->init();
     fields->init();
+    byteport();
     title := ref Choice.Caption(7, "native", array[] of {12});
     count: ref Choice = ref Choice.Count(8, big 9007199254740992);
     empty: ref Choice = ref Choice.Empty(9);

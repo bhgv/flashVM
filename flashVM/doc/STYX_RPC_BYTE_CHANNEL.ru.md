@@ -32,10 +32,11 @@ var value = reply.recv();
 того, как первоначальный отправитель закрыл свою аренду. Сборщик мусора ставит закрытие
 аренды в очередь, когда освобождает последнее связанное представление.
 
-В нативной реализации RPC Limbo операторы канала работают с полным
-массивом байтов. Для преобразования на этой границе используйте
-[Styxnamed.unpack](../../disVM/runtime/styx-named-api/unpack.ru.md) и
-[Styxnamed.pack](../../disVM/runtime/styx-named-api/pack.ru.md).
-Прикладной смешанный порт Limbo распаковывает значения в `recv`.
+В Limbo импортируйте `RecordMessage` из загруженного Styxnamed и
+вызывайте `send(value [, mode])` и `recv([mode])` на самом байтовом
+канале. `recv()` выдаёт типизированный вариант. `RawRecords` и
+`ByteRecords` выбирают полную запись и её тело. Для явной подготовки
+или разбора сообщения доступны [pack](../../disVM/runtime/styx-named-api/pack.ru.md)
+и [unpack](../../disVM/runtime/styx-named-api/unpack.ru.md).
 
 [send](STYX_RPC_BYTE_CHANNEL_SEND.ru.md) · [recv](STYX_RPC_BYTE_CHANNEL_RECV.ru.md) · [Парный пример](../../lib/styxrpc/tests/flashvm/AGGREGATE.ru.md)

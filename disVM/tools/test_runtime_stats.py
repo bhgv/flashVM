@@ -7,7 +7,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
-from runtime_stats import parse, parse_styxrpc
+from runtime_stats import calls_by_function, parse, parse_styxrpc
 
 SERVER = (  # Two wait samples with a non-integral mean and an unused owner I/O group.
     "NATIVESTYXRPC_SERVER engine=flashvm turns=18446744073709551615 "
@@ -107,7 +107,7 @@ class ReportTests(unittest.TestCase):
     # EN: Keep both new record families and reject malformed outcomes and opcodes.
     # RU: Сохранить оба новых отчёта и отклонить неверные исходы и коды операций.
     def test_call_and_vm_profiles(self):
-        call = "NATIVESTYXRPC_CALL engine=sdk id=1 kind=scalar outcome=ok elapsed_ns=9007199254740993"
+        call = "NATIVESTYXRPC_CALL engine=sdk id=1 kind=scalar outcome=ok elapsed_ns=9007199254740993 module=some%20image function=add"
         opcode = "NATIVEVM_OPCODE vm=disvm engine=jit opcode=63 count=5"
         bad_call = call.replace("outcome=ok", "outcome=retry")
         bad_opcode = opcode.replace("opcode=63", "opcode=256")
@@ -116,6 +116,22 @@ class ReportTests(unittest.TestCase):
         self.check_equal([item["line"] for item in result["errors"]], [2, 4])
         self.check_equal(result["records"][0]["fields"]["elapsed_ns"], "9007199254740993")
         self.check_equal(result["records"][1]["fields"]["count"], "5")
+
+    # EN: Group two RPC outcomes and validate function timing without rounding counters.
+    # RU: Сгруппировать два исхода RPC и проверить замер функции без округления.
+    def test_function_profiles(self):
+        calls = ("NATIVESTYXRPC_CALL engine=sdk kind=scalar module=node.dis function=add")
+        summary = ("NATIVEVM_FUNCTION engine=disvm module=node.dis function=add "
+                   "site=20 calls=2 total_ns=21 max_ns=11")
+        result = parse_styxrpc(f"{calls} id=1 outcome=ok elapsed_ns=16\n"
+                               f"{calls} id=2 outcome=remote_error elapsed_ns=5\n{summary}\n")
+        self.check_equal(result["complete"], True)
+        group, = calls_by_function(result["records"])
+        self.check_equal(group["total_ns"], "21")
+        self.check_equal(group["outcomes"], {"ok": "1", "remote_error": "1"})
+        self.check_equal(result["records"][2]["durations"]["call"]["mean_ns"], "10")
+        malformed = parse_styxrpc(summary.replace("max_ns=11", "max_ns=9"))
+        self.check_false(malformed["complete"])
 
     # EN: Verify CLI source attribution, repeat preservation and failure on a missing report.
     # RU: Проверить метки источника, сохранение повторов и отказ CLI при отсутствии отчёта.

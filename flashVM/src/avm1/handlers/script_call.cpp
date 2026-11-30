@@ -4,6 +4,7 @@
 #include "../target_scope.hpp"
 #include "support.hpp"
 #include "../../core/crash_internal.hpp"
+#include "../../core/function_profile.hpp"
 #include "flashvm/standard.h"
 #include "native_body.hpp"
 #include "../../jit/mode_internal.hpp"
@@ -35,6 +36,8 @@ FVM_Result fvm_avm1_call_script(FVM_Context *c,
     {
         return FVM_ERROR;
     }
+
+    FVM_FunctionProfileScope profile(c, name, fn, callee, receiver, base_clip);
 
     /* Initialization / Инициализация локального состояния. */
 

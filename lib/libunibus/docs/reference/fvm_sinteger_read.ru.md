@@ -59,7 +59,7 @@ FVM_SResult result = fvm_sinteger_read(*cursor, *left, &number, &used);
 
 ## См. также
 
-- [Implementation: protocol/srecord.c:101](../../protocol/srecord.c#L101)
+- [Implementation: protocol/srecord.c:55](../../protocol/srecord.c#L55)
 - [Public declaration](../../include/flashvm/srecord.h)
 - [API index](../index.ru.md)
 - [Protocol and lifetime](../protocol.ru.md)

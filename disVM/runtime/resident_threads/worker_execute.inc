@@ -163,6 +163,7 @@ static void execute(void *argument)
             fvm_port_thread_sleep_us(50);
         }
     }
+    dvm_function_profile_finish();
     dvm_diagnostic_close(worker->debug);
     publish_resident_phase(worker, DVM_RESIDENT_TEARDOWN);
     dvm_jit_signal_thread_stop();

@@ -1,14 +1,8 @@
-# Binary S-record profile 1
+# Binary UniBus S-records
 
-[Русский](SRECORD.ru.md) · [Public C89 API](../include/flashvm/srecord.h) · [Roadmap](ROADMAP_STATUS.md).
+[Русский](SRECORD.ru.md) · [Public C89 API](../include/flashvm/srecord.h) · [Roadmap](ROADMAP_STATUS.md)
 
-The [unified UniBus S-record specification](UNIBUS_SRECORD.md) defines the
-next profile. The codec described on this page implements profile 1.
-
-This implements the user-proposed binary framing, not textual S-expressions.
-The first profile fixes otherwise unspecified choices explicitly. It is not an
-existing 9P/Styx wire dialect and is not automatically enabled on VM channels.
-No VM pointers, native structs or machine byte order are serialized.
+This page describes the integer fields and portable C API. The [format specification](UNIBUS_SRECORD.md) defines the framing for FlashVM, DisVM and the C SDK.
 
 ## Integers
 
@@ -35,55 +29,32 @@ big-endian representation. Codec read/write alone does not reinterpret payloads.
 
 ## Framing and checksum
 
-```text
-checksum : unsigned canonical integer
-length   : unsigned canonical integer
-body     : unsigned canonical tag followed by opaque payload
-```
+The wire carries the CRC5 and length width, unsigned big-endian length
+`L`, record CRC, tag and body. The field `L` counts the record CRC,
+encoded tag and body. The record CRC covers the tag and body and takes 1,
+2 or 4 bytes as determined by `L`. [Parameters and examples](UNIBUS_SRECORD.md#size-crc-tag-and-body)
 
-Length counts the encoded tag plus its payload; it excludes checksum and length
-fields. Prefer tags 1..63 for common scalars and larger tags for bulk/container schemas.
-Tags are nonnegative 32-bit values. Zero is reserved for direction-local
-binding metadata. Record bodies are nonempty and limited to 16 MiB; a reader
-also supplies a lower per-call quota. Empty payloads and embedded NULs are valid.
-Payloads can contain nested complete S-records, chunks or schema-defined metadata.
-The schema determines which; framing does not recursively execute/parse content.
-
-Checksum is calculated over the exact encoded **length + tag + payload** bytes.
-Provisional profile 1 uses CRC-32/ISO-HDLC: reflected polynomial edb88320,
-initial ffffffff, final xor ffffffff. Retain the low min(32, 6+7*(L-1)) bits,
-where L is the encoded length-field width. Encode the resulting nonnegative
-integer canonically. Short bodies therefore have a smaller checksum-width bound;
-an unusually small CRC value may encode even shorter. Checksum width is not a
-strict monotonic function of body length. With the current 16 MiB cap at most
-27 CRC bits are retained; one-octet lengths retain six. This detects accidental
-corruption with limited strength and is not authentication or integrity against
-an active peer. Security belongs to the authenticated transport/capability layer.
-Changing this rule requires an explicitly different out-of-band profile, not
-silently reinterpreting existing bytes. No prefix magic/version was added to the
-user's specified record layout.
-
-The reader validates canonical framing and quotas before considering body data.
-It verifies checksum before interpreting the tag or exposing a view. MORE means
-an incomplete prefix, not success. Corrupt framing is not automatically scanned
-past or resynchronized; transports must enforce buffer/time quotas and choose
-whether to close/reset the session. A checksum does not make an untrusted length
-safe to allocate without bounds.
+The [`fvm_srecord_read`](../include/flashvm/srecord.h#L90) quota counts the tag and body. The
+[`fvm_sunified_read`](../include/flashvm/sunified.h#L46) quota counts `L`. Both readers verify CRC5 before
+processing the body and the record CRC before returning the tag and
+borrowed view. Writers and the incremental reader use the same framing.
+Tag zero carries direction-local binding metadata. A tag’s schema can
+declare a body of arbitrary bytes or a sequence of nested records.
 
 ## C API ownership and errors
 
 | API | Contract |
 | --- | --- |
-| [`fvm_sinteger_write`](../include/flashvm/srecord.h#L62) | Borrows integer and caller output; validates 32-bit limbs/sign and full capacity before writing. OK publishes used; errors preserve bytes/used. |
-| [`fvm_sinteger_read`](../include/flashvm/srecord.h#L66) | Borrows prefix; requires output value/used, publishes only on OK. MORE retains neither input nor partial result; caller retains and retries prefix. |
-| [`fvm_srecord_write`](../include/flashvm/srecord.h#L76) | Borrows tag/payload, writes caller buffer only after complete validation. Payload and outputs must not overlap. No allocation, VM or transport. |
-| [`fvm_srecord_read`](../include/flashvm/srecord.h#L94) | Borrows input and returns one verified borrowed view/consumed extent. limit counts body bytes. Outputs unchanged on MORE/error; trailing records remain for another call. |
+| [`fvm_sinteger_write`](../include/flashvm/srecord.h#L61) | Borrows integer and caller output; validates 32-bit limbs/sign and full capacity before writing. OK publishes used; errors preserve bytes/used. |
+| [`fvm_sinteger_read`](../include/flashvm/srecord.h#L65) | Borrows prefix; requires output value/used, publishes only on OK. MORE retains neither input nor partial result; caller retains and retries prefix. |
+| [`fvm_srecord_write`](../include/flashvm/srecord.h#L72) | Borrows tag/payload, writes caller buffer only after complete validation. Payload and outputs must not overlap. No allocation, VM or transport. |
+| [`fvm_srecord_read`](../include/flashvm/srecord.h#L90) | Borrows input and returns one verified borrowed view/consumed extent. limit counts body bytes. Outputs unchanged on MORE/error; trailing records remain for another call. |
 
 All calls are reentrant with independent storage, contain no global mutable
 state and do not enter VM, GC, SDL or devices. Caller serializes shared buffers.
 Pointers must address valid accessible storage and output objects must not alias
 each other/input. No pointer accessibility/provenance probing is performed.
-[FVM_S_OK](../include/flashvm/srecord.h#L30), MORE, INVALID, LIMIT and CHECKSUM distinguish complete/incomplete,
+[FVM_S_OK](../include/flashvm/srecord.h#L29), MORE, INVALID, LIMIT and CHECKSUM distinguish complete/incomplete,
 malformed, bounded and damaged data. No exception crosses C. Native views are
 never sent by copying sizeof(struct) bytes.
 
@@ -101,8 +72,7 @@ ctest --test-dir build-srecord -R '^flashvm_srecord_' --output-on-failure
 The standalone static target `flashvm_srecord` contains only protocol C sources.
 The same sources are included in the normal VM static SDK, so applications use
 either link route; no SDL/network/VM startup is required for codec operations.
-The test-only shared oracle exposes the C codec to independent Python big-integer
-and zlib vectors. Cross builds supply a target toolchain file; tests run on the
+The test-only shared oracle exposes the C codec to independent Python integer, CRC5 and record CRC vectors. Cross builds supply a target toolchain file; tests run on the
 target. The codec uses C89 limbs and explicit bytes, not host endian assumptions.
 Foreign native execution and 9P/Inferno filesystem integration remain future work.
 ## Direction-local tag-zero bindings (v0.723)
@@ -185,16 +155,17 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_S_OK` | enum constant | [include/flashvm/srecord.h:30](../include/flashvm/srecord.h#L30) |
+| `FVM_S_OK` | enum constant | [include/flashvm/srecord.h:29](../include/flashvm/srecord.h#L29) |
 | `fvm_sbindings_apply` | function | [include/flashvm/sbindings.h:59](../include/flashvm/sbindings.h#L59) |
 | `fvm_sbindings_init` | function | [include/flashvm/sbindings.h:37](../include/flashvm/sbindings.h#L37) |
 | `fvm_sbindings_lookup` | function | [include/flashvm/sbindings.h:43](../include/flashvm/sbindings.h#L43) |
 | `fvm_sbindings_payload_write` | function | [include/flashvm/sbindings.h:51](../include/flashvm/sbindings.h#L51) |
-| `fvm_sinteger_read` | function | [include/flashvm/srecord.h:66](../include/flashvm/srecord.h#L66) |
-| `fvm_sinteger_write` | function | [include/flashvm/srecord.h:62](../include/flashvm/srecord.h#L62) |
-| `fvm_srecord_read` | function | [include/flashvm/srecord.h:94](../include/flashvm/srecord.h#L94) |
-| `fvm_srecord_write` | function | [include/flashvm/srecord.h:76](../include/flashvm/srecord.h#L76) |
+| `fvm_sinteger_read` | function | [include/flashvm/srecord.h:65](../include/flashvm/srecord.h#L65) |
+| `fvm_sinteger_write` | function | [include/flashvm/srecord.h:61](../include/flashvm/srecord.h#L61) |
+| `fvm_srecord_read` | function | [include/flashvm/srecord.h:90](../include/flashvm/srecord.h#L90) |
+| `fvm_srecord_write` | function | [include/flashvm/srecord.h:72](../include/flashvm/srecord.h#L72) |
 | `fvm_sstream_init` | function | [include/flashvm/sstream.h:26](../include/flashvm/sstream.h#L26) |
 | `fvm_sstream_push` | function | [include/flashvm/sstream.h:37](../include/flashvm/sstream.h#L37) |
 | `fvm_sstream_reset` | function | [include/flashvm/sstream.h:44](../include/flashvm/sstream.h#L44) |
+| `fvm_sunified_read` | function | [include/flashvm/sunified.h:46](../include/flashvm/sunified.h#L46) |
 <!-- source-links:end -->

@@ -3,7 +3,7 @@
 [English](UNIBUS_SRECORD.md) · [Архитектура UniBus](../../docs/UNIBUS.md#file-facade-and-framing--файловый-фасад-и-s-записи)
 
 FlashVM, DisVM и SDK C используют одно двоичное обрамление в именованных
-портах, типизированных байтовых каналах и штатном обмене. Участники
+портах, нативных байтовых каналах, RPC, запуске и штатном обмене. Участники
 именованного порта передают полные вложенные записи и согласуют ёмкость FIFO.
 
 ## Размер, CRC, тег и тело
@@ -107,12 +107,19 @@ CRC5 использует те же параметры, что
 В FlashVM те же флаги отправки принимают готовое представление или
 плотный Array его байтов. Без флага `send` выбирает по типу аргумента.
 
+Нативный `chan of array of byte` в Limbo тоже поддерживает
+`send(value [, mode])` и `recv([mode])` после импорта `RecordMessage`.
+Для явной упаковки используйте [Styxnamed.pack](../../disVM/runtime/styx-named-api/pack.ru.md)
+или [vfs.pack](STYX_RPC_PACK_VAL.ru.md). Флаг выбирает полный `SRecord`
+или `SRecordData` с исходным тегом. Оба представления можно отправить
+через обычный `send` или распаковать для отладки.
+
 ## Как открыть порт
 
 | Участник | Открытие | Отправка и приём |
 | --- | --- | --- |
 | ActionScript | `vfs.chan(path [, slots [, mode]])` | `port.send(value [, flags])`, `port.recv([flags])`. |
-| Limbo | `named->open(path)` или `named->openrecord(path, slots, MixedRecords)` | `port.send(message)` и `port.recv([mode])` с `RecordMessage`. |
+| Limbo | `named->open(path)` или `named->openrecord(path, slots, MixedRecords)` | `port.send(message [, mode])` и `port.recv([mode])` с `RecordMessage`. |
 | SDK C | [`styxrpc_named_open_srecord_until`](../../lib/styxrpc/reference/named_open_srecord_until.ru.md) | `styxrpc_named_send` и `styxrpc_named_recv` обмениваются полной записью. [`fvm_sunified_write`](../../lib/libunibus/docs/reference/fvm_sunified_write.ru.md) и [`styxrpc_named_srecord_read`](../../lib/styxrpc/reference/named_srecord_read.ru.md) выполняют упаковку и проверку. |
 
 `slots = 0` означает передачу при встрече. При 1–8 слотах полный

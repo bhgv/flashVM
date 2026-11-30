@@ -1,5 +1,9 @@
-/* Incremental framing copies bounded fragments and publishes only fully verified S-records. */
+/* Copyright (c) 2026 bhgv
+ * EN: Copy bounded input fragments and expose only fully verified UniBus records.
+ * RU: Копировать ограниченные фрагменты и выдавать только проверенные записи UniBus.
+ */
 #include "flashvm/sstream.h"
+#include "srecord_prefix.h"
 #include <string.h>
 
 
@@ -10,24 +14,6 @@ static int stream_valid(const FVM_SStream *stream)
            stream->capacity >= FVM_SSTREAM_MIN_CAPACITY && stream->filled <= stream->capacity &&
            stream->expected <= stream->capacity && (!stream->expected || stream->filled <= stream->expected) &&
            stream->limit && stream->limit <= FVM_SRECORD_BODY_MAX;
-}
-
-
-/* Check metadata using the same canonical unsigned 32-bit wire integers as the complete codec. */
-static FVM_SResult header_field(const unsigned char *input, size_t size, unsigned long *out, size_t *used)
-{
-    FVM_SInteger value;
-    FVM_SResult result = fvm_sinteger_read(input, size, &value, used);
-    if (result != FVM_S_OK)
-    {
-        return result;
-    }
-    if (value.high || value.negative)
-    {
-        return FVM_S_INVALID;
-    }
-    *out = value.low;
-    return FVM_S_OK;
 }
 
 
@@ -63,13 +49,12 @@ FVM_SResult fvm_sstream_reset(FVM_SStream *stream)
 }
 
 
-/* Bound prefix work to integer headers; after framing, each payload fragment is copied once. */
+/* Check the bounded prefix before copying any body fragment. */
 FVM_SResult fvm_sstream_push(FVM_SStream *stream, const void *input, size_t size, FVM_SRecord *view, size_t *used)
 {
     const unsigned char *bytes = (const unsigned char *)input;
     FVM_SResult result = FVM_S_MORE;
-    unsigned long checksum, length;
-    size_t consumed = 0, cs, ls, copy, verified;
+    size_t consumed = 0, extent, copy, verified;
     if (!stream_valid(stream) || (!input && size) || !view || !used)
     {
         return FVM_S_INVALID;
@@ -93,7 +78,7 @@ FVM_SResult fvm_sstream_push(FVM_SStream *stream, const void *input, size_t size
                 break;
             }
             stream->buffer[stream->filled++] = bytes[consumed++];
-            result = header_field(stream->buffer, stream->filled, &checksum, &cs);
+            result = fvm_srecord_extent(stream->buffer, stream->filled, stream->limit, &extent);
             if (result == FVM_S_MORE)
             {
                 continue;
@@ -102,26 +87,12 @@ FVM_SResult fvm_sstream_push(FVM_SStream *stream, const void *input, size_t size
             {
                 break;
             }
-            result = header_field(stream->buffer + cs, stream->filled - cs, &length, &ls);
-            if (result == FVM_S_MORE)
-            {
-                continue;
-            }
-            if (result != FVM_S_OK)
-            {
-                break;
-            }
-            if (!length)
-            {
-                result = FVM_S_INVALID;
-                break;
-            }
-            if (length > stream->limit || length > stream->capacity - stream->filled)
+            if (extent > stream->capacity)
             {
                 result = FVM_S_LIMIT;
                 break;
             }
-            stream->expected = cs + ls + (size_t)length;
+            stream->expected = extent;
         }
         else
         {

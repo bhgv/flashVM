@@ -2,7 +2,7 @@
 #ifndef FLASHVM_SSTREAM_H
 #define FLASHVM_SSTREAM_H           /* Guard the C89 incremental decoder ABI. */
 #include "srecord.h"
-#define FVM_SSTREAM_MIN_CAPACITY 3U /* Smallest checksum + length + tag record. */
+#define FVM_SSTREAM_MIN_CAPACITY 4U /* One prefix byte, one length byte, one CRC byte and one tag byte. */
 #ifdef __cplusplus
 extern "C"
 {

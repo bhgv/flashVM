@@ -4,8 +4,7 @@
 
 Use this module to measure native transport dispatch and diagnose a busy
 named queue or a retained live cell. It collects counters at the StyxRPC
-boundary, without changing the application wire profile. It never records
-names, file contents, cell tokens or VM pointers.
+boundary, without changing the application wire profile. Reports include module and function labels, numeric counters and outcomes.
 
 ## Paired programs
 
@@ -64,6 +63,7 @@ time is included in the parent’s elapsed duration.
 | `id` | Process-local sequence of completed reports. Concurrent and nested calls receive IDs in completion order. |
 | `kind` | `scalar`, `managed`, `graph`, or `channel`, selected from the actual call adapter. |
 | `outcome` | SDK outcome, including a peer error, an uncertain result or cancellation. DisVM reports a raised call exception as `error`. |
+| `module`, `function` | Module path and export name. Spaces and other special bytes are written as `%HH`. A dash stands for an unavailable name. |
 | `elapsed_ns` | Duration in nanoseconds on the caller’s clock. |
 
 An independent C program enables the same reports before starting
@@ -88,6 +88,16 @@ generated code can call a runtime helper. The profile measures opcode
 frequency. The RPC report measures elapsed time per call. Both switches
 can be enabled in the same run.
 
+## Guest function timing
+
+`VM_FUNCTION_PROFILE=1` adds final `NATIVEVM_FUNCTION` rows in both VMs.
+`calls`, `total_ns` and `max_ns` are the measured calls, their total and
+their maximum. The interval includes nested calls and I/O waits. DisVM
+uses the entry PC as `site`. For a private routine without a symbol, use
+`module` and that PC. FlashVM uses a bytecode fingerprint as `site`, with
+the definition name or the containing binding. Each process retains up to
+2048 sites. `NATIVEVM_FUNCTION_DROPS` counts samples skipped at the limit.
+
 ## Compare captures
 
 Save each host's standard error to a UTF-8 file. From the repository root,
@@ -97,6 +107,9 @@ Include an SDK capture when the C host emits the documented records.
 ```sh
 python3 disVM/tools/runtime_stats.py --styxrpc flashvm.log disvm.log sdk.log
 ```
+
+The `calls_by_function` summary groups RPC samples by source, module and
+function and sorts by total elapsed time.
 
 With no paths the tool reads standard input. It writes JSON to standard
 output and keeps the source, line, report family and engine on each row,

@@ -52,14 +52,17 @@ Styx::wire; C89
 Фрагмент настоящего вызова; инициализация переменных и cleanup находятся в окружающем исходнике.
 
 ```c
-FVM_SResult result = fvm_sinteger_read(in, size, &number, used);
+if (fvm_sinteger_read(next.body, next.body_size, &tag, &tag_size) != FVM_S_OK || tag.negative || tag.high)
+{
+    return FVM_S_INVALID;
+}
 ```
 
-[Complete calling context](../../protocol/srecord.c#L191)
+[Complete calling context](../../protocol/sunified.c#L285)
 
 ## См. также
 
-- [Implementation: protocol/srecord.c:101](../../protocol/srecord.c#L101)
+- [Implementation: protocol/srecord.c:55](../../protocol/srecord.c#L55)
 - [Public declaration](../../include/flashvm/srecord.h)
 - [API index](../index.ru.md)
 - [Protocol and lifetime](../protocol.ru.md)

@@ -61,7 +61,7 @@ int invalid = fvm_srecord_read(record.payload, record.size, BRIDGE_LIMIT + 32, &
 
 ## См. также
 
-- [Implementation: protocol/srecord.c:389](../../protocol/srecord.c#L389)
+- [Implementation: protocol/sunified.c:312](../../protocol/sunified.c#L312)
 - [Public declaration](../../include/flashvm/srecord.h)
 - [API index](../index.ru.md)
 - [Protocol and lifetime](../protocol.ru.md)

@@ -1,28 +1,11 @@
 # Copyright (c) 2026 bhgv
 # EN: Independent Python integer/CRC wire oracles for real guest movie-service FD requests.
 # RU: Independent Python integer/CRC wire oracles для настоящих guest movie-service FD requests.
-import zlib
+from pathlib import Path
+import sys
 
-
-# EN/RU: Encode canonical positive signed-magnitude integer, without the tested native codec.
-# Кодировать canonical positive signed-magnitude integer без проверяемого native codec.
-def integer(value):
-    groups = []
-    while value > 63:
-        groups.insert(0, value % 128)
-        value //= 128
-    groups.insert(0, value)
-    groups[-1] |= 128
-    return bytes(groups)
-
-
-# EN/RU: Compute exact standard S-record CRC geometry with Python's independent zlib implementation.
-# Рассчитать exact S-record CRC geometry через независимую Python zlib implementation.
-def record(tag, payload):
-    body = integer(tag) + payload
-    length = integer(len(body))
-    mask = (1 << min(32, 6 + 7 * (len(length)-1))) - 1
-    return integer(zlib.crc32(length+body) & mask) + length + body
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "flashVM/scripts"))
+from unibus_srecord import frame as record, integer
 
 
 # EN/RU: Write test-only Limbo hex constants; no implementation headers or native helper calls.

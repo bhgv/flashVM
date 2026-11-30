@@ -34,12 +34,11 @@ fvm_srecord_write: canonical integers, bounded S-record framing and checksum val
 
 ### Preserved implementation/header contract
 
-Record = unsigned checksum, unsigned length, unsigned tag, payload. Length counts
-tag+payload. CRC covers exact length/tag/payload bytes; profile 1 retains
-6+7*(length-varint-size-1) bits, capped at 32. Integers are canonical, so checksum may use
-fewer bytes if its value is small. Write validates all sizes before output. Payload/output
-must not overlap; no VM/GC/SDL. Outputs and used remain unchanged on failure. Tag <= U32,
-body <= BODY_MAX.
+The wire carries the CRC5 and length width, length `L`, record
+CRC, tag and payload. `L` counts the record CRC, encoded tag and payload.
+The record CRC covers the tag and payload. The C API’s 16 MiB quota
+counts the tag and payload. Buffers must be disjoint. Failure leaves
+output and `used` unchanged.
 
 ## Return value
 
@@ -65,7 +64,7 @@ fvm_srecord_write(tag, frame, frame_size, packet + 4 + first, capacity - 4 - fir
 
 ## See also
 
-- [Implementation: protocol/srecord.c:362](../../protocol/srecord.c#L362)
+- [Implementation: protocol/sunified.c:186](../../protocol/sunified.c#L186)
 - [Public declaration](../../include/flashvm/srecord.h)
 - [API index](../index.md)
 - [Protocol and lifetime](../protocol.md)

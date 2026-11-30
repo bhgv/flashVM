@@ -1,0 +1,139 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Report inclusive activation time independently of FlashVM's body engine.
+ * RU: Учитывать полное время активации независимо от движка исполнения FlashVM.
+ */
+#include "function_profile.hpp"
+#include "instruction_profile.h"
+#include "../../ports/channel_sync.h"
+#include "../../ports/monotonic_port.h"
+
+bool fvm_function_profiling;         /* Frozen once the hosted player launches. */
+static FVM_PortSync *profile_lock;  /* Process-local synchronization, allocated on request. */
+static FVM_FunctionProfile profile; /* Protected by profile_lock. */
+
+
+/* EN/RU: See instruction_profile.h. / См. instruction_profile.h. */
+extern "C" int fvm_function_profile_start(void)
+{
+    if (!profile_lock)
+    {
+        profile_lock = fvm_port_sync_create();
+    }
+    fvm_function_profiling = profile_lock != NULL;
+    return fvm_function_profiling;
+}
+
+
+/* EN: Sample the portable monotonic clock in whole nanoseconds.
+ * RU: Снять переносимое монотонное время в целых наносекундах. */
+static uint64_t now_ns()
+{
+    double milliseconds;
+    return fvm_port_monotonic_ms(&milliseconds) && milliseconds > 0.0 ?
+        static_cast<uint64_t>(milliseconds * 1000000.0) : 0;
+}
+
+
+/* EN: Hash immutable bytecode to distinguish equal names and anonymous bodies in one capture.
+ * RU: Хешировать неизменный байткод, чтобы различать одинаковые имена и анонимные тела. */
+static uint64_t body_identity(const FVM_ScriptFunction &function)
+{
+    uint64_t hash = UINT64_C(14695981039346656037);
+    for (size_t i = 0; i < function.body.size(); ++i)
+    {
+        hash = (hash ^ function.body[i]) * UINT64_C(1099511628211);
+    }
+    return hash;
+}
+
+
+/* [GC:] EN: Inspect ordinary owned property slots for a function's binding.
+ * This observation runs on the context owner and never executes accessors.
+ * RU: Найти имя привязки функции в полях объекта у владельца.
+ * Наблюдение не исполняет аксессоры. */
+static const char *profile_binding(const FVM_Object *value, const FVM_Object *callee)
+{
+    if (value && callee)
+    {
+        for (fvm_detail::map<fvm_detail::string, FVM_Value>::const_iterator property =
+                 value->properties.begin(); property != value->properties.end(); ++property)
+        {
+            if (property->second.type == FVM_VALUE_OBJECT && property->second.object == callee)
+            {
+                return property->first.c_str();
+            }
+        }
+    }
+    return NULL;
+}
+
+
+/* EN: Resolve an anonymous bytecode definition through the ordinary owning scopes.
+ * RU: Найти имя анонимного определения байткода в областях объектов владельца. */
+static const char *profile_name(FVM_Context *context, const fvm_detail::string &name,
+    const FVM_Object *callee, const FVM_Object *receiver, const FVM_Object *base_clip)
+{
+    if (name == "<function>")
+    {
+        const FVM_Object *scopes[] = {receiver, base_clip, context->global};
+        for (unsigned i = 0; i < sizeof(scopes) / sizeof(scopes[0]); ++i)
+        {
+            const char *binding = profile_binding(scopes[i], callee);
+            if (binding)
+            {
+                return binding;
+            }
+        }
+        return "";
+    }
+    return name.c_str();
+}
+
+
+/* EN/RU: See function_profile.hpp. / См. function_profile.hpp. */
+FVM_FunctionProfileScope::FVM_FunctionProfileScope(FVM_Context *context, const fvm_detail::string &name,
+    const FVM_ScriptFunction &function, const FVM_Object *callee,
+    const FVM_Object *receiver, const FVM_Object *base_clip) : slot_(FVM_FUNCTION_PROFILE_NONE), started_(0)
+{
+    if (fvm_function_profiling)
+    {
+        uint64_t site = body_identity(function);
+        const char *label = profile_name(context, name, callee, receiver, base_clip);
+        fvm_port_sync_lock(profile_lock);
+        slot_ = fvm_function_profile_site(&profile, "avm1", label, site);
+        fvm_port_sync_unlock(profile_lock);
+        if (slot_ != FVM_FUNCTION_PROFILE_NONE)
+        {
+            started_ = now_ns();
+        }
+    }
+}
+
+
+/* EN/RU: See function_profile.hpp. / См. function_profile.hpp. */
+FVM_FunctionProfileScope::~FVM_FunctionProfileScope()
+{
+    if (started_)
+    {
+        uint64_t finished = now_ns();
+        if (finished >= started_)
+        {
+            fvm_port_sync_lock(profile_lock);
+            fvm_function_profile_add(&profile, slot_, finished - started_);
+            fvm_port_sync_unlock(profile_lock);
+        }
+    }
+}
+
+
+/* EN/RU: See instruction_profile.h. / См. instruction_profile.h. */
+extern "C" void fvm_function_profile_report(void)
+{
+    if (profile_lock)
+    {
+        fvm_function_profile_emit(&profile, "flashvm");
+        fvm_port_sync_destroy(profile_lock);
+        profile_lock = NULL;
+        fvm_function_profiling = false;
+    }
+}

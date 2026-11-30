@@ -15,19 +15,28 @@ typedef enum StyxRpcCallKind
 } StyxRpcCallKind;
 
 
-/* EN: Sample monotonic time if caller reports are enabled. Zero means unavailable.
- * RU: Снять монотонное время при включённых отчётах. Ноль означает отсутствие замера. */
-uint64_t styxrpc_call_started(void);
+/* EN: Borrow immutable target names for one timed call on its calling thread.
+ * RU: Заимствовать неизменяемые имена цели на один замер в вызывающем потоке. */
+typedef struct StyxRpcCallSample
+{
+    uint64_t start;        /* Monotonic start, or zero with reporting disabled. */
+    const char *module;    /* Module or its mounted path until the call ends. */
+    const char *function;  /* Requested export name until the call ends. */
+    StyxRpcCallKind kind;  /* Selected adapter type. */
+} StyxRpcCallSample;
 
 
-/* EN: Report one elapsed call for kind and return its declared public outcome.
- * Disabled or unavailable samples produce no output. May run on any caller.
- * RU: Вывести длительность вызова kind и вернуть исход результата. При
- * отключении или отсутствии замера вывода нет. Для любого вызывающего потока. */
-StyxRpcOutcome styxrpc_call_finished(uint64_t start, StyxRpcCallKind kind, StyxRpcOutcome outcome);
+/* EN: Capture the start and borrowed identity. NULL names represent an absent target.
+ * RU: Снять время начала и заимствовать имя. NULL обозначает отсутствующую цель. */
+StyxRpcCallSample styxrpc_call_started(StyxRpcCallKind kind, const char *module, const char *function);
 
 
-/* EN: Report a native VM exception when the adapter has no public SDK outcome.
- * RU: Вывести исключение нативной VM, если адаптер не возвращает исход SDK. */
-void styxrpc_call_raised(uint64_t start, StyxRpcCallKind kind);
+/* EN: Report one elapsed call and return its declared outcome. Borrow sample.
+ * RU: Вывести длительность вызова и вернуть его исход. Sample заимствуется. */
+StyxRpcOutcome styxrpc_call_finished(const StyxRpcCallSample *sample, StyxRpcOutcome outcome);
+
+
+/* EN: Report the sampled call ending in a native VM exception.
+ * RU: Вывести замер вызова, завершившегося исключением VM. */
+void styxrpc_call_raised(const StyxRpcCallSample *sample);
 #endif

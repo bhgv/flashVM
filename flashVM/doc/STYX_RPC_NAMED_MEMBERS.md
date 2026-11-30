@@ -157,7 +157,7 @@ The [whole hybrid table example](../../lib/styxrpc/tests/flashvm/NAMED_HYBRID_VI
 shows publication from both VMs, nested writes, typed refs and a graph copy.
 
 [Shared cell protocol](../../lib/styxrpc/reference/named_cell.md) · [Limbo revision API](../../disVM/runtime/styx-named-api/sample.md)
-Create a local hybrid Table with [vfs.newTable](STYX_RPC_NEW_TABLE.md). [vfs.packVal](STYX_RPC_PACK_VAL.md) and [vfs.unpackVal](STYX_RPC_UNPACK_VAL.md) also use this graph for direct typed byte-array arguments and results.
+Create a local hybrid Table with [vfs.newTable](STYX_RPC_NEW_TABLE.md). [vfs.pack](STYX_RPC_PACK_VAL.md) and [vfs.unpack](STYX_RPC_UNPACK_VAL.md) also use this graph for direct typed byte-array arguments and results.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

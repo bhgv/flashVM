@@ -20,7 +20,7 @@
 #define STYX_CALL_RECORD_FRAMING 3 /* Complete S-record commits the call. */
 #define STYX_CALL_PATH_FRAMING 2 /* Context, arguments, end. */
 #define STYX_CALL_CONTEXT_SELF ".prog/.self" /* Session-local active caller. */
-#define STYX_SCOPED_CALL_OVERHEAD 8U /* Four PID bytes plus S-record framing. */
+#define STYX_SCOPED_CALL_OVERHEAD 10U /* Four PID bytes, CRC5, length, CRC-16 and tag. */
 
 
 #define STYX_SCOPED_LARGE_OVERHEAD 32U /* Upper bound for PID and framing at 64 KiB. */

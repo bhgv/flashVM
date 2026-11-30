@@ -207,7 +207,7 @@ record_pipe_relay(sys: Sys, receiver, sender: ref Sys->FD, input, output: chan o
     {
         incoming := pipe_read(sys, receiver, 1024);
         pipe_check(incoming, pipe_test_record(0));
-        input <-= int incoming[6];
+        input <-= int incoming[len incoming-1];
         pipe_accept(sys, receiver);
         value := <-output;
         if (value != 73) {

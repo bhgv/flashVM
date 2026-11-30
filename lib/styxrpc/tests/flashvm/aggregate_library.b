@@ -63,9 +63,22 @@ cycletable(named: Styxnamed, root: ref Branch): ref Styxnamed->Table
 transform(input: array of byte): array of byte
 {
     named := load Styxnamed Styxnamed->PATH;
-    Table, Message: import named;
+    Table, Message, RecordMessage, SRecord: import named;
     named->init();
-    view := named->project(named->unpack(input));
+    pick decoded := named->unpack(input) {
+    Typed =>
+        return transform_value(named, decoded.message);
+    }
+    raise "typed graph has no portable value";
+}
+
+
+# EN: Transform the decoded copied graph and return its complete bytes to RPC.
+# RU: Преобразовать распакованный граф-копию и вернуть его полные байты через RPC.
+transform_value(named: Styxnamed, message: ref Styxnamed->Message): array of byte
+{
+    Table, Message, RecordMessage, SRecord: import named;
+    view := named->project(message);
     tag := string view.tag;
     nexttag := string view.next.tag;
     title := string view.label;
@@ -82,9 +95,13 @@ transform(input: array of byte): array of byte
     table := cycletable(named, first);
     table[2] = numeric;
     table["2"] = name;
-    packed := named->pack(ref Message.Data(table.val()));
+    packed := named->pack(ref Message.Data(table.val()), Styxnamed->RawRecords);
     table.close();
-    return packed;
+    pick full := packed {
+    Framed =>
+        return full.record.bytes();
+    }
+    raise "pack did not return a complete S-record";
 }
 
 
@@ -100,23 +117,23 @@ close_named(named: Styxnamed, value: ref Styxnamed->Cell)
 
 # EN: Pack a sole live cell as a root or sequence child and retire its original lease.
 # RU: Упаковать единственную живую ячейку как корень или дочернюю запись и снять исходную аренду.
-closed_carrier(named: Styxnamed, values: Styxvalue, text: string, sequence: int): array of byte
+closed_carrier(named: Styxnamed, values: Styxvalue, text: string, mode, sequence: int): ref Styxnamed->RecordMessage
 {
     Cell, Message, RecordMessage: import named;
     fresh := named->shareval(values->text(text));
     message := ref Message.Shared(fresh);
-    wire: array of byte;
+    packed: ref RecordMessage;
     if (sequence) {
         codec := load Unibus Unibus->PATH;
         descriptor := fresh.payload();
         child := codec->srecordpack(big Styxnamed->Cellref, descriptor[1:]);
         frame := named->srecord(codec->srecordpack(big 13, child));
-        wire = named->packrecord(ref RecordMessage.Framed(frame));
+        packed = named->pack(frame, mode);
     } else {
-        wire = named->pack(message);
+        packed = named->pack(message, mode);
     }
     close_named(named, fresh);
-    return wire;
+    return packed;
 }
 
 
@@ -140,12 +157,25 @@ turn(input: chan of array of byte): chan of array of byte
         raise "missing typed graph codecs";
     }
     values := load Styxvalue Styxvalue->PATH;
-    Attachment, Message, Table: import named;
-    Cell: import refs;
+    RecordMessage: import named;
 
     named->init();
     refs->init();
-    message := named->unpack(<-input);
+    pick received := input.recv() {
+    Typed =>
+        return turn_message(named, values, refs, received.message);
+    }
+    raise "expected a typed carrier message";
+}
+
+
+# EN: Operate on the decoded graph and send the original capabilities back.
+# RU: Обработать распакованный граф и вернуть исходные живые ссылки.
+turn_message(named: Styxnamed, values: Styxvalue, refs: Styxmodref,
+    message: ref Styxnamed->Message): chan of array of byte
+{
+    Attachment, Message, Table, RecordMessage: import named;
+    Cell: import refs;
     output := chan[4] of array of byte;
     pick record := message {
     Structure =>
@@ -183,7 +213,7 @@ turn(input: chan of array of byte): chan of array of byte
         view.loop.data[1] = "native";
         view.loop.data[2] = "native carrier";
         view.close();
-        output <-= named->pack(message);
+        output.send(message);
         for (i := 0; i < len record.attachments; ++i) {
             pick slot := record.attachments[i] {
             Modref =>
@@ -193,9 +223,9 @@ turn(input: chan of array of byte): chan of array of byte
             }
         }
         values->init();
-        output <-= closed_carrier(named, values, "closed Limbo issuer", 0);
-        output <-= closed_carrier(named, values, "body view", 0);
-        output <-= closed_carrier(named, values, "nested view", 1);
+        output.send(closed_carrier(named, values, "closed Limbo issuer", Styxnamed->RawRecords, 0));
+        output.send(closed_carrier(named, values, "body view", Styxnamed->ByteRecords, 0));
+        output.send(closed_carrier(named, values, "nested view", Styxnamed->RawRecords, 1));
     * =>
         raise "expected a typed structured message";
     }

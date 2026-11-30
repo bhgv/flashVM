@@ -52,14 +52,18 @@ Styx::wire; C89
 Actual call-site excerpt; its enclosing source provides variable initialization and cleanup.
 
 ```c
-return fvm_sinteger_write(&number, out, FVM_SRECORD_INTEGER_MAX, used);
+if (fvm_sinteger_write(&id, tag_bytes, sizeof(tag_bytes), &tag_size) != FVM_S_OK ||
+    tag_size > max_body || first_size > max_body - tag_size || second_size > max_body - tag_size - first_size)
+{
+    return FVM_S_LIMIT;
+}
 ```
 
-[Complete calling context](../../protocol/srecord.c#L166)
+[Complete calling context](../../protocol/sunified.c#L118)
 
 ## See also
 
-- [Implementation: protocol/srecord.c:53](../../protocol/srecord.c#L53)
+- [Implementation: protocol/srecord.c:24](../../protocol/srecord.c#L24)
 - [Public declaration](../../include/flashvm/srecord.h)
 - [API index](../index.md)
 - [Protocol and lifetime](../protocol.md)

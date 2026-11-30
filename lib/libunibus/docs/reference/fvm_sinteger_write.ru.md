@@ -59,7 +59,7 @@ fvm_sinteger_write(&n, out, FVM_SRECORD_INTEGER_MAX, &used);
 
 ## См. также
 
-- [Implementation: protocol/srecord.c:53](../../protocol/srecord.c#L53)
+- [Implementation: protocol/srecord.c:24](../../protocol/srecord.c#L24)
 - [Public declaration](../../include/flashvm/srecord.h)
 - [API index](../index.ru.md)
 - [Protocol and lifetime](../protocol.ru.md)

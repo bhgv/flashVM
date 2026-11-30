@@ -7,7 +7,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define STYX_FUNCTION_FRAME_CAPACITY 64U /* Bound for a complete mounted function record. */
+#define STYX_FUNCTION_FRAME_CAPACITY 128U /* Bound including complete CRC-framed scalar children. */
 
 typedef struct StyxTuple
 {

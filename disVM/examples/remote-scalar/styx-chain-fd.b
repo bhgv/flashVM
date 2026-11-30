@@ -74,7 +74,7 @@ check_styx_pipe(sys: Sys, first_private, second_private: int): int
     }
     record := pipe_test_record(0);
     malformed := pipe_test_record(0);
-    malformed[0] = byte 0;
+    malformed[0] ^= byte 8;
     receipt := array[] of {byte 1};
     if (sys->write(damaged, malformed, len malformed) >= 0) {
         raise "record pipe accepted damaged checksum";

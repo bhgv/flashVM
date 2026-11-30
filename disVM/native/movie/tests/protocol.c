@@ -59,7 +59,7 @@ int main(void)
     check(dvm_vfs_write(&combined, buffer, size*2) == FVM_OK, "coalesced declarations");
     dvm_vfs_close(&combined);
     memcpy(buffer, binding, size);
-    buffer[0] ^= 1;
+    buffer[0] ^= 8; /* Damage the CRC5 while retaining the length width. */
     check(dvm_vfs_write(&second, buffer, size) != FVM_OK, "bad CRC accepted");
     check(dvm_vfs_read(&first, received, 0, &count) == FVM_OK && !count, "zero read");
     for (size_t i = 0; i < size; i++)

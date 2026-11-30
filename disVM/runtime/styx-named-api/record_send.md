@@ -3,8 +3,12 @@
 [Русский](record_send.ru.md) · [Declaration](../../module/styxnamed.m) · [Implementation](../../limbo/styxnamed_record.b) · [Guide](../STYX-NAMED-VALUES.md#byte-frames)
 
 ```limbo
-port.send(ref RecordMessage.Textval("OK"));
+port.send("OK");
 ```
+
+`port.send(value [, mode])` accepts simple values, `ref Table`,
+`SRecord`, `SRecordData` and explicit `RecordMessage` picks. Use
+`RawRecords` for bytes of a complete frame, or `ByteRecords` for body bytes.
 
 Send one `ref RecordMessage` on an open `ref RecordPort` in the paired
 namespace. A value is encoded under its schema. A `Bytes` variant is

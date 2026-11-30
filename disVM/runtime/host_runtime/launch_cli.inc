@@ -9,6 +9,7 @@
 int main(int argc, char **argv)
 {
     dvm_instruction_profile_start();
+    dvm_function_profile_start();
 #ifdef DVM_TERMINAL_LAUNCH
     const char *profile = getenv(STYXRPC_DIAGNOSTICS_ENV);
     if (profile && !strcmp(profile, "1"))

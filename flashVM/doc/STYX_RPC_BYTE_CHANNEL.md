@@ -31,9 +31,11 @@ nested views share it. The sender can replay those views after the
 original sender has released its own handle. Collecting the last
 related view schedules the lease to close.
 
-The Limbo native RPC implementation uses channel operators on a
-complete byte array. Use [Styxnamed.unpack](../../disVM/runtime/styx-named-api/unpack.md)
-and [Styxnamed.pack](../../disVM/runtime/styx-named-api/pack.md) at this
-boundary. The application-level mixed Limbo port decodes in `recv`.
+In Limbo, import `RecordMessage` from the loaded Styxnamed instance.
+Use `send(value [, mode])` and `recv([mode])` on the byte channel.
+`recv()` returns the typed pick. `RawRecords` and `ByteRecords`
+select the frame and body. Use [pack](../../disVM/runtime/styx-named-api/pack.md)
+and [unpack](../../disVM/runtime/styx-named-api/unpack.md) for explicit
+inspection and replay.
 
 [send](STYX_RPC_BYTE_CHANNEL_SEND.md) · [recv](STYX_RPC_BYTE_CHANNEL_RECV.md) · [Paired example](../../lib/styxrpc/tests/flashvm/AGGREGATE.md)

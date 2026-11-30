@@ -52,6 +52,23 @@ port.close();
 
 [Исполняемый пример с байтами и FIFO](../../lib/styxrpc/tests/flashvm/NAMED_BUFFER.ru.md)
 
+## Нативные байтовые каналы
+
+Загрузите Styxnamed и импортируйте `RecordMessage` из загруженного
+модуля. У `chan of array of byte` доступны те же `send(value [, mode])`
+и `recv([mode])`, что у именованного порта. Компилятор подставляет
+вариант по типу значения и сохраняет исходную идентичность канала.
+`recv()` возвращает типизированный pick. Режимы `RawRecords` и
+`ByteRecords` возвращают полную запись и тело соответственно.
+Операторы `<-=` и `<-` обращаются к массиву байтов на уровне Limbo.
+
+```limbo
+RecordMessage: import named;
+channel := chan[1] of array of byte;
+channel.send(big 9007199254740993);
+value := channel.recv();
+```
+
 ## Содержимое графа
 
 `Value.Graph` содержит проверенную оболочку FVMG. Перешлите её целиком,
@@ -103,6 +120,6 @@ Object и разреженные Array с целой логической дли
 
 Для редактирования графа до публикации создайте локальный [Styxnamed.newtable](styx-named-api/newtable.ru.md). В структурированной проекции алиас и цикл ведут к тому же живому слоту.
 
-[packrecord](styx-named-api/packrecord.ru.md) · [unpackrecord](styx-named-api/unpackrecord.ru.md) · [dropcarrier](styx-named-api/dropcarrier.ru.md)
+[pack](styx-named-api/pack.ru.md) · [unpack](styx-named-api/unpack.ru.md) · [dropcarrier](styx-named-api/dropcarrier.ru.md)
 
 Тип выбранного слота возвращает функция модуля [typeof](styx-named-api/typeof.ru.md).

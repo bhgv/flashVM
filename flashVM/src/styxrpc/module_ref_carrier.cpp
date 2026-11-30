@@ -6,7 +6,6 @@
 #include "session_srecord.hpp"
 #include "flashvm/worker.h"
 #include "channel_carrier.h"
-#include "../avm1/handlers/support.hpp"
 #include "../capi/channel_options.h"
 #include "../capi/variable_refs.hpp"
 #include "../core/object_root_scope.hpp"
@@ -56,19 +55,6 @@ struct EncodedFrame
 };
 
 
-/* [GC:] EN: Copy one validated bounded frame into a dense AS byte Array.
- * RU: Скопировать один проверенный кадр в плотный байтовый Array языка AS. */
-FVM_Result array_from_frame(FVM_Context *context, const EncodedFrame &frame, FVM_Value *out)
-{
-    FVM_ExecutionRoots roots(context, frame.size);
-    for (size_t i = 0; i < frame.size; ++i)
-    {
-        fvm_value_number(&roots.values[i], frame.bytes[i]);
-    }
-    return fvm_exec_literal_array(context, static_cast<unsigned>(frame.size), roots.values.begin(), out);
-}
-
-
 /* [GC:] EN: Make one independent hybrid Table whose named and numeric keys remain distinct.
  * RU: Создать независимый гибридный Table с разными пространствами имён и индексов. */
 FVM_Result new_table(FVM_Context *context, FVM_Object *, unsigned argc, const FVM_Value *,
@@ -90,82 +76,6 @@ FVM_Result new_table(FVM_Context *context, FVM_Object *, unsigned argc, const FV
 }
 
 
-/* EN: Check a standalone copied record without adopting a root reference.
- * RU: Проверить самостоятельную запись копии без присоединения корневой ссылки. */
-bool copied_record(const unsigned char *bytes, size_t size)
-{
-    FVM_SUnified view;
-    return styxrpc_named_carrier_class(bytes, size) == 1 &&
-        styxrpc_named_srecord_read(bytes, size, &view) &&
-        view.tag != STYXRPC_NAMED_INT_REF && view.tag != STYXRPC_NAMED_MODULE_REF;
-}
-
-
-/* [GC:] EN: Pack one copied value, resolving live members while sampling the graph.
- * RU: Упаковать значение по копии, прочитав живые члены при создании снимка. */
-FVM_Result pack_val(FVM_Context *context, FVM_Object *, unsigned argc, const FVM_Value *args,
-    FVM_Value *out, void *state)
-{
-    char option[sizeof("legacy")];
-    const bool legacy = argc == 2;
-    if ((argc != 1 && !legacy) || fvm_is_variable_ref(args) ||
-        (legacy && (!fvm_styxrpc_name(args + 1, option, sizeof(option)) || std::strcmp(option, "legacy"))))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    EncodedFrame frame;
-    const FVM_NamedRoute binding = route(static_cast<FVM_StyxRpcMovies *>(state));
-    FVM_Result status = legacy ? fvm_named_encode(context, binding, args, &frame.bytes, &frame.size) :
-        fvm_record_encode(context, binding, args, true, &frame.bytes, &frame.size);
-    if (status != FVM_OK)
-    {
-        return status;
-    }
-    if (frame.size > STYXRPC_NAMED_CARRIER_MAX || (legacy ? !styxrpc_cell_value(frame.bytes, frame.size) :
-        !copied_record(frame.bytes, frame.size)))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    return array_from_frame(context, frame, out);
-}
-
-
-/* [GC:] EN: Unpack one dense byte Array into a new independently owned value graph.
- * RU: Разобрать плотный Array байтов в новый граф значения с независимым владением. */
-FVM_Result unpack_val(FVM_Context *context, FVM_Object *, unsigned argc, const FVM_Value *args,
-    FVM_Value *out, void *state)
-{
-    char option[sizeof("legacy")];
-    const bool legacy = argc == 2;
-    if ((argc != 1 && !legacy) ||
-        (legacy && (!fvm_styxrpc_name(args + 1, option, sizeof(option)) || std::strcmp(option, "legacy"))))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    unsigned char bytes[STYXRPC_NAMED_CARRIER_MAX];
-    size_t size;
-    const unsigned char *input = bytes;
-    FVM_Result status = FVM_OK;
-    if (!fvm_styxrpc_byte_span(context, args, &input, &size))
-    {
-        status = fvm_styxrpc_bytes(context, args, bytes, sizeof(bytes), &size);
-    }
-    if (status != FVM_OK)
-    {
-        return status;
-    }
-    const FVM_NamedRoute binding = route(static_cast<FVM_StyxRpcMovies *>(state));
-    if (legacy)
-    {
-        return size <= sizeof(bytes) && styxrpc_cell_value(input, size) ?
-            fvm_named_decode(context, binding, input, size, out) :
-            FVM_INVALID_ARGUMENT;
-    }
-    return copied_record(input, size) ?
-        fvm_record_decode(context, binding, FVM_RECORD_MIXED, input, size, out) : FVM_INVALID_ARGUMENT;
-}
-
-
 /* EN: Select the paired registry that issues and holds the carrier's leases.
  * RU: Выбрать реестр пары, выдающий и удерживающий аренды носителя. */
 FVM_NamedRoute carrier_route(FVM_Context *context)
@@ -174,6 +84,72 @@ FVM_NamedRoute carrier_route(FVM_Context *context)
     FVM_NamedRoute binding = route(movies);
     binding.client = movies->named ? movies->named : movies->binding->client;
     return binding;
+}
+
+
+/* [GC:] EN: Encode one value and return its requested inspection view.
+ * A record containing held named cells retains an independent lease.
+ * RU: Упаковать значение и вернуть выбранное представление для просмотра.
+ * Запись с удерживаемыми именованными ячейками получает собственную аренду. */
+FVM_Result pack_value(FVM_Context *context, FVM_Object *, unsigned argc, const FVM_Value *args,
+    FVM_Value *out, void *)
+{
+    const int flags = fvm_channel_as_flags(argc, args, 1, FVM_CHANNEL_RECORD_MASK | FVM_CHANNEL_COPY);
+    if (flags < 0 || ((flags & FVM_CHANNEL_COPY) && fvm_is_variable_ref(args)))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const FVM_NamedRoute binding = carrier_route(context);
+    const FVM_RecordMode mode = fvm_record_projection(flags, FVM_RECORD_WIRE);
+    EncodedFrame frame;
+    FVM_Result status = fvm_record_encode(context, binding, args, (flags & FVM_CHANNEL_COPY) != 0,
+        &frame.bytes, &frame.size);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    const int kind = styxrpc_named_carrier_class(frame.bytes, frame.size);
+    if (!kind)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    status = fvm_record_decode(context, binding, mode, frame.bytes, frame.size, out);
+    if (status == FVM_OK && kind == 2)
+    {
+        StyxRpcVfsFile *lease = NULL;
+        FVM_Worker *worker = NULL;
+        fvm_worker_current(context, &worker);
+        if (styxrpc_named_hold_record_until(binding.client, frame.bytes, frame.size, &lease,
+            worker ? fvm_styxrpc_worker_stopped : NULL, worker) != STYXRPC_IO_OK)
+        {
+            return FVM_ERROR;
+        }
+        status = fvm_record_keep_lease(context, out, &lease);
+        styxrpc_vfs_close(lease, 0);
+    }
+    return status;
+}
+
+
+/* [GC:] EN: Decode a complete view or the source frame of a body view.
+ * A dense array or detached body may contain the bytes of a carrier frame.
+ * RU: Разобрать полное представление или исходную запись тела.
+ * Плотный массив или самостоятельное тело может содержать кадр носителя. */
+FVM_Result unpack_value(FVM_Context *context, FVM_Object *, unsigned argc, const FVM_Value *args,
+    FVM_Value *out, void *)
+{
+    if (argc != 1 || args->type != FVM_VALUE_OBJECT)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    bool body;
+    const FVM_SUnified *view = fvm_record_view(context, args, &body);
+    if (view && view->wire)
+    {
+        return fvm_record_decode(context, carrier_route(context), FVM_RECORD_MIXED,
+            view->wire, view->size, out);
+    }
+    return fvm_styxrpc_carrier_unpack(context, args, 0, out);
 }
 }
 
@@ -452,8 +428,8 @@ extern "C" FVM_Result fvm_styxrpc_carrier_unpack(FVM_Context *context, const FVM
 /* [GC:] EN/RU: See session_methods.h. / См. session_methods.h. */
 extern "C" FVM_Result fvm_styxrpc_val_members(FVM_Context *context, FVM_Object *object, FVM_StyxRpcMovies *movies)
 {
-    static const char *const names[] = {"newTable", "packVal", "unpackVal"};
-    static const FVM_NativeFunction methods[] = {new_table, pack_val, unpack_val};
+    static const char *const names[] = {"newTable", "pack", "unpack"};
+    static const FVM_NativeFunction methods[] = {new_table, pack_value, unpack_value};
     FVM_Result status = FVM_OK;
     for (size_t i = 0; status == FVM_OK && i < sizeof methods / sizeof methods[0]; ++i)
     {

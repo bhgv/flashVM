@@ -1,5 +1,6 @@
 /* Claim all binary integer operands together before capture/publication. */
 #include "diagnostics/instruction_profile.h"
+#include "diagnostics/function_profile.h"
 #include "lib9.h"
 #include "dat.h"
 #include "fns.h"
@@ -1281,6 +1282,13 @@ int dvm_runtime_integer_batch(const Module *module, const Inst *pc, int index)
     if (!local_frame && shared_frame_step(module, pc, frame, 0, 0))
     {
         DVM_RECORD_OPCODE(DVM_INSTRUCTION_SHARED, pc->op);
+#ifdef DVM_RUNTIME_INSTRUCTION_PROFILE
+        if (dvm_function_profiling && DVM_R.M && DVM_R.M != H)
+        {
+            DVM_PROFILE_FRAME(dvm_native_context_process(dvm_native_context_current()),
+                DVM_R.M->m, DVM_R.FP, DVM_R.PC);
+        }
+#endif
         return 1;
     }
     module_type = module_data_type(&DVM_R);
@@ -1328,6 +1336,7 @@ int dvm_runtime_integer_batch(const Module *module, const Inst *pc, int index)
         if (frame_step)
         {
             DVM_RECORD_OPCODE(DVM_INSTRUCTION_SHARED, cursor->op);
+            DVM_PROFILE_FRAME(program, module, DVM_R.FP, DVM_R.PC);
             calls += frame_step == 1;
             returns += frame_step == 2;
             completed++;

@@ -9,10 +9,13 @@ import re
 import sys
 
 TAG = re.compile(r"(?:NATIVE|PROXY|MANAGED)[A-Z0-9_]*\Z")  # Extensible diagnostic families.
+ENCODED_NAME = re.compile(r"(?:-|(?:[A-Za-z0-9._/]|%[A-F0-9]{2})+)\Z")  # One escaped diagnostic field.
 KEY = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")  # Stable field names, not expressions.
 UINT64_MAX = (1 << 64) - 1  # Native diagnostic counters saturate at this value.
 STYXRPC_FIELDS = {  # Required counters and duration groups for each StyxRPC record.
     "NATIVEVM_OPCODE": (("opcode", "count"), ()),
+    "NATIVEVM_FUNCTION": (("site", "calls", "total_ns", "max_ns"), ()),
+    "NATIVEVM_FUNCTION_DROPS": (("count",), ()),
     "NATIVESTYXRPC_CALL": (("id", "elapsed_ns"), ()),
     "NATIVESTYXRPC_SERVER": (("turns",), ("wait", "dispatch", "owner_io")),
     "NATIVESTYXRPC_NAMED": (
@@ -70,6 +73,16 @@ def parse(text):
     }
 
 
+# EN: Validate and summarize one inclusive time interval group using integers.
+# RU: Проверить и свести длительности с вложенными вызовами в целых числах.
+def _duration(samples, total, maximum, group):
+    if maximum > total or total > samples * maximum:
+        raise ValueError("inconsistent duration: " + group)
+    mean = str(total // samples) if 0 < samples < UINT64_MAX and total < UINT64_MAX else None
+    return {"samples": str(samples), "total_ns": str(total),
+            "max_ns": str(maximum), "mean_ns": mean}
+
+
 # EN: Validate one StyxRPC record and return its detached duration summary.
 # Raise ValueError for missing or invalid fields. Keep counts exact in JSON.
 # RU: Проверить запись StyxRPC и вернуть отдельную сводку длительностей.
@@ -105,14 +118,21 @@ def _styxrpc_durations(record):
                 numbers["opcode"] > 255 or not numbers["count"]):
             raise ValueError("invalid VM opcode, execution path or count")
 
+    tag = record["tag"]
+    if tag in ("NATIVESTYXRPC_CALL", "NATIVEVM_FUNCTION"):
+        if any(not ENCODED_NAME.fullmatch(fields.get(label, "")) for label in ("module", "function")):
+            raise ValueError("invalid module or function identifier")
+    if tag in ("NATIVEVM_FUNCTION", "NATIVEVM_FUNCTION_DROPS"):
+        count = numbers.get("calls", numbers.get("count"))
+        if fields["engine"] not in ("flashvm", "disvm") or not count:
+            raise ValueError("invalid function profile engine or count")
+
     durations = {}
+    if tag == "NATIVEVM_FUNCTION":
+        durations["call"] = _duration(numbers["calls"], numbers["total_ns"], numbers["max_ns"], "call")
     for group in groups:
         samples, total, maximum = (numbers[f"{group}_{suffix}"] for suffix in suffixes)
-        if maximum > total or total > samples * maximum:
-            raise ValueError("inconsistent duration: " + group)
-        mean = str(total // samples) if 0 < samples < UINT64_MAX and total < UINT64_MAX else None
-        durations[group] = {"samples": str(samples), "total_ns": str(total),
-                            "max_ns": str(maximum), "mean_ns": mean}
+        durations[group] = _duration(samples, total, maximum, group)
     return durations
 
 
@@ -140,6 +160,28 @@ def parse_styxrpc(text, source="<stdin>"):
     return {"schema": STYXRPC_SCHEMA, "complete": not errors, "records": records, "errors": errors}
 
 
+# EN: Aggregate caller timing rows from each source by target and call kind.
+# RU: Свести замеры клиента из каждого источника по цели и виду вызова.
+def calls_by_function(records):
+    totals = {}
+    for row in records:
+        if row["tag"] != "NATIVESTYXRPC_CALL":
+            continue
+        fields = row["fields"]
+        key = (row["source"], fields["engine"], fields["module"], fields["function"], fields["kind"])
+        count, total, maximum, outcomes = totals.get(key, (0, 0, 0, {}))
+        elapsed = int(fields["elapsed_ns"])
+        outcome = fields["outcome"]
+        outcomes[outcome] = outcomes.get(outcome, 0) + 1
+        totals[key] = min(count + 1, UINT64_MAX), min(total + elapsed, UINT64_MAX), max(elapsed, maximum), outcomes
+    result = []
+    for (source, engine, module, function, kind), (count, total, maximum, outcomes) in totals.items():
+        result.append({"source": source, "engine": engine, "module": module, "function": function,
+                       "kind": kind, **_duration(count, total, maximum, "RPC"),
+                       "outcomes": {name: str(hits) for name, hits in outcomes.items()}})
+    return sorted(result, key=lambda row: int(row["total_ns"]), reverse=True)
+
+
 # EN/RU: Read UTF-8 report path or stdin; emit JSON and fail explicitly on malformed diagnostic records.
 # Читать UTF-8 report path либо stdin; выдать JSON и explicit failure для malformed diagnostic records.
 def main():
@@ -160,6 +202,7 @@ def main():
                 result["records"].extend(parsed["records"])
                 result["errors"].extend(parsed["errors"])
         result["complete"] = not result["errors"]
+        result["calls_by_function"] = calls_by_function(result["records"])
     else:
         if len(args.reports) > 1:
             parser.error("multiple reports require --styxrpc")

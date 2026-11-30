@@ -405,6 +405,7 @@ static int runtime_execute(void *argument)
     dvm_jit_signals_stop();
     runtime_statistics();
     dvm_instruction_profile_report();
+    dvm_function_profile_report();
     dvm_queue_probe_finish();
     if (!result)
     {

@@ -126,7 +126,7 @@ Styxnamed: module
 
         # EN: Send one typed value, prepared body or complete checked frame.
         # RU: Отправить типизированное значение, подготовленное тело или полный проверенный кадр.
-        send: fn(port: self ref RecordPort, message: ref RecordMessage);
+        send: fn(port: self ref RecordPort, message: ref RecordMessage, mode: int);
 
         # EN: Wait for a frame and select its typed, complete or body view. The hosted
         # compiler fills DefaultRecords when mode is omitted.
@@ -310,18 +310,18 @@ Styxnamed: module
     # RU: Представить структурированное сообщение как Table с живыми скалярами.
     project: fn(message: ref Message): ref Table;
 
-    # EN: Encode a typed message without posting it to a named rendezvous.
-    # RU: Закодировать сообщение без отправки в именованный канал.
-    pack: fn(message: ref Message): array of byte;
+    # EN: Pack as a complete frame or as a body with framing metadata. Default is RawRecords.
+    # RU: Упаковать полный кадр или тело с метаданными. По умолчанию RawRecords.
+    pack: fn(message: ref RecordMessage, mode: int): ref RecordMessage;
 
-    # EN: Decode bytes and attach retained references on this exact pairing.
-    # RU: Декодировать байты и подключить удерживаемые ссылки этой пары.
-    unpack: fn(frame: array of byte): ref Message;
+    # EN: Decode a prepared frame or body, keeping live references through the projection.
+    # RU: Распаковать кадр или тело, сохраняя живые ссылки в выбранном представлении.
+    unpack: fn(message: ref RecordMessage): ref RecordMessage;
 
-    # EN: Pack or unpack a complete unified byte-carrier message, including leases.
-    # RU: Упаковать или разобрать полный пакет единого носителя с арендами.
-    packrecord: fn(message: ref RecordMessage): array of byte;
-    unpackrecord: fn(frame: array of byte): ref RecordMessage;
+    # EN: Operations of chan of array of byte, emitted by the hosted compiler.
+    # RU: Операции chan of array of byte, которые подставляет хостовый компилятор.
+    send: fn(channel: chan of array of byte, message: ref RecordMessage, mode: int);
+    recv: fn(channel: chan of array of byte, mode: int): ref RecordMessage;
 
     # EN: Discard an unread carrier ticket if the application removes its bytes.
     # RU: Сбросить непрочитанный жетон, если приложение удаляет его байты.

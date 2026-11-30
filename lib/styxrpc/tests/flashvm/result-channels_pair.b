@@ -159,11 +159,16 @@ carriers()
     frame := <-forwarded;
     forwarded = nil;
     retired_carrier(service, 1);
-    value := named->project(named->unpack(frame));
-    if (value.asstring() != "forwarded" || tickets() != 0) {
-        raise "retirement discarded an already forwarded ticket";
+    RecordMessage, Table: import named;
+    pick value := named->unpack(frame) {
+    Reference =>
+        if (value.target.asstring() != "forwarded" || tickets() != 0) {
+            raise "retirement discarded an already forwarded ticket";
+        }
+        value.target.close();
+    * =>
+        raise "retirement lost the already forwarded reference";
     }
-    value.close();
 }
 
 

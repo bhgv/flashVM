@@ -2,7 +2,7 @@
 """Fragmented/coalesced transport oracle: bounded buffering and verified-view lifetimes."""
 import ctypes as C
 import sys
-from srecord_oracle import Record, frame, integer
+from srecord_oracle import Record, frame, prefix
 
 
 class Stream(C.Structure):
@@ -98,9 +98,9 @@ def main():
     ):
         raise AssertionError("condition check failed: flashVM/tests/protocol/sstream_oracle.py:74")
     for bad, status in [
-        (b"\xc0", 2),
-        (integer(0) + integer(0), 2),
-        (integer(0) + integer(20000), 3),
+        (bytes([one[0] ^ 8]) + one[1:], 4),
+        (prefix(0), 2),
+        (prefix(20000), 3),
         (one[:-1] + bytes([one[-1] ^ 1]), 4),
     ]:
         if not (reset(C.byref(stream)) == 0):
@@ -127,11 +127,11 @@ def main():
                 "condition check failed: flashVM/tests/protocol/sstream_oracle.py:88"
             )
     small = C.create_string_buffer(b"\xa5" * 10)
-    if not (init(C.byref(stream), small, 3, 16000) == 0):
+    if not (init(C.byref(stream), small, 4, 16000) == 0):
         raise AssertionError("condition check failed: flashVM/tests/protocol/sstream_oracle.py:90")
-    if not (push(C.byref(stream), frame(3, b"x" * 100), 103, C.byref(rec), C.byref(used)) == 3):
+    if not (push(C.byref(stream), frame(3, b"x" * 100), 104, C.byref(rec), C.byref(used)) == 3):
         raise AssertionError("condition check failed: flashVM/tests/protocol/sstream_oracle.py:91")
-    if not (used.value <= 3 and small.raw[3:10] == b"\xa5" * 7):
+    if not (used.value <= 4 and small.raw[4:10] == b"\xa5" * 6):
         raise AssertionError("condition check failed: flashVM/tests/protocol/sstream_oracle.py:92")
     if not (init(C.byref(stream), storage, len(storage), 16000) == 0):
         raise AssertionError("condition check failed: flashVM/tests/protocol/sstream_oracle.py:93")
@@ -143,14 +143,14 @@ def main():
         and (rec.tag == 19)
     ):
         raise AssertionError("condition check failed: flashVM/tests/protocol/sstream_oracle.py:96")
-    if not (init(C.byref(stream), small, 3, 1) == 0):
+    if not (init(C.byref(stream), small, 4, 1) == 0):
         raise AssertionError("condition check failed: flashVM/tests/protocol/sstream_oracle.py:101")
     minimal = frame(0, b"")
-    if not (len(minimal) == 3):
+    if not (len(minimal) == 4):
         raise AssertionError("condition check failed: flashVM/tests/protocol/sstream_oracle.py:103")
-    if not (push(C.byref(stream), minimal, 3, C.byref(rec), C.byref(used)) == 0):
+    if not (push(C.byref(stream), minimal, 4, C.byref(rec), C.byref(used)) == 0):
         raise AssertionError("condition check failed: flashVM/tests/protocol/sstream_oracle.py:104")
-    if not (rec.tag == 0 and rec.size == 0 and (used.value == 3)):
+    if not (rec.tag == 0 and rec.size == 0 and (used.value == 4)):
         raise AssertionError("condition check failed: flashVM/tests/protocol/sstream_oracle.py:105")
     print(
         "PASS arbitrary fragments, coalesced frames, sticky errors, header quotas, stable views and explicit reset"

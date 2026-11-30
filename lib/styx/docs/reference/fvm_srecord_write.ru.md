@@ -34,12 +34,10 @@ fvm_srecord_write: канонические целые, framing S-записей
 
 ### Сохранённый контракт implementation/header
 
-Record = unsigned checksum, unsigned length, unsigned tag, payload. Length counts
-tag+payload. CRC covers exact length/tag/payload bytes; profile 1 retains
-6+7*(length-varint-size-1) bits, capped at 32. Integers are canonical, so checksum may use
-fewer bytes if its value is small. Write validates all sizes before output. Payload/output
-must not overlap; no VM/GC/SDL. Outputs and used remain unchanged on failure. Tag <= U32,
-body <= BODY_MAX.
+На проводе идут CRC5 с шириной длины, длина `L`, CRC записи,
+тег и тело. `L` включает CRC записи, тег и тело. CRC записи покрывает
+кодированный тег и тело. Предел C API в 16 МиБ считает тег и тело.
+Буферы должны быть раздельны. При ошибке буфер и `used` сохраняются.
 
 ## Возвращаемое значение
 
@@ -65,7 +63,7 @@ fvm_srecord_write(tag, frame, frame_size, packet + 4 + first, capacity - 4 - fir
 
 ## См. также
 
-- [Implementation: protocol/srecord.c:362](../../protocol/srecord.c#L362)
+- [Implementation: protocol/sunified.c:186](../../protocol/sunified.c#L186)
 - [Public declaration](../../include/flashvm/srecord.h)
 - [API index](../index.ru.md)
 - [Protocol and lifetime](../protocol.ru.md)

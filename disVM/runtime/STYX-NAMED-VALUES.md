@@ -51,6 +51,22 @@ the complete frame or `ByteRecords` to inspect the body.
 
 [Runnable byte and FIFO example](../../lib/styxrpc/tests/flashvm/NAMED_BUFFER.md)
 
+## Native byte channels
+
+Load Styxnamed and import `RecordMessage` from that instance.
+A `chan of array of byte` accepts the same `send(value [, mode])` and
+`recv([mode])` as a named port. The compiler picks the value variant
+and preserves the native channel identity. `recv()` returns a typed
+pick. `RawRecords` and `ByteRecords` expose the record and body.
+The operators `<-=` and `<-` operate on the native byte array.
+
+```limbo
+RecordMessage: import named;
+channel := chan[1] of array of byte;
+channel.send(big 9007199254740993);
+value := channel.recv();
+```
+
 ## Graph contents
 
 `Value.Graph` carries a checked FVMG envelope. Forward it unchanged to
@@ -102,6 +118,6 @@ retained lease after its last use.
 
 For a mutable graph before publication, create a local [Styxnamed.newtable](styx-named-api/newtable.md). A structured view follows aliases and cycles to the same live slot.
 
-[packrecord](styx-named-api/packrecord.md) · [unpackrecord](styx-named-api/unpackrecord.md) · [dropcarrier](styx-named-api/dropcarrier.md)
+[pack](styx-named-api/pack.md) · [unpack](styx-named-api/unpack.md) · [dropcarrier](styx-named-api/dropcarrier.md)
 
 The module-level [typeof](styx-named-api/typeof.md) reports a selected Table slot type.

@@ -1,31 +1,13 @@
 # Copyright (c) 2026 bhgv
-# EN: Independent unsigned-varint/zlib oracle for the complete named negotiation and renewal format.
-# RU: Независимый varint/zlib-эталон полного формата именованного согласования и сброса.
+# EN: Independent tag/integer/CRC oracle for the complete named negotiation and renewal format.
+# RU: Независимый эталон тега, числа и CRC полного формата именованного согласования и сброса.
 import random
 import subprocess
 import sys
-import zlib
+from pathlib import Path
 
-
-# EN/RU: Original positive S-integer, six first magnitude bits and seven thereafter, final marker only.
-# Исходное положительное S-число: первые шесть бит величины, затем семь, признак конца лишь в последнем.
-def integer(value):
-    groups = []
-    while value > 63:
-        groups.insert(0, value & 127)
-        value >>= 7
-    groups.insert(0, value)
-    groups[-1] |= 128
-    return bytes(groups)
-
-
-# EN/RU: Independently calculate ordinary S-record framing and its length-dependent CRC truncation.
-# Независимо вычислить обрамление S-записи и зависящее от длины усечение CRC.
-def frame(tag, payload):
-    body = integer(tag) + payload
-    length = integer(len(body))
-    mask = (1 << min(32, 6 + 7 * (len(length) - 1))) - 1
-    return integer(zlib.crc32(length + body) & mask) + length + body
+sys.path.insert(0, str(Path(__file__).resolve().parents[6] / "flashVM/scripts"))
+from unibus_srecord import frame, integer
 
 
 # EN/RU: Send deterministic legal fields to one native process, compare every output byte and record count.
@@ -49,7 +31,7 @@ def main():
                          f"{window >> 32:x} {window & 0xffffffff:x} {tag:x} {boundary >> 32:x} {boundary & 0xffffffff:x}\n")
     actual = subprocess.run([sys.argv[1]], input="".join(lines), capture_output=True, text=True, check=True)
     if actual.stdout.splitlines() != expected:
-        raise RuntimeError("named service differs from independent unsigned-varint/zlib oracle")
+        raise RuntimeError("named service differs from independent tag/integer/CRC oracle")
     print(f"PASS {len(expected)} independent named-service wire vectors")
 
 

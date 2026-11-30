@@ -1,20 +1,23 @@
-# vfs.packVal
+# vfs.pack
 
-[Русский](STYX_RPC_PACK_VAL.ru.md) · [Implementation](../src/styxrpc/module_ref_carrier.cpp#L115)
-
-```actionscript
-vfs.packVal(val [, "legacy"])
-```
-
-Samples one supported scalar, Object, Array or hybrid Table. Returns a dense Array of bytes containing one complete copied Styx value or graph. Aliases and cycles in the resulting graph are preserved. Ordinary inputs with live members can read the current source during sampling. An explicit root ref, an unsupported shape or a frame over 8192 bytes raises an error. Use the result as an `array of byte` argument. The byte Array belongs to the calling context.
-
-The default uses unified S-record framing. Pass `"legacy"` to use the original Styxnamed format.
-
-Call on the owner of the playback or mounted task that provides this vfs object.
+[Русский](STYX_RPC_PACK_VAL.ru.md) · [Implementation](../src/styxrpc/module_ref_carrier.cpp)
 
 ```actionscript
-var bytes = vfs.packVal(table);
-var result = proxy.transform(bytes);
+vfs.pack(value [, flags])
 ```
 
-[vfs.newTable](STYX_RPC_NEW_TABLE.md) · [vfs.unpackVal](STYX_RPC_UNPACK_VAL.md) · [Paired tutorial](../../lib/styxrpc/tests/flashvm/AGGREGATE.md)
+Pass a value, a complete `SRecord`, or `SRecordData`. The default and
+`channel.SRECORD` return a complete `SRecord`. `channel.SRECORD_DATA`
+returns a body with metadata. A complete record keeps its wire bytes.
+A standalone body receives the bytes tag. `channel.COPY` reads live
+members of an ordinary graph into its snapshot. A view packed by reference
+holds a lease for any named cells. The frame limit is 8192 bytes. Invalid flags or unavailable references raise an error.
+
+```actionscript
+var record = vfs.pack("OK");
+var body = vfs.pack("OK", channel.SRECORD_DATA);
+port.send(record);
+port.send(body);
+```
+
+Use `record.bytes()` when a by-value RPC parameter explicitly contains a complete frame as a byte array. [vfs.unpack](STYX_RPC_UNPACK_VAL.md)

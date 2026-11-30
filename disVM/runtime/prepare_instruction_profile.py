@@ -10,6 +10,14 @@
 def adapt(code, replace):
     code = replace(
         code,
+        "\t\tif(!dvm_native_context_poll()) abort();\n\t\tif(!dvm_debug_enabled",
+        "\t\tif(!dvm_native_context_poll()) abort();\n"
+        "\t\tDVM_PROFILE_FRAME(p, fetched.module, DVM_R.FP, fetched.pc);\n"
+        "\t\tif(!dvm_debug_enabled",
+        1,
+    )
+    code = replace(
+        code,
         "\t\t/* Successful translated steps own their register/PC publication. */",
         "\t\tenum DVM_InstructionEngine instruction_engine = DVM_INSTRUCTION_INTERPRETER;\n"
         "\t\t/* Successful translated steps own their register/PC publication. */",
@@ -43,4 +51,4 @@ def adapt(code, replace):
         "\t\t/* Commit changes to the root geometry before the next safepoint. */",
         1,
     )
-    return '#include "diagnostics/instruction_profile.h"\n' + code
+    return '#include "diagnostics/instruction_profile.h"\n#include "diagnostics/function_profile.h"\n' + code

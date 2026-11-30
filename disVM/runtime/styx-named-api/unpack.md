@@ -1,19 +1,19 @@
 # Styxnamed.unpack
 
-[Русский](unpack.ru.md) · [Guide](../STYX-NAMED-VALUES.md) · [Declaration](../../module/styxnamed.m) · [Implementation](../../limbo/styxnamed_carrier.b)
-
-Include `sys.m` and `styxnamed.m`. Load and initialize Styxnamed.
+[Русский](unpack.ru.md) · [Limbo](../../module/styxnamed.m) · [Implementation](../../limbo/styxnamed_carrier.b)
 
 ```limbo
-unpack(frame: array of byte): ref Message
+unpack: fn(message: ref RecordMessage): ref RecordMessage;
 ```
 
-Decode one complete S-record into a Message and redeem any ticket. The receiver opens independent leases. Attaching a reference may perform I/O and fail for a closed or foreign scope. Close the returned references after use. Invalid data and replayed tickets raise an exception.
-
-Use [`unpackrecord`](unpackrecord.md) to receive a byte body or an unknown schema as a complete record.
+Pass an `SRecord` or a tagged `SRecordData`. A complete frame may
+also arrive as an `array of byte`. The compiler supplies the
+corresponding `RecordMessage` variant. The function validates the
+record, claims any carrier ticket and returns the same typed
+projection as unflagged `recv`. A malformed frame raises an exception.
 
 ```limbo
-message := named->unpack(<-input); # Decode bytes from a typed channel.
+value := named->unpack(channel.recv(Styxnamed->RawRecords));
 ```
 
-[Paired example](../../../lib/styxrpc/tests/flashvm/AGGREGATE.md)
+[Styxnamed.pack](pack.md)

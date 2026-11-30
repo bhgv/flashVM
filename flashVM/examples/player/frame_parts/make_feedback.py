@@ -2,28 +2,15 @@
 """Write a controlled demonstration trace, never measurements of the current network."""
 import argparse
 from pathlib import Path
-import zlib
+import sys
 
-
-def integer(value):
-    """Encode a nonnegative S integer, most significant group first, final bit set."""
-    groups = []
-    while value > 63:
-        groups.insert(0, value & 127)
-        value >>= 7
-    groups.insert(0, value)
-    groups[-1] |= 128
-    return bytes(groups)
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
+from unibus_srecord import frame, integer
 
 
 def report(values):
-    """Wrap the tiny tag-zero feedback body in the current provisional CRC profile."""
-    body = integer(0) + b"".join(integer(value) for value in values)
-    length = integer(len(body))
-    # These controlled records have one-byte length, selecting the six-bit CRC truncation.
-    if len(length) != 1:
-        raise ValueError("demonstration report no longer fits the documented short profile")
-    return integer(zlib.crc32(length + body) & 63) + length + body
+    """Wrap the demonstration feedback fields in one UniBus tag-zero record."""
+    return frame(0, b"".join(integer(value) for value in values))
 
 
 def main():

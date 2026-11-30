@@ -58,18 +58,19 @@ static StyxRpcOutcome invoke(StyxFid *directory, StyxRpcArgumentScope *scope, co
     const void *arguments, size_t size, void *reply, size_t capacity, StyxRpcLeasedReply *result,
     StyxRpcCallStop stop, void *state)
 {
-    uint64_t started = styxrpc_call_started();
+    StyxRpcCallSample sample = styxrpc_call_started(STYXRPC_CALL_CHANNEL,
+        directory ? styxclientfidpath(directory) : target ? target->module : NULL, target ? target->name : NULL);
     if (!target || !target->pid || !target->wait_ms || target->wait_ms > STYXRPC_SCALAR_WAIT_MAX_MS ||
         (!arguments && size) || size > STYXRPC_MANAGED_LIMIT || !reply || !capacity ||
         capacity > STYXRPC_MANAGED_LIMIT || !result ||
         !styxrpc_channel_schema_valid(&target->schema))
     {
-        return styxrpc_call_finished(started, STYXRPC_CALL_CHANNEL, STYXRPC_CALL_NOT_SENT);
+        return styxrpc_call_finished(&sample, STYXRPC_CALL_NOT_SENT);
     }
     StyxRpcVfsWait wait = {stop, state, 0};
     if (styxrpc_vfs_control_poll(&wait))
     {
-        return styxrpc_call_finished(started, STYXRPC_CALL_CHANNEL, STYXRPC_CALL_CANCELLED);
+        return styxrpc_call_finished(&sample, STYXRPC_CALL_CANCELLED);
     }
     unsigned char pid[STYXRPC_FRAME_SIZE];
     unsigned char *request = malloc(STYXRPC_MANAGED_LIMIT);
@@ -127,7 +128,7 @@ static StyxRpcOutcome invoke(StyxFid *directory, StyxRpcArgumentScope *scope, co
         free(lease);
     }
     free(request);
-    return styxrpc_call_finished(started, STYXRPC_CALL_CHANNEL, outcome);
+    return styxrpc_call_finished(&sample, outcome);
 }
 
 

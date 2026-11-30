@@ -212,9 +212,9 @@ open(path: string): ref RecordPort
 
 # EN: Dispatch by the explicit Limbo union and send one complete S-record.
 # RU: Выбрать путь по варианту сообщения Limbo и отправить одну полную S-запись.
-RecordPort.send(port: self ref RecordPort, message: ref RecordMessage)
+RecordPort.send(port: self ref RecordPort, message: ref RecordMessage, mode: int)
 {
-    submit(port.fd, Write, recordframe(message));
+    submit(port.fd, Write, sendframe(message, mode));
     if (response(port.fd, Maxframe)) {
         raise "nonempty named channel write reply";
     }
@@ -233,6 +233,15 @@ RecordPort.recv(port: self ref RecordPort, mode: int): ref RecordMessage
     }
     submit(port.fd, Read, nil);
     record := srecord(readframe(port.fd, Maxframe));
+    holdview(record, mode);
+    return projectrecord(record, mode, 1);
+}
+
+
+# EN: Pin references in views that may be reused after the caller drops their sender.
+# RU: Удержать ссылки в представлениях, которые переживут исходного отправителя.
+holdview(record: ref SRecord, mode: int)
+{
     if ((mode != MixedRecords || record.tagId == big RecordSequence) &&
         (record.tagId == big Cellref ||
          (record.tagId >= big RecordSequence && record.tagId <= big RecordStructure)) &&
@@ -241,7 +250,32 @@ RecordPort.recv(port: self ref RecordPort, mode: int): ref RecordMessage
         submit(lease, Holdrecord, record.wire);
         record.lease = lease;
     }
-    return projectrecord(record, mode, 1);
+}
+
+
+# EN: Interpret explicit byte views before framing; implicit mode follows the value's type.
+# RU: Учесть выбранный режим байтов, а без флага выбрать упаковку по типу значения.
+sendframe(message: ref RecordMessage, mode: int): array of byte
+{
+    if (mode == DefaultRecords || mode == MixedRecords) {
+        return recordframe(message);
+    }
+    if (message != nil) {
+        pick value := message {
+        Framed =>
+            if (mode == RawRecords) {
+                return recordframe(message);
+            }
+        Bytes =>
+            if (mode == ByteRecords) {
+                return recordframe(message);
+            }
+            if (mode == RawRecords && value.data != nil && value.data.origin == nil) {
+                return srecord(value.data.body).wire;
+            }
+        }
+    }
+    raise "invalid S-record send mode for value";
 }
 
 
