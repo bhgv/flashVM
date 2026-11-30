@@ -102,7 +102,8 @@ static int advance(FVM_StyxRpcPlayback *playback, double *deadline, unsigned lon
 
 
 /* EN/RU: See player_loop.h. / См. player_loop.h. */
-int fvm_styxrpc_player_loop(StyxRpcServer *server, FVM_StyxRpcPlayback *playback, FVM_PairedView *view)
+int fvm_styxrpc_player_loop(StyxRpcServer *server, FVM_StyxRpcPlayback *playback, FVM_PairedView *view,
+    const volatile sig_atomic_t *stopping)
 {
     unsigned long previous = 0;
     double deadline = 0;
@@ -110,6 +111,10 @@ int fvm_styxrpc_player_loop(StyxRpcServer *server, FVM_StyxRpcPlayback *playback
     {
         int wait_ms = -1;
         int presentation;
+        if (stopping && *stopping)
+        {
+            return 0;
+        }
         if (!advance(playback, &deadline, &previous, &wait_ms))
         {
             return 1;
@@ -122,6 +127,10 @@ int fvm_styxrpc_player_loop(StyxRpcServer *server, FVM_StyxRpcPlayback *playback
                 fputs("flashvm_styx_player: owner dispatch failed\n", stderr);
             }
             return presentation < 0;
+        }
+        if (stopping && (wait_ms < 0 || wait_ms > 250))
+        {
+            wait_ms = 250;
         }
         if (!styxrpc_server_step_for(server, wait_ms))
         {

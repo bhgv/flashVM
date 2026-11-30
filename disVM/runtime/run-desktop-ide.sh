@@ -1,7 +1,7 @@
 #!/bin/sh
 # Copyright (c) 2026 bhgv
-# EN: Run the installed Limbo/AS desktop over one private StyxRPC socketpair.
-# RU: Запуск установленной IDE на Limbo/AS по одной локальной паре StyxRPC.
+# EN: Run the installed Limbo/AS desktop over the local FlashVM StyxRPC daemon.
+# RU: Запуск установленной IDE на Limbo/AS через локальный демон FlashVM StyxRPC.
 set -eu
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 mode=--jit
@@ -9,21 +9,30 @@ document=
 document_mode=--document
 capture=
 window=--window
+socket=
+external=0
 while [ "$#" -gt 0 ]; do
     case "$1" in
         --jit|--no-jit) mode=$1; shift ;;
         --document|--new) document_mode=$1; document=${2:?missing document path}; shift 2 ;;
+        --socket) socket=${2:?missing socket path}; external=1; shift 2 ;;
         --capture) capture=${2:?missing capture path}; shift 2 ;;
         --headless) window=; shift ;;
         --help)
-            printf '%s\n' 'Usage: run-desktop-ide.sh [--document PATH | --new PATH] [--jit|--no-jit] [--headless] [--capture PPM]'
+            printf '%s\n' 'Usage: run-desktop-ide.sh [--document PATH | --new PATH] [--jit|--no-jit] [--headless] [--capture PPM] [--socket PATH]'
             exit 0 ;;
         *) printf 'Unknown paired desktop option: %s\n' "$1" >&2; exit 2 ;;
     esac
 done
+if [ "$external" = 1 ]; then
+    case "$socket" in /*) ;; *) socket=$PWD/$socket ;; esac
+    if [ -n "$capture" ] || [ -z "$window" ]; then
+        printf '%s\n' 'Set --capture or window mode on the already running FlashVM daemon.' >&2
+        exit 2
+    fi
+fi
 if [ -n "$capture" ]; then
     case "$capture" in /*) ;; *) capture=$PWD/$capture ;; esac
-    set -- --capture "$capture"
 fi
 if [ -n "$document" ]; then
     case "$document" in
@@ -34,5 +43,71 @@ if [ -n "$document" ]; then
     document=/$(basename -- "$document")
     cd -- "$workspace"
 fi
-exec "$SCRIPT_DIR/disvm" --styx-local-pair "$SCRIPT_DIR/flashvm_styx_player" "$mode" ${window:+"$window"} "$@" -- \
-    --at /rpc --assets "$SCRIPT_DIR" "$document_mode" "$document" -- --native-spawn "$mode" "$SCRIPT_DIR/desktop-paired.dis"
+# EN: Replace this process with the selected Dis program and VFS mount.
+# RU: Заменить процесс программой Dis с выбранным монтированием.
+run_dis()
+{
+    exec "$SCRIPT_DIR/disvm" --styx-mount-unix "$socket" \
+        --at /rpc --assets "$SCRIPT_DIR" "$document_mode" "$document" -- --native-spawn "$mode" "$SCRIPT_DIR/desktop-paired.dis"
+}
+if [ "$external" = 1 ]; then
+    run_dis
+fi
+
+session=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/flashvm.XXXXXXXX")
+socket=$session/styx
+if [ -n "$capture" ]; then
+    set -- --capture "$session/final.ppm"
+fi
+daemon=
+client=
+clean()
+{
+    if [ -n "$client" ]; then
+        kill "$client" 2>/dev/null || :
+        wait "$client" 2>/dev/null || :
+    fi
+    if [ -n "$daemon" ]; then
+        kill "$daemon" 2>/dev/null || :
+        wait "$daemon" 2>/dev/null || :
+    fi
+    if [ -f "$session/player.log" ]; then
+        cat "$session/player.log"
+    fi
+    rm -f -- "$session/player.log" "$session/final.ppm" "$socket"
+    rmdir "$session"
+}
+trap clean 0
+trap 'exit 130' INT
+trap 'exit 143' TERM HUP
+"$SCRIPT_DIR/flashvm_styx_player" --daemon "$socket" "$mode" ${window:+"$window"} "$@" >"$session/player.log" &
+daemon=$!
+attempt=0
+while ! grep -Fqx "styx listening $socket" "$session/player.log"; do
+    if ! kill -0 "$daemon" 2>/dev/null || [ "$attempt" -eq 200 ]; then
+        printf '%s\n' 'FlashVM did not announce its local Styx socket.' >&2
+        exit 1
+    fi
+    attempt=$((attempt + 1))
+    sleep 0.025
+done
+run_dis &
+client=$!
+status=0
+wait "$client" || status=$?
+client=
+# The player completes capture and tears down the session on disconnect.
+if [ -n "$capture" ] && [ "$status" -eq 0 ]; then
+    attempt=0
+    while [ ! -f "$session/final.ppm" ] && kill -0 "$daemon" 2>/dev/null && [ "$attempt" -lt 200 ]; do
+        attempt=$((attempt + 1))
+        sleep 0.025
+    done
+    if [ ! -f "$session/final.ppm" ]; then
+        printf '%s\n' 'FlashVM did not write the final capture.' >&2
+        status=1
+    else
+        mv -f -- "$session/final.ppm" "$capture" || status=$?
+    fi
+fi
+exit "$status"

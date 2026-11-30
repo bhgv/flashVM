@@ -397,7 +397,7 @@ Our Coco/R/FIR compiler now emits [native table Dis images](../../fir/v1/doc/TAB
 
 On Linux64 with SDL2 the graphical package ships `desktop-paired.dis`,
 `desktop-view.swf` and `run-desktop-ide.sh` for menu 8. The launcher connects
-the ordinary DisVM and FlashVM player over a private StyxRPC stream.
+DisVM to the FlashVM daemon over a private Unix StyxRPC socket.
 The workspace package builds and installs `disvm` and `flashvm_styx_player`
 as its runtime executables. The older embedded editor can be built separately
 with `DVM_RUNTIME_EDITOR=ON` in the runtime CMake project.

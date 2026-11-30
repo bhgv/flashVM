@@ -1,5 +1,19 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1876 — Independently started FlashVM daemon
+
+The desktop launcher starts FlashVM and waits for its private Unix StyxRPC
+socket. DisVM connects through the ordinary mount, uploads the startup SWF
+and starts the application. A separately managed FlashVM daemon can accept
+another DisVM connection after the first session closes.
+
+Лаунчер сначала запускает FlashVM и ждёт её закрытый сокет Unix StyxRPC.
+DisVM монтирует сокет, загружает стартовый SWF и запускает приложение.
+Отдельно запущенный демон FlashVM принимает следующую сессию DisVM после
+закрытия первой.
+
+[Paired desktop](../../ide/DESKTOP-PAIRED.md) · [Парная IDE](../../ide/DESKTOP-PAIRED.ru.md)
+
 ## v0.1875 — Paired IDE package on the standard runtimes
 
 The workspace IDE package builds the standard DisVM and the SDL2 StyxRPC

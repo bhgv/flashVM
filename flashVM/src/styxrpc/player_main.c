@@ -2,6 +2,7 @@
  * EN: Run the paired headless playback owner on a delegated bidirectional Styx connection.
  * RU: Запуск парного плеера без окна на выданном двустороннем соединении Styx.
  */
+#define _POSIX_C_SOURCE 200809L /* POSIX signal, socket and file status operations. */
 #include "player_loop.h"
 #include "player_view.h"
 #include "player_terminal.h"
@@ -16,12 +17,18 @@
 #include "drivers/posix/fd.h"
 #include "drivers/posix/tcp.h"
 #include "mux/bidir.h"
+#include <errno.h>
+#include <fcntl.h>
 #include <inttypes.h>
+#include <poll.h>
+#include <signal.h>
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
+#include <sys/un.h>
 #include <unistd.h>
 
 #define PLAYER_MIN_FD 3         /* Standard streams remain available for diagnostics. */
@@ -174,7 +181,7 @@ static int open_tcp(const char *host, const char *port, int listen_once)
  * RU: Принять fd, подключить встречный клиентский канал и обслуживать плеер
  * на serve_lane. Подготовить необязательный стартовый SWF у того же владельца. */
 static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned serve_lane,
-    int flash_peer, const char *movie)
+    int flash_peer, const char *movie, const volatile sig_atomic_t *stopping)
 {
     FVM_Config config;
     StyxRpcMessageType exchange_type;
@@ -257,8 +264,8 @@ static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned se
         }
         else
         {
-            status = fvm_styxrpc_player_loop(server, playback, host.view);
-            if (!status && !fvm_paired_view_capture(view, playback))
+            status = fvm_styxrpc_player_loop(server, playback, host.view, stopping);
+            if (!status && (!stopping || !*stopping) && !fvm_paired_view_capture(view, playback))
             {
                 fputs("flashvm_styx_player: could not capture the final movie frame\n", stderr);
                 status = 1;
@@ -284,8 +291,32 @@ static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned se
 }
 
 
-/* EN: Validate launch options, then run one authorized connection to retirement.
- * RU: Проверить параметры запуска и обслужить одно выданное соединение до закрытия. */
+/* EN: Start opt-in process diagnostics before the first guest session.
+ * RU: Включить запрошенную диагностику процесса до первой гостевой сессии. */
+static int start_profiles(void)
+{
+    const char *rpc = getenv(STYXRPC_DIAGNOSTICS_ENV);
+    const char *instructions = getenv(FVM_INSTRUCTION_PROFILE_ENV);
+    const char *functions = getenv(FVM_FUNCTION_PROFILE_ENV);
+    if (rpc && !strcmp(rpc, "1"))
+    {
+        styxrpc_call_diagnostics_enable("flashvm");
+    }
+    if ((instructions && !strcmp(instructions, "1") && !fvm_instruction_profile_start()) ||
+        (functions && !strcmp(functions, "1") && !fvm_function_profile_start()))
+    {
+        fputs("flashvm_styx_player: cannot initialize profiling\n", stderr);
+        return 0;
+    }
+    return 1;
+}
+
+
+#include "player_daemon.inc"
+
+
+/* EN: Validate launch options, then serve a delegated stream or a local listener.
+ * RU: Проверить параметры и обслужить переданный поток или локальный сокет. */
 int main(int argc, char **argv)
 {
     FVM_ExecutionMode mode = FVM_EXECUTION_INTERPRETER;
@@ -295,18 +326,19 @@ int main(int argc, char **argv)
     unsigned serve_lane = PLAYER_SERVE_FORWARD;
     int flash_peer = 0;
     int windowed = 0, mode_seen = 0;
-    int fd, i, result, dial, listen_once;
+    int fd, i, result, dial, listen_once, daemon_mode;
     if (argc == 2 && !strcmp(argv[1], "--help"))
     {
-        puts("usage: flashvm_styx_player (--fd FD | --listen HOST PORT | --connect HOST PORT)\n"
+        puts("usage: flashvm_styx_player (--fd FD | --listen HOST PORT | --connect HOST PORT | --daemon SOCKET)\n"
              "       [--peer forward|reverse [--movie FILE]] [--jit | --no-jit] [--window] [--capture PATH]");
         return 0;
     }
     dial = argc >= 4 && !strcmp(argv[1], "--connect");
     listen_once = argc >= 4 && !strcmp(argv[1], "--listen");
-    if (!dial && !listen_once && (argc < 3 || strcmp(argv[1], "--fd")))
+    daemon_mode = argc >= 3 && !strcmp(argv[1], "--daemon");
+    if (!dial && !listen_once && !daemon_mode && (argc < 3 || strcmp(argv[1], "--fd")))
     {
-        fputs("flashvm_styx_player: expected --fd FD, --listen HOST PORT or --connect HOST PORT\n", stderr);
+        fputs("flashvm_styx_player: expected --fd FD, --listen HOST PORT, --connect HOST PORT or --daemon SOCKET\n", stderr);
         return 2;
     }
     for (i = dial || listen_once ? 4 : 3; i < argc; ++i)
@@ -353,6 +385,22 @@ int main(int argc, char **argv)
         fputs("flashvm_styx_player: --movie requires --peer\n", stderr);
         return 2;
     }
+    if (daemon_mode)
+    {
+        if (flash_peer)
+        {
+            fputs("flashvm_styx_player: --daemon serves DisVM clients\n", stderr);
+            return 2;
+        }
+        if (!start_profiles())
+        {
+            return 1;
+        }
+        result = run_daemon(argv[2], mode, windowed, capture);
+        fvm_instruction_profile_report();
+        fvm_function_profile_report();
+        return result;
+    }
     fd = -1;
     if (!dial && !listen_once)
     {
@@ -380,28 +428,16 @@ int main(int argc, char **argv)
         fputs("flashvm_styx_player: cannot open TCP Styx endpoint\n", stderr);
         result = 2;
     }
+    else if (!start_profiles())
+    {
+        close(fd);
+        result = 1;
+    }
     else
     {
-        const char *rpc = getenv(STYXRPC_DIAGNOSTICS_ENV);
-        const char *instructions = getenv(FVM_INSTRUCTION_PROFILE_ENV);
-        const char *functions = getenv(FVM_FUNCTION_PROFILE_ENV);
-        if (rpc && !strcmp(rpc, "1"))
-        {
-            styxrpc_call_diagnostics_enable("flashvm");
-        }
-        if ((instructions && !strcmp(instructions, "1") && !fvm_instruction_profile_start()) ||
-            (functions && !strcmp(functions, "1") && !fvm_function_profile_start()))
-        {
-            fputs("flashvm_styx_player: cannot initialize profiling\n", stderr);
-            close(fd);
-            result = 1;
-        }
-        else
-        {
-            result = run(fd, mode, view, serve_lane, flash_peer, movie);
-            fvm_instruction_profile_report();
-            fvm_function_profile_report();
-        }
+        result = run(fd, mode, view, serve_lane, flash_peer, movie, NULL);
+        fvm_instruction_profile_report();
+        fvm_function_profile_report();
     }
     fvm_paired_view_destroy(view);
     return result;

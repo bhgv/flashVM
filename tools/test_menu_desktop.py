@@ -5,6 +5,7 @@ import contextlib
 import importlib.util
 import io
 import os
+import selectors
 from pathlib import Path
 import shutil
 import subprocess
@@ -53,6 +54,43 @@ def check_launch(menu, prefix, workspace, fixture, interactive, mode):
         raise RuntimeError("installed menu produced no actual FlashVM raster")
 
 
+# EN: Run two Dis programs against one separately launched FlashVM daemon.
+# RU: Запустить две программы Dis через один отдельно запущенный демон FlashVM.
+def check_resident_daemon(package, workspace, fixture, endpoint_dir):
+    endpoint = endpoint_dir / "styx"
+    capture = workspace / "daemon.ppm"
+    environment = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy",
+                       LD_PRELOAD=str(fixture), FVM_PAIRED_TEST_DOCUMENT="1")
+    with subprocess.Popen([package / "flashvm_styx_player", "--daemon", endpoint, "--jit", "--window",
+                           "--capture", capture], cwd=workspace, env=environment,
+                          stdout=subprocess.PIPE, text=True) as daemon:
+        try:
+            with selectors.DefaultSelector() as wait:
+                wait.register(daemon.stdout, selectors.EVENT_READ)
+                if not wait.select(8) or daemon.stdout.readline().strip() != f"styx listening {endpoint}":
+                    raise RuntimeError("FlashVM did not announce the resident socket")
+            for index in (1, 2):
+                source = workspace / f"resident {index} Я.b"
+                source.write_text(f"seed{index}", encoding="utf-8")
+                result = subprocess.run(["sh", package / "run-desktop-ide.sh", "--socket", endpoint,
+                                         "--document", source], cwd=workspace, env=environment,
+                                        capture_output=True, text=True, timeout=50)
+                if result.returncode or "PASS Dis application completed" not in result.stderr:
+                    raise RuntimeError(result.stdout + result.stderr)
+                if source.read_text(encoding="utf-8") != f"menu-seed{index}" or daemon.poll() is not None:
+                    raise RuntimeError("resident daemon lost its next session or failed to save")
+        finally:
+            if daemon.poll() is None:
+                daemon.terminate()
+            try:
+                daemon.wait(timeout=8)
+            except subprocess.TimeoutExpired:
+                daemon.kill()
+                daemon.wait()
+    if daemon.returncode != 0 or endpoint.exists():
+        raise RuntimeError("resident daemon did not clean up its socket")
+
+
 # EN: Relocate products; exercise both menu routes and both VM modes.
 # RU: Перенести продукты, проверить оба маршрута меню и оба режима VM.
 def main():
@@ -72,6 +110,9 @@ def main():
         for interactive in (False, True):
             for mode in ("--jit", "--no-jit"):
                 check_launch(menu, prefix, workspace, fixture, interactive, mode)
+        # Keep the Unix socket pathname well below sockaddr_un's fixed capacity.
+        with tempfile.TemporaryDirectory(prefix="flashvm-test-", dir=os.environ.get("XDG_RUNTIME_DIR", "/tmp")) as endpoint_dir:
+            check_resident_daemon(relocated, workspace, fixture, Path(endpoint_dir))
     print("PASS menu 8: paired DisVM and FlashVM, relocated package, literal edit/save, interpreter/JIT")
 
 

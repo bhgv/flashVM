@@ -23,6 +23,7 @@
 #include "styxrpc/nodes.h"
 #include "styxrpc/named_peer.h"
 #include <errno.h>
+#include <fcntl.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -31,6 +32,7 @@
 #include "vfs/program_view.h"
 #include <string.h>
 #include <sys/socket.h>
+#include <sys/un.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -251,11 +253,42 @@ DVM_Provider *dvm_terminal_mount_peer(StyxCallerServer *reverse, StyxClient *cli
 #include "live_namespace.inc"
 
 
+/* EN: Dial the explicitly selected local stream. Return an owned descriptor.
+ * RU: Подключиться к выбранному локальному потоку. Вернуть свой дескриптор. */
+static int dial_unix(const char *path)
+{
+    struct sockaddr_un address;
+    int fd;
+    if (path[0] != '/' || strlen(path) >= sizeof(address.sun_path))
+    {
+        errno = EINVAL;
+        return -1;
+    }
+    memset(&address, 0, sizeof(address));
+    address.sun_family = AF_UNIX;
+    memcpy(address.sun_path, path, strlen(path) + 1);
+    fd = socket(AF_UNIX, SOCK_STREAM, 0);
+    if (fd < 0)
+    {
+        return -1;
+    }
+    if (fcntl(fd, F_SETFD, FD_CLOEXEC) || connect(fd, (struct sockaddr *)&address, sizeof(address)))
+    {
+        int saved = errno;
+        close(fd);
+        errno = saved;
+        return -1;
+    }
+    return fd;
+}
+
+
 /* EN: Adopt the configured stream and mount with forward lane 0 and reverse lane 1.
  * RU: Принять настроенный поток и монтировать с прямым каналом 0 и встречным 1. */
 int dvm_styx_mount_cli(int argc, char **argv)
 {
     int tcp = !strcmp(argv[1], "--styx-mount-tcp");
+    int local = !strcmp(argv[1], "--styx-mount-unix");
     int separator = tcp ? 4 : 3;
     const char *entry = NULL;
     const char *request = NULL;
@@ -343,12 +376,18 @@ int dvm_styx_mount_cli(int argc, char **argv)
     }
     if (argc <= separator + 1 || strcmp(argv[separator], "--"))
     {
-        fprintf(stderr, "usage: disvm (--styx-mount-fd FD | --styx-mount-tcp HOST PORT) [--raw | --launch|--launch-context ENTRY REQUEST TAG] [--at PATH] [--assets DIR] [--live-dis-load] [--document PATH | --new PATH] [--fd3 FD] [--fd N FD]... -- [VM OPTIONS] BOOTSTRAP.dis\n");
+        fprintf(stderr, "usage: disvm (--styx-mount-fd FD | --styx-mount-tcp HOST PORT | --styx-mount-unix SOCKET) [--raw | --launch|--launch-context ENTRY REQUEST TAG] [--at PATH] [--assets DIR] [--live-dis-load] [--document PATH | --new PATH] [--fd3 FD] [--fd N FD]... -- [VM OPTIONS] BOOTSTRAP.dis\n");
         return 2;
     }
-    int fd = tcp ? dvm_terminal_tcp(argv[2], argv[3], 0) : dvm_terminal_connected(argv[2]);
+    int fd = tcp ? dvm_terminal_tcp(argv[2], argv[3], 0) :
+        local ? dial_unix(argv[2]) : dvm_terminal_connected(argv[2]);
     if (fd < 0)
     {
+        if (local)
+        {
+            fprintf(stderr, "disvm: cannot connect Unix Styx endpoint %s: %s\n", argv[2], strerror(errno));
+            return 1;
+        }
         if (raw && !tcp)
         {
             fprintf(stderr, "disvm: cannot initialize raw Styx mount\n");

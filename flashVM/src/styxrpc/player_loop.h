@@ -6,9 +6,10 @@
 #define FVM_STYXRPC_PLAYER_LOOP_H
 #include "player_terminal.h"
 #include "player_view.h"
+#include <signal.h>
 
 /* EN: Run the owner until its peer or window closes. Return nonzero on failure.
  * RU: Запускать владельца до закрытия соединения или окна. Вернуть ненулевое при ошибке. */
-int fvm_styxrpc_player_loop(StyxRpcServer *, FVM_StyxRpcPlayback *, FVM_PairedView *);
+int fvm_styxrpc_player_loop(StyxRpcServer *, FVM_StyxRpcPlayback *, FVM_PairedView *, const volatile sig_atomic_t *stopping);
 
 #endif

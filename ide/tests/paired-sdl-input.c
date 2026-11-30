@@ -403,13 +403,36 @@ static void startup_document_burst(void)
 #include "paired-sdl-ink.inc"
 
 
+static Uint32 first_poll; /* First poll in the current window, plus one to reserve zero. */
+static int posted;        /* Prevent reentry while the burst is copied. */
+
+
+/* EN: Permit independent startup events in the next window of the same daemon.
+ * RU: Разрешить отдельные стартовые события следующему окну того же демона. */
+void SDLCALL SDL_DestroyWindow(SDL_Window *window)
+{
+    static void (SDLCALL *destroy_real)(SDL_Window *);
+    if (!destroy_real)
+    {
+        void *symbol = dlsym(RTLD_NEXT, "SDL_DestroyWindow");
+        memcpy(&destroy_real, &symbol, sizeof(destroy_real));
+        if (!destroy_real)
+        {
+            exit(2);
+        }
+    }
+    destroy_real(window);
+    first_poll = 0;
+    posted = 0;
+}
+
+
 /* EN: Let the actual SDL pump process everything, adding this burst once.
  * RU: Единожды добавить пачку и передать обработку штатному опросу SDL. */
 int SDLCALL SDL_PollEvent(SDL_Event *event)
 {
     static int (SDLCALL *poll_real)(SDL_Event *); /* Bound to SDL on the window owner. */
-    static Uint32 first_poll; /* First poll time, plus one to reserve zero. */
-    static int posted;        /* Prevent reentry while the burst is copied. */
+
     if (!poll_real)
     {
         void *symbol = dlsym(RTLD_NEXT, "SDL_PollEvent");

@@ -1,5 +1,11 @@
 # DisVM terminal launch CLI / Команда запуска DisVM через терминал
 
+`disvm --styx-mount-unix SOCKET --at PATH -- [VM OPTIONS] PROGRAM.dis`
+connects to the given absolute Unix socket path and provides the same
+bidirectional Styx mount as `--styx-mount-fd`. Start the service and wait
+for its ready announcement before launching DisVM. `--assets` still
+supplies the optional read-only reverse mount for program assets.
+
 The optional Linux CLI runs one authorized Dis job over a connected Styx stream.
 The caller connects and authenticates the session before delegating the socket.
 The local operator supplies the logical launch label, exact code export paths,

@@ -33,7 +33,8 @@ int main(int argc, char **argv)
     {
         return dvm_styx_serve_cli(argc, argv);
     }
-    if (argc > 1 && (!strcmp(argv[1], "--styx-mount-fd") || !strcmp(argv[1], "--styx-mount-tcp")))
+    if (argc > 1 && (!strcmp(argv[1], "--styx-mount-fd") || !strcmp(argv[1], "--styx-mount-tcp") ||
+        !strcmp(argv[1], "--styx-mount-unix")))
     {
         return dvm_styx_mount_cli(argc, argv);
     }

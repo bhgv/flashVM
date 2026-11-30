@@ -9,8 +9,9 @@ The paired IDE runs Limbo `.dis` modules in DisVM and an ActionScript `.swf`
 in FlashVM. The machines exchange data through their standard Styx RPC
 channel. On Linux64, build the graphical `disvm-editor` package and select
 menu 8 or `--launch desktop`. Its installed `run-desktop-ide.sh` runs the
-ordinary DisVM and FlashVM player processes. DisVM starts the companion and
-passes it one end of a private socket pair. Both retire when the IDE exits.
+ordinary DisVM and FlashVM player processes. The launcher starts
+the FlashVM listener first in a private directory. When it announces the
+socket, DisVM mounts the channel, uploads the startup SWF and starts the IDE.
 
 ```sh
 python3 build-menu.py --projects disvm-editor --backend cmake --launch desktop --document "example.b"
@@ -26,6 +27,34 @@ Pass `--no-jit` to select the interpreters.
 For deterministic local probes, use `--headless --capture frame.ppm`.
 The `disvm-editor` package builds and installs two separate executables,
 `disvm` and `flashvm_styx_player`.
+
+## Starting the daemon separately
+
+Start FlashVM in the installed package directory.
+
+```sh
+umask 077
+session=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/flashvm.XXXXXXXX")
+./flashvm_styx_player --daemon "$session/styx" --jit --window
+```
+
+After the `styx listening` message, run the client in a second terminal
+with the announced absolute socket path.
+
+```sh
+sh run-desktop-ide.sh --socket /absolute/path/styx --document example.b
+```
+
+The daemon serves one client at a time and waits for the next connection
+after the client exits. Each connection gets its own SWF context. Press
+Ctrl+C or send SIGTERM to close the daemon and release its socket.
+Remove the private directory after the daemon exits. The daemon launch
+sets its window, JIT and capture policy. The client launch sets DisVM's JIT mode.
+
+For another program, use `disvm --styx-mount-unix SOCKET --at /rpc
+-- --native-spawn program.dis`. The program receives the standard Styx
+mount. The IDE bootstrap `desktop-paired.dis` reads its SWF, writes it
+to `/rpc/.upload` and starts it through `/rpc/.state`.
 
 ## Graphics and input
 
