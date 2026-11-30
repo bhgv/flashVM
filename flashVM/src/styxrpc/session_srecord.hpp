@@ -61,9 +61,19 @@ FVM_Result fvm_record_decode(FVM_Context *context, const FVM_NamedRoute &route, 
 const FVM_SUnified *fvm_record_view(FVM_Context *context, const FVM_Value *value, bool *body);
 
 
-/* [GC:] EN: Snapshot an existing verified record as a script view.
- * RU: Сделать скриптовое представление проверенной записи. */
+/* [GC:] EN: Snapshot a verified record as a script view. If source is a record,
+ * the new view shares any carrier lease held by that source.
+ * RU: Сделать скриптовое представление проверенной записи. Если source является
+ * записью, новое представление разделяет удерживаемую им аренду носителя. */
 FVM_Result fvm_record_object(FVM_Context *context, const FVM_SUnified &record, bool body, FVM_Value *out,
-    bool containers = true);
+    bool containers = true, const FVM_Value *source = NULL);
+
+
+/* [GC:] EN: If value is a record view, move the claimed file out of lease and
+ * defer clunk when the last view dies. Other values or errors leave lease owned by the caller.
+ * RU: Если value является представлением записи, передать ему открытый файл из lease
+ * и отложить clunk при освобождении последнего представления. Для других значений
+ * и при ошибке владельцем lease остаётся вызывающий. */
+FVM_Result fvm_record_keep_lease(FVM_Context *context, const FVM_Value *value, StyxRpcVfsFile **lease);
 
 #endif

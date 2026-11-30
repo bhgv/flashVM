@@ -12,12 +12,11 @@ names, file contents, cell tokens or VM pointers.
 Run the existing FlashVM and DisVM launch commands with
 `STYXRPC_DIAGNOSTICS=1` in each host's environment. With this setting,
 opening the player's `.state` also captures `rpc.*` transport fields.
-When the peer session closes, the player writes a
-`NATIVESTYXRPC_SERVER` record and DisVM writes a `NATIVESTYXRPC_NAMED`
-record to their respective standard error streams. Leave the setting
-unset for ordinary launches. Each record uses whitespace-separated
-`key=value` fields and can be read by the repository's
-[runtime statistics tool](../../disVM/tools/runtime_stats.py).
+When the peer session closes, the FlashVM player and the DisVM reverse
+server each write a `NATIVESTYXRPC_SERVER` record to standard error.
+DisVM also writes `NATIVESTYXRPC_NAMED` when its named registry retires.
+Leave the setting unset for ordinary launches. Each record uses
+whitespace-separated `key=value` fields.
 
 When two FlashVMs connect in `--peer` mode, the `forward` player owns the
 named registry and emits `NATIVESTYXRPC_NAMED engine=flashvm` after both of
@@ -41,6 +40,26 @@ not require synchronized clocks. They do not time VM instructions or give
 end-to-end RPC latency. FlashVM uses its existing debugger control and
 [DisVM owner diagnostics](../../disVM/runtime/DIAGNOSTIC-MAILBOX.en.md)
 serve guest stack and location inspection independently.
+
+## Compare captures
+
+Save each host's standard error to a UTF-8 file. From the repository root,
+pass those files to the [runtime statistics tool](../../disVM/tools/runtime_stats.py).
+Include an SDK capture when the C host emits the documented records.
+
+```sh
+python3 disVM/tools/runtime_stats.py --styxrpc flashvm.log disvm.log sdk.log
+```
+
+With no paths the tool reads standard input. It writes JSON to standard
+output and keeps the source, line, report family and engine on each row,
+including repeated rows. It validates known fields and duration totals.
+Each duration gives samples, total, maximum and mean in nanoseconds as
+decimal strings. The mean is rounded down and is `null` when there are no
+samples or the count or total has saturated. An unreadable file, a capture
+without any StyxRPC records, or an invalid StyxRPC record sets
+`complete=false` and exits with status 1. Valid rows from the same input
+are still available in the output.
 
 ## Independent C host
 

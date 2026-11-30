@@ -4,6 +4,7 @@
 implement Relay;
 include "sys.m";
 include "styxnamed.m";
+include "unibus.m";
 
 Relay: module
 {
@@ -97,6 +98,28 @@ close_named(named: Styxnamed, value: ref Styxnamed->Cell)
 }
 
 
+# EN: Pack a sole live cell as a root or sequence child and retire its original lease.
+# RU: Упаковать единственную живую ячейку как корень или дочернюю запись и снять исходную аренду.
+closed_carrier(named: Styxnamed, values: Styxvalue, text: string, sequence: int): array of byte
+{
+    Message, RecordMessage: import named;
+    fresh := named->shareval(values->text(text));
+    message := ref Message.Shared(fresh);
+    wire: array of byte;
+    if (sequence) {
+        codec := load Unibus Unibus->PATH;
+        legacy := named->packlegacy(message);
+        child := codec->srecordpack(big int legacy[0], legacy[1:]);
+        frame := named->srecord(codec->srecordpack(big 13, child));
+        wire = named->packrecord(ref RecordMessage.Framed(frame));
+    } else {
+        wire = named->pack(message);
+    }
+    close_named(named, fresh);
+    return wire;
+}
+
+
 # EN: Forward one wire element without taking its reference ticket.
 # RU: Переслать сетевой элемент без погашения его жетона ссылки.
 relay(input: chan of array of byte): chan of array of byte
@@ -123,7 +146,7 @@ turn(input: chan of array of byte): chan of array of byte
     named->init();
     refs->init();
     message := named->unpack(<-input);
-    output := chan[2] of array of byte;
+    output := chan[4] of array of byte;
     pick record := message {
     Structure =>
         if (len record.attachments != 3) {
@@ -162,9 +185,9 @@ turn(input: chan of array of byte): chan of array of byte
         view.close();
         output <-= named->pack(message);
         values->init();
-        fresh := named->shareval(values->text("closed Limbo issuer"));
-        output <-= named->pack(ref Message.Shared(fresh));
-        close_named(named, fresh);
+        output <-= closed_carrier(named, values, "closed Limbo issuer", 0);
+        output <-= closed_carrier(named, values, "body view", 0);
+        output <-= closed_carrier(named, values, "nested view", 1);
         for (i := 0; i < len record.attachments; ++i) {
             pick slot := record.attachments[i] {
             Modref =>

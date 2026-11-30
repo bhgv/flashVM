@@ -201,7 +201,7 @@ def main():
             (directory / "named-area").mkdir()
         client = compile_image(args, directory, tests / (name + "_pair.b"), name + ".dis")
         companions = {
-            "aggregate": ("aggregate_grid.as", "aggregate_value.as", "aggregate_carrier.as"),
+            "aggregate": ("aggregate_grid.as", "aggregate_value.as", "aggregate_carrier.as", "aggregate_replay.as"),
             "pick-record": ("pick-record_single.as", "pick-record_rows.as"),
             "nested-record": ("nested-record_view.as",),
             "table-access": ("table-access_source.as", "table-access_returned.as"),

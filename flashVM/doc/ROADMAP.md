@@ -1,5 +1,21 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1859 — Paired transport profiles and retained S-record views
+
+DisVM profiles its native reverse Styx dispatcher with the same timing
+fields as FlashVM and hosted libstyxrpc. The statistics tool validates and
+summarizes those reports across captures. Inspection views received on a
+native byte channel retain leases for live references through inspection
+and replay, including when only a derived view remains reachable.
+
+DisVM измеряет работу встречного диспетчера Styx по тем же полям, что
+FlashVM и самостоятельный libstyxrpc. Утилита статистики проверяет
+несколько журналов и собирает сводку. Представления S-записи сохраняют
+аренды живых ссылок при просмотре и повторной отправке в нативном
+байтовом канале. Дочерние представления разделяют аренду с исходным.
+
+[Byte channels](STYX_RPC_BYTE_CHANNEL.md) · [Байтовые каналы](STYX_RPC_BYTE_CHANNEL.ru.md) · [Diagnostics](../../lib/styxrpc/DIAGNOSTICS.md) · [Диагностика](../../lib/styxrpc/DIAGNOSTICS.ru.md)
+
 ## v0.1858 — Channel close, record views and paired diagnostics
 
 Closing an owner-local FlashVM byte queue retires unread reference

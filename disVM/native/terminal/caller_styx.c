@@ -408,22 +408,19 @@ static Styxops operations = { /* Ordinary Styx operations, with fid-owned opened
 };
 
 
+#include "caller_diagnostics.inc"
+
+
 /* EN: Run the server until its carrier closes, then retire all owned nodes.
  * RU: Обслуживать сервер до закрытия транспорта и освободить узлы. */
 static void *serve(void *state)
 {
     owner = state;
-    while (!styxwait(&owner->server) && !styxprocess(&owner->server))
+    StyxRpcServerDiagnostics stats = {0};
+    const char *setting = getenv(STYXRPC_DIAGNOSTICS_ENV);
+    StyxRpcServerDiagnostics *profile = setting && !strcmp(setting, "1") ? &stats : NULL;
+    while (caller_step(owner, profile))
     {
-        styxcaller_finish_io(owner, 0);
-        for (size_t i = 0; i < STYX_CALLER_SLOTS; i++)
-        {
-            CallerNodes *cache = &owner->cache[i];
-            if (cache->count && styxcallerscopefind(&owner->scopes, 0, cache->generation, NULL) < 0)
-            {
-                clear(cache);
-            }
-        }
     }
     pthread_mutex_lock(&owner->scopes.lock);
     owner->scopes.stopped = 1;
@@ -436,6 +433,10 @@ static void *serve(void *state)
     for (size_t i = 0; i < STYX_CALLER_SLOTS; i++)
     {
         clear(&owner->cache[i]);
+    }
+    if (profile)
+    {
+        caller_report(profile);
     }
     owner = NULL;
     return NULL;

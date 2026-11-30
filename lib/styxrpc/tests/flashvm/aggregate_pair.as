@@ -35,7 +35,7 @@ function onEnterFrame() {
         var result = module.turn(argument);
         var echo = result.recv();
         echo.loop.title = "shared";
-        var leased = result.recv();
+        var leased = _root.replayCarrier(result);
         var probe = vfs.localChannel("a[y]", 1);
         var probeSent = probe.send([0, 255], channel.SRECORD_DATA);
         var probeFrame = probe.recv(channel.SRECORD);

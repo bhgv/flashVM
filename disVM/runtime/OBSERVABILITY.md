@@ -56,6 +56,12 @@ queues; automatic instrumentation всех VM channels там пока отсу�
 полноту наблюдения всей VM. `coherent_live_snapshot=false` задаётся явно.
 Это нормализатор существующих reports, не live transport и не heap inspector.
 
+Для сравнения диспетчеризации и ожиданий очередей StyxRPC передайте
+`--styxrpc` и пути к журналам парных процессов. Сводка даёт число замеров,
+сумму, максимум и среднее по каждому этапу. Встречный транспорт DisVM
+выдаёт тот же набор полей, что FlashVM и самостоятельный SDK C.
+[Команда и формат отчёта](../../lib/styxrpc/DIAGNOSTICS.ru.md#сравнение-журналов)
+
 Проверки: `python3 -m unittest discover -s disVM/tools -p test_runtime_stats.py`.
 
 ## Последовательность реализации и приёмки

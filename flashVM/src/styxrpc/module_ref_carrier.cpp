@@ -332,6 +332,10 @@ extern "C" FVM_Result fvm_styxrpc_carrier_unpack(FVM_Context *context, const FVM
         return FVM_ERROR;
     }
     FVM_Result status = fvm_record_decode(context, binding, mode, true, claimed.bytes, claimed.size, out);
+    if (status == FVM_OK)
+    {
+        status = fvm_record_keep_lease(context, out, &lease);
+    }
     styxrpc_vfs_close(lease, 0);
     return status;
 }

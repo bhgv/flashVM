@@ -172,7 +172,7 @@ FVM_Result new_record(FVM_Context *context, FVM_Object *, unsigned argc, const F
     {
         FVM_SUnified record;
         status = styxrpc_named_srecord_read(data, size, &record) ?
-            fvm_record_object(context, record, false, out) : FVM_INVALID_ARGUMENT;
+            fvm_record_object(context, record, false, out, true, input) : FVM_INVALID_ARGUMENT;
     }
     std::free(packed);
     std::free(owned);

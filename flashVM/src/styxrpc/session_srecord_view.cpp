@@ -10,6 +10,7 @@
 #include "../standard/base_state.hpp"
 #include "flashvm/metamethod.h"
 #include "flashvm/property.h"
+#include "styxrpc/vfs_client.h"
 #include <cstdlib>
 #include <cstring>
 #include <new>
@@ -18,22 +19,53 @@ namespace
 {
 
 
+/* EN: Share one claimed carrier file among related views on the VM owner.
+ * RU: Разделять одну принятую аренду носителя между представлениями у владельца VM. */
+struct RecordLease
+{
+    StyxRpcVfsFile *file; /* Owned fid that pins the references in the received record. */
+    size_t references;   /* Number of record views retaining this fid. */
+};
+
+
 /* [GC:] EN: One immutable payload owned by the ActionScript wrapper.
  * RU: Неизменяемый буфер во владении обёртки ActionScript. */
 struct Record
 {
     FVM_SUnified view; /* Byte spans point at the bytes appended to this object. */
+    RecordLease *lease; /* Optional shared carrier fid. */
     bool body;         /* Show just the body when true. */
     bool containers;   /* Interpret typed container tags in the nested profile. */
 };
 
 
-/* [GC:] EN: Release the wrapper's native allocation.
- * RU: Освободить нативный буфер обёртки. */
+/* [GC:] EN: Free the wrapper and defer clunk on the last carrier view.
+ * RU: Освободить обёртку и отложить clunk для последнего представления. */
 void release(void *state)
 {
-    std::free(state);
+    Record *record = static_cast<Record *>(state);
+    if (record->lease && !--record->lease->references)
+    {
+        styxrpc_vfs_close(record->lease->file, 1);
+        delete record->lease;
+    }
+    std::free(record);
 }
+
+
+/* [GC:] EN: Find the exact native record wrapper for the supplied value.
+ * RU: Найти нативную обёртку записи для указанного значения. */
+Record *get_record(FVM_Context *context, const FVM_Value *value)
+{
+    return value && value->type == FVM_VALUE_OBJECT ?
+        static_cast<Record *>(fvm_userdata_get_bound(context, value->object, release)) : NULL;
+}
+
+
+/* [GC:] EN: Build a record view sharing the caller's optional carrier lease.
+ * RU: Создать представление записи с общей необязательной арендой носителя. */
+FVM_Result make_record(FVM_Context *context, const FVM_SUnified &view, bool body, FVM_Value *out,
+    bool containers, RecordLease *lease);
 
 
 /* EN: Select the visible bytes and their size without allocating.
@@ -117,7 +149,7 @@ FVM_Result as_body(FVM_Context *context, FVM_Object *self, unsigned argc, const 
         out->object = self;
         return FVM_OK;
     }
-    return fvm_record_object(context, record.view, true, out, record.containers);
+    return make_record(context, record.view, true, out, record.containers, record.lease);
 }
 
 
@@ -158,7 +190,7 @@ FVM_Result as_nested(FVM_Context *context, FVM_Object *, unsigned argc, const FV
                 return FVM_INVALID_ARGUMENT;
             }
             FVM_Value item;
-            status = fvm_record_object(context, child, false, &item, source.containers);
+            status = make_record(context, child, false, &item, source.containers, source.lease);
             if (status == FVM_OK)
             {
                 FVM_ObjectRootScope child_root(context, item.object);
@@ -230,29 +262,16 @@ FVM_Result metadata(FVM_Context *context, FVM_Object *object, const FVM_SUnified
     }
     return status;
 }
-}
 
 
-/* [GC:] EN/RU: See session_srecord.hpp. / См. session_srecord.hpp. */
-const FVM_SUnified *fvm_record_view(FVM_Context *context, const FVM_Value *value, bool *body)
+/* [GC:] EN/RU: See make_record above. / См. make_record выше. */
+FVM_Result make_record(FVM_Context *context, const FVM_SUnified &view, bool body, FVM_Value *out,
+    bool containers, RecordLease *lease)
 {
-    if (value->type != FVM_VALUE_OBJECT)
+    if (lease && lease->references == static_cast<size_t>(-1))
     {
-        return NULL;
+        return FVM_OUT_OF_MEMORY;
     }
-    Record *record = static_cast<Record *>(fvm_userdata_get_bound(context, value->object, release));
-    if (record)
-    {
-        *body = record->body;
-        return &record->view;
-    }
-    return NULL;
-}
-
-
-/* [GC:] EN/RU: See session_srecord.hpp. / См. session_srecord.hpp. */
-FVM_Result fvm_record_object(FVM_Context *context, const FVM_SUnified &view, bool body, FVM_Value *out, bool containers)
-{
     const size_t size = view.wire ? view.size : view.body_size;
     Record *record = static_cast<Record *>(std::malloc(sizeof(Record) + size));
     if (!record)
@@ -263,6 +282,11 @@ FVM_Result fvm_record_object(FVM_Context *context, const FVM_SUnified &view, boo
     if (size)
     {
         std::memcpy(owned, view.wire ? view.wire : view.body, size);
+    }
+    record->lease = lease;
+    if (lease)
+    {
+        ++lease->references;
     }
     record->body = body;
     record->containers = containers;
@@ -315,4 +339,52 @@ FVM_Result fvm_record_object(FVM_Context *context, const FVM_SUnified &view, boo
         out->object = object;
     }
     return status;
+}
+}
+
+
+/* [GC:] EN/RU: See session_srecord.hpp. / См. session_srecord.hpp. */
+const FVM_SUnified *fvm_record_view(FVM_Context *context, const FVM_Value *value, bool *body)
+{
+    const Record *record = get_record(context, value);
+    if (record)
+    {
+        *body = record->body;
+        return &record->view;
+    }
+    return NULL;
+}
+
+
+/* [GC:] EN/RU: See session_srecord.hpp. / См. session_srecord.hpp. */
+FVM_Result fvm_record_object(FVM_Context *context, const FVM_SUnified &view, bool body, FVM_Value *out,
+    bool containers, const FVM_Value *source)
+{
+    const Record *record = get_record(context, source);
+    return make_record(context, view, body, out, containers, record ? record->lease : NULL);
+}
+
+
+/* [GC:] EN/RU: See session_srecord.hpp. / См. session_srecord.hpp. */
+FVM_Result fvm_record_keep_lease(FVM_Context *context, const FVM_Value *value, StyxRpcVfsFile **file)
+{
+    Record *record = get_record(context, value);
+    if (!record)
+    {
+        return FVM_OK;
+    }
+    if (record->lease || !file || !*file)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    RecordLease *lease = new (std::nothrow) RecordLease;
+    if (!lease)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    lease->file = *file;
+    lease->references = 1;
+    record->lease = lease;
+    *file = NULL;
+    return FVM_OK;
 }

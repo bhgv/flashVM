@@ -22,6 +22,12 @@ Calling `close()` on the owner-local FlashVM channel releases leases held
 by unread messages in that queue. A message already taken from the queue
 can still be unpacked by its receiver.
 
+When `recv` returns an `SRecord` or `SRecordData` containing a live
+reference, the inspection view retains the lease for that frame. Body and
+nested views share it. The sender can replay those views after the
+original sender has released its own handle. Collecting the last
+related view schedules the lease to close.
+
 The Limbo native RPC implementation uses channel operators on a
 complete byte array. Use [Styxnamed.unpack](../../disVM/runtime/styx-named-api/unpack.md)
 and [Styxnamed.pack](../../disVM/runtime/styx-named-api/pack.md) at this

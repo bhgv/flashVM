@@ -125,6 +125,8 @@ add_subdirectory(cli)
 
 add_library(styx_unibus_server STATIC unibus_server.c unibus_loaded.c caller_styx.c caller_io.c
     caller_styx_control.c caller_scope.c scalar_function_owner.c indexed_styx.c variable_server.c)
+target_include_directories(styx_unibus_server PRIVATE
+    "${INFERNO_VFS_SUPPORT}/lib/styxrpc/include" "${INFERNO_VFS_SUPPORT}/lib/styxrpc/src")
 target_link_libraries(styx_unibus_server PUBLIC styx_terminal infernostyx_phy)
 target_compile_options(styx_unibus_server PRIVATE -Wall -Wextra -Wno-unknown-pragmas)
 add_dependencies(terminal-ordered-files styx_unibus_server)
