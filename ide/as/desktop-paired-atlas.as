@@ -11,11 +11,9 @@ function drawDesktopAtlasViewport() {
         desktopPane = desktopOwner.createEmptyMovieClip("item" + desktopId, desktopSeen);
         desktopPane._x = desktopX;
         desktopPane._y = desktopY;
-        desktopPaint = desktopPane.lineStyle(1, 16764265, 100);
-        desktopPaint = desktopPane.moveTo((1 / 2), (1 / 2));
-        desktopPaint = desktopPane.lineTo(desktopW - (1 / 2), (1 / 2));
-        desktopPaint = desktopPane.lineTo(desktopW - (1 / 2), desktopH - (1 / 2));
-        desktopPaint = desktopPane.lineTo((1 / 2), desktopH - (1 / 2));
-        desktopPaint = desktopPane.lineTo((1 / 2), (1 / 2));
+        desktopChromeClip = desktopPane;
+        chromeWidth = desktopW;
+        chromeHeight = desktopH;
+        desktopPaint = _root.paintChromeAtlasFrame();
     }
 }

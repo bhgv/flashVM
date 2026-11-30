@@ -30,7 +30,7 @@ if(DVM_PAIRED_PLAYER_BIN)
         message(FATAL_ERROR "The paired desktop needs a built FlashVM player, terminal SDK, AS2, FIR and SWL")
     endif()
     get_filename_component(paired_fir_directory "${DVM_FIR_COMPILER}" DIRECTORY)
-    file(GLOB paired_as_sources CONFIGURE_DEPENDS "${root}/ide/as/desktop-paired-*.as")
+    file(GLOB paired_as_sources CONFIGURE_DEPENDS "${root}/ide/as/desktop-paired-*.as" "${root}/ide/as/chrome/*.as")
     add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/desktop-view.swf"
         COMMAND "${PYTHON_EXECUTABLE}" "${root}/ide/build_paired_view.py" "${CMAKE_CURRENT_BINARY_DIR}/desktop-view.swf"
             --as2 "${DVM_AS_VIEW_COMPILER}" --fir "${paired_fir_directory}" --swl "${DVM_SWF_LINKER}"

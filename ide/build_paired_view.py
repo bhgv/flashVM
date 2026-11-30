@@ -3,28 +3,48 @@
 
 import argparse
 from pathlib import Path
+import re
 import subprocess
 from tempfile import TemporaryDirectory
 
 SOURCES = Path(__file__).resolve().with_name("as")  # EN/RU: Application sources / исходники приложения.
 
 
+CHROME = ("desktop-background", "rail-left", "rail-right", "window-card", "window-header",
+          "tab-button", "tool-scroll", "tool-palette", "tool-pointer", "top-bar",
+          "input-field", "miniature-card", "atlas-card", "atlas-frame", "atlas-miniature")
+
+
+# EN: Bind original drawing recipes to the paired MovieClip primitive adapter.
+# RU: Подключить исходные сценарии оформления к примитивам парного MovieClip.
+def chrome_sources(work):
+    for name in CHROME:
+        recipe = (SOURCES / "chrome" / f"{name}.as").read_text(encoding="utf-8")
+        body = re.sub(r'^ideDraw\.(clear|box|round|rect|begin|move|line|end) = true;$',
+                      r'desktopPaint = _root.paintDesktopPrimitive("\1");', recipe, flags=re.MULTILINE)
+        method = "paintChrome" + name.title().replace("-", "")
+        source = work / f"{name}.as"
+        source.write_text(f"function {method}() {{\n{body}\n}}\n", encoding="utf-8")
+        yield source
+
+
 # EN: Lower each AS module independently, link and replace output only after success.
 # RU: Собрать каждый модуль AS, связать и заменить выход только после успешной сборки.
-def build_movie(output, as2, fir, swl, observers=()):
+def build_movie(output, as2, fir, swl, observers=(), fps=60):
     output = output.resolve()
     parts = ("word", "layers", "placement", "group", "pick-layer", "pick", "resize", "pointer", "pointer-queue",
              "poll", "text", "source", "mirror-source", "mirror-card", "mirror-pixels", "mirror", "atlas",
-             "compose", "cull", "item", "vector", "vector-fragment", "vector-decode", "vector-path",
-             "vector-node", "vector-cubic", "vector-finish", "vector-tools", "vector-button", "vector-input",
+             "compose", "theme", "primitive", "round", "cull", "item", "vector", "vector-fragment", "vector-plan",
+             "vector-decode", "vector-path", "vector-node", "vector-cubic", "vector-draw",
+             "vector-finish", "vector-tools", "vector-button", "vector-input",
              "vector-pointer", "vector-origin", "vector-unproject", "ink-style", "ink-input",
              "ink-start", "ink-paint", "ink-dot", "ink-sample", "ink-cancel", "ink-present", "ink-release", "ink-send",
-             "ink-next", "begin", "end", "terminal", "view")
+             "ink-next", "begin", "end", "apply-record", "terminal", "view")
     sources = tuple(SOURCES / f"desktop-paired-{part}.as" for part in parts) + tuple(observers)
     with TemporaryDirectory(prefix="desktop-view-", dir=output.parent) as temporary:
         work = Path(temporary)
         objects = []
-        for index, source in enumerate(sources):
+        for index, source in enumerate(tuple(chrome_sources(work)) + sources):
             ir = work / f"{index}.fir"
             optimized = work / f"{index}.opt.fir"
             obj = work / f"{index}.swo"
@@ -33,7 +53,7 @@ def build_movie(output, as2, fir, swl, observers=()):
                 subprocess.run(command, check=True, timeout=20)
             objects.append(obj)
         movie = work / "desktop-view.swf"
-        subprocess.run((swl, "link", movie, *objects, "--size", "960", "640", "--fps", "60"),
+        subprocess.run((swl, "link", movie, *objects, "--size", "960", "640", "--fps", str(fps)),
                        check=True, timeout=20)
         movie.replace(output)
     return output

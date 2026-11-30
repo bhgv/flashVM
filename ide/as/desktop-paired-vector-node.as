@@ -38,8 +38,6 @@ function paintDesktopVectorNode() {
                 desktopPaintedCubic = _root.paintDesktopVectorCubic();
             }
         }
-        desktopVectorLastX = desktopVectorX;
-        desktopVectorLastY = desktopVectorY;
         desktopVectorNodes = desktopVectorNodes - 1;
         if (!desktopVectorNodes) {
             if (desktopVectorFill) {

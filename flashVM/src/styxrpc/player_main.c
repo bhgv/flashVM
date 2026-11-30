@@ -2,13 +2,12 @@
  * EN: Run the paired headless playback owner on a delegated bidirectional Styx connection.
  * RU: Запуск парного плеера без окна на выданном двустороннем соединении Styx.
  */
-#include "playback_clock.h"
+#include "player_loop.h"
 #include "player_view.h"
 #include "player_terminal.h"
 #include "session_methods.h"
 #include "player_peer.h"
 #include "movie_load.h"
-#include "../../ports/monotonic_port.h"
 #include "flashvm/swf.h"
 #include "styxrpc/diagnostics.h"
 #include "../core/instruction_profile.h"
@@ -28,7 +27,6 @@
 #define PLAYER_MIN_FD 3         /* Standard streams remain available for diagnostics. */
 #define PLAYER_MUX_LIMIT 65536U /* Maximum frame on the bidirectional carrier. */
 #define PLAYER_TCP_DIAL_MS 5000 /* TCP connect budget after name resolution. */
-#define PLAYER_TICK 1U         /* Timed operation advances one frame with no backlog burst. */
 #define PLAYER_FONT_LIMIT (4U * 1024U * 1024U) /* Maximum TTF bytes read from the attached VFS. */
 
 
@@ -123,82 +121,6 @@ static FVM_Result setup(void *state, FVM_Context *context)
         result = fvm_paired_view_install_input(host->view, context);
     }
     return result == FVM_OK ? fvm_avm1_set_trace_rooted(context, trace, NULL, NULL) : result;
-}
-
-
-/* [ASINC] EN: Alternate wire dispatch and monotonic frame deadlines on the playback owner.
- * RU: Чередовать обработку соединения и монотонные сроки кадров у владельца. */
-static int replay(StyxRpcServer *server, FVM_StyxRpcPlayback *playback, PlayerHost *host)
-{
-    unsigned long previous = 0;
-    double deadline = 0;
-    for (;;)
-    {
-        int wait_ms = -1;
-        double period;
-        unsigned long current;
-        int presentation;
-        if (fvm_styxrpc_playback_clock(playback, &period, &current))
-        {
-            FVM_Context *context;
-            FVM_Object *root;
-            double now;
-            if (fvm_styxrpc_playback_scene(playback, &context, &root) &&
-                fvm_styxrpc_player_terminal_notify(context, root, &host->terminal) != FVM_OK)
-            {
-                fputs("flashvm_styx_player: terminal notification failed\n", stderr);
-                return 1;
-            }
-            if (!fvm_port_monotonic_ms(&now))
-            {
-                return 1;
-            }
-            if (!deadline || current != previous)
-            {
-                deadline = now;
-                previous = current;
-            }
-            if (now >= deadline)
-            {
-                FVM_Result result = fvm_styxrpc_playback_tick(playback, PLAYER_TICK);
-                if (result != FVM_OK)
-                {
-                    fprintf(stderr, "flashvm_styx_player: movie tick failed with status %d\n", (int)result);
-                }
-                deadline += period;
-                if (!fvm_port_monotonic_ms(&now))
-                {
-                    return 1;
-                }
-                if (deadline <= now)
-                {
-                    deadline = now + period;
-                }
-            }
-            wait_ms = (int)(deadline - now);
-            if ((double)wait_ms < deadline - now)
-            {
-                ++wait_ms;
-            }
-        }
-        else
-        {
-            deadline = 0;
-        }
-        presentation = fvm_paired_view_step(host->view, playback, &wait_ms);
-        if (presentation <= 0)
-        {
-            if (presentation < 0)
-            {
-                fputs("flashvm_styx_player: window update failed\n", stderr);
-            }
-            return presentation < 0;
-        }
-        if (!styxrpc_server_step_for(server, wait_ms))
-        {
-            return 0;
-        }
-    }
 }
 
 
@@ -335,7 +257,7 @@ static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned se
         }
         else
         {
-            status = replay(server, playback, &host);
+            status = fvm_styxrpc_player_loop(server, playback, host.view);
             if (!status && !fvm_paired_view_capture(view, playback))
             {
                 fputs("flashvm_styx_player: could not capture the final movie frame\n", stderr);

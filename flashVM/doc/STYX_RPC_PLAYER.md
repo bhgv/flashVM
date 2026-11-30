@@ -133,12 +133,14 @@ returns the next string or undefined. A movie can poll these methods
 from `onEnterFrame`. Each direction has space for one frame. Consumption
 grants credit for the next frame.
 
-Define a root method `onTerminalFrame()` and call
-`styxTerminal.enableNotifications()` to receive a turn after the player has
-copied an inbound frame. The player calls the method with no arguments between
-Styx dispatches while playback is running. Read the frame through
-`recv(channel.NOWAIT)` to return credit. A frame left unread can trigger another
-turn. The callback runs on the FlashVM owner alongside the movie clock.
+A single-frame application can define `onTerminalEvent()` on the root and
+call `styxTerminal.enableNotifications()` during initialization. This hands
+scheduling to the owner loop. The player calls the method between Styx
+dispatches and after polling window input. A negative return value lets the
+loop wait for input or transport. Return zero when another batch is ready, or
+a delay in milliseconds while a worker is running. Timer callbacks and
+`Async.post` use the same loop. `recv(channel.NOWAIT)` returns wire credit.
+The handler runs with the playback debugger active.
 
 The [IDE terminal contract](../../ide/TERMINAL-BIDIR.md) shows how to pass
 this object to the existing ActionScript adapter.

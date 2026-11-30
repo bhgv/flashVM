@@ -18,4 +18,11 @@ int fvm_styxrpc_playback_clock(FVM_StyxRpcPlayback *playback, double *period, un
  * RU: Заимствовать живую сцену между запросами владельца. Замена фильма отзывает оба указателя. */
 int fvm_styxrpc_playback_scene(FVM_StyxRpcPlayback *playback, FVM_Context **context, FVM_Object **root);
 
+
+typedef FVM_Result (*FVM_PlaybackDispatch)(FVM_Context *, FVM_Object *, void *);
+
+/* EN: Invoke one owner callback while playback is running, with debugger stops enabled.
+ * RU: Вызвать обработчик в работающем контексте, разрешая остановки отладчика. */
+FVM_Result fvm_styxrpc_playback_dispatch(FVM_StyxRpcPlayback *, FVM_PlaybackDispatch, void *);
+
 #endif

@@ -49,7 +49,7 @@ function drawDesktopText() {
             desktopLabelFormat = desktopLabel.getNewTextFormat();
             desktopLabelFormat.size = 11;
             desktopLabelFormat.color = 2107702;
-            if (desktopActiveTab) {
+            if (desktopLightLabel) {
                 desktopLabelFormat.color = 16185078;
             }
             desktopTextResult = desktopLabel.setNewTextFormat(desktopLabelFormat);

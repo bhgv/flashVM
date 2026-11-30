@@ -18,8 +18,8 @@ int fvm_styxrpc_player_publish_terminal(StyxRpcServer *server, StyxRpcTerminal *
 FVM_Result fvm_styxrpc_player_terminal(FVM_Context *context, StyxRpcTerminal *terminal);
 
 
-/* EN: Give an opted-in running movie one receive turn for the pending credited frame.
- * RU: Дать активному подписанному фильму один шаг для приёма ожидающего кадра. */
-FVM_Result fvm_styxrpc_player_terminal_notify(FVM_Context *, FVM_Object *, const StyxRpcTerminal *);
+/* EN: Check if the current movie uses the owner event loop.
+ * RU: Проверить, перешёл ли текущий фильм на цикл событий владельца. */
+int fvm_styxrpc_player_terminal_enabled(FVM_Context *);
 
 #endif

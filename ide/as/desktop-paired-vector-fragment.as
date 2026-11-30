@@ -1,12 +1,10 @@
 // Copyright (c) 2026 bhgv
-// EN: Set up a private, incrementally decoded geometry stream for one pane.
-// RU: Подготовить поэтапное декодирование отдельного потока геометрии панели.
+// EN: Set up a private, counted geometry stream for one pane.
+// RU: Подготовить отдельный поток геометрии панели.
 
 
-// EN: Consume one consecutive fragment. Retain only an incomplete record;
-// the complete staged MovieClip is held by the scene until EndView.
-// RU: Принять очередной фрагмент, сохранив только остаток неполной записи.
-// Готовый MovieClip остаётся частью скрытой сцены до EndView.
+// EN: Collect consecutive validated fragments and hand the full pane payload to the worker.
+// RU: Собрать проверенные последовательные фрагменты и передать запись панели потоку.
 function recvDesktopVector() {
     if (!(!desktopOpen) * !desktopVectorFailed) {
         desktopVectorChunk = desktopWire.substr(53);
@@ -29,22 +27,20 @@ function recvDesktopVector() {
         } else {
             desktopVectorRead = desktopVectorRead + desktopVectorBytes;
             desktopVectorRemaining = desktopVectorRemaining - desktopVectorBytes;
-            desktopVectorBuffer = desktopVectorBuffer + desktopVectorChunk;
-            desktopVectorBuffered = desktopVectorBuffered + desktopVectorBytes;
-            while (!desktopVectorFailed * desktopVectorNeed * !Math.max(0, desktopVectorNeed - desktopVectorBuffered)) {
-                desktopVectorRecord = desktopVectorBuffer.substr(0, desktopVectorNeed);
-                desktopVectorBuffer = desktopVectorBuffer.substr(desktopVectorNeed);
-                desktopVectorBuffered = desktopVectorBuffered - desktopVectorNeed;
-                desktopVectorDecoded = _root.decodeDesktopVectorRecord();
-            }
+            desktopVectorQueued = desktopVectorChunks.push(desktopVectorChunk);
             if (!desktopVectorRemaining) {
-                if (desktopVectorNeed + desktopVectorBuffered) {
-                    desktopVectorFailed = true;
-                } else {
-                    if (!desktopVectorFailed) {
-                        desktopVectorFinished = _root.finishDesktopVector();
+                desktopVectorBuffer = desktopVectorChunks.join("");
+                desktopVectorChunks = false;
+                desktopVectorPending = true;
+                desktopVectorCurveAt = 1;
+                if (desktopVectorLastSource) {
+                    if (!(Math.abs(desktopVectorLastSource.length - desktopVectorBuffer.length)
+                        + Math.abs(desktopVectorLastSource.indexOf(desktopVectorBuffer)))) {
+                        desktopVectorCurves = desktopVectorLastCurves;
                     }
-                    desktopVectorCount = desktopVectorCount + 1;
+                }
+                if (!desktopVectorCurves) {
+                    desktopVectorTask = _root.prepareDesktopVector(desktopVectorBuffer);
                 }
             }
         }

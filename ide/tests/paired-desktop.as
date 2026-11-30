@@ -104,7 +104,10 @@ function onDesktopRecord() {
                     // Quit without the discard flag. Dirty shutdown would be refused.
                     // Выйти без флага отмены правок. При несохранённых правках выход отклоняется.
                     desktopPhase = 7;
-                    desktopOutgoing = "fvd1:000000010000000100010003000000000000000000000000";
+                    var requestExit = function() {
+                        desktopOutgoing = "fvd1:000000010000000100010003000000000000000000000000";
+                    };
+                    desktopExitQueued = Async.post(requestExit);
                 }
             }
         }

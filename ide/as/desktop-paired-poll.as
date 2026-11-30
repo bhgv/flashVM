@@ -78,4 +78,5 @@ function pollDesktopInput() {
             desktopResizeSent = _root.sendDesktopResize();
         }
     }
+    return desktopInputKind;
 }

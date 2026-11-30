@@ -4,6 +4,7 @@
  */
 #define _POSIX_C_SOURCE 200809L /* mkstemp, fdopen and reliable output path replacement. */
 #include "player_view.h"
+#include "player_terminal.h"
 #include "playback_clock.h"
 #include "flashvm/movieclip.h"
 #include "flashvm/stage.h"
@@ -21,7 +22,8 @@
 #define PAIRED_RGBA_BYTES 4U         /* Pixel width of FlashVM raster buffers. */
 #define PAIRED_RGB_BYTES 3U          /* Pixel width of binary PPM output. */
 #define PAIRED_MAX_PIXELS 4096U      /* Limit per dimension of the existing raster backend. */
-#define PAIRED_WINDOW_PERIOD_MS 16  /* Upper bound for idle native window event polling. */
+#define PAIRED_WINDOW_PERIOD_MS 16 /* Native input poll bound for ordinary movies. */
+#define PAIRED_EVENT_INPUT_MS 8    /* Input poll bound for frame-free applications. */
 
 struct FVM_PairedView
 {
@@ -146,46 +148,28 @@ static int render(FVM_RasterSurface *surface, FVM_Context *context, FVM_Object *
 }
 
 
-/* EN/RU: See player_view.h. / См. player_view.h. */
-int fvm_paired_view_step(FVM_PairedView *view, FVM_StyxRpcPlayback *playback, int *wait_ms)
-{
 #ifdef FVM_STYXRPC_WINDOW
-    FVM_Context *context;
-    FVM_Object *root;
-    FVM_Affine viewport;
-    double now;
-    unsigned int previous_width, previous_height;
+/* EN: Read native input on the owner and keep its window matched to the current canvas.
+ * RU: Принять нативный ввод у владельца и согласовать окно с текущим холстом. */
+static int poll_window(FVM_PairedView *view, FVM_Context *context, FVM_Object *root, FVM_Affine *viewport)
+{
+    unsigned int previous_width = view->surface.width;
+    unsigned int previous_height = view->surface.height;
     unsigned int bounds[4] = {0, 0, 0, 0};
-    unsigned long revision;
-    int direct, follow;
-    if (!view || !view->windowed || !fvm_styxrpc_playback_scene(playback, &context, &root))
-    {
-        return 1;
-    }
-    if (!fvm_port_monotonic_ms(&now))
+    int follow = resize_policy(context, bounds) != NULL;
+    int direct;
+    if (!stage_surface(view, context, viewport))
     {
         return -1;
     }
-    if (*wait_ms < 0 || *wait_ms > PAIRED_WINDOW_PERIOD_MS)
+    if (previous_width != view->surface.width || previous_height != view->surface.height)
     {
-        *wait_ms = PAIRED_WINDOW_PERIOD_MS;
-    }
-    if (now < view->next)
-    {
-        return 1;
-    }
-    view->next = now + PAIRED_WINDOW_PERIOD_MS;
-    previous_width = view->surface.width;
-    previous_height = view->surface.height;
-    follow = resize_policy(context, bounds) != NULL;
-    if (!stage_surface(view, context, &viewport))
-    {
-        return -1;
-    }
-    if (view->window && !follow && (previous_width != view->surface.width || previous_height != view->surface.height))
-    {
-        fvm_desktop_window_close(view->window);
-        view->window = NULL;
+        view->painted_revision = 0;
+        if (view->window && !follow)
+        {
+            fvm_desktop_window_close(view->window);
+            view->window = NULL;
+        }
     }
     if (!view->window)
     {
@@ -194,10 +178,6 @@ int fvm_paired_view_step(FVM_PairedView *view, FVM_StyxRpcPlayback *playback, in
         {
             return -1;
         }
-    }
-    if (previous_width != view->surface.width || previous_height != view->surface.height)
-    {
-        view->painted_revision = 0;
     }
     direct = update_input_owner(view, context);
     if (direct < 0 || !fvm_desktop_window_follow_size(view->window, follow ? bounds[0] : 0, follow ? bounds[1] : 0,
@@ -212,30 +192,74 @@ int fvm_paired_view_step(FVM_PairedView *view, FVM_StyxRpcPlayback *playback, in
         return fvm_desktop_window_status(view->window) == FVM_OK ? 0 : -1;
     }
     if (fvm_desktop_window_status(view->window) != FVM_OK ||
-        (!direct && fvm_desktop_window_pump_clip_input(view->window, context, root, -viewport.x0, -viewport.y0) != FVM_OK))
+        (!direct && fvm_desktop_window_pump_clip_input(view->window, context, root, -viewport->x0, -viewport->y0) != FVM_OK))
     {
         return -1;
     }
-    revision = frame_revision(context);
-    if (!revision || revision != view->painted_revision)
+    return 1;
+}
+#endif
+
+
+/* EN/RU: See player_view.h. / См. player_view.h. */
+int fvm_paired_view_step(FVM_PairedView *view, FVM_StyxRpcPlayback *playback,
+    FVM_PlaybackDispatch dispatch, int *wait_ms)
+{
+#ifdef FVM_STYXRPC_WINDOW
+    FVM_Context *context;
+    FVM_Object *root;
+    if (view && view->windowed && fvm_styxrpc_playback_scene(playback, &context, &root))
     {
-        if (!render(&view->surface, context, root, &viewport) ||
-            !fvm_desktop_window_present(view->window, &view->surface, view->surface.stride * view->surface.height))
+        FVM_Affine viewport;
+        double now, remaining;
+        unsigned long revision;
+        unsigned int bounds[4];
+        int period = fvm_styxrpc_player_terminal_enabled(context) ? PAIRED_EVENT_INPUT_MS : PAIRED_WINDOW_PERIOD_MS;
+        int polled, input_wait;
+        if (!fvm_port_monotonic_ms(&now))
         {
             return -1;
         }
-        view->painted_revision = revision;
-    }
-    if (fvm_desktop_window_sync_cursor(view->window, context) != FVM_OK)
-    {
-        return -1;
+        polled = now >= view->next;
+        if (polled)
+        {
+            int status = poll_window(view, context, root, &viewport);
+            if (status <= 0)
+            {
+                return status;
+            }
+            view->next = now + period;
+        }
+        remaining = view->next - now;
+        input_wait = (int)remaining;
+        input_wait += input_wait < remaining;
+        if (*wait_ms < 0 || *wait_ms > input_wait)
+        {
+            *wait_ms = input_wait;
+        }
+        if (fvm_styxrpc_playback_dispatch(playback, dispatch, wait_ms) != FVM_OK)
+        {
+            return -1;
+        }
+        revision = frame_revision(context);
+        if ((polled && !revision) || (revision && revision != view->painted_revision))
+        {
+            if (!stage_surface(view, context, &viewport) ||
+                (resize_policy(context, bounds) && !fvm_desktop_window_canvas(view->window,
+                    view->surface.width, view->surface.height)) ||
+                !render(&view->surface, context, root, &viewport) ||
+                !fvm_desktop_window_present(view->window, &view->surface, view->surface.stride * view->surface.height))
+            {
+                return -1;
+            }
+            view->painted_revision = revision;
+        }
+        return fvm_desktop_window_sync_cursor(view->window, context) == FVM_OK ? 1 : -1;
     }
 #else
     (void)view;
-    (void)playback;
-    (void)wait_ms;
 #endif
-    return 1;
+    return fvm_styxrpc_playback_dispatch(playback, dispatch, wait_ms) == FVM_OK ? 1 : -1;
 }
 
 

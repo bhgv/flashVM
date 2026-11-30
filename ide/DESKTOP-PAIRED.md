@@ -18,8 +18,9 @@ sh out/disvm-editor/run-desktop-ide.sh --jit --new "drawing.svg"
 ```
 
 The launcher uses the selected file's directory as the live workspace. With
-no selected file it uses the current directory. The installed modules, font
-and SWF live in the read-only `/ide-assets` mount. FlashVM reads the font
+no selected file it uses the current directory. DisVM mounts the installed modules, font
+and SWF at the read-only `/ide-assets` path. Limbo opens the SWF there and
+uploads it to the player. FlashVM opens the font in the mounted DisVM VFS
 across the same StyxRPC connection. `--no-jit` is the launcher default.
 For deterministic local probes, use `--headless --capture frame.ppm`.
 The legacy embedded renderer remains available through `run-desktop-local.sh`.
@@ -72,6 +73,10 @@ modules into isolated working directories, and provides the two VMs with the
 ends of one connected socket. Application behavior runs in the compiled Dis
 modules and the SWF.
 
+The headless observer uses a one-frame-per-second movie and posts shutdown
+through `Async.post`. With `--text`, a second fixture publishes fragmented
+cubic geometry through the packaged Dis mount across consecutive views.
+
 ## Paired graphical desktop
 
 Build the production preview with the same tools.
@@ -83,8 +88,9 @@ python3 ide/build_paired_view.py build/disvm-runtime/desktop-view.swf \
 
 This movie handles `BeginView`, `ItemView` and `EndView`. It prepares MovieClips
 at an inactive depth and publishes them only when the end record matches the
-pending ticket and the declared item count. It paints the stage, rails and
-rectangular panes from their coordinates and colours the active header.
+pending ticket, item count and vector count. The paired SWF links the original
+AS recipes from [`as/chrome`](as/chrome), including the shaded stage, translucent
+rails, layered window cards, title strips and glazed controls.
 The renderer stages five layers. The table layer uses the Dis pan, scroll and
 zoom anchor, so drawing and hit admission share the same coordinate system.
 Grouped editors are real children of their MDI MovieClip. Their tabs use the
@@ -108,6 +114,15 @@ gesture. Focus loss clears held modifiers in Dis. The native window close
 button sends the normal Quit request, including the unsaved-document check.
 FlashVM polls its input FIFO through `hostInput` and the SWF sends events through
 the same UniBus connection that supplies scenes.
+The stock player dispatches the desktop from wire grants, incoming records,
+native input and pending asynchronous work after the SWF initializer runs.
+Input handling and scene publication continue between SWF frames. The owner
+applies bounded drawing batches and presents a new revision as soon as it is
+ready. The thread created by the AS `asinc` function receives a copied vector
+payload and samples cubic curves. MovieClips, focus and hit testing stay on
+the FlashVM owner. The previous complete scene stays visible until the new
+vector geometry is drawn and its scene is acknowledged.
+
 An SDL resize proposes the window's width and height using the current scene
 ticket. DisVM recomputes and returns the layout. FlashVM applies the new raster
 extent after the matching `EndView` and keeps the same native window and queue.

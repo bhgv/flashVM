@@ -103,8 +103,8 @@ static FVM_Result recv_frame(FVM_Context *context, FVM_Object *object, unsigned 
 }
 
 
-/* EN: Opt into owner-loop notifications, separate from the wire callback that copies bytes.
- * RU: Включить уведомления цикла владельца, отдельно от копирования байтов из сети. */
+/* EN: Switch a single-frame application to owner events.
+ * RU: Перевести однокадровое приложение на события владельца. */
 static FVM_Result enable_notifications(FVM_Context *context, FVM_Object *object, unsigned argc,
     const FVM_Value *args, FVM_Value *out, void *state)
 {
@@ -116,17 +116,12 @@ static FVM_Result enable_notifications(FVM_Context *context, FVM_Object *object,
 
 
 /* EN/RU: See player_terminal.h. / См. player_terminal.h. */
-FVM_Result fvm_styxrpc_player_terminal_notify(FVM_Context *context, FVM_Object *root,
-    const StyxRpcTerminal *terminal)
+int fvm_styxrpc_player_terminal_enabled(FVM_Context *context)
 {
-    FVM_Value object, enabled, ignored;
-    if (terminal->size && fvm_get_global(context, "styxTerminal", &object) == FVM_OK &&
-        object.type == FVM_VALUE_OBJECT && fvm_object_get(context, object.object, "notifications", &enabled) == FVM_OK &&
-        enabled.type == FVM_VALUE_BOOLEAN && enabled.boolean)
-    {
-        return fvm_object_call(context, root, "onTerminalFrame", 0, NULL, &ignored);
-    }
-    return FVM_OK;
+    FVM_Value object, enabled;
+    return fvm_get_global(context, "styxTerminal", &object) == FVM_OK && object.type == FVM_VALUE_OBJECT &&
+        fvm_object_get(context, object.object, "notifications", &enabled) == FVM_OK &&
+        enabled.type == FVM_VALUE_BOOLEAN && enabled.boolean;
 }
 
 

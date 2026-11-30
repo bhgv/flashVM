@@ -1,6 +1,6 @@
 // Copyright (c) 2026 bhgv
-// EN: Set up a private, incrementally decoded geometry stream for one pane.
-// RU: Подготовить поэтапное декодирование отдельного потока геометрии панели.
+// EN: Set up a private, counted geometry stream for one pane.
+// RU: Подготовить отдельный поток геометрии панели.
 
 
 // EN: Bind the declaration to the staged pane, ticket and existing wire schema.
@@ -33,12 +33,12 @@ function beginDesktopVector() {
             desktopVectorZoom = 100;
             desktopVectorCenterX = 500;
             desktopVectorCenterY = 300;
+            desktopVectorPaintOffset = 0;
             desktopVectorRemaining = desktopVectorTotal;
-            desktopVectorRead = 0;
-            desktopVectorBuffer = "";
-            desktopVectorBuffered = 0;
             desktopVectorStep = 0;
             desktopVectorNeed = 48;
+            desktopVectorRead = 0;
+            desktopVectorChunks = [];
         }
     }
 }

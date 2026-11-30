@@ -349,6 +349,22 @@ int fvm_styxrpc_playback_clock(FVM_StyxRpcPlayback *playback, double *period, un
 }
 
 
+/* EN/RU: See playback_clock.h. / См. playback_clock.h. */
+FVM_Result fvm_styxrpc_playback_dispatch(FVM_StyxRpcPlayback *playback, FVM_PlaybackDispatch dispatch, void *state)
+{
+    FVM_Result result;
+    if (playback->state != PLAYBACK_RUNNING)
+    {
+        return FVM_OK;
+    }
+    fvm_styxrpc_channel_collect_refs(playback->movies);
+    playback->debug.ticking = 1;
+    result = dispatch(playback->context, playback->root, state);
+    playback->debug.ticking = 0;
+    return result;
+}
+
+
 /* EN/RU: See flashvm/styxrpc_playback.h. / См. flashvm/styxrpc_playback.h. */
 FVM_Result fvm_styxrpc_playback_create(const FVM_StyxRpcPlaybackSpec *spec, FVM_StyxRpcPlayback **out)
 {

@@ -1,5 +1,21 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1870 — Event-driven paired IDE and restored desktop chrome
+
+The paired ActionScript desktop runs between network and window dispatches.
+It draws bounded batches of vector records, with cubic samples prepared by an
+`asinc` worker. A complete scene remains the unit of presentation and hit testing.
+The paired SWF uses the original AS chrome recipes and DisVM supplies the
+installed movie and font through the read-only asset mount.
+
+Парная IDE на ActionScript работает между обработками сети и окна.
+Векторные записи рисуются порциями, а точки кубических кривых готовит
+поток `asinc`. Отрисовка и попадания используют один подтверждённый снимок.
+Парный SWF использует исходное оформление AS. DisVM выдаёт установленный
+фильм и шрифт через каталог ресурсов только для чтения.
+
+[Paired IDE](../../ide/DESKTOP-PAIRED.md) · [Парная IDE](../../ide/DESKTOP-PAIRED.ru.md)
+
 ## v0.1869 — Live IDE debugging and AS2 worker captures
 
 The debugger panels read acknowledged stops in FlashVM and DisVM. FlashVM

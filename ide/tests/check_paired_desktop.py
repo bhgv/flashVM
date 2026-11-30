@@ -5,6 +5,7 @@ import argparse
 import os
 from pathlib import Path
 from shutil import copy2
+import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import xml.etree.ElementTree as ET
@@ -41,7 +42,8 @@ def seed_vector(path, merge=False):
 def compile_movie(args, directory):
     observer = Path(__file__).resolve().with_name("paired-desktop.as")
     scripts = () if args.native_events else (observer,)
-    return build_movie(directory / "desktop-view.swf", args.as2, args.fir, args.swl, scripts)
+    return build_movie(directory / "desktop-view.swf", args.as2, args.fir, args.swl, scripts,
+                       fps=60 if args.native_events else 1)
 
 
 # EN: Run the original desktop controllers in an isolated module/document directory.
@@ -138,6 +140,45 @@ def check(args, directory, movie, mode):
         if args.native_events:
             return verify_selection(capture)
         return verify_pixels(capture, args.text)
+
+
+# EN: Exercise the worker through the packaged Dis VFS and real credited fragments.
+# RU: Проверить поток через файловую систему пакета Dis и фрагменты с кредитами.
+def check_vector_worker(args, root):
+    package, workspace = root / "assets", root / "separate-workspace"
+    (package / "fonts").mkdir(parents=True)
+    workspace.mkdir()
+    for module in ("desktop-paired.dis", "uibridge.dis", "idebulk.dis"):
+        copy2(args.disvm / module, package)
+    copy2(ROOT / "ide/assets/fonts/NotoSansMono-Regular.ttf", package / "fonts")
+    source = ROOT / "ide/dis/tests/paired-vector-worker.b"
+    includes = ("disVM/upstream/module", "disVM/module", "ide/dis/bridge", "ide/dis/app")
+    flags = [arg for directory in includes for arg in ("-I", ROOT / directory)]
+    subprocess.run((args.disvm / "bootstrap/limbo-bootstrap", *flags, "-o", package / "desktop-ide.dis", source),
+                   check=True, timeout=20)
+    observer = Path(__file__).resolve().with_name("paired-vector-worker.as")
+    build_movie(package / "desktop-view.swf", args.as2, args.fir, args.swl, (observer,), fps=1)
+    images = []
+    for mode in ("--no-jit", "--jit"):
+        capture = workspace / (mode[2:] + ".ppm")
+        child = subprocess.run((args.disvm / "disvm", "--styx-local-pair", args.player, mode, "--capture", capture,
+                                "--", "--at", "/rpc", "--assets", package, "--document", "", "--", "--native-spawn",
+                                mode, package / "desktop-paired.dis"),
+                               check=True, capture_output=True, text=True, cwd=workspace, timeout=15)
+        if "PASS paired worker scene acknowledged" not in child.stdout:
+            raise RuntimeError(child.stdout + child.stderr)
+        data = capture.read_bytes()
+        header = b"P6\n960 640\n255\n"
+        if not data.startswith(header) or len(data) != len(header) + 960 * 640 * 3:
+            raise RuntimeError("unexpected staged vector raster")
+        fill = bytes.fromhex("e04444")
+        pixels = sum(data[i:i + 3] == fill for i in range(len(header), len(data), 3))
+        if pixels < 1000:
+            raise RuntimeError("the worker's cubic contour was not rendered")
+        images.append(data)
+        print(f"PASS {mode}: cubic contour prepared off-thread and presented through the Dis asset mount")
+    if images[0] != images[1]:
+        raise RuntimeError("JIT and interpreter produced different vector worker rasters")
 
 
 # EN: Verify source geometry, the added shape and painted SVG pixels.
@@ -271,16 +312,16 @@ def verify_pixels(path, text):
         offset = len(header) + (960 * y + x) * 3
         return data[offset:offset + 3]
 
-    expected = ((5, 400, "303744"), (858, 400, "303744"), (954, 400, "ffffff"),
-                (90, 52, "c8d3dc"), (200, 78, "255ac4"), (200, 110, "e6ecf5"),
-                (200, 370, "415a50"), (200, 400, "e6ecf5"))
+    expected = ((5, 400, "636c6f"), (858, 400, "494f51"), (954, 400, "ffffff"),
+                (90, 52, "535a5c"), (200, 78, "9bc1d3"), (200, 110, "f2f3f1"),
+                (200, 370, "6ba3be"), (200, 400, "f2f3f1"))
     for x, y, color in expected:
         actual = pixel(x, y).hex()
         if actual != color:
             raise RuntimeError(f"desktop raster at {x},{y}: expected {color}, received {actual}")
-    print("PASS desktop raster: resized stage, both rails and pane interiors")
+    print("PASS desktop raster: restored stage, translucent rails and original window chrome")
     if text:
-        caption = sum(pixel(x, y)[0] > 120 for y in range(75, 93) for x in range(102, 195))
+        caption = sum(pixel(x, y)[0] > 170 for y in range(76, 93) for x in range(102, 195))
         first_letter = sum(pixel(x, y)[0] < 150 for y in range(100, 117) for x in range(102, 108))
         edit = sum(pixel(x, y)[0] < 150 for y in range(100, 117) for x in range(108, 149))
         console = sum(pixel(x, y)[0] < 150 for y in range(395, 420) for x in range(102, 220))
@@ -302,17 +343,20 @@ def verify_thumbnails(path):
         offset = len(header) + (960 * y + x) * 3
         return data[offset:offset + 3]
 
-    expected = ((10, 73, "255ac4"), (10, 345, "413a70"), (40, 410, "e6ecf5"),
-                (924, 432, "e6ecf5"), (924, 560, "202936"))
+    expected = ((10, 73, "ecf3f9"), (10, 345, "f2f3f3"), (40, 410, "f2f3f1"),
+                (924, 432, "f2f3f1"), (924, 560, "444c58"))
     for x, y, color in expected:
         if pixel(x, y).hex() != color:
             raise RuntimeError(f"live thumbnail or map pixels at {x},{y}: {pixel(x, y).hex()} != {color}")
     for top in (132, 404):
-        ink = sum(pixel(x, y)[0] < 220 for y in range(top, top + 3) for x in range(9, 31))
+        ink = sum(pixel(x, y)[0] < 220 for y in range(top, top + 4) for x in range(9, 31))
         if ink < 6:
             raise RuntimeError(f"preview contained no document ink at row {top}: {ink=}")
-    border = bytes.fromhex("ffcd69")
-    outline = sum(pixel(x, y) == border for y in range(410, 450) for x in range(908, 952))
+    outline = 0
+    for y in range(410, 450):
+        for x in range(908, 952):
+            red, green, blue = pixel(x, y)
+            outline += red - blue > 60 and green - blue > 40
     if outline < 80:
         raise RuntimeError("the overview viewport outline is missing from the raster")
     print("PASS live shelf/map rasters, MDI reveal through cards, and reordered inactive preview")
@@ -332,11 +376,11 @@ def verify_selection(path):
         return data[offset:offset + 3]
 
     selected = bytes.fromhex("ccdeff")
-    if pixel(180, 72) != bytes.fromhex("c8d3dc") or pixel(180, 77) != bytes.fromhex("255ac4"):
+    if pixel(180, 72) != bytes.fromhex("535a5c") or pixel(200, 84) != bytes.fromhex("6ba3be"):
         raise RuntimeError("Ctrl+wheel did not move the header to the scaled desktop position")
     highlight = sum(pixel(x, y) == selected for y in range(106, 125) for x in range(104, 118))
     suffix = sum(pixel(x, y) == selected for y in range(106, 125) for x in range(120, 152))
-    caret = sum(pixel(118, y) == bytes.fromhex("5b81c2") for y in range(106, 125))
+    caret = sum(pixel(118, y) == bytes.fromhex("5d83c1") for y in range(106, 125))
     if highlight < 80 or suffix or caret < 12:
         raise RuntimeError(f"selection and caret differ: {highlight=}, {suffix=}, {caret=}")
     print("PASS SDL2 pointer selection and Ctrl+wheel: two Unicode scalars with a visible scaled caret")
@@ -356,8 +400,8 @@ def verify_mdi(path):
         offset = len(header) + (width * y + x) * 3
         return data[offset:offset + 3]
 
-    expected = ((5, 500, "303744"), (858, 500, "303744"), (180, 86, "415a50"),
-                (230, 112, "255ac4"), (590, 112, "e6ecf5"), (230, 145, "255ac4"))
+    expected = ((5, 500, "646d70"), (858, 500, "4b5052"), (180, 86, "6ba3be"),
+                (230, 112, "b7d9e7"), (590, 112, "53616b"), (230, 145, "6ba3be"))
     for x, y, color in expected:
         if pixel(x, y).hex() != color:
             raise RuntimeError(f"resized MDI raster at {x},{y}: {pixel(x, y).hex()} != {color}")
@@ -412,6 +456,8 @@ def main():
         compiled = check(args, directory / "jit", movie, "--jit")
         if interpreted != compiled:
             raise RuntimeError("JIT and interpreter produced different desktop rasters")
+        if args.text and not args.native_events:
+            check_vector_worker(args, directory / "worker")
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@
  */
 #ifndef FLASHVM_STYXRPC_PLAYER_VIEW_H
 #define FLASHVM_STYXRPC_PLAYER_VIEW_H
-#include "flashvm/styxrpc_playback.h"
+#include "playback_clock.h"
 
 typedef struct FVM_PairedView FVM_PairedView; /* Owned native surface and optional SDL window. */
 
@@ -17,11 +17,12 @@ FVM_PairedView *fvm_paired_view_create(int windowed, const char *capture);
  * RU: Установить общий интерфейс опроса оконного ввода в загруженный фильм. */
 FVM_Result fvm_paired_view_install_input(FVM_PairedView *, FVM_Context *);
 
-/* EN: Poll input and present at the owner deadline. Clamp wait_ms for pending GUI work.
+/* EN: Poll native input, dispatch AS and present newly published revisions. Clamp wait_ms for window polling.
  * Return 1 to continue, 0 on window close and -1 on failure. NULL is headless.
- * RU: Обработать ввод и отрисовать по сроку у владельца. Ограничить wait_ms для GUI.
+ * RU: Принять ввод, выполнить AS и показать новые снимки. Ограничить wait_ms для опроса окна.
  * Вернуть 1 для продолжения, 0 при закрытии и -1 при отказе. NULL означает режим без окна. */
-int fvm_paired_view_step(FVM_PairedView *view, FVM_StyxRpcPlayback *playback, int *wait_ms);
+int fvm_paired_view_step(FVM_PairedView *view, FVM_StyxRpcPlayback *playback,
+    FVM_PlaybackDispatch dispatch, int *wait_ms);
 
 /* EN: Write the last movie to the configured PPM destination, or return one if disabled.
  * RU: Записать последний фильм в заданный PPM либо вернуть один, если снимок выключен. */

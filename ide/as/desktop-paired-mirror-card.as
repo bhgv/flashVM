@@ -6,19 +6,21 @@
 // EN: Fill the visible target; cap the title inside a complete shelf header.
 // RU: Залить видимую область и ограничить подпись целой полосой заголовка.
 function paintDesktopMirrorCard() {
-    desktopMirrorFill = 4274800;
-    desktopMirrorStyle = desktopWire.substr(100, 1);
-    if (!desktopMirrorStyle.indexOf("1")) {
-        desktopMirrorFill = 2448068;
-    }
+    desktopChromeClip = desktopPane;
+    chromeWidth = desktopW;
+    chromeHeight = desktopH;
+    chromeActive = !desktopWire.substr(100, 1).indexOf("1") * 1;
+    chromePreviewScale = 1;
+    chromePreviewWidth = chromeWidth;
+    chromePreviewHeight = chromeHeight;
+    chromeMiniature = 0;
     if (desktopShelfMirror) {
-        desktopPaint = desktopPane.beginFill(desktopMirrorFill);
-        desktopPaint = desktopPane.moveTo(0, 0);
-        desktopPaint = desktopPane.lineTo(desktopW, 0);
-        desktopPaint = desktopPane.lineTo(desktopW, desktopH);
-        desktopPaint = desktopPane.lineTo(0, desktopH);
-        desktopPaint = desktopPane.lineTo(0, 0);
-        desktopPaint = desktopPane.endFill();
+        desktopPaint = _root.paintChromeMiniatureCard();
+        if (desktopShelfTitle) {
+            desktopPaint = _root.paintChromeWindowHeader();
+        }
+    } else {
+        desktopPaint = _root.paintChromeAtlasMiniature();
     }
     if (desktopShelfTitle) {
         if (TextField) {

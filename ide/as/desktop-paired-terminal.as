@@ -1,55 +1,50 @@
 // Copyright (c) 2026 bhgv
-// EN: Commit complete Dis scenes between transport dispatches.
-// RU: Публиковать полные снимки сцены Dis между обработками транспорта.
+// EN: Dispatch credited transport, ready geometry and input on the FlashVM owner.
+// RU: Обрабатывать транспорт с кредитами, готовую геометрию и ввод у владельца FlashVM.
 
-
-// EN: Handle one credited record or retry one staged send on the FlashVM owner.
-// RU: Обработать одну запись с кредитом или повторить отправку у владельца FlashVM.
-function onTerminalFrame() {
-    if (desktopOutgoing) {
-        desktopAccepted = styxTerminal.send(desktopOutgoing, channel.NOWAIT);
-        if (desktopAccepted) {
-            desktopOutgoing = "";
-            desktopReady = false;
-            if (desktopInkSending) {
-                desktopInkFragmentAdvanced = _root.advanceDesktopInkSend();
-            }
-        }
-    } else {
-        desktopWire = styxTerminal.recv(channel.NOWAIT);
-        if (desktopWire) {
-            if (!desktopWire.indexOf("fvd1:000000070000000000010021")) {
-                desktopBegan = _root.beginDesktopScene();
-            }
-            if (!desktopWire.indexOf("fvd1:000000070000000000010022")) {
-                if (desktopOpen) {
-                    desktopRecordTicket = desktopWire.substr(29, 8);
-                    if (!desktopRecordTicket.indexOf(desktopTicket)) {
-                        desktopSeen = desktopSeen + 1;
-                        desktopStagedOrder = desktopStagedOrder + desktopWire.substr(37, 8);
-                        desktopPainted = _root.drawDesktopItem();
+// EN: Drain ready work in order. Return a delay in milliseconds for pending local work,
+// or -1 to await transport or native input. The host services the wire between batches.
+// RU: Обработать доступные события по порядку. Вернуть задержку до локальной работы
+// или -1 для ожидания транспорта или нативного ввода. Между порциями хост обслуживает сеть.
+function onTerminalEvent() {
+    var budget = 24;
+    var delay = 0;
+    while (budget) {
+        if (desktopVectorPending) {
+            delay = _root.resumeDesktopVector();
+            budget = 1;
+        } else {
+            if (desktopOutgoing) {
+                desktopAccepted = styxTerminal.send(desktopOutgoing, channel.NOWAIT);
+                if (desktopAccepted) {
+                    desktopOutgoing = "";
+                    desktopReady = false;
+                    if (desktopInkSending) {
+                        desktopInkFragmentAdvanced = _root.advanceDesktopInkSend();
+                    }
+                } else {
+                    // The next wire grant wakes this owner.
+                    // Очередная выдача кредита будит владельца.
+                    delay = 0 - 1;
+                    budget = 1;
+                }
+            } else {
+                desktopWire = styxTerminal.recv(channel.NOWAIT);
+                if (desktopWire) {
+                    desktopApplied = _root.applyDesktopRecord();
+                } else {
+                    desktopPolled = 0;
+                    if (desktopReady * desktopInputEnabled) {
+                        desktopPolled = _root.pollDesktopInput();
+                    }
+                    if (!desktopPolled) {
+                        delay = 0 - 1;
+                        budget = 1;
                     }
                 }
             }
-            if (!desktopWire.indexOf("fvd1:000000070000000000010023")) {
-                desktopEnded = _root.endDesktopScene();
-            }
-            if (!desktopWire.indexOf("fvd1:000000070000000000010028")) {
-                desktopVectorStarted = _root.beginDesktopVector();
-            }
-            if (!desktopWire.indexOf("fvd1:000000070000000000010029")) {
-                desktopVectorReady = _root.recvDesktopVector();
-            }
-            if (onDesktopRecord) {
-                desktopObserved = _root.onDesktopRecord();
-            }
         }
+        budget = budget - 1;
     }
-    if (desktopReady) {
-        if (desktopInputEnabled) {
-            if (!desktopOutgoing) {
-                desktopPolled = _root.pollDesktopInput();
-            }
-        }
-    }
+    return delay;
 }
