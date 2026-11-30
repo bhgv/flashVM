@@ -6,6 +6,7 @@
 #define STYXRPC_MODULE_CHANNELS_H
 #include "styxrpc/channel_route.h"
 #include "styxrpc/program.h"
+#include "styxrpc/channel_ref.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -17,6 +18,7 @@ typedef struct StyxRpcModuleChannel
     StyxRpcResource resource;                       /* Copied operation callbacks. */
     struct StyxRpcModuleOpen *opens;                /* Active authenticated operation handles. */
     unsigned state;                                /* Free, live or retiring. */
+    StyxRpcChannelRef fields;                     /* Optional leased ADT callback. */
 } StyxRpcModuleChannel;
 
 typedef struct StyxRpcModuleChannels
@@ -26,6 +28,7 @@ typedef struct StyxRpcModuleChannels
     uint32_t serial;                            /* Last issuance number for this bus. */
     int (*entropy)(void *, void *, size_t);     /* CSPRNG fill, returning 1 for all requested bytes. */
     void *entropy_context;                      /* Borrowed by the entropy callback. */
+    int live_refs;                               /* Enable the v4 provider profile before publishing a module. */
 } StyxRpcModuleChannels;
 
 

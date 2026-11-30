@@ -6,17 +6,17 @@
 
 /* EN: Transfer one request and keep the returned frame in caller storage.
  * RU: Передать один запрос и оставить кадр ответа в буфере вызывающего. */
-static int field_exchange(DVM_LiveRef *reference, unsigned slot, uint32_t index, unsigned long tag,
+static int field_exchange(DVM_LiveRef *reference, unsigned slot, uint32_t index, uint32_t count, unsigned long tag,
     const void *value, size_t size, void *reply, size_t capacity, FVM_SRecord *record)
 {
     if (slot >= reference->layout.frame.count || dvm_cancel_requested(field_scope(reference)) ||
         size > DVM_CHANNEL_BUS_WIRE - 32 ||
         ((index != STYX_CHANNEL_FIELD_DIRECT) != (reference->shape[0] == 'a')) ||
-        (index != STYX_CHANNEL_FIELD_DIRECT && index >= reference->length))
+        (index != STYX_CHANNEL_FIELD_DIRECT && (index >= reference->length || count > reference->length - index)))
     {
         return 0;
     }
-    unsigned char address[STYX_CHANNEL_ELEMENT_ADDRESS_SIZE] = {slot};
+    unsigned char address[STYX_CHANNEL_RANGE_ADDRESS_SIZE] = {slot};
     memcpy(address + 1, reference->key, sizeof(reference->key));
     size_t prefix = STYX_CHANNEL_FIELD_ADDRESS_SIZE;
     if (index != STYX_CHANNEL_FIELD_DIRECT)
@@ -25,8 +25,17 @@ static int field_exchange(DVM_LiveRef *reference, unsigned slot, uint32_t index,
         address[prefix + 1] = index >> 16;
         address[prefix + 2] = index >> 8;
         address[prefix + 3] = index;
-        prefix = sizeof(address);
-        if (tag != STYX_CHANNEL_ARRAY_FIELD_TAG)
+        prefix = STYX_CHANNEL_ELEMENT_ADDRESS_SIZE;
+        if (count)
+        {
+            address[prefix] = count >> 24;
+            address[prefix + 1] = count >> 16;
+            address[prefix + 2] = count >> 8;
+            address[prefix + 3] = count;
+            prefix = sizeof(address);
+            tag = size ? STYX_CHANNEL_RANGE_WRITE_TAG : STYX_CHANNEL_RANGE_READ_TAG;
+        }
+        else if (tag != STYX_CHANNEL_ARRAY_FIELD_TAG)
         {
             tag = STYX_CHANNEL_ELEMENT_READ_TAG + (tag - STYX_CHANNEL_FIELD_READ_TAG);
         }
@@ -45,6 +54,8 @@ static int field_exchange(DVM_LiveRef *reference, unsigned slot, uint32_t index,
     {
         free(request);
     }
+    styx_trace_ref("disvm", size ? "field_write" : "field_read", reference->key, NULL,
+        slot, index, count, valid && record->payload[0] == 1);
     return valid;
 }
 
@@ -74,7 +85,7 @@ DVM_LiveFieldResult dvm_live_ref_access(DVM_LiveRef *reference, unsigned slot, u
         tag = expected ? STYX_CHANNEL_FIELD_COMPARE_WRITE_TAG : STYX_CHANNEL_FIELD_WRITE_TAG;
         size += replacement;
     }
-    if (!field_exchange(reference, slot, index, tag, value, size, reply, sizeof(reply), &record))
+    if (!field_exchange(reference, slot, index, 0, tag, value, size, reply, sizeof(reply), &record))
     {
         return DVM_LIVE_FIELD_FAILED;
     }
@@ -97,7 +108,7 @@ static int field_string(DVM_LiveRef *reference, unsigned slot, uint32_t index, i
     FVM_SRecord record;
     unsigned long tag = write ? STYX_CHANNEL_FIELD_WRITE_TAG : STYX_CHANNEL_FIELD_READ_TAG;
     return (!write || dvm_live_string_encode(frame, value, sizeof(value), &size)) &&
-        field_exchange(reference, slot, index, tag, value, size, reply, sizeof(reply), &record) &&
+        field_exchange(reference, slot, index, 0, tag, value, size, reply, sizeof(reply), &record) &&
         record.payload[0] == 1 &&
         (write ? record.size == 1 : dvm_live_string_decode(record.payload + 1, record.size - 1, frame));
 }
@@ -123,7 +134,7 @@ int dvm_live_ref_managed(DVM_LiveRef *reference, unsigned slot, uint32_t index, 
     FVM_SRecord record;
     unsigned long tag = write ? STYX_CHANNEL_FIELD_WRITE_TAG : STYX_CHANNEL_FIELD_READ_TAG;
     int valid = bytes && (!write || dvm_channel_value_pack(shape, frame, &channels, bytes, capacity, &size)) &&
-        field_exchange(reference, slot, index, tag, bytes, size, bytes, DVM_CHANNEL_BUS_WIRE, &record) &&
+        field_exchange(reference, slot, index, 0, tag, bytes, size, bytes, DVM_CHANNEL_BUS_WIRE, &record) &&
         record.payload[0] == 1 && (write ? record.size == 1 :
             dvm_channel_value_unpack(shape, record.payload + 1, record.size - 1, &channels, frame));
     free(bytes);

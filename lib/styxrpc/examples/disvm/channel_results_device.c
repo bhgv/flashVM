@@ -19,6 +19,7 @@
 #define BUFFERED_SIG UINT32_C(0x57a0e232)     /* Limbo compiler signature for Results.buffered. */
 #define GRAPHPORT_SIG UINT32_C(0x8f88ca43)   /* Limbo compiler signature for Graphchannel.graphport. */
 #define MEETING_SIG UINT32_C(0x09ef996d)      /* Limbo compiler signature for Results.meeting. */
+#define LIVEPORT_SIG UINT32_C(0xda2bd7d3)     /* Limbo compiler signature for Livechannel.liveport. */
 #define NUMBER_KEY 1U                         /* First integer queue of the composite result. */
 #define TEXT_KEY 2U                           /* Second queue, which holds strings. */
 
@@ -35,7 +36,89 @@ typedef struct Owner
     int received;                /* The peer's integer has already been consumed once. */
     int sent;                    /* The owner confirmed the integer reply. */
     int checked;                 /* The guest observed both resources retire. */
+    int64_t live;                /* Last observed write to a C-owned live reference. */
 } Owner;
+
+typedef struct LiveBox
+{
+    Owner *owner; /* Borrowed provider through result lease retirement. */
+    int64_t value; /* Original storage private to this reference. */
+    unsigned char key[STYXRPC_FIELD_KEY_SIZE]; /* Issued key checked before access. */
+} LiveBox;
+
+/* EN: Access the original integer field through the provider's result lease.
+ * RU: Обратиться к исходному полю int через аренду результата провайдера. */
+static StyxRpcStatus live_field(void *state, const StyxRpcFieldRequest *field,
+    void *reply, size_t capacity, size_t *used)
+{
+    LiveBox *box = state;
+    if (field->ordinal || field->indexed || field->view || memcmp(field->key, box->key, sizeof(box->key)))
+    {
+        return STYXRPC_REMOTE_ERROR;
+    }
+    if (field->expected)
+    {
+        int64_t expected;
+        if (styxrpc_value_get_integer(STYXRPC_VALUE_INT, field->expected, field->expected_size, &expected) != STYXRPC_OK)
+        {
+            return STYXRPC_REMOTE_ERROR;
+        }
+        if (expected != box->value)
+        {
+            return STYXRPC_MORE;
+        }
+    }
+    if (field->value)
+    {
+        StyxRpcStatus status = styxrpc_value_get_integer(STYXRPC_VALUE_INT, field->value, field->size, &box->value);
+        if (status == STYXRPC_OK)
+        {
+            box->owner->live = box->value;
+        }
+        return status;
+    }
+    return styxrpc_value_integer(STYXRPC_VALUE_INT, box->value, reply, capacity, used);
+}
+
+
+/* EN: Seed a normal typed queue with a reference relative to its owner service.
+ * RU: Заполнить обычную типизированную очередь ссылкой относительно её владельца. */
+static StyxRpcStatus liveport(void *context, const StyxRpcChannelCall *call, StyxRpcChannelOutput *output)
+{
+    LiveBox *box = calloc(1, sizeof(*box));
+    unsigned char ref[EXAMPLE_FRAME], frame[EXAMPLE_FRAME];
+    size_t used, size = 0;
+    StyxRpcChannelRef fields = {.context = box, .access = live_field};
+    if (!box || !call->live_refs || styxrpc_value_get_integer(STYXRPC_VALUE_INT, call->arguments.payload,
+            call->arguments.size, &box->value) != STYXRPC_OK ||
+        getrandom(box->key, sizeof(box->key), 0) != (ssize_t)sizeof(box->key))
+    {
+        free(box);
+        return STYXRPC_REMOTE_ERROR;
+    }
+    box->owner = context;
+    memcpy(fields.key, box->key, sizeof(fields.key));
+    if (styxrpc_channel_ref(NULL, &fields, 0, ref, sizeof(ref), &used, NULL) != STYXRPC_OK ||
+        fvm_srecord_write(STYXRPC_CHANNEL_ELEMENT_TAG, ref, used, frame, sizeof(frame), &size) != FVM_S_OK)
+    {
+        free(box);
+        return STYXRPC_REMOTE_ERROR;
+    }
+    const StyxRpcChannelQueue queue = {.grant = {1, "(r[i])"}, .bytes = frame, .sizes = &size,
+        .capacity = 1, .stride = sizeof(frame), .count = 1};
+    StyxRpcStatus status = styxrpc_channel_group_output(&queue, 1, 0, output);
+    if (status == STYXRPC_OK)
+    {
+        output->fields = fields;
+        output->release_fields = free;
+    }
+    else
+    {
+        free(box);
+    }
+    return status;
+}
+
 
 
 /* EN: Append one complete record to a small example buffer.
@@ -233,7 +316,11 @@ static void echo_graph(Owner *owner)
 static int retired(void *context, int64_t ignored, int64_t *value)
 {
     Owner *owner = context;
-    (void)ignored;
+    if (ignored == 2)
+    {
+        *value = owner->live;
+        return 1;
+    }
     owner->checked = owner->text && owner->sync && owner->sent &&
         !styxrpc_channel_mailbox_active(owner->text) && !styxrpc_channel_mailbox_active(owner->sync);
     *value = owner->checked;
@@ -323,14 +410,20 @@ int main(int argc, char **argv)
         {.kind = STYXRPC_MODULE_CHANNEL, .callback.channel = {"meeting", MEETING_SIG, {"(i)", "(c[i])"}, meeting, &owner}},
         {.kind = STYXRPC_MODULE_CHANNEL, .callback.channel = {"graphport", GRAPHPORT_SIG,
             {"(i)", "(c[(r[i]r[i])])"}, graphport, &owner}},
+        {.kind = STYXRPC_MODULE_CHANNEL, .callback.channel = {"liveport", LIVEPORT_SIG,
+            {"(i)", "(c[r[i]])"}, liveport, &owner}},
         {.kind = STYXRPC_MODULE_INT, .callback.integer = {.name = "retired", .signature = STYXRPC_INT_SIGNATURE,
             .invoke = retired, .context = &owner}}
     };
     const StyxRpcModuleSpec spec = {.name = "channel-results.dis", .entries = exports,
         .count = sizeof(exports) / sizeof(*exports), .registry = &registry};
     if (fd < 3 || fd > INT_MAX || *end ||
-        !styxrpc_module_channels_init(&registry, leases, STYXRPC_MAX_EXPORTS, entropy, NULL) ||
-        styxrpc_module_create(&spec, &module) != STYXRPC_OK)
+        !styxrpc_module_channels_init(&registry, leases, STYXRPC_MAX_EXPORTS, entropy, NULL))
+    {
+        return 2;
+    }
+    registry.live_refs = 1;
+    if (styxrpc_module_create(&spec, &module) != STYXRPC_OK)
     {
         return 2;
     }

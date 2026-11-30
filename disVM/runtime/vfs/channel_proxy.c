@@ -22,6 +22,8 @@
 #include "thread_port.h"
 #include "../../native/terminal/call_record.h"
 #include "../../native/terminal/scalar_record.h"
+#define STYXRPC_TRACE_FRAMES
+#include "../../native/terminal/ref_trace.h"
 #include <string.h>
 
 extern int dvm_runtime_alt_try_transfer(Channel *channel, void *payload, int recv);
@@ -88,6 +90,7 @@ static void recv_value(const DVM_ChannelSchema *schema, void *destination,
         dvm_styx_value_frame_clear(&frame);
         error("invalid remote channel value");
     }
+    styx_trace_frame("disvm", "recv", bytes, size);
 }
 
 
@@ -353,6 +356,12 @@ static void progress_operation(DVM_ChannelBus *bus, DVM_CallChannels *channels,
         dvm_styx_value_frame_clear(&transfer.frame);
         if (settled)
         {
+            if (valid && operation->typed)
+            {
+                styx_trace_frame("disvm", choice->recv ? "send" : "recv",
+                    choice->recv ? element : operation->bytes + choice->offset,
+                    choice->recv ? size : choice->size);
+            }
             dvm_channel_bus_finish(bus, operation, valid, legacy, i + 1, element, size);
             return;
         }

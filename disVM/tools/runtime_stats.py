@@ -11,12 +11,16 @@ import sys
 TAG = re.compile(r"(?:NATIVE|PROXY|MANAGED)[A-Z0-9_]*\Z")  # Extensible diagnostic families.
 ENCODED_NAME = re.compile(r"(?:-|(?:[A-Za-z0-9._/]|%[A-F0-9]{2})+)\Z")  # One escaped diagnostic field.
 KEY = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")  # Stable field names, not expressions.
+REF_ID = re.compile(r"[0-9a-f]{16}\Z")  # Fingerprinted capability or complete frame.
+REF_EVENTS = {"issue", "import", "send", "recv", "relay", "array",
+              "field_read", "field_write", "owner_read", "owner_write"}
 UINT64_MAX = (1 << 64) - 1  # Native diagnostic counters saturate at this value.
 STYXRPC_FIELDS = {  # Required counters and duration groups for each StyxRPC record.
     "NATIVEVM_OPCODE": (("opcode", "count"), ()),
     "NATIVEVM_FUNCTION": (("site", "calls", "total_ns", "max_ns"), ()),
     "NATIVEVM_FUNCTION_DROPS": (("count",), ()),
     "NATIVESTYXRPC_CALL": (("id", "elapsed_ns"), ()),
+    "NATIVESTYXRPC_REF": (("slot", "index", "count", "result"), ()),
     "NATIVESTYXRPC_SERVER": (("turns",), ("wait", "dispatch", "owner_io")),
     "NATIVESTYXRPC_NAMED": (
         ("names", "participants", "queued_frames", "waiting_senders", "waiting_receivers",
@@ -119,6 +123,12 @@ def _styxrpc_durations(record):
             raise ValueError("invalid VM opcode, execution path or count")
 
     tag = record["tag"]
+    if tag == "NATIVESTYXRPC_REF":
+        if (fields.get("event") not in REF_EVENTS or
+                any(not REF_ID.fullmatch(fields.get(key, "")) for key in ("key", "related", "frame")) or
+                numbers["slot"] > 255 or numbers["index"] >= 1 << 32 or numbers["count"] >= 1 << 32 or
+                numbers["result"] > 1):
+            raise ValueError("invalid live reference event")
     if tag in ("NATIVESTYXRPC_CALL", "NATIVEVM_FUNCTION"):
         if any(not ENCODED_NAME.fullmatch(fields.get(label, "")) for label in ("module", "function")):
             raise ValueError("invalid module or function identifier")
@@ -207,6 +217,18 @@ def guest_functions(records):
     return sorted(result, key=lambda row: int(row["total_ns"]), reverse=True)
 
 
+# EN: Group associated events and retain the upstream and frame fingerprints.
+# RU: Сгруппировать связанные события с отпечатками исходных ссылок и кадров.
+def reference_traces(records):
+    traces = {}
+    for row in records:
+        if row["tag"] == "NATIVESTYXRPC_REF":
+            fields = row["fields"]
+            traces.setdefault(fields["key"], []).append({
+                **fields, "source": row["source"], "line": row["line"]})
+    return traces
+
+
 # EN/RU: Read UTF-8 report path or stdin; emit JSON and fail explicitly on malformed diagnostic records.
 # Читать UTF-8 report path либо stdin; выдать JSON и explicit failure для malformed diagnostic records.
 def main():
@@ -229,6 +251,7 @@ def main():
         result["complete"] = not result["errors"]
         result["calls_by_function"] = calls_by_function(result["records"])
         result["guest_functions"] = guest_functions(result["records"])
+        result["reference_traces"] = reference_traces(result["records"])
     else:
         if len(args.reports) > 1:
             parser.error("multiple reports require --styxrpc")

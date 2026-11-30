@@ -60,6 +60,8 @@ StyxRpcStatus styxrpc_channel_field_until(const StyxRpcFieldTarget *target,
     FVM_SRecord record;
     if (!target || target->ordinal > UINT8_MAX || !result || size > STYXRPC_MANAGED_LIMIT - 32 ||
         (target->view != 0 && target->view != 1) || (target->view && size) ||
+        (target->count && (!target->array || target->ordinal || target->view || target->expected ||
+            target->count > UINT32_MAX - target->index)) ||
         (replacement != NULL) != (size != 0) ||
         (target->expected != NULL) != (target->expected_size != 0) ||
         (target->expected_size && (!size || target->expected_size > STYXRPC_MANAGED_LIMIT - 32 - size ||
@@ -70,7 +72,7 @@ StyxRpcStatus styxrpc_channel_field_until(const StyxRpcFieldTarget *target,
     {
         return STYXRPC_INVALID;
     }
-    unsigned char address[STYX_CHANNEL_ELEMENT_ADDRESS_SIZE] = {0};
+    unsigned char address[STYX_CHANNEL_RANGE_ADDRESS_SIZE] = {0};
     size_t prefix = STYX_CHANNEL_FIELD_ADDRESS_SIZE;
     unsigned long tag = size ? STYX_CHANNEL_FIELD_WRITE_TAG : STYX_CHANNEL_FIELD_READ_TAG;
     address[0] = (unsigned char)target->ordinal;
@@ -88,7 +90,7 @@ StyxRpcStatus styxrpc_channel_field_until(const StyxRpcFieldTarget *target,
         address[prefix + 1] = (unsigned char)(index >> 16);
         address[prefix + 2] = (unsigned char)(index >> 8);
         address[prefix + 3] = (unsigned char)index;
-        prefix = sizeof(address);
+        prefix = STYX_CHANNEL_ELEMENT_ADDRESS_SIZE;
         tag = size ? STYX_CHANNEL_ELEMENT_WRITE_TAG : STYX_CHANNEL_ELEMENT_READ_TAG;
     }
     else
@@ -98,6 +100,16 @@ StyxRpcStatus styxrpc_channel_field_until(const StyxRpcFieldTarget *target,
     if (target->view)
     {
         tag = STYX_CHANNEL_ARRAY_FIELD_TAG;
+    }
+    if (target->count)
+    {
+        uint32_t count = target->count;
+        address[prefix] = (unsigned char)(count >> 24);
+        address[prefix + 1] = (unsigned char)(count >> 16);
+        address[prefix + 2] = (unsigned char)(count >> 8);
+        address[prefix + 3] = (unsigned char)count;
+        prefix = sizeof(address);
+        tag = size ? STYX_CHANNEL_RANGE_WRITE_TAG : STYX_CHANNEL_RANGE_READ_TAG;
     }
     if (target->expected_size)
     {
@@ -137,6 +149,8 @@ StyxRpcStatus styxrpc_channel_field_until(const StyxRpcFieldTarget *target,
     {
         return STYXRPC_INVALID;
     }
+    styx_trace_ref(styxrpc_call_diagnostics_engine(), size ? "field_write" : "field_read", address + 1, NULL, target->ordinal,
+        target->array ? target->index : STYX_CHANNEL_FIELD_DIRECT, target->count, record.payload[0] == 1);
     if (record.payload[0] == 255 && record.size == 1)
     {
         return STYXRPC_REMOTE_ERROR;
@@ -164,6 +178,11 @@ StyxRpcStatus styxrpc_channel_field_until(const StyxRpcFieldTarget *target,
         }
         value.value = record.payload + 1;
         value.size = used;
+        if (target->view && field.tag == STYXRPC_VALUE_ARRAY_VIEW)
+        {
+            styx_trace_ref(styxrpc_call_diagnostics_engine(), "array", field.payload, address + 1,
+                target->ordinal, target->array ? target->index : STYX_CHANNEL_FIELD_DIRECT, 0, 1);
+        }
     }
     *result = value;
     return STYXRPC_OK;

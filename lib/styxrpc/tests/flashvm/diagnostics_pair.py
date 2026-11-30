@@ -87,6 +87,31 @@ def verify_profile(profile, engine, jit):
         raise RuntimeError("missing Dis guest timing summary")
 
 
+# EN: Require matching frame fingerprints on both sides of a real reissued reference.
+# RU: Сверить отпечатки кадров с обеих сторон реальной перевыдачи ссылки.
+def verify_live_trace(result, reference_traces):
+    if not result["complete"]:
+        raise RuntimeError(f"invalid live trace: {result['errors']}")
+    traces = reference_traces(result["records"])
+
+    def exchange(events, sender, receiver):
+        return ({row["frame"] for row in events if row["engine"] == sender and row["event"] == "send"} &
+                {row["frame"] for row in events if row["engine"] == receiver and row["event"] == "recv"})
+
+    for events in traces.values():
+        for event in events:
+            if event["event"] != "relay" or event["engine"] != "flashvm":
+                continue
+            upstream = traces.get(event["related"], ())
+            if (exchange(upstream, "disvm", "flashvm") and exchange(events, "flashvm", "disvm") and
+                    any(row["event"] == "field_write" and row["engine"] == "disvm" and
+                        row["result"] == "1" for row in events) and
+                    any(row["event"] == "owner_write" and row["engine"] == "disvm" and
+                        row["result"] == "1" for row in upstream)):
+                return
+    raise RuntimeError("missing trace from original send through Flash relay to native field write")
+
+
 # EN: Check two peer pairings in the requested transport and DisVM execution mode.
 # RU: Проверить обе пары на заданном транспорте и режиме DisVM.
 def main():
@@ -102,7 +127,7 @@ def main():
     flash = {name: args[name.replace("-", "_")] for name in flash_names}
     options = [f"--{option}" for option in ("jit", "tcp") if args[option]]
     sys.path.insert(0, str(args["source"] / "tools"))
-    from runtime_stats import parse_styxrpc
+    from runtime_stats import parse_styxrpc, reference_traces
 
     mixed_report = report("mixed_pair.py", {**common, **flash}, ["--named-buffer", *options])
     verify(parse_styxrpc(mixed_report, "FlashVM ↔ DisVM"), "flashvm")
@@ -111,6 +136,8 @@ def main():
     for fixture, caller in (("reenter", "flashvm"), ("result-channels", "disvm")):
         measured = report("mixed_pair.py", {**common, **flash}, [f"--{fixture}", *options], instructions=True)
         verify_profile(parse_styxrpc(measured, fixture), caller, args["jit"])
+    live = report("mixed_pair.py", {**common, **flash}, ["--live-stage", *options])
+    verify_live_trace(parse_styxrpc(live, "live-stage"), reference_traces)
     measured = report("live_stage_sdk.py", {**common, "driver": args["reenter_driver"]},
                       ["--reenter", *options])
     calls = parse_styxrpc(measured, "C SDK calls")

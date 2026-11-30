@@ -1,5 +1,5 @@
 {"path": "protocol/call_record.c", "sha256": "6e2857841847cef4b0a0212508a2966ff0bbd8f3cb4c434e79a5ca39f8469f5d", "source": "disVM/native/terminal/call_record.c", "transform": "identity"}
-{"path": "protocol/call_record.h", "sha256": "bcad518c2b0f7f6111eb2aca64ca90ac080718f215623aca143c249e78dfe3b6", "source": "disVM/native/terminal/call_record.h", "transform": "identity"}
+{"path": "protocol/call_record.h", "sha256": "267f386507a5c9760bc5716c466685bfa779bd95ace778a994fad2c8e575fe57", "source": "disVM/native/terminal/call_record.h", "transform": "identity"}
 {"path": "protocol/call_scope.c", "sha256": "718d6d12ed2c5f8b2a5099fb9cc19010af9687097cd4f0be91cedfb5034186ee", "source": "disVM/native/terminal/call_scope.c", "transform": "identity"}
 {"path": "protocol/call_scope.h", "sha256": "3d39731afb3b1541a79d19b8c9582064622cc4e8005636b33979dc0b93d5aa30", "source": "disVM/native/terminal/call_scope.h", "transform": "identity"}
 {"path": "protocol/load_profile.c", "sha256": "8f3a06b1492c60a893ca49ac44f6b509cf6fd961f9f27e63232ba4b0d75cc122", "source": "disVM/native/terminal/load_profile.c", "transform": "identity"}
@@ -30,6 +30,7 @@
 {"path": "protocol/ref_names.c", "sha256": "b59fa13734b2d9b4c0371a1862d52a87f05d6e1bcd032c202d5a68cc9449ecca", "source": "disVM/native/terminal/ref_names.c", "transform": "identity"}
 {"path": "include/styxrpc/ref_names.h", "sha256": "b5c375dafcaf2696ab3dfc9b9fbd1cd39d028416c9dfc914afdb8b2741c4c250", "source": "disVM/native/terminal/ref_names.h", "transform": "identity"}
 {"path": "include/styxrpc/live_variable.h", "sha256": "a9e3fdaf8e4dc7ac97ac8685117f8c2b64fb68beebcfd54aa18bf4c198c12529", "source": "disVM/native/terminal/live_variable.h", "transform": "identity"}
+{"path": "include/styxrpc/detail/ref_trace.h", "sha256": "2ffdb927ff72586897c752f1931e65a0c39555b045efff45a5c83d92f6677ded", "source": "disVM/native/terminal/ref_trace.h", "transform": "identity"}
 {"path": "protocol/variable_file.c", "sha256": "81d8aab20e5a42ca6bbca5503cd5b0f991fa8b346250b6fd6986dfebcaf01661", "source": "disVM/native/terminal/variable_file.c", "transform": "identity"}
 {"path": "include/styxrpc/variable_file.h", "sha256": "0911face361138911e92ed61696d1c407075424c8143e671656f877ae344edb0", "source": "disVM/native/terminal/variable_file.h", "transform": "identity"}
 {"path": "protocol/indexed_variable.c", "sha256": "a74c0623aad7671d6f91daccd9f28b998e3f9f958506aa5f940f7247f5ed0e1a", "source": "disVM/native/terminal/indexed_variable.c", "transform": "identity"}

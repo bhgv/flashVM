@@ -5,7 +5,9 @@
 #include "channel_private.h"
 #include "movie_load.h"
 #include "flashvm/execution.h"
+#include "flashvm/property.h"
 #include "../core/runtime.hpp"
+#include <stdio.h>
 
 
 /* EN/RU: See channel_private.h. / См. channel_private.h. */
@@ -22,6 +24,34 @@ extern "C" int fvm_styxrpc_channel_array(FVM_Context *context, FVM_Object *objec
 {
     return context && object && object->owner == context && object->resource_kind == FVM_RESOURCE_USERDATA &&
         object->release_resource == fvm_styxrpc_channel_array_release;
+}
+
+/* [GC:] EN/RU: See channel_private.h. / См. channel_private.h. */
+extern "C" int fvm_styxrpc_channel_array_replace(FVM_Context *context, FVM_Object *object,
+    uint32_t first, const FVM_Value *values, uint32_t count)
+{
+    if (object->owner != context || object->resource_kind != FVM_RESOURCE_ARRAY || object->metatable)
+    {
+        return 0;
+    }
+    for (uint32_t i = 0; i < count; ++i)
+    {
+        char key[11];
+        snprintf(key, sizeof(key), "%u", (unsigned)(first + i));
+        fvm_detail::map<fvm_detail::string, unsigned int>::const_iterator flags = object->attributes.find(key);
+        if ((flags != object->attributes.end() && (flags->second & FVM_PROPERTY_READ_ONLY)) ||
+            object->accessors.find(key) != object->accessors.end() ||
+            object->watchers.find(key) != object->watchers.end() ||
+            object->indexed.find(first + i) == object->indexed.end())
+        {
+            return 0;
+        }
+    }
+    for (uint32_t i = 0; i < count; ++i)
+    {
+        object->indexed.find(first + i)->second = values[i];
+    }
+    return 1;
 }
 
 /* EN/RU: See channel_private.h. / См. channel_private.h. */
@@ -126,6 +156,6 @@ extern "C" FVM_Object *fvm_styxrpc_local_graph_node(FVM_Object *graph, uint32_t 
 extern "C" FVM_StyxRpcMovies *fvm_styxrpc_channel_movie(FVM_Context *context, const FVM_StyxChannelSet *set)
 {
     FVM_StyxRpcMovies *movies = context->styxrpc_movies;
-    return movies && set && set->publisher && movies->reverse == set->publisher && movies->session == set->reverse ?
+    return movies && (!set || (set->publisher && set->reverse)) ?
         movies : NULL;
 }

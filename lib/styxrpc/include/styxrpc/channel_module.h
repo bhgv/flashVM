@@ -22,6 +22,8 @@ typedef struct StyxRpcChannelOutput
     size_t update_size;       /* Bytes of updates, excluding the outer update-list record. */
     void *result;              /* Optional malloc-owned typed child, with current-group channel keys. */
     size_t result_size;        /* Bytes of result, excluding the outer graph-result record. */
+    StyxRpcChannelRef fields;   /* Optional field callback for relative ref nodes in this output. */
+    void (*release_fields)(void *); /* Optional cleanup of fields.context after all lease fids close. */
 } StyxRpcChannelOutput;
 
 

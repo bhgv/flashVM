@@ -58,6 +58,7 @@ typedef struct DVM_ChannelOperation
     int live_field; /* Indicates a field operation instead of a selection. */
     unsigned live_slot; /* Field ordinal checked against the owner schema. */
     uint32_t live_index; /* Array index or STYX_CHANNEL_FIELD_DIRECT. */
+    uint32_t live_count; /* Whole array range length, zero for a scalar operation. */
     int live_view; /* Request a stable array identity for a managed slot. */
     int live_write; /* Commit a typed value rather than reading. */
     int live_compare; /* Commit only if the exact previous value still matches. */

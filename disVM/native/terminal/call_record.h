@@ -105,9 +105,12 @@ void styxscalar_pack(const StyxScalarLayout *layout, const StyxCallValues *value
 #define STYX_CHANNEL_ELEMENT_READ_TAG 45UL /* Field address and four-byte array index. */
 #define STYX_CHANNEL_ELEMENT_WRITE_TAG 46UL /* Indexed address and replacement. */
 #define STYX_CHANNEL_ELEMENT_COMPARE_TAG 47UL /* Indexed address, expected value and replacement. */
+#define STYX_CHANNEL_RANGE_READ_TAG 48UL /* Array index and count, returns one typed array frame. */
+#define STYX_CHANNEL_RANGE_WRITE_TAG 49UL /* Array index, count and one typed array frame. */
 #define STYX_CHANNEL_FIELD_KEY_SIZE 16U /* Opaque key bound to one rooted ADT. */
 #define STYX_CHANNEL_FIELD_ADDRESS_SIZE (STYX_CHANNEL_FIELD_KEY_SIZE + 1U) /* Key plus ordinal. */
 #define STYX_CHANNEL_ELEMENT_ADDRESS_SIZE (STYX_CHANNEL_FIELD_ADDRESS_SIZE + 4U) /* Address with a big-endian index. */
+#define STYX_CHANNEL_RANGE_ADDRESS_SIZE (STYX_CHANNEL_ELEMENT_ADDRESS_SIZE + 4U) /* Array address and big-endian count. */
 #define STYX_CHANNEL_FIELD_DIRECT UINT32_MAX /* No array index in a field operation. */
 
 

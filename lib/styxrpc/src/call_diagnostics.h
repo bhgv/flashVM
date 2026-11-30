@@ -39,4 +39,8 @@ StyxRpcOutcome styxrpc_call_finished(const StyxRpcCallSample *sample, StyxRpcOut
 /* EN: Report the sampled call ending in a native VM exception.
  * RU: Вывести замер вызова, завершившегося исключением VM. */
 void styxrpc_call_raised(const StyxRpcCallSample *sample);
+/* EN: Borrow the configured host label or the default SDK label.
+ * RU: Заимствовать метку хоста либо стандартную метку SDK. */
+const char *styxrpc_call_diagnostics_engine(void);
+
 #endif

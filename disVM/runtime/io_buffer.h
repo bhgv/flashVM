@@ -3,6 +3,8 @@
 #define DVM_IO_BUFFER_H
 #include "file_port.h"
 
+#define DVM_IO_LIVE_BYTES_MAX 8192U /* Dense byte payload accepted by both VM owners. */
+
 /* Preserve a formatted native error in the bound owner environment. format and
  * arguments are borrowed; call only while heap ownership is active. */
 void kwerrstr(char *format, ...);
@@ -11,6 +13,10 @@ void kwerrstr(char *format, ...);
  * count clamps to array length; native/data outputs change only on success.
  * Returns bounded bytes or -1; malformed descriptor owners raise normally. */
 int dvm_io_span(Sys_FD *descriptor, Array *bytes, WORD count, int *native, uchar **data);
+
+/* [GC:] EN: Snapshot or commit exactly one fragment for a remote data buffer.
+ * RU: Скопировать или записать один подтверждённый фрагмент удалённого буфера. */
+int dvm_io_live_bytes(Array *, size_t first, void *bytes, size_t count, int write);
 
 /* Borrow a live native file slot while its managed FD remains rooted. Null
  * rejects standard descriptors and non-file slots. Active owner calls only. */

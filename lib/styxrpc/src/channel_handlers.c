@@ -188,15 +188,19 @@ static void run_call(HandlerFile *file)
     {
         file->ready = run_copied_call(file);
     }
-    else if (file->channel->begin(file->channel->context, &file->call, &file->output) == STYXRPC_OK)
-    {
-        file->staged_output = 1;
-    }
     else
     {
-        styxrpc_handlers_release_output(file);
-        styxscalarwrite(STYX_FUNCTION_REPLY_TAG, STYX_SCALAR_ERROR, 0,
-            file->storage + FRAME, FRAME, &file->ready);
+        file->call.live_refs = file->module->registry->live_refs;
+        if (file->channel->begin(file->channel->context, &file->call, &file->output) == STYXRPC_OK)
+        {
+            file->staged_output = 1;
+        }
+        else
+        {
+            styxrpc_handlers_release_output(file);
+            styxscalarwrite(STYX_FUNCTION_REPLY_TAG, STYX_SCALAR_ERROR, 0,
+                file->storage + FRAME, FRAME, &file->ready);
+        }
     }
 }
 

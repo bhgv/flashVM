@@ -5,6 +5,7 @@
 #include "styxrpc/graph_module.h"
 #include "channel_module_internal.h"
 #include "module_nodes.h"
+#include "call_record.h"
 #include "scalar_record.h"
 #include "scalar_verify.h"
 #include <stdlib.h>
@@ -303,7 +304,7 @@ static int read_file(void *cookie, uint64_t offset, void *bytes, size_t capacity
     const void *source = call ? (const void *)(file->storage + STYXRPC_MANAGED_LIMIT) :
         file->id == INTERFACE ? (const void *)file->module->profile :
         file->id == REF_NAMES_NODE ? (const void *)file->module->ref_names.bytes :
-        file->version ? STYXRPC_CHANNEL_VERSION : STYXRPC_POSITIONAL_GRAPH;
+        file->version ? (file->registry->live_refs ? STYX_CHANNEL_LIVE_PROFILE : STYXRPC_CHANNEL_VERSION) : STYXRPC_POSITIONAL_GRAPH;
     size_t length = call ? file->ready : file->id == INTERFACE ? file->module->profile_size :
         file->id == REF_NAMES_NODE ? file->module->ref_names.size :
         file->version ? sizeof(STYXRPC_CHANNEL_VERSION) - 1 : sizeof(STYXRPC_POSITIONAL_GRAPH) - 1;

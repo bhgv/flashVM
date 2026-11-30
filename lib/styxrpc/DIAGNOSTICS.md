@@ -100,6 +100,15 @@ the definition name or the containing binding. Each process retains up to
 
 ## Compare captures
 
+`NATIVESTYXRPC_REF` records use the same `STYXRPC_DIAGNOSTICS=1`
+setting. Match `send` and `recv` by the `frame` fingerprint. Follow the
+`related` field of a `relay` or `array` event to its upstream key.
+`field_read`, `field_write`, `owner_read` and `owner_write` show the
+field number and, for array operations, the index and count. The
+`result` is 1 for confirmation and 0 for refusal or failure. The report
+prints fingerprints and structural fields. Identical retransmissions
+share a fingerprint.
+
 Save each host's standard error to a UTF-8 file. From the repository root,
 pass those files to the [runtime statistics tool](../../disVM/tools/runtime_stats.py).
 Include an SDK capture when the C host emits the documented records.
@@ -114,6 +123,9 @@ function and sorts by total elapsed time.
 The `guest_functions` summary groups VM samples by capture, VM, module,
 function and code site. It sorts by descending total time and reports the
 sample count, sum, maximum and mean. The raw rows remain in `records`.
+
+Use `reference_traces` to find each reference's events across all input
+captures by key. Each event keeps its source and line number.
 
 With no paths the tool reads standard input. It writes JSON to standard
 output and keeps the source, line, report family and engine on each row,

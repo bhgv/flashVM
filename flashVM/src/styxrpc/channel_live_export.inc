@@ -22,9 +22,66 @@ typedef struct FVM_StyxPublishedRef
     size_t parent; /* Exact issuing channel site in set. */
     StyxRpcChannelRef owner; /* Registered root key and callback. */
     uint32_t pid; /* Owned reverse path until explicit withdrawal. */
+    StyxRpcServer *server; /* Exact dispatch attachment for a reverse path, NULL for module seeds. */
     size_t count; /* Number of pinned members. */
+    size_t holds; /* Read-only retention fids on the exact reverse server. */
+    size_t offers; /* Send operations that may still refer to this PID. */
+    int acknowledged; /* At least one receiver opened a retention fid. */
+    int submitted; /* The wire may have consumed an offer under this PID. */
     PublishedMember members[PUBLISHED_REF_MEMBERS]; /* Stable addresses through callback calls. */
 } PublishedRef;
+
+typedef struct FVM_StyxRefOffer
+{
+    struct FVM_StyxRefOffer *next; /* Owned link in the send operation. */
+    PublishedRef *ref; /* Pins the grant until completion of every offered guard. */
+    unsigned guards; /* Mask of channel selection branches carrying this reference. */
+} RefOffer;
+
+
+/* EN: Record exact retention opens and clunks on the movie owner's dispatch thread.
+ * RU: Учесть открытие и закрытие удерживающих fid в потоке владельца фильма. */
+static void published_pin(void *context, int acquired)
+{
+    PublishedRef *ref = context;
+    if (acquired)
+    {
+        ++ref->holds;
+        ref->acknowledged = 1;
+    }
+    else
+    {
+        --ref->holds;
+    }
+}
+
+
+/* EN: Keep one publication alive throughout encoding, including reentrant getters.
+ * RU: Удержать выдачу на время кодирования, включая вложенные вызовы геттеров. */
+static int offer_ref(FVM_StyxChannelSend *send, PublishedRef *ref)
+{
+    RefOffer *offer;
+    unsigned bit = 1U << send->guard;
+    for (offer = send->offers; offer; offer = offer->next)
+    {
+        if (offer->ref == ref)
+        {
+            offer->guards |= bit;
+            return 1;
+        }
+    }
+    offer = malloc(sizeof(*offer));
+    if (!offer)
+    {
+        return 0;
+    }
+    offer->ref = ref;
+    offer->guards = bit;
+    offer->next = send->offers;
+    send->offers = offer;
+    ++ref->offers;
+    return 1;
+}
 
 
 /* EN: Match already rooted local objects and exact aliases from one upstream bus.
@@ -127,15 +184,29 @@ static PublishedMember *published_member(PublishedRef *ref, const unsigned char 
 }
 
 
+/* EN: Associate a republished capability with its upstream route in diagnostics.
+ * RU: Связать повторно выданное полномочие с исходным маршрутом в диагностике. */
+static void trace_publication(FVM_Context *context, const PublishedMember *member)
+{
+    const ChannelLive *source = fvm_styxrpc_channel_live_payload(context, member->object);
+    styx_trace_ref("flashvm", source ? "relay" : "issue", member->key, source ? source->address + 1 : NULL,
+        0, 0, 0, 1);
+}
+
+
 /* [GC:] EN: Encode child references relative to the same durable service.
  * RU: Кодировать дочерние ссылки относительно той же удерживаемой службы. */
 static int publish_child(FVM_Context *context, void *state, const char *type, unsigned position,
     const FVM_Value *value, unsigned char index, unsigned char *bytes, size_t capacity, size_t *used)
 {
     PublishedMember *member = publish_member(state, value, type, position);
-    (void)context;
-    return member && fvm_srecord_write_pair(STYXRPC_VALUE_LIVE_REF, &index, 1, member->key,
-        sizeof(member->key), bytes, capacity, used) == FVM_S_OK ? 1 : -1;
+    if (!member || fvm_srecord_write_pair(STYXRPC_VALUE_LIVE_REF, &index, 1, member->key,
+            sizeof(member->key), bytes, capacity, used) != FVM_S_OK)
+    {
+        return -1;
+    }
+    trace_publication(context, member);
+    return 1;
 }
 
 
@@ -172,12 +243,13 @@ static int receive_child(FVM_Context *context, FVM_GCRootScope *roots, void *sta
 
 /* [GC:] EN: Revoke the grant before releasing traced native pins and its source lease.
  * RU: Отозвать выдачу до снятия корней и аренды источника. */
-static void retire_published(FVM_StyxRpcMovies *movies, PublishedRef *ref)
+static void retire_published(void *context)
 {
+    PublishedRef *ref = context;
     size_t i;
     if (ref->pid)
     {
-        styxrpc_program_server_revoke(movies->reverse, ref->pid);
+        styxrpc_program_server_revoke(ref->server, ref->pid);
     }
     for (i = 0; i < ref->count; ++i)
     {
@@ -195,27 +267,70 @@ void fvm_styxrpc_channel_retire_refs(FVM_StyxRpcMovies *movies)
     {
         PublishedRef *ref = movies->live_refs;
         movies->live_refs = ref->next;
-        retire_published(movies, ref);
+        retire_published(ref);
     }
+}
+
+
+/* [GC:] EN/RU: See channel_private.h. / См. channel_private.h. */
+void fvm_styxrpc_channel_collect_refs(FVM_StyxRpcMovies *movies)
+{
+    PublishedRef **link;
+    if (!movies)
+    {
+        return;
+    }
+    link = &movies->live_refs;
+    while (*link)
+    {
+        PublishedRef *ref = *link;
+        if (!ref->offers && !ref->holds && (ref->acknowledged || !ref->submitted))
+        {
+            *link = ref->next;
+            retire_published(ref);
+        }
+        else
+        {
+            link = &ref->next;
+        }
+    }
+}
+
+
+/* [GC:] EN/RU: See channel_private.h. / См. channel_private.h. */
+void fvm_styxrpc_channel_finish_send(FVM_StyxChannelSend *send, unsigned possible)
+{
+    while (send->offers)
+    {
+        RefOffer *offer = send->offers;
+        send->offers = offer->next;
+        offer->ref->submitted |= (offer->guards & possible) != 0;
+        --offer->ref->offers;
+        free(offer);
+    }
+    fvm_styxrpc_channel_collect_refs(send->movie);
 }
 
 
 /* [GC:] EN: Issue a retained grant or reuse the same publication for another send.
  * RU: Выдать удерживаемый ключ либо повторить прежнюю выдачу для новой отправки. */
-static int publish_ref(FVM_StyxRpcMovies *movies, const FVM_StyxRemoteChannel *receiver,
+static int publish_ref(FVM_StyxRpcMovies *movies, FVM_StyxChannelSend *send,
     const char *type, unsigned position, const FVM_Value *value, unsigned char index,
     unsigned char *bytes, size_t capacity, size_t *used)
 {
     size_t size = (size_t)(fvm_styxrpc_type_end(type) - type);
     PublishedRef *ref;
     PublishedMember *root;
+    const FVM_StyxRemoteChannel *receiver = send->receiver;
+    send->movie = movies;
+    fvm_styxrpc_channel_collect_refs(movies);
     for (ref = movies->live_refs; ref; ref = ref->next)
     {
         root = ref->members;
-        if (root->object == value->object && strlen(root->type) == size && !memcmp(root->type, type, size))
+        if (ref->server == receiver->set->publisher && root->object == value->object && strlen(root->type) == size && !memcmp(root->type, type, size))
         {
-            return styxrpc_channel_ref(movies->reverse, &ref->owner, index, bytes, capacity, used, &ref->pid) ==
-                STYXRPC_OK ? 1 : -1;
+            return styxrpc_channel_ref(ref->server, &ref->owner, index, bytes, capacity, used, &ref->pid) ==
+                STYXRPC_OK && offer_ref(send, ref) ? 1 : -1;
         }
     }
     if (receiver->set->references == SIZE_MAX)
@@ -228,6 +343,7 @@ static int publish_ref(FVM_StyxRpcMovies *movies, const FVM_StyxRemoteChannel *r
         return -1;
     }
     ref->context = movies->context;
+    ref->server = receiver->set->publisher;
     ref->set = receiver->set;
     ++ref->set->references;
     ref->parent = receiver->index;
@@ -237,15 +353,64 @@ static int publish_ref(FVM_StyxRpcMovies *movies, const FVM_StyxRemoteChannel *r
         memcpy(ref->owner.key, root->key, sizeof(ref->owner.key));
         ref->owner.context = ref;
         ref->owner.access = access_published;
-        if (styxrpc_channel_ref(movies->reverse, &ref->owner, index, bytes, capacity, used, &ref->pid) == STYXRPC_OK)
+        ref->owner.pin = published_pin;
+        if (styxrpc_channel_ref(ref->server, &ref->owner, index, bytes, capacity, used, &ref->pid) == STYXRPC_OK &&
+            offer_ref(send, ref))
         {
             ref->next = movies->live_refs;
             movies->live_refs = ref;
+            trace_publication(movies->context, root);
             return 1;
         }
     }
-    retire_published(movies, ref);
+    retire_published(ref);
     return -1;
+}
+
+
+/* [GC:] EN/RU: See channel_private.h. / См. channel_private.h. */
+int fvm_styxrpc_channel_fields_init(FVM_Context *context, StyxRpcChannelOutput *output)
+{
+    PublishedRef *ref = output->fields.context;
+    if (!ref)
+    {
+        FVM_StyxRpcMovies *movies = fvm_styxrpc_channel_movie(context, NULL);
+        ref = calloc(1, sizeof(*ref));
+        if (!ref)
+        {
+            return 0;
+        }
+        ref->context = context;
+        ref->set = fvm_styxrpc_channel_set_create(NULL, movies ? movies->session : NULL, NULL, 5000U);
+        if (!ref->set)
+        {
+            free(ref);
+            return 0;
+        }
+        output->fields.context = ref;
+        ref->set->publisher = movies ? movies->reverse : NULL;
+        output->fields.access = access_published;
+        output->release_fields = retire_published;
+    }
+    return 1;
+}
+
+
+/* [GC:] EN/RU: See channel_private.h. / См. channel_private.h. */
+int fvm_styxrpc_channel_seed_ref(FVM_Context *context, StyxRpcChannelOutput *output, const char *type,
+    unsigned position, const FVM_Value *value, unsigned char index, unsigned char *bytes, size_t capacity, size_t *used)
+{
+    return fvm_styxrpc_channel_fields_init(context, output) ?
+        publish_child(context, output->fields.context, type, position, value, index, bytes, capacity, used) : -1;
+}
+
+
+/* [GC:] EN/RU: See channel_private.h. / См. channel_private.h. */
+int fvm_styxrpc_channel_seed_decode(FVM_Context *context, FVM_GCRootScope *roots, void *state, const char *type,
+    unsigned position, const FVM_SRecord *node, FVM_Value *out)
+{
+    StyxRpcChannelOutput *output = state;
+    return output->fields.context && receive_child(context, roots, output->fields.context, type, position, node, out);
 }
 
 
@@ -266,7 +431,7 @@ static int resolve_published(FVM_Context *context, FVM_StyxChannelSet *set, cons
     pid = (uint32_t)route[0] << 24 | (uint32_t)route[1] << 16 | (uint32_t)route[2] << 8 | route[3];
     for (ref = movies->live_refs; ref; ref = ref->next)
     {
-        if (ref->pid == pid)
+        if (ref->server == set->publisher && ref->pid == pid)
         {
             PublishedMember *member = published_member(ref, node->payload + 1);
             if (member && strlen(member->type) == size && !memcmp(type, member->type, size))

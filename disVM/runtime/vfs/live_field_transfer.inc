@@ -120,6 +120,41 @@ static void *field_address(const LiveFieldOwner *entry, const DVM_ChannelOperati
 }
 
 
+/* [GC:] EN: Exchange a complete typed range against the original owner or its relay.
+ * RU: Обменять типизированный диапазон с исходным владельцем или посредником. */
+static DVM_LiveFieldResult access_range(DVM_CallChannels *channels, const LiveFieldOwner *entry,
+    const DVM_ChannelOperation *operation, void *reply, size_t capacity, size_t *size)
+{
+    size_t length = strlen(entry->shape);
+    if (entry->shape[0] != 'a' || length + 2U > STYX_SHAPE_MAX)
+    {
+        return DVM_LIVE_FIELD_FAILED;
+    }
+    char shape[STYX_SHAPE_MAX + 1] = {'('};
+    memcpy(shape + 1, entry->shape, length);
+    shape[length + 1U] = ')';
+    Array *value = H;
+    DVM_StyxValueFrame frame = {0};
+    int valid;
+    if (operation->live_write)
+    {
+        const DVM_ChannelChoice *body = &operation->choices[0];
+        valid = dvm_channel_value_unpack(shape, operation->bytes + body->offset, body->size, channels, &frame) &&
+            dvm_styx_value_frame_move(&frame, &value, sizeof(value)) &&
+            dvm_live_array_range(entry->object, operation->live_index, operation->live_count, &value, 1);
+    }
+    else
+    {
+        valid = dvm_live_array_range(entry->object, operation->live_index, operation->live_count, &value, 0) &&
+            dvm_live_managed_snapshot(shape, &value, &frame) &&
+            dvm_channel_value_pack(shape, &frame, channels, reply, capacity, size);
+    }
+    dvm_styx_value_frame_clear(&frame);
+    destroy(value);
+    return valid ? DVM_LIVE_FIELD_OK : DVM_LIVE_FIELD_FAILED;
+}
+
+
 /* [GC:] EN: Move one field without keeping a borrowed layout across graph export.
  * RU: Перенести поле, не заимствуя раскладку на время экспорта графа. */
 static DVM_LiveFieldResult access_field(DVM_CallChannels *channels, const LiveFieldOwner *entry,

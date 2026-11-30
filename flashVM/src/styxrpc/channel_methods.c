@@ -349,6 +349,7 @@ static FVM_Result operate(FVM_Context *context, FVM_Object *self, unsigned argc,
             buffers, buffers + STYXRPC_MANAGED_LIMIT, selection.guards))
         {
             fvm_styxrpc_carrier_discard(&held);
+            fvm_styxrpc_channel_finish_send(&send, 0);
             error = "Styx RPC channel value does not fit the schema";
         }
         else
@@ -356,6 +357,7 @@ static FVM_Result operate(FVM_Context *context, FVM_Object *self, unsigned argc,
             selection.policy = send.delegated.count ? &policy : NULL;
             error = fvm_styxrpc_channel_run(context, channel, &selection,
                 buffers + 2U * STYXRPC_MANAGED_LIMIT, &result);
+            fvm_styxrpc_channel_finish_send(&send, error || result.selected ? 1U : 0U);
             if (!error && method->argc)
             {
                 if (!result.selected)

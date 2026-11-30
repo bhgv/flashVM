@@ -36,7 +36,7 @@ static const void *metadata(const StyxRpcChannelHandlers *module, uint64_t id, s
         return STYXRPC_POSITIONAL_GRAPH;
     }
     *size = sizeof(STYXRPC_CHANNEL_VERSION) - 1;
-    return STYXRPC_CHANNEL_VERSION;
+    return module->registry && module->registry->live_refs ? STYX_CHANNEL_LIVE_PROFILE : STYXRPC_CHANNEL_VERSION;
 }
 
 

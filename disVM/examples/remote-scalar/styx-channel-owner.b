@@ -114,6 +114,27 @@ livechannel(ignored: int): (chan of ref Liveitem, chan of int)
 }
 
 
+# EN: Inspect the original byte array after the guest used it as a file buffer.
+# RU: Проверить исходный массив байтов после файлового ввода-вывода гостя.
+check_bytes(box: ref Bytebox, report: chan of int)
+{
+    ready := <-report;
+    bytes := box.bytes;
+    report <-= ready && bytes[0] == byte 'x' && bytes[1] == byte 129 &&
+        bytes[2] == byte 0 && bytes[3] == byte 255 && bytes[4] == byte 'z';
+}
+
+livebytes(ignored: int): (chan of ref Bytebox, chan of int)
+{
+    box := ref Bytebox(array of byte "x...z");
+    data := chan[1] of ref Bytebox;
+    report := chan of int;
+    data <-= box;
+    spawn check_bytes(box, report);
+    return (data, report);
+}
+
+
 # EN: Send a new provider object twice through a channel owned by the caller.
 # RU: Дважды отправить новый объект провайдера по каналу клиента.
 shareref(input, output: chan of ref Item): int

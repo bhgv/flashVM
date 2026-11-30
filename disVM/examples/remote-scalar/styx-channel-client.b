@@ -113,6 +113,11 @@ check_live_result(remote: Chainchannel)
     }
     child.number += 12;
     item.child = child;
+    previous[1:] = previous[0:2];
+    if (previous[0] != 3 || previous[1] != 3 || previous[2] != 5) {
+        raise "overlapping live slice assignment did not snapshot its source";
+    }
+    previous[1:] = array[] of {5, 7};
     window := previous[1:3];
     window[1] = 31;
     copied := previous[-2:];
@@ -268,6 +273,33 @@ will_cancel(remote: Chainchannel, control: Processctl, parked, started, done: ch
 }
 
 
+# EN: Read into a live slice, write it back to a local file and verify both owners.
+# RU: Прочитать в живой срез, записать его в локальный файл и проверить обоих владельцев.
+check_live_io(sys: Sys, remote: Chainchannel)
+{
+    (data, report) := remote->livebytes(0);
+    box := <-data;
+    live := box.bytes[1:4];
+    input := sys->open("bytes-in", Sys->OREAD);
+    output := sys->create("bytes-out", Sys->OWRITE, 8r666);
+    if (input == nil || output == nil || sys->read(input, live, len live) != 3 ||
+        sys->write(output, live, len live) != 3) {
+        raise sys->sprint("file I/O through a live byte slice failed: %r");
+    }
+    output = nil;
+    contents := array[3] of byte;
+    output = sys->open("bytes-out", Sys->OREAD);
+    if (output == nil || sys->read(output, contents, len contents) != 3 ||
+        contents[0] != byte 129 || contents[1] != byte 0 || contents[2] != byte 255) {
+        raise "file output missed the live bytes";
+    }
+    report <-= 1;
+    if (<-report != 1) {
+        raise "file input missed the owner's original byte array";
+    }
+}
+
+
 # EN: Check automatic argument binding, rendezvous, buffering and cancellation.
 # RU: Проверить автоматическую привязку аргументов, обмен, буферизацию и отмену.
 init()
@@ -322,6 +354,7 @@ init()
     }
     check_typed(remote);
     check_live_result(remote);
+    check_live_io(sys, remote);
     check_fresh(remote);
     check_retained(remote);
     check_nested(remote);

@@ -29,7 +29,7 @@ int dvm_io_span(Sys_FD *descriptor, Array *bytes, WORD count, int *native, uchar
         kwerrstr("invalid native file descriptor");
         return -1;
     }
-    if (bytes == nil || bytes == H || D2H(bytes)->t != &Tarray || dvm_live_array_backed(bytes))
+    if (bytes == nil || bytes == H || (D2H(bytes)->t != &Tarray && !dvm_live_array_is_view(bytes)))
     {
         kwerrstr("invalid byte-array I/O owner");
         return -1;
@@ -47,6 +47,29 @@ int dvm_io_span(Sys_FD *descriptor, Array *bytes, WORD count, int *native, uchar
         count = view.len;
     }
     *native = number;
-    *data = view.data;
+    *data = dvm_live_array_backed(bytes) ? NULL : view.data;
     return (int)count;
+}
+
+
+/* EN/RU: See io_buffer.h. / См. io_buffer.h. */
+int dvm_io_live_bytes(Array *array, size_t first, void *bytes, size_t count, int write)
+{
+    if (!count)
+    {
+        return 1;
+    }
+    Array *value = H;
+    if (write)
+    {
+        value = H2D(Array *, heaparray(&Tbyte, count));
+        memcpy(value->data, bytes, count);
+    }
+    int valid = dvm_live_array_range(array, first, count, &value, write);
+    if (valid && !write)
+    {
+        memcpy(bytes, value->data, count);
+    }
+    destroy(value);
+    return valid;
 }

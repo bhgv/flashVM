@@ -22,12 +22,12 @@ typedef struct HandlerResult
 /* [GC:] EN: Marshal the rooted return value to a copied result or a fresh channel.
  * RU: Преобразовать удерживаемый результат в копируемое значение либо новый канал. */
 static int write_result(const FVM_StyxRpcChannelHandler *binding, FVM_GCRootScope *roots,
-    FVM_StyxRefs *refs, const FVM_Value *value, const HandlerResult *result)
+    FVM_StyxRefs *refs, const FVM_Value *value, int live_refs, const HandlerResult *result)
 {
     if (result->channel)
     {
         return fvm_styxrpc_channel_output(binding->context, roots, refs, &binding->schema,
-            result->slots, value, result->channel);
+            result->slots, value, live_refs, result->channel);
     }
     return fvm_styxrpc_values_encode(binding->context, roots, NULL, binding->schema.result,
         value, 1, result->bytes, result->capacity, result->used);
@@ -63,7 +63,7 @@ static StyxRpcStatus invoke(const FVM_StyxRpcChannelHandler *binding, const Styx
     ok = ok && fvm_avm1_call(context, binding->function, NULL, count, args, &value) == FVM_OK &&
         (binding->schema.result[1] == ')' ||
             (fvm_gc_roots_add(roots, &value) == FVM_OK &&
-             write_result(binding, roots, &refs, &value, result))) &&
+             write_result(binding, roots, &refs, &value, call->live_refs, result))) &&
         (!result->channel || fvm_styxrpc_channel_updates(context, roots, &refs, &binding->schema,
             &call->arguments, result->channel));
     if (decode.set)

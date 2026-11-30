@@ -17,6 +17,10 @@ struct Type; /* Borrowed retained native descriptor, defined by interp.h. */
  * RU: source/destination/type живут у вызывающего; допуск к GC не сериализует
  * потоки. Владение ссылками и публикация защищены отдельными диапазонами.
  * Returns normally after retirement; VM errors propagate after native cleanup. */
+/* EN: Copy count typed slots under one guard, without opcode replay.
+ * RU: Скопировать count типизированных слотов под одной охраной без повтора опкода. */
+void dvm_runtime_mapped_array_span(const void *, void *, struct Type *, size_t);
+
 void dvm_runtime_mapped_copy(const void *source, void *destination, struct Type *type, int size);
 /* Move ownership from a disjoint, live ring slot. Clears source pointers
  * in the guarded publication. consumed stays set if retirement later raises. */

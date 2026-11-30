@@ -65,6 +65,7 @@ def files(root):
     yield rpc / "ref_names.c", root / "lib/styxrpc/protocol/ref_names.c"
     yield rpc / "ref_names.h", root / "lib/styxrpc/include/styxrpc/ref_names.h"
     yield rpc / "live_variable.h", root / "lib/styxrpc/include/styxrpc/live_variable.h"
+    yield rpc / "ref_trace.h", root / "lib/styxrpc/include/styxrpc/detail/ref_trace.h"
     yield rpc / "variable_file.c", root / "lib/styxrpc/protocol/variable_file.c"
     yield rpc / "variable_file.h", root / "lib/styxrpc/include/styxrpc/variable_file.h"
     yield rpc / "indexed_variable.c", root / "lib/styxrpc/protocol/indexed_variable.c"

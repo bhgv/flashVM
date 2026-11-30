@@ -7,6 +7,7 @@
 #include "../capi/channel_options.h"
 #include "session_methods.h"
 #include "managed_values.h"
+#include "graph_refs.h"
 #include "flashvm/userdata.h"
 #include <stdlib.h>
 #include <string.h>
@@ -29,8 +30,12 @@ static void close_endpoint(ResultEndpoint *endpoint)
     if (endpoint->pending.release)
     {
         endpoint->pending.release(endpoint->pending.resource.context);
-        endpoint->pending.release = NULL;
+        if (endpoint->pending.release_fields)
+        {
+            endpoint->pending.release_fields(endpoint->pending.fields.context);
+        }
     }
+    memset(&endpoint->pending, 0, sizeof(endpoint->pending));
     styxrpc_channel_mailbox_owner_release(endpoint->mailbox);
     endpoint->mailbox = NULL;
 }
@@ -47,7 +52,7 @@ void fvm_styxrpc_result_endpoint_release(void *state)
 
 /* EN/RU: See channel_private.h. / См. channel_private.h. */
 int fvm_styxrpc_take_result_endpoint(FVM_Context *context, const FVM_Value *value, const char *shape,
-    StyxRpcChannelOutput *output)
+    int live_refs, StyxRpcChannelOutput *output)
 {
     ResultEndpoint *endpoint = value->type == FVM_VALUE_OBJECT ?
         fvm_styxrpc_result_endpoint_lookup(context, value->object) : NULL;
@@ -55,7 +60,8 @@ int fvm_styxrpc_take_result_endpoint(FVM_Context *context, const FVM_Value *valu
     {
         return 0;
     }
-    if (!endpoint->pending.release || strcmp(endpoint->shape, shape))
+    if (!endpoint->pending.release || strcmp(endpoint->shape, shape) ||
+        (endpoint->pending.fields.access && !live_refs))
     {
         return -1;
     }
@@ -64,6 +70,13 @@ int fvm_styxrpc_take_result_endpoint(FVM_Context *context, const FVM_Value *valu
     return 1;
 }
 
+/* [GC:] EN: Encode endpoint objects under the same lease as seeded results.
+ * RU: Кодировать объекты конца под той же арендой, что начальные результаты. */
+static int encode_live(FVM_Context *context, void *state, const char *type, unsigned position,
+    const FVM_Value *value, unsigned char index, unsigned char *bytes, size_t capacity, size_t *used)
+{
+    return fvm_styxrpc_channel_seed_ref(context, state, type, position, value, index, bytes, capacity, used);
+}
 
 /* [GC:] EN: Send a checked value from the script owner, or return false while busy.
  * RU: Отправить проверенное значение от владельца AS либо вернуть false при ожидании. */
@@ -74,6 +87,7 @@ static FVM_Result send(FVM_Context *context, FVM_Object *self, unsigned argc,
     FVM_GCRootScope *roots;
     unsigned char *bytes;
     StyxRpcGuard guard = {0};
+    FVM_StyxRefs refs = {0};
     StyxRpcStatus sent = STYXRPC_INVALID;
     FVM_Result status;
     FVM_StyxCarrier held = {0};
@@ -107,8 +121,11 @@ static FVM_Result send(FVM_Context *context, FVM_Object *self, unsigned argc,
                 args = &packet;
             }
         }
+        refs.channel_context = &endpoint->pending;
+        refs.encode_live = endpoint->pending.fields.access ? encode_live : NULL;
+        refs.element_position = STYXRPC_REF_NAMES_NONE;
         if (status == FVM_OK &&
-            fvm_styxrpc_channel_pack(context, roots, endpoint->shape, args, bytes, bytes + FRAME, &guard))
+            fvm_styxrpc_channel_pack_refs(context, roots, &refs, endpoint->shape, args, bytes, bytes + FRAME, &guard))
         {
             sent = styxrpc_channel_mailbox_send(endpoint->mailbox, guard.value, guard.size);
         }
@@ -141,6 +158,7 @@ static FVM_Result recv(FVM_Context *context, FVM_Object *self, unsigned argc,
     unsigned char *bytes;
     FVM_Result status;
     StyxRpcChannelResult frame = {0};
+    FVM_StyxRefs refs = {0};
     const int carrier = endpoint && fvm_styxrpc_carrier_active(context, endpoint->shape);
     const int flags = fvm_channel_as_flags(argc, args, 0, FVM_CHANNEL_NOWAIT |
         (carrier ? FVM_CHANNEL_RECORD_MASK : 0));
@@ -182,8 +200,11 @@ static FVM_Result recv(FVM_Context *context, FVM_Object *self, unsigned argc,
         {
             frame.value = bytes;
             frame.selected = 1;
+            refs.channel_context = &endpoint->pending;
+            refs.decode_live = endpoint->pending.fields.access ? fvm_styxrpc_channel_seed_decode : NULL;
+            refs.element_position = STYXRPC_REF_NAMES_NONE;
             if (received != STYXRPC_OK ||
-                !fvm_styxrpc_channel_unpack(context, roots, endpoint->shape, &frame, out))
+                !fvm_styxrpc_channel_unpack_refs(context, roots, &refs, endpoint->shape, &frame, out))
             {
                 status = fvm_styxrpc_managed_fail(context, "Styx RPC result channel rejected the receive");
             }
@@ -285,7 +306,7 @@ FVM_Result fvm_styxrpc_new_result_endpoint(FVM_Context *context, FVM_Object *sel
     shape[0] = '(';
     if (argc != 2 || !fvm_styxrpc_name(args, shape + 1, sizeof(shape) - 2) ||
         !fvm_styxrpc_number(args + 1, FVM_STYXRPC_CHANNEL_QUEUE_SLOTS, &slots) ||
-        strpbrk(shape + 1, "rhc") || !(end = fvm_styxrpc_type_end(shape + 1)) || *end)
+        strpbrk(shape + 1, "hc") || !(end = fvm_styxrpc_type_end(shape + 1)) || *end)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -302,7 +323,8 @@ FVM_Result fvm_styxrpc_new_result_endpoint(FVM_Context *context, FVM_Object *sel
         free(endpoint);
         return FVM_ERROR;
     }
-    if (!fvm_styxrpc_carrier_mailbox(context, endpoint->mailbox, shape, (unsigned)slots))
+    if ((strchr(shape, 'r') && !fvm_styxrpc_channel_fields_init(context, &endpoint->pending)) ||
+        !fvm_styxrpc_carrier_mailbox(context, endpoint->mailbox, shape, (unsigned)slots))
     {
         fvm_styxrpc_result_endpoint_release(endpoint);
         return FVM_OUT_OF_MEMORY;

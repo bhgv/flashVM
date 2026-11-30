@@ -12,6 +12,7 @@
 #include "channel_route.h"
 #include "disvm/refcount.h"
 #include "root_registry.h"
+#include "../../native/terminal/ref_trace.h"
 #include <limits.h>
 #include <pthread.h>
 #include <stdlib.h>
@@ -387,9 +388,11 @@ int dvm_live_ref_encode(DVM_CallChannels *channels, const char *shape, void *obj
     }
     DVM_LiveRef *proxy = dvm_live_ref_acquire(object);
     unsigned char address[STYX_CHANNEL_FIELD_ADDRESS_SIZE] = {index};
+    unsigned char source[STYX_CHANNEL_FIELD_KEY_SIZE];
     int result = 0;
     if (proxy)
     {
+        memcpy(source, proxy->key, sizeof(source));
         const char *end = styxshape_end(shape);
         if (!end || dvm_cancel_requested(field_scope(proxy)) || strlen(proxy->shape) != (size_t)(end - shape) ||
             memcmp(proxy->shape, shape, (size_t)(end - shape)))
@@ -415,21 +418,31 @@ int dvm_live_ref_encode(DVM_CallChannels *channels, const char *shape, void *obj
     }
     if (channels->live_fields)
     {
-        return dvm_live_fields_export(channels->live_fields, object, shape, address + 1) &&
+        result = dvm_live_fields_export(channels->live_fields, object, shape, address + 1) &&
             fvm_srecord_write(STYX_MANAGED_LIVE_REF_TAG, address, sizeof(address), bytes, capacity, size) == FVM_S_OK ? 1 : -1;
     }
-    DVM_ReturnedLease *exports = exports_for_message(channels);
-    if (dvm_returned_lease_live(exports))
+    else
     {
-        DVM_GrantIdentity identity;
-        return dvm_returned_lease_grant_ref(exports, object, shape, &identity, address + 1) ?
-            write_live_grant(address, &identity, dvm_returned_lease_live(exports) > 1, bytes, capacity, size) : -1;
+        DVM_ReturnedLease *exports = exports_for_message(channels);
+        if (dvm_returned_lease_live(exports))
+        {
+            DVM_GrantIdentity identity;
+            result = dvm_returned_lease_grant_ref(exports, object, shape, &identity, address + 1) ?
+                write_live_grant(address, &identity, dvm_returned_lease_live(exports) > 1, bytes, capacity, size) : -1;
+        }
     }
-    return proxy ? -1 : 0;
+    if (result > 0)
+    {
+        styx_trace_ref("disvm", proxy ? "relay" : "issue", address + 1, proxy ? source : NULL, 0, 0, 0, 1);
+    }
+    return proxy && !result ? -1 : result;
 }
 
 
 #include "live_ref_exchange.inc"
 
 
+#include "shared_mapped.h"
+#include "shared_bytes.h"
+#include "live_array_span.inc"
 #include "live_array_proxy.inc"

@@ -229,6 +229,7 @@ FVM_Result fvm_styxrpc_playback_tick(FVM_StyxRpcPlayback *playback, unsigned int
     {
         return FVM_OK;
     }
+    fvm_styxrpc_channel_collect_refs(playback->movies);
     playback->debug.ticking = 1;
     if (!playback->movies || ticks > FVM_MOVIECLIP_MAX_TICKS_PER_CALL)
     {

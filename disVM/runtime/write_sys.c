@@ -129,7 +129,8 @@ WORD dvm_runtime_write(Sys_FD *fd, Array *bytes, WORD count)
         }
         return status == FVM_OK ? 0 : -1;
     }
-    capacity = (size_t)extent < WRITE_STAGE_BYTES ? (size_t)extent : WRITE_STAGE_BYTES;
+    size_t maximum = data ? WRITE_STAGE_BYTES : DVM_IO_LIVE_BYTES_MAX;
+    capacity = (size_t)extent < maximum ? (size_t)extent : maximum;
     stage = malloc(capacity);
     if (!stage)
     {
@@ -176,7 +177,14 @@ WORD dvm_runtime_write(Sys_FD *fd, Array *bytes, WORD count)
     pinned++;
     fvm_port_registry_unlock();
     Setmark(D2H(bytes));
-    memmove(stage, data, capacity);
+    if (data)
+    {
+        memmove(stage, data, capacity);
+    }
+    else if (!dvm_io_live_bytes(bytes, 0, stage, capacity, 0))
+    {
+        error("cannot read live output buffer");
+    }
     /* [GC:] Reserve under the gate mutex, wait after native release. The
      * rooted FD pins the file/gate; finish BEFORE reentry prevents lock inversion. */
     if (resource)

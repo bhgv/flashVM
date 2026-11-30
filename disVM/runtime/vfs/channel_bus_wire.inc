@@ -99,16 +99,19 @@ static FVM_SResult parse_request(const DVM_ChannelBus *bus, size_t size, DVM_Cha
         return FVM_S_INVALID;
     }
     request->extent = size;
-    if (record.tag == STYX_CHANNEL_ARRAY_FIELD_TAG ||
+    int range = record.tag == STYX_CHANNEL_RANGE_READ_TAG || record.tag == STYX_CHANNEL_RANGE_WRITE_TAG;
+    if (range || record.tag == STYX_CHANNEL_ARRAY_FIELD_TAG ||
         (record.tag >= STYX_CHANNEL_FIELD_READ_TAG && record.tag <= STYX_CHANNEL_FIELD_COMPARE_WRITE_TAG) ||
         (record.tag >= STYX_CHANNEL_ELEMENT_READ_TAG && record.tag <= STYX_CHANNEL_ELEMENT_COMPARE_TAG))
     {
         int view = record.tag == STYX_CHANNEL_ARRAY_FIELD_TAG;
         int indexed = (view && record.size == STYX_CHANNEL_ELEMENT_ADDRESS_SIZE) ||
-            record.tag >= STYX_CHANNEL_ELEMENT_READ_TAG;
-        int write = !view && record.tag != STYX_CHANNEL_FIELD_READ_TAG && record.tag != STYX_CHANNEL_ELEMENT_READ_TAG;
+            range || record.tag >= STYX_CHANNEL_ELEMENT_READ_TAG;
+        int write = !view && record.tag != STYX_CHANNEL_FIELD_READ_TAG && record.tag != STYX_CHANNEL_ELEMENT_READ_TAG &&
+            record.tag != STYX_CHANNEL_RANGE_READ_TAG;
         const unsigned char *address = record.payload;
-        size_t prefix = indexed ? STYX_CHANNEL_ELEMENT_ADDRESS_SIZE : STYX_CHANNEL_FIELD_ADDRESS_SIZE;
+        size_t prefix = range ? STYX_CHANNEL_RANGE_ADDRESS_SIZE :
+            indexed ? STYX_CHANNEL_ELEMENT_ADDRESS_SIZE : STYX_CHANNEL_FIELD_ADDRESS_SIZE;
         if (!bus->live_fields || record.size < prefix || (record.size > prefix) != write)
         {
             return FVM_S_INVALID;
@@ -123,6 +126,16 @@ static FVM_SResult parse_request(const DVM_ChannelBus *bus, size_t size, DVM_Cha
             request->live_index = (uint32_t)index[0] << 24 | (uint32_t)index[1] << 16 |
                 (uint32_t)index[2] << 8 | index[3];
             if (request->live_index == STYX_CHANNEL_FIELD_DIRECT)
+            {
+                return FVM_S_INVALID;
+            }
+        }
+        if (range)
+        {
+            const unsigned char *n = address + STYX_CHANNEL_ELEMENT_ADDRESS_SIZE;
+            request->live_count = (uint32_t)n[0] << 24 | (uint32_t)n[1] << 16 | (uint32_t)n[2] << 8 | n[3];
+            if (request->live_slot || !request->live_count ||
+                request->live_count > UINT32_MAX - request->live_index)
             {
                 return FVM_S_INVALID;
             }

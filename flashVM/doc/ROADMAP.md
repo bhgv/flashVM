@@ -1,5 +1,21 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1868 — Live UniBus results, array ranges and reference tracing
+
+FlashVM and C providers publish original objects on typed result channels.
+FlashVM retires reverse grants after the receiving fids and in-flight sends
+finish. Live arrays accept tuple replacement, overlapping Limbo slice
+assignment and native byte I/O. Diagnostics associate two wire frames with
+a relay and the original field operations.
+
+Провайдеры FlashVM и C выдают исходные объекты по типизированным каналам
+результата. FlashVM освобождает встречные выдачи после закрытия fid
+получателей и завершения отправок. Живые массивы поддерживают замену
+кортежа, присваивание пересекающихся срезов Limbo и байтовый ввод-вывод.
+Диагностика связывает кадры передачи, пересылку и операции над исходным полем.
+
+[Typed channels](../../disVM/examples/remote-scalar/STYX-CHANNEL.md) · [Типизированные каналы](../../disVM/examples/remote-scalar/STYX-CHANNEL.ru.md) · [Diagnostics](../../lib/styxrpc/DIAGNOSTICS.md) · [Диагностика](../../lib/styxrpc/DIAGNOSTICS.ru.md)
+
 ## v0.1867 — Live array aliases and native reference owners
 
 An array read from a live ADT keeps its original storage identity in

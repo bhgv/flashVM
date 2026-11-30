@@ -8,8 +8,11 @@
 #include "managed_values.h"
 #include "movie_load.h"
 #include "styxrpc/channel_ref.h"
+#include "styxrpc/detail/ref_trace.h"
+#include "styxrpc/named_cell.h"
 #include "../../ports/network_port.h"
 #include "flashvm/gc.h"
+#include "flashvm/execution.h"
 #include "flashvm/exception.h"
 #include "wire_wait.h"
 #include "flashvm/metamethod.h"
@@ -30,6 +33,7 @@ typedef struct FieldSlot
     ChannelLive *owner; /* Borrowed from the accessor's traced object. */
     const FVM_SRecord *array; /* Borrowed stable key for an array element. */
     uint32_t index; /* Element index when array is present. */
+    uint32_t count; /* Number of elements in a bulk array operation. */
     unsigned ordinal; /* Exact field number on the owner. */
     unsigned position; /* Position in the provider field-name map. */
     char shape[STYXRPC_MANAGED_SHAPE]; /* Checked singleton list for this field. */
@@ -39,6 +43,7 @@ typedef struct FieldSlot
 struct ChannelLive
 {
     FVM_StyxChannelSet *set; /* Retained until the wrapper is collected. */
+    StyxRpcVfsFile *hold; /* Retained reverse fid, when the reference carries a PID. */
     size_t references; /* Owned wrapper and array views on the Flash owner. */
     size_t parent; /* Original channel route for relative field keys. */
     FVM_SRecord reference; /* Address owning a copy of its complete body below. */
@@ -54,6 +59,7 @@ void fvm_styxrpc_channel_live_release(void *state)
     ChannelLive *live = state;
     if (!--live->references)
     {
+        styxrpc_vfs_close(live->hold, 1);
         fvm_styxrpc_channel_set_release(live->set, 1);
         free(live);
     }
@@ -84,6 +90,7 @@ static StyxRpcFieldTarget field_target(const FieldSlot *slot)
     target.ordinal = slot->ordinal;
     target.array = slot->array;
     target.index = slot->index;
+    target.count = slot->count;
     return target;
 }
 
@@ -164,7 +171,7 @@ static FVM_Result get_field(FVM_Context *context, FVM_Object *self, unsigned arg
     if (status == FVM_OK)
     {
         StyxRpcChannelResult result;
-        int view = slot->shape[1] == 'a' && slot->shape[3] != '(';
+        int view = slot->shape[1] == 'a' && !slot->count;
         int valid = access_field(context, slot, view, NULL, 0, reply, &result) == STYXRPC_OK &&
             (view ? decode_array(context, roots, slot, &result, out) :
                 decode_field(context, roots, slot, &result, out));
@@ -182,11 +189,10 @@ static FVM_Result get_field(FVM_Context *context, FVM_Object *self, unsigned arg
 /* [GC:] EN: Encode a replacement using the field shape and the common value codec.
  * RU: Закодировать замену по форме поля общим кодеком значений. */
 static int encode_field(FVM_Context *context, FVM_GCRootScope *roots, const FieldSlot *slot,
-    const FVM_Value *value, unsigned char *scratch, unsigned char *record, size_t *size)
+    const FVM_Value *value, FVM_StyxChannelSend *send, unsigned char *scratch, unsigned char *record, size_t *size)
 {
     FVM_StyxRefs refs = {0};
     FVM_StyxRemoteChannel channel = {0};
-    FVM_StyxChannelSend send = {0};
     size_t values;
     int valid;
     if (!graph_field(slot))
@@ -196,9 +202,9 @@ static int encode_field(FVM_Context *context, FVM_GCRootScope *roots, const Fiel
     }
     channel.set = slot->owner->set;
     channel.index = slot->owner->parent;
-    send.receiver = &channel;
+    send->receiver = &channel;
     refs.encode_live = fvm_styxrpc_channel_live_encode;
-    refs.channel_context = &send;
+    refs.channel_context = send;
     if (!fvm_styxrpc_graph_init(&refs))
     {
         return 0;
@@ -236,8 +242,11 @@ static FVM_Result set_field(FVM_Context *context, FVM_Object *self, unsigned arg
         unsigned char *record = bytes + STYXRPC_MANAGED_LIMIT;
         size_t size;
         StyxRpcChannelResult result;
-        int valid = encode_field(context, roots, slot, arguments, bytes, record, &size) &&
+        FVM_StyxChannelSend send = {0};
+        int encoded = encode_field(context, roots, slot, arguments, &send, bytes, record, &size);
+        int valid = encoded &&
             access_field(context, slot, 0, record, size, record + STYXRPC_MANAGED_LIMIT, &result) == STYXRPC_OK;
+        fvm_styxrpc_channel_finish_send(&send, encoded ? 1U : 0U);
         fvm_gc_roots_end(roots);
         if (!valid)
         {
@@ -322,6 +331,25 @@ static int define_fields(FVM_Context *context, FVM_Object *object, ChannelLive *
 
 #include "channel_live_export.inc"
 
+/* EN: Hold a PID grant independently of its containing channel.
+ * RU: Удержать выдачу PID независимо от канала, в котором она пришла. */
+static int hold_reference(ChannelLive *live)
+{
+    char path[sizeof(".prog/4294967295/.unibus")];
+    const unsigned char *route = live->address + FIELD_ADDRESS;
+    uint32_t pid;
+    if (live->reference.tag != STYXRPC_VALUE_RETAINED_REF)
+    {
+        return 1;
+    }
+    if (!live->set->reverse || live->reference.size != FIELD_ADDRESS + 4U || route[0] < 128)
+    {
+        return 0;
+    }
+    pid = (uint32_t)route[0] << 24 | (uint32_t)route[1] << 16 | (uint32_t)route[2] << 8 | route[3];
+    snprintf(path, sizeof(path), ".prog/%lu/.unibus", (unsigned long)pid);
+    return styxrpc_vfs_open(live->set->reverse, path, STYXRPC_FILE_READ, &live->hold) == STYXRPC_IO_OK;
+}
 
 /* [GC:] EN/RU: See channel_private.h. / См. channel_private.h. */
 int fvm_styxrpc_channel_live_decode(FVM_Context *context, FVM_GCRootScope *roots, void *state, const char *type,
@@ -338,6 +366,7 @@ int fvm_styxrpc_channel_live_decode(FVM_Context *context, FVM_GCRootScope *roots
     }
     if (resolve_published(context, decode->set, type, size, node, value))
     {
+        styx_trace_ref("flashvm", "import", node->payload + 1, NULL, 0, 0, 0, 1);
         return fvm_gc_roots_add(roots, value) == FVM_OK;
     }
     live = calloc(1, sizeof(*live));
@@ -368,7 +397,12 @@ int fvm_styxrpc_channel_live_decode(FVM_Context *context, FVM_GCRootScope *roots
     }
     live->reference.payload = live->address;
     memcpy(live->type, type, size);
-    return define_fields(context, value->object, live, position);
+    if (!hold_reference(live) || !define_fields(context, value->object, live, position))
+    {
+        return 0;
+    }
+    styx_trace_ref("flashvm", "import", node->payload + 1, NULL, 0, 0, 0, 1);
+    return 1;
 }
 
 
@@ -377,7 +411,7 @@ int fvm_styxrpc_channel_live_encode(FVM_Context *context, void *state, const cha
     const FVM_Value *value, unsigned char index, unsigned char *bytes, size_t capacity, size_t *used)
 {
     const ChannelLive *live = fvm_styxrpc_channel_live_payload(context, value->object);
-    const FVM_StyxChannelSend *send = state;
+    FVM_StyxChannelSend *send = state;
     size_t size = (size_t)(fvm_styxrpc_type_end(type) - type);
     FVM_StyxRemoteChannel issued = {0};
     if (!send || !send->receiver || !send->receiver->set)
@@ -393,7 +427,7 @@ int fvm_styxrpc_channel_live_encode(FVM_Context *context, void *state, const cha
     if (!live || !fvm_styxrpc_channels_share_bus(send->receiver, &issued))
     {
         FVM_StyxRpcMovies *movies = fvm_styxrpc_channel_movie(context, send->receiver->set);
-        return movies ? publish_ref(movies, send->receiver, type, position, value, index, bytes, capacity, used) :
+        return movies ? publish_ref(movies, send, type, position, value, index, bytes, capacity, used) :
             live ? -1 : 0;
     }
     return fvm_srecord_write_pair(live->reference.tag, &index, 1, live->address + 1,

@@ -2,7 +2,8 @@
  * EN: Authenticate per-fid module channel operations and retire results by exact token.
  * RU: Проверка полномочий операций на fid и завершение выдач по точному токену.
  */
-#include "styxrpc/module_channels.h"
+#include "channel_module_internal.h"
+#include "channel_field_service.inc"
 #include <stdlib.h>
 #include <string.h>
 
@@ -17,6 +18,10 @@ typedef struct StyxRpcModuleOpen
     void *cookie;                     /* Application handle owned while lease is nonnull. */
     struct StyxRpcModuleOpen *next;    /* Next operation on the same lease. */
     struct StyxRpcModuleOpen **link;   /* Exact pointer referencing this operation. */
+    unsigned char *field_bytes;         /* Owned staged frame and reply storage for a v4 lease. */
+    size_t received;                     /* Confirmed request bytes before classification. */
+    size_t reply_size;                   /* Bytes of a complete field response. */
+    int channel;                        /* This fid uses the ordinary channel handler. */
 } ModuleOpen;
 
 
@@ -94,6 +99,20 @@ int styxrpc_module_channels_publish(StyxRpcModuleChannels *channels, const StyxR
         return 1;
     }
     return 0;
+}
+
+
+/* EN/RU: See channel_module_internal.h. / См. channel_module_internal.h. */
+int styxrpc_module_channels_fields(StyxRpcModuleChannels *channels, const unsigned char *token,
+    const StyxRpcChannelRef *fields)
+{
+    StyxRpcModuleChannel *slot = channels->live_refs ? find_lease(channels, token) : NULL;
+    if (!slot || !fields || !fields->access)
+    {
+        return 0;
+    }
+    slot->fields = *fields;
+    return 1;
 }
 
 
@@ -193,7 +212,79 @@ static int authenticate(ModuleOpen *file, uint64_t offset, const void *bytes, si
 static int read_bus(void *cookie, uint64_t offset, void *bytes, size_t capacity, size_t *size)
 {
     ModuleOpen *file = cookie;
-    return file->lease && file->lease->resource.read(file->cookie, offset, bytes, capacity, size);
+    if (!file->lease)
+    {
+        return 0;
+    }
+    if (file->lease->fields.access && !file->channel)
+    {
+        *size = offset < file->reply_size ? file->reply_size - (size_t)offset : 0;
+        if (*size > capacity)
+        {
+            *size = capacity;
+        }
+        if (*size)
+        {
+            memcpy(bytes, file->field_bytes + STYXRPC_MANAGED_LIMIT + (size_t)offset, *size);
+        }
+        return 1;
+    }
+    return file->lease->resource.read(file->cookie, offset, bytes, capacity, size);
+}
+
+
+/* EN: Classify a complete staged frame, then call the selected resource once.
+ * RU: Определить операцию по полному кадру и вызвать выбранный ресурс один раз. */
+static int write_live(ModuleOpen *file, uint64_t offset, const void *bytes, size_t count, size_t *size)
+{
+    if (offset != file->received || file->reply_size || count > STYXRPC_MANAGED_LIMIT - file->received)
+    {
+        return 0;
+    }
+    if (!file->field_bytes)
+    {
+        file->field_bytes = malloc(3U * STYXRPC_MANAGED_LIMIT);
+        if (!file->field_bytes)
+        {
+            return 0;
+        }
+    }
+    memcpy(file->field_bytes + file->received, bytes, count);
+    file->received += count;
+    FVM_SRecord record;
+    size_t used;
+    FVM_SResult parsed = fvm_srecord_read(file->field_bytes, file->received, STYXRPC_MANAGED_LIMIT, &record, &used);
+    if (parsed == FVM_S_MORE)
+    {
+        *size = count;
+        return 1;
+    }
+    if (parsed != FVM_S_OK || used != file->received)
+    {
+        return 0;
+    }
+    StyxRpcFieldRequest field = {0};
+    if (ref_request(&record, &field))
+    {
+        if (!ref_reply(&file->lease->fields, &field, file->field_bytes + STYXRPC_MANAGED_LIMIT,
+                &file->reply_size))
+        {
+            return 0;
+        }
+    }
+    else
+    {
+        size_t committed;
+        if (!file->lease->resource.write(file->cookie, 0, file->field_bytes, used, &committed) || committed != used)
+        {
+            return 0;
+        }
+        file->channel = 1;
+        free(file->field_bytes);
+        file->field_bytes = NULL;
+    }
+    *size = count;
+    return 1;
 }
 
 
@@ -211,8 +302,16 @@ static int write_bus(void *cookie, uint64_t offset, const void *bytes, size_t co
         *size = count;
         return 1;
     }
-    return file->lease && offset >= STYXRPC_CHANNEL_TOKEN_SIZE &&
-        file->lease->resource.write(file->cookie, offset - STYXRPC_CHANNEL_TOKEN_SIZE, bytes, count, size);
+    if (!file->lease || offset < STYXRPC_CHANNEL_TOKEN_SIZE)
+    {
+        return 0;
+    }
+    offset -= STYXRPC_CHANNEL_TOKEN_SIZE;
+    if (file->lease->fields.access && !file->channel)
+    {
+        return write_live(file, offset, bytes, count, size);
+    }
+    return file->lease->resource.write(file->cookie, offset, bytes, count, size);
 }
 
 
@@ -222,6 +321,7 @@ static void close_bus(void *cookie)
 {
     ModuleOpen *file = cookie;
     retire(file);
+    free(file->field_bytes);
     free(file);
 }
 

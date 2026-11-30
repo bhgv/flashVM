@@ -37,12 +37,14 @@ def exercise(runtime, compiler, root, mode, unix=False):
         (EXAMPLE / "styx-channel-owner.b", "channel.dis"),
     ))
     compile_images(compiler, caller, ((EXAMPLE / "styx-channel-client.b", "client.dis"),))
+    (caller / "bytes-in").write_bytes(bytes((129, 0, 255)))
     with connection(unix) as (forward, reverse), ThreadPoolExecutor(max_workers=1) as worker:
         server = worker.submit(delegate,
             [runtime, "--styx-library-serve-fd", str(reverse.fileno()),
              "--export", "channel.dis", "channel.dis", "exchange",
              "--export", "channel.dis", "channel.dis", "typed",
              "--export", "channel.dis", "channel.dis", "livechannel",
+             "--export", "channel.dis", "channel.dis", "livebytes",
              "--export", "channel.dis", "channel.dis", "shareref",
              "--export", "channel.dis", "channel.dis", "saveitems",
              "--export", "channel.dis", "channel.dis", "updateitems",

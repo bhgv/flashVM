@@ -23,6 +23,7 @@ typedef struct StyxRpcChannelCall
     FVM_SRecord arguments; /* Borrows the frame after its scope prefix. */
     size_t count;          /* Number of distinct admitted channel keys. */
     StyxRpcChannelGrant grants[STYXRPC_CHANNEL_SLOTS]; /* First-occurrence order, aliases coalesce. */
+    int live_refs;        /* Provider sets this for callbacks on a v4 module bus. */
 } StyxRpcChannelCall;
 
 

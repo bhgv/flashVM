@@ -236,6 +236,9 @@ static StyxRpcStatus transfer_published(PublishedRef *ref, FVM_GCRootScope *root
 }
 
 
+#include "channel_live_export_range.inc"
+
+
 /* [GC:] EN: Validate key, shape and index before accessing the original property.
  * RU: Проверить ключ, тип и индекс до обращения к исходному свойству. */
 static StyxRpcStatus access_published(void *state, const StyxRpcFieldRequest *request,
@@ -256,7 +259,11 @@ static StyxRpcStatus access_published(void *state, const StyxRpcFieldRequest *re
         return status;
     }
     upstream = fvm_styxrpc_channel_live_payload(ref->context, member->object);
-    if (upstream && !request->indexed && request->ordinal < FVM_STYXRPC_REF_FIELDS &&
+    if (request->count)
+    {
+        status = transfer_range(ref, roots, member, request, reply, capacity, used);
+    }
+    else if (upstream && !request->indexed && request->ordinal < FVM_STYXRPC_REF_FIELDS &&
         upstream->fields[request->ordinal].owner)
     {
         slot = upstream->fields[request->ordinal];

@@ -65,6 +65,26 @@ static FVM_Result array_get(FVM_Context *context, FVM_Object *self, unsigned arg
         fvm_value_undefined(out);
         return FVM_OK;
     }
+    if (element.count)
+    {
+        FVM_Value span;
+        FVM_GCRootScope *roots;
+        FVM_Result status = fvm_gc_roots_begin(context, &roots);
+        if (status == FVM_OK)
+        {
+            status = get_field(context, self, 0, NULL, &span, &element);
+            if (status == FVM_OK)
+            {
+                status = fvm_gc_roots_add(roots, &span);
+            }
+            if (status == FVM_OK)
+            {
+                status = fvm_object_get(context, span.object, "0", out);
+            }
+            fvm_gc_roots_end(roots);
+        }
+        return status;
+    }
     return get_field(context, self, 0, NULL, out, &element);
 }
 
@@ -79,6 +99,26 @@ static FVM_Result array_set(FVM_Context *context, FVM_Object *self, unsigned arg
     if (argc != 4U || !array_index(array, arguments + 2, &element.index))
     {
         return fvm_styxrpc_managed_fail(context, "Live array index is out of bounds");
+    }
+    if (element.count)
+    {
+        FVM_Value span;
+        FVM_GCRootScope *roots;
+        FVM_Result status = fvm_gc_roots_begin(context, &roots);
+        if (status == FVM_OK)
+        {
+            status = fvm_exec_literal_array(context, 1, arguments + 3, &span);
+            if (status == FVM_OK)
+            {
+                status = fvm_gc_roots_add(roots, &span);
+            }
+            if (status == FVM_OK)
+            {
+                status = set_field(context, self, 1, &span, out, &element);
+            }
+            fvm_gc_roots_end(roots);
+        }
+        return status;
     }
     return set_field(context, self, 1, arguments + 3, out, &element);
 }
@@ -130,11 +170,20 @@ static int decode_array(FVM_Context *context, FVM_GCRootScope *roots, const Fiel
     array->length = (uint32_t)bytes[0] << 24 | (uint32_t)bytes[1] << 16 | (uint32_t)bytes[2] << 8 | bytes[3];
     array->element.owner = slot->owner;
     array->element.array = &array->view;
-    array->element.position = slot->position == STYXRPC_REF_NAMES_NONE ? slot->position : slot->position + 2U;
-    child = (size_t)(fvm_styxrpc_type_end(slot->shape + 3) - (slot->shape + 3));
-    array->element.shape[0] = '(';
-    memcpy(array->element.shape + 1, slot->shape + 3, child);
-    array->element.shape[child + 1] = ')';
+    if (slot->shape[3] == '(')
+    {
+        array->element.position = slot->position;
+        array->element.count = 1;
+        strcpy(array->element.shape, slot->shape);
+    }
+    else
+    {
+        array->element.position = slot->position == STYXRPC_REF_NAMES_NONE ? slot->position : slot->position + 2U;
+        child = (size_t)(fvm_styxrpc_type_end(slot->shape + 3) - (slot->shape + 3));
+        array->element.shape[0] = '(';
+        memcpy(array->element.shape + 1, slot->shape + 3, child);
+        array->element.shape[child + 1] = ')';
+    }
 
     fvm_value_number(&length, array->length);
     fvm_value_undefined(&meta);

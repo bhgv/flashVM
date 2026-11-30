@@ -94,6 +94,7 @@ static const char *pack(FVM_Context *context, FVM_GCRootScope *roots, StyxRpcSel
     for (i = 0; i < selection->count; ++i)
     {
         StyxRpcGuard *guard = selection->guards + i;
+        send->guard = (unsigned)i;
         if (!guard->recv)
         {
             const char *shape = channels[i]->grant.shape;
@@ -225,6 +226,8 @@ static FVM_Result choose(FVM_Context *context, FVM_Object *self, unsigned argc,
                 selection.policy = send.delegated.count ? &policy : NULL;
                 error = fvm_styxrpc_channel_run(context, anchor, &selection, buffers + 3U * FRAME, &result);
             }
+            fvm_styxrpc_channel_finish_send(&send, unsent ? 0U :
+                error ? ~0U : result.selected ? 1U << (result.selected - 1U) : 0U);
             if (unsent || !error)
             {
                 unsigned i;

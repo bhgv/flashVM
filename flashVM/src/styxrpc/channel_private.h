@@ -68,6 +68,10 @@ void fvm_styxrpc_channel_array_release(void *);
 /* EN: Check whether numeric members are virtual array elements.
  * RU: Проверить, являются ли числовые члены виртуальными элементами массива. */
 int fvm_styxrpc_channel_array(FVM_Context *, FVM_Object *);
+
+/* [GC:] EN: Replace an existing dense span without running script callbacks.
+ * RU: Заменить существующий плотный диапазон без вызовов сценария. */
+int fvm_styxrpc_channel_array_replace(FVM_Context *, FVM_Object *, uint32_t, const FVM_Value *, uint32_t);
 void *fvm_styxrpc_channel_live_payload(FVM_Context *, FVM_Object *);
 
 /* [GC:] EN: Find the exact paired movie that owns the reverse program route.
@@ -78,6 +82,24 @@ struct FVM_StyxRpcMovies *fvm_styxrpc_channel_movie(FVM_Context *, const FVM_Sty
 /* [GC:] EN: Revoke and unpin live objects before destroying the movie and heap.
  * RU: Отозвать и снять корни живых объектов до уничтожения фильма и кучи. */
 void fvm_styxrpc_channel_retire_refs(struct FVM_StyxRpcMovies *);
+
+/* [GC:] EN: Reclaim grants after the last acknowledged retention and all in-flight sends.
+ * RU: Освободить выдачи после последнего удерживающего fid и незавершённых отправок. */
+void fvm_styxrpc_channel_collect_refs(struct FVM_StyxRpcMovies *);
+
+/* [GC:] EN: Pin one seed under an exported result lease and write its relative reference.
+ * RU: Удержать начальное значение под арендой результата и записать относительную ссылку. */
+int fvm_styxrpc_channel_seed_ref(FVM_Context *, StyxRpcChannelOutput *, const char *, unsigned,
+    const FVM_Value *, unsigned char, unsigned char *, size_t, size_t *);
+
+/* EN: Initialize the field service owned by a provider's result lease.
+ * RU: Создать службу полей, принадлежащую аренде результата провайдера. */
+int fvm_styxrpc_channel_fields_init(FVM_Context *, StyxRpcChannelOutput *);
+
+/* [GC:] EN: Materialize a relative key returned to the original provider.
+ * RU: Восстановить исходный объект провайдера по вернувшемуся ключу. */
+int fvm_styxrpc_channel_seed_decode(FVM_Context *, FVM_GCRootScope *, void *, const char *,
+    unsigned, const FVM_SRecord *, FVM_Value *);
 
 /* EN: Borrow one route from a module lease or a hosted PID mailbox.
  * RU: Заимствовать маршрут аренды модуля или очереди PID. */
@@ -148,7 +170,14 @@ typedef struct FVM_StyxChannelSend
 {
     const FVM_StyxRemoteChannel *receiver;  /* Exact sending method receiver. */
     StyxRpcChannelRoutes delegated;         /* Distinct PID routes offered in this message. */
+    struct FVM_StyxRefOffer *offers;         /* Owned publication pins for this operation. */
+    struct FVM_StyxRpcMovies *movie;         /* Borrowed owner for deferred reclamation. */
+    unsigned guard;                        /* Zero-based send guard being encoded. */
 } FVM_StyxChannelSend;
+
+/* [GC:] EN: Release temporary send pins. A mask marks guards which may have reached a peer.
+ * RU: Снять временные корни отправки. Маска указывает ветки, которые могли дойти до узла. */
+void fvm_styxrpc_channel_finish_send(FVM_StyxChannelSend *, unsigned);
 
 
 /* EN: Authorize an offered PID or exact current-token key before sending.
@@ -273,7 +302,7 @@ int fvm_styxrpc_single_channel_result(const StyxRpcSchema *schema);
  * Ресурс содержит только копируемые данные. */
 int fvm_styxrpc_channel_output(FVM_Context *context, FVM_GCRootScope *roots,
     struct FVM_StyxRefs *refs, const StyxRpcSchema *schema, unsigned capacity,
-    const FVM_Value *seed, StyxRpcChannelOutput *output);
+    const FVM_Value *seed, int live_refs, StyxRpcChannelOutput *output);
 
 
 /* [GC:] EN: Create the owner-local endpoint from the element string and slot count.
@@ -297,7 +326,7 @@ void fvm_styxrpc_result_endpoint_release(void *state);
  * RU: Взять ресурс конца один раз. Вернуть 1 при передаче, 0 для прежнего начального
  * значения и -1 для несовпавшего типа, выданного или закрытого конца. */
 int fvm_styxrpc_take_result_endpoint(FVM_Context *context, const FVM_Value *value, const char *shape,
-    StyxRpcChannelOutput *output);
+    int live_refs, StyxRpcChannelOutput *output);
 
 
 typedef struct FVM_StyxLocalRefs

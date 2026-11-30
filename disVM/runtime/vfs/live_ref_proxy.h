@@ -66,6 +66,14 @@ int dvm_live_array_backed(const struct Array *);
  * RU: Получить локальный массив для копирования или кодирования по значению. */
 struct Array *dvm_live_array_snapshot(struct Array *);
 
+/* [GC:] EN: Read a local owned span or replace it with the supplied concrete array.
+ * RU: Получить локальную копию диапазона или заменить его переданным массивом. */
+int dvm_live_array_range(struct Array *, size_t first, size_t count, struct Array **value, int write);
+
+/* [GC:] EN: Assign a complete slice from a snapshot, preserving overlapping sources.
+ * RU: Присвоить целый срез из снимка, сохранив семантику перекрывающихся границ. */
+int dvm_live_array_assign(struct Array *destination, int64_t first, struct Array *source);
+
 /* EN: Borrow the scalar layout while a native binding is retained.
  * RU: Получить заимствованную раскладку, пока удерживается привязка. */
 const DVM_LiveFieldLayout *dvm_live_ref_layout(const DVM_LiveRef *reference);

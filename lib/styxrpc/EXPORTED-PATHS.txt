@@ -1,4 +1,5 @@
 lib/styxrpc/LICENSE.bhgv
+lib/styxrpc/include/styxrpc/detail/ref_trace.h
 lib/styxrpc/include/styxrpc/dis_interface.h
 lib/styxrpc/include/styxrpc/indexed_variable.h
 lib/styxrpc/include/styxrpc/live_variable.h

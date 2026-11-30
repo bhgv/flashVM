@@ -40,7 +40,7 @@ int dvm_live_ref_array(DVM_LiveRef *reference, unsigned slot, uint32_t index, DV
     FVM_SRecord response, view;
     size_t used;
     if (slot >= reference->layout.frame.count || reference->layout.kind[slot] != 'a' ||
-        !field_exchange(reference, slot, index, STYX_CHANNEL_ARRAY_FIELD_TAG, NULL, 0, reply, sizeof(reply), &response) ||
+        !field_exchange(reference, slot, index, 0, STYX_CHANNEL_ARRAY_FIELD_TAG, NULL, 0, reply, sizeof(reply), &response) ||
         response.payload[0] != 1 ||
         fvm_srecord_read(response.payload + 1, response.size - 1, sizeof(reply), &view, &used) != FVM_S_OK ||
         used != response.size - 1 || !dvm_channel_value_empty(reference->layout.shape[slot], frame))
@@ -66,6 +66,7 @@ int dvm_live_ref_array(DVM_LiveRef *reference, unsigned slot, uint32_t index, DV
         return 0;
     }
     memcpy(frame->words, &array, sizeof(array));
+    styx_trace_ref("disvm", "array", view.payload, reference->key, slot, index, candidate.length, 1);
     return dvm_channel_value_root(frame);
 }
 
@@ -138,6 +139,11 @@ Array *dvm_live_array_snapshot(Array *array)
     if (!dvm_live_array_backed(array))
     {
         return NULL;
+    }
+    Array *snapshot;
+    if (dvm_live_array_range(array, 0, (size_t)array->len, &snapshot, 0))
+    {
+        return snapshot;
     }
     Array *root = dvm_live_array_is_view(array) ? array : array->root;
     DVM_LiveRef *binding = dvm_live_ref_acquire(root);

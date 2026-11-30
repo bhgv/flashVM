@@ -15,6 +15,7 @@
 #include "channel_value.h"
 #include "channel_sync.h"
 #include "walk_boot.h"
+#include "../../native/terminal/ref_trace.h"
 #include <limits.h>
 #include <stdlib.h>
 #include <string.h>
@@ -302,18 +303,21 @@ void dvm_live_fields_progress(DVM_CallChannels *channels, DVM_ChannelBus *bus, c
     if (load_entry(channels->live_fields, operation->live_key, &entry) && slot < entry.layout.frame.count)
     {
         if (!operation->live_write && !operation->live_view &&
-            *entry.layout.shape[slot] && entry.layout.kind[slot] != 's')
+            (operation->live_count || (*entry.layout.shape[slot] && entry.layout.kind[slot] != 's')))
         {
             capacity = DVM_CHANNEL_BUS_WIRE - 16;
             reply = malloc(capacity);
         }
         if (reply)
         {
-            result = access_field(channels, &entry, operation, reply, capacity, &used);
+            result = operation->live_count ? access_range(channels, &entry, operation, reply, capacity, &used) :
+                access_field(channels, &entry, operation, reply, capacity, &used);
         }
     }
     if (result != DVM_LIVE_FIELD_BUSY)
     {
+        styx_trace_ref("disvm", operation->live_write ? "owner_write" : "owner_read", operation->live_key,
+            NULL, slot, operation->live_index, operation->live_count, result == DVM_LIVE_FIELD_OK);
         dvm_channel_bus_finish(bus, operation, result != DVM_LIVE_FIELD_FAILED, 0,
             result == DVM_LIVE_FIELD_CONFLICT ? 0 : 1, reply, used);
     }

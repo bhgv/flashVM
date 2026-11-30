@@ -7,6 +7,11 @@
 #include "styxrpc/channel_call.h"
 #include "styxrpc/channel_module.h"
 
+/* EN: Attach an exact field owner to an already published v4 lease.
+ * RU: Добавить точного владельца полей к уже опубликованной аренде v4. */
+int styxrpc_module_channels_fields(StyxRpcModuleChannels *, const unsigned char *,
+    const StyxRpcChannelRef *);
+
 
 /* EN: Serve one complete channel function request and stage its owned publication.
  * RU: Обслужить полный запрос канала и подготовить собственную публикацию. */

@@ -16,6 +16,8 @@ typedef struct ChannelSeeds
     size_t sizes[STYXRPC_CHANNEL_SLOTS][FVM_STYXRPC_CHANNEL_QUEUE_SLOTS]; /* Per-queue frame lengths. */
     FVM_Object *identities[STYXRPC_CHANNEL_SLOTS]; /* Rooted nested descriptors used for aliasing. */
     size_t count; /* Reserved entries, including the root channel. */
+    StyxRpcChannelOutput fields; /* Temporary owner of rooted live seed objects. */
+    int live_refs; /* Provider negotiated relative ref nodes on the result lease. */
 } ChannelSeeds;
 
 
@@ -97,6 +99,17 @@ static int nested(FVM_Context *context, FVM_GCRootScope *roots, void *state, con
     const FVM_Value *value, unsigned char *bytes, size_t capacity, size_t *used);
 
 
+/* [GC:] EN: Encode a live seed through the same field owner used on reverse grants.
+ * RU: Закодировать живое начальное значение общим владельцем полей встречных выдач. */
+static int encode_seed_ref(FVM_Context *context, void *state, const char *type, unsigned position,
+    const FVM_Value *value, unsigned char index, unsigned char *bytes, size_t capacity, size_t *used)
+{
+    ChannelSeeds *seeds = state;
+    return fvm_styxrpc_channel_seed_ref(context, &seeds->fields, type, position, value, index,
+        bytes, capacity, used);
+}
+
+
 /* [GC:] EN: Append one verified seed frame; nested descriptors can reserve more queues.
  * RU: Добавить один проверенный начальный кадр. Вложенные описатели могут выделять очереди. */
 static int append(FVM_Context *context, FVM_GCRootScope *roots, ChannelSeeds *seeds, size_t index, const FVM_Value *value)
@@ -109,6 +122,7 @@ static int append(FVM_Context *context, FVM_GCRootScope *roots, ChannelSeeds *se
     int ok;
     refs.graph = 1;
     refs.encode_channel = nested;
+    refs.encode_live = seeds->live_refs ? encode_seed_ref : NULL;
     refs.channel_context = seeds;
     ok = scratch && fvm_styxrpc_channel_pack_refs(context, roots, &refs,
         queue->grant.shape, value, scratch, target, &frame);
@@ -210,7 +224,7 @@ static int single(FVM_Context *context, FVM_GCRootScope *roots, ChannelSeeds *se
     {
         return 0;
     }
-    endpoint = fvm_styxrpc_take_result_endpoint(context, seed, shape, output);
+    endpoint = fvm_styxrpc_take_result_endpoint(context, seed, shape, seeds->live_refs, output);
     if (endpoint)
     {
         return endpoint > 0;
@@ -255,16 +269,27 @@ static int composite(FVM_Context *context, FVM_GCRootScope *roots, ChannelSeeds 
 
 /* [GC:] EN/RU: See channel_private.h. / См. channel_private.h. */
 int fvm_styxrpc_channel_output(FVM_Context *context, FVM_GCRootScope *roots, FVM_StyxRefs *refs,
-    const StyxRpcSchema *schema, unsigned capacity, const FVM_Value *seed, StyxRpcChannelOutput *output)
+    const StyxRpcSchema *schema, unsigned capacity, const FVM_Value *seed, int live_refs, StyxRpcChannelOutput *output)
 {
     ChannelSeeds seeds = {0};
     size_t index;
-    int ok = fvm_styxrpc_single_channel_result(schema) ?
+    int ok;
+    seeds.live_refs = live_refs;
+    ok = fvm_styxrpc_single_channel_result(schema) ?
         single(context, roots, &seeds, schema, capacity, seed, output) :
         composite(context, roots, &seeds, refs, schema->result, seed, output);
     for (index = 0; index < seeds.count; ++index)
     {
         free(seeds.queues[index].bytes);
+    }
+    if (ok && seeds.fields.fields.access)
+    {
+        output->fields = seeds.fields.fields;
+        output->release_fields = seeds.fields.release_fields;
+    }
+    else if (seeds.fields.release_fields)
+    {
+        seeds.fields.release_fields(seeds.fields.fields.context);
     }
     return ok;
 }

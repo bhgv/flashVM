@@ -171,7 +171,8 @@ int styxrpc_channel_output_publish(const StyxRpcSchema *schema, const StyxRpcCha
     unsigned char token[STYXRPC_CHANNEL_TOKEN_SIZE], void *reply, size_t capacity, size_t *ready)
 {
     int published = output->key && styxrpc_module_channels_publish(registry, &output->resource, token);
-    int valid = (!output->key || published) && write_reply(schema, call, output, token, reply, capacity, ready);
+    int fields = !output->fields.access || (published && styxrpc_module_channels_fields(registry, token, &output->fields));
+    int valid = (!output->key || published) && fields && write_reply(schema, call, output, token, reply, capacity, ready);
     free(output->updates);
     output->updates = NULL;
     output->update_size = 0;
@@ -195,6 +196,10 @@ void styxrpc_channel_output_dispose(StyxRpcChannelOutput *output)
     {
         output->release(output->resource.context);
     }
+    if (output->release_fields)
+    {
+        output->release_fields(output->fields.context);
+    }
     *output = (StyxRpcChannelOutput){0};
 }
 
@@ -211,6 +216,7 @@ int styxrpc_channel_module_finish(const StyxRpcChannelExport *function, StyxRpcM
     {
         return 0;
     }
+    call.live_refs = registry->live_refs;
     if (function->begin(function->context, &call, &output) == STYXRPC_OK &&
         styxrpc_channel_output_publish(&function->schema, &call, registry, &output, token, reply, capacity, ready))
     {

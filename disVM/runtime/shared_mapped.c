@@ -499,6 +499,16 @@ static int mapped_transfer(const void *source, void *destination, Type *type, in
 }
 
 
+/* EN/RU: See shared_mapped.h. / См. shared_mapped.h. */
+void dvm_runtime_mapped_array_span(const void *source, void *destination, Type *type, size_t count)
+{
+    if (count)
+    {
+        mapped_transfer(source, destination, type, type->size, count, 0, NULL, 0, NULL, NULL, 0);
+    }
+}
+
+
 /* Keep the source ownership and retain each incoming destination owner. */
 void dvm_runtime_mapped_copy(const void *source, void *destination, Type *type, int size)
 {

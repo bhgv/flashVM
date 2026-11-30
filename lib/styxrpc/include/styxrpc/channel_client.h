@@ -27,6 +27,7 @@ typedef struct StyxRpcFieldTarget
     int view; /* 1 requests a stable array view from the selected field or element. */
     const void *expected; /* Optional full comparison record for a compare/write. */
     size_t expected_size; /* Bytes of expected, zero for an unconditional operation. */
+    uint32_t count; /* Contiguous elements from index. Zero selects the scalar field operation. */
 } StyxRpcFieldTarget;
 
 

@@ -6,6 +6,9 @@
 #include "styxrpc/channel_call.h"
 #include "channel_route_internal.h"
 #include "vfs_client_internal.h"
+#include "call_diagnostics.h"
+#define STYXRPC_TRACE_FRAMES
+#include "styxrpc/detail/ref_trace.h"
 #include <stdio.h>
 #include <inttypes.h>
 #include <time.h>
@@ -218,8 +221,17 @@ static StyxRpcStatus exchange_on(StyxClient *session, const char *path, StyxFid 
     }
     StyxRpcStatus status = record_exchange(session, path, module, token, request, size, reply, reply_capacity,
         &received, timeout_ms, stop, state);
-    return status == STYXRPC_OK ? styxrpc_channel_result(grants, grant_count,
-        selection, reply, received, result) : status;
+    if (status == STYXRPC_OK)
+    {
+        status = styxrpc_channel_result(grants, grant_count, selection, reply, received, result);
+        if (status == STYXRPC_OK && result->selected && result->selected <= selection->count)
+        {
+            const StyxRpcGuard *guard = selection->guards + result->selected - 1U;
+            styx_trace_frame(styxrpc_call_diagnostics_engine(), guard->recv ? "recv" : "send",
+                guard->recv ? result->value : guard->value, guard->recv ? result->size : guard->size);
+        }
+    }
+    return status;
 }
 
 

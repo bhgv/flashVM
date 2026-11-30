@@ -7,12 +7,20 @@
 // RU: Убедиться, что удалённые fid результатов освободили оба локальных конца.
 function retired(ignored) {
     var result = 0;
-    if (sentMeeting) {
-        if (!bufferedPort.active()) {
-            if (!meetingPort.active()) {
-                var closedBuffer = bufferedPort.close();
-                var closedMeeting = meetingPort.close();
-                result = 1;
+    if (ignored) {
+        if (ignored - 1) {
+            result = liveBox[0];
+        } else {
+            result = _root.active(ignored);
+        }
+    } else {
+        if (sentMeeting) {
+            if (!bufferedPort.active()) {
+                if (!meetingPort.active()) {
+                    var closedBuffer = bufferedPort.close();
+                    var closedMeeting = meetingPort.close();
+                    result = 1;
+                }
             }
         }
     }

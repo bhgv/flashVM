@@ -964,9 +964,12 @@ def main():
             needle = 'if(dl < 0 || dl > ds->len || ss->len < 0 || ss->len > ds->len-dl)'
             if code.count(needle) != 1:
                 raise ValueError("array slice-store boundary changed")
-            code = relative_replace(code, needle, '''if(dvm_live_array_backed(ss) || dvm_live_array_backed(ds))
-        error("bulk assignment on a live array");
-    dl = dvm_relative_index(ds->len, dl);
+            code = relative_replace(code, needle, '''dl = dvm_relative_index(ds->len, dl);
+    if(dvm_live_array_backed(ss) || dvm_live_array_backed(ds)){
+        if(!dvm_live_array_assign(ds, dl, ss))
+            error("live array span assignment failed");
+        return;
+    }
     ''' + needle, 1)
         else:
             needle = 'if(index < 0 || index >= length)'

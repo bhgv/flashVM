@@ -98,7 +98,8 @@ static void read_buffer(Sys_FD *fd, Array *buffer, WORD requested, WORD *ret, in
         memmove(ret, &result, sizeof(result));
         return;
     }
-    capacity = (size_t)extent < READ_STAGE_BYTES ? (size_t)extent : READ_STAGE_BYTES;
+    size_t maximum = data ? READ_STAGE_BYTES : DVM_IO_LIVE_BYTES_MAX;
+    capacity = (size_t)extent < maximum ? (size_t)extent : maximum;
     stage = malloc(capacity);
     if (!stage)
     {
@@ -233,7 +234,14 @@ static void read_buffer(Sys_FD *fd, Array *buffer, WORD requested, WORD *ret, in
                 error("native input destination changed");
             }
         }
-        memmove(data + result, stage, received);
+        if (data)
+        {
+            memmove(data + result, stage, received);
+        }
+        else if (!dvm_io_live_bytes(buffer, (size_t)result, stage, received, 1))
+        {
+            error("cannot replace live input buffer");
+        }
         result += (WORD)received;
         fvm_port_registry_lock();
         copied += (unsigned long)received;

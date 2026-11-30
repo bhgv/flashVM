@@ -14,6 +14,12 @@ static uint64_t calls;  /* Sequence of emitted call reports, under the stderr lo
 
 #include "diagnostic_timing.inc"
 
+/* EN/RU: See call_diagnostics.h. / См. call_diagnostics.h. */
+const char *styxrpc_call_diagnostics_engine(void)
+{
+    return engine[0] ? engine : "sdk";
+}
+
 
 /* EN/RU: See diagnostics.h. / См. diagnostics.h. */
 int styxrpc_call_diagnostics_enable(const char *label)

@@ -80,9 +80,11 @@ can also be live. Both `box.values[i] += 1` and `values := box.values`
 follow the original array. The alias still addresses the previous array if
 another process replaces the field. A nonnegative slice retains its backing
 array. A relative slice or value serialization reads a local copy.
-Bulk slice assignment and use as a native byte I/O buffer report an error
-for a live array. Limbo lists retain their immutable link and element
-semantics and are read as typed values. Assigning an array or list replaces
+A slice assignment snapshots its source and commits the complete typed
+range at the owner. Overlapping slices use the original source values.
+`Sys.read` and `Sys.write` accept live `array of byte` slices. Native I/O
+passes bounded byte fragments through the field service. Limbo lists
+retain their immutable link and element semantics. Assigning an array or list replaces
 the field at the owner. String values are nil or up to 1024 UTF-8 bytes. Numeric compound instructions that read and change the
 same field compare and update the previous value at the owner under one
 guard. A confirmed conflict can replay that instruction. An uncertain
@@ -101,12 +103,14 @@ issuer's route. A C program can publish its own typed object for a
 
 In the paired FlashVM player, `recv` exposes named and numbered ADT fields
 as ordinary properties. Supported array fields have a fixed `length` and
-indexed reads and writes. Arrays of tuples are returned by value. Ordinary
-`send` on a returned v4 channel issues a retained reference for an
-ActionScript object of the declared type or relays a received ADT through
-another lease on the mounted pair. Issued objects and upstream leases are
-held until the movie retires. The player publishes up to 48 root ADTs per
-connection and can retain 256 member identities per root.
+indexed reads and writes, including replacement of a whole tuple with
+`items[i] = tuple`. A FlashVM or C provider can send its original object
+through a result channel. Relative result keys follow the provider's
+lease. On an imported v4 channel, `send` can issue a reverse PID grant or
+relay a reference on the destination's attachment. FlashVM releases an
+acknowledged reverse grant when all retention fids and outstanding offers
+have closed. An unacknowledged send with an uncertain outcome retains its
+grant through movie retirement.
 The [S-record byte channel](../../../flashVM/doc/STYX_RPC_BYTE_CHANNEL.md)
 can carry the existing separately published live handles.
 

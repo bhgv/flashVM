@@ -60,7 +60,8 @@ Profile 4 adds independently retained reverse references and indexed
 operations. Profile 3 supports scoped references and whole-field operations.
 The C SDK accepts the value and live profiles. Its typed channel validator
 can carry a live record on the issuing route, including an echo.
-Ordinary C-backed modules use the value profile and exchange copied ADT graphs.
+Set `registry.live_refs = 1` before publishing a C module to select v4.
+Its channel result can provide a lease-owned field service for relative keys.
 
 | S-record tag | Body |
 | --- | --- |
@@ -75,6 +76,12 @@ Ordinary C-backed modules use the value profile and exchange copied ADT graphs.
 | 45 | Element field ordinal, 16-byte array key and 4-byte big-endian index. |
 | 46 | Indexed address followed by a replacement S-record. |
 | 47 | Indexed address followed by expected and replacement S-records. |
+| 48 | Zero ordinal, 16-byte array key, 4-byte first index and 4-byte nonzero element count, both in big-endian order. |
+| 49 | The tag 48 address followed by a graph record (tag 110) containing one typed array of exactly that count. |
+
+The reply to tag 48 contains the same single-array graph after the status
+byte. Each complete wire record fits within 64 KiB. The provider validates
+the shape, bounds and decoded value count before committing tag 49.
 
 The owner derives the field offset from the admitted type and ordinal.
 The typed UniBus response has tag 30. Its first byte is 1 for confirmation,

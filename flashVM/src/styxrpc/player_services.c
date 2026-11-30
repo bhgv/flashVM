@@ -222,6 +222,7 @@ static FVM_Result publish_object(FVM_Context *context, FVM_Object *self, unsigne
         {
             return FVM_ERROR;
         }
+        services->channels.live_refs = 1;
         spec.registry = &services->channels;
     }
     status = fvm_styxrpc_object_image_create(context, &spec, &image);

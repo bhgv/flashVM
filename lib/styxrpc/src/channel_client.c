@@ -3,6 +3,7 @@
  * RU: Проверка контекстного допуска и удержание модуля и функции для живых каналов.
  */
 #include "styxrpc/channel_client.h"
+#include "styxrpc/detail/ref_trace.h"
 #include "styxrpc/graph.h"
 #include "channel_arguments_internal.h"
 #include "channel_route_internal.h"

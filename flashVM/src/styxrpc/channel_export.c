@@ -69,7 +69,7 @@ StyxRpcStatus fvm_styxrpc_run_channel(const FVM_StyxRpcChannelExport *binding, F
     ok = ok && (receiver ? fvm_object_call(context, receiver, binding->initializer, count, args, &seed) :
             fvm_avm1_call(context, binding->initializer, NULL, count, args, &seed)) == FVM_OK &&
         fvm_gc_roots_add(roots, &seed) == FVM_OK &&
-        fvm_styxrpc_channel_output(context, roots, &refs, &binding->schema, binding->capacity, &seed, output) &&
+        fvm_styxrpc_channel_output(context, roots, &refs, &binding->schema, binding->capacity, &seed, call->live_refs, output) &&
         fvm_styxrpc_channel_updates(context, roots, &refs, &binding->schema, &call->arguments, output);
     fvm_styxrpc_graph_clear(&refs);
     fvm_gc_roots_end(roots);

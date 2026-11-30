@@ -30,6 +30,9 @@ Library: module {
     };
     fields: fn(): (chan of ref Fieldbox, chan of int);
     owned: fn(): (chan of ref Fieldbox, chan of int);
+    churn: fn(total: int): (chan of ref Fieldbox, chan of int);
+    Rows: adt { items: array of (int, int); };
+    rows: fn(): (chan of ref Rows, chan of int);
     revise: fn(entry: ref Bundle): (ref Bundle, ref Width);
     WideMin: con big "-9223372036854775808"; # Reflect the exact value in C, Limbo and AS2.
     Sun: con "☀"; # Keep compiler metadata and the exported ABI independent.
@@ -98,6 +101,44 @@ owned(): (chan of ref Fieldbox, chan of int)
     return (data, signal);
 }
 
+# EN: Touch and drop each distinct Flash original before acknowledging it.
+# RU: Обратиться к каждому оригиналу Flash и отпустить его до подтверждения.
+drop_owned(data: chan of ref Fieldbox, report: chan of int, total: int)
+{
+    for (i := 0; i < total; ++i) {
+        item := <-data;
+        value := item.number;
+        item = nil;
+        report <-= value;
+    }
+}
+
+churn(total: int): (chan of ref Fieldbox, chan of int)
+{
+    data := chan of ref Fieldbox;
+    report := chan of int;
+    spawn drop_owned(data, report, total);
+    return (data, report);
+}
+
+# EN: The received tuple replacement must reach the original native array.
+# RU: Замена принятого кортежа должна дойти до исходного нативного массива.
+observe_rows(box: ref Rows, report: chan of int)
+{
+    ready := <-report;
+    (first, second) := box.items[1];
+    report <-= ready && first == 21 && second == 34;
+}
+
+rows(): (chan of ref Rows, chan of int)
+{
+    box := ref Rows(array[] of {(1, 2), (3, 5)});
+    data := chan[1] of ref Rows;
+    report := chan of int;
+    data <-= box;
+    spawn observe_rows(box, report);
+    return (data, report);
+}
 
 # EN: Receive two native ADTs by value and return one with a changed field.
 # RU: Принять два нативных ADT по значению и вернуть один с изменённым полем.

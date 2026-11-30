@@ -20,7 +20,12 @@ Graphchannel: module {
 };
 Carrier: module {
     retained: fn(seed: string): chan of array of byte;
-    active: fn(ignored: int): int;
+    retired: fn(check: int): int;
+};
+Livechannel: module {
+    Box: adt { value: int; }; # Original state keeps its identity after receiving.
+    liveport: fn(seed: int): chan of ref Box;
+    retired: fn(check: int): int;
 };
 sys: Sys; # Borrowed system interface for fixture setup and polling.
 named: Styxnamed; # Registry and carrier inspection for the FlashVM path.
@@ -135,7 +140,7 @@ tickets(): int
 retired_carrier(service: Carrier, target: int)
 {
     for (i := 0; i < 200; ++i) {
-        if (service->active(0) == 0 && tickets() == target) {
+        if (service->retired(1) == 0 && tickets() == target) {
             return;
         }
         sys->sleep(10);
@@ -196,8 +201,32 @@ graph_exchange()
         raise "C graph channel lost the alias";
     }
     first.value = 91;
-    if (second.value != 91 || input.value != 37) {
+    if (second.value != 91 || input.value != 91) {
         raise "C graph channel violated graph ownership";
+    }
+}
+
+# EN: Retain providers' original objects beyond the lifetime of the channel wrapper.
+# RU: Удержать оригиналы провайдера после освобождения оболочки канала.
+live_exchange()
+{
+    service := load Livechannel "/peer/mounted/channel-results.dis";
+    for (i := -1; i <= 1; i += 2) {
+        seed := 25 * i;
+        wire := service->liveport(seed);
+        if (wire == nil) {
+            raise "provider could not publish a live result";
+        }
+        item := <-wire;
+        wire = nil;
+        if (item == nil || item.value != seed) {
+            raise "provider did not send its original value";
+        }
+        item.value += 13;
+        if (service->retired(2) != seed + 13) {
+            raise "live result did not update the provider's original";
+        }
+        item = nil;
     }
 }
 
@@ -223,6 +252,7 @@ init()
     }
     compound(service);
     exchange(service);
+    live_exchange();
     if (movie == 0) {
         carriers();
     } else {

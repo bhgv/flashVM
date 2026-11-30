@@ -16,6 +16,8 @@ Chainchannel: module {
         queue: list of int;
     };
     livechannel: fn(ignored: int): (chan of ref Liveitem, chan of int);
+    Bytebox: adt { bytes: array of byte; };
+    livebytes: fn(ignored: int): (chan of ref Bytebox, chan of int);
     shareref: fn(input, output: chan of ref Item): int;
     saveitems: fn(input: chan of array of ref Item): int;
     updateitems: fn(delta: int): int;
