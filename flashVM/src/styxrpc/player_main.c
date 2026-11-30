@@ -219,11 +219,13 @@ static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned se
             fvm_styxrpc_player_programs(playback, &programs, !flash_peer))
         {
             const char *profile = getenv(STYXRPC_DIAGNOSTICS_ENV);
+            RemotePhy *lane = phybidirchannel(mux, serve_lane);
             playback->awaiting_session = flash_peer;
             playback->defer_command_tick = 1;
-            server = styxrpc_server_create(phybidirchannel(mux, serve_lane), &styxrpc_module_slot_tree,
+            server = styxrpc_server_create(lane, &styxrpc_module_slot_tree,
                 fvm_styxrpc_playback_slot(playback));
             playback->message_server = server;
+            playback->wake_lane = server ? lane : NULL;
             if (profile && !strcmp(profile, "1"))
             {
                 styxrpc_server_diagnostics_enable(server);

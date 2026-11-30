@@ -18,7 +18,9 @@ function endDesktopScene() {
                     }
                     if (desktopDragTask) {
                         var cancelled = desktopDragTask.cancel();
+                        desktopDragGeneration = desktopDragGeneration + 1;
                         desktopDragTask = false;
+                        desktopDragResult = false;
                         desktopDragRelease = false;
                         desktopDragWaiting = false;
                     }

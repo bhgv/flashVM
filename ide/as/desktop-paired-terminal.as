@@ -9,14 +9,13 @@
 function onTerminalEvent() {
     var budget = 24;
     var delay = 0;
-    var gesturePending = false;
     while (budget) {
         if (desktopVectorPending) {
             delay = _root.resumeDesktopVector();
             budget = 1;
         } else {
             if (!desktopOutgoing * desktopReady) {
-                gesturePending = _root.collectDesktopGesture();
+                var collected = _root.collectDesktopGesture();
             }
             if (desktopOutgoing) {
                 desktopAccepted = styxTerminal.send(desktopOutgoing, channel.NOWAIT);
@@ -43,9 +42,6 @@ function onTerminalEvent() {
                     }
                     if (!desktopPolled) {
                         delay = 0 - 1;
-                        if (gesturePending) {
-                            delay = 1;
-                        }
                         budget = 1;
                     }
                 }

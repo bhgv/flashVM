@@ -9,6 +9,7 @@
 #include "movie_load.h"
 #include "player_services.h"
 #include "worker_vfs.h"
+#include "phy.h"
 #include "../../ports/styxrpc_stats_port.h"
 
 typedef enum PlaybackState
@@ -33,6 +34,7 @@ struct FVM_StyxRpcPlayback
     StyxRpcControl *control;     /* Owns .upload and .state node callbacks. */
     FVM_Context *context;         /* Current movie context, NULL until a successful upload. */
     StyxRpcModuleSlot *slot;      /* Owned published tree while serving. */
+    RemotePhy *wake_lane;         /* Borrowed dispatch lane through movie retirement. */
     StyxRpcServer *message_server; /* Borrowed stock server for script exchange roots. */
     FVM_StyxRpcPlayerServices *script;  /* Owned per-movie AS session and launch tickets. */
     FVM_StyxRpcMovies *movies;   /* Owned deferred SWF loader for the current paired context. */

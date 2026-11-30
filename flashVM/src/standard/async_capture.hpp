@@ -22,6 +22,14 @@ FVM_Result fvm_async_capture_create(FVM_Context *, FVM_Object *, FVM_Object *, c
  * RU: Снять корни владельца только после завершения рабочего потока. */
 void fvm_async_capture_destroy(FVM_Context *, FVM_AsyncCapture *);
 
+/* EN: Wake the capturing worker and make its wait fail after cooperative stop.
+ * RU: Разбудить поток с захватами и завершить ожидание после запроса остановки. */
+void fvm_async_capture_cancel(FVM_AsyncCapture *);
+
+/* EN: Set the host wake before starting the worker. State lives through join.
+ * RU: Установить сигнал владельца до запуска потока. Состояние живёт до join. */
+void fvm_async_capture_notify(FVM_AsyncCapture *, void (*notify)(void *), void *state);
+
 
 /* EN: Advance one publication direction on the caller's owner.
  * RU: Обслужить одно направление публикации в контексте владельца. */

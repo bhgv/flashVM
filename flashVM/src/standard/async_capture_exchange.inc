@@ -130,6 +130,7 @@ static void commit_transfer(FVM_AsyncCapture *capture, bool worker, bool receive
                             CaptureExchange &exchange, const FVM_Value *roots)
 {
     bool wake = false;
+    bool offer = false;
     for (unsigned i = 0; i < capture->count; ++i)
     {
         CaptureSlot &slot = capture->slots[i];
@@ -140,12 +141,14 @@ static void commit_transfer(FVM_AsyncCapture *capture, bool worker, bool receive
         if (worker)
         {
             slot.seen.swap(exchange.staged[i]);
-            slot.pending = !exchange.incoming[i] && !equal(exchange.local[i], slot.seen);
-            slot.accepted = false;
-            if (slot.pending)
+            const bool pending = !exchange.incoming[i] && !equal(exchange.local[i], slot.seen);
+            if (pending)
             {
+                offer |= !slot.pending || !equal(slot.offered, exchange.local[i]);
                 slot.offered.swap(exchange.local[i]);
             }
+            slot.pending = pending;
+            slot.accepted = false;
         }
         else if (receive && slot.pending)
         {
@@ -169,6 +172,10 @@ static void commit_transfer(FVM_AsyncCapture *capture, bool worker, bool receive
     {
         ++capture->wake_version;
         fvm_port_sync_signal_all(capture->sync);
+    }
+    if (offer && capture->notify)
+    {
+        capture->notify(capture->notify_state);
     }
 }
 

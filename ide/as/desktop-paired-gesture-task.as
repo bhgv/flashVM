@@ -32,5 +32,26 @@ function startDesktopGesture(ticket, identity, startX, startY, mode, size) {
         };
     }
     var worker = plan(ticket, identity, startX, startY, mode);
+    var generation = 0;
+    if (identity) {
+        desktopDragGeneration = desktopDragGeneration + 1;
+        generation = desktopDragGeneration;
+        desktopDragResult = false;
+    } else {
+        desktopResizeGeneration = desktopResizeGeneration + 1;
+        generation = desktopResizeGeneration;
+        desktopResizeResult = false;
+    }
+    var subscribed = worker.onDone(function(result) {
+        if (identity) {
+            if (!(desktopDragGeneration - generation)) {
+                desktopDragResult = result;
+            }
+        } else {
+            if (!(desktopResizeGeneration - generation)) {
+                desktopResizeResult = result;
+            }
+        }
+    });
     return worker;
 }

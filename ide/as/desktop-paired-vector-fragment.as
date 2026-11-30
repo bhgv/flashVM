@@ -41,6 +41,14 @@ function recvDesktopVector() {
                 }
                 if (!desktopVectorCurves) {
                     desktopVectorTask = _root.prepareDesktopVector(desktopVectorBuffer);
+                    var subscribed = desktopVectorTask.onDone(function(reply) {
+                        desktopVectorTask = false;
+                        if (reply.status + !reply.value) {
+                            desktopVectorFailed = true;
+                        } else {
+                            desktopVectorCurves = reply.value.split("|");
+                        }
+                    });
                 }
             }
         }

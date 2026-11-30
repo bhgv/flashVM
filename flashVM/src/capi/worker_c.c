@@ -26,6 +26,8 @@ struct FVM_Worker
     int started;
     int finished;
     int stop_requested;
+    void (*notify)(void *); /* Native, nonblocking host wake, protected by sync. */
+    void *notify_state;     /* Borrowed until worker join. */
 };
 
 
@@ -129,6 +131,10 @@ static void worker_entry(void *arg)
     fvm_port_sync_lock(w->sync);
     w->result = r;
     w->finished = 1;
+    if (w->notify)
+    {
+        w->notify(w->notify_state);
+    }
     fvm_port_sync_signal_all(w->sync);
     fvm_port_sync_unlock(w->sync);
 }
@@ -309,6 +315,23 @@ void fvm_worker_destroy(FVM_Worker *w)
     /* Cleanup / Освобождение ресурсов. */
     fvm_port_sync_destroy(w->sync);
     free(w);
+}
+
+
+/* EN/RU: See worker_context.h. / См. worker_context.h. */
+void fvm_worker_notify_completion(FVM_Worker *w, void (*notify)(void *), void *state)
+{
+    fvm_port_sync_lock(w->sync);
+    if (w->finished)
+    {
+        notify(state);
+    }
+    else
+    {
+        w->notify = notify;
+        w->notify_state = state;
+    }
+    fvm_port_sync_unlock(w->sync);
 }
 
 

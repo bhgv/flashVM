@@ -3,40 +3,27 @@
 // RU: Опубликовать готовые сообщения жестов в порядке ввода у владельца цикла.
 
 
-// EN: Only the current task for each gesture can publish. Return whether there
-// is a released drag or pending resize awaiting a worker result.
-// RU: Публиковать может только текущая задача жеста. Вернуть признак ожидания
-// результата отпущенного переноса или изменения размеров.
+// EN: Submit the current generation's completed snapshot when the wire is ready.
+// RU: Отправить готовый снимок текущего поколения, когда канал готов.
 function collectDesktopGesture() {
-    var pending = false;
-    var result = false;
-    if (desktopDragWaiting) {
-        result = desktopDragTask.poll();
-        if (result.done) {
-            desktopDragTask = false;
-            desktopDragWaiting = false;
-            if (!result.status) {
-                desktopOutgoing = result.value;
-            } else {
-                var recovered = _root.recoverDesktopGesture(true);
-            }
+    if (desktopDragWaiting * !(!desktopDragResult)) {
+        if (!desktopDragResult.status) {
+            desktopOutgoing = desktopDragResult.value;
         } else {
-            pending = true;
+            var recovered = _root.recoverDesktopGesture(true);
         }
+        desktopDragTask = false;
+        desktopDragResult = false;
+        desktopDragWaiting = false;
     } else {
-        if (desktopResizeTask) {
-            result = desktopResizeTask.poll();
-            if (result.done) {
-                desktopResizeTask = false;
-                if (!result.status) {
-                    desktopOutgoing = result.value;
-                } else {
-                    var resized = _root.recoverDesktopGesture(false);
-                }
+        if (!desktopDragWaiting * !(!desktopResizeResult)) {
+            if (!desktopResizeResult.status) {
+                desktopOutgoing = desktopResizeResult.value;
             } else {
-                pending = true;
+                var resized = _root.recoverDesktopGesture(false);
             }
+            desktopResizeTask = false;
+            desktopResizeResult = false;
         }
     }
-    return pending;
 }

@@ -27,7 +27,7 @@ void fvm_async_observers_cleanup(FVM_Context *);
 
 /* [GC:] EN: Exchange capture publications at one owner boundary.
  * RU: Обменяться публикациями захватов на одной границе владельца. */
-void fvm_async_tasks_exchange(FVM_Context *, bool receive);
+FVM_Result fvm_async_tasks_exchange(FVM_Context *, bool receive);
 
 
 /* [GC:] EN: Reclaim released tasks on the owner. Join unfinished ones only at teardown.

@@ -393,7 +393,11 @@ extern "C" FVM_Result fvm_timers_poll(FVM_Context *c, unsigned int *delivered)
         return FVM_INVALID_ARGUMENT;
     }
     *delivered = 0;
-    fvm_async_tasks_exchange(c, true);
+    FVM_Result exchanged = fvm_async_tasks_exchange(c, true);
+    if (exchanged != FVM_OK)
+    {
+        return exchanged;
+    }
     fvm_async_tasks_reap(c, false);
     try
     {

@@ -5457,8 +5457,12 @@ extern "C" FVM_Result fvm_movieclip_advance(FVM_Context *c, FVM_Object *o, unsig
         for (unsigned int i = 0; i < ticks; ++i)
         /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
         { /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-            fvm_async_tasks_exchange(c, true);
-            FVM_Result r = advance(c, o, 0, work);
+            FVM_Result r = fvm_async_tasks_exchange(c, true);
+            if (r != FVM_OK)
+            {
+                return r;
+            }
+            r = advance(c, o, 0, work);
             fvm_async_tasks_exchange(c, false);
             /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */
             if (r != FVM_OK)

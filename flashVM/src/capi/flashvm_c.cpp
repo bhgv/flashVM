@@ -150,6 +150,7 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->styxrpc_movies = 0;
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     context->async_setup.install = 0;
+    context->async_setup.notify = 0;
     context->async_setup.state = 0;
     context->async_setup.capture = 0;
     context->async_setup.mode = context->execution_mode.mode;

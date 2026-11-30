@@ -4,6 +4,8 @@
 desktopFrontDepth = 10;
 desktopSign = "89abcdef";
 desktopPresentation = 0;
+desktopDragGeneration = 0;
+desktopResizeGeneration = 0;
 ideDraw = [];
 desktopOutgoing = "";
 desktopNotifications = styxTerminal.enableNotifications();

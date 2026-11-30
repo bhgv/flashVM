@@ -15,6 +15,12 @@ extern "C"
 
 /* Implement context bind worker for this subsystem. */
 void fvm_context_bind_worker(FVM_Context *, FVM_Worker *);
+
+/* EN: Install a native completion signal. If the worker already finished, signal
+ * immediately. The callback runs under the worker lock and must only wake the host.
+ * RU: Установить нативный сигнал завершения. Для завершённого потока подать сигнал
+ * сразу. Колбэк под замком только будит хост. */
+void fvm_worker_notify_completion(FVM_Worker *, void (*notify)(void *), void *state);
 #ifdef __cplusplus
 }
 #endif

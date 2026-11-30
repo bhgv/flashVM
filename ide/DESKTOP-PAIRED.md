@@ -77,7 +77,8 @@ The title press starts an independent ActionScript `asinc` task for the drop
 transaction. It waits for the copied release coordinates on its own thread
 using [`Async.wait()`](../flashVM/doc/ASINC_WAIT.md). Resizing starts a separate
 task for the current extent, with cooperative cancellation for an older unsent
-resize. The owner submits completed messages on the existing typed channel
+resize. Worker completion wakes the owner and queues an ActionScript callback.
+The owner submits completed messages on the existing typed channel
 and keeps SDL presentation and live MovieClip changes on their owning context.
 
 Dropping on the shelf hides the window in the local preview. DisVM validates

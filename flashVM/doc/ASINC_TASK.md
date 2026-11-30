@@ -46,6 +46,7 @@ outside the profile.
 | [`Async.run(function[, ...args])`](ASINC_RUN.md) | Copy a serializable AVM1 closure and start its body on a worker. |
 | [`Async.wait()`](ASINC_WAIT.md) | Block a capturing worker until an owner publication or cancellation. |
 | [`task.poll()`](ASINC_POLL.md) | Read completion, status and the copied primitive result without waiting. |
+| [`task.onDone(callback)`](ASINC_ON_DONE.md) | Queue a completion callback on the launching context. |
 | [`task.cancel()`](ASINC_CANCEL.md) | Request cooperative cancellation at a VM checkpoint. |
 
 The owner can retain up to 16 tasks. The owner keeps a reached block alive

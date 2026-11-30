@@ -6,18 +6,8 @@
 // RU: Дождаться потока либо обработать готовые записи по порядку. Задержка в миллисекундах.
 function resumeDesktopVector() {
     var delay = 0;
-    if (!desktopVectorCurves) {
-        var reply = desktopVectorTask.poll();
-        if (reply.done) {
-            desktopVectorTask = false;
-            if (reply.status + !reply.value) {
-                desktopVectorFailed = true;
-            } else {
-                desktopVectorCurves = reply.value.split("|");
-            }
-        } else {
-            delay = 2;
-        }
+    if (desktopVectorTask) {
+        delay = 0 - 1;
     }
     if (desktopVectorCurves) {
         var budget = 48;
