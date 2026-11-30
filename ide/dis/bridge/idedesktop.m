@@ -7,11 +7,11 @@ Idedesktop: module
     VectorData: con 65577; # Ordered ASCII hex fragment, same view ticket and pane.
     InkStroke: con 65578; # One released portable stroke, fragment format in desktop-ink.b.
     VectorEditor: con 17; # Create another independently owned vector document.
-    BeginView: con 65569; # width/height, ticket/count/scroll/table-scale/pan/reveal metadata.
+    BeginView: con 65569; # flags=last processed drop, width/height, ticket/count/scroll/scale/pan/reveal.
     ItemView: con 65570; # Stable MovieClip ID and copied descriptor.
     ColorsView: con 65575; # Same view ticket; pane/revision plus ASCII palette, no geometry/input ack.
     EndView: con 65571; # Commit scene; first=vector count1..8 permits private-stream join,0 is legacy.
-    WindowDrop: con 13; # Paired pointer subcode with original pixel and contact mode.
+    WindowDrop: con 13; # Paired pointer with original hit, sequence, pixel and contact mode.
     PalettePress: con 14; # Paired one-contact press over a palette toolbar button.
     PalettePhase: con 16; # Layout validates the shown toolbar cell before opening its palette.
     ContactCancel: con 11; # Native pointer subcode: added contacts cancel a provisional one-finger tap.

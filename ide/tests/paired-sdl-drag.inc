@@ -10,7 +10,7 @@ enum DragFixturePhase
     DRAG_WAIT_SCENE,   /* Wait for a presented hit tree. */
     DRAG_FIRST_PRESS,  /* Present without a move or a running DisVM. */
     DRAG_FIRST_MOVES,  /* Measure single pointer samples on the frozen window. */
-    DRAG_FIRST_COMMIT, /* Wait for the DisVM reply and presented placement. */
+    DRAG_FIRST_DROP,   /* Wait for the local placement while DisVM remains suspended. */
     DRAG_SECOND_PRESS, /* Raise the overlapping window locally. */
     DRAG_SHELF_DROP,   /* Confirm local hiding before allowing the reply. */
     DRAG_DONE         /* Observe no further frames. */
@@ -28,8 +28,8 @@ static Uint64 drag_latency[DRAG_MOTIONS];     /* Counter deltas through actual p
 static int drag_x, drag_y;                    /* Latest native pointer move coordinates. */
 
 
-/* EN: Close the timing file and resume the verified child before committing the drop.
- * RU: Закрыть файл замеров и возобновить проверенный процесс перед фиксацией. */
+/* EN: Close the timing file and release the first capture with Dis still stopped.
+ * RU: Закрыть файл замеров и отпустить первый захват при остановленной Dis. */
 static void finish_drag_fixture(void)
 {
     FILE *output = fopen("paired-drag-latency.txt", "w");
@@ -49,8 +49,7 @@ static void finish_drag_fixture(void)
         perror("paired drag timings");
         exit(2);
     }
-    drag_phase = DRAG_FIRST_COMMIT;
-    resume_ink_dis();
+    drag_phase = DRAG_FIRST_DROP;
     puts("PASS local drag: 48 translated frames while Dis was suspended");
     button(SDL_MOUSEBUTTONUP, drag_x, drag_y);
 }
@@ -151,11 +150,10 @@ static void inspect_drag_frame(SDL_Renderer *renderer)
             next_drag_move();
         }
     }
-    else if (drag_phase == DRAG_FIRST_COMMIT && test_title_at(renderer, 236, 246) &&
+    else if (drag_phase == DRAG_FIRST_DROP && test_title_at(renderer, 236, 246) &&
              !test_title_at(renderer, 200, 78) && test_title_at(renderer, 600, 78) &&
              test_title_at(renderer, 490, 246))
     {
-        suspend_ink_dis();
         drag_phase = DRAG_SECOND_PRESS;
         press_posted = SDL_GetPerformanceCounter();
         button(SDL_MOUSEBUTTONDOWN, 600, 82);
@@ -167,7 +165,7 @@ static void inspect_drag_frame(SDL_Renderer *renderer)
         drag_phase = DRAG_SHELF_DROP;
         second_press_ms = 1000.0 * (double)(SDL_GetPerformanceCounter() - press_posted) /
             (double)SDL_GetPerformanceFrequency();
-        puts("PASS second title press raised the overlapping window with Dis suspended");
+        puts("PASS second title press raised the overlapping window before any Dis reply");
         memset(&event, 0, sizeof(event));
         event.type = SDL_MOUSEMOTION;
         event.motion.state = SDL_BUTTON_LMASK;
@@ -205,5 +203,10 @@ static void inspect_drag_frame(SDL_Renderer *renderer)
             event.type = SDL_QUIT;
             post(&event);
         }
+    }
+    else if (drag_phase == DRAG_DONE && test_title_at(renderer, 600, 78))
+    {
+        fputs("paired drag: the first acknowledgment restored a later hidden pane\n", stderr);
+        exit(2);
     }
 }

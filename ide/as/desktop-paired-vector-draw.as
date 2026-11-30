@@ -53,10 +53,12 @@ function resumeDesktopVector() {
     if (desktopVectorFailed + (!(desktopVectorCount - desktopVectorExpected)
         * !(desktopMirrorJobs.length - desktopMirrorIndex))) {
         var ended = _root.endDesktopScene();
-        if (onDesktopRecord) {
-            var observed = _root.onDesktopRecord();
+        if (!desktopSceneEnded) {
+            if (onDesktopRecord) {
+                var observed = _root.onDesktopRecord();
+            }
+            delay = 0;
         }
-        delay = 0;
     }
     return delay;
 }

@@ -45,8 +45,8 @@ static FVM_Result enable_input(FVM_Context *c, FVM_Object *receiver, unsigned co
 }
 
 
-/* EN: Read one member of the last copied event by its counted name.
- * RU: Прочитать поле последнего скопированного события по имени с длиной. */
+/* EN: Read the active capture key or one field of the last copied event.
+ * RU: Прочитать ключ текущего захвата или поле последнего скопированного события. */
 static FVM_Result input_field(FVM_Context *c, FVM_Object *receiver, unsigned count,
     const FVM_Value *args, FVM_Value *out, void *state)
 {
@@ -55,16 +55,24 @@ static FVM_Result input_field(FVM_Context *c, FVM_Object *receiver, unsigned cou
     {
         return FVM_INVALID_ARGUMENT;
     }
+#ifdef FVM_STYXRPC_ASYNC_RASTER
+    if (fvm_value_string_size(args) == 7 && memcmp(args[0].string, "dragKey", 7) == 0)
+    {
+        FVM_PairedView *view = state;
+        fvm_value_number(out, view->drag_key);
+        return FVM_OK;
+    }
+#endif
     return fvm_object_get_bytes(c, receiver, args[0].string, fvm_value_string_size(args), out);
 }
 
 
-/* EN: Pop at most one event. Passing the resize kind only accepts a head resize,
- * even while the next scene is unpresented, since its dimensions need no hit test.
+/* EN: Copy one event from the head. The resize kind accepts only resize.
+ * True admits a captured release or offers a press that drag() can consume.
  * Fields remain readable until the next successful take.
- * RU: Снять до одного события. Аргумент изменения размера допускает лишь такое
- * событие в голове очереди, даже пока новая сцена не показана. Поля остаются
- * доступны до следующего успешного вызова. */
+ * RU: Скопировать первое событие. Код размера допускает только смену размера.
+ * True принимает отпускание захвата или предлагает нажатие для захвата drag().
+ * Поля остаются доступны до следующего успешного вызова. */
 static FVM_Result take_input(FVM_Context *c, FVM_Object *receiver, unsigned count,
     const FVM_Value *args, FVM_Value *out, void *state)
 {
@@ -75,8 +83,9 @@ static FVM_Result take_input(FVM_Context *c, FVM_Object *receiver, unsigned coun
     double numbers[sizeof(names) / sizeof(names[0])];
     size_t i;
     int drag = -1;
+    int gesture_only = count == 1 && args[0].type == FVM_VALUE_BOOLEAN && args[0].boolean;
     unsigned kind = 0;
-    if (count)
+    if (count && !gesture_only)
     {
         if (count != 1 || args[0].type != FVM_VALUE_NUMBER || args[0].number != FVM_DESKTOP_EVENT_RESIZE)
         {
@@ -85,16 +94,20 @@ static FVM_Result take_input(FVM_Context *c, FVM_Object *receiver, unsigned coun
         kind = FVM_DESKTOP_EVENT_RESIZE;
     }
 #ifdef FVM_STYXRPC_ASYNC_RASTER
+    view->drag_press_offered = 0;
     if (!kind && input_revision(c, "sceneRevision") != view->displayed_scene)
     {
         fvm_value_number(out, 0);
         return FVM_OK;
     }
-#endif
-#ifdef FVM_STYXRPC_ASYNC_RASTER
     if (!kind && view->drag_key)
     {
         advance_drag_input(view);
+    }
+    if (gesture_only && !offer_drag_input(view))
+    {
+        fvm_value_number(out, 0);
+        return FVM_OK;
     }
     if (view->drag_event_pending)
     {
@@ -105,11 +118,11 @@ static FVM_Result take_input(FVM_Context *c, FVM_Object *receiver, unsigned coun
         }
         event = view->drag_event;
         drag = view->drag_event_result;
-        view->drag_event_pending = 0;
+        view->drag_event_pending = view->drag_press_offered;
     }
     else
 #endif
-    if (!fvm_desktop_window_take_input(view->window, kind, &event))
+    if (gesture_only || !fvm_desktop_window_take_input(view->window, kind, &event))
     {
         fvm_value_number(out, 0);
         return FVM_OK;

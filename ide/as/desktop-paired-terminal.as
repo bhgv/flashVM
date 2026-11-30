@@ -9,11 +9,20 @@
 function onTerminalEvent() {
     if (desktopInputEnabled * desktopFrontWidth) {
         var resize = _root.pollDesktopInput(true);
+        if (!(!desktopActiveDrag) * !hostInput.get("dragKey")) {
+            if (desktopActiveDrag.task) {
+                var cancelled = desktopActiveDrag.task.cancel();
+            }
+            desktopActiveDrag = false;
+        }
     }
     var budget = 24;
     var delay = 0;
     while (budget) {
         if (desktopSceneEnded) {
+            if (desktopActiveDrag) {
+                var released = _root.pollDesktopDrag(false);
+            }
             delay = _root.resumeDesktopVector();
             budget = 1;
         } else {
@@ -29,9 +38,12 @@ function onTerminalEvent() {
                         desktopInkFragmentAdvanced = _root.advanceDesktopInkSend();
                     }
                 } else {
-                    // The next wire grant wakes this owner.
-                    // Очередная выдача кредита будит владельца.
                     delay = 0 - 1;
+                    if (desktopInputEnabled * (!(!desktopActiveDrag) + desktopDragQueue.length)) {
+                        if (_root.pollDesktopDrag(true)) {
+                            delay = 0;
+                        }
+                    }
                     budget = 1;
                 }
             } else {
@@ -40,8 +52,14 @@ function onTerminalEvent() {
                     desktopApplied = _root.applyDesktopRecord();
                 } else {
                     desktopPolled = 0;
-                    if (desktopReady * desktopInputEnabled * !desktopDragWaiting * !desktopResizePending) {
-                        desktopPolled = _root.pollDesktopInput(false);
+                    if (desktopInputEnabled) {
+                        if (desktopReady * !desktopDragQueue.length * !desktopResizePending) {
+                            desktopPolled = _root.pollDesktopInput(false);
+                        } else {
+                            if (!(!desktopActiveDrag) + desktopDragQueue.length) {
+                                desktopPolled = _root.pollDesktopDrag(true);
+                            }
+                        }
                     }
                     if (!desktopPolled) {
                         delay = 0 - 1;

@@ -74,6 +74,16 @@ initpaired()
     if (!ok || reply.code != Unibus->Quit) {
         raise "unexpected vector worker close reply";
     }
+    state := sys->open("/rpc/.state", Sys->OREAD);
+    bytes := array[4096] of byte;
+    if (state == nil) {
+        raise sys->sprint("open paired execution counters: %r");
+    }
+    size := sys->read(state, bytes, len bytes);
+    if (size <= 0) {
+        raise sys->sprint("read paired execution counters: %r");
+    }
+    sys->print("%s", string bytes[:size]);
     host->detach();
     sys->print("PASS paired worker scene acknowledged\n");
 }

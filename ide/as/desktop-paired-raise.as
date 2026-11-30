@@ -3,13 +3,15 @@
 // RU: Поднять сам MovieClip в контексте владельца сцены ActionScript.
 
 
-// EN: Move the pane or MDI root above its siblings and publish a visual revision.
-// RU: Поднять панель или корень MDI над соседями и опубликовать ревизию отображения.
-function raiseDesktopWindow(pane) {
+// EN: Raise pane above siblings. Publish a visual revision for an immediate press.
+// RU: Поднять pane над соседями. При нажатии опубликовать визуальную ревизию.
+function raiseDesktopWindow(pane, publish) {
     var depth = pane._parent.getNextHighestDepth();
     if (depth - pane.getDepth() - 1) {
         var raised = pane.swapDepths(depth);
-        desktopPresentation = desktopPresentation + 1;
-        var published = hostInput.publishFrame(desktopPresentation, true);
+        if (publish) {
+            desktopPresentation = desktopPresentation + 1;
+            var published = hostInput.publishFrame(desktopPresentation, true);
+        }
     }
 }

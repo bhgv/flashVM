@@ -5,6 +5,42 @@
 #include "flashvm/standard.h"
 
 
+/* EN: With c already in JIT mode, cross the old cache limit using separate
+ * supported and unsupported bodies. Return zero if a late body failed to cache.
+ * RU: Превысить старый предел кеша c в режиме JIT разными поддерживаемыми и
+ * неподдерживаемыми телами. Вернуть ноль, если позднее тело не попало в кеш. */
+static int cache_many_bodies(FVM_Context *c)
+{
+    unsigned char body[] = {0x96, 5, 0, 7, 0, 0, 0, 0, 0x3e, 0};
+    unsigned char unsupported[] = {0x99, 2, 0, 1, 0, 0x16, 0x96, 5, 0, 7, 0, 0, 0, 0, 0x3e, 0};
+    FVM_ExecutionStats before, after;
+    unsigned i;
+    before.struct_size = sizeof(before);
+    after.struct_size = sizeof(after);
+    if (fvm_execution_get_stats(c, &before) != FVM_OK)
+    {
+        return 0;
+    }
+    for (i = 64; i < 128; ++i)
+    {
+        body[4] = (unsigned char)i;
+        unsupported[10] = (unsigned char)i;
+        if (fvm_avm1_execute(c, unsupported, sizeof(unsupported)) != FVM_OK ||
+            fvm_avm1_execute(c, body, sizeof(body)) != FVM_OK)
+        {
+            return 0;
+        }
+    }
+    return fvm_avm1_execute(c, body, sizeof(body)) == FVM_OK &&
+        fvm_avm1_execute(c, unsupported, sizeof(unsupported)) == FVM_OK &&
+        fvm_execution_get_stats(c, &after) == FVM_OK &&
+        after.compiled_bodies - before.compiled_bodies == 64 &&
+        after.native_entries - before.native_entries == 65 &&
+        after.interpreter_entries - before.interpreter_entries == 65 &&
+        after.cache_hits - before.cache_hits == 2;
+}
+
+
 int main(void)
 {
     const unsigned char body[] = {0x96, 3, 0, 0, 'x', 0, 0x1c, 0x96, 5, 0, 7, 22, 0, 0, 0, 0x0a, 0x3e, 0};
@@ -102,6 +138,11 @@ int main(void)
     if (!(fvm_execution_get_options(c, &current) == FVM_OK && current.mode == FVM_EXECUTION_JIT))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
+        exit(EXIT_FAILURE);
+    }
+    if (native && !cache_many_bodies(c))
+    {
+        fputs("automatic JIT cache did not retain late supported and unsupported bodies\n", stderr);
         exit(EXIT_FAILURE);
     }
     options.flags = 8;

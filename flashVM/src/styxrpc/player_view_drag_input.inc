@@ -54,6 +54,12 @@ static FVM_Result begin_drag(FVM_Context *c, FVM_Object *receiver, unsigned coun
     {
         return FVM_OK;
     }
+    if (view->drag_press_offered)
+    {
+        /* Commit the FIFO head only after geometry and capture admission agree. */
+        view->drag_event_pending = 0;
+        view->drag_press_offered = 0;
+    }
     /* The worker may still borrow old planes. Only the current capture can reuse them. */
     view->drag_key = key;
     ++view->drag_epoch;
@@ -139,4 +145,34 @@ static void advance_drag_input(FVM_PairedView *view)
             return;
         }
     }
+}
+
+
+/* EN: Reserve the native event at the head for the script's local gesture pass.
+ * Offer a captured release or a candidate press. A rejected press and all other
+ * transitions remain at the head for ordinary input.
+ * RU: Сохранить первое нативное событие для локальной обработки жеста в скрипте.
+ * Предложить отпускание захвата или новое нажатие. Отклонённое нажатие и прочие
+ * переходы останутся первыми для обычной обработки ввода. */
+static int offer_drag_input(FVM_PairedView *view)
+{
+    const FVM_DesktopHostEvent *event = &view->drag_event;
+    if (!view->drag_event_pending)
+    {
+        if (!fvm_desktop_window_take_input(view->window, 0, &view->drag_event))
+        {
+            return 0;
+        }
+        view->drag_event_result = -1;
+        view->drag_event_pending = 1;
+    }
+    if (view->drag_event_result > 0)
+    {
+        return 1;
+    }
+    view->drag_press_offered =
+        (event->kind == FVM_DESKTOP_EVENT_MOUSE && event->code == FVM_DESKTOP_BUTTON_LEFT &&
+            event->phase == FVM_MOUSE_EVENT_DOWN) ||
+        (event->kind == FVM_DESKTOP_EVENT_TOUCH && event->code == 2 && event->phase == 1);
+    return view->drag_press_offered;
 }

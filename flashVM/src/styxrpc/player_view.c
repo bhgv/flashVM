@@ -59,15 +59,16 @@ struct FVM_PairedView
     int drag_painted_x;         /* Last displayed horizontal displacement. */
     int drag_painted_y;         /* Last displayed vertical displacement. */
     int drag_shown;             /* At least one composite of these layers was displayed. */
-    int drag_released;          /* Keep the final preview until a replacement scene. */
+    int drag_released;          /* Keep the preview until AS publishes the local drop. */
     int drag_hidden;            /* Latest local visibility after a drop. */
     int drag_painted_hidden;    /* Visibility of the last presented composite. */
     int drag_shelf_width;       /* Right edge of the drop zone in stage pixels. */
     int drag_shelf_top;         /* Top edge of the drop zone in stage pixels. */
     int drag_touch;             /* Two-contact group instead of a primary mouse drag. */
-    FVM_DesktopHostEvent drag_event; /* First non-motion transition reserved for ActionScript. */
-    int drag_event_pending;     /* Reserved input must be delivered before further dequeue. */
+    FVM_DesktopHostEvent drag_event; /* FIFO head reserved for capture or ordinary delivery. */
+    int drag_event_pending;     /* The reserved head precedes further native dequeues. */
     int drag_event_result;      /* Positive drop key or negative ordinary event. */
+    int drag_press_offered;     /* The last take offered an unconsumed native press. */
     unsigned last_input_kind;   /* Copied input variant for capture admission. */
 #endif
     unsigned long painted_revision; /* Most recent explicitly published raster, or zero initially. */

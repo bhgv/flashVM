@@ -3,12 +3,12 @@
 // RU: Запустить отдельный поток для одного переноса или изменения размеров.
 
 
-// EN: Preserve the originating ticket and pane. A drag receives its release
-// in a lexical binding. A resize encodes only its extent and gets its ticket on send.
-// RU: Сохранить исходный билет и панель. Перенос получает отпускание через
-// лексическую привязку. Изменение размера кодирует размер и получает билет при отправке.
-function startDesktopGesture(ticket, identity, startX, startY, mode, sample) {
-    var plan = asinc function(viewTicket, pane, originX, originY, contact) {
+// EN: Prepare press metadata on the owner and start a worker with a copied
+// sample binding for the release or resize. The owner adds the ticket on send.
+// RU: Подготовить метаданные нажатия у владельца и запустить поток с копией
+// привязки sample для отпускания или размера. Владелец добавит билет при отправке.
+function startDesktopGesture(identity, sequence, startX, startY, mode, sample) {
+    var prepare = asinc function() {
         var word = function(value) {
             var padded = "00000000" + value.toString(16);
             return padded.substr(0 - 8);
@@ -16,29 +16,30 @@ function startDesktopGesture(ticket, identity, startX, startY, mode, sample) {
         while (!sample) {
             var waited = Async.wait();
         }
-        var packet = word(sample[0]) + word(sample[1]);
-        if (pane) {
-            packet = "fvd1:000000010000000100010024" + viewTicket + packet
-                + "000000030000000d" + pane + "ffffffff" + word(originX) + word(originY) + word(contact);
-        }
-        return packet;
+        return word(sample[0]) + word(sample[1]);
     };
+    var gesture = [];
+    gesture.identity = identity;
+    gesture.sequence = sequence;
+    gesture.startX = startX;
+    gesture.startY = startY;
+    gesture.sample = sample;
+    gesture.tail = "";
     if (identity) {
-        desktopDragRelease = function(x, y) {
-            sample = [x, y];
+        desktopWord = sequence;
+        var serial = _root.encodeDesktopWord();
+        desktopWord = startX;
+        var originX = _root.encodeDesktopWord();
+        desktopWord = startY;
+        var originY = _root.encodeDesktopWord();
+        desktopWord = mode;
+        var contact = _root.encodeDesktopWord();
+        gesture.tail = "000000030000000d" + identity + serial + originX + originY + contact;
+        gesture.release = function(points) {
+            sample = points;
         };
     }
-    var worker = plan(ticket, identity, startX, startY, mode);
-    var generation = 0;
-    if (identity) {
-        desktopDragGeneration = desktopDragGeneration + 1;
-        generation = desktopDragGeneration;
-        desktopDragResult = false;
-    } else {
-        desktopResizeGeneration = desktopResizeGeneration + 1;
-        generation = desktopResizeGeneration;
-        desktopResizeResult = false;
-    }
-    var subscribed = _root.watchDesktopGestureResult(worker, identity, generation);
-    return worker;
+    gesture.task = prepare();
+    var subscribed = _root.watchDesktopGestureResult(gesture);
+    return gesture;
 }

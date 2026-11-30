@@ -3,8 +3,8 @@
 // RU: Преобразовать события плеера в штатные сообщения ввода desktop.
 
 
-// EN: Encode one copied signed or unsigned 32-bit word as lowercase hexadecimal.
-// RU: Закодировать одно скопированное 32-битное слово строчными цифрами.
+// EN: Encode desktopWord as eight lowercase hexadecimal digits and return it.
+// RU: Закодировать desktopWord восемью строчными шестнадцатеричными цифрами.
 function encodeDesktopWord() {
     // Number.toString(radix) in a loaded movie formats signed 32-bit values.
     // В загруженном фильме Number.toString(radix) форматирует знаковый int32.
@@ -17,4 +17,5 @@ function encodeDesktopWord() {
     desktopHexHigh = "0000" + desktopWordHigh.toString(16);
     desktopHexLow = "0000" + desktopWordLow.toString(16);
     desktopHexWord = desktopHexHigh.substr(0 - 4) + desktopHexLow.substr(0 - 4);
+    return desktopHexWord;
 }

@@ -123,7 +123,7 @@ def check(args, directory, movie, mode):
         expected = {}
         provider_trace = ("PASS title press presented with Dis suspended and without pointer motion",
                           "PASS local drag: 48 translated frames while Dis was suspended",
-                          "PASS second title press raised the overlapping window with Dis suspended",
+                          "PASS second title press raised the overlapping window before any Dis reply",
                           "PASS shelf drop hid the second capture with Dis suspended")
     if args.ink:
         timeout = 100
@@ -194,6 +194,12 @@ def check_vector_worker(args, root):
                                check=True, capture_output=True, text=True, cwd=workspace, timeout=40)
         if "PASS paired worker scene acknowledged" not in child.stdout:
             raise RuntimeError(child.stdout + child.stderr)
+        counters = ("native_entries", "interpreter_entries", "compiled_bodies")
+        observed = {key: int(value) for key, _, value in
+                    (line.partition("=") for line in child.stdout.splitlines()) if key in counters}
+        if set(observed) != set(counters) or (mode == "--no-jit" and observed["native_entries"]):
+            raise RuntimeError("unexpected FlashVM execution counters: " + child.stdout)
+        print(mode, "FlashVM", *(f"{key}={observed[key]}" for key in counters))
         data = capture.read_bytes()
         header = b"P6\n960 640\n255\n"
         if not data.startswith(header) or len(data) != len(header) + 960 * 640 * 3:

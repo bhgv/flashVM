@@ -60,8 +60,9 @@
 #define FVM_JIT_ENDBR_1 0x0fU            /* ENDBR64 second byte. */
 #define FVM_JIT_ENDBR_2 0x1eU            /* ENDBR64 third byte. */
 #define FVM_JIT_ENDBR_3 0xfaU            /* ENDBR64 fourth byte. */
-#define FVM_JIT_CACHE_ENTRIES 32U        /* Bound positive and negative automatic cache entries. */
+#define FVM_JIT_CACHE_ENTRIES 256U       /* Bound positive and negative automatic cache entries. */
 #define FVM_JIT_CACHE_BYTES 33554432UL   /* Bound total emitted bytes retained by a context. */
+#define FVM_JIT_CACHE_KEY_BYTES 8388608UL /* Bound copied source keys, including unsupported bodies. */
 #define FVM_JIT_REPLAY_EXCEPTION_ROOT 0U /* [GC:] Original thrown value while retry clears pending state. */
 #define FVM_JIT_REPLAY_ROOT_COUNT 1U     /* [GC:] Complete replay preservation layout. */
 #define FVM_JIT_LOG_LABEL_BYTES 256U     /* Maximum default diagnostic label output. */

@@ -27,6 +27,7 @@ struct FVM_ExecutionModeState
     FVM_ExecutionStats stats;   /* Lightweight counters; no per-instruction native logging. */
     fvm_detail::map<fvm_detail::string, FVM_JitCode *> cache; /* Owned source keys and code/null negatives. */
     size_t cache_bytes;                                       /* Total emitted bytes owned by the automatic cache. */
+    size_t cache_key_bytes;                                   /* Total copied key bytes, including terminators. */
     const fvm_detail::vector<fvm_detail::string> *native_pool;
     /* Borrowed prepared constant-pool snapshot during a native body; no GC edges. */
     /* The build profile seeds each context; explicit entry/runtime options still take priority. */
@@ -38,7 +39,7 @@ struct FVM_ExecutionModeState
                                                                                  FVM_EXECUTION_MANUAL
 #endif
                                                                                  ),
-          flags(0), replay_depth(0), logger(0), logger_data(0), cache_bytes(0), native_pool(0)
+          flags(0), replay_depth(0), logger(0), logger_data(0), cache_bytes(0), cache_key_bytes(0), native_pool(0)
     {
         std::memset(&stats, 0, sizeof(stats));
         stats.struct_size = sizeof(stats);

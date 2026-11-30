@@ -299,8 +299,10 @@ FVM_ExecutionMode fvm_execution_effective_mode(FVM_Context *c)
 }
 
 
-/* Cache positive and unsupported bodies; cache exhaustion falls back without evicting active code.
- */
+/* EN: Select code by exact source bytes for c. Return borrowed code in out or
+ * null for interpreter fallback. Only the context owner can insert entries.
+ * RU: Найти код по точным байтам source контекста c. Вернуть в out заимствованный
+ * код или null для интерпретатора. Добавлять записи может владелец контекста. */
 FVM_Result fvm_execution_select_code(FVM_Context *c, const void *source, size_t size, FVM_JitCode **out)
 {
     *out = 0;
@@ -325,7 +327,9 @@ FVM_Result fvm_execution_select_code(FVM_Context *c, const void *source, size_t 
             }
             return FVM_OK;
         }
-        if (c->execution_mode.cache.size() >= FVM_JIT_CACHE_ENTRIES)
+        const size_t key_bytes = size + 1;
+        if (c->execution_mode.cache.size() >= FVM_JIT_CACHE_ENTRIES ||
+            key_bytes > FVM_JIT_CACHE_KEY_BYTES - c->execution_mode.cache_key_bytes)
         {
             ++c->execution_mode.stats.fallbacks;
             return FVM_OK;
@@ -359,6 +363,7 @@ FVM_Result fvm_execution_select_code(FVM_Context *c, const void *source, size_t 
             }
             throw;
         }
+        c->execution_mode.cache_key_bytes += key_bytes;
         if (code)
         {
             c->execution_mode.cache_bytes += retained;

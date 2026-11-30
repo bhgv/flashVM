@@ -21,9 +21,10 @@ requested policy. Each context owns its own policy/cache/counters.
 
 - [`FVM_EXECUTION_INTERPRETER`](../include/flashvm/execution_mode.h#L14) executes bytecode and bypasses attached JIT bodies.
 - [`FVM_EXECUTION_JIT`](../include/flashvm/execution_mode.h#L15) compiles supported root/function bodies on entry and uses
-  a bounded context-owned cache. Unsupported bodies/hosts/cache exhaustion fall
-  back to the interpreter. Unsupported bodies are negatively cached. Compilation
-  OOM remains an error; it does not enter partially generated code.
+  a context-owned cache of up to 256 bodies. The cache retains up to 8 MiB of
+  source keys and 32 MiB of emitted code. Unsupported bodies are cached by key.
+  When a limit is reached, new bodies fall back to the interpreter and existing
+  entries remain available. Compilation OOM returns an error.
 - [`FVM_EXECUTION_MANUAL`](../include/flashvm/execution_mode.h#L13) preserves the previous embedding ABI: ordinary functions
   interpret, explicit native-body attachments execute. Fresh contexts use this
   compatibility mode; `options_init` explicitly selects the interpreter.
@@ -86,8 +87,9 @@ continue to work only to the extent supported by the interpreter; selecting JIT
 mode does not make unsupported Flash behavior implemented. Full JIT, all requested
 CPU backends and roadmap stages 8/9 remain open.
 
-Evidence: `execution_modes` checks C89 options, root/function entry, positive and
-negative caching, unsupported fallback and interpreter selection.
+Evidence: `execution_modes` checks C89 options, root/function entry and
+interpreter selection. It also checks native entry and cached fallback after
+adding 64 supported and 64 unsupported bodies to the same context.
 `execution_mode_switch` changes policy inside a native helper and exercises both
 nested paths while the outer native frame stays valid. `execution_mode_replay`
 checks fresh retry, GC of the preserved thrown graph, same/different retry status,
@@ -106,8 +108,11 @@ execution claim is made.
 [`fvm_function_invoke_options`](../include/flashvm/execution_mode.h#L101). Режим можно изменить через
 [`fvm_execution_set_mode`](../include/flashvm/execution_mode.h#L79) прямо из выполняемого callback: новые/вложенные вызовы
 увидят переключение, активный машинный кадр завершится в прежнем режиме.
-В режиме JIT поддерживаемые тела компилируются и кешируются автоматически;
-остальные исполняются интерпретатором. Кеш принадлежит контексту и освобождается
+В режиме JIT поддерживаемые тела компилируются и кешируются автоматически.
+Кеш контекста вмещает до 256 тел, 8 МиБ ключей исходного кода и 32 МиБ
+машинного кода. Неподдерживаемые тела занимают только ключ в кеше.
+После достижения предела новые тела выполняет интерпретатор.
+Готовые записи остаются доступны. Кеш освобождается
 при его уничтожении. Настройки сохраняются между вызовами.
 
 Повтор после исключения включается только флагом [`FVM_EXEC_REPLAY_ON_EXCEPTION`](../include/flashvm/execution_mode.h#L18).

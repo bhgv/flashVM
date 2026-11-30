@@ -10,11 +10,11 @@ decides which messages to send over the application's existing connection.
 | Operation | Behavior |
 | --- | --- |
 | `hostInput.enable()` | Returns true. On the next window-owner turn the movie starts polling one FIFO in place of ordinary Key, Mouse and ClipActions delivery. |
-| `hostInput.take()` | Copies and removes one event. Returns its kind as a number, or zero when no event is available. |
-| `hostInput.get(name)` | Reads the named field of the last successfully dequeued event. Treat it as relevant only after a nonzero return from `take()`. |
+| `hostInput.take([filter])` | Returns the kind of one copied event, or zero. Without a filter it removes the head. Filter `7` accepts a head resize. Filter `true` accepts a captured release or offers a press for capture. |
+| `hostInput.get(name)` | Reads a field of the last copied event, including `dragDrop` on a captured release. `dragKey` reads the current native capture key, or zero. |
 | `hostInput.enableResize(minWidth, minHeight, maxWidth, maxHeight)` | Requests native-pixel input and resize events when polling is enabled. Each dimension is a whole pixel in 1–4096. Returns true on acceptance. |
 | `hostInput.commitViewport(width, height)` | Publishes a whole-pixel raster extent within the movie's resize bounds. The next render and PPM capture use these dimensions. Returns true on acceptance. |
-| `hostInput.publishFrame(revision)` | Publishes a whole revision in 0–4294967295. A positive revision requests one raster for the latest committed scene. Zero selects continuous rendering. Returns true on acceptance. |
+| `hostInput.publishFrame(revision[, visualOnly])` | Publishes a whole revision in 0–4294967295. A positive revision requests one raster of the current tree. Zero selects continuous rendering. With `visualOnly` set to `true`, keeps the current input scene revision. Returns true on acceptance. |
 
 | Kind | Event and fields |
 | --- | --- |
@@ -45,6 +45,17 @@ The player presents the latest revision and reuses that raster during input
 polling. SDL expose and device recovery can repaint it. Window extent changes
 also trigger a render, and explicit PPM capture renders the current scene.
 The paired IDE uses this with [MovieClip snapshots](MOVIECLIP_SNAPSHOT_BITMAP.md).
+
+On the asynchronous raster path, `take(true)` looks at the ordered head.
+A primary press or a two-contact press remains queued until a matching
+`hostInput.drag(key, x, y, rightInset, shelfWidth, shelfTop)` succeeds.
+Pass the marked pane's positive key and the copied press coordinates in
+stage pixels. For a mouse press, `rightInset` reserves the header controls.
+The release is a shelf drop to the left of `shelfWidth` at or below `shelfTop`.
+Captured moves update the native preview. A captured release is removed
+from the FIFO and returns its pane key through `get("dragDrop")`.
+The movie publishes the released position via `publishFrame(revision)`.
+That new scene revision ends the capture.
 
 For a remote editor, `MovieClip.getChildDepthAtPoint(x, y)` takes world pixels
 and returns the frontmost direct visible MovieClip's depth, using bounds.

@@ -4,8 +4,8 @@
 desktopFrontDepth = 10;
 desktopSign = "89abcdef";
 desktopPresentation = 0;
-desktopDragGeneration = 0;
-desktopResizeGeneration = 0;
+desktopDragSequence = 0;
+desktopDragQueue = [];
 desktopFrontWidth = 0;
 desktopFrontHeight = 0;
 desktopResizeWidth = 0;

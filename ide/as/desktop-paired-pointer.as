@@ -6,16 +6,15 @@
 // EN: Hit a visible child at the host's logical pixel and send the current Dis ticket.
 // RU: Найти видимую панель в логических пикселях и отправить текущий билет Dis.
 function sendDesktopPointer() {
-    desktopPointerX = hostInput.get("x");
-    desktopPointerY = hostInput.get("y");
-    desktopPicked = _root.pickDesktopPane();
-    var handled = _root.routeDesktopMenuPointer();
-    if (!handled) {
-        var drop = hostInput.get("dragDrop");
-        if (drop) {
-            var finished = _root.finishDesktopDrag(drop);
-            handled = true;
-        }
+    var drop = hostInput.get("dragDrop");
+    var handled = !(!drop);
+    if (drop) {
+        var finished = _root.finishDesktopDrag(drop);
+    } else {
+        desktopPointerX = hostInput.get("x");
+        desktopPointerY = hostInput.get("y");
+        desktopPicked = _root.pickDesktopPane();
+        handled = _root.routeDesktopMenuPointer();
     }
     if (!handled) {
         desktopPointerOffset = 0 - 1;
@@ -25,7 +24,7 @@ function sendDesktopPointer() {
             control = _root.routeDesktopVectorControl();
         }
         if (!control) {
-            handled = _root.startDesktopDrag();
+            handled = _root.startDesktopDrag(true);
             if (!handled) {
                 if (vector) {
                     var mapped = _root.routeDesktopVectorPointer();

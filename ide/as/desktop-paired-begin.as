@@ -12,6 +12,7 @@ function beginDesktopScene() {
     desktopDepth = 21 - desktopFrontDepth;
     desktopPending = _root.createEmptyMovieClip("desktopScene" + desktopDepth, desktopDepth);
     desktopPending._visible = false;
+    desktopDragAck = ("0x" + desktopWire.substr(29, 8)) * 1;
     desktopTicket = desktopWire.substr(53, 8);
     desktopExpected = ("0x" + desktopWire.substr(61, 8)) * 1;
     desktopScroll = ("0x" + desktopWire.substr(69, 8)) * 1;

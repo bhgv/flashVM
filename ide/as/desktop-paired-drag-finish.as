@@ -3,14 +3,24 @@
 // RU: Зафиксировать перенос окна.
 
 
-// EN: Send one checked endpoint pair on the ordinary pointer channel.
-// RU: Отправить начальную и конечную позиции одним запросом указателя.
+// EN: Release the capture with the matching native key. Publish the local
+// MovieClip placement and keep the endpoints queued until Dis acknowledges.
+// RU: Завершить захват с указанным ключом. Показать положение MovieClip
+// и хранить координаты в очереди до подтверждения Dis.
 function finishDesktopDrag(key) {
-    if (!(!desktopDragTask) * !(!key)) {
-        desktopDragEndX = Math.floor(hostInput.get("x"));
-        desktopDragEndY = Math.floor(hostInput.get("y"));
-        var delivered = _root.desktopDragRelease(desktopDragEndX, desktopDragEndY);
-        desktopDragRelease = false;
-        desktopDragWaiting = true;
+    if (!(!desktopActiveDrag) * !(desktopActiveDrag.key - key)) {
+        var drop = desktopActiveDrag;
+        desktopActiveDrag = false;
+        var endX = Math.floor(hostInput.get("x"));
+        var endY = Math.floor(hostInput.get("y"));
+        drop.sample = [endX, endY];
+        drop.shelf = !(Math.min(endX, 79) - endX) * !(Math.max(endY, 48) - endY);
+        var placed = _root.placeDesktopDrop(drop.pane, drop, desktopFrontTableScale);
+        drop.pane = false;
+        var delivered = drop.release(drop.sample);
+        drop.release = false;
+        var queued = desktopDragQueue.push(drop);
+        desktopPresentation = desktopPresentation + 1;
+        var published = hostInput.publishFrame(desktopPresentation);
     }
 }

@@ -10,6 +10,7 @@ include "idebulk.m";
 include "idevector.m";
 include "idedeskpane.m";
 include "idedesktop.m";
+include "idepick.m";
 include "idedeskclip.m";
 include "idedebug.m";
 include "idemdi.m";
@@ -226,11 +227,13 @@ run(paired: int)
     host := load Unibus Unibus->PATH;
     panes := load Idedeskpane Idedeskpane->PATH;
     desk := load Idedesktop Idedesktop->PATH;
+    picking := load Idepick Idepick->PATH;
     fields := load Idefield Idefield->PATH;
     policy := load Ideinput Ideinput->PATH;
     clips := load Idedeskclip Idedeskclip->PATH;
     files := load Idefileops Idefileops->PATH;
-    if (sys == nil || codec == nil || host == nil || panes == nil || desk == nil || fields == nil || policy == nil || files == nil || clips == nil) {
+    if (sys == nil || codec == nil || host == nil || panes == nil || desk == nil || picking == nil ||
+        fields == nil || policy == nil || files == nil || clips == nil) {
         raise "fail: desktop modules";
     }
     notices := chan[8] of int; # Stable pane identities only; snapshots remain owner-authoritative.
@@ -319,6 +322,7 @@ run(paired: int)
     senders := array[8] of chan of ref Idebulk->Job;
     delivered := chan[8] of int; # Scalar acknowledgements, never geometry buffers.
     finished := 0;
+    dropack := 0; # Last processed paired drop sequence echoed on the next scene.
     refresh := 1; # Geometry-only motion reuses immutable pane snapshots.
     dirty := 0; # Last source-authoritative dirty count, refreshed after edits.
     snapshotmode := "";
@@ -406,7 +410,7 @@ run(paired: int)
         if (modal != 0) {
             count++;
         }
-        send(codec, output, desk->BeginView, 0, width, height,
+        send(codec, output, desk->BeginView, dropack, width, height,
              codec->hexword(view.ticket) + codec->hexword(count) + codec->hexword(view.scroll) + codec->hexword(view.zoom) + codec->hexword(view.pan) + codec->hexword(view.reveal));
         transfers := 0;
         for (index = 0; index < len view.items; index++) {
@@ -703,44 +707,8 @@ run(paired: int)
         }
         if (paired && event.kind == codec->Request && event.code == desk->PointerEvent &&
             len array of byte event.text == 56) {
-            data := array of byte event.text;
-            (phaseok, phase) := codec->parseword(data, 0);
-            (codeok, code) := codec->parseword(data, 8);
-            (xok, startx) := codec->parseword(data, 32);
-            (yok, starty) := codec->parseword(data, 40);
-            (modeok, dragmode) := codec->parseword(data, 48);
-            if (!phaseok || phase != 3 || !codeok || code != desk->WindowDrop ||
-                !xok || !yok || !modeok || (dragmode != 1 && dragmode != 6) || event.flags != view.ticket ||
-                startx < 0 || startx >= width || starty < 0 || starty >= height ||
-                event.first < 0 || event.first >= width || event.second < 0 || event.second >= height) {
-                continue;
-            }
-            # Both endpoints belong to one visible ticket. Reuse the existing layout
-            # policy and publish only the result of the release.
-            request.operation = desk->Pointer;
-            request.ticket = view.ticket;
-            request.x = startx;
-            request.y = starty;
-            request.phase = 1;
-            if (dragmode == 6) {
-                request.phase = 9;
-            }
-            pressedview := deskcall(layout, request);
-            if (pressedview.status != desk->Ok) {
-                continue;
-            }
-            request.ticket = pressedview.ticket;
-            request.x = event.first;
-            request.y = event.second;
-            movedview := pressedview;
-            if (startx != event.first || starty != event.second) {
-                request.phase++;
-                movedview = deskcall(layout, request);
-                request.phase--;
-            }
-            request.ticket = movedview.ticket;
-            request.phase += 2;
-            view = deskcall(layout, request);
+            (dropack, view) = windowdrop(codec, picking, layout, view, event, width, height, modal, dropack);
+            refresh = 0;
             if (view.action == desk->Focus || view.focus != active) {
                 panecall(windows[active-1], panes->Input, "", ref Uibridge->Message(codec->Focus, 0, 0, 0, 0, 0, ""));
                 active = view.focus;
@@ -1393,3 +1361,4 @@ run(paired: int)
 }
 
 include "desktop-ink.b";
+include "desktop-drop.b";

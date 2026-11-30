@@ -11,9 +11,9 @@ function prepareDesktopResize(width, height) {
         desktopResizeHeight = height;
         var difference = Math.abs(width - desktopFrontWidth) + Math.abs(height - desktopFrontHeight);
         desktopResizePending = !(!difference);
-        if (desktopResizeTask) {
-            var cancelled = desktopResizeTask.cancel();
+        if (desktopResizePlan.task) {
+            var cancelled = desktopResizePlan.task.cancel();
         }
-        desktopResizeTask = _root.startDesktopGesture("", false, 0, 0, 0, [width, height]);
+        desktopResizePlan = _root.startDesktopGesture(false, 0, 0, 0, 0, [width, height]);
     }
 }

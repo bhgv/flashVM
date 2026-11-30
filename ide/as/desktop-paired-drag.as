@@ -3,9 +3,11 @@
 // RU: Допуск перетаскивания по показанной геометрии и отправка конечного положения.
 
 
-// EN: Select a table pane or MDI root. Native code captures subsequent motions.
-// RU: Найти панель или корень MDI на столе. Дальнейшие движения захватит нативный код.
-function startDesktopDrag() {
+// EN: Select a table pane or MDI root. Allow a raise without capture only for
+// ordinary dispatch. Native code consumes all subsequent motion samples.
+// RU: Найти панель или корень MDI. Поднимать без захвата только при обычной
+// обработке. Последующие движения обрабатывает нативный код.
+function startDesktopDrag(raiseOnMiss) {
     var started = false;
     if (!(!desktopPointerPane) * !(desktopPointerPhase - 1)) {
         var pane = desktopPointerPane;
@@ -22,21 +24,21 @@ function startDesktopDrag() {
             // Shelf bounds have the same canvas coordinates as Idedocking.inside.
             // Границы полки заданы в тех же координатах, что и в Idedocking.inside.
             started = hostInput.drag(pane._dragRasterKey, desktopPointerX, desktopPointerY, margin, 80, 48);
-            if (started + !(pane._dragRasterKey - (("0x" + desktopPointerId) * 1))) {
-                var raised = _root.raiseDesktopWindow(pane);
+            if (started + raiseOnMiss * !(pane._dragRasterKey - (("0x" + desktopPointerId) * 1))) {
+                var raised = _root.raiseDesktopWindow(pane, true);
             }
             if (started) {
-                desktopWord = pane._dragRasterKey;
-                desktopDragEncoded = _root.encodeDesktopWord();
-                if (desktopDragTask) {
-                    var cancelled = desktopDragTask.cancel();
+                if (desktopActiveDrag.task) {
+                    // A native interruption may have canceled the unsampled press in this turn.
+                    // Нативный переход мог отменить предыдущее нажатие в этом же проходе.
+                    var cancelled = desktopActiveDrag.task.cancel();
                 }
-                desktopDragIdentity = desktopHexWord;
-                desktopDragOriginX = Math.floor(desktopPointerX);
-                desktopDragOriginY = Math.floor(desktopPointerY);
-                desktopDragContact = desktopPointerCode;
-                desktopDragTask = _root.startDesktopGesture(desktopFrontTicket, desktopDragIdentity,
-                    desktopDragOriginX, desktopDragOriginY, desktopDragContact, false);
+                desktopDragSequence = desktopDragSequence + 1;
+                desktopActiveDrag = _root.startDesktopGesture(desktopPointerId, desktopDragSequence,
+                    Math.floor(desktopPointerX), Math.floor(desktopPointerY), desktopPointerCode, false);
+                desktopActiveDrag.pane = pane;
+                desktopActiveDrag.key = pane._dragRasterKey;
+                desktopMenuTap = false;
             }
         }
     }

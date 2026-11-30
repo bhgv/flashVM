@@ -32,8 +32,9 @@ def chrome_sources(work):
 # RU: Собрать каждый модуль AS, связать и заменить выход только после успешной сборки.
 def build_movie(output, as2, fir, swl, observers=(), fps=60):
     output = output.resolve()
-    parts = ("word", "layers", "placement", "group", "pick-layer", "pick", "resize", "pointer", "menu-pointer", "pointer-queue", "drag", "drag-finish", "raise",
-             "gesture-task", "gesture-result", "gesture-send", "gesture-recover",
+    parts = ("word", "layers", "placement", "group", "pick-layer", "pick", "resize", "pointer", "menu-pointer", "pointer-queue",
+             "drag", "drag-finish", "drag-placement", "drag-replay", "drag-poll", "raise",
+             "gesture-task", "gesture-result", "gesture-send",
              "poll", "touch", "text", "source", "mirror-source", "mirror-card", "mirror-pixels", "mirror", "atlas",
              "compose", "theme", "primitive", "round", "cull", "item",
              "vector", "vector-fragment", "vector-plan", "vector-result",

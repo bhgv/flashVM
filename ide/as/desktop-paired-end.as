@@ -13,7 +13,8 @@ function endDesktopScene() {
             var valid = desktopExpected * !(desktopSeen - desktopExpected) * !desktopVectorFailed
                 * !desktopVectorRemaining * !(desktopVectorJobs.length - desktopVectorExpected);
             if (valid) {
-                if (desktopVectorCount - desktopVectorExpected + desktopMirrorIndex - desktopMirrorJobs.length) {
+                if (!(!desktopActiveDrag) + Math.abs(desktopVectorCount - desktopVectorExpected)
+                    + Math.abs(desktopMirrorIndex - desktopMirrorJobs.length)) {
                     desktopSceneEnded = true;
                 } else {
                     if (desktopFront) {
@@ -25,14 +26,7 @@ function endDesktopScene() {
                             var viewport = hostInput.commitViewport(desktopWidth, desktopHeight);
                         }
                     }
-                    if (desktopDragTask) {
-                        var cancelled = desktopDragTask.cancel();
-                        desktopDragGeneration = desktopDragGeneration + 1;
-                        desktopDragTask = false;
-                        desktopDragResult = false;
-                        desktopDragRelease = false;
-                        desktopDragWaiting = false;
-                    }
+                    var positions = _root.replayDesktopDrops(desktopDragAck, desktopPending, desktopScale);
                     desktopFront = desktopPending;
                     desktopFrontDepth = desktopDepth;
                     desktopFront._visible = true;
@@ -53,7 +47,7 @@ function endDesktopScene() {
                     if (desktopInkClip) {
                         desktopInkDiscarded = _root.discardDesktopInk();
                     }
-                    desktopReady = !desktopInkSending;
+                    desktopReady = !desktopInkSending * !desktopDragInFlight;
                     if (desktopResizeWidth) {
                         var difference = Math.abs(desktopResizeWidth - desktopWidth)
                             + Math.abs(desktopResizeHeight - desktopHeight);

@@ -81,16 +81,19 @@ the owner and queues an ActionScript callback. The owner submits completed
 messages on the typed channel and owns SDL presentation and live MovieClip
 changes.
 
-Dropping on the shelf hides the window in the local preview. DisVM validates
-the displayed ticket and commits focus, placement and docking. The next
-published scene replaces the preview. Palette toolbar presses open their
-palette with one input event. Palette rows such as Files → SVG operate on
-their displayed cells.
+On release, FlashVM applies the final position to the local MovieClip tree
+and lets the next title press start a new capture once that geometry is
+presented. A drop in the shelf hides the window locally. The owner queues
+up to 16 drops and sends them in order with the latest DisVM scene ticket.
+DisVM verifies the original hit and acknowledges the drop sequence in
+`BeginView`. ActionScript reapplies later local placements to that scene.
+Palette toolbar presses open their palette with one input event. Palette
+rows such as Files → SVG operate on their displayed cells.
 
-The `--drag` SDL fixture suspends DisVM to verify title presses, 48 native
-translations, and raising and hiding a second, overlapping window. After
-DisVM resumes, it checks that the committed scene preserves the move and
-the shelf drop.
+The `--drag` SDL fixture suspends DisVM throughout both gestures. It verifies
+48 native translations, the first window's released position and the raise
+and shelf drop of a second, overlapping window. After DisVM resumes, the
+fixture checks both changes in the committed scene.
 
 ## Verified paired path
 
@@ -142,7 +145,8 @@ modules and the SWF.
 
 The headless observer uses a one-frame-per-second movie and posts shutdown
 through `Async.post`. With `--text`, a second fixture publishes fragmented
-cubic geometry through the packaged Dis mount across consecutive views.
+cubic geometry through the packaged Dis mount across 48 views. It reads
+FlashVM's native and interpreter entry counts from `/rpc/.state` before shutdown.
 
 ## Paired graphical desktop
 

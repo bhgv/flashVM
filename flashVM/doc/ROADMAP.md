@@ -1,5 +1,19 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1882 — Local drops and native IDE execution
+
+FlashVM applies a released drag to the MovieClip tree and admits the next
+capture while DisVM is busy. Each title press launches its own `asinc`
+encoder. DisVM acknowledges queued drops in order. The automatic JIT cache
+admits up to 256 bodies with separate bounds for source keys and native code.
+
+FlashVM применяет перенос к дереву MovieClip при отпускании и начинает
+следующий захват, пока DisVM занята. Каждое нажатие на заголовок запускает
+свой кодировщик `asinc`. DisVM подтверждает переносы по порядку. Кеш JIT
+вмещает до 256 тел с отдельными пределами для ключей и машинного кода.
+
+[Paired desktop](../../ide/DESKTOP-PAIRED.md) · [Парная IDE](../../ide/DESKTOP-PAIRED.ru.md) · [Execution modes](EXECUTION_MODES.md)
+
 ## v0.1881 — Window input and SVG camera controls
 
 ActionScript gives the SVG magnifier and reset controls priority over a title
