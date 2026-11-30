@@ -111,6 +111,10 @@ python3 disVM/tools/runtime_stats.py --styxrpc flashvm.log disvm.log sdk.log
 The `calls_by_function` summary groups RPC samples by source, module and
 function and sorts by total elapsed time.
 
+The `guest_functions` summary groups VM samples by capture, VM, module,
+function and code site. It sorts by descending total time and reports the
+sample count, sum, maximum and mean. The raw rows remain in `records`.
+
 With no paths the tool reads standard input. It writes JSON to standard
 output and keeps the source, line, report family and engine on each row,
 including repeated rows. It validates known fields and duration totals.

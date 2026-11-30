@@ -32,17 +32,28 @@ static void write_word(unsigned char *bytes, uint32_t word)
 
 
 /* EN/RU: See channel_route_internal.h. / См. channel_route_internal.h. */
+int styxrpc_channel_element_shape(const char *shape)
+{
+    StyxCallShape check = {0};
+    if (!shape || *shape != '(' || strchr(shape, 'h') || strlen(shape) >= sizeof(check.arguments))
+    {
+        return 0;
+    }
+    strcpy(check.arguments, shape);
+    strcpy(check.result, "()");
+    const char *end = styxshape_end(shape + 1);
+    return end && !strcmp(end, ")") && styxmanaged_channel_compatible(&check) &&
+        styxmanaged_result_refs(shape) && styxmanaged_arrays(shape, 1);
+}
+
+
+/* EN/RU: See channel_route_internal.h. / См. channel_route_internal.h. */
 int styxrpc_route_valid(const StyxRpcChannelRoute *route)
 {
     if (!route || !route->channel.key || route->channel.key >= REVERSE_BIT ||
         (route->unbuffered != 0 && route->unbuffered != 1) ||
         !memchr(route->channel.shape, 0, sizeof(route->channel.shape)) ||
-        route->channel.shape[0] != '(' || strchr(route->channel.shape, 'h'))
-    {
-        return 0;
-    }
-    const char *end = styxshape_end(route->channel.shape + 1);
-    if (!end || strcmp(end, ")"))
+        !styxrpc_channel_element_shape(route->channel.shape))
     {
         return 0;
     }

@@ -182,6 +182,31 @@ def calls_by_function(records):
     return sorted(result, key=lambda row: int(row["total_ns"]), reverse=True)
 
 
+# EN: Summarize validated guest timings per capture, VM and code site.
+# Keep capture boundaries and use site to distinguish unnamed or overloaded functions.
+# RU: Свести проверенные замеры по источнику, VM и позиции в коде.
+# Сохранить границы журналов и различать одноимённые и безымянные функции.
+def guest_functions(records):
+    totals = {}
+    for row in records:
+        if row["tag"] != "NATIVEVM_FUNCTION":
+            continue
+        fields = row["fields"]
+        key = (row["source"], fields["engine"], fields["module"], fields["function"], int(fields["site"]))
+        samples, total, maximum = totals.get(key, (0, 0, 0))
+        timing = row["durations"]["call"]
+        totals[key] = (min(samples + int(timing["samples"]), UINT64_MAX),
+                       min(total + int(timing["total_ns"]), UINT64_MAX),
+                       max(maximum, int(timing["max_ns"])))
+
+    result = []
+    for (source, engine, module, function, site), (samples, total, maximum) in totals.items():
+        result.append({"source": source, "engine": engine, "module": module,
+                       "function": function, "site": str(site),
+                       **_duration(samples, total, maximum, "guest function")})
+    return sorted(result, key=lambda row: int(row["total_ns"]), reverse=True)
+
+
 # EN/RU: Read UTF-8 report path or stdin; emit JSON and fail explicitly on malformed diagnostic records.
 # Читать UTF-8 report path либо stdin; выдать JSON и explicit failure для malformed diagnostic records.
 def main():
@@ -203,6 +228,7 @@ def main():
                 result["errors"].extend(parsed["errors"])
         result["complete"] = not result["errors"]
         result["calls_by_function"] = calls_by_function(result["records"])
+        result["guest_functions"] = guest_functions(result["records"])
     else:
         if len(args.reports) > 1:
             parser.error("multiple reports require --styxrpc")

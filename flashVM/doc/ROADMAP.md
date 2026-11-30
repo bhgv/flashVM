@@ -1,5 +1,21 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1863 — ADT references in native channel values and guest timing summaries
+
+Native Limbo channels and the C SDK use the existing graph records to deliver
+composite elements with ADT references. Aliases in each element point to the
+same receiver-local object. Owner-backed live references use the S-record
+channel. The statistics reader summarizes guest function times per capture,
+VM, module and code site.
+
+Нативные каналы Limbo и SDK C используют существующие записи графов для
+составных элементов со ссылками на ADT. Алиасы внутри элемента указывают
+на один локальный объект получателя. Живые ссылки с доступом к владельцу
+передаются через байтовый канал S-записей. Утилита статистики сводит время
+гостевых функций по журналу, VM, модулю и позиции в коде.
+
+[Каналы Limbo](../../disVM/examples/remote-scalar/STYX-CHANNEL.ru.md) · [Диагностика](../../lib/styxrpc/DIAGNOSTICS.ru.md)
+
 ## v0.1862 — Complete UniBus framing and function profiles
 
 The RPC, launch and incremental readers use the same CRC5 and record CRC

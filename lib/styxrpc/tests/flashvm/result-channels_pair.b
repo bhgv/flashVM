@@ -13,6 +13,11 @@ Results: module {
     meeting: fn(seed: int): chan of int;
     retired: fn(ignored: int): int;
 };
+Graphchannel: module {
+    Box: adt { value: int; }; # One object can occupy both positions in the portable tuple.
+    Payload: type (ref Box, ref Box); # Aliases are scoped to the element's graph.
+    graphport: fn(seed: int): chan of Payload;
+};
 Carrier: module {
     retained: fn(seed: string): chan of array of byte;
     active: fn(ignored: int): int;
@@ -172,6 +177,31 @@ carriers()
 }
 
 
+# EN: Verify both directions through the independent C provider's typed result.
+# RU: Проверить оба направления через типизированный результат независимого провайдера C.
+graph_exchange()
+{
+    service := load Graphchannel "/peer/mounted/channel-results.dis";
+    if (service == nil) {
+        raise sys->sprint("graph channel module did not load: %r");
+    }
+    wire := service->graphport(0);
+    if (wire == nil) {
+        raise "graph channel was not published";
+    }
+    input := ref Graphchannel->Box(37);
+    wire <-= (input, input);
+    (first, second) := <-wire;
+    if (first == nil || first != second || first.value != 37) {
+        raise "C graph channel lost the alias";
+    }
+    first.value = 91;
+    if (second.value != 91 || input.value != 37) {
+        raise "C graph channel violated graph ownership";
+    }
+}
+
+
 # EN: Load the proper provider through the ordinary mounted Dis interface.
 # RU: Загрузить подходящий провайдер через штатный смонтированный интерфейс Dis.
 init()
@@ -195,6 +225,8 @@ init()
     exchange(service);
     if (movie == 0) {
         carriers();
+    } else {
+        graph_exchange();
     }
     sys->print("PASS native result-channels RPC paired VMs\n");
 }

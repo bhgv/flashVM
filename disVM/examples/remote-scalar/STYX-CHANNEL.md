@@ -58,6 +58,17 @@ python3 disVM/examples/remote-scalar/run_channel_lifetime.py mixed \
 | `recursive` | New grants through a channel that was itself granted in a message. It alternates directions, checks aliases and recycles the routes. |
 | `bridge` | Three DisVMs, two TCP sessions. B forwards A’s channel to C, returns C’s channels, and propagates cancellation. |
 
+## References in composite elements
+
+A channel element can contain a graph of supported Limbo `ref ADT` fields.
+The sender snapshots the graph. The receiver allocates its own objects, and
+repeated references within that element share the same receiver object.
+For example, the `typed` call changes the shared `Item` on the receiver and
+sends the result back while the caller's original number stays at 37.
+For reads and writes at the original owner, send a live handle through a
+[byte channel carrying S-records](../../../flashVM/doc/STYX_RPC_BYTE_CHANNEL.md).
+
+
 ## Channel operations
 
 The VM waiting for the function reply services UniBus requests using the

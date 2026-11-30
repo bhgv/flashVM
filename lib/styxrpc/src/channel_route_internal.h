@@ -14,6 +14,11 @@ int styxrpc_channel_reply_routes(const StyxCallShape *shape, const FVM_SRecord *
     const StyxReplyField fields[2], StyxRpcChannelRoutes *out);
 
 
+/* EN: Validate a complete channel element shape and its bounded ADT graphs.
+ * RU: Проверить полную форму элемента канала и её ограниченные графы ADT. */
+int styxrpc_channel_element_shape(const char *shape);
+
+
 /* EN: Check the address and element schema in route. Return 1 for a canonical route.
  * RU: Проверить адрес и схему элемента route. Вернуть 1 для канонического маршрута. */
 int styxrpc_route_valid(const StyxRpcChannelRoute *route);

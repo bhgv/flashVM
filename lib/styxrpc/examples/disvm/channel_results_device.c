@@ -17,6 +17,7 @@
 #define EXAMPLE_FRAME 192U                    /* Bound for the small tuples and updates in this example. */
 #define COMPOSE_SIG UINT32_C(0xba190857)      /* Limbo compiler signature for Results.compose. */
 #define BUFFERED_SIG UINT32_C(0x57a0e232)     /* Limbo compiler signature for Results.buffered. */
+#define GRAPHPORT_SIG UINT32_C(0x8f88ca43)   /* Limbo compiler signature for Graphchannel.graphport. */
 #define MEETING_SIG UINT32_C(0x09ef996d)      /* Limbo compiler signature for Results.meeting. */
 #define NUMBER_KEY 1U                         /* First integer queue of the composite result. */
 #define TEXT_KEY 2U                           /* Second queue, which holds strings. */
@@ -27,6 +28,7 @@ static const StyxRpcSchema compound_schema = {"(r[i]is)", "((r[i]a[c[i]]c[s]))"}
 typedef struct Owner
 {
     StyxRpcChannelMailbox *text; /* Owned handle for a one-slot duplex result. */
+    StyxRpcChannelMailbox *graph; /* Owned duplex mailbox carrying ADT graphs. */
     StyxRpcChannelMailbox *sync; /* Owned handle for the result with zero slots. */
     int64_t increment;           /* Copied argument for the integer reply. */
     int64_t pending;             /* Integer reply waiting for a peer receive. */
@@ -197,6 +199,35 @@ static StyxRpcStatus meeting(void *context, const StyxRpcChannelCall *call, Styx
 }
 
 
+/* EN: Give the guest a leased queue for a tuple of two ADT references.
+ * RU: Выдать гостю арендованную очередь кортежей из двух ссылок на ADT. */
+static StyxRpcStatus graphport(void *context, const StyxRpcChannelCall *call, StyxRpcChannelOutput *output)
+{
+    Owner *owner = context;
+    int64_t seed;
+    if (owner->graph ||
+        styxrpc_value_get_integer(STYXRPC_VALUE_INT, call->arguments.payload, call->arguments.size,
+            &seed) != STYXRPC_OK || seed != 0)
+    {
+        return STYXRPC_REMOTE_ERROR;
+    }
+    return styxrpc_channel_mailbox_result_create("((r[i]r[i]))", 1, &owner->graph, output);
+}
+
+
+/* EN: Echo the validated ADT graph as one message without rewriting alias indices.
+ * RU: Вернуть проверенный граф ADT одним сообщением, сохранив индексы ссылок. */
+static void echo_graph(Owner *owner)
+{
+    unsigned char frame[EXAMPLE_FRAME];
+    size_t size;
+    if (styxrpc_channel_mailbox_recv(owner->graph, frame, sizeof(frame), &size) == STYXRPC_OK)
+    {
+        styxrpc_channel_mailbox_send(owner->graph, frame, size);
+    }
+}
+
+
 /* EN: Expose result-fid retirement without consuming either endpoint.
  * RU: Сообщить об освобождении fid результатов без закрытия концов владельца. */
 static int retired(void *context, int64_t ignored, int64_t *value)
@@ -290,6 +321,8 @@ int main(int argc, char **argv)
         {.kind = STYXRPC_MODULE_CHANNEL, .callback.channel = {"compose", COMPOSE_SIG, compound_schema, compose, NULL}},
         {.kind = STYXRPC_MODULE_CHANNEL, .callback.channel = {"buffered", BUFFERED_SIG, {"(s)", "(c[s])"}, buffered, &owner}},
         {.kind = STYXRPC_MODULE_CHANNEL, .callback.channel = {"meeting", MEETING_SIG, {"(i)", "(c[i])"}, meeting, &owner}},
+        {.kind = STYXRPC_MODULE_CHANNEL, .callback.channel = {"graphport", GRAPHPORT_SIG,
+            {"(i)", "(c[(r[i]r[i])])"}, graphport, &owner}},
         {.kind = STYXRPC_MODULE_INT, .callback.integer = {.name = "retired", .signature = STYXRPC_INT_SIGNATURE,
             .invoke = retired, .context = &owner}}
     };
@@ -310,12 +343,17 @@ int main(int argc, char **argv)
         {
             echo_text(&owner);
         }
+        if (styxrpc_channel_mailbox_active(owner.graph))
+        {
+            echo_graph(&owner);
+        }
         if (!owner.sent && styxrpc_channel_mailbox_active(owner.sync))
         {
             echo_int(&owner);
         }
     }
     styxrpc_server_destroy(server);
+    styxrpc_channel_mailbox_owner_release(owner.graph);
     styxrpc_channel_mailbox_owner_release(owner.sync);
     styxrpc_channel_mailbox_owner_release(owner.text);
     styxrpc_module_destroy(module);

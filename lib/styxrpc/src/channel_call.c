@@ -22,6 +22,7 @@ static int checked(const StyxRpcSchema *schema, StyxCallShape *shape)
     memcpy(shape->arguments, schema->arguments, sizeof(shape->arguments));
     memcpy(shape->result, schema->result, sizeof(shape->result));
     return styxmanaged_channel_compatible(shape) &&
+        styxmanaged_result_refs(shape->arguments) && styxmanaged_result_refs(shape->result) &&
         styxmanaged_arrays(shape->arguments, 1) && styxmanaged_arrays(shape->result, 1) &&
         (strchr(shape->arguments, 'c') || strchr(shape->result, 'c'));
 }

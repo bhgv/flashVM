@@ -205,11 +205,60 @@ static int exercise_borrow_graph(void)
 }
 
 
+/* EN: Forward an ADT graph byte for byte and refuse aliases with no definition.
+ * RU: Передать граф ADT без изменений и отклонить ссылку без определения. */
+static int exercise_ref_graph(void)
+{
+    const StyxRpcChannelGrant grant = {1, "((r[i]r[i]))"};
+    const unsigned char index = 0, missing = 2;
+    unsigned char value[TEST_FRAME], refs[TEST_FRAME], tuple[TEST_FRAME], element[TEST_FRAME], reply[TEST_FRAME];
+    size_t value_size, ref_size, alias_size, tuple_size, size;
+    StyxRpcChannelOutput output = {0};
+    StyxRpcChannelQueue queue = {.grant = grant, .bytes = element, .sizes = &size,
+        .capacity = 1, .stride = sizeof(element), .count = 1};
+    if (styxrpc_value_integer(STYXRPC_VALUE_INT, 37, value, sizeof(value), &value_size) != STYXRPC_OK ||
+        fvm_srecord_write_pair(STYXRPC_VALUE_REF, &index, 1, value, value_size,
+            refs, sizeof(refs), &ref_size) != FVM_S_OK ||
+        fvm_srecord_write(STYXRPC_VALUE_REF, &missing, 1, refs + ref_size,
+            sizeof(refs) - ref_size, &alias_size) != FVM_S_OK ||
+        fvm_srecord_write(STYXRPC_VALUE_TUPLE, refs, ref_size + alias_size,
+            tuple, sizeof(tuple), &tuple_size) != FVM_S_OK ||
+        fvm_srecord_write(STYXRPC_CHANNEL_ELEMENT_TAG, tuple, tuple_size,
+            element, sizeof(element), &size) != FVM_S_OK ||
+        styxrpc_channel_group_output(&queue, 1, 0, &output) != STYXRPC_INVALID)
+    {
+        return 0;
+    }
+
+    if (fvm_srecord_write(STYXRPC_VALUE_REF, &index, 1, refs + ref_size,
+            sizeof(refs) - ref_size, &alias_size) != FVM_S_OK ||
+        fvm_srecord_write(STYXRPC_VALUE_TUPLE, refs, ref_size + alias_size,
+            tuple, sizeof(tuple), &tuple_size) != FVM_S_OK ||
+        fvm_srecord_write(STYXRPC_CHANNEL_ELEMENT_TAG, tuple, tuple_size,
+            element, sizeof(element), &size) != FVM_S_OK ||
+        styxrpc_channel_group_output(&queue, 1, 0, &output) != STYXRPC_OK)
+    {
+        return 0;
+    }
+    const StyxRpcSelection recv = {.count = 1, .guards = {{1, 1, NULL, 0}}};
+    const StyxRpcSelection send = {.count = 1, .guards = {{1, 0, element, size}}};
+    StyxRpcChannelResult result;
+    int valid = exchange(&output, &grant, 1, &recv, reply, &result, 0) &&
+        result.size == size && !memcmp(result.value, element, size) &&
+        exchange(&output, &grant, 1, &send, reply, &result, 0) &&
+        exchange(&output, &grant, 1, &recv, reply, &result, 0) &&
+        result.size == size && !memcmp(result.value, element, size);
+    output.release(output.resource.context);
+    return valid;
+}
+
+
 /* EN: Run the group resource checks without FlashVM or DisVM.
  * RU: Проверить ресурс группы без FlashVM и DisVM. */
 int main(void)
 {
-    if (!exercise(0) || !exercise(1) || !exercise_borrow() || !exercise_rendezvous() || !exercise_borrow_graph())
+    if (!exercise(0) || !exercise(1) || !exercise_borrow() || !exercise_rendezvous() ||
+        !exercise_borrow_graph() || !exercise_ref_graph())
     {
         fputs("channel group ownership or canonical echo failed\n", stderr);
         return 1;

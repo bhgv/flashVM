@@ -40,6 +40,23 @@ static int add_offer(StyxRpcChannelHandlers *module, size_t index, const char *n
 }
 
 
+/* EN: Ordinary handlers accept reference definitions inside channel element schemas.
+ * Call arguments themselves have no graph writeback in this handler.
+ * RU: Обычный обработчик принимает определения ссылок в схемах элементов канала.
+ * Для аргументов самого вызова этот обработчик не применяет изменения графа. */
+static int channel_arguments_supported(const char *shape)
+{
+    for (const char *type = strpbrk(shape, "crh"); type; type = strpbrk(type, "crh"))
+    {
+        if (*type != 'c' || !(type = styxshape_end(type)))
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+
 /* EN: Populate all compiled offers and metadata before creating synchronization state.
  * RU: Заполнить предложения и метаданные до создания состояния синхронизации. */
 static int populate(StyxRpcChannelHandlers *module, const char *name,
@@ -50,7 +67,7 @@ static int populate(StyxRpcChannelHandlers *module, const char *name,
     {
         const StyxRpcChannelFunction *f = functions + i;
         if (!f->handler || !add_offer(module, i, f->name, f->signature, &f->schema) ||
-            !strchr(f->schema.arguments, 'c') || strpbrk(f->schema.arguments, "rh") ||
+            !strchr(f->schema.arguments, 'c') || !channel_arguments_supported(f->schema.arguments) ||
             strpbrk(f->schema.result, "rhc"))
         {
             return 0;

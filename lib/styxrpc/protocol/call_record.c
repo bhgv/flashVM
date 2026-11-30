@@ -343,8 +343,8 @@ void styxscalar_pack(const StyxScalarLayout *layout, const StyxCallValues *value
 }
 
 
-/* EN: Check that channel elements and ref fields stay in separate positions.
- * RU: Проверить, что сообщения каналов и поля ref находятся в разных позициях. */
+/* EN: Allow ADT graphs as channel values. Keep channels out of ADT reference fields.
+ * RU: Разрешить графы ADT в сообщениях. Поля ref не содержат каналы. */
 static int channel_positions(const char *shape)
 {
     for (const char *type = strpbrk(shape, "rc"); type; type = strpbrk(type + 1, "rc"))
@@ -356,7 +356,7 @@ static int channel_positions(const char *shape)
         }
         for (const char *field = type + 2; field < end; ++field)
         {
-            if ((*type == 'r' && *field == 'c') || (*type == 'c' && (*field == 'r' || *field == 'h')))
+            if ((*type == 'r' && *field == 'c') || (*type == 'c' && *field == 'h'))
             {
                 return 0;
             }

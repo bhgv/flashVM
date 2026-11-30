@@ -343,8 +343,7 @@ StyxRpcStatus styxrpc_channel_lease_import_message_until(StyxRpcChannelLease *le
     const char *shape, const void *bytes, size_t size, StyxRpcCallStop stop, void *state)
 {
     StyxRpcChannelRoutes received;
-    const char *end = shape && *shape == '(' ? styxshape_end(shape + 1) : NULL;
-    if (!lease || !end || *end != ')' || end[1] || !strchr(shape, 'c') || strpbrk(shape, "rh") ||
+    if (!lease || !styxrpc_channel_element_shape(shape) || !strchr(shape, 'c') ||
         styxrpc_channel_element_routes(shape, bytes, size, &received) != STYXRPC_OK)
     {
         return STYXRPC_INVALID;

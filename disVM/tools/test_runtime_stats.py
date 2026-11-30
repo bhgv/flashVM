@@ -7,7 +7,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
-from runtime_stats import calls_by_function, parse, parse_styxrpc
+from runtime_stats import calls_by_function, guest_functions, parse, parse_styxrpc
 
 SERVER = (  # Two wait samples with a non-integral mean and an unused owner I/O group.
     "NATIVESTYXRPC_SERVER engine=flashvm turns=18446744073709551615 "
@@ -133,6 +133,24 @@ class ReportTests(unittest.TestCase):
         malformed = parse_styxrpc(summary.replace("max_ns=11", "max_ns=9"))
         self.check_false(malformed["complete"])
 
+    # EN: Preserve timing precision and distinguish function sites and captures.
+    # RU: Сохранить точность замеров и различать места функций и журналы.
+    def test_guest_function_summary(self):
+        row = "NATIVEVM_FUNCTION engine=disvm module=node.dis function=- site=20 calls=2 total_ns=21 max_ns=11"
+        faster = row.replace("site=20", "site=21").replace("total_ns=21", "total_ns=18")
+        overflow = row.replace("site=20", "site=22").replace(
+            "total_ns=21 max_ns=11", "total_ns=18446744073709551615 max_ns=18446744073709551615"
+        )
+        records = parse_styxrpc("\n".join((row, faster, overflow, row, overflow)), "first")["records"]
+        records.extend(parse_styxrpc(row, "second")["records"])
+        groups = guest_functions(records)
+        self.check_equal([(row["source"], row["site"], row["total_ns"]) for row in groups],
+                         [("first", "22", "18446744073709551615"), ("first", "20", "42"),
+                          ("second", "20", "21"), ("first", "21", "18")])
+        self.check_equal(groups[0]["mean_ns"], None)
+        self.check_equal(groups[1]["samples"], "4")
+        self.check_equal(groups[1]["max_ns"], "11")
+
     # EN: Verify CLI source attribution, repeat preservation and failure on a missing report.
     # RU: Проверить метки источника, сохранение повторов и отказ CLI при отсутствии отчёта.
     def test_styxrpc_cli_files(self):
@@ -162,9 +180,10 @@ class ReportTests(unittest.TestCase):
     # RU: Проверить stdin и сохранить общий разбор как действие CLI по умолчанию.
     def test_styxrpc_cli_stdin(self):
         command = (sys.executable, Path(__file__).with_name("runtime_stats.py"))
-        report = subprocess.run((*command, "--styxrpc"), input=SERVER, capture_output=True,
-                                text=True, timeout=5, check=True)
+        report = subprocess.run((*command, "--styxrpc"), input=SERVER + "\nNATIVEVM_FUNCTION engine=flashvm module=main function=run site=7 calls=1 total_ns=2 max_ns=2\n",
+                                capture_output=True, text=True, timeout=5, check=True)
         self.check_equal(json.loads(report.stdout)["records"][0]["source"], "<stdin>")
+        self.check_equal(json.loads(report.stdout)["guest_functions"][0]["function"], "run")
         report = subprocess.run(command, input="instructions=9\n", capture_output=True,
                                 text=True, timeout=5, check=True)
         self.check_equal(json.loads(report.stdout), parse("instructions=9\n"))

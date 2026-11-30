@@ -51,8 +51,9 @@ send_managed(wire: chan of Payload, unused, done: chan of int)
     bytes := array[1500] of byte;
     bytes[0] = byte 3;
     bytes[1499] = byte 241;
+    item := ref Item("shared");
     alt {
-        wire <-= ("Юнибас", bytes, "same bus") =>
+        wire <-= ("Юнибас", bytes, item, item) =>
             done <-= 1;
         unused <-= 17 =>
             done <-= 0;
@@ -60,14 +61,14 @@ send_managed(wire: chan of Payload, unused, done: chan of int)
 }
 
 
-# EN: Receive the full typed frame and verify the full copied payload.
-# RU: Принять весь типизированный кадр и проверить полное скопированное тело.
+# EN: Receive the full typed frame and verify that its two references still alias.
+# RU: Принять весь типизированный кадр и проверить, что две ссылки совпадают.
 managed(wire: chan of Payload, unused: chan of int): int
 {
     done := chan of int;
     spawn send_managed(wire, unused, done);
-    (name, bytes, marker) := <-wire;
+    (name, bytes, first, second) := <-wire;
     return <-done == 1 && name == "Юнибас" && len bytes == 1500 &&
         bytes[0] == byte 3 && bytes[1499] == byte 241 &&
-        marker == "same bus";
+        first != nil && first == second && first.label == "shared";
 }

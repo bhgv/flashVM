@@ -3,6 +3,7 @@
  * RU: Привязка отдельных очередей отправки и приёма к PID или результату модуля.
  */
 #define _POSIX_C_SOURCE 200809L
+#include "channel_route_internal.h"
 #include "styxrpc/channel_mailbox.h"
 #include "channel_scheduler_internal.h"
 #include "load_profile.h"
@@ -251,9 +252,7 @@ static int init_lane(MailboxLane *lane, const StyxRpcChannelGrant *grant, unsign
 static StyxRpcStatus create(const char *shape, unsigned slots,
     StyxRpcChannelMailbox **mailbox, StyxRpcChannelOutput *output, int result)
 {
-    const char *end = shape && *shape == '(' && strlen(shape) < STYXRPC_MANAGED_SHAPE ?
-        styxshape_end(shape + 1) : NULL;
-    if (!end || *end != ')' || end[1] || strpbrk(shape, "rh") ||
+    if (!styxrpc_channel_element_shape(shape) ||
         (!result && (!slots || !strchr(shape, 'c'))) || slots > STYXRPC_CHANNEL_GROUP_CAPACITY || !mailbox || !output)
     {
         return STYXRPC_INVALID;

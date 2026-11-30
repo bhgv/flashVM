@@ -90,9 +90,8 @@ StyxRpcStatus styxrpc_channel_pid_import_until(StyxClient *reverse, const char *
     const void *bytes, size_t size, StyxRpcChannelRoutes *routes, StyxRpcCallStop stop, void *state)
 {
     StyxRpcChannelRoutes received;
-    const char *end = shape && *shape == '(' ? styxshape_end(shape + 1) : NULL;
     if (!reverse || !routes || routes->count > STYXRPC_CHANNEL_SLOTS ||
-        !end || *end != ')' || end[1] || !strchr(shape, 'c') || strpbrk(shape, "rh") ||
+        !styxrpc_channel_element_shape(shape) || !strchr(shape, 'c') ||
         styxrpc_channel_element_routes(shape, bytes, size, &received) != STYXRPC_OK)
     {
         return STYXRPC_INVALID;
@@ -101,7 +100,7 @@ StyxRpcStatus styxrpc_channel_pid_import_until(StyxClient *reverse, const char *
     for (size_t i = 0; i < received.count; ++i)
     {
         const StyxRpcChannelRoute *route = received.entries + i;
-        if (route->kind != STYXRPC_ROUTE_PID || strpbrk(route->channel.shape, "rh") || !append(&staged, route, 1))
+        if (route->kind != STYXRPC_ROUTE_PID || !append(&staged, route, 1))
         {
             return STYXRPC_INVALID;
         }
@@ -157,7 +156,7 @@ static int import_current(StyxRpcChannelRoutes *routes, uint32_t pid,
         for (size_t j = 0; j < received.count; ++j)
         {
             StyxRpcChannelRoute route = received.entries[j];
-            if (route.kind != STYXRPC_ROUTE_CURRENT || strpbrk(route.channel.shape, "rh"))
+            if (route.kind != STYXRPC_ROUTE_CURRENT)
             {
                 return 0;
             }

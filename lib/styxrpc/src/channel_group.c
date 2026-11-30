@@ -3,6 +3,7 @@
  * RU: Проверка и копирование ограниченного графа очередей модуля.
  */
 #define _POSIX_C_SOURCE 200809L
+#include "channel_route_internal.h"
 #include "channel_group_internal.h"
 #include <stdlib.h>
 #include <string.h>
@@ -101,7 +102,7 @@ int styxrpc_group_allows(const void *context, const StyxRpcChannelRoute *route)
 static int allocate(StyxRpcChannelQueue *queue, const StyxRpcChannelQueue *source)
 {
     if (!source->grant.key || source->grant.key > INT32_MAX ||
-        !memchr(source->grant.shape, 0, sizeof(source->grant.shape)) || strpbrk(source->grant.shape, "rh") ||
+        !memchr(source->grant.shape, 0, sizeof(source->grant.shape)) || !styxrpc_channel_element_shape(source->grant.shape) ||
         source->capacity > STYXRPC_CHANNEL_GROUP_CAPACITY || source->count > source->capacity ||
         (source->capacity ? source->head >= source->capacity : source->head != 0) ||
         (source->count && (!source->sizes || !source->bytes ||
@@ -236,7 +237,7 @@ StyxRpcStatus styxrpc_channel_group_reverse_borrow(StyxRpcChannelQueue *queue, S
 static int bind_queue(ChannelGroup *group, size_t index, const StyxRpcChannelQueue *source)
 {
     if (!source->grant.key || source->grant.key > INT32_MAX ||
-        !memchr(source->grant.shape, 0, sizeof(source->grant.shape)) || strpbrk(source->grant.shape, "rh") ||
+        !memchr(source->grant.shape, 0, sizeof(source->grant.shape)) || !styxrpc_channel_element_shape(source->grant.shape) ||
         source->capacity > STYXRPC_CHANNEL_GROUP_CAPACITY || source->count > source->capacity ||
         (source->capacity ? source->head >= source->capacity || !source->bytes || !source->sizes ||
             !source->stride || source->stride > STYXRPC_MANAGED_LIMIT : source->head != 0))
