@@ -15,6 +15,7 @@ sys.path.insert(0, str(ROOT / "lib/styxrpc/tests/flashvm"))
 sys.path.insert(0, str(ROOT / "ide"))
 from build_paired_view import build_movie
 from run import paired_exchange
+from paired_overlay_checks import verify_vector_overlays
 
 
 # EN: Seed a bounded SVG with line and cubic geometry crossing a fragment boundary.
@@ -61,7 +62,7 @@ def check(args, directory, movie, mode):
     drawing = directory / "paired-drawing.svg"
     if args.sweep:
         drawing.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600"/>', encoding="utf-8")
-    elif args.vector or args.camera or args.ink or args.merge:
+    elif args.vector or args.camera or args.ink or args.merge or args.overlays:
         seed_vector(drawing, args.merge)
 
     # EN: Add the descriptor or TCP arguments to both native commands.
@@ -77,6 +78,8 @@ def check(args, directory, movie, mode):
                 environment.append("FVM_PAIRED_TEST_MDI=1")
             if args.thumbnails:
                 environment.append("FVM_PAIRED_TEST_THUMBNAILS=1")
+            if args.overlays:
+                environment.append("FVM_PAIRED_TEST_OVERLAYS=1")
             if args.vector:
                 environment.append("FVM_PAIRED_TEST_VECTOR=1")
             if args.camera:
@@ -105,8 +108,8 @@ def check(args, directory, movie, mode):
     if args.thumbnails:
         timeout = 80
         expected = {"paired-thumb-first.txt": "1-первая\nстрока один", "paired-thumb-second.txt": "2-вторая\nстрока два"}
-    if args.vector or args.camera or args.merge or args.sweep:
-        timeout = 100 if args.camera else 65
+    if args.vector or args.camera or args.merge or args.sweep or args.overlays:
+        timeout = 110 if args.camera or args.overlays else 65
         expected = {}
     provider_trace = ()
     if args.sweep:
@@ -121,6 +124,8 @@ def check(args, directory, movie, mode):
     for name, body in expected.items():
         if (directory / name).read_bytes() != body.encode("utf-8"):
             raise RuntimeError(f"{mode}: {name} did not contain the exact edited UTF-8 text")
+    if args.overlays:
+        return verify_vector_overlays(drawing, capture)
     if args.camera:
         return verify_vector_camera(drawing, capture)
     if args.ink:
@@ -437,6 +442,7 @@ def main():
     scenarios = parser.add_mutually_exclusive_group()
     scenarios.add_argument("--mdi", action="store_true", help="exercise native resize and MDI in the SDL2 fixture")
     scenarios.add_argument("--thumbnails", action="store_true", help="exercise real shelf and overview navigation")
+    scenarios.add_argument("--overlays", action="store_true", help="check touch cancellation and vector overlays")
     scenarios.add_argument("--vector", action="store_true", help="open, edit and save an SVG through the real window")
     scenarios.add_argument("--camera", action="store_true", help="zoom, draw and reset the paired SVG camera")
     scenarios.add_argument("--ink", action="store_true", help="preview and cancel ink while the test Dis child is suspended")
@@ -452,7 +458,7 @@ def main():
         args.player = args.disvm / "flashvm_styx_player"
     elif not all(tools):
         parser.error("building a test movie requires --player, --as2, --fir and --swl")
-    if (args.mdi or args.thumbnails or args.vector or args.camera or args.ink or args.merge or args.sweep) and not args.native_events:
+    if (args.mdi or args.thumbnails or args.vector or args.camera or args.ink or args.merge or args.sweep or args.overlays) and not args.native_events:
         parser.error("the selected desktop scenario requires --native-events")
     if args.native_events:
         args.text = args.window = True

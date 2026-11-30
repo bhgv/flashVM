@@ -67,6 +67,7 @@ Idevector: module
         dirty: int; # A pointer/mask change requires one overlay rebuild.
         paths: string; # Cached source body excluding the mutable shape-count word.
         overlay: string; # Cached transient path bytes, absent from SVG/history.
+        portable: string; # Expanded node overlay for the paired FlashVM renderer.
         count: string; # Copied shape-count word including the transient overlay.
         builds: int; # Saturating overlay rebuild diagnostic, never a source revision.
         plan: string; # Copied native point plan; idle markers can admit motion before acknowledgement.
@@ -153,7 +154,7 @@ Idevector: module
     # Return immutable stream segments: small current header + cached geometry
     # by reference. An active portable draft uses the legacy contiguous snapshot.
     wireparts: fn(doc: ref Document): array of string;
-    pairedparts: fn(doc: ref Document): array of string; # Copied drawing without native overlay plans.
+    pairedparts: fn(doc: ref Document): array of string; # Copied drawing and transient overlays for FlashVM.
     # Serialize complete committed SVG. Callers refuse Save while a gesture is active.
     svg: fn(doc: ref Document): string;
     # Parse the documented strict SVG subset transactionally. On error return nil;

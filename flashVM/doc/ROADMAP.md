@@ -1,5 +1,19 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1873 — Touch gestures and vector editing overlays in the paired IDE
+
+The SDL owner tracks contact groups, then ActionScript routes cancellation,
+drag and pinch through the paired pointer channel. FlashVM draws object
+selection, node handles and control guides from temporary vector paths.
+The SVG editor stores its document geometry independently of those paths.
+
+Владелец SDL отслеживает группы касаний, а ActionScript передаёт отмену,
+перенос и изменение масштаба по парному каналу указателя. FlashVM рисует
+выделение объектов, маркеры узлов и направляющие из временных контуров.
+Редактор SVG хранит геометрию документа отдельно от этих контуров.
+
+[Paired desktop](../../ide/DESKTOP-PAIRED.md) · [Парная IDE](../../ide/DESKTOP-PAIRED.ru.md)
+
 ## v0.1872 — Asynchronous paired IDE raster
 
 FlashVM records the current display list and rasterizes its paths, text,

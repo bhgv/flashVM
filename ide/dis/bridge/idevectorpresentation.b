@@ -4,13 +4,14 @@
 # Build only a dirty overlay; retain the unchanged source string by reference.
 # doc belongs to one pane. No callbacks, I/O or shared mutable worker state occurs.
 # The source prefix is copied once per geometry identity, never per Snapshot.
-presentation(doc: ref Document)
+presentation(doc: ref Document, paired: int)
 {
     if (doc.presentation == nil) {
-        doc.presentation = ref Presentation(nil,-1,-2,1,"","","",0,"",nil,0);
+        doc.presentation = ref Presentation(nil,-1,-2,1,"","","","",0,"",nil,0);
     }
     p := doc.presentation;
-    if (p.dirty && presentationreuse(doc,p)) {
+    expanded := paired && doc.tool == Nodes && len p.overlay == 32 && p.portable == "";
+    if (p.dirty && !expanded && presentationreuse(doc,p)) {
         return;
     }
     if (p.base != doc.shapes) {
@@ -25,11 +26,12 @@ presentation(doc: ref Document)
     if (p.tool != doc.tool || p.selected != selected) {
         p.dirty = 1;
     }
-    if (!p.dirty) {
+    if (!p.dirty && !expanded) {
         return;
     }
     overlay := editoverlay(doc);
     p.overlay = "";
+    p.portable = "";
     p.plan = "";
     count := len doc.shapes;
     if (overlay != nil) {
@@ -43,6 +45,11 @@ presentation(doc: ref Document)
             putword(bytes,8,overlay.width);
             putword(bytes,16,overlay.fill);
             putword(bytes,24,len overlay.nodes);
+            if (paired) {
+                expandedbytes := array[32+(40+16*doc.wirecubic)*len overlay.nodes] of byte;
+                wireshape(expandedbytes,0,overlay,doc.wirecubic,doc.work);
+                p.portable = string expandedbytes;
+            }
         } else {
             bytes = array[32+(40+16*doc.wirecubic)*len overlay.nodes] of byte;
             wireshape(bytes,0,overlay,doc.wirecubic,doc.work);

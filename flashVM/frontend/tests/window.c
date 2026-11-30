@@ -5,6 +5,8 @@
 #include "../common/sdl_window.c"
 #include <string.h>
 
+#include "window_touch.inc"
+
 
 int main(void)
 {
@@ -133,6 +135,11 @@ int main(void)
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
+    }
+    if (!check_contacts(view))
+    {
+        fvm_desktop_window_close(view);
+        return EXIT_FAILURE;
     }
     memset(&event, 0, sizeof(event));
     event.type = SDL_WINDOWEVENT;

@@ -43,7 +43,7 @@ function decodeDesktopVectorRecord() {
         } else {
             if (!(desktopVectorStep - 2)) {
                 desktopVectorShapes = ("0x" + desktopVectorRecord) * 1;
-                if (Math.max(0, desktopVectorShapes - 32 - !(desktopVectorTool - 8))) {
+                if (Math.max(0, desktopVectorShapes - 32 - Math.min(1, Math.max(0, desktopVectorTool - 5)))) {
                     desktopVectorFailed = true;
                 }
                 desktopVectorStep = 3;

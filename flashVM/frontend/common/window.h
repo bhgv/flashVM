@@ -19,6 +19,10 @@
 #define FVM_DESKTOP_EVENT_FOCUS 5U                            /* Focus gain or loss in the opted-in FIFO. */
 #define FVM_DESKTOP_EVENT_CLOSE 6U                            /* Ask the opted-in application to close. */
 #define FVM_DESKTOP_EVENT_RESIZE 7U                           /* Copied native width/height in window pixels. */
+#define FVM_DESKTOP_EVENT_TOUCH 8U                            /* Multi-contact transition owned by the scene. */
+#define FVM_DESKTOP_TOUCH_GROW 4U                             /* Two contacts have widened one step. */
+#define FVM_DESKTOP_TOUCH_SHRINK 5U                           /* Two contacts have narrowed one step. */
+#define FVM_DESKTOP_TOUCH_CANCEL 6U                           /* Additional contacts cancel provisional input. */
 #define FVM_DESKTOP_INPUT_UTF8 32U                            /* SDL2 text packet, including the terminator. */
 #define FVM_DESKTOP_MAX_PIXELS 4096U                          /* Match the current rasterizer coordinate extent. */
 #define FVM_DESKTOP_RED 0U                                    /* Red offset in a packed RGBA pixel. */
@@ -58,7 +62,7 @@ typedef struct FVM_DesktopWindow FVM_DesktopWindow;
 typedef struct FVM_DesktopHostEvent
 {
     unsigned int kind; /* FVM_DESKTOP_EVENT_* variant. */
-    unsigned int code; /* Virtual key, pointer button, or zero. */
+    unsigned int code; /* Virtual key, pointer button, contact count/gesture, or zero. */
     int phase;         /* Mouse event type or pressed/focused Boolean. */
     double x, y;      /* Logical pointer pixels, or width/height for a resize. */
     double wheel;     /* Signed vertical scroll in lines. */

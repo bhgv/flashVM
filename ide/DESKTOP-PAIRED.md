@@ -270,7 +270,19 @@ handles, the untouched hole, and the visible gap.
 Use `--sweep` to check the 40 ms threshold, short jitter, a closed gesture's
 cubic corners and empty center, and one Undo and Redo before saving the SVG.
 
-Multiple touch contacts and vector editing overlays still need paired integration.
+On touch input, two fingers drag a window and three pan the surface selected
+by the first contact. A two-finger distance change zooms a window, table or
+active vector magnifier according to the starting area. Adding contacts
+cancels the provisional tap or brush stroke. Lifting the first finger ends
+the group and the remaining releases drain before the next gesture.
+Consecutive drag moves can share a queue entry, while presses, releases and
+scale steps retain their order.
+
+Object selection shows its bounds and transform handles. Node mode shows
+anchors and Bézier controls. FlashVM rasterizes those transient paths in
+the same viewport as the drawing. Use `--overlays` to check the decorations
+and verify that adding a contact leaves the saved SVG intact. The
+`--camera` fixture also sends a two-contact pinch through SDL.
 
 [Limbo launcher](https://github.com/bhgv/flashVM/blob/master/ide/dis/app/desktop-paired.b) ·
 [Desktop controller](https://github.com/bhgv/flashVM/blob/master/ide/dis/app/desktop.b) ·

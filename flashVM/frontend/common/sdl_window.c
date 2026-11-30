@@ -8,6 +8,9 @@
 #include <string.h>
 #include <float.h>
 #include <limits.h>
+#include <math.h>
+
+#include "sdl_touch_state.inc"
 
 
 /* Plain copied transition; contains no borrowed VM/SDL pointers. */
@@ -34,7 +37,8 @@ struct FVM_DesktopWindow
     SDL_Renderer *renderer; /* SDL software/accelerated presenter selected by SDL. */
     SDL_Texture *texture;   /* Streaming byte-order-independent RGBA texture. */
     unsigned int logical_width, logical_height; /* Fixed stage extent for SDL normalized touches. */
-    int touch_active;          /* One selected primary contact; additional fingers do not replace it. */
+    DesktopTouch touch;       /* Copied multi-contact state for script-polled input. */
+    int touch_active;          /* Suppress synthetic mouse input until contacts lift. */
     SDL_TouchID touch_device;  /* Borrowed numeric identity of the selected touch device. */
     SDL_FingerID touch_finger; /* Borrowed numeric identity of the selected contact. */
     int cursor_inside;         /* Apply movie visibility only while the pointer belongs to this window. */
@@ -384,6 +388,12 @@ void fvm_desktop_window_host_input(FVM_DesktopWindow *view, int enabled)
         SDL_StopTextInput();
         view->started_text = 0;
     }
+    if (view->touch_active)
+    {
+        view->input.buttons &= ~FVM_DESKTOP_BUTTON_LEFT;
+        view->touch_active = 0;
+    }
+    memset(&view->touch, 0, sizeof(view->touch));
     view->direct_input = enabled;
     view->event_head = view->event_count = 0;
     ++view->event_epoch;
@@ -414,6 +424,7 @@ int fvm_desktop_window_take_input(FVM_DesktopWindow *view, FVM_DesktopHostEvent 
 }
 
 #include "sdl_window_resize.inc"
+#include "sdl_touch_input.inc"
 
 
 /* SDL's logical-size event filter already maps normalized touches into the logical viewport. */
@@ -428,6 +439,21 @@ static void touch_input(FVM_DesktopWindow *view, const SDL_TouchFingerEvent *eve
         return;
     }
 #endif
+    if (view->min_width)
+    {
+        SDL_GetWindowSize(view->window, &width, &height);
+    }
+    if (width <= 0 || height <= 0 ||
+        !(event->x >= 0 && event->x <= 1 && event->y >= 0 && event->y <= 1))
+    {
+        view->event_error = FVM_INVALID_ARGUMENT;
+        return;
+    }
+    if (view->direct_input)
+    {
+        direct_touch(view, event, width, height);
+        return;
+    }
     if (event->type == SDL_FINGERDOWN)
     {
         if (view->touch_active || (view->input.buttons & FVM_DESKTOP_BUTTON_LEFT))
@@ -443,16 +469,6 @@ static void touch_input(FVM_DesktopWindow *view, const SDL_TouchFingerEvent *eve
             return;
         }
         type = event->type == SDL_FINGERUP ? FVM_MOUSE_EVENT_UP : FVM_MOUSE_EVENT_MOVE;
-    }
-    if (view->min_width)
-    {
-        SDL_GetWindowSize(view->window, &width, &height);
-    }
-    if (width <= 0 || height <= 0 ||
-        !(event->x >= 0 && event->x <= 1 && event->y >= 0 && event->y <= 1))
-    {
-        view->event_error = FVM_INVALID_ARGUMENT;
-        return;
     }
     view->input.x = (double)event->x * width;
     view->input.y = (double)event->y * height;
@@ -594,6 +610,7 @@ static int handle_event(FVM_DesktopWindow *view, const SDL_Event *event)
         view->input.space = view->input.key_down = 0;
         view->input.buttons = 0;
         view->touch_active = 0;
+        memset(&view->touch, 0, sizeof(view->touch));
         memset(&view->input.keyboard, 0, sizeof(view->input.keyboard));
         view->input.keyboard.struct_size = sizeof(view->input.keyboard);
         if (view->direct_input)

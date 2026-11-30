@@ -283,6 +283,41 @@ static void vector_wheel(int x, int y)
 }
 
 
+/* EN: Submit a contact in the fixed 960-by-640 acceptance window.
+ * RU: Передать контакт в тестовом окне 960 на 640. */
+static void finger(Uint32 type, SDL_FingerID id, int x, int y)
+{
+    SDL_Event event;
+    memset(&event, 0, sizeof(event));
+    event.type = type;
+    event.tfinger.touchId = 901;
+    event.tfinger.fingerId = id;
+    event.tfinger.x = ((float)x + 0.25f) / 960.0f;
+    event.tfinger.y = ((float)y + 0.25f) / 640.0f;
+    post(&event);
+}
+
+
+/* EN: Add a second contact to an unfinished mark, then inspect outline/node decorations.
+ * RU: Добавить второй контакт к незавершённому мазку и проверить контур выделения и узлы. */
+static void vector_overlays_burst(void)
+{
+    SDL_Event event;
+    open_vector();
+    finger(SDL_FINGERDOWN, 1, 235, 490);
+    finger(SDL_FINGERDOWN, 2, 300, 490);
+    finger(SDL_FINGERUP, 1, 235, 490);
+    finger(SDL_FINGERUP, 2, 300, 490);
+    key(SDL_KEYDOWN, SDLK_v, KMOD_NONE);
+    click(170, 466);
+    key(SDL_KEYDOWN, SDLK_n, KMOD_NONE);
+    shortcut(SDLK_s);
+    memset(&event, 0, sizeof(event));
+    event.type = SDL_QUIT;
+    post(&event);
+}
+
+
 /* EN: Use wheel and marquee, draw while zoomed, then reset and repeat the drag.
  * Leave the last zoom visible in the raster without a final document change.
  * RU: Увеличить колесом и рамкой, нарисовать, сбросить масштаб и повторить жест.
@@ -299,7 +334,11 @@ static void vector_camera_burst(void)
     vector_rectangle();
     click(403, 397);
     vector_wheel(169, 475);
-    vector_wheel(169, 475);
+    finger(SDL_FINGERDOWN, 1, 139, 475);
+    finger(SDL_FINGERDOWN, 2, 174, 475);
+    finger(SDL_FINGERMOTION, 2, 199, 475);
+    finger(SDL_FINGERUP, 1, 139, 475);
+    finger(SDL_FINGERUP, 2, 199, 475);
     memset(&event, 0, sizeof(event));
     event.type = SDL_QUIT;
     post(&event);
@@ -399,6 +438,10 @@ int SDLCALL SDL_PollEvent(SDL_Event *event)
         else if (getenv("FVM_PAIRED_TEST_MDI"))
         {
             mdi_burst();
+        }
+        else if (getenv("FVM_PAIRED_TEST_OVERLAYS"))
+        {
+            vector_overlays_burst();
         }
         else if (getenv("FVM_PAIRED_TEST_VECTOR"))
         {

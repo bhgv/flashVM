@@ -70,6 +70,9 @@ function pollDesktopInput() {
     if (!(desktopInputKind - 6)) {
         desktopOutgoing = "fvd1:000000010000000100010003000000000000000000000000";
     }
+    if (!(desktopInputKind - 8)) {
+        desktopGestureRouted = _root.routeDesktopTouch();
+    }
     if (!(desktopInputKind - 7)) {
         desktopResizeWidth = hostInput.get("x");
         desktopResizeHeight = hostInput.get("y");

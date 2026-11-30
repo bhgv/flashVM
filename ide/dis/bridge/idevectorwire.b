@@ -129,7 +129,7 @@ wireparts(doc: ref Document): array of string
 {
     if (doc.tool >= Select) {
         preparewire(doc);
-        presentation(doc);
+        presentation(doc, 0);
         p := doc.presentation;
         return array[] of {string cameraheader(doc),p.count,p.paths,p.overlay};
     }
@@ -143,20 +143,26 @@ wireparts(doc: ref Document): array of string
 
 
 # EN: Publish the same committed shapes for a portable MovieClip renderer,
-# including draft stroke samples and the magnifier marquee. Selection plans remain local.
+# and a transient path for the editor decorations in painter order.
 # RU: Опубликовать те же сохранённые контуры для MovieClip, включая черновые
-# точки рисования и рамку лупы. Планы выделения остаются у локального интерфейса.
+# точки рисования и временные контуры редактора в порядке отрисовки.
 pairedparts(doc: ref Document): array of string
 {
     if (doc.tool < Select || doc.tool == Zoom) {
         return wireparts(doc);
     }
     preparewire(doc);
+    presentation(doc, 1);
+    p := doc.presentation;
     header := cameraheader(doc);
     extra := doc.zoom != 100 || doc.center.x != 500 || doc.center.y != 300;
     header = header[:48+24*extra];
     putword(header, 0, doc.tool | (extra << 16) | (doc.wirecubic << 17));
-    return array[] of {string header, doc.wirebody};
+    overlay := p.overlay;
+    if (p.portable != "") {
+        overlay = p.portable;
+    }
+    return array[] of {string header,p.count,p.paths,overlay};
 }
 
 
