@@ -20,4 +20,8 @@ typedef struct DebugFrame
 /* [GC:] EN/RU: Find index0..127 from frozen publication; no foreign live REG read.
  * Найти index0..127 из frozen publication; без чтения foreign live REG. */
 int dvm_debug_frame(const DebugTarget *target, unsigned int index, DebugFrame *output);
+
+/* [GC:] EN: Test whether an active frame has the requested suspended caller.
+ * RU: Проверить наличие указанного вызывающего кадра у активного владельца. */
+int dvm_debug_nested(const uchar *top, const uchar *caller);
 #endif

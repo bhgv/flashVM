@@ -155,11 +155,12 @@ limbo_i32. По отдельности, с неизвестным значени
 Инициализатор использует `return` без операнда. Имя и параметры хранятся
 с префиксом `@` в `FirModule.avm1_method` и `avm1_parameters`.
 
-`source_entry avm1_asinc @name` устанавливает именованный метод корня без
-аргументов. Бэкенд оборачивает его тело при загрузке через `Async.wrap`.
-Вызов запускает отдельный AVM1 и возвращает задачу. Фронтенд AS2 проверяет
-профиль отделённого тела. Dis и табличный исполнитель отклоняют такой вход.
-См. [контракт](../../../flashVM/doc/ASINC_TASK.ru.md).
+`source_entry avm1_asinc @name` задаёт отделённый метод.
+`source_captures @a @b` перечисляет свободные лексические имена.
+`source_worker @name` содержит одну или несколько строк с экранированным FIR
+вложенного тела. Компилятор проверяет и выдаёт его на месте `as.worker`,
+`as.block` или `as.function`. `as.local_set` объявляет ячейку активации.
+[Исполнение задач](../../../flashVM/doc/ASINC_TASK.ru.md).
 
 Числовые литералы допускают явный +, формы .5/2. для f64 и 0x/0X. Диапазон i32
 по-прежнему signed: +0x7fffffff и -0x80000000 допустимы, 0x80000000 — нет.
@@ -193,3 +194,15 @@ checking or an implicit conversion instruction.
 [Compiler 0.26: Unicode strings / Строковые операции](UNICODE_STRINGS.ru.md).
 
 [Dynamic AS globals and property stores](AS_PROPERTIES.md) / [Русский](AS_PROPERTIES.ru.md): typed FIR operations, conservative effects, AVM1 target lowering and explicit Dis rejection.
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_extensions_install` | function | [include/flashvm/extensions.h:19](../../../flashVM/include/flashvm/extensions.h#L19) |
+<!-- source-links:end -->

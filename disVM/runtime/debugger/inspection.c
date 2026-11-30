@@ -6,6 +6,7 @@
 #include "dat.h"
 #include "fns.h"
 #include "interp.h"
+#include "isa.h"
 #include "pool.h"
 #include "heap_pool.h"
 #include "managed_owner.h"
@@ -136,6 +137,52 @@ static int read_bytes(const DebugFrame *frame,
 }
 
 
+/* [GC:] EN: Copy a bounded set of aligned frame data words. Represent mapped
+ * pointers by their presence, keeping native addresses out of the result.
+ * RU: Скопировать ограниченное число слов кадра. Для указателей вывести
+ * наличие ссылки, не передавая адреса. */
+static void locals(const DebugFrame *frame, char *output, size_t capacity)
+{
+    char text[512];
+    size_t used = 0;
+    unsigned emitted = 0;
+    for (size_t offset = NREG * IBY2WD; offset + sizeof(WORD) <= (size_t)frame->type->size &&
+            emitted < 12; offset += sizeof(WORD))
+    {
+        size_t slot = offset / sizeof(void *);
+        int pointer = slot / 8 < (size_t)frame->type->np &&
+            (frame->type->map[slot / 8] & (0x80U >> (slot % 8)));
+        DVM_RangeAccess access = {0};
+        if (dvm_managed_ranges_begin(frame->data + offset, sizeof(WORD), NULL, 0, &access) != DVM_CELL_ACQUIRED)
+        {
+            break;
+        }
+        WORD word;
+        memcpy(&word, frame->data + offset, sizeof(word));
+        dvm_range_access_end(&access);
+        int count;
+        if (pointer)
+        {
+            count = snprintf(text + used, sizeof(text) - used, "+%lu:%s ", (unsigned long)offset,
+                word && (uintptr)word != (uintptr)H ? "ref" : "nil");
+        }
+        else
+        {
+            count = snprintf(text + used, sizeof(text) - used, "+%lu:0x%llx ", (unsigned long)offset,
+                (unsigned long long)(uintptr)word);
+        }
+        if (count < 0 || (size_t)count >= sizeof(text) - used)
+        {
+            break;
+        }
+        used += (size_t)count;
+        ++emitted;
+    }
+    text[used] = 0;
+    snprintf(output, capacity, "{\"ok\":true,\"locals\":\"%s\"}\n", text);
+}
+
+
 /* [GC:] EN/RU: Inspect only acknowledged frozen publications; helper never runs source Prog.
  * Исследовать только acknowledged frozen publication; helper не исполняет source Prog. */
 void dvm_debug_inspect(DebugTarget *target, const char *command, char *output, size_t capacity)
@@ -167,7 +214,12 @@ void dvm_debug_inspect(DebugTarget *target, const char *command, char *output, s
         dvm_debug_inspector_leave();
         return;
     }
-    if (sscanf(command, "backtrace %d %u %c", &pid, &index, &extra) == 2 && !strncmp(command, "backtrace ", 10) &&
+    if (sscanf(command, "locals %d %u %c", &pid, &index, &extra) == 2 && !strncmp(command, "locals ", 7) &&
+        dvm_debug_frame(target, index, &frame))
+    {
+        locals(&frame, output, capacity);
+    }
+    else if (sscanf(command, "backtrace %d %u %c", &pid, &index, &extra) == 2 && !strncmp(command, "backtrace ", 10) &&
         dvm_debug_frame(target, index, &frame))
     {
         DVM_DiagnosticLocation location;

@@ -17,7 +17,7 @@ check(condition: int, message: string)
 call(owner: chan of Idedebug->Request, epoch, operation: int): Idedebug->Reply
 {
     replies := chan of Idedebug->Reply;
-    owner <-= Idedebug->Request(1, epoch, operation, replies);
+    owner <-= Idedebug->Request(1, epoch, operation, nil, nil, replies);
     return <-replies;
 }
 

@@ -2,11 +2,12 @@
 
 [Русский](STYX_RPC_DEBUG.ru.md) · [Paired player](STYX_RPC_PLAYER.md) · [VM debugger API](DEBUG_API.md) · [Playback adapter](../src/styxrpc/playback_debug.c)
 
-The stock paired player can stop inside an interpreted timeline action.
-The controlling program uses the existing Styx mount, for example
-`/flash/.state` in DisVM. The player attaches the debugger when it receives
-`debug`. This pauses timeline ticks and selects the interpreter until the
-movie is replaced. Existing embedders can supply their own debugger callback.
+The paired player can stop before an AVM1 action in the interpreter or in
+native JIT code. The controlling program opens the existing Styx mount,
+for example `/flash/.state` in DisVM. `debug` pauses timeline ticks and
+installs the handler. The execution engine follows the player's `--jit`
+or `--no-jit` setting and the current body's eligibility. Embedders can
+supply their own debugger callback.
 
 Open a fresh write fid at offset zero for each command. Finish it with an
 optional newline. Write errors indicate that the command was rejected.
@@ -18,7 +19,9 @@ optional newline. Write errors indicate that the command was rejected.
 | `clear <offset> [function]` | Remove that breakpoint. |
 | `start` | Start the paused timeline until it encounters an enabled breakpoint. |
 | `continue <stop>` | Continue the current activation from the given stop ID. |
-| `step <stop>` | Execute from that stop and stop again at the next interpreted action boundary. |
+| `step <stop>` | Resume and stop before the next action, including one in a callee. |
+| `next <stop>` | Resume and stop in the current frame or its caller. A callee's breakpoint can still stop first. |
+| `interrupt` | Request a stop at the next action while the timeline is running. |
 
 For a fresh movie with actions in its first frame, send `debug`, `break 0`
 and `start`. Open a fresh read fid for each snapshot. Wait for
@@ -31,7 +34,7 @@ are excluded. Same-named functions share their breakpoint table.
 
 At a stop, `state=debug` and the `debug.*` fields give the ID, byte offset,
 mapped source and line, and up to four cached innermost frames, each with the
-offset, [engine](../include/flashvm/crash.h#L29) and name. Source is empty and
+offset, [engine](../include/flashvm/crash.h#L29) and name. Each frame includes up to four raw local values. Source is empty and
 the line is zero if no source map is attached. Nonprintable and non-ASCII
 bytes in the displayed labels become `?`. Outside a stop, `debug.state=armed`
 indicates that the loaded context has the debugger attached.

@@ -19,9 +19,9 @@ def main():
         original = "# SHARED_DESKTOP_SOURCE\n"
         source.write_text(original, encoding="utf-8")
         events = create_events()
-        events += tool("Debug")
+        events += tool("Panels")
         # Reopening must reuse the same three owners rather than consume slots.
-        events += tool("Debug")
+        events += tool("Panels")
         events += [envelope(5, text="MUST_NOT_EDIT_DEBUG")]
         events += [envelope(1, 65539, 1)]
         views, _, _ = run(runtime, module, font, mode, work, events, source)

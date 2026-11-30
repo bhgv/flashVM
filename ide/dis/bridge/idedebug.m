@@ -1,9 +1,30 @@
-# Dis-owned debugger presentation/session scaffold; no implicit target attachment.
+# Copyright (c) 2026 bhgv
+# EN: Typed commands and copied stopped state for an authorized debugger target.
+# RU: Типизированные команды и копии остановленного состояния допущенной VM.
 Idedebug: module
 {
     PATH: con "idedebug.dis"; # Matched independently scheduled session owner.
     Snapshot, Attach, Pause, Continue, Step, Next, Shutdown: con iota; # Commands, exactly one reply.
-    Ok, Invalid, Stale, Unsupported: con iota; # Explicit admission; Unsupported never changes target state.
+    Break, Clear, Detach: con iota + Shutdown + 1; # Change an exact point, or release the session.
+    Ok, Invalid, Stale, Unsupported, Refused: con iota; # Refused signals a closed or rejected target operation.
+    CanPause: con 1; # Cooperative stop.
+    CanRun: con 2; # Resume.
+    CanStep: con 4; # Step/next at an instruction boundary.
+    CanBreak: con 8; # Set/clear an action or instruction coordinate.
+
+    # EN: Borrow an explicitly selected control file or pair of connected descriptors.
+    # RU: Заимствовать явно выбранный файл управления или пару соединённых дескрипторов.
+    Target: adt
+    {
+        pick {
+        Flash =>
+            state: string; # Exact .state path of the external paired player.
+        Dis =>
+            commands: ref Sys->FD; # Output to the native debugger.
+            results: ref Sys->FD; # Input from the same debugger.
+            pid: int; # Exact resident PID, or zero to select the first resident once.
+        }
+    };
 
 
     # Copied session command. The unique reply must be consumed before reuse;
@@ -13,6 +34,8 @@ Idedebug: module
         id: int; # Nonnegative correlation identity.
         epoch: int; # Exact positive session incarnation.
         operation: int; # Command above.
+        target: ref Target; # Explicit Attach capability, nil on other commands.
+        point: string; # Optional breakpoint coordinate, empty selects the current action.
         reply: chan of Reply; # Required acknowledgement; nil requests ignored.
     };
 
@@ -24,15 +47,14 @@ Idedebug: module
         id: int; # Original correlation identity.
         epoch: int; # Current incarnation, even for rejected stale requests.
         status: int; # Admission status above.
-        attached: int; # Zero until an actual authorized runtime target is integrated.
-        capabilities: int; # Zero: no attach/step/next/pause/continue capability yet.
+        attached: int; # One after validating the exact endpoint.
+        capabilities: int; # Admitted controls.
         source: string; # Read-only source/location panel.
         stack: string; # Read-only target stack panel, unavailable while disconnected.
         data: string; # Read-only locals/module panel; no getter/expression evaluation.
     };
 
-    # Start an isolated disconnected session with positive epoch; nil on invalid.
-    # Shutdown acknowledges then terminates. This is a UI/service scaffold, not
-    # target execution, a mock /prog filesystem or a native debug capability.
+    # Start a disconnected owner for this positive epoch. Shutdown acknowledges
+    # then retires it. A non-nil target is acquired only through Attach.
     start: fn(epoch: int): chan of Request;
 };

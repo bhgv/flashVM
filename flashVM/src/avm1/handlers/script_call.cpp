@@ -576,8 +576,7 @@ FVM_Result fvm_avm1_call_script(FVM_Context *c,
             }
         } scope(c);
 
-        FVM_ExecutionMode mode = fvm_debug_has_breakpoints(c, c->debug_function) ? FVM_EXECUTION_INTERPRETER
-                                                                                 : fvm_execution_effective_mode(c);
+        FVM_ExecutionMode mode = fvm_execution_effective_mode(c);
 
 
         /* Borrow existing activation/argument storage; report copies are made only on failure. */

@@ -129,11 +129,19 @@ with tempfile.TemporaryDirectory() as tmp:
     call("link", out, a)
     if [body for tag, body in tags(out.read_bytes()) if tag == 12] != [method]:
         raise AssertionError("method signature or return was changed during linking")
+    closure = define_function(define_function(value_return) + b"\x17\0") + b"\x17\0"
+    a.write_bytes(object("closure", closure))
+    call("link", out, a)
+    if [body for tag, body in tags(out.read_bytes()) if tag == 12] != [closure]:
+        raise AssertionError("nested function changed during linking")
+    too_deep = b"\0"
+    for depth in range(6):
+        too_deep = define_function(too_deep) + b"\x17\0"
     for broken in (
         b"\x99\x02\0\x08\0" + define_function(branch_to_end),
         define_function(b"\x99\x02\0\x01\0\0"),
         define_function(b"\x99\x02\0\xfa\xff\0"),
-        define_function(define_function(b"\0") + b"\0"),
+        too_deep[:-2],
         define_function(branch_to_end)[:6] + b"\0\0" + branch_to_end,
         define_function(branch_to_end)[:-1] + b"\x17",
         define_function(value_return, (b"",)),

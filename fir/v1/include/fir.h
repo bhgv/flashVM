@@ -196,7 +196,9 @@ typedef enum
     O_AS_ARG,            /* Add a captured scalar at the head of an AVM1 argument list. */
     O_AS_MEMBER_ARGS,    /* Call a named method with a verified static list of arguments. */
     O_AS_MEMBER_GET,     /* Read a member using an evaluated AVM1 key. */
-    O_AS_MEMBER_PUT      /* Store a member using a two-item key/value list. */
+    O_AS_MEMBER_PUT,     /* Store a member using a two-item key/value list. */
+    O_AS_LOCAL_SET,      /* Declare a local binding of the current AVM1 activation. */
+    O_AS_WORKER         /* Define an inline AVM1 function in this lexical scope. */
 } FirOp;
 
 
@@ -254,6 +256,17 @@ typedef struct
 
 typedef struct
 {
+    char name[FIR_TEXT]; /* Symbol used by as.worker in this module only. */
+    size_t start;        /* Offset into avm1_worker_text. */
+    size_t size;         /* Exact UTF-8 byte count, including a final line break. */
+} FirAvm1Worker;
+
+#define FIR_AVM1_WORKERS 8U       /* Inline function definitions in one FIR unit. */
+#define FIR_AVM1_WORKER_TEXT 49152U /* Combined decoded source of inline function definitions. */
+#define FIR_AVM1_CAPTURES 16U     /* Free variables in one detached function. */
+
+typedef struct
+{
     FirInstruction instructions[FIR_LIMIT];
     FirValue values[FIR_LIMIT];
     FirBlock blocks[FIR_BLOCKS];
@@ -265,6 +278,12 @@ typedef struct
     char avm1_method[FIR_TEXT]; /* Optional @name for a different root callback. */
     unsigned avm1_parameter_count; /* Count of ordered AVM1 root method formals. */
     char avm1_parameters[8][FIR_TEXT]; /* @-prefixed root method formal symbols. */
+    unsigned avm1_capture_count; /* Count of discovered lexical bindings. */
+    char avm1_captures[FIR_AVM1_CAPTURES][FIR_TEXT]; /* @-prefixed free variables. */
+    unsigned avm1_worker_count; /* Valid entries in avm1_workers. */
+    size_t avm1_worker_bytes;    /* Populated prefix of avm1_worker_text. */
+    FirAvm1Worker avm1_workers[FIR_AVM1_WORKERS]; /* Lexically defined functions. */
+    unsigned char avm1_worker_text[FIR_AVM1_WORKER_TEXT]; /* Bounded child FIR units. */
     char module[FIR_TEXT];
 } FirModule;
 

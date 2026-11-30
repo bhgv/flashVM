@@ -179,6 +179,7 @@ static int emit_arg(int previous, int operand)
 
 #include "emit_binding.inc"
 #include "emit_lim_types.inc"
+#include "emit_asinc.inc"
 
 
 /* Lower a decimal literal after exact int32 range admission, independent of host long. */
@@ -378,6 +379,12 @@ int as2_view_compile(const void *bytes,
     failed = 0;
     detached_method = 0;
     asinc_locals_count = 0;
+    capture_count = 0;
+    inline_body = 0;
+    inline_depth = 0;
+    next_worker = 0;
+    worker_used = 0;
+    worker_count = 0;
     limbo_adts_count = 0;
     limbo_adt = NULL;
     limbo_pick = NULL;
@@ -391,6 +398,7 @@ int as2_view_compile(const void *bytes,
     Custom_Error = NULL;
     active = NULL;
     append("}\n");
+    emit_inline_metadata(0);
     if (failed || depth || !Successful() || used > capacity)
     {
         return 0;

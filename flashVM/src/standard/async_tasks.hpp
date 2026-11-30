@@ -18,6 +18,13 @@ FVM_Result fvm_builtin_async_run(FVM_Context *context, FVM_Object *self, unsigne
  * RU: Захватить args[0] для вызова из входа рабочей функции. */
 FVM_Result fvm_builtin_async_wrap(FVM_Context *context, FVM_Object *self, unsigned count,
                                  const FVM_Value *args, FVM_Value *out, void *unused);
+FVM_Result fvm_builtin_async_block(FVM_Context *, FVM_Object *, unsigned, const FVM_Value *, FVM_Value *, void *);
+FVM_Result fvm_builtin_async_observe(FVM_Context *, FVM_Object *, unsigned, const FVM_Value *, FVM_Value *, void *);
+void fvm_async_observers_cleanup(FVM_Context *);
+
+/* [GC:] EN: Exchange capture publications at one owner boundary.
+ * RU: Обменяться публикациями захватов на одной границе владельца. */
+void fvm_async_tasks_exchange(FVM_Context *, bool receive);
 
 
 /* [GC:] EN: Reclaim released tasks on the owner. Join unfinished ones only at teardown.

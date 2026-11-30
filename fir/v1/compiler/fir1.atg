@@ -215,6 +215,15 @@ PRODUCTIONS
         )
     ]
     [
+        "source_captures" global                                       (. capture(B_AVM1_CAPTURE); .)
+        { global                                                       (. capture(B_AVM1_CAPTURE); .) }
+    ]
+    {
+        "source_worker" global                                         (. capture(B_WORKER_NAME); .)
+        textlit                                                        (. capture(B_WORKER_CHUNK); .)
+        { textlit                                                      (. capture(B_WORKER_CHUNK); .) }
+    }
+    [
         "requires" "flashvm.channels"                                   (. fir_build_channels(); .)
     ]
     "func" global                                                       (. capture(B_FUNCTION); .)
@@ -282,6 +291,10 @@ PRODUCTIONS
 
   /* Constants, pure operations and effectful value producers. */
   ValueOperation =
+    "as.worker" (. fir_build_worker(0); .) global (. capture(B_WORKER_USE); .)
+    | "as.block" (. fir_build_worker(1); .) global (. capture(B_WORKER_USE); .)
+    | "as.function" (. fir_build_worker(2); .) global (. capture(B_WORKER_USE); .)
+    |
     "f64.eq" (. fir_build_op(O_F64_EQ); .) A "," B
     | "f64.lt" (. fir_build_op(O_F64_LT); .) A "," B
     | "f64.le" (. fir_build_op(O_F64_LE); .) A "," B
@@ -422,6 +435,8 @@ PRODUCTIONS
   /* Statements without SSA results; if has true target followed by false target. */
   Effect =
     "as.global_set" (. fir_build_op(O_AS_GLOBAL_SET); .)
+    textlit (. capture(B_LITERAL); .) "," A
+    | "as.local_set" (. fir_build_op(O_AS_LOCAL_SET); .)
     textlit (. capture(B_LITERAL); .) "," A
     | "as.member_put" (. fir_build_op(O_AS_MEMBER_PUT); .)
     A "," B

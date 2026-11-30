@@ -153,7 +153,9 @@ static const char *const ops[] = {"const.i32",
                                   "as.arg",
                                   "as.member_call_args",
                                   "as.member_get",
-                                  "as.member_put"};
+                                  "as.member_put",
+                                  "as.local_set",
+                                  "as.worker"};
 
 
 /* Map a private retained-cell type to its exact source payload type.
@@ -516,6 +518,49 @@ int fir_verify(FirModule *m, char *error, size_t cap)
     {
         return fail(error, cap, "avm1_asinc requires a named root method");
     }
+    if (m->avm1_capture_count > FIR_AVM1_CAPTURES || (m->avm1_capture_count && !m->avm1_asinc) ||
+        m->avm1_worker_count > FIR_AVM1_WORKERS || m->avm1_worker_bytes > FIR_AVM1_WORKER_TEXT ||
+        (m->avm1_worker_count && m->source_language != FIR_AS2))
+    {
+        return fail(error, cap, "invalid AVM1 worker metadata");
+    }
+    for (unsigned p = 0; p < m->avm1_capture_count; ++p)
+    {
+        const char *name = m->avm1_captures[p];
+        if (!symbol_name(name, '@') || strchr(name, '.'))
+        {
+            return fail(error, cap, "invalid AVM1 capture name");
+        }
+        for (unsigned q = 0; q < p; ++q)
+        {
+            if (!strcmp(name, m->avm1_captures[q]))
+            {
+                return fail(error, cap, "duplicate AVM1 capture");
+            }
+        }
+    }
+    size_t worker_end = 0;
+    for (unsigned p = 0; p < m->avm1_worker_count; ++p)
+    {
+        const FirAvm1Worker *worker = &m->avm1_workers[p];
+        if (!symbol_name(worker->name, '@') || worker->start != worker_end || !worker->size ||
+            worker->size > m->avm1_worker_bytes - worker_end)
+        {
+            return fail(error, cap, "invalid inline AVM1 worker definition");
+        }
+        for (unsigned q = 0; q < p; ++q)
+        {
+            if (!strcmp(worker->name, m->avm1_workers[q].name))
+            {
+                return fail(error, cap, "duplicate inline AVM1 worker definition");
+            }
+        }
+        worker_end += worker->size;
+    }
+    if (worker_end != m->avm1_worker_bytes)
+    {
+        return fail(error, cap, "unreferenced AVM1 worker text");
+    }
     if (m->avm1_parameter_count > sizeof(m->avm1_parameters) / sizeof(*m->avm1_parameters) ||
         (m->avm1_parameter_count && !m->avm1_method[0]))
     {
@@ -575,7 +620,7 @@ int fir_verify(FirModule *m, char *error, size_t cap)
     {
         FirInstruction *in = &m->instructions[i];
         int unary, binary;
-        if ((unsigned)in->op > O_AS_MEMBER_PUT || (unsigned)in->type > T_AS_ARGS || in->block < 0 ||
+        if ((unsigned)in->op > O_AS_WORKER || (unsigned)in->type > T_AS_ARGS || in->block < 0 ||
             in->block >= m->block_count || in->result < -1 || in->result >= m->value_count || in->a < -1 ||
             in->a >= m->value_count || in->b < -1 || in->b >= m->value_count || in->yes < -1 ||
             in->yes >= m->block_count || in->no < -1 || in->no >= m->block_count || !memchr(in->text, 0, FIR_TEXT))
@@ -591,21 +636,33 @@ int fir_verify(FirModule *m, char *error, size_t cap)
         {
             return fail(error, cap, "invalid UTF-8 string constant");
         }
-        if ((in->op == O_AS_GLOBAL_GET || in->op == O_AS_GLOBAL_SET) &&
+        if ((in->op == O_AS_GLOBAL_GET || in->op == O_AS_GLOBAL_SET || in->op == O_AS_LOCAL_SET) &&
             (!in->text[0] || !strncmp(in->text, "__fir1$", 7)))
         {
             return fail(error, cap, "empty or reserved AS global binding");
         }
-        if ((in->op == O_AS_MEMBER_CALL || in->op == O_AS_MEMBER_ARGS) && !in->text[0])
+        if (in->op == O_AS_WORKER)
         {
-            return fail(error, cap, "empty AS method name");
+            unsigned which = 0;
+            while (which < m->avm1_worker_count && strcmp(m->avm1_workers[which].name, in->text))
+            {
+                ++which;
+            }
+            if (which == m->avm1_worker_count || in->integer < 0 || in->integer > 2)
+            {
+                return fail(error, cap, "missing or invalid inline AVM1 worker");
+            }
+        }
+        if (in->op == O_AS_LOCAL_SET && !m->avm1_frame)
+        {
+            return fail(error, cap, "AS local binding requires a method body");
         }
         if ((in->op == O_BOOL && in->integer != 0 && in->integer != 1) || (in->op == O_F64 && !isfinite(in->real)))
         {
             return fail(error, cap, "invalid constant payload");
         }
         unary = in->op == O_AS_TO_BOOLEAN || in->op == O_I32_LOAD || in->op == O_F64_LOAD ||
-                in->op == O_BOOL_NOT || in->op == O_AS_GLOBAL_SET ||
+                in->op == O_BOOL_NOT || in->op == O_AS_GLOBAL_SET || in->op == O_AS_LOCAL_SET ||
                 in->op == O_REF_LOCAL || in->op == O_REF_LOAD || in->op == O_BIG_LOAD || in->op == O_TABLE_LOCK ||
                 in->op == O_TABLE_UNLOCK || in->op == O_RUNE_TEXT || in->op == O_STRING_LEN || in->op == O_BOOL_LOAD ||
                 in->op == O_TABLE_COUNT || in->op == O_TABLE_HAS || in->op == O_TABLE_DELETE || in->op == O_COPY ||
@@ -672,7 +729,7 @@ int fir_verify(FirModule *m, char *error, size_t cap)
               (in->op > O_RETURN && in->op != O_TABLE_STORE && in->op != O_BOOL_STORE && in->op != O_I32_STORE &&
                in->op != O_F64_STORE && in->op != O_BIG_STORE && in->op != O_REF_STORE && in->op != O_TABLE_SPLICE &&
                in->op != O_TABLE_LOCK && in->op != O_TABLE_UNLOCK && in->op != O_AS_GLOBAL_SET &&
-               in->op != O_AS_MEMBER_SET && in->op != O_AS_MEMBER_PUT))) != (in->result >= 0))
+               in->op != O_AS_MEMBER_SET && in->op != O_AS_MEMBER_PUT && in->op != O_AS_LOCAL_SET))) != (in->result >= 0))
         {
             return fail(error, cap, "line %d: wrong result arity", in->line);
         }
@@ -1147,9 +1204,11 @@ int fir_verify(FirModule *m, char *error, size_t cap)
             expected = T_F64;
             break;
         case O_AS_GLOBAL_GET:
+        case O_AS_WORKER:
             expected = T_ANY;
             break;
         case O_AS_GLOBAL_SET:
+        case O_AS_LOCAL_SET:
             if (!a || a > T_ANY)
             {
                 goto bad_type;
@@ -1399,6 +1458,39 @@ int fir_print(FILE *out, const FirModule *m)
     {
         fputs("source_entry avm1_frame\n", out);
     }
+    if (m->avm1_capture_count)
+    {
+        fputs("source_captures", out);
+        for (unsigned p = 0; p < m->avm1_capture_count; ++p)
+        {
+            fprintf(out, " %s", m->avm1_captures[p]);
+        }
+        fputc('\n', out);
+    }
+    for (unsigned p = 0; p < m->avm1_worker_count; ++p)
+    {
+        const FirAvm1Worker *worker = &m->avm1_workers[p];
+        fprintf(out, "source_worker %s\n", worker->name);
+        const unsigned char *data = m->avm1_worker_text + worker->start;
+        for (size_t at = 0; at < worker->size;)
+        {
+            size_t size = worker->size - at < 120 ? worker->size - at : 120;
+            while (at + size < worker->size && (data[at + size] & 0xc0) == 0x80)
+            {
+                ++size;
+            }
+            char part[124];
+            if (size >= sizeof(part))
+            {
+                return 0;
+            }
+            memcpy(part, data + at, size);
+            part[size] = 0;
+            quoted(out, part);
+            fputc('\n', out);
+            at += size;
+        }
+    }
     if (m->channels)
     {
         fputs("requires flashvm.channels\n", out);
@@ -1421,7 +1513,8 @@ int fir_print(FILE *out, const FirModule *m)
         {
             fprintf(out, "%s: %s = ", m->values[in->result].name, types[in->type]);
         }
-        fputs(ops[in->op], out);
+        fputs(in->op == O_AS_WORKER && in->integer ? (in->integer == 1 ? "as.block" : "as.function") :
+            ops[in->op], out);
         if (in->op == O_I64)
         {
             fprintf(out, " %" PRId64, in->big);
@@ -1438,7 +1531,11 @@ int fir_print(FILE *out, const FirModule *m)
         {
             fprintf(out, " %s", in->integer ? "true" : "false");
         }
-        else if (in->op == O_AS_GLOBAL_GET || in->op == O_AS_GLOBAL_SET || in->op == O_AS_MEMBER_SET ||
+        else if (in->op == O_AS_WORKER)
+        {
+            fprintf(out, " %s", in->text);
+        }
+        else if (in->op == O_AS_GLOBAL_GET || in->op == O_AS_GLOBAL_SET || in->op == O_AS_LOCAL_SET || in->op == O_AS_MEMBER_SET ||
                  in->op == O_AS_MEMBER_CALL || in->op == O_AS_MEMBER_ARGS)
         {
             fputc(' ', out);
@@ -1447,9 +1544,9 @@ int fir_print(FILE *out, const FirModule *m)
                 fprintf(out, "%s, ", m->values[in->a].name);
             }
             quoted(out, in->text);
-            if (in->op == O_AS_GLOBAL_SET || in->b >= 0)
+            if (in->op == O_AS_GLOBAL_SET || in->op == O_AS_LOCAL_SET || in->b >= 0)
             {
-                fprintf(out, ", %s", m->values[in->op == O_AS_GLOBAL_SET ? in->a : in->b].name);
+                fprintf(out, ", %s", m->values[in->op == O_AS_GLOBAL_SET || in->op == O_AS_LOCAL_SET ? in->a : in->b].name);
             }
         }
         else if (in->op == O_STRING)

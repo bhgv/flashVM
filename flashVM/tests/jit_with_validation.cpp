@@ -262,14 +262,14 @@ int main()
         exit(EXIT_FAILURE);
     }
     if (!(fvm_function_invoke(c, break_fn, 0, 0, 0, &result) == FVM_OK && result.number == 42 && breakpoint_hits == 1 &&
-          c->execution_mode.stats.native_entries == before))
+          c->execution_mode.stats.native_entries == before + 1))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
     if (!(fvm_debug_set_breakpoint(c, "<function>", breakpoint_offset, 0) == FVM_OK &&
           fvm_function_invoke(c, break_fn, 0, 0, 0, &result) == FVM_OK && result.number == 42 &&
-          c->execution_mode.stats.native_entries == before + 1))
+          c->execution_mode.stats.native_entries == before + 2))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);

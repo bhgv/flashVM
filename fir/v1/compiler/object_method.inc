@@ -6,13 +6,9 @@
 
 /* EN: Stage an anonymous method with ordered formal names and record its body start.
  * RU: Записать анонимный метод с именами параметров и сохранить начало тела. */
-static size_t frame_begin(Bytes *b, const FirModule *module, size_t *body)
+static size_t define_begin(Bytes *b, const FirModule *module, size_t *body)
 {
-    size_t offset;
-    text(b, "_root");
-    byte(b, 0x1c); /* GetVariable */
-    text(b, module->avm1_method[0] ? module->avm1_method + 1 : "onEnterFrame");
-    offset = b->n;
+    size_t offset = b->n;
     byte(b, 0x9b); /* DefineFunction */
     word(b, 0); /* Patched payload size. */
     byte(b, 0); /* Empty function name. */
@@ -33,8 +29,12 @@ static size_t frame_begin(Bytes *b, const FirModule *module, size_t *body)
 
 /* EN: Complete the nested action length and install the handler on the root.
  * RU: Записать длину вложенного блока и установить обработчик на корневом клипе. */
-static int frame_end(Bytes *b, const FirModule *module, size_t offset, size_t body_begin)
+static int define_end(Bytes *b, size_t offset, size_t body_begin)
 {
+    if (b->failed)
+    {
+        return 0;
+    }
     size_t length = b->n - offset - 3;
     size_t body = b->n - body_begin;
     if (length > 65535u)
@@ -45,15 +45,42 @@ static int frame_end(Bytes *b, const FirModule *module, size_t offset, size_t bo
     b->data[offset + 2] = (unsigned char)(length >> 8);
     b->data[body_begin - 2] = (unsigned char)body;
     b->data[body_begin - 1] = (unsigned char)(body >> 8);
-    if (module->avm1_asinc)
+    return 1;
+}
+
+
+/* EN: Stage capture names below the first actual argument on the AVM1 stack.
+ * RU: Поместить имена захватов под первым параметром на стеке AVM1. */
+static void capture_names(Bytes *b, const FirModule *module)
+{
+    if (module->avm1_capture_count)
     {
-        integer(b, 1); /* Async.wrap takes the anonymous function from the stack. */
-        text(b, "Async");
-        byte(b, 0x1c); /* GetVariable */
-        text(b, "wrap");
-        byte(b, 0x52); /* CallMethod */
+        char names[FIR_AVM1_CAPTURES * FIR_TEXT];
+        size_t position = 0;
+        for (unsigned i = 0; i < module->avm1_capture_count; ++i)
+        {
+            const char *name = module->avm1_captures[i] + 1;
+            size_t length = strlen(name);
+            if (i)
+            {
+                names[position++] = ' ';
+            }
+            memcpy(names + position, name, length);
+            position += length;
+        }
+        names[position] = 0;
+        text(b, names);
     }
-    byte(b, 0x4f); /* SetMember */
-    byte(b, 0); /* End initializer, after the frame body already ended. */
-    return !b->failed;
+}
+
+
+/* EN: Wrap or start the function that was just defined in the current scope.
+ * RU: Обернуть или запустить функцию, определённую в текущем окружении. */
+static void dispatch_worker(Bytes *b, const FirModule *module, int block)
+{
+    integer(b, module->avm1_capture_count ? 2 : 1);
+    text(b, "Async");
+    byte(b, 0x1c); /* GetVariable */
+    text(b, block ? "block" : "wrap");
+    byte(b, 0x52); /* CallMethod */
 }

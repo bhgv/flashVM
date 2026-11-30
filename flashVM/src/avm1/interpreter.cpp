@@ -552,11 +552,6 @@ static FVM_Result execute_impl(FVM_Context *c,
             {
                 return checkpoint;
             }
-            FVM_Result breakpoint = fvm_debug_breakpoint_poll(c);
-            if (breakpoint != FVM_OK)
-            {
-                return breakpoint;
-            }
             if (fvm_instruction_profiling && a.offset < size)
             {
                 fvm_instruction_profile_count(a.op, 0);
@@ -2773,15 +2768,11 @@ FVM_Result fvm_avm1_execute_block_receiver(FVM_Context *c, const void *data, siz
     {
         return result;
     }
-    /* Stored frame identities keep their own interpreter breakpoint exclusion. */
-    if (!fvm_debug_has_breakpoints(c, c->debug_function))
+    bool handled = false;
+    FVM_Result native = fvm_execution_try_root(c, data, size, receiver, &handled, true);
+    if (handled)
     {
-        bool handled = false;
-        FVM_Result native = fvm_execution_try_root(c, data, size, receiver, &handled, true);
-        if (handled)
-        {
-            return native;
-        }
+        return native;
     }
     FVM_Value root_this;
     fvm_value_undefined(&root_this);

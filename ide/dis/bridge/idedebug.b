@@ -1,45 +1,164 @@
+# Copyright (c) 2026 bhgv
+# EN: Keep the selected debugger endpoint and its stop state on one Limbo owner.
+# RU: Хранить выбранный отладочный маршрут и состояние остановки в одном владельце Limbo.
 implement Idedebug;
+include "sys.m";
 include "idedebug.m";
 
+sys: Sys; # Immutable system module shared by session owners.
 
-# Serialize session commands on a private Limbo process. epoch is immutable;
-# requests is owned until acknowledged Shutdown. No target/GC roots are borrowed.
-# Unsupported target operations leave every presentation value unchanged.
+Endpoint: adt
+{
+    target: ref Target; # Retained file path or descriptor pair while attached.
+    pid: int; # Native Dis process selected once at attach.
+    token: string; # Native Dis debugger session token.
+    stop: string; # Exact Flash stop number or Dis instruction counter.
+    offset: string; # Last inspected action offset.
+    function: string; # The current AVM1 function or empty for a root block.
+};
+
+include "idedebug_flash.b";
+include "idedebug_dis.b";
+
+
+# EN: Parse a bounded decimal coordinate without allowing command delimiters.
+# RU: Разобрать десятичное смещение без разделителей команд.
+decimal(text: string): int
+{
+    if (len text == 0 || len text > 20) {
+        return 0;
+    }
+    for (at := 0; at < len text; ++at) {
+        if (text[at] < '0' || text[at] > '9') {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+
+# EN: Connect and authenticate once before making the candidate visible.
+# RU: Подключить и проверить новый маршрут до публикации состояния.
+attach(target: ref Target): ref Endpoint
+{
+    if (target == nil) {
+        return nil;
+    }
+    endpoint := ref Endpoint(target, 0, nil, nil, nil, nil);
+    pick route := target {
+    Flash =>
+        if (len route.state == 0 || !flashattach(route.state)) {
+            return nil;
+        }
+    Dis =>
+        if (!disattach(endpoint, route.commands, route.results, route.pid)) {
+            return nil;
+        }
+    }
+    return endpoint;
+}
+
+
+# EN: Read copied target data, or return the initial disconnected panels.
+# RU: Прочитать копии данных VM либо выдать состояние отключённых панелей.
+inspect(endpoint: ref Endpoint, result: ref Reply)
+{
+    result.stack = "";
+    result.data = "";
+    if (endpoint == nil) {
+        result.source = "No target attached.";
+        result.stack = "Attach FlashVM or DisVM to view its call stack.";
+        return;
+    }
+    result.attached = 1;
+    result.capabilities = CanPause | CanRun | CanStep | CanBreak;
+    pick route := endpoint.target {
+    Flash =>
+        flashinspect(endpoint, route.state, result);
+    Dis =>
+        disinspect(endpoint, route.commands, route.results, result);
+    }
+}
+
+
+# EN: Send one control operation and reread its authoritative presentation.
+# RU: Отправить одну команду и перечитать состояние из самой VM.
+control(endpoint: ref Endpoint, request: Request): int
+{
+    if (endpoint == nil) {
+        return Unsupported;
+    }
+    pick route := endpoint.target {
+    Flash =>
+        return flashcontrol(endpoint, route.state, request.operation, request.point);
+    Dis =>
+        return discontrol(endpoint, route.commands, route.results, request.operation, request.point);
+    }
+    return Unsupported;
+}
+
+
+# EN: Serialize commands and retain their exact target until detach or shutdown.
+# RU: Сериализовать запросы и удерживать точную VM до отключения либо завершения.
 serve(epoch: int, requests: chan of Request)
 {
+    endpoint: ref Endpoint;
     for (;;) {
         request := <-requests;
         if (request.reply == nil) {
             continue;
         }
-        status := Invalid;
-        stop := 0;
-        if (request.id >= 0 && request.operation >= Snapshot && request.operation <= Shutdown) {
-            if (request.epoch != epoch) {
-                status = Stale;
-            } else if (request.operation == Snapshot || request.operation == Shutdown) {
-                status = Ok;
-                stop = request.operation == Shutdown;
-            } else {
-                status = Unsupported;
+        result := ref Reply(request.id, epoch, Ok, 0, 0, nil, nil, nil);
+        previous := "";
+        if (endpoint != nil) {
+            previous = endpoint.stop;
+        }
+        if (request.epoch != epoch) {
+            result.status = Stale;
+        } else if (request.id < 0 || request.operation < Snapshot || request.operation > Detach) {
+            result.status = Invalid;
+        } else if (request.operation == Attach) {
+            if (request.target == nil) {
+                result.status = Unsupported;
+            } else if (endpoint != nil || (endpoint = attach(request.target)) == nil) {
+                result.status = Refused;
+            }
+        } else if (request.operation == Detach || request.operation == Shutdown) {
+            endpoint = nil;
+        } else if (request.operation != Snapshot) {
+            result.status = control(endpoint, request);
+        }
+        if (request.epoch == epoch) {
+            inspect(endpoint, result);
+            if (endpoint != nil && result.status == Ok &&
+                (request.operation == Pause || request.operation == Step || request.operation == Next)) {
+                for (i := 0; i < 20 && (endpoint.stop == nil ||
+                    (request.operation != Pause && endpoint.stop == previous)); ++i) {
+                    sys->sleep(10);
+                    inspect(endpoint, result);
+                    if (result.status != Ok) {
+                        break;
+                    }
+                }
             }
         }
-        request.reply <-= Reply(request.id, epoch, status, 0, 0,
-            "No target attached.\nSource location and breakpoint gutter await a runtime debug capability.\nNo current instruction is fabricated.",
-            "No target attached.\nStack frames: unavailable.\nStep/next/continue/pause require runtime safe points; controls are not enabled.",
-            "No target attached.\nLocals, modules and values: unavailable.\nNo expression or getter is evaluated by opening this panel.");
-        if (stop) {
+        request.reply <-= *result;
+        if (request.epoch == epoch && request.operation == Shutdown && result.status == Ok) {
             return;
         }
     }
 }
 
 
-# Acquire one private channel/process for a valid epoch. Returns nil otherwise;
-# startup never loads a target, executes source or claims a debugger capability.
+# EN: Acquire one private channel and schedule its session owner.
+# RU: Создать закрытый канал и запустить владельца отладочной сессии.
 start(epoch: int): chan of Request
 {
     if (epoch <= 0) {
+        return nil;
+    }
+    sys = load Sys Sys->PATH;
+    if (sys == nil) {
         return nil;
     }
     requests := chan of Request;

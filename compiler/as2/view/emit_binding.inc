@@ -4,13 +4,18 @@
  */
 
 #define VIEW_ASINC_LOCALS 64U /* Declared worker-local names in a detached unit. */
+#define VIEW_ASINC_CAPTURES 16U /* Free bindings admitted by the runtime. */
 
 static char asinc_locals[VIEW_ASINC_LOCALS][256]; /* Name table for the currently parsed detached body. */
 static unsigned asinc_locals_count; /* Number of initialized detached names. */
+static char captures[VIEW_ASINC_CAPTURES][256]; /* Free lexical names discovered in this body. */
+static unsigned capture_count; /* Valid prefix of captures. */
+static int inline_body;    /* Track free names for a nested ordinary closure as well. */
 
 static char target[256];   /* Current assignment binding copied from the source token. */
 static char property[256]; /* Literal member name when the assignment uses dot syntax. */
 static int owner;          /* LHS owner SSA identity set before the key or RHS is parsed. */
+static int target_local;   /* A var declaration introduces a binding in the activation. */
 
 
 /* EN: Recognize a previously declared detached-body binding.
@@ -32,8 +37,8 @@ static int asinc_local(const char *key)
 }
 
 
-/* EN: Reject an ambient capture or an out-of-range local declaration.
- * RU: Отклонить захват внешнего имени или слишком много локальных переменных. */
+/* EN: Reject an untransferable or out-of-range capture.
+ * RU: Отклонить непередаваемый захват либо превышение размеров. */
 static void asinc_binding_error(void)
 {
     failed = 1;
@@ -47,16 +52,45 @@ static void asinc_binding_error(void)
 }
 
 
+/* EN: Record one free identifier unless it is supplied independently by the worker.
+ * RU: Запомнить свободное имя, если поток сам его не предоставляет. */
+static void capture_name(const char *key)
+{
+    if (!inline_body || asinc_local(key))
+    {
+        return;
+    }
+    static const char *const builtins[] = {
+        "Math", "vfs", "os", "_limbo", "channel", "Async", "_global", "arguments", "this"
+    };
+    for (unsigned i = 0; i < sizeof(builtins) / sizeof(*builtins); ++i)
+    {
+        if (!strcmp(key, builtins[i]))
+        {
+            return;
+        }
+    }
+    for (unsigned i = 0; i < capture_count; ++i)
+    {
+        if (!strcmp(key, captures[i]))
+        {
+            return;
+        }
+    }
+    if (capture_count == VIEW_ASINC_CAPTURES)
+    {
+        asinc_binding_error();
+        return;
+    }
+    strcpy(captures[capture_count++], key);
+}
+
+
 /* EN: Read one named binding and return its SSA identity.
  * RU: Прочитать именованную переменную и вернуть её идентификатор SSA. */
 static int binding_read(const char *key)
 {
-    if (detached_method && !asinc_local(key) && strcmp(key, "Math") &&
-        strcmp(key, "vfs") && strcmp(key, "os") && strcmp(key, "_limbo") && strcmp(key, "channel"))
-    {
-        asinc_binding_error();
-        return 0;
-    }
+    capture_name(key);
     int value = values++;
     append("    %%v%d: any = as.global_get \"%s\"\n", value, key);
     return value;
@@ -81,14 +115,19 @@ void emit_target(int local)
     {
         return;
     }
-    if (detached_method && !asinc_local(target))
+    target_local = local && inline_body;
+    if (local && inline_body && !asinc_local(target))
     {
-        if (!local || asinc_locals_count == VIEW_ASINC_LOCALS)
+        if (asinc_locals_count == VIEW_ASINC_LOCALS)
         {
             asinc_binding_error();
             return;
         }
         strcpy(asinc_locals[asinc_locals_count++], target);
+    }
+    if (!local)
+    {
+        capture_name(target);
     }
     append("    // AS2 assignment line %d column %d byte %ld\n", S_Line, S_Col, S_Pos);
 }
@@ -266,7 +305,7 @@ void emit_assign(int kind)
         append("    as.member_set %%v%d, \"%s\", %%v%d\n", owner, property, value);
         break;
     case AS2_TARGET_GLOBAL:
-        append("    as.global_set \"%s\", %%v%d\n", target, value);
+        append("    as.%s_set \"%s\", %%v%d\n", target_local ? "local" : "global", target, value);
         break;
     default:
         failed = 1;

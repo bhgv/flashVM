@@ -156,10 +156,11 @@ initializer uses operandless `return`. The method name and formals retain
 their `@` prefix in `FirModule.avm1_method` and `avm1_parameters`.
 Rebuild both clients and libraries after C structure changes.
 
-`source_entry avm1_asinc @name` installs a named zero-argument root method.
-The backend wraps its body at load through `Async.wrap`. Calls start an
-independent AVM1 worker and return a task handle. The AS2 view frontend
-enforces the isolated body profile. Dis and table execution reject the entry.
+`source_entry avm1_asinc @name` describes a detached entry. Optional
+`source_captures @a @b` lists free lexical names. `source_worker @name`
+holds one or more quoted chunks of child FIR. The compiler verifies the
+child and emits it at `as.worker`, `as.block` or `as.function`.
+`as.local_set` declares a binding in the current method activation.
 See the [runtime contract](../../../flashVM/doc/ASINC_TASK.md).
 
 Numeric literals admit explicit +, .5/2. for f64 and 0x/0X. i32 is still signed:
@@ -214,3 +215,15 @@ pointer in the IR; native layouts, effects and GC are specified in
 [Compiler 0.26: Unicode strings / Строковые операции](UNICODE_STRINGS.md).
 
 [Dynamic AS globals and property stores](AS_PROPERTIES.md) / [Русский](AS_PROPERTIES.ru.md): typed FIR operations, conservative effects, AVM1 target lowering and explicit Dis rejection.
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_extensions_install` | function | [include/flashvm/extensions.h:19](../../../flashVM/include/flashvm/extensions.h#L19) |
+<!-- source-links:end -->

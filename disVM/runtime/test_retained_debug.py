@@ -257,6 +257,11 @@ def execute(binary, image, mode, locked, work, control=0, socket_transport=False
                     )
                     session.command("pause " + str(loop))
                     stopped = retained(session, loop)
+                    local_view = inspect_reply(session, f"locals {loop} 0")
+                    require(local_view.get("ok") and "+40:" in local_view.get("locals", ""),
+                            "stopped frame did not publish its first data word")
+                    require(session.command(f"break {loop} {stopped['pc']}").get("ok"),
+                            "exact breakpoint was rejected in the retained module")
                     require(
                         session.command("step " + str(loop)).get("ok"), "single-step not accepted"
                     )
@@ -265,6 +270,15 @@ def execute(binary, image, mode, locked, work, control=0, socket_transport=False
                         stepped["steps"] == stopped["steps"] + 1,
                         "step did not stop at the next Dis boundary",
                     )
+                    session.command(f"continue {loop}")
+                    hit = retained(session, loop)
+                    require(hit["pc"] == stopped["pc"] and hit["steps"] > stepped["steps"],
+                            "running Dis owner did not hit the installed breakpoint")
+                    require(session.command(f"clear {loop} {hit['pc']}").get("ok"),
+                            "could not remove the exact breakpoint")
+                    require(session.command(f"next {loop}").get("ok"), "step over was rejected")
+                    next_stop = retained(session, loop)
+                    require(next_stop["steps"] > hit["steps"], "step over did not execute an instruction")
                     require(
                         not session.command("step " + str(fault)).get("ok"),
                         "fault retry was silently treated as step",

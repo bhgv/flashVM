@@ -385,7 +385,7 @@ FVM_Result fvm_execution_try_root(
     *handled = false;
     try
     {
-        if (fvm_execution_effective_mode(c) != FVM_EXECUTION_JIT || fvm_debug_has_breakpoints(c, fvm_detail::string()))
+        if (fvm_execution_effective_mode(c) != FVM_EXECUTION_JIT)
         {
             return FVM_OK;
         }

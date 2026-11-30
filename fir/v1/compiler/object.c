@@ -2,6 +2,7 @@
  * Build everything in memory before writing: branch range failures never
  * produce a partially emitted object. No private FlashVM structures are used. */
 #include "object_format.h"
+#include "../src/builder.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -183,29 +184,17 @@ static size_t branch(Bytes *b, int conditional)
 
 
 #include "object_method.inc"
+#include "object_worker.inc"
 
 
-/* Lower a verified module, resolve all branch relocations, then write bytes. */
-int fir_object(FILE *output, FirModule *m, char *error, size_t cap)
+/* EN: Lower one verified action body and resolve its branches relative to the shared buffer.
+ * RU: Понизить проверенное тело и разрешить переходы относительно общего буфера. */
+static int emit_actions(Bytes *output, FirModule *m, unsigned depth, char *error, size_t cap)
 {
-    Bytes actions = {0};
+    Bytes actions = *output;
     FirAvm1Fixup fixes[FIR_LIMIT * 2];
-    size_t labels[FIR_BLOCKS], end, frame = 0, frame_body = 0;
-    int i, nf = 0, previous = -1, ok = 0;
-    if (!fir_object_admit(m, error, cap))
-    {
-        return 0;
-    }
-    actions.data = malloc(FIR_OBJECT_LIMIT);
-    if (!actions.data)
-    {
-        snprintf(error, cap, "out of memory");
-        return 0;
-    }
-    if (m->avm1_frame)
-    {
-        frame = frame_begin(&actions, m, &frame_body);
-    }
+    size_t labels[FIR_BLOCKS], end;
+    int i, nf = 0, previous = -1;
     for (i = 0; i < m->count; ++i)
     {
         const FirInstruction *in = &m->instructions[i];
@@ -229,9 +218,16 @@ int fir_object(FILE *output, FirModule *m, char *error, size_t cap)
             byte(&actions, 0x1c);
             break;
         case O_AS_GLOBAL_SET:
+        case O_AS_LOCAL_SET:
             text(&actions, in->text);
             load(&actions, m, in->a);
-            byte(&actions, 0x1d);
+            byte(&actions, in->op == O_AS_LOCAL_SET ? 0x3c : 0x1d);
+            break;
+        case O_AS_WORKER:
+            if (!emit_worker(&actions, m, in, depth, error, cap))
+            {
+                return 0;
+            }
             break;
         case O_AS_MEMBER_GET:
             load(&actions, m, in->a);
@@ -466,7 +462,7 @@ int fir_object(FILE *output, FirModule *m, char *error, size_t cap)
             break;
         default:
             snprintf(error, cap, "operation is outside the AVM1 backend");
-            goto done;
+            return 0;
         }
         if (in->result >= 0)
         {
@@ -476,20 +472,17 @@ int fir_object(FILE *output, FirModule *m, char *error, size_t cap)
     if (actions.failed)
     {
         snprintf(error, cap, "action size limit exceeded");
-        goto done;
+        return 0;
     }
     end = actions.n;
     byte(&actions, 0); /* ActionEnd */
-    if (actions.failed || (m->avm1_frame && !frame_end(&actions, m, frame, frame_body)))
+    if (actions.failed)
     {
         snprintf(error, cap, "AVM1 action or frame body size limit exceeded");
-        goto done;
+        return 0;
     }
-    if (fir_object_relocate(actions.data, fixes, nf, labels, end, error, cap))
-    {
-        ok = fir_object_write(output, m, actions.data, actions.n, error, cap);
-    }
-done:
-    free(actions.data);
-    return ok;
+    *output = actions;
+    return fir_object_relocate(actions.data, fixes, nf, labels, end, error, cap);
 }
+
+#include "object_emit.inc"

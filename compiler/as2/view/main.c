@@ -41,7 +41,7 @@ int main(int argc, char **argv)
     {
         if (diagnostic.code == AS2_VIEW_ASINC_BINDING)
         {
-            fprintf(stderr, "AS2 view %d:%d: detached asinc requires local declarations and cannot capture an owner binding or ref\n",
+            fprintf(stderr, "AS2 view %d:%d: asinc capture limit exceeded or live ref in a detached body\n",
                     diagnostic.line, diagnostic.column);
             return 1;
         }

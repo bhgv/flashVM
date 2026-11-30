@@ -146,6 +146,49 @@ void fir_build_avm1_asinc(void)
 }
 
 
+/* EN: Distinguish evaluating a worker function from starting a bare block.
+ * RU: Различить вычисление функции потока и запуск блока. */
+void fir_build_worker(int block)
+{
+    fir_build_op(O_AS_WORKER);
+    active->instruction.integer = block;
+}
+
+
+/* EN: Decode the admitted text token into caller-owned capacity at least strlen(text).
+ * RU: Декодировать проверенный токен в буфер длиной не менее strlen(text). */
+static size_t unquote(const char *text, char *out)
+{
+    size_t used = 0, size = strlen(text);
+    for (size_t i = 1; i + 1 < size; ++i)
+    {
+        char c = text[i];
+        if (c == '\\')
+        {
+            c = text[++i];
+            if (c == 'n')
+            {
+                c = '\n';
+            }
+            else if (c == 'r')
+            {
+                c = '\r';
+            }
+            else if (c == 't')
+            {
+                c = '\t';
+            }
+        }
+        out[used++] = c;
+    }
+    out[used] = 0;
+    return used;
+}
+
+
+#include "builder_worker.inc"
+
+
 /* Decimal parsing is independent of host long width. String escapes are
  * decoded after Coco/R has recognised a complete, bounded quoted token. */
 static void literal(const char *text, int line)
@@ -153,32 +196,11 @@ static void literal(const char *text, int line)
     FirInstruction *in = &active->instruction;
     char *end;
     errno = 0;
-    if (in->op == O_STRING || in->op == O_AS_GLOBAL_GET || in->op == O_AS_GLOBAL_SET || in->op == O_AS_MEMBER_SET ||
+    if (in->op == O_STRING || in->op == O_AS_GLOBAL_GET || in->op == O_AS_GLOBAL_SET ||
+        in->op == O_AS_LOCAL_SET || in->op == O_AS_MEMBER_SET ||
         in->op == O_AS_MEMBER_CALL || in->op == O_AS_MEMBER_ARGS)
     {
-        size_t i, n = 0, size = strlen(text);
-        for (i = 1; i + 1 < size; ++i)
-        {
-            char c = text[i];
-            if (c == '\\')
-            {
-                c = text[++i];
-                if (c == 'n')
-                {
-                    c = '\n';
-                }
-                else if (c == 'r')
-                {
-                    c = '\r';
-                }
-                else if (c == 't')
-                {
-                    c = '\t';
-                }
-            }
-            in->text[n++] = c;
-        }
-        in->text[n] = 0;
+        unquote(text, in->text);
     }
     else if (in->op == O_BOOL)
     {
@@ -291,6 +313,15 @@ void fir_build_token(int role, const char *text, int line)
         strcpy(m->avm1_parameters[m->avm1_parameter_count++], text);
         return;
     }
+    if (worker_metadata(role, text, line))
+    {
+        return;
+    }
+    if (role == B_WORKER_USE)
+    {
+        strcpy(in->text, text);
+        return;
+    }
     if (role == B_LITERAL)
     {
         literal(text, line);
@@ -394,29 +425,20 @@ static int valid_header(const unsigned char *data, size_t size)
 }
 
 
-/* Read and validate bounded input before invoking the generated Coco/R parser. */
-int fir_parse(FILE *input, FirModule *m, char *error, size_t capacity)
+/* EN: Parse counted mutable scanner input into an independent module.
+ * RU: Разобрать буфер с заданной длиной в независимый модуль. */
+int fir_parse_bytes(unsigned char *text, size_t length, FirModule *m, char *error, size_t capacity)
 {
     Builder builder;
-    unsigned char *text = (unsigned char *)malloc(INPUT_LIMIT + 1);
-    size_t length;
     int ok;
-    if (!text)
-    {
-        snprintf(error, capacity, "out of memory");
-        return 0;
-    }
-    length = fread(text, 1, INPUT_LIMIT + 1, input);
-    if (ferror(input) || length > INPUT_LIMIT || !fir_utf8(text, length))
+    if (length > INPUT_LIMIT || !fir_utf8(text, length))
     {
         snprintf(error, capacity, "read error, invalid UTF-8/NUL or input exceeds 2 MiB");
-        free(text);
         return 0;
     }
     if (!valid_header(text, length))
     {
         snprintf(error, capacity, "first line must be FIR 1.0");
-        free(text);
         return 0;
     }
     memset(m, 0, sizeof(*m));
@@ -435,6 +457,29 @@ int fir_parse(FILE *input, FirModule *m, char *error, size_t capacity)
     ok = ok && Successful() && !builder.failed;
     Custom_Error = 0;
     active = 0;
+    return ok;
+}
+
+
+/* Read and validate bounded input before invoking the generated Coco/R parser. */
+int fir_parse(FILE *input, FirModule *m, char *error, size_t capacity)
+{
+    unsigned char *text = malloc(INPUT_LIMIT + 1);
+    if (!text)
+    {
+        snprintf(error, capacity, "out of memory");
+        return 0;
+    }
+    size_t length = fread(text, 1, INPUT_LIMIT + 1, input);
+    int ok = 0;
+    if (ferror(input))
+    {
+        snprintf(error, capacity, "cannot read FIR input");
+    }
+    else
+    {
+        ok = fir_parse_bytes(text, length, m, error, capacity);
+    }
     free(text);
     return ok;
 }

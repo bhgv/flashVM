@@ -85,7 +85,7 @@ static void breakpoint(FVM_Context *c, FVM_Result, void *)
 }
 
 
-static FVM_Result stepped(FVM_Context *c, const FVM_DebugBreakpoint *point, void *)
+static FVM_Result stepped(FVM_Context *c, const FVM_DebugBreakpoint *point, void *userdata)
 {
     ++paused_count;
     check_position(c);
@@ -96,7 +96,7 @@ static FVM_Result stepped(FVM_Context *c, const FVM_DebugBreakpoint *point, void
         exit(EXIT_FAILURE);
     }
     FVM_DebugFrame frame;
-    if (!(fvm_debug_frame_at(c, 0, &frame) == FVM_OK && frame.engine == FVM_CRASH_ENGINE_INTERPRETER &&
+    if (!(fvm_debug_frame_at(c, 0, &frame) == FVM_OK && frame.engine == *static_cast<const FVM_CrashEngine *>(userdata) &&
           frame.bytecode_size == sizeof(code)))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
@@ -299,13 +299,15 @@ int main(int argc, char **argv)
                 exit(EXIT_FAILURE);
             }
             /* Sources also resolve inside ordinary breakpoint callbacks with crash action NONE. */
+            FVM_CrashEngine active_engine = engine && fvm_jit_available() ?
+                FVM_CRASH_ENGINE_JIT : FVM_CRASH_ENGINE_INTERPRETER;
             if (!(fvm_crash_configure(c, FVM_CRASH_NONE, 0, 0, 0) == FVM_OK))
             {
                 fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                 exit(EXIT_FAILURE);
             }
             if (!(fvm_debug_set_breakpoint(c, "", 8, 1) == FVM_OK &&
-                  fvm_debug_set_breakpoint_handler(c, stepped, 0) == FVM_OK))
+                  fvm_debug_set_breakpoint_handler(c, stepped, &active_engine) == FVM_OK))
             {
                 fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                 exit(EXIT_FAILURE);

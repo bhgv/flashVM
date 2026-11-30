@@ -34,6 +34,41 @@ panecall(owner: chan of Idedeskpane->Request, operation: int, text: string,
 }
 
 
+# EN: Send the selected debug palette action on the typed session channel.
+# RU: Отправить действие меню отладки по типизированному каналу сессии.
+debugcall(sys: Sys, debugger: Idedebug, session: chan of Idedebug->Request, action: int): Idedebug->Reply
+{
+    Target: import debugger;
+    target: ref Idedebug->Target;
+    operation := Idedebug->Snapshot;
+    case action {
+    Idetools->DebugFlash =>
+        target = ref Target.Flash("/debug-target/.state");
+        operation = Idedebug->Attach;
+    Idetools->DebugDis =>
+        target = ref Target.Dis(sys->open("/.fd/8", Sys->OWRITE), sys->open("/.fd/9", Sys->OREAD), 0);
+        operation = Idedebug->Attach;
+    Idetools->DebugPause =>
+        operation = Idedebug->Pause;
+    Idetools->DebugContinue =>
+        operation = Idedebug->Continue;
+    Idetools->DebugStep =>
+        operation = Idedebug->Step;
+    Idetools->DebugNext =>
+        operation = Idedebug->Next;
+    Idetools->DebugBreak =>
+        operation = Idedebug->Break;
+    Idetools->DebugClear =>
+        operation = Idedebug->Clear;
+    Idetools->DebugDetach =>
+        operation = Idedebug->Detach;
+    }
+    replies := chan of Idedebug->Reply;
+    session <-= Idedebug->Request(1, 1, operation, target, nil, replies);
+    return <-replies;
+}
+
+
 # Compare immutable geometry segments without allocating a contiguous drawing.
 # Arrays are borrowed and never mutated; nil/length differences report change.
 sameparts(left, right: array of string): int
@@ -1172,14 +1207,14 @@ run(paired: int)
             } else {
                 panecall(windows[1], panes->SetText, "MDI/SDI applies to source and graphics documents; debugger panels stay independent.", nil);
             }
-        } else if (action == desk->Debugger) {
-            replies := chan of Idedebug->Reply;
-            session <-= Idedebug->Request(1, 1, debugger->Snapshot, replies);
-            snapshot := <-replies;
+        } else if (action == desk->Debugger ||
+            (action >= Idetools->DebugFlash && action <= Idetools->DebugDetach)) {
+            snapshot := debugcall(sys, debugger, session, action);
             titles := array[] of {"Debug: source", "Debug: stack", "Debug: data"};
             bodies := array[] of {snapshot.source, snapshot.stack, snapshot.data};
             for (panel := 0; panel < len debugpanes; panel++) {
                 if (debugpanes[panel] != 0 && windows[debugpanes[panel] - 1] != nil) {
+                    panecall(windows[debugpanes[panel] - 1], panes->SetText, bodies[panel], nil);
                     continue;
                 }
                 for (slot := 0; slot < len windows; slot++) {
@@ -1200,8 +1235,10 @@ run(paired: int)
                 request.window = active;
                 view = deskcall(layout, request);
             }
-            panecall(windows[1], panes->SetText,
-                "Debugger panels share this desktop. No target attached; run controls remain unavailable.", nil);
+            if (snapshot.status != debugger->Ok) {
+                panecall(windows[1], panes->SetText,
+                    sys->sprint("Debugger command failed (%d).", snapshot.status), nil);
+            }
         } else if (action == desk->NewEditor || action == desk->VectorEditor || (action >= Idetools->NewLimbo && action <= Idetools->NewAS3)) {
             created := 0;
             for (index = 0; index < len windows; index++) {
@@ -1278,7 +1315,7 @@ run(paired: int)
         raise "fail: MDI registry shutdown";
     }
     debugreply := chan of Idedebug->Reply;
-    session <-= Idedebug->Request(1, 1, debugger->Shutdown, debugreply);
+    session <-= Idedebug->Request(1, 1, debugger->Shutdown, nil, nil, debugreply);
     debugstopped := <-debugreply;
     if (debugstopped.status != debugger->Ok) {
         raise "fail: debugger session shutdown";

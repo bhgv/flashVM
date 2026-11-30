@@ -22,6 +22,15 @@ enum
 };
 
 
+#define DVM_DEBUG_POINTS 16 /* Number of exact module coordinates held by one resident. */
+
+typedef struct DebugPoint
+{
+    char path[DVM_DIAG_PATH_BYTES]; /* Module path copied from this resident's last publication. */
+    int pc; /* Original Dis instruction index, independent of native code addresses. */
+} DebugPoint;
+
+
 /* [GC:] EN: No owned managed reference. Frozen publication is borrowable ONLY
  * while wake is held AND native_ready is set; gate blocks source reentry.
  * RU: Нет owned managed references. Frozen publication заимствуется ТОЛЬКО под
@@ -39,6 +48,9 @@ typedef struct DebugTarget
     int state;                       /* DebugRunning/Paused/Faulted. */
     int boundary;                    /* Current owner is before an instruction, permitting single-step. */
     int step_after;                  /* Pause on the next original Dis instruction boundary. */
+    const uchar *step_over;          /* Compared on the active owner, never read by the debugger. */
+    unsigned point_count;           /* Active prefix of the exact breakpoint table. */
+    DebugPoint points[DVM_DEBUG_POINTS]; /* Modified under wake, referenced only at owner checkpoints. */
     int refused;                     /* Original fault could not be parked safely. */
     int fault;                       /* Original throw still precedes exception handler. */
     Prog *process;                   /* Borrowed only while native_ready and wake held. */

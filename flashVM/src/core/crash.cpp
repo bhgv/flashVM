@@ -408,7 +408,7 @@ FVM_CrashScope::FVM_CrashScope(FVM_Context *c,
                                bool enabled)
     : context_(c),
       linked_(enabled &&
-              (c->crash.mode != FVM_CRASH_NONE || c->crash.symbols || !c->execution_mode.breakpoints.empty()) &&
+              (c->crash.mode != FVM_CRASH_NONE || c->crash.symbols || c->execution_mode.breakpoint_handler) &&
               !c->crash.busy && !c->execution_mode.replay_depth)
 {
     rooted_ = false;

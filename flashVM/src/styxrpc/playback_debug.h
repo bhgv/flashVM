@@ -7,8 +7,9 @@
 #include "flashvm/styxrpc_playback.h"
 
 #define PLAYBACK_DEBUG_FUNCTION_MAX 127U /* Maximum command function-name bytes. */
-#define PLAYBACK_DEBUG_SNAPSHOT_MAX 1536U /* Maximum copied location and stack text. */
+#define PLAYBACK_DEBUG_SNAPSHOT_MAX 1536U /* Maximum copied location, stack and local values. */
 #define PLAYBACK_DEBUG_FRAMES_MAX 4U /* Innermost frames included in .state. */
+#define PLAYBACK_DEBUG_LOCALS_MAX 4U /* Copied raw locals per visible frame. */
 
 typedef struct PlaybackDebug
 {

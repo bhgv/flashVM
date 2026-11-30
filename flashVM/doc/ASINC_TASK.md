@@ -3,51 +3,62 @@
 [Русский](ASINC_TASK.ru.md) · [Compiler profiles](../../compiler/ASINC.md) ·
 [Owner-loop posts](ASYNC.md) · [C worker API](WORKER_FUNCTION.md)
 
-The project AS2 view compiler accepts a complete unit with one closed
-function. Compile it with the usual AS2 view, FIR and SWL tools.
+Compile with AS2 view, FIR and SWL. A named or anonymous `asinc function`
+starts a worker on each invocation. A block starts when execution reaches it,
+even when the task handle is discarded.
 
 ```actionscript
-asinc function compute(value) {
-    return value + 2;
-}
+var total = 40;
+var task = asinc {
+    total = total + 2;
+    return total;
+};
 ```
 
-The SWF initializer installs `_root.compute`. Calling `_root.compute(40)`
-creates an independent FlashVM context on an OS thread and returns a task.
-The parent session and window can keep running during this computation.
-The new context runs the detached bytecode with its own standard library.
-The compiled profile can read its parameters, previously declared `var`
-bindings and the worker's `Math` namespace. Pass exactly the declared
-number of arguments, up to eight. The worker receives one graph snapshot.
-Outer bindings, `ref` and other `asinc` forms remain outside this profile. [Ordinary mounted VFS](ASINC_VFS.md) is available in the paired player. Shared capture publication remains pending.
+Each worker owns a FlashVM context on an OS thread. Up to eight positional
+arguments are copied as one graph. The compiler retains lexical activations
+and resolves free bindings from the definition's scope at launch. The
+paired player provides [ordinary mounted VFS](ASINC_VFS.md).
+
+## Publication and notification
+
+The owner accepts worker changes before advancing a frame and publishes
+its own changes afterwards. [`fvm_timers_poll`](../include/flashvm/timers.h#L22) supplies the equivalent owner
+boundary for an embedder without frame advancement. Workers check for input at
+their VM checkpoints. A simultaneous divergent update to one captured binding
+fails the task with [`FVM_ERROR`](../include/flashvm/flashvm.h#L45). Successful publications preserve direct
+aliases between captured roots and aliases within each serialized value.
+
+`total.onChangeVarAsinc(callback)` registers a callback for the lexical binding.
+It receives `(previous, current, name, writer, version)` from the subscriber's
+queue after the accepted publication. The writer is the task's ID in the
+launching context, or zero for the launching owner. The version counts accepted
+publications of that binding in the task exchange. Pass `null` to remove the
+subscription. Object arguments are detached copies. The current profile uses
+serialized per-binding snapshots. Shared copy-on-write storage, nested
+cross-binding graph identity, live `ref` and a live MovieClip receiver remain
+outside the profile.
 
 ## Task operations
 
 | Operation | Result |
 | --- | --- |
 | [`Async.run(function[, ...args])`](ASINC_RUN.md) | Copy a serializable AVM1 closure and start its body on a worker. |
-| [`task.poll()`](ASINC_POLL.md) | Read one completion snapshot without waiting for the worker or for a frame. |
-| [`task.cancel()`](ASINC_CANCEL.md) | Request cooperative cancellation at a VM execution checkpoint. |
+| [`task.poll()`](ASINC_POLL.md) | Read completion, status and the copied primitive result without waiting. |
+| [`task.cancel()`](ASINC_CANCEL.md) | Request cooperative cancellation at a VM checkpoint. |
 
-The compiler installs its closed template with `Async.wrap`. This helper
-is part of the compiler/player contract and copies the function's bytecode,
-formals and constants without its originating timeline or closure. The native
-body of an imported function cannot be transferred. A context can retain
-up to 16 tasks, including released workers that still need cleanup.
-Collecting a task handle requests cancellation without joining it from GC.
-The owner reaps on a later run, timer poll or context destruction. Context
-destruction requests stops and waits for the last retained workers to exit.
+The owner can retain up to 16 tasks. The owner keeps a reached block alive
+until completion even if the program drops its result. Collecting a handle
+from a function call requests cancellation. Context teardown requests stops
+and joins workers. The paired player installs `Async` and services its timer
+queue. C embedders enable it with
+[`fvm_async_install`](../include/flashvm/async.h#L15).
 
-The paired player installs the namespace before executing the SWF. An
-embedding host can call [`fvm_async_install`](../include/flashvm/async.h#L15).
-The project [peer test](../../ide/tests/check_flash_peers.py) compiles the
-[worker unit](../tests/styxrpc/peer-asinc.as) and the
-[caller](../tests/styxrpc/peer-asinc-frame.as) and executes both in the stock
-player. Use `--asinc-only` with the normal player, AS2, FIR and SWL paths.
-Use `--tcp` to exercise TCP in place of the local socket pair. The
-[native test](../tests/asinc_tasks.cpp) verifies that a looping worker can
-be polled and stopped while the calling context remains active, and that
-the returned string retains its exact bytes after the worker ends.
+The [paired player test](../../ide/tests/check_flash_peers.py) compiles a real
+[lexical capture fixture](../tests/styxrpc/peer-asinc-captures.as),
+verifies publication in both directions and checks the callback and array alias
+in the owner. Run with `--asinc-only` and the usual player, AS2, FIR and SWL
+paths. Add `--tcp` to use TCP instead of a local socket pair.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -59,4 +70,6 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_async_install` | function | [include/flashvm/async.h:15](../include/flashvm/async.h#L15) |
+| `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
+| `fvm_timers_poll` | function | [include/flashvm/timers.h:22](../include/flashvm/timers.h#L22) |
 <!-- source-links:end -->

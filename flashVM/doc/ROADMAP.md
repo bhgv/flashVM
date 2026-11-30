@@ -1,5 +1,22 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1869 — Live IDE debugging and AS2 worker captures
+
+The debugger panels read acknowledged stops in FlashVM and DisVM. FlashVM
+reports the active JIT frame while stepping. DisVM supports exact instruction
+breakpoints, step over and bounded frame data. AS2 view compiles detached
+blocks and lexical functions. The paired player copies changed captures
+at owner boundaries and dispatches publication callbacks from its timer queue.
+
+Панели IDE читают подтверждённые остановки FlashVM и DisVM. FlashVM показывает
+активный JIT-кадр во время шага. DisVM поддерживает точки на инструкциях, шаг
+через вызов и просмотр данных кадра. AS2 view компилирует отделённые блоки и
+лексические функции. Парный плеер обменивается изменёнными захватами на
+границах владельца и доставляет колбэки публикации через очередь таймеров.
+
+[Debugger](../../ide/DEBUGGER.md) · [Отладчик](../../ide/DEBUGGER.ru.md) ·
+[AS2 tasks](ASINC_TASK.md) · [Задачи AS2](ASINC_TASK.ru.md)
+
 ## v0.1868 — Live UniBus results, array ranges and reference tracing
 
 FlashVM and C providers publish original objects on typed result channels.

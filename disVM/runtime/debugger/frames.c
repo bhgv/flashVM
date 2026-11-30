@@ -42,6 +42,27 @@ static Type *frame_type(void *frame)
 }
 
 
+/* [GC:] EN/RU: See frames.h. / См. frames.h. */
+int dvm_debug_nested(const uchar *top, const uchar *caller)
+{
+    for (unsigned depth = 0; depth < 128 && frame_type((void *)top); ++depth)
+    {
+        const uchar *next;
+        memcpy(&next, top + offsetof(Frame, fp), sizeof(next));
+        if (next == caller)
+        {
+            return 1;
+        }
+        if (next == top)
+        {
+            break;
+        }
+        top = next;
+    }
+    return 0;
+}
+
+
 /* [GC:] EN/RU: Read bounded frozen chain, skipping the native builtin's non-Dis frame.
  * Читать bounded frozen chain, пропуская non-Dis frame native builtin. */
 int dvm_debug_frame(const DebugTarget *target, unsigned int index, DebugFrame *output)

@@ -117,7 +117,7 @@ static void registered(FVM_Context *c, FVM_Result result, void *)
 }
 
 
-static FVM_Result stopped(FVM_Context *c, const FVM_DebugBreakpoint *, void *)
+static FVM_Result stopped(FVM_Context *c, const FVM_DebugBreakpoint *, void *userdata)
 {
     ++callbacks;
     size_t count;
@@ -128,7 +128,7 @@ static FVM_Result stopped(FVM_Context *c, const FVM_DebugBreakpoint *, void *)
     }
     FVM_DebugFrame frame;
     if (!(fvm_debug_frame_at(c, 0, &frame) == FVM_OK && frame.argc == 1 &&
-          frame.engine == FVM_CRASH_ENGINE_INTERPRETER))
+          frame.engine == *static_cast<const FVM_CrashEngine *>(userdata)))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -287,13 +287,15 @@ int main(int argc, char **argv)
                 exit(EXIT_FAILURE);
             }
             /* Ordinary breakpoints can inspect live variables without producing crash reports. */
+            FVM_CrashEngine active_engine = engine && fvm_jit_available() ?
+                FVM_CRASH_ENGINE_JIT : FVM_CRASH_ENGINE_INTERPRETER;
             if (!(fvm_crash_configure(c, FVM_CRASH_NONE, 0, 0, 0) == FVM_OK))
             {
                 fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                 exit(EXIT_FAILURE);
             }
             if (!(fvm_debug_set_breakpoint(c, "caller", 0, 1) == FVM_OK &&
-                  fvm_debug_set_breakpoint_handler(c, stopped, 0) == FVM_OK))
+                  fvm_debug_set_breakpoint_handler(c, stopped, &active_engine) == FVM_OK))
             {
                 fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                 exit(EXIT_FAILURE);

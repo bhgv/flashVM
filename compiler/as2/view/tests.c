@@ -11,7 +11,7 @@ int main(void)
     const char *handler = "function onEnterFrame() { if (!(position - 1)) { received = bus.recv(); "
                           "if (received) { sent = bus.send(received); } } else { ready = true; } }";
     const char *bad[] = {"panel.x = 2147483648;",
-                         "panel.x = value();",
+                         "panel.x = new Value();",
                          "panel.x = bus.send(1, 2, 3, 4, 5, 6, 7, 8, 9);",
                          "panel.x = 3; @",
                          "panel.x = (3;",
@@ -140,17 +140,15 @@ int main(void)
         return 1;
     }
     output[length] = 0;
-    if (!strstr((const char *)output, "source_entry avm1_asinc @compute @data @delta\n"))
+    if (!strstr((const char *)output, "source_entry avm1_asinc") ||
+        !strstr((const char *)output, "as.worker @_inline1"))
     {
         fprintf(stderr, "asinc dispatch metadata lost\n");
         return 1;
     }
     const char *unsupported[] = {
         "asinc function work(value,value) { return value; }",
-        "asinc function work() { return outer; }",
-        "asinc function work() { counter=42; }",
         "asinc function work() { var alias=ref outer; return alias; }",
-        "asinc { var x=41; }",
     };
     for (size_t i = 0; i < sizeof(unsupported) / sizeof(*unsupported); ++i)
     {
@@ -161,6 +159,19 @@ int main(void)
             fprintf(stderr, "unsupported asinc replaced the artifact\n");
             return 1;
         }
+    }
+    const char *captures = "var counter = 1; var task = asinc { counter = counter + 1; return counter; };";
+    if (!as2_view_compile(captures, strlen(captures), output, sizeof(output) - 1, &length, &diagnostic))
+    {
+        fprintf(stderr, "captured block rejected\n");
+        return 1;
+    }
+    output[length] = 0;
+    if (!strstr((const char *)output, "source_captures @counter") ||
+        !strstr((const char *)output, "as.block @_inline1"))
+    {
+        fprintf(stderr, "captured block lost executable metadata\n");
+        return 1;
     }
     const char *ordinary = "var asinc = 42;";
     if (!as2_view_compile(ordinary, strlen(ordinary), output, sizeof(output), &length, &diagnostic))

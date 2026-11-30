@@ -16,7 +16,8 @@ def tool(name):
         return click(932, 69 + (direct[name] - 1) * 32)
     groups = {"SVG": ("Files", 4), "Open": ("Files", 5), "SaveAs": ("Files", 7),
               "All": ("View", 0), "Max/N": ("View", 1), "MDI": ("View", 2), "SDI": ("View", 3),
-              "Copy": ("Edit", 2), "Cut": ("Edit", 3), "Paste": ("Edit", 4)}
+              "Copy": ("Edit", 2), "Cut": ("Edit", 3), "Paste": ("Edit", 4),
+              "Panels": ("Debug", 0)}
     owner, row = groups[name]
-    top = {"Files": 48, "Edit": 144, "View": 368}[owner]
+    top = {"Files": 48, "Edit": 144, "View": 368, "Debug": 176}[owner]
     return tool(owner) + click(766 + (row % 3) * 49, top + 21 + (row // 3) * 32)

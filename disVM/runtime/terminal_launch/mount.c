@@ -332,9 +332,9 @@ int dvm_styx_mount_cli(int argc, char **argv)
         long supplied = strtol(descriptor, &end, 10);
         struct stat metadata;
         if (!*descriptor || *end || supplied < 3 || supplied > INT_MAX || descriptors[number] ||
-            fstat((int)supplied, &metadata) || !S_ISREG(metadata.st_mode))
+            fstat((int)supplied, &metadata) || (!S_ISREG(metadata.st_mode) && !S_ISSOCK(metadata.st_mode)))
         {
-            fprintf(stderr, "disvm: --fd/--fd3 requires a unique guest number and a delegated regular file FD >= 3\n");
+            fprintf(stderr, "disvm: --fd/--fd3 requires a unique guest number and a delegated file or connected stream FD >= 3\n");
             return 2;
         }
         descriptors[number] = (int)supplied;

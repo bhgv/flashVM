@@ -1,9 +1,14 @@
-/* FlashVM: interpreter-only breakpoint dispatch and per-context JIT exclusion. */
+/* Copyright (c) 2026 bhgv
+ * EN: Dispatch synchronous debugger stops from the shared rooted action checkpoint.
+ * RU: Останавливать выполнение у общего диспетчера действий с удерживаемыми корнями.
+ */
 #include "mode_internal.hpp"
 #include "flashvm/source_debug.h"
+#include <limits>
 
 
-/* A nonempty breakpoint list excludes the whole named body, including cached native bodies. */
+/* EN: Report whether the named body has any exact offsets registered.
+ * RU: Сообщить, есть ли зарегистрированные смещения для заданного тела. */
 bool fvm_debug_has_breakpoints(FVM_Context *c, const fvm_detail::string &name)
 {
     return c->execution_mode.breakpoints.find(name) != c->execution_mode.breakpoints.end();
@@ -82,16 +87,31 @@ fvm_debug_set_breakpoint_handler(FVM_Context *c, FVM_DebugBreakpointHandler call
 /* EN/RU: See flashvm/debug.h. / См. flashvm/debug.h. */
 extern "C" FVM_Result fvm_debug_step_action(FVM_Context *context)
 {
-    if (!context || !context->execution_mode.breakpoint_handler || !context->execution_mode.breakpoint_busy)
+    if (!context || context->destroying || !context->execution_mode.breakpoint_handler)
     {
         return FVM_INVALID_ARGUMENT;
     }
     context->execution_mode.breakpoint_step = true;
+    context->execution_mode.breakpoint_depth = std::numeric_limits<unsigned int>::max();
     return FVM_OK;
 }
 
 
-/* Called only at interpreted action boundaries; no callback is executed from a native block. */
+/* EN/RU: See flashvm/debug.h. / См. flashvm/debug.h. */
+extern "C" FVM_Result fvm_debug_next_action(FVM_Context *context)
+{
+    if (!context || !context->execution_mode.breakpoint_busy)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    context->execution_mode.breakpoint_step = true;
+    context->execution_mode.breakpoint_depth = context->script_depth;
+    return FVM_OK;
+}
+
+
+/* EN: Enter the owner callback before an action with rooted interpreter or native storage.
+ * RU: Войти в колбэк владельца перед действием с корнями интерпретатора или JIT. */
 FVM_Result fvm_debug_breakpoint_poll(FVM_Context *c)
 {
     FVM_ExecutionModeState &state = c->execution_mode;
@@ -99,7 +119,7 @@ FVM_Result fvm_debug_breakpoint_poll(FVM_Context *c)
     {
         return FVM_OK;
     }
-    if (!state.breakpoint_step)
+    if (!state.breakpoint_step || c->script_depth > state.breakpoint_depth)
     {
         fvm_detail::map<fvm_detail::string, fvm_detail::vector<unsigned long> >::iterator found =
             state.breakpoints.find(c->debug_function);

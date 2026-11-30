@@ -474,6 +474,8 @@ list(APPEND module_headers "${root}/disVM/limbo/scalarowner_loaded.b"
   "${root}/disVM/limbo/styxfield_arrays.b"
   "${root}/disVM/limbo/styxfield_projection.b" "${root}/disVM/limbo/styxfield_record_arrays.b")
 list(APPEND module_headers "${root}/disVM/limbo/scalarowner_pool.b")
+list(APPEND module_headers "${root}/ide/dis/bridge/idedebug_flash.b"
+  "${root}/ide/dis/bridge/idedebug_dis.b")
 list(APPEND module_headers "${root}/ide/dis/bridge/idedeskpane-ink.b"
   "${root}/ide/dis/bridge/idevectorbrushgeometry.b"
   "${root}/ide/dis/bridge/idevectormergedrawing.b"

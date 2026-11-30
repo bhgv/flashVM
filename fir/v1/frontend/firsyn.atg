@@ -300,7 +300,9 @@ PRODUCTIONS
   ModuleItem =
     "source_language" ident
     | "source_semantics" ident
-    | "source_entry" ident [symbol]
+    | "source_entry" ident {symbol}
+    | "source_captures" symbol {symbol}
+    | "source_worker" symbol textlit {textlit}
     | "file" metadata textlit
     | "loc" metadata metadata ":" numeric ":" numeric
     | "requires"
@@ -367,6 +369,7 @@ PRODUCTIONS
         | "i32.slot" /* Private signed32 cell; semantic checks belong to verifier. */
         | "f64.slot" /* Private binary64 cell; semantic checks belong to verifier. */
         | "bool.slot" /* Private normalized boolean cell; verifier controls escape. */
+        | "as.args" /* Static AVM1 argument sequence. */
         | "i8"
         | "u8"
         | "i32"

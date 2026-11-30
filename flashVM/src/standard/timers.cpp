@@ -393,17 +393,20 @@ extern "C" FVM_Result fvm_timers_poll(FVM_Context *c, unsigned int *delivered)
         return FVM_INVALID_ARGUMENT;
     }
     *delivered = 0;
+    fvm_async_tasks_exchange(c, true);
     fvm_async_tasks_reap(c, false);
     try
     {
 
 
         DispatchScope dispatch(c);
+        c->async_event_pending = false;
 
 
         FVM_ExecutionWorkScope work(c);
         if (c->scheduled_calls.empty())
         {
+            fvm_async_tasks_exchange(c, false);
             return FVM_OK;
         }
         FVM_Result result = sample_scheduled_clock(c);
@@ -488,9 +491,11 @@ extern "C" FVM_Result fvm_timers_poll(FVM_Context *c, unsigned int *delivered)
             }
             if (result != FVM_OK)
             {
+                fvm_async_tasks_exchange(c, false);
                 return result;
             }
         }
+        fvm_async_tasks_exchange(c, false);
         return FVM_OK;
     }
     catch (const std::bad_alloc &)
@@ -612,6 +617,14 @@ extern "C" FVM_Result fvm_async_install(FVM_Context *c)
     if (status == FVM_OK)
     {
         status = fvm_object_define_method_rooted(c, space, "wrap", fvm_builtin_async_wrap, 0, 0);
+    }
+    if (status == FVM_OK)
+    {
+        status = fvm_object_define_method_rooted(c, space, "block", fvm_builtin_async_block, 0, 0);
+    }
+    if (status == FVM_OK)
+    {
+        status = fvm_object_define_method_rooted(c, space, "observe", fvm_builtin_async_observe, 0, 0);
     }
     if (status == FVM_OK)
     {

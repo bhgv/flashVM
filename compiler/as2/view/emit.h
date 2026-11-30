@@ -14,10 +14,20 @@
 void emit_initializer(void);
 /* EN/RU: Validate the callback name and mark a frame handler / Начать обработчик кадра. */
 void emit_frame_handler(void);
-/* EN/RU: Check the contextual prefix / Проверить контекстный префикс. */
+#define AS2_INLINE_ASINC 0    /* Wrap a detached function without starting it. */
+#define AS2_INLINE_BLOCK 1    /* Start a worker block and return its task. */
+#define AS2_INLINE_FUNCTION 2 /* Preserve an ordinary lexical callback. */
+
+/* EN/RU: Return 1 for a block, 2 for a named entry, 3 for an anonymous entry. */
 int emit_asinc_ahead(void);
-/* EN/RU: Mark deferred native dispatch / Пометить отложенный запуск потока. */
-void emit_asinc_handler(void);
+void emit_inline_begin(int mode);
+void emit_inline_end(void);
+void emit_inline_assign(const char *key);
+void emit_discard(void);
+int emit_observer_ahead(void);
+void emit_observer_begin(void);
+int emit_call_begin(const char *key);
+void emit_call_end(const char *key, unsigned count, int callable);
 /* EN/RU: Capture one formal name. / Захватить имя формального параметра. */
 void emit_parameter(void);
 /* EN/RU: Emit method entry with its formal names. / Выдать вход метода с именами параметров. */

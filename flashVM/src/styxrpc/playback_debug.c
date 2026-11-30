@@ -28,6 +28,52 @@ static void copy_label(char *to, size_t capacity, const char *from, size_t size)
 }
 
 
+/* EN: Copy one stopped frame's raw local values. No conversion runs guest code.
+ * RU: Скопировать исходные локальные значения кадра без вызовов программы. */
+static void capture_locals(PlaybackDebug *debug, FVM_Context *context, size_t frame)
+{
+    static const char *const names[] = {"undefined", "null", "boolean", "number", "string", "object"};
+    size_t i;
+    for (i = 0; i < PLAYBACK_DEBUG_LOCALS_MAX; ++i)
+    {
+        const char *name;
+        size_t length, available;
+        char label[48], text[56];
+        FVM_Value value;
+        int extent;
+        if (fvm_crash_local(context, frame, i, &name, &length, &value) != FVM_OK)
+        {
+            break;
+        }
+        copy_label(label, sizeof(label), name, length);
+        if (value.type == FVM_VALUE_NUMBER)
+        {
+            snprintf(text, sizeof(text), "%.17g", value.number);
+        }
+        else if (value.type == FVM_VALUE_STRING)
+        {
+            copy_label(text, sizeof(text), value.string, fvm_value_string_size(&value));
+        }
+        else if (value.type == FVM_VALUE_BOOLEAN)
+        {
+            strcpy(text, value.boolean ? "true" : "false");
+        }
+        else
+        {
+            text[0] = 0;
+        }
+        available = sizeof(debug->snapshot) - debug->length;
+        extent = snprintf(debug->snapshot + debug->length, available, "debug.local.%lu.%lu=%s %s %s\n",
+            (unsigned long)frame, (unsigned long)i, label, names[value.type], text);
+        if (extent < 0 || (size_t)extent >= available)
+        {
+            break;
+        }
+        debug->length += (size_t)extent;
+    }
+}
+
+
 /* EN: Format the live AVM1 location and bounded innermost frames into the owner's buffer.
  * RU: Записать текущую позицию AVM1 и ограниченный внутренний стек в буфер владельца. */
 static int capture(PlaybackDebug *debug, FVM_Context *context, const FVM_DebugBreakpoint *point)
@@ -66,6 +112,10 @@ static int capture(PlaybackDebug *debug, FVM_Context *context, const FVM_DebugBr
             return 0;
         }
         debug->length += (size_t)count;
+    }
+    for (i = 0; i < frames && i < PLAYBACK_DEBUG_FRAMES_MAX; ++i)
+    {
+        capture_locals(debug, context, i);
     }
     return 1;
 }
@@ -124,8 +174,8 @@ static size_t decimal(const char *bytes, size_t size, unsigned long *out)
  * RU: Обработать команду отладчика. Номер для продолжения должен совпасть с активным. */
 static int debug_command(void *data, const char *bytes, size_t size)
 {
-    static const char *const words[] = {"break ", "clear ", "continue ", "step "};
-    enum { SET, CLEAR, CONTINUE, STEP };
+    static const char *const words[] = {"break ", "clear ", "continue ", "step ", "next "};
+    enum { SET, CLEAR, CONTINUE, STEP, NEXT };
     FVM_StyxRpcPlayback *playback = data;
     PlaybackDebug *debug = &playback->debug;
     size_t verb, prefix, digits;
@@ -134,6 +184,11 @@ static int debug_command(void *data, const char *bytes, size_t size)
     if (!debug->attached)
     {
         return 0;
+    }
+    if (size == sizeof("interrupt") - 1 && !memcmp(bytes, "interrupt", size))
+    {
+        return !debug->stopped && playback->state == PLAYBACK_RUNNING &&
+            fvm_debug_step_action(playback->context) == FVM_OK;
     }
     for (verb = 0; verb < sizeof(words) / sizeof(*words); ++verb)
     {
@@ -154,10 +209,11 @@ static int debug_command(void *data, const char *bytes, size_t size)
     {
         return 0;
     }
-    if (verb == CONTINUE || verb == STEP)
+    if (verb >= CONTINUE)
     {
         if (!debug->stopped || debug->resume || value != debug->stop || digits != size ||
-            (verb == STEP && fvm_debug_step_action(playback->context) != FVM_OK))
+            (verb == STEP && fvm_debug_step_action(playback->context) != FVM_OK) ||
+            (verb == NEXT && fvm_debug_next_action(playback->context) != FVM_OK))
         {
             return 0;
         }

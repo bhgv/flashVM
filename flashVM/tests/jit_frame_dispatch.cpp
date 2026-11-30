@@ -42,9 +42,11 @@ static FVM_Value frame_dispatch_run(FVM_Context *c,
     unsigned long entries = c->execution_mode.stats.native_entries,
                   interpreted = c->execution_mode.stats.interpreter_entries;
     FVM_GCRootFrame *roots = c->gc_frames;
-    if (!(fvm_function_invoke(c, fn, receiver, 0, 0, &out) == expected))
+    FVM_Result status = fvm_function_invoke(c, fn, receiver, 0, 0, &out);
+    if (status != expected)
     {
-        fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
+        fprintf(stderr, "AVM1 frame call on SWF %u in mode %d returned %d, expected %d\n",
+            c->swf_info.version, class_mode, status, expected);
         exit(EXIT_FAILURE);
     }
     if (!(c->execution_mode.stats.native_entries ==
@@ -313,7 +315,7 @@ int main()
                 fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                 exit(EXIT_FAILURE);
             }
-            frame_dispatch_run(c, number, root, 1, FVM_OK, false);
+            frame_dispatch_run(c, number, root);
             if (!(frame_breaks == 1))
             {
                 fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
@@ -417,7 +419,8 @@ int main()
         }
     }
     fvm_runtime_destroy(rt);
-    for (unsigned limit = 7; limit <= 8; ++limit)
+    /* EN/RU: One unit admits the selected block before dispatch. / Выбор блока учитывает единицу работы. */
+    for (unsigned limit = 8; limit <= 9; ++limit)
     {
         cfg.instruction_limit = limit;
         if (!(fvm_runtime_create(&cfg, &rt) == FVM_OK))
@@ -456,7 +459,7 @@ int main()
                 p.number(77);
                 p.number(2);
                 dispatch_call(p);
-                frame_dispatch_run(c, p, root, 1, limit == 8 ? FVM_OK : FVM_ERROR);
+                frame_dispatch_run(c, p, root, 1, limit == 9 ? FVM_OK : FVM_ERROR);
                 frame_seen(c, root, 42);
                 fvm_context_destroy(c);
             }

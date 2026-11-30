@@ -151,7 +151,14 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     context->async_setup.install = 0;
     context->async_setup.state = 0;
+    context->async_setup.capture = 0;
     context->async_tasks = 0;
+    context->async_capture = 0;
+    context->async_capture_scope = 0;
+    context->async_observers = 0;
+    context->async_exchanging = false;
+    context->async_event_pending = false;
+    context->async_task_id = 0;
     context->worker = 0;
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     context->array_builtin_prototype = 0;
@@ -283,7 +290,7 @@ void fvm_context_destroy(FVM_Context *context)
     /* [GC:] Учитываем флаг активной сборки и предотвращаем повторный вход. */
     if (!context || context->destroying || context->gc_collecting || context->gc_native_depth ||
         context->clip_input_dispatching || context->keyboard_dispatching || context->mouse_dispatching ||
-        context->pumping_input || context->timers_dispatching)
+        context->pumping_input || context->timers_dispatching || context->async_exchanging)
     { /* [GC:] Возвращаем результат операции сборщика или защиты корней. */
         return;
     }
@@ -298,6 +305,7 @@ void fvm_context_destroy(FVM_Context *context)
     context->drag_clip = 0;
     /* [GC:] Drop listener roots before finalization destroys their graph. */
     fvm_timers_cleanup(context);          /* [GC:] Drop pending callback roots before finalization. */
+    fvm_async_observers_cleanup(context);
     context->keyboard_listeners.clear();
     context->mouse_listeners.clear();     /* [GC:] Release pointer observers before finalization. */
     context->selection_listeners.clear(); /* [GC:] Drop focus observers before finalization. */

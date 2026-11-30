@@ -177,9 +177,9 @@ static size_t function_body(const unsigned char *p, size_t length)
 }
 
 
-/* EN: Check instruction boundaries in one action block and one permitted function level.
- * RU: Проверить границы инструкций в блоке и на одном допустимом уровне функции. */
-static int actions(const unsigned char *p, size_t n, int file_scope)
+/* EN: Check instruction boundaries and branches independently in each lexical function.
+ * RU: Проверить границы команд и переходы отдельно в каждой лексической функции. */
+static int actions(const unsigned char *p, size_t n, unsigned function_depth)
 {
     unsigned char *starts;
     size_t i = 0, length, end;
@@ -227,8 +227,8 @@ static int actions(const unsigned char *p, size_t n, int file_scope)
             }
             else if (op == 0x9b)
             {
-                size_t body = file_scope ? function_body(p + i, length) : 0;
-                if (!body || !actions(p + i + body, length - body, 0))
+                size_t body = function_depth < SWL_AVM1_FUNCTION_DEPTH ? function_body(p + i, length) : 0;
+                if (!body || !actions(p + i + body, length - body, function_depth + 1))
                 {
                     goto done;
                 }
@@ -244,7 +244,7 @@ static int actions(const unsigned char *p, size_t n, int file_scope)
             switch (op)
             {
             case SWL_AVM1_RETURN:
-                if (file_scope)
+                if (!function_depth)
                 {
                     goto done;
                 }
@@ -407,7 +407,7 @@ int swl_add_object(SwlContext *c, const void *data, size_t n, char *e, size_t ca
     {
         return swl_fail(e, cap, "link input limit exceeded");
     }
-    if (!actions(p + 24 + name, code, 1))
+    if (!actions(p + 24 + name, code, 0))
     {
         return swl_fail(e, cap, "invalid AVM1 records or branch targets");
     }

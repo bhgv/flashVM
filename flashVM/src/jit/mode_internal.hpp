@@ -4,7 +4,7 @@
 #include "../core/runtime.hpp"
 
 
-/* Query whether an entire named body must enter the interpreter for breakpoint support. */
+/* EN: Query the presence of registered offsets. / RU: Проверить наличие зарегистрированных смещений. */
 bool fvm_debug_has_breakpoints(FVM_Context *, const fvm_detail::string &);
 
 

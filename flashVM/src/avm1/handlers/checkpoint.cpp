@@ -4,6 +4,8 @@
 #include "flashvm/gc.h"
 #include "flashvm/worker.h"
 #include "../../jit/mode_internal.hpp"
+#include "../../standard/async_capture.hpp"
+#include "flashvm/timers.h"
 #include <limits>
 #include <new>
 
@@ -29,18 +31,36 @@ fvm_exec_checkpoint(FVM_Context *c, unsigned long units, unsigned long location,
         {
             return FVM_ERROR;
         }
-        if (!(flags & FVM_EXEC_POLL))
+        if (flags & FVM_EXEC_POLL)
         {
-            return FVM_OK;
+            int stopped = 0;
+            if (c->worker && fvm_worker_stop_requested(c->worker, &stopped) == FVM_OK && stopped)
+            {
+                return FVM_ERROR;
+            }
+            if (c->async_capture && !c->timers_dispatching)
+            {
+                FVM_Result status = fvm_async_capture_poll(c);
+                if (status == FVM_OK && c->async_event_pending)
+                {
+                    unsigned delivered;
+                    status = fvm_timers_poll(c, &delivered);
+                }
+                if (status != FVM_OK)
+                {
+                    return status;
+                }
+            }
+            if (!c->gc_collecting)
+            {
+                FVM_Result collected = fvm_gc_step(c, 0);
+                if (collected != FVM_OK)
+                {
+                    return collected;
+                }
+            }
         }
-        int stopped = 0;
-        if (c->worker && fvm_worker_stop_requested(c->worker, &stopped) == FVM_OK && stopped)
-        {
-            return FVM_ERROR;
-        }
-        /* [GC:] Finalizers keep the enclosing collection; native barriers retain GC's existing
-         * gate. */
-        return c->gc_collecting ? FVM_OK : fvm_gc_step(c, 0);
+        return fvm_debug_breakpoint_poll(c);
     }
     catch (const std::bad_alloc &)
     {

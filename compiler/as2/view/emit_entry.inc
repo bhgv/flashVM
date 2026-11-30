@@ -8,6 +8,8 @@ static char method[256];                          /* Root callback name for this
 static char parameters[VIEW_PARAMETERS][256];     /* Bounded formal names in call order. */
 static int detached_method;                      /* Install a deferred OS-thread dispatch wrapper. */
 static unsigned parameter_count;                  /* Initialized prefix of parameters. */
+static size_t function_head;                      /* Insert source metadata before this offset. */
+static void initializer_suffix(char suffix[256]);
 
 
 /* EN: Test a binding against the copied formals of the current method.
@@ -37,7 +39,11 @@ static void header(const char *suffix)
  * RU: Открыть входной блок FIR для инициализатора. */
 void emit_initializer(void)
 {
-    header("");
+    char suffix[256] = {0};
+    initializer_suffix(suffix);
+    header(suffix);
+    function_head = used;
+    method[0] = 0;
     append("func @main() -> void {\n^entry:\n");
 }
 
@@ -92,6 +98,7 @@ void emit_frame_body(void)
         }
         append("\n");
     }
+    function_head = used;
     append("func @main() -> void {\n^entry:\n");
 }
 
@@ -109,61 +116,4 @@ void emit_value_return(void)
 void emit_void_return(void)
 {
     append("    return\n");
-}
-
-
-/* EN: Recognize the prefix only before the complete function token, allowing line comments.
- * RU: Распознать префикс только перед полным токеном function с учётом комментариев. */
-int emit_asinc_ahead(void)
-{
-    const char prefix[] = "asinc";
-    const char keyword[] = "function";
-    if (S_NextLen != sizeof(prefix) - 1)
-    {
-        return 0;
-    }
-    for (unsigned i = 0; i < sizeof(prefix) - 1; ++i)
-    {
-        if (S_CurrentCh(S_NextPos + i) != prefix[i])
-        {
-            return 0;
-        }
-    }
-    long cursor = S_NextPos + S_NextLen;
-    int ch;
-    while ((ch = S_CurrentCh(cursor)) == ' ' || ch == '\t' || ch == '\r' || ch == '\n' ||
-           (ch == '/' && S_CurrentCh(cursor + 1) == '/'))
-    {
-        if (ch == '/')
-        {
-            do
-            {
-                ch = S_CurrentCh(++cursor);
-            } while (ch != EOF_CHAR && ch != '\r' && ch != '\n');
-            if (ch == EOF_CHAR)
-            {
-                return 0;
-            }
-        }
-        ++cursor;
-    }
-    for (unsigned i = 0; i < sizeof(keyword) - 1; ++i)
-    {
-        if (S_CurrentCh(cursor + i) != keyword[i])
-        {
-            return 0;
-        }
-    }
-    ch = S_CurrentCh(cursor + sizeof(keyword) - 1);
-    return !(ch >= 'a' && ch <= 'z') && !(ch >= 'A' && ch <= 'Z') &&
-           !(ch >= '0' && ch <= '9') && ch != '_';
-}
-
-
-/* EN: Reuse root method naming and mark the accepted detached function profile.
- * RU: Применить правила имён методов корня и выбрать отделённое исполнение. */
-void emit_asinc_handler(void)
-{
-    emit_frame_handler();
-    detached_method = 1;
 }

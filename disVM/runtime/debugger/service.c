@@ -7,6 +7,7 @@
 #include "fns.h"
 #include "interp.h"
 #include "internal.h"
+#include "frames.h"
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
@@ -124,10 +125,23 @@ void dvm_debug_instruction(const REG *registers, const Inst *instruction, const 
     current->boundary = 1;
     current->fault = 0;
     current->error[0] = 0;
-    if (current->step_after)
+    if (current->step_after &&
+        (!current->step_over || !dvm_debug_nested(registers->FP, current->step_over)))
     {
         current->step_after = 0;
+        current->step_over = NULL;
         current->requested = 1;
+    }
+    for (unsigned i = 0; i < current->point_count; ++i)
+    {
+        const DebugPoint *point = current->points + i;
+        if (point->pc == location->next_pc && !strcmp(point->path, location->path))
+        {
+            current->step_after = 0;
+            current->step_over = NULL;
+            current->requested = 1;
+            break;
+        }
     }
     fvm_port_sync_unlock(current->wake);
 }

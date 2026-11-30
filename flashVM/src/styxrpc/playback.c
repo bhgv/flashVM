@@ -11,6 +11,7 @@
 #include "flashvm/gc.h"
 #include "flashvm/movieclip.h"
 #include "flashvm/async.h"
+#include "flashvm/timers.h"
 #include "../standard/async_worker.h"
 #include "worker_vfs.h"
 #include "flashvm/standard.h"
@@ -132,6 +133,7 @@ static FVM_Result prepare(FVM_StyxRpcPlayback *playback, const void *bytes, size
                 FVM_AsyncWorkerSetup setup;
                 setup.install = fvm_styxrpc_worker_vfs;
                 setup.state = playback;
+                setup.capture = 0;
                 fvm_async_worker_setup(context, &setup);
             }
         }
@@ -233,7 +235,13 @@ FVM_Result fvm_styxrpc_playback_tick(FVM_StyxRpcPlayback *playback, unsigned int
     playback->debug.ticking = 1;
     if (!playback->movies || ticks > FVM_MOVIECLIP_MAX_TICKS_PER_CALL)
     {
-        playback->last = fvm_movieclip_advance(playback->context, playback->root, ticks);
+        unsigned int delivered;
+        playback->last = ticks > FVM_MOVIECLIP_MAX_TICKS_PER_CALL ? FVM_INVALID_ARGUMENT :
+            fvm_timers_poll(playback->context, &delivered);
+        if (playback->last == FVM_OK)
+        {
+            playback->last = fvm_movieclip_advance(playback->context, playback->root, ticks);
+        }
         if (playback->last == FVM_OK)
         {
             playback->ticks += ticks;
@@ -244,7 +252,12 @@ FVM_Result fvm_styxrpc_playback_tick(FVM_StyxRpcPlayback *playback, unsigned int
         unsigned int index;
         for (index = 0; index < ticks; ++index)
         {
-            playback->last = fvm_movieclip_advance(playback->context, playback->root, PLAYBACK_FIRST_TICK);
+            unsigned int delivered;
+            playback->last = fvm_timers_poll(playback->context, &delivered);
+            if (playback->last == FVM_OK)
+            {
+                playback->last = fvm_movieclip_advance(playback->context, playback->root, PLAYBACK_FIRST_TICK);
+            }
             fvm_styxrpc_movies_finish(playback->movies, playback->last == FVM_OK);
             if (playback->last != FVM_OK)
             {
@@ -281,11 +294,6 @@ static int command(void *data, StyxRpcControlCommand what)
         playback->state = PLAYBACK_PAUSED;
         return 1;
     case STYXRPC_CONTROL_DEBUG:
-        playback->last = fvm_execution_set_mode(playback->context, FVM_EXECUTION_INTERPRETER, 0);
-        if (playback->last != FVM_OK)
-        {
-            return 0;
-        }
         playback->state = PLAYBACK_PAUSED;
         if (playback->spec.debug)
         {

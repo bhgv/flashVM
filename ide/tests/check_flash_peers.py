@@ -34,7 +34,7 @@ def compile_role(args, directory, role):
     objects = [compile_unit(args, directory, f"peer-{role}")]
     if role in ("caller", "dis-caller", "ref", "exec-caller", "named-caller", "diagnostics-caller",
                 "module-refs-caller", "messages-caller",
-                "asinc", "asinc-chan-caller", "asinc-load-caller", "asinc-scope-caller"):
+                "asinc", "asinc-captures", "asinc-chan-caller", "asinc-load-caller", "asinc-scope-caller"):
         report = directory / "peer-report.swo"
         source = ROOT / "flashVM/tests/styxrpc/peer-report.fir"
         subprocess.run((args.fir / "fir1", "object", source, report), check=True, timeout=20)
@@ -263,10 +263,12 @@ def main():
             return
         if args.asinc_only:
             movie = compile_role(args, directory, "asinc")
+            captures = compile_role(args, directory, "asinc-captures")
             provider = compile_exec_provider(args, directory)
             for mode in ("--no-jit", "--jit"):
                 for reverse in (False, True):
                     exchange(args, directory, movie, provider, mode, reverse, "compiled detached asinc task")
+                exchange(args, directory, captures, provider, mode, False, "asinc lexical capture publications")
             caller = compile_role(args, directory, "asinc-chan-caller")
             provider = compile_role(args, directory, "asinc-chan-provider")
             for mode in ("--no-jit", "--jit"):

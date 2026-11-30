@@ -4,11 +4,13 @@
  */
 #include <stdlib.h>
 #include "../standard/async_worker.h"
+#include "../standard/async_capture.hpp"
 #include "flashvm/execution.h"
 #include "flashvm/gc.h"
 #include "flashvm/table.h"
 #include "flashvm/serialization.h"
 #include "flashvm/standard.h"
+#include "flashvm/async.h"
 #include "../core/capability_internal.hpp"
 
 #define FVM_WORKER_NIBBLE_BITS 4 /* Bits represented by one transport letter. */
@@ -18,7 +20,27 @@
 
 /* [GC:] EN: Restore ordered positional inputs from the rooted graph array.
  * RU: Восстановить позиционные аргументы из удерживаемого массива графа. */
-static FVM_Result invoke_arguments(FVM_Context *context, FVM_Object *packet, FVM_Value *output)
+static FVM_Result invoke_entry(FVM_Context *context, FVM_Object *function, unsigned count,
+                               const FVM_Value *args, FVM_Value *output, FVM_AsyncCapture *capture)
+{
+    FVM_Result status = fvm_async_capture_enter(context, function, capture);
+    if (status == FVM_OK)
+    {
+        status = fvm_function_invoke(context, function, 0, count, args, output);
+        if (status == FVM_OK && capture)
+        {
+            status = fvm_async_capture_poll(context);
+        }
+        fvm_async_capture_leave(context);
+    }
+    return status;
+}
+
+
+/* [GC:] EN: Restore ordered positional inputs from the rooted graph array.
+ * RU: Восстановить позиционные аргументы из удерживаемого массива графа. */
+static FVM_Result invoke_arguments(FVM_Context *context, FVM_Object *packet, FVM_Value *output,
+                                   FVM_AsyncCapture *capture)
 {
     FVM_Value length;
     FVM_Result status = fvm_object_get(context, packet, "length", &length);
@@ -50,7 +72,7 @@ static FVM_Result invoke_arguments(FVM_Context *context, FVM_Object *packet, FVM
     {
         return FVM_UNSUPPORTED;
     }
-    return fvm_function_invoke(context, values[0].object, 0, count - 1, values + 1, output);
+    return invoke_entry(context, values[0].object, count - 1, values + 1, output, capture);
 }
 
 
@@ -69,6 +91,10 @@ static FVM_Result invoke_snapshot(FVM_Context *context, const FVM_Value *input,
     size_t i;
     const FVM_AsyncWorkerSetup *setup = static_cast<const FVM_AsyncWorkerSetup *>(state);
     result = fvm_standard_install(context);
+    if (result == FVM_OK && setup)
+    {
+        result = fvm_async_install(context);
+    }
     if (result == FVM_OK && setup && setup->install)
     {
         result = setup->install(context, setup->state);
@@ -101,12 +127,12 @@ static FVM_Result invoke_snapshot(FVM_Context *context, const FVM_Value *input,
     }
     if (function.object->resource_kind == FVM_RESOURCE_SCRIPT_FUNCTION)
     {
-        return fvm_function_invoke(context, function.object, 0, 0, 0, output);
+        return invoke_entry(context, function.object, 0, 0, output, setup ? setup->capture : 0);
     }
     result = fvm_gc_pin(context, function.object);
     if (result == FVM_OK)
     {
-        result = invoke_arguments(context, function.object, output);
+        result = invoke_arguments(context, function.object, output, setup ? setup->capture : 0);
         fvm_gc_unpin(context, function.object);
     }
     return result;

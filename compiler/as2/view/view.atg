@@ -35,8 +35,7 @@ PRODUCTIONS
      * RU: Полный инициализатор или обработчик шкалы времени. */
     View =
         { IF(emit_adt_ahead()) LimboAdt }
-        ( IF(emit_asinc_ahead()) AsincHandler
-          | FrameHandler
+        ( FrameHandler
           | (. emit_initializer(); .) Statements (. emit_void_return(); .)
         )
         EOF
@@ -49,11 +48,37 @@ PRODUCTIONS
         Formals MethodBody
     .
 
-    /* EN: Compile a detached method. Invocation snapshots its arguments and returns a task.
-     * RU: Собрать отделённый метод. Вызов копирует его аргументы и возвращает задачу. */
-    AsincHandler =
-        ident "function" ident                                         (. emit_asinc_handler(); .)
-        Formals MethodBody
+    /* EN: Bind a detached function in the current lexical activation.
+     * RU: Связать отделённую функцию в текущем лексическом окружении. */
+    AsincHandler =                                                      (. char key[256] = {0}; .)
+        ident "function" ident                                         (. emit_method_name(key); emit_inline_begin(AS2_INLINE_ASINC); .)
+        Formals MethodBody                                              (. emit_inline_end(); emit_inline_assign(key); .)
+    .
+
+    /* EN: Start a block at the expression site and retain its task even when discarded.
+     * RU: Запустить блок при вычислении выражения и удерживать даже отброшенную задачу. */
+    AsincBlock =
+        ident                                                           (. emit_inline_begin(AS2_INLINE_BLOCK); .)
+        MethodBody                                                      (. emit_inline_end(); .)
+    .
+
+    /* EN: Define a deferred worker or an ordinary lexical callback.
+     * RU: Определить отложенный поток или обычный лексический колбэк. */
+    AsincFunction =
+        ident "function"                                               (. emit_inline_begin(AS2_INLINE_ASINC); .)
+        Formals MethodBody                                              (. emit_inline_end(); .)
+    .
+
+    InlineFunction =
+        "function"                                                     (. emit_inline_begin(AS2_INLINE_FUNCTION); .)
+        Formals MethodBody                                              (. emit_inline_end(); .)
+    .
+
+    /* EN: Pass the lexical binding identity to the observer instead of reading its value.
+     * RU: Передать подписке идентификатор привязки без чтения её значения. */
+    Observe =
+        ident                                                           (. emit_observer_begin(); .)
+        "." ident "(" Expression ")"                                   (. emit_method_call("observe", 2); .)
     .
 
     /* EN: Copy the ordered formal names shared by both method profiles.
@@ -86,7 +111,10 @@ PRODUCTIONS
     /* EN: Dispatch by the first token to an assignment or a braced conditional.
      * RU: Выбрать присваивание или ветвление с блоками по первому токену. */
     Statement =
-        Assignment
+        IF(emit_asinc_ahead() == 2) AsincHandler
+        | IF(emit_asinc_ahead() == 1) AsincBlock [ ";" ]                  (. emit_discard(); .)
+        | IF(emit_observer_ahead()) Observe ";"                          (. emit_discard(); .)
+        | Assignment
         | Conditional
         | WhileLoop
     .
@@ -173,7 +201,11 @@ PRODUCTIONS
     /* EN: Read a binding, select one of its members, or push a literal.
      * RU: Прочитать переменную, выбрать её член или поместить литерал. */
     Value =
-        IF(emit_ref_ahead()) Reference
+        IF(emit_asinc_ahead() == 1) AsincBlock { Member }
+        | IF(emit_asinc_ahead() == 3) AsincFunction { Member }
+        | InlineFunction { Member }
+        | IF(emit_observer_ahead()) Observe
+        | IF(emit_ref_ahead()) Reference
         | IF(emit_type_ahead()) ShapeLiteral
         | IF(emit_table_ahead()) TableLiteral { Member }
         | IdentifierValue
@@ -224,12 +256,13 @@ PRODUCTIONS
 
     /* EN: Distinguish an ADT constructor from reading a binding. Chain its members normally.
      * RU: Отличить конструктор ADT от чтения переменной. Обходить члены обычной цепочкой. */
-    IdentifierValue =                                                   (. char key[256] = {0}; char member[256] = {0}; char operation[256] = {0}; unsigned count = 0; .)
+    IdentifierValue =                                                   (. char key[256] = {0}; char member[256] = {0}; char operation[256] = {0}; unsigned count = 0; int callable; .)
         ident                                                           (. emit_method_name(key); .)
         (
-            "(" [ Expression                                            (. count = 1; .)
+            "("                                                        (. callable = emit_call_begin(key); .)
+                [ Expression                                            (. count = 1; .)
                   { "," Expression                                      (. ++count; .) }
-                ] ")"                                                   (. emit_adt_construct(key, count); .)
+                ] ")"                                                   (. emit_call_end(key, count, callable); .)
             | IF(emit_adt_conversion_ahead(key))
               "." ident                                                 (. emit_method_name(member); .)
               [ "." ident                                               (. emit_method_name(operation); .) ]

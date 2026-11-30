@@ -19,6 +19,7 @@ typedef struct FVM_AsyncWorkerSetup
 {
     FVM_Result (*install)(FVM_Context *, void *); /* Runs before deserialization in the worker. */
     void *state;                                 /* Borrowed native state, independent of the owner heap. */
+    struct FVM_AsyncCapture *capture; /* Private publication state, borrowed until join. */
 } FVM_AsyncWorkerSetup;
 
 

@@ -3,8 +3,10 @@
  * RU: Хранить объекты задач отделённых потоков AVM1 в контексте запуска.
  */
 #include "async_tasks.hpp"
+#include "async_capture.hpp"
 #include "../core/runtime.hpp"
 #include "../avm1/action_codes.h"
+#include "../avm1/handlers/support.hpp"
 #include "flashvm/function.h"
 #include "flashvm/gc.h"
 #include "flashvm/userdata.h"
@@ -19,6 +21,9 @@ struct FVM_AsyncTask
     FVM_AsyncWorkerSetup setup; /* Immutable native setup, borrowed by the worker until join. */
     FVM_Worker *worker;   /* Owned join handle after launch. */
     FVM_AsyncTask *next;  /* Next record in the launching context. */
+    FVM_Object *retained; /* Reached block retained through completion. */
+    FVM_Result exchange_status; /* First publication failure, reported by poll. */
+    unsigned long id;   /* Owner-local publication writer identity. */
     bool released;      /* Wrapper was collected and no method can use this record. */
 };
 
@@ -51,10 +56,16 @@ unsigned fvm_async_tasks_reap(FVM_Context *context, bool teardown)
         FVM_AsyncTask *task = *link;
         FVM_WorkerState state;
         fvm_worker_state(task->worker, &state);
+        if (task->retained && (teardown || (state == FVM_WORKER_FINISHED && !task->setup.capture)))
+        {
+            fvm_gc_unpin(context, task->retained);
+            task->retained = 0;
+        }
         if (task->released && (teardown || state == FVM_WORKER_FINISHED))
         {
             fvm_worker_join(task->worker, 0);
             fvm_worker_destroy(task->worker);
+            fvm_async_capture_destroy(context, task->setup.capture);
             *link = task->next;
             delete task;
         }
@@ -65,6 +76,41 @@ unsigned fvm_async_tasks_reap(FVM_Context *context, bool teardown)
         }
     }
     return retained;
+}
+
+
+/* [GC:] EN: Publish from the launching context and keep a failure local to its task.
+ * RU: Публиковать из контекста запуска и оставлять ошибку в её задаче. */
+void fvm_async_tasks_exchange(FVM_Context *context, bool receive)
+{
+    if (context->async_exchanging || !context->async_tasks)
+    {
+        return;
+    }
+    context->async_exchanging = true;
+    for (FVM_AsyncTask *task = context->async_tasks; task; task = task->next)
+    {
+        if (!task->released && task->setup.capture)
+        {
+            FVM_WorkerState state;
+            fvm_worker_state(task->worker, &state);
+            if (task->exchange_status == FVM_OK)
+            {
+                task->exchange_status = fvm_async_capture_owner(context, task->setup.capture, receive, task->id);
+                if (task->exchange_status != FVM_OK)
+                {
+                    fvm_worker_stop(task->worker);
+                }
+            }
+            if (receive && state == FVM_WORKER_FINISHED)
+            {
+                /* The worker publishes FINISHED only after leaving its context. */
+                fvm_async_capture_destroy(context, task->setup.capture);
+                task->setup.capture = 0;
+            }
+        }
+    }
+    context->async_exchanging = false;
 }
 
 
@@ -83,7 +129,8 @@ static FVM_Result poll_task(FVM_Context *context, FVM_Object *, unsigned count,
     const bool done = state == FVM_WORKER_FINISHED;
     FVM_Value result;
     fvm_value_undefined(&result);
-    FVM_Result completed = done ? fvm_worker_result(task->worker, &result) : FVM_NOT_FOUND;
+    FVM_Result completed = task->exchange_status != FVM_OK ? task->exchange_status :
+        done ? fvm_worker_result(task->worker, &result) : FVM_NOT_FOUND;
     if (completed != FVM_OK)
     {
         fvm_value_undefined(&result);
@@ -141,13 +188,14 @@ static FVM_Result cancel_task(FVM_Context *, FVM_Object *, unsigned count,
 extern "C" void fvm_async_worker_setup(FVM_Context *owner, const FVM_AsyncWorkerSetup *setup)
 {
     owner->async_setup = *setup;
+    owner->async_setup.capture = 0;
 }
 
 
 /* [GC:] EN: Start a detached entry with borrowed arguments and return the owner task handle.
  * RU: Запустить отделённую функцию с переданными аргументами и вернуть задачу владельца. */
 static FVM_Result start_task(FVM_Context *context, FVM_Object *function, unsigned count,
-                             const FVM_Value *args, FVM_Value *out)
+                             const FVM_Value *args, FVM_Value *out, FVM_Object *binding, bool retain)
 {
     if (!context || !out || !function || count > FVM_WORKER_FUNCTION_INPUTS ||
         context->destroying || context->gc_collecting || context->gc_releasing)
@@ -158,6 +206,7 @@ static FVM_Result start_task(FVM_Context *context, FVM_Object *function, unsigne
     {
         return FVM_UNSUPPORTED;
     }
+    FVM_ExecutionRoots roots(context, 1);
     FVM_Object *wrapper = 0;
     FVM_Result status = fvm_object_create(context, &wrapper);
     if (status != FVM_OK)
@@ -193,17 +242,44 @@ static FVM_Result start_task(FVM_Context *context, FVM_Object *function, unsigne
         FVM_Config config = context->runtime->config;
         config.userdata = 0;
         task->setup = context->async_setup;
-        status = fvm_worker_run_prepared(context, &config, function, count, args, &task->setup, &task->worker);
+        FVM_Object *descriptor = binding ? function->resource_result.object : 0;
+        if (descriptor)
+        {
+            status = fvm_async_capture_from_binding(context, binding, &task->setup.capture, &roots.values[0]);
+            if (status == FVM_OK && task->setup.capture)
+            {
+                status = fvm_object_set(context, descriptor, "closure", &roots.values[0]);
+            }
+        }
+        if (status == FVM_OK)
+        {
+            status = fvm_worker_run_prepared(context, &config, function, count, args, &task->setup, &task->worker);
+        }
+        if (descriptor && task->setup.capture)
+        {
+            descriptor->properties.erase("closure");
+        }
+        if (status != FVM_OK)
+        {
+            fvm_async_capture_destroy(context, task->setup.capture);
+            task->setup.capture = 0;
+        }
     }
     if (status == FVM_OK)
     {
         task->next = context->async_tasks;
+        task->id = ++context->async_task_id;
+        task->exchange_status = FVM_OK;
+        task->retained = retain ? wrapper : 0;
         context->async_tasks = task;
         fvm_value_undefined(out);
         out->type = FVM_VALUE_OBJECT;
         out->object = wrapper;
     }
-    fvm_gc_unpin(context, wrapper);
+    if (status != FVM_OK || !retain)
+    {
+        fvm_gc_unpin(context, wrapper);
+    }
     return status;
 }
 
@@ -217,7 +293,7 @@ FVM_Result fvm_builtin_async_run(FVM_Context *context, FVM_Object *, unsigned co
     {
         return FVM_INVALID_ARGUMENT;
     }
-    return start_task(context, args[0].object, count - 1, args + 1, out);
+    return start_task(context, args[0].object, count - 1, args + 1, out, 0, false);
 }
 
 
@@ -226,9 +302,16 @@ FVM_Result fvm_builtin_async_run(FVM_Context *context, FVM_Object *, unsigned co
 static FVM_Result call_detached(FVM_Context *context, FVM_Object *, unsigned count,
                                  const FVM_Value *args, FVM_Value *out, void *userdata)
 {
-    FVM_Object *function = static_cast<FVM_Object *>(userdata);
+    FVM_Object *binding = static_cast<FVM_Object *>(userdata);
+    FVM_Value entry;
+    FVM_Result status = fvm_object_get(context, binding, "entry", &entry);
+    if (status != FVM_OK || entry.type != FVM_VALUE_OBJECT)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_Object *function = entry.object;
     FVM_Value parameters, length;
-    FVM_Result status = fvm_object_get(context, function->resource_result.object, "parameters", &parameters);
+    status = fvm_object_get(context, function->resource_result.object, "parameters", &parameters);
     if (status == FVM_OK && parameters.type == FVM_VALUE_OBJECT)
     {
         status = fvm_object_get(context, parameters.object, "length", &length);
@@ -238,7 +321,7 @@ static FVM_Result call_detached(FVM_Context *context, FVM_Object *, unsigned cou
     {
         return status == FVM_OK ? FVM_INVALID_ARGUMENT : status;
     }
-    return start_task(context, function, count, args, out);
+    return start_task(context, function, count, args, out, binding, false);
 }
 
 
@@ -246,10 +329,11 @@ static FVM_Result call_detached(FVM_Context *context, FVM_Object *, unsigned cou
  * DefineFunction to a template without a caller timeline or lexical scope.
  * RU: Скопировать код, параметры и константы функции компилятора в шаблон
  * без шкалы времени и лексического окружения вызывающего фильма. */
-FVM_Result fvm_builtin_async_wrap(FVM_Context *context, FVM_Object *, unsigned count,
-                                 const FVM_Value *args, FVM_Value *out, void *)
+static FVM_Result prepare_entry(FVM_Context *context, unsigned count, const FVM_Value *args,
+                                FVM_Value *out, bool block)
 {
-    if (count != 1 || args[0].type != FVM_VALUE_OBJECT || !args[0].object)
+    if (!args || (count != 1 && count != 2) || args[0].type != FVM_VALUE_OBJECT || !args[0].object ||
+        (count == 2 && args[1].type != FVM_VALUE_STRING))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -283,11 +367,9 @@ FVM_Result fvm_builtin_async_wrap(FVM_Context *context, FVM_Object *, unsigned c
     {
         return status;
     }
-    status = fvm_gc_pin(context, detached);
-    if (status != FVM_OK)
-    {
-        return status;
-    }
+    FVM_ExecutionRoots roots(context, 2);
+    roots.values[0].type = FVM_VALUE_OBJECT;
+    roots.values[0].object = detached;
     FVM_Object *target = detached->resource_result.object;
     static const char *const fields[] = {"code", "constants", "parameters"};
     for (unsigned i = 0; status == FVM_OK && i < sizeof(fields) / sizeof(*fields); ++i)
@@ -308,15 +390,39 @@ FVM_Result fvm_builtin_async_wrap(FVM_Context *context, FVM_Object *, unsigned c
     }
     if (status == FVM_OK)
     {
-        FVM_Object *wrapper = 0;
-        status = fvm_function_create_native(context, call_detached, detached, detached, &wrapper);
-        if (status == FVM_OK)
-        {
-            fvm_value_undefined(out);
-            out->type = FVM_VALUE_OBJECT;
-            out->object = wrapper;
-        }
+        status = fvm_async_capture_binding(context, function, detached, count == 2 ? args + 1 : 0,
+            &roots.values[1]);
     }
-    fvm_gc_unpin(context, detached);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    FVM_Object *binding = roots.values[1].object;
+    if (block)
+    {
+        return start_task(context, detached, 0, 0, out, binding, true);
+    }
+    FVM_Object *wrapper = 0;
+    status = fvm_function_create_native(context, call_detached, binding, binding, &wrapper);
+    if (status == FVM_OK)
+    {
+        fvm_value_undefined(out);
+        out->type = FVM_VALUE_OBJECT;
+        out->object = wrapper;
+    }
     return status;
+}
+
+
+FVM_Result fvm_builtin_async_wrap(FVM_Context *context, FVM_Object *, unsigned count,
+                                 const FVM_Value *args, FVM_Value *out, void *)
+{
+    return prepare_entry(context, count, args, out, false);
+}
+
+
+FVM_Result fvm_builtin_async_block(FVM_Context *context, FVM_Object *, unsigned count,
+                                  const FVM_Value *args, FVM_Value *out, void *)
+{
+    return prepare_entry(context, count, args, out, true);
 }

@@ -17,7 +17,7 @@ typedef enum PlaybackState
     PLAYBACK_READY,   /* Prepared movie at its initial timeline position. */
     PLAYBACK_RUNNING, /* Subsequent owner ticks advance the movie. */
     PLAYBACK_PAUSED,  /* Owner ticks leave the timeline unchanged. */
-    PLAYBACK_DEBUG,   /* Paused with the interpreter and optional debugger configured. */
+    PLAYBACK_DEBUG,   /* Paused with the optional debugger configured on the selected engine. */
     PLAYBACK_FAILED   /* A timeline operation failed; restart can rebuild the image. */
 } PlaybackState;
 

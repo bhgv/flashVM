@@ -38,7 +38,7 @@ FVM_API FVM_Result fvm_debug_frame_count(FVM_Context *, size_t *);
 FVM_API FVM_Result fvm_debug_frame_at(FVM_Context *, size_t, FVM_DebugFrame *);
 
 
-/* Borrowed location valid only during the synchronous interpreter breakpoint callback. */
+/* Borrowed location valid only during the synchronous AVM1 breakpoint callback. */
 typedef struct FVM_DebugBreakpoint
 {
     const char *function; /* Function name; empty for top-level actions. */
@@ -54,10 +54,9 @@ typedef FVM_Result (*FVM_DebugBreakpointHandler)(FVM_Context *, const FVM_DebugB
                                                  void *);
 
 
-/* Set/remove an exact bytecode offset. Any breakpoint forces the named body's next entry
-     * through the interpreter, including explicitly attached JIT bodies. Active native frames
-     * finish unchanged; no in-place deoptimization. Empty function selects top-level blocks.
-     * Function names identify all same-named bodies, not a unique function object. */
+/* Set/remove an exact bytecode offset. Interpreter and JIT poll before each action
+     * at their rooted checkpoints. Empty function selects top-level blocks.
+     * A function name selects every body with that name. */
 FVM_API FVM_Result fvm_debug_set_breakpoint(FVM_Context *, const char *function,
                                             unsigned long offset, int enabled);
 
@@ -67,11 +66,17 @@ FVM_API FVM_Result fvm_debug_set_breakpoint_handler(FVM_Context *, FVM_DebugBrea
                                                     void *);
 
 
-/* EN: During an active breakpoint callback, request another stop at the next interpreted
- * action in context. Return INVALID_ARGUMENT outside that callback.
- * RU: Из активного колбэка остановки запросить остановку перед следующим действием
- * интерпретатора в context. Вне колбэка вернуть INVALID_ARGUMENT. */
+/* EN: On the context owner, request one stop at the next AVM1 action. Requires
+ * an installed breakpoint callback. Can be called during a stop or between calls.
+ * RU: Запросить одну остановку перед следующим действием AVM1 у владельца
+ * контекста. Требуется колбэк остановки. Вызов допустим и между активациями. */
 FVM_API FVM_Result fvm_debug_step_action(FVM_Context *context);
+
+/* EN: At a stop, resume to the next action in this frame or its caller. A callee's
+ * explicit breakpoint still stops. Returns INVALID_ARGUMENT outside a stop.
+ * RU: Из остановки перейти к следующему действию этого кадра или вызывающего.
+ * Явная точка в вызываемой функции действует. Вне остановки вернуть INVALID_ARGUMENT. */
+FVM_API FVM_Result fvm_debug_next_action(FVM_Context *context);
 
 /* Source mapping supplied by the embedding application; AVM1 updates offset.
        Unknown source/line is empty/zero. Copied snapshots contain no VM pointers. */
