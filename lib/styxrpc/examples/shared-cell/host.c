@@ -6,6 +6,7 @@
  */
 #define _POSIX_C_SOURCE 200809L /* CLOCK_MONOTONIC for the caller's deadline. */
 #include "styxrpc/named_cell.h"
+#include "styxrpc/named_srecord.h"
 #include "styxrpc/named_peer.h"
 #include "drivers/posix/fd.h"
 #include <errno.h>
@@ -77,8 +78,10 @@ static int already_stopped(void *state)
  * RU: Передать один байт текста через заимствованный канал до срока end. */
 static int notify(StyxRpcVfsFile *channel, unsigned char message, struct timespec *end)
 {
-    const unsigned char frame[] = {STYXRPC_NAMED_TEXT, message};
-    return styxrpc_named_send_until(channel, frame, sizeof(frame), deadline_reached, end) == STYXRPC_IO_OK;
+    unsigned char frame[FVM_SUNIFIED_OVERHEAD + 1U]; /* The note and its length, tag and CRC. */
+    size_t size; /* Exact extent of the encoded note. */
+    return fvm_sunified_write(STYXRPC_NAMED_TEXT, &message, 1, frame, sizeof(frame), &size) == FVM_S_OK &&
+        styxrpc_named_send_until(channel, frame, size, deadline_reached, end) == STYXRPC_IO_OK;
 }
 
 
@@ -88,8 +91,10 @@ static int await(StyxRpcVfsFile *channel, unsigned char expected, struct timespe
 {
     unsigned char *frame = NULL;
     size_t size = 0;
+    FVM_SUnified view; /* Borrow the note bytes until freeing frame. */
     int ok = styxrpc_named_recv_until(channel, &frame, &size, deadline_reached, end) == STYXRPC_IO_OK &&
-        size == 2 && frame[0] == STYXRPC_NAMED_TEXT && frame[1] == expected;
+        styxrpc_named_srecord_read(frame, size, &view) && view.tag == STYXRPC_NAMED_TEXT &&
+        view.body_size == 1 && view.body[0] == expected;
     free(frame);
     return ok;
 }
@@ -144,13 +149,16 @@ static int retired_token(struct StyxClient *session, const unsigned char *token,
  * проверкой старого жетона. Канал, сессия и срок заимствуются. */
 static int exchange(struct StyxClient *session, StyxRpcVfsFile *channel, struct timespec *end)
 {
-    unsigned char descriptor[1 + STYXRPC_CELL_TOKEN] = {STYXRPC_NAMED_CELL_REF};
-    unsigned char *token = descriptor + 1; /* Tag 8 precedes the byte-for-byte token. */
+    unsigned char token[STYXRPC_CELL_TOKEN]; /* Token filled by the issuing cell registry. */
+    unsigned char descriptor[FVM_SUNIFIED_OVERHEAD + STYXRPC_CELL_TOKEN]; /* Complete reference record. */
+    size_t extent; /* Exact size of descriptor including framing. */
     StyxRpcVfsFile *owner = NULL;
     StyxRpcVfsFile *alias = NULL;
     int ok = styxrpc_cell_create_until(session, enabled, sizeof(enabled), token,
         &owner, deadline_reached, end) == STYXRPC_IO_OK &&
-        styxrpc_named_send_until(channel, descriptor, sizeof(descriptor), deadline_reached, end) == STYXRPC_IO_OK &&
+        fvm_sunified_write(STYXRPC_NAMED_CELL_REF, token, sizeof(token),
+            descriptor, sizeof(descriptor), &extent) == FVM_S_OK &&
+        styxrpc_named_send_until(channel, descriptor, extent, deadline_reached, end) == STYXRPC_IO_OK &&
         await(channel, 'a', end) && /* Limbo holds an independent lease and has set false. */
         styxrpc_cell_attach_until(session, token, &alias, deadline_reached, end) == STYXRPC_IO_OK;
     styxrpc_vfs_close(owner, 0); /* The new leases can now keep the cell alive. */

@@ -17,7 +17,7 @@ int styxrpc_server_state(StyxRpcServer *server, StyxRpcServerState *state)
         ++count;
     }
     *state = (StyxRpcServerState){.clients = count, .reply_bytes = styxphypending(&server->wire),
-        .free_slots = styxphyspace(&server->wire)};
+        .free_slots = styxphyspace(&server->wire), .pending_io = server->io_count};
     return 1;
 }
 

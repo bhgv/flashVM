@@ -4,6 +4,7 @@
 implement Client;
 include "sys.m";
 include "styxnamed.m";
+include "unibus.m";
 
 Client: module { init: fn(); };
 sys: Sys; # VM filesystem used by the SWF launcher.
@@ -92,7 +93,7 @@ check_containers(reader, writer: ref RecordPort)
             (hd tl tl records).tagId != big Styxnamed->Cellref) {
             raise "structure children did not get individual S-records";
         }
-        decoder := named->openrecordnested("/nested-typed-loopback", 1, Styxnamed->MixedRecords);
+        decoder := named->openrecord("/nested-typed-loopback", 1, Styxnamed->MixedRecords);
         decoder.send(structure);
         pick decoded := decoder.recv() {
         Typed =>
@@ -182,7 +183,7 @@ check_records(reader, writer: ref RecordPort, sync: ref Port)
 # RU: Проверить стандартные скалярные варианты и получить живой Table после закрытия отправителя.
 check_standard()
 {
-    port := named->openrecordnested("/standard-values", 8, Styxnamed->MixedRecords);
+    port := named->openrecord("/standard-values", 8, Styxnamed->MixedRecords);
     port.send(ref RecordMessage.Textval("payload"));
     port.send(ref RecordMessage.Realval(12.5));
     port.send(ref RecordMessage.Boolval(1));
@@ -231,7 +232,7 @@ check_standard()
 # RU: Переслать тело и кадр строки, затем получить её типизированное значение на том же порту.
 check_receive_views()
 {
-    port := named->openrecordnested("/record-views", 1, Styxnamed->MixedRecords);
+    port := named->openrecord("/record-views", 1, Styxnamed->MixedRecords);
     port.send(ref RecordMessage.Textval("same value"));
     rejected := 0;
     {
@@ -305,10 +306,10 @@ init()
     check_standard();
     check_wire();
     reader := named->openbuffered("/fifo-to-dis", 2);
-    writer := named->openbuffered("/fifo-to-as", 2);
+    writer := named->openrecord("/fifo-to-as", 2, Styxnamed->MixedRecords);
     sync := named->openbuffered("/fifo-sync", 0);
-    recordreader := named->openrecordnested("/srecord-to-dis", 6, Styxnamed->RawRecords);
-    recordwriter := named->openrecordnested("/srecord-to-as", 5, Styxnamed->MixedRecords);
+    recordreader := named->openrecord("/srecord-to-dis", 6, Styxnamed->RawRecords);
+    recordwriter := named->openrecord("/srecord-to-as", 5, Styxnamed->MixedRecords);
     defaultport := named->open("/record-default");
     start("named-buffer.swf");
     check_default(defaultport);
@@ -317,9 +318,13 @@ init()
         raise "AS did not finish enqueueing";
     }
     outgoing := named->shareval(v->text("retained"));
-    writer.send(named->packlegacy(ref Message.Shared(outgoing)));
+    frame := named->packlegacy(ref Message.Shared(outgoing));
+    codec := load Unibus Unibus->PATH;
+    child := codec->srecordpack(big int frame[0], frame[1:]);
+    sequence := named->srecord(codec->srecordpack(big Styxnamed->RecordSequence, child));
+    writer.send(ref RecordMessage.Framed(sequence));
     outgoing.close();
-    writer.send(named->packlegacy(ref Message.Data(v->text("next"))));
+    writer.send(ref RecordMessage.Textval("next"));
     writer.close();
     sync.send(named->packlegacy(ref Message.Data(v->text("queued by Dis"))));
     graph := accept_incoming(reader);

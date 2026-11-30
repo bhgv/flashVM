@@ -42,6 +42,26 @@ static int response(StyxRpcNamedEndpoint *endpoint, const void *expected, size_t
 }
 
 
+/* EN: Inspect the live report through its own fid, with the actual recv still pending.
+ * RU: Прочитать живой отчёт через отдельный fid, пока реальный recv ждёт. */
+static int waiting_report(StyxRpcNamedRegistry *registry)
+{
+    StyxRpcNamedEndpoint *monitor = styxrpc_named_endpoint(registry);
+    unsigned char bytes[1024];
+    size_t size;
+    int ok = request(monitor, STYXRPC_NAMED_STATS, NULL, 0) &&
+        styxrpc_named_reply(monitor, 0, bytes, sizeof(bytes) - 1, &size) && size > STYXRPC_NAMED_REPLY;
+    if (ok)
+    {
+        bytes[size] = 0;
+        const char *line = (const char *)bytes + STYXRPC_NAMED_REPLY;
+        ok = strstr(line, "waiting_receivers=1 ") && strstr(line, "requests=3 ");
+    }
+    styxrpc_named_retire(monitor);
+    return ok;
+}
+
+
 /* EN: Exercise a real blocked recv, an abandoned recv and a rejected frame. No host pointers escape.
  * RU: Проверить ожидание recv, его закрытие и отказ кадра. Указатели хоста не покидают процесс. */
 int main(void)
@@ -53,14 +73,14 @@ int main(void)
     StyxRpcNamedEndpoint *writer = styxrpc_named_endpoint(registry);
     StyxRpcNamedEndpoint *reader = styxrpc_named_endpoint(registry);
     StyxRpcNamedEndpoint *invalid = styxrpc_named_endpoint(registry);
-    const unsigned char enrollment[] = {STYXRPC_SRECORD_NESTED_SLOTS, '/', 't'};
+    const unsigned char enrollment[] = {0, '/', 't'};
     const unsigned char body[] = {35};
     unsigned char wire[32];
     size_t size;
     ok = ok && request(writer, STYXRPC_NAMED_OPEN_SRECORD, enrollment, sizeof(enrollment)) &&
         request(reader, STYXRPC_NAMED_OPEN_SRECORD, enrollment, sizeof(enrollment)) &&
         request(reader, STYXRPC_NAMED_READ, NULL, 0) && styxrpc_named_diagnostics_read(registry, &stats) &&
-        stats.names == 1 && stats.participants == 2 && stats.waiting_receivers == 1 &&
+        stats.names == 1 && stats.participants == 2 && stats.waiting_receivers == 1 && waiting_report(registry) &&
         fvm_sunified_write(STYXRPC_SRECORD_BYTE, body, sizeof(body), wire, sizeof(wire), &size) == FVM_S_OK &&
         request(writer, STYXRPC_NAMED_WRITE, wire, size) && response(reader, wire, size) &&
         response(writer, NULL, 0) && request(reader, STYXRPC_NAMED_READ, NULL, 0);

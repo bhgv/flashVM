@@ -2,6 +2,7 @@
 # EN: Compile both applications and run the ordinary paired executables over Styx.
 # RU: Собрать оба приложения и запустить штатную пару через Styx.
 import argparse
+import os
 from functools import partial
 from pathlib import Path
 from shutil import copyfile
@@ -72,6 +73,8 @@ def main():
     args = parser.parse_args()
     tests = Path(__file__).resolve().parent
     name = args.profile
+    if name == "result-channels":
+        os.environ["STYXRPC_DIAGNOSTICS"] = "1"
     mode = "--jit" if args.jit else "--no-jit"
     with TemporaryDirectory(prefix="styxrpc-mixed-pair-") as scratch:
         directory = Path(scratch)
@@ -169,7 +172,7 @@ def main():
             "live-values": (),
             "live-stage": (),
             "named-adt": (),
-            "result-channels": (),
+            "result-channels": ("styxvalue", "styxnamed"),
             "cancel-dis-call": (),
             "cancel-dis-channel": (),
             "cancel-vfs-read": ("styxnodes",),
@@ -219,7 +222,8 @@ def main():
             "live-stage": ("live-stage_calls.as", "live-stage_mixed.as", "live-stage_values.as", "live-stage_stale.as"),
             "named-adt": ("named-adt_calls.as", "named-adt_graph.as", "named-adt_info.as", "limbo-types_calls.as"),
             "result-channels": ("result-channels_compose.as", "result-channels_buffered.as",
-                                "result-channels_meeting.as", "result-channels_retired.as"),
+                                "result-channels_meeting.as", "result-channels_retired.as",
+                                "result-channels_carrier.as", "result-channels_carrier_active.as"),
             "cancel-dis-call": ("cancel-dis-call_worker.as",),
             "cancel-dis-channel": ("cancel-dis-channel_worker.as",),
             "cancel-vfs-read": ("cancel-vfs-read_worker.as",),

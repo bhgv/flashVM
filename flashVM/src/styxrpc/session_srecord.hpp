@@ -8,13 +8,11 @@
 #include "styxrpc/named_srecord.h"
 
 
-/* EN: Local receive projection for a port. Only Legacy changes wire admission.
- * RU: Локальное представление приёма. Legacy также выбирает прежнее обрамление. */
+/* EN: Local receive projection for a unified port.
+ * RU: Локальное представление приёма единого порта. */
 enum FVM_RecordMode
 {
-    FVM_RECORD_LEGACY, /* Existing Styxnamed framing. */
     FVM_RECORD_MIXED,  /* Decode known values; preserve unbound/sequence records. */
-    FVM_RECORD_BYTES,  /* Admit only opaque byte bodies on receive. */
     FVM_RECORD_BODY,   /* Return the body of any verified record. */
     FVM_RECORD_WIRE    /* Return the complete S-record for inspection. */
 };
@@ -33,7 +31,7 @@ FVM_RecordMode fvm_record_projection(unsigned flags, FVM_RecordMode fallback);
 /* [GC:] EN: Encode the supplied argument into an owned frame; caller frees it.
  * RU: Выдать собственный кадр для аргумента; освобождает вызывающий. */
 FVM_Result fvm_record_encode(FVM_Context *context, const FVM_NamedRoute &route,
-    const FVM_Value *value, bool copy, bool nested, unsigned char **wire, size_t *size);
+    const FVM_Value *value, bool copy, unsigned char **wire, size_t *size);
 
 
 /* [GC:] EN: Snapshot value under the checked send flags. A view flag also
@@ -41,18 +39,12 @@ FVM_Result fvm_record_encode(FVM_Context *context, const FVM_NamedRoute &route,
  * RU: Снять value с проверенными флагами. Флаг представления также допускает
  * плотный байтовый Array указанного формата. Вызывающий освобождает wire. */
 FVM_Result fvm_record_encode_flags(FVM_Context *context, const FVM_NamedRoute &route,
-    const FVM_Value *value, unsigned flags, bool nested, unsigned char **wire, size_t *size);
-
-
-/* [GC:] EN: Project one verified legacy value as a unified frame or body view.
- * RU: Представить проверенное прежнее значение единым кадром или его телом. */
-FVM_Result fvm_record_legacy_view(FVM_Context *context, FVM_RecordMode mode,
-    const unsigned char *bytes, size_t size, FVM_Value *out);
+    const FVM_Value *value, unsigned flags, unsigned char **wire, size_t *size);
 
 
 /* [GC:] EN: Decode exactly one unified frame under mode and the issuer route.
  * RU: Декодировать один единый кадр по mode и маршруту владельца. */
-FVM_Result fvm_record_decode(FVM_Context *context, const FVM_NamedRoute &route, FVM_RecordMode mode, bool nested,
+FVM_Result fvm_record_decode(FVM_Context *context, const FVM_NamedRoute &route, FVM_RecordMode mode,
     const unsigned char *wire, size_t size, FVM_Value *out);
 
 
@@ -66,7 +58,7 @@ const FVM_SUnified *fvm_record_view(FVM_Context *context, const FVM_Value *value
  * RU: Сделать скриптовое представление проверенной записи. Если source является
  * записью, новое представление разделяет удерживаемую им аренду носителя. */
 FVM_Result fvm_record_object(FVM_Context *context, const FVM_SUnified &record, bool body, FVM_Value *out,
-    bool containers = true, const FVM_Value *source = NULL);
+    const FVM_Value *source = NULL);
 
 
 /* [GC:] EN: If value is a record view, move the claimed file out of lease and

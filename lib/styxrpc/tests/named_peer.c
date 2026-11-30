@@ -158,13 +158,15 @@ static int stop_waits(StyxRpcModuleSlot *slot, StyxClient *local, StyxClient *re
     StyxRpcVfsFile *reader = styxrpc_named_open(local, "/stop-read");
     StyxRpcVfsFile *writer = styxrpc_named_open(remote, "/stop-write");
     unsigned int reads = 0, writes = 0;
-    const unsigned char value[] = {STYXRPC_NAMED_BOOLEAN, 1};
+    const unsigned char enabled = 1;
+    unsigned char value[FVM_SUNIFIED_OVERHEAD + 1U];
     unsigned char *frame = NULL;
-    size_t size = sizeof(value);
+    size_t value_size, size = 0;
     int ok = reader && writer &&
+        fvm_sunified_write(STYXRPC_NAMED_BOOLEAN, &enabled, 1, value, sizeof(value), &value_size) == FVM_S_OK &&
         styxrpc_named_recv_until(reader, &frame, &size, stop_after_poll, &reads) == STYXRPC_IO_CANCELLED &&
-        !frame && size == sizeof(value) &&
-        styxrpc_named_send_until(writer, value, sizeof(value), stop_after_poll, &writes) == STYXRPC_IO_CANCELLED;
+        !frame && !size &&
+        styxrpc_named_send_until(writer, value, value_size, stop_after_poll, &writes) == STYXRPC_IO_CANCELLED;
     free(frame);
     styxrpc_vfs_close(reader, 0);
     styxrpc_vfs_close(writer, 0);
@@ -238,35 +240,43 @@ static int typed_path(StyxClient *sender, StyxClient *recipient)
         {STYXRPC_CELL_PATH_INDEX, 2, {NULL, 0}}
     };
     unsigned char token[STYXRPC_CELL_TOKEN], descriptor[64], body[96];
-    size_t depth, size, used;
+    size_t depth, size, used, wire_size;
+    unsigned char *wire = NULL;
     StyxRpcVfsFile *owner = styxrpc_cell_create(sender, value, sizeof(value), token);
     StyxRpcVfsFile *writer = styxrpc_named_open(sender, "/typed");
     StyxRpcVfsFile *reader = styxrpc_named_open(recipient, "/typed");
     StyxRpcNamedField fields[] = {{value, sizeof(value)}, {descriptor, 0}};
     int ok = owner && writer && reader &&
         styxrpc_named_cell_path_write(token, path, 2, descriptor, sizeof(descriptor), &fields[1].size) &&
-        styxrpc_named_vector_write(fields, 2, body, sizeof(body), &size);
+        styxrpc_named_vector_write(fields, 2, body, sizeof(body), &size) &&
+        styxrpc_named_srecord_pack_container(body, size, &wire, &wire_size);
     if (ok)
     {
-        /* Submit the complete offer before waiting on the other mount. */
-        unsigned char header[STYXRPC_NAMED_HEADER] = {STYXRPC_NAMED_WRITE, 0, 0, 0, (unsigned char)size};
+        /* EN: Submit the offer before waiting on the other mount.
+         * RU: Передать предложение до ожидания на другом подключении. */
+        unsigned char header[STYXRPC_NAMED_HEADER] = {STYXRPC_NAMED_WRITE, 0, 0, 0, (unsigned char)wire_size};
         ok = styxrpc_vfs_file_write(writer, 0, header, sizeof(header), &used) == STYXRPC_IO_OK &&
             used == sizeof(header) &&
-            styxrpc_vfs_file_write(writer, sizeof(header), body, size, &used) == STYXRPC_IO_OK && used == size;
+            styxrpc_vfs_file_write(writer, sizeof(header), wire, wire_size, &used) == STYXRPC_IO_OK &&
+            used == wire_size;
     }
     styxrpc_vfs_close(owner, 0);
-    unsigned char *received = NULL;
-    size_t length;
-    ok = ok && styxrpc_named_recv(reader, &received, &length) == STYXRPC_IO_OK && length == size &&
-        !memcmp(body, received, size) &&
-        styxrpc_named_vector_read(received, length, fields, 2, &used) && used == 2;
+    unsigned char *received = NULL, *counted = NULL;
+    size_t length, counted_size;
+    ok = ok && styxrpc_named_recv(reader, &received, &length) == STYXRPC_IO_OK && length == wire_size &&
+        !memcmp(wire, received, length) &&
+        styxrpc_named_srecord_unpack_container(received, length, &counted, &counted_size) &&
+        counted_size == size && !memcmp(body, counted, size) &&
+        styxrpc_named_vector_read(counted, size, fields, 2, &used) && used == 2;
+    free(wire);
+    free(received);
     styxrpc_vfs_close(writer, 0);
     StyxRpcCellPathKey decoded[2];
     ok = ok && styxrpc_named_cell_path_read(fields[1].bytes, fields[1].size, decoded, 2, &depth) && depth == 2 &&
         decoded[0].kind == STYXRPC_CELL_PATH_NAME &&
         decoded[1].kind == STYXRPC_CELL_PATH_INDEX && decoded[1].index == 2;
     StyxRpcVfsFile *lease = ok ? styxrpc_cell_attach(recipient, fields[1].bytes + 1) : NULL;
-    free(received);
+    free(counted);
     styxrpc_vfs_close(reader, 0);
     received = NULL;
     ok = ok && lease && styxrpc_cell_get(lease, &received, &length) == STYXRPC_IO_OK &&
@@ -285,20 +295,22 @@ static int buffered(StyxClient *sender, StyxClient *recipient)
 {
     const char path[] = "/buffered-cell";
     const unsigned char value[] = {STYXRPC_NAMED_TEXT, 'q'};
-    unsigned char descriptor[1 + STYXRPC_CELL_TOKEN] = {STYXRPC_NAMED_CELL_REF};
-    StyxRpcVfsFile *owner = styxrpc_cell_create(sender, value, sizeof(value), descriptor + 1);
+    unsigned char token[STYXRPC_CELL_TOKEN], wire[FVM_SUNIFIED_OVERHEAD + STYXRPC_CELL_TOKEN];
+    StyxRpcVfsFile *owner = styxrpc_cell_create(sender, value, sizeof(value), token);
     StyxRpcVfsFile *writer = NULL, *reader = NULL;
+    size_t extent;
     int valid = owner &&
+        fvm_sunified_write(STYXRPC_NAMED_CELL_REF, token, sizeof(token), wire, sizeof(wire), &extent) == FVM_S_OK &&
         styxrpc_named_open_buffered_until(sender, path, 2, &writer, NULL, NULL) == STYXRPC_IO_OK &&
         styxrpc_named_open_buffered_until(recipient, path, 2, &reader, NULL, NULL) == STYXRPC_IO_OK &&
-        styxrpc_named_send(writer, descriptor, sizeof(descriptor)) == STYXRPC_IO_OK;
+        styxrpc_named_send(writer, wire, extent) == STYXRPC_IO_OK;
     styxrpc_vfs_close(writer, 0);
     styxrpc_vfs_close(owner, 0);
     unsigned char *frame = NULL;
     size_t size;
     valid = valid && styxrpc_named_recv(reader, &frame, &size) == STYXRPC_IO_OK &&
-        size == sizeof(descriptor) && !memcmp(frame, descriptor, size);
-    StyxRpcVfsFile *lease = valid ? styxrpc_cell_attach(recipient, frame + 1) : NULL;
+        size == extent && !memcmp(frame, wire, size);
+    StyxRpcVfsFile *lease = valid ? styxrpc_cell_attach(recipient, token) : NULL;
     free(frame);
     styxrpc_vfs_close(reader, 0);
     frame = NULL;
@@ -310,115 +322,7 @@ static int buffered(StyxClient *sender, StyxClient *recipient)
 }
 
 
-/* EN: A standalone provider refuses mixed profiles and corrupt records, then
- * transfers an exact CRC-32C frame and keeps a buffered reference alive.
- * RU: Самостоятельный провайдер отклоняет смешанный профиль и испорченный кадр,
- * передаёт точный кадр CRC-32C и удерживает ссылку в FIFO. */
-static int srecord_port(StyxClient *sender, StyxClient *recipient)
-{
-    const char path[] = "/unified-fifo";
-    const unsigned char value[] = {STYXRPC_NAMED_BOOLEAN, 1};
-    unsigned char body[4096] = {0};
-    unsigned char wire[sizeof(body) + FVM_SUNIFIED_OVERHEAD];
-    unsigned char token[STYXRPC_CELL_TOKEN];
-    StyxRpcVfsFile *writer = NULL, *reader = NULL, *bad = NULL, *legacy = NULL;
-    StyxRpcVfsFile *owner = styxrpc_cell_create(sender, value, sizeof(value), token);
-    size_t written, size;
-    FVM_SUnified view;
-    unsigned char *frame = NULL;
-    int ok = owner &&
-        styxrpc_named_open_srecord_until(sender, path, 2, &writer, NULL, NULL) == STYXRPC_IO_OK &&
-        styxrpc_named_open_srecord_until(recipient, path, 2, &reader, NULL, NULL) == STYXRPC_IO_OK &&
-        styxrpc_named_open_srecord_until(sender, path, 2, &bad, NULL, NULL) == STYXRPC_IO_OK &&
-        styxrpc_named_open_buffered_until(recipient, path, 2, &legacy, NULL, NULL) != STYXRPC_IO_OK &&
-        !legacy && fvm_sunified_write(STYXRPC_SRECORD_BYTES, body, sizeof(body), wire, sizeof(wire), &written) == FVM_S_OK;
-    if (ok)
-    {
-        wire[written - 1] ^= 1;
-        ok = styxrpc_named_send(bad, wire, written) != STYXRPC_IO_OK;
-        wire[written - 1] ^= 1;
-    }
-    styxrpc_vfs_close(bad, 0);
-    styxrpc_vfs_close(legacy, 0);
-    ok = ok && styxrpc_named_send(writer, wire, written) == STYXRPC_IO_OK &&
-        styxrpc_named_recv(reader, &frame, &size) == STYXRPC_IO_OK &&
-        size == written && !memcmp(frame, wire, size) &&
-        styxrpc_named_srecord_read(frame, size, &view) && view.crc_width == 4;
-    free(frame);
-    frame = NULL;
-    unsigned char child[FVM_SUNIFIED_OVERHEAD + STYXRPC_CELL_TOKEN];
-    size_t child_size;
-    ok = ok && fvm_sunified_write(STYXRPC_NAMED_CELL_REF, token, sizeof(token), child, sizeof(child),
-        &child_size) == FVM_S_OK &&
-        fvm_sunified_write(STYXRPC_SRECORD_SEQUENCE, child, child_size, wire, sizeof(wire), &written) == FVM_S_OK &&
-        styxrpc_named_send(writer, wire, written) == STYXRPC_IO_OK;
-    styxrpc_vfs_close(writer, 0);
-    styxrpc_vfs_close(owner, 0);
-    ok = ok && styxrpc_named_recv(reader, &frame, &size) == STYXRPC_IO_OK &&
-        size == written && !memcmp(frame, wire, written) &&
-        styxrpc_named_srecord_read(frame, size, &view) && view.tag == STYXRPC_SRECORD_SEQUENCE;
-    FVM_SUnified leaf;
-    ok = ok && fvm_sunified_read(view.body, view.body_size, STYXRPC_NAMED_MAX, &leaf) == FVM_S_OK &&
-        leaf.tag == STYXRPC_NAMED_CELL_REF && leaf.body_size == sizeof(token);
-    StyxRpcVfsFile *lease = ok ? styxrpc_cell_attach(recipient, leaf.body) : NULL;
-    free(frame);
-    styxrpc_vfs_close(reader, 0);
-    frame = NULL;
-    ok = ok && lease && styxrpc_cell_get(lease, &frame, &size) == STYXRPC_IO_OK &&
-        size == sizeof(value) && !memcmp(frame, value, size);
-    free(frame);
-    styxrpc_vfs_close(lease, 0);
-    return ok;
-}
-
-
-/* EN: Round-trip a vector through the nested profile and reject one child
- * with a bad CRC even if the enclosing record's CRC is valid.
- * RU: Передать вектор во вложенном профиле и отклонить неверную CRC поля
- * даже при правильной CRC внешней записи. */
-static int container_port(StyxClient *sender, StyxClient *recipient)
-{
-    const char path[] = "/typed-records";
-    const unsigned char text[] = {STYXRPC_NAMED_TEXT, 'V'};
-    const unsigned char boolean[] = {STYXRPC_NAMED_BOOLEAN, 1};
-    const StyxRpcNamedField fields[] = {{text, sizeof(text)}, {boolean, sizeof(boolean)}};
-    unsigned char legacy[64], corrupt[64], body[64];
-    unsigned char *wire = NULL, *got = NULL, *decoded = NULL;
-    size_t source_size, wire_size, corrupt_size, size, decoded_size;
-    StyxRpcVfsFile *writer = NULL, *reader = NULL, *wrong = NULL, *bad = NULL;
-    FVM_SUnified outer;
-    int ok = styxrpc_named_open_nested_srecord_until(sender, path, 1, &writer, NULL, NULL) == STYXRPC_IO_OK &&
-        styxrpc_named_open_nested_srecord_until(recipient, path, 1, &reader, NULL, NULL) == STYXRPC_IO_OK &&
-        styxrpc_named_open_srecord_until(recipient, path, 1, &wrong, NULL, NULL) != STYXRPC_IO_OK &&
-        styxrpc_named_open_nested_srecord_until(sender, path, 1, &bad, NULL, NULL) == STYXRPC_IO_OK &&
-        styxrpc_named_vector_write(fields, 2, legacy, sizeof(legacy), &source_size) &&
-        styxrpc_named_srecord_pack_container(legacy, source_size, &wire, &wire_size) &&
-        styxrpc_named_srecord_read(wire, wire_size, &outer) && outer.tag == STYXRPC_SRECORD_VECTOR &&
-        outer.body_size && outer.body_size <= sizeof(body);
-    if (ok)
-    {
-        memcpy(body, outer.body, outer.body_size);
-        body[outer.body_size - 1U] ^= 1;
-        FVM_SUnified opaque;
-        ok = fvm_sunified_write(outer.tag, body, outer.body_size, corrupt, sizeof(corrupt), &corrupt_size) == FVM_S_OK &&
-            styxrpc_named_srecord_read_profile(corrupt, corrupt_size, 0, &opaque) &&
-            !styxrpc_named_srecord_read(corrupt, corrupt_size, &opaque) &&
-            styxrpc_named_send(bad, corrupt, corrupt_size) != STYXRPC_IO_OK;
-    }
-    ok = ok && styxrpc_named_send(writer, wire, wire_size) == STYXRPC_IO_OK &&
-        styxrpc_named_recv(reader, &got, &size) == STYXRPC_IO_OK &&
-        size == wire_size && !memcmp(got, wire, size) &&
-        styxrpc_named_srecord_unpack_container(got, size, &decoded, &decoded_size) &&
-        decoded_size == source_size && !memcmp(decoded, legacy, source_size);
-    free(decoded);
-    free(got);
-    free(wire);
-    styxrpc_vfs_close(bad, 0);
-    styxrpc_vfs_close(wrong, 0);
-    styxrpc_vfs_close(reader, 0);
-    styxrpc_vfs_close(writer, 0);
-    return ok;
-}
+#include "named_peer_records.inc"
 
 
 /* EN: Disconnect the shared peer and require a local unanswered read to return.

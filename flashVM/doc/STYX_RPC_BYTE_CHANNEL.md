@@ -19,8 +19,11 @@ live cells until the receiver opens its leases. The channel handles
 copied values, cyclic graphs, exact exports and named cells.
 
 Calling `close()` on the owner-local FlashVM channel releases leases held
-by unread messages in that queue. A message already taken from the queue
-can still be unpacked by its receiver.
+by unread messages in that queue. A duplex result mailbox also releases
+unread tickets when the last peer lease and operation fids retire.
+A message already taken from either queue can still be unpacked by its
+receiver.
+[C mailbox callback](../../lib/styxrpc/reference/channel_mailbox_cleanup.md)
 
 When `recv` returns an `SRecord` or `SRecordData` containing a live
 reference, the inspection view retains the lease for that frame. Body and

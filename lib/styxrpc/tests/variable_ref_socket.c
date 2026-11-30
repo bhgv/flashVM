@@ -3,6 +3,7 @@
  * RU: Передать и переслать живую ссылку Int32 в одной подключённой сессии UniBus.
  */
 #include "styxrpc/exchange.h"
+#include "styxrpc/named_srecord.h"
 #include "styxrpc/variable_ref.h"
 #include "client.h"
 #include "drivers/posix/fd.h"
@@ -167,11 +168,13 @@ static int wire_contract(void)
 static void offer_mixed(StyxRpcMessagePort *port, void *state)
 {
     const Exchange *test = state;
-    unsigned char bytes[STYXRPC_INT_REF_SIZE];
-    if (styxrpc_int_ref_encode(&test->issued, bytes, sizeof(bytes)))
+    unsigned char bytes[STYXRPC_INT_REF_SIZE], wire[STYXRPC_INT_REF_SIZE + FVM_SUNIFIED_OVERHEAD];
+    size_t used;
+    if (styxrpc_int_ref_encode(&test->issued, bytes, sizeof(bytes)) &&
+        fvm_sunified_write(STYXRPC_NAMED_INT_REF, bytes, sizeof(bytes), wire, sizeof(wire), &used) == FVM_S_OK)
     {
-        styxrpc_message_send(port, STYXRPC_CHANNEL_MESSAGE_REF, STYXRPC_CHANNEL_MESSAGE_VERSION,
-            bytes, sizeof(bytes));
+        styxrpc_message_send(port, STYXRPC_CHANNEL_MESSAGE_SRECORD, STYXRPC_CHANNEL_MESSAGE_VERSION,
+            wire, used);
     }
 }
 
@@ -180,8 +183,10 @@ static void offer_mixed(StyxRpcMessagePort *port, void *state)
  * RU: Вернуть ту же живую ссылку после проверки её PID и режима. */
 static int echo_mixed(StyxRpcMessagePort *port, void *state, const void *bytes, size_t size)
 {
-    return forwarded(port, state, bytes, size) &&
-        styxrpc_message_send(port, STYXRPC_CHANNEL_MESSAGE_REF, STYXRPC_CHANNEL_MESSAGE_VERSION,
+    FVM_SUnified record;
+    return styxrpc_named_srecord_read(bytes, size, &record) && record.tag == STYXRPC_NAMED_INT_REF &&
+        forwarded(port, state, record.body, record.body_size) &&
+        styxrpc_message_send(port, STYXRPC_CHANNEL_MESSAGE_SRECORD, STYXRPC_CHANNEL_MESSAGE_VERSION,
             bytes, size) == STYXRPC_OK;
 }
 
@@ -208,7 +213,7 @@ static int dis_provider(int fd, int mixed)
     int ok = server && styxrpc_int_ref_grant(server, &variable, 1, &test.issued);
     if (ok && mixed)
     {
-        StyxRpcMessageType type = {STYXRPC_CHANNEL_MESSAGE_REF, STYXRPC_CHANNEL_MESSAGE_VERSION,
+        StyxRpcMessageType type = {STYXRPC_CHANNEL_MESSAGE_SRECORD, STYXRPC_CHANNEL_MESSAGE_VERSION,
             19, echo_mixed, &test};
         StyxRpcMessageSpec spec = {&type, 1, offer_mixed, NULL, &test};
         ok = styxrpc_messages_publish(server, STYXRPC_EXCHANGE_DEFAULT, &spec) == STYXRPC_OK;

@@ -17,17 +17,36 @@ Slots: con 2; # Number of frames in each test FIFO.
 Export: con "/mounted/fifo-dis.dis/.var/value"; # Reused after retiring the original identity.
 
 
-# EN: Attach a received cell and confirm its value after the producer closes.
-# RU: Принять ячейку и проверить значение после закрытия писателя.
-check(reader: ref Port)
+# EN: Replay a received body after both original ports close, then attach its cell.
+# RU: Переслать полученное тело после закрытия исходных портов и присоединить ячейку.
+check(reader: ref RecordPort)
 {
-    pick incoming := named->unpacklegacy(reader.recv()) {
+    pick packet := reader.recv(Styxnamed->RawRecords) {
+    Framed =>
+        body := packet.record.data();
+        reader.close();
+        writer := named->openrecord("/sdk-fifo-replay", 1, Styxnamed->MixedRecords);
+        returned := named->openbuffered("/sdk-fifo-replay", 1);
+        writer.send(ref RecordMessage.Bytes(body));
+        writer.close();
+        checkcell(returned);
+    * =>
+        raise "C FIFO did not return the complete record";
+    }
+}
+
+
+# EN: Confirm the re-enqueued cell matches the C producer's initial value.
+# RU: Проверить исходное значение ячейки C после повторной постановки в очередь.
+checkcell(port: ref Port)
+{
+    pick incoming := named->unpacklegacy(port.recv()) {
     Shared =>
         raw := incoming.cell.get();
         if (len raw != 2 || raw[0] != byte Styxnamed->Boolean || raw[1] != byte 1) {
             raise "C FIFO cell value changed";
         }
-        reader.close();
+        port.close();
         incoming.cell.close();
     * =>
         raise "C FIFO frame lost its cell";
@@ -178,13 +197,13 @@ init()
     refs->init();
     nodes = load Styxnodes Styxnodes->PATH;
     nodes->init();
-    reader := named->openbuffered("/sdk-fifo-to-dis", Slots);
+    reader := named->openrecord("/sdk-fifo-to-dis", Slots, Styxnamed->MixedRecords);
     writer := named->openbuffered("/sdk-fifo-to-c", Slots);
     sync := named->openbuffered("/sdk-fifo-sync", 0);
-    recordsin := named->openrecordnested("/sdk-srecord-in", Slots, Styxnamed->RawRecords);
-    recordsout := named->openrecordnested("/sdk-srecord-out", Slots, Styxnamed->MixedRecords);
-    modulein := named->openrecordnested("/sdk-module-to-dis", Slots, Styxnamed->MixedRecords);
-    moduleout := named->openrecordnested("/sdk-module-from-dis", Slots, Styxnamed->MixedRecords);
+    recordsin := named->openrecord("/sdk-srecord-in", Slots, Styxnamed->RawRecords);
+    recordsout := named->openrecord("/sdk-srecord-out", Slots, Styxnamed->MixedRecords);
+    modulein := named->openrecord("/sdk-module-to-dis", Slots, Styxnamed->MixedRecords);
+    moduleout := named->openrecord("/sdk-module-from-dis", Slots, Styxnamed->MixedRecords);
     marker := sys->open("/sdk-ready", Sys->OWRITE);
     ready := array[] of {byte '1'};
     if (marker == nil || sys->write(marker, ready, len ready) != len ready) {

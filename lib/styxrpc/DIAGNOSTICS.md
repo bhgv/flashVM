@@ -11,7 +11,15 @@ names, file contents, cell tokens or VM pointers.
 
 Run the existing FlashVM and DisVM launch commands with
 `STYXRPC_DIAGNOSTICS=1` in each host's environment. With this setting,
-opening the player's `.state` also captures `rpc.*` transport fields.
+opening the player’s `.state` captures `rpc.*` transport fields and a
+`NATIVESTYXRPC_NAMED engine=registry` line when its peer serves the named
+registry. These are live snapshots, including while AVM1 is stopped. The
+transport and registry are sampled on their respective owners.
+
+Limbo can read the same registry line using [Styxnamed.stats](../../disVM/runtime/styx-named-api/stats.md).
+A connected C program uses [styxrpc_named_diagnostics_fetch](reference/named_diagnostics_fetch.md).
+The query uses separate control I/O without adding a send, recv or command
+sample to the registry.
 When the peer session closes, the FlashVM player and the DisVM reverse
 server each write a `NATIVESTYXRPC_SERVER` record to standard error.
 DisVM also writes `NATIVESTYXRPC_NAMED` when its named registry retires.
@@ -26,6 +34,7 @@ this report with the DisVM registry report.
 | Fields | Meaning |
 | --- | --- |
 | `clients`, `reply_bytes`, `free_slots` in `.state` | Current native client count and transport reply queue state. |
+| `pending_io` in `.state` | Admitted owner I/O operations still waiting for completion or retirement. |
 | `turns`, `wait_*`, `dispatch_*`, `owner_io_*` | Owner step count and timing of the native wait, dispatch and staged I/O portions of each step. Wait time includes idle time and is separate from service time. |
 | `names`, `participants`, `queued_frames`, `waiting_*` | Live named enrollments and queue occupancy at snapshot time. |
 | `cells`, `cell_holds`, `carrier_tickets` | Live cell objects, leases plus transfer pins, and unconsumed carrier tickets. |
@@ -77,8 +86,9 @@ The StyxRPC test suite runs the diagnostics fixture with production DisVM
 and FlashVM, then with production DisVM and a standalone C SDK peer. Each
 pair exchanges and releases live named-cell leases. The fixture checks
 measured native transport activity, named transfer counts and registry
-drain at teardown. The debugger fixture also reads transport statistics
-while stopped in AVM1. Run the configured integration tests with
+drain at teardown. The debugger fixture also reads the live registry and
+transport statistics while stopped in AVM1. An independent C peer queries
+queue and cell counts before Limbo drains its FIFO. Run the configured integration tests with
 `ctest -R '^styxrpc-(named-diagnostics|diagnostics-)'`.
 
 For two FlashVMs, add `--diagnostics-only` to the

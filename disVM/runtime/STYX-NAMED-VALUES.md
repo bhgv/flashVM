@@ -11,7 +11,7 @@ Use [Table.capture](styx-named-api/table_capture.md) to transmit a live path wit
 A channel in the paired namespace carries different types in successive
 messages. Include `sys.m` and `styxnamed.m`, load `styxnamed.dis` and
 call `init()`. Open a rendezvous with [`open(path)`](styx-named-api/open.md).
-For a FIFO, call `openrecordnested(path, slots, Styxnamed->MixedRecords)`
+For a FIFO, call [`openrecord`](styx-named-api/openrecord.md) with `path`, `slots` and `Styxnamed->MixedRecords`
 with `slots` from 1–8. The sender and receiver use
 the same name and capacity. A queued reference stays valid through
 adoption after the sender closes its port and original cell fid.
@@ -33,7 +33,7 @@ complete record or `Styxnamed->ByteRecords` to inspect its body.
 
 ```limbo
 # named is initialized and RecordMessage is imported from it.
-port := named->openrecordnested("/demo", 1, Styxnamed->MixedRecords);
+port := named->openrecord("/demo", 1, Styxnamed->MixedRecords);
 port.send(ref RecordMessage.Textval("OK"));
 wire := port.recv(Styxnamed->RawRecords);
 port.send(wire);
@@ -45,12 +45,13 @@ port.close();
 `decoded` is `Textval("OK")`. See [RecordPort.send](styx-named-api/record_send.md)
 and [RecordPort.recv](styx-named-api/record_recv.md).
 
-The original wire profile uses
-[`openbuffered()`](styx-named-api/openbuffered.md) and transmits byte arrays
-with [Port.send](styx-named-api/port_send.md) and
-[Port.recv](styx-named-api/port_recv.md). Use
+[`openbuffered()`](styx-named-api/openbuffered.md) exposes the local
+tag-plus-body representation using [Port.send](styx-named-api/port_send.md)
+and [Port.recv](styx-named-api/port_recv.md). The port translates between
+those bytes and complete nested S-records on the shared wire. Use
 [packlegacy](styx-named-api/packlegacy.md) and
-[unpacklegacy](styx-named-api/unpacklegacy.md) to convert legacy frames.
+[unpacklegacy](styx-named-api/unpacklegacy.md) for the local representation.
+[Styxnamed.stats](styx-named-api/stats.md) samples the running registry.
 
 [Runnable byte and FIFO example](../../lib/styxrpc/tests/flashvm/NAMED_BUFFER.md)
 

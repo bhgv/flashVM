@@ -8,9 +8,9 @@
 function onEnterFrame() {
     if (!bufferedDone) {
         bufferedDone = true;
-        var tx = vfs.chan("/fifo-to-dis", 2, "legacy");
-        var rx = vfs.chan("/fifo-to-as", 2, "legacy");
-        var sync = vfs.chan("/fifo-sync", 0, "legacy");
+        var tx = vfs.chan("/fifo-to-dis", 2);
+        var rx = vfs.chan("/fifo-to-as", 2);
+        var sync = vfs.chan("/fifo-sync", 0);
         var original = "untouched";
         var data = [ref original];
         var graph = vfs.newTable();
@@ -26,10 +26,16 @@ function onEnterFrame() {
         var writerClosed = tx.delete(); // The FIFO now holds both frames.
         var ready = sync.send("queued"); // Allow DisVM to start reading the FIFO.
         var queuedByDis = sync.recv(); // Its cell issuer and writer have closed.
-        var reply = []; // Bind the incoming ref to a member and keep its lease.
-        reply.cell = rx.recv();
+        var inspected = rx.recv(channel.SRECORD);
+        var saved = inspected.nested()[0].data();
+        inspected = null;
         var label = rx.recv();
         var readerClosed = rx.delete();
+        var replay = vfs.chan("/fifo-replay", 1);
+        var replayed = replay.send(saved);
+        var reply = [];
+        reply.cell = replay.recv();
+        var replayClosed = replay.delete();
         var updated = sync.recv(); // Limbo wrote through graph.alias[0].
         var confirmed = sync.send(reply.cell + "|" + label + "|" + original);
         // Exercise the three send paths and inspect the reflected nested record.

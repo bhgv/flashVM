@@ -3,7 +3,7 @@
 // RU: Принять Board, затем проверить ту же форму внутри корневого массива.
 function onEnterFrame() {
     if (!nestedRecordDone) {
-        var port = vfs.chan("/nested-record-rpc", 0, "legacy");
+        var port = vfs.chan("/nested-record-rpc", 0);
         var board = port.recv();
         var sent = port.send(_root.editBoard(board));
         var group = port.recv();

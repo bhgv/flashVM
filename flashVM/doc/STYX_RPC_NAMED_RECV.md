@@ -8,11 +8,16 @@ A structured message preserves the copied graph’s aliases and rebinds its decl
 
 ## Syntax
 
-Call `port.recv(channel.SRECORD)` for the complete record. `port.recv(channel.SRECORD_DATA)` gives the body with the original tag and CRC metadata. In the legacy profile these flags construct a canonical record for the legacy message. The two view flags are mutually exclusive and retain the named port’s blocking behavior.
+Call `port.recv(channel.SRECORD)` for the complete record. `port.recv(channel.SRECORD_DATA)` gives the body with the original tag and CRC metadata. The two view flags are mutually exclusive and retain the named port’s blocking behavior.
 
 ```actionscript
 port.recv([flags])
 ```
+
+When a returned view describes named cells, it shares a separate
+lease with its body and children. The view can be sent again after the
+next receive or the port's deletion. Collection of the last related view
+schedules that lease for release.
 
 ## Availability
 

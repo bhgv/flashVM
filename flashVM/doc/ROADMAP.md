@@ -1,5 +1,21 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1860 — Unified named wire, mailbox retirement and live diagnostics
+
+Named ports use one nested S-record format. The default exchange frames
+the previous full scalar payload limit in unified records. Retired
+duplex byte mailboxes release unread reference tickets. Inspection
+views received through named ports hold independent leases. The shared
+registry can report pending operations and live leases before disconnect.
+
+Именованные порты используют единый вложенный формат S-записей.
+Штатный обмен упаковывает и скаляры предельной длины. Отзыв
+двусторонней байтовой очереди освобождает непрочитанные жетоны.
+Представления именованного порта держат собственные аренды.
+Работающий реестр выдаёт снимок ожиданий и живых ссылок до отключения пары.
+
+[Wire and API](UNIBUS_SRECORD.md) · [Формат и API](UNIBUS_SRECORD.ru.md) · [Diagnostics](../../lib/styxrpc/DIAGNOSTICS.md) · [Диагностика](../../lib/styxrpc/DIAGNOSTICS.ru.md)
+
 ## v0.1859 — Paired transport profiles and retained S-record views
 
 DisVM profiles its native reverse Styx dispatcher with the same timing

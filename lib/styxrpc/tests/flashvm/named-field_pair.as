@@ -10,7 +10,7 @@ Caption: adt { id: int; pick { Text => text: string; Count => count: big; } };
 
 function onEnterFrame() {
     if (!nativeFieldsOpened) {
-        var port = vfs.chan("/native-fields", 0, "legacy"); // Use the same mounted named service.
+        var port = vfs.chan("/native-fields", 0); // Use the same mounted named service.
         var fields = []; // Keep each received reference as a writable member binding.
         fields.hits = port.recv();
         fields.misses = port.recv();

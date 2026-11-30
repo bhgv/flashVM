@@ -1,6 +1,6 @@
 # styxrpc_channel_mailbox_create
 
-[Русский](channel_mailbox_create.ru.md) · [Declaration](../include/styxrpc/channel_mailbox.h#L20) · [Implementation](../src/channel_mailbox.c#L243)
+[Русский](channel_mailbox_create.ru.md) · [Declaration](../include/styxrpc/channel_mailbox.h#L32) · [Implementation](../src/channel_mailbox.c#L288)
 
 ```c
 #include <styxrpc/channel_mailbox.h>
@@ -17,3 +17,5 @@ On `STYXRPC_OK`, `output` owns the resource and `mailbox` borrows it. On invalid
 The owner's [send](channel_mailbox_send.md) and [receive](channel_mailbox_recv.md) work while the dispatcher runs. The server callbacks move copied frames. The host can [verify module tokens](channel_lease_import_message.md) on the relevant result lease when it consumes a frame. Revoke the PID, finish all owner calls, then call `output.release(output.resource.context)`.
 
 [Standalone C test](../tests/channel_mailbox.c)
+
+[Retirement callbacks](channel_mailbox_cleanup.md)

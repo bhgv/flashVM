@@ -12,7 +12,7 @@ peer. One open fid owns that queue until clunk. Player-side `vfs.send`
 returns true once queued or false while the port is closed or its output
 queue is full. The movie owner operates the local mailbox.
 
-When the client advertises `styxrpc.srecord` version 1, the exchange uses [unified S-records](UNIBUS_SRECORD.md#typed-byte-carrier-and-default-exchange). Earlier clients can use the scalar schemas.
+Both ends exchange `styxrpc.srecord` version 1, including text bodies at the 16 KiB limit.
 
 The first SWF arrives at `.upload` over this session. The movie can use
 [`vfs.status()`](STYX_RPC_STATUS.md) and the [file methods](STYX_RPC_OS.md).

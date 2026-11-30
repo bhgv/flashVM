@@ -1,11 +1,10 @@
-# vfs.chan(path [, slots])
+# vfs.chan(path [, slots [, mode]])
 
 [Русский](STYX_RPC_NAMED_CHANNEL.ru.md) · [Default session](STYX_RPC_DEFAULT.md) · [FlashVM implementation](../src/styxrpc/session_named_channel.cpp) · [Wire protocol and Limbo](../../lib/styxrpc/reference/named_channel.md)
 
-The default is the [unified S-record profile](UNIBUS_SRECORD.md#opening-a-port) with nested records.
-Set the third argument to `"legacy"` when the peer uses the legacy named wire format.
+Named channels use the [unified S-record format](UNIBUS_SRECORD.md#opening-a-port) with nested records.
 
-`vfs.chan(path [, slots])` opens a named channel on the paired session. `os.chan(path [, slots])`
+`vfs.chan(path [, slots [, mode]])` opens a named channel on the paired session. `os.chan(path [, slots [, mode]])`
 uses the same session. An absolute path starts at the session root. A relative path starts at
 [`pwd()`](STYX_VFS_PWD.md). Each call owns one participant. If the name is free, the
 current namespace receives a channel binding. In DisVM its parent must permit writing
@@ -18,6 +17,10 @@ selects a rendezvous. A positive number is the number of complete
 messages that the port queues in first-in, first-out order. Each
 participant opens the same path with the same capacity. A different
 capacity, a non-integral value or an unavailable service refuses the open.
+
+Optional `mode` controls the default recv result. `"mixed"` returns the
+decoded value, `"srecord"` returns the complete record, and `"bytes"`
+returns its body. [Flags for an individual call](STYX_RPC_NAMED_RECV.md)
 
 [Two FlashVMs](STYX_RPC_PEER_CHANNELS.md) share the named namespace of the
 forward player, including its name reservations and cell leases.

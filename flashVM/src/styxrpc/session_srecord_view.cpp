@@ -35,7 +35,6 @@ struct Record
     FVM_SUnified view; /* Byte spans point at the bytes appended to this object. */
     RecordLease *lease; /* Optional shared carrier fid. */
     bool body;         /* Show just the body when true. */
-    bool containers;   /* Interpret typed container tags in the nested profile. */
 };
 
 
@@ -65,7 +64,7 @@ Record *get_record(FVM_Context *context, const FVM_Value *value)
 /* [GC:] EN: Build a record view sharing the caller's optional carrier lease.
  * RU: Создать представление записи с общей необязательной арендой носителя. */
 FVM_Result make_record(FVM_Context *context, const FVM_SUnified &view, bool body, FVM_Value *out,
-    bool containers, RecordLease *lease);
+    RecordLease *lease);
 
 
 /* EN: Select the visible bytes and their size without allocating.
@@ -149,7 +148,7 @@ FVM_Result as_body(FVM_Context *context, FVM_Object *self, unsigned argc, const 
         out->object = self;
         return FVM_OK;
     }
-    return make_record(context, record.view, true, out, record.containers, record.lease);
+    return make_record(context, record.view, true, out, record.lease);
 }
 
 
@@ -164,8 +163,7 @@ FVM_Result as_nested(FVM_Context *context, FVM_Object *, unsigned argc, const FV
     }
     const Record &source = *static_cast<Record *>(state);
     const FVM_SUnified &record = source.view;
-    const bool children = record.tag == STYXRPC_SRECORD_SEQUENCE ||
-        (source.containers && styxrpc_named_srecord_has_children(record.tag));
+    const bool children = styxrpc_named_srecord_has_children(record.tag);
     const size_t size = children ? record.body_size : 0;
     FVM_SUnified child;
     size_t count = 0;
@@ -190,7 +188,7 @@ FVM_Result as_nested(FVM_Context *context, FVM_Object *, unsigned argc, const FV
                 return FVM_INVALID_ARGUMENT;
             }
             FVM_Value item;
-            status = make_record(context, child, false, &item, source.containers, source.lease);
+            status = make_record(context, child, false, &item, source.lease);
             if (status == FVM_OK)
             {
                 FVM_ObjectRootScope child_root(context, item.object);
@@ -225,7 +223,7 @@ FVM_Result define(FVM_Context *context, FVM_Object *object, const char *name, co
 
 /* [GC:] EN: Publish lengths, optional wire metadata and schema text.
  * RU: Выдать длину, метаданные записи при наличии и текст схемы. */
-FVM_Result metadata(FVM_Context *context, FVM_Object *object, const FVM_SUnified &view, bool body, bool containers)
+FVM_Result metadata(FVM_Context *context, FVM_Object *object, const FVM_SUnified &view, bool body)
 {
     static const char *const keys[] = {"length", "recordLength", "crc5", "crc", "crcWidth", "tagId"};
     const double numbers[] = {static_cast<double>(body ? view.body_size : view.size),
@@ -247,10 +245,6 @@ FVM_Result metadata(FVM_Context *context, FVM_Object *object, const FVM_SUnified
         FVM_Value value;
         fvm_value_undefined(&value);
         const char *name = view.wire ? styxrpc_named_srecord_name(view.tag) : "SRecordData";
-        if (view.wire && !containers && view.tag >= STYXRPC_SRECORD_VECTOR)
-        {
-            name = NULL;
-        }
         if (name)
         {
             status = fvm_value_string(&value, name);
@@ -266,7 +260,7 @@ FVM_Result metadata(FVM_Context *context, FVM_Object *object, const FVM_SUnified
 
 /* [GC:] EN/RU: See make_record above. / См. make_record выше. */
 FVM_Result make_record(FVM_Context *context, const FVM_SUnified &view, bool body, FVM_Value *out,
-    bool containers, RecordLease *lease)
+    RecordLease *lease)
 {
     if (lease && lease->references == static_cast<size_t>(-1))
     {
@@ -289,7 +283,6 @@ FVM_Result make_record(FVM_Context *context, const FVM_SUnified &view, bool body
         ++lease->references;
     }
     record->body = body;
-    record->containers = containers;
     record->view = view;
     record->view.wire = view.wire ? owned : NULL;
     record->view.body = view.wire ? owned + (view.body - view.wire) : owned;
@@ -307,7 +300,7 @@ FVM_Result make_record(FVM_Context *context, const FVM_SUnified &view, bool body
         release(record);
         return status;
     }
-    status = metadata(context, object, record->view, body, containers);
+    status = metadata(context, object, record->view, body);
     if (status == FVM_OK)
     {
         FVM_Object *meta;
@@ -358,10 +351,10 @@ const FVM_SUnified *fvm_record_view(FVM_Context *context, const FVM_Value *value
 
 /* [GC:] EN/RU: See session_srecord.hpp. / См. session_srecord.hpp. */
 FVM_Result fvm_record_object(FVM_Context *context, const FVM_SUnified &view, bool body, FVM_Value *out,
-    bool containers, const FVM_Value *source)
+    const FVM_Value *source)
 {
     const Record *record = get_record(context, source);
-    return make_record(context, view, body, out, containers, record ? record->lease : NULL);
+    return make_record(context, view, body, out, record ? record->lease : NULL);
 }
 
 

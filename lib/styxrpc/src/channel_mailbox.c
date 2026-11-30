@@ -36,6 +36,9 @@ struct StyxRpcChannelMailbox
     int result;                  /* Module-result wire offsets and PID leaves if set. */
     unsigned references;        /* Resource and optional independent result owner. */
     int active;                  /* Resource remains pending publication or live. */
+    void (*discard)(void *, const void *, size_t); /* Optional unread frame callback. */
+    void (*finish)(void *);       /* Consume cleanup state after the last unread frame. */
+    void *cleanup;               /* Owned by the installed cleanup hook. */
     unsigned char arena[];      /* Disjoint frame slots for the two directions. */
 };
 
@@ -164,15 +167,11 @@ static void close_bus(void *cookie)
 }
 
 
-/* EN: Drop one reference, marking the resource retired when requested.
- * RU: Снять одну ссылку и при необходимости пометить ресурс отозванным. */
-static void drop(StyxRpcChannelMailbox *mailbox, int retired)
+/* EN: Drop one reference. The final owner frees its native allocation.
+ * RU: Снять ссылку. Последний владелец освобождает нативный буфер. */
+static void drop(StyxRpcChannelMailbox *mailbox)
 {
     pthread_mutex_lock(&mailbox->lock);
-    if (retired)
-    {
-        mailbox->active = 0;
-    }
     unsigned references = --mailbox->references;
     pthread_mutex_unlock(&mailbox->lock);
     if (!references)
@@ -183,11 +182,57 @@ static void drop(StyxRpcChannelMailbox *mailbox, int retired)
 }
 
 
-/* EN: Retire the exported resource after all operation fids have closed.
- * RU: Отозвать выданный ресурс после закрытия всех fid операций. */
+/* EN: Walk unread slots of one retired lane in FIFO order.
+ * RU: Обойти непрочитанные слоты отозванного направления в порядке FIFO. */
+static void discard_lane(StyxRpcChannelMailbox *mailbox, const StyxRpcChannelQueue *queue)
+{
+    size_t slot = queue->head;
+    for (size_t i = 0; i < queue->count; ++i)
+    {
+        mailbox->discard(mailbox->cleanup, queue->bytes + slot * queue->stride, queue->sizes[slot]);
+        slot = (slot + 1U) % queue->capacity;
+    }
+}
+
+
+/* EN: Retire the resource after all operation fids close. Keep its owner pin
+ * while cleaning the now frozen FIFOs outside the mailbox lock.
+ * RU: Отозвать ресурс после закрытия всех fid операций. Удержать ресурс
+ * при очистке уже замороженных FIFO вне мьютекса. */
 static void release(void *context)
 {
-    drop(context, 1);
+    StyxRpcChannelMailbox *mailbox = context;
+    pthread_mutex_lock(&mailbox->lock);
+    mailbox->active = 0;
+    pthread_mutex_unlock(&mailbox->lock);
+    if (mailbox->discard)
+    {
+        discard_lane(mailbox, &mailbox->incoming.queue);
+        discard_lane(mailbox, &mailbox->outgoing.queue);
+        mailbox->finish(mailbox->cleanup);
+    }
+    drop(mailbox);
+}
+
+
+/* EN/RU: See channel_mailbox.h. / См. channel_mailbox.h. */
+int styxrpc_channel_mailbox_cleanup(StyxRpcChannelMailbox *mailbox,
+    void (*discard)(void *, const void *, size_t), void (*finish)(void *), void *state)
+{
+    if (!mailbox || !discard || !finish)
+    {
+        return 0;
+    }
+    pthread_mutex_lock(&mailbox->lock);
+    int installed = mailbox->active && !mailbox->discard;
+    if (installed)
+    {
+        mailbox->discard = discard;
+        mailbox->finish = finish;
+        mailbox->cleanup = state;
+    }
+    pthread_mutex_unlock(&mailbox->lock);
+    return installed;
 }
 
 
@@ -274,7 +319,7 @@ void styxrpc_channel_mailbox_owner_release(StyxRpcChannelMailbox *mailbox)
 {
     if (mailbox && mailbox->result)
     {
-        drop(mailbox, 0);
+        drop(mailbox);
     }
 }
 

@@ -12,7 +12,6 @@ StyxRpcStatus styxrpc_exchange_recv(StyxRpcExchange *exchange, StyxRpcExchangeVi
 размером `capacity` байт. `STYXRPC_EXCHANGE_TYPED` выдаёт известные
 скаляры в типизированном представлении SDK. `STYXRPC_EXCHANGE_WIRE`
 возвращает полную запись и устанавливает `kind` в `STYXRPC_EXCHANGE_RECORD`.
-Для прежнего скалярного сообщения очередь строит каноническую S-запись.
 
 `STYXRPC_OK` записывает тип и длину и снимает одну запись.
 `STYXRPC_MORE` означает пустую очередь. При неверном представлении,

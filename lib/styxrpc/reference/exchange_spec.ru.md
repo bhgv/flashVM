@@ -5,10 +5,10 @@
 ```c
 #include <styxrpc/exchange.h>
 void styxrpc_exchange_spec(StyxRpcExchange *exchange, int hosted,
-    StyxRpcMessageType types[STYXRPC_EXCHANGE_END - 1], StyxRpcMessageSpec *spec);
+    StyxRpcMessageType *type, StyxRpcMessageSpec *spec);
 ```
 
-Заполняет массив types и spec вызывающего всеми смешанными схемами версии 1. Передайте
+Заполняет `type` и `spec` вызывающего схемой `styxrpc.srecord` версии 1. Передайте
 живую очередь и доступные для записи результаты. Клиент передаёт hosted равным нулю.
 Сервер передаёт ненулевое значение и допускает один fid, при его закрытии входная
 очередь очищается. Держите выходы до копирования в open или publish. Контексты колбэков

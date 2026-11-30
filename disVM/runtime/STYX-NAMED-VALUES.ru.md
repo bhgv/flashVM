@@ -11,7 +11,7 @@
 Один канал в парном пространстве имён принимает сообщения разных
 типов. Подключите `sys.m` и `styxnamed.m`, загрузите `styxnamed.dis`
 и вызовите `init()`. Для встречи используйте [`open(path)`](styx-named-api/open.ru.md).
-Для FIFO вызовите `openrecordnested(path, slots, Styxnamed->MixedRecords)`
+Для FIFO вызовите [`openrecord(path, slots, Styxnamed->MixedRecords)`](styx-named-api/openrecord.ru.md)
 с числом слотов 1–8. Обе стороны указывают
 одно имя и одну ёмкость. Ссылка из очереди действует до принятия
 после закрытия порта отправителя и исходного fid ячейки.
@@ -34,7 +34,7 @@
 
 ```limbo
 # named инициализирован, RecordMessage импортирован из named.
-port := named->openrecordnested("/demo", 1, Styxnamed->MixedRecords);
+port := named->openrecord("/demo", 1, Styxnamed->MixedRecords);
 port.send(ref RecordMessage.Textval("OK"));
 wire := port.recv(Styxnamed->RawRecords);
 port.send(wire);
@@ -46,13 +46,13 @@ port.close();
 `decoded` содержит `Textval("OK")`. См. [RecordPort.send](styx-named-api/record_send.ru.md)
 и [RecordPort.recv](styx-named-api/record_recv.ru.md).
 
-Прежний формат используется в
-[`openbuffered()`](styx-named-api/openbuffered.ru.md). Эти порты
-передают массивы байтов через [Port.send](styx-named-api/port_send.ru.md)
-и [Port.recv](styx-named-api/port_recv.ru.md). Для преобразования
-кадров прежнего формата используйте
-[packlegacy](styx-named-api/packlegacy.ru.md) и
+[`openbuffered()`](styx-named-api/openbuffered.ru.md) выдаёт локальное
+представление тега и тела через [Port.send](styx-named-api/port_send.ru.md)
+и [Port.recv](styx-named-api/port_recv.ru.md). Порт преобразует эти байты
+в полные вложенные S-записи при передаче. Локальное представление
+обрабатывают [packlegacy](styx-named-api/packlegacy.ru.md) и
 [unpacklegacy](styx-named-api/unpacklegacy.ru.md).
+[Styxnamed.stats](styx-named-api/stats.ru.md) снимает показатели работающего реестра.
 
 [Исполняемый пример с байтами и FIFO](../../lib/styxrpc/tests/flashvm/NAMED_BUFFER.ru.md)
 

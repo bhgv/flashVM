@@ -59,7 +59,7 @@ static int child_ok(unsigned long outer, size_t index, unsigned long tag)
 
 /* EN: Check all child CRCs and container geometry within the nesting limit.
  * RU: Проверить CRC всех детей и геометрию контейнера в пределах глубины. */
-static int children_ok(const FVM_SUnified *view, unsigned depth, int containers)
+static int children_ok(const FVM_SUnified *view, unsigned depth)
 {
     size_t count = 0;
     for (size_t offset = 0; offset < view->body_size; ++count)
@@ -71,9 +71,8 @@ static int children_ok(const FVM_SUnified *view, unsigned depth, int containers)
         {
             return 0;
         }
-        if ((child.tag == STYXRPC_SRECORD_SEQUENCE ||
-            (containers && styxrpc_named_srecord_has_children(child.tag))) &&
-            (depth == STYXRPC_SRECORD_DEPTH || !children_ok(&child, depth + 1U, containers)))
+        if (styxrpc_named_srecord_has_children(child.tag) &&
+            (depth == STYXRPC_SRECORD_DEPTH || !children_ok(&child, depth + 1U)))
         {
             return 0;
         }
@@ -88,26 +87,18 @@ static int children_ok(const FVM_SUnified *view, unsigned depth, int containers)
 
 
 /* EN/RU: See named_srecord.h. / См. named_srecord.h. */
-int styxrpc_named_srecord_read_profile(const void *frame, size_t size, int containers, FVM_SUnified *view)
+int styxrpc_named_srecord_read(const void *frame, size_t size, FVM_SUnified *view)
 {
     FVM_SUnified next;
     if (!view || size > STYXRPC_NAMED_MAX ||
         fvm_sunified_read(frame, size, STYXRPC_NAMED_MAX, &next) != FVM_S_OK ||
         next.size != size || !next.tag || !integer_body_ok(&next) ||
-        ((next.tag == STYXRPC_SRECORD_SEQUENCE || (containers && styxrpc_named_srecord_has_children(next.tag))) &&
-            !children_ok(&next, 1, containers)))
+        (styxrpc_named_srecord_has_children(next.tag) && !children_ok(&next, 1)))
     {
         return 0;
     }
     *view = next;
     return 1;
-}
-
-
-/* EN/RU: See named_srecord.h. / См. named_srecord.h. */
-int styxrpc_named_srecord_read(const void *frame, size_t size, FVM_SUnified *view)
-{
-    return styxrpc_named_srecord_read_profile(frame, size, 1, view);
 }
 
 

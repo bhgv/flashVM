@@ -13,7 +13,7 @@ Carriermax: con 8192; # Maximum typed carrier frame bytes.
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
 packrecord(message: ref RecordMessage): array of byte
 {
-    wire := recordframe(message, Nestedslots);
+    wire := recordframe(message);
     if (len wire > Carriermax) {
         raise "carrier record exceeds limit";
     }
@@ -54,7 +54,7 @@ readcarrier(wire: array of byte, standard: int): ref RecordMessage
         if (codec->srecordclass(wire) != 1) {
             raise "named carrier leases require a ticket";
         }
-        return projectrecord(record, MixedRecords | Nestedslots, standard);
+        return projectrecord(record, MixedRecords, standard);
     }
     token := record.data().bytes();
     if (len token != Carriertoken) {
@@ -62,7 +62,11 @@ readcarrier(wire: array of byte, standard: int): ref RecordMessage
     }
     lease := control();
     submit(lease, Tickettake, token);
-    result := projectrecord(srecord(readframe(lease, Carriermax)), MixedRecords | Nestedslots, standard);
+    claimed := srecord(readframe(lease, Carriermax));
+    result := projectrecord(claimed, MixedRecords, standard);
+    if (claimed.tagId == big RecordSequence) {
+        claimed.lease = lease;
+    }
     lease = nil;
     return result;
 }

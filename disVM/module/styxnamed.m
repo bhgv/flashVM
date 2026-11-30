@@ -56,6 +56,7 @@ Styxnamed: module
     Port: adt
     {
         fd: ref Sys->FD; # One participant; GC of the fd also releases the name.
+        counted: int; # Local tag-plus-body projection for callers using Port.
 
         # EN: Take the oldest buffered frame or wait for a write, then return its tagged, counted frame.
         # RU: Взять старейший кадр буфера либо дождаться записи и вернуть кадр с тегом и длиной.
@@ -88,6 +89,7 @@ Styxnamed: module
         crcWidth: int; # Number of octets in CRC.
         tagId: big; # Unsigned direction-local tag ID.
         bodySize: int; # Number of body bytes.
+        lease: ref Sys->FD; # Native pin shared by received views and their children.
         length: fn(record: self ref SRecord): int;
         at: fn(record: self ref SRecord, index: int): int;
         bytes: fn(record: self ref SRecord): array of byte;
@@ -156,10 +158,6 @@ Styxnamed: module
     # EN: Open a unified channel with 0..Maxslots slots and a local receive mode.
     # RU: Открыть единый канал с 0..Maxslots слотами и локальным режимом приёма.
     openrecord: fn(path: string, slots, mode: int): ref RecordPort;
-
-    # EN: Enroll in an S-record port with complete child records for typed containers.
-    # RU: Подключиться к порту S-записей с полными дочерними записями контейнеров.
-    openrecordnested: fn(path: string, slots, mode: int): ref RecordPort;
 
     # EN: Copy standalone opaque bytes or inspect one exact complete S-record.
     # RU: Скопировать самостоятельные байты или проверить одну полную S-запись.
@@ -369,11 +367,15 @@ Styxnamed: module
     # RU: Загрузить Sys и инициализировать типизированный кодек, если он доступен.
     init: fn();
 
+    # EN: Read the live opted-in registry as one UTF-8 diagnostic line.
+    # RU: Прочитать включённую статистику работающего реестра одной строкой UTF-8.
+    stats: fn(): string;
+
     # EN: Join a typed S-record rendezvous at a canonical absolute path.
     # RU: Открыть типизированный канал встречи S-записей по абсолютному пути.
     open: fn(path: string): ref RecordPort;
 
-    # EN: Join the original wire profile with zero slots for a rendezvous or up to Maxslots.
-    # RU: Открыть прежний кадровый профиль с нулём слотов для встречи или до Maxslots слотов.
+    # EN: Join the unified port with 0..Maxslots slots and local tag-plus-body projection.
+    # RU: Открыть единый порт с 0..Maxslots слотами и локальной выдачей тега и тела.
     openbuffered: fn(path: string, slots: int): ref Port;
 };

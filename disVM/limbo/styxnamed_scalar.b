@@ -129,7 +129,7 @@ stringbytes(left, right: array of byte): int
 
 # EN: Encode one value or use its existing frame while preserving the schema.
 # RU: Кодировать значение либо его готовый кадр с сохранением схемы.
-recordframe(message: ref RecordMessage, profile: int): array of byte
+recordframe(message: ref RecordMessage): array of byte
 {
     if (message == nil) {
         raise "missing carrier message";
@@ -170,8 +170,7 @@ recordframe(message: ref RecordMessage, profile: int): array of byte
         return emptyrecord(framing, Undefined, item.reserved);
     Typed =>
         legacy := packlegacy(item.message);
-        if ((profile & Nestedslots) &&
-            (legacy[0] == byte Vector || legacy[0] == byte Structured)) {
+        if (legacy[0] == byte Vector || legacy[0] == byte Structured) {
             return framing->srecordcontainer(legacy, 1);
         }
         return framing->srecordpack(big int legacy[0], legacy[1:]);

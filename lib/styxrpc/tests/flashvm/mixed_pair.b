@@ -76,6 +76,25 @@ check(port: ref Port)
 }
 
 
+# EN: Keep the full scalar payload limit through the shared S-record framing.
+# RU: Сохранить полный предел скалярного тела в едином формате S-записи.
+check_large_text(port: ref Port)
+{
+    data := array[16384] of byte;
+    for (i := 0; i < len data; ++i) {
+        data[i] = byte ('a' + (i & 7));
+    }
+    text := string data;
+    pick reply := exchange(port, ref Message.Text(text)) {
+    Text =>
+        if (reply.value != text) {
+            raise "full-size S-record text changed";
+        }
+    * => raise "full-size S-record text kind changed";
+    }
+}
+
+
 # EN: Send one ready record and verify the default vfs reflects exact frame bytes.
 # RU: Отправить готовую запись и проверить точные байты эха штатного vfs.
 check_frame(port: ref Port, tag: big)
@@ -153,6 +172,7 @@ init()
     check_view(port);
     check_view(port);
     check(port);
+    check_large_text(port);
     check_frame(port, big 65);
     check_frame(port, big 12);
     port.close();

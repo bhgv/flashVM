@@ -74,9 +74,9 @@ static WORD open_port(DvmPairedExchange *exchange, struct StyxClient *client, co
     port->exchange = styxrpc_exchange_create();
     if (port->exchange)
     {
-        StyxRpcMessageType types[STYXRPC_EXCHANGE_END - 1];
+        StyxRpcMessageType type;
         StyxRpcMessageSpec spec;
-        styxrpc_exchange_spec(port->exchange, 0, types, &spec);
+        styxrpc_exchange_spec(port->exchange, 0, &type, &spec);
         if (styxrpc_messages_open_at(client, address, &spec, &port->wire) == STYXRPC_OK)
         {
             styxrpc_exchange_attach(port->exchange, port->wire);

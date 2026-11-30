@@ -12,7 +12,6 @@
 #define STYXRPC_SRECORD_VECTOR 14U   /* One or more complete typed field records. */
 #define STYXRPC_SRECORD_STRUCTURE 15U /* Graph then alternating path/reference records. */
 #define STYXRPC_SRECORD_PATH 16U     /* Token-free typed path in a Structure. */
-#define STYXRPC_SRECORD_NESTED_SLOTS 0x80U /* Enrollment flag above the slot count. */
 #define STYXRPC_SRECORD_TICKET 17U   /* One-shot lease handoff on a paired carrier. */
 #define STYXRPC_SRECORD_INT32 18U    /* Exact big-endian signed Int32. */
 #define STYXRPC_SRECORD_BYTE 19U     /* Unsigned byte. */
@@ -22,6 +21,7 @@
 #define STYXRPC_CARRIER_RESERVE 12U /* Retain one unified record and its named-cell leases. */
 #define STYXRPC_CARRIER_TAKE 13U    /* Move a ticket's record and leases to a receiving fid. */
 #define STYXRPC_CARRIER_DROP 14U    /* Idempotently discard one exact unclaimed ticket. */
+#define STYXRPC_NAMED_HOLD_RECORD 15U /* Hold the cells of a complete record on this fid. */
 #define STYXRPC_CARRIER_TICKET 24U  /* Sixteen bytes of entropy and a UInt64 serial. */
 #define STYXRPC_CARRIER_PENDING 128U /* Maximum reserved carrier transfers per issuer. */
 
@@ -30,19 +30,11 @@ extern "C" {
 #endif
 
 
-/* EN: Open an S-record channel with 0..8 slots; all participants agree on
- * profile and capacity. Success transfers an owned fid to out.
- * RU: Открыть канал S-записей с 0..8 слотами. Участники согласуют профиль
- * и ёмкость. При успехе out получает собственный fid. */
+/* EN: Open a unified S-record channel with 0..8 slots. Participants
+ * agree on capacity. Success transfers an owned fid to out.
+ * RU: Открыть единый канал S-записей с 0..8 слотами. Участники согласуют
+ * ёмкость. При успехе out получает собственный fid. */
 StyxRpcIoOutcome styxrpc_named_open_srecord_until(struct StyxClient *session, const char *path,
-    unsigned slots, StyxRpcVfsFile **out, StyxRpcNamedStop stop, void *state);
-
-
-/* EN: Enroll with nested typed containers. Ownership and cancellation are the
- * same as for styxrpc_named_open_srecord_until; the provider must support this profile.
- * RU: Подключиться с вложенными типизированными контейнерами. Владение и отмена
- * те же, что у styxrpc_named_open_srecord_until. Провайдер должен поддерживать профиль. */
-StyxRpcIoOutcome styxrpc_named_open_nested_srecord_until(struct StyxClient *session, const char *path,
     unsigned slots, StyxRpcVfsFile **out, StyxRpcNamedStop stop, void *state);
 
 
@@ -66,13 +58,6 @@ int styxrpc_named_srecord_unpack_container(const void *input, size_t size, unsig
  * RU: Проверить целую запись и объявленные схемой последовательности с учётом
  * лимитов канала. View заимствует frame. Неизвестные ненулевые теги непрозрачны. */
 int styxrpc_named_srecord_read(const void *frame, size_t size, FVM_SUnified *view);
-
-
-/* EN: Parse a record on an admitted profile. Without containers, their tag
- * IDs remain opaque as in the original unified profile.
- * RU: Проверить запись в согласованном профиле. Без containers их теги
- * остаются непрозрачными как в исходном едином профиле. */
-int styxrpc_named_srecord_read_profile(const void *frame, size_t size, int containers, FVM_SUnified *view);
 
 
 /* EN: Resolve a built-in named channel schema. A NULL result denotes an unknown tag.
@@ -105,6 +90,13 @@ StyxRpcIoOutcome styxrpc_carrier_take_until(struct StyxClient *, const unsigned 
 /* EN: Release an unclaimed ticket. Repeating a drop after redemption is harmless.
  * RU: Освободить непогашенный жетон. Повтор после погашения безопасен. */
 StyxRpcIoOutcome styxrpc_carrier_drop(struct StyxClient *, const unsigned char token[STYXRPC_CARRIER_TICKET]);
+
+/* EN: Pin a whole named frame on a new control fid. Call while a previous
+ * owner still holds its cells; success transfers one owned fid to lease.
+ * RU: Удержать полный кадр на новом управляющем fid до снятия прежней
+ * аренды. При успехе выдать один собственный fid в lease. */
+StyxRpcIoOutcome styxrpc_named_hold_record_until(struct StyxClient *, const void *frame, size_t size,
+    StyxRpcVfsFile **lease, StyxRpcNamedStop stop, void *state);
 
 #ifdef __cplusplus
 }

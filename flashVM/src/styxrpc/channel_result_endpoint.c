@@ -302,6 +302,11 @@ FVM_Result fvm_styxrpc_new_result_endpoint(FVM_Context *context, FVM_Object *sel
         free(endpoint);
         return FVM_ERROR;
     }
+    if (!fvm_styxrpc_carrier_mailbox(context, endpoint->mailbox, shape, (unsigned)slots))
+    {
+        fvm_styxrpc_result_endpoint_release(endpoint);
+        return FVM_OUT_OF_MEMORY;
+    }
     status = fvm_gc_roots_begin(context, &roots);
     if (status == FVM_OK)
     {

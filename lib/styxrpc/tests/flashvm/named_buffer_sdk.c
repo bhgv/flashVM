@@ -154,9 +154,12 @@ static int ready(StyxClient *client)
 static int send_cell(StyxClient *client, StyxRpcVfsFile *writer)
 {
     const unsigned char initial[] = {STYXRPC_NAMED_BOOLEAN, 1};
-    unsigned char frame[1 + STYXRPC_CELL_TOKEN] = {STYXRPC_NAMED_CELL_REF};
-    StyxRpcVfsFile *source = styxrpc_cell_create(client, initial, sizeof(initial), frame + 1);
-    int sent = source && styxrpc_named_send(writer, frame, sizeof(frame)) == STYXRPC_IO_OK;
+    unsigned char token[STYXRPC_CELL_TOKEN], wire[FVM_SUNIFIED_OVERHEAD + STYXRPC_CELL_TOKEN];
+    size_t size;
+    StyxRpcVfsFile *source = styxrpc_cell_create(client, initial, sizeof(initial), token);
+    int sent = source &&
+        fvm_sunified_write(STYXRPC_NAMED_CELL_REF, token, sizeof(token), wire, sizeof(wire), &size) == FVM_S_OK &&
+        styxrpc_named_send(writer, wire, size) == STYXRPC_IO_OK;
     styxrpc_vfs_close(source, 0);
     return sent;
 }
@@ -172,14 +175,19 @@ static int recv_cell(StyxClient *client, StyxRpcVfsFile *reader)
     const unsigned char altered[] = {STYXRPC_NAMED_TEXT, 'C'};
     unsigned char *frame = NULL;
     size_t size;
-    StyxRpcVfsFile *lease = NULL;
-    if (styxrpc_named_recv(reader, &frame, &size) == STYXRPC_IO_OK && size == 1 + STYXRPC_CELL_TOKEN &&
-        frame[0] == STYXRPC_NAMED_CELL_REF)
-    {
-        lease = styxrpc_cell_attach(client, frame + 1);
-    }
-    free(frame);
+    StyxRpcVfsFile *held = NULL, *lease = NULL;
+    FVM_SUnified record;
+    int held_ok = styxrpc_named_recv(reader, &frame, &size) == STYXRPC_IO_OK &&
+        styxrpc_named_srecord_read(frame, size, &record) && record.tag == STYXRPC_NAMED_CELL_REF &&
+        record.body_size == STYXRPC_CELL_TOKEN &&
+        styxrpc_named_hold_record_until(client, frame, size, &held, NULL, NULL) == STYXRPC_IO_OK;
     styxrpc_vfs_close(reader, 0);
+    if (held_ok)
+    {
+        lease = styxrpc_cell_attach(client, record.body);
+    }
+    styxrpc_vfs_close(held, 0);
+    free(frame);
     frame = NULL;
     int valid = lease && styxrpc_cell_get(lease, &frame, &size) == STYXRPC_IO_OK &&
         size == sizeof(original) && !memcmp(frame, original, size) &&
@@ -202,9 +210,9 @@ static int probe_records(StyxClient *client)
     size_t size, extent;
     unsigned char *echo = NULL, *reply = NULL;
     FVM_SUnified view;
-    int valid = styxrpc_named_open_nested_srecord_until(client, "/sdk-srecord-in", QUEUE_SLOTS,
+    int valid = styxrpc_named_open_srecord_until(client, "/sdk-srecord-in", QUEUE_SLOTS,
         &writer, NULL, NULL) == STYXRPC_IO_OK &&
-        styxrpc_named_open_nested_srecord_until(client, "/sdk-srecord-out", QUEUE_SLOTS,
+        styxrpc_named_open_srecord_until(client, "/sdk-srecord-out", QUEUE_SLOTS,
             &reader, NULL, NULL) == STYXRPC_IO_OK &&
         fvm_sunified_write(STYXRPC_SRECORD_BYTES, body, sizeof(body), wire, sizeof(wire), &size) == FVM_S_OK &&
         styxrpc_named_send(writer, wire, size) == STYXRPC_IO_OK &&
@@ -221,6 +229,31 @@ static int probe_records(StyxClient *client)
 }
 
 
+/* EN: Read the live registry before unblocking the Limbo FIFO consumer.
+ * RU: Прочитать живой реестр до разблокировки потребителя Limbo. */
+static int live_queue(StyxClient *client)
+{
+    const char *profile = getenv(STYXRPC_DIAGNOSTICS_ENV);
+    if (!profile || strcmp(profile, "1"))
+    {
+        return 1;
+    }
+    unsigned char *report = NULL;
+    size_t size;
+    char line[1024];
+    int ok = styxrpc_named_diagnostics_fetch(client, &report, &size) == STYXRPC_IO_OK &&
+        size < sizeof(line);
+    if (ok)
+    {
+        memcpy(line, report, size);
+        line[size] = 0;
+        ok = strstr(line, " queued_frames=1 ") && strstr(line, " cells=1 ");
+    }
+    free(report);
+    return ok;
+}
+
+
 /* EN: Run both directions on the same attached session. All new fids retire
  * on every path, including an unexpected successful mismatched enrollment.
  * RU: Проверить обе стороны одной сессии. Закрыть все новые fid, включая
@@ -229,8 +262,11 @@ static int probe(StyxClient *client)
 {
     StyxRpcVfsFile *reader = NULL, *writer = NULL, *mismatch = NULL;
     StyxRpcVfsFile *sync = styxrpc_named_open(client, "/sdk-fifo-sync");
-    const unsigned char ready_frame[] = {STYXRPC_NAMED_BOOLEAN, 1};
+    const unsigned char yes = 1;
+    unsigned char ready_frame[FVM_SUNIFIED_OVERHEAD + 1U];
+    size_t ready_size;
     int valid = sync &&
+        fvm_sunified_write(STYXRPC_NAMED_BOOLEAN, &yes, 1, ready_frame, sizeof(ready_frame), &ready_size) == FVM_S_OK &&
         styxrpc_named_open_buffered_until(client, "/sdk-fifo-to-c", QUEUE_SLOTS, &reader, NULL, NULL) == STYXRPC_IO_OK &&
         styxrpc_named_open_buffered_until(client, "/sdk-fifo-to-dis", QUEUE_SLOTS, &writer, NULL, NULL) == STYXRPC_IO_OK &&
         styxrpc_named_open_buffered_until(client, "/sdk-fifo-to-dis", 1, &mismatch, NULL, NULL) != STYXRPC_IO_OK &&
@@ -239,9 +275,9 @@ static int probe(StyxClient *client)
     styxrpc_vfs_close(writer, 0);
     unsigned char *confirmed = NULL;
     size_t confirmed_size;
-    if (valid && styxrpc_named_send(sync, ready_frame, sizeof(ready_frame)) == STYXRPC_IO_OK &&
+    if (valid && live_queue(client) && styxrpc_named_send(sync, ready_frame, ready_size) == STYXRPC_IO_OK &&
         styxrpc_named_recv(sync, &confirmed, &confirmed_size) == STYXRPC_IO_OK &&
-        confirmed_size == sizeof(ready_frame) && !memcmp(confirmed, ready_frame, confirmed_size))
+        confirmed_size == ready_size && !memcmp(confirmed, ready_frame, confirmed_size))
     {
         valid = recv_cell(client, reader);
         reader = NULL;
@@ -252,7 +288,7 @@ static int probe(StyxClient *client)
     }
     if (valid)
     {
-        valid = styxrpc_named_send(sync, ready_frame, sizeof(ready_frame)) == STYXRPC_IO_OK;
+        valid = styxrpc_named_send(sync, ready_frame, ready_size) == STYXRPC_IO_OK;
     }
     free(confirmed);
     styxrpc_vfs_close(reader, 0);
@@ -336,9 +372,9 @@ static int probe_references(StyxClient *client)
     size_t size;
     FVM_SUnified view;
     int valid = styxrpc_named_peer_read_ref_scope(client, scope) &&
-        styxrpc_named_open_nested_srecord_until(client, "/sdk-module-from-dis", QUEUE_SLOTS,
+        styxrpc_named_open_srecord_until(client, "/sdk-module-from-dis", QUEUE_SLOTS,
             &reader, NULL, NULL) == STYXRPC_IO_OK &&
-        styxrpc_named_open_nested_srecord_until(client, "/sdk-module-to-dis", QUEUE_SLOTS,
+        styxrpc_named_open_srecord_until(client, "/sdk-module-to-dis", QUEUE_SLOTS,
             &writer, NULL, NULL) == STYXRPC_IO_OK &&
         forward_own(reader, writer, scope, STYXRPC_MODULE_REF_BIG, wide_path) &&
         forward_own(reader, writer, scope, STYXRPC_MODULE_REF_STRING, text_path) &&

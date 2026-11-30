@@ -21,6 +21,10 @@ operations on the same port.
 The hosted Limbo compiler supplies the omitted mode. An explicit mode
 applies only to its call. An invalid mode raises before consuming a
 record. A closed port, malformed frame or failed I/O raises a Limbo
-exception. Close received references when finished with them.
+exception. A returned frame or body containing a registry cell owns an
+independent lease. Its nested records can be forwarded after the port
+advances or closes. Keeping only a copy returned by `bytes()` keeps the
+bytes. Keep the view alive while replaying the cell. Close decoded live
+references when finished with them.
 
 [RecordPort.send](record_send.md) · [S-record format](../../../flashVM/doc/UNIBUS_SRECORD.md)

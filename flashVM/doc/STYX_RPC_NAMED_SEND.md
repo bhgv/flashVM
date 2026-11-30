@@ -16,7 +16,7 @@ flag is a Number. Use 0 or omit it to keep explicit nested references.
 `channel.COPY` refuses a top-level `ref`. A send waits for admission. The [wire format](../../lib/styxrpc/reference/named_channel.md#structured-graph-with-live-slots)
 bounds a structured message to 64 live slots and 65,536 bytes.
 
-The named port accepts an existing `SRecord` or `SRecordData` based on the argument type. With `channel.SRECORD` a dense Array can supply the complete record bytes. `channel.SRECORD_DATA` accepts a dense byte Array as a tag 12 body. The two view flags are mutually exclusive. The legacy profile accepts the tags its original format can carry.
+The named port accepts an existing `SRecord` or `SRecordData` based on the argument type. With `channel.SRECORD` a dense Array can supply the complete record bytes. `channel.SRECORD_DATA` accepts a dense byte Array as a tag 12 body. The two view flags are mutually exclusive.
 
 ```actionscript
 var state = 7;

@@ -218,6 +218,7 @@ static StyxRpcStatus begin(void *state, const StyxRpcChannelCall *call, StyxRpcC
     set = fvm_styxrpc_channel_set_create(NULL, binding->reverse, NULL, binding->wait_ms);
     ok = set && fvm_styxrpc_channel_element_shape(binding->schema.result + 1, set->pid_shape) &&
         styxrpc_channel_mailbox_result_create(set->pid_shape, binding->slots, &set->pid_mailbox, &staged) == STYXRPC_OK &&
+        fvm_styxrpc_carrier_mailbox(context, set->pid_mailbox, set->pid_shape, binding->slots) &&
         fvm_styxrpc_values_decode(context, roots, NULL, binding->schema.arguments, &call->arguments,
             args + 1, FVM_STYXRPC_LIST_ITEMS, &count) &&
         make_object(context, roots, set, args) &&

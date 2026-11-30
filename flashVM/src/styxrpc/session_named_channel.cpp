@@ -25,7 +25,7 @@ namespace
 struct NamedHandle
 {
     FVM_NamedRoute route;       /* Borrowed path binding and issuer until context destruction. */
-    FVM_RecordMode mode;        /* Default receive projection, or legacy enrollment. */
+    FVM_RecordMode mode;        /* Default receive projection. */
     StyxRpcVfsFile *file;        /* Owned channel enrollment, NULL after delete. */
 };
 
@@ -64,48 +64,6 @@ FVM_Result delete_channel(FVM_Context *, FVM_Object *, unsigned argc,
 }
 
 
-/* [GC:] EN: Encode the value for the enrolled profile. When a record or body is supplied to
- * a legacy port, reject tags that cannot be conveyed before producing the counted payload.
- * RU: Закодировать значение по профилю порта. Для записи или тела на прежнем порту
- * проверить представимость тега перед созданием содержимого с длиной. */
-FVM_Result encode_channel(FVM_Context *context, const NamedHandle *handle, const FVM_Value *value,
-    unsigned flags, unsigned char **frame, size_t *size)
-{
-    if (handle->mode != FVM_RECORD_LEGACY)
-    {
-        return fvm_record_encode_flags(context, handle->route, value, flags, true, frame, size);
-    }
-    bool body;
-    if ((flags & FVM_CHANNEL_RECORD_MASK) || fvm_record_view(context, value, &body))
-    {
-        unsigned char *wire;
-        size_t length;
-        FVM_Result status = fvm_record_encode_flags(context, handle->route, value, flags, false, &wire, &length);
-        if (status != FVM_OK)
-        {
-            return status;
-        }
-        FVM_SUnified view;
-        if (!styxrpc_named_srecord_read_profile(wire, length, false, &view) || view.tag > STYXRPC_NAMED_STRUCTURED)
-        {
-            free(wire);
-            return FVM_INVALID_ARGUMENT;
-        }
-        memmove(wire + 1, view.body, view.body_size);
-        wire[0] = static_cast<unsigned char>(view.tag);
-        *frame = wire;
-        *size = view.body_size + 1;
-        return FVM_OK;
-    }
-    if (flags & FVM_CHANNEL_COPY)
-    {
-        return fvm_is_variable_ref(value) ? FVM_INVALID_ARGUMENT :
-            fvm_named_encode(context, handle->route, value, frame, size);
-    }
-    return fvm_named_encode_message(context, handle->route, value, frame, size);
-}
-
-
 /* [ASINC] [GC:] EN: Send a copy or live descriptor, waiting for a queue slot or reader.
  * RU: Отправить копию или живой дескриптор, дождавшись слота буфера или чтения. */
 FVM_Result send_channel(FVM_Context *context, FVM_Object *, unsigned argc,
@@ -119,7 +77,7 @@ FVM_Result send_channel(FVM_Context *context, FVM_Object *, unsigned argc,
     }
     unsigned char *frame;
     size_t size;
-    FVM_Result encoded = encode_channel(context, handle, args, flags, &frame, &size);
+    FVM_Result encoded = fvm_record_encode_flags(context, handle->route, args, (unsigned)flags, &frame, &size);
     if (encoded != FVM_OK)
     {
         return encoded;
@@ -164,15 +122,27 @@ FVM_Result recv_channel(FVM_Context *context, FVM_Object *, unsigned argc,
             "named channel recv cancelled" : "named channel recv failed");
     }
     const FVM_RecordMode mode = fvm_record_projection(flags, handle->mode);
-    FVM_Result result;
-    if (handle->mode == FVM_RECORD_LEGACY)
+    FVM_Result result = fvm_record_decode(context, handle->route, mode, frame, size, out);
+    if (result == FVM_OK)
     {
-        result = mode == FVM_RECORD_LEGACY ? fvm_named_decode(context, handle->route, frame, size, out) :
-            fvm_record_legacy_view(context, mode, frame, size, out);
-    }
-    else
-    {
-        result = fvm_record_decode(context, handle->route, mode, true, frame, size, out);
+        bool body;
+        const FVM_SUnified *view = fvm_record_view(context, out, &body);
+        if (view && (view->tag == STYXRPC_NAMED_CELL_REF ||
+            styxrpc_named_srecord_has_children(view->tag)) &&
+            (size > STYXRPC_NAMED_CARRIER_MAX || styxrpc_named_carrier_class(frame, size) != 1))
+        {
+            StyxRpcVfsFile *lease = NULL;
+            if (styxrpc_named_hold_record_until(handle->route.client, frame, size, &lease,
+                worker ? fvm_styxrpc_worker_stopped : NULL, worker) != STYXRPC_IO_OK)
+            {
+                result = fvm_styxrpc_managed_fail(context, "named record could not retain its references");
+            }
+            else
+            {
+                result = fvm_record_keep_lease(context, out, &lease);
+            }
+            styxrpc_vfs_close(lease, 0);
+        }
     }
     free(frame);
     return result;
@@ -267,10 +237,8 @@ FVM_Result open_channel(FVM_Context *context, const FVM_NamedRoute &route, unsig
     FVM_Worker *worker = NULL;
     fvm_worker_current(context, &worker);
     StyxRpcNamedStop stop = worker ? fvm_styxrpc_worker_stopped : NULL;
-    StyxRpcIoOutcome opened = mode != FVM_RECORD_LEGACY ?
-        styxrpc_named_open_nested_srecord_until(route.client, path, slots, &handle->file, stop, worker) : slots ?
-        styxrpc_named_open_buffered_until(route.client, path, slots, &handle->file, stop, worker) :
-        styxrpc_named_open_until(route.client, path, &handle->file, stop, worker);
+    StyxRpcIoOutcome opened =
+        styxrpc_named_open_srecord_until(route.client, path, slots, &handle->file, stop, worker);
     if (opened != STYXRPC_IO_OK)
     {
         free(handle);

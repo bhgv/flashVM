@@ -45,12 +45,12 @@ StyxRpcExchange *styxrpc_exchange_create(void);
 void styxrpc_exchange_destroy(StyxRpcExchange *exchange);
 
 
-/* EN: Supply a spec and caller-owned types valid until copied by open/publish.
+/* EN: Supply a spec and its single schema, owned by the caller until open/publish copies them.
  * With hosted nonzero the hooks track the current server port (one active peer).
- * RU: Заполнить spec и types вызывающего до копирования в open/publish.
+ * RU: Заполнить spec и его единственную схему до копирования в open/publish.
  * При ненулевом hosted хуки отслеживают текущий серверный порт (один активный peer). */
 void styxrpc_exchange_spec(StyxRpcExchange *exchange, int hosted,
-    StyxRpcMessageType types[STYXRPC_EXCHANGE_END - 1], StyxRpcMessageSpec *spec);
+    StyxRpcMessageType *type, StyxRpcMessageSpec *spec);
 
 
 /* EN: Associate a client port, or NULL to detach and discard queued input. No I/O.
@@ -69,11 +69,11 @@ StyxRpcStatus styxrpc_exchange_send(StyxRpcExchange *exchange, StyxRpcExchangeKi
 int styxrpc_exchange_pending(const StyxRpcExchange *exchange);
 
 
-/* EN: Pop one record into capacity bytes using view. For WIRE, preserve the
- * original frame or construct it for a legacy scalar. MORE means empty.
+/* EN: Pop one record into capacity bytes using view. WIRE preserves the
+ * complete original frame. MORE means empty.
  * INVALID leaves the queue unchanged if arguments or capacity are invalid.
  * RU: Извлечь запись в буфер capacity байт в представлении view. WIRE сохраняет
- * исходный кадр или строит его для прежнего скаляра. MORE означает пустую очередь.
+ * исходный кадр целиком. MORE означает пустую очередь.
  * INVALID сохраняет очередь при ошибке параметров или ёмкости. */
 StyxRpcStatus styxrpc_exchange_recv(StyxRpcExchange *exchange, StyxRpcExchangeView view,
     StyxRpcExchangeKind *kind, void *bytes, size_t capacity, size_t *size);

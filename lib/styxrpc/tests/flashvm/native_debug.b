@@ -116,7 +116,9 @@ init()
     turns := field(first, "rpc.turns=");
     if (turns != "") {
         if (big turns <= big 0 || big field(first, "rpc.dispatch_ns=") <= big 0 ||
-            field(first, "rpc.clients=") != "1" || field(first, "rpc.free_slots=") == "") {
+            field(first, "rpc.clients=") != "1" || field(first, "rpc.free_slots=") == "" ||
+            field(first, "rpc.pending_io=") == "" ||
+            field(first, "NATIVESTYXRPC_NAMED engine=registry ") == "") {
             raise "invalid paused transport profile: " + first;
         }
         sys->print("PASS paired StyxRPC state profile\n");

@@ -12,6 +12,7 @@ extern "C" {
 #endif
 
 struct FVM_StyxRpcMovies; /* Pair state lives through the owner context. */
+struct StyxRpcChannelMailbox; /* Opaque duplex FIFO. */
 
 typedef struct FVM_StyxCarrier
 {
@@ -48,6 +49,13 @@ void fvm_styxrpc_carrier_discard(FVM_StyxCarrier *held);
  * RU: Освободить жетон из непрочитанного байтового элемента. Владелец передаёт
  * точный элемент очереди после отключения канала. Возможно Styx I/O. */
 void fvm_styxrpc_carrier_discard_element(FVM_Context *, const void *, size_t);
+
+
+/* EN: Bind cleanup of buffered byte records to the paired issuer. Installation
+ * precedes mailbox publication. Return zero on allocation or pin failure.
+ * RU: Подключить очистку байтовых слотов к реестру пары до публикации
+ * очереди. Ноль при ошибке выделения или удержания подключения. */
+int fvm_styxrpc_carrier_mailbox(FVM_Context *, struct StyxRpcChannelMailbox *, const char *shape, unsigned slots);
 
 
 /* [GC:] EN: Decode an admitted packet under its issuer and selected projection.

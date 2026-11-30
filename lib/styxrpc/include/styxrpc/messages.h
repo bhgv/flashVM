@@ -4,6 +4,7 @@
  */
 #ifndef STYXRPC_MESSAGES_H
 #define STYXRPC_MESSAGES_H
+#include "flashvm/sunified.h"
 #include "styxrpc/serve.h"
 #include "styxrpc/exchange_qid.h"
 
@@ -15,7 +16,7 @@ extern "C" {
 #define STYXRPC_UNIBUS_FILE ".unibus"      /* Default name for publish/open_at. */
 #define STYXRPC_MESSAGE_TYPES_MAX 32U     /* Maximum declarations in either direction. */
 #define STYXRPC_MESSAGE_NAME_MAX 63U      /* Maximum identity bytes, excluding NUL. */
-#define STYXRPC_MESSAGE_PAYLOAD_MAX 16384U /* Maximum payload bytes in one record. */
+#define STYXRPC_MESSAGE_PAYLOAD_MAX (16384U + FVM_SUNIFIED_OVERHEAD) /* Bytes including unified framing. */
 #define STYXRPC_MESSAGES_PORTS_MAX 8U      /* Maximum simultaneous ports per exchange root. */
 
 struct StyxClient; /* An attached Styx session, owned by its caller. */

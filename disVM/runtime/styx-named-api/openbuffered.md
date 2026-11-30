@@ -8,10 +8,10 @@ openbuffered: fn(path: string, slots: int): ref Port;
 
 Load `styxnamed.dis` in the paired DisVM namespace and call `init()`.
 Pass a canonical absolute VFS `path` under a writable, traversable
-directory. This method selects the original byte-frame profile.
-Use zero slots for a rendezvous or 1 through `Styxnamed->Maxslots` (8)
-for a FIFO. Another participant can join with the same capacity and
-profile. [Styxnamed.open](open.md) opens the unified record profile.
+directory. The port converts local tag-plus-body frames to and from
+nested S-records. Use zero slots for a rendezvous or 1 through
+`Styxnamed->Maxslots` (8) for a FIFO. Other participants join with the same
+capacity, including those using [Styxnamed.openrecord](openrecord.md).
 
 Success returns an owned `ref Port` backed by a read/write control fid.
 Invalid capacity, a conflicting path or failed I/O raises a Limbo

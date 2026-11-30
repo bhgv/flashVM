@@ -1,6 +1,6 @@
 # styxrpc_channel_mailbox_create
 
-[English](channel_mailbox_create.md) · [Объявление](../include/styxrpc/channel_mailbox.h#L20) · [Реализация](../src/channel_mailbox.c#L243)
+[English](channel_mailbox_create.md) · [Объявление](../include/styxrpc/channel_mailbox.h#L32) · [Реализация](../src/channel_mailbox.c#L288)
 
 ```c
 #include <styxrpc/channel_mailbox.h>
@@ -17,3 +17,5 @@ StyxRpcStatus styxrpc_channel_mailbox_create(const char *shape, unsigned slots,
 Владелец может [отправлять](channel_mailbox_send.ru.md) и [принимать](channel_mailbox_recv.ru.md) при работающем диспетчере. Колбэки сервера перемещают копии кадров. Хост может [проверить токены](channel_lease_import_message.ru.md) под соответствующей арендой результата при извлечении кадра. Отзовите PID и завершите вызовы владельца, затем вызовите `output.release(output.resource.context)`.
 
 [Проверка на C](../tests/channel_mailbox.c)
+
+[Колбэки отзыва](channel_mailbox_cleanup.ru.md)

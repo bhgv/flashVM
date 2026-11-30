@@ -3,10 +3,8 @@
 [Русский](UNIBUS_SRECORD.ru.md) · [UniBus architecture](../../docs/UNIBUS.md#file-facade-and-framing--файловый-фасад-и-s-записи)
 
 FlashVM, DisVM and the C SDK use the same binary framing across named
-ports, typed byte carriers and the default exchange. Named-port participants select the profile at enrollment and agree on FIFO
-capacity. [Profile 1](SRECORD.md) and
-[ordinary Styxnamed ports](../../disVM/runtime/STYX-NAMED-VALUES.md#byte-frames)
-are available for existing connections.
+ports, typed byte carriers and the default exchange. Named-port participants
+use complete nested records and agree on FIFO capacity.
 
 ## Size, CRC, tag and body
 
@@ -110,13 +108,13 @@ Array of its bytes. Without a flag, `send` uses the argument's type.
 | Participant | Open | Send and receive |
 | --- | --- | --- |
 | ActionScript | `vfs.chan(path [, slots [, mode]])` | `port.send(value [, flags])`, `port.recv([flags])`. |
-| Limbo | `named->open(path)` or `named->openrecordnested(path, slots, MixedRecords)` | `port.send(message)` and `port.recv([mode])` use `RecordMessage`. |
-| C SDK | [`styxrpc_named_open_nested_srecord_until`](../../lib/styxrpc/reference/named_open_nested_srecord_until.md) | `styxrpc_named_send` and `styxrpc_named_recv` transfer one complete record. [`fvm_sunified_write`](../../lib/libunibus/docs/reference/fvm_sunified_write.md) and [`styxrpc_named_srecord_read`](../../lib/styxrpc/reference/named_srecord_read.md) encode and verify it. |
+| Limbo | `named->open(path)` or `named->openrecord(path, slots, MixedRecords)` | `port.send(message)` and `port.recv([mode])` use `RecordMessage`. |
+| C SDK | [`styxrpc_named_open_srecord_until`](../../lib/styxrpc/reference/named_open_srecord_until.md) | `styxrpc_named_send` and `styxrpc_named_recv` transfer one complete record. [`fvm_sunified_write`](../../lib/libunibus/docs/reference/fvm_sunified_write.md) and [`styxrpc_named_srecord_read`](../../lib/styxrpc/reference/named_srecord_read.md) encode and verify it. |
 
 Zero slots select a rendezvous. With one to eight slots, each complete
 frame uses one slot. This transport caps the whole frame at 65,536 bytes
 including the header. Receive modes are local to each participant.
-Wire profile and slot count must match.
+Slot counts must match.
 
 In ActionScript `vfs.srecordData([0, 255])` constructs a byte body.
 `vfs.srecord(wire)` verifies a complete record from a byte array.
@@ -131,9 +129,11 @@ framing metadata through `data.origin`.
 Built-in port schemas use tags 1–11 for Styxnamed values, 12 for
 `SRecordData` and 13 for a sequence. Sequences can nest to depth 32.
 The queue retains registered cells used by reference-bearing Styxnamed
-messages, including such messages inside a sequence. Inspection
-provides descriptor bytes. To retain a live cell independently, adopt it
-through its issuer before retiring the receiving fid.
+messages, including messages inside a sequence. A received inspection
+view owns a separate lease. Its body and children share that lease, so
+they can be replayed after another recv or after the port closes. C SDK
+callers can acquire the same lease before advancing the reader fid.
+[Hold a C record](../../lib/styxrpc/reference/named_hold_record_until.md)
 
 The [FlashVM and Limbo](../../lib/styxrpc/tests/flashvm/NAMED_BUFFER.md)
 and [C SDK](../../lib/styxrpc/tests/flashvm/named_buffer_sdk.c) integration
@@ -141,14 +141,13 @@ tests exercise a typed value, a byte body and an already framed sequence.
 
 ## Nested typed containers
 
-Open this profile with `vfs.chan(path, slots)` in
-ActionScript, `named->openrecordnested(path, slots, Styxnamed->MixedRecords)`
-in Limbo, or [`styxrpc_named_open_nested_srecord_until`](../../lib/styxrpc/reference/named_open_nested_srecord_until.md)
+Open a port with `vfs.chan(path, slots)` in
+ActionScript, `named->openrecord(path, slots, Styxnamed->MixedRecords)`
+in Limbo, or [`styxrpc_named_open_srecord_until`](../../lib/styxrpc/reference/named_open_srecord_until.md)
 in the C SDK. An ActionScript receive mode such as `"bytes"` or
-`"srecord"` changes the local view of the same enrolled profile.
-In command 11 at `/.channels`, the high bit of the capacity byte requests
-the container profile. Participants on one name agree on that bit and
-capacity. Opening without the bit selects the original S-record profile.
+`"srecord"` changes the local view of the same enrolled port.
+Command 11 at `/.channels` takes one capacity byte from 0 to 8,
+followed by the absolute path. Nested framing applies to every named port.
 
 | Tag | Body |
 | --- | --- |
@@ -163,8 +162,8 @@ and reconstructing a container. A path carries no cell authority. The
 paired reference carries the descriptor.
 
 `send` preserves complete records byte for byte and frames an already
-prepared body once. For an ordinary typed vector or structure on this
-profile, the encoder frames each field before wrapping the container.
+prepared body once. For a typed vector or structure, the encoder frames
+each field before wrapping the container.
 The existing value codecs preserve cycles, aliases and live slots.
 
 ## Typed byte carrier and default exchange
@@ -172,7 +171,7 @@ The existing value codecs preserve cycles, aliases and live slots.
 [Typed byte channels](STYX_RPC_BYTE_CHANNEL.md) and Limbo's
 [`Styxnamed.pack`](../../disVM/runtime/styx-named-api/pack.md) /
 [`Styxnamed.unpack`](../../disVM/runtime/styx-named-api/unpack.md) use
-the nested profile on a `chan of array of byte`. The whole record is
+the same nested records on a `chan of array of byte`. The whole record is
 limited to 8192 bytes. The registry holds named cell references when a
 message uses them. The carrier then carries a tag 17 `CarrierTicket`
 record with a 24-byte token. Redemption returns the original record
@@ -182,14 +181,13 @@ bounds outstanding tickets to 128. If a Limbo sender abandons packed
 bytes before sending, it can retire the ticket with `Styxnamed.dropcarrier`.
 When FlashVM explicitly closes an owner-local queue, it retires tickets for
 unread messages. Tickets already taken from the queue stay available to their
-receivers. Session teardown retires any remaining tickets.
+receivers. Final retirement of a duplex byte mailbox also retires unread tickets in both directions. Session teardown retires remaining tickets.
 
-The [default exchange](STYX_RPC_DEFAULT.md) uses unified S-records when
-the peer advertises `styxrpc.srecord` version 1. Tag 18 `Int32` encodes
+The [default exchange](STYX_RPC_DEFAULT.md) uses `styxrpc.srecord`
+version 1 in both directions. Tag 18 `Int32` encodes
 a signed 32-bit value as four bytes in network order. Existing scalar
-kinds keep their API representations. Counted strings at the old
-payload limit may still use the earlier scalar schema when their unified
-record would exceed the mailbox payload limit.
+kinds keep their API representations. The wire transport accommodates the S-record overhead for a full 16 KiB
+text body.
 
 A managed RPC `array of byte` uses one field of contiguous octets.
 Its type is known from the signature. FlashVM presents the decoded

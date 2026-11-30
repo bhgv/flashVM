@@ -147,7 +147,7 @@ static int answer(Wire *wire, const Fcall *request)
         {
             if (request->offset == 0 && wire->hold_type == Twrite)
             {
-                const unsigned char expected[] = {STYXRPC_NAMED_OPEN, 0, 0, 0, 5};
+                const unsigned char expected[] = {STYXRPC_NAMED_OPEN_SRECORD, 0, 0, 0, 6};
                 if (request->count != sizeof(expected) || memcmp(request->data, expected, sizeof(expected)))
                 {
                     return 0;
@@ -155,8 +155,10 @@ static int answer(Wire *wire, const Fcall *request)
                 reply.count = request->count;
                 break;
             }
+            const char enrollment[] = "\0/test";
             return wire->hold_type == Twrite && request->offset == STYXRPC_NAMED_HEADER &&
-                request->count == 5 && !memcmp(request->data, "/test", 5) && hold(wire, request, request->fid);
+                request->count == sizeof(enrollment) - 1 && !memcmp(request->data, enrollment, request->count) &&
+                hold(wire, request, request->fid);
         }
         if (wire->endpoint == ModuleBus && request->fid == wire->target && request->type == Twrite)
         {

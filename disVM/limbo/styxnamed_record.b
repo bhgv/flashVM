@@ -2,7 +2,6 @@
 # EN: Named S-record port and byte inspection using the shared native codec.
 # RU: Порт S-записей и просмотр байтов через общий нативный кодек.
 
-Nestedslots: con 128; # Capability flag carried above the slot count.
 Openrecord: con 11; # Unified enrollment; slot byte, then absolute path.
 Recordinfo: con 22; # Five native UInt32 metadata fields, CRC width and CRC5.
 
@@ -51,7 +50,7 @@ recordview(wire: array of byte, offset: int, info: array of byte): ref SRecord
     size := int recorduint(info, 0);
     return ref SRecord(copybytes(wire[offset:offset+size]), int recorduint(info, 4),
         int info[21], recorduint(info, 16), int info[20], recorduint(info, 12),
-        int recorduint(info, 8));
+        int recorduint(info, 8), nil);
 }
 
 
@@ -130,6 +129,7 @@ SRecord.nested(record: self ref SRecord): list of ref SRecord
     items: list of ref SRecord;
     for (at := len record.wire-record.bodySize; at < len record.wire;) {
         child := recordview(record.wire, at, codec->srecordinfo(record.wire, at));
+        child.lease = record.lease;
         items = child :: items;
         at += child.length();
     }
@@ -187,41 +187,26 @@ SRecordData.nested(data: self ref SRecordData): list of ref SRecord
 }
 
 
-# EN: Open the same control operation with the chosen profile bit.
-# RU: Открыть ту же управляющую операцию с выбранным флагом профиля.
-openrecordprofile(path: string, slots, mode, profile: int): ref RecordPort
+# EN/RU: See styxnamed.m. / См. styxnamed.m.
+openrecord(path: string, slots, mode: int): ref RecordPort
 {
     if (slots < 0 || slots > Maxslots || mode < MixedRecords || mode > ByteRecords) {
         raise "invalid S-record channel options";
     }
     name := array of byte path;
     body := array[1+len name] of byte;
-    body[0] = byte (slots | profile);
+    body[0] = byte slots;
     body[1:] = name;
     fd := control();
     submit(fd, Openrecord, body);
-    return ref RecordPort(ref Port(fd), mode | profile);
+    return ref RecordPort(ref Port(fd, 0), mode);
 }
 
 
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
 open(path: string): ref RecordPort
 {
-    return openrecordprofile(path, 0, MixedRecords, Nestedslots);
-}
-
-
-# EN/RU: See styxnamed.m. / См. styxnamed.m.
-openrecord(path: string, slots, mode: int): ref RecordPort
-{
-    return openrecordprofile(path, slots, mode, 0);
-}
-
-
-# EN/RU: See styxnamed.m. / См. styxnamed.m.
-openrecordnested(path: string, slots, mode: int): ref RecordPort
-{
-    return openrecordprofile(path, slots, mode, Nestedslots);
+    return openrecord(path, 0, MixedRecords);
 }
 
 
@@ -229,7 +214,7 @@ openrecordnested(path: string, slots, mode: int): ref RecordPort
 # RU: Выбрать путь по варианту сообщения Limbo и отправить одну полную S-запись.
 RecordPort.send(port: self ref RecordPort, message: ref RecordMessage)
 {
-    port.port.send(recordframe(message, port.mode));
+    port.port.send(recordframe(message));
 }
 
 
@@ -237,22 +222,29 @@ RecordPort.send(port: self ref RecordPort, message: ref RecordMessage)
 # RU: Проверить mode до чтения одной полной записи и выбора её представления.
 RecordPort.recv(port: self ref RecordPort, mode: int): ref RecordMessage
 {
-    profile := port.mode;
-    if (mode != DefaultRecords) {
-        if (mode < MixedRecords || mode > ByteRecords) {
-            raise "invalid S-record receive mode";
-        }
-        profile = (profile & Nestedslots) | mode;
+    if (mode == DefaultRecords) {
+        mode = port.mode;
     }
-    return projectrecord(srecord(port.port.recv()), profile, 1);
+    if (mode < MixedRecords || mode > ByteRecords) {
+        raise "invalid S-record receive mode";
+    }
+    record := srecord(port.port.recv());
+    if ((mode != MixedRecords || record.tagId == big RecordSequence) &&
+        (record.tagId == big Cellref ||
+         (record.tagId >= big RecordSequence && record.tagId <= big RecordStructure)) &&
+        (len record.wire > Carriermax || recordcodec()->srecordclass(record.wire) != 1)) {
+        lease := control();
+        submit(lease, Holdrecord, record.wire);
+        record.lease = lease;
+    }
+    return projectrecord(record, mode, 1);
 }
 
 
-# EN: Decode a whole checked record using the caller's local receive profile.
-# RU: Декодировать проверенную запись в локальном режиме приёма.
-projectrecord(record: ref SRecord, profile, standard: int): ref RecordMessage
+# EN: Decode a whole checked record in mode and prefer standard picks when requested.
+# RU: Декодировать целую запись в mode с приоритетом стандартных вариантов по запросу.
+projectrecord(record: ref SRecord, mode, standard: int): ref RecordMessage
 {
-    mode := profile & (Nestedslots - 1);
     if (mode == RawRecords) {
         return ref RecordMessage.Framed(record);
     }
@@ -265,7 +257,7 @@ projectrecord(record: ref SRecord, profile, standard: int): ref RecordMessage
             return value;
         }
     }
-    if ((profile & Nestedslots) && (record.tagId == big RecordVector || record.tagId == big RecordStructure)) {
+    if (record.tagId == big RecordVector || record.tagId == big RecordStructure) {
         codec := recordcodec();
         return ref RecordMessage.Typed(unpacklegacy(codec->srecordcontainer(record.wire, 0)));
     }

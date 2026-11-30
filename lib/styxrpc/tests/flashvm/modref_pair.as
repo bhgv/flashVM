@@ -21,7 +21,7 @@ function onEnterFrame() {
         if (!status.indexOf("0,")) {
             var scopeInfo = os.stat("/.varref");
             var scopeStatus = scopeInfo.join(",");
-            var pipe = vfs.chan("/module-refs", 0, "legacy");
+            var pipe = vfs.chan("/module-refs", 0);
             var writable = pipe.recv();
             var observer = pipe.recv();
             var before = observer;

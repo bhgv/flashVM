@@ -2,11 +2,9 @@
 
 [English](UNIBUS_SRECORD.md) · [Архитектура UniBus](../../docs/UNIBUS.md#file-facade-and-framing--файловый-фасад-и-s-записи)
 
-FlashVM, DisVM и SDK C используют общий двоичный формат на именованных
-портах, байтовых носителях и в штатном обмене. Участники именованного порта выбирают профиль при открытии и указывают
-одну ёмкость FIFO. [Профиль 1](SRECORD.ru.md) и
-[обычные порты Styxnamed](../../disVM/runtime/STYX-NAMED-VALUES.ru.md#байтовые-кадры)
-доступны для существующих соединений.
+FlashVM, DisVM и SDK C используют одно двоичное обрамление в именованных
+портах, типизированных байтовых каналах и штатном обмене. Участники
+именованного порта передают полные вложенные записи и согласуют ёмкость FIFO.
 
 ## Размер, CRC, тег и тело
 
@@ -114,13 +112,13 @@ CRC5 использует те же параметры, что
 | Участник | Открытие | Отправка и приём |
 | --- | --- | --- |
 | ActionScript | `vfs.chan(path [, slots [, mode]])` | `port.send(value [, flags])`, `port.recv([flags])`. |
-| Limbo | `named->open(path)` или `named->openrecordnested(path, slots, MixedRecords)` | `port.send(message)` и `port.recv([mode])` с `RecordMessage`. |
-| SDK C | [`styxrpc_named_open_nested_srecord_until`](../../lib/styxrpc/reference/named_open_nested_srecord_until.ru.md) | `styxrpc_named_send` и `styxrpc_named_recv` обмениваются полной записью. [`fvm_sunified_write`](../../lib/libunibus/docs/reference/fvm_sunified_write.ru.md) и [`styxrpc_named_srecord_read`](../../lib/styxrpc/reference/named_srecord_read.ru.md) выполняют упаковку и проверку. |
+| Limbo | `named->open(path)` или `named->openrecord(path, slots, MixedRecords)` | `port.send(message)` и `port.recv([mode])` с `RecordMessage`. |
+| SDK C | [`styxrpc_named_open_srecord_until`](../../lib/styxrpc/reference/named_open_srecord_until.ru.md) | `styxrpc_named_send` и `styxrpc_named_recv` обмениваются полной записью. [`fvm_sunified_write`](../../lib/libunibus/docs/reference/fvm_sunified_write.ru.md) и [`styxrpc_named_srecord_read`](../../lib/styxrpc/reference/named_srecord_read.ru.md) выполняют упаковку и проверку. |
 
 `slots = 0` означает передачу при встрече. При 1–8 слотах полный
 кадр занимает одно место. Предел кадра в этом транспорте — 65 536 байт
 вместе с заголовком. Режим приёма выбирается локально и может отличаться
-у участников. Профиль и число слотов должны совпасть.
+у участников. Число слотов должно совпасть.
 
 В ActionScript `vfs.srecordData([0, 255])` создаёт байтовое тело.
 `vfs.srecord(wire)` проверяет полную запись из массива байтов, а
@@ -136,9 +134,11 @@ CRC5 использует те же параметры, что
 для `SRecordData` и 13 для последовательности. В последовательности
 разрешены вложенные последовательности до 32 уровней. Живые ссылки
 в сообщениях Styxnamed удерживаются очередью, в том числе внутри
-последовательности. При просмотре доступны байты дескриптора. Для
-независимой аренды удержите ячейку у её владельца до закрытия
-принимающего fid.
+последовательности. Полученное представление владеет отдельной
+арендой. Тело и дочерние записи делят её, поэтому их можно переслать
+после следующего recv либо закрытия порта. Приложение C SDK может
+удержать всю запись до следующей операции на читающем fid.
+[Удержание в SDK C](../../lib/styxrpc/reference/named_hold_record_until.ru.md)
 
 Парные проверки [FlashVM и Limbo](../../lib/styxrpc/tests/flashvm/NAMED_BUFFER.ru.md)
 и [C SDK](../../lib/styxrpc/tests/flashvm/named_buffer_sdk.c) проверяют
@@ -146,15 +146,14 @@ CRC5 использует те же параметры, что
 
 ## Вложенные типизированные контейнеры
 
-Для этого профиля в ActionScript откройте
+В ActionScript откройте
 `vfs.chan(path, slots)`, в Limbo вызовите
-`named->openrecordnested(path, slots, Styxnamed->MixedRecords)`, а из
-C SDK используйте [`styxrpc_named_open_nested_srecord_until`](../../lib/styxrpc/reference/named_open_nested_srecord_until.ru.md).
+`named->openrecord(path, slots, Styxnamed->MixedRecords)`, а из
+C SDK используйте [`styxrpc_named_open_srecord_until`](../../lib/styxrpc/reference/named_open_srecord_until.ru.md).
 Режимы ActionScript `"bytes"` и `"srecord"` задают локальное
-представление приёма при том же профиле.
-В запросе открытия `/.channels` с командой 11 старший бит байта ёмкости
-обозначает поддержку контейнеров. Участники одного имени согласуют этот
-бит и ёмкость. Открытие без флага выбирает исходный профиль S-записей.
+представление приёма для того же порта.
+Команда 11 в `/.channels` принимает один байт ёмкости от 0 до 8,
+затем абсолютный путь. Вложенный формат действует во всех именованных портах.
 
 | Тег | Содержимое тела |
 | --- | --- |
@@ -169,8 +168,8 @@ C SDK используйте [`styxrpc_named_open_nested_srecord_until`](../../l
 пути сама по себе не даёт доступа к ячейке.
 
 `send` передаёт готовую S-запись побайтно и обрамляет подготовленное
-тело один раз. Для типизированного вектора или структуры в этом
-профиле сам кодер обрамляет каждое поле перед упаковкой контейнера.
+тело один раз. Для типизированного вектора или структуры кодек
+обрамляет каждое поле перед упаковкой контейнера.
 Штатные API семантики значений сохраняют циклы, алиасы и живые слоты.
 
 ## Байтовый носитель и штатный обмен
@@ -178,7 +177,7 @@ C SDK используйте [`styxrpc_named_open_nested_srecord_until`](../../l
 [Байтовые каналы](STYX_RPC_BYTE_CHANNEL.ru.md) и функции Limbo
 [`Styxnamed.pack`](../../disVM/runtime/styx-named-api/pack.ru.md) /
 [`Styxnamed.unpack`](../../disVM/runtime/styx-named-api/unpack.ru.md)
-используют вложенный профиль на `chan of array of byte`. Предел полной
+используют те же вложенные записи на `chan of array of byte`. Предел полной
 записи — 8192 байта. Если сообщение содержит ссылки на именованные
 ячейки, реестр удерживает их, а по каналу идёт запись с тегом 17
 `CarrierTicket` и 24-байтовым жетоном. При погашении жетона принимающая
@@ -189,14 +188,13 @@ C SDK используйте [`styxrpc_named_open_nested_srecord_until`](../../l
 `Styxnamed.dropcarrier`.
 При явном закрытии локальной очереди FlashVM освобождает жетоны
 непрочитанных сообщений. Жетоны уже извлечённых сообщений доступны
-получателям. Закрытие сессии освобождает оставшиеся жетоны.
+получателям. Отзыв двустороннего байтового RPC-канала освобождает непрочитанные жетоны обеих очередей. Закрытие сессии освобождает оставшиеся жетоны.
 
-[Штатный обмен](STYX_RPC_DEFAULT.ru.md) использует единые S-записи,
-когда другая сторона объявляет `styxrpc.srecord` версии 1. Тег 18
+[Штатный обмен](STYX_RPC_DEFAULT.ru.md) использует `styxrpc.srecord`
+версии 1 в обе стороны. Тег 18
 `Int32` кодирует знаковое 32-битное число четырьмя байтами в сетевом
 порядке. Существующие скалярные типы сохраняют представление в API.
-Для строк предельной длины действует прежняя скалярная схема, если
-из-за заголовка S-запись превысит лимит данных штатной очереди.
+Транспорт вмещает заголовок S-записи вместе с текстовым телом в 16 КиБ.
 
 В типизированных вызовах RPC `array of byte` занимает одно поле
 с непрерывными байтами. Его объявленный тип уже известен из сигнатуры.

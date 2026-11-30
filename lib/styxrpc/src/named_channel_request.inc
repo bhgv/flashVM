@@ -19,12 +19,16 @@ static int valid_body(const StyxRpcNamedEndpoint *endpoint, unsigned operation, 
             (operation == STYXRPC_CELL_SET && length && length <= STYXRPC_NAMED_MAX) ||
             (operation == STYXRPC_CELL_COMMIT && length > STYXRPC_CELL_REVISION && length <= STYXRPC_CELL_VERSIONED_MAX);
     }
-    return (operation == STYXRPC_CARRIER_RESERVE && length && length <= STYXRPC_NAMED_CARRIER_MAX) ||
+    if (endpoint->held_record)
+    {
+        return 0;
+    }
+    return ((operation == STYXRPC_NAMED_HOLD_RECORD) && length && length <= STYXRPC_NAMED_MAX) ||
+        (operation == STYXRPC_NAMED_STATS && !length && endpoint->registry->diagnostics_enabled) ||
+        (operation == STYXRPC_CARRIER_RESERVE && length && length <= STYXRPC_NAMED_CARRIER_MAX) ||
         ((operation == STYXRPC_CARRIER_TAKE || operation == STYXRPC_CARRIER_DROP) &&
             length == STYXRPC_CARRIER_TICKET) ||
-        (operation == STYXRPC_NAMED_OPEN && length && length < STYXRPC_VFS_PATH_MAX) ||
-        ((operation == STYXRPC_NAMED_OPEN_BUFFERED || operation == STYXRPC_NAMED_OPEN_SRECORD) &&
-            length > 1 && length <= STYXRPC_VFS_PATH_MAX) ||
+        (operation == STYXRPC_NAMED_OPEN_SRECORD && length > 1 && length <= STYXRPC_VFS_PATH_MAX) ||
         (operation == STYXRPC_CELL_NEW && length && length <= STYXRPC_NAMED_MAX) ||
         (operation == STYXRPC_CELL_ATTACH && length == STYXRPC_CELL_TOKEN);
 }

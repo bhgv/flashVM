@@ -9,8 +9,9 @@ include "unibus.m";
 sys: Sys; # Owned module initialized before use.
 codecmod: Styxvalue; # Typed codec, optional for callers of the raw interface.
 Value, DataGraph, Node, Slot, Tableaccess: import codecmod;
-Open, Read, Write, Newcell, Attachcell, Getcell, Setcell, Samplecell, Commitcell: con iota+1; # Request opcodes.
-Openbuffered: con 10; # A slot byte precedes the named port path.
+Read, Write, Newcell, Attachcell, Getcell, Setcell, Samplecell, Commitcell: con iota+2; # Request opcodes.
+Holdrecord: con 15; # Independent fid for the live cells in a whole record.
+Readstats: con 16; # One detached live registry report.
 Header: con 5; # Request header, bytes.
 Reply: con 4; # Reply length prefix, bytes.
 Maxframe: con 65536; # Maximum payload in one request.

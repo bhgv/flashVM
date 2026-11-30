@@ -4,7 +4,7 @@
 function onEnterFrame() {
     if (!ready) {
         pending = _root.useChannel("/no-peer", true);
-        var port = vfs.chan("/work", 0, "legacy");
+        var port = vfs.chan("/work", 0);
         var sent = port.send("typed");
         var echo = port.recv();
         var closed = port.delete();

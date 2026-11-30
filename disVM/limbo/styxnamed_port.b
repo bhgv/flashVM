@@ -18,20 +18,9 @@ control(): ref Sys->FD
 # EN/RU: See styxnamed.m. / См. styxnamed.m.
 openbuffered(path: string, slots: int): ref Port
 {
-    if (slots < 0 || slots > Maxslots) {
-        raise "invalid named channel capacity";
-    }
-    name := array of byte path;
-    fd := control();
-    if (slots == 0) {
-        submit(fd, Open, name);
-        return ref Port(fd);
-    }
-    body := array[1+len name] of byte;
-    body[0] = byte slots;
-    body[1:] = name;
-    submit(fd, Openbuffered, body);
-    return ref Port(fd);
+    record := openrecord(path, slots, MixedRecords);
+    record.port.counted = 1;
+    return record.port;
 }
 
 
@@ -60,7 +49,22 @@ readframe(fd: ref Sys->FD, limit: int): array of byte
 Port.recv(port: self ref Port): array of byte
 {
     submit(port.fd, Read, nil);
-    return readframe(port.fd, Maxframe);
+    wire := readframe(port.fd, Maxframe);
+    if (!port.counted) {
+        return wire;
+    }
+    record := srecord(wire);
+    if (record.tagId == big RecordVector || record.tagId == big RecordStructure) {
+        codec := recordcodec();
+        return codec->srecordcontainer(wire, 0);
+    }
+    if (record.tagId < big Snapshot || record.tagId > big Structured) {
+        raise "record has no counted typed projection";
+    }
+    bytes := array[1+record.bodySize] of byte;
+    bytes[0] = byte int record.tagId;
+    bytes[1:] = record.wire[len record.wire-record.bodySize:];
+    return bytes;
 }
 
 
@@ -69,6 +73,14 @@ Port.send(port: self ref Port, frame: array of byte)
 {
     if (!len frame) {
         raise "named channel frame is empty";
+    }
+    if (port.counted) {
+        codec := recordcodec();
+        if (frame[0] == byte Vector || frame[0] == byte Structured) {
+            frame = codec->srecordcontainer(frame, 1);
+        } else {
+            frame = codec->srecordpack(big int frame[0], frame[1:]);
+        }
     }
     submit(port.fd, Write, frame);
     if (response(port.fd, Maxframe)) {
@@ -81,4 +93,14 @@ Port.send(port: self ref Port, frame: array of byte)
 Port.close(port: self ref Port)
 {
     port.fd = nil;
+}
+
+
+
+# EN/RU: See styxnamed.m. / См. styxnamed.m.
+stats(): string
+{
+    fd := control();
+    submit(fd, Readstats, nil);
+    return string readframe(fd, Maxframe);
 }

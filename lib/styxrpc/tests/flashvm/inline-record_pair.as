@@ -3,7 +3,7 @@
 // RU: Записать исходные встроенные поля и прочитать результат через вторую публикацию.
 function onEnterFrame() {
     if (!inlineRecordDone) {
-        var port = vfs.chan("/inline-record-rpc", 0, "legacy");
+        var port = vfs.chan("/inline-record-rpc", 0);
         var board = port.recv();
         var snapshot = port.recv();
         var before = board.rows[0].label;

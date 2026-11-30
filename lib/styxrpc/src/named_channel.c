@@ -21,16 +21,6 @@ typedef struct NamedFrame
 } NamedFrame;
 
 
-/* EN: Port wire admission choices; capacities and profiles are immutable.
- * RU: Варианты обрамления порта; профиль и ёмкость фиксируются при открытии. */
-enum NamedProfile
-{
-    NAMED_PROFILE_OLD = 0,    /* Original tagged frames. */
-    NAMED_PROFILE_RECORD = 1, /* Unified framing with original typed bodies. */
-    NAMED_PROFILE_NESTED = 2  /* Unified typed containers with complete children. */
-};
-
-
 typedef struct NamedChannel
 {
     struct NamedChannel *next;        /* Next live name in the same registry. */
@@ -38,7 +28,6 @@ typedef struct NamedChannel
     StyxRpcNamedEndpoint *tail;       /* Newest unresolved operation. */
     uint64_t lease;                  /* Exact native name reservation. */
     unsigned participants;           /* Every enrolled endpoint owns one reference. */
-    unsigned srecord;                /* Zero or the negotiated S-record profile. */
     unsigned slots;                  /* Immutable FIFO capacity. Zero selects rendezvous. */
     unsigned first;                  /* Index of oldest queued frame under registry lock. */
     unsigned count;                  /* Queued frames under registry lock. */
@@ -88,6 +77,7 @@ struct StyxRpcNamedEndpoint
     size_t staged;                   /* Confirmed bytes in the current request. */
     size_t delivered;                /* Confirmed bytes in the current reply. */
     unsigned pending;                /* Read/write opcode while in the FIFO. */
+    int held_record;                 /* Dedicated record lease until this fid retires. */
     int ready;                       /* Reply available for transfer. */
     int failed;                      /* Terminal protocol error on this endpoint. */
     uint64_t wait_since;             /* Monotonic start of a pending operation, if measured. */
@@ -173,6 +163,7 @@ StyxRpcNamedEndpoint *styxrpc_named_endpoint(StyxRpcNamedRegistry *registry)
 #include "named_diagnostics.inc"
 #include "named_channel_queue.inc"
 #include "named_carrier_ticket.inc"
+#include "named_report.inc"
 
 
 /* EN/RU: See named_channel.h. / См. named_channel.h. */
@@ -231,16 +222,11 @@ void styxrpc_named_retire(StyxRpcNamedEndpoint *endpoint)
 static int enroll(StyxRpcNamedEndpoint *endpoint)
 {
     char path[STYXRPC_VFS_PATH_MAX];
-    const unsigned operation = endpoint->header[0];
-    const int buffered = operation != STYXRPC_NAMED_OPEN;
-    const unsigned requested = buffered ? endpoint->frame.body[0] : 0;
-    const unsigned srecord = operation != STYXRPC_NAMED_OPEN_SRECORD ? NAMED_PROFILE_OLD :
-        (requested & STYXRPC_SRECORD_NESTED_SLOTS) ? NAMED_PROFILE_NESTED : NAMED_PROFILE_RECORD;
-    const unsigned slots = srecord ? requested & ~STYXRPC_SRECORD_NESTED_SLOTS : requested;
-    const size_t length = endpoint->frame.length - buffered;
-    const unsigned char *name = endpoint->frame.body + buffered;
-    if (endpoint->channel || !length || length >= sizeof(path) ||
-        (buffered && ((!srecord && !slots) || slots > STYXRPC_NAMED_SLOTS)) || memchr(name, 0, length))
+    const unsigned slots = endpoint->frame.body[0];
+    const size_t length = endpoint->frame.length - 1U;
+    const unsigned char *name = endpoint->frame.body + 1;
+    if (endpoint->channel || !length || length >= sizeof(path) || slots > STYXRPC_NAMED_SLOTS ||
+        memchr(name, 0, length))
     {
         return 0;
     }
@@ -257,7 +243,7 @@ static int enroll(StyxRpcNamedEndpoint *endpoint)
     {
         channel = channel->next;
     }
-    if (channel && (channel->slots != slots || channel->srecord != srecord ||
+    if (channel && (channel->slots != slots ||
         (registry->visible && !registry->visible(registry->state, path, channel->lease))))
     {
         pthread_mutex_unlock(&registry->names_lock);
@@ -272,7 +258,6 @@ static int enroll(StyxRpcNamedEndpoint *endpoint)
             if (channel->lease)
             {
                 channel->slots = slots;
-                channel->srecord = srecord;
                 strcpy(channel->path, path);
                 channel->next = registry->names;
                 registry->names = channel;
@@ -398,9 +383,11 @@ int styxrpc_named_submit(StyxRpcNamedEndpoint *endpoint, uint64_t offset, const 
         endpoint->staged = 0;
         const unsigned operation = endpoint->header[0];
         int accepted;
-        diagnostic_request(endpoint->registry, 0);
-        if (operation == STYXRPC_NAMED_OPEN || operation == STYXRPC_NAMED_OPEN_BUFFERED ||
-            operation == STYXRPC_NAMED_OPEN_SRECORD)
+        if (operation != STYXRPC_NAMED_STATS)
+        {
+            diagnostic_request(endpoint->registry, 0);
+        }
+        if (operation == STYXRPC_NAMED_OPEN_SRECORD)
         {
             accepted = enroll(endpoint);
         }
@@ -408,11 +395,19 @@ int styxrpc_named_submit(StyxRpcNamedEndpoint *endpoint, uint64_t offset, const 
         {
             accepted = ticket_request(endpoint);
         }
+        else if (operation == STYXRPC_NAMED_HOLD_RECORD)
+        {
+            accepted = hold_record(endpoint);
+        }
+        else if (operation == STYXRPC_NAMED_STATS)
+        {
+            accepted = report_registry(endpoint);
+        }
         else
         {
             accepted = endpoint->channel ? pair_or_wait(endpoint, operation) : cell_request(endpoint);
         }
-        if (!accepted)
+        if (!accepted && operation != STYXRPC_NAMED_STATS)
         {
             diagnostic_request(endpoint->registry, 1);
         }

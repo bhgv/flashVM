@@ -7,7 +7,7 @@
 // RU: Записать обычные члены, исходные значения которых хранятся в Limbo.
 function onEnterFrame() {
     if (!aggregateDone) {
-        var port = vfs.chan("/aggregate-rpc", 0, "legacy");
+        var port = vfs.chan("/aggregate-rpc", 0);
         var row = port.recv();
         var text = port.recv();
         var ints = port.recv();

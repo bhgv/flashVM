@@ -58,7 +58,7 @@ static int reserve_ticket(StyxRpcNamedEndpoint *endpoint)
     unsigned char *reply = malloc(STYXRPC_CARRIER_TICKET);
     if (!ticket || !reply ||
         !registry->entropy(registry->entropy_state, ticket->token, STYXRPC_CELL_NONCE) ||
-        !pin_record(&registry->cells, &view, &ticket->frame.pins, 1))
+        !pin_record(&registry->cells, &view, &ticket->frame.pins))
     {
         if (ticket)
         {

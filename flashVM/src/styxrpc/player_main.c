@@ -254,7 +254,7 @@ static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned se
     int flash_peer, const char *movie)
 {
     FVM_Config config;
-    StyxRpcMessageType types[STYXRPC_EXCHANGE_END - 1];
+    StyxRpcMessageType exchange_type;
     StyxRpcMessageSpec exchange_spec;
     PlayerHost host = {0};
     FVM_Runtime *runtime = NULL;
@@ -304,7 +304,7 @@ static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned se
     host.exchange = styxrpc_exchange_create();
     if (host.exchange)
     {
-        styxrpc_exchange_spec(host.exchange, 1, types, &exchange_spec);
+        styxrpc_exchange_spec(host.exchange, 1, &exchange_type, &exchange_spec);
     }
     if (server && host.exchange && fvm_styxrpc_player_publish_terminal(server, &host.terminal) &&
         styxrpc_messages_publish(server, STYXRPC_EXCHANGE_DEFAULT, &exchange_spec) == STYXRPC_OK)

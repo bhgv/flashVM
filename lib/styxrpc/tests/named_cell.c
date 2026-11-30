@@ -3,6 +3,8 @@
  * RU: Проверить идентичность полномочий и завершение аренды при передаче.
  */
 #include "styxrpc/named_cell.h"
+#include "styxrpc/named_srecord.h"
+#include <stdlib.h>
 #include "styxrpc/module_ref.h"
 #include <stdio.h>
 #include <string.h>
@@ -37,6 +39,73 @@ static int response(StyxRpcNamedEndpoint *endpoint, void *body, size_t size)
     return styxrpc_named_reply(endpoint, 0, header, sizeof(header), &used) &&
         used == sizeof(header) && !header[0] && !header[1] && !header[2] && header[3] == size &&
         (!size || (styxrpc_named_reply(endpoint, sizeof(header), body, size, &used) && used == size));
+}
+
+
+/* EN: Enroll a rendezvous over the current named wire format.
+ * RU: Подключить синхронный канал по текущему формату имён. */
+static int enroll(StyxRpcNamedEndpoint *endpoint, const char *path)
+{
+    unsigned char enrollment[STYXRPC_VFS_PATH_MAX];
+    size_t length = strlen(path);
+    enrollment[0] = 0;
+    memcpy(enrollment + 1, path, length);
+    return request(endpoint, STYXRPC_NAMED_OPEN_SRECORD, enrollment, length + 1);
+}
+
+
+/* EN: Encode the fixture's cell or container and submit the checked wire frame.
+ * RU: Закодировать ячейку либо контейнер сценария и передать готовый кадр. */
+static int send_counted(StyxRpcNamedEndpoint *endpoint, const unsigned char *frame, size_t size)
+{
+    unsigned char wire[256], *container = NULL;
+    size_t used;
+    int ok;
+    if (frame[0] == STYXRPC_NAMED_VECTOR || frame[0] == STYXRPC_NAMED_STRUCTURED)
+    {
+        ok = styxrpc_named_srecord_pack_container(frame, size, &container, &used) &&
+            request(endpoint, STYXRPC_NAMED_WRITE, container, used);
+        free(container);
+        return ok;
+    }
+    return fvm_sunified_write(frame[0], frame + 1, size - 1, wire, sizeof(wire), &used) == FVM_S_OK &&
+        request(endpoint, STYXRPC_NAMED_WRITE, wire, used);
+}
+
+
+/* EN: Consume the wire record and project one checked tag-plus-body fixture.
+ * RU: Принять запись и получить проверенный тег с телом для сценария. */
+static int recv_counted(StyxRpcNamedEndpoint *endpoint, unsigned char *body, size_t size)
+{
+    unsigned char header[STYXRPC_NAMED_REPLY], wire[256];
+    size_t used;
+    FVM_SUnified record;
+    if (!styxrpc_named_reply(endpoint, 0, header, sizeof(header), &used) ||
+        used != sizeof(header) || header[0] || header[1] || header[2] || !header[3] ||
+        !styxrpc_named_reply(endpoint, sizeof(header), wire, header[3], &used) || used != header[3] ||
+        !styxrpc_named_srecord_read(wire, used, &record))
+    {
+        return 0;
+    }
+    if (record.tag == STYXRPC_SRECORD_VECTOR || record.tag == STYXRPC_SRECORD_STRUCTURE)
+    {
+        unsigned char *container = NULL;
+        size_t length;
+        int ok = styxrpc_named_srecord_unpack_container(wire, used, &container, &length) && length == size;
+        if (ok)
+        {
+            memcpy(body, container, size);
+        }
+        free(container);
+        return ok;
+    }
+    if (record.body_size + 1U != size)
+    {
+        return 0;
+    }
+    body[0] = (unsigned char)record.tag;
+    memcpy(body + 1, record.body, record.body_size);
+    return 1;
 }
 
 
@@ -112,13 +181,13 @@ static int check(StyxRpcNamedRegistry *registry)
     int ok = creator && writer && reader && attached && invalid_writer && replacement && stale &&
         request(creator, STYXRPC_CELL_NEW, initial, sizeof(initial)) &&
         response(creator, frame + 1, STYXRPC_CELL_TOKEN) &&
-        request(writer, STYXRPC_NAMED_OPEN, path, sizeof(path) - 1) &&
-        request(reader, STYXRPC_NAMED_OPEN, path, sizeof(path) - 1) &&
-        request(writer, STYXRPC_NAMED_WRITE, frame, sizeof(frame)) &&
+        enroll(writer, path) &&
+        enroll(reader, path) &&
+        send_counted(writer, frame, sizeof(frame)) &&
         styxrpc_named_reply(writer, 0, value, sizeof(value), &waiting) && !waiting;
     styxrpc_named_retire(creator);
     ok = ok && request(reader, STYXRPC_NAMED_READ, NULL, 0) &&
-        response(writer, NULL, 0) && response(reader, forwarded, sizeof(forwarded)) &&
+        response(writer, NULL, 0) && recv_counted(reader, forwarded, sizeof(forwarded)) &&
         !memcmp(forwarded, frame, sizeof(frame));
     styxrpc_named_retire(writer);
     ok = ok && request(attached, STYXRPC_CELL_ATTACH, forwarded + 1, STYXRPC_CELL_TOKEN);
@@ -166,8 +235,8 @@ static int check_vector(StyxRpcNamedRegistry *registry, int invalid)
         response(one, left + 1, STYXRPC_CELL_TOKEN) &&
         request(two, STYXRPC_CELL_NEW, flags, sizeof(flags)) &&
         response(two, right + 1, STYXRPC_CELL_TOKEN) &&
-        request(writer, STYXRPC_NAMED_OPEN, path, sizeof(path) - 1) &&
-        request(reader, STYXRPC_NAMED_OPEN, path, sizeof(path) - 1) &&
+        enroll(writer, path) &&
+        enroll(reader, path) &&
         styxrpc_named_vector_write(entries, sizeof(entries) / sizeof(*entries), frame, sizeof(frame), &size) &&
         !styxrpc_named_vector_read(frame, size - 1, decoded, sizeof(decoded) / sizeof(*decoded), &count) &&
         !count && !styxrpc_cell_value(frame, size);
@@ -176,7 +245,7 @@ static int check_vector(StyxRpcNamedRegistry *registry, int invalid)
         styxrpc_named_retire(two);
         two = NULL;
     }
-    ok = ok && request(writer, STYXRPC_NAMED_WRITE, frame, size) == !invalid;
+    ok = ok && send_counted(writer, frame, size) == !invalid;
     styxrpc_named_retire(one);
     styxrpc_named_retire(two);
     if (invalid)
@@ -186,7 +255,7 @@ static int check_vector(StyxRpcNamedRegistry *registry, int invalid)
     else
     {
         ok = ok && request(reader, STYXRPC_NAMED_READ, NULL, 0) &&
-            response(writer, NULL, 0) && response(reader, echo, size) && !memcmp(echo, frame, size) &&
+            response(writer, NULL, 0) && recv_counted(reader, echo, size) && !memcmp(echo, frame, size) &&
             styxrpc_named_vector_read(echo, size, decoded, sizeof(decoded) / sizeof(*decoded), &count) &&
             count == sizeof(entries) / sizeof(*entries) &&
             request(recv_left, STYXRPC_CELL_ATTACH, decoded[1].bytes + 1, STYXRPC_CELL_TOKEN) &&
@@ -235,15 +304,15 @@ static int check_path(StyxRpcNamedRegistry *registry, int typed)
         !styxrpc_named_cell_path_read(frame, size - 1, decoded, 2, &count) && !count &&
         styxrpc_named_cell_path_read(frame, size, decoded, 2, &count) && count == 2 &&
         decoded[0].name.size == sizeof(name) && !memcmp(decoded[0].name.bytes, name, sizeof(name)) &&
-        request(writer, STYXRPC_NAMED_OPEN, channel, sizeof(channel) - 1) &&
-        request(reader, STYXRPC_NAMED_OPEN, channel, sizeof(channel) - 1) &&
-        request(invalid, STYXRPC_NAMED_OPEN, channel, sizeof(channel) - 1) &&
-        !request(invalid, STYXRPC_NAMED_WRITE, frame, size - 1) &&
-        request(writer, STYXRPC_NAMED_WRITE, frame, size);
+        enroll(writer, channel) &&
+        enroll(reader, channel) &&
+        enroll(invalid, channel) &&
+        !send_counted(invalid, frame, size - 1) &&
+        send_counted(writer, frame, size);
     styxrpc_named_retire(invalid);
     styxrpc_named_retire(source);
     ok = ok && request(reader, STYXRPC_NAMED_READ, NULL, 0) && response(writer, NULL, 0) &&
-        response(reader, echo, size) && !memcmp(frame, echo, size);
+        recv_counted(reader, echo, size) && !memcmp(frame, echo, size);
     styxrpc_named_retire(writer);
     ok = ok && request(lease, STYXRPC_CELL_ATTACH, echo + 1, STYXRPC_CELL_TOKEN);
     styxrpc_named_retire(reader);
@@ -352,14 +421,14 @@ static int check_structured(StyxRpcNamedRegistry *registry)
         copy.size == sizeof(graph) && !memcmp(copy.bytes, graph, sizeof(graph)) &&
         decoded.path.size == length && !memcmp(decoded.path.bytes, keys, length) &&
         decoded.reference.size == sizeof(ref) && !memcmp(decoded.reference.bytes, ref, sizeof(ref)) &&
-        request(writer, STYXRPC_NAMED_OPEN, name, sizeof(name) - 1) &&
-        request(reader, STYXRPC_NAMED_OPEN, name, sizeof(name) - 1);
+        enroll(writer, name) &&
+        enroll(reader, name);
     keys[1] = 1; /* A selector must never carry a nonzero capability token. */
     ok = ok && !styxrpc_named_structured_write(&snapshot, &slot, 1, NULL, 0, &measured) &&
-        measured == size && request(writer, STYXRPC_NAMED_WRITE, wire, size);
+        measured == size && send_counted(writer, wire, size);
     styxrpc_named_retire(owner);
     ok = ok && request(reader, STYXRPC_NAMED_READ, NULL, 0) && response(writer, NULL, 0) &&
-        response(reader, reply, size) && !memcmp(reply, wire, size) &&
+        recv_counted(reader, reply, size) && !memcmp(reply, wire, size) &&
         styxrpc_named_structured_read(reply, size, &copy, &decoded, 1, &count);
     styxrpc_named_retire(writer);
     ok = ok && request(lease, STYXRPC_CELL_ATTACH, decoded.reference.bytes + 1, STYXRPC_CELL_TOKEN);

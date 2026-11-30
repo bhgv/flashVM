@@ -10,17 +10,17 @@
 asinc function setupOperation(stage) {
     var answer = 0;
     if (!stage) {
-        var port = os.chan("/cancel-open", 0, "legacy");
+        var port = os.chan("/cancel-open", 0);
         var closed = port.delete();
     }
     if (!(stage - 1)) {
-        var enrolled = vfs.chan("/cancel-enroll", 0, "legacy");
+        var enrolled = vfs.chan("/cancel-enroll", 0);
         var retired = enrolled.delete();
     }
     if (stage) {
         if (stage - 1) {
             if (!(stage - 5)) {
-                var reopened = vfs.chan("/cancel-enroll", 0, "legacy");
+                var reopened = vfs.chan("/cancel-enroll", 0);
                 var released = reopened.delete();
             }
             var image = os.open("/queues.dis");

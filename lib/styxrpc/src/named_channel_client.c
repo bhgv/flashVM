@@ -5,6 +5,7 @@
 #define _POSIX_C_SOURCE 200809L /* nanosleep on hosted Unix builds. */
 #include "styxrpc/named_cell.h"
 #include "styxrpc/named_srecord.h"
+#include "styxrpc/diagnostics.h"
 #include "vfs_client_internal.h"
 #include <stdlib.h>
 #include <string.h>
@@ -111,16 +112,28 @@ static StyxRpcIoOutcome bind_endpoint(StyxClient *session, unsigned operation, c
 }
 
 
+/* EN/RU: See named_srecord.h. / См. named_srecord.h. */
+StyxRpcIoOutcome styxrpc_named_open_srecord_until(StyxClient *session, const char *path,
+    unsigned slots, StyxRpcVfsFile **out, StyxRpcNamedStop stop, void *state)
+{
+    unsigned char body[STYXRPC_VFS_PATH_MAX];
+    if (!session || !out || slots > STYXRPC_NAMED_SLOTS || !styxrpc_named_path(path))
+    {
+        return STYXRPC_IO_NOT_OPEN;
+    }
+    size_t length = strlen(path);
+    body[0] = (unsigned char)slots;
+    memcpy(body + 1, path, length);
+    StyxRpcVfsWait control = {stop, state, 0};
+    return bind_endpoint(session, STYXRPC_NAMED_OPEN_SRECORD, body, length + 1, &control, out);
+}
+
+
 /* EN/RU: See named_channel.h. / См. named_channel.h. */
 StyxRpcIoOutcome styxrpc_named_open_until(StyxClient *session, const char *path, StyxRpcVfsFile **out,
     StyxRpcNamedStop stop, void *state)
 {
-    if (!out || !session || !styxrpc_named_path(path))
-    {
-        return STYXRPC_IO_NOT_OPEN;
-    }
-    StyxRpcVfsWait control = {stop, state, 0};
-    return bind_endpoint(session, STYXRPC_NAMED_OPEN, path, strlen(path), &control, out);
+    return styxrpc_named_open_srecord_until(session, path, 0, out, stop, state);
 }
 
 
@@ -128,50 +141,8 @@ StyxRpcIoOutcome styxrpc_named_open_until(StyxClient *session, const char *path,
 StyxRpcIoOutcome styxrpc_named_open_buffered_until(StyxClient *session, const char *path,
     unsigned slots, StyxRpcVfsFile **out, StyxRpcNamedStop stop, void *state)
 {
-    if (!out || !session || !slots || slots > STYXRPC_NAMED_SLOTS || !styxrpc_named_path(path))
-    {
-        return STYXRPC_IO_NOT_OPEN;
-    }
-    unsigned char body[STYXRPC_VFS_PATH_MAX];
-    size_t length = strlen(path);
-    body[0] = (unsigned char)slots;
-    memcpy(body + 1, path, length);
-    StyxRpcVfsWait control = {stop, state, 0};
-    return bind_endpoint(session, STYXRPC_NAMED_OPEN_BUFFERED, body, length + 1, &control, out);
-}
-
-
-/* EN: Open one unified profile, adding the capability flag to its slot byte.
- * RU: Открыть единый профиль, добавив флаг возможности к байту ёмкости. */
-static StyxRpcIoOutcome open_srecord(StyxClient *session, const char *path, unsigned slots,
-    unsigned flags, StyxRpcVfsFile **out, StyxRpcNamedStop stop, void *state)
-{
-    unsigned char body[STYXRPC_VFS_PATH_MAX];
-    if (!out || !session || slots > STYXRPC_NAMED_SLOTS || !styxrpc_named_path(path))
-    {
-        return STYXRPC_IO_NOT_OPEN;
-    }
-    size_t length = strlen(path);
-    body[0] = (unsigned char)(slots | flags);
-    memcpy(body + 1, path, length);
-    StyxRpcVfsWait control = {stop, state, 0};
-    return bind_endpoint(session, STYXRPC_NAMED_OPEN_SRECORD, body, length + 1, &control, out);
-}
-
-
-/* EN/RU: See named_srecord.h. / См. named_srecord.h. */
-StyxRpcIoOutcome styxrpc_named_open_srecord_until(StyxClient *session, const char *path,
-    unsigned slots, StyxRpcVfsFile **out, StyxRpcNamedStop stop, void *state)
-{
-    return open_srecord(session, path, slots, 0, out, stop, state);
-}
-
-
-/* EN/RU: See named_srecord.h. / См. named_srecord.h. */
-StyxRpcIoOutcome styxrpc_named_open_nested_srecord_until(StyxClient *session, const char *path,
-    unsigned slots, StyxRpcVfsFile **out, StyxRpcNamedStop stop, void *state)
-{
-    return open_srecord(session, path, slots, STYXRPC_SRECORD_NESTED_SLOTS, out, stop, state);
+    return slots ? styxrpc_named_open_srecord_until(session, path, slots, out, stop, state) :
+        STYXRPC_IO_NOT_OPEN;
 }
 
 
@@ -316,7 +287,7 @@ StyxRpcIoOutcome styxrpc_named_send_until(StyxRpcVfsFile *file, const void *byte
 static StyxRpcIoOutcome carrier_command(StyxClient *session, unsigned op, const void *body, size_t length,
     unsigned char **bytes, size_t *size, StyxRpcVfsFile **lease, StyxRpcNamedStop stop, void *state)
 {
-    if (!session || !body || !length)
+    if (!session || (!body && length))
     {
         return STYXRPC_IO_NOT_OPEN;
     }
@@ -327,7 +298,7 @@ static StyxRpcIoOutcome carrier_command(StyxClient *session, unsigned op, const 
     {
         const NamedWait wait = {stop ? styxrpc_vfs_control_poll : NULL, &control, 0};
         status = read_frame(file, &wait, bytes, size, op == STYXRPC_CARRIER_RESERVE ?
-            STYXRPC_CARRIER_TICKET : STYXRPC_NAMED_CARRIER_MAX);
+            STYXRPC_CARRIER_TICKET : op == STYXRPC_CARRIER_TAKE ? STYXRPC_NAMED_CARRIER_MAX : STYXRPC_NAMED_MAX);
     }
     if (status == STYXRPC_IO_OK && lease)
     {
@@ -387,4 +358,27 @@ StyxRpcIoOutcome styxrpc_carrier_drop(StyxClient *session, const unsigned char t
 {
     return carrier_command(session, STYXRPC_CARRIER_DROP, token, STYXRPC_CARRIER_TICKET,
         NULL, NULL, NULL, NULL, NULL);
+}
+
+
+/* EN/RU: See named_srecord.h. / См. named_srecord.h. */
+StyxRpcIoOutcome styxrpc_named_hold_record_until(StyxClient *session, const void *frame, size_t size,
+    StyxRpcVfsFile **lease, StyxRpcNamedStop stop, void *state)
+{
+    if (!lease || !frame || !size || size > STYXRPC_NAMED_MAX)
+    {
+        return STYXRPC_IO_NOT_OPEN;
+    }
+    return carrier_command(session, STYXRPC_NAMED_HOLD_RECORD, frame, size, NULL, NULL, lease, stop, state);
+}
+
+
+/* EN/RU: See diagnostics.h. / См. diagnostics.h. */
+StyxRpcIoOutcome styxrpc_named_diagnostics_fetch(StyxClient *session, unsigned char **bytes, size_t *size)
+{
+    if (!bytes || !size)
+    {
+        return STYXRPC_IO_NOT_OPEN;
+    }
+    return carrier_command(session, STYXRPC_NAMED_STATS, NULL, 0, bytes, size, NULL, NULL, NULL);
 }

@@ -13,6 +13,18 @@ extern "C" {
 typedef struct StyxRpcChannelMailbox StyxRpcChannelMailbox; /* Opaque synchronized queues. */
 
 
+/* EN: Collect unread buffered elements at resource retirement. The callbacks
+ * borrow each checked element, then consume state once. They must not run
+ * guest code or do blocking I/O. Install once before publishing the mailbox.
+ * Return zero for a retired mailbox, missing callbacks or repeated installation.
+ * RU: Собрать непрочитанные элементы буфера при отзыве ресурса. Колбэки
+ * заимствуют элементы и затем однократно освобождают state. Без вызова
+ * гостя или блокирующего I/O. Установить один раз до публикации очереди.
+ * Ноль при отозванной очереди, отсутствии колбэка или повторной установке. */
+int styxrpc_channel_mailbox_cleanup(StyxRpcChannelMailbox *mailbox,
+    void (*discard)(void *state, const void *bytes, size_t size), void (*finish)(void *state), void *state);
+
+
 /* EN: Create two slots-deep FIFOs for shape and return an owned reverse resource.
  * mailbox borrows that resource through output->release. Retire fids before release.
  * RU: Создать два FIFO по slots мест для shape и вернуть собственный встречный ресурс.

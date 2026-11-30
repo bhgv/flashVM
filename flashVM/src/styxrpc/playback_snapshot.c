@@ -8,6 +8,7 @@
 #include "styxrpc/diagnostics.h"
 #include <inttypes.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
@@ -110,16 +111,45 @@ static size_t append_transport(FVM_StyxRpcPlayback *playback, char *bytes, size_
     {
         return 0;
     }
-    count = snprintf(bytes, capacity, "rpc.clients=%lu\nrpc.reply_bytes=%lu\nrpc.free_slots=%u\n"
+    count = snprintf(bytes, capacity, "rpc.clients=%lu\nrpc.reply_bytes=%lu\nrpc.free_slots=%u\nrpc.pending_io=%lu\n"
         "rpc.turns=%" PRIu64 "\nrpc.wait_samples=%" PRIu64 "\nrpc.wait_ns=%" PRIu64
         "\nrpc.wait_max_ns=%" PRIu64 "\nrpc.dispatch_samples=%" PRIu64 "\nrpc.dispatch_ns=%" PRIu64
         "\nrpc.dispatch_max_ns=%" PRIu64 "\nrpc.owner_io_samples=%" PRIu64
         "\nrpc.owner_io_ns=%" PRIu64 "\nrpc.owner_io_max_ns=%" PRIu64 "\n",
-        (unsigned long)stats.state.clients, (unsigned long)stats.state.reply_bytes, stats.state.free_slots, stats.turns,
+        (unsigned long)stats.state.clients, (unsigned long)stats.state.reply_bytes, stats.state.free_slots,
+        (unsigned long)stats.state.pending_io, stats.turns,
         stats.waiting.samples, stats.waiting.total_ns, stats.waiting.max_ns, stats.dispatch.samples,
         stats.dispatch.total_ns, stats.dispatch.max_ns, stats.owner_io.samples, stats.owner_io.total_ns,
         stats.owner_io.max_ns);
     return count >= 0 && (size_t)count < capacity ? (size_t)count : 0;
+}
+
+
+/* EN: Copy the enabled peer registry report into this detached state reply.
+ * The named service runs independently of the stopped playback owner.
+ * RU: Добавить отчёт включённого реестра в снимок состояния. Служба имён
+ * работает независимо от остановленного владельца плеера. */
+static size_t append_registry(FVM_StyxRpcPlayback *playback, char *bytes, size_t capacity)
+{
+    StyxRpcServerDiagnostics profile;
+    unsigned char *report;
+    size_t size;
+    struct StyxClient *client = playback->named ? playback->named : playback->spec.session;
+    if (!client || !styxrpc_server_diagnostics_read(playback->message_server, &profile) ||
+        styxrpc_named_diagnostics_fetch(client, &report, &size) != STYXRPC_IO_OK)
+    {
+        return 0;
+    }
+    if (size > capacity)
+    {
+        size = 0;
+    }
+    if (size)
+    {
+        memcpy(bytes, report, size);
+    }
+    free(report);
+    return size;
 }
 
 
@@ -171,6 +201,7 @@ int fvm_styxrpc_playback_snapshot(void *data, char *bytes, size_t capacity, size
     used_bytes = (size_t)length;
     used_bytes += fvm_styxrpc_debug_sample(&playback->debug, bytes + used_bytes, capacity - used_bytes);
     used_bytes += append_transport(playback, bytes + used_bytes, capacity - used_bytes);
+    used_bytes += append_registry(playback, bytes + used_bytes, capacity - used_bytes);
     used_bytes += append_process(playback, bytes + used_bytes, capacity - used_bytes);
     if (playback->spec.statistics)
     {

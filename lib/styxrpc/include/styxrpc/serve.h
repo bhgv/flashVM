@@ -146,6 +146,7 @@ typedef struct StyxRpcServerState
     size_t clients;      /* Clients currently attached to the native session. */
     size_t reply_bytes;  /* Unsent bytes in the existing Styx transport queue. */
     unsigned free_slots; /* Available slots in the existing reply queue. */
+    size_t pending_io;  /* Admitted or retiring deferred owner operations. */
 } StyxRpcServerState;
 
 

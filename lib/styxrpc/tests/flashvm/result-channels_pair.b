@@ -3,6 +3,7 @@
 # RU: Проверка одного контракта Limbo со штатным фильмом и независимым провайдером C.
 implement Client;
 include "sys.m";
+include "styxnamed.m";
 
 Client: module { init: fn(); };
 Results: module {
@@ -12,7 +13,13 @@ Results: module {
     meeting: fn(seed: int): chan of int;
     retired: fn(ignored: int): int;
 };
+Carrier: module {
+    retained: fn(seed: string): chan of array of byte;
+    active: fn(ignored: int): int;
+};
 sys: Sys; # Borrowed system interface for fixture setup and polling.
+named: Styxnamed; # Registry and carrier inspection for the FlashVM path.
+Table: import named;
 
 include "named_movie_upload.b";
 
@@ -102,6 +109,64 @@ exchange(service: Results)
 }
 
 
+# EN: Read the outstanding one-shot transfers from a running registry.
+# RU: Прочитать число ожидающих передач в работающем реестре.
+tickets(): int
+{
+    (count, fields) := sys->tokenize(named->stats(), " \n");
+    key := "carrier_tickets=";
+    for (; fields != nil; fields = tl fields) {
+        field := hd fields;
+        if (len field > len key && field[0:len key] == key) {
+            return int field[len key:];
+        }
+    }
+    raise "registry report has no carrier count";
+}
+
+
+# EN: Wait until the peer releases the exact result and the registry reaches target.
+# RU: Дождаться отзыва точного результата и нужного числа передач в реестре.
+retired_carrier(service: Carrier, target: int)
+{
+    for (i := 0; i < 200; ++i) {
+        if (service->active(0) == 0 && tickets() == target) {
+            return;
+        }
+        sys->sleep(10);
+    }
+    raise "result channel did not retire its unread tickets";
+}
+
+
+# EN: Drop one unread result and keep a second ticket already taken by the peer.
+# RU: Отбросить непрочитанный результат и сохранить второй жетон, уже принятый получателем.
+carriers()
+{
+    named = load Styxnamed Styxnamed->PATH;
+    named->init();
+    service := load Carrier "/peer/mounted/channel-results.dis";
+    if (service == nil) {
+        raise sys->sprint("cannot load byte result producer: %r");
+    }
+    abandoned := service->retained("unread");
+    if (abandoned == nil || tickets() != 1) {
+        raise "the unread result did not reserve its ticket";
+    }
+    abandoned = nil;
+    retired_carrier(service, 0);
+    forwarded := service->retained("forwarded");
+    frame := <-forwarded;
+    forwarded = nil;
+    retired_carrier(service, 1);
+    value := named->project(named->unpack(frame));
+    if (value.asstring() != "forwarded" || tickets() != 0) {
+        raise "retirement discarded an already forwarded ticket";
+    }
+    value.close();
+}
+
+
 # EN: Load the proper provider through the ordinary mounted Dis interface.
 # RU: Загрузить подходящий провайдер через штатный смонтированный интерфейс Dis.
 init()
@@ -123,5 +188,8 @@ init()
     }
     compound(service);
     exchange(service);
+    if (movie == 0) {
+        carriers();
+    }
     sys->print("PASS native result-channels RPC paired VMs\n");
 }

@@ -9,6 +9,7 @@
 #include "styxrpc/serve.h"
 
 #define STYXRPC_DIAGNOSTICS_ENV "STYXRPC_DIAGNOSTICS" /* Host setting to enable native reports. */
+#define STYXRPC_NAMED_STATS 16U /* Snapshot an enabled registry on a fresh control fid. */
 
 #ifdef __cplusplus
 extern "C" {
@@ -89,6 +90,15 @@ int styxrpc_server_diagnostics_enable(StyxRpcServer *server);
  * RU: Скопировать включённые счётчики и текущие показатели в out у владельца.
  * Ноль без изменения out при отключении или неверных аргументах. */
 int styxrpc_server_diagnostics_read(StyxRpcServer *server, StyxRpcServerDiagnostics *out);
+
+/* EN: Read a detached UTF-8 diagnostic report from a live named service.
+ * Return an owned counted buffer through bytes and its size through size on
+ * success; free the buffer. Disabled services refuse the operation.
+ * RU: Прочитать независимый отчёт UTF-8 из работающей службы имён.
+ * При успехе bytes и size получают выделенный буфер для free и его размер.
+ * Служба с отключёнными замерами отклоняет запрос. */
+StyxRpcIoOutcome styxrpc_named_diagnostics_fetch(struct StyxClient *session,
+    unsigned char **bytes, size_t *size);
 
 #ifdef __cplusplus
 }

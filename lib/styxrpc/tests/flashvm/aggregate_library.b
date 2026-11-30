@@ -184,10 +184,6 @@ turn(input: chan of array of byte): chan of array of byte
         view.loop.data[2] = "native carrier";
         view.close();
         output <-= named->pack(message);
-        values->init();
-        output <-= closed_carrier(named, values, "closed Limbo issuer", 0);
-        output <-= closed_carrier(named, values, "body view", 0);
-        output <-= closed_carrier(named, values, "nested view", 1);
         for (i := 0; i < len record.attachments; ++i) {
             pick slot := record.attachments[i] {
             Modref =>
@@ -196,6 +192,10 @@ turn(input: chan of array of byte): chan of array of byte
                 close_named(named, slot.cell);
             }
         }
+        values->init();
+        output <-= closed_carrier(named, values, "closed Limbo issuer", 0);
+        output <-= closed_carrier(named, values, "body view", 0);
+        output <-= closed_carrier(named, values, "nested view", 1);
     * =>
         raise "expected a typed structured message";
     }

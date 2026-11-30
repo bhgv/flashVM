@@ -12,6 +12,9 @@
 #include "../core/object_root_scope.hpp"
 #include "../core/runtime.hpp"
 #include "styxrpc/channel.h"
+#include "styxrpc/channel_mailbox.h"
+#include "client.h"
+#include <pthread.h>
 #include "styxrpc/named_cell.h"
 #include <cstdlib>
 #include <cstring>
@@ -113,7 +116,7 @@ FVM_Result pack_val(FVM_Context *context, FVM_Object *, unsigned argc, const FVM
     EncodedFrame frame;
     const FVM_NamedRoute binding = route(static_cast<FVM_StyxRpcMovies *>(state));
     FVM_Result status = legacy ? fvm_named_encode(context, binding, args, &frame.bytes, &frame.size) :
-        fvm_record_encode(context, binding, args, true, true, &frame.bytes, &frame.size);
+        fvm_record_encode(context, binding, args, true, &frame.bytes, &frame.size);
     if (status != FVM_OK)
     {
         return status;
@@ -159,7 +162,7 @@ FVM_Result unpack_val(FVM_Context *context, FVM_Object *, unsigned argc, const F
             FVM_INVALID_ARGUMENT;
     }
     return copied_record(input, size) ?
-        fvm_record_decode(context, binding, FVM_RECORD_MIXED, true, input, size, out) : FVM_INVALID_ARGUMENT;
+        fvm_record_decode(context, binding, FVM_RECORD_MIXED, input, size, out) : FVM_INVALID_ARGUMENT;
 }
 
 
@@ -225,7 +228,7 @@ extern "C" FVM_Result fvm_styxrpc_carrier_pack(FVM_Context *context, const FVM_V
     }
     const FVM_NamedRoute binding = carrier_route(context);
     EncodedFrame frame;
-    FVM_Result status = fvm_record_encode_flags(context, binding, value, flags, true, &frame.bytes, &frame.size);
+    FVM_Result status = fvm_record_encode_flags(context, binding, value, flags, &frame.bytes, &frame.size);
     if (status != FVM_OK)
     {
         return status;
@@ -269,8 +272,13 @@ extern "C" void fvm_styxrpc_carrier_discard(FVM_StyxCarrier *held)
 }
 
 
-/* EN/RU: See channel_carrier.h. / См. channel_carrier.h. */
-extern "C" void fvm_styxrpc_carrier_discard_element(FVM_Context *context, const void *bytes, size_t size)
+namespace
+{
+
+
+/* EN: Borrow the ticket from a complete checked byte element, or return NULL.
+ * RU: Заимствовать жетон из целого проверенного байтового элемента или вернуть NULL. */
+const unsigned char *element_ticket(const void *bytes, size_t size)
 {
     FVM_SRecord element, array;
     FVM_SUnified ticket;
@@ -282,9 +290,109 @@ extern "C" void fvm_styxrpc_carrier_discard_element(FVM_Context *context, const 
         !styxrpc_named_srecord_read(array.payload, array.size, &ticket) ||
         ticket.tag != STYXRPC_SRECORD_TICKET || ticket.body_size != STYXRPC_CARRIER_TICKET)
     {
-        return;
+        return NULL;
     }
-    styxrpc_carrier_drop(carrier_route(context).client, ticket.body);
+    return ticket.body;
+}
+
+
+struct MailboxCleanup
+{
+    StyxClient *issuer; /* Owned native peer connection, independent of a VM. */
+    size_t count;      /* Tickets from the retired two-direction buffer. */
+    unsigned char tickets[2U * STYXRPC_CHANNEL_GROUP_CAPACITY][STYXRPC_CARRIER_TICKET]; /* Exact unread transfers. */
+};
+
+
+/* EN: Copy a token while the retiring mailbox still owns its frozen slots.
+ * RU: Скопировать жетон, пока отзываемая очередь владеет замороженными слотами. */
+void collect_ticket(void *state, const void *bytes, size_t size)
+{
+    MailboxCleanup *cleanup = static_cast<MailboxCleanup *>(state);
+    const unsigned char *ticket = element_ticket(bytes, size);
+    if (ticket && cleanup->count < sizeof(cleanup->tickets) / sizeof(cleanup->tickets[0]))
+    {
+        std::memcpy(cleanup->tickets[cleanup->count++], ticket, STYXRPC_CARRIER_TICKET);
+    }
+}
+
+
+/* EN: Retire unread transfers outside dispatcher and collector locks.
+ * RU: Освободить непрочитанные передачи вне диспетчера и сборщика. */
+void *retire_mailbox(void *state)
+{
+    MailboxCleanup *cleanup = static_cast<MailboxCleanup *>(state);
+    for (size_t i = 0; i < cleanup->count; ++i)
+    {
+        styxrpc_carrier_drop(cleanup->issuer, cleanup->tickets[i]);
+    }
+    styxclientfree(cleanup->issuer);
+    std::free(cleanup);
+    return NULL;
+}
+
+
+/* EN: Transfer cleanup to a native worker when network retirement is needed.
+ * A failure to schedule falls back to the closing session's ticket teardown.
+ * RU: При необходимости передать сетевую очистку нативному потоку.
+ * При отказе запуска жетоны освободятся при закрытии сессии. */
+void finish_mailbox(void *state)
+{
+    MailboxCleanup *cleanup = static_cast<MailboxCleanup *>(state);
+    pthread_attr_t attributes;
+    pthread_t thread;
+    if (cleanup->count && !pthread_attr_init(&attributes))
+    {
+        const int started = !pthread_attr_setdetachstate(&attributes, PTHREAD_CREATE_DETACHED) &&
+            !pthread_create(&thread, &attributes, retire_mailbox, cleanup);
+        pthread_attr_destroy(&attributes);
+        if (started)
+        {
+            return;
+        }
+    }
+    styxclientfree(cleanup->issuer);
+    std::free(cleanup);
+}
+}
+
+
+/* EN/RU: See channel_carrier.h. / См. channel_carrier.h. */
+extern "C" void fvm_styxrpc_carrier_discard_element(FVM_Context *context, const void *bytes, size_t size)
+{
+    const unsigned char *ticket = element_ticket(bytes, size);
+    if (ticket)
+    {
+        styxrpc_carrier_drop(carrier_route(context).client, ticket);
+    }
+}
+
+
+/* EN/RU: See channel_carrier.h. / См. channel_carrier.h. */
+extern "C" int fvm_styxrpc_carrier_mailbox(FVM_Context *context, StyxRpcChannelMailbox *mailbox,
+    const char *shape, unsigned slots)
+{
+    if (!slots || !fvm_styxrpc_carrier_active(context, shape))
+    {
+        return 1;
+    }
+    MailboxCleanup *cleanup = static_cast<MailboxCleanup *>(std::calloc(1, sizeof(MailboxCleanup)));
+    if (!cleanup)
+    {
+        return 0;
+    }
+    cleanup->issuer = carrier_route(context).client;
+    if (!styxclientretain(cleanup->issuer))
+    {
+        std::free(cleanup);
+        return 0;
+    }
+    if (!styxrpc_channel_mailbox_cleanup(mailbox, collect_ticket, finish_mailbox, cleanup))
+    {
+        finish_mailbox(cleanup);
+        return 0;
+    }
+    return 1;
 }
 
 
@@ -319,7 +427,7 @@ extern "C" FVM_Result fvm_styxrpc_carrier_unpack(FVM_Context *context, const FVM
     if (view.tag != STYXRPC_SRECORD_TICKET)
     {
         return styxrpc_named_carrier_class(bytes, size) == 1 ?
-            fvm_record_decode(context, binding, mode, true, bytes, size, out) : FVM_INVALID_ARGUMENT;
+            fvm_record_decode(context, binding, mode, bytes, size, out) : FVM_INVALID_ARGUMENT;
     }
     EncodedFrame claimed;
     StyxRpcVfsFile *lease = NULL;
@@ -331,7 +439,7 @@ extern "C" FVM_Result fvm_styxrpc_carrier_unpack(FVM_Context *context, const FVM
     {
         return FVM_ERROR;
     }
-    FVM_Result status = fvm_record_decode(context, binding, mode, true, claimed.bytes, claimed.size, out);
+    FVM_Result status = fvm_record_decode(context, binding, mode, claimed.bytes, claimed.size, out);
     if (status == FVM_OK)
     {
         status = fvm_record_keep_lease(context, out, &lease);
