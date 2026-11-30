@@ -1,3 +1,4 @@
+#include "../core/instruction_profile.h"
 #include "flashvm/multimedia.h" /* Route StopSounds through context audio output state. */
 #include "../core/crash_internal.hpp"
 
@@ -555,6 +556,10 @@ static FVM_Result execute_impl(FVM_Context *c,
             if (breakpoint != FVM_OK)
             {
                 return breakpoint;
+            }
+            if (fvm_instruction_profiling && a.offset < size)
+            {
+                fvm_instruction_profile_count(a.op, 0);
             }
             if (a.op == FVM_AVM1_ACTION_END)
             {

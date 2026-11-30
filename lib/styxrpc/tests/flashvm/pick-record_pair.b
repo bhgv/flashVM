@@ -24,7 +24,9 @@ Choice: adt
 sys: Sys; # Native filesystem and peer upload.
 named: Styxnamed; # Named port and local Table materialization.
 fields: Styxfield; # Original owners of the live publications.
-Port, Table: import named;
+RecordPort, Table, RecordMessage, Message: import named;
+
+include "named_record_checks.b";
 Group: import fields;
 Base: con "/mounted/pick-record.dis/.var/"; # Parent created by the pair runner.
 
@@ -71,9 +73,9 @@ init()
     empty: ref Choice = ref Choice.Empty(9);
     single := fields->publishrecord(Base+"single", 1, title);
     start("pick-record.swf");
-    port := named->openbuffered("/pick-record-rpc", 0);
-    port.send(named->packlegacy(single.message));
-    proof := port.recv();
+    port := named->open("/pick-record-rpc");
+    port.send(ref RecordMessage.Typed(single.message));
+    proof := wire_body(port.recv(Styxnamed->RawRecords));
     if (len proof < 2 || proof[0] != byte Styxnamed->Text ||
         string proof[1:] != "false,Caption,7,native,12,undefined,Title,41,local,3,undefined") {
         raise sys->sprint("single pick proof: %s", string proof[1:]);
@@ -98,8 +100,8 @@ init()
         raise sys->sprint("native projection lost the case or row identity: %s, %d, %d", tag, identity, emptyid);
     }
     view.close();
-    port.send(named->packlegacy(grid.message));
-    proof = port.recv();
+    port.send(ref RecordMessage.Typed(grid.message));
+    proof = wire_body(port.recv(Styxnamed->RawRecords));
     if (len proof < 2 || proof[0] != byte Styxnamed->Text ||
         string proof[1:] != "5,Caption,19,flash,27,Count,2,9007199254740993,undefined,null,Empty,1,9") {
         raise sys->sprint("pick row proof: %s", string proof[1:]);

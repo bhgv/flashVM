@@ -47,8 +47,8 @@ root. A capture can outlive the Table used to create it.
 # Cell, Table and Message are imported from the loaded Styxnamed module.
 numeric := ref cell.items[2];           # Capture numeric index 2.
 textual := cell.items["2"].capture();   # Capture the name "2".
-port.send(named->packlegacy(ref Message.Shared(numeric)));
-port.send(named->packlegacy(ref Message.Shared(textual)));
+port.send(ref RecordMessage.Typed(ref Message.Shared(numeric)));
+port.send(ref RecordMessage.Typed(ref Message.Shared(textual)));
 numeric.close();
 textual.close();
 ```

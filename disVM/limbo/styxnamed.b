@@ -380,8 +380,9 @@ encodevector(items: array of ref Field): array of byte
 }
 
 
-# EN/RU: See styxnamed.m. / См. styxnamed.m.
-unpacklegacy(frame: array of byte): ref Message
+# EN: Decode a counted value for the record and cell codecs.
+# RU: Декодировать значение с тегом для кодеков записи и ячейки.
+decode_message(frame: array of byte): ref Message
 {
     if (!len frame || len frame > Maxframe) {
         raise "invalid named message frame";
@@ -396,8 +397,9 @@ unpacklegacy(frame: array of byte): ref Message
 }
 
 
-# EN/RU: See styxnamed.m. / См. styxnamed.m.
-packlegacy(message: ref Message): array of byte
+# EN: Encode one checked value in the internal counted body representation.
+# RU: Закодировать значение во внутреннем представлении с тегом и телом.
+encode_message(message: ref Message): array of byte
 {
     if (message == nil) {
         raise "missing named message";

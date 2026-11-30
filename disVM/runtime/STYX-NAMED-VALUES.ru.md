@@ -46,12 +46,8 @@ port.close();
 `decoded` содержит `Textval("OK")`. См. [RecordPort.send](styx-named-api/record_send.ru.md)
 и [RecordPort.recv](styx-named-api/record_recv.ru.md).
 
-[`openbuffered()`](styx-named-api/openbuffered.ru.md) выдаёт локальное
-представление тега и тела через [Port.send](styx-named-api/port_send.ru.md)
-и [Port.recv](styx-named-api/port_recv.ru.md). Порт преобразует эти байты
-в полные вложенные S-записи при передаче. Локальное представление
-обрабатывают [packlegacy](styx-named-api/packlegacy.ru.md) и
-[unpacklegacy](styx-named-api/unpacklegacy.ru.md).
+Передавайте графы и векторы через `RecordMessage.Typed`. Для просмотра запросите
+полную запись с флагом `RawRecords` или её тело с флагом `ByteRecords`.
 [Styxnamed.stats](styx-named-api/stats.ru.md) снимает показатели работающего реестра.
 
 [Исполняемый пример с байтами и FIFO](../../lib/styxrpc/tests/flashvm/NAMED_BUFFER.ru.md)
@@ -107,6 +103,6 @@ Object и разреженные Array с целой логической дли
 
 Для редактирования графа до публикации создайте локальный [Styxnamed.newtable](styx-named-api/newtable.ru.md). В структурированной проекции алиас и цикл ведут к тому же живому слоту.
 
-[packrecord](styx-named-api/packrecord.ru.md) · [unpackrecord](styx-named-api/unpackrecord.ru.md) · [dropcarrier](styx-named-api/dropcarrier.ru.md) · [packlegacy](styx-named-api/packlegacy.ru.md) · [unpacklegacy](styx-named-api/unpacklegacy.ru.md)
+[packrecord](styx-named-api/packrecord.ru.md) · [unpackrecord](styx-named-api/unpackrecord.ru.md) · [dropcarrier](styx-named-api/dropcarrier.ru.md)
 
 Тип выбранного слота возвращает функция модуля [typeof](styx-named-api/typeof.ru.md).

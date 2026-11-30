@@ -21,7 +21,7 @@ publishstrings(prefix: string, writable: int, items: array of string): ref Group
 
 ```limbo
 group := fields->publishstrings("/mounted/demo.dis/.var/strings", 1, array[] of {"first", "second"});
-port.send(named->packlegacy(group.message)); # Передаём проекцию, пока исходная группа открыта.
+port.send(ref RecordMessage.Typed(group.message)); # Передаём проекцию, пока исходная группа открыта.
 ```
 
 [Рабочий пример пары](../../../lib/styxrpc/tests/flashvm/AGGREGATE.ru.md)

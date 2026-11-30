@@ -8,7 +8,9 @@ include "styxnamed.m";
 Test: module { init: fn(); };
 sys: Sys; # Uploads the SWF and reports failures.
 named: Styxnamed; # Rendezvous and local graph operations.
-Message, Port, Cell, Table: import named;
+Message, RecordPort, Cell, Table, RecordMessage: import named;
+
+include "named_record_checks.b";
 include "named_movie_upload.b";
 
 
@@ -36,9 +38,9 @@ init()
     sys = load Sys Sys->PATH;
     named = load Styxnamed Styxnamed->PATH;
     named->init();
-    port := named->openbuffered("/table-access-rpc", 0);
+    port := named->open("/table-access-rpc");
     start("table-access.swf");
-    pick request := named->unpacklegacy(port.recv()) {
+    pick request := typed_message(port.recv()) {
     Data =>
         cell := named->shareval(request.val);
         view := cell.view();
@@ -49,7 +51,7 @@ init()
         }
         view.alias[2] = 12;
         view.sealed.child[0] = 23;
-        port.send(named->packlegacy(ref Message.Data(view.val())));
+        port.send(ref RecordMessage.Typed(ref Message.Data(view.val())));
         view.close();
         cell.close();
     * =>
@@ -74,9 +76,9 @@ init()
     if (!refuses(native.extra)) {
         raise "local Table shape remained writable";
     }
-    port.send(named->packlegacy(ref Message.Data(native.val())));
+    port.send(ref RecordMessage.Typed(ref Message.Data(native.val())));
     native.close();
-    proof := port.recv();
+    proof := wire_body(port.recv(Styxnamed->RawRecords));
     if (len proof < 2 || proof[0] != byte Styxnamed->Text ||
         string proof[1:] != "null,12,5,edit,kept,23,false,limbo,undefined,false,31") {
         raise sys->sprint("FlashVM Table access proof: %s", string proof[1:]);

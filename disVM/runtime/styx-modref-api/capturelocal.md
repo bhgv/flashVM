@@ -18,8 +18,7 @@ The call opens the exact export and returns an owned `ref Cell`.
 Its descriptor uses the same Qid as a walk from the peer. The call can
 wait for local provider operations and raises on invalid input, a missing
 paired service, refused access, or a changed export during open.
-For a legacy port, frame `ref Message.Modref(cell)` with
-[packlegacy](../styx-named-api/packlegacy.md) before calling
-[Port.send](../styx-named-api/port_send.md). Serialize operations on the cell and
+Send `ref RecordMessage.Typed(ref Message.Modref(cell))` with
+[RecordPort.send](../styx-named-api/record_send.md). Serialize operations on the cell and
 [close](close.md) it when finished. Use [capture](capture.md) for
 exports owned by FlashVM.

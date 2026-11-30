@@ -102,14 +102,14 @@ close_named(named: Styxnamed, value: ref Styxnamed->Cell)
 # RU: Упаковать единственную живую ячейку как корень или дочернюю запись и снять исходную аренду.
 closed_carrier(named: Styxnamed, values: Styxvalue, text: string, sequence: int): array of byte
 {
-    Message, RecordMessage: import named;
+    Cell, Message, RecordMessage: import named;
     fresh := named->shareval(values->text(text));
     message := ref Message.Shared(fresh);
     wire: array of byte;
     if (sequence) {
         codec := load Unibus Unibus->PATH;
-        legacy := named->packlegacy(message);
-        child := codec->srecordpack(big int legacy[0], legacy[1:]);
+        descriptor := fresh.payload();
+        child := codec->srecordpack(big Styxnamed->Cellref, descriptor[1:]);
         frame := named->srecord(codec->srecordpack(big 13, child));
         wire = named->packrecord(ref RecordMessage.Framed(frame));
     } else {

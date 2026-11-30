@@ -117,6 +117,10 @@ Int32-метод второго фильма через [`styxrpc.callInt`](STYX
 статистику именованных каналов. После отключения партнёра плеер выводит
 итоговые счётчики очередей, передач и аренд в stderr. [Диагностика StyxRPC](../../lib/styxrpc/DIAGNOSTICS.ru.md)
 
+`STYXRPC_DIAGNOSTICS=1` включает замер исходящих вызовов.
+`VM_INSTRUCTION_PROFILE=1` включает счётчики действий AVM1 по пути выполнения.
+[Поля отчётов](../../lib/styxrpc/DIAGNOSTICS.ru.md#отдельные-вызовы)
+
 ## Терминал Unibus
 
 [Обмен приложения через штатный объект vfs](STYX_RPC_DEFAULT.ru.md) доступен [типизированным клиентам Limbo](../../disVM/runtime/STYX-CHANNEL.ru.md).

@@ -11,7 +11,7 @@ sys: Sys; # Runtime namespace for loading the movie and reporting results.
 math: Math; # Exact binary64 test.
 named: Styxnamed; # Transport and cell leases.
 v: Styxvalue; # Typed value codec.
-Message, Port, Cell: import named;
+Message, RecordPort, RecordMessage, Cell: import named;
 Value, Node, Field, Slot, DataGraph: import v;
 
 include "named_movie_upload.b";
@@ -19,11 +19,20 @@ include "named_movie_upload.b";
 
 # EN: Receive a value message and unwrap its typed ADT.
 # RU: Принять сообщение по значению и вернуть его типизированный ADT.
-readvalue(port: ref Port): ref Value
+readvalue(port: ref RecordPort): ref Value
 {
-    pick m := named->unpacklegacy(port.recv()) {
-    Data =>
-        return m.val;
+    pick packet := port.recv() {
+    Realval =>
+        return ref Value.Numeric(packet.value);
+    Textval =>
+        return ref Value.Textual(array of byte packet.value);
+    Boolval =>
+        return ref Value.Logical(packet.value);
+    Typed =>
+        pick message := packet.message {
+        Data =>
+            return message.val;
+        }
     }
     raise "expected named data";
 }
@@ -31,11 +40,13 @@ readvalue(port: ref Port): ref Value
 
 # EN: Receive a cell that is already attached and survives subsequent rendezvous.
 # RU: Принять уже привязанную ячейку, переживающую следующую встречу.
-readcell(port: ref Port): ref Cell
+readcell(port: ref RecordPort): ref Cell
 {
-    pick m := named->unpacklegacy(port.recv()) {
-    Shared =>
-        return m.cell;
+    pick packet := port.recv() {
+    Reference =>
+        lease := packet.target.capture();
+        packet.target.close();
+        return lease;
     }
     raise "expected a shared named cell";
 }
@@ -76,7 +87,7 @@ checktext(value: ref Value, bytes: array of byte)
 
 # EN: Decode one checked snapshot into its portable structured view.
 # RU: Декодировать проверенный снимок в переносимое структурное представление.
-readgraph(port: ref Port): ref DataGraph
+readgraph(port: ref RecordPort): ref DataGraph
 {
     pick value := readvalue(port) {
     Graph =>
@@ -116,12 +127,12 @@ field(record: ref Node, name: string): ref Value
 
 # EN: Verify scalar framing, dynamic type replacement, automatic attachment and write-through.
 # RU: Проверить скаляры, смену типа, автоматическое подключение и запись по ссылке.
-values(port: ref Port)
+values(port: ref RecordPort)
 {
-    port.send(named->packlegacy(ref Message.Data(ref Value.Numeric(-13.25))));
+    port.send(ref RecordMessage.Realval(-13.25));
     checknumber(readvalue(port), -26.5);
     payload := array[] of {byte 'A', byte 0, byte 'B'};
-    port.send(named->packlegacy(ref Message.Data(ref Value.Textual(payload))));
+    port.send(ref RecordMessage.Typed(ref Message.Data(ref Value.Textual(payload))));
     checktext(readvalue(port), payload);
     pick flag := readvalue(port) {
     Logical =>
@@ -138,7 +149,7 @@ values(port: ref Port)
     * =>
         raise "typed cell lost its initial null";
     }
-    port.send(named->packlegacy(ref Message.Shared(original)));
+    port.send(ref RecordMessage.Typed(ref Message.Shared(original)));
     alias := readcell(port);
     checktext(alias.getval(), array of byte "changed");
     alias.setval(ref Value.Undefinedval(0));
@@ -151,7 +162,7 @@ values(port: ref Port)
     own := readcell(port);
     checknumber(own.getval(), 41.0);
     own.setval(ref Value.Numeric(42.25));
-    port.send(named->packlegacy(ref Message.Data(ref Value.Logical(1))));
+    port.send(ref RecordMessage.Boolval(1));
     checknumber(readvalue(port), 42.25);
     own.close();
     alias.close();
@@ -161,7 +172,7 @@ values(port: ref Port)
 
 # EN: Send a real FVMG table with a self-cycle and two links to one sparse Array.
 # RU: Отправить таблицу FVMG с циклом и двумя ссылками на один разреженный Array.
-graphs(port: ref Port)
+graphs(port: ref RecordPort)
 {
     root := ref Value.Link(0);
     child := ref Value.Link(1);
@@ -171,7 +182,7 @@ graphs(port: ref Port)
     elements := array[] of {Slot(big 0, ref Value.Numeric(4.0))};
     graph := ref DataGraph(root, array[] of {ref Node(Styxvalue->Tablekind, big 0, members, slots, nil),
         ref Node(Styxvalue->Arraykind, big 3, nil, elements, nil)});
-    port.send(named->packlegacy(ref Message.Data(v->build(graph))));
+    port.send(ref RecordMessage.Typed(ref Message.Data(v->build(graph))));
     checknumber(readvalue(port), 23.0);
     checknumber(readvalue(port), 77.0);
     back := readgraph(port);
@@ -240,7 +251,7 @@ init()
     v->init();
     named->init();
     localcodec();
-    port := named->openbuffered("/typed", 0);
+    port := named->open("/typed");
     start("typed.swf");
     values(port);
     graphs(port);

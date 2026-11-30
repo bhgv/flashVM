@@ -53,24 +53,6 @@ Styxnamed: module
         }
     };
 
-    Port: adt
-    {
-        fd: ref Sys->FD; # One participant; GC of the fd also releases the name.
-        counted: int; # Local tag-plus-body projection for callers using Port.
-
-        # EN: Take the oldest buffered frame or wait for a write, then return its tagged, counted frame.
-        # RU: Взять старейший кадр буфера либо дождаться записи и вернуть кадр с тегом и длиной.
-        recv: fn(port: self ref Port): array of byte;
-
-        # EN: Wait for a buffer slot or a reader to take the nonempty frame.
-        # RU: Дождаться слота буфера или принятия непустого кадра читателем.
-        send: fn(port: self ref Port, frame: array of byte);
-
-        # EN: Drop this participant. Repeated close is harmless.
-        # RU: Освободить участника. Повторное закрытие безопасно.
-        close: fn(port: self ref Port);
-    };
-
     DefaultRecords: con -1; # Use the port's default receive view.
     MixedRecords, RawRecords, ByteRecords: con iota; # Typed, complete-frame and body views.
     ByteData: con 12; # Opaque record tag.
@@ -139,8 +121,8 @@ Styxnamed: module
 
     RecordPort: adt
     {
-        port: ref Port; # Owned channel enrollment.
-        mode: int; # Local receive mode with a private negotiated profile flag.
+        fd: ref Sys->FD; # Owned named enrollment.
+        mode: int; # Local default for recv.
 
         # EN: Send one typed value, prepared body or complete checked frame.
         # RU: Отправить типизированное значение, подготовленное тело или полный проверенный кадр.
@@ -336,11 +318,6 @@ Styxnamed: module
     # RU: Декодировать байты и подключить удерживаемые ссылки этой пары.
     unpack: fn(frame: array of byte): ref Message;
 
-    # EN: Explicit framing for the original named-port/byte protocol.
-    # RU: Явное обрамление исходного именного и байтового протокола.
-    packlegacy: fn(message: ref Message): array of byte;
-    unpacklegacy: fn(frame: array of byte): ref Message;
-
     # EN: Pack or unpack a complete unified byte-carrier message, including leases.
     # RU: Упаковать или разобрать полный пакет единого носителя с арендами.
     packrecord: fn(message: ref RecordMessage): array of byte;
@@ -375,7 +352,4 @@ Styxnamed: module
     # RU: Открыть типизированный канал встречи S-записей по абсолютному пути.
     open: fn(path: string): ref RecordPort;
 
-    # EN: Join the unified port with 0..Maxslots slots and local tag-plus-body projection.
-    # RU: Открыть единый порт с 0..Maxslots слотами и локальной выдачей тега и тела.
-    openbuffered: fn(path: string, slots: int): ref Port;
 };

@@ -54,7 +54,7 @@ nativegraph(): ref Value
 
 # EN: Send selected native fields under a named shape. Verify writes and forwarding.
 # RU: Отправить нативные поля по именованной схеме. Проверить запись и пересылку.
-compound(port: ref Port)
+compound(port: ref RecordPort)
 {
     Attachment, Tablekey: import named;
     owner := ref Owner("fresh", big 9223372036854775807, ref Model(31, 0), array[] of {5, 6, 7});
@@ -77,14 +77,14 @@ compound(port: ref Port)
     bindings[3] = ref Attachment.Modref(array[] of {
         ref Tablekey(text, "items", big 0), ref Tablekey(number, nil, big 2)
     }, item.reference);
-    port.send(named->packlegacy(ref Message.Structure(nativegraph(), bindings)));
+    port.send(ref RecordMessage.Typed(ref Message.Structure(nativegraph(), bindings)));
     expect(port, "fresh,9223372036854775807,7,31,fixed,12");
 
     owner.title = "from Limbo";
     owner.total = big 9007199254740992;
     retained[2] = 22; # The original native array, retained independently of owner.items.
     owner.child.hits = 45;
-    port.send(v->encode(ref Value.Logical(1)));
+    port.send(wire_message(v->encode(ref Value.Logical(1))));
     expect(port, "from Limbo,9007199254740992,22,45");
     expect(port, "9007199254740993,9007199254740993");
     expect(port, "Text,3,relay,(ib)");
@@ -94,7 +94,7 @@ compound(port: ref Port)
         raise "typed references did not update the original locations";
     }
 
-    pick returned := named->unpacklegacy(port.recv()) {
+    pick returned := typed_message(port.recv()) {
     Structure =>
         if (len returned.attachments != len bindings) {
             raise "forwarded structure lost exact native leases";
@@ -138,11 +138,11 @@ compound(port: ref Port)
 
 # EN: Verify mixed own slots, graph aliases, and a single-revision Array edit.
 # RU: Проверить смешанные слоты, общие узлы и редактирование Array по ревизии.
-nestedandarray(port: ref Port)
+nestedandarray(port: ref RecordPort)
 {
     DataGraph, Node: import v;
     Attachment, Cell, Table: import named;
-    pick message := named->unpacklegacy(port.recv()) {
+    pick message := typed_message(port.recv()) {
     Structure =>
         if (len message.attachments != 1) {
             raise "nested AS message must contain one live slot";
@@ -150,7 +150,7 @@ nestedandarray(port: ref Port)
         pick slot := message.attachments[0] {
         Shared =>
             slot.cell.setval(ref Value.Numeric(real 47));
-            port.send(named->packlegacy(message)); # Reconstruct the same alias and self cycle in AS.
+            port.send(ref RecordMessage.Typed(message)); # Reconstruct the same alias and self cycle in AS.
             slot.cell.close();
         * =>
             raise "expected a shared slot";
@@ -167,7 +167,7 @@ nestedandarray(port: ref Port)
     }, nil);
     graph := v->build(ref DataGraph(ref Value.Link(0), array[] of {arraynode}));
     live := named->shareval(graph);
-    port.send(named->packlegacy(ref Message.Shared(live)));
+    port.send(ref RecordMessage.Typed(ref Message.Shared(live)));
     expect(port, "1,2,3|4|7|2,3|2|1,8");
     view := live.view();
     expect(port, "true,false,2,undefined:8");

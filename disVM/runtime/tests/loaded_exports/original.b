@@ -8,7 +8,8 @@ Original: module {
     current: fn(ignored: int): int;
     label: fn(value: string): string;
     ports: fn(value: int): chan of int;
-    skip: fn(values: list of int): list of int;
+    values: fn(items: list of int): list of int;
+    skip: fn(a, b, c, d, e, f, g, h, i: int): int;
 };
 
 total := 5; # Shared data initialized once in each independent load.
@@ -31,11 +32,19 @@ current(ignored: int): int
 }
 
 
-# EN: Echo a list, a shape outside the scalar owner wire contract.
-# RU: Вернуть список, схема которого не поддерживается протоколом владельца.
-skip(values: list of int): list of int
+# EN: Echo a list through the managed call shape.
+# RU: Вернуть список через управляемую схему вызова.
+values(items: list of int): list of int
 {
-    return values;
+    return items;
+}
+
+
+# EN: Exceed the mounted gateway's eight argument cells.
+# RU: Превысить предел в восемь ячеек аргументов шлюза.
+skip(a, b, c, d, e, f, g, h, i: int): int
+{
+    return a + b + c + d + e + f + g + h + i;
 }
 
 

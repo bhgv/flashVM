@@ -48,29 +48,29 @@ checkhybridpaths(message: ref Message, cell: ref Table)
 
 # EN: Check root and nested access, then attach the hybrid table published by AS.
 # RU: Проверить доступ к корню и вложенной таблице, затем подключить таблицу от AS.
-hybridviewexchange(port: ref Port)
+hybridviewexchange(port: ref RecordPort)
 {
     root := named->shareval(hybridmodel());
     cell := root.view();
-    port.send(root.payload()); # Give FlashVM the whole live table and its cell token.
+    port.send(wire_message(root.payload())); # Give FlashVM the whole live table and its cell token.
     root.close(); # The FlashVM binding and Limbo view hold the root independently.
-    if (!equal(port.recv(), v->encode(v->text("7,named,8,inside")))) {
+    if (!equal(wire_body(port.recv(Styxnamed->RawRecords)), v->encode(v->text("7,named,8,inside")))) {
         raise "shared hybrid lookup did not distinguish the keys";
     }
-    port.send(v->encode(ref Value.Numeric(real 2))); # Supply the computed capture key.
-    checkhybridpaths(named->unpacklegacy(port.recv()), cell);
+    port.send(wire_message(v->encode(ref Value.Numeric(real 2)))); # Supply the computed capture key.
+    checkhybridpaths(typed_message(port.recv()), cell);
     if (int cell[2] != 19 || string cell["2"] != "Flash" ||
         int cell.nested[2] != 23 || string cell.nested["2"] != "child" ||
         int cell[big 4294967294] != 91 || string cell["4294967294"] != "wide") {
         raise "shared hybrid assignment changed the wrong storage";
     }
-    (sample, outer) := container(port.recv());
+    (sample, outer) := container(wire_body(port.recv(Styxnamed->RawRecords)));
     copies := linkednode(sample, outer.slots[0].value);
     slotnumber(copies, big 0, real 19);
     if (!equal(v->encode(copies.slots[1].value), v->encode(v->text("Flash")))) {
         raise "copied local aliases merged the hybrid keys";
     }
-    copied := port.recv();
+    copied := wire_body(port.recv(Styxnamed->RawRecords));
     if (!equal(copied, v->encode(cell.val()))) {
         raise "by-value transfer of the live hybrid lost own data or its cycle";
     }
@@ -80,8 +80,8 @@ hybridviewexchange(port: ref Port)
         array[] of {Styxvalue->Field("2", v->text("Limbo"))},
         array[] of {Styxvalue->Slot(big 2, ref Value.Numeric(real 24))}, nil);
     cell.nested.putval(v->build(ref DataGraph(ref Value.Link(0), array[] of {replacement})));
-    port.send(copied); # The copied graph still has the earlier values.
-    if (!equal(port.recv(), v->encode(v->text("29,Limbo,19,child,109")))) {
+    port.send(wire_message(copied)); # The copied graph still has the earlier values.
+    if (!equal(wire_body(port.recv(Styxnamed->RawRecords)), v->encode(v->text("29,Limbo,19,child,109")))) {
         raise "live and copied hybrid tables did not diverge";
     }
     if (int cell.nested[2] != 31 || string cell["2"] != "retained") {
@@ -89,7 +89,7 @@ hybridviewexchange(port: ref Port)
     }
     cell.close();
 
-    source := named->adopt(port.recv());
+    source := named->adopt(wire_body(port.recv(Styxnamed->RawRecords)));
     peer := source.view();
     source.close();
     if (int peer[2] != 73 || string peer["2"] != "AS origin") {
@@ -97,8 +97,8 @@ hybridviewexchange(port: ref Port)
     }
     peer[2] = 81;
     peer["2"] = "Dis update";
-    port.send(v->encode(ref Value.Logical(1)));
-    if (!equal(port.recv(), v->encode(v->text("81,Dis update"))) || int peer[2] != 83) {
+    port.send(wire_message(v->encode(ref Value.Logical(1))));
+    if (!equal(wire_body(port.recv(Styxnamed->RawRecords)), v->encode(v->text("81,Dis update"))) || int peer[2] != 83) {
         raise "FlashVM publisher did not retain live access to its own hybrid";
     }
     peer.close();

@@ -4,6 +4,7 @@
  */
 #include "styxrpc/graph_client.h"
 #include "client_exchange.h"
+#include "call_diagnostics.h"
 #include <stdlib.h>
 
 
@@ -12,14 +13,15 @@ StyxRpcOutcome styxrpc_graph_invoke_at_until(StyxFid *directory, const StyxRpcMa
     const void *arguments, size_t size, void *reply, size_t capacity, StyxRpcGraphReply *result,
     StyxRpcCallStop stop, void *state)
 {
+    uint64_t started = styxrpc_call_started();
     if (!target || !target->wait_ms || target->wait_ms > STYXRPC_SCALAR_WAIT_MAX_MS || !reply ||
         !capacity || capacity > STYXRPC_MANAGED_LIMIT || !result || size > STYXRPC_MANAGED_LIMIT)
     {
-        return STYXRPC_CALL_NOT_SENT;
+        return styxrpc_call_finished(started, STYXRPC_CALL_GRAPH, STYXRPC_CALL_NOT_SENT);
     }
     if (stop && stop(state))
     {
-        return STYXRPC_CALL_CANCELLED;
+        return styxrpc_call_finished(started, STYXRPC_CALL_GRAPH, STYXRPC_CALL_CANCELLED);
     }
     unsigned char *request = malloc(STYXRPC_MANAGED_LIMIT);
     size_t request_size;
@@ -27,7 +29,7 @@ StyxRpcOutcome styxrpc_graph_invoke_at_until(StyxFid *directory, const StyxRpcMa
         STYXRPC_MANAGED_LIMIT, &request_size) != STYXRPC_OK)
     {
         free(request);
-        return STYXRPC_CALL_NOT_SENT;
+        return styxrpc_call_finished(started, STYXRPC_CALL_GRAPH, STYXRPC_CALL_NOT_SENT);
     }
     size_t received;
     StyxRpcOutcome outcome = styxrpc_client_managed_exchange(directory, target, STYXRPC_POSITIONAL_GRAPH,
@@ -39,7 +41,7 @@ StyxRpcOutcome styxrpc_graph_invoke_at_until(StyxFid *directory, const StyxRpcMa
             status == STYXRPC_REMOTE_ERROR ? STYXRPC_CALL_REMOTE_ERROR : STYXRPC_CALL_UNCERTAIN;
     }
     free(request);
-    return outcome;
+    return styxrpc_call_finished(started, STYXRPC_CALL_GRAPH, outcome);
 }
 
 

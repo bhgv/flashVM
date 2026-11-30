@@ -199,7 +199,7 @@ openrecord(path: string, slots, mode: int): ref RecordPort
     body[1:] = name;
     fd := control();
     submit(fd, Openrecord, body);
-    return ref RecordPort(ref Port(fd, 0), mode);
+    return ref RecordPort(fd, mode);
 }
 
 
@@ -214,7 +214,10 @@ open(path: string): ref RecordPort
 # RU: Выбрать путь по варианту сообщения Limbo и отправить одну полную S-запись.
 RecordPort.send(port: self ref RecordPort, message: ref RecordMessage)
 {
-    port.port.send(recordframe(message));
+    submit(port.fd, Write, recordframe(message));
+    if (response(port.fd, Maxframe)) {
+        raise "nonempty named channel write reply";
+    }
 }
 
 
@@ -228,7 +231,8 @@ RecordPort.recv(port: self ref RecordPort, mode: int): ref RecordMessage
     if (mode < MixedRecords || mode > ByteRecords) {
         raise "invalid S-record receive mode";
     }
-    record := srecord(port.port.recv());
+    submit(port.fd, Read, nil);
+    record := srecord(readframe(port.fd, Maxframe));
     if ((mode != MixedRecords || record.tagId == big RecordSequence) &&
         (record.tagId == big Cellref ||
          (record.tagId >= big RecordSequence && record.tagId <= big RecordStructure)) &&
@@ -259,7 +263,7 @@ projectrecord(record: ref SRecord, mode, standard: int): ref RecordMessage
     }
     if (record.tagId == big RecordVector || record.tagId == big RecordStructure) {
         codec := recordcodec();
-        return ref RecordMessage.Typed(unpacklegacy(codec->srecordcontainer(record.wire, 0)));
+        return ref RecordMessage.Typed(decode_message(codec->srecordcontainer(record.wire, 0)));
     }
     if (record.tagId < big Snapshot || record.tagId > big Structured) {
         return ref RecordMessage.Framed(record);
@@ -267,7 +271,7 @@ projectrecord(record: ref SRecord, mode, standard: int): ref RecordMessage
     frame := array[1+record.bodySize] of byte;
     frame[0] = byte int record.tagId;
     frame[1:] = record.wire[len record.wire-record.bodySize:];
-    return ref RecordMessage.Typed(unpacklegacy(frame));
+    return ref RecordMessage.Typed(decode_message(frame));
 }
 
 
@@ -275,5 +279,5 @@ projectrecord(record: ref SRecord, mode, standard: int): ref RecordMessage
 # RU: Освободить участие; повторное закрытие безопасно.
 RecordPort.close(port: self ref RecordPort)
 {
-    port.port.close();
+    port.fd = nil;
 }

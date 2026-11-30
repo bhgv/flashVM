@@ -40,10 +40,11 @@ expected(sys: Sys, names: string): int
         "current" => mask |= 2;
         "label" => mask |= 4;
         "ports" => mask |= 8;
+        "values" => mask |= 16;
         * => return 0;
         }
     }
-    return count == 4 && mask == 15;
+    return count == 5 && mask == 31;
 }
 
 

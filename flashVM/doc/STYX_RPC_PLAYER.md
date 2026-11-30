@@ -116,6 +116,10 @@ Set `STYXRPC_DIAGNOSTICS=1` on the `forward` player to collect named-channel
 statistics. After the peer disconnects, the player writes the final queue,
 transfer and lease counters to stderr. [StyxRPC diagnostics](../../lib/styxrpc/DIAGNOSTICS.md)
 
+Enable `STYXRPC_DIAGNOSTICS=1` to time outgoing calls and
+`VM_INSTRUCTION_PROFILE=1` to count executed AVM1 actions by path.
+[Report reference](../../lib/styxrpc/DIAGNOSTICS.md#individual-calls)
+
 ## Unibus terminal
 
 [Application exchange through the default vfs object](STYX_RPC_DEFAULT.md) is available to [typed Limbo clients](../../disVM/runtime/STYX-CHANNEL.md).

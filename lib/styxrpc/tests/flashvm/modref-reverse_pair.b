@@ -12,7 +12,9 @@ named: Styxnamed; # The paired named channel.
 refs: Styxmodref; # Exact Int32 reference handles.
 nodes: Styxnodes; # Guest-owned positioned export.
 Cell: import refs;
-Port: import named;
+RecordPort, RecordMessage, Message: import named;
+
+include "named_record_checks.b";
 Message: import named;
 Node: import nodes;
 Export: con "/mounted/counter.dis/.var/value"; # Reused after withdrawing the original.
@@ -110,9 +112,9 @@ same(a, b: array of byte): int
 
 # EN: Check one complete text reply from FlashVM's named channel.
 # RU: Проверить один полный текстовый ответ в именованном канале FlashVM.
-expect(pipe: ref Port, expected: string)
+expect(pipe: ref RecordPort, expected: string)
 {
-    proof := pipe.recv();
+    proof := wire_body(pipe.recv(Styxnamed->RawRecords));
     if (int proof[0] != Styxnamed->Text || string proof[1:] != expected) {
         raise sys->sprint("FlashVM module reference proof differs: %s", string proof[1:]);
     }
@@ -121,14 +123,9 @@ expect(pipe: ref Port, expected: string)
 
 # EN: Receive and type-check an exact module reference through the named value API.
 # RU: Принять и проверить тип точной ссылки через API значений именованных каналов.
-recvref(pipe: ref Port): ref Cell
+recvref(pipe: ref RecordPort): ref Cell
 {
-    pick item := named->unpacklegacy(pipe.recv()) {
-    Modref =>
-        return item.reference;
-    * =>
-        raise "expected module reference, received a different named value";
-    }
+    return refs->adopt(wire_body(pipe.recv(Styxnamed->RawRecords)));
 }
 
 
@@ -161,8 +158,8 @@ init()
     named->init();
     nodes->init();
     refs->init();
-    pipe := named->openbuffered("/dis-module-refs", 0);
-    replacement := named->openbuffered("/dis-module-replacement", 0);
+    pipe := named->open("/dis-module-refs");
+    replacement := named->open("/dis-module-replacement");
     node := nodes->publishat(Export, "rw", big 4);
     done := chan of int;
     spawn serve(node, 41, 8, done);
@@ -180,8 +177,8 @@ init()
     }
     wrong.close();
     start("modref-reverse.swf");
-    pipe.send(named->packlegacy(ref Message.Modref(cell)));
-    pipe.send(named->packlegacy(ref Message.Modref(observer)));
+    pipe.send(ref RecordMessage.Typed(ref Message.Modref(cell)));
+    pipe.send(ref RecordMessage.Typed(ref Message.Modref(observer)));
     returned := recvref(pipe);
     returnedObserver := recvref(pipe);
     maximum := 2147483647;
@@ -191,8 +188,8 @@ init()
         !same(returnedObserver.payload(), observe)) {
         raise "write-through or original reference frame differs";
     }
-    pipe.send(named->packlegacy(ref Message.Modref(returned)));
-    pipe.send(named->packlegacy(ref Message.Modref(returnedObserver)));
+    pipe.send(ref RecordMessage.Typed(ref Message.Modref(returned)));
+    pipe.send(ref RecordMessage.Typed(ref Message.Modref(returnedObserver)));
     expect(pipe, "41,2147483647,-2147483648");
     pipe.close();
     if (cell.read() != minimum || <-done != minimum) {
@@ -212,7 +209,7 @@ init()
     }
     ready = nil;
     freshCell := refs->capturelocal(Export[1:], 0);
-    replacement.send(named->packlegacy(ref Message.Modref(freshCell)));
+    replacement.send(ref RecordMessage.Typed(ref Message.Modref(freshCell)));
     expect(replacement, "value=77");
     alias := recvref(replacement);
     frame := alias.payload();

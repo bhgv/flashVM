@@ -45,12 +45,8 @@ port.close();
 `decoded` is `Textval("OK")`. See [RecordPort.send](styx-named-api/record_send.md)
 and [RecordPort.recv](styx-named-api/record_recv.md).
 
-[`openbuffered()`](styx-named-api/openbuffered.md) exposes the local
-tag-plus-body representation using [Port.send](styx-named-api/port_send.md)
-and [Port.recv](styx-named-api/port_recv.md). The port translates between
-those bytes and complete nested S-records on the shared wire. Use
-[packlegacy](styx-named-api/packlegacy.md) and
-[unpacklegacy](styx-named-api/unpacklegacy.md) for the local representation.
+Wrap graphs and vectors in `RecordMessage.Typed`. Use `RawRecords` to inspect
+the complete frame or `ByteRecords` to inspect the body.
 [Styxnamed.stats](styx-named-api/stats.md) samples the running registry.
 
 [Runnable byte and FIFO example](../../lib/styxrpc/tests/flashvm/NAMED_BUFFER.md)
@@ -106,6 +102,6 @@ retained lease after its last use.
 
 For a mutable graph before publication, create a local [Styxnamed.newtable](styx-named-api/newtable.md). A structured view follows aliases and cycles to the same live slot.
 
-[packrecord](styx-named-api/packrecord.md) · [unpackrecord](styx-named-api/unpackrecord.md) · [dropcarrier](styx-named-api/dropcarrier.md) · [packlegacy](styx-named-api/packlegacy.md) · [unpacklegacy](styx-named-api/unpacklegacy.md)
+[packrecord](styx-named-api/packrecord.md) · [unpackrecord](styx-named-api/unpackrecord.md) · [dropcarrier](styx-named-api/dropcarrier.md)
 
 The module-level [typeof](styx-named-api/typeof.md) reports a selected Table slot type.

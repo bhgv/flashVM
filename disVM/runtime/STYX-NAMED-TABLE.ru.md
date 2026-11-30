@@ -46,8 +46,8 @@ cell.close();             # Закрыть общую аренду cell и entry
 # Cell, Table и Message импортированы из загруженного модуля Styxnamed.
 numeric := ref cell.items[2];           # Захватить числовой индекс 2.
 textual := cell.items["2"].capture();   # Захватить строковый ключ "2".
-port.send(named->packlegacy(ref Message.Shared(numeric)));
-port.send(named->packlegacy(ref Message.Shared(textual)));
+port.send(ref RecordMessage.Typed(ref Message.Shared(numeric)));
+port.send(ref RecordMessage.Typed(ref Message.Shared(textual)));
 numeric.close();
 textual.close();
 ```

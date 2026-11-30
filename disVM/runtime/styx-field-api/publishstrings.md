@@ -21,7 +21,7 @@ The returned Group owns its publications. Borrow `group.message` to send the sha
 
 ```limbo
 group := fields->publishstrings("/mounted/demo.dis/.var/strings", 1, array[] of {"first", "second"});
-port.send(named->packlegacy(group.message)); # Forward the projection while the original group stays open.
+port.send(ref RecordMessage.Typed(group.message)); # Forward the projection while the original group stays open.
 ```
 
 [Running pair](../../../lib/styxrpc/tests/flashvm/AGGREGATE.md)

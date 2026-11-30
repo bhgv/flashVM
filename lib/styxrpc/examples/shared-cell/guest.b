@@ -8,7 +8,7 @@ include "styxnamed.m";
 Guest: module { init: fn(); };
 sys: Sys; # Supplies namespace binding and output.
 named: Styxnamed; # Opens named channels and attaches cell descriptors.
-Port, Cell: import named;
+RecordPort, RecordMessage, Cell, Table: import named;
 
 
 # EN: Read the exact Boolean frame through the borrowed lease and compare its value.
@@ -22,14 +22,31 @@ check(cell: ref Cell, expected: int)
 }
 
 
-# EN: Read a counted single-byte text notification from the borrowed channel.
-# RU: Принять однонобайтовое текстовое уведомление из заимствованного канала.
-await(port: ref Port, expected: int)
+# EN: Receive the typed notification and compare it with the borrowed expected text.
+# RU: Принять типизированное уведомление и сверить переданную ожидаемую строку.
+await(port: ref RecordPort, expected: string)
 {
-    note := port.recv();
-    if (len note != 2 || int note[0] != Styxnamed->Text || int note[1] != expected) {
-        raise "unexpected notification";
+    pick note := port.recv() {
+    Textval =>
+        if (note.value == expected) {
+            return;
+        }
     }
+    raise "unexpected notification";
+}
+
+
+# EN: Adopt the received reference as a Cell independent of the inspection view.
+# RU: Принять ссылку как Cell с собственной арендой и закрыть представление.
+receive_cell(port: ref RecordPort): ref Cell
+{
+    pick packet := port.recv() {
+    Reference =>
+        cell := packet.target.capture(); # Keep a lease for the following typed edits.
+        packet.target.close(); # Release the view's independently attached lease.
+        return cell;
+    }
+    raise "expected a cell reference";
 }
 
 
@@ -37,10 +54,10 @@ await(port: ref Port, expected: int)
 # The host independently checks e, even if shutdown interrupts the final wait.
 # RU: Подтвердить получение d и удерживать подключение, пока хост читает e.
 # Хост проверяет e даже при разрыве соединения во время последнего ожидания.
-finish(port: ref Port)
+finish(port: ref RecordPort)
 {
     {
-        port.send(array[] of {byte Styxnamed->Text, byte 'e'});
+        port.send(ref RecordMessage.Textval("e"));
         extra := port.recv();
     } exception {
         "invalid named channel request" or "named channel request failed:*"
@@ -64,17 +81,17 @@ init()
         raise sys->sprint("cannot expose the mounted .channels service: %r");
     }
     named->init();
-    port := named->openbuffered("/settings", 0);
-    cell := named->adopt(port.recv()); # Attach before the next request drops the transfer pin.
+    port := named->open("/settings");
+    cell := receive_cell(port); # Adopt the value received through the ordinary typed port.
     check(cell, 1);
     cell.set(array[] of {byte Styxnamed->Boolean, byte 0});
     check(cell, 0);
-    port.send(array[] of {byte Styxnamed->Text, byte 'a'});
-    await(port, 'r'); # The host already verified a cancelled write and committed a new one.
+    port.send(ref RecordMessage.Textval("a"));
+    await(port, "r"); # The host already verified a cancelled write and committed a new one.
     check(cell, 1);
     cell.close();
-    port.send(array[] of {byte Styxnamed->Text, byte 'c'});
-    await(port, 'd'); # The host has checked token revocation with both leases closed.
+    port.send(ref RecordMessage.Textval("c"));
+    await(port, "d"); # The host has checked token revocation with both leases closed.
     finish(port);
     port.close();
     sys->print("PASS Limbo observed both values through the same lease\n");

@@ -1,5 +1,19 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1861 — Typed Limbo ports and caller-side RPC profiling
+
+Limbo named ports use RecordPort.send and RecordPort.recv for typed
+values, complete frames and byte bodies. Retired byte adapters are
+removed from the Limbo module. Hosted callers report elapsed time per
+RPC. FlashVM and DisVM report executed opcode counts by execution path.
+
+Именованные порты Limbo передают типизированные значения, полные записи
+и тела через RecordPort.send и RecordPort.recv. Старые байтовые адаптеры
+удалены из модуля Limbo. Хостовые клиенты измеряют длительность каждого
+RPC. FlashVM и DisVM выводят частоту опкодов по пути выполнения.
+
+[Limbo](../../disVM/runtime/STYX-NAMED-VALUES.md) · [Limbo по-русски](../../disVM/runtime/STYX-NAMED-VALUES.ru.md) · [Diagnostics](../../lib/styxrpc/DIAGNOSTICS.md) · [Диагностика](../../lib/styxrpc/DIAGNOSTICS.ru.md)
+
 ## v0.1860 — Unified named wire, mailbox retirement and live diagnostics
 
 Named ports use one nested S-record format. The default exchange frames

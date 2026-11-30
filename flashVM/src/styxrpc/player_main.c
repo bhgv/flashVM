@@ -11,6 +11,7 @@
 #include "../../ports/monotonic_port.h"
 #include "flashvm/swf.h"
 #include "styxrpc/diagnostics.h"
+#include "../core/instruction_profile.h"
 #include "flashvm/standard_text.h"
 #include "client.h"
 #include "drivers/posix/fd.h"
@@ -459,7 +460,23 @@ int main(int argc, char **argv)
     }
     else
     {
-        result = run(fd, mode, view, serve_lane, flash_peer, movie);
+        const char *rpc = getenv(STYXRPC_DIAGNOSTICS_ENV);
+        const char *instructions = getenv(FVM_INSTRUCTION_PROFILE_ENV);
+        if (rpc && !strcmp(rpc, "1"))
+        {
+            styxrpc_call_diagnostics_enable("flashvm");
+        }
+        if (instructions && !strcmp(instructions, "1") && !fvm_instruction_profile_start())
+        {
+            fputs("flashvm_styx_player: cannot start instruction profiling\n", stderr);
+            close(fd);
+            result = 1;
+        }
+        else
+        {
+            result = run(fd, mode, view, serve_lane, flash_peer, movie);
+            fvm_instruction_profile_report();
+        }
     }
     fvm_paired_view_destroy(view);
     return result;

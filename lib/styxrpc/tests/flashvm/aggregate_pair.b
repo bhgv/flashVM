@@ -31,7 +31,9 @@ Model: adt
 sys: Sys; # Paired runtime and SWF upload.
 fields: Styxfield; # Owner of the published leaf groups.
 named: Styxnamed; # Existing named rendezvous service.
-Port: import named;
+RecordPort, RecordMessage, Message: import named;
+
+include "named_record_checks.b";
 Field, Group: import fields;
 Base: con "/mounted/aggregate.dis/.var/"; # Driver prepares the parent directory.
 selected: int; # Number of evaluations of the publication's owner expression.
@@ -150,12 +152,12 @@ init()
     replacement := array[] of {big 7, big 8};
     owner.profile.detail = ref Details(23, replacement, nil);
     start("aggregate.swf");
-    port := named->openbuffered("/aggregate-rpc", 0);
-    port.send(named->packlegacy(record.message));
-    port.send(named->packlegacy(strings.message));
-    port.send(named->packlegacy(ints.message));
-    port.send(named->packlegacy(bigs.message));
-    proof := port.recv();
+    port := named->open("/aggregate-rpc");
+    port.send(ref RecordMessage.Typed(record.message));
+    port.send(ref RecordMessage.Typed(strings.message));
+    port.send(ref RecordMessage.Typed(ints.message));
+    port.send(ref RecordMessage.Typed(bigs.message));
+    proof := wire_body(port.recv(Styxnamed->RawRecords));
     if (len proof < 2 || int proof[0] != Styxnamed->Text) {
         raise "missing aggregate proof";
     }
@@ -192,8 +194,8 @@ init()
         raise "native row aliases do not select the same leaf";
     }
     view.close();
-    port.send(named->packlegacy(grid.message));
-    board := port.recv();
+    port.send(ref RecordMessage.Typed(grid.message));
+    board := wire_body(port.recv(Styxnamed->RawRecords));
     if (len board < 2 || int board[0] != Styxnamed->Text || string board[1:] != "4,32,61,112,71,named,18,null" ||
         entry.offset != 61 || entry.values[0] != big 112 || another.offset != 18) {
         raise "record array lost aliases or exact numeric and named slots";

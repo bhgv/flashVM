@@ -26,14 +26,16 @@ The path is relative to the original attachment, independent of the
 working directory and the mount's visible name in the guest namespace.
 
 ```limbo
-pipe := named->openbuffered("/module-refs", 0);
+pipe := named->open("/module-refs");
 cell := refs->capture("mounted/ref-pair.dis/.var/counter", 1);
-pipe.send(cell.payload());
-returned := refs->adopt(pipe.recv());
-pipe.close();
-after := returned.read();
-returned.write(42);
-returned.close();
+pipe.send(ref RecordMessage.Typed(ref Message.Modref(cell)));
+pick packet := pipe.recv() {
+Reference =>
+    pipe.close();
+    after := packet.target.asint();
+    packet.target.putint(42);
+    packet.target.close();
+}
 cell.close();
 ```
 
@@ -51,8 +53,8 @@ var sent = pipe.send(ref alias);
 var closed = pipe.delete();
 ```
 
-Use mode `0` when capturing a read-only reference. To forward it,
-send the same `payload()` and keep its mode. `adopt` checks the
+Use mode `0` when capturing a read-only reference. Forwarding preserves
+the original access mode. `adopt` checks the
 connection scope and defers opening the export until the first value
 operation. Keep the owner available to process VFS requests during
 `capture`, `read` and `write`. A withdrawn or replaced publication
@@ -82,13 +84,13 @@ The path starts at the original exported root. A typed receive returns
 that the same path and Qid still identify the export.
 
 ```limbo
-pipe := named->openbuffered("/dis-module-refs", 0);
+pipe := named->open("/dis-module-refs");
 cell := refs->capturelocal("mounted/counter.dis/.var/value", 1);
-pipe.send(named->packlegacy(ref Message.Modref(cell)));
-pick returned := named->unpacklegacy(pipe.recv()) {
-Modref =>
-    updated := returned.reference.read();
-    returned.reference.close();
+pipe.send(ref RecordMessage.Typed(ref Message.Modref(cell)));
+pick returned := pipe.recv() {
+Reference =>
+    updated := returned.target.asint();
+    returned.target.close();
 }
 cell.close();
 pipe.close();

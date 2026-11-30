@@ -10,7 +10,7 @@ Client: module { init: fn(); };
 sys: Sys; # VM filesystem used by the SWF launcher.
 named: Styxnamed; # Shared named registry binding.
 v: Styxvalue; # Portable value codec for the FIFO contents.
-Port, Cell, Field, Message, Table, RecordPort, RecordMessage, SRecord, SRecordData: import named;
+Cell, Field, Message, Table, RecordPort, RecordMessage, SRecord, SRecordData: import named;
 typeof: import named;
 Value: import v;
 
@@ -21,27 +21,36 @@ include "named_movie_upload.b";
 # The ActionScript producer has already closed its participant when this starts.
 # RU: Проверить скалярную ссылку и изменить граф через алиас. Отправитель
 # ActionScript к этому моменту уже закрыл свой порт.
-accept_incoming(reader: ref Port): ref Table
+accept_incoming(reader: ref RecordPort): ref Table
 {
-    pick message := named->unpacklegacy(reader.recv()) {
-    Shared =>
-        pick value := message.cell.getval() {
-        Numeric =>
-            if (value.value != real 2) {
-                raise "buffered scalar ref changed";
-            }
-        * =>
-            raise "buffered scalar ref type changed";
+    pick message := reader.recv() {
+    Reference =>
+        if (message.target.asreal() != real 2) {
+            raise "buffered scalar ref changed";
         }
-        message.cell.close();
+        message.target.close();
     * =>
         raise "first buffered message lost the reference";
     }
-    table := named->project(named->unpacklegacy(reader.recv()));
-    if (table == nil) {
-        raise "second buffered message lost its structured graph";
+    pick message := reader.recv() {
+    Typed =>
+        return named->project(message.message);
     }
-    return table;
+    raise "second buffered message lost its structured graph";
+}
+
+
+# EN: Read one decoded text notification and compare its expected value.
+# RU: Прочитать распакованное уведомление и сверить ожидаемую строку.
+check_text(port: ref RecordPort, expected: string)
+{
+    pick packet := port.recv() {
+    Textval =>
+        if (packet.value == expected) {
+            return;
+        }
+    }
+    raise "unexpected typed text";
 }
 
 
@@ -49,22 +58,18 @@ accept_incoming(reader: ref Port): ref Table
 # RU: Проверить один текстовый формат у байтовых и типизированных методов.
 check_wire()
 {
-    port := named->openbuffered("/fifo-frame", 1);
-    port.send(named->packlegacy(ref Message.Data(v->text("OK"))));
-    wire := port.recv();
-    if (len wire != 3 || wire[0] != byte Styxnamed->Text || string wire[1:] != "OK") {
-        raise "named string frame differs";
-    }
-    port.send(wire);
-    decoded := named->unpacklegacy(port.recv());
-    pick data := decoded {
-    Data =>
-        if (string named->packlegacy(data)[1:] != "OK") {
-            raise "typed reply differs from its raw frame";
+    port := named->openrecord("/fifo-frame", 1, Styxnamed->MixedRecords);
+    port.send(ref RecordMessage.Textval("OK"));
+    pick wire := port.recv(Styxnamed->RawRecords) {
+    Framed =>
+        if (wire.record.tagId != big Styxnamed->Text || string wire.record.data().bytes() != "OK") {
+            raise "named string frame differs";
         }
+        port.send(wire);
     * =>
-        raise "named string frame decoded as another message kind";
+        raise "named string frame missing";
     }
+    check_text(port, "OK");
     port.close();
 }
 
@@ -120,7 +125,7 @@ check_containers(reader, writer: ref RecordPort)
 
 # EN: Inspect all received wire forms and echo the exact nested record back.
 # RU: Проверить все входные формы и вернуть вложенную запись байт в байт.
-check_records(reader, writer: ref RecordPort, sync: ref Port)
+check_records(reader, writer: ref RecordPort, sync: ref RecordPort)
 {
     pick text := reader.recv() {
     Framed =>
@@ -168,12 +173,9 @@ check_records(reader, writer: ref RecordPort, sync: ref Port)
     writer.send(ref RecordMessage.Byteval(byte 255));
     writer.send(ref RecordMessage.Intval(-2147483647-1));
     writer.send(ref RecordMessage.Bigval(big -9223372036854775808));
-    proof := sync.recv();
     expected += "|vector from Limbo|cell from Limbo|updated through nested wire|updated through nested wire|updated through nested wire" +
         "|255|-2147483648|-9223372036854775808";
-    if (string proof[1:] != expected) {
-        raise "AS S-record fields differ: " + string proof[1:];
-    }
+    check_text(sync, expected);
     reader.close();
     writer.close();
 }
@@ -305,20 +307,17 @@ init()
     check_receive_views();
     check_standard();
     check_wire();
-    reader := named->openbuffered("/fifo-to-dis", 2);
+    reader := named->openrecord("/fifo-to-dis", 2, Styxnamed->MixedRecords);
     writer := named->openrecord("/fifo-to-as", 2, Styxnamed->MixedRecords);
-    sync := named->openbuffered("/fifo-sync", 0);
+    sync := named->open("/fifo-sync");
     recordreader := named->openrecord("/srecord-to-dis", 6, Styxnamed->RawRecords);
     recordwriter := named->openrecord("/srecord-to-as", 5, Styxnamed->MixedRecords);
     defaultport := named->open("/record-default");
     start("named-buffer.swf");
     check_default(defaultport);
-    entered := sync.recv();
-    if (len entered != 7 || string entered[1:] != "queued") {
-        raise "AS did not finish enqueueing";
-    }
+    check_text(sync, "queued");
     outgoing := named->shareval(v->text("retained"));
-    frame := named->packlegacy(ref Message.Shared(outgoing));
+    frame := outgoing.payload();
     codec := load Unibus Unibus->PATH;
     child := codec->srecordpack(big int frame[0], frame[1:]);
     sequence := named->srecord(codec->srecordpack(big Styxnamed->RecordSequence, child));
@@ -326,7 +325,7 @@ init()
     outgoing.close();
     writer.send(ref RecordMessage.Textval("next"));
     writer.close();
-    sync.send(named->packlegacy(ref Message.Data(v->text("queued by Dis"))));
+    sync.send(ref RecordMessage.Textval("queued by Dis"));
     graph := accept_incoming(reader);
     reader.close();
     alias := graph.selectname("alias").selectindex(0);
@@ -334,11 +333,8 @@ init()
     if (graph.selectname("items").selectindex(0).asstring() != "changed in Dis") {
         raise "buffered nested ref missed its original slot";
     }
-    sync.send(named->packlegacy(ref Message.Data(v->text("written"))));
-    proof := sync.recv();
-    if (!len proof || string proof[1:] != "retained|next|changed in Dis") {
-        raise "AS buffered result or live writeback differed";
-    }
+    sync.send(ref RecordMessage.Textval("written"));
+    check_text(sync, "retained|next|changed in Dis");
     graph.close();
     check_records(recordreader, recordwriter, sync);
     sync.close();

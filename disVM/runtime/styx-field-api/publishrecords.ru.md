@@ -24,7 +24,7 @@ Row: adt { amount: int; };
 entry := ref Row(7);
 items := array[] of {entry, entry};
 group := fields->publishrecords("/mounted/demo.dis/.var/rows", 1, items);
-port.send(named->packlegacy(group.message)); # Индексы обращаются к одной исходной записи.
+port.send(ref RecordMessage.Typed(group.message)); # Индексы обращаются к одной исходной записи.
 proof := port.recv();         # Читатель подтверждает последнюю запись.
 group.close();
 ```

@@ -12,6 +12,8 @@ TAG = re.compile(r"(?:NATIVE|PROXY|MANAGED)[A-Z0-9_]*\Z")  # Extensible diagnost
 KEY = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")  # Stable field names, not expressions.
 UINT64_MAX = (1 << 64) - 1  # Native diagnostic counters saturate at this value.
 STYXRPC_FIELDS = {  # Required counters and duration groups for each StyxRPC record.
+    "NATIVEVM_OPCODE": (("opcode", "count"), ()),
+    "NATIVESTYXRPC_CALL": (("id", "elapsed_ns"), ()),
     "NATIVESTYXRPC_SERVER": (("turns",), ("wait", "dispatch", "owner_io")),
     "NATIVESTYXRPC_NAMED": (
         ("names", "participants", "queued_frames", "waiting_senders", "waiting_receivers",
@@ -89,6 +91,19 @@ def _styxrpc_durations(record):
         if not value.isascii() or not value.isdecimal() or len(digits) > 20 or int(digits) > UINT64_MAX:
             raise ValueError("invalid uint64 field: " + key)
         numbers[key] = int(digits)
+
+    if record["tag"] == "NATIVESTYXRPC_CALL":
+        if not numbers["id"] or fields.get("kind") not in ("scalar", "managed", "graph", "channel"):
+            raise ValueError("invalid RPC call identifier or kind")
+        if fields.get("outcome") not in ("ok", "error", "remote_error", "not_sent", "uncertain",
+                                         "cancelled", "cancelled_uncertain"):
+            raise ValueError("invalid RPC outcome")
+    if record["tag"] == "NATIVEVM_OPCODE":
+        engines = {"flashvm": ("interpreter", "jit"),
+                   "disvm": ("interpreter", "jit", "translated", "shared")}
+        if (fields["engine"] not in engines.get(fields.get("vm"), ()) or
+                numbers["opcode"] > 255 or not numbers["count"]):
+            raise ValueError("invalid VM opcode, execution path or count")
 
     durations = {}
     for group in groups:

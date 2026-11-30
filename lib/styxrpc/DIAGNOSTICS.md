@@ -45,10 +45,48 @@ this report with the DisVM registry report.
 Each duration group consists of a sample count, total nanoseconds and maximum
 nanoseconds. Timing samples are omitted when the monotonic clock is
 unavailable. The counters describe each local owner, so comparing them does
-not require synchronized clocks. They do not time VM instructions or give
-end-to-end RPC latency. FlashVM uses its existing debugger control and
+not require synchronized clocks. Each owner times its own intervals. FlashVM uses its existing debugger control and
 [DisVM owner diagnostics](../../disVM/runtime/DIAGNOSTIC-MAILBOX.en.md)
 serve guest stack and location inspection independently.
+
+## Individual calls
+
+`STYXRPC_DIAGNOSTICS=1` also enables caller-side round-trip timing for
+FlashVM and native mounted exports in DisVM. The calling process emits
+one `NATIVESTYXRPC_CALL` line at completion. Its monotonic duration
+includes request preparation, opening the call, execution and network
+waits, and checking the reply. Subcalls get their own lines, and their
+time is included in the parent’s elapsed duration.
+
+| Field | Meaning |
+| --- | --- |
+| `engine` | Label of the caller: `flashvm`, `disvm`, or the C application's label. |
+| `id` | Process-local sequence of completed reports. Concurrent and nested calls receive IDs in completion order. |
+| `kind` | `scalar`, `managed`, `graph`, or `channel`, selected from the actual call adapter. |
+| `outcome` | SDK outcome, including a peer error, an uncertain result or cancellation. DisVM reports a raised call exception as `error`. |
+| `elapsed_ns` | Duration in nanoseconds on the caller’s clock. |
+
+An independent C program enables the same reports before starting
+client threads. [styxrpc_call_diagnostics_enable](reference/call_diagnostics_enable.md)
+
+## VM opcode profile
+
+Set `VM_INSTRUCTION_PROFILE=1` on DisVM or the paired FlashVM player
+before launching the guest. At shutdown the VM emits one
+`NATIVEVM_OPCODE` line for each nonzero count. Fields `vm`, `engine`,
+`opcode` and `count` identify the guest, actual execution path, decimal
+opcode and its frequency across the process. Each VM uses its own
+opcode numbers. [AVM1 action codes](../../flashVM/src/avm1/action_codes.h) · [Dis instruction codes](../../disVM/upstream/include/isa.h)
+
+| VM | What is counted |
+| --- | --- |
+| FlashVM | Admitted AVM1 actions in the interpreter and executed checkpoints in generated code. Artificial ends of blocks are skipped. |
+| DisVM | Completed interpreter, JIT, translated and shared arithmetic steps. An instruction retried before commit contributes once when it succeeds. |
+
+A JIT row records that the hosted JIT accepted the instruction. Its
+generated code can call a runtime helper. The profile measures opcode
+frequency. The RPC report measures elapsed time per call. Both switches
+can be enabled in the same run.
 
 ## Compare captures
 
@@ -77,8 +115,7 @@ Include `<styxrpc/diagnostics.h>` and link `StyxRpc::serve`. Enable the
 [named registry](reference/named_diagnostics_enable.md) before they begin work.
 Read [server snapshots](reference/server_diagnostics_read.md) on the owner
 thread and [registry snapshots](reference/named_diagnostics_read.md)
-while the registry is alive. The C API does not read the environment or
-print to any stream.
+while the registry is alive. The snapshot API reads state directly. To log round trips, enable the caller API separately.
 
 ## Verification
 
@@ -88,7 +125,7 @@ pair exchanges and releases live named-cell leases. The fixture checks
 measured native transport activity, named transfer counts and registry
 drain at teardown. The debugger fixture also reads the live registry and
 transport statistics while stopped in AVM1. An independent C peer queries
-queue and cell counts before Limbo drains its FIFO. Run the configured integration tests with
+queue and cell counts before Limbo drains its FIFO. The callers exercise opcode reporting in both VMs and verify reentry, remote error and cancellation records. Run the configured integration tests with
 `ctest -R '^styxrpc-(named-diagnostics|diagnostics-)'`.
 
 For two FlashVMs, add `--diagnostics-only` to the

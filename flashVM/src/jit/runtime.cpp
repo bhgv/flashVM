@@ -1,5 +1,6 @@
 /* FlashVM: native helper bridges to shared C services; temporaries are always rooted. */
 #include "internal.hpp"
+#include "../core/instruction_profile.h"
 #include "../avm1/operand_stack.hpp"
 #include "flashvm/movieclip.h"
 #include "../swf/record_constants.h"
@@ -9,8 +10,13 @@
 FVM_Result fvm_jit_checkpoint(FVM_JitInvocation *s, unsigned int offset)
 {
     ++s->steps;
-    return fvm_exec_checkpoint(
+    FVM_Result status = fvm_exec_checkpoint(
         s->context, 1, s->source_base + offset, (s->steps & FVM_JIT_POLL_MASK) == 1UL ? FVM_EXEC_POLL : 0);
+    if (fvm_instruction_profiling && status == FVM_OK && offset < s->code->source.size())
+    {
+        fvm_instruction_profile_count(s->code->source[offset], 1);
+    }
+    return status;
 }
 
 

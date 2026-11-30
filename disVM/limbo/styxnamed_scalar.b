@@ -169,10 +169,10 @@ recordframe(message: ref RecordMessage): array of byte
     Undefinedval =>
         return emptyrecord(framing, Undefined, item.reserved);
     Typed =>
-        legacy := packlegacy(item.message);
-        if (legacy[0] == byte Vector || legacy[0] == byte Structured) {
-            return framing->srecordcontainer(legacy, 1);
+        tagged := encode_message(item.message);
+        if (tagged[0] == byte Vector || tagged[0] == byte Structured) {
+            return framing->srecordcontainer(tagged, 1);
         }
-        return framing->srecordpack(big int legacy[0], legacy[1:]);
+        return framing->srecordpack(big int tagged[0], tagged[1:]);
     }
 }

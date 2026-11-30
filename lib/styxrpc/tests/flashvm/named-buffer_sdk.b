@@ -11,10 +11,24 @@ named: Styxnamed; # Registry binding.
 refs: Styxmodref; # Exact module reference adapter.
 nodes: Styxnodes; # Owner's positioned callback files.
 sys: Sys; # Runtime filesystem and clocks.
-Port, Cell, Message, RecordPort, RecordMessage, SRecord, SRecordData, Table: import named;
+Cell, Message, RecordPort, RecordMessage, SRecord, SRecordData, Table: import named;
 Node: import nodes;
 Slots: con 2; # Number of frames in each test FIFO.
 Export: con "/mounted/fifo-dis.dis/.var/value"; # Reused after retiring the original identity.
+
+
+# EN: Wait for an acknowledgement from the independent SDK.
+# RU: Дождаться подтверждения от самостоятельного SDK.
+check_ready(port: ref RecordPort)
+{
+    pick packet := port.recv() {
+    Boolval =>
+        if (packet.value == 1) {
+            return;
+        }
+    }
+    raise "C SDK did not confirm the lease transfer";
+}
 
 
 # EN: Replay a received body after both original ports close, then attach its cell.
@@ -26,7 +40,7 @@ check(reader: ref RecordPort)
         body := packet.record.data();
         reader.close();
         writer := named->openrecord("/sdk-fifo-replay", 1, Styxnamed->MixedRecords);
-        returned := named->openbuffered("/sdk-fifo-replay", 1);
+        returned := named->openrecord("/sdk-fifo-replay", 1, Styxnamed->MixedRecords);
         writer.send(ref RecordMessage.Bytes(body));
         writer.close();
         checkcell(returned);
@@ -38,16 +52,18 @@ check(reader: ref RecordPort)
 
 # EN: Confirm the re-enqueued cell matches the C producer's initial value.
 # RU: Проверить исходное значение ячейки C после повторной постановки в очередь.
-checkcell(port: ref Port)
+checkcell(port: ref RecordPort)
 {
-    pick incoming := named->unpacklegacy(port.recv()) {
-    Shared =>
-        raw := incoming.cell.get();
+    pick incoming := port.recv() {
+    Reference =>
+        lease := incoming.target.capture();
+        raw := lease.get();
         if (len raw != 2 || raw[0] != byte Styxnamed->Boolean || raw[1] != byte 1) {
             raise "C FIFO cell value changed";
         }
         port.close();
-        incoming.cell.close();
+        lease.close();
+        incoming.target.close();
     * =>
         raise "C FIFO frame lost its cell";
     }
@@ -198,8 +214,8 @@ init()
     nodes = load Styxnodes Styxnodes->PATH;
     nodes->init();
     reader := named->openrecord("/sdk-fifo-to-dis", Slots, Styxnamed->MixedRecords);
-    writer := named->openbuffered("/sdk-fifo-to-c", Slots);
-    sync := named->openbuffered("/sdk-fifo-sync", 0);
+    writer := named->openrecord("/sdk-fifo-to-c", Slots, Styxnamed->MixedRecords);
+    sync := named->open("/sdk-fifo-sync");
     recordsin := named->openrecord("/sdk-srecord-in", Slots, Styxnamed->RawRecords);
     recordsout := named->openrecord("/sdk-srecord-out", Slots, Styxnamed->MixedRecords);
     modulein := named->openrecord("/sdk-module-to-dis", Slots, Styxnamed->MixedRecords);
@@ -209,20 +225,14 @@ init()
     if (marker == nil || sys->write(marker, ready, len ready) != len ready) {
         raise "failed to signal FIFO readiness";
     }
-    queued := sync.recv();
-    if (len queued != 2 || queued[0] != byte Styxnamed->Boolean || queued[1] != byte 1) {
-        raise "C SDK did not enqueue the first cell";
-    }
+    check_ready(sync);
     check(reader);
     cell := named->shareval(values->text("Dis"));
-    writer.send(named->packlegacy(ref Message.Shared(cell)));
+    writer.send(ref RecordMessage.Typed(ref Message.Shared(cell)));
     writer.close();
     cell.close();
-    sync.send(queued); # Tell C that the source and producer have closed.
-    observed := sync.recv();
-    if (len observed != 2 || observed[0] != byte Styxnamed->Boolean || observed[1] != byte 1) {
-        raise "C SDK did not adopt the FIFO cell";
-    }
+    sync.send(ref RecordMessage.Boolval(1)); # The source and producer have closed.
+    check_ready(sync);
     pick packet := recordsin.recv() {
     Framed =>
         if (packet.record.tagId != big Styxnamed->ByteData || packet.record.data().at(1) != 255) {

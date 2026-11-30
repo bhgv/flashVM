@@ -36,7 +36,7 @@ original fields.
 
 ```limbo
 field := fields->publishstringref("/mounted/demo.dis/.var/label", 1, ref state.labels[index]);
-port.send(named->packlegacy(ref Message.Modref(field.reference))); # Preserve the exact source.
+port.send(ref RecordMessage.Typed(ref Message.Modref(field.reference))); # Preserve the exact source.
 done := port.recv(); # Let the peer assign the String "ready" before withdrawal.
 field.close();
 ```

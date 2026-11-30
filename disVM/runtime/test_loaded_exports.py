@@ -94,13 +94,13 @@ def check(runtime, limbo, mode):
                 if original != profiles["held-profile"]:
                     raise RuntimeError("retained profile changed")
                 published = offers(original)
-                if set(published) != {b"add", b"current", b"label", b"ports"}:
+                if set(published) != {b"add", b"current", b"label", b"ports", b"values"}:
                     raise RuntimeError(f"wrong export profile: {published}")
                 order = next(line.partition(" ")[2] for line in output.splitlines()
                              if line.startswith("compiled-names "))
                 if list(published) != order.encode().split(b"\t"):
                     raise RuntimeError("offers and names disagree on compiled order")
-                if published[b"label"] is None or published[b"ports"] is None:
+                if any(published[name] is None for name in (b"label", b"ports", b"values")):
                     raise RuntimeError(f"lost managed call shapes: {published}")
                 if set(offers(profiles["fresh-profile"])) != {b"other"}:
                     raise RuntimeError("fresh profile did not select replacement")

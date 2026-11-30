@@ -12,8 +12,10 @@ ROOT = Path(__file__).resolve().parent  # Other test drivers in the same directo
 
 # EN: Run one existing functional fixture with diagnostics enabled and return its report.
 # RU: Запустить существующий прикладной сценарий с диагностикой и вернуть его отчёт.
-def report(script, values, options, expected=""):
+def report(script, values, options, expected="", instructions=False):
     environment = dict(os.environ, STYXRPC_DIAGNOSTICS="1")
+    if instructions:
+        environment["VM_INSTRUCTION_PROFILE"] = "1"
     command = [sys.executable, ROOT / script, *options]
     for name, value in values.items():
         command.extend(("--" + name, value))
@@ -55,13 +57,31 @@ def verify(result, peer):
         raise RuntimeError(f"registry did not drain after {peer}: {row}")
 
 
+# EN: Verify nested round trips and actual opcode activity on both machines.
+# RU: Проверить вложенные вызовы и реальные операции инструкций обеих машин.
+def verify_profile(profile, engine, jit):
+    if not profile["complete"]:
+        raise RuntimeError(f"invalid call or opcode profile: {profile['errors']}")
+    rows = profile["records"]
+    calls = [row["fields"] for row in rows if row["tag"] == "NATIVESTYXRPC_CALL"
+             and row["fields"]["engine"] == engine]
+    if not any(row["outcome"] == "ok" and int(row["elapsed_ns"]) > 0 for row in calls):
+        raise RuntimeError(f"missing completed round trip from {engine}: {calls}")
+    if len({row["id"] for row in calls}) != len(calls):
+        raise RuntimeError(f"duplicate measured call from {engine}")
+    ran = {row["fields"]["engine"] for row in rows if row["tag"] == "NATIVEVM_OPCODE"
+           and row["fields"]["vm"] == engine}
+    if ("jit" if jit else "interpreter") not in ran or (not jit and "jit" in ran):
+        raise RuntimeError(f"unexpected execution paths for {engine}: {ran}")
+
+
 # EN: Check two peer pairings in the requested transport and DisVM execution mode.
 # RU: Проверить обе пары на заданном транспорте и режиме DisVM.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     common_names = ("source", "runtime", "limbo")
     flash_names = ("player", "as2", "fir", "fir-opt", "swl")
-    for name in (*common_names, *flash_names, "driver"):
+    for name in (*common_names, *flash_names, "driver", "reenter-driver"):
         parser.add_argument("--" + name, required=True, type=lambda path: Path(path).resolve())
     for option in ("jit", "tcp"):
         parser.add_argument("--" + option, action="store_true")
@@ -76,6 +96,16 @@ def main():
     verify(parse_styxrpc(mixed_report, "FlashVM ↔ DisVM"), "flashvm")
     sdk_report = report("named_buffer_sdk.py", {**common, "driver": args["driver"]}, options)
     verify(parse_styxrpc(sdk_report, "C SDK ↔ DisVM"), "sdk")
+    for fixture, caller in (("reenter", "flashvm"), ("result-channels", "disvm")):
+        measured = report("mixed_pair.py", {**common, **flash}, [f"--{fixture}", *options], instructions=True)
+        verify_profile(parse_styxrpc(measured, fixture), caller, args["jit"])
+    measured = report("live_stage_sdk.py", {**common, "driver": args["reenter_driver"]},
+                      ["--reenter", *options])
+    calls = parse_styxrpc(measured, "C SDK calls")
+    outcomes = {row["fields"]["outcome"] for row in calls["records"] if row["tag"] == "NATIVESTYXRPC_CALL"
+                and row["fields"]["engine"] == "sdk" and int(row["fields"]["elapsed_ns"]) > 0}
+    if not calls["complete"] or not {"ok", "remote_error", "cancelled_uncertain"} <= outcomes:
+        raise RuntimeError(f"incomplete C SDK call outcomes: {outcomes}")
     report("run.py", {**common, "flash-host": args["player"]}, ["--direction", "native-debug", *options],
            "PASS paired StyxRPC state profile")
 

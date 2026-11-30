@@ -60,7 +60,7 @@ PASS Dis application completed
 
 | Step | C provider | Limbo guest |
 | --- | --- | --- |
-| 1 | Create a cell holding Boolean `true`. Send tag 8 followed by its 24-byte token on `/settings`. | Receive the descriptor and attach an independent lease before the next channel operation. Read `true`. |
+| 1 | Create a cell holding Boolean `true`. Send an S-record with tag 8 and its 24-byte token on `/settings`. | Receive a typed reference and capture an independent Cell lease. Read `true`. |
 | 2 | Receive `a`, attach another C lease to the same token, then close the creator's fid. | Write Boolean `false` and send notification `a`. |
 | 3 | Request stop before writing. Read `false` through a temporary fid. Then write `true` with the normal deadline and send `r`. | After `r`, read `true` through the same Limbo lease. |
 | 4 | Receive `c`, close the remaining C lease, then wait for attachment with the old token to be refused. | Close the Limbo cell lease and send `c`. |

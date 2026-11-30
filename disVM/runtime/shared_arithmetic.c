@@ -1,4 +1,5 @@
 /* Claim all binary integer operands together before capture/publication. */
+#include "diagnostics/instruction_profile.h"
 #include "lib9.h"
 #include "dat.h"
 #include "fns.h"
@@ -1279,6 +1280,7 @@ int dvm_runtime_integer_batch(const Module *module, const Inst *pc, int index)
     int local_frame = shared_frame_step(module, pc, frame, 1, 1);
     if (!local_frame && shared_frame_step(module, pc, frame, 0, 0))
     {
+        DVM_RECORD_OPCODE(DVM_INSTRUCTION_SHARED, pc->op);
         return 1;
     }
     module_type = module_data_type(&DVM_R);
@@ -1325,6 +1327,7 @@ int dvm_runtime_integer_batch(const Module *module, const Inst *pc, int index)
         int frame_step = shared_frame_step(module, cursor, frame, 1, 0);
         if (frame_step)
         {
+            DVM_RECORD_OPCODE(DVM_INSTRUCTION_SHARED, cursor->op);
             calls += frame_step == 1;
             returns += frame_step == 2;
             completed++;
@@ -1349,6 +1352,7 @@ int dvm_runtime_integer_batch(const Module *module, const Inst *pc, int index)
             {
                 DVM_R.IC--;
             }
+            DVM_RECORD_OPCODE(DVM_INSTRUCTION_SHARED, step.opcode);
             completed++;
             branches++;
             continue;
@@ -1418,6 +1422,7 @@ int dvm_runtime_integer_batch(const Module *module, const Inst *pc, int index)
         {
             DVM_R.IC--;
         }
+        DVM_RECORD_OPCODE(DVM_INSTRUCTION_SHARED, step.opcode);
         completed++;
     }
     if (completed)

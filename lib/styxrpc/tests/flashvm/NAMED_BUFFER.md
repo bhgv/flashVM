@@ -1,6 +1,6 @@
 # Send live refs through a named FIFO
 
-[Русский](NAMED_BUFFER.ru.md) · [FlashVM port](../../../../flashVM/doc/STYX_RPC_NAMED_CHANNEL.md) · [Limbo port](../../../../disVM/runtime/styx-named-api/openbuffered.md) · [C enrollment](../../reference/named_open_buffered_until.md)
+[Русский](NAMED_BUFFER.ru.md) · [FlashVM port](../../../../flashVM/doc/STYX_RPC_NAMED_CHANNEL.md) · [Limbo port](../../../../disVM/runtime/styx-named-api/openrecord.md) · [C enrollment](../../reference/named_open_buffered_until.md)
 
 A named FIFO lets a sender finish after enqueueing a complete frame.
 Cell references transfer with the frame, so a sender can close its port
@@ -10,9 +10,8 @@ enrolled while messages are still needed.
 ## FlashVM and Limbo
 
 1. The [Limbo runner](named-buffer_pair.b) opens two data ports with two
-   slots each. It first checks that `packlegacy` produces a three-byte
-   text frame. Passing it through `send`, `recv` and `unpacklegacy` restores
-   the typed message. A separate rendezvous port provides checkpoints and orders
+   slots each. It inspects the complete text record with `recv(RawRecords)`,
+   forwards it and receives the original text with ordinary `recv()`. A separate rendezvous port provides checkpoints and orders
    the closes and reads. The runner uploads the compiled SWF.
 2. The [ActionScript entry point](named-buffer_pair.as) queues `ref 2` in
    the first slot and a Table with a live nested Array slot in the second.

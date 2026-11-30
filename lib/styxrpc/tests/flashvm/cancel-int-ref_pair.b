@@ -11,7 +11,9 @@ sys: Sys; # Namespace, readiness markers and monotonic clock.
 named: Styxnamed; # Named channel transport for the reference.
 refs: Styxmodref; # Capture a reference to the exact local export.
 nodes: Styxnodes; # Own the native variable and positioned requests.
-Port, Message: import named;
+RecordPort, Message, RecordMessage: import named;
+
+include "named_record_checks.b";
 Cell: import refs;
 Node: import nodes;
 Export: con "/mounted/counter.dis/.var/value"; # Canonical module variable path.
@@ -83,8 +85,8 @@ init()
     cell := refs->capturelocal(Export[1:], 1);
     start("cancel-int-ref.swf");
     for (stage := 0; stage <= 5; ++stage) {
-        port := named->openbuffered("/int-ref-" + string stage, 0);
-        port.send(named->packlegacy(ref Message.Modref(cell)));
+        port := named->open("/int-ref-" + string stage);
+        port.send(ref RecordMessage.Typed(ref Message.Modref(cell)));
         port.close();
     }
     began := sys->millisec();

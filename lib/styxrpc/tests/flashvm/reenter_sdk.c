@@ -4,6 +4,7 @@
  */
 #define _POSIX_C_SOURCE 200809L
 #include "styxrpc/module_client.h"
+#include "styxrpc/diagnostics.h"
 #include "styxrpc/scalar_client.h"
 #include "styxrpc/serve.h"
 #include "client.h"
@@ -13,6 +14,7 @@
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <time.h>
 
 #define CALL_WAIT_MS 4000U /* Pending reply budget in milliseconds. */
@@ -312,6 +314,11 @@ int main(int argc, char **argv)
     if (fd < 3 || fd > INT_MAX || *end)
     {
         return 2;
+    }
+    const char *profile = getenv(STYXRPC_DIAGNOSTICS_ENV);
+    if (profile && !strcmp(profile, "1"))
+    {
+        styxrpc_call_diagnostics_enable("sdk");
     }
     Peer peer = {0};
     peer.answer = (ReadFile){&peer, 0};

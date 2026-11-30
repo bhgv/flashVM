@@ -43,7 +43,9 @@ sys: Sys; # Filesystem verification and SWF upload.
 named: Styxnamed; # Paired port and local projection.
 fields: Styxfield; # Owner of exact scalar exports.
 Group, Field: import fields;
-Port, Table: import named;
+RecordPort, Table, RecordMessage, Message: import named;
+
+include "named_record_checks.b";
 Base: con "/mounted/nested-record.dis/.var/"; # Parent created by the pair runner.
 include "named_movie_upload.b";
 
@@ -142,10 +144,10 @@ init()
         raise "local projection lost the shared nested row";
     }
     local.close();
-    port := named->openbuffered("/nested-record-rpc", 0);
+    port := named->open("/nested-record-rpc");
     start("nested-record.swf");
-    port.send(named->packlegacy(group.message));
-    proof := port.recv();
+    port.send(ref RecordMessage.Typed(group.message));
+    proof := wire_body(port.recv(Styxnamed->RawRecords));
     if (len proof < 2 || proof[0] != byte Styxnamed->Text ||
         string proof[1:] != "4,63,Caption,false,71,edited,9007199254740993,null,0,0,changed,Caption,edited,null") {
         raise sys->sprint("nested projection proof: %s", string proof[1:]);
@@ -159,8 +161,8 @@ init()
     board.layout.rows = array[] of {caption};
     board.featured = nil;
     all := fields->publishrecords(Base+"all", 1, array[] of {board, board});
-    port.send(named->packlegacy(all.message));
-    proof = port.recv();
+    port.send(ref RecordMessage.Typed(all.message));
+    proof = wire_body(port.recv(Styxnamed->RawRecords));
     if (len proof < 2 || proof[0] != byte Styxnamed->Text ||
         string proof[1:] != "changed,71,Caption") {
         raise sys->sprint("nested row in toplevel array: %s", string proof[1:]);

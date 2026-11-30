@@ -71,7 +71,7 @@ def verify_exchange(provider, result, expected, provider_trace):
         )
     print(result.stdout, end="")
     for line in output.splitlines():
-        if line.startswith("NATIVESTYXRPC_"):
+        if line.startswith(("NATIVESTYXRPC_", "NATIVEVM_OPCODE ")):
             print(line)
 
 

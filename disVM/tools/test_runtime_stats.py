@@ -104,6 +104,19 @@ class ReportTests(unittest.TestCase):
                 self.check_equal(result["records"], [])
                 self.check_equal(result["errors"][0]["error"], "invalid uint64 field: turns")
 
+    # EN: Keep both new record families and reject malformed outcomes and opcodes.
+    # RU: Сохранить оба новых отчёта и отклонить неверные исходы и коды операций.
+    def test_call_and_vm_profiles(self):
+        call = "NATIVESTYXRPC_CALL engine=sdk id=1 kind=scalar outcome=ok elapsed_ns=9007199254740993"
+        opcode = "NATIVEVM_OPCODE vm=disvm engine=jit opcode=63 count=5"
+        bad_call = call.replace("outcome=ok", "outcome=retry")
+        bad_opcode = opcode.replace("opcode=63", "opcode=256")
+        result = parse_styxrpc(f"{call}\n{bad_call}\n{opcode}\n{bad_opcode}\n", "trace.log")
+        self.check_false(result["complete"])
+        self.check_equal([item["line"] for item in result["errors"]], [2, 4])
+        self.check_equal(result["records"][0]["fields"]["elapsed_ns"], "9007199254740993")
+        self.check_equal(result["records"][1]["fields"]["count"], "5")
+
     # EN: Verify CLI source attribution, repeat preservation and failure on a missing report.
     # RU: Проверить метки источника, сохранение повторов и отказ CLI при отсутствии отчёта.
     def test_styxrpc_cli_files(self):

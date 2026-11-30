@@ -8,7 +8,9 @@ include "styxnamed.m";
 Client: module { init: fn(); };
 sys: Sys; # Real local namespace and acceptance clock.
 named: Styxnamed; # Local protocol client for the same named registry.
-Port, Cell: import named;
+RecordPort, Cell, RecordMessage, Message: import named;
+
+include "named_record_checks.b";
 BudgetMs: con 9000; # Bound recovery after the rendezvous stages.
 PollMs: con 5; # Recovery marker poll interval.
 
@@ -29,8 +31,8 @@ init()
         byte 0, byte 0, byte 0, byte 0, byte 0, byte 0});
     start("cancel-cell-setup.swf");
     for (stage := 0; stage <= 5; stage++) {
-        port := named->openbuffered("/cell-" + string stage, 0);
-        port.send(original.payload());
+        port := named->open("/cell-" + string stage);
+        port.send(wire_message(original.payload()));
         port.close();
     }
     began := sys->millisec();

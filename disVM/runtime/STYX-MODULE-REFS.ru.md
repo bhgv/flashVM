@@ -26,14 +26,16 @@ Limbo захватывает файл с правом записи и перед
 каталога Limbo или имени маунта в пространстве гостя.
 
 ```limbo
-pipe := named->openbuffered("/module-refs", 0);
+pipe := named->open("/module-refs");
 cell := refs->capture("mounted/ref-pair.dis/.var/counter", 1);
-pipe.send(cell.payload());
-returned := refs->adopt(pipe.recv());
-pipe.close();
-after := returned.read();
-returned.write(42);
-returned.close();
+pipe.send(ref RecordMessage.Typed(ref Message.Modref(cell)));
+pick packet := pipe.recv() {
+Reference =>
+    pipe.close();
+    after := packet.target.asint();
+    packet.target.putint(42);
+    packet.target.close();
+}
 cell.close();
 ```
 
@@ -51,8 +53,8 @@ var sent = pipe.send(ref alias);
 var closed = pipe.delete();
 ```
 
-Режим `0` создаёт ссылку только для чтения. Передавайте её через тот же
-`payload()`, режим сохраняется. `adopt` проверяет область подключения и
+Режим `0` создаёт ссылку только для чтения. При повторной отправке
+та же ссылка сохраняет режим доступа. `adopt` проверяет область подключения и
 откладывает открытие экспорта до первой операции со значением. При вызовах
 `capture`, `read` и `write` владелец должен обслуживать запросы VFS.
 Отзыв или замена публикации делают её ссылки недействительными, включая
@@ -81,13 +83,13 @@ var closed = pipe.delete();
 проверяются путь и Qid экспорта.
 
 ```limbo
-pipe := named->openbuffered("/dis-module-refs", 0);
+pipe := named->open("/dis-module-refs");
 cell := refs->capturelocal("mounted/counter.dis/.var/value", 1);
-pipe.send(named->packlegacy(ref Message.Modref(cell)));
-pick returned := named->unpacklegacy(pipe.recv()) {
-Modref =>
-    updated := returned.reference.read();
-    returned.reference.close();
+pipe.send(ref RecordMessage.Typed(ref Message.Modref(cell)));
+pick returned := pipe.recv() {
+Reference =>
+    updated := returned.target.asint();
+    returned.target.close();
 }
 cell.close();
 pipe.close();

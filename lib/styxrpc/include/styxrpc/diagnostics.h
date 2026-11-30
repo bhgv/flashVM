@@ -11,9 +11,19 @@
 #define STYXRPC_DIAGNOSTICS_ENV "STYXRPC_DIAGNOSTICS" /* Host setting to enable native reports. */
 #define STYXRPC_NAMED_STATS 16U /* Snapshot an enabled registry on a fresh control fid. */
 
+
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+
+/* EN: Enable caller-side elapsed reports to stderr for subsequently invoked RPCs.
+ * Copy a 1..15 byte lowercase ASCII label with digits, underscore or hyphen.
+ * Call before starting any client threads. Return 1 or preserve state on refusal.
+ * RU: Включить вывод длительности последующих RPC в stderr на стороне клиента.
+ * Скопировать метку из 1..15 строчных ASCII, цифр, подчёркиваний или дефисов.
+ * Вызвать до запуска потоков клиента. Вернуть 1 либо сохранить состояние при отказе. */
+int styxrpc_call_diagnostics_enable(const char *label);
 
 
 /* EN: Measured intervals in monotonic nanoseconds. Counters saturate.

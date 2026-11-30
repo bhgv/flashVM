@@ -36,7 +36,7 @@ publishstringref: fn[T](path: string, writable: int,
 
 ```limbo
 field := fields->publishstringref("/mounted/demo.dis/.var/label", 1, ref state.labels[index]);
-port.send(named->packlegacy(ref Message.Modref(field.reference))); # Передать точную ссылку.
+port.send(ref RecordMessage.Typed(ref Message.Modref(field.reference))); # Передать точную ссылку.
 done := port.recv(); # Дождаться подтверждения перед снятием публикации.
 field.close();
 ```

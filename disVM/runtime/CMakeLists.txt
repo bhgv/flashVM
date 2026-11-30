@@ -137,7 +137,7 @@ add_custom_command(OUTPUT "${view}/prepare.stamp"
     "${root}/disVM/module/bigtable.m" "${root}/disVM/module/processctl.m" ${runtime_inputs} "${root}/disVM/module/unibus.m"
     "${root}/disVM/module/fircompiler.m" native_tables.c relative_sequence.c prepare_exception.py
     prepare_type_counts.py prepare_heap_counts.py prepare_opcode_counts.py prepare_module_counts.py
-    prepare_debug_dispatch.py
+    prepare_debug_dispatch.py prepare_instruction_profile.py
     prepare_snapshots.py prepare_observations.py prepare_jit_counts.py prepare_pointer_builder.py
     prepare_pointer_tail.py prepare_owner_tail.py prepare_aggregate_tail.py prepare_shared_pointer.py
     prepare_shared_bytes.py prepare_shared_mapped.py shared_mapped.h prepare_shared_head.py
@@ -167,6 +167,7 @@ endforeach()
 add_custom_target(disvm_runtime_sources DEPENDS "${view}/prepare.stamp")
 set_property(SOURCE "${view}/gc.c" APPEND PROPERTY COMPILE_DEFINITIONS rungc=dvm_retained_rungc)
 add_executable(disvm
+    diagnostics/instruction_profile.c
     "${root}/disVM/host/refcount.c"
     "${root}/disVM/host/object_guard.c"
     "${root}/disVM/host/guard_registry.c"
@@ -394,7 +395,7 @@ if(DVM_RUNTIME_NATIVE_DEMO)
   target_sources(disvm PRIVATE "${native_demo_root}/native.c")
   target_compile_definitions(disvm PRIVATE DVM_RUNTIME_NATIVE_DEMO=1)
 endif()
-target_compile_definitions(disvm PRIVATE DVM_NATIVE_REGISTERS=1 DVM_RUNTIME_GC_FIELDS=1 DVM_RUNTIME_VERSION="${PROJECT_VERSION}" DVM_RUNTIME_BACKEND="${runtime_backend}")
+target_compile_definitions(disvm PRIVATE DVM_RUNTIME_INSTRUCTION_PROFILE=1 DVM_NATIVE_REGISTERS=1 DVM_RUNTIME_GC_FIELDS=1 DVM_RUNTIME_VERSION="${PROJECT_VERSION}" DVM_RUNTIME_BACKEND="${runtime_backend}")
 target_compile_options(disvm PRIVATE -fno-strict-aliasing)
 target_include_directories(disvm PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${root}/common/table" "${view}" "${root}/disVM/host/include" "${u}/Linux/arm/include"
  "${u}/include" "${u}/emu/port" "${root}/disVM/include")

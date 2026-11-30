@@ -36,7 +36,7 @@ publishbigref: fn[T](path: string, writable: int,
 
 ```limbo
 field := fields->publishbigref("/mounted/demo.dis/.var/total", 1, ref state.total);
-port.send(named->packlegacy(ref Message.Modref(field.reference))); # Передать точную ссылку.
+port.send(ref RecordMessage.Typed(ref Message.Modref(field.reference))); # Передать точную ссылку.
 done := port.recv(); # Дождаться подтверждения перед снятием публикации.
 field.close();
 ```

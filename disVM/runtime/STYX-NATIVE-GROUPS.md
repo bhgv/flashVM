@@ -6,7 +6,7 @@ A Group publishes the original scalar storage of a nested ADT or native array. D
 
 1. Prepare a paired VFS directory and [initialize Styxfield](styx-field-api/init.md).
 2. Use [publishrecord](styx-field-api/publishrecord.md), [publishints](styx-field-api/publishints.md), [publishbigs](styx-field-api/publishbigs.md) or [publishstrings](styx-field-api/publishstrings.md). Pass an unused absolute prefix and request write access if the peer must assign.
-3. Send `group.message` using [Port.send](styx-named-api/port_send.md) after encoding with [packlegacy](styx-named-api/packlegacy.md). In ActionScript, `var row = port.recv(); row.profile.detail.offset = 12;` sets the matching native `offset` field. A `big` is read as an exact decimal String by this projection.
+3. Send `ref RecordMessage.Typed(group.message)` with [RecordPort.send](styx-named-api/record_send.md). In ActionScript, `var row = port.recv(); row.profile.detail.offset = 12;` sets the matching native `offset` field. A `big` is read as an exact decimal String by this projection.
 4. Keep the group open until the peer acknowledges the last access. Call [Group.close](styx-field-api/group-close.md) to withdraw its leaves.
 
 Native arrays retain their length. ActionScript can add local properties to its projection. The native ADT or array holds only the fields or indices present at publication. Coordinates or values capable of changing together still need application-level synchronization.

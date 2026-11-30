@@ -37,7 +37,7 @@ operations per reference fid.
 ```limbo
 # accesscount has the concrete signature for ref Counter.
 field := fields->publishint("/mounted/counter.dis/.var/count", 1, counter, accesscount);
-port.send(named->packlegacy(ref Message.Modref(field.reference))); # Send the exact field.
+port.send(ref RecordMessage.Typed(ref Message.Modref(field.reference))); # Send the exact field.
 ```
 
 The [paired example](../../../lib/styxrpc/tests/flashvm/NAMED_FIELDS.md)

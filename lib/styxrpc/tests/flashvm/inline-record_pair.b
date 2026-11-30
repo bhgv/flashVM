@@ -24,8 +24,9 @@ sys: Sys; # Runtime paths and SWF upload.
 fields: Styxfield; # Owner of the published groups.
 named: Styxnamed; # Exchange and local projections.
 Group, Field: import fields;
-Port, Table: import named;
-Message: import named;
+RecordPort, Table, RecordMessage, Message: import named;
+
+include "named_record_checks.b";
 Base: con "/mounted/inline-record.dis/.var/"; # Prepared by the pair runner.
 samples: int; # Number of calls to the source expression.
 indices: int; # Number of evaluations of the index in a direct field capture.
@@ -108,11 +109,11 @@ init()
         raise "inline slots were copied instead of holding the original buffer";
     }
     local.close();
-    port := named->openbuffered("/inline-record-rpc", 0);
+    port := named->open("/inline-record-rpc");
     start("inline-record.swf");
-    port.send(named->packlegacy(enclosed.message));
-    port.send(named->packlegacy(readable.message));
-    proof := port.recv();
+    port.send(ref RecordMessage.Typed(enclosed.message));
+    port.send(ref RecordMessage.Typed(readable.message));
+    proof := wire_body(port.recv(Styxnamed->RawRecords));
     if (len proof < 2 || proof[0] != byte Styxnamed->Text ||
         string proof[1:] != "2,0,current,first,second,9007199254740993" || samples != 1 ||
         entries[0].label != "first" || entries[1].label != "second" ||

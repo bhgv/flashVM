@@ -36,7 +36,7 @@ original fields.
 
 ```limbo
 field := fields->publishbigref("/mounted/demo.dis/.var/total", 1, ref state.total);
-port.send(named->packlegacy(ref Message.Modref(field.reference))); # Preserve the exact source.
+port.send(ref RecordMessage.Typed(ref Message.Modref(field.reference))); # Preserve the exact source.
 done := port.recv(); # Let the peer assign the decimal String "9007199254740993" before withdrawal.
 field.close();
 ```

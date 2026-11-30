@@ -37,7 +37,7 @@ publishint: fn[T](path: string, writable: int, owner: T,
 ```limbo
 # accesscount имеет конкретную сигнатуру для ref Counter.
 field := fields->publishint("/mounted/counter.dis/.var/count", 1, counter, accesscount);
-port.send(named->packlegacy(ref Message.Modref(field.reference))); # Передаём точную ссылку на поле.
+port.send(ref RecordMessage.Typed(ref Message.Modref(field.reference))); # Передаём точную ссылку на поле.
 ```
 
 [Парный пример](../../../lib/styxrpc/tests/flashvm/NAMED_FIELDS.ru.md)

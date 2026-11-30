@@ -32,7 +32,7 @@ Counter: adt {
 counter := ref Counter(41);
 entry := ref counter.count; # Save the selected instance and field now.
 field := fields->publishintref("/mounted/counter.dis/.var/count", 1, entry);
-port.send(named->packlegacy(ref Message.Modref(field.reference))); # Transfer the writable reference.
+port.send(ref RecordMessage.Typed(ref Message.Modref(field.reference))); # Transfer the writable reference.
 proof := port.recv(); # Wait for AS to complete its write.
 current := counter.count; # 99 after the ActionScript example.
 field.close(); # Withdraw the publication and release its reference.
@@ -92,7 +92,7 @@ Collection can later retire the auxiliary fid.
 ```limbo
 entry := ref state.values[index]; # state.values is array of big.
 value := fields->publishbigref("/mounted/counter.dis/.var/value", 1, entry);
-port.send(named->packlegacy(ref Message.Modref(value.reference)));
+port.send(ref RecordMessage.Typed(ref Message.Modref(value.reference)));
 ```
 
 A native array keeps its length. The capture holds the original array

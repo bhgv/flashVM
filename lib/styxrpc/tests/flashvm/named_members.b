@@ -26,13 +26,13 @@ container(frame: array of byte): (ref DataGraph, ref Node)
 # writes from both VMs. The caller keeps port open; this function closes its cells.
 # RU: Вызвать конфликт, изменить другой элемент со свежей ревизией и проверить
 # записи обеих VM. port остаётся открыт, аренды закрывает функция.
-memberexchange(port: ref Port)
+memberexchange(port: ref RecordPort)
 {
-    cell := named->adopt(port.recv()); # Keep FlashVM's exact Array cell.
+    cell := named->adopt(wire_body(port.recv(Styxnamed->RawRecords))); # Keep FlashVM's exact Array cell.
     (stale, frame) := cell.sample(); # Hold the version preceding FlashVM's edit.
     pulse := v->encode(ref Value.Logical(1)); # Signal that FlashVM can write.
-    port.send(pulse);
-    checkmixednumber(v->decode(port.recv()), real 31); # FlashVM finished its update.
+    port.send(wire_message(pulse));
+    checkmixednumber(v->decode(wire_body(port.recv(Styxnamed->RawRecords))), real 31); # FlashVM finished its update.
     if (cell.commit(stale, frame)) {
         raise "stale revision overwrote an independent array edit";
     }
@@ -52,13 +52,13 @@ memberexchange(port: ref Port)
     if (!cell.commit(revision, v->encode(v->build(graph)))) {
         raise "fresh array revision unexpectedly conflicted";
     }
-    port.send(cell.payload()); # Return a lease to the same Array.
-    if (!equal(port.recv(), v->encode(v->text("11,99,77,9"))) ||
-        !equal(port.recv(), v->encode(ref Value.Undefinedval(0)))) {
+    port.send(wire_message(cell.payload())); # Return a lease to the same Array.
+    if (!equal(wire_body(port.recv(Styxnamed->RawRecords)), v->encode(v->text("11,99,77,9"))) ||
+        !equal(wire_body(port.recv(Styxnamed->RawRecords)), v->encode(ref Value.Undefinedval(0)))) {
         raise "FlashVM did not observe live indices, a hole or the length";
     }
-    copied := port.recv(); # A normal send yields a snapshot of all three changes.
-    if (!equal(port.recv(), v->encode(v->text("6,99"))) || !equal(cell.get(), copied)) {
+    copied := wire_body(port.recv(Styxnamed->RawRecords)); # A normal send yields a snapshot of all three changes.
+    if (!equal(wire_body(port.recv(Styxnamed->RawRecords)), v->encode(v->text("6,99"))) || !equal(cell.get(), copied)) {
         raise "copy or local rebinding changed the shared Array";
     }
     (arraygraph, arraynode) := container(copied);
@@ -67,8 +67,8 @@ memberexchange(port: ref Port)
     }
     cell.close();
 
-    localconfig := named->adopt(port.recv()); # Attach to an Object built in AS.
-    if (!equal(port.recv(), v->encode(v->text("ready")))) {
+    localconfig := named->adopt(wire_body(port.recv(Styxnamed->RawRecords))); # Attach to an Object built in AS.
+    if (!equal(wire_body(port.recv(Styxnamed->RawRecords)), v->encode(v->text("ready")))) {
         raise "the initialized ActionScript Object did not expose its own field";
     }
     (asrev, asframe) := localconfig.sample();
@@ -80,8 +80,8 @@ memberexchange(port: ref Port)
     if (!localconfig.commit(asrev, v->encode(v->build(asgraph)))) {
         raise "fresh Object revision conflicted";
     }
-    port.send(pulse);
-    if (!equal(port.recv(), v->encode(v->text("changed by Limbo")))) {
+    port.send(wire_message(pulse));
+    if (!equal(wire_body(port.recv(Styxnamed->RawRecords)), v->encode(v->text("changed by Limbo")))) {
         raise "AS source Object did not observe the Limbo edit";
     }
     localconfig.close();
@@ -90,8 +90,8 @@ memberexchange(port: ref Port)
     initial := ref Node(Styxvalue->Objectkind, big 0,
         array[] of {Styxvalue->Field("name", v->text("Limbo"))}, nil, nil);
     config := named->shareval(v->build(ref DataGraph(ref Value.Link(0), array[] of {initial})));
-    port.send(config.payload());
-    if (!equal(port.recv(), v->encode(v->text("Limbo,FlashVM,2")))) {
+    port.send(wire_message(config.payload()));
+    if (!equal(wire_body(port.recv(Styxnamed->RawRecords)), v->encode(v->text("Limbo,FlashVM,2")))) {
         raise "FlashVM did not read and update the named fields";
     }
     (recordgraph, record) := container(config.get());

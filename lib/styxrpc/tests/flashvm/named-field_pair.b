@@ -29,7 +29,9 @@ refs: Styxmodref; # Typed exact field leases.
 fields: Styxfield; # Guest owner of each publication.
 v: Styxvalue; # Encode a synchronization pulse.
 selections: int; # Count evaluations of the receiver used for native capture.
-Port, Message: import named;
+RecordPort, Message, RecordMessage: import named;
+
+include "named_record_checks.b";
 Cell: import refs;
 Field: import fields;
 Value: import v;
@@ -97,9 +99,9 @@ hits(owner: ref Model, operation, value: int): (int,int)
 
 # EN: Check a text proof over the borrowed port without changing any lease.
 # RU: Проверить текстовый ответ на заимствованном порте, не меняя аренды.
-expect(port: ref Port, expected: string)
+expect(port: ref RecordPort, expected: string)
 {
-    bytes := port.recv();
+    bytes := wire_body(port.recv(Styxnamed->RawRecords));
     if (!len bytes || int bytes[0] != Styxnamed->Text || string bytes[1:] != expected) {
         if (len bytes) {
             sys->print("expected %s, got tag %d and text %s\n", expected, int bytes[0], string bytes[1:]);
@@ -111,14 +113,9 @@ expect(port: ref Port, expected: string)
 
 # EN: Attach one forwarded module reference before the next port operation.
 # RU: Подключить одну пересланную ссылку на поле до следующей операции порта.
-take(port: ref Port): ref Cell
+take(port: ref RecordPort): ref Cell
 {
-    pick message := named->unpacklegacy(port.recv()) {
-    Modref =>
-        return message.reference;
-    * =>
-        raise "expected an Int32 field reference";
-    }
+    return refs->adopt(wire_body(port.recv(Styxnamed->RawRecords)));
 }
 
 
@@ -215,7 +212,7 @@ init()
     fields->init();
     v->init();
     checktagged();
-    port := named->openbuffered("/native-fields", 0);
+    port := named->open("/native-fields");
     first := ref Model(41, 7);
     original := first;
     invalidpath(first);
@@ -227,14 +224,14 @@ init()
         raise "native field capture evaluated its receiver more than once";
     }
     start("named-field.swf");
-    port.send(named->packlegacy(ref Message.Modref(published.reference)));
-    port.send(named->packlegacy(ref Message.Modref(observer.reference)));
-    port.send(named->packlegacy(ref Message.Modref(published.reference))); # Also bind the field to an unqualified AS name.
+    port.send(ref RecordMessage.Typed(ref Message.Modref(published.reference)));
+    port.send(ref RecordMessage.Typed(ref Message.Modref(observer.reference)));
+    port.send(ref RecordMessage.Typed(ref Message.Modref(published.reference))); # Also bind the field to an unqualified AS name.
     expect(port, "41,7");
 
     original.hits = 84; # Direct Limbo assignment to the actual published slot.
     original.misses = 12;
-    port.send(v->encode(ref Value.Logical(1)));
+    port.send(wire_message(v->encode(ref Value.Logical(1))));
     forwarded := take(port);
     readOnly := take(port);
     expect(port, "84,12,-2147483648,99");

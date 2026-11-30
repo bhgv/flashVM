@@ -8,7 +8,7 @@ include "styxnamed.m";
 Client: module { init: fn(); };
 sys: Sys; # System services of the mounted Limbo program.
 named: Styxnamed; # Typed channel access for the paired registry.
-Port: import named;
+RecordMessage: import named;
 
 include "named_movie_upload.b";
 
@@ -38,15 +38,18 @@ init()
         raise "cannot load Styxnamed";
     }
     named->init();
-    let := named->openbuffered("/work", 0);
+    let := named->open("/work");
     start("asinc-chan.swf");
     await("/wait-read", 1);
     await("/wait-write", 1);
-    frame := array[] of {byte Styxnamed->Text, byte 't', byte 'y', byte 'p', byte 'e', byte 'd'};
-    let.send(frame);
-    reply := let.recv();
-    if (len reply != len frame || reply[0] != byte Styxnamed->Text || string reply[1:] != "typed") {
-        raise "wrong worker channel echo";
+    let.send(ref RecordMessage.Textval("typed"));
+    pick reply := let.recv() {
+    Textval =>
+        if (reply.value != "typed") {
+            raise "wrong worker channel echo";
+        }
+    * =>
+        raise "wrong worker channel echo type";
     }
     let.close();
     await("/ack", 1);

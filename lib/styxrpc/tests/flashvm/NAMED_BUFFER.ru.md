@@ -1,6 +1,6 @@
 # Передача живых ref через именованный FIFO
 
-[English](NAMED_BUFFER.md) · [Порт FlashVM](../../../../flashVM/doc/STYX_RPC_NAMED_CHANNEL.ru.md) · [Порт Limbo](../../../../disVM/runtime/styx-named-api/openbuffered.ru.md) · [Подключение из C](../../reference/named_open_buffered_until.ru.md)
+[English](NAMED_BUFFER.md) · [Порт FlashVM](../../../../flashVM/doc/STYX_RPC_NAMED_CHANNEL.ru.md) · [Порт Limbo](../../../../disVM/runtime/styx-named-api/openrecord.ru.md) · [Подключение из C](../../reference/named_open_buffered_until.ru.md)
 
 Именованный FIFO подтверждает отправку после постановки полного кадра
 в очередь. Аренды ячеек переходят вместе с кадром, поэтому отправитель
@@ -10,9 +10,8 @@
 ## FlashVM и Limbo
 
 1. [Программа Limbo](named-buffer_pair.b) открывает два порта данных
-   по два слота. Сначала он сверяет, что `packlegacy` выдаёт текстовый
-   кадр из трёх байтов, который через `send`, `recv` и `unpacklegacy` снова становится
-   типизированным сообщением. Отдельный порт без буфера согласует момент закрытия
+   по два слота. Он проверяет полную S-запись текста через `recv(RawRecords)`,
+   пересылает её и получает исходную строку обычным `recv()`. Отдельный порт без буфера согласует момент закрытия
    и чтения. Программа загружает собранный SWF.
 2. [Код ActionScript](named-buffer_pair.as) ставит `ref 2` в первый
    слот и Table с живым элементом вложенного Array во второй. Два имени

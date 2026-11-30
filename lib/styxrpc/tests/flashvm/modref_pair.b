@@ -10,7 +10,9 @@ sys: Sys; # Paired runtime operations.
 named: Styxnamed; # Existing heterogeneous channel API.
 refs: Styxmodref; # Typed proxy to the exact paired publication.
 Cell: import refs;
-Port: import named;
+RecordPort, RecordMessage, Message: import named;
+
+include "named_record_checks.b";
 Export: con "mounted/ref-pair.dis/.var/counter"; # Reused by the next publication.
 Marker: con "/module-ref-ready"; # Wait until both captures are complete.
 
@@ -118,7 +120,7 @@ init()
     }
     named->init();
     refs->init();
-    pipe := named->openbuffered("/module-refs", 0);
+    pipe := named->open("/module-refs");
     start("modref.swf");
     first := publication(big 0);
     if (sys->chdir("/peer") < 0) {
@@ -144,14 +146,14 @@ init()
         raise sys->sprint("cannot signal module reference readiness: %r");
     }
     ready = nil;
-    pipe.send(wire);
-    pipe.send(reading);
-    proof := pipe.recv();
+    pipe.send(wire_message(wire));
+    pipe.send(wire_message(reading));
+    proof := wire_body(pipe.recv(Styxnamed->RawRecords));
     if (int proof[0] != Styxnamed->Text || string proof[1:] != "41,-73,-73") {
         raise sys->sprint("FlashVM alias update or service visibility differs: %s", string proof[1:]);
     }
-    returned := pipe.recv();
-    observed := pipe.recv();
+    returned := wire_body(pipe.recv(Styxnamed->RawRecords));
+    observed := wire_body(pipe.recv(Styxnamed->RawRecords));
     if (!same(wire, returned) || !same(reading, observed)) {
         raise "the owner changed the identity or permissions while forwarding";
     }

@@ -9,7 +9,9 @@ Client: module { init: fn(); };
 sys: Sys; # Paired runtime filesystem and scheduler.
 named: Styxnamed; # Limbo binding to the common native registry.
 v: Styxvalue; # Codec for copied scalar fields.
-Port, Cell, Message, Field, Table: import named;
+RecordPort, Cell, Message, Field, Table, RecordMessage: import named;
+
+include "named_record_checks.b";
 Value, Node, DataGraph: import v;
 
 
@@ -37,7 +39,7 @@ equal(a, b: array of byte): int
 collision(): int
 {
     {
-        port := named->openbuffered("/named.swf", 0);
+        port := named->open("/named.swf");
         port.close();
     } exception e {
     "*" =>
@@ -63,8 +65,8 @@ init()
         raise "named channel replaced an existing file";
     }
     blocking();
-    port := named->openbuffered("/jobs", 0);
-    temporary := named->openbuffered("/jobs", 0);
+    port := named->open("/jobs");
+    temporary := named->open("/jobs");
     temporary.close();
     (exists, meta) := sys->stat("/jobs");
     if (exists != 0 || meta.mode != 0 || sys->open("/jobs", Sys->OREAD) != nil) {
@@ -72,16 +74,16 @@ init()
     }
     start("named.swf");
     value := array[] of {byte Styxnamed->Text, byte 'A', byte 0, byte 'B'};
-    port.send(value);
-    if (!equal(port.recv(), value)) {
+    port.send(wire_message(value));
+    if (!equal(wire_body(port.recv(Styxnamed->RawRecords)), value)) {
         raise "named channel scalar frame differs";
     }
-    graph := port.recv();
+    graph := wire_body(port.recv(Styxnamed->RawRecords));
     if (len graph < 2 || int graph[0] != Styxnamed->Snapshot) {
         raise "named channel array is not a snapshot";
     }
-    port.send(graph);
-    if (!equal(port.recv(), graph)) {
+    port.send(wire_message(graph));
+    if (!equal(wire_body(port.recv(Styxnamed->RawRecords)), graph)) {
         raise "named channel array frame changed on decode and encode";
     }
     cell := refexchange(port, graph);
@@ -129,9 +131,9 @@ count111(): array of byte
 
 # EN: Read, change type, forward, and observe changes to one cell in both VMs.
 # RU: Прочитать ячейку, сменить тип, передать её обратно и проверить изменения в обеих VM.
-refexchange(port: ref Port, snapshot: array of byte): ref Cell
+refexchange(port: ref RecordPort, snapshot: array of byte): ref Cell
 {
-    descriptor := port.recv();
+    descriptor := wire_body(port.recv(Styxnamed->RawRecords));
     cell := named->adopt(descriptor);
     before := array[] of {byte Styxnamed->Number, byte 16r40, byte 16r35, byte 0,
         byte 0, byte 0, byte 0, byte 0, byte 0};
@@ -141,24 +143,24 @@ refexchange(port: ref Port, snapshot: array of byte): ref Cell
     changed := array[] of {byte Styxnamed->Text, byte 'B', byte 0, byte 'C'};
     cell.set(changed);
     flag := array[] of {byte Styxnamed->Boolean, byte 1};
-    port.send(flag);
-    if (!equal(port.recv(), changed)) {
+    port.send(wire_message(flag));
+    if (!equal(wire_body(port.recv(Styxnamed->RawRecords)), changed)) {
         raise "AS value did not observe the changed scalar";
     }
-    if (!equal(port.recv(), descriptor) || !equal(cell.get(), flag)) {
+    if (!equal(wire_body(port.recv(Styxnamed->RawRecords)), descriptor) || !equal(cell.get(), flag)) {
         raise "AS assignment or forwarded cell identity changed";
     }
-    port.send(cell.payload());
+    port.send(wire_message(cell.payload()));
     after := count111();
-    if (!equal(port.recv(), after) || !equal(cell.get(), after)) {
+    if (!equal(wire_body(port.recv(Styxnamed->RawRecords)), after) || !equal(cell.get(), after)) {
         raise "assignment through the returned AS alias did not reach the source";
     }
     own := named->share(snapshot);
-    port.send(own.payload());
-    if (!equal(port.recv(), snapshot)) {
+    port.send(wire_message(own.payload()));
+    if (!equal(wire_body(port.recv(Styxnamed->RawRecords)), snapshot)) {
         raise "AS did not read the graph cell created by Limbo";
     }
-    result := port.recv();
+    result := wire_body(port.recv(Styxnamed->RawRecords));
     if (len result != 7 || int result[0] != Styxnamed->Text || string result[1:] != "edited" ||
         !equal(own.get(), result)) {
         raise "AS alias did not update the cell created by Limbo";
@@ -170,42 +172,42 @@ refexchange(port: ref Port, snapshot: array of byte): ref Cell
 
 # EN: Replace a live graph with an array, then restore it through the returned alias.
 # RU: Заменить живой граф массивом, затем восстановить граф через полученную ссылку.
-graphexchange(port: ref Port, replacement: array of byte)
+graphexchange(port: ref RecordPort, replacement: array of byte)
 {
-    original := port.recv();
+    original := wire_body(port.recv(Styxnamed->RawRecords));
     if (len original <= 16384 || int original[0] != Styxnamed->Snapshot) {
         raise "the AS object did not produce a multi-fragment snapshot";
     }
-    graph := named->adopt(port.recv());
+    graph := named->adopt(wire_body(port.recv(Styxnamed->RawRecords)));
     if (!equal(graph.get(), original)) {
         raise "the graph reference lost the original snapshot";
     }
-    port.send(graph.payload());
+    port.send(wire_message(graph.payload()));
     ready := array[] of {byte Styxnamed->Boolean, byte 1};
-    if (!equal(port.recv(), original)) {
+    if (!equal(wire_body(port.recv(Styxnamed->RawRecords)), original)) {
         raise "the graph snapshot lost shared array edges or a self-cycle";
     }
     graph.set(replacement);
-    port.send(ready);
-    if (!equal(port.recv(), replacement)) {
+    port.send(wire_message(ready));
+    if (!equal(wire_body(port.recv(Styxnamed->RawRecords)), replacement)) {
         raise "the original AS slot did not see the array replacement";
     }
-    if (!equal(port.recv(), original) || !equal(graph.get(), original)) {
+    if (!equal(wire_body(port.recv(Styxnamed->RawRecords)), original) || !equal(graph.get(), original)) {
         raise "assigning through the AS alias did not restore the graph";
     }
-    if (!equal(port.recv(), original)) {
+    if (!equal(wire_body(port.recv(Styxnamed->RawRecords)), original)) {
         raise "an edit to a local snapshot reached the shared cell without assignment";
     }
-    edited := port.recv();
+    edited := wire_body(port.recv(Styxnamed->RawRecords));
     if (equal(edited, original) || !equal(graph.get(), edited)) {
         raise "an assigned snapshot edit did not reach the shared cell";
     }
     graph.close();
-    field := named->adopt(port.recv());
+    field := named->adopt(wire_body(port.recv(Styxnamed->RawRecords)));
     field.set(count111());
-    port.send(field.payload());
-    if (!equal(port.recv(), count111()) || !equal(port.recv(), field.payload()) ||
-        !equal(port.recv(), count111())) {
+    port.send(wire_message(field.payload()));
+    if (!equal(wire_body(port.recv(Styxnamed->RawRecords)), count111()) || !equal(wire_body(port.recv(Styxnamed->RawRecords)), field.payload()) ||
+        !equal(wire_body(port.recv(Styxnamed->RawRecords)), count111())) {
         raise "capturing ref model.count again lost the updated field";
     }
     field.close();
@@ -214,12 +216,12 @@ graphexchange(port: ref Port, replacement: array of byte)
 
 # EN: Both runtimes read and write the same indexed slot. A noncanonical key stays separate.
 # RU: Обе VM читают и записывают один элемент. Неканоническое имя остаётся отдельным.
-indexexchange(port: ref Port)
+indexexchange(port: ref RecordPort)
 {
     one := array[] of {byte Styxnamed->Number, byte 16r3f, byte 16rf0, byte 0,
         byte 0, byte 0, byte 0, byte 0, byte 0};
-    port.send(one);
-    numeric := port.recv();
+    port.send(wire_message(one));
+    numeric := wire_body(port.recv(Styxnamed->RawRecords));
     slot := named->adopt(numeric);
     initial := array[] of {byte Styxnamed->Number, byte 16r40, byte 16r35, byte 0,
         byte 0, byte 0, byte 0, byte 0, byte 0};
@@ -227,26 +229,26 @@ indexexchange(port: ref Port)
         raise "capturing the AS array index did not expose the current element";
     }
     slot.set(count111());
-    port.send(slot.payload());
-    if (!equal(port.recv(), count111())) {
+    port.send(wire_message(slot.payload()));
+    if (!equal(wire_body(port.recv(Styxnamed->RawRecords)), count111())) {
         raise "reading the AS array index bypassed the shared cell";
     }
     local := array[] of {byte Styxnamed->Number, byte 16r40, byte 16r5e, byte 16r40,
         byte 0, byte 0, byte 0, byte 0, byte 0};
-    if (!equal(port.recv(), local) || !equal(slot.get(), local)) {
+    if (!equal(wire_body(port.recv(Styxnamed->RawRecords)), local) || !equal(slot.get(), local)) {
         raise "writing the AS array index bypassed the shared cell";
     }
-    if (!equal(port.recv(), numeric)) {
+    if (!equal(wire_body(port.recv(Styxnamed->RawRecords)), numeric)) {
         raise "numeric and string subscripts did not capture the same array index";
     }
-    namedframe := port.recv();
+    namedframe := wire_body(port.recv(Styxnamed->RawRecords));
     field := named->adopt(namedframe);
     if (equal(namedframe, numeric) || !equal(field.get(), initial)) {
         raise "the noncanonical string key collapsed onto the numeric index";
     }
     field.set(count111());
-    port.send(one);
-    if (!equal(port.recv(), count111()) || !equal(port.recv(), local)) {
+    port.send(wire_message(one));
+    if (!equal(wire_body(port.recv(Styxnamed->RawRecords)), count111()) || !equal(wire_body(port.recv(Styxnamed->RawRecords)), local)) {
         raise "AS reads did not distinguish the computed key and index";
     }
     field.close();
@@ -256,9 +258,9 @@ indexexchange(port: ref Port)
 
 # EN: Share one raw numeric slot, assign a received alias at UInt32 max and verify ownership.
 # RU: Разделить числовой слот, принять ссылку по максимальному UInt32 и проверить владение.
-nativeindices(port: ref Port): ref Cell
+nativeindices(port: ref RecordPort): ref Cell
 {
-    descriptor := port.recv();
+    descriptor := wire_body(port.recv(Styxnamed->RawRecords));
     cell := named->adopt(descriptor);
     initial := array[] of {byte Styxnamed->Number, byte 16r40, byte 16r35, byte 0,
         byte 0, byte 0, byte 0, byte 0, byte 0};
@@ -266,30 +268,30 @@ nativeindices(port: ref Port): ref Cell
         raise "native table publication selected the wrong namespace";
     }
     cell.set(count111());
-    port.send(cell.payload());
-    if (!equal(port.recv(), count111())) {
+    port.send(wire_message(cell.payload()));
+    if (!equal(wire_body(port.recv(Styxnamed->RawRecords)), count111())) {
         raise "native numeric read did not observe the peer's write";
     }
-    value := port.recv();
+    value := wire_body(port.recv(Styxnamed->RawRecords));
     if (len value != 7 || int value[0] != Styxnamed->Text || string value[1:] != "edited" ||
         !equal(cell.get(), value)) {
         raise "assigning through the native numeric alias did not update the cell";
     }
-    field := port.recv();
+    field := wire_body(port.recv(Styxnamed->RawRecords));
     if (len field != 6 || int field[0] != Styxnamed->Text || string field[1:] != "named") {
         raise "the numeric slot changed the string with the same spelling";
     }
-    if (!equal(port.recv(), descriptor) || !equal(port.recv(), descriptor)) {
+    if (!equal(wire_body(port.recv(Styxnamed->RawRecords)), descriptor) || !equal(wire_body(port.recv(Styxnamed->RawRecords)), descriptor)) {
         raise "forwarding the native slot or its numeric alias lost identity";
     }
-    namedkey := port.recv();
+    namedkey := wire_body(port.recv(Styxnamed->RawRecords));
     word := named->adopt(namedkey);
     if (equal(namedkey, descriptor) || !equal(word.get(), field)) {
         raise "the named key and numeric index published the same cell";
     }
     word.set(count111());
-    port.send(count111());
-    if (!equal(port.recv(), count111()) || !equal(port.recv(), value)) {
+    port.send(wire_message(count111()));
+    if (!equal(wire_body(port.recv(Styxnamed->RawRecords)), count111()) || !equal(wire_body(port.recv(Styxnamed->RawRecords)), value)) {
         raise "named cell write also affected the numeric cell";
     }
     word.close();
@@ -299,27 +301,27 @@ nativeindices(port: ref Port): ref Cell
 
 # EN: Sample a cyclic graph with an AS alias and two leases to the same value cell.
 # RU: Снять циклический граф с привязкой AS и двумя арендами одной ячейки.
-snapshotexchange(port: ref Port, source: ref Cell, graph: array of byte)
+snapshotexchange(port: ref RecordPort, source: ref Cell, graph: array of byte)
 {
     before := source.get();
     source.set(graph);
-    port.send(count111());
-    snapshot := port.recv();
+    port.send(wire_message(count111()));
+    snapshot := wire_body(port.recv(Styxnamed->RawRecords));
     if (len snapshot < 2 || int snapshot[0] != Styxnamed->Snapshot) {
         raise "a table containing live bindings did not produce a detached graph";
     }
-    port.send(snapshot);
+    port.send(wire_message(snapshot));
     for (i := 0; i < 4; ++i) {
-        if (!equal(port.recv(), count111())) {
+        if (!equal(wire_body(port.recv(Styxnamed->RawRecords)), count111())) {
             raise "the sampled graph lost its cycle, shared identities, or distinct key";
         }
     }
     number := array[] of {byte Styxnamed->Number, byte 16r40, byte 16r35, byte 0,
         byte 0, byte 0, byte 0, byte 0, byte 0};
-    if (!equal(port.recv(), number) || !equal(port.recv(), graph) || !equal(source.get(), graph)) {
+    if (!equal(wire_body(port.recv(Styxnamed->RawRecords)), number) || !equal(wire_body(port.recv(Styxnamed->RawRecords)), graph) || !equal(source.get(), graph)) {
         raise "editing the received snapshot changed the source cell";
     }
-    captured := named->adopt(port.recv());
+    captured := named->adopt(wire_body(port.recv(Styxnamed->RawRecords)));
     if (!equal(captured.get(), snapshot)) {
         raise "creating a new cell did not capture the live slots of the assigned graph";
     }
@@ -330,9 +332,9 @@ snapshotexchange(port: ref Port, source: ref Cell, graph: array of byte)
 
 # EN: Write one frame from an independent Dis thread and report its return.
 # RU: Записать один кадр из отдельного потока Dis и сообщить о возврате.
-send(port: ref Port, sent: chan of int)
+send(port: ref RecordPort, sent: chan of int)
 {
-    port.send(array[] of {byte Styxnamed->Boolean, byte 1});
+    port.send(wire_message(array[] of {byte Styxnamed->Boolean, byte 1}));
     sent <-= 1;
 }
 
@@ -341,8 +343,8 @@ send(port: ref Port, sent: chan of int)
 # RU: Запись должна ждать, пока другой участник не запустит чтение.
 blocking()
 {
-    writer := named->openbuffered("/waiting", 0);
-    reader := named->openbuffered("/waiting", 0);
+    writer := named->open("/waiting");
+    reader := named->open("/waiting");
     sent := chan[1] of int;
     spawn send(writer, sent);
     sys->sleep(50);
@@ -352,7 +354,7 @@ blocking()
     * =>
         ;
     }
-    frame := reader.recv();
+    frame := wire_body(reader.recv(Styxnamed->RawRecords));
     if (len frame != 2 || int frame[0] != Styxnamed->Boolean || int frame[1] != 1 || <-sent != 1) {
         raise "named channel rendezvous changed the sent value";
     }
@@ -363,18 +365,18 @@ blocking()
 
 # EN: Accept a literal reference and verify local root replacement and rebinding.
 # RU: Принять ссылку на литерал и проверить локальную замену и перепривязку.
-literalexchange(port: ref Port, snapshot: array of byte)
+literalexchange(port: ref RecordPort, snapshot: array of byte)
 {
-    literal := named->adopt(port.recv());
+    literal := named->adopt(wire_body(port.recv(Styxnamed->RawRecords)));
     initial := literal.get();
     if (len initial < 2 || int initial[0] != Styxnamed->Snapshot) {
         raise "anonymous array reference did not hold an array";
     }
-    port.send(literal.payload());
-    if (!equal(port.recv(), initial)) {
+    port.send(wire_message(literal.payload()));
+    if (!equal(wire_body(port.recv(Styxnamed->RawRecords)), initial)) {
         raise "returned anonymous reference did not expose its value";
     }
-    replacement := port.recv();
+    replacement := wire_body(port.recv(Styxnamed->RawRecords));
     if (equal(replacement, initial) || !equal(literal.get(), initial)) {
         raise "assigning a received root reference modified its original cell";
     }
@@ -382,9 +384,9 @@ literalexchange(port: ref Port, snapshot: array of byte)
 
     first := named->share(snapshot);
     second := named->share(count111());
-    port.send(first.payload());
-    port.send(second.payload());
-    if (!equal(port.recv(), second.payload()) || !equal(port.recv(), count111()) ||
+    port.send(wire_message(first.payload()));
+    port.send(wire_message(second.payload()));
+    if (!equal(wire_body(port.recv(Styxnamed->RawRecords)), second.payload()) || !equal(wire_body(port.recv(Styxnamed->RawRecords)), count111()) ||
         !equal(first.get(), snapshot) || !equal(second.get(), count111())) {
         raise "root rebinding changed a cell instead of replacing the local descriptor";
     }
@@ -423,9 +425,9 @@ checkmixednumber(value: ref Value, expected: real)
 
 # EN: Round-trip three fields, repeat a lease and append a new Dis-owned cell.
 # RU: Вернуть три поля, повторить одну аренду и добавить ячейку владельца Dis.
-mixedexchange(port: ref Port)
+mixedexchange(port: ref RecordPort)
 {
-    message := named->unpacklegacy(port.recv());
+    message := typed_message(port.recv());
     items: array of ref Field;
     pick m := message {
     Mixed =>
@@ -452,8 +454,8 @@ mixedexchange(port: ref Port)
         ref Field.Data(ref Value.Numeric(real 77)),
         items[1], items[2], ref Field.Shared(own), items[1]
     };
-    port.send(named->packlegacy(ref Message.Mixed(reply)));
-    proof := port.recv();
+    port.send(ref RecordMessage.Typed(ref Message.Mixed(reply)));
+    proof := wire_body(port.recv(Styxnamed->RawRecords));
     if (len proof < 2 || int proof[0] != Styxnamed->Text ||
         string proof[1:] != "99,77,6,17,2,str,77,42,Limbo,again,42") {
         raise "copy or live alias differs after named vector exchange";

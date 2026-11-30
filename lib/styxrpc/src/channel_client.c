@@ -7,6 +7,7 @@
 #include "channel_arguments_internal.h"
 #include "channel_route_internal.h"
 #include "client_exchange.h"
+#include "call_diagnostics.h"
 #include "call_record.h"
 #include "load_profile.h"
 #include "scalar_record.h"
@@ -57,17 +58,18 @@ static StyxRpcOutcome invoke(StyxFid *directory, StyxRpcArgumentScope *scope, co
     const void *arguments, size_t size, void *reply, size_t capacity, StyxRpcLeasedReply *result,
     StyxRpcCallStop stop, void *state)
 {
+    uint64_t started = styxrpc_call_started();
     if (!target || !target->pid || !target->wait_ms || target->wait_ms > STYXRPC_SCALAR_WAIT_MAX_MS ||
         (!arguments && size) || size > STYXRPC_MANAGED_LIMIT || !reply || !capacity ||
         capacity > STYXRPC_MANAGED_LIMIT || !result ||
         !styxrpc_channel_schema_valid(&target->schema))
     {
-        return STYXRPC_CALL_NOT_SENT;
+        return styxrpc_call_finished(started, STYXRPC_CALL_CHANNEL, STYXRPC_CALL_NOT_SENT);
     }
     StyxRpcVfsWait wait = {stop, state, 0};
     if (styxrpc_vfs_control_poll(&wait))
     {
-        return STYXRPC_CALL_CANCELLED;
+        return styxrpc_call_finished(started, STYXRPC_CALL_CHANNEL, STYXRPC_CALL_CANCELLED);
     }
     unsigned char pid[STYXRPC_FRAME_SIZE];
     unsigned char *request = malloc(STYXRPC_MANAGED_LIMIT);
@@ -125,7 +127,7 @@ static StyxRpcOutcome invoke(StyxFid *directory, StyxRpcArgumentScope *scope, co
         free(lease);
     }
     free(request);
-    return outcome;
+    return styxrpc_call_finished(started, STYXRPC_CALL_CHANNEL, outcome);
 }
 
 

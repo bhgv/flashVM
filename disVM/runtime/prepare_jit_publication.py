@@ -2,6 +2,7 @@
 # EN: Adapt native leaf code publication and remove obsolete Loader relocation writes.
 # RU: Адаптировать публикацию native leaf-кода и убрать старые relocation-записи Loader.
 from prepare_debug_dispatch import adapt as adapt_debug_dispatch
+from prepare_instruction_profile import adapt as adapt_instruction_profile
 
 
 # EN: Replace reviewed borrowed code boundaries using checked replacement callback.
@@ -26,7 +27,7 @@ def compiler(code, replace):
 def dispatch(code, replace):
     code = replace(code, '\t\tmemmove(&j, (uchar*)fetched.module+O(Module, jit), sizeof(j));',
                    '\t\tj = dvm_jit_select(fetched.module, DVM_R.PC, DVM_R.FP);', 1)
-    return '#include "jit_publication.h"\n#include "jit_quarantine.h"\n' + adapt_debug_dispatch(code, replace)
+    return '#include "jit_publication.h"\n#include "jit_quarantine.h"\n' + adapt_instruction_profile(adapt_debug_dispatch(code, replace), replace)
 
 
 # EN: Remove old relocated-PC backend mutations from borrowed hosted Loader code.
