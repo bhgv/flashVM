@@ -29,6 +29,7 @@ typedef struct DVM_ScalarFiles
     int dynamic; /* Both compiled sides verified the scalar schema. */
     unsigned long ref_profile; /* Wire tag for a schema-selected reference call, or zero. */
     size_t result_cells; /* Leaf count for a dynamic return schema. */
+    int live_fields; /* Peer supports caller-owned ADT fields on UniBus. */
     int caller; /* Frame includes a captured caller PID. */
     int duplex; /* One fresh read/write fid per call. */
     unsigned references; /* Atomic native ownership. */

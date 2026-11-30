@@ -246,8 +246,18 @@ static DVM_ScalarFiles *mounted_functions(DVM_ResourcePlan *plan, const ScalarIm
         {
             unsigned char marker[sizeof(STYX_CHANNEL_PROFILE)];
             size_t length = mounted_profile(directory, STYX_CHANNEL_PROFILE_FILE, marker, sizeof(marker));
-            channel_protocol = length == sizeof(marker) - 1 &&
-                !memcmp(marker, STYX_CHANNEL_PROFILE, length) ? 1 : -1;
+            channel_protocol = -1;
+            if (length == sizeof(marker) - 1)
+            {
+                if (!memcmp(marker, STYX_CHANNEL_LIVE_PROFILE, length))
+                {
+                    channel_protocol = 2;
+                }
+                else if (!memcmp(marker, STYX_CHANNEL_PROFILE, length))
+                {
+                    channel_protocol = 1;
+                }
+            }
         }
         if (channels && channel_protocol < 0)
         {
@@ -314,6 +324,7 @@ static DVM_ScalarFiles *mounted_functions(DVM_ResourcePlan *plan, const ScalarIm
         }
         (*tail)->signature = signature;
         (*tail)->caller = caller;
+        (*tail)->live_fields = channels && channel_protocol == 2;
         (*tail)->explicit_end = explicit_end;
         (*tail)->managed_tag = managed_tag;
         (*tail)->dynamic = dynamic;

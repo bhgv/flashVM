@@ -61,8 +61,8 @@ static char *read_channel_metadata(Path path, char *bytes, ulong *count, vlong o
     {
         return Ebadarg;
     }
-    const char *source = STYX_CHANNEL_PROFILE;
-    size_t size = sizeof(STYX_CHANNEL_PROFILE) - 1;
+    const char *source = STYX_CHANNEL_LIVE_PROFILE;
+    size_t size = sizeof(STYX_CHANNEL_LIVE_PROFILE) - 1;
     if (channel_metadata(path, FIRST_CHANNEL_STATUS))
     {
         const ChannelStatus *status = styxgetaux(&current->server);

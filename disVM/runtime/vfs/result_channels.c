@@ -3,6 +3,7 @@
  * RU: Удержание возвращённых каналов провайдера до отзыва точной прямой аренды.
  */
 #include "result_channels.h"
+#include "live_fields.h"
 
 #ifdef DVM_TERMINAL_LAUNCH
 #include "lib9.h"
@@ -274,7 +275,7 @@ int dvm_result_channels_finish(DVM_CallChannels *channels)
         dvm_channel_bus_allow_grants(bus);
     }
     DVM_ChannelTransport transport = {.reverse = reverse, .control = control};
-    int ready = provider && styxchannel_export_publish(control, provider) &&
+    int ready = provider && dvm_live_fields_enable(channels, bus) && styxchannel_export_publish(control, provider) &&
         dvm_result_channels_start(channels, bus, provider, cancel, &transport);
     dvm_provider_release(reverse);
     dvm_provider_release(provider);

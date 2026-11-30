@@ -1,0 +1,244 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Resolve indirect Imove, comparison and arithmetic operands through a scoped lease.
+ * RU: Разрешать косвенные операнды копирования, сравнения и арифметики через аренду.
+ */
+#include "lib9.h"
+#include "dat.h"
+#include "fns.h"
+#include "isa.h"
+#include "interp.h"
+#include "kernel.h"
+#include "live_ref_dispatch.h"
+#include "managed_value.h"
+#include "shared_access.h"
+#include "disvm/native_process.h"
+#include <string.h>
+
+typedef struct FieldOperand
+{
+    DVM_LiveRef *reference; /* Owned native pin through the instruction. */
+    uintptr_t offset; /* Byte offset from the shell's compiled payload. */
+    unsigned slot; /* Validated owner's field ordinal. */
+    uint64_t scalar; /* Aligned scratch for a byte, word, long or real. */
+    DVM_StyxValueFrame string; /* Only populated for read-only string operands or moves. */
+} FieldOperand;
+
+
+/* EN: Find a shell only at the base of a decoded indirect operand. The decoded
+ * address is borrowed; neither it nor the payload of the local shell is read.
+ * RU: Найти оболочку только по базе косвенного операнда. Его адрес заимствован,
+ * содержимое операнда и локальной оболочки не читается. */
+static FieldOperand operand(int mode, const void *address, uintptr_t offset)
+{
+    FieldOperand result = {0};
+    if ((mode & AIND) && (uintptr_t)address >= offset)
+    {
+        result.reference = dvm_live_ref_acquire((const void *)((uintptr_t)address - offset));
+        result.offset = offset;
+    }
+    return result;
+}
+
+
+/* EN: Describe scalar operands as source, middle, destination. A dash leaves
+ * the original register untouched. Only the final position can be a write.
+ * RU: Описать скалярные операнды как источник, середину и назначение. Дефис
+ * сохраняет исходный регистр. Запись возможна только в последний операнд. */
+static const char *scalar_operands(int opcode)
+{
+    switch (opcode)
+    {
+    case IMOVP: return "s-s";
+    case ILENC: return "s-i";
+    case IBEQC: case IBNEC: case IBLTC: case IBLEC: case IBGTC: case IBGEC: return "ss-";
+    case IMOVB: return "y-y";
+    case IMOVW: return "i-i";
+    case IMOVL: return "b-b";
+    case IMOVF: case INEGF: return "f-f";
+    case ICVTBW: return "y-i";
+    case ICVTWB: return "i-y";
+    case ICVTFW: return "f-i";
+    case ICVTWF: return "i-f";
+    case ICVTLW: return "b-i";
+    case ICVTWL: return "i-b";
+    case ICVTLF: return "b-f";
+    case ICVTFL: return "f-b";
+    case IBEQB: case IBNEB: case IBLTB: case IBLEB: case IBGTB: case IBGEB: return "yy-";
+    case IBEQW: case IBNEW: case IBLTW: case IBLEW: case IBGTW: case IBGEW: return "ii-";
+    case IBEQL: case IBNEL: case IBLTL: case IBLEL: case IBGTL: case IBGEL: return "bb-";
+    case IBEQF: case IBNEF: case IBLTF: case IBLEF: case IBGTF: case IBGEF: return "ff-";
+    case IADDB: case ISUBB: case IMULB: case IDIVB: case IMODB: case IANDB: case IORB: case IXORB: return "yyy";
+    case IADDW: case ISUBW: case IMULW: case IDIVW: case IMODW: case IANDW: case IORW: case IXORW: return "iii";
+    case IADDL: case ISUBL: case IMULL: case IDIVL: case IMODL: case IANDL: case IORL: case IXORL: return "bbb";
+    case IADDF: case ISUBF: case IMULF: case IDIVF: return "fff";
+    case ISHLB: case ISHRB: return "iyy";
+    case ISHLW: case ISHRW: case ILSRW: return "iii";
+    case ISHLL: case ISHRL: case ILSRL: return "ibb";
+    default: return NULL;
+    }
+}
+
+
+/* EN: Match an exact byte offset and scalar type to a declared field ordinal.
+ * RU: Сопоставить точное байтовое смещение и тип с номером объявленного поля. */
+static int field_slot(FieldOperand *field, char kind)
+{
+    if (!field->reference)
+    {
+        return 1;
+    }
+    const DVM_LiveFieldLayout *layout = dvm_live_ref_layout(field->reference);
+    for (size_t slot = 0; slot < layout->frame.count; slot++)
+    {
+        if (layout->frame.offset[slot] == field->offset && layout->kind[slot] == kind)
+        {
+            field->slot = slot;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+
+/* [GC:] EN: Read an admitted operand into private scalar or rooted string storage.
+ * RU: Прочитать допущенный операнд в частный скаляр либо строку под корнем. */
+static int read_field(FieldOperand *operand, char kind)
+{
+    if (kind == 's')
+    {
+        return dvm_live_ref_string(operand->reference, operand->slot, 0, &operand->string);
+    }
+    return dvm_live_ref_access(operand->reference, operand->slot, 0, &operand->scalar, NULL) == DVM_LIVE_FIELD_OK;
+}
+
+
+/* [GC:] EN: Move one managed string. The source shell has already been sampled.
+ * Keep the string rooted independently during native I/O or guarded assignment.
+ * RU: Перенести строку. Поле источника уже прочитано из оболочки.
+ * Строка независимо удерживается при I/O или записи под блокировкой. */
+static int move_live_string(FieldOperand *source, FieldOperand *destination, const void *from, void *to)
+{
+    if (!source->reference && !dvm_live_string_snapshot(from, &source->string))
+    {
+        return 0;
+    }
+    if (destination->reference)
+    {
+        if (source->reference == destination->reference && source->slot == destination->slot)
+        {
+            return 1;
+        }
+        return dvm_live_ref_string(destination->reference, destination->slot, 1, &source->string);
+    }
+    return dvm_styx_value_frame_move(&source->string, to, sizeof(void *));
+}
+
+
+/* EN: Adapt a borrowed C opcode handler to the VM's exception boundary.
+ * RU: Адаптировать заимствованный обработчик опкода к границе исключений VM. */
+typedef struct FieldOpcode
+{
+    void (*handler)(void); /* Borrowed authoritative C opcode handler. */
+} FieldOpcode;
+
+
+/* EN: Run the saved handler once. An exception is caught by the caller.
+ * RU: Запустить сохранённый обработчик один раз. Исключение перехватит вызывающий. */
+static int run_opcode(void *opaque)
+{
+    FieldOpcode *opcode = opaque;
+    opcode->handler();
+    return 1;
+}
+
+
+/* EN/RU: See live_ref_dispatch.h. / См. live_ref_dispatch.h. */
+int dvm_live_ref_instruction(const Inst *pc, void (*handler)(void))
+{
+    Inst instruction;
+    memcpy(&instruction, pc, sizeof(instruction));
+    FieldOperand source = operand(USRC(instruction.add), DVM_R.s, instruction.s.i.s);
+    FieldOperand destination = operand(UDST(instruction.add), DVM_R.d, instruction.d.i.s);
+    if (!source.reference && !destination.reference)
+    {
+        return 0;
+    }
+
+    const char *kinds = scalar_operands(instruction.op);
+    const char *problem = NULL;
+    int executed = 0;
+    int caught = 0;
+    void *s = DVM_R.s, *m = DVM_R.m, *d = DVM_R.d;
+    int read_destination = destination.reference && m == d && kinds && kinds[1] != '-';
+    if (!kinds || !field_slot(&source, kinds[0]) || !field_slot(&destination, kinds[2]) ||
+        (read_destination && !field_slot(&destination, kinds[1])))
+    {
+        problem = "unsupported operation on a live ADT field";
+    }
+    else if ((source.reference && !read_field(&source, kinds[0])) ||
+        (read_destination && (source.reference != destination.reference || source.slot != destination.slot) &&
+            !read_field(&destination, kinds[1])))
+    {
+        problem = "live ADT field read failed";
+    }
+    else if (instruction.op == IMOVP)
+    {
+        executed = move_live_string(&source, &destination, s, d);
+        if (!executed)
+        {
+            problem = "live ADT string move failed";
+        }
+    }
+    else
+    {
+        int same_field = destination.reference && source.reference == destination.reference &&
+            source.slot == destination.slot;
+        if (same_field)
+        {
+            destination.scalar = source.scalar;
+        }
+        uint64_t previous = destination.scalar;
+        if (source.reference)
+        {
+            DVM_R.s = kinds[0] == 's' ? (void *)source.string.words : &source.scalar;
+        }
+        if (destination.reference)
+        {
+            DVM_R.d = &destination.scalar;
+            if (m == d)
+            {
+                DVM_R.m = DVM_R.d;
+            }
+        }
+        FieldOpcode opcode = {handler};
+        executed = kprotect(run_opcode, &opcode);
+        caught = !executed;
+        DVM_R.s = s;
+        DVM_R.m = m;
+        DVM_R.d = d;
+        if (executed && destination.reference && dvm_native_execution()->arithmetic_retry_opcode != -1)
+        {
+            DVM_LiveFieldResult result = dvm_live_ref_access(destination.reference, destination.slot, 1,
+                &destination.scalar, read_destination || same_field ? &previous : NULL);
+            if (result != DVM_LIVE_FIELD_OK &&
+                (result != DVM_LIVE_FIELD_CONFLICT || !dvm_runtime_scalar_retry(instruction.op)))
+            {
+                problem = "live ADT field write failed";
+            }
+        }
+    }
+
+    dvm_styx_value_frame_clear(&destination.string);
+    dvm_styx_value_frame_clear(&source.string);
+    dvm_live_ref_release(destination.reference);
+    dvm_live_ref_release(source.reference);
+    if (caught)
+    {
+        krethrow();
+    }
+    if (problem)
+    {
+        error((char *)problem);
+    }
+    return executed;
+}

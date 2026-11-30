@@ -176,6 +176,17 @@ static int verify_marker(StyxFid *module, const char *name, const char *marker, 
 }
 
 
+/* EN: Accept the channel profile used by the mounted module, with optional live fields.
+ * RU: Принять профиль каналов модуля, включая вариант с живыми полями. */
+static int verify_channel_profile(StyxFid *directory, StyxRpcVfsWait *wait)
+{
+    char bytes[sizeof(STYX_CHANNEL_PROFILE)];
+    const size_t length = sizeof(bytes) - 1;
+    return read_control(directory, STYX_CHANNEL_PROFILE_FILE, bytes, sizeof(bytes), wait) == length &&
+        (!memcmp(bytes, STYX_CHANNEL_PROFILE, length) || !memcmp(bytes, STYX_CHANNEL_LIVE_PROFILE, length));
+}
+
+
 /* EN: Match a requested codec and verify a callable file without opening a call fid.
  * RU: Проверить запрошенный кодек и файл вызова без открытия fid функции. */
 static int check_import(StyxFid *directory, const void *bytes, size_t size, const StyxRpcModuleImport *required,
@@ -208,7 +219,7 @@ static int check_import(StyxFid *directory, const void *bytes, size_t size, cons
             (required->kind != STYXRPC_MODULE_MANAGED &&
                 !verify_marker(directory, STYX_MANAGED_DELTA_FILE, STYX_MANAGED_POSITION_GRAPH_MARKER, wait)) ||
             (required->kind == STYXRPC_MODULE_CHANNEL &&
-                (!scoped || !verify_marker(directory, STYX_CHANNEL_PROFILE_FILE, STYX_CHANNEL_PROFILE, wait))))
+                (!scoped || !verify_channel_profile(directory, wait))))
         {
             return 0;
         }
@@ -336,7 +347,7 @@ static StyxFid *open_function(StyxFid *base, StyxClient *session, const char *mo
         metadata.directory && (metadata.mode & 0444U) && (metadata.mode & 0111U) &&
         verify(directory, name, signature, schema, scoped, wait) &&
         verify_marker(directory, STYX_MANAGED_DELTA_FILE, graph_marker, wait) &&
-        (!held || (*scoped && verify_marker(directory, STYX_CHANNEL_PROFILE_FILE, STYX_CHANNEL_PROFILE, wait))) &&
+        (!held || (*scoped && verify_channel_profile(directory, wait))) &&
         styxrpc_vfs_control_walk_from(directory, name, wait, &fid) == STYXRPC_IO_OK &&
         styxrpc_vfs_control_stat(fid, &metadata, wait, STYXRPC_IO_NOT_OPEN) == STYXRPC_IO_OK &&
         !metadata.directory && (metadata.mode & 0444U) && (metadata.mode & 0222U) && (metadata.mode & 0111U) &&

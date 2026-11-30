@@ -51,3 +51,28 @@ unexpected := <-idle => raise "idle branch selected";
 [The C device](channel_results_device.c) builds its module with the same signatures, owns the module registry, and drives the mailbox between calls to [`styxrpc_server_step_for`](../../reference/server_step_for.md). Each function fid owns the publication and has independent retirement. The guest releases its channel aliases. The final `retired` probe confirms both result resources are inactive. The device destroys the server first, drops the two owner references and destroys the module and carrier.
 
 [Mailbox construction](../../reference/channel_mailbox_result_create.md) · [Typed module output](../../reference/channel_module_init.md) · [AS endpoints and composite results](https://github.com/bhgv/flashVM/blob/master/flashVM/doc/STYX_RPC_RESULT_CHANNELS.md)
+
+## Live ADT field profile
+
+Mounted DisVM modules advertise `unibus-channel-2` in `.unibus-version`.
+The C SDK accepts both channel profiles for ordinary queues and routes.
+A live ADT record works on the bus that issued it. On that bus it can be
+held or sent back. Ordinary C-backed modules use the value profile and
+can send and receive copied ADT graphs.
+
+| S-record tag | Body |
+| --- | --- |
+| 37 | Graph index byte and a 16-byte object key. Later aliases use tag 10 with the index byte. |
+| 38 | Field ordinal byte and issued key. |
+| 39 | Field ordinal byte, issued key and one typed value S-record. |
+| 40 | Field ordinal byte, issued key, expected value and replacement value as complete S-records. |
+
+The owner derives the field offset from the admitted type and ordinal.
+The typed UniBus response has tag 30. Its first byte is 1 for confirmation,
+0 for an observed comparison conflict, or 255 for refusal. A confirmed
+read includes the typed value after that byte. Writes, conflicts and
+refusals carry only the status. A returned module bus uses the existing
+token preface on the opened operation fid. Closing the issuing route
+revokes its keys.
+
+[Shared definitions](../../protocol/call_record.h) · [Native DisVM example](https://github.com/bhgv/flashVM/blob/master/disVM/examples/remote-scalar/STYX-CHANNEL.md#references-in-composite-elements)

@@ -233,6 +233,7 @@ add_executable(disvm
     vfs/managed_list.c
     vfs/managed_call.c
     vfs/managed_ref.c
+    vfs/live_fields.c vfs/live_ref_proxy.c vfs/live_ref_dispatch.c
     vfs/managed_gateway.c
     vfs/auto_access.c
     vfs/union_io.c vfs/directory.c vfs/directory_names.c

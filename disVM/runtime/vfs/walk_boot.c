@@ -9,26 +9,18 @@
 #include <unistd.h>
 
 
-/* EN/RU: See walk_boot.h; own and close the entropy descriptor on every path, preserving already configured IDs.
- * См. walk_boot.h; владеть и закрыть entropy descriptor при любом исходе, сохранить configured IDs.
- */
-int dvm_vfs_walk_initialize(void)
+/* EN/RU: See walk_boot.h. / См. walk_boot.h. */
+int dvm_vfs_entropy(unsigned char *bytes, size_t size)
 {
-    unsigned long domain[4];
-    if (walk_domain_get(domain))
-    {
-        return 1;
-    }
-    unsigned char bytes[16];
     size_t position = 0;
-    int input = open("/dev/urandom", O_RDONLY);
+    int input = open("/dev/urandom", O_RDONLY | O_CLOEXEC);
     if (input < 0)
     {
         return 0;
     }
-    while (position < sizeof(bytes))
+    while (position < size)
     {
-        ssize_t count = read(input, bytes + position, sizeof(bytes) - position);
+        ssize_t count = read(input, bytes + position, size - position);
         if (count < 0 && errno == EINTR)
         {
             continue;
@@ -40,7 +32,20 @@ int dvm_vfs_walk_initialize(void)
         position += (size_t)count;
     }
     close(input);
-    if (position != sizeof(bytes))
+    return position == size;
+}
+
+
+/* EN/RU: See walk_boot.h. / См. walk_boot.h. */
+int dvm_vfs_walk_initialize(void)
+{
+    unsigned long domain[4];
+    if (walk_domain_get(domain))
+    {
+        return 1;
+    }
+    unsigned char bytes[16];
+    if (!dvm_vfs_entropy(bytes, sizeof(bytes)))
     {
         return 0;
     }

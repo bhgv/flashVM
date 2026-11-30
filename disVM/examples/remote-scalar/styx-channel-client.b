@@ -57,23 +57,82 @@ check_typed(remote: Chainchannel)
     fraction <-= 1.25;
     text <-= nil;
     next := chan of int;
-    spawn typed_wide(output, wide, next);
+    spawn typed_wide(output, wide, next, item);
     if (remote->typed(input, output, wide) != 1 || <-next != 1 ||
-        data[899] != 1798 || item.number != 37 ||
+        data[899] != 1798 || item.number != 91 ||
         remote->scalars(tiny, fraction, text) != 1 || <-text != "✓") {
         raise "typed remote channels failed";
     }
 }
 
 
-# EN: Make the wide guard ready only after the provider has finished using the first guard.
-# RU: Сделать широкую ветку готовой после завершения провайдером первой ветки.
-typed_wide(output: chan of Chainchannel->Payload, wide: chan of big, done: chan of int)
+# EN: Mutate the caller's object after delivery, then check that forwarding restores its identity.
+# RU: Изменить объект владельца после передачи и проверить возврат точной ссылки.
+typed_wide(output: chan of Chainchannel->Payload, wide: chan of big, done: chan of int,
+    item: ref Chainchannel->Item)
 {
+    if (<-wide != big 1) {
+        raise "live field exchange did not begin";
+    }
+    item.number = 43;
+    wide <-= big 2;
     (text, data, first, second) := <-output;
     wide <-= big 9223372036854775807;
     done <-= text == "✓" && len data == 900 && data[899] == -18 &&
-        first != nil && first == second && first.number == 91;
+        first == item && second == item && item.number == 91;
+}
+
+
+# EN: Increment the same remote field from a second resident to exercise atomic updates.
+# RU: Прибавлять к одному удалённому полю из второго процесса для проверки атомарности.
+bump_live(item: ref Chainchannel->Liveitem, done: chan of int)
+{
+    for (i := 0; i < 12; i++) {
+        item.number++;
+    }
+    done <-= 1;
+}
+
+
+# EN: Retain only the reference after the last channel descriptor retires.
+# RU: Оставить только ссылку после освобождения последнего дескриптора канала.
+check_live_result(remote: Chainchannel)
+{
+    (data, report) := remote->livechannel(0);
+    item := <-data;
+    data = nil;
+    if (item.number != 61 || item.wide != big 9007199254740993 ||
+        item.fraction != 1.25 || item.small != byte 238 || item.text != "owner") {
+        raise "provider reference has wrong initial fields";
+    }
+    item.number += 10;
+    item.wide += big 1;
+    item.fraction = 2.5;
+    item.small = byte 239;
+    item.text = "Юнибас ✓";
+    report <-= 1;
+    if (<-report != 1) {
+        raise "provider did not observe its field writes";
+    }
+    report = nil;
+    sys := load Sys Sys->PATH;
+    sys->sleep(80);
+    if (item.number != 81 || item.text != nil) {
+        raise "live field lost its lease after the channels were released";
+    }
+    item.number = 82;
+    item.text = "late";
+    observed := item.text;
+    if (item.number != 82 || observed != "late") {
+        raise "exported field could not be changed under the retained reference";
+    }
+    done := chan of int;
+    spawn bump_live(item, done);
+    spawn bump_live(item, done);
+    if (<-done + <-done != 2 || item.number != 106) {
+        raise "concurrent live field increments lost an update";
+    }
+    item = nil;
 }
 
 
@@ -157,6 +216,7 @@ init()
         raise "mixed alt array missed its remote member";
     }
     check_typed(remote);
+    check_live_result(remote);
     check_nested(remote);
     returned := remote->channelresult(buffered, 0);
     if (returned != buffered || remote->channelresult(buffered, 1) != nil) {

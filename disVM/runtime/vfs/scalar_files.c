@@ -3,7 +3,7 @@
  * RU: Нативное владение точными файлами запроса и ответа.
  */
 #include "scalar_files.h"
-#include "managed_value.h"
+#include "live_fields.h"
 #include "../../native/terminal/call_scope.h"
 #include "flashvm/srecord.h"
 #include "program_view.h"
@@ -14,6 +14,7 @@
 #include "isa.h"
 #include "interp.h"
 #include "runt.h"
+#include "managed_value.h"
 #include "launch_files.h"
 #include "../../native/terminal/scalar_record.h"
 #include "../../native/terminal/scalar_verify.h"

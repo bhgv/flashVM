@@ -26,6 +26,7 @@ struct DVM_ChannelBus
     DVM_ChannelSchema schemas[DVM_CHANNEL_BUS_SLOTS]; /* Types tied to the exact capability. */
     size_t count; /* Active capability count. */
     unsigned open; /* Bounded concurrent fids, including idle ones. */
+    int live_fields; /* Admit checked field requests on this reverse route. */
     int grants; /* Provider lease admits typed reverse message capabilities. */
     int sealed; /* Caller has retired or cancelled this route. */
 };
@@ -152,6 +153,26 @@ static FVM_SResult parse_request(const DVM_ChannelBus *bus, size_t size, DVM_Cha
         return FVM_S_INVALID;
     }
     request->extent = size;
+    if (record.tag == STYX_CHANNEL_FIELD_READ_TAG || record.tag == STYX_CHANNEL_FIELD_WRITE_TAG ||
+        record.tag == STYX_CHANNEL_FIELD_COMPARE_WRITE_TAG)
+    {
+        int write = record.tag != STYX_CHANNEL_FIELD_READ_TAG;
+        const unsigned char *address = record.payload;
+        if (!bus->live_fields || record.size < STYX_CHANNEL_FIELD_ADDRESS_SIZE ||
+            (record.size > STYX_CHANNEL_FIELD_ADDRESS_SIZE) != write)
+        {
+            return FVM_S_INVALID;
+        }
+        request->live_field = 1;
+        request->live_slot = address[0];
+        memcpy(request->live_key, address + 1, sizeof(request->live_key));
+        request->live_write = write;
+        request->live_compare = record.tag == STYX_CHANNEL_FIELD_COMPARE_WRITE_TAG;
+        request->typed = 1;
+        request->choices[0].offset = (size_t)(address - request->bytes) + STYX_CHANNEL_FIELD_ADDRESS_SIZE;
+        request->choices[0].size = record.size - STYX_CHANNEL_FIELD_ADDRESS_SIZE;
+        return FVM_S_OK;
+    }
     if (record.tag != DVM_CHANNEL_BUS_ALT && record.tag != DVM_CHANNEL_BUS_TRY_ALT &&
         record.tag != DVM_CHANNEL_BUS_WAIT_ALT)
     {
@@ -338,6 +359,13 @@ static void destroy_bus(void *state)
     DVM_ChannelBus *bus = state;
     fvm_port_sync_destroy(bus->lock);
     free(bus);
+}
+
+
+/* EN/RU: See channel_bus.h. / См. channel_bus.h. */
+void dvm_channel_bus_allow_live_fields(DVM_ChannelBus *bus)
+{
+    bus->live_fields = 1;
 }
 
 

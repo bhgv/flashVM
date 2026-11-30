@@ -93,6 +93,12 @@ void styxscalar_pack(const StyxScalarLayout *layout, const StyxCallValues *value
 #define STYX_MANAGED_NIL_TAG 9UL /* Empty payload for a nil managed leaf. */
 #define STYX_MANAGED_REF_TAG 10UL /* Index byte, then fields on first occurrence. */
 #define STYX_MANAGED_BYTE_ARRAY_TAG 36UL /* Contiguous bytes, sized by the record. */
+#define STYX_MANAGED_LIVE_REF_TAG 37UL /* Graph index and opaque key from its owner's UniBus. */
+#define STYX_CHANNEL_FIELD_READ_TAG 38UL /* Key and field ordinal. */
+#define STYX_CHANNEL_FIELD_WRITE_TAG 39UL /* Key, field ordinal and one typed value. */
+#define STYX_CHANNEL_FIELD_COMPARE_WRITE_TAG 40UL /* Key, field ordinal, expected value and replacement. */
+#define STYX_CHANNEL_FIELD_KEY_SIZE 16U /* Opaque key bound to one rooted ADT. */
+#define STYX_CHANNEL_FIELD_ADDRESS_SIZE (STYX_CHANNEL_FIELD_KEY_SIZE + 1U) /* Key plus ordinal. */
 
 
 #define STYX_MANAGED_TABLE_TAG 20UL /* Complete hybrid table, using ordered typed pairs. */
@@ -101,7 +107,8 @@ void styxscalar_pack(const StyxScalarLayout *layout, const StyxCallValues *value
 #define STYX_MANAGED_TABLE_REMOVE_TAG 23UL /* Remove one big or string key. */
 #define STYX_MANAGED_CHANNEL_TAG 24UL /* Positive four-byte call-local channel key. */
 #define STYX_CHANNEL_PROFILE_FILE ".unibus-version" /* Mounted channel capability profile. */
-#define STYX_CHANNEL_PROFILE "unibus-channel-1" /* Exact supported channel wire family. */
+#define STYX_CHANNEL_PROFILE "unibus-channel-1" /* Value and channel capability profile. */
+#define STYX_CHANNEL_LIVE_PROFILE "unibus-channel-2" /* Also supports live field operations through mounted Dis channels. */
 #define STYX_CHANNEL_STATUS_FILE ".unibus-status" /* Read-only native diagnostic snapshot. */
 #define STYX_MANAGED_CHANNEL_MODULE_GRANT_TAG 35UL /* Nested module token and channel key. */
 #define STYX_MANAGED_CHANNEL_GRANT_TAG 33UL /* Nested reverse message grant. */

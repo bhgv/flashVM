@@ -58,16 +58,37 @@ python3 disVM/examples/remote-scalar/run_channel_lifetime.py mixed \
 | `recursive` | New grants through a channel that was itself granted in a message. It alternates directions, checks aliases and recycles the routes. |
 | `bridge` | Three DisVMs, two TCP sessions. B forwards A’s channel to C, returns C’s channels, and propagates cancellation. |
 
+Select `--unix` to run the same scenario over a Unix socket pair.
+
 ## References in composite elements
 
-A channel element can contain a graph of supported Limbo `ref ADT` fields.
-The sender snapshots the graph. The receiver allocates its own objects, and
-repeated references within that element share the same receiver object.
-For example, the `typed` call changes the shared `Item` on the receiver and
-sends the result back while the caller's original number stays at 37.
-For reads and writes at the original owner, send a live handle through a
-[byte channel carrying S-records](../../../flashVM/doc/STYX_RPC_BYTE_CHANNEL.md).
+With two hosted DisVM peers, a supported `ref ADT` in a channel element uses
+the ordinary `item.field` syntax for access to the original owner. Copied
+members of the same element, such as the array in the `typed` example, stay
+independent. Equal live references share one receiver-local identity. Sending
+one back through its issuing bus gives the owner its original reference.
 
+| Owner | Lifetime |
+| --- | --- |
+| Caller sending through its channel argument | Active call scope. The reply can give the caller its original object. |
+| Provider sending through a channel it returned | The reference retains the module lease, including after the recipient drops all of its channel handles. |
+
+Live fields support `byte`, `int`, `big`, `real` and `string` in checked
+plain ADTs with up to eight flattened fields. String values are nil or up
+to 1024 UTF-8 bytes. Numeric compound instructions that read and change the
+same field compare and update the previous value at the owner under one
+guard. A confirmed conflict can replay that instruction. An uncertain
+write returns an error. String fields support assignment, comparison and
+length. Taking a native address of a live field or copying the whole live
+object in one instruction raises a runtime error.
+
+Other graph positions use the value codec. This includes newly allocated
+provider objects sent into a borrowed caller channel, and layouts with
+managed containers or nested reference fields at the outer ADT level. An
+eligible nested reference in a snapshot can have its own live key.
+C queues that advertise the value profile still exchange copied graphs.
+The [S-record byte channel](../../../flashVM/doc/STYX_RPC_BYTE_CHANNEL.md)
+can carry the existing separately published live handles.
 
 ## Channel operations
 

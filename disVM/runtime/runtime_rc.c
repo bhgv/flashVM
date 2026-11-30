@@ -5,6 +5,7 @@
  * трансляции сохраняет закрытые состояние и callbacks. См. gc/common/RC-SOURCE.md.
  */
 #include "gc/common/rc_state.inc"
+#include "vfs/live_ref_proxy.h"
 #include "gc/common/concurrent_policy.inc"
 #include "gc/fast/leaf_publication.inc"
 #include "gc/fast/graph_publication.inc"

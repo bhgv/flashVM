@@ -54,6 +54,11 @@ typedef struct DVM_ChannelOperation
     uint64_t deadline; /* Source-clock end of a bounded offer, or zero. */
     int typed; /* Use a reply with a nested value instead of the legacy int. */
     size_t extent; /* Number of valid bytes in the request buffer. */
+    unsigned char live_key[STYX_CHANNEL_FIELD_KEY_SIZE]; /* Exact issued object key. */
+    int live_field; /* Indicates a field operation instead of a selection. */
+    unsigned live_slot; /* Field ordinal checked against the owner schema. */
+    int live_write; /* Commit a typed value rather than reading. */
+    int live_compare; /* Commit only if the exact previous value still matches. */
     DVM_ChannelChoice choices[DVM_CHANNEL_BUS_SLOTS]; /* In priority order for this attempt. */
     unsigned char bytes[DVM_CHANNEL_BUS_WIRE]; /* Only copied through the highest referenced offset. */
 } DVM_ChannelOperation;
@@ -62,6 +67,11 @@ typedef struct DVM_ChannelOperation
 /* EN: Enable nested reverse capabilities before publishing the borrowed bus.
  * RU: Разрешить вложенные встречные ключи до публикации шины. */
 void dvm_channel_bus_allow_grants(DVM_ChannelBus *bus);
+
+
+/* EN: Admit field requests on the exact negotiated reverse route before publishing it.
+ * RU: Допустить запросы полей на согласованном встречном маршруте до публикации. */
+void dvm_channel_bus_allow_live_fields(DVM_ChannelBus *bus);
 
 
 /* EN: Copy count capability schemas; return a provider owning *bus, or NULL.

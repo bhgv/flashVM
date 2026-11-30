@@ -1,5 +1,5 @@
 {"path": "protocol/call_record.c", "sha256": "6e2857841847cef4b0a0212508a2966ff0bbd8f3cb4c434e79a5ca39f8469f5d", "source": "disVM/native/terminal/call_record.c", "transform": "identity"}
-{"path": "protocol/call_record.h", "sha256": "940e0bd2ffa924be2ca97e51e5a3e2f6939408a088490c88784f2ca59a1290cd", "source": "disVM/native/terminal/call_record.h", "transform": "identity"}
+{"path": "protocol/call_record.h", "sha256": "caa5eabaf5dcc7b6a5f7859f09e7bbf39036688ea414e184c0923731fe874272", "source": "disVM/native/terminal/call_record.h", "transform": "identity"}
 {"path": "protocol/call_scope.c", "sha256": "718d6d12ed2c5f8b2a5099fb9cc19010af9687097cd4f0be91cedfb5034186ee", "source": "disVM/native/terminal/call_scope.c", "transform": "identity"}
 {"path": "protocol/call_scope.h", "sha256": "3d39731afb3b1541a79d19b8c9582064622cc4e8005636b33979dc0b93d5aa30", "source": "disVM/native/terminal/call_scope.h", "transform": "identity"}
 {"path": "protocol/load_profile.c", "sha256": "8f3a06b1492c60a893ca49ac44f6b509cf6fd961f9f27e63232ba4b0d75cc122", "source": "disVM/native/terminal/load_profile.c", "transform": "identity"}
@@ -14,9 +14,9 @@
 {"path": "protocol/tuple_record.h", "sha256": "c00cfd54ca5aa2f5cc974a51a4a265b2157bdae412e4c6b3733915a996df3619", "source": "disVM/native/terminal/tuple_record.h", "transform": "identity"}
 {"path": "protocol/managed_array_span.inc", "sha256": "f3ba013ce5f087c3cb2ab45c50c02ed4fa9e73c27818593f03e4a0631ab7d693", "source": "disVM/native/terminal/managed_array_span.inc", "transform": "identity"}
 {"path": "protocol/managed_flat_delta.inc", "sha256": "714bfeda93fa856e7e76c256878c6fa8b8e1dcd0839fb5f98d53157da1db1acf", "source": "disVM/native/terminal/managed_flat_delta.inc", "transform": "identity"}
-{"path": "protocol/managed_graph_validation.inc", "sha256": "ffdd4401c7dd0c1a9a811c0b5e3902f1ac5f57a61196de4effe5c8804376b7eb", "source": "disVM/native/terminal/managed_graph_validation.inc", "transform": "identity"}
+{"path": "protocol/managed_graph_validation.inc", "sha256": "02df64900a100811bd85b2f7ea6100946c8b7576505d0ff5e859da4682009d7b", "source": "disVM/native/terminal/managed_graph_validation.inc", "transform": "identity"}
 {"path": "protocol/managed_record_validation.inc", "sha256": "72eba19a5fc1f3467f7afbed108fd13a42b11fceae9e0138896988d74e5eab7f", "source": "disVM/native/terminal/managed_record_validation.inc", "transform": "identity"}
-{"path": "protocol/managed_ref_validation.inc", "sha256": "96a2d001c1a21a9155b39fd7b85f3af6d21acd402a5a600d40e34cb5245171e0", "source": "disVM/native/terminal/managed_ref_validation.inc", "transform": "identity"}
+{"path": "protocol/managed_ref_validation.inc", "sha256": "c42c6b5c1f06d15223664c8acbb2c7e26d5000c484d23d259878c2a58d3cc2cf", "source": "disVM/native/terminal/managed_ref_validation.inc", "transform": "identity"}
 {"path": "protocol/managed_result_validation.inc", "sha256": "f2977989a29137d560397260b1abec4397abf1fa92f8d4e4b605ef7a43a4ff2e", "source": "disVM/native/terminal/managed_result_validation.inc", "transform": "identity"}
 {"path": "protocol/managed_sequence_edits.inc", "sha256": "eb02e897e14f2083e5eff4bd5088507b00203d75faa6497416adc2dafe82ec06", "source": "disVM/native/terminal/managed_sequence_edits.inc", "transform": "identity"}
 {"path": "protocol/managed_table_wire.inc", "sha256": "c29284bfb4f9987afc46384ca5a3b5c05433e9a88d7f589f33d3b4157c591323", "source": "disVM/native/terminal/managed_table_wire.inc", "transform": "identity"}

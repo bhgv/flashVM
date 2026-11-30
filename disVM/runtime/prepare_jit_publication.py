@@ -27,7 +27,13 @@ def compiler(code, replace):
 def dispatch(code, replace):
     code = replace(code, '\t\tmemmove(&j, (uchar*)fetched.module+O(Module, jit), sizeof(j));',
                    '\t\tj = dvm_jit_select(fetched.module, DVM_R.PC, DVM_R.FP);', 1)
-    return '#include "jit_publication.h"\n#include "jit_quarantine.h"\n' + adapt_instruction_profile(adapt_debug_dispatch(code, replace), replace)
+    code = replace(code, '\t\tj = dvm_jit_select(fetched.module, DVM_R.PC, DVM_R.FP);',
+                   '\t\tif (((USRC(fetched.add) | UDST(fetched.add)) & AIND) && dvm_live_ref_present() &&\n'
+                   '\t\t    dvm_live_ref_instruction(fetched.pc, optab[op]))\n'
+                   '\t\t\tgoto executed;\n'
+                   '\t\tj = dvm_jit_select(fetched.module, DVM_R.PC, DVM_R.FP);', 1)
+    return ('#include "jit_publication.h"\n#include "jit_quarantine.h"\n#include "vfs/live_ref_dispatch.h"\n' +
+            adapt_instruction_profile(adapt_debug_dispatch(code, replace), replace))
 
 
 # EN: Remove old relocated-PC backend mutations from borrowed hosted Loader code.

@@ -11,6 +11,7 @@ typedef struct RefKeys
     size_t count; /* Number of reserved snapshot indices. */
     size_t limit; /* Maximum count, or zero for the standalone limit. */
     int nested; /* Result traversal may define references inside values. */
+    int channel_refs; /* A live caller-owned reference is scoped to a channel element. */
     int message_grants; /* Allow nested keys belonging to a reverse grant. */
     int exported_channels; /* Fresh provider capabilities are valid in the return only. */
     int (*channel)(const void *, const char *, uint32_t); /* Optional capability admission in this graph. */
@@ -55,11 +56,24 @@ int styxmanaged_ref_fields(const char *shape, char fields[STYX_SHAPE_MAX + 1])
  * RU: Принять новый индекс ссылки либо сверить схему ранее объявленного индекса. */
 static int managed_ref(const char *shape, const FVM_SRecord *value, unsigned depth, RefKeys *keys)
 {
-    if (value->tag != STYX_MANAGED_REF_TAG || !value->size)
+    int live = value->tag == STYX_MANAGED_LIVE_REF_TAG;
+    if ((value->tag != STYX_MANAGED_REF_TAG && !live) || !value->size)
     {
         return 0;
     }
     size_t index = value->payload[0];
+    if (live)
+    {
+        static const unsigned char empty[STYX_CHANNEL_FIELD_KEY_SIZE]; /* A zero key reserves no object. */
+        if (!keys->channel_refs || *shape != 'r' || index != keys->count ||
+            index >= keys->limit || value->size != STYX_CHANNEL_FIELD_ADDRESS_SIZE ||
+            !memcmp(value->payload + 1, empty, sizeof(empty)))
+        {
+            return 0;
+        }
+        keys->type[keys->count++] = shape;
+        return 1;
+    }
     if (index < keys->count)
     {
         const char *first = keys->type[index];

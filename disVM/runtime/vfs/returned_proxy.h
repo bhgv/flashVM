@@ -54,6 +54,11 @@ DVM_ReturnedLease *dvm_returned_lease_create(DVM_Provider *endpoint);
 int dvm_returned_lease_take(DVM_ReturnedLease *lease, DVM_VfsHandle *fid);
 
 
+/* EN: Acquire another pin while the caller owns a live lease.
+ * RU: Удержать ещё одну ссылку, пока вызывающий удерживает живую аренду. */
+int dvm_returned_lease_retain(DVM_ReturnedLease *lease);
+
+
 /* EN: Drop an optional pin, deferring final clunk and endpoint release.
  * RU: Снять необязательную ссылку, отложив последний clunk и освобождение узла. */
 void dvm_returned_lease_release(DVM_ReturnedLease *lease);

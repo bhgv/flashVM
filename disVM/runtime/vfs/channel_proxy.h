@@ -9,6 +9,8 @@
 #include "returned_proxy.h"
 #include "flashvm/srecord.h"
 
+typedef struct DVM_LiveFields DVM_LiveFields; /* Caller-owned live field table. */
+
 struct Channel; /* Dis heap object; never shared with the transport. */
 typedef struct DVM_ChannelRoute DVM_ChannelRoute; /* Native immutable provider-side capability table. */
 
@@ -19,6 +21,9 @@ typedef struct DVM_CallChannels
 {
     struct Channel *objects[DVM_CHANNEL_BUS_SLOTS]; /* Owned and rooted until release. */
     DVM_ChannelSchema schemas[DVM_CHANNEL_BUS_SLOTS]; /* Exact exported or imported element types. */
+    DVM_LiveFields *live_fields; /* Owned field table on a negotiated reverse route. */
+    DVM_Provider *live_peer; /* Borrowed endpoint while decoding a channel element. */
+    const unsigned char *live_token; /* Borrowed module lease token, NULL on the reverse PID route. */
     DVM_ChannelRoute *route; /* Owned decoding route until published to the call. */
     size_t count; /* Number of live entries. */
     int returning; /* Provider may encode only capabilities from the active call. */

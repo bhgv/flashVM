@@ -110,7 +110,7 @@ int styxmanaged_channel_payload(const char *shape, const FVM_SRecord *list,
 int styxmanaged_channel_value(const char *shape, const FVM_SRecord *list,
     int (*admit)(const void *, const char *, uint32_t), const void *context, int grants)
 {
-    RefKeys keys = {.nested = 1, .limit = STYX_CALL_REF_KEYS, .channel = admit,
+    RefKeys keys = {.nested = 1, .limit = STYX_CALL_REF_KEYS, .channel_refs = 1, .channel = admit,
         .channel_context = context, .message_grants = grants};
     return list && list->tag == STYX_MANAGED_GRAPH_TAG &&
         managed_payload(shape, list->payload, list->size, &keys);
@@ -120,7 +120,7 @@ int styxmanaged_channel_value(const char *shape, const FVM_SRecord *list,
 int styxmanaged_channel_routes(const char *shape, const FVM_SRecord *list,
     int (*route)(void *, const char *, const FVM_SRecord *), void *context)
 {
-    RefKeys keys = {.nested = 1, .limit = STYX_CALL_REF_KEYS, .route = route, .route_context = context};
+    RefKeys keys = {.nested = 1, .limit = STYX_CALL_REF_KEYS, .channel_refs = 1, .route = route, .route_context = context};
     return route && list && list->tag == STYX_MANAGED_GRAPH_TAG &&
         managed_payload(shape, list->payload, list->size, &keys);
 }

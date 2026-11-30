@@ -12,6 +12,7 @@
 #include "raise.h"
 #include "channel_route.h"
 #include "channel_value.h"
+#include "live_fields.h"
 #include "heap_hold.h"
 #include "cancel.h"
 #include "native_wait.h"
@@ -26,102 +27,14 @@
 extern int dvm_runtime_alt_try_transfer(Channel *channel, void *payload, int recv);
 
 
-/* EN: Write a complete request and accumulate its framed reply on one fid.
- * RU: Записать полный запрос и собрать ответ с того же fid. */
-static int exchange(DVM_Provider *context, const unsigned char *token, const unsigned char *bytes, size_t size,
-    unsigned char *reply, size_t *received)
-{
-    DVM_VfsHandle fid = {0};
-    if (dvm_provider_open(context, token ? "." : ".unibus", "rw", &fid) != FVM_OK)
-    {
-        return 0;
-    }
-    if (token)
-    {
-        DVM_IoResult sent = dvm_vfs_write_chunk(&fid, token, STYX_CHANNEL_EXPORT_TOKEN_SIZE);
-        if (sent.status != FVM_OK || (sent.flags & DVM_IO_UNCERTAIN) || sent.count != STYX_CHANNEL_EXPORT_TOKEN_SIZE)
-        {
-            dvm_vfs_close(&fid);
-            return 0;
-        }
-    }
-    int valid = 0;
-    size_t offset = 0;
-    while (offset < size && !dvm_cancel_requested(dvm_cancel_current()))
-    {
-        DVM_IoResult sent = dvm_vfs_write_chunk(&fid, bytes + offset, size - offset);
-        if (sent.status != FVM_OK || (sent.flags & DVM_IO_UNCERTAIN) ||
-            !sent.count || sent.count > size - offset)
-        {
-            break;
-        }
-        offset += sent.count;
-    }
-    if (token && offset == size)
-    {
-        long position;
-        if (dvm_vfs_seek(&fid, 0, FVM_FILE_SEEK_START, &position) != FVM_OK || position != 0)
-        {
-            dvm_vfs_close(&fid);
-            return 0;
-        }
-    }
-    size_t used = 0;
-    while (offset == size && used < DVM_CHANNEL_BUS_WIRE &&
-        !dvm_cancel_requested(dvm_cancel_current()))
-    {
-        DVM_IoResult got = dvm_vfs_read_chunk(&fid, reply + used, DVM_CHANNEL_BUS_WIRE - used);
-        if (got.status != FVM_OK || (got.flags & DVM_IO_UNCERTAIN) || got.count > DVM_CHANNEL_BUS_WIRE - used)
-        {
-            break;
-        }
-        if (!got.count)
-        {
-            fvm_port_thread_sleep_us(1000);
-            continue;
-        }
-        used += got.count;
-        FVM_SRecord record;
-        size_t extent;
-        FVM_SResult parsed = fvm_srecord_read(reply, used, DVM_CHANNEL_BUS_WIRE, &record, &extent);
-        if (parsed != FVM_S_MORE)
-        {
-            valid = parsed == FVM_S_OK && extent == used;
-            break;
-        }
-    }
-    dvm_vfs_close(&fid);
-    *received = used;
-    return valid;
-}
-
-
-/* EN: Exchange copied bytes under the exact route's cancellation source.
- * RU: Обменять копии байтов под токеном отмены точного маршрута. */
-static void channel_rpc(DVM_Provider *context, DVM_Cancel *cancel, const unsigned char *token,
-    const unsigned char *bytes, size_t size, unsigned char *reply, size_t *received)
-{
-    DVM_VfsWait *wait;
-    DVM_Cancel *parent = dvm_cancel_current();
-    int native = dvm_vfs_path_enter_cancel(&wait, parent ? parent : (token ? NULL : cancel));
-    if (native < 0)
-    {
-        error("remote channel operation cancelled");
-    }
-    int valid = exchange(context, token, bytes, size, reply, received);
-    int cancelled = dvm_vfs_wait_end(wait);
-    dvm_runtime_gc_native_enter(native);
-    if (cancelled || !valid)
-    {
-        error(cancelled ? "remote channel operation cancelled" : "remote channel operation failed");
-    }
-}
+#include "channel_exchange.inc"
 
 
 /* [GC:] EN: Encode one captured send element or the empty payload of a receive.
  * RU: Кодировать один зафиксированный элемент отправки или пустое тело приёма. */
 static int write_choice(const DVM_ChannelSchema *schema, const DVM_ProxyGuard *guard,
-    DVM_Cancel *scope, unsigned char *bytes, size_t capacity, size_t *used)
+    DVM_Provider *context, DVM_Cancel *scope, const unsigned char *token,
+    unsigned char *bytes, size_t capacity, size_t *used)
 {
     unsigned char value[DVM_CHANNEL_BUS_WIRE];
     size_t size = 0;
@@ -144,8 +57,9 @@ static int write_choice(const DVM_ChannelSchema *schema, const DVM_ProxyGuard *g
                 dvm_styx_value_snapshot(guard->operand, &frame);
             if (valid)
             {
-                DVM_CallChannels channels = {.message = scope,
-                    .persistent = dvm_returned_proxy_lease(guard->channel)};
+                DVM_ReturnedLease *lease = dvm_returned_proxy_lease(guard->channel);
+                DVM_CallChannels channels = {.message = scope, .persistent = lease,
+                    .live_peer = context, .live_token = token};
                 valid = dvm_channel_value_root(&frame) &&
                     dvm_channel_value_pack(schema->shape, &frame, &channels, value, sizeof(value), &size);
             }
@@ -163,10 +77,11 @@ static int write_choice(const DVM_ChannelSchema *schema, const DVM_ProxyGuard *g
 /* [GC:] EN: Apply the selected receive, using the declared mapped layout.
  * RU: Применить выбранный приём в рамках объявленной раскладки. */
 static void recv_value(const DVM_ChannelSchema *schema, void *destination,
-    DVM_Cancel *scope, DVM_ReturnedLease *lease, const void *bytes, size_t size)
+    DVM_Provider *context, DVM_Cancel *scope, DVM_ReturnedLease *lease, const unsigned char *token,
+    const void *bytes, size_t size)
 {
     DVM_StyxValueFrame frame = {0};
-    DVM_CallChannels channels = {.message = scope, .persistent = lease};
+    DVM_CallChannels channels = {.message = scope, .persistent = lease, .live_peer = context, .live_token = token};
     if (!dvm_channel_value_unpack(schema->shape, bytes, size, &channels, &frame) ||
         !dvm_styx_value_frame_move(&frame, destination, frame.layout.size))
     {
@@ -180,7 +95,8 @@ static void recv_value(const DVM_ChannelSchema *schema, void *destination,
  * RU: Декодировать ответ, проверить номер ветки и применить её значение при наличии. */
 static unsigned recv_selection(const unsigned char *bytes, size_t size,
     const DVM_ProxyGuard *guards, const DVM_ChannelSchema *const *schemas,
-    const unsigned *order, unsigned count, int alt, int block, int typed, DVM_Cancel *scope)
+    const unsigned *order, unsigned count, int alt, int block, int typed, DVM_Provider *context, DVM_Cancel *scope,
+    const unsigned char *token)
 {
     unsigned ordinal;
     FVM_SRecord record;
@@ -221,8 +137,8 @@ static unsigned recv_selection(const unsigned char *bytes, size_t size,
     {
         if (typed)
         {
-            recv_value(schemas[selected], guard->operand, scope,
-                dvm_returned_proxy_lease(guard->channel), record.payload, record.size);
+            recv_value(schemas[selected], guard->operand, context, scope,
+                dvm_returned_proxy_lease(guard->channel), token, record.payload, record.size);
         }
         else
         {
@@ -295,7 +211,7 @@ static unsigned submit(const DVM_ProxyGuard *guards, unsigned count, unsigned lo
     {
         unsigned selected = order[i];
         size_t used;
-        if (!write_choice(schemas[selected], &guards[selected], cancel, payload + size, sizeof(payload) - size, &used))
+        if (!write_choice(schemas[selected], &guards[selected], context, cancel, token, payload + size, sizeof(payload) - size, &used))
         {
             error("cannot encode remote channel operation");
         }
@@ -311,10 +227,10 @@ static unsigned submit(const DVM_ProxyGuard *guards, unsigned count, unsigned lo
     if (alt_tag)
     {
         channel_rpc(context, cancel, token, bytes, sent, payload, &received);
-        return recv_selection(payload, received, guards, schemas, order, count, 1, block, typed, cancel);
+        return recv_selection(payload, received, guards, schemas, order, count, 1, block, typed, context, cancel, token);
     }
     channel_rpc(context, cancel, token, payload, sent, bytes, &received);
-    return recv_selection(bytes, received, guards, schemas, order, count, 0, block, typed, cancel);
+    return recv_selection(bytes, received, guards, schemas, order, count, 0, block, typed, context, cancel, token);
 }
 
 
@@ -459,7 +375,14 @@ int dvm_call_channel_progress(DVM_ChannelBus *bus, DVM_CallChannels *channels, i
         dvm_channel_bus_next(bus, after, &operation); round++)
     {
         after = operation.sequence;
-        progress_operation(bus, channels, &operation);
+        if (operation.live_field)
+        {
+            dvm_live_fields_progress(channels->live_fields, bus, &operation);
+        }
+        else
+        {
+            progress_operation(bus, channels, &operation);
+        }
     }
     unsigned unbuffered = 0;
     for (size_t slot = 0; slot < channels->count; slot++)

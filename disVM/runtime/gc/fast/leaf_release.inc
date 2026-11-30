@@ -234,6 +234,7 @@ static unsigned int drain_shared_leaf_queue(DVM_RetirementQueue *source, size_t 
         {
             Type *type = entry->heap->t;
             int peer = dvm_world_has_active_guest(world);
+            int live_ref = dvm_live_ref_gc_eligible(entry->heap);
             if (type == &Tarray)
             {
                 release_owned_descriptor(H2D(Array *, entry->heap)->t);
@@ -263,6 +264,10 @@ static unsigned int drain_shared_leaf_queue(DVM_RetirementQueue *source, size_t 
                 dvm_gc_fast_module_finalize(entry->heap);
                 shared_modules++;
                 shared_modules_with_peer += peer;
+            }
+            else if (live_ref)
+            {
+                dvm_live_ref_gc_finalize(entry->heap);
             }
             else if (dvm_cap_gc_eligible(entry->heap))
             {
@@ -295,6 +300,10 @@ static unsigned int drain_shared_leaf_queue(DVM_RetirementQueue *source, size_t 
             {
                 release_owned_descriptor(type);
                 shared_plain_records++;
+            }
+            else if (live_ref)
+            {
+                release_owned_descriptor(type);
             }
             else if (dvm_refcount_release_i(&type->ref) != DVM_REFCOUNT_LIVE)
             {

@@ -394,7 +394,7 @@ static int export_function(StyxUnibusServer *server, size_t index, size_t leader
                 {
                     return 0;
                 }
-                version->d.length = sizeof(STYX_CHANNEL_PROFILE) - 1;
+                version->d.length = sizeof(STYX_CHANNEL_LIVE_PROFILE) - 1;
                 if (!directory->channel_exports || !styxaddfile(&server->server, parent,
                     FIRST_MODULE_CHANNELS + leader, STYX_CHANNEL_EXPORT_FILE, 0666, "unibus"))
                 {

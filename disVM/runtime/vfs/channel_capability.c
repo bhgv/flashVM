@@ -11,6 +11,7 @@
 #include "raise.h"
 #include "channel_route.h"
 #include "channel_value.h"
+#include "live_fields.h"
 #include "root_registry.h"
 #include "result_channels.h"
 #include "program_view.h"
@@ -91,6 +92,8 @@ void dvm_call_channels_release(DVM_CallChannels *channels)
     channels->route = NULL;
     dvm_call_channels_truncate(channels, 0);
     release_message_grants(channels);
+    dvm_live_fields_destroy(channels->live_fields);
+    channels->live_fields = NULL;
 }
 
 

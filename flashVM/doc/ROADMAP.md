@@ -1,5 +1,24 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1864 — Live fields on typed Dis channels
+
+Ordinary Limbo field access reaches the original ADT on the caller's scoped
+bus or on a returned channel's retained module lease. The wire carries an
+opaque object key, and an echoed caller-owned key resolves to the original
+object. Numeric read-modify-write instructions use a conditional update at
+the owner. DisVM also transports bounded string fields using its managed
+string codec. Plain value graphs and C-backed queues continue to use the
+value codec.
+
+Обычный доступ к полю Limbo обращается к исходному ADT на шине текущего
+вызова или под удерживаемой арендой возвращённого канала. По сети передаётся
+непрозрачный ключ объекта. На стороне выдавшего клиента такой ключ снова даёт
+исходную ссылку. Изменение числового поля с чтением выполняется условной
+записью у владельца. Для ограниченных строковых полей используется общий
+кодек управляемых строк. Очереди SDK C также принимают графы по значению.
+
+[Typed channels](../../disVM/examples/remote-scalar/STYX-CHANNEL.md#references-in-composite-elements) · [Типизированные каналы](../../disVM/examples/remote-scalar/STYX-CHANNEL.ru.md#ссылки-в-составных-элементах)
+
 ## v0.1863 — ADT references in native channel values and guest timing summaries
 
 Native Limbo channels and the C SDK use the existing graph records to deliver

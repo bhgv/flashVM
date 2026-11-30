@@ -9,6 +9,7 @@
 #include "interp.h"
 #include "kernel.h"
 #include "managed_ref.h"
+#include "live_ref_proxy.h"
 #include "managed_owner.h"
 #include "bigtable_owner.h"
 #include "table.h"
@@ -86,6 +87,27 @@ int dvm_styx_ref_read(DVM_StyxRefTable *table, const char *shape, const FVM_SRec
     if (node->tag == STYX_MANAGED_NIL_TAG && !node->size)
     {
         *result = H;
+        return 1;
+    }
+    if (node->tag == STYX_MANAGED_LIVE_REF_TAG)
+    {
+        if (*shape != 'r' || node->size != STYX_CHANNEL_FIELD_ADDRESS_SIZE || node->payload[0] != table->count ||
+            !table->result || table->count >= table->limit)
+        {
+            return 0;
+        }
+        void *value = dvm_live_ref_decode(table->channels, shape, node->payload + 1);
+        if (!value)
+        {
+            return 0;
+        }
+        if (!pin_ref_object(value))
+        {
+            destroy(value);
+            return 0;
+        }
+        table->objects[table->count++] = value;
+        *result = value;
         return 1;
     }
     if (node->tag != STYX_MANAGED_REF_TAG || !node->size || node->payload[0] > table->count)
@@ -268,7 +290,8 @@ int dvm_styx_ref_write(DVM_StyxRefTable *table, const char *shape, void *object,
     int hybrid = *shape == 'h';
     if (!object || (hybrid ? !table->result || dvm_bigtable_native_kind(D2H(object)) != DVM_BIGTABLE_NATIVE_TABLE :
         !(table->result ? styxmanaged_result_ref_fields(shape, fields) : styxmanaged_ref_fields(shape, fields)) ||
-        !styxmanaged_layout(fields, &snapshot.layout) || !ref_layout(D2H(object)->t, &snapshot.layout)))
+        !styxmanaged_layout(fields, &snapshot.layout) ||
+        (!dvm_live_ref_is_proxy(object) && !ref_layout(D2H(object)->t, &snapshot.layout))))
     {
         return 0;
     }
@@ -281,6 +304,17 @@ int dvm_styx_ref_write(DVM_StyxRefTable *table, const char *shape, void *object,
     if (index < table->count)
     {
         return fvm_srecord_write(STYX_MANAGED_REF_TAG, &wire_index, 1, bytes, capacity, used) == FVM_S_OK;
+    }
+    DVM_LiveFieldLayout live_layout;
+    if (!hybrid && (dvm_live_ref_is_proxy(object) ||
+        (table->channels && table->channels->live_fields && dvm_live_field_layout(shape, &live_layout))))
+    {
+        if (!table->result || index >= table->limit || !pin_ref_object(object))
+        {
+            return 0;
+        }
+        table->objects[table->count++] = object;
+        return dvm_live_ref_encode(table->channels, shape, object, wire_index, bytes, capacity, used);
     }
     if (hybrid)
     {

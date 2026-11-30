@@ -32,7 +32,14 @@ typed_worker(input, output: chan of Payload, wide: chan of big, result: chan of 
                     raise "wrong typed channel payload";
                 }
                 values[899] = -18;
-                first.number = 91;
+                wide <-= big 1;
+                if (<-wide != big 2 || second.number != 43) {
+                    raise "the receiver did not observe the owner update";
+                }
+                first.number += 48;
+                if (second.number != 91) {
+                    raise "the alias did not observe the receiver update";
+                }
                 output <-= ("✓", values, first, second);
             other := <-wide =>
                 raise "unexpected wide guard";
@@ -45,6 +52,34 @@ typed_worker(input, output: chan of Payload, wide: chan of big, result: chan of 
         * => passed = 0;
     }
     result <-= passed;
+}
+
+
+# EN: Report the change made at the remote reference, then update the original again.
+# RU: Подтвердить изменение по удалённой ссылке и снова изменить исходный объект.
+check_lease(item: ref Liveitem, report: chan of int)
+{
+    if (<-report != 1 || item.number != 71 || item.wide != big 9007199254740994 ||
+        item.fraction != 2.5 || item.small != byte 239 || item.text != "Юнибас ✓") {
+        report <-= 0;
+        return;
+    }
+    item.number = 81;
+    item.text = nil;
+    report <-= 1;
+}
+
+
+# EN: Return a buffered object and a separate acknowledgement channel.
+# RU: Вернуть буферизованный объект и отдельный канал подтверждения.
+livechannel(ignored: int): (chan of ref Liveitem, chan of int)
+{
+    object := ref Liveitem(61 + ignored, big 9007199254740993, 1.25, byte 238, "owner");
+    data := chan[1] of ref Liveitem;
+    report := chan of int;
+    data <-= object;
+    spawn check_lease(object, report);
+    return (data, report);
 }
 
 

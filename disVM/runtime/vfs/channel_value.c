@@ -10,6 +10,7 @@
 #include "kernel.h"
 #include "runt.h"
 #include "channel_value.h"
+#include "live_fields.h"
 #include "managed_ref.h"
 #include "root_registry.h"
 #include <string.h>
@@ -177,8 +178,14 @@ int dvm_channel_value_pack(const char *shape, const DVM_StyxValueFrame *frame,
     DVM_CallChannels *channels, void *bytes, size_t capacity, size_t *used)
 {
     DVM_StyxRefTable refs = {.result = 1, .limit = STYX_CALL_REF_KEYS, .channels = channels};
+    DVM_LiveFields *live = channels ? channels->live_fields : NULL;
+    size_t previous = dvm_live_fields_count(live);
     ChannelValueEncoding encoding = {shape, frame, &refs, bytes, capacity, used};
     int valid = kprotect(pack_value, &encoding);
+    if (!valid)
+    {
+        dvm_live_fields_truncate(live, previous);
+    }
     dvm_styx_ref_release(&refs, 0);
     return valid;
 }

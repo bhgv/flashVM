@@ -5,6 +5,14 @@ Chainchannel: module {
     Item: adt {
         number: int;
     };
+    Liveitem: adt {
+        number: int;
+        wide: big;
+        fraction: real;
+        small: byte;
+        text: string;
+    };
+    livechannel: fn(ignored: int): (chan of ref Liveitem, chan of int);
     Payload: type (string, array of int, ref Item, ref Item);
     Relayed: type (string, array of chan of int, chan of int);
     exchange: fn(op: int, input: chan of int, ports: (chan of int, chan of int)): int;

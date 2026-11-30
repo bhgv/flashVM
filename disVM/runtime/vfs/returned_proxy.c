@@ -160,6 +160,21 @@ int dvm_returned_lease_take(DVM_ReturnedLease *lease, DVM_VfsHandle *fid)
 
 
 /* EN/RU: See returned_proxy.h. / См. returned_proxy.h. */
+int dvm_returned_lease_retain(DVM_ReturnedLease *lease)
+{
+    unsigned refs = __atomic_load_n(&lease->refs, __ATOMIC_RELAXED);
+    while (refs && refs < UINT_MAX)
+    {
+        if (__atomic_compare_exchange_n(&lease->refs, &refs, refs + 1, 1, __ATOMIC_RELAXED, __ATOMIC_RELAXED))
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+
+/* EN/RU: See returned_proxy.h. / См. returned_proxy.h. */
 void dvm_returned_lease_release(DVM_ReturnedLease *lease)
 {
     static const DVM_VfsOps cleanup = {.close = retire_lease}; /* Owned native lease cleanup. */
@@ -196,8 +211,11 @@ int dvm_returned_proxy_arm(Channel *channel, DVM_ReturnedLease *lease, const DVM
     {
         return 0;
     }
-    /* The decoder or receiving guard already holds a lease pin. */
-    __atomic_fetch_add(&lease->refs, 1, __ATOMIC_RELAXED);
+    if (!dvm_returned_lease_retain(lease))
+    {
+        free(proxy);
+        return 0;
+    }
     *proxy = (ReturnedProxy){.lease = lease, .channel = channel, .schema = *schema};
     channel->aux = proxy;
     return 1;

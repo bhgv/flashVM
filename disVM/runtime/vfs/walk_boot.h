@@ -4,6 +4,15 @@
  */
 #ifndef DVM_VFS_WALK_BOOT_H
 #define DVM_VFS_WALK_BOOT_H
+#include <stddef.h>
+
+
+/* EN: Fill size caller-owned bytes using the host entropy device. Return zero on a short read.
+ * Own and close the native descriptor on every path; callers publish only a complete key.
+ * RU: Заполнить size байтов из источника энтропии хоста. Вернуть ноль при коротком чтении.
+ * Всегда закрывать дескриптор; вызывающий публикует лишь полный ключ. */
+int dvm_vfs_entropy(unsigned char *bytes, size_t size);
+
 
 
 /* EN/RU: Preserve an explicitly configured domain or obtain a fresh 128-bit descriptive VM instance ID;1/0.

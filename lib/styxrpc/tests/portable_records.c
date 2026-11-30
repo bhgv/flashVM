@@ -4,6 +4,7 @@
  */
 #include "styxrpc/channel_call.h"
 #include "styxrpc/graph.h"
+#include "styxrpc/channel_route.h"
 #include "call_record.h"
 #include <stdio.h>
 #include <string.h>
@@ -258,11 +259,44 @@ static int nested_replies(void)
 }
 
 
+/* EN: Accept a live graph identity only in channel elements and reject empty keys.
+ * RU: Принимать живую ссылку графа только в сообщениях канала и отклонять пустой ключ. */
+static int live_reference_wire(void)
+{
+    unsigned char identity[STYX_CHANNEL_FIELD_ADDRESS_SIZE] = {0};
+    unsigned char fields[80], bytes[96];
+    size_t definition, alias, size, used;
+    FVM_SRecord list;
+    StyxRpcChannelRoutes routes;
+    identity[1] = 1;
+    if (fvm_srecord_write(STYX_MANAGED_LIVE_REF_TAG, identity, sizeof(identity),
+            fields, sizeof(fields), &definition) != FVM_S_OK ||
+        fvm_srecord_write(STYX_MANAGED_REF_TAG, identity, 1, fields + definition,
+            sizeof(fields) - definition, &alias) != FVM_S_OK ||
+        fvm_srecord_write(STYXRPC_CHANNEL_ELEMENT_TAG, fields, definition + alias,
+            bytes, sizeof(bytes), &size) != FVM_S_OK ||
+        fvm_srecord_read(bytes, size, sizeof(bytes), &list, &used) != FVM_S_OK ||
+        styxmanaged_request_payload("(r[i]r[i])", &list) ||
+        styxrpc_channel_element_routes("(r[i]r[i])", bytes, size, &routes) != STYXRPC_OK || routes.count ||
+        styxrpc_channel_element_routes("(r[i]r[b])", bytes, size, &routes) != STYXRPC_INVALID)
+    {
+        return 0;
+    }
+    identity[1] = 0;
+    return fvm_srecord_write(STYX_MANAGED_LIVE_REF_TAG, identity, sizeof(identity),
+            fields, sizeof(fields), &definition) == FVM_S_OK &&
+        fvm_srecord_write(STYXRPC_CHANNEL_ELEMENT_TAG, fields, definition,
+            bytes, sizeof(bytes), &size) == FVM_S_OK &&
+        styxrpc_channel_element_routes("(r[i])", bytes, size, &routes) == STYXRPC_INVALID;
+}
+
+
 /* EN: Check both independent protocol surfaces, failing with context.
  * RU: Проверить обе части протокола и указать причину отказа. */
 int main(void)
 {
-    if (!channel_round_trip() || !channel_grants() || !nested_grants() || !routed_grants() || !nested_replies())
+    if (!channel_round_trip() || !channel_grants() || !nested_grants() || !routed_grants() ||
+        !nested_replies() || !live_reference_wire())
     {
         fputs("native channel admission or result failed\n", stderr);
         return 1;
