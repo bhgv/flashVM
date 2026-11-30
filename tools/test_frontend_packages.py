@@ -38,6 +38,7 @@ class FrontendTests(unittest.TestCase):
             if project == "disvm-editor":
                 # Dependency selection is exercised with an explicit host SDK stub;
                 # real generator/AVM1 execution has separate compiler/runtime checks.
+                (root / "tools/build-paired-sdk.sh").write_bytes((ROOT / "tools/build-paired-sdk.sh").read_bytes())
                 sdk = root / "tools/coco-r-C"
                 sdk.mkdir()
                 (sdk / "select-sdk.sh").write_text(
@@ -85,16 +86,24 @@ class FrontendTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("SDK_BOOTSTRAP", log)
 
-    def test_dis_editor_build_enables_its_actual_target(self):
-        """The root GUI project must build the editor, not merely the console runtime."""
-        for options, sdl in (([], "ON"), (["--no-player"], "OFF")):
+    def test_dis_editor_package_uses_ordinary_disvm(self):
+        """Keep the embedded editor disabled in both package modes."""
+        for options, windowed in (([], True), (["--no-player"], False)):
             result, log = self.probe_builder(options, "disvm-editor")
-            if result.returncode or "-DDVM_RUNTIME_EDITOR=ON" not in log or "-DDVM_EDITOR_SDL=" + sdl not in log:
-                self.fail("Dis graphical project did not select its actual target/SDK mode: " + result.stderr)
-            if any(option not in log for option in ("-DDVM_AS_VIEW_COMPILER=", "-DDVM_FIR_COMPILER=", "-DDVM_FIR_OPTIMIZER=", "-DDVM_SWF_LINKER=", "compiler/as2")):
-                self.fail("IDE build did not reuse/build its AS2 compiler dependency")
-            if ("SDK_BOOTSTRAP" in log) != (sdl == "ON"):
-                self.fail("Dis graphical SDK selection ignored the explicit no-player choice")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("-DDVM_RUNTIME_EDITOR=OFF", log)
+            self.assertNotIn("-DDVM_RUNTIME_EDITOR=ON", log)
+            for option in ("-DDVM_AS_VIEW_COMPILER=", "-DDVM_FIR_COMPILER=",
+                           "-DDVM_FIR_OPTIMIZER=", "-DDVM_SWF_LINKER=", "compiler/as2"):
+                self.assertIn(option, log)
+            self.assertEqual("SDK_BOOTSTRAP" in log, windowed)
+            if not windowed:
+                self.assertIn("-DDVM_PAIRED_PLAYER_BIN=\n", log)
+                self.assertIn("-DDVM_TERMINAL_LAUNCH_SDK=\n", log)
+            elif sys.platform.startswith("linux") and sys.maxsize > 2**32:
+                self.assertIn("--target\nflashvm_styx_player\n", log)
+                self.assertIn("/paired-flashvm/flashvm_styx_player", log)
+                self.assertIn("/paired-native", log)
 
     # EN: Run the complete relocated Dis64 documentation regression with this interpreter.
     # RU: Проверить все ссылки отдельного SDK Dis64 тем же интерпретатором Python.

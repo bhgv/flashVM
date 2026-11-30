@@ -182,7 +182,7 @@ def show_backends():
         print("  {}. {:7s} {}".format(number, name, detail))
     print("CMake: весь workspace. Meson/Make/mk: фронтенды, линкер, mk, iyacc, limbo-bootstrap.")
     print(
-        "Нативные --tests: mk, iyacc, limbo-bootstrap. CMake disvm-editor собирает IDE со встроенной DisVM."
+        "Нативные --tests: mk, iyacc, limbo-bootstrap. CMake disvm-editor собирает парную IDE на DisVM и FlashVM."
     )
 
 

@@ -145,38 +145,6 @@ def compiler_service_packages(prefix, work, environment):
                 )
                 if "PASS desktop owners:" not in output:
                     raise RuntimeError("relocated independent desktop window owners failed")
-        if name == "disvm-editor":
-            if not (package / "run-desktop-local.sh").is_file():
-                raise RuntimeError("missing installed embedded-renderer replay launcher")
-            # Exercise the application and the tutorial wrapper with the package's
-            # own font and bytecode; input replay never loads repository paths.
-            for entry, mode in (("desktop-ide.dis", "jit"), ("desktop-example.dis", "interpreter")):
-                output = run([sys.executable, package / "examples/desktop/check.py",
-                              program(prefix, name, "disvm-editor"), package / entry,
-                              package / "fonts/NotoSansMono-Regular.ttf", mode], work, environment)
-                if "PASS MovieClip desktop:" not in output:
-                    raise RuntimeError("relocated MovieClip desktop did not complete")
-        if name == "disvm-editor":
-            for mode in ("jit", "interpreter"):
-                output = run([sys.executable, package / "examples/desktop/check-pointer.py",
-                              program(prefix, name, "disvm-editor"), package / "desktop-ide.dis",
-                              package / "fonts/NotoSansMono-Regular.ttf", mode], work, environment)
-                if "PASS desktop pointer:" not in output:
-                    raise RuntimeError("relocated desktop pointer replay failed")
-        if name == "disvm-editor":
-            for mode in ("jit", "interpreter"):
-                output = run([sys.executable, package / "examples/desktop/check-clipboard.py",
-                              program(prefix, name, "disvm-editor"), package / "desktop-ide.dis",
-                              package / "fonts/NotoSansMono-Regular.ttf", mode], work, environment)
-                if "PASS desktop session clipboard:" not in output:
-                    raise RuntimeError("relocated real clipboard desktop failed")
-        if name == "disvm-editor":
-            for mode in ("jit", "interpreter"):
-                output = run([sys.executable, package / "examples/desktop/check-workspace.py",
-                              program(prefix, name, "disvm-editor"), package / "desktop-ide.dis",
-                              package / "fonts/NotoSansMono-Regular.ttf", mode], work, environment)
-                if "PASS workspace gestures:" not in output:
-                    raise RuntimeError("relocated workspace gestures failed")
         client = work / (name + "-compiler-client")
         run(["cc", "-std=c99", "-Wall", "-Wextra", "-Werror", "-I", package / "include/native",
              package / "examples/compiler-service/client.c", "-L", package / "lib/compiler",
@@ -396,25 +364,6 @@ def table_packages(prefix, work, environment):
                           native / "native-demo.dis"], work, environment)
             if "PASS native module: wrap=ok sum=42 strings=2048 caught=1 shutdown=ok" not in result:
                 raise RuntimeError("relocated native module tutorial differs")
-
-    if component == "disvm-editor":
-        # Replay the actual packaged graphical browser with its bundled font only.
-        graphical = program(prefix, component, "disvm-editor")
-        # Inspect the real common-pipeline products shipped beside the executable.
-        # The runtime embeds the linked SWF; no source compiler is needed after relocation.
-        if not (prefix / component / "ui/editor-view.swf").read_bytes().startswith(b"FWS"):
-            raise RuntimeError("installed IDE view is not a linked SWF product")
-        for artifact in ("fir", "opt.fir"):
-            if not (prefix / component / ("ui/editor-view." + artifact)).read_text().startswith("FIR 1.0\n"):
-                raise RuntimeError("installed IDE omitted its inspectable FIR product")
-        for mode in ("jit", "interpreter"):
-            result = run([sys.executable, native / "examples/directory-browser/graphical-check.py",
-                          graphical, native / "graphical-editor.dis", mode], work, environment)
-            if "PASS graphical browser:" not in result:
-                raise RuntimeError("relocated graphical browser differs")
-
-
-
 
 # Compile the shipped tutorial using only relocated SDK headers/libraries, then run it.
 # prefix/work/environment are private test paths/state; failures raise with diagnostics.
@@ -754,27 +703,21 @@ def broker_packages(prefix, work, environment):
             raise RuntimeError("relocated native hybrid table failed")
 
 
-    # A graphical package must render with its own shipped font/modules, without build-tree paths.
-    if component.name == "disvm-editor":
-        import struct
-        replay = work / "installed-window-events.bin"
-        frame = b"fvd1:" + "".join(format(value, "08x") for value in (1, 1, 65539, 0, 0, 0)).encode("ascii")
-        replay.write_bytes(struct.pack("<I", len(frame)) + frame)
-        capture = work / "installed-editor.ppm"
-        for entry in ("graphical-editor.dis", "ide.dis"):
-            for mode in ("--jit", "--no-jit"):
-                result = run([program(prefix, component.name, "disvm-editor"), mode, "--document", source,
-                              "--events", replay, "--capture", capture, component / entry], work, environment)
-                if "GUTTER 1 " not in result or not capture.read_bytes().startswith(b"P6\n960 640\n255\n"):
-                    raise RuntimeError("relocated IDE application lost default gutter/font/raster support")
-        if not (component / "run-ide.sh").is_file():
-            raise RuntimeError("relocated IDE launcher is missing")
-        for mode in ("--jit", "--no-jit"):
-            result = run(["sh", component / "run-ide.sh", mode, "--document", source,
-                          "--events", replay, "--capture", capture], work, environment)
-            if "GUTTER 1 " not in result or not capture.read_bytes().startswith(b"P6\n960 640\n255\n"):
-                raise RuntimeError("relocated IDE launcher failed its actual application startup")
-
+# EN: Check the relocated paired entry and the identities of its shipped products.
+# RU: Проверить команду запуска и состав перенесённого парного пакета.
+def check_paired_package(package):
+    for retired in ("disvm-editor", "disvm-editor.exe", "run-desktop-local.sh", "run-graphical-editor.sh", "run-ide.sh"):
+        if (package / retired).exists():
+            raise RuntimeError("embedded editor product still installed: " + retired)
+    launcher = package / "run-desktop-ide.sh"
+    if not launcher.is_file():
+        return  # Console-only package.
+    for required in ("disvm", "flashvm_styx_player", "desktop-paired.dis", "desktop-ide.dis",
+                     "fonts/NotoSansMono-Regular.ttf"):
+        if not (package / required).is_file():
+            raise RuntimeError("missing paired desktop product: " + required)
+    if not (package / "desktop-view.swf").read_bytes().startswith(b"FWS"):
+        raise RuntimeError("installed paired desktop view is not a linked SWF")
 
 
 # Rebuild the public C99 codec example against relocated headers only. Return
@@ -871,6 +814,9 @@ def main():
         base = Path(directory)
         prefix = base / "installed products"
         shutil.copytree(args.prefix.resolve(), prefix)
+        paired = prefix / "disvm-editor"
+        if paired.is_dir():
+            check_paired_package(paired)
         work = base / "work"
         work.mkdir()
         environment = dict(os.environ, TMPDIR=str(work), TEMP=str(work), TMP=str(work))

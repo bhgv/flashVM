@@ -65,7 +65,8 @@ def main():
         prefix = base / "installed products"
         relocated = prefix / "disvm-editor"
         shutil.copytree(package, relocated)
-        (relocated / "disvm-editor").unlink(missing_ok=True)
+        if any((relocated / name).exists() for name in ("disvm-editor", "disvm-editor.exe", "run-desktop-local.sh")):
+            raise RuntimeError("paired package still ships the embedded editor")
         workspace = base / "external documents"
         workspace.mkdir()
         for interactive in (False, True):

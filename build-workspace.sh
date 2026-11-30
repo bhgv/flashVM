@@ -24,7 +24,7 @@ usage() {
 Usage: ./build-workspace.sh [options]
   --projects LIST    vm,compilers,fir,linker,symbols,disvm,disvm-host,disvm-runtime,ide (default main components)
                     Individual frontends: as1,as2,as3,limbo
-                    Optional graphical IDE: disvm-editor (SDL2, fonts; --no-player for replay-only)
+                    Paired IDE package: disvm-editor (Linux64, SDL2; --no-player for console tools)
                     Explicit tools: cocor,cocor-limbo,limbo-bootstrap,mk,iyacc
   --backend NAME    auto, cmake (3.10+), meson, mk or make; native subset documented
   --build-root DIR   Default build/workspace; repeated builds are incremental
@@ -455,7 +455,7 @@ for project in vm compilers as1 as2 as3 limbo fir linker symbols disvm disvm-hos
             ;;
         disvm-runtime | disvm-editor)
             source=disVM/runtime
-            args+=("-DDVM_RUNTIME_TESTS=$tests" "-DDVM_LEGACY_IMAGE=")
+            args+=("-DDVM_RUNTIME_TESTS=$tests" "-DDVM_LEGACY_IMAGE=" -DDVM_RUNTIME_EDITOR=OFF)
             args+=("-DDVM_FLASHVM_SOURCE_ROOT=$ROOT/flashVM")
             if [[ "$project" == disvm-editor ]]; then
                 if [[ "$player" == ON && $(uname -s) == Linux && $(getconf LONG_BIT) == 64 ]]; then
@@ -464,7 +464,7 @@ for project in vm compilers as1 as2 as3 limbo fir linker symbols disvm disvm-hos
                     args+=("-DDVM_TERMINAL_LAUNCH_SDK=$build_root/paired-native"
                         "-DDVM_PAIRED_PLAYER_BIN=$build_root/paired-flashvm/flashvm_styx_player")
                 else
-                    args+=("-DDVM_PAIRED_PLAYER_BIN=")
+                    args+=("-DDVM_PAIRED_PLAYER_BIN=" "-DDVM_TERMINAL_LAUNCH_SDK=")
                 fi
                 # Reuse the AS2 compiler product; build it first when only the IDE was requested.
                 if has compilers; then
@@ -485,11 +485,6 @@ for project in vm compilers as1 as2 as3 limbo fir linker symbols disvm disvm-hos
                     "-DDVM_FIR_OPTIMIZER=$build_root/fir/fir1_opt"
                     "-DDVM_SWF_LINKER=$build_root/linker/swl")
                 args+=("-DDVM_AS_VIEW_COMPILER=$as_view_compiler")
-                args+=(-DDVM_RUNTIME_EDITOR=ON "-DDVM_EDITOR_SDL=$player"
-                    "-DDVM_EDITOR_TEST_FONT=${DVM_EDITOR_TEST_FONT:-}")
-                if [[ -n "$SDL2_SDK_DIR" ]]; then
-                    args+=("-DSDL2_DIR=$SDL2_SDK_DIR")
-                fi
             fi
             # The GUI already builds FIR/linker above; runtime-only users opt in
             # by selecting both independent compiler projects explicitly.

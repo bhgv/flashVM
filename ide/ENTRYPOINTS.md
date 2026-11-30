@@ -2,16 +2,15 @@
 
 [Workspace gestures / Жесты и оформление](DESKTOP-WORKSPACE.md) · [Русский](DESKTOP-WORKSPACE.ru.md)
 
-После сборки `disvm-editor` пункт **8** конечного build-menu запускает новый
-MovieClip-стол. Пункт **9** сохраняет прежний одиночный редактор. Это разные Dis
-приложения, исполняемые нашей встроенной VM. Раньше пункт 8 ссылался на старый
-`run-ide.sh`, а desktop launcher не участвовал в меню — новые возможности поэтому
-не показывались при привычном запуске.
+После сборки пакета `disvm-editor` пункт **8** запускает парную IDE.
+Пакет содержит штатный `disvm`, плеер `flashvm_styx_player`, модули,
+SWF и шрифт. В ранее установленных пакетах пункт **9** может запускать
+прежний одиночный редактор.
 
 | Пункт / Entry | Команда в установленном пакете / Installed command | Назначение / Purpose |
 | --- | --- | --- |
 | 8 / desktop | `sh run-desktop-ide.sh` | Парная IDE на Limbo и ActionScript. Два штатных процесса связаны локальным StyxRPC |
-| 9 / editor | `sh run-ide.sh` | Прежний одиночный графический редактор с его отдельными интеграциями |
+| 9 / editor | `sh run-ide.sh` в прежних пакетах | Прежний одиночный графический редактор |
 | 10 / lifecycle | `sh run-desktop-lifecycle.sh` | Переносимый пример независимых владельцев, завершения и нового документа |
 | 11 / pointer | `sh run-desktop-pointer.sh` | Переносимый пример Unicode-выделения и отклонения stale revision |
 | 17 / tokens | `sh run-token-query.sh` | Coco/R: контекст, поиск, лексические кандидаты; настоящий пример Limbo без GUI |
@@ -22,7 +21,7 @@ MovieClip-стол. Пункт **9** сохраняет прежний один�
 Пункты 10/11/12 доступны также в `disvm-runtime`, без графики. Они запускают настоящие
 Dis-модули и завершаются после PASS; это не макеты GUI. Оконные launcher-скрипты
 поставляются в пакете `disvm-editor`. Пункт 8 доступен в графической сборке Linux64
-с SDL2. Сборка `--no-player` оставляет `run-desktop-local.sh` для прежнего replay.
+с SDL2. Сборка `--no-player` устанавливает консольные программы и инструменты.
 
 Контроллер из пункта 8 также собирается для обычного DisVM. Статус
 двухпроцессного запуска и проверка правки с сохранением описаны отдельно.
@@ -45,7 +44,7 @@ python3 build-menu.py --projects disvm-runtime --backend cmake --launch pointer
 не скрывает самостоятельные приложения.
 
 Шрифт Noto Sans Mono/OFL поставляется с пакетом. Парная IDE загружает его через VFS.
-Пункт 9 поддерживает необязательный `FVM_EDITOR_FONT`. Нативные
+В прежних пакетах пункт 9 поддерживает `FVM_EDITOR_FONT`. Нативные
 скрипты запуска и приложения не требуют Python, внешнего emu или CLI-компилятора.
 Python/Bash/CMake — инструменты сборки из исходников.
 
@@ -56,18 +55,11 @@ Python/Bash/CMake — инструменты сборки из исходник�
 
 Post-build menu **8** launches the paired Limbo and ActionScript desktop with
 the ordinary DisVM and FlashVM player executables on Linux64 with SDL2.
-**9** keeps the older single-editor application. The paired desktop and
-portable lifecycle/pointer/clipboard clients are now listed in CLI and interactive results.
-A missing general checker no longer suppresses installed application launches.
-Use `--launch desktop|editor|lifecycle|pointer|clipboard` after a successful source build;
-`--document` is a literal path for the two graphical entries. Source builds need
-CMake for these components. A `--no-player` build keeps `run-desktop-local.sh`
-for embedded-renderer replay.
-
-The desktop still has bounded visible text and drag selection within the body.
-System clipboard, off-body capture/autoscroll, session persistence and attached Run/Debug
-are separate integrations. The single-editor's extra capabilities are available
-through entry 9; they are not silently claimed to be embedded in entry 8.
+The package installs `disvm`, `flashvm_styx_player`, the IDE modules, SWF and font.
+Menu **9** is available from older packages that include the single-editor launcher.
+Use `--launch desktop|lifecycle|pointer|clipboard` after a successful source build.
+`--document` supplies a literal file path to the desktop. A `--no-player`
+build installs console programs and tools.
 
 [Сессионный clipboard](DESKTOP-CLIPBOARD.ru.md) · [Session clipboard](DESKTOP-CLIPBOARD.md).
 

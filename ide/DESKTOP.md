@@ -19,33 +19,13 @@ paired launcher documented in [Paired desktop](DESKTOP-PAIRED.md).
 sh out/disvm-editor/run-desktop-ide.sh --document example.b
 ```
 
-A source-built SDL window backend is required for physical interactive windows.
-A headless build supplies `run-desktop-local.sh` with counted `--events` and
-`--capture` for embedded-renderer replay. The existing `ide.dis` single-editor entry
-remain available. No compiler CLI, Python, external Inferno emu or browser runs
-inside the deployed desktop.
+The paired launcher runs `desktop-paired.dis` on `disvm` and the SWF on
+`flashvm_styx_player`. The player uses SDL2 for the window. The launcher
+also accepts `--headless --capture frame.ppm`. Rebuild the application and
+its imports together whenever a `.m` interface changes.
 
-The `disvm-editor` build target also compiles `desktop-ide.dis`, the desktop
-examples and the matching imported libraries. This remains true with
-`DVM_RUNTIME_TESTS=OFF`; application products do not depend on archived tests.
-After changing a `.m` interface, rebuild and reinstall the complete package rather
-than retaining an old `desktop-ide.dis` beside newly compiled libraries. A
-`fail: desktop modules` at startup means at least one initial import failed;
-it does not identify which import or distinguish a missing file from an interface
-mismatch.
+[Build, run and verify the paired IDE](DESKTOP-PAIRED.md).
 
-```sh
-cmake --build <runtime-build> --target disvm-editor --parallel 4
-python3 disVM/runtime/test_desktop_install.py <runtime-build> disVM/runtime/run-desktop-local.sh
-```
-
-Replace `<runtime-build>` with the configured runtime build directory, not the
-installation directory. The [build rules](../disVM/runtime/cmake/DesktopModules.cmake)
-produce portable bytecode; the [installation check](../disVM/runtime/test_desktop_install.py)
-copies products into a temporary package and uses the shipped launcher from an
-unrelated working directory. It checks real rendering, editing, saving and
-acknowledged shutdown with both JIT and interpretation. It does not test the
-optional compiler service or a physical SDL window.
 
 ## Idle waiting
 

@@ -1,5 +1,17 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1875 — Paired IDE package on the standard runtimes
+
+The workspace IDE package builds the standard DisVM and the SDL2 StyxRPC
+FlashVM player. Menu 8 starts the two processes with the packaged Limbo
+modules, SWF and font. The embedded editor is an explicit runtime CMake target.
+
+Пакет IDE собирает штатный DisVM и плеер FlashVM с SDL2 и StyxRPC.
+Пункт 8 запускает два процесса с модулями Limbo, SWF и шрифтом из пакета.
+Встроенный редактор доступен отдельной целью CMake в проекте runtime.
+
+[Paired desktop](../../ide/DESKTOP-PAIRED.md) · [Парная IDE](../../ide/DESKTOP-PAIRED.ru.md)
+
 ## v0.1874 — Local bitmap window dragging
 
 FlashVM retains the painter tree of the displayed desktop. At the first

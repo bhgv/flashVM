@@ -38,7 +38,6 @@ install_runtime_payload() {
     done
     copy_file "$ROOT/disVM/runtime/run-console.sh" "$destination/run-console.sh" 755
     if [[ "$component" == disvm-editor ]]; then
-        copy_file "$ROOT/disVM/runtime/run-ide-window.sh" "$destination/run-ide.sh" 755
         copy_file "$ROOT/disVM/runtime/run-ide.sh" "$destination/run-ide-console.sh" 755
     else
         copy_file "$ROOT/disVM/runtime/run-ide.sh" "$destination/run-ide.sh" 755

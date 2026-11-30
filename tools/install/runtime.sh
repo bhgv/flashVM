@@ -240,11 +240,9 @@ install_runtime_package() {
     fi
     install_program "$base" disvm "$destination"
     if [[ "$component" == disvm-editor ]]; then
-        for module in desktop-ide desktop-example ide graphical-editor; do
-            [[ -s "$base/$module.dis" ]] || fail "Missing desktop application: $base/$module.dis; build all editor targets before installation"
-        done
-        install_program "$base" disvm-editor "$destination"
-        copy_file "$ROOT/disVM/runtime/run-desktop-local.sh" "$destination/run-desktop-local.sh" 755
+        # Retire the files owned by the former embedded-editor installation.
+        rm -f -- "$destination/disvm-editor" "$destination/disvm-editor.exe" \
+            "$destination/run-desktop-local.sh" "$destination/run-graphical-editor.sh" "$destination/run-ide.sh"
         local paired_player
         paired_player=$(sed -n 's/^DVM_PAIRED_PLAYER_BIN:FILEPATH=//p' "$base/CMakeCache.txt")
         if [[ -n "$paired_player" ]]; then
@@ -252,16 +250,11 @@ install_runtime_package() {
             copy_file "$base/desktop-view.swf" "$destination/desktop-view.swf"
             copy_file "$base/desktop-paired.dis" "$destination/desktop-paired.dis"
             copy_file "$ROOT/disVM/runtime/run-desktop-ide.sh" "$destination/run-desktop-ide.sh" 755
+            copy_file "$ROOT/external/sdl2/LICENSE.txt" "$destination/LICENSES/SDL2.txt"
         else
-            rm -f -- "$destination/run-desktop-ide.sh"
+            rm -f -- "$destination/run-desktop-ide.sh" "$destination/flashvm_styx_player" \
+                "$destination/desktop-view.swf"
         fi
-        copy_tree "$ROOT/ide/dis/examples/desktop" "$destination/examples/desktop"
-        copy_file "$ROOT/disVM/runtime/test_desktop.py" "$destination/examples/desktop/check.py"
-        copy_file "$ROOT/disVM/runtime/test_desktop.py" "$destination/examples/desktop/test_desktop.py"
-        copy_file "$ROOT/disVM/runtime/test_desktop_pointer.py" "$destination/examples/desktop/check-pointer.py"
-        copy_file "$ROOT/disVM/runtime/test_desktop_clipboard.py" "$destination/examples/desktop/check-clipboard.py"
-        copy_file "$ROOT/disVM/runtime/test_desktop_workspace.py" "$destination/examples/desktop/check-workspace.py"
-        copy_file "$ROOT/disVM/runtime/test_graphical_editor.py" "$destination/examples/desktop/test_graphical_editor.py"
         copy_file "$ROOT/ide/assets/desktop-v0.1719.png" "$destination/DESKTOP.png"
         copy_file "$ROOT/ide/assets/desktop-v0.1719.png" "$destination/assets/desktop-v0.1719.png"
         copy_file "$ROOT/ide/assets/desktop-v0.1677.png" "$destination/DESKTOP-CLIPBOARD.png"
@@ -270,21 +263,11 @@ install_runtime_package() {
         copy_file "$ROOT/compiler/as2/view/README.ru.md" "$destination/docs/as2/VIEW.ru.md"
         copy_file "$ROOT/fir/v1/doc/AS_PROPERTIES.md" "$destination/docs/fir/AS_PROPERTIES.md"
         copy_file "$ROOT/fir/v1/doc/AS_PROPERTIES.ru.md" "$destination/docs/fir/AS_PROPERTIES.ru.md"
-        for artifact in fir opt.fir swo swf; do
-            if [[ -f "$base/native/desktop-view.$artifact" ]]; then
-                copy_file "$base/native/desktop-view.$artifact" "$destination/ui/desktop-view.$artifact"
-            fi
-            if [[ -f "$base/native/ide-view.$artifact" ]]; then
-                copy_file "$base/native/ide-view.$artifact" "$destination/ui/editor-view.$artifact"
-            fi
-        done
         copy_tree "$ROOT/ide/assets/fonts" "$destination/fonts"
         for file in "$ROOT/ide/dis/"*.md; do
             copy_file "$file" "$destination/docs/dis/$(basename "$file")"
         done
         copy_file "$ROOT/ide/assets/fonts/OFL.txt" "$destination/LICENSES/Noto-OFL.txt"
-        copy_file "$ROOT/external/sdl2/LICENSE.txt" "$destination/LICENSES/SDL2.txt"
-        copy_file "$ROOT/disVM/runtime/run-graphical-editor.sh" "$destination/run-graphical-editor.sh" 755
         copy_tree "$ROOT/ide/dis/app" "$destination/source/app"
         copy_tree "$ROOT/ide/dis/examples/graphical-editor" "$destination/examples/graphical-editor"
     fi

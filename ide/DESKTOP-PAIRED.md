@@ -24,7 +24,8 @@ uploads it to the player. FlashVM opens the font in the mounted DisVM VFS
 across the same StyxRPC connection. The launcher defaults to `--jit` for both VMs.
 Pass `--no-jit` to select the interpreters.
 For deterministic local probes, use `--headless --capture frame.ppm`.
-The legacy embedded renderer remains available through `run-desktop-local.sh`.
+The `disvm-editor` package builds and installs two separate executables,
+`disvm` and `flashvm_styx_player`.
 
 ## Graphics and input
 

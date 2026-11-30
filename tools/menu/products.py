@@ -156,7 +156,7 @@ def show_products(args, bash, interactive):
             print(
                 "Не установлен запуск "
                 + requested
-                + ". Для desktop/editor выберите disvm-editor; для примеров — disvm-runtime; для envelope/pilot/storage также подходит disvm-host."
+                + ". Для desktop соберите графический пакет disvm-editor; для примеров — disvm-runtime; для envelope/pilot/storage также подходит disvm-host."
             )
             return 2
         return launch_product(entry, args, bash, False)
