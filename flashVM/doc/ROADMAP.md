@@ -1,5 +1,21 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1858 — Channel close, record views and paired diagnostics
+
+Closing an owner-local FlashVM byte queue retires unread reference
+tickets. A frame already taken out keeps its ticket. ActionScript named
+ports use the same nested framing regardless of the chosen receive view.
+The FlashVM forward peer reports final named registry traffic and live
+reference counts with transport diagnostics enabled.
+
+Закрытие локальной байтовой очереди FlashVM освобождает жетоны
+непрочитанных ссылок. У уже извлечённого кадра жетон сохраняется.
+Именованные каналы ActionScript используют общий вложенный формат во
+всех режимах просмотра. При включённой диагностике прямой пир FlashVM
+сообщает итоговые счётчики именованного обмена и живых ссылок.
+
+[Guide](UNIBUS_SRECORD.md) · [Формат и API](UNIBUS_SRECORD.ru.md) · [Diagnostics](../../lib/styxrpc/DIAGNOSTICS.md) · [Диагностика](../../lib/styxrpc/DIAGNOSTICS.ru.md)
+
 ## v0.1857 — Unified channels, live references and transport diagnostics
 
 Named ports and paired native byte channels accept values through their

@@ -25,9 +25,9 @@
 
 Числа, строки, логические значения, null, undefined и поддерживаемые
 графы передаются по значению. Захватите записываемый слот AS через `ref`,
-чтобы передать живую ячейку. Обычное чтение или присваивание с каждой
-стороны обращается к этой ячейке. Повторный `send(ref alias)` пересылает
-её же.
+чтобы передать живую ячейку. Чтение ссылки обращается к ячейке. Привяжите
+ссылку к собственному полю для записи через неё. Вызов
+`send(ref bindings.alias)` пересылает ту же ячейку. [Ссылки на переменные AS](AS_VARIABLE_REFS.ru.md)
 
 ## Передача переменной модуля
 
@@ -41,7 +41,8 @@
 var proxy = vfs.intVariable("/mounted/ref-peer.dis/.var/counter", true);
 var pipe = vfs.chan("/module-ref-work");
 var sent = pipe.send(ref proxy.value);
-var returned = pipe.recv();
+var bindings = [];
+bindings.returned = pipe.recv();
 var closed = pipe.delete();
 ```
 
@@ -50,14 +51,15 @@ var closed = pipe.delete();
 
 ```actionscript
 var pipe = vfs.chan("/module-ref-work");
-var alias = pipe.recv();
-alias = -73;
-var sent = pipe.send(ref alias);
+var bindings = [];
+bindings.alias = pipe.recv();
+bindings.alias = -73;
+var sent = pipe.send(ref bindings.alias);
 var closed = pipe.delete();
 ```
 
-После обмена `returned` и `proxy.value` читают `-73`. Присваивание
-точного знакового Int32 в `returned` меняет исходный экспорт. Ссылка
+После обмена `bindings.returned` и `proxy.value` читают `-73`. Присваивание
+точного знакового Int32 в `bindings.returned` меняет исходный экспорт. Ссылка
 может жить после закрытия канала. Права определяет исходное открытие.
 Владелец открывает локальную ссылку в своём текущем слоте при получении.
 Удалённая ссылка открывает и сверяет исходный fid при первом обращении.

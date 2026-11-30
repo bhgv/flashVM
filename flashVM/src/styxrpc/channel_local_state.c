@@ -3,6 +3,7 @@
  * RU: Владение локальными аренами и восстановление ключей отозванного PID у владельца.
  */
 #include "channel_local.h"
+#include "channel_carrier.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -142,4 +143,28 @@ int fvm_styxrpc_local_sync(FVM_Context *context, FVM_Object *owner, LocalChannel
     fvm_styxrpc_local_edge(owner, queue->capacity, 0, NULL, 1);
     local->restore = 0;
     return 1;
+}
+
+
+/* EN/RU: See channel_local.h. / См. channel_local.h. */
+void fvm_styxrpc_local_close_payload(FVM_Context *context, LocalChannel *local)
+{
+    StyxRpcChannelQueue *queue = &local->queue;
+    size_t index;
+    if (local->closed)
+    {
+        return;
+    }
+    local->closed = 1;
+    if (!fvm_styxrpc_carrier_active(context, queue->grant.shape))
+    {
+        return;
+    }
+    for (index = 0; index < queue->count; ++index)
+    {
+        size_t slot = (queue->head + index) % queue->capacity;
+        fvm_styxrpc_carrier_discard_element(context, queue->bytes + slot * queue->stride, queue->sizes[slot]);
+    }
+    queue->head = 0;
+    queue->count = 0;
 }

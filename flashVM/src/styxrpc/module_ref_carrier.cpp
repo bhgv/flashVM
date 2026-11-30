@@ -11,6 +11,7 @@
 #include "../capi/variable_refs.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../core/runtime.hpp"
+#include "styxrpc/channel.h"
 #include "styxrpc/named_cell.h"
 #include <cstdlib>
 #include <cstring>
@@ -265,6 +266,25 @@ extern "C" void fvm_styxrpc_carrier_discard(FVM_StyxCarrier *held)
         styxrpc_carrier_drop(held->issuer, held->token);
         held->issuer = NULL;
     }
+}
+
+
+/* EN/RU: See channel_carrier.h. / См. channel_carrier.h. */
+extern "C" void fvm_styxrpc_carrier_discard_element(FVM_Context *context, const void *bytes, size_t size)
+{
+    FVM_SRecord element, array;
+    FVM_SUnified ticket;
+    size_t used;
+    if (fvm_srecord_read(bytes, size, STYXRPC_MANAGED_LIMIT, &element, &used) != FVM_S_OK ||
+        used != size || element.tag != STYXRPC_CHANNEL_ELEMENT_TAG ||
+        fvm_srecord_read(element.payload, element.size, STYXRPC_MANAGED_LIMIT, &array, &used) != FVM_S_OK ||
+        used != element.size || array.tag != STYXRPC_VALUE_BYTE_ARRAY ||
+        !styxrpc_named_srecord_read(array.payload, array.size, &ticket) ||
+        ticket.tag != STYXRPC_SRECORD_TICKET || ticket.body_size != STYXRPC_CARRIER_TICKET)
+    {
+        return;
+    }
+    styxrpc_carrier_drop(carrier_route(context).client, ticket.body);
 }
 
 

@@ -18,6 +18,10 @@ Each wire element holds one [S-record](UNIBUS_SRECORD.md) of up to
 live cells until the receiver opens its leases. The channel handles
 copied values, cyclic graphs, exact exports and named cells.
 
+Calling `close()` on the owner-local FlashVM channel releases leases held
+by unread messages in that queue. A message already taken from the queue
+can still be unpacked by its receiver.
+
 The Limbo native RPC implementation uses channel operators on a
 complete byte array. Use [Styxnamed.unpack](../../disVM/runtime/styx-named-api/unpack.md)
 and [Styxnamed.pack](../../disVM/runtime/styx-named-api/pack.md) at this

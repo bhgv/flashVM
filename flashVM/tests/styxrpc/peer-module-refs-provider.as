@@ -19,15 +19,16 @@ function onEnterFrame() {
     if (moduleRefReady) {
         if (!finishedTransfer) {
             var pipe = os.chan("module-ref-work");
-            var local = pipe.recv();
+            var bindings = [];
+            bindings.local = pipe.recv();
             var readOnly = pipe.recv();
             var before = readOnly;
-            local = 0 - 73;
+            bindings.local = 0 - 73;
             var after = Math.exportCounter;
             var observed = readOnly;
             var proof = before + "," + after + "," + observed;
             var reply = pipe.send(proof);
-            var first = pipe.send(ref local);
+            var first = pipe.send(ref bindings.local);
             var second = pipe.send(ref readOnly);
             var closed = pipe.delete();
             finishedTransfer = true;

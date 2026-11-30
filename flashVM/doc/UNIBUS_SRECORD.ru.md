@@ -113,9 +113,9 @@ CRC5 использует те же параметры, что
 
 | Участник | Открытие | Отправка и приём |
 | --- | --- | --- |
-| ActionScript | `vfs.chan(path [, slots])` | `port.send(value [, flags])`, `port.recv([flags])`. |
+| ActionScript | `vfs.chan(path [, slots [, mode]])` | `port.send(value [, flags])`, `port.recv([flags])`. |
 | Limbo | `named->open(path)` или `named->openrecordnested(path, slots, MixedRecords)` | `port.send(message)` и `port.recv([mode])` с `RecordMessage`. |
-| SDK C | [`styxrpc_named_open_srecord_until`](../../lib/styxrpc/reference/named_open_srecord_until.ru.md) | `styxrpc_named_send` и `styxrpc_named_recv` обмениваются полной записью. [`fvm_sunified_write`](../../lib/libunibus/docs/reference/fvm_sunified_write.ru.md) и [`styxrpc_named_srecord_read`](../../lib/styxrpc/reference/named_srecord_read.ru.md) выполняют упаковку и проверку. |
+| SDK C | [`styxrpc_named_open_nested_srecord_until`](../../lib/styxrpc/reference/named_open_nested_srecord_until.ru.md) | `styxrpc_named_send` и `styxrpc_named_recv` обмениваются полной записью. [`fvm_sunified_write`](../../lib/libunibus/docs/reference/fvm_sunified_write.ru.md) и [`styxrpc_named_srecord_read`](../../lib/styxrpc/reference/named_srecord_read.ru.md) выполняют упаковку и проверку. |
 
 `slots = 0` означает передачу при встрече. При 1–8 слотах полный
 кадр занимает одно место. Предел кадра в этом транспорте — 65 536 байт
@@ -146,11 +146,12 @@ CRC5 использует те же параметры, что
 
 ## Вложенные типизированные контейнеры
 
-Чтобы включить этот профиль, в ActionScript откройте
-`vfs.chan(path, slots, "mixed", "nested")`, в Limbo вызовите
+Для этого профиля в ActionScript откройте
+`vfs.chan(path, slots)`, в Limbo вызовите
 `named->openrecordnested(path, slots, Styxnamed->MixedRecords)`, а из
 C SDK используйте [`styxrpc_named_open_nested_srecord_until`](../../lib/styxrpc/reference/named_open_nested_srecord_until.ru.md).
-Режимы приёма байтов и просмотра доступны при том же профиле.
+Режимы ActionScript `"bytes"` и `"srecord"` задают локальное
+представление приёма при том же профиле.
 В запросе открытия `/.channels` с командой 11 старший бит байта ёмкости
 обозначает поддержку контейнеров. Участники одного имени согласуют этот
 бит и ёмкость. Открытие без флага выбирает исходный профиль S-записей.
@@ -185,7 +186,10 @@ C SDK используйте [`styxrpc_named_open_nested_srecord_until`](../../l
 временный fid удерживает ссылки. Жетон можно погасить один раз. В реестре
 может одновременно находиться до 128 жетонов. Если отправитель в Limbo
 отказался от отправки упакованных байтов, жетон можно сбросить через
-`Styxnamed.dropcarrier`. Закрытие сессии освобождает оставшиеся жетоны.
+`Styxnamed.dropcarrier`.
+При явном закрытии локальной очереди FlashVM освобождает жетоны
+непрочитанных сообщений. Жетоны уже извлечённых сообщений доступны
+получателям. Закрытие сессии освобождает оставшиеся жетоны.
 
 [Штатный обмен](STYX_RPC_DEFAULT.ru.md) использует единые S-записи,
 когда другая сторона объявляет `styxrpc.srecord` версии 1. Тег 18

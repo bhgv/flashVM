@@ -7,7 +7,9 @@
 #include "../../ports/monotonic_port.h"
 #include "../../ports/network_port.h"
 #include "../../ports/thread_port.h"
+#include "styxrpc/diagnostics.h"
 #include "styxrpc/named_cell.h"
+#include <inttypes.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -205,11 +207,16 @@ int fvm_styxrpc_player_peer_channels(FVM_StyxRpcPlayback *playback, PhyBidir *mu
     {
         unsigned char scope[STYXRPC_MODULE_REF_SCOPE_SIZE];
         const void *offer;
+        const char *profile = getenv(STYXRPC_DIAGNOSTICS_ENV);
         channels->registry = styxrpc_module_slot_named_registry(playback->slot);
         if (!styxrpc_named_cells_enable(channels->registry, cell_entropy, NULL))
         {
             phyfree(lane);
             return 0;
+        }
+        if (profile && !strcmp(profile, "1"))
+        {
+            styxrpc_named_diagnostics_enable(channels->registry);
         }
         offer = fvm_port_secure_random(scope, sizeof(scope)) ? scope : NULL;
         channels->host = styxrpc_named_peer_host_scoped(lane, channels->registry, PLAYER_MSIZE,
@@ -260,6 +267,30 @@ void fvm_styxrpc_player_dis_channels(FVM_StyxRpcPlayback *playback, StyxRpcServe
 }
 
 
+/* EN: Print the forward registry's final snapshot after its dispatchers have stopped.
+ * RU: Вывести итоговый снимок прямого реестра после завершения его диспетчеров. */
+static void report_named_diagnostics(StyxRpcNamedRegistry *registry)
+{
+    StyxRpcNamedDiagnostics stats;
+    if (styxrpc_named_diagnostics_read(registry, &stats))
+    {
+        fprintf(stderr, "NATIVESTYXRPC_NAMED engine=flashvm names=%" PRIu64 " participants=%" PRIu64
+            " queued_frames=%" PRIu64 " waiting_senders=%" PRIu64 " waiting_receivers=%" PRIu64
+            " cells=%" PRIu64 " cell_holds=%" PRIu64 " carrier_tickets=%" PRIu64
+            " requests=%" PRIu64 " rejected=%" PRIu64 " sends=%" PRIu64 " receives=%" PRIu64
+            " sent_bytes=%" PRIu64 " received_bytes=%" PRIu64 " abandoned=%" PRIu64
+            " send_wait_samples=%" PRIu64 " send_wait_ns=%" PRIu64 " send_wait_max_ns=%" PRIu64
+            " recv_wait_samples=%" PRIu64 " recv_wait_ns=%" PRIu64 " recv_wait_max_ns=%" PRIu64 "\n",
+            (uint64_t)stats.names, (uint64_t)stats.participants, (uint64_t)stats.queued_frames,
+            (uint64_t)stats.waiting_senders, (uint64_t)stats.waiting_receivers, (uint64_t)stats.cells,
+            (uint64_t)stats.cell_holds, (uint64_t)stats.carrier_tickets, stats.requests, stats.rejected, stats.sends,
+            stats.receives, stats.sent_bytes, stats.received_bytes, stats.abandoned, stats.send_wait.samples,
+            stats.send_wait.total_ns, stats.send_wait.max_ns, stats.recv_wait.samples, stats.recv_wait.total_ns,
+            stats.recv_wait.max_ns);
+    }
+}
+
+
 /* EN/RU: See player_peer.h. / См. player_peer.h. */
 void fvm_styxrpc_player_peer_close(PlayerPeerChannels *channels)
 {
@@ -272,6 +303,7 @@ void fvm_styxrpc_player_peer_close(PlayerPeerChannels *channels)
         styxclientshutdown(channels->client);
         styxclientfree(channels->client);
     }
+    report_named_diagnostics(channels->registry);
     styxrpc_named_destroy(channels->registry);
 }
 

@@ -22,12 +22,13 @@ function onEnterFrame() {
             var sent = pipe.send(ref writable.value);
             var observed = pipe.send(ref observer.value);
             var proof = pipe.recv();
-            var returned = pipe.recv();
+            var bindings = [];
+            bindings.returned = pipe.recv();
             var returnedObserver = pipe.recv();
             var closed = pipe.delete();
             var startClosed = start.close();
-            var changed = returned;
-            returned = 2147483647;
+            var changed = bindings.returned;
+            bindings.returned = 2147483647;
             var after = writable.value;
             var last = returnedObserver;
             var record = "[" + proof + "|" + before + "," + changed + "," + after + "," + last + "]";

@@ -2,6 +2,7 @@
 """Run two stock FlashVMs on one StyxRPC stream. / Запустить две FlashVM на одном потоке StyxRPC."""
 
 import argparse
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -31,7 +32,8 @@ def compile_unit(args, directory, name, source=None):
 def compile_role(args, directory, role):
     swf = directory / f"peer-{role}.swf"
     objects = [compile_unit(args, directory, f"peer-{role}")]
-    if role in ("caller", "dis-caller", "ref", "exec-caller", "named-caller", "module-refs-caller", "messages-caller",
+    if role in ("caller", "dis-caller", "ref", "exec-caller", "named-caller", "diagnostics-caller",
+                "module-refs-caller", "messages-caller",
                 "asinc", "asinc-chan-caller", "asinc-load-caller", "asinc-scope-caller"):
         report = directory / "peer-report.swo"
         source = ROOT / "flashVM/tests/styxrpc/peer-report.fir"
@@ -76,27 +78,46 @@ def compile_exec_provider(args, directory):
 # EN: Start provider then caller using either their TCP CLI or two delegated FDs.
 # RU: Запустить провайдера и вызывающего командами TCP либо с выданными FD.
 def start_pair(args, directory, caller_options, provider_options, caller_log, provider_log, processes):
+    environment = dict(os.environ, STYXRPC_DIAGNOSTICS="1") if args.diagnostics_only else None
     if args.tcp:
         host = "::1" if getattr(args, "ipv6", False) else "127.0.0.1"
         provider = subprocess.Popen((args.player, "--listen", host, "0", *provider_options), cwd=directory,
-                                    stdout=subprocess.PIPE, stderr=provider_log, text=True)
+                                    stdout=subprocess.PIPE, stderr=provider_log, text=True, env=environment)
         processes.append(provider)
         port = listener_port(provider.stdout)
         caller = subprocess.Popen((args.player, "--connect", host, port, *caller_options), cwd=directory,
-                                  stdout=caller_log, stderr=subprocess.STDOUT)
+                                  stdout=caller_log, stderr=subprocess.STDOUT, env=environment)
         processes.append(caller)
         return caller, provider
     caller_socket, provider_socket = stream_pair()
     with caller_socket, provider_socket:
         provider_fd = provider_socket.fileno()
         provider = subprocess.Popen((args.player, "--fd", str(provider_fd), *provider_options), cwd=directory,
-                                    pass_fds=(provider_fd,), stdout=provider_log, stderr=subprocess.STDOUT)
+                                    pass_fds=(provider_fd,), stdout=provider_log, stderr=subprocess.STDOUT,
+                                    env=environment)
         processes.append(provider)
         caller_fd = caller_socket.fileno()
         caller = subprocess.Popen((args.player, "--fd", str(caller_fd), *caller_options), cwd=directory,
-                                  pass_fds=(caller_fd,), stdout=caller_log, stderr=subprocess.STDOUT)
+                                  pass_fds=(caller_fd,), stdout=caller_log, stderr=subprocess.STDOUT,
+                                  env=environment)
         processes.append(caller)
         return caller, provider
+
+
+# EN: Verify activity and retirement in the completed forward registry's report.
+# RU: Проверить передачи и освобождение ресурсов в итоговом отчёте прямого реестра.
+def check_named_diagnostics(log):
+    reports = [line for line in log.splitlines() if line.startswith("NATIVESTYXRPC_NAMED ")]
+    if len(reports) != 1:
+        raise RuntimeError(f"expected one named registry report: {log}")
+    fields = dict(token.split("=", 1) for token in reports[0].split()[1:])
+    if (fields["engine"] != "flashvm" or int(fields["requests"]) < int(fields["sends"]) or
+            int(fields["sends"]) != int(fields["receives"]) or int(fields["receives"]) == 0 or
+            int(fields["sent_bytes"]) != int(fields["received_bytes"]) or int(fields["received_bytes"]) == 0):
+        raise RuntimeError(f"missing FlashVM named channel traffic: {reports[0]}")
+    if any(int(fields[key]) for key in ("names", "participants", "queued_frames", "waiting_senders",
+                                        "waiting_receivers", "cells", "cell_holds", "carrier_tickets")):
+        raise RuntimeError(f"FlashVM named registry did not drain: {reports[0]}")
 
 
 # EN: Await the exact result, then require the provider to retire after disconnect.
@@ -122,6 +143,8 @@ def exchange(args, directory, caller_swf, provider_swf, mode, reverse, label="ch
             output, _ = provider.communicate(timeout=5)
             if provider.returncode:
                 raise RuntimeError(f"provider failed on disconnect: {provider_log.read_text()}\n{output or ''}")
+            if args.diagnostics_only:
+                check_named_diagnostics(provider_log.read_text())
         finally:
             for process in processes:
                 if process.poll() is None:
@@ -223,6 +246,7 @@ def main():
     only.add_argument("--exec-only", action="store_true", help="run only executable VFS callback scenarios")
     only.add_argument("--messages-only", action="store_true", help="run only published UniBus root scenarios")
     only.add_argument("--asinc-only", action="store_true", help="run only the compiled OS-thread task scenarios")
+    only.add_argument("--diagnostics-only", action="store_true", help="verify the FlashVM forward registry report")
     args = parser.parse_args()
     if args.ipv6 and not args.tcp:
         parser.error("--ipv6 requires --tcp")
@@ -231,6 +255,12 @@ def main():
     args.source = ROOT / "disVM"
     with TemporaryDirectory(prefix="flashvm-peer-") as scratch:
         directory = Path(scratch)
+        if args.diagnostics_only:
+            caller = compile_role(args, directory, "diagnostics-caller")
+            provider = compile_role(args, directory, "diagnostics-provider")
+            for mode in ("--no-jit", "--jit"):
+                exchange(args, directory, caller, provider, mode, True, "named registry diagnostics")
+            return
         if args.asinc_only:
             movie = compile_role(args, directory, "asinc")
             provider = compile_exec_provider(args, directory)

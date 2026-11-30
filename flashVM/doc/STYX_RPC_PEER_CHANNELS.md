@@ -25,8 +25,9 @@ its own lease. Connection loss cancels pending exchanges.
 
 Numbers, strings, booleans, null, undefined and supported graphs pass
 by value. Capture a writable AS slot with `ref` to pass a live cell.
-Ordinary reads and assignments at either end use that cell. A second
-`send(ref alias)` forwards its identity.
+Reading the reference accesses the cell. Bind the reference to an own field
+to write through it, and use `send(ref bindings.alias)` to forward the same
+cell. [ActionScript variable references](AS_VARIABLE_REFS.md)
 
 ## Pass an exported variable
 
@@ -40,7 +41,8 @@ movie can send the property reference and receive it back.
 var proxy = vfs.intVariable("/mounted/ref-peer.dis/.var/counter", true);
 var pipe = vfs.chan("/module-ref-work");
 var sent = pipe.send(ref proxy.value);
-var returned = pipe.recv();
+var bindings = [];
+bindings.returned = pipe.recv();
 var closed = pipe.delete();
 ```
 
@@ -49,14 +51,15 @@ receives the reference, updates its own export through it and sends it back.
 
 ```actionscript
 var pipe = vfs.chan("/module-ref-work");
-var alias = pipe.recv();
-alias = -73;
-var sent = pipe.send(ref alias);
+var bindings = [];
+bindings.alias = pipe.recv();
+bindings.alias = -73;
+var sent = pipe.send(ref bindings.alias);
 var closed = pipe.delete();
 ```
 
-After this exchange, `returned` and `proxy.value` both read `-73`.
-Assigning an exact signed Int32 to `returned` changes the original export.
+After this exchange, `bindings.returned` and `proxy.value` both read `-73`.
+Assigning an exact signed Int32 to `bindings.returned` changes the original export.
 The alias can outlive the channel endpoint. Its rights follow the opening
 that produced it. The owner opens a local alias against its current slot
 on receipt. A remote alias opens and checks its original fid on first access.

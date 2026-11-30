@@ -298,8 +298,8 @@ static FVM_Result recv_local(FVM_Context *context, FVM_Object *self, unsigned ar
 }
 
 
-/* EN: Disarm this identity; storage remains alive under its GC roots.
- * RU: Отключить идентификатор, сохраняя память под его корнями GC. */
+/* EN: Disarm this identity and discard its unread byte elements on the owner.
+ * RU: Отключить идентификатор и сбросить непрочитанные байтовые элементы у владельца. */
 static FVM_Result close_local(FVM_Context *context, FVM_Object *self, unsigned argc,
     const FVM_Value *args, FVM_Value *out, void *unused)
 {
@@ -325,7 +325,7 @@ static FVM_Result close_local(FVM_Context *context, FVM_Object *self, unsigned a
         fvm_styxrpc_local_edge(self, local->queue.capacity, 0, NULL, 1);
         local->restore = 0;
     }
-    local->closed = 1;
+    fvm_styxrpc_local_close_payload(context, local);
     fvm_value_undefined(out);
     return FVM_OK;
 }

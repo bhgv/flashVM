@@ -9,6 +9,7 @@ Relay: module
 {
     turn: fn(input: chan of array of byte): chan of array of byte; # Echo refs and return a native graph.
     transform: fn(input: array of byte): array of byte; # One by-value typed RPC, with no channel operand.
+    relay: fn(input: chan of array of byte): chan of array of byte; # Move an unclaimed wire element.
 };
 
 Branch: adt
@@ -93,6 +94,16 @@ close_named(named: Styxnamed, value: ref Styxnamed->Cell)
     Cell: import named;
     cell: ref Cell = value;
     cell.close();
+}
+
+
+# EN: Forward one wire element without taking its reference ticket.
+# RU: Переслать сетевой элемент без погашения его жетона ссылки.
+relay(input: chan of array of byte): chan of array of byte
+{
+    output := chan[1] of array of byte;
+    output <-= <-input;
+    return output;
 }
 
 

@@ -46,12 +46,30 @@ function onEnterFrame() {
             echo.data[2] + "/" + carrierSample + "/" + leased + "/" + probeFrame.tagId + "/" + probeBody[1];
         var closedArgument = argument.close();
         var closedResult = result.close();
+        var relayInput = vfs.localChannel("a[y]", 1);
+        var relayName = "forwarded ticket";
+        var relaySent = relayInput.send(ref relayName, channel.NOWAIT);
+        var relayed = module.relay(relayInput);
+        var closedRelayInput = relayInput.close();
+        var relayValue = relayed.recv();
+        var closedRelayed = relayed.close();
         var byValue = _root.exerciseValueCall(module);
         var unloaded = os.unload(module);
+        // EN: Close more unread live-reference messages than the pending registry can hold.
+        // RU: Закрыть больше непрочитанных сообщений со ссылками, чем вмещает реестр ожидающих.
+        var closedUnread = 0;
+        var iteration = 0;
+        while (129 - iteration) {
+            var abandonedSent = _root.closeUnreadQueue();
+            if (abandonedSent) {
+                closedUnread = closedUnread + 1;
+            }
+            iteration = iteration + 1;
+        }
         var proof = port.send(row.profile.label + "," + row.count + "," + row.total + "," + text[0] + "," +
             text[1] + "," + ints[0] + "," + bigs[0] + "," + initial + "," + bigs.length + "," +
             replacedOffset + "," + row.profile.detail.values[1] + "," + row.profile.detail.empty.length + "/" +
-            preserved + "/" + byValue);
+            preserved + "/" + closedUnread + "/" + relayValue + "/" + byValue);
         var grid = port.recv();
         var board = _root.exerciseRecordGrid(grid);
         var boardProof = port.send(board);

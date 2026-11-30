@@ -43,6 +43,13 @@ FVM_Result fvm_styxrpc_carrier_pack(FVM_Context *, const FVM_Value *, unsigned f
 void fvm_styxrpc_carrier_discard(FVM_StyxCarrier *held);
 
 
+/* EN: Retire a ticket stored in one unread managed byte element. The owner
+ * provides an exact FIFO element after disarming the channel. May do Styx I/O.
+ * RU: Освободить жетон из непрочитанного байтового элемента. Владелец передаёт
+ * точный элемент очереди после отключения канала. Возможно Styx I/O. */
+void fvm_styxrpc_carrier_discard_element(FVM_Context *, const void *, size_t);
+
+
 /* [GC:] EN: Decode an admitted packet under its issuer and selected projection.
  * The packet and output may alias. An idle undefined pass-through has no ticket.
  * RU: Декодировать принятый пакет с учётом владельца и выбранного представления.

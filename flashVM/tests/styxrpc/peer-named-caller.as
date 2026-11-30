@@ -30,16 +30,16 @@ function onEnterFrame() {
         var changed = bindings.alias;
         bindings.alias = 77;
         var sentCounter = port.send(counter);
-        var other = port.recv();
-        var initialOther = other;
-        other = 99;
-        var sentOther = port.send(other);
+        bindings.other = port.recv();
+        var initialOther = bindings.other;
+        bindings.other = 99;
+        var sentOther = port.send(bindings.other);
         var released = port.delete();
 
         var finish = os.chan("paired-finish");
         var proof = finish.recv();
         var value = counter;
-        var live = other;
+        var live = bindings.other;
         var reserved = os.stat("/.channels");
         var transcript = "[" + proof + "|" + changed + "," + initialOther + "," + value + "," + live + "," + reserved[0] + "]";
         if (!transcript.indexOf("[16384,77,12,41,77,77,99,99|edited,15,77,99,1]")) {

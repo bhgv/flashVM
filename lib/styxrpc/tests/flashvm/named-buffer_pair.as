@@ -33,8 +33,8 @@ function onEnterFrame() {
         var updated = sync.recv(); // Limbo wrote through graph.alias[0].
         var confirmed = sync.send(reply.cell + "|" + label + "|" + original);
         // Exercise the three send paths and inspect the reflected nested record.
-        var recordsTx = vfs.chan("/srecord-to-dis", 6, "mixed", "nested");
-        var recordsRx = vfs.chan("/srecord-to-as", 5, "mixed", "nested");
+        var recordsTx = vfs.chan("/srecord-to-dis", 6, "srecord");
+        var recordsRx = vfs.chan("/srecord-to-as", 5, "mixed");
         var child = vfs.srecord(12, [0, 255]);
         var tail = vfs.srecord(4, [79, 75]);
         var childBytes = child.bytes();

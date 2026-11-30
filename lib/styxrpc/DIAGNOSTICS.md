@@ -19,6 +19,11 @@ unset for ordinary launches. Each record uses whitespace-separated
 `key=value` fields and can be read by the repository's
 [runtime statistics tool](../../disVM/tools/runtime_stats.py).
 
+When two FlashVMs connect in `--peer` mode, the `forward` player owns the
+named registry and emits `NATIVESTYXRPC_NAMED engine=flashvm` after both of
+its registry dispatchers have stopped. Use the same field names to compare
+this report with the DisVM registry report.
+
 | Fields | Meaning |
 | --- | --- |
 | `clients`, `reply_bytes`, `free_slots` in `.state` | Current native client count and transport reply queue state. |
@@ -56,3 +61,8 @@ measured native transport activity, named transfer counts and registry
 drain at teardown. The debugger fixture also reads transport statistics
 while stopped in AVM1. Run the configured integration tests with
 `ctest -R '^styxrpc-(named-diagnostics|diagnostics-)'`.
+
+For two FlashVMs, add `--diagnostics-only` to the
+[peer test command](../../flashVM/doc/STYX_RPC_PLAYER.md#run-acceptance).
+The named-channel scenario checks live reference traffic and confirms that
+the forward registry drained on disconnect. Add `--tcp` to use loopback TCP.

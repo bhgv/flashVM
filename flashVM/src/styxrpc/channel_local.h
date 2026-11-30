@@ -33,6 +33,12 @@ typedef struct LocalChannel
 int fvm_styxrpc_local_sync(FVM_Context *context, FVM_Object *owner, LocalChannel *local);
 
 
+/* EN: Disarm a local channel and release tickets of its unread byte elements.
+ * Call on the owner after checking that the queue is not lent or reading.
+ * RU: Отключить локальный канал и освободить жетоны непрочитанных байтовых
+ * элементов. Вызывать у владельца при свободной очереди. */
+void fvm_styxrpc_local_close_payload(FVM_Context *context, LocalChannel *local);
+
 
 /* [GC:] EN: Create a typed queue from the shape, capacity and optional owned field names.
  * Copy names from args and return the owner-local script object in out.

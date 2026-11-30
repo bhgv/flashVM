@@ -161,7 +161,7 @@ init()
     }
     expected := "updated,29,9007199254740993,edited,native,91,17,-9223372036854775808,1,23,77,0" +
         "/shared/9007199254740993/native/native carrier/native carrier/closed Limbo issuer/12/255" +
-        "/Title/Count/13/local/19/intonation/request";
+        "/129/forwarded ticket/Title/Count/13/local/19/intonation/request";
     if (string proof[1:] != expected ||
         selected != 1 || owner.count != 29 || owner.total != big 9007199254740993 ||
         original[0] != "edited" || original[1] != "native" ||

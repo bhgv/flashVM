@@ -112,6 +112,10 @@ Font lookup through the Dis VFS belongs to the DisVM launch mode.
 [Named channels and shared AS cells](STYX_RPC_PEER_CHANNELS.md) use the
 same carrier when both FlashVMs support the service.
 
+Set `STYXRPC_DIAGNOSTICS=1` on the `forward` player to collect named-channel
+statistics. After the peer disconnects, the player writes the final queue,
+transfer and lease counters to stderr. [StyxRPC diagnostics](../../lib/styxrpc/DIAGNOSTICS.md)
+
 ## Unibus terminal
 
 [Application exchange through the default vfs object](STYX_RPC_DEFAULT.md) is available to [typed Limbo clients](../../disVM/runtime/STYX-CHANNEL.md).
