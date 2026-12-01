@@ -48,6 +48,7 @@ struct FVM_DesktopWindow
     FVM_DesktopInput input;    /* Own host state; SDL logical rendering also maps mouse-event positions. */
     FVM_DesktopEvent pending_events[FVM_DESKTOP_PENDING_EVENTS]; /* Native bounded transition FIFO. */
     unsigned long event_epoch;      /* Focus reset cancels an active entry batch, including reentrant changes. */
+    unsigned long input_serial;     /* Changes whenever the opted-in input FIFO receives a new value. */
     size_t event_head, event_count; /* First pending transition and number of occupied slots. */
     FVM_Result event_error;         /* Latched overflow, never silently reported as successful delivery. */
     int pumping_events;             /* Reject recursive host pumping from a script/native handler. */
@@ -331,6 +332,7 @@ queue_input(FVM_DesktopWindow *view, unsigned int kind, FVM_MouseEventType mouse
     queued->time_ms = 0;
     queued->text[0] = '\0';
     ++view->event_count;
+    ++view->input_serial;
     return queued;
 }
 
@@ -358,6 +360,7 @@ static void queue_pointer(FVM_DesktopWindow *view, FVM_MouseEventType type, unsi
                 event->x = view->input.x;
                 event->y = view->input.y;
                 event->time_ms = time_ms;
+                ++view->input_serial;
                 return;
             }
         }
@@ -425,6 +428,13 @@ int fvm_desktop_window_take_input(FVM_DesktopWindow *view, unsigned kind, FVM_De
     view->event_head = (view->event_head + 1) % FVM_DESKTOP_PENDING_EVENTS;
     --view->event_count;
     return 1;
+}
+
+
+/* EN/RU: See window.h. / См. window.h. */
+unsigned long fvm_desktop_window_input_serial(const FVM_DesktopWindow *view)
+{
+    return view ? view->input_serial : 0;
 }
 
 #include "sdl_window_resize.inc"

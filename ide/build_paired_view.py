@@ -34,13 +34,13 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60):
     output = output.resolve()
     parts = ("word", "layers", "placement", "group", "pick-layer", "pick", "resize", "pointer", "menu-pointer", "pointer-queue",
              "drag", "drag-finish", "drag-placement", "drag-replay", "drag-poll", "raise",
-             "gesture-task", "gesture-result", "gesture-send",
+             "gesture-task", "gesture-result", "gesture-send", "gesture-collect", "gesture-ack", "gesture-receipt",
              "poll", "touch", "text", "source", "mirror-source", "mirror-card", "mirror-pixels", "mirror", "atlas",
-             "compose", "theme", "primitive", "round", "cull", "item",
+             "compose", "theme", "art", "primitive", "round", "cull", "item", "items",
              "vector", "vector-fragment", "vector-plan", "vector-result",
              "vector-reset", "vector-paint", "vector-decode", "vector-path", "vector-node", "vector-cubic", "vector-draw",
              "vector-finish", "vector-tools", "vector-button", "vector-control", "vector-input",
-             "vector-pointer", "vector-origin", "vector-unproject", "ink-style", "ink-input",
+             "vector-pointer", "vector-unproject", "ink-style", "ink-input",
              "ink-start", "ink-paint", "ink-dot", "ink-sample", "ink-cancel", "ink-present", "ink-release", "ink-send",
              "ink-next", "palette-item", "palette-discard", "palette-begin", "palette-batch", "palette-stage", "palette-end",
              "begin", "end", "apply-record", "terminal", "view")

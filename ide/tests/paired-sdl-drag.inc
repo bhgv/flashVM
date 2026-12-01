@@ -3,6 +3,7 @@
  * RU: Проверка нативного сдвига окна при остановленной тестовой Dis.
  */
 #define DRAG_MOTIONS 48U /* One cold preparation followed by warmed raster composites. */
+#define DRAG_QUEUED 10U /* More than one completion must wait behind the outstanding drop. */
 
 enum DragFixturePhase
 {
@@ -11,12 +12,14 @@ enum DragFixturePhase
     DRAG_FIRST_PRESS,  /* Present without a move or a running DisVM. */
     DRAG_FIRST_MOVES,  /* Measure single pointer samples on the frozen window. */
     DRAG_FIRST_DROP,   /* Wait for the local placement while DisVM remains suspended. */
+    DRAG_QUEUE_DROPS,  /* Observe alternating placements with completed drops queued. */
     DRAG_SECOND_PRESS, /* Raise the overlapping window locally. */
     DRAG_SHELF_DROP,   /* Confirm local hiding before allowing the reply. */
     DRAG_DONE         /* Observe no further frames. */
 };
 static enum DragFixturePhase drag_phase;     /* Current event/presentation checkpoint. */
 static unsigned drag_samples;                /* Number of confirmed visible translations. */
+static unsigned drag_queued;                 /* Number of confirmed queued placements. */
 static unsigned drag_close;                  /* Interior of the first window's close control. */
 static unsigned drag_header;                 /* Header pixel at the original scene position. */
 static Uint64 press_posted;                   /* Counter before a title press enters SDL. */
@@ -26,6 +29,7 @@ static Uint64 shelf_posted;                   /* Counter immediately before rele
 static Uint64 drag_posted;                    /* Counter immediately before the pending move. */
 static Uint64 drag_latency[DRAG_MOTIONS];     /* Counter deltas through actual present. */
 static int drag_x, drag_y;                    /* Latest native pointer move coordinates. */
+static int drag_edge;                        /* Pixel covered before the additional translation. */
 
 
 /* EN: Close the timing file and release the first capture with Dis still stopped.
@@ -154,9 +158,29 @@ static void inspect_drag_frame(SDL_Renderer *renderer)
              !test_title_at(renderer, 200, 78) && test_title_at(renderer, 600, 78) &&
              test_title_at(renderer, 490, 246))
     {
-        drag_phase = DRAG_SECOND_PRESS;
-        press_posted = SDL_GetPerformanceCounter();
-        button(SDL_MOUSEBUTTONDOWN, 600, 82);
+        drag_phase = DRAG_QUEUE_DROPS;
+        drag_edge = 96 + drag_x - 200 + 10;
+        drag(236, 246, 254, 246);
+    }
+    else if (drag_phase == DRAG_QUEUE_DROPS &&
+             test_title_at(renderer, drag_edge, 246) == (int)(drag_queued % 2))
+    {
+        ++drag_queued;
+        if (drag_queued == DRAG_QUEUED)
+        {
+            puts("PASS 10 additional placements while the first drop was outstanding");
+            drag_phase = DRAG_SECOND_PRESS;
+            press_posted = SDL_GetPerformanceCounter();
+            button(SDL_MOUSEBUTTONDOWN, 600, 82);
+        }
+        else if (drag_queued % 2)
+        {
+            drag(254, 246, 236, 246);
+        }
+        else
+        {
+            drag(236, 246, 254, 246);
+        }
     }
     else if (drag_phase == DRAG_SECOND_PRESS && test_title_at(renderer, 600, 78) && !test_title_at(renderer, 490, 246))
     {

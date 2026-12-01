@@ -324,6 +324,7 @@ run(paired: int)
     delivered := chan[8] of int; # Scalar acknowledgements, never geometry buffers.
     finished := 0;
     dropack := 0; # Last processed paired drop sequence echoed on the next scene.
+    dropbase := 0; # Base ticket of the next retained drop receipt, or zero.
     refresh := 1; # Geometry-only motion reuses immutable pane snapshots.
     dirty := 0; # Last source-authoritative dirty count, refreshed after edits.
     palettebase := 0; # Ticket of the scene to retain for the next palette update, or zero.
@@ -408,96 +409,106 @@ run(paired: int)
             view = deskcall(layout, request);
             recentlabels = labels;
         }
-        if (palettebase == 0 || paletteticket != view.ticket) {
-            request.operation = desk->View;
-            view = deskcall(layout, request);
-        }
-        items := view.items;
-        if (palettebase != 0 && paletteticket == view.ticket && modal == 0) {
-            previous := tools->identity(tools->index(paletteprevious));
-            current := tools->identity(tools->index(view.drawer));
-            items = paletteitems(items, previous, current);
-            send(codec, output, desk->PaletteView, palettebase, view.ticket, len items, "");
-            sendpaletteitems(codec, output, view.ticket, items);
-            items = nil;
+        if (dropbase != 0) {
+            send(codec, output, desk->WindowDrops, dropbase, view.ticket, dropack, "");
+            dropbase = 0;
         } else {
-            count := len items;
-            if (modal != 0) {
-                count++;
+            if (palettebase == 0 || paletteticket != view.ticket) {
+                request.operation = desk->View;
+                view = deskcall(layout, request);
             }
-            send(codec, output, desk->BeginView, dropack, width, height,
-                codec->hexword(view.ticket) + codec->hexword(count) + codec->hexword(view.scroll) + codec->hexword(view.zoom) + codec->hexword(view.pan) + codec->hexword(view.reveal));
-        }
-        palettebase = 0;
-        transfers := 0;
-        for (index = 0; index < len items; index++) {
-            item := items[index];
-            send(codec, output, desk->ItemView, view.ticket, item.id, 0, itemviewtext(codec, item));
-            if (paired && item.id >= 1 && item.id <= len windows && windows[item.id-1] != nil &&
-                len shown[item.id-1].parts != 0) {
-                snapshot := shown[item.id-1];
-                bulk->publish(codec, output, view.ticket, item.id, snapshot.revision, snapshot.parts);
-                transfers++;
+            items := view.items;
+            if (palettebase != 0 && paletteticket == view.ticket && modal == 0) {
+                previous := tools->identity(tools->index(paletteprevious));
+                current := tools->identity(tools->index(view.drawer));
+                items = paletteitems(items, previous, current);
+                send(codec, output, desk->PaletteView, palettebase, view.ticket, len items, "");
+                senditems(codec, output, view.ticket, items);
+                items = nil;
+            } else {
+                count := len items;
+                if (modal != 0) {
+                    count++;
+                }
+                send(codec, output, desk->BeginView, dropack, width, height,
+                    codec->hexword(view.ticket) + codec->hexword(count) + codec->hexword(view.scroll) + codec->hexword(view.zoom) + codec->hexword(view.pan) + codec->hexword(view.reveal));
             }
-        }
-        if (modal != 0) {
-            x := width - 416;
-            if (x < 92) {
-                x = 92;
+            palettebase = 0;
+            transfers := 0;
+            if (paired) {
+                senditems(codec, output, view.ticket, items);
             }
-            wide := width - Idetools->RightWidth - 24 - x;
-            if (wide < 24) {
-                wide = 24;
-            }
-            first := field.caret - 120;
-            if (first < 0) {
-                first = 0;
-            }
-            last := first + 200;
-            if (last > len field.text) {
-                last = len field.text;
-            }
-            send(codec, output, desk->ItemView, view.ticket, 57, 0, codec->hexword(4) + codec->hexword(x)
-                + codec->hexword(240) + codec->hexword(wide) + codec->hexword(64)
-                + codec->hexword(3) + codec->hexword(field.caret - first) + codec->hexword(0)
-                + codec->hexword(-1) + field.text[first:last]);
-        }
-        for (index = 0; index < len items; index++) {
-            id := items[index].id;
-            if (id >= 1 && id <= len windows && windows[id-1] != nil &&
-                shown[id-1].colors != "") {
-                send(codec, output, desk->ColorsView, view.ticket, id,
-                    shown[id-1].revision, shown[id-1].colors);
-            }
-        }
-        for (index = 0; !paired && index < len windows; index++) {
-            if (windows[index] == nil || len shown[index].parts == 0) {
-                continue;
-            }
-            if (senders[index] == nil) {
-                senders[index] = bulk->start(codec, host, index + 1, delivered);
-                if (senders[index] == nil) {
-                    raise "fail: private geometry broker";
+            for (index = 0; index < len items; index++) {
+                item := items[index];
+                if (!paired) {
+                    send(codec, output, desk->ItemView, view.ticket, item.id, 0, itemviewtext(codec, item));
+                }
+                if (paired && item.id >= 1 && item.id <= len windows && windows[item.id-1] != nil &&
+                    len shown[item.id-1].parts != 0) {
+                    snapshot := shown[item.id-1];
+                    bulk->publish(codec, output, view.ticket, item.id, snapshot.revision, snapshot.parts);
+                    transfers++;
                 }
             }
-            parts := shown[index].parts;
-            extent := 0;
-            for (part := 0; part < len parts; part++) {
-                extent += len parts[part];
+            if (modal != 0) {
+                x := width - 416;
+                if (x < 92) {
+                    x = 92;
+                }
+                wide := width - Idetools->RightWidth - 24 - x;
+                if (wide < 24) {
+                    wide = 24;
+                }
+                first := field.caret - 120;
+                if (first < 0) {
+                    first = 0;
+                }
+                last := first + 200;
+                if (last > len field.text) {
+                    last = len field.text;
+                }
+                send(codec, output, desk->ItemView, view.ticket, 57, 0, codec->hexword(4) + codec->hexword(x)
+                    + codec->hexword(240) + codec->hexword(wide) + codec->hexword(64)
+                    + codec->hexword(3) + codec->hexword(field.caret - first) + codec->hexword(0)
+                    + codec->hexword(-1) + field.text[first:last]);
             }
-            # Declare extents on the ordinary stream before its private sender
-            # runs. The native owner drains ordinary metadata before bulk data.
-            send(codec, output, desk->VectorBegin, view.ticket, index + 1, extent,
-                 codec->hexword(shown[index].revision) + codec->hexword(desk->VectorVersion));
-            senders[index] <-= ref Idebulk->Job(view.ticket, parts, shown[index].ink);
-            transfers++;
-        }
-        send(codec, output, desk->EndView, view.ticket, transfers, 0, "");
-        # Keep one atomic scene publication. Encoding/fragment rendezvous belongs
-        # to independent senders/brokers; other Dis owners and ports keep running.
-        # Do not start a second scene or act on partially published hit geometry.
-        for (index = 0; !paired && index < transfers; index++) {
-            <-delivered;
+            for (index = 0; index < len items; index++) {
+                id := items[index].id;
+                if (id >= 1 && id <= len windows && windows[id-1] != nil &&
+                    shown[id-1].colors != "") {
+                    send(codec, output, desk->ColorsView, view.ticket, id,
+                        shown[id-1].revision, shown[id-1].colors);
+                }
+            }
+            for (index = 0; !paired && index < len windows; index++) {
+                if (windows[index] == nil || len shown[index].parts == 0) {
+                    continue;
+                }
+                if (senders[index] == nil) {
+                    senders[index] = bulk->start(codec, host, index + 1, delivered);
+                    if (senders[index] == nil) {
+                        raise "fail: private geometry broker";
+                    }
+                }
+                parts := shown[index].parts;
+                extent := 0;
+                for (part := 0; part < len parts; part++) {
+                    extent += len parts[part];
+                }
+                # Declare extents on the ordinary stream before its private sender
+                # runs. The native owner drains ordinary metadata before bulk data.
+                send(codec, output, desk->VectorBegin, view.ticket, index + 1, extent,
+                     codec->hexword(shown[index].revision) + codec->hexword(desk->VectorVersion));
+                senders[index] <-= ref Idebulk->Job(view.ticket, parts, shown[index].ink);
+                transfers++;
+            }
+            send(codec, output, desk->EndView, view.ticket, transfers, 0, "");
+            # Keep one atomic scene publication. Encoding/fragment rendezvous belongs
+            # to independent senders/brokers; other Dis owners and ports keep running.
+            # Do not start a second scene or act on partially published hit geometry.
+            for (index = 0; !paired && index < transfers; index++) {
+                <-delivered;
+            }
         }
         event: ref Uibridge->Message;
         stroke: ref PairedInk;
@@ -651,6 +662,24 @@ run(paired: int)
             request.operation = desk->Cancel;
             view = deskcall(layout, request);
         }
+        if (paired && event.kind == codec->Request && event.code == desk->WindowDrops) {
+            if (event.first != 0 || event.second != 0 || event.flags != 0 || event.text != "") {
+                (ack, retained, dropped) := windowdrops(codec, picking, layout, view, event, width, height, modal != 0 || closing != 0, dropack);
+                dropack = ack;
+                view = dropped;
+                if (retained) {
+                    dropbase = event.flags;
+                }
+            }
+            refresh = 0;
+            if (view.focus != active) {
+                panecall(windows[active-1], panes->Input, "", ref Uibridge->Message(codec->Focus, 0, 0, 0, 0, 0, ""));
+                active = view.focus;
+                control = 0;
+                shift = 0;
+            }
+            continue;
+        }
         if (closing != 0) {
             # Only explicit close/cancel controls may resolve this decision.
             # No keyboard edit, focus switch or new file may alter its target.
@@ -722,18 +751,6 @@ run(paired: int)
                 }
             } else {
                 fields->apply(policy, field, event, control, shift);
-            }
-            continue;
-        }
-        if (paired && event.kind == codec->Request && event.code == desk->PointerEvent &&
-            len array of byte event.text == 56) {
-            (dropack, view) = windowdrop(codec, picking, layout, view, event, width, height, modal, dropack);
-            refresh = 0;
-            if (view.action == desk->Focus || view.focus != active) {
-                panecall(windows[active-1], panes->Input, "", ref Uibridge->Message(codec->Focus, 0, 0, 0, 0, 0, ""));
-                active = view.focus;
-                control = 0;
-                shift = 0;
             }
             continue;
         }

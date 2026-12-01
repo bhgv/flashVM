@@ -15,14 +15,14 @@ function onTerminalEvent() {
             }
             desktopActiveDrag = false;
         }
+        if (!(!desktopActiveDrag) + desktopDragQueue.length + desktopDropSnapshot) {
+            var localGesture = _root.pollDesktopDrag(true);
+        }
     }
     var budget = 24;
     var delay = 0;
     while (budget) {
         if (desktopSceneEnded) {
-            if (desktopActiveDrag) {
-                var released = _root.pollDesktopDrag(false);
-            }
             delay = _root.resumeDesktopVector();
             budget = 1;
         } else {
@@ -62,8 +62,15 @@ function onTerminalEvent() {
                         }
                     }
                     if (!desktopPolled) {
-                        delay = 0 - 1;
-                        budget = 1;
+                        if (desktopDropRefresh * desktopReady * !desktopDragQueue.length *
+                            !desktopResizePending * !desktopActiveDrag) {
+                            desktopDropRefresh = false;
+                            desktopDropSnapshot = true;
+                            desktopOutgoing = "fvd1:00000001000000010001002c000000000000000000000000";
+                        } else {
+                            delay = 0 - 1;
+                            budget = 1;
+                        }
                     }
                 }
             }

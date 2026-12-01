@@ -11,6 +11,7 @@ static void cancel_drag(FVM_PairedView *view, int repaint)
     if (view->drag_key)
     {
         ++view->drag_epoch;
+        ++view->activity;
         view->drag_key = 0;
         view->drag_released = 0;
         if (view->drag_event_pending)
@@ -142,6 +143,7 @@ static void advance_drag_input(FVM_PairedView *view)
         if (view->drag_event_result)
         {
             view->drag_event_pending = 1;
+            ++view->activity;
             return;
         }
     }

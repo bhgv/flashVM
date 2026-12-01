@@ -12,8 +12,9 @@ function placeDesktopDrop(pane, drop, scale) {
         if (drop.shelf) {
             pane._visible = false;
         } else {
-            var dx = (drop.sample[0] - drop.startX) / scale;
-            var dy = (drop.sample[1] - drop.startY) / scale;
+            var percent = Math.floor((scale * 1000 + 5) / 10);
+            var dx = (drop.sample[0] - drop.startX) * 100 / percent;
+            var dy = (drop.sample[1] - drop.startY) * 100 / percent;
             pane._x = pane._x + Math.floor(Math.max(dx, 0)) - Math.floor(Math.max(0 - dx, 0));
             pane._y = pane._y + Math.floor(Math.max(dy, 0)) - Math.floor(Math.max(0 - dy, 0));
             var raised = _root.raiseDesktopWindow(pane, false);

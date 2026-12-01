@@ -240,29 +240,45 @@ dock(window: ref Window, x, y, dx, dy: int): int
 }
 
 
-# Map a bounded paint/hit ordinal to a stable slot; focused windows come last.
-# Missing slots are skipped by callers. This keeps overlapping hit order equal
-# to actual MovieClip paint order without changing a document's identity.
-stackslot(order, focus: int): int
+# EN: Resolve a table stack slot to an SDI pane or MDI root. Attached panes
+# have no independent depth.
+# RU: Сопоставить слоту стола окно SDI или корень MDI. Вкладки не имеют
+# собственной глубины на столе.
+stackwindow(windows, containers: array of ref Window, slot: int): ref Window
 {
-    if (focus < 1 || focus > MaxWindows) {
-        return order;
+    if (slot >= MaxWindows) {
+        return containers[slot - MaxWindows];
     }
-    if (order == MaxWindows - 1) {
-        return focus - 1;
+    window := windows[slot];
+    if (window != nil && window.container == nil) {
+        return window;
     }
-    if (order >= focus - 1) {
-        return order + 1;
-    }
-    return order;
+    return nil;
 }
 
 
-# EN: Resolve the frontmost pane under pixel x/y. includeheader admits its fixed
-# header. Borrow layout state, reject covered/rail coordinates and return zero on miss.
-# RU: Найти переднюю панель под x/y. includeheader разрешает неподвижный заголовок.
-# Состояние компоновки заимствуется. Перекрытия и полки дают нулевой результат.
-panetarget(windows: array of ref Window, width, height, scroll, focus, drawer, x, y, zoom, pan, rightscroll, includeheader: int): int
+# EN: Move the focused root to the front, preserving the order of its siblings.
+# RU: Поднять корень активного окна, сохранив взаимную глубину остальных.
+raisestack(stack: array of int, slot: int)
+{
+    order := 0;
+    while (stack[order] != slot) {
+        order++;
+    }
+    while (order + 1 < len stack) {
+        stack[order] = stack[order + 1];
+        order++;
+    }
+    stack[order] = slot;
+}
+
+
+# EN: Resolve the frontmost visible pane. TextHit admits only its body,
+# PaneHit admits the whole pane, and Pointer admits just a movable title band.
+# RU: Найти переднее видимое окно. TextHit принимает тело окна,
+# PaneHit также заголовок, а Pointer проверяет только заголовок.
+panetarget(windows, containers: array of ref Window, stack: array of int,
+    width, height, scroll, drawer, x, y, zoom, pan, rightscroll, mode: int): int
 {
     if (x < 80 || x >= width - tools->RightWidth || y < 48 || y >= height) {
         return 0;
@@ -282,130 +298,137 @@ panetarget(windows: array of ref Window, width, height, scroll, focus, drawer, x
     if (drawer != 0 && !tools->palette(drawer) && x >= left && x < width - tools->RightWidth - 8 && y >= 72 && y < 412) {
         return 0;
     }
-    target := 0;
-    for (order := 0; order < len windows; order++) {
-        index := stackslot(order, focus);
-        if (windows[index] == nil || windows[index].hidden ||
-            (windows[index].container != nil && (windows[index].container.rank != index + 1 || windows[index].container.hidden))) {
-            continue;
-        }
-        (x0, y0, wide, high) := project(index, width, height, windows[index], zoom, pan, scroll);
-        y0 -= scroll;
-        if (x >= x0 && x < x0 + wide && y >= y0 && y < y0 + high) {
-            target = 0;
-            if (includeheader || y >= y0 + 24 * controlzoom(windows[index], zoom) / 100) {
-                target = index + 1;
+    for (plane := 4; plane >= 1; plane -= 3) {
+        for (order := len stack - 1; order >= 0; order--) {
+            slot := stack[order];
+            root := stackwindow(windows, containers, slot);
+            if (root == nil || root.hidden || layer(root) != plane) {
+                continue;
             }
+            index := slot;
+            if (root.root) {
+                index = root.root - 1;
+            }
+            (x0, y0, wide, high) := project(index, width, height, root, zoom, pan, scroll);
+            y0 -= scroll;
+            if (x < x0 || x >= x0 + wide || y < y0 || y >= y0 + high) {
+                continue;
+            }
+            window := root;
+            if (root.root) {
+                if (mode == Pointer && y < y0 + 28 * controlzoom(root, zoom) / 100) {
+                    return root.rank;
+                }
+                index = root.rank - 1;
+                window = windows[index];
+                if (window.hidden) {
+                    return 0;
+                }
+                (x0, y0, wide, high) = project(index, width, height, window, zoom, pan, scroll);
+                y0 -= scroll;
+                if (x < x0 || x >= x0 + wide || y < y0 || y >= y0 + high) {
+                    return 0;
+                }
+            }
+            title := y < y0 + 24 * controlzoom(window, zoom) / 100;
+            if (mode == PaneHit || (mode == Pointer && title) || (mode == TextHit && !title)) {
+                return index + 1;
+            }
+            return 0;
         }
     }
-    return target;
+    return 0;
 }
 
 
-# Build fresh scene descriptors. windows is borrowed only during this call;
-# the returned array/Items are new, and all text values are immutable Dis strings.
-scene(windows: array of ref Window, width, height, scroll, focus, drawer, moving, zooming: int, thumbnails: array of int, containers: array of ref Window, leftscroll, rightscroll, scenezoom, scenepan: int, recent: array of string): array of ref Item
+# EN/RU: Copy one pane descriptor / Скопировать описание окна.
+paneitem(window: ref Window, index, width, height, focus, moving, zooming: int): ref Item
+{
+    (x, y, wide, high) := position(index, width, height, window);
+    style := 0;
+    if (focus == index + 1) {
+        style = 1;
+    }
+    if (moving == index + 1 || (zooming && !window.hidden)) {
+        style = 6;
+        if (focus == index + 1) {
+            style = 5;
+        }
+    }
+    caption := window.title + "\n" + window.body;
+    caret := -1;
+    anchor := -1;
+    if (focus == index + 1 && window.caret >= 0) {
+        caret = len window.title + 1 + window.caret;
+        if (window.anchor >= 0) {
+            anchor = len window.title + 1 + window.anchor;
+        }
+    }
+    parentid := layer(window);
+    parent := window.container;
+    if (window.hidden || (parent != nil && (parent.rank != index + 1 || parent.hidden))) {
+        x = 65536;
+        y = 65536;
+    } else if (parent != nil) {
+        (gx, gy, unusedw, unusedh) := position(parent.root - 1, width, height, parent);
+        x -= gx;
+        y -= gy;
+        parentid = 4 + parent.root;
+    }
+    return ref Item(index + 1, parentid, 0, x, y, wide, high, style + window.line * 8, caption, caret, anchor);
+}
+
+
+# Build fresh scene descriptors. Each stack entry owns its whole visible
+# subtree, so raising a root also raises its tabs, pane and close control.
+scene(windows: array of ref Window, width, height, scroll, focus, drawer, moving, zooming: int,
+    thumbnails: array of int, containers: array of ref Window, stack: array of int,
+    leftscroll, rightscroll, scenezoom, scenepan: int, recent: array of string): array of ref Item
 {
     items := array[94] of ref Item;
     used := 0;
-    focused: ref Window;
-    if (focus >= 1 && focus <= len windows && windows[focus - 1] != nil) {
-        focused = windows[focus - 1].container;
-    }
     items[used++] = ref Item(10, 0, 0, 0, 0, width, height, 2, "", -1, -1);
-    for (group := 0; group < len containers; group++) {
-        parent := containers[group];
-        if (parent == nil || parent == focused) {
-            continue;
-        }
-        (gx, gy, gw, gh) := position(group, width, height, parent);
-        id := 13 + group;
-        if (group == 7) {
-            id = 28;
-        }
-        if (parent.hidden) {
-            gx = 65536;
-            gy = 65536;
-        }
-        items[used++] = ref Item(id, layer(parent), 0, gx, gy, gw, gh, 4, parent.title, -1, -1);
-    }
-    for (order := 0; order < len windows; order++) {
-        index := stackslot(order, focus);
-        window := windows[index];
-        if (window == nil) {
-            continue;
-        }
-        # The focused MDI is one paint-order unit: root, tabs, selected child.
-        # Its header must not sit behind another group's taller content pane.
-        if (index + 1 == focus && focused != nil) {
-            (gx, gy, gw, gh) := position(focused.root - 1, width, height, focused);
-            rootid := 12 + focused.root;
-            if (focused.root == 8) {
+    for (plane := 1; plane <= 4; plane += 3) {
+        for (order := 0; order < len stack; order++) {
+            slot := stack[order];
+            root := stackwindow(windows, containers, slot);
+            if (root == nil || layer(root) != plane) {
+                continue;
+            }
+            if (root.root == 0) {
+                pane := paneitem(root, slot, width, height, focus, moving, zooming);
+                items[used++] = pane;
+                if (slot != 1 && slot != 2 && !root.hidden) {
+                    items[used++] = ref Item(30 + slot, CloseParent + slot, 0, pane.width - 29, 5, 17, 17, 4, "x", -1, -1);
+                }
+                continue;
+            }
+            (gx, gy, gw, gh) := position(root.root - 1, width, height, root);
+            rootid := 12 + root.root;
+            if (root.root == 8) {
                 rootid = 28;
             }
-            if (focused.hidden) {
+            if (root.hidden) {
                 gx = 65536;
                 gy = 65536;
             }
-            items[used++] = ref Item(rootid, layer(focused), 0, gx, gy, gw, gh, 4, focused.title, -1, -1);
+            items[used++] = ref Item(rootid, plane, 0, gx, gy, gw, gh, 4, root.title, -1, -1);
+            tabwide := tabs->width(gw, root.count, 100);
             for (child := 0; child < len windows; child++) {
-                tab := windows[child];
-                if (tab == nil || tab.hidden || tab.container != focused || focused.hidden) {
+                window := windows[child];
+                if (window == nil || window.container != root) {
                     continue;
                 }
-                tabwide := tabs->width(gw, focused.count, 100);
-                tabstyle := 4;
-                if (child + 1 == focus) {
-                    tabstyle = 1;
+                items[used++] = paneitem(window, child, width, height, focus, moving, zooming);
+                if (!window.hidden && !root.hidden) {
+                    tabstyle := 4;
+                    if (root.rank == child + 1) {
+                        tabstyle = 1;
+                    }
+                    items[used++] = ref Item(30 + child, 4 + root.root, 0, 8 + window.rank * tabwide,
+                        28, tabwide - 2, 26, tabstyle, window.title, -1, -1);
                 }
-                items[used++] = ref Item(30 + child, layer(focused), 0, gx + 8 + tab.rank * tabwide,
-                    gy + 28, tabwide - 2, 26, tabstyle, tab.title, -1, -1);
             }
-        }
-        (x, y, wide, high) := position(index, width, height, window);
-        if (window.hidden || (window.container != nil && (window.container.rank != index + 1 || window.container.hidden))) {
-            x = 65536;
-            y = 65536;
-        }
-        style := 0;
-        if (focus == index + 1) {
-            style = 1;
-        }
-        if (moving == index + 1 || (zooming && !window.hidden)) {
-            style = 6; # Transient opacity without an active outline.
-            if (focus == index + 1) {
-                style = 5; # Only the active transient window has a blue outline.
-            }
-        }
-        caption := window.title + "\n" + window.body;
-        caret := -1;
-        anchor := -1;
-        if (focus == index + 1 && window.caret >= 0) {
-            caret = len window.title + 1 + window.caret;
-            if (window.anchor >= 0) {
-                anchor = len window.title + 1 + window.anchor;
-            }
-        }
-        parentid := layer(window);
-        if (window.container != nil && !window.hidden && window.container.rank == index + 1 && !window.container.hidden) {
-            parent := window.container;
-            (gx, gy, unusedw, unusedh) := position(parent.root - 1, width, height, parent);
-            x -= gx;
-            y -= gy;
-            parentid = 4 + parent.root;
-        }
-        items[used++] = ref Item(index + 1, parentid, 0, x, y, wide, high, style + window.line * 8, caption, caret, anchor);
-        if (window.container != nil && window.container != focused && !window.hidden && !window.container.hidden) {
-            (gx, gy, gw, gh) := position(window.container.root - 1, width, height, window.container);
-            tabwide := tabs->width(gw, window.container.count, 100);
-            tabstyle := 4;
-            if (window.container.rank == index + 1 && !window.container.hidden) {
-                tabstyle = 1;
-            }
-            items[used++] = ref Item(30 + index, layer(window), 0, gx + 8 + window.rank * tabwide,
-                gy + 28, tabwide - 2, 26, tabstyle, window.title, -1, -1);
-        } else if (window.container == nil && index != 1 && index != 2 && !window.hidden) {
-            items[used++] = ref Item(30 + index, CloseParent + index, 0, wide - 29, 5, 17, 17, 4, "x", -1, -1);
         }
     }
     items[used++] = ref Item(11, 2, 0, 0, 0, 80, height, 2, "", -1, -1);
@@ -533,6 +556,10 @@ serve(requests: chan of Request)
     zooming := 0; # Transient table-wide opacity, cleared on release/cancel.
     windows := array[MaxWindows] of ref Window;
     containers := array[MaxWindows] of ref Window; # Presentation roots only; no document/GC owner transfer.
+    stack := array[MaxWindows * 2] of int;
+    for (depth := 0; depth < len stack; depth++) {
+        stack[depth] = (depth + MaxWindows) % len stack;
+    }
     groupdrag := 0; # Container being moved; document drag state is independent.
     thumbnails := array[MaxWindows] of int;
     for (rank := 0; rank < len thumbnails; rank++) {
@@ -714,8 +741,8 @@ serve(requests: chan of Request)
             } else if (request.operation == TextHit || request.operation == PaneHit) {
                 status = Conflict;
                 if (request.ticket == ticket && request.window >= 1 && request.window <= MaxWindows &&
-                    panetarget(windows, width, height, scroll, focus, drawer, request.x, request.y, deskzoom,
-                               deskpan, rightscroll, request.operation == PaneHit) == request.window) {
+                    panetarget(windows, containers, stack, width, height, scroll, drawer, request.x, request.y, deskzoom,
+                               deskpan, rightscroll, request.operation) == request.window) {
                     status = Ok;
                 }
             } else if (request.operation == Activate && request.window >= 1 && request.window <= MaxWindows && windows[request.window - 1] != nil) {
@@ -846,37 +873,9 @@ serve(requests: chan of Request)
                         dragging = 0;
                         pressed = 0;
                         toolpress = 0;
-                        target := 0;
                         obscured := inpopup || (drawer != 0 && !tools->palette(drawer) && x >= drawerleft && x < width - tools->RightWidth - 8 && y >= 72 && y < 412);
-                        for (order := 0; order < len windows; order++) {
-                            index := stackslot(order, focus);
-                            if (obscured || windows[index] == nil || windows[index].hidden ||
-            (windows[index].container != nil && (windows[index].container.rank != index + 1 || windows[index].container.hidden))) {
-                                continue;
-                            }
-                            (left, top, wide, high) := project(index, width, height, windows[index], deskzoom, deskpan, scroll);
-                            top -= scroll;
-                            if (x >= left && x < left + wide && y >= top && y < top + high) {
-                                target = 0;
-                                if (y < top + 24 * controlzoom(windows[index], deskzoom) / 100) {
-                                    target = index + 1;
-                                }
-                            }
-                        }
-                        if (!obscured && target == 0) {
-                            for (group := 0; group < len containers; group++) {
-                                parent := containers[group];
-                                if (parent == nil || parent.hidden) {
-                                    continue;
-                                }
-                                (gx, gy, gw, gh) := project(group, width, height, parent, deskzoom, deskpan, scroll);
-                                gy -= scroll;
-                                if (x >= gx && x < gx + gw && y >= gy &&
-                                    y < gy + 28 * controlzoom(parent, deskzoom) / 100) {
-                                    target = parent.rank;
-                                }
-                            }
-                        }
+                        target := panetarget(windows, containers, stack, width, height, scroll, drawer,
+                            x, y, deskzoom, deskpan, rightscroll, Pointer);
                         if (phase != 6 && !obscured && target == 0 && x >= 80 && x < width - tools->RightWidth && y >= 48) {
                             if (zoomreference == 0 || scroll != scrollreference * deskzoom / zoomreference ||
                                 deskpan != panreference * deskzoom / zoomreference) {
@@ -931,7 +930,7 @@ serve(requests: chan of Request)
                         toolpress = 0;
                         thumbdrag = -1;
                         picked := picking->topmost(scene(windows, width, height, scroll, focus, drawer,
-                            moving, zooming, thumbnails, containers, leftscroll, rightscroll, deskzoom, deskpan, recent), x, y, width, deskzoom, deskpan, scroll);
+                            moving, zooming, thumbnails, containers, stack, leftscroll, rightscroll, deskzoom, deskpan, recent), x, y, width, deskzoom, deskpan, scroll);
                         startx = x;
                         starty = y;
                         origin = scroll;
@@ -1023,8 +1022,7 @@ serve(requests: chan of Request)
                                     }
                                 }
                             }
-                            for (order := 0; order < len windows; order++) {
-                                index := stackslot(order, focus);
+                            for (index := 0; index < len windows; index++) {
                                 if (tabhit || fingers == 3 || (picked != index + 1 && picked != 30 + index) || windows[index] == nil || windows[index].hidden ||
             (windows[index].container != nil && (windows[index].container.rank != index + 1 || windows[index].container.hidden))) {
                                     continue;
@@ -1363,6 +1361,13 @@ serve(requests: chan of Request)
                 containers[group] = nil;
             }
         }
+        if (focus > 0) {
+            slot := focus - 1;
+            if (windows[slot].container != nil) {
+                slot = MaxWindows + windows[slot].container.root - 1;
+            }
+            raisestack(stack, slot);
+        }
         maximum := atlas->maximum(height, deskzoom);
         leftscroll = rails->clamp(leftscroll, live, thumbstep, 72, height);
         (mapx, maptop, mapw, maph) := atlas->bounds(width, height);
@@ -1392,7 +1397,7 @@ serve(requests: chan of Request)
             ticket++;
         }
         request.reply <-= Reply(request.id, status, ticket, scroll, focus, drawer, action,
-                                deskzoom, deskpan, reveal, scene(windows, width, height, scroll, focus, drawer, moving, zooming, thumbnails, containers, leftscroll, rightscroll, deskzoom, deskpan, recent));
+                                deskzoom, deskpan, reveal, scene(windows, width, height, scroll, focus, drawer, moving, zooming, thumbnails, containers, stack, leftscroll, rightscroll, deskzoom, deskpan, recent));
         if (stop) {
             return;
         }

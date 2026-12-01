@@ -3,15 +3,12 @@
 // RU: Согласовать локальные положения со следующим снимком Dis.
 
 
-// EN: Remove the acknowledged transaction. Reapply later local drops to
+// EN: Remove acknowledged transactions. Reapply later local drops to
 // newly created clips in FIFO order before the scene becomes visible.
-// RU: Удалить подтверждённый жест. Применить последующие переносы к новым
+// RU: Удалить подтверждённые жесты. Применить последующие переносы к новым
 // клипам в порядке очереди до показа снимка.
 function replayDesktopDrops(acknowledged, scene, scale) {
-    if (!(!desktopDragInFlight) * !(desktopDragInFlight.sequence - acknowledged)) {
-        var committed = desktopDragQueue.shift();
-        desktopDragInFlight = false;
-    }
+    var retired = _root.acknowledgeDesktopDrops(acknowledged);
     var index = 0;
     var table = scene.getInstanceAtDepth(2);
     while (Math.max(0, desktopDragQueue.length - index)) {

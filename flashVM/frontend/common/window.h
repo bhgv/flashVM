@@ -84,6 +84,11 @@ void fvm_desktop_window_host_input(FVM_DesktopWindow *, int enabled);
 int fvm_desktop_window_take_input(FVM_DesktopWindow *, unsigned kind, FVM_DesktopHostEvent *out);
 
 
+/* EN: Read the window owner's serial for newly queued or coalesced input.
+ * RU: Прочитать номер новых или объединённых событий у владельца окна. */
+unsigned long fvm_desktop_window_input_serial(const FVM_DesktopWindow *);
+
+
 /* EN: Follow native window pixels within the movie's min/max extent. A zero minimum restores fixed-stage input.
  * RU: Следовать пикселям окна в пределах фильма. Нулевой минимум возвращает ввод фиксированной сцены. */
 int fvm_desktop_window_follow_size(FVM_DesktopWindow *, unsigned min_width, unsigned min_height,

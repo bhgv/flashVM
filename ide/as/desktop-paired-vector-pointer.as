@@ -13,16 +13,12 @@ function placeDesktopVectorPointer() {
     desktopVectorPointerParent = ("0x" + desktopFrontSources.substr(desktopVectorPointerAt, 1)) * 1;
     desktopVectorPointerWidth = ("0x" + desktopFrontSources.substr(desktopVectorPointerAt + 9, 8)) * 1;
     desktopVectorPointerHeight = ("0x" + desktopFrontSources.substr(desktopVectorPointerAt + 17, 8)) * 1;
-    desktopVectorOrigin = desktopFrontSourcePositions.substr(desktopVectorPointerSlot * 16, 16);
-    desktopReadOrigin = _root.readDesktopVectorOrigin();
-    desktopVectorPaneX = desktopVectorOriginX;
-    desktopVectorPaneY = desktopVectorOriginY;
+    desktopVectorPaneX = desktopPointerPane._x;
+    desktopVectorPaneY = desktopPointerPane._y;
     if (Math.max(0, desktopVectorPointerParent - 4)) {
         desktopVectorGroup = desktopVectorPointerParent - 5;
-        desktopVectorOrigin = desktopFrontGroupPositions.substr(desktopVectorGroup * 16, 16);
-        desktopReadOrigin = _root.readDesktopVectorOrigin();
-        desktopVectorPaneX = desktopVectorPaneX + desktopVectorOriginX;
-        desktopVectorPaneY = desktopVectorPaneY + desktopVectorOriginY;
+        desktopVectorPaneX = desktopVectorPaneX + desktopPointerPane._parent._x;
+        desktopVectorPaneY = desktopVectorPaneY + desktopPointerPane._parent._y;
         desktopVectorPointerParent = desktopFrontGroups.substr(desktopVectorGroup * 9, 1) - 1;
     }
     desktopVectorMouseX = desktopPointerX;

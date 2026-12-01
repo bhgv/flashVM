@@ -116,7 +116,8 @@ static int submit_drag(FVM_PairedView *view)
 
 /* EN: Accept the completed frame when its hit geometry is still current.
  * RU: Принять готовый кадр, если его геометрия для ввода ещё актуальна. */
-static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long scene, int preview)
+static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long scene, unsigned long revision,
+    int preview)
 {
     PairedRasterFrame *frame;
     FVM_Result rendered, result;
@@ -166,7 +167,7 @@ static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long
         release_raster(frame);
         return success;
     }
-    if (frame->owner == view->input_serial && frame->scene == scene)
+    if (frame->owner == view->input_serial && frame->scene == scene && frame->revision == revision)
     {
         success = rendered == FVM_OK &&
             (!resize_policy(context, bounds) ||
@@ -176,6 +177,7 @@ static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long
         {
             view->painted_revision = frame->revision;
             view->displayed_scene = frame->scene;
+            ++view->activity;
             fvm_movie_raster_destroy(view->displayed_recording);
             view->displayed_recording = frame->recording;
             frame->recording = NULL;
@@ -212,7 +214,7 @@ static int present_async(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     unsigned long revision, int *wait_ms)
 {
     unsigned long scene = input_revision(context, "sceneRevision");
-    unsigned long shown = view->displayed_scene;
+    unsigned long shown = view->painted_revision;
     if (!ensure_raster_queue(view, &view->raster_queue) ||
         !ensure_raster_queue(view, &view->drag_queue))
     {
@@ -222,7 +224,7 @@ static int present_async(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     {
         cancel_drag(view, 0);
     }
-    if (view->drag_pending && !take_raster(view, context, scene, 1))
+    if (view->drag_pending && !take_raster(view, context, scene, revision, 1))
     {
         return 0;
     }
@@ -238,7 +240,7 @@ static int present_async(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     else if (!view->drag_pending)
     {
         /* A pending preview still borrows the old displayed recording. */
-        if (view->raster_pending && !take_raster(view, context, scene, 0))
+        if (view->raster_pending && !take_raster(view, context, scene, revision, 0))
         {
             return 0;
         }
@@ -248,7 +250,7 @@ static int present_async(FVM_PairedView *view, FVM_Context *context, FVM_Object 
             return 0;
         }
     }
-    if (shown != view->displayed_scene)
+    if (shown != view->painted_revision)
     {
         *wait_ms = 0;
     }

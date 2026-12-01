@@ -36,9 +36,7 @@ function endDesktopScene() {
                     desktopFrontWidth = desktopWidth;
                     desktopFrontHeight = desktopHeight;
                     desktopFrontSources = desktopSources;
-                    desktopFrontSourcePositions = desktopSourcePositions;
                     desktopFrontGroups = desktopStagedGroups;
-                    desktopFrontGroupPositions = desktopGroupPositions;
                     desktopFrontTableX = desktopTableX;
                     desktopFrontTableY = desktopTableY;
                     desktopFrontTableScale = desktopScale;
@@ -60,6 +58,7 @@ function endDesktopScene() {
                     }
                     desktopVectorCache = desktopVectorNextCache;
                     desktopSceneEnded = false;
+                    desktopDropSnapshot = false;
                 }
             }
             if (!valid + !desktopSceneEnded) {

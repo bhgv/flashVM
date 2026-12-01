@@ -279,7 +279,7 @@ static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned se
         }
         else
         {
-            status = fvm_styxrpc_player_loop(server, playback, host.view, stopping);
+            status = fvm_styxrpc_player_loop(server, playback, host.view, &host.terminal, stopping);
             if (!status && (!stopping || !*stopping) && !fvm_paired_view_capture(view, playback))
             {
                 fputs("flashvm_styx_player: could not capture the final movie frame\n", stderr);

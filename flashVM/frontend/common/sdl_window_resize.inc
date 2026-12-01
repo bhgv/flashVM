@@ -20,6 +20,7 @@ static void queue_resize(FVM_DesktopWindow *view, int width, int height)
         if (view->pending_events[last].kind == FVM_DESKTOP_EVENT_RESIZE)
         {
             event = view->pending_events + last;
+            ++view->input_serial;
         }
     }
     if (!event)

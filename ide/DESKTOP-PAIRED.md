@@ -65,12 +65,16 @@ workers inherit the player's execution mode. A finished scene raster or drag
 preview signals the owner through the session's local wake. The SDL owner
 checks platform input and presents completed frames. Pointer events use the
 geometry of the scene actually presented. DisVM serves the files and keeps
-the editable document state.
+the editable document state. Full updates reuse unchanged native resources
+for window and toolbar chrome. Labels remain live `TextField` objects.
+The same bounded `ItemView` batches carry the layout and palette descriptors.
+Document panes and labels containing the separator travel individually.
 
 ### Dragging windows
 
 ActionScript raises the selected window or MDI root with `MovieClip.swapDepths`.
-Title controls belong to that window and follow its transform and hit order.
+Title controls and MDI tabs belong to their window and follow its transform
+and hit order. The layout owner preserves the other windows' relative depth.
 The native worker prepares reusable pane tiles when it presents the scene.
 An independent preview worker composites those tiles at the latest pointer position while the full-scene worker continues.
 
@@ -83,14 +87,22 @@ changes.
 
 On release, FlashVM applies the final position to the local MovieClip tree
 and lets the next title press start a new capture once that geometry is
-presented. A drop in the shelf hides the window locally. The owner queues
-up to 16 drops and sends them in order with the latest DisVM scene ticket.
-DisVM verifies the original hit and acknowledges the drop sequence in
-`BeginView`. ActionScript reapplies later local placements to that scene.
-The `--drag` SDL fixture suspends DisVM throughout both gestures. It verifies
-48 native translations, the first window's released position and the raise
-and shelf drop of a second, overlapping window. After DisVM resumes, the
-fixture checks both changes in the committed scene.
+presented. A drop in the shelf hides the window locally. The owner sends
+the ready prefix of its queue in one `WindowDrops` request with the current
+layout ticket. The batch holds up to 16 entries. Each uses seven eight-digit
+hexadecimal words for release X/Y, hit ID, sequence, press X/Y and contact
+mode. DisVM verifies each hit against the placements already accepted.
+When the layout agrees with the local placements, it returns the new
+ticket and last sequence. FlashVM requests one full scene after 180 ms
+without another acknowledged drop. The full scene updates the focused
+chrome, shelf and overview. DisVM sends a full scene immediately when it
+corrects a placement or docks a window. FlashVM reapplies still-pending
+drops before presenting a full scene. [WindowDrops wire declaration](dis/bridge/idedesktop.m#L10)
+
+The `--drag` SDL fixture suspends DisVM, verifies 48 native translations,
+queues ten additional placements, then raises and docks a second,
+overlapping window. It checks the resulting committed scene after resuming
+DisVM. Once idle, ActionScript waits for a new event or scheduled work.
 
 ### Tool palettes
 

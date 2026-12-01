@@ -96,6 +96,37 @@ captionbounds(desk: Idedesktop, codec: Uibridge)
 }
 
 
+# Verify that raising a third pane preserves the order of the covered panes.
+# Проверить, что подъём третьего окна сохраняет глубину остальных.
+stackorder(desk: Idedesktop)
+{
+    layout := desk->start();
+    request := Idedesktop->Request(1, desk->Update, 0, 1, 0, 0, 0,
+        "Pane", "", -1, -1, 0, nil);
+    for (slot := 1; slot <= 4; slot++) {
+        request.window = slot;
+        call(layout, request);
+    }
+    request.operation = desk->Activate;
+    request.window = 3;
+    call(layout, request);
+    request.window = 2;
+    call(layout, request);
+    request.window = 4;
+    view := call(layout, request);
+    order := "";
+    for (index := 0; index < len view.items; index++) {
+        id := view.items[index].id;
+        if (id >= 1 && id <= 4) {
+            order += string id;
+        }
+    }
+    check(order == "1324", "front pane preserves the depth of the other windows");
+    request.operation = desk->Shutdown;
+    call(layout, request);
+}
+
+
 # Verify independent documents, undo, readonly help, stale cancellation, blank-only
 # panning and real miniature references. All owners acknowledge shutdown.
 init()
@@ -107,6 +138,7 @@ init()
     check(sys != nil && panes != nil && desk != nil && codec != nil, "modules");
     captionbounds(desk, codec);
     atlasmetrics(desk);
+    stackorder(desk);
     left := panes->start(panes->Editor, "", "left");
     right := panes->start(panes->Editor, "", "right");
     check(left != nil && right != nil, "owners");

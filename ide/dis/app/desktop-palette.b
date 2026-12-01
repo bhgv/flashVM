@@ -36,24 +36,33 @@ itemviewtext(codec: Uibridge, item: ref Idedesktop->Item): string
 }
 
 
-# EN: Send borrowed palette descriptors in bounded ItemView batches. A zero
-# item slot marks a batch and the last word counts its records. Constant labels
-# and Iderecent's control-free filenames cannot contain the unit separator.
-# RU: Отправить элементы палитры порциями ItemView. Нулевой слот отмечает
-# порцию, последнее слово хранит число записей. Заголовки и очищенные
-# Iderecent имена файлов не содержат разделителя.
-sendpaletteitems(codec: Uibridge, output: chan of array of byte, ticket: int, items: array of ref Idedesktop->Item)
+# EN: Send borrowed descriptors in bounded ItemView batches. A zero slot marks
+# a batch. Document panes and text containing the separator use individual records.
+# RU: Отправить описания порциями ItemView. Нулевой слот обозначает порцию.
+# Окна документов и подписи с разделителем идут отдельными записями.
+senditems(codec: Uibridge, output: chan of array of byte, ticket: int, items: array of ref Idedesktop->Item)
 {
     separator := string array[] of {byte 31};
     batch := "";
     count := 0;
     for (index := 0; index < len items; index++) {
         item := items[index];
-        record := codec->hexword(item.id) + itemviewtext(codec, item);
-        if (count != 0 && len array of byte batch + 1 + len array of byte record > codec->MaxText) {
+        descriptor := itemviewtext(codec, item);
+        record := codec->hexword(item.id) + descriptor;
+        recordbytes := len array of byte record;
+        single := item.id <= Idedesktop->MaxWindows || recordbytes > codec->MaxText;
+        label := array of byte item.text;
+        for (at := 0; !single && at < len label; at++) {
+            single = label[at] == byte 31;
+        }
+        if (count != 0 && (single || len array of byte batch + 1 + recordbytes > codec->MaxText)) {
             send(codec, output, Idedesktop->ItemView, ticket, 0, count, batch);
             batch = "";
             count = 0;
+        }
+        if (single) {
+            send(codec, output, Idedesktop->ItemView, ticket, item.id, 0, descriptor);
+            continue;
         }
         if (count) {
             batch += separator;

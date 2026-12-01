@@ -66,7 +66,11 @@ function composeDesktopItem(owner, depth, buttonArt) {
             desktopPane._visible = false;
         }
         if (redrawDesktopItem) {
-            desktopPaint = _root.paintDesktopTheme();
+            if (!owner) {
+                desktopPaint = _root.paintDesktopArt();
+            } else {
+                desktopPaint = _root.paintDesktopTheme();
+            }
         } else {
             desktopLightLabel = !(!desktopWire.substr(100, 1).indexOf("3"));
         }

@@ -1,5 +1,24 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1886 — Ordered dragging and idle notifications in the paired IDE
+
+FlashVM dispatches ActionScript on input, transport credit, a new visible
+raster, timer delivery or an explicit application deadline. Window scripts
+using notifications collect temporary strings. Completed drags travel in
+order in one request. DisVM confirms placements that match the preview
+and sends one full scene after motion settles or when it corrects a drop.
+Raising a window preserves the relative depth of the other windows.
+
+FlashVM вызывает ActionScript при вводе, сообщении или кредите транспорта,
+показе нового растра, доставке таймера или по сроку приложения. Временные
+строки оконных скриптов с уведомлениями подлежат сборке. Готовые переносы
+идут по порядку одним запросом. DisVM подтверждает совпавшие с
+предпросмотром положения и передаёт полный снимок после серии переноса
+или при исправлении положения. Подъём окна сохраняет глубину остальных.
+
+[Dragging windows](../../ide/DESKTOP-PAIRED.md#dragging-windows) ·
+[Перетаскивание окон](../../ide/DESKTOP-PAIRED.ru.md#перетаскивание-окон)
+
 ## v0.1885 — Retained tool palettes in the paired desktop
 
 The paired desktop applies a ticketed palette update to the displayed

@@ -34,7 +34,7 @@ function startDesktopGesture(identity, sequence, startX, startY, mode, sample) {
         var originY = _root.encodeDesktopWord();
         desktopWord = mode;
         var contact = _root.encodeDesktopWord();
-        gesture.tail = "000000030000000d" + identity + serial + originX + originY + contact;
+        gesture.tail = identity + serial + originX + originY + contact;
         gesture.release = function(points) {
             sample = points;
         };

@@ -13,6 +13,9 @@ function applyDesktopRecord() {
         if (!kind.indexOf("0001002b")) {
             desktopBegan = _root.beginDesktopPalette();
         }
+        if (!kind.indexOf("0001002c")) {
+            var received = _root.receiveDesktopDrops();
+        }
         if (!kind.indexOf("00010022")) {
             if (desktopPaletteUpdate) {
                 desktopPainted = _root.stageDesktopPaletteBatch(desktopWire, desktopPaletteUpdate);
@@ -20,9 +23,13 @@ function applyDesktopRecord() {
                 if (desktopOpen) {
                     desktopRecordTicket = desktopWire.substr(29, 8);
                     if (!desktopRecordTicket.indexOf(desktopTicket)) {
-                        desktopSeen = desktopSeen + 1;
-                        desktopStagedOrder = desktopStagedOrder + desktopWire.substr(37, 8);
-                        desktopPainted = _root.drawDesktopItem();
+                        if (!desktopWire.substr(37, 8).indexOf("00000000")) {
+                            desktopPainted = _root.stageDesktopItems(desktopWire);
+                        } else {
+                            desktopSeen = desktopSeen + 1;
+                            desktopStagedOrder = desktopStagedOrder + desktopWire.substr(37, 8);
+                            desktopPainted = _root.drawDesktopItem();
+                        }
                     }
                 }
             }

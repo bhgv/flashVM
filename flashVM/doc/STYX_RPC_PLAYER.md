@@ -135,12 +135,13 @@ grants credit for the next frame.
 
 A single-frame application can define `onTerminalEvent()` on the root and
 call `styxTerminal.enableNotifications()` during initialization. This hands
-scheduling to the owner loop. The player calls the method between Styx
-dispatches and after polling window input. A negative return value lets the
-loop wait for input or transport. Return zero when another batch is ready, or
-a delay in milliseconds while a worker is running. Timer callbacks and
-`Async.post` use the same loop. `recv(channel.NOWAIT)` returns wire credit.
-The handler runs with the playback debugger active.
+scheduling to the owner loop. The player calls the handler at startup, when
+input or a new raster becomes available, when a terminal message or send
+credit arrives, and after timer or async callback delivery. A negative
+result waits for an event. Return zero when another batch is ready, or a
+delay in milliseconds for scheduled work. `recv(channel.NOWAIT)` returns
+wire credit. A notified movie that enables native window input uses traced
+temporary strings. The handler runs with the playback debugger active.
 
 The [IDE terminal contract](../../ide/TERMINAL-BIDIR.md) shows how to pass
 this object to the existing ActionScript adapter.

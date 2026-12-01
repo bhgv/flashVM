@@ -39,6 +39,7 @@ struct FVM_PairedView
     int windowed;             /* Open a window after the first movie arrives. */
     unsigned long input_serial; /* Identity assigned to each newly installed input object. */
     unsigned long input_owner;  /* Identity whose queued events belong to the visible movie. */
+    unsigned long activity;     /* Changes when the AS handler can take new input. */
 #ifdef FVM_STYXRPC_ASYNC_RASTER
     void (*notify)(void *);    /* Wake a host waiting on the transport. */
     void *notify_state;        /* Borrowed until the session detaches. */
@@ -195,6 +196,7 @@ static int poll_window(FVM_PairedView *view, FVM_Context *context, FVM_Object *r
     unsigned int previous_width = view->surface.width;
     unsigned int previous_height = view->surface.height;
     unsigned int bounds[4] = {0, 0, 0, 0};
+    unsigned long input;
     int follow = resize_policy(context, bounds) != NULL;
     int direct;
     if (!stage_surface(view, context, viewport))
@@ -218,6 +220,7 @@ static int poll_window(FVM_PairedView *view, FVM_Context *context, FVM_Object *r
             return -1;
         }
     }
+    input = fvm_desktop_window_input_serial(view->window);
     direct = update_input_owner(view, context);
     if (direct < 0 || !fvm_desktop_window_follow_size(view->window, follow ? bounds[0] : 0, follow ? bounds[1] : 0,
             follow ? bounds[2] : 0, follow ? bounds[3] : 0) ||
@@ -230,6 +233,14 @@ static int poll_window(FVM_PairedView *view, FVM_Context *context, FVM_Object *r
     {
         return fvm_desktop_window_status(view->window) == FVM_OK ? 0 : -1;
     }
+    if (input != fvm_desktop_window_input_serial(view->window)
+#ifdef FVM_STYXRPC_ASYNC_RASTER
+        && !view->drag_key
+#endif
+    )
+    {
+        ++view->activity;
+    }
     if (fvm_desktop_window_status(view->window) != FVM_OK ||
         (!direct && fvm_desktop_window_pump_clip_input(view->window, context, root, -viewport->x0, -viewport->y0) != FVM_OK))
     {
@@ -241,8 +252,20 @@ static int poll_window(FVM_PairedView *view, FVM_Context *context, FVM_Object *r
 
 
 /* EN/RU: See player_view.h. / См. player_view.h. */
+unsigned long fvm_paired_view_activity(const FVM_PairedView *view)
+{
+#ifdef FVM_STYXRPC_WINDOW
+    return view ? view->activity : 0;
+#else
+    (void)view;
+    return 0;
+#endif
+}
+
+
+/* EN/RU: See player_view.h. / См. player_view.h. */
 int fvm_paired_view_step(FVM_PairedView *view, FVM_StyxRpcPlayback *playback,
-    FVM_PlaybackDispatch dispatch, int *wait_ms)
+    FVM_PlaybackDispatch dispatch, void *state, int *wait_ms)
 {
 #ifdef FVM_STYXRPC_WINDOW
     FVM_Context *context;
@@ -280,7 +303,7 @@ int fvm_paired_view_step(FVM_PairedView *view, FVM_StyxRpcPlayback *playback,
             }
         }
 #endif
-        if (fvm_styxrpc_playback_dispatch(playback, dispatch, wait_ms) != FVM_OK)
+        if (fvm_styxrpc_playback_dispatch(playback, dispatch, state) != FVM_OK)
         {
             return -1;
         }
@@ -305,7 +328,12 @@ int fvm_paired_view_step(FVM_PairedView *view, FVM_StyxRpcPlayback *playback,
             {
                 return -1;
             }
-            view->painted_revision = revision;
+            if (view->painted_revision != revision)
+            {
+                ++view->activity;
+                view->painted_revision = revision;
+                *wait_ms = 0;
+            }
         }
         if (fvm_desktop_window_sync_cursor(view->window, context) != FVM_OK || !fvm_port_monotonic_ms(&now))
         {
@@ -324,8 +352,9 @@ int fvm_paired_view_step(FVM_PairedView *view, FVM_StyxRpcPlayback *playback,
     }
 #else
     (void)view;
+    (void)wait_ms;
 #endif
-    return fvm_styxrpc_playback_dispatch(playback, dispatch, wait_ms) == FVM_OK ? 1 : -1;
+    return fvm_styxrpc_playback_dispatch(playback, dispatch, state) == FVM_OK ? 1 : -1;
 }
 
 
