@@ -8,10 +8,10 @@ Bounds failures remain eager even for unused keys. Keys retain their immutable s
 when locals or the original table are replaced; numeric/text namespaces stay distinct.
 See [Extension status](EXTENSIONS.md).
 
-FIR compiler 0.36 emits the supported big-table CFG, including loops, directly as
-NC64 Dis. It does not call the temporary Limbo compiler, an assembler, Python or
-the reference execution library. The destination uses the existing HASLDT import
-table and existing `load`, `mframe`, `mcall`, `lea`, scalar and pointer moves.
+The compiler lowers the supported big-table CFG, including loops, to
+[machine FIR](NC64_LINK.md) and links NC64 Dis in process. The output uses
+the existing HASLDT imports and `load`, `mframe`, `mcall`, `lea`, scalar and
+reference moves.
 
 The validated pairing uses the matching hosted `$Bigtable` module in runtime
 0.22 with this ABI. Its imported function signatures are checked by the

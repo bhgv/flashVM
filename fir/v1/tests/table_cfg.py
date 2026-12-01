@@ -1,4 +1,5 @@
-"""Run acyclic table decisions with checked owner maps, real PC relocation and optional Dis execution."""
+# Copyright (c) 2026 bhgv
+"""Verify table branches and owner maps. / Проверка переходов и карт ссылок таблиц."""
 import os
 from pathlib import Path
 import re
@@ -7,7 +8,8 @@ import sys
 import tempfile
 
 
-# Run one explicitly supplied compiler/runner; returned diagnostics belong to this invocation.
+# EN: Run args in work and check the requested success result. Return captured output.
+# RU: Выполнить args в work, проверить ожидаемый успех и вернуть вывод.
 def call(args, work, success=True):
     result = subprocess.run(list(map(str, args)), cwd=work, capture_output=True, text=True,
                             env=dict(os.environ, TMPDIR=str(work)), timeout=40)
@@ -16,7 +18,8 @@ def call(args, work, success=True):
     return result
 
 
-# Read the nonnegative signed-30-bit Dis operand form used by generated harness headers.
+# EN: Decode the operand at byte index at. Return its value and the next byte index.
+# RU: Прочитать операнд по индексу at, вернуть значение и следующий индекс.
 def operand(data, at):
     first = data[at]
     at += 1
@@ -28,8 +31,10 @@ def operand(data, at):
     return value, at
 
 
-# Source compiler/FIR compiler/reference runner are argv; '-' omits the optional reference library.
-# Optional runtime/mode execute actual generated Dis; no bootstrap compiler is used anywhere.
+# EN: Read tool paths and the optional runtime/mode from argv. Test generated files
+# in a private directory. '-' in the reference slot skips reference execution.
+# RU: Прочитать пути инструментов и режим из argv. Проверить модули в частном
+# каталоге. '-' вместо пути эталона пропускает его запуск.
 def main():
     source_compiler, compiler = (Path(value).resolve() for value in sys.argv[1:3])
     reference = None if sys.argv[3] == '-' else Path(sys.argv[3]).resolve()
@@ -39,7 +44,9 @@ def main():
         work = Path(temporary)
         source, fir, optimized, image = (work / name for name in ('input.b', 'input.fir', 'opt.fir', 'image.dis'))
 
-        # Execute only selected paths; reference output is chronological, native captures carry flags.
+
+        # EN: Check both raw and optimized code for expected traces and long branches when far is set.
+        # RU: Проверить наблюдения до и после оптимизации, при far также проверить дальние переходы.
         def execute(expected, far=False):
             call([compiler, 'opt', fir, optimized], work)
             for path in (fir, optimized):
@@ -60,19 +67,22 @@ def main():
                     raise RuntimeError('far branch did not cross four-byte PC operand boundary')
                 if runtime:
                     traces = len(re.findall(r'^\s*trace ', path.read_text(), re.MULTILINE))
-                    result = call([runtime, '--'+mode, '--quantum', 1, '--stats', '--inspect-words',
+                    result = call([runtime, '--native-spawn', '--'+mode, '--quantum', 1, '--stats', '--inspect-words',
                                    0, 2*traces, image], work)
                     values = [int(value) for value in re.findall(r'^DATA \d+ (-?\d+)$', result.stdout, re.MULTILINE)]
                     flags = values[traces:]
-                    stats = re.search(r'instructions=(\d+) native=(\d+) gc_runs=(\d+) gc_epochs=(\d+) tables_live=(\d+) keys_live=(\d+)', result.stderr)
+                    stats = re.search(r'^instructions=(\d+) native=(\d+).* tables_live=0 keys_live=0$',
+                                      result.stderr, re.MULTILINE)
+                    collector = re.search(r'^NATIVEGC collector=worker .* joined=1 failed=0\b',
+                                          result.stderr, re.MULTILINE)
                     if len(values) != 2*traces or any(flag not in (0, 1) for flag in flags):
                         raise RuntimeError('table DAG capture extent/flags mismatch')
                     if [value for value, flag in zip(values[:traces], flags) if flag] != expected:
                         raise RuntimeError('actual Dis selected the wrong table DAG path')
                     if any(value for value, flag in zip(values[:traces], flags) if not flag):
                         raise RuntimeError('unexecuted table DAG value was published')
-                    if not stats or (int(stats[2]) > 0) != (mode == 'jit') or int(stats[3]) < 2 or int(stats[5]) or int(stats[6]):
-                        raise RuntimeError('table DAG dispatch/GC/owner retirement mismatch')
+                    if not stats or (int(stats[2]) > 0) != (mode == 'jit') or not collector:
+                        raise RuntimeError('table DAG dispatch/GC/owner retirement mismatch\n' + result.stderr)
 
         cases = [
             ('t := table of big; t.x = big 7; if(t.x < 9){return t.x * 6;}else{return t.missing;}', [42]),
@@ -161,7 +171,7 @@ PADDING
                     raise RuntimeError('selected failing reference arm published output')
             call([compiler, 'dis', path, image], work)
             if runtime:
-                failed = call([runtime, '--'+mode, '--inspect-words', 0, 4, image], work, False)
+                failed = call([runtime, '--native-spawn', '--'+mode, '--inspect-words', 0, 4, image], work, False)
                 if 'DATA ' in failed.stdout or 'missing key' not in failed.stderr:
                     raise RuntimeError('selected failing native arm published inspection data')
         # Cyclic Dis is now supported; reference owners and VM instructions stay bounded.
@@ -182,7 +192,7 @@ func @main() -> void {
             if 'budget' not in result.stderr or result.stdout:
                 raise RuntimeError('cyclic reference escaped owner/instruction limits')
         if runtime:
-            result = call([runtime, '--'+mode, '--max-instructions', 20000, image], work, False)
+            result = call([runtime, '--native-spawn', '--'+mode, '--max-instructions', 20000, image], work, False)
             if not any(message in result.stderr for message in ('execution budget exceeded', 'instruction limit exceeded')) or 'DATA ' in result.stdout:
                 raise RuntimeError('cyclic VM escaped execution limit')
     print('PASS table CFG: source decisions, imports, backward/far PCs, GC roots and bounded cycle execution'+

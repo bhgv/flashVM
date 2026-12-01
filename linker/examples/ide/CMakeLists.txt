@@ -1,4 +1,6 @@
-# Explicit roots make this example usable with detached renamed components.
+# Copyright (c) 2026 bhgv
+# EN: Link the C99 IDE example against explicitly selected FIR and SWL components.
+# RU: Сборка примера IDE на C99 с явно выбранными компонентами FIR и SWL.
 cmake_minimum_required(VERSION 3.10)
 project(swo_ide_example LANGUAGES C)
 set(CMAKE_C_STANDARD 99)
@@ -12,6 +14,9 @@ endif()
 include(CTest)
 set(ide_testing ${BUILD_TESTING})
 set(BUILD_TESTING OFF)
+if(NOT DEFINED FIR_NC64_LINKER_ROOT)
+  set(FIR_NC64_LINKER_ROOT "${SWL_ROOT}/nc64")
+endif()
 add_subdirectory("${FIR_ROOT}" fir)
 add_subdirectory("${SWL_ROOT}" swl)
 if(FRONTENDS_ROOT)

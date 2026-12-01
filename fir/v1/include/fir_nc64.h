@@ -1,10 +1,13 @@
 /* Copyright (c) 2026 bhgv
- * EN: Machine-level FIR for a typed Limbo module after instruction selection.
- * RU: Машинное представление FIR типизированного модуля Limbo после выбора инструкций. */
+ * EN: Machine-level FIR for NC64 modules after instruction selection.
+ * RU: Машинное представление FIR для модулей NC64 после выбора инструкций. */
 #ifndef FIR_NC64_H
 #define FIR_NC64_H
 #include <stddef.h>
 #include <stdint.h>
+#include <limits.h>
+
+#define FIR_NC64_NO_LABEL UINT_MAX /* Unlabelled instruction. Labels may also be placed between records. */
 
 
 /* EN: Legal addressing forms for Dis instruction operands.
@@ -36,7 +39,7 @@ typedef struct
 typedef struct
 {
     unsigned opcode;           /* Selected native instruction. */
-    unsigned label;            /* Relocatable identifier of this instruction. */
+    unsigned label;            /* Symbolic identifier or FIR_NC64_NO_LABEL. */
     FirNc64Operand source;      /* Source operand. */
     FirNc64Operand middle;      /* Optional third operand. */
     FirNc64Operand destination; /* Destination or code label. */
@@ -52,6 +55,8 @@ typedef enum
     FIR_NC64_WORD,         /* Fixed big-endian 32-bit field, e.g. an import signature. */
     FIR_NC64_TARGET,       /* Code label in a signed30 field. */
     FIR_NC64_TARGET_WORD,  /* Code label in a fixed-width module-data field. */
+    FIR_NC64_LABEL,        /* Define a label at the current instruction position. */
+    FIR_NC64_CODE_COUNT,   /* Write the final instruction count as a signed30 field. */
     FIR_NC64_INSTRUCTION  /* Symbolic native instruction before address encoding. */
 } FirNc64Kind;
 
@@ -85,13 +90,16 @@ typedef struct
     const unsigned char *bytes;   /* Borrowed initialized data used by byte records. */
     size_t count;                /* Number of ordered records. */
     size_t byte_count;           /* Number of initialized data bytes. */
-    unsigned code_count;         /* Label IDs range from zero through code_count (end). */
+    unsigned code_count;         /* Number of machine instructions. */
+    unsigned label_count;        /* Label IDs below this limit. This ID represents code end. */
 } FirNc64View;
 
 
-/* EN: Create an owned unit for code_count instructions or return NULL.
- * RU: Создать единицу для code_count инструкций либо вернуть NULL. */
-FirNc64Module *fir_nc64_create(unsigned code_count);
+/* EN: Create an owned module with a label namespace below label_count or return NULL.
+ * The linker assigns the special label label_count to the exclusive end of code.
+ * RU: Создать модуль с пространством меток до label_count либо вернуть NULL.
+ * Линкер назначает особой метке label_count исключающую границу кода. */
+FirNc64Module *fir_nc64_create(unsigned label_count);
 
 
 /* EN: Release the unit and all retained records. NULL is allowed.
@@ -99,8 +107,10 @@ FirNc64Module *fir_nc64_create(unsigned code_count);
 void fir_nc64_destroy(FirNc64Module *module);
 
 
-/* EN: Append a value or relocation to the unit. Return zero on resource/type failure.
- * RU: Добавить число или релокацию. Вернуть ноль при ошибке ресурса или типа. */
+/* EN: Append a numeric, relocation, label or code count record. For a code count
+ * record pass zero as value. Return 0 on allocation or argument failure.
+ * RU: Добавить число, релокацию, метку или поле числа инструкций. Для числа
+ * инструкций передать нулевой value. При ошибке выделения или аргумента вернуть 0. */
 int fir_nc64_number(FirNc64Module *module, FirNc64Kind kind, int64_t value);
 
 

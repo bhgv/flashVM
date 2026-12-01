@@ -35,13 +35,11 @@ are not introduced here.
 
 ## Instruction PCs and errors
 
-A private first emission measures every block's final instruction PC, including
-native frame/argument/call expansions and internal bool materialization. A fresh
-second stream resolves forward/backward IF/JMP targets. Encoded byte widths do
-not affect instruction counts; the two counts must agree before publication.
-No placeholder code or partial first pass reaches caller output. Existing
-HASLDT imports and opcodes remain unchanged; IF compares normalized bool to
-immediate one before selecting an existing JMP target.
+The compiler lowers frame preparation, arguments, calls and predicates into
+[machine FIR](NC64_LINK.md). IF compares a normalized bool to one before
+branching. Both forward and backward edges use symbolic labels. The linker
+resolves them to instruction PCs and writes the instruction count and
+the existing HASLDT imports in the final Dis image.
 
 Static trace cells and executed flags keep their established layout: N values,
 then N flags. Count live traces again after optimization. The reference output

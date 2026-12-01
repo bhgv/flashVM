@@ -16,7 +16,8 @@ struct FirNc64Module
     unsigned char *bytes;  /* Owned storage for initialized data and names. */
     size_t used;           /* Number of initialized bytes. */
     size_t byte_capacity;  /* Number of allocated bytes. */
-    unsigned code_count;   /* Instruction count, also the distinguished end label ID. */
+    unsigned code_count;   /* Number of retained machine instructions. */
+    unsigned label_count;  /* Symbolic label limit and the distinguished end label. */
 };
 
 
@@ -72,12 +73,12 @@ static FirNc64Record *append(FirNc64Module *module, FirNc64Kind kind)
 
 
 /* EN/RU: See fir_nc64.h. / См. fir_nc64.h. */
-FirNc64Module *fir_nc64_create(unsigned code_count)
+FirNc64Module *fir_nc64_create(unsigned label_count)
 {
     FirNc64Module *unit = calloc(1, sizeof(*unit));
     if (unit)
     {
-        unit->code_count = code_count;
+        unit->label_count = label_count;
     }
     return unit;
 }
@@ -99,7 +100,9 @@ void fir_nc64_destroy(FirNc64Module *unit)
 int fir_nc64_number(FirNc64Module *unit, FirNc64Kind kind, int64_t value)
 {
     FirNc64Record *record;
-    if (kind < FIR_NC64_SIGNED || kind > FIR_NC64_TARGET_WORD)
+    if (kind < FIR_NC64_SIGNED || kind > FIR_NC64_CODE_COUNT ||
+        (kind == FIR_NC64_CODE_COUNT && value) ||
+        (kind == FIR_NC64_LABEL && (value < 0 || value >= unit->label_count)))
     {
         return 0;
     }
@@ -115,10 +118,17 @@ int fir_nc64_number(FirNc64Module *unit, FirNc64Kind kind, int64_t value)
 /* EN/RU: See fir_nc64.h. / См. fir_nc64.h. */
 int fir_nc64_code(FirNc64Module *unit, const FirNc64Instruction *code)
 {
-    FirNc64Record *record = append(unit, FIR_NC64_INSTRUCTION);
+    FirNc64Record *record;
+    if (!code || unit->code_count == UINT_MAX ||
+        (code->label != FIR_NC64_NO_LABEL && code->label >= unit->label_count))
+    {
+        return 0;
+    }
+    record = append(unit, FIR_NC64_INSTRUCTION);
     if (record)
     {
         record->value.code = *code;
+        unit->code_count++;
     }
     return record != NULL;
 }
@@ -164,5 +174,5 @@ int fir_nc64_bytes(FirNc64Module *unit, const void *source, size_t size)
 /* EN/RU: See fir_nc64.h. / См. fir_nc64.h. */
 FirNc64View fir_nc64_view(const FirNc64Module *unit)
 {
-    return (FirNc64View){unit->records, unit->bytes, unit->count, unit->used, unit->code_count};
+    return (FirNc64View){unit->records, unit->bytes, unit->count, unit->used, unit->code_count, unit->label_count};
 }

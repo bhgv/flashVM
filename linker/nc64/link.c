@@ -24,8 +24,9 @@ typedef struct
  * RU: Заимствованная таблица итоговых PC для символьных меток. */
 typedef struct
 {
-    const int32_t *pc; /* Final PCs indexed by symbolic code label. */
-    unsigned count;   /* Last label (the end of the function/module code). */
+    const int32_t *pc;      /* Final PCs indexed by symbolic code label. */
+    unsigned label_count;   /* Reserved index for the end of code. */
+    unsigned code_count;    /* Exclusive upper bound on executable PCs. */
 } Labels;
 
 
@@ -131,12 +132,12 @@ static int word(Image *image, uint32_t bits)
  * RU: Разрешить символьный адрес кода. Конечная метка допустима как граница исключения. */
 static int target(const Labels *labels, int64_t *value, int allow_end)
 {
-    if (*value < 0 || *value > labels->count || (!allow_end && *value == labels->count))
+    if (*value < 0 || *value > labels->label_count)
     {
         return 0;
     }
     *value = labels->pc[*value];
-    return *value >= 0;
+    return *value >= 0 && (allow_end || *value < labels->code_count);
 }
 
 
@@ -146,24 +147,36 @@ static int layout(FirNc64View view, int32_t *pc)
 {
     size_t i;
     unsigned next = 0;
-    for (i = 0; i < view.code_count; i++)
+    for (i = 0; i < view.label_count; i++)
     {
         pc[i] = -1;
     }
     for (i = 0; i < view.count; i++)
     {
         const FirNc64Record *record = &view.records[i];
-        if (record->kind == FIR_NC64_INSTRUCTION)
+        unsigned label = FIR_NC64_NO_LABEL;
+        if (record->kind == FIR_NC64_LABEL)
         {
-            unsigned label = record->value.code.label;
-            if (label >= view.code_count || pc[label] >= 0)
+            label = (unsigned)record->value.number;
+        }
+        else if (record->kind == FIR_NC64_INSTRUCTION)
+        {
+            label = record->value.code.label;
+        }
+        if (label != FIR_NC64_NO_LABEL)
+        {
+            if (label >= view.label_count || pc[label] >= 0)
             {
                 return 0;
             }
-            pc[label] = (int32_t)next++;
+            pc[label] = (int32_t)next;
+        }
+        if (record->kind == FIR_NC64_INSTRUCTION)
+        {
+            next++;
         }
     }
-    pc[view.code_count] = (int32_t)next;
+    pc[view.label_count] = (int32_t)next;
     return next == view.code_count;
 }
 
@@ -242,6 +255,10 @@ static int emit(Image *image, const Labels *labels, FirNc64View view, const FirN
         case FIR_NC64_WORD:
             return record->value.number >= INT32_MIN && record->value.number <= UINT32_MAX &&
                 word(image, (uint32_t)record->value.number);
+        case FIR_NC64_LABEL:
+            return 1;
+        case FIR_NC64_CODE_COUNT:
+            return operand(image, view.code_count);
         case FIR_NC64_TARGET:
         case FIR_NC64_TARGET_WORD:
             value = record->value.number;
@@ -267,17 +284,18 @@ int swl_link_nc64(const struct FirNc64Module *module, SwlWriter writer, void *co
         return fail(error, capacity, "missing NC64 linker input or writer");
     }
     view = fir_nc64_view(module);
-    if (view.code_count > MAX_OPERAND || (size_t)view.code_count + 1 > SIZE_MAX / sizeof(*pc))
+    if (view.code_count > MAX_OPERAND || view.label_count > MAX_OPERAND ||
+        (size_t)view.label_count + 1 > SIZE_MAX / sizeof(*pc))
     {
         return fail(error, capacity, "NC64 code section exceeds the operand range");
     }
-    pc = malloc(((size_t)view.code_count + 1) * sizeof(*pc));
+    pc = malloc(((size_t)view.label_count + 1) * sizeof(*pc));
     if (!pc)
     {
         return fail(error, capacity, "NC64 code label allocation failed");
     }
     ok = layout(view, pc);
-    labels = (Labels){pc, view.code_count};
+    labels = (Labels){pc, view.label_count, view.code_count};
     for (i = 0; ok && i < view.count; i++)
     {
         ok = emit(&image, &labels, view, &view.records[i]);

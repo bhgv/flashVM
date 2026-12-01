@@ -30,7 +30,9 @@ Linux/Termux: install a C99 compiler, make, CMake and Python 3 for tests. No LLV
 SDL or VM headers are needed to build the tools. On Windows use an available
 C99 toolchain and the actual path to the external generator executable; this
 release has not been tested on Windows or physical Android hardware.
-A detached/renamed copy of v1 builds with the same flags and the root MIT LICENSE.
+For a detached or renamed v1 tree, also pass
+`-DFIR_NC64_LINKER_ROOT=/absolute/path/to/linker/nc64` and keep the root MIT LICENSE.
+`libfir1_ir` incorporates the [NC64 linker](doc/NC64_LINK.md) for executable Dis.
 
 ## Guides
 

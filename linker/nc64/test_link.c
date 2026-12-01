@@ -31,9 +31,9 @@ static int capture(void *user, const unsigned char *bytes, size_t size)
 }
 
 
-/* EN: Build a jump and return with reversed labels, then verify both relocation widths.
- * RU: Собрать переход и возврат с обратным порядком меток и проверить две ширины релокаций. */
-int main(void)
+/* EN: Verify code and data relocations for two explicitly labelled instructions.
+ * RU: Проверить релокации кода и данных у двух инструкций с явными метками. */
+static int instruction_labels(void)
 {
     const FirNc64Operand none = {FIR_NC64_NONE, 0, 0, 0};
     const FirNc64Operand forward = {FIR_NC64_IMM, 0, 0, 1};
@@ -60,5 +60,47 @@ int main(void)
     {
         fprintf(stderr, "NC64 relocation fixture: %s\n", error);
     }
-    return ok ? 0 : 1;
+    return ok;
+}
+
+
+/* EN: Resolve sparse and shared labels and fill the measured instruction count.
+ * An unresolved reference must leave the complete image callback untouched.
+ * RU: Разрешить разреженные и совпадающие метки и записать число инструкций.
+ * При неразрешённой ссылке функция записи не должна вызываться. */
+static int label_records(void)
+{
+    const FirNc64Operand none = {FIR_NC64_NONE, 0, 0, 0};
+    const FirNc64Operand forward = {FIR_NC64_IMM, 6, 0, 1};
+    const FirNc64Instruction jump = {13, FIR_NC64_NO_LABEL, none, none, forward};
+    const FirNc64Instruction finish = {12, FIR_NC64_NO_LABEL, none, none, none};
+    const unsigned char expected[] = {2, 1, 13, 26, 1, 12, 27, 2};
+    FirNc64Module *unit = fir_nc64_create(8);
+    Output output = {{0}, 0, 0};
+    char error[96] = {0};
+    int ok = unit && fir_nc64_number(unit, FIR_NC64_CODE_COUNT, 0) &&
+        fir_nc64_number(unit, FIR_NC64_TARGET, 1) &&
+        fir_nc64_code(unit, &jump) &&
+        !swl_link_nc64(unit, capture, &output, error, sizeof(error)) && !output.writes && error[0] &&
+        fir_nc64_number(unit, FIR_NC64_LABEL, 6) &&
+        fir_nc64_number(unit, FIR_NC64_LABEL, 1) &&
+        fir_nc64_code(unit, &finish) &&
+        fir_nc64_number(unit, FIR_NC64_TARGET, 8) &&
+        swl_link_nc64(unit, capture, &output, error, sizeof(error)) &&
+        output.writes == 1 && output.size == sizeof(expected) &&
+        memcmp(output.bytes, expected, sizeof(expected)) == 0;
+    fir_nc64_destroy(unit);
+    if (!ok)
+    {
+        fprintf(stderr, "NC64 label records fixture: %s\n", error);
+    }
+    return ok;
+}
+
+
+/* EN: Run both supported label representation fixtures.
+ * RU: Выполнить проверки обоих способов задания меток. */
+int main(void)
+{
+    return instruction_labels() && label_records() ? 0 : 1;
 }

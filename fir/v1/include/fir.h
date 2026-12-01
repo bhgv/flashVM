@@ -1,4 +1,6 @@
-/* FIR 1.0: standalone C99, no FlashVM headers or private ABI dependency. */
+/* Copyright (c) 2026 bhgv
+ * EN: FIR 1.0 data types, source metadata and public C99 toolchain entry points.
+ * RU: Типы FIR 1.0, метаданные исходника и публичные точки входа инструментария C99. */
 #ifndef FIR_H
 #define FIR_H
 
@@ -399,7 +401,7 @@ typedef enum
     FIR_PRINT,
     FIR_OPT,
     FIR_OBJECT,
-    FIR_DIS /* Direct, verified scalar-CFG NC64 capture harness. */
+    FIR_DIS /* Link the verified NC64 scalar or table/string profile. */
 } FirTask;
 
 

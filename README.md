@@ -8,9 +8,9 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version: **0.1901**. [Русская версия](README.ru.md).
+Development version: **0.1902**. [Русская версия](README.ru.md).
 
-[Native Limbo compiler and FIR linker](compiler/limbo/OWN_COMPILER.md).
+[NC64 linker for Limbo and FIR 1.0](fir/v1/doc/NC64_LINK.md).
 
 [Unified UniBus S-record specification](flashVM/doc/UNIBUS_SRECORD.md).
 

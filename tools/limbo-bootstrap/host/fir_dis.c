@@ -45,6 +45,11 @@ static int write_image(void *output, const unsigned char *bytes, size_t size)
 void limbo_fir_link(void)
 {
     char diagnostic[192];
+    FirNc64View layout = fir_nc64_view(current_unit);
+    if (layout.code_count != layout.label_count)
+    {
+        fatal("NC64 instruction count changed during lowering");
+    }
     int ok = swl_link_nc64(current_unit, write_image, bout, diagnostic, sizeof(diagnostic));
     fir_nc64_destroy(current_unit);
     current_unit = NULL;

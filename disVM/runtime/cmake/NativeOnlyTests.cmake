@@ -30,6 +30,15 @@ if(DVM_RUNTIME_TESTS)
             "$<TARGET_FILE:limbo-bootstrap>" "$<TARGET_FILE:disvm>" "${u}/module"
             "${CMAKE_CURRENT_BINARY_DIR}")
         set_tests_properties(disvm_native_limbo_fir_link PROPERTIES TIMEOUT 60 LABELS "native")
+        if(DVM_FIR_SOURCE_COMPILER AND DVM_FIR_COMPILER)
+            # EN/RU: Exercise linked FIR branches and rooted table calls / Проверка переходов FIR и вызовов таблиц.
+            foreach(mode interpreter jit)
+                add_test(NAME disvm_native_fir_table_cfg_${mode} COMMAND "${PYTHON_EXECUTABLE}"
+                    "${root}/fir/v1/tests/table_cfg.py" "${DVM_FIR_SOURCE_COMPILER}"
+                    "${DVM_FIR_COMPILER}" - "$<TARGET_FILE:disvm>" "${mode}")
+                set_tests_properties(disvm_native_fir_table_cfg_${mode} PROPERTIES TIMEOUT 120 LABELS "native")
+            endforeach()
+        endif()
         foreach(mode no-jit jit)
             add_test(NAME disvm_native_own_limbo_${mode} COMMAND "${PYTHON_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/test_own_limbo.py" "$<TARGET_FILE:limbo_dis>"

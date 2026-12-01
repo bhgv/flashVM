@@ -6,11 +6,11 @@
 
 [Exclusive binary file creation / Эксклюзивное создание](doc/EXCLUSIVE_FILES.md)
 
-Версия разработки **0.1901** ([VERSION.txt](VERSION.txt)). Все стадии
+Версия разработки **0.1902** ([VERSION.txt](VERSION.txt)). Все стадии
 [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
 ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
 
-[Компиляция Limbo через FIR](../compiler/limbo/OWN_COMPILER.ru.md).
+[Линкер NC64 для Limbo и FIR 1.0](../fir/v1/doc/NC64_LINK.ru.md).
 
 [Декларация для `moduleInfo`](doc/STYX_RPC_MODULE_INFO.ru.md).
 

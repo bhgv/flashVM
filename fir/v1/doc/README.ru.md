@@ -12,6 +12,8 @@
 
 [Рабочий source-синтаксис](SOURCE_SYNTAX.ru.md).
 
+[Линковка NC64 в `limbo_dis` и `fir1 dis`](NC64_LINK.ru.md).
+
 [Lazy numeric conditions / Ленивые числовые условия — FIR 0.55](NUMERIC_LOGIC.md) · [Русский](NUMERIC_LOGIC.ru.md).
 
 [Grouped numeric conditions / Группировка числовых условий — FIR 0.56](GROUPED_CONDITIONS.md) · [Русский](GROUPED_CONDITIONS.ru.md).

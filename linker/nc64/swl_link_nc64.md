@@ -4,7 +4,8 @@
 [Header](../include/nc64_link.h) · [Implementation](link.c)
 
 `swl_link_nc64` resolves local code addresses and links one machine-level FIR
-module into a native-cell Dis image.
+module into a native-cell Dis image. `FIR_NC64_CODE_COUNT` emits the final
+number of machine instructions. Multiple label IDs can refer to the same PC.
 
 ```c
 #include "nc64_link.h"
@@ -15,7 +16,7 @@ int swl_link_nc64(const struct FirNc64Module *module, SwlWriter writer,
 
 | Parameter | Contract |
 | --- | --- |
-| `module` | Complete FIR module. Code labels cover the range `0 .. code_count - 1`. The label `code_count` denotes the exclusive end of the code section. |
+| `module` | Complete FIR module. Define labels below `label_count` on instructions or with a `FIR_NC64_LABEL` record. The reserved label `label_count` denotes the exclusive code end. |
 | `writer` | Required callback receiving the complete image as a pointer and a byte count. Return nonzero on success. |
 | `context` | Opaque argument forwarded to `writer`. It may be null. |
 | `error` | Optional storage for a NUL-terminated diagnostic on failure. |

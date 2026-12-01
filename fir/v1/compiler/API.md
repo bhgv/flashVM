@@ -41,10 +41,12 @@ success clears the result, positions use original UTF-8 bytes.
 [English contract](../doc/SOURCE_DIAGNOSTICS.md) ·
 [Полный контракт на русском](../doc/SOURCE_DIAGNOSTICS.ru.md).
 
-## Direct Dis API 0.6.0
+## NC64 Dis API
 
 `fir_dis(output, module, error, capacity)` emits NC64 Dis for a verified
-scalar i32/bool/f64/i64 CFG profile. `fir_run(FIR_DIS, ...)` uses the same implementation,
+scalar i32/bool/f64/i64 CFG or supported table/string profile. It uses the
+[NC64 linker](../doc/NC64_LINK.md) bundled in `libfir1_ir`.
+`fir_run(FIR_DIS, ...)` uses the same implementation,
 including optional optimization/snapshots. Coverage rejection preserves the
 stream; NULL diagnostics are admitted; I/O failures can leave a prefix.
 [Exact target and limits](../doc/DIS_BACKEND.md),

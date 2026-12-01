@@ -21,7 +21,17 @@ install_fir_package() {
     copy_tree "$source/examples/integer-identities" "$destination/examples/integer-identities"
     copy_tree "$source/include" "$destination/include"
     copy_file "$source/compiler/dis.c" "$destination/source/dis.c"
-    copy_file "$source/compiler/dis_table.c" "$destination/source/dis_table.c"
+    copy_tree "$source/compiler/nc64" "$destination/source/nc64"
+    copy_file "$source/nc64/module.c" "$destination/source/fir_nc64.c"
+    copy_file "$ROOT/linker/nc64/link.c" "$destination/source/nc64_link.c"
+    copy_file "$ROOT/linker/include/nc64_link.h" "$destination/include/nc64_link.h"
+    copy_file "$ROOT/linker/include/swl.h" "$destination/include/swl.h"
+    for file in NC64_LINK.md NC64_LINK.ru.md; do
+        copy_file "$source/doc/$file" "$destination/docs/$file"
+    done
+    for file in swl_link_nc64.md swl_link_nc64.ru.md; do
+        copy_file "$ROOT/linker/nc64/$file" "$destination/docs/$file"
+    done
     for file in DIVISION_FACTS.md DIVISION_FACTS.ru.md SPARSE_PRODUCT_FACTS.md SPARSE_PRODUCT_FACTS.ru.md INTEGER_PAIRS.md INTEGER_PAIRS.ru.md INTEGER_FACTS.md INTEGER_FACTS.ru.md SHIFT_FACTS.md SHIFT_FACTS.ru.md KNOWN_RESULTS.md KNOWN_RESULTS.ru.md SWF_INT_DIVMOD.md SWF_INT_DIVMOD.ru.md SWF_INT_SHIFTS.md SWF_INT_SHIFTS.ru.md INTEGER_IDENTITIES.md INTEGER_IDENTITIES.ru.md NUMERIC_FLOW.md NUMERIC_FLOW.ru.md NUMERIC_FOR.md NUMERIC_FOR.ru.md GROUPED_CONDITIONS.md GROUPED_CONDITIONS.ru.md NUMERIC_LOGIC.md NUMERIC_LOGIC.ru.md REAL_CONDITIONS.md REAL_CONDITIONS.ru.md COVERAGE.md COVERAGE.ru.md TYPED_PREDICATES.md TYPED_PREDICATES.ru.md INT_BITS.md INT_BITS.ru.md SOURCE_ALIASES.md SOURCE_ALIASES.ru.md DIS_BACKEND.md DIS_BACKEND.ru.md TABLES.md TABLES.ru.md TABLES_DIS.md TABLES_DIS.ru.md EXTENSIONS.md EXTENSIONS.ru.md TYPE_REFLECTION.md TYPE_REFLECTION.ru.md BIG_ARITHMETIC.md BIG_ARITHMETIC.ru.md BIG_BITWISE.md BIG_BITWISE.ru.md BIG_CFG.md BIG_CFG.ru.md BIG_DECISIONS.md BIG_DECISIONS.ru.md TABLE_CFG.md TABLE_CFG.ru.md TABLE_MUTATION.md TABLE_MUTATION.ru.md TERMINAL_ARMS.md TERMINAL_ARMS.ru.md COMPARISON_VALUES.md COMPARISON_VALUES.ru.md SHORT_CIRCUIT.md SHORT_CIRCUIT.ru.md COMPOUND_UPDATES.md COMPOUND_UPDATES.ru.md UNICODE_STRINGS.md UNICODE_STRINGS.ru.md INT_ARITHMETIC.md INT_ARITHMETIC.ru.md TEXT_BITS.md TEXT_BITS.ru.md INT_SHIFTS.md INT_SHIFTS.ru.md TEXT_VALUES.md TEXT_VALUES.ru.md TABLE_LITERALS.md TABLE_LITERALS.ru.md RELATIVE_SEQUENCES.md RELATIVE_SEQUENCES.ru.md SLICE_ASSIGNMENT.md SLICE_ASSIGNMENT.ru.md BIG_SHIFTS.md BIG_SHIFTS.ru.md; do
         copy_file "$source/doc/$file" "$destination/docs/$file"
     done
@@ -47,14 +57,14 @@ fir1_source, then fir1 dis tables.fir tables.dis and run it with the matching
 hosted disvm --jit --quantum 1 --inspect-words 0 2 tables.dis. Expected: 42, 1.
 The reference runner and C99 reference/compiler clients remain available separately.
 
-# Our Limbo numeric subset -> direct NC64 Dis (no limbo-native/assembler)
+# Limbo numeric source -> FIR -> NC64 linker
 ./fir1_source limbo --input examples/dis/main.b answer.fir
 ./fir1 dis answer.fir answer.dis
 # Run with the separately installed NC64 DisVM:
 ../disvm-editor/disvm --jit --inspect-words 0 1 answer.dis
 # Expected: DATA 0 2147483647
 
-Read examples/dis/README.md and README.ru.md, plus docs/DIS_BACKEND.md/.ru.md.
+Read examples/dis/README.md and README.ru.md, plus docs/NC64_LINK.md and docs/DIS_BACKEND.md.
 The target captures i32/bool/f64 trace values plus integer executed flags after completion.
 It supports verified CFG and terminal Limbo decisions, not full module lowering. The C99 example and libfir1_ir/libfir1_source_api/libfir1_io are included.
 

@@ -1,4 +1,5 @@
-"""Link copied FIR/native runtime guides to installed files or their public source."""
+# Copyright (c) 2026 bhgv
+"""Link copied toolchain guides to their sources. / Связать скопированные руководства с исходниками."""
 
 from pathlib import Path
 import os
@@ -7,15 +8,26 @@ import sys
 from urllib.parse import quote
 
 
-# Build the FIR source-to-package map using only files actually copied by the installer.
-# Root/package are borrowed Paths; return a new mapping without editing source files.
+# EN: Map actual files copied from root to package, without editing either tree.
+# RU: Сопоставить файлы, скопированные из root в package, не редактируя деревья.
 def fir_pairs(root, package):
     component = root / "fir/v1"
     pairs = {
         component / "include/fir.h": package / "include/fir.h",
+        component / "include/fir_nc64.h": package / "include/fir_nc64.h",
         component / "compiler/dis.c": package / "source/dis.c",
-        component / "compiler/dis_table.c": package / "source/dis_table.c",
+        component / "nc64/module.c": package / "source/fir_nc64.c",
+        root / "linker/nc64/link.c": package / "source/nc64_link.c",
+        root / "linker/include/nc64_link.h": package / "include/nc64_link.h",
     }
+    for source in (component / "compiler/nc64").iterdir():
+        destination = package / "source/nc64" / source.name
+        if destination.is_file():
+            pairs[source] = destination
+    for name in ("swl_link_nc64.md", "swl_link_nc64.ru.md"):
+        destination = package / "docs" / name
+        if destination.is_file():
+            pairs[root / "linker/nc64" / name] = destination
     # Register every guide actually copied by the installer. Keeping a second
     # manual filename list let newer guides retain broken source-relative links.
     for source in sorted((component / "doc").glob("*.md")):
