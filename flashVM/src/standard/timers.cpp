@@ -628,6 +628,10 @@ extern "C" FVM_Result fvm_async_install(FVM_Context *c)
     }
     if (status == FVM_OK)
     {
+        status = fvm_object_define_method_rooted(c, space, "_call", fvm_builtin_async_call, 0, 0);
+    }
+    if (status == FVM_OK)
+    {
         status = fvm_object_define_method_rooted(c, space, "observe", fvm_builtin_async_observe, 0, 0);
     }
     if (status == FVM_OK)

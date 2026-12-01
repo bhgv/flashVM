@@ -19,9 +19,9 @@ void dvm_paired_ui_end(struct UnibusBinding *binding);
  * RU: Сообщить, подключён ли порт задания, включая отложенное отсоединение. */
 int dvm_paired_ui_active(void);
 
-/* EN: Advance at most one incoming and one outgoing frame. Controller only.
- * RU: Продвинуть не более одного кадра в каждом направлении. Только контроллер. */
-int dvm_paired_ui_poll(void);
+/* EN: Deliver ready frames. Return progress as 1, idle as 0 and failure as -1. Controller only.
+ * RU: Доставить готовые кадры. Прогресс 1, без работы 0, ошибка -1. Только контроллер. */
+int dvm_paired_ui_dispatch(void);
 
 /* EN: Close retained channel roots before the controller leaves the managed runtime.
  * RU: Освободить удерживаемые корни каналов до выхода контроллера из managed runtime. */

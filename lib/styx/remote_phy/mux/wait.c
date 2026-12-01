@@ -39,3 +39,24 @@ int muxsleep(MuxChannel *channel, unsigned generation, const struct timespec *ti
     int status = (int)syscall(SYS_futex, &channel->generation, FUTEX_WAIT_PRIVATE, generation, timeout, NULL, 0);
     return status == 0 || errno == EAGAIN || errno == EINTR || errno == ETIMEDOUT ? 0 : -1;
 }
+
+
+/* EN/RU: See bidir.h. / См. bidir.h. */
+int phybidirwaitchange(PhyBidir *hub, unsigned lane, unsigned *generation)
+{
+    if (!hub || lane >= hub->lanes || !generation)
+    {
+        return 0;
+    }
+    unsigned current;
+    MuxChannel *channel = &hub->channels[lane];
+    while ((current = __atomic_load_n(&channel->generation, __ATOMIC_ACQUIRE)) == *generation)
+    {
+        if (muxsleep(channel, current, NULL))
+        {
+            return 0;
+        }
+    }
+    *generation = current;
+    return 1;
+}

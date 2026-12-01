@@ -14,6 +14,11 @@ def verify_local_drag(directory, capture, mode):
     followup = sorted(map(int, (directory / "paired-drag-followup.txt").read_text().splitlines()))
     if len(followup) != 10 or min(followup) < 0:
         raise RuntimeError("missing successive drag press-to-present samples")
+    cadence = [tuple(map(int, row.split())) for row in (directory / "paired-drag-cadence.txt").read_text().splitlines()]
+    if len(cadence) != 6 or any(not 0 < us < 200_000 or frames < 2 for us, frames in cadence):
+        raise RuntimeError(f"unresponsive fixed-cadence drag: {cadence}")
+    first_moves = ", ".join(f"{us / 1000:.1f}" for us, _ in cadence)
+    print(f"{mode}: first movement across six consecutive live drags {first_moves} ms")
     shelf, first_press, second_press = map(float, (directory / "paired-shelf-latency.txt").read_text().split())
     print(f"{mode}: visible shelf drop while DisVM stopped {shelf:.2f} ms")
     print(f"{mode}: first press {first_press:.2f} ms, repeat press {second_press:.2f} ms")

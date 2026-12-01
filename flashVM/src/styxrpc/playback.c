@@ -141,7 +141,7 @@ static FVM_Result prepare(FVM_StyxRpcPlayback *playback, const void *bytes, size
             }
             if (status == FVM_OK)
             {
-                FVM_AsyncWorkerSetup setup;
+                FVM_AsyncWorkerSetup setup = {0};
                 setup.install = fvm_styxrpc_worker_vfs;
                 setup.state = playback;
                 setup.notify = playback->wake_lane ? wake_task_owner : NULL;

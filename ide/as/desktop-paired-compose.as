@@ -56,11 +56,22 @@ function composeDesktopItem(owner, depth, buttonArt) {
         desktopPane._desktopIdentity = desktopWire.substr(37, 8);
         desktopPane._x = desktopX;
         desktopPane._y = desktopY;
+        desktopPane._hitWidth = desktopW;
+        desktopPane._hitHeight = desktopH;
         if (desktopBand * !(desktopParent - 1) * (desktopGroup + (desktopPanes.indexOf("," + desktopId + ",") + 1))) {
             desktopPane._dragRasterKey = desktopId;
             desktopPane._dragRasterWidth = desktopW;
             desktopPane._dragRasterHeight = desktopH;
             desktopPane._dragRasterHeader = desktopHeaderHeight;
+            if (!owner * desktopInputEnabled) {
+                desktopStagedPaneWorkers[desktopId] = true;
+                var worker = desktopPaneWorkers[desktopId];
+                if (!worker.task) {
+                    worker = _root.createDesktopPaneWorker();
+                    desktopPaneWorkers[desktopId] = worker;
+                }
+                worker.retire = false;
+            }
         }
         if (!desktopItemVisible) {
             desktopPane._visible = false;

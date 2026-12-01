@@ -11,6 +11,7 @@ function beginDesktopScene() {
         desktopDropSettle = 0;
     }
     desktopDropRefresh = false;
+    desktopStagedPaneWorkers = [];
     var discarded = _root.discardDesktopPalette();
     var reset = _root.resetDesktopVectorScene();
     // Reuse the hidden depth. Keep the preceding scene visible during transfer.

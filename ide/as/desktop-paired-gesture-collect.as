@@ -10,7 +10,7 @@ function collectDesktopGesture() {
         var readyDrop = desktopDragQueue[0];
         while (Math.max(0, Math.min(16, desktopDragQueue.length) - dropCount) * !(!readyDrop.reply)) {
             var dropEndpoints = _root.desktopGestureEndpoints(readyDrop);
-            dropBytes = dropBytes + dropEndpoints + readyDrop.tail;
+            dropBytes = dropBytes + dropEndpoints;
             dropCount = dropCount + 1;
             readyDrop = desktopDragQueue[dropCount];
         }

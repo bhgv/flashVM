@@ -30,6 +30,8 @@ function drawDesktopMirror() {
             desktopPane = desktopOwner.createEmptyMovieClip("item" + desktopId, desktopSeen);
             desktopPane._x = desktopX;
             desktopPane._y = desktopY;
+            desktopPane._hitWidth = desktopW;
+            desktopPane._hitHeight = desktopH;
             desktopMirrorCard = _root.paintDesktopMirrorCard();
             // Capture source geometry after all vector plans have been painted.
             // Снять геометрию источника после выполнения всех векторных планов.

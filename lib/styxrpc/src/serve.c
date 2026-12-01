@@ -391,6 +391,10 @@ int styxrpc_server_step_for(StyxRpcServer *server, int timeout_ms)
     if (!server->program_only)
     {
         drain_clunks(server);
+        for (size_t i = 0; i < STYXRPC_MESSAGE_ROOTS_MAX; ++i)
+        {
+            styxrpc_message_resume(server->messages[i].service);
+        }
     }
     if (owner_ready(server))
     {
@@ -429,6 +433,10 @@ int styxrpc_server_step_for(StyxRpcServer *server, int timeout_ms)
         active = server;
         finish_io(server, 0);
         active = previous;
+        if (styxphypending(&server->wire))
+        {
+            styxphyflush(&server->wire, 0);
+        }
         if (profile)
         {
             diagnostic_finish(&profile->owner_io, started);

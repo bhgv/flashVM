@@ -78,6 +78,16 @@ StyxRpcStatus styxrpc_messages_withdraw(StyxRpcServer *server, const char *name)
 StyxRpcStatus styxrpc_messages_open_at(struct StyxClient *session, const char *name,
     const StyxRpcMessageSpec *spec, StyxRpcMessagePort **out);
 
+/* EN: Move both wire directions to native workers. Notify the owner on data,
+ * send completion or failure. Pump then delivers only ready input and queues
+ * output without waiting on the wire. Notify must only signal readiness and
+ * remain valid until close. Enable on an idle client port with a native mux.
+ * RU: Перенести оба направления транспорта в нативные потоки. Сигнализировать
+ * владельцу о данных, завершении отправки и ошибке. Pump принимает готовый
+ * ввод и ставит вывод в очередь без ожидания транспорта. Notify только подаёт
+ * сигнал и действует до закрытия. Включать на свободном порте с native mux. */
+StyxRpcStatus styxrpc_messages_evented(StyxRpcMessagePort *, void (*notify)(void *), void *state);
+
 
 /* EN: Copy spec and publish the compatibility message endpoint before the first server step.
  * Return OK or INVALID. The callbacks and their contexts must remain valid through
@@ -109,22 +119,25 @@ StyxRpcStatus styxrpc_message_send(StyxRpcMessagePort *port, const char *name, u
 
 
 /* EN: Write queued records on a client port without reading or invoking receive
- * callbacks. OK confirms the Styx write; INVALID retires the port on I/O failure.
+ * callbacks. OK confirms the Styx write or queues the batch for the native writer
+ * in event-driven mode. MORE in that mode means the writer is occupied.
+ * INVALID retires the port on I/O failure.
  * Owner thread only, outside callbacks on the same port/session.
  * RU: Записать очередь клиентского порта без чтения и вызова обработчиков.
- * OK подтверждает запись Styx; INVALID выводит порт из работы при ошибке I/O.
+ * OK подтверждает запись Styx или постановку в очередь нативного потока.
+ * MORE в режиме событий означает, что поток занят. INVALID выводит порт из работы при ошибке I/O.
  * Только поток владельца, вне колбэков этого порта или сессии. */
 StyxRpcStatus styxrpc_messages_flush(StyxRpcMessagePort *port);
 
 
 /* EN: Flush queued bytes and read one bounded batch on an open client port.
  * OK means at least one user message delivered, MORE means none ready. An I/O,
- * protocol or handler error returns INVALID and retires the port. Uses normal Styx
- * request deadlines. Owner only, outside callbacks on the same port/session.
+ * protocol or handler error returns INVALID and retires the port. Event-driven
+ * ports dispatch only already copied bytes. Owner only, outside same-port callbacks.
  * RU: Передать очередь и прочитать одну порцию на открытом клиентском порту.
  * OK означает доставку хотя бы одного сообщения, MORE — готовых нет. Ошибка I/O,
- * протокола или обработчика даёт INVALID и выводит порт из работы. Использует
- * сроки ожидания Styx. Только владелец, вне колбэков этого порта/сессии. */
+ * протокола или обработчика даёт INVALID и выводит порт из работы. В режиме
+ * событий доступны только уже скопированные байты. Только владелец, вне колбэков порта. */
 StyxRpcStatus styxrpc_messages_pump(StyxRpcMessagePort *port);
 
 
@@ -135,10 +148,10 @@ StyxRpcStatus styxrpc_messages_pump(StyxRpcMessagePort *port);
 void styxrpc_messages_close(StyxRpcMessagePort *port);
 
 
-/* EN: Dispose of an idle client port without transport I/O. The session still
- * owns the deferred clunk and must outlive this call. NULL is harmless.
- * RU: Освободить свободный клиентский порт без транспортного I/O. Сессия
- * владеет отложенным clunk и должна пережить вызов. NULL допустим. */
+/* EN: Dispose of a client port and defer its clunk. Event-driven ports first
+ * cancel and join their workers. The session must outlive this call. NULL is harmless.
+ * RU: Освободить клиентский порт и отложить clunk. Порт событий сначала отменяет
+ * и присоединяет рабочие потоки. Сессия должна пережить вызов. NULL допустим. */
 void styxrpc_messages_abandon(StyxRpcMessagePort *port);
 
 #ifdef __cplusplus

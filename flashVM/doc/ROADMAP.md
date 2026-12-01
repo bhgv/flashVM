@@ -1,5 +1,23 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1889 — Event-driven windows and terminal I/O
+
+The paired FlashVM waits for SDL input, transport readiness, worker
+notifications or a timer deadline. DisVM waits on a deferred UniBus read
+in a dedicated thread and sends through a second thread. Each movable pane
+has a resident AS2 worker for its placement messages. In AS2 View,
+`asinc foo(...)` evaluates the arguments on the caller and runs the same
+function on a new OS thread.
+
+Парная FlashVM ждёт события SDL, готовности транспорта, сигнала рабочего
+потока или срока таймера. DisVM ждёт отложенное чтение UniBus в отдельном
+потоке и отправляет через второй поток. Каждая подвижная панель кодирует
+переносы в своём постоянном потоке AS2. В AS2 View вызов `asinc foo(...)`
+вычисляет аргументы у вызывающего и запускает ту же функцию в новом потоке ОС.
+
+[Dragging windows](../../ide/DESKTOP-PAIRED.md#dragging-windows) ·
+[Задачи AS2](ASINC_TASK.ru.md)
+
 ## v0.1888 — Reused drag layers and SVG tools
 
 FlashVM keeps the final drag raster and advances the displayed hit geometry

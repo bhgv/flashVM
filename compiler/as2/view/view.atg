@@ -35,7 +35,7 @@ PRODUCTIONS
      * RU: Полный инициализатор или обработчик шкалы времени. */
     View =
         { IF(emit_adt_ahead()) LimboAdt }
-        ( FrameHandler
+        ( IF(emit_word_ahead("function")) FrameHandler
           | (. emit_initializer(); .) Statements (. emit_void_return(); .)
         )
         EOF
@@ -69,9 +69,23 @@ PRODUCTIONS
         Formals MethodBody                                              (. emit_inline_end(); .)
     .
 
+    /* EN: Resolve the callable and evaluate its arguments before launching the worker.
+     * RU: Получить функцию и вычислить её аргументы до запуска потока. */
+    AsincCall =                                                         (. char key[256]; unsigned count = 0; .)
+        ident ident                                                     (. emit_method_name(key); emit_asinc_call_begin(key); .)
+        "(" [ Expression                                                (. ++count; .)
+              { "," Expression                                         (. ++count; .)
+              } ] ")" ";"                                               (. emit_array(count); emit_method_call("_call", 2); emit_discard(); .)
+    .
+
     InlineFunction =
         "function"                                                     (. emit_inline_begin(AS2_INLINE_FUNCTION); .)
         Formals MethodBody                                              (. emit_inline_end(); .)
+    .
+
+    LocalFunction =                                                     (. char key[256] = {0}; .)
+        "function" ident                                                (. emit_method_name(key); emit_inline_begin(AS2_INLINE_FUNCTION); .)
+        Formals MethodBody                                              (. emit_inline_end(); emit_inline_assign(key); .)
     .
 
     /* EN: Pass the lexical binding identity to the observer instead of reading its value.
@@ -113,7 +127,10 @@ PRODUCTIONS
     Statement =
         IF(emit_asinc_ahead() == 2) AsincHandler
         | IF(emit_asinc_ahead() == 1) AsincBlock [ ";" ]                  (. emit_discard(); .)
+        | IF(emit_asinc_ahead() == 4) AsincCall
         | IF(emit_observer_ahead()) Observe ";"                          (. emit_discard(); .)
+        | IF(Sym == identSym && emit_call_ahead()) IdentifierValue ";"   (. emit_discard(); .)
+        | LocalFunction
         | Assignment
         | Conditional
         | WhileLoop

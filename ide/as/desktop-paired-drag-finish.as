@@ -17,9 +17,14 @@ function finishDesktopDrag(key) {
         drop.shelf = !(Math.min(endX, 79) - endX) * !(Math.max(endY, 48) - endY);
         var placed = _root.placeDesktopDrop(drop.pane, drop, desktopFrontTableScale);
         drop.pane = false;
-        var delivered = drop.release(drop.sample);
-        drop.release = false;
         var queued = desktopDragQueue.push(drop);
+        var processor = desktopPaneWorkers[key];
+        if (processor) {
+            var delivered = processor.submit(drop);
+        } else {
+            drop.reply = [];
+            drop.reply.status = 1;
+        }
         desktopPresentation = desktopPresentation + 1;
         var published = hostInput.publishFrame(desktopPresentation, false, drop.shiftX, drop.shiftY);
     }

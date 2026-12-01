@@ -2,6 +2,10 @@
  * EN: Publish the shared message implementation as a per-open Styx stream.
  * RU: Публикация общего обработчика сообщений как отдельного потока на каждый fid.
  */
+#include <lib9.h>
+#include <styx.h>
+#include <styxserver.h>
+#include "server.h"
 #include "message_internal.h"
 #include "styxrpc/vfs_client.h"
 #include <stdlib.h>
@@ -26,6 +30,8 @@ struct ServerMessagePort
     ServerMessagePort *next;   /* Next linked open of the same root. */
     uint64_t read_offset;      /* Next position for server-to-client bytes. */
     uint64_t write_offset;     /* Next position for client-to-server bytes. */
+    StyxRead *waiting;         /* Exact deferred read, owned until reply or cancellation. */
+    size_t read_limit;         /* Requested maximum for the deferred read. */
 };
 
 /* EN: Reject collisions in the ordinary root before copying spec into owned storage.
@@ -114,7 +120,7 @@ static int read_messages(void *cookie, uint64_t offset, void *bytes, size_t capa
 {
     ServerMessagePort *opened = cookie;
     StyxRpcMessagePort *port = &opened->port;
-    if (port->failed || offset != opened->read_offset)
+    if (port->failed || opened->waiting || offset != opened->read_offset)
     {
         return 0;
     }
@@ -131,6 +137,87 @@ static int read_messages(void *cookie, uint64_t offset, void *bytes, size_t capa
     }
     *size = count;
     return 1;
+}
+
+/* EN: Release the exact watch on completion, flush, clunk, or connection loss.
+ * RU: Снять конкретное ожидание при ответе, flush, clunk или обрыве связи. */
+static void release_read(void *cookie)
+{
+    ServerMessagePort *opened = cookie;
+    styxreadfree(opened->waiting);
+    opened->waiting = NULL;
+    styxphywakefree(opened->port.reader);
+    opened->port.wake_reader = NULL;
+    opened->port.reader = NULL;
+}
+
+
+
+/* EN: Signal a retained native wake pin. The wire owner completes the read.
+ * RU: Подать сигнал закреплённому транспорту. Чтение завершит его владелец. */
+static void signal_read(void *wake)
+{
+    styxphywake(wake);
+}
+
+/* EN/RU: See message_internal.h. / См. message_internal.h. */
+char *styxrpc_message_watch(Styxserver *wire, void *cookie, uint64_t offset, char *bytes, ulong *count)
+{
+    ServerMessagePort *opened = cookie;
+    if (opened->port.failed || opened->waiting || offset != opened->read_offset)
+    {
+        return Ebadarg;
+    }
+    if (!*count || opened->port.output_size)
+    {
+        size_t used;
+        if (!read_messages(opened, offset, bytes, *count, &used))
+        {
+            return Ebadarg;
+        }
+        *count = used;
+        return nil;
+    }
+    StyxPhyWake *wake = styxphywakepin(wire);
+    if (!wake)
+    {
+        return Enomem;
+    }
+    opened->waiting = styxdeferread(wire, opened, release_read);
+    if (!opened->waiting)
+    {
+        styxphywakefree(wake);
+        return Enomem;
+    }
+    opened->port.reader = wake;
+    opened->port.wake_reader = signal_read;
+    opened->read_limit = *count;
+    *count = 0;
+    return nil;
+}
+
+/* EN/RU: See message_internal.h. / См. message_internal.h. */
+void styxrpc_message_resume(MessageService *service)
+{
+    for (ServerMessagePort *opened = service ? service->opened_ports : NULL; opened; opened = opened->next)
+    {
+        StyxRpcMessagePort *port = &opened->port;
+        if (!opened->waiting)
+        {
+            continue;
+        }
+        size_t count = opened->read_limit < port->output_size ? opened->read_limit : port->output_size;
+        if (port->failed || opened->read_offset >= MESSAGE_WAIT_OFFSET ||
+            count > MESSAGE_WAIT_OFFSET - 1 - opened->read_offset)
+        {
+            styxreadreply(opened->waiting, NULL, 0, Ebadarg);
+        }
+        else if (count && styxreadreply(opened->waiting, port->output, count, nil))
+        {
+            styxrpc_message_drain(port, count);
+            opened->read_offset += count;
+        }
+    }
 }
 
 
@@ -155,6 +242,10 @@ static int write_messages(void *cookie, uint64_t offset, const void *bytes, size
  * RU: Удалить opened из списка, отозвать заимствованное состояние и известить владельца. */
 static void retire_port(ServerMessagePort *opened)
 {
+    if (opened->waiting)
+    {
+        styxreadreply(opened->waiting, NULL, 0, Ebadarg);
+    }
     MessageService *service = opened->service;
     ServerMessagePort **link = &service->opened_ports;
     while (*link != opened)

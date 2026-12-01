@@ -5,6 +5,7 @@
 #ifndef FLASHVM_STYXRPC_PLAYER_VIEW_H
 #define FLASHVM_STYXRPC_PLAYER_VIEW_H
 #include "playback_clock.h"
+#include "mux/bidir.h"
 
 typedef struct FVM_PairedView FVM_PairedView; /* Owned native surface and optional SDL window. */
 
@@ -21,12 +22,22 @@ FVM_Result fvm_paired_view_install_input(FVM_PairedView *, FVM_Context *);
  * RU: Прочитать номер новых событий ввода или показанного дерева попаданий. */
 unsigned long fvm_paired_view_activity(const FVM_PairedView *);
 
-/* EN: Poll native input, dispatch AS and present newly published revisions. Clamp wait_ms for window polling.
+/* EN: Apply ready native input, dispatch AS and present newly published revisions.
  * Return 1 to continue, 0 on window close and -1 on failure. NULL is headless.
- * RU: Принять ввод, выполнить AS и показать новые снимки. Ограничить wait_ms для опроса окна.
+ * RU: Применить готовый ввод, выполнить AS и показать новые снимки.
  * Вернуть 1 для продолжения, 0 при закрытии и -1 при отказе. NULL означает режим без окна. */
 int fvm_paired_view_step(FVM_PairedView *view, FVM_StyxRpcPlayback *playback,
-    FVM_PlaybackDispatch dispatch, void *state, int *wait_ms);
+    FVM_PlaybackDispatch dispatch, void *state, int advanced, int *wait_ms);
+
+/* EN: Retain borrowed transport inputs until watch is cleared with NULL mux.
+ * RU: Использовать заимствованный транспорт до снятия наблюдения через NULL mux. */
+void fvm_paired_view_watch(FVM_PairedView *, PhyBidir *, unsigned lane_id, RemotePhy *);
+
+/* EN: Sleep on the SDL owner when a window exists. Return 2 if still headless,
+ * 1 after waiting, 0 on close, or -1 on error.
+ * RU: Ждать в потоке SDL при наличии окна. Вернуть 2 без окна, 1 после
+ * ожидания, 0 при закрытии или -1 при ошибке. */
+int fvm_paired_view_wait(FVM_PairedView *, int wait_ms);
 
 /* EN: Write the last movie to the configured PPM destination, or return one if disabled.
  * RU: Записать последний фильм в заданный PPM либо вернуть один, если снимок выключен. */

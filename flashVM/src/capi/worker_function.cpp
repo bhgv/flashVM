@@ -131,13 +131,20 @@ static FVM_Result invoke_snapshot(FVM_Context *context, const FVM_Value *input,
     }
     if (function.object->resource_kind == FVM_RESOURCE_SCRIPT_FUNCTION)
     {
-        return invoke_entry(context, function.object, 0, 0, output, setup ? setup->capture : 0);
+        result = invoke_entry(context, function.object, 0, 0, output, setup ? setup->capture : 0);
     }
-    result = fvm_gc_pin(context, function.object);
-    if (result == FVM_OK)
+    else
     {
-        result = invoke_arguments(context, function.object, output, setup ? setup->capture : 0);
-        fvm_gc_unpin(context, function.object);
+        result = fvm_gc_pin(context, function.object);
+        if (result == FVM_OK)
+        {
+            result = invoke_arguments(context, function.object, output, setup ? setup->capture : 0);
+            fvm_gc_unpin(context, function.object);
+        }
+    }
+    if (result == FVM_OK && setup && setup->discard_result)
+    {
+        fvm_value_undefined(output);
     }
     return result;
 }

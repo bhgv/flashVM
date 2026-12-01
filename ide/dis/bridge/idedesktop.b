@@ -667,7 +667,8 @@ serve(requests: chan of Request)
                        len request.title + len request.body <= MaxPaneText && request.caret >= -1 &&
                        request.caret <= len request.body && request.anchor >= -1 && request.anchor <= len request.body) {
                 old := windows[request.window - 1];
-                changed = old == nil || old.title != request.title || old.body != request.body || old.caret != request.caret || old.anchor != request.anchor;
+                changed = old == nil || old.title != request.title || old.body != request.body ||
+                    old.caret != request.caret || old.anchor != request.anchor || old.line != request.line;
                 hidden := 0;
                 zoom := 100;
                 dx := 0;

@@ -518,7 +518,7 @@ int fir_verify(FirModule *m, char *error, size_t cap)
     {
         return fail(error, cap, "avm1_asinc requires a named root method");
     }
-    if (m->avm1_capture_count > FIR_AVM1_CAPTURES || (m->avm1_capture_count && !m->avm1_asinc) ||
+    if (m->avm1_capture_count > FIR_AVM1_CAPTURES || (m->avm1_capture_count && !m->avm1_method[0]) ||
         m->avm1_worker_count > FIR_AVM1_WORKERS || m->avm1_worker_bytes > FIR_AVM1_WORKER_TEXT ||
         (m->avm1_worker_count && m->source_language != FIR_AS2))
     {

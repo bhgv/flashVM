@@ -15,6 +15,38 @@ FVM_Result pick_point(FVM_Context *c, unsigned count, const FVM_Value *values, d
     return result;
 }
 
+/* EN: Use a layout-owned local rectangle when it is available. The clip's
+ * current transform still determines its screen position and scale.
+ * RU: Использовать заданный компоновкой локальный прямоугольник. Положение
+ * и масштаб на экране определяет текущая матрица клипа. */
+static FVM_Result child_contains(FVM_Context *c, FVM_Object *child, double x, double y, bool &hit)
+{
+    const Properties::const_iterator width = child->properties.find("_hitWidth");
+    const Properties::const_iterator height = child->properties.find("_hitHeight");
+    if (width != child->properties.end() && width->second.type == FVM_VALUE_NUMBER &&
+        height != child->properties.end() && height->second.type == FVM_VALUE_NUMBER &&
+        width->second.number > 0 && width->second.number <= DBL_MAX &&
+        height->second.number > 0 && height->second.number <= DBL_MAX)
+    {
+        const double w = width->second.number, h = height->second.number;
+        FVM_Affine world;
+        FVM_Result result = matrix(c, child, world);
+        hit = false;
+        if (result == FVM_OK && invert(world))
+        {
+            double local_x = world.xx * x + world.xy * y + world.x0;
+            double local_y = world.yx * x + world.yy * y + world.y0;
+            hit = local_x >= 0 && local_x < w && local_y >= 0 && local_y < h;
+        }
+        return result;
+    }
+    bool any = false;
+    FVM_PathBounds extent;
+    FVM_Result result = bounds(c, child, identity(), false, extent, any, 0);
+    hit = result == FVM_OK && any && x >= extent.x_min && x < extent.x_max && y >= extent.y_min && y < extent.y_max;
+    return result;
+}
+
 
 /* EN: Return the public depth of the frontmost visible MovieClip child whose bounds contain the point.
  * RU: Вернуть глубину переднего видимого дочернего MovieClip, содержащего мировую точку. */
@@ -58,14 +90,13 @@ FVM_Result pick_child_depth(FVM_Context *c, FVM_Object *clip, unsigned count, co
         {
             continue;
         }
-        bool any = false;
-        FVM_PathBounds extent;
-        result = bounds(c, child, identity(), false, extent, any, 0);
+        bool hit;
+        result = child_contains(c, child, x, y, hit);
         if (result != FVM_OK)
         {
             return result;
         }
-        if (any && x >= extent.x_min && x < extent.x_max && y >= extent.y_min && y < extent.y_max)
+        if (hit)
         {
             long depth;
             result = state(child, data);

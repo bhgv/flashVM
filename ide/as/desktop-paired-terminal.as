@@ -8,11 +8,11 @@
 // или -1 для ожидания транспорта или нативного ввода. Между порциями хост обслуживает сеть.
 function onTerminalEvent() {
     if (desktopInputEnabled * desktopFrontWidth) {
-        var resize = _root.pollDesktopInput(true);
+        var resize = hostInput.take(7);
+        if (resize) {
+            var prepared = _root.prepareDesktopResize(hostInput.get("x"), hostInput.get("y"));
+        }
         if (!(!desktopActiveDrag) * !hostInput.get("dragKey")) {
-            if (desktopActiveDrag.task) {
-                var cancelled = desktopActiveDrag.task.cancel();
-            }
             desktopActiveDrag = false;
         }
         if (!(!desktopActiveDrag) + desktopDragQueue.length + desktopDropSnapshot) {
@@ -20,6 +20,11 @@ function onTerminalEvent() {
         }
     }
     var budget = 24;
+    if (desktopInputEnabled) {
+        if (hostInput.get("dragKey")) {
+            budget = 1;
+        }
+    }
     var delay = 0;
     while (budget) {
         if (desktopSceneEnded) {

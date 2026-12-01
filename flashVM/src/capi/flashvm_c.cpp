@@ -166,6 +166,7 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->async_observers = 0;
     context->async_exchanging = false;
     context->async_event_pending = false;
+    context->async_publications = 0;
     context->async_task_id = 0;
     context->worker = 0;
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */

@@ -11,6 +11,7 @@
 #include "../avm1/handlers/support.hpp"
 #include "flashvm/function.h"
 #include "flashvm/gc.h"
+#include "flashvm/table.h"
 #include "flashvm/userdata.h"
 #include "flashvm/worker.h"
 #include <cstdlib>
@@ -101,6 +102,19 @@ FVM_Result fvm_async_tasks_exchange(FVM_Context *context, bool receive)
     }
     context->async_exchanging = false;
     return status;
+}
+
+/* EN/RU: See async_worker.h. / См. async_worker.h. */
+extern "C" unsigned long fvm_async_owner_revision(const FVM_Context *owner)
+{
+    return owner->async_publications;
+}
+
+
+/* EN/RU: See async_worker.h. / См. async_worker.h. */
+extern "C" FVM_Result fvm_async_owner_publish(FVM_Context *owner)
+{
+    return fvm_async_tasks_exchange(owner, false);
 }
 
 
@@ -195,7 +209,8 @@ extern "C" void fvm_async_worker_setup(FVM_Context *owner, const FVM_AsyncWorker
 /* [GC:] EN: Start a detached entry with borrowed arguments and return the owner task handle.
  * RU: Запустить отделённую функцию с переданными аргументами и вернуть задачу владельца. */
 static FVM_Result start_task(FVM_Context *context, FVM_Object *function, unsigned count,
-                             const FVM_Value *args, FVM_Value *out, FVM_Object *binding, bool retain)
+                             const FVM_Value *args, FVM_Value *out, FVM_Object *binding, bool retain,
+                             bool discard_result = false)
 {
     if (!context || !out || !function || count > FVM_WORKER_FUNCTION_INPUTS ||
         context->destroying || context->gc_collecting || context->gc_releasing)
@@ -248,6 +263,7 @@ static FVM_Result start_task(FVM_Context *context, FVM_Object *function, unsigne
         config.userdata = 0;
         task->setup = context->async_setup;
         task->setup.mode = context->execution_mode.mode;
+        task->setup.discard_result = discard_result;
         FVM_Object *descriptor = binding ? function->resource_result.object : 0;
         if (descriptor)
         {
@@ -341,15 +357,9 @@ static FVM_Result call_detached(FVM_Context *context, FVM_Object *, unsigned cou
  * DefineFunction to a template without a caller timeline or lexical scope.
  * RU: Скопировать код, параметры и константы функции компилятора в шаблон
  * без шкалы времени и лексического окружения вызывающего фильма. */
-static FVM_Result prepare_entry(FVM_Context *context, unsigned count, const FVM_Value *args,
-                                FVM_Value *out, bool block)
+static FVM_Result detach_entry(FVM_Context *context, FVM_Object *function, const FVM_Value *names,
+                               FVM_Value *entry, FVM_Value *binding)
 {
-    if (!args || (count != 1 && count != 2) || args[0].type != FVM_VALUE_OBJECT || !args[0].object ||
-        (count == 2 && args[1].type != FVM_VALUE_STRING))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    FVM_Object *function = args[0].object;
     if (function->resource_kind != FVM_RESOURCE_SCRIPT_FUNCTION ||
         function->script_body.callback || !function->resource_result_valid ||
         function->resource_result.type != FVM_VALUE_OBJECT)
@@ -402,9 +412,27 @@ static FVM_Result prepare_entry(FVM_Context *context, unsigned count, const FVM_
     }
     if (status == FVM_OK)
     {
-        status = fvm_async_capture_binding(context, function, detached, count == 2 ? args + 1 : 0,
-            &roots.values[1]);
+        status = fvm_async_capture_binding(context, function, detached, names, &roots.values[1]);
     }
+    if (status == FVM_OK)
+    {
+        *entry = roots.values[0];
+        *binding = roots.values[1];
+    }
+    return status;
+}
+
+static FVM_Result prepare_entry(FVM_Context *context, unsigned count, const FVM_Value *args,
+                                FVM_Value *out, bool block)
+{
+    if (!args || (count != 1 && count != 2) || args[0].type != FVM_VALUE_OBJECT || !args[0].object ||
+        (count == 2 && args[1].type != FVM_VALUE_STRING))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_ExecutionRoots roots(context, 2);
+    FVM_Result status = detach_entry(context, args[0].object, count == 2 ? args + 1 : 0,
+        &roots.values[0], &roots.values[1]);
     if (status != FVM_OK)
     {
         return status;
@@ -412,7 +440,7 @@ static FVM_Result prepare_entry(FVM_Context *context, unsigned count, const FVM_
     FVM_Object *binding = roots.values[1].object;
     if (block)
     {
-        return start_task(context, detached, 0, 0, out, binding, true);
+        return start_task(context, roots.values[0].object, 0, 0, out, binding, true);
     }
     FVM_Object *wrapper = 0;
     status = fvm_function_create_native(context, call_detached, binding, binding, &wrapper);
@@ -438,3 +466,6 @@ FVM_Result fvm_builtin_async_block(FVM_Context *context, FVM_Object *, unsigned 
 {
     return prepare_entry(context, count, args, out, true);
 }
+
+
+#include "async_call.inc"

@@ -2,7 +2,7 @@
  * EN: Linux SDL2 fixture for the production paired desktop; posts real SDL events.
  * RU: Тестовые события SDL2 для штатного парного desktop в Linux.
  */
-#define _GNU_SOURCE /* RTLD_NEXT for the fixture's one SDL polling interception. */
+#define _GNU_SOURCE /* RTLD_NEXT for the fixture's SDL interception. */
 #include <SDL.h>
 #include <dlfcn.h>
 #include <stdio.h>
@@ -414,19 +414,19 @@ void SDLCALL SDL_DestroyWindow(SDL_Window *window)
 }
 
 
-/* EN: Let the actual SDL pump process everything, adding this burst once.
- * RU: Единожды добавить пачку и передать обработку штатному опросу SDL. */
-int SDLCALL SDL_PollEvent(SDL_Event *event)
+/* EN: Submit the ready fixture input just before the owner can block in SDL.
+ * RU: Передать готовый ввод теста непосредственно перед ожиданием владельца в SDL. */
+int SDLCALL SDL_WaitEventTimeout(SDL_Event *event, int timeout)
 {
-    static int (SDLCALL *poll_real)(SDL_Event *); /* Bound to SDL on the window owner. */
+    static int (SDLCALL *wait_real)(SDL_Event *, int);
 
-    if (!poll_real)
+    if (!wait_real)
     {
-        void *symbol = dlsym(RTLD_NEXT, "SDL_PollEvent");
-        memcpy(&poll_real, &symbol, sizeof(poll_real));
-        if (!poll_real)
+        void *symbol = dlsym(RTLD_NEXT, "SDL_WaitEventTimeout");
+        memcpy(&wait_real, &symbol, sizeof(wait_real));
+        if (!wait_real)
         {
-            fputs("paired SDL fixture: SDL_PollEvent is unavailable\n", stderr);
+            fputs("paired SDL fixture: SDL_WaitEventTimeout is unavailable\n", stderr);
             exit(2);
         }
     }
@@ -474,5 +474,5 @@ int SDLCALL SDL_PollEvent(SDL_Event *event)
             burst();
         }
     }
-    return poll_real(event);
+    return wait_real(event, timeout);
 }

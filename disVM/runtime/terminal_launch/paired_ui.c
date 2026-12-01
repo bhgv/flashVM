@@ -119,6 +119,13 @@ static void detach_locked(PairedUi *ui)
     }
 }
 
+/* EN: Wake the Limbo dispatcher for native transport progress.
+ * RU: Разбудить диспетчер Limbo при готовности нативного транспорта. */
+static void notify_controller(void *state)
+{
+    (void)state;
+    dvm_managed_workers_wake();
+}
 
 /* [GC:] EN: Root both ports before leaving the heap to open the terminal on the existing mount.
  * RU: Удержать оба канала до выхода из кучи для открытия терминала существующего маунта. */
@@ -143,8 +150,7 @@ static int attach(PairedUi *ui, Channel *input, Channel *output)
                 styxrpc_messages_open_at(ui->client, NULL, &spec, &ui->terminal.port);
             if (opened == STYXRPC_OK &&
                 (styxrpc_terminal_allow(&ui->terminal) != STYXRPC_OK ||
-                 styxrpc_messages_pump(ui->terminal.port) == STYXRPC_INVALID ||
-                 !ui->terminal.writable))
+                 styxrpc_messages_evented(ui->terminal.port, notify_controller, NULL) != STYXRPC_OK))
             {
                 styxrpc_messages_close(ui->terminal.port);
                 memset(&ui->terminal, 0, sizeof(ui->terminal));
@@ -188,6 +194,7 @@ static void retire(void *state)
 {
     PairedUi *ui = state;
     __atomic_store_n(&ui->stopping, 1, __ATOMIC_RELEASE);
+    dvm_managed_workers_wake();
 }
 
 
@@ -322,7 +329,7 @@ static int transfer(void *context)
 
 /* [GC:] EN: Copy a checked envelope between the native mailbox and its original managed ports.
  * RU: Скопировать проверенный кадр между нативной очередью и исходными managed-каналами. */
-static int move_local(PairedUi *ui)
+static int move_local(PairedUi *ui, int *progress)
 {
     DVM_UIMessage validated;
     if (ui->terminal.size)
@@ -347,6 +354,7 @@ static int move_local(PairedUi *ui)
         if (attempt.matched)
         {
             ui->terminal.size = 0;
+            *progress = 1;
         }
     }
     if (!ui->queued_size && ui->terminal.writable)
@@ -366,6 +374,7 @@ static int move_local(PairedUi *ui)
             {
                 ui->queued_size = (size_t)array->len;
                 memcpy(ui->queued, array->data, ui->queued_size);
+                *progress = 1;
             }
         }
         if (array && array != H)
@@ -382,21 +391,26 @@ static int move_local(PairedUi *ui)
 
 
 /* [ASINC] EN/RU: See paired_ui.h. / См. paired_ui.h. */
-int dvm_paired_ui_poll(void)
+int dvm_paired_ui_dispatch(void)
 {
     PairedUi *ui = current_ui;
     if (!dvm_paired_ui_active() || pthread_mutex_trylock(&ui->lock))
     {
-        return 1;
+        return 0;
     }
+    int progress = 0;
     int good = 1;
     if (__atomic_exchange_n(&ui->stopping, 0, __ATOMIC_ACQ_REL))
     {
         detach_locked(ui);
+        progress = 1;
     }
     else
     {
-        good = move_local(ui) && styxrpc_terminal_allow(&ui->terminal) != STYXRPC_INVALID;
+        StyxRpcStatus incoming = styxrpc_messages_pump(ui->terminal.port);
+        progress = incoming == STYXRPC_OK;
+        good = incoming != STYXRPC_INVALID && move_local(ui, &progress) &&
+            styxrpc_terminal_allow(&ui->terminal) != STYXRPC_INVALID;
         if (good && ui->queued_size)
         {
             StyxRpcStatus status = styxrpc_terminal_send(&ui->terminal, ui->queued, ui->queued_size);
@@ -408,12 +422,7 @@ int dvm_paired_ui_poll(void)
         }
         if (good)
         {
-            int released = dvm_runtime_gc_native_try_leave();
-            if (released >= 0)
-            {
-                good = styxrpc_messages_pump(ui->terminal.port) != STYXRPC_INVALID;
-                dvm_runtime_gc_native_enter(released);
-            }
+            good = styxrpc_messages_flush(ui->terminal.port) != STYXRPC_INVALID;
         }
         if (!good)
         {
@@ -421,7 +430,7 @@ int dvm_paired_ui_poll(void)
         }
     }
     pthread_mutex_unlock(&ui->lock);
-    return good;
+    return good ? progress : -1;
 }
 
 
@@ -431,6 +440,7 @@ void dvm_paired_ui_finish(void)
     if (current_ui)
     {
         pthread_mutex_lock(&current_ui->lock);
+        __atomic_store_n(&current_ui->stopping, 1, __ATOMIC_RELEASE);
         detach_locked(current_ui);
         pthread_mutex_unlock(&current_ui->lock);
     }

@@ -20,13 +20,14 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <inttypes.h>
-#include <poll.h>
+#include <pthread.h>
 #include <signal.h>
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
+#include <sys/select.h>
 #include <sys/stat.h>
 #include <sys/un.h>
 #include <unistd.h>
@@ -237,6 +238,7 @@ static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned se
             if (server)
             {
                 fvm_paired_view_notify(view, wake_raster_owner, lane);
+                fvm_paired_view_watch(view, mux, serve_lane, lane);
             }
             if (profile && !strcmp(profile, "1"))
             {
@@ -280,7 +282,8 @@ static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned se
         else
         {
             status = fvm_styxrpc_player_loop(server, playback, host.view, &host.terminal, stopping);
-            if (!status && (!stopping || !*stopping) && !fvm_paired_view_capture(view, playback))
+            if (!status && (!stopping || !__atomic_load_n(stopping, __ATOMIC_ACQUIRE)) &&
+                !fvm_paired_view_capture(view, playback))
             {
                 fputs("flashvm_styx_player: could not capture the final movie frame\n", stderr);
                 status = 1;
@@ -291,6 +294,7 @@ static int run(int fd, FVM_ExecutionMode mode, FVM_PairedView *view, unsigned se
     {
         fputs("flashvm_styx_player: cannot attach the paired session\n", stderr);
     }
+    fvm_paired_view_watch(view, NULL, 0, NULL);
     fvm_paired_view_notify(view, NULL, NULL);
     fvm_styxrpc_playback_retire_movie(playback);
     report_diagnostics(server);

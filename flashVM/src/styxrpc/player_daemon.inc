@@ -2,15 +2,38 @@
  * EN: Serve sequential local Styx sessions on a private Unix socket.
  * RU: Последовательные локальные сессии Styx через закрытый сокет Unix.
  */
-static volatile sig_atomic_t daemon_stop; /* Set by SIGINT/SIGTERM on any thread. */
-
-
-/* EN: Request shutdown without touching the VM or socket from a signal handler.
- * RU: Запросить завершение без доступа к VM или сокету из обработчика сигнала. */
-static void stop_daemon(int signal_number)
+typedef struct PlayerDaemon
 {
-    (void)signal_number;
-    daemon_stop = 1;
+    pthread_mutex_t lock;       /* Protects the current session's shutdown descriptor. */
+    sigset_t signals;          /* Blocked in every thread, consumed only by sigwait. */
+    int quit[2];               /* Writes once to interrupt the listener's blocking select. */
+    int session;               /* Private duplicate, valid until the run returns. */
+    volatile sig_atomic_t stop; /* Atomic shutdown request shared with the player owner. */
+} PlayerDaemon;
+
+/* EN: Wake either the listener or the active session upon a shutdown signal.
+ * RU: Разбудить слушатель или активную сессию при сигнале завершения. */
+static void *stop_daemon(void *state)
+{
+    PlayerDaemon *daemon = state;
+    int signal_number;
+    char byte = 0;
+    do
+    {
+        signal_number = 0;
+    }
+    while (sigwait(&daemon->signals, &signal_number) == EINTR);
+    pthread_mutex_lock(&daemon->lock);
+    __atomic_store_n(&daemon->stop, 1, __ATOMIC_RELEASE);
+    if (daemon->session >= 0)
+    {
+        shutdown(daemon->session, SHUT_RDWR);
+    }
+    pthread_mutex_unlock(&daemon->lock);
+    while (write(daemon->quit[1], &byte, 1) < 0 && errno == EINTR)
+    {
+    }
+    return NULL;
 }
 
 
@@ -85,15 +108,16 @@ static int daemon_listener(const char *path, struct stat *identity)
  * RU: Запускать отдельный контекст и окно для каждого подключения. */
 static int run_daemon(const char *path, FVM_ExecutionMode mode, int windowed, const char *capture)
 {
-    struct sigaction action;
+    PlayerDaemon daemon;
     struct stat identity, current;
-    struct pollfd incoming;
+    pthread_t watcher;
+    sigset_t previous_signals;
+    int masked = 0, watching = 0;
     int status = 0;
     int listener;
-    memset(&action, 0, sizeof(action));
-    action.sa_handler = stop_daemon;
-    sigemptyset(&action.sa_mask);
-    if (sigaction(SIGINT, &action, NULL) || sigaction(SIGTERM, &action, NULL))
+    memset(&daemon, 0, sizeof(daemon));
+    daemon.session = -1;
+    if (pthread_mutex_init(&daemon.lock, NULL))
     {
         return 1;
     }
@@ -101,26 +125,45 @@ static int run_daemon(const char *path, FVM_ExecutionMode mode, int windowed, co
     if (listener < 0)
     {
         perror("flashvm_styx_player: Unix listener");
+        pthread_mutex_destroy(&daemon.lock);
         return 1;
     }
-    if (listen(listener, 4) || printf("styx listening %s\n", path) < 0 || fflush(stdout))
+    daemon.quit[0] = daemon.quit[1] = -1;
+    sigemptyset(&daemon.signals);
+    sigaddset(&daemon.signals, SIGINT);
+    sigaddset(&daemon.signals, SIGTERM);
+    masked = !pthread_sigmask(SIG_BLOCK, &daemon.signals, &previous_signals);
+    if (masked && !pipe(daemon.quit) && !fcntl(daemon.quit[0], F_SETFD, FD_CLOEXEC) &&
+        !fcntl(daemon.quit[1], F_SETFD, FD_CLOEXEC) && listener < FD_SETSIZE && daemon.quit[0] < FD_SETSIZE)
+    {
+        watching = !pthread_create(&watcher, NULL, stop_daemon, &daemon);
+    }
+    if (!watching || listen(listener, 4) || printf("styx listening %s\n", path) < 0 || fflush(stdout))
     {
         status = 1;
     }
-    incoming.fd = listener;
-    incoming.events = POLLIN;
-    while (!status && !daemon_stop)
+    while (!status && !__atomic_load_n(&daemon.stop, __ATOMIC_ACQUIRE))
     {
-        int ready = poll(&incoming, 1, 250);
+        fd_set readable;
+        int ready;
+        FD_ZERO(&readable);
+        FD_SET(listener, &readable);
+        FD_SET(daemon.quit[0], &readable);
+        ready = select(1 + (listener > daemon.quit[0] ? listener : daemon.quit[0]),
+            &readable, NULL, NULL, NULL);
         if (ready < 0 && errno == EINTR)
         {
             continue;
         }
-        if (ready < 0 || (ready && !(incoming.revents & POLLIN)))
+        if (ready < 0)
         {
             status = 1;
         }
-        else if (ready && !daemon_stop)
+        else if (FD_ISSET(daemon.quit[0], &readable))
+        {
+            break;
+        }
+        else if (FD_ISSET(listener, &readable))
         {
             int fd = accept(listener, NULL, NULL);
             if (fd < 0)
@@ -130,29 +173,62 @@ static int run_daemon(const char *path, FVM_ExecutionMode mode, int windowed, co
                     status = 1;
                 }
             }
-            else if (fcntl(fd, F_SETFD, FD_CLOEXEC) < 0)
-            {
-                close(fd);
-            }
             else
             {
-                FVM_PairedView *view = fvm_paired_view_create(windowed, capture);
-                if (view)
+                int session = fcntl(fd, F_SETFD, FD_CLOEXEC) < 0 ? -1 : fcntl(fd, F_DUPFD_CLOEXEC, PLAYER_MIN_FD);
+                pthread_mutex_lock(&daemon.lock);
+                daemon.session = session;
+                pthread_mutex_unlock(&daemon.lock);
+                if (session >= 0 && !__atomic_load_n(&daemon.stop, __ATOMIC_ACQUIRE))
                 {
-                    if (run(fd, mode, view, PLAYER_SERVE_FORWARD, 0, NULL, &daemon_stop))
+                    FVM_PairedView *view = fvm_paired_view_create(windowed, capture);
+                    if (view)
                     {
-                        fputs("flashvm_styx_player: local Styx session failed\n", stderr);
+                        if (run(fd, mode, view, PLAYER_SERVE_FORWARD, 0, NULL, &daemon.stop))
+                        {
+                            fputs("flashvm_styx_player: local Styx session failed\n", stderr);
+                        }
+                        fvm_paired_view_destroy(view);
                     }
-                    fvm_paired_view_destroy(view);
+                    else
+                    {
+                        close(fd);
+                        status = 1;
+                    }
                 }
                 else
                 {
                     close(fd);
-                    status = 1;
+                    status = session < 0;
+                }
+                pthread_mutex_lock(&daemon.lock);
+                daemon.session = -1;
+                pthread_mutex_unlock(&daemon.lock);
+                if (session >= 0)
+                {
+                    close(session);
                 }
             }
         }
     }
+    if (watching)
+    {
+        if (!__atomic_load_n(&daemon.stop, __ATOMIC_ACQUIRE))
+        {
+            pthread_kill(watcher, SIGTERM);
+        }
+        pthread_join(watcher, NULL);
+    }
+    if (daemon.quit[0] >= 0)
+    {
+        close(daemon.quit[0]);
+        close(daemon.quit[1]);
+    }
+    if (masked)
+    {
+        pthread_sigmask(SIG_SETMASK, &previous_signals, NULL);
+    }
+    pthread_mutex_destroy(&daemon.lock);
     close(listener);
     if (!lstat(path, &current) && current.st_ino == identity.st_ino && current.st_dev == identity.st_dev)
     {

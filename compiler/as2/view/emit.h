@@ -18,8 +18,10 @@ void emit_frame_handler(void);
 #define AS2_INLINE_BLOCK 1    /* Start a worker block and return its task. */
 #define AS2_INLINE_FUNCTION 2 /* Preserve an ordinary lexical callback. */
 
-/* EN/RU: Return 1 for a block, 2 for a named entry, 3 for an anonymous entry. */
+/* EN/RU: Return 1 for a block, 2/3 for named/anonymous definitions, 4 for a call. */
 int emit_asinc_ahead(void);
+void emit_asinc_call_begin(const char *key);
+int emit_call_ahead(void);
 void emit_inline_begin(int mode);
 void emit_inline_end(void);
 void emit_inline_assign(const char *key);

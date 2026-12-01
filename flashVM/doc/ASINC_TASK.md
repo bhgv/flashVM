@@ -7,6 +7,10 @@ Compile with AS2 view, FIR and SWL. A named or anonymous `asinc function`
 starts a worker on each invocation. A block starts when execution reaches it,
 even when the task handle is discarded.
 
+`foo(...)` calls a regular function inline. `asinc foo(...)` resolves the
+same function, evaluates its arguments on the caller and runs the body
+in a new OS thread. The caller continues and the worker's result is discarded.
+
 ```actionscript
 var total = 40;
 var task = asinc {
@@ -49,9 +53,9 @@ outside the profile.
 | [`task.onDone(callback)`](ASINC_ON_DONE.md) | Queue a completion callback on the launching context. |
 | [`task.cancel()`](ASINC_CANCEL.md) | Request cooperative cancellation at a VM checkpoint. |
 
-The owner can run up to 16 tasks at once. The owner keeps a reached block
-alive until completion even if the program drops its result. Collecting a
-handle from a function call requests cancellation. At the next owner
+The owner can run up to 32 tasks at once. The owner keeps a reached block
+or prefixed call alive until completion even if the program drops its result.
+Collecting a handle from a detached function call requests cancellation. At the next owner
 boundary after a task finishes, the owner releases the native thread handle
 and its synchronization resources. The script handle keeps its primitive
 result available for repeated polls and late completion callbacks. Context

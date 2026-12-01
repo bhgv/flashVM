@@ -2,7 +2,6 @@
  * EN: Present raster jobs on the SDL owner while FlashVM continues dispatching.
  * RU: Показывать результаты растера у владельца SDL, пока FlashVM обрабатывает события.
  */
-#define PAIRED_RASTER_POLL_MS 2 /* Bound completion polling only while raster work is outstanding. */
 
 typedef struct PairedRasterFrame
 {
@@ -276,10 +275,20 @@ static int present_async(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     {
         *wait_ms = 0;
     }
-    if (!view->notify && (view->drag_pending || (!view->drag_key && view->raster_pending)) &&
-        (*wait_ms < 0 || *wait_ms > PAIRED_RASTER_POLL_MS))
-    {
-        *wait_ms = PAIRED_RASTER_POLL_MS;
-    }
     return 1;
+}
+
+
+/* EN: Offer a capture transition to the movie before servicing callbacks or the wire.
+ * RU: Предложить фильму переход захвата до обслуживания колбэков и транспорта. */
+static FVM_Result dispatch_gesture(FVM_Context *context, FVM_Object *root, void *state)
+{
+    FVM_Value handler, result;
+    (void)state;
+    if (fvm_object_get(context, root, "onDesktopGesture", &handler) == FVM_OK &&
+        handler.type == FVM_VALUE_OBJECT)
+    {
+        return fvm_function_invoke(context, handler.object, root, 0, NULL, &result);
+    }
+    return FVM_OK;
 }

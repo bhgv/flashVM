@@ -28,14 +28,13 @@ function startDesktopDrag(raiseOnMiss) {
                 var raised = _root.raiseDesktopWindow(pane, true);
             }
             if (started) {
-                if (desktopActiveDrag.task) {
-                    // A native interruption may have canceled the unsampled press in this turn.
-                    // Нативный переход мог отменить предыдущее нажатие в этом же проходе.
-                    var cancelled = desktopActiveDrag.task.cancel();
-                }
                 desktopDragSequence = desktopDragSequence + 1;
-                desktopActiveDrag = _root.startDesktopGesture(desktopPointerId, desktopDragSequence,
-                    Math.floor(desktopPointerX), Math.floor(desktopPointerY), desktopPointerCode, false);
+                desktopActiveDrag = [];
+                desktopActiveDrag.identity = desktopPointerId;
+                desktopActiveDrag.sequence = desktopDragSequence;
+                desktopActiveDrag.startX = Math.floor(desktopPointerX);
+                desktopActiveDrag.startY = Math.floor(desktopPointerY);
+                desktopActiveDrag.mode = desktopPointerCode;
                 desktopActiveDrag.pane = pane;
                 desktopActiveDrag.key = pane._dragRasterKey;
                 desktopMenuTap = false;

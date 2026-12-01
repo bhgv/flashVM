@@ -57,6 +57,7 @@ function endDesktopScene() {
                         desktopPresented = hostInput.publishFrame(desktopPresentation);
                     }
                     desktopVectorCache = desktopVectorNextCache;
+                    var retired = _root.retireDesktopPanes();
                     desktopSceneEnded = false;
                     desktopDropSnapshot = false;
                 }

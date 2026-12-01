@@ -21,10 +21,12 @@ create tasks, evaluate bodies or emit executable closures.
 
 ## Executable profiles
 
-AS2 view lowers named and anonymous detached functions, bare blocks and block
-expressions to SWF. Functions run on invocation and blocks run when reached.
-Each starts an independent FlashVM context on an OS thread. The compiler
-analyzes free names and retains the definition scope.
+AS2 View also supports the statement `asinc foo(...)` alongside detached
+functions and blocks. A normal call runs in the current thread. The
+prefixed call evaluates arguments in that thread, launches the same
+function on a new OS thread and discards its result. A detached block
+starts as soon as execution reaches it. The compiler retains the
+definition scope of its lexical functions.
 [The task guide](../flashVM/doc/ASINC_TASK.md) covers capture publication,
 observing a binding with `onChangeVarAsinc`, polling and cancellation.
 

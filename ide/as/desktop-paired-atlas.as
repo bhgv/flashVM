@@ -11,6 +11,8 @@ function drawDesktopAtlasViewport() {
         desktopPane = desktopOwner.createEmptyMovieClip("item" + desktopId, desktopSeen);
         desktopPane._x = desktopX;
         desktopPane._y = desktopY;
+        desktopPane._hitWidth = desktopW;
+        desktopPane._hitHeight = desktopH;
         desktopChromeClip = desktopPane;
         chromeWidth = desktopW;
         chromeHeight = desktopH;

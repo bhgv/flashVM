@@ -16,6 +16,10 @@ function applyDesktopRecord() {
         if (!kind.indexOf("0001002c")) {
             var received = _root.receiveDesktopDrops();
         }
+        if (!kind.indexOf("0001002d") * !(desktopWire.length - 53) *
+            !desktopWire.substr(29, 8).indexOf(desktopFrontTicket)) {
+            desktopReady = !desktopInkSending * !desktopDragInFlight;
+        }
         if (!kind.indexOf("00010022")) {
             if (desktopPaletteUpdate) {
                 desktopPainted = _root.stageDesktopPaletteBatch(desktopWire, desktopPaletteUpdate);

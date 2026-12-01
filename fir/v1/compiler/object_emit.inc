@@ -24,7 +24,10 @@ int fir_object(FILE *output, FirModule *module, char *error, size_t capacity)
         text(&actions, "_root");
         byte(&actions, 0x1c); /* GetVariable */
         text(&actions, module->avm1_method[0] ? module->avm1_method + 1 : "onEnterFrame");
-        capture_names(&actions, module);
+        if (module->avm1_asinc && module->avm1_capture_count)
+        {
+            capture_names(&actions, module);
+        }
         definition = define_begin(&actions, module, &body);
     }
     int ok = emit_actions(&actions, module, 0, error, capacity);

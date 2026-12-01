@@ -7,7 +7,7 @@
 #include "flashvm/worker.h"
 #include "flashvm/execution_mode.h"
 
-#define FVM_ASYNC_MAX_TASKS 16U /* Concurrent OS workers per context. */
+#define FVM_ASYNC_MAX_TASKS 32U /* Concurrent OS workers per context, including resident pane workers. */
 
 #ifdef __cplusplus
 extern "C" {
@@ -23,6 +23,7 @@ typedef struct FVM_AsyncWorkerSetup
     void (*notify)(void *);                      /* Optional nonblocking host wake on completion. */
     struct FVM_AsyncCapture *capture; /* Private publication state, borrowed until join. */
     FVM_ExecutionMode mode;          /* Owner's copied execution policy at script launch. */
+    int discard_result;              /* Statement launches keep effects and discard the return value. */
 } FVM_AsyncWorkerSetup;
 
 
@@ -31,6 +32,11 @@ typedef struct FVM_AsyncWorkerSetup
  * RU: Скопировать настройку для будущих задач владельца. Хост удерживает
  * потокобезопасный setup.state до завершения задач при закрытии владельца. */
 void fvm_async_worker_setup(FVM_Context *owner, const FVM_AsyncWorkerSetup *setup);
+
+/* EN: Read accepted binding changes or publish current owner changes at a safe point.
+ * RU: Прочитать число принятых изменений или выдать изменения владельца в безопасной точке. */
+unsigned long fvm_async_owner_revision(const FVM_Context *owner);
+FVM_Result fvm_async_owner_publish(FVM_Context *owner);
 
 
 /* EN: Start from a copied AVM1 call. Borrow setup (if set) until the worker

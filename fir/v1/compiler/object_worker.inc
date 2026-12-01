@@ -45,7 +45,10 @@ static int emit_worker(Bytes *actions, FirModule *parent, const FirInstruction *
     }
     if (ok)
     {
-        capture_names(actions, body);
+        if (body->avm1_asinc && body->avm1_capture_count)
+        {
+            capture_names(actions, body);
+        }
         size_t first;
         size_t definition = define_begin(actions, body, &first);
         ok = emit_actions(actions, body, depth + 1, error, capacity);
@@ -54,7 +57,11 @@ static int emit_worker(Bytes *actions, FirModule *parent, const FirInstruction *
             snprintf(error, capacity, "inline AVM1 function exceeds its action size limit");
             ok = 0;
         }
-        if (ok && instruction->integer != 2)
+        if (ok && instruction->integer == 2)
+        {
+            annotate_function(actions, body);
+        }
+        else if (ok)
         {
             dispatch_worker(actions, body, instruction->integer);
         }

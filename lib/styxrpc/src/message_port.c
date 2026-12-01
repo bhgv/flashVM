@@ -124,6 +124,10 @@ StyxRpcStatus styxrpc_message_send(StyxRpcMessagePort *port, const char *name, u
         return status == FVM_S_LIMIT ? STYXRPC_MORE : STYXRPC_INVALID;
     }
     port->output_size += written;
+    if (port->wake_reader)
+    {
+        port->wake_reader(port->reader);
+    }
     return STYXRPC_OK;
 }
 

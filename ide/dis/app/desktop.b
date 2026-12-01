@@ -240,6 +240,7 @@ run(paired: int)
     notices := chan[8] of int; # Stable pane identities only; snapshots remain owner-authoritative.
     windows := array[desk->MaxWindows] of chan of Idedeskpane->Request;
     shown := array[desk->MaxWindows] of Idedeskpane->Reply;
+    publishedtitles := array[desk->MaxWindows] of string; # Titles last submitted to the layout owner.
     drawx := 0; # Last admitted logical sample, for finishing on focus loss.
     drawy := 0; # A nonpointer event must not silently erase pending ink.
     drawing := 0; # Stable vector owner receiving the current admitted single-contact gesture.
@@ -334,6 +335,8 @@ run(paired: int)
     palettebase := 0; # Ticket of the scene to retain for the next palette update, or zero.
     paletteticket := 0; # Result ticket; a later layout change instead sends the full scene.
     paletteprevious := 0; # Previous palette action whose toolbar button must be restored.
+    publishedticket := 0; # Ticket of the last fully delivered scene.
+    editorpointer := 0; # Plain editor pointer transition eligible for a same-ticket receipt.
     snapshotmode := "";
     if (paired) {
         snapshotmode = "paired";
@@ -365,6 +368,7 @@ run(paired: int)
             if (!refresh || windows[index] == nil) {
                 continue;
             }
+            prior := shown[index];
             snapshot := panecall(windows[index], panes->Snapshot, snapshotmode, nil);
             shown[index] = snapshot;
             if (snapshot.kind == panes->Editor || snapshot.kind == panes->Vector) {
@@ -414,6 +418,15 @@ run(paired: int)
                 request.caret = snapshot.caret;
                 request.anchor = snapshot.anchor;
             }
+            # An unchanged pane needs no layout call or new scene geometry.
+            # Для прежнего содержимого панели пересчитывать геометрию не нужно.
+            if (paired && prior.kind == snapshot.kind && publishedtitles[index] == request.title &&
+                (prior.body == request.body || snapshot.kind == panes->Vector) &&
+                (snapshot.kind != panes->Editor ||
+                 (prior.line == request.line && prior.caret == request.caret && prior.anchor == request.anchor))) {
+                continue;
+            }
+            publishedtitles[index] = request.title;
             view = deskcall(layout, request);
         }
         refresh = 1;
@@ -435,8 +448,11 @@ run(paired: int)
         if (dropbase != 0) {
             send(codec, output, desk->WindowDrops, dropbase, view.ticket, dropack, "");
             dropbase = 0;
+        } else if (editorpointer && !modal && !closing && !view.drawer && !palettebase &&
+                   publishedticket == view.ticket) {
+            send(codec, output, desk->InputAck, view.ticket, 0, 0, "");
         } else {
-            if (palettebase == 0 || paletteticket != view.ticket) {
+            if (!paired && (palettebase == 0 || paletteticket != view.ticket)) {
                 request.operation = desk->View;
                 view = deskcall(layout, request);
             }
@@ -526,6 +542,7 @@ run(paired: int)
                 transfers++;
             }
             send(codec, output, desk->EndView, view.ticket, transfers, 0, "");
+            publishedticket = view.ticket;
             # Keep one atomic scene publication. Encoding/fragment rendezvous belongs
             # to independent senders/brokers; other Dis owners and ports keep running.
             # Do not start a second scene or act on partially published hit geometry.
@@ -534,6 +551,7 @@ run(paired: int)
             }
         }
         event: ref Uibridge->Message;
+        editorpointer = 0;
         stroke: ref PairedInk;
         viewchanged := 0;
         for (;;) {
@@ -552,6 +570,31 @@ run(paired: int)
                     }
                 } else {
                     stroke = nil;
+                }
+                # A modifier alone changes input state, not the displayed snapshot.
+                # Модификатор сам по себе меняет состояние ввода, не показанный снимок.
+                if (paired && !viewchanged && profileanswer == nil && !pointing && !drawing &&
+                    !closing && event.kind == codec->Key && event.flags >= 0 && event.flags <= 1 &&
+                    (event.code == 16 || event.code == 17)) {
+                    previous := view.ticket;
+                    if (event.code == 17) {
+                        control = event.flags;
+                        if (!control) {
+                            request.operation = desk->Cancel;
+                            view = deskcall(layout, request);
+                        }
+                    } else {
+                        shift = event.flags;
+                    }
+                    if (!modal) {
+                        panecall(windows[active - 1], panes->Input, "", event);
+                    }
+                    if (previous != view.ticket) {
+                        viewchanged = 1;
+                        break;
+                    }
+                    send(codec, output, desk->InputAck, view.ticket, 0, 0, "");
+                    continue;
                 }
                 receivedinput = 1;
             sample := <-profileanswers =>
@@ -788,6 +831,9 @@ run(paired: int)
             (hitok, hit) := codec->parseword(array of byte event.text, 16);
             (offsetok, offset) := codec->parseword(array of byte event.text, 24);
             offset = signedoffset(offset);
+            editorpointer = paired && phaseok && codeok && hitok && offsetok && code == 1 &&
+                shown[active - 1].kind == panes->Editor && !drawing && !view.drawer &&
+                len array of byte event.text == 32;
             if (len array of byte event.text == 40 && ((phase != 1 && phase != 3) || code != 1 ||
                 (phase == 3 && (hit != drawing || drawing == 0)))) {
                 continue;
@@ -1203,6 +1249,7 @@ run(paired: int)
                 # Consume the terminal acknowledgement before reusing the slot.
                 panecall(windows[active - 1], panes->Shutdown, "", nil);
                 windows[active - 1] = nil;
+                shown[active - 1].kind = 0;
                 if (debugpanes[ProfilePanel] == active) {
                     profileorigin = nil;
                 }

@@ -41,6 +41,12 @@ PhyBidir *phybidircreate_lanes(RemotePhy *carrier, size_t capacity, unsigned lan
  * у каждого потока свой I/O owner и thread-safe sticky wake. */
 RemotePhy *phybidirchannel(PhyBidir *mux, unsigned channel);
 
+/* EN: Block until the channel generation changes. Does not consume bytes or its
+ * sticky wake. Start with generation zero and retain mux until the observer joins.
+ * RU: Ждать смены поколения канала, не снимая данные и сигнал. Начать с нуля,
+ * удерживать mux до завершения ожидающего потока. */
+int phybidirwaitchange(PhyBidir *mux, unsigned channel, unsigned *generation);
+
 
 /* EN: Owner stops/joins native pump and consumes mux; NULL harmless. Never call on
  * pump thread. Other channel owners may still retire concurrently: their handles

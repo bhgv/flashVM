@@ -9,6 +9,7 @@ enum DragFixturePhase
 {
     DRAG_WAIT_START,   /* The real desktop must start receiving SDL input. */
     DRAG_WAIT_SCENE,   /* Wait for a presented hit tree. */
+    DRAG_CADENCE,      /* Drive independent live Dis motion before suspending it. */
     DRAG_FIRST_PRESS,  /* Present without a move or a running DisVM. */
     DRAG_FIRST_MOVES,  /* Measure single pointer samples on the frozen window. */
     DRAG_QUEUE_DROPS,  /* Observe alternating placements with completed drops queued. */
@@ -32,6 +33,7 @@ static Uint64 followup_latency[DRAG_QUEUED];  /* Press-to-present across success
 static int drag_x, drag_y;                    /* Latest native pointer move coordinates. */
 static int drag_edge;                        /* Pixel covered before the additional translation. */
 
+#include "paired-sdl-drag-cadence.inc"
 
 /* EN: Close the timing file and release the first capture with Dis still stopped.
  * RU: Закрыть файл замеров и отпустить первый захват при остановленной Dis. */
@@ -100,7 +102,7 @@ static void local_drag_burst(void)
     drag_phase = DRAG_WAIT_SCENE;
     if (drag_header)
     {
-        start_drag_fixture();
+        start_cadence();
     }
 }
 
@@ -118,18 +120,25 @@ static int test_title_at(SDL_Renderer *renderer, int x, int y)
  * RU: Убедиться, что заголовок сместился, а на прежнем месте виден фон. */
 static void inspect_drag_frame(SDL_Renderer *renderer)
 {
-    if (drag_phase < DRAG_FIRST_PRESS && getenv("FVM_PAIRED_TEST_LOCAL_DRAG"))
+    if (drag_phase < DRAG_CADENCE && getenv("FVM_PAIRED_TEST_LOCAL_DRAG"))
     {
         unsigned pixel = ink_pixel(renderer, 200, 78);
         if (pixel == 0x9bc1d3 || pixel == 0x6ba3be)
         {
             drag_header = pixel;
             drag_close = ink_pixel(renderer, 449, 83);
+            cadence_left = title_left(renderer);
             if (drag_phase == DRAG_WAIT_SCENE)
             {
-                start_drag_fixture();
+                start_cadence();
             }
         }
+    }
+    else if (drag_phase == DRAG_CADENCE && inspect_cadence(renderer))
+    {
+        drag_header = ink_pixel(renderer, 200, 78);
+        drag_close = ink_pixel(renderer, 449, 83);
+        start_drag_fixture();
     }
     else if (drag_phase == DRAG_FIRST_PRESS && ink_pixel(renderer, 200, 78) == drag_header)
     {

@@ -9,8 +9,8 @@
 #include "flashvm/movieclip.h"
 #include "flashvm/stage.h"
 #include "flashvm/swf.h"
+#include "flashvm/function.h"
 #include "flashvm/gc_roots.h"
-#include "../../ports/monotonic_port.h"
 #ifdef FVM_STYXRPC_WINDOW
 #include "window.h"
 #ifdef FVM_STYXRPC_ASYNC_RASTER
@@ -26,8 +26,24 @@
 #define PAIRED_RGBA_BYTES 4U         /* Pixel width of FlashVM raster buffers. */
 #define PAIRED_RGB_BYTES 3U          /* Pixel width of binary PPM output. */
 #define PAIRED_MAX_PIXELS 4096U      /* Limit per dimension of the existing raster backend. */
-#define PAIRED_WINDOW_PERIOD_MS 16 /* Native input poll bound for ordinary movies. */
-#define PAIRED_EVENT_INPUT_MS 8    /* Input poll bound for frame-free applications. */
+#ifdef FVM_STYXRPC_WINDOW
+#include <SDL.h>
+#include <pthread.h>
+
+/* EN: Translate transport and worker notifications into SDL wake events.
+ * RU: Передать сигналы транспорта и рабочих потоков в очередь событий SDL. */
+typedef struct ViewWake
+{
+    PhyBidir *mux;              /* Borrowed until the observer joins. */
+    RemotePhy *lane;           /* Borrowed interrupt for retiring the observer. */
+    unsigned lane_id;          /* Immutable mux channel index while running. */
+    Uint32 event;              /* SDL event type installed by the window owner. */
+    pthread_t thread;          /* Joined before releasing the mux or closing the window. */
+    int running;               /* Window owner's join obligation. */
+    int queued;                /* Atomic latch for one outstanding SDL event. */
+    int stop;                  /* Atomic request to retire the observer. */
+} ViewWake;
+#endif
 
 struct FVM_PairedView
 {
@@ -35,12 +51,15 @@ struct FVM_PairedView
     const char *capture;       /* Borrowed PPM path, NULL without capture. */
 #ifdef FVM_STYXRPC_WINDOW
     FVM_DesktopWindow *window; /* Owned on the same thread as the VM. */
-    double next;              /* Next native input poll deadline in monotonic milliseconds. */
+    ViewWake wake;            /* Native waiter for the server lane and worker completions. */
     int windowed;             /* Open a window after the first movie arrives. */
+    int painted;              /* The current canvas has an initial frame. */
+    unsigned long seen_input; /* Native input serial applied to this movie. */
     unsigned long input_serial; /* Identity assigned to each newly installed input object. */
     unsigned long input_owner;  /* Identity whose queued events belong to the visible movie. */
     unsigned long activity;     /* Changes when the AS handler can take new input. */
 #ifdef FVM_STYXRPC_ASYNC_RASTER
+    unsigned long gesture_activity; /* Input serial already offered ahead of other work. */
     void (*notify)(void *);    /* Wake a host waiting on the transport. */
     void *notify_state;        /* Borrowed until the session detaches. */
     FVM_RenderQueue *raster_queue; /* Persistent worker for detached complete scenes. */
@@ -188,13 +207,16 @@ static int render(FVM_RasterSurface *surface, FVM_Context *context, FVM_Object *
 }
 
 
+#include "player_view_wake.inc"
+
 #ifdef FVM_STYXRPC_WINDOW
 #ifdef FVM_STYXRPC_ASYNC_RASTER
 #include "player_view_raster.inc"
+
 #endif
-/* EN: Read native input on the owner and keep its window matched to the current canvas.
- * RU: Принять нативный ввод у владельца и согласовать окно с текущим холстом. */
-static int poll_window(FVM_PairedView *view, FVM_Context *context, FVM_Object *root, FVM_Affine *viewport)
+/* EN: Use the native input already admitted on the SDL owner and match the canvas.
+ * RU: Применить принятый у SDL-владельца ввод и согласовать размеры холста. */
+static int update_window(FVM_PairedView *view, FVM_Context *context, FVM_Object *root, FVM_Affine *viewport)
 {
     unsigned int previous_width = view->surface.width;
     unsigned int previous_height = view->surface.height;
@@ -209,21 +231,29 @@ static int poll_window(FVM_PairedView *view, FVM_Context *context, FVM_Object *r
     if (previous_width != view->surface.width || previous_height != view->surface.height)
     {
         view->painted_revision = 0;
+        view->painted = 0;
         if (view->window && !follow)
         {
+            stop_wake(&view->wake);
             fvm_desktop_window_close(view->window);
             view->window = NULL;
         }
     }
     if (!view->window)
     {
+        ViewWake *wake = &view->wake;
         view->window = fvm_desktop_window_open("FlashVM Styx", view->surface.width, view->surface.height);
         if (!view->window)
         {
             return -1;
         }
+        wake->event = SDL_RegisterEvents(1);
+        if (!wake->mux || wake->event == (Uint32)-1 || pthread_create(&wake->thread, NULL, forward_wake, wake))
+        {
+            return -1;
+        }
+        wake->running = 1;
     }
-    input = fvm_desktop_window_input_serial(view->window);
     direct = update_input_owner(view, context);
     if (direct < 0 || !fvm_desktop_window_follow_size(view->window, follow ? bounds[0] : 0, follow ? bounds[1] : 0,
             follow ? bounds[2] : 0, follow ? bounds[3] : 0) ||
@@ -232,11 +262,8 @@ static int poll_window(FVM_PairedView *view, FVM_Context *context, FVM_Object *r
         fprintf(stderr, "flashvm_styx_player: window extent update: %s\n", fvm_desktop_window_error());
         return -1;
     }
-    if (!fvm_desktop_window_events(view->window, 0))
-    {
-        return fvm_desktop_window_status(view->window) == FVM_OK ? 0 : -1;
-    }
-    if (input != fvm_desktop_window_input_serial(view->window)
+    input = fvm_desktop_window_input_serial(view->window);
+    if (view->seen_input != input
 #ifdef FVM_STYXRPC_ASYNC_RASTER
         && !view->drag_key
 #endif
@@ -244,6 +271,7 @@ static int poll_window(FVM_PairedView *view, FVM_Context *context, FVM_Object *r
     {
         ++view->activity;
     }
+    view->seen_input = input;
     if (fvm_desktop_window_status(view->window) != FVM_OK ||
         (!direct && fvm_desktop_window_pump_clip_input(view->window, context, root, -viewport->x0, -viewport->y0) != FVM_OK))
     {
@@ -268,7 +296,7 @@ unsigned long fvm_paired_view_activity(const FVM_PairedView *view)
 
 /* EN/RU: See player_view.h. / См. player_view.h. */
 int fvm_paired_view_step(FVM_PairedView *view, FVM_StyxRpcPlayback *playback,
-    FVM_PlaybackDispatch dispatch, void *state, int *wait_ms)
+    FVM_PlaybackDispatch dispatch, void *state, int advanced, int *wait_ms)
 {
 #ifdef FVM_STYXRPC_WINDOW
     FVM_Context *context;
@@ -276,33 +304,38 @@ int fvm_paired_view_step(FVM_PairedView *view, FVM_StyxRpcPlayback *playback,
     if (view && view->windowed && fvm_styxrpc_playback_scene(playback, &context, &root))
     {
         FVM_Affine viewport;
-        double now, remaining;
         unsigned long revision;
         unsigned int bounds[4];
-        int period = fvm_styxrpc_player_terminal_enabled(context) ? PAIRED_EVENT_INPUT_MS : PAIRED_WINDOW_PERIOD_MS;
-        int polled, input_wait;
-        if (!fvm_port_monotonic_ms(&now))
+        unsigned long before_input = view->seen_input;
+        if (update_window(view, context, root, &viewport) < 0)
         {
             return -1;
         }
-        polled = now >= view->next;
-        if (polled)
-        {
-            int status = poll_window(view, context, root, &viewport);
-            if (status <= 0)
-            {
-                return status;
-            }
-            view->next = now + period;
-        }
 #ifdef FVM_STYXRPC_ASYNC_RASTER
         if (view->drag_key && view->displayed_scene == input_revision(context, "sceneRevision"))
+        {
+            advance_drag_input(view);
+        }
+        if (view->gesture_activity != view->activity)
+        {
+            view->gesture_activity = view->activity;
+            if (view->displayed_scene && offer_drag_input(view) &&
+                fvm_styxrpc_playback_dispatch(playback, dispatch_gesture, NULL) != FVM_OK)
+            {
+                return -1;
+            }
+        }
+        if (view->drag_key)
         {
             advance_drag_input(view);
             revision = input_revision(context, "frameRevision");
             if (!present_async(view, context, root, revision, wait_ms))
             {
                 return -1;
+            }
+            if (view->drag_pending && !view->drag_shown && !view->drag_released)
+            {
+                return 1;
             }
         }
 #endif
@@ -321,7 +354,8 @@ int fvm_paired_view_step(FVM_PairedView *view, FVM_StyxRpcPlayback *playback,
         }
         else
 #endif
-        if ((polled && !revision) || (revision && revision != view->painted_revision))
+        if ((!revision && (!view->painted || advanced || before_input != view->seen_input)) ||
+            (revision && revision != view->painted_revision))
         {
             if (!stage_surface(view, context, &viewport) ||
                 (resize_policy(context, bounds) && !fvm_desktop_window_canvas(view->window,
@@ -331,6 +365,7 @@ int fvm_paired_view_step(FVM_PairedView *view, FVM_StyxRpcPlayback *playback,
             {
                 return -1;
             }
+            view->painted = 1;
             if (view->painted_revision != revision)
             {
                 ++view->activity;
@@ -338,28 +373,15 @@ int fvm_paired_view_step(FVM_PairedView *view, FVM_StyxRpcPlayback *playback,
                 *wait_ms = 0;
             }
         }
-        if (fvm_desktop_window_sync_cursor(view->window, context) != FVM_OK || !fvm_port_monotonic_ms(&now))
-        {
-            return -1;
-        }
-        /* EN: Charge dispatch and raster work to the input poll interval.
-         * RU: Учитывать обработку событий и растер в интервале опроса ввода. */
-        remaining = now < view->next ? view->next - now : 0;
-        input_wait = (int)remaining;
-        input_wait += input_wait < remaining;
-        if (*wait_ms < 0 || *wait_ms > input_wait)
-        {
-            *wait_ms = input_wait;
-        }
-        return 1;
+        return fvm_desktop_window_sync_cursor(view->window, context) == FVM_OK ? 1 : -1;
     }
 #else
     (void)view;
+    (void)advanced;
     (void)wait_ms;
 #endif
     return fvm_styxrpc_playback_dispatch(playback, dispatch, state) == FVM_OK ? 1 : -1;
 }
-
 
 /* EN: Write exactly one raster to the borrowed PPM stream. Return one on success.
  * RU: Записать один растр в заимствованный поток PPM. Вернуть один при успехе. */
@@ -467,6 +489,7 @@ void fvm_paired_view_destroy(FVM_PairedView *view)
     if (view)
     {
 #ifdef FVM_STYXRPC_WINDOW
+        stop_wake(&view->wake);
 #ifdef FVM_STYXRPC_ASYNC_RASTER
         fvm_render_queue_destroy(view->drag_queue);
         fvm_render_queue_destroy(view->raster_queue);

@@ -8,6 +8,7 @@ function onTerminalEvent() {
     if (!started) {
         started = true;
         gate = 0;
+        beginWait = 0;
         parked = 0;
         unexpected = 0;
         completed = 0;
@@ -17,6 +18,9 @@ function onTerminalEvent() {
         subscribedLate = false;
 
         waitingTask = asinc {
+            while (!beginWait) {
+                var published = Async.wait();
+            }
             parked = 1;
             while (!gate) {
                 var ready = Async.wait();
@@ -49,6 +53,9 @@ function onTerminalEvent() {
                 late = late + 1;
             }
         });
+    }
+    if (late * !beginWait) {
+        beginWait = 1;
     }
     if (parked * completed * !requested) {
         requested = true;

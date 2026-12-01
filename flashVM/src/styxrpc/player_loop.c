@@ -7,6 +7,7 @@
 #include "flashvm/gc.h"
 #include "flashvm/timers.h"
 #include "../gc/background/background.h"
+#include "../standard/async_worker.h"
 #include "../../ports/monotonic_port.h"
 #include <limits.h>
 #include <stdio.h>
@@ -23,6 +24,7 @@ typedef struct PlayerEvents
     unsigned long schedule;       /* Running playback epoch of this turn. */
     unsigned long movie;          /* Epoch already dispatched, zero before the first run. */
     unsigned long input;          /* Last serviced window activity. */
+    unsigned long publications;   /* Last accepted async binding revision handled by the movie. */
     StyxRpcMessagePort *port;     /* Last observed mailbox identity, never dereferenced here. */
     size_t incoming;             /* Last observed pending frame size after the script ran. */
     int writable;                /* Last observed send credit after the script ran. */
@@ -79,6 +81,7 @@ static FVM_Result dispatch(FVM_Context *context, FVM_Object *root, void *state)
     int gc_more;
     double now;
     unsigned long activity;
+    unsigned long publications;
     if (!fvm_styxrpc_player_terminal_enabled(context))
     {
         return fvm_gc_background_step(context, NULL);
@@ -101,7 +104,9 @@ static FVM_Result dispatch(FVM_Context *context, FVM_Object *root, void *state)
         return result;
     }
     activity = fvm_paired_view_activity(events->view);
+    publications = fvm_async_owner_revision(context);
     if (events->movie != events->schedule || events->input != activity || delivered ||
+        events->publications != publications ||
         events->port != terminal->port || events->incoming != terminal->size ||
         events->writable != terminal->writable || (events->due >= 0 && events->due <= now))
     {
@@ -110,8 +115,14 @@ static FVM_Result dispatch(FVM_Context *context, FVM_Object *root, void *state)
         {
             return result != FVM_OK ? result : FVM_ERROR;
         }
+        result = fvm_async_owner_publish(context);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
         events->movie = events->schedule;
         events->input = activity;
+        events->publications = publications;
         events->port = terminal->port;
         events->incoming = terminal->size;
         events->writable = terminal->writable;
@@ -146,7 +157,8 @@ static FVM_Result dispatch(FVM_Context *context, FVM_Object *root, void *state)
 
 /* EN: Keep ordinary movie advancement on its monotonic deadline with no catch-up burst.
  * RU: Продвигать обычный фильм по монотонному сроку без серии догоняющих кадров. */
-static int advance(FVM_StyxRpcPlayback *playback, double *deadline, unsigned long *previous, int *wait_ms)
+static int advance(FVM_StyxRpcPlayback *playback, double *deadline, unsigned long *previous,
+    int *wait_ms, int *advanced)
 {
     FVM_Context *context;
     FVM_Object *root;
@@ -171,6 +183,7 @@ static int advance(FVM_StyxRpcPlayback *playback, double *deadline, unsigned lon
     if (now >= *deadline)
     {
         FVM_Result result = fvm_styxrpc_playback_tick(playback, 1);
+        *advanced = 1;
         if (result != FVM_OK)
         {
             fprintf(stderr, "flashvm_styx_player: movie tick failed with status %d\n", (int)result);
@@ -212,19 +225,20 @@ int fvm_styxrpc_player_loop(StyxRpcServer *server, FVM_StyxRpcPlayback *playback
     for (;;)
     {
         int wait_ms = -1;
+        int advanced = 0;
         int presentation;
         double period;
-        if (stopping && *stopping)
+        if (stopping && __atomic_load_n(stopping, __ATOMIC_ACQUIRE))
         {
             return 0;
         }
-        if (!advance(playback, &deadline, &previous, &wait_ms))
+        if (!advance(playback, &deadline, &previous, &wait_ms, &advanced))
         {
             return 1;
         }
         fvm_styxrpc_playback_clock(playback, &period, &events.schedule);
         events.wait = &wait_ms;
-        presentation = fvm_paired_view_step(view, playback, dispatch, &events, &wait_ms);
+        presentation = fvm_paired_view_step(view, playback, dispatch, &events, advanced, &wait_ms);
         if (presentation <= 0)
         {
             if (presentation < 0)
@@ -233,11 +247,12 @@ int fvm_styxrpc_player_loop(StyxRpcServer *server, FVM_StyxRpcPlayback *playback
             }
             return presentation < 0;
         }
-        if (stopping && (wait_ms < 0 || wait_ms > 250))
+        presentation = fvm_paired_view_wait(view, wait_ms);
+        if (presentation <= 0)
         {
-            wait_ms = 250;
+            return presentation < 0;
         }
-        if (!styxrpc_server_step_for(server, wait_ms))
+        if (!styxrpc_server_step_for(server, presentation == 2 ? wait_ms : 0))
         {
             return 0;
         }

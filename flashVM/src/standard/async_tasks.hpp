@@ -22,6 +22,7 @@ FVM_Result fvm_builtin_async_wrap(FVM_Context *context, FVM_Object *self, unsign
  * RU: Дождаться публикации владельца в потоке с захватами. Поток владельца не ждёт. */
 FVM_Result fvm_builtin_async_wait(FVM_Context *, FVM_Object *, unsigned, const FVM_Value *, FVM_Value *, void *);
 FVM_Result fvm_builtin_async_block(FVM_Context *, FVM_Object *, unsigned, const FVM_Value *, FVM_Value *, void *);
+FVM_Result fvm_builtin_async_call(FVM_Context *, FVM_Object *, unsigned, const FVM_Value *, FVM_Value *, void *);
 FVM_Result fvm_builtin_async_observe(FVM_Context *, FVM_Object *, unsigned, const FVM_Value *, FVM_Value *, void *);
 void fvm_async_observers_cleanup(FVM_Context *);
 

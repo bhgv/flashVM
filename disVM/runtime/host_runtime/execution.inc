@@ -260,7 +260,7 @@ static int runtime_execute_inner(const RuntimeEntry *argument)
             error("native collector safepoint failed");
         }
 #ifdef DVM_TERMINAL_LAUNCH
-        if (!dvm_paired_ui_poll())
+        if (dvm_paired_ui_dispatch() < 0)
         {
             error("paired Unibus channel transport failed");
         }
@@ -295,25 +295,14 @@ static int runtime_execute_inner(const RuntimeEntry *argument)
             {
                 dvm_managed_workers_record();
             }
-#ifdef DVM_TERMINAL_LAUNCH
-            if (progress == DVM_MANAGED_TURN_IDLE && dvm_paired_ui_active())
-            {
-                if (!native_spawn)
-                {
-                    fvm_port_thread_sleep_us(1000);
-                }
-                if (!dvm_managed_workers_yield(1))
-                {
-                    error("paired Unibus controller wait failed");
-                }
-                continue;
-            }
-#endif
             if (native_spawn && progress == DVM_MANAGED_TURN_IDLE &&
                 (dvm_runqueue_ready() || dvm_runqueue_inflight() || dvm_runqueue_dispatch_pending() ||
                  dvm_runqueue_mixed_alt_pending() || dvm_result_channels_active() ||
 #ifdef DVM_RUNTIME_EDITOR
                  dvm_editor_attached() ||
+#endif
+#ifdef DVM_TERMINAL_LAUNCH
+                 dvm_paired_ui_active() ||
 #endif
                  (dvm_debug_enabled && __atomic_load_n(&live, __ATOMIC_RELAXED))))
             {
@@ -358,6 +347,7 @@ static int runtime_execute(void *argument)
 #endif
 #ifdef DVM_TERMINAL_LAUNCH
     dvm_live_modules_stop();
+    dvm_paired_ui_finish();
 #endif
     dvm_debug_quiesce();
     dvm_runtime_cancel_native_waits();
@@ -365,9 +355,6 @@ static int runtime_execute(void *argument)
     {
         result = 1;
     }
-#ifdef DVM_TERMINAL_LAUNCH
-    dvm_paired_ui_finish();
-#endif
     if (stdio_gates[1] == stdio_gates[2])
     {
         stdio_gates[2] = NULL;

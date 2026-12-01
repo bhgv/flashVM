@@ -8,6 +8,7 @@
 #include "flashvm/sbindings.h"
 
 #define MESSAGE_FRAME_MAX (STYXRPC_MESSAGE_PAYLOAD_MAX + 3U * FVM_SRECORD_INTEGER_MAX) /* Includes framing. */
+#define MESSAGE_WAIT_OFFSET (UINT64_C(1) << 62) /* Reserve this read-offset bit for waiting on a message fid. */
 
 typedef struct MessageRegistration
 {
@@ -34,9 +35,12 @@ struct StyxRpcMessagePort
     int bound;                    /* Peer has declared its outgoing tag bindings. */
     int failed;                   /* Terminal failure, retained until close. */
     int client;                   /* Owned client port when nonzero. */
+    void (*wake_reader)(void *); /* Optional server notification for a deferred read. */
+    void *reader;                 /* Borrowed by wake_reader through read retirement. */
 };
 
 typedef struct MessageService MessageService; /* Hosted registration and open-port count. */
+struct Styxserver;
 extern const StyxRpcVfs styxrpc_message_files; /* Per-fid callbacks for the root node. */
 
 
@@ -70,5 +74,11 @@ MessageService *styxrpc_message_service(const StyxRpcTree *tree, void *context,
  * RU: Отозвать потоки, вызвать их хуки закрытия и освободить service.
  * Внешние fid по-прежнему можно закрыть. Вызывать вне колбэка потока обмена. */
 void styxrpc_message_service_destroy(MessageService *service);
+
+/* EN: Accept a waiting read on one exact message fid, then complete it between wire calls.
+ * RU: Принять ожидающее чтение одного fid и завершить его между вызовами транспорта. */
+char *styxrpc_message_watch(struct Styxserver *, void *cookie, uint64_t offset, char *bytes,
+    unsigned long *count);
+void styxrpc_message_resume(MessageService *);
 
 #endif

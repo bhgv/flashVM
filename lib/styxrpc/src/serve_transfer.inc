@@ -26,6 +26,11 @@ static char *read_node(Qid qid, char *bytes, ulong *count, vlong offset)
     {
         return Eperm;
     }
+    if (fid->file.ops == &styxrpc_message_files && ((uint64_t)offset & MESSAGE_WAIT_OFFSET))
+    {
+        return styxrpc_message_watch(&active->wire, fid->file.cookie, (uint64_t)offset - MESSAGE_WAIT_OFFSET,
+            bytes, count);
+    }
     if (fid->owner_file || (fid->deferred_access & STYXRPC_READ))
     {
         return *count ? defer_file_io(active, fid, NULL, count, (uint64_t)offset) : nil;

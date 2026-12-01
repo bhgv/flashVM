@@ -53,26 +53,32 @@ static int define_end(Bytes *b, size_t offset, size_t body_begin)
  * RU: Поместить имена захватов под первым параметром на стеке AVM1. */
 static void capture_names(Bytes *b, const FirModule *module)
 {
-    if (module->avm1_capture_count)
+    char names[FIR_AVM1_CAPTURES * FIR_TEXT];
+    size_t position = 0;
+    for (unsigned i = 0; i < module->avm1_capture_count; ++i)
     {
-        char names[FIR_AVM1_CAPTURES * FIR_TEXT];
-        size_t position = 0;
-        for (unsigned i = 0; i < module->avm1_capture_count; ++i)
+        const char *name = module->avm1_captures[i] + 1;
+        size_t length = strlen(name);
+        if (i)
         {
-            const char *name = module->avm1_captures[i] + 1;
-            size_t length = strlen(name);
-            if (i)
-            {
-                names[position++] = ' ';
-            }
-            memcpy(names + position, name, length);
-            position += length;
+            names[position++] = ' ';
         }
-        names[position] = 0;
-        text(b, names);
+        memcpy(names + position, name, length);
+        position += length;
     }
+    names[position] = 0;
+    text(b, names);
 }
 
+/* EN: Attach free binding names to a normal function without changing its call behavior.
+ * RU: Сохранить свободные имена обычной функции, оставив способ её вызова прежним. */
+static void annotate_function(Bytes *b, const FirModule *module)
+{
+    byte(b, 0x4c); /* PushDuplicate */
+    text(b, "__asincCaptures");
+    capture_names(b, module);
+    byte(b, 0x4f); /* SetMember */
+}
 
 /* EN: Wrap or start the function that was just defined in the current scope.
  * RU: Обернуть или запустить функцию, определённую в текущем окружении. */

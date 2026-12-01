@@ -299,6 +299,7 @@ struct FVM_Context
     struct FVM_AsyncObserver *async_observers; /* Owner-local subscriptions. */
     bool async_exchanging;               /* Suppress exchange from reentrant callbacks. */
     bool async_event_pending;            /* At least one accepted publication was queued. */
+    unsigned long async_publications;    /* Accepted changes on this owner, including unwatched bindings. */
     unsigned long async_task_id;          /* Last assigned owner-local writer identity. */
     FVM_Worker *worker;                  /* [GC:] Worker executing this context, when present. */
     FVM_Object *array_builtin_prototype; /* [GC:] Original Array prototype retained for native result builders. */

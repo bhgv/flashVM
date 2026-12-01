@@ -8,6 +8,7 @@ Idedesktop: module
     InkStroke: con 65578; # One released portable stroke, fragment format in desktop-ink.b.
     PaletteView: con 65579; # View: base ticket, new ticket, ItemView count. Empty Request: resend a complete view.
     WindowDrops: con 65580; # Request: base, count, zero and 56 ASCII bytes per drag. View: base, new ticket, ack.
+    InputAck: con 65581; # View: current ticket for an input transition with no scene change.
     VectorEditor: con 17; # Create another independently owned vector document.
     BeginView: con 65569; # flags=last processed drop, width/height, ticket/count/scroll/scale/pan/reveal.
     ItemView: con 65570; # Stable MovieClip ID and copied descriptor. In PaletteView, ID 0 marks a batch.

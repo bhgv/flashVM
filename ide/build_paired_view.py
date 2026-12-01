@@ -34,7 +34,8 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60):
     output = output.resolve()
     parts = ("word", "layers", "placement", "group", "pick-layer", "pick", "resize", "pointer", "menu-pointer", "pointer-queue",
              "drag", "drag-finish", "drag-placement", "drag-replay", "drag-poll", "raise",
-             "gesture-task", "gesture-result", "gesture-send", "gesture-collect", "gesture-ack", "gesture-receipt",
+             "pane-worker", "retire-panes", "gesture-task", "gesture-result", "gesture-send", "gesture-collect",
+             "gesture-ack", "gesture-receipt", "gesture-input",
              "poll", "touch", "text", "source", "mirror-source", "mirror-card", "mirror-pixels", "mirror", "atlas",
              "compose", "theme", "art", "primitive", "round", "cull", "item", "items",
              "vector", "vector-fragment", "vector-plan", "vector-result",

@@ -119,6 +119,12 @@ int fvm_desktop_window_present(FVM_DesktopWindow *, const FVM_RasterSurface *, s
  * return zero on close/Escape. Remaining events stay queued for the next VM turn. */
 int fvm_desktop_window_events(FVM_DesktopWindow *, int timeout_ms);
 
+/* EN: Wait for an SDL event or a real deadline, then drain a bounded ready batch.
+ * Set woke when the caller's reserved event is removed. Negative timeout waits indefinitely.
+ * RU: Ждать события SDL или срока, затем снять ограниченную готовую пачку.
+ * Установить woke при снятии зарезервированного события. Отрицательный срок означает без ограничения. */
+int fvm_desktop_window_wait(FVM_DesktopWindow *, int timeout_ms, unsigned wake_type, int *woke);
+
 
 /* Apply the VM visibility request on the SDL owner thread. Background calls defer
  * application; close restores the visibility captured when this host opened. */

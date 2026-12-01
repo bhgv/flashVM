@@ -270,6 +270,7 @@ static int actions(const unsigned char *p, size_t n, unsigned function_depth)
             case 0x49:
             case 0x47:
             case 0x4a:
+            case 0x4c: /* PushDuplicate preserves a defined function while attaching capture metadata. */
             case 0x52:
             case 0x17:
             case 0x26:

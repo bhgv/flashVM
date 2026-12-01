@@ -14,6 +14,6 @@ function prepareDesktopResize(width, height) {
         if (desktopResizePlan.task) {
             var cancelled = desktopResizePlan.task.cancel();
         }
-        desktopResizePlan = _root.startDesktopGesture(false, 0, 0, 0, 0, [width, height]);
+        desktopResizePlan = _root.startDesktopGesture([width, height]);
     }
 }

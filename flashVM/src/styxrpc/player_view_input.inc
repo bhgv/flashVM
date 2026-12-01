@@ -194,6 +194,7 @@ static int update_input_owner(FVM_PairedView *view, FVM_Context *c)
         }
         fvm_desktop_window_host_input(view->window, 0);
         view->input_owner = owner;
+        view->painted = 0;
         view->painted_revision = 0;
 #ifdef FVM_STYXRPC_ASYNC_RASTER
         view->displayed_scene = 0;

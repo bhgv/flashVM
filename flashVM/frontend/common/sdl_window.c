@@ -944,6 +944,43 @@ int fvm_desktop_window_events(FVM_DesktopWindow *view, int timeout_ms)
     return 1;
 }
 
+/* EN/RU: See window.h. / См. window.h. */
+int fvm_desktop_window_wait(FVM_DesktopWindow *view, int timeout_ms, unsigned wake_type, int *woke)
+{
+    SDL_Event event;
+    unsigned handled = 0;
+    *woke = 0;
+    if (view->direct_input && view->event_count == FVM_DESKTOP_PENDING_EVENTS)
+    {
+        return 1;
+    }
+    SDL_ClearError();
+    if (!SDL_WaitEventTimeout(&event, timeout_ms))
+    {
+        if (*SDL_GetError())
+        {
+            view->event_error = FVM_ERROR;
+            return 0;
+        }
+        return 1;
+    }
+    do
+    {
+        if (event.type == wake_type)
+        {
+            *woke = 1;
+        }
+        else if (!handle_event(view, &event))
+        {
+            return 0;
+        }
+    }
+    while (++handled < FVM_DESKTOP_EVENT_BATCH &&
+           (!view->direct_input || view->event_count < FVM_DESKTOP_PENDING_EVENTS) &&
+           SDL_PeepEvents(&event, 1, SDL_GETEVENT, SDL_FIRSTEVENT, SDL_LASTEVENT) == 1);
+    return 1;
+}
+
 
 /* Cursor changes are native presentation policy, never performed inside AVM1. */
 FVM_Result fvm_desktop_window_sync_cursor(FVM_DesktopWindow *view, FVM_Context *context)

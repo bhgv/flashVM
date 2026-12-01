@@ -318,9 +318,12 @@ static int dedicated_controller_pending(void)
         return 1;
     }
 #ifdef DVM_TERMINAL_LAUNCH
-    /* EN: The paired resident can attach between the idle turn and this wait.
-     * RU: Парный резидент может подключиться между холостым проходом и ожиданием. */
-    if (dvm_paired_ui_active())
+    int paired = dvm_paired_ui_dispatch();
+    if (paired < 0)
+    {
+        error("paired Unibus channel transport failed");
+    }
+    if (paired)
     {
         return 1;
     }
@@ -334,6 +337,9 @@ static int dedicated_controller_pending(void)
             !dvm_runqueue_dispatch_pending() && !dvm_result_channels_active()
 #ifdef DVM_RUNTIME_EDITOR
             && !dvm_editor_attached()
+#endif
+#ifdef DVM_TERMINAL_LAUNCH
+            && !dvm_paired_ui_active()
 #endif
            );
 }

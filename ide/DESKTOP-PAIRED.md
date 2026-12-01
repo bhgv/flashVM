@@ -78,12 +78,12 @@ and hit order. The layout owner preserves the other windows' relative depth.
 The native worker prepares reusable pane tiles when it presents the scene.
 An independent preview worker composites those tiles at the latest pointer position while the full-scene worker continues.
 
-The title press starts an independent ActionScript `asinc` task for the drop
-transaction. It waits for the copied release coordinates on its own thread
-using [`Async.wait()`](../flashVM/doc/ASINC_WAIT.md). Worker completion wakes
-the owner and queues an ActionScript callback. The owner submits completed
-messages on the typed channel and owns SDL presentation and live MovieClip
-changes.
+Each movable pane keeps its own ActionScript `asinc` thread. It sleeps in
+[`Async.wait()`](../flashVM/doc/ASINC_WAIT.md) between placement commands
+and encodes the copied coordinates after release. The owner receives the
+completed messages in order and owns SDL presentation and live MovieClip
+changes. Picking uses the layout-owned rectangle of each item and its
+current MovieClip transform.
 
 On release, FlashVM applies the final position to the local MovieClip tree
 and keeps the final composite as the displayed geometry. A table with a
@@ -103,7 +103,8 @@ chrome, shelf and overview. DisVM sends a full scene immediately when it
 corrects a placement or docks a window. FlashVM reapplies still-pending
 drops before presenting a full scene. [WindowDrops wire declaration](dis/bridge/idedesktop.m#L10)
 
-The `--drag` SDL fixture suspends DisVM, verifies 48 native translations,
+The `--drag` SDL fixture drives six consecutive drags at fixed input
+intervals with DisVM live. It then suspends DisVM, verifies 48 native translations,
 queues ten additional presses immediately after releases, then raises and
 docks a second, overlapping window. It times the successive captures and
 checks the resulting committed scene after resuming DisVM. Once idle,
@@ -222,8 +223,12 @@ Run the player with `--window` for keyboard input, committed Unicode text,
 mouse selection and vertical scrolling. Ctrl+wheel sends the existing zoom
 gesture. Focus loss clears held modifiers in Dis. The native window close
 button sends the normal Quit request, including the unsaved-document check.
-FlashVM polls its input FIFO through `hostInput` and the SWF sends events through
-the same UniBus connection that supplies scenes.
+FlashVM wakes for SDL input and the SWF takes ready events from `hostInput`.
+DisVM's two native UniBus threads receive and send independently. A read
+waits on the server until data is available. The managed controller parks
+until either the wire or a local channel has work. An input transition
+that preserves the layout ticket can use a small receipt. The desktop submits
+new layout descriptors only for panes whose displayed fields changed.
 The stock player dispatches the desktop from wire grants, incoming records,
 native input and pending asynchronous work after the SWF initializer runs.
 Input handling and scene publication continue between SWF frames. Each SVG

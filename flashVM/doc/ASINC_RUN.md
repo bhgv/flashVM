@@ -12,7 +12,7 @@ made by one context do not change the other. Serialization and thread
 creation errors are reported at launch. Unsupported entries include
 native functions, functions with an attached native body, and captures
 containing resources for which a detached copy is unavailable. A context
-retains up to 16 tasks.
+retains up to 32 tasks.
 
 The owner can read primitive results through [poll](ASINC_POLL.md) and
 request [cancellation](ASINC_CANCEL.md). If a worker returns an object,

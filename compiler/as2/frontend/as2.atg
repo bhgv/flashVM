@@ -484,8 +484,8 @@ static int RefAhead(int symbol)
 }
 
 
-/* Recognize only the contextual extension spelling followed by a block or
- * function. Returns1 for a block,2 for a function,0 for an ordinary identifier.
+/* Recognize contextual asinc followed by a block, function definition or call.
+ * Returns 1 for a block, 2 for a definition, 3 for a call, or 0.
  * Scanner positions are borrowed and unchanged; comments/Unicode trivia use
  * the existing lexical profile. This frontend recognizes syntax, not scheduling. */
 static int AsincAhead(void)
@@ -493,7 +493,6 @@ static int AsincAhead(void)
     long pos;
     unsigned int index;
     const char *keyword = "asinc";
-    const char *function_word = "function";
     int next;
     if (S_NextLen != 5)
     {
@@ -511,20 +510,24 @@ static int AsincAhead(void)
     {
         return 1;
     }
-    for (index = 0; index < 8; ++index)
-    {
-        if (S_CurrentCh(pos + index) != function_word[index])
-        {
-            return 0;
-        }
-    }
-    next = S_CurrentCh(pos + 8);
-    if ((next >= 'a' && next <= 'z') || (next >= 'A' && next <= 'Z') ||
-        (next >= '0' && next <= '9') || next == '_' || next == '$' || next == 92 || next >= 128)
+    next = S_CurrentCh(pos);
+    if (!((next >= 'a' && next <= 'z') || (next >= 'A' && next <= 'Z') ||
+        next == '_' || next == '$' || next == 92 || next >= 128))
     {
         return 0;
     }
-    return 2;
+    long end = pos;
+    do
+    {
+        next = S_CurrentCh(++end);
+    } while ((next >= 'a' && next <= 'z') || (next >= 'A' && next <= 'Z') ||
+        (next >= '0' && next <= '9') || next == '_' || next == '$' || next == 92 || next >= 128)
+        ;
+    if (end - pos == 8 && IdentifierEqual(pos, 8, "function"))
+    {
+        return 2;
+    }
+    return !IdentifierReserved(pos, (int)(end - pos)) && S_CurrentCh(EventTrivia(end)) == '(' ? 3 : 0;
 }
 
 CHARACTERS
@@ -1194,13 +1197,14 @@ PRODUCTIONS
     ")"                                                                 (. allow_in = outer; .)
   .
 
-  /* Statement prefix: named deferred function or an immediately posted block.
+  /* Statement prefix: named deferred function, immediate block or detached call.
    * Scope capture, task results and worker safety belong to semantic lowering. */
   AsincStatement =
     Identifier
     (
         "function" Identifier FunctionTail
         | Block
+        | Identifier Arguments Terminator
     )
   .
 
@@ -1223,7 +1227,7 @@ PRODUCTIONS
   Primary =
                                                                         (. as2_syntax_enter(); .)
     (
-        IF(AsincAhead()) AsincExpression
+        IF(AsincAhead() == 1 || AsincAhead() == 2) AsincExpression
         | IF(LimboShapeAhead()) Identifier "(" LimboType ")"
         | IF(TableLiteralAhead()) TableLiteral
         | Identifier

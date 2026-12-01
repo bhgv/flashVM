@@ -57,23 +57,43 @@ int emit_asinc_ahead(void)
         return 1;
     }
     const char keyword[] = "function";
-    for (unsigned i = 0; i < sizeof(keyword) - 1; ++i)
+    int function = 1;
+    long end;
+    for (end = at;; ++end)
     {
-        if (S_CurrentCh(at + i) != keyword[i])
+        int c = S_CurrentCh(end);
+        if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_' ||
+              (end > at && c >= '0' && c <= '9')))
         {
-            return 0;
+            break;
+        }
+        if (end - at >= (long)sizeof(keyword) - 1 || c != keyword[end - at])
+        {
+            function = 0;
         }
     }
-    long end = at + sizeof(keyword) - 1;
-    at = next_word_offset(end);
-    if (S_CurrentCh(at) == '(')
+    long next = next_word_offset(end);
+    if (function && end - at == (long)sizeof(keyword) - 1)
     {
-        return 3;
+        return S_CurrentCh(next) == '(' ? 3 : next != end ? 2 : 0;
     }
-    return at != end ? 2 : 0;
+    return end != at && S_CurrentCh(next) == '(' ? 4 : 0;
 }
 
+/* EN: Save the launch receiver and ordinary callable before evaluating the arguments.
+ * RU: Сохранить получателя запуска и обычную функцию до вычисления аргументов. */
+void emit_asinc_call_begin(const char *key)
+{
+    push(binding_read("Async"));
+    push(binding_read(key));
+}
 
+/* EN: Distinguish a call statement from a normal binding assignment.
+ * RU: Отличить вызов в позиции оператора от присваивания. */
+int emit_call_ahead(void)
+{
+    return S_CurrentCh(next_word_offset(S_NextPos + S_NextLen)) == '(';
+}
 /* EN: Keep separately compiled named entries linkable beside each other and a frame callback.
  * RU: Сохранить возможность линковки именованных модулей друг с другом и с кадром. */
 static void initializer_suffix(char suffix[256])
@@ -190,7 +210,7 @@ static void emit_inline_metadata(size_t first)
     {
         return;
     }
-    for (unsigned i = 0; detached_method && i < capture_count; ++i)
+    for (unsigned i = 0; inline_body && i < capture_count; ++i)
     {
         if (!asinc_local(captures[i]))
         {

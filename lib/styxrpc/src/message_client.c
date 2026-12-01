@@ -4,19 +4,24 @@
  */
 #include "message_internal.h"
 #include "vfs_client_internal.h"
+#include <pthread.h>
 #include <stdlib.h>
 #include <string.h>
 
 #define MESSAGE_READ_BATCH 4096U /* Byte budget per pump, before negotiated Styx fragmentation. */
+
+typedef struct MessageWorkers MessageWorkers;
 
 typedef struct ClientMessagePort
 {
     StyxRpcMessagePort port; /* First member permits a checked conversion from the public handle. */
     MessageConfig config;    /* Client registrations are owned by this port. */
     StyxRpcVfsFile *file;    /* The single held read/write fid. */
+    struct StyxClient *session; /* Borrowed session, pin supplied by the open fid. */
     uint64_t read_offset;    /* Next confirmed server-to-client byte offset. */
     uint64_t write_offset;   /* Next confirmed client-to-server byte offset. */
     int pumping;            /* Reject recursive transport use and close. */
+    MessageWorkers *workers; /* Owned native reader and writer, NULL for synchronous use. */
 } ClientMessagePort;
 
 
@@ -42,6 +47,7 @@ StyxRpcStatus styxrpc_messages_open_at(struct StyxClient *session, const char *n
         return STYXRPC_INVALID;
     }
     opened->port.client = 1;
+    opened->session = session;
     *out = &opened->port;
     return STYXRPC_OK;
 }
@@ -75,6 +81,8 @@ static StyxRpcStatus flush_port(ClientMessagePort *opened)
     return STYXRPC_OK;
 }
 
+#include "message_workers.inc"
+
 
 /* EN/RU: See messages.h. / См. messages.h. */
 StyxRpcStatus styxrpc_messages_flush(StyxRpcMessagePort *port)
@@ -89,7 +97,7 @@ StyxRpcStatus styxrpc_messages_flush(StyxRpcMessagePort *port)
         return STYXRPC_INVALID;
     }
     opened->pumping = 1;
-    StyxRpcStatus status = flush_port(opened);
+    StyxRpcStatus status = opened->workers ? queue_output(opened) : flush_port(opened);
     opened->pumping = 0;
     port->failed = status == STYXRPC_INVALID;
     return status;
@@ -100,6 +108,10 @@ StyxRpcStatus styxrpc_messages_flush(StyxRpcMessagePort *port)
  * RU: Передать очередь и принять одну порцию через opened, без повтора ошибок. */
 static StyxRpcStatus pump_port(ClientMessagePort *opened)
 {
+    if (opened->workers)
+    {
+        return pump_ready(opened);
+    }
     StyxRpcMessagePort *port = &opened->port;
     if (flush_port(opened) != STYXRPC_OK)
     {
@@ -147,6 +159,7 @@ static void close_port(StyxRpcMessagePort *port, int deferred)
         ClientMessagePort *opened = (ClientMessagePort *)port;
         if (!opened->pumping)
         {
+            stop_workers(opened->workers);
             styxrpc_vfs_close(opened->file, deferred);
             free(opened);
         }

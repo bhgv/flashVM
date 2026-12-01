@@ -52,18 +52,21 @@ static void chunk(StyxFid *fid,
     {
         return;
     }
+    StyxClient *client = fid->client;
+    pthread_mutex_lock(&client->lock);
     /* EN: A directory Tread at zero starts a new enumeration on the same fid.
      * RU: Tread каталога с нуля начинает новый обход того же fid. */
     if (fid->poisoned && (writing || offset || fid->mode != 0 || !(fid->qid.type & QTDIR)))
     {
+        pthread_mutex_unlock(&client->lock);
         return;
     }
     if (!size)
     {
         result->success = 1;
+        pthread_mutex_unlock(&client->lock);
         return;
     }
-    StyxClient *client = fid->client;
     Fcall request, reply;
     memset(&request, 0, sizeof(request));
     request.type = writing ? Twrite : Tread;
@@ -71,7 +74,6 @@ static void chunk(StyxFid *fid,
     request.offset = offset;
     request.count = size > fid->unit ? fid->unit : size;
     request.data = bytes;
-    pthread_mutex_lock(&client->lock);
     int status =
         watching ? styxrpcwatch(client, &request, &reply, cancel) : styxrpccancel(client, &request, &reply, cancel);
     result->cancelled = client->cancelled;

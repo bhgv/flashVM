@@ -39,12 +39,16 @@ static size_t output(PhyBidir *hub, unsigned char *frame)
             }
             else if (!closing)
             {
+                int full = channel->tx.count == hub->capacity;
                 muxget(&channel->tx, hub->capacity, frame+MUX_HEADER, count);
                 channel->credit -= count;
+                if (full)
+                {
+                    muxsignalchannel(channel);
+                }
             }
             channel->sentclose |= closing;
             hub->turn = (id + 1) % hub->lanes;
-            muxsignal(hub);
             return MUX_HEADER+count;
         }
     }
@@ -84,6 +88,7 @@ static int incoming(PhyBidir *hub, const unsigned char *frame, size_t size)
     {
         channel->remote = 1;
         channel->tx.count = 0;
+        muxsignalchannel(channel);
     }
     else if (frame[5] == 2)
     {
@@ -109,9 +114,9 @@ static int incoming(PhyBidir *hub, const unsigned char *frame, size_t size)
         if (!channel->closed)
         {
             muxput(&channel->rx, hub->capacity, frame+MUX_HEADER, count);
+            muxsignalchannel(channel);
         }
     }
-    muxsignal(hub);
     return 1;
 }
 

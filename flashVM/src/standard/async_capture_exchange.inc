@@ -226,6 +226,10 @@ static FVM_Result exchange(FVM_Context *context, FVM_AsyncCapture *capture, FVM_
         {
             if (transfer.versions[i])
             {
+                if (!worker && receive)
+                {
+                    ++context->async_publications;
+                }
                 CaptureSlot &slot = capture->slots[i];
                 status = fvm_async_observer_publish(context, worker ? worker : slot.owner,
                     slot.name.c_str(), &roots.values[2 * i], writer, transfer.versions[i]);
