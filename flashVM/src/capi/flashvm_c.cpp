@@ -155,10 +155,7 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->transfer_resources = 0;
     context->styxrpc_movies = 0;
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-    context->async_setup.install = 0;
-    context->async_setup.notify = 0;
-    context->async_setup.state = 0;
-    context->async_setup.capture = 0;
+    context->async_setup = FVM_AsyncWorkerSetup();
     context->async_setup.mode = context->execution_mode.mode;
     context->async_tasks = 0;
     context->async_capture = 0;
@@ -187,6 +184,7 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     context->global = 0;
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
+    std::memset(&context->swf_info, 0, sizeof(context->swf_info));
     context->swf_loaded = false;
     context->movieclip_sound_callback = 0;
     context->movieclip_sound_userdata = 0;

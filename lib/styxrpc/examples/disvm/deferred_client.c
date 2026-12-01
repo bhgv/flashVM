@@ -196,17 +196,17 @@ static int exercise(StyxClient *session)
 }
 
 
-/* EN: Probe capacity on a separate fid. The SDK reports a sent data request
- * with Rerror conservatively as uncertain and confirms no bytes.
- * RU: Проверить ёмкость отдельным fid. SDK отмечает отправленный запрос с Rerror
- * как неопределённый и не подтверждает ни одного байта. */
+/* EN: Probe capacity on a separate fid. The server confirms refusal without
+ * transferring any bytes or invalidating the fid.
+ * RU: Проверить ёмкость отдельным fid. Сервер подтверждает отказ без передачи
+ * байтов и сохраняет действительность fid. */
 static int excess_read(StyxClient *session)
 {
     StyxRpcVfsFile *file = NULL;
     char byte;
     size_t used;
     int refused = styxrpc_vfs_open(session, "data", STYXRPC_FILE_READ, &file) == STYXRPC_IO_OK &&
-        styxrpc_vfs_file_read(file, 0, &byte, 1, &used) == STYXRPC_IO_UNCERTAIN && !used;
+        styxrpc_vfs_file_read(file, 0, &byte, 1, &used) == STYXRPC_IO_FAILED && !used;
     styxrpc_vfs_close(file, 0);
     return refused;
 }

@@ -105,18 +105,20 @@ StyxRpcIoOutcome styxrpc_module_ref_read_bytes_until(StyxRpcVfsFile *file, unsig
     void *bytes, size_t capacity, size_t *used, StyxRpcVfsStop stop, void *state)
 {
     size_t extent = styxrpc_module_ref_value_size(kind);
-    if (!file || !bytes || !used || !extent || capacity < extent)
+    size_t minimum = kind == STYXRPC_MODULE_REF_STRING ? STYXRPC_MODULE_REF_STRING_HEADER : extent;
+    if (!file || !bytes || !used || !extent || capacity < minimum)
     {
         return STYXRPC_IO_NOT_OPEN;
     }
+    size_t count = capacity < extent ? capacity : extent;
     unsigned char snapshot[STYXRPC_MODULE_REF_STRING_SIZE];
     StyxTransfer part;
-    styxclientreaduntil(file, 0, snapshot, extent, stop, state, &part);
+    styxclientreaduntil(file, 0, snapshot, count, stop, state, &part);
     if (stop && part.cancelled && !part.success)
     {
         return STYXRPC_IO_CANCELLED;
     }
-    StyxRpcIoOutcome status = styxrpc_vfs_transfer_outcome(&part, extent);
+    StyxRpcIoOutcome status = styxrpc_vfs_transfer_outcome(&part, count);
     if (status != STYXRPC_IO_OK)
     {
         return status;

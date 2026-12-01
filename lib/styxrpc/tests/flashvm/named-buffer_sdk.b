@@ -15,6 +15,8 @@ Cell, Message, RecordPort, RecordMessage, SRecord, SRecordData, Table: import na
 Node: import nodes;
 Slots: con 2; # Number of frames in each test FIFO.
 Export: con "/mounted/fifo-dis.dis/.var/value"; # Reused after retiring the original identity.
+SdkLabel: con "mounted/fifo-sdk.dis/.var/label"; # Counted string owned by the independent SDK.
+TextHeader: con 3; # Wire tag and UInt16BE length before the UTF-8 bytes.
 
 
 # EN: Wait for an acknowledgement from the independent SDK.
@@ -134,14 +136,32 @@ wait_retired()
 }
 
 
+# EN: Retry a confirmed short-count refusal with the same open remote fid.
+# RU: Повторить чтение после подтверждённого отказа на том же открытом fid.
+check_short_string()
+{
+    fid := sys->open("/peer/" + SdkLabel, Sys->OREAD);
+    text := array of byte "é";
+    frame := array[TextHeader + len text] of byte;
+    if (fid == nil || sys->read(fid, frame, len frame - 1) >= 0) {
+        raise "SDK accepted a read that cannot hold the whole string";
+    }
+    if (sys->read(fid, frame, len frame) != len frame || frame[0] != byte Styxnamed->Text ||
+        frame[1] != byte 0 || int frame[2] != len text || string frame[TextHeader:] != "é") {
+        raise "SDK refused the complete string on the same fid";
+    }
+}
+
+
 # EN: Mutate C-owned signed big and nullable text through forwarded standard references.
 # RU: Изменить знаковый big и допускающую nil строку владельца C через пересланные ссылки.
 check_sdk_exports(reader, writer: ref RecordPort)
 {
+    check_short_string();
     wide := named->project(ref Message.Modref(
         refs->capturetyped("mounted/fifo-sdk.dis/.var/wide", 1, Styxmodref->Big)));
     label := named->project(ref Message.Modref(
-        refs->capturetyped("mounted/fifo-sdk.dis/.var/label", 1, Styxmodref->String)));
+        refs->capturetyped(SdkLabel, 1, Styxmodref->String)));
     writer.send(ref RecordMessage.Reference(wide));
     writer.send(ref RecordMessage.Reference(label));
     wide.close();

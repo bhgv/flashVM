@@ -8,7 +8,7 @@ include "styxnamed.m";
 Client: module { init: fn(); };
 sys: Sys; # System services of the mounted Limbo program.
 named: Styxnamed; # Typed channel access for the paired registry.
-RecordMessage: import named;
+RecordPort, RecordMessage: import named;
 
 include "named_movie_upload.b";
 

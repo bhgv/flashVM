@@ -22,19 +22,20 @@ function onEnterFrame() {
             var scopeInfo = os.stat("/.varref");
             var scopeStatus = scopeInfo.join(",");
             var pipe = vfs.chan("/module-refs", 0);
-            var writable = pipe.recv();
-            var observer = pipe.recv();
-            var before = observer;
-            writable = 0 - 73;
+            var bindings = [];
+            bindings.writable = pipe.recv();
+            bindings.observer = pipe.recv();
+            var before = bindings.observer + 0;
+            bindings.writable = 0 - 73;
             var current = Math.exportCounter;
-            var observed = observer;
+            var observed = bindings.observer + 0;
             var proof = before + "," + current + "," + observed;
             if (!scopeStatus.indexOf("0,")) {
                 proof = "scope became visible";
             }
             var reply = pipe.send(proof);
-            var first = pipe.send(ref writable);
-            var second = pipe.send(ref observer);
+            var first = pipe.send(ref bindings.writable);
+            var second = pipe.send(ref bindings.observer);
             var closed = pipe.delete();
             exchangeDone = true;
         }

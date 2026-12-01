@@ -349,8 +349,8 @@ struct FVM_Context
         serialization_callbacks;                 /* serialization callbacks: stored callback used by the enclosing
                                    API. */
     fvm_detail::vector<unsigned char> swf_bytes; /* [GC:] Stored bytes of the loaded SWF. */
-    FVM_SWFInfo swf_info;                        /* [GC:] Parsed metadata of the loaded SWF. */
-    bool swf_loaded;                             /* [GC:] Whether the context has loaded SWF metadata. */
+    FVM_SWFInfo swf_info;                        /* Parsed movie metadata, or the copied language version on a worker. */
+    bool swf_loaded;                             /* SWF language profile is active. Only swf_bytes stores a movie. */
     FVM_MovieClipSoundCallback movieclip_sound_callback; /* Borrowed host callback; never a serialized graph edge. */
     void *movieclip_sound_userdata;   /* Borrowed until callback replacement or context destruction. */
     bool movieclip_sound_busy;        /* Reject recursive delivery/source replacement during a

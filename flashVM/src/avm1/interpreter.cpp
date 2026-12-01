@@ -2594,7 +2594,7 @@ extern "C" FVM_Result fvm_swf_execute_actions(FVM_Context *c)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (!c->swf_loaded)
+    if (c->swf_bytes.empty())
     {
         return FVM_ERROR;
     }

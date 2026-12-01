@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include "../standard/async_worker.h"
 #include "../standard/async_capture.hpp"
+#include "../standard/primitive_state.hpp"
 #include "flashvm/execution.h"
 #include "flashvm/gc.h"
 #include "flashvm/table.h"
@@ -94,6 +95,17 @@ static FVM_Result invoke_snapshot(FVM_Context *context, const FVM_Value *input,
     if (result == FVM_OK && setup)
     {
         result = fvm_execution_set_mode(context, setup->mode, 0);
+    }
+    if (result == FVM_OK && setup && setup->movie_version)
+    {
+        /* EN: Prepare the loaded language profile before restoring the closure.
+         * RU: Настроить язык загруженного SWF до восстановления замыкания. */
+        result = fvm_primitive_activate_loaded(context);
+        if (result == FVM_OK)
+        {
+            context->swf_info.version = setup->movie_version;
+            context->swf_loaded = true;
+        }
     }
     if (result == FVM_OK && setup)
     {

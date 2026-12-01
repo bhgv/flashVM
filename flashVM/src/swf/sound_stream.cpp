@@ -99,7 +99,7 @@ FVM_Result scan(FVM_Context *context,
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (!context->swf_loaded || CHAR_BIT != FVM_SWF_SOUND_BYTE_BITS)
+    if (!context->swf_info.declared_length || CHAR_BIT != FVM_SWF_SOUND_BYTE_BITS)
     {
         return FVM_UNSUPPORTED;
     }

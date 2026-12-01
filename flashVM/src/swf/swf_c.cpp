@@ -14,7 +14,7 @@ extern "C" FVM_Result fvm_swf_info(FVM_Context *context, FVM_SWFInfo *info)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (!context->swf_loaded)
+    if (!context->swf_info.declared_length)
     {
         return FVM_UNSUPPORTED;
     }
@@ -32,7 +32,7 @@ extern "C" FVM_Result fvm_swf_stage_bounds(FVM_Context *context, FVM_SWFStageBou
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (!context->swf_loaded)
+    if (!context->swf_info.declared_length)
     {
         return FVM_UNSUPPORTED;
     }

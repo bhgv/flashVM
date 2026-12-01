@@ -11,7 +11,7 @@ sys: Sys; # Runtime namespace for loading the movie and reporting results.
 math: Math; # Exact binary64 test.
 named: Styxnamed; # Transport and cell leases.
 v: Styxvalue; # Typed value codec.
-Message, RecordPort, RecordMessage, Cell: import named;
+Message, RecordPort, RecordMessage, Table, Cell: import named;
 Value, Node, Field, Slot, DataGraph: import v;
 
 include "named_movie_upload.b";

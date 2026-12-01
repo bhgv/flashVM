@@ -41,7 +41,9 @@ if(STYXRPC_FLASHVM_TOOLS)
             endif()
             foreach(profile IN ITEMS cancel-int-ref cancel-ref-port cancel-dis-call live-values live-stage
                     mixed named named-buffer named-adt named-field aggregate pick-record table-access nested-record inline-record
-                    reenter result-channels)
+                    reenter result-channels modref modref-reverse typed module-channel live-dis asinc-vfs asinc-chan
+                    cancel-dis-channel cancel-vfs-read cancel-vfs-write cancel-vfs-control cancel-dis-setup
+                    cancel-channel-setup cancel-cell-setup execute publish nodes positioned withdraw dirlive rebind)
                 string(REGEX REPLACE "^cancel-" "" profile_name "${profile}")
                 set(test_name "styxrpc-native-${profile_name}-${mode}-${transport}")
                 add_test(NAME "${test_name}"

@@ -23,6 +23,7 @@ typedef struct FVM_AsyncWorkerSetup
     void (*notify)(void *);                      /* Optional nonblocking host wake on completion. */
     struct FVM_AsyncCapture *capture; /* Private publication state, borrowed until join. */
     FVM_ExecutionMode mode;          /* Owner's copied execution policy at script launch. */
+    unsigned int movie_version;      /* Active SWF language profile, or zero for a raw context. */
     int discard_result;              /* Statement launches keep effects and discard the return value. */
 } FVM_AsyncWorkerSetup;
 

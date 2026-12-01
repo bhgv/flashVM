@@ -3,6 +3,8 @@
  * RU: Проверка запуска из AS, кооперативной отмены и необязательного SWF из AS2.
  */
 #include "flashvm/async.h"
+#include "flashvm/avm1.h"
+#include "flashvm/execution.h"
 #include "flashvm/function.h"
 #include "flashvm/gc.h"
 #include "flashvm/movieclip.h"
@@ -189,6 +191,52 @@ static void check_argument_graph(FVM_Context *context)
 }
 
 
+/* EN: Validate the worker's copied version and the absence of a loaded asset.
+ * RU: Проверить скопированную версию потока и отсутствие загруженного ресурса. */
+static FVM_Result movie_profile(FVM_Context *worker, void *version)
+{
+    FVM_SWFInfo info;
+    info.struct_size = sizeof(info);
+    return worker->swf_loaded && worker->swf_info.version == *static_cast<unsigned char *>(version) &&
+        !worker->swf_info.frame_count && fvm_swf_info(worker, &info) == FVM_UNSUPPORTED &&
+        fvm_swf_execute_actions(worker) == FVM_ERROR ? FVM_OK : FVM_ERROR;
+}
+
+
+/* EN: Compare the same AVM1 body inline and on an OS worker in a loaded SWF.
+ * RU: Сравнить один и тот же блок AVM1 в загруженном SWF и в отдельном потоке. */
+static void check_movie_policy(FVM_Runtime *runtime, unsigned char version, FVM_ExecutionMode mode)
+{
+    unsigned char movie[] = {'F', 'W', 'S', version, 16, 0, 0, 0, 0x08, 0, 0, 12, 1, 0, 0, 0};
+    const unsigned char shift[] = {0x96, 10, 0, 7, 0xff, 0xff, 0xff, 0xff, 7, 0, 0, 0, 0, 0x65, 0x3e, 0};
+    FVM_Context *context = 0;
+    check(fvm_context_create(runtime, &context) == FVM_OK && fvm_standard_install(context) == FVM_OK &&
+          fvm_async_install(context) == FVM_OK && fvm_load_memory(context, movie, sizeof(movie)) == FVM_OK &&
+          fvm_execution_set_mode(context, mode, 0) == FVM_OK, "load the test SWF and execution mode");
+    FVM_AsyncWorkerSetup setup = FVM_AsyncWorkerSetup();
+    setup.install = movie_profile;
+    setup.state = &version;
+    fvm_async_worker_setup(context, &setup);
+
+    FVM_Value space, body, task, direct;
+    fvm_value_undefined(&body);
+    body.type = FVM_VALUE_OBJECT;
+    check(fvm_get_global(context, "Async", &space) == FVM_OK &&
+          fvm_function_create_avm1(context, shift, sizeof(shift), 0, 0, 0, &body.object) == FVM_OK &&
+          fvm_gc_pin(context, body.object) == FVM_OK, "create a shared AVM1 fixture body");
+    const double expected = version == 8 ? -1 : 4294967295.0;
+    check(fvm_function_invoke(context, body.object, 0, 0, 0, &direct) == FVM_OK &&
+          direct.type == FVM_VALUE_NUMBER && direct.number == expected, "inline SWF unsigned shift behavior");
+    check(fvm_object_call(context, space.object, "run", 1, &body, &task) == FVM_OK &&
+          fvm_gc_pin(context, task.object) == FVM_OK, "launch the same function on its worker");
+    FVM_Value result = finish(context, task.object, FVM_OK);
+    check(result.type == FVM_VALUE_NUMBER && result.number == expected, "worker preserves SWF unsigned shift behavior");
+    fvm_gc_unpin(context, task.object);
+    fvm_gc_unpin(context, body.object);
+    fvm_context_destroy(context);
+}
+
+
 /* EN: Execute the actual SWF from the AS2/FIR/SWL pipeline without frame advances after launch.
  * RU: Исполнить SWF из цепочки AS2/FIR/SWL без тактов кадров после запуска задачи. */
 static void check_compiled(FVM_Context *context, const char *path)
@@ -250,6 +298,12 @@ int main(int argc, char **argv)
     check_tasks(context);
     check_argument_graph(context);
     check_retirement(context);
+    check_movie_policy(runtime, 7, FVM_EXECUTION_INTERPRETER);
+    check_movie_policy(runtime, 8, FVM_EXECUTION_INTERPRETER);
+#ifdef JIT
+    check_movie_policy(runtime, 7, FVM_EXECUTION_JIT);
+    check_movie_policy(runtime, 8, FVM_EXECUTION_JIT);
+#endif
     if (argc == 2)
     {
         check_compiled(context, argv[1]);

@@ -8,16 +8,17 @@
 function onEnterFrame() {
     if (!moduleExchangeDone) {
         var pipe = vfs.chan("/dis-module-refs", 0);
-        var writable = pipe.recv();
-        var observer = pipe.recv();
-        var before = writable;
-        var first = pipe.send(ref writable);
-        var second = pipe.send(ref observer);
-        var returned = pipe.recv();
-        var readOnly = pipe.recv();
-        var high = returned;
-        returned = 0 - 2147483647 - 1;
-        var low = readOnly;
+        var bindings = [];
+        bindings.writable = pipe.recv();
+        bindings.observer = pipe.recv();
+        var before = bindings.writable + 0;
+        var first = pipe.send(ref bindings.writable);
+        var second = pipe.send(ref bindings.observer);
+        bindings.returned = pipe.recv();
+        bindings.readOnly = pipe.recv();
+        var high = bindings.returned + 0;
+        bindings.returned = 0 - 2147483647 - 1;
+        var low = bindings.readOnly + 0;
         var proof = before + "," + high + "," + low;
         var sent = pipe.send(proof);
         var closed = pipe.delete();

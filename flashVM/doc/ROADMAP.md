@@ -1,5 +1,22 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1893 — SWF 8 placement, task language rules and StyxRPC reference reads
+
+SWF 8 PlaceObject3 with normal blending shares the existing timeline controls.
+Script tasks inherit their launching movie's language rules. The C SDK accepts
+a complete short string on an exact module reference. A confirmed Styx read
+refusal leaves that fid available. The integration suite runs the named and
+typed exchanges, live references and their cancellation scenarios through real
+FlashVM and DisVM processes.
+
+Обычный PlaceObject3 из SWF 8 использует существующие команды шкалы. Задачи
+наследуют правила языка запускающего фильма. C SDK читает короткую строку
+целиком через точную ссылку модуля. После подтверждённого отказа чтения Styx
+тот же fid остаётся доступен. Интеграционные тесты запускают обмены, живые
+ссылки и отмену операций в настоящих процессах FlashVM и DisVM.
+
+[Current SWF scope](SWF8_ROADMAP.md) · [Что осталось для SWF 1–8](SWF8_ROADMAP.ru.md)
+
 ## v0.1892 — Keep mixed pointer input responsive
 
 FlashVM reduces queued ordinary mouse motion to the last point before a

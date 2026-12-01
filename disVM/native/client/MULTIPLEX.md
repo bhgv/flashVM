@@ -89,7 +89,8 @@ rather than trying to flush NOTAG.
 | No original reply and flush grace expires | Return unacknowledged failure; fail all pending work |
 
 The original acknowledgement always wins over cancellation intent. A confirmed
-Rwrite count is not discarded. Without an original data acknowledgement, sent
+Rwrite count is not discarded. A matched read Rerror confirms refusal and leaves
+the fid available. Without an original data acknowledgement, sent
 operations conservatively retain uncertain stream/device effects; no effect is
 replayed or automatically retried. `cancelled` distinguishes cancellation/timeout
 without an original reply, and the VFS bridge maps it to CANCELLED. An attempted

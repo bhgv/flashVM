@@ -30,6 +30,9 @@ Styx::client; hosted native build
 
 styxclientread: native client io operations and lifetime.
 
+A well-formed `Rerror` confirms a rejected read and leaves the fid available.
+An attempted read with an unconfirmed outcome can poison its fid.
+
 ### Preserved implementation/header contract
 
 EN/RU: One actual Tread/Twrite chunk, signed64 offset range; exact confirmed

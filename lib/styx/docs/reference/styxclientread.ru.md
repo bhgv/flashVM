@@ -30,6 +30,9 @@ Styx::client; hosted native build
 
 styxclientread: нативные client-операции io и время жизни.
 
+Корректный `Rerror` подтверждает отказ чтения. Fid остаётся доступен.
+Отправленное чтение с неподтверждённым исходом может сделать fid непригодным.
+
 ### Сохранённый контракт implementation/header
 
 EN/RU: One actual Tread/Twrite chunk, signed64 offset range; exact confirmed

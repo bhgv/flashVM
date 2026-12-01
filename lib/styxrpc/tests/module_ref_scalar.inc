@@ -61,6 +61,41 @@ static int text_set(void *state, const void *bytes, size_t size)
 }
 
 
+/* EN: Request a complete string in its actual extent over the original mounted fid.
+ * RU: Запросить целую строку по её фактической длине через исходный fid.
+ * Verify that a reply that cannot fit changes neither caller output.
+ * Проверить, что неуместившийся ответ сохраняет оба результата вызывающего. */
+static int text_small_read(StyxRpcVfsFile *file, const unsigned char *expected, size_t size)
+{
+    unsigned char data[16];
+    size_t used = 0;
+    StyxRpcIoOutcome read = styxrpc_module_ref_read_bytes_until(file, STYXRPC_MODULE_REF_STRING, data,
+        size, &used, NULL, NULL);
+    if (read != STYXRPC_IO_OK || used != size || memcmp(data, expected, size))
+    {
+        fprintf(stderr, "whole string read with %zu bytes returned %d and %zu bytes\n", size, read, used);
+        return 0;
+    }
+    memset(data, 0x7d, sizeof(data));
+    used = sizeof(data);
+    const StyxRpcIoOutcome rejected = styxrpc_module_ref_read_bytes_until(file, STYXRPC_MODULE_REF_STRING, data,
+        size - 1, &used, NULL, NULL);
+    for (size_t i = 0; i < sizeof(data); ++i)
+    {
+        if (data[i] != 0x7d)
+        {
+            return 0;
+        }
+    }
+    const StyxRpcIoOutcome refusal = size == STYXRPC_MODULE_REF_STRING_HEADER ? STYXRPC_IO_NOT_OPEN : STYXRPC_IO_FAILED;
+    if (rejected != refusal || used != sizeof(data))
+    {
+        fprintf(stderr, "whole string refusal with %zu bytes returned %d and %zu output bytes\n", size - 1, rejected, used);
+    }
+    return rejected == refusal && used == sizeof(data);
+}
+
+
 /* EN: Capture a C-issued string through a real mount and adopt its exact Qid again.
  * RU: Захватить строку от C через реальный mount и повторно принять по точному Qid. */
 static int typed_roundtrip(StyxClient *client)
@@ -77,15 +112,21 @@ static int typed_roundtrip(StyxClient *client)
     unsigned char adopt[2 + STYXRPC_MODULE_REF_WIRE_MAX] = {STYXRPC_REF_PORT_ADOPT};
     unsigned char data[STYXRPC_MODULE_REF_STRING_SIZE];
     size_t length = 0, used = 0;
+    StyxRpcModuleRef ref;
+    StyxRpcVfsFile *file = NULL;
     int good = source && target && styxrpc_module_ref_port_write(source, 0, command, sizeof(command)) == STYXRPC_IO_OK &&
         styxrpc_module_ref_port_read(source, 0, data, sizeof(data), &used) == STYXRPC_IO_OK &&
         used == sizeof(initial) && !memcmp(data, initial, sizeof(initial)) &&
         styxrpc_module_ref_port_read(source, STYXRPC_REF_PORT_FRAME, adopt + 1, sizeof(adopt) - 1, &length) == STYXRPC_IO_OK &&
+        length > 1 && styxrpc_module_ref_decode(adopt + 2, length - 1, scope, &ref) &&
+        styxrpc_module_ref_open_remote(client, &ref, &file) == STYXRPC_IO_OK && text_small_read(file, initial, sizeof(initial)) &&
         styxrpc_module_ref_port_write(target, 0, adopt, length + 1) == STYXRPC_IO_OK &&
         styxrpc_module_ref_port_write(target, 0, invalid, sizeof(invalid)) != STYXRPC_IO_OK &&
         styxrpc_module_ref_port_write(target, 0, replacement, sizeof(replacement)) == STYXRPC_IO_OK &&
         styxrpc_module_ref_port_read(source, 0, data, sizeof(data), &used) == STYXRPC_IO_OK &&
-        used == sizeof(replacement) && !memcmp(data, replacement, sizeof(replacement));
+        used == sizeof(replacement) && !memcmp(data, replacement, sizeof(replacement)) &&
+        text_small_read(file, replacement, sizeof(replacement));
+    styxrpc_vfs_close(file, 0);
     styxrpc_module_ref_port_close(target);
     styxrpc_module_ref_port_close(source);
     return good;

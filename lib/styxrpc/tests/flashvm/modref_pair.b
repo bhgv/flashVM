@@ -137,7 +137,7 @@ init()
         raise "mode or scope of the imported export differs";
     }
     foreign[0:] = wire;
-    foreign[4] ^= byte 4;
+    foreign[4] ^= byte 16r10; # A reserved flag beyond mode, owner and scalar kind.
     if (!refused(foreign)) {
         raise "an unsupported descriptor flag was accepted";
     }

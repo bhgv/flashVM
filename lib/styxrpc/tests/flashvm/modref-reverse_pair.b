@@ -15,7 +15,6 @@ Cell: import refs;
 RecordPort, RecordMessage, Message: import named;
 
 include "named_record_checks.b";
-Message: import named;
 Node: import nodes;
 Export: con "/mounted/counter.dis/.var/value"; # Reused after withdrawing the original.
 

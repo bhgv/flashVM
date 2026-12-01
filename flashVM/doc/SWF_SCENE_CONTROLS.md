@@ -2,8 +2,8 @@
 
 Development checkpoint v0.28; roadmap stage 3 remains open.
 
-The MovieClip importer decodes PlaceObject, PlaceObject2, RemoveObject and
-RemoveObject2 for previously defined sprite resources. Optional matrix, color,
+The MovieClip importer decodes PlaceObject, PlaceObject2, PlaceObject3,
+RemoveObject and RemoveObject2. Optional matrix, color,
 ratio and name fields retain their presence flags. A move updates supplied display fields; names are assigned only on initial
 placement and ignored by subsequent Modify/Replace controls. A Place creates an instance; Replace on an existing MovieClip updates
 its pose while retaining its script identity and original sprite timeline.
@@ -19,7 +19,7 @@ its frame actions once while its children and onEnterFrame continue to advance.
 Replacing its current frame with the host API schedules that frame once again.
 
 Matrices retain skew, reflection and zero scale. The new C89 functions
-[`fvm_movieclip_get_matrix`](../include/flashvm/movieclip.h#L134) and [`fvm_movieclip_set_matrix`](../include/flashvm/movieclip.h#L138) access the local transform
+[`fvm_movieclip_get_matrix`](../include/flashvm/movieclip.h#L140) and [`fvm_movieclip_set_matrix`](../include/flashvm/movieclip.h#L144) access the local transform
 in pixels. Setting a finite representable transform publishes all components
 atomically, including under allocation failure. SWF translations convert twips
 to pixels; rotation/skew fields use signed 16.16 values. Color transforms compose
@@ -66,16 +66,22 @@ unsupported fields. `tests/swf_scene_allocation.cpp` injects failure at every
 allocation boundary until load/advance succeeds, checks reclamation after each
 case, and verifies atomic local-matrix updates.
 
-Shape/bitmap/text/button definitions, ClipDepth masks, ClipActions, PlaceObject3,
-filters, blend modes, audio/video, loading and full input remain open. These
-unimplemented tags/fields return UNSUPPORTED rather than silently disappearing.
+PlaceObject3 is available in SWF 8. Normal blending and empty filter lists
+use the ordinary scene path. The importer consumes the bitmap cache hint and
+the renderer draws the instance in the scene. The placement preserves
+the normal transforms, instance operations and [ClipActions](CLIP_ACTIONS.md).
+Masks, nonempty placement filter lists, non-normal blending and class or image
+linkage on PlaceObject3 still return UNSUPPORTED.
 Instance-name generation, callback scheduling, reentrant gotos, detailed rewind
 rules, resource budgets and Flash version differences still need reference-player
 fixtures. Synthetic tests and comparison with an independent implementation do
 not certify complete Flash compatibility or non-Linux platform operation.
 
-Не реализованы остальные типы ресурсов, маски ClipDepth, ClipActions,
-PlaceObject3, фильтры, режимы смешивания, звук/видео и полная модель загрузки/ввода.
+В SWF 8 принимается PlaceObject3 с обычным смешиванием и пустым списком
+фильтров. Импортёр читает подсказку кэширования, сцена рисует экземпляр
+по обычным правилам. Сохраняются преобразования, операции над экземпляром и
+ClipActions. Маски, непустые списки фильтров, особые режимы смешивания и
+привязка классов или изображений PlaceObject3 возвращают UNSUPPORTED.
 Полная сверка переходов, имён, порядка обратных вызовов, лимитов и различий версий
 ещё требуется. Этапы 3 и 4 не завершены.
 
@@ -108,6 +114,6 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_movieclip_get_matrix` | function | [include/flashvm/movieclip.h:134](../include/flashvm/movieclip.h#L134) |
-| `fvm_movieclip_set_matrix` | function | [include/flashvm/movieclip.h:138](../include/flashvm/movieclip.h#L138) |
+| `fvm_movieclip_get_matrix` | function | [include/flashvm/movieclip.h:140](../include/flashvm/movieclip.h#L140) |
+| `fvm_movieclip_set_matrix` | function | [include/flashvm/movieclip.h:144](../include/flashvm/movieclip.h#L144) |
 <!-- source-links:end -->

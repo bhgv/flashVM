@@ -35,9 +35,10 @@ static int variable_read(const StyxRpcModuleVariable *variable, uint64_t offset,
     }
     unsigned char value[STYXRPC_MODULE_REF_STRING_SIZE];
     size_t available = styxrpc_module_ref_value_size(typed->kind);
+    size_t minimum = typed->kind == STYXRPC_MODULE_REF_STRING ? STYXRPC_MODULE_REF_STRING_HEADER : available;
     size_t length = 0;
-    if (offset || capacity < available || !typed->load(typed->context, value, available, &length) ||
-        length > available || !styxrpc_module_ref_value_valid(typed->kind, value, length))
+    if (offset || capacity < minimum || !typed->load(typed->context, value, available, &length) ||
+        length > available || length > capacity || !styxrpc_module_ref_value_valid(typed->kind, value, length))
     {
         return 0;
     }

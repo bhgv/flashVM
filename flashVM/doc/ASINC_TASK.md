@@ -20,8 +20,10 @@ var task = asinc {
 ```
 
 Each worker owns a FlashVM context on an OS thread. Up to eight positional
-arguments are copied as one graph. The compiler retains lexical activations
-and resolves free bindings from the definition's scope at launch. The
+arguments are copied as one graph. Script tasks inherit the launching movie's
+AVM1 version rules and execution mode before restoring that graph. The owner
+retains the timeline, assets and movie bytes. The compiler retains lexical
+activations and resolves free bindings from the definition's scope at launch. The
 paired player provides [ordinary mounted VFS](ASINC_VFS.md).
 
 ## Publication and notification

@@ -57,7 +57,9 @@ static void chunk(StyxFid *fid, unsigned long long offset, void *bytes, size_t s
             memcpy(bytes, reply.data, reply.count);
         }
     }
-    else if (client->attempted)
+    /* EN: A matched Rerror confirms a read failure. A refused write may have effects.
+     * RU: Полученный Rerror подтверждает отказ чтения. Запись могла иметь последствия. */
+    else if (client->attempted && (writing || status < 0))
     {
         result->uncertain = 1;
         fid->poisoned = 1;

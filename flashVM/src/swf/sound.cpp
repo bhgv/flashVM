@@ -90,7 +90,7 @@ sound_lookup(FVM_Context *context, unsigned int id, size_t ordinal, bool by_inde
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (!context->swf_loaded)
+    if (!context->swf_info.declared_length)
     {
         return FVM_UNSUPPORTED;
     }

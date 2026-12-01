@@ -7,6 +7,7 @@ from vfs_control_gate import Gate
 
 TOKEN_SIZE = 16  # Wire size of the module lease token, before the first guard.
 NAMED_HEADER = 5  # Opcode and big-endian body length precede the enrollment path.
+NAMED_OPEN_SRECORD = 11  # The body begins with the number of buffered slots.
 
 
 # EN: Require exact flushes, check the submission boundary, and witness recovery.
@@ -23,6 +24,7 @@ class ChannelSetupGate(Gate):
         self.enrollment_fid = None
         self.enrollment_clunk = None
         self.enrollment_retired = False
+        self.enrolling = set()
 
     # EN: Observe retirement before passing the reply or applying the shared gate.
     # RU: Учесть снятие участия перед передачей ответа или общей проверкой.
@@ -40,6 +42,7 @@ class ChannelSetupGate(Gate):
             return frame
         fid, = struct.unpack_from("<I", frame, 11 if kind == 110 else 7)
         if kind == 120:
+            self.enrolling.discard(fid)
             if fid == self.enrollment_fid:
                 self.enrollment_clunk = tag
             return frame
@@ -49,8 +52,13 @@ class ChannelSetupGate(Gate):
             if name == ".channels":
                 if not self.flushed:
                     raise RuntimeError("enrollment write before the service opened")
-                if offset == NAMED_HEADER:
-                    name = frame[23:].decode("utf-8")
+                if not offset and count == NAMED_HEADER and frame[23] == NAMED_OPEN_SRECORD:
+                    self.enrolling.add(fid)
+                if offset == NAMED_HEADER and fid in self.enrolling:
+                    self.enrolling.remove(fid)
+                    if not count or frame[23] != 0:
+                        raise RuntimeError("expected a rendezvous slot count in the enrollment")
+                    name = frame[24:].decode("utf-8")
             elif offset or count != TOKEN_SIZE:
                 if len(self.flushed) != len(self.stages) or offset != TOKEN_SIZE:
                     raise RuntimeError("guard submitted before channel admission finished")

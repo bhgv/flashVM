@@ -4,7 +4,7 @@
 #include "flashvm/swf_stream_sound.h"
 #include "sound_stream_constants.h"
 #include "format_constants.h"
-#include "clip_actions.hpp"
+#include "placement.hpp"
 #include "sound_event_constants.h"
 #include "../standard/movieclip_sound_constants.h"
 #include "decode.hpp"
@@ -47,131 +47,6 @@ unsigned long little(const unsigned char *p, unsigned int n)
 }
 
 
-/* One decoded placement/removal operation, preserving optional-field presence. */
-struct Placement
-{
-    unsigned int frame;                           /* One-based frame containing this control. */
-    unsigned int tag;                             /* Placement/removal or SetBackgroundColor control code. */
-    unsigned int flags;                           /* PlaceObject2 field-presence and move flags. */
-    unsigned int depth;                           /* Raw positive SWF depth; public depth subtracts 16384. */
-    unsigned int character;                       /* Defined character ID when supplied by this operation. */
-    unsigned long token;                          /* Stable creation identity within this timeline. */
-    unsigned int ratio;                           /* Optional morph ratio, preserved for character-specific use. */
-    unsigned long background;                     /* RGB24 payload for SetBackgroundColor, without a display depth. */
-    FVM_Affine matrix;                            /* Decoded pixel-space affine transform. */
-    FVM_SWFColorTransform color;                  /* Optional RGBA color transform. */
-    fvm_detail::string name;                      /* Optional instance name. */
-    fvm_detail::vector<FVM_SWFClipAction> events; /* Owned placement-specific event records. */
-
-
-    /* Initialize omitted placement fields without inventing presence flags. */
-    Placement() : frame(0), tag(0), flags(0), depth(0), character(0), token(0), ratio(0), background(0)
-    {
-        matrix.xx = matrix.yy = 1;
-        matrix.xy = matrix.yx = matrix.x0 = matrix.y0 = 0;
-    }
-};
-
-
-/* Decode supported display-list fields, rejecting trailing bytes and unknown characters. */
-FVM_Result inspect_placement(const unsigned char *bytes,
-                             size_t size,
-                             unsigned int tag,
-                             unsigned int version,
-                             const fvm_detail::map<unsigned long, bool> &known,
-                             Placement &out)
-{
-
-
-    FVM_SWFReader reader(bytes, size);
-    out.tag = tag;
-    if (tag == FVM_SWF_TAG_REMOVE_OBJECT || tag == FVM_SWF_TAG_REMOVE_OBJECT2)
-    {
-        if (tag == FVM_SWF_TAG_REMOVE_OBJECT)
-        {
-            out.character = (unsigned int)reader.integer(2);
-        }
-        out.depth = (unsigned int)reader.integer(2);
-        if (!reader.finished() || !out.depth ||
-            (tag == FVM_SWF_TAG_REMOVE_OBJECT &&
-             (known.find(out.character) == known.end() || !known.find(out.character)->second)))
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        return FVM_OK;
-    }
-    if (tag == FVM_SWF_TAG_PLACE_OBJECT)
-    {
-        out.flags = 6;
-        out.character = (unsigned int)reader.integer(2);
-        out.depth = (unsigned int)reader.integer(2);
-        if (!fvm_swf_read_matrix(reader, out.matrix))
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        if (!reader.finished())
-        {
-            out.flags |= 8;
-            if (!fvm_swf_read_color(reader, false, out.color))
-            {
-                return FVM_INVALID_ARGUMENT;
-            }
-        }
-    }
-    else
-    {
-        if (version < 3)
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        out.flags = (unsigned int)reader.integer(1);
-        out.depth = (unsigned int)reader.integer(2);
-        if (!(out.flags & 3))
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        if (out.flags & FVM_SWF_PLACE_HAS_CLIP_DEPTH)
-        {
-            return FVM_UNSUPPORTED;
-        }
-        if (out.flags & 2)
-        {
-            out.character = (unsigned int)reader.integer(2);
-        }
-        if ((out.flags & 4) && !fvm_swf_read_matrix(reader, out.matrix))
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        if ((out.flags & 8) && !fvm_swf_read_color(reader, true, out.color))
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        if (out.flags & 16)
-        {
-            out.ratio = (unsigned int)reader.integer(2);
-        }
-        if ((out.flags & 32) && !reader.string(out.name))
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        if (out.flags & FVM_SWF_PLACE_HAS_CLIP_ACTIONS)
-        {
-            FVM_Result result = fvm_swf_read_clip_actions(reader, bytes, version, out.events);
-            if (result != FVM_OK)
-            {
-                return result;
-            }
-        }
-    }
-    if (!reader.finished() || !out.depth ||
-        ((out.flags & 2) && (known.find(out.character) == known.end() || !known.find(out.character)->second)))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    return FVM_OK;
-}
-
-
 /* Parsed timeline data contains offsets only; it owns no interpreter objects. */
 struct SoundRange
 {
@@ -188,7 +63,7 @@ struct Timeline
     fvm_detail::vector<SoundRange> sounds;        /* Notifications, never replayed as visual reconstruction controls. */
     bool sound_source;                            /* Root dictionary needs matching canonical context bytes. */
     FVM_SWFDocument document;                     /* Borrowed root metadata copied into managed frame storage later. */
-    fvm_detail::vector<Placement> controls;       /* Ordered display-list controls for all frames. */
+    fvm_detail::vector<FVM_SWFPlacement> controls;       /* Ordered display-list controls for all frames. */
     fvm_detail::vector<ActionRange> actions;      /* Independent DoAction byte ranges. */
     fvm_detail::vector<ActionRange> initializers; /* Root DoInitAction blocks in source order. */
     fvm_detail::vector<fvm_detail::string> labels; /* Optional label at each frame. */
@@ -586,10 +461,11 @@ FVM_Result inspect_timeline(FVM_Context *context,
                 ++frame;
             }
             else if (tag == FVM_SWF_TAG_PLACE_OBJECT || tag == FVM_SWF_TAG_REMOVE_OBJECT ||
-                     tag == FVM_SWF_TAG_PLACE_OBJECT2 || tag == FVM_SWF_TAG_REMOVE_OBJECT2)
+                     tag == FVM_SWF_TAG_PLACE_OBJECT2 || tag == FVM_SWF_TAG_PLACE_OBJECT3 ||
+                     tag == FVM_SWF_TAG_REMOVE_OBJECT2)
             {
-                Placement control;
-                FVM_Result r = inspect_placement(p + at, count, tag, version, known, control);
+                FVM_SWFPlacement control;
+                FVM_Result r = fvm_swf_read_placement(p + at, count, tag, version, known, control);
                 if (r != FVM_OK)
                 {
                     return r;
@@ -607,7 +483,7 @@ FVM_Result inspect_timeline(FVM_Context *context,
                 {
                     return FVM_INVALID_ARGUMENT;
                 }
-                Placement control;
+                FVM_SWFPlacement control;
                 control.frame = frame;
                 control.tag = tag;
                 control.background = ((unsigned long)p[at] << 16) | ((unsigned long)p[at + 1] << 8) | p[at + 2];
@@ -708,7 +584,7 @@ component_record(FVM_Context *c, const char *const *keys, const double *values, 
 
 
 /* [GC:] Store one control and its symbol/matrix/color edges in the owning frame table. */
-FVM_Result build_control(FVM_Context *c, const Placement &control, FVM_Object *definitions, FVM_Object **out)
+FVM_Result build_control(FVM_Context *c, const FVM_SWFPlacement &control, FVM_Object *definitions, FVM_Object **out)
 {
     FVM_Object *record = 0;
     FVM_Result r = fvm_object_create(c, &record);

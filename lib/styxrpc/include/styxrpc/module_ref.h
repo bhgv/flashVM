@@ -53,9 +53,11 @@ int styxrpc_module_ref_value_valid(unsigned kind, const void *bytes, size_t size
 
 
 /* EN: Read a whole valid value on the exact file, with optional cancellation.
- * Output capacity must cover the published extent. Publish bytes and used only on success.
+ * Output capacity must fit the whole value. A string may use its actual encoded size.
+ * Publish bytes and used only on success.
  * RU: Прочитать целое допустимое значение из точного файла с возможной отменой.
- * Буфер покрывает размер публикации. Выдать bytes и used только при успехе. */
+ * Буфер вмещает значение целиком. Для строки можно передать фактический размер кодировки.
+ * Выдать bytes и used только при успехе. */
 StyxRpcIoOutcome styxrpc_module_ref_read_bytes_until(StyxRpcVfsFile *file, unsigned kind,
     void *bytes, size_t capacity, size_t *used, StyxRpcVfsStop stop, void *state);
 

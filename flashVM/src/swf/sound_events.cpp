@@ -92,7 +92,7 @@ FVM_Result event_lookup(FVM_Context *context,
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (!context->swf_loaded)
+    if (!context->swf_info.declared_length)
     {
         return FVM_UNSUPPORTED;
     }
@@ -293,7 +293,7 @@ FVM_Result fvm_swf_sound_frame_ordinals(FVM_Context *context, unsigned int frame
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (!context->swf_loaded)
+    if (!context->swf_info.declared_length)
     {
         return FVM_UNSUPPORTED;
     }

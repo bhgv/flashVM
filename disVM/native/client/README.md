@@ -39,9 +39,9 @@ and the negotiated frame bound. Offsets retain the full signed64-bit range.
 
 Every data call issues at most one Tread/Twrite and preserves its actual count.
 A short success is not automatically retried and is not EOF. A zero Rwrite for a
-positive SDK request becomes NO_PROGRESS. A failed RPC cannot acknowledge bytes;
-an attempted data operation without a count, including Rerror, conservatively
-has unknown stream/device effects. Its fid rejects further data operations.
+positive SDK request becomes NO_PROGRESS. A matched read Rerror confirms refusal
+without transferring bytes. The fid remains available. A lost data reply or a
+write Rerror may leave unknown effects and fences that fid against further data I/O.
 Tstat can still diagnose a usable session; the SDK performs that only after
 failure. `StyxTransfer.success/count/confirmed/uncertain` are defined by this
 adapter; its `stop` field is reserved zero. The VFS bridge supplies SDK stop causes.

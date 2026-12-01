@@ -47,6 +47,22 @@
 #define FVM_SWF_TAG_DO_INIT_ACTION 59U
 /* SWF file attributes tag identifier. */
 #define FVM_SWF_TAG_FILE_ATTRIBUTES 69U
+/* SWF 8 extended display-list placement. */
+#define FVM_SWF_TAG_PLACE_OBJECT3 70U
+#define FVM_SWF_PLACE_MOVE 0x01U           /* Update the existing instance at depth. */
+#define FVM_SWF_PLACE_CHARACTER 0x02U      /* A dictionary character ID follows the depth. */
+#define FVM_SWF_PLACE_MATRIX 0x04U         /* The record supplies a transformation. */
+#define FVM_SWF_PLACE_COLOR 0x08U          /* The record supplies an RGBA transformation. */
+#define FVM_SWF_PLACE_RATIO 0x10U          /* The record supplies a morph ratio. */
+#define FVM_SWF_PLACE_NAME 0x20U           /* The record supplies an instance name. */
+#define FVM_SWF_PLACE3_FILTERS 0x01U       /* A counted filter list follows the base fields. */
+#define FVM_SWF_PLACE3_BLEND 0x02U         /* An explicit blend subtype follows the filter list. */
+#define FVM_SWF_PLACE3_BITMAP_CACHE 0x04U  /* One bitmap cache hint byte. */
+#define FVM_SWF_PLACE3_CLASS 0x08U         /* Class linkage in the extended object header. */
+#define FVM_SWF_PLACE3_IMAGE 0x10U         /* Image linkage in the extended object header. */
+#define FVM_SWF_PLACE3_RESERVED 0xe0U      /* Reserved placement bits in SWF 8. */
+#define FVM_SWF_PLACE3_BLEND_NORMAL 1U    /* Both zero and one encode normal blending. */
+#define FVM_SWF_PLACE3_BLEND_LAST 14U     /* Larger blend values are reserved. */
 /* SWF metadata tag identifier. */
 #define FVM_SWF_TAG_METADATA 77U
 /* SWF 8 shape definition with edge bounds and extended gradient records. */

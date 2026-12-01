@@ -10,22 +10,23 @@
 asinc function setupOperation(stage) {
     var answer = 0;
     var port = os.chan("/cell-" + stage, 0);
-    var alias = port.recv();
+    var binding = [];
+    binding.alias = port.recv();
     if (!(stage - 1)) {
-        answer = alias + 0;
+        answer = binding.alias + 0;
     }
     if (!(stage - 2)) {
-        answer = alias + 0;
+        answer = binding.alias + 0;
     }
     if (!(stage - 3)) {
-        alias = 99;
+        binding.alias = 99;
     }
     if (!(stage - 4)) {
-        alias = 42;
+        binding.alias = 42;
     }
     if (!(stage - 5)) {
-        answer = alias + 0;
-        alias = 73;
+        answer = binding.alias + 0;
+        binding.alias = 73;
     }
     var released = port.delete();
     return answer;

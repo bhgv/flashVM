@@ -14,9 +14,10 @@ function onEnterFrame() {
         var echoed = port.send(text);
         var enabled = port.send(true);
 
-        var alias = port.recv();
-        alias = "changed";
-        var forwarded = port.send(ref alias);
+        var binding = [];
+        binding.alias = port.recv();
+        binding.alias = "changed";
+        var forwarded = port.send(ref binding.alias);
         var own = 41;
         var published = port.send(ref own);
         var updated = port.recv();
