@@ -126,9 +126,11 @@ frontend() {
         copy_file "$ROOT/compiler/limbo/frontend/NATIVE_C.md" "$destination/NATIVE_C.md"
         copy_file "$ROOT/compiler/limbo/frontend/NATIVE_C.ru.md" "$destination/NATIVE_C.ru.md"
         sample=Syntax.b
-        for tool in limbo_tree limbo_interface limbo_bindings; do
+        for tool in limbo_tree limbo_interface limbo_bindings limbo_dis; do
             install_program "$base" "$tool" "$destination"
         done
+        copy_file "$ROOT/compiler/limbo/dis/limbo_dis.md" "$destination/limbo_dis.md"
+        copy_file "$ROOT/compiler/limbo/dis/limbo_dis.ru.md" "$destination/limbo_dis.ru.md"
         copy_file "$ROOT/compiler/limbo/examples/Syntax.b" "$destination/examples/Syntax.b"
         copy_file "$ROOT/compiler/limbo/examples/NativeExample.m" "$destination/examples/NativeExample.m"
         copy_tree "$ROOT/compiler/limbo/examples/external-modules" "$destination/examples/external-modules"

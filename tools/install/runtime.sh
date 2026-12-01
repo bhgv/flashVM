@@ -249,6 +249,7 @@ install_runtime_package() {
             copy_file "$paired_player" "$destination/flashvm_styx_player" 755
             copy_file "$base/desktop-view.swf" "$destination/desktop-view.swf"
             copy_file "$base/desktop-paired.dis" "$destination/desktop-paired.dis"
+            copy_file "$base/desktop-paired.sbl" "$destination/desktop-paired.sbl"
             copy_file "$ROOT/disVM/runtime/run-desktop-ide.sh" "$destination/run-desktop-ide.sh" 755
             copy_file "$ROOT/external/sdl2/LICENSE.txt" "$destination/LICENSES/SDL2.txt"
         else

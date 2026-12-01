@@ -2,12 +2,13 @@
 
 # LIMBO
 
-Version 0.11.3. [Русский](README.ru.md).
+Version 0.12.0. [Русский](README.ru.md).
 
-Independent C99 compiler project. The current implementation is a syntax
-frontend with owned concrete production trees: [grammar and build](frontend/README.md),
-[tree API and limits](frontend/TREE.md). Full semantic analysis, typed AST construction,
-bytecode and SWF emission are not implemented yet.
+The independent C99 compiler uses one [Coco/R frontend](frontend/README.md) for
+syntax, [owned trees](frontend/TREE.md) and [NC64 compilation](dis/limbo_dis.md).
+`limbo_dis` produces executable Dis modules and optional `.sbl` source maps.
+The native DisVM build uses it for the paired desktop launcher and for modules
+that implement tab geometry, thumbnail selection and vector labels.
 
 Configure this directory with the same explicit tool paths as in the frontend guide:
 
@@ -19,7 +20,7 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-CLI: `--help`, `--version` (no source file required; status 0).
+Use `limbo_parse --help` for syntax options. See [limbo_dis](dis/limbo_dis.md) for compilation.
 
 ## C API
 
@@ -67,8 +68,7 @@ slice bounds. Variadic * must be last (E1302); empty case/alt/pick and empty for
 constraints are rejected. Comparison with current Inferno corrected the former
 lower-bound restriction: a[:n] and a[:] are legal.
 Includes are not expanded. Named and instantiated type casts are recognized. Symbol/type resolution and
-complete type/value disambiguation in polymorphic arguments still need work. This is not a complete
-Inferno compiler or Dis generator.
+complete type/value disambiguation in polymorphic arguments still need work.
 
 [Polymorphic example](examples/Polymorphic.b), [upstream grammar](https://github.com/inferno-os/inferno-os/blob/master/limbo/limbo.y).
 
@@ -89,8 +89,8 @@ This partial declaration pass does not resolve imports/types or emit native C.
 [Structured function signatures / Структурированные сигнатуры](frontend/SIGNATURES.md)
 
 [Our numeric Limbo→FIR→Dis pipeline](../../fir/v1/doc/DIS_BACKEND.md) now executes
-on DisVM without a bootstrap emitter. It is a separate narrow profile; this
-syntax frontend has not become a full semantic compiler.
+on DisVM. That expression pipeline and the executable module compiler share the
+native runtime and have distinct source coverage.
 
 [Native C interfaces from .m](frontend/NATIVE_C.md) / [Русский](frontend/NATIVE_C.ru.md).
 

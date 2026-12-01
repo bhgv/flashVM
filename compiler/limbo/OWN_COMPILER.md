@@ -4,7 +4,8 @@
 [Dis/SWF external modules](examples/external-modules/README.md) ·
 [Source debug](../../fir/v1/doc/SOURCE_DEBUG.md)
 
-The primary implementation is our C99/Coco/R Limbo frontend and FIR pipeline.
+Our C99/Coco/R frontend serves the native module compiler. The FIR pipeline
+compiles its own set of executable expressions.
 The owner's C and Limbo compiler versions under tools/limbo-bootstrap/upstream
 are reference/bootstrap sources, especially stubs.b and sbl.b. They are not
 renamed and advertised as our completed compiler. Their upstream is
@@ -20,8 +21,14 @@ https://github.com/bhgv/Inferno-OS-bhgv, experiment, pinned in the tools manifes
 - The numeric Limbo→FIR adapter compiles lexical integer examples. `fir1_source -g`
   emits FIRDBG1 with the exact source snapshot, pre-optimization SSA origins,
   variable bindings and lexical scope events. It is not a final Dis/SWF PC map.
-- The temporary local bootstrap compiles complex IDE Limbo to Dis/.sbl until
-  our own frontend/lowering/backends cover that code. It needs no downloaded binary SDK.
+- [`limbo_dis`](dis/limbo_dis.md) compiles modules from the same Coco/R tree
+  to NC64 Dis with typed imports and exports, verified frame and array layouts,
+  and final-PC `.sbl` maps. The native workspace uses this path for
+  `desktop-paired`, `idetabview`, `idethumbnails` and `idevectorlabels`.
+- The local bootstrap still compiles `desktop-ide`, the other larger Limbo
+  modules and the native headers beyond the scalar C interface generator.
+  The migration requires executable lowering for the remaining constructs,
+  including globals, channel operations, exceptions, and richer ADT forms.
 
 ## Required direction
 
@@ -38,10 +45,9 @@ https://github.com/bhgv/Inferno-OS-bhgv, experiment, pinned in the tools manifes
    and heaps connected by checked typed channels/modules. Possible later unification
    must be designed and verified explicitly; no merged container is claimed here.
 
-Current AS adapters are generated source plus a transport contract, not an already
-installed native module loader. Current C thunks are implementation starting points,
-not guessed Dis ABI layouts. Includes, aliases, ADT layouts, structural signatures,
-GC maps and complex-value marshaling still require the semantic/host layers.
-Full AS source lowering/ABC and full own Limbo→Dis emission remain in progress.
+The AS bindings generate adapters and a transport contract. The native C
+generator emits checked signatures and frame layouts for its scalar profile.
+Complex native interfaces, the remaining executable Limbo constructs and
+full AS lowering still need implementation.
 
 [Structured function signatures / Структурированные сигнатуры](frontend/SIGNATURES.md)

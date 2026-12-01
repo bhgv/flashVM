@@ -3,12 +3,15 @@ cmake_minimum_required(VERSION 3.10)
 project(coco_r_C LANGUAGES C)
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
-add_executable(cocor
+if(NOT COCOR_C_TARGET)
+  set(COCOR_C_TARGET cocor)
+endif()
+add_executable(${COCOR_C_TARGET}
   upstream/sources/cr.c upstream/sources/cra.c upstream/sources/crp.c
   upstream/sources/crs.c upstream/sources/crt.c upstream/sources/crx.c
   upstream/sources/crf.c upstream/sources/collect.c upstream/sources/set.c)
 # Preserve upstream warning policy; handwritten adapters are reviewed separately.
-target_include_directories(cocor PRIVATE upstream/sources)
+target_include_directories(${COCOR_C_TARGET} PRIVATE upstream/sources)
 
 include(CTest)
 if(BUILD_TESTING)
@@ -22,12 +25,12 @@ if(BUILD_TESTING)
   endif()
   file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/tmp")
   add_test(NAME cocor_generation COMMAND "${Python3_EXECUTABLE}"
-    "${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke.py" $<TARGET_FILE:cocor>
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke.py" $<TARGET_FILE:${COCOR_C_TARGET}>
     "${CMAKE_CURRENT_SOURCE_DIR}/upstream/frames")
   set_tests_properties(cocor_generation PROPERTIES TIMEOUT 60
     ENVIRONMENT "TMPDIR=${CMAKE_CURRENT_BINARY_DIR}/tmp")
   add_test(NAME cocor_frame_paths COMMAND "${Python3_EXECUTABLE}"
-    "${CMAKE_CURRENT_SOURCE_DIR}/upstream/tests/frame_paths.py" $<TARGET_FILE:cocor>
+    "${CMAKE_CURRENT_SOURCE_DIR}/upstream/tests/frame_paths.py" $<TARGET_FILE:${COCOR_C_TARGET}>
     "${CMAKE_CURRENT_SOURCE_DIR}/upstream/frames")
   set_tests_properties(cocor_frame_paths PROPERTIES TIMEOUT 60
     ENVIRONMENT "TMPDIR=${CMAKE_CURRENT_BINARY_DIR}/tmp")

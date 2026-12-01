@@ -4,10 +4,19 @@ project(limbo_frontend VERSION 0.11.3 LANGUAGES C)
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
-set(COCOR_ROOT "" CACHE PATH "Root of bhgv/coco-r-C, containing frames/")
-set(COCOR_EXECUTABLE "" CACHE FILEPATH "Built C Coco/R executable")
-if(NOT EXISTS "${COCOR_EXECUTABLE}" OR NOT EXISTS "${COCOR_ROOT}/frames/scan_c.frm")
-  message(FATAL_ERROR "Set COCOR_EXECUTABLE and COCOR_ROOT to the external C generator")
+if(TARGET "${LIMBO_COCOR_TARGET}")
+  set(generator "$<TARGET_FILE:${LIMBO_COCOR_TARGET}>")
+  set(generator_dependency "${LIMBO_COCOR_TARGET}")
+else()
+  set(COCOR_ROOT "" CACHE PATH "Root of bhgv/coco-r-C, containing frames/")
+  set(COCOR_EXECUTABLE "" CACHE FILEPATH "Built C Coco/R executable")
+  if(EXISTS "${COCOR_EXECUTABLE}")
+    set(generator "${COCOR_EXECUTABLE}")
+    set(generator_dependency "${COCOR_EXECUTABLE}")
+  endif()
+endif()
+if(NOT generator OR NOT EXISTS "${COCOR_ROOT}/frames/scan_c.frm")
+  message(FATAL_ERROR "Set COCOR_EXECUTABLE and COCOR_ROOT to the C generator")
 endif()
 set(generated "${CMAKE_CURRENT_BINARY_DIR}/generated")
 file(MAKE_DIRECTORY "${generated}")
@@ -21,14 +30,14 @@ add_custom_command(
     "${generated}/limboe.h"
   COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_CURRENT_SOURCE_DIR}/limbo.atg"
     "${generated}/limbo.atg"
-  COMMAND ${CMAKE_COMMAND} "-DCOCOR_EXECUTABLE=${COCOR_EXECUTABLE}"
+  COMMAND ${CMAKE_COMMAND} "-DCOCOR_EXECUTABLE=${generator}"
     "-DCOCOR_ROOT=${COCOR_ROOT}" -DGRAMMAR=limbo
     -P "${CMAKE_CURRENT_SOURCE_DIR}/run_cocor.cmake"
   WORKING_DIRECTORY "${generated}"
   DEPENDS
     run_cocor.cmake
     limbo.atg
-    "${COCOR_EXECUTABLE}"
+    "${generator_dependency}"
     "${COCOR_ROOT}/frames/scan_c.frm"
     "${COCOR_ROOT}/frames/scan_h.frm"
     "${COCOR_ROOT}/frames/parser_c.frm"
@@ -71,7 +80,7 @@ endif()
 if(BUILD_TESTING)
   add_test(NAME limbo_generator_failure COMMAND ${Python3_EXECUTABLE}
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/generator_check.py ${CMAKE_COMMAND}
-    ${CMAKE_CURRENT_SOURCE_DIR}/run_cocor.cmake ${COCOR_EXECUTABLE} ${COCOR_ROOT})
+    ${CMAKE_CURRENT_SOURCE_DIR}/run_cocor.cmake "${generator}" "${COCOR_ROOT}")
 endif()
 
 # Handwritten owned storage is checked independently of generated legacy runtime warnings.

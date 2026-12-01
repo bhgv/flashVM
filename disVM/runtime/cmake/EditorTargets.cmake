@@ -206,9 +206,9 @@ if(DVM_RUNTIME_EDITOR)
   add_custom_target(disvm_graphical_module ALL DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/graphical-editor.dis")
   # Ship an explicit IDE application entry; the channel controller remains reusable.
   add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/ide.dis" "${CMAKE_CURRENT_BINARY_DIR}/ide.sbl"
-    COMMAND "$<TARGET_FILE:limbo-bootstrap>" -g ${includes} -I "${root}/ide/dis/app"
+    COMMAND "$<TARGET_FILE:limbo_dis>" -g ${includes} -I "${root}/ide/dis/app"
       -o "${CMAKE_CURRENT_BINARY_DIR}/ide.dis" "${root}/ide/dis/app/main.b"
-    DEPENDS limbo-bootstrap "${root}/ide/dis/app/main.b" "${root}/ide/dis/app/ide.m"
+    DEPENDS limbo_dis "${root}/ide/dis/app/main.b" "${root}/ide/dis/app/ide.m"
       "${CMAKE_CURRENT_BINARY_DIR}/graphical-editor.dis" ${module_headers} VERBATIM)
   add_custom_target(disvm_ide_application ALL DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/ide.dis")
   # EN/RU: Every installed graphical launcher needs its matching bytecode.

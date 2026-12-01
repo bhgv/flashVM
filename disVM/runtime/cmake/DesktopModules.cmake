@@ -17,9 +17,10 @@ add_dependencies(disvm_desktop_app disvm_native_modules)
 
 if(DVM_TERMINAL_LAUNCH_SDK)
     add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/desktop-paired.dis"
-        COMMAND "$<TARGET_FILE:limbo-bootstrap>" ${includes} -I "${root}/ide/dis/app"
+        "${CMAKE_CURRENT_BINARY_DIR}/desktop-paired.sbl"
+        COMMAND "$<TARGET_FILE:limbo_dis>" -g ${includes} -I "${root}/ide/dis/app"
             -o "${CMAKE_CURRENT_BINARY_DIR}/desktop-paired.dis" "${root}/ide/dis/app/desktop-paired.b"
-        DEPENDS limbo-bootstrap "${root}/ide/dis/app/desktop-paired.b" "${root}/ide/dis/app/desktop.m"
+        DEPENDS limbo_dis "${root}/ide/dis/app/desktop-paired.b" "${root}/ide/dis/app/desktop.m"
             "${u}/module/sys.m" VERBATIM)
     add_custom_target(disvm_desktop_paired ALL DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/desktop-paired.dis")
     add_dependencies(disvm_desktop_paired disvm_desktop_app)
@@ -45,9 +46,9 @@ endif()
 if(DVM_RUNTIME_EDITOR)
     add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/desktop-example.dis"
         "${CMAKE_CURRENT_BINARY_DIR}/desktop-example.sbl"
-        COMMAND "$<TARGET_FILE:limbo-bootstrap>" -g ${includes} -I "${root}/ide/dis/app"
+        COMMAND "$<TARGET_FILE:limbo_dis>" -g ${includes} -I "${root}/ide/dis/app"
             -o "${CMAKE_CURRENT_BINARY_DIR}/desktop-example.dis" "${root}/ide/dis/examples/desktop/main.b"
-        DEPENDS limbo-bootstrap "${root}/ide/dis/examples/desktop/main.b" "${root}/ide/dis/app/desktop.m" VERBATIM)
+        DEPENDS limbo_dis "${root}/ide/dis/examples/desktop/main.b" "${root}/ide/dis/app/desktop.m" VERBATIM)
     add_custom_target(disvm_desktop_example ALL DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/desktop-example.dis")
 endif()
 

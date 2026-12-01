@@ -26,6 +26,11 @@ if(DVM_RUNTIME_TESTS)
             "$<TARGET_FILE:limbo-bootstrap>" "${u}/module")
         set_tests_properties(disvm_native_styx_generated_call PROPERTIES TIMEOUT 120 LABELS "native")
         foreach(mode no-jit jit)
+            add_test(NAME disvm_native_own_limbo_${mode} COMMAND "${PYTHON_EXECUTABLE}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/test_own_limbo.py" "$<TARGET_FILE:limbo_dis>"
+                "$<TARGET_FILE:limbo-bootstrap>" "$<TARGET_FILE:disvm>" "${u}/module"
+                "${root}/ide/dis/bridge" "${CMAKE_CURRENT_BINARY_DIR}" "--${mode}")
+            set_tests_properties(disvm_native_own_limbo_${mode} PROPERTIES TIMEOUT 60 LABELS "native")
             add_test(NAME disvm_native_loaded_exports_${mode} COMMAND "${PYTHON_EXECUTABLE}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/test_loaded_exports.py" "$<TARGET_FILE:disvm>"
                 "$<TARGET_FILE:limbo-bootstrap>" "--${mode}")

@@ -48,6 +48,15 @@ link_program() {
         "${user_ldflags[@]}" -o "$output"
 }
 
+# EN: Link the owned Dis emitter using the same Coco/R library as limbo_parse.
+# RU: Собрать генератор Dis с той же библиотекой Coco/R, что и limbo_parse.
+build_limbo_dis() {
+    local output=$1 source="$ROOT/compiler/limbo/dis"
+    "$cc" -std=c99 -O2 "${user_cppflags[@]}" "${user_cflags[@]}" \
+        "${includes[@]}" "$source"/*.c "$output/libfrontend.a" \
+        "${user_ldflags[@]}" -o "$output/limbo_dis"
+}
+
 # Prefix every generated scanner/parser global, matching the component's CMake contract.
 parser_defines() {
     local prefix=$1 symbol
@@ -107,11 +116,13 @@ build_component() {
             includes=("-I$source" "-I$output/generated"); parser_defines "$component"
             local sources=("$source/api.c" "$source/parser.c" "$source/scanner.c")
             if [[ "$component" == limbo ]]; then
-                sources+=("$source/tree.c" "$source/interface.c" "$source/signature.c")
+                sources+=("$source/source_position.c" "$source/tree.c" "$source/interface.c" "$source/signature.c"
+                    "$source/resolve.c" "$source/native.c")
             fi
             compile_library "$output/libfrontend.a" "${sources[@]}"
             link_program "$output/${component}_parse" "$source/main.c" "$output/libfrontend.a"
             if [[ "$component" == limbo ]]; then
+                build_limbo_dis "$output"
                 for name in tree interface bindings; do
                     local driver="$source/${name}_main.c"
                     [[ "$name" != bindings ]] || driver="$source/bindings.c"
