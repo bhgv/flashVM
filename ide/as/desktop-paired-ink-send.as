@@ -19,9 +19,6 @@ function queueDesktopInkSend() {
     desktopWord = desktopInkCount;
     desktopInkEncoded = _root.encodeDesktopWord();
     var data = desktopInkPoints.substr(desktopInkSent * desktopInkStride, desktopInkChunk * desktopInkStride);
-    if (!desktopInkFormat.indexOf("v")) {
-        data = desktopInkPoints;
-    }
     desktopOutgoing = "fvd1:00000001000000010001002a" + desktopInkTicket + desktopInkXWord + desktopInkYWord
         + desktopInkSlot + desktopInkRevision + desktopInkOffsetWord + desktopHexWord + desktopInkFormat + data;
 }

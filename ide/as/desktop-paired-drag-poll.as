@@ -21,9 +21,9 @@ function pollDesktopDrag(allowPress) {
             if (allowPress * !desktopMenuPending) {
                 desktopPointerX = hostInput.get("x");
                 desktopPointerY = hostInput.get("y");
-                var picked = _root.pickDesktopPane();
                 handled = _root.takeDesktopInk(kind, code, phase);
                 if (!handled) {
+                    var picked = _root.pickDesktopPane();
                     handled = _root.routeDesktopChrome(kind, code, phase, desktopPointerX, desktopPointerY);
                 }
             }

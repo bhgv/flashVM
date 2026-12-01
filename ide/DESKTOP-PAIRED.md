@@ -357,17 +357,23 @@ different cameras. The native event fixture supplies input only.
 
 ### Local Brush and Pen preview
 
-Start a brush or pen stroke on the displayed SVG page. FlashVM draws the
-delivered motion samples on a temporary MovieClip using the displayed
-camera and tool style. On release it sends page coordinates and elapsed
-pointer times over the same UniBus session. Limbo averages interior brush
-samples in 40 ms windows before constructing the SVG contour. The exact
-press and release points anchor the two ends. These times come from SDL
-mouse or touch events and are independent of frame delivery. A stroke
-holds up to 4,096 points, with one
-slot reserved for the last point. Each fragment carries the scene ticket
-and source revision. The pane owner receives one complete stroke and
-commits one history entry. The preview runs on the MovieClip owner.
+FlashVM draws the delivered motion samples on a temporary MovieClip with the
+current camera and tool style. The native raster worker paints this clip over
+retained pane pixels. The rest of the table and the rails reuse their previous
+rasters. The visible scene, hit ticket and document revision stay stable
+during the stroke. SDL timestamps measure elapsed time independently of frames.
+
+On release, an ActionScript system thread averages interior samples in 40 ms
+windows, keeping the exact press and release. A straight or gently turning
+stroke is fitted into a cubic outline. Two independent workers trace opposite
+walls of a curve. Closed loops keep two separate contours and an empty center.
+A stroke holds up to 4,096 samples, including the final one. Its released
+geometry travels over UniBus as ordered ASCII fragments with the scene ticket
+and document revision. The pane checks and commits one editable shape and
+one Undo entry. When it overlaps existing shapes, Merge Drawing uses the
+finished outline. Thin or clipped strokes and centerlines with tight or
+crossing spans can still send sampled points for Limbo fitting. Pen uses the
+same preview and continues sending points on release.
 
 The SVG Brush works like Merge Drawing with Paint Normal in the current
 document plane. A stroke joins connected visible fills of the same color
@@ -403,7 +409,8 @@ Use `--merge` to paint across an SVG fill drawn twice in the same path, move
 the stroke away, and verify the two remaining islands, the original cubic
 handles, the untouched hole, and the visible gap.
 Use `--sweep` to check the 40 ms threshold, short jitter, a closed gesture's
-cubic corners and empty center, and one Undo and Redo before saving the SVG.
+cubic corners and empty center, and one Undo and Redo. A long open stroke then
+checks the editable cubic contour across multiple fragments.
 
 On touch input, two fingers drag a window and three pan the surface selected
 by the first contact. A two-finger distance change zooms a window, table or

@@ -76,19 +76,7 @@ portablestroke(vector: Idevector, doc: ref Idevector->Document, request: Request
         width = 11;
     }
     if (e.first == 2) {
-        if (doc.tool != Idevector->Brush || len bytes <= 10 || len bytes > 320) {
-            return Idecore->Invalid;
-        }
-        a := inkhex(bytes, 0, 5);
-        b := inkhex(bytes, 5, 5);
-        if (a < 0 || a > 601600 || b < 0 || b > 601600 || a == b) {
-            return Idecore->Invalid;
-        }
-        ready := vector->brushoutline(doc, string bytes[10:]);
-        if (ready == Idevector->Ok) {
-            return Idecore->Ok;
-        }
-        bytes = bytes[:10];
+        return vectorstatus(vector->brushoutline(doc, request.text, deferred));
     }
     count := len bytes / width;
     if (count < 2 || count > Idevector->MaxNodes || len bytes != width * count) {

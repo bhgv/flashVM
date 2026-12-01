@@ -148,11 +148,14 @@ paintjoin(doc: ref Document, used: array of int, areas: array of array of byte,
 # допустимый результат. Исходные фигуры и маски принадлежат истории Undo.
 mergebrush(doc: ref Document, raw: ref Shape): int
 {
-    exact := brushcapsule(raw, doc.work);
+    exact: array of Node;
     if (raw.fill && raw.width == 0) {
         exact = raw.nodes;
-    } else if (exact == nil) {
-        exact = brushsweep(raw, doc.work);
+    } else {
+        exact = brushcapsule(raw, doc.work);
+        if (exact == nil) {
+            exact = brushsweep(raw, doc.work);
+        }
     }
     footprint: array of byte;
     if (exact != nil) {
@@ -257,36 +260,55 @@ mergebrush(doc: ref Document, raw: ref Shape): int
     doc.shapes = replacement[0:retained];
     return Ok;
 }
-# EN: Commit a detached capsule as ordinary editable geometry with one Undo entry.
-# RU: Принять отдельный контур как редактируемую геометрию с одной записью Undo.
-brushoutline(doc: ref Document, path: string): int
+
+
+# EN: Admit a copied FlashVM outline as editable geometry and one Undo entry.
+# Merge Drawing receives the finished outline if other paint overlaps it.
+# deferred leaves that merge to the normal pane worker. The caller owns doc.
+# RU: Принять скопированный контур FlashVM как редактируемую геометрию
+# с одной записью Undo. При перекрытии Merge Drawing получает готовый контур.
+# deferred оставляет объединение штатному воркеру. Документ у вызывающего.
+brushoutline(doc: ref Document, path: string, deferred: int): int
 {
     if (doc == nil || doc.tool != Brush || doc.width < 2 || len doc.points || doc.revision == 2147483647 ||
-        len doc.shapes == MaxShapes || len path > 310) {
+        len doc.shapes == MaxShapes || len path > 32*MaxNodes) {
         return Invalid;
     }
     reader := ref Reader(path, 0, 0);
     nodes := pathdata(path, reader);
-    if (reader.bad || len nodes != 8 || nodes[0].verb != Move || nodes[1].verb != Segment ||
-        nodes[2].verb != Cubic || nodes[3].verb != Cubic || nodes[4].verb != Segment ||
-        nodes[5].verb != Cubic || nodes[6].verb != Cubic || nodes[7].verb != Close) {
+    if (reader.bad || len nodes < 4 || nodes[len nodes-1].verb != Close) {
         return Invalid;
+    }
+    vertices := 0;
+    for (index := 0; index < len nodes; index++) {
+        if (nodes[index].verb == Close) {
+            if (vertices < 3) {
+                return Invalid;
+            }
+            vertices = 0;
+        } else {
+            vertices++;
+        }
     }
     shape := ref Shape(doc.color, 0, 1, nodes, nil, 0, nil);
     (left, top, right, bottom) := editbounds(shape);
     total := len nodes;
-    for (index := 0; index < len doc.shapes; index++) {
+    overlaps := 0;
+    for (index = 0; index < len doc.shapes; index++) {
         prior := doc.shapes[index];
         total += len prior.nodes;
-        (a, b, c, d) := editbounds(prior);
-        padding := (prior.width + 1) / 2 + 1;
-        if (prior.author != 0 || (left <= c + padding && right >= a - padding &&
-                                  top <= d + padding && bottom >= b - padding)) {
-            return Conflict;
+        if (!overlaps) {
+            (a, b, c, d) := editbounds(prior);
+            padding := (prior.width + 1) / 2 + 1;
+            overlaps = prior.author != 0 || (left <= c + padding && right >= a - padding &&
+                                            top <= d + padding && bottom >= b - padding);
         }
     }
-    if (total > MaxTotal - MaxNodes) {
+    if (total > MaxTotal) {
         return Limit;
+    }
+    if (overlaps) {
+        shape.author = Brush;
     }
     replacement := array[len doc.shapes + 1] of ref Shape;
     if (len doc.shapes) {
@@ -296,5 +318,9 @@ brushoutline(doc: ref Document, path: string): int
     for (index = 0; index < len doc.redo; index++) {
         doc.redo[index] = nil;
     }
-    return vectorreplace(doc, replacement, -1);
+    status := vectorreplace(doc, replacement, -1);
+    if (status == Ok && overlaps && !deferred) {
+        status = refine(doc);
+    }
+    return status;
 }

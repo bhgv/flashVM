@@ -238,6 +238,7 @@ run(paired: int)
         raise "fail: desktop modules";
     }
     notices := chan[8] of int; # Stable pane identities only; snapshots remain owner-authoritative.
+    parkednotices := chan of int; # Keep pane notices queued while one stroke arrives.
     windows := array[desk->MaxWindows] of chan of Idedeskpane->Request;
     shown := array[desk->MaxWindows] of Idedeskpane->Reply;
     publishedtitles := array[desk->MaxWindows] of string; # Titles last submitted to the layout owner.
@@ -566,6 +567,11 @@ run(paired: int)
         viewchanged := 0;
         for (;;) {
             receivedinput := 0;
+            # EN/RU: Keep the hit ticket until all stroke bytes arrive / сохранить билет до конца штриха.
+            pendingnotices := notices;
+            if (stroke != nil) {
+                pendingnotices = parkednotices;
+            }
             alt {
             raw := <-input =>
                 (valid, decoded) := codec->decode(raw);
@@ -612,7 +618,7 @@ run(paired: int)
                 if (stroke == nil && !pointing && !drawing) {
                     viewchanged = 1;
                 }
-            id := <-notices =>
+            id := <-pendingnotices =>
                 if (id < 1 || id > len windows || windows[id-1] == nil) {
                     continue;
                 }
@@ -656,7 +662,7 @@ run(paired: int)
                 if (admitted.status == desk->Ok) {
                     result := panecall(windows[stroke.slot-1], panes->DrawStroke, string stroke.points,
                         ref Uibridge->Message(codec->Request, 1, 0, stroke.revision,
-                            (stroke.width == 11) + 2 * (stroke.width == 0), 0, ""));
+                            (stroke.width == 11) + 2 * (stroke.width == 1), 0, ""));
                     if (result.status == Idecore->Ok) {
                         if (pointing != 0) {
                             panecall(windows[pointing-1], panes->CancelPointer, "", nil);

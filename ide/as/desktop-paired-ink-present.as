@@ -6,6 +6,12 @@
 // EN: Publish a presentation-only revision on the sole MovieClip owner.
 // RU: Опубликовать ревизию отображения у единственного владельца MovieClip.
 function publishDesktopInk() {
+    var inherit = desktopInkPaintKey * !(!desktopInkClip) * !(desktopPresentation - desktopInkPreviewRevision);
     desktopPresentation = desktopPresentation + 1;
-    desktopInkPublished = hostInput.publishFrame(desktopPresentation, true);
+    if (inherit) {
+        desktopInkPreviewRevision = desktopPresentation;
+        desktopInkPublished = hostInput.publishFrame(desktopPresentation, true, desktopInkPaintKey, desktopInkClip);
+    } else {
+        desktopInkPublished = hostInput.publishFrame(desktopPresentation, true);
+    }
 }

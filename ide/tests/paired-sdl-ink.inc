@@ -5,6 +5,8 @@
 #include <signal.h>
 #include <unistd.h>
 
+#define SWEEP_FINISHED 11U   /* Both strokes have been sent to the document. */
+#define SWEEP_OPEN_STEPS 46U /* Gentle alternating turns yielding a multi-fragment contour. */
 #define INK_MOTION_COUNT 201U /* Enough samples to span more than one stroke fragment. */
 
 static pid_t ink_dis;        /* Verified child in this fixture's process group. */
@@ -14,8 +16,9 @@ static Uint32 ink_time;     /* SDL timestamp of the test stroke press. */
 static Uint32 ink_elapsed;  /* Deterministic input clock for the saved contour. */
 static Uint64 ink_posted;   /* Monotonic counter immediately before the pending SDL motion. */
 static Uint64 ink_latency[INK_MOTION_COUNT]; /* Counter deltas through the renderer on the owner. */
-static unsigned sweep_phase; /* Preview, timed release, Undo, Redo, then save. */
-static Uint32 sweep_time;    /* Explicit SDL time at the test stroke's press. */
+static unsigned sweep_phase; /* Closed sweep, Undo, Redo, open sweep, then save. */
+static Uint32 sweep_time;    /* Explicit SDL time at the current test stroke's press. */
+static unsigned sweep_step;  /* Last sample posted for the second, open sweep. */
 
 
 /* EN: Resume the child on normal completion or an explicit fixture failure.
@@ -226,13 +229,39 @@ static void sweep_burst(void)
 }
 
 
-/* EN: Wait for each previewed side, inject jitter, then verify Undo and Redo
- * through presented pixels before saving the restored stroke.
- * RU: Дождаться предпросмотра каждой стороны, добавить подрагивания и проверить
- * Undo и Redo по показанным пикселям перед сохранением восстановленного мазка. */
+/* EN: Advance an open sweep only after the previous point was presented.
+ * RU: Продвинуть открытый мазок только после показа предыдущей точки. */
+static void advance_open_sweep(SDL_Renderer *renderer)
+{
+    const int x = 170 + 5 * (int)sweep_step;
+    const int y = 556 + 4 * (int)(sweep_step % 2);
+    if (ink_pixel(renderer, x, y) != 0x245ac4)
+    {
+        return;
+    }
+    if (sweep_step < SWEEP_OPEN_STEPS)
+    {
+        ++sweep_step;
+        timed_pointer(sweep_time, SDL_MOUSEMOTION, 50 * sweep_step, 170 + 5 * (int)sweep_step,
+            556 + 4 * (int)(sweep_step % 2));
+    }
+    else
+    {
+        SDL_Event quit;
+        sweep_phase = SWEEP_FINISHED;
+        timed_pointer(sweep_time, SDL_MOUSEBUTTONUP, 50 * (sweep_step + 1), x, y);
+        shortcut(SDLK_s);
+        memset(&quit, 0, sizeof(quit));
+        quit.type = SDL_QUIT;
+        post(&quit);
+    }
+}
+
+
+/* EN: Verify the jittered loop and its history before sending a long open sweep.
+ * RU: Проверить петлю с подрагиваниями и её историю перед длинным открытым мазком. */
 static void inspect_sweep_frame(SDL_Renderer *renderer)
 {
-    SDL_Event event;
     if (sweep_phase == 1 && ink_pixel(renderer, 220, 490) == 0xffffff &&
         ink_pixel(renderer, 285, 448) == 0xffffff)
     {
@@ -285,10 +314,14 @@ static void inspect_sweep_frame(SDL_Renderer *renderer)
     {
         sweep_phase = 10;
         puts("PASS one Undo and Redo for the smoothed brush stroke");
-        shortcut(SDLK_s);
-        memset(&event, 0, sizeof(event));
-        event.type = SDL_QUIT;
-        post(&event);
+        sweep_time = SDL_GetTicks();
+        timed_pointer(sweep_time, SDL_MOUSEBUTTONDOWN, 0, 170, 556);
+        sweep_step = 1;
+        timed_pointer(sweep_time, SDL_MOUSEMOTION, 50, 175, 560);
+    }
+    else if (sweep_phase == 10)
+    {
+        advance_open_sweep(renderer);
     }
 }
 
@@ -323,7 +356,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     {
         inspect_ink_frame(renderer);
     }
-    if (sweep_phase && sweep_phase < 10)
+    if (sweep_phase && sweep_phase < SWEEP_FINISHED)
     {
         inspect_sweep_frame(renderer);
     }

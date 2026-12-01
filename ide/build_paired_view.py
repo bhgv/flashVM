@@ -51,6 +51,7 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60):
              "vector-pointer", "vector-unproject", "ink-style", "ink-input",
              "ink-start", "ink-paint", "ink-dot", "ink-sample", "ink-cancel", "ink-present", "ink-release", "ink-send",
              "ink-prepare", "ink-ready", "ink-collect", "ink-take", "ink-capsule", "ink-outline",
+             "ink-simplify", "ink-clearance", "ink-wall", "ink-caps", "ink-fit", "ink-wall-ready",
              "ink-next", "palette-item", "palette-discard", "palette-begin", "palette-batch", "palette-stage", "palette-end",
              "begin", "end", "commit", "apply-record", "layout-credit", "terminal", "view")
     sources = tuple(SOURCES / f"desktop-paired-{part}.as" for part in parts) + tuple(observers)

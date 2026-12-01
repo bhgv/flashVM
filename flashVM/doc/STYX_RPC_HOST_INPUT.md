@@ -47,6 +47,14 @@ polling. SDL expose and device recovery can repaint it. Window extent changes
 also trigger a render, and explicit PPM capture renders the current scene.
 The paired IDE uses this with [MovieClip snapshots](MOVIECLIP_SNAPSHOT_BITMAP.md).
 
+`publishFrame(revision, true, paneKey, overlay)` makes an owner-local preview
+using the pane's positive `_dragRasterKey` and its final transient MovieClip.
+While the camera, layout and other clips stay fixed, successive updates can
+reuse the same visible backdrop. Submit an ordinary publication to start a new
+scene or end the preview. If a compatible backdrop is unavailable, FlashVM
+records and paints the complete scene. The raster worker receives detached
+commands and retained immutable pixels.
+
 On the asynchronous raster path, `take(true)` looks at the ordered head.
 A primary press or a two-contact press remains queued until a matching
 `hostInput.drag(key, x, y, rightInset, shelfWidth, shelfTop)` succeeds.

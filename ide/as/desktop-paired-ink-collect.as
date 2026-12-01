@@ -13,7 +13,8 @@ function collectDesktopInk() {
         }
         if (ink.outline) {
             desktopInkPoints = ink.outline;
-            desktopInkCount = 2;
+            desktopInkCount = ink.outline.length;
+            desktopInkStride = 1;
             desktopInkFormat = "v";
         }
         desktopInkPreparing = false;

@@ -3,6 +3,7 @@
  * RU: Запись и растеризация независимых контуров FlashVM, текста и изображений.
  */
 #include "movie_raster.hpp"
+#include "movie_raster_plane.hpp"
 #include "raster_blit.h"
 #include <cstring>
 #include <cmath>
@@ -59,29 +60,11 @@ struct RasterMark
     double scale;  /* Projected horizontal scale for the control inset. */
 };
 
-struct RasterPlane
-{
-    std::vector<unsigned char> pixels; /* Native backing storage owned by this plane. */
-    FVM_RasterSurface surface;        /* View of the pixels with a packed pitch. */
-
-    /* EN: Allocate a packed RGBA plane of the given dimensions.
-     * RU: Выделить упакованный слой RGBA указанного размера. */
-    void allocate(unsigned width, unsigned height)
-    {
-        const size_t stride = (size_t)width * 4;
-        pixels.resize(stride * height);
-        surface.pixels = &pixels[0];
-        surface.width = width;
-        surface.height = height;
-        surface.stride = stride;
-    }
-};
-
-
 /* EN: Cached tile for a marked pane. / RU: Кэш растра одной отмеченной панели. */
 struct PaneTile
 {
-    RasterPlane plane; /* Owned transparent RGBA storage. */
+    RasterPlane plane; /* Complete transparent RGBA tile. */
+    RasterPlane base;  /* Optional fixed paint below the transient top subtree. */
     RasterMark mark;   /* Paint range and current screen position. */
     bool hidden;       /* The owner accepted a local shelf drop. */
 };
@@ -102,6 +85,7 @@ struct FVM_MovieRaster
     std::vector<RasterMark> marks; /* Owner-copied ranges, with no heap edges. */
     std::vector<PaneTile *> panes; /* Worker-built tiles in current painter order. */
     DesktopPlanes *desktop; /* Optional fixed layers for reusable local placements. */
+    size_t preview_tile; /* One plus the derived tile index for a transient recording. */
     FVM_RasterColor background;
     unsigned width, height;
     size_t bytes;
@@ -132,6 +116,7 @@ FVM_MovieRaster *fvm_movie_raster_create(unsigned width, unsigned height, FVM_Ra
         job->background = background;
         job->bytes = 0;
         job->desktop = 0;
+    job->preview_tile = 0;
     }
     return job;
 }

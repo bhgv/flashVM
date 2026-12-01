@@ -56,11 +56,11 @@ when they need a document or service. The left shelf can scroll with a wheel,
 mouse drag or two fingers. Double-clicking or double-tapping a title toggles
 the window between its saved rectangle and the viewport.
 
-Brush previews and timed sample smoothing also run in FlashVM. A separate
-ActionScript task fits round cubic caps for a straight stroke. DisVM adopts
-disjoint contours as editable geometry with one Undo entry. Curved or clipped
-brush outlines and intersections with existing shapes still use the Limbo
-paint model.
+FlashVM paints brush previews over retained pane pixels. Separate ActionScript
+threads smooth the samples and build editable contours for straight strokes,
+open curves and simple loops. DisVM adopts finished contours with one Undo
+entry and runs Merge Drawing when existing geometry overlaps. Clipping and
+self-intersection of complex centerlines still use the Limbo paint model.
 
 ### Limbo layout gestures
 

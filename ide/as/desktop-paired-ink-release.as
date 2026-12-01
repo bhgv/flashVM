@@ -15,6 +15,8 @@ function releaseDesktopInk() {
     if (desktopInkInside) {
         desktopInkPainted = _root.paintDesktopInkSample();
     }
+    desktopInkPoints = desktopInkSamples.join("");
+    desktopInkSamples = false;
     desktopInkStride = 11;
     desktopInkFormat = "t";
     var ink = [];

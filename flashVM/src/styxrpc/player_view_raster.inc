@@ -9,6 +9,7 @@ typedef struct PairedRasterFrame
     FVM_MovieRaster *recording;
     FVM_RasterSurface surface;
     unsigned long owner, revision, scene;
+    unsigned overlay_key;              /* Pane replayed from the retained backdrop. */
     unsigned drag_key;                  /* Zero for a full scene capture. */
     unsigned long drag_epoch;           /* Native capture generation copied on submission. */
     int dx;                             /* Shift of the pane bitmap in stage pixels. */
@@ -49,6 +50,34 @@ static FVM_Result execute_raster(void *job)
     return fvm_movie_raster_draw_desktop(frame->recording, &frame->surface);
 }
 
+/* EN: Capture only the owner-provided final transient clip when the painted
+ * revision still has its compatible backdrop. No MovieClip enters the queue.
+ * RU: Записать только последний временный клип, если показан совместимый фон.
+ * MovieClip остаётся у владельца и не попадает в очередь. */
+static int capture_overlay(FVM_PairedView *view, FVM_Context *context, const FVM_Affine *viewport,
+    PairedRasterFrame *frame, FVM_RasterColor background)
+{
+    FVM_Value host, clip;
+    if (!view->dirty_pane || view->dirty_through != frame->revision || view->displayed_scene != frame->scene ||
+        (view->painted_revision != view->dirty_from && view->displayed_overlay != view->dirty_pane) ||
+        fvm_get_global(context, "hostInput", &host) != FVM_OK || host.type != FVM_VALUE_OBJECT ||
+        fvm_object_get(context, host.object, "paintOverlay", &clip) != FVM_OK || clip.type != FVM_VALUE_OBJECT ||
+        fvm_movie_raster_capture(context, clip.object, viewport, frame->surface.width, frame->surface.height,
+            background, &frame->recording) != FVM_OK)
+    {
+        return 0;
+    }
+    if (!fvm_movie_raster_overlay_backdrop(frame->recording, view->displayed_recording, view->dirty_pane))
+    {
+        fvm_movie_raster_destroy(frame->recording);
+        frame->recording = NULL;
+        return 0;
+    }
+    frame->overlay_key = view->dirty_pane;
+    return 1;
+}
+
+
 /* EN: Transfer the current scene to the raster worker, with no live heap edges.
  * RU: Передать текущий снимок рабочему потоку без ссылок на живую кучу. */
 static int submit_raster(FVM_PairedView *view, FVM_Context *context, FVM_Object *root,
@@ -72,10 +101,14 @@ static int submit_raster(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     frame->scene = scene;
     frame->surface = view->surface;
     frame->surface.pixels = malloc(frame->surface.stride * frame->surface.height);
-    if (!frame->surface.pixels ||
+    if (!frame->surface.pixels || (!capture_overlay(view, context, &viewport, frame, background) &&
         fvm_movie_raster_capture(context, root, &viewport, frame->surface.width, frame->surface.height,
-            background, &frame->recording) != FVM_OK ||
-        fvm_render_queue_submit(view->raster_queue, frame) != FVM_OK)
+            background, &frame->recording) != FVM_OK))
+    {
+        release_raster(frame);
+        return 0;
+    }
+    if (fvm_render_queue_submit(view->raster_queue, frame) != FVM_OK)
     {
         release_raster(frame);
         return 0;
@@ -208,6 +241,7 @@ static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long
         {
             view->painted_revision = frame->revision;
             view->displayed_scene = frame->scene;
+            view->displayed_overlay = frame->overlay_key;
             ++view->activity;
             fvm_movie_drag_destroy(view->drag_layers);
             view->drag_layers = NULL;

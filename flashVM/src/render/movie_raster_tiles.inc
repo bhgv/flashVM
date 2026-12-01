@@ -159,6 +159,8 @@ void compose_desktop_panes(const FVM_MovieRaster &job, unsigned omitted, FVM_Ras
 }
 
 
+#include "movie_raster_overlay.inc"
+
 /* EN/RU: See movie_raster.h. / См. movie_raster.h. */
 extern "C" FVM_Result fvm_movie_raster_draw_desktop(FVM_MovieRaster *job, FVM_RasterSurface *surface)
 {
@@ -166,6 +168,17 @@ extern "C" FVM_Result fvm_movie_raster_draw_desktop(FVM_MovieRaster *job, FVM_Ra
         surface->stride < (size_t)surface->width * 4)
     {
         return FVM_INVALID_ARGUMENT;
+    }
+    if (job->preview_tile)
+    {
+        try
+        {
+            return draw_desktop_overlay(*job, surface);
+        }
+        catch (const std::bad_alloc &)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
     }
     size_t table_first = 0, table_end = 0;
     for (size_t i = 0; i < job->marks.size(); ++i)

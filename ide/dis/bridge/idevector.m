@@ -127,7 +127,7 @@ Idevector: module
     paste: fn(doc: ref Document, text: string): int;
     brushfit: fn(points: array of Point, width, height: int): array of Node;
     # Adopt one checked FlashVM capsule. Conflict delegates overlap to the paint model.
-    brushoutline: fn(doc: ref Document, path: string): int;
+    brushoutline: fn(doc: ref Document, path: string, deferred: int): int;
     # Allocate a clean empty document and private history. No I/O or channel operation.
     create: fn(): ref Document;
     # Sole owner/worker precomputes immutable committed wire bytes before handoff.

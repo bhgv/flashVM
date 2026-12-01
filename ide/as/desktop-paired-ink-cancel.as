@@ -8,5 +8,7 @@
 function discardDesktopInk() {
     desktopInkRemoved = desktopInkClip.removeMovieClip();
     desktopInkClip = false;
+    desktopInkSamples = false;
+    desktopInkPane = false;
     desktopInkViewport = false;
 }

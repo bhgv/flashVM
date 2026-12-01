@@ -4,9 +4,9 @@
 
 
 // EN: Keep round stroke caps inside the paper. The packed point still uses
-// the original logical coordinates for the authoritative Limbo contour.
+// the original logical coordinates for the finished contour.
 // RU: Оставить круглые окончания внутри листа. Упакованная точка сохраняет
-// исходные логические координаты для итогового контура Limbo.
+// исходные логические координаты для итогового контура.
 function paintDesktopInkSample() {
     desktopInkRadius = desktopInkWidth / 2;
     desktopInkX = Math.max(desktopInkRadius, Math.min(desktopInkRight - desktopInkRadius, desktopVectorMouseX));

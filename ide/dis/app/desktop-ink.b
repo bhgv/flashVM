@@ -11,7 +11,7 @@ PairedInk: adt
     revision: int; # Source revision from its vector declaration.
     x: int; # Window pixel of the initial press.
     y: int; # Window pixel of the initial press.
-    width: int; # Bytes per sample. Zero carries one fitted outline.
+    width: int; # Bytes per sample. One carries an ASCII outline byte.
     used: int; # Number of bytes already accepted.
     points: array of byte; # Immutable packed points when complete.
 };
@@ -19,12 +19,12 @@ PairedInk: adt
 
 # EN: Append a fragment for the current ticket. Payload is eight hex digits
 # each for pane, revision, sample offset and total. Optional 't' adds six
-# elapsed-time digits to each five-digit point. Marker 'v' carries two packed
-# endpoints and one fitted path. The current input turn owns the assembly.
+# elapsed-time digits to each five-digit point. Marker 'v' counts ASCII bytes
+# of one fitted path instead of samples. The current input turn owns the assembly.
 # RU: Добавить фрагмент текущего билета. Панель, ревизия, смещение и число
 # точек задаются по восемь шестнадцатеричных цифр. Маркер 't' добавляет шесть
-# цифр времени к пяти цифрам каждой точки. Маркер 'v' передаёт две упакованные
-# точки и готовый контур. Буфер принадлежит текущему циклу ввода.
+# цифр времени к пяти цифрам каждой точки. Маркер 'v' считает байты ASCII
+# готового контура вместо отсчётов. Буфер принадлежит текущему циклу ввода.
 appendink(codec: Uibridge, event: ref Uibridge->Message, ticket: int,
           stroke: ref PairedInk): ref PairedInk
 {
@@ -39,21 +39,20 @@ appendink(codec: Uibridge, event: ref Uibridge->Message, ticket: int,
     (offsetok, offset) := codec->parseword(bytes, 16);
     (countok, count) := codec->parseword(bytes, 24);
     if (!slotok || !revisionok || !offsetok || !countok || slot < 1 || slot > Idedesktop->MaxWindows ||
-        revision < 0 || count < 2 || count > Idevector->MaxNodes || offset < 0 || offset > count) {
+        revision < 0 || count < 2 || offset < 0 || offset > count) {
         return nil;
     }
+    limit := Idevector->MaxNodes;
     if (int bytes[start] == 'v') {
-        # A detached FlashVM worker can send a complete straight-stroke contour.
-        # Its two packed endpoints preserve the fallback through Boolean painting.
-        outline := bytes[start+1:];
-        if (offset != 0 || count != 2 || len outline <= 10 || len outline > 320) {
-            return nil;
-        }
-        return ref PairedInk(slot, revision, event.first, event.second, 0, len outline, outline);
-    }
-    if (int bytes[start] == 't') {
+        start++;
+        width = 1;
+        limit *= 32; # One cubic verb and six bounded decimal coordinates.
+    } else if (int bytes[start] == 't') {
         start++;
         width = 11;
+    }
+    if (count > limit) {
+        return nil;
     }
     payload := len bytes - start;
     if (payload <= 0 || payload % width != 0) {

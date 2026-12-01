@@ -1,6 +1,6 @@
 // Copyright (c) 2026 bhgv
-// EN: Fit the exact round nib outline of an unclipped straight brush stroke.
-// RU: Строить точный круглый контур прямого мазка внутри листа.
+// EN: Fit an unclipped straight brush stroke.
+// RU: Построить прямой мазок внутри листа.
 
 asinc function outlineDesktopBrush(points, diameter) {
     var xy = function(at) {
@@ -57,8 +57,7 @@ asinc function outlineDesktopBrush(points, diameter) {
         var scale = diameter / (2 * Math.sqrt(span));
         var tx = dx * scale;
         var ty = dy * scale;
-        outline = points.substr(start, 5) + points.substr(finish, 5)
-            + "M " + coords(a[0] + ty, a[1] - tx) + "L " + coords(b[0] + ty, b[1] - tx)
+        outline = "M " + coords(a[0] + ty, a[1] - tx) + "L " + coords(b[0] + ty, b[1] - tx)
             + arc(b[0], b[1], ty, 0 - tx, tx, ty)
             + arc(b[0], b[1], tx, ty, 0 - ty, tx)
             + "L " + coords(a[0] - ty, a[1] + tx)

@@ -53,6 +53,14 @@ FVM_Result fvm_movie_raster_capture(FVM_Context *, FVM_Object *, const FVM_Affin
  * RU: Отрисовать независимую задачу в растр вызывающего. Не обращается к VM. */
 FVM_Result fvm_movie_raster_draw(const FVM_MovieRaster *, FVM_RasterSurface *);
 
+/* EN: Retain the completed frozen backdrop while overlay owns only the
+ * detached paint of paneKey's final transient child. The owner calls this
+ * before queue submission. Return zero if no compatible full cache exists.
+ * RU: Удержать завершённый фон. Overlay содержит только независимые команды
+ * последнего временного клипа панели paneKey. Вызывать владельцу до постановки
+ * в очередь. Ноль означает, что полный совместимый кэш недоступен. */
+int fvm_movie_raster_overlay_backdrop(FVM_MovieRaster *overlay, const FVM_MovieRaster *base, unsigned paneKey);
+
 /* EN: Draw the desktop and retain reusable pane tiles inside its owned recording.
  * RU: Отрисовать desktop и сохранить переиспользуемые растры панелей в записи. */
 FVM_Result fvm_movie_raster_draw_desktop(FVM_MovieRaster *, FVM_RasterSurface *);

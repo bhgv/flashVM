@@ -72,6 +72,10 @@ struct FVM_PairedView
     size_t drag_bytes;          /* Exact byte capacity of the spare buffer. */
     int raster_pending; /* One complete-scene job is outstanding. */
     int drag_pending;   /* One preview job borrows the displayed recording or layers. */
+    unsigned displayed_overlay; /* Pane whose transient-only recording is displayed, or zero. */
+    unsigned dirty_pane;        /* Only this pane changed since the paint fence. */
+    unsigned long dirty_from;   /* Last frame revision before a contiguous pane update. */
+    unsigned long dirty_through; /* Most recent revision in that update. */
     unsigned long displayed_scene; /* Hit geometry revision actually presented to the window. */
     FVM_MovieRaster *displayed_recording; /* Detached painter tree for the displayed scene. */
     FVM_MovieDrag *drag_layers; /* Frozen native planes, retained until pending jobs return. */
@@ -392,86 +396,7 @@ int fvm_paired_view_step(FVM_PairedView *view, FVM_StyxRpcPlayback *playback,
     return fvm_styxrpc_playback_dispatch(playback, dispatch, state) == FVM_OK ? 1 : -1;
 }
 
-/* EN: Write exactly one raster to the borrowed PPM stream. Return one on success.
- * RU: Записать один растр в заимствованный поток PPM. Вернуть один при успехе. */
-static int write_ppm(FILE *file, const FVM_RasterSurface *surface)
-{
-    unsigned char row[PAIRED_MAX_PIXELS * PAIRED_RGB_BYTES];
-    unsigned int x, y;
-    if (fprintf(file, "P6\n%u %u\n255\n", surface->width, surface->height) < 0)
-    {
-        return 0;
-    }
-    for (y = 0; y < surface->height; ++y)
-    {
-        const unsigned char *source = surface->pixels + y * surface->stride;
-        for (x = 0; x < surface->width; ++x)
-        {
-            memcpy(row + x * PAIRED_RGB_BYTES, source + x * PAIRED_RGBA_BYTES, PAIRED_RGB_BYTES);
-        }
-        if (fwrite(row, PAIRED_RGB_BYTES, surface->width, file) != surface->width)
-        {
-            return 0;
-        }
-    }
-    return 1;
-}
-
-
-/* EN/RU: See player_view.h. / См. player_view.h. */
-int fvm_paired_view_capture(FVM_PairedView *view, FVM_StyxRpcPlayback *playback)
-{
-    static const char suffix[] = ".tmp.XXXXXX";
-    FVM_Context *context;
-    FVM_Object *root;
-    FVM_Affine viewport;
-    size_t length;
-    char *temporary;
-    FILE *file;
-    int fd, good = 0;
-    if (!view || !view->capture)
-    {
-        return 1;
-    }
-    if (!fvm_styxrpc_playback_scene(playback, &context, &root) ||
-        !stage_surface(view, context, &viewport) || !render(&view->surface, context, root, &viewport))
-    {
-        return 0;
-    }
-    length = strlen(view->capture);
-    temporary = malloc(length + sizeof(suffix));
-    if (!temporary)
-    {
-        return 0;
-    }
-    memcpy(temporary, view->capture, length);
-    memcpy(temporary + length, suffix, sizeof(suffix));
-    fd = mkstemp(temporary);
-    if (fd >= 0)
-    {
-        file = fdopen(fd, "wb");
-        if (file)
-        {
-            good = write_ppm(file, &view->surface);
-            if (fclose(file))
-            {
-                good = 0;
-            }
-        }
-        else
-        {
-            close(fd);
-        }
-        good = good && rename(temporary, view->capture) == 0;
-        if (!good)
-        {
-            unlink(temporary);
-        }
-    }
-    free(temporary);
-    return good;
-}
-
+#include "player_view_capture.inc"
 
 /* EN/RU: See player_view.h. / См. player_view.h. */
 void fvm_paired_view_notify(FVM_PairedView *view, void (*notify)(void *), void *state)

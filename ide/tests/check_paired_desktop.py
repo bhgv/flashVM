@@ -350,27 +350,31 @@ def verify_merge_drawing(drawing, capture):
     return data
 
 
-# EN: Match an actual closed pointer gesture against both its SVG and raster.
-# RU: Сверить замкнутый жест указателя по SVG и пикселям.
+# EN: Match the closed and long open pointer gestures against saved SVG and pixels.
+# RU: Сверить замкнутый и длинный открытый жесты по сохранённому SVG и пикселям.
 def verify_brush_sweep(drawing, capture):
     shapes = list(ET.parse(drawing).getroot())
-    if len(shapes) != 1 or shapes[0].attrib.get("fill") != "#245ac4":
-        raise RuntimeError("expected one blue closed brush sweep")
+    if [shape.attrib.get("fill") for shape in shapes] != ["#245ac4", "#245ac4"]:
+        raise RuntimeError("expected independent closed and open blue sweeps")
     outline = shapes[0].attrib.get("d", "")
     if outline.count("M") != 2 or outline.count("C") != 4:
         raise RuntimeError(f"closed sweep lost its hole or fixed-nib corners: {outline}")
+    open_sweep = shapes[1].attrib.get("d", "")
+    if len(open_sweep) <= 957 or open_sweep.count("M") != 1 or open_sweep.count("C") < 43:
+        raise RuntimeError(f"open sweep lost its multi-fragment cubic contour: {open_sweep}")
     header = b"P6\n960 640\n255\n"
     data = capture.read_bytes()
     if not data.startswith(header) or len(data) != len(header) + 960 * 640 * 3:
         raise RuntimeError("wrong brush sweep raster extent")
     expected = ((220, 448, "245ac4"), (220, 540, "245ac4"), (160, 490, "245ac4"),
                 (285, 490, "245ac4"), (220, 490, "ffffff"), (146, 490, "ffffff"),
-                (204, 477, "ffffff"), (210, 470, "ffffff"))
+                (204, 477, "ffffff"), (210, 470, "ffffff"),
+                (170, 556, "245ac4"), (395, 560, "245ac4"), (260, 568, "ffffff"))
     for x, y, color in expected:
         at = len(header) + (960 * y + x) * 3
         if data[at:at + 3].hex() != color:
             raise RuntimeError(f"wrong brush sweep pixel at {x},{y}: {data[at:at + 3].hex()}")
-    print("PASS 40 ms brush anchors, smoothed jitter, exact closure and cubic corners")
+    print("PASS 40 ms brush anchors, editable loop, and multi-fragment cubic open sweep")
     return data
 
 
