@@ -3,7 +3,6 @@
 # RU: Запуск поставляемых примеров компиляции и исполнение экспортированного кода.
 
 from pathlib import Path
-import json
 import os
 import subprocess
 import sys
@@ -44,13 +43,23 @@ def main():
     for name, marker in tutorials:
         with tempfile.TemporaryDirectory(prefix="compiler example ") as directory:
             work = Path(directory)
+            if name == "artifact-export":
+                # EN/RU: The editor snapshot replaces the disk text. A sibling header
+                # is resolved before the SDK. Снимок заменяет текст на диске, include
+                # сначала разрешается рядом с исходником.
+                (work / "example.b").write_text("stale disk source\n", encoding="utf-8")
+                (work / "sys.m").write_bytes((runtime.parent / "include/limbo/sys.m").read_bytes())
             execute(runtime, modules / (name + ".dis"), mode, work, marker)
             if name == "artifact-export":
-                debug = json.loads((work / "example.firdbg").read_text(encoding="utf-8"))
-                if "return 6*7;" not in debug["source"]:
-                    raise RuntimeError("exported debug lost the original source")
-                execute(runtime, work / "example.dis", mode, work,
-                        "DATA 0 42\nDATA 8 1\n", ("--inspect-words", "0", "2"))
+                debug = (work / "example.sbl").read_text(encoding="utf-8").splitlines()
+                if debug[:5] != ["limbo .sbl 2.1", "Example", "2",
+                                 str(work / "example.b"), str(work / "sys.m")]:
+                    raise RuntimeError("linked symbol map lost the workspace paths")
+                execute(runtime, work / "example.dis", mode, work, "compiled snapshot: 42\n")
+                if (work / "example.b").read_text(encoding="utf-8") != "stale disk source\n":
+                    raise RuntimeError("build changed the editor source on disk")
+            if list(work.glob("disvm-limbo.*")):
+                raise RuntimeError("compiler staging directory survived completion")
         print("PASS compiler example and cleanup: " + name + " " + mode)
 
 

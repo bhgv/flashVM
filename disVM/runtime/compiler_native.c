@@ -1,4 +1,7 @@
-/* Optional compiler builtin: native libraries return copied artifacts to Dis. */
+/* Copyright (c) 2026 bhgv
+ * EN: Capture input and publish owned compiler outputs for the Dis builtin.
+ * RU: Снимок входа и публикация собственных результатов компиляции для Dis.
+ */
 #include "lib9.h"
 #include "isa.h"
 #include "interp.h"
@@ -7,16 +10,25 @@
 #include "kernel.h"
 #include "fircompilermod.h"
 #include "sys_capture.h"
-#include "../compiler/compiler_engine.h"
+#include "compiler_limbo.h"
+#include "runtime_gc.h"
+#include "shared_bytes.h"
+#include "vfs/guest.h"
+#include "vfs/native_wait.h"
+#include "../../tools/limbo-bootstrap/host/workspace_io.h"
+#include <pthread.h>
 #include <stddef.h>
 
+extern char *dvm_runtime_file_path(String *name); /* Borrow validated UTF-8 while the frame is rooted. */
+static pthread_mutex_t engine = PTHREAD_MUTEX_INITIALIZER; /* The bounded frontend has process-global state. */
 
-/* Exact generated eight-cell tuple; access through byte copies for packed slots. */
+/* EN: Exact generated eight-cell tuple, copied for packed slots.
+ * RU: Точный восьмипольный кортеж, копируемый для packed slots. */
 typedef struct
 {
     WORD stage;      /* Result stage from Fircompiler constants. */
     Array *artifact; /* [GC:] Caller-mapped fresh byte array. */
-    Array *debug;    /* [GC:] Caller-mapped fresh FIRDBG1 array. */
+    Array *debug;    /* [GC:] Caller-mapped fresh debug byte array. */
     String *message; /* [GC:] Caller-mapped copied diagnostic. */
     WORD kind;       /* Source diagnostic enum, zero otherwise. */
     WORD line;       /* One-based source line, zero if absent. */
@@ -25,7 +37,8 @@ typedef struct
 } CompilerResult;
 
 
-/* Protected builder borrows a rooted result tuple and native-owned complete output. */
+/* [GC:] EN: Protected publisher borrows the rooted tuple and complete C output.
+ * RU: Защищённая публикация заимствует rooted tuple и готовый результат C. */
 typedef struct
 {
     void *result;             /* Borrowed caller result, never retained after native return. */
@@ -33,9 +46,11 @@ typedef struct
 } CompilerBuild;
 
 
-/* [GC:] Clear all previous tuple roots before their destructors run. result is
+/* [GC:] EN: Clear all previous tuple roots before their destructors run. result is
  * borrowed, possibly packed caller storage. Reject malformed/multiply aliased
- * owners before mutation. No allocation or asynchronous work occurs. */
+ * owners before mutation. No allocation or asynchronous work occurs.
+ * RU: Обнулить корни result до деструкторов. Packed tuple заимствован;
+ * неверные и кратные владельцы отвергаются до изменений, без аллокаций. */
 static void clear_result(void *result)
 {
     CompilerResult empty;
@@ -57,9 +72,11 @@ static void clear_result(void *result)
 }
 
 
-/* [GC:] Copy native bytes into a new mapped VM array, rooting it before any
+/* [GC:] EN: Copy native bytes into a new mapped VM array, rooting it before any
  * later allocation. slot is borrowed packed return storage; bytes/size are
- * bounded native input. Allocation exceptions are handled by the outer protect. */
+ * bounded native input. Allocation exceptions are handled by the outer protect.
+ * RU: Скопировать bytes/size в новый массив и укоренить его в slot.
+ * Исключения аллокации обрабатывает внешний kprotect. */
 static void publish_bytes(void *slot, const unsigned char *bytes, size_t size)
 {
     Array *array;
@@ -73,9 +90,11 @@ static void publish_bytes(void *slot, const unsigned char *bytes, size_t size)
 }
 
 
-/* [GC:] Publish complete independently copied outputs under kprotect. argument
+/* [GC:] EN: Publish complete independently copied outputs under kprotect. argument
  * is a borrowed C builder. Return one after all allocations; success stage is
- * written last so partial construction can never advertise a successful build. */
+ * written last so partial construction can never advertise a successful build.
+ * RU: Опубликовать собственные копии из argument под kprotect.
+ * Вернуть один после аллокаций; стадия успеха записывается последней. */
 static int publish_result(void *argument)
 {
     CompilerBuild *build = argument;
@@ -98,39 +117,147 @@ static int publish_result(void *argument)
 }
 
 
-/* Compile a captured native-cell invocation on the sole VM owner. frame/inputs
- * stay rooted during this serialized blocking call. No scheduler unlock, process
- * launch or UI access occurs. Native buffers retire on every VM allocation error;
- * heap results are copied and rooted separately, never foreign pointers. */
+/* [GC:] EN: Compile native-owned input outside the heap. group is a retained
+ * caller namespace for the named profile, or NULL for the bounded library.
+ * Cleans input/namespace before reentry; output retains only native copies.
+ * RU: Компиляция копии входа вне кучи. group удерживает namespace для
+ * именованного профиля либо NULL для библиотеки. Вход и namespace освобождаются
+ * до возврата в кучу; в output остаются только копии C. */
+static void compile_snapshot(const F_Fircompiler_compile *call, DVM_Namespace *group, const char *path,
+                             unsigned char *source, size_t size, DvmCompileOutput *output)
+{
+    DVM_VfsWait *wait = NULL;
+    int released = group ? dvm_vfs_path_enter(&wait) : dvm_runtime_gc_native_try_leave();
+    if (released >= 0)
+    {
+        if (group)
+        {
+            dvm_compile_limbo(group, path, source, size, call->optimize, output);
+        }
+        else
+        {
+            pthread_mutex_lock(&engine);
+            dvm_compile(call->language, call->target, call->optimize, source, size, output);
+            pthread_mutex_unlock(&engine);
+        }
+        if (dvm_vfs_wait_end(wait))
+        {
+            dvm_compile_dispose(output);
+            output->stage = DVM_COMPILE_RESOURCE;
+            output->kind = 0;
+            output->line = 0;
+            output->offset = -1;
+            output->length = 0;
+            strcpy(output->message, "NC64 compilation cancelled");
+        }
+    }
+    else
+    {
+        strcpy(output->message, released == -2 ? "NC64 compilation cancelled" : "compiler admission unavailable");
+    }
+    free(source);
+    dvm_namespace_release(group);
+    if (released >= 0)
+    {
+        dvm_runtime_gc_native_enter(released);
+    }
+}
+
+
+/* [GC:] EN: Validate a rooted call and take independent source/path copies.
+ * Return output with native ownership; no guest pointer is used during I/O.
+ * RU: Проверить rooted call и скопировать source/path. output владеет данными
+ * C; во время I/O указатели на объекты Dis не используются. */
+static void capture_source(const F_Fircompiler_compile *call, DvmCompileOutput *output)
+{
+    memset(output, 0, sizeof(*output));
+    output->offset = -1;
+    output->stage = DVM_COMPILE_INVALID;
+    if (call->language < 1 || call->language > 4 || call->target < 1 || call->target > 3 ||
+        (call->optimize != 0 && call->optimize != 1))
+    {
+        strcpy(output->message, "invalid compiler request");
+        return;
+    }
+    DVM_NamespacePlan plan;
+    DVM_Namespace *group = NULL;
+    const char *path = NULL;
+    if (call->path != H && D2H(call->path)->t != &Tstring)
+    {
+        error(exType);
+    }
+    int named = call->language == 4 && call->target == 1 && call->path != H && call->path->len != 0;
+    if (named)
+    {
+        path = dvm_runtime_file_path(call->path);
+        if (!path || strlen(path) >= DVM_NS_PATH_LIMIT || strpbrk(path, "\r\n"))
+        {
+            strcpy(output->message, "invalid logical Limbo source path");
+            return;
+        }
+    }
+    size_t size = 0;
+    if (call->source != H)
+    {
+        if (D2H(call->source)->t != &Tarray || call->source->t == nil || call->source->t == H ||
+            call->source->t->size != 1 || call->source->t->np != 0 || call->source->len < 0)
+        {
+            error(exType);
+        }
+        size = call->source->len;
+    }
+    if (size > (named ? LIMBO_WORKSPACE_FILE : DVM_COMPILER_MAX_SOURCE))
+    {
+        output->stage = DVM_COMPILE_LIMIT;
+        strcpy(output->message, named ? "source exceeds 2 MiB" : "source exceeds 64 KiB");
+        return;
+    }
+    output->stage = DVM_COMPILE_RESOURCE;
+    unsigned char *source = malloc(size ? size : 1);
+    if (!source || (size && dvm_runtime_bytes_snapshot(call->source->data, source, size)))
+    {
+        free(source);
+        strcpy(output->message, "could not capture compiler source");
+        return;
+    }
+    if (named)
+    {
+        DVM_Namespace *active = dvm_namespace_current_group();
+        group = active ? dvm_namespace_copy(active) : NULL;
+        if (!group)
+        {
+            free(source);
+            strcpy(output->message, "could not capture compiler namespace");
+            return;
+        }
+        if (!dvm_namespace_plan(group, path, &plan) || plan.path[0] != '/' ||
+            !plan.path[1] || strpbrk(plan.path, "\r\n"))
+        {
+            dvm_namespace_release(group);
+            free(source);
+            output->stage = DVM_COMPILE_INVALID;
+            strcpy(output->message, "invalid logical Limbo source path");
+            return;
+        }
+    }
+    compile_snapshot(call, group, named ? plan.path : NULL, source, size, output);
+}
+
+
+/* [GC:] EN: Compile a captured native frame and copy both outputs after reentry.
+ * Native buffers are retired even on managed allocation failure.
+ * RU: Собрать вызов из frame и скопировать оба результата после reentry.
+ * Буферы C освобождаются и при ошибке управляемой аллокации. */
 void Fircompiler_compile(void *frame)
 {
     F_Fircompiler_compile call;
     DvmCompileOutput output;
     CompilerBuild build;
-    const unsigned char *source = NULL;
-    size_t size = 0;
-    int valid;
     dvm_sys_capture(frame, &call, sizeof(call), offsetof(F_Fircompiler_compile, ret), sizeof(CompilerResult));
     dvm_sys_owner(&call.source);
+    dvm_sys_owner(&call.path);
     clear_result(call.ret);
-    valid = call.language >= 1 && call.language <= 4 && call.target >= 1 && call.target <= 3 &&
-            (call.optimize == 0 || call.optimize == 1);
-    if (call.source != H)
-    {
-        if (D2H(call.source)->t != &Tarray || call.source->t == nil || call.source->t == H ||
-            call.source->t->size != 1 || call.source->t->np != 0 || call.source->len < 0)
-        {
-            error(exType);
-        }
-        source = call.source->data;
-        size = call.source->len;
-    }
-    dvm_compile(valid ? (int)call.language : 0,
-                valid ? (int)call.target : 0,
-                valid ? (int)call.optimize : 0,
-                source,
-                size,
-                &output);
+    capture_source(&call, &output);
     build.result = call.ret;
     build.output = &output;
     if (!kprotect(publish_result, &build))
@@ -143,9 +270,11 @@ void Fircompiler_compile(void *frame)
 }
 
 
-/* Register the generated module only in explicitly linked compiler hosts.
+/* EN: Register the generated module only in explicitly linked compiler hosts.
  * No parameters/results, allocations beyond builtin registration or retained
- * parser contexts. Fail before exposing a mismatched native tuple contract. */
+ * parser contexts. Fail before exposing a mismatched native tuple contract.
+ * RU: Зарегистрировать сгенерированный модуль в compiler host. Ошибка layout
+ * возникает до публикации модуля; состояния парсера здесь нет. */
 void dvm_compiler_initialize(void)
 {
     F_Fircompiler_compile layout;

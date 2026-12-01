@@ -8,7 +8,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version: **0.1902**. [Русская версия](README.ru.md).
+Development version: **0.1903**. [Русская версия](README.ru.md).
 
 [NC64 linker for Limbo and FIR 1.0](fir/v1/doc/NC64_LINK.md).
 

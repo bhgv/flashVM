@@ -92,7 +92,7 @@ init()
         for (optimize := 0; optimize <= 1; optimize++) {
             for (target := 1; target <= 3; target++) {
                 (status, artifact, debug, message, kind, line, offset, length) :=
-                    native->compile(language, target, optimize, input);
+                    native->compile(language, target, optimize, input, "");
                 check(status == Fircompiler->Ok && len artifact > 0 && len debug > 0 &&
                       message == "" && kind == 0 && line == 0 && offset == -1 && length == 0, "native success");
                 check(string input == source, "input immutable");
@@ -109,15 +109,15 @@ init()
     }
     bad := array of byte "# π😀 failure\nimplement M;M:module{value:fn():int;};value():int{return missing;}";
     (stage, bytes, debug, message, kind, line, offset, length) :=
-        native->compile(Fircompiler->Limbo, Fircompiler->Dis, 0, bad);
+        native->compile(Fircompiler->Limbo, Fircompiler->Dis, 0, bad, "");
     check(stage == Fircompiler->Source && bytes == nil && debug == nil && kind != 0 &&
           line == 2 && offset > 0 && length == 7 && message != "", "located source rejection");
     save("compiler-error-source", bad);
     save("compiler-error-location", array of byte sys->sprint("%d %d %d\n", line, offset, length));
-    (stage, bytes, debug, message, kind, line, offset, length) = native->compile(1 << 40, 1, 0, bad);
+    (stage, bytes, debug, message, kind, line, offset, length) = native->compile(1 << 40, 1, 0, bad, "");
     check(stage == Fircompiler->Invalid && bytes == nil && debug == nil, "wide invalid option");
     (stage, bytes, debug, message, kind, line, offset, length) =
-        native->compile(4, 1, 0, array[Fircompiler->MaxSource + 1] of byte);
+        native->compile(4, 1, 0, array[Fircompiler->MaxSource + 1] of byte, "");
     check(stage == Fircompiler->Limit && bytes == nil && debug == nil, "source budget");
     owner := workspace->start(core);
     channel := worker->start(workspace, owner);
@@ -128,7 +128,7 @@ init()
     opened := workspacecall(owner, request);
     check(opened.status == Ideworkspace->Ok, "workspace open");
     build := Idecompiler->Request(7, Idecompiler->Build, opened.document,
-                                  opened.core.revision, 4, 1, 1, nil);
+                                  opened.core.revision, 4, 1, 1, "", nil);
     built := workercall(channel, build);
     check(built.id == 7 && built.status == Ideworkspace->Ok && built.compiler == Fircompiler->Ok &&
           built.ticket > 0 && len built.debug > 0, "worker build");
@@ -171,7 +171,7 @@ init()
     edited := workspacecall(owner, request);
     check(edited.status == Ideworkspace->Ok && edited.core.status == Idecore->Ok, "edit during pending job");
     (stage, bytes, debug, message, kind, line, offset, length) =
-        native->compile(4, 1, 0, array of byte pending.text);
+        native->compile(4, 1, 0, array of byte pending.text, "");
     check(stage == Fircompiler->Ok, "compile old snapshot honestly");
     request.operation = Ideworkspace->FinishBuild;
     request.ticket = pending.ticket;

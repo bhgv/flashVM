@@ -53,10 +53,10 @@ def main():
             source,
             panels=panels,
         )
-        first = bad.index("missing")
+        first = bad.index("\n") + 1
         if not any(panel[0] == 7 and "Build status=5 stage=2:" in panel[2] for panel in panels):
             raise RuntimeError("source diagnostic was not presented as plain read-only output")
-        if not any({view[3], view[4]} == {first, first + 7} and view[-1] == bad for view in views):
+        if not any({view[3], view[4]} == {first, len(bad)} and view[-1] == bad for view in views):
             raise RuntimeError(
                 "F8 did not select the original UTF-8 diagnostic in character coordinates"
             )

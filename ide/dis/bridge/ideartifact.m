@@ -5,7 +5,7 @@ Ideartifact: module
     Export, # Fetch a current artifact and exclusively create one explicit output file.
     Shutdown: con iota; # Acknowledge terminal retirement; borrowed services remain live.
     Binary, # Export the compiled container, requiring .dis/.fir/.swf as appropriate.
-    Debug: con iota; # Export original FIRDBG1, requiring .firdbg; not a target PC map.
+    Debug: con iota; # Export the current .sbl or original .firdbg, matching the build.
     Ok, # All bytes accepted by the file service; no durability promise.
     Invalid, # Invalid correlation, operation, part, path or suffix; no file is opened.
     Conflict, # Requested editor revision is stale.

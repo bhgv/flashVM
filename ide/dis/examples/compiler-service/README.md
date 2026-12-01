@@ -5,9 +5,9 @@
 The actual Dis entry opens a canonical logical document, obtains its real
 revision, sends an optimized Limbo→Dis build through idecompiler, fetches the
 admitted independent artifact, then acknowledges both worker and workspace
-shutdown. Every nonblank source line is commented. It loads no UI/Draw/Tk module,
-spawns no host compiler process and does not automatically execute the output.
-The source computes 6×7; native acceptance separately executes compiled artifacts.
+shutdown. The snapshot defines an `init` using `sys.m`. The packaged compiler
+returns a linked `.dis` image and its `.sbl` map. The tutorial fetches both in
+memory and reports success after cleanup.
 
 From an installed enabled package, run in its directory or use absolute paths:
 
@@ -19,8 +19,8 @@ From an installed enabled package, run in its directory or use absolute paths:
 Expected marker: PASS compiler tutorial: revision=ok artifact=ok shutdown=ok.
 Fircompiler=ON must be recorded in NATIVE-MODULES.txt. OFF packages keep the
 portable worker but its start returns nil; the tutorial cannot fabricate a build.
-The native call is serialized/blocking and has no cancellation. GUI panels and
-final debugger PC maps are not implemented by this example.
+The worker's resident waits for the compiler. See the [build panel tutorial](../build-panel/README.md)
+for the editor-facing request.
 
 compiler-service-check.dis is separate acceptance code: it builds 24 AS1/2/3/
 Limbo artifacts, saves them to the caller cwd through explicit Sys.create, and

@@ -49,6 +49,13 @@ Biobuf *limbo_interface_include(char *path);
 int limbo_interface_path(const char *path);
 
 
+/* EN: Open the interface from borrowed Dis/description bytes, kind=1/2.
+ * The returned Biobuf owns its seekable source; NULL sets the local error.
+ * RU: Открыть интерфейс из байтов Dis/описания, kind=1/2. Biobuf владеет
+ * перематываемым исходником, при NULL установлена ошибка. */
+Biobuf *limbo_interface_from_bytes(StyxRpcDisBytes data, int kind);
+
+
 /* EN: Return owned description bytes for free, or empty if unavailable.
  * RU: Вернуть собственные байты описания для free либо пустой результат. */
 StyxRpcDisBytes limbo_interface_build(const Decl *module);

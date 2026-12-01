@@ -369,8 +369,11 @@ install_runtime_payload() {
     copy_tree "$ROOT/disVM/runtime/fixtures/resident-table-fifo-edit" "$destination/source/threading/fixtures/resident-table-fifo-edit"
     copy_tree "$ROOT/ide/dis/examples/workspace" "$destination/examples/workspace"
     copy_tree "$ROOT/tools/limbo-bootstrap/upstream/module" "$destination/include/limbo"
-    copy_file "$ROOT/disVM/upstream/module/readdir.m" "$destination/include/limbo/readdir.m"
-    copy_file "$ROOT/disVM/upstream/module/regex.m" "$destination/include/limbo/regex.m"
+    # EN/RU: Ship interfaces for the extra libraries and builtins in this runtime.
+    # Поставить интерфейсы дополнительных библиотек и builtin этого runtime.
+    for file in debug dis loader readdir regex srv styx styxservers; do
+        copy_file "$ROOT/disVM/upstream/module/$file.m" "$destination/include/limbo/$file.m"
+    done
     copy_file "$ROOT/disVM/upstream/appl/lib/tests/regex-unicode.b" "$destination/examples/regex-unicode.b"
     copy_file "$ROOT/ide/dis/idecore.m" "$destination/include/limbo/idecore.m"
     copy_file "$ROOT/disVM/module/uibridge.m" "$destination/include/limbo/uibridge.m"

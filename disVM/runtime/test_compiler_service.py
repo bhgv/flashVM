@@ -57,11 +57,13 @@ def main():
             ):
                 raise RuntimeError("missing service completion\n" + result.stdout + result.stderr)
             stats = re.search(r"instructions=(\d+) native=(\d+) gc_runs=(\d+)", result.stderr)
+            fast_passes = re.search(r"\bfast_passes=(\d+)", result.stderr)
+            collected = stats and int(stats[3]) > 0 or fast_passes and int(fast_passes[1]) > 0
             if (
                 not stats
                 or int(stats[1]) == 0
                 or (int(stats[2]) > 0) != (mode == "--jit")
-                or (quantum == 1 and int(stats[3]) == 0)
+                or (quantum == 1 and not collected)
                 or "tables_live=0 keys_live=0" not in result.stderr
             ):
                 raise RuntimeError("wrong service dispatch/GC/teardown\n" + result.stderr)

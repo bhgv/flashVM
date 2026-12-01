@@ -260,11 +260,13 @@ if(LIMBO_RETAINED_COMPILER)
   endif()
   set(cocor_lexer "${CMAKE_CURRENT_BINARY_DIR}/cocor-limbo-lexer.c")
   set(cocor_parser "${CMAKE_CURRENT_BINARY_DIR}/cocor-limbo-parser.c")
-  add_custom_command(OUTPUT "${cocor_lexer}" "${cocor_parser}"
+  set(cocor_symbols "${CMAKE_CURRENT_BINARY_DIR}/cocor-limbo-symbols.c")
+  add_custom_command(OUTPUT "${cocor_lexer}" "${cocor_parser}" "${cocor_symbols}"
     COMMAND "${PYTHON_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/prepare_cocor.py"
       --lexer "${limbo_lexer}" --parser "${limbo_parser}"
-      --output-lexer "${cocor_lexer}" --output-parser "${cocor_parser}"
-    DEPENDS "${limbo_lexer}" "${limbo_parser}" prepare_cocor.py VERBATIM)
+      --symbols "${u}/limbo/sbl.c" --output-lexer "${cocor_lexer}" --output-parser "${cocor_parser}"
+      --output-symbols "${cocor_symbols}"
+    DEPENDS "${limbo_lexer}" "${limbo_parser}" "${u}/limbo/sbl.c" prepare_cocor.py VERBATIM)
   set(fir_module "${CMAKE_CURRENT_BINARY_DIR}/fir-limbo-module.c")
   set(fir_image "${CMAKE_CURRENT_BINARY_DIR}/fir-limbo-image.c")
   add_custom_command(OUTPUT "${fir_module}" "${fir_image}"
@@ -273,9 +275,10 @@ if(LIMBO_RETAINED_COMPILER)
       --output-module "${fir_module}" --output-image "${fir_image}"
     DEPENDS "${limbo_com}" "${u}/limbo/dis.c" prepare_fir.py prepare_cocor.py VERBATIM)
   set(retained_sources ${limbo_core_sources})
-  list(REMOVE_ITEM retained_sources "${limbo_com}" upstream/limbo/dis.c)
-  add_library(limbo_retained STATIC ${retained_sources} "${cocor_lexer}" "${cocor_parser}"
-    "${fir_module}" "${fir_image}" host/cocor_input.c host/compiler_output.c host/fir_dis.c)
+  list(REMOVE_ITEM retained_sources "${limbo_com}" upstream/limbo/dis.c upstream/limbo/sbl.c)
+  add_library(limbo_retained STATIC ${retained_sources} "${cocor_lexer}" "${cocor_parser}" "${cocor_symbols}"
+    "${fir_module}" "${fir_image}" host/cocor_input.c host/compiler_output.c host/fir_dis.c
+    host/workspace_io.c host/workspace_source.c)
   target_include_directories(limbo_retained PRIVATE "${u}/limbo"
     "${CMAKE_CURRENT_SOURCE_DIR}/host" "${limbo_token_directory}")
   target_compile_definitions(limbo_retained PRIVATE "INCPATH=\"${u}/module\"")

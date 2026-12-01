@@ -98,9 +98,9 @@ init()
     endings := array[] of {"", ".dis", ".fir", ".swf"};
     for (target := Fircompiler->Dis; target <= Fircompiler->Swf; target++) {
         build := buildcall(builds, Idebuildpanel->Request(2, panel->Build, opened.revision,
-                           Fircompiler->Limbo, target, 1, nil));
+                           Fircompiler->Limbo, target, 1, "", nil));
         check(build.status == panel->Ok, "build");
-        snapshot := buildcall(builds, Idebuildpanel->Request(3, panel->Artifact, opened.revision, 0, 0, 0, nil));
+        snapshot := buildcall(builds, Idebuildpanel->Request(3, panel->Artifact, opened.revision, 0, 0, 0, "", nil));
         job.target = target;
         job.part = artifacts->Binary;
         job.path = "export" + string target + endings[target];
@@ -149,7 +149,7 @@ init()
     job.operation = artifacts->Shutdown;
     result = exportcall(exports, job);
     check(result.status == artifacts->Ok, "export shutdown");
-    stopped := buildcall(builds, Idebuildpanel->Request(5, panel->Shutdown, 0, 0, 0, 0, nil));
+    stopped := buildcall(builds, Idebuildpanel->Request(5, panel->Shutdown, 0, 0, 0, 0, "", nil));
     check(stopped.status == panel->Ok, "panel shutdown");
     document <-= Idecore->Request(6, core->Shutdown, edited.revision, 0, 0, "", "", documents);
     closed := <-documents;

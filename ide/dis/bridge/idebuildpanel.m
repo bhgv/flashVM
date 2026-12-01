@@ -1,4 +1,6 @@
-# Revision-bound compiler panel for an existing editor document, entirely on Dis.
+# Copyright (c) 2026 bhgv
+# EN: Revision-bound compiler panel for an existing editor document.
+# RU: Панель компиляции по ревизии открытого документа.
 Idebuildpanel: module
 {
     PATH: con "idebuildpanel.dis"; # Portable module; native compiler remains optional.
@@ -23,6 +25,7 @@ Idebuildpanel: module
         language: int; # Build: Fircompiler AS1..Limbo.
         target: int; # Build: Fircompiler Dis/Fir/Swf.
         optimize: int; # Build: zero or one.
+        path: string; # Build: editor source path, relative or absolute in its namespace.
         reply: chan of Reply; # Required rendezvous; callers must consume the reply.
     };
 
@@ -39,14 +42,15 @@ Idebuildpanel: module
         diagnostic: string; # Plain native text; never interpreted as markup.
         document: Idecore->Reply; # Snapshot or validated diagnostic character selection.
         artifact: array of byte; # Artifact: independent copied binary, nil otherwise.
-        debug: array of byte; # Artifact: independent original FIRDBG1, nil otherwise.
+        debug: array of byte; # Artifact: independent copied source map, nil otherwise.
+        debugext: string; # Artifact: .sbl or .firdbg, matching its actual bytes.
     };
 
 
     # Borrow core/document and loaded workspace/compiler implementations. Return a
     # new channel or nil if any input/native compiler is unavailable. The service
     # owns its private workspace/compiler, never the editor document. Every call
-    # blocks; the native parser blocks the sole VM owner. No cancellation exists.
+    # awaits its acknowledgement on the caller's resident.
     start: fn(core: Idecore, document: chan of Idecore->Request,
               workspace: Ideworkspace, compiler: Idecompiler): chan of Request;
 };

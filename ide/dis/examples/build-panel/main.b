@@ -27,7 +27,7 @@ init()
     }
     document := core->start(); # The caller owns this document, not the panel.
     documents := chan of Idecore->Reply; # Receive actual source-state acknowledgements.
-    source := "implement M;M:module{value:fn():int;};value():int{return 6*7;}"; # Bounded numeric Limbo.
+    source := "implement M;\ninclude \"sys.m\";\nM:module{init:fn();};\ninit(){sys:=load Sys Sys->PATH;sys->print(\"hello\\n\");}\n";
     document <-= Idecore->Request(1, core->Open, 0, 0, 0, source, "", documents); # Establish saved source.
     opened := <-documents; # Capture the authoritative editor revision.
     endpoint := panel->start(core, document, workspace, compiler); # Create private worker/workspace owners.
@@ -41,7 +41,7 @@ init()
     }
     answers := chan of Idebuildpanel->Reply; # Consume one response per operation.
     request := Idebuildpanel->Request(42, panel->Build, opened.revision, Fircompiler->Limbo,
-                                      Fircompiler->Dis, 1, answers); # Explicit optimized Dis output.
+                                      Fircompiler->Dis, 1, "example.b", answers); # Build an unsaved named snapshot.
     endpoint <-= request; # Snapshot, compile and recheck the same editor revision.
     built := <-answers; # A native success must also pass panel revision admission.
     ok := opened.status == core->Ok && built.status == panel->Ok && built.compiler == Fircompiler->Ok;
@@ -49,7 +49,8 @@ init()
     endpoint <-= request; # No source/result access bypasses the typed channel.
     artifact := <-answers; # Binary/debug arrays are independently owned copies.
     ok = ok && artifact.status == panel->Ok && len artifact.artifact > 0 && len artifact.debug > 0;
-    ok = ok && artifact.target == Fircompiler->Dis && artifact.language == Fircompiler->Limbo;
+    ok = ok && artifact.target == Fircompiler->Dis && artifact.language == Fircompiler->Limbo &&
+        artifact.debugext == ".sbl";
     request.operation = panel->Shutdown; # Retire private compiler owners first.
     endpoint <-= request; # The endpoint becomes terminal after this acknowledgement.
     stopped := <-answers; # Never send another request to the retired endpoint.
@@ -58,7 +59,7 @@ init()
     retired := <-documents; # Receive its own terminal reply before releasing roots.
     ok = ok && retired.status == core->Ok;
     if (!ok) { # Cleanup has already completed even if compilation failed.
-        raise "fail: build panel tutorial result";
+        raise "fail: build panel tutorial result " + built.diagnostic;
     }
     sys->print("PASS build panel tutorial: revision=ok binary=ok debug=ok owners=closed\n"); # Report verified behavior only.
 } # Returning releases copied artifacts; no executable file has been published.

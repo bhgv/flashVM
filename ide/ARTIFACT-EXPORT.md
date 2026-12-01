@@ -1,15 +1,16 @@
-# Explicit binary/debug export — v0.1672
+# Explicit binary/debug export — v0.1903
 
-Build with F7, then press **Ctrl+F7** for a binary or **Ctrl+Shift+F7** for original
-FIRDBG1. The existing Dis field opens an explicit destination; Enter attempts to
+Build with F7, then press **Ctrl+F7** for a binary or **Ctrl+Shift+F7** for debug
+symbols. The existing Dis field opens an explicit destination. Enter attempts to
 create a **new** file, Escape cancels. Successful export shows the byte count.
 Errors leave the destination editable and preserve source, history, caret and
 saved revision. Existing files, directories and symlinks are always rejected:
 choose another name. Export never silently overwrites the source or an old build.
 
 The suggested binary suffix is the retained artifact's actual `.dis`, `.fir` or
-`.swf`, independent of the source path's name. Debug export requires `.firdbg`;
-it is original source/FIR information, not Inferno `.sbl` or a final target-PC map.
+`.swf`, independent of the source path's name. Named Limbo builds return an
+`.sbl` map for linked instructions. Other builds return original FIRDBG1
+source information and use the extension `.firdbg`.
 A successful F7 build is required for the current source revision. The service
 rejects stale revisions, absent results, mismatched targets and wrong suffixes
 before opening a destination. Plain F7 still writes no file.
@@ -43,8 +44,8 @@ The shared file port uses POSIX O_CREAT|O_EXCL or Windows _O_CREAT|_O_EXCL throu
 its selected OS adapter. There is no stat/open gap. Owners are allocated before
 creation; a later stream/write error may leave an empty/partial **new** file.
 No rollback, rename transaction, fsync/durability or filesystem sandbox is claimed.
-Existing objects are never truncated by exclusive export. Native I/O and
-compilation block the sole VM owner; no cancellation/background responsiveness.
+Existing objects are never truncated by exclusive export. The exporting resident
+awaits I/O. The compiler waits on its own resident.
 
 ## Compiler consistency correction
 

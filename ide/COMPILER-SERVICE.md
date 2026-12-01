@@ -2,28 +2,29 @@
 
 [Revision-bound graphical Build / Панель сборки](BUILD-PANEL.md)
 
-# Native library compiler jobs on Dis — runtime 0.33
+# Compiler jobs on Dis — v0.1903
 
 [Русский](COMPILER-SERVICE.ru.md) · [Workspace](WORKSPACE.md) · [Worker interface](dis/bridge/idecompiler.m) · [Native interface](../disVM/module/fircompiler.m) · [C99 service](../disVM/compiler/compiler_engine.h) · [Tutorial](dis/examples/compiler-service/README.md)
 
-The IDE has an executable build-service route: a Limbo worker snapshots a real
-workspace document, invokes our Coco/R/FIR libraries through a typed native module,
-and submits the actual artifact with its original ticket/revision. Dis still owns
-document, job and publication policy. The native extension has no UI authority.
-No shell, Python, external Inferno emulator or compiler CLI process implements a
-native compile call. Python is development acceptance tooling only.
+The [build panel](BUILD-PANEL.md) sends the exact editor snapshot and source path
+to the native module. The Limbo worker submits the result with the original
+workspace ticket and revision. A named Limbo build runs the same packaged
+Coco/R, FIR and NC64 linker as the standard runtime build. It returns Dis and an
+`.sbl` map for its linked instructions.
 
-The graphical F7 Build/F8 diagnostics now use this service through Idebuildpanel. Run/Debug controls, automatic
-artifact loading/execution and full debugger connection remain unfinished.
-The bounded source compiler does not yet compile the complete Limbo IDE itself;
-complex IDE modules are still bootstrapped from the pinned compiler source.
+The compiler runs in an isolated child process for each named build. It reads
+the main source from the editor snapshot and requests each include through the
+caller's DisVM namespace. Files beside the logical source path take precedence.
+`/include/limbo` supplies the standard interfaces, with the shipped headers as
+a fallback for absent names. The driver uses its fixed sibling executable
+`limbo-native` and private staging directory. Python is development tooling.
 
 ## Three interfaces and ownership
 
 | Layer | Interface | Responsibility |
 | --- | --- | --- |
 | Host library | dvm_compile / dvm_compile_dispose | Source → verified FIR → optional optimization → complete artifact |
-| Native Dis module | $Fircompiler.compile | Capture matched NC64 frame, validate options, copy native bytes into rooted Dis results |
+| Native Dis module | $Fircompiler.compile | Capture the source and options, compile the chosen target and copy the results into Dis |
 | Limbo worker | idecompiler.start → request channel | BeginBuild snapshot, native call, FinishBuild admission, unique reply and shutdown |
 
 The C99 library is independent of VM headers. Inputs are borrowed immutable UTF-8
@@ -36,9 +37,9 @@ parser has process-global state. No source parser has been added outside Coco/R.
 The native boundary captures the generated frame before callbacks. Packed result
 slots use byte copies. Previous mapped roots are validated together and cleared
 before destruction. Each new array is rooted before the next allocation; protected
-publication releases all C buffers even if Dis allocation raises. Inputs remain
-on the live caller stack during compilation. No C buffer, heap pointer or native
-layout crosses a module/channel wire boundary. Byte arrays may use canonical or
+publication releases all C buffers even if Dis allocation raises. The input byte
+snapshot and namespace selection belong to the native call. The resident leaves
+managed heap admission while compiling. Byte arrays may use canonical or
 pointer-free one-byte module-local descriptors; descriptor identity alone does
 not establish their primitive layout in NC64.
 
@@ -46,14 +47,16 @@ The worker retains loaded modules and the borrowed workspace endpoint on its
 server stack. It owns no document and never shuts down the workspace. Shutdown
 is FIFO and terminal: consume its acknowledgement and do not send again. Requests
 without a reply endpoint are ignored; valid endpoints receive exactly one reply.
-A missing native module makes start return nil. No fallback process is launched.
+A missing native module makes start return nil.
 
 ## Formats, budgets and diagnostics
 
-Languages 1..4 are AS1, AS2, AS3 and Limbo. They retain their existing executable
-coverage; AS3 here is AVM1 compatibility, not ABC/AVM2. Targets are 1 Dis, 2 FIR,
-3 SWF. optimize must be exactly zero or one. Wider NC64 integers are validated
-before conversion into host C int.
+Call `compile(language, target, optimize, source, path)` with language 1..4
+(AS1, AS2, AS3, Limbo), target 1..3 (Dis, FIR, SWF) and optimize 0 or 1. `source`
+is UTF-8 bytes. For Limbo/Dis give `path` as a relative or absolute logical source
+name in the caller's namespace. The name may identify an unsaved file. An empty
+path selects the bounded in-memory source profile for Limbo/Dis. Other targets
+use that profile regardless of path. AS3 in this profile targets AVM1.
 
 FIR output is canonical. Dis uses the existing NC64 scalar/hosted backend. SWF is
 a complete SWF8 file produced from a private SWO through libswl_core with stage
@@ -61,16 +64,14 @@ a complete SWF8 file produced from a private SWO through libswl_core with stage
 explicitly; no partial SWO is mislabeled SWF. The same CLI options reproduce the
 service's bytes. Native compilation does not execute or publish these artifacts.
 
-Source is limited to 65536 UTF-8 bytes. Artifact and original FIRDBG1 independently
-allow at most 2097152 bytes. Workspace adds its existing 2 MiB per artifact and
-8 MiB aggregate limits. Temporary streams use the existing secure FIR staging
-policy; an unavailable temporary directory is a diagnosed failure. The caller
-chooses whether and where returned bytes are saved. The tutorial's Sys.create
-is an explicit client action, separate from service authority.
+The named compiler accepts up to 2 MiB for each source and include.
+The bounded profile accepts 64 KiB of source. Each result array is limited to
+2 MiB. The workspace keeps its aggregate 8 MiB budget. An unavailable temporary
+directory produces a resource failure. The export request chooses the output path.
 
 | Stage | Meaning |
 | --- | --- |
-| Ok (0) | Complete artifact and original debug bytes |
+| Ok (0) | Complete artifact and its debug bytes |
 | Invalid (1) | Invalid option/input representation |
 | Source (2) | Source-library rejection; inspect diagnostic kind and location |
 | Verify (3) | FIR reader/verifier/optimizer rejection |
@@ -80,9 +81,11 @@ is an explicit client action, separate from service authority.
 
 The native tuple also returns plain message, public source diagnostic kind,
 one-based line, zero-based UTF-8 byte offset and byte length. Absent location is
-line=0, offset=-1, length=0. EOF locations may have zero length. Debug is the
-original source/unoptimized FIR provenance, unchanged across target/optimization;
-it is not a final Dis/SWF/native-PC debugger map. The module name is ide_build.
+line=0, offset=-1, length=0. For named Limbo, the range covers a reported physical
+line in the main source. Include failures carry the file and location in the
+plain diagnostic. The named profile preserves the module name and logical
+source paths in `.sbl`. The bounded profile returns original FIRDBG1 source
+provenance and uses the module name `ide_build`.
 
 The worker Reply.status is a workspace status; Reply.compiler is the native
 stage or -1 if no compilation ran. A failed native compile is submitted through
@@ -93,11 +96,11 @@ again. A failed job preserves the previous successful artifact only while its
 source revision is current. A result from an old real snapshot cannot replace a
 newer document, even if its compilation succeeded.
 
-Compilation is synchronous and blocks the sole VM execution owner. There is no
-cancellation, parallel parser or responsiveness guarantee during a native call.
-Workspace admission handles revision changes between job phases; the acceptance
-case explicitly compiles an old snapshot and then rejects its late real bytes.
-It does not pretend edits ran concurrently inside a blocking native call.
+The calling Dis resident waits. Named compilations from separate residents can
+run in parallel. Resident cancellation interrupts the private source stream and
+the current include wait on providers that support cancellation. A build-panel
+request itself has no cancellation operation. Workspace checks the revision
+again before admitting the result.
 
 ## Build and package
 
@@ -127,7 +130,8 @@ Packages record Fircompiler=ON/OFF in NATIVE-MODULES.txt. Enabled packages ship
 compiler-service.dis/.sbl, idecompiler.dis/.sbl, interfaces, source, documentation
 and the service archive. Disabling the capability removes installer-owned stale
 tutorial/archive products. The ordinary worker module remains loadable and its
-start reports unavailable. No deployed CLI binary is needed by the builtin.
+start reports unavailable. The named build uses the `limbo-native` and
+`include/limbo` already shipped beside the runtime.
 
 With `DVM_RUNTIME_COMPILER=ON`, building `disvm` or `disvm-editor` also builds
 `compiler-service.dis`, `build-panel.dis` and `artifact-export.dis`, including
@@ -139,8 +143,9 @@ available when `DVM_RUNTIME_TESTS=OFF`; they are defined in
 
 With runtime tests enabled, `disvm_compiler_examples_jit` and
 `disvm_compiler_examples_interpreter` run the three examples in separate temporary
-directories, verify the exported source debug data and execute the exported Dis
-with result `42`. The [test implementation](../disVM/runtime/test_compiler_examples.py)
+directories, verify the logical paths in the exported symbols, and execute the
+Dis compiled from the unsaved snapshot with result `42`.
+The [test implementation](../disVM/runtime/test_compiler_examples.py)
 needs Python only on the development host. Graphical compiler builds also expose
 `disvm_desktop_workflow_jit` and `disvm_desktop_workflow_interpreter`: complete
 headless desktop editing, save, build-console, thumbnail and dirty-close checks.
@@ -161,8 +166,8 @@ artifact copies, rejection of late real compilation after an edit, and terminal
 shutdown. The C99 fixture alternates 24 successful owned results with 32 clean
 failures, tests double disposal and unavailable temporary staging. Relocated SDK
 checks relink the C99 client against shipped archives and rerun native builds
-without references to the original checkout. Physical ARM64/RV64, full IDE
-self-hosting and final debugger attachment remain separate acceptance work.
+without references to the original checkout. Physical ARM64/RV64 and debugger
+attachment to an IDE build remain separate acceptance work.
 
 These extensive historical registrations are currently archived, outside the
 default native test set. Their sources remain available; the active checks above

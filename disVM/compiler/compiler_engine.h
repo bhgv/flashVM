@@ -32,7 +32,7 @@ typedef struct
     DvmCompileStage stage;   /* First failed stage or OK. */
     unsigned char *artifact; /* Owned full FIR/Dis/SWF, NULL after failure. */
     size_t artifact_size;    /* Exact artifact bytes. */
-    unsigned char *debug;    /* Owned original FIRDBG1, NULL after failure. */
+    unsigned char *debug;    /* Owned debug bytes, FIRDBG1 from dvm_compile. */
     size_t debug_size;       /* Exact debug bytes. */
     char message[512];       /* Copied plain diagnostic, always terminated. */
     int kind;                /* Public FirSourceDiagnosticKind, zero for non-source failures. */

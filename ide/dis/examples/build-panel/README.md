@@ -1,7 +1,7 @@
 # Existing-document build tutorial
 
-`main.b` runs on our Dis interpreter/JIT and compiles one bounded numeric Limbo
-module through `Idebuildpanel`. Every line explains the caller's responsibility:
+`main.b` runs on the Dis interpreter and JIT. It compiles a named Limbo module
+with `sys.m` through `Idebuildpanel`. The code shows how to
 open an editor document, capture its revision, start private compilation services,
 request optimized Dis, check both admission and compiler stage, fetch copied
 binary/debug arrays, stop the panel, and finally stop the separately owned editor.
@@ -12,10 +12,8 @@ matching installed module collection with `Fircompiler=ON`. Success prints
 `PASS build panel tutorial: revision=ok binary=ok debug=ok owners=closed`.
 An OFF host reports the missing capability after retiring its document.
 
-Change the explicit target to `Fircompiler->Fir` or `Fircompiler->Swf` to request
-a different format. Change the source and language together for AS1/AS2/AS3.
-These are bounded frontends, not complete language implementations. Artifact
-metadata reports its actual format; never relabel bytes by changing a filename.
+To build FIR or SWF, choose a source supported by the bounded frontend for that
+target. Artifact metadata reports the actual format and debug extension.
 For an editor, rebuild after each source revision and use Diagnostic to obtain a
 current `Idecore.Utf8Span` character range. Old revisions cannot fetch results.
 

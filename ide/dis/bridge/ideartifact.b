@@ -60,13 +60,16 @@ serve(sys: Sys, files: Idefileops, panel: Idebuildpanel,
         }
         if (request.part == Debug) {
             ending = ".firdbg";
-        }
-        if (!validpath(request.path, ending)) {
+            if (!validpath(request.path, ending) && !validpath(request.path, ".sbl")) {
+                request.reply <-= response;
+                continue;
+            }
+        } else if (!validpath(request.path, ending)) {
             request.reply <-= response;
             continue;
         }
         answers := chan of Idebuildpanel->Reply;
-        builds <-= Idebuildpanel->Request(request.id, panel->Artifact, request.revision, 0, 0, 0, answers);
+        builds <-= Idebuildpanel->Request(request.id, panel->Artifact, request.revision, 0, 0, 0, "", answers);
         artifact := <-answers;
         response.status = NoArtifact;
         if (artifact.status == panel->Conflict) {
@@ -78,9 +81,10 @@ serve(sys: Sys, files: Idefileops, panel: Idebuildpanel,
                 bytes := artifact.artifact;
                 if (request.part == Debug) {
                     bytes = artifact.debug;
+                    ending = artifact.debugext;
                 }
                 response.status = Invalid;
-                if (len bytes > 0 && len bytes <= Idefileops->MaxBytes) {
+                if (len bytes > 0 && len bytes <= Idefileops->MaxBytes && validpath(request.path, ending)) {
                     response.status = Io;
                     if (files->writebytes(sys, request.path, bytes, 1) == Idefileops->Ok) {
                         response.status = Ok;

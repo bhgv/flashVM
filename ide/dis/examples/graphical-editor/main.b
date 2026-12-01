@@ -281,7 +281,7 @@ stopbuild(panel: Idebuildpanel, endpoint: chan of Idebuildpanel->Request)
 {
     if (endpoint != nil) {
         answers := chan of Idebuildpanel->Reply;
-        endpoint <-= Idebuildpanel->Request(1, panel->Shutdown, 0, 0, 0, 0, answers);
+        endpoint <-= Idebuildpanel->Request(1, panel->Shutdown, 0, 0, 0, 0, "", answers);
         stopped := <-answers;
         if (stopped.status != panel->Ok) {
             raise "fail: graphical compiler panel shutdown";
@@ -757,7 +757,7 @@ init()
                 buildmessage = "Export unavailable: enable Fircompiler";
                 if (exports != nil) {
                     answers := chan of Idebuildpanel->Reply;
-                    builds <-= Idebuildpanel->Request(1, buildpanel->Artifact, reply.revision, 0, 0, 0, answers);
+                    builds <-= Idebuildpanel->Request(1, buildpanel->Artifact, reply.revision, 0, 0, 0, "", answers);
                     artifact := <-answers;
                     buildmessage = "Export requires a current successful build; status=" + string artifact.status;
                     if (artifact.status == buildpanel->Ok) {
@@ -772,7 +772,7 @@ init()
                         }
                         if (state.shift) {
                             exportpart = Ideartifact->Debug;
-                            ending = ".firdbg";
+                            ending = artifact.debugext;
                         }
                         inputfield = fields->create();
                         if (fields->set(inputfield, path + ending, 1) != fields->Ok) {
@@ -804,7 +804,7 @@ init()
                     }
                     answers := chan of Idebuildpanel->Reply;
                     builds <-= Idebuildpanel->Request(1, operation, reply.revision,
-                                                      language, target, 1, answers);
+                                                      language, target, 1, path, answers);
                     built := <-answers;
                     buildmessage = "Build status=" + string built.status + " stage=" + string built.compiler;
                     if (built.diagnostic != "") {

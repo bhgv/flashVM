@@ -1,3 +1,6 @@
+# Copyright (c) 2026 bhgv
+# EN: Compile a workspace snapshot and admit its exact revision.
+# RU: Компиляция снимка документа и публикация по его точной ревизии.
 implement Idecompiler;
 include "idecore.m";
 include "ideworkspace.m";
@@ -5,8 +8,10 @@ include "fircompiler.m";
 include "idecompiler.m";
 
 
-# Send a copied request to the borrowed workspace endpoint and consume its reply.
+# EN: Send a copied request to the borrowed workspace endpoint and consume its reply.
 # Returns the workspace result; no response channel or document authority escapes.
+# RU: Отправить копию запроса в owner и получить ответ workspace; канал ответа
+# и право владения документом не передаются.
 call(owner: chan of Ideworkspace->Request, request: Ideworkspace->Request): Ideworkspace->Reply
 {
     request.reply = chan of Ideworkspace->Reply;
@@ -15,9 +20,10 @@ call(owner: chan of Ideworkspace->Request, request: Ideworkspace->Request): Idew
 }
 
 
-# Serve one FIFO on this Dis process. workspace/native/owner stay rooted until
-# acknowledged shutdown; requests/results are copied values. Native compilation
-# blocks this VM owner, but ticket/revision admission remains the workspace's job.
+# EN: Serve borrowed workspace/native/owner and requests to acknowledged shutdown.
+# Only this resident awaits compilation. Workspace admits results by ticket.
+# RU: Обслужить workspace/native/owner и requests до подтверждённого завершения.
+# Компиляцию ждёт этот резидент. Workspace принимает результаты по билету.
 serve(workspace: Ideworkspace, native: Fircompiler,
       owner: chan of Ideworkspace->Request, requests: chan of Request)
 {
@@ -62,7 +68,8 @@ serve(workspace: Ideworkspace, native: Fircompiler,
         debug: array of byte;
         (response.compiler, artifact, debug, response.diagnostic, response.kind,
          response.line, response.offset, response.length) =
-            native->compile(request.language, request.target, request.optimize, array of byte snapshot.text);
+            native->compile(request.language, request.target, request.optimize,
+                            array of byte snapshot.text, request.path);
         job.operation = Ideworkspace->FinishBuild;
         job.ticket = snapshot.ticket;
         job.success = response.compiler == Fircompiler->Ok;
@@ -78,8 +85,10 @@ serve(workspace: Ideworkspace, native: Fircompiler,
 }
 
 
-# Load the exact optional native module and retain it on the spawned server stack.
-# Return a fresh channel or nil; no subprocess, UI call or workspace ownership transfer.
+# EN: With borrowed workspace/owner, load the builtin and root it in a new
+# resident. Return its endpoint or nil if dependencies are unavailable.
+# RU: По workspace/owner загрузить builtin и удержать в новом резиденте.
+# Вернуть endpoint либо nil при отсутствии зависимости.
 start(workspace: Ideworkspace, owner: chan of Ideworkspace->Request): chan of Request
 {
     if (workspace == nil || owner == nil) {

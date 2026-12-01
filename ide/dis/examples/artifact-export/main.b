@@ -14,9 +14,10 @@ ArtifactExportTutorial: module
 };
 
 
-# Build and explicitly export new example.dis/example.firdbg in the caller cwd.
+# EN: Build and explicitly export new example.dis/example.sbl in the caller cwd.
 # No parameters. Each endpoint remains rooted here until its terminal reply.
-# Compilation blocks the native VM owner; this example promises no background UI.
+# RU: Собрать и экспортировать новые example.dis и example.sbl в текущий каталог.
+# Аргументов нет; endpoints удерживаются здесь до подтверждения завершения.
 init()
 {
     sys := load Sys Sys->PATH; # Resolve the actual console capability.
@@ -29,7 +30,9 @@ init()
     }
     document := core->start(); # The caller owns this document, not the panel.
     documents := chan of Idecore->Reply; # Receive actual source-state acknowledgements.
-    source := "implement M;M:module{value:fn():int;};value():int{return 6*7;}"; # Bounded numeric Limbo.
+    source := "implement Example;\ninclude \"sys.m\";\nExample:module{init:fn();};\n"+
+        "init(){sys:=load Sys Sys->PATH; values := array[] of {6, 7}; "+
+        "sys->print(\"compiled snapshot: %d\\n\", values[0]*values[1]);}\n";
     document <-= Idecore->Request(1, core->Open, 0, 0, 0, source, "", documents); # Establish saved source.
     opened := <-documents; # Capture the authoritative editor revision.
     endpoint := panel->start(core, document, workspace, compiler); # Create private worker/workspace owners.
@@ -43,7 +46,7 @@ init()
     }
     answers := chan of Idebuildpanel->Reply; # Consume one response per operation.
     request := Idebuildpanel->Request(42, panel->Build, opened.revision, Fircompiler->Limbo,
-                                      Fircompiler->Dis, 1, answers); # Explicit optimized Dis output.
+                                      Fircompiler->Dis, 1, "example.b", answers); # Explicit named, optimized Dis output.
     endpoint <-= request; # Snapshot, compile and recheck the same editor revision.
     built := <-answers; # A native success must also pass panel revision admission.
     ok := opened.status == core->Ok && built.status == panel->Ok && built.compiler == Fircompiler->Ok;
@@ -51,7 +54,8 @@ init()
     endpoint <-= request; # No source/result access bypasses the typed channel.
     artifact := <-answers; # Binary/debug arrays are independently owned copies.
     ok = ok && artifact.status == panel->Ok && len artifact.artifact > 0 && len artifact.debug > 0;
-    ok = ok && artifact.target == Fircompiler->Dis && artifact.language == Fircompiler->Limbo;
+    ok = ok && artifact.target == Fircompiler->Dis && artifact.language == Fircompiler->Limbo &&
+        artifact.debugext == ".sbl";
     files := load Idefileops Idefileops->PATH; # Load the binary I/O library.
     exports := load Ideartifact Ideartifact->PATH; # Load portable export policy.
     owner: chan of Ideartifact->Request; # No owner exists until dependencies are checked.
@@ -67,8 +71,8 @@ init()
         owner <-= save; # Fetch only this current revision, then create with OEXCL.
         binary := <-replies; # Existing files remain untouched and report Io.
         ok = ok && binary.status == exports->Ok; # Preserve any previous failure.
-        save.part = exports->Debug; # Original FIRDBG1 is a separate requested file.
-        save.path = "example.firdbg"; # Never label source debug information .sbl.
+        save.part = exports->Debug; # Export the linked symbol map separately.
+        save.path = "example.sbl"; # The map refers to the source path and instruction positions.
         owner <-= save; # This is not an atomic binary/debug pair transaction.
         debug := <-replies; # The result is still not loaded or executed.
         ok = ok && debug.status == exports->Ok;
@@ -85,7 +89,7 @@ init()
     retired := <-documents; # Receive its own terminal reply before releasing roots.
     ok = ok && retired.status == core->Ok;
     if (!ok) { # Cleanup has already completed even if compilation failed.
-        raise "fail: build panel tutorial result";
+        raise "fail: export tutorial result " + built.diagnostic;
     }
     sys->print("PASS artifact tutorial: binary/debug=new revision=ok owners=closed\n"); # Report verified behavior only.
 } # Returning releases copied artifacts; only the explicitly requested new files have been published.

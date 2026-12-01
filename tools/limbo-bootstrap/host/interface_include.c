@@ -112,6 +112,43 @@ Biobuf *limbo_interface_snapshot(StyxRpcDisBytes source)
 }
 
 
+/* EN: Open the source in borrowed description bytes; caller closes the result.
+ * RU: Открыть исходник из байтов описания; Biobuf закрывает caller. */
+static Biobuf *description_source(StyxRpcDisBytes description)
+{
+    StyxRpcDisInfo metadata;
+    Biobuf *source = styxrpc_dis_info_parse(description.data, description.size, &metadata) ?
+        limbo_interface_snapshot(metadata.source) : NULL;
+    if (!source)
+    {
+        werrstr("missing or invalid Dis module interface");
+    }
+    return source;
+}
+
+
+/* EN/RU: See interface_source.h. / См. interface_source.h. */
+Biobuf *limbo_interface_from_bytes(StyxRpcDisBytes data, int kind)
+{
+    StyxRpcDisBytes description = {0};
+    size_t size;
+    if (kind == 2)
+    {
+        return description_source(data);
+    }
+    if (data.size >= STYXRPC_DIS_INFO_TAIL &&
+        styxrpc_dis_info_tail(data.data + data.size - STYXRPC_DIS_INFO_TAIL,
+           STYXRPC_DIS_INFO_TAIL, &size) == 1 && data.size - STYXRPC_DIS_INFO_TAIL >= size)
+    {
+        styxrpc_dis_info_section(data.data + data.size - STYXRPC_DIS_INFO_TAIL - size,
+                                 size, &description);
+    }
+    Biobuf *source = description_source(description);
+    free((void *)description.data);
+    return source;
+}
+
+
 /* EN/RU: See interface_source.h. / См. interface_source.h. */
 Biobuf *limbo_interface_include(char *path)
 {
@@ -127,13 +164,7 @@ Biobuf *limbo_interface_include(char *path)
     }
     StyxRpcDisBytes description = read_description(fd, kind);
     close(fd);
-    StyxRpcDisInfo metadata;
-    Biobuf *source = styxrpc_dis_info_parse(description.data, description.size, &metadata) ?
-        limbo_interface_snapshot(metadata.source) : NULL;
+    Biobuf *source = description_source(description);
     free((void *)description.data);
-    if (!source)
-    {
-        werrstr("missing or invalid Dis module interface");
-    }
     return source;
 }

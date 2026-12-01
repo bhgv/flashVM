@@ -156,7 +156,7 @@ serve(kind: int, path, text: string, requests: chan of Request, sys: Sys,
                 }
                 if (builds != nil) {
                     answers := chan of Idebuildpanel->Reply;
-                    builds <-= Idebuildpanel->Request(1, panel->Shutdown, 0, 0, 0, 0, answers);
+                    builds <-= Idebuildpanel->Request(1, panel->Shutdown, 0, 0, 0, 0, "", answers);
                     stopped := <-answers;
                     if (stopped.status != panel->Ok) {
                         raise "fail: desktop pane compiler shutdown";
@@ -369,7 +369,7 @@ serve(kind: int, path, text: string, requests: chan of Request, sys: Sys,
                             operation = panel->Diagnostic;
                         }
                         answers := chan of Idebuildpanel->Reply;
-                        builds <-= Idebuildpanel->Request(1, operation, current.revision, sourcekind, target, 1, answers);
+                        builds <-= Idebuildpanel->Request(1, operation, current.revision, sourcekind, target, 1, path, answers);
                         built := <-answers;
                         diagnostic = "Build status=" + string built.status + " stage=" + string built.compiler + " " + built.diagnostic;
                         if (built.status == panel->Ok) {

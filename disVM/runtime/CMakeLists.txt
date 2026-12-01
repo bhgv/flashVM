@@ -394,7 +394,8 @@ add_executable(disvm
 )
 add_dependencies(disvm disvm_runtime_sources)
 if(DVM_RUNTIME_COMPILER)
-  target_sources(disvm PRIVATE compiler_native.c)
+  target_sources(disvm PRIVATE compiler_native.c compiler_limbo.c compiler_limbo_input.c
+    "${root}/tools/limbo-bootstrap/host/workspace_io.c")
   target_compile_definitions(disvm PRIVATE DVM_RUNTIME_COMPILER=1)
   target_link_libraries(disvm PRIVATE disvm_compiler_engine)
 endif()

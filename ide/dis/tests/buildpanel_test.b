@@ -84,7 +84,7 @@ init()
     opened := doccall(document, Idecore->Request(1, core->Open, 0, 0, 0, source, "", nil));
     endpoint := panel->start(core, document, workspace, compiler);
     check(endpoint != nil && opened.status == core->Ok, "start");
-    job := Idebuildpanel->Request(42, panel->Artifact, opened.revision, 0, 0, 0, nil);
+    job := Idebuildpanel->Request(42, panel->Artifact, opened.revision, 0, 0, 0, "", nil);
     result := call(endpoint, job);
     check(result.id == 42 && result.status == panel->NoArtifact && result.artifact == nil, "no artifact");
     for (target := Fircompiler->Dis; target <= Fircompiler->Swf; target++) {

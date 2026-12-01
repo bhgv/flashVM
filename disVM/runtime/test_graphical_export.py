@@ -28,14 +28,17 @@ def main():
     mode = sys.argv[4]
     with tempfile.TemporaryDirectory(prefix="Dis graphical export ") as directory:
         work = Path(directory)
-        limbo = "# π😀 exported\nimplement M;M:module{value:fn():int;};value():int{return 6*7;}"
+        limbo = (
+            "# π😀 exported\nimplement M;\ninclude \"sys.m\";\nM:module{init:fn();};\n"
+            "init(){sys:=load Sys Sys->PATH;sys->print(\"compiled snapshot: %d\\n\",6*7);}\n"
+        )
         for suffix in ("b", "as", "as1", "as2", "as3"):
             text = limbo if suffix == "b" else "// π😀 exported\ntrace(6*7);"
             source = work / ("source." + suffix)
             source.write_text(text, encoding="utf-8")
             ending = "dis" if suffix == "b" else "swf"
             destination = f"result-{suffix}.{ending}"
-            debug = f"result-{suffix}.firdbg"
+            debug = f"result-{suffix}.sbl" if suffix == "b" else f"result-{suffix}.firdbg"
             events = [envelope(4, 118, 1)] + exportkey()
             events += [envelope(5, text=destination), envelope(4, 13, 1)]
             events += exportkey(True) + [
@@ -55,7 +58,11 @@ def main():
                 or source.read_text(encoding="utf-8") != text
             ):
                 raise RuntimeError("export changed source/history/saved state")
-            if json.loads((work / debug).read_text())["source"] != text:
+            symbols = (work / debug).read_text(encoding="utf-8")
+            if ending == "dis":
+                if not symbols.startswith("limbo .sbl 2.1\nM\n") or str(source) not in symbols.splitlines():
+                    raise RuntimeError("exported symbols lost the original document path")
+            elif json.loads(symbols)["source"] != text:
                 raise RuntimeError("exported debug lost original Unicode source")
             if ending == "swf" and not (work / destination).read_bytes().startswith(b"FWS\x08"):
                 raise RuntimeError("AS export was not a SWF 8 container")
@@ -63,15 +70,12 @@ def main():
             [
                 runtime.with_name("disvm"),
                 "--jit" if mode == "jit" else "--no-jit",
-                "--inspect-words",
-                0,
-                2,
                 work / "result-b.dis",
             ],
             work,
             dict(os.environ, TMPDIR=directory),
         )
-        if "DATA 0 42\nDATA 8 1\n" not in executed.stdout:
+        if "compiled snapshot: 42\n" not in executed.stdout:
             raise RuntimeError("graphically exported Dis did not execute 42")
         source = work / "failure.b"
         source.write_text(limbo, encoding="utf-8")

@@ -1,4 +1,6 @@
-# Optional native library service; no shell, subprocess or UI authority.
+# Copyright (c) 2026 bhgv
+# EN: Optional compiler service for source snapshots and owned output bytes.
+# RU: Сервис компиляции снимков исходника с собственными выходными байтами.
 Fircompiler: module
 {
     PATH: con "$Fircompiler"; # Builtin present only in explicitly linked compiler hosts.
@@ -16,15 +18,24 @@ Fircompiler: module
     Backend, # Dis/object/linker rejection.
     Resource, # Allocation or temporary/output I/O failure.
     Limit: con iota; # Source or output byte budget exceeded.
-    MaxSource: con 65536; # Exact UTF-8 byte budget before any source parsing.
+    MaxSource: con 65536; # Exact UTF-8 byte budget for the unnamed profile.
+    MaxWorkspaceSource: con 2097152; # Named Limbo to Dis input budget in bytes.
     MaxResult: con 2097152; # Independent artifact and debug byte budgets.
 
-    # Serialized, blocking native call. Input stays rooted/immutable until return.
-    # Returns stage, fresh artifact/debug arrays, message, source diagnostic kind,
-    # one-based line, zero-based UTF-8 byte offset, byte length. Missing location
-    # uses line=0, offset=-1, length=0. Failure returns nil arrays; no partial build.
-    # optimize is exactly 0/1; language/target use constants above. Debug is FIRDBG1
-    # before optimization, not a final target PC map. There is no cancellation.
-    compile: fn(language, target, optimize: int, source: array of byte):
+    # EN: Capture source bytes. Limbo/Dis with path uses Coco/R, FIR and NC64
+    # linking and returns a .sbl map. Resolve path and include in the caller's
+    # namespace. With nil or empty path, use the bounded in-memory frontend
+    # and FIRDBG1. Other targets use the bounded frontend for any path.
+    # optimize is 0 or 1. Return stage, copied artifact/debug, message, kind,
+    # one-based line, zero-based byte offset and byte length. No location is
+    # 0/-1/0. On failure both arrays are nil. Only the calling process waits.
+    # RU: Скопировать source. Limbo/Dis с path проходит Coco/R, FIR и линкер
+    # NC64, возвращает .sbl. Path и include разрешаются в namespace caller.
+    # Пустой path выбирает ограниченный фронтенд и FIRDBG1. Остальные цели
+    # используют этот фронтенд. optimize равен 0 или 1. Результат включает
+    # стадию, копии артефакта/символов, сообщение, вид ошибки, строку от 1,
+    # байтовое смещение от 0 и длину. Без позиции 0/-1/0. При ошибке массивы
+    # nil. Ожидает только вызывающий процесс.
+    compile: fn(language, target, optimize: int, source: array of byte, path: string):
         (int, array of byte, array of byte, string, int, int, int, int);
 };

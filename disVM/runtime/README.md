@@ -448,14 +448,14 @@ Sys stat/fstat/dirread and actual Readdir now run through selected platform port
 
 [Native C modules: ABI, GC, errors, workers](NATIVE_MODULES.md) · [Русский](NATIVE_MODULES.ru.md) · [Runnable every-line-commented example](../examples/native-module/README.md).
 
-## Optional compiler library service — 0.33
+## Optional compiler service — v0.1903
 
 [Contract EN](../../ide/COMPILER-SERVICE.md) / [RU](../../ide/COMPILER-SERVICE.ru.md).
-DVM_RUNTIME_COMPILER links our explicit matching C99 FIR/SWL libraries into both
-console and graphical runners. Fircompiler returns copied full FIR/Dis/SWF and
-original debug bytes; Limbo idecompiler coordinates actual workspace tickets.
-No subprocess performs the native call; it blocks the sole VM owner and has no
-UI capability, cancellation or automatic artifact execution. F7 Build/F8 diagnostics are available; Run/Debug controls and final debugger PC maps remain future work.
+DVM_RUNTIME_COMPILER exposes the C99 FIR/SWL libraries and the packaged
+Coco/R compiler through Fircompiler. Named Limbo builds from the IDE emit Dis
+and `.sbl` through FIR and the NC64 linker. DisVM resolves includes in the
+caller's namespace while the compiler works in a separate process. The
+Idecompiler worker coordinates workspace tickets for F7 Build and F8 diagnostics.
 
 [Exact integer identities in the compiler library](../../fir/v1/doc/INTEGER_IDENTITIES.md) / [RU](../../fir/v1/doc/INTEGER_IDENTITIES.ru.md): verified optimization before Dis/SWO emission; rebuild matching FIR libraries and relink this service.
 
