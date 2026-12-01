@@ -2,16 +2,12 @@
  * EN: Exchange frames on named ports over the current Styx attachment.
  * RU: Обмен кадрами через именованные порты на текущем подключении Styx.
  */
-#define _POSIX_C_SOURCE 200809L /* nanosleep on hosted Unix builds. */
 #include "styxrpc/named_cell.h"
 #include "styxrpc/named_srecord.h"
 #include "styxrpc/diagnostics.h"
 #include "vfs_client_internal.h"
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
-
-#define STYXRPC_NAMED_POLL_NS 10000000L /* Idle polling interval, ten milliseconds. */
 
 
 /* EN: Optional stop hook and reply policy for one named exchange.
@@ -20,7 +16,7 @@ typedef struct NamedWait
 {
     StyxRpcNamedStop stop; /* Borrowed until this synchronous operation returns. */
     void *state;          /* Borrowed stop-hook data. */
-    int pending;          /* Empty replies mean a pending port operation. */
+    int pending;          /* Use an open-ended cancellable read for a channel acknowledgement. */
 } NamedWait;
 
 
@@ -154,33 +150,45 @@ StyxRpcVfsFile *styxrpc_named_open(StyxClient *session, const char *path)
 }
 
 
-/* EN: Read the reply length. Poll an empty reply only for a pending rendezvous.
- * RU: Прочитать длину ответа. Опрашивать пустой ответ только при ожидании пары. */
+/* EN: Borrow file and optional wait. Read the one reply prefix with a
+ * cancellable native watch when the channel may have to wait for a peer.
+ * RU: Прочитать один префикс через file и необязательный wait. Для ожидающего
+ * участника канала использовать отменяемое нативное чтение. */
 static StyxRpcIoOutcome wait_reply(StyxRpcVfsFile *file, size_t *size, const NamedWait *wait)
 {
     unsigned char header[STYXRPC_NAMED_REPLY];
-    const struct timespec pause = {0, STYXRPC_NAMED_POLL_NS};
-    for (;;)
+    size_t used;
+    StyxRpcIoOutcome status;
+    if (wait && wait->pending && styxclientfidwatchable(file))
     {
-        size_t used;
-        StyxRpcIoOutcome status = styxrpc_vfs_file_read_until(file, 0, header, sizeof(header), &used,
-            wait ? wait->stop : NULL, wait ? wait->state : NULL);
-        if (status != STYXRPC_IO_OK || (used && used != sizeof(header)))
+        if (wait->stop && wait->stop(wait->state))
         {
-            return status == STYXRPC_IO_OK ? STYXRPC_IO_FAILED : status;
+            return STYXRPC_IO_CANCELLED;
         }
-        if (used)
-        {
-            *size = ((uint32_t)header[0] << 24) | ((uint32_t)header[1] << 16) |
-                ((uint32_t)header[2] << 8) | header[3];
-            return STYXRPC_IO_OK;
-        }
-        if (!wait || !wait->pending)
+        StyxCancel *cancel = wait->stop ? styxcancelcreatepoll(wait->stop, wait->state) : styxcancelcreate();
+        if (!cancel)
         {
             return STYXRPC_IO_FAILED;
         }
-        nanosleep(&pause, NULL);
+        StyxTransfer part;
+        styxclientreadwatch(file, 0, header, sizeof(header), cancel, &part);
+        styxcancelfree(cancel);
+        status = wait->stop && part.cancelled && !part.success ? STYXRPC_IO_CANCELLED :
+            styxrpc_vfs_transfer_outcome(&part, sizeof(header));
+        used = part.count;
     }
+    else
+    {
+        status = styxrpc_vfs_file_read_until(file, 0, header, sizeof(header), &used,
+            wait ? wait->stop : NULL, wait ? wait->state : NULL);
+    }
+    if (status != STYXRPC_IO_OK || used != sizeof(header))
+    {
+        return status == STYXRPC_IO_OK ? STYXRPC_IO_FAILED : status;
+    }
+    *size = ((uint32_t)header[0] << 24) | ((uint32_t)header[1] << 16) |
+        ((uint32_t)header[2] << 8) | header[3];
+    return STYXRPC_IO_OK;
 }
 
 

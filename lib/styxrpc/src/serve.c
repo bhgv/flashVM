@@ -6,6 +6,7 @@
 #include <styx.h>
 #include <styxserver.h>
 #include "server.h"
+#include "serve_wire.h"
 #include "control_internal.h"
 #include "message_internal.h"
 #include "module_slot_internal.h"
@@ -77,6 +78,13 @@ typedef struct TreeFid
 } TreeFid;
 
 static __thread StyxRpcServer *active; /* Current host dispatcher on this native thread. */
+
+
+/* EN/RU: See serve_wire.h. / См. serve_wire.h. */
+Styxserver *styxrpc_server_wire(StyxRpcServer *server)
+{
+    return server ? &server->wire : NULL;
+}
 
 
 #include "serve_program_wait.inc"

@@ -34,6 +34,7 @@ struct Mounted
     StyxFid *fid; /* Owned independent remote open. */
     unsigned long long position; /* Confirmed byte cursor, never guessed on failure. */
     int directory; /* Directory list uses raw stat records, not byte read callbacks. */
+    int named_channel; /* This control fid may defer its reply prefix until rendezvous. */
     int failed; /* Directory cursor aborted; cannot silently become EOF. */
     unsigned char *records; /* Owned directory read frame, or NULL for files. */
     size_t size; /* Confirmed buffered directory bytes. */

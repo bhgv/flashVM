@@ -53,6 +53,13 @@ int styxclientfidcancellable(StyxFid *fid)
 
 
 /* EN/RU: See client.h. / См. client.h. */
+int styxclientfidwatchable(StyxFid *fid)
+{
+    return fid && styxclientwatchable(fid->client);
+}
+
+
+/* EN/RU: See client.h. / См. client.h. */
 const char *styxclientfidpath(const StyxFid *fid)
 {
     return fid && fid->walk_path[0] ? fid->walk_path : NULL;

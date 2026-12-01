@@ -22,7 +22,9 @@ and `cell.view()` to acquire such a view, or project a
 [Styxmodref](STYX-MODULE-REFS.md) export with `project`. `Typed` carries
 a [graph or collection](#mixed-graph-with-live-slots), `Framed` carries
 a complete S-record and `Bytes` carries its body. Serialize operations
-on one port or cell fid. A send waits for a queue slot or a reader.
+on one port or cell fid. A send waits for a queue slot or a reader. A recv
+waits for a frame. The runtime parks the native read until readiness or
+cancellation. Other guest processes continue using their own fids.
 
 ## Byte frames
 

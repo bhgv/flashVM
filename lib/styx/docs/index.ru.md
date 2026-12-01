@@ -147,6 +147,7 @@ Copyright (c) 2026 bhgv
 - [styxclientbidir](reference/styxclientbidir.ru.md) — `Styx::client; hosted native build`
 - [styxclientcancellable](reference/styxclientcancellable.ru.md) — `Styx::client; hosted native build`
 - [styxclientfidcancellable](reference/styxclientfidcancellable.ru.md) — `Styx::client; hosted native build`
+- [styxclientfidwatchable](reference/styxclientfidwatchable.ru.md) — `Styx::client`
 - [styxclientclunk](reference/styxclientclunk.ru.md) — `Styx::client; hosted native build`
 - [styxclientclunkcancel](reference/styxclientclunkcancel.ru.md) — `Styx::client; hosted native build`
 - [styxclientclunklater](reference/styxclientclunklater.ru.md) — `Styx::client; hosted native build`

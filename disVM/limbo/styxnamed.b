@@ -15,7 +15,6 @@ Readstats: con 16; # One detached live registry report.
 Header: con 5; # Request header, bytes.
 Reply: con 4; # Reply length prefix, bytes.
 Maxframe: con 65536; # Maximum payload in one request.
-Idlems: con 10; # Sleep between empty polls.
 Token: con 24; # Cell capability byte count.
 Vectorhead: con 2; # Tag and field count.
 Vectorlength: con 4; # Big-endian field extent.
@@ -71,8 +70,8 @@ submit(fd: ref Sys->FD, operation: int, body: array of byte)
 }
 
 
-# EN: Read a complete acknowledgement length, sleeping only while waiting to pair.
-# RU: Прочитать длину ответа целиком, ожидая только до сопоставления с другой операцией.
+# EN: Read a complete acknowledgement length. The provider holds the read until pairing.
+# RU: Прочитать полную длину ответа. Провайдер удерживает чтение до появления пары.
 response(fd: ref Sys->FD, limit: int): int
 {
     if (sys->seek(fd, big 0, Sys->SEEKSTART) != big 0) {
@@ -82,11 +81,8 @@ response(fd: ref Sys->FD, limit: int): int
     at := 0;
     while (at < Reply) {
         n := sys->read(fd, prefix[at:], Reply-at);
-        if (n < 0 || (n == 0 && at != 0)) {
+        if (n <= 0) {
             raise sys->sprint("named channel reply failed: %r");
-        }
-        if (!n) {
-            sys->sleep(Idlems);
         }
         at += n;
     }

@@ -1,5 +1,19 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1894 — Context playback and waiting named channels
+
+[`fvm_advance`](../include/flashvm/flashvm.h#L97) drives the context-owned SWF root at the authored frame rate.
+Hosts can borrow that root for rendering or input. The desktop player uses
+the same importer. Named-channel send and recv park one read until a peer can
+finish it. An original Styx flush withdraws a still-unpaired operation.
+
+[`fvm_advance`](../include/flashvm/flashvm.h#L97) продвигает корень контекста с частотой фильма. Хост может
+заимствовать этот корень для ввода или отрисовки. Настольный плеер использует
+тот же импортёр. Именованные send и recv ожидают одно чтение до появления
+пары или свободного места. Styx снимает операцию без пары при `Tflush`.
+
+[Context clock](FVM_ADVANCE.md) · [Часы контекста](FVM_ADVANCE.ru.md) · [Именованные каналы](../../lib/styxrpc/reference/named_channel.ru.md)
+
 ## v0.1893 — SWF 8 placement, task language rules and StyxRPC reference reads
 
 SWF 8 PlaceObject3 with normal blending shares the existing timeline controls.
@@ -5300,6 +5314,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
+| `fvm_advance` | function | [include/flashvm/flashvm.h:97](../include/flashvm/flashvm.h#L97) |
 | `fvm_audio_mix_s16` | function | [include/flashvm/multimedia.h:179](../include/flashvm/multimedia.h#L179) |
 | `fvm_audio_stop_all` | function | [include/flashvm/multimedia.h:120](../include/flashvm/multimedia.h#L120) |
 | `fvm_call_bytes` | function | [include/flashvm/value.h:148](../include/flashvm/value.h#L148) |

@@ -13,4 +13,11 @@
 
 /* Decode swf. */
 FVM_Result fvm_swf_decode(const void *, size_t, size_t, fvm_detail::vector<unsigned char> &, FVM_SWFInfo *);
+
+
+/* EN: Import context's validated canonical SWF into a private, unpinned root.
+ * The owning caller must publish or pin out on success. No script runs.
+ * RU: Импортировать проверенный SWF контекста в частный неудерживаемый корень.
+ * При успехе владелец публикует либо удерживает out. Без исполнения скрипта. */
+FVM_Result fvm_movieclip_import_loaded(FVM_Context *context, FVM_Object **out);
 #endif

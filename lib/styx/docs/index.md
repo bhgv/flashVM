@@ -147,6 +147,7 @@ Separate pages cover actual public definitions. Syntax and source anchors come f
 - [styxclientbidir](reference/styxclientbidir.md) — `Styx::client; hosted native build`
 - [styxclientcancellable](reference/styxclientcancellable.md) — `Styx::client; hosted native build`
 - [styxclientfidcancellable](reference/styxclientfidcancellable.md) — `Styx::client; hosted native build`
+- [styxclientfidwatchable](reference/styxclientfidwatchable.md) — `Styx::client`
 - [styxclientclunk](reference/styxclientclunk.md) — `Styx::client; hosted native build`
 - [styxclientclunkcancel](reference/styxclientclunkcancel.md) — `Styx::client; hosted native build`
 - [styxclientclunklater](reference/styxclientclunklater.md) — `Styx::client; hosted native build`

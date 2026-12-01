@@ -90,7 +90,10 @@ FVM_API void fvm_context_destroy(FVM_Context *context);
 FVM_API FVM_Result fvm_load_memory(FVM_Context *context, const void *data, size_t length);
 
 
-/* Implement advance for this subsystem. */
+/* EN: Advance the loaded root by elapsed milliseconds. Carry fractional
+ * frames, use the authored rate, and run each whole tick on the owner thread.
+ * RU: Продвинуть загруженный корень на milliseconds миллисекунд. Сохранять
+ * долю кадра, исполнять целые такты у владельца с частотой фильма. */
 FVM_API FVM_Result fvm_advance(FVM_Context *context, double milliseconds);
 #ifdef __cplusplus
 }

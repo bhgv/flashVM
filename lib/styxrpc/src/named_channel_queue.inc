@@ -32,6 +32,19 @@ static void unlink_waiter(NamedChannel *channel, StyxRpcNamedEndpoint *endpoint)
 }
 
 
+/* EN: Remove an unpaired operation under the registry lock and record abandonment.
+ * RU: Снять операцию без пары под замком реестра и учесть отмену. */
+static void abandon_waiter(StyxRpcNamedEndpoint *endpoint)
+{
+    unlink_waiter(endpoint->channel, endpoint);
+    endpoint->pending = 0;
+    if (endpoint->registry->diagnostics_enabled)
+    {
+        diagnostic_add(&endpoint->registry->diagnostics.abandoned, 1);
+    }
+}
+
+
 /* EN: Consume a frame and release its cell pins under the registry lock.
  * RU: Освободить кадр и удерживаемые ячейки под блокировкой реестра. */
 static void release_frame(NamedCells *cells, NamedFrame *frame)
@@ -51,6 +64,18 @@ static void move_frame(NamedFrame *destination, NamedFrame *source)
 }
 
 
+/* EN: Publish readiness under the registry lock and signal the file owner.
+ * RU: Опубликовать готовность под замком реестра и разбудить владельца файла. */
+static void ready(StyxRpcNamedEndpoint *endpoint)
+{
+    endpoint->ready = 1;
+    if (endpoint->wake)
+    {
+        endpoint->wake(endpoint->wake_state);
+    }
+}
+
+
 /* EN: Admit one writer to the vacant tail slot and release its wait.
  * RU: Поместить запись в свободный слот хвоста и завершить ожидание писателя. */
 static void buffer_write(NamedChannel *channel, StyxRpcNamedEndpoint *writer)
@@ -60,7 +85,7 @@ static void buffer_write(NamedChannel *channel, StyxRpcNamedEndpoint *writer)
     move_frame(&channel->queue[tail], &writer->frame);
     ++channel->count;
     writer->pending = 0;
-    writer->ready = 1;
+    ready(writer);
 }
 
 
@@ -72,7 +97,7 @@ static void buffer_read(NamedChannel *channel, StyxRpcNamedEndpoint *reader)
     diagnostic_transfer(reader, 0, reader->frame.length);
     channel->first = (channel->first + 1) % channel->slots;
     --channel->count;
-    reader->ready = 1;
+    ready(reader);
     StyxRpcNamedEndpoint *writer = channel->head;
     if (writer)
     {
@@ -197,8 +222,8 @@ static int pair_or_wait(StyxRpcNamedEndpoint *endpoint, unsigned operation)
         diagnostic_transfer(writer, 1, reader->frame.length);
         diagnostic_transfer(reader, 0, reader->frame.length);
         peer->pending = 0;
-        writer->ready = 1;
-        reader->ready = 1;
+        ready(writer);
+        ready(reader);
     }
     else if (write && channel->count < channel->slots)
     {

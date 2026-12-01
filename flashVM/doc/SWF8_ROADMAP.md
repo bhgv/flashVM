@@ -14,11 +14,10 @@ both matter when deciding whether it will run.
 | Text and standard objects | Script-created TextField and TextFormat, host font shaping, Array, Date and BitmapData. [Text APIs](STANDARD_TEXT.md) | Embedded authoring font and text tags, further rich-text behavior, XML/XMLSocket and Local SharedObject. |
 | Sound and video | Root sound resources and streaming PCM, ADPCM and MP3. [Sound mixer](SWF_SOUND_MIXER.md) · [MP3 streams](SWF_STREAM_MP3.md) | Embedded video tags, further codec support and full child-timeline audio synchronization. |
 | Native extensions | AS1 and AS2 OS-thread tasks, cancellation and captured binding notifications, channels, SRecord views and variable references. [Tasks](ASINC_TASK.md) · [References](AS_VARIABLE_REFS.md) · [S-records](UNIBUS_SRECORD.md) | Live `ref` capture across worker heaps, graph identity across nested roots in separate captures and direct access to a live MovieClip from a worker. |
-| StyxRPC | Standalone C SDK and native DisVM share the named-channel S-record format, scoped references and file operations. [C SDK](../../lib/styxrpc/README.md) · [Module references](../../lib/styxrpc/reference/module_refs.md) | Named-channel rendezvous still queries for reply readiness. Moving that wait to deferred Styx I/O needs the paired provider, the hosted C provider and the Limbo client to agree. |
+| StyxRPC | The C SDK and DisVM share the S-record format, scoped references and file operations. A blocked named operation holds one reply read until it can finish or is cancelled. [C SDK](../../lib/styxrpc/README.md) · [Named channels](../../lib/styxrpc/reference/named_channel.md) | The C SDK's optional callback cancellation still samples its caller-supplied predicate. |
 
-Use the MovieClip timeline API or the desktop player to advance a loaded scene.
-The context-level [`fvm_advance`](../include/flashvm/flashvm.h#L94) entry point
-still reports [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48). [MovieClip timeline](SWF_MOVIECLIP_TIMELINE.md)
+The context clock advances its loaded root with [`fvm_advance`](../include/flashvm/flashvm.h#L97). Embedders and
+the desktop player use the same timeline importer. [Context clock](FVM_ADVANCE.md) · [Root](SWF_ROOT.md)
 
 The current acceptance uses Linux x86-64. Platform, reference-player and real
 media-device coverage depend on the target and are tracked in the respective
@@ -33,6 +32,5 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_advance` | function | [include/flashvm/flashvm.h:94](../include/flashvm/flashvm.h#L94) |
-| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
+| `fvm_advance` | function | [include/flashvm/flashvm.h:97](../include/flashvm/flashvm.h#L97) |
 <!-- source-links:end -->

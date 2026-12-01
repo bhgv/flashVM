@@ -10,14 +10,20 @@ leading slash. Release the fid with `styxrpc_vfs_close`.
 transfers a malloc-owned frame. `styxrpc_named_send` borrows a nonempty frame
 until a matching reader or a free slot accepts it.
 Both return a `StyxRpcIoOutcome`. Serialize operations on each individual fid.
-Different fids can operate in separate OS threads. Pending waits poll in bounded
-requests without holding the transport lock between polls. A broken session
-ends the wait. Close the endpoint on a failed operation.
+Different fids can operate in separate OS threads. A pending operation keeps
+one read outstanding on the multiplexed session, leaving other fids available.
+The read waits for a slot, a peer, cancellation or disconnect. A caller-supplied
+C stop predicate is still sampled on its caller's thread. Close the endpoint on
+a failed operation.
+
+Connections that lack a long-lived read slot issue one ordinary read under the
+transport's deadline. A peer can complete it on an independent connection.
 
 Providers can link `StyxRpc::serve` and use `styxrpc_named_registry` with
 optional namespace claim, visibility and release hooks. For each control fid
 allocate `styxrpc_named_endpoint`, dispatch offsets through
-`styxrpc_named_submit` and `styxrpc_named_reply`, and call
+`styxrpc_named_submit` and `styxrpc_named_reply`. When the registry reports a
+pending reply, park the read until the attached native wake is notified. Call
 `styxrpc_named_retire` on clunk or connection loss. The registry pairs
 the oldest compatible waiters and owns any accepted frames in a buffered port. Destroy the registry
 after its final endpoint. Callbacks must keep state alive and must not reenter
@@ -26,8 +32,10 @@ the registry.
 The reserved `/.channels` service accepts requests over an ordinary read/write
 fid. Write the operation byte followed by a four-byte big-endian body length
 and the body. Operation 11 enrolls a named port, 2 posts a recv and
-3 posts a send. Each operation begins at offset zero. For read and write, poll the
-reply at offset zero. A zero-byte read means pending. Replies start with a
+3 posts a send. Each operation begins at offset zero. Issue a four-byte read at
+offset zero for the acknowledgement. Its reply is deferred while pending. A
+`Tflush`, clunk or disconnect withdraws an operation that is still unmatched.
+An already paired or queued transfer remains committed. Replies start with a
 four-byte big-endian payload size. A size of zero acknowledges a matched or queued write.
 A read reply carries the writer's complete S-record. Fragments use consecutive
 offsets. The S-record tag identifies its schema.

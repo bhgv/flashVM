@@ -99,7 +99,7 @@ if(DVM_TERMINAL_LAUNCH_SDK)
         "${root}/lib/styxrpc/src/module_ref_port.c")
     target_sources(disvm PRIVATE ${styxrpc_terminal_sources})
     set(styxrpc_terminal_includes
-        "${root}/lib/styxrpc/include" "${root}/lib/styxrpc/protocol"
+        "${root}/lib/styxrpc/include" "${root}/lib/styxrpc/protocol" "${root}/lib/styxrpc/src"
         "${root}/disVM/native/client" "${root}/disVM/native/vfs"
         "${root}/disVM/native/terminal" "${root}/remote_phy")
     if(CMAKE_VERSION VERSION_LESS 3.11)

@@ -13,11 +13,10 @@
 | Текст и стандартные объекты | TextField и TextFormat из сценария, шрифты хоста, Array, Date и BitmapData. [Текстовые API](STANDARD_TEXT.ru.md) | Авторские теги текста и встроенных шрифтов, оставшаяся часть форматированного текста, XML/XMLSocket и локальный SharedObject. |
 | Звук и видео | Звуковые ресурсы корня и потоковые PCM, ADPCM и MP3. [Микшер](SWF_SOUND_MIXER.ru.md) · [Потоковый MP3](SWF_STREAM_MP3.md) | Теги встроенного видео, оставшиеся кодеки и полная синхронизация звука дочерних шкал. |
 | Расширения | Задачи AS1 и AS2 в потоках ОС, отмена и уведомления об изменении захватов, каналы, представления SRecord и ссылки на переменные. [Задачи](ASINC_TASK.ru.md) · [Ссылки](AS_VARIABLE_REFS.ru.md) · [S-записи](UNIBUS_SRECORD.ru.md) | Захват живого `ref` между кучами, общая идентичность вложенных объектов в разных захваченных переменных и прямой доступ потока к живому MovieClip. |
-| StyxRPC | Самостоятельный C SDK и нативная DisVM используют общий формат S-записей именованных каналов, ссылки с областью действия и файловые операции. [C SDK](../../lib/styxrpc/README.ru.md) · [Ссылки модулей](../../lib/styxrpc/reference/module_refs.ru.md) | Именованные каналы ещё опрашивают готовность ответа. Для отложенного ввода-вывода Styx нужно согласовать обе реализации сервера и клиент Limbo. |
+| StyxRPC | C SDK и DisVM используют общий формат S-записей, ссылки с областью действия и файловые операции. Ожидающая операция именованного канала держит одно чтение до ответа или отмены. [C SDK](../../lib/styxrpc/README.ru.md) · [Именованные каналы](../../lib/styxrpc/reference/named_channel.ru.md) | При необязательном колбэке отмены C SDK по-прежнему проверяет предикат вызывающего. |
 
-Кадры загруженной сцены продвигает API MovieClip или настольный плеер.
-Контекстная функция [`fvm_advance`](../include/flashvm/flashvm.h#L94) пока возвращает
-[`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48). [Шкала MovieClip](SWF_MOVIECLIP_TIMELINE.md)
+Часы контекста продвигают загруженный корень через [`fvm_advance`](../include/flashvm/flashvm.h#L97). Приложения
+и настольный плеер используют один импортёр шкалы. [Часы](FVM_ADVANCE.ru.md) · [Корень](SWF_ROOT.ru.md)
 
 Текущая проверка выполнена на Linux x86-64. Проверки отдельных платформ,
 эталонных плееров и физических устройств описаны в документации соответствующих
@@ -32,6 +31,5 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_advance` | function | [include/flashvm/flashvm.h:94](../include/flashvm/flashvm.h#L94) |
-| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
+| `fvm_advance` | function | [include/flashvm/flashvm.h:97](../include/flashvm/flashvm.h#L97) |
 <!-- source-links:end -->

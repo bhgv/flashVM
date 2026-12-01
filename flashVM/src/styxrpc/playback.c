@@ -7,6 +7,7 @@
 #include "channel_private.h"
 #include "playback_clock.h"
 #include "../standard/movieclip_constants.h"
+#include "../swf/frame_rate.h"
 #include "flashvm/swf.h"
 #include "flashvm/gc.h"
 #include "../gc/background/background.h"
@@ -22,9 +23,6 @@
 #include <string.h>
 
 #define PLAYBACK_FIRST_TICK 1U /* Start/restart enter the first available timeline tick. */
-#define PLAYBACK_FIXED8_RATE_UNIT 256.0 /* SWF header frame-rate denominator. */
-#define PLAYBACK_FALLBACK_FPS 12.0 /* A zero header rate uses twelve frames per second. */
-#define PLAYBACK_SECONDS_MS 1000.0 /* Milliseconds per second. */
 
 /* [GC:] EN: Drop deferred roots before the VM and free the retained callback storage.
  * RU: Снять отложенные корни до освобождения VM, затем освободить колбэки. */
@@ -102,7 +100,7 @@ static FVM_Result prepare(FVM_StyxRpcPlayback *playback, const void *bytes, size
     }
     if (status == FVM_OK)
     {
-        status = fvm_movieclip_load_swf(context, bytes, size, "_root", &root);
+        status = fvm_swf_root(context, &root);
     }
     if (status == FVM_OK)
     {
@@ -167,8 +165,8 @@ static FVM_Result prepare(FVM_StyxRpcPlayback *playback, const void *bytes, size
     playback->context = context;
     playback->root = root;
     playback->debug.attached = 0;
-    playback->period = PLAYBACK_SECONDS_MS / (info.frame_rate_fixed8 ?
-        (double)info.frame_rate_fixed8 / PLAYBACK_FIXED8_RATE_UNIT : PLAYBACK_FALLBACK_FPS);
+    playback->period = FVM_SWF_MILLISECONDS_PER_SECOND * FVM_SWF_RATE_SCALE / (info.frame_rate_fixed8 ?
+        info.frame_rate_fixed8 : FVM_SWF_FALLBACK_RATE_FIXED8);
     playback->ticks = 0;
     playback->state = PLAYBACK_READY;
     return FVM_OK;

@@ -3,16 +3,21 @@
  * RU: Проверка двух подключений службы имён и точного освобождения имён VFS.
  */
 #include "styxrpc/module_slot.h"
+#include "styxrpc/diagnostics.h"
 #include "styxrpc/named_cell.h"
 #include "styxrpc/named_peer.h"
 #include "styxrpc/named_srecord.h"
 #include "styxrpc/nodes.h"
 #include "client.h"
 #include "drivers/posix/fd.h"
+#include <lib9.h>
+#include <styx.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
+#include <sys/time.h>
+#include <unistd.h>
 
 #define TEST_MSIZE 4096U /* Requested wire message size in bytes. */
 #define TEST_WAIT_MS 2000U /* Per-request timeout in milliseconds. */
@@ -141,9 +146,9 @@ static int replaced_parent(StyxRpcModuleSlot *slot, StyxClient *local, StyxClien
 }
 
 
-/* EN: Stop only after the first reply poll has had a chance to observe pending.
- * RU: Отменить ожидание после первого опроса, вернувшего состояние ожидания. */
-static int stop_after_poll(void *state)
+/* EN: Stop after admission and the start of acknowledgement waiting.
+ * RU: Запросить отмену после отправки операции и начала ожидания ответа. */
+static int stop_during_reply(void *state)
 {
     unsigned int *checks = state;
     return ++*checks == 3U;
@@ -164,9 +169,9 @@ static int stop_waits(StyxRpcModuleSlot *slot, StyxClient *local, StyxClient *re
     size_t value_size, size = 0;
     int ok = reader && writer &&
         fvm_sunified_write(STYXRPC_NAMED_BOOLEAN, &enabled, 1, value, sizeof(value), &value_size) == FVM_S_OK &&
-        styxrpc_named_recv_until(reader, &frame, &size, stop_after_poll, &reads) == STYXRPC_IO_CANCELLED &&
+        styxrpc_named_recv_until(reader, &frame, &size, stop_during_reply, &reads) == STYXRPC_IO_CANCELLED &&
         !frame && !size &&
-        styxrpc_named_send_until(writer, value, value_size, stop_after_poll, &writes) == STYXRPC_IO_CANCELLED;
+        styxrpc_named_send_until(writer, value, value_size, stop_during_reply, &writes) == STYXRPC_IO_CANCELLED;
     free(frame);
     styxrpc_vfs_close(reader, 0);
     styxrpc_vfs_close(writer, 0);
@@ -345,6 +350,7 @@ static int cancellation(StyxClient *local, StyxClient *remote)
 
 
 #include "named_peer_carrier.inc"
+#include "named_peer_wait_wire.inc"
 
 /* EN: Use the library's real remote and local service fids on a connected stream.
  * RU: Использовать настоящие удалённые и локальные fid библиотеки на соединённом потоке. */
@@ -386,7 +392,8 @@ int main(void)
     }
     StyxRpcModuleSlot *slot = styxrpc_module_slot_create(control);
     StyxRpcNamedRegistry *registry = styxrpc_module_slot_named_registry(slot);
-    int ok = styxrpc_named_cells_enable(registry, cell_entropy, NULL) && check(slot, registry);
+    int ok = styxrpc_named_cells_enable(registry, cell_entropy, NULL) &&
+        styxrpc_named_diagnostics_enable(registry) && wire_wait(registry) && check(slot, registry);
     styxrpc_named_destroy(registry);
     styxrpc_module_slot_destroy(slot);
     styxrpc_control_destroy(control);

@@ -20,7 +20,9 @@ must be empty. Tag payload bounds and extended lengths are checked.
 including movies loaded as CWS. It is not a timeline player: sprites, display
 objects, events, shape decoding and unsupported tags are not implemented by
 this function. Unknown tags can be structurally valid but unimplemented.
-[`fvm_advance`](../include/flashvm/flashvm.h#L94) still returns UNSUPPORTED.
+For timed playback, obtain the context's root with [`fvm_swf_root`](../include/flashvm/swf.h#L62) and let
+[`fvm_advance`](../include/flashvm/flashvm.h#L97) advance its timeline by elapsed time. The root is built lazily
+from the loaded bytes. [Root handle](SWF_ROOT.md) · [Clock](FVM_ADVANCE.md)
 
 ## AVM1 value transport
 
@@ -56,8 +58,9 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_advance` | function | [include/flashvm/flashvm.h:94](../include/flashvm/flashvm.h#L94) |
+| `fvm_advance` | function | [include/flashvm/flashvm.h:97](../include/flashvm/flashvm.h#L97) |
 | `FVM_Config` | struct | [include/flashvm/flashvm.h:55](../include/flashvm/flashvm.h#L55) |
 | `FVM_SWF_DEFAULT_LIMIT` | macro / define | [include/flashvm/swf.h:15](../include/flashvm/swf.h#L15) |
 | `fvm_swf_execute_actions` | function | [include/flashvm/avm1.h:93](../include/flashvm/avm1.h#L93) |
+| `fvm_swf_root` | function | [include/flashvm/swf.h:62](../include/flashvm/swf.h#L62) |
 <!-- source-links:end -->

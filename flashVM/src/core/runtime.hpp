@@ -351,6 +351,10 @@ struct FVM_Context
     fvm_detail::vector<unsigned char> swf_bytes; /* [GC:] Stored bytes of the loaded SWF. */
     FVM_SWFInfo swf_info;                        /* Parsed movie metadata, or the copied language version on a worker. */
     bool swf_loaded;                             /* SWF language profile is active. Only swf_bytes stores a movie. */
+    size_t swf_source_size;                      /* Original byte count, including compressed input. */
+    FVM_Object *swf_root;                        /* [GC:] Cached root of the current context movie. */
+    double swf_frame_fraction;                   /* Fractional frame credit after the last clock advance. */
+    bool swf_advancing;                          /* Prevents nested clock advances and reloads from frame callbacks. */
     FVM_MovieClipSoundCallback movieclip_sound_callback; /* Borrowed host callback; never a serialized graph edge. */
     void *movieclip_sound_userdata;   /* Borrowed until callback replacement or context destruction. */
     bool movieclip_sound_busy;        /* Reject recursive delivery/source replacement during a

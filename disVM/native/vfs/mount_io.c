@@ -57,6 +57,10 @@ static void transfer(void *state, void *bytes, size_t size, int writing, DVM_IoR
         {
             styxclientwritecancel(opened->fid, opened->position, bytes, size, cancel.token, &result);
         }
+        else if (opened->named_channel && !opened->position && styxclientwatchable(opened->mount->client))
+        {
+            styxclientreadwatch(opened->fid, 0, bytes, size, cancel.token, &result);
+        }
         else
         {
             styxclientreadcancel(opened->fid, opened->position, bytes, size, cancel.token, &result);

@@ -3,6 +3,7 @@
  * RU: Владеть портами и передавать арендованные кадры между fid и буфером.
  */
 #include "named_cell_store.h"
+#include "named_wait.h"
 #include "styxrpc/diagnostics.h"
 #include "styxrpc/named_srecord.h"
 #include <pthread.h>
@@ -81,6 +82,8 @@ struct StyxRpcNamedEndpoint
     int ready;                       /* Reply available for transfer. */
     int failed;                      /* Terminal protocol error on this endpoint. */
     uint64_t wait_since;             /* Monotonic start of a pending operation, if measured. */
+    void (*wake)(void *);            /* Optional native readiness signal under the registry lock. */
+    void *wake_state;                /* Borrowed by wake until the fid owner detaches it. */
 };
 
 
@@ -166,6 +169,37 @@ StyxRpcNamedEndpoint *styxrpc_named_endpoint(StyxRpcNamedRegistry *registry)
 #include "named_report.inc"
 
 
+/* EN/RU: See named_wait.h. / См. named_wait.h. */
+void styxrpc_named_listen(StyxRpcNamedEndpoint *endpoint, void (*wake)(void *), void *state)
+{
+    pthread_mutex_lock(&endpoint->registry->lock);
+    endpoint->wake = wake;
+    endpoint->wake_state = state;
+    if (endpoint->ready)
+    {
+        wake(state);
+    }
+    pthread_mutex_unlock(&endpoint->registry->lock);
+}
+
+
+/* EN/RU: See named_wait.h. / См. named_wait.h. */
+void styxrpc_named_unlisten(StyxRpcNamedEndpoint *endpoint, int cancel)
+{
+    StyxRpcNamedRegistry *registry = endpoint->registry;
+    pthread_mutex_lock(&registry->lock);
+    endpoint->wake = NULL;
+    endpoint->wake_state = NULL;
+    if (cancel && endpoint->pending)
+    {
+        abandon_waiter(endpoint);
+        endpoint->failed = 1;
+        release_frame(&registry->cells, &endpoint->frame);
+    }
+    pthread_mutex_unlock(&registry->lock);
+}
+
+
 /* EN/RU: See named_channel.h. / См. named_channel.h. */
 void styxrpc_named_retire(StyxRpcNamedEndpoint *endpoint)
 {
@@ -178,11 +212,7 @@ void styxrpc_named_retire(StyxRpcNamedEndpoint *endpoint)
     pthread_mutex_lock(&registry->lock);
     if (endpoint->pending)
     {
-        unlink_waiter(channel, endpoint);
-        if (registry->diagnostics_enabled)
-        {
-            diagnostic_add(&registry->diagnostics.abandoned, 1);
-        }
+        abandon_waiter(endpoint);
     }
     abandon_ticket(endpoint);
     styxrpc_cells_release(&registry->cells, endpoint->cell);

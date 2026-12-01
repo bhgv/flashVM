@@ -77,6 +77,7 @@ void fvm_gc_visit_roots(const FVM_Context *context, const FVM_GCVisitor &visitor
     visitor.object(visitor.state, context->avm1_url.root);
     visitor.object(visitor.state, context->avm1_base_clip);
     visitor.object(visitor.state, context->avm1_target_clip);
+    visitor.object(visitor.state, context->swf_root);
     visitor.object(visitor.state, context->drag_clip);
     visitor.object(visitor.state, context->keyboard_focus);
     objects(context->keyboard_listeners, visitor);

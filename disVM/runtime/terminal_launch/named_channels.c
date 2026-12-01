@@ -3,10 +3,13 @@
  * RU: Обслуживать протокол имён каналов на закрытом узле VFS DisVM.
  */
 #include "named_channels.h"
+#include "named_wait.h"
 #include "styxrpc/diagnostics.h"
 #include "styxrpc/named_cell.h"
+#include "cancel.h"
 #include "entropy.h"
 #include <inttypes.h>
+#include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -16,6 +19,83 @@ typedef struct NamedCursor
     StyxRpcNamedEndpoint *endpoint; /* Owned registration and wire framing state. */
     long position;                  /* Exact current offset on this descriptor. */
 } NamedCursor;
+
+
+/* EN: Own a condition shared by registry readiness and the native stop tap.
+ * RU: Удерживать условие, общее для готовности реестра и подписки на отмену. */
+typedef struct NamedWake
+{
+    pthread_mutex_t lock;   /* Serializes only the wake flag. */
+    pthread_cond_t changed; /* The current native read parks here. */
+    int signalled;          /* Sticky until this read returns. */
+} NamedWake;
+
+
+/* EN: Deliver a native wake without entering guest code or the registry.
+ * RU: Разбудить нативное чтение без входа в гостя или реестр. */
+static void signal_wait(void *state)
+{
+    NamedWake *wake = state;
+    pthread_mutex_lock(&wake->lock);
+    wake->signalled = 1;
+    pthread_cond_signal(&wake->changed);
+    pthread_mutex_unlock(&wake->lock);
+}
+
+
+/* EN: Consume the wait after detaching it and after all stop callbacks.
+ * RU: Освободить ожидание после снятия подписки и завершения колбэков отмены. */
+static void drop_wait(void *state)
+{
+    NamedWake *wake = state;
+    pthread_cond_destroy(&wake->changed);
+    pthread_mutex_destroy(&wake->lock);
+    free(wake);
+}
+
+
+/* EN: Park only this cursor's native read until a peer pairs or cancel fires.
+ * RU: Приостановить только чтение этого курсора до пары или отмены. */
+static FVM_Result wait_reply(StyxRpcNamedEndpoint *endpoint, DVM_Cancel *cancel)
+{
+    NamedWake *wake = calloc(1, sizeof(*wake));
+    if (!wake || pthread_mutex_init(&wake->lock, NULL))
+    {
+        free(wake);
+        return FVM_OUT_OF_MEMORY;
+    }
+    if (pthread_cond_init(&wake->changed, NULL))
+    {
+        pthread_mutex_destroy(&wake->lock);
+        free(wake);
+        return FVM_OUT_OF_MEMORY;
+    }
+    DVM_CancelTap *tap = cancel ? dvm_cancel_subscribe(cancel, signal_wait, wake, drop_wait) : NULL;
+    if (cancel && !tap)
+    {
+        drop_wait(wake);
+        return FVM_OUT_OF_MEMORY;
+    }
+    styxrpc_named_listen(endpoint, signal_wait, wake);
+    pthread_mutex_lock(&wake->lock);
+    int error = 0;
+    while (!wake->signalled && !error)
+    {
+        error = pthread_cond_wait(&wake->changed, &wake->lock);
+    }
+    pthread_mutex_unlock(&wake->lock);
+    int stopped = dvm_cancel_requested(cancel);
+    styxrpc_named_unlisten(endpoint, error || stopped);
+    if (tap)
+    {
+        dvm_cancel_unsubscribe(tap);
+    }
+    else
+    {
+        drop_wait(wake);
+    }
+    return error || stopped ? FVM_ERROR : FVM_OK;
+}
 
 
 /* EN: Describe the private service file. Relative names other than root are absent.
@@ -51,14 +131,34 @@ static FVM_Result cursor_info(void *state, FVM_FileInfo *output)
 }
 
 
-/* EN: Read a reply fragment; a short zero while pending leaves the position intact.
- * RU: Прочитать фрагмент ответа. Ноль во время ожидания сохраняет позицию. */
+/* EN: Read one fragment, waiting only if the channel has yet to find its peer.
+ * RU: Прочитать фрагмент. Ждать, если каналу ещё нужна ответная операция. */
 static FVM_Result cursor_read(void *state, void *bytes, size_t size, size_t *used)
 {
     NamedCursor *cursor = state;
+    DVM_Cancel *cancel = dvm_cancel_current();
+    *used = 0;
+    if (dvm_cancel_requested(cancel))
+    {
+        styxrpc_named_unlisten(cursor->endpoint, 1);
+        return FVM_ERROR;
+    }
     if (!styxrpc_named_reply(cursor->endpoint, cursor->position, bytes, size, used))
     {
         return FVM_ERROR;
+    }
+    if (!*used && size)
+    {
+        FVM_Result status = wait_reply(cursor->endpoint, cancel);
+        if (status != FVM_OK)
+        {
+            styxrpc_named_unlisten(cursor->endpoint, 1);
+            return status;
+        }
+        if (!styxrpc_named_reply(cursor->endpoint, cursor->position, bytes, size, used))
+        {
+            return FVM_ERROR;
+        }
     }
     cursor->position += (long)*used;
     return FVM_OK;
@@ -70,12 +170,36 @@ static FVM_Result cursor_read(void *state, void *bytes, size_t size, size_t *use
 static FVM_Result cursor_write(void *state, const void *bytes, size_t size)
 {
     NamedCursor *cursor = state;
-    if (!styxrpc_named_submit(cursor->endpoint, cursor->position, bytes, size))
+    if (dvm_cancel_requested(dvm_cancel_current()) ||
+        !styxrpc_named_submit(cursor->endpoint, cursor->position, bytes, size))
     {
         return FVM_ERROR;
     }
     cursor->position += (long)size;
     return FVM_OK;
+}
+
+
+/* EN: Expose precise read and cancellation outcomes without advancing on failure.
+ * RU: Выдать точный исход чтения и отмены без продвижения при отказе. */
+static void read_chunk(void *state, void *bytes, size_t size, DVM_IoResult *result)
+{
+    *result = (DVM_IoResult){.flags = DVM_IO_PREFIX};
+    result->status = cursor_read(state, bytes, size, &result->count);
+    result->stop = result->status == FVM_OK ? DVM_IO_NONE :
+        dvm_cancel_requested(dvm_cancel_current()) ? DVM_IO_CANCELLED : DVM_IO_FAILURE;
+}
+
+
+/* EN: Expose the confirmed byte count for one staged command fragment.
+ * RU: Выдать подтверждённое число байтов принятого фрагмента команды. */
+static void write_chunk(void *state, const void *bytes, size_t size, DVM_IoResult *result)
+{
+    *result = (DVM_IoResult){.flags = DVM_IO_PREFIX};
+    result->status = cursor_write(state, bytes, size);
+    result->count = result->status == FVM_OK ? size : 0;
+    result->stop = result->status == FVM_OK ? DVM_IO_NONE :
+        dvm_cancel_requested(dvm_cancel_current()) ? DVM_IO_CANCELLED : DVM_IO_FAILURE;
 }
 
 
@@ -109,7 +233,8 @@ static void cursor_close(void *state)
 static FVM_Result open_control(void *state, const char *path, const char *mode, DVM_VfsHandle *out)
 {
     static const DVM_VfsOps ops = {.info = cursor_info, .read = cursor_read,
-        .write = cursor_write, .seek = cursor_seek, .close = cursor_close};
+        .write = cursor_write, .seek = cursor_seek, .close = cursor_close,
+        .read_chunk = read_chunk, .write_chunk = write_chunk};
     if (strcmp(path, ".") || (strcmp(mode, "rwo") && strcmp(mode, "rw")))
     {
         return FVM_UNSUPPORTED;
@@ -120,7 +245,8 @@ static FVM_Result open_control(void *state, const char *path, const char *mode, 
         free(cursor);
         return FVM_OUT_OF_MEMORY;
     }
-    *out = (DVM_VfsHandle){.ops = &ops, .state = cursor};
+    *out = (DVM_VfsHandle){.ops = &ops, .state = cursor,
+        .native_flags = DVM_VFS_CANCEL_DATA | DVM_VFS_CANCEL_INFO | DVM_VFS_CANCEL_SEEK | DVM_VFS_CANCEL_CLOSE};
     return FVM_OK;
 }
 

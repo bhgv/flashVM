@@ -6,7 +6,7 @@
 
 [Exclusive binary file creation / Эксклюзивное создание](doc/EXCLUSIVE_FILES.md)
 
-Development version: **0.1893** (see [VERSION.txt](VERSION.txt)). New commit subjects
+Development version: **0.1894** (see [VERSION.txt](VERSION.txt)). New commit subjects
 start with `v<version> ` and an English description. Increase the subversion before each
 commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
 
@@ -1887,7 +1887,7 @@ This is an early prototype, **not yet a SWF interpreter**. No AVM1 bytecode,
 SWF parsing, JIT, renderer or media support is implemented. Object and string
 storage currently lasts until context destruction; there is no garbage
 collector. API object/string references must not outlive their context, and
-contexts are not thread-safe. [`fvm_load_memory`](include/flashvm/flashvm.h#L90) and [`fvm_advance`](include/flashvm/flashvm.h#L94) return
+contexts are not thread-safe. [`fvm_load_memory`](include/flashvm/flashvm.h#L90) and [`fvm_advance`](include/flashvm/flashvm.h#L97) return
 [`FVM_UNSUPPORTED`](include/flashvm/flashvm.h#L48). Avoid untrusted native extensions; no sandbox is provided.
 
 Build and test:
@@ -2338,7 +2338,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_advance` | function | [include/flashvm/flashvm.h:94](include/flashvm/flashvm.h#L94) |
+| `fvm_advance` | function | [include/flashvm/flashvm.h:97](include/flashvm/flashvm.h#L97) |
 | `fvm_avm1_execute` | function | [include/flashvm/avm1.h:46](include/flashvm/avm1.h#L46) |
 | `fvm_extensions_install` | function | [include/flashvm/extensions.h:19](include/flashvm/extensions.h#L19) |
 | `fvm_extensions_wrap_channel` | function | [include/flashvm/extensions.h:25](include/flashvm/extensions.h#L25) |

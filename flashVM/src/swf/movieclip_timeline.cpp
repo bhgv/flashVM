@@ -1063,9 +1063,12 @@ FVM_Result build_library(FVM_Context *c,
 } // namespace
 
 
-/* Decode and validate root/sprite timelines and exports before publishing a MovieClip. */
-extern "C" FVM_Result fvm_movieclip_load_swf_ex(
-    FVM_Context *c, const void *input, size_t size, const char *name, unsigned long flags, FVM_Object **out)
+/* EN: Validate all timelines and exports before creating out. A null input
+ * selects c's canonical SWF. Otherwise borrow size source bytes for one decode.
+ * RU: Проверить шкалы и экспорты до создания out. Пустой input выбирает
+ * канонический SWF контекста. Иначе декодировать size заимствованных байтов. */
+static FVM_Result import_movie(FVM_Context *c, const void *input, size_t size,
+    const char *name, unsigned long flags, FVM_Object **out)
 {
     if (!out)
     {
@@ -1073,22 +1076,31 @@ extern "C" FVM_Result fvm_movieclip_load_swf_ex(
     }
     *out = 0;
     /* [GC:] Reject terminal/collector entry before even temporary decoder allocation. */
-    if (!c || c->destroying || c->gc_collecting || c->gc_releasing || !name || !input ||
+    if (!c || c->destroying || c->gc_collecting || c->gc_releasing || !name ||
         (flags & ~FVM_SWF_IMPORT_MUTE_ROOT_STREAMS))
     {
         return FVM_INVALID_ARGUMENT;
     }
     try
     {
-        fvm_detail::vector<unsigned char> bytes;
-        FVM_SWFInfo info;
+        fvm_detail::vector<unsigned char> decoded;
+        FVM_SWFInfo info = c->swf_info;
         info.struct_size = sizeof(info);
         unsigned long configured = c->runtime->config.memory_limit_bytes;
         size_t limit = configured ? (size_t)configured : (size_t)FVM_SWF_DEFAULT_LIMIT;
-        FVM_Result r = fvm_swf_decode(input, size, limit, bytes, &info);
-        if (r != FVM_OK)
+        FVM_Result r = FVM_OK;
+        if (input)
         {
-            return r;
+            r = fvm_swf_decode(input, size, limit, decoded, &info);
+            if (r != FVM_OK)
+            {
+                return r;
+            }
+        }
+        const fvm_detail::vector<unsigned char> &bytes = input ? decoded : c->swf_bytes;
+        if (bytes.size() != info.declared_length)
+        {
+            return FVM_INVALID_ARGUMENT;
         }
         if (flags & FVM_SWF_IMPORT_MUTE_ROOT_STREAMS)
         { /* [GC:] Inspection borrows canonical bytes without publishing managed state. */
@@ -1186,6 +1198,30 @@ extern "C" FVM_Result fvm_movieclip_load_swf_ex(
     {
         return FVM_OUT_OF_MEMORY;
     }
+}
+
+
+/* EN/RU: See decode.hpp. / См. decode.hpp. */
+FVM_Result fvm_movieclip_import_loaded(FVM_Context *c, FVM_Object **out)
+{
+    return import_movie(c, 0, c->swf_source_size, "_root", 0, out);
+}
+
+
+/* EN: Import a separate movie from borrowed input, with optional import flags.
+ * RU: Импортировать отдельный фильм из заимствованного input с флагами импорта. */
+extern "C" FVM_Result fvm_movieclip_load_swf_ex(
+    FVM_Context *c, const void *input, size_t size, const char *name, unsigned long flags, FVM_Object **out)
+{
+    if (!input)
+    {
+        if (out)
+        {
+            *out = 0;
+        }
+        return FVM_INVALID_ARGUMENT;
+    }
+    return import_movie(c, input, size, name, flags, out);
 }
 
 

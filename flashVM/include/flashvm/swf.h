@@ -51,6 +51,15 @@ FVM_API FVM_Result fvm_swf_inspect(const void *, size_t, FVM_SWFInfo *);
 
 /* Implement swf info for this subsystem. */
 FVM_API FVM_Result fvm_swf_info(FVM_Context *, FVM_SWFInfo *);
+
+
+/* [GC:] EN: Import and borrow the loaded SWF's root in out, owned by context.
+ * Call between operations on the owner thread. Preserve identity until the next
+ * successful load. Loading the root invokes no script and does not tick it.
+ * RU: Импортировать корень загруженного SWF и выдать заимствованный out.
+ * Вызывать у владельца. Корень живёт до новой успешной загрузки. Импорт
+ * корня не запускает сценарии и не меняет положение на шкале. */
+FVM_API FVM_Result fvm_swf_root(FVM_Context *context, FVM_Object **out);
 #ifdef __cplusplus
 }
 #endif

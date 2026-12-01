@@ -8,6 +8,7 @@
 #include "mount_cancel.h"
 #include "control/internal.h"
 #include "styxrpc/exchange_qid.h"
+#include "styxrpc/named_channel.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -121,6 +122,7 @@ static FVM_Result openfile(void *state, const char *path, const char *mode, DVM_
         goto failed;
     }
     opened->directory = meta.directory;
+    opened->named_channel = !meta.directory && how == 2 && !strcmp(meta.name, STYXRPC_NAMED_SERVICE);
     if (meta.directory)
     {
         if (how != 0 || !(mount->access & FVM_ACCESS_EXEC))

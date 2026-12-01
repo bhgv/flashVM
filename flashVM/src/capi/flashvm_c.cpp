@@ -186,6 +186,10 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     std::memset(&context->swf_info, 0, sizeof(context->swf_info));
     context->swf_loaded = false;
+    context->swf_source_size = 0;
+    context->swf_root = 0;
+    context->swf_frame_fraction = 0;
+    context->swf_advancing = false;
     context->movieclip_sound_callback = 0;
     context->movieclip_sound_userdata = 0;
     context->movieclip_sound_busy = false;
@@ -297,7 +301,7 @@ void fvm_context_destroy(FVM_Context *context)
     /* [GC:] Учитываем флаг активной сборки и предотвращаем повторный вход. */
     if (!context || context->destroying || context->gc_collecting || context->gc_native_depth ||
         context->clip_input_dispatching || context->keyboard_dispatching || context->mouse_dispatching ||
-        context->pumping_input || context->timers_dispatching || context->async_exchanging)
+        context->pumping_input || context->timers_dispatching || context->async_exchanging || context->swf_advancing)
     { /* [GC:] Возвращаем результат операции сборщика или защиты корней. */
         return;
     }
@@ -357,10 +361,11 @@ void fvm_context_destroy(FVM_Context *context)
 }
 
 
-/* Load memory. */
+/* EN: Replace context's canonical SWF from length borrowed bytes on success.
+ * RU: При успехе заменить SWF контекста из length заимствованных байтов. */
 FVM_Result fvm_load_memory(FVM_Context *context, const void *data, size_t length)
 {
-    if (!context || (!data && length) || context->movieclip_sound_busy || context->destroying ||
+    if (!context || (!data && length) || context->movieclip_sound_busy || context->swf_advancing || context->destroying ||
         context->gc_collecting || context->gc_releasing)
     {
         return FVM_INVALID_ARGUMENT;
@@ -387,17 +392,9 @@ FVM_Result fvm_load_memory(FVM_Context *context, const void *data, size_t length
     context->swf_bytes.swap(decoded);
     context->swf_info = info;
     context->swf_loaded = true;
+    context->swf_source_size = length;
+    context->swf_root = 0;
+    context->swf_frame_fraction = 0;
     return FVM_OK;
-}
-
-
-/* Compute and return advance. */
-FVM_Result fvm_advance(FVM_Context *context, double milliseconds)
-{
-    if (!context || milliseconds < 0.0)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    return FVM_UNSUPPORTED;
 }
 }

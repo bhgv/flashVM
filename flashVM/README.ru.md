@@ -6,7 +6,7 @@
 
 [Exclusive binary file creation / Эксклюзивное создание](doc/EXCLUSIVE_FILES.md)
 
-Версия разработки **0.1893** ([VERSION.txt](VERSION.txt)). Все стадии
+Версия разработки **0.1894** ([VERSION.txt](VERSION.txt)). Все стадии
 [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
 ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
 
@@ -1811,7 +1811,8 @@ FlashVM — экспериментальная библиотека C++98 с п�
 
 ## Состав API
 
-- `flashvm/flashvm.h`: конфигурация, Runtime, Context, загрузка SWF из памяти. [`fvm_advance`](include/flashvm/flashvm.h#L94) пока возвращает [`FVM_UNSUPPORTED`](include/flashvm/flashvm.h#L48).
+- `flashvm/flashvm.h` объявляет конфигурацию, Runtime, Context и загрузку SWF
+  из памяти. [Продвижение шкалы](doc/FVM_ADVANCE.ru.md) · [Получение корня](doc/SWF_ROOT.ru.md)
 - `flashvm/value.h`: значения, объекты, глобальные переменные, нативные функции; объекты принадлежат контексту, указатели не сохранять после его уничтожения.
 - `flashvm/swf.h`: анализ FWS/CWS до SWF 8, без ZWS.
 - `flashvm/avm1.h`: анализ и частичное выполнение AVM1; JIT отсутствует.
@@ -2101,7 +2102,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_advance` | function | [include/flashvm/flashvm.h:94](include/flashvm/flashvm.h#L94) |
+| `fvm_advance` | function | [include/flashvm/flashvm.h:97](include/flashvm/flashvm.h#L97) |
 | `fvm_extensions_install` | function | [include/flashvm/extensions.h:19](include/flashvm/extensions.h#L19) |
 | `fvm_meta_call` | function | [include/flashvm/meta_call.h:22](include/flashvm/meta_call.h#L22) |
 | `fvm_swf_stream_output_pump_mix_tail` | function | [include/flashvm/swf_stream_output.h:106](include/flashvm/swf_stream_output.h#L106) |

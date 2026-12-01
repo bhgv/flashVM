@@ -426,6 +426,11 @@ int styxclientmkdircancel(StyxFid *directory, const char *name, unsigned permiss
 int styxclientfidcancellable(StyxFid *fid);
 
 
+/* EN: Report the live watch capability on a borrowed, pinned fid without I/O.
+ * RU: Проверить возможность длительного чтения удерживаемого fid без I/O. */
+int styxclientfidwatchable(StyxFid *fid);
+
+
 /* EN: Like remove, with one optional stop token. Always consumes fid, scheduling
  * cleanup when the original request was not acknowledged.
  * RU: Как remove, с необязательным токеном остановки. Всегда поглощает fid.
