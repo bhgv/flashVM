@@ -102,8 +102,9 @@ the current MovieClips after a burst. Ctrl+wheel and pinch over an SDI title sca
 its subtree locally. When SDL resizes, FlashVM updates the canvas and paints a
 preview while the new responsive layout arrives.
 
-`WindowPlaces` mirrors the ready prefix of the locally committed states
-for document input routing. The request carries a correlation ticket, up to 16
+`WindowPlaces` mirrors the locally committed states for document input routing.
+With channel credit, the owner encodes any pending placement or size directly
+from its copied numbers if the worker has yet to publish it. The request carries a correlation ticket, up to 16
 placements and seven eight-digit hexadecimal words per entry. The words are
 pane key, signed table X/Y, selected document ID, hidden flag, window scale in
 percent (zero preserves it), and publication sequence. DisVM applies each batch
@@ -118,8 +119,11 @@ The `--drag` SDL fixture drives six consecutive drags at fixed input
 intervals with DisVM live. It then suspends DisVM, verifies 48 native translations,
 performs 64 further placements, then raises and docks a second,
 overlapping window. It times successive captures and checks the final
-raster after resuming DisVM. Once idle, ActionScript waits for a new
-event or scheduled work.
+raster after resuming DisVM. The test then drives 150 mouse samples in an
+editor body, moves its title and clicks Files. FlashVM combines queued motion
+between changes of direction. DisVM reuses its layout descriptors and sends
+an input receipt when the visible geometry and document selection are unchanged.
+Once idle, ActionScript waits for a new event or scheduled work.
 [Preview compositing and drop admission](../flashVM/src/styxrpc/player_view_raster.inc)
 
 ### Tool palettes

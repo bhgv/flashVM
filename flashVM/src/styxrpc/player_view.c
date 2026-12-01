@@ -59,6 +59,9 @@ struct FVM_PairedView
     unsigned long input_serial; /* Identity assigned to each newly installed input object. */
     unsigned long input_owner;  /* Identity whose queued events belong to the visible movie. */
     unsigned long activity;     /* Changes when the AS handler can take new input. */
+    double mouse_x;             /* Last delivered mouse point in stage pixels. */
+    double mouse_y;             /* Last delivered mouse point in stage pixels. */
+    unsigned mouse_button;     /* Held button at that point, or zero. */
 #ifdef FVM_STYXRPC_ASYNC_RASTER
     unsigned long gesture_activity; /* Input serial already offered ahead of other work. */
     void (*notify)(void *);    /* Wake a host waiting on the transport. */

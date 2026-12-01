@@ -90,6 +90,14 @@ void fvm_desktop_window_host_input(FVM_DesktopWindow *, int enabled);
 int fvm_desktop_window_take_input(FVM_DesktopWindow *, unsigned kind, FVM_DesktopHostEvent *out);
 
 
+/* EN: Replace a copied move with the last point before a button change,
+ * other transition or direction reversal. x/y are the previous point of
+ * the same contact. Called on the window owner.
+ * RU: Оставить последнюю точку до смены кнопки, другого перехода или разворота.
+ * x/y — предыдущая точка того же контакта. Вызывается у владельца окна. */
+void fvm_desktop_window_latest_motion(FVM_DesktopWindow *view, FVM_DesktopHostEvent *event, double x, double y);
+
+
 /* EN: Read the window owner's serial for newly queued or coalesced input.
  * RU: Прочитать номер новых или объединённых событий у владельца окна. */
 unsigned long fvm_desktop_window_input_serial(const FVM_DesktopWindow *);

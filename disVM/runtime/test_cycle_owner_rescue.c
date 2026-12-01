@@ -34,8 +34,9 @@ static int expired;  /* Peer watchdog observed missing parent progress, under sy
 
 enum
 {
-    MaxNodes = 2300
-}; /* Exceeds the initial Duke capture and bounded Cycles capacities. */
+    MaxNodes = 2300, /* Exceeds the initial Duke capture and bounded Cycles capacities. */
+    BatchOwners = 16
+};
 
 static unsigned node_count;                    /* Published target count, under sync. */
 static unsigned char deallocated[MaxNodes];    /* Exact physical-release identity, under sync. */
@@ -297,6 +298,17 @@ void __wrap_poolfree(Pool *pool, void *value)
  */
 unsigned int __wrap_dvm_runtime_rc_shared_leaves(DVM_NativeContext *context, size_t budget)
 {
+    if (CONTROL == 8)
+    {
+        /* Let the ticket service publish the entire FIFO burst first. */
+        pthread_mutex_lock(&sync);
+        int wait = nodes[0] && handoffs < BatchOwners;
+        pthread_mutex_unlock(&sync);
+        if (wait)
+        {
+            return 1;
+        }
+    }
     cycle_retry_observed = 0;
     unsigned int work = __real_dvm_runtime_rc_shared_leaves(context, budget);
     require(!cycle_retry_observed || work, "pending cycle owner failed to report shared retry");
@@ -358,8 +370,9 @@ void __wrap_Sys_werrstr(void *frame)
         memcpy(values[index], &next, sizeof(next));
         Setmark(D2H(next));
     }
-    unsigned count = (CONTROL == 2 || CONTROL == 6) ? 2 : 1;
-    DVM_OwnerTransfer tickets[2] = {{0}, {0}};
+    int staged = CONTROL == 2 || CONTROL == 6;
+    unsigned count = CONTROL == 8 ? BatchOwners : staged ? 2 : 1;
+    DVM_OwnerTransfer tickets[BatchOwners] = {0};
     for (unsigned index = 0; index < count; index++)
     {
         require(dvm_managed_owner_capture(values[0], &tickets[index]), "capture actual cyclic owner");
@@ -377,7 +390,8 @@ void __wrap_Sys_werrstr(void *frame)
     }
     node_count = records;
     pthread_mutex_unlock(&sync);
-    for (unsigned index = 0; index < count; index++)
+    unsigned immediate = staged ? 1 : count;
+    for (unsigned index = 0; index < immediate; index++)
     {
         require(dvm_owner_transfer_cancel(&tickets[index]), "publish native cycle owner retirement");
     }
@@ -389,13 +403,20 @@ void __wrap_Sys_werrstr(void *frame)
     {
         pthread_mutex_lock(&sync);
         if (handoffs == count && !dvm_managed_owner_pending() &&
-            (((CONTROL == 2 || CONTROL == 6) && duplicate_wait && duplicate_passes >= 8) ||
-             ((CONTROL == 1 || CONTROL == 4 || CONTROL == 5) && rescued) || CONTROL == 0 || CONTROL == 7))
+            ((staged && duplicate_wait && duplicate_passes >= 8) ||
+             ((CONTROL == 1 || CONTROL == 4 || CONTROL == 5 || CONTROL == 8) && rescued) ||
+             CONTROL == 0 || CONTROL == 7))
         {
             cycles_open = 1;
         }
+        int publish_second = staged && rescued && tickets[1].object;
         success = freed == node_count && !expired;
         pthread_mutex_unlock(&sync);
+        if (publish_second)
+        {
+            /* Keep this owner out of the mandatory FIFO until the first is indexed. */
+            require(dvm_owner_transfer_cancel(&tickets[1]), "publish the owner after the first reaches Cycles");
+        }
         if (success)
         {
             break;
@@ -405,6 +426,7 @@ void __wrap_Sys_werrstr(void *frame)
     require(success, "cycle owner rescue still requires heap quiescence");
     require(dvm_managed_owner_guard_entries() == 0, "native cycle guards retired");
     pthread_mutex_lock(&sync);
+    require(CONTROL != 8 || rescued == 1, "adjacent FIFO owners must leave one cycle seed");
     released = 1;
     pthread_cond_broadcast(&changed);
     pthread_mutex_unlock(&sync);

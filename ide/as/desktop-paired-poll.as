@@ -9,7 +9,11 @@ function pollDesktopInput(resizeOnly) {
     if (resizeOnly) {
         desktopInputKind = hostInput.take(7);
     } else {
-        desktopInputKind = hostInput.take();
+        if (desktopInkClip) {
+            desktopInputKind = hostInput.take();
+        } else {
+            desktopInputKind = hostInput.take(false);
+        }
     }
     if (desktopInputKind * (desktopInputKind - 2) * !(!desktopInkClip)) {
         desktopInkDiscarded = _root.discardDesktopInk();

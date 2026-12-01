@@ -639,11 +639,22 @@ serve(requests: chan of Request)
     startx := 0;
     starty := 0;
     origin := 0;
+    items: array of ref Item; # Latest immutable scene shared with reply consumers.
     for (;;) {
         request := <-requests;
         if (request.reply == nil) {
             continue;
         }
+        previousfocus := focus;
+        previousdrawer := drawer;
+        previousmoving := moving;
+        previouszooming := zooming;
+        previousscroll := scroll;
+        previouspan := deskpan;
+        previouszoom := deskzoom;
+        previousleft := leftscroll;
+        previousright := rightscroll;
+        previousreveal := reveal;
         present := array[MaxWindows] of { * => 0 };
         live := 0;
         for (presenceindex := 0; presenceindex < len windows; presenceindex++) {
@@ -808,6 +819,7 @@ serve(requests: chan of Request)
                     status = Ok;
                 }
             } else if (request.operation == Activate && request.window >= 1 && request.window <= MaxWindows && windows[request.window - 1] != nil) {
+                changed = focus != request.window || moving != 0;
                 mapdrag = 0;
                 raildrag = 0;
                 dragging = 0;
@@ -817,7 +829,6 @@ serve(requests: chan of Request)
                 pressed = 0;
                 toolpress = 0;
                 focus = request.window;
-                changed = 1;
                 status = Ok;
             } else if (request.operation == Select && request.window >= 1 && request.window <= MaxWindows && windows[request.window - 1] != nil) {
                 mapdrag = 0;
@@ -1137,11 +1148,13 @@ serve(requests: chan of Request)
                                 action = Focus;
                             }
                         }
-                        changed = 1;
                     } else if (phase == 2) {
                         if (groupdrag != 0 && containers[groupdrag - 1] != nil) {
-                            move(containers[groupdrag - 1], windowx + (x - startx) * 100 / deskzoom,
+                            target := containers[groupdrag - 1];
+                            (dx, dy) := (target.dx, target.dy);
+                            move(target, windowx + (x - startx) * 100 / deskzoom,
                                  windowy + (y - starty) * 100 / deskzoom);
+                            changed = dx != target.dx || dy != target.dy;
                         }
                         if (thumbdrag >= 0) {
                             rank := (y - 72 + leftscroll) / thumbstep;
@@ -1164,7 +1177,9 @@ serve(requests: chan of Request)
                                 reveal++;
                                 focus = slot + 1;
                                 action = Focus;
+                                changed = 1;
                             }
+                            changed = changed || rank != thumbdrag;
                             while (thumbdrag < rank) {
                                 thumbnails[thumbdrag] = thumbnails[thumbdrag + 1];
                                 thumbdrag++;
@@ -1181,7 +1196,6 @@ serve(requests: chan of Request)
                         }
                         if (mapdrag) {
                             (deskpan, scroll) = atlas->center(width, height, deskzoom, x, y);
-                            changed = 1;
                         }
                         if (raildrag == 2) {
                             leftscroll = railorigin + starty - y;
@@ -1196,8 +1210,10 @@ serve(requests: chan of Request)
                             if (target.container != nil) {
                                 target = target.container;
                             }
+                            (dx, dy) := (target.dx, target.dy);
                             move(target, windowx + (x - startx) * 100 / deskzoom,
                                  windowy + (y - starty) * 100 / deskzoom);
+                            changed = changed || dx != target.dx || dy != target.dy;
                         }
                         if (x - startx > 8 || startx - x > 8 || y - starty > 8 || starty - y > 8) {
                             pressed = 0;
@@ -1224,7 +1240,7 @@ serve(requests: chan of Request)
                             }
                             action = Focus;
                         }
-                        changed = 1;
+                        changed = changed || docked;
                     } else if (phase == 3) {
                         zooming = 0;
                         if (moving != 0) {
@@ -1306,7 +1322,7 @@ serve(requests: chan of Request)
                         moving = 0;
                         groupdrag = 0;
                         thumbdrag = -1;
-                        changed = 1;
+                        changed = docked;
                     }
                 }
             }
@@ -1452,14 +1468,30 @@ serve(requests: chan of Request)
         if (scroll > maximum) {
             scroll = maximum;
         }
+        if (request.operation == Pointer && status == Ok) {
+            # Compare the visible state after clipping the viewport and rails.
+            # Сравнить видимое состояние после ограничения стола и полок.
+            changed = changed || previousfocus != focus || previousdrawer != drawer ||
+                previousmoving != moving || previouszooming != zooming || previousreveal != reveal ||
+                previousscroll != scroll || previouspan != deskpan || previouszoom != deskzoom ||
+                previousleft != leftscroll || previousright != rightscroll;
+        }
         if (changed) {
             if (ticket == 2147483647) {
                 raise "fail: desktop view ticket exhausted";
             }
             ticket++;
         }
+        # Hit checks and ordinary contacts often leave every descriptor intact.
+        # Проверки попадания и обычные жесты часто оставляют описания прежними.
+        if (changed || items == nil || status != Ok ||
+            (request.operation != Pointer && request.operation != TextHit &&
+                request.operation != PaneHit && request.operation != Activate)) {
+            items = scene(windows, width, height, scroll, focus, drawer, moving, zooming,
+                thumbnails, containers, stack, leftscroll, rightscroll, deskzoom, deskpan, recent);
+        }
         request.reply <-= Reply(request.id, status, ticket, scroll, focus, drawer, action,
-                                deskzoom, deskpan, reveal, scene(windows, width, height, scroll, focus, drawer, moving, zooming, thumbnails, containers, stack, leftscroll, rightscroll, deskzoom, deskpan, recent));
+            deskzoom, deskpan, reveal, items);
         if (stop) {
             return;
         }

@@ -335,8 +335,8 @@ run(paired: int)
     palettebase := 0; # Ticket of the scene to retain for the next palette update, or zero.
     paletteticket := 0; # Result ticket; a later layout change instead sends the full scene.
     paletteprevious := 0; # Previous palette action whose toolbar button must be restored.
-    publishedticket := 0; # Ticket of the last fully delivered scene.
-    editorpointer := 0; # Plain editor pointer transition eligible for a same-ticket receipt.
+    publishedticket := 0; # Ticket of the delivered scene, including confirmed local placements.
+    pointercredit := 0; # Ordinary pointer transition eligible for a same-ticket receipt.
     snapshotmode := "";
     if (paired) {
         snapshotmode = "paired";
@@ -447,8 +447,9 @@ run(paired: int)
         }
         if (dropbase != 0) {
             send(codec, output, desk->WindowPlaces, dropbase, view.ticket, dropack, "");
+            publishedticket = view.ticket; # The client already placed these windows locally.
             dropbase = 0;
-        } else if (editorpointer && !modal && !closing && !view.drawer && !palettebase &&
+        } else if (pointercredit && !modal && !closing && !view.drawer && !palettebase &&
                    publishedticket == view.ticket) {
             send(codec, output, desk->InputAck, view.ticket, 0, 0, "");
         } else {
@@ -551,7 +552,7 @@ run(paired: int)
             }
         }
         event: ref Uibridge->Message;
-        editorpointer = 0;
+        pointercredit = 0;
         stroke: ref PairedInk;
         viewchanged := 0;
         for (;;) {
@@ -829,9 +830,6 @@ run(paired: int)
             (hitok, hit) := codec->parseword(array of byte event.text, 16);
             (offsetok, offset) := codec->parseword(array of byte event.text, 24);
             offset = signedoffset(offset);
-            editorpointer = paired && phaseok && codeok && hitok && offsetok && code == 1 &&
-                shown[active - 1].kind == panes->Editor && !drawing && !view.drawer &&
-                len array of byte event.text == 32;
             if (len array of byte event.text == 40 && ((phase != 1 && phase != 3) || code != 1 ||
                 (phase == 3 && (hit != drawing || drawing == 0)))) {
                 continue;
@@ -1018,6 +1016,8 @@ run(paired: int)
                 previousdrawer := view.drawer;
                 view = deskcall(layout, request);
                 action = view.action;
+                pointercredit = paired && code == 1 && phase >= 1 && phase <= 3 &&
+                    view.status == desk->Ok && action == 0 && len array of byte event.text == 32;
                 left := width - 424;
                 if (left < 84) {
                     left = 84;

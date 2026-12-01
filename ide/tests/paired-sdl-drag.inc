@@ -15,6 +15,7 @@ enum DragFixturePhase
     DRAG_QUEUE_DROPS,  /* Observe alternating placements with completed drops queued. */
     DRAG_SECOND_PRESS, /* Raise the overlapping window locally. */
     DRAG_SHELF_DROP,   /* Confirm local hiding before allowing the reply. */
+    DRAG_MIXED,        /* Check that ordinary editor motion yields to later commands. */
     DRAG_DONE         /* Observe no further frames. */
 };
 static enum DragFixturePhase drag_phase;     /* Current event/presentation checkpoint. */
@@ -114,6 +115,8 @@ static int test_title_at(SDL_Renderer *renderer, int x, int y)
     unsigned pixel = ink_pixel(renderer, x, y);
     return pixel == 0x9bc1d3 || pixel == 0x6ba3be;
 }
+
+#include "paired-sdl-drag-mixed.inc"
 
 
 /* EN: Confirm that the frozen header moved and exposed the background in its old place.
@@ -236,7 +239,6 @@ static void inspect_drag_frame(SDL_Renderer *renderer)
     {
         if (!test_title_at(renderer, 600, 78) && !test_title_at(renderer, 110, 356))
         {
-            SDL_Event event;
             double elapsed = 1000.0 * (double)(SDL_GetPerformanceCounter() - shelf_posted) /
                 (double)SDL_GetPerformanceFrequency();
             FILE *output = fopen("paired-shelf-latency.txt", "w");
@@ -245,13 +247,15 @@ static void inspect_drag_frame(SDL_Renderer *renderer)
                 perror("paired shelf timing");
                 exit(2);
             }
-            drag_phase = DRAG_DONE;
+            drag_phase = DRAG_MIXED;
             puts("PASS shelf drop hid the second capture with Dis suspended");
             resume_ink_dis();
-            memset(&event, 0, sizeof(event));
-            event.type = SDL_QUIT;
-            post(&event);
+            start_mixed_input(renderer);
         }
+    }
+    else if (drag_phase == DRAG_MIXED && inspect_mixed_input(renderer))
+    {
+        drag_phase = DRAG_DONE;
     }
     else if (drag_phase == DRAG_DONE && test_title_at(renderer, 600, 78))
     {

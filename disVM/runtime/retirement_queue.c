@@ -434,6 +434,20 @@ void *dvm_retirement_peek(DVM_RetirementQueue *queue)
 }
 
 
+int dvm_retirement_head_repeated(DVM_RetirementQueue *queue)
+{
+    fvm_port_sync_lock(queue->sync);
+    int repeated = 0;
+    if (queue->ready > 1)
+    {
+        const RetirementSlot *head = &queue->slots[queue->head - 1];
+        repeated = head->value == queue->slots[head->ready_next - 1].value;
+    }
+    fvm_port_sync_unlock(queue->sync);
+    return repeated;
+}
+
+
 int dvm_retirement_contains_key(DVM_RetirementQueue *queue, DVM_HeapKey key)
 {
     if (!queue || !key.generation)

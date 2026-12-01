@@ -46,7 +46,7 @@ def main():
             text=True,
             check=True,
         )
-        positive_controls = (0, 1, 2, 7)
+        positive_controls = (0, 1, 2, 7, 8)
         for control in positive_controls if positive_only else (*positive_controls, 3, 4, 5, 6):
             replacement = None
             if control not in positive_controls:
@@ -139,6 +139,7 @@ def main():
                     not rescued
                     or (control in (1, 2) and int(rescued[1]) == 0)
                     or (control == 2 and int(rescued[2]) == 0)
+                    or (control == 8 and int(rescued[1]) != 1)
                 ):
                     raise RuntimeError(
                         "required actual cycle handoff was not counted\n" + text[-12000:]
@@ -166,7 +167,7 @@ def main():
                     )
     print(
         "PASS actual cycle owner rescue: small/2300-node records physically freed with admitted peers; "
-        "shared staging, candidate refusal, duplicate retry, resumed Duke, C/JIT, both polls"
+        "shared staging, candidate refusal, duplicate FIFO and index handling, resumed Duke, C/JIT, both polls"
         + ("; positive profiles only" if positive_only else "; four semantic omission controls")
     )
 

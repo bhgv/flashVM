@@ -69,10 +69,10 @@ static FVM_Result input_field(FVM_Context *c, FVM_Object *receiver, unsigned cou
 
 /* EN: Copy one event from the head. The resize kind accepts only resize.
  * True admits a captured release or offers a press that drag() can consume.
- * Fields remain readable until the next successful take.
+ * False keeps the latest adjacent move. Fields last until the next take.
  * RU: Скопировать первое событие. Код размера допускает только смену размера.
  * True принимает отпускание захвата или предлагает нажатие для захвата drag().
- * Поля остаются доступны до следующего успешного вызова. */
+ * False оставляет последнее соседнее движение. Поля доступны до нового вызова. */
 static FVM_Result take_input(FVM_Context *c, FVM_Object *receiver, unsigned count,
     const FVM_Value *args, FVM_Value *out, void *state)
 {
@@ -83,9 +83,10 @@ static FVM_Result take_input(FVM_Context *c, FVM_Object *receiver, unsigned coun
     double numbers[sizeof(names) / sizeof(names[0])];
     size_t i;
     int drag = -1;
-    int gesture_only = count == 1 && args[0].type == FVM_VALUE_BOOLEAN && args[0].boolean;
+    int motion_mode = count == 1 && args[0].type == FVM_VALUE_BOOLEAN;
+    int gesture_only = motion_mode && args[0].boolean;
     unsigned kind = 0;
-    if (count && !gesture_only)
+    if (count && !motion_mode)
     {
         if (count != 1 || args[0].type != FVM_VALUE_NUMBER || args[0].number != FVM_DESKTOP_EVENT_RESIZE)
         {
@@ -127,6 +128,21 @@ static FVM_Result take_input(FVM_Context *c, FVM_Object *receiver, unsigned coun
     {
         fvm_value_number(out, 0);
         return FVM_OK;
+    }
+    if (event.kind == FVM_DESKTOP_EVENT_MOUSE)
+    {
+        if (motion_mode && !gesture_only && event.phase == FVM_MOUSE_EVENT_MOVE && event.code &&
+            view->mouse_button == event.code)
+        {
+            fvm_desktop_window_latest_motion(view->window, &event, view->mouse_x, view->mouse_y);
+        }
+        view->mouse_x = event.x;
+        view->mouse_y = event.y;
+        view->mouse_button = event.phase == FVM_MOUSE_EVENT_UP ? 0 : event.code;
+    }
+    else if (event.kind == FVM_DESKTOP_EVENT_FOCUS)
+    {
+        view->mouse_button = 0;
     }
 #ifdef FVM_STYXRPC_ASYNC_RASTER
     view->last_input_kind = event.kind;
@@ -196,6 +212,7 @@ static int update_input_owner(FVM_PairedView *view, FVM_Context *c)
         view->input_owner = owner;
         view->painted = 0;
         view->painted_revision = 0;
+        view->mouse_button = 0;
 #ifdef FVM_STYXRPC_ASYNC_RASTER
         view->displayed_scene = 0;
         view->drag_event_pending = 0;

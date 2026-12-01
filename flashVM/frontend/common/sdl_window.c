@@ -478,6 +478,29 @@ int fvm_desktop_window_take_input(FVM_DesktopWindow *view, unsigned kind, FVM_De
 
 
 /* EN/RU: See window.h. / См. window.h. */
+void fvm_desktop_window_latest_motion(FVM_DesktopWindow *view, FVM_DesktopHostEvent *event, double x, double y)
+{
+    int direction_x = (event->x > x) - (event->x < x);
+    int direction_y = (event->y > y) - (event->y < y);
+    while (view->event_count)
+    {
+        const FVM_DesktopEvent *next = view->pending_events + view->event_head;
+        int next_x = (next->x > event->x) - (next->x < event->x);
+        int next_y = (next->y > event->y) - (next->y < event->y);
+        if (next->kind != FVM_DESKTOP_EVENT_MOUSE || next->mouse_type != FVM_MOUSE_EVENT_MOVE ||
+            next->code != event->code || direction_x * next_x < 0 || direction_y * next_y < 0)
+        {
+            break;
+        }
+        /* Keep the turning point for a press that moved past its tap threshold. */
+        direction_x = next_x ? next_x : direction_x;
+        direction_y = next_y ? next_y : direction_y;
+        fvm_desktop_window_take_input(view, FVM_DESKTOP_EVENT_MOUSE, event);
+    }
+}
+
+
+/* EN/RU: See window.h. / См. window.h. */
 unsigned long fvm_desktop_window_input_serial(const FVM_DesktopWindow *view)
 {
     return view ? view->input_serial : 0;

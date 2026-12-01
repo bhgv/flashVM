@@ -46,6 +46,11 @@ the accepted reference count again; joined RC diagnostics must remain balanced.
 
 ## Why an indexed duplicate is retried
 
+When two adjacent mandatory FIFO entries own the same allocation, Fast can
+drop the head with a nonfinal decrement. Fast is the sole consumer of both
+entries and preserves the successor's strong reference and root in its FIFO.
+This leaves one seed to hand off for a run of repeated references.
+
 An indexed candidate is not a separately acquired lifetime claim. Cycles may
 already have decided to drop its queue reference because the mandatory owner
 still contributes another external root. Dropping the mandatory owner merely
@@ -69,12 +74,13 @@ address reuse. Only after the actual allocator returns is completion counted.
 The independent Type creator owner must remain alive and return to one reference
 when every target record has physically gone.
 
-Four positive scenarios run C/JIT and both poll backends:
+Five positive scenarios run C/JIT and both poll backends:
 
 - a two-node cycle published directly by the shared ticket service;
 - an injected candidate-slot refusal followed by mandatory FIFO rescue;
 - two independently rooted tickets for the same seed, with a forced indexed
   duplicate overlap and several actual Fast responses before Cycles resumes;
+- a burst of 16 adjacent mandatory owners that leaves one rooted Cycles seed;
 - a 2300-node ring exceeding bounded Cycles and the initial Duke capture capacity.
   This must report resumed Duke slices, adopted discovery pins and a promoted
   snapshot, and must physically free all 2300 allocations before peers leave.

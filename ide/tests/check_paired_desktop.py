@@ -133,7 +133,8 @@ def check(args, directory, movie, mode):
                           "PASS local drag: 48 translated frames while Dis was suspended",
                           "PASS 64 additional placements with Dis suspended",
                           "PASS second title press raised the overlapping window before any Dis reply",
-                          "PASS shelf drop hid the second capture with Dis suspended")
+                          "PASS shelf drop hid the second capture with Dis suspended",
+                          "PASS editor motion followed by window drag and Files palette")
     if args.ink:
         timeout = 100
         expected = {}

@@ -10,7 +10,7 @@ decides which messages to send over the application's existing connection.
 | Operation | Behavior |
 | --- | --- |
 | `hostInput.enable()` | Returns true. On the next window-owner turn the movie starts polling one FIFO in place of ordinary Key, Mouse and ClipActions delivery. |
-| `hostInput.take([filter])` | Returns the kind of one copied event, or zero. Without a filter it removes the head. Filter `7` accepts a head resize. Filter `true` accepts a captured release or offers a press for capture. |
+| `hostInput.take([filter])` | Returns the kind of one copied event, or zero. Without a filter it removes the head. Filter `false` keeps the last point of adjacent moves in the same direction with the same button. Filter `7` accepts a head resize. Filter `true` accepts a captured release or offers a press for capture. |
 | `hostInput.get(name)` | Reads a field of the last copied event, including `dragDrop` on a captured release. `dragKey` reads the current native capture key, or zero. |
 | `hostInput.enableResize(minWidth, minHeight, maxWidth, maxHeight)` | Requests native-pixel input and resize events when polling is enabled. Each dimension is a whole pixel in 1–4096. Returns true on acceptance. |
 | `hostInput.commitViewport(width, height)` | Publishes a whole-pixel raster extent within the movie's resize bounds. The next render and PPM capture use these dimensions. Returns true on acceptance. |
@@ -26,12 +26,13 @@ decides which messages to send over the application's existing connection.
 | 6 | Window close request. An opted-in movie handles it as an application event. |
 | 7 | Window resize. `x` is the new width and `y` the new height in native window pixels. |
 
-The FIFO holds 128 events. Consecutive drag moves of the same button can
-collapse to the latest point. When full, the poller yields before removing
-another event from SDL. Escape reaches the opted-in movie as a key. Focus
-loss resets the native modifiers and is delivered in FIFO order. Movie
-replacement retires the previous movie's input events. Methods run on the
-VM and presentation owner. The snapshot carries copied numbers and strings.
+The FIFO holds 128 events. The SDL owner can compact adjacent moves to make
+room for transitions. Use `take()` for timestamped ink and `take(false)`
+for operations that use the latest position, such as text selection. The
+second form leaves button transitions and direction changes in order.
+Escape reaches the opted-in movie as a key. Focus loss resets the native
+modifiers and is delivered in FIFO order. Movie replacement retires the
+previous movie's input events. Methods run on the VM and presentation owner.
 
 After `enableResize`, pointer coordinates use native window pixels. Consecutive
 undelivered resizes can collapse to the latest extent. A movie whose layout is

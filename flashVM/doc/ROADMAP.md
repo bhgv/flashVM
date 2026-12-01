@@ -1,5 +1,27 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1892 — Keep mixed pointer input responsive
+
+FlashVM reduces queued ordinary mouse motion to the last point before a
+direction change or button transition. Ink still receives timestamped
+samples. DisVM reuses the visible layout when an input leaves its geometry and
+the document unchanged, then acknowledges the same ticket. On channel credit,
+FlashVM encodes any placement or resize whose background result is still pending.
+The SDL acceptance test follows editor motion with a title drag and a Files press.
+DisVM Fast retires adjacent duplicate references in its mandatory release FIFO
+while preserving the last rooted candidate for Cycles.
+
+FlashVM объединяет соседние точки обычного движения до смены направления
+или перехода кнопки. Мазки продолжают получать точки с отметками времени.
+DisVM переиспользует показанную компоновку и подтверждает прежний билет,
+когда указатель не меняет геометрию и документ. При готовности канала FlashVM
+сама кодирует положение или размер, если фоновый ответ ещё не поступил.
+Тест SDL проводит мышью в редакторе, затем переносит окно за заголовок и нажимает Files.
+Fast в DisVM снимает соседние повторные ссылки в очереди освобождения,
+сохраняя последний корень для Cycles.
+
+[Window input](STYX_RPC_HOST_INPUT.md) · [Оконный ввод](STYX_RPC_HOST_INPUT.ru.md)
+
 ## v0.1891 — Local window placements and bounded native input
 
 FlashVM keeps the latest absolute placement per window and presents moves,

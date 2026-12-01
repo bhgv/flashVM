@@ -88,6 +88,10 @@ int dvm_retirement_cancel(DVM_RetirementQueue *queue, DVM_RetirementReservation 
 /* Borrow head identity until the sole consumer takes it. */
 void *dvm_retirement_peek(DVM_RetirementQueue *queue);
 
+/* True when the sole consumer's FIFO head and its successor carry the same
+ * identity. Producers may append while both committed entries remain live. */
+int dvm_retirement_head_repeated(DVM_RetirementQueue *queue);
+
 /* Move the head to the tail, even at capacity. Single consumer only.
  * The queue must be live. An empty or singleton queue is unchanged. */
 void dvm_retirement_rotate(DVM_RetirementQueue *queue);

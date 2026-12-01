@@ -1,6 +1,6 @@
 // Copyright (c) 2026 bhgv
-// EN: Publish each pane's latest absolute placement to its background worker.
-// RU: Передать последнее абсолютное положение каждой панели её фоновому потоку.
+// EN: Queue each pane's latest absolute placement for the document mirror.
+// RU: Поставить последнее абсолютное положение панели в очередь для DisVM.
 
 
 // EN: Replace any unsent state for the same key. The owner has already placed
@@ -20,11 +20,8 @@ function recordDesktopPlacement(place) {
     }
     var queued = desktopDragQueue.push(place);
     var worker = desktopPaneWorkers[place.key];
-    if (worker) {
+    if (!(!worker) * !desktopReady) {
         var submitted = worker.submit(place);
-    } else {
-        place.reply = [];
-        place.reply.status = 1;
     }
     var overview = _root.scheduleDesktopAtlas();
 }
