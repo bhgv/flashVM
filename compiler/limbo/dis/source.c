@@ -122,7 +122,7 @@ static int name_byte(unsigned char byte)
 Token read_token(Cursor *input)
 {
     static const char *const pairs[] = {"->", ":=", "++", "--", "+=", "-=", "*=", "/=", "%=", "&=", "|=",
-        "^=", "==", "!=", "<=", ">=", "<<", ">>", "&&", "||", "::", "=>", "**"};
+        "^=", "<-", "==", "!=", "<=", ">=", "<<", ">>", "&&", "||", "::", "=>", "**"};
     size_t i;
     size_t start;
     unsigned char head;
@@ -177,7 +177,8 @@ Token read_token(Cursor *input)
             {
                 input->at++;
                 if ((head == '<' || head == '>' || head == '*') &&
-                    input->text[start + 1] == (char)head && input->at < input->end &&
+                    (input->text[start + 1] == (char)head ||
+                        (head == '<' && input->text[start + 1] == '-')) && input->at < input->end &&
                     input->text[input->at] == '=')
                 {
                     input->at++;

@@ -12,6 +12,7 @@ enum
     MODULE_LIMIT = 128,      /* Number of visible module declarations. */
     FUNCTION_LIMIT = 128,    /* Number of definitions in one compilation unit. */
     FORMAL_LIMIT = 16,       /* Fixed argument or flat tuple arity. */
+    RECORD_LIMIT = 128,      /* Maximum fields in an ADT layout. */
     TYPE_LIMIT = 256,        /* Number of derived types in one compilation unit. */
     LOCAL_LIMIT = 256,       /* Named slots, including parameters, per function. */
     INSTRUCTION_LIMIT = 32768, /* Instructions in the resulting module. */
@@ -53,6 +54,7 @@ typedef enum
     T_ARRAY = 'A',   /* Traced Array, with an element descriptor. */
     T_ADT = 'a',     /* Nonrecursive field-bearing ADT value. */
     T_REF = 'R',     /* Traced reference to a declared ADT. */
+    T_CHAN = 'C',    /* Typed managed channel. */
     T_TUPLE = 't',   /* Flat value composed of individually laid-out fields. */
     T_MODULE = 'm',  /* Traced, typed module instance. */
     T_NIL = 'N'      /* Untyped nil until assigned or compared. */
@@ -70,10 +72,10 @@ struct Type
     const Type *element;           /* Element for an array or pointee for a ref. */
     Module *module;                /* Interface of an instance or ADT's owner. */
     Token name;                    /* Borrowed declared ADT name. */
-    Token field_names[FORMAL_LIMIT]; /* Borrowed declared ADT field names. */
+    Token field_names[RECORD_LIMIT]; /* Borrowed declared ADT field names. */
     unsigned count;                /* Number of fields in a tuple. */
-    const Type *fields[FORMAL_LIMIT]; /* Borrowed interned types in layout order. */
-    unsigned offsets[FORMAL_LIMIT]; /* Byte offsets of tuple fields. */
+    const Type *fields[RECORD_LIMIT]; /* Borrowed interned types in layout order. */
+    unsigned offsets[RECORD_LIMIT]; /* Byte offsets of record fields. */
     unsigned descriptor;           /* Element descriptor ID when used by newa. */
     int complete;                  /* ADT layout completed, rather than in progress. */
 };
@@ -100,12 +102,21 @@ typedef enum
 {
     CALL   =   4, /* Invoke a prepared local frame. */
     FRAME  =   5, /* Allocate a local frame. */
+    SPAWN  =   6, /* Start a local Dis process. */
     LOAD   =   8, /* Load by path with a typed import table index. */
     MCALL  =   9, /* Invoke a prepared module frame. */
+    MSPAWN =  10, /* Start an imported Dis process. */
     MFRAME =  11, /* Allocate the frame described by an imported function. */
     RET    =  12, /* Return to the caller. */
     JMP    =  13, /* Branch to an instruction PC. */
     EXIT   =  15, /* Exit the current Dis program. */
+    NEWCB  =  18, /* Allocate a byte channel. */
+    NEWCW  =  19, /* Allocate an int channel. */
+    NEWCF  =  20, /* Allocate a real channel. */
+    NEWCP  =  21, /* Allocate a pointer channel. */
+    NEWCMP =  23, /* Allocate a channel with a mapped payload. */
+    SEND   =  24, /* Send a value from a rooted frame slot. */
+    RECV   =  25, /* Receive a value into a frame slot. */
     LEA    =  39, /* Take the address of an operand. */
     INDX   =  40, /* Resolve an element through its array descriptor. */
     MOVP   =  41, /* Retain a source reference and release the replaced reference. */
@@ -200,6 +211,8 @@ typedef enum
     CVTWL  = 138, /* Convert int to big. */
     CVTLC  = 139, /* Convert big to string. */
     CVTCL  = 140, /* Convert string to big. */
+    NEWCL  = 143, /* Allocate a big channel. */
+    NEWZ   = 156, /* Allocate a zero-initialized ADT with a GC map. */
     NEWAZ  = 157, /* Create a zero-initialized array with its element descriptor. */
     RAISE  = 158, /* Raise the supplied Dis string. */
 } Opcode; /* Existing Dis instruction numbers from isa.h. */
@@ -316,6 +329,8 @@ typedef struct
     Datum data[DATA_LIMIT];                    /* Literal slots, indexed by MP offset / CELL. */
     Descriptor descriptors[TYPE_LIMIT];      /* Interned call/array layouts after function frames. */
     unsigned descriptor_count;                /* Number of interned call/array descriptors. */
+    Local globals[LOCAL_LIMIT];                /* Unexported module variables in MP. */
+    unsigned global_count;                    /* Number of declared module variables. */
     unsigned data_count;                      /* Number of initialized slots, including nil. */
     Module *implemented;                      /* Interface of the implemented module. */
     Function *current;                        /* Currently lowered function. */
@@ -347,6 +362,10 @@ int read_source(Compiler *c, const char *path);
 void compiler_error(Compiler *c, Site site, const char *format, ...);
 int declare_module(Compiler *c);
 Module *find_module(Compiler *c, Token name);
+Value variable(Compiler *c, Token name);
+Site own_member(Compiler *c, Token name, unsigned *ordinal);
+Site declaration(Site top);
+void declare_globals(Compiler *c);
 Site find_member(Module *module, Token name, unsigned *ordinal);
 Function *find_function(Compiler *c, Token name);
 Import *import_function(Compiler *c, Module *module, Token name, Site site);
@@ -354,10 +373,12 @@ Import *import_function(Compiler *c, Module *module, Token name, Site site);
 /* EN/RU: Layout and instruction formation / разметка и формирование инструкций. */
 const Type *primitive(TypeKind kind);
 const Type *scalar_type(Token token);
-const Type *array_type(Compiler *c, const Type *element, Site site);
+const Type *container_type(Compiler *c, TypeKind kind, const Type *element, Site site);
 const Type *tuple_type(Compiler *c, const Type *const *fields, unsigned count, Site site);
 const Type *module_type(Compiler *c, Module *module, Site site);
 const Type *read_type(Compiler *c, Module *owner, Site site);
+const Type *record_type(Compiler *c, Module *owner, Token name, Site site);
+const Type *reference_type(Compiler *c, const Type *target, Site site);
 const Type *named_type(Compiler *c, Module *owner, Site site);
 Type *new_type(Compiler *c, Site site, TypeKind kind);
 int add_field(Compiler *c, Type *type, const Type *field_type, Token name, Site site);
@@ -368,11 +389,14 @@ void map_type(unsigned char *map, const Type *type, unsigned offset);
 unsigned add_descriptor(Compiler *c, Site site, const Descriptor *descriptor);
 void release_temporaries(Compiler *c, Site site, unsigned from);
 void release_value(Compiler *c, Site site, Value value);
+void initialize_value(Compiler *c, Site site, Value value);
 unsigned format_frame(Compiler *c, Site site, const Import *import, const Value *values, unsigned count,
     unsigned *offsets);
 Value operand(int mode, int offset);
 Value indirect(Value base, unsigned offset, const Type *type);
 Value field(Value value, unsigned index);
+Value record_literal(Compiler *c, Site site, const Type *type, Site args);
+Value record_reference(Compiler *c, Site site, Value value);
 Value record_field(Compiler *c, Site site, Value value, Token name);
 Value temporary(Compiler *c, const Type *type, Site site);
 Value literal(Compiler *c, Site site, Token token);
@@ -386,7 +410,7 @@ int jump(Compiler *c, Site site);
 int compare(Compiler *c, Site site, Token op, Value left, Value right);
 void move(Compiler *c, Site site, Value value, Value destination);
 Value array_index(Compiler *c, Site site, Value array, Value index);
-Value call(Compiler *c, Site site, Function *function, Value module, Import *import, Site args);
+Value call(Compiler *c, Site site, Function *function, Value module, Import *import, Site args, int spawn);
 
 /* EN/RU: Body lowering and output / трансляция тела и вывод. */
 Local *find_local(Compiler *c, Token name);
@@ -397,7 +421,11 @@ Value binary(Compiler *c, Site site, Token op, Value left, Value right);
 Value convert(Compiler *c, Site site, const Type *target, Value value);
 Value length_of(Compiler *c, Site site, Value value);
 Value middle_value(Compiler *c, Site site, Value value);
-Value postfix(Compiler *c, Site site);
+Value postfix(Compiler *c, Site site, int spawn);
+void spawn_statement(Compiler *c, Site site);
+Value channel_create(Compiler *c, Site site);
+Value channel_recv(Compiler *c, Site site, Value channel);
+Value channel_send(Compiler *c, Site site, Value channel, Value value);
 Value array_create(Compiler *c, Site site);
 int lower_module(Compiler *c);
 int write_module(Compiler *c, FILE *out, const char *path);

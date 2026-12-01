@@ -25,7 +25,7 @@ def main():
     source = Path(__file__).with_suffix(".b").resolve()
     with tempfile.TemporaryDirectory(prefix="own-limbo-", dir=build) as temp:
         directory = Path(temp)
-        for name in ("idetabview", "idethumbnails", "idevectorlabels"):
+        for name in ("idetabview", "idethumbnails", "idevectorlabels", "idedeskclip"):
             (directory / f"{name}.dis").symlink_to(build / f"{name}.dis")
         (directory / "input.txt").write_bytes(b"abcdef")
         for compiler in (own, bootstrap):
@@ -49,6 +49,16 @@ def main():
                     raise RuntimeError(f"invalid format was accepted: {rejected.stdout}")
                 if after != before:
                     raise RuntimeError("failed compilation changed published artifacts")
+
+        channel_source = source.with_name("test_own_channel.b")
+        channel = directory / "channel.dis"
+        compiled = run([own, "-g", "-I", sys_module, "-o", channel, channel_source], directory)
+        if compiled.returncode:
+            raise RuntimeError(compiled.stdout)
+        for product, message in ((channel, "Coco/R channels OK"), (build / "console-check.dis", "PASS Dis channels: 42")):
+            result = run([vm, mode, product], directory)
+            if result.returncode or message not in result.stdout:
+                raise RuntimeError(f"{product} {mode}: {result.stdout}")
 
 
 if __name__ == "__main__":

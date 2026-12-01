@@ -71,26 +71,26 @@ Type *new_type(Compiler *c, Site site, TypeKind kind)
 }
 
 
-/* EN: Intern an array of element. All array values occupy one traced cell.
- * RU: Найти или добавить тип массива element. Массив занимает ссылочную ячейку. */
-const Type *array_type(Compiler *c, const Type *element, Site site)
+/* EN: Intern an array or channel type with a single traced owner cell.
+ * RU: Найти или добавить тип массива или канала с одной ссылочной ячейкой. */
+const Type *container_type(Compiler *c, TypeKind kind, const Type *element, Site site)
 {
     unsigned index;
     Type *type;
     if (!element || element->kind == T_VOID || element->kind == T_NIL || element->kind == T_MODULE)
     {
-        compiler_error(c, site, "unsupported array element type");
+        compiler_error(c, site, "unsupported array or channel element type");
         return NULL;
     }
     for (index = 0; index < c->type_count; index++)
     {
         type = &c->types[index];
-        if (type->kind == T_ARRAY && type->element == element)
+        if (type->kind == kind && type->element == element)
         {
             return type;
         }
     }
-    type = new_type(c, site, T_ARRAY);
+    type = new_type(c, site, kind);
     if (type)
     {
         type->size = CELL;
@@ -108,7 +108,7 @@ int add_field(Compiler *c, Type *type, const Type *field_type, Token name, Site 
 {
     unsigned index = type->count;
     unsigned offset;
-    if (!field_type || !field_type->size || field_type->kind == T_NIL || index == FORMAL_LIMIT)
+    if (!field_type || !field_type->size || field_type->kind == T_NIL || index == RECORD_LIMIT)
     {
         compiler_error(c, site, "unsupported record field type or arity");
         return 0;
@@ -227,6 +227,37 @@ const Type *scalar_type(Token token)
 }
 
 
+/* EN: Intern a single managed reference cell to a declared ADT layout.
+ * RU: Найти или добавить тип ссылочной ячейки для объявленного ADT. */
+const Type *reference_type(Compiler *c, const Type *target, Site site)
+{
+    unsigned index;
+    Type *type;
+    if (!target || target->kind != T_ADT)
+    {
+        compiler_error(c, site, "ref requires a supported named ADT");
+        return NULL;
+    }
+    for (index = 0; index < c->type_count; index++)
+    {
+        type = &c->types[index];
+        if (type->kind == T_REF && type->element == target)
+        {
+            return type;
+        }
+    }
+    type = new_type(c, site, T_REF);
+    if (type)
+    {
+        type->size = CELL;
+        type->align = CELL;
+        type->pointer = 1;
+        type->element = target;
+    }
+    return type;
+}
+
+
 /* EN: Resolve one grammar Type node in the supported signature profile.
  * RU: Разрешить узел Type в поддерживаемых сигнатурах. */
 const Type *read_type(Compiler *c, Module *owner, Site site)
@@ -243,7 +274,11 @@ const Type *read_type(Compiler *c, Module *owner, Site site)
     }
     if (token_is(token, "array"))
     {
-        return array_type(c, read_type(c, owner, find_child(site, "Type")), site);
+        return container_type(c, T_ARRAY, read_type(c, owner, find_child(site, "Type")), site);
+    }
+    if (token_is(token, "chan"))
+    {
+        return container_type(c, T_CHAN, read_type(c, owner, find_child(site, "Type")), site);
     }
     if (token_is(token, "("))
     {
@@ -263,31 +298,7 @@ const Type *read_type(Compiler *c, Module *owner, Site site)
     }
     if (token_is(token, "ref"))
     {
-        const Type *target = read_type(c, owner, find_child(site, "Type"));
-        unsigned index;
-        Type *type;
-        if (!target || target->kind != T_ADT)
-        {
-            compiler_error(c, site, "ref requires a supported named ADT");
-            return NULL;
-        }
-        for (index = 0; index < c->type_count; index++)
-        {
-            type = &c->types[index];
-            if (type->kind == T_REF && type->element == target)
-            {
-                return type;
-            }
-        }
-        type = new_type(c, site, T_REF);
-        if (type)
-        {
-            type->size = CELL;
-            type->align = CELL;
-            type->pointer = 1;
-            type->element = target;
-        }
-        return type;
+        return reference_type(c, read_type(c, owner, find_child(site, "Type")), site);
     }
     if (find_child(site, "NamedType").node.kind)
     {

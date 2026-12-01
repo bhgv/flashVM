@@ -247,7 +247,7 @@ static Value constant_expression(Compiler *c, Site site, unsigned ordinal)
 Value constant(Compiler *c, Site site, Module *owner, Token name)
 {
     unsigned ordinal = 0;
-    Site member = find_member(owner, name, &ordinal);
+    Site member = owner == c->implemented ? own_member(c, name, &ordinal) : find_member(owner, name, &ordinal);
     if (!token_is(first_token(member), "con"))
     {
         compiler_error(c, site, "unknown constant %.*s in %.*s", (int)name.size, name.text,

@@ -175,7 +175,7 @@ Value array_index(Compiler *c, Site site, Value array, Value index)
 /* EN: Evaluate arguments left-to-right, then bind and invoke a local or imported function.
  * The prepared native frame is allocated only after argument expressions have completed.
  * RU: Вычислить аргументы слева направо, затем подготовить кадр и вызвать функцию. */
-Value call(Compiler *c, Site site, Function *function, Value module, Import *import, Site args)
+Value call(Compiler *c, Site site, Function *function, Value module, Import *import, Site args, int spawn)
 {
     const Prototype *proto = function ? &function->prototype : &import->prototype;
     Value values[FORMAL_LIMIT];
@@ -187,6 +187,11 @@ Value call(Compiler *c, Site site, Function *function, Value module, Import *imp
     unsigned index;
     unsigned offsets[FORMAL_LIMIT];
     unsigned variadic_frame = 0;
+    if (spawn && (proto->variadic || proto->result->kind != T_VOID))
+    {
+        compiler_error(c, site, "spawn requires a nonvariadic function without a result");
+        return result;
+    }
     memcpy(offsets, proto->offsets, sizeof(offsets));
     for (arg = child(args); arg.node.kind && !c->error[0]; arg = next(arg))
     {
@@ -248,11 +253,11 @@ Value call(Compiler *c, Site site, Function *function, Value module, Import *imp
     if (function)
     {
         /* Resolve descriptor -> entry PC once all (possibly recursive) bodies are complete. */
-        emit(c, site, CALL, frame, no, operand(IMMEDIATE, (int)function->descriptor));
+        emit(c, site, spawn ? SPAWN : CALL, frame, no, operand(IMMEDIATE, (int)function->descriptor));
     }
     else
     {
-        emit(c, site, MCALL, frame, operand(IMMEDIATE, (int)import->index), module);
+        emit(c, site, spawn ? MSPAWN : MCALL, frame, operand(IMMEDIATE, (int)import->index), module);
     }
     return result;
 }
@@ -313,5 +318,32 @@ void release_value(Compiler *c, Site site, Value value)
     for (index = 0; index < value.type->count; index++)
     {
         release_value(c, site, field(value, index));
+    }
+}
+
+
+/* EN: Initialize one typed frame value to the language's zero or nil default.
+ * RU: Инициализировать типизированную ячейку нулём или nil по её типу. */
+void initialize_value(Compiler *c, Site site, Value value)
+{
+    unsigned index;
+    if (!value.type)
+    {
+        return;
+    }
+    if (value.type->count)
+    {
+        for (index = 0; index < value.type->count; index++)
+        {
+            initialize_value(c, site, field(value, index));
+        }
+    }
+    else if (value.type->pointer)
+    {
+        release_value(c, site, value);
+    }
+    else
+    {
+        move(c, site, convert(c, site, value.type, integer(c, site, 0)), value);
     }
 }

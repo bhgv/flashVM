@@ -33,16 +33,23 @@ replaces its destination by a same-directory rename.
   constants. Literal string and integer constants and grouped `iota` arithmetic
   with addition or subtraction are supported.
 - `byte`, `int`, `big`, `real`, `string`, arrays, tuples, nonrecursive ADT fields,
-  and references to those ADTs. Supported operations include array creation,
+  and references to those ADTs. Ordinary ADT constructors create values or
+  allocate references with a GC map. Supported operations include array creation,
   element reads, slices, numeric conversions, string operations and tuple
   assignment to locals.
 - Inferred locals, arithmetic and comparisons, short-circuit conditions,
   `if/else`, `for`, `while`, `do/while`, unlabeled loop transfers, `return` and
   string `raise`. Sys formatting accepts literal formats with checked
   integer, big, real or string arguments and the argument-free `%r` and `%%`.
-- Recursive ADTs, `pick`, channel operations, `alt`, `spawn`, exception handlers,
-  globals, explicit local declarations, polymorphism and table operations
-  still need executable lowering here. The FIR expression pipeline owns
+- Typed local declarations and private globals without explicit initializers.
+  Scalars start at zero and pointer cells start at nil. Included source fragments
+  may define functions and ordinary private ADTs. The source map identifies their
+  original files and also describes private global slots.
+- Buffered and rendezvous `chan of` values use scalar or mapped payloads.
+  `<-` and `<-=` use Dis's blocking operations. Direct `spawn` accepts
+  a local or imported nonvariadic function without a result.
+- Recursive ADTs, tagged `pick` layouts and branching, `alt`, exception handlers,
+  exported globals, polymorphism and table operations still need lowering here. The FIR expression pipeline owns
   its existing table operations. The C native module generator uses its
   separate interface entry point.
 

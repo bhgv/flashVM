@@ -1,12 +1,14 @@
-/* RFC 1321 MD5 compression for bounded structural signatures, not authentication.
+/* Copyright (c) 2026 bhgv
+ * EN: RFC 1321 MD5 for Dis structural signatures.
+ * RU: MD5 по RFC 1321 для структурных сигнатур Dis.
  * Implemented independently; native signature spelling/folding follows Inferno types.c. */
 #ifndef LIMBO_NATIVE_MD5_H
 #define LIMBO_NATIVE_MD5_H
 #include <stdint.h>
 #include <string.h>
 
-/* Hash <=255 signature bytes and fold the four digest words exactly as Dis sign().
- * text/length are borrowed checked ASCII input; return the structural uint32 signature. */
+/* EN: Hash the borrowed signature bytes and fold the digest as Dis sign().
+ * RU: Вычислить хеш заимствованных байтов и свертку по правилам Dis sign(). */
 static uint32_t native_signature(const unsigned char *text, size_t length)
 {
     static const uint32_t constants[64] = {
@@ -28,25 +30,27 @@ static uint32_t native_signature(const unsigned char *text, size_t length)
                                         5, 9,  14, 20, 5, 9,  14, 20, 5, 9,  14, 20, 5, 9,  14, 20,
                                         4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
                                         6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21};
-    unsigned char padded[320]; /* Bounded profile signatures fit at most five MD5 blocks. */
     uint32_t state[4] = {UINT32_C(0x67452301), UINT32_C(0xefcdab89), UINT32_C(0x98badcfe), UINT32_C(0x10325476)};
-    size_t size = (length + 9 + 63) / 64 * 64;
+    size_t full = length / 64;
+    size_t tail = length % 64;
     size_t block;
     unsigned index;
-    memset(padded, 0, sizeof(padded));
-    memcpy(padded, text, length);
-    padded[length] = 128;
+    unsigned char padded[128] = {0};
+    size_t remainder_blocks = tail < 56 ? 1 : 2;
+    memcpy(padded, text + full * 64, tail);
+    padded[tail] = 128;
     for (index = 0; index < 8; index++)
     {
-        padded[size - 8 + index] = (unsigned char)(((uint64_t)length * 8) >> (index * 8));
+        padded[64 * remainder_blocks - 8 + index] = (unsigned char)(((uint64_t)length * 8) >> (index * 8));
     }
-    for (block = 0; block < size; block += 64)
+    for (block = 0; block < full + remainder_blocks; block++)
     {
+        const unsigned char *data = block < full ? text + block * 64 : padded + (block - full) * 64;
         uint32_t words[16];
         uint32_t a = state[0], b = state[1], c = state[2], d = state[3];
         for (index = 0; index < 16; index++)
         {
-            const unsigned char *p = padded + block + index * 4;
+            const unsigned char *p = data + index * 4;
             words[index] = (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
         }
         for (index = 0; index < 64; index++)

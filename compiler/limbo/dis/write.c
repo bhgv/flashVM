@@ -67,7 +67,7 @@ static void instruction(Compiler *c, FILE *out, const Instruction *in)
 {
     static const unsigned modes[] = {192, 128, 64, 0}; /* Encodings of MP, FP, immediate and absent. */
     Value target = in->dst;
-    if (in->op == CALL)
+    if (in->op == CALL || in->op == SPAWN)
     {
         target.offset = (int)c->functions[target.offset - 1].entry;
     }
@@ -115,6 +115,10 @@ static void data(Compiler *c, FILE *out)
     for (index = 0; index < c->data_count; index++)
     {
         const Datum *datum = &c->data[index];
+        if (!datum->type)
+        {
+            continue; /* Storage reserved for zero-initialized globals. */
+        }
         switch (datum->type->kind)
         {
             case T_NIL:
@@ -221,7 +225,15 @@ int write_module(Compiler *c, FILE *out, const char *path)
     }
     for (index = 0; index < c->data_count; index++)
     {
-        map_type(roots, c->data[index].type, index * CELL);
+        if (c->data[index].type)
+        {
+            map_type(roots, c->data[index].type, index * CELL);
+        }
+    }
+    for (index = 0; index < c->global_count; index++)
+    {
+        Value slot = c->globals[index].value;
+        map_type(roots, slot.type, (unsigned)slot.offset);
     }
     descriptor(out, 0, c->data_count * CELL, roots);
     for (index = 0; index < c->function_count; index++)

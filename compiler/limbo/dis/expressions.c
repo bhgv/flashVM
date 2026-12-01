@@ -104,6 +104,11 @@ static Value assignment(Compiler *c, Site site, Site left, Site right, Token op)
         compiler_error(c, site, "inferred declaration requires a statement or for initializer");
         return (Value){0};
     }
+    if (token_is(op, "<-="))
+    {
+        Value channel = expression(c, left);
+        return channel_send(c, site, channel, expression(c, right));
+    }
     if (token_is(first_token(left), "("))
     {
         return unpack(c, left, right, op);
@@ -120,13 +125,12 @@ static Value assignment(Compiler *c, Site site, Site left, Site right, Token op)
     }
     else
     {
-        Local *local = find_local(c, name);
-        if (!local)
+        destination = variable(c, name);
+        if (!destination.type)
         {
-            compiler_error(c, left, "unknown local %.*s", (int)name.size, name.text);
+            compiler_error(c, left, "unknown variable %.*s", (int)name.size, name.text);
             return (Value){0};
         }
-        destination = local->value;
         if (token_is(op, "="))
         {
             value = expression(c, right);
@@ -269,6 +273,14 @@ static Value unary(Compiler *c, Site site, Site arg, Token op)
     {
         return value;
     }
+    if (token_is(op, "ref"))
+    {
+        return record_reference(c, site, value);
+    }
+    if (token_is(op, "<-"))
+    {
+        return channel_recv(c, site, value);
+    }
     if (token_is(op, "len"))
     {
         return length_of(c, site, value);
@@ -330,7 +342,7 @@ Value expression(Compiler *c, Site site)
     }
     if (is_site(site, "Postfix"))
     {
-        return postfix(c, site);
+        return postfix(c, site, 0);
     }
     if (is_site(site, "ArrayCreation"))
     {
@@ -339,6 +351,10 @@ Value expression(Compiler *c, Site site)
     if (is_site(site, "LoadExpression") && token_is(head, "load"))
     {
         return load_expression(c, site);
+    }
+    if (is_site(site, "Unary") && token_is(head, "chan"))
+    {
+        return channel_create(c, site);
     }
     if (is_site(site, "Unary") && !is_site(left, "Power") && !is_site(left, "ArrayCreation"))
     {
@@ -372,4 +388,30 @@ Value expression(Compiler *c, Site site)
         value = binary(c, site, op, value, rhs);
     }
     return value;
+}
+
+
+
+/* EN: Lower a direct spawn call and retire the parent's borrowed argument temporaries.
+ * RU: Сгенерировать прямой spawn и очистить временные слоты аргументов родителя. */
+void spawn_statement(Compiler *c, Site site)
+{
+    unsigned extent = c->current->extent;
+    while (site.node.kind && !is_site(site, "Postfix"))
+    {
+        Site nested = child(site);
+        if (!nested.node.kind || next(nested).node.kind || site.node.begin != nested.node.begin ||
+            site.node.end != nested.node.end)
+        {
+            break;
+        }
+        site = nested;
+    }
+    if (!is_site(site, "Postfix"))
+    {
+        compiler_error(c, site, "spawn requires a direct function call");
+        return;
+    }
+    postfix(c, site, 1);
+    release_temporaries(c, site, extent);
 }

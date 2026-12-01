@@ -40,21 +40,24 @@ Function *find_function(Compiler *c, Token name)
 
 /* EN: Expose the type or constant expression nested in a declaration.
  * RU: Найти тип или выражение константы в объявлении. */
-static Site declaration(Site top)
+Site declaration(Site top)
 {
     return find_child(find_child(find_child(top, "NamedTop"), "DeclarationTail"), "DeclType");
 }
 
 
-/* EN: Find a member and its ordinal in a grouped declaration (the value of iota).
+/* EN: Find a declaration and its ordinal in a list of sibling Top nodes.
  * RU: Найти член модуля и его порядковый номер в группе (значение iota). */
-Site find_member(Module *module, Token name, unsigned *ordinal)
+static Site find_in(Site top, Token name, unsigned *ordinal)
 {
-    Site top;
-    for (top = child(module->members); top.node.kind; top = next(top))
+    for (; top.node.kind; top = next(top))
     {
         Site named = find_child(top, "NamedTop");
         Cursor names = cursor(top);
+        if (!named.node.kind)
+        {
+            continue;
+        }
         unsigned index = 0;
         names.end = named.node.begin;
         if (token_equal(read_token(&names), name))
@@ -74,6 +77,28 @@ Site find_member(Module *module, Token name, unsigned *ordinal)
         }
     }
     return (Site){0};
+}
+
+
+/* EN: Find a member declared within the selected module interface.
+ * RU: Найти член, объявленный внутри интерфейса указанного модуля. */
+Site find_member(Module *module, Token name, unsigned *ordinal)
+{
+    return find_in(child(module->members), name, ordinal);
+}
+
+
+/* EN: Find a declaration from the implemented interface or a file-scope declaration.
+ * RU: Найти объявление в собственном интерфейсе или на уровне файла. */
+Site own_member(Compiler *c, Token name, unsigned *ordinal)
+{
+    unsigned index;
+    Site member = find_member(c->implemented, name, ordinal);
+    for (index = 0; !member.node.kind && index < c->source_count; index++)
+    {
+        member = find_in(child(root_site(c->sources[index].tree)), name, ordinal);
+    }
+    return member;
 }
 
 
@@ -213,13 +238,11 @@ static void collect(Compiler *c, unsigned index)
         {
             add_module(c, top, decl);
         }
-        else if (!token_is(head, "con") && !find_child(find_child(top, "NamedTop"), "FunctionTail").node.kind)
+        else if (!token_is(head, "con") && !token_is(head, "adt") &&
+            !find_child(decl, "Type").node.kind &&
+            !find_child(find_child(top, "NamedTop"), "FunctionTail").node.kind)
         {
             compiler_error(c, top, "unsupported file-scope declaration");
-        }
-        else if (index && !decl.node.kind)
-        {
-            compiler_error(c, top, "included function bodies are not supported");
         }
     }
     source->collecting = 0;
@@ -244,6 +267,7 @@ static void add_functions(Compiler *c, Site top)
         }
         prefix.end = tail.node.begin;
         if (!token_name(name) || read_token(&prefix).size || find_function(c, name) ||
+            variable(c, name).type || find_module(c, name) ||
             c->function_count == FUNCTION_LIMIT)
         {
             compiler_error(c, top, "duplicate or unsupported function definition");
@@ -350,7 +374,15 @@ int declare_module(Compiler *c)
         compiler_error(c, implements, "missing interface for the implemented module");
         return 0;
     }
-    add_functions(c, next(implements));
+    declare_globals(c);
+    {
+        unsigned index;
+        for (index = 0; index < c->source_count && !c->error[0]; index++)
+        {
+            Site top = child(root_site(c->sources[index].tree));
+            add_functions(c, top);
+        }
+    }
     collect_exports(c);
     if (!c->function_count)
     {

@@ -12,6 +12,13 @@ typedef struct
 } Position;
 
 
+typedef struct
+{
+    Compiler *compiler;             /* Source owners valid throughout serialization. */
+    Position *maps[SOURCE_LIMIT];   /* Owned maps, allocated when first referenced. */
+} SymbolSources;
+
+
 /* EN: Index original byte offsets into physical file positions in one pass.
  * The caller owns the returned array. Source spans use UTF-8 scalar boundaries.
  * RU: Построить индекс положений по исходным байтам за один проход. */
@@ -49,19 +56,38 @@ static Position *positions(const LimboTree *tree)
 }
 
 
-/* EN: Emit an absolute start and end on the primary file from this site's span.
- * RU: Записать абсолютные начало и конец диапазона в основном файле. */
-static void span(FILE *out, const Position *map, Site site)
+/* EN: Emit absolute endpoints in the source file that owns the site.
+ * RU: Записать абсолютные координаты в файле, которому принадлежит узел. */
+static void span(FILE *out, SymbolSources *sources, Site site)
 {
-    Position start = map[site.node.begin];
-    Position finish = map[site.node.end];
-    fprintf(out, "%u.%u,%u.%u ", start.line, start.column, finish.line, finish.column);
+    Compiler *c = sources->compiler;
+    unsigned file;
+    for (file = 0; file < c->source_count; file++)
+    {
+        if (c->sources[file].tree == site.tree)
+        {
+            Position *map = sources->maps[file];
+            if (!map)
+            {
+                map = positions(site.tree);
+                if (!map)
+                {
+                    break;
+                }
+                sources->maps[file] = map;
+            }
+            fprintf(out, "%u:%u.%u,%u:%u.%u ", file, map[site.node.begin].line,
+                map[site.node.begin].column, file, map[site.node.end].line, map[site.node.end].column);
+            return;
+        }
+    }
+    compiler_error(c, site, "cannot map symbol to a source file");
 }
 
 
 /* EN: Encode one type and any nested array/tuple/debug member layout.
  * RU: Записать тип и вложенную раскладку массива или кортежа. */
-static void symbol_type(FILE *out, const Position *map, Site site, const Type *type)
+static void symbol_type(FILE *out, SymbolSources *sources, Site site, const Type *type)
 {
     unsigned index;
     fputc(type->kind == T_REAL ? 'f' : (int)type->kind, out);
@@ -69,12 +95,12 @@ static void symbol_type(FILE *out, const Position *map, Site site, const Type *t
     {
         Token module = type->module->name;
         fprintf(out, "%.*s\n", (int)module.size, module.text);
-        span(out, map, site);
+        span(out, sources, site);
         fprintf(out, "0\n");
     }
     else if (type->element)
     {
-        symbol_type(out, map, site, type->element);
+        symbol_type(out, sources, site, type->element);
     }
     else if (type->count)
     {
@@ -82,7 +108,7 @@ static void symbol_type(FILE *out, const Position *map, Site site, const Type *t
         {
             fprintf(out, "%.*s->%.*s ", (int)type->module->name.size, type->module->name.text,
                 (int)type->name.size, type->name.text);
-            span(out, map, site);
+            span(out, sources, site);
             fprintf(out, "%u\n%u\n", type->size, type->count);
         }
         else
@@ -100,8 +126,8 @@ static void symbol_type(FILE *out, const Position *map, Site site, const Type *t
             {
                 fprintf(out, "%u:t%u:", type->offsets[index], index);
             }
-            span(out, map, site);
-            symbol_type(out, map, site, type->fields[index]);
+            span(out, sources, site);
+            symbol_type(out, sources, site, type->fields[index]);
             fputc('\n', out);
         }
     }
@@ -110,7 +136,7 @@ static void symbol_type(FILE *out, const Position *map, Site site, const Type *t
 
 /* EN: Emit the symbols of the specified frame partition in declaration order.
  * RU: Записать имена указанной части кадра в порядке объявлений. */
-static void locals(FILE *out, const Position *map, const Function *fn, int parameters)
+static void locals(FILE *out, SymbolSources *sources, const Function *fn, int parameters)
 {
     unsigned index;
     unsigned count = 0;
@@ -127,8 +153,8 @@ static void locals(FILE *out, const Position *map, const Function *fn, int param
         if (argument == parameters)
         {
             fprintf(out, "%d:%.*s:", local->value.offset, (int)local->name.size, local->name.text);
-            span(out, map, local->site);
-            symbol_type(out, map, local->site, local->value.type);
+            span(out, sources, local->site);
+            symbol_type(out, sources, local->site, local->value.type);
             fputc('\n', out);
         }
     }
@@ -140,19 +166,21 @@ static void locals(FILE *out, const Position *map, const Function *fn, int param
 int write_symbols(Compiler *c, FILE *out)
 {
     unsigned index;
-    const char *path = c->sources[0].path;
-    const char *base = strrchr(path, '/');
-    Position *map = positions(c->sources[0].tree);
-    if (!map)
+    SymbolSources storage = {0};
+    SymbolSources *sources = &storage;
+    sources->compiler = c;
+    fprintf(out, "limbo .sbl 2.1\n%.*s\n%u\n",
+        (int)c->implemented->name.size, c->implemented->name.text, c->source_count);
+    for (index = 0; index < c->source_count; index++)
     {
-        compiler_error(c, (Site){0}, "source position allocation failed");
-        return 0;
+        const char *path = c->sources[index].path;
+        const char *base = strrchr(path, '/');
+        fprintf(out, "%s\n", base ? base + 1 : path);
     }
-    fprintf(out, "limbo .sbl 2.1\n%.*s\n1\n%s\n%u\n",
-        (int)c->implemented->name.size, c->implemented->name.text, base ? base + 1 : path, c->code_count);
+    fprintf(out, "%u\n", c->code_count);
     for (index = 0; index < c->code_count; index++)
     {
-        span(out, map, c->code[index].site);
+        span(out, sources, c->code[index].site);
         fprintf(out, "%u\n", c->code[index].scope);
     }
     fprintf(out, "0\n%u\n", c->function_count);
@@ -161,11 +189,22 @@ int write_symbols(Compiler *c, FILE *out)
         const Function *fn = &c->functions[index];
         Token name = fn->prototype.name;
         fprintf(out, "%u:%.*s\n", fn->entry, (int)name.size, name.text);
-        locals(out, map, fn, 1);
-        locals(out, map, fn, 0);
-        symbol_type(out, map, fn->body, fn->prototype.result);
+        locals(out, sources, fn, 1);
+        locals(out, sources, fn, 0);
+        symbol_type(out, sources, fn->body, fn->prototype.result);
     }
-    fprintf(out, "0\n"); /* There are no visible module globals in this profile. */
-    free(map);
-    return !ferror(out);
+    fprintf(out, "%u\n", c->global_count);
+    for (index = 0; index < c->global_count; index++)
+    {
+        const Local *item = &c->globals[index];
+        fprintf(out, "%d:%.*s:", item->value.offset, (int)item->name.size, item->name.text);
+        span(out, sources, item->site);
+        symbol_type(out, sources, item->site, item->value.type);
+        fputc('\n', out);
+    }
+    for (index = 0; index < c->source_count; index++)
+    {
+        free(sources->maps[index]);
+    }
+    return !c->error[0] && !ferror(out);
 }

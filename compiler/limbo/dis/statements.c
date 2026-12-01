@@ -12,7 +12,7 @@ Local *find_local(Compiler *c, Token name)
 {
     Function *fn = c->current;
     unsigned index;
-    for (index = fn->local_count; index; index--)
+    for (index = fn ? fn->local_count : 0; index; index--)
     {
         Local *local = &fn->locals[index - 1];
         if (local->visible && token_equal(local->name, name))
@@ -271,6 +271,34 @@ static void return_statement(Compiler *c, Site site, Site arg)
 }
 
 
+/* EN: Bind explicitly typed local names, then initialize their frame slots.
+ * RU: Связать локальные имена с указанным типом и инициализировать ячейки. */
+static void typed_locals(Compiler *c, Site site, Site names, Site decl)
+{
+    Site type_site = find_child(decl, "Type");
+    const Type *type;
+    Site item;
+    if (!type_site.node.kind || next(type_site).node.kind ||
+        first_token(type_site).text != first_token(decl).text)
+    {
+        compiler_error(c, decl, "unsupported local declaration or initializer");
+        return;
+    }
+    type = read_type(c, c->implemented, type_site);
+    for (item = child(names); item.node.kind && !c->error[0]; item = next(item))
+    {
+        Cursor input = cursor(item);
+        Token name = read_token(&input);
+        if (!token_name(name) || token_is(name, "nil") || read_token(&input).size)
+        {
+            compiler_error(c, site, "expected plain names in a local declaration");
+            return;
+        }
+        initialize_value(c, item, declare_local(c, name, item, type));
+    }
+}
+
+
 /* EN: Lower one statement in the current function and report guaranteed transfer.
  * RU: Транслировать оператор и сообщить, передаёт ли он управление безусловно. */
 static int statement(Compiler *c, Site site)
@@ -317,6 +345,11 @@ static int statement(Compiler *c, Site site)
         emit(c, site, RAISE, message, no, no);
         return 1;
     }
+    if (token_is(head, "spawn"))
+    {
+        spawn_statement(c, nested);
+        return 0;
+    }
     if (token_is(head, "exit"))
     {
         emit(c, site, EXIT, no, no, no);
@@ -348,6 +381,11 @@ static int statement(Compiler *c, Site site)
             compiler_error(c, site, "expected an unlabeled loop transfer inside a loop");
         }
         return 1;
+    }
+    if (is_site(nested, "Expression") && is_site(next(nested), "DeclType"))
+    {
+        typed_locals(c, site, nested, next(nested));
+        return 0;
     }
     if (is_site(nested, "Expression") && !next(nested).node.kind && head.text == first_token(nested).text)
     {

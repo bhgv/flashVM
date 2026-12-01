@@ -7,9 +7,34 @@ include "idetabview.m";
 include "idethumbnails.m";
 include "idevectorlabels.m";
 
+include "idedeskclip.m";
+
 Check: module {
     init: fn(); # Enter the native interpreter or JIT without a display.
 };
+
+
+# EN: Round-trip a UTF-8 clipboard value and retire the owner.
+# RU: Передать значение буфера обмена UTF-8 и завершить обслуживающий процесс.
+clipboard()
+{
+    clips := load Idedeskclip Idedeskclip->PATH;
+    if (clips == nil) {
+        raise "load clipboard";
+    }
+    board := clips->start();
+    replies := chan of Idedeskclip->Reply;
+    board <-= Idedeskclip->Request(1, Idedeskclip->Put, 0, "π", replies);
+    stored := <-replies;
+    if (stored.status != Idedeskclip->Ok || stored.text != "π" || stored.bytes != 2 || stored.generation != 1) {
+        raise "clipboard data";
+    }
+    board <-= Idedeskclip->Request(2, Idedeskclip->Shutdown, 1, "", replies);
+    stopped := <-replies;
+    if (stopped.status != Idedeskclip->Ok || stopped.text != "" || stored.text != "π") {
+        raise "clipboard shutdown";
+    }
+}
 
 
 # EN: Exercise imported signatures, locals, short circuits, frame maps and Sys formatting.
@@ -54,5 +79,6 @@ init()
         sys->sprint("%*d", 3, limit) != "  6") {
         raise "Sys format frame";
     }
+    clipboard();
     sys->print("Coco/R IDE modules OK\n");
 }

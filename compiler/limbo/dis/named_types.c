@@ -43,11 +43,11 @@ static int adt_fields(Compiler *c, Type *type, Site member)
 
 /* EN: Resolve an ADT by name in owner, refusing cycles and unsupported declarations.
  * RU: Разрешить имя ADT в модуле owner, проверяя циклы и формы объявления. */
-static const Type *record(Compiler *c, Module *owner, Token name, Site site)
+const Type *record_type(Compiler *c, Module *owner, Token name, Site site)
 {
     unsigned index;
     unsigned ordinal;
-    Site member = find_member(owner, name, &ordinal);
+    Site member = owner == c->implemented ? own_member(c, name, &ordinal) : find_member(owner, name, &ordinal);
     Site field_site;
     Type *type;
     if (!token_is(first_token(member), "adt") || first_token(find_child(member, "PolyParameters")).size ||
@@ -79,6 +79,11 @@ static const Type *record(Compiler *c, Module *owner, Token name, Site site)
     type->align = 1;
     for (field_site = child(member); field_site.node.kind; field_site = next(field_site))
     {
+        if (is_site(field_site, "AdtMember") && token_is(first_token(field_site), "pick"))
+        {
+            compiler_error(c, field_site, "pick ADT layout is unsupported");
+            return NULL;
+        }
         if (is_site(field_site, "AdtMember") && !adt_fields(c, type, field_site))
         {
             return NULL;
@@ -118,7 +123,7 @@ const Type *named_type(Compiler *c, Module *owner, Site site)
         compiler_error(c, site, "unsupported named type");
         return NULL;
     }
-    return record(c, owner, name, site);
+    return record_type(c, owner, name, site);
 }
 
 
@@ -146,4 +151,54 @@ Value record_field(Compiler *c, Site site, Value record_value, Token name)
     }
     compiler_error(c, site, "unknown ADT field %.*s", (int)name.size, name.text);
     return (Value){0};
+}
+
+
+/* EN: Construct a value in a typed frame slot, evaluating fields in source order.
+ * RU: Собрать значение в типизированной ячейке, вычисляя поля по порядку. */
+Value record_literal(Compiler *c, Site site, const Type *type, Site args)
+{
+    Value out = temporary(c, type, site);
+    unsigned index = 0;
+    Site arg;
+    if (!out.type)
+    {
+        return out;
+    }
+    for (arg = child(args); arg.node.kind && !c->error[0]; arg = next(arg))
+    {
+        Value value;
+        if (index == type->count)
+        {
+            break;
+        }
+        value = expression(c, arg);
+        move(c, arg, value, field(out, index++));
+    }
+    if (index != type->count || arg.node.kind)
+    {
+        compiler_error(c, site, "wrong number of ADT constructor arguments");
+    }
+    return out;
+}
+
+
+/* EN: Copy an ADT value into a new owned heap object with the correct GC map.
+ * RU: Скопировать ADT в новый объект кучи с соответствующей картой ссылок. */
+Value record_reference(Compiler *c, Site site, Value value)
+{
+    const Type *type = reference_type(c, value.type, site);
+    Value out = temporary(c, type, site);
+    Descriptor desc = {0};
+    unsigned id;
+    if (!out.type)
+    {
+        return out;
+    }
+    desc.size = value.type->size;
+    map_type(desc.roots, value.type, 0);
+    id = add_descriptor(c, site, &desc);
+    emit(c, site, NEWZ, operand(IMMEDIATE, (int)id), operand(ABSENT, 0), out);
+    move(c, site, value, indirect(out, 0, value.type));
+    return out;
 }

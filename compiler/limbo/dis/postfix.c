@@ -94,7 +94,7 @@ static Site call_arguments(Compiler *c, Site site, Cursor *input, Site *suffix)
 
 /* EN: Decode the head of a postfix chain and apply grammar-checked suffixes in order.
  * RU: Разрешить основание и обработать проверенные грамматикой суффиксы по порядку. */
-Value postfix(Compiler *c, Site site)
+Value postfix(Compiler *c, Site site, int spawn)
 {
     Site primary = child(site);
     Site suffix = next(primary);
@@ -106,6 +106,7 @@ Value postfix(Compiler *c, Site site)
     Function *fn = NULL;
     Module *owner = NULL;
     Import *import = NULL;
+    const Type *record = NULL;
     input.at = primary.node.end;
     if (child(primary).node.kind)
     {
@@ -113,10 +114,9 @@ Value postfix(Compiler *c, Site site)
     }
     else if (token_name(head) && !token_is(head, "nil"))
     {
-        Local *local = find_local(c, head);
-        if (local)
+        local_slot = variable(c, head);
+        if (local_slot.type)
         {
-            local_slot = local->value;
             value = temporary(c, local_slot.type, site);
             move(c, site, local_slot, value);
         }
@@ -126,8 +126,21 @@ Value postfix(Compiler *c, Site site)
             owner = find_module(c, head);
             if (!fn && !owner)
             {
-                compiler_error(c, primary, "unknown identifier %.*s", (int)head.size, head.text);
-                return value;
+                unsigned ordinal;
+                Site member = own_member(c, head, &ordinal);
+                if (token_is(first_token(member), "adt"))
+                {
+                    record = record_type(c, c->implemented, head, site);
+                }
+                else if (token_is(first_token(member), "con"))
+                {
+                    value = constant(c, site, c->implemented, head);
+                }
+                else
+                {
+                    compiler_error(c, primary, "unknown identifier %.*s", (int)head.size, head.text);
+                    return value;
+                }
             }
         }
     }
@@ -154,7 +167,16 @@ Value postfix(Compiler *c, Site site)
             Token name = read_token(&input);
             if (owner)
             {
-                value = constant(c, site, owner, name);
+                unsigned ordinal;
+                Site member = find_member(owner, name, &ordinal);
+                if (token_is(first_token(member), "adt"))
+                {
+                    record = record_type(c, owner, name, site);
+                }
+                else
+                {
+                    value = constant(c, site, owner, name);
+                }
                 owner = NULL;
                 fn = NULL;
             }
@@ -168,10 +190,25 @@ Value postfix(Compiler *c, Site site)
             }
             local_slot.type = NULL;
         }
+        else if (token_is(op, "(") && record && !spawn)
+        {
+            Site args = call_arguments(c, site, &input, &suffix);
+            value = record_literal(c, site, record, args);
+            record = NULL;
+        }
         else if (token_is(op, "(") && (fn || import))
         {
             Site args = call_arguments(c, site, &input, &suffix);
-            value = call(c, site, fn, value, import, args);
+            if (spawn && read_token(&input).size)
+            {
+                compiler_error(c, site, "spawn requires a single direct call");
+                return (Value){0};
+            }
+            value = call(c, site, fn, value, import, args, spawn);
+            if (spawn)
+            {
+                return value;
+            }
             fn = NULL;
             owner = NULL;
             import = NULL;
@@ -190,7 +227,7 @@ Value postfix(Compiler *c, Site site)
             compiler_error(c, site, "unsupported postfix operation %.*s", (int)op.size, op.text);
         }
     }
-    if (!value.type || fn || owner || import)
+    if (spawn || !value.type || fn || owner || import || record)
     {
         compiler_error(c, site, "expected a value or a complete function call");
         return (Value){0};
@@ -233,7 +270,7 @@ Value array_create(Compiler *c, Site site)
     if (token_is(read_token(&input), "of"))
     {
         const Type *element = scalar_type(read_token(&input));
-        const Type *type = array_type(c, element, site);
+        const Type *type = container_type(c, T_ARRAY, element, site);
         return convert(c, site, type, expression(c, find_child(site, "Unary")));
     }
     for (item = child(items); item.node.kind; item = next(item))
@@ -255,7 +292,7 @@ Value array_create(Compiler *c, Site site)
     }
     if (!items.node.kind)
     {
-        const Type *type = array_type(c, read_type(c, c->implemented, find_child(site, "Type")), site);
+        const Type *type = container_type(c, T_ARRAY, read_type(c, c->implemented, find_child(site, "Type")), site);
         if (type)
         {
             result = temporary(c, type, site);
@@ -273,7 +310,7 @@ Value array_create(Compiler *c, Site site)
         Value address;
         if (!index)
         {
-            const Type *type = array_type(c, value.type, site);
+            const Type *type = container_type(c, T_ARRAY, value.type, site);
             if (!type || allocation < 0)
             {
                 return result;

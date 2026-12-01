@@ -7,7 +7,7 @@
 
 typedef struct
 {
-    unsigned char text[256];     /* Structural type spelling passed to MD5. */
+    unsigned char text[8192];     /* Structural type spelling passed to MD5. */
     size_t used;                 /* Length, saturated on overflow. */
     const Type *seen[TYPE_LIMIT]; /* Previously numbered ADT layouts. */
     unsigned count;              /* Number of numbered ADTs in this signature. */
