@@ -296,33 +296,7 @@ static void inspect_sweep_frame(SDL_Renderer *renderer)
 #include "paired-sdl-drag.inc"
 
 
-/* EN: Detect a presented Files palette while its toolbar press is still down.
- * RU: Увидеть отрисованную палитру Files до отпускания кнопки панели. */
-static void inspect_files_menu(SDL_Renderer *renderer)
-{
-    if (getenv("FVM_PAIRED_TEST_VECTOR"))
-    {
-        unsigned pixel = ink_pixel(renderer, 750, 70);
-        if (!files_menu_phase)
-        {
-            files_menu_pixel = pixel;
-        }
-        else if (files_menu_phase == 1 && pixel != files_menu_pixel)
-        {
-            double ms = 1000.0 * (double)(SDL_GetPerformanceCounter() - files_pressed) /
-                (double)SDL_GetPerformanceFrequency();
-            FILE *timing = fopen("paired-files-latency.txt", "w");
-            if (!timing || fprintf(timing, "%.2f\n", ms) < 0 || fclose(timing) != 0)
-            {
-                perror("paired Files timing");
-                exit(2);
-            }
-            files_menu_phase = 2;
-            puts("PASS Files palette presented before release");
-            files_svg_commands();
-        }
-    }
-}
+#include "paired-sdl-palette.inc"
 
 
 /* EN: Read the actual renderer before present, then forward the host operation.
@@ -350,4 +324,5 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     inspect_drag_frame(renderer);
     inspect_files_menu(renderer);
     present_real(renderer);
+    advance_files_menu();
 }

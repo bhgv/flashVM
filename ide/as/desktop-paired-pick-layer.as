@@ -8,6 +8,9 @@
 function pickDesktopLayer() {
     if (!desktopPointerPane) {
         desktopPointerLayer = desktopFront.getInstanceAtDepth(desktopPointerLayerDepth);
+        if (!(desktopPointerLayerDepth - desktopPaletteLayerDepth)) {
+            desktopPointerLayer = desktopPointerLayer.getInstanceAtDepth(desktopFrontPaletteDepth);
+        }
         desktopPointerDepth = desktopPointerLayer.getChildDepthAtPoint(desktopPointerX, desktopPointerY);
         if (desktopPointerDepth) {
             desktopPointerId = desktopFrontOrder.substr((desktopPointerDepth - 1) * 8, 8);

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 bhgv
-// EN: Create the five desktop layer MovieClips for one staged scene.
-// RU: Создать пять слоёв MovieClip для одного снимка desktop.
+// EN: Create the desktop layer MovieClips for one staged scene.
+// RU: Создать слои MovieClip для одного снимка desktop.
 
 
 // EN: Set the table transform from the same anchor and offsets used by Dis hit admission.
@@ -12,6 +12,9 @@ function setupDesktopLayers() {
     desktopLeftLayer = desktopPending.createEmptyMovieClip("leftRail", 3);
     desktopRightLayer = desktopPending.createEmptyMovieClip("rightRail", 4);
     desktopOverlayLayer = desktopPending.createEmptyMovieClip("overlay", 5);
+    desktopStagedPalette = desktopPending.createEmptyMovieClip("palettes", desktopPaletteLayerDepth)
+        .createEmptyMovieClip("drawer1", 1);
+    desktopDialogLayer = desktopPending.createEmptyMovieClip("dialogs", desktopDialogLayerDepth);
     desktopTableLayer._xscale = 100 * desktopScale;
     desktopTableLayer._yscale = 100 * desktopScale;
     desktopTableX = 84 * (1 - desktopScale) + desktopPan;

@@ -9,6 +9,7 @@ function onDesktopRecord() {
         desktopStarted = true;
         desktopPhase = 0;
     }
+    var checkedPalette = _root.verifyPairedPalette();
     if (!desktopWire.indexOf("fvd1:000000070000000000010021")) {
         desktopEditor = false;
         desktopConsole = false;
@@ -52,11 +53,12 @@ function onDesktopRecord() {
                 if (desktopConsole) {
                     if (desktopHelp) {
                         if (desktopSecond) {
-                            // Request a one-column viewport from the actual layout owner.
-                            // Запросить одноколоночную компоновку у настоящего владельца.
-                            desktopPhase = 8;
-                            desktopOutgoing = "fvd1:000000010000000100010025" + desktopWire.substr(29, 8)
-                                + "0000035c0000026c";
+                            // Mark the displayed scene and press Files at (929,68).
+                            // Пометить показанную сцену и нажать Files в точке (929,68).
+                            desktopFront._paletteProbe = true;
+                            desktopPhase = 9;
+                            desktopOutgoing = "fvd1:000000010000000100010024" + desktopFrontTicket
+                                + "000003a100000044000000010000000e00000040ffffffff";
                         }
                     }
                 }

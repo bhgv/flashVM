@@ -3,6 +3,10 @@
 // RU: Установить обработку событий desktop после загрузки SWF владельцем.
 desktopFrontDepth = 10;
 desktopSign = "89abcdef";
+desktopPaletteLayerDepth = 6;
+desktopDialogLayerDepth = 7;
+desktopPaletteButtons = "|64|65|45|66|70|";
+desktopPaletteSeparator = String.fromCharCode(31);
 desktopPresentation = 0;
 desktopDragSequence = 0;
 desktopDragQueue = [];

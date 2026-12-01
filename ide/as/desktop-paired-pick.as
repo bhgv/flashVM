@@ -8,6 +8,10 @@
 function pickDesktopPane() {
     desktopPointerId = "00000000";
     desktopPointerPane = false;
+    desktopPointerLayerDepth = desktopDialogLayerDepth;
+    desktopLayerPicked = _root.pickDesktopLayer();
+    desktopPointerLayerDepth = desktopPaletteLayerDepth;
+    desktopLayerPicked = _root.pickDesktopLayer();
     desktopPointerLayerDepth = 5;
     desktopLayerPicked = _root.pickDesktopLayer();
     desktopPointerLayerDepth = 4;

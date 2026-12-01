@@ -2,9 +2,13 @@
 // EN: Convert one staged desktop descriptor to standard MovieClip drawing operations.
 // RU: Преобразовать один дескриптор desktop в обычные операции рисования MovieClip.
 
-// EN: Paint the rectangular geometry in record order. The renderer owns all clips.
-// RU: Рисовать геометрию прямоугольников в порядке записей. Клипы принадлежат рендереру.
-function drawDesktopItem() {
+// EN: Paint the record at its normal scene placement, or at the provided owner
+// and depth during a palette update. buttonArt optionally supplies a sibling
+// with the same button dimensions and style. The renderer owns the clips.
+// RU: Нарисовать запись в обычном месте либо в заданном owner на глубине depth
+// при обновлении палитры. buttonArt — соседний клип кнопки того же размера
+// и стиля. Клипы остаются у рендерера.
+function drawDesktopItem(owner, depth, buttonArt) {
     desktopId = ("0x" + desktopWire.substr(37, 8)) * 1;
     desktopParent = ("0x" + desktopWire.substr(53, 8)) * 1;
     desktopX = ("0x" + desktopWire.substr(61, 8)) * 1;
@@ -40,7 +44,7 @@ function drawDesktopItem() {
                         desktopCulled = _root.cullDesktopTableItem();
                     }
                 }
-                desktopComposed = _root.composeDesktopItem();
+                desktopComposed = _root.composeDesktopItem(owner, depth, buttonArt);
             }
         }
     }

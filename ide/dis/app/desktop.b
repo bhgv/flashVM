@@ -232,8 +232,9 @@ run(paired: int)
     policy := load Ideinput Ideinput->PATH;
     clips := load Idedeskclip Idedeskclip->PATH;
     files := load Idefileops Idefileops->PATH;
+    tools := load Idetools Idetools->PATH;
     if (sys == nil || codec == nil || host == nil || panes == nil || desk == nil || picking == nil ||
-        fields == nil || policy == nil || files == nil || clips == nil) {
+        fields == nil || policy == nil || files == nil || clips == nil || tools == nil) {
         raise "fail: desktop modules";
     }
     notices := chan[8] of int; # Stable pane identities only; snapshots remain owner-authoritative.
@@ -325,6 +326,9 @@ run(paired: int)
     dropack := 0; # Last processed paired drop sequence echoed on the next scene.
     refresh := 1; # Geometry-only motion reuses immutable pane snapshots.
     dirty := 0; # Last source-authoritative dirty count, refreshed after edits.
+    palettebase := 0; # Ticket of the scene to retain for the next palette update, or zero.
+    paletteticket := 0; # Result ticket; a later layout change instead sends the full scene.
+    paletteprevious := 0; # Previous palette action whose toolbar button must be restored.
     snapshotmode := "";
     if (paired) {
         snapshotmode = "paired";
@@ -404,21 +408,31 @@ run(paired: int)
             view = deskcall(layout, request);
             recentlabels = labels;
         }
-        request.operation = desk->View;
-        view = deskcall(layout, request);
-        count := len view.items;
-        if (modal != 0) {
-            count++;
+        if (palettebase == 0 || paletteticket != view.ticket) {
+            request.operation = desk->View;
+            view = deskcall(layout, request);
         }
-        send(codec, output, desk->BeginView, dropack, width, height,
-             codec->hexword(view.ticket) + codec->hexword(count) + codec->hexword(view.scroll) + codec->hexword(view.zoom) + codec->hexword(view.pan) + codec->hexword(view.reveal));
+        items := view.items;
+        if (palettebase != 0 && paletteticket == view.ticket && modal == 0) {
+            previous := tools->identity(tools->index(paletteprevious));
+            current := tools->identity(tools->index(view.drawer));
+            items = paletteitems(items, previous, current);
+            send(codec, output, desk->PaletteView, palettebase, view.ticket, len items, "");
+            sendpaletteitems(codec, output, view.ticket, items);
+            items = nil;
+        } else {
+            count := len items;
+            if (modal != 0) {
+                count++;
+            }
+            send(codec, output, desk->BeginView, dropack, width, height,
+                codec->hexword(view.ticket) + codec->hexword(count) + codec->hexword(view.scroll) + codec->hexword(view.zoom) + codec->hexword(view.pan) + codec->hexword(view.reveal));
+        }
+        palettebase = 0;
         transfers := 0;
-        for (index = 0; index < len view.items; index++) {
-            item := view.items[index];
-            metadata := codec->hexword(item.parent) + codec->hexword(item.x) + codec->hexword(item.y)
-                + codec->hexword(item.width) + codec->hexword(item.height) + codec->hexword(item.style)
-                + codec->hexword(item.caret) + codec->hexword(item.mirror) + codec->hexword(item.anchor);
-            send(codec, output, desk->ItemView, view.ticket, item.id, 0, metadata + item.text);
+        for (index = 0; index < len items; index++) {
+            item := items[index];
+            send(codec, output, desk->ItemView, view.ticket, item.id, 0, itemviewtext(codec, item));
             if (paired && item.id >= 1 && item.id <= len windows && windows[item.id-1] != nil &&
                 len shown[item.id-1].parts != 0) {
                 snapshot := shown[item.id-1];
@@ -448,8 +462,8 @@ run(paired: int)
                 + codec->hexword(3) + codec->hexword(field.caret - first) + codec->hexword(0)
                 + codec->hexword(-1) + field.text[first:last]);
         }
-        for (index = 0; index < len view.items; index++) {
-            id := view.items[index].id;
+        for (index = 0; index < len items; index++) {
+            id := items[index].id;
             if (id >= 1 && id <= len windows && windows[id-1] != nil &&
                 shown[id-1].colors != "") {
                 send(codec, output, desk->ColorsView, view.ticket, id,
@@ -573,6 +587,12 @@ run(paired: int)
         }
         if (event.kind == codec->Request && event.code == desk->AnimationClock) {
             # Only presentation time advances; preserve document/gesture owners.
+            continue;
+        }
+        if (paired && event.kind == codec->Request && event.code == desk->PaletteView &&
+            event.flags == 0 && event.first == 0 && event.second == 0 && event.text == "") {
+            # EN/RU: Reissue the complete view after a rejected palette / повторить полный снимок.
+            refresh = 0;
             continue;
         }
         if (pointing != 0 && !(event.kind == codec->Request && event.code == desk->PointerEvent &&
@@ -729,12 +749,21 @@ run(paired: int)
             }
             if (phaseok && codeok && hitok && offsetok && paired && code == desk->PalettePress &&
                 phase == 1 && len array of byte event.text == 32) {
+                previous := view.ticket;
+                previousdrawer := view.drawer;
                 request.operation = desk->Pointer;
                 request.ticket = event.flags;
                 request.x = event.first;
                 request.y = event.second;
                 request.phase = desk->PalettePhase;
                 view = deskcall(layout, request);
+                if (view.status == desk->Ok && view.ticket != previous && event.flags == previous &&
+                    (previousdrawer == 0 || tools->palette(previousdrawer)) &&
+                    (view.drawer == 0 || tools->palette(view.drawer))) {
+                    palettebase = previous;
+                    paletteticket = view.ticket;
+                    paletteprevious = previousdrawer;
+                }
                 refresh = 0; # A palette changes no pane owners or snapshots.
                 continue;
             }
@@ -1362,3 +1391,4 @@ run(paired: int)
 
 include "desktop-ink.b";
 include "desktop-drop.b";
+include "desktop-palette.b";

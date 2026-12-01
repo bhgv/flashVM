@@ -29,6 +29,7 @@ function endDesktopScene() {
                     var positions = _root.replayDesktopDrops(desktopDragAck, desktopPending, desktopScale);
                     desktopFront = desktopPending;
                     desktopFrontDepth = desktopDepth;
+                    desktopFrontPaletteDepth = 1;
                     desktopFront._visible = true;
                     desktopFrontOrder = desktopStagedOrder;
                     desktopFrontTicket = desktopTicket;

@@ -87,13 +87,34 @@ presented. A drop in the shelf hides the window locally. The owner queues
 up to 16 drops and sends them in order with the latest DisVM scene ticket.
 DisVM verifies the original hit and acknowledges the drop sequence in
 `BeginView`. ActionScript reapplies later local placements to that scene.
-Palette toolbar presses open their palette with one input event. Palette
-rows such as Files → SVG operate on their displayed cells.
-
 The `--drag` SDL fixture suspends DisVM throughout both gestures. It verifies
 48 native translations, the first window's released position and the raise
 and shelf drop of a second, overlapping window. After DisVM resumes, the
 fixture checks both changes in the committed scene.
+
+### Tool palettes
+
+A toolbar press opens, closes or switches its palette before button release.
+DisVM admits the press against the displayed layout ticket and sends a
+[`PaletteView`](dis/bridge/idedesktop.m#L9) with the base ticket, next ticket and
+descriptor count. The changed toolbar buttons and palette items use
+`ItemView` batches of at most 1024 payload bytes. Each batch carries the
+palette ticket, item ID zero and the count. The payload contains the item
+ID and ordinary descriptor for each item, separated by U+001F. Recent-file
+labels have control characters removed before grouping.
+
+ActionScript [stages the drawer](as/desktop-paired-palette-begin.as) above
+the windows and [publishes it together with its buttons and ticket](as/desktop-paired-palette-end.as)
+on matching `EndView`. Existing source panes, thumbnails and vector clips
+stay in the displayed scene. Commands with the same button dimensions and
+style copy their shared MovieClip drawing and keep individual labels and
+hit identities. Commands such as Files → SVG use the visible
+palette cells. If a palette transaction is rejected, the receiver waits for
+its `EndView` and requests a complete scene through the same command.
+The `--text` check verifies that opening and closing Files retains the same
+MovieClip scene and that a rejected update recovers. The `--vector` SDL check presses Files after
+the first completed desktop frame. It measures the first presented palette
+before releasing the button, then chooses SVG and Open through the painted menu.
 
 ## Verified paired path
 

@@ -10,16 +10,29 @@ function applyDesktopRecord() {
         if (!kind.indexOf("00010021")) {
             desktopBegan = _root.beginDesktopScene();
         }
-        if (!kind.indexOf("00010022") * !(!desktopOpen)) {
-            desktopRecordTicket = desktopWire.substr(29, 8);
-            if (!desktopRecordTicket.indexOf(desktopTicket)) {
-                desktopSeen = desktopSeen + 1;
-                desktopStagedOrder = desktopStagedOrder + desktopWire.substr(37, 8);
-                desktopPainted = _root.drawDesktopItem();
+        if (!kind.indexOf("0001002b")) {
+            desktopBegan = _root.beginDesktopPalette();
+        }
+        if (!kind.indexOf("00010022")) {
+            if (desktopPaletteUpdate) {
+                desktopPainted = _root.stageDesktopPaletteBatch(desktopWire, desktopPaletteUpdate);
+            } else {
+                if (desktopOpen) {
+                    desktopRecordTicket = desktopWire.substr(29, 8);
+                    if (!desktopRecordTicket.indexOf(desktopTicket)) {
+                        desktopSeen = desktopSeen + 1;
+                        desktopStagedOrder = desktopStagedOrder + desktopWire.substr(37, 8);
+                        desktopPainted = _root.drawDesktopItem();
+                    }
+                }
             }
         }
         if (!kind.indexOf("00010023")) {
-            desktopEnded = _root.endDesktopScene();
+            if (desktopPaletteUpdate) {
+                desktopEnded = _root.endDesktopPalette(desktopWire, desktopPaletteUpdate);
+            } else {
+                desktopEnded = _root.endDesktopScene();
+            }
         }
         if (!kind.indexOf("00010028")) {
             desktopVectorStarted = _root.beginDesktopVector();

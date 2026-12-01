@@ -1,5 +1,20 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1885 — Retained tool palettes in the paired desktop
+
+The paired desktop applies a ticketed palette update to the displayed
+MovieClip scene. DisVM sends the changed toolbar buttons and palette items
+in bounded batches. FlashVM publishes the update together with its hit
+geometry and reuses the visible panes, thumbnails and vector content.
+
+Парная IDE применяет обновление палитры к показанной сцене MovieClip по её
+билету. DisVM передаёт изменившиеся кнопки и элементы палитры порциями.
+FlashVM показывает палитру вместе с её геометрией попаданий и использует
+уже построенные панели, миниатюры и векторное содержимое.
+
+[Paired desktop](../../ide/DESKTOP-PAIRED.md#tool-palettes) ·
+[Парная IDE](../../ide/DESKTOP-PAIRED.ru.md#палитры-инструментов)
+
 ## v0.1884 — GC capture budgets and TextField transfer
 
 Each background GC capture turn examines up to 128 object rows and copies

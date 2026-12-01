@@ -6,9 +6,10 @@ Idedesktop: module
     VectorBegin: con 65576; # Staged vector pane/revision and exact command-stream byte count.
     VectorData: con 65577; # Ordered ASCII hex fragment, same view ticket and pane.
     InkStroke: con 65578; # One released portable stroke, fragment format in desktop-ink.b.
+    PaletteView: con 65579; # View: base ticket, new ticket, ItemView count. Empty Request: resend a complete view.
     VectorEditor: con 17; # Create another independently owned vector document.
     BeginView: con 65569; # flags=last processed drop, width/height, ticket/count/scroll/scale/pan/reveal.
-    ItemView: con 65570; # Stable MovieClip ID and copied descriptor.
+    ItemView: con 65570; # Stable MovieClip ID and copied descriptor. In PaletteView, ID 0 marks a batch.
     ColorsView: con 65575; # Same view ticket; pane/revision plus ASCII palette, no geometry/input ack.
     EndView: con 65571; # Commit scene; first=vector count1..8 permits private-stream join,0 is legacy.
     WindowDrop: con 13; # Paired pointer with original hit, sequence, pixel and contact mode.

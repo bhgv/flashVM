@@ -9,9 +9,17 @@ function placeDesktopItem() {
     desktopOwner = false;
     desktopLayerCodes = ",0,1,2,3,4,";
     if (desktopLayerCodes.indexOf("," + desktopParent + ",") + 1) {
-        desktopOwner = desktopPending.getInstanceAtDepth(desktopParent + 1);
-        if (!(desktopId - 63)) {
-            desktopOwner = desktopOverlayLayer;
+        if (!(desktopId - 57) + !(desktopId - 63)) {
+            desktopOwner = desktopDialogLayer;
+        } else {
+            if (!(desktopParent - 4)) {
+                desktopOwner = desktopOverlayLayer;
+                if (_root.isDesktopPaletteItem(desktopId, desktopWire)) {
+                    desktopOwner = desktopStagedPalette;
+                }
+            } else {
+                desktopOwner = desktopPending.getInstanceAtDepth(desktopParent + 1);
+            }
         }
     } else {
         desktopGroupParents = ",5,6,7,8,9,10,11,12,";

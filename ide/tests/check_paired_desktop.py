@@ -44,7 +44,7 @@ def seed_vector(path, merge=False):
 # RU: Собрать тест AS тем же трактом AS2, FIR и SWL, что используется для ресурсов IDE.
 def compile_movie(args, directory):
     observer = Path(__file__).resolve().with_name("paired-desktop.as")
-    scripts = () if args.native_events else (observer,)
+    scripts = () if args.native_events else (observer.with_name("paired-palette.as"), observer)
     return build_movie(directory / "desktop-view.swf", args.as2, args.fir, args.swl, scripts,
                        fps=60 if args.native_events else 1)
 

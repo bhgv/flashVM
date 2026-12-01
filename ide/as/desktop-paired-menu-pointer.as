@@ -7,11 +7,10 @@
 function routeDesktopMenuPointer() {
     var consumed = false;
     var hit = ("0x" + desktopPointerId) * 1;
-    var paletteTools = "|64|65|45|66|70|";
     if (!(desktopPointerCode - 1)) {
         if (!(desktopPointerPhase - 1)) {
             desktopMenuTap = false;
-            if (paletteTools.indexOf("|" + hit + "|") + 1) {
+            if (desktopPaletteButtons.indexOf("|" + hit + "|") + 1) {
                 desktopMenuTap = true;
                 desktopPointerCode = 14;
                 desktopPointerOffset = 0 - 1;
