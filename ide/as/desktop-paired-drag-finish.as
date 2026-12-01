@@ -21,6 +21,6 @@ function finishDesktopDrag(key) {
         drop.release = false;
         var queued = desktopDragQueue.push(drop);
         desktopPresentation = desktopPresentation + 1;
-        var published = hostInput.publishFrame(desktopPresentation);
+        var published = hostInput.publishFrame(desktopPresentation, false, drop.shiftX, drop.shiftY);
     }
 }

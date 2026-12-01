@@ -5,6 +5,7 @@
 namespace
 {
 const size_t max_pane_tiles_bytes = 32U * 1024U * 1024U; /* Per-recording cache budget. */
+const size_t max_desktop_planes_bytes = 32U * 1024U * 1024U; /* Additional fixed-layer budget. */
 
 
 /* EN: Render one bounded pane range into an owned transparent tile, or release it on failure.
@@ -19,6 +20,7 @@ PaneTile *raster_pane(const FVM_MovieRaster &job, const RasterMark &mark)
     try
     {
         tile->mark = mark;
+        tile->hidden = false;
         tile->plane.allocate(mark.w, mark.h);
         for (size_t i = mark.first; i < mark.end; ++i)
         {
@@ -68,6 +70,92 @@ void prepare_pane_tiles(FVM_MovieRaster &job, size_t table_first, size_t table_e
         }
     }
 }
+
+
+/* EN: Build fixed pixel layers when every table command belongs to a movable
+ * pane tile. An incomplete cache leaves the original painter path available.
+ * RU: Построить неподвижные слои, если все команды стола входят в плитки
+ * подвижных окон. При неполном кэше можно исполнить исходные команды. */
+DesktopPlanes *desktop_planes(const FVM_MovieRaster &job, size_t first, size_t end)
+{
+    const size_t bytes = (size_t)job.width * job.height * 8;
+    if (job.panes.empty() || bytes > max_desktop_planes_bytes)
+    {
+        return 0;
+    }
+    size_t cursor = first;
+    for (size_t i = 0; i < job.panes.size(); ++i)
+    {
+        const RasterMark &mark = job.panes[i]->mark;
+        if (mark.first != cursor)
+        {
+            return 0;
+        }
+        cursor = mark.end;
+    }
+    if (cursor != end)
+    {
+        return 0;
+    }
+    DesktopPlanes *planes = new (std::nothrow) DesktopPlanes;
+    if (!planes)
+    {
+        return 0;
+    }
+    FVM_Result result = FVM_OK;
+    try
+    {
+        planes->stage.allocate(job.width, job.height);
+        planes->front.allocate(job.width, job.height);
+        clear(&planes->stage.surface, job.background);
+        for (size_t i = 0; i < first && result == FVM_OK; ++i)
+        {
+            result = draw(*job.paints[i], &planes->stage.surface);
+        }
+        for (size_t i = end; i < job.paints.size() && result == FVM_OK; ++i)
+        {
+            result = draw(*job.paints[i], &planes->front.surface);
+        }
+    }
+    catch (const std::bad_alloc &)
+    {
+        result = FVM_OUT_OF_MEMORY;
+    }
+    if (result != FVM_OK)
+    {
+        delete planes;
+        return 0;
+    }
+    return planes;
+}
+
+
+/* EN: Copy a packed native base into a same-sized raster with any valid pitch.
+ * RU: Скопировать упакованный базовый слой в растр того же размера с допустимым шагом. */
+void copy_desktop_base(const FVM_RasterSurface &base, FVM_RasterSurface *target)
+{
+    for (unsigned row = 0; row < target->height; ++row)
+    {
+        std::memcpy(target->pixels + row * target->stride, base.pixels + row * base.stride, base.stride);
+    }
+}
+
+
+/* EN: Draw the currently visible tiles in order. A nonzero omitted key is the
+ * pane being dragged, which the preview will composite at its new position.
+ * RU: Собрать видимые плитки в порядке глубины. Ненулевой ключ исключает
+ * захваченную панель, которую предпросмотр наложит в новом положении. */
+void compose_desktop_panes(const FVM_MovieRaster &job, unsigned omitted, FVM_RasterSurface *target)
+{
+    for (size_t i = 0; i < job.panes.size(); ++i)
+    {
+        const PaneTile &tile = *job.panes[i];
+        if (!tile.hidden && (unsigned)tile.mark.key != omitted)
+        {
+            fvm_raster_over(target, &tile.plane.surface, tile.mark.x, tile.mark.y);
+        }
+    }
+}
 }
 
 
@@ -102,6 +190,14 @@ extern "C" FVM_Result fvm_movie_raster_draw_desktop(FVM_MovieRaster *job, FVM_Ra
         if (job->panes.empty())
         {
             prepare_pane_tiles(*job, table_first, table_end);
+            job->desktop = desktop_planes(*job, table_first, table_end);
+        }
+        if (job->desktop)
+        {
+            copy_desktop_base(job->desktop->stage.surface, surface);
+            compose_desktop_panes(*job, 0, surface);
+            fvm_raster_over(surface, &job->desktop->front.surface, 0, 0);
+            return FVM_OK;
         }
         clear(surface, job->background);
         size_t cached = 0;

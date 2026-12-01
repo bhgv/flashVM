@@ -1,5 +1,20 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1888 — Reused drag layers and SVG tools
+
+FlashVM keeps the final drag raster and advances the displayed hit geometry
+using the same cached panes and fixed layers. A new capture can use those
+layers while DisVM confirms the preceding drop. The SVG pane presents drawing
+tools, swatches and node controls beside the fitted page.
+
+FlashVM сохраняет показанный растр переноса и обновляет границы попадания
+по тем же растрам панелей и неподвижных слоёв. Следующий захват использует
+их, пока DisVM подтверждает предыдущий перенос. В SVG-панели рядом с листом
+появляются инструменты, цвета и команды работы с узлами.
+
+[Dragging windows](../../ide/DESKTOP-PAIRED.md#dragging-windows) ·
+[Документы SVG](../../ide/DESKTOP-PAIRED.ru.md#документы-svg-в-паре-vm)
+
 ## v0.1887 — Live profiling in the paired IDE
 
 The existing debuggers expose copied process measurements and completed

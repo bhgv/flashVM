@@ -86,8 +86,12 @@ messages on the typed channel and owns SDL presentation and live MovieClip
 changes.
 
 On release, FlashVM applies the final position to the local MovieClip tree
-and lets the next title press start a new capture once that geometry is
-presented. A drop in the shelf hides the window locally. The owner sends
+and keeps the final composite as the displayed geometry. A table with a
+complete tile cache retains the same pane images, stage and rails for the next
+capture. The owner updates the released pane's hit bounds and depth after the
+preview worker hands back the final pixels. A drop in the shelf hides the
+window in the same composite. A new complete scene replaces the cache.
+The owner sends
 the ready prefix of its queue in one `WindowDrops` request with the current
 layout ticket. The batch holds up to 16 entries. Each uses seven eight-digit
 hexadecimal words for release X/Y, hit ID, sequence, press X/Y and contact
@@ -100,9 +104,11 @@ corrects a placement or docks a window. FlashVM reapplies still-pending
 drops before presenting a full scene. [WindowDrops wire declaration](dis/bridge/idedesktop.m#L10)
 
 The `--drag` SDL fixture suspends DisVM, verifies 48 native translations,
-queues ten additional placements, then raises and docks a second,
-overlapping window. It checks the resulting committed scene after resuming
-DisVM. Once idle, ActionScript waits for a new event or scheduled work.
+queues ten additional presses immediately after releases, then raises and
+docks a second, overlapping window. It times the successive captures and
+checks the resulting committed scene after resuming DisVM. Once idle,
+ActionScript waits for a new event or scheduled work.
+[Preview compositing and drop admission](../flashVM/src/styxrpc/player_view_raster.inc)
 
 ### Tool palettes
 
@@ -236,6 +242,13 @@ and keeps the native window and input queue. A key, click or other event at
 the head retains its place. The IDE accepts widths of 240–2048 and heights
 of 160–2048 pixels.
 
+The paired desktop starts independent AS2 workers for gesture encoding,
+resize and SVG curve sampling. Native raster and preview each have a
+worker. The FlashVM window owner applies pointer hits, live MovieClip tree
+changes and SDL presentation. Executable AS1 and AS3 lowering and shared
+nested capture storage are separate toolchain work.
+[Executable `asinc` profiles](../compiler/ASINC.md#executable-profiles)
+
 The left shelf and overview map show small rasters of the staged document
 MovieClips, including their text. Docked panes and inactive MDI tabs keep a
 local source for the shelf. The miniature and the full document appear with the
@@ -287,10 +300,12 @@ the inactive tab's moved preview, and the overview image and viewport outline.
 
 ## SVG documents on the pair
 
-Use Ctrl+Shift+N to create a vector pane. Ctrl+O opens SVG in that pane.
-Choose a drawing tool with its usual key, for example R for Rectangle, and drag
-on the white page. Ctrl+S saves through the active Limbo document. Ctrl+G places
-a vector document in its own graphics MDI group.
+Choose Files → SVG or press Ctrl+Shift+N to create a vector pane with a white
+page. Pick a tool in its left palette, for example Rect, and drag on the page.
+The right palette holds the colors. In Node mode it shows the contour-editing
+commands. Ctrl+O opens an existing SVG and Ctrl+S saves through DisVM.
+Ctrl+G places the document in its own graphics MDI group.
+[Pane controls](as/desktop-paired-vector-palette.as)
 
 The geometry travels on the same UniBus session as input and scene descriptors.
 Dis declares the snapshot ticket, pane, document revision and byte count,
@@ -312,10 +327,11 @@ inside an MDI parent. Zoomed paths are rasterized into the fixed page
 viewport before presentation. The camera stays out of SVG and document
 history.
 
-Use `--vector` with `--native-events` in the command above. The check opens a
-filled SVG containing a cubic and enough nodes to span multiple fragments,
-draws a rectangle with SDL mouse events, saves it, and compares the file and
-pixels in interpreter and JIT modes. `--camera` also exercises wheel zoom,
+Use `--vector` with `--native-events` in the command above. The check first
+waits for the new sheet and palette. It opens a filled SVG with a cubic and
+enough nodes to span multiple fragments, clicks Rect, draws with SDL mouse
+events, saves and compares the SVG and pixels in interpreter and JIT modes.
+`--camera` also exercises wheel zoom,
 rectangle fitting, reset and drawing at the same screen position with two
 different cameras. The native event fixture supplies input only.
 

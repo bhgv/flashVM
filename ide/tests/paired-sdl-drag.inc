@@ -11,7 +11,6 @@ enum DragFixturePhase
     DRAG_WAIT_SCENE,   /* Wait for a presented hit tree. */
     DRAG_FIRST_PRESS,  /* Present without a move or a running DisVM. */
     DRAG_FIRST_MOVES,  /* Measure single pointer samples on the frozen window. */
-    DRAG_FIRST_DROP,   /* Wait for the local placement while DisVM remains suspended. */
     DRAG_QUEUE_DROPS,  /* Observe alternating placements with completed drops queued. */
     DRAG_SECOND_PRESS, /* Raise the overlapping window locally. */
     DRAG_SHELF_DROP,   /* Confirm local hiding before allowing the reply. */
@@ -28,6 +27,8 @@ static double second_press_ms;                /* Repeat press to visible overlap
 static Uint64 shelf_posted;                   /* Counter immediately before release at the shelf. */
 static Uint64 drag_posted;                    /* Counter immediately before the pending move. */
 static Uint64 drag_latency[DRAG_MOTIONS];     /* Counter deltas through actual present. */
+static Uint64 followup_posted;               /* Counter before a press queued behind a release. */
+static Uint64 followup_latency[DRAG_QUEUED];  /* Press-to-present across successive captures. */
 static int drag_x, drag_y;                    /* Latest native pointer move coordinates. */
 static int drag_edge;                        /* Pixel covered before the additional translation. */
 
@@ -53,9 +54,12 @@ static void finish_drag_fixture(void)
         perror("paired drag timings");
         exit(2);
     }
-    drag_phase = DRAG_FIRST_DROP;
     puts("PASS local drag: 48 translated frames while Dis was suspended");
+    drag_phase = DRAG_QUEUE_DROPS;
+    drag_edge = 96 + drag_x - 200 + 10;
     button(SDL_MOUSEBUTTONUP, drag_x, drag_y);
+    followup_posted = SDL_GetPerformanceCounter();
+    drag(236, 246, 254, 246);
 }
 
 
@@ -154,20 +158,30 @@ static void inspect_drag_frame(SDL_Renderer *renderer)
             next_drag_move();
         }
     }
-    else if (drag_phase == DRAG_FIRST_DROP && test_title_at(renderer, 236, 246) &&
-             !test_title_at(renderer, 200, 78) && test_title_at(renderer, 600, 78) &&
-             test_title_at(renderer, 490, 246))
-    {
-        drag_phase = DRAG_QUEUE_DROPS;
-        drag_edge = 96 + drag_x - 200 + 10;
-        drag(236, 246, 254, 246);
-    }
     else if (drag_phase == DRAG_QUEUE_DROPS &&
+             test_title_at(renderer, 236, 246) && test_title_at(renderer, 600, 78) &&
              test_title_at(renderer, drag_edge, 246) == (int)(drag_queued % 2))
     {
-        ++drag_queued;
+        followup_latency[drag_queued++] = SDL_GetPerformanceCounter() - followup_posted;
         if (drag_queued == DRAG_QUEUED)
         {
+            double unit = 1000000.0 / (double)SDL_GetPerformanceFrequency();
+            unsigned index;
+            FILE *timings = fopen("paired-drag-followup.txt", "w");
+            if (!timings)
+            {
+                perror("paired follow-up timings");
+                exit(2);
+            }
+            for (index = 0; index < DRAG_QUEUED; ++index)
+            {
+                fprintf(timings, "%.0f\n", (double)followup_latency[index] * unit);
+            }
+            if (fclose(timings) != 0)
+            {
+                perror("paired follow-up timings");
+                exit(2);
+            }
             puts("PASS 10 additional placements while the first drop was outstanding");
             drag_phase = DRAG_SECOND_PRESS;
             press_posted = SDL_GetPerformanceCounter();
@@ -175,10 +189,12 @@ static void inspect_drag_frame(SDL_Renderer *renderer)
         }
         else if (drag_queued % 2)
         {
+            followup_posted = SDL_GetPerformanceCounter();
             drag(254, 246, 236, 246);
         }
         else
         {
+            followup_posted = SDL_GetPerformanceCounter();
             drag(236, 246, 254, 246);
         }
     }

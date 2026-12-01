@@ -14,6 +14,7 @@ static void cancel_drag(FVM_PairedView *view, int repaint)
         ++view->activity;
         view->drag_key = 0;
         view->drag_released = 0;
+        view->drag_drop_revision = 0;
         if (view->drag_event_pending)
         {
             view->drag_event_result = -1;

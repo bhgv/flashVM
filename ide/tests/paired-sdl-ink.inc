@@ -167,7 +167,7 @@ static void suspend_ink_dis(void)
 static void inspect_ink_frame(SDL_Renderer *renderer)
 {
     SDL_Event event;
-    if (ink_phase == 1 && ink_pixel(renderer, 170, 466) == 0xe04444)
+    if (ink_phase == 1 && ink_pixel(renderer, 200, 462) == 0xe04444)
     {
         suspend_ink_dis();
         ink_phase = 2;
@@ -312,6 +312,10 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
         {
             exit(2);
         }
+    }
+    if (!desktop_ready && test_title_at(renderer, 200, 78))
+    {
+        desktop_ready = 1;
     }
     if (ink_phase && ink_phase < 6)
     {

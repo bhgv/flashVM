@@ -61,6 +61,9 @@ struct FVM_PairedView
     int drag_painted_y;         /* Last displayed vertical displacement. */
     int drag_shown;             /* At least one composite of these layers was displayed. */
     int drag_released;          /* Keep the preview until AS publishes the local drop. */
+    unsigned long drag_drop_revision; /* Final geometry revision eligible for a tile-only commit. */
+    double drag_drop_x;         /* Exact snapped screen displacement before pixel rounding. */
+    double drag_drop_y;         /* Exact snapped screen displacement before pixel rounding. */
     int drag_hidden;            /* Latest local visibility after a drop. */
     int drag_painted_hidden;    /* Visibility of the last presented composite. */
     int drag_shelf_width;       /* Right edge of the drop zone in stage pixels. */
@@ -467,8 +470,8 @@ void fvm_paired_view_destroy(FVM_PairedView *view)
 #ifdef FVM_STYXRPC_ASYNC_RASTER
         fvm_render_queue_destroy(view->drag_queue);
         fvm_render_queue_destroy(view->raster_queue);
-        fvm_movie_raster_destroy(view->displayed_recording);
         fvm_movie_drag_destroy(view->drag_layers);
+        fvm_movie_raster_destroy(view->displayed_recording);
 #endif
         fvm_desktop_window_close(view->window);
 #endif

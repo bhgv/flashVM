@@ -254,7 +254,7 @@ FVM_Result fvm_paired_view_install_input(FVM_PairedView *view, FVM_Context *cont
         }
         if (result == FVM_OK)
         {
-            result = fvm_object_define_method_rooted(context, object.object, "publishFrame", publish_frame, NULL, NULL);
+            result = fvm_object_define_method_rooted(context, object.object, "publishFrame", publish_frame, view, NULL);
         }
         if (result == FVM_OK)
         {

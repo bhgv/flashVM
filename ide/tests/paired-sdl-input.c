@@ -9,7 +9,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define EVENT_DELAY_MS 650U /* Let the player mount, open and opt in before posting input. */
 #define EDIT_ROW 106        /* First line of the standard paired editor. */
 #define BUTTON_LEFT SDL_BUTTON_LEFT /* Native primary pointer. */
 #define MDI_WIDTH 860       /* One-column desktop width exercised in the resize test. */
@@ -236,7 +235,7 @@ static void merge_drawing_burst(void)
     SDL_Event event;
     open_vector();
     text("++++++++");
-    drag(111, 470, 225, 470);
+    drag(140, 470, 225, 470);
     key(SDL_KEYDOWN, SDLK_v, KMOD_NONE);
     drag(170, 470, 170, 569);
     shortcut(SDLK_s);
@@ -296,8 +295,8 @@ static void vector_overlays_burst(void)
     finger(SDL_FINGERUP, 1, 235, 490);
     finger(SDL_FINGERUP, 2, 300, 490);
     key(SDL_KEYDOWN, SDLK_v, KMOD_NONE);
-    click(170, 466);
-    key(SDL_KEYDOWN, SDLK_n, KMOD_NONE);
+    click(200, 462);
+    click(113, 515); /* Node in the SVG pane's left palette. */
     shortcut(SDLK_s);
     memset(&event, 0, sizeof(event));
     event.type = SDL_QUIT;
@@ -387,10 +386,10 @@ static void startup_document_burst(void)
 }
 
 
+static int desktop_ready; /* A complete desktop raster has reached SDL. */
+
 #include "paired-sdl-ink.inc"
 
-
-static Uint32 first_poll; /* First poll in the current window, plus one to reserve zero. */
 static int posted;        /* Prevent reentry while the burst is copied. */
 
 
@@ -409,7 +408,7 @@ void SDLCALL SDL_DestroyWindow(SDL_Window *window)
         }
     }
     destroy_real(window);
-    first_poll = 0;
+    desktop_ready = 0;
     posted = 0;
     files_phase = FILES_WAIT_DESKTOP;
 }
@@ -431,12 +430,7 @@ int SDLCALL SDL_PollEvent(SDL_Event *event)
             exit(2);
         }
     }
-    if (!first_poll)
-    {
-        first_poll = SDL_GetTicks() + 1;
-    }
-    if (!posted && !getenv("FVM_PAIRED_TEST_VECTOR") &&
-        SDL_GetTicks() + 1 - first_poll >= EVENT_DELAY_MS && SDL_IsTextInputActive())
+    if (!posted && desktop_ready && !getenv("FVM_PAIRED_TEST_VECTOR") && SDL_IsTextInputActive())
     {
         posted = 1;
         if (getenv("FVM_PAIRED_TEST_DOCUMENT"))

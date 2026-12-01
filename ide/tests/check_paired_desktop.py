@@ -123,7 +123,7 @@ def check(args, directory, movie, mode):
     if args.profile:
         expected = {}
     if args.vector:
-        provider_trace = ("PASS Files palette presented before release",)
+        provider_trace = ("PASS Files palette presented before release", "PASS new SVG shows a blank page and its tools")
     if args.sweep:
         provider_trace = ("PASS one Undo and Redo for the smoothed brush stroke",)
     if args.drag:
@@ -244,7 +244,7 @@ def check_vector_worker(args, root):
 def verify_vector(drawing, capture):
     shapes = list(ET.parse(drawing).getroot())
     if (len(shapes) != 2 or "C 120 30 220 30 292 80" not in shapes[0].attrib.get("d", "")
-            or shapes[1].attrib.get("d", "").strip() != "M 354 236 L 733 236 L 733 433 L 354 433 Z"):
+            or shapes[1].attrib.get("d", "").strip() != "M 327 280 L 777 280 L 777 513 L 327 513 Z"):
         raise RuntimeError("the saved SVG must preserve the cubic and contain the new closed shape: " +
                            drawing.read_text(encoding="utf-8"))
     header = b"P6\n960 640\n255\n"
@@ -256,9 +256,9 @@ def verify_vector(drawing, capture):
         return data[offset:offset + 3]
 
     original = sum(pixel(x, y) == bytes.fromhex("e04444") for x in range(123, 209) for y in range(440, 510))
-    added = sum(pixel(x, 565) == bytes.fromhex("b8c9ec") for x in range(235, 360))
+    added = sum(pixel(x, 564) == bytes.fromhex("c8d6f0") for x in range(235, 360))
     if original < 1000 or added < 80:
-        raise RuntimeError("the raster lost the filled SVG contour")
+        raise RuntimeError("the raster lost the SVG fill or the added rectangle")
     print("PASS SVG opened, rendered across fragments, edited with SDL2 and saved through Dis")
     return data
 
@@ -268,8 +268,8 @@ def verify_vector(drawing, capture):
 def verify_vector_camera(drawing, capture):
     shapes = list(ET.parse(drawing).getroot())
     if (len(shapes) != 3 or "C 120 30 220 30 292 80" not in shapes[0].attrib["d"]
-            or shapes[1].attrib["d"].strip() != "M 443 247 L 586 247 L 586 321 L 443 321 Z"
-            or shapes[2].attrib["d"].strip() != "M 354 236 L 733 236 L 733 433 L 354 433 Z"):
+            or shapes[1].attrib["d"].strip() != "M 420 314 L 621 314 L 621 418 L 420 418 Z"
+            or shapes[2].attrib["d"].strip() != "M 327 280 L 777 280 L 777 513 L 327 513 Z"):
         raise RuntimeError("the camera did not remap the drawing gesture: " + drawing.read_text(encoding="utf-8"))
     header = b"P6\n960 640\n255\n"
     data = capture.read_bytes()
@@ -277,7 +277,7 @@ def verify_vector_camera(drawing, capture):
         raise RuntimeError("wrong camera desktop raster extent")
     # The zoomed curve crosses the top of the white viewport; the pane gutter
     # one pixel above it must retain its background.
-    expected = ((180, 411, "e04444"), (180, 410, "f2f3f1"), (210, 480, "e04444"), (235, 480, "ffffff"))
+    expected = ((180, 411, "e04444"), (180, 410, "f2f3f1"), (230, 480, "e04444"), (260, 480, "ffffff"))
     for x, y, rgb in expected:
         at = len(header) + (960 * y + x) * 3
         if data[at:at + 3].hex() != rgb:
@@ -325,8 +325,8 @@ def verify_merge_drawing(drawing, capture):
     data = capture.read_bytes()
     if not data.startswith(header) or len(data) != len(header) + 960 * 640 * 3:
         raise RuntimeError("wrong Merge Drawing raster extent")
-    expected = ((195, 454, "e04444"), (195, 470, "ffffff"), (195, 485, "e04444"),
-                (195, 569, "245ac4"), (200, 449, "ffffff"), (194, 449, "e04444"))
+    expected = ((215, 454, "e04444"), (215, 470, "ffffff"), (215, 485, "e04444"),
+                (195, 569, "245ac4"), (212, 440, "ffffff"), (208, 440, "e04444"))
     for x, y, color in expected:
         at = len(header) + (960 * y + x) * 3
         if data[at:at + 3].hex() != color:

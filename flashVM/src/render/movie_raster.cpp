@@ -82,7 +82,17 @@ struct RasterPlane
 struct PaneTile
 {
     RasterPlane plane; /* Owned transparent RGBA storage. */
-    RasterMark mark;   /* Pane's range and original screen position. */
+    RasterMark mark;   /* Paint range and current screen position. */
+    bool hidden;       /* The owner accepted a local shelf drop. */
+};
+
+
+/* EN: Fixed layers of a desktop whose table can be composed entirely from tiles.
+ * RU: Неподвижные слои desktop, стол которого целиком собирается из плиток. */
+struct DesktopPlanes
+{
+    RasterPlane stage; /* Opaque base under the panes. */
+    RasterPlane front; /* Transparent rails and overlays above the panes. */
 };
 
 
@@ -90,7 +100,8 @@ struct FVM_MovieRaster
 {
     std::vector<Paint *> paints;
     std::vector<RasterMark> marks; /* Owner-copied ranges, with no heap edges. */
-    std::vector<PaneTile *> panes; /* Worker-built tiles in painter order. */
+    std::vector<PaneTile *> panes; /* Worker-built tiles in current painter order. */
+    DesktopPlanes *desktop; /* Optional fixed layers for reusable local placements. */
     FVM_RasterColor background;
     unsigned width, height;
     size_t bytes;
@@ -98,6 +109,7 @@ struct FVM_MovieRaster
     /* EN: Release all admitted commands. / RU: Освободить принятые команды. */
     ~FVM_MovieRaster()
     {
+        delete desktop;
         for (size_t i = 0; i < panes.size(); ++i)
         {
             delete panes[i];
@@ -119,6 +131,7 @@ FVM_MovieRaster *fvm_movie_raster_create(unsigned width, unsigned height, FVM_Ra
         job->height = height;
         job->background = background;
         job->bytes = 0;
+        job->desktop = 0;
     }
     return job;
 }

@@ -16,8 +16,10 @@ function finishDesktopVector() {
     desktopVectorModeDigit = desktopVectorMode * 1;
     desktopStagedVectorCameras = desktopStagedVectorCameras.substr(0, desktopVectorAt)
         + desktopVectorCamera + desktopVectorModeDigit + desktopStagedVectorCameras.substr(desktopVectorAt + 25);
-    desktopVectorScale = Math.min((desktopVectorPaneWidth - 16) / 1000, (desktopVectorPaneHeight - 32) / 600);
-    desktopVectorScale = Math.max(1 / 1000, desktopVectorScale);
+    var gutter = Math.max(2, Math.min(34, Math.floor(desktopVectorPaneWidth / 4)));
+    desktopVectorScale = Math.max(1 / 1000, Math.min((desktopVectorPaneWidth - 2 * gutter - 4) / 1000,
+        (desktopVectorPaneHeight - 32) / 600));
+    desktopVectorPane._vectorScale = desktopVectorScale;
     desktopVectorWidth = 1000 * desktopVectorScale;
     desktopVectorHeight = 600 * desktopVectorScale;
     desktopVectorViewport._x = (desktopVectorPaneWidth - desktopVectorWidth) / 2;
@@ -45,4 +47,6 @@ function finishDesktopVector() {
         desktopVectorClip._yscale = desktopVectorScale * 100;
     }
     desktopVectorToolsDrawn = _root.paintDesktopVectorTools();
+    var palette = _root.paintDesktopVectorPalette(desktopVectorPane, desktopVectorPaneWidth,
+        desktopVectorPaneHeight, gutter, desktopVectorBuffer);
 }

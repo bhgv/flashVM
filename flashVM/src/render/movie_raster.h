@@ -18,12 +18,26 @@ typedef struct FVM_MovieDrag FVM_MovieDrag; /* Frozen layers from one displayed 
 int fvm_movie_raster_can_drag(const FVM_MovieRaster *, unsigned key, double x, double y, double right_inset, int whole_pane);
 
 /* EN: Rasterize frozen layers once on a worker. The caller owns a successful result.
- * RU: Растеризовать слои один раз в потоке. Результат принадлежит вызывающему. */
+ * The recording must outlive the result.
+ * RU: Растеризовать слои один раз в потоке. Результат принадлежит вызывающему.
+ * Запись должна жить дольше результата. */
 FVM_Result fvm_movie_drag_prepare(const FVM_MovieRaster *, unsigned key, FVM_MovieDrag **);
 
 /* EN: Composite an integer shift in screen pixels, omitting the pane if hidden.
  * RU: Собрать кадр со сдвигом в пикселях, опуская скрытую панель. */
 FVM_Result fvm_movie_drag_draw(const FVM_MovieDrag *, int dx, int dy, int hidden, FVM_RasterSurface *);
+
+/* EN: Convert a snapped move to a pixel displacement when all table tiles are
+ * reusable. Return zero if the caller must capture the full scene.
+ * RU: Перевести привязанный к столу сдвиг в пиксели при полном кэше плиток.
+ * Вернуть ноль, если нужно заново записать полный снимок. */
+int fvm_movie_drag_translation(const FVM_MovieRaster *, unsigned key, double dx, double dy, int *x, int *y);
+
+/* EN: Commit the validated translation and new depth or hide the pane, on the
+ * owner after presenting the drop. No worker may still be reading the recording.
+ * RU: У владельца после показа принять проверенный сдвиг и глубину или скрыть
+ * панель. Ни один рабочий поток к этому моменту не должен читать запись. */
+void fvm_movie_drag_place(FVM_MovieRaster *, unsigned key, double dx, double dy, int x, int y, int hidden);
 
 /* EN: Release frozen layers after their last draw. / RU: Освободить слои после последнего кадра. */
 void fvm_movie_drag_destroy(FVM_MovieDrag *);

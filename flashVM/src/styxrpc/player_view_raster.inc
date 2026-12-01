@@ -114,6 +114,25 @@ static int submit_drag(FVM_PairedView *view)
 }
 
 
+/* EN: Match the current release to the composite actually displayed. Adopt
+ * the pane positions only once the preview worker no longer reads its tiles.
+ * RU: Сопоставить отпускание с реально показанным кадром. Принять позиции
+ * лишь после завершения чтения плиток потоком предпросмотра. */
+static void accept_drop(FVM_PairedView *view, unsigned long scene)
+{
+    if (view->drag_key && !view->drag_pending && view->drag_drop_revision == scene && scene &&
+        view->drag_shown && view->drag_painted_x == view->drag_dx &&
+        view->drag_painted_y == view->drag_dy && view->drag_painted_hidden == view->drag_hidden)
+    {
+        fvm_movie_drag_place(view->displayed_recording, view->drag_key, view->drag_drop_x, view->drag_drop_y,
+            view->drag_dx, view->drag_dy, view->drag_hidden);
+        view->displayed_scene = scene;
+        view->painted_revision = scene;
+        cancel_drag(view, 0);
+    }
+}
+
+
 /* EN: Accept the completed frame when its hit geometry is still current.
  * RU: Принять готовый кадр, если его геометрия для ввода ещё актуальна. */
 static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long scene, unsigned long revision,
@@ -135,7 +154,8 @@ static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long
     frame = job;
     if (frame->drag_key)
     {
-        if (frame->owner == view->input_serial && frame->scene == scene && frame->drag_epoch == view->drag_epoch)
+        if (frame->owner == view->input_serial && frame->scene == view->displayed_scene &&
+            frame->drag_epoch == view->drag_epoch)
         {
             if (rendered != FVM_OK)
             {
@@ -150,9 +170,10 @@ static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long
                     view->drag_layers_epoch = frame->drag_epoch;
                     frame->prepared = NULL;
                 }
-                if (frame->hidden != view->drag_hidden)
+                if (frame->hidden != view->drag_hidden ||
+                    (view->drag_drop_revision && (frame->dx != view->drag_dx || frame->dy != view->drag_dy)))
                 {
-                    /* An older move must not flash on screen after a shelf drop. */
+                    /* Do not show earlier coordinates or visibility after release. */
                     release_raster(frame);
                     return 1;
                 }
@@ -178,11 +199,11 @@ static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long
             view->painted_revision = frame->revision;
             view->displayed_scene = frame->scene;
             ++view->activity;
+            fvm_movie_drag_destroy(view->drag_layers);
+            view->drag_layers = NULL;
             fvm_movie_raster_destroy(view->displayed_recording);
             view->displayed_recording = frame->recording;
             frame->recording = NULL;
-            fvm_movie_drag_destroy(view->drag_layers);
-            view->drag_layers = NULL;
         }
     }
     release_raster(frame);
@@ -220,7 +241,7 @@ static int present_async(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     {
         return 0;
     }
-    if (scene != view->displayed_scene)
+    if (scene != view->displayed_scene && scene != view->drag_drop_revision)
     {
         cancel_drag(view, 0);
     }
@@ -228,6 +249,7 @@ static int present_async(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     {
         return 0;
     }
+    accept_drop(view, scene);
     if (view->drag_key)
     {
         if (!view->drag_pending &&

@@ -11,6 +11,8 @@ enum FilesPhase
     FILES_READY,        /* The complete desktop is about to be presented. */
     FILES_PRESSED,      /* The toolbar press was queued after presentation. */
     FILES_VISIBLE,      /* The palette is about to be presented. */
+    FILES_WAIT_VECTOR,  /* Wait for the newly created SVG, with no imported paths. */
+    FILES_VECTOR_READY, /* The blank page and its actual tools are on screen. */
     FILES_DONE          /* Recorded timing and queued the editing scenario. */
 };
 
@@ -38,6 +40,11 @@ static void inspect_files_menu(SDL_Renderer *renderer)
     {
         files_phase = FILES_VISIBLE;
     }
+    else if (files_phase == FILES_WAIT_VECTOR && ink_pixel(renderer, 450, 420) == 0x245ac4 &&
+             ink_pixel(renderer, 240, 460) == 0xffffff)
+    {
+        files_phase = FILES_VECTOR_READY;
+    }
 }
 
 
@@ -55,7 +62,6 @@ static void advance_files_menu(void)
     }
     else if (files_phase == FILES_VISIBLE)
     {
-        SDL_Event event;
         double ms = 1000.0 * (double)(SDL_GetPerformanceCounter() - files_pressed) /
             (double)SDL_GetPerformanceFrequency();
         FILE *timing = fopen("paired-files-latency.txt", "w");
@@ -64,15 +70,23 @@ static void advance_files_menu(void)
             perror("paired Files timing");
             exit(2);
         }
-        files_phase = FILES_DONE;
+        files_phase = FILES_WAIT_VECTOR;
         puts("PASS Files palette presented before release");
         button(SDL_MOUSEBUTTONUP, 929, 68);
         click(811, 100); /* SVG in the second row, middle column. */
+    }
+    else if (files_phase == FILES_VECTOR_READY)
+    {
+        SDL_Event event;
+        files_phase = FILES_DONE;
+        puts("PASS new SVG shows a blank page and its tools");
         click(929, 68);
         click(859, 100); /* Open in the active SVG editor. */
         text("paired-drawing.svg");
         key(SDL_KEYDOWN, SDLK_RETURN, KMOD_NONE);
-        vector_rectangle();
+        click(113, 448); /* Rect in the SVG pane's left palette. */
+        drag(230, 495, 365, 565);
+        shortcut(SDLK_s);
         memset(&event, 0, sizeof(event));
         event.type = SDL_QUIT;
         post(&event);
