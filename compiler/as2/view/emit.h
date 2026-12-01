@@ -12,6 +12,10 @@
 
 /* EN/RU: Mark a regular initializer / Начать обычный инициализатор. */
 void emit_initializer(void);
+
+/* EN: Peek whether the unit contains just one named root method.
+ * RU: Проверить, содержит ли модуль только один именованный метод корня. */
+int emit_root_method_ahead(void);
 /* EN/RU: Validate the callback name and mark a frame handler / Начать обработчик кадра. */
 void emit_frame_handler(void);
 #define AS2_INLINE_ASINC 0    /* Wrap a detached function without starting it. */

@@ -1,23 +1,28 @@
-/* CLI for the same library used by IDE/compiler clients; never a deployed dependency. */
+/* Copyright (c) 2026 bhgv
+ * EN: Command-line driver for the AS1 and AS2 executable AVM1 profiles.
+ * RU: Командная строка исполняемых профилей AS1 и AS2 для AVM1.
+ */
 #include <stdio.h>
-#include "view.h"
+#include "backend.h"
 
-/* Compile UTF-8 profile source into the shared FIR representation.
- * argv contains input/output paths. Return nonzero on I/O, syntax or emission failure.
- * Source is at most 16 KiB; Unicode document values arrive at execution through bindings. */
+
+/* EN: Compile a UTF-8 source to FIR using the input and output paths in argv.
+ * argc must be 3. Return 2 for usage, 1 for I/O or compile failure, or 0 on success.
+ * RU: Скомпилировать UTF-8 в FIR. Пути входа и выхода берутся из argv при argc=3.
+ * Вернуть 2 при неверных аргументах, 1 при ошибке ввода-вывода/компиляции или 0. */
 int main(int argc, char **argv)
 {
-    unsigned char source[16385];
+    unsigned char source[AVM1_VIEW_SOURCE_MAX + 1];
     size_t size;
-    unsigned char fir_text[65536];
+    unsigned char fir_text[AVM1_VIEW_FIR_CAPACITY];
     size_t used;
     int failed;
-    As2ViewDiagnostic diagnostic;
+    Avm1ViewDiagnostic diagnostic;
     FILE *input;
     FILE *output;
     if (argc != 3)
     {
-        fprintf(stderr, "usage: as2_viewc source.as output.fir\n");
+        fprintf(stderr, "usage: " AVM1_VIEW_PROGRAM " source.as output.fir\n");
         return 2;
     }
     input = fopen(argv[1], "rb");
@@ -34,19 +39,20 @@ int main(int argc, char **argv)
     }
     if (failed)
     {
-        fprintf(stderr, "AS2 view source read failed or exceeded 16384 bytes\n");
+        fprintf(stderr, AVM1_VIEW_LANGUAGE " view source read failed or exceeded %u bytes\n",
+                AVM1_VIEW_SOURCE_MAX);
         return 1;
     }
-    if (!as2_view_compile(source, size, fir_text, sizeof(fir_text), &used, &diagnostic))
+    if (!AVM1_VIEW_COMPILE(source, size, fir_text, sizeof(fir_text), &used, &diagnostic))
     {
-        if (diagnostic.code == AS2_VIEW_ASINC_BINDING)
+        if (diagnostic.code == AVM1_VIEW_ASINC_BINDING && diagnostic.line > 0)
         {
-            fprintf(stderr, "AS2 view %d:%d: asinc capture limit exceeded or live ref in a detached body\n",
+            fprintf(stderr, AVM1_VIEW_LANGUAGE " view %d:%d: asinc capture limit exceeded or live ref in a detached body\n",
                     diagnostic.line, diagnostic.column);
             return 1;
         }
         fprintf(stderr,
-                "AS2 view %d:%d: unsupported profile or error %d at %ld\n",
+                AVM1_VIEW_LANGUAGE " view %d:%d: unsupported profile or error %d at %ld\n",
                 diagnostic.line,
                 diagnostic.column,
                 diagnostic.code,

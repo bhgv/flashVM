@@ -44,7 +44,7 @@ static void asinc_binding_error(void)
     failed = 1;
     if (active && !active->code)
     {
-        active->code = AS2_VIEW_ASINC_BINDING;
+        active->code = AVM1_VIEW_ASINC_BINDING;
         active->line = S_Line;
         active->column = S_Col;
         active->offset = S_Pos;
@@ -129,7 +129,8 @@ void emit_target(int local)
     {
         capture_name(target);
     }
-    append("    // AS2 assignment line %d column %d byte %ld\n", S_Line, S_Col, S_Pos);
+    append("    // %s assignment line %d column %d byte %ld\n",
+           source_as1 ? "AS1" : "AS2", S_Line, S_Col, S_Pos);
 }
 
 

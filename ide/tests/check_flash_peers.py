@@ -14,16 +14,22 @@ sys.path.insert(0, str(ROOT / "lib/styxrpc/tests/flashvm"))
 from run import compile_image, listener_port, paired_exchange, stream_pair
 
 
-# EN: Compile one named AS unit through the project AS2 and FIR compilers.
-# RU: Собрать именованный модуль AS компиляторами проекта AS2 и FIR.
+# EN: Compile the named source through the selected AS frontend and FIR.
+# RU: Собрать именованный исходник выбранным компилятором AS и FIR.
 def compile_unit(args, directory, name, source=None):
     if source is None:
         source = ROOT / "flashVM/tests/styxrpc" / f"{name}.as"
     fir = directory / f"{name}.fir"
     obj = directory / f"{name}.swo"
-    for command in ((args.as2, source, fir), (args.fir / "fir1", "check", fir),
-                    (args.fir / "fir1", "object", fir, obj)):
-        subprocess.run(command, check=True, timeout=20)
+    subprocess.run((args.as_compiler, source, fir), check=True, timeout=20)
+    if f"\nsource_language {args.as_language}\n".encode() not in fir.read_bytes():
+        raise RuntimeError(f"{source}: expected FIR provenance for {args.as_language}")
+    subprocess.run((args.fir / "fir1", "check", fir), check=True, timeout=20)
+    if args.asinc_only:
+        optimized = directory / f"{name}.opt.fir"
+        subprocess.run((args.fir / "fir1_opt", fir, optimized), check=True, timeout=20)
+        fir = optimized
+    subprocess.run((args.fir / "fir1", "object", fir, obj), check=True, timeout=20)
     return obj
 
 
@@ -239,8 +245,11 @@ def failed_frame(args, directory, mode, client):
 # RU: Проверить оба назначения серверных каналов в каждом режиме.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("player", "as2", "fir", "swl"):
+    for name in ("player", "fir", "swl"):
         parser.add_argument("--" + name, type=lambda path: Path(path).resolve(), required=True)
+    dialect = parser.add_mutually_exclusive_group(required=True)
+    for language in ("as1", "as2"):
+        dialect.add_argument("--" + language, type=lambda path: Path(path).resolve())
     for name in ("runtime", "limbo"):
         parser.add_argument("--" + name, type=lambda path: Path(path).resolve())
     parser.add_argument("--tcp", action="store_true", help="use a direct TCP loopback connection")
@@ -251,6 +260,8 @@ def main():
     only.add_argument("--asinc-only", action="store_true", help="run only the compiled OS-thread task scenarios")
     only.add_argument("--diagnostics-only", action="store_true", help="verify the FlashVM forward registry report")
     args = parser.parse_args()
+    args.as_compiler = args.as1 or args.as2
+    args.as_language = "as1" if args.as1 else "as2"
     if args.ipv6 and not args.tcp:
         parser.error("--ipv6 requires --tcp")
     if bool(args.runtime) != bool(args.limbo):

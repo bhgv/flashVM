@@ -4,16 +4,16 @@ Version 0.6.0. [Русский](README.ru.md).
 
 | Project | Current component |
 | --- | --- |
-| [AS1](as1/README.md) | [Syntax frontend](as1/frontend/README.md) |
+| [AS1](as1/README.md) | [Syntax frontend](as1/frontend/README.md) and [AVM1 View profile](as1/view/README.md) |
 | [AS2](as2/README.md) | [Syntax frontend](as2/frontend/README.md) and [display profile → FIR](as2/view/README.md) |
 | [AS3](as3/README.md) | [Syntax frontend](as3/frontend/README.md) |
 | [Limbo](limbo/README.md) | [Syntax frontend](limbo/frontend/README.md) |
 
-Each language and each frontend configures independently with CMake. The optional
-CMakeLists.txt here builds all four executables; the explicit external generator
-options are the same as in each frontend guide. The projects use C99, not the VM's
-C89/C++98 ABI/implementation rules. There is no shared C runtime or sibling-source
-include dependency. These four frontends recognize syntax. The separate numeric
+Each syntax frontend configures independently with CMake. The optional
+CMakeLists.txt here builds all language projects with the same external
+Coco/R settings. The compilers use C99. The AS1 and AS2 executable profiles
+share the AVM1 emitter and link their own syntax frontends. A detached AS1
+project selects the emitter through `AS1_AVM1_VIEW_ROOT`. The separate numeric
 [fir1_source adapter](../fir/v1/doc/SOURCE_SYNTAX.md) emits FIR; fir1 compiles
 it into SWO objects and [SWL](../linker/README.md) links SWF.
 

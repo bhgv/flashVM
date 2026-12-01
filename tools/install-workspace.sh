@@ -142,11 +142,20 @@ frontend() {
         copy_file "$ROOT/compiler/$language/examples/Automatic.as" "$destination/examples/Automatic.as"
         copy_file "$ROOT/compiler/$language/examples/UnicodeNames.as" "$destination/examples/UnicodeNames.as"
     fi
-    if [[ "$language" == as2 && -d "$base/view" ]]; then
-        install_program "$base" as2_viewc "$destination"
+    if [[ "$language" == as1 || "$language" == as2 ]] && [[ -d "$base/view" ]]; then
+        install_program "$base" "${language}_viewc" "$destination"
+    fi
+    if [[ "$language" == as1 && -d "$base/view" ]]; then
+        sed -e 's|](README.ru.md)|](VIEW.ru.md)|g' -e 's|](../../ASINC.md)|](ASINC.md)|g' \
+            "$ROOT/compiler/as1/view/README.md" >"$destination/VIEW.md"
+        sed -e 's|](README.md)|](VIEW.md)|g' -e 's|](../../ASINC.ru.md)|](ASINC.ru.md)|g' \
+            "$ROOT/compiler/as1/view/README.ru.md" >"$destination/VIEW.ru.md"
+    elif [[ "$language" == as2 && -d "$base/view" ]]; then
         copy_file "$ROOT/compiler/as2/view/view.h" "$destination/include/as2/view.h"
-        copy_file "$ROOT/compiler/as2/view/README.md" "$destination/VIEW.md"
-        copy_file "$ROOT/compiler/as2/view/README.ru.md" "$destination/VIEW.ru.md"
+        sed 's|](../../as1/view/|](https://github.com/bhgv/flashVM/blob/master/compiler/as1/view/|g' \
+            "$ROOT/compiler/as2/view/README.md" >"$destination/VIEW.md"
+        sed 's|](../../as1/view/|](https://github.com/bhgv/flashVM/blob/master/compiler/as1/view/|g' \
+            "$ROOT/compiler/as2/view/README.ru.md" >"$destination/VIEW.ru.md"
         copy_file "$ROOT/ide/as/editor-view.as" "$destination/examples/editor-view.as"
     fi
     if [[ "$language" == as1 || "$language" == as2 || "$language" == as3 ]]; then
@@ -154,6 +163,8 @@ frontend() {
         for guide in ASINC.md ASINC.ru.md; do
             sed -e 's|../flashVM/doc/|https://github.com/bhgv/flashVM/blob/master/flashVM/doc/|g' \
                 -e 's|../disVM/runtime/|https://github.com/bhgv/flashVM/blob/master/disVM/runtime/|g' \
+                -e 's|](as1/view/|](https://github.com/bhgv/flashVM/blob/master/compiler/as1/view/|g' \
+                -e 's|](as2/view/|](https://github.com/bhgv/flashVM/blob/master/compiler/as2/view/|g' \
                 "$ROOT/compiler/$guide" >"$destination/$guide"
         done
     fi
@@ -172,6 +183,10 @@ compilation, FIR lowering or SWF/Dis execution. The optional frontend.h SDK and
 static libraries are separate from the command-line examples. Limbo .m scaffolds
 remain checked bridge scaffolds, not an already implemented native Dis host.
 EOF
+    if [[ "$language" == as1 && -d "$base/view" ]]; then
+        printf '\nCompile the executable AS1 profile with `./as1_viewc source.as output.fir`. See [VIEW.md](VIEW.md).\n' \
+            >>"$destination/README-FIRSTSTEPS.md"
+    fi
 }
 
 # Package one requested component with actual products and honest runtime status.

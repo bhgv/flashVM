@@ -5,7 +5,8 @@
 [Executed IDE source](../../../ide/as/editor-view.as) ·
 [FIR operations](../../../fir/v1/doc/AS_PROPERTIES.md)
 
-The AS2 project now has a bounded executable profile through the common pipeline:
+The AS2 project provides a bounded executable profile through the common
+pipeline. [AS1 View](../../as1/view/README.md) shares its emitter for AVM1.
 
 **AS2 frontend → FIR 1.0 → verification/peepholes → target compiler → SWO → SWL → SWF.**
 
@@ -48,20 +49,22 @@ Its last statement may return an expression. The SWF initializer installs that m
 the root MovieClip. FlashVM calls `onEnterFrame` on timeline ticks, and a script
 can call another named method on `_root`. SSA temporaries are
 local to each invocation. Plain assignments follow normal AVM1 name resolution.
+When statements follow the first function definition, the unit runs as an
+initializer. Definitions bind in the active scope and can be called inline.
 
-A standalone `asinc function name() { ... }` uses the same method-body grammar
-and returns a task immediately when invoked. It runs in an independent OS
-thread. The body admits its formals, previously declared `var` names,
-worker-local `Math` and the paired player's [`vfs` and `os`](../../../flashVM/doc/ASINC_VFS.md).
-Owner captures, `ref`, block and expression forms are rejected.
-See [the task contract](../../../flashVM/doc/ASINC_TASK.md).
+`asinc foo(...);` runs an ordinary named function on a new OS thread and
+discards its result. `asinc { ... }` runs a block as soon as it is reached.
+Invoking a function defined with `asinc function` starts a thread and returns a
+task handle. The compiler tracks lexical captures. See
+[the task contract](../../../flashVM/doc/ASINC_TASK.md) for publication and
+the limits on detached values.
 
 In `object.items[index].name = expression;`, the owner and keys are
 evaluated left to right before the right-hand side. See the
 [shared cell example](../../../flashVM/doc/STYX_RPC_NAMED_PATHS.md).
 
-Early returns, standalone call statements, other loop forms
-and classes remain outside the profile. The shared syntax frontend
+Early returns, other loop forms, classes and type annotations remain
+outside the profile. The AS2 syntax frontend
 can recognize more than this profile; unsupported lowering fails explicitly.
 Bounds: source 16 KiB, names 253 bytes, spelled string contents 255 bytes,
 staged FIR 64 KiB. Quoted strings support `\"`, `\\`, `\n`, `\r` and `\t`. Assignment comments

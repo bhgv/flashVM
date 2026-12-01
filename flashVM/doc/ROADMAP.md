@@ -1,5 +1,17 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1890 — Shared AS1 and AS2 thread syntax
+
+`as1_viewc` and `as2_viewc` use the same AVM1 emitter for `asinc`.
+Each uses its own syntax frontend and records the source dialect in FIR.
+Both launch `asinc foo(...)` and `asinc { ... }` on FlashVM OS threads.
+
+`as1_viewc` и `as2_viewc` используют общий генератор AVM1 для `asinc`.
+Каждый проверяет свой синтаксис и записывает диалект в FIR. Обе команды
+компилируют `asinc foo(...)` и `asinc { ... }` для потоков ОС во FlashVM.
+
+[AS1 View](../../compiler/as1/view/README.md) · [Задачи AS1 и AS2](ASINC_TASK.ru.md)
+
 ## v0.1889 — Event-driven windows and terminal I/O
 
 The paired FlashVM waits for SDL input, transport readiness, worker

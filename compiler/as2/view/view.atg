@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: AS2 View and Limbo value syntax lowered to FIR via Coco/R.
- * RU: Понижение AS2 View и значений Limbo в FIR через Coco/R. */
+ * EN: The shared AVM1 View profile and Limbo value syntax lowered to FIR via Coco/R.
+ * RU: Понижение общего профиля AVM1 View и значений Limbo в FIR через Coco/R. */
 COMPILER View
 #include "emit.h"
 
@@ -31,11 +31,13 @@ PRAGMAS
 IGNORE CHR(9) + CHR(10) + CHR(13) + CHR(32)
 
 PRODUCTIONS
-    /* EN: A complete initializer or one timeline callback.
-     * RU: Полный инициализатор или обработчик шкалы времени. */
+    /* EN: A lone named function is a root method. A sequence of statements,
+     * including ordinary functions, runs as an initializer.
+     * RU: Единственная именованная функция становится методом корня.
+     * Последовательность операторов, включая функции, выполняется как инициализатор. */
     View =
         { IF(emit_adt_ahead()) LimboAdt }
-        ( IF(emit_word_ahead("function")) FrameHandler
+        ( IF(emit_root_method_ahead()) FrameHandler
           | (. emit_initializer(); .) Statements (. emit_void_return(); .)
         )
         EOF

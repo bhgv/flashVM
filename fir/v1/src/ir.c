@@ -506,9 +506,10 @@ int fir_verify(FirModule *m, char *error, size_t cap)
     {
         return fail(error, cap, "incompatible source language/semantics profile");
     }
-    if (m->avm1_frame && (m->avm1_frame != 1 || m->source_language != FIR_AS2))
+    int avm1_view = m->source_language == FIR_AS1 || m->source_language == FIR_AS2;
+    if (m->avm1_frame && (m->avm1_frame != 1 || !avm1_view))
     {
-        return fail(error, cap, "avm1_frame requires the AS2 source profile");
+        return fail(error, cap, "avm1_frame requires the AS1 or AS2 source profile");
     }
     if (m->avm1_method[0] && (!m->avm1_frame || !symbol_name(m->avm1_method, '@')))
     {
@@ -520,7 +521,7 @@ int fir_verify(FirModule *m, char *error, size_t cap)
     }
     if (m->avm1_capture_count > FIR_AVM1_CAPTURES || (m->avm1_capture_count && !m->avm1_method[0]) ||
         m->avm1_worker_count > FIR_AVM1_WORKERS || m->avm1_worker_bytes > FIR_AVM1_WORKER_TEXT ||
-        (m->avm1_worker_count && m->source_language != FIR_AS2))
+        (m->avm1_worker_count && !avm1_view))
     {
         return fail(error, cap, "invalid AVM1 worker metadata");
     }

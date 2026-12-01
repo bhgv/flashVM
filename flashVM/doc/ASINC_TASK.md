@@ -1,9 +1,9 @@
-# Detached AS2 tasks on OS threads
+# Detached AS1 and AS2 tasks on OS threads
 
 [Русский](ASINC_TASK.ru.md) · [Compiler profiles](../../compiler/ASINC.md) ·
 [Owner-loop posts](ASYNC.md) · [C worker API](WORKER_FUNCTION.md)
 
-Compile with AS2 view, FIR and SWL. A named or anonymous `asinc function`
+Compile with `as1_viewc` or `as2_viewc`, FIR and SWL. A named or anonymous `asinc function`
 starts a worker on each invocation. A block starts when execution reaches it,
 even when the task handle is discarded.
 
@@ -66,8 +66,10 @@ player installs `Async` and services its timer queue. C embedders enable it with
 The [paired player test](../../ide/tests/check_flash_peers.py) compiles a real
 [lexical capture fixture](../tests/styxrpc/peer-asinc-captures.as),
 verifies publication in both directions and checks the callback and array alias
-in the owner. Run with `--asinc-only` and the usual player, AS2, FIR and SWL
-paths. Add `--tcp` to use TCP instead of a local socket pair.
+in the owner. Run with `--asinc-only`, the player, FIR and SWL paths, and
+`--as1 /path/to/as1_viewc` or `--as2 /path/to/as2_viewc`. Both runs verify
+the source language in the generated FIR and exercise the interpreter and JIT.
+Pass `--tcp` for a TCP connection.
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

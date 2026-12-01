@@ -17,6 +17,8 @@ def main():
         ("comments", "asinc /* capture */ function f(){ asinc /* nested */ { trace(1); } }", True),
         ("legacy-name", "var asinc=1; asinc++; o.asinc(); function asinc(x){return x;}", True),
         ("legacy-call", "asinc(3);", True),
+        ("detached-call", "function f(x) { return x; } asinc /* launch */ f(3);", True),
+        ("call-is-statement", "var task = asinc f(3);", False),
         ("bad-declaration", "asinc function () {}", False),
         ("bad-block", "asinc { var x=; }", False),
         ("unclosed", "asinc { trace(1);", False),

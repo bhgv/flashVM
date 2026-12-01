@@ -21,18 +21,22 @@ create tasks, evaluate bodies or emit executable closures.
 
 ## Executable profiles
 
-AS2 View also supports the statement `asinc foo(...)` alongside detached
-functions and blocks. A normal call runs in the current thread. The
-prefixed call evaluates arguments in that thread, launches the same
-function on a new OS thread and discards its result. A detached block
-starts as soon as execution reaches it. The compiler retains the
-definition scope of its lexical functions.
+[AS1 View](as1/view/README.md) and [AS2 View](as2/view/README.md) both execute
+on AVM1 and share the same emitter for `asinc`. Each command validates its
+own source dialect. AS2 adds syntax such as classes and type annotations.
+The executable View profile covers a subset of both languages.
+
+`foo(...)` runs in the current thread. `asinc foo(...)` evaluates arguments
+in that thread, launches the same function on a new OS thread and discards
+its result. `asinc { ... }` starts when execution reaches it. Calling an
+`asinc function` starts a worker and returns a task handle. The compiler
+retains the definition scope of its lexical functions.
 [The task guide](../flashVM/doc/ASINC_TASK.md) covers capture publication,
 observing a binding with `onChangeVarAsinc`, polling and cancellation.
 
 The general numeric FIR profile reports an explicit semantic error at the
-five-byte prefix and preserves the previous output. AS1 and AS3 currently
-provide syntax recognition. The [Limbo task service](runtime/ASINC-TASKS.md)
+five-byte prefix and preserves the previous output. AS3 currently provides
+syntax recognition for `asinc`. The [Limbo task service](runtime/ASINC-TASKS.md)
 implements an independent scalar task API.
 
 ## Actual drawing proof
@@ -57,7 +61,7 @@ explicit executable-profile refusal.
 
 ## Capture storage
 
-The executable AS2 profile transfers the changed bindings at frame or timer
+The executable AVM1 profile transfers the changed bindings at frame or timer
 boundaries and queues remote-change events on the receiving owner. It preserves
 direct aliases among captured roots. Sharing unchanged storage through
 copy-on-write and merging writes at nested object paths require additional

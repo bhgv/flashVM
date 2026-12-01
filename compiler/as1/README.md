@@ -2,9 +2,11 @@
 
 Version 0.4.0. [Русский](README.ru.md).
 
-Independent C99 compiler project. The current implementation is a syntax
-frontend: [grammar, build and limitations](frontend/README.md). Semantic
-analysis, AST construction, bytecode and SWF emission are not implemented yet.
+Independent C99 project with a [syntax frontend](frontend/README.md) and an
+[executable AVM1 profile](view/README.md). The profile shares its FIR emitter
+with AS2 View and includes `asinc` calls, blocks and function definitions.
+General AS1 semantic lowering and direct SWF emission remain outside the
+project's current coverage.
 
 Configure this directory with the same explicit tool paths as in the frontend guide:
 
@@ -16,7 +18,9 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-CLI: `--help`, `--version` (no source file required; status 0).
+`as1_parse` accepts `--help` and `--version` without a source file.
+The [`as1_viewc` reference](view/README.md) explains how to build a SWF and
+how to select the shared backend for a detached AS1 checkout.
 
 ## C API
 

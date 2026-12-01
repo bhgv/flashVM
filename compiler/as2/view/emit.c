@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Lower the bounded AS2 display profile to textual FIR in a private buffer.
- * RU: Понижать ограниченный профиль AS2 в текст FIR в закрытом буфере.
+ * EN: Lower the bounded AVM1 display profile to textual FIR in a private buffer.
+ * RU: Понижать ограниченный профиль AVM1 в текст FIR в закрытом буфере.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -9,17 +9,17 @@
 #include "viewp.h"
 #include "views.h"
 #include "emit.h"
-#include "view.h"
-#include "frontend.h"
+#include "backend.h"
 
-static unsigned char fir_text[65536];             /* Private FIR staging buffer; published only on complete success. */
+static unsigned char fir_text[AVM1_VIEW_FIR_CAPACITY]; /* Private FIR staging buffer. */
+static int source_as1;                            /* True when emitting provenance for AS1. */
 static size_t used;                               /* Number of staged FIR bytes. */
 static int failed;                                /* Sticky host, parser or emission failure. */
 static int values;                                /* Next unique SSA value identity. */
 static int labels;                                /* Next distinct control-flow label identity. */
 static int stack[4096];                           /* Expression values, never VM heap pointers. */
 static int depth;                                 /* Number of initialized expression-stack entries. */
-static As2ViewDiagnostic *active;                 /* Borrowed first-error sink for one serialized call. */
+static Avm1ViewDiagnostic *active;                /* Borrowed first-error sink for one serialized call. */
 extern int view_parser_run(unsigned char *, int); /* Recover generated scanner failures. */
 extern void view_parser_reset(void);              /* Reset generated parser diagnostics between calls. */
 extern Error_Func Custom_Error;                   /* Executable/library-local generated diagnostic callback. */
@@ -182,6 +182,55 @@ static int emit_arg(int previous, int operand)
 #include "emit_asinc.inc"
 
 
+/* EN: A lone ordinary function installs a root method. If statements follow
+ * its body, use the initializer path, which also binds the function. Look
+ * through the validated source without consuming scanner tokens.
+ * RU: Единственная обычная функция устанавливает метод корня. Если после
+ * тела есть операторы, выбрать инициализатор с определением этой функции.
+ * Проверенный текст просматривается без чтения токенов. */
+int emit_root_method_ahead(void)
+{
+    if (!emit_word_ahead("function"))
+    {
+        return 0;
+    }
+    unsigned braces = 0;
+    int quoted = 0;
+    long at = next_word_offset(S_NextPos + S_NextLen);
+    for (int ch; (ch = S_CurrentCh(at)) != EOF_CHAR; ++at)
+    {
+        if (quoted && ch == '\\' && S_CurrentCh(at + 1) != EOF_CHAR)
+        {
+            ++at;
+        }
+        else if (ch == '"')
+        {
+            quoted = !quoted;
+        }
+        else if (!quoted)
+        {
+            if (ch == '/' && S_CurrentCh(at + 1) == '/')
+            {
+                at = next_word_offset(at) - 1;
+            }
+            else if (ch == '{')
+            {
+                ++braces;
+            }
+            else if (ch == '}' && braces)
+            {
+                --braces;
+                if (!braces)
+                {
+                    return S_CurrentCh(next_word_offset(at + 1)) == EOF_CHAR;
+                }
+            }
+        }
+    }
+    return 0;
+}
+
+
 /* Lower a decimal literal after exact int32 range admission, independent of host long. */
 void emit_number(void)
 {
@@ -322,43 +371,18 @@ static void diagnostic_callback(int code, int line, int column, long position)
     failed = 1;
 }
 
-/* Compile one bounded display-profile unit after shared AS2 syntax validation.
- * Input/output/diagnostic are caller-owned, no borrowed text is retained. Return 1/0.
- * Calls must be serialized with this library and its shared AS2 syntax frontend. */
-int as2_view_compile(const void *bytes,
-                     size_t size,
-                     unsigned char *output,
-                     size_t capacity,
-                     size_t *written,
-                     As2ViewDiagnostic *diagnostic)
+/* EN: Lower bytes/size from the dialect selected by as1. Publish output/written
+ * only if the generated FIR fits capacity. Retain no caller buffer. Set the
+ * optional diagnostic on profile errors. Calls use shared, serialized state.
+ * RU: Понизить bytes/size с диалектом as1. Заполнить output/written, только если
+ * FIR помещается в capacity. Не удерживать буферы. Ошибку профиля записать в
+ * необязательный diagnostic. Вызовы используют общий сериализованный контекст. */
+int avm1_view_emit(int as1, const void *bytes, size_t size, unsigned char *output,
+                   size_t capacity, size_t *written, Avm1ViewDiagnostic *diagnostic)
 {
-    unsigned char source[16385];
+    unsigned char source[AVM1_VIEW_SOURCE_MAX + 1];
     const unsigned char *input = bytes;
-    As2Diagnostic syntax;
     size_t index;
-    if (written)
-    {
-        *written = 0;
-    }
-    if (diagnostic)
-    {
-        memset(diagnostic, 0, sizeof(*diagnostic));
-    }
-    if (!bytes || !output || !written || size == 0 || size > 16384)
-    {
-        return 0;
-    }
-    if (!as2_check(bytes, size, &syntax))
-    {
-        if (diagnostic)
-        {
-            diagnostic->code = syntax.code;
-            diagnostic->line = syntax.line;
-            diagnostic->column = syntax.column;
-            diagnostic->offset = syntax.offset;
-        }
-        return 0;
-    }
     /* EN: Use CR/LF boundaries consistently when parsing line comments.
      * RU: Однозначно разделять комментарии и инструкции по границам CR/LF. */
     for (index = 0; index + 2 < size; index++)
@@ -372,6 +396,7 @@ int as2_view_compile(const void *bytes,
     memcpy(source, bytes, size);
     /* A synthetic final newline closes an ordinary EOF line comment. */
     source[size++] = '\n';
+    source_as1 = as1;
     used = 0;
     values = 0;
     labels = 0;

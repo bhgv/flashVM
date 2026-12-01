@@ -31,7 +31,8 @@ static int is_parameter(const char *key)
  * RU: Записать происхождение исходника и уникальное имя модуля. */
 static void header(const char *suffix)
 {
-    append("FIR 1.0\nmodule @ide_view%s\nsource_language as2\nsource_semantics avm1_numeric\n", suffix);
+    append("FIR 1.0\nmodule @ide_view%s\nsource_language %s\nsource_semantics avm1_numeric\n",
+           suffix, source_as1 ? "as1" : "as2");
 }
 
 
@@ -44,6 +45,7 @@ void emit_initializer(void)
     header(suffix);
     function_head = used;
     method[0] = 0;
+    parameter_count = 0;
     append("func @main() -> void {\n^entry:\n");
 }
 
