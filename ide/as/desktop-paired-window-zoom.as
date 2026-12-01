@@ -19,7 +19,7 @@ function takeDesktopWindowZoom(step) {
         point.y = desktopPointerY;
         var transformed = pane.globalToLocal(point);
         if (!(Math.min(0, point.y) - point.y) * Math.max(0, pane._dragRasterHeader - point.y)) {
-            var taken = hostInput.take();
+            var taken = hostInput.accept();
             if (taken) {
                 var resized = _root.zoomDesktopWindow(pane, step);
                 handled = true;

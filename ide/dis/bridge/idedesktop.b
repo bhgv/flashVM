@@ -732,6 +732,42 @@ serve(requests: chan of Request)
                 pressed = 0;
                 toolpress = 0;
                 status = Ok;
+            } else if (request.operation == PlaceViewport && request.ticket == ticket) {
+                nextpan := request.x;
+                nextscroll := request.y;
+                changed = deskpan != nextpan || scroll != nextscroll;
+                deskpan = nextpan;
+                scroll = nextscroll;
+                status = Ok;
+            } else if (request.operation == ChromeAction && request.ticket == ticket &&
+                       (request.window == Help || request.window == ShowAll || request.window == MaxNorm)) {
+                (drawer, focus, action) = toolactivate(windows, drawer, focus, request.window);
+                changed = 1;
+                status = Ok;
+            } else if (request.operation == MaximizeWindow && request.ticket == ticket) {
+                key := request.window;
+                slot := key - 1;
+                if (key >= 13 && key <= 19) {
+                    slot = MaxWindows + key - 13;
+                } else if (key == 28) {
+                    slot = MaxWindows * 2 - 1;
+                }
+                if ((key >= 1 && key <= MaxWindows) || (key >= 13 && key <= 19) || key == 28) {
+                    root := stackwindow(windows, containers, slot);
+                    if (root != nil && !root.hidden && (request.x == 0 || request.x == 1)) {
+                        if (root.maximized != request.x) {
+                            maximize(root, width, height, scroll, deskzoom);
+                            changed = 1;
+                        }
+                        if (root.root != 0) {
+                            focus = root.rank;
+                        } else {
+                            focus = slot + 1;
+                        }
+                        changed = changed || previousfocus != focus;
+                        status = Ok;
+                    }
+                }
             } else if (request.operation == View) {
                 status = Ok;
             } else if (request.operation == Update && request.window >= 1 && request.window <= MaxWindows &&

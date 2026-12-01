@@ -9,6 +9,9 @@ Idedesktop: module
     PaletteView: con 65579; # View: base ticket, new ticket, ItemView count. Empty Request: resend a complete view.
     WindowPlaces: con 65580; # Request: base, count, zero and 56 ASCII bytes per placement. View: base, new ticket, ack.
     InputAck: con 65581; # View: current ticket for an input transition with no scene change.
+    ChromeEvent: con 65582; # AS chrome action or an acknowledged absolute viewport.
+    ChromeLabels: con 65583; # Recent paths copied for the local Files palette.
+    ChromeTool, ChromeSelect, ChromeMaximize, ChromeViewport: con iota + 1;
     VectorEditor: con 17; # Create another independently owned vector document.
     BeginView: con 65569; # flags=last processed drop, width/height, ticket/count/scroll/scale/pan/reveal.
     ItemView: con 65570; # Stable MovieClip ID and copied descriptor. In PaletteView, ID 0 marks a batch.
@@ -31,6 +34,7 @@ Idedesktop: module
     View, Update, Pointer, Scroll, Tool, Resize, Select, Cancel, Remove, Activate, TextHit, Shutdown: con iota; # FIFO operations.
     PaneHit: con 16; # Ticket-bound frontmost pane hit including its header.
     PlaceWindows: con 17; # Mirror one ordered batch of FlashVM's window state.
+    PlaceViewport, MaximizeWindow, ChromeAction: con iota + 18; # AS presentation and layout commands.
     Ok, Invalid, Conflict: con iota; # Explicit layout/input admission.
     OpenFile, SaveFile, Compile, NewEditor, Debugger, Help, Quit, CloseEditor, ClipboardTool, ShowAll, MaxNorm, Focus, CancelClose, CopySelection, CutSelection, PasteSelection: con iota + 1; # Tool/activation actions.
 

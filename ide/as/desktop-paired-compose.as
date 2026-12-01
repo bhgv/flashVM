@@ -58,6 +58,7 @@ function composeDesktopItem(owner, depth, buttonArt) {
         desktopPane._y = desktopY;
         desktopPane._hitWidth = desktopW;
         desktopPane._hitHeight = desktopH;
+        var window = _root.setDesktopWindowMetadata();
         if (desktopBand * !(desktopParent - 1) * (desktopGroup + (desktopPanes.indexOf("," + desktopId + ",") + 1))) {
             desktopPane._dragRasterKey = desktopId;
             desktopPane._dragRasterWidth = desktopW;

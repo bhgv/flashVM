@@ -62,16 +62,22 @@ static FVM_Result input_field(FVM_Context *c, FVM_Object *receiver, unsigned cou
         fvm_value_number(out, view->drag_key);
         return FVM_OK;
     }
+    if (fvm_value_string_size(args) == 10 && memcmp(args[0].string, "dragTravel", 10) == 0)
+    {
+        FVM_PairedView *view = state;
+        fvm_value_number(out, view->drag_travel);
+        return FVM_OK;
+    }
 #endif
     return fvm_object_get_bytes(c, receiver, args[0].string, fvm_value_string_size(args), out);
 }
 
 
 /* EN: Copy one event from the head. The resize kind accepts only resize.
- * True admits a captured release or offers a press that drag() can consume.
+ * True admits a captured release or offers a pointer event for local handling.
  * False keeps the latest adjacent move. Fields last until the next take.
  * RU: Скопировать первое событие. Код размера допускает только смену размера.
- * True принимает отпускание захвата или предлагает нажатие для захвата drag().
+ * True принимает отпускание захвата или предлагает событие локальному обработчику.
  * False оставляет последнее соседнее движение. Поля доступны до нового вызова. */
 static FVM_Result take_input(FVM_Context *c, FVM_Object *receiver, unsigned count,
     const FVM_Value *args, FVM_Value *out, void *state)
@@ -95,7 +101,7 @@ static FVM_Result take_input(FVM_Context *c, FVM_Object *receiver, unsigned coun
         kind = FVM_DESKTOP_EVENT_RESIZE;
     }
 #ifdef FVM_STYXRPC_ASYNC_RASTER
-    view->drag_press_offered = 0;
+    view->input_offered = 0;
     if (!kind && (input_revision(c, "sceneRevision") != view->displayed_scene ||
         (!gesture_only && !view->drag_key && input_revision(c, "frameRevision") != view->painted_revision)))
     {
@@ -106,7 +112,7 @@ static FVM_Result take_input(FVM_Context *c, FVM_Object *receiver, unsigned coun
     {
         advance_drag_input(view);
     }
-    if (gesture_only && !offer_drag_input(view))
+    if (gesture_only && !offer_pointer_input(view))
     {
         fvm_value_number(out, 0);
         return FVM_OK;
@@ -120,7 +126,7 @@ static FVM_Result take_input(FVM_Context *c, FVM_Object *receiver, unsigned coun
         }
         event = view->drag_event;
         drag = view->drag_event_result;
-        view->drag_event_pending = view->drag_press_offered;
+        view->drag_event_pending = view->input_offered;
     }
     else
 #endif
@@ -129,7 +135,11 @@ static FVM_Result take_input(FVM_Context *c, FVM_Object *receiver, unsigned coun
         fvm_value_number(out, 0);
         return FVM_OK;
     }
-    if (event.kind == FVM_DESKTOP_EVENT_MOUSE)
+    if (!gesture_only)
+    {
+        ++view->activity;
+    }
+    if (event.kind == FVM_DESKTOP_EVENT_MOUSE && !gesture_only)
     {
         if (motion_mode && !gesture_only && event.phase == FVM_MOUSE_EVENT_MOVE && event.code &&
             view->mouse_button == event.code)
@@ -185,6 +195,33 @@ static FVM_Result take_input(FVM_Context *c, FVM_Object *receiver, unsigned coun
     }
     return result;
 }
+
+#ifdef FVM_STYXRPC_ASYNC_RASTER
+/* EN: Claim the offered pointer without waiting for a raster or terminal credit.
+ * RU: Снять предложенное событие указателя, не ожидая растра или ответа терминала. */
+static FVM_Result accept_input(FVM_Context *c, FVM_Object *receiver, unsigned count,
+    const FVM_Value *args, FVM_Value *out, void *state)
+{
+    FVM_PairedView *view = state;
+    int accepted = 0;
+    (void)c;
+    (void)receiver;
+    (void)args;
+    if (count)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (view->input_offered && view->drag_event_pending)
+    {
+        view->input_offered = 0;
+        view->drag_event_pending = 0;
+        ++view->activity;
+        accepted = 1;
+    }
+    fvm_value_boolean(out, accepted);
+    return FVM_OK;
+}
+#endif
 
 
 /* EN: Apply the opt-in for the committed scene. Clear old FIFO entries across movie replacement.
@@ -257,6 +294,12 @@ FVM_Result fvm_paired_view_install_input(FVM_PairedView *view, FVM_Context *cont
         {
             result = fvm_object_define_method_rooted(context, object.object, "take", take_input, view, NULL);
         }
+#ifdef FVM_STYXRPC_ASYNC_RASTER
+        if (result == FVM_OK)
+        {
+            result = fvm_object_define_method_rooted(context, object.object, "accept", accept_input, view, NULL);
+        }
+#endif
         if (result == FVM_OK)
         {
             result = fvm_object_define_method_rooted(context, object.object, "get", input_field, view, NULL);

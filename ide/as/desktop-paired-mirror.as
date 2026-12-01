@@ -16,10 +16,12 @@ function drawDesktopMirror() {
         desktopMirrorWidth = desktopW - 6;
         desktopMirrorHeight = desktopH - 23;
         desktopMirrorTop = 19;
-        desktopMirrorVisibleY = Math.max(72, desktopY);
-        desktopMirrorCrop = desktopMirrorVisibleY - desktopY;
-        desktopH = Math.min(desktopHeight, desktopY + desktopH) - desktopMirrorVisibleY;
-        desktopY = desktopMirrorVisibleY;
+        if (!desktopLocalChrome) {
+            desktopMirrorVisibleY = Math.max(72, desktopY);
+            desktopMirrorCrop = desktopMirrorVisibleY - desktopY;
+            desktopH = Math.min(desktopHeight, desktopY + desktopH) - desktopMirrorVisibleY;
+            desktopY = desktopMirrorVisibleY;
+        }
         if (!desktopMirrorCrop) {
             desktopShelfTitle = !(Math.max(18, desktopH) - desktopH);
         }
@@ -32,6 +34,8 @@ function drawDesktopMirror() {
             desktopPane._y = desktopY;
             desktopPane._hitWidth = desktopW;
             desktopPane._hitHeight = desktopH;
+            desktopPane._desktopShelfY = desktopY;
+            desktopPane._desktopIdentity = desktopWire.substr(37, 8);
             desktopMirrorCard = _root.paintDesktopMirrorCard();
             // Capture source geometry after all vector plans have been painted.
             // Снять геометрию источника после выполнения всех векторных планов.

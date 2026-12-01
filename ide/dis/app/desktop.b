@@ -330,6 +330,7 @@ run(paired: int)
     finished := 0;
     dropack := 0; # Last processed paired drop sequence echoed on the next scene.
     dropbase := 0; # Correlation ticket for the next placement receipt, or zero.
+    viewportbase := 0; # Correlation ticket for the next camera receipt.
     refresh := 1; # Geometry-only motion reuses immutable pane snapshots.
     dirty := 0; # Last source-authoritative dirty count, refreshed after edits.
     palettebase := 0; # Ticket of the scene to retain for the next palette update, or zero.
@@ -440,12 +441,20 @@ run(paired: int)
         }
         labels := recents->labels(recentpaths);
         if (labels != recentlabels) {
-            request.operation = desk->RecentLabels;
-            request.body = labels;
-            view = deskcall(layout, request);
+            if (paired) {
+                send(codec, output, desk->ChromeLabels, 0, 0, 0, labels);
+            } else {
+                request.operation = desk->RecentLabels;
+                request.body = labels;
+                view = deskcall(layout, request);
+            }
             recentlabels = labels;
         }
-        if (dropbase != 0) {
+        if (viewportbase != 0) {
+            send(codec, output, desk->ChromeEvent, viewportbase, view.ticket, 0, "");
+            publishedticket = view.ticket;
+            viewportbase = 0;
+        } else if (dropbase != 0) {
             send(codec, output, desk->WindowPlaces, dropbase, view.ticket, dropack, "");
             publishedticket = view.ticket; # The client already placed these windows locally.
             dropbase = 0;
@@ -646,7 +655,8 @@ run(paired: int)
                 admitted := deskcall(layout, request);
                 if (admitted.status == desk->Ok) {
                     result := panecall(windows[stroke.slot-1], panes->DrawStroke, string stroke.points,
-                        ref Uibridge->Message(codec->Request, 1, 0, stroke.revision, stroke.width == 11, 0, ""));
+                        ref Uibridge->Message(codec->Request, 1, 0, stroke.revision,
+                            (stroke.width == 11) + 2 * (stroke.width == 0), 0, ""));
                     if (result.status == Idecore->Ok) {
                         if (pointing != 0) {
                             panecall(windows[pointing-1], panes->CancelPointer, "", nil);
@@ -749,6 +759,62 @@ run(paired: int)
                 shift = 0;
             }
             continue;
+        }
+        if (paired && event.kind == codec->Request && event.code == desk->ChromeEvent &&
+            event.flags == view.ticket && !modal && !closing) {
+            if (event.first == desk->ChromeViewport && len event.text == 8) {
+                (valid, pan) := codec->parseword(array of byte event.text, 0);
+                if (valid && pan >= -4096 && pan <= 4096 && event.second >= 0 && event.second <= 26000) {
+                    request.operation = desk->PlaceViewport;
+                    request.ticket = view.ticket;
+                    request.x = pan;
+                    request.y = event.second;
+                    view = deskcall(layout, request);
+                    viewportbase = event.flags;
+                    refresh = 0;
+                    continue;
+                }
+            }
+            if ((event.first == desk->ChromeSelect && event.text == "") ||
+                (event.first == desk->ChromeMaximize && (event.text == "0" || event.text == "1"))) {
+                request.operation = desk->Select;
+                if (event.first == desk->ChromeMaximize) {
+                    request.operation = desk->MaximizeWindow;
+                }
+                request.ticket = view.ticket;
+                request.window = event.second;
+                request.x = int event.text;
+                view = deskcall(layout, request);
+                if (view.status == desk->Ok && view.focus != active) {
+                    panecall(windows[active-1], panes->Input, "", ref Uibridge->Message(codec->Focus, 0, 0, 0, 0, 0, ""));
+                    active = view.focus;
+                    control = 0;
+                    shift = 0;
+                }
+                refresh = 0;
+                continue;
+            }
+            if (event.first == desk->ChromeTool && event.text == "" &&
+                ((event.second >= desk->OpenFile && event.second <= desk->MaxNorm) ||
+                 (event.second >= desk->CopySelection && event.second <= desk->DetachEditor) ||
+                 (event.second >= Idetools->Undo && event.second < Idetools->Recent + 4) ||
+                 (event.second >= Idetools->DebugFlash && event.second <= Idetools->DebugProfile))) {
+                action = event.second;
+                if (action == desk->ShowAll || action == desk->MaxNorm || action == desk->Help) {
+                    request.operation = desk->ChromeAction;
+                    request.window = action;
+                    request.ticket = view.ticket;
+                    view = deskcall(layout, request);
+                    if (view.focus != active) {
+                        panecall(windows[active-1], panes->Input, "", ref Uibridge->Message(codec->Focus, 0, 0, 0, 0, 0, ""));
+                        active = view.focus;
+                        control = 0;
+                        shift = 0;
+                    }
+                    refresh = 0;
+                    continue;
+                }
+            }
         }
         if (closing != 0) {
             # Only explicit close/cancel controls may resolve this decision.

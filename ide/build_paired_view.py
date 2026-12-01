@@ -37,6 +37,11 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60):
              "window-grid", "window-scale", "window-zoom", "window-zoom-apply",
              "pane-worker", "retire-panes", "gesture-task", "gesture-result", "gesture-send", "gesture-collect",
              "gesture-ack", "gesture-receipt", "gesture-input",
+             "chrome-worker", "chrome-menu-worker", "chrome-lane", "chrome-lane-send", "chrome-submit", "chrome-start",
+             "chrome-configure", "chrome-apply", "chrome-collect", "chrome-viewport-ack",
+             "chrome-draw-item", "chrome-skin", "chrome-shelf", "chrome-menu", "chrome-popup", "chrome-table",
+             "chrome-window", "chrome-title-at", "chrome-tap", "chrome-root-window", "chrome-maximize",
+             "chrome-replay-maximize", "chrome-show-maximize", "chrome-input", "chrome-route", "chrome-wheel", "chrome-capture", "chrome-press", "chrome-map",
              "poll", "touch", "text", "source", "mirror-source", "mirror-card", "mirror-pixels", "mirror", "atlas",
              "atlas-place", "atlas-refresh", "atlas-schedule",
              "compose", "theme", "art", "primitive", "round", "cull", "item", "items", "item-step",
@@ -45,8 +50,9 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60):
              "vector-finish", "vector-tools", "vector-button", "vector-palette", "vector-control", "vector-input",
              "vector-pointer", "vector-unproject", "ink-style", "ink-input",
              "ink-start", "ink-paint", "ink-dot", "ink-sample", "ink-cancel", "ink-present", "ink-release", "ink-send",
+             "ink-prepare", "ink-ready", "ink-collect", "ink-take", "ink-capsule", "ink-outline",
              "ink-next", "palette-item", "palette-discard", "palette-begin", "palette-batch", "palette-stage", "palette-end",
-             "begin", "end", "commit", "apply-record", "terminal", "view")
+             "begin", "end", "commit", "apply-record", "layout-credit", "terminal", "view")
     sources = tuple(SOURCES / f"desktop-paired-{part}.as" for part in parts) + tuple(observers)
     with TemporaryDirectory(prefix="desktop-view-", dir=output.parent) as temporary:
         work = Path(temporary)

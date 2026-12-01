@@ -257,3 +257,44 @@ mergebrush(doc: ref Document, raw: ref Shape): int
     doc.shapes = replacement[0:retained];
     return Ok;
 }
+# EN: Commit a detached capsule as ordinary editable geometry with one Undo entry.
+# RU: Принять отдельный контур как редактируемую геометрию с одной записью Undo.
+brushoutline(doc: ref Document, path: string): int
+{
+    if (doc == nil || doc.tool != Brush || doc.width < 2 || len doc.points || doc.revision == 2147483647 ||
+        len doc.shapes == MaxShapes || len path > 310) {
+        return Invalid;
+    }
+    reader := ref Reader(path, 0, 0);
+    nodes := pathdata(path, reader);
+    if (reader.bad || len nodes != 8 || nodes[0].verb != Move || nodes[1].verb != Segment ||
+        nodes[2].verb != Cubic || nodes[3].verb != Cubic || nodes[4].verb != Segment ||
+        nodes[5].verb != Cubic || nodes[6].verb != Cubic || nodes[7].verb != Close) {
+        return Invalid;
+    }
+    shape := ref Shape(doc.color, 0, 1, nodes, nil, 0, nil);
+    (left, top, right, bottom) := editbounds(shape);
+    total := len nodes;
+    for (index := 0; index < len doc.shapes; index++) {
+        prior := doc.shapes[index];
+        total += len prior.nodes;
+        (a, b, c, d) := editbounds(prior);
+        padding := (prior.width + 1) / 2 + 1;
+        if (prior.author != 0 || (left <= c + padding && right >= a - padding &&
+                                  top <= d + padding && bottom >= b - padding)) {
+            return Conflict;
+        }
+    }
+    if (total > MaxTotal - MaxNodes) {
+        return Limit;
+    }
+    replacement := array[len doc.shapes + 1] of ref Shape;
+    if (len doc.shapes) {
+        replacement[0:] = doc.shapes;
+    }
+    replacement[len doc.shapes] = shape;
+    for (index = 0; index < len doc.redo; index++) {
+        doc.redo[index] = nil;
+    }
+    return vectorreplace(doc, replacement, -1);
+}

@@ -133,7 +133,7 @@ extern "C" int fvm_movie_drag_translation(const FVM_MovieRaster *job, unsigned k
 
 /* EN/RU: See movie_raster.h. / См. movie_raster.h. */
 extern "C" void fvm_movie_drag_place(FVM_MovieRaster *job, unsigned key, double dx, double dy,
-    int x, int y, int hidden)
+    int x, int y, int hidden, FVM_MovieDrag *layers)
 {
     const size_t at = drag_tile_index(*job, key);
     PaneTile *tile = job->panes[at];
@@ -142,6 +142,11 @@ extern "C" void fvm_movie_drag_place(FVM_MovieRaster *job, unsigned key, double 
     tile->mark.top += dy;
     tile->mark.x += x;
     tile->mark.y += y;
+    if (layers)
+    {
+        layers->x = tile->mark.x;
+        layers->y = tile->mark.y;
+    }
     for (size_t i = at + 1; i < job->panes.size(); ++i)
     {
         job->panes[i - 1] = job->panes[i];

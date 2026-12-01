@@ -24,4 +24,8 @@ desktopNotifications = styxTerminal.enableNotifications();
 if (hostInput) {
     desktopInputEnabled = hostInput.enable();
     desktopResizeEnabled = hostInput.enableResize(240, 160, 2048, 2048);
+    desktopLocalChrome = !(!hostInput.get("accept"));
+    if (desktopLocalChrome) {
+        desktopChromeStarted = _root.startDesktopChrome();
+    }
 }

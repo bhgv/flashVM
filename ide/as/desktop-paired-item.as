@@ -22,29 +22,36 @@ function drawDesktopItem(owner, depth, buttonArt) {
     if (desktopSign.indexOf(desktopWire.substr(69, 1)) + 1) {
         desktopY = desktopY - 65536 * 65536;
     }
-    if (desktopMirror) {
-        desktopComposed = _root.drawDesktopMirror();
+    var toolbar = "|64|42|43|65|45|46|66|69|67|68|70|";
+    if (desktopLocalChrome * !(desktopParent - 3) * (toolbar.indexOf("|" + desktopId + "|") + 1)) {
+        if (!(desktopId - 46)) {
+            desktopStagedHelpShown = !desktopWire.substr(100, 1).indexOf("3");
+        }
     } else {
-        if (!(desktopId - 62)) {
-            desktopComposed = _root.drawDesktopAtlasViewport();
+        if (desktopMirror) {
+            desktopComposed = _root.drawDesktopMirror();
         } else {
-            desktopItemVisible = desktopX - 65536;
-            desktopItemDrawable = desktopItemVisible;
-            if (!desktopItemVisible) {
-                // Hidden documents still own a source clip for the shelf.
-                // Скрытый документ сохраняет исходный клип для полки.
-                desktopSourceIds = ",1,2,3,4,5,6,7,8,";
-                desktopItemDrawable = desktopSourceIds.indexOf("," + desktopId + ",") + 1;
-                desktopX = 0;
-                desktopY = 0;
-            }
-            if (desktopItemDrawable) {
-                if (desktopItemVisible) {
-                    if (!(desktopParent - 1)) {
-                        desktopCulled = _root.cullDesktopTableItem();
-                    }
+            if (!(desktopId - 62)) {
+                desktopComposed = _root.drawDesktopAtlasViewport();
+            } else {
+                desktopItemVisible = desktopX - 65536;
+                desktopItemDrawable = desktopItemVisible;
+                if (!desktopItemVisible) {
+                    // Hidden documents still own a source clip for the shelf.
+                    // Скрытый документ сохраняет исходный клип для полки.
+                    desktopSourceIds = ",1,2,3,4,5,6,7,8,";
+                    desktopItemDrawable = desktopSourceIds.indexOf("," + desktopId + ",") + 1;
+                    desktopX = 0;
+                    desktopY = 0;
                 }
-                desktopComposed = _root.composeDesktopItem(owner, depth, buttonArt);
+                if (desktopItemDrawable) {
+                    if (desktopItemVisible) {
+                        if (!(desktopParent - 1) * !desktopLocalChrome) {
+                            desktopCulled = _root.cullDesktopTableItem();
+                        }
+                    }
+                    desktopComposed = _root.composeDesktopItem(owner, depth, buttonArt);
+                }
             }
         }
     }

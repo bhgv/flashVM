@@ -7,6 +7,11 @@ function onDesktopGesture() {
         if (!(!desktopActiveDrag) * !hostInput.get("dragKey")) {
             desktopActiveDrag = false;
         }
+        var budget = 16;
         var handled = _root.pollDesktopDrag(true);
+        while (handled * Math.max(0, budget - 1) * !hostInput.get("dragKey")) {
+            budget = budget - 1;
+            handled = _root.pollDesktopDrag(true);
+        }
     }
 }

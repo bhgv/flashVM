@@ -157,22 +157,39 @@ static void direct_touch(FVM_DesktopWindow *view, const SDL_TouchFingerEvent *ev
     {
         const double dx = first_x - x;
         const double dy = first_y - y;
-        const double span = 2 * sqrt(dx * dx + dy * dy);
+        const double distance = sqrt(dx * dx + dy * dy);
+        double span = 2 * distance;
         if (down)
         {
             touch->span = span;
+            touch->span_x = distance > 0 ? dx / distance : 0;
+            touch->span_y = distance > 0 ? dy / distance : 0;
         }
-        else if (fabs(span - touch->span) >= FVM_TOUCH_STEP)
+        else
         {
-            touch_position(view, x, y, width, height);
             if (!touch->scaling)
             {
-                queue_touch(view, FVM_DESKTOP_TOUCH_CANCEL, 3, event->timestamp);
+                /* SDL reports each finger separately. Project onto the initial
+                 * contact axis to admit pinch during a briefly skewed slide.
+                 * SDL сообщает о пальцах по очереди. Для допуска щипка
+                 * проецировать контакты на исходную ось. */
+                if (touch->span_x || touch->span_y)
+                {
+                    span = 2 * fabs(dx * touch->span_x + dy * touch->span_y);
+                }
             }
-            queue_touch(view, span > touch->span ? FVM_DESKTOP_TOUCH_GROW : FVM_DESKTOP_TOUCH_SHRINK,
-                        1, event->timestamp);
-            touch->span = span;
-            touch->scaling = 1;
+            if (fabs(span - touch->span) >= FVM_TOUCH_STEP)
+            {
+                touch_position(view, x, y, width, height);
+                if (!touch->scaling)
+                {
+                    queue_touch(view, FVM_DESKTOP_TOUCH_CANCEL, 3, event->timestamp);
+                }
+                queue_touch(view, span > touch->span ? FVM_DESKTOP_TOUCH_GROW : FVM_DESKTOP_TOUCH_SHRINK,
+                            1, event->timestamp);
+                touch->span = 2 * distance;
+                touch->scaling = 1;
+            }
         }
     }
     else

@@ -45,6 +45,23 @@ function commitDesktopScene() {
             var preview = _root.previewDesktopViewport(desktopResizeWidth, desktopResizeHeight);
         }
     }
+    if (desktopLocalChrome) {
+        desktopLocalActive = desktopStagedActive;
+        desktopHelpShown = desktopStagedHelpShown;
+        if (desktopViewportFlight) {
+            desktopViewportFlight = false;
+            desktopTableOwned = desktopViewportPending;
+        }
+        if (desktopMaximizeFlight) {
+            var key = desktopMaximizeFlight[0];
+            var pending = desktopMaximizePending[key];
+            if (!(!pending) * !(pending[0] - desktopMaximizeFlight[1])) {
+                desktopMaximizePending[key] = false;
+            }
+            desktopMaximizeFlight = false;
+        }
+        var chrome = _root.configureDesktopChrome(desktopPan, desktopScroll);
+    }
     if (desktopInputEnabled) {
         desktopPresentation = desktopPresentation + 1;
         desktopPresented = hostInput.publishFrame(desktopPresentation);

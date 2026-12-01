@@ -76,6 +76,7 @@ struct FVM_PairedView
     FVM_MovieRaster *displayed_recording; /* Detached painter tree for the displayed scene. */
     FVM_MovieDrag *drag_layers; /* Frozen native planes, retained until pending jobs return. */
     unsigned long drag_layers_epoch; /* Capture that owns the retained planes. */
+    unsigned drag_reuse_key;    /* Last dropped pane with a still valid frozen background. */
     unsigned drag_key;          /* Captured pane ID, zero when idle. */
     unsigned long drag_epoch;   /* Discards stale drag completions. */
     double drag_deadline;      /* Next optional motion raster deadline, in monotonic milliseconds. */
@@ -83,6 +84,7 @@ struct FVM_PairedView
     int drag_origin_y;          /* Press pixel in the displayed scene. */
     int drag_dx;                /* Latest pointer displacement in output pixels. */
     int drag_dy;                /* Latest pointer displacement in output pixels. */
+    int drag_travel;            /* Largest coordinate displacement in this capture. */
     int drag_painted_x;         /* Last displayed horizontal displacement. */
     int drag_painted_y;         /* Last displayed vertical displacement. */
     int drag_shown;             /* At least one composite of these layers was displayed. */
@@ -98,7 +100,7 @@ struct FVM_PairedView
     FVM_DesktopHostEvent drag_event; /* FIFO head reserved for capture or ordinary delivery. */
     int drag_event_pending;     /* The reserved head precedes further native dequeues. */
     int drag_event_result;      /* Positive drop key or negative ordinary event. */
-    int drag_press_offered;     /* The last take offered an unconsumed native press. */
+    int input_offered;          /* The last take offered an unconsumed pointer event. */
     unsigned last_input_kind;   /* Copied input variant for capture admission. */
 #endif
     unsigned long painted_revision; /* Most recent explicitly published raster, or zero initially. */
@@ -326,7 +328,7 @@ int fvm_paired_view_step(FVM_PairedView *view, FVM_StyxRpcPlayback *playback,
         if (view->gesture_activity != view->activity)
         {
             view->gesture_activity = view->activity;
-            if (view->displayed_scene && offer_drag_input(view) &&
+            if (view->displayed_scene && offer_pointer_input(view) &&
                 fvm_styxrpc_playback_dispatch(playback, dispatch_gesture, NULL) != FVM_OK)
             {
                 return -1;

@@ -15,8 +15,18 @@ function releaseDesktopInk() {
     if (desktopInkInside) {
         desktopInkPainted = _root.paintDesktopInkSample();
     }
-    desktopInkSending = true;
-    desktopInkSent = 0;
-    desktopReady = false;
-    desktopInkQueued = _root.queueDesktopInkSend();
+    desktopInkStride = 11;
+    desktopInkFormat = "t";
+    var ink = [];
+    ink.ready = true;
+    ink.width = ("0x" + desktopInkStyle.substr(16, 8)) * 1;
+    if (!(desktopInkTool - 1)) {
+        ink.task = _root.prepareDesktopBrush(desktopInkPoints);
+        if (ink.task) {
+            ink.ready = false;
+            var watching = _root.watchDesktopBrush(ink);
+        }
+    }
+    desktopInkPreparing = ink;
+    var queued = _root.collectDesktopInk();
 }

@@ -31,6 +31,8 @@ function startDesktopDrag(raiseOnMiss) {
                 desktopActiveDrag = [];
                 desktopActiveDrag.startX = Math.floor(desktopPointerX);
                 desktopActiveDrag.startY = Math.floor(desktopPointerY);
+                desktopActiveDrag.titleKey = !(desktopPointerCode - 1) *
+                    _root.desktopTitleAt(desktopPointerX, desktopPointerY);
                 var hit = ("0x" + desktopPointerId) * 1;
                 desktopActiveDrag.focus = hit * !(Math.max(8, hit) - 8);
                 desktopActiveDrag.pane = pane;

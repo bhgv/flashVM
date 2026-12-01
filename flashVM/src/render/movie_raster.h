@@ -33,11 +33,13 @@ FVM_Result fvm_movie_drag_draw(const FVM_MovieDrag *, int dx, int dy, int hidden
  * Вернуть ноль, если нужно заново записать полный снимок. */
 int fvm_movie_drag_translation(const FVM_MovieRaster *, unsigned key, double dx, double dy, int *x, int *y);
 
-/* EN: Commit the validated translation and new depth or hide the pane, on the
- * owner after presenting the drop. No worker may still be reading the recording.
+/* EN: Commit the validated translation and new depth or hide the pane. Rebase
+ * the optional frozen planes for this same pane when the owner presents the drop.
+ * The owner has exclusive access to both inputs.
  * RU: У владельца после показа принять проверенный сдвиг и глубину или скрыть
- * панель. Ни один рабочий поток к этому моменту не должен читать запись. */
-void fvm_movie_drag_place(FVM_MovieRaster *, unsigned key, double dx, double dy, int x, int y, int hidden);
+ * панель. Обновить начало имеющихся слоёв той же панели при исключительном доступе. */
+void fvm_movie_drag_place(FVM_MovieRaster *, unsigned key, double dx, double dy, int x, int y, int hidden,
+    FVM_MovieDrag *);
 
 /* EN: Release frozen layers after their last draw. / RU: Освободить слои после последнего кадра. */
 void fvm_movie_drag_destroy(FVM_MovieDrag *);

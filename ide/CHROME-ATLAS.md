@@ -47,6 +47,23 @@ clicked invisibly. A popup closes if its invoking button scrolls out of view.
 
 ## Gesture admission
 
+In the paired FlashVM window the right menu, left shelf and table each own an
+ActionScript system thread. They wait for copied input via `Async.wait()`.
+The FlashVM owner applies the results to the visible MovieClip tree. Opening a
+palette and scrolling the left shelf stay in the SWF. The table sends its
+settled camera to DisVM for document hit testing. Menu commands reach DisVM
+when they need a document or service. The left shelf can scroll with a wheel,
+mouse drag or two fingers. Double-clicking or double-tapping a title toggles
+the window between its saved rectangle and the viewport.
+
+Brush previews and timed sample smoothing also run in FlashVM. A separate
+ActionScript task fits round cubic caps for a straight stroke. DisVM adopts
+disjoint contours as editable geometry with one Undo entry. Curved or clipped
+brush outlines and intersections with existing shapes still use the Limbo
+paint model.
+
+### Limbo layout gestures
+
 The first contact of a native touch session selects its surface. A three-contact
 begin uses that original point, with later movement measured by centroid delta.
 Thus a first touch on the left/right shelf continues to scroll that shelf even

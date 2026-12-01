@@ -90,6 +90,8 @@ def check(args, directory, movie, mode):
                 environment.append("FVM_PAIRED_TEST_VECTOR_CAMERA=1")
             if args.drag:
                 environment.append("FVM_PAIRED_TEST_LOCAL_DRAG=1")
+            if args.chrome:
+                environment.append("FVM_PAIRED_TEST_LOCAL_CHROME=1")
             if args.ink:
                 environment.append("FVM_PAIRED_TEST_LOCAL_INK=1")
             if args.merge:
@@ -104,7 +106,7 @@ def check(args, directory, movie, mode):
     def desktop(connection):
         argv = [args.disvm / "disvm", *connection, "--at", "/rpc", "--",
                 "--native-spawn", mode, "desktop-paired.dis"]
-        if args.ink or args.drag:
+        if args.ink or args.drag or args.chrome:
             return ["sh", "-c", 'printf "%s\\n" "$$" > paired-ink-dis.pid; exec "$@"', "paired-ink", *argv]
         return argv
 
@@ -140,6 +142,15 @@ def check(args, directory, movie, mode):
         expected = {}
         provider_trace = ("PASS local ink drew and canceled while Dis was suspended",
                           "PASS 201 local ink motions before release")
+    if args.chrome:
+        expected = {}
+        provider_trace = ("PASS local palette opened with Dis suspended",
+                          "PASS local shelf scrolled with wheel and Dis suspended",
+                          "PASS local shelf scrolled by mouse drag",
+                          "PASS local shelf scrolled with two fingers",
+                          "PASS local table panned with Dis suspended",
+                          "PASS local title double click maximized with Dis suspended",
+                          "PASS local title double tap restored with Dis suspended")
     paired_exchange(directory, player, desktop, "PASS MovieClip desktop: independent panes and acknowledged shutdown",
                     provider_trace=provider_trace, timeout=timeout, tcp=args.tcp)
     for name, body in expected.items():
@@ -147,6 +158,8 @@ def check(args, directory, movie, mode):
             raise RuntimeError(f"{mode}: {name} did not contain the exact edited UTF-8 text")
     if args.drag:
         return verify_local_drag(directory, capture, mode)
+    if args.chrome:
+        return None
     if args.profile:
         print(f"PASS {mode}: Debug menu opened the live FlashVM profile panel")
         return None
@@ -492,6 +505,7 @@ def main():
     scenarios.add_argument("--mdi", action="store_true", help="exercise native resize and MDI in the SDL2 fixture")
     scenarios.add_argument("--thumbnails", action="store_true", help="exercise real shelf and overview navigation")
     scenarios.add_argument("--drag", action="store_true", help="translate a frozen window while Dis is suspended")
+    scenarios.add_argument("--chrome", action="store_true", help="exercise the three local desktop controllers")
     scenarios.add_argument("--overlays", action="store_true", help="check touch cancellation and vector overlays")
     scenarios.add_argument("--vector", action="store_true", help="open, edit and save an SVG through the real window")
     scenarios.add_argument("--camera", action="store_true", help="zoom, draw and reset the paired SVG camera")
@@ -510,7 +524,8 @@ def main():
         args.player = args.disvm / "flashvm_styx_player"
     elif not all(tools):
         parser.error("building a test movie requires --player, --as2, --fir and --swl")
-    if (args.mdi or args.thumbnails or args.vector or args.camera or args.ink or args.merge or args.sweep or args.overlays or args.drag) and not args.native_events:
+    if (args.mdi or args.thumbnails or args.vector or args.camera or args.ink or args.merge or args.sweep or
+            args.overlays or args.drag or args.chrome) and not args.native_events:
         parser.error("the selected desktop scenario requires --native-events")
     if args.native_events:
         args.text = args.window = True

@@ -12,6 +12,8 @@ function beginDesktopScene() {
     // Reuse the hidden depth. Keep the preceding scene visible during transfer.
     // Переиспользовать скрытую глубину, оставляя предыдущую сцену видимой.
     desktopDepth = 21 - desktopFrontDepth;
+    desktopStagedActive = 0;
+    desktopStagedHelpShown = false;
     desktopPending = _root.createEmptyMovieClip("desktopScene" + desktopDepth, desktopDepth);
     desktopPending._visible = false;
     desktopDragAck = ("0x" + desktopWire.substr(29, 8)) * 1;

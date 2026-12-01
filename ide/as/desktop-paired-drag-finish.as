@@ -11,6 +11,11 @@ function finishDesktopDrag(key) {
         desktopActiveDrag = false;
         var endX = Math.floor(hostInput.get("x"));
         var endY = Math.floor(hostInput.get("y"));
+        if (drop.titleKey * !Math.max(0, hostInput.get("dragTravel") - 5)) {
+            var tapped = _root.tapDesktopTitle(drop.titleKey, endX, endY, hostInput.get("timeMs"));
+        } else {
+            desktopLastTitleTap = false;
+        }
         drop.sample = [endX, endY];
         drop.shelf = !(Math.min(endX, 79) - endX) * !(Math.max(endY, 48) - endY);
         var placed = _root.placeDesktopDrop(drop.pane, drop);

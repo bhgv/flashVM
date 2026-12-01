@@ -131,8 +131,10 @@ static void accept_drop(FVM_PairedView *view, unsigned long scene)
         view->drag_shown && view->drag_painted_x == view->drag_dx &&
         view->drag_painted_y == view->drag_dy && view->drag_painted_hidden == view->drag_hidden)
     {
+        FVM_MovieDrag *layers = view->drag_layers_epoch == view->drag_epoch ? view->drag_layers : NULL;
         fvm_movie_drag_place(view->displayed_recording, view->drag_key, view->drag_drop_x, view->drag_drop_y,
-            view->drag_dx, view->drag_dy, view->drag_hidden);
+            view->drag_dx, view->drag_dy, view->drag_hidden, layers);
+        view->drag_reuse_key = layers && !view->drag_hidden ? view->drag_key : 0;
         view->displayed_scene = scene;
         view->painted_revision = scene;
         cancel_drag(view, 0);
@@ -195,7 +197,8 @@ static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long
         release_raster(frame);
         return success;
     }
-    if (frame->owner == view->input_serial && frame->scene == scene && frame->revision == revision)
+    if (frame->owner == view->input_serial && frame->scene == scene &&
+        frame->revision > view->painted_revision && frame->revision <= revision)
     {
         success = rendered == FVM_OK &&
             (!resize_policy(context, bounds) ||
@@ -208,6 +211,7 @@ static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long
             ++view->activity;
             fvm_movie_drag_destroy(view->drag_layers);
             view->drag_layers = NULL;
+            view->drag_reuse_key = 0;
             fvm_movie_raster_destroy(view->displayed_recording);
             view->displayed_recording = frame->recording;
             frame->recording = NULL;

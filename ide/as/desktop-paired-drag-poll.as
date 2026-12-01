@@ -17,18 +17,31 @@ function pollDesktopDrag(allowPress) {
             handled = true;
         } else {
             var code = hostInput.get("code");
-            if (allowPress * (!(kind - 3) + !(kind - 8) * (!(code - 4) + !(code - 5)))) {
-                var wheel = hostInput.get("wheel");
-                var zoomIn = !(Math.abs(wheel) - wheel) * !(kind - 3) + !(code - 4) * !(kind - 8);
-                handled = _root.takeDesktopWindowZoom(20 * zoomIn - 10);
-            } else {
-                if (allowPress) {
-                    desktopPointerX = hostInput.get("x");
-                    desktopPointerY = hostInput.get("y");
-                    desktopPointerPhase = 1;
-                    desktopPointerCode = 1 + 5 * !(kind - 8);
-                    var picked = _root.pickDesktopPane();
-                    handled = _root.startDesktopDrag(true);
+            var phase = hostInput.get("phase");
+            if (allowPress * !desktopMenuPending) {
+                desktopPointerX = hostInput.get("x");
+                desktopPointerY = hostInput.get("y");
+                var picked = _root.pickDesktopPane();
+                handled = _root.takeDesktopInk(kind, code, phase);
+                if (!handled) {
+                    handled = _root.routeDesktopChrome(kind, code, phase, desktopPointerX, desktopPointerY);
+                }
+            }
+            if (allowPress * !desktopMenuPending * !handled) {
+                var wheelZoom = !(kind - 3) * hostInput.get("control");
+                var pinch = !(kind - 8) * (!(code - 4) + !(code - 5));
+                if (wheelZoom + pinch) {
+                    var wheel = hostInput.get("wheel");
+                    var zoomIn = !(Math.abs(wheel) - wheel) * wheelZoom + !(code - 4) * pinch;
+                    handled = _root.takeDesktopWindowZoom(20 * zoomIn - 10);
+                } else {
+                    var mousePress = !(kind - 2) * !(code - 1) * !(phase - 2);
+                    var touchPress = !(kind - 8) * !(code - 2) * !(phase - 1);
+                    if (mousePress + touchPress) {
+                        desktopPointerPhase = 1;
+                        desktopPointerCode = 1 + 5 * !(kind - 8);
+                        handled = _root.startDesktopDrag(true);
+                    }
                 }
             }
         }

@@ -31,5 +31,6 @@ typedef struct DesktopTouch
     double last_x;                              /* Most recent normalized gesture position. */
     double last_y;                              /* Most recent normalized gesture position. */
     double span;                                /* Two-contact distance at the last scale step. */
+    double span_x, span_y;                     /* Initial unit axis for pinch admission. */
     int scaling;                                /* Hold two-contact zoom mode until release. */
 } DesktopTouch;

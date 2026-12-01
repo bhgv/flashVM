@@ -57,20 +57,26 @@ static FVM_Result begin_drag(FVM_Context *c, FVM_Object *receiver, unsigned coun
     {
         return FVM_OK;
     }
-    if (view->drag_press_offered)
+    if (view->input_offered)
     {
         /* Commit the FIFO head only after geometry and capture admission agree. */
         view->drag_event_pending = 0;
-        view->drag_press_offered = 0;
+        view->input_offered = 0;
     }
     /* The worker may still borrow old planes. Only the current capture can reuse them. */
     view->drag_key = key;
     ++view->drag_epoch;
+    if (view->drag_layers && view->drag_reuse_key == key)
+    {
+        view->drag_layers_epoch = view->drag_epoch;
+    }
+    view->drag_reuse_key = 0;
     view->drag_deadline = 0;
     view->drag_origin_x = (int)args[1].number;
     view->drag_origin_y = (int)args[2].number;
     view->drag_dx = 0;
     view->drag_dy = 0;
+    view->drag_travel = 0;
     view->drag_painted_x = 0;
     view->drag_painted_y = 0;
     view->drag_shown = 0;
@@ -124,6 +130,14 @@ static int drag_transition(FVM_PairedView *view, FVM_DesktopHostEvent *event)
     }
     view->drag_dx = (int)event->x - view->drag_origin_x;
     view->drag_dy = (int)event->y - view->drag_origin_y;
+    if (abs(view->drag_dx) > view->drag_travel)
+    {
+        view->drag_travel = abs(view->drag_dx);
+    }
+    if (abs(view->drag_dy) > view->drag_travel)
+    {
+        view->drag_travel = abs(view->drag_dy);
+    }
     if (up)
     {
         fvm_desktop_window_drag_motion(view->window, 0);
@@ -159,12 +173,10 @@ static void advance_drag_input(FVM_PairedView *view)
 
 
 /* EN: Reserve the native event at the head for the script's local gesture pass.
- * Offer a captured release or a candidate press. A rejected press and all other
- * transitions remain at the head for ordinary input.
+ * Offer a captured release or a pointer event. Unclaimed events stay in order.
  * RU: Сохранить первое нативное событие для локальной обработки жеста в скрипте.
- * Предложить отпускание захвата или новое нажатие. Отклонённое нажатие и прочие
- * переходы останутся первыми для обычной обработки ввода. */
-static int offer_drag_input(FVM_PairedView *view)
+ * Предложить отпускание захвата или событие указателя. Порядок событий сохраняется. */
+static int offer_pointer_input(FVM_PairedView *view)
 {
     const FVM_DesktopHostEvent *event = &view->drag_event;
     if (!view->drag_event_pending)
@@ -180,12 +192,7 @@ static int offer_drag_input(FVM_PairedView *view)
     {
         return 1;
     }
-    view->drag_press_offered =
-        (event->kind == FVM_DESKTOP_EVENT_MOUSE && event->code == FVM_DESKTOP_BUTTON_LEFT &&
-            event->phase == FVM_MOUSE_EVENT_DOWN) ||
-        (event->kind == FVM_DESKTOP_EVENT_TOUCH && event->code == 2 && event->phase == 1) ||
-        (event->kind == FVM_DESKTOP_EVENT_WHEEL && event->control) ||
-        (event->kind == FVM_DESKTOP_EVENT_TOUCH &&
-         (event->code == FVM_DESKTOP_TOUCH_GROW || event->code == FVM_DESKTOP_TOUCH_SHRINK));
-    return view->drag_press_offered;
+    view->input_offered = event->kind == FVM_DESKTOP_EVENT_MOUSE ||
+        event->kind == FVM_DESKTOP_EVENT_TOUCH || event->kind == FVM_DESKTOP_EVENT_WHEEL;
+    return view->input_offered;
 }
