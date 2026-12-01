@@ -22,10 +22,10 @@ def method(receiver, name, *args):
     return push(*reversed(args), len(args), receiver) + b"\x1c" + push(name) + b"\x52\x17"
 
 
-# EN: Emit an anonymous AVM1 function whose return is used by the loaded Dis module.
-# RU: Сформировать анонимную функцию AVM1 для вызывающего модуля Dis.
-def anonymous(parameters, body):
-    header = b"\0" + struct.pack("<H", len(parameters))
+# EN: Emit one AVM1 function from copied parameters and body. Empty name is anonymous.
+# RU: Сформировать функцию AVM1 из параметров и тела. Пустое имя задаёт анонимную функцию.
+def function(parameters, body, name=""):
+    header = name.encode() + b"\0" + struct.pack("<H", len(parameters))
     header += b"".join(parameter.encode() + b"\0" for parameter in parameters)
     payload = header + struct.pack("<H", len(body)) + body
     return b"\x9b" + struct.pack("<H", len(payload)) + payload
@@ -53,11 +53,11 @@ def view_module():
     first = key_shape()
     first += view + push("_x", 0) + b"\x4f"
     first += push("_root") + b"\x1c" + push("onKey")
-    first += anonymous(("code",), view + push("_x") + code + b"\x4f" + code + b"\x3e\0")
+    first += function(("code",), view + push("_x") + code + b"\x4f" + code + b"\x3e\0")
     first += b"\x4f" + push("_root") + b"\x1c" + push("snapshot")
-    first += anonymous(("unused",), view + push("_x") + b"\x4e\x3e\0")
+    first += function(("unused",), view + push("_x") + b"\x4e\x3e\0")
     first += b"\x4f" + push("_root") + b"\x1c" + push("describe")
-    first += anonymous(("text",), push("text") + b"\x1c" + view + push("_x") +
+    first += function(("text",), push("text") + b"\x1c" + view + push("_x") +
                        b"\x4e" + push(2) + b"\x42\x3e\0")
     first += b"\x4f" + push("((fs))", "(s)", float(0xac26a778), "describe", "label", 5) + b"\x42"
     first += push("snapshot", "snapshot", 2) + b"\x42"
@@ -165,5 +165,5 @@ def terminal_movie():
     ack = view + push("_x", 66) + b"\x4f"
     ack += push("_root.finished", 1, done, 2) + terminal + send + b"\x1d"
     poll += skip_when_true(finished + received + b"\x12\x11", ack)
-    first = key_shape() + push("_root") + b"\x1c" + push("onEnterFrame") + anonymous((), poll + b"\0") + b"\x4f"
+    first = key_shape() + push("_root") + b"\x1c" + push("onEnterFrame") + function((), poll + b"\0") + b"\x4f"
     return movie(first, b"", b"\x07", width=100, height=60)

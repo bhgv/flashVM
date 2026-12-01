@@ -4,6 +4,7 @@
  */
 #define _POSIX_C_SOURCE 200809L /* Expose optional POSIX owner CPU and monotonic clocks. */
 #include "playback_internal.h"
+#include "../core/function_profile_store.h"
 #include "flashvm/gc.h"
 #include "../gc/background/background.h"
 #include "styxrpc/diagnostics.h"
@@ -43,26 +44,39 @@ static int owner_cpu(FVM_StyxRpcPlayback *playback, double *percent)
 }
 
 
-/* EN: Match the prior kernel row by thread ID and creation time and report a rate.
- * RU: Найти предыдущую запись ядра по ID и времени создания и вычислить загрузку. */
-static void process_cpu(const FVM_StyxRpcProcessStats *prior, const FVM_StyxRpcThreadSample *row,
-    double elapsed, char *bytes, size_t capacity)
+/* EN: Append the most expensive completed function intervals after the debugger
+ * frames. Fit only whole rows in the borrowed state buffer.
+ * RU: Добавить самые затратные завершённые вызовы после кадров отладчика.
+ * Записывать лишь целые строки в заимствованный буфер состояния. */
+static size_t append_profile(char *bytes, size_t capacity)
 {
+    FVM_FunctionProfileSample sample;
+    int count;
+    size_t used;
     unsigned i;
-    strcpy(bytes, "unavailable");
-    if (elapsed <= 0)
+    fvm_function_profile_read(&sample);
+    count = snprintf(bytes, capacity, "profile.enabled=%u\nprofile.sites=%u\nprofile.dropped=%" PRIu64 "\n",
+        sample.enabled, sample.sites, sample.dropped);
+    if (count < 0 || (size_t)count >= capacity)
     {
-        return;
+        return 0;
     }
-    for (i = 0; i < prior->used; ++i)
+    used = (size_t)count;
+    for (i = 0; i < sample.used; ++i)
     {
-        const FVM_StyxRpcThreadSample *old = prior->rows + i;
-        if (old->id == row->id && old->created == row->created && old->cpu <= row->cpu)
+        char line[FVM_FUNCTION_PROFILE_LINE];
+        if (!fvm_function_profile_line(sample.rows + i, line, sizeof(line)))
         {
-            snprintf(bytes, capacity, "%.2f", (row->cpu - old->cpu) / elapsed * 100.0);
-            return;
+            break;
         }
+        count = snprintf(bytes + used, capacity - used, "profile.row.%u=%s\n", i, line);
+        if (count < 0 || (size_t)count >= capacity - used)
+        {
+            break;
+        }
+        used += (size_t)count;
     }
+    return used;
 }
 
 
@@ -89,7 +103,12 @@ static size_t append_process(FVM_StyxRpcPlayback *playback, char *bytes, size_t 
     for (i = 0; i < current.used; ++i)
     {
         char cpu[32];
-        process_cpu(&playback->process, current.rows + i, current.time - playback->process.time, cpu, sizeof(cpu));
+        double percent;
+        strcpy(cpu, "unavailable");
+        if (fvm_styxrpc_thread_cpu(&playback->process, current.rows + i, current.time - playback->process.time, &percent))
+        {
+            snprintf(cpu, sizeof(cpu), "%.2f", percent);
+        }
         count = snprintf(bytes + used, capacity - used, "process.thread.%lu.cpu_percent=%s\n", current.rows[i].id, cpu);
         if (count < 0 || (size_t)count >= capacity - used)
         {
@@ -211,6 +230,7 @@ int fvm_styxrpc_playback_snapshot(void *data, char *bytes, size_t capacity, size
     used_bytes = (size_t)length;
     used_bytes += fvm_styxrpc_debug_sample(&playback->debug, bytes + used_bytes, capacity - used_bytes);
     used_bytes += append_transport(playback, bytes + used_bytes, capacity - used_bytes);
+    used_bytes += append_profile(bytes + used_bytes, capacity - used_bytes);
     used_bytes += append_registry(playback, bytes + used_bytes, capacity - used_bytes);
     used_bytes += append_process(playback, bytes + used_bytes, capacity - used_bytes);
     if (playback->spec.statistics)

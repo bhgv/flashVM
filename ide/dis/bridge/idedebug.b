@@ -19,6 +19,7 @@ Endpoint: adt
 
 include "idedebug_flash.b";
 include "idedebug_dis.b";
+include "idedebug_profile.b";
 
 
 # EN: Parse a bounded decimal coordinate without allowing command delimiters.
@@ -108,15 +109,17 @@ serve(epoch: int, requests: chan of Request)
         if (request.reply == nil) {
             continue;
         }
-        result := ref Reply(request.id, epoch, Ok, 0, 0, nil, nil, nil);
+        result := ref Reply(request.id, epoch, Ok, 0, 0, nil, nil, nil, nil);
         previous := "";
         if (endpoint != nil) {
             previous = endpoint.stop;
         }
         if (request.epoch != epoch) {
             result.status = Stale;
-        } else if (request.id < 0 || request.operation < Snapshot || request.operation > Detach) {
+        } else if (request.id < 0 || request.operation < Snapshot || request.operation > Profile) {
             result.status = Invalid;
+        } else if (request.operation == Profile) {
+            profile(endpoint, request.target, result);
         } else if (request.operation == Attach) {
             if (request.target == nil) {
                 result.status = Unsupported;
@@ -128,7 +131,7 @@ serve(epoch: int, requests: chan of Request)
         } else if (request.operation != Snapshot) {
             result.status = control(endpoint, request);
         }
-        if (request.epoch == epoch) {
+        if (request.epoch == epoch && request.operation != Profile) {
             inspect(endpoint, result);
             if (endpoint != nil && result.status == Ok &&
                 (request.operation == Pause || request.operation == Step || request.operation == Next)) {
@@ -161,7 +164,7 @@ start(epoch: int): chan of Request
     if (sys == nil) {
         return nil;
     }
-    requests := chan of Request;
+    requests := chan[1] of Request; # Allow the desktop to enqueue a read and keep processing input.
     spawn serve(epoch, requests);
     return requests;
 }

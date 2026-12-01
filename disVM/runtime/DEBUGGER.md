@@ -53,6 +53,7 @@ pause/terminate acceptance is asynchronous: poll status for acknowledgement.
 | `read PID stack\|mp FRAME OFFSET COUNT` | Up to64 bytes in a typed frame/MP extent |
 | `object PID stack\|mp FRAME SLOT OFFSET COUNT` | Read object reached by a mapped strong-reference slot |
 | `census PID` | On-demand deduplicated graph census from this source's published GC roots |
+| `profile 0` | Process measurements and up to six ranked completed function timings |
 
 Memory reads require `retained:true`, use ordinary shared range guards and
 cannot accept arbitrary native addresses. Register pointer values are diagnostic
@@ -81,6 +82,32 @@ query status through a usable connection before another control action. Debug
 shutdown wakes gates and joins the inspector before GC shutdown, then frees cards
 only after source threads join. An abandoned pipe session may require an OS-level
 process termination if no other controller owns its descriptors.
+
+## Live profile
+
+Send `profile 0` with the current supervisor token. The result is a single
+bounded JSON reply and is independent of resident PID and stop state.
+The inspector copies finished samples without entering guest heaps,
+resuming a stopped guest or draining the exit report.
+
+With `VM_FUNCTION_PROFILE=1` at startup, `profile.enabled` is 1.
+`profile.sites` counts all positions with finished samples and
+`profile.dropped` counts calls omitted by quota or allocation.
+`profile.row.0` through `profile.row.5` hold module, function, entry PC,
+completed calls, inclusive total and maximum nanoseconds separated by
+spaces. Labels use the same percent escapes as the exit report and can
+be shortened with `~`. For long module paths the row keeps the filename.
+Calls that the execution engine inlines have no
+separate activation. Inclusive duration includes nested calls and waits.
+
+On Linux, `process.threads` and `process.rss_bytes` describe the process.
+`process.busy_tid` and `process.busy_cpu_percent` use the highest CPU rate
+among up to 48 sampled threads matched by native ID and creation time.
+Unavailable values, including the first CPU interval, are reported as
+`unavailable`. Function timing can be disabled while these process
+measurements remain available.
+
+[Supervisor implementation](debugger/profile.c#L53) · [Native response probe](test_live_profile.py) · [IDE profile pane](../../ide/DEBUGGER.md#live-profile)
 
 ## Census scope
 

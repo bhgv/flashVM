@@ -146,3 +146,25 @@ int fvm_styxrpc_process_stats(FVM_StyxRpcProcessStats *stats)
     return 0;
 #endif
 }
+
+
+/* EN/RU: See styxrpc_stats_port.h. / См. styxrpc_stats_port.h. */
+int fvm_styxrpc_thread_cpu(const FVM_StyxRpcProcessStats *previous,
+    const FVM_StyxRpcThreadSample *row, double elapsed, double *percent)
+{
+    unsigned i;
+    if (elapsed <= 0)
+    {
+        return 0;
+    }
+    for (i = 0; i < previous->used; ++i)
+    {
+        const FVM_StyxRpcThreadSample *old = previous->rows + i;
+        if (old->id == row->id && old->created == row->created && old->cpu <= row->cpu)
+        {
+            *percent = (row->cpu - old->cpu) / elapsed * 100.0;
+            return 1;
+        }
+    }
+    return 0;
+}

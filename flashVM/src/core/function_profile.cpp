@@ -126,6 +126,20 @@ FVM_FunctionProfileScope::~FVM_FunctionProfileScope()
 }
 
 
+/* EN/RU: See function_profile_store.h. / См. function_profile_store.h. */
+extern "C" void fvm_function_profile_read(FVM_FunctionProfileSample *out)
+{
+    if (!profile_lock)
+    {
+        fvm_function_profile_copy(NULL, out);
+        return;
+    }
+    fvm_port_sync_lock(profile_lock);
+    fvm_function_profile_copy(&profile, out);
+    fvm_port_sync_unlock(profile_lock);
+}
+
+
 /* EN/RU: See instruction_profile.h. / См. instruction_profile.h. */
 extern "C" void fvm_function_profile_report(void)
 {

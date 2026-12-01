@@ -29,4 +29,12 @@ typedef struct FVM_StyxRpcProcessStats
  * RU: Измерить статистику текущего процесса. Ноль при отсутствии поддержки или ошибке. */
 int fvm_styxrpc_process_stats(FVM_StyxRpcProcessStats *stats);
 
+
+/* EN: Match a borrowed thread row to its previous kernel identity and write
+ * the CPU percentage. Return zero without writing if no interval is known.
+ * RU: Сопоставить запись потока с его прежним ID и временем создания.
+ * Вернуть ноль без записи, если интервал неизвестен. */
+int fvm_styxrpc_thread_cpu(const FVM_StyxRpcProcessStats *previous,
+    const FVM_StyxRpcThreadSample *row, double elapsed, double *percent);
+
 #endif

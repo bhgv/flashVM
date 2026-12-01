@@ -96,6 +96,24 @@ stopped(expected: int): string
 }
 
 
+# EN: Check the real completed function row on the first new state fid after execution.
+# RU: Проверить настоящую строку завершённой функции в новом снимке после исполнения.
+profiled(text: string): int
+{
+    row := field(text, "profile.row.0=");
+    (count, columns) := sys->tokenize(row, " ");
+    if (count != 6 || hd columns != "avm1" || hd tl columns != "profileProbe") {
+        return 0;
+    }
+    columns = tl tl tl columns;
+    calls := big hd columns;
+    total := big hd tl columns;
+    longest := big hd tl tl columns;
+    return field(text, "profile.enabled=") == "1" && field(text, "profile.sites=") == "1" &&
+        calls >= big 2 && longest > big 0 && total >= longest;
+}
+
+
 # EN: Stop before the first action, prove restricted I/O and stale-command rejection,
 # step to the next action, then resume and verify playback retirement.
 # RU: Остановиться до первого действия, проверить ограничения и устаревшие команды,
@@ -110,7 +128,8 @@ init()
     command("start", 1);
     first := stopped(1);
     if (field(first, "state=") != "debug" || field(first, "ticks=") != "0" ||
-        field(first, "debug.offset=") != "0" || field(first, "debug.frame.0=") == "") {
+        field(first, "debug.offset=") != "0" || field(first, "debug.frame.0=") == "" ||
+        field(first, "profile.enabled=") != "1" || field(first, "profile.sites=") != "0") {
         raise "invalid first stop: " + first;
     }
     turns := field(first, "rpc.turns=");
@@ -139,6 +158,9 @@ init()
     for (attempt := 0; attempt < 100; ++attempt) {
         current := snapshot();
         if (field(current, "state=") == "running" && int field(current, "ticks=") >= 1) {
+            if (!profiled(current)) {
+                raise "missing FlashVM live function timing: " + current;
+            }
             command("pause", 1);
             break;
         }
@@ -164,7 +186,10 @@ init()
     }
     command("break 0", 1);
     command("start", 1);
-    stopped(3);
+    replacement := stopped(3);
+    if (!profiled(replacement) || field(snapshot(), "debug.stop=") != "3") {
+        raise "profiling changed a stopped activation or discarded process totals";
+    }
     command("continue 2", 0);
     prefix := array[] of {byte 0, byte 0, byte 0, byte 1};
     count := sys->write(pending, prefix, len prefix);

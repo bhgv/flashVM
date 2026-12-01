@@ -52,3 +52,30 @@ the paired player executable and DisVM build. They verify the VM's actual
 breakpoint location, single action stepping, stale IDs, I/O restriction
 and resumed SWF execution on local sockets and TCP.
 [Limbo fixture](../../lib/styxrpc/tests/flashvm/native_debug.b).
+
+## Live function timings
+
+Launch the player with `VM_FUNCTION_PROFILE=1`. A fresh read-only
+`.state` fid captures the process totals at the current owner turn,
+including while an AVM1 debugger stop is retained. Reads preserve the
+debugger stop, timings and normal exit report. Timings cover completed
+functions from the player and its AS workers. They accumulate for the
+process across loaded movies.
+
+| Field | Meaning |
+| --- | --- |
+| `profile.enabled` | `1` when function timing is enabled, otherwise `0`. |
+| `profile.sites` | Number of distinct positions with completed timings. |
+| `profile.dropped` | Calls omitted by the site quota or allocation failure. |
+| `profile.row.0` … `profile.row.5` | Up to six complete rows, highest inclusive elapsed time first. Rows are limited by the remaining snapshot space. |
+
+A row contains the module and function labels, site identity, call count,
+sum and maximum in nanoseconds, separated by spaces. Labels use percent
+escapes for delimiter and other nonidentifier bytes. A trailing `~` marks
+shortened text. Empty labels use `-`. Elapsed time includes nested calls
+and waits. Active invocations contribute after returning.
+
+The same file includes owner CPU, runtime activity and GC measurements.
+The paired [IDE profile pane](../../ide/DEBUGGER.md#live-profile) reads them on demand.
+
+[Player snapshot](../src/styxrpc/playback_snapshot.c#L51)

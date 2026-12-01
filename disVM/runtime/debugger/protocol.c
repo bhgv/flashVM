@@ -248,6 +248,14 @@ void dvm_debug_command(const char *line, char *output, size_t capacity)
         return;
     }
     pid = (int)parsed;
+    if (!strcmp(command, "profile"))
+    {
+        if (!pid && !line[consumed])
+        {
+            dvm_debug_profile(output, capacity);
+        }
+        return;
+    }
     fvm_port_sync_lock(dvm_debug_service.lock);
     if (!strcmp(command, "list"))
     {

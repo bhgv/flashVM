@@ -8,6 +8,7 @@
 struct Prog;
 struct Module;
 struct Inst;
+struct FVM_FunctionProfileSample;
 
 extern int dvm_function_profiling; /* Initialized before launching guest owners. */
 
@@ -38,6 +39,11 @@ void dvm_function_profile_frame(const struct Prog *owner, const struct Module *m
 /* EN: Finish this native owner's outstanding samples before retiring it.
  * RU: Завершить оставшиеся замеры нативного владельца перед его остановкой. */
 void dvm_function_profile_finish(void);
+
+
+/* EN: Copy process timings under the store lock. Caller owns the snapshot.
+ * RU: Скопировать замеры процесса под замком. Снимок принадлежит вызывающему. */
+void dvm_function_profile_read(struct FVM_FunctionProfileSample *out);
 
 
 /* EN: Write the process summary after all resident guests have joined.

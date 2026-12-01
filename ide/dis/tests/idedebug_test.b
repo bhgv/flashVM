@@ -41,6 +41,12 @@ init()
     }
     check(call(owner, 6, debug->Shutdown).status == debug->Stale,
           "old incarnation cannot terminate current session");
+    profile := call(owner, 7, debug->Profile);
+    check(profile.status == debug->Unsupported && len profile.profile > 0 && profile.attached == 0,
+          "profile without a read capability is unavailable");
+    profile = call(owner, 6, debug->Profile);
+    check(profile.status == debug->Stale && len profile.profile == 0,
+          "old incarnation cannot observe the current profile");
     check(call(owner, 7, -1).status == debug->Invalid, "unknown operation rejected");
     check(call(owner, 7, debug->Snapshot).status == debug->Ok, "refused shutdown kept session alive");
     check(call(owner, 7, debug->Shutdown).status == debug->Ok, "terminal acknowledgement");

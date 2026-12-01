@@ -93,6 +93,11 @@ extern DebugService dvm_debug_service; /* Initialized before VM owners; freed af
 void dvm_debug_command(const char *line, char *output, size_t capacity);
 
 
+/* EN: Write copied process statistics and timings to the borrowed JSON buffer.
+ * RU: Записать скопированную статистику и замеры в заимствованный буфер JSON. */
+void dvm_debug_profile(char *output, size_t capacity);
+
+
 /* EN/RU: Generate one native session identity before accepting control commands.
  * Создать native session identity до приёма control commands. */
 int dvm_debug_session_init(void);

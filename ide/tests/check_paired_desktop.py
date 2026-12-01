@@ -45,6 +45,8 @@ def seed_vector(path, merge=False):
 def compile_movie(args, directory):
     observer = Path(__file__).resolve().with_name("paired-desktop.as")
     scripts = () if args.native_events else (observer.with_name("paired-palette.as"), observer)
+    if args.profile:
+        scripts = (observer.with_name("paired-profile.as"),)
     return build_movie(directory / "desktop-view.swf", args.as2, args.fir, args.swl, scripts,
                        fps=60 if args.native_events else 1)
 
@@ -95,6 +97,8 @@ def check(args, directory, movie, mode):
             if args.sweep:
                 environment.append("FVM_PAIRED_TEST_BRUSH_SWEEP=1")
             return [*environment, *argv]
+        if args.profile:
+            return ["env", "VM_FUNCTION_PROFILE=1", *argv]
         return argv
 
     def desktop(connection):
@@ -116,6 +120,8 @@ def check(args, directory, movie, mode):
         timeout = 110 if args.camera or args.overlays else 65
         expected = {}
     provider_trace = ()
+    if args.profile:
+        expected = {}
     if args.vector:
         provider_trace = ("PASS Files palette presented before release",)
     if args.sweep:
@@ -139,6 +145,9 @@ def check(args, directory, movie, mode):
             raise RuntimeError(f"{mode}: {name} did not contain the exact edited UTF-8 text")
     if args.drag:
         return verify_local_drag(directory, capture, mode)
+    if args.profile:
+        print(f"PASS {mode}: Debug menu opened the live FlashVM profile panel")
+        return None
     if args.overlays:
         return verify_vector_overlays(drawing, capture)
     if args.camera:
@@ -477,6 +486,7 @@ def main():
     parser.add_argument("--native-events", type=lambda path: Path(path).resolve(),
                         help="load the Linux SDL2 event fixture and exercise the production SWF")
     scenarios = parser.add_mutually_exclusive_group()
+    scenarios.add_argument("--profile", action="store_true", help="open a live profile in the paired IDE")
     scenarios.add_argument("--mdi", action="store_true", help="exercise native resize and MDI in the SDL2 fixture")
     scenarios.add_argument("--thumbnails", action="store_true", help="exercise real shelf and overview navigation")
     scenarios.add_argument("--drag", action="store_true", help="translate a frozen window while Dis is suspended")
@@ -487,6 +497,8 @@ def main():
     scenarios.add_argument("--merge", action="store_true", help="cut a fill with the brush and move the resulting stroke")
     scenarios.add_argument("--sweep", action="store_true", help="draw one closed vector brush loop with SDL input")
     args = parser.parse_args()
+    if args.profile and args.native_events:
+        parser.error("--profile uses a scripted menu observer")
     tools = (args.player, args.as2, args.fir, args.swl)
     if args.installed:
         if not args.native_events:
@@ -508,7 +520,7 @@ def main():
         compiled = check(args, directory / "jit", movie, "--jit")
         if interpreted != compiled:
             raise RuntimeError("JIT and interpreter produced different desktop rasters")
-        if args.text and not args.native_events:
+        if args.text and not args.native_events and not args.profile:
             check_vector_worker(args, directory / "worker")
 
 

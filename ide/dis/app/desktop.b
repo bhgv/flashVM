@@ -293,7 +293,11 @@ run(paired: int)
         }
         mdirevision = registered.revision;
     }
-    debugpanes := array[] of {0, 0, 0}; # Stable readonly source/stack/data panel identities.
+    debugpanes := array[] of {0, 0, 0, 0}; # Stable source/stack/data/profile pane identities.
+    profileanswers := chan[1] of Idedebug->Reply; # Holds one result without blocking the debugger.
+    profileanswer: ref Idedebug->Reply; # Completed snapshot awaiting a safe scene update.
+    profilepending := 0; # One outstanding read per desktop.
+    profileorigin: chan of Idedeskpane->Request; # Pane focused at request, nil after an explicit close.
     clipboard := clips->start();
     layout := desk->start();
     request := Idedesktop->Request(1, desk->View, 0, 0, 0, 0, 0, "", "", -1, -1, 0, nil);
@@ -335,6 +339,25 @@ run(paired: int)
         snapshotmode = "paired";
     }
     for (;;) {
+        if (profileanswer != nil && !pointing && !drawing) {
+            if (profileorigin != nil) {
+                slot := profilewindow(panes, windows, debugpanes[ProfilePanel], profileanswer.profile);
+                debugpanes[ProfilePanel] = slot;
+                if (slot != 0 && windows[active - 1] == profileorigin && active != slot &&
+                    modal == 0 && closing == 0) {
+                    panecall(windows[active - 1], panes->Input, "", ref Uibridge->Message(codec->Focus, 0, 0, 0, 0, 0, ""));
+                    active = slot;
+                    control = 0;
+                    shift = 0;
+                } else if (slot == 0) {
+                    panecall(windows[1], panes->SetText, "Profile needs a free window slot.", nil);
+                }
+            }
+            profileanswer = nil;
+            profileorigin = nil;
+            profilepending = 0;
+            refresh = 1;
+        }
         if (refresh) {
             dirty = 0;
         }
@@ -512,7 +535,7 @@ run(paired: int)
         }
         event: ref Uibridge->Message;
         stroke: ref PairedInk;
-        vectorready := 0;
+        viewchanged := 0;
         for (;;) {
             receivedinput := 0;
             alt {
@@ -531,13 +554,18 @@ run(paired: int)
                     stroke = nil;
                 }
                 receivedinput = 1;
+            sample := <-profileanswers =>
+                profileanswer = ref sample;
+                if (stroke == nil && !pointing && !drawing) {
+                    viewchanged = 1;
+                }
             id := <-notices =>
                 if (id < 1 || id > len windows || windows[id-1] == nil) {
                     continue;
                 }
                 fresh := panecall(windows[id-1], panes->Snapshot, "", nil);
                 if (fresh.kind == panes->Vector && !sameparts(fresh.parts, shown[id-1].parts)) {
-                    vectorready = 1;
+                    viewchanged = 1;
                     refresh = 1;
                     break;
                 }
@@ -556,11 +584,11 @@ run(paired: int)
                     }
                 }
             }
-            if (receivedinput) {
+            if (receivedinput || viewchanged) {
                 break;
             }
         }
-        if (vectorready) {
+        if (viewchanged) {
             continue;
         }
         if (paired && event.kind == codec->Request && event.code == desk->InkStroke) {
@@ -1175,6 +1203,9 @@ run(paired: int)
                 # Consume the terminal acknowledgement before reusing the slot.
                 panecall(windows[active - 1], panes->Shutdown, "", nil);
                 windows[active - 1] = nil;
+                if (debugpanes[ProfilePanel] == active) {
+                    profileorigin = nil;
+                }
                 for (panel := 0; panel < len debugpanes; panel++) {
                     if (debugpanes[panel] == active) {
                         debugpanes[panel] = 0;
@@ -1283,12 +1314,18 @@ run(paired: int)
             } else {
                 panecall(windows[1], panes->SetText, "MDI/SDI applies to source and graphics documents; debugger panels stay independent.", nil);
             }
+        } else if (action == Idetools->DebugProfile) {
+            if (!profilepending) {
+                profilepending = 1;
+                profileorigin = windows[active - 1];
+                requestprofile(debugger, session, profileanswers, paired);
+            }
         } else if (action == desk->Debugger ||
             (action >= Idetools->DebugFlash && action <= Idetools->DebugDetach)) {
             snapshot := debugcall(sys, debugger, session, action);
             titles := array[] of {"Debug: source", "Debug: stack", "Debug: data"};
             bodies := array[] of {snapshot.source, snapshot.stack, snapshot.data};
-            for (panel := 0; panel < len debugpanes; panel++) {
+            for (panel := 0; panel < len titles; panel++) {
                 if (debugpanes[panel] != 0 && windows[debugpanes[panel] - 1] != nil) {
                     panecall(windows[debugpanes[panel] - 1], panes->SetText, bodies[panel], nil);
                     continue;
@@ -1409,3 +1446,4 @@ run(paired: int)
 include "desktop-ink.b";
 include "desktop-drop.b";
 include "desktop-palette.b";
+include "desktop-profile.b";

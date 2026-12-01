@@ -5,7 +5,7 @@ Idedebug: module
 {
     PATH: con "idedebug.dis"; # Matched independently scheduled session owner.
     Snapshot, Attach, Pause, Continue, Step, Next, Shutdown: con iota; # Commands, exactly one reply.
-    Break, Clear, Detach: con iota + Shutdown + 1; # Change an exact point, or release the session.
+    Break, Clear, Detach, Profile: con iota + Shutdown + 1; # Breakpoint, detach or read-only process snapshot.
     Ok, Invalid, Stale, Unsupported, Refused: con iota; # Refused signals a closed or rejected target operation.
     CanPause: con 1; # Cooperative stop.
     CanRun: con 2; # Resume.
@@ -34,7 +34,7 @@ Idedebug: module
         id: int; # Nonnegative correlation identity.
         epoch: int; # Exact positive session incarnation.
         operation: int; # Command above.
-        target: ref Target; # Explicit Attach capability, nil on other commands.
+        target: ref Target; # Attach capability or read-only Flash fallback for Profile.
         point: string; # Optional breakpoint coordinate, empty selects the current action.
         reply: chan of Reply; # Required acknowledgement; nil requests ignored.
     };
@@ -52,6 +52,7 @@ Idedebug: module
         source: string; # Read-only source/location panel.
         stack: string; # Read-only target stack panel, unavailable while disconnected.
         data: string; # Read-only locals/module panel; no getter/expression evaluation.
+        profile: string; # Read-only process statistics and ranked completed functions.
     };
 
     # Start a disconnected owner for this positive epoch. Shutdown acknowledges

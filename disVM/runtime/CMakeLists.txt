@@ -169,6 +169,7 @@ set_property(SOURCE "${view}/gc.c" APPEND PROPERTY COMPILE_DEFINITIONS rungc=dvm
 add_executable(disvm
     diagnostics/instruction_profile.c diagnostics/function_profile.c
     "${DVM_FLASHVM_SOURCE_ROOT}/src/capi/function_profile_store.c"
+    "${DVM_FLASHVM_SOURCE_ROOT}/ports/styxrpc_stats_port.c"
     "${root}/disVM/host/refcount.c"
     "${root}/disVM/host/object_guard.c"
     "${root}/disVM/host/guard_registry.c"
@@ -283,6 +284,7 @@ add_executable(disvm
     debugger/pipe_transport.c
     debugger/namespace.c
     debugger/protocol.c
+    debugger/profile.c
     debugger/inspector_owner.c
     debugger/frames.c
     debugger/inspection.c
@@ -399,7 +401,7 @@ if(DVM_RUNTIME_NATIVE_DEMO)
 endif()
 target_compile_definitions(disvm PRIVATE DVM_RUNTIME_INSTRUCTION_PROFILE=1 DVM_NATIVE_REGISTERS=1 DVM_RUNTIME_GC_FIELDS=1 DVM_RUNTIME_VERSION="${PROJECT_VERSION}" DVM_RUNTIME_BACKEND="${runtime_backend}")
 target_compile_options(disvm PRIVATE -fno-strict-aliasing)
-target_include_directories(disvm PRIVATE "${DVM_FLASHVM_SOURCE_ROOT}/src/core")
+target_include_directories(disvm PRIVATE "${DVM_FLASHVM_SOURCE_ROOT}/src/core" "${DVM_FLASHVM_SOURCE_ROOT}/ports")
 target_include_directories(disvm PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${root}/common/table" "${view}" "${root}/disVM/host/include" "${u}/Linux/arm/include"
  "${u}/include" "${u}/emu/port" "${root}/disVM/include")
 target_link_libraries(disvm PRIVATE fvm_owned_table disvm_flashvm_host limbo_bootstrap_lib9 limbo_bootstrap_support limbo_bootstrap_lib9 m)
@@ -475,7 +477,7 @@ list(APPEND module_headers "${root}/disVM/limbo/scalarowner_loaded.b"
   "${root}/disVM/limbo/styxfield_projection.b" "${root}/disVM/limbo/styxfield_record_arrays.b")
 list(APPEND module_headers "${root}/disVM/limbo/scalarowner_pool.b")
 list(APPEND module_headers "${root}/ide/dis/bridge/idedebug_flash.b"
-  "${root}/ide/dis/bridge/idedebug_dis.b")
+  "${root}/ide/dis/bridge/idedebug_dis.b" "${root}/ide/dis/bridge/idedebug_profile.b")
 list(APPEND module_headers "${root}/ide/dis/bridge/idedeskpane-ink.b"
   "${root}/ide/dis/bridge/idevectorbrushgeometry.b"
   "${root}/ide/dis/bridge/idevectormergedrawing.b"

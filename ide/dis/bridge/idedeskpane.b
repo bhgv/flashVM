@@ -177,6 +177,12 @@ serve(kind: int, path, text: string, requests: chan of Request, sys: Sys,
                 status = core->Ok;
             } else if (request.operation == SetText && (kind == Console || kind == Debugger) && len request.text <= 4096) {
                 text = request.text;
+                if (kind == Debugger && helpfirst > len text - 200) {
+                    helpfirst = len text - 200;
+                    if (helpfirst < 0) {
+                        helpfirst = 0;
+                    }
+                }
                 status = core->Ok;
             } else if ((kind == Help || kind == Debugger) && request.operation == Input && request.event != nil) {
                 if (request.event.kind == Uibridge->Key && request.event.flags == 1) {

@@ -8,7 +8,7 @@ import selectors
 import socket
 import subprocess
 import tempfile
-from movie_assets import movie, prepare as prepare_movies, push, terminal_movie
+from movie_assets import function, movie, prepare as prepare_movies, push, terminal_movie
 
 
 # EN: Compile a source with resolved imports/exports and return the image path.
@@ -209,11 +209,13 @@ def native_terminal(args, directory, tests, mode, windowed=False):
 # EN: Verify a real VM stop over .state on the existing paired connection.
 # RU: Проверить реальную остановку VM через .state в существующем соединении.
 def native_debug(args, directory, tests, mode):
-    (directory / "debug.swf").write_bytes(movie(push("debug trace") + b"\x26"))
+    timed = function((), push(7) + b"\x3e\0", "profileProbe")
+    timed += (push(0, "profileProbe") + b"\x3d\x17") * 2
+    (directory / "debug.swf").write_bytes(movie(timed + push("debug trace") + b"\x26"))
     image = compile_image(args, directory, tests / "native_debug.b", "native-debug.dis")
     paired_exchange(
         directory,
-        lambda connection: [args.flash_host, *connection, mode],
+        lambda connection: ["env", "VM_FUNCTION_PROFILE=1", args.flash_host, *connection, mode],
         lambda connection: [args.runtime, *connection, "--at", "/rpc",
                             "--", "--native-spawn", mode, image.name],
         "PASS native FlashVM debugger",

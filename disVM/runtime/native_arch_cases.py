@@ -14,6 +14,7 @@ CORE_CASES = (  # Previously verified baseline; names are unique log/report iden
     ("jit-signal", "test_jit_signal.py", ()),
     ("jit-quarantine", "test_jit_quarantine.py", ()),
     ("retained-debug", "test_retained_debug.py", ()),
+    ("live-profile", "test_live_profile.py", ()),
     ("receiver-cancel", "test_resident_processctl.py", ("--receiver-cancel",)),
     ("live-parent-reply", "test_late_reply.py", ()),
     ("native-cancel", "test_native_cancel.py", ()),

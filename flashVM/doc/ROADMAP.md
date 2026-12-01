@@ -1,5 +1,20 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1887 — Live profiling in the paired IDE
+
+The existing debuggers expose copied process measurements and completed
+function timings while FlashVM and DisVM run or hold a debugger stop.
+Debug → Profile requests a snapshot on the debugger's own thread and
+displays it in one read-only IDE pane. The panel samples on demand.
+
+Штатные отладчики отдают скопированные показатели процесса и замеры
+завершённых вызовов во время работы или остановки FlashVM и DisVM.
+Пункт Debug → Profile запрашивает снимок в потоке отладчика и показывает
+его в одной панели IDE. Замеры запрашиваются по команде.
+
+[IDE debugger](../../ide/DEBUGGER.md#live-profile) ·
+[Отладчик IDE](../../ide/DEBUGGER.ru.md#живой-профиль)
+
 ## v0.1886 — Ordered dragging and idle notifications in the paired IDE
 
 FlashVM dispatches ActionScript on input, transport credit, a new visible

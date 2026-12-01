@@ -188,6 +188,15 @@ void dvm_function_profile_finish(void)
 
 
 /* EN/RU: See function_profile.h. / См. function_profile.h. */
+void dvm_function_profile_read(FVM_FunctionProfileSample *out)
+{
+    pthread_mutex_lock(&profile_lock);
+    fvm_function_profile_copy(dvm_function_profiling ? &profile : NULL, out);
+    pthread_mutex_unlock(&profile_lock);
+}
+
+
+/* EN/RU: See function_profile.h. / См. function_profile.h. */
 void dvm_function_profile_report(void)
 {
     if (dvm_function_profiling)
