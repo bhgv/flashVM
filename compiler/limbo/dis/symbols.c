@@ -15,6 +15,7 @@ typedef struct
 typedef struct
 {
     Compiler *compiler;             /* Source owners valid throughout serialization. */
+    unsigned tagged[TYPE_LIMIT];    /* One-based type table entries for tagged ADTs. */
     Position *maps[SOURCE_LIMIT];   /* Owned maps, allocated when first referenced. */
 } SymbolSources;
 
@@ -90,6 +91,12 @@ static void span(FILE *out, SymbolSources *sources, Site site)
 static void symbol_type(FILE *out, SymbolSources *sources, Site site, const Type *type)
 {
     unsigned index;
+    if (type->tag_count || type->parent)
+    {
+        const Type *base = type->parent ? type->parent : type;
+        fprintf(out, "@%u\n", sources->tagged[base - sources->compiler->types] - 1);
+        return;
+    }
     fputc(type->kind == T_REAL ? 'f' : (int)type->kind, out);
     if (type->kind == T_MODULE)
     {
@@ -134,6 +141,76 @@ static void symbol_type(FILE *out, SymbolSources *sources, Site site, const Type
 }
 
 
+/* EN: Write the selected range of fields in one tagged type or variant layout.
+ * RU: Записать поля из выбранного диапазона размеченного ADT или варианта. */
+static void tagged_fields(FILE *out, SymbolSources *sources, const Type *type, Site site, unsigned first)
+{
+    unsigned index;
+    fprintf(out, "%u\n", type->count - first);
+    for (index = first; index < type->count; index++)
+    {
+        Token name = type->field_names[index];
+        fprintf(out, "%u:%.*s:", type->offsets[index], (int)name.size, name.text);
+        span(out, sources, site);
+        symbol_type(out, sources, site, type->fields[index]);
+        fputc('\n', out);
+    }
+}
+
+
+/* EN: Number tagged declarations before writing their SBL definitions.
+ * RU: Пронумеровать размеченные объявления перед записью их определений SBL. */
+static void tagged_types(FILE *out, SymbolSources *sources)
+{
+    Compiler *c = sources->compiler;
+    unsigned index;
+    unsigned count = 0;
+    for (index = 0; index < c->type_count; index++)
+    {
+        if (c->types[index].tag_count)
+        {
+            sources->tagged[index] = ++count;
+        }
+    }
+    fprintf(out, "%u\n", count);
+    for (index = 0; index < c->type_count; index++)
+    {
+        const Type *type = &c->types[index];
+        const Type *previous = NULL;
+        unsigned tag;
+        if (!type->tag_count)
+        {
+            continue;
+        }
+        fputc('p', out);
+        if (type->module != c->implemented)
+        {
+            Token module = type->module->name;
+            fprintf(out, "%.*s->", (int)module.size, module.text);
+        }
+        fprintf(out, "%.*s ", (int)type->name.size, type->name.text);
+        span(out, sources, type->declaration);
+        fprintf(out, "%u\n", type->size);
+        tagged_fields(out, sources, type, type->declaration, 0);
+        fprintf(out, "%u\n", type->tag_count);
+        for (tag = 0; tag < type->tag_count; tag++)
+        {
+            const PickTag *item = &type->tags[tag];
+            fprintf(out, "%.*s:", (int)item->name.size, item->name.text);
+            span(out, sources, item->site);
+            if (item->layout == previous)
+            {
+                fputc('\n', out);
+                continue;
+            }
+            previous = item->layout;
+            fprintf(out, "%u\n", previous->size);
+            tagged_fields(out, sources, previous, item->site, type->count);
+        }
+    }
+}
+
+
 /* EN: Emit the symbols of the specified frame partition in declaration order.
  * RU: Записать имена указанной части кадра в порядке объявлений. */
 static void locals(FILE *out, SymbolSources *sources, const Function *fn, int parameters)
@@ -142,7 +219,7 @@ static void locals(FILE *out, SymbolSources *sources, const Function *fn, int pa
     unsigned count = 0;
     for (index = 0; index < fn->local_count; index++)
     {
-        count += (fn->locals[index].scope == fn->scope &&
+        count += fn->locals[index].value.mode != ABSENT && (fn->locals[index].scope == fn->scope &&
             (unsigned)fn->locals[index].value.offset < fn->prototype.extent) == parameters;
     }
     fprintf(out, "%u\n", count);
@@ -150,7 +227,7 @@ static void locals(FILE *out, SymbolSources *sources, const Function *fn, int pa
     {
         const Local *local = &fn->locals[index];
         int argument = local->scope == fn->scope && (unsigned)local->value.offset < fn->prototype.extent;
-        if (argument == parameters)
+        if (local->value.mode != ABSENT && argument == parameters)
         {
             fprintf(out, "%d:%.*s:", local->value.offset, (int)local->name.size, local->name.text);
             span(out, sources, local->site);
@@ -183,7 +260,8 @@ int write_symbols(Compiler *c, FILE *out)
         span(out, sources, c->code[index].site);
         fprintf(out, "%u\n", c->code[index].scope);
     }
-    fprintf(out, "0\n%u\n", c->function_count);
+    tagged_types(out, sources);
+    fprintf(out, "%u\n", c->function_count);
     for (index = 0; index < c->function_count; index++)
     {
         const Function *fn = &c->functions[index];

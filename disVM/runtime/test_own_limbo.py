@@ -60,6 +60,20 @@ def main():
             if result.returncode or message not in result.stdout:
                 raise RuntimeError(f"{product} {mode}: {result.stdout}")
 
+        for provider_compiler, caller_compiler in ((own, bootstrap), (bootstrap, own)):
+            provider = directory / "own-pick.dis"
+            client = directory / "pick-client.dis"
+            for compiler, product, role in (
+                    (provider_compiler, provider, "provider"), (caller_compiler, client, "client")):
+                fixture = source.with_name(f"test_own_pick_{role}.b")
+                compiled = run([compiler, "-g", "-I", sys_module, "-I", source.parent,
+                                "-o", product, fixture], directory)
+                if compiled.returncode:
+                    raise RuntimeError(f"{compiler}: {compiled.stdout}")
+            result = run([vm, mode, client], directory)
+            if result.returncode or "Coco/R pick OK" not in result.stdout:
+                raise RuntimeError(f"{provider_compiler} provider {mode}: {result.stdout}")
+
 
 if __name__ == "__main__":
     main()

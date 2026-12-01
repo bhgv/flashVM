@@ -77,7 +77,7 @@ const Type *container_type(Compiler *c, TypeKind kind, const Type *element, Site
 {
     unsigned index;
     Type *type;
-    if (!element || element->kind == T_VOID || element->kind == T_NIL || element->kind == T_MODULE)
+    if (!element || !element->size || element->kind == T_VOID || element->kind == T_VARIANT || element->kind == T_NIL || element->kind == T_MODULE)
     {
         compiler_error(c, site, "unsupported array or channel element type");
         return NULL;
@@ -108,7 +108,7 @@ int add_field(Compiler *c, Type *type, const Type *field_type, Token name, Site 
 {
     unsigned index = type->count;
     unsigned offset;
-    if (!field_type || !field_type->size || field_type->kind == T_NIL || index == RECORD_LIMIT)
+    if (!field_type || !field_type->size || field_type->kind == T_VARIANT || field_type->kind == T_NIL || index == RECORD_LIMIT)
     {
         compiler_error(c, site, "unsupported record field type or arity");
         return 0;
@@ -145,7 +145,7 @@ const Type *tuple_type(Compiler *c, const Type *const *fields, unsigned count, S
     }
     for (index = 0; index < count; index++)
     {
-        if (!fields[index] || !fields[index]->size || fields[index]->kind == T_NIL)
+        if (!fields[index] || !fields[index]->size || fields[index]->kind == T_VARIANT || fields[index]->kind == T_NIL)
         {
             compiler_error(c, site, "unsupported tuple field type");
             return NULL;
@@ -233,7 +233,7 @@ const Type *reference_type(Compiler *c, const Type *target, Site site)
 {
     unsigned index;
     Type *type;
-    if (!target || target->kind != T_ADT)
+    if (!target || (target->kind != T_ADT && target->kind != T_VARIANT))
     {
         compiler_error(c, site, "ref requires a supported named ADT");
         return NULL;
@@ -327,8 +327,9 @@ static int read_formal(Compiler *c, Module *owner, Prototype *fn, Site formal)
         return 0;
     }
     type = read_type(c, owner, find_child(formal, "Type"));
-    if (!type)
+    if (!type || !type->size)
     {
+        compiler_error(c, formal, "parameter requires a complete value layout");
         return 0;
     }
     for (; name.node.kind; name = next(name))
@@ -369,8 +370,9 @@ int read_prototype(Compiler *c, Module *owner, Site site, Token name, int linkag
     fn.name = name;
     fn.extent = ARGUMENT_START;
     fn.result = read_type(c, owner, find_child(site, "Type"));
-    if (!fn.result)
+    if (!fn.result || (!fn.result->size && fn.result->kind != T_VOID))
     {
+        compiler_error(c, site, "result requires a complete value layout");
         return 0;
     }
     for (formal = child(params); formal.node.kind; formal = next(formal))

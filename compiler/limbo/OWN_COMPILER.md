@@ -29,7 +29,7 @@ https://github.com/bhgv/Inferno-OS-bhgv, experiment, pinned in the tools manifes
 - The local bootstrap still compiles `desktop-ide`, the other larger Limbo
   modules and the native headers beyond the scalar C interface generator.
   The migration requires executable lowering for the remaining constructs,
-  including tagged `pick` ADTs, `alt`, and exception handlers.
+  including `case`, `alt`, and exception handlers.
 
 ## Required direction
 

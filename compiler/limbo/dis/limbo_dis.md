@@ -48,7 +48,10 @@ replaces its destination by a same-directory rename.
 - Buffered and rendezvous `chan of` values use scalar or mapped payloads.
   `<-` and `<-=` use Dis's blocking operations. Direct `spawn` accepts
   a local or imported nonvariadic function without a result.
-- Recursive ADTs, tagged `pick` layouts and branching, `alt`, exception handlers,
+- Tagged ADTs with common fields and `pick` variants. The compiler supports
+  variant constructors, `tagof`, narrowed bindings in `pick` and scoped ADT
+  imports from a typed module instance.
+- Recursive ADTs, `case`, `alt`, exception handlers,
   exported globals, polymorphism and table operations still need lowering here. The FIR expression pipeline owns
   its existing table operations. The C native module generator uses its
   separate interface entry point.

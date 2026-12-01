@@ -74,7 +74,7 @@ static Value unpack(Compiler *c, Site left, Site right, Token op)
         else
         {
             Local *local = find_local(c, name);
-            if (!local)
+            if (!local || local->value.mode == ABSENT)
             {
                 compiler_error(c, member, "unknown tuple destination %.*s", (int)name.size, name.text);
                 return (Value){0};
@@ -267,8 +267,13 @@ static Value load_expression(Compiler *c, Site site)
  * RU: Транслировать унарную операцию, определённую грамматикой. */
 static Value unary(Compiler *c, Site site, Site arg, Token op)
 {
-    Value value = expression(c, arg);
+    Value value;
     const Type *type;
+    if (token_is(op, "tagof"))
+    {
+        return tag_expression(c, arg);
+    }
+    value = expression(c, arg);
     if (!value.type)
     {
         return value;

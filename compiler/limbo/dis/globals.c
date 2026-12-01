@@ -25,7 +25,7 @@ static Value global(Compiler *c, Token name)
 Value variable(Compiler *c, Token name)
 {
     Local *local = find_local(c, name);
-    return local ? local->value : global(c, name);
+    return local ? (local->value.mode == ABSENT ? (Value){0} : local->value) : global(c, name);
 }
 
 
@@ -35,7 +35,7 @@ static void add_global(Compiler *c, Token name, Site site, const Type *type)
 {
     unsigned cells = (type->size + CELL - 1) / CELL;
     Value slot = {type, MP, (int)(c->data_count * CELL), 0};
-    if (global(c, name).type || find_module(c, name) || c->global_count == LOCAL_LIMIT ||
+    if (!type->size || type->kind == T_VARIANT || global(c, name).type || find_module(c, name) || c->global_count == LOCAL_LIMIT ||
         cells > DATA_LIMIT - c->data_count)
     {
         compiler_error(c, site, "duplicate global name or exhausted module storage");

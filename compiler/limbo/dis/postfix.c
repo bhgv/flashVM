@@ -94,7 +94,7 @@ static Site call_arguments(Compiler *c, Site site, Cursor *input, Site *suffix)
 
 /* EN: Decode the head of a postfix chain and apply grammar-checked suffixes in order.
  * RU: Разрешить основание и обработать проверенные грамматикой суффиксы по порядку. */
-Value postfix(Compiler *c, Site site, int spawn)
+static Value lower_postfix(Compiler *c, Site site, int spawn, int tag_only)
 {
     Site primary = child(site);
     Site suffix = next(primary);
@@ -107,6 +107,7 @@ Value postfix(Compiler *c, Site site, int spawn)
     Module *owner = NULL;
     Import *import = NULL;
     const Type *record = NULL;
+    int tag = -1;
     input.at = primary.node.end;
     if (child(primary).node.kind)
     {
@@ -122,9 +123,10 @@ Value postfix(Compiler *c, Site site, int spawn)
         }
         else
         {
-            fn = find_function(c, head);
-            owner = find_module(c, head);
-            if (!fn && !owner)
+            record = local_type(c, head);
+            fn = record ? NULL : find_function(c, head);
+            owner = record ? NULL : find_module(c, head);
+            if (!fn && !owner && !record)
             {
                 unsigned ordinal;
                 Site member = own_member(c, head, &ordinal);
@@ -156,6 +158,16 @@ Value postfix(Compiler *c, Site site, int spawn)
             input.at = suffix.node.end;
             suffix = next(suffix);
             local_slot.type = NULL;
+        }
+        else if (token_is(op, ".") && record && tag < 0)
+        {
+            tag = pick_index(record, read_token(&input));
+            if (tag < 0)
+            {
+                compiler_error(c, site, "unknown pick variant");
+                return (Value){0};
+            }
+            record = record->tags[tag].layout;
         }
         else if (token_is(op, ".") && value.type && !import)
         {
@@ -193,7 +205,7 @@ Value postfix(Compiler *c, Site site, int spawn)
         else if (token_is(op, "(") && record && !spawn)
         {
             Site args = call_arguments(c, site, &input, &suffix);
-            value = record_literal(c, site, record, args);
+            value = record_literal(c, site, record, args, tag);
             record = NULL;
         }
         else if (token_is(op, "(") && (fn || import))
@@ -227,12 +239,47 @@ Value postfix(Compiler *c, Site site, int spawn)
             compiler_error(c, site, "unsupported postfix operation %.*s", (int)op.size, op.text);
         }
     }
+    if (tag_only && record && tag >= 0 && !c->error[0])
+    {
+        return integer(c, site, tag);
+    }
     if (spawn || !value.type || fn || owner || import || record)
     {
         compiler_error(c, site, "expected a value or a complete function call");
         return (Value){0};
     }
-    return value;
+    return tag_only ? pick_tag_value(c, site, value) : value;
+}
+
+
+/* EN: Lower an ordinary postfix expression or its direct spawn call.
+ * RU: Транслировать постфиксное выражение или его прямой вызов spawn. */
+Value postfix(Compiler *c, Site site, int spawn)
+{
+    return lower_postfix(c, site, spawn, 0);
+}
+
+
+/* EN: Resolve tagof of a selected type or evaluate and read one runtime tag.
+ * RU: Разрешить tagof для типа или вычислить выражение и прочитать его тег. */
+Value tag_expression(Compiler *c, Site site)
+{
+    Site inner = site;
+    while (inner.node.kind && !is_site(inner, "Postfix"))
+    {
+        Site nested = child(inner);
+        if (!nested.node.kind || next(nested).node.kind || inner.node.begin != nested.node.begin ||
+            inner.node.end != nested.node.end)
+        {
+            break;
+        }
+        inner = nested;
+    }
+    if (is_site(inner, "Postfix"))
+    {
+        return lower_postfix(c, inner, 0, 1);
+    }
+    return pick_tag_value(c, site, expression(c, site));
 }
 
 

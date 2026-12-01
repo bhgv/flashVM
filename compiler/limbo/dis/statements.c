@@ -37,7 +37,19 @@ static void bind(Compiler *c, Token name, Site site, Value value)
         return;
     }
     fn->locals[fn->local_count++] = (Local){name, site, value, c->scope, 1};
-    map_type(fn->named_roots, value.type, (unsigned)value.offset);
+    if (value.mode != ABSENT)
+    {
+        map_type(fn->named_roots, value.type, (unsigned)value.offset);
+    }
+}
+
+
+/* EN: Resolve a scoped imported type name without reading a runtime slot.
+ * RU: Разрешить импортированное имя типа без чтения ячейки времени выполнения. */
+const Type *local_type(Compiler *c, Token name)
+{
+    Local *local = find_local(c, name);
+    return local && local->value.mode == ABSENT ? local->value.type : NULL;
 }
 
 
@@ -62,7 +74,7 @@ Value declare_local(Compiler *c, Token name, Site site, const Type *type)
 
 /* EN: Start a lexical block and return its enclosing block ID.
  * RU: Войти в лексический блок и вернуть идентификатор внешнего блока. */
-static unsigned enter_scope(Compiler *c)
+unsigned enter_scope(Compiler *c)
 {
     unsigned enclosing = c->scope;
     c->scope = c->next_scope++;
@@ -72,7 +84,7 @@ static unsigned enter_scope(Compiler *c)
 
 /* EN: Retire visible names declared in this scope and restore its enclosing ID.
  * RU: Закрыть видимость имён данного блока и восстановить внешний блок. */
-static void leave_scope(Compiler *c, Site site, unsigned enclosing, int ends)
+void leave_scope(Compiler *c, Site site, unsigned enclosing, int ends)
 {
     unsigned i;
     for (i = c->current->local_count; i; i--)
@@ -80,7 +92,7 @@ static void leave_scope(Compiler *c, Site site, unsigned enclosing, int ends)
         Local *local = &c->current->locals[i - 1];
         if (local->scope == c->scope)
         {
-            if (!ends)
+            if (!ends && local->value.mode != ABSENT)
             {
                 release_value(c, site, local->value);
             }
@@ -94,7 +106,7 @@ static void leave_scope(Compiler *c, Site site, unsigned enclosing, int ends)
 /* EN: Translate a statement list in the current lexical scope.
  * Returns whether control cannot fall through its end.
  * RU: Транслировать список операторов. Результат сообщает, возможен ли выход через конец. */
-static int block(Compiler *c, Site site)
+int lower_block(Compiler *c, Site site)
 {
     Site item;
     int ends = 0;
@@ -202,7 +214,7 @@ static void loop_statement(Compiler *c, Site site)
     Site test = {0};
     Site step = {0};
     int after = token_is(first_token(site), "do");
-    Loop loop = {c->loop, -1, -1, 0};
+    Loop loop = {c->loop, -1, -1, 0, 0};
     unsigned enclosing = enter_scope(c);
     unsigned start;
     int done = -1;
@@ -276,15 +288,30 @@ static void return_statement(Compiler *c, Site site, Site arg)
 static void typed_locals(Compiler *c, Site site, Site names, Site decl)
 {
     Site type_site = find_child(decl, "Type");
-    const Type *type;
+    const Type *type = NULL;
+    Module *owner = NULL;
     Site item;
-    if (!type_site.node.kind || next(type_site).node.kind ||
+    if (token_is(first_token(decl), "import"))
+    {
+        Cursor target = cursor(child(decl));
+        Value module = variable(c, read_token(&target));
+        if (!module.type || module.type->kind != T_MODULE || read_token(&target).size)
+        {
+            compiler_error(c, decl, "type import requires a named module instance");
+            return;
+        }
+        owner = module.type->module;
+    }
+    else if (!type_site.node.kind || next(type_site).node.kind ||
         first_token(type_site).text != first_token(decl).text)
     {
         compiler_error(c, decl, "unsupported local declaration or initializer");
         return;
     }
-    type = read_type(c, c->implemented, type_site);
+    else
+    {
+        type = read_type(c, c->implemented, type_site);
+    }
     for (item = child(names); item.node.kind && !c->error[0]; item = next(item))
     {
         Cursor input = cursor(item);
@@ -294,7 +321,18 @@ static void typed_locals(Compiler *c, Site site, Site names, Site decl)
             compiler_error(c, site, "expected plain names in a local declaration");
             return;
         }
-        initialize_value(c, item, declare_local(c, name, item, type));
+        if (owner)
+        {
+            const Type *record = record_type(c, owner, name, item);
+            if (record)
+            {
+                bind(c, name, item, (Value){record, ABSENT, 0, 0});
+            }
+        }
+        else
+        {
+            initialize_value(c, item, declare_local(c, name, item, type));
+        }
     }
 }
 
@@ -313,7 +351,7 @@ static int statement(Compiler *c, Site site)
     if (is_site(nested, "Block") && !next(nested).node.kind)
     {
         unsigned enclosing = enter_scope(c);
-        int ends = block(c, nested);
+        int ends = lower_block(c, nested);
         leave_scope(c, site, enclosing, ends);
         return ends;
     }
@@ -324,6 +362,10 @@ static int statement(Compiler *c, Site site)
     if (is_site(nested, "LabeledStatement") && head.text == first_token(nested).text)
     {
         Site loop = child(nested);
+        if (is_site(loop, "PickStatement"))
+        {
+            return lower_pick(c, loop);
+        }
         if (is_site(loop, "WhileStatement") || is_site(loop, "ForStatement"))
         {
             loop_statement(c, loop);
@@ -359,15 +401,21 @@ static int statement(Compiler *c, Site site)
     {
         Cursor input = cursor(site);
         read_token(&input);
-        if (c->loop && token_is(read_token(&input), ";"))
+        int stop = token_is(head, "break");
+        Loop *control = c->loop;
+        while (control && !stop && control->selection)
         {
-            int *chain = token_is(head, "break") ? &c->loop->breaks : &c->loop->continues;
+            control = control->outer;
+        }
+        if (control && token_is(read_token(&input), ";"))
+        {
+            int *chain = stop ? &control->breaks : &control->continues;
             unsigned index;
             int branch;
-            for (index = c->current->local_count; index > c->loop->body_locals; index--)
+            for (index = c->current->local_count; index > control->body_locals; index--)
             {
                 const Local *local = &c->current->locals[index - 1];
-                if (local->visible)
+                if (local->visible && local->value.mode != ABSENT)
                 {
                     release_value(c, site, local->value);
                 }
@@ -378,7 +426,7 @@ static int statement(Compiler *c, Site site)
         }
         else
         {
-            compiler_error(c, site, "expected an unlabeled loop transfer inside a loop");
+            compiler_error(c, site, "expected an unlabeled transfer inside a loop or selection");
         }
         return 1;
     }
@@ -426,7 +474,7 @@ int lower_module(Compiler *c)
                 bind(c, name, site, (Value){type, FP, (int)offset, 0});
             }
         }
-        if (!block(c, fn->body))
+        if (!lower_block(c, fn->body))
         {
             return_statement(c, fn->body, (Site){0});
         }

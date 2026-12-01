@@ -52,6 +52,7 @@ typedef enum
     T_REAL = 'r',    /* Binary64 real. */
     T_STRING = 's',  /* UTF-8/Unicode String managed by Dis. */
     T_ARRAY = 'A',   /* Traced Array, with an element descriptor. */
+    T_VARIANT = 'p', /* Concrete layout of a group of pick tags. */
     T_ADT = 'a',     /* Nonrecursive field-bearing ADT value. */
     T_REF = 'R',     /* Traced reference to a declared ADT. */
     T_CHAN = 'C',    /* Typed managed channel. */
@@ -62,6 +63,13 @@ typedef enum
 
 typedef struct Type Type;
 typedef struct Module Module;
+
+typedef struct
+{
+    Token name;            /* Declared tag spelling. */
+    Site site;             /* Tag declaration in the original source. */
+    const Type *layout;     /* Concrete layout shared by aliases in the arm. */
+} PickTag;
 
 struct Type
 {
@@ -77,6 +85,10 @@ struct Type
     const Type *fields[RECORD_LIMIT]; /* Borrowed interned types in layout order. */
     unsigned offsets[RECORD_LIMIT]; /* Byte offsets of record fields. */
     unsigned descriptor;           /* Element descriptor ID when used by newa. */
+    const Type *parent;             /* Tagged base for a concrete alternative. */
+    PickTag tags[RECORD_LIMIT];     /* Ordered tags on a tagged ADT base. */
+    unsigned tag_count;            /* Number of declared tags, including aliases. */
+    Site declaration;              /* ADT declaration for debug symbols. */
     int complete;                  /* ADT layout completed, rather than in progress. */
 };
 
@@ -302,6 +314,7 @@ struct Loop
     Loop *outer;   /* Borrowed enclosing loop on the compiler stack. */
     int breaks;    /* Index of most recent pending break branch, or -1. */
     int continues; /* Index of most recent pending continue branch, or -1. */
+    int selection;       /* Set when this control accepts break only. */
     unsigned body_locals; /* Declaration count before entering the loop body. */
 };
 
@@ -377,6 +390,10 @@ const Type *container_type(Compiler *c, TypeKind kind, const Type *element, Site
 const Type *tuple_type(Compiler *c, const Type *const *fields, unsigned count, Site site);
 const Type *module_type(Compiler *c, Module *module, Site site);
 const Type *read_type(Compiler *c, Module *owner, Site site);
+int adt_fields(Compiler *c, Type *type, Site declaration, Site names);
+int layout_pick(Compiler *c, Type *base, Site pick);
+int pick_index(const Type *base, Token tag);
+Value pick_tag_value(Compiler *c, Site site, Value value);
 const Type *record_type(Compiler *c, Module *owner, Token name, Site site);
 const Type *reference_type(Compiler *c, const Type *target, Site site);
 const Type *named_type(Compiler *c, Module *owner, Site site);
@@ -395,7 +412,7 @@ unsigned format_frame(Compiler *c, Site site, const Import *import, const Value 
 Value operand(int mode, int offset);
 Value indirect(Value base, unsigned offset, const Type *type);
 Value field(Value value, unsigned index);
-Value record_literal(Compiler *c, Site site, const Type *type, Site args);
+Value record_literal(Compiler *c, Site site, const Type *type, Site args, int tag);
 Value record_reference(Compiler *c, Site site, Value value);
 Value record_field(Compiler *c, Site site, Value value, Token name);
 Value temporary(Compiler *c, const Type *type, Site site);
@@ -414,6 +431,7 @@ Value call(Compiler *c, Site site, Function *function, Value module, Import *imp
 
 /* EN/RU: Body lowering and output / трансляция тела и вывод. */
 Local *find_local(Compiler *c, Token name);
+const Type *local_type(Compiler *c, Token name);
 Value declare_local(Compiler *c, Token name, Site site, const Type *type);
 Value expression(Compiler *c, Site site);
 Value tuple_expression(Compiler *c, Site site);
@@ -422,11 +440,16 @@ Value convert(Compiler *c, Site site, const Type *target, Value value);
 Value length_of(Compiler *c, Site site, Value value);
 Value middle_value(Compiler *c, Site site, Value value);
 Value postfix(Compiler *c, Site site, int spawn);
+Value tag_expression(Compiler *c, Site site);
 void spawn_statement(Compiler *c, Site site);
 Value channel_create(Compiler *c, Site site);
 Value channel_recv(Compiler *c, Site site, Value channel);
 Value channel_send(Compiler *c, Site site, Value channel, Value value);
 Value array_create(Compiler *c, Site site);
+unsigned enter_scope(Compiler *c);
+void leave_scope(Compiler *c, Site site, unsigned enclosing, int ends);
+int lower_block(Compiler *c, Site site);
+int lower_pick(Compiler *c, Site site);
 int lower_module(Compiler *c);
 int write_module(Compiler *c, FILE *out, const char *path);
 int write_symbols(Compiler *c, FILE *out);

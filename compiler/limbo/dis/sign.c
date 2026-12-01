@@ -26,6 +26,34 @@ static void signature_byte(Signature *signature, char byte)
 }
 
 
+static int same_shape(const Type *left, const Type *right);
+
+
+/* EN: Compare concrete field layouts without following a variant's parent link.
+ * RU: Сравнить поля вариантов без перехода к родительскому ADT. */
+static int same_fields(const Type *left, const Type *right)
+{
+    unsigned index;
+    if (left->count != right->count)
+    {
+        return 0;
+    }
+    for (index = 0; index < left->count; index++)
+    {
+        if ((left->kind == T_ADT || left->kind == T_VARIANT) &&
+            !token_equal(left->field_names[index], right->field_names[index]))
+        {
+            return 0;
+        }
+        if (!same_shape(left->fields[index], right->fields[index]))
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+
 /* EN: Identify structurally equal finite ADTs, independent of their source names.
  * RU: Сравнить конечные структуры ADT независимо от их исходных имён. */
 static int same_shape(const Type *left, const Type *right)
@@ -35,18 +63,16 @@ static int same_shape(const Type *left, const Type *right)
     {
         return 1;
     }
-    if (left->kind != right->kind || left->count != right->count || left->kind == T_MODULE)
+    if (left->kind != right->kind || left->tag_count != right->tag_count || left->kind == T_MODULE ||
+        !same_fields(left, right) || (left->element && !same_shape(left->element, right->element)) ||
+        (left->parent && !same_shape(left->parent, right->parent)))
     {
         return 0;
     }
-    if (left->element && !same_shape(left->element, right->element))
+    for (index = 0; index < left->tag_count; index++)
     {
-        return 0;
-    }
-    for (index = 0; index < left->count; index++)
-    {
-        if ((left->kind == T_ADT && !token_equal(left->field_names[index], right->field_names[index])) ||
-            !same_shape(left->fields[index], right->fields[index]))
+        if (!token_equal(left->tags[index].name, right->tags[index].name) ||
+            !same_fields(left->tags[index].layout, right->tags[index].layout))
         {
             return 0;
         }
@@ -80,6 +106,18 @@ static int backreference(Signature *signature, const Type *type)
 }
 
 
+/* EN: Append a counted name in the legacy structural spelling.
+ * RU: Добавить байты имени в структурную сигнатуру. */
+static void signature_name(Signature *signature, Token name)
+{
+    size_t index;
+    for (index = 0; index < name.size; index++)
+    {
+        signature_byte(signature, name.text[index]);
+    }
+}
+
+
 /* EN: Append the legacy type spelling, preserving named fields and tuple boundaries.
  * RU: Добавить представление типа в Dis, сохраняя имена полей и границы кортежей. */
 static void signature_type(Signature *signature, const Type *type)
@@ -94,7 +132,7 @@ static void signature_type(Signature *signature, const Type *type)
         signature->unsupported = 1;
         return;
     }
-    if (type->kind == T_ADT && backreference(signature, type))
+    if ((type->kind == T_ADT || type->kind == T_VARIANT) && backreference(signature, type))
     {
         return;
     }
@@ -103,30 +141,41 @@ static void signature_type(Signature *signature, const Type *type)
     {
         signature_type(signature, type->element);
     }
-    if (!type->count)
+    if (!type->count && !type->tag_count && !type->parent)
     {
         return;
     }
     signature_byte(signature, '(');
-    for (index = 0; index < type->count; index++)
     {
-        if (index)
+        unsigned first = type->parent ? type->parent->count : 0;
+        for (index = first; index < type->count; index++)
         {
-            signature_byte(signature, ',');
-        }
-        if (type->kind == T_ADT)
-        {
-            Token name = type->field_names[index];
-            size_t byte;
-            for (byte = 0; byte < name.size; byte++)
+            if (index != first)
             {
-                signature_byte(signature, name.text[byte]);
+                signature_byte(signature, ',');
             }
-            signature_byte(signature, ':');
+            if (type->kind == T_ADT || type->kind == T_VARIANT)
+            {
+                signature_name(signature, type->field_names[index]);
+                signature_byte(signature, ':');
+            }
+            signature_type(signature, type->fields[index]);
         }
-        signature_type(signature, type->fields[index]);
+    }
+    for (index = 0; index < type->tag_count; index++)
+    {
+        const PickTag *tag = &type->tags[index];
+        signature_byte(signature, ',');
+        signature_name(signature, tag->name);
+        signature_byte(signature, '=');
+        signature_byte(signature, '>');
+        signature_type(signature, tag->layout);
     }
     signature_byte(signature, ')');
+    if (type->parent)
+    {
+        signature_type(signature, type->parent);
+    }
 }
 
 

@@ -45,6 +45,10 @@ Value temporary(Compiler *c, const Type *type, Site site)
 {
     unsigned offset;
     Function *fn = c->current;
+    if (type && !type->size)
+    {
+        compiler_error(c, site, "type has no complete value layout");
+    }
     if (!type || !fn || c->error[0])
     {
         return (Value){0};
@@ -114,7 +118,9 @@ void move(Compiler *c, Site site, Value value, Value destination)
     {
         return;
     }
-    if (value.type != destination.type && !(destination.type->pointer && value.type->kind == T_NIL))
+    if (value.type != destination.type && !(destination.type->pointer && value.type->kind == T_NIL) &&
+        !(destination.type->kind == T_REF && value.type->kind == T_REF &&
+            value.type->element->parent == destination.type->element))
     {
         compiler_error(c, site, "incompatible assignment, argument or result type");
         return;
@@ -124,7 +130,11 @@ void move(Compiler *c, Site site, Value value, Value destination)
         compiler_error(c, site, "void expression has no transportable value");
         return;
     }
-    if (value.type->count)
+    if (value.type->kind == T_VARIANT)
+    {
+        emit(c, site, MOVW, value, operand(ABSENT, 0), destination);
+    }
+    if (value.type->count || value.type->kind == T_VARIANT)
     {
         for (index = 0; index < value.type->count; index++)
         {
@@ -329,6 +339,11 @@ void initialize_value(Compiler *c, Site site, Value value)
     unsigned index;
     if (!value.type)
     {
+        return;
+    }
+    if (value.type->kind == T_VARIANT)
+    {
+        compiler_error(c, site, "a concrete pick value needs an explicit constructor");
         return;
     }
     if (value.type->count)

@@ -6,17 +6,15 @@
 
 /* EN: Add the data fields from one ADT member, expanding grouped names.
  * RU: Добавить поля одного члена ADT, разворачивая группу имён. */
-static int adt_fields(Compiler *c, Type *type, Site member)
+int adt_fields(Compiler *c, Type *type, Site decl, Site names)
 {
-    Site decl = find_child(member, "DeclType");
-    Site names = find_child(member, "Names");
     Site child_type = find_child(decl, "Type");
     Site item;
     const Type *field_type;
     if (!names.node.kind || !child_type.node.kind || first_token(decl).text != first_token(child_type).text ||
         token_is(first_token(child_type), "fn") || next(child_type).node.kind)
     {
-        compiler_error(c, member, "expected ordinary, nonrecursive ADT fields");
+        compiler_error(c, decl.node.kind ? decl : names, "expected ordinary, nonrecursive ADT fields");
         return 0;
     }
     field_type = read_type(c, type->module, child_type);
@@ -77,24 +75,42 @@ const Type *record_type(Compiler *c, Module *owner, Token name, Site site)
     type->name = name;
     type->module = owner;
     type->align = 1;
+    type->declaration = member;
     for (field_site = child(member); field_site.node.kind; field_site = next(field_site))
     {
         if (is_site(field_site, "AdtMember") && token_is(first_token(field_site), "pick"))
         {
-            compiler_error(c, field_site, "pick ADT layout is unsupported");
-            return NULL;
+            type->size = CELL;
+            type->align = CELL;
+            break;
         }
-        if (is_site(field_site, "AdtMember") && !adt_fields(c, type, field_site))
+    }
+    for (field_site = child(member); field_site.node.kind; field_site = next(field_site))
+    {
+        if (is_site(field_site, "AdtMember") && token_is(first_token(field_site), "pick"))
+        {
+            if (next(field_site).node.kind && is_site(next(field_site), "AdtMember"))
+            {
+                compiler_error(c, field_site, "pick must follow the common data fields");
+                return NULL;
+            }
+            if (!layout_pick(c, type, field_site))
+            {
+                return NULL;
+            }
+        }
+        else if (is_site(field_site, "AdtMember") &&
+            !adt_fields(c, type, find_child(field_site, "DeclType"), find_child(field_site, "Names")))
         {
             return NULL;
         }
     }
-    if (!type->count)
+    if (!type->count && !type->tag_count)
     {
         compiler_error(c, site, "empty ADT layout is unsupported");
         return NULL;
     }
-    type->size = align_to(type->size, type->align);
+    type->size = type->tag_count ? 0 : align_to(type->size, type->align);
     type->complete = 1;
     return type;
 }
@@ -107,7 +123,8 @@ const Type *named_type(Compiler *c, Module *owner, Site site)
     Cursor input = cursor(site);
     Token name = read_token(&input);
     Token separator = read_token(&input);
-    Module *module = find_module(c, name);
+    const Type *imported = local_type(c, name);
+    Module *module = imported ? NULL : find_module(c, name);
     if (!separator.size && module)
     {
         return module_type(c, module, site);
@@ -118,12 +135,25 @@ const Type *named_type(Compiler *c, Module *owner, Site site)
         name = read_token(&input);
         separator = read_token(&input);
     }
-    if (separator.size || !owner)
+    if ((separator.size && !token_is(separator, ".")) || !owner)
     {
         compiler_error(c, site, "unsupported named type");
         return NULL;
     }
-    return record_type(c, owner, name, site);
+    {
+        const Type *type = imported ? imported : record_type(c, owner, name, site);
+        if (type && token_is(separator, "."))
+        {
+            int index = pick_index(type, read_token(&input));
+            if (index < 0 || read_token(&input).size)
+            {
+                compiler_error(c, site, "unknown or unsupported pick variant");
+                return NULL;
+            }
+            return type->tags[index].layout;
+        }
+        return type;
+    }
 }
 
 
@@ -136,7 +166,7 @@ Value record_field(Compiler *c, Site site, Value record_value, Token name)
     {
         record_value = indirect(record_value, 0, record_value.type->element);
     }
-    if (record_value.type && record_value.type->kind == T_ADT)
+    if (record_value.type && (record_value.type->kind == T_ADT || record_value.type->kind == T_VARIANT))
     {
         for (index = 0; index < record_value.type->count; index++)
         {
@@ -156,14 +186,24 @@ Value record_field(Compiler *c, Site site, Value record_value, Token name)
 
 /* EN: Construct a value in a typed frame slot, evaluating fields in source order.
  * RU: Собрать значение в типизированной ячейке, вычисляя поля по порядку. */
-Value record_literal(Compiler *c, Site site, const Type *type, Site args)
+Value record_literal(Compiler *c, Site site, const Type *type, Site args, int tag)
 {
-    Value out = temporary(c, type, site);
+    Value out;
     unsigned index = 0;
+    if (type->tag_count)
+    {
+        compiler_error(c, site, "a tagged ADT constructor must select a variant");
+        return (Value){0};
+    }
+    out = temporary(c, type, site);
     Site arg;
     if (!out.type)
     {
         return out;
+    }
+    if (tag >= 0)
+    {
+        emit(c, site, MOVW, integer(c, site, tag), operand(ABSENT, 0), out);
     }
     for (arg = child(args); arg.node.kind && !c->error[0]; arg = next(arg))
     {
