@@ -1,33 +1,45 @@
 # limbo_dis
 
-[Русский](limbo_dis.ru.md) · [Compiler overview](../OWN_COMPILER.md)
+[Русский](limbo_dis.ru.md) · [Compiler overview](../OWN_COMPILER.md) ·
+[Machine-level FIR](../../../fir/v1/doc/NC64_LINK.md)
 
-Compile a Limbo implementation to a native-cell Dis module for DisVM.
-The compiler reads the same Coco/R tree as `limbo_tree`. It resolves
-the module declarations and types used by the implementation, then
-emits NC64 instructions, frame and array GC maps, and signed imports
-and exports. The driver runs on a POSIX host. Generated modules load
-and run in native-cell DisVM, with interpreter or JIT dispatch.
+Compile a Limbo implementation to a native-cell Dis module. Coco/R supplies the
+tokens for the source and includes. The semantic passes select instructions,
+frame and array GC maps, and import and export signatures. The compiler passes
+machine-level FIR to the linker. Linked modules run with the interpreter or JIT.
 
 ## Command
 
 ```text
-limbo_dis [-g] [-I directory]... -o output.dis source.b
+limbo_dis [--subset] [-g] [-I directory]... -o output.dis source.b
+limbo_dis [-I directory]... -a -t Module interface.m
 ```
 
 | Argument | Meaning |
 | --- | --- |
-| `source.b` | One source file with one `implement Module;` and a matching module declaration in its source or includes. |
-| `-I directory`, `-Idirectory` | Append a search directory. Relative includes first resolve beside the file that contains the directive, then in the supplied directories in order. Absolute includes use their written paths. |
-| `-o output.dis` | Required output path. The file receives an NC64 module with 8-byte cells. An exported parameterless `init: fn()` is its launch entry. |
-| `-g` | Also emit `output.sbl` beside the module. The map contains the generated instruction PCs, source spans, function names and named frame slots. |
+| `source.b` | Source with `implement Module;` and the corresponding module declaration in the source or its includes. |
+| `-I directory`, `-Idirectory` | Append a search directory. In the native workspace profile, relative includes try the primary source directory, followed by search directories in order. Absolute includes use their written paths. |
+| `-o output.dis` | Output module with 8-byte NC64 cells. A runnable module exports `init` as its entry. |
+| `-g` | Write a sibling `output.sbl` with final instruction PCs, source spans, function names and named frame slots. |
+| `-a -t Module interface.m` | Generate the native C declarations and dispatch table for the selected module on stdout. Use an `include` directive for other module declarations it needs. This mode requires the retained semantic SDK. |
+| `--subset` | First argument to use the standalone semantic subset. A build without the retained SDK uses this subset by default. Both modes link through FIR. |
 
-Status 0 means the requested files were published. Status 1 reports a syntax,
-type, coverage, resource or I/O error. Status 2 reports incorrect options.
-Compilation and serialization complete before publication. Each output
-replaces its destination by a same-directory rename.
+Status 0 indicates success. Native mode returns 1 on a compilation, link, I/O or
+usage error. With `--subset`, status 2 identifies a usage error. Both modes stage
+the Dis and symbol files beside their destinations before publishing. Each
+artifact replaces its destination by rename. Parallel builds use one compiler
+process per module.
 
-## Language coverage
+## Native workspace coverage
+
+The native build uses the retained semantic passes for regular Limbo programs
+and Dis extensions used by the runtime. It covers recursive and tagged ADTs,
+methods, list operations, exception handlers, channels and module linkage.
+Each source file is bounded by the Coco/R input limit of 2 MiB. See the
+[compiler overview](../OWN_COMPILER.md) for the toolchain and provenance.
+
+## Standalone semantic subset
+
 
 - Typed module loads and callable imports. Function arguments and results can
   carry module instances with a complete callable interface. Reference numbering
@@ -67,12 +79,11 @@ Parallel builds use one process per module.
 
 ## Build and run
 
-The [standalone build](../README.md) provides the tool. A native DisVM
-build produces it from the bundled Coco/R C sources when no explicit
-Coco/R C toolchain is configured. The native build targets
-`disvm_desktop_app` and `disvm_desktop_paired` compile `desktop.b` and
-`desktop-paired.b` with `limbo_dis -g` and install the matching .dis/.sbl
-pairs. The launcher can also be compiled from the repository root.
+Run `./build-workspace.sh --projects limbo` from the repository root to build the
+compiler. The [independent build guide](../README.md) gives explicit generator
+and source SDK options. Native DisVM builds use the included Coco/R generator
+by default. The runtime installs the compiler as `limbo-native`. The following
+command builds the paired desktop launcher from the repository root.
 
 ```sh
 limbo_dis -g -I disVM/upstream/module -I ide/dis/app \

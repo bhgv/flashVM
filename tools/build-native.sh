@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 bhgv
+# EN: Build the portable C tools and their sources through the native make backends.
+# RU: Сборка переносимых инструментов C нативными make-бэкендами.
 # Direct POSIX C builds used by Make/mk; no CMake, Meson or installed Coco/R SDK.
 set -euo pipefail
 ROOT=$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
@@ -48,12 +51,15 @@ link_program() {
         "${user_ldflags[@]}" -o "$output"
 }
 
-# EN: Link the owned Dis emitter using the same Coco/R library as limbo_parse.
-# RU: Собрать генератор Dis с той же библиотекой Coco/R, что и limbo_parse.
+# EN: Build the standalone Dis compiler into output with Coco/R, FIR and the linker.
+# RU: Собрать отдельный компилятор Dis в output с Coco/R, FIR и линкером.
 build_limbo_dis() {
     local output=$1 source="$ROOT/compiler/limbo/dis"
+    local fir="$ROOT/fir/v1"
+    local linker="$ROOT/linker"
     "$cc" -std=c99 -O2 "${user_cppflags[@]}" "${user_cflags[@]}" \
-        "${includes[@]}" "$source"/*.c "$output/libfrontend.a" \
+        "${includes[@]}" "-I$fir/include" "-I$linker/include" \
+        "$source"/*.c "$fir/nc64/module.c" "$linker/nc64/link.c" "$output/libfrontend.a" \
         "${user_ldflags[@]}" -o "$output/limbo_dis"
 }
 
@@ -70,10 +76,15 @@ parser_defines() {
 
 # Generate fresh files with the same authoritative Coco/R grammar and failure rules.
 generate_parser() {
-    local name=$1 source=$2 output=$3 suffix
+    local name=$1 source=$2 output=$3 suffix generated
     mkdir -p "$output"
     for suffix in p.c s.c p.h s.h c.h e.h; do rm -f "$output/$name$suffix"; done
-    cp "$source" "$output/$name.atg"
+    if [[ "$name" == limbo ]]; then
+        local grammar_dir=${source%/*}
+        cat "$source" "$grammar_dir"/{declarations,statements,expressions,types}.atg > "$output/$name.atg"
+    else
+        cp "$source" "$output/$name.atg"
+    fi
     if ! (cd "$output" && CRFRAMES="$ROOT/tools/coco-r-C/upstream/frames" \
         "$build_root/cocor/cocor" "$name.atg") > "$output/generation.log" 2>&1; then
         cat "$output/generation.log" >&2; return 1
@@ -82,7 +93,18 @@ generate_parser() {
         cat "$output/generation.log" >&2; return 1
     fi
     for suffix in p.c s.c p.h s.h c.h e.h; do
-        [[ -f "$output/$name$suffix" ]] || { cat "$output/generation.log" >&2; return 1; }
+        generated="$output/$name$suffix"
+        if [[ ! -f "$generated" ]]; then
+            cat "$output/generation.log" >&2
+            return 1
+        fi
+        if [[ "$name" == limbo ]]; then
+            {
+                printf '/* Copyright (c) 2026 bhgv */\n'
+                cat "$generated"
+            } > "$generated.notice"
+            mv "$generated.notice" "$generated"
+        fi
     done
 }
 

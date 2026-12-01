@@ -1,54 +1,39 @@
-# Our Limbo compiler: priority and interface contract
+# Limbo compiler and native Dis modules
 
-[Русский](OWN_COMPILER.ru.md) · [Syntax/API](frontend/README.md) ·
-[Dis/SWF external modules](examples/external-modules/README.md) ·
-[Source debug](../../fir/v1/doc/SOURCE_DEBUG.md)
+[Русский](OWN_COMPILER.ru.md) · [Coco/R API](frontend/README.md) ·
+[limbo_dis command](dis/limbo_dis.md) · [Dis/SWF external modules](examples/external-modules/README.md)
 
-Our C99/Coco/R frontend serves the native module compiler. The FIR pipeline
-compiles its own set of executable expressions.
-The owner's C and Limbo compiler versions under tools/limbo-bootstrap/upstream
-are reference/bootstrap sources, especially stubs.b and sbl.b. They are not
-renamed and advertised as our completed compiler. Their upstream is
-https://github.com/bhgv/Inferno-OS-bhgv, experiment, pinned in the tools manifest.
+The native DisVM build uses `limbo_dis` for Limbo programs, standard libraries,
+embedded services and the paired IDE. Coco/R parses the main source and each
+include. It supplies exact token spans to the retained semantic passes, which
+resolve declarations, type-check the program and select NC64 instructions.
+The compiler lowers those instructions into
+[machine-level FIR](../../fir/v1/doc/NC64_LINK.md). The linker encodes the
+final `.dis` image and resolves its code addresses.
 
-## Current executable steps
+## Toolchain boundaries
 
-- The broader Coco/R grammar produces an owned concrete syntax tree and explicit
-  `.m` declaration catalog with source spans. This is separate from semantic lowering.
-- `limbo_bindings` consumes that catalog and emits C99/Python external scaffolds,
-  external AS module adapters, AS proxies for Dis modules, or neutral JSON descriptors.
-  The SAME `.m` header describes either a Dis or a non-Dis implementation and AS callers.
-- The numeric Limbo→FIR adapter compiles lexical integer examples. `fir1_source -g`
-  emits FIRDBG1 with the exact source snapshot, pre-optimization SSA origins,
-  variable bindings and lexical scope events. It is not a final Dis/SWF PC map.
-- [`limbo_dis`](dis/limbo_dis.md) compiles modules from the same Coco/R tree
-  to NC64 Dis with typed imports and exports, verified frame and array layouts,
-  and final-PC `.sbl` maps. The native workspace uses this path for
-  `desktop-ide`, `desktop-paired`, `idetabview`, `idethumbnails` and `idevectorlabels`, as well as
-  `console-check`, `idedeskclip`, `idedocking`, `idepick`, `iderails` and `idetoolpalette`.
-- The local bootstrap compiles the remaining Limbo libraries and examples and
-  generates native headers outside the scalar C interface generator's profile.
-  Those builds still need coverage for constructs such as recursive ADTs and
-  exception handlers.
+- The retained semantic and ABI code comes from the pinned C Limbo compiler.
+  The build adapts a small number of integration points in generated copies.
+  The original C and Limbo files remain in the
+  [upstream selection](../../tools/limbo-bootstrap/UPSTREAM.json).
+- `limbo_dis -g` also produces the `.sbl` map for the final instruction order.
+  `limbo_dis -a -t Module` generates matching C layouts and builtin dispatch
+  tables from checked interface declarations.
+- `limbo_tree` and `limbo_interface` expose the Coco/R syntax tree and interface
+  catalog. `limbo_bindings` uses that catalog to make C99 and Python scaffolds,
+  AS module adapters and callers, or neutral JSON descriptors. One `.m` can
+  describe a Dis or external module.
+- `fir1_source` implements the
+  [numeric source profile](../../fir/v1/doc/SOURCE_SYNTAX.md). Its `-g` output
+  records high-level FIR origins and scopes. The native module compiler uses
+  the machine-level FIR representation and the Dis `.sbl` map.
+- The standalone `limbo-bootstrap` executable serves the native compiler
+  oracle tests and the separate classic toolchain.
 
-## Required direction
+Dis and SWF keep their own execution, scheduling and heaps. The
+[external module contract](examples/external-modules/README.md) uses typed
+values and capabilities to cross that boundary.
 
-1. Keep all new source parsers on Coco/R, with readable attributed grammars.
-2. Add full semantic/type/module resolution and target-correct layouts to our Limbo,
-   using both upstream versions as references. The Limbo version is important for
-   eventual self-hosted portable tooling, not just the C bootstrap.
-3. Preserve/relocate debug origins through FIR optimization, object emission/linking
-   and Dis/SWF/JIT publication; expose functions, lexical variables and source maps.
-4. Generate external modules from `.m` for C and AS as first-class targets, with other
-   languages possible through the descriptor. Generate AS callers of Dis from the
-   same header. Check real signatures and marshal values/capabilities, not private frames.
-5. Execute Limbo/Dis and AS/SWF complementarily with separate ownership, scheduling
-   and heaps connected by checked typed channels/modules. Possible later unification
-   must be designed and verified explicitly; no merged container is claimed here.
-
-The AS bindings generate adapters and a transport contract. The native C
-generator emits checked signatures and frame layouts for its scalar profile.
-Complex native interfaces, the remaining executable Limbo constructs and
-full AS lowering still need implementation.
-
-[Structured function signatures / Структурированные сигнатуры](frontend/SIGNATURES.md)
+[Structured function signatures](frontend/SIGNATURES.md) ·
+[Dis source maps](symbols/README.md)

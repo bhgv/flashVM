@@ -8,7 +8,7 @@
 # RU: Заимствовать base/destination/component/source из install_component через область Bash;
 # использовать общие copy/program. Ошибки передаются через set -e, входы не поглощаются.
 install_runtime_payload() {
-    file=$(program "$base" limbo-bootstrap)
+    file=$(program "$base" limbo_dis)
     copy_file "$file" "$destination/limbo-native" 755
     copy_file "$base/bootstrap/target-abi.json" "$destination/ABI.json"
     for file in "$base"/*.dis "$base"/*.sbl; do

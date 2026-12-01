@@ -6,6 +6,13 @@
 #include "styx_export.h"
 #include "interface_source.h"
 
+#ifdef LIMBO_FIR_LINKER
+#include "fir_dis.h"
+/* Include the Styx footer in the same staged image as the module's code. */
+#define Bputc limbo_fir_byte
+#define Bwrite limbo_fir_write
+#endif
+
 #define SHAPE_MAX 48U /* Shape bytes excluding NUL, consistent with hosted Dis. */
 #define TABLE_MAX 65536U /* Limit for each section, including its final marker. */
 #define DEPTH_MAX 6U /* Per-value bound on nested compiler types. */

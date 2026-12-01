@@ -6,9 +6,9 @@
 add_custom_command(OUTPUT "${view}/launchcontext_decl.h" "${view}/launchcontext_table.h"
     COMMAND "${CMAKE_COMMAND}" -E make_directory "${view}"
     COMMAND "${PYTHON_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/prepare_proxyhost.py"
-        --module Launchcontext --compiler "$<TARGET_FILE:limbo-bootstrap>"
+        --module Launchcontext --compiler "$<TARGET_FILE:limbo_dis>"
         --interface "${root}/disVM/module/launchcontext.m" --output "${view}"
-    DEPENDS limbo-bootstrap prepare_proxyhost.py "${root}/disVM/module/launchcontext.m" VERBATIM)
+    DEPENDS limbo_dis prepare_proxyhost.py "${root}/disVM/module/launchcontext.m" VERBATIM)
 add_custom_target(disvm_launchcontext_sources DEPENDS "${view}/launchcontext_decl.h" "${view}/launchcontext_table.h")
 add_dependencies(disvm disvm_launchcontext_sources)
 target_sources(disvm PRIVATE vfs/launch/context.c vfs/launch/managed.c)

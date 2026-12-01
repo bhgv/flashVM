@@ -155,9 +155,8 @@ and pointer-bearing module data. No temporary Limbo compiler emits these program
 Next required stages include typed functions/module signatures and imports,
 SSA joins/source loops, f64/strings, source channels, broader Limbo/AS lowering, Dis
 linking and SBL/source-PC mapping. Existing source `-g DEBUG.json` origins remain
-available but are not automatically a Dis `.sbl`. The complete graphical IDE
-still uses temporary source-built bootstrap modules until its language subset
-can be lowered by our compiler.
+available but are not automatically a Dis `.sbl`. The native graphical IDE
+uses the [machine-level FIR toolchain](NC64_LINK.md) for its modules and `.sbl` maps.
 
 [Terminal decision tutorial](../examples/dis/README.md#terminal-decisions-and-capture-flags)
 contains a three-slot path example. Tests additionally cover six signed source

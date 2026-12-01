@@ -1,0 +1,416 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Expression precedence, literal construction and postfix operators.
+ * RU: Приоритет выражений, литералы и постфиксные операции. */
+
+  /* EN: Read a comma sequence at the weakest precedence.
+   * RU: Самый низкий приоритет: последовательность выражений через запятую. */
+  Expression =
+                                                                        (. limbo_tree_enter("Expression", S_NextPos); .)
+    (
+        Assignment
+        {
+            "," Assignment
+        }
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Associate assignment from right to left.
+   * RU: Присваивание разбирается рекурсией справа: a = b = c.
+   * Проверка допустимости левой части относится к будущему семантическому проходу. */
+  Assignment =
+                                                                        (. limbo_tree_enter("Assignment", S_NextPos); .)
+    (
+                                                                        (. limbo_syntax_enter(); .)
+        (
+            LoadExpression
+            [
+                (
+                    "="
+                    | ":="
+                    | "+="
+                    | "-="
+                    | "*="
+                    | "/="
+                    | "%="
+                    | "**="
+                    | "&="
+                    | "|="
+                    | "^="
+                    | "<<="
+                    | ">>="
+                    | "<-"
+                    [
+                        "="
+                    ]
+                    | "<-="
+                )
+                Assignment
+            ]
+        )
+                                                                        (. limbo_syntax_leave(); .)
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Associate list construction to the right below bitwise operators.
+   * RU: Конструирование списка :: рекурсивно справа и связывается слабее логических операций. */
+  Cons =
+                                                                        (. limbo_tree_enter("Cons", S_NextPos); .)
+    (
+                                                                        (. limbo_syntax_enter(); .)
+        BitOr
+        [
+            "::" Cons
+        ]
+                                                                        (. limbo_syntax_leave(); .)
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Read a disjunction whose operands may contain logical conjunctions.
+   * RU: Логическое ИЛИ; более сильные операторы разбираются внутри LogicalAnd. */
+  LogicalOr =
+                                                                        (. limbo_tree_enter("LogicalOr", S_NextPos); .)
+    (
+        LogicalAnd
+        {
+            "||" LogicalAnd
+        }
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Read a conjunction whose operands may contain bitwise disjunctions.
+   * RU: Логическое И; следующий уровень — побитовое ИЛИ. */
+  LogicalAnd =
+                                                                        (. limbo_tree_enter("LogicalAnd", S_NextPos); .)
+    (
+        Cons
+        {
+            "&&" Cons
+        }
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Repeated bitwise OR associates from left to right.
+   * RU: Побитовое ИЛИ. Повторение задаёт левую ассоциативность этого уровня. */
+  BitOr =
+                                                                        (. limbo_tree_enter("BitOr", S_NextPos); .)
+    (
+        BitXor
+        {
+            "|" BitXor
+        }
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Read bitwise XOR above bitwise OR.
+   * RU: Побитовое исключающее ИЛИ; операнды имеют более высокий приоритет. */
+  BitXor =
+                                                                        (. limbo_tree_enter("BitXor", S_NextPos); .)
+    (
+        BitAnd
+        {
+            "^" BitAnd
+        }
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Read bitwise AND below equality comparisons.
+   * RU: Побитовое И; сравнения равенства связываются сильнее. */
+  BitAnd =
+                                                                        (. limbo_tree_enter("BitAnd", S_NextPos); .)
+    (
+        Equality
+        {
+            "&" Equality
+        }
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Read equality comparisons after relational expressions.
+   * RU: Сравнения равенства; каждый операнд сначала проходит относительные сравнения. */
+  Equality =
+                                                                        (. limbo_tree_enter("Equality", S_NextPos); .)
+    (
+        Relational
+        {
+            (
+                "=="
+                | "!="
+            )
+            Relational
+        }
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Read ordered comparisons below shifts.
+   * RU: Относительные сравнения; операции сдвига имеют более высокий приоритет. */
+  Relational =
+                                                                        (. limbo_tree_enter("Relational", S_NextPos); .)
+    (
+        Shift
+        {
+            (
+                "<"
+                | ">"
+                | "<="
+                | ">="
+            )
+            Shift
+        }
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Read shifts whose operands may contain addition and subtraction.
+   * RU: Сдвиги; сложение и вычитание разбираются до выполнения сдвига. */
+  Shift =
+                                                                        (. limbo_tree_enter("Shift", S_NextPos); .)
+    (
+        Additive
+        {
+            (
+                "<<"
+                | ">>"
+            )
+            Additive
+        }
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Associate addition and subtraction left to right below products.
+   * RU: Сложение/вычитание: повторение — левая ассоциативность, Product — сильнее. */
+  Additive =
+                                                                        (. limbo_tree_enter("Additive", S_NextPos); .)
+    (
+        Product
+        {
+            (
+                "+"
+                | "-"
+            )
+            Product
+        }
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Read multiplication, division and remainder below unary operations.
+   * RU: Умножение, деление и остаток: операнды разбираются как унарные выражения. */
+  Product =
+                                                                        (. limbo_tree_enter("Product", S_NextPos); .)
+    (
+        Unary
+        {
+            (
+                "*"
+                | "/"
+                | "%"
+            )
+            Unary
+        }
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* Префиксные операции рекурсивны; Postfix отвечает за вызовы и обращения. */
+  /* EN: Read prefix operators, conversions, loads and collection constructors.
+   * RU: chan/array создают составные значения; ref, <- и преобразования типов
+   * являются префиксами. load содержит имя типа загружаемого модуля. */
+  Unary =
+                                                                        (. limbo_tree_enter("Unary", S_NextPos); .)
+    (
+                                                                        (. limbo_syntax_enter(); .)
+        (
+            IF(NamedCastAhead(Sym == identSym || Sym == tableSym)) NamedType Unary
+            |
+            (
+                "!"
+                | "~"
+                | "+"
+                | "-"
+                | "++"
+                | "--"
+                | "<-"
+                | "hd"
+                | "tl"
+                | "len"
+                | "keysof"
+                | "tagof"
+                | "ref"
+                | "byte"
+                | "int"
+                | "big"
+                | "real"
+                | "string"
+                | "*"
+            )
+            Unary
+            | FixedType Unary
+            | "chan"
+            [
+                "[" Expression "]"
+            ]
+            "of" Type
+            | ArrayCreation
+            | IF(Sym == tableSym && TableTypeAhead()) "table" "of" Type
+            | "list" "of" "{" ListElements "}"
+            | Power
+        )
+                                                                        (. limbo_syntax_leave(); .)
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: An omitted size is legal only when initializer values determine it.
+   * RU: Размер разрешено опустить, если его определяют начальные значения. */
+  ArrayCreation =
+                                                                        (. limbo_tree_enter("ArrayCreation", S_NextPos); .)
+    (
+                                                                        (. int sized = 0; .)
+        "array"
+        (
+            "["
+            [
+                Expression                                              (. sized = 1; .)
+            ]
+            "]" "of"
+            (
+                Type                                                    (.
+                                                                            if (!sized)
+                                                                                SemError(1301);
+                                                                        .)
+                | "{" InitializerList "}"
+            )
+            | "of"
+            (
+                "byte"
+                | "int"
+                | "big"
+                | "real"
+                | "string"
+            )
+            Unary
+        )
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: A single trailing comma is allowed; an empty initializer list is not.
+   * RU: Непустой список начальных значений допускает одну завершающую запятую. */
+  InitializerList =
+                                                                        (. limbo_tree_enter("InitializerList", S_NextPos); .)
+    (
+        Initializer
+        {
+            IF(Sym==CommaSym && InitializerAfterComma()) ","
+            Initializer
+        }
+        [
+            ","
+        ]
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Read a positional value, an explicit index or a wildcard fill.
+   * RU: Элемент array initializer либо индекс => значение, включая * => значение. */
+  Initializer =
+                                                                        (. limbo_tree_enter("Initializer", S_NextPos); .)
+    (
+        IF(Sym==StarSym && WildcardAhead()) "*" "=>" Assignment
+        | Assignment
+        [
+            "=>" Assignment
+        ]
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Apply selections, subscripts and calls before a final ++ or --.
+   * RU: Цепочка обращений к полям, индексирования и вызовов; затем ++ или --. */
+  Postfix =
+                                                                        (. limbo_tree_enter("Postfix", S_NextPos); .)
+    (
+        Primary
+        {
+            "." MemberName
+            | "->" MemberName
+            | Subscript
+            | "("
+            [
+                Expression
+            ]
+            ")"
+        }
+        [
+            "++"
+            | "--"
+        ]
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Index or slice: either bound may be omitted, but an empty index is illegal.
+   * RU: У среза можно опустить любую границу. Пустой индекс запрещён. */
+  Subscript =
+                                                                        (. limbo_tree_enter("Subscript", S_NextPos); .)
+    (
+        "["
+        (
+            ":"
+            [
+                Expression
+            ]
+            | Export
+            (
+                ":"
+                [
+                    Expression
+                ]
+                |
+                {
+                    "," Export
+                }
+            )
+        )
+        "]"
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Read a name, literal, parenthesized value or compound literal.
+   * RU: Атомы выражений: литералы, имена, группировка и составные литералы. */
+  Primary =
+                                                                        (. limbo_tree_enter("Primary", S_NextPos); .)
+    (
+                                                                        (. limbo_syntax_enter(); .)
+        (
+            Identifier
+            | number
+            | radix
+            | text
+            | character
+            | "nil"
+            | "(" Expression ")"
+        )
+                                                                        (. limbo_syntax_leave(); .)
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* Contextual "table" is also legal as an ordinary source identifier.
+   * Контекстное слово table также допустимо в качестве обычного имени. */
+  Identifier =
+    ident
+    | "table"
+  .
+

@@ -1,0 +1,26 @@
+# Copyright (c) 2026 bhgv
+# EN: Build the NC64 target of the linker from an explicitly supplied FIR SDK.
+# RU: Сборка NC64-цели линкера с явно выбранным SDK FIR.
+cmake_minimum_required(VERSION 3.10)
+project(swl_nc64 LANGUAGES C)
+if(NOT TARGET fir_nc64)
+    set(FIR_NC64_ROOT "" CACHE PATH "Explicit directory with the fir_nc64 CMake project")
+    if(NOT EXISTS "${FIR_NC64_ROOT}/CMakeLists.txt")
+        message(FATAL_ERROR "Provide FIR_NC64_ROOT or the fir_nc64 target")
+    endif()
+    add_subdirectory("${FIR_NC64_ROOT}" fir)
+endif()
+add_library(swl_nc64 STATIC link.c)
+target_include_directories(swl_nc64 PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/../include")
+target_link_libraries(swl_nc64 PRIVATE fir_nc64)
+set_target_properties(swl_nc64 PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED YES C_EXTENSIONS NO)
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(swl_nc64 PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+
+if(BUILD_TESTING AND CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
+    enable_testing()
+    add_executable(swl_nc64_test test_link.c)
+    target_link_libraries(swl_nc64_test PRIVATE swl_nc64 fir_nc64)
+    add_test(NAME swl_nc64_relocations COMMAND swl_nc64_test)
+endif()

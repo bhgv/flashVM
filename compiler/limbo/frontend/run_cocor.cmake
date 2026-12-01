@@ -1,4 +1,6 @@
-# Run the external host generator without accepting stale or incomplete outputs.
+# Copyright (c) 2026 bhgv
+# EN: Run the Coco/R generator and preserve both generated and upstream notices.
+# RU: Запуск Coco/R с сохранением уведомлений проекта и upstream.
 # Check exit status, diagnostics and outputs; never rely on an old generated file.
 foreach(required COCOR_EXECUTABLE COCOR_ROOT GRAMMAR)
   if(NOT DEFINED ${required} OR "${${required}}" STREQUAL "")
@@ -21,5 +23,7 @@ foreach(path IN LISTS outputs)
   if(NOT EXISTS "${path}")
     message(FATAL_ERROR "Coco/R did not generate ${path}:\n${output}\n${error}")
   endif()
+  file(READ "${path}" generated_source)
+  file(WRITE "${path}" "/* Copyright (c) 2026 bhgv */\n${generated_source}")
 endforeach()
 message(STATUS "Coco/R ${GRAMMAR}: ${output}${error}")

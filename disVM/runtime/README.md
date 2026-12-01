@@ -147,10 +147,11 @@ SDK and IDE packages keep their classic format unchanged.
 ./disvm console-check.dis
 ```
 
-The project's own Coco/R-to-FIR compiler remains the intended compiler path.
-This selected upstream bootstrap enables runnable integration now. Debug symbols
-are shipped beside native modules; the [built-in debugger](DEBUGGER.md) provides
-session-bound run control and retained stack/object inspection.
+The installed program is `limbo_dis`. It uses Coco/R and verified semantic
+passes to build FIR, then links a native image. The build uses it for runtime
+modules, embedded services and the paired IDE. Debug symbols ship alongside the
+modules. The [built-in debugger](DEBUGGER.md) supports session-bound run control
+and stack/object inspection. [Compiler pipeline](../../compiler/limbo/OWN_COMPILER.md).
 
 ## Host boundary
 
@@ -333,8 +334,8 @@ breakpoints. [Русский контракт](../../fir/v1/doc/DIS_BACKEND.ru.m
 
 Configure optional cross-project tests with DVM_FIR_COMPILER and
 DVM_FIR_SOURCE_COMPILER pointing to our built fir1/fir1_source. The standalone
-runtime still builds without those paths. The existing graphical IDE still
-requires the temporary bootstrap until broader source lowering is implemented.
+runtime builds without those optional tools. The native IDE compiles with the
+[native module toolchain](../../compiler/limbo/OWN_COMPILER.md).
 
 ## Exact instruction quota and scalar CFG, component 0.9.0
 

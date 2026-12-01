@@ -6,9 +6,11 @@
 
 [Exclusive binary file creation / Эксклюзивное создание](doc/EXCLUSIVE_FILES.md)
 
-Development version: **0.1900** (see [VERSION.txt](VERSION.txt)). New commit subjects
+Development version: **0.1901** (see [VERSION.txt](VERSION.txt)). New commit subjects
 start with `v<version> ` and an English description. Increase the subversion before each
 commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
+
+[Native Limbo compilation through FIR](../compiler/limbo/OWN_COMPILER.md).
 
 [Read public Dis interfaces and constants](doc/STYX_RPC_MODULE_INFO.md).
 

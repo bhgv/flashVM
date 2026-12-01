@@ -1,0 +1,321 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Function signatures, blocks and control flow.
+ * RU: Сигнатуры, блоки и управление потоком исполнения. */
+
+  /* EN: Read an optionally empty parenthesized parameter list.
+   * RU: Скобки вокруг необязательного списка формальных параметров Limbo. */
+  Parameters =
+                                                                        (. limbo_tree_enter("Parameters", S_NextPos); .)
+    (
+                                                                        (. int variadic = 0; .)
+        "("
+        [
+                                                                        (. variadic = Sym == StarSym; .)
+            Formal
+            {
+                ","                                                     (.
+                                                                            if (variadic)
+                                                                                SemError(1302);
+                                                                            variadic = Sym == StarSym;
+                                                                        .)
+                Formal
+            }
+        ]
+        ")"
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Read a named group, self argument or variadic marker.
+   * RU: Формальный параметр: группа имён и тип, self-параметр либо вариативная звёздочка. */
+  Formal =
+                                                                        (. limbo_tree_enter("Formal", S_NextPos); .)
+    (
+        "*"
+        | Names ":"
+        (
+            "self"
+            [
+                "ref"
+            ]
+            NamedType
+            | Type
+        )
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Read function parameters, optional result and body.
+   * RU: Сигнатура определения Limbo и тело: возвращаемый тип необязателен. */
+  FunctionTail =
+                                                                        (. limbo_tree_enter("FunctionTail", S_NextPos); .)
+    (
+        Parameters
+        [
+            IF(Sym == ColonSym) ":" Type
+        ]
+        ForPoly Raises Block
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Consume brace-delimited instructions and declarations.
+   * RU: Блок ограничивает последовательность элементов фигурными скобками. */
+  Block =
+                                                                        (. limbo_tree_enter("Block", S_NextPos); .)
+    (
+        "{"
+        {
+            Statement
+        }
+        "}"
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Distinguish declarations after a colon and dispatch compound statements.
+   * RU: Инструкции Limbo. Декларация локальной переменной использует общий
+   * префикс выражения; после двоеточия разбирается DeclType.
+   * Ветвления каналов/вариантов вынесены в отдельные правила ниже. */
+  Statement =
+                                                                        (. limbo_tree_enter("Statement", S_NextPos); .)
+    (
+                                                                        (. limbo_syntax_enter(); .)
+        (
+            IF((Sym==identSym || Sym==tableSym) && LabelAhead()) Identifier ":"
+            LabeledStatement
+            | Block
+            [
+                IF(Sym == exceptionSym) "exception"
+                [
+                    Identifier
+                ]
+                "{"
+                {
+                    CaseArm
+                }
+                "}"
+            ]
+            | ";"
+            | "include" text ";"
+            | IfStatement
+            | LabeledStatement
+            | "return"
+            [
+                Expression
+            ]
+            ";"
+            |
+            (
+                "break"
+                | "continue"
+            )
+            [
+                Identifier
+            ]
+            ";"
+            | "raise"
+            [
+                Expression
+            ]
+            ";"
+            | "exit" ";"
+            | "spawn" Expression ";"
+            | Expression
+            [
+                ":" DeclType
+            ]
+            ";"
+        )
+                                                                        (. limbo_syntax_leave(); .)
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Only the six labelable control statements admit a leading label.
+   * RU: Метка допустима перед шестью видами инструкций управления. */
+  LabeledStatement =
+                                                                        (. limbo_tree_enter("LabeledStatement", S_NextPos); .)
+    (
+        WhileStatement
+        | ForStatement
+        | CaseStatement
+        | AltStatement
+        | PickStatement
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Attach else to the nearest unresolved if.
+   * RU: Ближайший незавершённый if получает else; вход проверяется без Get(). */
+  IfStatement =
+                                                                        (. limbo_tree_enter("IfStatement", S_NextPos); .)
+    (
+        "if" "(" Expression ")" Statement
+        [
+            IF(Sym == elseSym) "else" Statement
+        ]
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: An omitted condition denotes an unconditional loop.
+   * RU: В Limbo условие while может отсутствовать: такой цикл бесконечен. */
+  WhileStatement =
+                                                                        (. limbo_tree_enter("WhileStatement", S_NextPos); .)
+    (
+        "while" "("
+        [
+            Expression
+        ]
+        ")" Statement
+        | "do" Statement "while" "("
+        [
+            Expression
+        ]
+        ")" ";"
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Each of the initializer, condition and step may be empty.
+   * RU: Три части for разделены точками с запятой; каждая может отсутствовать. */
+  ForStatement =
+                                                                        (. limbo_tree_enter("ForStatement", S_NextPos); .)
+    (
+        "for" "("
+        [
+            Expression
+        ]
+        ";"
+        [
+            Expression
+        ]
+        ";"
+        [
+            Expression
+        ]
+        ")" Statement
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Dispatch on a selector followed by its alternatives.
+   * RU: case сравнивает выражение с условиями; alt выбирает доступную операцию
+   * канала. Синтаксис ветвей общий, семантика будет проверяться отдельно. */
+  CaseStatement =
+                                                                        (. limbo_tree_enter("CaseStatement", S_NextPos); .)
+    (
+        "case" Expression "{" CaseArm
+        {
+            CaseArm
+        }
+        "}"
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Select a channel arm from a brace-delimited set.
+   * RU: Выбор готовой операции канала; выражение после alt не требуется. */
+  AltStatement =
+                                                                        (. limbo_tree_enter("AltStatement", S_NextPos); .)
+    (
+        "alt" "{" CaseArm
+        {
+            CaseArm
+        }
+        "}"
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Read qualifiers and an optional body up to the next arm.
+   * RU: Тело ветви может быть пустым. Предикат отличает следующую метку =>
+   * от начала инструкции; закрывающая скобка и EOF явно исключены. */
+  CaseArm =
+                                                                        (. limbo_tree_enter("CaseArm", S_NextPos); .)
+    (
+        Qualifiers "=>"
+        [
+            IF(!AheadArrow() && Sym != RbraceSym && Sym != EOF_Sym)
+            ArmBody
+        ]
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Bind a name to the selected tagged ADT variant.
+   * RU: pick связывает имя с выбранным вариантом ADT; типовая корректность
+   * значения и существование перечисленных тегов здесь не проверяются. */
+  PickStatement =
+                                                                        (. limbo_tree_enter("PickStatement", S_NextPos); .)
+    (
+        "pick" Identifier ":=" Expression "{" PickArm
+        {
+            PickArm
+        }
+        "}"
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Read a set of tags or a catch-all star before the arm body.
+   * RU: Теги варианта соединяются or; звёздочка задаёт запасной вариант. */
+  PickArm =
+                                                                        (. limbo_tree_enter("PickArm", S_NextPos); .)
+    (
+        (
+            Tags
+            | "*"
+        )
+        "=>"
+        [
+            IF(!AheadArrow() && Sym != RbraceSym && Sym != EOF_Sym)
+            ArmBody
+        ]
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Consume one or more statements without consuming the next arm.
+   * RU: Первая инструкция обязательна: пустота разрешена в вызывающем правиле.
+   * Продолжение не поглощает следующую метку или конец блока. */
+  ArmBody =
+                                                                        (. limbo_tree_enter("ArmBody", S_NextPos); .)
+    (
+        Statement
+        {
+            IF(!AheadArrow() && Sym != RbraceSym && Sym != EOF_Sym)
+            Statement
+        }
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Read labels, inclusive ranges, alternatives and the wildcard.
+   * RU: Условия case/alt: выражение, диапазон to, объединение or либо звёздочка. */
+  Qualifiers =
+                                                                        (. limbo_tree_enter("Qualifiers", S_NextPos); .)
+    (
+        Qualifier
+        {
+            "or" Qualifier
+        }
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Wildcards end at or/=>; *p is instead an ordinary dereference expression.
+   * RU: Перед or и => звёздочка служит шаблоном. В *p это разыменование. */
+  Qualifier =
+                                                                        (. limbo_tree_enter("Qualifier", S_NextPos); .)
+    (
+        IF(Sym==StarSym && WildcardAhead()) "*"
+        | Expression
+        [
+            "to" Expression
+        ]
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+

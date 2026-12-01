@@ -34,21 +34,21 @@ if(DVM_TERMINAL_LAUNCH_SDK)
     set(launch_listener_dis "${CMAKE_CURRENT_BINARY_DIR}/styxlaunchlistener.dis")
     set(launch_listener_header "${CMAKE_CURRENT_BINARY_DIR}/styxlaunchlistener_image.h")
     add_custom_command(OUTPUT "${launch_listener_header}" BYPRODUCTS "${launch_listener_dis}"
-        COMMAND "$<TARGET_FILE:limbo-bootstrap>" -I "${root}/disVM/module"
+        COMMAND "$<TARGET_FILE:limbo_dis>" -I "${root}/disVM/module"
             -o "${launch_listener_dis}" "${launch_listener_source}"
         COMMAND "${CMAKE_COMMAND}" "-DINPUT=${launch_listener_dis}" "-DOUTPUT=${launch_listener_header}"
             -P "${launch_listener_embed}"
-        DEPENDS limbo-bootstrap "${launch_listener_source}" "${root}/disVM/module/vfsnative.m"
+        DEPENDS limbo_dis "${launch_listener_source}" "${root}/disVM/module/vfsnative.m"
             "${launch_listener_embed}" VERBATIM)
     set(live_owner_dis "${CMAKE_CURRENT_BINARY_DIR}/live-module-owner.dis")
     set(live_owner_header "${CMAKE_CURRENT_BINARY_DIR}/live_module_owner_image.h")
     file(GLOB live_owner_sources "${root}/disVM/limbo/scalarowner*.b")
     add_custom_command(OUTPUT "${live_owner_header}" BYPRODUCTS "${live_owner_dis}"
-        COMMAND "$<TARGET_FILE:limbo-bootstrap>" -D RG -I "${root}/disVM/module"
+        COMMAND "$<TARGET_FILE:limbo_dis>" -D RG -I "${root}/disVM/module"
             -I "${root}/disVM/upstream/module" -o "${live_owner_dis}" "${root}/disVM/limbo/scalarowner.b"
         COMMAND "${CMAKE_COMMAND}" "-DINPUT=${live_owner_dis}" "-DOUTPUT=${live_owner_header}"
             "-DSYMBOL=live_module_owner_image" -P "${launch_listener_embed}"
-        DEPENDS limbo-bootstrap ${live_owner_sources} "${root}/disVM/module/vfsnative.m"
+        DEPENDS limbo_dis ${live_owner_sources} "${root}/disVM/module/vfsnative.m"
             "${launch_listener_embed}" VERBATIM)
     set(live_module_sources terminal_launch/live_modules.c terminal_launch/live_module_control.c
         terminal_launch/live_module_routes.c terminal_launch/live_module_guest.c vfs/live_module_owner.c)

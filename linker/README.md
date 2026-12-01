@@ -7,6 +7,9 @@ SSA storage is prefixed by its module. Libraries include all members, without
 implicit search paths or lazy function resolution. FIR cross-module calls and
 function imports/exports are not implemented yet.
 
+The [NC64 target](nc64/swl_link_nc64.md) links native Dis modules. It builds
+separately with the explicit FIR source SDK.
+
 ```sh
 cmake -S linker -B build/linker
 cmake --build build/linker

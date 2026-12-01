@@ -134,10 +134,9 @@ Dis interpreter/JIT перенесён отдельно в disVM/. Источн�
 ./build-workspace.sh --projects disvm --tests
 ```
 
-Native Limbo — временный source-built bootstrap для сложного кода IDE, а не
-готовый собственный компилятор. Приоритет — наш Coco/R Limbo/FIR, debug info и
-внешние модули C/AS по `.m`; см. [контракт](compiler/limbo/OWN_COMPILER.ru.md).
-Обе upstream-версии Limbo, C и Limbo, сохранены рядом с bootstrap для переноса.
+Цели `disvm-runtime` и `disvm-editor` собирают модули Limbo через
+Coco/R, FIR и линкер. Для классической цели `ide` используется совместимый
+SDK Limbo и emu. [Нативный компилятор](compiler/limbo/OWN_COMPILER.ru.md).
 
 При необходимости отдельного совместимого SDK можно переопределить
 COCOR_ROOT+COCOR_EXECUTABLE вместе, LIMBO_EXECUTABLE и LIMBO_MODULE_DIR.

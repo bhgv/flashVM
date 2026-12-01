@@ -45,7 +45,11 @@ get_filename_component(root "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 set(DVM_FLASHVM_SOURCE_ROOT "${root}/flashVM" CACHE PATH "Shared FlashVM source")
 set(LIMBO_BOOTSTRAP_CELL_BYTES 8 CACHE STRING "Native-cell experimental compiler" FORCE)
 set(BUILD_TESTING OFF CACHE BOOL "Build focused runtime checks separately" FORCE)
-add_subdirectory("${root}/tools/limbo-bootstrap" bootstrap)
+set(LIMBO_RETAINED_COMPILER ON)
+set(LIMBO_FIR_NC64_ROOT "${root}/fir/v1/nc64")
+set(LIMBO_NC64_LINKER_ROOT "${root}/linker/nc64")
+add_subdirectory("${root}/tools/limbo-bootstrap" bootstrap EXCLUDE_FROM_ALL)
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/LimboToolchain.cmake")
 add_subdirectory("${root}/disVM/host" host)
 add_subdirectory("${root}/common/owned" owned)
 set(u "${root}/disVM/upstream")
@@ -119,17 +123,17 @@ file(GLOB runtime_inputs "${u}/libinterp/*.c" "${u}/libinterp/*.h" "${u}/include
 add_custom_command(OUTPUT "${view}/prepare.stamp"
  BYPRODUCTS "${view}/exception.c" "${view}/runt.h" "${view}/sysmod.h" "${view}/unsupported.c" "${view}/srv.c" "${view}/srvmod.h" "${view}/loadermod.h" "${view}/mathmod.h" "${view}/bigtablemod.h" "${view}/processctlmod.h" ${host_prepare_products}
  COMMAND "${PYTHON_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/prepare.py"
-   --compiler "$<TARGET_FILE:limbo-bootstrap>" --sys "${u}/module/sys.m" ${host_prepare_args} --source "${u}/libinterp" --output "${view}"
+   --compiler "$<TARGET_FILE:limbo_dis>" --sys "${u}/module/sys.m" ${host_prepare_args} --source "${u}/libinterp" --output "${view}"
  COMMAND "${PYTHON_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/prepare_guarded_leaves.py" --output "${view}"
  COMMAND "${PYTHON_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/prepare_owner_monitor.py" --output "${view}"
  COMMAND "${PYTHON_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/prepare_namespace.py" --output "${view}"
  COMMAND "${PYTHON_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/prepare_proxyhost.py"
-   --compiler "$<TARGET_FILE:limbo-bootstrap>" --interface "${root}/disVM/module/proxyhost.m" --output "${view}"
+   --compiler "$<TARGET_FILE:limbo_dis>" --interface "${root}/disVM/module/proxyhost.m" --output "${view}"
  COMMAND "${PYTHON_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/prepare_proxyhost.py"
-   --module Proxygc --compiler "$<TARGET_FILE:limbo-bootstrap>" --interface "${root}/disVM/module/proxygc.m" --output "${view}"
+   --module Proxygc --compiler "$<TARGET_FILE:limbo_dis>" --interface "${root}/disVM/module/proxygc.m" --output "${view}"
  COMMAND "${CMAKE_COMMAND}" -E touch "${view}/prepare.stamp"
     DEPENDS prepare_owner_monitor.py prepare_namespace.py prepare_guarded_leaves.py prepare_proxyhost.py
-    "${root}/disVM/module/proxyhost.m" "${root}/disVM/module/proxygc.m" ${channel_prepare_inputs} limbo-bootstrap
+    "${root}/disVM/module/proxyhost.m" "${root}/disVM/module/proxygc.m" ${channel_prepare_inputs} limbo_dis
     prepare.py prepare_jit_publication.py jit_publication.h prepare_string_view.py
     string_view_sync.h prepare_channel_new.py prepare_record_new.py record_new.h
     prepare_mapped_cons.py mapped_cons.h prepare_raw_cons.py raw_cons.h
@@ -419,6 +423,10 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${library_sources
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/ModuleProducts.cmake")
 option(DVM_RUNTIME_TESTS "Run real native Dis IDE service regressions" ON)
+if(DVM_RUNTIME_TESTS)
+  # The reference executable is a test oracle. Production recipes use limbo_dis.
+  add_custom_target(disvm_reference_compiler ALL DEPENDS limbo-bootstrap)
+endif()
 set(DVM_REMOTE_TESTS ${DVM_RUNTIME_TESTS} CACHE BOOL "Native proxy lifecycle checks" FORCE)
 add_subdirectory("${root}/disVM/remote" remote)
 target_link_libraries(disvm PRIVATE disvm_remote_session)

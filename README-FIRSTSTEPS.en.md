@@ -36,10 +36,10 @@ installation, cleanup, Git writes or scheduling is performed. Graphical builds
 automatically download/build a pinned SDL2 SDK when no usable installed SDK exists.
 
 Default Coco/R is source-built from tools/coco-r-C. The optional C/Limbo generators
-are in tools/coco-r-limbo, including cocor.b/runtime fragments. Complex IDE code
-uses the temporary source-built tools/limbo-bootstrap from the owner's experiment.
-Both C and Limbo compiler versions are retained as references. Our Coco/R Limbo
-compiler remains the priority; see compiler/limbo/OWN_COMPILER.md.
+are in tools/coco-r-limbo, including cocor.b/runtime fragments. The native
+`disvm-runtime` and `disvm-editor` selections compile their Limbo modules through
+Coco/R, FIR and the linker. The classic `ide` selection uses its matching Limbo
+and emu SDK. [Native compiler](compiler/limbo/OWN_COMPILER.md).
 
 Explicit overrides remain: supply COCOR_ROOT+COCOR_EXECUTABLE together, optionally
 LIMBO_EXECUTABLE and LIMBO_MODULE_DIR. Detached projects accept those SDK paths;

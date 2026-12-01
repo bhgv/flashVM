@@ -78,7 +78,7 @@ static StyxRpcDisBytes read_description(int fd, int kind)
  * On success Bterm closes the input like any other opened compiler source.
  * RU: Выдать Biobuf собственный дескриптор и убрать временное имя.
  * При успехе Bterm закроет вход как обычный исходник компилятора. */
-static Biobuf *temporary_source(StyxRpcDisBytes source)
+Biobuf *limbo_interface_snapshot(StyxRpcDisBytes source)
 {
     const char *directory = getenv("TMPDIR");
     char *path = smprint("%s/limbo-interface.XXXXXX", directory && *directory ? directory : "/tmp");
@@ -129,7 +129,7 @@ Biobuf *limbo_interface_include(char *path)
     close(fd);
     StyxRpcDisInfo metadata;
     Biobuf *source = styxrpc_dis_info_parse(description.data, description.size, &metadata) ?
-        temporary_source(metadata.source) : NULL;
+        limbo_interface_snapshot(metadata.source) : NULL;
     free((void *)description.data);
     if (!source)
     {

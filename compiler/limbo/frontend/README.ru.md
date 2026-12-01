@@ -3,6 +3,8 @@
 Версия 0.10.0. [English](README.md).
 
 Читаемый файл [limbo.atg](limbo.atg) — исходник сканера и парсера.
+Грамматику дополняют [объявления](declarations.atg), [операторы](statements.atg),
+[выражения](expressions.atg) и [ссылки на типы](types.atg).
 Используется C-бэкенд [bhgv/coco-r-C](https://github.com/bhgv/coco-r-C).
 Встроенные предикаты, драйвер и генерируемый код собираются как C99 без расширений.
 Синтаксический разбор дополнен каталогом и сигнатурами с первой проверкой имён
@@ -85,7 +87,7 @@ pick, определения функций, группы параметров, 
 
 ## Указатель правил грамматики
 
-[Limbo](limbo.atg#L371) | [Top](limbo.atg#L382) | [NamedTop](limbo.atg#L389) | [DeclarationTail](limbo.atg#L403) | [DeclType](limbo.atg#L414) | [AdtMember](limbo.atg#L448) | [Tags](limbo.atg#L463) | [Names](limbo.atg#L470) | [Name](limbo.atg#L478) | [Type](limbo.atg#L485) | [Parameters](limbo.atg#L514) | [Formal](limbo.atg#L533) | [FunctionTail](limbo.atg#L547) | [Block](limbo.atg#L556) | [Statement](limbo.atg#L567) | [IfStatement](limbo.atg#L627) | [WhileStatement](limbo.atg#L635) | [ForStatement](limbo.atg#L649) | [CaseStatement](limbo.atg#L667) | [AltStatement](limbo.atg#L676) | [CaseArm](limbo.atg#L686) | [PickStatement](limbo.atg#L696) | [PickArm](limbo.atg#L705) | [ArmBody](limbo.atg#L719) | [Qualifiers](limbo.atg#L728) | [Expression](limbo.atg#L745) | [Assignment](limbo.atg#L754) | [Cons](limbo.atg#L786) | [LogicalOr](limbo.atg#L796) | [LogicalAnd](limbo.atg#L804) | [BitOr](limbo.atg#L812) | [BitXor](limbo.atg#L820) | [BitAnd](limbo.atg#L828) | [Equality](limbo.atg#L836) | [Relational](limbo.atg#L848) | [Shift](limbo.atg#L862) | [Additive](limbo.atg#L874) | [Product](limbo.atg#L886) | [Unary](limbo.atg#L901) | [Initializer](limbo.atg#L981) | [Postfix](limbo.atg#L990) | [Primary](limbo.atg#L1032)
+[Limbo](declarations.atg#L7) | [Top](declarations.atg#L14) | [NamedTop](declarations.atg#L42) | [DeclarationTail](declarations.atg#L54) | [DeclType](declarations.atg#L77) | [AdtMember](declarations.atg#L96) | [Tags](declarations.atg#L136) | [Names](declarations.atg#L149) | [Name](declarations.atg#L152) | [Type](declarations.atg#L103) | [Parameters](statements.atg#L7) | [Formal](statements.atg#L14) | [FunctionTail](statements.atg#L50) | [Block](statements.atg#L64) | [Statement](statements.atg#L69) | [IfStatement](statements.atg#L151) | [WhileStatement](statements.atg#L140) | [ForStatement](statements.atg#L183) | [CaseStatement](statements.atg#L206) | [AltStatement](statements.atg#L220) | [CaseArm](statements.atg#L95) | [PickStatement](statements.atg#L250) | [PickArm](statements.atg#L255) | [ArmBody](statements.atg#L241) | [Qualifiers](statements.atg#L297) | [Expression](expressions.atg#L7) | [Assignment](expressions.atg#L10) | [Cons](expressions.atg#L58) | [LogicalOr](expressions.atg#L73) | [LogicalAnd](expressions.atg#L76) | [BitOr](expressions.atg#L62) | [BitXor](expressions.atg#L102) | [BitAnd](expressions.atg#L115) | [Equality](expressions.atg#L128) | [Relational](expressions.atg#L141) | [Shift](expressions.atg#L158) | [Additive](expressions.atg#L177) | [Product](expressions.atg#L194) | [Unary](expressions.atg#L211) | [Initializer](expressions.atg#L312) | [Postfix](expressions.atg#L340) | [Primary](expressions.atg#L343)
 
 ## Описание языка
 
@@ -108,15 +110,15 @@ Include-файлы не раскрываются; cast по именованно
 
 [Полиморфный пример](../examples/Polymorphic.b), [официальная грамматика](https://github.com/inferno-os/inferno-os/blob/master/limbo/limbo.y).
 
-Новые правила / [PolyParameters](limbo.atg#L1047) | [ForPoly](limbo.atg#L1088) | [Raises](limbo.atg#L1112) | [FixedType](limbo.atg#L1142) | [Export](limbo.atg#L1183)
+Новые правила / [PolyParameters](types.atg#L7) | [ForPoly](types.atg#L76) | [Raises](types.atg#L110) | [FixedType](types.atg#L150) | [Export](types.atg#L211)
 
 [Parser coverage 0.6.0](../../PARSER_COVERAGE.ru.md) documents XML/cast fixes and remaining boundaries.
 
-Вспомогательный C-код в авторитетной ATG: [NamedCastAhead](limbo.atg#L112).
+Вспомогательный C-код в авторитетной ATG: [NamedCastAhead](limbo.atg#L158).
 
 [Лексический профиль 0.6.0](../../LEXICAL_PROFILE.ru.md).
 
-0.6.0: [AheadArrow](limbo.atg#L18).
+0.6.0: [AheadArrow](limbo.atg#L33).
 
 Добавлены [деревья конкретных правил с собственным владением](TREE.ru.md),
 C99 API и отдельная утилита `limbo_tree`. Проверен также C-host/C-output путь

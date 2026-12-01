@@ -1,4 +1,6 @@
-# Standalone C99 syntax frontend; Coco/R is an explicit external build tool.
+# Copyright (c) 2026 bhgv
+# EN: Build the standalone C99 syntax frontend with an explicit Coco/R generator.
+# RU: Сборка независимого синтаксического фронтенда C99 с выбранным Coco/R.
 cmake_minimum_required(VERSION 3.10)
 project(limbo_frontend VERSION 0.11.3 LANGUAGES C)
 set(CMAKE_C_STANDARD 99)
@@ -20,6 +22,11 @@ if(NOT generator OR NOT EXISTS "${COCOR_ROOT}/frames/scan_c.frm")
 endif()
 set(generated "${CMAKE_CURRENT_BINARY_DIR}/generated")
 file(MAKE_DIRECTORY "${generated}")
+set(grammar_parts limbo.atg declarations.atg statements.atg expressions.atg types.atg)
+set(grammar_inputs)
+foreach(part IN LISTS grammar_parts)
+  list(APPEND grammar_inputs "${CMAKE_CURRENT_SOURCE_DIR}/${part}")
+endforeach()
 add_custom_command(
   OUTPUT
     "${generated}/limbop.c"
@@ -28,15 +35,17 @@ add_custom_command(
     "${generated}/limbos.h"
     "${generated}/limboc.h"
     "${generated}/limboe.h"
-  COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_CURRENT_SOURCE_DIR}/limbo.atg"
-    "${generated}/limbo.atg"
+  COMMAND ${CMAKE_COMMAND} "-DGRAMMAR_SOURCE=${CMAKE_CURRENT_SOURCE_DIR}"
+    "-DGRAMMAR_PARTS=${grammar_parts}" "-DGRAMMAR_OUTPUT=${generated}/limbo.atg"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/assemble_grammar.cmake"
   COMMAND ${CMAKE_COMMAND} "-DCOCOR_EXECUTABLE=${generator}"
     "-DCOCOR_ROOT=${COCOR_ROOT}" -DGRAMMAR=limbo
     -P "${CMAKE_CURRENT_SOURCE_DIR}/run_cocor.cmake"
   WORKING_DIRECTORY "${generated}"
   DEPENDS
     run_cocor.cmake
-    limbo.atg
+    assemble_grammar.cmake
+    ${grammar_inputs}
     "${generator_dependency}"
     "${COCOR_ROOT}/frames/scan_c.frm"
     "${COCOR_ROOT}/frames/scan_h.frm"

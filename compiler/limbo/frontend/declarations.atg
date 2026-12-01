@@ -1,0 +1,206 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Top-level declarations and native type constructors.
+ * RU: Объявления уровня файла и конструкторы типов. */
+
+  /* EN: Parse source or an interface with an optional implement declaration.
+   * RU: Единица Limbo: необязательный implement позволяет разбирать также интерфейсы .m. */
+  Limbo =
+                                                                        (. limbo_tree_enter("Limbo", 0); .)
+    (
+        [
+            "implement" Names ";"
+        ]
+        {
+            Top
+        }
+        EOF
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Read a file-level include, declaration, function or tuple binding.
+   * RU: Верхний уровень Limbo: include, объявление/функция или распаковка кортежа. */
+  Top =
+                                                                        (. limbo_tree_enter("Top", S_NextPos); .)
+    (
+        "include" text ";"
+        | MemberName NamedTop
+        | "(" Names ")" ":=" Expression ";"
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* An export may use the name of the keysof prefix operator.
+   * Экспорт может называться как префиксный оператор keysof. */
+  MemberName =
+    Identifier
+    | "keysof"
+  .
+
+  /* EN: After a declaration name, select a function or a data declaration.
+   * RU: После общего имени различаются определение функции и объявление данных. */
+  NamedTop =
+                                                                        (. limbo_tree_enter("NamedTop", S_NextPos); .)
+    (
+        PolyParameters
+        {
+            "." MemberName PolyParameters
+        }
+        FunctionTail
+        |
+        {
+            "," Identifier
+        }
+        DeclarationTail
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Read the declared type, inferred initializer or assignment.
+   * RU: Объявление с типом, выводом типа := либо инициализацией =. */
+  DeclarationTail =
+                                                                        (. limbo_tree_enter("DeclarationTail", S_NextPos); .)
+    (
+        ":" DeclType ";"
+        |
+        (
+            ":="
+            | "="
+        )
+        Expression ";"
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Read a constant, import, alias, module, ADT, exception or type.
+   * RU: Категории объявлений Limbo: константа, импорт, псевдоним, module, adt или тип. */
+  DeclType =
+                                                                        (. limbo_tree_enter("DeclType", S_NextPos); .)
+    (
+                                                                        (. limbo_syntax_enter(); .)
+        (
+            "con" Expression
+            | "import" Expression
+            | "type" Type
+            | "module" "{"
+            {
+                Top
+            }
+            "}"
+            | "exception"
+            [
+                "(" TypeList ")"
+            ]
+            | "adt" PolyParameters ForPoly "{"
+            {
+                AdtMember
+            }
+            "}" ForPoly
+            |
+            [
+                "cyclic"
+            ]
+            Type
+            [
+                "=" Expression
+            ]
+        )
+                                                                        (. limbo_syntax_leave(); .)
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Read fields and tagged variants. Lookahead stops at the next arm.
+   * RU: Члены ADT, включая размеченные варианты pick.
+   * Предпросмотр => не позволяет принять имя следующего варианта за поле. */
+  AdtMember =
+                                                                        (. limbo_tree_enter("AdtMember", S_NextPos); .)
+    (
+        Names ":" DeclType ";"
+        | "pick" "{"
+        {
+            Tags "=>"
+            {
+                IF(!AheadArrow() && Sym != RbraceSym && Sym != EOF_Sym )
+                Names ":" DeclType ";"
+            }
+        }
+        "}"
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* Группа имён, разделённых запятыми; используется в объявлениях и параметрах. */
+  /* EN: Join alternative ADT variant tags with or.
+   * RU: Метки вариантов ADT соединяются ключевым словом or. */
+  Tags =
+                                                                        (. limbo_tree_enter("Tags", S_NextPos); .)
+    (
+        Identifier
+        {
+            "or" Identifier
+        }
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Read each name of a declaration group.
+   * RU: Прочитать имена группы объявлений. */
+  Names =
+                                                                        (. limbo_tree_enter("Names", S_NextPos); .)
+    (
+        Name
+        {
+            "," Name
+        }
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Read an identifier or the nil name of an unused parameter.
+   * RU: Имя либо nil для безымянного параметра; проверка контекста — семантическая. */
+  Name =
+                                                                        (. limbo_tree_enter("Name", S_NextPos); .)
+    (
+        Identifier
+        | "nil"
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Read primitive, named, container or function types recursively.
+   * RU: Базовые, составные и именованные типы Limbo. ref и контейнеры
+   * рекурсивно охватывают внутренний тип; fn содержит отдельную сигнатуру. */
+  Type =
+                                                                        (. limbo_tree_enter("Type", S_NextPos); .)
+    (
+                                                                        (. limbo_syntax_enter(); .)
+        (
+            "byte"
+            | "int"
+            | "big"
+            | "real"
+            | "string"
+            | FixedType
+            |
+            (
+                "array"
+                | "list"
+                | "chan"
+            )
+            "of" Type
+            | IF(Sym == tableSym && TableTypeAhead()) "table" "of" Type
+            | "ref" Type
+            | "fn" PolyParameters Parameters
+            [
+                IF(Sym == ColonSym) ":" Type
+            ]
+            ForPoly Raises
+            | "(" TypeList ")"
+            | NamedType
+        )
+                                                                        (. limbo_syntax_leave(); .)
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+

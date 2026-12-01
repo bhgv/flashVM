@@ -10,8 +10,8 @@ if(DVM_RUNTIME_COMPILER)
         set(source "${root}/ide/dis/examples/${example}/main.b")
         set(product "${CMAKE_CURRENT_BINARY_DIR}/${example}.dis")
         add_custom_command(OUTPUT "${product}" "${CMAKE_CURRENT_BINARY_DIR}/${example}.sbl"
-            COMMAND "$<TARGET_FILE:limbo-bootstrap>" -g ${includes} -o "${product}" "${source}"
-            DEPENDS limbo-bootstrap "${source}" ${module_headers} VERBATIM)
+            COMMAND "$<TARGET_FILE:limbo_dis>" -g ${includes} -o "${product}" "${source}"
+            DEPENDS limbo_dis "${source}" ${module_headers} VERBATIM)
         add_custom_target(disvm_${example} ALL DEPENDS "${product}")
         list(APPEND compiler_examples "${product}")
     endforeach()

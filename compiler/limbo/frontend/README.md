@@ -3,6 +3,8 @@
 Version 0.10.0. [Русская версия](README.ru.md).
 
 The readable [limbo.atg](limbo.atg) is the authoritative scanner/parser input.
+The grammar includes [declarations](declarations.atg), [statements](statements.atg),
+[expressions](expressions.atg) and [type references](types.atg).
 It targets the C backend of [bhgv/coco-r-C](https://github.com/bhgv/coco-r-C).
 The embedded predicates are C99; the executable and generated code are built as
 C99 with extensions disabled. This is a syntax recognizer, not yet a complete
@@ -85,7 +87,7 @@ with `-pedantic-errors`.
 
 ## Grammar rule index
 
-[letter](limbo.atg#L198) | [trail](limbo.atg#L204) | [lead2](limbo.atg#L209) | [lead3](limbo.atg#L214) | [lead4](limbo.atg#L219) | [ascii](limbo.atg#L224) | [hex](limbo.atg#L229) | [digit](limbo.atg#L234) | [alpha](limbo.atg#L239) | [dq](limbo.atg#L244) | [sq](limbo.atg#L249) | [linechar](limbo.atg#L254) | [escaped](limbo.atg#L259) | [ident](limbo.atg#L265) | [number](limbo.atg#L274) | [radix](limbo.atg#L302) | [text](limbo.atg#L322) | [character](limbo.atg#L332) | [linecomment](limbo.atg#L359) | [Limbo](limbo.atg#L371) | [Top](limbo.atg#L382) | [NamedTop](limbo.atg#L389) | [DeclarationTail](limbo.atg#L403) | [DeclType](limbo.atg#L414) | [AdtMember](limbo.atg#L448) | [Tags](limbo.atg#L463) | [Names](limbo.atg#L470) | [Name](limbo.atg#L478) | [Type](limbo.atg#L485) | [Parameters](limbo.atg#L514) | [Formal](limbo.atg#L533) | [FunctionTail](limbo.atg#L547) | [Block](limbo.atg#L556) | [Statement](limbo.atg#L567) | [LabeledStatement](limbo.atg#L618) | [IfStatement](limbo.atg#L627) | [WhileStatement](limbo.atg#L635) | [ForStatement](limbo.atg#L649) | [CaseStatement](limbo.atg#L667) | [AltStatement](limbo.atg#L676) | [CaseArm](limbo.atg#L686) | [PickStatement](limbo.atg#L696) | [PickArm](limbo.atg#L705) | [ArmBody](limbo.atg#L719) | [Qualifiers](limbo.atg#L728) | [Qualifier](limbo.atg#L736) | [Expression](limbo.atg#L745) | [Assignment](limbo.atg#L754) | [Cons](limbo.atg#L786) | [LogicalOr](limbo.atg#L796) | [LogicalAnd](limbo.atg#L804) | [BitOr](limbo.atg#L812) | [BitXor](limbo.atg#L820) | [BitAnd](limbo.atg#L828) | [Equality](limbo.atg#L836) | [Relational](limbo.atg#L848) | [Shift](limbo.atg#L862) | [Additive](limbo.atg#L874) | [Product](limbo.atg#L886) | [Unary](limbo.atg#L901) | [ArrayCreation](limbo.atg#L941) | [InitializerList](limbo.atg#L970) | [Initializer](limbo.atg#L981) | [Postfix](limbo.atg#L990) | [Subscript](limbo.atg#L1009) | [Primary](limbo.atg#L1032)
+[letter](limbo.atg#L257) | [trail](limbo.atg#L264) | [lead2](limbo.atg#L270) | [lead3](limbo.atg#L276) | [lead4](limbo.atg#L282) | [ascii](limbo.atg#L288) | [hex](limbo.atg#L294) | [digit](limbo.atg#L300) | [alpha](limbo.atg#L306) | [dq](limbo.atg#L312) | [sq](limbo.atg#L318) | [linechar](limbo.atg#L324) | [escaped](limbo.atg#L330) | [ident](limbo.atg#L343) | [number](limbo.atg#L353) | [radix](limbo.atg#L367) | [text](limbo.atg#L376) | [character](limbo.atg#L383) | [linecomment](limbo.atg#L412) | [Limbo](declarations.atg#L7) | [Top](declarations.atg#L14) | [NamedTop](declarations.atg#L42) | [DeclarationTail](declarations.atg#L54) | [DeclType](declarations.atg#L77) | [AdtMember](declarations.atg#L96) | [Tags](declarations.atg#L136) | [Names](declarations.atg#L149) | [Name](declarations.atg#L152) | [Type](declarations.atg#L103) | [Parameters](statements.atg#L7) | [Formal](statements.atg#L14) | [FunctionTail](statements.atg#L50) | [Block](statements.atg#L64) | [Statement](statements.atg#L69) | [LabeledStatement](statements.atg#L86) | [IfStatement](statements.atg#L151) | [WhileStatement](statements.atg#L140) | [ForStatement](statements.atg#L183) | [CaseStatement](statements.atg#L206) | [AltStatement](statements.atg#L220) | [CaseArm](statements.atg#L95) | [PickStatement](statements.atg#L250) | [PickArm](statements.atg#L255) | [ArmBody](statements.atg#L241) | [Qualifiers](statements.atg#L297) | [Qualifier](statements.atg#L300) | [Expression](expressions.atg#L7) | [Assignment](expressions.atg#L10) | [Cons](expressions.atg#L58) | [LogicalOr](expressions.atg#L73) | [LogicalAnd](expressions.atg#L76) | [BitOr](expressions.atg#L62) | [BitXor](expressions.atg#L102) | [BitAnd](expressions.atg#L115) | [Equality](expressions.atg#L128) | [Relational](expressions.atg#L141) | [Shift](expressions.atg#L158) | [Additive](expressions.atg#L177) | [Product](expressions.atg#L194) | [Unary](expressions.atg#L211) | [ArrayCreation](expressions.atg#L275) | [InitializerList](expressions.atg#L309) | [Initializer](expressions.atg#L312) | [Postfix](expressions.atg#L340) | [Subscript](expressions.atg#L364) | [Primary](expressions.atg#L343)
 
 ## Language reference
 
@@ -108,15 +110,15 @@ Inferno compiler or Dis generator.
 
 [Polymorphic example](../examples/Polymorphic.b), [upstream grammar](https://github.com/inferno-os/inferno-os/blob/master/limbo/limbo.y).
 
-New rules / [PolyParameters](limbo.atg#L1047) | [ForPoly](limbo.atg#L1088) | [Raises](limbo.atg#L1112) | [FixedType](limbo.atg#L1142) | [Export](limbo.atg#L1183)
+New rules / [PolyParameters](types.atg#L7) | [ForPoly](types.atg#L76) | [Raises](types.atg#L110) | [FixedType](types.atg#L150) | [Export](types.atg#L211)
 
 [Parser coverage 0.6.0](../../PARSER_COVERAGE.md) documents XML/cast fixes and remaining boundaries.
 
-C helpers in the authoritative ATG: [NamedCastAhead](limbo.atg#L112).
+C helpers in the authoritative ATG: [NamedCastAhead](limbo.atg#L158).
 
 [Lexical profile 0.6.0](../../LEXICAL_PROFILE.md).
 
-0.6.0: [AheadArrow](limbo.atg#L18).
+0.6.0: [AheadArrow](limbo.atg#L33).
 
 ## Interface declaration pass
 

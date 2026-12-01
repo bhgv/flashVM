@@ -4,9 +4,9 @@
 add_custom_command(OUTPUT "${view}/vfsnative_decl.h" "${view}/vfsnative_table.h"
     COMMAND "${CMAKE_COMMAND}" -E make_directory "${view}"
     COMMAND "${PYTHON_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/prepare_proxyhost.py"
-        --module Vfsnative --compiler "$<TARGET_FILE:limbo-bootstrap>"
+        --module Vfsnative --compiler "$<TARGET_FILE:limbo_dis>"
         --interface "${root}/disVM/module/vfsnative.m" --output "${view}"
-    DEPENDS limbo-bootstrap prepare_proxyhost.py "${root}/disVM/module/vfsnative.m" VERBATIM)
+    DEPENDS limbo_dis prepare_proxyhost.py "${root}/disVM/module/vfsnative.m" VERBATIM)
 add_custom_target(disvm_vfsnative_sources DEPENDS "${view}/vfsnative_decl.h" "${view}/vfsnative_table.h")
 add_dependencies(disvm disvm_vfsnative_sources)
 target_sources(disvm PRIVATE vfs/provider_module.c vfs/module_adapter.c vfs/vfsnative.c vfs/stack.c vfs/stack_target.c)
@@ -21,9 +21,9 @@ target_sources(disvm PRIVATE vfs/view.c vfs/view_capture.c vfs/view_launch.c vfs
 add_custom_command(OUTPUT "${view}/vfsexport_decl.h" "${view}/vfsexport_table.h"
     COMMAND "${CMAKE_COMMAND}" -E make_directory "${view}"
     COMMAND "${PYTHON_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/prepare_proxyhost.py"
-        --module Vfsexport --compiler "$<TARGET_FILE:limbo-bootstrap>"
+        --module Vfsexport --compiler "$<TARGET_FILE:limbo_dis>"
         --interface "${root}/disVM/module/vfsexport.m" --output "${view}"
-    DEPENDS limbo-bootstrap prepare_proxyhost.py "${root}/disVM/module/vfsexport.m" VERBATIM)
+    DEPENDS limbo_dis prepare_proxyhost.py "${root}/disVM/module/vfsexport.m" VERBATIM)
 add_custom_target(disvm_vfsexport_sources DEPENDS "${view}/vfsexport_decl.h" "${view}/vfsexport_table.h")
 add_dependencies(disvm disvm_vfsexport_sources)
 target_sources(disvm PRIVATE vfs/record_pipe.c vfs/cap_record_pipe.c

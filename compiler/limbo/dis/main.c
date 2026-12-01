@@ -161,6 +161,12 @@ static void output(Compiler *c, const char *path, int symbols)
 }
 
 
+#ifdef LIMBO_RETAINED_COMPILER
+/* The retained driver terminates the single host compiler process. */
+extern void limbo_retained_main(int argc, char **argv);
+#endif
+
+
 /* EN: Compile one source file with explicit path, include options and symbol flag.
  * Exit 0 after publication, 1 on compile/provisioning failure or 2 on CLI misuse.
  * RU: Скомпилировать один файл с путём, каталогами include и флагом символов. */
@@ -174,6 +180,19 @@ int main(int argc, char **argv)
     int index;
     int status;
     Compiler *compiler;
+    if (argc > 1 && !strcmp(argv[1], "--subset"))
+    {
+        argv[1] = argv[0];
+        argv++;
+        argc--;
+    }
+#ifdef LIMBO_RETAINED_COMPILER
+    else
+    {
+        limbo_retained_main(argc, argv);
+        return 1;
+    }
+#endif
     for (index = 1; index < argc; index++)
     {
         const char *arg = argv[index];
@@ -200,7 +219,7 @@ int main(int argc, char **argv)
     }
     if (!path || !source || index < argc)
     {
-        fprintf(stderr, "usage: limbo_dis [-g] [-I directory]... -o output.dis source.b\n");
+        fprintf(stderr, "usage: limbo_dis [--subset] [-g] [-I directory]... -o output.dis source.b\n");
         return 2;
     }
     compiler = calloc(1, sizeof(*compiler));

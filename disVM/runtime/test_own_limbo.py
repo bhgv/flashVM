@@ -31,7 +31,8 @@ def main():
         for compiler in (own, bootstrap):
             product = directory / f"{compiler.name}.dis"
             symbols = product.with_suffix(".sbl")
-            command = [compiler, "-g", "-I", sys_module, "-I", bridge, "-o", product]
+            profile = ["--subset"] if compiler == own else []
+            command = [compiler, *profile, "-g", "-I", sys_module, "-I", bridge, "-o", product]
             compiled = run(command + [source], directory)
             if compiled.returncode or not symbols.read_bytes().startswith(b"limbo .sbl 2.1\n"):
                 raise RuntimeError(f"{compiler}: {compiled.stdout}")
@@ -52,7 +53,7 @@ def main():
 
         channel_source = source.with_name("test_own_channel.b")
         channel = directory / "channel.dis"
-        compiled = run([own, "-g", "-I", sys_module, "-o", channel, channel_source], directory)
+        compiled = run([own, "--subset", "-g", "-I", sys_module, "-o", channel, channel_source], directory)
         if compiled.returncode:
             raise RuntimeError(compiled.stdout)
         for product, message in ((channel, "Coco/R channels OK"), (build / "console-check.dis", "PASS Dis channels: 42")):
@@ -66,7 +67,8 @@ def main():
             for compiler, product, role in (
                     (provider_compiler, provider, "provider"), (caller_compiler, client, "client")):
                 fixture = source.with_name(f"test_own_pick_{role}.b")
-                compiled = run([compiler, "-g", "-I", sys_module, "-I", source.parent,
+                profile = ["--subset"] if compiler == own else []
+                compiled = run([compiler, *profile, "-g", "-I", sys_module, "-I", source.parent,
                                 "-o", product, fixture], directory)
                 if compiled.returncode:
                     raise RuntimeError(f"{compiler}: {compiled.stdout}")

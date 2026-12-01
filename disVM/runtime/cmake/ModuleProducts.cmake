@@ -2,19 +2,6 @@
 # EN: Build the native runtime's interchangeable Dis modules and IDE lexers.
 # RU: Сборка нативных модулей Dis и лексеров IDE.
 
-# Use the same Coco/R C frontend as the standalone compiler. The separate
-# Limbo-output generator below still builds the IDE lexers.
-# Тот же фронтенд Coco/R C, что в самостоятельном компиляторе. Отдельный
-# генератор Limbo ниже по-прежнему собирает лексеры IDE.
-if(NOT COCOR_ROOT AND NOT COCOR_EXECUTABLE)
-    set(COCOR_ROOT "${root}/tools/coco-r-C/upstream")
-    set(COCOR_C_TARGET limbo-cocor-c)
-    set(LIMBO_COCOR_TARGET ${COCOR_C_TARGET})
-    add_subdirectory("${root}/tools/coco-r-C" limbo-cocor)
-    unset(COCOR_C_TARGET)
-endif()
-add_subdirectory("${root}/compiler/limbo" own-limbo EXCLUDE_FROM_ALL)
-
 # Native-cell IDE modules live beside their matching runner, never in the legacy package.
 set(DVM_COCOR_LIMBO_ROOT "${root}/tools/coco-r-limbo" CACHE PATH "Explicit Coco/R Limbo generator source")
 if(NOT EXISTS "${DVM_COCOR_LIMBO_ROOT}/CMakeLists.txt")
@@ -33,8 +20,8 @@ foreach(profile limbo as)
       --grammar "${grammar}" --output "${generated}"
     DEPENDS cocor "${grammar}" "${root}/ide/syntax/generate.py" ${syntax_frames} VERBATIM)
   add_custom_command(OUTPUT "${binary}"
-    COMMAND "$<TARGET_FILE:limbo-bootstrap>" -I "${u}/module" -o "${binary}" "${generated}"
-    DEPENDS limbo-bootstrap "${generated}" "${u}/module/sys.m" "${u}/module/draw.m" VERBATIM)
+    COMMAND "$<TARGET_FILE:limbo_dis>" -I "${u}/module" -o "${binary}" "${generated}"
+    DEPENDS limbo_dis "${generated}" "${u}/module/sys.m" "${u}/module/draw.m" VERBATIM)
   list(APPEND syntax_products "${binary}")
 endforeach()
 set(includes -I "${u}/module" -I "${root}/ide/dis" -I "${root}/ide/dis/bridge"
@@ -122,19 +109,12 @@ include("${CMAKE_CURRENT_LIST_DIR}/UnibusSources.cmake")
 list(LENGTH module_names module_count)
 math(EXPR module_last "${module_count}-1")
 set(products)
-set(own_limbo_modules console-check idedeskclip idedocking idepick iderails idetoolpalette
-    idethumbnails idetabview idevectorlabels)
 foreach(index RANGE ${module_last})
  list(GET module_names ${index} name)
  list(GET module_sources ${index} source)
- if(name IN_LIST own_limbo_modules)
-    set(module_compiler limbo_dis)
- else()
-    set(module_compiler limbo-bootstrap)
- endif()
  add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/${name}.dis" "${CMAKE_CURRENT_BINARY_DIR}/${name}.sbl"
-  COMMAND "$<TARGET_FILE:${module_compiler}>" -g ${includes} -o "${CMAKE_CURRENT_BINARY_DIR}/${name}.dis" "${source}"
-  DEPENDS ${module_compiler} "${source}" ${module_headers} VERBATIM)
- list(APPEND products "${CMAKE_CURRENT_BINARY_DIR}/${name}.dis")
+  COMMAND "$<TARGET_FILE:limbo_dis>" -g ${includes} -o "${CMAKE_CURRENT_BINARY_DIR}/${name}.dis" "${source}"
+  DEPENDS limbo_dis "${source}" ${module_headers} VERBATIM)
+ list(APPEND products "${CMAKE_CURRENT_BINARY_DIR}/${name}.dis" "${CMAKE_CURRENT_BINARY_DIR}/${name}.sbl")
 endforeach()
 add_custom_target(disvm_native_modules ALL DEPENDS ${products} ${syntax_products})

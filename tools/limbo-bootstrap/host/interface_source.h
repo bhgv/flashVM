@@ -53,4 +53,8 @@ int limbo_interface_path(const char *path);
  * RU: Вернуть собственные байты описания для free либо пустой результат. */
 StyxRpcDisBytes limbo_interface_build(const Decl *module);
 
+/* EN: Open an owned seekable copy of the borrowed bytes.
+ * RU: Открыть перематываемую копию переданных байтов. */
+Biobuf *limbo_interface_snapshot(StyxRpcDisBytes bytes);
+
 #endif

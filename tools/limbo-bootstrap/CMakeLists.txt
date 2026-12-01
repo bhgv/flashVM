@@ -224,7 +224,7 @@ add_custom_command(OUTPUT "${limbo_typecheck}"
   DEPENDS "${u}/limbo/typecheck.c" "${CMAKE_CURRENT_SOURCE_DIR}/prepare_table_check.py"
   VERBATIM)
 
-add_executable(limbo-bootstrap
+set(limbo_core_sources
   upstream/limbo/asm.c
   "${limbo_com}"
   host/styx_export.c host/dis_interface.c host/dis_metadata.c host/interface_source.c host/interface_write.c host/interface_include.c
@@ -236,7 +236,6 @@ add_executable(limbo-bootstrap
   upstream/limbo/dtocanon.c
   "${limbo_ecom}"
   upstream/limbo/gen.c
-  "${limbo_lexer}"
   upstream/limbo/nodes.c
   upstream/limbo/optab.c
   upstream/limbo/optim.c
@@ -245,12 +244,49 @@ add_executable(limbo-bootstrap
   upstream/limbo/stubs.c
   "${limbo_typecheck}"
   upstream/limbo/types.c
-  "${limbo_parser}"
 )
+add_executable(limbo-bootstrap ${limbo_core_sources} "${limbo_lexer}" "${limbo_parser}")
 target_include_directories(limbo-bootstrap PRIVATE "${u}/limbo" "${CMAKE_CURRENT_SOURCE_DIR}/host" "${limbo_token_directory}")
 target_compile_definitions(limbo-bootstrap PRIVATE "INCPATH=\"${u}/module\"")
 # Repeat support archives to resolve the old mutually dependent lib9/math helpers.
 target_link_libraries(limbo-bootstrap PRIVATE limbo_bootstrap_bio limbo_bootstrap_support limbo_bootstrap_lib9 limbo_bootstrap_support m ZLIB::ZLIB)
+
+if(LIMBO_RETAINED_COMPILER)
+  if(NOT TARGET fir_nc64)
+    add_subdirectory("${LIMBO_FIR_NC64_ROOT}" fir-nc64 EXCLUDE_FROM_ALL)
+  endif()
+  if(NOT TARGET swl_nc64)
+    add_subdirectory("${LIMBO_NC64_LINKER_ROOT}" linker-nc64 EXCLUDE_FROM_ALL)
+  endif()
+  set(cocor_lexer "${CMAKE_CURRENT_BINARY_DIR}/cocor-limbo-lexer.c")
+  set(cocor_parser "${CMAKE_CURRENT_BINARY_DIR}/cocor-limbo-parser.c")
+  add_custom_command(OUTPUT "${cocor_lexer}" "${cocor_parser}"
+    COMMAND "${PYTHON_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/prepare_cocor.py"
+      --lexer "${limbo_lexer}" --parser "${limbo_parser}"
+      --output-lexer "${cocor_lexer}" --output-parser "${cocor_parser}"
+    DEPENDS "${limbo_lexer}" "${limbo_parser}" prepare_cocor.py VERBATIM)
+  set(fir_module "${CMAKE_CURRENT_BINARY_DIR}/fir-limbo-module.c")
+  set(fir_image "${CMAKE_CURRENT_BINARY_DIR}/fir-limbo-image.c")
+  add_custom_command(OUTPUT "${fir_module}" "${fir_image}"
+    COMMAND "${PYTHON_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/prepare_fir.py"
+      --module "${limbo_com}" --image "${u}/limbo/dis.c"
+      --output-module "${fir_module}" --output-image "${fir_image}"
+    DEPENDS "${limbo_com}" "${u}/limbo/dis.c" prepare_fir.py prepare_cocor.py VERBATIM)
+  set(retained_sources ${limbo_core_sources})
+  list(REMOVE_ITEM retained_sources "${limbo_com}" upstream/limbo/dis.c)
+  add_library(limbo_retained STATIC ${retained_sources} "${cocor_lexer}" "${cocor_parser}"
+    "${fir_module}" "${fir_image}" host/cocor_input.c host/compiler_output.c host/fir_dis.c)
+  target_include_directories(limbo_retained PRIVATE "${u}/limbo"
+    "${CMAKE_CURRENT_SOURCE_DIR}/host" "${limbo_token_directory}")
+  target_compile_definitions(limbo_retained PRIVATE "INCPATH=\"${u}/module\"")
+  target_compile_definitions(limbo_retained PRIVATE LIMBO_FIR_LINKER
+    emit=limbo_retained_emit patch=limbo_retained_patch)
+  target_link_libraries(limbo_retained PRIVATE limbo_frontend fir_nc64 swl_nc64
+    limbo_bootstrap_bio limbo_bootstrap_support
+    limbo_bootstrap_lib9 limbo_bootstrap_support m ZLIB::ZLIB)
+  # Standalone oracle tests belong to the bootstrap tool's own build.
+  return()
+endif()
 
 include(CTest)
 if(BUILD_TESTING)

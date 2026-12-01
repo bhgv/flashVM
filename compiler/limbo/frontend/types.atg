@@ -1,0 +1,234 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Named, polymorphic and exported type references.
+ * RU: Именованные, полиморфные и экспортируемые ссылки на типы. */
+
+  /* EN: Polymorphic declaration variables, not instantiation types.
+   * RU: Объявление параметров полиморфного типа или функции. */
+  PolyParameters =
+                                                                        (. limbo_tree_enter("PolyParameters", S_NextPos); .)
+    (
+        [
+            "[" Names "]"
+        ]
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Named types can be instantiated at each module/ADT qualification level.
+   * RU: Аргументы типа возможны на каждом уровне пути модуля или ADT. */
+  NamedType =
+                                                                        (. limbo_tree_enter("NamedType", S_NextPos); .)
+    (
+        TypeIdentifier TypeArguments
+        {
+            (
+                "->"
+                | "."
+            )
+            TypeIdentifier TypeArguments
+        }
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Preserve exact identifier token spans for semantic alias lookup; no source reparsing.
+   * RU: Сохранить точный диапазон имени для разрешения псевдонимов. */
+  TypeIdentifier =
+                                                                        (. limbo_tree_enter("TypeIdentifier", S_NextPos); .)
+    Identifier
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Concrete type arguments; empty instantiations are not legal.
+   * RU: Список аргументов типа в квадратных скобках должен быть непустым. */
+  TypeArguments =
+                                                                        (. limbo_tree_enter("TypeArguments", S_NextPos); .)
+    (
+        [
+            "[" TypeList "]"
+        ]
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Tuple/instantiation types retain optional cyclic qualifiers per element.
+   * RU: Компоненты кортежа и аргументы типов сохраняют признак cyclic. */
+  TypeList =
+                                                                        (. limbo_tree_enter("TypeList", S_NextPos); .)
+    (
+        [
+            "cyclic"
+        ]
+        Type
+        {
+            ","
+            [
+                "cyclic"
+            ]
+            Type
+        }
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Constraint groups name one or more polymorphic variables, followed by their required fields.
+   * RU: Условие перечисляет переменные типа и их обязательные поля. */
+  ForPoly =
+                                                                        (. limbo_tree_enter("ForPoly", S_NextPos); .)
+    (
+        [
+            IF(Sym == forSym) "for" "{" ConstraintGroup
+            {
+                ConstraintGroup
+            }
+            "}"
+        ]
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: A constraint group can have zero fields, but for {} cannot omit all variable groups.
+   * RU: Группа может не иметь полей. В for требуется хотя бы одна группа. */
+  ConstraintGroup =
+                                                                        (. limbo_tree_enter("ConstraintGroup", S_NextPos); .)
+    (
+        Names "=>"
+        {
+            IF(!AheadArrow() && Sym != RbraceSym && Sym != EOF_Sym)
+            Names ":"
+            [
+                "cyclic"
+            ]
+            Type ";"
+        }
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Declared exception names are identifiers or identifier tuples, never arbitrary expressions.
+   * RU: Объявление исключений принимает имена и кортежи имён. */
+  Raises =
+                                                                        (. limbo_tree_enter("Raises", S_NextPos); .)
+    (
+        [
+            IF(Sym == raisesSym) "raises"
+            (
+                "(" ExceptionNames ")"
+                | Identifier
+            )
+        ]
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Nested exception-name tuples use the same source spelling as the reference grammar.
+   * RU: Имена исключений допускают вложенные кортежи. */
+  ExceptionNames =
+                                                                        (. limbo_tree_enter("ExceptionNames", S_NextPos); .)
+    (
+                                                                        (. limbo_syntax_enter(); .)
+        (
+            Identifier
+            | "nil"
+            | "(" ExceptionNames ")"
+        )
+        {
+            ","
+            (
+                Identifier
+                | "nil"
+                | "(" ExceptionNames ")"
+            )
+        }
+                                                                        (. limbo_syntax_leave(); .)
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Fixed-point type/conversion has one or two scale expressions.
+   * RU: Тип или преобразование fixed задаёт одно или два выражения масштаба. */
+  FixedType =
+                                                                        (. limbo_tree_enter("FixedType", S_NextPos); .)
+    (
+        "fixed" "(" Assignment
+        [
+            "," Assignment
+        ]
+        ")"
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Load binds less strongly than logical operators and more strongly than assignment.
+   * RU: Приоритет load ниже логических операций и выше присваивания. */
+  LoadExpression =
+                                                                        (. limbo_tree_enter("LoadExpression", S_NextPos); .)
+    (
+                                                                        (. limbo_syntax_enter(); .)
+        (
+            "load" Identifier LoadExpression
+            | LogicalOr
+        )
+                                                                        (. limbo_syntax_leave(); .)
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Exponentiation associates right; postfix operations bind before it.
+   * RU: Степень ассоциируется вправо после постфиксных операций. */
+  Power =
+                                                                        (. limbo_tree_enter("Power", S_NextPos); .)
+    (
+        Postfix
+        [
+            "**" Unary
+        ]
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: A single trailing comma is permitted in nonempty list literals.
+   * RU: В непустом списке допустима одна завершающая запятая. */
+  ListElements =
+                                                                        (. limbo_tree_enter("ListElements", S_NextPos); .)
+    (
+        Assignment
+        {
+            IF(Sym == CommaSym && InitializerAfterComma()) ","
+            Assignment
+        }
+        [
+            ","
+        ]
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Export brackets accept either types or expressions. A builtin/composite type
+   * may also prefix a conversion expression; list-of-{...} stays a value literal.
+   * Type-name binding and instantiation arity are checked by a later semantic pass.
+   * RU: Список экспорта содержит типы или выражения. Встроенный тип может начать преобразование. */
+  Export =
+                                                                        (. limbo_tree_enter("Export", S_NextPos); .)
+    (
+        IF(Sym == byteSym || Sym == intSym || Sym == bigSym || Sym == realSym ||
+       Sym == stringSym || Sym == cyclicSym ||
+       (Sym == listSym && S_CurrentCh(Trivia(Trivia(S_NextPos + S_NextLen) + 2)) != '{') ||
+       (Sym == arraySym && S_CurrentCh(Trivia(S_NextPos + S_NextLen)) != '['))
+        [
+            "cyclic"
+        ]
+        Type
+        [
+            IF(Sym != RbrackSym && Sym != CommaSym && Sym != ColonSym && Sym != EOF_Sym)
+            Assignment
+        ]
+        | Assignment
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+END
+  Limbo
+  .
+

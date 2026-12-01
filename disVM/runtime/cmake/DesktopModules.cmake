@@ -56,22 +56,22 @@ endif()
 
 add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/desktop-lifecycle.dis"
     "${CMAKE_CURRENT_BINARY_DIR}/desktop-lifecycle.sbl"
-    COMMAND "$<TARGET_FILE:limbo-bootstrap>" -g ${includes}
+    COMMAND "$<TARGET_FILE:limbo_dis>" -g ${includes}
         -o "${CMAKE_CURRENT_BINARY_DIR}/desktop-lifecycle.dis" "${root}/ide/dis/examples/desktop-lifecycle/main.b"
-    DEPENDS limbo-bootstrap "${root}/ide/dis/examples/desktop-lifecycle/main.b" ${module_headers} VERBATIM)
+    DEPENDS limbo_dis "${root}/ide/dis/examples/desktop-lifecycle/main.b" ${module_headers} VERBATIM)
 add_custom_target(disvm_desktop_lifecycle ALL DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/desktop-lifecycle.dis")
 add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/desktop-pointer.dis"
     "${CMAKE_CURRENT_BINARY_DIR}/desktop-pointer.sbl"
-    COMMAND "$<TARGET_FILE:limbo-bootstrap>" -g ${includes}
+    COMMAND "$<TARGET_FILE:limbo_dis>" -g ${includes}
         -o "${CMAKE_CURRENT_BINARY_DIR}/desktop-pointer.dis" "${root}/ide/dis/examples/desktop-pointer/main.b"
-    DEPENDS limbo-bootstrap "${root}/ide/dis/examples/desktop-pointer/main.b" ${module_headers} VERBATIM)
+    DEPENDS limbo_dis "${root}/ide/dis/examples/desktop-pointer/main.b" ${module_headers} VERBATIM)
 add_custom_target(disvm_desktop_pointer_example ALL DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/desktop-pointer.dis")
 
 add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/desktop-clipboard.dis"
     "${CMAKE_CURRENT_BINARY_DIR}/desktop-clipboard.sbl"
-    COMMAND "$<TARGET_FILE:limbo-bootstrap>" -g ${includes}
+    COMMAND "$<TARGET_FILE:limbo_dis>" -g ${includes}
         -o "${CMAKE_CURRENT_BINARY_DIR}/desktop-clipboard.dis" "${root}/ide/dis/examples/desktop-clipboard/main.b"
-    DEPENDS limbo-bootstrap "${root}/ide/dis/examples/desktop-clipboard/main.b" ${module_headers} VERBATIM)
+    DEPENDS limbo_dis "${root}/ide/dis/examples/desktop-clipboard/main.b" ${module_headers} VERBATIM)
 add_custom_target(disvm_desktop_clipboard_example ALL DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/desktop-clipboard.dis")
 
 # EN: Rebuild the application and its relative imports together for installation.

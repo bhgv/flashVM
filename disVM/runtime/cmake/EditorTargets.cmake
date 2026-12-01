@@ -199,10 +199,10 @@ if(DVM_RUNTIME_EDITOR)
   endif()
   add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/graphical-editor.dis"
     "${CMAKE_CURRENT_BINARY_DIR}/graphical-editor.sbl"
-    COMMAND "$<TARGET_FILE:limbo-bootstrap>" -g ${includes}
+    COMMAND "$<TARGET_FILE:limbo_dis>" -g ${includes}
       -o "${CMAKE_CURRENT_BINARY_DIR}/graphical-editor.dis"
       "${root}/ide/dis/examples/graphical-editor/main.b"
-    DEPENDS limbo-bootstrap "${root}/ide/dis/examples/graphical-editor/main.b" ${module_headers} VERBATIM)
+    DEPENDS limbo_dis "${root}/ide/dis/examples/graphical-editor/main.b" ${module_headers} VERBATIM)
   add_custom_target(disvm_graphical_module ALL DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/graphical-editor.dis")
   # Ship an explicit IDE application entry; the channel controller remains reusable.
   add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/ide.dis" "${CMAKE_CURRENT_BINARY_DIR}/ide.sbl"

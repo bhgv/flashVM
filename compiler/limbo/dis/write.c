@@ -1,95 +1,105 @@
 /* Copyright (c) 2026 bhgv
- * EN: Serialize resolved instructions, layouts, linkage and literals as NC64 Dis.
- * RU: Запись разрешённых команд, раскладок, связей и литералов в NC64 Dis. */
+ * EN: Lower checked instructions, layouts, linkage and literals into NC64 FIR.
+ * RU: Перевод проверенных команд, раскладок, связей и литералов в FIR NC64. */
 #include "internal.h"
+#include "fir_nc64.h"
+#include "nc64_link.h"
 #include <string.h>
 
 
-/* EN: Write the low octet of value to the caller's staging stream.
- * RU: Записать младший байт value в промежуточный поток. */
-static void byte(FILE *out, unsigned value)
+/* EN: Owned FIR unit and sticky allocation status for one output.
+ * RU: Модуль FIR и признак ошибки выделения памяти для одного результата. */
+typedef struct
 {
-    fputc((int)(value & 255U), out);
+    FirNc64Module *module; /* Built by this writer and borrowed by the linker. */
+    int ok;               /* Every record was retained successfully. */
+} Output;
+
+
+/* EN: Copy size bytes into out, retaining the first failure.
+ * RU: Скопировать size байтов в out с сохранением первой ошибки. */
+static void bytes(Output *out, const void *data, size_t size)
+{
+    out->ok = out->ok && fir_nc64_bytes(out->module, data, size);
 }
 
 
-/* EN: Write count high-to-low payload bytes using the established Dis byte order.
- * RU: Записать count байтов от старшего к младшему в принятом порядке Dis. */
-static void bits(FILE *out, uint64_t value, unsigned count)
+/* EN: Append the low octet of value to out.
+ * RU: Добавить в out младший байт value. */
+static void byte(Output *out, unsigned value)
 {
-    while (count)
-    {
-        count--;
-        byte(out, (unsigned)(value >> (count * 8)));
-    }
+    unsigned char octet = (unsigned char)value;
+    bytes(out, &octet, sizeof(octet));
 }
 
 
-/* EN: Emit the shortest signed30 instruction/metadata operand.
- * RU: Записать кратчайшее представление операнда signed30. */
-static void signed_operand(FILE *out, int value)
+/* EN: Append count high-to-low bytes of value, with count at most eight.
+ * RU: Добавить count байтов value от старшего к младшему, не более восьми. */
+static void bits(Output *out, uint64_t value, unsigned count)
 {
-    unsigned pattern = (unsigned)value;
-    if (value >= -64 && value <= 63)
+    unsigned char packed[8];
+    unsigned index;
+    for (index = 0; index < count; index++)
     {
-        byte(out, pattern & 127U);
+        packed[index] = (unsigned char)(value >> ((count - index - 1) * 8));
     }
-    else if (value >= -8192 && value <= 8191)
-    {
-        byte(out, 128U | ((pattern >> 8) & 63U));
-        byte(out, pattern);
-    }
-    else
-    {
-        bits(out, UINT32_C(0xc0000000) | (pattern & UINT32_C(0x3fffffff)), 4);
-    }
+    bytes(out, packed, count);
 }
 
 
-/* EN: Write one resolved source/destination address, including indirect offsets.
- * RU: Записать адрес источника/назначения, включая косвенные смещения. */
-static void address(FILE *out, Value value)
+/* EN: Add an ordinary signed field to out for link-time encoding.
+ * RU: Добавить в out знаковое поле для кодирования линкером. */
+static void signed_operand(Output *out, int value)
 {
-    if (value.mode != ABSENT)
-    {
-        signed_operand(out, value.offset);
-        if (value.mode == INDIRECT_FP || value.mode == INDIRECT_MP)
-        {
-            signed_operand(out, value.extra);
-        }
-    }
+    out->ok = out->ok && fir_nc64_number(out->module, FIR_NC64_SIGNED, value);
 }
 
 
-/* EN: Emit one instruction, resolving local call descriptor IDs to entry PCs.
- * RU: Записать команду, заменив идентификатор локального кадра адресом функции. */
-static void instruction(Compiler *c, FILE *out, const Instruction *in)
+/* EN: Add a code label to out, or an ordinary -1 field for a missing entry.
+ * RU: Добавить в out метку кода либо обычное поле -1 при отсутствии точки входа. */
+static void code_address(Output *out, int label)
 {
-    static const unsigned modes[] = {192, 128, 64, 0}; /* Encodings of MP, FP, immediate and absent. */
+    out->ok = out->ok && fir_nc64_number(out->module,
+        label == -1 ? FIR_NC64_SIGNED : FIR_NC64_TARGET, label);
+}
+
+
+/* EN: Copy a Value's address fields, marking first as a label when relocatable is true.
+ * RU: Скопировать поля адреса Value и отметить first как метку, если задан relocatable. */
+static FirNc64Operand address(Value value, int relocatable)
+{
+    return (FirNc64Operand){(FirNc64Mode)value.mode, value.offset, value.extra, relocatable};
+}
+
+
+/* EN: Lower the instruction with label id, preserving branch targets and resolving import ordinals.
+ * RU: Перевести команду с меткой id, сохранив цели перехода и номера импортов. */
+static void instruction(const Compiler *c, Output *out, unsigned id)
+{
+    const Instruction *in = &c->code[id];
     Value target = in->dst;
+    Value middle = in->mid;
+    int relocatable = in->op == JMP || (in->op >= BEQB && in->op <= BGEC) ||
+        (in->op >= BNEL && in->op <= BEQL);
+    FirNc64Instruction code;
     if (in->op == CALL || in->op == SPAWN)
     {
         target.offset = (int)c->functions[target.offset - 1].entry;
+        relocatable = 1;
     }
-    byte(out, (unsigned)in->op);
-    byte(out, (unsigned)((in->src.mode << 3) | target.mode) | modes[in->mid.mode]);
-    if (in->mid.mode != ABSENT)
+    if (in->op == MCALL || in->op == MFRAME || in->op == MSPAWN)
     {
-        int middle = in->mid.offset;
-        if (in->op == MCALL || in->op == MFRAME || in->op == MSPAWN)
-        {
-            middle = (int)c->imports[middle].index;
-        }
-        signed_operand(out, middle);
+        middle.offset = (int)c->imports[middle.offset].index;
     }
-    address(out, in->src);
-    address(out, target);
+    code = (FirNc64Instruction){(unsigned)in->op, id, address(in->src, 0),
+        address(middle, 0), address(target, relocatable)};
+    out->ok = out->ok && fir_nc64_code(out->module, &code);
 }
 
 
 /* EN: Write a native descriptor with its trailing all-scalar map bytes omitted.
  * RU: Записать нативный дескриптор, опустив нулевые байты конца карты. */
-static void descriptor(FILE *out, unsigned id, unsigned size, const unsigned char *map)
+static void descriptor(Output *out, unsigned id, unsigned size, const unsigned char *map)
 {
     unsigned length = (size + CELL * 8 - 1) / (CELL * 8);
     while (length && !map[length - 1])
@@ -99,22 +109,22 @@ static void descriptor(FILE *out, unsigned id, unsigned size, const unsigned cha
     signed_operand(out, (int)id);
     signed_operand(out, (int)size);
     signed_operand(out, (int)length);
-    fwrite(map, 1, length, out);
+    bytes(out, map, length);
 }
 
 
 /* EN: Emit one NUL-terminated linkage spelling from its counted token.
  * RU: Записать имя связи и завершающий ноль. */
-static void name(FILE *out, Token token)
+static void name(Output *out, Token token)
 {
-    fwrite(token.text, 1, token.size, out);
+    bytes(out, token.text, token.size);
     byte(out, 0);
 }
 
 
 /* EN: Write initialized module data; the descriptor initializes traced nil cells.
  * RU: Записать литералы модуля; дескриптор инициализирует ссылочные ячейки nil. */
-static void data(Compiler *c, FILE *out)
+static void data(const Compiler *c, Output *out)
 {
     unsigned index;
     for (index = 0; index < c->data_count; index++)
@@ -137,7 +147,7 @@ static void data(Compiler *c, FILE *out)
                 byte(out, 3U << 4); /* DEFS with an explicit byte count. */
                 signed_operand(out, (int)datum->length);
                 signed_operand(out, (int)(index * CELL));
-                fwrite(datum->text, 1, datum->length, out);
+                bytes(out, datum->text, datum->length);
                 break;
             default:
                 byte(out, datum->type->kind == T_REAL ? 0x41 : 0x81); /* One DEFF or DEFL. */
@@ -152,7 +162,7 @@ static void data(Compiler *c, FILE *out)
 
 /* EN: Emit selected import signatures in each load site's ordinal order.
  * RU: Записать выбранные сигнатуры импорта в порядке номеров load. */
-static void load_table(Compiler *c, FILE *out)
+static void load_table(Compiler *c, Output *out)
 {
     unsigned table;
     signed_operand(out, (int)c->load_count);
@@ -181,10 +191,9 @@ static void load_table(Compiler *c, FILE *out)
 }
 
 
-/* EN: Write a fully lowered c to out, with path as the original source locator.
- * Returns zero on staging I/O failure; the caller owns streams and publication.
- * RU: Записать скомпилированный модуль с путём path. Вернуть ноль при ошибке записи. */
-int write_module(Compiler *c, FILE *out, const char *path)
+/* EN: Fill a FIR unit in NC64 section order, retaining path in its source metadata.
+ * RU: Заполнить FIR в порядке секций NC64, сохранив путь path в метаданных. */
+static void lower(Compiler *c, Output *out, const char *path)
 {
     unsigned index;
     unsigned exports = 0;
@@ -210,7 +219,7 @@ int write_module(Compiler *c, FILE *out, const char *path)
     if (entry && (entry->prototype.count || entry->prototype.result->kind != T_VOID))
     {
         compiler_error(c, entry->body, "NC64 runnable init must have no arguments or result");
-        return 0;
+        return;
     }
 
     signed_operand(out, 819264); /* Native-cell Dis magic. */
@@ -220,11 +229,11 @@ int write_module(Compiler *c, FILE *out, const char *path)
     signed_operand(out, (int)(c->data_count * CELL));
     signed_operand(out, (int)(1 + c->function_count + c->descriptor_count));
     signed_operand(out, (int)exports);
-    signed_operand(out, entry ? (int)entry->entry : -1);
+    code_address(out, entry ? (int)entry->entry : -1);
     signed_operand(out, entry ? (int)entry->descriptor : -1);
     for (index = 0; index < c->code_count; index++)
     {
-        instruction(c, out, &c->code[index]);
+        instruction(c, out, index);
     }
     for (index = 0; index < c->data_count; index++)
     {
@@ -256,7 +265,7 @@ int write_module(Compiler *c, FILE *out, const char *path)
         Function *fn = &c->functions[index];
         if (fn->exported)
         {
-            signed_operand(out, (int)fn->entry);
+            code_address(out, (int)fn->entry);
             signed_operand(out, (int)fn->descriptor);
             bits(out, fn->prototype.signature, 4);
             name(out, fn->prototype.name);
@@ -267,5 +276,42 @@ int write_module(Compiler *c, FILE *out, const char *path)
         load_table(c, out);
     }
     name(out, (Token){path, strlen(path)});
-    return !ferror(out);
+}
+
+
+/* EN: Write the linker's complete size-byte image to the borrowed staging stream.
+ * RU: Записать полный образ линкера размером size в промежуточный поток. */
+static int write_image(void *stream, const unsigned char *image, size_t size)
+{
+    return fwrite(image, 1, size, stream) == size;
+}
+
+
+/* EN: Lower c to FIR, then link into out. Return zero and set a diagnostic on failure.
+ * The caller owns out and publication. path is the original source locator.
+ * RU: Перевести c в FIR и слинковать в out. При ошибке вернуть ноль с диагностикой.
+ * Вызывающий владеет out и публикацией, path указывает на исходный файл. */
+int write_module(Compiler *c, FILE *out, const char *path)
+{
+    Output image = {fir_nc64_create(c->code_count), 1};
+    char error[192];
+    int ok = 0;
+    if (image.module)
+    {
+        lower(c, &image, path);
+    }
+    if (!image.module || !image.ok)
+    {
+        compiler_error(c, (Site){0}, "could not retain NC64 FIR");
+    }
+    else if (!c->error[0])
+    {
+        ok = swl_link_nc64(image.module, write_image, out, error, sizeof(error));
+        if (!ok)
+        {
+            compiler_error(c, (Site){0}, "NC64 link: %s", error);
+        }
+    }
+    fir_nc64_destroy(image.module);
+    return ok;
 }

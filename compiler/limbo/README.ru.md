@@ -7,11 +7,17 @@
 Независимый проект компилятора на C99. Один [фронтенд Coco/R](frontend/README.ru.md)
 проверяет синтаксис, строит [дерево](frontend/TREE.ru.md) и служит входом для
 [компиляции NC64](dis/limbo_dis.ru.md). `limbo_dis` выдаёт исполняемые модули Dis
-с отладочными картами `.sbl` по запросу. Сборка нативной DisVM использует его
-для парного загрузчика IDE, геометрии вкладок, выбора миниатюр и подписей
-векторных инструментов.
+с отладочными картами `.sbl` по запросу. Нативная сборка DisVM использует
+его для модулей, библиотек, встроенных таблиц C и парной IDE.
+[Компиляция и линковка](OWN_COMPILER.ru.md).
 
-Сборка из этой папки с теми же явными путями к генератору:
+Команда `./build-workspace.sh --projects limbo` в корне репозитория собирает
+компилятор со входящим в проект Coco/R. При настройке каталога напрямую
+укажите пути к генератору, как ниже. В отделённом дереве инструментам
+синтаксиса и интерфейсов достаточно Coco/R. Для `limbo_dis` укажите исходные
+SDK `LIMBO_FIR_NC64_ROOT` и `LIMBO_NC64_LINKER_ROOT`. Для компиляции штатных
+модулей задайте также `LIMBO_RETAINED_ROOT`.
+[Параметры компилятора](dis/limbo_dis.ru.md).
 
 ```sh
 cmake -S . -B build \
@@ -43,7 +49,7 @@ CMake target: `limbo_frontend`. Глобальные символы генера
 нужен непустой initializer. Пустой список задаётся nil, не `list of {}`.
 `* =>` (wildcard) отличён от `*p` (dereference) явным предпросмотром.
 
-[Грамматика](frontend/limbo.atg): LabeledStatement, ArrayCreation,
+[Указатель правил](frontend/README.ru.md#указатель-правил-грамматики) включает LabeledStatement, ArrayCreation,
 InitializerList, Qualifier, Subscript, Unary. [Пример](examples/Syntax.b).
 Основа: [Limbo reference, разделы 8 и 9](https://www.inferno-os.org/inferno/papers/limbo.html).
 Области видимости меток, типы списков/каналов и исполнение alt/pick не проверяются;

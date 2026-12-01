@@ -7,10 +7,16 @@ Version 0.12.0. [Русский](README.ru.md).
 The independent C99 compiler uses one [Coco/R frontend](frontend/README.md) for
 syntax, [owned trees](frontend/TREE.md) and [NC64 compilation](dis/limbo_dis.md).
 `limbo_dis` produces executable Dis modules and optional `.sbl` source maps.
-The native DisVM build uses it for the paired desktop launcher and for modules
-that implement tab geometry, thumbnail selection and vector labels.
+The native DisVM build uses it for modules, libraries, builtin C tables and
+the paired desktop. [Compilation and linking](OWN_COMPILER.md).
 
-Configure this directory with the same explicit tool paths as in the frontend guide:
+From the workspace root, `./build-workspace.sh --projects limbo` builds the
+compiler with the bundled sources. To configure this directory directly, use
+the explicit generator paths below. For a detached source tree, the syntax and
+interface tools need only Coco/R. To add `limbo_dis`, pass the
+`LIMBO_FIR_NC64_ROOT` and `LIMBO_NC64_LINKER_ROOT` source SDK paths, and set
+`LIMBO_RETAINED_ROOT` to the retained semantic SDK for the native module compiler.
+[Compiler options](dis/limbo_dis.md).
 
 ```sh
 cmake -S . -B build \
@@ -41,7 +47,7 @@ not become labels. `a[]` fails; v0.4.2 additionally accepts `a[:hi]` and `a[:]`.
 Use nil for an empty list, not `list of {}`. Explicit lookahead distinguishes
 wildcard `* =>` from dereference `*p`.
 
-[Grammar](frontend/limbo.atg): LabeledStatement, ArrayCreation, InitializerList,
+[Grammar rules](frontend/README.md#grammar-rule-index) include LabeledStatement, ArrayCreation, InitializerList,
 Qualifier, Subscript, Unary. [Example](examples/Syntax.b). Based on
 [Limbo reference sections 8 and 9](https://www.inferno-os.org/inferno/papers/limbo.html).
 Label scopes, list/channel types and alt/pick execution are not checked. This
