@@ -95,12 +95,14 @@ int lower_pick(Compiler *c, Site site)
     Site fallback = {0};
     Site arm;
     Cursor prefix = cursor(site);
+    unsigned start = c->frame_generation;
     unsigned first;
     Value source;
     Loop control = {c->loop, -1, -1, 1, c->current->local_count};
     int ends = 1;
     pick.value = temporary(c, primitive(T_NIL), input);
-    first = c->current->extent;
+    pick.tag = temporary(c, primitive(T_INT), input);
+    first = c->frame_generation;
     source = expression(c, input);
     if (!source.type || source.type->kind != T_REF)
     {
@@ -120,7 +122,7 @@ int lower_pick(Compiler *c, Site site)
     read_token(&prefix); /* pick */
     pick.name = read_token(&prefix);
     pick.value.type = reference_type(c, pick.base, input);
-    pick.tag = pick_tag_value(c, input, source);
+    move(c, input, pick_tag_value(c, input, source), pick.tag);
     pick.exits = -1;
     move(c, input, source, pick.value);
     release_temporaries(c, input, first);
@@ -164,5 +166,6 @@ int lower_pick(Compiler *c, Site site)
     c->loop = control.outer;
     patch_chain(c, pick.exits, c->code_count);
     patch_chain(c, control.breaks, c->code_count);
+    retire_temporaries(c, start);
     return ends && control.breaks < 0 && !c->error[0];
 }

@@ -23,13 +23,12 @@ C- и Limbo-версии из tools/limbo-bootstrap/upstream служат bootst
 - [`limbo_dis`](dis/limbo_dis.ru.md) компилирует модули из того же дерева Coco/R
   в NC64 Dis с типизированным импортом и экспортом, проверенными раскладками
   кадров и массивов, а также `.sbl` по адресам итоговых инструкций. В нативной
-  сборке он собирает `desktop-paired`, `idetabview`, `idethumbnails`
+  сборке он собирает `desktop-ide`, `desktop-paired`, `idetabview`, `idethumbnails`
   и `idevectorlabels`, а также `console-check`, `idedeskclip`, `idedocking`, `idepick`,
   `iderails` и `idetoolpalette`.
-- Локальный bootstrap ещё нужен для `desktop-ide`, других больших модулей
-  Limbo и нативных заголовков вне скалярного C-профиля. Для перехода нужны
-  `case`, `alt`, обработчики исключений и другие конструкции,
-  которые ещё не транслируются в Dis.
+- Локальный bootstrap собирает оставшиеся библиотеки и примеры Limbo и
+  генерирует нативные заголовки вне скалярного профиля генератора C.
+  Для их переноса ещё нужны, в частности, рекурсивные ADT и обработчики исключений.
 
 ## Обязательное направление
 

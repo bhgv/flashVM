@@ -6,7 +6,7 @@
 
 /* EN: Lower a string or array index or slice with default left/right bounds.
  * RU: Транслировать индекс или срез строки/массива с границами по умолчанию. */
-static Value subscript(Compiler *c, Site site, Value receiver)
+static Value subscript(Compiler *c, Site site, Value receiver, Place *place)
 {
     Cursor input = cursor(site);
     Site left = child(site);
@@ -18,6 +18,10 @@ static Value subscript(Compiler *c, Site site, Value receiver)
     {
         compiler_error(c, site, "subscripting requires an array or string");
         return (Value){0};
+    }
+    if (receiver.type->kind == T_ARRAY || !place)
+    {
+        receiver = snapshot(c, site, receiver);
     }
     read_token(&input); /* '[' is checked by the grammar. */
     separator = read_token(&input);
@@ -39,34 +43,44 @@ static Value subscript(Compiler *c, Site site, Value receiver)
     }
     if (token_is(separator, ":"))
     {
-        Value end = right.node.kind ? expression(c, right) : length_of(c, site, receiver);
+        Value end;
+        if (place)
+        {
+            if (receiver.type->kind != T_ARRAY || right.node.kind)
+            {
+                compiler_error(c, site, "slice assignment requires an array and an open upper bound");
+                return (Value){0};
+            }
+            place->index = index;
+            place->slice = 1;
+            return receiver;
+        }
+        end = right.node.kind ? expression(c, right) : length_of(c, site, receiver);
         if (end.type != primitive(T_INT))
         {
             compiler_error(c, site, "slice end must have type int");
             return (Value){0};
         }
-        slot = temporary(c, receiver.type, site);
-        move(c, site, receiver, slot);
         emit(c, site, receiver.type->kind == T_ARRAY ? SLICEA : SLICEC,
-            index, middle_value(c, site, end), slot);
-        return slot;
+            index, middle_value(c, site, end), receiver);
+        return receiver;
     }
     if (!token_is(separator, "]"))
     {
         compiler_error(c, site, "unsupported subscript");
         return (Value){0};
     }
-    if (receiver.type->kind == T_STRING)
+    if (receiver.type->kind == T_ARRAY)
     {
-        slot = temporary(c, primitive(T_INT), site);
-        emit(c, site, INDC, receiver, middle_value(c, site, index), slot);
+        return array_index(c, site, receiver, index);
     }
-    else
+    if (place)
     {
-        Value address = array_index(c, site, receiver, index);
-        slot = temporary(c, address.type, site);
-        move(c, site, address, slot);
+        place->index = index;
+        return receiver;
     }
+    slot = temporary(c, primitive(T_INT), site);
+    emit(c, site, INDC, receiver, middle_value(c, site, index), slot);
     return slot;
 }
 
@@ -94,7 +108,7 @@ static Site call_arguments(Compiler *c, Site site, Cursor *input, Site *suffix)
 
 /* EN: Decode the head of a postfix chain and apply grammar-checked suffixes in order.
  * RU: Разрешить основание и обработать проверенные грамматикой суффиксы по порядку. */
-static Value lower_postfix(Compiler *c, Site site, int spawn, int tag_only)
+static Value lower_postfix(Compiler *c, Site site, int spawn, int tag_only, Place *place)
 {
     Site primary = child(site);
     Site suffix = next(primary);
@@ -102,7 +116,7 @@ static Value lower_postfix(Compiler *c, Site site, int spawn, int tag_only)
     Token head = first_token(primary);
     Token op;
     Value value = {0};
-    Value local_slot = {0};
+    int borrowed = 0;
     Function *fn = NULL;
     Module *owner = NULL;
     Import *import = NULL;
@@ -115,11 +129,10 @@ static Value lower_postfix(Compiler *c, Site site, int spawn, int tag_only)
     }
     else if (token_name(head) && !token_is(head, "nil"))
     {
-        local_slot = variable(c, head);
-        if (local_slot.type)
+        value = variable(c, head);
+        if (value.type)
         {
-            value = temporary(c, local_slot.type, site);
-            move(c, site, local_slot, value);
+            borrowed = 1;
         }
         else
         {
@@ -150,14 +163,24 @@ static Value lower_postfix(Compiler *c, Site site, int spawn, int tag_only)
     {
         value = literal(c, primary, head);
     }
+    if (place && !borrowed)
+    {
+        compiler_error(c, site, "assignment requires addressable storage");
+        return (Value){0};
+    }
     for (op = read_token(&input); op.size && !c->error[0]; op = read_token(&input))
     {
+        if (place && (place->index.type || (!token_is(op, ".") && !token_is(op, "["))))
+        {
+            compiler_error(c, site, "invalid assignment destination");
+            break;
+        }
         if (token_is(op, "[") && is_site(suffix, "Subscript") && value.type && !import)
         {
-            value = subscript(c, suffix, value);
+            value = subscript(c, suffix, value, place);
             input.at = suffix.node.end;
             suffix = next(suffix);
-            local_slot.type = NULL;
+            borrowed = value.mode == INDIRECT_FP || value.mode == INDIRECT_MP;
         }
         else if (token_is(op, ".") && record && tag < 0)
         {
@@ -171,8 +194,12 @@ static Value lower_postfix(Compiler *c, Site site, int spawn, int tag_only)
         }
         else if (token_is(op, ".") && value.type && !import)
         {
+            if (place && value.type->kind == T_REF && (value.mode == FP || value.mode == MP))
+            {
+                value = snapshot(c, site, value);
+            }
             value = record_field(c, site, value, read_token(&input));
-            local_slot.type = NULL;
+            borrowed = 1;
         }
         else if (token_is(op, "->") && !import)
         {
@@ -194,13 +221,26 @@ static Value lower_postfix(Compiler *c, Site site, int spawn, int tag_only)
             }
             else if (value.type && value.type->kind == T_MODULE)
             {
-                import = import_function(c, value.type->module, name, site);
+                Module *module = value.type->module;
+                unsigned ordinal;
+                if (token_is(first_token(find_member(module, name, &ordinal)), "con"))
+                {
+                    value = constant(c, site, module, name);
+                }
+                else
+                {
+                    import = import_function(c, module, name, site);
+                }
             }
             else
             {
                 compiler_error(c, site, "module member selection requires a module");
             }
-            local_slot.type = NULL;
+            if (borrowed && import)
+            {
+                value = snapshot(c, site, value);
+            }
+            borrowed = 0;
         }
         else if (token_is(op, "(") && record && !spawn)
         {
@@ -224,15 +264,16 @@ static Value lower_postfix(Compiler *c, Site site, int spawn, int tag_only)
             fn = NULL;
             owner = NULL;
             import = NULL;
-            local_slot.type = NULL;
+            borrowed = 0;
         }
-        else if ((token_is(op, "++") || token_is(op, "--")) && local_slot.type)
+        else if ((token_is(op, "++") || token_is(op, "--")) && borrowed)
         {
             Token operation = token_is(op, "++") ? (Token){"+", 1} : (Token){"-", 1};
-            Value one = convert(c, site, local_slot.type, integer(c, site, 1));
-            Value updated = binary(c, site, operation, value, one);
-            move(c, site, updated, local_slot);
-            local_slot.type = NULL;
+            Value destination = value;
+            Value one = convert(c, site, destination.type, integer(c, site, 1));
+            value = snapshot(c, site, value);
+            move(c, site, binary(c, site, operation, value, one), destination);
+            borrowed = 0;
         }
         else
         {
@@ -248,7 +289,16 @@ static Value lower_postfix(Compiler *c, Site site, int spawn, int tag_only)
         compiler_error(c, site, "expected a value or a complete function call");
         return (Value){0};
     }
-    return tag_only ? pick_tag_value(c, site, value) : value;
+    if (place)
+    {
+        place->slot = value;
+        return value;
+    }
+    if (tag_only)
+    {
+        return pick_tag_value(c, site, value);
+    }
+    return borrowed ? snapshot(c, site, value) : value;
 }
 
 
@@ -256,7 +306,70 @@ static Value lower_postfix(Compiler *c, Site site, int spawn, int tag_only)
  * RU: Транслировать постфиксное выражение или его прямой вызов spawn. */
 Value postfix(Compiler *c, Site site, int spawn)
 {
-    return lower_postfix(c, site, spawn, 0);
+    return lower_postfix(c, site, spawn, 0, NULL);
+}
+
+
+/* EN: Resolve a destination once, keeping referenced containers alive through the write.
+ * RU: Вычислить адрес один раз и удержать ссылки на контейнеры до записи. */
+Place assignment_place(Compiler *c, Site site)
+{
+    Place result = {0};
+    Site postfix_site = same_span(site, "Postfix");
+    if (is_site(postfix_site, "Postfix"))
+    {
+        lower_postfix(c, postfix_site, 0, 0, &result);
+    }
+    else
+    {
+        compiler_error(c, site, "invalid assignment destination");
+    }
+    return result;
+}
+
+
+/* EN: Read a compound assignment's left operand before evaluating the right operand.
+ * RU: Прочитать левый операнд составного присваивания до вычисления правого. */
+Value place_read(Compiler *c, Site site, Place place)
+{
+    if (place.slice)
+    {
+        compiler_error(c, site, "compound assignment to an array slice is unsupported");
+        return (Value){0};
+    }
+    if (place.index.type)
+    {
+        Value result = temporary(c, primitive(T_INT), site);
+        emit(c, site, INDC, place.slot, middle_value(c, site, place.index), result);
+        return result;
+    }
+    return snapshot(c, site, place.slot);
+}
+
+
+/* EN: Store a value or update the rune in the addressed string slot.
+ * RU: Записать значение либо обновить руну в адресованной строковой ячейке. */
+void place_write(Compiler *c, Site site, Place place, Value value)
+{
+    if (place.slice)
+    {
+        if (value.type != place.slot.type && value.type != primitive(T_NIL))
+        {
+            compiler_error(c, site, "slice assignment requires compatible array types");
+        }
+        emit(c, site, SLICELA, value, middle_value(c, site, place.index), place.slot);
+        return;
+    }
+    if (place.index.type)
+    {
+        if (value.type != primitive(T_INT))
+        {
+            compiler_error(c, site, "string rune requires an int");
+        }
+        emit(c, site, INSC, value, middle_value(c, site, place.index), place.slot);
+        return;
+    }
+    move(c, site, value, place.slot);
 }
 
 
@@ -277,97 +390,7 @@ Value tag_expression(Compiler *c, Site site)
     }
     if (is_site(inner, "Postfix"))
     {
-        return lower_postfix(c, inner, 0, 1);
+        return lower_postfix(c, inner, 0, 1, NULL);
     }
     return pick_tag_value(c, site, expression(c, site));
-}
-
-
-/* EN: Allocate or look up a descriptor for elements of a previously interned array type.
- * RU: Получить или выделить дескриптор элемента ранее созданного типа массива. */
-static unsigned element_descriptor(Compiler *c, const Type *array)
-{
-    Type *owned = &c->types[array - c->types];
-    if (!owned->descriptor)
-    {
-        Descriptor desc = {0};
-        desc.size = array->element->size;
-        map_type(desc.roots, array->element, 0);
-        owned->descriptor = add_descriptor(c, (Site){0}, &desc);
-    }
-    return owned->descriptor;
-}
-
-
-/* EN: Build a counted array, storing initializers in their evaluation order.
- * RU: Создать массив, записывая начальные элементы по порядку вычисления. */
-Value array_create(Compiler *c, Site site)
-{
-    Site items = find_child(site, "InitializerList");
-    Site extent = find_child(site, "Expression");
-    Site item;
-    Value size;
-    Value result = {0};
-    Cursor input = cursor(site);
-    const Value no = operand(ABSENT, 0);
-    unsigned count = 0;
-    unsigned index;
-    int allocation;
-    read_token(&input); /* array */
-    if (token_is(read_token(&input), "of"))
-    {
-        const Type *element = scalar_type(read_token(&input));
-        const Type *type = container_type(c, T_ARRAY, element, site);
-        return convert(c, site, type, expression(c, find_child(site, "Unary")));
-    }
-    for (item = child(items); item.node.kind; item = next(item))
-    {
-        Site value = child(item);
-        if (!value.node.kind || next(value).node.kind || token_is(first_token(item), "*") ||
-            count == FORMAL_LIMIT)
-        {
-            compiler_error(c, item, "array initializer requires up to %u consecutive elements", FORMAL_LIMIT);
-            return result;
-        }
-        count++;
-    }
-    size = extent.node.kind ? expression(c, extent) : integer(c, site, count);
-    if (size.type != primitive(T_INT))
-    {
-        compiler_error(c, site, "array size must be int");
-        return result;
-    }
-    if (!items.node.kind)
-    {
-        const Type *type = container_type(c, T_ARRAY, read_type(c, c->implemented, find_child(site, "Type")), site);
-        if (type)
-        {
-            result = temporary(c, type, site);
-            emit(c, site, NEWAZ, size, operand(IMMEDIATE, (int)element_descriptor(c, type)), result);
-        }
-        return result;
-    }
-
-    /* Reserve allocation before executing any initializer. Its element type
-     * is known when the first initializer has been lowered. */
-    allocation = emit(c, site, NEWAZ, size, no, no);
-    for (index = 0, item = child(items); item.node.kind && !c->error[0]; index++, item = next(item))
-    {
-        Value value = expression(c, child(item));
-        Value address;
-        if (!index)
-        {
-            const Type *type = container_type(c, T_ARRAY, value.type, site);
-            if (!type || allocation < 0)
-            {
-                return result;
-            }
-            result = temporary(c, type, site);
-            c->code[allocation].mid = operand(IMMEDIATE, (int)element_descriptor(c, type));
-            c->code[allocation].dst = result;
-        }
-        address = array_index(c, site, result, integer(c, site, index));
-        move(c, site, value, address);
-    }
-    return result;
 }

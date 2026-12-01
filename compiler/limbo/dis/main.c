@@ -215,7 +215,7 @@ int main(int argc, char **argv)
     {
         compiler_error(compiler, (Site){0}, "cannot read source %s", source);
     }
-    else if (declare_module(compiler) && lower_module(compiler))
+    else if (declare_module(compiler) && lower_module(compiler) && finish_imports(compiler))
     {
         output(compiler, path, symbols);
     }

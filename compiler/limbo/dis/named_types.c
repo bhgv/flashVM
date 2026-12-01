@@ -116,6 +116,32 @@ const Type *record_type(Compiler *c, Module *owner, Token name, Site site)
 }
 
 
+/* EN: Expand a declaration alias in its owning module's type scope.
+ * RU: Развернуть объявление type в области типов его модуля. */
+static const Type *declared_type(Compiler *c, Module *owner, Token name, Site site)
+{
+    unsigned ordinal;
+    Site member = owner == c->implemented ? own_member(c, name, &ordinal) : find_member(owner, name, &ordinal);
+    if (token_is(first_token(member), "type"))
+    {
+        const Type *type;
+        Function *body = c->current;
+        if (c->alias_depth == TYPE_LIMIT)
+        {
+            compiler_error(c, site, "cyclic or excessively nested type alias");
+            return NULL;
+        }
+        c->alias_depth++;
+        c->current = NULL;
+        type = read_type(c, owner, find_child(member, "Type"));
+        c->current = body;
+        c->alias_depth--;
+        return type;
+    }
+    return record_type(c, owner, name, site);
+}
+
+
 /* EN: Resolve an unqualified module/ADT or a Module->ADT name in the current interface.
  * RU: Разрешить имя модуля, локального ADT либо квалифицированное имя Module->ADT. */
 const Type *named_type(Compiler *c, Module *owner, Site site)
@@ -141,7 +167,7 @@ const Type *named_type(Compiler *c, Module *owner, Site site)
         return NULL;
     }
     {
-        const Type *type = imported ? imported : record_type(c, owner, name, site);
+        const Type *type = imported ? imported : declared_type(c, owner, name, site);
         if (type && token_is(separator, "."))
         {
             int index = pick_index(type, read_token(&input));
@@ -164,6 +190,10 @@ Value record_field(Compiler *c, Site site, Value record_value, Token name)
     unsigned index;
     if (record_value.type && record_value.type->kind == T_REF)
     {
+        if (record_value.mode != FP && record_value.mode != MP)
+        {
+            record_value = snapshot(c, site, record_value);
+        }
         record_value = indirect(record_value, 0, record_value.type->element);
     }
     if (record_value.type && (record_value.type->kind == T_ADT || record_value.type->kind == T_VARIANT))
@@ -172,10 +202,7 @@ Value record_field(Compiler *c, Site site, Value record_value, Token name)
         {
             if (token_equal(record_value.type->field_names[index], name))
             {
-                Value source = field(record_value, index);
-                Value result = temporary(c, source.type, site);
-                move(c, site, source, result);
-                return result;
+                return field(record_value, index);
             }
         }
     }

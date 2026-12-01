@@ -184,67 +184,12 @@ static uint64_t integer_bits(const Compiler *c, Value value)
 }
 
 
-/* EN: Evaluate a literal expression without a running frame. ordinal supplies iota.
- * RU: Вычислить литеральное выражение без кадра. ordinal задаёт iota. */
-static Value constant_expression(Compiler *c, Site site, unsigned ordinal)
-{
-    Site left = child(site);
-    Site right = next(left);
-    Token head = first_token(site);
-    Value value;
-    if (is_site(site, "Primary") && !left.node.kind)
-    {
-        if (token_is(head, "iota"))
-        {
-            return integer(c, site, (int64_t)ordinal);
-        }
-        return literal(c, site, head);
-    }
-    if (is_site(site, "Unary") && token_is(head, "-"))
-    {
-        value = constant_expression(c, left, ordinal);
-        if (value.type && value.type->kind == T_INT)
-        {
-            return integer(c, site, (int64_t)(UINT64_C(0) - integer_bits(c, value)));
-        }
-    }
-    else if (is_site(site, "Additive") && right.node.kind)
-    {
-        value = constant_expression(c, left, ordinal);
-        for (; right.node.kind && !c->error[0]; left = right, right = next(right))
-        {
-            Cursor gap = between(left, right);
-            Token op = read_token(&gap);
-            Value rhs = constant_expression(c, right, ordinal);
-            uint64_t a;
-            uint64_t b;
-            if (!value.type || !rhs.type || value.type->kind != T_INT || rhs.type->kind != T_INT ||
-                !(token_is(op, "+") || token_is(op, "-")))
-            {
-                compiler_error(c, site, "unsupported constant arithmetic");
-                return (Value){0};
-            }
-            a = integer_bits(c, value);
-            b = integer_bits(c, rhs);
-            value = integer(c, site, (int64_t)(token_is(op, "+") ? a + b : a - b));
-        }
-        return value;
-    }
-    else if (left.node.kind && !right.node.kind &&
-        (!is_site(site, "Unary") || is_site(left, "Power")) &&
-        (!is_site(site, "Postfix") || site.node.end == left.node.end) &&
-        (!is_site(site, "LoadExpression") || !token_is(head, "load")))
-    {
-        return constant_expression(c, left, ordinal);
-    }
-    compiler_error(c, site, "unsupported constant expression");
-    return (Value){0};
-}
+static Value constant_expression(Compiler *c, Site site, Module *owner, unsigned ordinal, unsigned depth);
 
 
-/* EN: Resolve an explicitly module-qualified constant and its iota ordinal.
- * RU: Разрешить константу по имени модуля и вычислить её значение iota. */
-Value constant(Compiler *c, Site site, Module *owner, Token name)
+/* EN: Resolve one constant in its declaration scope, bounding name expansion.
+ * RU: Разрешить константу в её области объявления с ограничением глубины подстановки. */
+static Value declared_constant(Compiler *c, Site site, Module *owner, Token name, unsigned depth)
 {
     unsigned ordinal = 0;
     Site member = owner == c->implemented ? own_member(c, name, &ordinal) : find_member(owner, name, &ordinal);
@@ -254,5 +199,148 @@ Value constant(Compiler *c, Site site, Module *owner, Token name)
             (int)owner->name.size, owner->name.text);
         return (Value){0};
     }
-    return constant_expression(c, child(member), ordinal);
+    if (depth == 64)
+    {
+        compiler_error(c, site, "nested constant references exceed the compiler limit");
+        return (Value){0};
+    }
+    return constant_expression(c, child(member), owner, ordinal, depth + 1);
+}
+
+
+/* EN: Evaluate a constant without emitting instructions. The declaration supplies iota and scope.
+ * RU: Вычислить константу без генерации команд, используя область объявления и значение iota. */
+static Value constant_expression(Compiler *c, Site site, Module *owner, unsigned ordinal, unsigned depth)
+{
+    Site left = child(site);
+    Site right = next(left);
+    Token head = first_token(site);
+    Value value;
+    if (is_site(site, "Primary") && !left.node.kind)
+    {
+        if (token_is(head, "iota") && ordinal != UINT_MAX)
+        {
+            return integer(c, site, (int64_t)ordinal);
+        }
+        if (token_name(head) && !token_is(head, "nil"))
+        {
+            if (ordinal == UINT_MAX && variable(c, head).type)
+            {
+                compiler_error(c, site, "case qualifier requires a constant");
+                return (Value){0};
+            }
+            return declared_constant(c, site, owner, head, depth);
+        }
+        return literal(c, site, head);
+    }
+    if (is_site(site, "Postfix") && site.node.end != left.node.end)
+    {
+        Cursor suffix = cursor(site);
+        Token name;
+        Module *module;
+        Value instance = ordinal == UINT_MAX ? variable(c, head) : (Value){0};
+        suffix.at = left.node.end;
+        module = instance.type ? instance.type->module : find_module(c, head);
+        if (module && !child(left).node.kind && token_is(read_token(&suffix), "->"))
+        {
+            name = read_token(&suffix);
+            if (!read_token(&suffix).size)
+            {
+                return declared_constant(c, site, module, name, depth);
+            }
+        }
+        compiler_error(c, site, "unsupported constant member expression");
+        return (Value){0};
+    }
+    if (is_site(site, "Unary") && (token_is(head, "-") || token_is(head, "+") ||
+        token_is(head, "~") || token_is(head, "big")))
+    {
+        value = constant_expression(c, left, owner, ordinal, depth);
+        if (value.type && (value.type->kind == T_INT || value.type->kind == T_BIG))
+        {
+            uint64_t bits = integer_bits(c, value);
+            if (token_is(head, "-"))
+            {
+                bits = UINT64_C(0) - bits;
+            }
+            else if (token_is(head, "~"))
+            {
+                bits = ~bits;
+            }
+            return (value.type->kind == T_BIG || token_is(head, "big"))
+                ? data_value(c, site, primitive(T_BIG), bits, NULL, 0)
+                : integer(c, site, (int64_t)bits);
+        }
+    }
+    else if (is_site(site, "Additive") && right.node.kind)
+    {
+        value = constant_expression(c, left, owner, ordinal, depth);
+        for (; right.node.kind && !c->error[0]; left = right, right = next(right))
+        {
+            Cursor gap = between(left, right);
+            Token op = read_token(&gap);
+            Value rhs = constant_expression(c, right, owner, ordinal, depth);
+            uint64_t a;
+            uint64_t b;
+            uint64_t bits;
+            if (!value.type || value.type != rhs.type ||
+                (value.type->kind != T_INT && value.type->kind != T_BIG) ||
+                !(token_is(op, "+") || token_is(op, "-")))
+            {
+                compiler_error(c, site, "unsupported constant arithmetic");
+                return (Value){0};
+            }
+            a = integer_bits(c, value);
+            b = integer_bits(c, rhs);
+            bits = token_is(op, "+") ? a + b : a - b;
+            value = value.type->kind == T_BIG ? data_value(c, site, value.type, bits, NULL, 0)
+                : integer(c, site, (int64_t)bits);
+        }
+        return value;
+    }
+    else if (left.node.kind && !right.node.kind &&
+        (!is_site(site, "Unary") || is_site(left, "Power")) &&
+        (!is_site(site, "LoadExpression") || !token_is(head, "load")) &&
+        (!is_site(site, "Export") || head.text == first_token(left).text))
+    {
+        return constant_expression(c, left, owner, ordinal, depth);
+    }
+    compiler_error(c, site, "unsupported constant expression");
+    return (Value){0};
+}
+
+
+/* EN: Evaluate a named constant in the selected module.
+ * RU: Вычислить именованную константу указанного модуля. */
+Value constant(Compiler *c, Site site, Module *owner, Token name)
+{
+    return declared_constant(c, site, owner, name, 0);
+}
+
+
+/* EN: Evaluate a case qualifier in the current lexical context without iota.
+ * RU: Вычислить метку case в текущей области без специального значения iota. */
+Value evaluate_constant(Compiler *c, Site site)
+{
+    return constant_expression(c, site, c->implemented, UINT_MAX, 0);
+}
+
+
+/* EN: Compare same-typed string or integer constants using Dis ordering.
+ * RU: Сравнить однотипные строковые или целые константы в порядке Dis. */
+int constant_order(const Compiler *c, Value left, Value right)
+{
+    if (left.type->kind == T_STRING)
+    {
+        const Datum *a = &c->data[(unsigned)left.offset / CELL];
+        const Datum *b = &c->data[(unsigned)right.offset / CELL];
+        size_t length = a->length < b->length ? a->length : b->length;
+        int order = memcmp(a->text, b->text, length);
+        return order ? order : (a->length > b->length) - (a->length < b->length);
+    }
+    {
+        int64_t a = (int64_t)integer_bits(c, left);
+        int64_t b = (int64_t)integer_bits(c, right);
+        return (a > b) - (a < b);
+    }
 }

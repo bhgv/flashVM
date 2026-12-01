@@ -332,7 +332,7 @@ static void collect_exports(Compiler *c)
         Site type = find_child(decl, "Type");
         Token first = first_token(decl);
         Cursor names;
-        if (token_is(first, "con") || token_is(first, "adt"))
+        if (token_is(first, "con") || token_is(first, "adt") || token_is(first, "type"))
         {
             continue;
         }
@@ -389,48 +389,4 @@ int declare_module(Compiler *c)
         compiler_error(c, root, "module has no function definitions");
     }
     return !c->error[0];
-}
-
-
-/* EN: Look up a callable import and allocate its ordinal on first use.
- * RU: Разрешить импортируемый вызов и назначить ему номер при первом использовании. */
-Import *import_function(Compiler *c, Module *module, Token name, Site site)
-{
-    unsigned index;
-    unsigned ordinal;
-    Site member;
-    Import *import;
-    for (index = 0; index < c->import_count; index++)
-    {
-        import = &c->imports[index];
-        if (import->owner == module && token_equal(import->prototype.name, name))
-        {
-            return import;
-        }
-    }
-    member = find_member(module, name, &ordinal);
-    if (!token_is(first_token(find_child(member, "Type")), "fn"))
-    {
-        compiler_error(c, site, "unknown function %.*s in %.*s", (int)name.size, name.text,
-            (int)module->name.size, module->name.text);
-        return NULL;
-    }
-    if (c->import_count == IMPORT_LIMIT)
-    {
-        compiler_error(c, site, "too many callable imports");
-        return NULL;
-    }
-    import = &c->imports[c->import_count];
-    if (!read_prototype(c, module, find_child(member, "Type"), name, 1, &import->prototype))
-    {
-        return NULL;
-    }
-    if (module->import_index < 0)
-    {
-        module->import_index = (int)c->load_count++;
-    }
-    import->owner = module;
-    import->index = module->imports++;
-    c->import_count++;
-    return import;
 }

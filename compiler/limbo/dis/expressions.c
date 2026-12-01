@@ -4,11 +4,11 @@
 #include "internal.h"
 
 
-/* EN: Find an exactly spanned primary, stopping at operators and postfix suffixes.
- * RU: Найти первичный узел с тем же диапазоном, без операций и суффиксов. */
-static Site plain_primary(Site site)
+/* EN: Unwrap single-child productions which match the complete source span.
+ * RU: Пропустить обёртки с одним дочерним узлом того же диапазона. */
+Site same_span(Site site, const char *kind)
 {
-    while (site.node.kind && !is_site(site, "Primary"))
+    while (site.node.kind && !is_site(site, kind))
     {
         Site nested = child(site);
         if (!nested.node.kind || next(nested).node.kind || site.node.begin != nested.node.begin ||
@@ -26,7 +26,7 @@ static Site plain_primary(Site site)
  * RU: Взять простое локальное имя либо заполнитель nil с позиции назначения. */
 static Token assigned_name(Site site)
 {
-    Site primary = plain_primary(site);
+    Site primary = same_span(site, "Primary");
     Token first = first_token(primary);
     return token_name(first) ? first : (Token){0};
 }
@@ -40,7 +40,7 @@ static Value unpack(Compiler *c, Site left, Site right, Token op)
     Site member;
     unsigned index = 0;
     int declaration = token_is(op, ":=");
-    Site tuple = child(plain_primary(left));
+    Site tuple = child(same_span(left, "Primary"));
     if ((!declaration && !token_is(op, "=")) || !is_site(tuple, "Expression"))
     {
         compiler_error(c, left, "expected a tuple assignment");
@@ -57,7 +57,7 @@ static Value unpack(Compiler *c, Site left, Site right, Token op)
         Token name = assigned_name(member);
         Value item;
         Value destination;
-        if (!name.size || index >= value.type->count)
+        if ((declaration && !name.size) || index >= value.type->count)
         {
             compiler_error(c, member, "invalid tuple destination or arity");
             return (Value){0};
@@ -73,13 +73,8 @@ static Value unpack(Compiler *c, Site left, Site right, Token op)
         }
         else
         {
-            Local *local = find_local(c, name);
-            if (!local || local->value.mode == ABSENT)
-            {
-                compiler_error(c, member, "unknown tuple destination %.*s", (int)name.size, name.text);
-                return (Value){0};
-            }
-            destination = local->value;
+            place_write(c, member, assignment_place(c, member), item);
+            continue;
         }
         move(c, member, item, destination);
     }
@@ -91,13 +86,12 @@ static Value unpack(Compiler *c, Site left, Site right, Token op)
 }
 
 
-/* EN: Handle assignment after the left syntax has established a plain local name.
- * RU: Выполнить присваивание, если левая часть задаёт локальное имя. */
+/* EN: Evaluate assignments using a captured lvalue or a new lexical slot.
+ * RU: Выполнить присваивание через сохранённый адрес или новую локальную ячейку. */
 static Value assignment(Compiler *c, Site site, Site left, Site right, Token op)
 {
-    Token name = assigned_name(left);
-    Value destination;
     Value value;
+    Place place = {0};
     if (token_is(op, ":=") && (c->declaration_site.tree != site.tree ||
         c->declaration_site.node.begin != site.node.begin || c->declaration_site.node.end != site.node.end))
     {
@@ -109,47 +103,37 @@ static Value assignment(Compiler *c, Site site, Site left, Site right, Token op)
         Value channel = expression(c, left);
         return channel_send(c, site, channel, expression(c, right));
     }
-    if (token_is(first_token(left), "("))
+    if (token_is(first_token(left), "(") && next(child(child(same_span(left, "Primary")))).node.kind)
     {
         return unpack(c, left, right, op);
     }
-    if (!name.size || token_is(name, "nil"))
-    {
-        compiler_error(c, left, "assignment requires a local name");
-        return (Value){0};
-    }
     if (token_is(op, ":="))
     {
+        Token name = assigned_name(left);
+        if (!name.size || token_is(name, "nil"))
+        {
+            compiler_error(c, left, "inferred declaration requires a local name");
+            return (Value){0};
+        }
         value = expression(c, right);
-        destination = declare_local(c, name, left, value.type);
+        place.slot = declare_local(c, name, left, value.type);
     }
     else
     {
-        destination = variable(c, name);
-        if (!destination.type)
-        {
-            compiler_error(c, left, "unknown variable %.*s", (int)name.size, name.text);
-            return (Value){0};
-        }
+        place = assignment_place(c, left);
         if (token_is(op, "="))
         {
             value = expression(c, right);
         }
-        else if (op.size > 1 && op.text[op.size - 1] == '=' && !token_is(op, "<-="))
+        else
         {
-            Value old = temporary(c, destination.type, left);
-            move(c, left, destination, old);
+            Value old = place_read(c, left, place);
             value = expression(c, right);
             value = binary(c, site, (Token){op.text, op.size - 1}, old, value);
         }
-        else
-        {
-            compiler_error(c, site, "unsupported assignment operator");
-            return (Value){0};
-        }
     }
-    move(c, site, value, destination);
-    return value;
+    place_write(c, site, place, value);
+    return place.slice ? place.slot : value;
 }
 
 
@@ -272,6 +256,15 @@ static Value unary(Compiler *c, Site site, Site arg, Token op)
     if (token_is(op, "tagof"))
     {
         return tag_expression(c, arg);
+    }
+    if (token_is(op, "++") || token_is(op, "--"))
+    {
+        Place place = assignment_place(c, arg);
+        Value previous = place_read(c, arg, place);
+        Value one = convert(c, site, previous.type, integer(c, site, 1));
+        Value next_value = binary(c, site, (Token){op.text, 1}, previous, one);
+        place_write(c, site, place, next_value);
+        return next_value;
     }
     value = expression(c, arg);
     if (!value.type)
@@ -401,7 +394,7 @@ Value expression(Compiler *c, Site site)
  * RU: Сгенерировать прямой spawn и очистить временные слоты аргументов родителя. */
 void spawn_statement(Compiler *c, Site site)
 {
-    unsigned extent = c->current->extent;
+    unsigned extent = c->frame_generation;
     while (site.node.kind && !is_site(site, "Postfix"))
     {
         Site nested = child(site);

@@ -39,7 +39,7 @@ static void bind(Compiler *c, Token name, Site site, Value value)
     fn->locals[fn->local_count++] = (Local){name, site, value, c->scope, 1};
     if (value.mode != ABSENT)
     {
-        map_type(fn->named_roots, value.type, (unsigned)value.offset);
+        name_frame_slot(c, value);
     }
 }
 
@@ -92,9 +92,13 @@ void leave_scope(Compiler *c, Site site, unsigned enclosing, int ends)
         Local *local = &c->current->locals[i - 1];
         if (local->scope == c->scope)
         {
-            if (!ends && local->value.mode != ABSENT)
+            if (local->value.mode != ABSENT)
             {
-                release_value(c, site, local->value);
+                if (!ends)
+                {
+                    release_value(c, site, local->value);
+                }
+                retire_frame_slot(c, local->value);
             }
             local->visible = 0;
         }
@@ -135,11 +139,14 @@ static int condition(Compiler *c, Site site, int when_true)
 {
     if (site.node.kind)
     {
-        unsigned previous = c->current->extent;
+        unsigned previous = c->frame_generation;
         Value value = expression(c, site);
         Token op = when_true ? (Token){"!=", 2} : (Token){"==", 2};
-        release_temporaries(c, site, previous);
-        return compare(c, site, op, value, integer(c, site, 0));
+        int branch;
+        clear_temporaries(c, site, previous, c->frame_generation);
+        branch = compare(c, site, op, value, integer(c, site, 0));
+        retire_temporaries(c, previous);
+        return branch;
     }
     return -1;
 }
@@ -149,7 +156,7 @@ static int condition(Compiler *c, Site site, int when_true)
  * RU: Вычислить выражение и очистить созданные ссылочные временные ячейки. */
 static void expression_statement(Compiler *c, Site site, int declarations)
 {
-    unsigned previous = c->current->extent;
+    unsigned previous = c->frame_generation;
     Site candidate = child(site);
     if (declarations && is_site(candidate, "Assignment") && !next(candidate).node.kind)
     {
@@ -215,7 +222,6 @@ static void loop_statement(Compiler *c, Site site)
     Site step = {0};
     int after = token_is(first_token(site), "do");
     Loop loop = {c->loop, -1, -1, 0, 0};
-    unsigned enclosing = enter_scope(c);
     unsigned start;
     int done = -1;
     int again;
@@ -260,7 +266,6 @@ static void loop_statement(Compiler *c, Site site)
     patch(c, again, (int)start);
     patch(c, done, (int)c->code_count);
     patch_chain(c, loop.breaks, c->code_count);
-    leave_scope(c, site, enclosing, 0);
 }
 
 
@@ -362,6 +367,14 @@ static int statement(Compiler *c, Site site)
     if (is_site(nested, "LabeledStatement") && head.text == first_token(nested).text)
     {
         Site loop = child(nested);
+        if (is_site(loop, "AltStatement"))
+        {
+            return lower_alt(c, loop);
+        }
+        if (is_site(loop, "CaseStatement"))
+        {
+            return lower_case(c, loop);
+        }
         if (is_site(loop, "PickStatement"))
         {
             return lower_pick(c, loop);
@@ -462,6 +475,8 @@ int lower_module(Compiler *c)
         fn->scope = c->scope;
         fn->entry = c->code_count;
         fn->extent = fn->prototype.extent;
+        c->frame_count = 0;
+        c->frame_generation = 0;
         for (argument = 0; argument < fn->prototype.count; argument++)
         {
             Site site = fn->prototype.names[argument];

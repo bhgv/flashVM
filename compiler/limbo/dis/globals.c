@@ -58,7 +58,7 @@ void declare_globals(Compiler *c)
         {
             Site decl = declaration(top);
             Site type = find_child(decl, "Type");
-            if (type.node.kind)
+            if (type.node.kind && !token_is(first_token(decl), "type"))
             {
                 const Type *layout;
                 Cursor names = cursor(find_child(top, "NamedTop"));

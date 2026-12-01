@@ -37,6 +37,68 @@ clipboard()
 }
 
 
+SelectionMessage: adt {
+    text: string; # Mapped channel payload tested in both compiler outputs.
+    data: array of byte; # Mutable byte array shared through the reference.
+};
+
+
+# EN: Check slice stores, case selection and blocking/nonblocking typed alt.
+# RU: Проверить запись в срез, выбор case и оба режима типизированного alt.
+selections()
+{
+    message := ref SelectionMessage("abc", array[3] of {* => byte 7});
+    message.text[1] = 'Z';
+    message.data[1:] = array[] of {byte 4, byte 2};
+    for (index := 0; index < len message.data; index++) {
+        message.data[index]++;
+    }
+    if (index != 3 || message.text != "aZc" || message.data[0] != byte 8 ||
+        message.data[1] != byte 5 || message.data[2] != byte 3) {
+        raise "field, rune or array store";
+    }
+    queue := chan[1] of ref SelectionMessage;
+    alt {
+    queue <-= message =>
+        break;
+    * =>
+        raise "ready send lost to wildcard";
+    }
+    alt {
+    received := <-queue =>
+        case received.text {
+        "aXa" to "aZz" =>
+            break;
+        * =>
+            raise "string case range";
+        }
+        case 5 {
+        2 or 4 to 7 =>
+            if (received.data[1] != byte 5) {
+                raise "alt received the wrong data";
+            }
+        * =>
+            raise "integer case range";
+        }
+    }
+    alt {
+    <-queue =>
+        raise "empty channel received data";
+    * =>
+        break;
+    }
+    case "fixed" {
+    "fixed" =>
+        break;
+    * =>
+        raise "constant case";
+    }
+    if (len "fixed" != 5) {
+        raise "case overwrote a shared literal";
+    }
+}
+
+
 # EN: Exercise imported signatures, locals, short circuits, frame maps and Sys formatting.
 # RU: Проверить сигнатуры импорта, локальные имена, ветвления, карты кадров и форматирование Sys.
 init()
@@ -80,5 +142,6 @@ init()
         raise "Sys format frame";
     }
     clipboard();
+    selections();
     sys->print("Coco/R IDE modules OK\n");
 }

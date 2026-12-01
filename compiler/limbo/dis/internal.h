@@ -56,6 +56,7 @@ typedef enum
     T_ADT = 'a',     /* Nonrecursive field-bearing ADT value. */
     T_REF = 'R',     /* Traced reference to a declared ADT. */
     T_CHAN = 'C',    /* Typed managed channel. */
+    T_LIST = 'L',   /* Traced list with a declared element type. */
     T_TUPLE = 't',   /* Flat value composed of individually laid-out fields. */
     T_MODULE = 'm',  /* Traced, typed module instance. */
     T_NIL = 'N'      /* Untyped nil until assigned or compared. */
@@ -100,6 +101,13 @@ typedef struct
     int extra;        /* Second offset for indirect mode. */
 } Value;
 
+typedef struct
+{
+    Value slot;  /* Address of the destination value or string. */
+    Value index; /* Rune or slice start for a subscript store, otherwise untyped. */
+    int slice;   /* Store array elements starting at index. */
+} Place;
+
 typedef enum
 {
     MP = 0,          /* Module data offset. */
@@ -112,6 +120,8 @@ typedef enum
 
 typedef enum
 {
+    ALT    =   1, /* Wait for one of the prepared channel operations. */
+    NBALT  =   2, /* Select a ready operation or the wildcard immediately. */
     CALL   =   4, /* Invoke a prepared local frame. */
     FRAME  =   5, /* Allocate a local frame. */
     SPAWN  =   6, /* Start a local Dis process. */
@@ -169,6 +179,7 @@ typedef enum
     SHLW   =  78, /* Shift left on int operands. */
     SHRB   =  79, /* Shift right on byte operands. */
     SHRW   =  80, /* Shift right on int operands. */
+    INSC   =  81, /* Replace or append a string rune. */
     INDC   =  82, /* Read a string rune. */
     ADDC   =  83, /* Concatenate rooted strings. */
     LENC   =  84, /* Get a string rune count. */
@@ -198,6 +209,7 @@ typedef enum
     BGTC   = 109, /* Branch on ordered greater-than for string operands. */
     BGEC   = 110, /* Branch on ordered greater-or-equal for string operands. */
     SLICEA = 111, /* Replace an array slot with a slice view. */
+    SLICELA = 112, /* Copy array elements into a destination starting at a word index. */
     SLICEC = 113, /* Replace a string slot with its rune slice. */
     NEGF   = 117, /* Negate binary64, including a signed zero. */
     MOVL   = 118, /* Copy one big slot. */
@@ -263,7 +275,6 @@ typedef struct
     unsigned entry;                   /* First instruction PC for this definition. */
     int exported;                     /* Member of the implemented module interface. */
     unsigned char roots[FRAME_LIMIT / CELL / 8]; /* Collector bitmap of managed frame cells. */
-    unsigned char named_roots[FRAME_LIMIT / CELL / 8]; /* Managed cells bound to source names. */
 } Function;
 
 struct Module
@@ -272,14 +283,15 @@ struct Module
     Site members;            /* Module declaration containing member nodes. */
     const Type *type;         /* Interned instance type, allocated lazily. */
     int import_index;        /* Index in the module's runtime load table, or -1. */
-    unsigned imports;        /* Count of signatures required when loading. */
+    int full_interface;      /* All callable members are needed for a module value. */
 };
 
 typedef struct
 {
     Module *owner;       /* Interface used by the load. */
     Prototype prototype; /* Checked signature and outgoing argument layout. */
-    unsigned index;     /* Import ordinal within this interface. */
+    unsigned index;     /* Final import ordinal within this interface. */
+    Site site;          /* Function declaration used for linkage diagnostics. */
 } Import;
 
 typedef struct
@@ -326,6 +338,13 @@ typedef struct
 
 typedef struct
 {
+    Value value;         /* Frame slot with a fixed GC layout. */
+    unsigned generation; /* Zero when reusable, otherwise allocation order. */
+    int named;           /* Held until its lexical block retires. */
+} FrameSlot;
+
+typedef struct
+{
     Source sources[SOURCE_LIMIT];             /* Source owners, primary source first. */
     unsigned source_count;                    /* Number of occupied sources. */
     Module modules[MODULE_LIMIT];             /* Visible declared interfaces. */
@@ -334,6 +353,7 @@ typedef struct
     Import imports[IMPORT_LIMIT];             /* Resolved members actually used. */
     unsigned import_count;                    /* Number of populated import slots. */
     Type types[TYPE_LIMIT];                   /* Interned compound return/value types. */
+    unsigned alias_depth;                     /* Bound expansion of nested type aliases. */
     unsigned type_count;                      /* Number of populated derived types. */
     Function functions[FUNCTION_LIMIT];       /* Owned body and frame records. */
     unsigned function_count;                  /* Number of function definitions. */
@@ -348,6 +368,9 @@ typedef struct
     Module *implemented;                      /* Interface of the implemented module. */
     Function *current;                        /* Currently lowered function. */
     Loop *loop;                               /* Nearest enclosing unlabeled loop. */
+    FrameSlot frame_slots[FRAME_LIMIT / CELL]; /* Reusable storage in the active function. */
+    unsigned frame_count;                     /* Slots laid out above the parameters. */
+    unsigned frame_generation;                /* Allocation marker for expression lifetimes. */
     unsigned scope;                           /* Active lexical block number. */
     unsigned next_scope;                      /* Monotonically increasing block counter. */
     const char *const *includes;              /* Borrowed command-line include paths. */
@@ -382,6 +405,9 @@ void declare_globals(Compiler *c);
 Site find_member(Module *module, Token name, unsigned *ordinal);
 Function *find_function(Compiler *c, Token name);
 Import *import_function(Compiler *c, Module *module, Token name, Site site);
+void use_full_interface(Compiler *c, Module *module);
+unsigned ordered_imports(Compiler *c, Module *module, Import **ordered);
+int finish_imports(Compiler *c);
 
 /* EN/RU: Layout and instruction formation / разметка и формирование инструкций. */
 const Type *primitive(TypeKind kind);
@@ -404,6 +430,11 @@ int sign_function(Compiler *c, Site site, Prototype *fn);
 unsigned align_to(unsigned offset, unsigned alignment);
 void map_type(unsigned char *map, const Type *type, unsigned offset);
 unsigned add_descriptor(Compiler *c, Site site, const Descriptor *descriptor);
+void name_frame_slot(Compiler *c, Value value);
+void retire_frame_slot(Compiler *c, Value value);
+void clear_temporaries(Compiler *c, Site site, unsigned from, unsigned through);
+void retire_temporaries(Compiler *c, unsigned from);
+void release_temporary_range(Compiler *c, Site site, unsigned from, unsigned through);
 void release_temporaries(Compiler *c, Site site, unsigned from);
 void release_value(Compiler *c, Site site, Value value);
 void initialize_value(Compiler *c, Site site, Value value);
@@ -414,12 +445,15 @@ Value indirect(Value base, unsigned offset, const Type *type);
 Value field(Value value, unsigned index);
 Value record_literal(Compiler *c, Site site, const Type *type, Site args, int tag);
 Value record_reference(Compiler *c, Site site, Value value);
+Value snapshot(Compiler *c, Site site, Value value);
 Value record_field(Compiler *c, Site site, Value value, Token name);
 Value temporary(Compiler *c, const Type *type, Site site);
 Value literal(Compiler *c, Site site, Token token);
 Value integer(Compiler *c, Site site, int64_t number);
 Value nil_value(Compiler *c, Site site);
 Value constant(Compiler *c, Site site, Module *owner, Token name);
+Value evaluate_constant(Compiler *c, Site site);
+int constant_order(const Compiler *c, Value left, Value right);
 int emit(Compiler *c, Site site, int op, Value src, Value mid, Value dst);
 void patch(Compiler *c, int branch, int target);
 void patch_chain(Compiler *c, int branch, unsigned target);
@@ -439,6 +473,10 @@ Value binary(Compiler *c, Site site, Token op, Value left, Value right);
 Value convert(Compiler *c, Site site, const Type *target, Value value);
 Value length_of(Compiler *c, Site site, Value value);
 Value middle_value(Compiler *c, Site site, Value value);
+Site same_span(Site site, const char *kind);
+Place assignment_place(Compiler *c, Site site);
+Value place_read(Compiler *c, Site site, Place place);
+void place_write(Compiler *c, Site site, Place place, Value value);
 Value postfix(Compiler *c, Site site, int spawn);
 Value tag_expression(Compiler *c, Site site);
 void spawn_statement(Compiler *c, Site site);
@@ -450,6 +488,8 @@ unsigned enter_scope(Compiler *c);
 void leave_scope(Compiler *c, Site site, unsigned enclosing, int ends);
 int lower_block(Compiler *c, Site site);
 int lower_pick(Compiler *c, Site site);
+int lower_alt(Compiler *c, Site site);
+int lower_case(Compiler *c, Site site);
 int lower_module(Compiler *c);
 int write_module(Compiler *c, FILE *out, const char *path);
 int write_symbols(Compiler *c, FILE *out);

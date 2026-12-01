@@ -276,9 +276,10 @@ const Type *read_type(Compiler *c, Module *owner, Site site)
     {
         return container_type(c, T_ARRAY, read_type(c, owner, find_child(site, "Type")), site);
     }
-    if (token_is(token, "chan"))
+    if (token_is(token, "chan") || token_is(token, "list"))
     {
-        return container_type(c, T_CHAN, read_type(c, owner, find_child(site, "Type")), site);
+        return container_type(c, token_is(token, "chan") ? T_CHAN : T_LIST,
+            read_type(c, owner, find_child(site, "Type")), site);
     }
     if (token_is(token, "("))
     {

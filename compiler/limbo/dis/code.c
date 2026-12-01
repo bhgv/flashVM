@@ -39,32 +39,6 @@ Value field(Value value, unsigned index)
 }
 
 
-/* EN: Allocate a slot for type in the current frame and update its GC map.
- * RU: Выделить ячейку указанного типа в кадре и обновить карту GC. */
-Value temporary(Compiler *c, const Type *type, Site site)
-{
-    unsigned offset;
-    Function *fn = c->current;
-    if (type && !type->size)
-    {
-        compiler_error(c, site, "type has no complete value layout");
-    }
-    if (!type || !fn || c->error[0])
-    {
-        return (Value){0};
-    }
-    offset = align_to(fn->extent, type->align);
-    if (offset > FRAME_LIMIT || type->size > FRAME_LIMIT - offset)
-    {
-        compiler_error(c, site, "native frame exceeds %u bytes", FRAME_LIMIT);
-        return (Value){0};
-    }
-    fn->extent = offset + type->size;
-    map_type(fn->roots, type, offset);
-    return (Value){type, FP, (int)offset, 0};
-}
-
-
 /* EN: Save a native instruction and its original source span, returning its PC.
  * RU: Сохранить команду и исходный диапазон, вернуть номер команды. */
 int emit(Compiler *c, Site site, int op, Value src, Value mid, Value dst)
@@ -162,6 +136,16 @@ void move(Compiler *c, Site site, Value value, Value destination)
 }
 
 
+/* EN: Copy a borrowed slot before later operands can mutate its storage.
+ * RU: Скопировать заимствованную ячейку до возможного изменения другими операндами. */
+Value snapshot(Compiler *c, Site site, Value value)
+{
+    Value copy = temporary(c, value.type, site);
+    move(c, site, value, copy);
+    return copy;
+}
+
+
 /* EN: Resolve an array element to a typed indirect slot; caller keeps the array rooted.
  * RU: Получить косвенный адрес элемента; вызывающий удерживает ссылку на массив. */
 Value array_index(Compiler *c, Site site, Value array, Value index)
@@ -249,7 +233,7 @@ Value call(Compiler *c, Site site, Function *function, Value module, Import *imp
     }
     else
     {
-        emit(c, site, MFRAME, module, operand(IMMEDIATE, (int)import->index), frame);
+        emit(c, site, MFRAME, module, operand(IMMEDIATE, (int)(import - c->imports)), frame);
     }
     if (proto->result->kind != T_VOID)
     {
@@ -267,7 +251,7 @@ Value call(Compiler *c, Site site, Function *function, Value module, Import *imp
     }
     else
     {
-        emit(c, site, spawn ? MSPAWN : MCALL, frame, operand(IMMEDIATE, (int)import->index), module);
+        emit(c, site, spawn ? MSPAWN : MCALL, frame, operand(IMMEDIATE, (int)(import - c->imports)), module);
     }
     return result;
 }
@@ -294,26 +278,6 @@ unsigned add_descriptor(Compiler *c, Site site, const Descriptor *descriptor)
     c->descriptors[c->descriptor_count++] = *descriptor;
     return c->function_count + 1 + index;
 }
-
-
-/* EN: Clear traced unnamed slots created since a statement boundary, using the frame's maps.
- * RU: Очистить ссылочные временные ячейки оператора с помощью карт кадра. */
-void release_temporaries(Compiler *c, Site site, unsigned from)
-{
-    Function *fn = c->current;
-    unsigned offset;
-    const Type *pointer = primitive(T_NIL);
-    for (offset = align_to(from, CELL); offset < fn->extent && !c->error[0]; offset += CELL)
-    {
-        unsigned cell = offset / CELL;
-        unsigned char bit = (unsigned char)(0x80U >> (cell % 8));
-        if ((fn->roots[cell / 8] & bit) && !(fn->named_roots[cell / 8] & bit))
-        {
-            move(c, site, nil_value(c, site), (Value){pointer, FP, (int)offset, 0});
-        }
-    }
-}
-
 
 
 /* EN: Release the references owned by value, preserving every scalar cell.

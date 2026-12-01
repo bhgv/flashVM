@@ -12,7 +12,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки: **0.1899**. [English](README.md).
+Версия разработки: **0.1900**. [English](README.md).
 
 [Спецификация единой S-записи UniBus](flashVM/doc/UNIBUS_SRECORD.ru.md).
 

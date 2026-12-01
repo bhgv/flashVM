@@ -29,32 +29,36 @@ replaces its destination by a same-directory rename.
 
 ## Language coverage
 
-- Typed module loads, local and imported fixed-arity calls, and module-qualified
-  constants. Literal string and integer constants and grouped `iota` arithmetic
-  with addition or subtraction are supported.
-- `byte`, `int`, `big`, `real`, `string`, arrays, tuples, nonrecursive ADT fields,
-  and references to those ADTs. Ordinary ADT constructors create values or
-  allocate references with a GC map. Supported operations include array creation,
-  element reads, slices, numeric conversions, string operations and tuple
-  assignment to locals.
-- Inferred locals, arithmetic and comparisons, short-circuit conditions,
-  `if/else`, `for`, `while`, `do/while`, unlabeled loop transfers, `return` and
-  string `raise`. Sys formatting accepts literal formats with checked
-  integer, big, real or string arguments and the argument-free `%r` and `%%`.
+- Typed module loads and callable imports. Function arguments and results can
+  carry module instances with a complete callable interface. Reference numbering
+  and sorted function names are part of the structural linkage signature.
+  Module and file-scope `type` aliases and list types in signatures are supported.
+- `byte`, `int`, `big`, `real`, `string`, arrays, tuples, nonrecursive ADT fields
+  and references to those ADTs. Arrays support consecutive initializers,
+  a sized wildcard fill, element stores and open-ended slice assignment.
+  String subscripts support rune stores. ADT constructors create values or
+  allocate references with a GC map.
+- Inferred locals, arithmetic, comparisons, short-circuit conditions,
+  `if/else`, `for`, `while`, `do/while`, `return` and string `raise`.
+  `case` accepts int, big and string selectors, constant labels, inclusive
+  ranges, `or` and a wildcard. Grouped constants can use `iota` and
+  addition or subtraction. Sys formatting checks literal format strings.
 - Typed local declarations and private globals without explicit initializers.
-  Scalars start at zero and pointer cells start at nil. Included source fragments
-  may define functions and ordinary private ADTs. The source map identifies their
-  original files and also describes private global slots.
+  Scalars start at zero and pointer cells start at nil. Frame slots retain
+  their GC layout when reused across expression lifetimes and lexical blocks.
+  Source maps describe named slots and source positions in included fragments.
 - Buffered and rendezvous `chan of` values use scalar or mapped payloads.
-  `<-` and `<-=` use Dis's blocking operations. Direct `spawn` accepts
-  a local or imported nonvariadic function without a result.
-- Tagged ADTs with common fields and `pick` variants. The compiler supports
-  variant constructors, `tagof`, narrowed bindings in `pick` and scoped ADT
-  imports from a typed module instance.
-- Recursive ADTs, `case`, `alt`, exception handlers,
-  exported globals, polymorphism and table operations still need lowering here. The FIR expression pipeline owns
-  its existing table operations. The C native module generator uses its
-  separate interface entry point.
+  `<-`, `<-=` and `alt` use the VM's channel operations. `alt` supports direct
+  sends and receives, single-name inferred receive bindings and a nonblocking
+  wildcard. Direct `spawn` accepts a local or imported nonvariadic function
+  without a result.
+- Tagged ADTs support common fields, variant constructors, `tagof`, narrowed
+  bindings in `pick` and scoped ADT imports from a typed module instance.
+- Recursive ADTs, exported ADT methods, exception handlers, exported globals,
+  polymorphism, list operations and table operations remain outside this
+  backend's coverage.
+  The FIR expression pipeline owns its existing table operations. The C native
+  module generator uses its separate interface entry point.
 
 The driver bounds each source at 2 MiB, each call at 16 arguments and each
 native frame at 8 KiB. Diagnostics identify the source location of an
@@ -65,8 +69,10 @@ Parallel builds use one process per module.
 
 The [standalone build](../README.md) provides the tool. A native DisVM
 build produces it from the bundled Coco/R C sources when no explicit
-Coco/R C toolchain is configured. From the repository root, an example
-that builds the deployed launcher is
+Coco/R C toolchain is configured. The native build targets
+`disvm_desktop_app` and `disvm_desktop_paired` compile `desktop.b` and
+`desktop-paired.b` with `limbo_dis -g` and install the matching .dis/.sbl
+pairs. The launcher can also be compiled from the repository root.
 
 ```sh
 limbo_dis -g -I disVM/upstream/module -I ide/dis/app \

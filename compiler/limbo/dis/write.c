@@ -75,7 +75,12 @@ static void instruction(Compiler *c, FILE *out, const Instruction *in)
     byte(out, (unsigned)((in->src.mode << 3) | target.mode) | modes[in->mid.mode]);
     if (in->mid.mode != ABSENT)
     {
-        signed_operand(out, in->mid.offset);
+        int middle = in->mid.offset;
+        if (in->op == MCALL || in->op == MFRAME || in->op == MSPAWN)
+        {
+            middle = (int)c->imports[middle].index;
+        }
+        signed_operand(out, middle);
     }
     address(out, in->src);
     address(out, target);
@@ -159,16 +164,14 @@ static void load_table(Compiler *c, FILE *out)
             Module *module = &c->modules[index];
             if (module->import_index == (int)table)
             {
+                Import *ordered[IMPORT_LIMIT];
+                unsigned count = ordered_imports(c, module, ordered);
                 unsigned function;
-                signed_operand(out, (int)module->imports);
-                for (function = 0; function < c->import_count; function++)
+                signed_operand(out, (int)count);
+                for (function = 0; function < count; function++)
                 {
-                    Import *import = &c->imports[function];
-                    if (import->owner == module)
-                    {
-                        bits(out, import->prototype.signature, 4);
-                        name(out, import->prototype.name);
-                    }
+                    bits(out, ordered[function]->prototype.signature, 4);
+                    name(out, ordered[function]->prototype.name);
                 }
                 break;
             }

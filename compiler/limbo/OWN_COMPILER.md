@@ -24,12 +24,12 @@ https://github.com/bhgv/Inferno-OS-bhgv, experiment, pinned in the tools manifes
 - [`limbo_dis`](dis/limbo_dis.md) compiles modules from the same Coco/R tree
   to NC64 Dis with typed imports and exports, verified frame and array layouts,
   and final-PC `.sbl` maps. The native workspace uses this path for
-  `desktop-paired`, `idetabview`, `idethumbnails` and `idevectorlabels`, as well as
+  `desktop-ide`, `desktop-paired`, `idetabview`, `idethumbnails` and `idevectorlabels`, as well as
   `console-check`, `idedeskclip`, `idedocking`, `idepick`, `iderails` and `idetoolpalette`.
-- The local bootstrap still compiles `desktop-ide`, the other larger Limbo
-  modules and the native headers beyond the scalar C interface generator.
-  The migration requires executable lowering for the remaining constructs,
-  including `case`, `alt`, and exception handlers.
+- The local bootstrap compiles the remaining Limbo libraries and examples and
+  generates native headers outside the scalar C interface generator's profile.
+  Those builds still need coverage for constructs such as recursive ADTs and
+  exception handlers.
 
 ## Required direction
 
