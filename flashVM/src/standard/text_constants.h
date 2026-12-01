@@ -49,6 +49,8 @@
 #define FVM_TEXT_FIELD_SCROLL_SELECTOR_FIRST 16U    /* Append after stable legacy callback selectors. */
 #define FVM_TEXT_FIELD_SCROLL_WRITABLE_COUNT 2U     /* scroll and hscroll; derived observations are read-only. */
 #define FVM_TEXT_FIELD_WRITABLE_SELECTORS (FVM_TEXT_FIELD_METHOD_SELECTORS + FVM_TEXT_FIELD_WRITABLE_PROPERTIES)
+#define FVM_TEXT_CALLBACK_SCALAR_COUNT 209UL       /* Stable graph identity for getScalarCount. */
+#define FVM_TEXT_CALLBACK_SELECTION_PREVIEW 210UL  /* Stable graph identity for setSelectionPreview. */
 #define FVM_TEXT_STATE_MULTILINE 1UL                /* Legacy low bit of the first field policy byte. */
 #define FVM_TEXT_STATE_AUTO_SIZE_LEFT 2UL           /* Automatic fitting without adding payload bytes. */
 #define FVM_TEXT_STATE_HAS_POSITION 4UL             /* Optional x/y numbers follow policy bytes. */

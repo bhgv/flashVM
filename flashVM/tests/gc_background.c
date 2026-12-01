@@ -107,6 +107,30 @@ static FVM_Object *child(FVM_Context *context, FVM_Object *parent, const char *n
 }
 
 
+/* [GC:] EN: Make a row wider than one capture turn. Its final edge is the only
+ * root of a candidate and must be found in the owner's validation.
+ * RU: Создать строку шире одной порции. Только её последнее ребро удерживает
+ * кандидата, поэтому владелец должен найти это ребро при проверке. */
+static FVM_Object *make_wide(FVM_Context *context, FVM_Object *parent)
+{
+    FVM_Object *wide = object(context);
+    FVM_Object *target = object(context);
+    FVM_Value value;
+    unsigned int i;
+    char name[32];
+    edge(context, parent, "wide", wide);
+    fvm_value_number(&value, 1);
+    for (i = 0; i < FVM_GC_CAPTURE_ENTRY_LIMIT; ++i)
+    {
+        sprintf(name, "wide%u", i);
+        REQUIRE(fvm_object_set(context, wide, name, &value) == FVM_OK);
+    }
+    edge(context, wide, "target", target);
+    edge(context, target, "wide", wide);
+    return wide;
+}
+
+
 /* [GC:] EN: Resurrect args[0] through its owner context's global.
  * RU: Восстановить достижимость args[0] через глобальную переменную context. */
 static FVM_Result finalize(FVM_Context *context, FVM_Object *receiver, unsigned int argc,
@@ -172,7 +196,7 @@ static void exercise(Probe *probe)
     FVM_Object *head = object(context), *tail = object(context);
     FVM_Object *pinned = object(context), *new_target = object(context);
     FVM_Object *revived = object(context), *meta = object(context);
-    FVM_Object *fresh;
+    FVM_Object *fresh, *wide;
     FVM_Value value;
     FVM_GCBackgroundStats stats;
     unsigned int turn;
@@ -186,6 +210,7 @@ static void exercise(Probe *probe)
     REQUIRE(fvm_meta_register(context, meta, "__gc", finalize, probe) == FVM_OK);
     REQUIRE(fvm_table_set_metatable(context, revived, meta) == FVM_OK);
     REQUIRE(fvm_userdata_attach(context, object(context), probe, release) == FVM_OK);
+    wide = make_wide(context, probe->anchor);
     fill(context);
     submit(context, 0);
     await_trace(probe);
@@ -195,13 +220,14 @@ static void exercise(Probe *probe)
     edge(context, fresh, "new_target", new_target);
     REQUIRE(fvm_gc_background_step(context, NULL) == FVM_OK);
     fvm_gc_background_stats(context, &stats);
-    REQUIRE(stats.completed == 1 && stats.detached == 321 && !stats.pending);
+    REQUIRE(stats.completed == 1 && stats.detached == 321 && stats.omitted_rows == 1 && !stats.pending);
     REQUIRE(probe->finalized == 1 && probe->released == 1);
     REQUIRE(child(context, NULL, "revived") == revived);
     REQUIRE(child(context, probe->anchor, "late") == probe->late);
     REQUIRE(child(context, probe->anchor, "late_head") == head);
     REQUIRE(child(context, head, "next") == tail && child(context, tail, "next") == head);
     REQUIRE(child(context, fresh, "new_target") == new_target);
+    REQUIRE(child(context, child(context, wide, "target"), "wide") == wide);
     REQUIRE(fvm_object_get(context, tail, "text", &value) == FVM_OK &&
         value.type == FVM_VALUE_STRING && strcmp(value.string, "preserved string") == 0);
     REQUIRE(fvm_gc_unpin(context, pinned) == FVM_OK);
@@ -211,6 +237,53 @@ static void exercise(Probe *probe)
         fvm_gc_background_stats(context, &stats);
     }
     REQUIRE(stats.released >= stats.detached);
+}
+
+
+/* [GC:] EN: Accept a graph with every object live, including a strings-only sweep.
+ * RU: Принять граф, где все объекты живы, в том числе при очистке только строк. */
+static void no_object_candidates(FVM_Runtime *runtime, int string_mode)
+{
+    FVM_Context *context;
+    FVM_Object *previous = NULL, *last = NULL;
+    FVM_Value text;
+    FVM_GCBackgroundStats stats;
+    FVM_GCStringStats strings;
+    unsigned int i;
+    REQUIRE(fvm_context_create(runtime, &context) == FVM_OK);
+    REQUIRE(fvm_gc_mode(context, 100) == FVM_OK);
+    REQUIRE(fvm_gc_string_mode(context, string_mode) == FVM_OK);
+    REQUIRE(fvm_value_string(&text, "live string") == FVM_OK);
+    for (i = 0; i < 320; ++i)
+    {
+        last = object(context);
+        edge(context, previous, "next", last);
+        REQUIRE(fvm_object_set(context, last, "text", &text) == FVM_OK);
+        previous = last;
+    }
+    REQUIRE(fvm_value_string(&text, "overwrite this string") == FVM_OK);
+    REQUIRE(fvm_object_set(context, last, "text", &text) == FVM_OK);
+    REQUIRE(fvm_value_string(&text, "live string") == FVM_OK);
+    REQUIRE(fvm_object_set(context, last, "text", &text) == FVM_OK);
+    submit(context, 0);
+    for (i = 0; i < 3000; ++i)
+    {
+        REQUIRE(fvm_gc_background_step(context, NULL) == FVM_OK);
+        fvm_gc_background_stats(context, &stats);
+        if (!stats.pending)
+        {
+            break;
+        }
+        fvm_port_thread_sleep_us(1000);
+    }
+    REQUIRE(stats.completed == 1 && stats.detached == 0);
+    REQUIRE(fvm_object_get(context, last, "text", &text) == FVM_OK && strcmp(text.string, "live string") == 0);
+    REQUIRE(fvm_gc_string_stats(context, &strings) == FVM_OK);
+    if (string_mode == FVM_GC_STRINGS_TRACED)
+    {
+        REQUIRE(strings.buffers == 320);
+    }
+    fvm_context_destroy(context);
 }
 
 
@@ -285,6 +358,8 @@ int main(void)
         fvm_port_thread_join(probes[i].owner);
         fvm_port_sync_destroy(probes[i].sync);
     }
+    no_object_candidates(runtime, FVM_GC_STRINGS_ARENA);
+    no_object_candidates(runtime, FVM_GC_STRINGS_TRACED);
     fvm_runtime_destroy(runtime);
     return EXIT_SUCCESS;
 }

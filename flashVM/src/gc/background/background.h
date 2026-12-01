@@ -6,9 +6,21 @@
 #define FVM_BACKGROUND_GC_H /* Private C entry points for the VM and players. */
 #include "flashvm/flashvm.h"
 
+#define FVM_GC_CAPTURE_ROW_LIMIT 128U     /* Heap rows considered per owner turn. */
+#define FVM_GC_CAPTURE_ENTRY_LIMIT 2048U  /* Variable-sized entries copied per owner turn. */
+
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+
+/* [GC:] EN: Elapsed wall time spent in one phase on the owner thread.
+ * RU: Реальное время выполнения одной фазы в потоке владельца. */
+typedef struct FVM_GCPhaseTime
+{
+    double total_ms; /* Sum over measured owner turns. */
+    double max_ms;   /* Longest measured turn in this phase. */
+} FVM_GCPhaseTime;
 
 
 /* [GC:] EN: Context-local publication counters. Detached counts describe
@@ -21,6 +33,9 @@ typedef struct FVM_GCBackgroundStats
     unsigned long completed;  /* Snapshot results committed by this owner. */
     unsigned long detached;   /* Objects handed to the native retirement queue. */
     unsigned long released;   /* Physical object frees across the attached runtime. */
+    unsigned long omitted_rows; /* Wide rows deferred to current-heap validation. */
+    FVM_GCPhaseTime capture;   /* Owner time preparing and submitting graph slices. */
+    FVM_GCPhaseTime commit;    /* Owner time accepting a completed job. */
     unsigned int workers;     /* Runtime lanes attached to this context. */
     int pending;             /* A snapshot is being captured or awaited. */
 } FVM_GCBackgroundStats;

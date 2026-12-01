@@ -2,6 +2,7 @@
 """Check the real desktop over one libstyxrpc session. / Проверка desktop через одну сессию."""
 
 import argparse
+import math
 import os
 from pathlib import Path
 from shutil import copy2
@@ -195,14 +196,21 @@ def check_vector_worker(args, root):
         if "PASS paired worker scene acknowledged" not in child.stdout:
             raise RuntimeError(child.stdout + child.stderr)
         counters = ("native_entries", "interpreter_entries", "compiled_bodies", "gc.workers",
-                    "gc.completed", "gc.detached", "gc.released")
-        observed = {key: int(value) for key, _, value in
-                    (line.partition("=") for line in child.stdout.splitlines()) if key in counters}
+                    "gc.completed", "gc.detached", "gc.released", "gc.omitted_rows")
+        phases = ("gc.capture_owner_ms", "gc.capture_owner_max_ms",
+                  "gc.commit_owner_ms", "gc.commit_owner_max_ms")
+        fields = dict(line.split("=", 1) for line in child.stdout.splitlines() if "=" in line)
+        observed = {key: int(fields[key]) for key in counters if key in fields}
         if set(observed) != set(counters) or (mode == "--no-jit" and observed["native_entries"]):
             raise RuntimeError("unexpected FlashVM execution counters: " + child.stdout)
-        if observed["gc.workers"] != 2 or not all(observed[key] for key in counters[4:]):
+        if observed["gc.workers"] != 2 or not all(observed[key] for key in counters[4:7]):
             raise RuntimeError("background GC did not retire allocations during SVG scene updates: " + child.stdout)
-        print(mode, "FlashVM", *(f"{key}={observed[key]}" for key in counters))
+        elapsed = [float(fields[key]) for key in phases]
+        if not all(math.isfinite(value) and value >= 0 for value in elapsed):
+            raise RuntimeError("invalid FlashVM GC owner timing: " + child.stdout)
+        if elapsed[1] > elapsed[0] or elapsed[3] > elapsed[2]:
+            raise RuntimeError("GC peak exceeds total owner time: " + child.stdout)
+        print(mode, "FlashVM", *(f"{key}={fields[key]}" for key in counters + phases))
         data = capture.read_bytes()
         header = b"P6\n960 640\n255\n"
         if not data.startswith(header) or len(data) != len(header) + 960 * 640 * 3:

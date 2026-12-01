@@ -16,7 +16,7 @@ int main(void)
     FVM_Runtime *rt;
     FVM_Context *c, *other;
     FVM_Object *field;
-    FVM_Value value, args[3], out;
+    FVM_Value value, args[4], out;
     FVM_GCRootScope *scope;
     FVM_Channel *channel;
     FVM_Path *path;
@@ -189,6 +189,21 @@ int main(void)
     if (!(fvm_object_get(other, value.object, "text", &out) == FVM_OK && !strcmp(out.string, "VB")))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
+        exit(EXIT_FAILURE);
+    }
+    if (!(fvm_object_call(other, value.object, "getScalarCount", 0, 0, &out) == FVM_OK &&
+        out.type == FVM_VALUE_NUMBER && out.number == 2))
+    {
+        fprintf(stderr, "%s:%d: scalar count method did not survive transfer\n", __FILE__, __LINE__);
+        exit(EXIT_FAILURE);
+    }
+    fvm_value_number(&args[0], 0);
+    fvm_value_number(&args[1], 1);
+    fvm_value_number(&args[2], 0x204080);
+    fvm_value_number(&args[3], 0xffffff);
+    if (!(fvm_object_call(other, value.object, "setSelectionPreview", 4, args, &out) == FVM_OK))
+    {
+        fprintf(stderr, "%s:%d: selection preview method did not survive transfer\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
     if (!(fvm_textfield_path(other, value.object, &path) == FVM_OK))

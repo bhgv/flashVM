@@ -7,9 +7,40 @@
 #include "../common/edges.hpp"
 #include "../mark_sweep/collect.hpp"
 #include "../../core/runtime.hpp"
+#include "../../../ports/monotonic_port.h"
 #include "flashvm/gc.h"
 
-static const size_t objects_per_turn = 128; /* Heap rows copied in one owner turn. */
+
+/* [GC:] EN: Record time only for a turn that actually does GC work.
+ * RU: Измерять только те проходы, в которых выполняется работа GC. */
+class OwnerTimer
+{
+    FVM_GCPhaseTime &phase_; /* The owner-local destination for this sample. */
+    double start_;         /* Monotonic timestamp, negative if unavailable. */
+
+public:
+    /* [GC:] EN: Begin timing real work. / RU: Начать замер работы. */
+    explicit OwnerTimer(FVM_GCPhaseTime &phase) : phase_(phase), start_(-1)
+    {
+        fvm_port_monotonic_ms(&start_);
+    }
+
+
+    /* [GC:] EN: Add a valid sample. / RU: Добавить корректный замер. */
+    ~OwnerTimer()
+    {
+        double end;
+        if (start_ >= 0 && fvm_port_monotonic_ms(&end) && end >= start_)
+        {
+            double elapsed = end - start_;
+            phase_.total_ms += elapsed;
+            if (elapsed > phase_.max_ms)
+            {
+                phase_.max_ms = elapsed;
+            }
+        }
+    }
+};
 
 
 /* [GC:] EN: Adapt one owner traversal to a copied root or adjacency vector.
@@ -46,18 +77,36 @@ static void copy_slice(FVM_Context *context, FVM_GCGraph &graph, int *more)
     const FVM_GCVisitor visitor = {&copy, copy_slot, 0};
     const size_t first = graph.ends.size();
     const size_t left = graph.count - first;
-    const size_t end = first + (left < objects_per_turn ? left : objects_per_turn);
+    const size_t end = first + (left < FVM_GC_CAPTURE_ROW_LIMIT ? left : FVM_GC_CAPTURE_ROW_LIMIT);
+    size_t entries_left = FVM_GC_CAPTURE_ENTRY_LIMIT;
     for (size_t i = first; i < end; ++i)
     {
         FVM_Object *object = context->objects[i];
-        fvm_gc_visit_edges(object, visitor);
+        const size_t entries = fvm_gc_edge_entries(object);
+        if (entries > FVM_GC_CAPTURE_ENTRY_LIMIT)
+        {
+            /* [GC:] Missing edges can only add candidates. The owner checks all
+             * retained objects again before detaching anything.
+             * RU: Пропущенные ссылки лишь добавляют кандидатов. Перед отсоединением
+             * владелец заново проверит все сохранённые объекты. */
+            ++context->gc_background.stats.omitted_rows;
+        }
+        else
+        {
+            if (entries > entries_left)
+            {
+                break;
+            }
+            entries_left -= entries;
+            fvm_gc_visit_edges(object, visitor);
+        }
         graph.ends.push_back(graph.edges.size());
         if (object->gc_pins)
         {
             graph.roots.push_back(i);
         }
     }
-    if (end == graph.count)
+    if (graph.ends.size() == graph.count)
     {
         copy.output = &graph.roots;
         fvm_gc_visit_roots(context, visitor);
@@ -136,6 +185,7 @@ extern "C" FVM_Result fvm_gc_background_step(FVM_Context *context, int *more)
         }
         FVM_GCGraph *graph = background.graph;
         background.graph = 0;
+        const OwnerTimer timing(background.stats.commit);
         FVM_Result result = commit(context, graph);
         if (result == FVM_OK && more)
         {
@@ -148,6 +198,7 @@ extern "C" FVM_Result fvm_gc_background_step(FVM_Context *context, int *more)
         return FVM_OK;
     }
 
+    const OwnerTimer timing(background.stats.capture);
     try
     {
         if (!background.graph)

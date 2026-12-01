@@ -1931,6 +1931,14 @@ unsigned long fvm_text_callback_id(FVM_NativeFunction callback)
     {
         return FVM_TEXT_LISTENER_CALLBACK_REMOVE;
     }
+    if (callback == field_scalar_count)
+    {
+        return FVM_TEXT_CALLBACK_SCALAR_COUNT;
+    }
+    if (callback == field_selection_preview)
+    {
+        return FVM_TEXT_CALLBACK_SELECTION_PREVIEW;
+    }
     if (callback == format_constructor)
     {
         return 206;
@@ -1973,6 +1981,14 @@ FVM_NativeFunction fvm_text_callback_from_id(unsigned long id)
     if (id == FVM_TEXT_LISTENER_CALLBACK_REMOVE)
     {
         return fvm_textfield_remove_listener;
+    }
+    if (id == FVM_TEXT_CALLBACK_SCALAR_COUNT)
+    {
+        return field_scalar_count;
+    }
+    if (id == FVM_TEXT_CALLBACK_SELECTION_PREVIEW)
+    {
+        return field_selection_preview;
     }
     if (id == 206)
     {

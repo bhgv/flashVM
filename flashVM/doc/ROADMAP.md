@@ -1,5 +1,22 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1884 — GC capture budgets and TextField transfer
+
+Each background GC capture turn examines up to 128 object rows and copies
+up to 2048 variable entries. The trace worker returns candidate slots in heap
+order. The owner checks current references and exposes capture and commit
+times in the paired player. Restored TextFields retain their Unicode scalar
+count and selection preview methods.
+
+За один проход фоновой сборки владелец рассматривает до 128 объектов и
+копирует до 2048 переменных записей. Поток обхода возвращает номера
+кандидатов в порядке кучи. Владелец проверяет текущие ссылки, а парный плеер
+показывает время подготовки и принятия результата. После передачи
+TextField доступны методы подсчёта символов Unicode и показа выделения.
+
+[Background collection](GC_BACKGROUND.md) · [Фоновая сборка](GC_BACKGROUND.ru.md) ·
+[Graph transfer](FILE_CHANNELS.md#persistent-graph-format)
+
 ## v0.1883 — Native background collection
 
 FlashVM copies heap references at safe points and traces them on a native

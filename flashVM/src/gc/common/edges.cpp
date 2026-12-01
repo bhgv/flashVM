@@ -130,6 +130,15 @@ void fvm_gc_visit_roots(const FVM_Context *context, const FVM_GCVisitor &visitor
 
 
 /* [GC:] EN/RU: See edges.hpp. / См. edges.hpp. */
+size_t fvm_gc_edge_entries(const FVM_Object *object)
+{
+    return object->method_values.size() + object->watchers.size() + object->accessors.size() +
+        object->implemented_interfaces.size() + object->methods.size() + object->metamethods.size() +
+        object->properties.size() + object->indexed.size();
+}
+
+
+/* [GC:] EN/RU: See edges.hpp. / См. edges.hpp. */
 void fvm_gc_visit_edges(const FVM_Object *object, const FVM_GCVisitor &visitor)
 {
     if (visitor.string)

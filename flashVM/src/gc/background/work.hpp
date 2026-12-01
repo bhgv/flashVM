@@ -17,7 +17,7 @@ struct FVM_GCGraph
     fvm_detail::vector<size_t> ends;         /* Exclusive edge ends per captured slot. */
     fvm_detail::vector<size_t> edges;        /* Contiguous adjacency lists. */
     fvm_detail::vector<size_t> roots;        /* Copied root indices. */
-    fvm_detail::vector<unsigned char> live;  /* Result marks indexed by captured slot. */
+    fvm_detail::vector<size_t> candidates;   /* Unmarked slots in heap order for owner validation. */
     size_t count;                           /* Stable prefix until cancellation or commit. */
     unsigned long debt;                     /* Allocation debt at capture start. */
     FVM_GCGraph *next;                       /* Queue linkage under the worker mutex. */
@@ -26,7 +26,7 @@ struct FVM_GCGraph
     bool submitted;                         /* Owner-only: job is registered with the workers. */
     bool done;                              /* Result published under the worker mutex. */
     bool abandoned;                         /* Worker owns disposal if canceled before done. */
-    FVM_Result result;                       /* Completion status committed with the marks. */
+    FVM_Result result;                       /* Completion status committed with the candidates. */
 
 
     /* [GC:] EN: Start an empty draft for the given prefix and allocation debt.
@@ -58,9 +58,9 @@ struct FVM_GCRetirement
 };
 
 
-/* [GC:] EN: Trace the submitted graph and publish marks as its private result.
+/* [GC:] EN: Trace the submitted graph and publish the ordered candidate slots.
  * No VM objects are accessed. Allocation failure sets graph.result.
- * RU: Обойти переданный граф и записать метки в его результат. Доступа
+ * RU: Обойти переданный граф и записать упорядоченные номера кандидатов. Доступа
  * к объектам VM нет. Ошибка выделения записывается в graph.result. */
 void fvm_gc_trace_snapshot(FVM_GCGraph &graph);
 

@@ -40,6 +40,38 @@ static void mark_string(void *data, const char *string)
 }
 
 
+/* [GC:] EN: Start with the worker's kept slots and the newborn tail. Walk
+ * their current edges, including any wide rows omitted from the snapshot.
+ * RU: Сохранить оставленные потоком и новые объекты. Обойти их текущие
+ * ссылки, включая строки графа, пропущенные при копировании. */
+static void mark_kept(FVM_Context *context, const FVM_GCGraph &graph, const FVM_GCVisitor &visitor)
+{
+    const size_t count = context->objects.size();
+    for (size_t i = 0; i < count; ++i)
+    {
+        context->objects[i]->gc_marked = true;
+    }
+    for (size_t i = 0; i < graph.candidates.size(); ++i)
+    {
+        context->objects[graph.candidates[i]]->gc_marked = false;
+    }
+    size_t kept = 0;
+    for (size_t i = 0; i < graph.candidates.size(); ++i)
+    {
+        const size_t candidate = graph.candidates[i];
+        for (; kept < candidate; ++kept)
+        {
+            fvm_gc_visit_edges(context->objects[kept], visitor);
+        }
+        ++kept;
+    }
+    for (; kept < count; ++kept)
+    {
+        fvm_gc_visit_edges(context->objects[kept], visitor);
+    }
+}
+
+
 /* [GC:] EN: Seed reachability from the current roots and newborn prefix limit.
  * If graph is present, also seed every object outside its candidate set and
  * follow their CURRENT edges. This protects all late setters, pins and roots
@@ -56,43 +88,54 @@ static void mark_live(FVM_Context *context, FVM_StringGCPlan &strings, size_t ne
     trace.context = context;
     trace.strings = &strings;
     const FVM_GCVisitor visitor = {&trace, mark_object, context->gc_strings_traced ? mark_string : 0};
-    for (size_t i = 0; i < context->objects.size(); ++i)
-    {
-        FVM_Object *object = context->objects[i];
-        if (!preserve)
-        {
-            object->gc_marked = graph && (i >= graph->count || graph->live[i]);
-        }
-        if (preserve && object->gc_marked)
-        {
-            trace.pending.push_back(object);
-        }
-    }
     if (graph)
     {
-        /* [GC:] Start with kept rows without putting the entire live set on the work stack. */
+        mark_kept(context, *graph, visitor);
+        for (size_t i = 0; i < graph->candidates.size(); ++i)
+        {
+            FVM_Object *object = context->objects[graph->candidates[i]];
+            if (object->gc_pins)
+            {
+                mark_object(&trace, object);
+            }
+        }
+    }
+    else
+    {
         for (size_t i = 0; i < context->objects.size(); ++i)
         {
-            if (i >= graph->count || graph->live[i])
+            FVM_Object *object = context->objects[i];
+            if (!preserve)
             {
-                fvm_gc_visit_edges(context->objects[i], visitor);
+                object->gc_marked = false;
+            }
+            if (object->gc_marked)
+            {
+                trace.pending.push_back(object);
+            }
+            else if (i >= newborn || object->gc_pins)
+            {
+                mark_object(&trace, object);
             }
         }
     }
     fvm_gc_visit_roots(context, visitor);
-    for (size_t i = 0; i < context->objects.size(); ++i)
-    {
-        if (i >= newborn || context->objects[i]->gc_pins)
-        {
-            mark_object(&trace, context->objects[i]);
-        }
-    }
     while (!trace.pending.empty())
     {
         FVM_Object *object = trace.pending.back();
         trace.pending.pop_back();
         fvm_gc_visit_edges(object, visitor);
     }
+}
+
+
+/* [GC:] EN: Consume the sampled allocation debt, keeping later work due.
+ * RU: Списать долг на момент снимка, сохранив более новые выделения. */
+static void finish_background_pass(FVM_Context *context, const FVM_GCGraph &graph, unsigned long detached)
+{
+    context->gc_allocations -= graph.debt;
+    ++context->gc_background.stats.completed;
+    context->gc_background.stats.detached += detached;
 }
 
 
@@ -106,20 +149,18 @@ static FVM_Result collect(FVM_Context *context, const FVM_GCGraph *graph, FVM_GC
     unsigned long *reclaimed)
 {
     const size_t original_count = context->objects.size();
+    if (graph && graph->candidates.empty() && (!context->gc_strings_traced || context->strings.empty()))
+    {
+        finish_background_pass(context, *graph, 0);
+        return FVM_OK;
+    }
+    const size_t slots = graph ? graph->candidates.size() : original_count;
     FVM_StringGCPlan strings(context);
     strings.reset();
     mark_live(context, strings, original_count, graph, false);
     if (retired)
     {
-        size_t candidates = 0;
-        for (size_t i = 0; i < original_count; ++i)
-        {
-            if (!context->objects[i]->gc_marked)
-            {
-                ++candidates;
-            }
-        }
-        retired->objects.reserve(candidates);
+        retired->objects.reserve(slots);
         if (context->gc_strings_traced)
         {
             retired->strings.reserve(context->strings.size());
@@ -128,9 +169,9 @@ static FVM_Result collect(FVM_Context *context, const FVM_GCGraph *graph, FVM_GC
 
     FVM_Result status = FVM_OK;
     bool remark = !graph;
-    for (size_t i = 0; i < original_count; ++i)
+    for (size_t i = 0; i < slots; ++i)
     {
-        FVM_Object *object = context->objects[i];
+        FVM_Object *object = context->objects[graph ? graph->candidates[i] : i];
         if (!object->gc_marked)
         {
             remark = remark || (!object->finalized && object->metatable);
@@ -153,11 +194,17 @@ static FVM_Result collect(FVM_Context *context, const FVM_GCGraph *graph, FVM_GC
     }
 
     bool released_resources = false;
-    for (size_t i = 0; i < context->objects.size(); ++i)
+    size_t first_dead = context->objects.size();
+    for (size_t i = 0; i < (graph ? slots : context->objects.size()); ++i)
     {
-        FVM_Object *object = context->objects[i];
+        const size_t slot = graph ? graph->candidates[i] : i;
+        FVM_Object *object = context->objects[slot];
         if (!object->gc_marked)
         {
+            if (slot < first_dead)
+            {
+                first_dead = slot;
+            }
             released_resources = released_resources || object->release_resource;
             FVM_Result result = fvm_release_object_resource(context, object);
             if (status == FVM_OK)
@@ -173,14 +220,18 @@ static FVM_Result collect(FVM_Context *context, const FVM_GCGraph *graph, FVM_GC
     }
 
     unsigned long freed = 0;
-    size_t kept = 0;
-    for (size_t i = 0; i < context->objects.size(); ++i)
+    size_t kept = first_dead;
+    for (size_t i = first_dead; i < context->objects.size(); ++i)
     {
         FVM_Object *object = context->objects[i];
         if (object->gc_marked)
         {
-            object->gc_slot = kept;
-            context->objects[kept++] = object;
+            if (kept != i)
+            {
+                object->gc_slot = kept;
+                context->objects[kept] = object;
+            }
+            ++kept;
             continue;
         }
         if (retired)
@@ -201,10 +252,7 @@ static FVM_Result collect(FVM_Context *context, const FVM_GCGraph *graph, FVM_GC
     }
     if (graph)
     {
-        /* [GC:] Allocation debt from work done during copying/tracing remains due. */
-        context->gc_allocations -= graph->debt;
-        ++context->gc_background.stats.completed;
-        context->gc_background.stats.detached += freed;
+        finish_background_pass(context, *graph, freed);
     }
     else
     {

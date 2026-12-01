@@ -37,6 +37,8 @@
 
 Перед восстановлением TextField вызовите [`fvm_standard_text_install`](../include/flashvm/standard_text.h#L23) в получателе. Встроенные в запись шрифты регистрируются транзакционно. Если имя уже существует, байты и индекс должны полностью совпадать; конфликт отвергает восстановление. Текущий и будущий шрифты записываются отдельно без дедупликации. Индексы faces в формате — знаковые 32-битные. Ограничения реализованного подмножества TextField остаются в силе.
 
+После восстановления доступны методы `TextField.getScalarCount()` и `TextField.setSelectionPreview()` с идентификаторами [`FVM_TEXT_CALLBACK_SCALAR_COUNT`](../src/standard/text_constants.h#L52) и [`FVM_TEXT_CALLBACK_SELECTION_PREVIEW`](../src/standard/text_constants.h#L53). При восстановлении поля выделение скрыто. Чтобы показать его, вызовите `setSelectionPreview()`.
+
 Пользовательский нативный callback должен иметь одинаковое устойчивое имя в обоих контекстах, зарегистрированное через [`fvm_serialization_register_callback`](../include/flashvm/serialization.h#L38). Адрес кода не записывается. Userdata может быть NULL либо в точности указателем на отслеживаемый корень callback; корень копируется и привязка восстанавливается. Произвольная нативная память и callbacks входа в сборщик отвергаются. Встроенные callbacks и селекторы TextField имеют зарезервированные внутренние ID, которые нельзя заменить регистрацией. Отсутствие пользовательского callback вызывает ошибку восстановления. Именованные определения AVM1-функций и исполняемый байткод этим механизмом не переносятся.
 
 Примитивное C-чтение возвращает [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48), не снимая граф объекта/метаданных: затем можно использовать чтение с контекстом. Повреждённое или обрезанное обрамление файла не сдвигает позицию. Контекстное чтение снимает полностью обрамлённую запись даже при ошибке её CRC/кодека, как снимается неудачно восстановленный пакет очереди. Ошибка частичной записи блокирует дальнейшие операции с этим дескриптором; хвост файла может потребовать восстановления извне.
@@ -75,6 +77,8 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_serialization_register_callback` | function | [include/flashvm/serialization.h:38](../include/flashvm/serialization.h#L38) |
 | `fvm_serialized_free` | function | [include/flashvm/serialization.h:30](../include/flashvm/serialization.h#L30) |
 | `fvm_standard_text_install` | function | [include/flashvm/standard_text.h:23](../include/flashvm/standard_text.h#L23) |
+| `FVM_TEXT_CALLBACK_SCALAR_COUNT` | macro / define | [src/standard/text_constants.h:52](../src/standard/text_constants.h#L52) |
+| `FVM_TEXT_CALLBACK_SELECTION_PREVIEW` | macro / define | [src/standard/text_constants.h:53](../src/standard/text_constants.h#L53) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 | `FVM_Value` | struct | [include/flashvm/value.h:26](../include/flashvm/value.h#L26) |
 | `fvm_value_deserialize` | function | [include/flashvm/serialization.h:25](../include/flashvm/serialization.h#L25) |

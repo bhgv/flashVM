@@ -11,16 +11,23 @@ on the same runtime submit independent jobs to the two queues.
 ## Collection on the owner
 
 The allocation threshold starts a snapshot at a safe point in AVM1, JIT or
-the player. Each turn copies up to 128 object rows using slot indices. One
-row can contain many references. The worker traces those indices while
-ActionScript can keep running. A paired player wakes when the trace is ready.
+the player. One capture turn examines up to [`FVM_GC_CAPTURE_ROW_LIMIT`](../src/gc/background/background.h#L9) (128)
+object rows and copies the references from up to [`FVM_GC_CAPTURE_ENTRY_LIMIT`](../src/gc/background/background.h#L10)
+(2048) variable entries, such as properties and array elements. A row larger
+than that entry limit is left for owner validation. The final turn also copies
+the current roots. The worker traces the copied indices while ActionScript
+can keep running. A paired player wakes when the candidate list is ready.
 
 At the next safe point the context owner checks the current roots and
 references from all objects outside the candidate set, including objects
-created since capture started. This keeps late pins and writes valid.
-The owner runs ActionScript finalizers and native resource callbacks and
+created since capture started. This keeps late pins and writes valid and
+recovers reachable candidates behind omitted rows. The worker returns
+candidates in heap order for the owner to run ActionScript finalizers and
+native resource callbacks. It skips object validation when there are no
+candidates and no traced string buffers to sweep. The owner otherwise
 checks reachability again when callbacks can change it. Then it removes
 dead entries from the heap and gives their storage to the retirement thread.
+Validation still scales with the current live graph.
 
 An explicit `gc.collect()`, `gc.step()` above the threshold, or
 [`FVM_GC_FULL`](../include/flashvm/gc.h#L26) runs one synchronous owner pass.
@@ -43,11 +50,17 @@ current finished or pending work.
 | `gc.detached` | Objects removed from this heap and handed to retirement. |
 | `gc.released` | Objects physically freed by the retirement thread across this runtime. |
 | `gc.in_flight` | 1 during capture or while the owner awaits or holds a result, otherwise 0. |
+| `gc.omitted_rows` | Object rows wider than the capture budget, counted across capture turns. |
+| `gc.capture_owner_ms`, `gc.capture_owner_max_ms` | Total and longest owner turn in capture and submission, in milliseconds. |
+| `gc.commit_owner_ms`, `gc.commit_owner_max_ms` | Total and longest owner turn in validation and commit, in milliseconds. |
 
-`gc_background` checks two concurrent context owners, late roots, callbacks
-and cancellation. `gc_avm1_safe_point` checks scheduling and physical release
-in interpreter and JIT modes. The paired desktop check with `--text` verifies
-the two collectors while presenting 48 SVG scenes.
+Times are cumulative for the current context and use a monotonic clock.
+
+`gc_background` checks two concurrent context owners, late roots, wide rows,
+strings-only sweeps, callbacks and cancellation. `gc_avm1_safe_point` checks
+scheduling and physical release in interpreter and JIT modes. The paired
+desktop check with `--text` checks collection and reads the owner timings
+while presenting 48 SVG scenes.
 
 [Owner scheduling](../src/gc/background/background.cpp) ·
 [Native queues](../src/gc/background/workers.cpp) ·
@@ -62,5 +75,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
+| `FVM_GC_CAPTURE_ENTRY_LIMIT` | macro / define | [src/gc/background/background.h:10](../src/gc/background/background.h#L10) |
+| `FVM_GC_CAPTURE_ROW_LIMIT` | macro / define | [src/gc/background/background.h:9](../src/gc/background/background.h#L9) |
 | `FVM_GC_FULL` | macro / define | [include/flashvm/gc.h:26](../include/flashvm/gc.h#L26) |
 <!-- source-links:end -->

@@ -189,6 +189,8 @@ int fvm_styxrpc_playback_snapshot(void *data, char *bytes, size_t capacity, size
         "state=%s\nlast_result=%d\nticks=%lu\nthreads.owner=1\nthread.owner.cpu_percent=%s\n"
         "swf_bytes=%lu\nstring_bytes=%lu\nlive_objects=%lu\npinned_objects=%lu\ngc_pending=%lu\n"
         "gc.workers=%u\ngc.submitted=%lu\ngc.completed=%lu\ngc.detached=%lu\ngc.released=%lu\ngc.in_flight=%d\n"
+        "gc.omitted_rows=%lu\ngc.capture_owner_ms=%.3f\ngc.capture_owner_max_ms=%.3f\n"
+        "gc.commit_owner_ms=%.3f\ngc.commit_owner_max_ms=%.3f\n"
         "interpreter_entries=%lu\nnative_entries=%lu\ncompiled_bodies=%lu\n"
         "movies_loaded=%lu\nmovie_load_errors=%lu\nlast_movie_result=%d\n",
         states[playback->debug.stopped ? PLAYBACK_DEBUG : playback->state], (int)playback->last, playback->ticks, load,
@@ -196,6 +198,8 @@ int fvm_styxrpc_playback_snapshot(void *data, char *bytes, size_t capacity, size
         gc.live_objects, gc.pinned_objects, gc.pending_allocations,
         background.workers, background.submitted, background.completed, background.detached,
         background.released, background.pending,
+        background.omitted_rows, background.capture.total_ms, background.capture.max_ms,
+        background.commit.total_ms, background.commit.max_ms,
         execution.interpreter_entries, execution.native_entries, execution.compiled_bodies,
         playback->movies ? playback->movies->loaded : 0UL,
         playback->movies ? playback->movies->failed : 0UL,

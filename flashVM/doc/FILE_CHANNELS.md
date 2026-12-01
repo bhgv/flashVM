@@ -39,6 +39,8 @@ Snapshots preserve named/indexed properties, prototype and metatable edges, cycl
 
 Install the destination text bridge with [`fvm_standard_text_install`](../include/flashvm/standard_text.h#L23) before restoring TextField. Embedded fonts are registered transactionally; an existing name must have exactly the same bytes and face index. Conflicts reject restoration. Current/future font faces are embedded separately, so records are bounded but not deduplicated. Faces use signed 32-bit indices in this format. All normal restrictions of the implemented TextField subset still apply.
 
+`TextField.getScalarCount()` and `TextField.setSelectionPreview()` are available after restore through [`FVM_TEXT_CALLBACK_SCALAR_COUNT`](../src/standard/text_constants.h#L52) and [`FVM_TEXT_CALLBACK_SELECTION_PREVIEW`](../src/standard/text_constants.h#L53). The selection display starts hidden in the restored field. Call `setSelectionPreview()` to show a new selection.
+
 Application native callbacks require the same stable name registered in sender and receiver with [`fvm_serialization_register_callback`](../include/flashvm/serialization.h#L38). Native code addresses are never stored. Userdata must be NULL or exactly the callback's traced root; the root is cloned and rebound. Arbitrary userdata memory and collector-entry callbacks are rejected. Built-in callback identities and TextField selector arguments use reserved internal IDs. Registration cannot override built-in code. A missing application callback rejects restore. Native callback registration does not transfer named AVM1 function definitions or executable bytecode.
 
 A primitive-only C receive returns [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48) without consuming an object/metadata graph, allowing a context-aware receive afterward. Invalid/truncated file framing leaves the read cursor unchanged. Context-aware receive consumes a fully framed record even if its payload/codec fails to restore, as memory queues consume rejected packets. File access failure during a partial write disables subsequent operations on that handle; the tail may require external recovery.
@@ -80,6 +82,8 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_serialization_register_callback` | function | [include/flashvm/serialization.h:38](../include/flashvm/serialization.h#L38) |
 | `fvm_serialized_free` | function | [include/flashvm/serialization.h:30](../include/flashvm/serialization.h#L30) |
 | `fvm_standard_text_install` | function | [include/flashvm/standard_text.h:23](../include/flashvm/standard_text.h#L23) |
+| `FVM_TEXT_CALLBACK_SCALAR_COUNT` | macro / define | [src/standard/text_constants.h:52](../src/standard/text_constants.h#L52) |
+| `FVM_TEXT_CALLBACK_SELECTION_PREVIEW` | macro / define | [src/standard/text_constants.h:53](../src/standard/text_constants.h#L53) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 | `FVM_Value` | struct | [include/flashvm/value.h:26](../include/flashvm/value.h#L26) |
 | `fvm_value_deserialize` | function | [include/flashvm/serialization.h:25](../include/flashvm/serialization.h#L25) |

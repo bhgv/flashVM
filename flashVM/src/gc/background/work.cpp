@@ -8,11 +8,11 @@
 
 /* [GC:] EN: Mark slot once and put it on the private DFS work stack.
  * RU: Пометить slot один раз и добавить его в закрытый рабочий стек. */
-static void mark(FVM_GCGraph &graph, fvm_detail::vector<size_t> &pending, size_t slot)
+static void mark(fvm_detail::vector<unsigned char> &live, fvm_detail::vector<size_t> &pending, size_t slot)
 {
-    if (!graph.live[slot])
+    if (!live[slot])
     {
-        graph.live[slot] = 1;
+        live[slot] = 1;
         pending.push_back(slot);
     }
 }
@@ -24,10 +24,11 @@ void fvm_gc_trace_snapshot(FVM_GCGraph &graph)
     try
     {
         fvm_detail::vector<size_t> pending;
-        graph.live.resize(graph.count);
+        fvm_detail::vector<unsigned char> live;
+        live.resize(graph.count);
         for (size_t i = 0; i < graph.roots.size(); ++i)
         {
-            mark(graph, pending, graph.roots[i]);
+            mark(live, pending, graph.roots[i]);
         }
         while (!pending.empty())
         {
@@ -37,7 +38,14 @@ void fvm_gc_trace_snapshot(FVM_GCGraph &graph)
             const size_t end = graph.ends[slot];
             for (size_t i = begin; i < end; ++i)
             {
-                mark(graph, pending, graph.edges[i]);
+                mark(live, pending, graph.edges[i]);
+            }
+        }
+        for (size_t i = 0; i < live.size(); ++i)
+        {
+            if (!live[i])
+            {
+                graph.candidates.push_back(i);
             }
         }
     }
@@ -45,7 +53,8 @@ void fvm_gc_trace_snapshot(FVM_GCGraph &graph)
     {
         graph.result = FVM_OUT_OF_MEMORY;
     }
-    /* [GC:] Return only colors. Dispose of the larger topology on this thread. */
+    /* [GC:] Dispose of the copied topology on this thread.
+     * RU: Освободить копию топологии в фоновом потоке. */
     fvm_detail::vector<size_t> roots, ends, edges;
     graph.roots.swap(roots);
     graph.ends.swap(ends);

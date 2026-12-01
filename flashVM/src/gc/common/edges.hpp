@@ -29,6 +29,11 @@ struct FVM_GCVisitor
 void fvm_gc_visit_roots(const FVM_Context *context, const FVM_GCVisitor &visitor);
 
 
+/* [GC:] EN: Count variable-sized entries visited in one object row.
+ * RU: Посчитать переменное число записей при обходе строки объекта. */
+size_t fvm_gc_edge_entries(const FVM_Object *object);
+
+
 /* [GC:] EN: Visit the strong edges of object on its owner thread.
  * RU: Передать visitor сильные ссылки object в потоке владельца. */
 void fvm_gc_visit_edges(const FVM_Object *object, const FVM_GCVisitor &visitor);
