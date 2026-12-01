@@ -118,6 +118,20 @@ extern "C" FVM_Result fvm_async_owner_publish(FVM_Context *owner)
 }
 
 
+/* EN/RU: See async_worker.h. / См. async_worker.h. */
+extern "C" int fvm_async_owner_ready(const FVM_Context *owner)
+{
+    for (const FVM_AsyncTask *task = owner->async_tasks; task; task = task->next)
+    {
+        if (!worker_running(task) || (!task->released && fvm_async_capture_ready(task->setup.capture)))
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+
 /* [GC:] EN: Copy one status snapshot into an owner-heap object in out. No wait or callback.
  * RU: Скопировать снимок состояния в объект кучи владельца в out. Без ожидания и колбэков. */
 static FVM_Result poll_task(FVM_Context *context, FVM_Object *, unsigned count,

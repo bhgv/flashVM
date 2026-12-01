@@ -7,7 +7,7 @@ Idedesktop: module
     VectorData: con 65577; # Ordered ASCII hex fragment, same view ticket and pane.
     InkStroke: con 65578; # One released portable stroke, fragment format in desktop-ink.b.
     PaletteView: con 65579; # View: base ticket, new ticket, ItemView count. Empty Request: resend a complete view.
-    WindowDrops: con 65580; # Request: base, count, zero and 56 ASCII bytes per drag. View: base, new ticket, ack.
+    WindowPlaces: con 65580; # Request: base, count, zero and 56 ASCII bytes per placement. View: base, new ticket, ack.
     InputAck: con 65581; # View: current ticket for an input transition with no scene change.
     VectorEditor: con 17; # Create another independently owned vector document.
     BeginView: con 65569; # flags=last processed drop, width/height, ticket/count/scroll/scale/pan/reveal.
@@ -30,8 +30,23 @@ Idedesktop: module
     MaxWindows: con 8; # Bounded independent window processes in this first shell.
     View, Update, Pointer, Scroll, Tool, Resize, Select, Cancel, Remove, Activate, TextHit, Shutdown: con iota; # FIFO operations.
     PaneHit: con 16; # Ticket-bound frontmost pane hit including its header.
+    PlaceWindows: con 17; # Mirror one ordered batch of FlashVM's window state.
     Ok, Invalid, Conflict: con iota; # Explicit layout/input admission.
     OpenFile, SaveFile, Compile, NewEditor, Debugger, Help, Quit, CloseEditor, ClipboardTool, ShowAll, MaxNorm, Focus, CancelClose, CopySelection, CutSelection, PasteSelection: con iota + 1; # Tool/activation actions.
+
+    # Absolute state of one visible or docked table root. The pixel origin is the
+    # unscaled table; the client supplies these values after applying its layout.
+    # Положение корня окна в пикселях немасштабированного стола после локального
+    # применения. Скрытое окно сохраняет нормальное положение.
+    Placement: adt
+    {
+        key: int; # Document 1..8, container 13..19 or 28.
+        x: int; # Left in table pixels, signed.
+        y: int; # Top in table pixels.
+        focus: int; # Focused document when known, or zero to use the root selection.
+        hidden: int; # 1 docks the root, 0 displays it.
+        zoom: int; # Zero preserves the existing extent, 50..180 applies a new window scale.
+    };
 
     Request: adt
     {
@@ -48,6 +63,7 @@ Idedesktop: module
         anchor: int; # Update: clipped body-relative anchor, -1 hides selection.
         line: int; # Update: one-based source line, zero for non-editor panes.
         reply: chan of Reply; # Required unique acknowledgement.
+        placements: array of Placement; # Borrowed immutable batch for PlaceWindows.
     };
 
     Item: adt

@@ -8,7 +8,7 @@ function retireDesktopPanes() {
         var worker = desktopPaneWorkers[key];
         if (!desktopStagedPaneWorkers[key] * !(!worker)) {
             worker.retire = true;
-            if (!worker.queue.length) {
+            if (!worker.latest) {
                 var stopped = worker.close();
                 desktopPaneWorkers[key] = false;
             }

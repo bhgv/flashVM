@@ -11,6 +11,11 @@ function prepareDesktopResize(width, height) {
         desktopResizeHeight = height;
         var difference = Math.abs(width - desktopFrontWidth) + Math.abs(height - desktopFrontHeight);
         desktopResizePending = !(!difference);
+        if (desktopFront) {
+            var preview = _root.previewDesktopViewport(width, height);
+            desktopPresentation = desktopPresentation + 1;
+            var published = hostInput.publishFrame(desktopPresentation);
+        }
         if (desktopResizePlan.task) {
             var cancelled = desktopResizePlan.task.cancel();
         }

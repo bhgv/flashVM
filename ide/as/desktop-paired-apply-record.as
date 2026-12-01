@@ -52,7 +52,7 @@ function applyDesktopRecord() {
             desktopVectorQueued = _root.recvDesktopVector();
         }
     }
-    if (!(!onDesktopRecord) * !desktopSceneEnded) {
+    if (!(!onDesktopRecord) * !desktopSceneEnded * !desktopItemBatch) {
         desktopObserved = _root.onDesktopRecord();
     }
 }

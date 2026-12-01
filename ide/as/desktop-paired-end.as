@@ -17,49 +17,7 @@ function endDesktopScene() {
                     + Math.abs(desktopMirrorIndex - desktopMirrorJobs.length)) {
                     desktopSceneEnded = true;
                 } else {
-                    if (desktopFront) {
-                        desktopFront._visible = false;
-                    }
-                    if (desktopResizeEnabled) {
-                        if (!desktopFrontWidth + Math.abs(desktopWidth - desktopFrontWidth)
-                            + Math.abs(desktopHeight - desktopFrontHeight)) {
-                            var viewport = hostInput.commitViewport(desktopWidth, desktopHeight);
-                        }
-                    }
-                    var positions = _root.replayDesktopDrops(desktopDragAck, desktopPending, desktopScale);
-                    desktopFront = desktopPending;
-                    desktopFrontDepth = desktopDepth;
-                    desktopFrontPaletteDepth = 1;
-                    desktopFront._visible = true;
-                    desktopFrontOrder = desktopStagedOrder;
-                    desktopFrontTicket = desktopTicket;
-                    desktopFrontWidth = desktopWidth;
-                    desktopFrontHeight = desktopHeight;
-                    desktopFrontSources = desktopSources;
-                    desktopFrontGroups = desktopStagedGroups;
-                    desktopFrontTableX = desktopTableX;
-                    desktopFrontTableY = desktopTableY;
-                    desktopFrontTableScale = desktopScale;
-                    desktopFrontVectorCameras = desktopStagedVectorCameras;
-                    desktopFrontVectorSlots = desktopVectorSlots;
-                    desktopFrontInkStyles = desktopStagedInkStyles;
-                    if (desktopInkClip) {
-                        desktopInkDiscarded = _root.discardDesktopInk();
-                    }
-                    desktopReady = !desktopInkSending * !desktopDragInFlight;
-                    if (desktopResizeWidth) {
-                        var difference = Math.abs(desktopResizeWidth - desktopWidth)
-                            + Math.abs(desktopResizeHeight - desktopHeight);
-                        desktopResizePending = !(!difference);
-                    }
-                    if (desktopInputEnabled) {
-                        desktopPresentation = desktopPresentation + 1;
-                        desktopPresented = hostInput.publishFrame(desktopPresentation);
-                    }
-                    desktopVectorCache = desktopVectorNextCache;
-                    var retired = _root.retireDesktopPanes();
-                    desktopSceneEnded = false;
-                    desktopDropSnapshot = false;
+                    var committed = _root.commitDesktopScene();
                 }
             }
             if (!valid + !desktopSceneEnded) {

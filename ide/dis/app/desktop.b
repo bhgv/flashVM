@@ -301,7 +301,7 @@ run(paired: int)
     profileorigin: chan of Idedeskpane->Request; # Pane focused at request, nil after an explicit close.
     clipboard := clips->start();
     layout := desk->start();
-    request := Idedesktop->Request(1, desk->View, 0, 0, 0, 0, 0, "", "", -1, -1, 0, nil);
+    request := Idedesktop->Request(1, desk->View, 0, 0, 0, 0, 0, "", "", -1, -1, 0, nil, nil);
     view := deskcall(layout, request);
     input := chan of array of byte;
     output := chan of array of byte;
@@ -329,7 +329,7 @@ run(paired: int)
     delivered := chan[8] of int; # Scalar acknowledgements, never geometry buffers.
     finished := 0;
     dropack := 0; # Last processed paired drop sequence echoed on the next scene.
-    dropbase := 0; # Base ticket of the next retained drop receipt, or zero.
+    dropbase := 0; # Correlation ticket for the next placement receipt, or zero.
     refresh := 1; # Geometry-only motion reuses immutable pane snapshots.
     dirty := 0; # Last source-authoritative dirty count, refreshed after edits.
     palettebase := 0; # Ticket of the scene to retain for the next palette update, or zero.
@@ -446,7 +446,7 @@ run(paired: int)
             recentlabels = labels;
         }
         if (dropbase != 0) {
-            send(codec, output, desk->WindowDrops, dropbase, view.ticket, dropack, "");
+            send(codec, output, desk->WindowPlaces, dropbase, view.ticket, dropack, "");
             dropbase = 0;
         } else if (editorpointer && !modal && !closing && !view.drawer && !palettebase &&
                    publishedticket == view.ticket) {
@@ -733,14 +733,12 @@ run(paired: int)
             request.operation = desk->Cancel;
             view = deskcall(layout, request);
         }
-        if (paired && event.kind == codec->Request && event.code == desk->WindowDrops) {
+        if (paired && event.kind == codec->Request && event.code == desk->WindowPlaces) {
             if (event.first != 0 || event.second != 0 || event.flags != 0 || event.text != "") {
-                (ack, retained, dropped) := windowdrops(codec, picking, layout, view, event, width, height, modal != 0 || closing != 0, dropack);
+                (ack, mirrored) := windowplaces(codec, layout, view, event, modal != 0 || closing != 0, dropack);
                 dropack = ack;
-                view = dropped;
-                if (retained) {
-                    dropbase = event.flags;
-                }
+                view = mirrored;
+                dropbase = event.flags;
             }
             refresh = 0;
             if (view.focus != active) {

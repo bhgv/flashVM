@@ -42,6 +42,10 @@ FVM_Result fvm_async_capture_enter(FVM_Context *, FVM_Object *, FVM_AsyncCapture
 void fvm_async_capture_leave(FVM_Context *);
 FVM_Result fvm_async_capture_poll(FVM_Context *);
 
+/* EN: Inspect detached publication state under its mutex, without touching either VM heap.
+ * RU: Проверить состояние публикаций под мьютексом без доступа к кучам VM. */
+bool fvm_async_capture_ready(FVM_AsyncCapture *);
+
 /* [GC:] EN: Queue a binding event with old/new values and its accepted publisher.
  * RU: Поставить в очередь событие привязки со старым и новым значениями и автором. */
 FVM_Result fvm_async_observer_publish(FVM_Context *, FVM_Object *, const char *, const FVM_Value *,

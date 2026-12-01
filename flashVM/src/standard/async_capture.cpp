@@ -321,8 +321,35 @@ FVM_Result fvm_async_capture_create(FVM_Context *context, FVM_Object *scope, FVM
 
 
 /* EN/RU: See async_capture.hpp. / См. async_capture.hpp. */
+bool fvm_async_capture_ready(FVM_AsyncCapture *capture)
+{
+    if (!capture)
+    {
+        return false;
+    }
+    Lock lock(capture->sync);
+    if (capture->conflict)
+    {
+        return true;
+    }
+    for (unsigned i = 0; i < capture->count; ++i)
+    {
+        if (capture->slots[i].pending)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+
+/* EN/RU: See async_capture.hpp. / См. async_capture.hpp. */
 FVM_Result fvm_async_capture_owner(FVM_Context *context, FVM_AsyncCapture *capture, bool receive, unsigned long writer)
 {
+    if (receive && !fvm_async_capture_ready(capture))
+    {
+        return FVM_OK;
+    }
     return exchange(context, capture, 0, receive, writer);
 }
 

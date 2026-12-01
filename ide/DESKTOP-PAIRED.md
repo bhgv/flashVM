@@ -68,47 +68,58 @@ geometry of the scene actually presented. DisVM serves the files and keeps
 the editable document state. Full updates reuse unchanged native resources
 for window and toolbar chrome. Labels remain live `TextField` objects.
 The same bounded `ItemView` batches carry the layout and palette descriptors.
-Document panes and labels containing the separator travel individually.
+The MovieClip owner applies one full-scene descriptor per turn and returns to
+native input between descriptors. Document panes and labels containing the
+separator travel individually.
 
 ### Dragging windows
 
 ActionScript raises the selected window or MDI root with `MovieClip.swapDepths`.
+It also raises an SDI pane on a body press before forwarding the press to the document.
 Title controls and MDI tabs belong to their window and follow its transform
 and hit order. The layout owner preserves the other windows' relative depth.
 The native worker prepares reusable pane tiles when it presents the scene.
 An independent preview worker composites those tiles at the latest pointer position while the full-scene worker continues.
 
 Each movable pane keeps its own ActionScript `asinc` thread. It sleeps in
-[`Async.wait()`](../flashVM/doc/ASINC_WAIT.md) between placement commands
-and encodes the copied coordinates after release. The owner receives the
-completed messages in order and owns SDL presentation and live MovieClip
-changes. Picking uses the layout-owned rectangle of each item and its
-current MovieClip transform.
+[`Async.wait()`](../flashVM/doc/ASINC_WAIT.md) between new placements.
+FlashVM commits movement, depth and visibility locally and passes copied
+state to the worker. A newer placement supersedes an unsent state for the
+same pane. The SDL owner reuses one preview pixel buffer. Press and release
+can present immediately. During motion the preview worker uses the newest
+coordinates at intervals down to eight milliseconds, independent of the SWF
+timeline. When the input FIFO is full, SDL can still wait for worker wakes
+and native close. Adjacent redundant motion samples can make room for a
+transition.
 
 On release, FlashVM applies the final position to the local MovieClip tree
 and keeps the final composite as the displayed geometry. A table with a
 complete tile cache retains the same pane images, stage and rails for the next
 capture. The owner updates the released pane's hit bounds and depth after the
 preview worker hands back the final pixels. A drop in the shelf hides the
-window in the same composite. A new complete scene replaces the cache.
-The owner sends
-the ready prefix of its queue in one `WindowDrops` request with the current
-layout ticket. The batch holds up to 16 entries. Each uses seven eight-digit
-hexadecimal words for release X/Y, hit ID, sequence, press X/Y and contact
-mode. DisVM verifies each hit against the placements already accepted.
-When the layout agrees with the local placements, it returns the new
-ticket and last sequence. FlashVM requests one full scene after 180 ms
-without another acknowledged drop. The full scene updates the focused
-chrome, shelf and overview. DisVM sends a full scene immediately when it
-corrects a placement or docks a window. FlashVM reapplies still-pending
-drops before presenting a full scene. [WindowDrops wire declaration](dis/bridge/idedesktop.m#L10)
+window in the same composite. FlashVM repositions the overview cards from
+the current MovieClips after a burst. Ctrl+wheel and pinch over an SDI title scale
+its subtree locally. When SDL resizes, FlashVM updates the canvas and paints a
+preview while the new responsive layout arrives.
+
+`WindowPlaces` mirrors the ready prefix of the locally committed states
+for document input routing. The request carries a correlation ticket, up to 16
+placements and seven eight-digit hexadecimal words per entry. The words are
+pane key, signed table X/Y, selected document ID, hidden flag, window scale in
+percent (zero preserves it), and publication sequence. DisVM applies each batch
+in one typed layout request and returns its ticket and sequence in a short
+receipt. A receipt leaves the visible scene and raster cache in place.
+FlashVM merges still-pending placements into a later document scene before
+displaying it. Responsive document layout, MDI membership and document
+close decisions continue to come from the Dis application.
+[WindowPlaces declaration](dis/bridge/idedesktop.m#L10)
 
 The `--drag` SDL fixture drives six consecutive drags at fixed input
 intervals with DisVM live. It then suspends DisVM, verifies 48 native translations,
-queues ten additional presses immediately after releases, then raises and
-docks a second, overlapping window. It times the successive captures and
-checks the resulting committed scene after resuming DisVM. Once idle,
-ActionScript waits for a new event or scheduled work.
+performs 64 further placements, then raises and docks a second,
+overlapping window. It times successive captures and checks the final
+raster after resuming DisVM. Once idle, ActionScript waits for a new
+event or scheduled work.
 [Preview compositing and drop admission](../flashVM/src/styxrpc/player_view_raster.inc)
 
 ### Tool palettes

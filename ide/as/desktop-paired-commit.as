@@ -1,0 +1,55 @@
+// Copyright (c) 2026 bhgv
+// EN: Publish a complete, validated scene while keeping the current native viewport.
+// RU: Показать проверенный снимок с сохранением текущих размеров нативного окна.
+
+
+// EN: Transfer visible scene ownership to the staged MovieClip and wake the raster worker.
+// RU: Передать видимый снимок подготовленному MovieClip и разбудить поток растера.
+function commitDesktopScene() {
+    if (desktopFront) {
+        desktopFront._visible = false;
+    }
+    if (desktopResizeEnabled * (!desktopResizeWidth +
+        !(Math.abs(desktopResizeWidth - desktopWidth) + Math.abs(desktopResizeHeight - desktopHeight)))) {
+        if (!desktopFrontWidth + Math.abs(desktopWidth - desktopFrontWidth)
+            + Math.abs(desktopHeight - desktopFrontHeight)) {
+            var viewport = hostInput.commitViewport(desktopWidth, desktopHeight);
+        }
+    }
+    var positions = _root.replayDesktopDrops(desktopDragAck, desktopPending);
+    desktopFront = desktopPending;
+    desktopFrontDepth = desktopDepth;
+    desktopFrontPaletteDepth = 1;
+    desktopFront._visible = true;
+    desktopFrontOrder = desktopStagedOrder;
+    desktopFrontTicket = desktopTicket;
+    desktopFrontWidth = desktopWidth;
+    desktopFrontHeight = desktopHeight;
+    desktopFrontSources = desktopSources;
+    desktopFrontGroups = desktopStagedGroups;
+    desktopFrontTableX = desktopTableX;
+    desktopFrontTableY = desktopTableY;
+    desktopFrontTableScale = desktopScale;
+    desktopFrontVectorCameras = desktopStagedVectorCameras;
+    desktopFrontVectorSlots = desktopVectorSlots;
+    desktopFrontInkStyles = desktopStagedInkStyles;
+    if (desktopInkClip) {
+        desktopInkDiscarded = _root.discardDesktopInk();
+    }
+    desktopReady = !desktopInkSending * !desktopDragInFlight;
+    if (desktopResizeWidth) {
+        var difference = Math.abs(desktopResizeWidth - desktopWidth)
+            + Math.abs(desktopResizeHeight - desktopHeight);
+        desktopResizePending = !(!difference);
+        if (desktopResizePending * desktopResizeEnabled) {
+            var preview = _root.previewDesktopViewport(desktopResizeWidth, desktopResizeHeight);
+        }
+    }
+    if (desktopInputEnabled) {
+        desktopPresentation = desktopPresentation + 1;
+        desktopPresented = hostInput.publishFrame(desktopPresentation);
+    }
+    desktopVectorCache = desktopVectorNextCache;
+    var retired = _root.retireDesktopPanes();
+    desktopSceneEnded = false;
+}

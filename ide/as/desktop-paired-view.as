@@ -11,7 +11,6 @@ desktopPresentation = 0;
 desktopDragSequence = 0;
 desktopDragQueue = [];
 desktopPaneWorkers = [];
-desktopDropSnapshot = false;
 desktopFrontWidth = 0;
 desktopFrontHeight = 0;
 desktopResizeWidth = 0;

@@ -273,6 +273,58 @@ raisestack(stack: array of int, slot: int)
 }
 
 
+# EN: Mirror one ordered batch into the private document-side layout. Reuse
+# the grid offsets so a later viewport resize still places the same window.
+# Returns the updated focus and whether any existing root was changed.
+# RU: Отразить пакет в компоновке документов. Сохранить смещения от сетки
+# для следующего изменения размеров. Вернуть фокус и признак изменения.
+mirrorplaces(windows, containers: array of ref Window, stack: array of int,
+    positions: array of Placement, width, focus: int): (int, int)
+{
+    changed := 0;
+    for (i := 0; i < len positions; i++) {
+        place := positions[i];
+        slot := place.key - 1;
+        if (place.key >= 13) {
+            slot = MaxWindows + place.key - 13;
+            if (place.key == 28) {
+                slot = MaxWindows * 2 - 1;
+            }
+        }
+        if (slot < 0 || slot >= len stack) {
+            continue;
+        }
+        window := stackwindow(windows, containers, slot);
+        if (window == nil || window.maximized) {
+            continue;
+        }
+        (left, top, wide, high) := geometry(slot, width);
+        if (window.root != 0) {
+            left = 96;
+            top = 72 + (window.root - 1) * 320;
+        }
+        move(window, place.x - left, place.y - top);
+        window.hidden = place.hidden;
+        if (place.zoom != 0) {
+            window.zoom = place.zoom;
+        }
+        if (!window.hidden) {
+            if (window.root == 0) {
+                focus = slot + 1;
+            } else if (place.focus >= 1 && place.focus <= len windows &&
+                       windows[place.focus - 1] != nil && windows[place.focus - 1].container == window) {
+                focus = place.focus;
+            } else {
+                focus = window.rank;
+            }
+            raisestack(stack, slot);
+        }
+        changed = 1;
+    }
+    return (focus, changed);
+}
+
+
 # EN: Resolve the frontmost visible pane. TextHit admits only its body,
 # PaneHit admits the whole pane, and Pointer admits just a movable title band.
 # RU: Найти переднее видимое окно. TextHit принимает тело окна,
@@ -657,6 +709,15 @@ serve(requests: chan of Request)
                 moving = 0;
                 groupdrag = 0;
                 thumbdrag = -1;
+                pressed = 0;
+                toolpress = 0;
+                status = Ok;
+            } else if (request.operation == PlaceWindows && len request.placements <= MaxWindows * 2) {
+                (focus, changed) = mirrorplaces(windows, containers, stack, request.placements, width, focus);
+                mapdrag = 0;
+                dragging = 0;
+                moving = 0;
+                groupdrag = 0;
                 pressed = 0;
                 toolpress = 0;
                 status = Ok;

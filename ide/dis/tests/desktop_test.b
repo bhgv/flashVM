@@ -40,7 +40,7 @@ call(owner: chan of Idedesktop->Request, request: Idedesktop->Request): Idedeskt
 point(owner: chan of Idedesktop->Request, ticket, x, y, phase: int): Idedesktop->Reply
 {
     return call(owner, Idedesktop->Request(1, Idedesktop->Pointer, ticket, 0,
-                x, y, phase, "", "", -1, -1, 0, nil));
+                x, y, phase, "", "", -1, -1, 0, nil, nil));
 }
 
 
@@ -72,7 +72,7 @@ captionbounds(desk: Idedesktop, codec: Uibridge)
         body += "😀";
     }
     request := Idedesktop->Request(1, desk->Update, 0, 1, 0, 0, 0,
-        title, body, -1, -1, 0, nil);
+        title, body, -1, -1, 0, nil, nil);
     view := call(layout, request);
     check(view.status == desk->Ok, "long caption within combined scalar budget");
     metadata := "";
@@ -102,7 +102,7 @@ stackorder(desk: Idedesktop)
 {
     layout := desk->start();
     request := Idedesktop->Request(1, desk->Update, 0, 1, 0, 0, 0,
-        "Pane", "", -1, -1, 0, nil);
+        "Pane", "", -1, -1, 0, nil, nil);
     for (slot := 1; slot <= 4; slot++) {
         request.window = slot;
         call(layout, request);
@@ -166,7 +166,7 @@ init()
     late = pane(right, panes->Place, ref Uibridge->Message(codec->Request, 0, 2, before.revision, 5, 0, ""));
     check(late.status != 0 && late.caret == 0, "explicit pointer cancellation");
     layout := desk->start();
-    request := Idedesktop->Request(1, desk->Update, 0, 1, 0, 0, 0, "Left", changed.body, 0, -1, 0, nil);
+    request := Idedesktop->Request(1, desk->Update, 0, 1, 0, 0, 0, "Left", changed.body, 0, -1, 0, nil, nil);
     view := call(layout, request);
     check(view.status == desk->Ok, "window admission");
     mirrored := 0;
@@ -327,7 +327,7 @@ init()
 zoomanchor(desk: Idedesktop)
 {
     owner := desk->start();
-    request := Idedesktop->Request(1, desk->Update, 0, 5, 0, 0, 0, "Vector", "", -1, -1, 0, nil);
+    request := Idedesktop->Request(1, desk->Update, 0, 5, 0, 0, 0, "Vector", "", -1, -1, 0, nil, nil);
     view := call(owner, request);
     request.operation = desk->Select;
     view = call(owner, request);
@@ -362,7 +362,7 @@ zoomanchor(desk: Idedesktop)
 mdicontainers(desk: Idedesktop)
 {
     owner := desk->start();
-    request := Idedesktop->Request(1, desk->Update, 0, 1, 0, 0, 0, "source one", "one", -1, -1, 0, nil);
+    request := Idedesktop->Request(1, desk->Update, 0, 1, 0, 0, 0, "source one", "one", -1, -1, 0, nil, nil);
     original := call(owner, request);
     before := item(original, 1);
     request.window = 4;
@@ -446,7 +446,7 @@ mdicontainers(desk: Idedesktop)
 railmetrics(desk: Idedesktop)
 {
     owner := desk->start();
-    request := Idedesktop->Request(1, desk->Resize, 0, 0, 960, 320, 0, "", "", -1, -1, 0, nil);
+    request := Idedesktop->Request(1, desk->Resize, 0, 0, 960, 320, 0, "", "", -1, -1, 0, nil, nil);
     view := call(owner, request);
     check(item(view, 12).width == 60 && item(view, 64).x == 10,
           "narrow right-aligned shelf");
@@ -497,7 +497,7 @@ atlasmetrics(desk: Idedesktop)
     atlas := load Ideatlas Ideatlas->PATH;
     check(atlas != nil, "atlas geometry module");
     owner := desk->start();
-    request := Idedesktop->Request(1, desk->Update, 0, 1, 0, 0, 0, "Map source", "live", -1, -1, 0, nil);
+    request := Idedesktop->Request(1, desk->Update, 0, 1, 0, 0, 0, "Map source", "live", -1, -1, 0, nil, nil);
     view := call(owner, request);
     back := item(view, 60);
     frame := item(view, 62);

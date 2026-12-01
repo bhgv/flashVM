@@ -75,7 +75,7 @@ static FVM_Result dispatch(FVM_Context *context, FVM_Object *root, void *state)
     StyxRpcTerminal *terminal = events->terminal;
     FVM_Value work;
     FVM_Result result;
-    unsigned int delivered;
+    unsigned int delivered = 0;
     unsigned long wait;
     int timers_pending;
     int gc_more;
@@ -98,10 +98,18 @@ static FVM_Result dispatch(FVM_Context *context, FVM_Object *root, void *state)
             return result;
         }
     }
-    result = fvm_timers_poll(context, &delivered);
+    result = fvm_timers_next_delay(context, (unsigned long)INT_MAX, &wait, &timers_pending);
     if (result != FVM_OK)
     {
         return result;
+    }
+    if ((timers_pending && !wait) || fvm_async_owner_ready(context))
+    {
+        result = fvm_timers_poll(context, &delivered);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
     }
     activity = fvm_paired_view_activity(events->view);
     publications = fvm_async_owner_revision(context);

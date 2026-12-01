@@ -38,6 +38,10 @@ void fvm_async_worker_setup(FVM_Context *owner, const FVM_AsyncWorkerSetup *setu
 unsigned long fvm_async_owner_revision(const FVM_Context *owner);
 FVM_Result fvm_async_owner_publish(FVM_Context *owner);
 
+/* EN: Test whether a published value or completion can be received by this owner turn.
+ * RU: Проверить, может ли владелец принять опубликованное значение или завершение. */
+int fvm_async_owner_ready(const FVM_Context *owner);
+
 
 /* EN: Start from a copied AVM1 call. Borrow setup (if set) until the worker
  * finishes; the worker calls install in its own context before executing.

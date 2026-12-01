@@ -96,7 +96,7 @@ static FVM_Result take_input(FVM_Context *c, FVM_Object *receiver, unsigned coun
 #ifdef FVM_STYXRPC_ASYNC_RASTER
     view->drag_press_offered = 0;
     if (!kind && (input_revision(c, "sceneRevision") != view->displayed_scene ||
-        (!view->drag_key && input_revision(c, "frameRevision") != view->painted_revision)))
+        (!gesture_only && !view->drag_key && input_revision(c, "frameRevision") != view->painted_revision)))
     {
         fvm_value_number(out, 0);
         return FVM_OK;

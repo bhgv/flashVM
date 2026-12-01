@@ -2,6 +2,7 @@
  * EN: Present raster jobs on the SDL owner while FlashVM continues dispatching.
  * RU: Показывать результаты растера у владельца SDL, пока FlashVM обрабатывает события.
  */
+#define PAIRED_DRAG_PREVIEW_MS 8.0 /* Native motion coalescing interval, independent of the SWF clock. */
 
 typedef struct PairedRasterFrame
 {
@@ -88,6 +89,7 @@ static int submit_raster(FVM_PairedView *view, FVM_Context *context, FVM_Object 
 static int submit_drag(FVM_PairedView *view)
 {
     PairedRasterFrame *frame = calloc(1, sizeof(*frame));
+    size_t bytes = view->surface.stride * view->surface.height;
     if (!frame)
     {
         return 0;
@@ -102,7 +104,13 @@ static int submit_drag(FVM_PairedView *view)
     frame->hidden = view->drag_hidden;
     frame->drag_layers = view->drag_layers_epoch == view->drag_epoch ? view->drag_layers : NULL;
     frame->surface = view->surface;
-    frame->surface.pixels = malloc(frame->surface.stride * frame->surface.height);
+    if (view->drag_bytes != bytes)
+    {
+        free(view->drag_pixels);
+        view->drag_pixels = NULL;
+    }
+    frame->surface.pixels = view->drag_pixels ? view->drag_pixels : malloc(bytes);
+    view->drag_pixels = NULL;
     if (!frame->surface.pixels || fvm_render_queue_submit(view->drag_queue, frame) != FVM_OK)
     {
         release_raster(frame);
@@ -169,21 +177,21 @@ static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long
                     view->drag_layers_epoch = frame->drag_epoch;
                     frame->prepared = NULL;
                 }
-                if (frame->hidden != view->drag_hidden ||
-                    (view->drag_drop_revision && (frame->dx != view->drag_dx || frame->dy != view->drag_dy)))
+                if (frame->hidden == view->drag_hidden &&
+                    (!view->drag_drop_revision || (frame->dx == view->drag_dx && frame->dy == view->drag_dy)))
                 {
-                    /* Do not show earlier coordinates or visibility after release. */
-                    release_raster(frame);
-                    return 1;
+                    success = fvm_desktop_window_present(view->window, &frame->surface,
+                        frame->surface.stride * frame->surface.height);
+                    view->drag_painted_x = frame->dx;
+                    view->drag_painted_y = frame->dy;
+                    view->drag_painted_hidden = frame->hidden;
+                    view->drag_shown = 1;
                 }
-                success = fvm_desktop_window_present(view->window, &frame->surface,
-                    frame->surface.stride * frame->surface.height);
-                view->drag_painted_x = frame->dx;
-                view->drag_painted_y = frame->dy;
-                view->drag_painted_hidden = frame->hidden;
-                view->drag_shown = 1;
             }
         }
+        view->drag_pixels = frame->surface.pixels;
+        view->drag_bytes = frame->surface.stride * frame->surface.height;
+        frame->surface.pixels = NULL;
         release_raster(frame);
         return success;
     }
@@ -253,9 +261,31 @@ static int present_async(FVM_PairedView *view, FVM_Context *context, FVM_Object 
     {
         if (!view->drag_pending &&
             (view->drag_dx != view->drag_painted_x || view->drag_dy != view->drag_painted_y ||
-             view->drag_hidden != view->drag_painted_hidden || !view->drag_shown) && !submit_drag(view))
+             view->drag_hidden != view->drag_painted_hidden || !view->drag_shown))
         {
-            return 0;
+            double now;
+            if (!fvm_port_monotonic_ms(&now))
+            {
+                return 0;
+            }
+            if (!view->drag_released && view->drag_shown && now < view->drag_deadline)
+            {
+                double remaining = view->drag_deadline - now;
+                int delay = (int)remaining;
+                delay += delay < remaining;
+                if (*wait_ms < 0 || delay < *wait_ms)
+                {
+                    *wait_ms = delay;
+                }
+            }
+            else
+            {
+                view->drag_deadline = now + PAIRED_DRAG_PREVIEW_MS;
+                if (!submit_drag(view))
+                {
+                    return 0;
+                }
+            }
         }
     }
     else if (!view->drag_pending)

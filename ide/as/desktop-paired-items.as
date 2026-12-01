@@ -1,6 +1,6 @@
 // Copyright (c) 2026 bhgv
-// EN: Stage full-scene ItemView batches in their original paint order.
-// RU: Добавить порцию ItemView в полный снимок в порядке отрисовки.
+// EN: Stage descriptor batches and return to SDL between individual items.
+// RU: Подготовить дескрипторы и возвращаться к SDL между отдельными элементами.
 
 
 function stageDesktopItems(packet) {
@@ -8,16 +8,9 @@ function stageDesktopItems(packet) {
     var itemBatchRecords = packet.substr(53).split(desktopPaletteSeparator);
     if (itemBatchCount * !(itemBatchRecords.length - itemBatchCount) *
         !(Math.min(itemBatchCount, desktopExpected - desktopSeen) - itemBatchCount)) {
-        var itemBatchIndex = 0;
-        while (itemBatchCount - itemBatchIndex) {
-            var itemRecord = itemBatchRecords[itemBatchIndex];
-            var itemIdentity = itemRecord.substr(0, 8);
-            desktopWire = packet.substr(0, 37) + itemIdentity + "00000000" + itemRecord.substr(8);
-            desktopStagedOrder = desktopStagedOrder + itemIdentity;
-            desktopSeen = desktopSeen + 1;
-            var staged = _root.drawDesktopItem();
-            itemBatchIndex = itemBatchIndex + 1;
-        }
-        desktopWire = packet;
+        desktopItemBatch = itemBatchRecords;
+        desktopItemBatchAt = 0;
+        desktopItemBatchPacket = packet;
+        desktopItemBatchHead = packet.substr(0, 37);
     }
 }

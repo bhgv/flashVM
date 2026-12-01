@@ -1,6 +1,6 @@
 // Copyright (c) 2026 bhgv
-// EN: Send the completed prefix of the drag FIFO against a single view ticket.
-// RU: Отправить готовую часть очереди переносов с одним билетом снимка.
+// EN: Send ready placements in publication order with one correlation ticket.
+// RU: Передать готовые положения в порядке публикации с одним билетом запроса.
 
 
 function collectDesktopGesture() {
@@ -19,6 +19,7 @@ function collectDesktopGesture() {
             var countWord = _root.encodeDesktopWord();
             desktopOutgoing = "fvd1:00000001000000010001002c" + desktopFrontTicket + countWord + "00000000" + dropBytes;
             desktopDragInFlight = desktopDragQueue[dropCount - 1];
+            desktopDragInFlightBase = desktopFrontTicket;
         }
     } else {
         if (desktopResizePending * !(!desktopResizePlan.reply)) {

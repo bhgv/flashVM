@@ -131,7 +131,7 @@ def check(args, directory, movie, mode):
         provider_trace = ("PASS title press presented with Dis suspended and without pointer motion",
                           "PASS six drags driven independently of frame presentation",
                           "PASS local drag: 48 translated frames while Dis was suspended",
-                          "PASS 10 additional placements while the first drop was outstanding",
+                          "PASS 64 additional placements with Dis suspended",
                           "PASS second title press raised the overlapping window before any Dis reply",
                           "PASS shelf drop hid the second capture with Dis suspended")
     if args.ink:

@@ -15,8 +15,11 @@ function onTerminalEvent() {
         if (!(!desktopActiveDrag) * !hostInput.get("dragKey")) {
             desktopActiveDrag = false;
         }
-        if (!(!desktopActiveDrag) + desktopDragQueue.length + desktopDropSnapshot) {
+        if (!(!desktopActiveDrag)) {
             var localGesture = _root.pollDesktopDrag(true);
+        }
+        if (desktopAtlasDue * !hostInput.get("dragKey")) {
+            var overview = _root.refreshDesktopAtlas();
         }
     }
     var budget = 24;
@@ -26,6 +29,14 @@ function onTerminalEvent() {
         }
     }
     var delay = 0;
+    if (desktopActiveDrag) {
+        budget = 0;
+        delay = 0 - 1;
+    }
+    if (budget * !(!desktopItemBatch)) {
+        var item = _root.stepDesktopItemBatch();
+        budget = 0;
+    }
     while (budget) {
         if (desktopSceneEnded) {
             delay = _root.resumeDesktopVector();
@@ -55,6 +66,9 @@ function onTerminalEvent() {
                 desktopWire = styxTerminal.recv(channel.NOWAIT);
                 if (desktopWire) {
                     desktopApplied = _root.applyDesktopRecord();
+                    if (desktopItemBatch) {
+                        budget = 1;
+                    }
                 } else {
                     desktopPolled = 0;
                     if (desktopInputEnabled) {
@@ -67,15 +81,8 @@ function onTerminalEvent() {
                         }
                     }
                     if (!desktopPolled) {
-                        if (desktopDropRefresh * desktopReady * !desktopDragQueue.length *
-                            !desktopResizePending * !desktopActiveDrag) {
-                            desktopDropRefresh = false;
-                            desktopDropSnapshot = true;
-                            desktopOutgoing = "fvd1:00000001000000010001002c000000000000000000000000";
-                        } else {
-                            delay = 0 - 1;
-                            budget = 1;
-                        }
+                        delay = 0 - 1;
+                        budget = 1;
                     }
                 }
             }

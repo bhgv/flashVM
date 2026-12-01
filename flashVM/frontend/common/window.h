@@ -56,6 +56,12 @@ typedef struct FVM_DesktopInput
 } FVM_DesktopInput;
 typedef struct FVM_DesktopWindow FVM_DesktopWindow;
 
+/* EN: Coalesce the captured primary mouse moves on the SDL owner.
+ * The primary release disables this mode before subsequent events are copied.
+ * RU: Объединять движения захваченной мыши у владельца SDL.
+ * Отпускание основной кнопки снимает режим перед последующими событиями. */
+void fvm_desktop_window_drag_motion(FVM_DesktopWindow *view, int enabled);
+
 
 /* EN: Copy one opted-in ordered event, independent of SDL and the VM heap.
  * RU: Копия события в порядке приёма, независимая от SDL и кучи VM. */

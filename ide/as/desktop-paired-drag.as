@@ -3,10 +3,10 @@
 // RU: Допуск перетаскивания по показанной геометрии и отправка конечного положения.
 
 
-// EN: Select a table pane or MDI root. Allow a raise without capture only for
-// ordinary dispatch. Native code consumes all subsequent motion samples.
-// RU: Найти панель или корень MDI. Поднимать без захвата только при обычной
-// обработке. Последующие движения обрабатывает нативный код.
+// EN: Select a table pane or MDI root. If no capture starts, a body press
+// can still raise the pane and stays available to the document handler.
+// RU: Найти панель или корень MDI. Без захвата нажатие в теле может поднять
+// панель и остаётся доступным обработчику документа.
 function startDesktopDrag(raiseOnMiss) {
     var started = false;
     if (!(!desktopPointerPane) * !(desktopPointerPhase - 1)) {
@@ -28,13 +28,11 @@ function startDesktopDrag(raiseOnMiss) {
                 var raised = _root.raiseDesktopWindow(pane, true);
             }
             if (started) {
-                desktopDragSequence = desktopDragSequence + 1;
                 desktopActiveDrag = [];
-                desktopActiveDrag.identity = desktopPointerId;
-                desktopActiveDrag.sequence = desktopDragSequence;
                 desktopActiveDrag.startX = Math.floor(desktopPointerX);
                 desktopActiveDrag.startY = Math.floor(desktopPointerY);
-                desktopActiveDrag.mode = desktopPointerCode;
+                var hit = ("0x" + desktopPointerId) * 1;
+                desktopActiveDrag.focus = hit * !(Math.max(8, hit) - 8);
                 desktopActiveDrag.pane = pane;
                 desktopActiveDrag.key = pane._dragRasterKey;
                 desktopMenuTap = false;

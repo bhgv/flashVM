@@ -11,6 +11,7 @@
 #include "flashvm/swf.h"
 #include "flashvm/function.h"
 #include "flashvm/gc_roots.h"
+#include "../../ports/monotonic_port.h"
 #ifdef FVM_STYXRPC_WINDOW
 #include "window.h"
 #ifdef FVM_STYXRPC_ASYNC_RASTER
@@ -64,6 +65,8 @@ struct FVM_PairedView
     void *notify_state;        /* Borrowed until the session detaches. */
     FVM_RenderQueue *raster_queue; /* Persistent worker for detached complete scenes. */
     FVM_RenderQueue *drag_queue; /* Independent worker for compositing the displayed scene. */
+    unsigned char *drag_pixels; /* Owner's spare output buffer between preview jobs. */
+    size_t drag_bytes;          /* Exact byte capacity of the spare buffer. */
     int raster_pending; /* One complete-scene job is outstanding. */
     int drag_pending;   /* One preview job borrows the displayed recording or layers. */
     unsigned long displayed_scene; /* Hit geometry revision actually presented to the window. */
@@ -72,6 +75,7 @@ struct FVM_PairedView
     unsigned long drag_layers_epoch; /* Capture that owns the retained planes. */
     unsigned drag_key;          /* Captured pane ID, zero when idle. */
     unsigned long drag_epoch;   /* Discards stale drag completions. */
+    double drag_deadline;      /* Next optional motion raster deadline, in monotonic milliseconds. */
     int drag_origin_x;          /* Press pixel in the displayed scene. */
     int drag_origin_y;          /* Press pixel in the displayed scene. */
     int drag_dx;                /* Latest pointer displacement in output pixels. */
@@ -493,6 +497,7 @@ void fvm_paired_view_destroy(FVM_PairedView *view)
 #ifdef FVM_STYXRPC_ASYNC_RASTER
         fvm_render_queue_destroy(view->drag_queue);
         fvm_render_queue_destroy(view->raster_queue);
+        free(view->drag_pixels);
         fvm_movie_drag_destroy(view->drag_layers);
         fvm_movie_raster_destroy(view->displayed_recording);
 #endif

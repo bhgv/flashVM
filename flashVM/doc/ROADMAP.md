@@ -1,5 +1,24 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1891 — Local window placements and bounded native input
+
+FlashVM keeps the latest absolute placement per window and presents moves,
+raises, docking and title scaling locally. DisVM mirrors batched positions
+without sending a scene after a receipt. The native canvas resizes before
+the replacement document layout arrives. A full input FIFO can still wait
+for native events, and the window owner checks for an actual timer or task
+publication before running AS timer dispatch.
+
+FlashVM хранит последнее абсолютное положение каждого окна и локально
+показывает перенос, смену глубины, сворачивание и масштабирование заголовка.
+DisVM отражает пакет положений без пересылки сцены после подтверждения.
+Холст меняет размер до прихода новой компоновки документов. Даже при
+заполненной очереди поток SDL ждёт нативное событие. Обработчик таймеров AS
+запускается при наступившем сроке или готовой публикации задачи.
+
+[Window input and rendering](../../ide/DESKTOP-PAIRED.md#dragging-windows) ·
+[Перетаскивание окон](../../ide/DESKTOP-PAIRED.ru.md#перетаскивание-окон)
+
 ## v0.1890 — Shared AS1 and AS2 thread syntax
 
 `as1_viewc` and `as2_viewc` use the same AVM1 emitter for `asinc`.

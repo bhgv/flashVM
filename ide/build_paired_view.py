@@ -32,19 +32,21 @@ def chrome_sources(work):
 # RU: Собрать каждый модуль AS, связать и заменить выход только после успешной сборки.
 def build_movie(output, as2, fir, swl, observers=(), fps=60):
     output = output.resolve()
-    parts = ("word", "layers", "placement", "group", "pick-layer", "pick", "resize", "pointer", "menu-pointer", "pointer-queue",
-             "drag", "drag-finish", "drag-placement", "drag-replay", "drag-poll", "raise",
+    parts = ("word", "layers", "placement", "group", "pick-layer", "pick", "resize", "viewport-preview", "pointer", "menu-pointer", "pointer-queue",
+             "drag", "drag-finish", "drag-placement", "drag-replay", "drag-poll", "raise", "window-placement", "window-bounds",
+             "window-grid", "window-scale", "window-zoom", "window-zoom-apply",
              "pane-worker", "retire-panes", "gesture-task", "gesture-result", "gesture-send", "gesture-collect",
              "gesture-ack", "gesture-receipt", "gesture-input",
              "poll", "touch", "text", "source", "mirror-source", "mirror-card", "mirror-pixels", "mirror", "atlas",
-             "compose", "theme", "art", "primitive", "round", "cull", "item", "items",
+             "atlas-place", "atlas-refresh", "atlas-schedule",
+             "compose", "theme", "art", "primitive", "round", "cull", "item", "items", "item-step",
              "vector", "vector-fragment", "vector-plan", "vector-result",
              "vector-reset", "vector-paint", "vector-decode", "vector-path", "vector-node", "vector-cubic", "vector-draw",
              "vector-finish", "vector-tools", "vector-button", "vector-palette", "vector-control", "vector-input",
              "vector-pointer", "vector-unproject", "ink-style", "ink-input",
              "ink-start", "ink-paint", "ink-dot", "ink-sample", "ink-cancel", "ink-present", "ink-release", "ink-send",
              "ink-next", "palette-item", "palette-discard", "palette-begin", "palette-batch", "palette-stage", "palette-end",
-             "begin", "end", "apply-record", "terminal", "view")
+             "begin", "end", "commit", "apply-record", "terminal", "view")
     sources = tuple(SOURCES / f"desktop-paired-{part}.as" for part in parts) + tuple(observers)
     with TemporaryDirectory(prefix="desktop-view-", dir=output.parent) as temporary:
         work = Path(temporary)

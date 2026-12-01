@@ -6,11 +6,6 @@
 // EN: Read BeginView from the current wire record and prepare an invisible scene.
 // RU: Прочитать BeginView и подготовить невидимый снимок.
 function beginDesktopScene() {
-    if (desktopDropSettle) {
-        var stopped = clearTimeout(desktopDropSettle);
-        desktopDropSettle = 0;
-    }
-    desktopDropRefresh = false;
     desktopStagedPaneWorkers = [];
     var discarded = _root.discardDesktopPalette();
     var reset = _root.resetDesktopVectorScene();

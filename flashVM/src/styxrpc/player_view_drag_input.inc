@@ -13,6 +13,7 @@ static void cancel_drag(FVM_PairedView *view, int repaint)
         ++view->drag_epoch;
         ++view->activity;
         view->drag_key = 0;
+        fvm_desktop_window_drag_motion(view->window, 0);
         view->drag_released = 0;
         view->drag_drop_revision = 0;
         if (view->drag_event_pending)
@@ -65,6 +66,7 @@ static FVM_Result begin_drag(FVM_Context *c, FVM_Object *receiver, unsigned coun
     /* The worker may still borrow old planes. Only the current capture can reuse them. */
     view->drag_key = key;
     ++view->drag_epoch;
+    view->drag_deadline = 0;
     view->drag_origin_x = (int)args[1].number;
     view->drag_origin_y = (int)args[2].number;
     view->drag_dx = 0;
@@ -78,6 +80,10 @@ static FVM_Result begin_drag(FVM_Context *c, FVM_Object *receiver, unsigned coun
     view->drag_shelf_width = (int)args[4].number;
     view->drag_shelf_top = (int)args[5].number;
     view->drag_touch = touch;
+    if (!touch)
+    {
+        fvm_desktop_window_drag_motion(view->window, 1);
+    }
     fvm_value_boolean(out, 1);
     return FVM_OK;
 }
@@ -120,6 +126,7 @@ static int drag_transition(FVM_PairedView *view, FVM_DesktopHostEvent *event)
     view->drag_dy = (int)event->y - view->drag_origin_y;
     if (up)
     {
+        fvm_desktop_window_drag_motion(view->window, 0);
         view->drag_hidden = event->x < view->drag_shelf_width && event->y >= view->drag_shelf_top;
         view->drag_released = 1;
         return (int)view->drag_key;
@@ -176,6 +183,9 @@ static int offer_drag_input(FVM_PairedView *view)
     view->drag_press_offered =
         (event->kind == FVM_DESKTOP_EVENT_MOUSE && event->code == FVM_DESKTOP_BUTTON_LEFT &&
             event->phase == FVM_MOUSE_EVENT_DOWN) ||
-        (event->kind == FVM_DESKTOP_EVENT_TOUCH && event->code == 2 && event->phase == 1);
+        (event->kind == FVM_DESKTOP_EVENT_TOUCH && event->code == 2 && event->phase == 1) ||
+        (event->kind == FVM_DESKTOP_EVENT_WHEEL && event->control) ||
+        (event->kind == FVM_DESKTOP_EVENT_TOUCH &&
+         (event->code == FVM_DESKTOP_TOUCH_GROW || event->code == FVM_DESKTOP_TOUCH_SHRINK));
     return view->drag_press_offered;
 }

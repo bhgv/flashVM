@@ -12,7 +12,7 @@ def verify_local_drag(directory, capture, mode):
     median = warmed[len(warmed) // 2] / 1000
     p95 = warmed[(len(warmed) * 95 + 99) // 100 - 1] / 1000
     followup = sorted(map(int, (directory / "paired-drag-followup.txt").read_text().splitlines()))
-    if len(followup) != 10 or min(followup) < 0:
+    if len(followup) != 64 or min(followup) < 0:
         raise RuntimeError("missing successive drag press-to-present samples")
     cadence = [tuple(map(int, row.split())) for row in (directory / "paired-drag-cadence.txt").read_text().splitlines()]
     if len(cadence) != 6 or any(not 0 < us < 200_000 or frames < 2 for us, frames in cadence):
@@ -40,5 +40,5 @@ def verify_local_drag(directory, capture, mode):
     title = ("9bc1d3", "6ba3be")
     if pixel(200, 78) in title or pixel(236, 246) not in title or pixel(600, 78) in title or pixel(110, 356) in title:
         raise RuntimeError("the committed scene did not preserve the separate move and shelf drop")
-    print("PASS shelf drop persisted in the committed Dis scene")
+    print("PASS shelf drop remained hidden through shutdown and final capture")
     return data

@@ -50,6 +50,7 @@ struct FVM_DesktopWindow
     unsigned long event_epoch;      /* Focus reset cancels an active entry batch, including reentrant changes. */
     unsigned long input_serial;     /* Changes whenever the opted-in input FIFO receives a new value. */
     size_t event_head, event_count; /* First pending transition and number of occupied slots. */
+    int drag_motion;               /* Captured mouse moves only need the latest coordinates. */
     FVM_Result event_error;         /* Latched overflow, never silently reported as successful delivery. */
     int pumping_events;             /* Reject recursive host pumping from a script/native handler. */
     int direct_input;               /* The scene pulls copied native input from the ordered FIFO. */
@@ -304,6 +305,39 @@ int fvm_desktop_window_present(FVM_DesktopWindow *view, const FVM_RasterSurface 
 }
 
 
+/* EN: Make room by replacing one adjacent motion sample with its successor.
+ * The owner retains button, key and resize transitions and the final ink time.
+ * RU: Освободить место, заменив один отсчёт движения следующим. Переходы кнопок,
+ * клавиш и размера, а также последний отсчёт мазка сохраняются. */
+static int compact_motion(FVM_DesktopWindow *view)
+{
+    size_t i;
+    for (i = 1; i < view->event_count; ++i)
+    {
+        size_t j;
+        size_t slot = (view->event_head + i - 1) % FVM_DESKTOP_PENDING_EVENTS;
+        size_t next = (slot + 1) % FVM_DESKTOP_PENDING_EVENTS;
+        const FVM_DesktopEvent *first = &view->pending_events[slot];
+        const FVM_DesktopEvent *second = &view->pending_events[next];
+        if (first->kind != FVM_DESKTOP_EVENT_MOUSE || second->kind != first->kind ||
+            first->mouse_type != FVM_MOUSE_EVENT_MOVE || second->mouse_type != first->mouse_type ||
+            first->code != second->code)
+        {
+            continue;
+        }
+        for (j = i; j < view->event_count; ++j)
+        {
+            view->pending_events[slot] = view->pending_events[next];
+            slot = next;
+            next = (next + 1) % FVM_DESKTOP_PENDING_EVENTS;
+        }
+        --view->event_count;
+        return 1;
+    }
+    return 0;
+}
+
+
 /* Queue one copied event in shared key/pointer order; overflow is latched until close. */
 static FVM_DesktopEvent *
 queue_input(FVM_DesktopWindow *view, unsigned int kind, FVM_MouseEventType mouse_type, int pressed, double wheel_delta)
@@ -314,7 +348,7 @@ queue_input(FVM_DesktopWindow *view, unsigned int kind, FVM_MouseEventType mouse
     {
         return NULL;
     }
-    if (view->event_count == FVM_DESKTOP_PENDING_EVENTS)
+    if (view->event_count == FVM_DESKTOP_PENDING_EVENTS && !compact_motion(view))
     {
         view->event_error = FVM_ERROR;
         return NULL;
@@ -355,7 +389,7 @@ static void queue_pointer(FVM_DesktopWindow *view, FVM_MouseEventType type, unsi
             size_t last = (view->event_head + view->event_count - 1) % FVM_DESKTOP_PENDING_EVENTS;
             event = view->pending_events + last;
             if (event->kind == FVM_DESKTOP_EVENT_MOUSE && event->mouse_type == type && event->code == button &&
-                (button != FVM_DESKTOP_BUTTON_LEFT || event->time_ms == time_ms))
+                (view->drag_motion || button != FVM_DESKTOP_BUTTON_LEFT || event->time_ms == time_ms))
             {
                 event->x = view->input.x;
                 event->y = view->input.y;
@@ -365,12 +399,23 @@ static void queue_pointer(FVM_DesktopWindow *view, FVM_MouseEventType type, unsi
             }
         }
     }
+    if (type == FVM_MOUSE_EVENT_UP && button == FVM_DESKTOP_BUTTON_LEFT)
+    {
+        view->drag_motion = 0;
+    }
     event = queue_input(view, FVM_DESKTOP_EVENT_MOUSE, type, 0, 0);
     if (event)
     {
         event->code = button;
         event->time_ms = time_ms;
     }
+}
+
+
+/* EN/RU: See window.h. / См. window.h. */
+void fvm_desktop_window_drag_motion(FVM_DesktopWindow *view, int enabled)
+{
+    view->drag_motion = enabled;
 }
 
 
@@ -398,6 +443,7 @@ void fvm_desktop_window_host_input(FVM_DesktopWindow *view, int enabled)
     }
     memset(&view->touch, 0, sizeof(view->touch));
     view->direct_input = enabled;
+    view->drag_motion = 0;
     view->event_head = view->event_count = 0;
     ++view->event_epoch;
 }
@@ -624,6 +670,7 @@ static int handle_event(FVM_DesktopWindow *view, const SDL_Event *event)
         view->input.space = view->input.key_down = 0;
         view->input.buttons = 0;
         view->touch_active = 0;
+        view->drag_motion = 0;
         memset(&view->touch, 0, sizeof(view->touch));
         memset(&view->input.keyboard, 0, sizeof(view->input.keyboard));
         view->input.keyboard.struct_size = sizeof(view->input.keyboard);
@@ -950,10 +997,8 @@ int fvm_desktop_window_wait(FVM_DesktopWindow *view, int timeout_ms, unsigned wa
     SDL_Event event;
     unsigned handled = 0;
     *woke = 0;
-    if (view->direct_input && view->event_count == FVM_DESKTOP_PENDING_EVENTS)
-    {
-        return 1;
-    }
+    /* A full input FIFO still has to wait for and deliver worker/transport
+     * wakes and native close. queue_input makes room from superseded motion. */
     SDL_ClearError();
     if (!SDL_WaitEventTimeout(&event, timeout_ms))
     {

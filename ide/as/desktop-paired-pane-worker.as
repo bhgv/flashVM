@@ -8,45 +8,42 @@ function createDesktopPaneWorker() {
     var process = asinc function() {
         var handled = 0;
         var word = function(value) {
-            var padded = "00000000" + value.toString(16);
-            return padded.substr(0 - 8);
+            var high = Math.floor(value / 65536);
+            var low = value - high * 65536;
+            if (Math.max(0, high) - high) {
+                high = high + 65536;
+            }
+            var left = "0000" + high.toString(16);
+            var right = "0000" + low.toString(16);
+            return left.substr(0 - 4) + right.substr(0 - 4);
         };
         while (true) {
             while (!command + !(command[0] - handled)) {
                 var waited = Async.wait();
             }
-            handled = command[0];
-            response = [handled, word(command[4]) + word(command[5]) +
-                command[6] + word(handled) + word(command[1]) + word(command[2]) + word(command[3])];
+            var place = command;
+            handled = place[0];
+            response = [handled, word(place[1]) + word(place[2]) + word(place[3]) +
+                word(place[4]) + word(place[5]) + word(place[6]) + word(handled)];
         }
     };
     var paneWorker = [];
-    paneWorker.queue = [];
-    var sendNext = function() {
-        var job = paneWorker.queue[0];
-        command = [job.sequence, job.startX, job.startY, job.mode,
-            job.sample[0], job.sample[1], job.identity];
-    };
+    paneWorker.latest = false;
     var subscribed = response.onChangeVarAsinc(function(previous, current) {
-        if (paneWorker.queue.length * !(paneWorker.queue[0].sequence - current[0])) {
-            var completed = paneWorker.queue.shift();
+        if (!(!paneWorker.latest) * !(paneWorker.latest.sequence - current[0])) {
+            var completed = paneWorker.latest;
+            paneWorker.latest = false;
             completed.reply = [];
             completed.reply.value = current[1];
-            if (paneWorker.queue.length) {
-                var next = sendNext();
-            } else {
-                if (paneWorker.retire) {
-                    var stopped = paneWorker.close();
-                }
+            if (paneWorker.retire) {
+                var stopped = paneWorker.close();
             }
         }
     });
     paneWorker.submit = function(job) {
         if (paneWorker.task) {
-            var queued = paneWorker.queue.push(job);
-            if (!(queued - 1)) {
-                var next = sendNext();
-            }
+            paneWorker.latest = job;
+            command = [job.sequence, job.key, job.x, job.y, job.focus, job.hidden, job.zoom];
         } else {
             job.reply = [];
             job.reply.status = 1;
@@ -62,8 +59,9 @@ function createDesktopPaneWorker() {
     var finished = paneWorker.task.onDone(function(result) {
         paneWorker.task = false;
         var removed = response.onChangeVarAsinc(null);
-        while (paneWorker.queue.length) {
-            var abandoned = paneWorker.queue.shift();
+        if (paneWorker.latest) {
+            var abandoned = paneWorker.latest;
+            paneWorker.latest = false;
             abandoned.reply = [];
             abandoned.reply.status = 1;
         }

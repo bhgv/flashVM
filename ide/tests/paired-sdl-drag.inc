@@ -3,7 +3,7 @@
  * RU: Проверка нативного сдвига окна при остановленной тестовой Dis.
  */
 #define DRAG_MOTIONS 48U /* One cold preparation followed by warmed raster composites. */
-#define DRAG_QUEUED 10U /* More than one completion must wait behind the outstanding drop. */
+#define DRAG_QUEUED 64U /* Four times the old limit while Dis holds its first receipt. */
 
 enum DragFixturePhase
 {
@@ -191,7 +191,7 @@ static void inspect_drag_frame(SDL_Renderer *renderer)
                 perror("paired follow-up timings");
                 exit(2);
             }
-            puts("PASS 10 additional placements while the first drop was outstanding");
+            puts("PASS 64 additional placements with Dis suspended");
             drag_phase = DRAG_SECOND_PRESS;
             press_posted = SDL_GetPerformanceCounter();
             button(SDL_MOUSEBUTTONDOWN, 600, 82);
