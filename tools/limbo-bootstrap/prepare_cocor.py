@@ -35,6 +35,8 @@ def lexer(source):
         ('\tif(lasttok != 0)\n\t\tfprint(2, "%L: near',
          '\tsave_workspace_error(curline(), buf);\n\tif(lasttok != 0)\n\t\tfprint(2, "%L: near'),
         ('%s:%d", file->name, fl.line', '%s:%d", limbo_script_path(file->name), fl.line'),
+        ('\tif(file->act != nil)\n\t\ts = seprint',
+         '\tif(file->act != nil && limbo_script_path(file->name) == file->name)\n\t\ts = seprint'),
     ))
 
 
@@ -104,6 +106,8 @@ def parser(source):
 def symbols(source):
     return prepare(source, (
         ('#include "limbo.h"\n', '#include "limbo.h"\n#include "workspace_source.h"\n#include "script_source.h"\n'),
+        ('\ti = 0;\n\tfor(s = sfiles;', '    if (limbo_script_initializer(name)) {\n'
+         '        name = LIMBO_SCRIPT_AUTHORED;\n    }\n\ti = 0;\n\tfor(s = sfiles;'),
         ('filename(s->name));', '(limbo_workspace_enabled() || limbo_script_path(s->name) != s->name'
          ' ? limbo_script_path(s->name) : filename(s->name)));'),
     ))

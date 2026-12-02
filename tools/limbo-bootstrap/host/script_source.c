@@ -7,8 +7,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define AUTHORED "/__limbo_script_source" /* Original physical coordinates before path substitution. */
-
 static const char *script_path; /* Root source argv, borrowed through serial symbol emission. */
 
 
@@ -24,7 +22,15 @@ int limbo_script_root(const char *path)
 /* EN/RU: See script_source.h. / См. script_source.h. */
 const char *limbo_script_path(const char *name)
 {
-    return script_path && !strcmp(name, AUTHORED) ? script_path : name;
+    return script_path && (!strcmp(name, LIMBO_SCRIPT_AUTHORED) || limbo_script_initializer(name))
+        ? script_path : name;
+}
+
+
+/* EN/RU: See script_source.h. / См. script_source.h. */
+int limbo_script_initializer(const char *name)
+{
+    return script_path && !strcmp(name, LIMBO_SCRIPT_INITIALIZER);
 }
 
 
@@ -45,12 +51,51 @@ static int append(char *module, size_t *used, const char *bytes, size_t size)
 }
 
 
-/* EN: Copy runs of consecutive declarations or statements from this tree.
- * Preserve original LF line and scalar column with the ordinary line directive
- * and indentation. The tree/source are borrowed; module and cursor are private.
- * RU: Скопировать соседние определения или инструкции. Сохранить исходную
- * строку LF и символьный столбец через #line и отступ. Дерево и текст
- * заимствуются, module и позиция принадлежат вызывающему. */
+/* EN: Copy the first direct child of parent with kind from the borrowed tree.
+ * Return zero when absent and leave out unchanged.
+ * RU: Скопировать первого прямого потомка parent вида kind из заимствованного
+ * дерева. При отсутствии вернуть ноль и сохранить out. */
+static int child(const LimboTree *tree, const LimboNode *parent, const char *kind, LimboNode *out)
+{
+    LimboNode node;
+    for (size_t index = parent->first_child; limbo_tree_node(tree, index, &node); index = node.next_sibling)
+    {
+        if (!strcmp(node.kind, kind))
+        {
+            *out = node;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+
+/* EN: Find the original offset of "=" for the borrowed Top declaration.
+ * Return SIZE_MAX when there is no typed variable initializer.
+ * RU: Найти "=" инициализатора типизированной переменной в узле Top.
+ * Вернуть исходное смещение либо SIZE_MAX при отсутствии инициализатора. */
+static size_t initializer_equals(const LimboTree *tree, const LimboNode *top)
+{
+    LimboNode named, tail, type, equals;
+    if (child(tree, top, "NamedTop", &named) &&
+        child(tree, &named, "DeclarationTail", &tail) &&
+        child(tree, &tail, "DeclType", &type) &&
+        child(tree, &type, "InitializerEquals", &equals))
+    {
+        return equals.begin;
+    }
+    return SIZE_MAX;
+}
+
+
+/* EN: Stage module definitions or executable entry code from the borrowed
+ * tree. Keep just the type and names in the module definition. Mark the
+ * entry's original statement for assignment to those same declarations.
+ * Module and cursor are private. Preserve original line and scalar column.
+ * RU: Записать модульные определения либо инструкции точки входа из дерева.
+ * В определении модуля оставить имена и тип. Пометить исходную инструкцию
+ * точки входа для присваивания этим же переменным. Буфер и позиция частные.
+ * Сохранить исходную строку и символьный столбец. */
 static int emit(const LimboTree *tree, int definitions, char *module, size_t *used)
 {
     const char *source = limbo_tree_source(tree);
@@ -60,18 +105,21 @@ static int emit(const LimboTree *tree, int definitions, char *module, size_t *us
     int continuous = 0;
     for (size_t index = root.first_child; index != SIZE_MAX;)
     {
-        LimboNode item, child;
+        LimboNode item, clause;
         limbo_tree_node(tree, index, &item);
-        limbo_tree_node(tree, item.first_child, &child);
+        limbo_tree_node(tree, item.first_child, &clause);
         index = item.next_sibling;
-        if ((!strcmp(child.kind, "Top")) != definitions)
+        int top = !strcmp(clause.kind, "Top");
+        size_t equals = top ? initializer_equals(tree, &clause) : SIZE_MAX;
+        int split = equals != SIZE_MAX;
+        if (!split && top != definitions)
         {
             continuous = 0;
             continue;
         }
-        if (continuous)
+        if (continuous && (definitions || !split))
         {
-            if (!append(module, used, source + end, item.end - end))
+            if (!append(module, used, source + end, item.begin - end))
             {
                 return 0;
             }
@@ -87,7 +135,8 @@ static int emit(const LimboTree *tree, int definitions, char *module, size_t *us
                 }
             }
             char directive[96];
-            int count = snprintf(directive, sizeof(directive), "\n#line %zu \"" AUTHORED "\"\n", line);
+            const char *origin = split && !definitions ? LIMBO_SCRIPT_INITIALIZER : LIMBO_SCRIPT_AUTHORED;
+            int count = snprintf(directive, sizeof(directive), "\n#line %zu \"%s\"\n", line, origin);
             size_t indent = 0;
             for (size_t point = start; point < item.begin; ++point)
             {
@@ -100,13 +149,21 @@ static int emit(const LimboTree *tree, int definitions, char *module, size_t *us
             }
             memset(module + *used, ' ', indent);
             *used += indent;
-            if (!append(module, used, source + item.begin, item.end - item.begin))
+        }
+        if (split && definitions)
+        {
+            if (!append(module, used, source + item.begin, equals - item.begin) ||
+                !append(module, used, ";", 1))
             {
                 return 0;
             }
         }
+        else if (!append(module, used, source + item.begin, item.end - item.begin))
+        {
+            return 0;
+        }
         end = item.end;
-        continuous = 1;
+        continuous = !split;
     }
     return 1;
 }

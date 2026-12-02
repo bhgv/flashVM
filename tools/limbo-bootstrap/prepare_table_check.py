@@ -1,6 +1,6 @@
 # Copyright (c) 2026 bhgv
-# EN: Install the hosted Styxnamed selector hooks in derived Limbo typechecking source.
-# RU: Подключить селекторы Styxnamed в производном исходнике проверки типов Limbo.
+# EN: Install hosted Styxnamed selectors and script entry handling in derived typechecking source.
+# RU: Подключить селекторы Styxnamed и обработку входа скрипта в сборочной копии проверки типов.
 import argparse
 from pathlib import Path
 
@@ -13,11 +13,20 @@ def replace_once(source, anchor, replacement):
     return source.replace(anchor, replacement, 1)
 
 
-# EN: Derive source with narrow hooks for checked selectors, captures, assignments and casts.
-# RU: Получить производный исходник с точечными проверками селекторов, захвата ссылок, присваиваний и приведений.
+# EN: Derive source with narrow hooks for script initialization and checked selectors.
+# RU: Получить сборочный исходник с обработкой инициализаторов скрипта и селекторов.
 def prepare(source):
     start = source.index("\nOk\necheck(Node")
     before, expression = source[:start], source[start:]
+    before = replace_once(before, '#include "y.tab.h"\n',
+                          '#include "y.tab.h"\n'
+                          '#ifdef LIMBO_FIR_LINKER\n#include "script_initializer.inc"\n#endif\n')
+    before = replace_once(before, "\t\tcase Ovardecli:\n\t\t\tvardecled(left);",
+                          "\t\tcase Ovardecli:\n"
+                          "#ifdef LIMBO_FIR_LINKER\n"
+                          "\t\t\tif (script_initializer(n)) {\n\t\t\t\treturn top;\n\t\t\t}\n"
+                          "#endif\n"
+                          "\t\t\tvardecled(left);")
     changes = (
         (
             "kidsok = echeck(right, 0, isglobal, nil);\n\t\tt = left->ty;\n\t\tusedty(t);",

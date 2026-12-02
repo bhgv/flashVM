@@ -1,6 +1,6 @@
 # Independent C99 symbol source-map component; generator is an explicit host tool.
 cmake_minimum_required(VERSION 3.10)
-project(limbo_sblmap VERSION 0.1.24 LANGUAGES C)
+project(limbo_sblmap VERSION 0.1.25 LANGUAGES C)
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
@@ -29,7 +29,7 @@ set_source_files_properties("${generated}/sblmapp.c" "${generated}/sblmaps.c" PR
 add_library(sblmap_generated OBJECT src/parser.c src/scanner.c "${generated}/sblmapp.c" "${generated}/sblmaps.c")
 target_include_directories(sblmap_generated PRIVATE include src "${generated}")
 target_compile_definitions(sblmap_generated PRIVATE CUSTOM_BUFF)
-add_library(limbo_sblmap src/map.c src/queries.c)
+add_library(limbo_sblmap src/map.c src/queries.c src/functions.c)
 target_include_directories(limbo_sblmap PUBLIC include PRIVATE src "${generated}")
 # Preserve object inclusion and private generated headers on CMake 3.10.
 target_sources(limbo_sblmap PRIVATE $<TARGET_OBJECTS:sblmap_generated>)

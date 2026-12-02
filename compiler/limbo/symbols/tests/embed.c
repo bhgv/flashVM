@@ -1,11 +1,48 @@
-/* C99 API regression: ownership, exact line lookup and unchanged outputs on every error. */
+/* Copyright (c) 2026 bhgv
+ * EN: Exercise retained symbol maps, function names and exact line lookup.
+ * RU: Проверка владения картами символов, имён функций и поиска строк.
+ */
 #include <stdio.h>
 #include <stdlib.h>
 #include "sblmap.h"
 #include <string.h>
 
 
-/* Exercise two retained maps across repeated parse failures and scanner resets. */
+/* EN: Check decoded names and independent source positions, including a
+ * source-map prefix whose framed tail has an invalid function PC.
+ * RU: Проверить имена функций и независимые позиции в исходнике, в том
+ * числе для карты с неверным PC функции в хвосте. */
+static int names(void)
+{
+    static const char prefix[] = "limbo .sbl 2.1\r\nExample\r\n1\r\nmain.b\r\n3\r\n1.2,3 0\r\n4,5 1\r\n6,7 1\r\n";
+    char input[256];
+    SblMap *map = NULL;
+    for (unsigned invalid = 0; invalid <= 1; ++invalid)
+    {
+        int size = snprintf(input, sizeof(input), "%s0\r\n2\r\n1:first\r\n0\r\n0\r\nn%u:Box.run\r\n0\r\n0\r\nn0\r\n",
+                            prefix, invalid ? 1U : 2U);
+        if (size < 0 || (size_t)size >= sizeof(input) || sblmap_parse(input, (size_t)size, &map, NULL, 0) != SBL_OK)
+        {
+            return 0;
+        }
+        memset(input, ' ', sizeof(input));
+        const char *first = sblmap_function(map, 1);
+        const char *second = sblmap_function(map, 2);
+        int valid = !sblmap_function(map, 0) && !sblmap_function(map, 3) && sblmap_count(map) == 3;
+        valid = valid && (invalid ? !first && !second : first && second && !strcmp(first, "first") &&
+                                                       !strcmp(second, "Box.run"));
+        sblmap_destroy(map);
+        if (!valid)
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+
+/* EN: Exercise two retained maps across repeated parse failures and scanner resets.
+ * RU: Проверить владение двумя картами при ошибках разбора и сбросах сканера. */
 int main(void)
 {
     char input[] = "limbo .sbl 2.1\nExample\n1\nmain.b\n2\n1.2,3 0\n4,5 1\n0\n";
@@ -99,5 +136,10 @@ int main(void)
     }
     sblmap_destroy(map);
     sblmap_destroy(NULL);
+    if (!names())
+    {
+        fprintf(stderr, "incorrect function names or prefix fallback\n");
+        return EXIT_FAILURE;
+    }
     return 0;
 }

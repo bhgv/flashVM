@@ -1,8 +1,9 @@
 # Карты исходников отладочных символов Limbo
 
-Версия **0.1.24**. [English](README.md).
+Версия **0.1.25**. [English](README.md).
 
-Независимый C99/CocoR reader **source-map prefix limbo .sbl 2.1**. Это исполняемая инфраструктура отладчика, а не полный компилятор Limbo, встраивание Dis или debugger UI. Types/functions/locals/globals после PC prefix намеренно непрозрачны и семантически не проверяются. Прежние версии .sbl первым компонентом не поддерживаются.
+Библиотека на C99 с Coco/R читает таблицы символов Limbo `.sbl 2.1`.
+Отладчик может получить диапазон исходника и имя функции по логическому PC Dis.
 
 ## Сборка и проверки
 
@@ -23,7 +24,7 @@ build/sblmap/sblmap program.sbl
 
 Читаются header, имя модуля, count/имена файлов, PC count и один source span/group на logical Dis PC. Формат позиции: [file:][line.]position,[file:][line.]position, затем пробел и statement/block identity. Пропущенные file/line наследуются; stop position обновляет состояние следующего start. File IDs нумеруются с нуля; нулевые source line/column сохраняются как исходные неизвестные данные. Координаты редактора и nearest-line breakpoint rule не выдумываются.
 
-Каждая строка требует полного physical terminator. Prefix text fields ограничены 1023 байтами; максимум 4096 файлов, 262144 PCs, input 4 MiB, неотрицательные числа до 2147483647. NUL отклоняется во всём вводе. File spellings сохраняют пробелы/tab/opaque bytes и никогда не открываются как OS paths. Unicode normalization и encoding validation не подразумеваются. Для tail проверяется line framing, но не syntax types/functions/globals. prefix_bytes указывает сразу за PC table либо её нулевым count, до непрозрачного tail.
+Каждая строка должна завершаться переводом строки. Текстовые поля префикса ограничены 1023 байтами. Пределы составляют 4096 файлов, 262144 PC и 4 МиБ входа. Наибольшее число равно 2147483647. Имена файлов сохраняются побайтно, включая пробелы и табуляцию. Байт NUL отклоняется во всём вводе. `prefix_bytes` указывает сразу за таблицей PC или её нулевым счётчиком. Библиотека читает адреса входа и имена функций, если смогла пройти записи типов и объявлений. При недоступной таблице функций корректный префикс по-прежнему даёт координаты исходника.
 
 CLI выводит tabular metadata module/files/pc/prefix, file rows и expanded entries. Имена файлов могут содержать tab: потребитель сохраняет остаток после первых двух разделителей. Exit 0 — map прочитана, 1 — parse/output failure, 2 — CLI/open/allocation setup error. Корректный prefix не доказывает корректность всего .sbl или соответствующего .dis.
 
@@ -33,15 +34,16 @@ CLI выводит tabular metadata module/files/pc/prefix, file rows и expande
 
 | API | Контракт |
 | --- | --- |
-| [sblmap_parse](include/sblmap.h#L37) | Копирует ограниченный ввод и публикует новый *out только при SBL_OK. Прежней map продолжает владеть caller; optional error buffer очищается/записывается. INVALID/LIMIT/NOMEM/UNSUPPORTED сохраняют *out. |
-| [sblmap_destroy](include/sblmap.h#L40) | Освобождает partial/complete map; null safe. Заимствованные views прекращают действие. |
-| [sblmap_module](include/sblmap.h#L42) | Заимствует имя до destroy; null map даёт null. |
-| [sblmap_files](include/sblmap.h#L44) | Число файлов; null даёт ноль. |
-| [sblmap_file](include/sblmap.h#L46) | Заимствует spelling до destroy; неверные index/map дают null. |
-| [sblmap_count](include/sblmap.h#L48) | Число logical PCs; null даёт ноль. |
-| [sblmap_prefix_bytes](include/sblmap.h#L50) | Точная граница prefix; null даёт ноль. Tail не валидируется. |
-| [sblmap_entry](include/sblmap.h#L52) | Копирует scalar source/group поля logical PC; неверные аргументы и NOT_FOUND сохраняют output. |
-| [sblmap_find](include/sblmap.h#L56) | Первое точное совпадение start-file/start-line от first_pc; NOT_FOUND сохраняет output. Fuzzy/spanning-line selection нет. |
+| [sblmap_parse](include/sblmap.h#L42) | Копирует ограниченный ввод и публикует новый *out только при SBL_OK. Прежней map продолжает владеть caller; optional error buffer очищается/записывается. INVALID/LIMIT/NOMEM/UNSUPPORTED сохраняют *out. |
+| [sblmap_destroy](include/sblmap.h#L46) | Освобождает partial/complete map; null safe. Заимствованные views прекращают действие. |
+| [sblmap_module](include/sblmap.h#L50) | Заимствует имя до destroy; null map даёт null. |
+| [sblmap_files](include/sblmap.h#L54) | Число файлов; null даёт ноль. |
+| [sblmap_file](include/sblmap.h#L58) | Заимствует spelling до destroy; неверные index/map дают null. |
+| [sblmap_count](include/sblmap.h#L62) | Число logical PCs; null даёт ноль. |
+| [sblmap_prefix_bytes](include/sblmap.h#L66) | Точная граница prefix; null даёт ноль. Tail не валидируется. |
+| [sblmap_entry](include/sblmap.h#L70) | Копирует scalar source/group поля logical PC; неверные аргументы и NOT_FOUND сохраняют output. |
+| [sblmap_function](sblmap_function.ru.md) | Заимствует имя функции или метода по логическому PC. |
+| [sblmap_find](include/sblmap.h#L83) | Первое точное совпадение start-file/start-line от first_pc; NOT_FOUND сохраняет output. Fuzzy/spanning-line selection нет. |
 
 SBL_OK — успех; INVALID — неверный input/arguments, LIMIT — admission bound, NOMEM — allocation failure, UNSUPPORTED — header не 2.1, NOT_FOUND — отсутствие query result. При неверных аргументах diagnostic может быть пуст; status авторитетен. Scanner fatal paths преобразуются в API failures. Полная allocation-fault cleanup и LeakSanitizer этой серией не приняты.
 

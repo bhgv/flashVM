@@ -38,7 +38,7 @@ typedef struct SblEntry
 /* Copy a bounded text map. Preserve *out on all failures; error is optional caller storage.
      * Input/output/diagnostic storage must be accessible and disjoint.
      * Generated parser calls require external serialization. No callbacks or VM access.
-     * Types/functions/globals after prefix_bytes are opaque, not validated by this API. */
+     * Function names are decoded when available. Success validates the prefix, not the entire tail. */
 SblResult sblmap_parse(const void *data, size_t size, SblMap **out, char *error, size_t capacity);
 
 
@@ -68,6 +68,13 @@ size_t sblmap_prefix_bytes(const SblMap *map);
 
 /* Copy one entry; invalid arguments or NOT_FOUND preserve output. PC is a logical index. */
 SblResult sblmap_entry(const SblMap *map, size_t pc, SblEntry *out);
+
+
+/* EN: Borrow the function or qualified method name for logical pc until map
+ * destruction. Return NULL if the map or the function data are unavailable.
+ * RU: Заимствовать имя функции или метода для логического pc до уничтожения
+ * map. Вернуть NULL при отсутствии карты или данных функций. */
+const char *sblmap_function(const SblMap *map, size_t pc);
 
 
 /* Find first entry at/after first_pc whose start file/line match exactly.

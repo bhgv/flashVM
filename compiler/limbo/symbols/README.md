@@ -1,8 +1,9 @@
 # Limbo symbol source maps
 
-Version **0.1.24**. [Русский](README.ru.md).
+Version **0.1.25**. [Русский](README.ru.md).
 
-Independent C99/CocoR reader of the **source-map prefix of limbo .sbl 2.1**. This is executable debugger infrastructure, not a complete Limbo compiler, Dis embedding or debugger UI. Types, functions, locals and globals after the PC prefix are deliberately opaque and not semantically validated. Older .sbl versions are unsupported in this first component.
+The C99 reader uses Coco/R to decode source positions from Limbo `.sbl 2.1` files.
+Debuggers can look up the source span and function name for a logical Dis PC.
 
 ## Build and check
 
@@ -23,7 +24,7 @@ The [.atg](sblmap.atg) is authoritative for LF/CRLF framing and counted module/f
 
 Read header, module spelling, file count/names, PC count and one source span/group per logical Dis PC. Source spelling is [file:][line.]position,[file:][line.]position followed by a space and the statement/block identity. Omitted file and line inherit state; the stop position updates state for the next start. File IDs are zero-based; source line/column zero is preserved as authored unknown data. The reader does not invent editor-coordinate conversion or a nearest-line breakpoint rule.
 
-A complete physical terminator is required per line. Prefix text fields are limited to 1023 bytes; table limits are 4096 files and 262144 PCs, input 4 MiB, nonnegative numbers at most 2147483647. NUL is rejected throughout input. File spellings retain spaces/tabs/opaque bytes and are never opened as OS paths. No Unicode normalization or encoding validation is implied. Remaining tail lines are framed but their type/function/global syntax is not checked. prefix_bytes ends immediately after the PC table (or its zero count), before that opaque tail.
+A complete physical terminator is required per line. Prefix text fields are limited to 1023 bytes; table limits are 4096 files and 262144 PCs, input 4 MiB, nonnegative numbers at most 2147483647. NUL is rejected throughout input. File spellings retain spaces/tabs/opaque bytes and are never opened as OS paths. No Unicode normalization or encoding validation is implied. `prefix_bytes` ends immediately after the PC table or its zero count. The reader decodes function starts and names from the tail when it can traverse the type and declaration records. A framed tail with unavailable function data still provides source positions.
 
 CLI output is tabular module/files/pc/prefix metadata, file rows and expanded entry rows. File values may contain tabs; consumers must retain the remainder after the first two separators. Exit 0 means a parsed map, 1 parse/output failure, 2 CLI/open/allocation setup error. A valid prefix is not proof that a complete .sbl or matching .dis is valid.
 
@@ -33,15 +34,16 @@ CLI output is tabular module/files/pc/prefix metadata, file rows and expanded en
 
 | API | Contract |
 | --- | --- |
-| [sblmap_parse](include/sblmap.h#L37) | Copy bounded input, parse into new ownership, publish *out only on SBL_OK. Caller retains any prior map; optional error buffer is cleared/written. SBL_INVALID, LIMIT, NOMEM or UNSUPPORTED preserve *out. |
-| [sblmap_destroy](include/sblmap.h#L40) | Free a partial/complete owned map; null safe. All borrowed views expire. |
-| [sblmap_module](include/sblmap.h#L42) | Borrow module spelling until destroy; null map returns null. |
-| [sblmap_files](include/sblmap.h#L44) | Return file cardinality; null returns zero. |
-| [sblmap_file](include/sblmap.h#L46) | Borrow one spelling until destroy; invalid index/map returns null. |
-| [sblmap_count](include/sblmap.h#L48) | Return logical-PC cardinality; null returns zero. |
-| [sblmap_prefix_bytes](include/sblmap.h#L50) | Return exact prefix extent; null returns zero. No claim about the tail. |
-| [sblmap_entry](include/sblmap.h#L52) | Copy scalar source/group fields for one logical PC; invalid arguments or SBL_NOT_FOUND preserve caller output. |
-| [sblmap_find](include/sblmap.h#L56) | Find the first exact start-file/start-line match at/after first_pc. NOT_FOUND preserves output; no fuzzy/spanning-line selection. |
+| [sblmap_parse](include/sblmap.h#L42) | Copy bounded input, parse into new ownership, publish *out only on SBL_OK. Caller retains any prior map; optional error buffer is cleared/written. SBL_INVALID, LIMIT, NOMEM or UNSUPPORTED preserve *out. |
+| [sblmap_destroy](include/sblmap.h#L46) | Free a partial/complete owned map; null safe. All borrowed views expire. |
+| [sblmap_module](include/sblmap.h#L50) | Borrow module spelling until destroy; null map returns null. |
+| [sblmap_files](include/sblmap.h#L54) | Return file cardinality; null returns zero. |
+| [sblmap_file](include/sblmap.h#L58) | Borrow one spelling until destroy; invalid index/map returns null. |
+| [sblmap_count](include/sblmap.h#L62) | Return logical-PC cardinality; null returns zero. |
+| [sblmap_prefix_bytes](include/sblmap.h#L66) | Return exact prefix extent; null returns zero. No claim about the tail. |
+| [sblmap_entry](include/sblmap.h#L70) | Copy scalar source/group fields for one logical PC; invalid arguments or SBL_NOT_FOUND preserve caller output. |
+| [sblmap_function](sblmap_function.md) | Borrow the function or method name for a logical PC. |
+| [sblmap_find](include/sblmap.h#L83) | Find the first exact start-file/start-line match at/after first_pc. NOT_FOUND preserves output; no fuzzy/spanning-line selection. |
 
 SBL_OK is success; INVALID is malformed input/arguments, LIMIT an admission bound, NOMEM an allocation failure, UNSUPPORTED a non-2.1 header, NOT_FOUND an absent query result. Invalid argument diagnostics may be empty; status remains authoritative. Scanner fatal paths are converted to API failures. Exhaustive allocation-fault cleanup and LeakSanitizer are not accepted in this series.
 

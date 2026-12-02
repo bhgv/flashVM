@@ -7,6 +7,8 @@
 #include "frontend.h"
 
 #define LIMBO_SCRIPT_GENERATED "/__limbo_script_generated" /* Synthetic positions omitted from runtime traces. */
+#define LIMBO_SCRIPT_AUTHORED "/__limbo_script_source"     /* Original physical coordinates before path substitution. */
+#define LIMBO_SCRIPT_INITIALIZER "/__limbo_script_init"   /* Same authored coordinates, with module-scope targets. */
 
 /* EN: Borrow the root source's stable compiler path. Return one for .bs.
  * Updates only the serialized compiler job's origin name.
@@ -19,6 +21,10 @@ int limbo_script_root(const char *path);
  * RU: Преобразовать метку авторского исходника в его настоящий путь.
  * Для остальных файлов вернуть заимствованное имя без изменений. */
 const char *limbo_script_path(const char *name);
+
+/* EN: Return one for the borrowed origin label of a relocated initializer.
+ * RU: Вернуть один для заимствованной метки перенесённого инициализатора. */
+int limbo_script_initializer(const char *name);
 
 /* EN: Borrow source and write an owned module snapshot to out/length on
  * success. On failure return zero with a copied original diagnostic.

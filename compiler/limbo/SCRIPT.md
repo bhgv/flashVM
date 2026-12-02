@@ -10,8 +10,7 @@ module declaration and entry signature.
 ```limbo
 include "sys.m";
 
-sys: Sys;
-sys = load Sys Sys->PATH;
+sys: Sys = load Sys Sys->PATH;
 sys->print("%s: %s\n", ARGS[0], greet(ARGS[1:]));
 
 greet(names: array of string): string
@@ -40,8 +39,9 @@ as in Limbo modules. Read permission is sufficient to run `./hello.bs`.
 
 Functions and explicit typed declarations have module scope. Bindings
 introduced with `:=` among executable statements have entry-local scope.
-To share a loaded module with functions, declare `sys: Sys;` and then
-load it with `sys = load Sys Sys->PATH;`.
+An initializer such as `sys: Sys = load Sys Sys->PATH;` runs where it
+appears in the script, after `ARGS` is set up. A declaration with several
+names evaluates its initializer once and assigns the result to all names.
 
 Each invocation reads the current file through the DisVM namespace.
 Coco/R, FIR and the NC64 linker produce an image and a source map. DisVM
@@ -49,7 +49,8 @@ loads the image in memory and interprets the script code. The compiler
 preserves function calls for the backtrace. The workspace holds the source.
 
 Compilation errors go to stderr. An exception that leaves the script
-also prints a backtrace with available source lines and columns. From the
+also prints a backtrace with function and method names, source lines and columns.
+The implicit entry appears as `<script>`. From the
 IDE terminal, the editor opens the corresponding file, selects the
 location and shows the message inside the window. A line-only diagnostic
 selects the line. If an open buffer differs from the file, the build log

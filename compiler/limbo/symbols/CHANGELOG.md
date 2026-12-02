@@ -27,3 +27,12 @@ Immutable coordinate, bounded forward-line breakpoint and statement-ID queries;
 checked native sblquery inspector; C output-preservation/edge tests and 240
 independent randomized CLI oracle queries. See README for the precise policies
 and the boundary between static source queries and runtime Dis stepping.
+
+## 0.1.25
+
+Decode function starts and qualified names from the existing `.sbl 2.1`
+table for stack traces. Source positions remain available without function
+data.
+
+Чтение входов и полных имён функций из таблицы `.sbl 2.1` для стека.
+Координаты исходника доступны и при отсутствии сведений о функциях.

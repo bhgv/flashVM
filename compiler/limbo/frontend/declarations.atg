@@ -127,11 +127,19 @@
             ]
             Type
             [
-                "=" Expression
+                InitializerEquals Expression
             ]
         )
                                                                         (. limbo_syntax_leave(); .)
     )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Preserve the initializer's exact assignment operator location.
+   * RU: Сохранить точное положение оператора присваивания в инициализаторе. */
+  InitializerEquals =
+                                                                        (. limbo_tree_enter("InitializerEquals", S_NextPos); .)
+    "="
                                                                         (. limbo_tree_leave(S_Pos + S_Len); .)
   .
 

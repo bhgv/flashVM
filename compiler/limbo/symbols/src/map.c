@@ -1,21 +1,10 @@
 /* Bounded .sbl 2.1 prefix ownership and checked compressed-coordinate decoding. */
 #include "sblmapp.h"
 #include "state.h"
+#include "map.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-
-/* One immutable successfully parsed map, independent of the original input. */
-struct SblMap
-{
-    char *module;      /* Owned module spelling. */
-    char **files;      /* Owned table and individual names. */
-    size_t file_count; /* Declared number of file spellings. */
-    SblEntry *entries; /* Owned expanded PC records. */
-    size_t count;      /* Declared PC count. */
-    size_t prefix;     /* End of the last source-map prefix line. */
-};
 
 /* Generated parser globals are serialized by the embedding caller. */
 static SblMap *active;
@@ -47,8 +36,8 @@ static void reject(SblResult status, const char *text)
 }
 
 
-/* Read a decimal Dis-int without signed overflow or partial-number acceptance. */
-static int number(const char **cursor, uint32_t *out)
+/* EN/RU: See map.h. / См. map.h. */
+int sblmap_number(const char **cursor, uint32_t *out)
 {
     const char *s = *cursor;
     uint32_t value = 0;
@@ -92,7 +81,7 @@ static char *copy(const char *text)
 static int position(const char **cursor, uint32_t *file, uint32_t *line, uint32_t *column)
 {
     uint32_t value;
-    if (!number(cursor, &value))
+    if (!sblmap_number(cursor, &value))
     {
         return 0;
     }
@@ -100,7 +89,7 @@ static int position(const char **cursor, uint32_t *file, uint32_t *line, uint32_
     {
         last_file = value;
         ++*cursor;
-        if (!number(cursor, &value))
+        if (!sblmap_number(cursor, &value))
         {
             return 0;
         }
@@ -109,7 +98,7 @@ static int position(const char **cursor, uint32_t *file, uint32_t *line, uint32_
     {
         last_line = value;
         ++*cursor;
-        if (!number(cursor, &value))
+        if (!sblmap_number(cursor, &value))
         {
             return 0;
         }
@@ -138,7 +127,7 @@ static int pc_line(const char *text)
     {
         return 0;
     }
-    if (!number(&s, &entry.statement) || *s)
+    if (!sblmap_number(&s, &entry.statement) || *s)
     {
         return 0;
     }
@@ -174,7 +163,7 @@ void sblmap_line(int role, const char *text)
         break;
     case SBL_FILES:
     case SBL_PCS:
-        if (!number(&s, &count) || *s)
+        if (!sblmap_number(&s, &count) || *s)
         {
             reject(SBL_INVALID, "invalid table count");
             break;
@@ -326,6 +315,7 @@ void sblmap_destroy(SblMap *map)
     free(map->files);
     free(map->entries);
     free(map->module);
+    sblmap_free_functions(map->functions, map->function_count);
     free(map);
 }
 
@@ -390,15 +380,16 @@ SblResult sblmap_parse(const void *data, size_t size, SblMap **out, char *error,
     active_size = 0;
     message = NULL;
     message_capacity = 0;
-    free(text);
     if (result == SBL_OK)
     {
+        map->functions = sblmap_read_functions((const char *)text + map->prefix, map->count, &map->function_count);
         *out = map;
     }
     else
     {
         sblmap_destroy(map);
     }
+    free(text);
     return result;
 }
 

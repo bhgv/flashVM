@@ -61,7 +61,13 @@ static void frame_location(DvmScriptError *report, Modlink *link, const void *ne
                     report->end_column = (int)entry.stop_column;
                 }
             }
-            trace(report, "  at %s:%lu:%d (pc %d)\n", path, (unsigned long)entry.start_line, column + 1, pc);
+            const char *function = sblmap_function(symbols, pc);
+            if (function && !strcmp(function, "__limbo_script_entry"))
+            {
+                function = "<script>";
+            }
+            trace(report, "  at %s:%lu:%d%s%s (pc %d)\n", path, (unsigned long)entry.start_line,
+                  column + 1, function ? " in " : "", function ? function : "", pc);
         }
     }
     else if (position.flags & DVM_LOCATION_VALID)
