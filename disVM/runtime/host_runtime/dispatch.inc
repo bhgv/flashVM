@@ -97,6 +97,7 @@ static int runtime_dispatch_turn(void)
         }
         int debug_retained = runtime_debug_fault(process);
         int handled = 0;
+        int script_failure = 0;
         if (owner_error()[0] && !dvm_native_execution()->instruction_boundary_error)
         {
             if (!dvm_native_context_set_process(context, process))
@@ -104,6 +105,7 @@ static int runtime_dispatch_turn(void)
                 abort();
             }
             handled = handler(owner_error());
+            script_failure = dvm_script_report();
             if (!dvm_native_context_set_process(context, nil))
             {
                 abort();
@@ -141,7 +143,7 @@ static int runtime_dispatch_turn(void)
         char child_status[ERRMAX];
         snprintf(child_status, sizeof(child_status), "%s", owner_error()[0] ? owner_error() :
             (__atomic_load_n(&process->flags, __ATOMIC_ACQUIRE) & Pkilled) ? "killed" : "");
-        if (owner_error()[0] && !launch->report_launch_exit && !launch->child_exit)
+        if (owner_error()[0] && !launch->report_launch_exit && !launch->child_exit && !script_failure)
         {
             const char *path;
             long pc;

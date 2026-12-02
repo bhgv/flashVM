@@ -66,6 +66,7 @@
 #include "vfs/boot.h"
 #include "io_buffer.h"
 #include "formatted_sys.h"
+#include "script.h"
 #ifdef DVM_TERMINAL_LAUNCH
 #include "terminal_launch/paired_ui.h"
 #include "terminal_launch/live_modules.h"

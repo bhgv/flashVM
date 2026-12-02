@@ -14,17 +14,36 @@ markdiagnostic(core: Idecore, policy: Ideinput, document: chan of Idecore->Reque
 {
     event := request.event;
     if (event.kind != Uibridge->Request || event.flags != current.revision ||
-        (event.id == 2 && event.text != current.text)) {
+        (event.id >= 2 && event.text != current.text)) {
         return (core->Conflict, nil);
     }
-    if (event.first < -1 || event.second < 0 || event.first > core->MaxRevision - event.second ||
-        request.text == "") {
+    if (request.text == "") {
         return (core->Invalid, nil);
     }
     line := event.code;
     first := 0;
     last := 0;
-    if (event.first >= 0) {
+    if (event.id == 3) {
+        if (event.first < 0 || event.first >= core->MaxRevision || event.second >= core->MaxRevision) {
+            return (core->Invalid, nil);
+        }
+        first = policy->locate(current.text, line, event.first + 1);
+        if (first < 0) {
+            return (core->RangeError, nil);
+        }
+        last = first;
+        if (event.second > event.first) {
+            last = policy->locate(current.text, line, event.second + 1);
+        }
+        if (last == first) {
+            while (last < len current.text && current.text[last] != '\n' && current.text[last] != '\r') {
+                last++;
+            }
+        }
+    } else if (event.first >= 0) {
+        if (event.second < 0 || event.first > core->MaxRevision - event.second) {
+            return (core->Invalid, nil);
+        }
         replies := chan of Idecore->Reply;
         document <-= Idecore->Request(1, core->Utf8Span, current.revision,
             event.first, event.first + event.second, "", "", replies);
@@ -36,7 +55,7 @@ markdiagnostic(core: Idecore, policy: Ideinput, document: chan of Idecore->Reque
         if (first == last && first < len current.text && current.text[first] != '\n' && current.text[first] != '\r') {
             last++;
         }
-    } else {
+    } else if (line > 0) {
         first = policy->locate(current.text, line, 1);
         if (first < 0) {
             return (core->RangeError, nil);
@@ -45,6 +64,9 @@ markdiagnostic(core: Idecore, policy: Ideinput, document: chan of Idecore->Reque
         while (last < len current.text && current.text[last] != '\n' && current.text[last] != '\r') {
             last++;
         }
+    } else {
+        first = state.caret;
+        last = first;
     }
     if (!policy->select(state, current, first, last)) {
         return (core->Conflict, nil);

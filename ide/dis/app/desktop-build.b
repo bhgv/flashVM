@@ -48,7 +48,8 @@ buildcommand(sys: Sys, panes: Idedeskpane, files: Idefileops, windows: array of 
         }
         return (2, "");
     }
-    (selected, opened, problem) := openbuilderror(sys, panes, files, windows, shown, notices, failure, location);
+    (selected, opened, problem) := openbuilderror(sys, panes, files, windows, shown, notices,
+        failure.file, failure.note, location);
     if (selected == 0) {
         panecall(console, panes->SetText, result.diagnostic + "\n" + problem, nil);
         return (2, "");
@@ -65,11 +66,10 @@ buildcommand(sys: Sys, panes: Idedeskpane, files: Idefileops, windows: array of 
 # сравнить текст перед выделением. Для нового окна принять отметку до передачи
 # владельца. Вернуть (окно, открытый путь, причина) после ответов.
 openbuilderror(sys: Sys, panes: Idedeskpane, files: Idefileops, windows: array of chan of Idedeskpane->Request,
-    shown: array of Idedeskpane->Reply, notices: chan of int, failure: ref Idedeskpane->Failure,
+    shown: array of Idedeskpane->Reply, notices: chan of int, path, note: string,
     location: ref Uibridge->Message): (int, string, string)
 {
-    path := failure.file;
-    (readstatus, text) := files->read(sys, path, 65536);
+    (readstatus, text) := files->read(sys, path, 2097152);
     if (readstatus != files->Ok) {
         return (0, "", "Cannot open the source of the error: " + path);
     }
@@ -88,10 +88,12 @@ openbuilderror(sys: Sys, panes: Idedeskpane, files: Idefileops, windows: array o
                 }
             }
             if (existing == path) {
-                location.id = 2;
+                if (location.id < 2) {
+                    location.id = 2;
+                }
                 location.flags = shown[slot].revision;
                 location.text = text;
-                marked := panecall(windows[slot], panes->MarkDiagnostic, failure.note, location);
+                marked := panecall(windows[slot], panes->MarkDiagnostic, note, location);
                 if (marked.status != Idecore->Ok) {
                     return (0, "", "The open source differs from the compiled file or its error location is stale: " + path);
                 }
@@ -107,16 +109,36 @@ openbuilderror(sys: Sys, panes: Idedeskpane, files: Idefileops, windows: array o
         return (0, "", "Cannot start an editor for " + path);
     }
     snapshot := panecall(owner, panes->Snapshot, "", nil);
-    location.id = 2;
+    if (location.id < 2) {
+        location.id = 2;
+    }
     location.flags = snapshot.revision;
     location.text = text;
-    marked := panecall(owner, panes->MarkDiagnostic, failure.note, location);
+    marked := panecall(owner, panes->MarkDiagnostic, note, location);
     if (marked.status != Idecore->Ok) {
         panecall(owner, panes->Shutdown, "", nil);
         return (0, "", "The error location is no longer available in " + path);
     }
     windows[free] = owner;
     return (free + 1, path, "");
+}
+
+
+# EN: Register a newly opened diagnostic editor in the borrowed membership
+# owner and its local metadata. Return the accepted registry revision.
+# RU: Зарегистрировать открытый редактор у владельца группировки и в локальных
+# данных. Вернуть новую принятую ревизию реестра.
+registererrorsource(membership: chan of Idemdi->Request, revision, slot: int,
+    families: array of int, draftnames: array of string, path: string): int
+{
+    family := sourcefamily(Idedeskpane->Editor, path);
+    registered := mdicall(membership, revision, Idemdi->Register, slot, family);
+    if (registered.status != Idemdi->Ok) {
+        raise "fail: diagnostic source MDI registration";
+    }
+    families[slot - 1] = family;
+    draftnames[slot - 1] = "";
+    return registered.revision;
 }
 
 

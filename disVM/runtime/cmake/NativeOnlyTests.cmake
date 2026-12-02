@@ -13,6 +13,9 @@ if(DVM_RUNTIME_TESTS)
         set_tests_properties(${historical_tests} PROPERTIES DISABLED TRUE LABELS "archived")
     endif()
     if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT CMAKE_CROSSCOMPILING)
+        add_test(NAME disvm_limbo_script COMMAND "${PYTHON_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/test_limbo_script.py" "$<TARGET_FILE:disvm>" "$<TARGET_FILE:limbo_dis>")
+        set_tests_properties(disvm_limbo_script PROPERTIES TIMEOUT 65)
         execute_process(COMMAND "${PYTHON_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/register_native_tests.py"
             RESULT_VARIABLE native_registration_status OUTPUT_VARIABLE native_registration)

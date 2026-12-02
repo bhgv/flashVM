@@ -21,7 +21,7 @@ def lexer(source):
     return prepare(source, (
         ('#include "interface_source.h"\n',
          '#include "interface_source.h"\n#include "cocor_input.h"\n'
-         '#include "workspace_source.h"\n'
+         '#include "workspace_source.h"\n#include "script_source.h"\n'
          'static int cocor_pending_assign; /* Second half of a Coco/R <-= token. */\n'),
         ('return limbo_interface_include(buf);', 'return limbo_workspace_open(buf, 1);'),
         ('\tineof = 0;\n\tbstack = 0;', '\tineof = 0;\n\tcocor_pending_assign = 0;\n\tbstack = 0;'),
@@ -34,6 +34,7 @@ def lexer(source):
          '\tsave_workspace_error(n->src.start, buf);\n\tfprint(2, "%L: %s\\n", n->src.start, buf);'),
         ('\tif(lasttok != 0)\n\t\tfprint(2, "%L: near',
          '\tsave_workspace_error(curline(), buf);\n\tif(lasttok != 0)\n\t\tfprint(2, "%L: near'),
+        ('%s:%d", file->name, fl.line', '%s:%d", limbo_script_path(file->name), fl.line'),
     ))
 
 
@@ -102,8 +103,9 @@ def parser(source):
 # файл символов можно экспортировать в другой каталог.
 def symbols(source):
     return prepare(source, (
-        ('#include "limbo.h"\n', '#include "limbo.h"\n#include "workspace_source.h"\n'),
-        ('filename(s->name));', '(limbo_workspace_enabled() ? s->name : filename(s->name)));'),
+        ('#include "limbo.h"\n', '#include "limbo.h"\n#include "workspace_source.h"\n#include "script_source.h"\n'),
+        ('filename(s->name));', '(limbo_workspace_enabled() || limbo_script_path(s->name) != s->name'
+         ' ? limbo_script_path(s->name) : filename(s->name)));'),
     ))
 
 

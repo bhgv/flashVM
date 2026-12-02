@@ -278,7 +278,7 @@ if(LIMBO_RETAINED_COMPILER)
   list(REMOVE_ITEM retained_sources "${limbo_com}" upstream/limbo/dis.c upstream/limbo/sbl.c)
   add_library(limbo_retained STATIC ${retained_sources} "${cocor_lexer}" "${cocor_parser}" "${cocor_symbols}"
     "${fir_module}" "${fir_image}" host/cocor_input.c host/compiler_output.c host/fir_dis.c
-    host/workspace_io.c host/workspace_source.c)
+    host/workspace_io.c host/workspace_source.c host/script_source.c)
   target_include_directories(limbo_retained PRIVATE "${u}/limbo"
     "${CMAKE_CURRENT_SOURCE_DIR}/host" "${limbo_token_directory}")
   target_compile_definitions(limbo_retained PRIVATE "INCPATH=\"${u}/module\"")

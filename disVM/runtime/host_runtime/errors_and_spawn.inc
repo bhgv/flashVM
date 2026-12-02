@@ -206,6 +206,7 @@ static int initialize_process(Prog *process, Prog *parent, Modlink *module, cons
         return 0;
     }
     ((DVM_RuntimeProcess *)process)->parent_pid = parent ? parent->pid : 0;
+    ((DVM_RuntimeProcess *)process)->script_scope = parent ? ((DVM_RuntimeProcess *)parent)->script_scope : 0;
     process->quanta = scheduler_quantum;
     process->xec = xec;
     process->exval = H;

@@ -3,6 +3,8 @@
 [Русский](OWN_COMPILER.ru.md) · [Coco/R API](frontend/README.md) ·
 [limbo_dis command](dis/limbo_dis.md) · [Dis/SWF external modules](examples/external-modules/README.md)
 
+[Run .bs scripts in sh](SCRIPT.md)
+
 The native DisVM build uses `limbo_dis` for Limbo programs, standard libraries,
 embedded services and the paired IDE. Coco/R parses the main source and each
 include. It supplies exact token spans to the retained semantic passes, which

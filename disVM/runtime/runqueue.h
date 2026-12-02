@@ -101,6 +101,7 @@ typedef struct DVM_RuntimeProcess
     unsigned module_local_role; /* Immutable caller-local lookup class; independent of image-execution admission. */
     int provider_execution; /* Native accepted execution-provider role, inherited by children; never inferred from a remote pathname. */
     int launch_adopted; /* One handoff consumed before publication; never changed by a running guest. */
+    int script_scope; /* Inherited native diagnostic scope, zero without a receiver. */
 } DVM_RuntimeProcess;
 
 

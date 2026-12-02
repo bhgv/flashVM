@@ -4,17 +4,26 @@ project(limbo_sblmap VERSION 0.1.24 LANGUAGES C)
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
-set(COCOR_ROOT "" CACHE PATH "External bhgv/coco-r-C root")
-set(COCOR_EXECUTABLE "" CACHE FILEPATH "External host C Coco/R executable")
-if(NOT EXISTS "${COCOR_EXECUTABLE}" OR NOT EXISTS "${COCOR_ROOT}/frames/scan_c.frm")
+if(TARGET "${LIMBO_COCOR_TARGET}")
+  set(generator "$<TARGET_FILE:${LIMBO_COCOR_TARGET}>")
+  set(generator_dependency "${LIMBO_COCOR_TARGET}")
+else()
+  set(COCOR_ROOT "" CACHE PATH "External bhgv/coco-r-C root")
+  set(COCOR_EXECUTABLE "" CACHE FILEPATH "External host C Coco/R executable")
+  if(EXISTS "${COCOR_EXECUTABLE}")
+    set(generator "${COCOR_EXECUTABLE}")
+    set(generator_dependency "${COCOR_EXECUTABLE}")
+  endif()
+endif()
+if(NOT generator OR NOT EXISTS "${COCOR_ROOT}/frames/scan_c.frm")
   message(FATAL_ERROR "Provide COCOR_ROOT and COCOR_EXECUTABLE")
 endif()
 set(generated "${CMAKE_CURRENT_BINARY_DIR}/generated")
 file(MAKE_DIRECTORY "${generated}")
 add_custom_command(OUTPUT "${generated}/sblmapp.c" "${generated}/sblmaps.c" "${generated}/sblmapp.h" "${generated}/sblmapc.h" "${generated}/sblmaps.h" "${generated}/sblmape.h"
   COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_CURRENT_SOURCE_DIR}/sblmap.atg" "${generated}/sblmap.atg"
-  COMMAND ${CMAKE_COMMAND} -DCOCOR_ROOT=${COCOR_ROOT} -DCOCOR_EXECUTABLE=${COCOR_EXECUTABLE} -DGRAMMAR=sblmap -P "${CMAKE_CURRENT_SOURCE_DIR}/run_cocor.cmake"
-  DEPENDS sblmap.atg run_cocor.cmake "${COCOR_EXECUTABLE}" "${COCOR_ROOT}/frames/parser_c.frm" "${COCOR_ROOT}/frames/parser_h.frm" "${COCOR_ROOT}/frames/scan_c.frm" "${COCOR_ROOT}/frames/scan_h.frm"
+  COMMAND ${CMAKE_COMMAND} "-DCOCOR_ROOT=${COCOR_ROOT}" "-DCOCOR_EXECUTABLE=${generator}" -DGRAMMAR=sblmap -P "${CMAKE_CURRENT_SOURCE_DIR}/run_cocor.cmake"
+  DEPENDS sblmap.atg run_cocor.cmake "${generator_dependency}" "${COCOR_ROOT}/frames/parser_c.frm" "${COCOR_ROOT}/frames/parser_h.frm" "${COCOR_ROOT}/frames/scan_c.frm" "${COCOR_ROOT}/frames/scan_h.frm"
   WORKING_DIRECTORY "${generated}" VERBATIM)
 set_source_files_properties("${generated}/sblmapp.c" "${generated}/sblmaps.c" PROPERTIES HEADER_FILE_ONLY TRUE)
 add_library(sblmap_generated OBJECT src/parser.c src/scanner.c "${generated}/sblmapp.c" "${generated}/sblmaps.c")

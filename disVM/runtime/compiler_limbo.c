@@ -21,6 +21,13 @@
 #include <unistd.h>
 
 
+/* EN/RU: See compiler_limbo.h. / См. compiler_limbo.h. */
+int dvm_limbo_script_path(const char *path)
+{
+    size_t size = strlen(path);
+    return size >= 3 && !strcmp(path + size - 3, ".bs");
+}
+
 /* EN: Locate the package/build beside the actual running binary. Write the
  * trusted SDK directory and tool path into caller buffers of path capacity.
  * RU: Найти пакет/сборку рядом с исполняемым бинарником. Записать каталог SDK
@@ -68,6 +75,11 @@ static pid_t start_tool(char *tool, const char *path, const char *directory, int
     if (optimize)
     {
         args[count++] = "-O";
+    }
+    if (dvm_limbo_script_path(path))
+    {
+        args[count++] = "-C";
+        args[count++] = "-i"; /* Preserve authored calls in runtime traces. */
     }
     args[count++] = "-I";
     args[count++] = LIMBO_WORKSPACE_SDK;
@@ -416,7 +428,12 @@ static void run_job(pid_t child, int fd, int log, int directory, DVM_Namespace *
     }
     if (output->stage != DVM_COMPILE_OK)
     {
-        dvm_compile_dispose(output);
+        free(output->artifact);
+        free(output->debug);
+        output->artifact = NULL;
+        output->debug = NULL;
+        output->artifact_size = 0;
+        output->debug_size = 0;
         strcpy(output->message, "could not capture complete NC64 Dis and symbol outputs");
     }
 }

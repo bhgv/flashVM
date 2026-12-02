@@ -4,6 +4,7 @@
 #include "limbo.h"
 #include "cocor_input.h"
 #include "interface_source.h"
+#include "script_source.h"
 #include "workspace_source.h"
 
 
@@ -68,6 +69,7 @@ Biobuf *limbo_cocor_input(Biobuf *original, const char *path)
     {
         return NULL;
     }
+    int script = !current && limbo_script_root(path);
     input = calloc(1, sizeof(*input));
     bytes.data = malloc(SOURCE_LIMIT + 1);
     count = bytes.data ? Bread(original, (void *)bytes.data, SOURCE_LIMIT + 1) : -1;
@@ -79,9 +81,21 @@ Biobuf *limbo_cocor_input(Biobuf *original, const char *path)
     else
     {
         bytes.size = input->size = (size_t)count;
-        if (!limbo_check_tokens(bytes.data, bytes.size, capture, input, &diagnostic))
+        char *wrapped = NULL;
+        size_t wrapped_size = 0;
+        int ready = !script || limbo_script_wrap(bytes.data, bytes.size, &wrapped, &wrapped_size, &diagnostic);
+        if (wrapped)
         {
-            limbo_workspace_error(path, diagnostic.line, diagnostic.offset, diagnostic.message);
+            free((void *)bytes.data);
+            bytes.data = (const unsigned char *)wrapped;
+            bytes.size = input->size = wrapped_size;
+        }
+        if (!ready || !limbo_check_tokens(bytes.data, bytes.size, capture, input, &diagnostic))
+        {
+            if (!wrapped)
+            {
+                limbo_workspace_error(path, diagnostic.line, diagnostic.offset, diagnostic.message);
+            }
             werrstr("Coco/R %d:%d: %s", diagnostic.line, diagnostic.column, diagnostic.message);
         }
         else if (input->failed)

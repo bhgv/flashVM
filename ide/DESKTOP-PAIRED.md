@@ -48,6 +48,9 @@ The shell has its own working directory. Enter sends a line to standard input,
 including when a foreground command is reading. Standard output and error
 share the terminal transcript. Use Up and Down for command history,
 Page Up and Page Down for scrollback, and Ctrl+D on an empty line for EOF.
+Enter `./file.bs arguments` to run a Limbo script. An uncaught exception
+prints its backtrace in the terminal and opens the affected source in the
+editor. [Limbo scripts](../compiler/limbo/SCRIPT.md)
 
 ```sh
 echo 'hello' | cat

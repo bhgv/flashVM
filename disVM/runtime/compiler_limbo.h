@@ -7,6 +7,18 @@
 #include "../compiler/compiler_engine.h"
 #include "vfs/namespace.h"
 
+/* EN: Match an exact lower-case .bs suffix in a borrowed logical filename.
+ * RU: Проверить точное расширение .bs в заимствованном логическом имени. */
+int dvm_limbo_script_path(const char *path);
+
+/* EN: Read a source via the caller's frozen namespace and native wait. On
+ * success give caller an owned buffer and byte extent. Returns 1 on success,
+ * 0 on absence and -1 on I/O failure, cancellation or size limit.
+ * RU: Прочитать исходник в сохранённом namespace с native wait. При успехе
+ * передать свой буфер и размер. Результат 1 при успехе, 0 при отсутствии,
+ * -1 при I/O, отмене или превышении лимита. */
+int dvm_limbo_source(DVM_Namespace *group, const char *path, unsigned char **bytes, size_t *size);
+
 
 /* EN: Compile a borrowed source snapshot at absolute logical path, with
  * optimize=0/1. Borrow the caller's pinned namespace for includes. Initialises

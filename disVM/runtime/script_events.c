@@ -1,0 +1,209 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Copy script reports to a cancellable, scope-bound diagnostic receiver.
+ * RU: Передача копий ошибок скрипта отменяемому получателю своей области.
+ */
+#include "lib9.h"
+#include "dat.h"
+#include "fns.h"
+#include "isa.h"
+#include "interp.h"
+#include "runt.h"
+#include "limboscriptmod.h"
+#include "sys_capture.h"
+#include "script.h"
+#include "runqueue.h"
+#include "runtime_gc.h"
+#include "vfs/cancel.h"
+#include "vfs/native_wait.h"
+#include <pthread.h>
+
+#define SCRIPT_INBOX 16U /* Maximum queued reports across live desktop scopes. */
+
+/* EN: Own one queued report. / RU: Один отчёт в очереди. */
+typedef struct ScriptMessage
+{
+    int scope;              /* Process identity established before spawning. */
+    DvmScriptError report;  /* Owned, pointer-free copy. */
+} ScriptMessage;
+
+/* EN: Generated result layout. / RU: Раскладка результата генератора. */
+typedef struct ScriptResult
+{
+    String *path;           /* [GC:] Owned logical source path. */
+    WORD line;              /* One-based line or zero. */
+    WORD offset;            /* UTF-8 byte offset or -1. */
+    WORD length;            /* UTF-8 byte length at offset. */
+    WORD column;            /* Zero-based runtime column or -1. */
+    WORD end_column;        /* Exclusive runtime column or -1. */
+    String *note;           /* [GC:] Owned error text. */
+    String *trace;          /* [GC:] Owned text of the traceback. */
+} ScriptResult;
+
+static pthread_mutex_t reports_lock = PTHREAD_MUTEX_INITIALIZER; /* Serializes only copies and wait admission. */
+static pthread_cond_t reports_ready = PTHREAD_COND_INITIALIZER;   /* Report arrival or cancellation. */
+static ScriptMessage inbox[SCRIPT_INBOX];                        /* No managed data in native waits. */
+static size_t reports_count;                                     /* Occupied prefix of inbox. */
+
+
+/* EN: Read one's inherited diagnostic scope. / RU: Прочитать свою область диагностики. */
+static int current_scope(void)
+{
+    Prog *process = currun();
+    return process ? ((DVM_RuntimeProcess *)process)->script_scope : 0;
+}
+
+
+/* EN/RU: See script.h. / См. script.h. */
+void dvm_script_publish(const DvmScriptError *report)
+{
+    int scope = current_scope();
+    if (!scope)
+    {
+        return;
+    }
+    pthread_mutex_lock(&reports_lock);
+    if (reports_count == SCRIPT_INBOX)
+    {
+        --reports_count;
+        memmove(inbox, inbox + 1, reports_count * sizeof(*inbox));
+    }
+    inbox[reports_count++] = (ScriptMessage){scope, *report};
+    pthread_cond_broadcast(&reports_ready);
+    pthread_mutex_unlock(&reports_lock);
+}
+
+
+/* EN: Wake native waits from the cancellation tap. No guest state is borrowed.
+ * RU: Разбудить ожидания при отмене. Состояние гостя не заимствуется. */
+static void wake_receiver(void *unused)
+{
+    (void)unused;
+    pthread_mutex_lock(&reports_lock);
+    pthread_cond_broadcast(&reports_ready);
+    pthread_mutex_unlock(&reports_lock);
+}
+
+
+/* EN: Wait outside the heap for a copied report in scope. Return zero when
+ * the caller is cancelled. Only this resident waits and owns report.
+ * RU: Ждать вне кучи копию отчёта области scope. Вернуть ноль при отмене.
+ * Ждёт только текущая задача, report принадлежит ей. */
+static int wait_report(int scope, DvmScriptError *report)
+{
+    size_t index = 0;
+    DVM_Cancel *cancel = dvm_cancel_current();
+    DVM_CancelTap *tap = dvm_cancel_subscribe(cancel, wake_receiver, NULL, NULL);
+    if (!tap)
+    {
+        return 0;
+    }
+    int found = 0;
+    pthread_mutex_lock(&reports_lock);
+    while (!dvm_cancel_requested(cancel))
+    {
+        for (index = 0; index < reports_count && inbox[index].scope != scope; ++index)
+        {
+        }
+        if (index < reports_count)
+        {
+            *report = inbox[index].report;
+            --reports_count;
+            memmove(inbox + index, inbox + index + 1, (reports_count - index) * sizeof(*inbox));
+            found = 1;
+            break;
+        }
+        pthread_cond_wait(&reports_ready, &reports_lock);
+    }
+    pthread_mutex_unlock(&reports_lock);
+    dvm_cancel_unsubscribe(tap);
+    return found;
+}
+
+
+/* [GC:] EN: Clear only the exact mapped roots, then publish native scalar
+ * defaults. result is rooted writable packed VM storage.
+ * RU: Очистить ровно корни кортежа и записать значения по умолчанию.
+ * result — закреплённая доступная для записи память VM. */
+static void empty_result(void *result)
+{
+    uchar *slot = result;
+    void *owners[] = {
+        dvm_sys_owner(slot + offsetof(ScriptResult, path)),
+        dvm_sys_owner(slot + offsetof(ScriptResult, note)),
+        dvm_sys_owner(slot + offsetof(ScriptResult, trace)),
+    };
+    dvm_sys_owners(owners, sizeof(owners) / sizeof(owners[0]));
+    ScriptResult empty = {H, 0, -1, 0, -1, -1, H, H};
+    memcpy(slot, &empty, sizeof(empty));
+    for (size_t index = 0; index < sizeof(owners) / sizeof(owners[0]); ++index)
+    {
+        destroy(owners[index]);
+    }
+}
+
+
+/* [GC:] EN: Establish a fresh inherited scope on this process only.
+ * frame is the native call; return one while an ACTIVE process exists.
+ * RU: Назначить область только текущей задаче с наследованием при spawn.
+ * frame — нативный вызов; вернуть один при наличии активной задачи. */
+void Limboscript_listen(void *frame)
+{
+    F_Limboscript_listen call;
+    dvm_sys_capture(frame, &call, sizeof(call), offsetof(F_Limboscript_listen, ret), sizeof(*call.ret));
+    Prog *process = currun();
+    WORD result = process != NULL;
+    if (process)
+    {
+        ((DVM_RuntimeProcess *)process)->script_scope = process->pid;
+    }
+    memmove(call.ret, &result, sizeof(result));
+}
+
+
+/* [GC:] EN: Block only the calling resident for the next native copy. Write
+ * the copied strings into mapped VM roots after reentry. Cancellation leaves
+ * an empty result. frame and its return slot stay rooted throughout.
+ * RU: Ждать следующую копию только в вызывающей задаче. После возвращения
+ * записать строки в корни VM. При отмене вернуть пустой результат. */
+void Limboscript_recv(void *frame)
+{
+    F_Limboscript_recv call;
+    dvm_sys_capture(frame, &call, sizeof(call), offsetof(F_Limboscript_recv, ret), sizeof(ScriptResult));
+    empty_result(call.ret);
+    int scope = current_scope();
+    if (!scope)
+    {
+        return;
+    }
+    DVM_VfsWait *wait = NULL;
+    int released = dvm_vfs_path_enter(&wait);
+    if (released < 0)
+    {
+        return;
+    }
+    DvmScriptError report;
+    int found = wait_report(scope, &report) && report.path[0];
+    int cancelled = dvm_vfs_wait_end(wait);
+    dvm_runtime_gc_native_enter(released);
+    if (found && !cancelled)
+    {
+        uchar *slot = (uchar *)call.ret;
+        ScriptResult result = {H, report.line, report.offset, report.length, report.column, report.end_column, H, H};
+        memcpy(slot, &result, sizeof(result));
+        retstr(report.path, slot + offsetof(ScriptResult, path));
+        retstr(report.note, slot + offsetof(ScriptResult, note));
+        retstr(report.trace, slot + offsetof(ScriptResult, trace));
+    }
+}
+
+
+/* EN/RU: See script.h. / См. script.h. */
+void dvm_script_initialize(void)
+{
+    F_Limboscript_recv layout;
+    if (sizeof(*layout.ret) != sizeof(ScriptResult) ||
+        builtinmod("$Limboscript", Limboscriptmodtab, Limboscriptmodlen) == nil)
+    {
+        error("Limbo script diagnostic module registration failed");
+    }
+}

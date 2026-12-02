@@ -763,14 +763,14 @@ def main():
                  "\twhile(fp != nil){\t\t/* look for a handler */\n"
                  "\t\tif(searching){\n\t\t\tdvm_runtime_gc_shared_poll();\n\t\t}"),
                 (conversion, "\t\t\tconvert = 1;\n"),
-                ("\nunhandled:\n", "\nunhandled:\n" + finish_search),
-                ("\nfound:\n", "\nfound:\n" + finish_search),
+                ("\nunhandled:\n", "\nunhandled:\n" + finish_search + "\tdvm_script_capture(estr, nil);\n"),
+                ("\nfound:\n", "\nfound:\n" + finish_search + "\tdvm_script_capture(estr, fp);\n"),
             )
             for before, after in search_boundaries:
                 if view_source.count(before) != 1:
                     raise ValueError("hosted exception search boundary drift")
                 view_source = view_source.replace(before, after, 1)
-            view_source = '#include "runtime_gc.h"\n' + view_source
+            view_source = '#include "runtime_gc.h"\n#include "script.h"\n' + view_source
             boundary = "\t\tif(DVM_R.FP == fp)\n\t\t\tbreak;"
             if view_source.count(boundary) != 1:
                 raise ValueError("hosted exception unwind boundary drift")
@@ -835,7 +835,7 @@ def main():
         subprocess.run([str(args.native_bindings), "--format", "native-c-nc64", str(args.native_demo),
                         str(args.output / "nativedemo_native.h")], check=True)
     # Generate hosted-only scalar and table declarations for the native cell model.
-    for module in ("Bigtable", "Processctl"):
+    for module in ("Bigtable", "Processctl", "Limboscript"):
         interface = Path(__file__).resolve().parents[1] / f"module/{module.lower()}.m"
         generated = subprocess.check_output(
             [args.compiler, "-a", "-t", module, str(interface)], text=True

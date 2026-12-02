@@ -138,6 +138,7 @@ static int runtime_execute_inner(const RuntimeEntry *argument)
     mathmodinit();
     dvm_bigtable_initialize();
     dvm_processctl_initialize();
+    dvm_script_initialize();
     dvm_unibus_initialize();
     dvm_vfsnative_initialize();
     dvm_cap_initialize();

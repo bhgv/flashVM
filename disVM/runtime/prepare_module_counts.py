@@ -52,7 +52,8 @@ def adapt_load(source):
             "\tdisc_attach(m, code, length);",
             1,
         ),
-        ("\tfree(m->pctab);", "\tfree(m->pctab);\n\tfree(m->export_shapes);", 1),
+        ("\tfree(m->pctab);", "\tfree(m->pctab);\n\tfree(m->export_shapes);"
+         "\n\tdvm_script_symbols_free(m->script_symbols);", 1),
         ("h->t->ref++;", "dvm_runtime_type_retain(&h->t->ref);", 1),
         ("pt->ref <= 0", "dvm_refcount_load_i(&pt->ref) <= 0", 1),
         ("pt->ref > 0x7ffffffe", "dvm_refcount_load_i(&pt->ref) > 0x7ffffffe", 1),
@@ -144,6 +145,7 @@ dvm_runtime_module_finish(Module *m)
     )
     return (
         '#include "module_registry.h"\n#include "module_counts.h"\n#include "type_counts.h"\n#include "disvm/refcount.h"\n'
+        '#include "script.h"\n'
         + source
     )
 

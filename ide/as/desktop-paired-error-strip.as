@@ -19,7 +19,10 @@ function paintDesktopErrorStrip(pane, line, note) {
     var formatted = label.setNewTextFormat(format);
     label.multiline = true;
     label.wordWrap = true;
-    label.text = "Line " + line + "  " + note;
+    label.text = note;
+    if (line) {
+        label.text = "Line " + line + "  " + note;
+    }
     height = Math.min(height, label.textHeight + 6);
     label._height = height - 4;
     strip._y = Math.min(pane._hitHeight - height - 4, pane.body._y + pane.body.textHeight + 4);

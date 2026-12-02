@@ -13,7 +13,12 @@ static void save_workspace_error(Line line, const char *text)
     {
         Fline source = fline(line.line);
         File *file = source.file;
-        if (file->act)
+        const char *authored = limbo_script_path(file->name);
+        if (authored != file->name)
+        {
+            limbo_workspace_error(authored, source.line, -1, text);
+        }
+        else if (file->act && strcmp(file->name, LIMBO_SCRIPT_GENERATED))
         {
             limbo_workspace_error(file->act, sourceline((Long)source.line + file->actoff), -1, text);
         }

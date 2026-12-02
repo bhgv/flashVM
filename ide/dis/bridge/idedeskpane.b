@@ -32,8 +32,9 @@ call(document: chan of Idecore->Request, operation, revision: int, text: string)
 # source languages before a native library call. path is borrowed immutable text.
 language(path: string): int
 {
-    endings := array[] of {".b", ".as1", ".as2", ".as3", ".as"};
-    values := array[] of {Fircompiler->Limbo, Fircompiler->AS1, Fircompiler->AS2, Fircompiler->AS3, Fircompiler->AS2};
+    endings := array[] of {".b", ".bs", ".as1", ".as2", ".as3", ".as"};
+    values := array[] of {Fircompiler->Limbo, Fircompiler->Limbo, Fircompiler->AS1, Fircompiler->AS2,
+                         Fircompiler->AS3, Fircompiler->AS2};
     for (index := 0; index < len endings; index++) {
         ending := endings[index];
         if (len path >= len ending && path[len path - len ending:] == ending) {
@@ -368,7 +369,7 @@ serve(kind: int, path, text: string, requests: chan of Request, sys: Sys,
                         (status, annotation) = markdiagnostic(core, policy, document, current, state, request);
                         annotationrevision = current.revision;
                         annotationpath = path;
-                        if (annotation != nil) {
+                        if (annotation != nil && annotation.line > 0) {
                             firstline := annotation.line - 2;
                             if (firstline < 1) {
                                 firstline = 1;
@@ -410,7 +411,7 @@ serve(kind: int, path, text: string, requests: chan of Request, sys: Sys,
                             status = core->Conflict;
                         }
                     } else if (builds != nil) {
-                        diagnostic = "Choose .b, .as, .as1, .as2 or .as3 before Build";
+                        diagnostic = "Choose .b, .bs, .as, .as1, .as2 or .as3 before Build";
                     }
                 }
             }

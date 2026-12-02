@@ -12,7 +12,9 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки: **0.1905**. [English](README.md).
+Версия разработки: **0.1906**. [English](README.md).
+
+[Скрипты Limbo .bs в Inferno sh](compiler/limbo/SCRIPT.ru.md)
 
 [Тулбар сборки и отладки IDE и терминал Inferno](ide/DESKTOP-PAIRED.ru.md#сборка-отладка-и-терминал)
 

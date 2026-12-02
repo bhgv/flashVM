@@ -1,0 +1,23 @@
+# Copyright (c) 2026 bhgv
+# EN: Typed, blocking diagnostics for shells launched by a desktop.
+# RU: Типизированные уведомления об ошибках скриптов для оболочек рабочего стола.
+Limboscript: module
+{
+    PATH: con "$Limboscript"; # Native service in hosted DisVM.
+
+    # EN: Give the calling process and subsequent descendants a diagnostic
+    # scope. Returns one on success. Call before spawning the shell or reader.
+    # RU: Выделить вызывающей задаче и её будущим потомкам область диагностики.
+    # Вернуть один при успехе. Вызывать перед запуском shell и читателя.
+    listen: fn(): int;
+
+    # EN: Wait for an error in the caller's inherited scope. Returns path,
+    # one-based line, UTF-8 byte offset (or -1), byte length, zero-based
+    # first/end columns (or -1), message and optional backtrace.
+    # Empty path indicates cancellation or scope absence. Only the caller waits.
+    # RU: Дождаться ошибки в унаследованной области. Результат включает путь,
+    # строку от единицы, смещение UTF-8 (или -1), длину в байтах, начальный
+    # и конечный столбцы от нуля (или -1), сообщение и стек вызовов.
+    # Пустой путь означает отмену или отсутствие области. Ждёт только читатель.
+    recv: fn(): (string, int, int, int, int, int, string, string);
+};

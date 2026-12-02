@@ -385,6 +385,8 @@ install_runtime_payload() {
     copy_file "$ROOT/disVM/module/unibus.m" "$destination/include/limbo/unibus.m"
     copy_file "$ROOT/disVM/module/bigtable.m" "$destination/include/limbo/bigtable.m"
     copy_file "$ROOT/disVM/module/processctl.m" "$destination/include/limbo/processctl.m"
+    copy_file "$ROOT/disVM/module/limboscript.m" "$destination/include/limbo/limboscript.m"
+    copy_file "$ROOT/disVM/module/scriptcmd.m" "$destination/include/limbo/scriptcmd.m"
     copy_file "$ROOT/disVM/broker/brokerdiag.m" "$destination/include/limbo/brokerdiag.m"
     for file in broker.h codec.h flash_channel.h; do
         copy_file "$ROOT/disVM/broker/$file" "$destination/include/disvm/$file"

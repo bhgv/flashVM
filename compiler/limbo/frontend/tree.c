@@ -27,6 +27,14 @@ struct LimboTree
 
 /* Only parser actions consult this pointer; immutable tree queries never do. */
 static LimboTree *building;
+static int script; /* Script grammar entry for this serialized tree parse. */
+
+
+/* EN: Return the current grammar entry selector. / RU: Вернуть режим разбора. */
+int limbo_syntax_is_script(void)
+{
+    return script;
+}
 
 
 /* Append one production node and link it without exposing reallocatable pointers. */
@@ -185,6 +193,16 @@ int limbo_tree_parse(const void *data, size_t size, LimboTree **out, LimboDiagno
     }
     *out = tree;
     return 1;
+}
+
+
+/* EN/RU: See frontend.h. / См. frontend.h. */
+int limbo_script_tree(const void *data, size_t size, LimboTree **out, LimboDiagnostic *diagnostic)
+{
+    script = 1;
+    int ok = limbo_tree_parse(data, size, out, diagnostic);
+    script = 0;
+    return ok;
 }
 
 

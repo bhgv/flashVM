@@ -8,7 +8,7 @@
 // RU: Прочитать ошибку для текущей сцены. Подсветить выделение и поместить
 // текст компилятора под исходником. Геометрия принадлежит MovieClip окна.
 function drawDesktopDiagnostic() {
-    if (desktopOpen * !desktopWire.substr(29, 8).indexOf(desktopTicket) * !(!desktopWire.substr(69))) {
+    if (!(!desktopOpen) * !desktopWire.substr(29, 8).indexOf(desktopTicket) * !(!desktopWire.substr(69))) {
         var oldMirror = desktopMirror;
         desktopMirror = ("0x" + desktopWire.substr(37, 8)) * 1;
         var resolved = _root.resolveDesktopMirror();

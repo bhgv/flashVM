@@ -19,6 +19,7 @@
 #include "runqueue.h"
 #include "metadata_wait.h"
 #include "raise.h"
+#include "script.h"
 #include <stdlib.h>
 
 extern char *dvm_runtime_file_path(String *); /* Existing rooted guest path validation. */
@@ -61,6 +62,10 @@ Module *dvm_namespace_read_imports(char *path, Module *cached, int sync, const I
     if (cached)
     {
         unload(cached);
+    }
+    if (path && dvm_limbo_script_path(path))
+    {
+        return dvm_launch_module_checked(path, dvm_script_load(path));
     }
     plan = calloc(1, sizeof(*plan));
     if (!plan)

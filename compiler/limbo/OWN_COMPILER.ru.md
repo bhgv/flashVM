@@ -3,6 +3,8 @@
 [English](OWN_COMPILER.md) · [Coco/R API](frontend/README.ru.md) ·
 [Команда limbo_dis](dis/limbo_dis.ru.md) · [Внешние модули Dis/SWF](examples/external-modules/README.ru.md)
 
+[Запуск скриптов .bs в sh](SCRIPT.ru.md)
+
 Штатная сборка DisVM использует `limbo_dis` для программ Limbo, стандартных
 библиотек, встроенных служб и парной IDE. Coco/R разбирает основной исходник
 и каждый `include`. Он передаёт точные диапазоны токенов сохранённым

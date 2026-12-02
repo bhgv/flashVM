@@ -7,6 +7,8 @@
   Limbo =
                                                                         (. limbo_tree_enter("Limbo", 0); .)
     (
+        IF(limbo_syntax_is_script()) Script
+        |
         [
             "implement" Names ";"
         ]
@@ -14,6 +16,29 @@
             Top
         }
         EOF
+    )
+                                                                        (. limbo_tree_leave(S_Pos + S_Len); .)
+  .
+
+  /* EN: Share Limbo statements and definition productions at script scope.
+   * RU: На уровне скрипта используются штатные инструкции и определения Limbo. */
+  Script =
+    {
+        ScriptItem
+    }
+    EOF
+  .
+
+  /* EN: Preserve the distinction between compile-time definitions and ordered
+   * entry code for the script wrapper. A call followed by ; stays a statement.
+   * RU: Различать определения и исполняемые по порядку инструкции точки входа.
+   * Вызов функции, после которого стоит ;, остаётся инструкцией. */
+  ScriptItem =
+                                                                        (. limbo_tree_enter("ScriptItem", S_NextPos); .)
+    (
+        IF(Sym == includeSym || ScriptDefinitionAhead(Sym == identSym || Sym == tableSym))
+        Top
+        | Statement
     )
                                                                         (. limbo_tree_leave(S_Pos + S_Len); .)
   .

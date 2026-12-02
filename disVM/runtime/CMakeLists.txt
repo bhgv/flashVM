@@ -50,6 +50,7 @@ set(LIMBO_FIR_NC64_ROOT "${root}/fir/v1/nc64")
 set(LIMBO_NC64_LINKER_ROOT "${root}/linker/nc64")
 add_subdirectory("${root}/tools/limbo-bootstrap" bootstrap EXCLUDE_FROM_ALL)
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/LimboToolchain.cmake")
+add_subdirectory("${root}/compiler/limbo/symbols" limbo-symbols EXCLUDE_FROM_ALL)
 add_subdirectory("${root}/disVM/host" host)
 add_subdirectory("${root}/common/owned" owned)
 set(u "${root}/disVM/upstream")
@@ -88,6 +89,7 @@ string(REPLACE "\tint\tnrecv;" "\tWORD\tnrecv;" native_interp "${native_interp}"
 string(REPLACE "\tuchar *code; // Generated instructions" "\tunsigned long generation; /* Host loaded-code identity, never reused. */\n\tuchar *code; // Generated instructions" native_interp "${native_interp}")
 string(REPLACE "\tint\tmptype;" "\tstruct DVM_ScalarFiles *scalar_files; /* Native Styx route grant. */\n\tint\tmptype;" native_interp "${native_interp}")
 string(REPLACE "\tint\tmptype;" "\tstruct DVM_ExportShapes *export_shapes; /* Owned immutable compiler metadata. */\n\tint\tmptype;" native_interp "${native_interp}")
+string(REPLACE "\tint\tmptype;" "\tstruct SblMap *script_symbols; /* Owned symbols of an interpreted Limbo script. */\n\tint\tmptype;" native_interp "${native_interp}")
 # Route hosted C write barriers through the same scalar fields as the collector.
 string(APPEND native_interp "\n#ifdef DVM_RUNTIME_GC_FIELDS\n#include \"gc_fields.h\"\n#undef Setmark\n#define Setmark(h) dvm_runtime_gc_mark(&(h)->color, &mutator, &nprop)\n#endif\n")
 file(WRITE "${view}/interp.h" "${native_interp}\n#include \"disvm/native_context.h\"\nextern REG *dvm_native_registers(void);\n#define DVM_R (*dvm_native_registers())\nextern int dvm_runtime_leaf(Jit *, int, REG *);\nextern int dvm_runtime_fast(int, int (*)(REG *), REG *);\nextern unsigned long dvm_runtime_instructions;\nextern unsigned long dvm_runtime_instruction_limit;\nextern void dvm_runtime_step(void);\n")
@@ -99,7 +101,7 @@ set(channel_prepare_inputs
   prepare_channel_constructors.py prepare_channel_matches.py
   prepare_alt_results.py prepare_alt_waits.py prepare_remote_alt.py prepare_channel_queues.py
   prepare_channel_buffer.py)
-set(host_prepare_products "${view}/proxyhost_decl.h" "${view}/proxyhost_table.h"
+set(host_prepare_products "${view}/limboscriptmod.h" "${view}/proxyhost_decl.h" "${view}/proxyhost_table.h"
   "${view}/proxygc_decl.h" "${view}/proxygc_table.h")
 if(DVM_RUNTIME_COMPILER)
   add_subdirectory("${root}/disVM/compiler" compiler)
@@ -139,7 +141,7 @@ add_custom_command(OUTPUT "${view}/prepare.stamp"
     prepare_mapped_cons.py mapped_cons.h prepare_raw_cons.py raw_cons.h
     prepare_scalar_cons.py scalar_cons.h "${root}/disVM/examples/native-module/nativedemo.m" ${DVM_LIMBO_BINDINGS}
     "${root}/disVM/module/bigtable.m" "${root}/disVM/module/processctl.m" ${runtime_inputs} "${root}/disVM/module/unibus.m"
-    "${root}/disVM/module/fircompiler.m" native_tables.c relative_sequence.c prepare_exception.py
+    "${root}/disVM/module/fircompiler.m" "${root}/disVM/module/limboscript.m" native_tables.c relative_sequence.c prepare_exception.py
     prepare_type_counts.py prepare_heap_counts.py prepare_opcode_counts.py prepare_module_counts.py
     prepare_debug_dispatch.py prepare_instruction_profile.py
     prepare_snapshots.py prepare_observations.py prepare_jit_counts.py prepare_pointer_builder.py
@@ -397,9 +399,11 @@ add_executable(disvm
     "${root}/disVM/host/native_registers.c"
 )
 add_dependencies(disvm disvm_runtime_sources)
+target_sources(disvm PRIVATE compiler_limbo.c compiler_limbo_input.c script_load.c script_events.c script_fault.c
+    script_output.c "${root}/tools/limbo-bootstrap/host/workspace_io.c")
+target_link_libraries(disvm PRIVATE limbo_sblmap)
 if(DVM_RUNTIME_COMPILER)
-  target_sources(disvm PRIVATE compiler_native.c compiler_limbo.c compiler_limbo_input.c
-    "${root}/tools/limbo-bootstrap/host/workspace_io.c")
+  target_sources(disvm PRIVATE compiler_native.c)
   target_compile_definitions(disvm PRIVATE DVM_RUNTIME_COMPILER=1)
   target_link_libraries(disvm PRIVATE disvm_compiler_engine)
 endif()

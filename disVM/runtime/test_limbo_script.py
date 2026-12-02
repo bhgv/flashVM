@@ -1,0 +1,121 @@
+# Copyright (c) 2026 bhgv
+"""Exercise source commands in Inferno sh. / Проверить команды-исходники в Inferno sh."""
+from pathlib import Path
+from shutil import copy2, copytree
+import os
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+DRIVER = r'''
+implement Driver;
+include "sys.m";
+include "draw.m";
+include "sh.m";
+Driver: module { init: fn(); };
+init()
+{
+    sys := load Sys Sys->PATH;
+    sh := load Sh Sh->PATH;
+    status := sh->system(nil, "echo from-stdin | ./copy.bs 'two words' Мир >out >[2]err");
+    if (status != "") {
+        raise "fail: script I/O: " + status;
+    }
+    status = sh->system(nil, "sh ./caught.bs");
+    if (status != "") {
+        raise "fail: caught exception: " + status;
+    }
+    status = sh->system(nil, "./failure.bs >[2]stack");
+    if (status == "") {
+        raise "fail: missing shell failure";
+    }
+    status = sh->system(nil, "./syntax.bs >[2]compiler");
+    if (status == "") {
+        raise "fail: invalid source executed";
+    }
+    status = sh->system(nil, "echo shell-still-alive");
+    if (status != "") {
+        raise "fail: shell did not survive";
+    }
+    sys->print("PASS Limbo source commands\n");
+}
+'''  # EN/RU: Exercise the ordinary sh entry / Проверить штатный вход sh.
+
+COPY = r'''
+include "sys.m";
+include "local.m";
+sys: Sys;
+sys = load Sys Sys->PATH;
+if (len ARGS != 3 || ARGS[0] != "./copy.bs" || ARGS[1] != "two words" || ARGS[2] != "Мир") {
+    raise "unexpected ARGS";
+}
+buffer := array[16] of byte;
+n := sys->read(sys->fildes(0), buffer, len buffer);
+sys->print("%s%s:%s\n", string buffer[:n], greeting(), ARGS[2]);
+greeting(): string {
+    return Prefix;
+}
+sys->fprint(sys->fildes(2), "stderr:%s\n", ARGS[1]);
+'''  # EN/RU: Interleaved declaration and statements / Определение между инструкциями.
+
+FAILURE = """outer(0);
+crash(n: int): int {
+    return 40 / n;
+}
+outer(n: int) {
+    x := crash(n);
+    if (x != 0) { return; }
+}
+"""  # EN/RU: Three mapped frames / Три кадра с привязкой к исходнику.
+
+
+# EN: Build a test launcher alongside the shell modules in a private directory.
+# Run the installed services with each VM mode and validate all three streams.
+# RU: Собрать проверочный запускатель рядом с модулями shell во временном каталоге.
+# Запустить штатные службы в обоих режимах VM, проверить все три потока.
+def main():
+    runtime, compiler = (Path(arg).resolve() for arg in sys.argv[1:3])
+    modules = runtime.parent
+    with TemporaryDirectory(prefix="limbo-script-") as directory:
+        root = Path(directory)
+        copytree(modules / "shell", root / "shell")
+        for module in (modules / "shell/lib").glob("*.dis"):
+            copy2(module, root / module.name)
+        for path, code in {
+            "driver.b": DRIVER, "copy.bs": COPY, "failure.bs": FAILURE,
+            "local.m": 'Prefix: con "include";\n',
+            "caught.bs": '{ raise "handled-in-script"; } exception e { "handled-in-script" => ; }\n',
+            "syntax.bs": "x := ;\n",
+        }.items():
+            (root / path).write_text(code.lstrip('\n'), encoding="utf-8")
+        env = dict(os.environ, TMPDIR=str(root))
+        subprocess.run(
+            (compiler, "-g", "-I", modules / "include/limbo", "-o", root / "driver.dis", root / "driver.b"),
+            env=env, check=True, timeout=15,
+        )
+        for mode in ("--jit", "--no-jit"):
+            result = subprocess.run(
+                (runtime, "--native-spawn", mode, root / "driver.dis"),
+                env=env, cwd=root, capture_output=True, text=True, timeout=20,
+            )
+            errors = result.stderr.replace("PASS Dis application completed\n", "")
+            if (result.returncode or "PASS Limbo source commands" not in result.stdout
+                    or "shell-still-alive" not in result.stdout or errors):
+                raise RuntimeError(f"{mode}: {result.stdout}\n{result.stderr}")
+            if (root / "out").read_bytes() != "from-stdin\ninclude:Мир\n".encode():
+                raise RuntimeError("incorrect stdin, stdout, ARGS or include result")
+            if (root / "err").read_text() != "stderr:two words\n":
+                raise RuntimeError("script stderr bypassed redirection")
+            trace = (root / "stack").read_text()
+            where = [trace.find(f"/failure.bs:{line}:") for line in (3, 6, 1)]
+            if "Backtrace:" not in trace or min(where) < 0 or sorted(where) != where:
+                raise RuntimeError(f"{mode}: incorrect stack:\n{trace}")
+            if "syntax.bs" not in (root / "compiler").read_text():
+                raise RuntimeError("shell omitted the source compiler error")
+            if list(root.glob("*.bs.dis")) or list(root.glob("*.bs.sbl")) or list(root.glob("disvm-limbo.*")):
+                raise RuntimeError("script left a compiled artifact in the workspace")
+            print(f"PASS {mode}: script argv, stdio, scoped exception, traced error and shell continuation")
+
+
+if __name__ == "__main__":
+    main()

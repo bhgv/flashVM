@@ -15,6 +15,7 @@ COMPILER Limbo
  * The embedding wrapper turns limit exhaustion into a returned diagnostic. */
 void limbo_syntax_enter(void);
 void limbo_syntax_leave(void);
+int limbo_syntax_is_script(void);
 /* Optional owned concrete-tree recorder; offsets are UTF-8 byte positions.
  * Disabled during ordinary syntax checks. Empty rules anchor at lookahead. */
 void limbo_tree_enter(const char *kind, long start);
@@ -250,6 +251,8 @@ static int WildcardAhead(void)
     return (S_CurrentCh(pos) == '=' && S_CurrentCh(pos + 1) == '>') ||
            WordAt(pos, "or");
 }
+
+#include "script_lookahead.inc"
 
 CHARACTERS
   /* EN: Identifier bytes include ASCII letters and high UTF-8 bytes.

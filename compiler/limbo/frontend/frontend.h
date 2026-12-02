@@ -59,6 +59,13 @@ typedef struct LimboNode
 int limbo_tree_parse(const void *bytes, size_t size, LimboTree **out, LimboDiagnostic *diagnostic);
 
 
+/* EN: Parse .bs with the same limits and ownership as limbo_tree_parse. Its
+ * root holds ScriptItem children containing either Top or Statement.
+ * RU: Разобрать .bs с теми же лимитами и владением, что у limbo_tree_parse.
+ * Корень содержит ScriptItem с дочерним Top либо Statement. */
+int limbo_script_tree(const void *bytes, size_t size, LimboTree **out, LimboDiagnostic *diagnostic);
+
+
 /* Release all nodes and the copied source; null is safe. Synchronize against readers. */
 void limbo_tree_destroy(LimboTree *tree);
 

@@ -55,7 +55,7 @@ static FVM_Result open_include(DVM_ResourcePlan *plan, DVM_VfsHandle *handle)
 static uint32_t sdk_header(const char *sdk, const char *path, unsigned char *bytes)
 {
     const size_t prefix = sizeof(LIMBO_WORKSPACE_SDK) - 1;
-    if (strncmp(path, LIMBO_WORKSPACE_SDK "/", prefix + 1))
+    if (!sdk || strncmp(path, LIMBO_WORKSPACE_SDK "/", prefix + 1))
     {
         return LIMBO_WORKSPACE_ABSENT;
     }
@@ -152,6 +152,26 @@ static uint32_t snapshot(DVM_Namespace *group, const char *sdk, const char *path
         return LIMBO_WORKSPACE_ERROR;
     }
     return size <= LIMBO_WORKSPACE_FILE ? size : LIMBO_WORKSPACE_LIMIT;
+}
+
+
+/* EN/RU: See compiler_limbo.h. / См. compiler_limbo.h. */
+int dvm_limbo_source(DVM_Namespace *group, const char *path, unsigned char **bytes, size_t *size)
+{
+    unsigned char *data = malloc(LIMBO_WORKSPACE_FILE + 1U);
+    if (!data)
+    {
+        return -1;
+    }
+    uint32_t length = snapshot(group, NULL, path, data);
+    if (length > LIMBO_WORKSPACE_FILE)
+    {
+        free(data);
+        return length == LIMBO_WORKSPACE_ABSENT ? 0 : -1;
+    }
+    *bytes = data;
+    *size = length;
+    return 1;
 }
 
 
