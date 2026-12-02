@@ -19,6 +19,9 @@ beginDesktopSVGPath = function(clip, style) {
 // RU: Добавить часть плана и сохранить начало последнего контура.
 replayDesktopSVGPath = function(path, source) {
     var clip = path.clip;
+    if (path.target) {
+        clip = path.target;
+    }
     var words = source.split(",");
     var at = 0;
     while (Math.max(0, words.length - at)) {

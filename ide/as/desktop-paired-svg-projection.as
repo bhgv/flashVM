@@ -6,11 +6,8 @@
 // EN: Project ordered path identities, view state and bounded drawing fragments.
 // RU: Подготовить упорядоченные ID путей, вид и ограниченные части рисунка.
 desktopSVGPlan = function(model, bounds, path, selected) {
-    var shapePart = function(sequence, identity, offset) {
-        var shapes = model.shapes;
-        if (model.scene) {
-            shapes = model.scenePaths(model.scene, model.frame);
-        }
+    var shapePart = function(sequence, identity, offset, part) {
+        var shapes = model.visiblePaths();
         var at = 0;
         var found = false;
         while (!found * Math.max(0, shapes.length - at)) {
@@ -25,19 +22,21 @@ desktopSVGPlan = function(model, bounds, path, selected) {
         }
         var result = [sequence, "gone", identity];
         if (found) {
-            var art = found;
-            var transform = false;
-            var image = false;
-            if (found[7]) {
-                var description = model.describeInstance(found, model.scene[1]);
-                art = description[0];
-                transform = description[1];
-                image = description[2];
+            var library = model.scene[1];
+            var parent = false;
+            var group = !!found[7] * !library[found[7] - 1][1].indexOf("g");
+            if (group) {
+                parent = model.describeInstance(found, library)[1];
             }
+            var parts = model.paintParts(found, library, group);
+            var leaf = parts[part];
+            var art = leaf[0];
+            var transform = leaf[1];
+            var image = leaf[2];
             if (image) {
                 var source = art[3];
                 var next = Math.min(source.length, offset + 16384);
-                var token = model.scene[1][found[7] - 1][3];
+                var token = leaf[3];
                 result = [sequence, "image", identity, source.substring(offset, next),
                     next, !(next - source.length), [token, art[1], art[2]], transform];
             } else {
@@ -46,16 +45,15 @@ desktopSVGPlan = function(model, bounds, path, selected) {
                 result = [sequence, "path", identity, path(nodes, offset, next), next, !(next - nodes.length),
                     [art[0], art[1], art[2]], transform];
             }
+            var count = result.push(parts.length, parent);
         }
         return result;
     };
     var view = function(sequence) {
         var ids = [];
         var names = [];
-        var shapes = model.shapes;
-        if (model.scene) {
-            shapes = model.scenePaths(model.scene, model.frame);
-        }
+        var targets = [];
+        var shapes = model.visiblePaths();
         var at = 0;
         while (Math.max(0, shapes.length - at)) {
             var shape = shapes[at];
@@ -65,6 +63,7 @@ desktopSVGPlan = function(model, bounds, path, selected) {
                 name = "";
             }
             var listed = names.push(name);
+            var added = targets.push(shape[8]);
             at = at + 1;
         }
         var draft = [];
@@ -81,7 +80,7 @@ desktopSVGPlan = function(model, bounds, path, selected) {
         }
         var reply = [sequence, "svg", ids, [model.tool, model.color, model.width, model.fill], model.camera,
             selected(model, bounds), model.change, [draft, model.movingNode]];
-        var metadata = reply.push(names, model.timelineView());
+        var metadata = reply.push(names, model.timelineView(), targets);
         return reply;
     };
     return [view, shapePart];

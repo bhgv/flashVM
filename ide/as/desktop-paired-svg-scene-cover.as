@@ -31,33 +31,56 @@ desktopSVGSceneCover = function(model, write) {
         return [art[0], art[1], art[2], nodes, art[4], 0, name];
     };
 
+    // EN: Return one optional SVG ID attribute from a validated project name.
+    // RU: Вернуть необязательный атрибут ID из проверенного имени проекта.
+    var id = function(name) {
+        var value = "";
+        if (name) {
+            value = " id=\"" + name + "\"";
+        }
+        return value;
+    };
+
+    // EN: Write one resolved vector or image leaf into the first-frame cover.
+    // RU: Записать развёрнутый контур или изображение в вид первого кадра.
+    var leaf = function(cover, part, name) {
+        var art = part[0];
+        var matrix = part[1];
+        if (part[2]) {
+            var image = cover.push("  <image" + id(name) + " width=\"" + art[1] + "\" height=\"" + art[2] +
+                "\" transform=\"matrix(" + matrix.join(" ") + ")\" href=\"data:image/" + art[0] +
+                ";base64," + art[3] + "\"/>\n");
+        } else {
+            var preview = art;
+            if (matrix) {
+                preview = bake(art, matrix, name);
+            } else {
+                preview = art.slice();
+                preview[6] = name;
+            }
+            var plain = write([preview], false);
+            var item = cover.push(plain.substring(plain.indexOf("\n") + 1, plain.indexOf("</svg>")));
+        }
+    };
+
     return function(scene) {
         var shapes = model.scenePaths(scene, 1);
         var cover = [];
         var at = 0;
         while (Math.max(0, shapes.length - at)) {
             var shape = shapes[at];
-            var preview = shape;
-            if (shape[7]) {
-                var description = model.describeInstance(shape, scene[1]);
-                var art = description[0];
-                var matrix = description[1];
-                if (description[2]) {
-                    var name = "";
-                    if (shape[6]) {
-                        name = " id=\"" + shape[6] + "\"";
-                    }
-                    var image = cover.push("  <image" + name + " width=\"" + art[1] + "\" height=\"" + art[2] +
-                        "\" transform=\"matrix(" + matrix.join(" ") + ")\" href=\"data:image/" + art[0] +
-                        ";base64," + art[3] + "\"/>\n");
-                    preview = false;
-                } else {
-                    preview = bake(art, matrix, shape[6]);
+            var parts = model.paintParts(shape, scene[1]);
+            var group = !!shape[7] * !scene[1][shape[7] - 1][1].indexOf("g");
+            if (group) {
+                var opened = cover.push("  <g" + id(shape[6]) + ">\n");
+                var index = 0;
+                while (Math.max(0, parts.length - index)) {
+                    var item = leaf(cover, parts[index], "");
+                    index = index + 1;
                 }
-            }
-            if (preview) {
-                var plain = write([preview], false);
-                var item = cover.push(plain.substring(plain.indexOf("\n") + 1, plain.indexOf("</svg>")));
+                var closed = cover.push("  </g>\n");
+            } else {
+                var item = leaf(cover, parts[0], shape[6]);
             }
             at = at + 1;
         }

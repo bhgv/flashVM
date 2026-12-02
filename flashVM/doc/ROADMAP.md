@@ -1,5 +1,22 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1919 — Export interactive SVG scenes as SWF
+
+The editor assembles reusable nested groups from vector and bitmap artwork,
+samples motion between named placements, and authors frame stops and buttons
+that jump on release. The movie tab tests the animation and exports a
+standalone SWF 8 from a frozen SVG revision. The test reopens the SVG and
+checks the exported movie's frames, names, pixels and input in FlashVM.
+
+Редактор собирает вложенные группы из векторных и растровых объектов,
+интерполирует именованные экземпляры и добавляет остановки и кнопки
+перехода. Вкладка Movie проверяет анимацию и экспортирует автономный SWF 8
+из снимка SVG. Сценарий повторно открывает SVG и проверяет кадры, имена,
+пиксели и ввод экспортированного ролика во FlashVM.
+
+[Scene authoring](../../ide/SCENE-AUTHORING.md) ·
+[Создание сцен](../../ide/SCENE-AUTHORING.ru.md)
+
 ## v0.1918 — Author layered SVG scenes with linked symbols and keyframes
 
 The scene panel imports embedded PNG, JPEG and GIF89a artwork and keeps

@@ -34,10 +34,18 @@ startDesktopSVG = function(editor, source) {
         var makeSceneFile = scene[4];
         var makeLayerAction = scene[5];
         var makeLibraryAction = scene[6];
-        var makeClipboard = scene[7];
+        var scripts = scene[7];
+        var makeClipboard = scripts[0];
+        var makeTween = scripts[1];
+        var makeMovie = scripts[2];
+        var makeGroups = scripts[3];
+        model.assetOrder = scripts[4];
         var timeline = makeTimeline(model);
+        var tween = makeTween(model);
+        var movie = makeMovie(model);
         var limits = makeLimits(model);
         var symbols = makeSymbols(model, bounds);
+        var groups = makeGroups(model, bounds);
         var cover = makeCover(model, codec[2]);
         model.sceneFile = makeSceneFile(model, codec, cover);
         model.layerAction = makeLayerAction(model);
@@ -112,7 +120,9 @@ startDesktopSVG = function(editor, source) {
             [_root.desktopSVGNodeMutation, _root.desktopSVGTransformPoint]],
         [_root.desktopSVGTimeline, _root.desktopSVGSceneLimits, _root.desktopSVGSymbols,
             _root.desktopSVGSceneCover, _root.desktopSVGSceneFile, _root.desktopSVGLayerActions,
-            _root.desktopSVGLibraryActions, _root.desktopSVGClipboardModel]);
+            _root.desktopSVGLibraryActions,
+            [_root.desktopSVGClipboardModel, _root.desktopSVGTween, _root.desktopSVGMovie,
+                _root.desktopSVGGroups, _root.desktopSVGAssetOrder]]);
     var watched = editor.task.onDone(function(result) {
         editor.task = false;
         editor.pending = false;

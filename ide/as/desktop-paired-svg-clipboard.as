@@ -8,23 +8,43 @@
 // RU: Подключить буфер к модели потока. Канал копирует геометрию и данные
 // ресурса. Объекты отображения создаёт получатель.
 desktopSVGClipboardModel = function(model, encode) {
+    var read = model.sceneFile[0];
+    var write = model.sceneFile[1];
     var same = function(a, b) {
         return !(a.length - b.length) * !a.indexOf(b);
     };
 
-    // EN: Return the current selected path and its optional library content.
-    // RU: Вернуть выбранный контур и его необязательное содержимое библиотеки.
+    // EN: Encode the selection and only its dependencies as copied SVG metadata.
+    // RU: Записать выделенное и только его зависимости в скопированные метаданные.
     model.copyObject = function() {
         var object = model.shapes[model.selected];
         var result = false;
         if (object) {
-            var asset = false;
+            var library = [];
             if (object[7]) {
-                asset = model.scene[1][object[7] - 1];
+                var previous = model.scene[1];
+                var order = model.assetOrder(previous, object[7]);
+                var at = 0;
+                while (Math.max(0, order.length - at)) {
+                    var slot = order[at];
+                    library[slot - 1] = previous[slot - 1];
+                    at = at + 1;
+                }
             }
-            result = [object.slice(), asset];
+            result = write([[["Clipboard", true, [[1, [object]]]]], library], true);
         }
         return result;
+    };
+
+    // EN: Compare canonical geometry and resolved references without render IDs.
+    // RU: Сравнить геометрию и разрешённые ссылки без ID отображения.
+    var samePath = function(a, b) {
+        var link = true;
+        if (!!a[7] + !!b[7]) {
+            link = !(a[7] - b[7]);
+        }
+        return link * !(a[0] - b[0]) * !(a[1] - b[1]) * !(a[2] - b[2]) *
+            same(a[4], b[4]) * same(encode(a[3]), encode(b[3]));
     };
 
     // EN: Reuse an identical definition and preserve a different same-named asset.
@@ -35,13 +55,89 @@ desktopSVGClipboardModel = function(model, encode) {
             if (!a[1].indexOf("b")) {
                 result = same(a[2][3], b[2][3]);
             } else {
-                var source = a[2];
-                var next = b[2];
-                result = !(source[0] - next[0]) * !(source[1] - next[1]) * !(source[2] - next[2]) *
-                    same(source[4], next[4]) * same(encode(source[3]), encode(next[3]));
+                if (!a[1].indexOf("g")) {
+                    result = !(a[2].length - b[2].length);
+                    var at = 0;
+                    while (result * Math.max(0, a[2].length - at)) {
+                        result = samePath(a[2][at], b[2][at]);
+                        at = at + 1;
+                    }
+                } else {
+                    result = samePath(a[2], b[2]);
+                }
             }
         }
         return result;
+    };
+
+    // EN: Admit a copied definition to a private candidate library, reusing matches.
+    // RU: Добавить скопированное определение в частную библиотеку, используя совпадения.
+    var admit = function(library, asset) {
+        var name = asset[0];
+        var slot = model.symbolIndex(library, name);
+        var retained = false;
+        if (slot) {
+            retained = equal(library[slot - 1], asset);
+        }
+        if (!retained) {
+            if (slot) {
+                var prefix = name.substr(0, 55) + "_copy";
+                var copy = 1;
+                name = prefix + copy;
+                while (model.symbolIndex(library, name)) {
+                    copy = copy + 1;
+                    name = prefix + copy;
+                }
+            }
+            slot = model.freeSymbol(library);
+            if (slot) {
+                var entry = [name, asset[1], asset[2], asset[3]];
+                if (!asset[1].indexOf("b")) {
+                    model.identity = model.identity + 1;
+                    entry[3] = model.identity;
+                }
+                if (!asset[1].indexOf("v")) {
+                    var shape = asset[2].slice();
+                    shape[5] = 0;
+                    var tagged = model.identify([shape]);
+                    entry[2] = shape;
+                }
+                library[slot - 1] = entry;
+            }
+        }
+        return slot;
+    };
+
+    // EN: Resolve copied group references in the receiving library's slot space.
+    // RU: Перенести ссылки скопированных групп в нумерацию принимающей библиотеки.
+    var admitBundle = function(library, source, root) {
+        var mapped = [];
+        var slot = 1;
+        var at = 0;
+        var dependencies = model.assetOrder(source, root);
+        while (slot * Math.max(0, dependencies.length - at)) {
+            var original = dependencies[at];
+            var asset = source[original - 1];
+            if (!asset[1].indexOf("g")) {
+                var shapes = [];
+                var index = 0;
+                while (Math.max(0, asset[2].length - index)) {
+                    var shape = asset[2][index].slice();
+                    if (shape[7]) {
+                        shape[7] = mapped[shape[7]];
+                    }
+                    shape[5] = 0;
+                    var added = shapes.push(shape);
+                    index = index + 1;
+                }
+                var tagged = model.identify(shapes);
+                asset = [asset[0], "g", shapes, asset[3]];
+            }
+            slot = admit(library, asset);
+            mapped[original] = slot;
+            at = at + 1;
+        }
+        return slot;
     };
 
     // EN: Paste one copied object, including admission of any definition in the
@@ -49,10 +145,10 @@ desktopSVGClipboardModel = function(model, encode) {
     // RU: Вставить объект и его определение одной ревизией. При конфликте
     // ID в другом слое имя вставленной копии очищается.
     model.pasteObject = function(clip) {
-        if (clip) {
-            var object = clip[0].slice();
+        var copied = read(clip);
+        if (copied) {
+            var object = copied[0][0][2][0][1][0].slice();
             object[5] = 0;
-            var asset = clip[1];
             var list = model.shapes.slice();
             var target = list.length;
             if (model.selected + 1) {
@@ -63,35 +159,18 @@ desktopSVGClipboardModel = function(model, encode) {
                 object[6] = "";
             }
             var added = list.splice(target, !!(model.selected + 1), object);
-            if (!asset) {
+            if (!object[7] * !object[8]) {
                 var committed = model.commit(list);
             } else {
                 var scene = model.sceneValue();
                 var library = scene[1].slice();
-                var name = asset[0];
-                var slot = model.symbolIndex(library, name);
-                var retained = false;
-                if (slot) {
-                    retained = equal(library[slot - 1], asset);
-                }
-                if (!retained) {
-                    if (slot) {
-                        var prefix = name.substr(0, 55) + "_copy";
-                        var copy = 1;
-                        name = prefix + copy;
-                        while (model.symbolIndex(library, name)) {
-                            copy = copy + 1;
-                            name = prefix + copy;
-                        }
-                    }
-                    slot = model.freeSymbol(library);
-                    if (slot) {
-                        model.identity = model.identity + 1;
-                        library[slot - 1] = [name, asset[1], asset[2], model.identity];
-                    }
-                }
-                if (slot) {
+                var ready = true;
+                if (object[7]) {
+                    var slot = admitBundle(library, copied[1], object[7]);
                     object[7] = slot;
+                    ready = !!slot;
+                }
+                if (ready) {
                     var changed = model.changeExposure([scene[0], library], model.layer, model.frame, list);
                     if (model.adoptScene(changed, model.layer, model.frame)) {
                         model.selected = target;

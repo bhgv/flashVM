@@ -23,10 +23,15 @@ desktopSVGSymbols = function(model, bounds) {
     model.describeInstance = function(shape, library) {
         var asset = library[shape[7] - 1];
         var bitmap = !asset[1].indexOf("b");
+        var group = !asset[1].indexOf("g");
         var source = asset[2];
         var box = [0, 0, source[1], source[2]];
         if (!bitmap) {
-            box = bounds(source);
+            if (group) {
+                box = asset[3];
+            } else {
+                box = bounds(source);
+            }
         }
         var width = Math.max(1, box[2] - box[0]);
         var height = Math.max(1, box[3] - box[1]);
@@ -38,7 +43,7 @@ desktopSVGSymbols = function(model, bounds) {
         var c = (nodes[3][1] - x) / height;
         var d = (nodes[3][2] - y) / height;
         var matrix = [a, b, c, d, x - a * box[0] - c * box[1], y - b * box[0] - d * box[1]];
-        return [source, matrix, bitmap];
+        return [source, matrix, bitmap + 2 * group];
     };
 
     // EN: Return a free one-based library slot, including permitted reuse after removal.
@@ -71,6 +76,19 @@ desktopSVGSymbols = function(model, bounds) {
     model.symbolReferenced = function(scene, slot) {
         var layer = 0;
         var used = false;
+        var index = 0;
+        var library = scene[1];
+        while (!used * Math.max(0, library.length - index)) {
+            var asset = library[index];
+            if (!!asset * !asset[1].indexOf("g")) {
+                var at = 0;
+                while (!used * Math.max(0, asset[2].length - at)) {
+                    used = !(asset[2][at][7] - slot);
+                    at = at + 1;
+                }
+            }
+            index = index + 1;
+        }
         while (!used * Math.max(0, scene[0].length - layer)) {
             var keys = scene[0][layer][2];
             var key = 0;
@@ -93,7 +111,7 @@ desktopSVGSymbols = function(model, bounds) {
     // to the shared definition. Existing Undo entries keep the original paths.
     // RU: Обновить ID отображения во всех ключах при правке общего определения.
     // История Undo сохраняет исходные контуры.
-    model.refreshInstances = function(scene, slot) {
+    model.refreshInstances = function(scene) {
         var layers = [];
         var layer = 0;
         while (Math.max(0, scene[0].length - layer)) {
@@ -105,7 +123,7 @@ desktopSVGSymbols = function(model, bounds) {
                 var shapes = frame[1].slice();
                 var at = 0;
                 while (Math.max(0, shapes.length - at)) {
-                    if (!!shapes[at][7] * !(shapes[at][7] - slot)) {
+                    if (shapes[at][7]) {
                         var shape = shapes[at].slice();
                         shape[5] = 0;
                         shapes[at] = shape;
@@ -113,7 +131,7 @@ desktopSVGSymbols = function(model, bounds) {
                     at = at + 1;
                 }
                 var tagged = model.identify(shapes);
-                var kept = keys.push([frame[0], shapes]);
+                var kept = keys.push([frame[0], shapes, frame[2]]);
                 key = key + 1;
             }
             var kept = layers.push([track[0], track[1], keys]);

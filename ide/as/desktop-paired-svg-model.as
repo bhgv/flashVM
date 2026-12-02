@@ -24,6 +24,7 @@ desktopSVGModel = function() {
     model.change = 0;
     model.identity = 0;
     model.scene = false;
+    model.projected = false;
     model.layer = 0;
     model.frame = 1;
     model.sceneError = "";
@@ -73,6 +74,7 @@ desktopSVGModel = function() {
             var tagged = model.identify(shapes);
             model.shapes = shapes;
             model.scene = scene;
+            model.projected = false;
         } else {
             if (!model.sceneError) {
                 model.sceneError = "Scene capacity reached.";
@@ -94,6 +96,7 @@ desktopSVGModel = function() {
             model.scene = snapshot[1];
             model.layer = snapshot[2];
             model.frame = snapshot[3];
+            model.projected = false;
             model.selected = 0 - 1;
             model.node = 0 - 1;
             model.change = model.change + 1;

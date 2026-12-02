@@ -14,6 +14,58 @@ desktopSVGSceneLimits = function(model) {
         return 160 + 35 * shape[3].length;
     };
 
+    // EN: Budget each definition's expanded paint and its stored records.
+    // RU: Оценить отрисовку развёрнутого определения и размер его записей.
+    var libraryBudget = function(library, order) {
+        var stats = [];
+        var stored = 0;
+        var at = 0;
+        var valid = true;
+        while (valid * Math.max(0, order.length - at)) {
+            var slot = order[at];
+            var asset = library[slot - 1];
+            var parts = 1;
+            var nodes = 5;
+            var cover = 0;
+            stored = stored + 160;
+            if (!asset[1].indexOf("b")) {
+                var bytes = asset[2][3].length;
+                stored = stored + bytes;
+                cover = 320 + bytes;
+            } else {
+                if (!asset[1].indexOf("g")) {
+                    parts = 0;
+                    nodes = 0;
+                    cover = 160;
+                    var item = 0;
+                    while (Math.max(0, asset[2].length - item)) {
+                        var child = asset[2][item];
+                        stored = stored + pathCost(child);
+                        var slotCost = stats[child[7]];
+                        if (slotCost) {
+                            parts = parts + slotCost[0];
+                            nodes = nodes + slotCost[1];
+                            cover = cover + slotCost[2];
+                        } else {
+                            parts = parts + 1;
+                            nodes = nodes + child[3].length;
+                            cover = cover + pathCost(child);
+                        }
+                        item = item + 1;
+                    }
+                } else {
+                    nodes = asset[2][3].length;
+                    cover = pathCost(asset[2]);
+                    stored = stored + cover;
+                }
+            }
+            valid = parts * !Math.max(0, parts - 32) * !Math.max(0, nodes - 16384);
+            stats[slot] = [parts, nodes, cover];
+            at = at + 1;
+        }
+        return [stats, stored, valid];
+    };
+
     // EN: Reserve a named object's ID across layers, including other authored exposures.
     // RU: Проверить занятость ID в других слоях, включая остальные экспозиции.
     model.otherLayerId = function(scene, active, name) {
@@ -46,24 +98,18 @@ desktopSVGSceneLimits = function(model) {
         var library = scene[1];
         var names = [];
         var valid = layers.length * !Math.max(0, layers.length - 8) * !Math.max(0, library.length - 16);
-        var cost = 2048;
+        var order = model.assetOrder(library, 0);
+        if (!order) {
+            model.sceneError = "A group cannot contain itself or a missing symbol.";
+        }
+        var budget = libraryBudget(library, order);
+        var metrics = budget[0];
+        var cost = 2048 + budget[1];
+        valid = valid * !!order * budget[2];
         var keys = 0;
         var maxObjects = 0;
         var maxNodes = 0;
         var index = 0;
-        while (valid * Math.max(0, library.length - index)) {
-            var asset = library[index];
-            if (asset) {
-                cost = cost + 160;
-                if (!asset[1].indexOf("b")) {
-                    cost = cost + asset[2][3].length;
-                } else {
-                    cost = cost + pathCost(asset[2]);
-                }
-            }
-            index = index + 1;
-        }
-        index = 0;
         while (valid * Math.max(0, layers.length - index)) {
             var track = layers[index];
             var frames = track[2];
@@ -78,7 +124,7 @@ desktopSVGSceneLimits = function(model) {
                 var shapes = frame[1];
                 valid = Math.max(0, frame[0] - previous) * !Math.max(0, frame[0] - 120);
                 previous = frame[0];
-                largest = Math.max(largest, shapes.length);
+                var objects = 0;
                 var nodes = 0;
                 var item = 0;
                 while (valid * Math.max(0, shapes.length - item)) {
@@ -97,23 +143,23 @@ desktopSVGSceneLimits = function(model) {
                     }
                     var stored = pathCost(shape);
                     var preview = stored;
+                    var parts = 1;
                     if (linked) {
-                        var asset = library[linked - 1];
+                        var asset = metrics[linked];
                         valid = valid * !!asset * !(size - 5);
                         if (asset) {
-                            if (!asset[1].indexOf("b")) {
-                                preview = 320 + asset[2][3].length;
-                            } else {
-                                size = asset[2][3].length;
-                                preview = pathCost(asset[2]);
-                            }
+                            parts = asset[0];
+                            size = asset[1];
+                            preview = asset[2];
                         }
                     }
                     cost = cost + stored + !at * track[1] * preview;
                     nodes = nodes + size;
+                    objects = objects + parts;
                     item = item + 1;
                 }
                 densest = Math.max(densest, nodes);
+                largest = Math.max(largest, objects);
                 at = at + 1;
             }
             maxObjects = maxObjects + largest;

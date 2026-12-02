@@ -85,5 +85,8 @@ desktopSVGTransform = function(edit, p, project) {
             at = at + 1;
         }
     }
-    return [shape[0], shape[1], shape[2], transformed, shape[4], 0, shape[6], shape[7]];
+    var changed = shape.slice();
+    changed[3] = transformed;
+    changed[5] = 0;
+    return changed;
 };

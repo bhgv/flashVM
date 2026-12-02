@@ -44,6 +44,7 @@ updateDesktopSVGPaths = function(editor, ids) {
             state.clip = paths.createEmptyMovieClip("path" + id, at + 1);
             state.id = id;
             state.ready = false;
+            state.part = 0;
             state.generation = editor.geometry;
             editor.sceneDelivery = editor.sceneDelivery + 1;
             state.delivery = editor.sceneDelivery;

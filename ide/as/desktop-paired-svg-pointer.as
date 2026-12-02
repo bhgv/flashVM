@@ -14,6 +14,7 @@ routeDesktopSVGInput = function(kind, code, phase) {
     var down = !(kind - 2) * !(phase - 2) + !(kind - 8) * !(phase - 1);
     var x = desktopPointerX;
     var y = desktopPointerY;
+    consumed = _root.releaseDesktopSVGMovie(kind, code, phase, down, x, y);
     if (desktopSVGRelease) {
         if (!(kind - desktopSVGRelease[0]) * !(code - desktopSVGRelease[1]) * !down) {
             consumed = true;

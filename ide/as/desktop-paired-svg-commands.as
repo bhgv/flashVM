@@ -40,9 +40,13 @@ desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
                 result = [sequence, "part", model.frozen.substring(job[2], end), end];
             } else {
                 if (!op.indexOf("path")) {
-                    result = path(sequence, job[2], job[3]);
+                    var part = 0;
+                    if (job[4]) {
+                        part = job[4];
+                    }
+                    result = path(sequence, job[2], job[3], part);
                 } else {
-                    if (!op.indexOf("freeze")) {
+                    if (!op.indexOf("freeze") + !op.indexOf("movieSnapshot")) {
                         finish();
                         if (model.change - model.frozenChange) {
                             if (model.scene) {
@@ -53,6 +57,9 @@ desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
                             model.frozenChange = model.change;
                         }
                         result = [sequence, "frozen", model.frozen.length, 0, 0, model.change];
+                        if (!op.indexOf("movieSnapshot")) {
+                            result = [sequence, "movie", model.frozen];
+                        }
                     }
                 }
             }
@@ -77,6 +84,9 @@ desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
                 var mode = job[2];
                 var layerChanged = model.layerAction(mode, job[3], scene);
                 var libraryChanged = model.libraryAction(mode, job[3], job[4], scene);
+                if (!mode.indexOf("linkFrame") + !mode.indexOf("clearFrame")) {
+                    var linked = model.linkFrame(scene, job[3], !mode.indexOf("clearFrame"));
+                }
             }
             if (!op.indexOf("name")) {
                 var error = model.nameObject(job[2], job[3]);

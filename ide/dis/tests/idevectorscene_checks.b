@@ -32,4 +32,37 @@ scenefile()
         (status, document) = vector->parse(failed[i]);
         require(status == vector->Invalid && document == nil, "refuse an invalid scene atomically");
     }
+    scenemovie();
+}
+
+
+# EN: Validate dependency order, stop/tween flags, link targets and first-frame groups.
+# RU: Проверить порядок зависимостей, флаги, цели кнопок и группы первого кадра.
+scenemovie()
+{
+    prefix := "<svg>\n  <metadata id=\"flashvm-scene-v1\">\n";
+    path := "2581959|1|0|~|M 10 10 L 90 10 L 90 50 L 10 50 Z \n";
+    group := "G|2|Badge|1\n";
+    leaf := "A|0|" + path;
+    nested := "G|1|Stack|1\nA|2|" + path;
+    scene := "L|Main|1\nK|1|3\n";
+    object := "P|placed|1|" + path;
+    end := "K|5\n</metadata>\n";
+    cover := "<g id='placed'><path fill='#245ac4' d='M 10 10 L 90 10 L 90 50 L 10 50 Z '/></g></svg>";
+    file := prefix + group + leaf + nested + scene + object + end + cover;
+    (status, document) := vector->parse(file);
+    require(status == vector->Ok && document.project == file && vector->svg(document) == file,
+        "scene accepts dependency-first mixed-art records and a grouped cover");
+    bad := array[] of {
+        prefix + nested + group + leaf + scene + object + end + cover,
+        prefix + group + "A|2|" + path + scene + object + end + cover,
+        prefix + group + scene + object + end + cover,
+        prefix + group + leaf + nested + "L|Main|1\nK|1|4\n" + object + end + cover,
+        prefix + group + leaf + nested + scene + object[0:len object-1] + "|121\n" + end + cover,
+        prefix + group + leaf + nested + scene + object + end + "<g id='placed'></g></svg>",
+        prefix + group + leaf + nested + scene + object + end + "<g transform='translate(0)'/>" + cover};
+    for (i := 0; i < len bad; i++) {
+        (status, document) = vector->parse(bad[i]);
+        require(status == vector->Invalid && document == nil, "invalid movie leaves no partial scene");
+    }
 }

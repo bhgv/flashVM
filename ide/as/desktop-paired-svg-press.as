@@ -33,6 +33,7 @@ pressDesktopSVG = function(svg, point, style, x, y, kind, code) {
             desktopSVGRelease = [kind, code];
         } else {
             if (button) {
+                svg.sceneTesting = false;
                 if (!(button - 33)) {
                     var opened = _root.openDesktopSVGId(svg);
                 } else {
@@ -40,17 +41,21 @@ pressDesktopSVG = function(svg, point, style, x, y, kind, code) {
                 }
                 desktopSVGRelease = [kind, code];
             } else {
-                var stopped = _root.stopDesktopSVGPlayback(svg);
-                var view = svg.frame[9];
-                if (!view[2][view[1]][1]) {
-                    desktopSVGRelease = [kind, code];
+                if (svg.sceneTesting) {
+                    var preview = _root.pressDesktopSVGMovie(svg, point, kind, code);
                 } else {
-                    if (!(style[0] - 1) + !(style[0] - 5)) {
-                        var ink = _root.beginDesktopSVGInk(svg, point, style);
-                        desktopInkPointer = [kind, code];
+                    var stopped = _root.stopDesktopSVGPlayback(svg);
+                    var view = svg.frame[9];
+                    if (!view[2][view[1]][1]) {
+                        desktopSVGRelease = [kind, code];
                     } else {
-                        desktopSVGContact = [svg, kind, code];
-                        var placed = _root.desktopSVGGestureInput(svg, 1, point);
+                        if (!(style[0] - 1) + !(style[0] - 5)) {
+                            var ink = _root.beginDesktopSVGInk(svg, point, style);
+                            desktopInkPointer = [kind, code];
+                        } else {
+                            desktopSVGContact = [svg, kind, code];
+                            var placed = _root.desktopSVGGestureInput(svg, 1, point);
+                        }
                     }
                 }
             }

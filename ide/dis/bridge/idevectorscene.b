@@ -112,6 +112,15 @@ scenedimensions(w, h: string, r: ref Reader): int
 }
 
 
+# EN: Check the fixed quad used by library placements, including nested groups.
+# RU: Проверить фиксированную рамку экземпляра библиотеки, включая группы.
+scenequad(nodes: array of Node): int
+{
+    return len nodes == 5 && nodes[0].verb == Move && nodes[1].verb == Segment &&
+        nodes[2].verb == Segment && nodes[3].verb == Segment && nodes[4].verb == Close;
+}
+
+
 # EN: Check the layer/asset/key order, references, limits and object identities
 # before accepting any authored data. Metadata cannot execute or fetch a resource.
 # RU: Проверить порядок слоёв, ресурсов и ключей, ссылки, лимиты и идентичность
@@ -119,11 +128,14 @@ scenedimensions(w, h: string, r: ref Reader): int
 scenevalid(sys: Sys, source: string, r: ref Reader): int
 {
     (count, lines) := sys->tokenize(source, "\n");
-    if (count == 0 || count > SceneSlots + 8 + SceneKeys*(MaxShapes+1)) {
+    if (count == 0 || count > SceneSlots*(MaxShapes+1) + 8 + SceneKeys*(MaxShapes+1)) {
         return 0;
     }
     assets := array[SceneSlots] of string;
     rendered := array[SceneSlots] of {* => 0};
+    painted := array[SceneSlots] of {* => 0};
+    group := -1;
+    groupchildren := 0;
     layers := array[8] of string;
     names := array[SceneKeys*MaxShapes] of string;
     owners := array[len names] of int;
@@ -132,6 +144,7 @@ scenevalid(sys: Sys, source: string, r: ref Reader): int
     key := 0;
     keys := 0;
     objects := 0;
+    leaves := 0;
     nodes := 0;
     maxobjects := 0;
     maxnodes := 0;
@@ -143,11 +156,17 @@ scenevalid(sys: Sys, source: string, r: ref Reader): int
         if (len line < 3 || line[1] != '|') {
             return 0;
         }
+        if (groupchildren && line[0] != 'A') {
+            return 0;
+        }
         case line[0] {
-        'V' or 'B' =>
+        'V' or 'B' or 'G' =>
             n := 8;
             if (line[0] == 'B') {
                 n = 7;
+            }
+            if (line[0] == 'G') {
+                n = 4;
             }
             words := sceneitems(sys, line, "|", n);
             if (layer || words == nil) {
@@ -163,17 +182,50 @@ scenevalid(sys: Sys, source: string, r: ref Reader): int
                 }
             }
             assets[slot] = words[2];
+            painted[slot] = 1;
             if (line[0] == 'B') {
                 if (!sceneformat(words[3]) || !scenedimensions(words[4], words[5], r) || !scenebase64(words[6])) {
                     return 0;
                 }
                 rendered[slot] = 5;
-            } else {
+            } else if (line[0] == 'V') {
                 rendered[slot] = len scenepath(words, 3, r);
                 if (!rendered[slot]) {
                     return 0;
                 }
+            } else {
+                group = slot;
+                painted[slot] = 0;
+                groupchildren = integer(words[3], r);
+                if (groupchildren <= 0 || groupchildren > MaxShapes) {
+                    return 0;
+                }
             }
+        'A' =>
+            words := sceneitems(sys, line, "|", 7);
+            if (!groupchildren || words == nil) {
+                return 0;
+            }
+            geometry := scenepath(words, 2, r);
+            slot := integer(words[1], r);
+            if (len geometry == 0 || slot < 0 || slot > SceneSlots) {
+                return 0;
+            }
+            parts := 1;
+            size := len geometry;
+            if (slot) {
+                if (slot-1 == group || !rendered[slot-1] || !scenequad(geometry)) {
+                    return 0;
+                }
+                parts = painted[slot-1];
+                size = rendered[slot-1];
+            }
+            painted[group] += parts;
+            rendered[group] += size;
+            if (painted[group] > MaxShapes || rendered[group] > MaxTotal) {
+                return 0;
+            }
+            groupchildren--;
         'L' =>
             words := sceneitems(sys, line, "|", 3);
             if (layer >= len layers || (layer && !key) || words == nil ||
@@ -191,6 +243,12 @@ scenevalid(sys: Sys, source: string, r: ref Reader): int
             maxobjects = maxnodes = key = 0;
         'K' =>
             words := sceneitems(sys, line, "|", 2);
+            if (words == nil) {
+                words = sceneitems(sys, line, "|", 3);
+                if (words == nil || len words[2] != 1 || words[2][0] < '1' || words[2][0] > '3') {
+                    return 0;
+                }
+            }
             if (!layer || words == nil || ++keys > SceneKeys) {
                 return 0;
             }
@@ -199,9 +257,19 @@ scenevalid(sys: Sys, source: string, r: ref Reader): int
                 return 0;
             }
             key = frame;
-            objects = nodes = 0;
+            objects = nodes = leaves = 0;
         'P' =>
             words := sceneitems(sys, line, "|", 8);
+            if (words == nil) {
+                words = sceneitems(sys, line, "|", 9);
+                if (words == nil) {
+                    return 0;
+                }
+                target := integer(words[8], r);
+                if (target <= 0 || target > 120) {
+                    return 0;
+                }
+            }
             if (!key || words == nil || objects >= MaxShapes) {
                 return 0;
             }
@@ -232,17 +300,18 @@ scenevalid(sys: Sys, source: string, r: ref Reader): int
                 return 0;
             }
             size := len geometry;
+            parts := 1;
             if (slot) {
-                if (size != 5 || !rendered[slot-1] ||
-                    geometry[0].verb != Move || geometry[1].verb != Segment ||
-                    geometry[2].verb != Segment || geometry[3].verb != Segment || geometry[4].verb != Close) {
+                if (!rendered[slot-1] || !scenequad(geometry)) {
                     return 0;
                 }
                 size = rendered[slot-1];
+                parts = painted[slot-1];
             }
             nodes += size;
-            if (objects > maxobjects) {
-                maxobjects = objects;
+            leaves += parts;
+            if (leaves > maxobjects) {
+                maxobjects = leaves;
             }
             if (nodes > maxnodes) {
                 maxnodes = nodes;
@@ -254,7 +323,7 @@ scenevalid(sys: Sys, source: string, r: ref Reader): int
             return 0;
         }
     }
-    return layer != 0 && key != 0 && totalobjects+maxobjects <= MaxShapes &&
+    return groupchildren == 0 && layer != 0 && key != 0 && totalobjects+maxobjects <= MaxShapes &&
         totalnodes+maxnodes <= MaxTotal;
 }
 

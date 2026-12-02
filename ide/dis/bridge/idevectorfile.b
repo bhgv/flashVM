@@ -120,10 +120,13 @@ parse(text: string): (int, ref Document)
         return (Ok, doc);
     }
     storage := array[MaxShapes] of ref Shape;
-    names := array[MaxShapes] of string;
+    names := array[2*MaxShapes] of string;
+    known := 0;
     count := 0;
     objects := 0;
     project := 0;
+    group := 0;
+    groups := 0;
     total := 0;
     for (;;) {
         (label, values, selfclose) := tag(r);
@@ -132,7 +135,7 @@ parse(text: string): (int, ref Document)
         }
         if (label == "/svg") {
             xmlspace(r);
-            if (r.bad || len values != 0 || selfclose || r.at != len text) {
+            if (r.bad || group || len values != 0 || selfclose || r.at != len text) {
                 return (Invalid, nil);
             }
             doc.shapes = storage[0:count];
@@ -148,7 +151,14 @@ parse(text: string): (int, ref Document)
             project = 1;
             continue;
         }
-        if (objects == MaxShapes) {
+        if (project && label == "/g") {
+            if (!group || group == objects+1 || len values || selfclose) {
+                return (Invalid, nil);
+            }
+            group = 0;
+            continue;
+        }
+        if (objects == MaxShapes || known == len names) {
             return (Limit, nil);
         }
         object := attribute(values, "id", "");
@@ -157,12 +167,22 @@ parse(text: string): (int, ref Document)
                 return (Invalid, nil);
             }
         }
-        for (i = 0; i < objects && object != ""; i++) {
+        for (i = 0; i < known && object != ""; i++) {
             if (names[i] == object) {
                 return (Invalid, nil);
             }
         }
-        names[objects++] = object;
+        names[known++] = object;
+        if (project && label == "g") {
+            if (group || groups == MaxShapes || selfclose ||
+                (len values != 0 && (len values != 2 || values[0] != "id"))) {
+                return (Invalid, nil);
+            }
+            groups++;
+            group = objects+1;
+            continue;
+        }
+        objects++;
         if (project && label == "image" && selfclose) {
             if (!sceneimage(values, r) || r.bad) {
                 return (Invalid, nil);

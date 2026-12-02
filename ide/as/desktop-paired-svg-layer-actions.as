@@ -20,19 +20,42 @@ desktopSVGLayerActions = function(model) {
         var at = model.exposure(track, current);
         var exact = !(frames[at][0] - current);
         var changed = false;
-        if (!mode.indexOf("keyRemove")) {
-            if (exact * (current - 1)) {
-                var removed = frames.splice(at, 1);
+        if (!mode.indexOf("keyTween") + !mode.indexOf("keyStop")) {
+            var tween = !mode.indexOf("keyTween");
+            var previous = model.keyFlags(frames[at]);
+            var stopped = Math.floor(previous / 2);
+            var moving = previous - 2 * stopped;
+            if (exact * (!tween + tween * (moving + Math.max(0, frames.length - at - 1)))) {
+                var key = frames[at].slice();
+                key[2] = previous + tween * (1 - 2 * moving) + !tween * 2 * (1 - 2 * stopped);
+                frames[at] = key;
                 changed = true;
+            } else {
+                model.sceneError = "Select a key. Tween also needs a following key.";
             }
         } else {
-            var shapes = model.shapes;
-            if (!mode.indexOf("keyBlank")) {
-                shapes = [];
-            }
-            if (!exact + !mode.indexOf("keyBlank") * model.shapes.length) {
-                var added = frames.splice(at + !exact, exact, [current, shapes]);
-                changed = true;
+            if (!mode.indexOf("keyRemove")) {
+                if (exact * (current - 1)) {
+                    var removed = frames.splice(at, 1);
+                    changed = true;
+                }
+            } else {
+                var shapes = model.shapes;
+                if (!mode.indexOf("keyBlank")) {
+                    shapes = [];
+                }
+                if (!exact + !mode.indexOf("keyBlank") * model.shapes.length) {
+                    var flags = 0;
+                    if (exact) {
+                        flags = model.keyFlags(frames[at]);
+                    } else {
+                        if (model.insideTween(frames, at, current)) {
+                            flags = 1;
+                        }
+                    }
+                    var added = frames.splice(at + !exact, exact, [current, shapes, flags]);
+                    changed = true;
+                }
             }
         }
         if (changed) {

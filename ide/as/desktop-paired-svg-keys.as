@@ -79,6 +79,8 @@ handleDesktopSVGCanvasKey = function(svg, kind, code, phase, text, control) {
     } else {
         if (phase) {
             if (!(code - 27)) {
+                svg.sceneTesting = false;
+                desktopSVGMoviePress = false;
                 if (desktopInkClip) {
                     if (!!desktopInkPane._desktopVector * !!desktopInkPointer) {
                         // EN/RU: Retain the canceled release locally / Принять отменённое отпускание локально.

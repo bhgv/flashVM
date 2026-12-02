@@ -68,7 +68,11 @@ submitDesktopSceneEntry = function(editor, action, value) {
     if (!action.indexOf("import")) {
         var queued = _root.importDesktopSVGImage(editor, value);
     } else {
-        var queued = _root.queueDesktopScene(editor, action, value);
+        if (!action.indexOf("export")) {
+            var exported = _root.exportDesktopSVGMovie(editor, value);
+        } else {
+            var queued = _root.queueDesktopScene(editor, action, value);
+        }
     }
 };
 
@@ -84,7 +88,10 @@ pressDesktopSVGScene = function(editor, code) {
         editor.sceneOpen = !editor.sceneOpen;
         var resized = _root.resizeDesktopSVGPage(editor);
     }
-    if (Math.max(0, 4 - code)) {
+    if (code - 62) {
+        editor.sceneTesting = false;
+    }
+    if (Math.max(0, 5 - code)) {
         editor.sceneTab = code;
     }
     if (Math.max(0, code - 29) * !Math.max(0, code - 37)) {
@@ -115,8 +122,8 @@ pressDesktopSVGScene = function(editor, code) {
             editor.scenePlaying = true;
         }
     }
-    if (Math.max(0, code - 22) * !Math.max(0, code - 25)) {
-        var mode = ["keyCopy", "keyBlank", "keyRemove"][code - 23];
+    if (Math.max(0, code - 22) * !Math.max(0, code - 27)) {
+        var mode = ["keyCopy", "keyBlank", "keyRemove", "keyTween", "keyStop"][code - 23];
         var queued = _root.queueDesktopScene(editor, mode, 0);
     }
     if (Math.max(0, code - 100) * !Math.max(0, code - 220)) {
@@ -133,9 +140,28 @@ pressDesktopSVGScene = function(editor, code) {
     if (!(code - 54) * !!editor.frame[5].length) {
         var field = _root.openDesktopSVGField(editor, 0, "Symbol name", "", "define", 65);
     }
+    if (!(code - 58)) {
+        var field = _root.openDesktopSVGField(editor, 0, "Group current layer as symbol", "", "groupDefine", 65);
+    }
     if (library.length * Math.max(0, code - 54) * !Math.max(0, code - 57)) {
         var mode = ["place", "update", "assetRemove"][code - 55];
         var queued = _root.queueDesktopScene(editor, mode, library[selected][0]);
+    }
+    if (!(code - 60) * !!editor.frame[5].length) {
+        var value = "";
+        if (view[8]) {
+            value = "" + view[8];
+        }
+        var field = _root.openDesktopSVGField(editor, 0, "Button target frame (1 to 120)", value, "linkFrame", 3);
+    }
+    if (!(code - 61)) {
+        var cleared = _root.queueDesktopScene(editor, "clearFrame", "");
+    }
+    if (!(code - 62)) {
+        var tested = _root.testDesktopSVGMovie(editor);
+    }
+    if (!(code - 63) * !editor.sceneExport) {
+        var field = _root.openDesktopSVGField(editor, 0, "New SWF path in workspace", "scene.swf", "export", 1024);
     }
     var shown = _root.paintDesktopSVGPane(editor);
 };

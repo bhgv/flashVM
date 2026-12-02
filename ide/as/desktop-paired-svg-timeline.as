@@ -27,30 +27,15 @@ desktopSVGTimeline = function(model) {
         return index;
     };
 
-    // EN: Return paths on the visible layers at frame, in paint order.
-    // RU: Вернуть пути видимых слоёв в данном кадре по порядку отрисовки.
-    model.scenePaths = function(scene, frame) {
-        var shapes = [];
-        var layers = scene[0];
-        var index = 0;
-        while (Math.max(0, layers.length - index)) {
-            var layer = layers[index];
-            if (layer[1]) {
-                var part = layer[2][model.exposure(layer, frame)][1];
-                shapes = shapes.concat(part);
-            }
-            index = index + 1;
-        }
-        return shapes;
-    };
-
     // EN: Resolve the selected layer and retain only the new playhead's exposure.
     // RU: Найти выбранный слой и удержать экспозицию нового положения курсора.
     model.seek = function(scene, layer, frame) {
         var track = scene[0][layer];
         model.frame = frame;
         model.layer = layer;
-        model.shapes = track[2][model.exposure(track, frame)][1];
+        model.shapes = model.sample(track, frame);
+        var tagged = model.identify(model.shapes);
+        model.projected = false;
         model.selected = 0 - 1;
         model.node = 0 - 1;
         model.edit = false;
@@ -73,7 +58,12 @@ desktopSVGTimeline = function(model) {
         var track = scene[0][layer];
         var keys = track[2].slice();
         var index = model.exposure(track, frame);
-        keys[index] = [keys[index][0], shapes];
+        var key = keys[index];
+        if (model.insideTween(keys, index, frame)) {
+            var inserted = keys.splice(index + 1, 0, [frame, shapes, 1]);
+        } else {
+            keys[index] = [key[0], shapes, key[2]];
+        }
         return model.replaceLayer(scene, layer, [track[0], track[1], keys]);
     };
 
@@ -99,19 +89,20 @@ desktopSVGTimeline = function(model) {
         var scene = model.sceneValue();
         var layers = [];
         var library = [];
-        var extent = 1;
+        var extent = model.movieExtent(scene);
         var at = 0;
         while (Math.max(0, scene[0].length - at)) {
             var track = scene[0][at];
             var keys = [];
+            var flags = [];
             var index = 0;
             while (Math.max(0, track[2].length - index)) {
                 var frame = track[2][index][0];
                 var kept = keys.push(frame);
-                extent = Math.max(extent, frame);
+                var marked = flags.push(model.keyFlags(track[2][index]));
                 index = index + 1;
             }
-            var layer = layers.push([track[0], track[1], keys]);
+            var layer = layers.push([track[0], track[1], keys, flags]);
             at = at + 1;
         }
         at = 0;
@@ -122,6 +113,13 @@ desktopSVGTimeline = function(model) {
             }
             at = at + 1;
         }
-        return [model.frame, model.layer, layers, library, extent, model.sceneError, !!model.scene];
+        var action = 0;
+        var shape = model.shapes[model.selected];
+        if (shape[8]) {
+            action = shape[8];
+        }
+        var view = [model.frame, model.layer, layers, library, extent, model.sceneError, !!model.scene];
+        var controls = view.push(model.movieStop(scene, model.frame), action);
+        return view;
     };
 };

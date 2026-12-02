@@ -24,13 +24,12 @@ placeDesktopSVGObject = function(clip, value) {
 // RU: Опубликовать готовый клип после присоединения пикселей на его глубину.
 attachDesktopSVGImage = function(editor, state, matrix, bitmap) {
     if (bitmap) {
-        var placed = _root.placeDesktopSVGObject(state.clip, matrix);
-        var attached = state.clip.attachBitmap(bitmap, 1, "never", true);
+        var placed = _root.placeDesktopSVGObject(state.target, matrix);
+        var attached = state.target.attachBitmap(bitmap, 1, "never", true);
     } else {
         editor.sceneNotice = "Cannot decode a scene image.";
     }
-    state.ready = true;
-    var shown = _root.finishDesktopSVGFrame(editor);
+    var shown = _root.finishDesktopSVGPart(editor, state);
 };
 
 

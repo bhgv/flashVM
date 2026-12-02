@@ -70,7 +70,7 @@ paintDesktopSVGScenePanel = function(editor) {
         var toggle = _root.paintDesktopSVGSceneButton(header, 1, "Scene", [0, 0, 46, 18], false);
     }
     var signature = editor.sceneTab + "|" + editor.timelineOrigin + "|" + editor.libraryCursor + "|" +
-        !!editor.scenePlaying + "|" + view.join("|") + "|" + editor.sceneNotice;
+        !!editor.scenePlaying + "|" + !!editor.sceneTesting + "|" + view.join("|") + "|" + editor.sceneNotice;
     var panel = pane.getInstanceAtDepth(15);
     if (editor.sceneOpen * (!panel + !!signature.indexOf(editor.scenePanelKey) +
         Math.abs(signature.length - editor.scenePanelKey.length))) {
@@ -79,11 +79,11 @@ paintDesktopSVGScenePanel = function(editor) {
         panel._x = editor.gutter + 2;
         panel._y = pane._hitHeight - 80;
         var shade = _root.paintDesktopSVGRect(panel, 0, 0, width, 78, 15922423);
-        var tabs = ["Layers", "Timeline", "Library"];
+        var tabs = ["Layers", "Timeline", "Library", "Movie"];
         var at = 0;
-        while (Math.max(0, 3 - at)) {
+        while (Math.max(0, tabs.length - at)) {
             var tab = _root.paintDesktopSVGSceneButton(panel, at + 1, tabs[at],
-                [width * at / 3, 0, width / 3, 17], !(editor.sceneTab - at - 1));
+                [width * at / tabs.length, 0, width / tabs.length, 17], !(editor.sceneTab - at - 1));
             at = at + 1;
         }
         if (!(editor.sceneTab - 1)) {
@@ -92,10 +92,14 @@ paintDesktopSVGScenePanel = function(editor) {
             if (!(editor.sceneTab - 2)) {
                 var frames = _root.paintDesktopSVGTimeline(editor, panel, width, view);
             } else {
-                var library = _root.paintDesktopSVGLibrary(editor, panel, width, view);
+                if (!(editor.sceneTab - 3)) {
+                    var library = _root.paintDesktopSVGLibrary(editor, panel, width, view);
+                } else {
+                    var movie = _root.paintDesktopSVGMovie(editor, panel, width, view);
+                }
             }
         }
-        var notice = panel.createTextField("status", 4, 2, 58, width - 4, 18);
+        var notice = panel.createTextField("status", 5, 2, 58, width - 4, 18);
         notice.text = editor.sceneNotice;
         if (view[5]) {
             notice.text = view[5];

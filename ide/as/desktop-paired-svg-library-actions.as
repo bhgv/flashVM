@@ -23,7 +23,10 @@ desktopSVGLibraryActions = function(model, bounds) {
                 width = art[1] * fit;
                 height = art[2] * fit;
             } else {
-                var box = bounds(art);
+                var box = asset[3];
+                if (asset[1].indexOf("g")) {
+                    box = bounds(art);
+                }
                 width = box[2] - box[0];
                 height = box[3] - box[1];
                 x = box[0];
@@ -38,6 +41,9 @@ desktopSVGLibraryActions = function(model, bounds) {
             var list = model.shapes.slice();
             var index = replace * model.selected + !replace * list.length;
             var object = model.instance(slot, x, y, width, height, name);
+            if (replace) {
+                object[8] = model.shapes[model.selected][8];
+            }
             var added = list.splice(index, !!replace, object);
             var next = model.changeExposure(scene, model.layer, model.frame, list);
             if (model.adoptScene(next, model.layer, model.frame)) {
@@ -50,11 +56,36 @@ desktopSVGLibraryActions = function(model, bounds) {
         }
     };
 
+    // EN: Replace the active exposure with a linked instance of its artwork.
+    // RU: Заменить действующую экспозицию экземпляром группы её компонентов.
+    var group = function(scene, name) {
+        var slot = model.freeSymbol(scene[1]);
+        var track = scene[0][model.layer];
+        if (slot * !!name * model.validObjectId(name) * !model.symbolIndex(scene[1], name) *
+            track[1] * Math.max(0, model.shapes.length - 1)) {
+            var asset = model.makeGroup(name, model.shapes);
+            var box = asset[3];
+            var library = scene[1].slice();
+            library[slot - 1] = asset;
+            var object = model.instance(slot, box[0], box[1], box[2] - box[0], box[3] - box[1], "");
+            var next = model.changeExposure([scene[0], library], model.layer, model.frame, [object]);
+            if (model.adoptScene(next, model.layer, model.frame)) {
+                model.tool = 6;
+                model.selected = 0;
+            }
+        } else {
+            model.sceneError = "Use an unused name and at least two objects on a visible layer.";
+        }
+    };
+
     return function(mode, argument, detail, scene) {
         var library = scene[1];
         var selected = model.shapes[model.selected];
         if (!mode.indexOf("place")) {
             var placed = place(scene, argument, false);
+        }
+        if (!mode.indexOf("groupDefine")) {
+            var defined = group(scene, argument);
         }
         if (!mode.indexOf("define") + !mode.indexOf("import")) {
             var picture = !mode.indexOf("import");
@@ -83,13 +114,24 @@ desktopSVGLibraryActions = function(model, bounds) {
         if (!mode.indexOf("update")) {
             var slot = argument;
             var asset = library[slot - 1];
-            if (!!asset * !!asset[1].indexOf("b") * !!selected * !selected[7]) {
+            if (!!asset * !asset[1].indexOf("g") * model.shapes.length) {
                 var next = library.slice();
-                next[slot - 1] = [asset[0], "v", selected];
-                var derived = model.refreshInstances([scene[0], next], slot);
-                var applied = model.adoptScene(derived, model.layer, model.frame);
+                next[slot - 1] = model.makeGroup(asset[0], model.shapes);
+                if (model.assetOrder(next, 0)) {
+                    var derived = model.refreshInstances([scene[0], next]);
+                    var applied = model.adoptScene(derived, model.layer, model.frame);
+                } else {
+                    model.sceneError = "Use artwork that does not contain this group.";
+                }
             } else {
-                model.sceneError = "Select a vector symbol and an editable replacement path.";
+                if (!!asset * !asset[1].indexOf("v") * !!selected * !selected[7]) {
+                    var next = library.slice();
+                    next[slot - 1] = [asset[0], "v", selected];
+                    var derived = model.refreshInstances([scene[0], next]);
+                    var applied = model.adoptScene(derived, model.layer, model.frame);
+                } else {
+                    model.sceneError = "Select a vector symbol and an editable replacement path.";
+                }
             }
         }
         if (!mode.indexOf("assetRemove") * !!library[argument - 1]) {

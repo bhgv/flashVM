@@ -32,9 +32,10 @@ paintDesktopSVGLayers = function(editor, panel, width, view) {
 paintDesktopSVGTimeline = function(editor, panel, width, view) {
     var keys = view[2][view[1]][2];
     var marked = [];
+    var flags = view[2][view[1]][3];
     var at = 0;
     while (Math.max(0, keys.length - at)) {
-        marked[keys[at]] = true;
+        marked[keys[at]] = 1 + flags[at];
         at = at + 1;
     }
     var size = Math.max(1, (width - 34) / 12);
@@ -44,7 +45,7 @@ paintDesktopSVGTimeline = function(editor, panel, width, view) {
         var frame = start + at;
         var label = "" + frame;
         if (marked[frame]) {
-            label = label + "*";
+            label = label + ["*", ">", "!", ">!"][marked[frame] - 1];
         }
         var made = _root.paintDesktopSVGSceneButton(panel, 100 + frame, label,
             [17 + at * size, 18, size, 18], !(frame - view[0]));
@@ -56,8 +57,8 @@ paintDesktopSVGTimeline = function(editor, panel, width, view) {
     if (editor.scenePlaying) {
         playback = "Stop";
     }
-    var commands = _root.paintDesktopSVGSceneRow(panel, 37, width, [22, 23, 24, 25],
-        [playback, "Copy key", "Blank key", "Remove key"]);
+    var commands = _root.paintDesktopSVGSceneRow(panel, 37, width, [22, 23, 24, 25, 26, 27],
+        [playback, "Copy key", "Blank key", "Remove key", "Tween", "Stop key"]);
 };
 
 
@@ -73,6 +74,25 @@ paintDesktopSVGLibrary = function(editor, panel, width, view) {
     var left = _root.paintDesktopSVGSceneButton(panel, 50, "<", [0, 18, 17, 18], false);
     var title = _root.paintDesktopSVGSceneButton(panel, 51, name, [17, 18, width - 34, 18], true);
     var right = _root.paintDesktopSVGSceneButton(panel, 52, ">", [width - 17, 18, 17, 18], false);
-    var commands = _root.paintDesktopSVGSceneRow(panel, 37, width, [53, 54, 55, 56, 57],
-        ["Import", "Symbol", "Place", "Update", "Delete"]);
+    var commands = _root.paintDesktopSVGSceneRow(panel, 37, width, [53, 54, 58, 55, 56, 57],
+        ["Import", "Symbol", "Group", "Place", "Update", "Delete"]);
+};
+
+
+// EN: Show the selected object's link and the film test/export controls.
+// RU: Показать переход выбранного объекта и управление проверкой и экспортом.
+paintDesktopSVGMovie = function(editor, panel, width, view) {
+    var status = "Selected object has no link";
+    if (view[8]) {
+        status = "Button target: frame " + view[8];
+    }
+    var test = "Test";
+    if (editor.sceneTesting) {
+        status = "Testing frame " + view[0];
+        test = "Exit test";
+    }
+    var label = panel.createTextField("movieStatus", 59, 2, 18, width - 4, 18);
+    label.text = status;
+    var controls = _root.paintDesktopSVGSceneRow(panel, 37, width, [60, 61, 62, 63],
+        ["Button", "Clear link", test, "Export SWF"]);
 };

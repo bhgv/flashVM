@@ -1,0 +1,158 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Play the exported SWF in a standalone FlashVM owner and test its pixels and buttons.
+ * RU: Проиграть экспортированный SWF отдельным владельцем FlashVM, проверить пиксели и кнопки.
+ */
+#include "flashvm/clip_actions.h"
+#include "flashvm/execution_mode.h"
+#include "flashvm/input.h"
+#include "flashvm/movieclip.h"
+#include "flashvm/standard.h"
+#include "flashvm/swf.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define WIDTH 1000        /* Exported stage width in pixels. */
+#define HEIGHT 600        /* Exported stage height in pixels. */
+#define LIMIT 4194304L    /* Movie export budget in bytes. */
+
+
+/* EN: Report the first failing scene invariant.
+ * RU: Сообщить о первом нарушении проверяемого свойства сцены. */
+static void check(int condition, const char *description)
+{
+    if (!condition)
+    {
+        fprintf(stderr, "exported SWF: %s\n", description);
+        exit(EXIT_FAILURE);
+    }
+}
+
+
+/* EN: Read a complete bounded movie; caller owns the returned allocation.
+ * RU: Прочитать целый ролик с проверкой размера. Буфер принадлежит вызывающему. */
+static unsigned char *read_movie(const char *path, size_t *size)
+{
+    FILE *file = fopen(path, "rb");
+    long length;
+    unsigned char *bytes;
+    check(file != NULL, "open exported movie");
+    check(fseek(file, 0, SEEK_END) == 0, "seek to end");
+    length = ftell(file);
+    check(length > 0 && length <= LIMIT, "bounded movie size");
+    check(fseek(file, 0, SEEK_SET) == 0, "rewind movie");
+    bytes = (unsigned char *)malloc((size_t)length);
+    check(bytes != NULL, "allocate movie bytes");
+    check(fread(bytes, 1, (size_t)length, file) == (size_t)length, "read complete movie");
+    check(fclose(file) == 0, "close movie");
+    *size = (size_t)length;
+    return bytes;
+}
+
+
+/* EN: Confirm the playhead is paused at the expected one-based frame.
+ * RU: Проверить остановку на ожидаемом кадре с нумерацией от единицы. */
+static void frame(FVM_Context *context, FVM_Object *root, unsigned number)
+{
+    FVM_MovieClipPlaybackInfo info;
+    info.struct_size = sizeof(info);
+    check(fvm_movieclip_get_playback_info(context, root, &info) == FVM_OK, "read playhead");
+    check(info.frame == number && info.total_frames == 5 && !info.playing, "paused movie frame");
+}
+
+
+/* EN: Render real bitmap and vector pixels and resolve the named group clip.
+ * RU: Отрисовать растровые и векторные пиксели и найти именованный клип группы. */
+static void artwork(FVM_Context *context, FVM_Object *root, unsigned x, unsigned y)
+{
+    FVM_Value card;
+    FVM_Affine matrix;
+    FVM_RasterSurface surface;
+    const unsigned char *pixel;
+    check(fvm_object_get(context, root, "card", &card) == FVM_OK && card.type == FVM_VALUE_OBJECT,
+        "named card MovieClip");
+    check(fvm_movieclip_get_matrix(context, card.object, &matrix) == FVM_OK, "read card matrix");
+    check(matrix.x0 == x && matrix.y0 == y, "interpolated card placement");
+    surface.pixels = (unsigned char *)calloc(WIDTH * HEIGHT, 4);
+    check(surface.pixels != NULL, "allocate raster");
+    surface.width = WIDTH;
+    surface.height = HEIGHT;
+    surface.stride = WIDTH * 4;
+    check(fvm_movieclip_render(context, root, &surface) == FVM_OK, "render actual exported artwork");
+    pixel = surface.pixels + ((95 + y) * WIDTH + 95 + x) * 4;
+    check(pixel[0] == 0x0d && pixel[1] == 0x92 && pixel[2] == 0xda && pixel[3] == 0xff,
+        "embedded bitmap pixels");
+    pixel = surface.pixels + ((185 + y) * WIDTH + 205 + x) * 4;
+    check(pixel[0] == 0xe0 && pixel[1] == 0x44 && pixel[2] == 0x44 && pixel[3] == 0xff,
+        "exported cubic contour pixels");
+    free(surface.pixels);
+}
+
+
+/* EN: Send the same world-pixel mouse event an embedding host delivers.
+ * RU: Передать событие мыши в мировых пикселях как у встраивающего приложения. */
+static void pointer(FVM_Context *context, FVM_Object *root, int x, int y, unsigned long event)
+{
+    check(fvm_input_set_pointer(context, x, y) == FVM_OK, "move pointer");
+    check(fvm_movieclip_dispatch_input(context, root, event) == FVM_OK, "dispatch host pointer event");
+}
+
+
+/* EN: Seek through the ordinary MovieClip method and enter its paused frame.
+ * RU: Перейти штатным методом MovieClip и войти в остановленный кадр. */
+static void seek(FVM_Context *context, FVM_Object *root, unsigned target)
+{
+    FVM_Value number, unused;
+    fvm_value_number(&number, target);
+    check(fvm_object_call(context, root, "gotoAndStop", 1, &number, &unused) == FVM_OK, "seek film");
+    check(fvm_movieclip_advance(context, root, 1) == FVM_OK, "enter sought frame");
+}
+
+
+/* EN: Verify a real independent SWF with the selected AVM1 dispatch policy.
+ * RU: Проверить самостоятельный SWF с выбранной политикой выполнения AVM1. */
+int main(int argc, char **argv)
+{
+    FVM_Config config;
+    FVM_Runtime *runtime = NULL;
+    FVM_Context *context = NULL;
+    FVM_Object *root = NULL;
+    FVM_Value button;
+    FVM_ExecutionMode mode;
+    unsigned char *bytes;
+    size_t size;
+    check(argc == 3, "usage: check_scene_movie_playback movie.swf --no-jit|--jit");
+    mode = strcmp(argv[2], "--jit") == 0 ? FVM_EXECUTION_JIT : FVM_EXECUTION_INTERPRETER;
+    bytes = read_movie(argv[1], &size);
+    check(fvm_config_init(&config) == FVM_OK && fvm_runtime_create(&config, &runtime) == FVM_OK, "runtime");
+    check(fvm_context_create(runtime, &context) == FVM_OK, "context");
+    check(fvm_standard_install(context) == FVM_OK, "standard objects");
+    check(fvm_execution_set_mode(context, mode, 0) == FVM_OK, "execution mode");
+    check(fvm_load_memory(context, bytes, size) == FVM_OK, "load an independent FWS");
+    free(bytes);
+    check(fvm_swf_root(context, &root) == FVM_OK && root != NULL, "import SWF root");
+    check(fvm_movieclip_advance(context, root, 2) == FVM_OK, "play the initial frames");
+    frame(context, root, 1);
+    check(fvm_object_get(context, root, "jump", &button) == FVM_OK && button.type == FVM_VALUE_OBJECT,
+        "named button instance");
+    artwork(context, root, 0, 0);
+    seek(context, root, 3);
+    frame(context, root, 3);
+    artwork(context, root, 90, 45);
+    seek(context, root, 1);
+    pointer(context, root, 450, 110, FVM_CLIP_EVENT_MOUSE_MOVE);
+    pointer(context, root, 450, 110, FVM_CLIP_EVENT_MOUSE_DOWN);
+    pointer(context, root, 610, 30, FVM_CLIP_EVENT_MOUSE_MOVE);
+    pointer(context, root, 610, 30, FVM_CLIP_EVENT_MOUSE_UP);
+    frame(context, root, 1);
+    pointer(context, root, 450, 110, FVM_CLIP_EVENT_MOUSE_MOVE);
+    pointer(context, root, 450, 110, FVM_CLIP_EVENT_MOUSE_DOWN);
+    pointer(context, root, 450, 110, FVM_CLIP_EVENT_MOUSE_UP);
+    check(fvm_movieclip_advance(context, root, 1) == FVM_OK, "apply the button's target frame");
+    frame(context, root, 5);
+    artwork(context, root, 180, 90);
+    fvm_context_destroy(context);
+    fvm_runtime_destroy(runtime);
+    puts("PASS independent SWF: named mixed artwork, tween pixels, frame stop and button release");
+    return EXIT_SUCCESS;
+}

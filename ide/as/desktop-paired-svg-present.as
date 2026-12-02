@@ -4,27 +4,36 @@
 
 // EN/RU: Append a bounded plan fragment / Добавить ограниченную часть плана.
 collectDesktopSVGPath = function(editor, wanted, offset) {
-    var queued = _root.queueDesktopEditorJob(editor, ["path", wanted.id, offset], function(result) {
+    var queued = _root.queueDesktopEditorJob(editor, ["path", wanted.id, offset, wanted.part], function(result) {
         if (!editor.closed * !!editor.paths * !(editor.geometry - wanted.generation)) {
             var current = editor.painted[wanted.id];
             if (!!current * !(current.delivery - wanted.delivery)) {
+                if (!offset) {
+                    current.partCount = result[8];
+                    current.target = current.clip;
+                    if (result[9]) {
+                        var placed = _root.placeDesktopSVGObject(current.clip, result[9]);
+                        current.target = current.clip.createEmptyMovieClip("part" + current.part, current.part + 1);
+                    }
+                }
                 if (!result[1].indexOf("path")) {
                     if (!offset) {
                         current.style = result[6];
                         current.matrix = result[7];
                         current.parts = [];
-                        var placed = _root.placeDesktopSVGObject(current.clip, result[7]);
-                        var first = _root.beginDesktopSVGPath(current.clip, result[6]);
+                        var placed = _root.placeDesktopSVGObject(current.target, result[7]);
+                        var first = _root.beginDesktopSVGPath(current.target, result[6]);
                     }
                     var copied = current.parts.push(result[3]);
                     var drawn = _root.replayDesktopSVGPath(current, result[3]);
                     if (!result[5]) {
                         var more = _root.collectDesktopSVGPath(editor, wanted, result[4]);
                     } else {
-                        var end = current.clip.endFill();
-                        current.ready = true;
-                        editor.plans[wanted.id] = [current.style, current.parts, current.matrix];
-                        var shown = _root.finishDesktopSVGFrame(editor);
+                        var end = current.target.endFill();
+                        if (!(current.partCount - 1) * !result[9]) {
+                            editor.plans[wanted.id] = [current.style, current.parts, current.matrix];
+                        }
+                        var shown = _root.finishDesktopSVGPart(editor, current);
                     }
                 }
                 if (!result[1].indexOf("image")) {
@@ -33,6 +42,19 @@ collectDesktopSVGPath = function(editor, wanted, offset) {
             }
         }
     });
+};
+
+
+// EN: Finish a displayed leaf, then read the next leaf or publish the owning clip.
+// RU: Завершить компонент и запросить следующий либо опубликовать клип экземпляра.
+finishDesktopSVGPart = function(editor, state) {
+    if (Math.max(0, state.partCount - state.part - 1)) {
+        state.part = state.part + 1;
+        var more = _root.collectDesktopSVGPath(editor, state, 0);
+    } else {
+        state.ready = true;
+        var shown = _root.finishDesktopSVGFrame(editor);
+    }
 };
 
 
@@ -73,6 +95,10 @@ finishDesktopSVGFrame = function(editor) {
             editor.cameraKey = camera;
         }
         var drawn = _root.presentDesktopEditor(editor.pane);
+        if (editor.sceneTesting * editor.scenePlaying * editor.frame[9][7]) {
+            var stopped = _root.stopDesktopSVGPlayback(editor);
+            var painted = _root.paintDesktopSVGScenePanel(editor);
+        }
         var preview = _root.scheduleDesktopSVGPlayback(editor);
     }
 };

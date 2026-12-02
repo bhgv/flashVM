@@ -20,7 +20,7 @@ The file read and image validation run off the display owner. Save follows any
 import already in the document queue. Each image can use up to 192 KiB of
 compressed data and 1,048,576 decoded pixels.
 
-## Reuse a vector symbol
+## Reuse a symbol
 
 Select an editable path and choose **Library → Symbol**. Give the
 definition a unique name. The selected path becomes the first instance.
@@ -32,7 +32,15 @@ To replace a vector definition, select an editable replacement path and its
 library entry, then choose **Update**. The replacement appears in all linked
 instances while their placements and IDs remain attached to those instances.
 **Delete** removes a definition once the scene's keyframes contain no
-instances of it.
+instances of it and other symbols hold no references to it.
+
+To turn several objects into one linked instance, put them in the current
+exposure of a visible layer and choose **Library → Group**. Enter a unique
+name. The new group can contain paths, images and other symbols. **Place**
+adds an instance of the whole group. An ID and a button action belong to the
+outer placement. To update a group, select its library entry and choose
+**Update** on a layer with the replacement artwork. Every instance uses the
+updated artwork, including instances inside other groups.
 
 ## Animate with layers and keys
 
@@ -46,15 +54,42 @@ independently editable at another frame. **Blank key** starts an empty
 exposure. **Remove key** restores the preceding hold. Frame 1 always has a key.
 The arrows page through the frame numbers.
 
+For motion between keys, place a library instance and assign it an ID. Copy its
+key to a later frame and move, scale or rotate the copy. Return to the earlier
+key and click **Tween**. The two placements must have the same instance ID and
+definition in the same layer. The interval interpolates position, scale and
+rotation along the shorter arc. Editing an intermediate pose adds a key. The
+timeline marks a tween start with `>`.
+
 **Play** previews the authored frames at a target rate of 12 frames per second.
 The preview waits for each exposure to draw. **Stop** leaves the playhead at the
 shown frame. Pointer and keyboard input remain event-driven.
+
+## Add a button and export
+
+1. Select the artwork in **Obj** mode. In **Scene → Movie**, choose
+   **Button**, enter a target frame from 1 to 120 and press **Enter**.
+   **Clear link** removes the action from that placement.
+2. To wait for interaction, select an exact key on a visible layer and click
+   **Timeline → Stop key**. The timeline marks that stop with `!`.
+3. Use **Movie → Test** to run from frame 1. Clicking linked artwork jumps to
+   the target frame and pauses there. **Exit test** returns to editing.
+4. Choose **Movie → Export SWF**, enter an unused path ending in `.swf` in
+   the workspace and press **Enter**. Keep the SVG as the editable project.
+
+Export takes the current revision, including queued edits. A separate worker
+builds the whole movie before opening the destination in exclusive-create mode.
+It writes a standalone, uncompressed SWF 8 with a 1000×600 stage at 12 FPS.
+Visibility, paint order, named placements, tween poses, stops and button
+releases carry over. Images retain their encoded bytes. The exporter
+approximates cubic contours with subdivided quadratic curves. An I/O error
+after creation can leave a partial new file. Export has a 4 MiB limit.
 
 ## Files and scripts
 
 Ctrl+S saves a self-contained SVG. Its ordinary SVG contents display frame 1
 with embedded images. The `flashvm-scene-v1` metadata holds the editable
-layers, library and keys. FlashVM restores the scene from that metadata on Open.
+layers, library, keys and button links. FlashVM restores them on Open.
 SVG without scene data opens as a single layer. Undo and Redo include scene
 edits. Names up to 64 characters follow the same rules as
 [object IDs](VECTOR-EDITOR.md#object-ids).
@@ -62,8 +97,9 @@ edits. Names up to 64 characters follow the same rules as
 Use [findSVGObject](SVG-FIND-OBJECT.md) from ActionScript on the display owner
 to find a ready vector, image or symbol instance in the current visible
 exposure. The Limbo path reader exposes the vector portion of the first frame.
+In an exported SWF the instance ID is its name on the containing timeline.
 
 A scene supports up to 8 layers, 16 definitions, 64 keys and frame numbers
-1–120. The existing per-page geometry and one MiB SVG budgets also apply.
-Symbol definitions hold one editable path or one bitmap. Keys use held
-exposures. [Scene file implementation](dis/bridge/idevectorscene.b)
+1–120. Expanded artwork follows the existing per-page geometry and one MiB
+SVG budgets. [Scene validation](dis/bridge/idevectorscene.b) ·
+[SWF writer](as/desktop-paired-swf-movie.as) · [End-to-end check](tests/check_scene_movie.py)
