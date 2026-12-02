@@ -106,6 +106,10 @@
     {
         goto cleanup;
     }
+    if (!checked(prepare_device_font(context), "device font", path))
+    {
+        goto cleanup;
+    }
     if (!checked(fvm_standard_keyboard_install(context), "Key polling namespace", path))
     {
         goto cleanup;

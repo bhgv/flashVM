@@ -5,6 +5,7 @@
 #ifndef FVM_SWF_TIMELINE_HPP
 #define FVM_SWF_TIMELINE_HPP /* Guard the native timeline and dictionary model. */
 #include "bitmap.hpp"
+#include "button.hpp"
 #include "morph.hpp"
 #include "document.hpp"
 #include "placement.hpp"
@@ -79,7 +80,16 @@ FVM_Result inspect_timeline(FVM_Context *context, const fvm_detail::vector<unsig
     fvm_detail::vector<Timeline> *sprites, fvm_detail::vector<Export> *exports,
     fvm_detail::vector<FVM_SWFShape> *shapes, fvm_detail::vector<FVM_SWFBitmap> *bitmaps,
     size_t bitmap_limit, fvm_detail::map<unsigned long, bool> &known, FVM_SWFTextResources *text,
-    FVM_SWFVideos &videos, FVM_SWFMorphs &morphs, bool mute_root_streams = false);
+    FVM_SWFVideos &videos, FVM_SWFMorphs &morphs, FVM_SWFButtonResources &buttons, bool mute_root_streams = false);
+
+
+/* EN: Select and validate registered display resources outside the ordinary shape/bitmap branches.
+ * RU: Выбрать и проверить дополнительные ресурсы сцены вне веток фигур и изображений. */
+bool extended_resource_tag(unsigned tag);
+FVM_Result read_extended_resource(const unsigned char *source, size_t offset, size_t size,
+    unsigned tag, unsigned version, bool root, const fvm_detail::vector<FVM_SWFBitmap> *bitmaps,
+    fvm_detail::map<unsigned long, bool> &known, FVM_SWFVideos &videos, FVM_SWFMorphs &morphs,
+    FVM_SWFButtonResources &buttons);
 
 
 /* EN: Validate a shape's identity and bitmap references before registering it.
@@ -115,6 +125,6 @@ FVM_Result build_frames(FVM_Context *c, const fvm_detail::vector<unsigned char> 
 FVM_Result build_library(FVM_Context *c, const fvm_detail::vector<unsigned char> &bytes,
     unsigned int version, const fvm_detail::vector<Timeline> &sprites, const fvm_detail::vector<Export> &exports,
     const fvm_detail::vector<FVM_SWFShape> &shapes, const fvm_detail::vector<FVM_SWFBitmap> &bitmaps,
-    const FVM_SWFTextResources &text, const FVM_SWFVideos &videos, const FVM_SWFMorphs &morphs, FVM_Object *clip);
+    const FVM_SWFTextResources &text, const FVM_SWFVideos &videos, const FVM_SWFMorphs &morphs, const FVM_SWFButtonResources &buttons, FVM_Object *clip);
 }
 #endif

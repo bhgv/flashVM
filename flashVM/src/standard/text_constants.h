@@ -51,6 +51,9 @@
 #define FVM_TEXT_FIELD_WRITABLE_SELECTORS (FVM_TEXT_FIELD_METHOD_SELECTORS + FVM_TEXT_FIELD_WRITABLE_PROPERTIES)
 #define FVM_TEXT_CALLBACK_SCALAR_COUNT 209UL       /* Stable graph identity for getScalarCount. */
 #define FVM_TEXT_CALLBACK_SELECTION_PREVIEW 210UL  /* Stable graph identity for setSelectionPreview. */
+#define FVM_TEXT_CALLBACK_REPLACE_SELECTION 211UL  /* Stable graph identity for replaceSel. */
+#define FVM_TEXT_INPUT_SELECTION_RGB 0x80aaffUL     /* Owner-local input selection background. */
+#define FVM_TEXT_INPUT_CARET_RGB 0x000000UL         /* Owner-local cursor ink. */
 #define FVM_TEXT_STATE_MULTILINE 1UL                /* Legacy low bit of the first field policy byte. */
 #define FVM_TEXT_STATE_AUTO_SIZE_LEFT 2UL           /* Automatic fitting without adding payload bytes. */
 #define FVM_TEXT_STATE_HAS_POSITION 4UL             /* Optional x/y numbers follow policy bytes. */

@@ -3,6 +3,7 @@
  * RU: Проверка общих ссылок фигур на словарь.
  */
 #include "timeline.hpp"
+#include "button_constants.h"
 
 namespace fvm_swf
 {
@@ -38,5 +39,52 @@ FVM_Result validate_shape(unsigned version, const FVM_SWFShape &shape,
         }
     }
     return FVM_OK;
+}
+
+
+/* EN/RU: See timeline.hpp. / См. timeline.hpp. */
+bool extended_resource_tag(unsigned tag)
+{
+    return tag == FVM_SWF_DEFINE_VIDEO || tag == FVM_SWF_VIDEO_FRAME ||
+        tag == FVM_SWF_TAG_DEFINE_MORPH || tag == FVM_SWF_TAG_DEFINE_MORPH2 ||
+        tag == FVM_SWF_DEFINE_BUTTON || tag == FVM_SWF_DEFINE_BUTTON2 || tag == FVM_SWF_SCALING_GRID;
+}
+
+
+/* EN/RU: See timeline.hpp. / См. timeline.hpp. */
+FVM_Result read_extended_resource(const unsigned char *source, size_t offset, size_t size,
+    unsigned tag, unsigned version, bool root, const fvm_detail::vector<FVM_SWFBitmap> *bitmaps,
+    fvm_detail::map<unsigned long, bool> &known, FVM_SWFVideos &videos, FVM_SWFMorphs &morphs,
+    FVM_SWFButtonResources &buttons)
+{
+    if (tag == FVM_SWF_DEFINE_VIDEO || tag == FVM_SWF_VIDEO_FRAME)
+    {
+        return fvm_swf_video_tag(videos, known, source, offset, size, tag, version, root);
+    }
+    if (!root)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (tag == FVM_SWF_TAG_DEFINE_MORPH || tag == FVM_SWF_TAG_DEFINE_MORPH2)
+    {
+        const bool extended = tag == FVM_SWF_TAG_DEFINE_MORPH2;
+        if (version < (extended ? FVM_SWF_VERSION_8 : FVM_SWF_VERSION_3))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        FVM_SWFMorph morph;
+        FVM_Result result = fvm_swf_read_morph(source + offset, size, extended, morph);
+        if (result == FVM_OK)
+        {
+            result = validate_shape(version, morph.start, bitmaps, known);
+        }
+        if (result == FVM_OK)
+        {
+            morphs.push_back(morph);
+            known[morph.start.id] = true;
+        }
+        return result;
+    }
+    return fvm_swf_button_tag(buttons, known, source, offset, size, tag, version);
 }
 }

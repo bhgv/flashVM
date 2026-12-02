@@ -96,6 +96,21 @@ FVM_API FVM_Result fvm_input_set_pointer(FVM_Context *, double world_x, double w
 FVM_API FVM_Result fvm_input_get_pointer(FVM_Context *, double *world_x, double *world_y);
 
 
+/* Query whether the owner context has a focused, attached input TextField.
+ * The host may enable platform text composition only while *enabled is true.
+ * The query returns no borrowed object and releases stale detached focus. */
+FVM_API FVM_Result fvm_input_accepts_text(FVM_Context *, int *enabled);
+
+
+/* Commit counted UTF-8 input to the focused native input TextField on its VM owner thread.
+ * Replace the selected UTF-16 interval at Unicode scalar boundaries and send onChanged.
+ * bytes is borrowed for this call and may be NULL only if size is zero.
+ * Selection/focus live in the context. No focused input field or no accepted scalars succeeds.
+ * Invalid UTF-8, recursive scene dispatch or a GC/teardown phase returns INVALID_ARGUMENT.
+ * Font, layout, allocation and callback errors propagate. Published edits survive callback errors. */
+FVM_API FVM_Result fvm_input_dispatch_text(FVM_Context *, const char *bytes, size_t size);
+
+
 /* Dispatch a finite-coordinate event with supported gesture, finger count and phase.
      * Position is published before callback delivery and remains after callback errors.
      * Active native dragging updates before delivery; transform errors skip the callback.

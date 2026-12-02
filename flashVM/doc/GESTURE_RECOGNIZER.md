@@ -9,7 +9,7 @@ is used for multi-tap mapping. The recognizer classifies a tap when distance is
 at most `tap_max_distance` (default 12 px) and duration is at most
 `tap_max_duration_ms` (default 350 ms). A swipe requires distance at least
 `swipe_min_distance` (default 48 px). Swipe directions: -1 left, +1 right,
--2 up, +2 down. Gesture events use [`fvm_input_dispatch`](../include/flashvm/input.h#L104) and are delivered to
+-2 up, +2 down. Gesture events use [`fvm_input_dispatch`](../include/flashvm/input.h#L119) and are delivered to
 registered C callbacks at [`FVM_INPUT_END`](../include/flashvm/input.h#L77). Mouse mapping uses existing
 [`fvm_input_set_rule`](../include/flashvm/input.h#L61). `dispatched` reports recognition, even if no mapping exists.
 
@@ -31,7 +31,7 @@ untrusted or non-monotonic timestamps; invalid samples return an error.
 длительность не более `tap_max_duration_ms` (350 мс). Свайп: расстояние не
 менее `swipe_min_distance` (48 пикселей). Направления: -1 влево, +1 вправо,
 -2 вверх, +2 вниз. События поступают в зарегистрированный C-обработчик через
-[`fvm_input_dispatch`](../include/flashvm/input.h#L104) с фазой [`FVM_INPUT_END`](../include/flashvm/input.h#L77). Правила эмуляции кнопок мыши
+[`fvm_input_dispatch`](../include/flashvm/input.h#L119) с фазой [`FVM_INPUT_END`](../include/flashvm/input.h#L77). Правила эмуляции кнопок мыши
 задаются [`fvm_input_set_rule`](../include/flashvm/input.h#L61). `dispatched=1` означает, что жест распознан,
 даже если правило кнопки не задано.
 
@@ -49,7 +49,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_input_dispatch` | function | [include/flashvm/input.h:104](../include/flashvm/input.h#L104) |
+| `fvm_input_dispatch` | function | [include/flashvm/input.h:119](../include/flashvm/input.h#L119) |
 | `FVM_INPUT_END` | enum constant | [include/flashvm/input.h:77](../include/flashvm/input.h#L77) |
 | `fvm_input_set_rule` | function | [include/flashvm/input.h:61](../include/flashvm/input.h#L61) |
 | `FVM_TOUCH_BEGIN` | enum constant | [include/flashvm/gesture_recognizer.h:19](../include/flashvm/gesture_recognizer.h#L19) |

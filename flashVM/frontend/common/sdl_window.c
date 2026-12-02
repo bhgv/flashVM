@@ -419,6 +419,23 @@ void fvm_desktop_window_drag_motion(FVM_DesktopWindow *view, int enabled)
 }
 
 
+/* EN: Acquire or release this window's SDL text-input ownership on the host thread.
+ * RU: Получить или отпустить принадлежащий окну текстовый ввод в потоке хоста. */
+static void window_text_input(FVM_DesktopWindow *view, int enabled)
+{
+    if (enabled && !SDL_IsTextInputActive())
+    {
+        SDL_StartTextInput();
+        view->started_text = 1;
+    }
+    else if (!enabled && view->started_text)
+    {
+        SDL_StopTextInput();
+        view->started_text = 0;
+    }
+}
+
+
 /* EN/RU: See window.h. / См. window.h. */
 void fvm_desktop_window_host_input(FVM_DesktopWindow *view, int enabled)
 {
@@ -426,16 +443,7 @@ void fvm_desktop_window_host_input(FVM_DesktopWindow *view, int enabled)
     {
         return;
     }
-    if (enabled && !SDL_IsTextInputActive())
-    {
-        SDL_StartTextInput();
-        view->started_text = 1;
-    }
-    if (!enabled && view->started_text)
-    {
-        SDL_StopTextInput();
-        view->started_text = 0;
-    }
+    window_text_input(view, enabled);
     if (view->touch_active)
     {
         view->input.buttons &= ~FVM_DESKTOP_BUTTON_LEFT;
@@ -718,7 +726,7 @@ static int handle_event(FVM_DesktopWindow *view, const SDL_Event *event)
     {
         return 0;
     }
-    if (view->direct_input && event->type == SDL_TEXTINPUT)
+    if (event->type == SDL_TEXTINPUT)
     {
         FVM_DesktopEvent *queued = queue_input(view, FVM_DESKTOP_EVENT_TEXT, FVM_MOUSE_EVENT_MOVE, 0, 0);
         if (queued)
@@ -913,6 +921,15 @@ FVM_Result fvm_desktop_window_pump_clip_input(
         {
             break;
         }
+        if (event.kind == FVM_DESKTOP_EVENT_TEXT)
+        {
+            result = root ? fvm_input_dispatch_text(context, event.text, strlen(event.text)) : FVM_OK;
+            if (result != FVM_OK)
+            {
+                break;
+            }
+            continue;
+        }
         if (event.kind == FVM_DESKTOP_EVENT_KEY)
         {
             result = fvm_input_set_pointer(context, world_x, world_y);
@@ -953,6 +970,18 @@ FVM_Result fvm_desktop_window_pump_clip_input(
         if (result != FVM_OK)
         {
             break;
+        }
+    }
+    if (!view->direct_input && result == FVM_OK)
+    {
+        int editable = 0;
+        if (root && !view->background)
+        {
+            result = fvm_input_accepts_text(context, &editable);
+        }
+        if (result == FVM_OK)
+        {
+            window_text_input(view, editable);
         }
     }
     view->pumping_events = 0;
@@ -1129,6 +1158,7 @@ void fvm_desktop_window_close(FVM_DesktopWindow *view)
         return;
     }
     fvm_desktop_window_host_input(view, 0);
+    window_text_input(view, 0);
     if (view->cursor_initial != FVM_DESKTOP_CURSOR_UNSET)
     {
         SDL_ShowCursor(view->cursor_initial); /* Best effort; close has no error return. */

@@ -118,8 +118,9 @@ FVM_Result fvm_movieclip_attach_authored_text(FVM_Context *context, FVM_Object *
         }
     }
     const unsigned int flags = (unsigned int)options->number;
-    const char *const switches[] = {"multiline", "wordWrap"};
-    const unsigned int bits[] = {FVM_SWF_EDIT_MULTILINE, FVM_SWF_EDIT_WORD_WRAP};
+    const char *const switches[] = {"multiline", "wordWrap", "border", "background", "html"};
+    const unsigned int bits[] = {FVM_SWF_EDIT_MULTILINE, FVM_SWF_EDIT_WORD_WRAP, FVM_SWF_EDIT_BORDER,
+        FVM_SWF_EDIT_BORDER, FVM_SWF_EDIT_HTML};
     FVM_Value output;
     for (size_t index = 0; index < sizeof(bits) / sizeof(bits[0]); ++index)
     {
@@ -130,10 +131,41 @@ FVM_Result fvm_movieclip_attach_authored_text(FVM_Context *context, FVM_Object *
             return result;
         }
     }
-    result = format_field(context, record, field);
+    fvm_value_boolean(&output, (flags & FVM_SWF_EDIT_NO_SELECT) == 0);
+    result = fvm_object_set(context, field, "selectable", &output);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    fvm_value_string(&output, (flags & FVM_SWF_EDIT_READ_ONLY) ? "dynamic" : "input");
+    result = fvm_object_set(context, field, "type", &output);
+    const FVM_Value *maximum = property(record, "maxChars", FVM_VALUE_NUMBER);
+    const FVM_Value *opacity = property(record, "opacity", FVM_VALUE_NUMBER);
+    const FVM_Value *variable = property(record, "variable", FVM_VALUE_STRING);
+    if (!maximum || !opacity || !variable)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
     if (result == FVM_OK)
     {
-        result = fvm_object_set(context, field, "text", contents);
+        result = fvm_object_set(context, field, "maxChars", maximum);
+    }
+    if (result == FVM_OK)
+    {
+        fvm_value_number(&output, opacity->number * 100 / 255);
+        result = fvm_object_set(context, field, "_authorTextAlpha", &output);
+    }
+    if (result == FVM_OK)
+    {
+        result = fvm_object_set(context, field, "variable", variable);
+    }
+    if (result == FVM_OK)
+    {
+        result = format_field(context, record, field);
+    }
+    if (result == FVM_OK)
+    {
+        result = fvm_object_set(context, field, (flags & FVM_SWF_EDIT_HTML) ? "htmlText" : "text", contents);
     }
     if (result == FVM_OK && (flags & FVM_SWF_EDIT_AUTO_SIZE))
     {

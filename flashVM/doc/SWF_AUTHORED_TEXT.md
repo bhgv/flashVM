@@ -14,21 +14,48 @@ Font information, alignment zones and `CSMTextSettings` are validated during
 import. The vector renderer uses the outlines with ordinary coverage. Advanced
 CSM antialiasing and font hinting remain open.
 
-`DefineEditText` supports plain read-only device-font templates. On placement a
-named instance becomes a native TextField. ActionScript can read and write its
-`text`. The template supplies its rectangle, initial text and color, font size,
-line wrapping, margins, indent, leading and autosize options. The context must
-provide a registered device font. FlashVM uses the requested registered family or
-the context's default. [Host font registration](STANDARD_TEXT.md)
+`DefineEditText` instantiates a native TextField for both read-only and editable
+device-font templates. It retains geometry, color and alpha, wrapping, margins,
+indent, leading, autosize, the border and the maximum input length. A variable
+name binds the field to an AVM1 slot in the containing timeline or its named
+target. Script assignments are read before text access and drawing. Edits write
+back to the same slot.
 
-Embedded-font text fields, variable bindings, interactive input, password and
-border rendering, HTML, and nonopaque authoring colors remain outside this
-profile. The importer returns UNSUPPORTED for those fields. Text in historical
-local encodings still needs decoding. The host can inspect the movie version
-with the ordinary SWF interface.
+Input fields can obtain focus and select text through the scene pointer.
+Keyboard input edits whole Unicode scalars, with selection and caret positions
+expressed in UTF-16 units. `Selection` in SWF 6–8 can focus an attached input
+field, set and read the selection and query the caret. The SDL host feeds
+committed UTF-8 through the same C input interface as embedders.
+[Text input API](INPUT_TEXT.md) · [Selection](SELECTION.md)
+
+HTML supports nested font colors, paragraphs, line breaks and named or numeric
+entities. `htmlText` retains the source until an edit and preserves the color
+spans in the edited markup. The renderer uses the same device-font layout for
+the resulting text. Mixed font faces and sizes within a field, CSS and inline
+images remain open. The importer reports [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48) for embedded-font
+edit fields and password mode. Historical local-encoding conversion is pending.
+
+The context uses the requested registered device-font family or its default.
+The SDL player registers a platform fallback when built with [`FONTS`](../cmake/BuildDefinitions.cmake#L15).
+Set `FLASHVM_DEVICE_FONT` to a standalone font file to choose the fallback.
+[Host font registration](STANDARD_TEXT.md)
 
 The [static-text regression](../tests/swf_static_text.cpp) imports independent
 SWF 2, 3 and 8 records, checks the glyph colors, fractional positions and
-advances, and compares direct rendering with raster replay. The
-[device-field regression](../tests/swf_edit_text.cpp) checks the named instance,
-source geometry, actual font contours and ActionScript text replacement.
+advances, and compares direct rendering with raster replay. The device-field
+regression checks an authored instance, font contours, two-way binding,
+Unicode input and color spans after an edit and graph transfer.
+[Device-field regression](../tests/swf_edit_text.cpp)
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `FONTS` | DEFS switch | [cmake/BuildDefinitions.cmake:15](../cmake/BuildDefinitions.cmake#L15) |
+| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
+<!-- source-links:end -->

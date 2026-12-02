@@ -46,6 +46,10 @@ cmake --build build-desktop --target flashvm_player --parallel
 каждому отводится число тиков, указанное как число кадров SWF. Escape/закрытие
 окна завершает весь список. v0.583 добавляет HostInput snapshots и настоящий
 root PCM/ADPCM event output через опциональный SDL2 audio.
+Плеер с `FONTS` регистрирует системный шрифт для полей TextField из SWF.
+В `FLASHVM_DEVICE_FONT` можно задать абсолютный путь к файлу шрифта.
+Подтверждённый текст SDL получает редактируемое поле в фокусе.
+[Текст и ввод](../doc/SWF_AUTHORED_TEXT.ru.md)
 [Пакеты и тесты](../doc/PLAYER_TEST_BUILDS.ru.md), [три SWF](../examples/player/animation_audio/README.md).
 Автоматический A/V sync, полные Flash Key/Mouse/button handlers и browser остаются
 открытыми. Windows/Android cross builds не заменяют нативную runtime приёмку.

@@ -31,6 +31,11 @@
 #include "movieclip_path_constants.h"
 #include "../avm1/display_property_ids.h"
 #include "../avm1/block.hpp"
+#include "movieclip_button.hpp"
+#include "movieclip_scale_grid.hpp"
+#include "text_edit.hpp"
+#include "text_binding.hpp"
+#include "text_html.hpp"
 #include "movieclip_scene.hpp"
 #include "movieclip_sound.hpp"
 #include "transform_scene.hpp"
@@ -2620,6 +2625,11 @@ FVM_Result shape_hit(FVM_Context *c, FVM_Object *o, double x, double y, bool &ye
     {
         return r;
     }
+    r = fvm_movieclip_grid_point(c, o, x, y);
+    if (r != FVM_OK)
+    {
+        return r;
+    }
     /* [GC:] Native barriers protect the copied geometry edges even if display getters mutate them.
      */
     Slots paints = paths->indexed, descendants = children->indexed;
@@ -3011,6 +3021,7 @@ FVM_Result bitmap_snap(FVM_Object *data, FVM_Affine &world)
 #include "movieclip_text_hits.inc"
 #include "movieclip_text_render.inc"
 #include "movieclip_render_children.inc"
+#include "movieclip_scale_grid.inc"
 
 /* Render the current value. */
 FVM_Result render(FVM_Context *c,
@@ -3022,7 +3033,7 @@ FVM_Result render(FVM_Context *c,
                   FVM_RasterSurface *coverage,
                   const FVM_Affine *viewport,
                   FVM_MoviePathSink sink,
-                  void *sink_data, FVM_MovieRaster *recording)
+                  void *sink_data, FVM_MovieRaster *recording, bool inside_grid)
 {
     if (!o || o->owner != c || depth > FVM_MOVIECLIP_RENDER_MAX_DEPTH)
     {
@@ -3095,6 +3106,7 @@ FVM_Result render(FVM_Context *c,
             return r;
         }
     }
+    const FVM_Affine unprojected = world;
     /* Host viewport is applied after the script world matrix, once per node.
      * Normal child recursion recomputes authored world matrices, not this projected copy. */
     if (viewport)
@@ -3109,10 +3121,20 @@ FVM_Result render(FVM_Context *c,
             return r;
         }
     }
+    if (!inside_grid)
+    {
+        bool handled = false;
+        r = render_scale_grid(c, o, data, surface, parent_color, depth, drawing_base, coverage, sink,
+            recording, unprojected, world, handled);
+        if (r != FVM_OK || handled)
+        {
+            return r;
+        }
+    }
     FVM_MovieRaster *parent_recording = recording;
     const size_t first_paint = fvm_movie_raster_count(parent_recording);
     FVM_MovieEffectLayer effects;
-    r = effects.begin(data, surface, coverage != 0 || sink != 0, recording);
+    r = inside_grid ? FVM_OK : effects.begin(data, surface, coverage != 0 || sink != 0, recording);
     if (r != FVM_OK)
     {
         return r;
@@ -3662,7 +3684,7 @@ FVM_Result advance(FVM_Context *c, FVM_Object *o, unsigned int depth, FVM_Execut
     }
     if (static_art(o))
     {
-        return FVM_OK;
+        return fvm_textfield_pull(c, fvm_movieclip_text_field(o));
     }
     if (depth > FVM_MOVIECLIP_ADVANCE_MAX_DEPTH)
     {
@@ -4102,6 +4124,44 @@ FVM_Result fvm_movieclip_duplicate_instance(FVM_Context *c,
 }
 
 
+/* EN: Undo a clip's Scale9 deformation before testing its ordinary child geometry.
+ * RU: Обратить деформацию Scale9 перед проверкой обычной геометрии потомков. */
+FVM_Result fvm_movieclip_grid_point(FVM_Context *c, FVM_Object *clip, double &x, double &y)
+{
+    FVM_Object *data = 0;
+    FVM_Result result = state(clip, data);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_PathBounds center;
+    bool present = false;
+    result = scale_grid_rect(c, clip, data, center, present);
+    if (result != FVM_OK || !present)
+    {
+        return result;
+    }
+    FVM_Affine world;
+    result = matrix(c, clip, world);
+    FVM_MovieScaleGrid grid;
+    bool active = false;
+    if (result == FVM_OK)
+    {
+        result = prepare_scale_grid(c, clip, data, world, grid, active);
+    }
+    if (result != FVM_OK || !active || !invert(grid.oriented))
+    {
+        return result;
+    }
+    const FVM_Affine &inverse = grid.oriented;
+    const double local_x = fvm_movie_scale_unproject(grid.x, inverse.xx * x + inverse.xy * y + inverse.x0);
+    const double local_y = fvm_movie_scale_unproject(grid.y, inverse.yx * x + inverse.yy * y + inverse.y0);
+    x = world.xx * local_x + world.xy * local_y + world.x0;
+    y = world.yx * local_x + world.yy * local_y + world.y0;
+    return FVM_OK;
+}
+
+
 /* Read world-space geometry; callers retain the instance and block collection. */
 FVM_Result fvm_movieclip_world_bounds(FVM_Context *c, FVM_Object *clip, FVM_PathBounds &out, bool &any)
 {
@@ -4390,7 +4450,10 @@ FVM_Result fvm_movieclip_scene_insert(FVM_Context *c, FVM_Object *p, FVM_Object 
     FVM_Value linkage;
     bool art = shape_symbol(symbol);
     const bool authored_text = symbol->properties.find("edit_text") != symbol->properties.end();
-    bool exported = !art && !authored_text && symbol->properties.find("linkage") != symbol->properties.end();
+    const bool probe = pd->properties.find("button_probe") != pd->properties.end();
+    bool exported = !art && !authored_text && !probe &&
+        symbol->properties.find("button_actions") == symbol->properties.end() &&
+        symbol->properties.find("linkage") != symbol->properties.end();
     if (exported)
     {
         r = field(symbol, "linkage", linkage);
@@ -4454,6 +4517,11 @@ FVM_Result fvm_movieclip_scene_insert(FVM_Context *c, FVM_Object *p, FVM_Object 
     data->properties["library"] = object(library);
     data->properties["scene_symbol"] = object(symbol);
     data->properties["scene_token"] = number(token);
+    if (probe)
+    {
+        data->properties["button_probe"] = number(1);
+    }
+    fvm_movieclip_init_button(child, data, symbol);
     if (art)
     {
         FVM_Object *paths = 0;
@@ -4474,6 +4542,10 @@ FVM_Result fvm_movieclip_scene_insert(FVM_Context *c, FVM_Object *p, FVM_Object 
         {
             return r;
         }
+    }
+    if (FVM_Object *field = fvm_movieclip_text_field(child))
+    {
+        field->properties["_text_owner"] = object(child);
     }
     if (exported)
     {

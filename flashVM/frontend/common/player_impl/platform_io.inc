@@ -25,6 +25,7 @@
 #include "flashvm/mouse.h"
 #include "flashvm/movieclip.h"
 #include "flashvm/standard.h"
+#include "flashvm/standard_text.h"
 #include "flashvm/timers.h"
 #include "flashvm/swf.h"
 #include "flashvm/swf_stream_sound.h"

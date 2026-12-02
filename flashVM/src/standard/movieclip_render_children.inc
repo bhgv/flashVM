@@ -8,7 +8,8 @@
  * RU: См. в render пути отрисовки и проекцию. */
 FVM_Result render(FVM_Context *c, FVM_Object *o, FVM_RasterSurface *surface, const ColorAffine &parent_color,
     unsigned int depth, const FVM_Affine *drawing_base = 0, FVM_RasterSurface *coverage = 0,
-    const FVM_Affine *viewport = 0, FVM_MoviePathSink sink = 0, void *sink_data = 0, FVM_MovieRaster *recording = 0);
+    const FVM_Affine *viewport = 0, FVM_MoviePathSink sink = 0, void *sink_data = 0, FVM_MovieRaster *recording = 0,
+    bool inside_grid = false);
 
 
 /* EN: Hold a silhouette and the last affected slot in its own parent.

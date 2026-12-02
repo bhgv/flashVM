@@ -79,6 +79,7 @@ static FVM_Result import_movie(FVM_Context *c, const void *input, size_t size,
         FVM_SWFTextResources text;
         FVM_SWFVideos videos;
         FVM_SWFMorphs morphs;
+        FVM_SWFButtonResources buttons;
         r = inspect_timeline(c,
                              bytes,
                              start,
@@ -94,6 +95,7 @@ static FVM_Result import_movie(FVM_Context *c, const void *input, size_t size,
                              &text,
                              videos,
                              morphs,
+                             buttons,
                              (flags & FVM_SWF_IMPORT_MUTE_ROOT_STREAMS) != 0);
         if (r != FVM_OK)
         {
@@ -109,7 +111,7 @@ static FVM_Result import_movie(FVM_Context *c, const void *input, size_t size,
         {
             return r;
         }
-        r = build_library(c, bytes, info.version, sprites, exports, shapes, bitmaps, text, videos, morphs, clip);
+        r = build_library(c, bytes, info.version, sprites, exports, shapes, bitmaps, text, videos, morphs, buttons, clip);
         if (r != FVM_OK)
         {
             return r;

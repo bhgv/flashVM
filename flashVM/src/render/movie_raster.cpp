@@ -24,10 +24,12 @@ struct PaintGroup
     fvm_detail::vector<FVM_MovieRaster *> masks;    /* Immutable silhouettes owned by the parent. */
     fvm_detail::vector<FVM_DisplayFilter> filters;   /* Copied effects in SWF order. */
     unsigned blend;                               /* Composition into the owning destination. */
+    bool cropped;                                /* Restrict scratch and replay to the given view bounds. */
+    FVM_PathBounds crop;                          /* Device-space extent of the clipping polygon. */
 
 
     /* EN: Initialize ownership before adding a run. / RU: Подготовить владение до добавления группы. */
-    PaintGroup() : content(0), blend(FVM_BLEND_NORMAL)
+    PaintGroup() : content(0), blend(FVM_BLEND_NORMAL), cropped(false), crop()
     {
     }
 

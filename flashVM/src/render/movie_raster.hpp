@@ -31,6 +31,12 @@ FVM_Result fvm_movie_raster_masked(FVM_MovieRaster *parent, FVM_MovieRaster *con
     FVM_MovieRaster **out);
 
 
+/* EN: Apply a silhouette within its device-space bounding region only.
+ * RU: Применить контур лишь в его прямоугольнике экранных координат. */
+FVM_Result fvm_movie_raster_masked_region(FVM_MovieRaster *parent, FVM_MovieRaster *mask,
+    const FVM_PathBounds &bounds, FVM_MovieRaster **out);
+
+
 /* EN: Add a native display layer or return the owner when drawing a silhouette.
  * out is the selected recording. The owner retains any newly created layer.
  * RU: Добавить отдельный слой или вернуть родителя при записи контура маски. */

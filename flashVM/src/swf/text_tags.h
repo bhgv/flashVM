@@ -52,6 +52,7 @@
 #define FVM_SWF_EDIT_HAS_FONT_CLASS 0x0080U /* Introduced after SWF 8. */
 #define FVM_SWF_EDIT_AUTO_SIZE 0x0040U      /* Reflow the field to its contents. */
 #define FVM_SWF_EDIT_HAS_LAYOUT 0x0020U     /* Alignment, margins, indent and leading are present. */
+#define FVM_SWF_EDIT_NO_SELECT 0x0010U      /* Disable user pointer selection. */
 #define FVM_SWF_EDIT_BORDER 0x0008U         /* Draw the field's authoring border. */
 #define FVM_SWF_EDIT_HTML 0x0002U           /* Initial text is HTML rather than plaintext. */
 #define FVM_SWF_EDIT_USE_OUTLINES 0x0001U   /* Draw embedded glyphs rather than a device font. */

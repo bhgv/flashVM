@@ -1,6 +1,6 @@
 # Input callback exception boundary / Исключения callbacks ввода — v0.324
 
-A C++ host callback could previously throw through [fvm_input_dispatch](../include/flashvm/input.h#L104). During a
+A C++ host callback could previously throw through [fvm_input_dispatch](../include/flashvm/input.h#L119). During a
 queued pump, unwinding bypassed the manual pumping_input reset, so every later
 pump returned invalid argument. Direct dispatch now contains callback exceptions:
 std::bad_alloc maps to [FVM_OUT_OF_MEMORY](../include/flashvm/flashvm.h#L46), all other C++ exceptions to [FVM_ERROR](../include/flashvm/flashvm.h#L45).
@@ -42,6 +42,6 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `fvm_input_dispatch` | function | [include/flashvm/input.h:104](../include/flashvm/input.h#L104) |
+| `fvm_input_dispatch` | function | [include/flashvm/input.h:119](../include/flashvm/input.h#L119) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 <!-- source-links:end -->

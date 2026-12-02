@@ -118,6 +118,21 @@ FVM_Result fvm_movie_raster_masked(FVM_MovieRaster *owner, FVM_MovieRaster *cons
 
 
 /* EN/RU: See movie_raster.hpp. / См. movie_raster.hpp. */
+FVM_Result fvm_movie_raster_masked_region(FVM_MovieRaster *owner, FVM_MovieRaster *mask,
+    const FVM_PathBounds &bounds, FVM_MovieRaster **out)
+{
+    const FVM_Result result = record_group(owner, &mask, 1, FVM_BLEND_NORMAL, 0, out);
+    if (result == FVM_OK)
+    {
+        PaintGroup &group = *owner->paints.back()->group;
+        group.cropped = true;
+        group.crop = bounds;
+    }
+    return result;
+}
+
+
+/* EN/RU: See movie_raster.hpp. / См. movie_raster.hpp. */
 FVM_Result fvm_movie_raster_effect(FVM_MovieRaster *owner, unsigned blend,
     const fvm_detail::vector<FVM_DisplayFilter> &filters, FVM_MovieRaster **out)
 {
@@ -242,11 +257,38 @@ void replace_masked(FVM_RasterSurface &target, const FVM_RasterSurface &changed,
 }
 
 
+/* EN: Clamp one integer pixel boundary before narrowing it to a raster coordinate.
+ * RU: Ограничить границу пикселей перед приведением к координате растра. */
+static unsigned crop_pixel(double position, unsigned limit)
+{
+    return position <= 0 ? 0 : position >= limit ? limit : (unsigned)position;
+}
+
+
 /* EN: Replay a group with its real backdrop for masks or a transparent source for effects.
  * RU: Отрисовать группу с настоящим фоном для масок или пустым слоем для эффектов. */
 static FVM_Result draw_group(const PaintGroup &group, FVM_RasterSurface *target, int x, int y, size_t *available,
     bool in_layer)
 {
+    FVM_RasterSurface region;
+    if (group.cropped)
+    {
+        const unsigned left = crop_pixel(std::floor(group.crop.x_min + x), target->width);
+        const unsigned top = crop_pixel(std::floor(group.crop.y_min + y), target->height);
+        const unsigned right = crop_pixel(std::ceil(group.crop.x_max + x), target->width);
+        const unsigned bottom = crop_pixel(std::ceil(group.crop.y_max + y), target->height);
+        if (right <= left || bottom <= top)
+        {
+            return FVM_OK;
+        }
+        region = *target;
+        region.pixels += top * region.stride + left * 4U;
+        region.width = right - left;
+        region.height = bottom - top;
+        target = &region;
+        x -= (int)left;
+        y -= (int)top;
+    }
     size_t local = max_layer_scratch_bytes;
     size_t &budget = available ? *available : local;
     GroupScratch scratch(budget);

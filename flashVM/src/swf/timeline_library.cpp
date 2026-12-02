@@ -24,6 +24,7 @@ FVM_Result build_library(FVM_Context *c,
                          const FVM_SWFTextResources &text,
                          const FVM_SWFVideos &videos,
                          const FVM_SWFMorphs &morphs,
+                         const FVM_SWFButtonResources &buttons,
                          FVM_Object *clip)
 {
     FVM_Object *library = 0, *definitions = 0, *names = 0;
@@ -132,6 +133,11 @@ FVM_Result build_library(FVM_Context *c,
         definitions->indexed[morphs[i].start.id] = managed(start);
     }
     r = fvm_swf_video_build(c, definitions, bytes, videos);
+    if (r != FVM_OK)
+    {
+        return r;
+    }
+    r = fvm_swf_build_buttons(c, definitions, bytes, buttons);
     if (r != FVM_OK)
     {
         return r;

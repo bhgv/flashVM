@@ -46,6 +46,9 @@ Single files loop by default. Multiple files run sequentially for each authored
 frame-count worth of ticks. Escape or window close exits the entire playlist.
 The host advances/rasterizes the supported SWF subset. v0.583 adds HostInput
 snapshots and real root PCM/ADPCM event output through optional SDL2 audio.
+With `FONTS`, the player registers a device font for authored TextFields.
+`FLASHVM_DEVICE_FONT` can set an absolute path to the font file. Committed SDL
+text goes to the focused native input field. [Authored text and input](../doc/SWF_AUTHORED_TEXT.md)
 [Binary/test guide](../doc/PLAYER_TEST_BUILDS.md), [three SWFs](../examples/player/animation_audio/README.md).
 Automatic A/V clock sync, full Flash Key/Mouse/button routing and browser integration
 remain open. Windows/Android cross builds do not establish native runtime acceptance.

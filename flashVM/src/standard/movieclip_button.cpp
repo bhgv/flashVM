@@ -1,0 +1,283 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Instantiate frozen hit geometry and run authored button actions in their timeline scope.
+ * RU: Построение геометрии попадания и выполнение действий кнопок в их родительской шкале.
+ */
+#include "movieclip_button.hpp"
+#include "movieclip_scene.hpp"
+#include "movieclip_state.hpp"
+#include "movieclip_storage.hpp"
+#include "stage_update.hpp"
+#include "../core/optional_method.hpp"
+#include "../swf/button_constants.h"
+#include "../avm1/block.hpp"
+#include "../swf/retained_bytes.hpp"
+#include "flashvm/avm1.h"
+#include "flashvm/movieclip.h"
+
+namespace
+{
+using namespace fvm_movieclip_storage;
+
+
+/* [GC:] EN: Prepare the probe's first-frame geometry without running frame scripts.
+ * RU: Подготовить геометрию первого кадра проверки без запуска сценариев. */
+FVM_Result prepare_children(FVM_Context *context, FVM_Object *clip, unsigned depth)
+{
+    if (depth > FVM_MOVIECLIP_GEOMETRY_MAX_DEPTH)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_Object *children = 0;
+    FVM_Result result = fvm_movieclip_scene_children(clip, &children);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    for (Slots::const_iterator i = children->indexed.begin(); i != children->indexed.end(); ++i)
+    {
+        FVM_Object *child = i->second.type == FVM_VALUE_OBJECT ? i->second.object : 0;
+        FVM_Object *data = 0;
+        result = state(child, data);
+        if (result == FVM_OK && data->properties.find("static_art") == data->properties.end())
+        {
+            result = fvm_movieclip_scene_run(context, child, FVM_BUTTON_UP_FRAME, false);
+            if (result == FVM_OK)
+            {
+                result = prepare_children(context, child, depth + 1);
+            }
+        }
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    return FVM_OK;
+}
+
+
+/* [GC:] EN: Create one private hit-only clip which follows its visible peer's world transform.
+ * RU: Создать отдельный клип попадания, следующий мировой матрице видимой кнопки. */
+FVM_Result create_probe(FVM_Context *context, FVM_Object *clip, FVM_Object *data, FVM_Object *&probe)
+{
+    FVM_Object *library = 0;
+    FVM_Object *frames = 0;
+    FVM_Result result = private_object(data, "library", library);
+    if (result == FVM_OK)
+    {
+        result = private_object(data, "frames", frames);
+    }
+    if (result == FVM_OK)
+    {
+        result = fvm_movieclip_create(context, "", FVM_BUTTON_HIT_FRAME, &probe);
+    }
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_Object *hit_state = 0;
+    result = state(probe, hit_state);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    /* [GC:] The probe belongs to the button but is absent from the painted display list. */
+    hit_state->properties["parent"] = object(clip);
+    hit_state->properties["library"] = object(library);
+    hit_state->properties["frames"] = object(frames);
+    hit_state->properties["button_probe"] = number(1);
+    result = fvm_movieclip_scene_run(context, probe, FVM_BUTTON_HIT_FRAME, true);
+    if (result == FVM_OK)
+    {
+        result = prepare_children(context, probe, 0);
+    }
+    if (result == FVM_OK)
+    {
+        data->properties["button_hit"] = object(probe);
+    }
+    return result;
+}
+
+
+/* [GC:] EN: Snapshot matching actions before the first block can change the scene.
+ * RU: Скопировать подходящие действия до изменения сцены первым блоком. */
+FVM_Result deliver(FVM_Context *context, FVM_Object *clip, unsigned event, unsigned key,
+    FVM_ExecutionWorkScope &work)
+{
+    FVM_Object *data = 0;
+    FVM_Object *records = 0;
+    if (state(clip, data) != FVM_OK || private_object(data, "button_actions", records) != FVM_OK ||
+        !records || records->owner != context || records->indexed.size() > FVM_SWF_BUTTON_MAX_RECORDS)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_Object *receiver = parent(clip);
+    if (!receiver)
+    {
+        return FVM_OK;
+    }
+    fvm_detail::vector<FVM_Value> blocks;
+    for (unsigned long index = 0; index < records->indexed.size(); ++index)
+    {
+        FVM_Result result = work.step();
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        const Slots::const_iterator next = records->indexed.find(index);
+        if (next == records->indexed.end() || next->second.type != FVM_VALUE_OBJECT ||
+            !next->second.object || next->second.object->owner != context)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        FVM_Object *record = next->second.object;
+        unsigned long transitions = 0;
+        unsigned long selector = 0;
+        if (integer_field(record, "events", FVM_SWF_BUTTON_TRANSITIONS, transitions) != FVM_OK ||
+            integer_field(record, "key", FVM_SWF_BUTTON_KEY_MAX, selector) != FVM_OK)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        if ((transitions & event) || (key && key == selector))
+        {
+            const Slots::const_iterator code = record->indexed.find(0);
+            if (code == record->indexed.end())
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            blocks.push_back(code->second);
+        }
+    }
+    FVM_StageUpdateEventScope redraw(context, true);
+    for (size_t i = 0; i < blocks.size(); ++i)
+    {
+        fvm_detail::vector<unsigned char> bytes;
+        FVM_Result result = fvm_swf::load_block(blocks[i], FVM_SWF_BUTTON_ACTION_BYTES, bytes);
+        if (result == FVM_OK)
+        {
+            result = fvm_avm1_execute_block_receiver(context, bytes.begin(), bytes.size(), receiver);
+        }
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    return FVM_OK;
+}
+}
+
+
+/* [GC:] EN/RU: See movieclip_button.hpp. / См. movieclip_button.hpp. */
+void fvm_movieclip_init_button(FVM_Object *clip, FVM_Object *data, FVM_Object *definition)
+{
+    const Properties::const_iterator actions = definition->properties.find("button_actions");
+    if (actions == definition->properties.end())
+    {
+        return;
+    }
+    data->properties["button_actions"] = actions->second;
+    data->properties["playing"] = number(0);
+    const Properties::const_iterator menu = definition->properties.find("button_menu");
+    FVM_Value flag;
+    fvm_value_boolean(&flag, menu != definition->properties.end() && menu->second.type == FVM_VALUE_BOOLEAN &&
+        menu->second.boolean);
+    clip->properties["trackAsMenu"] = flag;
+    fvm_value_boolean(&flag, 1);
+    clip->properties["enabled"] = flag;
+}
+
+
+/* EN/RU: See movieclip_button.hpp. / См. movieclip_button.hpp. */
+bool fvm_movieclip_is_button(FVM_Object *clip)
+{
+    FVM_Object *data = 0;
+    return state(clip, data) == FVM_OK && data->properties.find("button_actions") != data->properties.end();
+}
+
+
+/* [GC:] EN/RU: See movieclip_button.hpp. / См. movieclip_button.hpp. */
+FVM_Result fvm_movieclip_button_hit(FVM_Context *context, FVM_Object *clip, double x, double y, bool &hit)
+{
+    FVM_Object *data = 0;
+    FVM_Object *probe = 0;
+    hit = false;
+    FVM_Result result = state(clip, data);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (private_object(data, "button_hit", probe) != FVM_OK)
+    {
+        result = create_probe(context, clip, data, probe);
+    }
+    FVM_Object *children = 0;
+    if (result == FVM_OK)
+    {
+        result = fvm_movieclip_scene_children(probe, &children);
+    }
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (children->indexed.empty())
+    {
+        return fvm_movieclip_world_shape_hit(context, clip, x, y, hit);
+    }
+    result = fvm_movieclip_grid_point(context, clip, x, y);
+    return result == FVM_OK ? fvm_movieclip_world_shape_hit(context, probe, x, y, hit) : result;
+}
+
+
+/* [GC:] EN/RU: See movieclip_button.hpp. / См. movieclip_button.hpp. */
+FVM_Result fvm_movieclip_button_transition(FVM_Context *context, FVM_Object *clip, unsigned event,
+    unsigned frame, const char *method, FVM_ExecutionWorkScope &work)
+{
+    FVM_Object *data = 0;
+    FVM_Result result = state(clip, data);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    unsigned long previous = 0;
+    result = integer_field(data, "frame", FVM_BUTTON_DOWN_FRAME, previous);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (previous != frame || data->properties.find("scene_frame") == data->properties.end())
+    {
+        result = fvm_movieclip_scene_run(context, clip, frame, true);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        data->properties["frame"] = number(frame);
+        data->properties["entered"] = number(1);
+        context->stage_update_pending = true;
+    }
+    result = deliver(context, clip, event, 0, work);
+    if (result != FVM_OK || !method)
+    {
+        return result;
+    }
+    unsigned version = 0;
+    result = fvm_movieclip_movie_version(context, clip, &version);
+    if (result == FVM_OK && version >= 6)
+    {
+        bool removed = false;
+        result = fvm_movieclip_scene_removed(context, clip, &removed);
+        if (result == FVM_OK && !removed)
+        {
+            FVM_StageUpdateEventScope redraw(context, true);
+            result = fvm_object_call_optional(context, clip, method);
+        }
+    }
+    return result;
+}
+
+
+/* [GC:] EN/RU: See movieclip_button.hpp. / См. movieclip_button.hpp. */
+FVM_Result fvm_movieclip_button_key(FVM_Context *context, FVM_Object *clip, unsigned key,
+    FVM_ExecutionWorkScope &work)
+{
+    return key && key <= FVM_SWF_BUTTON_KEY_MAX ? deliver(context, clip, 0, key, work) : FVM_OK;
+}

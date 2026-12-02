@@ -4,7 +4,7 @@
 
 ## Input
 
-[`fvm_port_mouse_poll`](../ports/android/input.c#L14) samples real mouse button state and coordinates where available. Button bitmask: 1 left, 2 right, 4 middle. Windows uses `GetCursorPos` / `GetAsyncKeyState`. macOS uses CoreGraphics. Linux reads button state from the evdev device specified in `FVM_INPUT_DEVICE` (for example `/dev/input/eventN`); permissions are required, coordinates are **not** provided (zeroed). On Android there is no global cursor, so this call returns 0. Use [`fvm_port_android_touch_poll`](../ports/android/input.c#L22) with a NativeActivity `AInputQueue *` to retrieve one motion event, its pointer count, first pointer position and Android action. The Activity owns the queue. The host is responsible for turning raw events into taps/swipes, using [`fvm_input_dispatch`](../include/flashvm/input.h#L104) and the existing gesture-to-mouse mappings. No AVM1 mouse handler is automatically invoked yet.
+[`fvm_port_mouse_poll`](../ports/android/input.c#L14) samples real mouse button state and coordinates where available. Button bitmask: 1 left, 2 right, 4 middle. Windows uses `GetCursorPos` / `GetAsyncKeyState`. macOS uses CoreGraphics. Linux reads button state from the evdev device specified in `FVM_INPUT_DEVICE` (for example `/dev/input/eventN`); permissions are required, coordinates are **not** provided (zeroed). On Android there is no global cursor, so this call returns 0. Use [`fvm_port_android_touch_poll`](../ports/android/input.c#L22) with a NativeActivity `AInputQueue *` to retrieve one motion event, its pointer count, first pointer position and Android action. The Activity owns the queue. The host is responsible for turning raw events into taps/swipes, using [`fvm_input_dispatch`](../include/flashvm/input.h#L119) and the existing gesture-to-mouse mappings. No AVM1 mouse handler is automatically invoked yet.
 
 ## Network
 
@@ -23,7 +23,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_input_dispatch` | function | [include/flashvm/input.h:104](../include/flashvm/input.h#L104) |
+| `fvm_input_dispatch` | function | [include/flashvm/input.h:119](../include/flashvm/input.h#L119) |
 | `fvm_port_android_touch_poll` | function | [ports/android/input.c:22](../ports/android/input.c#L22) |
 | `fvm_port_mouse_poll` | function | [ports/android/input.c:14](../ports/android/input.c#L14) |
 | `fvm_port_socket_close` | function | [ports/android/network.c:176](../ports/android/network.c#L176) |

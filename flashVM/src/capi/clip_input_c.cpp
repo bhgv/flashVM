@@ -6,6 +6,9 @@
 #include "../core/execution_work_scope.hpp"
 #include "../core/depth_order.hpp"
 #include "../standard/movieclip_scene.hpp"
+#include "../standard/movieclip_button.hpp"
+#include "../standard/movieclip_control_input.hpp"
+#include "../standard/text_edit.hpp"
 #include "../standard/movieclip_state.hpp"
 #include "../standard/movieclip_storage.hpp"
 #include "../standard/clip_input_constants.h"
@@ -20,6 +23,7 @@ struct Recipient
 {
     FVM_Object *clip; /* [GC:] Borrowed native clip retained by the enclosing collector barrier. */
     size_t parent;    /* Earlier recipient index, or zero for the selected root. */
+    bool text;        /* Static input field included only for pointer hit testing. */
 };
 
 
@@ -78,7 +82,7 @@ FVM_Result capture(FVM_Context *c,
                    fvm_detail::vector<Recipient> &batch,
                    fvm_detail::map<size_t, bool> &seen,
                    FVM_ExecutionWorkScope &work,
-                   unsigned long &visited)
+                   unsigned long &visited, bool pointer)
 {
     FVM_Result result = work.step();
     if (result != FVM_OK)
@@ -92,7 +96,7 @@ FVM_Result capture(FVM_Context *c,
     ++visited;
     bool art = false;
     result = state(c, clip, art);
-    if (result != FVM_OK || art)
+    if (result != FVM_OK || (art && !(pointer && fvm_textfield_is_input(fvm_movieclip_text_field(clip)))))
     {
         return result;
     }
@@ -105,8 +109,13 @@ FVM_Result capture(FVM_Context *c,
     Recipient value;
     value.clip = clip;
     value.parent = parent;
+    value.text = art;
     const size_t self = batch.size();
     batch.push_back(value);
+    if (art)
+    {
+        return FVM_OK;
+    }
     FVM_Object *children = 0;
     result = fvm_movieclip_scene_children(clip, &children);
     if (result != FVM_OK)
@@ -153,7 +162,7 @@ FVM_Result capture(FVM_Context *c,
         {
             continue;
         }
-        result = capture(c, child.object, self, depth + 1, batch, seen, work, visited);
+        result = capture(c, child.object, self, depth + 1, batch, seen, work, visited, pointer);
         if (result != FVM_OK)
         {
             return result;
@@ -244,13 +253,43 @@ FVM_Result dispatch(
         fvm_detail::vector<Recipient> batch;
         fvm_detail::map<size_t, bool> seen;
         unsigned long visited = 0;
-        result = capture(c, root, 0, 0, batch, seen, work, visited);
+        const bool pointer = methods && (event == FVM_CLIP_EVENT_MOUSE_MOVE ||
+            event == FVM_CLIP_EVENT_MOUSE_DOWN || event == FVM_CLIP_EVENT_MOUSE_UP);
+        result = capture(c, root, 0, 0, batch, seen, work, visited, pointer);
         if (result != FVM_OK)
         {
             return result;
         }
+        if (pointer)
+        {
+            fvm_detail::vector<FVM_Object *> controls;
+            for (size_t i = 0; i < batch.size(); ++i)
+            {
+                if (batch[i].text || fvm_movieclip_is_button(batch[i].clip))
+                {
+                    controls.push_back(batch[i].clip);
+                }
+            }
+            result = fvm_movieclip_pointer(c, root, event, controls, work);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+        }
+        if (key_press)
+        {
+            result = fvm_textfield_input_key(c, key);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+        }
         for (size_t i = 0; i < batch.size(); ++i)
         {
+            if (batch[i].text)
+            {
+                continue;
+            }
             result = work.step();
             if (result != FVM_OK)
             {
@@ -265,6 +304,23 @@ FVM_Result dispatch(
             if (!deliver)
             {
                 continue;
+            }
+            if (key_press && fvm_movieclip_is_button(batch[i].clip))
+            {
+                result = fvm_movieclip_button_key(c, batch[i].clip, key, work);
+                if (result != FVM_OK)
+                {
+                    return result;
+                }
+                result = eligible(c, batch, i, deliver, work);
+                if (result != FVM_OK)
+                {
+                    return result;
+                }
+                if (!deliver)
+                {
+                    continue;
+                }
             }
             unsigned int version = 0;
             result = fvm_movieclip_movie_version(c, batch[i].clip, &version);

@@ -1,5 +1,19 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1912 — Authored buttons, Scale9 and editable text
+
+DefineButton and DefineButton2 deliver state transitions and parent-timeline
+actions through scene input. Scale9 sprites and buttons render from cropped
+native raster groups. Device-font fields can bind to AVM1 variables and accept
+Unicode input. Text editing preserves HTML color ranges.
+
+DefineButton и DefineButton2 получают события сцены, меняют состояния и
+выполняют действия в родительской шкале. Спрайты и кнопки со Scale9 используют
+растровые группы с отсечением. Поля с системным шрифтом принимают ввод Unicode
+и связываются с переменными AVM1. При правке сохраняются цвета из HTML.
+
+[Buttons and Scale9](SWF_BUTTON_GRID.md) · [Кнопки и Scale9](SWF_BUTTON_GRID.ru.md) · [Authored text](SWF_AUTHORED_TEXT.md) · [Текст из SWF](SWF_AUTHORED_TEXT.ru.md)
+
 ## v0.1911 — Authored effects, morph shapes and embedded video
 
 PlaceObject3 runs the eight authored filter types and Flash 8 blend modes in

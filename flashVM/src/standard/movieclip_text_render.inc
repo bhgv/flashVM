@@ -16,14 +16,24 @@ FVM_Result paint_text_layer(FVM_Context *c, const FVM_Path *path, const FVM_Affi
 }
 
 #include "movieclip_text_colors.inc"
+#include "movieclip_text_html.inc"
 
 /* [GC:] EN: Export one rooted field into temporary paths and paint through its parent's transform.
  * RU: Скопировать контуры удерживаемого TextField и отрисовать с преобразованием родителя. */
 FVM_Result render_text(FVM_Context *c, FVM_Object *field, const FVM_Affine &parent_world,
-                       const ColorAffine &transform, FVM_RasterSurface *surface, FVM_RasterSurface *coverage, FVM_MovieRaster *recording)
+                       const ColorAffine &parent_color, FVM_RasterSurface *surface, FVM_RasterSurface *coverage, FVM_MovieRaster *recording)
 {
+    const Properties::const_iterator visible = field->properties.find("_visible");
+    if (visible != field->properties.end() && visible->second.type == FVM_VALUE_BOOLEAN && !visible->second.boolean)
+    {
+        return FVM_OK;
+    }
     double x, y, rgb;
-    FVM_Result result = numeric(c, field, "_x", x);
+    FVM_Result result = fvm_textfield_pull(c, field);
+    if (result == FVM_OK)
+    {
+        result = numeric(c, field, "_x", x);
+    }
     if (result == FVM_OK)
     {
         result = numeric(c, field, "_y", y);
@@ -45,6 +55,21 @@ FVM_Result render_text(FVM_Context *c, FVM_Object *field, const FVM_Affine &pare
     }
     const FVM_Affine offset = {1, 0, 0, 1, x, y};
     const FVM_Affine world = multiply(parent_world, offset);
+    ColorAffine transform = parent_color;
+    const Properties::const_iterator alpha = field->properties.find("_alpha");
+    if (alpha != field->properties.end() && alpha->second.type == FVM_VALUE_NUMBER)
+    {
+        const double percent = alpha->second.number;
+        transform.multiply[3] *= (percent >= 100 ? 100 : percent > 0 ? percent : 0) / 100;
+    }
+    const Properties::const_iterator authored = field->properties.find("_authorTextAlpha");
+    const double opacity = authored != field->properties.end() && authored->second.type == FVM_VALUE_NUMBER ?
+        authored->second.number : 100;
+    result = paint_text_box(c, field, world, transform, surface, recording);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
     FVM_Path *selection = 0, *caret = 0;
     double selection_rgb = 0, caret_rgb = 0;
     result = fvm_textfield_preview_paths(c, field, &selection, &caret, selection_rgb, caret_rgb);
@@ -57,6 +82,11 @@ FVM_Result render_text(FVM_Context *c, FVM_Object *field, const FVM_Affine &pare
     bool colored = false;
     if (result == FVM_OK)
     {
+        result = paint_html_colors(c, field, world, viewport, transform, rgb, opacity, surface, coverage,
+            recording, colored);
+    }
+    if (result == FVM_OK && !colored)
+    {
         result = paint_text_colors(c, field, world, viewport, transform, surface, coverage, recording, colored);
     }
     if (result == FVM_OK && !colored)
@@ -66,7 +96,7 @@ FVM_Result render_text(FVM_Context *c, FVM_Object *field, const FVM_Affine &pare
     OwnedPath owner(glyphs);
     if (result == FVM_OK && glyphs && fvm_path_count(glyphs))
     {
-        result = paint_text_layer(c, glyphs, world, viewport, color(rgb, 100, transform), surface, recording);
+        result = paint_text_layer(c, glyphs, world, viewport, color(rgb, opacity, transform), surface, recording);
         if (result == FVM_OK && coverage)
         {
             const FVM_RasterColor opaque = {255, 255, 255, 255};

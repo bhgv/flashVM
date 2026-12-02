@@ -19,6 +19,9 @@
 #include "../core/object_root_scope.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "flashvm/table.h"
+#include "text_edit.hpp"
+#include "text_binding.hpp"
+#include "text_html.hpp"
 #include "text_constants.h"
 #include "text_display.hpp"
 
@@ -1440,13 +1443,28 @@ replace_text(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *
             delete[] owned;
             return FVM_OUT_OF_MEMORY;
         }
+        FVM_Object *html = 0;
+        result = fvm_text_html_replace(c, self, bytes, begin, end, inserted, html);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (html)
+        {
+            FVM_Value value;
+            fvm_value_undefined(&value);
+            value.type = FVM_VALUE_OBJECT;
+            value.object = html;
+            self->properties[FVM_TEXT_HTML_STATE] = value;
+        }
         /* All validation/allocation completes before changing the field. Old
          * context-owned text snapshots and aliased replacement strings survive. */
         field->text = owned;
         field->text_size = total;
         field->current.swap(next);
         fvm_value_undefined(out);
-        return notification.commit(geometry);
+        result = notification.commit(geometry);
+        return result == FVM_OK ? fvm_textfield_push(c, self) : result;
     }
     catch (...)
     {
@@ -1611,6 +1629,18 @@ field_get(FVM_Context *c, FVM_Object *self, unsigned int, const FVM_Value *, FVM
         fvm_value_number(out, std::strcmp(name, "_x") == 0 ? field->x : field->y);
         return FVM_OK;
     }
+    if (!std::strcmp(name, "text") || !std::strcmp(name, "htmlText"))
+    {
+        const FVM_Result sync = fvm_textfield_pull(c, self);
+        if (sync != FVM_OK)
+        {
+            return sync;
+        }
+    }
+    if (!std::strcmp(name, "htmlText"))
+    {
+        return fvm_text_html_get(c, self, field->text, field->text_size, out);
+    }
     if (std::strcmp(name, "text") == 0)
     {
         return fvm_value_string_bytes(out, field->text, field->text_size);
@@ -1722,14 +1752,24 @@ field_set(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *arg
         fvm_value_undefined(out);
         return notification.dispatch();
     }
-    if (std::strcmp(name, "text") == 0)
+    if (!std::strcmp(name, "text") || !std::strcmp(name, "htmlText"))
     {
         if (args[0].type != FVM_VALUE_STRING)
         {
             return FVM_UNSUPPORTED;
         }
-        size_t size = fvm_string_size(args[0]), count = 0;
-        if (size > FVM_TEXT_FIELD_MAX_BYTES || fvm_utf8_validate(args[0].string, size, &count) != FVM_UTF8_OK)
+        FVM_Value contents = args[0];
+        FVM_Object *html = 0;
+        if (!std::strcmp(name, "htmlText"))
+        {
+            const FVM_Result parsed = fvm_text_html_prepare(c, args[0], contents, html);
+            if (parsed != FVM_OK)
+            {
+                return parsed;
+            }
+        }
+        size_t size = fvm_string_size(contents), count = 0;
+        if (size > FVM_TEXT_FIELD_MAX_BYTES || fvm_utf8_validate(contents.string, size, &count) != FVM_UTF8_OK)
         {
             return FVM_INVALID_ARGUMENT;
         }
@@ -1739,7 +1779,7 @@ field_set(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *arg
         }
         /* Loaded assignment of identical content preserves both current formatting and layout.
          * Compare counted bytes so a different suffix after NUL still performs a real edit. */
-        if (c->swf_loaded && size == field->text_size && !std::memcmp(args[0].string, field->text, size))
+        if (!html && c->swf_loaded && size == field->text_size && !std::memcmp(contents.string, field->text, size))
         {
             fvm_value_undefined(out);
             return FVM_OK;
@@ -1748,7 +1788,7 @@ field_set(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *arg
 
 
         PreparedGeometry geometry(*field);
-        FVM_Result result = prepare_field_geometry(c, next, args[0].string, size, geometry);
+        FVM_Result result = prepare_field_geometry(c, next, contents.string, size, geometry);
         if (result != FVM_OK)
         {
             return result;
@@ -1756,16 +1796,30 @@ field_set(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *arg
 
 
         GeometryNotification notification(c, self);
-        result = notification.prepare(geometry, next, args[0].string, size);
+        result = notification.prepare(geometry, next, contents.string, size);
         if (result != FVM_OK)
         {
             return result;
         }
+        const fvm_detail::string markup(FVM_TEXT_HTML_STATE);
+        if (html)
+        {
+            FVM_Value value;
+            fvm_value_undefined(&value);
+            value.type = FVM_VALUE_OBJECT;
+            value.object = html;
+            self->properties[markup] = value;
+        }
+        else
+        {
+            self->properties.erase(markup);
+        }
         field->current.swap(next);
-        field->text = args[0].string;
+        field->text = contents.string;
         field->text_size = size;
         fvm_value_undefined(out);
-        return notification.commit(geometry);
+        result = notification.commit(geometry);
+        return result == FVM_OK ? fvm_textfield_push(c, self) : result;
     }
     else if (std::strcmp(name, "multiline") == 0 || std::strcmp(name, "wordWrap") == 0)
     {
@@ -1939,6 +1993,10 @@ unsigned long fvm_text_callback_id(FVM_NativeFunction callback)
     {
         return FVM_TEXT_CALLBACK_SELECTION_PREVIEW;
     }
+    if (callback == fvm_textfield_replace_selection)
+    {
+        return FVM_TEXT_CALLBACK_REPLACE_SELECTION;
+    }
     if (callback == format_constructor)
     {
         return 206;
@@ -1989,6 +2047,10 @@ FVM_NativeFunction fvm_text_callback_from_id(unsigned long id)
     if (id == FVM_TEXT_CALLBACK_SELECTION_PREVIEW)
     {
         return field_selection_preview;
+    }
+    if (id == FVM_TEXT_CALLBACK_REPLACE_SELECTION)
+    {
+        return fvm_textfield_replace_selection;
     }
     if (id == 206)
     {
@@ -2386,10 +2448,35 @@ fvm_textfield_create(FVM_Context *c, const char *font_name, double width, double
                 return result;
             }
         }
-        const char *unimplemented[] = {"html",       "htmlText",        "type",          "border",      "borderColor",
-                                       "background", "backgroundColor", "embedFonts",    "password",    "selectable",
-                                       "maxChars",   "restrict",        "antiAliasType", "gridFitType", "sharpness",
-                                       "thickness",  "condenseWhite",   "filters",       "_alpha",      "_visible"};
+        result = fvm_object_define_accessor_rooted(c, object, "htmlText", field_get, field_set,
+            (void *)"htmlText", 0);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        FVM_Value property;
+        fvm_value_string(&property, "dynamic");
+        object->properties["type"] = property;
+        const char *switches[] = {"html", "border", "background"};
+        fvm_value_boolean(&property, 0);
+        for (size_t i = 0; i < sizeof(switches) / sizeof(switches[0]); ++i)
+        {
+            object->properties[switches[i]] = property;
+        }
+        fvm_value_boolean(&property, 1);
+        object->properties["selectable"] = property;
+        object->properties["_visible"] = property;
+        fvm_value_number(&property, 100);
+        object->properties["_alpha"] = property;
+        fvm_value_number(&property, 0);
+        object->properties["maxChars"] = property;
+        object->properties["borderColor"] = property;
+        fvm_value_number(&property, 0xffffff);
+        object->properties["backgroundColor"] = property;
+        fvm_value_string(&property, "");
+        object->properties["variable"] = property;
+        const char *unimplemented[] = {"embedFonts", "password", "restrict", "antiAliasType", "gridFitType",
+                                       "sharpness", "thickness", "condenseWhite", "filters"};
         for (size_t i = 0; i < sizeof(unimplemented) / sizeof(unimplemented[0]); ++i)
         {
             result = fvm_object_define_accessor_rooted(c, object, unimplemented[i], unsupported, unsupported, 0, 0);
@@ -2403,7 +2490,10 @@ fvm_textfield_create(FVM_Context *c, const char *font_name, double width, double
         object->methods["addListener"] = listener;
         listener.callback = fvm_textfield_remove_listener;
         object->methods["removeListener"] = listener;
-        const char *unimplemented_methods[] = {"replaceSel", "removeTextField", "getDepth"};
+        FVM_NativeEntry selection;
+        selection.callback = fvm_textfield_replace_selection;
+        object->methods["replaceSel"] = selection;
+        const char *unimplemented_methods[] = {"removeTextField", "getDepth"};
         for (size_t i = 0; i < sizeof(unimplemented_methods) / sizeof(unimplemented_methods[0]); ++i)
         {
             FVM_NativeEntry entry;
@@ -2659,7 +2749,8 @@ const char *field_selectors[] = {"getTextFormat",
                                  "hscroll",
                                  "maxscroll",
                                  "maxhscroll",
-                                 "bottomScroll"};
+                                 "bottomScroll",
+                                 "htmlText"};
 
 
 /* Capture snapshot of style. */
@@ -2799,7 +2890,7 @@ const char *fvm_text_callback_selector(FVM_NativeFunction callback, void *userda
     for (size_t i = 0; i < sizeof(field_selectors) / sizeof(field_selectors[0]); ++i)
     {
         if (!std::strcmp(name, field_selectors[i]) && ((id == 201) == (i < FVM_TEXT_FIELD_METHOD_SELECTORS)) &&
-            (id != 203 || i < FVM_TEXT_FIELD_WRITABLE_SELECTORS ||
+            (id != 203 || !std::strcmp(name, "htmlText") || i < FVM_TEXT_FIELD_WRITABLE_SELECTORS ||
              (i >= FVM_TEXT_FIELD_SCROLL_SELECTOR_FIRST &&
               i < FVM_TEXT_FIELD_SCROLL_SELECTOR_FIRST + FVM_TEXT_FIELD_SCROLL_WRITABLE_COUNT)))
         {

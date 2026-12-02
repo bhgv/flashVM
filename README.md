@@ -8,7 +8,9 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version: **0.1911**. [Русская версия](README.ru.md).
+Development version **0.1912**. [Русская версия](README.ru.md).
+
+[SWF 1–8 compatibility](flashVM/doc/SWF8_ROADMAP.md) · [Buttons and Scale9](flashVM/doc/SWF_BUTTON_GRID.md) · [Authored text and input](flashVM/doc/SWF_AUTHORED_TEXT.md)
 
 [Limbo .bs scripts in Inferno sh](compiler/limbo/SCRIPT.md)
 

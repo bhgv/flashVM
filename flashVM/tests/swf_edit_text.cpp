@@ -6,6 +6,10 @@
 #include "swf_shape.cpp"
 #include "flashvm/swf.h"
 #include "flashvm/standard_text.h"
+#include "flashvm/input.h"
+#include "flashvm/keyboard.h"
+#include "flashvm/clip_actions.h"
+#include "flashvm/serialization.h"
 #ifdef FVM_HAS_FONTS
 #include "fixtures/font_data.h"
 #endif
@@ -22,9 +26,9 @@ static void expect(bool ok, const char *description)
 }
 
 
-/* EN: Author a named, plain read-only device field with optional unsupported variable binding.
- * RU: Создать именованное поле без пользовательского ввода с необязательной привязкой переменной. */
-static Bytes field_movie(bool variable)
+/* EN: Author a named, device field with optional variable, input and markup.
+ * RU: Создать именованное поле с необязательной привязкой переменной, вводом и разметкой. */
+static Bytes field_movie(bool variable, bool editable = false, bool html = false)
 {
     Bytes field, tags, empty;
     u16(field, 3);
@@ -35,12 +39,16 @@ static Bytes field_movie(bool variable)
     bounds.put(30, 12);
     bounds.put(430, 12);
     append(field, bounds.b);
-    field.push_back(0xac);
-    field.push_back(0x20);
+    field.push_back(editable ? 0xa6 : 0xac);
+    field.push_back(html ? 0x22 : 0x20);
     field.push_back(0x22);
     field.push_back(0x33);
     field.push_back(0x44);
     field.push_back(0xff);
+    if (editable)
+    {
+        u16(field, 4);
+    }
     field.push_back(0);
     u16(field, 20);
     u16(field, 40);
@@ -51,11 +59,7 @@ static Bytes field_movie(bool variable)
         field.push_back('v');
     }
     field.push_back(0);
-    const char contents[] = "AA";
-    for (size_t i = 0; i < sizeof(contents); ++i)
-    {
-        field.push_back((unsigned char)contents[i]);
-    }
+    text(field, html ? "<font color='#ff0000'>A</font><font color='#0000ff'>A</font>" : "AA");
     tag(tags, 37, field);
     tag(tags, 26, place(0x26, 1, 3, 0, 0, "caption"));
     tag(tags, 1, empty);
@@ -92,6 +96,126 @@ static void verify_instance(FVM_Context *context, FVM_Object *root)
 #endif
 
 
+#ifdef FVM_HAS_FONTS
+/* EN: Confirm a String property by its complete counted UTF-8 bytes.
+ * RU: Сверить весь UTF-8 строки свойства по её длине. */
+static void expect_text(FVM_Context *context, FVM_Object *object, const char *property, const char *wanted)
+{
+    FVM_Value value;
+    const FVM_Result result = fvm_object_get(context, object, property, &value);
+    const bool match = result == FVM_OK && value.type == FVM_VALUE_STRING &&
+        fvm_value_string_size(&value) == std::strlen(wanted) && !std::memcmp(value.string, wanted, std::strlen(wanted));
+    if (!match)
+    {
+        std::fprintf(stderr, "%s expected [%s], got [%s] with result %d\n", property, wanted,
+            result == FVM_OK && value.type == FVM_VALUE_STRING ? value.string : "", result);
+    }
+    expect(match, property);
+}
+
+
+/* EN: Open and focus an authored field on its normal native display node.
+ * RU: Открыть авторское поле и перевести фокус через его обычный элемент сцены. */
+static FVM_Object *input_field(FVM_Context *context, bool html, FVM_Object *&root)
+{
+    const Bytes swf = field_movie(!html, true, html);
+    expect(fvm_load_memory(context, swf.begin(), swf.size()) == FVM_OK, "load editable SWF");
+    expect(fvm_swf_root(context, &root) == FVM_OK && fvm_movieclip_advance(context, root, 1) == FVM_OK,
+        "place editable field");
+    FVM_Value field;
+    expect(fvm_object_get(context, root, "caption", &field) == FVM_OK && field.type == FVM_VALUE_OBJECT, "editable binding");
+    expect(fvm_input_set_pointer(context, 6, 8) == FVM_OK &&
+        fvm_movieclip_dispatch_input(context, root, FVM_CLIP_EVENT_MOUSE_DOWN) == FVM_OK &&
+        fvm_movieclip_dispatch_input(context, root, FVM_CLIP_EVENT_MOUSE_UP) == FVM_OK, "focus by clicking");
+    int accepts = 0;
+    expect(fvm_input_accepts_text(context, &accepts) == FVM_OK && accepts, "accept committed input");
+    return field.object;
+}
+
+
+/* EN: Exercise typing, UTF-16 boundaries, limits and bidirectional binding.
+ * RU: Проверить ввод, границы UTF-16, ограничения и двустороннюю связь. */
+static void verify_edit(FVM_Context *context)
+{
+    FVM_Object *root = 0;
+    FVM_Object *field = input_field(context, false, root);
+    expect_text(context, root, "v", "AA");
+    FVM_Value value;
+    fvm_value_string(&value, "A");
+    expect(fvm_object_set(context, root, "v", &value) == FVM_OK, "change bound AVM1 variable");
+    expect_text(context, field, "text", "A");
+    expect(fvm_movieclip_dispatch_key_press(context, root, FVM_CLIP_KEY_END) == FVM_OK, "move caret to end");
+    const char unicode[] = "\xf0\x9f\x98\x80" "AA";
+    expect(fvm_input_dispatch_text(context, unicode, sizeof(unicode) - 1) == FVM_OK, "insert within maxChars");
+    expect_text(context, field, "text", "A\xf0\x9f\x98\x80" "A");
+    expect_text(context, root, "v", "A\xf0\x9f\x98\x80" "A");
+    expect(fvm_movieclip_dispatch_key_press(context, root, FVM_CLIP_KEY_LEFT) == FVM_OK &&
+        fvm_movieclip_dispatch_key_press(context, root, FVM_CLIP_KEY_BACKSPACE) == FVM_OK, "delete a whole emoji");
+    expect_text(context, field, "text", "AA");
+    expect_text(context, root, "v", "AA");
+}
+
+
+/* EN: Verify that both authored colors paint and survive editing a neighboring span.
+ * RU: Проверить отрисовку обоих цветов и сохранение при правке соседнего диапазона. */
+static void verify_html(FVM_Runtime *runtime, FVM_Context *context)
+{
+    FVM_Object *root = 0;
+    FVM_Object *field = input_field(context, true, root);
+    expect_text(context, field, "text", "AA");
+    expect(fvm_movieclip_dispatch_key_press(context, root, FVM_CLIP_KEY_END) == FVM_OK &&
+        fvm_input_dispatch_text(context, "A", 1) == FVM_OK, "edit a colored field");
+    expect_text(context, field, "text", "AAA");
+    expect_text(context, field, "htmlText", "<font color=\"#ff0000\">A</font><font color=\"#0000ff\">AA</font>");
+    FVM_Value value;
+    fvm_value_undefined(&value);
+    value.type = FVM_VALUE_OBJECT;
+    value.object = root;
+    unsigned char *wire = 0;
+    size_t size = 0;
+    expect(fvm_value_serialize(context, &value, &wire, &size) == FVM_OK, "serialize a colored field on its timeline");
+    FVM_Context *receiver = 0;
+    expect(fvm_context_create(runtime, &receiver) == FVM_OK && fvm_standard_install(receiver) == FVM_OK &&
+        fvm_standard_text_install(receiver) == FVM_OK && fvm_standard_selection_install(receiver) == FVM_OK,
+        "create receiver");
+    expect(fvm_value_deserialize(receiver, wire, size, &value) == FVM_OK && value.type == FVM_VALUE_OBJECT,
+        "restore text scene");
+    fvm_serialized_free(wire);
+    root = value.object;
+    expect(fvm_gc_pin(receiver, root) == FVM_OK && fvm_gc_collect(receiver, 0) == FVM_OK, "retain text scene");
+    FVM_Value selection, caption, accepted;
+    expect(fvm_object_get(receiver, root, "caption", &caption) == FVM_OK && caption.type == FVM_VALUE_OBJECT &&
+        fvm_get_global(receiver, "Selection", &selection) == FVM_OK && selection.type == FVM_VALUE_OBJECT,
+        "restore the field and the receiver's Selection namespace");
+    expect(fvm_object_call(receiver, selection.object, "setFocus", 1, &caption, &accepted) == FVM_OK &&
+        accepted.type == FVM_VALUE_BOOLEAN && accepted.boolean, "focus a restored TextField from script");
+    expect(fvm_movieclip_dispatch_key_press(receiver, root, FVM_CLIP_KEY_END) == FVM_OK &&
+        fvm_input_dispatch_text(receiver, "A", 1) == FVM_OK, "edit after graph transfer");
+    expect_text(receiver, caption.object, "htmlText", "<font color=\"#ff0000\">A</font><font color=\"#0000ff\">AAA</font>");
+
+    unsigned char rgba[60 * 25 * 4] = {0};
+    FVM_RasterSurface surface = {rgba, 60, 25, 60 * 4};
+    const FVM_Result rendered = fvm_movieclip_render(receiver, root, &surface);
+    fvm_context_destroy(receiver);
+#if !defined(FVM_HAS_AGG) && !defined(FVM_HAS_CAIRO)
+    if (rendered == FVM_UNSUPPORTED)
+    {
+        return;
+    }
+#endif
+    expect(rendered == FVM_OK, "render HTML fragments");
+    bool red = false;
+    bool blue = false;
+    for (size_t i = 0; i < sizeof(rgba); i += 4)
+    {
+        red = red || (rgba[i] > 200 && !rgba[i + 2] && rgba[i + 3] > 40);
+        blue = blue || (rgba[i + 2] > 200 && !rgba[i] && rgba[i + 3] > 40);
+    }
+    expect(red && blue, "paint both HTML colors");
+}
+#endif
+
+
 /* EN: Run the native timeline with and without a device-font profile.
  * RU: Проверить шкалу с системным шрифтом и в переносимом профиле. */
 int main()
@@ -118,10 +242,10 @@ int main()
 #else
     expect(placed == FVM_UNSUPPORTED, "device-font creation requires a font backend");
 #endif
-    bytes = field_movie(true);
-    FVM_Object *unsupported = root;
-    expect(fvm_movieclip_load_swf(context, bytes.begin(), bytes.size(), "unsupported", &unsupported) ==
-        FVM_UNSUPPORTED && !unsupported, "bound variables remain explicit unsupported fields");
+#ifdef FVM_HAS_FONTS
+    verify_edit(context);
+    verify_html(runtime, context);
+#endif
     fvm_context_destroy(context);
     fvm_runtime_destroy(runtime);
     return EXIT_SUCCESS;

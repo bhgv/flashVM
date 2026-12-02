@@ -11,7 +11,10 @@
 
 [Explicit host keyboard focus / Явный выбор клипа](KEYBOARD_FOCUS.md) ([RU](KEYBOARD_FOCUS.ru.md)): [`fvm_input_set_keyboard_focus`](../include/flashvm/keyboard.h#L97), [`fvm_input_get_keyboard_focus`](../include/flashvm/keyboard.h#L102).
 
-[Selection MovieClip subset / Скриптовый выбор клипа](SELECTION.md) ([RU](SELECTION.ru.md)): [`fvm_standard_selection_install`](../include/flashvm/keyboard.h#L123).
+[Selection MovieClip and input TextField focus](SELECTION.md) · [Выбор клипа и поля ввода](SELECTION.ru.md)
+
+Committed UTF-8 enters the focused TextField through [`fvm_input_dispatch_text`](../include/flashvm/input.h#L111).
+The host can query focus with [`fvm_input_accepts_text`](../include/flashvm/input.h#L102). [Text input](INPUT_TEXT.md)
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -22,8 +25,10 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
+| `fvm_input_accepts_text` | function | [include/flashvm/input.h:102](../include/flashvm/input.h#L102) |
 | `fvm_input_add_key_listener` | function | [include/flashvm/keyboard.h:88](../include/flashvm/keyboard.h#L88) |
 | `fvm_input_dispatch_keyboard` | function | [include/flashvm/keyboard.h:108](../include/flashvm/keyboard.h#L108) |
+| `fvm_input_dispatch_text` | function | [include/flashvm/input.h:111](../include/flashvm/input.h#L111) |
 | `fvm_input_get_keyboard` | function | [include/flashvm/keyboard.h:77](../include/flashvm/keyboard.h#L77) |
 | `fvm_input_get_keyboard_focus` | function | [include/flashvm/keyboard.h:102](../include/flashvm/keyboard.h#L102) |
 | `fvm_input_map` | function | [include/flashvm/input.h:65](../include/flashvm/input.h#L65) |
@@ -35,5 +40,4 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_InputEvent` | struct | [include/flashvm/input.h:48](../include/flashvm/input.h#L48) |
 | `FVM_InputRule` | struct | [include/flashvm/input.h:37](../include/flashvm/input.h#L37) |
 | `fvm_standard_keyboard_install` | function | [include/flashvm/keyboard.h:127](../include/flashvm/keyboard.h#L127) |
-| `fvm_standard_selection_install` | function | [include/flashvm/keyboard.h:123](../include/flashvm/keyboard.h#L123) |
 <!-- source-links:end -->

@@ -1,7 +1,7 @@
 # Selection MovieClip subset
 
-v0.592 adds explicit Selection.getFocus/setFocus for native MovieClips in host
-contexts and SWF6–8. [Русский контракт](SELECTION.ru.md). It shares the
+Selection.getFocus/setFocus work with native MovieClips and attached input
+TextFields in host contexts and SWF6–8. [Русский контракт](SELECTION.ru.md). It shares the
 [host keyboard focus root](KEYBOARD_FOCUS.md) and existing display-path resolver.
 This is a bounded implementation, not complete Flash Selection compatibility.
 
@@ -167,8 +167,13 @@ context destruction, including across movie load and namespace replacement.
 It is unsynchronized, host-local and not serialized; namespace methods have no
 portable serialization callback IDs and graph transfer returns [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48).
 
-TextField/caret/range methods, Button objects, focus rectangles, automatic mouse/Tab navigation, IME,
-security origins, SWF ClipActions and original-player edge/order conformance
+Passing an attached input TextField to `setFocus` selects its display node.
+`getBeginIndex`, `getEndIndex` and `getCaretIndex` return UTF-16 positions
+or -1 when no input field has focus. `setSelection` sets the range within
+Unicode scalar boundaries. [Committed text input](INPUT_TEXT.md)
+
+Full Button objects, focus rectangles, automatic Tab navigation, in-player
+composition previews, security origins and original-player edge/order conformance
 remain open. The getFocus dot-path format and callable-handler eligibility are
 the documented subset policy; exhaustive reference-player acceptance is pending.
 The original rules are described by Adobe's AS2 reference
@@ -200,7 +205,7 @@ The original rules are described by Adobe's AS2 reference
 Host/runtime fixtures and cross-builds are distinct from physical keyboard/device
 acceptance. See [current roadmap status](ROADMAP_STATUS.md).
 
-Implementation / Реализация: [`fvm_selection_set_focus`](../src/standard/selection.cpp#L166), [`fvm_selection_get_focus`](../src/standard/selection.cpp#L241)
+Implementation / Реализация: [`fvm_selection_set_focus`](../src/standard/selection.cpp#L191), [`fvm_selection_get_focus`](../src/standard/selection.cpp#L276)
 in [src/standard/selection.cpp](../src/standard/selection.cpp).
 
 
@@ -225,10 +230,10 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_MOVIECLIP_REMOVE_MAX_ANCESTORS` | macro / define | [src/standard/movieclip_constants.h:88](../src/standard/movieclip_constants.h#L88) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
-| `fvm_selection_get_focus` | function | [src/standard/selection.cpp:241](../src/standard/selection.cpp#L241) |
+| `fvm_selection_get_focus` | function | [src/standard/selection.cpp:276](../src/standard/selection.cpp#L276) |
 | `FVM_SELECTION_MAX_LISTENERS` | macro / define | [src/standard/selection_listeners.hpp:7](../src/standard/selection_listeners.hpp#L7) |
 | `FVM_SELECTION_MIN_SWF_VERSION` | macro / define | [include/flashvm/keyboard.h:5](../include/flashvm/keyboard.h#L5) |
-| `fvm_selection_set_focus` | function | [src/standard/selection.cpp:166](../src/standard/selection.cpp#L166) |
+| `fvm_selection_set_focus` | function | [src/standard/selection.cpp:191](../src/standard/selection.cpp#L191) |
 | `fvm_standard_install` | function | [include/flashvm/standard.h:22](../include/flashvm/standard.h#L22) |
 | `fvm_standard_selection_install` | function | [include/flashvm/keyboard.h:123](../include/flashvm/keyboard.h#L123) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |

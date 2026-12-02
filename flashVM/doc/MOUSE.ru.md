@@ -76,7 +76,7 @@ onMouseDown/onMouseMove/onMouseUp без аргументов. Обработч�
 вызов не перепубликует старый снимок. Временные корни и guard восстанавливаются
 при успехе, ошибке и C++ unwind.
 
-Старый gesture [`fvm_input_dispatch`](../include/flashvm/input.h#L104) и его C callback независимы: они не вызывают
+Старый gesture [`fvm_input_dispatch`](../include/flashvm/input.h#L119) и его C callback независимы: они не вызывают
 Mouse автоматически; Mouse не создаёт gesture callback. Хост выбирает нужный
 маршрут, избегая двойной доставки.
 
@@ -255,7 +255,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_input_add_mouse_listener` | function | [include/flashvm/mouse.h:26](../include/flashvm/mouse.h#L26) |
-| `fvm_input_dispatch` | function | [include/flashvm/input.h:104](../include/flashvm/input.h#L104) |
+| `fvm_input_dispatch` | function | [include/flashvm/input.h:119](../include/flashvm/input.h#L119) |
 | `fvm_input_dispatch_mouse` | function | [include/flashvm/mouse.h:37](../include/flashvm/mouse.h#L37) |
 | `fvm_input_dispatch_mouse_wheel` | function | [include/flashvm/mouse.h:46](../include/flashvm/mouse.h#L46) |
 | `fvm_input_get_cursor_visible` | function | [include/flashvm/mouse.h:53](../include/flashvm/mouse.h#L53) |

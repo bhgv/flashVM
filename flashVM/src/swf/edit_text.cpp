@@ -38,18 +38,17 @@ FVM_Result fvm_swf_read_edit_text(const unsigned char *bytes, size_t size, unsig
         out.font = font->second.name;
         out.size = reader.integer(2) / (double)FVM_SWF_TWIPS_PER_PIXEL;
     }
-    unsigned int opacity = 255;
     if (out.flags & FVM_SWF_EDIT_HAS_COLOR)
     {
         const unsigned long red = reader.integer(1);
         const unsigned long green = reader.integer(1);
         const unsigned long blue = reader.integer(1);
         out.rgb = (red << 16) | (green << 8) | blue;
-        opacity = (unsigned int)reader.integer(1);
+        out.opacity = (unsigned int)reader.integer(1);
     }
     if (out.flags & FVM_SWF_EDIT_HAS_MAX_LENGTH)
     {
-        reader.integer(2);
+        out.max_chars = (unsigned int)reader.integer(2);
     }
     if (out.flags & FVM_SWF_EDIT_HAS_LAYOUT)
     {
@@ -59,16 +58,13 @@ FVM_Result fvm_swf_read_edit_text(const unsigned char *bytes, size_t size, unsig
         out.indent = reader.integer(2) / (double)FVM_SWF_TWIPS_PER_PIXEL;
         out.leading = reader.signed_integer16() / (double)FVM_SWF_TWIPS_PER_PIXEL;
     }
-    fvm_detail::string variable;
-    if (!reader.string(variable) ||
+    if (!reader.string(out.variable) ||
         ((out.flags & FVM_SWF_EDIT_HAS_TEXT) && !reader.string(out.initial_text)) || !reader.finished() ||
         out.alignment > FVM_SWF_EDIT_LAYOUT_ALIGN_JUSTIFY)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    const unsigned int unsupported = FVM_SWF_EDIT_PASSWORD | FVM_SWF_EDIT_BORDER | FVM_SWF_EDIT_HTML |
-        FVM_SWF_EDIT_USE_OUTLINES;
-    if ((out.flags & unsupported) || !(out.flags & FVM_SWF_EDIT_READ_ONLY) || !variable.empty() || opacity != 255)
+    if (out.flags & (FVM_SWF_EDIT_PASSWORD | FVM_SWF_EDIT_USE_OUTLINES))
     {
         return FVM_UNSUPPORTED;
     }
@@ -120,10 +116,10 @@ FVM_Result fvm_swf_build_edit_text(FVM_Context *context, const FVM_SWFEditText &
     symbol->properties["edit_text"] = fvm_swf::managed(field);
 
     const char *const keys[] = {"flags", "alignment", "color", "_x", "_y", "_width", "_height",
-        "size", "leftMargin", "rightMargin", "indent", "leading"};
+        "size", "leftMargin", "rightMargin", "indent", "leading", "maxChars", "opacity"};
     const double values[] = {double(text.flags), double(text.alignment), double(text.rgb),
         text.bounds.x_min, text.bounds.y_min, text.bounds.x_max - text.bounds.x_min, text.bounds.y_max - text.bounds.y_min,
-        text.size, text.left_margin, text.right_margin, text.indent, text.leading};
+        text.size, text.left_margin, text.right_margin, text.indent, text.leading, text.max_chars, text.opacity};
     for (size_t index = 0; index < sizeof(values) / sizeof(values[0]); ++index)
     {
         fvm_value_number(&value, values[index]);
@@ -133,6 +129,10 @@ FVM_Result fvm_swf_build_edit_text(FVM_Context *context, const FVM_SWFEditText &
     if (result == FVM_OK)
     {
         result = store_string(context, field, "text", text.initial_text);
+    }
+    if (result == FVM_OK)
+    {
+        result = store_string(context, field, "variable", text.variable);
     }
     if (result == FVM_OK)
     {

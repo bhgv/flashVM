@@ -1,0 +1,55 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Parse bounded TextField HTML and retain its UTF-8 color spans.
+ * RU: Разбор ограниченного HTML поля TextField и хранение цветовых диапазонов UTF-8.
+ */
+#ifndef FVM_TEXT_HTML_HPP
+#define FVM_TEXT_HTML_HPP /* Guard text markup declarations. */
+#include "../core/runtime.hpp"
+
+#define FVM_TEXT_HTML_DEFAULT_RGB 0x1000000UL /* Use the field's current uniform ink. */
+#define FVM_TEXT_HTML_MAX_NESTING 64U        /* Bound nested font color changes. */
+#define FVM_TEXT_HTML_MAX_BYTES 65536U       /* Bound source markup before plain-text limits. */
+#define FVM_TEXT_HTML_STATE "_html_state"    /* Managed original markup and ordered spans. */
+
+
+/* EN: One contiguous plain-text range with the active HTML ink.
+ * RU: Один диапазон открытого текста с текущим цветом HTML. */
+struct FVM_TextHTMLRun
+{
+    size_t first;       /* Inclusive UTF-8 byte boundary. */
+    size_t last;        /* Exclusive UTF-8 byte boundary. */
+    unsigned long rgb; /* RGB24 or FVM_TEXT_HTML_DEFAULT_RGB. */
+};
+
+
+/* EN: Parse UTF-8 markup to plain content and contiguous color spans.
+ * RU: Преобразовать разметку UTF-8 в открытый текст и цветовые диапазоны. */
+FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vector<char> &plain,
+    fvm_detail::vector<FVM_TextHTMLRun> &runs);
+
+
+/* [GC:] EN: Prepare counted plain text and managed HTML metadata before editing the field.
+ * RU: Подготовить строку и управляемые параметры HTML до изменения поля. */
+FVM_Result fvm_text_html_prepare(FVM_Context *, const FVM_Value &source, FVM_Value &plain, FVM_Object *&state);
+
+
+/* [GC:] EN: Read validated color runs from a field's managed HTML record.
+ * RU: Прочитать проверенные цветовые диапазоны из управляемой записи поля. */
+FVM_Result fvm_text_html_runs(FVM_Object *field, size_t bytes, fvm_detail::vector<FVM_TextHTMLRun> &runs);
+
+
+/* [GC:] EN: Stage color range adjustment for one plain-text replacement.
+ * RU: Подготовить обновление диапазонов для одной замены текста. */
+FVM_Result fvm_text_html_replace(FVM_Context *, FVM_Object *field, size_t bytes,
+    size_t first, size_t last, size_t inserted, FVM_Object *&state);
+
+
+/* [GC:] EN: Return authored markup, or reconstruct escaped text and surviving color spans.
+ * RU: Вернуть исходную разметку либо восстановить экранированный текст и оставшиеся цвета. */
+FVM_Result fvm_text_html_get(FVM_Context *, FVM_Object *field, const char *text, size_t size, FVM_Value *out);
+
+
+/* [GC:] EN: Copy counted bytes into the context's string heap.
+ * RU: Скопировать строку заданной длины в кучу контекста. */
+FVM_Result fvm_text_owned_bytes(FVM_Context *, const char *bytes, size_t size, FVM_Value &out);
+#endif

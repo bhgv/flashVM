@@ -1,7 +1,7 @@
 # Подмножество Selection для MovieClip
 
-v0.592 добавляет явные Selection.getFocus/setFocus для нативных MovieClip в
-хост-контексте и SWF6–8. [English](SELECTION.md). Используются общий
+Selection.getFocus/setFocus работают с нативными MovieClip и размещёнными
+редактируемыми TextField в хост-контексте и SWF6–8. [English](SELECTION.md). Используются общий
 [корень клавиатурного выбора](KEYBOARD_FOCUS.ru.md) и существующий resolver путей.
 Это ограниченная реализация, а не полная совместимость Selection оригинального Flash.
 
@@ -160,7 +160,13 @@ Selection и C API хоста разделяют один сильный кор�
 локально для хоста и не сериализуется; методы namespace не имеют переносимых
 serialization callback IDs, передача графа возвращает [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48).
 
-Открыты TextField/каретка/диапазоны, Button, рамки фокуса, автоматический выбор мышью/Tab, IME, security origins,
+Передача размещённого редактируемого TextField в `setFocus` выбирает его
+узел сцены. `getBeginIndex`, `getEndIndex` и `getCaretIndex` возвращают
+позиции в UTF-16 либо -1, если редактируемого поля в фокусе нет.
+`setSelection` задаёт диапазон по границам символов Unicode. [Ввод текста](INPUT_TEXT.ru.md)
+
+Открыты класс Button, рамки фокуса, автоматическая навигация Tab,
+показ промежуточного составного ввода и изоляция по источникам,
 SWF ClipActions и сравнение граничных случаев/порядка с оригинальным плеером.
 Точечный формат getFocus и требование вызываемого кнопочного обработчика —
 описанная политика подмножества; полная эталонная приёмка ещё не выполнена.
@@ -190,7 +196,7 @@ SWF ClipActions и сравнение граничных случаев/поря
 Тесты VM/хоста и кросс-сборки не равны приёмке физической клавиатуры/устройств.
 См. [текущее состояние роудмапа](ROADMAP_STATUS.md).
 
-Implementation / Реализация: [`fvm_selection_set_focus`](../src/standard/selection.cpp#L166), [`fvm_selection_get_focus`](../src/standard/selection.cpp#L241)
+Implementation / Реализация: [`fvm_selection_set_focus`](../src/standard/selection.cpp#L191), [`fvm_selection_get_focus`](../src/standard/selection.cpp#L276)
 in [src/standard/selection.cpp](../src/standard/selection.cpp).
 
 
@@ -215,10 +221,10 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_MOVIECLIP_REMOVE_MAX_ANCESTORS` | macro / define | [src/standard/movieclip_constants.h:88](../src/standard/movieclip_constants.h#L88) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
-| `fvm_selection_get_focus` | function | [src/standard/selection.cpp:241](../src/standard/selection.cpp#L241) |
+| `fvm_selection_get_focus` | function | [src/standard/selection.cpp:276](../src/standard/selection.cpp#L276) |
 | `FVM_SELECTION_MAX_LISTENERS` | macro / define | [src/standard/selection_listeners.hpp:7](../src/standard/selection_listeners.hpp#L7) |
 | `FVM_SELECTION_MIN_SWF_VERSION` | macro / define | [include/flashvm/keyboard.h:5](../include/flashvm/keyboard.h#L5) |
-| `fvm_selection_set_focus` | function | [src/standard/selection.cpp:166](../src/standard/selection.cpp#L166) |
+| `fvm_selection_set_focus` | function | [src/standard/selection.cpp:191](../src/standard/selection.cpp#L191) |
 | `fvm_standard_install` | function | [include/flashvm/standard.h:22](../include/flashvm/standard.h#L22) |
 | `fvm_standard_selection_install` | function | [include/flashvm/keyboard.h:123](../include/flashvm/keyboard.h#L123) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |

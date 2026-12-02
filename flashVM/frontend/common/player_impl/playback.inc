@@ -4,6 +4,8 @@
  */
 
 
+#include "device_font.inc"
+
 /* Play borrowed binary input. VM/SDL objects stay on this thread; source bytes are never freed. */
 static int play_bytes(const FVM_DesktopOptions *options,
                       const char *path,

@@ -6,7 +6,7 @@
 
 [`fvm_port_mouse_poll`](../ports/android/input.c#L14) читает реальное состояние кнопок мыши и, где возможно, координаты. Маска кнопок: 1 — левая, 2 — правая, 4 — средняя. Windows: `GetCursorPos` и `GetAsyncKeyState`; macOS: CoreGraphics; Linux: evdev (`FVM_INPUT_DEVICE=/dev/input/eventN`, требуются права чтения). В Linux координаты пока равны нулю: это **не** позиция курсора. На Android глобального курсора нет, поэтому функция возвращает 0. Для NativeActivity предусмотрена [`fvm_port_android_touch_poll`](../ports/android/input.c#L22) с `AInputQueue *`: извлекаются число пальцев, координаты первого касания и код действия. Очередь принадлежит приложению.
 
-Распознавание тапов, мультитапов и свайпов выполняет хост; затем события передаются через [`fvm_input_dispatch`](../include/flashvm/input.h#L104) и существующие правила соответствия кнопкам мыши. Автоматический вызов обработчиков ActionScript ещё не реализован.
+Распознавание тапов, мультитапов и свайпов выполняет хост; затем события передаются через [`fvm_input_dispatch`](../include/flashvm/input.h#L119) и существующие правила соответствия кнопкам мыши. Автоматический вызов обработчиков ActionScript ещё не реализован.
 
 ## Сеть
 
@@ -25,7 +25,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_input_dispatch` | function | [include/flashvm/input.h:104](../include/flashvm/input.h#L104) |
+| `fvm_input_dispatch` | function | [include/flashvm/input.h:119](../include/flashvm/input.h#L119) |
 | `fvm_port_android_touch_poll` | function | [ports/android/input.c:22](../ports/android/input.c#L22) |
 | `fvm_port_mouse_poll` | function | [ports/android/input.c:14](../ports/android/input.c#L14) |
 | `fvm_port_socket_close` | function | [ports/android/network.c:176](../ports/android/network.c#L176) |

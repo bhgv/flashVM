@@ -42,6 +42,7 @@ FVM_Result inspect_timeline(FVM_Context *context,
                             FVM_SWFTextResources *text,
                             FVM_SWFVideos &videos,
                             FVM_SWFMorphs &morphs,
+                            FVM_SWFButtonResources &buttons,
                             bool mute_root_streams)
 {
     /* Empty DefineSprite class symbols have zero frames and an End-only stream.
@@ -147,33 +148,14 @@ FVM_Result inspect_timeline(FVM_Context *context,
                 return r;
             }
         }
-        else if (tag == FVM_SWF_DEFINE_VIDEO || tag == FVM_SWF_VIDEO_FRAME)
+        else if (extended_resource_tag(tag))
         {
-            const FVM_Result r = fvm_swf_video_tag(videos, known, p, at, count, tag, version, sprites != 0);
+            const FVM_Result r = read_extended_resource(p, at, count, tag, version, sprites != 0,
+                bitmaps, known, videos, morphs, buttons);
             if (r != FVM_OK)
             {
                 return r;
             }
-        }
-        else if (tag == FVM_SWF_TAG_DEFINE_MORPH || tag == FVM_SWF_TAG_DEFINE_MORPH2)
-        {
-            const bool extended = tag == FVM_SWF_TAG_DEFINE_MORPH2;
-            if (!sprites || version < (extended ? FVM_SWF_VERSION_8 : 3))
-            {
-                return FVM_INVALID_ARGUMENT;
-            }
-            FVM_SWFMorph morph;
-            FVM_Result r = fvm_swf_read_morph(p + at, count, extended, morph);
-            if (r == FVM_OK)
-            {
-                r = validate_shape(version, morph.start, bitmaps, known);
-            }
-            if (r != FVM_OK)
-            {
-                return r;
-            }
-            morphs.push_back(morph);
-            known[morph.start.id] = true;
         }
         else if (tag == FVM_SWF_TAG_DEFINE_SOUND || tag == FVM_SWF_SOUND_EVENT_TAG)
         {
@@ -331,7 +313,7 @@ FVM_Result inspect_timeline(FVM_Context *context,
                 return FVM_INVALID_ARGUMENT;
             }
             FVM_Result r =
-                inspect_timeline(context, bytes, at + 4, at + count, version, sprite, 0, 0, 0, 0, bitmap_limit, known, 0, videos, morphs);
+                inspect_timeline(context, bytes, at + 4, at + count, version, sprite, 0, 0, 0, 0, bitmap_limit, known, 0, videos, morphs, buttons);
             if (r != FVM_OK)
             {
                 return r;

@@ -1,5 +1,7 @@
 /* FlashVM: explicit SWF6--8 Selection MovieClip subset over the host focus root. */
 #include "movieclip_state.hpp"
+#include "movieclip_storage.hpp"
+#include "text_edit.hpp"
 #include "selection_listeners.hpp"
 #include "movieclip_scene.hpp"
 #include "../core/object_root_scope.hpp"
@@ -25,6 +27,11 @@ bool supported(FVM_Context *context)
 /* Read eligibility once, preserving actual getter/resolve failures and their side effects. */
 FVM_Result eligible(FVM_Context *context, FVM_Object *clip, bool *out)
 {
+    if (fvm_movieclip_text_field(clip))
+    {
+        *out = fvm_textfield_is_input(fvm_movieclip_text_field(clip));
+        return FVM_OK;
+    }
     *out = false;
     FVM_Value flag, converted;
     FVM_Result result = fvm_object_get(context, clip, "focusEnabled", &flag);
@@ -111,16 +118,34 @@ FVM_Result change_focus(FVM_Context *context, FVM_Object *clip, FVM_ExecutionWor
     {
         return result;
     }
+    FVM_Object *old_field = fvm_movieclip_text_field(previous);
+    FVM_Object *new_field = fvm_movieclip_text_field(clip);
+    FVM_Object *old_target = old_field ? old_field : previous;
+    FVM_Object *target = new_field ? new_field : clip;
+    if (old_field)
+    {
+        FVM_Value preview[4], ignored;
+        fvm_value_number(preview, -1);
+        fvm_value_number(preview + 1, -1);
+        fvm_value_number(preview + 2, 0);
+        fvm_value_number(preview + 3, 0);
+        result = fvm_object_call(context, old_field, "setSelectionPreview", 4, preview, &ignored);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        context->stage_update_pending = true;
+    }
     FVM_Value argument;
     fvm_value_undefined(&argument);
     argument.type = clip ? FVM_VALUE_OBJECT : FVM_VALUE_NULL;
-    argument.object = clip;
+    argument.object = target;
     if (previous)
     {
         result = work.step();
         if (result == FVM_OK)
         {
-            result = fvm_object_call_optional_args(context, previous, "onKillFocus", 1, &argument);
+            result = fvm_object_call_optional_args(context, old_target, "onKillFocus", 1, &argument);
         }
         if (result != FVM_OK)
         {
@@ -128,13 +153,13 @@ FVM_Result change_focus(FVM_Context *context, FVM_Object *clip, FVM_ExecutionWor
         }
     }
     argument.type = previous ? FVM_VALUE_OBJECT : FVM_VALUE_NULL;
-    argument.object = previous;
+    argument.object = old_target;
     if (clip)
     {
         result = work.step();
         if (result == FVM_OK)
         {
-            result = fvm_object_call_optional_args(context, clip, "onSetFocus", 1, &argument);
+            result = fvm_object_call_optional_args(context, target, "onSetFocus", 1, &argument);
         }
     }
     if (result != FVM_OK)
@@ -145,7 +170,7 @@ FVM_Result change_focus(FVM_Context *context, FVM_Object *clip, FVM_ExecutionWor
     args[0] = argument;
     fvm_value_undefined(args + 1);
     args[1].type = clip ? FVM_VALUE_OBJECT : FVM_VALUE_NULL;
-    args[1].object = clip;
+    args[1].object = target;
     for (size_t i = 0; i < listeners.size(); ++i)
     {
         result = work.step();
@@ -200,6 +225,16 @@ FVM_Result fvm_selection_set_focus(
         {
             return result;
         }
+    }
+    if (fvm_textfield_is_input(clip))
+    {
+        FVM_Object *wrapper = 0;
+        if (fvm_movieclip_storage::private_object(clip, "_text_owner", wrapper) != FVM_OK ||
+            fvm_movieclip_text_field(wrapper) != clip)
+        {
+            return FVM_OK;
+        }
+        clip = wrapper;
     }
     if (!clip || clip->owner != context || clip->resource_kind != FVM_RESOURCE_MOVIECLIP ||
         fvm_movieclip_is_class_prototype(clip))
@@ -256,6 +291,74 @@ fvm_selection_get_focus(FVM_Context *context, FVM_Object *, unsigned int, const 
 }
 
 
+/* EN: Return one of the selected input field's logical UTF-16 indices.
+ * RU: Вернуть одну из логических позиций UTF-16 выделенного поля. */
+FVM_Result selection_index(FVM_Context *context, FVM_Value *out, unsigned choice)
+{
+    FVM_Object *clip = 0;
+    FVM_Result result = fvm_input_get_keyboard_focus(context, &clip);
+    fvm_value_number(out, -1);
+    FVM_Object *field = fvm_movieclip_text_field(clip);
+    if (result != FVM_OK || !field)
+    {
+        return result;
+    }
+    size_t anchor = 0;
+    size_t caret = 0;
+    result = fvm_textfield_selection(context, field, anchor, caret);
+    if (result == FVM_OK)
+    {
+        fvm_value_number(out, choice == 0 ? (anchor < caret ? anchor : caret) :
+            choice == 1 ? (anchor < caret ? caret : anchor) : caret);
+    }
+    return result;
+}
+
+
+/* EN: Return the lower selection endpoint. / RU: Вернуть нижнюю границу выделения. */
+FVM_Result selection_begin(FVM_Context *c, FVM_Object *, unsigned, const FVM_Value *, FVM_Value *out, void *)
+{
+    return selection_index(c, out, 0);
+}
+
+
+/* EN: Return the upper selection endpoint. / RU: Вернуть верхнюю границу выделения. */
+FVM_Result selection_end(FVM_Context *c, FVM_Object *, unsigned, const FVM_Value *, FVM_Value *out, void *)
+{
+    return selection_index(c, out, 1);
+}
+
+
+/* EN: Return the moving selection endpoint. / RU: Вернуть подвижную границу выделения. */
+FVM_Result selection_caret(FVM_Context *c, FVM_Object *, unsigned, const FVM_Value *, FVM_Value *out, void *)
+{
+    return selection_index(c, out, 2);
+}
+
+
+/* [GC:] EN: Select UTF-16 positions in the currently focused field.
+ * RU: Установить позиции UTF-16 в текущем поле в фокусе. */
+FVM_Result selection_set(FVM_Context *c, FVM_Object *, unsigned count, const FVM_Value *args, FVM_Value *out, void *)
+{
+    fvm_value_undefined(out);
+    FVM_Object *clip = 0;
+    FVM_Result result = fvm_input_get_keyboard_focus(c, &clip);
+    FVM_Object *field = fvm_movieclip_text_field(clip);
+    if (result != FVM_OK || !field || count < 2)
+    {
+        return result;
+    }
+    FVM_ObjectRootScope root(c, field);
+    FVM_Value first, last;
+    result = fvm_exec_to_number(c, 0, args, &first);
+    if (result == FVM_OK)
+    {
+        result = fvm_exec_to_number(c, 0, args + 1, &last);
+    }
+    return result == FVM_OK ? fvm_textfield_select(c, field, first.number, last.number) : result;
+}
+
+
 /* Static method identities are used to recognize an intact explicit namespace. */
 struct Method
 {
@@ -265,6 +368,10 @@ struct Method
 
 const Method methods[] = {{"getFocus", fvm_selection_get_focus},
                           {"setFocus", fvm_selection_set_focus},
+                          {"getBeginIndex", selection_begin},
+                          {"getEndIndex", selection_end},
+                          {"getCaretIndex", selection_caret},
+                          {"setSelection", selection_set},
                           {"addListener", fvm_selection_add_listener},
                           {"removeListener", fvm_selection_remove_listener}};
 
@@ -295,6 +402,14 @@ bool installed(FVM_Context *context, FVM_Object *object)
            fvm_property_find(context, object->methods, fvm_detail::string("_listeners")) == object->methods.end();
 }
 } // namespace
+
+
+/* [GC:] EN/RU: See text_edit.hpp. / См. text_edit.hpp. */
+FVM_Result fvm_selection_focus_clip(FVM_Context *context, FVM_Object *clip)
+{
+    FVM_ExecutionWorkScope work(context);
+    return change_focus(context, clip, work);
+}
 
 
 /* Publish only a fully prepared namespace; conflicts and allocation failures preserve globals. */

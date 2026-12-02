@@ -183,7 +183,8 @@ int main(void)
             exit(EXIT_FAILURE);
         }
         fvm_value_boolean(&v, 1);
-        if (!(fvm_object_set(c, field, "html", &v) == FVM_UNSUPPORTED))
+        if (!(fvm_object_set(c, field, "html", &v) == FVM_OK &&
+              fvm_object_get(c, field, "html", &out) == FVM_OK && out.type == FVM_VALUE_BOOLEAN && out.boolean))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);

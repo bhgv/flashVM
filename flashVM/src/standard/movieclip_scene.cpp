@@ -3,6 +3,7 @@
 #include "movieclip_constants.h"
 #include "scene_constants.h"
 #include "../swf/format_constants.h"
+#include "../swf/button_constants.h"
 #include "../core/execution_work_scope.hpp"
 #include "../swf/clip_action_constants.h"
 #include "../core/native_call_guard.hpp"
@@ -54,7 +55,9 @@ FVM_Result fvm_movieclip_scene_run(FVM_Context *c, FVM_Object *parent, unsigned 
     {
         return r;
     }
-    if (!loop && frame == previous + 1)
+    const bool button = data->properties.find("button_actions") != data->properties.end() ||
+        (data->properties.find("button_probe") != data->properties.end() && frame == FVM_BUTTON_HIT_FRAME);
+    if (!button && !loop && frame == previous + 1)
     {
         FVM_Object *list = 0;
         r = controls(c, frames, frame, list);
@@ -85,7 +88,7 @@ FVM_Result fvm_movieclip_scene_run(FVM_Context *c, FVM_Object *parent, unsigned 
     else
     {
         Display desired;
-        for (unsigned long current = 1; current <= frame; ++current)
+        for (unsigned long current = button ? frame : 1; current <= frame; ++current)
         {
             r = work.step();
             if (r != FVM_OK)

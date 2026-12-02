@@ -49,6 +49,11 @@ FVM_Result fvm_movieclip_world_bounds(FVM_Context *, FVM_Object *, FVM_PathBound
 FVM_Result fvm_movieclip_world_shape_hit(FVM_Context *, FVM_Object *, double, double, bool &);
 
 
+/* EN: Map a visible Scale9 point back to the clip's ordinary world geometry.
+ * RU: Вернуть точку Scale9 в систему обычной мировой геометрии клипа. */
+FVM_Result fvm_movieclip_grid_point(FVM_Context *, FVM_Object *, double &x, double &y);
+
+
 /* Convert root-relative native hit-test coordinates to world space, ignoring _lockroot. */
 FVM_Result fvm_movieclip_hit_world_point(FVM_Context *, FVM_Object *, double &x, double &y);
 

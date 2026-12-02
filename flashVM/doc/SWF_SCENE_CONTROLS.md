@@ -2,6 +2,8 @@
 
 Current timeline behavior and supported authored display effects in FlashVM.
 
+[Authored buttons and Scale9](SWF_BUTTON_GRID.md) · [Кнопки и Scale9](SWF_BUTTON_GRID.ru.md)
+
 The MovieClip importer decodes PlaceObject, PlaceObject2, PlaceObject3,
 RemoveObject and RemoveObject2. Optional matrix, color,
 ratio and name fields retain their presence flags. A move updates supplied display fields; names are assigned only on initial
@@ -83,7 +85,7 @@ and detached native raster replay. The recorded scene contains copied geometry,
 pixels and filter parameters, so replay can run on a renderer thread.
 
 The authored cache hint is retained for inspection. Persistent bitmap caching,
-ClassName/Image placement, script filter properties, mask-aware input and
+ClassName/Image placement, script filter properties, general mask-aware hit testing and
 reference-player pixel comparisons remain open. Vector capture and a separate
 coverage surface return [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48) when offscreen groups are needed.
 Raster scratch is bounded by the current view and native memory budget, so
@@ -106,7 +108,7 @@ GradientBevel. Смешивание использует пиксели фона
 
 Подсказка кэширования сохранена для просмотра. Постоянный растровый кэш,
 ClassName/Image в командах размещения, свойства фильтров в AS, учёт масок
-при вводе и попиксельная сверка с эталонным плеером остаются открытыми.
+в общих проверках попадания и попиксельная сверка с эталонным плеером остаются открытыми.
 Захват векторных путей и отдельный буфер покрытия возвращают [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48)
 для групп, которым требуется промежуточный растр. Временный растр ограничен
 текущим видом и лимитом памяти. Отсечение фигуры за краем вида может влиять

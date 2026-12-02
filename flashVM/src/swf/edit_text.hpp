@@ -15,6 +15,8 @@ struct FVM_SWFEditText
     unsigned int id;                 /* Dictionary ID used by placements. */
     unsigned int flags;              /* Packed DefineEditText flags in specification order. */
     unsigned int alignment;          /* Left, right, center or justify from the authored layout. */
+    unsigned int max_chars;          /* Maximum accepted input length, zero for no authored cap. */
+    unsigned int opacity;            /* Initial text alpha byte from the authored RGBA. */
     unsigned long rgb;               /* Initial RGB text color. */
     FVM_PathBounds bounds;           /* Local rectangle, in pixels. */
     double size;                     /* Initial font height in pixels. */
@@ -23,12 +25,13 @@ struct FVM_SWFEditText
     double indent;                   /* First line paragraph indent. */
     double leading;                  /* Extra space between baselines, in pixels. */
     fvm_detail::string font;          /* Requested device family, or empty for the host default. */
+    fvm_detail::string variable;    /* Authored AVM1 variable name, empty for an unbound field. */
     fvm_detail::string initial_text; /* Owned NUL-free initial value from the record. */
 
 
     /* EN: Prepare the defaults for fields omitted by the author.
      * RU: Подготовить значения для полей, опущенных автором. */
-    FVM_SWFEditText() : id(0), flags(0), alignment(0), rgb(0), size(12), left_margin(0), right_margin(0),
+    FVM_SWFEditText() : id(0), flags(0), alignment(0), max_chars(0), opacity(255), rgb(0), size(12), left_margin(0), right_margin(0),
         indent(0), leading(0)
     {
         bounds.x_min = bounds.x_max = bounds.y_min = bounds.y_max = 0;
