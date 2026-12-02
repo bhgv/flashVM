@@ -70,8 +70,15 @@ PlaceObject3 is available in SWF 8. Normal blending and empty filter lists
 use the ordinary scene path. The importer consumes the bitmap cache hint and
 the renderer draws the instance in the scene. The placement preserves
 the normal transforms, instance operations and [ClipActions](CLIP_ACTIONS.md).
-Masks, nonempty placement filter lists, non-normal blending and class or image
-linkage on PlaceObject3 still return UNSUPPORTED.
+ClipDepth masks from PlaceObject2/3 affect later siblings up to the inclusive
+authored depth. The mask contributes filled silhouette geometry. Its own pixels
+stay outside the displayed scene. Simultaneous depth ranges intersect. Both
+synchronous drawing and detached raster replay use the same grouping. The mask
+geometry and range follow ordinary timeline moves, replacement and removal.
+Native vector path capture and drawing that requires a separate coverage
+surface return UNSUPPORTED for masked objects. Input and shape hit testing
+still require mask integration. Nonempty placement filter lists, non-normal
+blending and class or image linkage on PlaceObject3 return UNSUPPORTED.
 Instance-name generation, callback scheduling, reentrant gotos, detailed rewind
 rules, resource budgets and Flash version differences still need reference-player
 fixtures. Synthetic tests and comparison with an independent implementation do
@@ -80,8 +87,14 @@ not certify complete Flash compatibility or non-Linux platform operation.
 В SWF 8 принимается PlaceObject3 с обычным смешиванием и пустым списком
 фильтров. Импортёр читает подсказку кэширования, сцена рисует экземпляр
 по обычным правилам. Сохраняются преобразования, операции над экземпляром и
-ClipActions. Маски, непустые списки фильтров, особые режимы смешивания и
-привязка классов или изображений PlaceObject3 возвращают UNSUPPORTED.
+ClipActions. Маска ClipDepth из PlaceObject2/3 действует на следующих соседей
+до указанной глубины включительно. Используются контуры заливок. Пиксели самой
+маски в сцену не входят. Одновременно действующие диапазоны пересекаются.
+Синхронная отрисовка и воспроизведение записанного кадра используют одни группы.
+Перенос, замена и снятие маски следуют шкале. Захват векторных путей и отрисовка
+с отдельным буфером покрытия возвращают UNSUPPORTED при масках. Обработке ввода
+и проверке попаданий ещё нужно учитывать маски. Непустые списки фильтров, особые
+режимы смешивания и привязка классов или изображений PlaceObject3 возвращают UNSUPPORTED.
 Полная сверка переходов, имён, порядка обратных вызовов, лимитов и различий версий
 ещё требуется. Этапы 3 и 4 не завершены.
 

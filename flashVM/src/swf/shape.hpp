@@ -76,4 +76,12 @@ struct FVM_SWFShape
 
 /* Decode DefineShape/2/3 and bounded DefineShape4 styles and edge records with bounded allocations and coordinates. */
 FVM_Result fvm_swf_read_shape(const unsigned char *, size_t, unsigned int tag, FVM_SWFShape &);
+
+
+/* EN: Read a font's unstyled SHAPE into one owned fill in twips divided by 20.
+ * The caller bounds bytes and catches allocation failure.
+ * RU: Прочитать SHAPE шрифта в одну заливку с координатами в твипах,
+ * делённых на 20. Вызывающий ограничивает вход и обрабатывает ошибки памяти. */
+FVM_Result fvm_swf_read_glyph(const unsigned char *bytes, size_t size,
+    fvm_detail::vector<FVM_PathCommand> &out);
 #endif

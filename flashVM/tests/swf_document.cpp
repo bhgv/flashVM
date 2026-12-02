@@ -215,8 +215,16 @@ int main()
         exit(EXIT_FAILURE);
     }
     inspect_metadata(c, clip, xml);
-    const unsigned long unsupported[] = {1, 8, 32, 64};
-    for (unsigned i = 0; i < 4; ++i)
+    Bytes network = document(1, 0);
+    FVM_Object *network_clip = 0;
+    if (fvm_swf_inspect(network.begin(), network.size(), &header) != FVM_OK ||
+        fvm_movieclip_load_swf(c, network.begin(), network.size(), "network", &network_clip) != FVM_OK)
+    {
+        fprintf(stderr, "%s:%d: FileAttributes.UseNetwork should load with the existing host policy\n", __FILE__, __LINE__);
+        return EXIT_FAILURE;
+    }
+    const unsigned long unsupported[] = {8, 32, 64};
+    for (unsigned i = 0; i < sizeof(unsupported) / sizeof(unsupported[0]); ++i)
     {
         Bytes bad = document(unsupported[i], 0);
         FVM_Object *out = clip;

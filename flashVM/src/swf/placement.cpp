@@ -96,7 +96,7 @@ FVM_Result fvm_swf_read_placement(const unsigned char *bytes, size_t size, unsig
         {
             return FVM_INVALID_ARGUMENT;
         }
-        if ((out.flags & FVM_SWF_PLACE_HAS_CLIP_DEPTH) || (effects & (FVM_SWF_PLACE3_CLASS | FVM_SWF_PLACE3_IMAGE)))
+        if (effects & (FVM_SWF_PLACE3_CLASS | FVM_SWF_PLACE3_IMAGE))
         {
             return FVM_UNSUPPORTED;
         }
@@ -119,6 +119,14 @@ FVM_Result fvm_swf_read_placement(const unsigned char *bytes, size_t size, unsig
         if ((out.flags & FVM_SWF_PLACE_NAME) && !reader.string(out.name))
         {
             return FVM_INVALID_ARGUMENT;
+        }
+        if (out.flags & FVM_SWF_PLACE_HAS_CLIP_DEPTH)
+        {
+            out.clip_depth = (unsigned int)reader.integer(2);
+            if (!reader.good() || (out.clip_depth && out.clip_depth <= out.depth))
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
         }
         FVM_Result status = read_effects(reader, effects);
         if (status != FVM_OK)

@@ -2,8 +2,8 @@
 #ifndef FVM_SWF_CLIP_ACTION_CONSTANTS_H
 #define FVM_SWF_CLIP_ACTION_CONSTANTS_H            /* Private ClipAction format guard. */
 #define FVM_SWF_PLACE_HAS_CLIP_ACTIONS 0x80U       /* PlaceObject2 optional ClipActions field. */
-#define FVM_SWF_PLACE_HAS_CLIP_DEPTH 0x40U         /* Unsupported clipDepth field, distinct from events. */
-#define FVM_SWF_PLACE_SUPPORTED_FLAGS 0xbfUL       /* Existing fields plus ClipActions, excluding clipDepth. */
+#define FVM_SWF_PLACE_HAS_CLIP_DEPTH 0x40U         /* Optional last depth affected by a timeline mask. */
+#define FVM_SWF_PLACE_SUPPORTED_FLAGS 0xffUL       /* All first-byte PlaceObject2/3 field selectors. */
 #define FVM_SWF_CLIP_ACTION_MIN_VERSION 5U         /* First supported ClipActions file version. */
 #define FVM_SWF_CLIP_ACTION_CONSTRUCT_VERSION 7U   /* Construct is gated by the strict file profile. */
 #define FVM_SWF_CLIP_ACTION_SHORT_FLAG_BYTES 2U    /* UI16 flags before SWF6. */

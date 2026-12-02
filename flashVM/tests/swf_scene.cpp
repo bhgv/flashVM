@@ -984,7 +984,7 @@ int main()
         Bytes swf = movie(bad, 1);
         FVM_Object *out = root;
         FVM_Result r = fvm_movieclip_load_swf(c, swf.begin(), swf.size(), "bad", &out);
-        if (!(r == (k == 4 ? FVM_UNSUPPORTED : FVM_INVALID_ARGUMENT) && !out))
+        if (!(r == FVM_INVALID_ARGUMENT && !out))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);

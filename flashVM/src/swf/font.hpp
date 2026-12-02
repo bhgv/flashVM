@@ -1,0 +1,78 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Track embedded glyph outlines while reading a single SWF dictionary.
+ * RU: Хранение контуров встроенных глифов при разборе словаря SWF.
+ */
+#ifndef FVM_SWF_FONT_HPP
+#define FVM_SWF_FONT_HPP /* Guard the temporary font dictionary. */
+#include "edit_text.hpp"
+#include "shape.hpp"
+#include "text_tags.h"
+#include "../details/hash_table.hpp"
+
+
+/* EN: Own the contours indexed by glyph number in one embedded font.
+ * RU: Владеть контурами по номеру глифа в одном встроенном шрифте. */
+struct FVM_SWFFont
+{
+    unsigned int id; /* Dictionary character ID. */
+    unsigned int tag; /* Wire font generation, which determines the outline scale. */
+    fvm_detail::string name; /* Counted font family from DefineFont2/3. */
+    fvm_detail::vector<fvm_detail::vector<FVM_PathCommand> > glyphs; /* Cached outlines in units divided by 20. */
+
+
+    /* EN: Prepare an empty font for decoding. / RU: Подготовить пустой шрифт к разбору. */
+    FVM_SWFFont() : id(0), tag(0)
+    {
+    }
+};
+
+
+/* EN: Track fonts and work limits across every text symbol in the source.
+ * RU: Хранить шрифты и учитывать объём разбора всех текстов исходного SWF. */
+struct FVM_SWFTextResources
+{
+    fvm_detail::map<unsigned long, FVM_SWFFont> fonts; /* Previously decoded fonts, by ID. */
+    fvm_detail::map<unsigned long, FVM_SWFEditText> fields; /* Valid authored device TextField definitions. */
+    fvm_detail::map<unsigned long, bool> texts;        /* Previously decoded text IDs for CSM settings. */
+    size_t glyph_count;                              /* Total cached outline entries, including empty glyphs. */
+    size_t outline_commands;                          /* Accumulated font path commands. */
+    size_t text_commands;                             /* Accumulated expanded glyph path commands. */
+
+
+    /* EN: All outline and text storage is charged from zero.
+     * RU: Учёт контуров и текста начинается с нуля. */
+    FVM_SWFTextResources() : glyph_count(0), outline_commands(0), text_commands(0)
+    {
+    }
+};
+
+
+/* EN: Decode the font identified by tag from size bytes. resources owns the total
+ * work counter for valid glyphs and out receives the font only on success.
+ * RU: Разобрать шрифт по tag из size байтов. resources учитывает контуры,
+ * out получает шрифт при успехе. */
+FVM_Result fvm_swf_read_font(const unsigned char *bytes, size_t size, unsigned int tag,
+    FVM_SWFTextResources &resources, FVM_SWFFont &out);
+
+
+/* EN: Validate a matching font information or alignment-zone record. The
+ * current outline renderer does not use code maps, device metrics or zones.
+ * RU: Проверить запись кодов или зон шрифта. Контурный вывод пока не использует
+ * таблицы кодов, метрики для системных шрифтов и зоны. */
+FVM_Result fvm_swf_read_font_info(const unsigned char *bytes, size_t size, unsigned int tag,
+    const FVM_SWFTextResources &resources);
+
+
+/* EN: Expand positioned glyph runs to an ordinary vector definition in out.
+ * The caller supplies prior font definitions and imports the managed graph.
+ * RU: Перенести размещённые глифы в векторный ресурс out.
+ * Вызывающий передаёт ранее определённые шрифты и строит управляемый граф. */
+FVM_Result fvm_swf_read_static_text(const unsigned char *bytes, size_t size, unsigned int tag,
+    FVM_SWFTextResources &resources, FVM_SWFShape &out);
+
+
+/* EN: Validate a full SWF 8 text render-settings record for a known text ID.
+ * RU: Проверить запись параметров текста SWF 8 для известного ID. */
+FVM_Result fvm_swf_read_text_settings(const unsigned char *bytes, size_t size,
+    const FVM_SWFTextResources &resources);
+#endif

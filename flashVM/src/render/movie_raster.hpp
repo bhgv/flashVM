@@ -21,6 +21,19 @@ size_t fvm_movie_raster_count(const FVM_MovieRaster *);
 void fvm_movie_raster_mark(FVM_MovieRaster *, int key, size_t first, const FVM_Affine &, double width, double height, double header);
 
 FVM_MovieRaster *fvm_movie_raster_create(unsigned width, unsigned height, FVM_RasterColor background);
+/* EN: Own a silhouette layer or a child group in the parent recording.
+ * The group borrows the parent's mask records. out is valid while parent lives.
+ * RU: Добавить маску или группу в родительскую запись. Группа заимствует маски
+ * родителя. out действителен до освобождения родителя. */
+FVM_Result fvm_movie_raster_mask(FVM_MovieRaster *parent, FVM_MovieRaster **out);
+FVM_Result fvm_movie_raster_masked(FVM_MovieRaster *parent, FVM_MovieRaster *const *masks, size_t count,
+    FVM_MovieRaster **out);
+
+
+/* EN: Overlay a recording without clearing a validated target; may throw on allocation failure.
+ * RU: Наложить запись на проверенный растр без очистки. Ошибка выделения может бросить исключение. */
+FVM_Result fvm_movie_raster_composite(const FVM_MovieRaster *job, FVM_RasterSurface *target);
+
 FVM_Result fvm_movie_raster_path(FVM_MovieRaster *, const FVM_Path *, FVM_RasterColor,
     double width, int even_odd, bool antialias, unsigned cap = FVM_STROKE_CAP_ROUND,
     unsigned join = FVM_STROKE_JOIN_ROUND);

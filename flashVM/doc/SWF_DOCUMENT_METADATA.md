@@ -1,14 +1,18 @@
-# Служебные теги SWF / SWF document tags — v0.121
+# Служебные теги SWF / SWF document tags — v0.1910
 
 FileAttributes (69) принимается первым тегом с ровно четырьмя байтами:
-поддержаны нулевые флаги и HasMetadata (0x10). Metadata (77) принимается один раз
+поддержаны HasMetadata (0x10) и UseNetwork (0x01). Metadata (77) принимается один раз
 при установленном HasMetadata; это ровно одна завершённая NUL строка корректного
 скалярного UTF-8. Объявленные метаданные должны присутствовать. XML не разбирается
 и не выполняется. Эти нейтральные контейнерные теги принимаются и у старых
 заголовков SWF, включая исходные SWF 6, произведённые тестовым компилятором;
 заголовки не меняются и теги не удаляются для сравнения.
 
-UseNetwork, AVM2 и аппаратные флаги возвращают UNSUPPORTED; зарезервированные
+UseNetwork сохраняется в атрибутах фильма. Сетевые и файловые операции
+по-прежнему идут через заданную хостом политику. Protect разрешает воспроизведение
+защищённого фильма. ScriptLimits сохраняет значения рекурсии и тайм-аута как
+метаданные. Время выполнения и вложенность контролируют текущие лимиты VM.
+AVM2 и аппаратные флаги возвращают UNSUPPORTED. Зарезервированные
 биты, дубли, неверные размеры/порядок и повреждённый UTF-8 — INVALID_ARGUMENT.
 Это ограниченная реализация, а не завершённая поддержка всех FileAttributes
 или sandbox. Правила битов сопоставлены с
@@ -29,13 +33,16 @@ Object и отсутствие подтверждения host FSCommand. Все
 
 ## English
 
-Root FileAttributes must be first and exactly four bytes. Zero flags and
-HasMetadata are supported; one declared Metadata tag must contain exactly one
+Root FileAttributes must be first and exactly four bytes. HasMetadata and
+UseNetwork are supported; one declared Metadata tag must contain exactly one
 terminated scalar UTF-8 string. XML is neither parsed nor executed. Neutral
 container tags are accepted in original older-header fixtures too, without
 rewriting headers or removing tags.
 
-Network sandbox, AVM2 and hardware flags remain explicitly unsupported; reserved
+UseNetwork is retained as a document preference. File and network access uses
+the configured host policy. Protect allows playback of the protected movie.
+ScriptLimits preserves authored recursion and timeout values as metadata.
+Execution uses the VM's current limits. AVM2 and hardware flags return UNSUPPORTED. Reserved
 bits and malformed/duplicate/misordered data are invalid. This is a limited
 subset, with bit definitions checked against the pinned primary source above.
 

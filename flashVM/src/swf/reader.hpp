@@ -96,6 +96,15 @@ class FVM_SWFReader
     }
 
 
+    /* EN: Read a byte-aligned SI16 without depending on signed cast behavior.
+     * RU: Прочитать выровненный SI16 без зависимости от знакового приведения. */
+    long signed_integer16()
+    {
+        const unsigned long value = integer(2);
+        return value < 0x8000UL ? (long)value : (long)value - 0x10000L;
+    }
+
+
     /* Copy a terminated SWF string; a missing terminator invalidates the record. */
     bool string(fvm_detail::string &out)
     {

@@ -1,4 +1,7 @@
-/* FlashVM: bounded, allocation-free validation of neutral SWF document tags. */
+/* Copyright (c) 2026 bhgv
+ * EN: Validate root SWF authoring metadata without allocating or changing host policy.
+ * RU: Проверка метаданных корня SWF без выделений и изменения политики хоста.
+ */
 #ifndef FVM_SWF_DOCUMENT_HPP
 #define FVM_SWF_DOCUMENT_HPP /* Guard for shared document-tag validation. */
 #include "flashvm/flashvm.h"
@@ -11,7 +14,11 @@
 struct FVM_SWFDocument
 {
     bool attributes_present;       /* Whether one first-position FileAttributes tag was read. */
-    unsigned long attributes;      /* Supported neutral flags; network/AVM2/hardware policies are gated. */
+    unsigned long attributes;      /* Supported attributes including the requested network preference. */
+    bool protected_movie;          /* Protect marks editing restrictions, without blocking playback. */
+    bool script_limits_present;     /* Whether the movie supplies authored script limits. */
+    unsigned int recursion_limit;   /* Authored maximum nesting advisory value. */
+    unsigned int script_timeout;    /* Authored timeout in seconds for host inspection. */
     bool metadata_present;         /* Distinguish an empty metadata string from no Metadata tag. */
     const char *metadata;          /* Borrowed UTF-8 bytes excluding the final terminator. */
     size_t metadata_size;          /* Complete metadata byte count. */
@@ -23,7 +30,8 @@ struct FVM_SWFDocument
 
     /* Start without any document tags or borrowed spans. */
     FVM_SWFDocument()
-        : attributes_present(false), attributes(0), metadata_present(false), metadata(0), metadata_size(0),
+        : attributes_present(false), attributes(0), protected_movie(false), script_limits_present(false),
+          recursion_limit(0), script_timeout(0), metadata_present(false), metadata(0), metadata_size(0),
           debugger_tag(0), debugger_password(0), debugger_password_size(0), debug_id(0)
     {
     }
@@ -86,9 +94,13 @@ inline bool fvm_swf_metadata_utf8(const unsigned char *p, size_t size)
 }
 
 
-/* Admit only neutral attributes and exactly one terminated, scalar UTF-8 metadata payload. */
+/* EN: Inspect one root tag using the movie version and current metadata state.
+ * Borrow the payload until the importer has copied the data it needs. Unknown
+ * tags are left to the timeline reader.
+ * RU: Проверить один тег корня с учётом версии и текущих метаданных.
+ * Данные заимствуются до копирования импортёром. Остальные теги разбирает шкала. */
 inline FVM_Result
-fvm_swf_document_tag(unsigned int tag, const unsigned char *p, size_t size, bool first, FVM_SWFDocument &document)
+fvm_swf_document_tag(unsigned int tag, unsigned int version, const unsigned char *p, size_t size, bool first, FVM_SWFDocument &document)
 {
     if (tag == FVM_SWF_TAG_FILE_ATTRIBUTES)
     {
@@ -102,7 +114,7 @@ fvm_swf_document_tag(unsigned int tag, const unsigned char *p, size_t size, bool
         {
             return FVM_INVALID_ARGUMENT;
         }
-        if (flags & ~FVM_SWF_FILE_ATTRIBUTES_METADATA)
+        if (flags & ~FVM_SWF_FILE_ATTRIBUTES_PLAYBACK_FLAGS)
         {
             return FVM_UNSUPPORTED;
         }
@@ -120,6 +132,30 @@ fvm_swf_document_tag(unsigned int tag, const unsigned char *p, size_t size, bool
         document.metadata_present = true;
         document.metadata = (const char *)p;
         document.metadata_size = size - 1;
+    }
+    else if (tag == FVM_SWF_TAG_PROTECT)
+    {
+        if (version < FVM_SWF_VERSION_2 ||
+            (size && (version < FVM_SWF_VERSION_5 || std::memchr(p, 0, size) != p + size - 1)))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        document.protected_movie = true;
+    }
+    else if (tag == FVM_SWF_TAG_SCRIPT_LIMITS)
+    {
+        if (version < FVM_SWF_VERSION_7 || size != FVM_SWF_SCRIPT_LIMITS_BYTES)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        unsigned int recursion = p[0] | ((unsigned int)p[1] << 8);
+        if (!recursion)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        document.script_limits_present = true;
+        document.recursion_limit = recursion;
+        document.script_timeout = p[2] | ((unsigned int)p[3] << 8);
     }
     else if (tag == FVM_SWF_TAG_ENABLE_DEBUGGER || tag == FVM_SWF_TAG_ENABLE_DEBUGGER2)
     {

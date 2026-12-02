@@ -18,6 +18,7 @@ struct FVM_SWFPlacement
     unsigned int depth;                         /* Positive SWF depth before ActionScript conversion. */
     unsigned int character;                     /* Referenced dictionary ID when supplied. */
     unsigned long token;                        /* Stable creation identity within the timeline. */
+    unsigned int clip_depth;                    /* Raw inclusive mask end; zero disables masking. */
     unsigned int ratio;                         /* Optional character morph ratio. */
     unsigned long background;                   /* RGB24 value for SetBackgroundColor. */
     FVM_Affine matrix;                          /* Optional pixel-space transform. */
@@ -28,7 +29,7 @@ struct FVM_SWFPlacement
 
     /* EN: Start without optional fields and with an identity matrix.
      * RU: Начать без необязательных полей и с единичной матрицей. */
-    FVM_SWFPlacement() : frame(0), tag(0), flags(0), depth(0), character(0), token(0), ratio(0), background(0)
+    FVM_SWFPlacement() : frame(0), tag(0), flags(0), depth(0), character(0), token(0), clip_depth(0), ratio(0), background(0)
     {
         matrix.xx = matrix.yy = 1;
         matrix.xy = matrix.yx = matrix.x0 = matrix.y0 = 0;

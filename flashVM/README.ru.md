@@ -1,3 +1,5 @@
+[Текст из SWF](doc/SWF_AUTHORED_TEXT.ru.md) · [Команды сцены и маски](doc/SWF_SCENE_CONTROLS.md)
+
 [Detached AVM1 workers / Отдельные AVM1-потоки](doc/WORKER_FUNCTION.md) · [RU](doc/WORKER_FUNCTION.ru.md)
 
 [C native module / C-модуль](examples/embedding/native_module/README.md)
@@ -6,7 +8,7 @@
 
 [Exclusive binary file creation / Эксклюзивное создание](doc/EXCLUSIVE_FILES.md)
 
-Версия разработки **0.1909** ([VERSION.txt](VERSION.txt)). Все стадии
+Версия разработки **0.1910** ([VERSION.txt](VERSION.txt)). Все стадии
 [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
 ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
 

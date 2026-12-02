@@ -137,6 +137,12 @@
 #define FVM_SWF_TAG_LENGTH_MASK 63U
 /* Tag identifier starts after the six short-length bits. */
 #define FVM_SWF_TAG_CODE_SHIFT 6U
+/* Mark an SWF as protected from import for editing. */
+#define FVM_SWF_TAG_PROTECT 24U
+/* Declare the movie's requested recursion depth and script timeout. */
+#define FVM_SWF_TAG_SCRIPT_LIMITS 65U
+/* ScriptLimits has two little-endian UI16 fields. */
+#define FVM_SWF_SCRIPT_LIMITS_BYTES 4U
 /* Authoring debugger password tag (legacy form). */
 #define FVM_SWF_TAG_ENABLE_DEBUGGER 58U
 /* Opaque authoring debugger identifier tag. */
@@ -153,4 +159,8 @@
 #define FVM_SWF_FILE_ATTRIBUTES_VALID_FLAGS 0x79UL
 /* Metadata is the neutral document capability supported by this loader. */
 #define FVM_SWF_FILE_ATTRIBUTES_METADATA 0x10UL
+/* A local movie requests network access through the embedding host's policy. */
+#define FVM_SWF_FILE_ATTRIBUTES_NETWORK 0x01UL
+/* Flags represented in the root document without enabling new host operations. */
+#define FVM_SWF_FILE_ATTRIBUTES_PLAYBACK_FLAGS (FVM_SWF_FILE_ATTRIBUTES_METADATA | FVM_SWF_FILE_ATTRIBUTES_NETWORK)
 #endif

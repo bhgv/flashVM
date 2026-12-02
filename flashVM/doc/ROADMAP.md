@@ -1,5 +1,19 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1910 — Authored SWF text and depth masks
+
+SWF glyph runs use embedded DefineFont, DefineFont2 and DefineFont3 outlines.
+Plain read-only device-font fields become named TextField instances. ClipDepth
+contributes a mask in synchronous drawing and detached raster replay. The
+importer retains Protect, ScriptLimits and UseNetwork metadata.
+
+Позиции глифов SWF используют контуры DefineFont, DefineFont2 и DefineFont3.
+Простые поля без пользовательского ввода становятся именованными TextField.
+ClipDepth задаёт маску в обычной отрисовке и при воспроизведении записи кадра.
+Импортёр сохраняет служебные данные Protect, ScriptLimits и UseNetwork.
+
+[Authored text](SWF_AUTHORED_TEXT.md) · [Текст из SWF](SWF_AUTHORED_TEXT.ru.md) · [Scene controls](SWF_SCENE_CONTROLS.md)
+
 ## v0.1904 — IDE build controls and Inferno terminal
 
 The paired desktop opens the compiler, diagnostics, debugger and Inferno

@@ -1,6 +1,11 @@
-/* FlashVM: bounded SWF shape decoding and directed-edge assembly for owned vector paints. */
+/* Copyright (c) 2026 bhgv
+ * EN: Assemble directed SWF edges into the paths shared by shapes and embedded glyphs.
+ * RU: Сборка направленных рёбер SWF в общие контуры фигур и встроенных глифов.
+ */
 #include "format_constants.h"
 #include "shape.hpp"
+#include "shape_styles.hpp"
+#include "geometry.hpp"
 #include "reader.hpp"
 #include "../details/hash_table.hpp"
 #include <cstdio>
@@ -28,228 +33,6 @@ struct Edge
 
 typedef fvm_detail::vector<Edge> Edges;
 typedef fvm_detail::map<unsigned long, Edges> Groups;
-
-
-/* Enforce the common path coordinate domain before adding signed twip deltas. */
-bool coordinate(long n)
-{
-    return n >= -20000000L && n <= 20000000L;
-}
-
-
-/* Read one RGB/RGBA solid style without borrowing bytes from the source file. */
-bool color(FVM_SWFReader &reader, bool rgba, FVM_SWFShapePaint &paint)
-{
-    unsigned long r = reader.integer(1), g = reader.integer(1), b = reader.integer(1);
-    paint.rgb = (r << 16) | (g << 8) | b;
-    paint.alpha = rgba ? reader.integer(1) * 100.0 / 255 : 100;
-    return reader.good();
-}
-
-
-/* Decode versioned gradient modes and ordered stops without relaxing legacy reserved bits. */
-FVM_Result gradient(FVM_SWFReader &reader, unsigned int tag, FVM_SWFShapePaint &paint)
-{
-    if (!fvm_swf_read_matrix(reader, paint.gradient_matrix))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    unsigned long header = reader.integer(1);
-    unsigned long count = header;
-    if (tag == FVM_SWF_TAG_DEFINE_SHAPE4)
-    {
-        paint.gradient_spread = (unsigned int)(header >> FVM_SWF_GRADIENT_SPREAD_SHIFT);
-        paint.gradient_interpolation =
-            (unsigned int)((header >> FVM_SWF_GRADIENT_INTERPOLATION_SHIFT) & FVM_SWF_GRADIENT_MODE_MASK);
-        count = header & FVM_SWF_GRADIENT_COUNT_MASK;
-        if (paint.gradient_spread > FVM_GRADIENT_SPREAD_REPEAT ||
-            paint.gradient_interpolation > FVM_GRADIENT_INTERPOLATION_LINEAR_RGB)
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-    }
-    unsigned long limit = tag == FVM_SWF_TAG_DEFINE_SHAPE4 ? FVM_GRADIENT_MAX_STOPS : FVM_SWF_LEGACY_GRADIENT_MAX_STOPS;
-    if (!reader.good() || count < 1 || count > limit)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    for (unsigned long i = 0; i < count; ++i)
-    {
-        FVM_SWFGradientStop stop;
-        stop.ratio = (unsigned int)reader.integer(1);
-        stop.color.r = (unsigned char)reader.integer(1);
-        stop.color.g = (unsigned char)reader.integer(1);
-        stop.color.b = (unsigned char)reader.integer(1);
-        stop.color.a = (tag == FVM_SWF_TAG_DEFINE_SHAPE3 || tag == FVM_SWF_TAG_DEFINE_SHAPE4)
-                           ? (unsigned char)reader.integer(1)
-                           : 255;
-        if (!reader.good() || (i && stop.ratio < paint.stops[i - 1].ratio))
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        paint.stops.push_back(stop);
-    }
-    if (paint.gradient_type == FVM_SWF_FILL_FOCAL_GRADIENT)
-    {
-        unsigned long raw = reader.integer(2);
-        if (!reader.good())
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        long signed_value = raw & FVM_SWF_FOCAL_SIGN ? -(long)(FVM_SWF_FOCAL_MODULUS - raw) : (long)raw;
-        paint.gradient_focal = signed_value / FVM_SWF_FOCAL_SCALE;
-        /* The current ray sampler intentionally excludes degenerate circle-boundary origins. */
-        if (paint.gradient_focal <= -FVM_GRADIENT_FOCAL_LIMIT || paint.gradient_focal >= FVM_GRADIENT_FOCAL_LIMIT)
-        {
-            return FVM_UNSUPPORTED;
-        }
-    }
-    return FVM_OK;
-}
-
-
-/* Decode one owned fill for a fill bank or the FillType of a LINESTYLE2 stroke. */
-FVM_Result fill(FVM_SWFReader &reader, unsigned int tag, FVM_SWFShapePaint &paint)
-{
-    unsigned long type = reader.integer(1);
-    if (!reader.good())
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    if (type == FVM_SWF_FILL_SOLID)
-    {
-        if (!color(reader, (tag == FVM_SWF_TAG_DEFINE_SHAPE3 || tag == FVM_SWF_TAG_DEFINE_SHAPE4), paint))
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-    }
-    else if (type == FVM_SWF_FILL_LINEAR_GRADIENT || type == FVM_SWF_FILL_RADIAL_GRADIENT ||
-             (tag == FVM_SWF_TAG_DEFINE_SHAPE4 && type == FVM_SWF_FILL_FOCAL_GRADIENT))
-    {
-        paint.gradient_type = (unsigned int)type;
-        FVM_Result r = gradient(reader, tag, paint);
-        if (r != FVM_OK)
-        {
-            return r;
-        }
-    }
-    else if (type >= FVM_SWF_FILL_BITMAP_REPEAT && type <= FVM_SWF_FILL_BITMAP_CLIPPED_NEAREST)
-    {
-        paint.bitmap_type = (unsigned int)type;
-        paint.bitmap_id = (unsigned int)reader.integer(2);
-        if (!paint.bitmap_id || !fvm_swf_read_matrix(reader, paint.bitmap_matrix))
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        /* Bitmap scales map pixel coordinates into SWF twips; translation is already in pixels.
-         */
-        paint.bitmap_matrix.xx /= 20;
-        paint.bitmap_matrix.yx /= 20;
-        paint.bitmap_matrix.xy /= 20;
-        paint.bitmap_matrix.yy /= 20;
-    }
-    else
-    {
-        return FVM_UNSUPPORTED;
-    }
-    return FVM_OK;
-}
-
-
-/* Decode a style bank, appending it while retaining previously referenced global styles. */
-FVM_Result styles(FVM_SWFReader &reader,
-                  unsigned int tag,
-                  fvm_detail::vector<FVM_SWFShapePaint> &fills,
-                  fvm_detail::vector<FVM_SWFShapePaint> &lines,
-                  unsigned long &fill_count,
-                  unsigned long &line_count)
-{
-    fill_count = reader.integer(1);
-    if (fill_count == 255 && tag != FVM_SWF_TAG_DEFINE_SHAPE)
-    {
-        fill_count = reader.integer(2);
-    }
-    if (!reader.good())
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    if (fill_count > 4096 - fills.size())
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
-    for (unsigned long i = 0; i < fill_count; ++i)
-    {
-        FVM_SWFShapePaint paint;
-        FVM_Result r = fill(reader, tag, paint);
-        if (r != FVM_OK)
-        {
-            return r;
-        }
-        fills.push_back(paint);
-    }
-    line_count = reader.integer(1);
-    if (line_count == 255 && tag != FVM_SWF_TAG_DEFINE_SHAPE)
-    {
-        line_count = reader.integer(2);
-    }
-    if (!reader.good())
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    if (line_count > 4096 - lines.size())
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
-    for (unsigned long i = 0; i < line_count; ++i)
-    {
-        FVM_SWFShapePaint paint;
-        paint.stroke = true;
-        paint.width = reader.integer(2) / 20.0;
-        if (tag == FVM_SWF_TAG_DEFINE_SHAPE4)
-        { /* Decode both flag bytes in wire bit order, independently of host endianness. */
-            unsigned long start_cap = reader.bits(FVM_SWF_LINESTYLE_KIND_BITS);
-            unsigned long join = reader.bits(FVM_SWF_LINESTYLE_KIND_BITS);
-            bool has_fill = reader.bits(1) != 0;
-            bool no_h_scale = reader.bits(1) != 0;
-            bool no_v_scale = reader.bits(1) != 0;
-            bool pixel_hinting = reader.bits(1) != 0;
-            unsigned long reserved = reader.bits(FVM_SWF_LINESTYLE_RESERVED_BITS);
-            paint.no_close = reader.bits(1) != 0;
-            unsigned long end_cap = reader.bits(FVM_SWF_LINESTYLE_KIND_BITS);
-            reader.align();
-            if (!reader.good() || reserved || start_cap == FVM_SWF_LINESTYLE_RESERVED_KIND ||
-                join == FVM_SWF_LINESTYLE_RESERVED_KIND || end_cap == FVM_SWF_LINESTYLE_RESERVED_KIND)
-            {
-                return FVM_INVALID_ARGUMENT;
-            }
-            /* Shared caps and round/bevel joins map directly to the selected backend. */
-            if (start_cap != end_cap || join > FVM_SWF_LINESTYLE_BEVEL || no_h_scale || no_v_scale || pixel_hinting)
-            {
-                return FVM_UNSUPPORTED;
-            }
-            paint.stroke_cap = (unsigned)start_cap;
-            paint.stroke_join = (unsigned)join;
-            if (has_fill)
-            {
-                FVM_Result r = fill(reader, tag, paint);
-                if (r != FVM_OK)
-                {
-                    return r;
-                }
-            }
-            else if (!color(reader, true, paint))
-            {
-                return FVM_INVALID_ARGUMENT;
-            }
-        }
-        else if (!color(reader, tag == FVM_SWF_TAG_DEFINE_SHAPE3, paint))
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        lines.push_back(paint);
-    }
-    return FVM_OK;
-}
 
 
 /* Read a one-based style index; zero deselects painting instead of addressing a bank. */
@@ -292,10 +75,10 @@ void command(FVM_SWFShapePaint &paint, FVM_PathVerb verb, long x0, long y0, long
     FVM_PathCommand value;
     std::memset(&value, 0, sizeof(value));
     value.verb = verb;
-    value.x[0] = x0 / 20.0;
-    value.y[0] = y0 / 20.0;
-    value.x[1] = x1 / 20.0;
-    value.y[1] = y1 / 20.0;
+    value.x[0] = x0 / (double)FVM_SWF_TWIPS_PER_PIXEL;
+    value.y[0] = y0 / (double)FVM_SWF_TWIPS_PER_PIXEL;
+    value.x[1] = x1 / (double)FVM_SWF_TWIPS_PER_PIXEL;
+    value.y[1] = y1 / (double)FVM_SWF_TWIPS_PER_PIXEL;
     paint.commands.push_back(value);
 }
 
@@ -390,46 +173,16 @@ void stroke_contours(const Edges &edges, FVM_SWFShapePaint &paint)
 }
 
 
-/* Validate a complete record before transferring any decoded state to the caller. */
-FVM_Result decode(const unsigned char *bytes, size_t size, unsigned int tag, FVM_SWFShape &out)
+/* EN: Decode the bounded edge records against initial style banks. Appended
+ * banks are allowed for DefineShape2 and later. The glyph caller supplies just
+ * one fill. out owns all completed contours.
+ * RU: Декодировать рёбра с начальными таблицами стилей. DefineShape2 и более
+ * новые фигуры могут добавлять стили. У глифа лишь одна заливка. out владеет контурами. */
+FVM_Result read_records(FVM_SWFReader &reader, unsigned int tag,
+    fvm_detail::vector<FVM_SWFShapePaint> &fills, fvm_detail::vector<FVM_SWFShapePaint> &lines,
+    unsigned long fill_count, unsigned long line_count, FVM_SWFShape &out)
 {
-
-
-    FVM_SWFReader reader(bytes, size);
-    out.id = (unsigned int)reader.integer(2);
-    unsigned int bits = (unsigned int)reader.bits(5);
-    long xmin = reader.signed_bits(bits), xmax = reader.signed_bits(bits);
-    long ymin = reader.signed_bits(bits), ymax = reader.signed_bits(bits);
-    reader.align();
-    if (!reader.good() || !out.id || xmin > xmax || ymin > ymax || !coordinate(xmin) || !coordinate(xmax) ||
-        !coordinate(ymin) || !coordinate(ymax))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    out.bounds.x_min = xmin / 20.0;
-    out.bounds.x_max = xmax / 20.0;
-    out.bounds.y_min = ymin / 20.0;
-    out.bounds.y_max = ymax / 20.0;
-    if (tag == FVM_SWF_TAG_DEFINE_SHAPE4)
-    { /* Validate the separate edge rectangle even though fill-only layout uses ShapeBounds. */
-        unsigned int edge_bits = (unsigned int)reader.bits(5);
-        long ex0 = reader.signed_bits(edge_bits), ex1 = reader.signed_bits(edge_bits);
-        long ey0 = reader.signed_bits(edge_bits), ey1 = reader.signed_bits(edge_bits);
-        reader.align();
-        unsigned long flags = reader.integer(1);
-        if (!reader.good() || ex0 > ex1 || ey0 > ey1 || !coordinate(ex0) || !coordinate(ex1) || !coordinate(ey0) ||
-            !coordinate(ey1) || (flags & FVM_SWF_SHAPE4_RESERVED_MASK))
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-    }
-    fvm_detail::vector<FVM_SWFShapePaint> fills, lines;
-    unsigned long fill_count = 0, line_count = 0, fill_offset = 0, line_offset = 0;
-    FVM_Result r = styles(reader, tag, fills, lines, fill_count, line_count);
-    if (r != FVM_OK)
-    {
-        return r;
-    }
+    unsigned long fill_offset = 0, line_offset = 0;
     unsigned int fill_bits = (unsigned int)reader.bits(4), line_bits = (unsigned int)reader.bits(4);
     unsigned long fill0 = 0, fill1 = 0, line = 0, edge_count = 0, record_count = 0;
     long x = 0, y = 0;
@@ -466,7 +219,7 @@ FVM_Result decode(const unsigned char *bytes, size_t size, unsigned int tag, FVM
                 unsigned int count = (unsigned int)reader.bits(5);
                 x = reader.signed_bits(count);
                 y = reader.signed_bits(count);
-                if (!coordinate(x) || !coordinate(y))
+                if (!fvm_swf_shape_coordinate(x) || !fvm_swf_shape_coordinate(y))
                 {
                     return FVM_INVALID_ARGUMENT;
                 }
@@ -492,7 +245,7 @@ FVM_Result decode(const unsigned char *bytes, size_t size, unsigned int tag, FVM
                 reader.align();
                 fill_offset = (unsigned long)fills.size();
                 line_offset = (unsigned long)lines.size();
-                r = styles(reader, tag, fills, lines, fill_count, line_count);
+                FVM_Result r = fvm_swf_read_styles(reader, tag, fills, lines, fill_count, line_count);
                 if (r != FVM_OK)
                 {
                     return r;
@@ -540,12 +293,12 @@ FVM_Result decode(const unsigned char *bytes, size_t size, unsigned int tag, FVM
             edge.cy = y + reader.signed_bits(count);
             x = edge.cx + reader.signed_bits(count);
             y = edge.cy + reader.signed_bits(count);
-            if (!coordinate(edge.cx) || !coordinate(edge.cy))
+            if (!fvm_swf_shape_coordinate(edge.cx) || !fvm_swf_shape_coordinate(edge.cy))
             {
                 return FVM_INVALID_ARGUMENT;
             }
         }
-        if (!reader.good() || !coordinate(x) || !coordinate(y))
+        if (!reader.good() || !fvm_swf_shape_coordinate(x) || !fvm_swf_shape_coordinate(y))
         {
             return FVM_INVALID_ARGUMENT;
         }
@@ -592,6 +345,38 @@ FVM_Result decode(const unsigned char *bytes, size_t size, unsigned int tag, FVM
     }
     return FVM_OK;
 }
+/* EN: Decode a complete shape before publishing its native descriptor.
+ * RU: Декодировать фигуру целиком до публикации её дескриптора. */
+FVM_Result decode(const unsigned char *bytes, size_t size, unsigned int tag, FVM_SWFShape &out)
+{
+    FVM_SWFReader reader(bytes, size);
+    out.id = (unsigned int)reader.integer(2);
+    if (!out.id || !fvm_swf_read_rect(reader, out.bounds))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (tag == FVM_SWF_TAG_DEFINE_SHAPE4)
+    {
+        FVM_PathBounds edge_bounds;
+        if (!fvm_swf_read_rect(reader, edge_bounds))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        unsigned long flags = reader.integer(1);
+        if (!reader.good() || (flags & FVM_SWF_SHAPE4_RESERVED_MASK))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+    }
+    fvm_detail::vector<FVM_SWFShapePaint> fills, lines;
+    unsigned long fill_count = 0, line_count = 0;
+    FVM_Result r = fvm_swf_read_styles(reader, tag, fills, lines, fill_count, line_count);
+    if (r != FVM_OK)
+    {
+        return r;
+    }
+    return read_records(reader, tag, fills, lines, fill_count, line_count, out);
+}
 } // namespace
 
 
@@ -621,4 +406,20 @@ FVM_Result fvm_swf_read_shape(const unsigned char *bytes, size_t size, unsigned 
     {
         return FVM_OUT_OF_MEMORY;
     }
+}
+
+
+/* EN/RU: See shape.hpp. / См. shape.hpp. */
+FVM_Result fvm_swf_read_glyph(const unsigned char *bytes, size_t size,
+    fvm_detail::vector<FVM_PathCommand> &out)
+{
+    FVM_SWFReader reader(bytes, size);
+    fvm_detail::vector<FVM_SWFShapePaint> fills(1), lines;
+    FVM_SWFShape shape;
+    FVM_Result result = read_records(reader, FVM_SWF_TAG_DEFINE_SHAPE, fills, lines, 1, 0, shape);
+    if (result == FVM_OK && !shape.paints.empty())
+    {
+        out.swap(shape.paints[0].commands);
+    }
+    return result;
 }

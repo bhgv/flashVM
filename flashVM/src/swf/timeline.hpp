@@ -1,0 +1,116 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Native SWF timeline records and the importer stages that own them.
+ * RU: Записи шкалы SWF и этапы их переноса в управляемые объекты.
+ */
+#ifndef FVM_SWF_TIMELINE_HPP
+#define FVM_SWF_TIMELINE_HPP /* Guard the native timeline and dictionary model. */
+#include "bitmap.hpp"
+#include "document.hpp"
+#include "placement.hpp"
+#include "shape.hpp"
+#include "flashvm/flashvm.h"
+
+
+struct FVM_SWFTextResources; /* Native-only font and text validation during import. */
+
+namespace fvm_swf
+{
+
+
+/* EN: Borrow a validated range in the canonical SWF. No bytecode is copied here.
+ * RU: Диапазон проверенного байткода в каноническом SWF без копирования. */
+struct ActionRange
+{
+    unsigned int frame; /* One-based destination frame. */
+    size_t offset;      /* First action byte in the decoded SWF. */
+    size_t size;        /* Validated action byte count. */
+};
+
+
+/* Parsed timeline data contains offsets only; it owns no interpreter objects. */
+struct SoundRange
+{
+    unsigned int frame;    /* Actual root frame containing this StartSound. */
+    unsigned long ordinal; /* Source root StartSound index, not a sound resource ID. */
+};
+
+
+/* Parsed timeline with independently ordered sound notifications. */
+struct Timeline
+{
+    unsigned int id;                              /* Zero identifies the root; nonzero IDs identify sprites. */
+    unsigned int frames;                          /* Declared number of frames. */
+    fvm_detail::vector<SoundRange> sounds;        /* Notifications, never replayed as visual reconstruction controls. */
+    bool sound_source;                            /* Root dictionary needs matching canonical context bytes. */
+    FVM_SWFDocument document;                     /* Borrowed root metadata copied into managed frame storage later. */
+    fvm_detail::vector<FVM_SWFPlacement> controls;       /* Ordered display-list controls for all frames. */
+    fvm_detail::vector<ActionRange> actions;      /* Independent DoAction byte ranges. */
+    fvm_detail::vector<ActionRange> initializers; /* Root DoInitAction blocks in source order. */
+    fvm_detail::vector<fvm_detail::string> labels; /* Optional label at each frame. */
+
+
+    /* Initialize a parsed timeline without allocating managed state. */
+    Timeline() : id(0), frames(0), sound_source(false)
+    {
+    }
+};
+
+
+/* Exported linkage name for a previously defined sprite. */
+struct Export
+{
+    unsigned int id;         /* Sprite character ID. */
+    fvm_detail::string name; /* NUL-terminated linkage name copied from SWF. */
+};
+
+
+/* EN: Validate a canonical stream starting at at and ending before end. A root
+ * supplies dictionary outputs. Sprites borrow known and publish only their own
+ * controls. Version and bitmap_limit bound decoding. The mute flag applies to root
+ * sound blocks already validated by the caller.
+ * RU: Проверить канонический поток [at, end). Корень заполняет словари,
+ * спрайт заимствует known и заполняет свою шкалу. version и bitmap_limit ограничивают
+ * разбор. Флаг mute относится к уже проверенным блокам звука корня. */
+FVM_Result inspect_timeline(FVM_Context *context, const fvm_detail::vector<unsigned char> &bytes,
+    size_t at, size_t end, unsigned int version, Timeline &timeline,
+    fvm_detail::vector<Timeline> *sprites, fvm_detail::vector<Export> *exports,
+    fvm_detail::vector<FVM_SWFShape> *shapes, fvm_detail::vector<FVM_SWFBitmap> *bitmaps,
+    size_t bitmap_limit, fvm_detail::map<unsigned long, bool> &known, FVM_SWFTextResources *text, bool mute_root_streams = false);
+
+
+/* EN: Return the first supported SWF version of a text resource tag, or zero.
+ * RU: Вернуть первую версию SWF тега текста или ноль. */
+unsigned int text_resource_version(unsigned int tag);
+
+
+/* EN: Register a font, text shape or font settings in the temporary dictionaries.
+ * RU: Зарегистрировать шрифт, текстовую фигуру или настройки во временных словарях. */
+FVM_Result read_text_resource(const unsigned char *bytes, size_t size, unsigned int tag, unsigned int version,
+    FVM_SWFTextResources &resources, fvm_detail::vector<FVM_SWFShape> &shapes,
+    fvm_detail::map<unsigned long, bool> &known);
+
+
+/* [GC:] EN: Wrap a managed object as a borrowed edge. RU: Обернуть объект для сохранения ссылки. */
+FVM_Value managed(FVM_Object *object);
+
+
+/* [GC:] EN: Store a copy of size bytes at index in the context-owned blocks.
+ * RU: Скопировать size байтов в blocks[index] в куче контекста. */
+FVM_Result store_block(FVM_Context *c, FVM_Object *blocks, unsigned long index, const unsigned char *bytes,
+    size_t size);
+
+
+/* [GC:] EN: Turn one parsed timeline and its borrowed source and dictionary into owned frames.
+ * RU: Построить управляемые кадры из шкалы, исходных байтов и словаря. */
+FVM_Result build_frames(FVM_Context *c, const fvm_detail::vector<unsigned char> &bytes,
+    const Timeline &timeline, FVM_Object *definitions, FVM_Object **out);
+
+
+/* [GC:] EN: Build and attach resource definitions and linkage to clip using the owning context.
+ * RU: Создать и присоединить к clip ресурсы и имена из словарей контекста. */
+FVM_Result build_library(FVM_Context *c, const fvm_detail::vector<unsigned char> &bytes,
+    unsigned int version, const fvm_detail::vector<Timeline> &sprites, const fvm_detail::vector<Export> &exports,
+    const fvm_detail::vector<FVM_SWFShape> &shapes, const fvm_detail::vector<FVM_SWFBitmap> &bitmaps,
+    const FVM_SWFTextResources &text, FVM_Object *clip);
+}
+#endif

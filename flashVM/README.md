@@ -1,3 +1,5 @@
+[Authored SWF text](doc/SWF_AUTHORED_TEXT.md) · [Scene controls and masks](doc/SWF_SCENE_CONTROLS.md)
+
 [Detached AVM1 workers / Отдельные AVM1-потоки](doc/WORKER_FUNCTION.md) · [RU](doc/WORKER_FUNCTION.ru.md)
 
 [C native module / C-модуль](examples/embedding/native_module/README.md)
@@ -6,7 +8,7 @@
 
 [Exclusive binary file creation / Эксклюзивное создание](doc/EXCLUSIVE_FILES.md)
 
-Development version: **0.1909** (see [VERSION.txt](VERSION.txt)). New commit subjects
+Development version: **0.1910** (see [VERSION.txt](VERSION.txt)). New commit subjects
 start with `v<version> ` and an English description. Increase the subversion before each
 commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
 

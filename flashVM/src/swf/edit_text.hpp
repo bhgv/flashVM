@@ -1,0 +1,50 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Native template for a device-font TextField authored on the SWF timeline.
+ * RU: Шаблон TextField с системным шрифтом, заданного на шкале SWF.
+ */
+#ifndef FVM_SWF_EDIT_TEXT_HPP
+#define FVM_SWF_EDIT_TEXT_HPP /* Guard the normalized authoring template. */
+#include "flashvm/path.h"
+#include "../details/string.hpp"
+
+
+/* EN: Own the initial contents and the layout values of a plain text field.
+ * RU: Владеть начальным текстом и параметрами раскладки поля. */
+struct FVM_SWFEditText
+{
+    unsigned int id;                 /* Dictionary ID used by placements. */
+    unsigned int flags;              /* Packed DefineEditText flags in specification order. */
+    unsigned int alignment;          /* Left, right, center or justify from the authored layout. */
+    unsigned long rgb;               /* Initial RGB text color. */
+    FVM_PathBounds bounds;           /* Local rectangle, in pixels. */
+    double size;                     /* Initial font height in pixels. */
+    double left_margin;              /* Inset from the left field edge. */
+    double right_margin;             /* Inset from the right field edge. */
+    double indent;                   /* First line paragraph indent. */
+    double leading;                  /* Extra space between baselines, in pixels. */
+    fvm_detail::string font;          /* Requested device family, or empty for the host default. */
+    fvm_detail::string initial_text; /* Owned NUL-free initial value from the record. */
+
+
+    /* EN: Prepare the defaults for fields omitted by the author.
+     * RU: Подготовить значения для полей, опущенных автором. */
+    FVM_SWFEditText() : id(0), flags(0), alignment(0), rgb(0), size(12), left_margin(0), right_margin(0),
+        indent(0), leading(0)
+    {
+        bounds.x_min = bounds.x_max = bounds.y_min = bounds.y_max = 0;
+    }
+};
+
+struct FVM_SWFTextResources; /* Native-only prior font dictionary owned by the importer. */
+
+
+/* EN: Decode one bounded DefineEditText template using prior embedded font names.
+ * RU: Разобрать ограниченный DefineEditText с именами ранее определённых шрифтов. */
+FVM_Result fvm_swf_read_edit_text(const unsigned char *bytes, size_t size, unsigned int version,
+    const FVM_SWFTextResources &resources, FVM_SWFEditText &out);
+
+
+/* [GC:] EN: Build a dictionary definition with an immutable text template.
+ * RU: Построить ресурс словаря с неизменяемым шаблоном поля. */
+FVM_Result fvm_swf_build_edit_text(FVM_Context *context, const FVM_SWFEditText &text, FVM_Object **out);
+#endif

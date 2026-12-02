@@ -14,7 +14,7 @@ read-only maxscroll/maxhscroll/bottomScroll properties, plus a copied native
 viewport observation. See [scroll geometry and transfer contract](TEXT_SCROLL.md).
 Contours include scroll displacement and remain host-clipped. Explicit offset
 changes support [onScroller and listeners](TEXT_SCROLL_EVENTS.md); reflow outside
-native setters, HTML/mixed-font and authored SWF text tags remain open.
+native setters and HTML or mixed-font layout remain open. [Authored SWF text](SWF_AUTHORED_TEXT.md).
 
 
 Native _x/_y and left/center/right automatic anchors are supported within the [bounded geometry contract](TEXT_AUTOSIZE.md). Other display transforms remain unsupported.

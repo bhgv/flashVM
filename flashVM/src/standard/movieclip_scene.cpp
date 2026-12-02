@@ -106,14 +106,15 @@ FVM_Result project(FVM_Context *c, const Properties &control, unsigned long flag
         }
         out[base[i]] = value;
     }
-    const char *keys[] = {"symbol", "matrix", "color", "ratio", "name", "clip_actions"};
+    const char *keys[] = {"symbol", "matrix", "color", "ratio", "name", "clip_actions", "clip_depth"};
     const unsigned long masks[] = {FVM_SCENE_PLACE_CHARACTER,
                                    FVM_SCENE_PLACE_MATRIX,
                                    FVM_SCENE_PLACE_COLOR,
                                    FVM_SCENE_PLACE_RATIO,
                                    FVM_SCENE_PLACE_NAME,
-                                   FVM_SWF_PLACE_HAS_CLIP_ACTIONS};
-    for (unsigned int i = 0; i < 6; ++i)
+                                   FVM_SWF_PLACE_HAS_CLIP_ACTIONS,
+                                   FVM_SWF_PLACE_HAS_CLIP_DEPTH};
+    for (unsigned int i = 0; i < sizeof(keys) / sizeof(keys[0]); ++i)
     {
         if (flags & masks[i])
         {
@@ -404,7 +405,8 @@ FVM_Result snapshot_controls(FVM_Context *c,
                           "color",
                           "ratio",
                           "name",
-                          "clip_actions"};
+                          "clip_actions",
+                          "clip_depth"};
     const unsigned long count = (unsigned long)list->indexed.size();
     for (unsigned long index = 0; index < count; ++index)
     {
@@ -630,6 +632,12 @@ FVM_Result fvm_movieclip_scene_run(FVM_Context *c, FVM_Object *parent, unsigned 
             }
             if (reusable)
             {
+                if (state->properties.find("clip_depth") != state->properties.end() &&
+                    placement->properties.find("clip_depth") == placement->properties.end())
+                {
+                    /* A mask added by a later placement may disappear on a backward seek. */
+                    placement->properties["clip_depth"] = number(0);
+                }
                 r = fvm_movieclip_scene_update(c, existing, placement);
             }
             else

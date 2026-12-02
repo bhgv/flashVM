@@ -2,7 +2,7 @@
 
 [English](CLIP_ACTIONS.md). Загрузчик PlaceObject2 теперь сохраняет ClipActions
 экземпляра sprite вместо отказа на всём optional-поле. Код копируется и проверяется
-без исполнения. [fvm_movieclip_advance](../include/flashvm/movieclip.h#L160) доставляет EnterFrame после frame actions
+без исполнения. [fvm_movieclip_advance](../include/flashvm/movieclip.h#L166) доставляет EnterFrame после frame actions
 клипа, перед необязательным onEnterFrame. Остальные события доступны явным C89 API;
 плеер не выбирает и не планирует их автоматически.
 
@@ -30,8 +30,8 @@ marker не выходят за границу placement. Для KeyPress Action
 [FVM_SWF_CLIP_ACTION_MAX_BYTES](../src/swf/clip_action_constants.h#L16) байтов actions суммарно. Это границы реализации.
 Повреждённые/слишком большие записи дают [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47); события вне профиля
 версии и ClipActions статической графики — [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). Отдельное поле clipDepth
-остаётся unsupported. PlaceObject3, DefineButton actions, выбор hit target и текстовый
-AS-компилятор не добавлены.
+управляет маской при отрисовке. PlaceObject3 использует тот же декодер
+ClipActions. [Команды сцены](SWF_SCENE_CONTROLS.md).
 
 ## Явная доставка C89
 
@@ -149,7 +149,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_gc_collect` | function | [include/flashvm/gc.h:54](../include/flashvm/gc.h#L54) |
 | `fvm_gc_step` | function | [include/flashvm/gc.h:116](../include/flashvm/gc.h#L116) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:160](../include/flashvm/movieclip.h#L160) |
+| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:166](../include/flashvm/movieclip.h#L166) |
 | `fvm_movieclip_dispatch_clip_actions` | function | [include/flashvm/clip_actions.h:58](../include/flashvm/clip_actions.h#L58) |
 | `FVM_MOVIECLIP_MAX_FRAME_ACTION_BYTES` | macro / define | [src/standard/movieclip_constants.h:22](../src/standard/movieclip_constants.h#L22) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

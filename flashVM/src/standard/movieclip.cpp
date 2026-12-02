@@ -1,6 +1,7 @@
 /* FlashVM: Built-in ActionScript objects: movieclip.
  * File: src/standard/movieclip.cpp.
  */
+#include "authored_text.hpp"
 #include "movieclip_quality.hpp"
 #include "movieclip_dimensions.hpp"
 #include "movieclip_location.hpp"
@@ -3006,6 +3007,7 @@ FVM_Result bitmap_snap(FVM_Object *data, FVM_Affine &world)
 
 #include "movieclip_text_hits.inc"
 #include "movieclip_text_render.inc"
+#include "movieclip_render_children.inc"
 
 /* Render the current value. */
 FVM_Result render(FVM_Context *c,
@@ -3013,11 +3015,11 @@ FVM_Result render(FVM_Context *c,
                   FVM_RasterSurface *surface,
                   const ColorAffine &parent_color,
                   unsigned int depth,
-                  const FVM_Affine *drawing_base = 0,
-                  FVM_RasterSurface *coverage = 0,
-                  const FVM_Affine *viewport = 0,
-                  FVM_MoviePathSink sink = 0,
-                  void *sink_data = 0, FVM_MovieRaster *recording = 0)
+                  const FVM_Affine *drawing_base,
+                  FVM_RasterSurface *coverage,
+                  const FVM_Affine *viewport,
+                  FVM_MoviePathSink sink,
+                  void *sink_data, FVM_MovieRaster *recording)
 {
     if (!o || o->owner != c || depth > FVM_MOVIECLIP_RENDER_MAX_DEPTH)
     {
@@ -3274,60 +3276,12 @@ FVM_Result render(FVM_Context *c,
             return r;
         }
     }
-    /* [GC:] Capture identities after this node's drawing getters, before any child getter.
-     * The enclosing native barrier retains removed/replaced objects until rendering returns. */
-    if (!children || children->owner != c || children->indexed.size() > FVM_MOVIECLIP_RENDER_MAX_CHILDREN)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    Slots descendants = children->indexed;
-    fvm_detail::vector<unsigned long> order;
-    fvm_detail::map<size_t, bool> seen;
-    for (Slots::const_iterator i = descendants.begin(); i != descendants.end(); ++i)
-    {
-        FVM_Object *child = i->second.type == FVM_VALUE_OBJECT ? i->second.object : 0;
-        FVM_Object *child_data = 0;
-        if (!child || child == o || child->owner != c || state(child, child_data) != FVM_OK || !child_data ||
-            child_data->owner != c || seen.find(reinterpret_cast<size_t>(child)) != seen.end())
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        seen[reinterpret_cast<size_t>(child)] = true;
-        order.push_back(i->first);
-    }
-
-
-    /* Raster traversal historically does not consume native instruction units.
-     * Reuse bounded O(n log n) sorting without entering/resetting the execution budget. */
-    FVM_ExecutionWorkScope unmetered(c, false);
-    r = fvm_depth_order::sort(order, unmetered);
+    /* [GC:] Child identities are captured after this node's drawing getters. */
+    r = render_children(c, o, data, children, surface, transform, depth, drawing_base ? &world : 0,
+        coverage, viewport, sink, sink_data, recording);
     if (r != FVM_OK)
     {
         return r;
-    }
-    for (size_t i = 0; i < order.size(); ++i)
-    {
-        FVM_Object *child = descendants.find(order[i])->second.object;
-        if (parent(child) != o)
-        {
-            continue;
-        }
-        bool removed = false;
-        r = fvm_movieclip_scene_removed(c, child, &removed);
-        if (r != FVM_OK)
-        {
-            return r;
-        }
-        if (removed)
-        {
-            continue;
-        }
-        r = render(
-            c, child, surface, transform, depth + 1, drawing_base ? &world : 0, coverage, viewport, sink, sink_data, recording);
-        if (r != FVM_OK)
-        {
-            return r;
-        }
     }
     if (recording && !drawing_base)
     {
@@ -4301,6 +4255,23 @@ FVM_Result fvm_movieclip_scene_update(FVM_Context *c, FVM_Object *o, FVM_Object 
         data->properties["swf_color"] = object(color);
         o->properties["_alpha"] = number(alpha * 100);
     }
+    if (placement->properties.find("clip_depth") != placement->properties.end())
+    {
+        unsigned long end;
+        r = integer_field(placement, "clip_depth", FVM_MOVIECLIP_MAX_AUTHORED_DEPTH, end);
+        if (r != FVM_OK)
+        {
+            return r;
+        }
+        if (end)
+        {
+            data->properties["clip_depth"] = number(end);
+        }
+        else
+        {
+            data->properties.erase("clip_depth");
+        }
+    }
     if (placement->properties.find("ratio") != placement->properties.end())
     {
         data->properties["ratio"] = placement->properties["ratio"];
@@ -4397,7 +4368,8 @@ FVM_Result fvm_movieclip_scene_insert(FVM_Context *c, FVM_Object *p, FVM_Object 
     }
     FVM_Value linkage;
     bool art = shape_symbol(symbol);
-    bool exported = !art && symbol->properties.find("linkage") != symbol->properties.end();
+    const bool authored_text = symbol->properties.find("edit_text") != symbol->properties.end();
+    bool exported = !art && !authored_text && symbol->properties.find("linkage") != symbol->properties.end();
     if (exported)
     {
         r = field(symbol, "linkage", linkage);
@@ -4473,6 +4445,14 @@ FVM_Result fvm_movieclip_scene_insert(FVM_Context *c, FVM_Object *p, FVM_Object 
         data->properties["paths"] = object(paths);
         data->properties["static_art"] = number(1);
         data->properties["playing"] = number(0);
+    }
+    if (authored_text)
+    {
+        r = fvm_movieclip_attach_authored_text(c, symbol, data);
+        if (r != FVM_OK)
+        {
+            return r;
+        }
     }
     if (exported)
     {
