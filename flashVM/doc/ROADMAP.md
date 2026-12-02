@@ -1,5 +1,22 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1921 — Test scripted movies inside the scene editor
+
+Movie Test and Ctrl+Enter compile the same ordered SVG snapshot as
+export. A private FlashVM context runs the SWF with its own timeline and
+globals. The pane presents copied frames and maps primary pointer events
+to the movie. Exit or Escape restores the edit view, and a guest execution
+failure returns to the same usable editor.
+
+Movie Test и Ctrl+Enter собирают тот же снимок SVG, что и экспорт.
+Ролик исполняется в отдельном контексте FlashVM со своими таймлайном и
+глобальными переменными. Панель показывает копии кадров и передаёт
+события указателя. Выход или Esc возвращает к правкам, а отказ скрипта
+оставляет редактор доступным.
+
+[Scene authoring](../../ide/SCENE-AUTHORING.md#run-a-script-on-a-frame) ·
+[Создание сцен](../../ide/SCENE-AUTHORING.ru.md#скрипт-на-кадре)
+
 ## v0.1920 — Author ActionScript for scene frames
 
 The SVG editor accepts a checked AS2 source file for each movie frame,

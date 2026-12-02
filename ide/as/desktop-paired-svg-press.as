@@ -33,7 +33,7 @@ pressDesktopSVG = function(svg, point, style, x, y, kind, code) {
             desktopSVGRelease = [kind, code];
         } else {
             if (button) {
-                svg.sceneTesting = false;
+                var ended = _root.stopDesktopSVGTest(svg);
                 if (!(button - 33)) {
                     var opened = _root.openDesktopSVGId(svg);
                 } else {

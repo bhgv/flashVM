@@ -85,6 +85,7 @@ startDesktopSVG = function(editor, source) {
         }
     };
     editor.sequence = 0;
+    editor.movieTicket = 0;
     editor.send = function(message) {
         command = message;
     };

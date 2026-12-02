@@ -97,11 +97,14 @@ paintDesktopSVGMovie = function(editor, panel, width, view) {
     }
     var test = "Test";
     if (editor.sceneTesting) {
-        status = "Testing frame " + view[0];
+        status = "Test movie";
+        if (editor.sceneMovie) {
+            status = "Testing frame " + editor.sceneMovie.frame;
+        }
         test = "Exit test";
     }
     var marker = ("," + view[9].join(",") + ",").indexOf("," + view[0] + ",") + 1;
-    if (marker) {
+    if (marker * !editor.sceneTesting) {
         status = status + " · AS2";
     }
     var size = width * 2 / 9;

@@ -30,6 +30,7 @@ if(FVM_ENABLE_STYXRPC)
         add_executable(flashvm_styx_player src/styxrpc/player_main.c src/styxrpc/player_view.c
             src/styxrpc/player_terminal.c src/styxrpc/player_peer.c src/styxrpc/player_loop.c)
         if(FVM_ENABLE_AGG OR FVM_ENABLE_CAIRO)
+            target_sources(flashvm_styx_player PRIVATE src/styxrpc/player_preview.cpp)
             target_compile_definitions(flashvm_styx_player PRIVATE FVM_STYXRPC_RASTER)
             if(FVM_ENABLE_RENDER_JOBS)
                 target_compile_definitions(flashvm_styx_player PRIVATE FVM_STYXRPC_ASYNC_RASTER)

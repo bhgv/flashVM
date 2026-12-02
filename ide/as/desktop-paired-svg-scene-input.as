@@ -97,7 +97,7 @@ pressDesktopSVGScene = function(editor, code) {
         var resized = _root.resizeDesktopSVGPage(editor);
     }
     if (code - 62) {
-        editor.sceneTesting = false;
+        var ended = _root.stopDesktopSVGTest(editor);
     }
     if (Math.max(0, 5 - code)) {
         editor.sceneTab = code;

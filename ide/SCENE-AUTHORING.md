@@ -72,8 +72,9 @@ shown frame. Pointer and keyboard input remain event-driven.
    **Clear link** removes the action from that placement.
 2. To wait for interaction, select an exact key on a visible layer and click
    **Timeline → Stop key**. The timeline marks that stop with `!`.
-3. Use **Movie → Test** to run from frame 1. Clicking linked artwork jumps to
-   the target frame and pauses there. **Exit test** returns to editing.
+3. Use **Movie → Test** or **Ctrl+Enter** to run from frame 1 on the page.
+   Clicking linked artwork jumps to the target frame and pauses there.
+   **Exit test** or **Esc** returns to the previous editing frame.
 4. Choose **Movie → Export SWF**, enter an unused path ending in `.swf` in
    the workspace and press **Enter**. Keep the SVG as the editable project.
 
@@ -95,9 +96,14 @@ after creation can leave a partial new file. Export has a 4 MiB limit.
    the stored source to an unused workspace path for editing. Load that file
    again to apply changes. **Clear AS2** removes the script from the frame.
    Undo and Redo cover attachment, replacement and removal.
-3. Use **Movie → Export SWF** and open the resulting movie in FlashVM. The
-   frame action runs after the placements for that frame are ready. **Movie →
-   Test** previews the authored timeline, stops and button links.
+3. Use **Movie → Test** or **Ctrl+Enter** to run the scene and click its
+   artwork on the page. A frame action runs after its placements are ready.
+   The test uses an in-memory SWF of the queued revision in a separate
+   FlashVM context with its own timeline, object names and globals. The
+   editable playhead and artwork stay at the prior revision. The test stops
+   with a message if the build fails or a script exhausts its execution budget.
+4. Choose **Movie → Export SWF** to keep a standalone movie built by the
+   same exporter.
 
 For example, name a root-level placement `hero.card` and attach this file
 to a frame where it is visible:
@@ -131,4 +137,5 @@ A scene supports up to 8 layers, 16 definitions, 64 keys and frame numbers
 1–120. Expanded artwork follows the existing per-page geometry and one MiB
 SVG budgets. [Scene validation](dis/bridge/idevectorscene.b) ·
 [SWF writer](as/desktop-paired-swf-movie.as) · [Movie check](tests/check_scene_movie.py) ·
+[Test playback](../flashVM/src/styxrpc/player_preview.cpp) ·
 [Frame script check](tests/check_scene_actions.py)

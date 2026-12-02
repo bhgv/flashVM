@@ -1,86 +1,171 @@
 // Copyright (c) 2026 bhgv
-// EN: Preview authored button hit regions and click transitions on the display owner.
-// RU: Проверять области и переходы авторских кнопок во время просмотра сцены.
+// EN: Run a frozen SWF in test mode and present its frames over the authoring page.
+// RU: Проигрывать снимок SWF в проверке и показывать кадры поверх листа редактора.
 
 
-// EN: Enter test mode at frame one; playback starts only after that seek.
-// RU: Начать проверку с первого кадра. Проигрывание ждёт перехода к нему.
-testDesktopSVGMovie = function(editor) {
+// EN: Build the same bytes as export and return a copied primitive to the owner.
+// RU: Собрать байты экспорта и вернуть владельцу копию в виде строки.
+asinc function buildDesktopSVGTest(source, build, tools, encode) {
+    var built = build(source, tools[0], tools[1], vfs, String, flash.display.BitmapData);
+    var parts = built[0];
+    var result = "!Could not build the test movie";
+    if (built[1]) {
+        result = "!" + built[1];
+    }
+    if (parts) {
+        var blocks = [];
+        var index = 0;
+        while (Math.max(0, parts.length - index)) {
+            var part = parts[index];
+            var offset = 0;
+            while (Math.max(0, part.length - offset)) {
+                var bytes = part.slice(offset, offset + 2048);
+                var added = blocks.push(encode(bytes));
+                offset = offset + bytes.length;
+            }
+            index = index + 1;
+        }
+        result = blocks.join("");
+    }
+    return result;
+}
+
+
+// EN: Close this pane's exact guest and invalidate delayed compilation callbacks.
+// RU: Закрыть гостя данной панели и отменить отложенные ответы компиляции.
+stopDesktopSVGTest = function(editor) {
     if (editor.sceneTesting) {
         editor.sceneTesting = false;
-    } else {
-        editor.sceneTesting = true;
-        editor.timelineOrigin = 1;
-        var queued = _root.queueDesktopEditorJob(editor, ["scene", "seek", 1], function(result) {
-            editor.scenePlaying = editor.sceneTesting;
-            var updated = _root.applyDesktopSVG(editor, result);
-        });
-    }
-};
-
-
-// EN: Hit-test ready artwork in paint order. Map logical page coordinates
-// into the retained clips even when the visible copy uses a zoomed bitmap.
-// RU: Проверить готовые фигуры по порядку отрисовки. Преобразовать координаты
-// листа в дерево клипов и при растровом показе увеличенного листа.
-desktopSVGMovieHit = function(editor, point) {
-    var match = false;
-    if (point[0] * !!editor.paths) {
-        var world = [];
-        world.x = point[1];
-        world.y = point[2];
-        var moved = editor.paths.localToGlobal(world);
-        var view = editor.frame;
-        var index = view[2].length - 1;
-        while (!match * Math.max(0, index + 1)) {
-            var target = view[10][index];
-            var state = editor.painted[view[2][index]];
-            if (!!target * state.ready * state.clip.hitTest(world.x, world.y, true)) {
-                match = [state.id, target, view[8][index]];
-            }
-            index = index - 1;
+        editor.movieTicket = editor.movieTicket + 1;
+        if (editor.movieTask) {
+            var cancelled = editor.movieTask.cancel();
+            editor.movieTask = false;
         }
-    }
-    return match;
-};
-
-
-// EN: Capture one preview press; canvas edits are suspended while testing.
-// RU: Захватить нажатие в просмотре. Во время проверки правки листа приостановлены.
-pressDesktopSVGMovie = function(editor, point, kind, code) {
-    var button = _root.desktopSVGMovieHit(editor, point);
-    desktopSVGMoviePress = [editor, kind, code, button];
-};
-
-
-// EN: Trigger the same ready button only if it receives both press and release.
-// RU: Выполнить переход лишь при нажатии и отпускании на одной готовой кнопке.
-releaseDesktopSVGMovie = function(kind, code, phase, down, x, y) {
-    var capture = desktopSVGMoviePress;
-    var handled = false;
-    if (capture) {
-        if (!(kind - capture[1]) * !(code - capture[2]) * !down) {
-            handled = true;
-            if (!(phase - 3)) {
-                desktopSVGMoviePress = false;
-                var editor = capture[0];
-                if (!editor.closed * editor.sceneTesting * !!capture[3]) {
-                    var point = _root.mapDesktopSVGPointer(editor, x, y);
-                    var button = _root.desktopSVGMovieHit(editor, point);
-                    var sameName = !!button[2] * !(button[2].length - capture[3][2].length) *
-                        !button[2].indexOf(capture[3][2]);
-                    if (!!button * (!(button[0] - capture[3][0]) + sameName) * !(button[1] - capture[3][1])) {
-                        var stopped = _root.stopDesktopSVGPlayback(editor);
-                        editor.timelineOrigin = 1 + 12 * Math.floor((button[1] - 1) / 12);
-                        var moved = _root.queueDesktopScene(editor, "seek", button[1]);
-                    }
-                }
-            }
+        if (editor.movieTimer) {
+            var cleared = clearTimeout(editor.movieTimer);
+            editor.movieTimer = false;
         }
-        if (!(kind - 8) * !(code - 6)) {
+        if (editor.sceneMovie) {
+            var closed = editor.sceneMovie.close();
+            editor.sceneMovie = false;
+        }
+        var overlay = editor.paper.getInstanceAtDepth(20);
+        if (overlay) {
+            var removed = overlay.removeMovieClip();
+        }
+        if (!!desktopSVGMoviePress * !(desktopSVGMoviePress[0].slot - editor.slot)) {
+            desktopSVGRelease = [desktopSVGMoviePress[1], desktopSVGMoviePress[2]];
             desktopSVGMoviePress = false;
-            handled = true;
+        }
+        if (!!desktopSVGMovieHover * !(desktopSVGMovieHover.slot - editor.slot)) {
+            desktopSVGMovieHover = false;
+        }
+        editor.sceneNotice = "";
+    }
+};
+
+
+// EN: Paint one frame using an immutable bitmap from the guest. Placement
+// follows the page and stays independent of the authoring camera.
+// RU: Показать кадр по неизменяемому растру гостя. Позиция следует за листом
+// независимо от камеры редактора.
+paintDesktopSVGTest = function(editor) {
+    var guest = editor.sceneMovie;
+    if (!!guest.image * !!editor.paper) {
+        var clip = editor.paper.getInstanceAtDepth(20);
+        if (!clip) {
+            clip = editor.paper.createEmptyMovieClip("moviePreview", 20);
+        }
+        clip._xscale = editor.scale * 100;
+        clip._yscale = editor.scale * 100;
+        if (!clip.previewRevision + !!(clip.previewRevision - guest.revision)) {
+            var bitmap = clip.attachBitmap(guest.image, 1, "never", true);
+            clip.previewRevision = guest.revision;
         }
     }
-    return handled;
+};
+
+
+// EN: Retire a failed guest and keep the authoring page and controls usable.
+// RU: Закрыть отказавшего гостя, сохраняя доступность листа и инструментов.
+failDesktopSVGTest = function(editor, message) {
+    var stopped = _root.stopDesktopSVGTest(editor);
+    editor.sceneNotice = message;
+    var drawn = _root.paintDesktopSVGScenePanel(editor);
+    var shown = _root.presentDesktopEditor(editor.pane);
+};
+
+
+// EN: Step the guest once at the exported frame rate, then schedule its next tick.
+// RU: Выполнить один такт гостя с частотой экспорта, затем назначить следующий.
+advanceDesktopSVGTest = function(editor) {
+    var guest = editor.sceneMovie;
+    if (!!guest * !editor.closed) {
+        if (guest.tick()) {
+            var overlay = editor.paper.getInstanceAtDepth(20);
+            var changed = !overlay + !!(overlay.previewRevision - guest.revision);
+            var frame = guest.frame;
+            if (changed + !!(frame - editor.movieFrame)) {
+                editor.movieFrame = frame;
+                var painted = _root.paintDesktopSVGTest(editor);
+                var controls = _root.paintDesktopSVGScenePanel(editor);
+                var shown = _root.presentDesktopEditor(editor.pane);
+            }
+            editor.movieTimer = setTimeout(function() {
+                editor.movieTimer = false;
+                var next = _root.advanceDesktopSVGTest(editor);
+            }, 1000 / 12);
+        } else {
+            var failed = _root.failDesktopSVGTest(editor,
+                "Test stopped near frame " + Math.max(1, editor.movieFrame));
+        }
+    }
+};
+
+
+// EN: Freeze prior edits, compile off-owner and start a fresh test on frame one.
+// RU: Зафиксировать предыдущие правки, собрать в фоне и начать с первого кадра.
+testDesktopSVGMovie = function(editor) {
+    if (editor.sceneTesting) {
+        var stopped = _root.stopDesktopSVGTest(editor);
+    } else {
+        if (hostInput.openMoviePreview) {
+            editor.sceneTesting = true;
+            editor.movieFrame = 0;
+            editor.movieTicket = editor.movieTicket + 1;
+            var ticket = editor.movieTicket;
+            editor.sceneNotice = "Building test movie";
+            var ordered = _root.stopDesktopSVGPlayback(editor);
+            var queued = _root.queueDesktopEditorJob(editor, ["movieSnapshot"], function(reply) {
+                if (!editor.closed * editor.sceneTesting * !(ticket - editor.movieTicket)) {
+                    var task = _root.buildDesktopSVGTest(reply[2], _root.buildDesktopSVGMovie,
+                        _root.desktopSVGMovieTools(), _root.desktopFrameHex);
+                    editor.movieTask = task;
+                    var watched = task.onDone(function(result) {
+                        if (!editor.closed * editor.sceneTesting * !(ticket - editor.movieTicket)) {
+                            editor.movieTask = false;
+                            if (!result.status * !!result.value) {
+                                var data = result.value;
+                                if (data.indexOf("!")) {
+                                    editor.sceneMovie = hostInput.openMoviePreview(data);
+                                    if (editor.sceneMovie) {
+                                        editor.sceneNotice = "";
+                                        var played = _root.advanceDesktopSVGTest(editor);
+                                    } else {
+                                        var failed = _root.failDesktopSVGTest(editor, "Could not open the test movie");
+                                    }
+                                } else {
+                                    var failed = _root.failDesktopSVGTest(editor, data.substr(1));
+                                }
+                            } else {
+                                var failed = _root.failDesktopSVGTest(editor, "Could not build the test movie");
+                            }
+                        }
+                    });
+                }
+            });
+        } else {
+            editor.sceneNotice = "Test requires a graphical player";
+        }
+    }
 };

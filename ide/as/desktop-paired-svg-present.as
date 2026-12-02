@@ -94,11 +94,10 @@ finishDesktopSVGFrame = function(editor) {
             editor.projectionDirty = false;
             editor.cameraKey = camera;
         }
-        var drawn = _root.presentDesktopEditor(editor.pane);
-        if (editor.sceneTesting * editor.scenePlaying * editor.frame[9][7]) {
-            var stopped = _root.stopDesktopSVGPlayback(editor);
-            var painted = _root.paintDesktopSVGScenePanel(editor);
+        if (editor.sceneMovie) {
+            var testing = _root.paintDesktopSVGTest(editor);
         }
+        var drawn = _root.presentDesktopEditor(editor.pane);
         var preview = _root.scheduleDesktopSVGPlayback(editor);
     }
 };

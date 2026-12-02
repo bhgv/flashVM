@@ -324,6 +324,12 @@ FVM_Result fvm_paired_view_install_input(FVM_PairedView *view, FVM_Context *cont
         {
             result = fvm_object_define_method_rooted(context, object.object, "drag", begin_drag, view, NULL);
         }
+#ifdef FVM_STYXRPC_RASTER
+        if (result == FVM_OK)
+        {
+            result = fvm_paired_preview_install(context, object.object);
+        }
+#endif
         if (result == FVM_OK)
         {
             result = fvm_set_global(context, "hostInput", &object);

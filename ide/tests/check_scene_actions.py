@@ -13,13 +13,18 @@ from check_paired_desktop import build_movie, paired_exchange
 from check_scene_authoring import SVG
 
 FIRST = ('// Сцена в UTF-8\n_root["hero.card"]._x = 30;\n'
-         '_root.phase = "first";\n_root.stop();\n').encode()
+         '_root.phase = "first";\n'
+         '_root.frameTestGuestProof = true;\n'
+         '_root["hero.card"].onMouseUp = function() {\n'
+         '    if (this.hitTest(_root._xmouse, _root._ymouse, true)) { _root.gotoAndStop(4); }\n'
+         '};\n_root.stop();\n').encode()
 LAST = ('_root["hero.card"]._x = 150;\n_root.phase = "last";\n'
         '_root["hero.card"].onMouseUp = function() {\n'
         '    if (this.hitTest(_root._xmouse, _root._ymouse, true)) { _root.gotoAndStop(1); }\n'
         '};\n'
         '_root.stop();\n').encode()
 INVALID = b'_root["hero.card"]._x = 99;\n_root.phase = ;\n'
+LOOP = b'while (true) { _root.phase = "loop"; }\n'
 
 
 # EN: Verify exact original bytes, including UTF-8 and line endings, in the SVG.
@@ -40,7 +45,7 @@ def check(args, root, movie, mode):
     drawing = root / "drawing.svg"
     drawing.write_text('<svg><rect id="hero.card" x="100" y="110" width="80" height="60" '
                        'fill="#e04444"/></svg>', encoding="ascii")
-    for name, source in (("first.as2", FIRST), ("last.as2", LAST), ("invalid.as2", INVALID)):
+    for name, source in (("first.as2", FIRST), ("last.as2", LAST), ("invalid.as2", INVALID), ("loop.as2", LOOP)):
         (root / name).write_bytes(source)
     assets = root / "assets"
     assets.mkdir()
@@ -55,15 +60,17 @@ def check(args, root, movie, mode):
 
     def player(connection):
         return ["env", f"LD_PRELOAD={args.native_events}", "FVM_PAIRED_TEST_SCENE_TOGGLE=1",
+                "FVM_PAIRED_TEST_MOVIE_POINTER=1",
                 args.player, *connection, mode, "--window"]
 
     for i in range(2):
         paired_exchange(root, player, desktop, "PASS MovieClip desktop: independent panes and acknowledged shutdown",
-                        provider_trace=("PASS SDL clicked the visible Scene button",), timeout=80)
+                        provider_trace=("PASS SDL clicked the visible Scene button",
+                                        "PASS SDL clicked both scripted poses in Movie Test"), timeout=80)
         if scripts(drawing) != [(1, FIRST), (4, LAST)]:
             raise RuntimeError("scene changed its action source revisions")
         if i == 0:
-            for name in ("first.as2", "last.as2", "invalid.as2"):
+            for name in ("first.as2", "last.as2", "invalid.as2", "loop.as2"):
                 (root / name).unlink()
 
     movie_path = root / "actions.swf"
@@ -71,7 +78,7 @@ def check(args, root, movie, mode):
     if exported != (root / "reopened.swf").read_bytes() or (root / "recovered.as2").read_bytes() != LAST:
         raise RuntimeError("reopening changed the compiled movie or recovered source")
     subprocess.run((args.movie_check, movie_path, mode, "actions"), check=True, timeout=30)
-    print(f"PASS {mode}: checked frame source, rejected replacement, undo, recovery and independent SWF")
+    print(f"PASS {mode}: frame source, undo, isolated in-editor playback, recovery and independent SWF")
     return exported
 
 
@@ -84,8 +91,9 @@ def main():
     args = parser.parse_args()
     with TemporaryDirectory(prefix="paired-frame-actions-") as directory:
         root = Path(directory)
-        observer = Path(__file__).with_name("paired-frame-actions.as").resolve()
-        movie = build_movie(root / "desktop-view.swf", args.as2, args.fir, args.swl, (observer,), fps=1)
+        sources = Path(__file__).resolve().parent
+        observers = tuple(sources / f"paired-frame-{part}.as" for part in ("preview", "actions"))
+        movie = build_movie(root / "desktop-view.swf", args.as2, args.fir, args.swl, observers, fps=1)
         interpreter = check(args, root / "interpreter", movie, "--no-jit")
         jit = check(args, root / "jit", movie, "--jit")
         if interpreter != jit:

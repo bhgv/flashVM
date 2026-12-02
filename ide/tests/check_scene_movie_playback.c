@@ -142,7 +142,10 @@ static void scripted_movie(FVM_Context *context, FVM_Object *root)
 {
     frame(context, root, 1, 4);
     scripted_pose(context, root, "first", 30);
-    seek(context, root, 4);
+    pointer(context, root, 145, 135, FVM_CLIP_EVENT_MOUSE_MOVE);
+    pointer(context, root, 145, 135, FVM_CLIP_EVENT_MOUSE_DOWN);
+    pointer(context, root, 145, 135, FVM_CLIP_EVENT_MOUSE_UP);
+    check(fvm_movieclip_advance(context, root, 1) == FVM_OK, "enter frame requested by initial click");
     frame(context, root, 4, 4);
     scripted_pose(context, root, "last", 150);
     pointer(context, root, 170, 135, FVM_CLIP_EVENT_MOUSE_MOVE);

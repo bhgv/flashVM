@@ -1,11 +1,13 @@
 // Copyright (c) 2026 bhgv
-// EN: Export an ordered SVG scene snapshot on an independent VFS worker.
-// RU: Экспортировать упорядоченный снимок сцены SVG отдельным потоком VFS.
+// EN: Compile a frozen SVG to the common SWF used for file export and playback.
+// RU: Собрать общий SWF для записи файла и просмотра из снимка SVG.
 
 
-// EN: Build and verify the movie before opening a new workspace file.
-// RU: Собрать и проверить ролик перед созданием нового файла.
-asinc function writeDesktopSVGMovie(path, source, modelTools, exportTools) {
+// EN: Build one movie from source on a detached context using its VFS and
+// standard classes. Return parts or a diagnostic before opening a destination.
+// RU: Собрать фильм из исходника в отдельном контексте с его VFS и классами.
+// Вернуть блоки либо ошибку до открытия файла назначения.
+buildDesktopSVGMovie = function(source, modelTools, exportTools, files, strings, bitmap) {
     var makeModel = modelTools[0];
     var makeTimeline = modelTools[1];
     var makeTween = modelTools[2];
@@ -43,7 +45,7 @@ asinc function writeDesktopSVGMovie(path, source, modelTools, exportTools) {
     var index = 0;
     while (!failure * Math.max(0, frames.length - index)) {
         var frame = frames[index];
-        var result = compileAction(vfs, String, scriptBytes(scene[2][frame]));
+        var result = compileAction(files, strings, scriptBytes(scene[2][frame]));
         if (result[0]) {
             actions[frame] = result[0];
         } else {
@@ -53,9 +55,32 @@ asinc function writeDesktopSVGMovie(path, source, modelTools, exportTools) {
     }
     var parts = false;
     if (!failure) {
-        var decoder = exportTools.push(flash.display.BitmapData);
+        var decoder = exportTools.push(bitmap);
         parts = compile(model, scene, exportTools, actions);
     }
+    return [parts, failure];
+};
+
+
+// EN: Capture the same compiler factories for the test and export workers.
+// RU: Скопировать одни фабрики компиляции для предпросмотра и экспорта.
+desktopSVGMovieTools = function() {
+    var model = [_root.desktopSVGModel, _root.desktopSVGTimeline, _root.desktopSVGTween,
+        _root.desktopSVGMovie, _root.desktopSVGSymbols, _root.desktopSWFMovie,
+        [_root.desktopSVGGroups, _root.desktopSVGCodec, _root.desktopSVGSceneFile,
+            _root.desktopSVGFrameModel, _root.desktopCompileFrame, _root.desktopFrameBytes,
+            _root.desktopSVGSceneRead]];
+    var encode = [_root.desktopSWFBits, _root.desktopSWFShape, _root.desktopSVGBounds,
+        _root.desktopSWFCubic, _root.desktopSWFRecords, _root.desktopSWFAssets, _root.desktopSWFImage];
+    return [model, encode];
+};
+
+
+// EN: Compile and then create a new workspace file for the completed movie.
+// RU: Собрать фильм и создать для него новый файл в рабочем каталоге.
+asinc function writeDesktopSVGMovie(path, source, build, tools) {
+    var built = build(source, tools[0], tools[1], vfs, String, flash.display.BitmapData);
+    var parts = built[0];
     var size = 0;
     if (parts) {
         var file = vfs.open(path, "wx");
@@ -78,8 +103,8 @@ asinc function writeDesktopSVGMovie(path, source, modelTools, exportTools) {
         size = size * valid * !!flushed * !!closed;
     }
     var outcome = size;
-    if (failure) {
-        outcome = "!" + failure;
+    if (built[1]) {
+        outcome = "!" + built[1];
     }
     return outcome;
 }
@@ -93,14 +118,8 @@ exportDesktopSVGMovie = function(editor, path) {
         editor.sceneExport = true;
         editor.sceneNotice = "Exporting SWF";
         var queued = _root.queueDesktopEditorJob(editor, ["movieSnapshot"], function(reply) {
-            var task = _root.writeDesktopSVGMovie(path, reply[2],
-                [_root.desktopSVGModel, _root.desktopSVGTimeline, _root.desktopSVGTween,
-                    _root.desktopSVGMovie, _root.desktopSVGSymbols, _root.desktopSWFMovie,
-                    [_root.desktopSVGGroups, _root.desktopSVGCodec, _root.desktopSVGSceneFile,
-                        _root.desktopSVGFrameModel, _root.desktopCompileFrame, _root.desktopFrameBytes,
-                        _root.desktopSVGSceneRead]],
-                [_root.desktopSWFBits, _root.desktopSWFShape, _root.desktopSVGBounds,
-                    _root.desktopSWFCubic, _root.desktopSWFRecords, _root.desktopSWFAssets, _root.desktopSWFImage]);
+            var task = _root.writeDesktopSVGMovie(path, reply[2], _root.buildDesktopSVGMovie,
+                _root.desktopSVGMovieTools());
             editor.sceneExport = task;
             var watched = task.onDone(function(result) {
                 editor.sceneExport = false;

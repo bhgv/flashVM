@@ -11,6 +11,11 @@ offerDesktopPointer = function(kind, code, phase, allowPress) {
         desktopPointerX = hostInput.get("x");
         desktopPointerY = hostInput.get("y");
         if (!(kind - 2) * !code * !(phase - 1)) {
+            if (!!desktopSVGMovieHover + !!desktopSVG[desktopSVGActive].sceneMovie) {
+                var picked = _root.pickDesktopPane();
+                var hovered = _root.hoverDesktopSVGMovie(desktopPointerPane._desktopVector,
+                    desktopPointerX, desktopPointerY);
+            }
             handled = hostInput.accept();
         }
         if (!handled) {

@@ -48,19 +48,21 @@ function movieTestButton(editor, step, view, card) {
 }
 
 
-// EN: Verify both the authored stop and the matching hit-tested release.
-// RU: Проверить остановку на ключе и отпускание в области той же кнопки.
+// EN: Verify the guest's authored stop and button, then export the untouched document.
+// RU: Проверить остановку и кнопку гостя, затем экспортировать исходный документ.
 function movieTestPreview(editor, step, view, card) {
-    if (!(step - 11) * editor.sceneTesting * !editor.scenePlaying * !(view[0] - 1) * !!card) {
+    var guest = editor.sceneMovie;
+    if (!(step - 11) * !!guest.image * !(guest.frame - 1)) {
         var point = [];
-        point.x = 450;
-        point.y = 110;
-        var world = editor.paths.localToGlobal(point);
+        point.x = 450 * editor.scale;
+        point.y = 110 * editor.scale;
+        var world = editor.paper.localToGlobal(point);
         var down = _root.pressDesktopSVGMovie(editor, [true, 450, 110], 2, 1);
         var up = _root.releaseDesktopSVGMovie(2, 1, 3, false, point.x, point.y);
         movieTestStep = 12;
     }
-    if (!(step - 12) * !(view[0] - 5) * !!card * !(card.transform.matrix.tx - 180)) {
+    if (!(step - 12) * !!guest.image * !(guest.frame - 5) *
+        !(guest.image.getPixel(275, 185) - 889562) * !!card) {
         var stopped = _root.pressDesktopSVGScene(editor, 62);
         if (!movieTestReopen) {
             var saved = _root.queueDesktopEditorKey(83, 1, true, true);

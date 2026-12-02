@@ -70,7 +70,8 @@ paintDesktopSVGScenePanel = function(editor) {
         var toggle = _root.paintDesktopSVGSceneButton(header, 1, "Scene", [0, 0, 46, 18], false);
     }
     var signature = editor.sceneTab + "|" + editor.timelineOrigin + "|" + editor.libraryCursor + "|" +
-        !!editor.scenePlaying + "|" + !!editor.sceneTesting + "|" + view.join("|") + "|" + editor.sceneNotice;
+        !!editor.scenePlaying + "|" + !!editor.sceneTesting + "|" + editor.movieFrame + "|" +
+        view.join("|") + "|" + editor.sceneNotice;
     var panel = pane.getInstanceAtDepth(15);
     if (editor.sceneOpen * (!panel + !!signature.indexOf(editor.scenePanelKey) +
         Math.abs(signature.length - editor.scenePanelKey.length))) {

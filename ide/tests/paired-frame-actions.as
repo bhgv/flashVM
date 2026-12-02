@@ -1,6 +1,6 @@
 // Copyright (c) 2026 bhgv
-// EN: Attach, reject, clear, undo and recover frame code through the paired IDE.
-// RU: Привязать, отклонить, удалить, восстановить и извлечь код кадров через IDE.
+// EN: Edit, save, reopen and run frame code through the paired IDE.
+// RU: Редактировать, сохранять, открывать и исполнять код кадров в парной IDE.
 
 frameTestTerminal = onTerminalEvent; // EN/RU: Production dispatcher / штатный обработчик.
 frameTestStep = 0;                    // EN/RU: Current acknowledged step / подтверждённый шаг.
@@ -60,19 +60,22 @@ function frameTestEdits(editor, step, view) {
         frameTestStep = 8;
     }
     if (!(step - 8) * !(editor.base - editor.saved) * !(editor.frame[6] - editor.synced)) {
-        var exported = _root.frameTestPath(editor, 63, "actions.swf");
-        frameTestStep = 9;
+        var testing = _root.frameTestBegin(editor);
     }
     if (!(step - 10) * !(view[0] - 4) * !(scripts[1] - 4)) {
         var recovered = _root.frameTestPath(editor, 66, "recovered.as2");
         frameTestStep = 11;
     }
     if (!(step - 11) * !editor.sceneScriptTask * !editor.sceneNotice.indexOf("AS2 source saved")) {
-        var exported = _root.frameTestPath(editor, 63, "reopened.swf");
-        frameTestStep = 9;
+        var testing = _root.frameTestBegin(editor);
     }
     if (!(step - 9) * !editor.sceneExport * !editor.sceneNotice.indexOf("SWF saved")) {
-        frameTestStep = 12;
+        if (frameTestReopen) {
+            frameTestStep = 12;
+        } else {
+            var seek = _root.pressDesktopSVGScene(editor, 101);
+            frameTestStep = 18;
+        }
     }
 }
 
@@ -85,6 +88,8 @@ onTerminalEvent = function() {
     if (desktopReady * !!editor.frame * !editor.closed * !editor.pending * !editor.queue.length) {
         var step = frameTestStep;
         var edits = _root.frameTestEdits(editor, step, editor.frame[9]);
+        var preview = _root.frameTestPreview(editor, step, editor.frame[9]);
+        var failed = _root.frameTestFailure(editor, step, editor.frame[9]);
         if (!(step - 12) * !desktopOutgoing) {
             desktopOutgoing = "fvd1:000000010000000100010003000000000000000000000000";
             frameTestStep = 13;

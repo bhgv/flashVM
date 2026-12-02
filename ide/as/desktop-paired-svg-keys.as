@@ -63,6 +63,23 @@ handleDesktopSVGKey = function(svg, kind, code, phase, text, control) {
 // RU: Разобрать клавиши активной панели при закрытом поле ID.
 handleDesktopSVGCanvasKey = function(svg, kind, code, phase, text, control) {
     var consumed = true;
+    if ((!(code - 13) * control * !!svg.frame + !(code - 27) * svg.sceneTesting) *
+        !(kind - 1) * !!phase) {
+        var tested = _root.testDesktopSVGMovie(svg);
+        var shown = _root.paintDesktopSVGPane(svg);
+    } else {
+        if (!svg.sceneTesting) {
+            consumed = _root.handleDesktopSVGEditingKey(svg, kind, code, phase, text, control);
+        }
+    }
+    return consumed;
+};
+
+
+// EN: Handle ordinary editing keys after the test session declines them.
+// RU: Обработать клавиши редактирования после обработки команд проверки.
+handleDesktopSVGEditingKey = function(svg, kind, code, phase, text, control) {
+    var consumed = true;
     if (phase + !(kind - 4)) {
         if (svg.scenePlaying) {
             var stopped = _root.stopDesktopSVGPlayback(svg);
@@ -79,7 +96,6 @@ handleDesktopSVGCanvasKey = function(svg, kind, code, phase, text, control) {
     } else {
         if (phase) {
             if (!(code - 27)) {
-                svg.sceneTesting = false;
                 desktopSVGMoviePress = false;
                 if (desktopInkClip) {
                     if (!!desktopInkPane._desktopVector * !!desktopInkPointer) {

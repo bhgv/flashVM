@@ -44,6 +44,7 @@ retireDesktopEditor = function(editor) {
         editor.closed = true;
         if (editor.isVector) {
             var stoppedPreview = _root.stopDesktopSVGPlayback(editor);
+            var stoppedTest = _root.stopDesktopSVGTest(editor);
             if (editor.sceneImport) {
                 var canceledImage = editor.sceneImport.cancel();
             }
