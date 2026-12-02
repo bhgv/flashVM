@@ -11,7 +11,7 @@ desktopSVGTimeline = function(model) {
     model.sceneValue = function() {
         var scene = model.scene;
         if (!scene) {
-            scene = [[["Layer_1", true, [[1, model.shapes]]]], []];
+            scene = [[["Layer_1", true, [[1, model.shapes]]]], [], []];
         }
         return scene;
     };
@@ -49,7 +49,7 @@ desktopSVGTimeline = function(model) {
     model.replaceLayer = function(scene, layer, track) {
         var layers = scene[0].slice();
         layers[layer] = track;
-        return [layers, scene[1]];
+        return model.sceneArtwork(scene, layers, scene[1]);
     };
 
     // EN: Return a revision replacing the held key's paths in the selected layer.
@@ -119,7 +119,7 @@ desktopSVGTimeline = function(model) {
             action = shape[8];
         }
         var view = [model.frame, model.layer, layers, library, extent, model.sceneError, !!model.scene];
-        var controls = view.push(model.movieStop(scene, model.frame), action);
+        var controls = view.push(model.movieStop(scene, model.frame), action, model.actionFrames(scene));
         return view;
     };
 };

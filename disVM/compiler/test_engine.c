@@ -13,6 +13,29 @@ static int failed_cleanly(const DvmCompileOutput *output)
 }
 
 
+/* EN: Verify the optional frame compiler's owned action block and clean errors.
+ * RU: Проверить отдельный байткод кадрового компилятора и чистые отказы. */
+static int frame_actions(void)
+{
+    static const unsigned char valid[] = "_root[\"hero.card\"]._x = 30; _root.stop();";
+    DvmCompileOutput output;
+    int ok;
+    dvm_compile(2, DVM_COMPILER_TARGET_ACTIONS, 0, valid, sizeof(valid)-1, &output);
+#ifdef DVM_TEST_FRAME_ACTIONS
+    ok = output.stage == DVM_COMPILE_OK && output.artifact && output.artifact_size > 1 &&
+        output.artifact[output.artifact_size-1] == 0 && !output.debug && !output.message[0];
+    dvm_compile_dispose(&output);
+    static const unsigned char invalid[] = "_root.stop();\n_root.flag = ;";
+    dvm_compile(2, DVM_COMPILER_TARGET_ACTIONS, 0, invalid, sizeof(invalid)-1, &output);
+    ok = ok && output.stage == DVM_COMPILE_SOURCE && output.line == 2 && failed_cleanly(&output);
+#else
+    ok = output.stage == DVM_COMPILE_BACKEND && failed_cleanly(&output);
+#endif
+    dvm_compile_dispose(&output);
+    return ok;
+}
+
+
 /* Run bounded success/failure cycles or the explicitly invalid TMPDIR check.
  * argv is borrowed; no callbacks, VM or threads. Return nonzero with a concrete
  * stderr diagnostic. Every produced buffer retires, including failed checks. */
@@ -78,7 +101,12 @@ int main(int argc, char **argv)
             dvm_compile_dispose(&output);
         }
     }
-    puts("PASS compiler service C99: 24 owned artifacts, 32 clean failures, recovery and repeated disposal");
+    if (!frame_actions())
+    {
+        fputs("FAIL compiler service frame actions\n", stderr);
+        return 1;
+    }
+    puts("PASS compiler service C99: owned artifacts, clean failures, recovery and frame actions");
     return 0;
 failed:
     fprintf(stderr, "FAIL compiler service stage %d: %s\n", output.stage, output.message);

@@ -52,12 +52,12 @@ static unsigned char *read_movie(const char *path, size_t *size)
 
 /* EN: Confirm the playhead is paused at the expected one-based frame.
  * RU: Проверить остановку на ожидаемом кадре с нумерацией от единицы. */
-static void frame(FVM_Context *context, FVM_Object *root, unsigned number)
+static void frame(FVM_Context *context, FVM_Object *root, unsigned number, unsigned total)
 {
     FVM_MovieClipPlaybackInfo info;
     info.struct_size = sizeof(info);
     check(fvm_movieclip_get_playback_info(context, root, &info) == FVM_OK, "read playhead");
-    check(info.frame == number && info.total_frames == 5 && !info.playing, "paused movie frame");
+    check(info.frame == number && info.total_frames == total && !info.playing, "paused movie frame");
 }
 
 
@@ -109,6 +109,57 @@ static void seek(FVM_Context *context, FVM_Object *root, unsigned target)
 }
 
 
+/* EN: Confirm script output on a named clip, the root and the actual raster.
+ * RU: Проверить результат кода на именованном клипе, корне и растровом кадре. */
+static void scripted_pose(FVM_Context *context, FVM_Object *root, const char *phase, unsigned x)
+{
+    FVM_Value value, hero;
+    FVM_Affine matrix;
+    FVM_RasterSurface surface;
+    const unsigned char *pixel;
+    check(fvm_object_get(context, root, "phase", &value) == FVM_OK &&
+        value.type == FVM_VALUE_STRING && strcmp(value.string, phase) == 0, "frame script executed");
+    check(fvm_object_get(context, root, "hero.card", &hero) == FVM_OK && hero.type == FVM_VALUE_OBJECT,
+        "script resolved an exact authored instance name");
+    check(fvm_movieclip_get_matrix(context, hero.object, &matrix) == FVM_OK && matrix.x0 == x,
+        "frame code moved the named instance");
+    surface.pixels = (unsigned char *)calloc(WIDTH * HEIGHT, 4);
+    check(surface.pixels != NULL, "allocate scripted raster");
+    surface.width = WIDTH;
+    surface.height = HEIGHT;
+    surface.stride = WIDTH * 4;
+    check(fvm_movieclip_render(context, root, &surface) == FVM_OK, "render scripted movie");
+    pixel = surface.pixels + (125 * WIDTH + 170 + x) * 4;
+    check(pixel[0] == 0xe0 && pixel[1] == 0x44 && pixel[2] == 0x44 && pixel[3] == 0xff,
+        "scripted position reached the raster");
+    free(surface.pixels);
+}
+
+
+/* EN: Enter the second authored frame and invoke its live ActionScript handler.
+ * RU: Войти во второй кадр с кодом и вызвать его обработчик ActionScript. */
+static void scripted_movie(FVM_Context *context, FVM_Object *root)
+{
+    frame(context, root, 1, 4);
+    scripted_pose(context, root, "first", 30);
+    seek(context, root, 4);
+    frame(context, root, 4, 4);
+    scripted_pose(context, root, "last", 150);
+    pointer(context, root, 170, 135, FVM_CLIP_EVENT_MOUSE_MOVE);
+    pointer(context, root, 170, 135, FVM_CLIP_EVENT_MOUSE_DOWN);
+    pointer(context, root, 170, 135, FVM_CLIP_EVENT_MOUSE_UP);
+    check(fvm_movieclip_advance(context, root, 1) == FVM_OK, "ignore a click outside the named clip");
+    frame(context, root, 4, 4);
+    pointer(context, root, 265, 135, FVM_CLIP_EVENT_MOUSE_MOVE);
+    pointer(context, root, 265, 135, FVM_CLIP_EVENT_MOUSE_DOWN);
+    pointer(context, root, 265, 135, FVM_CLIP_EVENT_MOUSE_UP);
+    check(fvm_movieclip_advance(context, root, 1) == FVM_OK, "enter frame requested by ActionScript");
+    frame(context, root, 1, 4);
+    scripted_pose(context, root, "first", 30);
+    puts("PASS independent SWF: frame actions, exact named clip, raster change and scripted release");
+}
+
+
 /* EN: Verify a real independent SWF with the selected AVM1 dispatch policy.
  * RU: Проверить самостоятельный SWF с выбранной политикой выполнения AVM1. */
 int main(int argc, char **argv)
@@ -121,7 +172,8 @@ int main(int argc, char **argv)
     FVM_ExecutionMode mode;
     unsigned char *bytes;
     size_t size;
-    check(argc == 3, "usage: check_scene_movie_playback movie.swf --no-jit|--jit");
+    check(argc == 3 || (argc == 4 && strcmp(argv[3], "actions") == 0),
+        "usage: check_scene_movie_playback movie.swf --no-jit|--jit [actions]");
     mode = strcmp(argv[2], "--jit") == 0 ? FVM_EXECUTION_JIT : FVM_EXECUTION_INTERPRETER;
     bytes = read_movie(argv[1], &size);
     check(fvm_config_init(&config) == FVM_OK && fvm_runtime_create(&config, &runtime) == FVM_OK, "runtime");
@@ -132,24 +184,31 @@ int main(int argc, char **argv)
     free(bytes);
     check(fvm_swf_root(context, &root) == FVM_OK && root != NULL, "import SWF root");
     check(fvm_movieclip_advance(context, root, 2) == FVM_OK, "play the initial frames");
-    frame(context, root, 1);
+    if (argc == 4)
+    {
+        scripted_movie(context, root);
+        fvm_context_destroy(context);
+        fvm_runtime_destroy(runtime);
+        return EXIT_SUCCESS;
+    }
+    frame(context, root, 1, 5);
     check(fvm_object_get(context, root, "jump", &button) == FVM_OK && button.type == FVM_VALUE_OBJECT,
         "named button instance");
     artwork(context, root, 0, 0);
     seek(context, root, 3);
-    frame(context, root, 3);
+    frame(context, root, 3, 5);
     artwork(context, root, 90, 45);
     seek(context, root, 1);
     pointer(context, root, 450, 110, FVM_CLIP_EVENT_MOUSE_MOVE);
     pointer(context, root, 450, 110, FVM_CLIP_EVENT_MOUSE_DOWN);
     pointer(context, root, 610, 30, FVM_CLIP_EVENT_MOUSE_MOVE);
     pointer(context, root, 610, 30, FVM_CLIP_EVENT_MOUSE_UP);
-    frame(context, root, 1);
+    frame(context, root, 1, 5);
     pointer(context, root, 450, 110, FVM_CLIP_EVENT_MOUSE_MOVE);
     pointer(context, root, 450, 110, FVM_CLIP_EVENT_MOUSE_DOWN);
     pointer(context, root, 450, 110, FVM_CLIP_EVENT_MOUSE_UP);
     check(fvm_movieclip_advance(context, root, 1) == FVM_OK, "apply the button's target frame");
-    frame(context, root, 5);
+    frame(context, root, 5, 5);
     artwork(context, root, 180, 90);
     fvm_context_destroy(context);
     fvm_runtime_destroy(runtime);

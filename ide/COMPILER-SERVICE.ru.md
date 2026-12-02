@@ -51,7 +51,7 @@ start возвращает nil.
 ## Форматы, лимиты и диагностика
 
 В `compile(language, target, optimize, source, path)` передаются язык 1..4
-(AS1, AS2, AS3, Limbo), цель 1..3 (Dis, FIR, SWF) и optimize 0 или 1. `source`
+(AS1, AS2, AS3, Limbo), цель 1..4 (Dis, FIR, SWF, Actions) и optimize 0 или 1. `source`
 содержит байты UTF-8. Для Limbo/Dis укажите в `path` относительное или абсолютное
 имя исходника в пространстве имён вызывающего. Файл может быть ещё не сохранён.
 Пустой путь выбирает ограниченный профиль компиляции из памяти для Limbo/Dis.
@@ -62,6 +62,14 @@ FIR канонизируется. Dis использует прежний NC64 b
 Несовместимая с backend операция отвергается явно; SWO не выдаётся за SWF.
 Артефакты можно побайтно воспроизвести CLI с теми же параметрами. Сам нативный
 вызов их не исполняет и не публикует в файловой системе.
+
+`Fircompiler->Actions` принимает AS2 в профиле
+[AS2 View](../compiler/as2/view/README.md). Результат — проверенный блок
+стандартного AVM1 для тега SWF `DoAction`, включая ActionEnd. Массив debug
+равен nil. Пределы `MaxFrameSource` и `MaxFrameActions` составляют 8 192
+и 32 767 байтов соответственно. При ошибке исходника сервис возвращает
+номер строки от единицы, если он известен. Экспорт сцены использует эту
+цель для компиляции снимка сохранённого исходника кадра.
 
 Именованная сборка принимает до 2 МиБ на каждый исходник и include.
 Ограниченный профиль принимает до 64 КиБ исходника. Каждый массив результата
@@ -110,6 +118,13 @@ DVM_COMPILER_FIR_INCLUDE/LIB и DVM_COMPILER_SWL_INCLUDE/LIB. Требуются
 libfir1_source_api.a, libfir1_ir.a, libfir1_io.a и libswl_core.a.
 Команды самостоятельной сборки C99 API приведены в [English](COMPILER-SERVICE.md#build-and-package).
 Сборка не скачивает неизвестный SDK и не прячет сборку соседних зависимостей.
+
+Для самостоятельной сборки с поддержкой Actions укажите
+`DVM_COMPILER_AS2_VIEW_INCLUDE` с каталогом `view.h`,
+`DVM_COMPILER_AS2_VIEW_LIBRARY` с путём к `libas2_view.a` и
+`DVM_COMPILER_AS2_FRONTEND_LIBRARY` с путём к `libas2_frontend.a`.
+Корневая сборка редактора подставляет согласованный SDK. Без него
+цель Actions сообщает ошибку доступности backend.
 
 Пакет фиксирует Fircompiler=ON/OFF в NATIVE-MODULES.txt. При ON поставляются
 compiler-service.dis/.sbl, idecompiler.dis/.sbl, интерфейсы, исходники, руководства

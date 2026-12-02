@@ -43,6 +43,12 @@ mutation that was already sent may have changed the peer's tree. Its
 outcome is reported as uncertain and the client does not replay it.
 See the [SDK VFS control contract](../../lib/styxrpc/VFS_CONTROL.md).
 
+A worker can call [`vfs.exec`](STYX_VFS_EXEC.md) to submit a byte array to a
+peer executable node. The call uses its own fid for the copied argument
+and reply. A stopped task can leave an invocation at the peer once the
+last request fragment was sent. The client retires the fid and never
+replays the call.
+
 When the pair negotiates named channels, `vfs.chan(path)` and
 `os.chan(path)` open independent enrollments. `cancel()` can flush the
 service walk, open or enrollment write. A failed enrollment retires its

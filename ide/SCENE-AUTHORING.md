@@ -85,11 +85,39 @@ releases carry over. Images retain their encoded bytes. The exporter
 approximates cubic contours with subdivided quadratic curves. An I/O error
 after creation can leave a partial new file. Export has a 4 MiB limit.
 
-## Files and scripts
+## Run a script on a frame
+
+1. Select the frame in **Scene → Timeline**. In **Scene → Movie**, choose
+   **Load AS2** and enter the workspace path of a UTF-8 source file.
+   The editor marks a frame with accepted code using `A`. A compiler error
+   leaves the previous script in place and shows the source line when available.
+2. Press **Ctrl+S** to save the source with the scene. **Save AS2** copies
+   the stored source to an unused workspace path for editing. Load that file
+   again to apply changes. **Clear AS2** removes the script from the frame.
+   Undo and Redo cover attachment, replacement and removal.
+3. Use **Movie → Export SWF** and open the resulting movie in FlashVM. The
+   frame action runs after the placements for that frame are ready. **Movie →
+   Test** previews the authored timeline, stops and button links.
+
+For example, name a root-level placement `hero.card` and attach this file
+to a frame where it is visible:
+
+```actionscript
+_root["hero.card"]._x = 30;
+_root.stop();
+```
+
+The frame compiler accepts the portable [AS2 View](../compiler/as2/view/README.md)
+profile, including property assignments and timeline calls. It supports
+one source file of up to 8 KiB per frame and up to 32,767 compiled action
+bytes per file. A frame can contain a script with no new artwork. The
+export worker compiles the saved source before creating the destination.
+
+## Editable SVG and object names
 
 Ctrl+S saves a self-contained SVG. Its ordinary SVG contents display frame 1
 with embedded images. The `flashvm-scene-v1` metadata holds the editable
-layers, library, keys and button links. FlashVM restores them on Open.
+layers, library, keys, button links and exact frame source bytes. FlashVM restores them on Open.
 SVG without scene data opens as a single layer. Undo and Redo include scene
 edits. Names up to 64 characters follow the same rules as
 [object IDs](VECTOR-EDITOR.md#object-ids).
@@ -102,4 +130,5 @@ In an exported SWF the instance ID is its name on the containing timeline.
 A scene supports up to 8 layers, 16 definitions, 64 keys and frame numbers
 1–120. Expanded artwork follows the existing per-page geometry and one MiB
 SVG budgets. [Scene validation](dis/bridge/idevectorscene.b) ·
-[SWF writer](as/desktop-paired-swf-movie.as) · [End-to-end check](tests/check_scene_movie.py)
+[SWF writer](as/desktop-paired-swf-movie.as) · [Movie check](tests/check_scene_movie.py) ·
+[Frame script check](tests/check_scene_actions.py)

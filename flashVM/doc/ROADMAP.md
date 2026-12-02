@@ -1,5 +1,26 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1920 — Author ActionScript for scene frames
+
+The SVG editor accepts a checked AS2 source file for each movie frame,
+marks the script on the timeline and persists its original bytes in the
+SVG. Frame source can be copied out for editing, cleared or restored through
+Undo. Export compiles portable AVM1 on a detached task and runs it in SWF
+after placing that frame's named instances. The paired acceptance test
+reopens the SVG, compares byte-identical exports and verifies a named clip's
+movement and mouse handler in the standalone movie.
+
+Редактор SVG принимает проверенный исходник AS2 для кадра, отмечает
+его на таймлайне и хранит исходные байты в SVG. Код можно извлечь
+для правок, удалить или восстановить через Undo. Экспорт компилирует
+переносимый AVM1 в отдельной задаче. В SWF он исполняется после
+размещения именованных экземпляров кадра. Проверка повторно открывает
+SVG, сравнивает байты роликов и проверяет движение и обработчик мыши
+именованного клипа в самостоятельном SWF.
+
+[Scene authoring](../../ide/SCENE-AUTHORING.md#run-a-script-on-a-frame) ·
+[Создание сцен](../../ide/SCENE-AUTHORING.ru.md#скрипт-на-кадре)
+
 ## v0.1919 — Export interactive SVG scenes as SWF
 
 The editor assembles reusable nested groups from vector and bitmap artwork,

@@ -27,6 +27,11 @@ can follow an execution. The SDK never replays a call automatically.
 The method blocks the movie's owner thread. A peer callback should reply
 before making a synchronous call back into the waiting movie.
 
+[Mounted AS2 workers](ASINC_VFS.md) can call the same method. It waits on
+the worker thread, resolves relative paths against the worker's directory
+and uses a private fid for each invocation. Task cancellation can flush
+outstanding exchange requests. The peer may have already run a callback.
+
 Nodes can be published by FlashVM, a hosted SDK server and stock DisVM.
 [Publication from Limbo](../../disVM/runtime/STYX-EXEC-PUBLISH.md) uses
 the same bidirectional session.

@@ -47,6 +47,9 @@ retireDesktopEditor = function(editor) {
             if (editor.sceneImport) {
                 var canceledImage = editor.sceneImport.cancel();
             }
+            if (!!editor.sceneScriptTask * !!editor.sceneScriptTask.cancel) {
+                var canceledSource = editor.sceneScriptTask.cancel();
+            }
         }
         if (editor.task) {
             var stopped = editor.task.cancel();

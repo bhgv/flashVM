@@ -39,6 +39,15 @@ StyxRpcIoOutcome status = styxrpc_node_exec(session, "menu/invoke",
 В [нативной проверке](https://github.com/bhgv/flashVM/blob/master/flashVM/tests/styxrpc/node-files.c) вызов
 возвращает один байт со значением 42. Проверьте `status` перед чтением.
 
+## Отмена
+
+`styxrpc_node_exec_until(session, path, bytes, size, used, stop, state)`
+принимает заимствованный колбэк отмены по [контракту VFS](../VFS_CONTROL.ru.md).
+Поток вызывающего проверяет `stop(state)`. Мультиплексированный клиент
+может прервать ожидающий запрос и затем закрывает его точный fid. Если
+последняя запись уже отправлена, колбэк может выполниться без получения
+подтверждения. При сбое клиент не выдаёт частичный ответ.
+
 ## Обмен по Styx
 
 Пройдите от корня сессии к `/.exec`. Stat сообщает имя службы и

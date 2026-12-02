@@ -21,6 +21,8 @@ include "iderecent.m";
 include "limboscript.m";
 include "processctl.m";
 include "styxnamed.m";
+include "styxexec.m";
+include "fircompiler.m";
 domains: Idesourcedomain; # Immutable classifier module; no document ownership.
 DesktopIDE: module
 {
@@ -357,12 +359,14 @@ run(paired: int)
     snapshotmode := "";
     textjobs := chan of ref PairedText;
     textpid := 0;
+    actionsPid := 0;
     textowners := array[desk->MaxWindows] of chan of Idedeskpane->Request;
     textids := array[desk->MaxWindows] of { * => 0 };
     textloaded := array[desk->MaxWindows] of { * => 0 };
     if (paired) {
         snapshotmode = "paired";
         (textjobs, textpid) = starttext(codec, scriptcontrol);
+        actionsPid = startframecompiler(scriptcontrol);
     }
     for (;;) {
         if (scriptfault != nil) {
@@ -1659,6 +1663,9 @@ run(paired: int)
     if (textpid != 0) {
         scriptcontrol->killwait(textpid);
     }
+    if (actionsPid != 0) {
+        scriptcontrol->killwait(actionsPid);
+    }
     for (index = 0; index < len windows; index++) {
         if (windows[index] != nil) {
             stopped := panecall(windows[index], panes->Shutdown, "", nil);
@@ -1700,3 +1707,4 @@ include "desktop-profile.b";
 include "desktop-build.b";
 include "desktop-script.b";
 include "desktop-text.b";
+include "desktop-actions.b";

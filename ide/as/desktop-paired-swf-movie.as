@@ -7,7 +7,7 @@
 // or size overflow. All work precedes opening the destination.
 // RU: Вернуть части байтов ролика либо false при ошибке ресурса или размера.
 // Вся сборка предшествует открытию выходного файла.
-desktopSWFMovie = function(model, scene, tools) {
+desktopSWFMovie = function(model, scene, tools, actions) {
     var makeCodec = tools[0];
     var makeShape = tools[1];
     var makeRecords = tools[4];
@@ -86,6 +86,9 @@ desktopSWFMovie = function(model, scene, tools) {
         previous = display;
         if (model.movieStop(scene, frame)) {
             var written = emit(12, [7, 0]);
+        }
+        if (actions[frame]) {
+            var written = emit(12, actions[frame]);
         }
         var written = emit(1, []);
         frame = frame + 1;

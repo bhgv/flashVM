@@ -261,6 +261,14 @@ static int check_withdrawal(StyxClient *session, StyxRpcVfsFile *opened, StyxRpc
 }
 
 
+/* EN: Sample the caller-owned stop flag before an executable-node request.
+ * RU: Прочитать флаг отмены вызывающего перед запросом к исполняемому узлу. */
+static int stopped(void *state)
+{
+    return *(const int *)state;
+}
+
+
 /* EN: Read/write independently opened files and verify revocation of a still-open fid.
  * RU: Проверить независимые открытия, чтение и запись, затем отзыв живого fid. */
 static void *client(void *data)
@@ -271,6 +279,7 @@ static void *client(void *data)
     StyxRpcFileInfo info;
     unsigned char byte = 42;
     size_t used;
+    int stop = 1;
     int ok = session &&
         styxrpc_vfs_stat(session, "rollback", &info) != STYXRPC_IO_OK &&
         styxrpc_vfs_stat(session, "menu", &info) == STYXRPC_IO_OK && info.directory &&
@@ -283,6 +292,8 @@ static void *client(void *data)
     byte = 38;
     ok = ok && styxrpc_vfs_stat(session, STYXRPC_NODE_EXEC_SERVICE, &info) == STYXRPC_IO_NOT_OPEN &&
         styxrpc_node_exec(session, "menu/input", &byte, 1, &used) != STYXRPC_IO_OK && !used && byte == 38 &&
+        styxrpc_node_exec_until(session, "menu/invoke", &byte, 1, &used, stopped, &stop) == STYXRPC_IO_CANCELLED &&
+        !used && byte == 38 &&
         styxrpc_node_exec(session, "menu/invoke", &byte, 1, &used) == STYXRPC_IO_OK && used == 1 && byte == 42;
     if (ok)
     {

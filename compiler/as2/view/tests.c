@@ -86,6 +86,19 @@ int main(void)
         fprintf(stderr, "frame handler metadata or nested control flow was lost\n");
         return 1;
     }
+    const char *statements = "_root.timeline.gotoAndStop(3); _root.timeline.mark = 1; _root.stop();";
+    if (!as2_view_compile(statements, strlen(statements), output, sizeof(output) - 1, &length, &diagnostic))
+    {
+        fprintf(stderr, "named receiver call statements rejected\n");
+        return 1;
+    }
+    output[length] = 0;
+    if (!strstr((const char *)output, "\"gotoAndStop\"") || !strstr((const char *)output, "\"stop\"") ||
+        !strstr((const char *)output, "as.member_set"))
+    {
+        fprintf(stderr, "named receiver call statements or adjacent assignment lost\n");
+        return 1;
+    }
     if (!as2_view_compile(good, strlen(good), output, sizeof(output) - 1, &original, &diagnostic))
     {
         fprintf(stderr, "valid display source rejected\n");

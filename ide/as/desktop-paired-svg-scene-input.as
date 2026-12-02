@@ -64,14 +64,22 @@ importDesktopSVGImage = function(editor, path) {
 
 // EN: Finish a copied name/path entry by routing the appropriate action.
 // RU: Завершить ввод имени или пути и направить соответствующую команду.
-submitDesktopSceneEntry = function(editor, action, value) {
+submitDesktopSceneEntry = function(editor, action, value, identity) {
     if (!action.indexOf("import")) {
         var queued = _root.importDesktopSVGImage(editor, value);
     } else {
         if (!action.indexOf("export")) {
             var exported = _root.exportDesktopSVGMovie(editor, value);
         } else {
-            var queued = _root.queueDesktopScene(editor, action, value);
+            if (!action.indexOf("frameFile")) {
+                var scripted = _root.loadDesktopSVGFrameSource(editor, identity, value);
+            } else {
+                if (!action.indexOf("frameSave")) {
+                    var recovered = _root.recoverDesktopSVGFrameSource(editor, identity, value);
+                } else {
+                    var queued = _root.queueDesktopScene(editor, action, value);
+                }
+            }
         }
     }
 };
@@ -147,21 +155,6 @@ pressDesktopSVGScene = function(editor, code) {
         var mode = ["place", "update", "assetRemove"][code - 55];
         var queued = _root.queueDesktopScene(editor, mode, library[selected][0]);
     }
-    if (!(code - 60) * !!editor.frame[5].length) {
-        var value = "";
-        if (view[8]) {
-            value = "" + view[8];
-        }
-        var field = _root.openDesktopSVGField(editor, 0, "Button target frame (1 to 120)", value, "linkFrame", 3);
-    }
-    if (!(code - 61)) {
-        var cleared = _root.queueDesktopScene(editor, "clearFrame", "");
-    }
-    if (!(code - 62)) {
-        var tested = _root.testDesktopSVGMovie(editor);
-    }
-    if (!(code - 63) * !editor.sceneExport) {
-        var field = _root.openDesktopSVGField(editor, 0, "New SWF path in workspace", "scene.swf", "export", 1024);
-    }
+    var movie = _root.pressDesktopSVGMovieControl(editor, view, code);
     var shown = _root.paintDesktopSVGPane(editor);
 };

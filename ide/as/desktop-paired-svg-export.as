@@ -16,14 +16,19 @@ asinc function writeDesktopSVGMovie(path, source, modelTools, exportTools) {
     var makeGroups = fileTools[0];
     var makeCodec = fileTools[1];
     var makeSceneFile = fileTools[2];
+    var makeActions = fileTools[3];
+    var compileAction = fileTools[4];
+    var scriptBytes = fileTools[5];
+    var makeSceneRead = fileTools[6];
     var model = makeModel();
     var timeline = makeTimeline(model);
     var sampler = makeTween(model);
     var movie = makeMovie(model);
+    var frameScripts = makeActions(model);
     var symbols = makeSymbols(model, exportTools[2]);
     var groups = makeGroups(model, exportTools[2]);
     var codec = makeCodec();
-    var fileCodec = makeSceneFile(model, codec, false);
+    var fileCodec = makeSceneFile(model, codec, false, makeSceneRead);
     var readScene = fileCodec[0];
     var scene = readScene(source);
     if (!scene) {
@@ -32,8 +37,25 @@ asinc function writeDesktopSVGMovie(path, source, modelTools, exportTools) {
         var tagged = model.identify(model.shapes);
         scene = model.sceneValue();
     }
-    var decoder = exportTools.push(flash.display.BitmapData);
-    var parts = compile(model, scene, exportTools);
+    var frames = model.actionFrames(scene);
+    var actions = [];
+    var failure = "";
+    var index = 0;
+    while (!failure * Math.max(0, frames.length - index)) {
+        var frame = frames[index];
+        var result = compileAction(vfs, String, scriptBytes(scene[2][frame]));
+        if (result[0]) {
+            actions[frame] = result[0];
+        } else {
+            failure = "Frame " + frame + " " + result[1];
+        }
+        index = index + 1;
+    }
+    var parts = false;
+    if (!failure) {
+        var decoder = exportTools.push(flash.display.BitmapData);
+        parts = compile(model, scene, exportTools, actions);
+    }
     var size = 0;
     if (parts) {
         var file = vfs.open(path, "wx");
@@ -55,7 +77,11 @@ asinc function writeDesktopSVGMovie(path, source, modelTools, exportTools) {
         var closed = file.close();
         size = size * valid * !!flushed * !!closed;
     }
-    return size;
+    var outcome = size;
+    if (failure) {
+        outcome = "!" + failure;
+    }
+    return outcome;
 }
 
 
@@ -70,7 +96,9 @@ exportDesktopSVGMovie = function(editor, path) {
             var task = _root.writeDesktopSVGMovie(path, reply[2],
                 [_root.desktopSVGModel, _root.desktopSVGTimeline, _root.desktopSVGTween,
                     _root.desktopSVGMovie, _root.desktopSVGSymbols, _root.desktopSWFMovie,
-                    [_root.desktopSVGGroups, _root.desktopSVGCodec, _root.desktopSVGSceneFile]],
+                    [_root.desktopSVGGroups, _root.desktopSVGCodec, _root.desktopSVGSceneFile,
+                        _root.desktopSVGFrameModel, _root.desktopCompileFrame, _root.desktopFrameBytes,
+                        _root.desktopSVGSceneRead]],
                 [_root.desktopSWFBits, _root.desktopSWFShape, _root.desktopSVGBounds,
                     _root.desktopSWFCubic, _root.desktopSWFRecords, _root.desktopSWFAssets, _root.desktopSWFImage]);
             editor.sceneExport = task;
@@ -79,7 +107,12 @@ exportDesktopSVGMovie = function(editor, path) {
                 if (!editor.closed) {
                     editor.sceneNotice = "Export failed. Check the artwork and choose a new .swf path.";
                     if (!result.status * !!result.value) {
-                        editor.sceneNotice = "SWF saved (" + result.value + " bytes)";
+                        var outcome = "" + result.value;
+                        if (!outcome.indexOf("!")) {
+                            editor.sceneNotice = outcome.substr(1);
+                        } else {
+                            editor.sceneNotice = "SWF saved (" + outcome + " bytes)";
+                        }
                     }
                     var painted = _root.paintDesktopSVGScenePanel(editor);
                     var shown = _root.presentDesktopEditor(editor.pane);

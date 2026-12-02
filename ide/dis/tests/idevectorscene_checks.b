@@ -65,4 +65,18 @@ scenemovie()
         (status, document) = vector->parse(bad[i]);
         require(status == vector->Invalid && document == nil, "invalid movie leaves no partial scene");
     }
+    source := "S|4|5f726f6f742e73746f7028293b0a\n";
+    file = prefix + source + group + leaf + nested + scene + object + end + cover;
+    (status, document) = vector->parse(file);
+    require(status == vector->Ok && vector->svg(document) == file,
+        "scene keeps checked frame-source bytes without executing them");
+    bad = array[] of {
+        prefix + source + source + group + leaf + nested + scene + object + end + cover,
+        prefix + "S|121|61\n" + group + leaf + nested + scene + object + end + cover,
+        prefix + "S|4|6\n" + group + leaf + nested + scene + object + end + cover,
+        prefix + "S|4|zz\n" + group + leaf + nested + scene + object + end + cover};
+    for (i = 0; i < len bad; i++) {
+        (status, document) = vector->parse(bad[i]);
+        require(status == vector->Invalid && document == nil, "refuse an invalid frame-source record");
+    }
 }

@@ -8,6 +8,8 @@ SceneImagePixels: con 1048576;  # Total decoded pixels per library image.
 SceneImageExtent: con 2880;     # Public BitmapData extent in either dimension.
 SceneSlots: con 16;             # Stable one-based definition slots.
 SceneKeys: con 64;              # Maximum sum of keyed exposures over all layers.
+SceneFrames: con 120;           # One-based authored frame numbers.
+SceneActionHex: con 16384;      # Two lowercase hex digits per byte of an 8 KiB source.
 
 
 # EN: Require exactly count nonempty fields even when the tokenizer skips repeats.
@@ -121,6 +123,23 @@ scenequad(nodes: array of Node): int
 }
 
 
+# EN: Check the copied source envelope without compiling or executing it.
+# RU: Проверить оболочку скопированного исходника без компиляции и исполнения.
+sceneaction(text: string): int
+{
+    if (len text < 2 || len text > SceneActionHex || len text%2 != 0) {
+        return 0;
+    }
+    for (i := 0; i < len text; i++) {
+        c := text[i];
+        if (!(c >= '0' && c <= '9') && !(c >= 'a' && c <= 'f')) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+
 # EN: Check the layer/asset/key order, references, limits and object identities
 # before accepting any authored data. Metadata cannot execute or fetch a resource.
 # RU: Проверить порядок слоёв, ресурсов и ключей, ссылки, лимиты и идентичность
@@ -128,7 +147,7 @@ scenequad(nodes: array of Node): int
 scenevalid(sys: Sys, source: string, r: ref Reader): int
 {
     (count, lines) := sys->tokenize(source, "\n");
-    if (count == 0 || count > SceneSlots*(MaxShapes+1) + 8 + SceneKeys*(MaxShapes+1)) {
+    if (count == 0 || count > SceneFrames + SceneSlots*(MaxShapes+1) + 8 + SceneKeys*(MaxShapes+1)) {
         return 0;
     }
     assets := array[SceneSlots] of string;
@@ -142,6 +161,8 @@ scenevalid(sys: Sys, source: string, r: ref Reader): int
     known := 0;
     layer := 0;
     key := 0;
+    action := 0;
+    artwork := 0;
     keys := 0;
     objects := 0;
     leaves := 0;
@@ -160,7 +181,18 @@ scenevalid(sys: Sys, source: string, r: ref Reader): int
             return 0;
         }
         case line[0] {
+        'S' =>
+            words := sceneitems(sys, line, "|", 3);
+            if (artwork || words == nil) {
+                return 0;
+            }
+            frame := integer(words[1], r);
+            if (frame <= action || frame > SceneFrames || !sceneaction(words[2])) {
+                return 0;
+            }
+            action = frame;
         'V' or 'B' or 'G' =>
+            artwork = 1;
             n := 8;
             if (line[0] == 'B') {
                 n = 7;
@@ -227,6 +259,7 @@ scenevalid(sys: Sys, source: string, r: ref Reader): int
             }
             groupchildren--;
         'L' =>
+            artwork = 1;
             words := sceneitems(sys, line, "|", 3);
             if (layer >= len layers || (layer && !key) || words == nil ||
                 !validobjectid(words[1]) || (words[2] != "0" && words[2] != "1")) {
@@ -253,7 +286,7 @@ scenevalid(sys: Sys, source: string, r: ref Reader): int
                 return 0;
             }
             frame := integer(words[1], r);
-            if (frame <= key || frame > 120 || (!key && frame != 1)) {
+            if (frame <= key || frame > SceneFrames || (!key && frame != 1)) {
                 return 0;
             }
             key = frame;
@@ -266,7 +299,7 @@ scenevalid(sys: Sys, source: string, r: ref Reader): int
                     return 0;
                 }
                 target := integer(words[8], r);
-                if (target <= 0 || target > 120) {
+                if (target <= 0 || target > SceneFrames) {
                     return 0;
                 }
             }

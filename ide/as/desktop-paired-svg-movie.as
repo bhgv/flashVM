@@ -39,6 +39,10 @@ desktopSVGMovie = function(model) {
             }
             layer = layer + 1;
         }
+        var actions = model.actionFrames(scene);
+        if (actions.length) {
+            result = Math.max(result, actions[actions.length - 1]);
+        }
         return result;
     };
 

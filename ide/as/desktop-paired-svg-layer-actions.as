@@ -99,7 +99,7 @@ desktopSVGLayerActions = function(model) {
                 } else {
                     next[selected] = [argument, track[1], track[2]];
                 }
-                var applied = model.adoptScene([next, scene[1]], selected, model.frame);
+                var applied = model.adoptScene(model.sceneArtwork(scene, next, scene[1]), selected, model.frame);
             }
             if (!valid) {
                 model.sceneError = "Use an unused layer name.";
@@ -115,13 +115,14 @@ desktopSVGLayerActions = function(model) {
                 var next = layers.slice();
                 next[model.layer] = next[target];
                 next[target] = track;
-                var applied = model.adoptScene([next, scene[1]], target, model.frame);
+                var applied = model.adoptScene(model.sceneArtwork(scene, next, scene[1]), target, model.frame);
             }
         }
         if (!mode.indexOf("layerRemove") * Math.max(0, layers.length - 1)) {
             var next = layers.slice();
             var removed = next.splice(model.layer, 1);
-            var applied = model.adoptScene([next, scene[1]], Math.min(model.layer, next.length - 1), model.frame);
+            var applied = model.adoptScene(model.sceneArtwork(scene, next, scene[1]),
+                Math.min(model.layer, next.length - 1), model.frame);
         }
     };
 };

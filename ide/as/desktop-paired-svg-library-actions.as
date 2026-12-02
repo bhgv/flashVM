@@ -68,7 +68,7 @@ desktopSVGLibraryActions = function(model, bounds) {
             var library = scene[1].slice();
             library[slot - 1] = asset;
             var object = model.instance(slot, box[0], box[1], box[2] - box[0], box[3] - box[1], "");
-            var next = model.changeExposure([scene[0], library], model.layer, model.frame, [object]);
+            var next = model.changeExposure(model.sceneArtwork(scene, scene[0], library), model.layer, model.frame, [object]);
             if (model.adoptScene(next, model.layer, model.frame)) {
                 model.tool = 6;
                 model.selected = 0;
@@ -106,7 +106,7 @@ desktopSVGLibraryActions = function(model, bounds) {
                 }
                 var next = library.slice();
                 next[slot - 1] = definition;
-                var placed = place([scene[0], next], slot, !picture);
+                var placed = place(model.sceneArtwork(scene, scene[0], next), slot, !picture);
             } else {
                 model.sceneError = "Use an unused symbol name and select an editable path.";
             }
@@ -118,7 +118,7 @@ desktopSVGLibraryActions = function(model, bounds) {
                 var next = library.slice();
                 next[slot - 1] = model.makeGroup(asset[0], model.shapes);
                 if (model.assetOrder(next, 0)) {
-                    var derived = model.refreshInstances([scene[0], next]);
+                    var derived = model.refreshInstances(model.sceneArtwork(scene, scene[0], next));
                     var applied = model.adoptScene(derived, model.layer, model.frame);
                 } else {
                     model.sceneError = "Use artwork that does not contain this group.";
@@ -127,7 +127,7 @@ desktopSVGLibraryActions = function(model, bounds) {
                 if (!!asset * !asset[1].indexOf("v") * !!selected * !selected[7]) {
                     var next = library.slice();
                     next[slot - 1] = [asset[0], "v", selected];
-                    var derived = model.refreshInstances([scene[0], next]);
+                    var derived = model.refreshInstances(model.sceneArtwork(scene, scene[0], next));
                     var applied = model.adoptScene(derived, model.layer, model.frame);
                 } else {
                     model.sceneError = "Select a vector symbol and an editable replacement path.";
@@ -138,7 +138,7 @@ desktopSVGLibraryActions = function(model, bounds) {
             if (!model.symbolReferenced(scene, argument)) {
                 var next = library.slice();
                 next[argument - 1] = false;
-                var applied = model.adoptScene([scene[0], next], model.layer, model.frame);
+                var applied = model.adoptScene(model.sceneArtwork(scene, scene[0], next), model.layer, model.frame);
             } else {
                 model.sceneError = "Remove the instances before deleting their definition.";
             }

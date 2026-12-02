@@ -171,7 +171,8 @@ desktopSVGClipboardModel = function(model, encode) {
                     ready = !!slot;
                 }
                 if (ready) {
-                    var changed = model.changeExposure([scene[0], library], model.layer, model.frame, list);
+                    var changed = model.changeExposure(model.sceneArtwork(scene, scene[0], library),
+                        model.layer, model.frame, list);
                     if (model.adoptScene(changed, model.layer, model.frame)) {
                         model.selected = target;
                         var tagged = model.identify(list);

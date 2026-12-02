@@ -159,6 +159,10 @@ FVM_Result fvm_styxrpc_worker_vfs(FVM_Context *worker, void *state)
     }
     if (status == FVM_OK)
     {
+        status = fvm_styxrpc_exec_member(worker, value.object, &vfs->binding);
+    }
+    if (status == FVM_OK)
+    {
         status = fvm_object_define_method_rooted(worker, value.object, "liveVariable",
             fvm_styxrpc_open_live_variable, &vfs->binding, value.object);
     }

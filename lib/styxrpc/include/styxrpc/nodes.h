@@ -98,6 +98,16 @@ void styxrpc_module_slot_clear_nodes(StyxRpcModuleSlot *slot);
 StyxRpcIoOutcome styxrpc_node_exec(struct StyxClient *session, const char *path,
     void *bytes, size_t size, size_t *used);
 
+
+/* EN: Like node_exec, with a borrowed stop hook for the service walk, open,
+ * transfer and close. A stopped invocation may already have reached the
+ * provider. No incomplete reply is copied to bytes.
+ * RU: Как node_exec, с заимствованным stop для прохода к службе, открытия,
+ * передачи и закрытия. Остановленный вызов мог дойти до обработчика.
+ * Неполный ответ не копируется в bytes. */
+StyxRpcIoOutcome styxrpc_node_exec_until(struct StyxClient *session, const char *path,
+    void *bytes, size_t size, size_t *used, StyxRpcVfsStop stop, void *state);
+
 #ifdef __cplusplus
 }
 #endif

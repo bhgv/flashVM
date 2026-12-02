@@ -88,11 +88,31 @@ void emit_asinc_call_begin(const char *key)
     push(binding_read(key));
 }
 
-/* EN: Distinguish a call statement from a normal binding assignment.
- * RU: Отличить вызов в позиции оператора от присваивания. */
+/* EN: Look past dot-named receivers for a call without consuming tokens.
+ * RU: Проверить вызов после цепочки имён через точку, не снимая токены. */
 int emit_call_ahead(void)
 {
-    return S_CurrentCh(next_word_offset(S_NextPos + S_NextLen)) == '(';
+    long at = next_word_offset(S_NextPos + S_NextLen);
+    while (S_CurrentCh(at) == '.')
+    {
+        long start = next_word_offset(at + 1);
+        at = start;
+        for (;; ++at)
+        {
+            int c = S_CurrentCh(at);
+            if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_' ||
+                (at > start && c >= '0' && c <= '9')))
+            {
+                break;
+            }
+        }
+        if (at == start)
+        {
+            return 0;
+        }
+        at = next_word_offset(at);
+    }
+    return S_CurrentCh(at) == '(';
 }
 /* EN: Keep separately compiled named entries linkable beside each other and a frame callback.
  * RU: Сохранить возможность линковки именованных модулей друг с другом и с кадром. */

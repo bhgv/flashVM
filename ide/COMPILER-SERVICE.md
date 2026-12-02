@@ -52,7 +52,7 @@ A missing native module makes start return nil.
 ## Formats, budgets and diagnostics
 
 Call `compile(language, target, optimize, source, path)` with language 1..4
-(AS1, AS2, AS3, Limbo), target 1..3 (Dis, FIR, SWF) and optimize 0 or 1. `source`
+(AS1, AS2, AS3, Limbo), target 1..4 (Dis, FIR, SWF, Actions) and optimize 0 or 1. `source`
 is UTF-8 bytes. For Limbo/Dis give `path` as a relative or absolute logical source
 name in the caller's namespace. The name may identify an unsaved file. An empty
 path selects the bounded in-memory source profile for Limbo/Dis. Other targets
@@ -63,6 +63,14 @@ a complete SWF8 file produced from a private SWO through libswl_core with stage
 640×480, 12 fps and extensions disabled. Target-incompatible operations fail
 explicitly; no partial SWO is mislabeled SWF. The same CLI options reproduce the
 service's bytes. Native compilation does not execute or publish these artifacts.
+
+`Fircompiler->Actions` accepts only AS2 in the
+[AS2 View](../compiler/as2/view/README.md) source profile. It returns one
+verified standard AVM1 block for a SWF `DoAction` tag, including ActionEnd.
+The debug array is nil. Source and action limits are `MaxFrameSource`
+(8,192 bytes) and `MaxFrameActions` (32,767 bytes). The caller receives a
+source diagnostic with a one-based line when available. The scene exporter
+uses this target to compile a snapshot of the SVG's saved frame source.
 
 The named compiler accepts up to 2 MiB for each source and include.
 The bounded profile accepts 64 KiB of source. Each result array is limited to
@@ -126,6 +134,12 @@ cmake -S disVM/compiler -B build/compiler-service -DDVM_COMPILER_TESTS=ON \
 cmake --build build/compiler-service
 ctest --test-dir build/compiler-service --output-on-failure
 ```
+
+The standalone frame compiler needs `DVM_COMPILER_AS2_VIEW_INCLUDE` pointing
+to the directory containing `view.h`, `DVM_COMPILER_AS2_VIEW_LIBRARY` pointing
+to the matching `libas2_view.a`, and `DVM_COMPILER_AS2_FRONTEND_LIBRARY` pointing
+to the matching `libas2_frontend.a`. Without that SDK the Actions target
+returns a backend availability error. The root editor build supplies it.
 
 Packages record Fircompiler=ON/OFF in NATIVE-MODULES.txt. Enabled packages ship
 compiler-service.dis/.sbl, idecompiler.dis/.sbl, interfaces, source, documentation

@@ -32,6 +32,12 @@ paintDesktopSVGLayers = function(editor, panel, width, view) {
 paintDesktopSVGTimeline = function(editor, panel, width, view) {
     var keys = view[2][view[1]][2];
     var marked = [];
+    var scripts = [];
+    var action = 0;
+    while (Math.max(0, view[9].length - action)) {
+        scripts[view[9][action]] = true;
+        action = action + 1;
+    }
     var flags = view[2][view[1]][3];
     var at = 0;
     while (Math.max(0, keys.length - at)) {
@@ -46,6 +52,9 @@ paintDesktopSVGTimeline = function(editor, panel, width, view) {
         var label = "" + frame;
         if (marked[frame]) {
             label = label + ["*", ">", "!", ">!"][marked[frame] - 1];
+        }
+        if (scripts[frame]) {
+            label = label + "A";
         }
         var made = _root.paintDesktopSVGSceneButton(panel, 100 + frame, label,
             [17 + at * size, 18, size, 18], !(frame - view[0]));
@@ -82,7 +91,7 @@ paintDesktopSVGLibrary = function(editor, panel, width, view) {
 // EN: Show the selected object's link and the film test/export controls.
 // RU: Показать переход выбранного объекта и управление проверкой и экспортом.
 paintDesktopSVGMovie = function(editor, panel, width, view) {
-    var status = "Selected object has no link";
+    var status = "Frame " + view[0];
     if (view[8]) {
         status = "Button target: frame " + view[8];
     }
@@ -91,8 +100,16 @@ paintDesktopSVGMovie = function(editor, panel, width, view) {
         status = "Testing frame " + view[0];
         test = "Exit test";
     }
-    var label = panel.createTextField("movieStatus", 59, 2, 18, width - 4, 18);
+    var marker = ("," + view[9].join(",") + ",").indexOf("," + view[0] + ",") + 1;
+    if (marker) {
+        status = status + " · AS2";
+    }
+    var size = width * 2 / 9;
+    var label = panel.createTextField("movieStatus", 59, 2, 18, width / 3 - 4, 18);
     label.text = status;
+    var field = _root.paintDesktopSVGSceneButton(panel, 64, "Load AS2", [width / 3, 18, size, 17], !!marker);
+    var saved = _root.paintDesktopSVGSceneButton(panel, 66, "Save AS2", [width / 3 + size, 18, size, 17], false);
+    var clear = _root.paintDesktopSVGSceneButton(panel, 65, "Clear AS2", [width / 3 + 2 * size, 18, size, 17], false);
     var controls = _root.paintDesktopSVGSceneRow(panel, 37, width, [60, 61, 62, 63],
         ["Button", "Clear link", test, "Export SWF"]);
 };

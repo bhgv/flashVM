@@ -4,15 +4,17 @@
  */
 #include "session_methods.h"
 #include "managed_values.h"
+#include "wire_wait.h"
 #include "flashvm/execution.h"
 #include "styxrpc/nodes.h"
 #include <stdlib.h>
 
 
 /* [ASINC] [GC:] EN: Resolve args against this binding and return a new byte Array.
- * The optional input is borrowed; the request runs synchronously on the movie owner.
+ * The optional input is borrowed. Wait on this context's thread and honour
+ * the stop flag when it is a detached worker.
  * RU: Разрешить args в этой сессии и вернуть новый Array. Вход заимствуется.
- * Вызов блокирует поток владельца до ответа или ошибки транспорта. */
+ * Дождаться ответа в потоке контекста и учитывать отмену отделённой задачи. */
 static FVM_Result exec_node(FVM_Context *context, FVM_Object *self, unsigned argc,
     const FVM_Value *args, FVM_Value *result, void *state)
 {
@@ -20,6 +22,7 @@ static FVM_Result exec_node(FVM_Context *context, FVM_Object *self, unsigned arg
     char path[FVM_STYXRPC_ABSOLUTE_PATH];
     unsigned char *bytes = NULL;
     FVM_Value *values;
+    FVM_Worker *worker = NULL;
     FVM_Result status;
     StyxRpcIoOutcome outcome;
     size_t size = 0;
@@ -43,7 +46,9 @@ static FVM_Result exec_node(FVM_Context *context, FVM_Object *self, unsigned arg
         free(bytes);
         return FVM_OUT_OF_MEMORY;
     }
-    outcome = styxrpc_node_exec(binding->client, path + 1, bytes, size, &used);
+    fvm_worker_current(context, &worker);
+    outcome = styxrpc_node_exec_until(binding->client, path + 1, bytes, size, &used,
+        worker ? fvm_styxrpc_worker_stopped : NULL, worker);
     if (outcome == STYXRPC_IO_OK)
     {
         for (i = 0; i < used; ++i)
@@ -55,6 +60,7 @@ static FVM_Result exec_node(FVM_Context *context, FVM_Object *self, unsigned arg
     else
     {
         const char *message = outcome == STYXRPC_IO_UNCERTAIN ? "VFS execute outcome is uncertain" :
+            outcome == STYXRPC_IO_CANCELLED ? "VFS execute cancelled" :
             outcome == STYXRPC_IO_NOT_OPEN ? "VFS execute service is unavailable" : "VFS execute failed";
         status = fvm_styxrpc_managed_fail(context, message);
     }

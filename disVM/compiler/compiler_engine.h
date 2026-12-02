@@ -11,6 +11,9 @@ extern "C"
 #define DVM_COMPILER_MAX_SOURCE 65536U   /* Exact input byte budget. */
 #define DVM_COMPILER_MAX_RESULT 2097152U /* Independent artifact/debug output budgets. */
 #define DVM_COMPILER_MAX_PATH 4096U     /* Includes the diagnostic path terminator. */
+#define DVM_COMPILER_TARGET_ACTIONS 4   /* Optional AS2 View to a standard AVM1 action block. */
+#define DVM_COMPILER_MAX_FRAME_SOURCE 8192U /* UTF-8 bytes per timeline script. */
+#define DVM_COMPILER_MAX_FRAME_ACTIONS 32767U /* Bytes per compiled frame action, including End. */
 
 
 /* Returned stage; numeric values match the public Fircompiler module contract. */
@@ -31,7 +34,7 @@ typedef enum
 typedef struct
 {
     DvmCompileStage stage;   /* First failed stage or OK. */
-    unsigned char *artifact; /* Owned full FIR/Dis/SWF, NULL after failure. */
+    unsigned char *artifact; /* Owned FIR/Dis/SWF or AVM1 action bytes, NULL after failure. */
     size_t artifact_size;    /* Exact artifact bytes. */
     unsigned char *debug;    /* Owned debug bytes, FIRDBG1 from dvm_compile. */
     size_t debug_size;       /* Exact debug bytes. */
@@ -45,7 +48,7 @@ typedef struct
 } DvmCompileOutput;
 
 
-/* Compile borrowed bytes with language=1..4, target=1 Dis/2 FIR/3 SWF,
+/* Compile borrowed bytes with language=1..4, target=1 Dis/2 FIR/3 SWF/4 Actions,
  * optimize=0/1. Replace uninitialized caller result with owned output; callers
  * must dispose any previous result first. Blocking/serialized: our source parser
  * is process-global. No VM, filesystem publication, subprocess or callback occurs. */

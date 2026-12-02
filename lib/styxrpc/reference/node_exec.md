@@ -40,6 +40,15 @@ On the [paired native fixture](https://github.com/bhgv/flashVM/blob/master/flash
 this invocation returns one byte with value 42. Check `status` before using
 the reply.
 
+## Cancellation
+
+`styxrpc_node_exec_until(session, path, bytes, size, used, stop, state)`
+adds a borrowed stop hook following the [VFS control contract](../VFS_CONTROL.md).
+The caller's thread samples `stop(state)`. A multiplexed client can flush
+a pending request and retires its exact fid after cancellation. A submitted
+final write can reach the callback even if its acknowledgement is lost.
+No partial reply is exposed on failure.
+
 ## Wire exchange
 
 Walk `/.exec` from the attach root. Its stat identifies a regular service

@@ -79,7 +79,7 @@ closeDesktopSVGId = function(editor) {
 submitDesktopSVGId = function(editor, entry) {
     if (entry.action) {
         var closed = _root.closeDesktopSVGId(editor);
-        var submitted = _root.submitDesktopSceneEntry(editor, entry.action, entry.value);
+        var submitted = _root.submitDesktopSceneEntry(editor, entry.action, entry.value, entry[0]);
     } else {
         var queued = _root.sendDesktopSVGId(editor, entry);
     }

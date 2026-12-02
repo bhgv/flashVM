@@ -104,7 +104,7 @@ desktopSVGSceneLimits = function(model) {
         }
         var budget = libraryBudget(library, order);
         var metrics = budget[0];
-        var cost = 2048 + budget[1];
+        var cost = 2048 + budget[1] + model.frameSourceCost(scene);
         valid = valid * !!order * budget[2];
         var keys = 0;
         var maxObjects = 0;

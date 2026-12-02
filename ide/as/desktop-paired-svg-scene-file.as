@@ -7,10 +7,9 @@
 // metadata and canonical SVG preview before this reader receives the source.
 // RU: Вернуть чтение и запись сцены. Владелец файла Dis проверяет метаданные
 // и канонический предпросмотр SVG до передачи источника этому читателю.
-desktopSVGSceneFile = function(model, codec, cover) {
+desktopSVGSceneFile = function(model, codec, cover, makeRead) {
     var open = "  <metadata id=\"flashvm-scene-v1\">\n";
     var close = "</metadata>\n";
-    var decode = codec[0];
     var snapshot = codec[2];
     var encode = codec[3];
 
@@ -24,23 +23,19 @@ desktopSVGSceneFile = function(model, codec, cover) {
         return [shape[0], shape[1], !!shape[2] * 1, joins, encode(shape[3])].join("|");
     };
 
-    // EN: Restore one previously checked path record, including optional library reference.
-    // RU: Восстановить проверенную запись контура и необязательную ссылку на определение.
-    var path = function(words, offset, name, reference) {
-        var joins = words[offset + 3];
-        if (!joins.indexOf("~")) {
-            joins = "";
-        }
-        return [words[offset] * 1, words[offset + 1] * 1, words[offset + 2] * 1,
-            decode(words[offset + 4]), joins, 0, name, reference];
-    };
-
     // EN: Pack the library before its references and keyframes in increasing order.
     // The local clipboard can omit the cover to avoid copying any image twice.
     // RU: Записать библиотеку перед ссылками, а ключевые кадры по возрастанию.
     // Локальному буферу обмена не нужен предпросмотр с повторной копией изображений.
     var save = function(scene, metadataOnly) {
         var lines = [open];
+        var frames = model.actionFrames(scene);
+        var action = 0;
+        while (Math.max(0, frames.length - action)) {
+            var frame = frames[action];
+            var added = lines.push("S|" + frame + "|" + scene[2][frame] + "\n");
+            action = action + 1;
+        }
         var library = scene[1];
         var order = model.assetOrder(library, 0);
         var at = 0;
@@ -109,68 +104,6 @@ desktopSVGSceneFile = function(model, codec, cover) {
         return snapshot([], lines.join(""));
     };
 
-    // EN: Return false for a plain SVG, otherwise restore immutable layers and definitions.
-    // RU: Вернуть false для обычного SVG либо восстановить неизменяемые слои и определения.
-    var load = function(source) {
-        var start = source.indexOf(open);
-        var scene = false;
-        if (start + 1) {
-            var layers = [];
-            var library = [];
-            var lines = source.substring(start + open.length, source.indexOf(close, start)).split("\n");
-            var keys = [];
-            var shapes = [];
-            var group = [];
-            var left = 0;
-            var at = 0;
-            while (Math.max(0, lines.length - at)) {
-                var words = lines[at].split("|");
-                var kind = words[0];
-                if (!kind.indexOf("B")) {
-                    model.identity = model.identity + 1;
-                    library[words[1] * 1 - 1] = [words[2], "b",
-                        [words[3], words[4] * 1, words[5] * 1, words[6]], model.identity];
-                }
-                if (!kind.indexOf("V")) {
-                    library[words[1] * 1 - 1] = [words[2], "v", path(words, 3, "", 0)];
-                }
-                if (!kind.indexOf("G")) {
-                    group = [words[2], "g", [], []];
-                    library[words[1] * 1 - 1] = group;
-                    left = words[3] * 1;
-                }
-                if (!kind.indexOf("A")) {
-                    var child = path(words, 2, "", words[1] * 1);
-                    var added = group[2].push(child);
-                    left = left - 1;
-                    if (!left) {
-                        group[3] = model.groupBounds(group[2]);
-                        var tagged = model.identify(group[2]);
-                    }
-                }
-                if (!kind.indexOf("L")) {
-                    keys = [];
-                    var added = layers.push([words[1], words[2] * 1, keys]);
-                }
-                if (!kind.indexOf("K")) {
-                    shapes = [];
-                    var added = keys.push([words[1] * 1, shapes, words[2] * 1]);
-                }
-                if (!kind.indexOf("P")) {
-                    var name = words[1];
-                    if (!name.indexOf("~")) {
-                        name = "";
-                    }
-                    var shape = path(words, 3, name, words[2] * 1);
-                    shape[8] = words[8] * 1;
-                    var added = shapes.push(shape);
-                    var tagged = model.identify([shape]);
-                }
-                at = at + 1;
-            }
-            scene = [layers, library];
-        }
-        return scene;
-    };
+    var load = makeRead(model, codec[0], open, close);
     return [load, save];
 };

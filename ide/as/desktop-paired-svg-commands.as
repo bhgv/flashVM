@@ -88,6 +88,14 @@ desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
                     var linked = model.linkFrame(scene, job[3], !mode.indexOf("clearFrame"));
                 }
             }
+            if (!op.indexOf("putFrameSource")) {
+                var completed = finish();
+                var applied = model.putFrameSource(model.sceneValue(), job[2], job[3]);
+            }
+            if (!op.indexOf("readFrameSource")) {
+                var scripts = model.sceneValue()[2];
+                result = [sequence, "frameSource", scripts[job[2]]];
+            }
             if (!op.indexOf("name")) {
                 var error = model.nameObject(job[2], job[3]);
                 if (error) {

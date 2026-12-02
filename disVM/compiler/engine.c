@@ -1,5 +1,6 @@
 /* Source/FIR/linker libraries execute here without borrowing either VM heap. */
 #include "compiler_engine.h"
+#include "frame_actions.h"
 #include "fir.h"
 #include "swl.h"
 #include <stdio.h>
@@ -85,7 +86,9 @@ void dvm_compile(
     memset(output, 0, sizeof(*output));
     output->offset = -1;
     output->stage = DVM_COMPILE_INVALID;
-    if (language < 1 || language > 4 || target < 1 || target > 3 || (optimize != 0 && optimize != 1) ||
+    int frame = target == DVM_COMPILER_TARGET_ACTIONS;
+    if (language < 1 || language > 4 || target < 1 || target > DVM_COMPILER_TARGET_ACTIONS ||
+        (frame && language != FIR_AS2) || (optimize != 0 && optimize != 1) ||
         (!source && size))
     {
         snprintf(output->message, sizeof(output->message), "invalid compiler request");
@@ -109,7 +112,14 @@ void dvm_compile(
         goto done;
     }
     output->stage = DVM_COMPILE_SOURCE;
-    if (!fir_source_debug(input,
+    if (frame)
+    {
+        if (!dvm_frame_source(fir, source, size, output))
+        {
+            goto done;
+        }
+    }
+    else if (!fir_source_debug(input,
                           fir,
                           (FirLanguage)language,
                           "ide_build",
@@ -172,8 +182,7 @@ void dvm_compile(
     else
     {
         object = fir_temporary();
-        linker = swl_create(&options);
-        if (!object || !linker)
+        if (!object)
         {
             output->stage = DVM_COMPILE_RESOURCE;
             goto done;
@@ -185,6 +194,17 @@ void dvm_compile(
         output->stage = capture(object, &swo, &swo_size);
         if (output->stage != DVM_COMPILE_OK)
         {
+            goto done;
+        }
+        if (frame)
+        {
+            dvm_frame_actions(swo, swo_size, output);
+            goto done;
+        }
+        linker = swl_create(&options);
+        if (!linker)
+        {
+            output->stage = DVM_COMPILE_RESOURCE;
             goto done;
         }
         output->stage = DVM_COMPILE_BACKEND;

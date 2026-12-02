@@ -191,7 +191,8 @@ static void capture_source(const F_Fircompiler_compile *call, DvmCompileOutput *
     memset(output, 0, sizeof(*output));
     output->offset = -1;
     output->stage = DVM_COMPILE_INVALID;
-    if (call->language < 1 || call->language > 4 || call->target < 1 || call->target > 3 ||
+    if (call->language < 1 || call->language > 4 || call->target < 1 ||
+        call->target > DVM_COMPILER_TARGET_ACTIONS ||
         (call->optimize != 0 && call->optimize != 1))
     {
         strcpy(output->message, "invalid compiler request");

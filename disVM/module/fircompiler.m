@@ -10,7 +10,8 @@ Fircompiler: module
     Limbo: con iota + 1; # Bounded executable Limbo source profiles.
     Dis, # Complete NC64 Dis module for this runtime contract.
     Fir, # Canonical textual FIR after optional optimization.
-    Swf: con iota + 1; # Complete SWF8 linked from the private SWO.
+    Swf, # Complete SWF8 linked from the private SWO.
+    Actions: con iota + 1; # Optional AS2 View compile to a validated standard AVM1 action block.
     Ok, # Complete independent artifact and debug bytes.
     Invalid, # Invalid language, target or optimization option.
     Source, # Source frontend failure; inspect the copied diagnostic kind/span.
@@ -19,13 +20,16 @@ Fircompiler: module
     Resource, # Allocation or temporary/output I/O failure.
     Limit: con iota; # Source or output byte budget exceeded.
     MaxSource: con 65536; # Exact UTF-8 byte budget for the unnamed profile.
+    MaxFrameSource: con 8192; # Exact UTF-8 byte budget for the Actions target.
+    MaxFrameActions: con 32767; # Bytecode budget, including ActionEnd.
     MaxWorkspaceSource: con 2097152; # Named Limbo to Dis input budget in bytes.
     MaxResult: con 2097152; # Independent artifact and debug byte budgets.
 
     # EN: Capture source bytes. Limbo/Dis with path uses Coco/R, FIR and NC64
     # linking and returns a .sbl map. Resolve path and include in the caller's
     # namespace. With nil or empty path, use the bounded in-memory frontend
-    # and FIRDBG1. Other targets use the bounded frontend for any path.
+    # and FIRDBG1. Actions uses AS2 View and returns raw AVM1 with no debug array.
+    # The other targets use the bounded frontend for any path.
     # optimize is 0 or 1. Return stage, copied artifact/debug, message, kind,
     # one-based line, zero-based byte offset, byte length, another source path
     # (nil for the input document), and the first located error text. Missing
@@ -33,7 +37,8 @@ Fircompiler: module
     # RU: Скопировать source. Limbo/Dis с path проходит Coco/R, FIR и линкер
     # NC64, возвращает .sbl. Path и include разрешаются в namespace caller.
     # Пустой path выбирает ограниченный фронтенд и FIRDBG1. Остальные цели
-    # используют этот фронтенд. optimize равен 0 или 1. Результат включает
+    # используют этот фронтенд. Actions выбирает AS2 View и возвращает байткод
+    # AVM1 без массива символов. optimize равен 0 или 1. Результат включает
     # стадию, копии артефакта/символов, сообщение, вид ошибки, строку от 1,
     # байтовое смещение от 0, длину, путь другого исходника (nil для входного
     # документа) и текст первой найденной ошибки. Без позиции 0/-1/0.

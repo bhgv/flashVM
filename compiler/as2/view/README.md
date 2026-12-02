@@ -25,7 +25,8 @@ context; Dis passes checked values, never native heap addresses.
 
 Nonempty sequences of explicit-semicolon assignments are supported:
 `object.property = expression;`, `object[key] = expression;` and
-`global = expression;`. Member reads accept both `object.property` and
+`global = expression;`. Named receiver methods can also be used as statements,
+as in `_root.gotoAndStop(3);`. Member reads accept both `object.property` and
 `object[key]`. Expressions support
 global reads, nonnegative decimal int32 constants, booleans, double-quoted UTF-8
 strings, and named method calls with zero to eight arguments. The receiver is

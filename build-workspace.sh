@@ -468,12 +468,12 @@ for project in vm compilers as1 as2 as3 limbo fir linker symbols disvm disvm-hos
                 fi
                 # Reuse the AS2 compiler product; build it first when only the IDE was requested.
                 if has compilers; then
-                    as_view_compiler="$build_root/compilers/as2/view/as2_viewc"
+                    as_view_build="$build_root/compilers/as2"
                 else
                     if ! has as2; then
                         build_project as2 compiler/as2 "-DCOCOR_ROOT=$COCOR_ROOT" "-DCOCOR_EXECUTABLE=$COCOR_EXECUTABLE"
                     fi
-                    as_view_compiler="$build_root/as2/view/as2_viewc"
+                    as_view_build="$build_root/as2"
                 fi
                 if ! has fir; then
                     build_project fir fir/v1 "-DCOCOR_ROOT=$COCOR_ROOT" "-DCOCOR_EXECUTABLE=$COCOR_EXECUTABLE" "-DFIR_TABLE_CORE_ROOT=$ROOT/common/table"
@@ -484,7 +484,10 @@ for project in vm compilers as1 as2 as3 limbo fir linker symbols disvm disvm-hos
                 args+=("-DDVM_FIR_COMPILER=$build_root/fir/fir1"
                     "-DDVM_FIR_OPTIMIZER=$build_root/fir/fir1_opt"
                     "-DDVM_SWF_LINKER=$build_root/linker/swl")
-                args+=("-DDVM_AS_VIEW_COMPILER=$as_view_compiler")
+                args+=("-DDVM_AS_VIEW_COMPILER=$as_view_build/view/as2_viewc"
+                    "-DDVM_COMPILER_AS2_VIEW_INCLUDE=$ROOT/compiler/as2/view"
+                    "-DDVM_COMPILER_AS2_VIEW_LIBRARY=$as_view_build/view/libas2_view.a"
+                    "-DDVM_COMPILER_AS2_FRONTEND_LIBRARY=$as_view_build/frontend/libas2_frontend.a")
             fi
             # The GUI already builds FIR/linker above; runtime-only users opt in
             # by selecting both independent compiler projects explicitly.
