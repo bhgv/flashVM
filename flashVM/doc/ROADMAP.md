@@ -1,5 +1,21 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1915 — Preserve long brush fills through save and quit
+
+The SVG geometry thread indexes contacts, coverage and endpoints by page
+cell after simplifying the centerline. It takes the copied samples out of
+the capture state during fitting. Save and Quit drain the ordered snapshots.
+FIR stores function temporaries in private AVM1 registers.
+FlashVM reuses context-owned string operands across repeated pushes.
+
+Поток геометрии SVG упрощает осевую линию и ищет контакты, участки заливки
+и стыки в ячейках листа. Во время расчёта копия точек хранится локально в
+потоке геометрии. Сохранение и выход дожидаются снимков в порядке очереди.
+FIR хранит временные значения функций в регистрах AVM1.
+Повторные команды Push используют строковые операнды из кучи контекста.
+
+[Paired brush](../../ide/DESKTOP-PAIRED.md#local-brush-and-pen-preview) · [Кисть в парной IDE](../../ide/DESKTOP-PAIRED.ru.md#локальный-предпросмотр-кисти-и-пера) · [FIR value emission](../../fir/v1/compiler/object_values.inc) · [String operand cache](../src/core/literal_strings.hpp)
+
 ## v0.1914 — Fit editable curved brush fills
 
 The paired IDE fits circular spans on its AS geometry thread and writes the

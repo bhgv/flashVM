@@ -6,6 +6,8 @@
 #include <new>
 #include <climits>
 
+#define FVM_LITERAL_STRING_CACHE_MAX_BYTES 128U /* Cache repeated names and other short operands. */
+
 
 /* [GC:] Sum physical payload/terminator bytes without reading text or changing arena ownership. */
 extern "C" FVM_Result fvm_gc_string_stats(FVM_Context *c, FVM_GCStringStats *out)
@@ -143,4 +145,48 @@ FVM_Result fvm_native_result(FVM_Context *c, FVM_Result status, FVM_Value *value
     /* [GC:] Retain the exact byte count independently of the native owner's lifetime. */
     value->string_size = length;
     return FVM_OK;
+}
+
+
+/* [GC:] EN: See literal_strings.hpp. / RU: См. literal_strings.hpp. */
+FVM_Result fvm_literal_string(FVM_Context *context, const char *text, size_t length, FVM_Value *out)
+{
+    size_t *address = 0;
+    if (length <= FVM_LITERAL_STRING_CACHE_MAX_BYTES)
+    {
+        size_t hash = length;
+        for (size_t i = 0; i < length; ++i)
+        {
+            hash = hash * 33U ^ static_cast<unsigned char>(text[i]);
+        }
+        address = &context->literal_strings.addresses[hash % FVM_LITERAL_STRING_SLOTS];
+        if (*address)
+        {
+            /* [GC:] Find the live descriptor first. A collected or reallocated
+             * address is safe to reuse only when its current bytes match.
+             * RU: Сначала найти живую запись. При повторном использовании
+             * адреса проверить новые байты перед выдачей строки. */
+            const fvm_detail::map<size_t, size_t>::iterator live = context->string_allocations.find(*address);
+            if (live != context->string_allocations.end() && live->second < context->strings.size())
+            {
+                const FVM_ContextString &entry = context->strings[live->second];
+                if (reinterpret_cast<size_t>(entry.data) == *address && entry.length == length &&
+                    !std::memcmp(entry.data, text, length))
+                {
+                    return fvm_value_string_bytes(out, entry.data, length);
+                }
+            }
+        }
+    }
+
+    FVM_Result status = fvm_value_string_bytes(out, text, length);
+    if (status == FVM_OK)
+    {
+        status = fvm_native_result(context, FVM_OK, out);
+    }
+    if (status == FVM_OK && address)
+    {
+        *address = reinterpret_cast<size_t>(out->string);
+    }
+    return status;
 }

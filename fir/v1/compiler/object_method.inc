@@ -4,17 +4,31 @@
  * EN/RU: Included by object.c after the AVM1 byte helpers. / Включается из object.c после функций записи.
  */
 
-/* EN: Stage an anonymous method with ordered formal names and record its body start.
- * RU: Записать анонимный метод с именами параметров и сохранить начало тела. */
+/* EN: Stage module's anonymous method in b with the bank for FIR values.
+ * Keep formal arguments and implicit bindings named. Return the header offset
+ * and set body to the byte position of the first action.
+ * RU: Записать в b анонимный метод module с банком для значений FIR.
+ * Сохранить имена аргументов и неявных привязок. Вернуть позицию заголовка,
+ * а в body записать позицию первой команды. */
 static size_t define_begin(Bytes *b, const FirModule *module, size_t *body)
 {
     size_t offset = b->n;
-    byte(b, 0x9b); /* DefineFunction */
+    unsigned registers = register_count(module);
+    byte(b, registers ? FIR_AVM1_DEFINE_FUNCTION2 : 0x9b); /* DefineFunction for an empty bank. */
     word(b, 0); /* Patched payload size. */
     byte(b, 0); /* Empty function name. */
     word(b, module->avm1_parameter_count);
+    if (registers)
+    {
+        byte(b, registers);
+        word(b, 0); /* Keep named this, arguments and super. */
+    }
     for (unsigned p = 0; p < module->avm1_parameter_count; ++p)
     {
+        if (registers)
+        {
+            byte(b, 0); /* Bind the argument by name. */
+        }
         const char *name = module->avm1_parameters[p] + 1;
         do
         {

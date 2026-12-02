@@ -960,7 +960,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                             return FVM_INVALID_ARGUMENT;
                         }
                         v.type = FVM_VALUE_STRING;
-                        FVM_Result result = own_string(c, (const char *)(data + start), &v);
+                        FVM_Result result = fvm_literal_string(c, (const char *)(data + start), p - start, &v);
                         if (result != FVM_OK)
                         {
                             return result;
@@ -1033,7 +1033,8 @@ static FVM_Result execute_impl(FVM_Context *c,
                         }
                         else
                         {
-                            FVM_Result result = own_string(c, constants[index].c_str(), &v);
+                            const char *text = constants[index].c_str();
+                            FVM_Result result = fvm_literal_string(c, text, std::strlen(text), &v);
                             if (result != FVM_OK)
                             {
                                 return result;

@@ -3,9 +3,9 @@
 // RU: Проследить объединение следов круглой кисти на отрезках и дугах.
 
 
-// EN: Bind private edge operations and the ring writer on the fit thread.
-// RU: Подключить операции над границами и сборку колец в потоке геометрии.
-desktopBrushSweep = function(contact, prepare, exposed, outline, ring) {
+// EN: Bind the contact solvers, coverage and ring assembly on the fit thread.
+// RU: Подключить пересечения, проверку заливки и сборку колец в потоке геометрии.
+desktopBrushSweep = function(contact, prepare, coverage, exposed, outline, ring, grid) {
     var epsilon = 1 / 50000;
     var lines = contact[0];
     var lineCircle = contact[1];
@@ -36,47 +36,58 @@ desktopBrushSweep = function(contact, prepare, exposed, outline, ring) {
     // EN: Test whether two edge bounds meet, allowing for floating contacts.
     // RU: Проверить пересечение рамок с запасом на погрешность вычислений.
     var overlap = function(a, b) {
-        var horizontal = Math.max(a[0] - b[2], b[0] - a[2]);
-        var vertical = Math.max(a[1] - b[3], b[1] - a[3]);
-        return !Math.max(0, Math.max(horizontal, vertical) - epsilon);
+        return !(Math.max(epsilon, a[0] - b[2], b[0] - a[2], a[1] - b[3], b[1] - a[3]) - epsilon);
     };
 
 
-    // EN: Split every pair of candidate edges whose boxes can touch.
-    // RU: Разделить каждую пару границ, рамки которых могут соприкоснуться.
-    var split = function(edges) {
+    // EN: Index the edges, then check contacts once per pair of nearby
+    // edges. Every edge keeps its id for ring serialization.
+    // RU: Индексировать границы и проверить контакты один раз на соседнюю
+    // пару. Номер каждой границы используется при записи колец.
+    var split = function(edges, index) {
+        var insert = index[0];
+        var nearby = index[1];
+        var count = edges.length;
         var i = 0;
-        while (Math.max(0, edges.length - i)) {
+        while (count - i) {
             var a = edges[i];
             a[8] = i;
-            var j = i + 1;
-            while (Math.max(0, edges.length - j)) {
-                var b = edges[j];
-                if (overlap(a[7], b[7])) {
-                    var contacts = intersect(a, b);
+            var stored = insert(a[7], i);
+            i = i + 1;
+        }
+        i = 0;
+        while (count - i) {
+            var a = edges[i];
+            var candidates = nearby(a[7], epsilon);
+            var size = candidates.length;
+            var at = 0;
+            while (size - at) {
+                var j = candidates[at];
+                if (Math.max(0, j - i)) {
+                    var b = edges[j];
+                    if (overlap(a[7], b[7])) {
+                        var contacts = intersect(a, b);
+                    }
                 }
-                j = j + 1;
+                at = at + 1;
             }
             i = i + 1;
         }
     };
 
 
-    // EN: Build the outline of one stroke on the fit thread. Leave the caller
-    // its bounded vector fallback if the arrangement is too large or open.
-    // RU: Собрать контур мазка в рабочем потоке. Для слишком большого или
-    // незамыкающегося контура вызывающий сохраняет ограниченный векторный путь.
+    // EN: Build the outline for one path and nib diameter. Return an empty
+    // outline to the caller if the directed boundary cannot be closed.
+    // RU: Собрать контур пути с заданным диаметром кисти. Вернуть пустой
+    // результат, если направленная граница не замыкается.
     return function(path, width) {
-        var outlineText = "";
-        if (!Math.max(0, path[0].length - 64)) {
-            var radius = width / 2;
-            var source = prepare(path, radius);
-            var contacts = split(source[0]);
-            var fragments = exposed(source[0], source[1], source[2], radius);
-            if (!Math.max(0, fragments.length - 512)) {
-                outlineText = outline(fragments, ring);
-            }
-        }
-        return outlineText;
+        var radius = width / 2;
+        var source = prepare(path, radius);
+        var cellSize = Math.max(24, width * 2);
+        var contacts = split(source[0], grid(cellSize));
+        var painted = coverage(source[1], radius, grid(cellSize));
+        var starts = grid(4);
+        var fragments = exposed(source[0], source[2], painted, starts);
+        return outline(fragments, ring, starts[1]);
     };
 };

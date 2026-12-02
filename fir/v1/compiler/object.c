@@ -1,6 +1,7 @@
-/* Standalone SWO1 object emitter. Values are object-local generated variables.
- * Build everything in memory before writing: branch range failures never
- * produce a partially emitted object. No private FlashVM structures are used. */
+/* Copyright (c) 2026 bhgv
+ * EN: Stage SWO1 actions and relocate branches before writing the object.
+ * RU: Сформировать команды SWO1 и замкнуть переходы перед записью объекта.
+ */
 #include "object_format.h"
 #include "../src/builder.h"
 #include <stdlib.h>
@@ -82,37 +83,7 @@ static void real(Bytes *b, double x)
 }
 
 
-/* Encode every module-name byte as two hex digits. AVM1 variable names must
- * not reinterpret an accepted module separator as a property/target path.
- * Fixed-width encoding is injective, including dots, underscores and case.
- * The dollar prefix cannot overlap legacy names beginning with __fir1_. */
-static void variable(Bytes *b, const FirModule *m, int index)
-{
-    static const char digits[] = "0123456789abcdef";
-    char name[FIR_TEXT * 2 + 40];
-    const unsigned char *module = (const unsigned char *)m->module + 1;
-    size_t used = 0;
-    const char prefix[] = "__fir1$";
-    memcpy(name, prefix, sizeof(prefix) - 1);
-    used = sizeof(prefix) - 1;
-    while (*module)
-    {
-        unsigned byte_value = *module++;
-        name[used++] = digits[byte_value >> 4];
-        name[used++] = digits[byte_value & 15];
-    }
-    /* Verified module names and SSA indices fit the spelling plus this suffix. */
-    snprintf(name + used, sizeof(name) - used, "_value_%d", index);
-    text(b, name);
-}
-
-
-/* Retrieve one SSA value from its generated object-local variable. */
-static void load(Bytes *b, const FirModule *m, int index)
-{
-    variable(b, m, index);
-    byte(b, 0x1c);
-}
+#include "object_values.inc"
 
 
 /* Push the ordered predicate left >= right using numeric SSA operands.
@@ -207,7 +178,8 @@ static int emit_actions(Bytes *output, FirModule *m, unsigned depth, char *error
             labels[in->block] = actions.n;
             previous = in->block;
         }
-        if (in->result >= 0)
+        unsigned slot = value_register(m, in->result);
+        if (in->result >= 0 && !slot)
         {
             variable(&actions, m, in->result);
         }
@@ -292,25 +264,19 @@ static int emit_actions(Bytes *output, FirModule *m, unsigned depth, char *error
             break;
         case O_I32_STORE:
         case O_F64_STORE:
-            variable(&actions, m, in->a);
-            load(&actions, m, in->b);
-            byte(&actions, 0x1d);
+        case O_BOOL_STORE:
+            store(&actions, m, in->a, in->b);
             break;
         case O_I32_LOAD:
         case O_F64_LOAD:
             load(&actions, m, in->a);
             break;
         case O_BOOL_LOCAL:
-            /* Private frame cell: its object-local variable holds the bool directly. */
+            /* The private cell holds the bool directly. */
             byte(&actions, 0x96);
             word(&actions, 2);
             byte(&actions, 5);
             byte(&actions, 0);
-            break;
-        case O_BOOL_STORE:
-            variable(&actions, m, in->a);
-            load(&actions, m, in->b);
-            byte(&actions, 0x1d);
             break;
         case O_BOOL_LOAD:
             load(&actions, m, in->a);
@@ -464,7 +430,11 @@ static int emit_actions(Bytes *output, FirModule *m, unsigned depth, char *error
             snprintf(error, cap, "operation is outside the AVM1 backend");
             return 0;
         }
-        if (in->result >= 0)
+        if (slot)
+        {
+            save_register(&actions, slot);
+        }
+        else if (in->result >= 0)
         {
             byte(&actions, m->avm1_frame ? 0x3c : 0x1d); /* DefineLocal or SetVariable. */
         }

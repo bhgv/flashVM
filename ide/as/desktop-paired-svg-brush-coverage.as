@@ -3,10 +3,10 @@
 // RU: Проверка попадания точки в объединение следов кисти.
 
 
-// EN: Bind the angular parameterizer. Return a test for a page point in
-// the union of the bounded strips, sectors and discs in the patch list.
-// RU: Подключить угловую параметризацию. Вернуть проверку точки
-// в объединении ограниченных полос, кольцевых секторов и дисков.
+// EN: Bind the angular parameterizer and return a builder for indexed tests
+// in the union of the bounded strips, sectors and disks.
+// RU: Подключить угловую параметризацию и вернуть построение индекса
+// для проверки точки в объединении полос, кольцевых секторов и дисков.
 desktopBrushCoverage = function(phase) {
     // EN: Test the three possible swept patches at (x,y). Each polygonal
     // leg supplies a strip, each arc a sector of an annulus, each knot a disk.
@@ -36,23 +36,37 @@ desktopBrushCoverage = function(phase) {
     };
 
 
-    // EN: Test whether the union contains a point after bounding-box rejection.
-    // RU: Проверить точку на принадлежность объединению после проверки рамок.
-    var painted = function(patches, x, y, radius) {
-        var inside = 0;
-        var at = 0;
-        while (!inside * Math.max(0, patches.length - at)) {
-            var patch = patches[at];
-            var box = patch[6];
-            if (!Math.max(0, Math.max(box[0] - x, x - box[2])) *
-                !Math.max(0, Math.max(box[1] - y, y - box[3]))) {
-                inside = covers(patch, x, y, radius);
-            }
-            at = at + 1;
+    // EN: Index the patches for this stroke. Use the nib radius in containment
+    // tests and keep the grid private to the returned function.
+    // RU: Индексировать участки этого мазка. Проверять заливку с радиусом
+    // кисти, сохраняя сетку внутри возвращаемой функции.
+    return function(patches, radius, grid) {
+        var insert = grid[0];
+        var atPoint = grid[2];
+        var count = patches.length;
+        var i = 0;
+        while (count - i) {
+            var indexed = insert(patches[i][6], i);
+            i = i + 1;
         }
-        return inside;
+
+
+        // EN: Test (x,y) against the exact patches in its cell.
+        // RU: Проверить (x,y) по точной геометрии участков в её ячейке.
+        return function(x, y) {
+            var candidates = atPoint(x, y);
+            var count = candidates.length;
+            var inside = 0;
+            var at = 0;
+            while (!inside * (count - at)) {
+                var patch = patches[candidates[at]];
+                var box = patch[6];
+                if (!Math.max(0, box[0] - x, x - box[2], box[1] - y, y - box[3])) {
+                    inside = covers(patch, x, y, radius);
+                }
+                at = at + 1;
+            }
+            return inside;
+        };
     };
-
-
-    return painted;
 };

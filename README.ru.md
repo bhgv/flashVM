@@ -12,12 +12,12 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки **0.1914**. [English](README.md).
+Версия разработки **0.1915**. [English](README.md).
 
 `./8.sh` запускает установленную IDE из пункта 8. Если при сборке был задан
 другой каталог установки, передайте `--out DIR`. [Запуск рабочего стола](ide/DESKTOP-PAIRED.ru.md)
 
-[Кисть с редактируемыми кривыми](ide/DESKTOP-PAIRED.ru.md#локальный-предпросмотр-кисти-и-пера)
+[Редактируемая заливка длинных мазков кисти](ide/DESKTOP-PAIRED.ru.md#локальный-предпросмотр-кисти-и-пера)
 
 [Совместимость SWF 1–8](flashVM/doc/SWF8_ROADMAP.ru.md) · [Кнопки и Scale9](flashVM/doc/SWF_BUTTON_GRID.ru.md) · [Текст и ввод](flashVM/doc/SWF_AUTHORED_TEXT.ru.md)
 

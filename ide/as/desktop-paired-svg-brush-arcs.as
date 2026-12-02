@@ -24,12 +24,15 @@ desktopBrushArcs = function(points, fit, check, tolerance) {
     var spans = [];
     var centers = [knots[0]];
     var curved = false;
+    var count = knots.length;
+    var end = Math.max(0, count - 1);
     var first = 0;
-    while (Math.max(0, knots.length - first - 1)) {
+    while (end - first) {
         var last = first + 1;
         var segment = [0, knots[first][0], knots[first][1], knots[last][0], knots[last][1]];
         var next = first + 2;
-        while (Math.max(0, knots.length - next) * !Math.max(0, next - last - 4)) {
+        // EN/RU: Stop after passing four unfitted knots / Прервать после четырёх неподогнанных узлов.
+        while ((count - next) * (last + 5 - next)) {
             var fitted = fit(knots, first, next, check, tolerance);
             if (fitted) {
                 segment = fitted;

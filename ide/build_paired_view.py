@@ -58,7 +58,7 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60):
              "svg-codec", "svg-model", "svg-primitives", "svg-camera", "svg-brush", "svg-brush-model",
              "svg-brush-arcs", "svg-brush-arc-fit", "svg-brush-arc-check", "svg-brush-edges",
              "svg-brush-contacts", "svg-brush-line-contacts", "svg-brush-circle-contact",
-             "svg-brush-region", "svg-brush-span", "svg-brush-coverage",
+             "svg-brush-region", "svg-brush-span", "svg-brush-coverage", "svg-brush-grid",
              "svg-brush-ring", "svg-brush-outline", "svg-brush-exposed", "svg-brush-sweep",
              "svg-fit", "svg-cut", "svg-merge", "svg-selection",
              "svg-bounds", "svg-transform", "svg-nodes", "svg-node-tools", "svg-tools", "svg-gesture", "svg-plan", "svg-hints", "svg-projection", "svg-commands", "svg-worker", "svg-paint",

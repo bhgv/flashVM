@@ -31,8 +31,7 @@ FVM_Result fvm_jit_push(FVM_JitInvocation *s, unsigned int index)
     FVM_Value value = constant.value;
     if (value.type == FVM_VALUE_STRING)
     {
-        fvm_value_string_bytes(&value, constant.text.c_str(), constant.text.size());
-        FVM_Result status = fvm_native_result(s->context, FVM_OK, &value);
+        FVM_Result status = fvm_literal_string(s->context, constant.text.c_str(), constant.text.size(), &value);
         if (status != FVM_OK)
         {
             return status;

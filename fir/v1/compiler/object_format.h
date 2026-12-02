@@ -10,6 +10,10 @@
 #define FIR_AVM1_GET_MEMBER 0x4eU /* AVM1 reads object, key from the operand stack. */
 #define FIR_AVM1_SET_MEMBER 0x4fU /* AVM1 reads object, key, value from the stack. */
 #define FIR_AVM1_RETURN 0x3eU /* AVM1 returns the top stack value from a method. */
+#define FIR_AVM1_DEFINE_FUNCTION2 0x8eU /* Method header with a private register bank. */
+#define FIR_AVM1_STORE_REGISTER 0x87U /* Copy stack top into a private register. */
+#define FIR_AVM1_PUSH_REGISTER 4U /* Push argument type for a register read. */
+#define FIR_AVM1_REGISTER_LIMIT 255U /* Largest private bank count in a Function2 header. */
 
 
 /* EN: One unresolved AVM1 branch / RU: Незамкнутый переход AVM1. */

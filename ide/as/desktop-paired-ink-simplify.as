@@ -1,12 +1,12 @@
 // Copyright (c) 2026 bhgv
-// EN: Convert brush samples into a bounded centerline on its own system thread.
-// RU: Построить ограниченную осевую линию кисти в системном потоке.
+// EN: Simplify the brush centerline on its own system thread.
+// RU: Упростить осевую линию кисти в системном потоке.
 
 
 // EN: Return a packed subset of page points within one unit of the original
-// polyline. Keep both ends and refuse paths beyond the knot budget.
+// polyline. Keep both ends and return empty when no span remains.
 // RU: Вернуть упакованные точки, сохранив концы и точность до единицы листа.
-// Слишком сложная линия даёт пустой результат.
+// При отсутствии отрезков вернуть пустой результат.
 reduceDesktopBrush = function(points) {
     var x = [];
     var y = [];
@@ -28,7 +28,7 @@ reduceDesktopBrush = function(points) {
         var pivot = 0;
         var limit = 1;
         var i = first + 1;
-        while (Math.max(0, last - i)) {
+        while (last - i) {
             var px = x[i] - x[first];
             var py = y[i] - y[first];
             var t = Math.min(1, Math.max(0, (px * dx + py * dy) / (length2 + !length2)));
@@ -44,15 +44,16 @@ reduceDesktopBrush = function(points) {
         return pivot;
     };
     var retained = [points.substr(0, 5)];
-    var pending = [0, x.length - 1];
-    var partitions = 0;
-    while (pending.length * Math.max(0, 255 - partitions) * Math.max(0, 129 - retained.length)) {
+    var pending = [];
+    if (Math.max(0, x.length - 1)) {
+        pending = [0, x.length - 1];
+    }
+    while (pending.length) {
         var last = pending.pop();
         var first = pending.pop();
         var pivot = split(first, last);
         if (pivot) {
             var queued = pending.push(pivot, last, first, pivot);
-            partitions = partitions + 1;
         } else {
             var word = points.substr(last * 5, 5);
             if (retained[retained.length - 1].indexOf(word)) {
@@ -61,7 +62,7 @@ reduceDesktopBrush = function(points) {
         }
     }
     var result = "";
-    if (!pending.length * Math.max(0, retained.length - 1) * !Math.max(0, retained.length - 128)) {
+    if (Math.max(0, retained.length - 1)) {
         result = retained.join("");
     }
     return result;

@@ -22,7 +22,7 @@ desktopBrushArcCheck = function(knots, first, last, circle) {
     var limit = quarter * (4 - !(last - first - 2)) / 3;
     var valid = true;
     var i = first + 1;
-    while (valid * !Math.max(0, i - last)) {
+    while (valid * (last + 1 - i)) {
         var vx = knots[i][0] - cx;
         var vy = knots[i][1] - cy;
         var next = Math.atan2(vy, vx);

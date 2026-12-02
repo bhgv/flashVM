@@ -29,11 +29,16 @@ parameter names and contains one nested action block. The code size must
 match the enclosing record. `ActionReturn` is admitted inside the nested
 block. Branch targets stay in their own block, which ends with ActionEnd.
 
+FIR functions can use `DefineFunction2` with named parameters, zero flags
+and a private register bank. `StoreRegister` and the register form of `Push`
+address nonzero slots below the current function's declared register count.
+[Action validation](src/action_validation.inc)
+
 SWL 0.3.2 also accepts AVM1 Divide (0x0d), used by FIR f64.div.
 
 Standard AVM1 BitXor (0x62) is accepted alongside BitAnd/BitOr for signed32 FIR output; SWO1/SWF8 formats are unchanged. Стандартный BitXor принимается без изменения форматов.
 
 SWL 0.3.13 accepts standard AVM1 Not (0x12) for strict FIR bool.not. SWO1/SWF8 formats are unchanged; validation preserves exact action bytes. / Стандартный Not принимается без изменения форматов; байты действий сохраняются.
 
-[Action validation](src/linker.c) accepts AVM1 `GetMember` (0x4e) for
+[Action validation](src/action_validation.inc) accepts AVM1 `GetMember` (0x4e) for
 computed-property reads. Its action record has no payload.

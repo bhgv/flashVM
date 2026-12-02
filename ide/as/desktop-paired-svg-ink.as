@@ -27,6 +27,12 @@ startDesktopSVGFit = function(editor) {
             var job = command;
             if (!!job * Math.max(0, job[0] - sequence)) {
                 sequence = job[0];
+                // EN: Retain the job locally during fitting. The owner submits
+                // another command only after it accepts this result.
+                // RU: Держать задачу локально во время расчёта. Владелец
+                // пришлёт следующую команду после приёма результата.
+                command = false;
+                response = false;
                 response = [sequence, fit(job[1], job[2], job[3])];
             } else {
                 var input = Async.wait();
@@ -40,7 +46,7 @@ startDesktopSVGFit = function(editor) {
     };
     var observed = response.onChangeVarAsinc(function(previous, current) {
         var entry = editor.fitPending;
-        if (!editor.closed * !!entry * !(editor.fitSequence - current[0])) {
+        if (!!current * !editor.closed * !!entry * !(editor.fitSequence - current[0])) {
             entry[0][5] = current[1];
             entry.fitting = false;
             editor.fitPending = false;
@@ -54,7 +60,8 @@ startDesktopSVGFit = function(editor) {
             [[_root.desktopBrushArcs, _root.desktopBrushArcFit, _root.desktopBrushArcCheck],
                 [_root.desktopBrushEdges, _root.desktopBrushContacts, _root.desktopBrushLineContacts, _root.desktopBrushCircleContact],
                 [_root.desktopBrushRegion, _root.desktopBrushSpan, _root.desktopBrushCoverage],
-                _root.desktopBrushRing, _root.desktopBrushOutline, _root.desktopBrushSweep, _root.desktopBrushExposed]]);
+                _root.desktopBrushRing, _root.desktopBrushOutline, _root.desktopBrushSweep, _root.desktopBrushExposed,
+                _root.desktopBrushGrid]]);
     var stopped = editor.fitTask.onDone(function(reply) {
         var removed = response.onChangeVarAsinc(null);
         editor.fitTask = false;

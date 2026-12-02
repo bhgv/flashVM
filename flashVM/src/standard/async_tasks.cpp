@@ -368,10 +368,12 @@ static FVM_Result call_detached(FVM_Context *context, FVM_Object *, unsigned cou
 }
 
 
-/* [GC:] EN: Copy the code, formals and constant pool of a compiler-supplied
- * DefineFunction to a template without a caller timeline or lexical scope.
- * RU: Скопировать код, параметры и константы функции компилятора в шаблон
- * без шкалы времени и лексического окружения вызывающего фильма. */
+/* [GC:] EN: Copy the code, formals, constant pool and optional register bank
+ * metadata of function into a template in context. Set entry and binding on
+ * success, using names for explicit captures and dropping the caller timeline.
+ * RU: Скопировать код, параметры, константы и описание регистров function
+ * в шаблон в context. При успехе записать entry и binding, захватывая имена
+ * из names и освобождая привязку к шкале времени вызывающего. */
 static FVM_Result detach_entry(FVM_Context *context, FVM_Object *function, const FVM_Value *names,
                                FVM_Value *entry, FVM_Value *binding)
 {
@@ -390,13 +392,6 @@ static FVM_Result detach_entry(FVM_Context *context, FVM_Object *function, const
     }
 
     FVM_Object *source = function->resource_result.object;
-    int function2 = 0;
-    status = fvm_object_has_own(context, source, "function2", &function2);
-    if (status != FVM_OK || function2)
-    {
-        return status == FVM_OK ? FVM_UNSUPPORTED : status;
-    }
-
     const unsigned char empty_body[] = {FVM_AVM1_ACTION_END};
     FVM_Object *detached = 0;
     status = fvm_function_create_avm1(context, empty_body, sizeof(empty_body), 0, 0, 0, &detached);
@@ -408,12 +403,15 @@ static FVM_Result detach_entry(FVM_Context *context, FVM_Object *function, const
     roots.values[0].type = FVM_VALUE_OBJECT;
     roots.values[0].object = detached;
     FVM_Object *target = detached->resource_result.object;
-    static const char *const fields[] = {"code", "constants", "parameters"};
+    static const char *const fields[] = {
+        "code", "constants", "parameters",
+        "function2", "register_count", "flags", "parameter_registers"
+    };
     for (unsigned i = 0; status == FVM_OK && i < sizeof(fields) / sizeof(*fields); ++i)
     {
         FVM_Value field;
         status = fvm_object_get(context, source, fields[i], &field);
-        if (status == FVM_OK)
+        if (status == FVM_OK && field.type != FVM_VALUE_UNDEFINED)
         {
             status = fvm_object_set(context, target, fields[i], &field);
         }

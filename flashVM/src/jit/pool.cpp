@@ -1,5 +1,6 @@
 /* FlashVM: invocation-local ConstantPool selection and rooted ownership of referenced strings. */
 #include "internal.hpp"
+#include <cstring>
 
 
 /* Pool selection follows executed branches; lexical proximity never substitutes for runtime state. */
@@ -31,12 +32,9 @@ FVM_Result fvm_jit_push_pool(FVM_JitInvocation *s, unsigned int index)
         }
     }
     else
-    { /* Match interpreter own_string's terminated-text policy for inherited pools too. */
-        FVM_Result status = fvm_value_string(&value, (*s->pool)[index].c_str());
-        if (status == FVM_OK)
-        {
-            status = fvm_native_result(s->context, FVM_OK, &value);
-        }
+    { /* Retain the interpreter's terminated-text policy for inherited pools. */
+        const char *text = (*s->pool)[index].c_str();
+        FVM_Result status = fvm_literal_string(s->context, text, std::strlen(text), &value);
         if (status != FVM_OK)
         {
             return status;

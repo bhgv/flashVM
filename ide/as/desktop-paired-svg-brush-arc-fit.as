@@ -16,18 +16,21 @@ desktopBrushArcFit = function(knots, first, last, verify, tolerance) {
     var length2 = dx * dx + dy * dy;
     var pivot = first;
     var cross = 0;
+    var cross2 = 0;
     var i = first + 1;
-    while (Math.max(0, last - i)) {
+    while (last - i) {
         var knot = knots[i];
         var side = dx * (knot[1] - a[1]) - dy * (knot[0] - a[0]);
-        if (Math.max(0, Math.abs(side) - Math.abs(cross))) {
+        var side2 = side * side;
+        if (Math.max(0, side2 - cross2)) {
             pivot = i;
             cross = side;
+            cross2 = side2;
         }
         i = i + 1;
     }
     var arc = false;
-    if (Math.max(0, cross * cross - length2) * !!length2) {
+    if (Math.max(0, cross2 - length2) * !!length2) {
         var px = knots[pivot][0] - a[0];
         var py = knots[pivot][1] - a[1];
         var pivot2 = px * px + py * py;
