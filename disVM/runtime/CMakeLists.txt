@@ -197,6 +197,7 @@ add_executable(disvm
     queue_probe.c
     managed_workers.c
     process_environment.c
+    child_wait.c
     vfs/path.c
     vfs/group.c
     vfs/mutations.c
@@ -244,8 +245,11 @@ add_executable(disvm
     vfs/union_io.c vfs/directory.c vfs/directory_names.c
     vfs/io_result.c
     vfs/handle.c
+    vfs/byte_pipe.c
     file_slots.c
     launch_files.c
+    descriptor_view.c
+    pipe_sys.c
     launch_fd_view.c
     seek_sys.c
     metadata_wait.c

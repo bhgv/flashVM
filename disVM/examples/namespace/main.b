@@ -121,7 +121,7 @@ init()
 {
     sys = load Sys Sys->PATH;
     require(sys->pctl(0, nil) > 0, "pctl PID failed");
-    require(sys->pctl(Sys->NEWFD, nil) == -1, "unsupported pctl accepted");
+    require(sys->pctl(Sys->NODEVS, nil) == -1, "unsupported pctl accepted");
     held := sys->open("visible/token", Sys->OREAD);
     require(held != nil, "initial descriptor missing");
     require(sys->bind("source-a", "visible", Sys->MREPL|Sys->MCREATE) == 0, "initial bind failed");

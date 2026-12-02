@@ -5,6 +5,8 @@
  * единый translation unit без нового публичного ABI или общего замка исполнения.
  */
 #include "host_runtime/host_state.inc"
+#include "child_wait.h"
+#include "pipe_sys.h"
 #include "diagnostics/instruction_profile.h"
 #include "diagnostics/function_profile.h"
 #ifdef DVM_TERMINAL_LAUNCH

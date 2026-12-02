@@ -9,25 +9,10 @@
 #include "interp.h"
 #include "runt.h"
 #include "runqueue.h"
-#include "launch_files.h"
+#include "launch_files_internal.h"
 #include <limits.h>
 #include <stdlib.h>
 #include <string.h>
-
-
-/* EN/RU: Immutable mapping; each occupied entry owns one native slot reference.
- * Неизменяемая таблица; каждая занятая запись владеет одной ссылкой на слот. */
-struct DVM_LaunchFiles
-{
-    unsigned references;            /* Atomic ownership count through process inheritance. */
-    uint64_t file_group;            /* Never-reused ID for ordinary guest FD ownership. */
-    DVM_Provider *vars;             /* Owned explicit variable grant from the incoming launch. */
-    uint32_t reserved;              /* Local numbers with explicit host grants. */
-    uint32_t hidden;                /* Explicitly absent numbers reserved in the launch view. */
-    uint32_t occupied;              /* Mask of imported guest numbers. */
-    unsigned char modes[DVM_LAUNCH_FD_COUNT]; /* Original access of each imported file. */
-    int slots[DVM_LAUNCH_FD_COUNT]; /* Native slots; zero when absent. */
-};
 
 
 /* EN/RU: See launch_files.h. / См. launch_files.h. */

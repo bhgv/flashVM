@@ -1,5 +1,17 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1904 — IDE build controls and Inferno terminal
+
+The paired desktop opens the compiler, diagnostics, debugger and Inferno
+terminal from its toolbar. String GC unlinks each collected allocation from the
+ownership index in bucket lookup time. Enumeration keeps its insertion order.
+
+В парной IDE компиляция, диагностика, отладчик и терминал Inferno доступны
+с тулбара. Сборщик строк удаляет запись из индекса за время поиска в корзине
+хеш-таблицы. Порядок обхода оставшихся записей сохраняется.
+
+[Desktop controls](../../ide/DESKTOP-PAIRED.md#build-debug-and-terminal) · [Тулбар IDE](../../ide/DESKTOP-PAIRED.ru.md#сборка-отладка-и-терминал)
+
 ## v0.1894 — Context playback and waiting named channels
 
 [`fvm_advance`](../include/flashvm/flashvm.h#L97) drives the context-owned SWF root at the authored frame rate.

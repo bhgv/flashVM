@@ -33,7 +33,7 @@ static FVM_Result open_result(const char *path,
                                   DVM_ResourcePlan *selected,
                                   FVM_PortFile **file,
                                   FVM_PortDirectory **directory,
-                                  DVM_VfsHandle *provider_output, unsigned *fd_access)
+                                  DVM_VfsHandle *provider_output, unsigned *fd_access, char *logical)
 {
     FVM_FileInfo metadata;
     FVM_Result status;
@@ -171,6 +171,10 @@ static FVM_Result open_result(const char *path,
     staging -= length + 1;
     fvm_port_registry_unlock();
     free(snapshot);
+    if (status == FVM_OK && logical && selected)
+    {
+        memcpy(logical, selected->names.path, strlen(selected->names.path) + 1);
+    }
     if (owns)
     {
         dvm_resource_close(&local);
@@ -189,7 +193,7 @@ static FVM_Result open_result(const char *path,
 FVM_Result dvm_open_wait_selected(const char *path, const char *mode, int asynchronous,
                                   DVM_ResourcePlan *selected, FVM_PortFile **file, FVM_PortDirectory **directory)
 {
-    return open_result(path, mode, asynchronous, selected, file, directory, NULL, NULL);
+    return open_result(path, mode, asynchronous, selected, file, directory, NULL, NULL, NULL);
 }
 
 
@@ -197,14 +201,15 @@ FVM_Result dvm_open_wait_selected(const char *path, const char *mode, int asynch
  * См. open_wait.h; provider output — пустая caller-owned storage. */
 FVM_Result dvm_open_wait_resource(const char *path, const char *mode, int asynchronous,
                                   DVM_ResourcePlan *selected, FVM_PortFile **file,
-                                  FVM_PortDirectory **directory, DVM_VfsHandle *provider_output, unsigned *fd_access)
+                                  FVM_PortDirectory **directory, DVM_VfsHandle *provider_output,
+                                  unsigned *fd_access, char *logical)
 {
     if (!provider_output || provider_output->ops || provider_output->state || !fd_access)
     {
         return FVM_INVALID_ARGUMENT;
     }
     *fd_access = 0;
-    return open_result(path, mode, asynchronous, selected, file, directory, provider_output, fd_access);
+    return open_result(path, mode, asynchronous, selected, file, directory, provider_output, fd_access, logical);
 }
 
 

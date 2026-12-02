@@ -10,6 +10,7 @@
 #include "runt.h"
 #include "runqueue.h"
 #include "process_environment.h"
+#include "child_wait.h"
 #include "vfs/launch/runtime.h"
 #include "sys_capture.h"
 #include "vfs/boot.h"
@@ -77,7 +78,8 @@ int dvm_process_environment_init(Prog *process, Prog *parent)
         return 0;
     }
     owner->inherited_channels = channels;
-    if (!dvm_module_environment_inherit(process, parent) || !dvm_launch_process_inherit(process, parent))
+    if (!dvm_module_environment_inherit(process, parent) || !dvm_launch_process_inherit(process, parent) ||
+        !dvm_child_wait_inherit(process, parent))
     {
         dvm_process_environment_destroy(process);
         return 0;
@@ -99,6 +101,7 @@ void dvm_process_environment_destroy(Prog *process)
     if (process)
     {
         DVM_RuntimeProcess *owner = (DVM_RuntimeProcess *)process;
+        dvm_child_wait_release(process);
         unibusownerretired(owner->unibus, (uintptr_t)process);
         unibusrelease(owner->unibus);
         owner->unibus = NULL;

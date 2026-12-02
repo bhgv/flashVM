@@ -10,6 +10,11 @@
 install_runtime_payload() {
     file=$(program "$base" limbo_dis)
     copy_file "$file" "$destination/limbo-native" 755
+    copy_tree "$base/shell" "$destination/shell"
+    for file in appl/cmd/sh/sh.b appl/cmd/sh/std.b appl/cmd/echo.b appl/cmd/cat.b \
+        appl/cmd/cd.b appl/cmd/ls.b appl/cmd/pwd.b appl/lib/filepat.b appl/lib/workdir.b; do
+        copy_file "$ROOT/disVM/upstream/$file" "$destination/source/inferno/$file"
+    done
     copy_file "$base/bootstrap/target-abi.json" "$destination/ABI.json"
     for file in "$base"/*.dis "$base"/*.sbl; do
         case "$(basename "$file")" in
@@ -371,7 +376,7 @@ install_runtime_payload() {
     copy_tree "$ROOT/tools/limbo-bootstrap/upstream/module" "$destination/include/limbo"
     # EN/RU: Ship interfaces for the extra libraries and builtins in this runtime.
     # Поставить интерфейсы дополнительных библиотек и builtin этого runtime.
-    for file in debug dis loader readdir regex srv styx styxservers; do
+    for file in debug dis loader readdir regex srv styx styxservers sh filepat env daytime; do
         copy_file "$ROOT/disVM/upstream/module/$file.m" "$destination/include/limbo/$file.m"
     done
     copy_file "$ROOT/disVM/upstream/appl/lib/tests/regex-unicode.b" "$destination/examples/regex-unicode.b"

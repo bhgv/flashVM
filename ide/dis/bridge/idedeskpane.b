@@ -372,6 +372,9 @@ serve(kind: int, path, text: string, requests: chan of Request, sys: Sys,
                         builds <-= Idebuildpanel->Request(1, operation, current.revision, sourcekind, target, 1, path, answers);
                         built := <-answers;
                         diagnostic = "Build status=" + string built.status + " stage=" + string built.compiler + " " + built.diagnostic;
+                        if (built.status == panel->NoDiagnostic) {
+                            diagnostic = "No selectable source error for this revision. " + built.diagnostic;
+                        }
                         if (built.status == panel->Ok) {
                             status = core->Ok;
                             if (request.operation == Diagnostic) {

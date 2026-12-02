@@ -19,6 +19,7 @@ typedef struct DVM_FileSlot
     DVM_FileGate *gate; /* Reservation identity, non-NULL until detachment. */
     DVM_CloseJob *job; /* Preallocated retirement node, owned with the gate. */
     DVM_VfsHandle resource; /* Published native ownership, empty until open succeeds. */
+    char *path; /* Owned virtual path captured during Sys.open/create, or NULL. */
 } DVM_FileSlot;
 
 
@@ -122,4 +123,14 @@ DVM_VfsHandle *dvm_runtime_resource(int descriptor);
  * No callback runs under registry lock. Перенести provider в свой reserved slot,
  * очистить source; invalid ownership fatal. Без callback под registry lock. */
 void dvm_file_slots_publish_resource(int descriptor, DVM_VfsHandle *resource);
+
+
+/* EN: Save a copy of logical path on the caller's newly opened descriptor.
+ * RU: Сохранить копию логического path в только что открытом дескрипторе. */
+void dvm_file_slots_set_path(int descriptor, const char *path);
+
+
+/* EN: Borrow the immutable open path while a descriptor pin keeps it live.
+ * RU: Заимствовать неизменяемый путь, пока ссылка удерживает descriptor. */
+const char *dvm_file_slots_path(int descriptor);
 #endif

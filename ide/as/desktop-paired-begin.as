@@ -6,6 +6,9 @@
 // EN: Read BeginView from the current wire record and prepare an invisible scene.
 // RU: Прочитать BeginView и подготовить невидимый снимок.
 function beginDesktopScene() {
+    // EN: Unsolicited output can start a scene while regular input is ready.
+    // RU: Фоновый вывод может начать снимок при готовом обычном вводе.
+    desktopReady = false;
     desktopStagedPaneWorkers = [];
     var discarded = _root.discardDesktopPalette();
     var reset = _root.resetDesktopVectorScene();
@@ -22,6 +25,7 @@ function beginDesktopScene() {
     desktopScroll = ("0x" + desktopWire.substr(69, 8)) * 1;
     desktopScale = ("0x" + desktopWire.substr(77, 8)) / 100;
     desktopPan = ("0x" + desktopWire.substr(85, 8)) * 1;
+    desktopReveal = desktopWire.substr(93, 8);
     if (desktopSign.indexOf(desktopWire.substr(85, 1)) + 1) {
         desktopPan = desktopPan - 65536 * 65536;
     }

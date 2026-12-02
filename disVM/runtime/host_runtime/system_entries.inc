@@ -132,10 +132,24 @@ void Sys_open(void *frame)
         descriptor = -1;
         if (call->mode == OREAD || call->mode == Sys_OWRITE || call->mode == Sys_ORDWR)
         { /* [GC:] The unpublished FD is a C-held root across native waiting. */
-            ptradd(D2H(result));
-            Setmark(D2H(result));
-            descriptor = open_file_mode(path, call->mode == OREAD ? "r" : call->mode == Sys_ORDWR ? "rwo" : "wo", 1);
-            ptrdel(D2H(result));
+            DVM_VfsHandle waitfile = {0};
+            int special = call->mode == OREAD ? dvm_child_wait_open(currun(), path, &waitfile) : 0;
+            if (special > 0)
+            {
+                descriptor = dvm_install_guest_file(&waitfile, FVM_ACCESS_READ);
+                dvm_vfs_close(&waitfile);
+            }
+            else if (!special)
+            {
+                ptradd(D2H(result));
+                Setmark(D2H(result));
+                descriptor = open_file_mode(path, call->mode == OREAD ? "r" : call->mode == Sys_ORDWR ? "rwo" : "wo", 1);
+                ptrdel(D2H(result));
+            }
+            else
+            {
+                kwerrstr("cannot open child wait file");
+            }
         }
         else
         {
@@ -199,27 +213,26 @@ void Sys_fildes(void *frame)
     Sys_FD *old;
     dvm_sys_capture(frame, call, sizeof(*call), offsetof(F_Sys_fildes, ret), sizeof(*call->ret));
     old = dvm_sys_owner(call->ret);
-    int slot = call->fd >= 0 && call->fd < DVM_LAUNCH_FD_COUNT ?
-        dvm_launch_file_current((int)call->fd) : -1;
-    if (slot >= 0 || (call->fd >= 0 && call->fd <= 2 && !dvm_launch_file_hidden((unsigned)call->fd)))
+    if (call->fd >= 0 && call->fd < DVM_LAUNCH_FD_COUNT)
     {
         result = H2D(Sys_FD *, heapz(TFD));
         result->fd = -1;
-        if (slot >= 0 && !dvm_file_slots_retain_launch(slot))
-        {
-            destroy(result);
-            result = H;
-            kwerrstr("cannot retain inherited descriptor");
-        }
-        else
+        unsigned access;
+        int slot = dvm_launch_pin_current_file((int)call->fd, &access);
+        if (slot >= 0 || (slot == -1 && call->fd <= 2 && !dvm_launch_file_hidden((unsigned)call->fd)))
         {
             result->fd = call->fd;
             ((DVM_SysFD *)result)->launch_slot = slot >= 0 ? slot : 0;
         }
+        else
+        {
+            destroy(result);
+            result = H;
+        }
     }
-    else
+    if (result == H)
     {
-        kwerrstr("descriptor is not inherited by this launch");
+        kwerrstr("descriptor is not open in the current file view");
     }
     publish_descriptor(call->ret, result, old);
 }

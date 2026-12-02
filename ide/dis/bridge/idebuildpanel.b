@@ -118,12 +118,14 @@ serve(core: Idecore, document: chan of Idecore->Request, workspace: Ideworkspace
             }
         } else if (request.operation == Diagnostic) {
             response.status = NoDiagnostic;
+            if (attempted == snapshot.revision) {
+                response.compiler = laststage;
+                response.diagnostic = diagnostic;
+            }
             if (attempted == snapshot.revision && offset >= 0 && length >= 0 &&
                 offset <= 2147483647 - length) {
                 response.document = doccall(document, core->Utf8Span, snapshot.revision,
                                             offset, offset + length);
-                response.compiler = laststage;
-                response.diagnostic = diagnostic;
                 if (response.document.status == core->Ok) {
                     response.status = Ok;
                 } else if (response.document.status == core->Conflict) {

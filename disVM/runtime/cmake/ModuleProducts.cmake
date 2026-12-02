@@ -46,6 +46,8 @@ set(module_sources "${root}/ide/dis/bridge/ideatlas.b" "${root}/ide/dis/bridge/i
   "${root}/ide/dis/examples/graphical-editor/field-demo.b" "${root}/disVM/broker/brokerdiag.b" "${root}/ide/dis/bridge/ideprojection.b"
   "${root}/ide/dis/examples/projection/main.b" "${root}/ide/dis/bridge/ideinspect.b" "${root}/ide/dis/bridge/idevalue.b" "${root}/ide/dis/bridge/idedocprojection.b"
   "${view}/libraries/regex.b" "${u}/appl/lib/tests/regex-unicode.b" "${root}/ide/dis/bridge/idebrowser.b")
+list(APPEND module_names ideterminal)
+list(APPEND module_sources "${root}/ide/dis/bridge/ideterminal.b")
 file(GLOB module_headers "${root}/ide/dis/*.m" "${root}/ide/dis/bridge/*.m"
   "${root}/ide/dis/examples/workspace/*.m" "${root}/disVM/module/*.m" "${root}/disVM/broker/*.m" "${u}/module/*.m")
 list(APPEND module_headers "${root}/disVM/limbo/scalarowner_loaded.b"

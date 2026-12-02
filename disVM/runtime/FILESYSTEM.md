@@ -59,6 +59,27 @@ Times are signed Unix seconds; permissions contain the low nine bits plus DMDIR.
 POSIX uid/gid are decimal IDs. Windows uid/gid are empty and permissions are based
 on read-only attributes, not Windows ACL interpretation. `muid` is empty.
 
+## File views and command streams
+
+- `sys->pipe(array[2] of ref Sys->FD)` fills the first two cells with the
+  connected ends on success. Each direction buffers up to 16 KiB. Empty
+  reads and writes to a full buffer wait on the calling resident and can be
+  cancelled. Reads drain queued data before EOF. Writes to a closed end fail.
+- `sys->dup(old, new)` maps an open file number to a new number in the
+  calling resident's view. Both share the underlying handle and its position.
+  Pass `-1` as `new` to request a free number. The result is that number
+  or `-1` on failure. Remapping uses runtime-managed descriptors.
+- `sys->pctl(Sys->FORKFD, nil)` copies the current file view.
+  `sys->pctl(Sys->NEWFD, keep)` copies the selected FD numbers.
+  Each returns the caller's PID on success. A spawned process inherits the
+  caller's current view. References to existing FD values keep their handles.
+- `sys->fd2path(fd)` returns the logical name recorded at open or `nil`
+  for unnamed streams. Renaming a file does not change this recorded name.
+- A resident can open its own `#p/PID/wait` or `/prog/PID/wait` for reading.
+  Each read waits for one child started since the queue was opened and returns
+  its PID and exit status. The queue holds up to 128 unread exits and reports
+  overflow on the next read. Inferno `sh` uses this to wait for commands.
+
 ## Portable API ownership
 
 All declarations below are in [filesystem_port.h](../../flashVM/ports/filesystem_port.h).

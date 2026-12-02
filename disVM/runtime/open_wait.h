@@ -38,11 +38,14 @@ void dvm_open_statistics(void);
 
 /* EN/RU: Capture native/provider selection once; return native handles or one
  * provider_output (initially empty). fd_access receives the original mode bits
- * for an asynchronous non-directory open, otherwise zero. All I/O is native.
+ * for an asynchronous non-directory open, otherwise zero. logical is optional
+ * writable DVM_NS_PATH_LIMIT storage for the opened virtual path.
  * Захватить selection один раз; вернуть native handles либо provider_output
  * (изначально пустой). fd_access получает исходный режим файла при
- * асинхронном открытии, иначе ноль. Весь I/O внутри native admission. */
+ * асинхронном открытии, иначе ноль. logical — необязательный буфер
+ * DVM_NS_PATH_LIMIT для виртуального пути. */
 FVM_Result dvm_open_wait_resource(const char *path, const char *mode, int asynchronous,
                                   DVM_ResourcePlan *selected, FVM_PortFile **file,
-                                  FVM_PortDirectory **directory, DVM_VfsHandle *provider_output, unsigned *fd_access);
+                                  FVM_PortDirectory **directory, DVM_VfsHandle *provider_output,
+                                  unsigned *fd_access, char *logical);
 #endif

@@ -48,6 +48,14 @@ function commitDesktopScene() {
     if (desktopLocalChrome) {
         desktopLocalActive = desktopStagedActive;
         desktopHelpShown = desktopStagedHelpShown;
+        // EN: An explicit reveal, such as opening the terminal, places its pane.
+        // RU: Явное открытие окна, например терминала, задаёт положение стола.
+        if (desktopReveal.indexOf(desktopFrontReveal)) {
+            desktopFrontReveal = desktopReveal;
+            desktopTableOwned = false;
+            desktopViewportPending = false;
+            desktopViewportFlight = false;
+        }
         if (desktopViewportFlight) {
             desktopViewportFlight = false;
             desktopTableOwned = desktopViewportPending;

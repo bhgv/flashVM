@@ -28,6 +28,32 @@ For deterministic local probes, use `--headless --capture frame.ppm`.
 The `disvm-editor` package builds and installs two separate executables,
 `disvm` and `flashvm_styx_player`.
 
+## Build, Debug and Terminal
+
+Use **Build → Build** to compile the current source revision. **Build → Error**
+selects the current diagnostic in its source, and **Build → Log** opens the
+build output. The source editor stays the build target when you switch to the
+log or the terminal. **Debug → Panels** opens the debugger windows. **Flash**
+and **Dis** attach to the corresponding target, **Cont.** resumes execution,
+and **Step** and **Next** advance it. [Debugger setup](DEBUGGER.md)
+
+**Build → Term** opens the Inferno `sh` in the workspace. It includes the
+standard `std` built-ins and `echo`, `cat`, `cd`, `ls` and `pwd`.
+The shell has its own working directory. Enter sends a line to standard input,
+including when a foreground command is reading. Standard output and error
+share the terminal transcript. Use Up and Down for command history,
+Page Up and Page Down for scrollback, and Ctrl+D on an empty line for EOF.
+
+```sh
+echo 'hello' | cat
+echo 'saved in the workspace' > output.txt
+cat output.txt
+```
+
+Run a workspace command with `./program.dis` if it exports the standard
+Inferno `Command.init` entry point. The terminal supports line input and
+text output. Closing its window and opening **Term** again starts a new shell.
+
 ## Starting the daemon separately
 
 Start FlashVM in the installed package directory.

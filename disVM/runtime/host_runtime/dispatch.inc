@@ -138,7 +138,10 @@ static int runtime_dispatch_turn(void)
         DVM_RuntimeProcess *launch = (DVM_RuntimeProcess *)process;
         int failed_launch = launch->report_launch_exit &&
             (owner_error()[0] || (__atomic_load_n(&process->flags, __ATOMIC_ACQUIRE) & Pkilled));
-        if (owner_error()[0] && !launch->report_launch_exit)
+        char child_status[ERRMAX];
+        snprintf(child_status, sizeof(child_status), "%s", owner_error()[0] ? owner_error() :
+            (__atomic_load_n(&process->flags, __ATOMIC_ACQUIRE) & Pkilled) ? "killed" : "");
+        if (owner_error()[0] && !launch->report_launch_exit && !launch->child_exit)
         {
             const char *path;
             long pc;
@@ -195,6 +198,8 @@ static int runtime_dispatch_turn(void)
             int parent_pid = retired->exit_notify_parent ? retired->parent_pid : 0;
             int child_pid = process->pid;
             DVM_OwnerMessage *reply = retired->retirement_reply;
+            DVM_ChildExit *completion = retired->child_exit;
+            retired->child_exit = NULL;
             retired->retirement_reply = NULL;
             if (process == initial_guest)
             {
@@ -218,6 +223,7 @@ static int runtime_dispatch_turn(void)
             free(process);
             __atomic_fetch_sub(&live, 1, __ATOMIC_RELAXED);
             publish_child_exit(parent_pid, child_pid, reply);
+            dvm_child_wait_report(completion, child_pid, child_status);
             if (native_spawn)
             {
                 __atomic_fetch_sub(&resident_retirements, 1, __ATOMIC_RELEASE);

@@ -6,6 +6,7 @@
 
 include("${CMAKE_CURRENT_LIST_DIR}/EditorTargets.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/DesktopModules.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/ShellModules.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/CompilerModules.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/NativeModules.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/RuntimeExamples.cmake")

@@ -3,6 +3,7 @@
  * RU: Отделить поставляемые импорты и ресурсы от живого каталога вызывающего.
  */
 #include "mount_assets.h"
+#include "../vfs/boot.h"
 #include "../vfs/export.h"
 #include "../vfs/internal.h"
 #include <string.h>
@@ -71,5 +72,5 @@ int dvm_terminal_mount_assets(DVM_Namespace *group, const char *package)
     group->load_anchor = imports;
     strcpy(group->load_directory, PAIRED_ASSETS);
     strcpy(group->load_source, package);
-    return 1;
+    return dvm_namespace_shell(group);
 }

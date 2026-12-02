@@ -74,6 +74,27 @@ int dvm_launch_vars_view(DVM_LaunchFiles *files, DVM_Provider **out);
 int dvm_launch_file_current(int number);
 
 
+/* EN: Pin the current file at guest number. Return its native slot, -1 if
+ * absent, -2 if a live file cannot be retained. Write access on success only.
+ * RU: Удержать текущий файл с номером number. Вернуть слот, -1 если файла
+ * нет, -2 при ошибке удержания. Записать access только при успехе. */
+int dvm_launch_pin_current_file(int number, unsigned *access);
+
+
+/* EN: Fork the current file view, retaining only numbers selected by keep.
+ * A mask of all ones keeps all files. Return one on an atomic replacement.
+ * RU: Отделить таблицу текущего процесса, сохраняя номера из keep.
+ * Маска из единиц сохраняет всё. Один при успешной замене. */
+int dvm_launch_fork_files(uint32_t keep);
+
+
+/* EN: Map a current FD to a requested number, or choose one when number is -1.
+ * Return the guest number or -1. Source and aliases share an open cursor.
+ * RU: Сопоставить текущий FD номеру number, -1 выбирает свободный номер.
+ * Вернуть номер либо -1. Исходник и копии разделяют открытый курсор. */
+int dvm_launch_dup_file(int source, int number);
+
+
 /* EN/RU: Return the occupied or intentionally hidden guest numbers in the current launch, or zero.
  * Вернуть маску переданных или явно скрытых номеров текущего запуска, иначе ноль. */
 uint32_t dvm_launch_file_mask(void);

@@ -27,7 +27,7 @@ function applyDesktopRecord() {
                 var presented = hostInput.publishFrame(desktopPresentation, true);
             }
         }
-        if (!kind.indexOf("0001002d") * !(desktopWire.length - 53) *
+        if (!kind.indexOf("0001002d") * !(desktopWire.length - 53) * !desktopOpen *
             !desktopWire.substr(29, 8).indexOf(desktopFrontTicket)) {
             desktopReady = !desktopInkSending * !desktopDragInFlight;
         }

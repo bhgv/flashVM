@@ -80,7 +80,7 @@ int dvm_file_slots_reserve_launch(DVM_FileGate *gate, DVM_CloseJob *job)
  * См. file_slots.h; удерживаемая ссылка исключает повторное применение слота. */
 int dvm_file_slots_retain_launch(int descriptor)
 {
-    if (descriptor < DVM_LAUNCH_SLOT_FIRST || !valid(descriptor))
+    if (!valid(descriptor))
     {
         return 0;
     }
@@ -100,6 +100,7 @@ int dvm_file_slots_retain_launch(int descriptor)
  * RU: Освободить отсоединённые ресурсы вне мьютекса реестра. */
 static void retire(DVM_FileSlot *slot)
 {
+    free(slot->path);
     if (slot->gate && !dvm_file_gate_destroy(slot->gate))
     {
         abort();
@@ -112,6 +113,26 @@ static void retire(DVM_FileSlot *slot)
     {
         dvm_close_discard(slot->job);
     }
+}
+
+
+/* EN/RU: See file_slots.h. / См. file_slots.h. */
+void dvm_file_slots_set_path(int descriptor, const char *path)
+{
+    char *copy = *path ? strdup(path) : NULL;
+    fvm_port_registry_lock();
+    slots[descriptor].path = copy;
+    fvm_port_registry_unlock();
+}
+
+
+/* EN/RU: See file_slots.h. / См. file_slots.h. */
+const char *dvm_file_slots_path(int descriptor)
+{
+    fvm_port_registry_lock();
+    const char *path = valid(descriptor) ? slots[descriptor].path : NULL;
+    fvm_port_registry_unlock();
+    return path;
 }
 
 

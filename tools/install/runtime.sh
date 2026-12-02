@@ -232,9 +232,10 @@ install_runtime_package() {
     copy_file "$ROOT/ide/ENTRYPOINTS.md" "$destination/ENTRYPOINTS.md"
     copy_file "$ROOT/ide/DESKTOP-PAIRED.md" "$destination/DESKTOP-PAIRED.md"
     copy_file "$ROOT/ide/DESKTOP-PAIRED.ru.md" "$destination/DESKTOP-PAIRED.ru.md"
-    for file in desktop desktop-ink desktop-drop desktop-palette desktop-profile; do
+    for file in desktop desktop-ink desktop-drop desktop-palette desktop-profile desktop-build; do
         copy_file "$ROOT/ide/dis/app/$file.b" "$destination/source/$file.b"
     done
+    copy_file "$ROOT/ide/dis/bridge/ideterminal.b" "$destination/source/ideterminal.b"
     copy_file "$ROOT/ide/dis/app/desktop.m" "$destination/include/limbo/desktop.m"
     if [[ -f "$base/desktop-paired.dis" ]]; then
         copy_file "$ROOT/ide/dis/app/desktop-paired.b" "$destination/source/desktop-paired.b"

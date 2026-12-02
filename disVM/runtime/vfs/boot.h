@@ -14,6 +14,14 @@
 int dvm_namespace_boot_initialize(const char *package_directory);
 
 
+/* EN: Bind the shell below the trusted import directory at /dis. Keep existing
+ * directories underneath it. Return one on success or absent package.
+ * RU: Подключить каталог shell к /dis поверх существующего каталога.
+ * Источник находится в доверенном каталоге импорта. Вернуть один при успехе
+ * либо при отсутствии пакета. */
+int dvm_namespace_shell(DVM_Namespace *group);
+
+
 /* EN/RU: Borrow immutable startup group pointer; no foreign guest mutation rights.
  * Заимствовать startup group pointer; прав изменения чужого гостя не даёт. */
 DVM_Namespace *dvm_namespace_boot_group(void);

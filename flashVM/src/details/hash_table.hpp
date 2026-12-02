@@ -51,11 +51,13 @@ template <class K, class V> class map
         const K first;      /* Key associated with this map entry. */
         V second;           /* Value associated with this map entry. */
         entry *next;        /* Link to the next entry. */
+        entry *previous;    /* Prior entry in enumeration order, or null at the head. */
         entry *bucket_next; /* Next entry in the same hash bucket. */
 
 
-        /* Initialize entry and its owned state. */
-        entry(const K &k) : first(k), second(), next(0), bucket_next(0)
+        /* EN: Construct an unlinked entry with a copy of key k.
+         * RU: Создать несвязанную запись с копией ключа k. */
+        entry(const K &k) : first(k), second(), next(0), previous(0), bucket_next(0)
         {
         }
     };
@@ -237,10 +239,11 @@ template <class K, class V> class map
         }
     }
 
-    /* Removing a catch binding must also remove it from enumeration. */
 
-
-    /* Compute and return erase. */
+    /* EN: Remove key from its bucket and enumeration in one pass over the
+     * bucket. Return false for an absent key. Other entry addresses stay valid.
+     * RU: Удалить key из корзины и порядка обхода за один проход по корзине.
+     * Вернуть false, если ключа нет. Адреса прочих записей сохраняются. */
     bool erase(const K &key)
     {
         if (!capacity_)
@@ -261,22 +264,21 @@ template <class K, class V> class map
         }
         entry *victim = *link;
         *link = victim->bucket_next;
-        entry *previous = 0;
-        for (entry *e = head_; e != victim; e = e->next)
+        if (victim->previous)
         {
-            previous = e;
-        }
-        if (previous)
-        {
-            previous->next = victim->next;
+            victim->previous->next = victim->next;
         }
         else
         {
             head_ = victim->next;
         }
-        if (tail_ == victim)
+        if (victim->next)
         {
-            tail_ = previous;
+            victim->next->previous = victim->previous;
+        }
+        else
+        {
+            tail_ = victim->previous;
         }
         delete victim;
         --count_;
@@ -330,7 +332,10 @@ template <class K, class V> class map
     }
 
 
-    /* Compute and return &operator[](const K &key). */
+    /* EN: Return the slot at key, appending a default slot if absent.
+     * Allocation may fail before insertion. Existing entries stay valid.
+     * RU: Вернуть ячейку key, при отсутствии добавить ячейку со значением
+     * по умолчанию. Выделение может отказать до вставки. Старые ячейки живы. */
     V &operator[](const K &key)
     {
         iterator it = find(key);
@@ -350,6 +355,7 @@ template <class K, class V> class map
         /* Computation / Вычисление и обновление состояния. */
         e->bucket_next = buckets_[k];
         buckets_[k] = e;
+        e->previous = tail_;
         if (tail_)
         {
             tail_->next = e;

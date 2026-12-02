@@ -21,6 +21,7 @@
 #include "bind_wait.h"
 #include "../../native/movie/service.h"
 #include "launch/terminal.h"
+#include "../launch_files.h"
 #include "../module_interface/environment.h"
 #include <string.h>
 
@@ -74,10 +75,32 @@ static void publish(WORD *destination, int result)
 }
 
 
-/* EN: Detach namespace with coherent retained directory identities. Unsupported
- * flags/movefd leave the group unchanged; frame is captured before allocation.
- * RU: Отделить namespace с retained identities. Неподдержанные flags/movefd
- * не меняют группу; frame захватывается до allocation. */
+/* EN: Resolve the selected file numbers from a rooted immutable NC64 int list.
+ * Return one and write the mask, or zero on an invalid number or shape.
+ * RU: Прочитать номера файлов из rooted списка int. Вернуть один и записать
+ * маску либо ноль при неверном номере или форме. */
+static int file_selection(List *list, uint32_t *keep)
+{
+    uint32_t mask = 0;
+    while (list != H)
+    {
+        if (D2H(list)->t != &Tlist || list->t != nil ||
+            list->data[0] < 0 || list->data[0] >= DVM_LAUNCH_FD_COUNT)
+        {
+            return 0;
+        }
+        mask |= UINT32_C(1) << list->data[0];
+        list = list->tail;
+    }
+    *keep = mask;
+    return 1;
+}
+
+
+/* EN: Detach a namespace or file view from the current resident. On mismatch
+ * or allocation failure publish -1. Source groups remain pinned during cloning.
+ * RU: Отделить namespace либо таблицу FD текущего резидента. При неверных
+ * аргументах или ошибке аллокации вернуть -1. При копировании группы удерживаются. */
 void Sys_pctl(void *frame)
 {
     F_Sys_pctl call;
@@ -85,9 +108,24 @@ void Sys_pctl(void *frame)
     DVM_RuntimeProcess *owner = (DVM_RuntimeProcess *)process;
     DVM_Namespace *replacement = NULL;
     dvm_sys_capture(frame, &call, sizeof(call), offsetof(F_Sys_pctl, ret), sizeof(*call.ret));
+    if (call.flags == Sys_FORKFD || call.flags == Sys_NEWFD)
+    {
+        uint32_t keep = UINT32_MAX;
+        if ((call.flags == Sys_FORKFD ? call.movefd == H : file_selection(call.movefd, &keep)) &&
+            dvm_launch_fork_files(keep))
+        {
+            publish(call.ret, process->pid);
+        }
+        else
+        {
+            kwerrstr("cannot detach descriptor view");
+            publish(call.ret, -1);
+        }
+        return;
+    }
     if ((call.flags != 0 && call.flags != Sys_FORKNS && call.flags != Sys_NEWNS) || call.movefd != H)
     {
-        kwerrstr("pctl supports namespace-only FORKNS or NEWNS with nil movefd");
+        kwerrstr("unsupported pctl flags or descriptor list");
         publish(call.ret, -1);
         return;
     }

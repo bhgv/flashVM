@@ -14,7 +14,7 @@ for commands and copied snapshots.
 | **Flash** | A Styx mount of a separate player at `/debug-target`. The IDE opens `/debug-target/.state`. |
 | **Dis** | Two connected streams to an external DisVM started with `--debug-fds`. Pass the IDE's ends as `--fd 8 CONTROL --fd 9 REPLIES` before the mounted launch separator. The IDE opens `/.fd/8` for commands and `/.fd/9` for replies and selects the first available PID. |
 
-For an external FlashVM player, select **Flash** and then **Run**. Attaching
+For an external FlashVM player, select **Flash** and then **Cont.**. Attaching
 for the first time pauses the timeline. **Pause** requests a stop at the next
 action boundary. **Break** sets a breakpoint at the current action, and
 **Clear** removes it. **Step** enters calls and **Next** steps over them.

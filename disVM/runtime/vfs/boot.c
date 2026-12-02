@@ -12,6 +12,35 @@
 static DVM_Namespace *startup_group; /* Published before guests; retained until every owner joins. */
 
 
+/* EN/RU: See boot.h. / См. boot.h. */
+int dvm_namespace_shell(DVM_Namespace *group)
+{
+    DVM_ResourcePlan source, target;
+    FVM_FileInfo info;
+    if (!dvm_resource_plan(group, "shell", 1, &source))
+    {
+        return 0;
+    }
+    int ok = 1;
+    if (dvm_resource_info(&source, &info) == FVM_OK && info.directory)
+    {
+        ok = dvm_resource_plan(group, "/dis", 0, &target);
+        if (ok)
+        {
+            unsigned order = 0;
+            if (dvm_resource_info(&target, &info) == FVM_OK && info.directory)
+            {
+                order = DVM_NS_BEFORE;
+            }
+            ok = dvm_namespace_bind_layers(group, &source, &target, order, 1, "") == 1;
+            dvm_resource_close(&target);
+        }
+    }
+    dvm_resource_close(&source);
+    return ok;
+}
+
+
 /* EN/RU: See boot.h. Source snapshots stay native; no filesystem I/O under lock.
  * См. boot.h. Source snapshots native; без файлового I/O под mutex. */
 int dvm_namespace_boot_initialize(const char *package_directory)
@@ -52,6 +81,11 @@ int dvm_namespace_boot_initialize(const char *package_directory)
             dvm_namespace_release(group);
             return 0;
         }
+    }
+    if (!dvm_namespace_shell(group))
+    {
+        dvm_namespace_release(group);
+        return 0;
     }
     DVM_Provider *events = dvm_sysevents_device();
     if (!events || !dvm_namespace_plan(group, "/dev/sysevents", &on) ||

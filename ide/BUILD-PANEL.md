@@ -2,7 +2,11 @@
 
 # Build panel on Dis — v0.1903
 
-The graphical editor now builds its current document with **F7** and selects its
+In the paired desktop, **Build → Build** compiles the current source,
+**Error** selects its diagnostic, and **Log** shows the build output.
+**Term** opens the interactive Inferno shell. [Paired desktop controls](DESKTOP-PAIRED.md#build-debug-and-terminal)
+
+The graphical editor builds its current document with **F7** and selects its
 last source diagnostic with **F8**. Application policy executes in Limbo/Dis;
 FlashVM renders the channel view. For Limbo, `$Fircompiler` runs the packaged
 Coco/R compiler and NC64 linker on the exact editor snapshot.

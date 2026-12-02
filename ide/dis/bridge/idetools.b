@@ -1,11 +1,15 @@
+# Copyright (c) 2026 bhgv
+# EN: Map visible toolbar ordinals and popup rows to copied command values.
+# RU: Преобразование позиций тулбара и строк меню в значения команд.
 implement Idetools;
 include "idetools.m";
 
 
-# Return one bounded toolbar label. No mutable UI state or native data is kept.
+# EN: Return the caption for one-based toolbar index, or empty outside bounds.
+# RU: Вернуть подпись позиции index от единицы, пустую за пределами тулбара.
 name(index: int): string
 {
-    names := array[] of {"Files", "Save", "Build", "Edit", "Debug", "Help", "Search", "Find", "Undo", "Redo", "View"};
+    names := array[] of {"Files", "Save", "Edit", "Build", "Debug", "Help", "Search", "Find", "Undo", "Redo", "View"};
     if (index < 1 || index > len names) {
         return "";
     }
@@ -13,10 +17,11 @@ name(index: int): string
 }
 
 
-# Preserve legacy shortcut indices while mapping added tools to explicit actions.
+# EN: Map one-based toolbar index to its application action, or zero.
+# RU: Преобразовать позицию index от единицы в команду приложения либо ноль.
 action(index: int): int
 {
-    actions := array[] of {Files, 2, 3, Edit, Debug, 6, Search, Find, Undo, Redo, Windows};
+    actions := array[] of {Files, 2, Edit, Build, Debug, 6, Search, Find, Undo, Redo, Windows};
     if (index < 1 || index > len actions) {
         return 0;
     }
@@ -24,18 +29,23 @@ action(index: int): int
 }
 
 
-# Return whether an action owns a left-opening subpalette, not a document.
+# EN: Tell whether action value owns a popup.
+# RU: Определить, открывает ли команда value меню.
 palette(value: int): int
 {
-    return value == Debug || value == Files || value == Edit || value == Search || value == Windows;
+    return value == Build || value == Debug || value == Files || value == Edit || value == Search || value == Windows;
 }
 
 
-# Return fresh immutable labels; the app resolves recent paths, never the view.
+# EN: Return a fresh array of row labels for palette value, empty for direct actions.
+# RU: Вернуть новый массив подписей меню value, пустой для прямых команд.
 rows(value: int): array of string
 {
+    if (value == Build) {
+        return array[] of {"Build", "Error", "Log", "Term"};
+    }
     if (value == Debug) {
-        return array[] of {"Panels", "Flash", "Dis", "Pause", "Run", "Step", "Next", "Break", "Clear", "Detach", "Profile"};
+        return array[] of {"Panels", "Flash", "Dis", "Pause", "Cont.", "Step", "Next", "Break", "Clear", "Detach", "Profile"};
     }
     if (value == Files) {
         return array[] of {"Limbo", "AS1", "AS2", "AS3", "SVG", "Open", "Save", "SaveAs", "Undo", "Redo", "R1", "R2", "R3", "R4", "Close", "Quit"};
@@ -53,11 +63,16 @@ rows(value: int): array of string
 }
 
 
-# Map the exact displayed row to its application command. Invalid rows are inert.
+# EN: Resolve zero-based row of palette value to an app command. Return zero
+# for an invalid row or palette. No command runs here.
+# RU: Сопоставить строку row от нуля меню value с командой приложения.
+# Для неверной строки или меню вернуть ноль. Команда здесь не исполняется.
 command(value, row: int): int
 {
     commands: array of int;
-    if (value == Debug) {
+    if (value == Build) {
+        commands = array[] of {Build, BuildDiagnostic, BuildLog, BuildTerminal};
+    } else if (value == Debug) {
         commands = array[] of {Debug, DebugFlash, DebugDis, DebugPause, DebugContinue,
             DebugStep, DebugNext, DebugBreak, DebugClear, DebugDetach, DebugProfile};
     } else if (value == Files) {
@@ -66,8 +81,7 @@ command(value, row: int): int
         commands = array[] of {Undo, Redo, 14, 15, 16};
     } else if (value == Search) {
         commands = array[] of {Find, Replace};
-    }
-    if (value == Windows) {
+    } else if (value == Windows) {
         commands = array[] of {10, 11, 18, 19, 8};
     }
     if (row < 0 || row >= len commands) {
@@ -77,11 +91,11 @@ command(value, row: int): int
 }
 
 
-# Preserve MovieClip identities when toolbar order is simplified. Invalid index
-# returns zero; values never identify a document or transfer ownership.
+# EN: Find the stable MovieClip identity for toolbar index, or zero.
+# RU: Найти стабильный ID MovieClip для позиции index либо вернуть ноль.
 identity(index: int): int
 {
-    identities := array[] of {64, 42, 43, 65, 45, 46, 66, 69, 67, 68, 70};
+    identities := array[] of {64, 42, 65, 43, 45, 46, 66, 69, 67, 68, 70};
     if (index < 1 || index > len identities) {
         return 0;
     }
@@ -89,7 +103,8 @@ identity(index: int): int
 }
 
 
-# Locate the visible command that owns a palette. Return zero when it is absent.
+# EN: Find the one-based toolbar index for action value, or zero.
+# RU: Найти позицию от единицы для команды value либо вернуть ноль.
 index(value: int): int
 {
     for (ordinal := 1; ordinal <= Count; ordinal++) {

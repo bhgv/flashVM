@@ -39,6 +39,8 @@ typedef struct DVM_RuntimeProcess
     int exit_notify_parent;            /* A parent parked until this guest retires. */
     int exit_wait_pid;                 /* Child awaited by a prepared killwait frame. */
     int exit_ready_pid;                /* Retired child acknowledged by the next MCALL retry. */
+    struct DVM_ChildWait *child_wait;    /* Parent-owned /prog/PID/wait queue, allocated on first open. */
+    struct DVM_ChildExit *child_exit;    /* Reserved parent completion or NULL with no wait subscriber. */
     int parent_pid;                    /* Immutable numeric identity of the spawning guest. */
     int lifetime_holds;                /* Native borrows acquired under the heap turn. */
     DVM_MessageEndpoint *messages;     /* Dedicated guest registration, stable until retirement. */

@@ -80,7 +80,9 @@ int dvm_runtime_open_selected(const char *path, const char *mode, int asynchrono
         return -1;
     }
     unsigned access;
-    status = dvm_open_wait_resource(path, mode, asynchronous, selected, &file, &directory, &provider_output, &access);
+    char logical[DVM_NS_PATH_LIMIT] = {0};
+    status = dvm_open_wait_resource(path, mode, asynchronous, selected, &file, &directory, &provider_output,
+        &access, asynchronous ? logical : NULL);
     if (status == FVM_OK)
     {
         if (provider_output.ops)
@@ -90,6 +92,10 @@ int dvm_runtime_open_selected(const char *path, const char *mode, int asynchrono
         else
         {
             dvm_file_slots_publish(index, file, directory);
+        }
+        if (logical[0])
+        {
+            dvm_file_slots_set_path(index, logical);
         }
         if (access && !selected)
         {
@@ -217,6 +223,7 @@ int kclose(int fd)
         exit(1);
     }
     dvm_close_submit_resource(slot.job, &slot.resource);
+    free(slot.path);
     return 0;
 }
 

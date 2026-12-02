@@ -1,4 +1,6 @@
-# Toolbar and subpalette policy; commands are values delivered to the app owner.
+# Copyright (c) 2026 bhgv
+# EN: Toolbar groups and their application commands for the Limbo desktop.
+# RU: Группы тулбара и их прикладные команды для рабочего стола Limbo.
 Idetools: module
 {
     PATH: con "idetools.dis"; # Matching module resource.
@@ -10,9 +12,13 @@ Idetools: module
     ButtonTop: con 56; # First button below the fixed title bar.
     ButtonLeft: con 10; # Shelf-local left edge; six pixels remain to its right.
     Windows: con 36; # View/group commands, outside the four recent-path action slots.
-    Debug: con 5; # Existing action to open debugger panels, also owns the debug palette.
+    Build: con 3; # Compile a source revision, also owns the build palette.
+    Debug: con 5; # Open debugger panels, also owns the debug palette.
     DebugFlash, DebugDis, DebugPause, DebugContinue, DebugStep, DebugNext, DebugBreak, DebugClear, DebugDetach, DebugProfile:
         con iota + 37; # Debug palette actions forwarded to the typed session.
+    BuildDiagnostic: con 47; # Select the current source diagnostic.
+    BuildLog: con 48; # Reveal the shared build console.
+    BuildTerminal: con 49; # Open or reveal the interactive shell window.
     identity: fn(index: int): int; # Stable MovieClip ID for one toolbar ordinal.
     index: fn(action: int): int; # Toolbar ordinal for a command, zero if palette-only.
     Files, Edit, Search, Undo, Redo, Find, Replace, SaveAs, NewLimbo, NewAS1, NewAS2, NewAS3, Recent: con iota + 20; # App actions; existing1..19 stay unchanged.

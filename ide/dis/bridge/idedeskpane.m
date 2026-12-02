@@ -2,7 +2,7 @@
 Idedeskpane: module
 {
     PATH: con "idedeskpane.dis"; # Matching portable window controller.
-    Editor, Console, Help, Vector, Debugger: con iota + 1; # Actual document owner, mutable log, immutable help.
+    Editor, Console, Help, Vector, Debugger, Terminal: con iota + 1; # Window kind, including the shell pane.
     Snapshot, Input, Open, Save, Build, Diagnostic, SetText, Place, CancelPointer, ExportSelection, CutSelection, PasteSelection, Shutdown: con iota; # FIFO operations.
 
     FindText, ReplaceText: con iota + 15; # Exact-revision literal search / one atomic ReplaceAll; event.text is replacement.

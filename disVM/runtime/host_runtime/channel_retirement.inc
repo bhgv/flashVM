@@ -480,7 +480,7 @@ static void free_fd(Heap *heap, int swept)
     Sys_FD *fd = H2D(Sys_FD *, heap);
     USED(swept);
     int slot = dvm_sys_fd_slot(fd);
-    if (slot >= DVM_LAUNCH_SLOT_FIRST)
+    if (((DVM_SysFD *)fd)->launch_slot > 0)
     {
         dvm_file_slots_drop_launch(slot);
     }
