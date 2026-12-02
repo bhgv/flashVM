@@ -13,6 +13,7 @@
 #include "flashvm/standard.h"
 #include "flashvm/async.h"
 #include "../core/capability_internal.hpp"
+#include "graph_slot_reader.hpp"
 
 #define FVM_WORKER_NIBBLE_BITS 4 /* Bits represented by one transport letter. */
 #define FVM_WORKER_NIBBLE_MASK 15 /* Low-nibble transport mask. */
@@ -210,7 +211,9 @@ extern "C" FVM_Result fvm_worker_run_prepared(FVM_Context *owner, const FVM_Conf
         {
             return result;
         }
-        result = fvm_value_serialize(owner, &value, &bytes, &size);
+        /* [GC:] Code arguments may carry compiler-declared stateless helpers. */
+        const FVM_GraphSlotReader reader = {NULL, NULL, NULL, setup != NULL};
+        result = fvm_serialize_graph_slots(owner, &value, &bytes, &size, &reader);
         fvm_gc_unpin(owner, value.object);
     }
     else

@@ -63,6 +63,8 @@ def check(args, directory, movie, mode):
         (directory / "fonts").mkdir()
         copy2(font_root / "fonts/NotoSansMono-Regular.ttf", directory / "fonts")
     capture = directory / "scene.ppm"
+    if args.editor:
+        (directory / "paired-local.b").write_text("include \"sys.m\";\nvalue := 1;\n", encoding="utf-8")
     drawing = directory / "paired-drawing.svg"
     if args.sweep:
         drawing.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600"/>', encoding="utf-8")
@@ -94,6 +96,8 @@ def check(args, directory, movie, mode):
                 environment.append("FVM_PAIRED_TEST_LOCAL_CHROME=1")
             if args.ink:
                 environment.append("FVM_PAIRED_TEST_LOCAL_INK=1")
+            if args.editor:
+                environment.append("FVM_PAIRED_TEST_LOCAL_EDITOR=1")
             if args.merge:
                 environment.append("FVM_PAIRED_TEST_MERGE_DRAWING=1")
             if args.sweep:
@@ -104,9 +108,10 @@ def check(args, directory, movie, mode):
         return argv
 
     def desktop(connection):
-        argv = [args.disvm / "disvm", *connection, "--at", "/rpc", "--",
+        document = ["--document", "/paired-local.b"] if args.editor else []
+        argv = [args.disvm / "disvm", *connection, "--at", "/rpc", *document, "--",
                 "--native-spawn", mode, "desktop-paired.dis"]
-        if args.ink or args.drag or args.chrome:
+        if args.ink or args.drag or args.chrome or args.editor:
             return ["sh", "-c", 'printf "%s\\n" "$$" > paired-ink-dis.pid; exec "$@"', "paired-ink", *argv]
         return argv
 
@@ -124,6 +129,9 @@ def check(args, directory, movie, mode):
     provider_trace = ()
     if args.profile:
         expected = {}
+    if args.editor:
+        expected = {"paired-local.b": 'include "sys.m";\ncode := 1;\n# Я🙂\n'}
+        provider_trace = ("PASS AS editor changed its text while Dis was suspended",)
     if args.vector:
         provider_trace = ("PASS Files palette presented before release", "PASS new SVG shows a blank page and its tools")
     if args.sweep:
@@ -159,6 +167,9 @@ def check(args, directory, movie, mode):
     if args.drag:
         return verify_local_drag(directory, capture, mode)
     if args.chrome:
+        return None
+    if args.editor:
+        print(f"PASS {mode}: local editor syntax colors, line numbers, replacement and snapshot save")
         return None
     if args.profile:
         print(f"PASS {mode}: Debug menu opened the live FlashVM profile panel")
@@ -456,9 +467,9 @@ def verify_selection(path):
     selected = bytes.fromhex("ccdeff")
     if pixel(180, 72) != bytes.fromhex("535a5c") or pixel(200, 84) != bytes.fromhex("6ba3be"):
         raise RuntimeError("Ctrl+wheel did not move the header to the scaled desktop position")
-    highlight = sum(pixel(x, y) == selected for y in range(106, 125) for x in range(104, 118))
-    suffix = sum(pixel(x, y) == selected for y in range(106, 125) for x in range(120, 152))
-    caret = sum(pixel(118, y) == bytes.fromhex("5d83c1") for y in range(106, 125))
+    highlight = sum(pixel(x, y) == selected for y in range(106, 125) for x in range(144, 158))
+    suffix = sum(pixel(x, y) == selected for y in range(106, 125) for x in range(160, 192))
+    caret = sum(pixel(158, y) == bytes.fromhex("2355aa") for y in range(106, 125))
     if highlight < 80 or suffix or caret < 12:
         raise RuntimeError(f"selection and caret differ: {highlight=}, {suffix=}, {caret=}")
     print("PASS SDL2 pointer selection and Ctrl+wheel: two Unicode scalars with a visible scaled caret")
@@ -514,6 +525,7 @@ def main():
     scenarios.add_argument("--vector", action="store_true", help="open, edit and save an SVG through the real window")
     scenarios.add_argument("--camera", action="store_true", help="zoom, draw and reset the paired SVG camera")
     scenarios.add_argument("--ink", action="store_true", help="preview and cancel ink while the test Dis child is suspended")
+    scenarios.add_argument("--editor", action="store_true", help="edit locally while the test Dis child is suspended")
     scenarios.add_argument("--merge", action="store_true", help="cut a fill with the brush and move the resulting stroke")
     scenarios.add_argument("--sweep", action="store_true", help="draw one closed vector brush loop with SDL input")
     args = parser.parse_args()
@@ -529,7 +541,7 @@ def main():
     elif not all(tools):
         parser.error("building a test movie requires --player, --as2, --fir and --swl")
     if (args.mdi or args.thumbnails or args.vector or args.camera or args.ink or args.merge or args.sweep or
-            args.overlays or args.drag or args.chrome) and not args.native_events:
+            args.overlays or args.drag or args.chrome or args.editor) and not args.native_events:
         parser.error("the selected desktop scenario requires --native-events")
     if args.native_events:
         args.text = args.window = True

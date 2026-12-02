@@ -8,6 +8,7 @@
 // или -1 для ожидания транспорта или нативного ввода. Между порциями хост обслуживает сеть.
 function onTerminalEvent() {
     if (desktopInputEnabled * desktopFrontWidth) {
+        var editorKeys = _root.drainDesktopEditorKeys();
         var resize = hostInput.take(7);
         if (resize) {
             var prepared = _root.prepareDesktopResize(hostInput.get("x"), hostInput.get("y"));
@@ -48,19 +49,14 @@ function onTerminalEvent() {
             delay = _root.resumeDesktopVector();
             budget = 1;
         } else {
-            if (!desktopOutgoing * desktopReady) {
-                var ink = _root.collectDesktopInk();
-                if (!desktopOutgoing) {
-                    var collected = _root.collectDesktopGesture();
-                }
-                if (!desktopOutgoing * desktopLocalChrome) {
-                    var chrome = _root.collectDesktopChrome();
-                }
-            }
+            var prepared = _root.prepareDesktopOutgoing();
             if (desktopOutgoing) {
                 desktopAccepted = styxTerminal.send(desktopOutgoing, channel.NOWAIT);
                 if (desktopAccepted) {
                     var layout = _root.trackDesktopLayoutRequest();
+                    if (!desktopEditorResume.indexOf(desktopOutgoing)) {
+                        desktopEditorResume = "";
+                    }
                     desktopOutgoing = "";
                     desktopReady = false;
                     if (desktopInkSending) {
@@ -85,7 +81,7 @@ function onTerminalEvent() {
                 } else {
                     desktopPolled = 0;
                     if (desktopInputEnabled) {
-                        if (desktopReady * !desktopDragQueue.length * !desktopResizePending *
+                        if (desktopReady * !desktopEditorBarrier * !desktopDragQueue.length * !desktopResizePending *
                             !desktopInkPreparing * !desktopMenuPending * !desktopCameraPending) {
                             desktopPolled = _root.pollDesktopInput(false);
                         } else {

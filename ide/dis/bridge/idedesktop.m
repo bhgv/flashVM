@@ -12,6 +12,8 @@ Idedesktop: module
     ChromeEvent: con 65582; # AS chrome action or an acknowledged absolute viewport.
     ChromeLabels: con 65583; # Recent paths copied for the local Files palette.
     DiagnosticView: con 65584; # View: ticket, pane, physical line and two scalar words followed by the error note.
+    SourceView: con 65585; # View: ticket, pane, revision, then instance/saved/focus words and language.
+    SourceSearch: con 65586; # Confirmed search or replacement for the local AS buffer.
     ChromeTool, ChromeSelect, ChromeMaximize, ChromeViewport: con iota + 1;
     VectorEditor: con 17; # Create another independently owned vector document.
     BeginView: con 65569; # flags=last processed drop, width/height, ticket/count/scroll/scale/pan/reveal.

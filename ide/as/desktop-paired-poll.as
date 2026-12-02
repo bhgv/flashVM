@@ -20,12 +20,13 @@ function pollDesktopInput(resizeOnly) {
         desktopInkPresented = _root.publishDesktopInk();
     }
     if (!(desktopInputKind - 1)) {
-        desktopWord = hostInput.get("code");
-        desktopEncoded = _root.encodeDesktopWord();
-        desktopKeyWord = desktopHexWord;
-        desktopWord = hostInput.get("phase");
-        desktopEncoded = _root.encodeDesktopWord();
-        desktopOutgoing = "fvd1:0000000400000000" + desktopKeyWord + desktopHexWord + "0000000000000000";
+        var editor = _root.activeDesktopEditor();
+        var code = hostInput.get("code");
+        var phase = hostInput.get("phase");
+        var control = hostInput.get("control");
+        if (!_root.handleDesktopEditorKey(editor, 1, code, phase, "", control)) {
+            var posted = _root.queueDesktopEditorKey(code, phase, control, !!editor);
+        }
     }
     if (!(desktopInputKind - 2)) {
         desktopPointerPhase = hostInput.get("phase");
@@ -66,11 +67,14 @@ function pollDesktopInput(resizeOnly) {
     }
     if (!(desktopInputKind - 4)) {
         desktopTyped = hostInput.get("text");
-        if (desktopTyped) {
+        var editor = _root.activeDesktopEditor();
+        if (!!desktopTyped * !_root.handleDesktopEditorKey(editor, 4, 0, 0, desktopTyped, false)) {
             desktopOutgoing = "fvd1:000000050000000000000000000000000000000000000000" + desktopTyped;
         }
     }
     if (!(desktopInputKind - 5)) {
+        desktopEditorShift = false;
+        desktopEditorPointer = false;
         desktopWord = hostInput.get("phase");
         desktopEncoded = _root.encodeDesktopWord();
         desktopOutgoing = "fvd1:000000060000000000000000" + desktopHexWord + "0000000000000000";

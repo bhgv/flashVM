@@ -1,0 +1,105 @@
+// Copyright (c) 2026 bhgv
+// EN: Route admitted native text and keys into the active AS editor queue.
+// RU: Направлять нативный текст и клавиши в очередь активного редактора AS.
+
+
+// EN: Return the focused editor available for input while the desktop is busy.
+// RU: Найти активный редактор, доступный для ввода, пока desktop занят.
+activeDesktopEditor = function() {
+    var editor = desktopEditors[desktopEditorActive];
+    var dialog = desktopFront.getInstanceAtDepth(7).item57;
+    if (!!dialog + !!desktopMenuOpen) {
+        editor = false;
+    }
+    return editor;
+};
+
+
+// EN: Consume native source input, forwarding only workspace shortcuts.
+// RU: Принять ввод исходника, пересылая лишь команды рабочего пространства.
+handleDesktopEditorKey = function(editor, kind, code, phase, text, control) {
+    var handled = false;
+    if (editor) {
+        handled = true;
+        if (!(kind - 4)) {
+            if (text) {
+                var typed = _root.queueDesktopEditorJob(editor, ["key", 0, false, false, text], false);
+            }
+        } else {
+            if (!(code - 16)) {
+                desktopEditorShift = !!phase;
+            }
+            if (phase * (code - 16) * (code - 17)) {
+                var navigation = ",8,9,13,33,34,35,36,37,38,39,40,46,";
+                var edit = navigation.indexOf("," + code + ",") + 1;
+                if (edit + control * (!(code - 65) + !(code - 90) + !(code - 89))) {
+                    var queued = _root.queueDesktopEditorJob(editor, ["key", code, control, desktopEditorShift, ""], false);
+                } else {
+                    if (control * (!(code - 67) + !(code - 88))) {
+                        var copied = _root.queueDesktopEditorJob(editor, ["copy", !(code - 88)], false);
+                    } else {
+                        if (control * !(code - 86)) {
+                            var pasted = _root.queueDesktopEditorJob(editor, ["paste"], false);
+                        } else {
+                            var workspace = ",68,70,71,72,78,79,83,87,";
+                            handled = !(control * (workspace.indexOf("," + code + ",") + 1) +
+                                !(code - 27) + !(code - 112) + !(code - 118) + !(code - 119));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return handled;
+};
+
+
+// EN: Encode a single non-editor key. Modifier bits can accompany a source
+// shortcut instead of sending each physical modifier over UniBus.
+// RU: Закодировать клавишу рабочего пространства. Модификаторы команды исходника
+// передаются вместе с ней, без отдельных событий UniBus для каждой клавиши.
+queueDesktopEditorKey = function(code, phase, control, source) {
+    var mods = 0;
+    if (source) {
+        mods = 1 + !!control + 2 * desktopEditorShift;
+        // EN/RU: Reserve input for a pending dialog / Сохранить ввод для будущего диалога.
+        var dialogs = ",70,72,79,83,";
+        if (phase * control * (dialogs.indexOf("," + code + ",") + 1)) {
+            desktopEditorInputHeld = true;
+        }
+    }
+    desktopOutgoing = "fvd1:0000000400000000" + _root.desktopEditorWord(code) +
+        _root.desktopEditorWord(phase) + _root.desktopEditorWord(mods) + "00000000";
+};
+
+
+// EN: Accept only head-of-line text or key events while Dis is busy. Keep the
+// first workspace key as a barrier and leave its successors in the native queue.
+// RU: При занятом Dis принимать только текст или клавишу в голове очереди.
+// Первую команду рабочего пространства отложить, следующие события оставить в SDL.
+drainDesktopEditorKeys = function() {
+    var editor = _root.activeDesktopEditor();
+    var quota = 24 * !!editor * !desktopEditorDeferred * !desktopEditorInputHeld;
+    var ready = false;
+    while (quota) {
+        var kind = hostInput.take(4);
+        if (!kind) {
+            kind = hostInput.take(1);
+        }
+        if (kind) {
+            var code = hostInput.get("code");
+            var phase = hostInput.get("phase");
+            var control = hostInput.get("control");
+            var consumed = _root.handleDesktopEditorKey(editor, kind, code, phase, hostInput.get("text"), control);
+            if (!consumed) {
+                desktopEditorDeferred = [code, phase, control];
+                quota = 1;
+            }
+            ready = true;
+        } else {
+            quota = 1;
+        }
+        quota = quota - 1;
+    }
+    return ready;
+};

@@ -43,7 +43,7 @@ and **Dis** attach to the corresponding target, **Cont.** resumes execution,
 and **Step** and **Next** advance it. [Debugger setup](DEBUGGER.md)
 
 **Build → Term** opens the Inferno `sh` in the workspace. It includes the
-standard `std` built-ins and `echo`, `cat`, `cd`, `ls` and `pwd`.
+standard `std` built-ins and `echo`, `cat`, `cd`, `ls`, `pwd` and `edit`.
 The shell has its own working directory. Enter sends a line to standard input,
 including when a foreground command is reading. Standard output and error
 share the terminal transcript. Use Up and Down for command history,
@@ -52,10 +52,17 @@ Enter `./file.bs arguments` to run a Limbo script. An uncaught exception
 prints its backtrace in the terminal and opens the affected source in the
 editor. [Limbo scripts](../compiler/limbo/SCRIPT.md)
 
+Use `edit filename` to open a file from the shell's working directory in a
+code window. An already open file keeps its buffer and comes to the front.
+Quote paths containing spaces. `.b` and `.bs` select Limbo, `.m` uses Limbo
+highlighting, and `.as`, `.as1`, `.as2` and `.as3` select their ActionScript
+dialect for Build. Other extensions open as plain text.
+
 ```sh
 echo 'hello' | cat
 echo 'saved in the workspace' > output.txt
 cat output.txt
+edit 'src/main file.b'
 ```
 
 Run a workspace command with `./program.dis` if it exports the standard
@@ -98,9 +105,13 @@ bitmaps, including the shelf thumbnails and zoomed SVG viewport. ActionScript
 workers inherit the player's execution mode. A finished scene raster or drag
 preview signals the owner through the session's local wake. The SDL owner
 checks platform input and presents completed frames. Pointer events use the
-geometry of the scene actually presented. DisVM serves the files and keeps
-the editable document state. Full updates reuse unchanged native resources
+geometry of the scene actually presented. Each code editor owns its text, input,
+selection, search, undo, syntax colors and numbered viewport in a sleeping ActionScript
+thread. FlashVM paints the resulting text and line numbers. DisVM serves the
+workspace files and consumes snapshots for actions such as Save and Build. A
+separate ActionScript thread handles the source channel. Full updates reuse unchanged native resources
 for window and toolbar chrome. Labels remain live `TextField` objects.
+Code windows share a FlashVM clipboard for selections of up to 12,000 UTF-16 code units.
 The same bounded `ItemView` batches carry the layout and palette descriptors.
 The MovieClip owner applies one full-scene descriptor per turn and returns to
 native input between descriptors. Document panes and labels containing the

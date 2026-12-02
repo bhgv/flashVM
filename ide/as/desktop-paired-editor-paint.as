@@ -1,0 +1,95 @@
+// Copyright (c) 2026 bhgv
+// EN: Apply immutable editor views to owner-local TextFields.
+// RU: Применять неизменяемые виды редактора к локальным TextField владельца.
+
+
+// EN: Show the file/view failure inline while preserving the local buffer.
+// RU: Показать ошибку файла или вида в окне с сохранением локального буфера.
+desktopEditorError = function(editor, message) {
+    if (!editor.closed * !(!editor.pane)) {
+        var shown = _root.paintDesktopErrorStrip(editor.pane, 0, message);
+        var painted = _root.presentDesktopEditor();
+    }
+};
+
+
+// EN: Derive the number of logical rows that fit the current clip's body.
+// RU: Вычислить число логических строк, помещающихся в тело текущего клипа.
+resizeDesktopEditor = function(editor) {
+    var pane = editor.pane;
+    var rows = Math.max(1, Math.min(64, Math.floor((pane.body._height) / 15)));
+    if (!!pane.body * (rows - editor.rows)) {
+        editor.rows = rows;
+        var queued = _root.queueDesktopEditorJob(editor, ["rows", rows], false);
+    }
+};
+
+
+// EN: Copy one accepted viewport to the existing body and line-number fields.
+// RU: Скопировать принятый вид в существующие поля исходника и номеров строк.
+paintDesktopEditor = function(editor) {
+    var pane = editor.pane;
+    var view = editor.frame;
+    if (!editor.closed * !(!pane.body)) {
+        var body = pane.body;
+        if (body.wordWrap) {
+            body.wordWrap = false;
+            body._x = 40;
+            body._width = Math.max(1, pane._hitWidth - 44);
+        }
+        var gutter = pane.lineNumbers;
+        if (!gutter) {
+            gutter = pane.createTextField("lineNumbers", 3, 5, body._y, 32, body._height);
+            var style = gutter.getNewTextFormat();
+            style.size = 11;
+            style.color = 6579326;
+            style.align = "right";
+            var formatted = gutter.setNewTextFormat(style);
+            gutter.multiline = true;
+            gutter.wordWrap = false;
+        }
+        if (Math.abs(gutter.text.length - view[3].length) + !!gutter.text.indexOf(view[3])) {
+            gutter.text = view[3];
+        }
+        if (Math.abs(body.text.length - view[2].length) + !!body.text.indexOf(view[2])) {
+            body.text = view[2];
+        }
+        body.colorRuns = false;
+        if (view[4]) {
+            body.colorRuns = [view[4], 2107702, 2563497, 9840911, 7742883, 3768645];
+        }
+        var labels = _root.paintDesktopEditorLabel(editor, pane, body, view);
+    }
+};
+
+
+// EN: Schedule the changed scene for the independent native raster publisher.
+// RU: Передать изменившуюся сцену независимому растровому потоку.
+presentDesktopEditor = function() {
+    if (desktopInputEnabled) {
+        desktopPresentation = desktopPresentation + 1;
+        var shown = hostInput.publishFrame(desktopPresentation, true);
+    }
+};
+
+
+// EN: Handle one ordered private worker publication and repaint its live pane.
+// RU: Принять очередной ответ частного потока и перерисовать его живую панель.
+applyDesktopEditorReply = function(editor, reply) {
+    if (!editor.closed) {
+        if (!reply[1].indexOf("copy")) {
+            if (reply[2]) {
+                desktopEditorClipboard = reply[2];
+                var repaint = _root.queueDesktopEditorJob(editor, ["rows", editor.rows], false);
+            }
+        } else {
+            if (!reply[1].indexOf("notice")) {
+                var note = _root.desktopEditorError(editor, reply[2]);
+                reply = reply[3];
+            }
+            editor.frame = reply;
+            var updated = _root.paintDesktopEditor(editor);
+            var shown = _root.presentDesktopEditor();
+        }
+    }
+};

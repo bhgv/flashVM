@@ -10,6 +10,8 @@ function beginDesktopScene() {
     // RU: Фоновый вывод может начать снимок при готовом обычном вводе.
     desktopReady = false;
     desktopStagedPaneWorkers = [];
+    desktopStagedEditors = [];
+    desktopStagedEditorClips = [];
     var discarded = _root.discardDesktopPalette();
     var reset = _root.resetDesktopVectorScene();
     // Reuse the hidden depth. Keep the preceding scene visible during transfer.

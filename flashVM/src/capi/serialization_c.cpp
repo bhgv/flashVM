@@ -37,6 +37,7 @@
 #include "../standard/text_listeners.hpp"
 #include "../standard/text_constants.h"
 #include "zlib.h"
+#include <algorithm>
 #include <cstring>
 #include <cstdlib>
 #include <climits>
@@ -418,6 +419,7 @@ Graph capture(FVM_Context *c, const FVM_Value &value, const FVM_GraphSlotReader 
     /* Initialization / Инициализация локального состояния. */
     Graph graph;
     fvm_detail::vector<FVM_Object *> seen;
+    fvm_detail::vector<FVM_Object *> detached;
     size_t entries = 0, budget = 32;
     graph.value = capture_data(c, value, reader, seen, budget);
     for (size_t i = 0; i < seen.size(); ++i)
@@ -577,6 +579,16 @@ Graph capture(FVM_Context *c, const FVM_Value &value, const FVM_GraphSlotReader 
                 /* [GC:] Reject malformed private blur data before capturing its owned graph. */
                 require(fvm_blur_values(c, src, options), FVM_UNSUPPORTED);
             }
+            if (reader && reader->detached_code && dst.kind == FVM_RESOURCE_SCRIPT_FUNCTION)
+            {
+                const fvm_detail::map<fvm_detail::string, FVM_Value>::const_iterator names =
+                    src->properties.find("__asincCaptures");
+                if (names != src->properties.end() && names->second.type == FVM_VALUE_STRING &&
+                    fvm_string_size(names->second) == 0)
+                {
+                    detached.push_back(src->resource_result.object);
+                }
+            }
             dst.state = capture_value(c, src->resource_result, seen, budget);
         }
         else if (dst.kind == FVM_RESOURCE_MATH_NAMESPACE)
@@ -625,11 +637,20 @@ Graph capture(FVM_Context *c, const FVM_Value &value, const FVM_GraphSlotReader 
         {
             charge(budget, p->first.size());
         }
+        const bool detached_descriptor = std::find(detached.begin(), detached.end(), src) != detached.end();
         for (fvm_detail::map<fvm_detail::string, FVM_Value>::iterator p = src->properties.begin();
              p != src->properties.end();
              ++p)
         {
-            dst.properties[p->first] = capture_data(c, p->second, reader, seen, budget);
+            if (detached_descriptor && p->first == "base_clip")
+            {
+                /* [GC:] A stateless helper runs against the worker's own AVM1 context. */
+                dst.properties[p->first].type = FVM_VALUE_NULL;
+            }
+            else
+            {
+                dst.properties[p->first] = capture_data(c, p->second, reader, seen, budget);
+            }
         }
         for (fvm_detail::map<unsigned long, FVM_Value>::iterator p = src->indexed.begin(); p != src->indexed.end(); ++p)
         {

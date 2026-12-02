@@ -26,6 +26,10 @@ retains the timeline, assets and movie bytes. The compiler retains lexical
 activations and resolves free bindings from the definition's scope at launch. The
 paired player provides [ordinary mounted VFS](ASINC_VFS.md).
 
+An ordinary function expression with no free bindings can travel as an argument
+to a detached task. It runs with the worker's built-ins and can construct its own
+local closures there.
+
 ## Publication and notification
 
 The owner accepts worker changes before advancing a frame and publishes

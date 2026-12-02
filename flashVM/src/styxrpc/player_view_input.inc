@@ -94,11 +94,13 @@ static FVM_Result take_input(FVM_Context *c, FVM_Object *receiver, unsigned coun
     unsigned kind = 0;
     if (count && !motion_mode)
     {
-        if (count != 1 || args[0].type != FVM_VALUE_NUMBER || args[0].number != FVM_DESKTOP_EVENT_RESIZE)
+        if (count != 1 || args[0].type != FVM_VALUE_NUMBER ||
+            (args[0].number != FVM_DESKTOP_EVENT_RESIZE && args[0].number != FVM_DESKTOP_EVENT_KEY &&
+             args[0].number != FVM_DESKTOP_EVENT_TEXT))
         {
             return FVM_INVALID_ARGUMENT;
         }
-        kind = FVM_DESKTOP_EVENT_RESIZE;
+        kind = (unsigned)args[0].number;
     }
 #ifdef FVM_STYXRPC_ASYNC_RASTER
     view->input_offered = 0;

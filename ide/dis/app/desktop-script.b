@@ -15,6 +15,7 @@ Scriptfault: adt
     endcolumn: int; # Runtime exclusive column or -1.
     note: string; # The actual compiler or exception message.
     trace: string; # Optional multi-line backtrace.
+    kind: int; # Limboscript Diagnostic or Edit.
 };
 
 
@@ -42,11 +43,11 @@ readscriptfaults(scripts: Limboscript, control: Processctl, output: chan of ref 
 {
     ready <-= control->pid();
     for (;;) {
-        (path, line, offset, length, column, endcolumn, note, trace) := scripts->recv();
+        (path, line, offset, length, column, endcolumn, note, trace, kind) := scripts->recv();
         if (path == "") {
             return;
         }
-        output <-= ref Scriptfault(path, line, offset, length, column, endcolumn, note, trace);
+        output <-= ref Scriptfault(path, line, offset, length, column, endcolumn, note, trace, kind);
     }
 }
 
@@ -58,12 +59,15 @@ readscriptfaults(scripts: Limboscript, control: Processctl, output: chan of ref 
 revealscript(sys: Sys, panes: Idedeskpane, files: Idefileops, windows: array of chan of Idedeskpane->Request,
     shown: array of Idedeskpane->Reply, notices: chan of int, fault: ref Scriptfault): (int, string)
 {
-    location := ref Uibridge->Message(Uibridge->Request, 2, fault.line, 0,
-        fault.offset, fault.length, "");
-    if (fault.column >= 0) {
-        location.id = 3;
-        location.first = fault.column;
-        location.second = fault.endcolumn;
+    location: ref Uibridge->Message;
+    if (fault.kind == Limboscript->Diagnostic) {
+        location = ref Uibridge->Message(Uibridge->Request, 2, fault.line, 0,
+            fault.offset, fault.length, "");
+        if (fault.column >= 0) {
+            location.id = 3;
+            location.first = fault.column;
+            location.second = fault.endcolumn;
+        }
     }
     (selected, opened, problem) := openbuilderror(sys, panes, files, windows, shown, notices,
         fault.path, fault.note, location);

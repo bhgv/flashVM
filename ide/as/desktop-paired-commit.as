@@ -33,10 +33,14 @@ function commitDesktopScene() {
     desktopFrontVectorCameras = desktopStagedVectorCameras;
     desktopFrontVectorSlots = desktopVectorSlots;
     desktopFrontInkStyles = desktopStagedInkStyles;
+    if (desktopInputEnabled) {
+        var editors = _root.commitDesktopEditors();
+    }
     if (desktopInkClip) {
         desktopInkDiscarded = _root.discardDesktopInk();
     }
     desktopReady = !desktopInkSending * !desktopDragInFlight;
+    desktopEditorInputHeld = false;
     if (desktopResizeWidth) {
         var difference = Math.abs(desktopResizeWidth - desktopWidth)
             + Math.abs(desktopResizeHeight - desktopHeight);

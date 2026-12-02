@@ -24,7 +24,7 @@ function pollDesktopDrag(allowPress) {
                 handled = _root.takeDesktopInk(kind, code, phase);
                 if (!handled) {
                     var picked = _root.pickDesktopPane();
-                    handled = _root.routeDesktopChrome(kind, code, phase, desktopPointerX, desktopPointerY);
+                    handled = _root.routeDesktopOfferedPointer(kind, code, phase);
                 }
             }
             if (allowPress * !desktopMenuPending * !handled) {

@@ -37,6 +37,14 @@ the shell's arguments. The script inherits descriptors `0`, `1` and `2`
 with their redirections. Use `Sys->fildes`, `read`, `print` and `fprint`
 as in Limbo modules. Read permission is sufficient to run `./hello.bs`.
 
+Two runnable examples in `compiler/limbo/examples` read a [shell argument](examples/hello.bs)
+and [standard input](examples/stdin.bs). Run them from that directory in Inferno `sh`.
+
+```sh
+./hello.bs 'two words'
+echo 'text from a pipe' | ./stdin.bs
+```
+
 Functions and explicit typed declarations have module scope. Bindings
 introduced with `:=` among executable statements have entry-local scope.
 An initializer such as `sys: Sys = load Sys Sys->PATH;` runs where it

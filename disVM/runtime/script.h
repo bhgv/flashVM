@@ -9,6 +9,11 @@
 struct Module;
 struct SblMap;
 
+enum
+{
+    DVM_SCRIPT_DIAGNOSTIC, /* Open an error location and display its note. */
+    DVM_SCRIPT_EDIT        /* Open an ordinary file from the shell. */
+};
 
 /* EN: Bounded copied report. Coordinates refer to the first authored frame.
  * RU: Ограниченная копия отчёта. Координаты относятся к первому кадру исходника. */
@@ -22,6 +27,7 @@ typedef struct DvmScriptError
     char path[DVM_NS_PATH_LIMIT]; /* Canonical logical file, never a temp image. */
     char note[512];              /* Plain compiler/exception message. */
     char trace[4096];             /* Textual runtime stack, including the exception. */
+    int kind;                    /* Diagnostic or shell editor request. */
 } DvmScriptError;
 
 

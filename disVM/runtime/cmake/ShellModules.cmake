@@ -34,6 +34,11 @@ foreach(library arg bufio readdir string)
         DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/${library}.dis" "${CMAKE_CURRENT_BINARY_DIR}/${library}.sbl" VERBATIM)
     list(APPEND shell_modules "${shell}/lib/${library}.dis" "${shell}/lib/${library}.sbl")
 endforeach()
+add_custom_command(OUTPUT "${shell}/edit.dis" "${shell}/edit.sbl"
+    COMMAND "$<TARGET_FILE:limbo_dis>" -g ${includes} -o "${shell}/edit.dis"
+        "${root}/disVM/libraries/edit.b"
+    DEPENDS limbo_dis "${root}/disVM/libraries/edit.b" ${module_headers} VERBATIM)
+list(APPEND shell_modules "${shell}/edit.dis" "${shell}/edit.sbl")
 add_custom_target(disvm_shell_modules ALL DEPENDS ${shell_modules})
 add_dependencies(disvm_shell_modules disvm_native_modules)
 add_dependencies(disvm disvm_shell_modules)

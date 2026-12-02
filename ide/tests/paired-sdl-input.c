@@ -344,7 +344,7 @@ static void burst(void)
     post(&event);
     event.window.event = SDL_WINDOWEVENT_FOCUS_GAINED;
     post(&event);
-    select_range(115, 150);
+    select_range(151, 186);
     text("paired");
     key(SDL_KEYDOWN, SDLK_LCTRL, KMOD_LCTRL);
     key(SDL_KEYDOWN, SDLK_s, KMOD_LCTRL);
@@ -353,7 +353,7 @@ static void burst(void)
     text("paired-output.txt");
     key(SDL_KEYDOWN, SDLK_RETURN, KMOD_NONE);
     key(SDL_KEYUP, SDLK_RETURN, KMOD_NONE);
-    select_range(102, 115);
+    select_range(138, 151);
     key(SDL_KEYDOWN, SDLK_LCTRL, KMOD_LCTRL);
     memset(&event, 0, sizeof(event));
     event.type = SDL_MOUSEWHEEL;
@@ -430,7 +430,8 @@ int SDLCALL SDL_WaitEventTimeout(SDL_Event *event, int timeout)
             exit(2);
         }
     }
-    if (!posted && desktop_ready && !getenv("FVM_PAIRED_TEST_VECTOR") && SDL_IsTextInputActive())
+    if (!posted && desktop_ready && !getenv("FVM_PAIRED_TEST_VECTOR") &&
+        !getenv("FVM_PAIRED_TEST_LOCAL_EDITOR") && SDL_IsTextInputActive())
     {
         posted = 1;
         if (getenv("FVM_PAIRED_TEST_DOCUMENT"))

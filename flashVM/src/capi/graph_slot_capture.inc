@@ -10,7 +10,7 @@
  * Обычные слоты сохраняют исходное значение. */
 FVM_Value project_index(FVM_Context *c, const FVM_Value &entry, const FVM_GraphSlotReader *reader)
 {
-    FVM_Object *holder = reader ? fvm_table_index_binding(entry) : NULL;
+    FVM_Object *holder = reader && reader->read ? fvm_table_index_binding(entry) : NULL;
     if (!holder)
     {
         return entry;
@@ -54,7 +54,7 @@ bool project_property(FVM_Context *c, FVM_Object *owner, Object &dst, const fvm_
     const FVM_AccessorEntry &entry, const FVM_GraphSlotReader *reader,
     fvm_detail::vector<FVM_Object *> &seen, size_t &budget)
 {
-    if (!reader)
+    if (!reader || !reader->read)
     {
         return false;
     }

@@ -1,0 +1,78 @@
+// Copyright (c) 2026 bhgv
+// EN: Own one source buffer and a sleeping OS thread per live editor pane.
+// RU: Владеть одним исходником и ожидающим системным потоком на каждое окно редактора.
+
+
+// EN: Attach an ordered command/response exchange. Only bounded views and one
+// fragment of an explicitly frozen snapshot cross the capture boundary at a time.
+// RU: Подключить упорядоченный обмен. Через захваты проходят ограниченные виды
+// и единственный фрагмент явно зафиксированного снимка за один ответ.
+startDesktopEditorWorker = function(editor, source, anchor, caret) {
+    var editorCommand = false;
+    var editorResponse = false;
+    var work = asinc function(initial, builders, behavior, presentation) {
+        var makeModel = builders[0];
+        var scalars = builders[1];
+        var coordinates = builders[2];
+        var history = builders[3];
+        var makeKeys = behavior[0];
+        var makeNavigation = behavior[1];
+        var operate = behavior[2];
+        var search = behavior[3];
+        var makeColors = presentation[0];
+        var project = presentation[1];
+        var token = presentation[2];
+        var model = makeModel(initial[0], initial[1], initial[2]);
+        scalars(model);
+        coordinates(model);
+        history(model);
+        var edit = makeKeys(model);
+        var navigation = makeNavigation(model);
+        var colors = makeColors(model, initial[3], token);
+        var handled = 0;
+        model.frozen = "";
+        while (true) {
+            var next = editorCommand;
+            if (!!next * Math.max(0, next[0] - handled)) {
+                handled = next[0];
+                if (!next[1].indexOf("language")) {
+                    colors = makeColors(model, next[2], token);
+                }
+                editorResponse = operate(model, next, edit, navigation, project, colors, search);
+            } else {
+                var wake = Async.wait();
+            }
+        }
+    };
+    editor.sequence = 0;
+    editor.send = function(message) {
+        editorCommand = message;
+    };
+    var subscribed = editorResponse.onChangeVarAsinc(function(previous, current) {
+        if (!!editor.pending * !(editor.sequence - current[0])) {
+            var job = editor.pending;
+            editor.pending = false;
+            if (job[1]) {
+                var callback = job[1];
+                var received = callback(current);
+            } else {
+                var applied = _root.applyDesktopEditorReply(editor, current);
+            }
+            var next = _root.sendDesktopEditorJob(editor);
+        }
+    });
+    editor.task = work([source, anchor, caret, editor.language],
+        [_root.makeDesktopEditorModel, _root.setDesktopEditorScalars, _root.setDesktopEditorCoordinates,
+            _root.setDesktopEditorHistory],
+        [_root.makeDesktopEditorKeys, _root.makeDesktopEditorNavigation, _root.runDesktopEditorCommand,
+            _root.searchDesktopEditor],
+        [_root.makeDesktopEditorColors, _root.projectDesktopEditor, _root.desktopEditorToken]);
+    var watched = editor.task.onDone(function(result) {
+        editor.task = false;
+        editor.pending = false;
+        var removed = editorResponse.onChangeVarAsinc(null);
+        if (!editor.closed) {
+            var failed = _root.desktopEditorError(editor, "Editor task stopped");
+        }
+    });
+};

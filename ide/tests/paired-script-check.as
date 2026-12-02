@@ -20,3 +20,19 @@ function checkScriptDiagnostic() {
         * !(first - pane._desktopAnchor) * !(last - pane._desktopCaret);
     scriptEditor = ("0x" + desktopWire.substr(37, 8)) * 1;
 }
+
+
+// EN/RU: Check the regular source pane and its selected language / Окно и язык исходника.
+function checkShellEdit() {
+    var slot = 1;
+    while (Math.max(0, 9 - slot)) {
+        var metadata = desktopStagedEditors[slot];
+        var pane = desktopStagedEditorClips[slot];
+        if (!!metadata * !!pane * !pane.caption.text.indexOf("/src/main file.as2") * metadata[3] *
+            !metadata[4].indexOf("as") * (pane.body.text.indexOf("var message") + 1)) {
+            scriptMarked = true;
+            scriptEditor = slot;
+        }
+        slot = slot + 1;
+    }
+}

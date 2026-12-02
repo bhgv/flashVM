@@ -1,0 +1,10 @@
+# Copyright (c) 2026 bhgv
+# EN/RU: Read one shell argument / Прочитать один аргумент оболочки.
+include "sys.m";
+
+sys: Sys = load Sys Sys->PATH;
+name := "мир";
+if (len ARGS > 1) {
+    name = ARGS[1];
+}
+sys->print("Привет, %s!\n", name);

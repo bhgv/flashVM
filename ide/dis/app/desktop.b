@@ -20,6 +20,7 @@ include "idetools.m";
 include "iderecent.m";
 include "limboscript.m";
 include "processctl.m";
+include "styxnamed.m";
 domains: Idesourcedomain; # Immutable classifier module; no document ownership.
 DesktopIDE: module
 {
@@ -246,6 +247,7 @@ run(paired: int)
     scriptcontrol := load Processctl Processctl->PATH;
     scriptreader := startscriptfaults(scriptcontrol, scriptnotices);
     scriptfault: ref Scriptfault;
+    parkedfaults := chan of ref Scriptfault;
     parkednotices := chan of int; # Keep pane notices queued while one stroke arrives.
     windows := array[desk->MaxWindows] of chan of Idedeskpane->Request;
     shown := array[desk->MaxWindows] of Idedeskpane->Reply;
@@ -269,7 +271,7 @@ run(paired: int)
     }
     windows[0] = panes->startnotified(initialkind, path, source, notices, 1);
     windows[1] = panes->start(panes->Console, "", "Build output appears here. Choose Build on the right toolbar to compile a source document.");
-    windows[2] = panes->start(panes->Help, "", "F1 Help; PageUp/Down pages. Drag a header to move. Double-tap/click a header or View > Max/N to maximize/restore. Ctrl+wheel/pinch: header sizes a window; table scales all. View > All fits every window. Dock when the dragging mouse/finger enters the left shelf; transitions ease over240ms. Tap/swipe a miniature right to reveal the entire pane by smoothly panning the table; drag it vertically to reorder. Two fingers move a window; three pan the table. The right Help button hides/restores this pane.\n\nBottom-right map: seven-page strip, live window previews and a viewport frame. Tap or drag the map to navigate. Buttons scroll above it; the map stays fixed. The first finger selects the shelf/table for a three-finger pan. Added fingers cancel a provisional button/paint tap.\n\nKeyboard: Ctrl+S: Save. Ctrl+O: Open. Ctrl+N: New editor. Ctrl+W: Close editor. Ctrl+C/X/V: session clipboard. Click text to place the caret. Shift-click or drag selects.\nDrag titles to move windows. Click a window to focus. Drag EMPTY table space, three fingers, middle mouse, or Ctrl+Shift+left drag to pan. Left thumbnails jump. Tools expand on the right.\n\nFiles > SVG / Ctrl+Shift+N creates a vector window. Left: Objects (V), Nodes (N), drawing tools, Undo/Redo, size +/-, Fill, Finish. Objects: drag figure, corner scale, upper handle rotate. Nodes: click/Ctrl-click handles, drag group or marquee. Node commands: Add, Delete, Break, Join, Line, Bezier, Cusp, Smooth, Symmetric. Delete/Backspace removes selected anchors or a whole selected figure. Ctrl+C/X/V copies/cuts/pastes SVG through the session clipboard; Paste replaces a selected figure. Smooth keeps opposite handle length; Symmetric mirrors angle and length. Magnifier: wheel/pinch or left-drag frame; double-click/tap magnifier resets viewport 1:1. Right: colours. Geometry uses thin XOR outlines until release. Line drags continue one figure; Finish ends it, release near the first node closes/fills it. B/P/R/E/L: brush/pen/rectangle/ellipse/line.1..6: colour. F: fill. +/-: width. Ctrl+Z/Y: Undo/Redo. Ctrl+S/O: SVG Save/Open.\n\nView > MDI / Ctrl+G groups this source or drawing. Shift+MDI / Ctrl+Shift+G creates a separate matching container. View > SDI / Ctrl+D detaches with saved geometry. MDI uses tabs; AS, Limbo and graphics have separate containers. Drag the container title.\n\nSyntax: lazy Coco/R Limbo/AS colours run independently of Flash frames. Unknown suffixes stay plain.\n\nFiles: Open protects unsaved edits. Save records the active editor only. New keeps existing editors open.\n\nBuild toolbar: Build compiles the source editor and opens the first located error. Error revisits that location, Log opens the build console, and Term opens the Inferno shell. Choose a .b, .bs, .as, .as1, .as2 or .as3 path first.\n\nClose: dirty editors offer Discard this editor or Cancel/Escape. Help and console owners remain alive.\n\nQuit: unsaved editors require an explicit Discard and close action. Debug > Panels opens source, stack and data windows. Flash and Dis attach to the target supplied by the host.");
+    windows[2] = panes->start(panes->Help, "", "F1 Help; PageUp/Down pages. Drag a header to move. Double-tap/click a header or View > Max/N to maximize/restore. Ctrl+wheel/pinch: header sizes a window; table scales all. View > All fits every window. Dock when the dragging mouse/finger enters the left shelf; transitions ease over240ms. Tap/swipe a miniature right to reveal the entire pane by smoothly panning the table; drag it vertically to reorder. Two fingers move a window; three pan the table. The right Help button hides/restores this pane.\n\nBottom-right map: seven-page strip, live window previews and a viewport frame. Tap or drag the map to navigate. Buttons scroll above it; the map stays fixed. The first finger selects the shelf/table for a three-finger pan. Added fingers cancel a provisional button/paint tap.\n\nKeyboard: Ctrl+S: Save. Ctrl+O: Open. Ctrl+N: New editor. Ctrl+W: Close editor. Ctrl+C/X/V: session clipboard. Click text to place the caret. Shift-click or drag selects.\nDrag titles to move windows. Click a window to focus. Drag EMPTY table space, three fingers, middle mouse, or Ctrl+Shift+left drag to pan. Left thumbnails jump. Tools expand on the right.\n\nFiles > SVG / Ctrl+Shift+N creates a vector window. Left: Objects (V), Nodes (N), drawing tools, Undo/Redo, size +/-, Fill, Finish. Objects: drag figure, corner scale, upper handle rotate. Nodes: click/Ctrl-click handles, drag group or marquee. Node commands: Add, Delete, Break, Join, Line, Bezier, Cusp, Smooth, Symmetric. Delete/Backspace removes selected anchors or a whole selected figure. Ctrl+C/X/V copies/cuts/pastes SVG through the session clipboard; Paste replaces a selected figure. Smooth keeps opposite handle length; Symmetric mirrors angle and length. Magnifier: wheel/pinch or left-drag frame; double-click/tap magnifier resets viewport 1:1. Right: colours. Geometry uses thin XOR outlines until release. Line drags continue one figure; Finish ends it, release near the first node closes/fills it. B/P/R/E/L: brush/pen/rectangle/ellipse/line.1..6: colour. F: fill. +/-: width. Ctrl+Z/Y: Undo/Redo. Ctrl+S/O: SVG Save/Open.\n\nView > MDI / Ctrl+G groups this source or drawing. Shift+MDI / Ctrl+Shift+G creates a separate matching container. View > SDI / Ctrl+D detaches with saved geometry. MDI uses tabs; AS, Limbo and graphics have separate containers. Drag the container title.\n\nSyntax: colours and line numbers run in the source window’s AS thread. Unknown suffixes stay plain.\n\nFiles: Open protects unsaved edits. Save records the active editor only. New keeps existing editors open.\n\nBuild toolbar: Build compiles the source editor and opens the first located error. Error revisits that location, Log opens the build console, and Term opens the Inferno shell. Use edit filename there to open a code window. Choose a .b, .bs, .as, .as1, .as2 or .as3 path first.\n\nClose: dirty editors offer Discard this editor or Cancel/Escape. Help and console owners remain alive.\n\nQuit: unsaved editors require an explicit Discard and close action. Debug > Panels opens source, stack and data windows. Flash and Dis attach to the target supplied by the host.");
     windows[3] = panes->startnotified(panes->Editor, "", "", notices, 4);
     for (index := 0; index < 4; index++) {
         if (windows[index] == nil) {
@@ -351,8 +353,14 @@ run(paired: int)
     publishedticket := 0; # Ticket of the delivered scene, including confirmed local placements.
     pointercredit := 0; # Ordinary pointer transition eligible for a same-ticket receipt.
     snapshotmode := "";
+    textjobs := chan of ref PairedText;
+    textpid := 0;
+    textowners := array[desk->MaxWindows] of chan of Idedeskpane->Request;
+    textids := array[desk->MaxWindows] of { * => 0 };
+    textloaded := array[desk->MaxWindows] of { * => 0 };
     if (paired) {
         snapshotmode = "paired";
+        (textjobs, textpid) = starttext(codec, scriptcontrol);
     }
     for (;;) {
         if (scriptfault != nil) {
@@ -525,6 +533,14 @@ run(paired: int)
                 }
                 send(codec, output, desk->BeginView, dropack, width, height,
                     codec->hexword(view.ticket) + codec->hexword(count) + codec->hexword(view.scroll) + codec->hexword(view.zoom) + codec->hexword(view.pan) + codec->hexword(view.reveal));
+                if (paired) {
+                    for (slot := 0; slot < len windows; slot++) {
+                        if (windows[slot] != nil && shown[slot].kind == panes->Editor) {
+                            textmetadata(codec, output, view.ticket, slot + 1, windows[slot], textowners, textids,
+                                shown[slot], active);
+                        }
+                    }
+                }
             }
             palettebase = 0;
             transfers := 0;
@@ -621,17 +637,23 @@ run(paired: int)
             if (stroke != nil) {
                 pendingnotices = parkednotices;
             }
-            pendingfaults: chan of ref Scriptfault;
+            pendingfaults := parkedfaults;
             if (stroke == nil && !pointing && !drawing && !modal && !closing) {
                 pendingfaults = scriptnotices;
             }
             alt {
+            job := <-textjobs =>
+                textcommand(job, windows, textids, textloaded);
             raw := <-input =>
                 (valid, decoded) := codec->decode(raw);
                 if (!valid) {
                     raise "fail: desktop event envelope";
                 }
                 event = decoded;
+                if (paired && event.kind == codec->Key && event.first >= 1 && event.first <= 4) {
+                    control = (event.first - 1) & 1;
+                    shift = (event.first - 1) >> 1;
+                }
                 if (paired && event.kind == codec->Request && event.code == desk->InkStroke) {
                     stroke = appendink(codec, event, view.ticket, stroke);
                     if (stroke != nil && stroke.used < len stroke.points) {
@@ -922,7 +944,6 @@ run(paired: int)
                         }
                         continue;
                     }
-                    current := panecall(windows[active - 1], panes->Snapshot, "", nil);
                     needle := field.text;
                     replacement := "";
                     operation := panes->FindText;
@@ -931,9 +952,15 @@ run(paired: int)
                         needle = searchtext;
                         replacement = field.text;
                     }
-                    result := panecall(windows[active - 1], operation, needle,
-                        ref Uibridge->Message(codec->Request, 0, 0, current.revision, 0, 0, replacement));
-                    panecall(windows[1], panes->SetText, "Search status=" + string result.status, nil);
+                    if (textloaded[active - 1] != 0 && textloaded[active - 1] == textids[active - 1]) {
+                        send(codec, output, desk->SourceSearch, view.ticket, active,
+                            operation == panes->ReplaceText, needle + "\n" + replacement);
+                    } else {
+                        current := panecall(windows[active - 1], panes->Snapshot, "", nil);
+                        result := panecall(windows[active - 1], operation, needle,
+                            ref Uibridge->Message(codec->Request, 0, 0, current.revision, 0, 0, replacement));
+                        panecall(windows[1], panes->SetText, "Search status=" + string result.status, nil);
+                    }
                     modal = 0;
                     replacing = 0;
                     request.operation = desk->Tool;
@@ -1620,6 +1647,9 @@ run(paired: int)
     if (scriptreader != 0) {
         scriptcontrol->killwait(scriptreader);
     }
+    if (textpid != 0) {
+        scriptcontrol->killwait(textpid);
+    }
     for (index = 0; index < len windows; index++) {
         if (windows[index] != nil) {
             stopped := panecall(windows[index], panes->Shutdown, "", nil);
@@ -1660,3 +1690,4 @@ include "desktop-palette.b";
 include "desktop-profile.b";
 include "desktop-build.b";
 include "desktop-script.b";
+include "desktop-text.b";

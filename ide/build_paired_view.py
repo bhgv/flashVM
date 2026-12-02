@@ -43,6 +43,10 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60):
              "chrome-window", "chrome-title-at", "chrome-tap", "chrome-root-window", "chrome-maximize",
              "chrome-replay-maximize", "chrome-show-maximize", "chrome-input", "chrome-route", "chrome-wheel", "chrome-capture", "chrome-press", "chrome-map",
              "poll", "touch", "text", "source", "diagnostic", "error-strip",
+             "editor-model", "editor-scalars", "editor-coordinates", "editor-history", "editor-keys",
+             "editor-colors", "editor-token", "editor-projection", "editor-navigation", "editor-operation",
+             "editor-worker", "editor-queue", "editor-exchange",
+             "editor-transport", "editor-scene", "editor-paint", "editor-label", "editor-sync", "editor-input", "editor-pointer", "editor-tool", "editor-search",
              "mirror-source", "mirror-card", "mirror-pixels", "mirror", "atlas",
              "atlas-place", "atlas-refresh", "atlas-schedule",
              "compose", "theme", "art", "primitive", "round", "cull", "item", "items", "item-step",
@@ -54,7 +58,7 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60):
              "ink-prepare", "ink-ready", "ink-collect", "ink-take", "ink-capsule", "ink-outline",
              "ink-simplify", "ink-clearance", "ink-wall", "ink-caps", "ink-fit", "ink-wall-ready",
              "ink-next", "palette-item", "palette-discard", "palette-begin", "palette-batch", "palette-stage", "palette-end",
-             "begin", "end", "commit", "apply-record", "layout-credit", "terminal", "view")
+             "begin", "end", "commit", "metadata", "apply-record", "layout-credit", "outgoing", "terminal", "view")
     sources = tuple(SOURCES / f"desktop-paired-{part}.as" for part in parts) + tuple(observers)
     with TemporaryDirectory(prefix="desktop-view-", dir=output.parent) as temporary:
         work = Path(temporary)
@@ -63,7 +67,11 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60):
             ir = work / f"{index}.fir"
             optimized = work / f"{index}.opt.fir"
             obj = work / f"{index}.swo"
-            for command in ((as2, source, ir), (fir / "fir1", "check", ir),
+            subprocess.run((as2, source, ir), check=True, timeout=20)
+            # EN/RU: Give multi-method units distinct names / Имена модулей с несколькими методами.
+            module = source.stem.replace("-", "_").encode("ascii")
+            ir.write_bytes(ir.read_bytes().replace(b"module @ide_view\n", b"module @" + module + b"\n", 1))
+            for command in ((fir / "fir1", "check", ir),
                             (fir / "fir1_opt", ir, optimized), (fir / "fir1", "object", optimized, obj)):
                 subprocess.run(command, check=True, timeout=20)
             objects.append(obj)

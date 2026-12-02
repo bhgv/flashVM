@@ -15,7 +15,7 @@ function collectDesktopChrome() {
             pending = desktopChromeCommands.splice(0, 1)[0];
         }
     }
-    if (pending) {
+    if (!!pending * !_root.routeDesktopEditorTool(pending)) {
         if (!(pending[0] - 3)) {
             desktopMaximizeFlight = [pending[1], pending[2] * 1];
         }

@@ -4,6 +4,7 @@
 Limboscript: module
 {
     PATH: con "$Limboscript"; # Native service in hosted DisVM.
+    Diagnostic, Edit: con iota; # Event kind in the last recv result.
 
     # EN: Give the calling process and subsequent descendants a diagnostic
     # scope. Returns one on success. Call before spawning the shell or reader.
@@ -19,5 +20,11 @@ Limboscript: module
     # строку от единицы, смещение UTF-8 (или -1), длину в байтах, начальный
     # и конечный столбцы от нуля (или -1), сообщение и стек вызовов.
     # Пустой путь означает отмену или отсутствие области. Ждёт только читатель.
-    recv: fn(): (string, int, int, int, int, int, string, string);
+    recv: fn(): (string, int, int, int, int, int, string, string, int);
+
+    # EN: Request a code window for a canonical file in this shell's desktop scope.
+    # Returns one when queued or zero when no desktop is listening or the queue is full.
+    # RU: Запросить окно кода для канонического файла в области данных shell.
+    # Вернуть один при постановке в очередь, ноль при отсутствии IDE или места.
+    edit: fn(path: string): int;
 };

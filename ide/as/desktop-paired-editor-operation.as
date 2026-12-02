@@ -1,0 +1,81 @@
+// Copyright (c) 2026 bhgv
+// EN: Handle one ordered editor command on its private worker state.
+// RU: Обработать команду редактора на частном состоянии потока.
+
+
+// EN: Return a viewport or a bounded response from an immutable frozen revision.
+// RU: Вернуть вид либо ограниченный ответ по неизменяемой ревизии.
+runDesktopEditorCommand = function(model, next, edit, navigation, project, colors, search) {
+    var handled = next[0];
+    var result = [];
+    var action = next[1];
+    var view = true;
+    if (!action.indexOf("key") * !(action.length - 3)) {
+        edit(next[2], next[3], next[4], next[5]);
+        navigation(next[2], next[3], next[4]);
+    }
+    if (!action.indexOf("keys")) {
+        var operations = next[2];
+        var index = 0;
+        while (Math.max(0, operations.length - index)) {
+            var key = operations[index];
+            edit(key[1], key[2], key[3], key[4]);
+            navigation(key[1], key[2], key[3]);
+            index = index + 1;
+        }
+    }
+    if (!action.indexOf("rows")) {
+        model.rows = next[2];
+    }
+    if (!action.indexOf("scroll")) {
+        var moved = model.scroll(next[2]);
+    }
+    if (!action.indexOf("point")) {
+        var position = next[2] + model.units(model.text.substr(next[2]), next[3]);
+        model.column = 0 - 1;
+        var placed = model.move(position, next[4]);
+    }
+    if (!action.indexOf("select")) {
+        model.anchor = model.units(model.text, next[2]);
+        var selected = model.move(model.units(model.text, next[3]), true);
+    }
+    if (!action.indexOf("freeze")) {
+        model.frozen = model.text;
+        result = [handled, "frozen", model.frozen.length, model.scalars(model.frozen, 0, model.anchor),
+            model.scalars(model.frozen, 0, model.caret), model.change];
+        view = false;
+    }
+    if (!action.indexOf("part")) {
+        var end = Math.min(model.frozen.length, next[2] + 2048);
+        if (Math.max(0, model.frozen.length - end)) {
+            end = end - model.low(model.frozen.charCodeAt(end));
+        }
+        result = [handled, "part", model.frozen.substring(next[2], end), end];
+        view = false;
+    }
+    if (!action.indexOf("copy")) {
+        var first = Math.min(model.anchor, model.caret);
+        var last = Math.max(model.anchor, model.caret);
+        var copied = model.text.substring(first, last);
+        if (!Math.max(0, copied.length - 12000)) {
+            if (next[2] * copied.length) {
+                var removed = model.replace(first, last, "", false);
+            }
+            result = [handled, "copy", copied];
+        } else {
+            result = [handled, "notice", "Selection exceeds the local clipboard limit", project(model, colors, handled)];
+        }
+        view = false;
+    }
+    if (view) {
+        var status = "";
+        if (!action.indexOf("search")) {
+            status = search(model, next[2], next[3], next[4]);
+        }
+        result = project(model, colors, handled);
+        if (status) {
+            result = [handled, "notice", status, result];
+        }
+    }
+    return result;
+};

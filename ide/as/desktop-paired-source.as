@@ -8,6 +8,7 @@
 function registerDesktopSource() {
     desktopSourceIds = ",1,2,3,4,5,6,7,8,";
     if (desktopSourceIds.indexOf("," + desktopId + ",") + 1) {
+        desktopStagedEditorClips[desktopId] = desktopPane;
         desktopSourceOffset = (desktopId - 1) * 25;
         desktopWord = desktopSeen;
         desktopSourceEncoded = _root.encodeDesktopWord();

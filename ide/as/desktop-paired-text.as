@@ -43,6 +43,9 @@ function drawDesktopText() {
         if (desktopHasCaret) {
             desktopHasLabel = true;
         }
+        if (desktopBand * (desktopPanes.indexOf("," + desktopId + ",") + 1)) {
+            desktopHasLabel = true;
+        }
         if (desktopHasLabel) {
             desktopLabel = desktopPane.createTextField("body", 2, desktopLabelX,
                 desktopLabelY, desktopLabelW, desktopLabelH);

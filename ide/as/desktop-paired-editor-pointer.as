@@ -1,0 +1,71 @@
+// Copyright (c) 2026 bhgv
+// EN: Resolve editor pointer hits against the owner-local shaped TextField.
+// RU: Проверять попадания указателя по готовой раскладке TextField владельца.
+
+
+// EN: Consume a source click, selection drag or wheel without an edit message.
+// RU: Принять клик, выделение или колесо без сообщения о правке в DisVM.
+routeDesktopEditorPointer = function(phase, code, x, y) {
+    var consumed = false;
+    var editor = desktopPointerPane._desktopEditor;
+    var point = 0 - 1;
+    if (!!desktopEditorPointer * !(code - 1) * (phase - 1)) {
+        editor = desktopEditorPointer;
+    }
+    if (!!editor.frame * !editor.closed) {
+        point = editor.pane.getTextScalarAtPoint(2, x, y);
+        if (!(code - 4) + !(code - 5)) {
+            var lines = Math.max(1, Math.min(24, Math.round(Math.abs(hostInput.get("wheel")))));
+            var moved = _root.queueDesktopEditorJob(editor, ["scroll", lines * (2 * !(code - 5) - 1)], false);
+            consumed = true;
+        }
+        if (!(code - 1) * (point + 1)) {
+            var begin = !(phase - 1);
+            if (begin) {
+                desktopEditorPointer = editor;
+                if (editor.slot - desktopEditorActive) {
+                    var old = desktopEditors[desktopEditorActive];
+                    if (old) {
+                        old.focused = false;
+                        var cleared = _root.paintDesktopEditor(old);
+                    }
+                    desktopEditorActive = editor.slot;
+                    editor.focused = true;
+                    var focused = desktopChromeCommands.push([2, editor.slot, ""]);
+                    var raised = _root.raiseDesktopWindow(editor.pane, false);
+                }
+            }
+            if (desktopEditorPointer) {
+                var placed = _root.queueDesktopEditorJob(editor,
+                    ["point", editor.frame[5][0], point, !begin + begin * desktopEditorShift], false);
+                consumed = true;
+            }
+        }
+    }
+    if (!(phase - 3) * !!desktopEditorPointer) {
+        desktopEditorPointer = false;
+        consumed = true;
+    }
+    if (consumed) {
+        var accepted = hostInput.accept();
+    }
+    return consumed;
+};
+
+
+// EN/RU: Accept editor input from the native offer / Принять ввод редактора из нативного события.
+routeDesktopOfferedPointer = function(kind, code, phase) {
+    var handled = _root.routeDesktopChrome(kind, code, phase, desktopPointerX, desktopPointerY);
+    if (!handled * !desktopEditorInputHeld) {
+        if (!(kind - 2) * !(code - 1)) {
+            phase = phase + !(phase - 1) - !(phase - 2);
+            handled = _root.routeDesktopEditorPointer(phase, 1, desktopPointerX, desktopPointerY);
+        }
+        if (!(kind - 3) * !hostInput.get("control")) {
+            var wheel = hostInput.get("wheel");
+            handled = _root.routeDesktopEditorPointer(1, 4 + !!Math.max(0, 0 - wheel),
+                desktopPointerX, desktopPointerY);
+        }
+    }
+    return handled;
+};

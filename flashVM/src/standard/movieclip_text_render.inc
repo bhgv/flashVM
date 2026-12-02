@@ -15,6 +15,8 @@ FVM_Result paint_text_layer(FVM_Context *c, const FVM_Path *path, const FVM_Affi
                      : fvm_paint_text_tile(aa, limit, path, world, viewport, ink, surface);
 }
 
+#include "movieclip_text_colors.inc"
+
 /* [GC:] EN: Export one rooted field into temporary paths and paint through its parent's transform.
  * RU: Скопировать контуры удерживаемого TextField и отрисовать с преобразованием родителя. */
 FVM_Result render_text(FVM_Context *c, FVM_Object *field, const FVM_Affine &parent_world,
@@ -52,12 +54,17 @@ FVM_Result render_text(FVM_Context *c, FVM_Object *field, const FVM_Affine &pare
         result = paint_text_layer(c, selection, world, viewport, color(selection_rgb, 100, transform), surface, recording);
     }
     FVM_Path *glyphs = 0;
+    bool colored = false;
     if (result == FVM_OK)
+    {
+        result = paint_text_colors(c, field, world, viewport, transform, surface, coverage, recording, colored);
+    }
+    if (result == FVM_OK && !colored)
     {
         result = fvm_textfield_path(c, field, &glyphs);
     }
     OwnedPath owner(glyphs);
-    if (result == FVM_OK && fvm_path_count(glyphs))
+    if (result == FVM_OK && glyphs && fvm_path_count(glyphs))
     {
         result = paint_text_layer(c, glyphs, world, viewport, color(rgb, 100, transform), surface, recording);
         if (result == FVM_OK && coverage)

@@ -71,7 +71,7 @@ openbuilderror(sys: Sys, panes: Idedeskpane, files: Idefileops, windows: array o
 {
     (readstatus, text) := files->read(sys, path, 2097152);
     if (readstatus != files->Ok) {
-        return (0, "", "Cannot open the source of the error: " + path);
+        return (0, "", "Cannot open source file: " + path);
     }
     free := -1;
     for (slot := 0; slot < len windows; slot++) {
@@ -88,6 +88,9 @@ openbuilderror(sys: Sys, panes: Idedeskpane, files: Idefileops, windows: array o
                 }
             }
             if (existing == path) {
+                if (location == nil) {
+                    return (slot + 1, "", "");
+                }
                 if (location.id < 2) {
                     location.id = 2;
                 }
@@ -108,16 +111,18 @@ openbuilderror(sys: Sys, panes: Idedeskpane, files: Idefileops, windows: array o
     if (owner == nil) {
         return (0, "", "Cannot start an editor for " + path);
     }
-    snapshot := panecall(owner, panes->Snapshot, "", nil);
-    if (location.id < 2) {
-        location.id = 2;
-    }
-    location.flags = snapshot.revision;
-    location.text = text;
-    marked := panecall(owner, panes->MarkDiagnostic, note, location);
-    if (marked.status != Idecore->Ok) {
-        panecall(owner, panes->Shutdown, "", nil);
-        return (0, "", "The error location is no longer available in " + path);
+    if (location != nil) {
+        snapshot := panecall(owner, panes->Snapshot, "", nil);
+        if (location.id < 2) {
+            location.id = 2;
+        }
+        location.flags = snapshot.revision;
+        location.text = text;
+        marked := panecall(owner, panes->MarkDiagnostic, note, location);
+        if (marked.status != Idecore->Ok) {
+            panecall(owner, panes->Shutdown, "", nil);
+            return (0, "", "The error location is no longer available in " + path);
+        }
     }
     windows[free] = owner;
     return (free + 1, path, "");

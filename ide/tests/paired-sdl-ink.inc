@@ -335,6 +335,7 @@ static void inspect_sweep_frame(SDL_Renderer *renderer)
 /* EN: Read the actual renderer before present, then forward the host operation.
  * RU: Прочитать настоящий растр перед показом и передать вызов SDL. */
 #include "paired-sdl-chrome.inc"
+#include "paired-sdl-editor.inc"
 
 void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
 {
@@ -363,6 +364,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     inspect_drag_frame(renderer);
     inspect_files_menu(renderer);
     inspect_local_chrome(renderer);
+    inspect_local_editor(renderer);
     present_real(renderer);
     advance_files_menu();
 }

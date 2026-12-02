@@ -24,21 +24,18 @@ function onDesktopRecord() {
         if (!text.indexOf("/syntax-example.b\n")) {
             scriptSyntax = true;
         }
+        if (!text.indexOf("/edit-example.b\n")) {
+            scriptEdit = true;
+        }
     }
     if (!kind.indexOf("00010023")) {
-        var phase = scriptPhase;
-        var pointer = "fvd1:000000010000000100010024" + desktopFrontTicket;
-        if (!phase) {
-            scriptPhase = 1;
-            desktopOutgoing = pointer + "000003a4000000a5000000010000000e0000002bffffffff";
+        if (scriptEdit) {
+            var checked = _root.checkShellEdit();
         }
-        if (!(phase - 1)) {
-            var layer = desktopFront.getInstanceAtDepth(desktopPaletteLayerDepth);
-            var menu = layer.getInstanceAtDepth(desktopFrontPaletteDepth);
-            if (menu.getChildDepthAtPoint(766, 197)) {
-                scriptPhase = 2;
-                desktopOutgoing = pointer + "000002fe000000c500000001000000010000004bffffffff";
-            }
+        var phase = scriptPhase;
+        if (!phase) {
+            scriptPhase = 2;
+            desktopOutgoing = "fvd1:00000001000000010001002e" + desktopFrontTicket + "0000000100000031";
         }
         if (!(phase - 2) * (scriptTerminal.indexOf("; ") + 1)) {
             scriptPhase = 3;
@@ -46,13 +43,16 @@ function onDesktopRecord() {
             if (scriptSyntax) {
                 command = "./syntax.bs";
             }
+            if (scriptEdit) {
+                command = "edit 'src/main file.as2'";
+            }
             desktopOutgoing = "fvd1:000000050000000000000000000000000000000000000000" + command;
         }
-        if (!(phase - 3) * (scriptTerminal.indexOf(".bs") + 1)) {
+        if (!(phase - 3) * (scriptTerminal.indexOf(".bs") + 1 + !!scriptEdit * (scriptTerminal.indexOf(".as2") + 1))) {
             scriptPhase = 4;
             desktopOutgoing = "fvd1:00000004000000000000000d000000010000000000000000";
         }
-        var printed = (scriptTerminal.indexOf("Backtrace:") + 1) + !(!scriptSyntax);
+        var printed = (scriptTerminal.indexOf("Backtrace:") + 1) + !!scriptSyntax + !!scriptEdit;
         if (!(phase - 4) * printed * scriptMarked * !(desktopLocalActive - scriptEditor)) {
             scriptPhase = 5;
             desktopOutgoing = "fvd1:000000010000000100010003000000000000000000000000";

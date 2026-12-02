@@ -41,11 +41,13 @@ def main():
         build_movie(package / "desktop-view.swf", args.as2.resolve(),
                     args.fir.resolve(), args.swl.resolve(), observers, fps=1)
         for mode in ("--jit", "--no-jit"):
-            for kind, code in (("runtime", RUNTIME_SOURCE), ("syntax", SYNTAX_SOURCE)):
+            for kind, name, code in (("runtime", "failure.bs", RUNTIME_SOURCE),
+                                     ("syntax", "syntax.bs", SYNTAX_SOURCE),
+                                     ("edit", "src/main file.as2", 'var message = "Hello";\n')):
                 workspace = root / (mode[2:] + "-" + kind)
                 workspace.mkdir()
-                name = "failure.bs" if kind == "runtime" else "syntax.bs"
                 document = kind + "-example.b"
+                (workspace / name).parent.mkdir(exist_ok=True)
                 (workspace / name).write_text(code, encoding="utf-8")
                 (workspace / document).write_text("implement M;\nM: module {init:fn();};\ninit() {}\n")
 
@@ -63,7 +65,10 @@ def main():
                                 "PASS MovieClip desktop: independent panes and acknowledged shutdown", timeout=35)
                 if list(workspace.glob("*.dis")) or (workspace / name).read_bytes() != code.encode():
                     raise RuntimeError(f"{mode} {kind}: altered the script workspace")
-                print(f"PASS {mode}: {kind} .bs fault opened the source with its selected span and message")
+                if kind == "edit":
+                    print(f"PASS {mode}: Inferno edit opened a quoted relative .as2 path with AS syntax")
+                else:
+                    print(f"PASS {mode}: {kind} .bs fault opened the source with its selected span and message")
 
 
 if __name__ == "__main__":

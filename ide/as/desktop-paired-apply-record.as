@@ -7,30 +7,7 @@
 function applyDesktopRecord() {
     if (!desktopWire.indexOf("fvd1:0000000700000000")) {
         var kind = desktopWire.substr(21, 8);
-        if (!kind.indexOf("00010021")) {
-            desktopBegan = _root.beginDesktopScene();
-        }
-        if (!kind.indexOf("0001002b")) {
-            desktopBegan = _root.beginDesktopPalette();
-        }
-        if (!kind.indexOf("0001002c")) {
-            var received = _root.receiveDesktopDrops();
-        }
-        if (!kind.indexOf("0001002e")) {
-            var viewport = _root.acknowledgeDesktopViewport();
-        }
-        if (!kind.indexOf("0001002f")) {
-            desktopRecentLabels = desktopWire.substr(53);
-            if (desktopInputEnabled * desktopMenuOpen) {
-                var drawer = _root.showDesktopMenu(desktopMenuOpen, desktopMenuBody, desktopMenuOffset);
-                desktopPresentation = desktopPresentation + 1;
-                var presented = hostInput.publishFrame(desktopPresentation, true);
-            }
-        }
-        if (!kind.indexOf("0001002d") * !(desktopWire.length - 53) * !desktopOpen *
-            !desktopWire.substr(29, 8).indexOf(desktopFrontTicket)) {
-            desktopReady = !desktopInkSending * !desktopDragInFlight;
-        }
+        var metadata = _root.applyDesktopMetadata(kind);
         if (!kind.indexOf("00010022")) {
             if (desktopPaletteUpdate) {
                 desktopPainted = _root.stageDesktopPaletteBatch(desktopWire, desktopPaletteUpdate);
@@ -64,6 +41,9 @@ function applyDesktopRecord() {
         }
         if (!kind.indexOf("00010030")) {
             var marked = _root.drawDesktopDiagnostic();
+        }
+        if (!kind.indexOf("00010031")) {
+            var source = _root.stageDesktopEditor(desktopWire);
         }
     }
     if (!(!onDesktopRecord) * !desktopSceneEnded * !desktopItemBatch) {

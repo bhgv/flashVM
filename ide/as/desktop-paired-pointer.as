@@ -17,6 +17,10 @@ function sendDesktopPointer() {
         handled = _root.routeDesktopMenuPointer();
     }
     if (!handled) {
+        handled = _root.routeDesktopEditorPointer(desktopPointerPhase, desktopPointerCode,
+            desktopPointerX, desktopPointerY);
+    }
+    if (!handled) {
         desktopPointerOffset = 0 - 1;
         var vector = !(!desktopPointerPane) * (desktopFrontVectorSlots.indexOf("|" + desktopPointerId + "|") + 1);
         var control = false;

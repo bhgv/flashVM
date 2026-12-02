@@ -122,6 +122,7 @@ serve(kind: int, path, text: string, requests: chan of Request, sys: Sys,
     submittedrevision := -1;
     submittedlanguage := 0;
     syntaxticket := 0;
+    localeditor := 0; # Paired source panes use the ActionScript lexical worker.
     colored := Idesyntax->Result(0, 0, 0, Idesyntax->Pending, nil, 0, 0, 0);
     for (;;) {
         request: Request;
@@ -179,7 +180,34 @@ serve(kind: int, path, text: string, requests: chan of Request, sys: Sys,
                 pointing = 0;
                 status = core->Ok;
             } else if (request.operation == Snapshot) {
+                if (kind == Editor && request.text == "paired") {
+                    localeditor = 1;
+                }
                 status = core->Ok;
+            } else if (kind == Editor && request.operation == FetchSource) {
+                transfer = current.text;
+                status = core->Ok;
+            } else if (kind == Editor && request.operation == SyncSource && request.event != nil) {
+                event := request.event;
+                status = core->Conflict;
+                limit := len current.text;
+                if (event.code == 1) {
+                    limit = len request.text;
+                }
+                if (event.flags == current.revision && event.first >= 0 && event.first <= limit &&
+                    event.second >= 0 && event.second <= limit && (event.code == 1 || event.code == 2)) {
+                    status = core->Ok;
+                    if (event.code == 1) {
+                        replies := chan of Idecore->Reply;
+                        document <-= Idecore->Request(1, core->Replace, current.revision,
+                            0, len current.text, request.text, "", replies);
+                        current = <-replies;
+                        status = current.status;
+                    }
+                    if (status == core->Ok) {
+                        policy->select(state, current, event.first, event.second);
+                    }
+                }
             } else if (request.operation == SetText && (kind == Console || kind == Debugger) && len request.text <= 4096) {
                 text = request.text;
                 if (kind == Debugger && helpfirst > len text - 200) {
@@ -473,7 +501,7 @@ serve(kind: int, path, text: string, requests: chan of Request, sys: Sys,
             }
         }
         colors := "";
-        if (analysis != nil && kind == Editor) {
+        if (analysis != nil && kind == Editor && !localeditor) {
             profile := syntaxlanguage(path);
             if (profile != 0 &&
                 (submittedrevision != current.revision || submittedlanguage != profile)) {
@@ -494,6 +522,10 @@ serve(kind: int, path, text: string, requests: chan of Request, sys: Sys,
         response := Reply(request.id, status, kind, path, body, current.revision,
                           current.saved, first, caret, anchor, rangefirst, rangelast, transfer, line, diagnostic,
                           "", nil, 0, colors, failure, projectdiagnostic(annotation, first, len body));
+        if (request.operation == FetchSource || request.operation == SyncSource) {
+            response.anchor = state.anchor;
+            response.caret = state.caret;
+        }
         request.reply <-= response;
         if (stop) {
             return;

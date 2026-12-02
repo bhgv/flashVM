@@ -37,6 +37,7 @@ typedef struct ScriptResult
     WORD end_column;        /* Exclusive runtime column or -1. */
     String *note;           /* [GC:] Owned error text. */
     String *trace;          /* [GC:] Owned text of the traceback. */
+    WORD kind;              /* Native event classification. */
 } ScriptResult;
 
 static pthread_mutex_t reports_lock = PTHREAD_MUTEX_INITIALIZER; /* Serializes only copies and wait admission. */
@@ -53,23 +54,47 @@ static int current_scope(void)
 }
 
 
-/* EN/RU: See script.h. / См. script.h. */
-void dvm_script_publish(const DvmScriptError *report)
+/* EN: Copy report into the inherited desktop queue. Shell requests are
+ * acknowledged only when admitted. New diagnostics may replace older diagnostics.
+ * RU: Скопировать отчёт в унаследованную очередь. Запрос shell подтверждается
+ * после приёма. Новая диагностика может вытеснить старую диагностику. */
+static int queue_report(const DvmScriptError *report)
 {
     int scope = current_scope();
     if (!scope)
     {
-        return;
+        return 0;
     }
     pthread_mutex_lock(&reports_lock);
     if (reports_count == SCRIPT_INBOX)
     {
+        size_t index = 0;
+        if (report->kind == DVM_SCRIPT_DIAGNOSTIC)
+        {
+            while (index < reports_count && inbox[index].report.kind != DVM_SCRIPT_DIAGNOSTIC)
+            {
+                ++index;
+            }
+        }
+        if (report->kind != DVM_SCRIPT_DIAGNOSTIC || index == reports_count)
+        {
+            pthread_mutex_unlock(&reports_lock);
+            return 0;
+        }
         --reports_count;
-        memmove(inbox, inbox + 1, reports_count * sizeof(*inbox));
+        memmove(inbox + index, inbox + index + 1, (reports_count - index) * sizeof(*inbox));
     }
     inbox[reports_count++] = (ScriptMessage){scope, *report};
     pthread_cond_broadcast(&reports_ready);
     pthread_mutex_unlock(&reports_lock);
+    return 1;
+}
+
+
+/* EN/RU: See script.h. / См. script.h. */
+void dvm_script_publish(const DvmScriptError *report)
+{
+    queue_report(report);
 }
 
 
@@ -133,7 +158,7 @@ static void empty_result(void *result)
         dvm_sys_owner(slot + offsetof(ScriptResult, trace)),
     };
     dvm_sys_owners(owners, sizeof(owners) / sizeof(owners[0]));
-    ScriptResult empty = {H, 0, -1, 0, -1, -1, H, H};
+    ScriptResult empty = {H, 0, -1, 0, -1, -1, H, H, DVM_SCRIPT_DIAGNOSTIC};
     memcpy(slot, &empty, sizeof(empty));
     for (size_t index = 0; index < sizeof(owners) / sizeof(owners[0]); ++index)
     {
@@ -188,12 +213,39 @@ void Limboscript_recv(void *frame)
     if (found && !cancelled)
     {
         uchar *slot = (uchar *)call.ret;
-        ScriptResult result = {H, report.line, report.offset, report.length, report.column, report.end_column, H, H};
+        ScriptResult result = {H, report.line, report.offset, report.length, report.column,
+            report.end_column, H, H, report.kind};
         memcpy(slot, &result, sizeof(result));
         retstr(report.path, slot + offsetof(ScriptResult, path));
         retstr(report.note, slot + offsetof(ScriptResult, note));
         retstr(report.trace, slot + offsetof(ScriptResult, trace));
     }
+}
+
+
+/* [GC:] EN: Copy the shell's rooted canonical path into the inherited queue.
+ * Return one only after admission. The receiver opens the actual Dis file.
+ * RU: Скопировать закреплённый путь shell в унаследованную очередь.
+ * Вернуть один после приёма. Файл Dis открывает получатель. */
+void Limboscript_edit(void *frame)
+{
+    F_Limboscript_edit call;
+    dvm_sys_capture(frame, &call, sizeof(call), offsetof(F_Limboscript_edit, ret), sizeof(*call.ret));
+    WORD accepted = 0;
+    if (call.path != H && call.path)
+    {
+        const char *path = string2c(call.path);
+        DvmScriptError report = {0};
+        size_t bytes = strlen(path);
+        if (path[0] == '/' && bytes < sizeof(report.path))
+        {
+            memcpy(report.path, path, bytes + 1);
+            report.kind = DVM_SCRIPT_EDIT;
+            report.offset = report.column = report.end_column = -1;
+            accepted = queue_report(&report);
+        }
+    }
+    memmove(call.ret, &accepted, sizeof(accepted));
 }
 
 

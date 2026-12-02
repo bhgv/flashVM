@@ -264,7 +264,7 @@ FVM_Result fvm_named_snapshot(FVM_Context *context, const FVM_Value *value, unsi
     }
     Samples samples = {NULL, 0, fvm_detail::vector<SampleKey>(), fvm_detail::vector<FVM_Value>()};
     FVM_ValueVectorRootScope roots(context, samples.data);
-    const FVM_GraphSlotReader reader = {read_slot, read_value, &samples};
+    const FVM_GraphSlotReader reader = {read_slot, read_value, &samples, false};
     return fvm_serialize_graph_slots(context, value, data, size, &reader);
 }
 
@@ -276,6 +276,6 @@ FVM_Result fvm_named_snapshot_skeleton(FVM_Context *context, const FVM_Value *va
 {
     Samples samples = {slots, count, fvm_detail::vector<SampleKey>(), fvm_detail::vector<FVM_Value>()};
     FVM_ValueVectorRootScope roots(context, samples.data);
-    const FVM_GraphSlotReader reader = {read_slot, read_value, &samples};
+    const FVM_GraphSlotReader reader = {read_slot, read_value, &samples, false};
     return fvm_serialize_graph_slots(context, value, data, size, &reader);
 }
