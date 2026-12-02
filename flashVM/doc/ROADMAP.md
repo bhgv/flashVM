@@ -1,5 +1,22 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1916 — Reduce save latency after a long brush stroke
+
+The SVG worker acknowledges the copied stroke so its sender can clear the
+shared command before the worker decodes the path. The file snapshot is
+cached by document revision and reused when Quit follows Save.
+In the paired SDL dummy JIT run, the same 172-segment gesture took
+11.3 seconds from release to acknowledged shutdown, compared with 14.3
+seconds in v0.1915.
+
+Поток SVG подтверждает приём мазка. Отправитель освобождает общую команду
+перед разбором контура. Снимок привязан к ревизии документа и используется
+повторно при выходе сразу после сохранения. В тесте парной IDE с SDL dummy
+и JIT тот же жест из 172 отрезков занял 11,3 секунды от отпускания до
+подтверждённого выхода. В v0.1915 результат составил 14,3 секунды.
+
+[Paired brush](../../ide/DESKTOP-PAIRED.md#local-brush-and-pen-preview) · [Кисть в парной IDE](../../ide/DESKTOP-PAIRED.ru.md#локальный-предпросмотр-кисти-и-пера)
+
 ## v0.1915 — Preserve long brush fills through save and quit
 
 The SVG geometry thread indexes contacts, coverage and endpoints by page

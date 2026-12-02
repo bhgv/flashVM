@@ -41,6 +41,14 @@ startDesktopSVG = function(editor, source) {
             var job = command;
             if (!!job * Math.max(0, job[0] - sequence)) {
                 sequence = job[0];
+                if (!job[1].indexOf("ink")) {
+                    // EN: Keep the copied stroke in job while the sender releases its capture.
+                    // RU: Держать копию мазка в job, пока отправитель освобождает захват.
+                    response = [sequence, "accepted"];
+                    while (command) {
+                        var released = Async.wait();
+                    }
+                }
                 response = run(job);
             } else {
                 var wake = Async.wait();
@@ -53,15 +61,19 @@ startDesktopSVG = function(editor, source) {
     };
     var observed = response.onChangeVarAsinc(function(previous, current) {
         if (!editor.closed * !!editor.pending * !(editor.sequence - current[0])) {
-            var job = editor.pending;
-            editor.pending = false;
-            if (job[1]) {
-                var callback = job[1];
-                var received = callback(current);
+            if (!current[1].indexOf("accepted")) {
+                command = false;
             } else {
-                var applied = _root.applyDesktopSVG(editor, current);
+                var job = editor.pending;
+                editor.pending = false;
+                if (job[1]) {
+                    var callback = job[1];
+                    var received = callback(current);
+                } else {
+                    var applied = _root.applyDesktopSVG(editor, current);
+                }
+                var next = _root.sendDesktopEditorJob(editor);
             }
-            var next = _root.sendDesktopEditorJob(editor);
         }
     });
     var at = 0;

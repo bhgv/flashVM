@@ -19,6 +19,7 @@ desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
             if (job[3]) {
                 model.shapes = read(model.loading);
                 model.loading = "";
+                model.frozenChange = 0 - 1;
                 var tagged = model.identify(model.shapes);
                 model.ready = true;
             } else {
@@ -34,7 +35,10 @@ desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
                 } else {
                     if (!op.indexOf("freeze")) {
                         finish();
-                        model.frozen = serialize(model.shapes);
+                        if (model.change - model.frozenChange) {
+                            model.frozen = serialize(model.shapes);
+                            model.frozenChange = model.change;
+                        }
                         result = [sequence, "frozen", model.frozen.length, 0, 0, model.change];
                     }
                 }

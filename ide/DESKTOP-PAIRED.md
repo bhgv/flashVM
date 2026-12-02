@@ -417,6 +417,11 @@ Style and camera commands can complete while the fitting thread works. The
 document worker commits fitted strokes in release order and records one Undo
 entry for each. Save, Undo and the exit snapshot follow the pending strokes.
 
+The [document worker](as/desktop-paired-svg-worker.as) acknowledges the local
+copy of a stroke before decoding it. Its sender clears the shared command
+at that acknowledgement. The worker reuses the [frozen SVG](as/desktop-paired-svg-commands.as)
+while the document revision stays the same, including when Quit follows Save.
+
 Brush fits circular arcs to smooth runs of the sampled centerline. The fit
 uses the captured camera scale to allow approximately one pixel of radial
 error, within one to four page units at the retained knots. It follows each

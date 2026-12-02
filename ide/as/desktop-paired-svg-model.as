@@ -23,6 +23,7 @@ desktopSVGModel = function() {
     model.identity = 0;
     model.loading = "";
     model.frozen = "";
+    model.frozenChange = 0 - 1; // EN/RU: Revision used for frozen SVG / ревизия снимка SVG.
     model.ready = false;
     model.identify = function(shapes) {
         var at = 0;
