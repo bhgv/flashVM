@@ -112,6 +112,7 @@ install_runtime_package() {
     copy_file "$ROOT/ide/dis/bridge/idedesktopatlas.b" "$destination/source/idedesktopatlas.b"
     copy_file "$ROOT/ide/dis/bridge/idedesktoptools.b" "$destination/source/idedesktoptools.b"
     copy_file "$ROOT/ide/dis/bridge/idedeskpane.b" "$destination/source/idedeskpane.b"
+    copy_file "$ROOT/ide/dis/bridge/idedeskpane-diagnostic.b" "$destination/source/idedeskpane-diagnostic.b"
     copy_file "$ROOT/ide/dis/bridge/idedeskpane-ink.b" "$destination/source/idedeskpane-ink.b"
     copy_file "$ROOT/ide/dis/tests/desktop_test.b" "$destination/examples/desktop-owners.b"
     copy_file "$ROOT/ide/dis/bridge/ideartifact.b" "$destination/source/ideartifact.b"

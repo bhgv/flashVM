@@ -64,12 +64,12 @@ static void clear_directory(void *slot)
 {
     Sys_Dir old;
     Sys_Dir empty;
-    void *owners[DVM_SYS_MAX_OWNERS];
+    void *owners[4];
     owners[0] = dvm_sys_owner((const uchar *)slot + offsetof(Sys_Dir, name));
     owners[1] = dvm_sys_owner((const uchar *)slot + offsetof(Sys_Dir, uid));
     owners[2] = dvm_sys_owner((const uchar *)slot + offsetof(Sys_Dir, gid));
     owners[3] = dvm_sys_owner((const uchar *)slot + offsetof(Sys_Dir, muid));
-    dvm_sys_owners(owners, DVM_SYS_MAX_OWNERS);
+    dvm_sys_owners(owners, sizeof(owners) / sizeof(owners[0]));
     memmove(&old, slot, sizeof(old));
     memset(&empty, 0, sizeof(empty));
     empty.name = H;

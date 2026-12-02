@@ -64,8 +64,7 @@ serve(core: Idecore, document: chan of Idecore->Request, workspace: Ideworkspace
     attempted := 0;
     laststage := -1;
     diagnostic := "";
-    offset := -1;
-    length := 0;
+    location: ref Idecompiler->Diagnostic; # Last admitted error, owned by attempted revision.
     for (;;) {
         request := <-requests;
         if (request.reply == nil) {
@@ -73,7 +72,7 @@ serve(core: Idecore, document: chan of Idecore->Request, workspace: Ideworkspace
         }
         snapshot := doccall(document, core->Snapshot, 0, 0, 0);
         response := Reply(request.id, Invalid, -1, snapshot.revision, 0, 0,
-                          "", snapshot, nil, nil, "");
+                          "", snapshot, nil, nil, "", nil);
         if (request.id < 0) {
             request.reply <-= response;
             continue;
@@ -121,11 +120,12 @@ serve(core: Idecore, document: chan of Idecore->Request, workspace: Ideworkspace
             if (attempted == snapshot.revision) {
                 response.compiler = laststage;
                 response.diagnostic = diagnostic;
+                response.location = location;
             }
-            if (attempted == snapshot.revision && offset >= 0 && length >= 0 &&
-                offset <= 2147483647 - length) {
+            if (response.location != nil && location.file == "" && location.offset >= 0 && location.length >= 0 &&
+                location.offset <= 2147483647 - location.length) {
                 response.document = doccall(document, core->Utf8Span, snapshot.revision,
-                                            offset, offset + length);
+                                            location.offset, location.offset + location.length);
                 if (response.document.status == core->Ok) {
                     response.status = Ok;
                 } else if (response.document.status == core->Conflict) {
@@ -158,8 +158,7 @@ serve(core: Idecore, document: chan of Idecore->Request, workspace: Ideworkspace
                 attempted = snapshot.revision;
                 laststage = result.compiler;
                 diagnostic = result.diagnostic;
-                offset = -1;
-                length = 0;
+                location = nil;
                 response.status = BuildFailed;
                 if (result.status == workspace->Ok && result.compiler == Fircompiler->Ok) {
                     job.operation = workspace->Artifact;
@@ -174,9 +173,9 @@ serve(core: Idecore, document: chan of Idecore->Request, workspace: Ideworkspace
                     builtlanguage = request.language;
                     builttarget = request.target;
                     response.status = Ok;
-                } else if (result.status == workspace->BuildFailed && result.kind != 0) {
-                    offset = result.offset;
-                    length = result.length;
+                } else if (result.status == workspace->BuildFailed) {
+                    location = result.location;
+                    response.location = location;
                 }
             }
             # This source owner is private and disposable even for failed/stale jobs.

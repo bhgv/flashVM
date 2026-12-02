@@ -33,7 +33,7 @@ serve(workspace: Ideworkspace, native: Fircompiler,
         if (request.reply == nil) {
             continue;
         }
-        response := Reply(request.id, Ideworkspace->Invalid, -1, 0, "", nil, 0, 0, -1, 0);
+        response := Reply(request.id, Ideworkspace->Invalid, -1, 0, "", nil, 0, 0, -1, 0, nil);
         if (request.id < 0) {
             request.reply <-= response;
             continue;
@@ -66,10 +66,18 @@ serve(workspace: Ideworkspace, native: Fircompiler,
         response.ticket = snapshot.ticket;
         artifact: array of byte;
         debug: array of byte;
+        file, note: string;
         (response.compiler, artifact, debug, response.diagnostic, response.kind,
-         response.line, response.offset, response.length) =
+         response.line, response.offset, response.length, file, note) =
             native->compile(request.language, request.target, request.optimize,
                             array of byte snapshot.text, request.path);
+        if (response.compiler == Fircompiler->Source && response.kind != 0 &&
+            (response.line > 0 || response.offset >= 0)) {
+            if (note == "") {
+                note = response.diagnostic;
+            }
+            response.location = ref Diagnostic(file, note, response.line, response.offset, response.length);
+        }
         job.operation = Ideworkspace->FinishBuild;
         job.ticket = snapshot.ticket;
         job.success = response.compiler == Fircompiler->Ok;

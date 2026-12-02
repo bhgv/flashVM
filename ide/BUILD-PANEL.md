@@ -1,9 +1,13 @@
 [Explicit binary/debug export — Ctrl+F7 / Ctrl+Shift+F7](ARTIFACT-EXPORT.md)
 
-# Build panel on Dis — v0.1903
+# Build panel on Dis — v0.1905
 
-In the paired desktop, **Build → Build** compiles the current source,
-**Error** selects its diagnostic, and **Log** shows the build output.
+In the paired desktop, **Build → Build** compiles the current source and opens
+the first located error. The editor highlights the reported range, or the line
+if the compiler supplies only a line number, and shows the message inside the
+window. **Error** revisits the location and **Log** shows the build output.
+Includes are compiled from the workspace. If an open include buffer differs
+from the file, the build log holds the error and the editor keeps its selection.
 **Term** opens the interactive Inferno shell. [Paired desktop controls](DESKTOP-PAIRED.md#build-debug-and-terminal)
 
 The graphical editor builds its current document with **F7** and selects its
@@ -20,8 +24,8 @@ Save the document with an explicit lower-case suffix first:
 | `.as1` | bounded Coco/R AS1 | SWF 8 |
 | `.as3` | bounded Coco/R AS3 | SWF 8 |
 
-F7 requests optimization and shows plain compiler status in the existing read-only
-inspector panel. `Build status=0 stage=0` means an admitted successful build.
+F7 requests optimization. In the standalone graphical editor the read-only inspector
+shows the compiler status. `Build status=0 stage=0` means an admitted successful build.
 A source failure reports status 5 and native stage 2 with its diagnostic. Escape
 returns to source. F8 may be pressed while output is visible; it selects the
 original diagnostic using UTF-8 byte-to-character conversion in the document

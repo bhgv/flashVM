@@ -9,6 +9,31 @@ Idedeskpane: module
     VectorControl: con 14; # Revision-bound toolbar cell1..16; copied event code, no source coordinates.
     Draw: con 13; # Revision-bound logical canvas gesture; event code=phase, first/second=X/Y.
     DrawStroke: con 17; # Released Brush/Pen. Packed points, revision in event.flags, timing flag in event.first.
+    MarkDiagnostic: con 18; # Revision-bound compiler selection and display; nil event clears.
+
+
+    # First compiler error in a source snapshot. Первая ошибка в снимке исходника.
+    Failure: adt
+    {
+        file: string; # Included file path, or empty for the built source.
+        note: string; # Plain compiler text.
+        line: int; # One-based physical source line.
+        offset: int; # UTF-8 byte offset, or -1 for a line.
+        length: int; # UTF-8 byte length, possibly zero.
+    };
+
+
+    # Borrowed compiler label and half-open scalar span. Snapshot spans are
+    # relative to the shown body; -1/-1 means the location is outside it.
+    # Сообщение и полуинтервал в символах. В снимке координаты относительно
+    # показанного текста; -1/-1 означают позицию за его пределами.
+    Annotation: adt
+    {
+        note: string; # Compiler text, limited to 240 scalars for the desktop envelope.
+        line: int; # One-based physical source line.
+        first: int; # Inclusive scalar offset, or -1.
+        last: int; # Exclusive scalar offset, or -1.
+    };
 
     Request: adt
     {
@@ -27,6 +52,10 @@ Idedeskpane: module
         # first/second=logical X/Y and empty text. VectorControl requires Request
         # kind, code1..32, flags=committed revision, zero coordinates/empty text
         # and an idle gesture. Both produce one ordinary pane acknowledgement.
+        # MarkDiagnostic: text is the note. Request event code is physical line,
+        # flags is revision, first/second are byte offset/length. Offset -1
+        # selects that line. Event id 2 also verifies a borrowed on-disk snapshot
+        # in event.text before selecting an included file.
         event: ref Uibridge->Message; # Input keyboard/text/focus, or a checked value proposal.
         reply: chan of Reply; # Required unique acknowledgement.
     };
@@ -52,6 +81,8 @@ Idedeskpane: module
         parts: array of string; # Immutable geometry segments for notified owners; caller never mutates.
         ink: int; # Cumulative preview token; sender fences the exact outgoing parts before delivery.
         colors: string; # Empty while pending; otherwise one ASCII palette class 0..5 per body scalar.
+        failure: ref Failure; # Build/Diagnostic only; first located compiler error.
+        annotation: ref Annotation; # Body-relative error label for this revision, if any.
     };
 
     # Create an exclusive process and ordinary channel. Editor owns a real Idecore

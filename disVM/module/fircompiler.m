@@ -27,15 +27,17 @@ Fircompiler: module
     # namespace. With nil or empty path, use the bounded in-memory frontend
     # and FIRDBG1. Other targets use the bounded frontend for any path.
     # optimize is 0 or 1. Return stage, copied artifact/debug, message, kind,
-    # one-based line, zero-based byte offset and byte length. No location is
-    # 0/-1/0. On failure both arrays are nil. Only the calling process waits.
+    # one-based line, zero-based byte offset, byte length, another source path
+    # (nil for the input document), and the first located error text. Missing
+    # coordinates are 0/-1/0. On failure both arrays are nil. Only the caller waits.
     # RU: Скопировать source. Limbo/Dis с path проходит Coco/R, FIR и линкер
     # NC64, возвращает .sbl. Path и include разрешаются в namespace caller.
     # Пустой path выбирает ограниченный фронтенд и FIRDBG1. Остальные цели
     # используют этот фронтенд. optimize равен 0 или 1. Результат включает
     # стадию, копии артефакта/символов, сообщение, вид ошибки, строку от 1,
-    # байтовое смещение от 0 и длину. Без позиции 0/-1/0. При ошибке массивы
-    # nil. Ожидает только вызывающий процесс.
+    # байтовое смещение от 0, длину, путь другого исходника (nil для входного
+    # документа) и текст первой найденной ошибки. Без позиции 0/-1/0.
+    # При ошибке массивы nil. Ожидает только вызывающий процесс.
     compile: fn(language, target, optimize: int, source: array of byte, path: string):
-        (int, array of byte, array of byte, string, int, int, int, int);
+        (int, array of byte, array of byte, string, int, int, int, int, string, string);
 };

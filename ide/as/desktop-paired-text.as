@@ -60,6 +60,8 @@ function drawDesktopText() {
                 if (desktopSign.indexOf(desktopWire.substr(117, 1)) + 1) {
                     desktopAnchor = desktopCaret;
                 }
+                desktopPane._desktopAnchor = desktopAnchor;
+                desktopPane._desktopCaret = desktopCaret;
                 desktopTextResult = desktopLabel.setSelectionPreview(desktopAnchor, desktopCaret, 13426431, 2315690);
             }
         }

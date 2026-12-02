@@ -30,10 +30,15 @@ The `disvm-editor` package builds and installs two separate executables,
 
 ## Build, Debug and Terminal
 
-Use **Build → Build** to compile the current source revision. **Build → Error**
-selects the current diagnostic in its source, and **Build → Log** opens the
-build output. The source editor stays the build target when you switch to the
-log or the terminal. **Debug → Panels** opens the debugger windows. **Flash**
+Use **Build → Build** or **F7** to compile the current source revision. An
+error with a source location opens the file, scrolls to the error, highlights
+the reported range, and shows the compiler message inside the editor. This
+also works for Limbo includes. **Build → Error** or **F8** revisits that location.
+**Build → Log** opens the build output and shows errors without a source
+location. The original source stays the build target when the build opens an
+include or you switch to the log or terminal.
+
+**Debug → Panels** opens the debugger windows. **Flash**
 and **Dis** attach to the corresponding target, **Cont.** resumes execution,
 and **Step** and **Next** advance it. [Debugger setup](DEBUGGER.md)
 

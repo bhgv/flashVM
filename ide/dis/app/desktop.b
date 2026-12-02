@@ -263,7 +263,7 @@ run(paired: int)
     }
     windows[0] = panes->startnotified(initialkind, path, source, notices, 1);
     windows[1] = panes->start(panes->Console, "", "Build output appears here. Choose Build on the right toolbar to compile a source document.");
-    windows[2] = panes->start(panes->Help, "", "F1 Help; PageUp/Down pages. Drag a header to move. Double-tap/click a header or View > Max/N to maximize/restore. Ctrl+wheel/pinch: header sizes a window; table scales all. View > All fits every window. Dock when the dragging mouse/finger enters the left shelf; transitions ease over240ms. Tap/swipe a miniature right to reveal the entire pane by smoothly panning the table; drag it vertically to reorder. Two fingers move a window; three pan the table. The right Help button hides/restores this pane.\n\nBottom-right map: seven-page strip, live window previews and a viewport frame. Tap or drag the map to navigate. Buttons scroll above it; the map stays fixed. The first finger selects the shelf/table for a three-finger pan. Added fingers cancel a provisional button/paint tap.\n\nKeyboard: Ctrl+S: Save. Ctrl+O: Open. Ctrl+N: New editor. Ctrl+W: Close editor. Ctrl+C/X/V: session clipboard. Click text to place the caret. Shift-click or drag selects.\nDrag titles to move windows. Click a window to focus. Drag EMPTY table space, three fingers, middle mouse, or Ctrl+Shift+left drag to pan. Left thumbnails jump. Tools expand on the right.\n\nFiles > SVG / Ctrl+Shift+N creates a vector window. Left: Objects (V), Nodes (N), drawing tools, Undo/Redo, size +/-, Fill, Finish. Objects: drag figure, corner scale, upper handle rotate. Nodes: click/Ctrl-click handles, drag group or marquee. Node commands: Add, Delete, Break, Join, Line, Bezier, Cusp, Smooth, Symmetric. Delete/Backspace removes selected anchors or a whole selected figure. Ctrl+C/X/V copies/cuts/pastes SVG through the session clipboard; Paste replaces a selected figure. Smooth keeps opposite handle length; Symmetric mirrors angle and length. Magnifier: wheel/pinch or left-drag frame; double-click/tap magnifier resets viewport 1:1. Right: colours. Geometry uses thin XOR outlines until release. Line drags continue one figure; Finish ends it, release near the first node closes/fills it. B/P/R/E/L: brush/pen/rectangle/ellipse/line.1..6: colour. F: fill. +/-: width. Ctrl+Z/Y: Undo/Redo. Ctrl+S/O: SVG Save/Open.\n\nView > MDI / Ctrl+G groups this source or drawing. Shift+MDI / Ctrl+Shift+G creates a separate matching container. View > SDI / Ctrl+D detaches with saved geometry. MDI uses tabs; AS, Limbo and graphics have separate containers. Drag the container title.\n\nSyntax: lazy Coco/R Limbo/AS colours run independently of Flash frames. Unknown suffixes stay plain.\n\nFiles: Open protects unsaved edits. Save records the active editor only. New keeps existing editors open.\n\nBuild toolbar: Build compiles the source editor, Error selects the current diagnostic, Log opens the build console, and Term opens the Inferno shell. Choose a .b, .as, .as1, .as2 or .as3 path first.\n\nClose: dirty editors offer Discard this editor or Cancel/Escape. Help and console owners remain alive.\n\nQuit: unsaved editors require an explicit Discard and close action. Debug > Panels opens source, stack and data windows. Flash and Dis attach to the target supplied by the host.");
+    windows[2] = panes->start(panes->Help, "", "F1 Help; PageUp/Down pages. Drag a header to move. Double-tap/click a header or View > Max/N to maximize/restore. Ctrl+wheel/pinch: header sizes a window; table scales all. View > All fits every window. Dock when the dragging mouse/finger enters the left shelf; transitions ease over240ms. Tap/swipe a miniature right to reveal the entire pane by smoothly panning the table; drag it vertically to reorder. Two fingers move a window; three pan the table. The right Help button hides/restores this pane.\n\nBottom-right map: seven-page strip, live window previews and a viewport frame. Tap or drag the map to navigate. Buttons scroll above it; the map stays fixed. The first finger selects the shelf/table for a three-finger pan. Added fingers cancel a provisional button/paint tap.\n\nKeyboard: Ctrl+S: Save. Ctrl+O: Open. Ctrl+N: New editor. Ctrl+W: Close editor. Ctrl+C/X/V: session clipboard. Click text to place the caret. Shift-click or drag selects.\nDrag titles to move windows. Click a window to focus. Drag EMPTY table space, three fingers, middle mouse, or Ctrl+Shift+left drag to pan. Left thumbnails jump. Tools expand on the right.\n\nFiles > SVG / Ctrl+Shift+N creates a vector window. Left: Objects (V), Nodes (N), drawing tools, Undo/Redo, size +/-, Fill, Finish. Objects: drag figure, corner scale, upper handle rotate. Nodes: click/Ctrl-click handles, drag group or marquee. Node commands: Add, Delete, Break, Join, Line, Bezier, Cusp, Smooth, Symmetric. Delete/Backspace removes selected anchors or a whole selected figure. Ctrl+C/X/V copies/cuts/pastes SVG through the session clipboard; Paste replaces a selected figure. Smooth keeps opposite handle length; Symmetric mirrors angle and length. Magnifier: wheel/pinch or left-drag frame; double-click/tap magnifier resets viewport 1:1. Right: colours. Geometry uses thin XOR outlines until release. Line drags continue one figure; Finish ends it, release near the first node closes/fills it. B/P/R/E/L: brush/pen/rectangle/ellipse/line.1..6: colour. F: fill. +/-: width. Ctrl+Z/Y: Undo/Redo. Ctrl+S/O: SVG Save/Open.\n\nView > MDI / Ctrl+G groups this source or drawing. Shift+MDI / Ctrl+Shift+G creates a separate matching container. View > SDI / Ctrl+D detaches with saved geometry. MDI uses tabs; AS, Limbo and graphics have separate containers. Drag the container title.\n\nSyntax: lazy Coco/R Limbo/AS colours run independently of Flash frames. Unknown suffixes stay plain.\n\nFiles: Open protects unsaved edits. Save records the active editor only. New keeps existing editors open.\n\nBuild toolbar: Build compiles the source editor and opens the first located error. Error revisits that location, Log opens the build console, and Term opens the Inferno shell. Choose a .b, .as, .as1, .as2 or .as3 path first.\n\nClose: dirty editors offer Discard this editor or Cancel/Escape. Help and console owners remain alive.\n\nQuit: unsaved editors require an explicit Discard and close action. Debug > Panels opens source, stack and data windows. Flash and Dis attach to the target supplied by the host.");
     windows[3] = panes->startnotified(panes->Editor, "", "", notices, 4);
     for (index := 0; index < 4; index++) {
         if (windows[index] == nil) {
@@ -315,6 +315,7 @@ run(paired: int)
     height := 640;
     active := 1;
     buildsource := 0; # Last focused source editor while a tool pane is active.
+    buildinclude := ""; # Include revealed by Build keeps the parent as the next build target.
     control := 0;
     shift := 0;
     recentpaths := recents->remember(nil, path); # Full paths remain app-owned, session-only.
@@ -448,10 +449,14 @@ run(paired: int)
             request.window = active;
             view = deskcall(layout, request);
         }
-        if (shown[active - 1].kind == panes->Editor) {
-            buildsource = active;
-        } else if (buildsource != 0 && windows[buildsource - 1] == nil) {
+        if (buildsource != 0 && windows[buildsource - 1] == nil) {
             buildsource = 0;
+            buildinclude = "";
+        }
+        if (shown[active - 1].kind == panes->Editor &&
+            (buildinclude == "" || shown[active - 1].path != buildinclude)) {
+            buildsource = active;
+            buildinclude = "";
         }
         labels := recents->labels(recentpaths);
         if (labels != recentlabels) {
@@ -537,10 +542,16 @@ run(paired: int)
             }
             for (index = 0; index < len items; index++) {
                 id := items[index].id;
-                if (id >= 1 && id <= len windows && windows[id-1] != nil &&
-                    shown[id-1].colors != "") {
-                    send(codec, output, desk->ColorsView, view.ticket, id,
-                        shown[id-1].revision, shown[id-1].colors);
+                if (id >= 1 && id <= len windows && windows[id-1] != nil) {
+                    snapshot := shown[id-1];
+                    if (snapshot.colors != "") {
+                        send(codec, output, desk->ColorsView, view.ticket, id, snapshot.revision, snapshot.colors);
+                    }
+                    mark := snapshot.annotation;
+                    if (paired && mark != nil) {
+                        send(codec, output, desk->DiagnosticView, view.ticket, id, mark.line,
+                            codec->hexword(mark.first) + codec->hexword(mark.last) + mark.note);
+                    }
                 }
             }
             for (index = 0; !paired && index < len windows; index++) {
@@ -1537,7 +1548,21 @@ run(paired: int)
             if (action == Idetools->BuildTerminal) {
                 selected = shellwindow(panes, windows, shown, terminalnotices);
             } else {
-                selected = buildcommand(panes, windows, source, action);
+                (target, opened) := buildcommand(sys, panes, files, windows, shown, notices, source, action);
+                selected = target;
+                if (opened != "") {
+                    family := sourcefamily(panes->Editor, opened);
+                    registered := mdicall(membership, mdirevision, mdi->Register, selected, family);
+                    if (registered.status != mdi->Ok) {
+                        raise "fail: diagnostic source MDI registration";
+                    }
+                    mdirevision = registered.revision;
+                    families[selected - 1] = family;
+                    draftnames[selected - 1] = "";
+                    buildinclude = opened;
+                } else if (selected != 0 && selected != source && shown[selected - 1].kind == panes->Editor) {
+                    buildinclude = shown[selected - 1].path;
+                }
             }
             if (selected) {
                 if (active != selected) {

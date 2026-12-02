@@ -4,6 +4,7 @@
 #include "limbo.h"
 #include "cocor_input.h"
 #include "interface_source.h"
+#include "workspace_source.h"
 
 
 enum { SOURCE_LIMIT = 2 * 1024 * 1024 }; /* The shared Coco/R byte limit. */
@@ -80,6 +81,7 @@ Biobuf *limbo_cocor_input(Biobuf *original, const char *path)
         bytes.size = input->size = (size_t)count;
         if (!limbo_check_tokens(bytes.data, bytes.size, capture, input, &diagnostic))
         {
+            limbo_workspace_error(path, diagnostic.line, diagnostic.offset, diagnostic.message);
             werrstr("Coco/R %d:%d: %s", diagnostic.line, diagnostic.column, diagnostic.message);
         }
         else if (input->failed)

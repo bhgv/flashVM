@@ -28,6 +28,12 @@ def lexer(source):
         ('\tinterface_inputs[bstack] =', '\tb = limbo_cocor_input(b, buf);\n\tinterface_inputs[bstack] ='),
         ('\nint\nyylex(void)\n', '\n#include "cocor_lex.inc"\n\nint\nyylex(void)\n'),
         ('\tt = lex();', '\tt = cocor_lex();'),
+        ('\tfprint(2, "%L: %s\\n", line, buf);',
+         '\tsave_workspace_error(line, buf);\n\tfprint(2, "%L: %s\\n", line, buf);'),
+        ('\tfprint(2, "%L: %s\\n", n->src.start, buf);',
+         '\tsave_workspace_error(n->src.start, buf);\n\tfprint(2, "%L: %s\\n", n->src.start, buf);'),
+        ('\tif(lasttok != 0)\n\t\tfprint(2, "%L: near',
+         '\tsave_workspace_error(curline(), buf);\n\tif(lasttok != 0)\n\t\tfprint(2, "%L: near'),
     ))
 
 

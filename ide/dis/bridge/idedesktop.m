@@ -11,6 +11,7 @@ Idedesktop: module
     InputAck: con 65581; # View: current ticket for an input transition with no scene change.
     ChromeEvent: con 65582; # AS chrome action or an acknowledged absolute viewport.
     ChromeLabels: con 65583; # Recent paths copied for the local Files palette.
+    DiagnosticView: con 65584; # View: ticket, pane, physical line and two scalar words followed by the error note.
     ChromeTool, ChromeSelect, ChromeMaximize, ChromeViewport: con iota + 1;
     VectorEditor: con 17; # Create another independently owned vector document.
     BeginView: con 65569; # flags=last processed drop, width/height, ticket/count/scroll/scale/pan/reveal.

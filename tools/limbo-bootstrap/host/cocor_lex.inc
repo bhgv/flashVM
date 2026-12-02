@@ -3,6 +3,28 @@
  * RU: Декодирование выбранных Coco/R токенов штатными декодерами литералов Limbo. */
 
 
+/* EN: Keep the real file and physical line from a retained diagnostic.
+ * line and text are borrowed. A generated position has no workspace target.
+ * RU: Сохранить настоящий файл и физическую строку диагностики.
+ * line и text заимствуются. У синтетической позиции нет файла для перехода. */
+static void save_workspace_error(Line line, const char *text)
+{
+    if (limbo_workspace_enabled() && nfiles && line.line >= 0)
+    {
+        Fline source = fline(line.line);
+        File *file = source.file;
+        if (file->act)
+        {
+            limbo_workspace_error(file->act, sourceline((Long)source.line + file->actoff), -1, text);
+        }
+        else
+        {
+            limbo_workspace_error(file->name, source.line, -1, text);
+        }
+    }
+}
+
+
 /* EN: Consume scanner trivia, retaining the existing #line and inclusion coordinates.
  * RU: Прочитать пропуски сканера, сохраняя координаты #line и включений. */
 static void cocor_trivia(vlong end)

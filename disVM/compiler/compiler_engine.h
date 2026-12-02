@@ -10,6 +10,7 @@ extern "C"
 
 #define DVM_COMPILER_MAX_SOURCE 65536U   /* Exact input byte budget. */
 #define DVM_COMPILER_MAX_RESULT 2097152U /* Independent artifact/debug output budgets. */
+#define DVM_COMPILER_MAX_PATH 4096U     /* Includes the diagnostic path terminator. */
 
 
 /* Returned stage; numeric values match the public Fircompiler module contract. */
@@ -39,6 +40,8 @@ typedef struct
     int line;                /* One-based source line or zero when absent. */
     long offset;             /* Zero-based UTF-8 source byte offset, -1 when absent. */
     size_t length;           /* Exact source span bytes, zero when absent. */
+    char file[DVM_COMPILER_MAX_PATH]; /* Other diagnostic source, empty for the main file. */
+    char note[512];           /* First located diagnostic without path and include trace. */
 } DvmCompileOutput;
 
 

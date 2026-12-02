@@ -9,6 +9,7 @@
 
 #define LIMBO_WORKSPACE_FLAG "--workspace-input" /* Private driver argument. */
 #define LIMBO_WORKSPACE_SDK "/include/limbo"     /* Virtual standard include directory. */
+#define LIMBO_WORKSPACE_DIAGNOSTIC "diagnostic"  /* Private file holding the first located error. */
 #define LIMBO_WORKSPACE_PATH 4096U                /* Maximum path bytes including NUL. */
 #define LIMBO_WORKSPACE_FILE (2U * 1024U * 1024U) /* Maximum bytes in one input/output. */
 #define LIMBO_WORKSPACE_ABSENT UINT32_MAX          /* Reply: input was not found. */

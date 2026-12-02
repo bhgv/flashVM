@@ -66,6 +66,7 @@ list(APPEND module_headers "${root}/disVM/limbo/scalarowner_pool.b")
 list(APPEND module_headers "${root}/ide/dis/bridge/idedebug_flash.b"
   "${root}/ide/dis/bridge/idedebug_dis.b" "${root}/ide/dis/bridge/idedebug_profile.b")
 list(APPEND module_headers "${root}/ide/dis/bridge/idedeskpane-ink.b"
+  "${root}/ide/dis/bridge/idedeskpane-diagnostic.b"
   "${root}/ide/dis/bridge/idevectorbrushgeometry.b"
   "${root}/ide/dis/bridge/idevectormergedrawing.b"
   "${root}/ide/dis/bridge/idevectorpainttopology.b"

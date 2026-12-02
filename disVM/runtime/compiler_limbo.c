@@ -194,7 +194,48 @@ static DvmCompileStage read_product(int directory, const char *name, unsigned ch
 }
 
 
-/* EN: Map the first main-file diagnostic to one physical UTF-8 byte line.
+/* EN: Map a trusted physical line or an exact Coco/R byte position into the
+ * borrowed primary snapshot. An error at EOF has an empty selectable span.
+ * RU: Сопоставить физическую строку или позицию Coco/R с байтами основного
+ * снимка. У ошибки в EOF допустимо пустое выделение. */
+static void main_span(DvmCompileOutput *output, const unsigned char *source, size_t size)
+{
+    size_t first = 0;
+    if (output->offset >= 0 && (size_t)output->offset <= size)
+    {
+        first = (size_t)output->offset;
+        size_t end = first;
+        if (end < size && source[end] != '\r' && source[end] != '\n')
+        {
+            do
+            {
+                end++;
+            } while (end < size && (source[end] & 0xC0U) == 0x80U);
+        }
+        output->length = end - first;
+        return;
+    }
+    output->offset = -1;
+    for (int line = 1; line < output->line; ++line)
+    {
+        const unsigned char *newline = memchr(source + first, '\n', size - first);
+        if (!newline)
+        {
+            return;
+        }
+        first = (size_t)(newline - source) + 1;
+    }
+    size_t end = first;
+    while (end < size && source[end] != '\n' && source[end] != '\r')
+    {
+        end++;
+    }
+    output->offset = (long)first;
+    output->length = end - first;
+}
+
+
+/* EN: Map the older main-file log format to one physical UTF-8 byte line.
  * path/source/size belong to the job. Keep include errors as plain text.
  * RU: Сопоставить первую ошибку основного файла физической строке UTF-8.
  * path/source/size принадлежат заданию. Ошибки include сохраняются текстом. */
@@ -224,33 +265,73 @@ static void select_line(DvmCompileOutput *output, const char *path, const unsign
     {
         return;
     }
-    size_t first = 0;
-    for (long current = 1; current < line; current++)
-    {
-        const unsigned char *newline = memchr(source + first, '\n', size - first);
-        if (!newline)
-        {
-            return;
-        }
-        first = (size_t)(newline - source) + 1;
-    }
-    size_t last = first;
-    while (last < size && source[last] != '\n' && source[last] != '\r')
-    {
-        last++;
-    }
     output->kind = kind;
     output->line = (int)line;
-    output->offset = (long)first;
-    output->length = last - first;
+    main_span(output, source, size);
 }
 
 
-/* EN: Capture the child's diagnostic or a readable fallback. Derive a
- * source span only from the known main-file report.
- * RU: Сохранить сообщение компилятора или читаемую причину. Выделить
- * диапазон исходника только из сообщения об основном файле. */
-static void diagnose(int log, const char *path, const unsigned char *source, size_t size, DvmCompileOutput *output)
+/* EN: Read the trusted compiler's first located error from its private
+ * staging directory. Canonicalize the path in the same Dis namespace.
+ * RU: Прочитать первую ошибку с координатой из частного каталога компилятора.
+ * Привести путь к каноническому виду в том же пространстве имён Dis. */
+static int read_diagnostic(int directory, DVM_Namespace *group, const char *path,
+    const unsigned char *source, size_t size, DvmCompileOutput *output)
+{
+    int fd = openat(directory, LIMBO_WORKSPACE_DIAGNOSTIC, O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+    if (fd < 0)
+    {
+        return 0;
+    }
+    FILE *report = fdopen(fd, "rb");
+    if (!report)
+    {
+        close(fd);
+        return 0;
+    }
+    char header[96], name[LIMBO_WORKSPACE_PATH];
+    unsigned line, offset, path_size, note_size;
+    int ok = fgets(header, sizeof(header), report) && strchr(header, '\n') &&
+        sscanf(header, "%u %u %u %u", &line, &offset, &path_size, &note_size) == 4 &&
+        line && line <= LIMBO_WORKSPACE_FILE + 1U && offset <= LIMBO_WORKSPACE_FILE + 1U &&
+        path_size && path_size < sizeof(name) && note_size && note_size <= LIMBO_WORKSPACE_FILE &&
+        fread(name, 1, path_size, report) == path_size && name[0] == '/' && !memchr(name, 0, path_size);
+    size_t note = 0;
+    if (ok)
+    {
+        note = note_size < sizeof(output->note) ? note_size : sizeof(output->note) - 1;
+        ok = fread(output->note, 1, note, report) == note;
+    }
+    fclose(report);
+    DVM_NamespacePlan plan;
+    name[ok ? path_size : 0] = 0;
+    if (!ok || !dvm_namespace_plan(group, name, &plan))
+    {
+        output->note[0] = 0;
+        return 0;
+    }
+    output->note[note] = 0;
+    output->line = (int)line;
+    output->kind = offset ? FIR_DIAG_SYNTAX : FIR_DIAG_SEMANTIC;
+    output->offset = (long)offset - 1;
+    if (!strcmp(path, plan.path))
+    {
+        main_span(output, source, size);
+    }
+    else
+    {
+        memcpy(output->file, plan.path, strlen(plan.path) + 1);
+    }
+    return 1;
+}
+
+
+/* EN: Capture the build log and first located compiler error. Use the main
+ * file's log location if it has no separate report in the staging directory.
+ * RU: Сохранить журнал и первую ошибку с координатами. При отсутствии
+ * структурированного отчёта проверить позицию основного файла в журнале. */
+static void diagnose(int log, int directory, DVM_Namespace *group, const char *path,
+                     const unsigned char *source, size_t size, DvmCompileOutput *output)
 {
     ssize_t length = pread(log, output->message, sizeof(output->message) - 1, 0);
     if (length <= 0)
@@ -267,7 +348,7 @@ static void diagnose(int log, const char *path, const unsigned char *source, siz
     {
         output->stage = DVM_COMPILE_BACKEND;
     }
-    else
+    else if (!read_diagnostic(directory, group, path, source, size, output))
     {
         select_line(output, path, source, size);
     }
@@ -325,7 +406,7 @@ static void run_job(pid_t child, int fd, int log, int directory, DVM_Namespace *
     if (!WIFEXITED(status) || WEXITSTATUS(status))
     {
         output->stage = WIFEXITED(status) ? DVM_COMPILE_SOURCE : DVM_COMPILE_BACKEND;
-        diagnose(log, path, source, size, output);
+        diagnose(log, directory, group, path, source, size, output);
         return;
     }
     output->stage = read_product(directory, "result.dis", &output->artifact, &output->artifact_size);

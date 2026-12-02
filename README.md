@@ -8,7 +8,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version: **0.1904**. [Русская версия](README.ru.md).
+Development version: **0.1905**. [Русская версия](README.ru.md).
 
 [IDE build and debug toolbar with the Inferno terminal](ide/DESKTOP-PAIRED.md#build-debug-and-terminal)
 

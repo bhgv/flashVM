@@ -18,6 +18,15 @@ int limbo_workspace_enable(void);
 int limbo_workspace_enabled(void);
 
 
+/* EN: Save the first located error of a delegated build. Borrow path and text.
+ * line is physical and one-based. offset is a zero-based byte position or -1.
+ * Failure to write metadata leaves the compiler's ordinary log available.
+ * RU: Сохранить первую ошибку делегированной сборки. path и text заимствуются.
+ * line — физическая строка от 1, offset — байтовая позиция от 0 либо -1.
+ * При ошибке записи остаётся обычный журнал компилятора. */
+void limbo_workspace_error(const char *path, int line, long offset, const char *text);
+
+
 /* EN: Open borrowed logical path via the workspace or ordinary CLI input.
  * include=1 allows compiled-module descriptions. Caller closes the Biobuf.
  * RU: Открыть логический path через рабочее пространство или обычный CLI.

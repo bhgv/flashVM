@@ -23,6 +23,18 @@ Idecompiler: module
     };
 
 
+    # First located compiler error for one immutable build snapshot.
+    # Первая ошибка с координатой для одного неизменяемого снимка сборки.
+    Diagnostic: adt
+    {
+        file: string; # Other logical source path, empty for the built editor.
+        note: string; # Plain message for display inside the editor.
+        line: int; # One-based physical source line.
+        offset: int; # Byte position in that file, -1 for a line-only error.
+        length: int; # Byte width, zero for a position or a line-only error.
+    };
+
+
     # Copied result metadata; the artifact is fetched separately through workspace.
     Reply: adt
     {
@@ -36,6 +48,7 @@ Idecompiler: module
         line: int; # One-based diagnostic line, zero if absent.
         offset: int; # Zero-based original UTF-8 byte offset, -1 if absent.
         length: int; # Diagnostic byte length, zero if absent.
+        location: ref Diagnostic; # Immutable first location or nil.
     };
 
 

@@ -12,7 +12,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки: **0.1904**. [English](README.md).
+Версия разработки: **0.1905**. [English](README.md).
 
 [Тулбар сборки и отладки IDE и терминал Inferno](ide/DESKTOP-PAIRED.ru.md#сборка-отладка-и-терминал)
 

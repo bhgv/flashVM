@@ -112,6 +112,9 @@ serve(kind: int, path, text: string, requests: chan of Request, sys: Sys,
         builds = panel->start(core, document, workspace, compiler);
     }
     diagnostic := "";
+    annotation: ref Annotation; # Owned absolute selection and compiler message.
+    annotationrevision := 0; # Exact annotated document revision.
+    annotationpath := ""; # Exact path when the annotation was admitted.
     helpfirst := 0;
     pointing := 0; # Active admitted pointer sequence for this document only.
     pointanchor := 0; # Full scalar endpoint captured at pointer begin.
@@ -146,6 +149,7 @@ serve(kind: int, path, text: string, requests: chan of Request, sys: Sys,
             pointing = 0;
         }
         transfer := "";
+        failure: ref Failure;
         status := core->Invalid;
         stop := 0;
         if (request.id >= 0) {
@@ -356,6 +360,22 @@ serve(kind: int, path, text: string, requests: chan of Request, sys: Sys,
                         current = call(document, core->MarkSaved, current.revision, "");
                         status = current.status;
                     }
+                } else if (request.operation == MarkDiagnostic) {
+                    if (request.event == nil) {
+                        annotation = nil;
+                        status = core->Ok;
+                    } else {
+                        (status, annotation) = markdiagnostic(core, policy, document, current, state, request);
+                        annotationrevision = current.revision;
+                        annotationpath = path;
+                        if (annotation != nil) {
+                            firstline := annotation.line - 2;
+                            if (firstline < 1) {
+                                firstline = 1;
+                            }
+                            visible.first = policy->locate(current.text, firstline, 1);
+                        }
+                    }
                 } else if (request.operation == Build || request.operation == Diagnostic) {
                     diagnostic = "Compiler unavailable";
                     sourcekind := language(path);
@@ -371,8 +391,13 @@ serve(kind: int, path, text: string, requests: chan of Request, sys: Sys,
                         answers := chan of Idebuildpanel->Reply;
                         builds <-= Idebuildpanel->Request(1, operation, current.revision, sourcekind, target, 1, path, answers);
                         built := <-answers;
+                        if (built.location != nil) {
+                            location := built.location;
+                            failure = ref Failure(location.file, location.note, location.line,
+                                location.offset, location.length);
+                        }
                         diagnostic = "Build status=" + string built.status + " stage=" + string built.compiler + " " + built.diagnostic;
-                        if (built.status == panel->NoDiagnostic) {
+                        if (built.status == panel->NoDiagnostic && failure == nil) {
                             diagnostic = "No selectable source error for this revision. " + built.diagnostic;
                         }
                         if (built.status == panel->Ok) {
@@ -462,8 +487,12 @@ serve(kind: int, path, text: string, requests: chan of Request, sys: Sys,
             }
             colors = syntax->project(colored, current.revision, profile, first, len body);
         }
+        if (annotation != nil && (annotationrevision != current.revision || annotationpath != path)) {
+            annotation = nil;
+        }
         response := Reply(request.id, status, kind, path, body, current.revision,
-                          current.saved, first, caret, anchor, rangefirst, rangelast, transfer, line, diagnostic, "", nil, 0, colors);
+                          current.saved, first, caret, anchor, rangefirst, rangelast, transfer, line, diagnostic,
+                          "", nil, 0, colors, failure, projectdiagnostic(annotation, first, len body));
         request.reply <-= response;
         if (stop) {
             return;
@@ -888,7 +917,7 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
             rangelast = rangefirst+1;
         }
         request.reply <-= Reply(request.id, status, Vector, path, body, revision,
-            doc.saved, 0, -1, -1, rangefirst, rangelast, transfer, 0, diagnostic, drawing, parts, inkack, "");
+            doc.saved, 0, -1, -1, rangefirst, rangelast, transfer, 0, diagnostic, drawing, parts, inkack, "", nil, nil);
         if (stop) {
             if (jobs != nil) {
                 jobs <-= nil;
@@ -971,3 +1000,4 @@ vectorfilestatus(status: int): int
 }
 
 include "idedeskpane-ink.b";
+include "idedeskpane-diagnostic.b";

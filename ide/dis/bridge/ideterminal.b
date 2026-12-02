@@ -204,7 +204,7 @@ serve(sys: Sys, control: Processctl, shell: Sh, fields: Idefield, policy: Ideinp
             control->killwait(writer);
             control->killwait(reader);
             request.reply <-= Idedeskpane->Reply(request.id, Idecore->Ok, Idedeskpane->Terminal,
-                "", "", 0, 0, 0, -1, -1, 0, 0, "", 0, "", "", nil, 0, "");
+                "", "", 0, 0, 0, -1, -1, 0, 0, "", 0, "", "", nil, 0, "", nil, nil);
             return;
         }
         if (request.operation == Idedeskpane->Snapshot) {
@@ -304,7 +304,7 @@ serve(sys: Sys, control: Processctl, shell: Sh, fields: Idefield, policy: Ideinp
             }
         }
         request.reply <-= Idedeskpane->Reply(request.id, status, Idedeskpane->Terminal,
-            "Terminal", body[first:last], 0, 0, first, caret, anchor, 0, 0, "", 0, "", "", nil, 0, "");
+            "Terminal", body[first:last], 0, 0, first, caret, anchor, 0, 0, "", 0, "", "", nil, 0, "", nil, nil);
     }
 }
 

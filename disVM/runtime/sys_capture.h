@@ -10,7 +10,7 @@
 #include <stddef.h>
 
 #define DVM_SYS_SCALAR_LIMIT 96U /* Bounded coherent scalar counter reply; existing range guards, no pointers. */
-#define DVM_SYS_MAX_OWNERS 4U    /* Maximum jointly validated owners in current Sys results. */
+#define DVM_SYS_MAX_OWNERS 5U    /* Maximum jointly validated owners in a native result tuple. */
 
 
 /* Copy a complete builtin frame into aligned caller storage before callbacks.

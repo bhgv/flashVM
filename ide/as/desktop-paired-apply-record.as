@@ -62,6 +62,9 @@ function applyDesktopRecord() {
         if (!kind.indexOf("00010029")) {
             desktopVectorQueued = _root.recvDesktopVector();
         }
+        if (!kind.indexOf("00010030")) {
+            var marked = _root.drawDesktopDiagnostic();
+        }
     }
     if (!(!onDesktopRecord) * !desktopSceneEnded * !desktopItemBatch) {
         desktopObserved = _root.onDesktopRecord();

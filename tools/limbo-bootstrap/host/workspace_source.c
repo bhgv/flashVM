@@ -2,11 +2,15 @@
  * EN: Read compiler inputs through the owning DisVM namespace.
  * RU: Чтение входов компилятора через пространство имён DisVM.
  */
+#define _POSIX_C_SOURCE 200809L
 #include "limbo.h"
 #include "interface_source.h"
 #include "workspace_io.h"
 #include "workspace_source.h"
 #include <signal.h>
+#include <fcntl.h>
+#include <stdio.h>
+#include <unistd.h>
 #include <sys/resource.h>
 #include <sys/socket.h>
 
@@ -41,6 +45,55 @@ int limbo_workspace_enable(void)
 int limbo_workspace_enabled(void)
 {
     return delegated;
+}
+
+
+/* EN/RU: See workspace_source.h. / См. workspace_source.h. */
+void limbo_workspace_error(const char *path, int line, long offset, const char *text)
+{
+    if (!delegated || !path || path[0] != '/' || line <= 0 ||
+        offset < -1 || offset > (long)LIMBO_WORKSPACE_FILE)
+    {
+        return;
+    }
+    size_t path_size = strlen(path);
+    size_t text_size = strlen(text);
+    if (path_size >= LIMBO_WORKSPACE_PATH || strpbrk(path, "\r\n") || !text_size ||
+        text_size > LIMBO_WORKSPACE_FILE)
+    {
+        return;
+    }
+    const char *directory = getenv("TMPDIR");
+    int parent = directory && *directory ? open(directory, O_RDONLY | O_DIRECTORY | O_CLOEXEC) : -1;
+    if (parent < 0)
+    {
+        return;
+    }
+    int fd = openat(parent, LIMBO_WORKSPACE_DIAGNOSTIC, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
+    if (fd >= 0)
+    {
+        FILE *report = fdopen(fd, "wb");
+        int ok = 0;
+        if (report)
+        {
+            ok = fprintf(report, "%d %ld %zu %zu\n", line, offset + 1, path_size, text_size) > 0 &&
+                fwrite(path, 1, path_size, report) == path_size &&
+                fwrite(text, 1, text_size, report) == text_size;
+            if (fclose(report))
+            {
+                ok = 0;
+            }
+        }
+        else
+        {
+            close(fd);
+        }
+        if (!ok)
+        {
+            unlinkat(parent, LIMBO_WORKSPACE_DIAGNOSTIC, 0);
+        }
+    }
+    close(parent);
 }
 
 

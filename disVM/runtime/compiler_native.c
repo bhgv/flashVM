@@ -22,8 +22,8 @@
 extern char *dvm_runtime_file_path(String *name); /* Borrow validated UTF-8 while the frame is rooted. */
 static pthread_mutex_t engine = PTHREAD_MUTEX_INITIALIZER; /* The bounded frontend has process-global state. */
 
-/* EN: Exact generated eight-cell tuple, copied for packed slots.
- * RU: Точный восьмипольный кортеж, копируемый для packed slots. */
+/* EN: Exact generated result tuple, copied for packed slots.
+ * RU: Точный кортеж результата, копируемый для packed slots. */
 typedef struct
 {
     WORD stage;      /* Result stage from Fircompiler constants. */
@@ -34,6 +34,8 @@ typedef struct
     WORD line;       /* One-based source line, zero if absent. */
     WORD offset;     /* Zero-based byte offset, minus one if absent. */
     WORD length;     /* Exact diagnostic span bytes. */
+    String *file;    /* [GC:] Copied diagnostic include path, or nil. */
+    String *note;    /* [GC:] Copied text of the first located error, or nil. */
 } CompilerResult;
 
 
@@ -54,21 +56,27 @@ typedef struct
 static void clear_result(void *result)
 {
     CompilerResult empty;
-    void *owners[3];
+    void *owners[5];
     owners[0] = dvm_sys_owner((uchar *)result + offsetof(CompilerResult, artifact));
     owners[1] = dvm_sys_owner((uchar *)result + offsetof(CompilerResult, debug));
     owners[2] = dvm_sys_owner((uchar *)result + offsetof(CompilerResult, message));
-    dvm_sys_owners(owners, 3);
+    owners[3] = dvm_sys_owner((uchar *)result + offsetof(CompilerResult, file));
+    owners[4] = dvm_sys_owner((uchar *)result + offsetof(CompilerResult, note));
+    dvm_sys_owners(owners, sizeof(owners) / sizeof(owners[0]));
     memset(&empty, 0, sizeof(empty));
     empty.stage = DVM_COMPILE_RESOURCE;
     empty.offset = -1;
     empty.artifact = H;
     empty.debug = H;
     empty.message = H;
+    empty.file = H;
+    empty.note = H;
     memmove(result, &empty, sizeof(empty));
     destroy(owners[0]);
     destroy(owners[1]);
     destroy(owners[2]);
+    destroy(owners[3]);
+    destroy(owners[4]);
 }
 
 
@@ -103,6 +111,14 @@ static int publish_result(void *argument)
     publish_bytes((uchar *)build->result + offsetof(CompilerResult, artifact), output->artifact, output->artifact_size);
     publish_bytes((uchar *)build->result + offsetof(CompilerResult, debug), output->debug, output->debug_size);
     retstr(output->message, (uchar *)build->result + offsetof(CompilerResult, message));
+    if (output->file[0])
+    {
+        retstr(output->file, (uchar *)build->result + offsetof(CompilerResult, file));
+    }
+    if (output->note[0])
+    {
+        retstr(output->note, (uchar *)build->result + offsetof(CompilerResult, note));
+    }
     value = output->kind;
     memmove((uchar *)build->result + offsetof(CompilerResult, kind), &value, sizeof(value));
     value = output->line;
@@ -148,6 +164,8 @@ static void compile_snapshot(const F_Fircompiler_compile *call, DVM_Namespace *g
             output->line = 0;
             output->offset = -1;
             output->length = 0;
+            output->file[0] = 0;
+            output->note[0] = 0;
             strcpy(output->message, "NC64 compilation cancelled");
         }
     }

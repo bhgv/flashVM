@@ -280,18 +280,7 @@ void source_debug_access(
     debug_event(kind, value, name, scope, depth, binding, mark);
 }
 
-/* Adapt Coco/R's callback while retaining its syntax code and legacy message. */
-static void report(int code, int line, int column, long offset)
-{
-    char message[192];
-    size_t length = S_NextLen > 0 ? (size_t)S_NextLen : 0;
-    if (offset >= 0 && (size_t)offset == source_length)
-    {
-        length = 0;
-    }
-    snprintf(message, sizeof(message), "source:%d:%d: syntax E%d (byte %ld)", line, column, code, offset);
-    source_error(FIR_DIAG_SYNTAX, code, offset, length, message);
-}
+#include "source_syntax.inc"
 
 /* Validate a literal portable module name without changing input/output streams. */
 static int valid_name(const char *name)

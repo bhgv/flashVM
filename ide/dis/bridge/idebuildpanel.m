@@ -44,6 +44,7 @@ Idebuildpanel: module
         artifact: array of byte; # Artifact: independent copied binary, nil otherwise.
         debug: array of byte; # Artifact: independent copied source map, nil otherwise.
         debugext: string; # Artifact: .sbl or .firdbg, matching its actual bytes.
+        location: ref Idecompiler->Diagnostic; # Revision-bound first source error, including other files.
     };
 
 

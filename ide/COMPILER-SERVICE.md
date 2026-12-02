@@ -2,7 +2,7 @@
 
 [Revision-bound graphical Build / Панель сборки](BUILD-PANEL.md)
 
-# Compiler jobs on Dis — v0.1903
+# Compiler jobs on Dis — v0.1905
 
 [Русский](COMPILER-SERVICE.ru.md) · [Workspace](WORKSPACE.md) · [Worker interface](dis/bridge/idecompiler.m) · [Native interface](../disVM/module/fircompiler.m) · [C99 service](../disVM/compiler/compiler_engine.h) · [Tutorial](dis/examples/compiler-service/README.md)
 
@@ -79,13 +79,14 @@ directory produces a resource failure. The export request chooses the output pat
 | Resource (5) | Native allocation/staging/output failure |
 | Limit (6) | Source or output service budget exceeded |
 
-The native tuple also returns plain message, public source diagnostic kind,
-one-based line, zero-based UTF-8 byte offset and byte length. Absent location is
-line=0, offset=-1, length=0. For named Limbo, the range covers a reported physical
-line in the main source. Include failures carry the file and location in the
-plain diagnostic. The named profile preserves the module name and logical
-source paths in `.sbl`. The bounded profile returns original FIRDBG1 source
-provenance and uses the module name `ide_build`.
+The native tuple returns the build log and the first located error's kind, line
+(one-based), UTF-8 byte offset (zero-based), byte length, logical include path
+and message. An empty path refers to the source passed to `compile`. A positive
+line and offset -1 identify a whole line. A syntax error from named Limbo
+includes the byte position. A semantic error includes the physical line.
+An absent location uses line=0, offset=-1, length=0. The named profile preserves
+the module name and logical source paths in `.sbl`. The bounded profile returns
+original FIRDBG1 source provenance and uses the module name `ide_build`.
 
 The worker Reply.status is a workspace status; Reply.compiler is the native
 stage or -1 if no compilation ran. A failed native compile is submitted through
