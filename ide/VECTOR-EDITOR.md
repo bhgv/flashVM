@@ -50,6 +50,7 @@ general Merge Drawing intersections still need a native implementation.
 | 1–6 | Blue, red, green, ochre, black, purple |
 | F | Toggle same-colour interior fill for closed figures |
 | + / - | Stroke width 1..32 in document units |
+| Ctrl+I | Edit the selected object's ID |
 | Ctrl+Z / Ctrl+Y | Undo/Redo the whole committed gesture |
 | Escape | Cancel an uncommitted gesture |
 | Ctrl+S | Save SVG; choose a path if untitled |
@@ -61,6 +62,24 @@ cancellation. Undo and Redo keep up to sixteen immutable snapshots each. A line
 figure can span several gestures and commits as one history entry when finished
 or closed. Preview geometry stays out of the stored SVG. Zooming and tool
 selection leave the document revision unchanged.
+
+## Object IDs
+
+Choose **Obj**, select a path and click **ID** under the color swatches.
+**Ctrl+I** opens the same field for a selected object. Type a name like
+`hero.sprite`, press **Enter**, then save with **Ctrl+S**. To remove an ID,
+clear the field and press Enter. **Esc** dismisses the field. Undo and Redo
+apply to the name change.
+
+Names are unique within each SVG, case-sensitive and up to 64 characters.
+Start with `A–Z`, `a–z` or `_`, then use letters, digits, `_`, `-` or `.`.
+Moves and node edits preserve the name. A named object keeps its own
+geometry when the brush paints across it. A pasted copy gets an empty ID
+if its name already belongs to another object in the destination.
+
+Save writes the name as a standard SVG `id` on the path. Use
+[`findSVGObject`](SVG-FIND-OBJECT.md) for a live clip in ActionScript or
+[`Idevector.findshape`](SVG-FINDSHAPE.md) for a saved path in a Limbo script.
 
 ## SVG files and refusal policy
 
@@ -80,6 +99,8 @@ The first importer deliberately accepts a **strict subset**, not arbitrary SVG:
   are normalized away by canonical Save; they never execute/load resources.
 - Self-closing `path`, `rect`, `ellipse`, `line` elements, with unique quoted
   supported attributes and whitespace between attributes.
+- An optional unique `id` on each supported element. Primitives retain it
+  when normalized to paths.
 - Absolute explicit `M`, `L`, `Q`, `C`, `Z` path commands, closed compound subpaths (each new M follows Z), integer
   coordinates inside the page. Exactly integral decimals such as100.000 are
   accepted without rounding. Each repeated segment needs its command letter;

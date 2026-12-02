@@ -15,12 +15,14 @@ startDesktopSVG = function(editor, source) {
         var makeCamera = builders[3];
         var makeSelection = builders[4];
         var makeNodes = builders[5];
+        var makeNames = builders[6];
         var makeTools = operations[0];
         var makeGesture = operations[1];
         var makeInk = operations[2];
         var makePlan = operations[3];
         var makeCommands = operations[4];
         var model = makeModel();
+        var names = makeNames(model);
         var codec = makeCodec();
         var primes = makePrimitives(model);
         var camera = makeCamera(model);
@@ -85,7 +87,7 @@ startDesktopSVG = function(editor, source) {
     }
     editor.queue = opening.concat(editor.queue);
     editor.task = work([_root.desktopSVGModel, _root.desktopSVGCodec, _root.desktopSVGPrimitives,
-        _root.desktopSVGCamera, _root.desktopSVGSelection, _root.desktopSVGNodes],
+        _root.desktopSVGCamera, _root.desktopSVGSelection, _root.desktopSVGNodes, _root.desktopSVGNames],
         [_root.desktopSVGTools, _root.desktopSVGGesture, _root.desktopSVGBrush, _root.desktopSVGPlan,
             _root.desktopSVGCommands,
             [_root.desktopSVGMerge, _root.desktopSVGStrip, _root.desktopSVGClipContour, _root.desktopSVGClipEdge]],

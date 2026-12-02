@@ -163,7 +163,9 @@ install_runtime_package() {
         copy_file "$ROOT/ide/dis/bridge/$control.b" "$destination/source/$control.b"
     done
     copy_file "$ROOT/ide/dis/bridge/idedebug.b" "$destination/source/idedebug.b"
-    copy_file "$ROOT/ide/dis/bridge/idevector.b" "$destination/source/idevector.b"
+    for vector_source in idevector idevectorfile idevectorxml idevectorids idevectorcoverage; do
+        copy_file "$ROOT/ide/dis/bridge/$vector_source.b" "$destination/source/$vector_source.b"
+    done
     copy_file "$ROOT/ide/dis/bridge/idevectorlabels.b" "$destination/source/idevectorlabels.b"
     copy_file "$ROOT/ide/dis/bridge/idebulk.b" "$destination/source/idebulk.b"
     copy_file "$ROOT/ide/VECTOR-PICKING.md" "$destination/VECTOR-PICKING.md"
@@ -209,6 +211,10 @@ install_runtime_package() {
     copy_file "$ROOT/ide/assets/vector-v0.1718.png" "$destination/VECTOR-EDITOR.png"
     copy_file "$ROOT/ide/VECTOR-EDITOR.md" "$destination/VECTOR-EDITOR.md"
     copy_file "$ROOT/ide/VECTOR-EDITOR.ru.md" "$destination/VECTOR-EDITOR.ru.md"
+    for guide in SVG-FIND-OBJECT SVG-FINDSHAPE; do
+        copy_file "$ROOT/ide/$guide.md" "$destination/$guide.md"
+        copy_file "$ROOT/ide/$guide.ru.md" "$destination/$guide.ru.md"
+    done
     copy_file "$ROOT/ide/dis/bridge/idetokenquery.b" "$destination/source/idetokenquery.b"
     copy_file "$ROOT/ide/TOKEN-QUERIES.md" "$destination/TOKEN-QUERIES.md"
     copy_file "$ROOT/ide/TOKEN-QUERIES.ru.md" "$destination/TOKEN-QUERIES.ru.md"

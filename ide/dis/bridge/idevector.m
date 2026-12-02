@@ -10,6 +10,7 @@ Idevector: module
     MaxNodes: con 4096; # Per-path command budget.
     MaxSVG: con 1048576; # Complete SVG UTF-8 source bound, including comments.
     MaxTotal: con 16384; # Per-document complete preview/committed command budget.
+    MaxObjectId: con 64; # Maximum ASCII length of a nonempty object ID.
 
 
     # Copied logical canvas point, 0..1000 horizontally and 0..600 vertically.
@@ -40,6 +41,7 @@ Idevector: module
         area: array of byte; # Immutable brush coverage, nil for imported/unprocessed paths.
         author: int; # Pending Brush/Pen origin; zero after processing/import/primitive creation.
         joins: array of int; # Immutable per-anchor0 cusp/1 smooth/2 symmetric; nil means cusp.
+        objectid: string; # Case-sensitive SVG id, unique in the document or empty.
     };
 
 
@@ -162,4 +164,7 @@ Idevector: module
     # Parse the documented strict SVG subset transactionally. On error return nil;
     # no existing document/file is modified and no external resource is loaded.
     parse: fn(text: string): (int, ref Document);
+    # Find a current path by exact nonempty ID. Borrow the immutable shape or return nil.
+    # Найти фигуру по точному непустому ID. Вернуть неизменяемую фигуру или nil.
+    findshape: fn(doc: ref Document, id: string): ref Shape;
 };

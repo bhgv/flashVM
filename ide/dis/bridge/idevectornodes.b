@@ -145,7 +145,7 @@ nodeoperation(doc: ref Document, operation: int): int
                 moved[3*outgoing+1] = 1;
             }
         }
-        proxy := ref Shape(shape.color,shape.width,shape.fill,nodes[0:used],nil,0,joins[0:used]);
+        proxy := ref Shape(shape.color,shape.width,shape.fill,nodes[0:used],nil,0,joins[0:used], shape.objectid);
         if (nodeconstraints(proxy,nodes[0:used],moved) != Ok) {
             return Invalid;
         }
@@ -178,7 +178,7 @@ nodepublish(doc: ref Document, nodes: array of Node, joins, mask: array of int):
     }
     result := array[len old] of ref Shape;
     result[0:] = old;
-    result[e.selected] = ref Shape(shape.color,shape.width,shape.fill,nodes,nil,0,joins);
+    result[e.selected] = ref Shape(shape.color,shape.width,shape.fill,nodes,nil,0,joins, shape.objectid);
     doc.nundo = push(doc.undo,doc.nundo,old);
     doc.nredo = 0;
     doc.revision++;

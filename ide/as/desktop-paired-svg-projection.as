@@ -31,9 +31,16 @@ desktopSVGPlan = function(model, bounds, path, selected) {
     };
     var view = function(sequence) {
         var ids = [];
+        var names = [];
         var at = 0;
         while (Math.max(0, model.shapes.length - at)) {
-            var id = ids.push(model.shapes[at][5]);
+            var shape = model.shapes[at];
+            var id = ids.push(shape[5]);
+            var name = shape[6];
+            if (!name) {
+                name = "";
+            }
+            var listed = names.push(name);
             at = at + 1;
         }
         var draft = [];
@@ -48,8 +55,10 @@ desktopSVGPlan = function(model, bounds, path, selected) {
                 draft = [path(model.chain, 0, Math.min(256, model.chain.length)), model.color, 1, false];
             }
         }
-        return [sequence, "svg", ids, [model.tool, model.color, model.width, model.fill], model.camera,
+        var reply = [sequence, "svg", ids, [model.tool, model.color, model.width, model.fill], model.camera,
             selected(model, bounds), model.change, [draft, model.movingNode]];
+        var metadata = reply.push(names);
+        return reply;
     };
     return [view, shapePart];
 };

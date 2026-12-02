@@ -468,6 +468,10 @@ int SDLCALL SDL_WaitEventTimeout(SDL_Event *event, int timeout)
         {
             local_ink_burst();
         }
+        else if (getenv("FVM_PAIRED_TEST_OBJECT_ID"))
+        {
+            start_object_id();
+        }
         else if (getenv("FVM_PAIRED_TEST_MERGE_DRAWING"))
         {
             merge_drawing_burst();

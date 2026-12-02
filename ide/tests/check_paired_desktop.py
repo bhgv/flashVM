@@ -18,12 +18,13 @@ from run import paired_exchange
 from paired_overlay_checks import verify_vector_overlays
 from paired_drag_checks import verify_local_drag
 from paired_svg_checks import (verify_brush_curves, verify_brush_sweep, verify_local_ink,
-                               verify_long_brush, verify_merge_drawing, verify_vector, verify_vector_camera)
+                               verify_long_brush, verify_merge_drawing, verify_object_id, verify_vector,
+                               verify_vector_camera)
 
 
 # EN: Seed a bounded SVG with line and cubic geometry crossing a fragment boundary.
 # RU: Подготовить SVG с линиями и кубической кривой по обе стороны границы фрагмента.
-def seed_vector(path, merge=False, dense=False):
+def seed_vector(path, merge=False, dense=False, named=False):
     edge = ""
     hole = ""
     if merge:
@@ -36,10 +37,11 @@ def seed_vector(path, merge=False, dense=False):
     outline = f"M 60 80 C 120 30 220 30 292 80 L 292 280 {edge} Z{hole}"
     if merge:
         outline = f"{outline} {outline}"
+    other = '<rect id="reserved" x="540" y="130" width="270" height="130" fill="#229955"/>' if named else ""
     path.write_text(
         '<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600" viewBox="0 0 1000 600">'
         f'<path d="{outline}" '
-        'fill="#e04444" stroke="none"/></svg>',
+        f'fill="#e04444" stroke="none"/>{other}</svg>',
         encoding="utf-8",
     )
 
@@ -51,8 +53,10 @@ def compile_movie(args, directory):
     scripts = () if args.native_events else (observer.with_name("paired-palette.as"), observer)
     if args.profile:
         scripts = (observer.with_name("paired-profile.as"),)
+    if args.object_ids:
+        scripts = (observer.with_name("paired-object-id.as"),)
     return build_movie(directory / "desktop-view.swf", args.as2, args.fir, args.swl, scripts,
-                       fps=60 if args.native_events else 1)
+                       fps=60 if args.native_events and not args.ink and not args.object_ids else 1)
 
 
 # EN: Run the original desktop controllers in an isolated module/document directory.
@@ -74,8 +78,8 @@ def check(args, directory, movie, mode):
     drawing = directory / "paired-drawing.svg"
     if args.sweep or args.curves or args.long_brush:
         drawing.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600"/>', encoding="utf-8")
-    elif args.vector or args.camera or args.ink or args.merge or args.overlays:
-        seed_vector(drawing, args.merge, args.overlays)
+    elif args.vector or args.camera or args.ink or args.merge or args.overlays or args.object_ids:
+        seed_vector(drawing, args.merge, args.overlays, args.object_ids)
 
     # EN: Add the descriptor or TCP arguments to both native commands.
     # RU: Добавить аргументы дескриптора или TCP к обеим командам.
@@ -104,6 +108,8 @@ def check(args, directory, movie, mode):
                 environment.append("FVM_PAIRED_TEST_LOCAL_SHELL=1")
             if args.ink:
                 environment.append("FVM_PAIRED_TEST_LOCAL_INK=1")
+            if args.object_ids:
+                environment.append("FVM_PAIRED_TEST_OBJECT_ID=1")
             if args.editor:
                 environment.append("FVM_PAIRED_TEST_LOCAL_EDITOR=1")
             if args.merge:
@@ -134,7 +140,8 @@ def check(args, directory, movie, mode):
     if args.thumbnails:
         timeout = 80
         expected = {"paired-thumb-first.txt": "1-первая\nстрока один", "paired-thumb-second.txt": "2-вторая\nстрока два"}
-    if args.vector or args.camera or args.merge or args.sweep or args.overlays or args.curves or args.long_brush:
+    if (args.vector or args.camera or args.merge or args.sweep or args.overlays or
+            args.curves or args.long_brush or args.object_ids):
         timeout = 110 if args.camera or args.overlays else 65
         expected = {}
     provider_trace = ()
@@ -151,6 +158,8 @@ def check(args, directory, movie, mode):
         provider_trace = ("PASS one Undo and Redo for the smoothed brush stroke",)
     if args.long_brush:
         provider_trace = ("PASS long brush released with Save and Quit already queued",)
+    if args.object_ids:
+        provider_trace = ("PASS named SVG object moved with SDL and requested Save",)
     if args.drag:
         expected = {}
         provider_trace = ("PASS title press presented with Dis suspended and without pointer motion",
@@ -166,7 +175,9 @@ def check(args, directory, movie, mode):
         provider_trace = ("PASS local ink drew and canceled while Dis was suspended",
                           "PASS 201 local ink motions before release",
                           "PASS SVG toolbar changed after release with Dis suspended",
-                          "PASS AS committed, undid and restored vector ink with Dis suspended")
+                          "PASS AS committed, undid and restored vector ink with Dis suspended",
+                          "PASS SVG plus button widened the live brush with Dis suspended",
+                          "PASS SVG minus button narrowed the live brush with Dis suspended")
     if args.shell:
         expected = {"shell-ok.txt": "shell-ok\n"}
         provider_trace = ("PASS AS shell line changed with Dis suspended",)
@@ -216,6 +227,15 @@ def check(args, directory, movie, mode):
         return verify_brush_curves(drawing, capture)
     if args.long_brush:
         return verify_long_brush(drawing, capture)
+    if args.object_ids:
+        verify_object_id(drawing)
+        paired_exchange(directory, lambda connection: [args.player, *connection, mode, "--window"],
+                        lambda connection: [args.disvm / "disvm", *connection, "--at", "/rpc",
+                                            "--document", "/paired-drawing.svg", "--", "--native-spawn",
+                                            mode, "desktop-paired.dis"],
+                        "PASS MovieClip desktop: independent panes and acknowledged shutdown", tcp=args.tcp)
+        print(f"PASS {mode}: ActionScript found the two reopened MovieClips by exact SVG IDs")
+        return drawing.read_bytes()
     if args.vector:
         elapsed = float((directory / "paired-files-latency.txt").read_text())
         print(f"{mode}: Files palette visible before release ({elapsed:.2f} ms)")
@@ -424,6 +444,7 @@ def main():
     scenarios.add_argument("--chrome", action="store_true", help="exercise the three local desktop controllers")
     scenarios.add_argument("--overlays", action="store_true", help="check touch cancellation and vector overlays")
     scenarios.add_argument("--vector", action="store_true", help="open, edit and save an SVG through the real window")
+    scenarios.add_argument("--object-ids", action="store_true", help="name an object and find it from AS after reopening")
     scenarios.add_argument("--camera", action="store_true", help="zoom, draw and reset the paired SVG camera")
     scenarios.add_argument("--ink", action="store_true", help="preview and cancel ink while the test Dis child is suspended")
     scenarios.add_argument("--editor", action="store_true", help="edit locally while the test Dis child is suspended")
@@ -437,6 +458,8 @@ def main():
         parser.error("--profile uses a scripted menu observer")
     tools = (args.player, args.as2, args.fir, args.swl)
     if args.installed:
+        if args.object_ids:
+            parser.error("--object-ids links a same-context ActionScript observer and needs the build tools")
         if not args.native_events:
             parser.error("--installed requires --native-events to exercise the production SWF")
         if any(tools):
@@ -445,7 +468,8 @@ def main():
     elif not all(tools):
         parser.error("building a test movie requires --player, --as2, --fir and --swl")
     if (args.mdi or args.thumbnails or args.vector or args.camera or args.ink or args.merge or args.sweep or args.curves or
-            args.long_brush or args.overlays or args.drag or args.chrome or args.editor or args.shell) and not args.native_events:
+            args.long_brush or args.overlays or args.drag or args.chrome or args.editor or args.shell or
+            args.object_ids) and not args.native_events:
         parser.error("the selected desktop scenario requires --native-events")
     if args.native_events:
         args.text = args.window = True

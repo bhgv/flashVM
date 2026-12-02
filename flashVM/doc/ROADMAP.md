@@ -1,5 +1,20 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1917 — Name editable SVG objects for scripts
+
+The SVG pane stores editable object IDs in the file. ActionScript resolves
+the current MovieClip, and Limbo scripts can find path data in a saved
+document. A canceled gesture keeps its remaining release local, so the
+next palette press can be processed while DisVM is suspended.
+
+SVG-панель сохраняет ID фигур в файле. ActionScript находит текущий
+MovieClip, а скрипт Limbo читает контур из сохранённого документа.
+Отпускание после отмены жеста обрабатывается локально. Следующее нажатие
+на палитре доступно и при остановленном DisVM.
+
+[Object IDs](../../ide/VECTOR-EDITOR.md#object-ids) ·
+[ID объектов](../../ide/VECTOR-EDITOR.ru.md#id-объектов)
+
 ## v0.1916 — Reduce save latency after a long brush stroke
 
 The SVG worker acknowledges the copied stroke so its sender can clear the

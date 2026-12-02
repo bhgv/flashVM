@@ -376,6 +376,11 @@ commands. Ctrl+O opens an existing SVG and Ctrl+S saves through DisVM.
 Ctrl+G places the document in its own graphics MDI group.
 [Pane controls](as/desktop-paired-vector-palette.as)
 
+Select a figure with **Obj**, then click **ID** or press **Ctrl+I** to give
+it a script name. Save keeps the name in the SVG. The
+[object ID guide](VECTOR-EDITOR.md#object-ids) covers ActionScript and Limbo
+lookup, renaming and clipboard behavior.
+
 The geometry travels on the same UniBus session as input and scene descriptors.
 Dis declares the snapshot ticket, pane, document revision and byte count,
 then sends consecutive fragments before `EndView`. ActionScript starts
@@ -416,6 +421,9 @@ On release, a separate AS system thread fits the outline from copied samples.
 Style and camera commands can complete while the fitting thread works. The
 document worker commits fitted strokes in release order and records one Undo
 entry for each. Save, Undo and the exit snapshot follow the pending strokes.
+The physical **+** and **−** buttons send width changes on the SDL input
+route. The `--ink` check observes wider and narrower previews while DisVM
+is suspended. With the build tools, the test movie declares 1 FPS.
 
 The [document worker](as/desktop-paired-svg-worker.as) acknowledges the local
 copy of a stroke before decoding it. Its sender clears the shared command

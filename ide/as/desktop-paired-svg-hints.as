@@ -33,7 +33,11 @@ desktopSVGSelectionHints = function(model, bounds) {
                     at = next;
                 }
             }
-            hints = [box, markers.join(","), shape[5]];
+            var name = shape[6];
+            if (!name) {
+                name = "";
+            }
+            hints = [box, markers.join(","), shape[5], name];
             if (nodeMode) {
                 shape.guide = hints;
                 shape.guideNode = model.node;

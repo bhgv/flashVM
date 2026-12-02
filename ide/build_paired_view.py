@@ -55,14 +55,15 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60):
              "vector-reset", "vector-paint", "vector-decode", "vector-path", "vector-node", "vector-cubic", "vector-draw",
              "vector-finish", "vector-tools", "vector-button", "vector-palette", "vector-control", "vector-input",
              "vector-pointer", "vector-unproject", "ink-style", "ink-input",
-             "svg-codec", "svg-model", "svg-primitives", "svg-camera", "svg-brush", "svg-brush-model",
+             "svg-codec", "svg-model", "svg-names", "svg-primitives", "svg-camera", "svg-brush", "svg-brush-model",
              "svg-brush-arcs", "svg-brush-arc-fit", "svg-brush-arc-check", "svg-brush-edges",
              "svg-brush-contacts", "svg-brush-line-contacts", "svg-brush-circle-contact",
              "svg-brush-region", "svg-brush-span", "svg-brush-coverage", "svg-brush-grid",
              "svg-brush-ring", "svg-brush-outline", "svg-brush-exposed", "svg-brush-sweep",
              "svg-fit", "svg-cut", "svg-merge", "svg-selection",
              "svg-bounds", "svg-transform", "svg-nodes", "svg-node-tools", "svg-tools", "svg-gesture", "svg-plan", "svg-hints", "svg-projection", "svg-commands", "svg-worker", "svg-paint",
-             "svg-guides", "svg-handles", "svg-present", "svg-order", "svg-scene", "svg-input", "svg-contact", "svg-press", "svg-pointer", "svg-keys", "svg-ink",
+             "svg-guides", "svg-handles", "svg-present", "svg-order", "svg-object", "svg-id-entry",
+             "svg-scene", "svg-input", "svg-contact", "svg-press", "svg-pointer", "svg-keys", "svg-ink",
              "ink-start", "ink-paint", "ink-dot", "ink-sample", "ink-cancel", "ink-present", "ink-release", "ink-send",
              "ink-prepare", "ink-ready", "ink-collect", "ink-take", "ink-capsule", "ink-outline",
              "ink-simplify", "ink-clearance", "ink-wall", "ink-caps", "ink-fit", "ink-wall-ready",
@@ -102,8 +103,10 @@ def main():
     parser.add_argument("output", type=Path)
     for name in ("as2", "fir", "swl"):
         parser.add_argument("--" + name, type=lambda path: Path(path).resolve(), required=True)
+    parser.add_argument("--script", type=Path, action="append", default=[],
+                        help="link an additional AS2 source into the desktop's owner context")
     args = parser.parse_args()
-    build_movie(args.output, args.as2, args.fir, args.swl)
+    build_movie(args.output, args.as2, args.fir, args.swl, args.script)
 
 
 if __name__ == "__main__":

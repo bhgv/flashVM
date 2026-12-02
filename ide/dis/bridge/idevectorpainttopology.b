@@ -227,7 +227,7 @@ painthole(nodes, brush: array of Node, footprint, old: array of byte, work: ref 
 paintislands(color: int, mask: array of byte, exact: array of Node, work: ref Work): array of ref Shape
 {
     if (exact != nil) {
-        return array[] of {ref Shape(color, 0, 1, exact, mask, 0, nil)};
+        return array[] of {ref Shape(color, 0, 1, exact, mask, 0, nil, "")};
     }
     nodes := contours(mask, work);
     return paintregions(color, mask, nodes, nil, work);
@@ -263,7 +263,7 @@ paintregions(color: int, mask: array of byte, nodes: array of Node, modes: array
         }
     }
     if (islands <= 1) {
-        return array[] of {ref Shape(color, 0, 1, nodes, mask, 0, modes)};
+        return array[] of {ref Shape(color, 0, 1, nodes, mask, 0, modes, "")};
     }
     if (islands > MaxShapes) {
         return nil;
@@ -316,7 +316,7 @@ paintregions(color: int, mask: array of byte, nodes: array of Node, modes: array
                 at += len loops[j].nodes;
             }
         }
-        shapes[out++] = ref Shape(color, 0, 1, region, nil, 0, joins);
+        shapes[out++] = ref Shape(color, 0, 1, region, nil, 0, joins, "");
     }
     return shapes;
 }

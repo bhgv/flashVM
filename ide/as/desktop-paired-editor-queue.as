@@ -24,7 +24,11 @@ sendDesktopEditorJob = function(editor) {
             var message = editor.pending[0];
             if (!message[0].indexOf("paste")) {
                 // EN/RU: Read clipboard after preceding queued edits / Прочитать буфер после предыдущих правок.
-                message = ["key", 0, false, false, desktopEditorClipboard];
+                if (editor.isVector) {
+                    message = ["paste", desktopSVGClipboard];
+                } else {
+                    message = ["key", 0, false, false, desktopEditorClipboard];
+                }
             } else {
                 if (!message[0].indexOf("key") * !editor.pending[1]) {
                     var batch = [message];

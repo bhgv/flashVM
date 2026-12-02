@@ -1,0 +1,29 @@
+# Copyright (c) 2026 bhgv
+# EN: Read a saved drawing and report the path attached to a script ID.
+# RU: Прочитать сохранённый рисунок и вывести контур с указанным ID.
+include "sys.m";
+include "idevector.m";
+include "idefileops.m";
+
+if (len ARGS != 3) {
+    raise "usage: ./find-shape.bs file.svg object-id";
+}
+sys: Sys = load Sys Sys->PATH;
+vector: Idevector = load Idevector Idevector->PATH;
+files: Idefileops = load Idefileops Idefileops->PATH;
+if (sys == nil || vector == nil || files == nil) {
+    raise "could not load the packaged vector libraries";
+}
+(readstatus, source) := files->read(sys, ARGS[1], Idevector->MaxSVG);
+if (readstatus != Idefileops->Ok) {
+    raise "could not read " + ARGS[1];
+}
+(parsed, document) := vector->parse(source);
+if (parsed != Idevector->Ok) {
+    raise "unsupported or invalid SVG";
+}
+shape := vector->findshape(document, ARGS[2]);
+if (shape == nil) {
+    raise "object ID not found: " + ARGS[2];
+}
+sys->print("%s has %d path commands\n", shape.objectid, len shape.nodes);

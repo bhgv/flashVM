@@ -66,6 +66,7 @@ function paintDesktopVectorPalette(pane, width, height, gutter, source, tool) {
     var nodes = "Add|Del|Cut|Join|Line|Curve|Cusp|Smooth|Sym";
     nodes = nodes.split("|");
     var mode = !(tool - 7);
+    var named = !(tool - 6) * !!pane._desktopVector.frame[5].length;
     var rows = colors.length + mode * (nodes.length - colors.length);
     step = Math.max(2, Math.min(22, Math.floor((height - 34) / rows)));
     at = 0;
@@ -82,5 +83,9 @@ function paintDesktopVectorPalette(pane, width, height, gutter, source, tool) {
         }
         var painted = paintCommand(command, caption, width - gutter + 3, 28 + at * step, Math.max(1, step - 2), color, active);
         at = at + 1;
+    }
+    if (named) {
+        var objectId = paintCommand(33, "ID", width - gutter + 3, 28 + rows * step,
+            Math.max(1, step - 2), 14739684, false);
     }
 }

@@ -9,6 +9,10 @@ pressDesktopSVG = function(svg, point, style, x, y, kind, code) {
     var handled = false;
     var tools = svg.pane.getInstanceAtDepth(12);
     var button = tools.getChildDepthAtPoint(x, y);
+    var entry = svg.pane.getInstanceAtDepth(13);
+    if (!!entry * entry.hitTest(x, y, false)) {
+        button = 33;
+    }
     if (!button) {
         var zoom = svg.pane.getInstanceAtDepth(9);
         var reset = svg.pane.getInstanceAtDepth(10);
@@ -19,8 +23,15 @@ pressDesktopSVG = function(svg, point, style, x, y, kind, code) {
     }
     if (button + point[0] * !svg.toolJobs) {
         var focus = _root.focusDesktopSVG(svg);
+        if (button - 33) {
+            var closed = _root.closeDesktopSVGId(svg);
+        }
         if (button) {
-            var tapped = _root.queueDesktopSVGTool(svg, button, 0, 0);
+            if (!(button - 33)) {
+                var opened = _root.openDesktopSVGId(svg);
+            } else {
+                var tapped = _root.queueDesktopSVGTool(svg, button, 0, 0);
+            }
             desktopSVGRelease = [kind, code];
         } else {
             if (!(style[0] - 1) + !(style[0] - 5)) {

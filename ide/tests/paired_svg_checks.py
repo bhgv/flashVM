@@ -5,6 +5,17 @@
 import xml.etree.ElementTree as ET
 
 
+# EN: Require the renamed contour and the original named primitive in the saved file.
+# RU: Проверить переименованный контур и исходную именованную фигуру в файле.
+def verify_object_id(drawing):
+    shapes = list(ET.parse(drawing).getroot())
+    if ([shape.attrib.get("id") for shape in shapes] != ["hero.sprite", "reserved"]
+            or "M 60 80 " in shapes[0].attrib["d"] or shapes[0].attrib["fill"] != "#e04444"
+            or not shapes[1].attrib["d"].startswith("M 540 130 ")):
+        raise RuntimeError("the named move and untouched primitive must survive Save: " +
+                           drawing.read_text(encoding="utf-8"))
+
+
 # EN: Verify source geometry, the added shape and painted SVG pixels.
 # RU: Проверить исходный контур, новую фигуру и пиксели отображённого SVG.
 def verify_vector(drawing, capture):

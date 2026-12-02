@@ -93,7 +93,7 @@ paintDesktopSVGPane = function(editor) {
     var view = editor.frame;
     var style = view[3];
     var pane = editor.pane;
-    var key = style.join("|") + "|" + view[4][0];
+    var key = style.join("|") + "|" + view[4][0] + "|" + (!(style[0] - 6) * !!view[5].length);
     if (!!key.indexOf(editor.palette) + Math.abs(editor.palette.length - key.length)) {
         editor.palette = key;
         var tools = _root.paintDesktopVectorTools(pane, pane._hitWidth, style[0]);
@@ -102,8 +102,11 @@ paintDesktopSVGPane = function(editor) {
             _root.desktopEditorWord(style[3]), style[0]);
     }
     var ids = view[2];
-    if (!!ids.join(",").indexOf(editor.pathIds.join(",")) + Math.abs(ids.length - editor.pathIds.length)) {
+    var order = ids.join(",");
+    var previous = editor.pathIds.join(",");
+    if (!!order.indexOf(previous) + Math.abs(order.length - previous.length)) {
         var paths = _root.updateDesktopSVGPaths(editor, ids);
     }
+    var names = _root.paintDesktopSVGId(editor);
     var shown = _root.finishDesktopSVGFrame(editor);
 };

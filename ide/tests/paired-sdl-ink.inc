@@ -8,7 +8,7 @@
 #define SWEEP_FINISHED 11U   /* Both strokes have been sent to the document. */
 #define SWEEP_OPEN_STEPS 46U /* Gentle alternating turns yielding a multi-fragment contour. */
 #define INK_MOTION_COUNT 201U /* Enough samples to span more than one stroke fragment. */
-#define INK_FINISHED 9U       /* Tool change, Undo and Redo have been shown. */
+#define INK_FINISHED 14U      /* Tool changes, history and width clicks have been shown. */
 
 static pid_t ink_dis;        /* Verified child in this fixture's process group. */
 static unsigned ink_phase;  /* Zero until requested; nonzero tracks presented transitions. */
@@ -162,6 +162,31 @@ static void suspend_ink_dis(void)
 }
 
 
+/* EN: Set the brush width with sixteen clicks on one real palette button,
+ * then preview a short stroke at y=490 without saving it.
+ * RU: Изменить ширину шестнадцатью щелчками по кнопке палитры
+ * и показать короткий мазок на y=490 без сохранения. */
+static void preview_brush_width(int button_y)
+{
+    unsigned at;
+    for (at = 0; at < 16; ++at)
+    {
+        click(120, button_y);
+    }
+    ink_press(235, 490);
+    ink_motion(276, 490);
+}
+
+
+/* EN: Cancel the current preview and release its captured SDL pointer.
+ * RU: Отменить текущий предпросмотр и отпустить захваченный указатель SDL. */
+static void cancel_width_preview(void)
+{
+    key(SDL_KEYDOWN, SDLK_ESCAPE, KMOD_NONE);
+    timed_pointer(ink_time, SDL_MOUSEBUTTONUP, ink_elapsed + 16, 276, 490);
+}
+
+
 /* EN: Inspect real displayed pixels before release. Cancel the first gesture
  * while Dis is suspended. Send the second only after more than one wire batch
  * of distinct motions has been presented by FlashVM alone.
@@ -237,6 +262,29 @@ static void inspect_ink_frame(SDL_Renderer *renderer)
     else if (ink_phase == 8 && ink_pixel(renderer, 255, 518) == 0x245ac4)
     {
         puts("PASS AS committed, undid and restored vector ink with Dis suspended");
+        ink_phase = 10;
+        preview_brush_width(577); /* + in the left palette. */
+    }
+    else if (ink_phase == 10 && ink_pixel(renderer, 255, 492) == 0x245ac4)
+    {
+        puts("PASS SVG plus button widened the live brush with Dis suspended");
+        ink_phase = 11;
+        cancel_width_preview();
+    }
+    else if (ink_phase == 11 && ink_pixel(renderer, 255, 490) == 0xffffff)
+    {
+        ink_phase = 12;
+        preview_brush_width(561); /* - in the left palette. */
+    }
+    else if (ink_phase == 12 && ink_pixel(renderer, 255, 490) == 0x245ac4 &&
+             ink_pixel(renderer, 255, 492) == 0xffffff)
+    {
+        puts("PASS SVG minus button narrowed the live brush with Dis suspended");
+        ink_phase = 13;
+        cancel_width_preview();
+    }
+    else if (ink_phase == 13 && ink_pixel(renderer, 255, 490) == 0xffffff)
+    {
         ink_phase = INK_FINISHED;
         resume_ink_dis();
         shortcut(SDLK_s);
@@ -355,6 +403,7 @@ static void inspect_sweep_frame(SDL_Renderer *renderer)
 
 #include "paired-sdl-drag.inc"
 #include "paired-sdl-brush-curves.inc"
+#include "paired-sdl-object-id.inc"
 
 
 #include "paired-sdl-palette.inc"
@@ -424,6 +473,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     }
     inspect_drag_frame(renderer);
     inspect_files_menu(renderer);
+    inspect_object_id(renderer);
     inspect_local_chrome(renderer);
     inspect_local_editor(renderer);
     inspect_local_shell(renderer);

@@ -75,7 +75,7 @@ desktopSVGNodes = function(model, mutate) {
                     index = changed[1];
                     joins = changed[2];
                     if (valid) {
-                        list[selected] = [shape[0], shape[1], shape[2], nodes, joins, 0];
+                        list[selected] = [shape[0], shape[1], shape[2], nodes, joins, 0, shape[6]];
                         var applied = model.commit(list);
                         if (applied) {
                             model.node = index;

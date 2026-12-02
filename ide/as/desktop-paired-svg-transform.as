@@ -85,5 +85,5 @@ desktopSVGTransform = function(edit, p, project) {
             at = at + 1;
         }
     }
-    return [shape[0], shape[1], shape[2], transformed, shape[4], 0];
+    return [shape[0], shape[1], shape[2], transformed, shape[4], 0, shape[6]];
 };

@@ -1,0 +1,320 @@
+# Copyright (c) 2026 bhgv
+# EN: Scan bounded SVG tags, attributes and absolute path commands.
+# RU: Разбирать ограниченные теги, атрибуты SVG и абсолютные команды контуров.
+
+
+# Private bounded lexical cursor; SVG is a data format, not a language compiler.
+# Errors are sticky and parsing never executes script, loads entities or does I/O.
+Reader: adt {
+    text: string; # Borrowed immutable input.
+    at: int; # Next scalar offset.
+    bad: int; # Sticky malformed/unsupported-input marker.
+};
+
+
+# Skip only XML/number-list whitespace, not arbitrary control characters.
+space(r: ref Reader)
+{
+    while (r.at < len r.text && (r.text[r.at] == ' ' || r.text[r.at] == '\t' ||
+           r.text[r.at] == '\r' || r.text[r.at] == '\n')) {
+        r.at++;
+    }
+}
+
+
+# Skip inter-element XML whitespace/comments only. Comment contents are discarded
+# as non-rendering metadata; internal double hyphens, invalid scalars and missing
+# terminators reject the document. This helper is never used inside path data.
+xmlspace(r: ref Reader)
+{
+    for (;;) {
+        space(r);
+        if (r.bad || r.at + 4 > len r.text || r.text[r.at:r.at+4] != "<!--") {
+            return;
+        }
+        r.at += 4;
+        ended := 0;
+        while (r.at < len r.text) {
+            if (r.at + 2 <= len r.text && r.text[r.at:r.at+2] == "--") {
+                if (r.at + 3 <= len r.text && r.text[r.at+2] == '>') {
+                    r.at += 3;
+                    ended = 1;
+                } else {
+                    r.bad = 1;
+                }
+                break;
+            }
+            c := r.text[r.at++];
+            if (c < 0 || c > 16r10ffff || (c >= 16rd800 && c <= 16rdfff) ||
+                (c < 32 && c != '\t' && c != '\r' && c != '\n')) {
+                r.bad = 1;
+                break;
+            }
+        }
+        if (!ended || r.bad) {
+            r.bad = 1;
+            return;
+        }
+    }
+}
+
+
+# Read an exactly representable unsigned integer <=4096. A decimal suffix is
+# admitted only when every fractional digit is zero; no rounding/truncation,
+# exponent, units or nonzero fractional geometry is accepted.
+number(r: ref Reader): int
+{
+    space(r);
+    start := r.at;
+    value := 0;
+    while (r.at < len r.text && r.text[r.at] >= '0' && r.text[r.at] <= '9') {
+        value = value * 10 + r.text[r.at++] - '0';
+        if (value > 4096) {
+            r.bad = 1;
+            return 0;
+        }
+    }
+    if (r.at == start) {
+        r.bad = 1;
+    }
+    if (r.at < len r.text && r.text[r.at] == '.') {
+        r.at++;
+        fraction := r.at;
+        while (r.at < len r.text && r.text[r.at] >= '0' && r.text[r.at] <= '9') {
+            if (r.text[r.at] != '0') {
+                r.bad = 1;
+            }
+            r.at++;
+        }
+        if (fraction == r.at) {
+            r.bad = 1;
+        }
+    }
+    return value;
+}
+
+
+# Parse an entire integer attribute, preserving a sticky failure in the parent.
+integer(value: string, parent: ref Reader): int
+{
+    r := ref Reader(value, 0, 0);
+    n := number(r);
+    space(r);
+    if (r.bad || r.at != len value) {
+        parent.bad = 1;
+    }
+    return n;
+}
+
+
+# Read one plain XML name. Names are bounded; namespaces/styles are not resolved.
+name(r: ref Reader): string
+{
+    start := r.at;
+    while (r.at < len r.text) {
+        c := r.text[r.at];
+        if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == ':')) {
+            break;
+        }
+        r.at++;
+    }
+    if (start == r.at || r.at - start > 32) {
+        r.bad = 1;
+    }
+    return r.text[start:r.at];
+}
+
+
+# Read a strict start/self-close/end tag and at most16 unique quoted attributes.
+# Return tag name (end tags begin '/'), name/value pairs and self-close flag.
+# Unknown constructs/entities are rejected before any document publication.
+tag(r: ref Reader): (string, array of string, int)
+{
+    xmlspace(r);
+    attrs := array[32] of string;
+    count := 0;
+    if (r.at >= len r.text || r.text[r.at++] != '<') {
+        r.bad = 1;
+        return ("", nil, 0);
+    }
+    ending := "";
+    if (r.at < len r.text && (r.text[r.at] == '/' || r.text[r.at] == '?')) {
+        ending = r.text[r.at:r.at+1];
+        r.at++;
+    }
+    label := ending + name(r);
+    for (;;) {
+        before := r.at;
+        space(r);
+        if (r.bad || r.at >= len r.text) {
+            r.bad = 1;
+            return ("", nil, 0);
+        }
+        if (r.text[r.at] == '>') {
+            r.at++;
+            return (label, attrs[0:count], 0);
+        }
+        if (r.text[r.at] == '?' && ending == "?" && r.at + 1 < len r.text && r.text[r.at+1] == '>') {
+            r.at += 2;
+            return (label, attrs[0:count], 1);
+        }
+        if (r.text[r.at] == '/' && ending == "" && r.at + 1 < len r.text && r.text[r.at+1] == '>') {
+            r.at += 2;
+            return (label, attrs[0:count], 1);
+        }
+        if (ending == "/" || before == r.at || count == len attrs) {
+            r.bad = 1;
+            return ("", nil, 0);
+        }
+        key := name(r);
+        for (i := 0; i < count; i += 2) {
+            if (attrs[i] == key) {
+                r.bad = 1;
+            }
+        }
+        space(r);
+        if (r.bad || r.at >= len r.text || r.text[r.at++] != '=') {
+            r.bad = 1;
+            return ("", nil, 0);
+        }
+        space(r);
+        if (r.at >= len r.text || (r.text[r.at] != '\"' && r.text[r.at] != '\'')) {
+            r.bad = 1;
+            return ("", nil, 0);
+        }
+        quote := r.text[r.at++];
+        start := r.at;
+        while (r.at < len r.text && r.text[r.at] != quote) {
+            c := r.text[r.at++];
+            if (c == '&' || c == '<' || c == '>' || c == 0 || r.at - start > MaxSVG) {
+                r.bad = 1;
+                return ("", nil, 0);
+            }
+        }
+        if (r.at == len r.text) {
+            r.bad = 1;
+            return ("", nil, 0);
+        }
+        attrs[count++] = key;
+        attrs[count++] = r.text[start:r.at++];
+    }
+}
+
+
+# Return one unique parsed attribute or a caller-supplied default value.
+attribute(attrs: array of string, key, fallback: string): string
+{
+    for (i := 0; i < len attrs; i += 2) {
+        if (attrs[i] == key) {
+            return attrs[i+1];
+        }
+    }
+    return fallback;
+}
+
+
+# Admit RGB24 syntax only, with no CSS/style or colour normalization side effects.
+colour(value: string, r: ref Reader): int
+{
+    if (len value != 7 || value[0] != '#') {
+        r.bad = 1;
+        return 0;
+    }
+    result := 0;
+    for (i := 1; i < len value; i++) {
+        c := value[i];
+        digit := -1;
+        if (c >= '0' && c <= '9') {
+            digit = c - '0';
+        } else if (c >= 'a' && c <= 'f') {
+            digit = c - 'a' + 10;
+        } else if (c >= 'A' && c <= 'F') {
+            digit = c - 'A' + 10;
+        }
+        if (digit < 0) {
+            r.bad = 1;
+            return 0;
+        }
+        result = result * 16 + digit;
+    }
+    return result;
+}
+
+
+# Parse explicit absolute M/L/Q/Z commands. No implicit repeats/subpaths,
+# transforms or unsupported commands are silently approximated.
+pathdata(text: string, parent: ref Reader): array of Node
+{
+    r := ref Reader(text, 0, 0);
+    nodes := array[MaxNodes] of Node;
+    count := 0;
+    closed := 0;
+    for (;;) {
+        space(r);
+        if (r.bad || r.at == len text) {
+            break;
+        }
+        if (count == MaxNodes) {
+            r.bad = 1;
+            break;
+        }
+        op := text[r.at++];
+        verb := Segment;
+        x := 0;
+        y := 0;
+        cx := 0;
+        cy := 0;
+        c2x := 0;
+        c2y := 0;
+        if (op == 'Z' && count >= 2 && !closed) {
+            verb = Close;
+            closed = 1;
+        } else if (((count == 0 || closed) && op == 'M') || (count > 0 && !closed && (op == 'L' || op == 'Q' || op == 'C'))) {
+            if (op == 'M') {
+                verb = Move;
+                closed = 0;
+            }
+            if (op == 'Q' || op == 'C') {
+                verb = Quadratic;
+                cx = number(r);
+                cy = number(r);
+            }
+            if (op == 'C') {
+                verb = Cubic;
+                c2x = number(r);
+                c2y = number(r);
+            }
+            x = number(r);
+            y = number(r);
+            if (!pointok(x, y) || !pointok(cx, cy) || !pointok(c2x, c2y)) {
+                r.bad = 1;
+            }
+        } else {
+            r.bad = 1;
+        }
+        nodes[count++] = Node(verb, x, y, cx, cy, c2x, c2y);
+    }
+    if (r.bad || count < 2) {
+        parent.bad = 1;
+        return nil;
+    }
+    return nodes[0:count];
+}
+
+
+# Admit only the fixed logical canvas, allowing harmless numeric whitespace and
+# zero fractional suffixes. No scaling or lossy coordinate conversion occurs.
+canvasbox(text: string, parent: ref Reader): int
+{
+    r := ref Reader(text, 0, 0);
+    x := number(r);
+    y := number(r);
+    wide := number(r);
+    high := number(r);
+    space(r);
+    if (r.bad || r.at != len text || x != 0 || y != 0 || wide != 1000 || high != 600) {
+        parent.bad = 1;
+        return 0;
+    }
+    return 1;
+}

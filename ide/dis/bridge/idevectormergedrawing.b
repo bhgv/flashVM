@@ -75,7 +75,7 @@ paintlayers(doc: ref Document, color, count: int): (array of array of byte, arra
         old := doc.shapes[index];
         mask := shapearea(old, doc.work);
         areas[index] = mask;
-        if (old.color == color && old.fill) {
+        if (old.objectid == "" && old.color == color && old.fill) {
             visible[index] = array[GridBytes] of byte;
         }
         for (part := 0; part < GridBytes; part++) {
@@ -159,7 +159,7 @@ mergebrush(doc: ref Document, raw: ref Shape): int
     }
     footprint: array of byte;
     if (exact != nil) {
-        footprint = shapearea(ref Shape(raw.color, 0, 1, exact, nil, 0, nil), doc.work);
+        footprint = shapearea(ref Shape(raw.color, 0, 1, exact, nil, 0, nil, ""), doc.work);
     } else {
         footprint = shapearea(raw, doc.work);
     }
@@ -203,7 +203,7 @@ mergebrush(doc: ref Document, raw: ref Shape): int
             if (original != nil) {
                 pieces = array[] of {original};
             } else if (merged > 0 && outline != nil) {
-                geometric := shapearea(ref Shape(raw.color, 0, 1, outline.nodes, nil, 0, nil), doc.work);
+                geometric := shapearea(ref Shape(raw.color, 0, 1, outline.nodes, nil, 0, nil, ""), doc.work);
                 pieces = paintregions(raw.color, geometric, outline.nodes, outline.modes, doc.work);
             }
             if (pieces == nil) {
@@ -218,7 +218,10 @@ mergebrush(doc: ref Document, raw: ref Shape): int
             }
         } else if (!used[index]) {
             prior := doc.shapes[index];
-            cut := paintsubtract(areas[index], combined, doc.work);
+            cut: array of byte;
+            if (prior.objectid == "") {
+                cut = paintsubtract(areas[index], combined, doc.work);
+            }
             if (cut == nil) {
                 pieces = array[] of {prior};
             } else if (!paintempty(cut, doc.work)) {
@@ -290,7 +293,7 @@ brushoutline(doc: ref Document, path: string, deferred: int): int
             vertices++;
         }
     }
-    shape := ref Shape(doc.color, 0, 1, nodes, nil, 0, nil);
+    shape := ref Shape(doc.color, 0, 1, nodes, nil, 0, nil, "");
     (left, top, right, bottom) := editbounds(shape);
     total := len nodes;
     overlaps := 0;

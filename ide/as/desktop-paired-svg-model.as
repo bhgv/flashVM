@@ -7,6 +7,8 @@
 // RU: Создать частный документ с неизменяемыми фигурами и ограниченной историей.
 desktopSVGModel = function() {
     var model = [];
+    // EN: Each shape stores color, width, fill, nodes, joins, render identity and optional SVG ID.
+    // RU: Фигура хранит цвет, толщину, заливку, узлы, стыки, ID отображения и необязательный ID SVG.
     model.shapes = [];
     model.undo = [];
     model.redo = [];

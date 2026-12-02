@@ -100,7 +100,14 @@ paste(doc: ref Document, text: string): int
     for (i := 0; i <= len doc.shapes; i++) {
         if (i == target) {
             for (part := 0; part < len inserted.shapes; part++) {
-                result[at++] = inserted.shapes[part];
+                shape := inserted.shapes[part];
+                duplicate := objectindex(doc.shapes, shape.objectid);
+                if (duplicate >= 0 && duplicate != selected) {
+                    unnamed := *shape;
+                    unnamed.objectid = "";
+                    shape = ref unnamed;
+                }
+                result[at++] = shape;
             }
         }
         if (i < len doc.shapes && i != selected) {

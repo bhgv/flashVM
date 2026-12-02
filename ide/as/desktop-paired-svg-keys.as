@@ -10,6 +10,10 @@ desktopSVGKeyCode = function(svg, code, control) {
     var handled = false;
     if (control) {
         action = 5 * !(code - 90) + 6 * !(code - 89);
+        if (!(code - 73) * !!svg.frame[5].length) {
+            var opened = _root.openDesktopSVGId(svg);
+            handled = true;
+        }
         if (!(code - 67) + !(code - 88)) {
             if (!(code - 88) * !!svg.frame[5].length) {
                 var removed = _root.queueDesktopEditorJob(svg, ["copy", true], false);
@@ -20,9 +24,7 @@ desktopSVGKeyCode = function(svg, code, control) {
             handled = true;
         }
         if (!(code - 86)) {
-            if (desktopSVGClipboard) {
-                var pasted = _root.queueDesktopEditorJob(svg, ["paste", desktopSVGClipboard], false);
-            }
+            var pasted = _root.queueDesktopEditorJob(svg, ["paste"], false);
             handled = true;
         }
     } else {
@@ -48,6 +50,19 @@ desktopSVGKeyCode = function(svg, code, control) {
 // RU: Направить клавиши и готовый текст в заимствованную SVG-панель.
 handleDesktopSVGKey = function(svg, kind, code, phase, text, control) {
     var consumed = true;
+    if (svg.objectIdEdit) {
+        consumed = _root.handleDesktopSVGIdKey(svg, kind, code, phase, text, control);
+    } else {
+        consumed = _root.handleDesktopSVGCanvasKey(svg, kind, code, phase, text, control);
+    }
+    return consumed;
+};
+
+
+// EN: Dispatch keys when the pane is focused and its ID field is closed.
+// RU: Разобрать клавиши активной панели при закрытом поле ID.
+handleDesktopSVGCanvasKey = function(svg, kind, code, phase, text, control) {
+    var consumed = true;
     if (!(kind - 4)) {
         var upper = text.toUpperCase();
         var index = 0;
@@ -59,8 +74,16 @@ handleDesktopSVGKey = function(svg, kind, code, phase, text, control) {
         if (phase) {
             if (!(code - 27)) {
                 if (desktopInkClip) {
+                    if (!!desktopInkPane._desktopVector * !!desktopInkPointer) {
+                        // EN/RU: Retain the canceled release locally / Принять отменённое отпускание локально.
+                        desktopSVGRelease = desktopInkPointer;
+                        desktopInkPointer = false;
+                    }
                     var discarded = _root.discardDesktopInk();
                     var published = _root.publishDesktopInk();
+                }
+                if (desktopSVGContact) {
+                    desktopSVGRelease = [desktopSVGContact[1], desktopSVGContact[2]];
                 }
                 desktopSVGContact = false;
                 var cancelled = _root.queueDesktopEditorJob(svg, ["cancel"], false);

@@ -135,3 +135,75 @@ editpick(doc: ref Document, x, y: int): int
 }
 
 
+# Return conservative bounds including quadratic controls for one borrowed shape.
+editbounds(shape: ref Shape): (int, int, int, int)
+{
+    left := 1000;
+    top := 600;
+    right := 0;
+    bottom := 0;
+    for (i := 0; i < len shape.nodes; i++) {
+        n := shape.nodes[i];
+        if (n.verb == Close) {
+            continue;
+        }
+        if (n.x < left) {
+            left = n.x;
+        }
+        if (n.y < top) {
+            top = n.y;
+        }
+        if (n.x > right) {
+            right = n.x;
+        }
+        if (n.y > bottom) {
+            bottom = n.y;
+        }
+        for (control := 0; control < 2; control++) {
+            if (n.verb != Cubic && (control != 0 || n.verb != Quadratic)) {
+                continue;
+            }
+            cx := n.cx;
+            cy := n.cy;
+            if (control) {
+                cx = n.c2x;
+                cy = n.c2y;
+            }
+            if (cx < left) {
+                left = cx;
+            }
+            if (cy < top) {
+                top = cy;
+            }
+            if (cx > right) {
+                right = cx;
+            }
+            if (cy > bottom) {
+                bottom = cy;
+            }
+        }
+    }
+    return (left, top, right, bottom);
+}
+
+
+# Squared distance admission uses bounded logical coordinates; returns a hit.
+editnear(x, y, a, b, radius: int): int
+{
+    return (x-a)*(x-a)+(y-b)*(y-b) <= radius*radius;
+}
+
+
+# Reuse conservative bounds for the exact immutable selected/picked shape.
+# The owner retains one shape reference only; a new geometry identity invalidates
+# automatically, independently of revisions, Undo and worker publication.
+pickbounds(e: ref Edit, shape: ref Shape): (int,int,int,int)
+{
+    if (e.boundshape != shape || len e.boundbox != 4) {
+        (l,t,r,b) := editbounds(shape);
+        e.boundbox = array[] of {l,t,r,b};
+        e.boundshape = shape;
+    }
+    box := e.boundbox;
+    return (box[0],box[1],box[2],box[3]);
+}

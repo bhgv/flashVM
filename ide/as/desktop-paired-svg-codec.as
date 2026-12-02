@@ -1,6 +1,6 @@
 // Copyright (c) 2026 bhgv
-// EN: Read normalized file snapshots and write only the editable page geometry.
-// RU: Читать нормализованные снимки файлов и записывать только геометрию листа.
+// EN: Read normalized SVG snapshots and write editable paths with their object IDs.
+// RU: Читать нормализованные снимки SVG и записывать редактируемые пути с их ID.
 
 
 // EN: Return readers and a writer for canonical SVG from the file owner.
@@ -53,10 +53,10 @@ desktopSVGCodec = function() {
         return words.join(" ") + " ";
     };
     var attribute = function(tag, key) {
-        var start = tag.indexOf(key + "=\"");
+        var start = tag.indexOf(" " + key + "=\"");
         var result = "";
         if (start + 1) {
-            var end = start + key.length + 2;
+            var end = start + key.length + 3;
             result = tag.substring(end, tag.indexOf("\"", end));
         }
         return result;
@@ -66,7 +66,7 @@ desktopSVGCodec = function() {
         var list = [];
         var at = 1;
         while (Math.max(0, paths.length - at)) {
-            var tag = paths[at];
+            var tag = " " + paths[at];
             var fill = attribute(tag, "fill");
             var solid = !fill.indexOf("#");
             var color = fill;
@@ -79,7 +79,8 @@ desktopSVGCodec = function() {
                 thickness = width * 1;
             }
             var added = list.push([("0x" + color.substr(1)) * 1, thickness,
-                solid, decode(attribute(tag, "d")), attribute(tag, "data-flashvm-joins"), 0]);
+                solid, decode(attribute(tag, "d")), attribute(tag, "data-flashvm-joins"), 0,
+                attribute(tag, "id")]);
             at = at + 1;
         }
         return list;
@@ -103,6 +104,9 @@ desktopSVGCodec = function() {
             }
             if (shape[4]) {
                 attrs = attrs + " data-flashvm-joins=\"" + shape[4] + "\"";
+            }
+            if (shape[6]) {
+                attrs = attrs + " id=\"" + shape[6] + "\"";
             }
             var added = lines.push("  <path fill=\"" + fill + "\" stroke=\"" + stroke + "\"" + attrs +
                 " d=\"" + encode(shape[3]) + "\"/>\n");
