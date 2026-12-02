@@ -8,10 +8,12 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version **0.1913**. [Русская версия](README.ru.md).
+Development version **0.1914**. [Русская версия](README.ru.md).
 
 Run `./8.sh` from the checkout to open the installed paired IDE. Pass
 `--out DIR` if the installation uses a different destination. [Desktop launch](ide/DESKTOP-PAIRED.md)
+
+[Editable curved brush fills](ide/DESKTOP-PAIRED.md#local-brush-and-pen-preview)
 
 [SWF 1–8 compatibility](flashVM/doc/SWF8_ROADMAP.md) · [Buttons and Scale9](flashVM/doc/SWF_BUTTON_GRID.md) · [Authored text and input](flashVM/doc/SWF_AUTHORED_TEXT.md)
 

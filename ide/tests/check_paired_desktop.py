@@ -71,7 +71,7 @@ def check(args, directory, movie, mode):
     if args.editor:
         (directory / "paired-local.b").write_text("include \"sys.m\";\nvalue := 1;\n", encoding="utf-8")
     drawing = directory / "paired-drawing.svg"
-    if args.sweep:
+    if args.sweep or args.curves:
         drawing.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600"/>', encoding="utf-8")
     elif args.vector or args.camera or args.ink or args.merge or args.overlays:
         seed_vector(drawing, args.merge, args.overlays)
@@ -109,6 +109,8 @@ def check(args, directory, movie, mode):
                 environment.append("FVM_PAIRED_TEST_MERGE_DRAWING=1")
             if args.sweep:
                 environment.append("FVM_PAIRED_TEST_BRUSH_SWEEP=1")
+            if args.curves:
+                environment.append("FVM_PAIRED_TEST_BRUSH_CURVES=1")
             return [*environment, *argv]
         if args.profile:
             return ["env", "VM_FUNCTION_PROFILE=1", *argv]
@@ -131,7 +133,7 @@ def check(args, directory, movie, mode):
     if args.thumbnails:
         timeout = 80
         expected = {"paired-thumb-first.txt": "1-первая\nстрока один", "paired-thumb-second.txt": "2-вторая\nстрока два"}
-    if args.vector or args.camera or args.merge or args.sweep or args.overlays:
+    if args.vector or args.camera or args.merge or args.sweep or args.overlays or args.curves:
         timeout = 110 if args.camera or args.overlays else 65
         expected = {}
     provider_trace = ()
@@ -207,6 +209,8 @@ def check(args, directory, movie, mode):
         return verify_merge_drawing(drawing, capture)
     if args.sweep:
         return verify_brush_sweep(drawing, capture)
+    if args.curves:
+        return verify_brush_curves(drawing, capture)
     if args.vector:
         elapsed = float((directory / "paired-files-latency.txt").read_text())
         print(f"{mode}: Files palette visible before release ({elapsed:.2f} ms)")
@@ -405,6 +409,35 @@ def verify_brush_sweep(drawing, capture):
     return data
 
 
+# EN: Check both editable controls and the raster coverage of three round sweeps.
+# RU: Проверить редактируемые ручки и пиксели заливки трёх мазков круглой кисти.
+def verify_brush_curves(drawing, capture):
+    shapes = list(ET.parse(drawing).getroot())
+    if [shape.get("fill") for shape in shapes] != ["#245ac4"] * 3:
+        raise RuntimeError("expected three independent brush fills")
+    arc, crossing, loop = [shape.get("d", "") for shape in shapes]
+    if arc.count("M") != 1 or arc.count("Z") != 1 or "L" in arc or not 6 <= arc.count("C") <= 10:
+        raise RuntimeError(f"open arc missing its two curved walls and round ends: {arc}")
+    if crossing.count("M") != 2 or crossing.count("Z") != 2:
+        raise RuntimeError(f"crossing did not get one exterior and one hole: {crossing}")
+    rings = loop.split("M ")[1:]
+    if len(rings) != 2 or any(ring.count("C") < 3 or ring.count("Z") != 1 for ring in rings):
+        raise RuntimeError(f"circular loop lost its editable curved walls: {loop}")
+    header = b"P6\n960 640\n255\n"
+    data = capture.read_bytes()
+    if not data.startswith(header) or len(data) != len(header) + 960 * 640 * 3:
+        raise RuntimeError("wrong brush curve raster extent")
+    expected = ((222, 438, "245ac4"), (200, 455, "ffffff"),
+                (334, 476, "245ac4"), (334, 515, "ffffff"),
+                (197, 496, "245ac4"), (197, 526, "ffffff"))
+    for x, y, color in expected:
+        at = len(header) + (960 * y + x) * 3
+        if data[at:at + 3].hex() != color:
+            raise RuntimeError(f"wrong brush curve pixel at {x},{y}: {data[at:at + 3].hex()}")
+    print("PASS cubic brush walls, united crossing and circular hole")
+    return data
+
+
 # EN: Check the composed 960 × 640 desktop rather than just the protocol output.
 # RU: Проверить собранный растр desktop 960 × 640 вместе с обменом по протоколу.
 def verify_pixels(path, text):
@@ -545,6 +578,7 @@ def main():
     scenarios.add_argument("--shell", action="store_true", help="edit a shell line while the test Dis child is suspended")
     scenarios.add_argument("--merge", action="store_true", help="cut a fill with the brush and move the resulting stroke")
     scenarios.add_argument("--sweep", action="store_true", help="draw one closed vector brush loop with SDL input")
+    scenarios.add_argument("--curves", action="store_true", help="exercise curved brush fills and crossing topology")
     args = parser.parse_args()
     if args.profile and args.native_events:
         parser.error("--profile uses a scripted menu observer")
@@ -557,7 +591,7 @@ def main():
         args.player = args.disvm / "flashvm_styx_player"
     elif not all(tools):
         parser.error("building a test movie requires --player, --as2, --fir and --swl")
-    if (args.mdi or args.thumbnails or args.vector or args.camera or args.ink or args.merge or args.sweep or
+    if (args.mdi or args.thumbnails or args.vector or args.camera or args.ink or args.merge or args.sweep or args.curves or
             args.overlays or args.drag or args.chrome or args.editor or args.shell) and not args.native_events:
         parser.error("the selected desktop scenario requires --native-events")
     if args.native_events:

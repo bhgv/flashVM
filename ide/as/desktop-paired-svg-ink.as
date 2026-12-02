@@ -10,7 +10,7 @@ sendDesktopSVGFit = function(editor) {
         var entry = editor.fitQueue.shift();
         editor.fitPending = entry;
         editor.fitSequence = editor.fitSequence + 1;
-        var sent = editor.fitSend([editor.fitSequence, entry[0][4], entry[0][2]]);
+        var sent = editor.fitSend([editor.fitSequence, entry[0][4], entry[0][2], entry.fitTolerance]);
     }
 };
 
@@ -27,7 +27,7 @@ startDesktopSVGFit = function(editor) {
             var job = command;
             if (!!job * Math.max(0, job[0] - sequence)) {
                 sequence = job[0];
-                response = [sequence, fit(job[1], job[2])];
+                response = [sequence, fit(job[1], job[2], job[3])];
             } else {
                 var input = Async.wait();
             }
@@ -50,7 +50,11 @@ startDesktopSVGFit = function(editor) {
     });
     editor.fitTask = geometry(_root.desktopSVGFit,
         [_root.smoothDesktopBrush, _root.straightDesktopBrush, _root.reduceDesktopBrush, _root.safeDesktopBrush,
-            _root.wallDesktopBrush, _root.capDesktopBrush]);
+            _root.wallDesktopBrush, _root.capDesktopBrush,
+            [[_root.desktopBrushArcs, _root.desktopBrushArcFit, _root.desktopBrushArcCheck],
+                [_root.desktopBrushEdges, _root.desktopBrushContacts, _root.desktopBrushLineContacts, _root.desktopBrushCircleContact],
+                [_root.desktopBrushRegion, _root.desktopBrushSpan, _root.desktopBrushCoverage],
+                _root.desktopBrushRing, _root.desktopBrushOutline, _root.desktopBrushSweep, _root.desktopBrushExposed]]);
     var stopped = editor.fitTask.onDone(function(reply) {
         var removed = response.onChangeVarAsinc(null);
         editor.fitTask = false;
@@ -87,6 +91,8 @@ parkDesktopSVGInk = function(ink) {
             var started = _root.startDesktopSVGFit(editor);
         }
         entry.fitting = true;
+        // EN/RU: Fit within the gesture's pixel grid / Учесть пиксельную сетку жеста.
+        entry.fitTolerance = Math.max(1, Math.min(4, 1 / desktopPointerScale));
         var waiting = editor.fitQueue.push(entry);
     }
     var parked = editor.queue.push(entry);

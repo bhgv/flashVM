@@ -476,6 +476,10 @@ int SDLCALL SDL_WaitEventTimeout(SDL_Event *event, int timeout)
         {
             sweep_burst();
         }
+        else if (getenv("FVM_PAIRED_TEST_BRUSH_CURVES"))
+        {
+            brush_curves_burst();
+        }
         else
         {
             burst();

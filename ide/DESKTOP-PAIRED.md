@@ -415,11 +415,22 @@ during the stroke. SDL timestamps measure elapsed time independently of frames.
 On release, a separate AS system thread fits the outline from copied samples.
 Style and camera commands can complete while the fitting thread works. The
 document worker commits fitted strokes in release order and records one Undo
-entry for each. Save and Undo follow the pending strokes. The outline is built
-from the sampled centerline with vector operations.
-Straight sweeps retain cubic caps. A closed sweep can retain two contours and a
-hole. Crossings can use a compound path of round nibs. Straight strip cuts can
-split a filled path without changing its surviving cubic controls.
+entry for each. Save and Undo follow the pending strokes.
+
+Brush fits circular arcs to smooth runs of the sampled centerline. The fit
+uses the captured camera scale to allow approximately one pixel of radial
+error, within one to four page units at the retained knots. It follows each
+arc with the inside and outside offsets of the round tip. The worker
+intersects their boundaries with adjacent strips, tip circles and the page,
+then keeps only the edges that separate filled and empty space. A
+self-crossing stays filled and an enclosed gap becomes a separate ring.
+The worker writes circular edges as editable SVG cubic Béziers.
+
+Straight sweeps retain their cubic caps. The intersection pass handles up to
+64 centerline spans and 512 exposed fragments. Strokes beyond that budget or
+with unresolved contacts can use the existing vector path of overlapping
+round sweeps. Straight strip cuts across an existing fill preserve the
+surviving cubic controls.
 
 The worker publishes only changed paths to FlashVM. The native MovieClip
 `cubicCurveTo(cx1, cy1, cx2, cy2, x, y)` extension takes both controls and the
@@ -433,8 +444,10 @@ command. The shell's editable line and scrollback also have an AS worker.
 Enter sends one complete line and stdout arrives in bounded deltas.
 
 The SDL fixture offers `--chrome`, `--shell`, `--vector`, `--camera`,
-`--overlays`, `--ink`, `--merge` and `--sweep`. The console case checks a
-line typed with the Dis process suspended, then runs the command after resume.
+`--overlays`, `--ink`, `--merge`, `--sweep` and `--curves`. The curve
+case checks an open arc, a self-crossing and a circular hole in both saved SVG
+and rendered pixels. The console case checks a line typed with the Dis
+process suspended, then runs the command after resume.
 
 On touch input, two fingers drag a window and three pan the surface selected
 by the first contact. A two-finger distance change zooms a window, table or

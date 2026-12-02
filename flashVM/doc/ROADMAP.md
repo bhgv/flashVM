@@ -1,5 +1,19 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1914 — Fit editable curved brush fills
+
+The paired IDE fits circular spans on its AS geometry thread and writes the
+round nib's visible boundary as cubic Béziers. It resolves intersections
+within a stroke, retains holes and clips the fill to the page. The SDL curve
+scenario checks saved paths and pixels in interpreter and JIT modes.
+
+Парная IDE подгоняет круговые дуги в потоке геометрии AS. Граница следа
+круглой кисти записывается кубическими кривыми Безье. Редактор объединяет
+пересечения внутри мазка, сохраняет просветы и отсекает заливку по краям
+листа. Сценарий SDL проверяет SVG и пиксели в интерпретаторе и JIT.
+
+[Paired brush](../../ide/DESKTOP-PAIRED.md#local-brush-and-pen-preview) · [Кисть в парной IDE](../../ide/DESKTOP-PAIRED.ru.md#локальный-предпросмотр-кисти-и-пера)
+
 ## v0.1913 — Keep SVG tools responsive during brush fitting
 
 Paired SVG panes fit brush curves on independent AS system threads. The

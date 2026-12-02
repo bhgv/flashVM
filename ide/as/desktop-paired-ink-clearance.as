@@ -21,7 +21,8 @@ safeDesktopBrush = function(points, width) {
         var column = packed - row * 1001;
         var readX = x.push(column);
         var readY = y.push(row);
-        clipped = clipped + Math.max(0, radius - column, column + radius - 1000, radius - row, row + radius - 600);
+        var margin = Math.min(Math.min(column, 1000 - column), Math.min(row, 600 - row));
+        clipped = clipped + Math.max(0, radius - margin);
         at = at + 5;
     }
     var last = x.length - 1;
@@ -52,14 +53,16 @@ safeDesktopBrush = function(points, width) {
         var j = i + 2;
         var end = last - closed * !i;
         while (valid * Math.max(0, end - j)) {
-            var separation = Math.max(Math.min(x[j], x[j + 1]) - Math.max(x[i], x[i + 1]),
-                Math.min(x[i], x[i + 1]) - Math.max(x[j], x[j + 1]),
-                Math.min(y[j], y[j + 1]) - Math.max(y[i], y[i + 1]),
+            var horizontal = Math.max(Math.min(x[j], x[j + 1]) - Math.max(x[i], x[i + 1]),
+                Math.min(x[i], x[i + 1]) - Math.max(x[j], x[j + 1]));
+            var vertical = Math.max(Math.min(y[j], y[j + 1]) - Math.max(y[i], y[i + 1]),
                 Math.min(y[i], y[i + 1]) - Math.max(y[j], y[j + 1]));
+            var separation = Math.max(horizontal, vertical);
             if (!Math.max(0, separation - width)) {
                 var crossing = Math.max(0, 0 - orientation(j, i) * orientation(j + 1, i)) *
                     Math.max(0, 0 - orientation(i, j) * orientation(i + 1, j));
-                var nearest = Math.min(distance(j, i), distance(j + 1, i), distance(i, j), distance(i + 1, j));
+                var nearest = Math.min(Math.min(distance(j, i), distance(j + 1, i)),
+                    Math.min(distance(i, j), distance(i + 1, j)));
                 valid = !crossing * Math.max(0, nearest - width * width);
             }
             j = j + 1;

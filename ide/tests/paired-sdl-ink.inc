@@ -354,6 +354,7 @@ static void inspect_sweep_frame(SDL_Renderer *renderer)
 
 
 #include "paired-sdl-drag.inc"
+#include "paired-sdl-brush-curves.inc"
 
 
 #include "paired-sdl-palette.inc"
@@ -416,6 +417,10 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     if (sweep_phase && sweep_phase < SWEEP_FINISHED)
     {
         inspect_sweep_frame(renderer);
+    }
+    if (brush_gesture)
+    {
+        inspect_brush_curves(renderer);
     }
     inspect_drag_frame(renderer);
     inspect_files_menu(renderer);
