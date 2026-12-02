@@ -150,13 +150,27 @@ static FVM_Result commit(FVM_Context *context, FVM_GCGraph *graph)
 }
 
 
-/* [GC:] EN: Check whether context's current allocation debt warrants a new graph.
- * RU: Проверить, нужен ли новый граф при текущем долге выделений context. */
+/* [GC:] EN: Amortize full-heap capture and validation over allocations. The
+ * explicit collection entry points keep the caller's original threshold.
+ * RU: Распределить цену копирования и проверки кучи по новым выделениям.
+ * Явные вызовы сборки сохраняют исходный порог. */
 static bool due(FVM_Context *context)
 {
+    if (context->gc_mode == FVM_GC_SUSPENDED)
+    {
+        return false;
+    }
     unsigned long threshold = 0;
     fvm_gc_threshold(context, &threshold);
-    return context->gc_mode != FVM_GC_SUSPENDED && context->gc_allocations >= threshold;
+    const unsigned long maximum = threshold * 16; /* Bound additional allocation debt. */
+    const size_t objects = context->objects.size() / 2;
+    const size_t strings = context->gc_strings_traced ? context->strings.size() / 2 : 0;
+    const size_t growth = objects + strings;
+    if (growth > threshold)
+    {
+        threshold = growth < maximum ? static_cast<unsigned long>(growth) : maximum;
+    }
+    return context->gc_allocations >= threshold;
 }
 
 

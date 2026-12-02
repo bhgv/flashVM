@@ -60,8 +60,14 @@ finishDesktopSVGFrame = function(editor) {
             paper._svgWhite = true;
         }
         var draft = _root.paintDesktopSVGDraft(editor);
-        var project = _root.projectDesktopSVG(editor);
-        var drawn = _root.presentDesktopEditor();
+        var camera = editor.frame[4].join("|");
+        if (draft + editor.projectionDirty + !!camera.indexOf(editor.cameraKey) +
+            Math.abs(camera.length - editor.cameraKey.length)) {
+            var project = _root.projectDesktopSVG(editor);
+            editor.projectionDirty = false;
+            editor.cameraKey = camera;
+        }
+        var drawn = _root.presentDesktopEditor(editor.pane);
     }
 };
 

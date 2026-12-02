@@ -63,12 +63,17 @@ paintDesktopEditor = function(editor) {
 };
 
 
-// EN: Schedule the changed scene for the independent native raster publisher.
-// RU: Передать изменившуюся сцену независимому растровому потоку.
-presentDesktopEditor = function() {
+// EN: Schedule the changed pane or scene for independent native painting.
+// RU: Передать изменившуюся панель или сцену независимому растровому потоку.
+presentDesktopEditor = function(pane) {
     if (desktopInputEnabled) {
         desktopPresentation = desktopPresentation + 1;
-        var shown = hostInput.publishFrame(desktopPresentation, true);
+        var key = pane._dragRasterKey;
+        if (key) {
+            var changed = hostInput.publishFrame(desktopPresentation, true, key, pane);
+        } else {
+            var shown = hostInput.publishFrame(desktopPresentation, true);
+        }
     }
 };
 

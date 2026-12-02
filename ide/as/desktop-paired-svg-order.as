@@ -4,6 +4,7 @@
 
 // EN/RU: Bind paths at the document's paint order / Установить порядок контуров документа.
 updateDesktopSVGPaths = function(editor, ids) {
+    editor.projectionDirty = true;
     var paths = editor.paths;
     var previous = editor.pathIds;
     var retained = [];

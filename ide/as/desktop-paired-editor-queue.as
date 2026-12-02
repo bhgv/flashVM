@@ -3,36 +3,53 @@
 // RU: Передавать ввод редактора в ожидающий поток с соблюдением порядка.
 
 
-// EN: Offer one command when its previous publication has been consumed.
-// RU: Передать команду после получения предыдущего ответа.
+// EN: Offer one command after its previous publication. A tool-only change
+// may pass stroke fitting, while document edits and file operations stay ordered.
+// RU: Передать команду после предыдущего ответа. Смена инструмента может
+// обойти расчёт мазка. Правки документа и файловые операции сохраняют порядок.
 sendDesktopEditorJob = function(editor) {
     if (!editor.pending * editor.queue.length * !(!editor.task)) {
-        editor.pending = editor.queue.shift();
-        editor.sequence = editor.sequence + 1;
-        var message = editor.pending[0];
-        if (!message[0].indexOf("paste")) {
-            // EN/RU: Read clipboard after preceding queued edits / Прочитать буфер после предыдущих правок.
-            message = ["key", 0, false, false, desktopEditorClipboard];
-        } else {
-            if (!message[0].indexOf("key") * !editor.pending[1]) {
-                var batch = [message];
-                while (editor.queue.length * Math.max(0, 32 - batch.length) *
-                    !editor.queue[0][0][0].indexOf("key") * !editor.queue[0][1]) {
-                    var next = editor.queue.shift();
-                    var added = batch.push(next[0]);
-                }
-                message = ["keys", batch];
-            }
+        var index = 0;
+        while (Math.max(0, editor.queue.length - index) * editor.queue[index].fitting) {
+            index = index + 1;
         }
-        var counted = message.unshift(editor.sequence);
-        var sent = editor.send(message);
+        var next = editor.queue[index];
+        if (!!next * (!index + !!next.independent)) {
+            if (index) {
+                editor.pending = editor.queue.splice(index, 1)[0];
+            } else {
+                editor.pending = editor.queue.shift();
+            }
+            editor.sequence = editor.sequence + 1;
+            var message = editor.pending[0];
+            if (!message[0].indexOf("paste")) {
+                // EN/RU: Read clipboard after preceding queued edits / Прочитать буфер после предыдущих правок.
+                message = ["key", 0, false, false, desktopEditorClipboard];
+            } else {
+                if (!message[0].indexOf("key") * !editor.pending[1]) {
+                    var batch = [message];
+                    while (editor.queue.length * Math.max(0, 32 - batch.length) *
+                        !editor.queue[0][0][0].indexOf("key") * !editor.queue[0][1]) {
+                        var key = editor.queue.shift();
+                        var added = batch.push(key[0]);
+                    }
+                    message = ["keys", batch];
+                }
+            }
+            var counted = message.unshift(editor.sequence);
+            var sent = editor.send(message);
+        }
     }
 };
 
 
 // EN: Retain a copied command until its worker wakes. Callback stays on the owner.
 // RU: Удержать копию команды до пробуждения. Колбэк остаётся у владельца.
-queueDesktopEditorJob = function(editor, message, done) {
-    var queued = editor.queue.push([message, done]);
+queueDesktopEditorJob = function(editor, message, done, independent) {
+    var entry = [message, done];
+    if (independent) {
+        entry.independent = true;
+    }
+    var queued = editor.queue.push(entry);
     var sent = _root.sendDesktopEditorJob(editor);
 };

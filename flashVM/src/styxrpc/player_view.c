@@ -72,7 +72,6 @@ struct FVM_PairedView
     size_t drag_bytes;          /* Exact byte capacity of the spare buffer. */
     int raster_pending; /* One complete-scene job is outstanding. */
     int drag_pending;   /* One preview job borrows the displayed recording or layers. */
-    unsigned displayed_overlay; /* Pane whose transient-only recording is displayed, or zero. */
     unsigned dirty_pane;        /* Only this pane changed since the paint fence. */
     unsigned long dirty_from;   /* Last frame revision before a contiguous pane update. */
     unsigned long dirty_through; /* Most recent revision in that update. */

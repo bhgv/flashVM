@@ -5,7 +5,7 @@
 
 // EN: Bind geometry builders and commit one copied brush or Pen trajectory.
 // RU: Подключить построение геометрии и принять одну копию мазка кисти или пера.
-desktopSVGBrush = function(decode, insert, capsule, fit, merge) {
+desktopSVGBrush = function(decode, insert, capsule, merge) {
     var point = function(samples, at) {
         var packed = ("0x" + samples.substr(at, 5)) * 1;
         var y = Math.floor(packed / 1001);
@@ -49,8 +49,8 @@ desktopSVGBrush = function(decode, insert, capsule, fit, merge) {
         var source = job[5];
         var stride = 11;
         var outline = "";
-        if (!(tool - 1)) {
-            var result = fit(source, job[3]);
+        var result = job[6];
+        if (result) {
             source = result[0];
             stride = 5;
             outline = result[1];

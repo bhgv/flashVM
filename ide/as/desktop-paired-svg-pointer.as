@@ -38,39 +38,20 @@ routeDesktopSVGInput = function(kind, code, phase) {
             consumed = true;
         }
     }
-    if (!consumed * !!svg * (pointer * down + zoomInput) * (!svg.frame + svg.toolJobs)) {
+    if (!consumed * !!svg * (pointer * down + zoomInput) * !svg.frame) {
         desktopSVGWaiting = true;
     }
     if (!consumed * !!svg.frame * !svg.closed * !desktopSVGWaiting) {
         var point = _root.mapDesktopSVGPointer(svg, x, y);
         var style = svg.frame[3];
         if (pointer * down) {
-            var tools = svg.pane.getInstanceAtDepth(12);
-            var button = tools.getChildDepthAtPoint(x, y);
-            if (!button) {
-                var zoom = svg.pane.getInstanceAtDepth(9);
-                var reset = svg.pane.getInstanceAtDepth(10);
-                button = 20 * zoom.hitTest(x, y, false) + 23 * reset.hitTest(x, y, false);
-            }
-            if (button + point[0]) {
-                var focus = _root.focusDesktopSVG(svg);
-                if (button) {
-                    var tapped = _root.queueDesktopSVGTool(svg, button, 0, 0);
-                    desktopSVGRelease = [kind, code];
-                } else {
-                    if (!(style[0] - 1) + !(style[0] - 5)) {
-                        var ink = _root.beginDesktopSVGInk(svg, point, style);
-                        desktopInkPointer = [kind, code];
-                    } else {
-                        desktopSVGContact = [svg, kind, code];
-                        var placed = _root.desktopSVGGestureInput(svg, 1, point);
-                    }
-                }
-                consumed = true;
-            }
+            consumed = _root.pressDesktopSVG(svg, point, style, x, y, kind, code);
         }
         var pinch = !(kind - 8) * (!(code - 4) + !(code - 5));
-        if ((!(kind - 3) + pinch) * point[0] * !(style[0] - 8)) {
+        if (zoomInput * point[0] * svg.toolJobs) {
+            desktopSVGWaiting = true;
+        }
+        if ((!(kind - 3) + pinch) * point[0] * !(style[0] - 8) * !svg.toolJobs) {
             var wheel = hostInput.get("wheel");
             var zoomed = _root.queueDesktopSVGTool(svg,
                 21 + !pinch * !!Math.max(0, 0 - wheel) + pinch * !(code - 5), point[1], point[2]);

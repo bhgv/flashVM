@@ -50,28 +50,40 @@ desktopSVGTransform = function(edit, p, project) {
     var original = shape[3];
     var dx = p[0] - start[0];
     var dy = p[1] - start[1];
-    var angle = Math.atan2(p[1] - center[1], p[0] - center[0])
-        - Math.atan2(start[1] - center[1], start[0] - center[0]);
-    var cosine = Math.cos(angle);
-    var sine = Math.sin(angle);
-    var motion = [dx, dy, cosine, sine];
-    var nodes = [];
-    var at = 0;
-    while (Math.max(0, original.length - at)) {
-        var node = original[at].slice();
-        var pairs = 1 + !(node[0] - 2) + 2 * !(node[0] - 3) - !(node[0] - 4);
-        var part = 0;
-        while (Math.max(0, pairs - part)) {
-            var pos = 1 + 2 * part;
-            var x = node[pos];
-            var y = node[pos + 1];
-            var point = project(x, y, edit, p, [at, pos], motion);
-            node[pos] = point[0];
-            node[pos + 1] = point[1];
-            part = part + 1;
+    var transformed = [];
+    if (!(edit[2] - 4)) {
+        // EN/RU: Share untouched commands / Сохранить общие неизменённые команды.
+        var index = edit[5];
+        var position = edit[6];
+        transformed = original.slice();
+        var node = original[index].slice();
+        var moved = project(node[position], node[position + 1], edit, p, [index, position], [dx, dy, 1, 0]);
+        node[position] = moved[0];
+        node[position + 1] = moved[1];
+        transformed[index] = node;
+    } else {
+        var angle = Math.atan2(p[1] - center[1], p[0] - center[0])
+            - Math.atan2(start[1] - center[1], start[0] - center[0]);
+        var cosine = Math.cos(angle);
+        var sine = Math.sin(angle);
+        var motion = [dx, dy, cosine, sine];
+        var at = 0;
+        while (Math.max(0, original.length - at)) {
+            var node = original[at].slice();
+            var pairs = 1 + !(node[0] - 2) + 2 * !(node[0] - 3) - !(node[0] - 4);
+            var part = 0;
+            while (Math.max(0, pairs - part)) {
+                var pos = 1 + 2 * part;
+                var x = node[pos];
+                var y = node[pos + 1];
+                var point = project(x, y, edit, p, [at, pos], motion);
+                node[pos] = point[0];
+                node[pos + 1] = point[1];
+                part = part + 1;
+            }
+            var added = transformed.push(node);
+            at = at + 1;
         }
-        var added = nodes.push(node);
-        at = at + 1;
     }
-    return [shape[0], shape[1], shape[2], nodes, shape[4], 0];
+    return [shape[0], shape[1], shape[2], transformed, shape[4], 0];
 };

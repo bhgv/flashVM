@@ -1,6 +1,6 @@
 // Copyright (c) 2026 bhgv
-// EN: Fit one brush contour on the owning SVG pane's AS thread.
-// RU: Построить один контур кисти в её потоке SVG.
+// EN: Fit one brush contour from copied samples in the pane's geometry thread.
+// RU: Построить контур кисти из копии точек в потоке геометрии панели.
 
 
 // EN: Compose the straight and curved nib primitives supplied by the view.

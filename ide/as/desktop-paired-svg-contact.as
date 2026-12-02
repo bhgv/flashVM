@@ -20,13 +20,18 @@ desktopSVGGestureInput = function(svg, phase, point) {
     }
 };
 
-// EN/RU: Keep the next press behind the latest tool reply / Дождаться смены инструмента перед следующим нажатием.
+// EN: Keep canvas input behind the latest tool reply. Style and camera
+// changes are independent of geometry already sampled with the old tool.
+// RU: Дождаться смены инструмента перед вводом на листе. Стиль и камера
+// не влияют на уже набранные точки прежнего инструмента.
 queueDesktopSVGTool = function(svg, code, x, y) {
     svg.toolJobs = svg.toolJobs + 1;
+    var independent = !!(Math.max(0, 5 - code) + Math.max(0, code - 6) * !Math.max(0, code - 16) +
+        Math.max(0, code - 17) * !Math.max(0, code - 23));
     var queued = _root.queueDesktopEditorJob(svg, ["tool", code, x, y], function(result) {
         svg.toolJobs = svg.toolJobs - 1;
         var updated = _root.applyDesktopSVG(svg, result);
-    });
+    }, independent);
 };
 
 

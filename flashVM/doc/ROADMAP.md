@@ -1,5 +1,21 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1913 — Keep SVG tools responsive during brush fitting
+
+Paired SVG panes fit brush curves on independent AS system threads. The
+document worker preserves stroke and history order while the toolbar can
+change style during fitting. Dense node drags move only the active handle
+until release. The native renderer can reuse the pixels of the other panes,
+and automatic collection amortizes owner-side heap traversal.
+
+Парная IDE считает кривые кисти в отдельных системных потоках AS.
+Поток документа сохраняет порядок мазков и истории, а палитра может
+сменить инструмент во время расчёта. При редактировании сложного контура
+до отпускания движется только активная ручка. Нативный растеризатор
+переиспользует пиксели других окон, а порог фоновой сборки учитывает размер кучи.
+
+[Paired desktop](../../ide/DESKTOP-PAIRED.md) · [Парная IDE](../../ide/DESKTOP-PAIRED.ru.md) · [Background GC](GC_BACKGROUND.md)
+
 ## v0.1912 — Authored buttons, Scale9 and editable text
 
 DefineButton and DefineButton2 deliver state transitions and parent-timeline

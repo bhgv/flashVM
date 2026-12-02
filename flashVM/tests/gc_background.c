@@ -330,6 +330,41 @@ static void run_owner(void *state)
 }
 
 
+/* [GC:] EN: Retain a large heap across minor allocation bursts, then collect
+ * amortized debt. Destroying the context cancels the draft.
+ * RU: Сохранить большую живую кучу при малых выделениях, затем начать сборку
+ * накопленного долга. Уничтожение контекста отменяет черновик. */
+static void check_large_heap(FVM_Runtime *runtime)
+{
+    FVM_Context *context = NULL;
+    FVM_GCBackgroundStats stats;
+    FVM_Object *object;
+    unsigned long threshold;
+    unsigned int at;
+    REQUIRE(fvm_context_create(runtime, &context) == FVM_OK && fvm_gc_mode(context, 100) == FVM_OK);
+    for (at = 0; at < 512; ++at)
+    {
+        REQUIRE(fvm_object_create(context, &object) == FVM_OK && fvm_gc_pin(context, object) == FVM_OK);
+    }
+    REQUIRE(fvm_gc_collect(context, NULL) == FVM_OK && fvm_gc_threshold(context, &threshold) == FVM_OK);
+    for (at = 0; at < threshold; ++at)
+    {
+        REQUIRE(fvm_object_create(context, &object) == FVM_OK);
+    }
+    REQUIRE(fvm_gc_background_step(context, NULL) == FVM_OK);
+    fvm_gc_background_stats(context, &stats);
+    REQUIRE(!stats.pending && !stats.submitted);
+    for (at = 0; at < 512; ++at)
+    {
+        REQUIRE(fvm_object_create(context, &object) == FVM_OK);
+    }
+    REQUIRE(fvm_gc_background_step(context, NULL) == FVM_OK);
+    fvm_gc_background_stats(context, &stats);
+    REQUIRE(stats.pending);
+    fvm_context_destroy(context);
+}
+
+
 /* [GC:] EN: Run two independent owners against one runtime's native workers.
  * RU: Запустить двух независимых владельцев с общими нативными потоками runtime. */
 int main(void)
@@ -339,6 +374,7 @@ int main(void)
     Probe probes[2];
     unsigned int i;
     REQUIRE(fvm_config_init(&config) == FVM_OK && fvm_runtime_create(&config, &runtime) == FVM_OK);
+    check_large_heap(runtime);
     memset(probes, 0, sizeof(probes));
     for (i = 0; i < 2; ++i)
     {

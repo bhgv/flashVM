@@ -4,7 +4,19 @@
  */
 #include "edges.hpp"
 #include "../../core/runtime.hpp"
+#include "../../core/resource_kinds.h"
 #include "../../standard/text_state.hpp"
+
+
+/* [GC:] EN: Report only actual object edges, avoiding calls for empty slots.
+ * RU: Передать только существующие ссылки, пропуская вызовы для пустых ячеек. */
+static void object_edge(const FVM_GCVisitor &visitor, FVM_Object *object)
+{
+    if (object)
+    {
+        visitor.object(visitor.state, object);
+    }
+}
 
 
 /* [GC:] EN/RU: See edges.hpp. / См. edges.hpp. */
@@ -12,9 +24,9 @@ void FVM_GCVisitor::value(const FVM_Value &value) const
 {
     if (value.type == FVM_VALUE_OBJECT)
     {
-        object(state, value.object);
+        object_edge(*this, value.object);
     }
-    object(state, value.metatable);
+    object_edge(*this, value.metatable);
     if (string && value.type == FVM_VALUE_STRING)
     {
         string(state, value.string);
@@ -28,7 +40,7 @@ static void objects(const fvm_detail::vector<FVM_Object *> &list, const FVM_GCVi
 {
     for (size_t i = 0; i < list.size(); ++i)
     {
-        visitor.object(visitor.state, list[i]);
+        object_edge(visitor, list[i]);
     }
 }
 
@@ -52,7 +64,7 @@ static void captures(const fvm_detail::map<fvm_detail::string, Entry> &table, co
     typedef typename fvm_detail::map<fvm_detail::string, Entry>::const_iterator Iterator;
     for (Iterator entry = table.begin(); entry != table.end(); ++entry)
     {
-        visitor.object(visitor.state, entry->second.root);
+        object_edge(visitor, entry->second.root);
     }
 }
 
@@ -60,9 +72,9 @@ static void captures(const fvm_detail::map<fvm_detail::string, Entry> &table, co
 /* [GC:] EN/RU: See edges.hpp. / См. edges.hpp. */
 void fvm_gc_visit_roots(const FVM_Context *context, const FVM_GCVisitor &visitor)
 {
-    visitor.object(visitor.state, context->global);
-    visitor.object(visitor.state, context->script_callee);
-    visitor.object(visitor.state, context->script_this);
+    object_edge(visitor, context->global);
+    object_edge(visitor, context->script_callee);
+    object_edge(visitor, context->script_this);
     for (const FVM_ThisCell *cell = context->script_this_cell; cell; cell = cell->previous)
     {
         visitor.value(cell->value);
@@ -71,28 +83,28 @@ void fvm_gc_visit_roots(const FVM_Context *context, const FVM_GCVisitor &visitor
     {
         visitor.value(context->avm1_global_registers[i]);
     }
-    visitor.object(visitor.state, context->array_builtin_prototype);
-    visitor.object(visitor.state, context->object_builtin_prototype);
-    visitor.object(visitor.state, context->avm1_trace.root);
-    visitor.object(visitor.state, context->avm1_url.root);
-    visitor.object(visitor.state, context->avm1_base_clip);
-    visitor.object(visitor.state, context->avm1_target_clip);
-    visitor.object(visitor.state, context->swf_root);
-    visitor.object(visitor.state, context->drag_clip);
-    visitor.object(visitor.state, context->keyboard_focus);
+    object_edge(visitor, context->array_builtin_prototype);
+    object_edge(visitor, context->object_builtin_prototype);
+    object_edge(visitor, context->avm1_trace.root);
+    object_edge(visitor, context->avm1_url.root);
+    object_edge(visitor, context->avm1_base_clip);
+    object_edge(visitor, context->avm1_target_clip);
+    object_edge(visitor, context->swf_root);
+    object_edge(visitor, context->drag_clip);
+    object_edge(visitor, context->keyboard_focus);
     objects(context->keyboard_listeners, visitor);
     objects(context->selection_listeners, visitor);
     objects(context->mouse_listeners, visitor);
-    visitor.object(visitor.state, context->calling_constructor);
-    visitor.object(visitor.state, context->calling_function);
-    visitor.object(visitor.state, context->calling_owner);
+    object_edge(visitor, context->calling_constructor);
+    object_edge(visitor, context->calling_function);
+    object_edge(visitor, context->calling_owner);
     objects(context->joining_arrays, visitor);
     objects(context->lexical_scopes, visitor);
     objects(context->watch_running, visitor);
     typedef fvm_detail::map<fvm_detail::string, FVM_Object *>::const_iterator Function;
     for (Function entry = context->function_objects.begin(); entry != context->function_objects.end(); ++entry)
     {
-        visitor.object(visitor.state, entry->second);
+        object_edge(visitor, entry->second);
     }
     if (context->exception_pending)
     {
@@ -112,7 +124,7 @@ void fvm_gc_visit_roots(const FVM_Context *context, const FVM_GCVisitor &visitor
     }
     for (const FVM_GCRootFrame *frame = context->gc_frames; frame; frame = frame->previous)
     {
-        visitor.object(visitor.state, frame->receiver);
+        object_edge(visitor, frame->receiver);
         if (frame->stack)
         {
             values(*frame->stack, visitor);
@@ -142,7 +154,7 @@ size_t fvm_gc_edge_entries(const FVM_Object *object)
 /* [GC:] EN/RU: See edges.hpp. / См. edges.hpp. */
 void fvm_gc_visit_edges(const FVM_Object *object, const FVM_GCVisitor &visitor)
 {
-    if (visitor.string)
+    if (visitor.string && object->resource_kind == FVM_RESOURCE_TEXT_FIELD)
     {
         visitor.string(visitor.state, fvm_textfield_string_root(object));
     }
@@ -150,23 +162,23 @@ void fvm_gc_visit_edges(const FVM_Object *object, const FVM_GCVisitor &visitor)
     {
         visitor.value(object->resource_result);
     }
-    visitor.object(visitor.state, object->callable.root);
-    visitor.object(visitor.state, object->invocable.root);
-    visitor.object(visitor.state, object->script_body.capture);
-    visitor.object(visitor.state, object->constructable.root);
+    object_edge(visitor, object->callable.root);
+    object_edge(visitor, object->invocable.root);
+    object_edge(visitor, object->script_body.capture);
+    object_edge(visitor, object->constructable.root);
     typedef fvm_detail::map<fvm_detail::string, FVM_Object *>::const_iterator Method;
     for (Method entry = object->method_values.begin(); entry != object->method_values.end(); ++entry)
     {
-        visitor.object(visitor.state, entry->second);
+        object_edge(visitor, entry->second);
     }
     for (Method entry = object->watchers.begin(); entry != object->watchers.end(); ++entry)
     {
-        visitor.object(visitor.state, entry->second);
+        object_edge(visitor, entry->second);
     }
     captures(object->accessors, visitor);
-    visitor.object(visitor.state, object->prototype);
+    object_edge(visitor, object->prototype);
     objects(object->implemented_interfaces, visitor);
-    visitor.object(visitor.state, object->metatable);
+    object_edge(visitor, object->metatable);
     captures(object->methods, visitor);
     captures(object->metamethods, visitor);
     typedef fvm_detail::map<fvm_detail::string, FVM_Value>::const_iterator Property;

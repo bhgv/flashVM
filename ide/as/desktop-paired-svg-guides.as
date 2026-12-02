@@ -6,32 +6,64 @@
 // EN: Replace the active pane's copied transient paths and handles.
 // RU: Заменить временные контуры и маркеры активной панели.
 paintDesktopSVGDraft = function(editor) {
-    var draft = editor.frame[7];
+    var draft = editor.frame[7][0];
     var guides = editor.frame[5];
     var paths = editor.paths;
-    var old = paths.getInstanceAtDepth(40);
-    if (old) {
-        var cleared = old.removeMovieClip();
-    }
-    var under = 0;
-    if (guides.length) {
-        under = guides[2];
-    }
-    var shown = editor.painted[under];
-    if (shown) {
-        shown.clip._visible = !draft.length;
-    }
-    if (draft.length + guides.length) {
-        var clip = paths.createEmptyMovieClip("guides", 40);
-        if (draft.length) {
-            var state = [];
-            state.clip = clip;
-            var style = _root.beginDesktopSVGPath(clip, [draft[1], draft[2], draft[3]]);
-            var painted = _root.replayDesktopSVGPath(state, draft[0]);
-            var finished = clip.endFill();
-        } else {
-            var marks = _root.paintDesktopSVGGuides(clip, guides, editor.scale * editor.frame[4][0] / 100,
-                editor.frame[3][0]);
+    var zoom = editor.frame[4][0];
+    var tool = editor.frame[3][0];
+    var key = tool + "|" + zoom + "|" + guides[2] + "|" + guides[1] + "|" + draft.join("|");
+    var changed = !!key.indexOf(editor.guideKey) + Math.abs(editor.guideKey.length - key.length);
+    if (changed) {
+        editor.guideKey = key;
+        var old = paths.getInstanceAtDepth(40);
+        if (old) {
+            var cleared = old.removeMovieClip();
+        }
+        if (editor.hiddenPath) {
+            editor.hiddenPath.clip._visible = true;
+            editor.hiddenPath = false;
+        }
+        if (draft.length + guides.length) {
+            var clip = paths.createEmptyMovieClip("guides", 40);
+            if (draft.length) {
+                var shown = editor.painted[guides[2]];
+                if (shown) {
+                    shown.clip._visible = false;
+                    editor.hiddenPath = shown;
+                }
+                var state = [];
+                state.clip = clip;
+                var style = _root.beginDesktopSVGPath(clip, [draft[1], draft[2], draft[3]]);
+                var painted = _root.replayDesktopSVGPath(state, draft[0]);
+                var finished = clip.endFill();
+            } else {
+                var marks = _root.paintDesktopSVGGuides(clip, guides, editor.scale * zoom / 100, tool);
+            }
         }
     }
+    var point = editor.frame[7][1];
+    if (point) {
+        if (!editor.nodePreview + !!changed) {
+            if (editor.nodePreview) {
+                var stale = editor.nodePreview.removeMovieClip();
+            }
+            editor.nodePreview = paths.createEmptyMovieClip("nodePreview", 41);
+            var weight = 1 / Math.max(editor.scale * zoom / 100, 1 / 8);
+            var marked = _root.paintDesktopSVGRect(editor.nodePreview, 0 - 3 * weight, 0 - 3 * weight,
+                6 * weight, 6 * weight, 2581959);
+            changed = 1;
+        }
+        if (Math.abs(editor.nodePreview._x - point[0]) + Math.abs(editor.nodePreview._y - point[1])) {
+            editor.nodePreview._x = point[0];
+            editor.nodePreview._y = point[1];
+            changed = 1;
+        }
+    } else {
+        if (editor.nodePreview) {
+            var retired = editor.nodePreview.removeMovieClip();
+            editor.nodePreview = false;
+            changed = 1;
+        }
+    }
+    return !!changed;
 };

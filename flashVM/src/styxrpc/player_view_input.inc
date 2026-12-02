@@ -255,7 +255,6 @@ static int update_input_owner(FVM_PairedView *view, FVM_Context *c)
 #ifdef FVM_STYXRPC_ASYNC_RASTER
         view->displayed_scene = 0;
         view->dirty_pane = 0;
-        view->displayed_overlay = 0;
         view->drag_event_pending = 0;
         cancel_drag(view, 0);
 #endif

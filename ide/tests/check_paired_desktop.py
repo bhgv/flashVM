@@ -22,13 +22,16 @@ from paired_drag_checks import verify_local_drag
 
 # EN: Seed a bounded SVG with line and cubic geometry crossing a fragment boundary.
 # RU: Подготовить SVG с линиями и кубической кривой по обе стороны границы фрагмента.
-def seed_vector(path, merge=False):
+def seed_vector(path, merge=False, dense=False):
     edge = ""
     hole = ""
     if merge:
         hole = " M 260 94 L 260 121 L 280 121 L 280 94 Z"
     else:
-        edge = " ".join(f"L {60 + 8 * index} 280" for index in range(30))
+        if dense:
+            edge = " ".join(f"L {292 - 232 * index // 480} 280" for index in range(1, 481))
+        else:
+            edge = " ".join(f"L {60 + 8 * index} 280" for index in range(30))
     outline = f"M 60 80 C 120 30 220 30 292 80 L 292 280 {edge} Z{hole}"
     if merge:
         outline = f"{outline} {outline}"
@@ -71,7 +74,7 @@ def check(args, directory, movie, mode):
     if args.sweep:
         drawing.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600"/>', encoding="utf-8")
     elif args.vector or args.camera or args.ink or args.merge or args.overlays:
-        seed_vector(drawing, args.merge)
+        seed_vector(drawing, args.merge, args.overlays)
 
     # EN: Add the descriptor or TCP arguments to both native commands.
     # RU: Добавить аргументы дескриптора или TCP к обеим командам.
@@ -139,6 +142,8 @@ def check(args, directory, movie, mode):
         provider_trace = ("PASS AS editor changed its text while Dis was suspended",)
     if args.vector:
         provider_trace = ("PASS Files palette presented before release", "PASS new SVG shows a blank page and its tools")
+    if args.overlays:
+        provider_trace = ("PASS dense node handle moved before release",)
     if args.sweep:
         provider_trace = ("PASS one Undo and Redo for the smoothed brush stroke",)
     if args.drag:
@@ -155,6 +160,7 @@ def check(args, directory, movie, mode):
         expected = {}
         provider_trace = ("PASS local ink drew and canceled while Dis was suspended",
                           "PASS 201 local ink motions before release",
+                          "PASS SVG toolbar changed after release with Dis suspended",
                           "PASS AS committed, undid and restored vector ink with Dis suspended")
     if args.shell:
         expected = {"shell-ok.txt": "shell-ok\n"}
@@ -193,8 +199,9 @@ def check(args, directory, movie, mode):
             raise RuntimeError("missing SDL motion-to-present samples")
         median = samples[len(samples) // 2] / 1000
         p95 = samples[(len(samples) * 95 + 99) // 100 - 1] / 1000
+        tool = float((directory / "paired-ink-tool.txt").read_text(encoding="ascii"))
         print(f"{mode}: {len(samples)} local SDL motions to present while Dis was suspended, "
-              f"median {median:.2f} ms, p95 {p95:.2f} ms")
+              f"median {median:.2f} ms, p95 {p95:.2f} ms, tool after release {tool:.2f} ms")
         return verify_local_ink(drawing, capture)
     if args.merge:
         return verify_merge_drawing(drawing, capture)

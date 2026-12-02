@@ -9,7 +9,7 @@ SWF и шрифт. В ранее установленных пакетах пу�
 
 | Пункт / Entry | Команда в установленном пакете / Installed command | Назначение / Purpose |
 | --- | --- | --- |
-| 8 / desktop | `sh run-desktop-ide.sh` | Парная IDE на Limbo и ActionScript. Два штатных процесса связаны локальным StyxRPC |
+| 8 / desktop | `./8.sh` из корня или `sh run-desktop-ide.sh` из пакета | Парная IDE на Limbo и ActionScript. Два штатных процесса связаны локальным StyxRPC |
 | 9 / editor | `sh run-ide.sh` в прежних пакетах | Прежний одиночный графический редактор |
 | 10 / lifecycle | `sh run-desktop-lifecycle.sh` | Переносимый пример независимых владельцев, завершения и нового документа |
 | 11 / pointer | `sh run-desktop-pointer.sh` | Переносимый пример Unicode-выделения и отклонения stale revision |

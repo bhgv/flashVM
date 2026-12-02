@@ -1932,9 +1932,19 @@ FVM_Result drawing(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_Valu
             return FVM_INVALID_ARGUMENT;
         }
     }
-    FVM_Value active;
-    field(data, "active", active);
-    FVM_Object *part = active.type == FVM_VALUE_OBJECT ? active.object : 0, *commands = 0;
+    /* [GC:] Find the publication slots after coercion. Their addresses stay
+     * stable, so publishing a new path and advancing the pen cannot allocate.
+     * Найти ячейки после приведения аргументов. Запись пути и пера не выделяет память. */
+    Properties::iterator active = data->properties.find("active");
+    Properties::iterator cursor_x = data->properties.find("cx");
+    Properties::iterator cursor_y = data->properties.find("cy");
+    if (active == data->properties.end() || cursor_x == data->properties.end() || cursor_y == data->properties.end())
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const bool continuing = active->second.type == FVM_VALUE_OBJECT;
+    FVM_Object *part = continuing ? active->second.object : 0;
+    FVM_Object *commands = 0;
     if (!part)
     {
         r = fvm_object_create(c, &part);
@@ -1989,13 +1999,8 @@ FVM_Result drawing(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_Valu
                 return r;
             }
             start->properties["verb"] = number(FVM_PATH_MOVE);
-            FVM_Value x, y;
-            if (field(data, "cx", x) != FVM_OK || field(data, "cy", y) != FVM_OK)
-            {
-                return FVM_INVALID_ARGUMENT;
-            }
-            start->properties["x0"] = x;
-            start->properties["y0"] = y;
+            start->properties["x0"] = cursor_x->second;
+            start->properties["y0"] = cursor_y->second;
             commands->indexed[0] = object(start);
         }
     }
@@ -2038,17 +2043,15 @@ FVM_Result drawing(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_Valu
     // EN: Insert one slot after validation. The map leaves its old state on allocation failure.
     // RU: Вставить одну позицию после проверки. При ошибке выделения таблица сохраняет состояние.
     commands->indexed[(unsigned long)commands->indexed.size()] = object(command);
-    if (active.type != FVM_VALUE_OBJECT)
+    if (!continuing)
     {
-        Slots additions = paths->indexed;
-        additions[(unsigned long)additions.size()] = object(part);
-        paths->indexed.swap(additions);
-        data->properties["active"] = object(part);
+        paths->indexed[(unsigned long)paths->indexed.size()] = object(part);
+        active->second = object(part);
     }
 
     /* Computation / Вычисление и обновление состояния. */
-    data->properties["cx"] = number(values[count - 2]);
-    data->properties["cy"] = number(values[count - 1]);
+    cursor_x->second = number(values[count - 2]);
+    cursor_y->second = number(values[count - 1]);
     fvm_value_undefined(out);
     return FVM_OK;
 }

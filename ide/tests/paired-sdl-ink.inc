@@ -8,9 +8,10 @@
 #define SWEEP_FINISHED 11U   /* Both strokes have been sent to the document. */
 #define SWEEP_OPEN_STEPS 46U /* Gentle alternating turns yielding a multi-fragment contour. */
 #define INK_MOTION_COUNT 201U /* Enough samples to span more than one stroke fragment. */
+#define INK_FINISHED 9U       /* Tool change, Undo and Redo have been shown. */
 
 static pid_t ink_dis;        /* Verified child in this fixture's process group. */
-static unsigned ink_phase;  /* Zero until requested; 1..6 track presented transitions. */
+static unsigned ink_phase;  /* Zero until requested; nonzero tracks presented transitions. */
 static unsigned ink_steps;  /* Samples posted after the second stroke becomes visible. */
 static Uint32 ink_time;     /* SDL timestamp of the test stroke press. */
 static Uint32 ink_elapsed;  /* Deterministic input clock for the saved contour. */
@@ -210,18 +211,33 @@ static void inspect_ink_frame(SDL_Renderer *renderer)
             report_ink_latency();
             puts("PASS 201 local ink motions before release");
             timed_pointer(ink_time, SDL_MOUSEBUTTONUP, ink_elapsed + 16, 382, 523);
-            shortcut(SDLK_z);
+            ink_posted = SDL_GetPerformanceCounter();
+            click(113, 515); /* Node tool in the SVG pane. */
         }
     }
-    else if (ink_phase == 6 && ink_pixel(renderer, 255, 518) == 0xffffff)
+    else if (ink_phase == 6 && ink_pixel(renderer, 123, 516) == 0xaed4f2)
     {
+        double milliseconds = 1000.0 * (SDL_GetPerformanceCounter() - ink_posted) / SDL_GetPerformanceFrequency();
+        FILE *latency = fopen("paired-ink-tool.txt", "w");
+        if (latency)
+        {
+            fprintf(latency, "%.2f\n", milliseconds);
+            fclose(latency);
+        }
+        puts("PASS SVG toolbar changed after release with Dis suspended");
         ink_phase = 7;
+        key(SDL_KEYDOWN, SDLK_b, KMOD_NONE);
+        shortcut(SDLK_z);
+    }
+    else if (ink_phase == 7 && ink_pixel(renderer, 255, 518) == 0xffffff)
+    {
+        ink_phase = 8;
         shortcut(SDLK_y);
     }
-    else if (ink_phase == 7 && ink_pixel(renderer, 255, 518) == 0x245ac4)
+    else if (ink_phase == 8 && ink_pixel(renderer, 255, 518) == 0x245ac4)
     {
         puts("PASS AS committed, undid and restored vector ink with Dis suspended");
-        ink_phase = 8;
+        ink_phase = INK_FINISHED;
         resume_ink_dis();
         shortcut(SDLK_s);
         memset(&event, 0, sizeof(event));
@@ -343,6 +359,30 @@ static void inspect_sweep_frame(SDL_Renderer *renderer)
 #include "paired-sdl-palette.inc"
 
 
+/* EN: Observe a moved control before releasing it, then persist that edit.
+ * RU: Увидеть сдвинутую ручку до отпускания, затем сохранить правку. */
+static void inspect_dense_node(SDL_Renderer *renderer)
+{
+    SDL_Event event;
+    if (dense_node_phase == 1 && ink_pixel(renderer, 123, 516) == 0xaed4f2)
+    {
+        dense_node_phase = 2;
+        timed_pointer(ink_time, SDL_MOUSEBUTTONDOWN, 0, 166, 420);
+        timed_pointer(ink_time, SDL_MOUSEMOTION, 16, 178, 432);
+    }
+    else if (dense_node_phase == 2 && ink_pixel(renderer, 178, 432) == 0x2765c7)
+    {
+        dense_node_phase = 3;
+        puts("PASS dense node handle moved before release");
+        timed_pointer(ink_time, SDL_MOUSEBUTTONUP, 32, 178, 432);
+        shortcut(SDLK_s);
+        memset(&event, 0, sizeof(event));
+        event.type = SDL_QUIT;
+        post(&event);
+    }
+}
+
+
 /* EN: Read the actual renderer before present, then forward the host operation.
  * RU: Прочитать настоящий растр перед показом и передать вызов SDL. */
 #include "paired-sdl-chrome.inc"
@@ -365,9 +405,13 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     {
         desktop_ready = 1;
     }
-    if (ink_phase && ink_phase < 8)
+    if (ink_phase && ink_phase < INK_FINISHED)
     {
         inspect_ink_frame(renderer);
+    }
+    if (dense_node_phase && dense_node_phase < 3)
+    {
+        inspect_dense_node(renderer);
     }
     if (sweep_phase && sweep_phase < SWEEP_FINISHED)
     {

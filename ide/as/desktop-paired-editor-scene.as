@@ -45,6 +45,9 @@ retireDesktopEditor = function(editor) {
         if (editor.task) {
             var stopped = editor.task.cancel();
         }
+        if (editor.fitTask) {
+            var fit = editor.fitTask.cancel();
+        }
     }
 };
 

@@ -15,8 +15,12 @@ socket, DisVM mounts the channel, uploads the startup SWF and starts the IDE.
 
 ```sh
 python3 build-menu.py --projects disvm-editor --backend cmake --launch desktop --document "example.b"
-sh out/disvm-editor/run-desktop-ide.sh --jit --new "drawing.svg"
+./8.sh --jit --new "drawing.svg"
 ```
+
+The root launcher uses the existing package under `out/disvm-editor`. Pass
+`./8.sh --out DIR` to match a custom installation. It forwards document,
+interpreter, capture and socket options to the installed launcher.
 
 The launcher uses the selected file's directory as the live workspace. With
 no selected file it uses the current directory. DisVM mounts the installed modules, font
@@ -408,8 +412,11 @@ retained pane pixels. The rest of the table and the rails reuse their previous
 rasters. The visible scene, hit ticket and document revision stay stable
 during the stroke. SDL timestamps measure elapsed time independently of frames.
 
-On release the document's AS worker fits the outline and records one Undo
-entry. The geometry is built from the sampled centerline with vector operations.
+On release, a separate AS system thread fits the outline from copied samples.
+Style and camera commands can complete while the fitting thread works. The
+document worker commits fitted strokes in release order and records one Undo
+entry for each. Save and Undo follow the pending strokes. The outline is built
+from the sampled centerline with vector operations.
 Straight sweeps retain cubic caps. A closed sweep can retain two contours and a
 hole. Crossings can use a compound path of round nibs. Straight strip cuts can
 split a filled path without changing its surviving cubic controls.
@@ -437,11 +444,14 @@ the group and the remaining releases drain before the next gesture.
 Consecutive drag moves can share a queue entry, while presses, releases and
 scale steps retain their order.
 
-Object selection shows its bounds and transform handles. Node mode shows
-anchors and Bézier controls. FlashVM rasterizes those transient paths in
-the same viewport as the drawing. Use `--overlays` to check the decorations
-and verify that adding a contact leaves the saved SVG intact. The
-`--camera` fixture also sends a two-contact pinch through SDL.
+Object selection caches its bounds. Node mode caches the anchors and Bézier
+controls of the selected path. In a dense path, the active control follows
+the pointer and the complete outline adopts its new coordinate on release.
+The native raster worker can replace the changed pane's tile while retaining
+the other panes. The SDL `--overlays` fixture cancels a stroke with a second
+contact, moves one control in a 480-segment path and checks the resulting SVG.
+The `--ink` fixture switches tools with DisVM suspended, then checks Undo,
+Redo and Save. The `--camera` fixture also sends a two-contact pinch.
 
 [Limbo launcher](https://github.com/bhgv/flashVM/blob/master/ide/dis/app/desktop-paired.b) ·
 [Desktop controller](https://github.com/bhgv/flashVM/blob/master/ide/dis/app/desktop.b) ·

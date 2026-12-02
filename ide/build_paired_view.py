@@ -57,7 +57,7 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60):
              "vector-pointer", "vector-unproject", "ink-style", "ink-input",
              "svg-codec", "svg-model", "svg-primitives", "svg-camera", "svg-brush", "svg-brush-model", "svg-fit", "svg-cut", "svg-merge", "svg-selection",
              "svg-bounds", "svg-transform", "svg-nodes", "svg-node-tools", "svg-tools", "svg-gesture", "svg-plan", "svg-hints", "svg-projection", "svg-commands", "svg-worker", "svg-paint",
-             "svg-guides", "svg-handles", "svg-present", "svg-order", "svg-scene", "svg-input", "svg-contact", "svg-pointer", "svg-keys", "svg-ink",
+             "svg-guides", "svg-handles", "svg-present", "svg-order", "svg-scene", "svg-input", "svg-contact", "svg-press", "svg-pointer", "svg-keys", "svg-ink",
              "ink-start", "ink-paint", "ink-dot", "ink-sample", "ink-cancel", "ink-present", "ink-release", "ink-send",
              "ink-prepare", "ink-ready", "ink-collect", "ink-take", "ink-capsule", "ink-outline",
              "ink-simplify", "ink-clearance", "ink-wall", "ink-caps", "ink-fit", "ink-wall-ready",

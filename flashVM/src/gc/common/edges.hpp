@@ -12,7 +12,7 @@
 struct FVM_GCVisitor
 {
     void *state;                               /* Borrowed by both callbacks. */
-    void (*object)(void *, FVM_Object *);       /* Record an object edge, including null. */
+    void (*object)(void *, FVM_Object *);       /* Record a non-null object edge. */
     void (*string)(void *, const char *);       /* Record a string view, or null to skip strings. */
 
 

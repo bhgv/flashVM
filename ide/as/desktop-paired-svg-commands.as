@@ -43,6 +43,7 @@ desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
                 model.origin = false;
                 model.edit = false;
                 model.draft = false;
+                model.movingNode = false;
             }
             if (!op.indexOf("ink")) {
                 var added = ink(job);

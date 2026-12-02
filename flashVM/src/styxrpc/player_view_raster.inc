@@ -9,7 +9,6 @@ typedef struct PairedRasterFrame
     FVM_MovieRaster *recording;
     FVM_RasterSurface surface;
     unsigned long owner, revision, scene;
-    unsigned overlay_key;              /* Pane replayed from the retained backdrop. */
     unsigned drag_key;                  /* Zero for a full scene capture. */
     unsigned long drag_epoch;           /* Native capture generation copied on submission. */
     int dx;                             /* Shift of the pane bitmap in stage pixels. */
@@ -50,16 +49,18 @@ static FVM_Result execute_raster(void *job)
     return fvm_movie_raster_draw_desktop(frame->recording, &frame->surface);
 }
 
-/* EN: Capture only the owner-provided final transient clip when the painted
- * revision still has its compatible backdrop. No MovieClip enters the queue.
- * RU: Записать только последний временный клип, если показан совместимый фон.
+/* EN: Capture the changed subtree while its other panes are current.
+ * No live MovieClip enters the raster queue.
+ * RU: Записать изменившееся поддерево, пока остальные панели актуальны.
  * MovieClip остаётся у владельца и не попадает в очередь. */
 static int capture_overlay(FVM_PairedView *view, FVM_Context *context, const FVM_Affine *viewport,
     PairedRasterFrame *frame, FVM_RasterColor background)
 {
     FVM_Value host, clip;
+    FVM_Value mark;
+    int replace;
     if (!view->dirty_pane || view->dirty_through != frame->revision || view->displayed_scene != frame->scene ||
-        (view->painted_revision != view->dirty_from && view->displayed_overlay != view->dirty_pane) ||
+        view->painted_revision < view->dirty_from ||
         fvm_get_global(context, "hostInput", &host) != FVM_OK || host.type != FVM_VALUE_OBJECT ||
         fvm_object_get(context, host.object, "paintOverlay", &clip) != FVM_OK || clip.type != FVM_VALUE_OBJECT ||
         fvm_movie_raster_capture(context, clip.object, viewport, frame->surface.width, frame->surface.height,
@@ -67,13 +68,14 @@ static int capture_overlay(FVM_PairedView *view, FVM_Context *context, const FVM
     {
         return 0;
     }
-    if (!fvm_movie_raster_overlay_backdrop(frame->recording, view->displayed_recording, view->dirty_pane))
+    replace = fvm_object_get(context, clip.object, "_dragRasterKey", &mark) == FVM_OK &&
+        mark.type == FVM_VALUE_NUMBER && mark.number == view->dirty_pane;
+    if (!fvm_movie_raster_overlay_backdrop(frame->recording, view->displayed_recording, view->dirty_pane, replace))
     {
         fvm_movie_raster_destroy(frame->recording);
         frame->recording = NULL;
         return 0;
     }
-    frame->overlay_key = view->dirty_pane;
     return 1;
 }
 
@@ -241,7 +243,6 @@ static int take_raster(FVM_PairedView *view, FVM_Context *context, unsigned long
         {
             view->painted_revision = frame->revision;
             view->displayed_scene = frame->scene;
-            view->displayed_overlay = frame->overlay_key;
             ++view->activity;
             fvm_movie_drag_destroy(view->drag_layers);
             view->drag_layers = NULL;

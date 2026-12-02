@@ -49,7 +49,7 @@ desktopSVGPlan = function(model, bounds, path, selected) {
             }
         }
         return [sequence, "svg", ids, [model.tool, model.color, model.width, model.fill], model.camera,
-            selected(model, bounds), model.change, draft];
+            selected(model, bounds), model.change, [draft, model.movingNode]];
     };
     return [view, shapePart];
 };

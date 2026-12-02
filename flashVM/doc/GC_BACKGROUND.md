@@ -11,7 +11,11 @@ on the same runtime submit independent jobs to the two queues.
 ## Collection on the owner
 
 The allocation threshold starts a snapshot at a safe point in AVM1, JIT or
-the player. One capture turn examines up to [`FVM_GC_CAPTURE_ROW_LIMIT`](../src/gc/background/background.h#L9) (128)
+the player. Automatic collection raises the threshold with the heap size. It
+uses half the current object and traced-string records, bounded between the
+configured threshold and sixteen times that value. This amortizes repeated
+owner traversals of a large display tree. The explicit collection policy is
+described below. One capture turn examines up to [`FVM_GC_CAPTURE_ROW_LIMIT`](../src/gc/background/background.h#L9) (128)
 object rows and copies the references from up to [`FVM_GC_CAPTURE_ENTRY_LIMIT`](../src/gc/background/background.h#L10)
 (2048) variable entries, such as properties and array elements. A row larger
 than that entry limit is left for owner validation. The final turn also copies

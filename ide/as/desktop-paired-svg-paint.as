@@ -87,6 +87,10 @@ bindDesktopSVG = function(editor, pane) {
     editor.painted = [];
     editor.palette = "";
     editor.cameraKey = "";
+    editor.guideKey = "";
+    editor.hiddenPath = false;
+    editor.nodePreview = false;
+    editor.projectionDirty = true;
     if (pane) {
         pane._desktopVector = editor;
         var width = pane._hitWidth;

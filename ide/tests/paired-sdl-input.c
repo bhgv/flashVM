@@ -284,11 +284,12 @@ static void finger(Uint32 type, SDL_FingerID id, int x, int y)
 }
 
 
-/* EN: Add a second contact to an unfinished mark, then inspect outline/node decorations.
- * RU: Добавить второй контакт к незавершённому мазку и проверить контур выделения и узлы. */
+static unsigned dense_node_phase; /* Await the node palette, motion preview and release. */
+
+/* EN: Cancel a provisional stroke and select the dense test outline.
+ * RU: Отменить предварительный мазок и выделить сложный тестовый контур. */
 static void vector_overlays_burst(void)
 {
-    SDL_Event event;
     open_vector();
     finger(SDL_FINGERDOWN, 1, 235, 490);
     finger(SDL_FINGERDOWN, 2, 300, 490);
@@ -297,10 +298,7 @@ static void vector_overlays_burst(void)
     key(SDL_KEYDOWN, SDLK_v, KMOD_NONE);
     click(200, 462);
     click(113, 515); /* Node in the SVG pane's left palette. */
-    shortcut(SDLK_s);
-    memset(&event, 0, sizeof(event));
-    event.type = SDL_QUIT;
-    post(&event);
+    dense_node_phase = 1;
 }
 
 

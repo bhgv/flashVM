@@ -33,8 +33,9 @@ logical coordinates from 0 to 1000 horizontally and 0 to 600 vertically. The
 window, the table transform and the document camera all contribute to pointer
 placement.
 
-A brush draws a vector stroke as the pointer moves. On release the AS worker
-fits the editable outline. It uses cubic caps and walls where possible and
+A brush draws a vector stroke as the pointer moves. On release a separate
+AS thread fits the editable outline, and the document thread commits it.
+It uses cubic caps and walls where possible and
 vector capsules for crossings and tight turns. A straight stroke crossing an
 entire fill can cut it into vector pieces. Cuts through arbitrary curves and
 general Merge Drawing intersections still need a native implementation.

@@ -18,6 +18,7 @@ desktopSVGGesture = function(model, primitives, camera, geometry) {
         var point = [job[3], job[4]];
         var tool = model.tool;
         var selecting = !(tool - 6) + !(tool - 7);
+        model.movingNode = false;
         if (!(phase - 1)) {
             model.origin = point;
             if (selecting) {
@@ -30,14 +31,23 @@ desktopSVGGesture = function(model, primitives, camera, geometry) {
             var release = !(phase - 3);
             model.draft = false;
             if (selecting) {
-                if (!!model.edit * moved) {
-                    var replacement = transform(model.edit, point, project);
-                    if (release) {
-                        var list = model.shapes.slice();
-                        list[model.selected] = replacement;
-                        var applied = model.commit(list);
+                var edit = model.edit;
+                if (!!edit * moved) {
+                    if (!release * !(edit[2] - 4) * Math.max(0, edit[0][3].length - 48)) {
+                        // EN/RU: Move one handle during a dense edit / Двигать одну ручку сложного контура.
+                        var index = edit[6];
+                        var node = edit[0][3][edit[5]];
+                        model.movingNode = project(node[index], node[index + 1], edit, point,
+                            [edit[5], index], [point[0] - start[0], point[1] - start[1], 1, 0]);
                     } else {
-                        model.draft = replacement;
+                        var replacement = transform(edit, point, project);
+                        if (release) {
+                            var list = model.shapes.slice();
+                            list[model.selected] = replacement;
+                            var applied = model.commit(list);
+                        } else {
+                            model.draft = replacement;
+                        }
                     }
                 }
             } else {

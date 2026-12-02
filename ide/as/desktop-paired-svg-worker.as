@@ -30,11 +30,10 @@ startDesktopSVG = function(editor, source) {
         var nodes = makeNodes(model, extra[0]);
         var tools = makeTools(model, primes[2], camera[0], nodes);
         var gesture = makeGesture(model, primes, camera, [picker, nativeGeometry[2], extra[1]]);
-        var fit = operations[5];
-        var mergeTools = operations[7];
+        var mergeTools = operations[5];
         var makeMerge = mergeTools[0];
         var merge = makeMerge(model, [bounds, mergeTools[1], mergeTools[2], mergeTools[3]]);
-        var ink = makeInk(codec[0], primes[1], nativeGeometry[3], fit(operations[6]), merge);
+        var ink = makeInk(codec[0], primes[1], nativeGeometry[3], merge);
         var plan = makePlan(model, bounds, nativeGeometry[4], nativeGeometry[5]);
         var run = makeCommands(model, codec, tools, gesture, ink, plan, primes[2]);
         var sequence = 0;
@@ -76,9 +75,7 @@ startDesktopSVG = function(editor, source) {
     editor.task = work([_root.desktopSVGModel, _root.desktopSVGCodec, _root.desktopSVGPrimitives,
         _root.desktopSVGCamera, _root.desktopSVGSelection, _root.desktopSVGNodes],
         [_root.desktopSVGTools, _root.desktopSVGGesture, _root.desktopSVGBrush, _root.desktopSVGPlan,
-            _root.desktopSVGCommands, _root.desktopSVGFit,
-            [_root.smoothDesktopBrush, _root.straightDesktopBrush, _root.reduceDesktopBrush, _root.safeDesktopBrush,
-                _root.wallDesktopBrush, _root.capDesktopBrush],
+            _root.desktopSVGCommands,
             [_root.desktopSVGMerge, _root.desktopSVGStrip, _root.desktopSVGClipContour, _root.desktopSVGClipEdge]],
         [_root.desktopSVGBounds, _root.desktopSVGAnchor, _root.desktopSVGTransform, _root.desktopSVGCapsule,
             _root.desktopSVGPathPlan, _root.desktopSVGSelectionHints,
