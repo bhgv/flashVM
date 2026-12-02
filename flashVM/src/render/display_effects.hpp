@@ -1,0 +1,111 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Native effect values copied into a detached display recording.
+ * RU: Нативные параметры эффектов для независимой записи сцены.
+ */
+#ifndef FVM_RENDER_DISPLAY_EFFECTS_HPP
+#define FVM_RENDER_DISPLAY_EFFECTS_HPP /* Guard detached filter and blend state. */
+#include "flashvm/raster.h"
+#include "../details/vector.hpp"
+
+
+/* EN: Filter selectors shared by authored objects and native raster replay.
+ * RU: Виды фильтров для авторских объектов и растрового воспроизведения. */
+enum FVM_DisplayFilterKind
+{
+    FVM_FILTER_SHADOW = 0,          /* Colored displaced blur of source coverage. */
+    FVM_FILTER_BLUR = 1,            /* Separable blur of premultiplied RGBA. */
+    FVM_FILTER_GLOW = 2,            /* Colored centered blur of source coverage. */
+    FVM_FILTER_BEVEL = 3,           /* Two-sided directional lighting. */
+    FVM_FILTER_GRADIENT_GLOW = 4,   /* Glow shaded by a color ramp. */
+    FVM_FILTER_CONVOLUTION = 5,     /* User-supplied image kernel. */
+    FVM_FILTER_COLOR_MATRIX = 6,    /* Four affine color equations. */
+    FVM_FILTER_GRADIENT_BEVEL = 7   /* Bevel shaded by a color ramp. */
+};
+
+
+/* EN: Blend selectors on the SWF display list.
+ * RU: Режимы композиции объектов SWF. */
+enum FVM_DisplayBlend
+{
+    FVM_BLEND_NORMAL = 1,       /* Porter-Duff source over. */
+    FVM_BLEND_LAYER = 2,        /* Isolate children before source over. */
+    FVM_BLEND_MULTIPLY = 3,     /* Multiply source and destination color. */
+    FVM_BLEND_SCREEN = 4,       /* Multiply the complements and invert the result. */
+    FVM_BLEND_LIGHTEN = 5,      /* Choose the brighter component. */
+    FVM_BLEND_DARKEN = 6,       /* Choose the darker component. */
+    FVM_BLEND_DIFFERENCE = 7,   /* Absolute component difference. */
+    FVM_BLEND_ADD = 8,          /* Saturating addition. */
+    FVM_BLEND_SUBTRACT = 9,     /* Saturating subtraction from destination. */
+    FVM_BLEND_INVERT = 10,      /* Invert the destination under source coverage. */
+    FVM_BLEND_ALPHA = 11,       /* Multiply an enclosing layer by source alpha. */
+    FVM_BLEND_ERASE = 12,       /* Remove destination coverage using source alpha. */
+    FVM_BLEND_OVERLAY = 13,     /* Multiply or screen based on destination. */
+    FVM_BLEND_HARDLIGHT = 14    /* Multiply or screen based on source. */
+};
+
+#define FVM_FILTER_MATRIX_VALUES 20U      /* Four color rows of five coefficients. */
+#define FVM_FILTER_GRADIENT_STOPS 15U     /* Maximum stops retained by the SWF gradient renderer. */
+#define FVM_FILTER_MAX_BLUR 255.0         /* Maximum processed filter diameter per axis. */
+#define FVM_FILTER_MAX_KERNEL_AXIS 15U    /* Maximum accepted convolution width or height. */
+#define FVM_FILTER_MAX_COUNT 32U          /* Maximum ordered filters recorded per display object. */
+#define FVM_FILTER_MAX_LIST_BYTES 32768U  /* Bound copied filter data in the display graph. */
+
+
+/* EN: Store a straight RGBA stop at an authored byte position.
+ * RU: Цвет RGBA в заданной позиции градиента. */
+struct FVM_FilterStop
+{
+    unsigned ratio;        /* Position from zero to 255. */
+    FVM_RasterColor color;  /* Straight RGBA color. */
+};
+
+
+/* EN: Own all decoded parameters for one replayable filter.
+ * RU: Владеть параметрами одного воспроизводимого фильтра. */
+struct FVM_DisplayFilter
+{
+    unsigned kind;                         /* FVM_DisplayFilterKind selector. */
+    unsigned passes;                       /* Number of separable blur passes. */
+    bool inner;                            /* Limit the effect to source coverage. */
+    bool knockout;                         /* Replace covered source with the filtered result. */
+    bool composite;                        /* Composite the source with the effect. */
+    bool on_top;                           /* Select a full bevel with the lighting in front. */
+    bool clamp;                            /* Repeat edge pixels for convolution. */
+    bool preserve_alpha;                   /* Copy source alpha in convolution. */
+    double blur_x;                         /* Horizontal blur diameter. */
+    double blur_y;                         /* Vertical blur diameter. */
+    double distance;                       /* Displacement of directional lighting, in pixels. */
+    double angle;                          /* Displacement angle in radians. */
+    double strength;                       /* Coverage multiplier before saturation. */
+    double divisor;                        /* Convolution normalization. */
+    double bias;                           /* Convolution bias in byte units. */
+    unsigned columns;                     /* Convolution kernel width. */
+    unsigned rows;                        /* Convolution kernel height. */
+    FVM_RasterColor colors[2];             /* Primary/shadow and highlight colors. */
+    fvm_detail::vector<FVM_FilterStop> stops; /* Ordered gradient ramp. */
+    fvm_detail::vector<double> matrix;       /* Color or convolution coefficients. */
+
+
+    /* EN: Prepare neutral options before reading the variant.
+     * RU: Инициализировать общие поля перед разбором варианта. */
+    FVM_DisplayFilter() : kind(0), passes(0), inner(false), knockout(false), composite(true),
+        on_top(false), clamp(false), preserve_alpha(false), blur_x(0), blur_y(0), distance(0), angle(0),
+        strength(1), divisor(1), bias(0), columns(0), rows(0)
+    {
+        const FVM_RasterColor transparent = {0, 0, 0, 0};
+        colors[0] = transparent;
+        colors[1] = transparent;
+    }
+};
+
+
+/* EN: Apply an ordered list to the isolated, straight RGBA layer using the shared scratch budget.
+ * RU: Применить фильтры по порядку к отдельному слою RGBA с общим лимитом памяти. */
+FVM_Result fvm_display_filters(FVM_RasterSurface &layer, const fvm_detail::vector<FVM_DisplayFilter> &filters,
+    size_t available);
+
+
+/* EN: Blend a same-size source into destination, with Layer ancestry for Alpha and Erase.
+ * RU: Наложить равновеликий источник на фон с учётом родительского Layer для Alpha и Erase. */
+void fvm_display_blend(FVM_RasterSurface &destination, const FVM_RasterSurface &source, unsigned mode, bool in_layer);
+#endif

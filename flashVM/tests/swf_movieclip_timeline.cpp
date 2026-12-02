@@ -368,11 +368,11 @@ int main()
         exit(EXIT_FAILURE);
     }
     Bytes scene;
-    tag(scene, 83, empty);
+    tag(scene, 83, empty); /* DefineShape4 needs a complete shape record. */
     tag(scene, 1, empty);
     tag(scene, 0, empty);
     wrong = movie(scene, 1);
-    if (!(fvm_movieclip_load_swf(c, wrong.begin(), wrong.size(), "bad", &bad) == FVM_UNSUPPORTED && !bad))
+    if (!(fvm_movieclip_load_swf(c, wrong.begin(), wrong.size(), "bad", &bad) == FVM_INVALID_ARGUMENT && !bad))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);

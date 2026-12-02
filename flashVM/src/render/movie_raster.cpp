@@ -14,24 +14,26 @@
 namespace
 {
 const size_t max_recording_bytes = 96U * 1024U * 1024U; /* Bounds copied paints per frame. */
-enum PaintKind { Solid, Bitmap, Gradient, Text, Masked };
+enum PaintKind { Solid, Bitmap, Gradient, Text, Group };
 
 /* EN: Retain a clipped run while borrowing silhouettes from the parent recording.
  * RU: Владеть группой рисования, заимствуя маски из родительской записи. */
-struct MaskGroup
+struct PaintGroup
 {
     FVM_MovieRaster *content;                      /* Owned recording of masked child paints. */
-    fvm_detail::vector<FVM_MovieRaster *> masks;     /* Immutable silhouettes owned by the parent. */
+    fvm_detail::vector<FVM_MovieRaster *> masks;    /* Immutable silhouettes owned by the parent. */
+    fvm_detail::vector<FVM_DisplayFilter> filters;   /* Copied effects in SWF order. */
+    unsigned blend;                               /* Composition into the owning destination. */
 
 
     /* EN: Initialize ownership before adding a run. / RU: Подготовить владение до добавления группы. */
-    MaskGroup() : content(0)
+    PaintGroup() : content(0), blend(FVM_BLEND_NORMAL)
     {
     }
 
 
     /* EN: Release content while silhouettes are still alive. / RU: Освободить группу, пока маски живы. */
-    ~MaskGroup()
+    ~PaintGroup()
     {
         fvm_movie_raster_destroy(content);
     }
@@ -41,7 +43,7 @@ struct Paint
 {
     PaintKind kind;
     FVM_Path *path;
-    MaskGroup *group; /* Own a clipped run for Masked commands only. */
+    PaintGroup *group; /* Own a clipped run for Group commands only. */
     FVM_DeferredRaster *deferred;
     FVM_RasterColor color;
     FVM_Affine matrix;
@@ -114,6 +116,7 @@ struct FVM_MovieRaster
     size_t bytes; /* Root storage charged to recording and nested mask layers. */
     size_t *budget_used; /* Points to the live root recording's aggregate bytes. */
     bool silhouette; /* Use filled geometry to mask the corresponding depth span. */
+    bool isolated;   /* Alpha and Erase may change the enclosing offscreen layer. */
     fvm_detail::vector<FVM_MovieRaster *> masks; /* Own the synthetic mask recordings. */
 
     /* EN: Release all admitted commands. / RU: Освободить принятые команды. */
@@ -147,6 +150,7 @@ FVM_MovieRaster *fvm_movie_raster_create(unsigned width, unsigned height, FVM_Ra
         job->bytes = 0;
         job->budget_used = &job->bytes;
         job->silhouette = false;
+        job->isolated = false;
         job->desktop = 0;
         job->preview_tile = 0;
     }
@@ -352,16 +356,16 @@ struct PaintPath
 
 /* EN: Replay a masked group with the same viewport and a shared scratch budget.
  * RU: Отрисовать группу с тем же преобразованием и общим лимитом временных буферов. */
-static FVM_Result draw_masked(const MaskGroup &, FVM_RasterSurface *, int x, int y, size_t *budget);
+static FVM_Result draw_group(const PaintGroup &, FVM_RasterSurface *, int x, int y, size_t *budget, bool in_layer);
 
 
 /* EN: Replay an immutable command after an integer change of raster origin.
  * RU: Отрисовать неизменяемую команду с целочисленным сдвигом начала растера. */
-static FVM_Result draw(const Paint &p, FVM_RasterSurface *s, int x = 0, int y = 0, size_t *budget = 0)
+static FVM_Result draw(const Paint &p, FVM_RasterSurface *s, int x = 0, int y = 0, size_t *budget = 0, bool in_layer = false)
 {
-    if (p.kind == Masked)
+    if (p.kind == Group)
     {
-        return draw_masked(*p.group, s, x, y, budget);
+        return draw_group(*p.group, s, x, y, budget, in_layer);
     }
     const FVM_Path *path = p.path;
     PaintPath shifted;
@@ -381,7 +385,7 @@ static FVM_Result draw(const Paint &p, FVM_RasterSurface *s, int x = 0, int y = 
     }
     switch (p.kind)
     {
-    case Masked:
+    case Group:
         return FVM_ERROR; /* Groups dispatch before path shifting. */
     case Solid:
         return fvm_path_draw_quality(path, s, p.color, p.width, p.even_odd, p.antialias, p.cap, p.join);
@@ -445,12 +449,12 @@ static FVM_Result replay(const FVM_MovieRaster *job, FVM_RasterSurface *surface,
     FVM_Result result = FVM_OK;
     for (size_t i = 0; result == FVM_OK && i < job->paints.size(); ++i)
     {
-        result = draw(*job->paints[i], surface, x, y, budget);
+        result = draw(*job->paints[i], surface, x, y, budget, job->isolated);
     }
     return result;
 }
 
-#include "movie_raster_masks.inc"
+#include "movie_raster_groups.inc"
 
 /* EN/RU: See movie_raster.hpp. / См. movie_raster.hpp. */
 FVM_Result fvm_movie_raster_composite(const FVM_MovieRaster *job, FVM_RasterSurface *surface)

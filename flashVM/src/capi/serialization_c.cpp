@@ -11,6 +11,7 @@
 #include "../core/string_internal.hpp"
 #include "../core/property_key.hpp"
 #include "../standard/movieclip_state.hpp"
+#include "../standard/movieclip_video.hpp"
 #include "../standard/geometry_state.hpp"
 #include "../standard/color_transform_state.hpp"
 #include "../standard/filter_state.hpp"
@@ -461,11 +462,11 @@ Graph capture(FVM_Context *c, const FVM_Value &value, const FVM_GraphSlotReader 
             graph.objects.push_back(dst);
             continue;
         }
+        /* Video stores transferable packets and pixels in its graph. Rebuild only the native decode history. */
+        const bool transferable_resource = src->resource_kind == FVM_RESOURCE_TEXT_FIELD ||
+            src->resource_kind == FVM_RESOURCE_BITMAP_DATA || fvm_movieclip_has_video_decoder(src);
         require(src->resource_kind >= 0 && known_kind((unsigned long)src->resource_kind) &&
-                    (!src->resource || src->resource_kind == FVM_RESOURCE_TEXT_FIELD ||
-                     src->resource_kind == FVM_RESOURCE_BITMAP_DATA) &&
-                    (!src->release_resource || src->resource_kind == FVM_RESOURCE_TEXT_FIELD ||
-                     src->resource_kind == FVM_RESOURCE_BITMAP_DATA) &&
+                    ((!src->resource && !src->release_resource) || transferable_resource) &&
                     !src->callable.callback,
                 FVM_UNSUPPORTED);
         dst.kind = (unsigned long)src->resource_kind;

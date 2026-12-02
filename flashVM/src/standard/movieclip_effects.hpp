@@ -1,0 +1,46 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Connect authored display effects to MovieClip state and detached raster replay.
+ * RU: Подключение авторских эффектов к состоянию MovieClip и независимой отрисовке.
+ */
+#ifndef FVM_MOVIECLIP_EFFECTS_HPP
+#define FVM_MOVIECLIP_EFFECTS_HPP /* Guard MovieClip effect projection. */
+#include "../render/movie_raster.hpp"
+
+
+/* [GC:] EN: Copy present placement fields to the child state. A null filter list and
+ * the normal blend selector clear earlier effects on the same live instance.
+ * RU: Скопировать заданные поля в состояние клипа. Пустой список и нормальное
+ * смешивание снимают ранее заданные эффекты с того же экземпляра. */
+FVM_Result fvm_movieclip_apply_effects(FVM_Object *state, FVM_Object *placement);
+
+
+/* EN: Own a synchronous recording when an effect needs isolation. For an existing
+ * detached paint job append the layer there and leave its lifetime with the owner.
+ * RU: Владеть синхронной записью для отдельного слоя или добавить слой к записи владельца. */
+class FVM_MovieEffectLayer
+{
+    FVM_MovieRaster *owned_; /* Temporary owner only for synchronous effects. */
+    FVM_MovieEffectLayer(const FVM_MovieEffectLayer &);
+    FVM_MovieEffectLayer &operator=(const FVM_MovieEffectLayer &);
+
+  public:
+
+    /* EN: Prepare an inactive scope. / RU: Подготовить пустую область. */
+    FVM_MovieEffectLayer() : owned_(0)
+    {
+    }
+
+    /* EN: Retire any owned detached job. / RU: Освободить собственную запись. */
+    ~FVM_MovieEffectLayer();
+
+    /* EN: Select the recording that will receive the clip's paints.
+     * With unsupported sink modes no paint has been published for this clip.
+     * RU: Выбрать запись для команд отрисовки клипа. При неподдержанном
+     * направлении вывода команды этого клипа ещё не переданы. */
+    FVM_Result begin(FVM_Object *state, FVM_RasterSurface *target, bool incompatible, FVM_MovieRaster *&recording);
+
+    /* EN: Composite the synchronous job after a complete capture.
+     * RU: Наложить синхронную запись после полного сбора команд. */
+    FVM_Result finish(FVM_RasterSurface *target);
+};
+#endif

@@ -8,8 +8,9 @@ FFmpeg backend вызывает библиотеки напрямую. Восп�
 приложению: таблица вывода подключается к реальной библиотеке ОС. Явные
 DefineSound/StartSound и root streaming PCM теперь можно направлять в
 зарегистрированный output: [SWF_SOUND_RESOURCES.md](SWF_SOUND_RESOURCES.md),
-[SWF_STREAM_SOUND.md](SWF_STREAM_SOUND.md). Автоматическая MovieClip audio/video
-интеграция и полный AS Sound/Camera/Microphone остаются открытыми. StopSounds теперь управляет явно зарегистрированными
+[SWF_STREAM_SOUND.md](SWF_STREAM_SOUND.md). Встроенное видео использует
+шкалу MovieClip в сборке MEDIA. [Примеры SWF](../../examples/firststeps/video/README.md).
+Скриптовые Video, NetStream и полный AS Sound/Camera/Microphone остаются открытыми. StopSounds теперь управляет явно зарегистрированными
 контекстными выходами: [AUDIO_CHANNELS.md](AUDIO_CHANNELS.md). Это не является заявлением о завершении мультимедиа Flash.
 
 The C ABI separates decoding/capture, host playback/presentation and native
@@ -59,7 +60,7 @@ MEDIA и OS_PORTS. Для speech/TTS/STT используется такой ж�
 Хостовые UI/device службы могут дополнительно требовать главный поток ОС.
 
 Sessions use unmanaged native allocations, not VM objects or the VM memory
-budget. No [FVM_Context](../src/core/runtime.hpp#L257) is retained. Host userdata, referenced labels and output
+budget. No [FVM_Context](../src/core/runtime.hpp#L264) is retained. Host userdata, referenced labels and output
 handles must outlive calls/sessions. [GC:] Managed VM values kept by a host
 callback need explicit existing VM roots; an opaque pointer is not a GC edge.
 Do not call VM APIs from an arbitrary device callback thread; enqueue a host-owned
@@ -342,7 +343,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_audio_stop` | function | [include/flashvm/multimedia.h:185](../include/flashvm/multimedia.h#L185) |
 | `fvm_audio_write` | function | [include/flashvm/multimedia.h:175](../include/flashvm/multimedia.h#L175) |
 | `fvm_camera_open` | function | [include/flashvm/multimedia.h:156](../include/flashvm/multimedia.h#L156) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:257](../src/core/runtime.hpp#L257) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:264](../src/core/runtime.hpp#L264) |
 | `fvm_device_poll` | function | [include/flashvm/multimedia.h:194](../include/flashvm/multimedia.h#L194) |
 | `FVM_DEVICE_WINDOWS_VK_MAX` | macro / define | [include/flashvm/multimedia.h:12](../include/flashvm/multimedia.h#L12) |
 | `FVM_DeviceBridge` | struct | [include/flashvm/multimedia.h:132](../include/flashvm/multimedia.h#L132) |

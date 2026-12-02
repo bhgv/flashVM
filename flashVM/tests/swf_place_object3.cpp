@@ -74,8 +74,8 @@ static void play(FVM_Context *context, FVM_ExecutionMode mode, const Bytes &swf)
 }
 
 
-/* EN: Cover supported normal placement and reject records requiring other rendering effects.
- * RU: Проверить обычное размещение и отказ для записей с требуемыми эффектами. */
+/* EN: Cover authored placement and reject invalid effect bytes and unsupported linkage.
+ * RU: Проверить размещение, повреждённые эффекты и неподдержанные связи. */
 int main()
 {
     FVM_Config config;
@@ -104,12 +104,13 @@ int main()
     fvm_gc_unpin(context, plain);
     clip_load(context, placements(7, first, second), FVM_INVALID_ARGUMENT);
     extras[1] = 3;
-    clip_load(context, placements(8, place3(first_events, false, 7, extras), second), FVM_UNSUPPORTED);
+    FVM_Object *blended = clip_load(context, placements(8, place3(first_events, false, 7, extras), second));
+    fvm_gc_unpin(context, blended);
     extras[1] = 15;
     clip_load(context, placements(8, place3(first_events, false, 7, extras), second), FVM_INVALID_ARGUMENT);
     extras[1] = 0;
     extras[0] = 1;
-    clip_load(context, placements(8, place3(first_events, false, 7, extras), second), FVM_UNSUPPORTED);
+    clip_load(context, placements(8, place3(first_events, false, 7, extras), second), FVM_INVALID_ARGUMENT);
     clip_load(context, placements(8, place3(first_events, false, 0x80, Bytes()), second), FVM_INVALID_ARGUMENT);
     clip_load(context, placements(8, place3(first_events, false, 0x08, Bytes()), second), FVM_UNSUPPORTED);
     Bytes truncated = first;

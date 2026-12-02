@@ -192,8 +192,8 @@ flashvm_player and assigns the generic flashvm command to that actual player.
 Use flashvm-console for numeric traces; run-demo.sh starts the windowed example.
 
 Graphics/input/audio fixtures are under examples/player/animation_audio. Real
-SWF6 video fixtures are supplied separately; FlashVM video playback remains
-unsupported. IDE modules and debug symbols install to out/ide/modules with AS
+SWF6 video fixtures run in a graphical player with MEDIA enabled.
+[Embedded video SWF6](examples/firststeps/video/README.md). IDE modules and debug symbols install to out/ide/modules with AS
 and Limbo sources. vm/STATUS.txt explicitly describes the unfinished Dis host;
 no silent emu requirement or successful dummy launcher is introduced.
 

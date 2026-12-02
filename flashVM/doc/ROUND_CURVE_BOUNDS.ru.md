@@ -16,7 +16,7 @@ Move лишь меняет начало контура и не создаёт ш
 
 Существующий bounds-обход MovieClip автоматически использует новый результат для quadratic round/round: getBounds, размеры и hitTest без shape больше не включают далёкие одиночные moveTo в границы только кривого штриха. Заливка продолжает учитывать исходную рамку пути; смешанный paint объединяет её со штрихом. getRect сохраняет прежнюю геометрию. Путь и снимки managed-обхода по-прежнему выделяют память и используют существующий GC-барьер.
 
-Cubic доступен нативному path API; managed MovieClip намеренно отклоняет cubic-команды. AS2/SWF-семантика этим не расширяется до cubic. Point hitTest с shape и растеризация не меняются и сохраняют собственное разбиение кривых. Для butt/square/bevel кривые остаются в консервативном fallback. Точные некруглые offset-границы, неоднородный масштаб/shear, полная reference-растеризация, miter/hinting/non-scaling, Cairo и реальные устройства остаются открытыми. Публичный C89 ABI, callback ID и wire-форматы не меняются. Все девять этапов roadmap открыты.
+Нативный API контуров и расширение MovieClip `cubicCurveTo` используют кубические команды. Встроенные фигуры SWF по-прежнему используют квадратичные кривые. hitTest по форме и растеризация сохраняют собственное разбиение кривых. Для butt/square/bevel кривые остаются в консервативном fallback. Точные некруглые offset-границы, неоднородный масштаб/shear, полная reference-растеризация, miter/hinting/non-scaling, Cairo и реальные устройства остаются открытыми. Публичный C89 ABI, callback ID и wire-форматы не меняются. Все девять этапов roadmap открыты.
 
 Исполняемый C89-пример [stroke_styles](../examples/embedding/stroke_styles/README.ru.md) расширяется в этой серии отдельной round-кривой с явной заменой GC-корня результата.
 
@@ -36,7 +36,7 @@ Cubic доступен нативному path API; managed MovieClip намер
 | [path_round_curve_outputs](../tests/path_round_curve_outputs.cpp) | Сохранение обоих результатов при ошибке |
 | [movieclip_round_curve_isolated](../tests/movieclip_round_curve_isolated.cpp) | Одиночные moveTo в managed-кривой |
 | [movieclip_round_curve_degenerate](../tests/movieclip_round_curve_degenerate.cpp) | Постоянные managed-кривые и getRect |
-| [movieclip_round_curve_cubic](../tests/movieclip_round_curve_cubic.cpp) | Отказ managed cubic и восстановление |
+| [movieclip_round_curve_cubic](../tests/movieclip_round_curve_cubic.cpp) | Границы cubic и восстановление после неполной команды |
 | [movieclip_round_curve_mixed](../tests/movieclip_round_curve_mixed.cpp) | Смешанные заливка и штрих |
 | [movieclip_round_curve_dimensions](../tests/movieclip_round_curve_dimensions.cpp) | Размеры hairline-кривой |
 | [movieclip_round_curve_hitbox](../tests/movieclip_round_curve_hitbox.cpp) | Рамка hitTest без shape |

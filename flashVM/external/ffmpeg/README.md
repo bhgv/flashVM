@@ -31,10 +31,12 @@ satisfy the upstream license requirements for their final distribution.
 
 Enabled: static avdevice, avformat, avcodec, swresample, swscale and avutil;
 file protocol; WAV/MP3/FLV/MOV/Matroska/Ogg/raw/image2/NUT demuxing; PCM S16LE/U8,
-MP3, AAC, FLV1, H.263, VP6/VP6F, H.264, rawvideo, BMP, PPM, PNG and Vorbis decoding;
+MP3, AAC, FLV1, H.263, VP6/VP6F/VP6A, ScreenVideo/ScreenVideo2, H.264, rawvideo,
+BMP, PPM, PNG and Vorbis decoding;
 Linux V4L2 input. Programs, network protocols, automatic external-library
 detection, x86 assembly, avfilter and postproc are disabled. This is a deliberately
-bounded initial SDK, not every FFmpeg codec/device. FFmpeg can change its own
+bounded initial SDK, not every FFmpeg codec/device. The SWF timeline feeds embedded video packets directly to these decoders.
+FFmpeg can change its own
 selected internal dependency list; inspect the generated configure summary.
 
 For Windows, macOS or Android, supply a **target-matching static 6.1 SDK** with
@@ -51,3 +53,6 @@ RU: изначальный backend действительно вызывает F
 Настройка FlashVM ничего не скачивает. На Linux рецепт проверен; для остальных
 ОС нужен соответствующий SDK и самостоятельная платформенная проверка. Само
 декодирование не включает воспроизведение, окно, разрешения камеры или микрофона.
+
+Пакеты встроенного видео SWF передаются декодерам напрямую. Рецепт включает
+VP6 с альфа-каналом и оба варианта ScreenVideo. [Примеры SWF](../../../examples/firststeps/video/README.md).

@@ -159,6 +159,27 @@ void compose_desktop_panes(const FVM_MovieRaster &job, unsigned omitted, FVM_Ras
 }
 
 
+
+namespace
+{
+
+
+/* EN: Detect layers that need the full-sized backdrop or filter output.
+ * RU: Найти слои, которым нужен полный фон или вывод фильтров. */
+bool has_display_effects(const FVM_MovieRaster &job)
+{
+    for (size_t index = 0; index < job.paints.size(); ++index)
+    {
+        const PaintGroup *group = job.paints[index]->group;
+        if (group && (group->masks.empty() || has_display_effects(*group->content)))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+}
+
 #include "movie_raster_overlay.inc"
 
 /* EN/RU: See movie_raster.h. / См. movie_raster.h. */
@@ -191,6 +212,10 @@ extern "C" FVM_Result fvm_movie_raster_draw_desktop(FVM_MovieRaster *job, FVM_Ra
         }
     }
     if (!table_end)
+    {
+        return fvm_movie_raster_draw(job, surface);
+    }
+    if (has_display_effects(*job))
     {
         return fvm_movie_raster_draw(job, surface);
     }

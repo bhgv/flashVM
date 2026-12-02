@@ -5,6 +5,7 @@
 #ifndef FVM_MOVIE_RASTER_HPP
 #define FVM_MOVIE_RASTER_HPP
 #include "movie_raster.h"
+#include "display_effects.hpp"
 #include "quality_internal.hpp"
 #include "flashvm/standard_text.h"
 
@@ -28,6 +29,13 @@ FVM_MovieRaster *fvm_movie_raster_create(unsigned width, unsigned height, FVM_Ra
 FVM_Result fvm_movie_raster_mask(FVM_MovieRaster *parent, FVM_MovieRaster **out);
 FVM_Result fvm_movie_raster_masked(FVM_MovieRaster *parent, FVM_MovieRaster *const *masks, size_t count,
     FVM_MovieRaster **out);
+
+
+/* EN: Add a native display layer or return the owner when drawing a silhouette.
+ * out is the selected recording. The owner retains any newly created layer.
+ * RU: Добавить отдельный слой или вернуть родителя при записи контура маски. */
+FVM_Result fvm_movie_raster_effect(FVM_MovieRaster *owner, unsigned blend,
+    const fvm_detail::vector<FVM_DisplayFilter> &filters, FVM_MovieRaster **out);
 
 
 /* EN: Overlay a recording without clearing a validated target; may throw on allocation failure.

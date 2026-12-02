@@ -10,7 +10,6 @@
 #include "../core/runtime.hpp"
 #include "flashvm/avm1.h"
 #include <cstring>
-
 namespace fvm_swf
 {
 
@@ -41,6 +40,8 @@ FVM_Result inspect_timeline(FVM_Context *context,
                             size_t bitmap_limit,
                             fvm_detail::map<unsigned long, bool> &known,
                             FVM_SWFTextResources *text,
+                            FVM_SWFVideos &videos,
+                            FVM_SWFMorphs &morphs,
                             bool mute_root_streams)
 {
     /* Empty DefineSprite class symbols have zero frames and an End-only stream.
@@ -145,6 +146,34 @@ FVM_Result inspect_timeline(FVM_Context *context,
             {
                 return r;
             }
+        }
+        else if (tag == FVM_SWF_DEFINE_VIDEO || tag == FVM_SWF_VIDEO_FRAME)
+        {
+            const FVM_Result r = fvm_swf_video_tag(videos, known, p, at, count, tag, version, sprites != 0);
+            if (r != FVM_OK)
+            {
+                return r;
+            }
+        }
+        else if (tag == FVM_SWF_TAG_DEFINE_MORPH || tag == FVM_SWF_TAG_DEFINE_MORPH2)
+        {
+            const bool extended = tag == FVM_SWF_TAG_DEFINE_MORPH2;
+            if (!sprites || version < (extended ? FVM_SWF_VERSION_8 : 3))
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            FVM_SWFMorph morph;
+            FVM_Result r = fvm_swf_read_morph(p + at, count, extended, morph);
+            if (r == FVM_OK)
+            {
+                r = validate_shape(version, morph.start, bitmaps, known);
+            }
+            if (r != FVM_OK)
+            {
+                return r;
+            }
+            morphs.push_back(morph);
+            known[morph.start.id] = true;
         }
         else if (tag == FVM_SWF_TAG_DEFINE_SOUND || tag == FVM_SWF_SOUND_EVENT_TAG)
         {
@@ -276,31 +305,10 @@ FVM_Result inspect_timeline(FVM_Context *context,
             {
                 return r;
             }
-            for (size_t i = 0; i < shape.paints.size(); ++i)
+            r = validate_shape(version, shape, bitmaps, known);
+            if (r != FVM_OK)
             {
-                if (shape.paints[i].bitmap_type)
-                {
-                    if (version < 8 && shape.paints[i].bitmap_type >= FVM_SWF_FILL_BITMAP_REPEAT_NEAREST)
-                    {
-                        return FVM_INVALID_ARGUMENT;
-                    }
-                    bool found = false;
-                    for (size_t j = 0; bitmaps && j < bitmaps->size(); ++j)
-                    {
-                        if ((*bitmaps)[j].id == shape.paints[i].bitmap_id)
-                        {
-                            found = true;
-                        }
-                    }
-                    if (!found)
-                    {
-                        return FVM_INVALID_ARGUMENT;
-                    }
-                }
-            }
-            if (known.find(shape.id) != known.end())
-            {
-                return FVM_INVALID_ARGUMENT;
+                return r;
             }
             shapes->push_back(shape);
             known[shape.id] = true;
@@ -323,7 +331,7 @@ FVM_Result inspect_timeline(FVM_Context *context,
                 return FVM_INVALID_ARGUMENT;
             }
             FVM_Result r =
-                inspect_timeline(context, bytes, at + 4, at + count, version, sprite, 0, 0, 0, 0, bitmap_limit, known, 0);
+                inspect_timeline(context, bytes, at + 4, at + count, version, sprite, 0, 0, 0, 0, bitmap_limit, known, 0, videos, morphs);
             if (r != FVM_OK)
             {
                 return r;

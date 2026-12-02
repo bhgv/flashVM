@@ -38,6 +38,14 @@ FVM_NativeFunction fvm_blur_callback_from_id(unsigned long);
 unsigned fvm_blur_radius(double);
 
 
+/* EN: Process one fractional box pass into an equally sized scratch plane.
+ * channels is one for coverage or four for premultiplied RGBA. No allocation.
+ * RU: Выполнить один проход дробного фильтра в буфер того же размера.
+ * channels равен 1 для покрытия или 4 для RGBA с прямым умножением. */
+void fvm_blur_pass(const fvm_detail::vector<double> &source, fvm_detail::vector<double> &dest,
+    unsigned width, unsigned height, double amount, bool horizontal, unsigned channels);
+
+
 /* [GC:] Apply copied blur parameters to padded premultiplied staging planes before publication. */
 FVM_Result fvm_blur_apply(FVM_Context *, FVM_Object *, const FVM_BitmapRegion &, const double *, FVM_Value *);
 #endif

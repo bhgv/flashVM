@@ -89,7 +89,7 @@ static Bytes document(unsigned long flags, const char *xml, bool duplicate = fal
 }
 
 
-static void inspect_metadata(FVM_Context *c, FVM_Object *clip, const char *xml)
+static void inspect_metadata(FVM_Context *c, FVM_Object *clip, const char *xml, unsigned flags)
 {
     FVM_SWFDocumentInfo info;
     info.struct_size = sizeof(info);
@@ -98,7 +98,7 @@ static void inspect_metadata(FVM_Context *c, FVM_Object *clip, const char *xml)
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    if (!(info.file_attributes_present && info.file_attributes == 16))
+    if (!(info.file_attributes_present && info.file_attributes == flags))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
@@ -147,7 +147,7 @@ int main()
         exit(EXIT_FAILURE);
     }
     const char *xml = "<x>\xd1\x8f</x>";
-    Bytes swf = document(16, xml);
+    Bytes swf = document(17, xml);
     FVM_SWFInfo header;
     header.struct_size = sizeof(header);
     if (!(fvm_swf_inspect(swf.begin(), swf.size(), &header) == FVM_OK))
@@ -171,7 +171,7 @@ int main()
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    inspect_metadata(c, clip, xml);
+    inspect_metadata(c, clip, xml, 17);
     FVM_Channel *channel = 0;
     if (!(fvm_channel_create(&channel) == FVM_OK))
     {
@@ -202,7 +202,7 @@ int main()
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    inspect_metadata(other, value.object, xml);
+    inspect_metadata(other, value.object, xml, 17);
     Bytes zero = document(0, 0);
     if (!(fvm_load_memory(c, zero.begin(), zero.size()) == FVM_OK))
     {
@@ -214,13 +214,22 @@ int main()
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    inspect_metadata(c, clip, xml);
+    inspect_metadata(c, clip, xml, 17);
     Bytes network = document(1, 0);
     FVM_Object *network_clip = 0;
     if (fvm_swf_inspect(network.begin(), network.size(), &header) != FVM_OK ||
         fvm_movieclip_load_swf(c, network.begin(), network.size(), "network", &network_clip) != FVM_OK)
     {
         fprintf(stderr, "%s:%d: FileAttributes.UseNetwork should load with the existing host policy\n", __FILE__, __LINE__);
+        return EXIT_FAILURE;
+    }
+    FVM_SWFDocumentInfo network_info;
+    network_info.struct_size = sizeof(network_info);
+    if (fvm_movieclip_swf_document_info(c, network_clip, &network_info) != FVM_OK ||
+        !network_info.file_attributes_present || network_info.file_attributes != 1 ||
+        network_info.metadata.type != FVM_VALUE_UNDEFINED)
+    {
+        fprintf(stderr, "%s:%d: UseNetwork should remain visible without metadata\n", __FILE__, __LINE__);
         return EXIT_FAILURE;
     }
     const unsigned long unsupported[] = {8, 32, 64};
@@ -296,9 +305,10 @@ int main()
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    inspect_metadata(c, empty_clip, "");
+    inspect_metadata(c, empty_clip, "", 16);
     fvm_channel_destroy(channel);
     fvm_context_destroy(other);
     fvm_context_destroy(c);
     fvm_runtime_destroy(rt);
+    return EXIT_SUCCESS;
 }

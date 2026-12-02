@@ -1,0 +1,297 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Record and replay detached display layers, blend groups and mask intervals.
+ * RU: Запись и композиция отдельных слоёв, режимов смешивания и масок.
+ */
+
+namespace
+{
+const size_t max_layer_scratch_bytes = 96U * 1024U * 1024U; /* Temporary RGBA planes per replay. */
+
+
+/* EN: Create an empty recording inheriting extent and owner admission limits.
+ * RU: Создать пустую запись с размерами и лимитом памяти родительской записи. */
+FVM_MovieRaster *layer(FVM_MovieRaster *owner, bool silhouette, bool isolated)
+{
+    const FVM_RasterColor transparent = {0, 0, 0, 0};
+    FVM_MovieRaster *result = fvm_movie_raster_create(owner->width, owner->height, transparent);
+    if (result)
+    {
+        result->silhouette = silhouette;
+        result->isolated = isolated;
+        result->budget_used = owner->budget_used;
+    }
+    return result;
+}
+
+
+/* EN: Stage the copied effect or mask list before publishing one group command.
+ * RU: Подготовить копию эффектов или масок до публикации команды группы. */
+FVM_Result record_group(FVM_MovieRaster *owner, FVM_MovieRaster *const *masks, size_t count,
+    unsigned blend, const fvm_detail::vector<FVM_DisplayFilter> *filters, FVM_MovieRaster **out)
+{
+    *out = 0;
+    size_t bytes = sizeof(Paint) + sizeof(PaintGroup) + sizeof(FVM_MovieRaster) + count * sizeof(*masks);
+    if (filters)
+    {
+        bytes += filters->size() * sizeof(FVM_DisplayFilter);
+        for (size_t i = 0; i < filters->size(); ++i)
+        {
+            bytes += (*filters)[i].matrix.size() * sizeof(double) + (*filters)[i].stops.size() * sizeof(FVM_FilterStop);
+        }
+    }
+    if (bytes > max_recording_bytes - *owner->budget_used)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    Paint *paint = new (std::nothrow) Paint;
+    if (!paint)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    paint->kind = Group;
+    try
+    {
+        paint->group = new PaintGroup;
+        paint->group->blend = blend;
+        if (count)
+        {
+            paint->group->masks.assign(masks, masks + count);
+        }
+        if (filters)
+        {
+            paint->group->filters = *filters;
+        }
+        paint->group->content = layer(owner, owner->silhouette, count ? owner->isolated : blend == FVM_BLEND_LAYER);
+        if (!paint->group->content)
+        {
+            delete paint;
+            return FVM_OUT_OF_MEMORY;
+        }
+        owner->paints.push_back(paint);
+    }
+    catch (const std::bad_alloc &)
+    {
+        delete paint;
+        return FVM_OUT_OF_MEMORY;
+    }
+    *owner->budget_used += bytes;
+    *out = paint->group->content;
+    return FVM_OK;
+}
+}
+
+
+/* EN/RU: See movie_raster.hpp. / См. movie_raster.hpp. */
+FVM_Result fvm_movie_raster_mask(FVM_MovieRaster *owner, FVM_MovieRaster **out)
+{
+    *out = 0;
+    if (sizeof(FVM_MovieRaster) > max_recording_bytes - *owner->budget_used)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    FVM_MovieRaster *mask = layer(owner, true, false);
+    if (!mask)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    try
+    {
+        owner->masks.push_back(mask);
+    }
+    catch (const std::bad_alloc &)
+    {
+        delete mask;
+        return FVM_OUT_OF_MEMORY;
+    }
+    *owner->budget_used += sizeof(FVM_MovieRaster);
+    *out = mask;
+    return FVM_OK;
+}
+
+
+/* EN/RU: See movie_raster.hpp. / См. movie_raster.hpp. */
+FVM_Result fvm_movie_raster_masked(FVM_MovieRaster *owner, FVM_MovieRaster *const *masks, size_t count,
+    FVM_MovieRaster **out)
+{
+    return record_group(owner, masks, count, FVM_BLEND_NORMAL, 0, out);
+}
+
+
+/* EN/RU: See movie_raster.hpp. / См. movie_raster.hpp. */
+FVM_Result fvm_movie_raster_effect(FVM_MovieRaster *owner, unsigned blend,
+    const fvm_detail::vector<FVM_DisplayFilter> &filters, FVM_MovieRaster **out)
+{
+    if (owner->silhouette)
+    {
+        *out = owner;
+        return FVM_OK;
+    }
+    return record_group(owner, 0, 0, blend, &filters, out);
+}
+
+
+namespace
+{
+
+
+/* EN: Charge simultaneous surfaces across recursive layer replay.
+ * RU: Учитывать одновременно живые растры во вложенных группах. */
+class GroupScratch
+{
+    size_t &available_; /* Remaining scratch budget for the current replay. */
+    size_t used_;       /* Bytes retired when this group finishes. */
+
+  public:
+    RasterPlane content; /* Isolated layer or masked copy of the destination. */
+    RasterPlane mask;    /* Intersection of authored silhouettes. */
+    RasterPlane next;    /* One reusable plane when combining several masks. */
+
+
+    /* EN: Prepare inactive charge while validating the requested extent.
+     * RU: Подготовить учёт перед проверкой размеров временных растров. */
+    explicit GroupScratch(size_t &available) : available_(available), used_(0)
+    {
+    }
+
+
+    /* EN: Release the charge after all nested layers have returned.
+     * RU: Вернуть объём после обработки вложенных слоёв. */
+    ~GroupScratch()
+    {
+        available_ += used_;
+    }
+
+
+    /* EN: Reserve one to three equal-size RGBA surfaces and zero their contents.
+     * RU: Выделить от одного до трёх обнулённых растров RGBA одного размера. */
+    FVM_Result allocate(unsigned width, unsigned height, size_t masks)
+    {
+        const unsigned planes = masks > 1 ? 3 : masks ? 2 : 1;
+        if (!width || !height)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        if (height > available_ / (planes * 4U) / width)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        used_ = (size_t)width * height * planes * 4U;
+        available_ -= used_;
+        content.allocate(width, height);
+        if (masks)
+        {
+            mask.allocate(width, height);
+            if (masks > 1)
+            {
+                next.allocate(width, height);
+            }
+        }
+        return FVM_OK;
+    }
+};
+
+
+/* EN: Intersect straight-alpha coverage and retain the first mask's RGB as scratch only.
+ * RU: Пересечь покрытия по альфе. Цвет первой маски используется только как буфер. */
+void intersect_mask(FVM_RasterSurface &a, const FVM_RasterSurface &b)
+{
+    for (unsigned row = 0; row < a.height; ++row)
+    {
+        unsigned char *first = a.pixels + row * a.stride + 3;
+        const unsigned char *second = b.pixels + row * b.stride + 3;
+        for (unsigned column = 0; column < a.width; ++column)
+        {
+            first[column * 4] = (unsigned char)((first[column * 4] * second[column * 4] + 127U) / 255U);
+        }
+    }
+}
+
+
+/* EN: Replace destination by its fully composed copy under partial mask coverage.
+ * RU: Заменить фон его отрисованной копией с учётом неполного покрытия маски. */
+void replace_masked(FVM_RasterSurface &target, const FVM_RasterSurface &changed, const FVM_RasterSurface &mask)
+{
+    for (unsigned row = 0; row < target.height; ++row)
+    {
+        unsigned char *prior = target.pixels + row * target.stride;
+        const unsigned char *after = changed.pixels + row * changed.stride;
+        const unsigned char *coverage = mask.pixels + row * mask.stride + 3;
+        for (unsigned column = 0; column < target.width; ++column, prior += 4, after += 4, coverage += 4)
+        {
+            unsigned mix = *coverage;
+            if (!mix)
+            {
+                continue;
+            }
+            if (mix == 255U)
+            {
+                std::memcpy(prior, after, 4);
+                continue;
+            }
+            const unsigned keep = (255U - mix) * prior[3];
+            const unsigned put = mix * after[3];
+            const unsigned sum = keep + put;
+            for (unsigned channel = 0; channel < 3; ++channel)
+            {
+                prior[channel] = sum ? (unsigned char)((keep * prior[channel] + put * after[channel] + sum / 2U) / sum) : 0;
+            }
+            prior[3] = (unsigned char)((sum + 127U) / 255U);
+        }
+    }
+}
+}
+
+
+/* EN: Replay a group with its real backdrop for masks or a transparent source for effects.
+ * RU: Отрисовать группу с настоящим фоном для масок или пустым слоем для эффектов. */
+static FVM_Result draw_group(const PaintGroup &group, FVM_RasterSurface *target, int x, int y, size_t *available,
+    bool in_layer)
+{
+    size_t local = max_layer_scratch_bytes;
+    size_t &budget = available ? *available : local;
+    GroupScratch scratch(budget);
+    FVM_Result result = scratch.allocate(target->width, target->height, group.masks.size());
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_RasterSurface &content = scratch.content.surface;
+    if (!group.masks.empty())
+    {
+        for (unsigned row = 0; row < target->height; ++row)
+        {
+            std::memcpy(content.pixels + row * content.stride, target->pixels + row * target->stride,
+                (size_t)target->width * 4U);
+        }
+    }
+    result = replay(group.content, &content, x, y, &budget);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (group.masks.empty())
+    {
+        result = fvm_display_filters(content, group.filters, budget);
+        if (result == FVM_OK)
+        {
+            fvm_display_blend(*target, content, group.blend, in_layer);
+        }
+        return result;
+    }
+    result = replay(group.masks[0], &scratch.mask.surface, x, y, &budget);
+    for (size_t index = 1; result == FVM_OK && index < group.masks.size(); ++index)
+    {
+        const FVM_RasterColor transparent = {0, 0, 0, 0};
+        clear(&scratch.next.surface, transparent);
+        result = replay(group.masks[index], &scratch.next.surface, x, y, &budget);
+        if (result == FVM_OK)
+        {
+            intersect_mask(scratch.mask.surface, scratch.next.surface);
+        }
+    }
+    if (result == FVM_OK)
+    {
+        replace_masked(*target, content, scratch.mask.surface);
+    }
+    return result;
+}

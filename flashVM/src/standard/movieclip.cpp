@@ -24,6 +24,9 @@
 #include "movieclip_drag.hpp"
 #include "movieclip_constants.h"
 #include "line_style_constants.h"
+#include "movieclip_effects.hpp"
+#include "movieclip_video.hpp"
+#include "movieclip_morph.hpp"
 #include "movieclip_storage.hpp"
 #include "movieclip_path_constants.h"
 #include "../avm1/display_property_ids.h"
@@ -3106,11 +3109,23 @@ FVM_Result render(FVM_Context *c,
             return r;
         }
     }
-    const size_t first_paint = fvm_movie_raster_count(recording);
+    FVM_MovieRaster *parent_recording = recording;
+    const size_t first_paint = fvm_movie_raster_count(parent_recording);
+    FVM_MovieEffectLayer effects;
+    r = effects.begin(data, surface, coverage != 0 || sink != 0, recording);
+    if (r != FVM_OK)
+    {
+        return r;
+    }
     FVM_Object *published = display_value(o);
     if (published != o)
     {
-        return sink ? FVM_UNSUPPORTED : render_text(c, published, world, transform, surface, coverage, recording);
+        if (sink)
+        {
+            return FVM_UNSUPPORTED;
+        }
+        r = render_text(c, published, world, transform, surface, coverage, recording);
+        return r == FVM_OK ? effects.finish(surface) : r;
     }
     for (Slots::iterator i = paths->indexed.begin(); i != paths->indexed.end(); ++i)
     {
@@ -3283,7 +3298,7 @@ FVM_Result render(FVM_Context *c,
     {
         return r;
     }
-    if (recording && !drawing_base)
+    if (parent_recording && !drawing_base)
     {
         Properties::const_iterator tag = o->properties.find("_dragRasterKey");
         if (tag != o->properties.end() && tag->second.type == FVM_VALUE_NUMBER &&
@@ -3295,10 +3310,10 @@ FVM_Result render(FVM_Context *c,
             const double width = w != o->properties.end() && w->second.type == FVM_VALUE_NUMBER ? w->second.number : 0;
             const double height = h != o->properties.end() && h->second.type == FVM_VALUE_NUMBER ? h->second.number : 0;
             const double header = t != o->properties.end() && t->second.type == FVM_VALUE_NUMBER ? t->second.number : 0;
-            fvm_movie_raster_mark(recording, (int)tag->second.number, first_paint, world, width, height, header);
+            fvm_movie_raster_mark(parent_recording, (int)tag->second.number, first_paint, world, width, height, header);
         }
     }
-    return FVM_OK;
+    return effects.finish(surface);
 }
 
 
@@ -4255,6 +4270,11 @@ FVM_Result fvm_movieclip_scene_update(FVM_Context *c, FVM_Object *o, FVM_Object 
         data->properties["swf_color"] = object(color);
         o->properties["_alpha"] = number(alpha * 100);
     }
+    r = fvm_movieclip_apply_effects(data, placement);
+    if (r != FVM_OK)
+    {
+        return r;
+    }
     if (placement->properties.find("clip_depth") != placement->properties.end())
     {
         unsigned long end;
@@ -4312,7 +4332,8 @@ FVM_Result fvm_movieclip_scene_update(FVM_Context *c, FVM_Object *o, FVM_Object 
         }
         o->properties.swap(properties);
     }
-    return FVM_OK;
+    r = fvm_movieclip_update_morph(c, data);
+    return r == FVM_OK ? fvm_movieclip_update_video(c, o, data) : r;
 }
 
 
@@ -4517,6 +4538,9 @@ FVM_Result fvm_movieclip_scene_replace(FVM_Context *c, FVM_Object *o, FVM_Object
             /* [GC:] Keep the new definition reachable for later rewind and graph transport. */
             next["scene_symbol"] = object(symbol);
             next["scene_token"] = token;
+            next.erase("morph_applied_ratio");
+            next.erase("swf_video_surface");
+            fvm_movieclip_reset_video(o);
             data->properties.swap(next);
         }
     }

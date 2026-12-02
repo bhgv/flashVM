@@ -1,5 +1,21 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1911 — Authored effects, morph shapes and embedded video
+
+PlaceObject3 runs the eight authored filter types and Flash 8 blend modes in
+the native renderer. DefineMorphShape and DefineMorphShape2 interpolate paired
+edges and styles using the placement ratio. The MEDIA player decodes embedded
+Sorenson Spark, ScreenVideo and VP6 with optional alpha on the authored timeline.
+Decoder history is rebuilt after rewind and graph transfer.
+
+PlaceObject3 выполняет восемь типов фильтров и смешивание Flash 8 в нативном
+растеризаторе. DefineMorphShape и DefineMorphShape2 интерполируют парные рёбра
+и стили по полю Ratio. Плеер с MEDIA декодирует встроенные Sorenson Spark,
+ScreenVideo и VP6 с альфа-каналом по шкале фильма. Состояние декодера
+восстанавливается после перемотки и переноса графа.
+
+[Scene controls / Сцена](SWF_SCENE_CONTROLS.md) · [Video / Видео](../../examples/firststeps/video/README.md) · [SWF 1–8 status / Совместимость](SWF8_ROADMAP.ru.md)
+
 ## v0.1910 — Authored SWF text and depth masks
 
 SWF glyph runs use embedded DefineFont, DefineFont2 and DefineFont3 outlines.

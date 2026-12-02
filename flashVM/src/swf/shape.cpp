@@ -5,7 +5,7 @@
 #include "format_constants.h"
 #include "shape.hpp"
 #include "shape_styles.hpp"
-#include "geometry.hpp"
+#include "shape_edges.hpp"
 #include "reader.hpp"
 #include "../details/hash_table.hpp"
 #include <cstdio>
@@ -16,21 +16,7 @@ namespace
 { /* Native edge geometry uses exact integer twips until final command construction. */
 
 
-struct Edge
-{
-    long x0, y0; /* Start point in twips. */
-    long cx, cy; /* Quadratic control point, ignored for a straight edge. */
-    long x1, y1; /* End point in twips. */
-    bool curve;  /* Whether this is a quadratic rather than straight edge. */
-    bool begin;  /* Explicit move/style boundary that must break a stroke contour. */
-
-
-    /* Initialize an empty straight edge. */
-    Edge() : x0(0), y0(0), cx(0), cy(0), x1(0), y1(0), curve(false), begin(false)
-    {
-    }
-};
-
+typedef FVM_SWFEdge Edge;
 typedef fvm_detail::vector<Edge> Edges;
 typedef fvm_detail::map<unsigned long, Edges> Groups;
 
@@ -45,18 +31,6 @@ bool index(FVM_SWFReader &reader, unsigned int bits, unsigned long count, unsign
     }
     out = value ? offset + value : 0;
     return true;
-}
-
-
-/* Reverse the orientation of an edge on the opposite side of a fill boundary. */
-Edge reversed(const Edge &edge)
-{
-    Edge out = edge;
-    out.x0 = edge.x1;
-    out.y0 = edge.y1;
-    out.x1 = edge.x0;
-    out.y1 = edge.y0;
-    return out;
 }
 
 
@@ -266,47 +240,13 @@ FVM_Result read_records(FVM_SWFReader &reader, unsigned int tag,
         Edge edge;
         edge.begin = stroke_break;
         stroke_break = false;
-        edge.x0 = x;
-        edge.y0 = y;
-        bool straight = reader.bits(1) != 0;
-        unsigned int count = (unsigned int)reader.bits(4) + 2;
-        if (straight)
-        {
-            if (reader.bits(1))
-            {
-                x += reader.signed_bits(count);
-                y += reader.signed_bits(count);
-            }
-            else if (reader.bits(1))
-            {
-                y += reader.signed_bits(count);
-            }
-            else
-            {
-                x += reader.signed_bits(count);
-            }
-        }
-        else
-        {
-            edge.curve = true;
-            edge.cx = x + reader.signed_bits(count);
-            edge.cy = y + reader.signed_bits(count);
-            x = edge.cx + reader.signed_bits(count);
-            y = edge.cy + reader.signed_bits(count);
-            if (!fvm_swf_shape_coordinate(edge.cx) || !fvm_swf_shape_coordinate(edge.cy))
-            {
-                return FVM_INVALID_ARGUMENT;
-            }
-        }
-        if (!reader.good() || !fvm_swf_shape_coordinate(x) || !fvm_swf_shape_coordinate(y))
+        if (!fvm_swf_read_edge(reader, x, y, edge))
         {
             return FVM_INVALID_ARGUMENT;
         }
-        edge.x1 = x;
-        edge.y1 = y;
         if (fill0 && fill0 != fill1)
         {
-            filled[fill0].push_back(reversed(edge));
+            filled[fill0].push_back(fvm_swf_reverse_edge(edge));
         }
         if (fill1 && fill0 != fill1)
         {

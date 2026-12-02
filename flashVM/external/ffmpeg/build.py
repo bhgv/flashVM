@@ -52,7 +52,7 @@ def main():
                  "--enable-avdevice", "--enable-avformat", "--enable-avcodec",
                  "--enable-swresample", "--enable-swscale", "--enable-protocol=file",
                  "--enable-demuxer=wav,mp3,flv,mov,matroska,ogg,rawvideo,s16le,image2,nut",
-                 "--enable-decoder=pcm_s16le,pcm_u8,mp3float,aac,flv,h263,vp6,vp6f,h264,rawvideo,bmp,ppm,png,vorbis",
+                 "--enable-decoder=pcm_s16le,pcm_u8,mp3float,aac,flv,h263,vp6,vp6f,vp6a,flashsv,flashsv2,h264,rawvideo,bmp,ppm,png,vorbis",
                  "--enable-indev=v4l2"]
     subprocess.run(configure, cwd=build, check=True)
     subprocess.run(["make", "-j" + str(args.jobs)], cwd=build, check=True)

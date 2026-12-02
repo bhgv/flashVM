@@ -51,7 +51,7 @@ FVM_Result gradient(FVM_Context *c, const FVM_SWFShapePaint &paint, FVM_Object *
     {
         record->properties["interpolation"] = number(paint.gradient_interpolation);
     }
-    if (paint.gradient_focal)
+    if (paint.gradient_type == FVM_SWF_FILL_FOCAL_GRADIENT)
     {
         record->properties["focal"] = number(paint.gradient_focal);
     }
@@ -247,4 +247,30 @@ fvm_swf_shape_build(FVM_Context *c, const FVM_SWFShape &shape, FVM_Object **out,
     /* [GC:] Transfer the complete graph edge to the caller's dictionary construction. */
     *out = definition;
     return FVM_OK;
+}
+
+
+/* EN/RU: See shape_graph.hpp. / См. shape_graph.hpp. */
+void fvm_swf_bitmap_geometry(unsigned id, unsigned width, unsigned height, unsigned style, FVM_SWFShape &out)
+{
+    out.id = id;
+    out.bounds.x_min = out.bounds.y_min = 0;
+    out.bounds.x_max = width;
+    out.bounds.y_max = height;
+    FVM_SWFShapePaint paint;
+    paint.bitmap_id = id;
+    paint.bitmap_type = style;
+    const double points[4][2] = {{0, 0}, {(double)width, 0}, {(double)width, (double)height}, {0, (double)height}};
+    for (unsigned index = 0; index < 4; ++index)
+    {
+        FVM_PathCommand command = {};
+        command.verb = index ? FVM_PATH_LINE : FVM_PATH_MOVE;
+        command.x[0] = points[index][0];
+        command.y[0] = points[index][1];
+        paint.commands.push_back(command);
+    }
+    FVM_PathCommand close = {};
+    close.verb = FVM_PATH_CLOSE;
+    paint.commands.push_back(close);
+    out.paints.push_back(paint);
 }

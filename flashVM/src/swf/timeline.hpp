@@ -5,9 +5,12 @@
 #ifndef FVM_SWF_TIMELINE_HPP
 #define FVM_SWF_TIMELINE_HPP /* Guard the native timeline and dictionary model. */
 #include "bitmap.hpp"
+#include "morph.hpp"
 #include "document.hpp"
 #include "placement.hpp"
+#include "retained_bytes.hpp"
 #include "shape.hpp"
+#include "video.hpp"
 #include "flashvm/flashvm.h"
 
 
@@ -75,7 +78,14 @@ FVM_Result inspect_timeline(FVM_Context *context, const fvm_detail::vector<unsig
     size_t at, size_t end, unsigned int version, Timeline &timeline,
     fvm_detail::vector<Timeline> *sprites, fvm_detail::vector<Export> *exports,
     fvm_detail::vector<FVM_SWFShape> *shapes, fvm_detail::vector<FVM_SWFBitmap> *bitmaps,
-    size_t bitmap_limit, fvm_detail::map<unsigned long, bool> &known, FVM_SWFTextResources *text, bool mute_root_streams = false);
+    size_t bitmap_limit, fvm_detail::map<unsigned long, bool> &known, FVM_SWFTextResources *text,
+    FVM_SWFVideos &videos, FVM_SWFMorphs &morphs, bool mute_root_streams = false);
+
+
+/* EN: Validate a shape's identity and bitmap references before registering it.
+ * RU: Проверить идентификатор фигуры и ссылки на изображения до регистрации. */
+FVM_Result validate_shape(unsigned version, const FVM_SWFShape &shape,
+    const fvm_detail::vector<FVM_SWFBitmap> *bitmaps, const fvm_detail::map<unsigned long, bool> &known);
 
 
 /* EN: Return the first supported SWF version of a text resource tag, or zero.
@@ -94,12 +104,6 @@ FVM_Result read_text_resource(const unsigned char *bytes, size_t size, unsigned 
 FVM_Value managed(FVM_Object *object);
 
 
-/* [GC:] EN: Store a copy of size bytes at index in the context-owned blocks.
- * RU: Скопировать size байтов в blocks[index] в куче контекста. */
-FVM_Result store_block(FVM_Context *c, FVM_Object *blocks, unsigned long index, const unsigned char *bytes,
-    size_t size);
-
-
 /* [GC:] EN: Turn one parsed timeline and its borrowed source and dictionary into owned frames.
  * RU: Построить управляемые кадры из шкалы, исходных байтов и словаря. */
 FVM_Result build_frames(FVM_Context *c, const fvm_detail::vector<unsigned char> &bytes,
@@ -111,6 +115,6 @@ FVM_Result build_frames(FVM_Context *c, const fvm_detail::vector<unsigned char> 
 FVM_Result build_library(FVM_Context *c, const fvm_detail::vector<unsigned char> &bytes,
     unsigned int version, const fvm_detail::vector<Timeline> &sprites, const fvm_detail::vector<Export> &exports,
     const fvm_detail::vector<FVM_SWFShape> &shapes, const fvm_detail::vector<FVM_SWFBitmap> &bitmaps,
-    const FVM_SWFTextResources &text, FVM_Object *clip);
+    const FVM_SWFTextResources &text, const FVM_SWFVideos &videos, const FVM_SWFMorphs &morphs, FVM_Object *clip);
 }
 #endif

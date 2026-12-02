@@ -8,7 +8,6 @@
 #include "../standard/base_state.hpp"
 #include "../standard/bitmap_state.hpp"
 #include "../standard/movieclip_provenance_constants.h"
-#include <cstring>
 
 namespace fvm_swf
 {
@@ -23,6 +22,8 @@ FVM_Result build_library(FVM_Context *c,
                          const fvm_detail::vector<FVM_SWFShape> &shapes,
                          const fvm_detail::vector<FVM_SWFBitmap> &bitmaps,
                          const FVM_SWFTextResources &text,
+                         const FVM_SWFVideos &videos,
+                         const FVM_SWFMorphs &morphs,
                          FVM_Object *clip)
 {
     FVM_Object *library = 0, *definitions = 0, *names = 0;
@@ -78,35 +79,8 @@ FVM_Result build_library(FVM_Context *c,
          * geometry. */
         definitions->indexed[bitmaps[i].id] = managed(definition);
         FVM_SWFShape geometry;
-        geometry.id = bitmaps[i].id;
-        geometry.bounds.x_min = geometry.bounds.y_min = 0;
-        geometry.bounds.x_max = bitmaps[i].width;
-        geometry.bounds.y_max = bitmaps[i].height;
-        FVM_SWFShapePaint paint;
-        paint.bitmap_id = bitmaps[i].id;
-        paint.bitmap_type = 0x41;
-        const double xy[] = {0,
-                             0,
-                             (double)bitmaps[i].width,
-                             0,
-                             (double)bitmaps[i].width,
-                             (double)bitmaps[i].height,
-                             0,
-                             (double)bitmaps[i].height};
-        for (unsigned j = 0; j < 8; j += 2)
-        {
-            FVM_PathCommand command;
-            std::memset(&command, 0, sizeof(command));
-            command.verb = j ? FVM_PATH_LINE : FVM_PATH_MOVE;
-            command.x[0] = xy[j];
-            command.y[0] = xy[j + 1];
-            paint.commands.push_back(command);
-        }
-        FVM_PathCommand close;
-        std::memset(&close, 0, sizeof(close));
-        close.verb = FVM_PATH_CLOSE;
-        paint.commands.push_back(close);
-        geometry.paints.push_back(paint);
+        fvm_swf_bitmap_geometry(bitmaps[i].id, bitmaps[i].width, bitmaps[i].height,
+            FVM_SWF_FILL_BITMAP_CLIPPED, geometry);
         r = fvm_swf_shape_build(c, geometry, &definition, definitions);
         if (r != FVM_OK)
         {
@@ -140,6 +114,27 @@ FVM_Result build_library(FVM_Context *c,
         }
         /* [GC:] Retain the immutable definition until the owning timeline creates fields. */
         definitions->indexed[i->first] = managed(definition);
+    }
+    for (size_t i = 0; i < morphs.size(); ++i)
+    {
+        FVM_Object *start = 0, *end = 0;
+        r = fvm_swf_shape_build(c, morphs[i].start, &start, definitions);
+        if (r == FVM_OK)
+        {
+            r = fvm_swf_shape_build(c, morphs[i].end, &end, definitions);
+        }
+        if (r != FVM_OK)
+        {
+            return r;
+        }
+        /* [GC:] The paired paint graphs remain reachable through the dictionary. */
+        start->properties["morph_end_paths"] = end->properties["paths"];
+        definitions->indexed[morphs[i].start.id] = managed(start);
+    }
+    r = fvm_swf_video_build(c, definitions, bytes, videos);
+    if (r != FVM_OK)
+    {
+        return r;
     }
     for (size_t i = 0; i < sprites.size(); ++i)
     {

@@ -5,27 +5,9 @@
 #include "timeline.hpp"
 #include "../core/runtime.hpp"
 #include "../standard/movieclip_sound_constants.h"
-#include "flashvm/table.h"
 
 namespace fvm_swf
 {
-
-
-/* [GC:] EN/RU: See timeline.hpp. / См. timeline.hpp. */
-FVM_Result store_block(FVM_Context *c, FVM_Object *blocks, unsigned long index, const unsigned char *bytes, size_t size)
-{
-    const char *digits = "0123456789abcdef";
-    fvm_detail::vector<char> hex;
-    for (size_t i = 0; i < size; ++i)
-    {
-        hex.push_back(digits[bytes[i] >> 4]);
-        hex.push_back(digits[bytes[i] & 15]);
-    }
-    hex.push_back(0);
-    FVM_Value value;
-    fvm_value_string(&value, hex.begin());
-    return fvm_table_set_index(c, blocks, index, &value);
-}
 
 
 /* [GC:] EN/RU: See timeline.hpp. / См. timeline.hpp. */
@@ -136,6 +118,39 @@ static FVM_Result build_control(FVM_Context *c, const FVM_SWFPlacement &control,
         FVM_Value value;
         fvm_value_number(&value, control.clip_depth);
         record->properties["clip_depth"] = value;
+    }
+    if (control.effect_flags & FVM_SWF_PLACE3_BLEND)
+    {
+        FVM_Value mode;
+        fvm_value_number(&mode, control.blend_mode);
+        record->properties["swf_blend"] = mode;
+    }
+    if (control.effect_flags & FVM_SWF_PLACE3_BITMAP_CACHE)
+    {
+        FVM_Value cache;
+        fvm_value_number(&cache, control.cache_bitmap);
+        record->properties["swf_cache"] = cache;
+    }
+    if (control.effect_flags & FVM_SWF_PLACE3_FILTERS)
+    {
+        FVM_Value list;
+        fvm_value_undefined(&list);
+        list.type = FVM_VALUE_NULL;
+        if (control.filter_wire.size() > 1)
+        {
+            FVM_Object *filter_bytes = 0;
+            r = fvm_object_create(c, &filter_bytes);
+            if (r == FVM_OK)
+            {
+                r = store_block(c, filter_bytes, 0, control.filter_wire.begin(), control.filter_wire.size());
+            }
+            if (r != FVM_OK)
+            {
+                return r;
+            }
+            list = managed(filter_bytes);
+        }
+        record->properties["swf_filters"] = list;
     }
     if (control.flags & FVM_SWF_PLACE_HAS_CLIP_ACTIONS)
     {

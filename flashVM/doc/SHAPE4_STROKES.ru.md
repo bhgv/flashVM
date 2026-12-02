@@ -4,7 +4,7 @@
 
 Текущее расширение v0.1239+: [bitmap-обводки LINESTYLE2](BITMAP_STROKES.ru.md). Прежний общий запрет bitmap-обводок ниже исторический; остальные ограничения обводок сохраняются.
 
-[fvm_swf_read_shape](../src/swf/shape.cpp#L385) принимает LINESTYLE2 в DefineShape4 с круглыми концами и
+[fvm_swf_read_shape](../src/swf/shape.cpp#L325) принимает LINESTYLE2 в DefineShape4 с круглыми концами и
 соединениями, обычным масштабированием ширины и необязательным NoClose. Ширина
 задана беззнаковым числом твипов; ноль включает однопиксельную hairline-обводку.
 Принимаются прямой RGBA-цвет и FillType со сплошной, линейной, радиальной или
@@ -56,7 +56,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `fvm_swf_read_shape` | function | [src/swf/shape.cpp:385](../src/swf/shape.cpp#L385) |
+| `fvm_swf_read_shape` | function | [src/swf/shape.cpp:325](../src/swf/shape.cpp#L325) |
 | `fvm_swf_shape_build` | function | [src/swf/shape_graph.cpp:137](../src/swf/shape_graph.cpp#L137) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

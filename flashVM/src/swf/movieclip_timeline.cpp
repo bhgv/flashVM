@@ -77,6 +77,8 @@ static FVM_Result import_movie(FVM_Context *c, const void *input, size_t size,
         size_t start = 8 + (5 + 4 * (bytes[8] >> 3) + 7) / 8 + 4;
         fvm_detail::map<unsigned long, bool> known;
         FVM_SWFTextResources text;
+        FVM_SWFVideos videos;
+        FVM_SWFMorphs morphs;
         r = inspect_timeline(c,
                              bytes,
                              start,
@@ -90,6 +92,8 @@ static FVM_Result import_movie(FVM_Context *c, const void *input, size_t size,
                              limit,
                              known,
                              &text,
+                             videos,
+                             morphs,
                              (flags & FVM_SWF_IMPORT_MUTE_ROOT_STREAMS) != 0);
         if (r != FVM_OK)
         {
@@ -105,7 +109,7 @@ static FVM_Result import_movie(FVM_Context *c, const void *input, size_t size,
         {
             return r;
         }
-        r = build_library(c, bytes, info.version, sprites, exports, shapes, bitmaps, text, clip);
+        r = build_library(c, bytes, info.version, sprites, exports, shapes, bitmaps, text, videos, morphs, clip);
         if (r != FVM_OK)
         {
             return r;
@@ -215,7 +219,10 @@ extern "C" FVM_Result fvm_movieclip_swf_document_info(FVM_Context *c, FVM_Object
         found = frames->properties.find("swf_file_attributes");
         if (found != frames->properties.end())
         {
-            if (found->second.type != FVM_VALUE_NUMBER || (found->second.number != 0 && found->second.number != 16))
+            const double flags = found->second.number;
+            if (found->second.type != FVM_VALUE_NUMBER ||
+                (flags != 0 && flags != FVM_SWF_FILE_ATTRIBUTES_METADATA && flags != FVM_SWF_FILE_ATTRIBUTES_NETWORK &&
+                 flags != FVM_SWF_FILE_ATTRIBUTES_PLAYBACK_FLAGS))
             {
                 return FVM_INVALID_ARGUMENT;
             }
@@ -225,7 +232,7 @@ extern "C" FVM_Result fvm_movieclip_swf_document_info(FVM_Context *c, FVM_Object
         found = frames->properties.find("swf_metadata");
         if (found != frames->properties.end())
         {
-            if (found->second.type != FVM_VALUE_STRING || result.file_attributes != 16 ||
+            if (found->second.type != FVM_VALUE_STRING || !(result.file_attributes & FVM_SWF_FILE_ATTRIBUTES_METADATA) ||
                 fvm_validate_value(c, &found->second) != FVM_OK)
             {
                 return FVM_INVALID_ARGUMENT;
@@ -233,7 +240,7 @@ extern "C" FVM_Result fvm_movieclip_swf_document_info(FVM_Context *c, FVM_Object
             /* [GC:] The owning frame graph retains this counted string until its host root is released. */
             result.metadata = found->second;
         }
-        else if (result.file_attributes == 16)
+        else if (result.file_attributes & FVM_SWF_FILE_ATTRIBUTES_METADATA)
         {
             return FVM_INVALID_ARGUMENT;
         }

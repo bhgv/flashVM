@@ -59,9 +59,8 @@ cd out/flashvm/agg-sdl2
 При отсутствии подходящего SDK SDL2 скачивается и собирается автоматически.
 `--vm-profiles default,minimal,agg,cairo` выбирает отдельные конфигурации;
 доступность Cairo/SDL/прочих SDK проверяет соответствующая сборка. Примеры
-animation_audio содержат графику, pointer/keyboard input и звук. Video-only и
-video-audio — реальные SWF6 compatibility fixtures, но SWF video decoder/player
-в FlashVM пока отсутствует; наличие файла не означает работающий показ видео.
+animation_audio содержат графику, pointer/keyboard input и звук. Для
+`video-only.swf` и `video-audio.swf` нужен плеер с MEDIA и графическим бэкендом. [Встроенное видео SWF6](examples/firststeps/video/README.md).
 
 ```sh
 out/flashvm/no-graphics-headless/flashvm out/flashvm/no-graphics-headless/constant.swf

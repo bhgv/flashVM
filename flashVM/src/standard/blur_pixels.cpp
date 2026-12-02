@@ -19,52 +19,6 @@ double sample(const fvm_detail::vector<double> &plane,
 }
 
 
-/* Evaluate a fractional one-dimensional centered box in linear time with a sliding interior sum. */
-void pass(const fvm_detail::vector<double> &input,
-          fvm_detail::vector<double> &output,
-          unsigned width,
-          unsigned height,
-          double amount,
-          bool horizontal)
-{
-    unsigned radius = fvm_blur_radius(amount);
-    if (!radius)
-    {
-        for (size_t i = 0; i < input.size(); ++i)
-        {
-            output[i] = input[i];
-        }
-        return;
-    }
-    unsigned length = horizontal ? width : height;
-    unsigned lines = horizontal ? height : width;
-    size_t stride = horizontal ? 4 : (size_t)width * 4;
-    double edge = (amount - (2 * radius - 1)) / 2;
-    for (unsigned line = 0; line < lines; ++line)
-    {
-        size_t base = horizontal ? (size_t)line * width * 4 : (size_t)line * 4;
-        double sums[4] = {0, 0, 0, 0};
-        for (int x = 1 - (int)radius; x < (int)radius; ++x)
-        {
-            for (unsigned channel = 0; channel < 4; ++channel)
-            {
-                sums[channel] += sample(input, base, stride, x, length, channel);
-            }
-        }
-        for (unsigned position = 0; position < length; ++position)
-        {
-            for (unsigned channel = 0; channel < 4; ++channel)
-            {
-                double left = sample(input, base, stride, (int)position - (int)radius, length, channel);
-                double right = sample(input, base, stride, (int)position + (int)radius, length, channel);
-                output[base + (size_t)position * stride + channel] = (sums[channel] + edge * (left + right)) / amount;
-                sums[channel] += right - sample(input, base, stride, (int)position - (int)radius + 1, length, channel);
-            }
-        }
-    }
-}
-
-
 /* Round a bounded color component without converting negative or overflowing floating values. */
 unsigned char byte(double value)
 {
@@ -77,6 +31,53 @@ unsigned char byte(double value)
 unsigned fvm_blur_radius(double amount)
 {
     return amount <= 1 ? 0 : (unsigned)std::ceil((amount - 1) / 2);
+}
+
+
+/* EN/RU: See blur.hpp. / См. blur.hpp. */
+void fvm_blur_pass(const fvm_detail::vector<double> &input,
+          fvm_detail::vector<double> &output,
+          unsigned width,
+          unsigned height,
+          double amount,
+          bool horizontal,
+          unsigned channels)
+{
+    unsigned radius = fvm_blur_radius(amount);
+    if (!radius)
+    {
+        for (size_t i = 0; i < input.size(); ++i)
+        {
+            output[i] = input[i];
+        }
+        return;
+    }
+    unsigned length = horizontal ? width : height;
+    unsigned lines = horizontal ? height : width;
+    size_t stride = horizontal ? channels : (size_t)width * channels;
+    double edge = (amount - (2 * radius - 1)) / 2;
+    for (unsigned line = 0; line < lines; ++line)
+    {
+        size_t base = horizontal ? (size_t)line * width * channels : (size_t)line * channels;
+        double sums[4] = {0, 0, 0, 0};
+        for (int x = 1 - (int)radius; x < (int)radius; ++x)
+        {
+            for (unsigned channel = 0; channel < channels; ++channel)
+            {
+                sums[channel] += sample(input, base, stride, x, length, channel);
+            }
+        }
+        for (unsigned position = 0; position < length; ++position)
+        {
+            for (unsigned channel = 0; channel < channels; ++channel)
+            {
+                double left = sample(input, base, stride, (int)position - (int)radius, length, channel);
+                double right = sample(input, base, stride, (int)position + (int)radius, length, channel);
+                output[base + (size_t)position * stride + channel] = (sums[channel] + edge * (left + right)) / amount;
+                sums[channel] += right - sample(input, base, stride, (int)position - (int)radius + 1, length, channel);
+            }
+        }
+    }
 }
 
 
@@ -182,8 +183,8 @@ fvm_blur_apply(FVM_Context *c, FVM_Object *self, const FVM_BitmapRegion &region,
     }
     for (unsigned i = 0; i < quality; ++i)
     {
-        pass(input, temporary, width, height, options[0], true);
-        pass(temporary, input, width, height, options[1], false);
+        fvm_blur_pass(input, temporary, width, height, options[0], true, 4);
+        fvm_blur_pass(temporary, input, width, height, options[1], false, 4);
     }
     int origin_x = (int)(sx + dx - mapped_x + pad_x);
     int origin_y = (int)(sy + dy - mapped_y + pad_y);

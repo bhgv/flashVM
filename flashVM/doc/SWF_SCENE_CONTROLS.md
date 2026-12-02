@@ -1,14 +1,14 @@
 # SWF scene controls / Команды SWF-сцены
 
-Development checkpoint v0.28; roadmap stage 3 remains open.
+Current timeline behavior and supported authored display effects in FlashVM.
 
 The MovieClip importer decodes PlaceObject, PlaceObject2, PlaceObject3,
 RemoveObject and RemoveObject2. Optional matrix, color,
 ratio and name fields retain their presence flags. A move updates supplied display fields; names are assigned only on initial
 placement and ignored by subsequent Modify/Replace controls. A Place creates an instance; Replace on an existing MovieClip updates
 its pose while retaining its script identity and original sprite timeline.
-Replace at an empty depth does nothing. Static-art replacement is not implemented
-by this sprite-only checkpoint.
+Replace at an empty depth does nothing. Static-art replacement adopts the new
+dictionary geometry in the existing display instance.
 
 Raw SWF depth 1 maps to ActionScript depth -16383. Placement controls run before
 frame action blocks; new children are advanced after the parent's action blocks.
@@ -41,7 +41,8 @@ rollback of script effects.
 присутствия матрицы, цвета, имени и ratio сохраняются: перемещение не сбрасывает
 пропущенные поля. Имя задаётся при создании; последующие команды его не меняют. Place создаёт клип; Replace существующего MovieClip меняет
 параметры отображения, сохраняя экземпляр и его исходный таймлайн. На пустой
-глубине Replace ничего не создаёт. Замена статической графики пока не реализована.
+глубине Replace ничего не создаёт. При замене статической графики экземпляр
+получает геометрию нового ресурса из словаря.
 
 Переход по кадрам собирает конечную сцену без исполнения пропущенных сценариев
 и создания промежуточных экземпляров. Совпавший экземпляр сохраняется, в том
@@ -66,37 +67,75 @@ unsupported fields. `tests/swf_scene_allocation.cpp` injects failure at every
 allocation boundary until load/advance succeeds, checks reclamation after each
 case, and verifies atomic local-matrix updates.
 
-PlaceObject3 is available in SWF 8. Normal blending and empty filter lists
-use the ordinary scene path. The importer consumes the bitmap cache hint and
-the renderer draws the instance in the scene. The placement preserves
-the normal transforms, instance operations and [ClipActions](CLIP_ACTIONS.md).
-ClipDepth masks from PlaceObject2/3 affect later siblings up to the inclusive
-authored depth. The mask contributes filled silhouette geometry. Its own pixels
-stay outside the displayed scene. Simultaneous depth ranges intersect. Both
-synchronous drawing and detached raster replay use the same grouping. The mask
-geometry and range follow ordinary timeline moves, replacement and removal.
-Native vector path capture and drawing that requires a separate coverage
-surface return UNSUPPORTED for masked objects. Input and shape hit testing
-still require mask integration. Nonempty placement filter lists, non-normal
-blending and class or image linkage on PlaceObject3 return UNSUPPORTED.
-Instance-name generation, callback scheduling, reentrant gotos, detailed rewind
-rules, resource budgets and Flash version differences still need reference-player
-fixtures. Synthetic tests and comparison with an independent implementation do
-not certify complete Flash compatibility or non-Linux platform operation.
+## SWF 8 effects and depth masks
 
-В SWF 8 принимается PlaceObject3 с обычным смешиванием и пустым списком
-фильтров. Импортёр читает подсказку кэширования, сцена рисует экземпляр
-по обычным правилам. Сохраняются преобразования, операции над экземпляром и
-ClipActions. Маска ClipDepth из PlaceObject2/3 действует на следующих соседей
-до указанной глубины включительно. Используются контуры заливок. Пиксели самой
-маски в сцену не входят. Одновременно действующие диапазоны пересекаются.
-Синхронная отрисовка и воспроизведение записанного кадра используют одни группы.
-Перенос, замена и снятие маски следуют шкале. Захват векторных путей и отрисовка
-с отдельным буфером покрытия возвращают UNSUPPORTED при масках. Обработке ввода
-и проверке попаданий ещё нужно учитывать маски. Непустые списки фильтров, особые
-режимы смешивания и привязка классов или изображений PlaceObject3 возвращают UNSUPPORTED.
-Полная сверка переходов, имён, порядка обратных вызовов, лимитов и различий версий
-ещё требуется. Этапы 3 и 4 не завершены.
+PlaceObject3 keeps the order of its authored filters. The renderer implements
+DropShadow, Blur, Glow, Bevel, GradientGlow, Convolution, ColorMatrix and
+GradientBevel. Blend modes run over the real backdrop. Layer isolates its
+children so a later Alpha or Erase child affects the enclosing layer.
+An empty FILTERLIST or Normal blend clears the corresponding effect.
+Seeking reconstructs the effect state from the target timeline.
+
+ClipDepth masks from PlaceObject2/3 constrain later siblings up to the inclusive
+authored depth. Simultaneous ranges intersect. The mask contributes filled
+silhouette geometry. Masked groups and filters run during synchronous drawing
+and detached native raster replay. The recorded scene contains copied geometry,
+pixels and filter parameters, so replay can run on a renderer thread.
+
+The authored cache hint is retained for inspection. Persistent bitmap caching,
+ClassName/Image placement, script filter properties, mask-aware input and
+reference-player pixel comparisons remain open. Vector capture and a separate
+coverage surface return [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48) when offscreen groups are needed.
+Raster scratch is bounded by the current view and native memory budget, so
+source geometry clipped outside the view may affect the visible filter halo.
+
+## Эффекты и маски глубины SWF 8
+
+PlaceObject3 сохраняет порядок заданных фильтров. Отрисовка поддерживает
+DropShadow, Blur, Glow, Bevel, GradientGlow, Convolution, ColorMatrix и
+GradientBevel. Смешивание использует пиксели фона. Layer изолирует дочерние
+элементы, поэтому Alpha и Erase меняют альфу их общего слоя. Пустой FILTERLIST
+или Normal снимают соответствующий эффект. При переходе шкала восстанавливает
+эффекты целевого кадра.
+
+Маски ClipDepth из PlaceObject2/3 ограничивают следующих соседей до заданной
+глубины включительно. Одновременные диапазоны пересекаются. Маска использует
+контуры заливок. Обычная отрисовка и воспроизведение нативной записи используют
+общие группы. Запись владеет копиями геометрии, пикселей и параметров фильтров
+для отрисовки в рабочем потоке.
+
+Подсказка кэширования сохранена для просмотра. Постоянный растровый кэш,
+ClassName/Image в командах размещения, свойства фильтров в AS, учёт масок
+при вводе и попиксельная сверка с эталонным плеером остаются открытыми.
+Захват векторных путей и отдельный буфер покрытия возвращают [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48)
+для групп, которым требуется промежуточный растр. Временный растр ограничен
+текущим видом и лимитом памяти. Отсечение фигуры за краем вида может влиять
+на видимый ореол.
+
+## Morph shapes / Морфинг фигур
+
+DefineMorphShape and DefineMorphShape2 pair equal numbers of directed edges and
+interpolate coordinates, solid channels, gradient positions/colors, bitmap and
+gradient matrices, and stroke widths over Ratio from 0 to 65535. A straight
+edge interpolates into a quadratic through its midpoint. The display instance
+publishes the new paths after interpolation, including during seeks and looping.
+Its endpoint and current paths survive graph transfer. MorphLineStyle2 uses
+the renderer's supported matching caps and round/bevel joins. Miter joins,
+asymmetric caps, pixel hinting and non-scaling strokes remain open.
+
+DefineMorphShape и DefineMorphShape2 сопоставляют одинаковое число направленных
+рёбер. Ratio от 0 до 65535 меняет координаты, цвета, точки градиента, матрицы
+изображений и градиентов и ширины штрихов. Прямое ребро переходит в квадратичное
+через свою середину. Экземпляр публикует рассчитанные контуры после
+интерполяции, в том числе при переходах и зацикливании. Обе исходные фигуры
+и текущие контуры сохраняются при переносе графа. MorphLineStyle2 поддерживает
+одинаковые концы и круглые или скошенные соединения. Miter, разные концы,
+привязка штрихов к пикселям и немасштабируемые штрихи остаются открытыми.
+
+The [effect test](../tests/swf_display_effects.cpp) checks all eight wire filter
+types, Multiply, Layer with Alpha/Erase and detached replay. The
+[morph test](../tests/swf_morph.cpp) checks both tag versions, intermediate
+colors and geometry, looping and transfer between contexts.
 
 Format reference: [Adobe SWF specification](https://open-flash.github.io/mirrors/swf-spec-19.pdf).
 Independent implementation cross-check:
@@ -129,4 +168,5 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_movieclip_get_matrix` | function | [include/flashvm/movieclip.h:140](../include/flashvm/movieclip.h#L140) |
 | `fvm_movieclip_set_matrix` | function | [include/flashvm/movieclip.h:144](../include/flashvm/movieclip.h#L144) |
+| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

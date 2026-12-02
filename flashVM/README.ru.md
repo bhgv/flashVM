@@ -1,4 +1,4 @@
-[Текст из SWF](doc/SWF_AUTHORED_TEXT.ru.md) · [Команды сцены и маски](doc/SWF_SCENE_CONTROLS.md)
+[Текст из SWF](doc/SWF_AUTHORED_TEXT.ru.md) · [Команды сцены, маски и эффекты](doc/SWF_SCENE_CONTROLS.md) · [Встроенное видео](../examples/firststeps/video/README.md)
 
 [Detached AVM1 workers / Отдельные AVM1-потоки](doc/WORKER_FUNCTION.md) · [RU](doc/WORKER_FUNCTION.ru.md)
 
@@ -8,7 +8,7 @@
 
 [Exclusive binary file creation / Эксклюзивное создание](doc/EXCLUSIVE_FILES.md)
 
-Версия разработки **0.1910** ([VERSION.txt](VERSION.txt)). Все стадии
+Версия разработки **0.1911** ([VERSION.txt](VERSION.txt)). Все стадии
 [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
 ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
 
@@ -2106,9 +2106,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_advance` | function | [include/flashvm/flashvm.h:97](include/flashvm/flashvm.h#L97) |
 | `fvm_extensions_install` | function | [include/flashvm/extensions.h:19](include/flashvm/extensions.h#L19) |
 | `fvm_meta_call` | function | [include/flashvm/meta_call.h:22](include/flashvm/meta_call.h#L22) |
 | `fvm_swf_stream_output_pump_mix_tail` | function | [include/flashvm/swf_stream_output.h:106](include/flashvm/swf_stream_output.h#L106) |
-| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

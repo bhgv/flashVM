@@ -16,6 +16,9 @@ int main()
     ss_context(rt, &c);
     FVM_Object *clip = rc_clip(c);
     rc_cubic(clip);
+    bounds_equal(rb_bounds(c, clip), 0, 0, 16, 10);
+    FVM_Object *command = rc_part(clip)->properties["commands"].object->indexed[1].object;
+    command->properties.erase("y2"); /* A cubic record requires its final endpoint. */
     FVM_Value a, out;
     ref(&a, clip);
     if (!(fvm_object_call(c, clip, "getBounds", 1, &a, &out) == FVM_INVALID_ARGUMENT))
@@ -23,7 +26,6 @@ int main()
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    FVM_Object *command = rc_part(clip)->properties["commands"].object->indexed[1].object;
     rc_number(command, "verb", FVM_PATH_QUADRATIC);
     rc_number(command, "x0", 8);
     rc_number(command, "y0", 0);

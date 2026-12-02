@@ -4,35 +4,41 @@
  */
 #include "placement.hpp"
 #include "format_constants.h"
+#include "display_filters.hpp"
 
 
-/* EN: Consume the supported extended fields at the reader's current position.
- * Normal composition and an empty filter list use the existing render path.
- * The cache hint has no effect on a scene drawn with ordinary composition.
- * RU: Прочитать поддерживаемые поля расширения с текущей позиции. Обычная
- * композиция и пустой список фильтров используют существующую отрисовку.
- * Подсказка кэширования не влияет на отрисовку обычной композиции. */
-static FVM_Result read_effects(FVM_SWFReader &reader, unsigned int flags)
+/* EN: Validate optional effects from reader and retain exact filter bytes from source.
+ * RU: Проверить дополнительные эффекты и сохранить проверенные байты списка фильтров. */
+static FVM_Result read_effects(const unsigned char *source, FVM_SWFReader &reader, unsigned int flags,
+    FVM_SWFPlacement &out)
 {
-    if ((flags & FVM_SWF_PLACE3_FILTERS) && reader.integer(1))
+    out.effect_flags = flags;
+    if (flags & FVM_SWF_PLACE3_FILTERS)
     {
-        return FVM_UNSUPPORTED;
+        const size_t start = reader.position();
+        fvm_detail::vector<FVM_DisplayFilter> checked;
+        FVM_Result result = fvm_swf_read_filters(reader, checked);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (reader.position() - start > FVM_FILTER_MAX_LIST_BYTES)
+        {
+            return FVM_UNSUPPORTED;
+        }
+        out.filter_wire.assign(source + start, source + reader.position());
     }
     if (flags & FVM_SWF_PLACE3_BLEND)
     {
-        const unsigned long mode = reader.integer(1);
-        if (mode > FVM_SWF_PLACE3_BLEND_LAST)
+        out.blend_mode = (unsigned int)reader.integer(1);
+        if (out.blend_mode > FVM_BLEND_HARDLIGHT)
         {
             return FVM_INVALID_ARGUMENT;
-        }
-        if (mode > FVM_SWF_PLACE3_BLEND_NORMAL)
-        {
-            return FVM_UNSUPPORTED;
         }
     }
     if (flags & FVM_SWF_PLACE3_BITMAP_CACHE)
     {
-        reader.integer(1);
+        out.cache_bitmap = reader.integer(1) != 0;
     }
     return reader.good() ? FVM_OK : FVM_INVALID_ARGUMENT;
 }
@@ -128,7 +134,7 @@ FVM_Result fvm_swf_read_placement(const unsigned char *bytes, size_t size, unsig
                 return FVM_INVALID_ARGUMENT;
             }
         }
-        FVM_Result status = read_effects(reader, effects);
+        FVM_Result status = read_effects(bytes, reader, effects, out);
         if (status != FVM_OK)
         {
             return status;

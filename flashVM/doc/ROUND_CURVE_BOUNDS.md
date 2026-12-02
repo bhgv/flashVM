@@ -16,7 +16,7 @@ Derivative roots use a [shared internal math module](../src/render/curve_bounds.
 
 The existing MovieClip bounds traversal automatically consumes the new quadratic round/round result: getBounds, dimensions and non-shape point hitTest no longer include distant isolated moveTo commands in curve-only stroke bounds. A filled paint still retains the underlying path box; mixed paint unions it with the stroke. getRect retains its previous geometry. Managed path conversion and snapshots still allocate and use the existing native GC barrier.
 
-Cubic is available to the native path API; managed MovieClip intentionally rejects cubic commands. This does not add cubic AS2/SWF semantics. Shape point hits and rasterization are unchanged and retain their own curve subdivision. Butt/square/bevel curves retain their conservative fallback. Exact non-round offset bounds, nonuniform/shear metrics, full reference rasterization, miter/hinting/non-scaling, Cairo and physical devices remain open. Public C89 ABI, callback IDs and wire formats do not change. All nine roadmap stages remain open.
+The native path API and the MovieClip `cubicCurveTo` extension use cubic commands. Authored SWF shape records still use quadratic curves. Shape point hits and rasterization retain their own curve subdivision. Butt/square/bevel curves retain their conservative fallback. Exact non-round offset bounds, nonuniform/shear metrics, full reference rasterization, miter/hinting/non-scaling, Cairo and physical devices remain open. Public C89 ABI, callback IDs and wire formats do not change. All nine roadmap stages remain open.
 
 The executable C89 [stroke_styles tutorial](../examples/embedding/stroke_styles/README.md) is extended in this series with a separate round curve and explicit replacement of its result GC root.
 
@@ -36,7 +36,7 @@ Series v0.1338–v0.1358 on published v0.1337 contains 21 local commits. Validat
 | [path_round_curve_outputs](../tests/path_round_curve_outputs.cpp) | Preserve both output sentinels on unsupported and invalid curve queries |
 | [movieclip_round_curve_isolated](../tests/movieclip_round_curve_isolated.cpp) | Exclude distant moveTo commands from managed round curve paint bounds |
 | [movieclip_round_curve_degenerate](../tests/movieclip_round_curve_degenerate.cpp) | Suppress constant managed curves while preserving getRect geometry |
-| [movieclip_round_curve_cubic](../tests/movieclip_round_curve_cubic.cpp) | Reject managed cubic metadata and recover a valid quadratic path |
+| [movieclip_round_curve_cubic](../tests/movieclip_round_curve_cubic.cpp) | Measure managed cubic bounds and reject an incomplete record |
 | [movieclip_round_curve_mixed](../tests/movieclip_round_curve_mixed.cpp) | Union filled path geometry with analytic round curve stroke bounds |
 | [movieclip_round_curve_dimensions](../tests/movieclip_round_curve_dimensions.cpp) | Read hairline curve dimensions without isolated move inflation |
 | [movieclip_round_curve_hitbox](../tests/movieclip_round_curve_hitbox.cpp) | Apply analytic curve boxes to non-shape point hit queries |
