@@ -7,7 +7,7 @@
 // polyline. Keep both ends and refuse paths beyond the knot budget.
 // RU: Вернуть упакованные точки, сохранив концы и точность до единицы листа.
 // Слишком сложная линия даёт пустой результат.
-asinc function simplifyDesktopBrush(points) {
+reduceDesktopBrush = function(points) {
     var x = [];
     var y = [];
     var offset = 0;
@@ -65,4 +65,4 @@ asinc function simplifyDesktopBrush(points) {
         result = retained.join("");
     }
     return result;
-}
+};

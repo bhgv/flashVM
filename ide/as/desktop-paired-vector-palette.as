@@ -7,7 +7,7 @@
 // right. The palette stays inside the pane that owns it, including in an MDI tab.
 // RU: Нарисовать инструменты слева, цвета или команды узлов справа. Палитра
 // остаётся дочерним клипом своей панели, в том числе во вкладке MDI.
-function paintDesktopVectorPalette(pane, width, height, gutter, source) {
+function paintDesktopVectorPalette(pane, width, height, gutter, source, tool) {
     var palette = pane.createEmptyMovieClip("tools", 12);
     var commands = [1, 16, 2, 3, 4, 18, 19];
     var added = commands.push(5, 6, 7, 8, 15, 17);
@@ -51,7 +51,7 @@ function paintDesktopVectorPalette(pane, width, height, gutter, source) {
     var fill = ("0x" + source.substr(24, 8)) * 1;
     var at = 0;
     while (commands.length - at) {
-        var selected = !(desktopVectorTool - tools[at]) * Math.max(0, tools.length - at);
+        var selected = !(tool - tools[at]) * Math.max(0, tools.length - at);
         if (!(commands[at] - 15)) {
             selected = fill - 2 * Math.floor(fill / 2);
         }
@@ -65,7 +65,7 @@ function paintDesktopVectorPalette(pane, width, height, gutter, source) {
     var colors = [2382532, 14697540, 2267477, 15774499, 2236962, 10040251];
     var nodes = "Add|Del|Cut|Join|Line|Curve|Cusp|Smooth|Sym";
     nodes = nodes.split("|");
-    var mode = !(desktopVectorTool - 7);
+    var mode = !(tool - 7);
     var rows = colors.length + mode * (nodes.length - colors.length);
     step = Math.max(2, Math.min(22, Math.floor((height - 34) / rows)));
     at = 0;

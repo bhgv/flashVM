@@ -46,7 +46,7 @@ function finishDesktopVector() {
         desktopVectorClip._xscale = desktopVectorScale * 100;
         desktopVectorClip._yscale = desktopVectorScale * 100;
     }
-    desktopVectorToolsDrawn = _root.paintDesktopVectorTools();
+    desktopVectorToolsDrawn = _root.paintDesktopVectorTools(desktopVectorPane, desktopVectorPaneWidth, desktopVectorTool);
     var palette = _root.paintDesktopVectorPalette(desktopVectorPane, desktopVectorPaneWidth,
-        desktopVectorPaneHeight, gutter, desktopVectorBuffer);
+        desktopVectorPaneHeight, gutter, desktopVectorBuffer, desktopVectorTool);
 }

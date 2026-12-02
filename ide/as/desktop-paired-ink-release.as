@@ -22,13 +22,17 @@ function releaseDesktopInk() {
     var ink = [];
     ink.ready = true;
     ink.width = ("0x" + desktopInkStyle.substr(16, 8)) * 1;
-    if (!(desktopInkTool - 1)) {
-        ink.task = _root.prepareDesktopBrush(desktopInkPoints);
-        if (ink.task) {
-            ink.ready = false;
-            var watching = _root.watchDesktopBrush(ink);
+    if (desktopInkPane._desktopVector) {
+        var parked = _root.parkDesktopSVGInk(ink);
+    } else {
+        if (!(desktopInkTool - 1)) {
+            ink.task = _root.prepareDesktopBrush(desktopInkPoints);
+            if (ink.task) {
+                ink.ready = false;
+                var watching = _root.watchDesktopBrush(ink);
+            }
         }
+        desktopInkPreparing = ink;
+        var queued = _root.collectDesktopInk();
     }
-    desktopInkPreparing = ink;
-    var queued = _root.collectDesktopInk();
 }

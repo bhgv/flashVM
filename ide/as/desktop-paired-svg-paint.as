@@ -1,0 +1,135 @@
+// Copyright (c) 2026 bhgv
+// EN: Replay ready paths into FlashVM MovieClips using their stable identity.
+// RU: Воспроизводить готовые контуры в MovieClip FlashVM по устойчивому ID.
+
+
+// EN: Apply copied width, color and fill to the owner's path MovieClip.
+// RU: Установить скопированные толщину, цвет и заливку на клипе контура.
+beginDesktopSVGPath = function(clip, style) {
+    if (style[2]) {
+        var noStroke = clip.lineStyle();
+        var filled = clip.beginFill(style[0]);
+    } else {
+        var stroke = clip.lineStyle(style[1], style[0], 100);
+    }
+};
+
+
+// EN: Append a bounded plan fragment and preserve its last contour origin.
+// RU: Добавить часть плана и сохранить начало последнего контура.
+replayDesktopSVGPath = function(path, source) {
+    var clip = path.clip;
+    var words = source.split(",");
+    var at = 0;
+    while (Math.max(0, words.length - at)) {
+        var verb = words[at] * 1;
+        var x = words[at + 1] * 1;
+        var y = words[at + 2] * 1;
+        if (!verb) {
+            path.x = x;
+            path.y = y;
+            var moved = clip.moveTo(x, y);
+        } else {
+            if (!(verb - 4)) {
+                var closed = clip.lineTo(path.x, path.y);
+            } else {
+                if (!(verb - 2)) {
+                    var curved = clip.curveTo(words[at + 3] * 1, words[at + 4] * 1, x, y);
+                    at = at + 2;
+                } else {
+                    if (!(verb - 3)) {
+                        var cubic = clip.cubicCurveTo(words[at + 3] * 1, words[at + 4] * 1,
+                            words[at + 5] * 1, words[at + 6] * 1, x, y);
+                        at = at + 4;
+                    } else {
+                        var line = clip.lineTo(x, y);
+                    }
+                }
+            }
+        }
+        at = at + 3;
+    }
+};
+
+// EN: Rebind an already delivered path using the same ordered native commands.
+// RU: Перепривязать доставленный контур теми же нативными командами по порядку.
+reuseDesktopSVGPath = function(path, plan) {
+    var started = _root.beginDesktopSVGPath(path.clip, plan[0]);
+    var parts = plan[1];
+    var at = 0;
+    while (Math.max(0, parts.length - at)) {
+        var drawn = _root.replayDesktopSVGPath(path, parts[at]);
+        at = at + 1;
+    }
+    var closed = path.clip.endFill();
+    path.ready = true;
+};
+
+
+// EN: Draw a filled axis-aligned rectangle on a borrowed local clip.
+// RU: Нарисовать прямоугольную заливку на заимствованном клипе.
+paintDesktopSVGRect = function(clip, x, y, w, h, color) {
+    var paint = clip.beginFill(color);
+    paint = clip.moveTo(x, y);
+    paint = clip.lineTo(x + w, y);
+    paint = clip.lineTo(x + w, y + h);
+    paint = clip.lineTo(x, y + h);
+    paint = clip.lineTo(x, y);
+    paint = clip.endFill();
+};
+
+// EN: Add a viewport once per scene; document data stays in the worker.
+// RU: Добавить область просмотра один раз для сцены. Документ остаётся в потоке.
+bindDesktopSVG = function(editor, pane) {
+    editor.pane = pane;
+    editor.paths = false;
+    editor.inkPreview = [];
+    editor.painted = [];
+    editor.palette = "";
+    editor.cameraKey = "";
+    if (pane) {
+        pane._desktopVector = editor;
+        var width = pane._hitWidth;
+        var height = pane._hitHeight;
+        var gutter = Math.max(2, Math.min(34, Math.floor(width / 4)));
+        var scale = Math.max(1 / 1000, Math.min((width - 2 * gutter - 4) / 1000, (height - 32) / 600));
+        pane._vectorScale = scale;
+        editor.scale = scale;
+        editor.gutter = gutter;
+        editor.paper = pane.createEmptyMovieClip("drawing", 8);
+        editor.paper._x = (width - 1000 * scale) / 2;
+        editor.paper._y = 28;
+        editor.paths = editor.paper.createEmptyMovieClip("paths", 1);
+    }
+};
+
+// EN: For a shifted camera, clip only the on-screen copy to the paper bounds.
+// RU: При сдвиге камеры обрезать только экранное представление по краям страницы.
+projectDesktopSVG = function(editor) {
+    var camera = editor.frame[4];
+    var paths = editor.paths;
+    var scale = editor.scale;
+    var width = 1000 * scale;
+    var height = 600 * scale;
+    var zoomed = Math.abs(camera[0] - 100) + Math.abs(camera[1] - 500) + Math.abs(camera[2] - 300);
+    var old = editor.paper.getInstanceAtDepth(2);
+    if (zoomed) {
+        paths._visible = true;
+        paths._xscale = 100;
+        paths._yscale = 100;
+        var display = scale * camera[0] / 100;
+        var pixels = paths.snapshotBitmap(Math.max(1, Math.floor(width)), Math.max(1, Math.floor(height)),
+            display, display, width / 2 - camera[1] * display, height / 2 - camera[2] * display, true);
+        paths._visible = false;
+        if (pixels) {
+            var attached = editor.paper.attachBitmap(pixels, 2, "never", false);
+        }
+    } else {
+        if (old) {
+            var removed = old.removeMovieClip();
+        }
+        paths._xscale = scale * 100;
+        paths._yscale = scale * 100;
+        paths._visible = true;
+    }
+};

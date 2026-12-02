@@ -17,6 +17,7 @@ function applyDesktopChromeState(region, state) {
         }
         if (state[7] * desktopTableOwned) {
             desktopViewportPending = true;
+            var scheduled = _root.scheduleDesktopViewport();
         }
     }
     if (!(region - 3) * Math.abs(state[2] - desktopShelfOffset)) {
@@ -29,8 +30,7 @@ function applyDesktopChromeState(region, state) {
         var geometry = state[4].join("|");
         var previous = desktopMenuBody.join("|");
         if (Math.abs(state[2] - desktopMenuOffset) + Math.abs(state[3] - desktopMenuOpen) +
-            !(geometry.length - previous.length) * !(geometry.indexOf(previous) + 1) +
-            Math.abs(geometry.length - previous.length)) {
+            Math.abs(geometry.length - previous.length) + !!geometry.indexOf(previous)) {
             desktopMenuOffset = state[2];
             desktopMenuOpen = state[3];
             desktopMenuBody = state[4];
@@ -43,6 +43,11 @@ function applyDesktopChromeState(region, state) {
         verb = 0;
     }
     if (verb) {
+        // EN/RU: Reserve queued typing for the new pane or dialog / Сохранить ожидающий ввод для нового окна или диалога.
+        var target = "|1|27|17|28|29|30|31|25|26|32|33|34|35|49|";
+        if (!(verb - 1) * (target.indexOf("|" + value + "|") + 1)) {
+            desktopEditorInputHeld = true;
+        }
         var queued = desktopChromeCommands.push([verb, value, ""]);
     }
     if (changed) {

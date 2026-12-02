@@ -207,15 +207,26 @@ static void inspect_ink_frame(SDL_Renderer *renderer)
         else
         {
             ink_phase = 6;
-            resume_ink_dis();
             report_ink_latency();
             puts("PASS 201 local ink motions before release");
             timed_pointer(ink_time, SDL_MOUSEBUTTONUP, ink_elapsed + 16, 382, 523);
-            shortcut(SDLK_s);
-            memset(&event, 0, sizeof(event));
-            event.type = SDL_QUIT;
-            post(&event);
+            shortcut(SDLK_z);
         }
+    }
+    else if (ink_phase == 6 && ink_pixel(renderer, 255, 518) == 0xffffff)
+    {
+        ink_phase = 7;
+        shortcut(SDLK_y);
+    }
+    else if (ink_phase == 7 && ink_pixel(renderer, 255, 518) == 0x245ac4)
+    {
+        puts("PASS AS committed, undid and restored vector ink with Dis suspended");
+        ink_phase = 8;
+        resume_ink_dis();
+        shortcut(SDLK_s);
+        memset(&event, 0, sizeof(event));
+        event.type = SDL_QUIT;
+        post(&event);
     }
 }
 
@@ -336,6 +347,7 @@ static void inspect_sweep_frame(SDL_Renderer *renderer)
  * RU: Прочитать настоящий растр перед показом и передать вызов SDL. */
 #include "paired-sdl-chrome.inc"
 #include "paired-sdl-editor.inc"
+#include "paired-sdl-shell.inc"
 
 void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
 {
@@ -353,7 +365,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     {
         desktop_ready = 1;
     }
-    if (ink_phase && ink_phase < 6)
+    if (ink_phase && ink_phase < 8)
     {
         inspect_ink_frame(renderer);
     }
@@ -365,6 +377,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     inspect_files_menu(renderer);
     inspect_local_chrome(renderer);
     inspect_local_editor(renderer);
+    inspect_local_shell(renderer);
     present_real(renderer);
     advance_files_menu();
 }

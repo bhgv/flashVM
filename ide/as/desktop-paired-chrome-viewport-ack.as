@@ -13,7 +13,5 @@ function acknowledgeDesktopViewport() {
         desktopViewportFlight = false;
         desktopFrontTicket = desktopWire.substr(37, 8);
         desktopReady = true;
-        desktopPresentation = desktopPresentation + 1;
-        var published = hostInput.publishFrame(desktopPresentation);
     }
 }

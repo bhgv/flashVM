@@ -35,6 +35,8 @@ function commitDesktopScene() {
     desktopFrontInkStyles = desktopStagedInkStyles;
     if (desktopInputEnabled) {
         var editors = _root.commitDesktopEditors();
+        var terminals = _root.commitDesktopShells();
+        var drawings = _root.commitDesktopSVG();
     }
     if (desktopInkClip) {
         desktopInkDiscarded = _root.discardDesktopInk();
@@ -62,7 +64,6 @@ function commitDesktopScene() {
         }
         if (desktopViewportFlight) {
             desktopViewportFlight = false;
-            desktopTableOwned = desktopViewportPending;
         }
         if (desktopMaximizeFlight) {
             var key = desktopMaximizeFlight[0];

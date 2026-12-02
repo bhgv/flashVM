@@ -23,9 +23,7 @@ function paintDesktopChromeItem(target, width, height, recipe, selected) {
         image = target.snapshotBitmap(width, height, 1, 1, 0, 0, true);
         if (image) {
             var cleared = target.clear();
-            if (!(recipe - 1)) {
-                desktopChromeArt[key] = image;
-            }
+            desktopChromeArt[key] = image;
         }
     }
     if (image) {

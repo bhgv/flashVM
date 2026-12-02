@@ -5,7 +5,6 @@
 function showDesktopMenu(open, body, offset) {
     var rail = desktopFront.getInstanceAtDepth(4);
     var menu = desktopFront.getInstanceAtDepth(desktopPaletteLayerDepth);
-    var drawer = menu.createEmptyMovieClip("localMenu", 1);
     var at = 1;
     var top = rail.item60._y;
     while (Math.max(0, 12 - at)) {
@@ -27,6 +26,10 @@ function showDesktopMenu(open, body, offset) {
         at = at + 1;
     }
     if (open * body.length) {
-        var opened = _root.showDesktopPopup(drawer, open, body);
+        var opened = _root.showDesktopPopup(menu, open, body);
+    } else {
+        if (menu.localMenu) {
+            menu.localMenu._visible = false;
+        }
     }
 }

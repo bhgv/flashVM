@@ -7,7 +7,7 @@
 // diameter in page units. Each wall starts at its first offset endpoint.
 // RU: Соединить прямую и обратную стенки SVG по копии конечных узлов.
 // Диаметр задан в единицах листа. Каждая стенка начинается со смещённого конца.
-asinc function joinDesktopBrushWalls(points, width, forward, reverse) {
+capDesktopBrush = function(points, width, forward, reverse) {
     // EN: Decode the page point beginning at the given hex offset.
     // RU: Прочитать точку листа с заданного смещения hex.
     var point = function(at) {
@@ -43,4 +43,4 @@ asinc function joinDesktopBrushWalls(points, width, forward, reverse) {
     };
     var tail = points.length - 5;
     return forward + cap(point(tail - 5), point(tail)) + "L " + reverse.substr(2) + cap(point(5), point(0)) + "Z ";
-}
+};

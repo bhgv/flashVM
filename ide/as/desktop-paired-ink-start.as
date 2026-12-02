@@ -20,7 +20,8 @@ function startDesktopInk() {
     desktopInkCamera = desktopPointerCamera;
     desktopInkPaintKey = desktopInkPane._dragRasterKey;
     desktopInkViewport = desktopPointerPane.getInstanceAtDepth(8);
-    desktopInkClip = desktopPointerPane.createEmptyMovieClip("localInk", 64);
+    var depth = desktopPointerPane.getNextHighestDepth();
+    desktopInkClip = desktopPointerPane.createEmptyMovieClip("localInk" + depth, depth);
     desktopInkClip._x = desktopInkViewport._x;
     desktopInkClip._y = desktopInkViewport._y;
     desktopInkPreviewRevision = desktopPresentation;

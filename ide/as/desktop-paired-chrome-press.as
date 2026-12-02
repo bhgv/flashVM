@@ -38,8 +38,7 @@ function pressDesktopChrome(kind, code, x, y, hit, left, right, map) {
                 region = 4 + map;
             } else {
                 var inTable = !Math.max(0, 48 - y);
-                var camera = desktopReady + !desktopLayoutBusy;
-                if (inTable * (!(hit - 10) * camera + mouse * !(code - 2) + !(kind - 8) * !(code - 3))) {
+                if (inTable * (!(hit - 10) + !hit + mouse * !(code - 2) + !(kind - 8) * !(code - 3))) {
                     region = 2;
                 }
             }
@@ -52,6 +51,9 @@ function pressDesktopChrome(kind, code, x, y, hit, left, right, map) {
             }
         }
         if (region) {
+            if (!(region - 2) + !(region - 5)) {
+                desktopTableOwned = true;
+            }
             desktopChromeCapture = [region, kind, code, x, y, x, y, hit];
             desktopChromeTouchRegion = 0;
             if (!(region - 5)) {

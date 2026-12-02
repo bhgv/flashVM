@@ -81,13 +81,12 @@ function onTerminalEvent() {
                 } else {
                     desktopPolled = 0;
                     if (desktopInputEnabled) {
-                        if (desktopReady * !desktopEditorBarrier * !desktopDragQueue.length * !desktopResizePending *
-                            !desktopInkPreparing * !desktopMenuPending * !desktopCameraPending) {
+                        desktopSVGWaiting = false;
+                        desktopPolled = _root.pollDesktopDrag(true);
+                        if (!desktopPolled * desktopReady * !desktopEditorBarrier * !desktopDragQueue.length * !desktopResizePending *
+                            !desktopInkPreparing * !desktopMenuPending * !desktopCameraPending * !desktopSVGWaiting *
+                            !desktopViewportPointer) {
                             desktopPolled = _root.pollDesktopInput(false);
-                        } else {
-                            if (!(!desktopActiveDrag) + desktopDragQueue.length) {
-                                desktopPolled = _root.pollDesktopDrag(true);
-                            }
                         }
                     }
                     if (!desktopPolled) {

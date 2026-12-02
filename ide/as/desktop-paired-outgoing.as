@@ -4,6 +4,11 @@
 
 
 function prepareDesktopOutgoing() {
+    if (!desktopOutgoing * desktopReady * !desktopEditorBarrier * !!desktopViewportPointer *
+        !desktopViewportPending * !desktopViewportFlight) {
+        desktopOutgoing = desktopViewportPointer.substr(0, 29) + desktopFrontTicket + desktopViewportPointer.substr(37);
+        desktopViewportPointer = "";
+    }
     if (!desktopOutgoing * desktopReady * !desktopEditorBarrier) {
         if (desktopEditorResume) {
             desktopOutgoing = desktopEditorResume;

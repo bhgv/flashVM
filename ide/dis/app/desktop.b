@@ -535,7 +535,8 @@ run(paired: int)
                     codec->hexword(view.ticket) + codec->hexword(count) + codec->hexword(view.scroll) + codec->hexword(view.zoom) + codec->hexword(view.pan) + codec->hexword(view.reveal));
                 if (paired) {
                     for (slot := 0; slot < len windows; slot++) {
-                        if (windows[slot] != nil && shown[slot].kind == panes->Editor) {
+                        if (windows[slot] != nil && (shown[slot].kind == panes->Editor ||
+                            shown[slot].kind == panes->Terminal || shown[slot].kind == panes->Vector)) {
                             textmetadata(codec, output, view.ticket, slot + 1, windows[slot], textowners, textids,
                                 shown[slot], active);
                         }
@@ -553,7 +554,8 @@ run(paired: int)
                     send(codec, output, desk->ItemView, view.ticket, item.id, 0, itemviewtext(codec, item));
                 }
                 if (paired && item.id >= 1 && item.id <= len windows && windows[item.id-1] != nil &&
-                    len shown[item.id-1].parts != 0) {
+                    len shown[item.id-1].parts != 0 &&
+                    (shown[item.id-1].kind != panes->Vector || textloaded[item.id-1] != textids[item.id-1])) {
                     snapshot := shown[item.id-1];
                     bulk->publish(codec, output, view.ticket, item.id, snapshot.revision, snapshot.parts);
                     transfers++;
@@ -698,6 +700,11 @@ run(paired: int)
                 viewchanged = 1;
             id := <-terminalnotices =>
                 if (id >= 1 && id <= len windows && windows[id - 1] != nil) {
+                    if (paired && textowners[id - 1] == windows[id - 1] && textloaded[id - 1] != 0 &&
+                        textloaded[id - 1] == textids[id - 1]) {
+                        terminaloutput(codec, output, id, textids[id - 1], windows[id - 1]);
+                        continue;
+                    }
                     terminaldirty = 1;
                     if (stroke == nil && !pointing && !drawing) {
                         viewchanged = 1;

@@ -462,6 +462,10 @@ int SDLCALL SDL_WaitEventTimeout(SDL_Event *event, int timeout)
         {
             start_local_chrome();
         }
+        else if (getenv("FVM_PAIRED_TEST_LOCAL_SHELL"))
+        {
+            start_local_shell();
+        }
         else if (getenv("FVM_PAIRED_TEST_LOCAL_INK"))
         {
             local_ink_burst();

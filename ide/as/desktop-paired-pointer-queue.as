@@ -22,4 +22,10 @@ function queueDesktopPointer() {
     desktopEncoded = _root.encodeDesktopWord();
     desktopOutgoing = "fvd1:000000010000000100010024" + desktopFrontTicket + desktopPointerXWord
         + desktopPointerYWord + desktopPointerPhaseWord + desktopPointerCodeWord + desktopPointerId + desktopHexWord;
+    if (desktopViewportPending) {
+        // EN/RU: Mirror the displayed camera before this remote hit / Передать показанную камеру перед удалённым попаданием.
+        desktopViewportPointer = desktopOutgoing;
+        desktopOutgoing = "";
+        desktopViewportDue = true;
+    }
 }

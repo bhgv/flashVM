@@ -10,7 +10,7 @@ PairedText: adt
     anchor: int;     # Absolute scalar selection anchor.
     caret: int;      # Absolute scalar insertion point.
     source: string;  # Full copied text for an update.
-    apply: int;      # Zero fetches, one applies the complete buffer, two sets selection.
+    apply: int;      # Fetch, replace, select or supply one committed shell line (0..3).
     reply: chan of Idedeskpane->Reply; # One reply releases the desktop owner.
 };
 
@@ -45,7 +45,7 @@ textsend(port: ref RecordPort, text: string)
 # RU: Прочитать фиксированный заголовок и все части. Выдать только полный исходник.
 textrequest(codec: Uibridge, port: ref RecordPort, header: string): ref PairedText
 {
-    if (len header != 49 || (header[0] != 's' && header[0] != 'r' && header[0] != 'p')) {
+    if (len header != 49 || (header[0] != 's' && header[0] != 'r' && header[0] != 'p' && header[0] != 'e')) {
         return nil;
     }
     words := array[6] of int;
@@ -72,11 +72,11 @@ textrequest(codec: Uibridge, port: ref RecordPort, header: string): ref PairedTe
             source += part;
         }
     }
-    if (!accepted || (header[0] != 's' && count != 0)) {
+    if (!accepted || (header[0] != 's' && header[0] != 'e' && count != 0)) {
         return nil;
     }
     return ref PairedText(words[0], words[1], words[2], words[3], words[4], source,
-        (header[0] == 's') + 2*(header[0] == 'p'), chan[1] of Idedeskpane->Reply);
+        (header[0] == 's') + 2*(header[0] == 'p') + 3*(header[0] == 'e'), chan[1] of Idedeskpane->Reply);
 }
 
 
@@ -145,7 +145,9 @@ textcommand(job: ref PairedText, windows: array of chan of Idedeskpane->Request,
     result: Idedeskpane->Reply;
     result.status = Idecore->Conflict;
     if (slot >= 0 && slot < len windows && identity[slot] == job.instance && windows[slot] != nil) {
-        if (job.apply) {
+        if (job.apply == 3 && loaded[slot] == job.instance) {
+            result = panecall(windows[slot], Idedeskpane->SubmitLine, job.source, nil);
+        } else if (job.apply) {
             event := ref Uibridge->Message(Uibridge->Request, 0, job.apply, job.revision, job.anchor, job.caret, "");
             result = panecall(windows[slot], Idedeskpane->SyncSource, job.source, event);
         } else {
@@ -170,6 +172,15 @@ textmetadata(codec: Uibridge, output: chan of array of byte, ticket, slot: int,
         previous[index] = owner;
         identity[index]++;
     }
+    if (snapshot.kind == Idedeskpane->Terminal) {
+        send(codec, output, Idedesktop->TerminalView, ticket, slot, identity[index], codec->hexword(active == slot));
+        return;
+    }
+    if (snapshot.kind == Idedeskpane->Vector) {
+        send(codec, output, Idedesktop->VectorView, ticket, slot, snapshot.revision,
+            codec->hexword(identity[index]) + codec->hexword(snapshot.saved) + codec->hexword(active == slot));
+        return;
+    }
     language := "";
     n := len snapshot.path;
     if (n == 0 || (n >= 2 && snapshot.path[n-2:] == ".b") ||
@@ -184,4 +195,30 @@ textmetadata(codec: Uibridge, output: chan of array of byte, ticket, slot: int,
         codec->hexword(identity[index]) + codec->hexword(snapshot.saved) +
         codec->hexword(active == slot) + codec->hexword(snapshot.rangefirst) +
         codec->hexword(snapshot.rangelast) + language);
+}
+
+
+# EN: Publish a bounded output delta for a live terminal. The first fragment
+# may replace the retained tail. No layout ticket or scene is changed.
+# RU: Передать порцию вывода. Первая часть может заменить сохранённый хвост.
+# Билет компоновки и снимок при этом не меняются.
+terminaloutput(codec: Uibridge, output: chan of array of byte, slot, generation: int, owner: chan of Idedeskpane->Request)
+{
+    delta := panecall(owner, Idedeskpane->TerminalDelta, "", nil);
+    if (delta.status != Idecore->Ok) {
+        return;
+    }
+    flags := delta.revision;
+    if (delta.transfer == "") {
+        send(codec, output, Idedesktop->TerminalOutput, generation, slot, flags, "");
+    }
+    limit := Uibridge->MaxText / 4;
+    for (first := 0; first < len delta.transfer; first += limit) {
+        last := first + limit;
+        if (last > len delta.transfer) {
+            last = len delta.transfer;
+        }
+        send(codec, output, Idedesktop->TerminalOutput, generation, slot, flags, delta.transfer[first:last]);
+        flags &= 1;
+    }
 }

@@ -5,7 +5,7 @@ import argparse
 import math
 import os
 from pathlib import Path
-from shutil import copy2
+from shutil import copy2, copytree
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -62,6 +62,8 @@ def check(args, directory, movie, mode):
         font_root = args.disvm if getattr(args, "installed", False) else ROOT / "ide/assets"
         (directory / "fonts").mkdir()
         copy2(font_root / "fonts/NotoSansMono-Regular.ttf", directory / "fonts")
+    if args.shell:
+        copytree(args.disvm / "shell", directory / "shell")
     capture = directory / "scene.ppm"
     if args.editor:
         (directory / "paired-local.b").write_text("include \"sys.m\";\nvalue := 1;\n", encoding="utf-8")
@@ -94,6 +96,8 @@ def check(args, directory, movie, mode):
                 environment.append("FVM_PAIRED_TEST_LOCAL_DRAG=1")
             if args.chrome:
                 environment.append("FVM_PAIRED_TEST_LOCAL_CHROME=1")
+            if args.shell:
+                environment.append("FVM_PAIRED_TEST_LOCAL_SHELL=1")
             if args.ink:
                 environment.append("FVM_PAIRED_TEST_LOCAL_INK=1")
             if args.editor:
@@ -109,9 +113,10 @@ def check(args, directory, movie, mode):
 
     def desktop(connection):
         document = ["--document", "/paired-local.b"] if args.editor else []
-        argv = [args.disvm / "disvm", *connection, "--at", "/rpc", *document, "--",
+        assets = ["--assets", directory] if args.shell else []
+        argv = [args.disvm / "disvm", *connection, "--at", "/rpc", *assets, *document, "--",
                 "--native-spawn", mode, "desktop-paired.dis"]
-        if args.ink or args.drag or args.chrome or args.editor:
+        if args.ink or args.drag or args.chrome or args.editor or args.shell:
             return ["sh", "-c", 'printf "%s\\n" "$$" > paired-ink-dis.pid; exec "$@"', "paired-ink", *argv]
         return argv
 
@@ -149,7 +154,11 @@ def check(args, directory, movie, mode):
         timeout = 100
         expected = {}
         provider_trace = ("PASS local ink drew and canceled while Dis was suspended",
-                          "PASS 201 local ink motions before release")
+                          "PASS 201 local ink motions before release",
+                          "PASS AS committed, undid and restored vector ink with Dis suspended")
+    if args.shell:
+        expected = {"shell-ok.txt": "shell-ok\n"}
+        provider_trace = ("PASS AS shell line changed with Dis suspended",)
     if args.chrome:
         expected = {}
         provider_trace = ("PASS local palette opened with Dis suspended",
@@ -166,7 +175,7 @@ def check(args, directory, movie, mode):
             raise RuntimeError(f"{mode}: {name} did not contain the exact edited UTF-8 text")
     if args.drag:
         return verify_local_drag(directory, capture, mode)
-    if args.chrome:
+    if args.chrome or args.shell:
         return None
     if args.editor:
         print(f"PASS {mode}: local editor syntax colors, line numbers, replacement and snapshot save")
@@ -526,6 +535,7 @@ def main():
     scenarios.add_argument("--camera", action="store_true", help="zoom, draw and reset the paired SVG camera")
     scenarios.add_argument("--ink", action="store_true", help="preview and cancel ink while the test Dis child is suspended")
     scenarios.add_argument("--editor", action="store_true", help="edit locally while the test Dis child is suspended")
+    scenarios.add_argument("--shell", action="store_true", help="edit a shell line while the test Dis child is suspended")
     scenarios.add_argument("--merge", action="store_true", help="cut a fill with the brush and move the resulting stroke")
     scenarios.add_argument("--sweep", action="store_true", help="draw one closed vector brush loop with SDL input")
     args = parser.parse_args()
@@ -541,7 +551,7 @@ def main():
     elif not all(tools):
         parser.error("building a test movie requires --player, --as2, --fir and --swl")
     if (args.mdi or args.thumbnails or args.vector or args.camera or args.ink or args.merge or args.sweep or
-            args.overlays or args.drag or args.chrome or args.editor) and not args.native_events:
+            args.overlays or args.drag or args.chrome or args.editor or args.shell) and not args.native_events:
         parser.error("the selected desktop scenario requires --native-events")
     if args.native_events:
         args.text = args.window = True

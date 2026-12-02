@@ -653,7 +653,8 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
         if (request.reply == nil) {
             continue;
         }
-        if (request.operation == Save || request.operation == Shutdown || request.operation == Open ||
+        if (request.operation == Save || request.operation == FetchSource || request.operation == SyncSource ||
+            request.operation == Shutdown || request.operation == Open ||
             request.operation == ExportSelection || request.operation == CutSelection || request.operation == PasteSelection ||
             (request.operation == VectorControl && request.event != nil &&
              (request.event.code == 5 || request.event.code == 6)) ||
@@ -686,6 +687,22 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
         if (request.operation == Shutdown) {
             vector->cancel(doc);
             stop = 1;
+        } else if (request.operation == FetchSource) {
+            # EN/RU: Canonical file snapshot / Канонический снимок файла.
+            transfer = vector->svg(doc);
+        } else if (request.operation == SyncSource) {
+            # EN/RU: Validate a frozen AS drawing before saving / Проверить снимок AS перед записью.
+            e := request.event;
+            status = Idecore->Conflict;
+            if (e != nil && e.code == 1 && e.flags == doc.revision && doc.revision < Sys->Maxint) {
+                (parsed, incoming) := vector->parse(request.text);
+                status = vectorstatus(parsed);
+                if (parsed == vector->Ok) {
+                    incoming.revision = doc.revision + 1;
+                    incoming.saved = doc.saved;
+                    doc = incoming;
+                }
+            }
         } else if (request.operation == DrawStroke) {
             status = Idecore->Conflict;
             if (!inkfailure) {

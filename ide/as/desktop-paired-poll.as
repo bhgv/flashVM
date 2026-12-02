@@ -24,8 +24,12 @@ function pollDesktopInput(resizeOnly) {
         var code = hostInput.get("code");
         var phase = hostInput.get("phase");
         var control = hostInput.get("control");
-        if (!_root.handleDesktopEditorKey(editor, 1, code, phase, "", control)) {
-            var posted = _root.queueDesktopEditorKey(code, phase, control, !!editor);
+        if (!(code - 13) * phase * !!desktopFront.getInstanceAtDepth(7).item57) {
+            desktopEditorInputHeld = true;
+        }
+        if (!_root.dispatchDesktopFocusedKey(1, code, phase, "", control)) {
+            var posted = _root.queueDesktopEditorKey(code, phase, control,
+                !!editor + !!_root.activeDesktopShell() + !!_root.activeDesktopSVG());
         }
     }
     if (!(desktopInputKind - 2)) {
@@ -42,7 +46,9 @@ function pollDesktopInput(resizeOnly) {
                 desktopPointerPhase = 1;
             }
         }
-        desktopPointerSent = _root.sendDesktopPointer();
+        if (desktopPointerCode) {
+            desktopPointerSent = _root.sendDesktopPointer();
+        }
     }
     if (!(desktopInputKind - 3)) {
         desktopPointerCode = 5;
@@ -67,8 +73,7 @@ function pollDesktopInput(resizeOnly) {
     }
     if (!(desktopInputKind - 4)) {
         desktopTyped = hostInput.get("text");
-        var editor = _root.activeDesktopEditor();
-        if (!!desktopTyped * !_root.handleDesktopEditorKey(editor, 4, 0, 0, desktopTyped, false)) {
+        if (!!desktopTyped * !_root.dispatchDesktopFocusedKey(4, 0, 0, desktopTyped, false)) {
             desktopOutgoing = "fvd1:000000050000000000000000000000000000000000000000" + desktopTyped;
         }
     }

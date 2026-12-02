@@ -33,12 +33,12 @@ def chrome_sources(work):
 def build_movie(output, as2, fir, swl, observers=(), fps=60):
     output = output.resolve()
     parts = ("word", "layers", "placement", "group", "pick-layer", "pick", "resize", "viewport-preview", "pointer", "menu-pointer", "pointer-queue",
-             "drag", "drag-finish", "drag-placement", "drag-replay", "drag-poll", "raise", "window-placement", "window-bounds",
+             "drag", "drag-finish", "drag-placement", "drag-replay", "drag-poll", "gesture-offer", "raise", "window-placement", "window-bounds",
              "window-grid", "window-scale", "window-zoom", "window-zoom-apply",
              "pane-worker", "retire-panes", "gesture-task", "gesture-result", "gesture-send", "gesture-collect",
              "gesture-ack", "gesture-receipt", "gesture-input",
              "chrome-worker", "chrome-menu-worker", "chrome-lane", "chrome-lane-send", "chrome-submit", "chrome-start",
-             "chrome-configure", "chrome-apply", "chrome-collect", "chrome-viewport-ack",
+             "chrome-configure", "chrome-apply", "chrome-collect", "chrome-viewport-ack", "chrome-viewport",
              "chrome-draw-item", "chrome-skin", "chrome-shelf", "chrome-menu", "chrome-popup", "chrome-table",
              "chrome-window", "chrome-title-at", "chrome-tap", "chrome-root-window", "chrome-maximize",
              "chrome-replay-maximize", "chrome-show-maximize", "chrome-input", "chrome-route", "chrome-wheel", "chrome-capture", "chrome-press", "chrome-map",
@@ -47,6 +47,7 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60):
              "editor-colors", "editor-token", "editor-projection", "editor-navigation", "editor-operation",
              "editor-worker", "editor-queue", "editor-exchange",
              "editor-transport", "editor-scene", "editor-paint", "editor-label", "editor-sync", "editor-input", "editor-pointer", "editor-tool", "editor-search",
+             "shell-model", "shell-worker", "shell-paint", "shell-scene", "shell-input",
              "mirror-source", "mirror-card", "mirror-pixels", "mirror", "atlas",
              "atlas-place", "atlas-refresh", "atlas-schedule",
              "compose", "theme", "art", "primitive", "round", "cull", "item", "items", "item-step",
@@ -54,10 +55,13 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60):
              "vector-reset", "vector-paint", "vector-decode", "vector-path", "vector-node", "vector-cubic", "vector-draw",
              "vector-finish", "vector-tools", "vector-button", "vector-palette", "vector-control", "vector-input",
              "vector-pointer", "vector-unproject", "ink-style", "ink-input",
+             "svg-codec", "svg-model", "svg-primitives", "svg-camera", "svg-brush", "svg-brush-model", "svg-fit", "svg-cut", "svg-merge", "svg-selection",
+             "svg-bounds", "svg-transform", "svg-nodes", "svg-node-tools", "svg-tools", "svg-gesture", "svg-plan", "svg-hints", "svg-projection", "svg-commands", "svg-worker", "svg-paint",
+             "svg-guides", "svg-handles", "svg-present", "svg-order", "svg-scene", "svg-input", "svg-contact", "svg-pointer", "svg-keys", "svg-ink",
              "ink-start", "ink-paint", "ink-dot", "ink-sample", "ink-cancel", "ink-present", "ink-release", "ink-send",
              "ink-prepare", "ink-ready", "ink-collect", "ink-take", "ink-capsule", "ink-outline",
              "ink-simplify", "ink-clearance", "ink-wall", "ink-caps", "ink-fit", "ink-wall-ready",
-             "ink-next", "palette-item", "palette-discard", "palette-begin", "palette-batch", "palette-stage", "palette-end",
+             "ink-tasks", "ink-next", "palette-item", "palette-discard", "palette-begin", "palette-batch", "palette-stage", "palette-end",
              "begin", "end", "commit", "metadata", "apply-record", "layout-credit", "outgoing", "terminal", "view")
     sources = tuple(SOURCES / f"desktop-paired-{part}.as" for part in parts) + tuple(observers)
     with TemporaryDirectory(prefix="desktop-view-", dir=output.parent) as temporary:
@@ -74,6 +78,11 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60):
             for command in ((fir / "fir1", "check", ir),
                             (fir / "fir1_opt", ir, optimized), (fir / "fir1", "object", optimized, obj)):
                 subprocess.run(command, check=True, timeout=20)
+            # EN/RU: One DoAction per object / Одна запись DoAction на объект.
+            with obj.open("rb") as object_file:
+                header = object_file.read(24)
+            if int.from_bytes(header[16:20], "little") > 65536:
+                raise RuntimeError(f"{source.name} exceeds the FlashVM DoAction limit of 65536 bytes")
             objects.append(obj)
         movie = work / "desktop-view.swf"
         subprocess.run((swl, "link", movie, *objects, "--size", "960", "640", "--fps", str(fps)),

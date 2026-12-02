@@ -14,6 +14,9 @@ Idedesktop: module
     DiagnosticView: con 65584; # View: ticket, pane, physical line and two scalar words followed by the error note.
     SourceView: con 65585; # View: ticket, pane, revision, then instance/saved/focus words and language.
     SourceSearch: con 65586; # Confirmed search or replacement for the local AS buffer.
+    TerminalView: con 65587; # Staged terminal slot, ownership generation and focus.
+    TerminalOutput: con 65588; # Slot generation, slot, status and appended terminal text.
+    VectorView: con 65589; # Staged SVG slot, ownership generation and revision.
     ChromeTool, ChromeSelect, ChromeMaximize, ChromeViewport: con iota + 1;
     VectorEditor: con 17; # Create another independently owned vector document.
     BeginView: con 65569; # flags=last processed drop, width/height, ticket/count/scroll/scale/pan/reveal.

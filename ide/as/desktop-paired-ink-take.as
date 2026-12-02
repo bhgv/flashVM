@@ -9,18 +9,30 @@
 // Вернуть true после снятия первого события у владельца FlashVM.
 function takeDesktopInk(kind, code, phase) {
     var handled = false;
-    var active = !(!desktopInkClip) * !desktopInkPreparing * !desktopInkSending * desktopReady;
+    var local = !!desktopInkPane._desktopVector;
+    var active = !!desktopInkClip * !desktopInkPreparing * !desktopInkSending * (desktopReady + local);
     if (active * !(kind - 8) * !(code - 6)) {
         var discarded = _root.discardDesktopInk();
         var painted = _root.publishDesktopInk();
         handled = true;
     }
-    if (active * !(kind - 2) * !(code - 1) * (phase - 2)) {
+    var follow = !(kind - 2) * !(code - 1) * !!(phase - 2);
+    if (local * !!desktopInkPointer) {
+        follow = !(kind - desktopInkPointer[0]) * !(code - desktopInkPointer[1]) *
+            !!(phase - 2 + !(kind - 8));
+        if (!(kind - 2)) {
+            follow = follow * !!(phase - 2);
+        }
+    }
+    if (active * follow) {
         desktopPointerPane = desktopInkPane;
         desktopPointerId = desktopInkSlot;
         desktopPointerCamera = desktopInkCamera;
         desktopPointerCode = 1;
         desktopPointerPhase = 3 - phase + 3 * !(phase - 3);
+        if (!(kind - 8)) {
+            desktopPointerPhase = phase;
+        }
         desktopPointerTime = hostInput.get("timeMs");
         desktopPointerOffset = 0 - 1;
         var placed = _root.placeDesktopVectorPointer();

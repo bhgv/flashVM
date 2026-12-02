@@ -30,6 +30,8 @@ routeDesktopEditorPointer = function(phase, code, x, y) {
                         var cleared = _root.paintDesktopEditor(old);
                     }
                     desktopEditorActive = editor.slot;
+                    desktopSVGActive = 0;
+                    desktopShellActive = 0;
                     editor.focused = true;
                     var focused = desktopChromeCommands.push([2, editor.slot, ""]);
                     var raised = _root.raiseDesktopWindow(editor.pane, false);
@@ -56,6 +58,9 @@ routeDesktopEditorPointer = function(phase, code, x, y) {
 // EN/RU: Accept editor input from the native offer / Принять ввод редактора из нативного события.
 routeDesktopOfferedPointer = function(kind, code, phase) {
     var handled = _root.routeDesktopChrome(kind, code, phase, desktopPointerX, desktopPointerY);
+    if (!handled * !desktopEditorInputHeld * !desktopFront.getInstanceAtDepth(7).item57) {
+        handled = _root.routeDesktopSVGInput(kind, code, phase);
+    }
     if (!handled * !desktopEditorInputHeld) {
         if (!(kind - 2) * !(code - 1)) {
             phase = phase + !(phase - 1) - !(phase - 2);

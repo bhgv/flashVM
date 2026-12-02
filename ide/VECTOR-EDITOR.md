@@ -16,40 +16,28 @@ combined eight-window limit. Text editors, vector documents, Help and console
 coexist. Window movement, max/normal, desktop zoom, thumbnails, docking and
 revealing use the existing layout owner. A thumbnail contains the actual paths.
 
-There is no separate mock browser/canvas application. Authoring logic and Undo/
-Redo run in portable Limbo/Dis. The FlashVM context owner receives copied path
-commands. Normal raster preparation now builds detached native paths directly;
-the legacy MovieClip drawing route remains available. Live Brush/Pen input stays
-in C until release, then a separate Limbo worker acquires the frozen trajectory.
-See [native ink and native-sized maximization](NATIVE-INK.md). No worker uses a
-VM/font/document pointer. This is scheduled Dis ownership, not parallel VM/GC.
+Each paired window has an AS system thread for its document, tools, camera and
+history. SDL events wake the workers independently of SWF frames. FlashVM owns
+the live MovieClip tree and draws cubic paths directly. DisVM owns the mounted
+files. Open reads a file snapshot; Save writes a frozen document after checking
+the revision. Ordinary drawing sends no point events or pixel buffers over the
+transport.
 
 ![Actual MovieClip vector window and thumbnail](assets/vector-v0.1718.png)
 
 ## Drawing
 
-Tools are arranged vertically on the **left** of each canvas: Brush, Rectangle,
-Ellipse, Line, Pen, Undo, Redo, size minus/plus, closed-shape Fill, and Finish
-(checkmark, visible with Line). Six colours form a vertical column on the **right**.
-The caption reports the selected tool and brush diameter (1..32); +/- adjusts it.
-Rectangle/Ellipse/Line use a one-logical-unit outline rather than brush diameter.
-Pen retains its stroked-centerline width. Controls are rounded real MovieClips;
-`chrome/vector-control.as` owns their view and Limbo owns commands/state. Source
-panes and thumbnails each own17 control children. The screenshot shows the current vertical toolbar.
+The left palette contains the drawing, object and node tools and the history
+controls. The right palette contains colors or node commands. The paper has
+logical coordinates from 0 to 1000 horizontally and 0 to 600 vertically. The
+window, the table transform and the document camera all contribute to pointer
+placement.
 
-During a geometric drag, native C keeps just the start and latest endpoint and
-shows a destination-XOR outline, without fill or per-motion Dis round trips.
-Release publishes the chosen colour; Rectangle/Ellipse apply the Fill preference.
-**Line continues the current figure:** a later drag starts from the preceding
-endpoint, wherever that drag begins. Finish ends an open figure without filling
-it. Releasing within8 logical units of the first node (after at least two
-segments) snaps to it, closes the figure and permits Fill. The whole connected
-figure is one Undo unit. A tool/colour change ends the open figure. Save preserves
-its current open or closed path as SVG. Brush and Pen still retain native samples
-and refine only after release in a separate Limbo process.
-
-The owner accepts keyboard shortcuts and asynchronous/batched SDL text commands.
-Node selection/editing remains future work.
+A brush draws a vector stroke as the pointer moves. On release the AS worker
+fits the editable outline. It uses cubic caps and walls where possible and
+vector capsules for crossings and tight turns. A straight stroke crossing an
+entire fill can cut it into vector pieces. Cuts through arbitrary curves and
+general Merge Drawing intersections still need a native implementation.
 
 | Key | Action |
 | --- | --- |
@@ -67,48 +55,11 @@ Node selection/editing remains future work.
 | Ctrl+Shift+S | Choose another SVG path |
 | Ctrl+O | Read supported SVG into the active clean vector document |
 
-The page has logical coordinates 0..1000 by0..600. A uniform scale fits it below
-the toolbar, with a logical 20-unit stroke margin. Mouse hit proposals use the
-actual composed MovieClip matrices, including table/window zoom and pan. The
-Limbo app independently admits the completed view ticket, frontmost pane and
-source revision before sending the gesture to its owner. Two/three-contact
-window/desktop gestures cancel a pending brush gesture and retain existing policy.
-After an admitted canvas press, the gesture captures that pane. Continuations use
-its current composed matrix and clamp to the page, rather than re-hit another
-widget. Escape cancels; ordinary commands/focus changes finish at the last admitted
-sample. Existing multi-contact window/table gestures retain their cancellation policy.
-
-Brush and Pen keep raw samples while the pointer moves: no curve fitting or
-sample decimation in the live path. Captured native motion is not coalesced away
-and does not wait for the previous raster to complete. Pen becomes a stroked
-midpoint-quadratic centerline after release, preserving the final endpoint.
-Brush sweeps a round nib of width1..32, then traces and simplifies the **filled
-boundary** after release. Visible connected same-colour filled shapes/brush areas
-unite, including transitive connections; enclosed holes remain compound subpaths.
-Different-colour overlays are respected; covered older paint is not resurrected.
-The implementation uses a bounded1000×600 packed coverage grid, then fits the original traced boundary
-with per-axis figure extent/100 budgets, without the old0.75-unit simplification. This is quantized vectorization,
-not an exact analytic Boolean operation. Imported curves use32 subdivisions
-for union coverage. Pressure, erasing, node editing, layers and animation are future work.
-
-Live panes use a separate spawned Limbo process for final geometry, independent
-of the Flash frame clock. This is scheduled Dis work, not a claim of parallel
-native VM/GC execution. The owner first commits visible raw ink and one Undo unit,
-then sends immutable raw snapshots to the supervisor. Every new fitting job cancels
-the preceding calculation at cooperative checkpoints and discards its pending
-result. Raw native gestures stay ordered and are all included in the replacement
-snapshot. Only the latest result publishes. Save joins current work; mixed portable
-input first adopts pending native capture so a fallback cannot omit a stroke.
-Worker failure or geometry quota refusal retains raw ink and reports a diagnostic.
-No periodic10-second fitting is enabled yet: refinement currently runs on release.
-
-Rectangles use lines and close. Ellipses use four cubic Bézier segments with kappa0.55228475
-(an approximation, not exact rational conics). All paths use
-the same generic commands for preview, committed drawing, history and SVG export.
-A preview changes no committed path/history; release commits once. Sixteen Undo
-and sixteen Redo states retain immutable path references. Undo/Redo creates a new
-revision and conservatively marks the document dirty even if geometry matches an
-older saved state. Dirty title/close/quit protection is shared with text windows.
+A press on the paper captures the current drawing until release or
+cancellation. Undo and Redo keep up to sixteen immutable snapshots each. A line
+figure can span several gestures and commits as one history entry when finished
+or closed. Preview geometry stays out of the stored SVG. Zooming and tool
+selection leave the document revision unchanged.
 
 ## SVG files and refusal policy
 
@@ -153,27 +104,13 @@ Filesystem writes may block the VM owner and are checked overwrites, **not atomi
 replacement/fsync**: an I/O failure can leave a partial destination file. The
 original in-memory artwork remains available for another Save.
 
-## Bounds and presentation protocol
+## Limits
 
-Limits are local resource policy, not SVG/Dis64 wire requirements:32 paths,
-4096 commands/path,16384 commands/document,1 MiB complete UTF-8 SVG input.
-Authoring reserves4096 commands before starting a gesture, so admission is
-conservative. At the sample bound, the retained raw stroke commits as one Undo unit with
-a Limit status; new samples are refused and earlier points are never decimated. The complete drawing stream is bounded by660000 bytes.
-Raw contour tracing also has an explicit65536-vertex intermediate budget.
-
-`Idedeskpane.Reply.drawing` carries a complete copied snapshot. Local UI codes
-65576/65577 stage Begin/data fragments inside the ordinary desktop Begin/End:
-Begin identifies pane/revision/exact bytes and explicit private version2. The
-complete stream starts with tool/colour/width/fill/Undo/Redo and path count;
-data has the same view ticket and
-exact next byte offset, at most1024 bytes. The native adapter validates the whole
-stream, every style, range, opcode and extent before scene commit. Missing,
-reordered, duplicate, overlong or malformed fragments cannot commit partial paths.
-These are private UI codes, **not shared Dis64 format/opcode IDs**. Old unversioned
-vector messages are rejected. Hit metadata uses signed int32 cells -2..-18;
-raw uint32 parse results are explicitly sign-extended on NC64. Exported module
-signatures changed: rebuild/install the matching .dis/.m application together.
+The document can contain up to 32 paths and 16,384 commands in all, with at
+most 4,096 commands per path. The file reader allows up to 1 MiB of UTF-8 SVG.
+The AS worker publishes ordered path fragments to the FlashVM display-list
+owner and sends a complete document to the file owner at a file operation.
+Portable Dis modules can still use the separate copied drawing protocol.
 
 ## Verification and sources
 
@@ -194,7 +131,7 @@ Interpreter and JIT dispatch are checked separately. Replay/pixel tests are not
 physical-device acceptance or a measured input-latency benchmark. The existing
 lazy Coco/R text-colour service remains independent of this vector document model.
 
-## Preview, fill and Pen (v0.1718)
+## Portable preview, fill and Pen (v0.1718)
 
 Fill is a closed-shape preference, not a scheduling switch. It cannot fill an
 open Pen centerline or unfinished Line figure. Pen is now in the left tool column,

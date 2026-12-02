@@ -172,6 +172,9 @@ serve(sys: Sys, control: Processctl, shell: Sh, fields: Idefield, policy: Ideinp
     scroll := 0;
     running := 1;
     inputopen := 1;
+    local := 0; # An AS pane has fetched the transcript and owns the command line.
+    delta := ""; # Bounded output accumulated since the last delivery.
+    reset := 0; # The next delivery replaces the tail after an overflow.
     parked := chan of int; # No receiver while the pane has no repaint to publish.
     notification := parked;
     for (;;) {
@@ -182,6 +185,12 @@ serve(sys: Sys, control: Processctl, shell: Sh, fields: Idefield, policy: Ideinp
             continue;
         (status, chunk) := <-received =>
             transcript = append(transcript, chunk);
+            if (local) {
+                if (len chunk + len delta > Scrollback) {
+                    reset = 1;
+                }
+                delta = append(delta, chunk);
+            }
             if (scroll) {
                 scroll += len chunk;
             }
@@ -207,7 +216,36 @@ serve(sys: Sys, control: Processctl, shell: Sh, fields: Idefield, policy: Ideinp
                 "", "", 0, 0, 0, -1, -1, 0, 0, "", 0, "", "", nil, 0, "", nil, nil);
             return;
         }
-        if (request.operation == Idedeskpane->Snapshot) {
+        transfer := "";
+        outputflags := 0;
+        if (request.operation == Idedeskpane->FetchSource) {
+            local = 1;
+            transfer = transcript;
+            delta = "";
+            reset = 0;
+            outputflags = running && inputopen;
+            status = Idecore->Ok;
+        } else if (request.operation == Idedeskpane->TerminalDelta && local) {
+            transfer = delta;
+            outputflags = (running && inputopen) + 2 * reset;
+            delta = "";
+            reset = 0;
+            status = Idecore->Ok;
+        } else if (request.operation == Idedeskpane->SubmitLine && local && running && inputopen) {
+            submitted := request.text;
+            if (len submitted <= 2 * Idefield->MaxCharacters + 1 &&
+                (submitted == "" || submitted[len submitted - 1] == '\n')) {
+                alt {
+                lines <-= submitted =>
+                    transcript = append(transcript, submitted);
+                    if (submitted == "") {
+                        inputopen = 0;
+                    }
+                    status = Idecore->Ok;
+                * => status = Idecore->Conflict;
+                }
+            }
+        } else if (request.operation == Idedeskpane->Snapshot) {
             status = Idecore->Ok;
         } else if (request.operation == Idedeskpane->Input && request.event != nil) {
             event := request.event;
@@ -304,7 +342,7 @@ serve(sys: Sys, control: Processctl, shell: Sh, fields: Idefield, policy: Ideinp
             }
         }
         request.reply <-= Idedeskpane->Reply(request.id, status, Idedeskpane->Terminal,
-            "Terminal", body[first:last], 0, 0, first, caret, anchor, 0, 0, "", 0, "", "", nil, 0, "", nil, nil);
+            "Terminal", body[first:last], outputflags, 0, first, caret, anchor, 0, 0, transfer, 0, "", "", nil, 0, "", nil, nil);
     }
 }
 

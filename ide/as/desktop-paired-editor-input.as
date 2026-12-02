@@ -73,13 +73,34 @@ queueDesktopEditorKey = function(code, phase, control, source) {
 };
 
 
+// EN/RU: Route one admitted key by local focus / Направить принятую клавишу по локальному фокусу.
+dispatchDesktopFocusedKey = function(kind, code, phase, text, control) {
+    var terminal = _root.activeDesktopShell();
+    var svg = _root.activeDesktopSVG();
+    var consumed = false;
+    if (terminal) {
+        consumed = _root.handleDesktopShellKey(terminal, kind, code, phase, text, control);
+    } else {
+        if (svg) {
+            consumed = _root.handleDesktopSVGKey(svg, kind, code, phase, text, control);
+        } else {
+            var editor = _root.activeDesktopEditor();
+            consumed = _root.handleDesktopEditorKey(editor, kind, code, phase, text, control);
+        }
+    }
+    return consumed;
+};
+
+
 // EN: Accept only head-of-line text or key events while Dis is busy. Keep the
 // first workspace key as a barrier and leave its successors in the native queue.
 // RU: При занятом Dis принимать только текст или клавишу в голове очереди.
 // Первую команду рабочего пространства отложить, следующие события оставить в SDL.
 drainDesktopEditorKeys = function() {
     var editor = _root.activeDesktopEditor();
-    var quota = 24 * !!editor * !desktopEditorDeferred * !desktopEditorInputHeld;
+    var terminal = _root.activeDesktopShell();
+    var svg = _root.activeDesktopSVG();
+    var quota = 24 * (!!editor + !!terminal + !!svg) * !desktopEditorDeferred * !desktopEditorInputHeld;
     var ready = false;
     while (quota) {
         var kind = hostInput.take(4);
@@ -90,7 +111,7 @@ drainDesktopEditorKeys = function() {
             var code = hostInput.get("code");
             var phase = hostInput.get("phase");
             var control = hostInput.get("control");
-            var consumed = _root.handleDesktopEditorKey(editor, kind, code, phase, hostInput.get("text"), control);
+            var consumed = _root.dispatchDesktopFocusedKey(kind, code, phase, hostInput.get("text"), control);
             if (!consumed) {
                 desktopEditorDeferred = [code, phase, control];
                 quota = 1;

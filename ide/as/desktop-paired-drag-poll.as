@@ -18,16 +18,8 @@ function pollDesktopDrag(allowPress) {
         } else {
             var code = hostInput.get("code");
             var phase = hostInput.get("phase");
-            if (allowPress * !desktopMenuPending) {
-                desktopPointerX = hostInput.get("x");
-                desktopPointerY = hostInput.get("y");
-                handled = _root.takeDesktopInk(kind, code, phase);
-                if (!handled) {
-                    var picked = _root.pickDesktopPane();
-                    handled = _root.routeDesktopOfferedPointer(kind, code, phase);
-                }
-            }
-            if (allowPress * !desktopMenuPending * !handled) {
+            handled = _root.offerDesktopPointer(kind, code, phase, allowPress);
+            if (allowPress * !desktopMenuPending * !handled * !desktopSVGWaiting * !desktopEditorInputHeld) {
                 var wheelZoom = !(kind - 3) * hostInput.get("control");
                 var pinch = !(kind - 8) * (!(code - 4) + !(code - 5));
                 if (wheelZoom + pinch) {

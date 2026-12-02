@@ -8,7 +8,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version: **0.1908**. [Русская версия](README.ru.md).
+Development version: **0.1909**. [Русская версия](README.ru.md).
 
 [Limbo .bs scripts in Inferno sh](compiler/limbo/SCRIPT.md)
 

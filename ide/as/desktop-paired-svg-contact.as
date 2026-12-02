@@ -1,0 +1,50 @@
+// Copyright (c) 2026 bhgv
+// EN: Route SDL gestures and shortcuts directly to each SVG pane's worker.
+// RU: Направлять жесты SDL и клавиши прямо потоку SVG-панели.
+
+
+// EN: Queue one ordered point and replace stale adjacent motion work.
+// RU: Поставить точку в очередь и заменить устаревшие соседние движения.
+desktopSVGGestureInput = function(svg, phase, point) {
+    var radius = Math.max(2, 14 / point[3]);
+    var message = ["point", phase, point[1], point[2], radius, hostInput.get("control")];
+    var previous = svg.queue[svg.queue.length - 1];
+    if (previous) {
+        if (!(phase - 2) * !previous[0][0].indexOf("point") * !(previous[0][1] - 2)) {
+            previous[0] = message;
+        } else {
+            var queued = _root.queueDesktopEditorJob(svg, message, false);
+        }
+    } else {
+        var queued = _root.queueDesktopEditorJob(svg, message, false);
+    }
+};
+
+// EN/RU: Keep the next press behind the latest tool reply / Дождаться смены инструмента перед следующим нажатием.
+queueDesktopSVGTool = function(svg, code, x, y) {
+    svg.toolJobs = svg.toolJobs + 1;
+    var queued = _root.queueDesktopEditorJob(svg, ["tool", code, x, y], function(result) {
+        svg.toolJobs = svg.toolJobs - 1;
+        var updated = _root.applyDesktopSVG(svg, result);
+    });
+};
+
+
+// EN: Bind the live vector preview to one pane's style and camera.
+// RU: Привязать векторный предпросмотр к стилю и камере панели.
+beginDesktopSVGInk = function(svg, point, style) {
+    desktopPointerPane = svg.pane;
+    desktopPointerId = _root.desktopEditorWord(svg.slot);
+    desktopPointerOffset = point[1] + 1001 * point[2];
+    desktopPointerTime = hostInput.get("timeMs");
+    desktopPointerScale = point[3];
+    desktopVectorPointerScale = svg.scale;
+    var camera = svg.frame[4];
+    desktopPointerCamera = _root.desktopEditorWord(camera[0]) + _root.desktopEditorWord(camera[1]) +
+        _root.desktopEditorWord(camera[2]);
+    desktopInkStyle = _root.desktopEditorWord(svg.base) + _root.desktopEditorWord(style[1]) +
+        _root.desktopEditorWord(style[2]) + style[0];
+    desktopInkTool = style[0];
+    var mapped = _root.placeDesktopVectorPointer();
+    var started = _root.startDesktopInk();
+};

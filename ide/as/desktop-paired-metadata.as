@@ -4,6 +4,8 @@
 
 
 function applyDesktopMetadata(kind) {
+    var terminal = _root.desktopShellMetadata(kind, desktopWire);
+    var svg = _root.stageDesktopSVG(kind, desktopWire);
     if (!kind.indexOf("00010021")) {
         desktopBegan = _root.beginDesktopScene();
     }

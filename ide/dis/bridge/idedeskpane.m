@@ -11,6 +11,7 @@ Idedeskpane: module
     DrawStroke: con 17; # Released Brush/Pen. Packed points, revision in event.flags, timing flag in event.first.
     MarkDiagnostic: con 18; # Revision-bound compiler selection and display; nil event clears.
     FetchSource, SyncSource: con iota + 19; # Paired editor snapshots via a separate exchange.
+    SubmitLine, TerminalDelta: con iota + 21; # Committed shell input and pending output only.
 
 
     # First compiler error in a source snapshot. Первая ошибка в снимке исходника.

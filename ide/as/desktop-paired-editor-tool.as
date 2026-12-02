@@ -23,5 +23,14 @@ routeDesktopEditorTool = function(pending) {
             handled = true;
         }
     }
+    var drawing = desktopSVG[desktopSVGActive];
+    if (!handled * !!drawing.frame * !!pending * !(pending[0] - 1)) {
+        var tool = pending[1];
+        var key = 90 * !(tool - 23) + 89 * !(tool - 24) + 67 * !(tool - 14) +
+            88 * !(tool - 15) + 86 * !(tool - 16);
+        if (key) {
+            handled = _root.desktopSVGKeyCode(drawing, key, true);
+        }
+    }
     return handled;
 };

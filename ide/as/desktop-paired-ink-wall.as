@@ -9,7 +9,7 @@
 // RU: Прочитать копию точек, диаметр, направление ±1 и флаг кольца.
 // Вернуть одну стенку SVG или пустую строку, если
 // внутренний стык задевает соседний стык.
-asinc function traceDesktopBrush(points, width, step, closed) {
+wallDesktopBrush = function(points, width, step, closed) {
     var radius = width / 2;
     var commands = [];
     var valid = true;
@@ -98,4 +98,4 @@ asinc function traceDesktopBrush(points, width, step, closed) {
         result = commands.join("");
     }
     return result;
-}
+};

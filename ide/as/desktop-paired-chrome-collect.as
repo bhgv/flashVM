@@ -4,8 +4,9 @@
 
 function collectDesktopChrome() {
     var pending = false;
-    if (desktopViewportPending) {
+    if (desktopViewportPending * (desktopViewportDue + !!desktopChromeCommands.length)) {
         desktopViewportPending = false;
+        desktopViewportDue = false;
         desktopViewportFlight = [desktopLocalPan, desktopLocalScroll];
         desktopWord = desktopLocalPan;
         var encoded = _root.encodeDesktopWord();

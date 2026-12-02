@@ -10,6 +10,9 @@ function pickDesktopLayer() {
         desktopPointerLayer = desktopFront.getInstanceAtDepth(desktopPointerLayerDepth);
         if (!(desktopPointerLayerDepth - desktopPaletteLayerDepth)) {
             desktopPointerLayer = desktopPointerLayer.getInstanceAtDepth(desktopFrontPaletteDepth);
+            if (desktopLocalChrome * !desktopMenuOpen) {
+                desktopPointerLayer = false;
+            }
         }
         desktopPointerDepth = desktopPointerLayer.getChildDepthAtPoint(desktopPointerX, desktopPointerY);
         if (desktopPointerDepth) {

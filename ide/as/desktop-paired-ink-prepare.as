@@ -2,7 +2,7 @@
 // EN: Smooth a released brush stroke in copied page units on a detached thread.
 // RU: Сгладить завершённый мазок в единицах листа в отдельном потоке.
 
-asinc function prepareDesktopBrush(samples) {
+smoothDesktopBrush = function(samples) {
     var timeAt = function(at) {
         return ("0x" + samples.substr(at + 5, 6)) * 1;
     };
@@ -32,4 +32,4 @@ asinc function prepareDesktopBrush(samples) {
         anchor = anchor + word.substr(0 - 5);
     }
     return anchor + samples.substr(last, 5);
-}
+};

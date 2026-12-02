@@ -8,8 +8,8 @@ function wheelDesktopChrome(x, y, hit, left, right, map) {
             var scrolled = _root.submitDesktopChrome(3 + right, [4, 0, wheel, 0]);
             consumed = true;
         } else {
-            var camera = desktopReady + !desktopLayoutBusy;
-            if (camera * !(hit - 10) * !left * !right * !Math.max(0, 48 - y)) {
+            if (!(hit - 10) * !left * !right * !Math.max(0, 48 - y)) {
+                desktopTableOwned = true;
                 var scrolled = _root.submitDesktopChrome(2, [4, 0, wheel, 0]);
                 consumed = true;
             }

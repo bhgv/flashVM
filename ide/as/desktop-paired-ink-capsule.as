@@ -2,7 +2,7 @@
 // EN: Fit an unclipped straight brush stroke.
 // RU: Построить прямой мазок внутри листа.
 
-asinc function outlineDesktopBrush(points, diameter) {
+straightDesktopBrush = function(points, diameter) {
     var xy = function(at) {
         var point = ("0x" + points.substr(at, 5)) * 1;
         var row = Math.floor(point / 1001);
@@ -65,4 +65,4 @@ asinc function outlineDesktopBrush(points, diameter) {
             + arc(a[0], a[1], 0 - tx, 0 - ty, ty, 0 - tx) + "Z";
     }
     return outline;
-}
+};

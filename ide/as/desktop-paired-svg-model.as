@@ -1,0 +1,77 @@
+// Copyright (c) 2026 bhgv
+// EN: Retain immutable paths and bounded Undo in the pane's AS worker.
+// RU: Хранить неизменяемые контуры и ограниченную историю в потоке SVG.
+
+
+// EN: Create a private document with immutable shape revisions and bounded history.
+// RU: Создать частный документ с неизменяемыми фигурами и ограниченной историей.
+desktopSVGModel = function() {
+    var model = [];
+    model.shapes = [];
+    model.undo = [];
+    model.redo = [];
+    model.tool = 1;
+    model.previous = 1;
+    model.fill = 0;
+    model.width = 8;
+    model.color = 2382532;
+    model.camera = [100, 500, 300];
+    model.chain = [];
+    model.selected = 0 - 1;
+    model.node = 0 - 1;
+    model.change = 0;
+    model.identity = 0;
+    model.loading = "";
+    model.frozen = "";
+    model.ready = false;
+    model.identify = function(shapes) {
+        var at = 0;
+        while (Math.max(0, shapes.length - at)) {
+            var shape = shapes[at];
+            if (!shape[5]) {
+                model.identity = model.identity + 1;
+                shape[5] = model.identity;
+            }
+            at = at + 1;
+        }
+    };
+    model.commit = function(shapes) {
+        var at = 0;
+        var count = 0;
+        var valid = !Math.max(0, shapes.length - 32);
+        while (valid * Math.max(0, shapes.length - at)) {
+            var shape = shapes[at];
+            var size = shape[3].length;
+            count = count + size;
+            valid = size * !Math.max(0, size - 4096) * !Math.max(0, count - 16384);
+            at = at + 1;
+        }
+        if (valid) {
+            var entry = model.undo.push(model.shapes);
+            if (Math.max(0, entry - 16)) {
+                var removed = model.undo.shift();
+            }
+            model.redo = [];
+            var tagged = model.identify(shapes);
+            model.shapes = shapes;
+            model.change = model.change + 1;
+        }
+        return !!valid;
+    };
+    model.history = function(redo) {
+        var pick = model.undo;
+        var other = model.redo;
+        if (redo) {
+            pick = model.redo;
+            other = model.undo;
+        }
+        if (pick.length) {
+            var pushed = other.push(model.shapes);
+            model.shapes = pick.pop();
+            model.selected = 0 - 1;
+            model.node = 0 - 1;
+            model.change = model.change + 1;
+        }
+    };
+    return model;
+};

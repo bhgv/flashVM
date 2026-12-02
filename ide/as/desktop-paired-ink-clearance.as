@@ -9,7 +9,7 @@
 // RU: Проверить точки и диаметр для воркеров смещения. Несоседние отрезки
 // должны быть дальше диаметра кисти. Вернуть 2 для кольца, 1 для открытого
 // пути или ноль при обрезке или пересечении.
-asinc function checkDesktopBrush(points, width) {
+safeDesktopBrush = function(points, width) {
     var x = [];
     var y = [];
     var at = 0;
@@ -67,4 +67,4 @@ asinc function checkDesktopBrush(points, width) {
         i = i + 1;
     }
     return !(!valid) * (1 + closed);
-}
+};

@@ -26,6 +26,9 @@ collectDesktopEditorSnapshot = function(job) {
                     editor.base = ("0x" + result.value.substr(1, 8)) * 1;
                     editor.saved = ("0x" + result.value.substr(9, 8)) * 1;
                     editor.synced = job.header[5];
+                    if (editor.isVector) {
+                        var shown = _root.queueDesktopEditorJob(editor, ["view"], false);
+                    }
                     var more = _root.continueDesktopEditorSync(job.batch);
                 } else {
                     desktopEditorBarrier = false;
@@ -50,7 +53,11 @@ continueDesktopEditorSync = function(batch) {
         var queued = _root.queueDesktopEditorJob(editor, ["freeze"], function(result) {
             job.header = result;
             job.selection = !(result[5] - editor.synced);
-            var transfer = _root.collectDesktopEditorSnapshot(job);
+            if (editor.isVector * job.selection) {
+                var next = _root.continueDesktopEditorSync(batch);
+            } else {
+                var transfer = _root.collectDesktopEditorSnapshot(job);
+            }
         });
     } else {
         desktopEditorResume = batch.wire;
@@ -73,7 +80,7 @@ synchronizeDesktopEditorCommand = function(wire) {
         !code.indexOf("00000076") + !code.indexOf("00000077");
     var lifecycle = !code.indexOf("00010003");
     var toolbar = !code.indexOf("0001002e") * !wire.substr(37, 8).indexOf("00000001");
-    var pointer = !code.indexOf("00010024") * !wire.substr(61, 8).indexOf("00000001");
+    var pointer = !code.indexOf("00010024") * !wire.substr(53, 16).indexOf("0000000100000001");
     if (key * shortcut + desktopRequest * (lifecycle + toolbar + pointer)) {
         var editors = [];
         var slot = 1;
@@ -85,6 +92,14 @@ synchronizeDesktopEditorCommand = function(wire) {
             }
             if (!!editor * (!!editor.pending + editor.queue.length + dirty + !(slot - desktopEditorActive))) {
                 var added = editors.push(editor);
+            }
+            var drawing = desktopSVG[slot];
+            var changed = 0;
+            if (drawing.frame) {
+                changed = Math.abs(drawing.frame[6] - drawing.synced);
+            }
+            if (!!drawing.task * (changed + !!drawing.pending + drawing.queue.length + !(slot - desktopSVGActive))) {
+                var added = editors.push(drawing);
             }
             slot = slot + 1;
         }

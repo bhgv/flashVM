@@ -408,54 +408,26 @@ retained pane pixels. The rest of the table and the rails reuse their previous
 rasters. The visible scene, hit ticket and document revision stay stable
 during the stroke. SDL timestamps measure elapsed time independently of frames.
 
-On release, an ActionScript system thread averages interior samples in 40 ms
-windows, keeping the exact press and release. A straight or gently turning
-stroke is fitted into a cubic outline. Two independent workers trace opposite
-walls of a curve. Closed loops keep two separate contours and an empty center.
-A stroke holds up to 4,096 samples, including the final one. Its released
-geometry travels over UniBus as ordered ASCII fragments with the scene ticket
-and document revision. The pane checks and commits one editable shape and
-one Undo entry. When it overlaps existing shapes, Merge Drawing uses the
-finished outline. Thin or clipped strokes and centerlines with tight or
-crossing spans can still send sampled points for Limbo fitting. Pen uses the
-same preview and continues sending points on release.
+On release the document's AS worker fits the outline and records one Undo
+entry. The geometry is built from the sampled centerline with vector operations.
+Straight sweeps retain cubic caps. A closed sweep can retain two contours and a
+hole. Crossings can use a compound path of round nibs. Straight strip cuts can
+split a filled path without changing its surviving cubic controls.
 
-The SVG Brush works like Merge Drawing with Paint Normal in the current
-document plane. A stroke joins connected visible fills of the same color
-and cuts away covered paint of a different color. If a cut separates a fill
-into islands, each remainder can be selected and moved independently. Moving
-the upper stroke later exposes the cut. Undo restores the original geometry
-in one step. Dots and straight strokes retain four cubic arcs. Gentle turns
-keep cubic arcs along the outside of the nib. Closed paths, sharp turns and
-reversals can use one fixed round nib swept along the entire path. Loops
-preserve empty interiors, and the same vector operation clips to the page.
-Long strokes admit up to 128 simplified centerline knots. Their saved SVG
-can take part in a later cut or union within the vector operation's limits.
-The vector cut and union preserve
-untouched Bézier handles in compound paths with holes and islands. A single
-stroke can unite several visible same-color fills in the same operation.
-Shared straight edges and matching full or partial Bézier segments use the
-fill on each side to decide if the edge survives. Curves can also touch at a
-shared separating tangent and remain separately selectable. The bounded
-vector operation also handles crossings and repeated subpaths within one
-fill under SVG nonzero winding. It preserves the original Béziers in
-surviving portions, including loops inside one cubic. Unresolved tangencies
-and cases outside the vector operation's limits use the bounded mask.
+The worker publishes only changed paths to FlashVM. The native MovieClip
+`cubicCurveTo(cx1, cy1, cx2, cy2, x, y)` extension takes both controls and the
+endpoint in clip-local pixels. Path recording appends one command per call.
+The mounted file owner sees snapshots on file operations.
 
-Escape, focus or another input transition can remove an unreleased
-preview. A complete replacement scene also removes it and retires a
-released preview when the new document is drawn.
+The right shelf, the left shelf and the table each have an AS worker. Pointer
+motion changes their visible transforms immediately. The table mirrors its
+final position after a short quiet interval or before another workspace
+command. The shell's editable line and scrollback also have an AS worker.
+Enter sends one complete line and stdout arrives in bounded deltas.
 
-Use `--ink` with the same SDL fixture. It suspends its own Dis process
-to observe preview pixels and cancellation, then sends a surviving stroke
-across more than one fragment and verifies the saved SVG and final raster.
-It reports the median and 95th percentile of SDL motion-to-present latency.
-Use `--merge` to paint across an SVG fill drawn twice in the same path, move
-the stroke away, and verify the two remaining islands, the original cubic
-handles, the untouched hole, and the visible gap.
-Use `--sweep` to check the 40 ms threshold, short jitter, a closed gesture's
-cubic corners and empty center, and one Undo and Redo. A long open stroke then
-checks the editable cubic contour across multiple fragments.
+The SDL fixture offers `--chrome`, `--shell`, `--vector`, `--camera`,
+`--overlays`, `--ink`, `--merge` and `--sweep`. The console case checks a
+line typed with the Dis process suspended, then runs the command after resume.
 
 On touch input, two fingers drag a window and three pan the surface selected
 by the first contact. A two-finger distance change zooms a window, table or

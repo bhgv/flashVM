@@ -1896,7 +1896,7 @@ FVM_Result line_style(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_V
 /* Compute and return drawing. */
 FVM_Result drawing(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_Value *a, FVM_Value *out, int verb)
 {
-    unsigned int count = verb == FVM_PATH_QUADRATIC ? 4 : 2;
+    unsigned int count = verb == FVM_PATH_CUBIC ? 6 : verb == FVM_PATH_QUADRATIC ? 4 : 2;
     if (n < count)
     {
         return FVM_INVALID_ARGUMENT;
@@ -1914,7 +1914,7 @@ FVM_Result drawing(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_Valu
     {
         return r;
     }
-    double values[4] = {0, 0, 0, 0};
+    double values[6] = {0, 0, 0, 0, 0, 0};
     for (unsigned int i = 0; i < count; ++i)
     {
         r = args(c, n, a, i, 0, values[i]);
@@ -2016,13 +2016,19 @@ FVM_Result drawing(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_Valu
     command->properties["verb"] = number(verb);
     command->properties["x0"] = number(values[0]);
     command->properties["y0"] = number(values[1]);
-    if (count == 4)
+    if (count >= 4)
     {
         command->properties["x1"] = number(values[2]);
         command->properties["y1"] = number(values[3]);
     }
-    Slots appended = commands->indexed;
-    appended[(unsigned long)appended.size()] = object(command);
+    if (count == 6)
+    {
+        command->properties["x2"] = number(values[4]);
+        command->properties["y2"] = number(values[5]);
+    }
+    // EN: Insert one slot after validation. The map leaves its old state on allocation failure.
+    // RU: Вставить одну позицию после проверки. При ошибке выделения таблица сохраняет состояние.
+    commands->indexed[(unsigned long)commands->indexed.size()] = object(command);
     if (active.type != FVM_VALUE_OBJECT)
     {
         Slots additions = paths->indexed;
@@ -2032,7 +2038,6 @@ FVM_Result drawing(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_Valu
     }
 
     /* Computation / Вычисление и обновление состояния. */
-    commands->indexed.swap(appended);
     data->properties["cx"] = number(values[count - 2]);
     data->properties["cy"] = number(values[count - 1]);
     fvm_value_undefined(out);
@@ -2058,6 +2063,14 @@ FVM_Result line_to(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_Valu
 FVM_Result curve_to(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_Value *a, FVM_Value *v, void *)
 {
     return drawing(c, o, n, a, v, FVM_PATH_QUADRATIC);
+}
+
+
+/* EN: Append two cubic controls and an endpoint to this clip's retained path.
+ * RU: Добавить две кубические управляющие точки и конец в контур клипа. */
+FVM_Result cubic_curve_to(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_Value *a, FVM_Value *v, void *)
+{
+    return drawing(c, o, n, a, v, FVM_PATH_CUBIC);
 }
 
 
@@ -2155,7 +2168,7 @@ FVM_Result path(FVM_Context *c, FVM_Object *part, const FVM_Affine &matrix, FVM_
         FVM_Object *data = entry->second.object;
         unsigned long verb = 0;
         r = integer_field(data, "verb", FVM_PATH_CLOSE, verb);
-        if (r != FVM_OK || verb == FVM_PATH_CUBIC)
+        if (r != FVM_OK)
         {
             fvm_path_destroy(*out);
             *out = 0;
@@ -2169,12 +2182,20 @@ FVM_Result path(FVM_Context *c, FVM_Object *part, const FVM_Affine &matrix, FVM_
         {
             r = numeric(c, data, "y0", cmd.y[0]);
         }
-        if (r == FVM_OK && verb == FVM_PATH_QUADRATIC)
+        if (r == FVM_OK && (verb == FVM_PATH_QUADRATIC || verb == FVM_PATH_CUBIC))
         {
             r = numeric(c, data, "x1", cmd.x[1]);
             if (r == FVM_OK)
             {
                 r = numeric(c, data, "y1", cmd.y[1]);
+            }
+        }
+        if (r == FVM_OK && verb == FVM_PATH_CUBIC)
+        {
+            r = numeric(c, data, "x2", cmd.x[2]);
+            if (r == FVM_OK)
+            {
+                r = numeric(c, data, "y2", cmd.y[2]);
             }
         }
         if (r == FVM_OK)
@@ -4031,7 +4052,8 @@ const Method methods[] = {{"toString", clip_string},
                           {"createTextField", create_text_field},
                           {"getChildDepthAtPoint", pick_child_depth},
                           {"getTextScalarAtPoint", pick_text_scalar},
-                          {"snapshotBitmap", snapshot_bitmap}};
+                          {"snapshotBitmap", snapshot_bitmap},
+                          {"cubicCurveTo", cubic_curve_to}};
 } // namespace
 
 

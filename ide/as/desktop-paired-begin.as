@@ -11,6 +11,8 @@ function beginDesktopScene() {
     desktopReady = false;
     desktopStagedPaneWorkers = [];
     desktopStagedEditors = [];
+    desktopStagedTerminals = [];
+    desktopStagedSVG = [];
     desktopStagedEditorClips = [];
     var discarded = _root.discardDesktopPalette();
     var reset = _root.resetDesktopVectorScene();
