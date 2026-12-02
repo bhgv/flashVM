@@ -18,7 +18,7 @@ paintDesktopSVGId = function(editor) {
             var background = _root.paintDesktopSVGRect(field, 0, 0, width, 54, 14739684);
             var input = _root.paintDesktopSVGRect(field, 4, 17, width - 8, 18, 16777215);
             var title = field.createTextField("title", 1, 5, 1, width - 10, 16);
-            title.text = "Object ID";
+            title.text = entry.title;
             var value = field.createTextField("value", 2, 6, 18, width - 12, 16);
             var hint = field.createTextField("hint", 3, 5, 36, width - 10, 17);
         }
@@ -39,15 +39,24 @@ paintDesktopSVGId = function(editor) {
 openDesktopSVGId = function(editor) {
     var selection = editor.frame[5];
     if (selection.length * !editor.objectIdEdit) {
-        editor.objectIdSerial = editor.objectIdSerial + 1;
-        var value = selection[3];
-        var entry = [selection[2], editor.objectIdSerial];
-        entry.value = value;
-        entry.all = !!value;
-        editor.objectIdEdit = entry;
-        var painted = _root.paintDesktopSVGId(editor);
-        var shown = _root.presentDesktopEditor(editor.pane);
+        var opened = _root.openDesktopSVGField(editor, selection[2], "Object ID", selection[3], "", 65);
     }
+};
+
+
+// EN: Open the pane text field for an object ID or named scene operation.
+// RU: Открыть поле панели для ID объекта или именованной команды сцены.
+openDesktopSVGField = function(editor, identity, title, value, action, limit) {
+    editor.objectIdSerial = editor.objectIdSerial + 1;
+    var entry = [identity, editor.objectIdSerial];
+    entry.title = title;
+    entry.value = value;
+    entry.all = !!value;
+    entry.action = action;
+    entry.limit = limit;
+    editor.objectIdEdit = entry;
+    var painted = _root.paintDesktopSVGId(editor);
+    var shown = _root.presentDesktopEditor(editor.pane);
 };
 
 
@@ -68,6 +77,18 @@ closeDesktopSVGId = function(editor) {
 // EN: Submit one ordered name change and report validation on the same entry.
 // RU: Поставить изменение имени в очередь и сообщить ошибку в том же поле.
 submitDesktopSVGId = function(editor, entry) {
+    if (entry.action) {
+        var closed = _root.closeDesktopSVGId(editor);
+        var submitted = _root.submitDesktopSceneEntry(editor, entry.action, entry.value);
+    } else {
+        var queued = _root.sendDesktopSVGId(editor, entry);
+    }
+};
+
+
+// EN: Wait for acknowledgement from the document worker and report refusal in place.
+// RU: Дождаться ответа документа и показать отказ в том же поле.
+sendDesktopSVGId = function(editor, entry) {
     entry.pending = true;
     var queued = _root.queueDesktopEditorJob(editor, ["name", entry[0], entry.value], function(result) {
         if (!editor.closed) {
@@ -104,7 +125,7 @@ handleDesktopSVGIdKey = function(editor, kind, code, phase, text, control) {
             if (entry.all) {
                 value = "";
             }
-            entry.value = (value + text).substr(0, 65);
+            entry.value = (value + text).substr(0, entry.limit);
             entry.all = false;
             changed = true;
         }

@@ -88,6 +88,7 @@ Idevector: module
     # One pane-owned document; snapshots serialize values, never expose this reference.
     Document: adt {
         shapes: array of ref Shape; # Immutable committed path array.
+        project: string; # Checked scene snapshot, or empty for a portable flat SVG.
         revision: int; # Monotonic edit/Undo/Redo revision.
         saved: int; # Revision last successfully written/read.
         tool: int; # Current authoring tool.

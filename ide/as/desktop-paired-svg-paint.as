@@ -54,6 +54,7 @@ replayDesktopSVGPath = function(path, source) {
 // EN: Rebind an already delivered path using the same ordered native commands.
 // RU: Перепривязать доставленный контур теми же нативными командами по порядку.
 reuseDesktopSVGPath = function(path, plan) {
+    var placed = _root.placeDesktopSVGObject(path.clip, plan[2]);
     var started = _root.beginDesktopSVGPath(path.clip, plan[0]);
     var parts = plan[1];
     var at = 0;
@@ -94,15 +95,10 @@ bindDesktopSVG = function(editor, pane) {
     if (pane) {
         pane._desktopVector = editor;
         var width = pane._hitWidth;
-        var height = pane._hitHeight;
         var gutter = Math.max(2, Math.min(34, Math.floor(width / 4)));
-        var scale = Math.max(1 / 1000, Math.min((width - 2 * gutter - 4) / 1000, (height - 32) / 600));
-        pane._vectorScale = scale;
-        editor.scale = scale;
         editor.gutter = gutter;
         editor.paper = pane.createEmptyMovieClip("drawing", 8);
-        editor.paper._x = (width - 1000 * scale) / 2;
-        editor.paper._y = 28;
+        var resized = _root.resizeDesktopSVGPage(editor);
         editor.paths = editor.paper.createEmptyMovieClip("paths", 1);
     }
 };

@@ -8,7 +8,7 @@
 startDesktopSVG = function(editor, source) {
     var command = false;
     var response = false;
-    var work = asinc function(builders, operations, nativeGeometry) {
+    var work = asinc function(builders, operations, nativeGeometry, scene) {
         var makeModel = builders[0];
         var makeCodec = builders[1];
         var makePrimitives = builders[2];
@@ -27,6 +27,22 @@ startDesktopSVG = function(editor, source) {
         var primes = makePrimitives(model);
         var camera = makeCamera(model);
         var bounds = nativeGeometry[0];
+        var makeTimeline = scene[0];
+        var makeLimits = scene[1];
+        var makeSymbols = scene[2];
+        var makeCover = scene[3];
+        var makeSceneFile = scene[4];
+        var makeLayerAction = scene[5];
+        var makeLibraryAction = scene[6];
+        var makeClipboard = scene[7];
+        var timeline = makeTimeline(model);
+        var limits = makeLimits(model);
+        var symbols = makeSymbols(model, bounds);
+        var cover = makeCover(model, codec[2]);
+        model.sceneFile = makeSceneFile(model, codec, cover);
+        model.layerAction = makeLayerAction(model);
+        model.libraryAction = makeLibraryAction(model, bounds);
+        var clipboard = makeClipboard(model, codec[3]);
         var picker = makeSelection(model, bounds, nativeGeometry[1]);
         var extra = nativeGeometry[6];
         var nodes = makeNodes(model, extra[0]);
@@ -93,7 +109,10 @@ startDesktopSVG = function(editor, source) {
             [_root.desktopSVGMerge, _root.desktopSVGStrip, _root.desktopSVGClipContour, _root.desktopSVGClipEdge]],
         [_root.desktopSVGBounds, _root.desktopSVGAnchor, _root.desktopSVGTransform, _root.desktopSVGCapsule,
             _root.desktopSVGPathPlan, _root.desktopSVGSelectionHints,
-            [_root.desktopSVGNodeMutation, _root.desktopSVGTransformPoint]]);
+            [_root.desktopSVGNodeMutation, _root.desktopSVGTransformPoint]],
+        [_root.desktopSVGTimeline, _root.desktopSVGSceneLimits, _root.desktopSVGSymbols,
+            _root.desktopSVGSceneCover, _root.desktopSVGSceneFile, _root.desktopSVGLayerActions,
+            _root.desktopSVGLibraryActions, _root.desktopSVGClipboardModel]);
     var watched = editor.task.onDone(function(result) {
         editor.task = false;
         editor.pending = false;

@@ -2,6 +2,7 @@
 # EN: Own portable vector documents, gestures and immutable history.
 # RU: Владеть векторными документами, жестами и неизменяемой историей.
 implement Idevector;
+include "sys.m";
 include "idevector.m";
 include "uibridge.m";
 include "math.m";
@@ -10,7 +11,7 @@ include "math.m";
 # Allocate every scalar explicitly; arrays hold immutable path references only.
 create(): ref Document
 {
-    return ref Document(nil, 0, 0, Brush, 16r245ac4, 8, 0, nil, 0,
+    return ref Document(nil, "", 0, 0, Brush, 16r245ac4, 8, 0, nil, 0,
                         array[16] of array of ref Shape, 0,
                         array[16] of array of ref Shape, 0, nil, "", 0, nil, 100, Point(500, 300), Brush, nil, nil, 0, 0, 20.0, 0, nil);
 }
@@ -177,6 +178,9 @@ advance(doc: ref Document, phase, x, y, smooth: int): int
     if (doc == nil || phase < 1 || phase > 3 || !pointok(x, y)) {
         return Invalid;
     }
+    if (doc.project != "") {
+        return Conflict;
+    }
     if (doc.tool == Zoom) {
         return zoompointer(doc, phase, x, y);
     }
@@ -272,7 +276,8 @@ defer(doc: ref Document, phase, x, y: int): int
 # a new document revision; saved revision is untouched, conservatively dirty.
 history(doc: ref Document, redo: int): int
 {
-    if (doc == nil || len doc.points != 0 || doc.revision == 2147483647 || (redo != 0 && redo != 1)) {
+    if (doc == nil || doc.project != "" || len doc.points != 0 ||
+        doc.revision == 2147483647 || (redo != 0 && redo != 1)) {
         return 0;
     }
     finish(doc);
@@ -303,6 +308,7 @@ include "idevectorwire.b";
 
 include "idevectorxml.b";
 include "idevectorids.b";
+include "idevectorscene.b";
 include "idevectorfile.b";
 include "idevectorcoverage.b";
 

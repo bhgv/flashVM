@@ -1,0 +1,13 @@
+# Copyright (c) 2026 bhgv
+# EN: Paired editor player with bundled text shaping and image decoding.
+# RU: Плеер парной IDE со встроенными формированием текста и декодированием изображений.
+GRAPHICS_AGG
+FONTS
+AUTO_PLATFORM
+HEADLESS
+OS_PORTS
+JIT
+RENDER_JOBS
+NO_SQLITE
+NO_MEDIA
+IMAGE_CODECS

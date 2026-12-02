@@ -8,7 +8,7 @@
 function paintDesktopVectorTools(pane, width, tool) {
     desktopVectorCaption = pane.getInstanceAtDepth(1);
     if (desktopVectorCaption) {
-        desktopVectorCaption._width = Math.max(1, width - 77);
+        desktopVectorCaption._width = Math.max(1, width - 126);
     }
     desktopVectorButton = pane.createEmptyMovieClip("zoom", 9);
     desktopVectorButton._x = width - 73;

@@ -7,6 +7,9 @@
 # presentation. The result owns its text and references no external resources.
 svg(doc: ref Document): string
 {
+    if (doc.project != "") {
+        return doc.project;
+    }
     codec := load Uibridge Uibridge->PATH;
     if (codec == nil) {
         return "";
@@ -117,7 +120,10 @@ parse(text: string): (int, ref Document)
         return (Ok, doc);
     }
     storage := array[MaxShapes] of ref Shape;
+    names := array[MaxShapes] of string;
     count := 0;
+    objects := 0;
+    project := 0;
     total := 0;
     for (;;) {
         (label, values, selfclose) := tag(r);
@@ -130,7 +136,38 @@ parse(text: string): (int, ref Document)
                 return (Invalid, nil);
             }
             doc.shapes = storage[0:count];
+            if (project) {
+                doc.project = text;
+            }
             return (Ok, doc);
+        }
+        if (label == "metadata" && !selfclose && !objects && !project) {
+            if (!readscene(r, values)) {
+                return (Invalid, nil);
+            }
+            project = 1;
+            continue;
+        }
+        if (objects == MaxShapes) {
+            return (Limit, nil);
+        }
+        object := attribute(values, "id", "");
+        for (i = 0; i < len values; i += 2) {
+            if (values[i] == "id" && !validobjectid(object)) {
+                return (Invalid, nil);
+            }
+        }
+        for (i = 0; i < objects && object != ""; i++) {
+            if (names[i] == object) {
+                return (Invalid, nil);
+            }
+        }
+        names[objects++] = object;
+        if (project && label == "image" && selfclose) {
+            if (!sceneimage(values, r) || r.bad) {
+                return (Invalid, nil);
+            }
+            continue;
         }
         if (!selfclose || (label != "path" && label != "rect" && label != "ellipse" && label != "line")) {
             return (Invalid, nil);
@@ -157,10 +194,6 @@ parse(text: string): (int, ref Document)
                 }
             }
             if (!found) {
-                return (Invalid, nil);
-            }
-            if (values[i] == "id" &&
-                (!validobjectid(values[i+1]) || objectindex(storage[0:count], values[i+1]) >= 0)) {
                 return (Invalid, nil);
             }
         }
@@ -236,7 +269,6 @@ parse(text: string): (int, ref Document)
                 joins[part] = modes[part]-'0';
             }
         }
-        storage[count++] = ref Shape(rgb, wide, fill != "none", nodes, nil, 0, joins,
-            attribute(values, "id", ""));
+        storage[count++] = ref Shape(rgb, wide, fill != "none", nodes, nil, 0, joins, object);
     }
 }

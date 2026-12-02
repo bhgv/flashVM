@@ -63,6 +63,12 @@ handleDesktopSVGKey = function(svg, kind, code, phase, text, control) {
 // RU: Разобрать клавиши активной панели при закрытом поле ID.
 handleDesktopSVGCanvasKey = function(svg, kind, code, phase, text, control) {
     var consumed = true;
+    if (phase + !(kind - 4)) {
+        if (svg.scenePlaying) {
+            var stopped = _root.stopDesktopSVGPlayback(svg);
+            var shown = _root.paintDesktopSVGPane(svg);
+        }
+    }
     if (!(kind - 4)) {
         var upper = text.toUpperCase();
         var index = 0;

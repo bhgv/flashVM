@@ -92,6 +92,7 @@ init()
     nodeoperations();
     vectorclipboard();
     objectids();
+    scenefile();
     previewformat();
     brushviewport();
     fitaccuracy();
@@ -256,3 +257,5 @@ include "idevectorfit_checks.b";
 include "idevectornodes_checks.b";
 
 include "idevectorids_checks.b";
+
+include "idevectorscene_checks.b";

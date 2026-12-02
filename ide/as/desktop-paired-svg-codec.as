@@ -85,8 +85,11 @@ desktopSVGCodec = function() {
         }
         return list;
     };
-    var snapshot = function(list) {
+    var snapshot = function(list, metadata) {
         var lines = ["<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1000\" height=\"600\" viewBox=\"0 0 1000 600\">\n"];
+        if (metadata) {
+            var added = lines.push(metadata);
+        }
         var at = 0;
         while (Math.max(0, list.length - at)) {
             var shape = list[at];
@@ -115,5 +118,5 @@ desktopSVGCodec = function() {
         var end = lines.push("</svg>\n");
         return lines.join("");
     };
-    return [decode, shapes, snapshot];
+    return [decode, shapes, snapshot, encode];
 };

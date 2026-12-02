@@ -163,7 +163,7 @@ install_runtime_package() {
         copy_file "$ROOT/ide/dis/bridge/$control.b" "$destination/source/$control.b"
     done
     copy_file "$ROOT/ide/dis/bridge/idedebug.b" "$destination/source/idedebug.b"
-    for vector_source in idevector idevectorfile idevectorxml idevectorids idevectorcoverage; do
+    for vector_source in idevector idevectorfile idevectorxml idevectorids idevectorcoverage idevectorscene; do
         copy_file "$ROOT/ide/dis/bridge/$vector_source.b" "$destination/source/$vector_source.b"
     done
     copy_file "$ROOT/ide/dis/bridge/idevectorlabels.b" "$destination/source/idevectorlabels.b"
@@ -211,7 +211,7 @@ install_runtime_package() {
     copy_file "$ROOT/ide/assets/vector-v0.1718.png" "$destination/VECTOR-EDITOR.png"
     copy_file "$ROOT/ide/VECTOR-EDITOR.md" "$destination/VECTOR-EDITOR.md"
     copy_file "$ROOT/ide/VECTOR-EDITOR.ru.md" "$destination/VECTOR-EDITOR.ru.md"
-    for guide in SVG-FIND-OBJECT SVG-FINDSHAPE; do
+    for guide in SCENE-AUTHORING SVG-FIND-OBJECT SVG-FINDSHAPE; do
         copy_file "$ROOT/ide/$guide.md" "$destination/$guide.md"
         copy_file "$ROOT/ide/$guide.ru.md" "$destination/$guide.ru.md"
     done
@@ -263,6 +263,14 @@ install_runtime_package() {
             copy_file "$base/desktop-paired.sbl" "$destination/desktop-paired.sbl"
             copy_file "$ROOT/disVM/runtime/run-desktop-ide.sh" "$destination/run-desktop-ide.sh" 755
             copy_file "$ROOT/external/sdl2/LICENSE.txt" "$destination/LICENSES/SDL2.txt"
+            copy_file "$ROOT/flashVM/external/libpng/upstream/LICENSE" "$destination/LICENSES/libpng.txt"
+            copy_file "$ROOT/flashVM/external/libjpeg/upstream/README" "$destination/LICENSES/libjpeg.txt"
+            copy_file "$ROOT/flashVM/external/giflib/upstream/COPYING" "$destination/LICENSES/giflib.txt"
+            copy_file "$ROOT/flashVM/external/pixman/upstream/COPYING" "$destination/LICENSES/pixman.txt"
+            copy_file "$ROOT/flashVM/external/nanosvg/upstream/LICENSE.txt" "$destination/LICENSES/NanoSVG.txt"
+            for notice in "$ROOT"/flashVM/external/cairo/upstream/COPYING*; do
+                copy_file "$notice" "$destination/LICENSES/Cairo-$(basename -- "$notice").txt"
+            done
         else
             rm -f -- "$destination/run-desktop-ide.sh" "$destination/flashvm_styx_player" \
                 "$destination/desktop-view.swf"

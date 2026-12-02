@@ -4,6 +4,8 @@
 
 [Object/node editing](VECTOR-EDITING.md)
 
+[Layers, symbols, images and timeline](SCENE-AUTHORING.md)
+
 # MDI vector editor: drawing and SVG
 
 [Русский](VECTOR-EDITOR.ru.md) · [Entry points](ENTRYPOINTS.md) ·

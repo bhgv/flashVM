@@ -3,6 +3,9 @@
 [English](IMAGE_LOADING.md) · [Источники](PLAYER_SOURCES.ru.md) ·
 [Очистка](MOVIE_UNLOAD.ru.md) · [Роудмап](ROADMAP_STATUS.md).
 
+ActionScript может декодировать автономное изображение прямо в
+[`BitmapData`](BITMAPDATA_DECODEIMAGE.ru.md).
+
 ## C API с v0.700
 
 `fvm_movieclip_replace_image(context, clip, bytes, size, source, source_size)`

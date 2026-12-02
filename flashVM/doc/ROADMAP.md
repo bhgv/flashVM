@@ -1,5 +1,22 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1918 — Author layered SVG scenes with linked symbols and keyframes
+
+The scene panel imports embedded PNG, JPEG and GIF89a artwork and keeps
+shared definitions behind independent named placements. Each layer owns
+held keyframes. A separate preview timer advances authored frames while
+the editor continues to handle input on events. Save writes editable
+scene metadata and an ordinary first-frame SVG preview.
+
+Панель сцены импортирует PNG, JPEG и GIF89a. Экземпляры с собственными ID
+ссылаются на общие определения. У каждого слоя есть ключевые кадры с
+экспозициями. Таймер проигрывания показывает авторские кадры, а редактор
+обрабатывает ввод по событиям. SVG сохраняет редактируемую сцену и обычный
+предпросмотр первого кадра.
+
+[Scene authoring](../../ide/SCENE-AUTHORING.md) ·
+[Создание сцен](../../ide/SCENE-AUTHORING.ru.md)
+
 ## v0.1917 — Name editable SVG objects for scripts
 
 The SVG pane stores editable object IDs in the file. ActionScript resolves

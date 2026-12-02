@@ -472,6 +472,10 @@ int SDLCALL SDL_WaitEventTimeout(SDL_Event *event, int timeout)
         {
             start_object_id();
         }
+        else if (getenv("FVM_PAIRED_TEST_SCENE_TOGGLE"))
+        {
+            /* The renderer posts the scene click when the header is visible. */
+        }
         else if (getenv("FVM_PAIRED_TEST_MERGE_DRAWING"))
         {
             merge_drawing_burst();

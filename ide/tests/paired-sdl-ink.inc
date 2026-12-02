@@ -404,6 +404,7 @@ static void inspect_sweep_frame(SDL_Renderer *renderer)
 #include "paired-sdl-drag.inc"
 #include "paired-sdl-brush-curves.inc"
 #include "paired-sdl-object-id.inc"
+#include "paired-sdl-scene.inc"
 
 
 #include "paired-sdl-palette.inc"
@@ -474,6 +475,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     inspect_drag_frame(renderer);
     inspect_files_menu(renderer);
     inspect_object_id(renderer);
+    inspect_scene_toggle(renderer);
     inspect_local_chrome(renderer);
     inspect_local_editor(renderer);
     inspect_local_shell(renderer);

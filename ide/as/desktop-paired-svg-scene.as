@@ -46,6 +46,14 @@ makeDesktopSVG = function(slot, info) {
     svg.plans = [];
     svg.toolJobs = 0;
     svg.objectIdSerial = 0;
+    svg.sceneDelivery = 0;
+    svg.sceneImages = [];
+    svg.sceneImageOrder = [];
+    svg.sceneTab = 1;
+    svg.scenePanelKey = "";
+    svg.libraryCursor = 0;
+    svg.timelineOrigin = 1;
+    svg.sceneNotice = "";
     svg.queue = [];
     return svg;
 };

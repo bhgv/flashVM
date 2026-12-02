@@ -23,6 +23,10 @@ desktopSVGModel = function() {
     model.node = 0 - 1;
     model.change = 0;
     model.identity = 0;
+    model.scene = false;
+    model.layer = 0;
+    model.frame = 1;
+    model.sceneError = "";
     model.loading = "";
     model.frozen = "";
     model.frozenChange = 0 - 1; // EN/RU: Revision used for frozen SVG / ревизия снимка SVG.
@@ -38,6 +42,16 @@ desktopSVGModel = function() {
             at = at + 1;
         }
     };
+    // EN: Retain the current authored revision and the cursor that can restore it.
+    // RU: Сохранить текущую ревизию и позицию курсора для её восстановления.
+    model.remember = function() {
+        var entry = model.undo.push([model.shapes, model.scene, model.layer, model.frame]);
+        if (Math.max(0, entry - 16)) {
+            var removed = model.undo.shift();
+        }
+        model.redo = [];
+        model.change = model.change + 1;
+    };
     model.commit = function(shapes) {
         var at = 0;
         var count = 0;
@@ -49,15 +63,20 @@ desktopSVGModel = function() {
             valid = size * !Math.max(0, size - 4096) * !Math.max(0, count - 16384);
             at = at + 1;
         }
+        var scene = model.scene;
+        if (valid * !!scene) {
+            scene = model.changeExposure(scene, model.layer, model.frame, shapes);
+            valid = model.sceneFits(scene);
+        }
         if (valid) {
-            var entry = model.undo.push(model.shapes);
-            if (Math.max(0, entry - 16)) {
-                var removed = model.undo.shift();
-            }
-            model.redo = [];
+            var saved = model.remember();
             var tagged = model.identify(shapes);
             model.shapes = shapes;
-            model.change = model.change + 1;
+            model.scene = scene;
+        } else {
+            if (!model.sceneError) {
+                model.sceneError = "Scene capacity reached.";
+            }
         }
         return !!valid;
     };
@@ -69,8 +88,12 @@ desktopSVGModel = function() {
             other = model.undo;
         }
         if (pick.length) {
-            var pushed = other.push(model.shapes);
-            model.shapes = pick.pop();
+            var pushed = other.push([model.shapes, model.scene, model.layer, model.frame]);
+            var snapshot = pick.pop();
+            model.shapes = snapshot[0];
+            model.scene = snapshot[1];
+            model.layer = snapshot[2];
+            model.frame = snapshot[3];
             model.selected = 0 - 1;
             model.node = 0 - 1;
             model.change = model.change + 1;

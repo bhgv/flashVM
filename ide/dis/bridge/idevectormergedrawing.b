@@ -273,7 +273,8 @@ mergebrush(doc: ref Document, raw: ref Shape): int
 # deferred оставляет объединение штатному воркеру. Документ у вызывающего.
 brushoutline(doc: ref Document, path: string, deferred: int): int
 {
-    if (doc == nil || doc.tool != Brush || doc.width < 2 || len doc.points || doc.revision == 2147483647 ||
+    if (doc == nil || doc.project != "" || doc.tool != Brush || doc.width < 2 ||
+        len doc.points || doc.revision == 2147483647 ||
         len doc.shapes == MaxShapes || len path > 32*MaxNodes) {
         return Invalid;
     }

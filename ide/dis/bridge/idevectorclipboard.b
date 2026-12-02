@@ -21,7 +21,7 @@ copy(doc: ref Document): string
 remove(doc: ref Document): int
 {
     e := doc.edit;
-    if (e == nil || e.selected < 0 || e.selected >= len doc.shapes ||
+    if (doc.project != "" || e == nil || e.selected < 0 || e.selected >= len doc.shapes ||
         len doc.points || e.mode || doc.revision == 2147483647) {
         return Conflict;
     }
@@ -76,11 +76,11 @@ removeselectedfigure(doc: ref Document): int
 # existing z-order, otherwise append; retain all source geometry on any refusal.
 paste(doc: ref Document, text: string): int
 {
-    if (len doc.points || doc.revision == 2147483647 || text == "") {
+    if (doc.project != "" || len doc.points || doc.revision == 2147483647 || text == "") {
         return Conflict;
     }
     (status,inserted) := parse(text);
-    if (status != Ok || len inserted.shapes == 0) {
+    if (status != Ok || inserted.project != "" || len inserted.shapes == 0) {
         return Invalid;
     }
     selected := -1;

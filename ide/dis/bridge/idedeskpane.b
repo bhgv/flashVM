@@ -547,7 +547,11 @@ start(kind: int, path, text: string): chan of Request
 # Scanner/GC heaps never escape; external readiness carries only the stable identity.
 startnotified(kind: int, path, text: string, notices: chan of int, identity: int): chan of Request
 {
-    if (kind < Editor || kind > Debugger || len text > 65536) {
+    limit := 65536;
+    if (kind == Vector) {
+        limit = Idevector->MaxSVG;
+    }
+    if (kind < Editor || kind > Debugger || len text > limit) {
         return nil;
     }
     if (kind == Vector) {
@@ -703,6 +707,9 @@ servevector(requests: chan of Request, vector: Idevector, doc: ref Idevector->Do
                     doc = incoming;
                 }
             }
+        } else if (doc.project != "" && (request.operation == DrawStroke || request.operation == Draw ||
+            request.operation == VectorControl || request.operation == PasteSelection || request.operation == CutSelection)) {
+            status = Idecore->Conflict;
         } else if (request.operation == DrawStroke) {
             status = Idecore->Conflict;
             if (!inkfailure) {

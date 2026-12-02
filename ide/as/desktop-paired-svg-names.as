@@ -6,6 +6,23 @@
 // EN: Attach exact name lookup and transactional renaming to the borrowed model.
 // RU: Подключить точный поиск имён и атомарное переименование к модели.
 desktopSVGNames = function(model) {
+    // EN: Check a portable name shared by SVG IDs, layers and definitions.
+    // RU: Проверить переносимое имя для SVG, слоёв и определений.
+    model.validObjectId = function(name) {
+        var first = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_";
+        var rest = first + "0123456789.-";
+        var valid = !Math.max(0, name.length - 64);
+        if (name.length) {
+            valid = valid * !!(first.indexOf(name.charAt(0)) + 1);
+        }
+        var index = 1;
+        while (valid * Math.max(0, name.length - index)) {
+            valid = !!(rest.indexOf(name.charAt(index)) + 1);
+            index = index + 1;
+        }
+        return valid;
+    };
+
     // EN: Check name in the current array, skipping the replacement index except.
     // RU: Проверить имя в текущем массиве, пропустив индекс заменяемой фигуры except.
     model.hasObjectId = function(name, except) {
@@ -29,17 +46,7 @@ desktopSVGNames = function(model) {
         while (Math.max(0, shapes.length - index) * (shapes[index][5] - identity)) {
             index = index + 1;
         }
-        var letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_";
-        var following = letters + "0123456789.-";
-        var at = 0;
-        var valid = !Math.max(0, name.length - 64);
-        if (name.length) {
-            valid = valid * !!(letters.indexOf(name.charAt(0)) + 1);
-        }
-        while (valid * Math.max(0, name.length - at)) {
-            valid = !!(following.indexOf(name.charAt(at)) + 1);
-            at = at + 1;
-        }
+        var valid = model.validObjectId(name);
         var error = "";
         if (!Math.max(0, shapes.length - index)) {
             error = "Object changed. Select it again.";
@@ -62,7 +69,7 @@ desktopSVGNames = function(model) {
                         list[index] = renamed;
                         var saved = model.commit(list);
                         if (!saved) {
-                            error = "Could not save this object ID.";
+                            error = model.sceneError;
                         }
                     }
                 }

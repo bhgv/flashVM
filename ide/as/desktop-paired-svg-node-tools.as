@@ -69,7 +69,7 @@ desktopSVGNodes = function(model, mutate) {
                 erase(list);
                 var removed = model.commit(list);
             } else {
-                if (index + 1) {
+                if ((index + 1) * !shape[7]) {
                     var changed = mutate(nodes, index, code, joins);
                     valid = changed[0];
                     index = changed[1];

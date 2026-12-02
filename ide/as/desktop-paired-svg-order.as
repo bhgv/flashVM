@@ -25,7 +25,11 @@ updateDesktopSVGPaths = function(editor, ids) {
                 }
             }
         } else {
-            var removed = editor.painted[id].clip.removeMovieClip();
+            var state = editor.painted[id];
+            if (state.imageTask) {
+                var canceledImage = state.imageTask.cancel();
+            }
+            var removed = state.clip.removeMovieClip();
             editor.painted[id] = false;
             editor.plans[id] = false;
         }
@@ -41,6 +45,8 @@ updateDesktopSVGPaths = function(editor, ids) {
             state.id = id;
             state.ready = false;
             state.generation = editor.geometry;
+            editor.sceneDelivery = editor.sceneDelivery + 1;
+            state.delivery = editor.sceneDelivery;
             editor.painted[id] = state;
             var cached = editor.plans[id];
             if (cached) {

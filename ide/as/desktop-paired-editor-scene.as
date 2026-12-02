@@ -42,6 +42,12 @@ loadDesktopEditor = function(editor) {
 retireDesktopEditor = function(editor) {
     if (editor) {
         editor.closed = true;
+        if (editor.isVector) {
+            var stoppedPreview = _root.stopDesktopSVGPlayback(editor);
+            if (editor.sceneImport) {
+                var canceledImage = editor.sceneImport.cancel();
+            }
+        }
         if (editor.task) {
             var stopped = editor.task.cancel();
         }

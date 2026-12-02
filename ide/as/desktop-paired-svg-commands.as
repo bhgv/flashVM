@@ -8,16 +8,25 @@
 desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
     var read = codec[1];
     var serialize = codec[2];
+    var readScene = model.sceneFile[0];
+    var writeScene = model.sceneFile[1];
     var view = plan[0];
     var path = plan[1];
     return function(job) {
         var op = job[1];
         var sequence = job[0];
         var result = false;
+        model.sceneError = "";
         if (!op.indexOf("load")) {
             model.loading = model.loading + job[2];
             if (job[3]) {
-                model.shapes = read(model.loading);
+                var scene = readScene(model.loading);
+                if (scene) {
+                    model.scene = scene;
+                    var sought = model.seek(scene, 0, 1);
+                } else {
+                    model.shapes = read(model.loading);
+                }
                 model.loading = "";
                 model.frozenChange = 0 - 1;
                 var tagged = model.identify(model.shapes);
@@ -36,7 +45,11 @@ desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
                     if (!op.indexOf("freeze")) {
                         finish();
                         if (model.change - model.frozenChange) {
-                            model.frozen = serialize(model.shapes);
+                            if (model.scene) {
+                                model.frozen = writeScene(model.scene);
+                            } else {
+                                model.frozen = serialize(model.shapes, false);
+                            }
                             model.frozenChange = model.change;
                         }
                         result = [sequence, "frozen", model.frozen.length, 0, 0, model.change];
@@ -58,6 +71,13 @@ desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
             if (!op.indexOf("point")) {
                 gesture(job);
             }
+            if (!op.indexOf("scene")) {
+                var completed = finish();
+                var scene = model.sceneValue();
+                var mode = job[2];
+                var layerChanged = model.layerAction(mode, job[3], scene);
+                var libraryChanged = model.libraryAction(mode, job[3], job[4], scene);
+            }
             if (!op.indexOf("name")) {
                 var error = model.nameObject(job[2], job[3]);
                 if (error) {
@@ -65,31 +85,14 @@ desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
                 }
             }
             if (!op.indexOf("copy")) {
-                var shapes = [];
-                if (model.selected + 1) {
-                    var found = shapes.push(model.shapes[model.selected]);
-                    if (job[2]) {
-                        tools(25, []);
-                    }
+                var copied = model.copyObject();
+                if (!!copied * job[2]) {
+                    tools(25, []);
                 }
-                var copied = serialize(shapes);
-                result = [sequence, "copy", copied.substr(0, 60000)];
+                result = [sequence, "copy", copied];
             }
             if (!op.indexOf("paste") * !!job[2]) {
-                var shapes = read(job[2]);
-                if (shapes.length) {
-                    var at = model.shapes.length;
-                    if (model.selected + 1) {
-                        at = model.selected;
-                    }
-                    var shape = shapes[0];
-                    if (model.hasObjectId(shape[6], model.selected)) {
-                        shape[6] = "";
-                    }
-                    var list = model.shapes.slice();
-                    var inserted = list.splice(at, !!(model.selected + 1), shape);
-                    var committed = model.commit(list);
-                }
+                var pasted = model.pasteObject(job[2]);
             }
         }
         if (!result) {

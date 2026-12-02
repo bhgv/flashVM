@@ -1,6 +1,7 @@
 /* FlashVM: BitmapData pixel storage, exported resource loading, cloning and clipped pixel
  * operations. */
 #include "bitmap_state.hpp"
+#include "bitmap_decode.hpp"
 #include "bitmap_draw.hpp"
 #include "bitmap_ops.hpp"
 #include "bitmap_perlin.hpp"
@@ -888,6 +889,9 @@ FVM_Result fvm_bitmap_stage(FVM_Context *c,
     /* [GC:] Static loads retain this class/prototype, including after graph transport. */
     klass->methods["loadBitmap"] = entry;
     klass->attributes["loadBitmap"] = 3;
+    entry.callback = fvm_bitmap_decode;
+    klass->methods["decodeImage"] = entry;
+    klass->attributes["decodeImage"] = 3;
     entry.callback = constructor;
     constructors["flash.display.BitmapData"] = entry;
     /* [GC:] Namespace and factory captures retain the bitmap class. */
@@ -948,6 +952,10 @@ unsigned long fvm_bitmap_callback_id(FVM_NativeFunction fn)
     {
         return 1501;
     }
+    if (fn == fvm_bitmap_decode)
+    {
+        return FVM_BITMAP_DECODE_CALLBACK_ID;
+    }
     for (unsigned i = 0; i < sizeof(callbacks) / sizeof(callbacks[0]); ++i)
     {
         if (fn == callbacks[i])
@@ -976,6 +984,10 @@ FVM_NativeFunction fvm_bitmap_callback_from_id(unsigned long id)
     if (id == 1501)
     {
         return load_bitmap;
+    }
+    if (id == FVM_BITMAP_DECODE_CALLBACK_ID)
+    {
+        return fvm_bitmap_decode;
     }
     if (id >= 1510 && id < 1521)
     {

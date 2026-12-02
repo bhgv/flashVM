@@ -86,11 +86,12 @@ def main():
     pairs[root / "ide/dis/tests/asincviews_test.b"] = package / "examples/asincviews/acceptance.b"
     for name in ("MDI-SDI.md", "MDI-SDI.ru.md", "DEBUGGER.md", "DEBUGGER.ru.md", "VECTOR-EDITOR.md", "VECTOR-EDITOR.ru.md", "TOKEN-QUERIES.md", "TOKEN-QUERIES.ru.md", "SYNTAX-LAZY.md", "SYNTAX-LAZY.ru.md", "DESKTOP-WORKSPACE.md", "DESKTOP-WORKSPACE.ru.md", "DESKTOP-CLIPBOARD.md", "DESKTOP-CLIPBOARD.ru.md", "ENTRYPOINTS.md", "DESKTOP-POINTER.md", "DESKTOP-POINTER.ru.md", "DESKTOP-LIFECYCLE.md", "DESKTOP-LIFECYCLE.ru.md", "DESKTOP.md", "DESKTOP.ru.md", "ARTIFACT-EXPORT.md", "ARTIFACT-EXPORT.ru.md", "BUILD-PANEL.md", "BUILD-PANEL.ru.md", "COMPILER-SERVICE.md", "COMPILER-SERVICE.ru.md", "WORKSPACE.md"):
         pairs[root / "ide" / name] = package / name
-    for guide in ("SVG-FIND-OBJECT", "SVG-FINDSHAPE"):
+    for guide in ("SCENE-AUTHORING", "SVG-FIND-OBJECT", "SVG-FINDSHAPE"):
         for language in (".md", ".ru.md"):
             name = guide + language
             pairs[root / "ide" / name] = package / name
     pairs[root / "ide/dis/bridge/idevectorids.b"] = package / "source/idevectorids.b"
+    pairs[root / "ide/dis/bridge/idevectorscene.b"] = package / "source/idevectorscene.b"
     pairs[root / "ide/dis/bridge/idevector.m"] = package / "include/limbo/idevector.m"
     pairs[root / "ide/dis/examples/vector/find-shape.bs"] = package / "examples/vector/find-shape.bs"
     pairs[root / "disVM/module/fircompiler.m"] = package / "include/limbo/fircompiler.m"

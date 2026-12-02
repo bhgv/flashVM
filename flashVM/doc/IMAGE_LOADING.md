@@ -3,6 +3,9 @@
 [Русский](IMAGE_LOADING.ru.md) · [Sources](PLAYER_SOURCES.md) ·
 [Unloading](MOVIE_UNLOAD.md) · [Roadmap](ROADMAP_STATUS.md).
 
+ActionScript can decode self-contained image bytes directly into
+[`BitmapData`](BITMAPDATA_DECODEIMAGE.md).
+
 ## C API since v0.700
 
 `fvm_movieclip_replace_image(context, clip, bytes, size, source, source_size)`

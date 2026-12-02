@@ -34,7 +34,7 @@ build_paired_sdk() {
         "-DINFERNO_HOST_SUPPORT=$ROOT/tools/limbo-bootstrap" "-DINFERNO_VFS_SUPPORT=$ROOT"
     "$cmake" --build "$build_root/paired-native" --config "$config" --target terminal-ordered-files -- "-j$jobs"
     configure_paired_project "$ROOT/flashVM" "$build_root/paired-flashvm" "-DCMAKE_BUILD_TYPE=$config" \
-        "-DFVM_DEFS_FILE=$ROOT/flashVM/cmake/profiles/text-jit.defs" "-DCMAKE_PREFIX_PATH=$prefix" \
+        "-DFVM_DEFS_FILE=$ROOT/flashVM/cmake/profiles/paired-ide.defs" "-DCMAKE_PREFIX_PATH=$prefix" \
         "-DSDL2_DIR=$SDL2_SDK_DIR" -DFVM_ENABLE_STYXRPC=ON -DFVM_BUILD_DESKTOP_FRONTEND=ON \
         -DFVM_BUILD_TESTS=OFF -DFVM_BUILD_EXAMPLES=OFF
     "$cmake" --build "$build_root/paired-flashvm" --config "$config" --target flashvm_styx_player -- "-j$jobs"

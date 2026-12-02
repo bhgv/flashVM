@@ -258,16 +258,18 @@ run(paired: int)
     pointing := 0; # Stable source slot for the admitted body selection gesture.
     path := host->path();
     source := "";
+    initialkind := panes->Editor;
+    limit := 65536;
+    if (len path >= 4 && path[len path - 4:] == ".svg") {
+        initialkind = panes->Vector;
+        limit = Idevector->MaxSVG;
+    }
     if (path != "" && !host->fresh()) {
-        (status, loaded) := files->read(sys, path, 65536);
+        (status, loaded) := files->read(sys, path, limit);
         if (status != files->Ok) {
             raise "fail: desktop initial source";
         }
         source = loaded;
-    }
-    initialkind := panes->Editor;
-    if (len path >= 4 && path[len path - 4:] == ".svg") {
-        initialkind = panes->Vector;
     }
     windows[0] = panes->startnotified(initialkind, path, source, notices, 1);
     windows[1] = panes->start(panes->Console, "", "Build output appears here. Choose Build on the right toolbar to compile a source document.");

@@ -7,11 +7,13 @@ collectDesktopSVGPath = function(editor, wanted, offset) {
     var queued = _root.queueDesktopEditorJob(editor, ["path", wanted.id, offset], function(result) {
         if (!editor.closed * !!editor.paths * !(editor.geometry - wanted.generation)) {
             var current = editor.painted[wanted.id];
-            if (current) {
+            if (!!current * !(current.delivery - wanted.delivery)) {
                 if (!result[1].indexOf("path")) {
                     if (!offset) {
                         current.style = result[6];
+                        current.matrix = result[7];
                         current.parts = [];
+                        var placed = _root.placeDesktopSVGObject(current.clip, result[7]);
                         var first = _root.beginDesktopSVGPath(current.clip, result[6]);
                     }
                     var copied = current.parts.push(result[3]);
@@ -21,9 +23,12 @@ collectDesktopSVGPath = function(editor, wanted, offset) {
                     } else {
                         var end = current.clip.endFill();
                         current.ready = true;
-                        editor.plans[wanted.id] = [current.style, current.parts];
+                        editor.plans[wanted.id] = [current.style, current.parts, current.matrix];
                         var shown = _root.finishDesktopSVGFrame(editor);
                     }
+                }
+                if (!result[1].indexOf("image")) {
+                    var image = _root.receiveDesktopSVGImage(editor, current, result, offset);
                 }
             }
         }
@@ -68,6 +73,7 @@ finishDesktopSVGFrame = function(editor) {
             editor.cameraKey = camera;
         }
         var drawn = _root.presentDesktopEditor(editor.pane);
+        var preview = _root.scheduleDesktopSVGPlayback(editor);
     }
 };
 
@@ -108,5 +114,6 @@ paintDesktopSVGPane = function(editor) {
         var paths = _root.updateDesktopSVGPaths(editor, ids);
     }
     var names = _root.paintDesktopSVGId(editor);
+    var timeline = _root.paintDesktopSVGScenePanel(editor);
     var shown = _root.finishDesktopSVGFrame(editor);
 };

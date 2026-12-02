@@ -18,7 +18,8 @@ desktopSVGSelection = function(model, bounds, anchor) {
         while (Math.max(0, at + 1) * !(found + 1)) {
             var box = bounds(list[at]);
             var padding = radius + list[at][1] / 2;
-            if (!Math.max(0, box[0] - padding - p[0]) * !Math.max(0, p[0] - box[2] - padding) *
+            if ((!!(model.tool - 7) + !list[at][7]) *
+                !Math.max(0, box[0] - padding - p[0]) * !Math.max(0, p[0] - box[2] - padding) *
                 !Math.max(0, box[1] - padding - p[1]) * !Math.max(0, p[1] - box[3] - padding)) {
                 found = at;
             }
@@ -36,7 +37,7 @@ desktopSVGSelection = function(model, bounds, anchor) {
             var shape = model.shapes[old];
             var box = bounds(shape);
             center = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
-            if (!(model.tool - 7)) {
+            if (!(model.tool - 7) * !shape[7]) {
                 var closest = anchor(shape[3], p, radius);
                 if (closest[0] + 1) {
                     model.node = closest[0];
