@@ -369,7 +369,19 @@ SDL_VIDEODRIVER=dummy python3 ide/tests/check_paired_desktop.py \
   --installed --disvm out/disvm-editor --native-events build/paired-sdl-input.so
 ```
 
-Параметр `--mdi` в этой же команде меняет размер окна SDL с 960×640 на 860×620,
+Для проверки полос в развёрнутых окнах используйте тот же адаптер и плеер
+с динамической SDL2, чтобы `LD_PRELOAD` мог подать события. Проверка сверяет
+положение бегунка терминала после колеса, двух контактов SDL и перетаскивания
+мышью, а также переход в конец при вводе и выводе. В окне SVG проверяются
+сдвиг рисунка обоими бегунками после увеличения и сброс масштаба кнопкой.
+
+```sh
+SDL_VIDEODRIVER=dummy python3 ide/tests/check_maximized_scrollbars.py \
+  --disvm out/disvm-editor --player build/flashvm/flashvm_styx_player \
+  --native-events build/paired-sdl-input.so
+```
+
+Параметр `--mdi` у `check_paired_desktop.py` меняет размер окна SDL с 960×640 на 860×620,
 переключает вкладки при редактировании двух документов, отсоединяет и снова
 присоединяет один редактор. Проверка сверяет байты обоих файлов и растр активной
 вкладки с её редактором.

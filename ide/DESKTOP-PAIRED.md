@@ -366,7 +366,19 @@ SDL_VIDEODRIVER=dummy python3 ide/tests/check_paired_desktop.py \
   --installed --disvm out/disvm-editor --native-events build/paired-sdl-input.so
 ```
 
-Add `--mdi` to that command to resize the SDL window from 960 × 640 to 860 × 620,
+Run the maximized scrollbar check with the same fixture and a player linked
+against shared SDL2 so `LD_PRELOAD` can inject events. The test checks the
+terminal's rendered thumb after a wheel step, two SDL contacts and a mouse drag.
+It also verifies that the terminal follows new text and output, both SVG thumbs
+move the drawing after zoom and the reset button restores the viewport.
+
+```sh
+SDL_VIDEODRIVER=dummy python3 ide/tests/check_maximized_scrollbars.py \
+  --disvm out/disvm-editor --player build/flashvm/flashvm_styx_player \
+  --native-events build/paired-sdl-input.so
+```
+
+Add `--mdi` to `check_paired_desktop.py` to resize the SDL window from 960 × 640 to 860 × 620,
 edit two documents by switching tabs, detach and rejoin one editor, and verify
 both saved byte sequences plus the final active tab and editor raster.
 

@@ -10,14 +10,21 @@ function onDesktopRecord() {
     if (!kind.indexOf("00010021")) {
         toolbarLog = "";
         toolbarTerminal = "";
+        toolbarTerminalSlot = "";
+        toolbarTerminalFocused = false;
         toolbarDebugger = false;
+    }
+    if (!kind.indexOf("00010033")) {
+        toolbarTerminalSlot = desktopWire.substr(37, 8);
+        toolbarTerminalFocused = !desktopWire.substr(53, 8).indexOf("00000001");
     }
     if (!kind.indexOf("00010022")) {
         var caption = desktopWire.substr(125);
         if (!desktopWire.substr(37, 16).indexOf("0000000200000000")) {
             toolbarLog = caption;
         }
-        if (!caption.indexOf("Terminal\n")) {
+        if (!!toolbarTerminalSlot * !desktopWire.substr(37, 8).indexOf(toolbarTerminalSlot) *
+            !caption.indexOf("Terminal\n")) {
             toolbarTerminal = caption;
         }
         if (!caption.indexOf("Debug: source\n")) {

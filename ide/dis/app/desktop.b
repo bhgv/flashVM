@@ -252,7 +252,10 @@ run(paired: int)
     parkedfaults := chan of ref Scriptfault;
     parkednotices := chan of int; # Keep pane notices queued while one stroke arrives.
     windows := array[desk->MaxWindows] of chan of Idedeskpane->Request;
-    shown := array[desk->MaxWindows] of Idedeskpane->Reply;
+    # EN/RU: Empty slots have no published pane / В свободных ячейках ещё нет снимка окна.
+    shown := array[desk->MaxWindows] of {
+        * => Idedeskpane->Reply(0, 0, 0, "", "", 0, 0, 0, -1, -1, 0, 0, "", 0, "", "", nil, 0, "", nil, nil)
+    };
     publishedtitles := array[desk->MaxWindows] of string; # Titles last submitted to the layout owner.
     drawx := 0; # Last admitted logical sample, for finishing on focus loss.
     drawy := 0; # A nonpointer event must not silently erase pending ink.
@@ -1679,7 +1682,9 @@ run(paired: int)
                     request.operation = desk->Select;
                     request.window = active;
                     view = deskcall(layout, request);
-                    active = view.focus;
+                    if (view.status == desk->Ok) {
+                        active = view.focus;
+                    }
                 }
             }
         } else if (action == desk->Help) {

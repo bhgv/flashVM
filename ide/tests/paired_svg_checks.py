@@ -4,6 +4,8 @@
 
 import xml.etree.ElementTree as ET
 
+RECT_AT_FIT = "M 338 290 L 803 290 L 803 531 L 338 531 Z"  # Canvas at (132, 411), 0.29 px/unit / лист в (132, 411), 0,29 пкс/ед.
+
 
 # EN: Require the renamed contour and the original named primitive in the saved file.
 # RU: Проверить переименованный контур и исходную именованную фигуру в файле.
@@ -21,7 +23,7 @@ def verify_object_id(drawing):
 def verify_vector(drawing, capture):
     shapes = list(ET.parse(drawing).getroot())
     if (len(shapes) != 2 or "C 120 30 220 30 292 80" not in shapes[0].attrib.get("d", "")
-            or shapes[1].attrib.get("d", "").strip() != "M 327 280 L 777 280 L 777 513 L 327 513 Z"):
+            or shapes[1].attrib.get("d", "").strip() != RECT_AT_FIT):
         raise RuntimeError("the saved SVG must preserve the cubic and contain the new closed shape: " +
                            drawing.read_text(encoding="utf-8"))
     header = b"P6\n960 640\n255\n"
@@ -33,7 +35,9 @@ def verify_vector(drawing, capture):
         return data[offset:offset + 3]
 
     original = sum(pixel(x, y) == bytes.fromhex("e04444") for x in range(123, 209) for y in range(440, 510))
-    added = sum(pixel(x, 564) == bytes.fromhex("c8d6f0") for x in range(235, 360))
+    # EN/RU: The fitted bottom edge covers two rows / Нижняя граница вписанной фигуры занимает две строки.
+    added = sum(pixel(x, 564) == bytes.fromhex("dde5f6") and pixel(x, 565) == bytes.fromhex("e1e8f7")
+                for x in range(235, 360))
     if original < 1000 or added < 80:
         raise RuntimeError("the raster lost the SVG fill or the added rectangle")
     print("PASS SVG opened, rendered across fragments, edited with SDL2 and saved through Dis")
@@ -44,9 +48,10 @@ def verify_vector(drawing, capture):
 # RU: Проверить точные координаты SVG до и после сброса и обрезку итоговой камеры.
 def verify_vector_camera(drawing, capture):
     shapes = list(ET.parse(drawing).getroot())
+    # EN/RU: Wheel and marquee set 217% around (515, 334) / Колесо и рамка дают 217% с центром (515, 334).
     if (len(shapes) != 3 or "C 120 30 220 30 292 80" not in shapes[0].attrib["d"]
-            or shapes[1].attrib["d"].strip() != "M 420 314 L 621 314 L 621 418 L 420 418 Z"
-            or shapes[2].attrib["d"].strip() != "M 327 280 L 777 280 L 777 513 L 327 513 Z"):
+            or shapes[1].attrib["d"].strip() != "M 440 329 L 655 329 L 655 440 L 440 440 Z"
+            or shapes[2].attrib["d"].strip() != RECT_AT_FIT):
         raise RuntimeError("the camera did not remap the drawing gesture: " + drawing.read_text(encoding="utf-8"))
     header = b"P6\n960 640\n255\n"
     data = capture.read_bytes()

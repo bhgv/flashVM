@@ -429,7 +429,8 @@ int SDLCALL SDL_WaitEventTimeout(SDL_Event *event, int timeout)
         }
     }
     if (!posted && desktop_ready && !getenv("FVM_PAIRED_TEST_VECTOR") && !getenv("FVM_PAIRED_TEST_TUTORIALS") &&
-        !getenv("FVM_PAIRED_TEST_LOCAL_EDITOR") && SDL_IsTextInputActive())
+        !getenv("FVM_PAIRED_TEST_LOCAL_EDITOR") &&
+        (SDL_IsTextInputActive() || getenv("FVM_PAIRED_TEST_SCROLLBARS")))
     {
         posted = 1;
         if (getenv("FVM_PAIRED_TEST_DOCUMENT"))
@@ -460,7 +461,7 @@ int SDLCALL SDL_WaitEventTimeout(SDL_Event *event, int timeout)
         {
             start_local_chrome();
         }
-        else if (getenv("FVM_PAIRED_TEST_LOCAL_SHELL"))
+        else if (getenv("FVM_PAIRED_TEST_LOCAL_SHELL") || getenv("FVM_PAIRED_TEST_SCROLLBARS"))
         {
             start_local_shell();
         }

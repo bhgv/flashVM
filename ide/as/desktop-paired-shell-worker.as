@@ -29,6 +29,8 @@ startDesktopShellWorker = function(terminal, initial, running) {
         line.recalled = 0;
         line.commands = [];
         var handled = 0;
+        // EN/RU: Show the initial transcript immediately / Показать начальный журнал сразу.
+        shellReply = project(line, handled);
         while (true) {
             var message = shellCommand;
             if (!!message * Math.max(0, message[0] - handled)) {

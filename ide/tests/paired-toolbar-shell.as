@@ -8,8 +8,9 @@
 function testShellToolbar(phase, committed, kind) {
     var keyboard = "fvd1:0000000400000000000000";
     var text = "fvd1:000000050000000000000000000000000000000000000000";
-    if (committed * !(phase - 8) * !(desktopLocalActive - 5) * Math.max(0, 0 - desktopFrontTableY)
-        * (toolbarTerminal.indexOf("; ") + 1)) {
+    // EN: Send typing after the published terminal has both focus and a prompt.
+    // RU: Начать ввод, когда показанный терминал получил фокус и приглашение.
+    if (committed * !(phase - 8) * toolbarTerminalFocused * (toolbarTerminal.indexOf("; ") + 1)) {
         toolbarPhase = 9;
         desktopOutgoing = text + "echo 'Привет' | cat; cat missing; cat > received.txt";
     }

@@ -3,6 +3,15 @@
 // RU: Обработать нажатие кнопки или листа в одной панели SVG.
 
 
+// EN: Return the magnifier or reset action at a stage point in the SVG pane header.
+// RU: Вернуть команду лупы или сброса для точки сцены в заголовке окна SVG.
+function desktopSVGHeaderButton(pane, x, y) {
+    var zoom = pane.getInstanceAtDepth(9);
+    var reset = pane.getInstanceAtDepth(10);
+    return 20 * zoom.hitTest(x, y, false) + 23 * reset.hitTest(x, y, false);
+}
+
+
 // EN: Admit a toolbar press immediately or a canvas stroke after its pending tool.
 // RU: Принять нажатие кнопки сразу, штрих — после ожидающей смены инструмента.
 pressDesktopSVG = function(svg, point, style, x, y, kind, code) {
@@ -15,9 +24,7 @@ pressDesktopSVG = function(svg, point, style, x, y, kind, code) {
         button = 33;
     }
     if (!button) {
-        var zoom = svg.pane.getInstanceAtDepth(9);
-        var reset = svg.pane.getInstanceAtDepth(10);
-        button = 20 * zoom.hitTest(x, y, false) + 23 * reset.hitTest(x, y, false);
+        button = _root.desktopSVGHeaderButton(svg.pane, x, y);
     }
     if (!button * point[0] * (svg.toolJobs + !!svg.sceneImport)) {
         desktopSVGWaiting = true;

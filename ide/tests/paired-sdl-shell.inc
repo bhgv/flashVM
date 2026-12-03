@@ -2,6 +2,8 @@
  * EN: Prove the shell line renders while the paired DisVM is suspended.
  * RU: Проверить отрисовку строки shell при остановленном DisVM.
  */
+#include "paired-sdl-scrollbars.inc"
+
 static unsigned shell_phase; /* Menu, terminal, local echo, shell output, exit. */
 static unsigned shell_before; /* Pixel signature before injecting any text. */
 
@@ -30,6 +32,12 @@ static unsigned shell_pixels(SDL_Renderer *renderer)
  * RU: Открыть меню Build через SDL и запомнить проверенный PID дочернего процесса. */
 static void start_local_shell(void)
 {
+    const char *scrollbars = getenv("FVM_PAIRED_TEST_SCROLLBARS");
+    if (scrollbars)
+    {
+        start_maximized_scroll(scrollbars);
+        return;
+    }
     ink_dis = fixture_dis_pid();
     atexit(resume_ink_dis);
     shell_phase = 1;
@@ -41,6 +49,11 @@ static void start_local_shell(void)
  * RU: Упорядочить ввод по пикселям меню и shell без задержек по таймеру. */
 static void inspect_local_shell(SDL_Renderer *renderer)
 {
+    if (getenv("FVM_PAIRED_TEST_SCROLLBARS"))
+    {
+        inspect_maximized_scroll(renderer);
+        return;
+    }
     if (shell_phase == 1 && ink_pixel(renderer, 753, 185) == 0x252b2e)
     {
         shell_phase = 2;
