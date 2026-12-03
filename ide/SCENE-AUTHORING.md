@@ -49,18 +49,24 @@ updated artwork, including instances inside other groups.
 move the selected layer one position in paint order. Hidden layers retain their
 artwork.
 
-In **Timeline**, click a frame number. Each layer holds its last key's
-contents until its next key. **Copy key** makes the current contents
-independently editable at another frame. **Blank key** starts an empty
-exposure. **Remove key** restores the preceding hold. Frame 1 always has a key.
-The arrows page through the frame numbers.
+In **Timeline**, the frontmost layers appear at the top. Click an exposure
+cell to select its layer and frame together. Click or drag along the frame
+ruler to move the playhead with the current layer selected. The ruler
+arrows page through the frames. Use the wheel or the footer arrows to
+reach the other layers when the window shows only part of the list.
+
+A filled square marks a populated key and a hollow square marks a blank
+key. Each layer holds the last key until its next one. **Copy key** makes
+the current contents independently editable at another frame. **Blank key**
+starts an empty exposure. **Remove** restores the preceding hold.
+Frame 1 always has a key.
 
 For motion between keys, place a library instance and assign it an ID. Copy its
 key to a later frame and move, scale or rotate the copy. Return to the earlier
 key and click **Tween**. The two placements must have the same instance ID and
 definition in the same layer. The interval interpolates position, scale and
 rotation along the shorter arc. Editing an intermediate pose adds a key. The
-timeline marks a tween start with `>`.
+blue line under the affected cells marks the tween span.
 
 **Play** previews the authored frames at a target rate of 12 frames per second.
 The preview waits for each exposure to draw. **Stop** leaves the playhead at the
@@ -69,8 +75,8 @@ shown frame. Pointer and keyboard input remain event-driven.
 ## Name a frame
 
 Select a frame in **Scene → Timeline** and click **Label**. Enter a unique
-name and press **Enter**. A purple underline marks the frame and the status
-row shows the selected label. Names are case-sensitive and use the same
+name and press **Enter**. A purple mark under the frame number identifies the
+label and the status row shows its name. Names are case-sensitive and use the same
 characters as [object IDs](VECTOR-EDITOR.md#object-ids), up to 64 characters.
 
 Open **Label** again to rename the frame. Clear the field and press **Enter**
@@ -112,7 +118,8 @@ after creation can leave a partial new file. Export has a 4 MiB limit.
 2. Choose **Apply** to check and attach the draft. A compiler error shows
    the line when available and keeps the draft open. **Cancel** or **Esc**
    discards the draft. An accepted edit is one scene Undo item. Applying
-   empty text clears the action. The timeline marks accepted code with `A`.
+   empty text clears the action. A gold mark under the frame number indicates
+   accepted ActionScript.
 3. Choose **Apply & Test** or press **Ctrl+Enter** in the frame editor
    to check the draft and run the changed movie. You can also use
    **Movie → Test** or **Ctrl+Enter** on the page to run the scene and click its

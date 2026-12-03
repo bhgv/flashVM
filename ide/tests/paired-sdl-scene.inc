@@ -5,6 +5,7 @@
 
 static int scene_visible; /* The palette and its controls have reached the native surface. */
 static unsigned scene_drag_step; /* Number of companion/window input sequences started. */
+static unsigned scene_timeline_step; /* Native ruler and layer-cell input checkpoint. */
 static unsigned movie_step; /* Number of preview click transitions posted and observed. */
 
 
@@ -27,6 +28,11 @@ static void inspect_scene_palette(SDL_Renderer *renderer)
             scene_drag_step = 1;
             drag(750, 85, 444, 193);
         }
+        if (getenv("FVM_PAIRED_TEST_SCENE_TIMELINE"))
+        {
+            scene_timeline_step = 1;
+            click(630, 109);
+        }
         if (getenv("FVM_PAIRED_TEST_FRAME_DRAFT"))
         {
             key(SDL_KEYDOWN, SDLK_F9, 0);
@@ -35,6 +41,46 @@ static void inspect_scene_palette(SDL_Renderer *renderer)
             text("_root.phase = ;\n");
             puts("PASS SDL opened frame actions and entered multiline source");
         }
+    }
+}
+
+
+/* EN: Select the middle layer's fourth frame, scrub to nine and release below
+ * the grid. Then open the ordinary action editor using the selected frame.
+ * RU: Выбрать четвёртый кадр средней дорожки, провести до девятого и отпустить
+ * ниже сетки. Затем открыть штатный редактор кода выбранного кадра. */
+static void inspect_scene_timeline(SDL_Renderer *renderer)
+{
+    if (scene_timeline_step == 1 && ink_pixel(renderer, 660, 114) == 0xffca6d &&
+        ink_pixel(renderer, 682, 135) == 0xb29cf4)
+    {
+        scene_timeline_step = 2;
+        click(654, 166);
+    }
+    else if (scene_timeline_step == 2 && ink_pixel(renderer, 645, 162) == 0xffca6d &&
+        ink_pixel(renderer, 645, 182) == 0xb7d9e7)
+    {
+        scene_timeline_step = 3;
+        puts("PASS SDL selected the layer and frame from one timeline cell");
+        button(SDL_MOUSEBUTTONDOWN, 654, 126);
+        for (int x = 678; x <= 770; x += 23)
+        {
+            SDL_Event event;
+            memset(&event, 0, sizeof(event));
+            event.type = SDL_MOUSEMOTION;
+            event.motion.state = SDL_BUTTON_LMASK;
+            event.motion.x = x;
+            event.motion.y = 126 + (x - 678);
+            post(&event);
+        }
+        button(SDL_MOUSEBUTTONUP, 770, 220);
+    }
+    else if (scene_timeline_step == 3 && ink_pixel(renderer, 761, 162) == 0xffca6d)
+    {
+        scene_timeline_step = 4;
+        key(SDL_KEYDOWN, SDLK_F9, 0);
+        key(SDL_KEYUP, SDLK_F9, 0);
+        puts("PASS SDL scrubbed the ruler and kept the selected layer");
     }
 }
 

@@ -1,5 +1,22 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1925 — Edit SVG scenes on a multilayer timeline
+
+Timeline shows the visible page of frames for all scene layers. A cell
+selects its layer and frame in one document command. Dragging the ruler
+scrubs the active layer's playhead, with adjacent pending seeks coalesced
+in document order. The grid marks keys, blank keys, motion, stops, frame
+labels and ActionScript. The palette fits its row count to the viewport.
+
+Timeline показывает страницу кадров всех слоёв сцены. Ячейка выбирает свой
+слой и кадр одной командой документа. Перетаскивание по шкале перемещает
+курсор активного слоя, а соседние ожидающие переходы объединяются с
+сохранением очереди документа. Сетка отмечает ключи, пустые ключи,
+интерполяцию, остановки, метки и ActionScript. Высота палитры зависит от окна.
+
+[Layered timeline](../../ide/SCENE-AUTHORING.md#animate-with-layers-and-keys) ·
+[Слои и кадры](../../ide/SCENE-AUTHORING.ru.md#слои-и-ключевые-кадры)
+
 ## v0.1924 — Float the SVG scene controls above their editor
 
 Each SVG editor opens with a movable Scene palette above its drawing window.

@@ -45,13 +45,36 @@ moveDesktopScenePalette = function(palette, x, y, width, height) {
 };
 
 
-// EN: Size the companion in screen pixels and share the standard window skin.
-// RU: Задать размер палитры в пикселях экрана и применить общий стиль окон.
+// EN: Record viewport pixels independently of the document's own camera.
+// RU: Обновить размеры окна в пикселях независимо от камеры документа.
 layoutDesktopScenePalette = function(editor, width, height) {
     var palette = editor.scenePalette;
+    palette.viewportWidth = width;
+    palette.viewportHeight = height;
+    var drawn = _root.paintDesktopSVGScenePanel(editor);
+};
+
+
+// EN: Fit the palette chrome and the visible timeline rows to the viewport.
+// RU: Вписать оформление палитры и видимые строки таймлайна в окно.
+fitDesktopScenePalette = function(editor) {
+    var palette = editor.scenePalette;
+    var width = palette.viewportWidth;
+    var height = palette.viewportHeight;
     var wide = Math.min(408, width - 8);
     var tall = 110;
-    if (!!(palette._hitWidth - wide) + !palette.skin) {
+    var layers = 1;
+    if (editor.frame) {
+        layers = editor.frame[9][2].length;
+    }
+    var grid = _root.desktopSVGTimelineGrid(wide - 14, height, layers);
+    palette.timelineGrid = grid;
+    editor.timelineOrigin = Math.min(121 - grid[1], editor.timelineOrigin);
+    editor.timelineLayerTop = Math.min(layers - grid[3], editor.timelineLayerTop);
+    if (!(editor.sceneTab - 2)) {
+        tall = tall + desktopSVGTimelineRowHeight * grid[3];
+    }
+    if (!!(palette._hitWidth - wide) + !!(palette._hitHeight - tall) + !palette.skin) {
         palette._hitWidth = wide;
         palette._hitHeight = tall;
         var skin = _root.drawDesktopChromeItem(palette, 1, 1, [0, 0, wide, tall], 4, "", true);
@@ -78,5 +101,4 @@ layoutDesktopScenePalette = function(editor, width, height) {
     }
     var position = editor.scenePalettePosition;
     var moved = _root.moveDesktopScenePalette(palette, position[0], position[1], width, height);
-    var drawn = _root.paintDesktopSVGScenePanel(editor);
 };

@@ -53,6 +53,8 @@ makeDesktopSVG = function(slot, info) {
     svg.scenePanelKey = "";
     svg.libraryCursor = 0;
     svg.timelineOrigin = 1;
+    svg.timelineLayerTop = 0;
+    svg.timelineScrubSerial = 0;
     svg.sceneNotice = "";
     svg.queue = [];
     return svg;

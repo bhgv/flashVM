@@ -51,6 +51,9 @@ routeDesktopScenePalettePointer = function(kind, code, phase, x, y) {
         if (matching * available * held.drag) {
             var moved = _root.dragDesktopScenePalette(editor, held, x, y);
         }
+        if (matching * available * !!held.scrub * !editor.frameDraft) {
+            var sought = _root.moveDesktopSVGTimelineScrub(editor, held, x);
+        }
         if (cancelled + matching * release) {
             desktopScenePaletteContact = false;
             var target = desktopPointerPane._desktopSceneOwner;
@@ -78,8 +81,20 @@ routeDesktopScenePalettePointer = function(kind, code, phase, x, y) {
                 contact.drag = !Math.max(0, contact.y - 24);
                 if (!contact.drag * !!editor.frame * !editor.frameDraft) {
                     contact.command = _root.desktopSVGSceneHit(editor, x, y);
+                    var scrubbed = _root.beginDesktopSVGTimelineScrub(editor, contact);
                 }
                 desktopScenePaletteContact = contact;
+            }
+            if (!(kind - 3) * !!editor.frame * !(editor.sceneTab - 2) * !editor.frameDraft *
+                !hostInput.get("control")) {
+                var wheel = hostInput.get("wheel");
+                if (wheel) {
+                    var scrolled = _root.scrollDesktopSVGTimelineLayers(editor, 1 - 2 * !!Math.max(0, wheel));
+                    if (scrolled) {
+                        var painted = _root.paintDesktopSVGScenePanel(editor);
+                        var shown = _root.presentDesktopEditor();
+                    }
+                }
             }
             consumed = true;
         }

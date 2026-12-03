@@ -26,7 +26,7 @@ scheduleDesktopSVGPlayback = function(editor) {
                 var view = editor.frame[9];
                 var next = (view[0] + 1) * Math.max(0, Math.min(1, view[4] - view[0])) +
                     !Math.max(0, view[4] - view[0]);
-                editor.timelineOrigin = 1 + 12 * Math.floor((next - 1) / 12);
+                var revealed = _root.revealDesktopSVGTimelineFrame(editor, next);
                 var moved = _root.queueDesktopEditorJob(editor, ["scene", "seek", next], false);
             }
         }, 83);

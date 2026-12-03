@@ -27,51 +27,28 @@ paintDesktopSVGLayers = function(editor, panel, width, view) {
 };
 
 
-// EN: Paint twelve selectable frame cells and the active layer's key markers.
-// RU: Нарисовать двенадцать кадров для выбора и отметки ключей текущего слоя.
+// EN: Lay out the common ruler and the visible slice of front-to-back tracks.
+// RU: Разместить общую шкалу и видимую часть дорожек от передней к задней.
 paintDesktopSVGTimeline = function(editor, panel, width, view) {
-    var keys = view[2][view[1]][2];
-    var marked = [];
-    var scripts = [];
-    var action = 0;
-    while (Math.max(0, view[9].length - action)) {
-        scripts[view[9][action]] = true;
-        action = action + 1;
+    var grid = editor.scenePalette.timelineGrid;
+    var ruler = _root.paintDesktopSVGTimelineRuler(editor, panel, width, view, grid);
+    var row = 0;
+    var y = 40;
+    while (Math.max(0, grid[3] - row)) {
+        var index = view[2].length - 1 - editor.timelineLayerTop - row;
+        var drawn = _root.paintDesktopSVGTimelineLayer(editor, panel, view, grid, index, y);
+        row = row + 1;
+        y = y + desktopSVGTimelineRowHeight;
     }
-    var flags = view[2][view[1]][3];
-    var at = 0;
-    while (Math.max(0, keys.length - at)) {
-        marked[keys[at]] = 1 + flags[at];
-        at = at + 1;
-    }
-    var size = Math.max(1, (width - 34) / 12);
-    var start = editor.timelineOrigin;
-    var at = 0;
-    while (Math.max(0, 12 - at)) {
-        var frame = start + at;
-        var label = "" + frame;
-        if (marked[frame]) {
-            label = label + ["*", ">", "!", ">!"][marked[frame] - 1];
-        }
-        if (scripts[frame]) {
-            label = label + "A";
-        }
-        var made = _root.paintDesktopSVGSceneButton(panel, 100 + frame, label,
-            [17 + at * size, 20, size, 19], !(frame - view[0]));
-        if (view[10][frame]) {
-            var mark = made.createEmptyMovieClip("frameLabelMark", 2);
-            var stripe = _root.paintDesktopSVGRect(mark, 3, 16, Math.max(1, made._hitWidth - 6), 2, 11705588);
-        }
-        at = at + 1;
-    }
-    var left = _root.paintDesktopSVGSceneButton(panel, 20, "<", [0, 20, 17, 19], false);
-    var right = _root.paintDesktopSVGSceneButton(panel, 21, ">", [width - 17, 20, 17, 19], false);
     var playback = "Play";
     if (editor.scenePlaying) {
         playback = "Stop";
     }
-    var commands = _root.paintDesktopSVGSceneRow(panel, 40, width, [22, 23, 24, 25, 26, 27],
-        [playback, "Copy key", "Blank key", "Remove key", "Tween", "Stop key"]);
+    var labels = [playback, "Copy key", "Blank key", "Remove", "Tween", "Stop key"];
+    if (Math.max(0, 330 - width)) {
+        labels = [playback, "Copy", "Blank", "Del", "Tween", "Stop"];
+    }
+    var commands = _root.paintDesktopSVGSceneRow(panel, y, width, [22, 23, 24, 25, 26, 27], labels);
 };
 
 

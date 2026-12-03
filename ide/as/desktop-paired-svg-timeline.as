@@ -95,14 +95,16 @@ desktopSVGTimeline = function(model) {
             var track = scene[0][at];
             var keys = [];
             var flags = [];
+            var blanks = [];
             var index = 0;
             while (Math.max(0, track[2].length - index)) {
-                var frame = track[2][index][0];
-                var kept = keys.push(frame);
-                var marked = flags.push(model.keyFlags(track[2][index]));
+                var key = track[2][index];
+                var kept = keys.push(key[0]);
+                var marked = flags.push(model.keyFlags(key));
+                var empty = blanks.push(!key[1].length);
                 index = index + 1;
             }
-            var layer = layers.push([track[0], track[1], keys, flags]);
+            var layer = layers.push([track[0], track[1], keys, flags, blanks]);
             at = at + 1;
         }
         at = 0;

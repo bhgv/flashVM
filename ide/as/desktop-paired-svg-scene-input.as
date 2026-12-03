@@ -95,6 +95,11 @@ pressDesktopSVGScene = function(editor, code) {
         var ended = _root.stopDesktopSVGTest(editor);
     }
     if (Math.max(0, 5 - code)) {
+        if (!(code - 2) * !!(editor.sceneTab - 2)) {
+            var revealed = _root.revealDesktopSVGTimelineFrame(editor, view[0]);
+            var frontRow = view[2].length - 1 - view[1];
+            editor.timelineLayerTop = Math.max(0, frontRow - editor.scenePalette.timelineGrid[3] + 1);
+        }
         editor.sceneTab = code;
     }
     if (Math.max(0, code - 29) * !Math.max(0, code - 37)) {
@@ -116,7 +121,12 @@ pressDesktopSVGScene = function(editor, code) {
         var queued = _root.queueDesktopScene(editor, "layerRemove", 0);
     }
     if (!(code - 20) + !(code - 21)) {
-        editor.timelineOrigin = Math.min(109, Math.max(1, editor.timelineOrigin + 12 * (2 * !(code - 21) - 1)));
+        var columns = editor.scenePalette.timelineGrid[1];
+        editor.timelineOrigin = Math.min(121 - columns,
+            Math.max(1, editor.timelineOrigin + columns * (2 * !(code - 21) - 1)));
+    }
+    if (!(code - 38) + !(code - 39)) {
+        var scrolled = _root.scrollDesktopSVGTimelineLayers(editor, 1 - 2 * !(code - 38));
     }
     if (!(code - 22)) {
         if (editor.scenePlaying) {
@@ -136,8 +146,9 @@ pressDesktopSVGScene = function(editor, code) {
         }
         var field = _root.openDesktopSVGField(editor, view[0], "Label for frame " + view[0], label, "frameLabel", 65);
     }
-    if (Math.max(0, code - 100) * !Math.max(0, code - 220)) {
-        var queued = _root.queueDesktopScene(editor, "seek", code - 100);
+    var cell = _root.desktopSVGTimelineTarget(editor, code);
+    if (cell.length) {
+        var queued = _root.queueDesktopScene(editor, "cell", cell);
     }
     var library = view[3];
     var selected = Math.max(0, Math.min(library.length - 1, editor.libraryCursor));

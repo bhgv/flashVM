@@ -71,6 +71,13 @@ desktopSVGLayerActions = function(model) {
             var frame = Math.max(1, Math.min(120, Math.floor(argument)));
             var sought = model.seek(scene, model.layer, frame);
         }
+        if (!mode.indexOf("cell")) {
+            var layer = Math.floor(argument[0]);
+            var frame = Math.max(1, Math.min(120, Math.floor(argument[1])));
+            if (layers[layer]) {
+                var sought = model.seek(scene, layer, frame);
+            }
+        }
         if (!mode.indexOf("layerSelect")) {
             if (!Math.max(0, argument - layers.length + 1) * !Math.max(0, 0 - argument)) {
                 var sought = model.seek(scene, argument, model.frame);

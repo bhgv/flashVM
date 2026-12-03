@@ -39,9 +39,11 @@ paintDesktopSVGSceneRow = function(panel, y, width, ids, labels) {
 paintDesktopSVGScenePanel = function(editor) {
     var palette = editor.scenePalette;
     if (palette) {
+        var fitted = _root.fitDesktopScenePalette(editor);
         var view = editor.frame[9];
         var width = palette._hitWidth - 14;
-        var signature = editor.sceneTab + "|" + editor.timelineOrigin + "|" + editor.libraryCursor + "|" +
+        var signature = editor.sceneTab + "|" + editor.timelineOrigin + "|" + editor.timelineLayerTop +
+            "|" + editor.libraryCursor + "|" +
             !!editor.scenePlaying + "|" + !!editor.sceneTesting + "|" + editor.movieFrame + "|" +
             !!editor.frameDraft + "|" + view.join("|") + "|" + editor.sceneNotice;
         var panel = palette.controls;
@@ -79,14 +81,26 @@ paintDesktopSVGSceneControls = function(editor, panel, width, view) {
     var timeline = !(editor.sceneTab - 2);
     var label = view[10][view[0]];
     var labelWidth = Math.min(60, width / 3);
+    var grid = editor.scenePalette.timelineGrid;
+    var y = 60 + timeline * grid[3] * desktopSVGTimelineRowHeight;
+    var statusX = 2;
     if (timeline) {
         var control = _root.paintDesktopSVGSceneButton(panel, 28, "Label",
-            [width - labelWidth, 60, labelWidth, 19], !!label);
+            [width - labelWidth, y, labelWidth, 19], !!label);
+        if (Math.max(0, view[2].length - grid[3])) {
+            var up = _root.paintDesktopSVGSceneButton(panel, 38, "↑", [0, y, 18, 19], false);
+            var down = _root.paintDesktopSVGSceneButton(panel, 39, "↓", [18, y, 18, 19], false);
+            statusX = 38;
+        }
     }
-    var notice = panel.createTextField("status", 5, 2, 60, Math.max(1, width - 4 - timeline * labelWidth), 18);
+    var notice = panel.createTextField("status", 5, statusX, y,
+        Math.max(1, width - statusX - 2 - timeline * labelWidth), 18);
     notice.text = editor.sceneNotice;
     if (!editor.sceneNotice * timeline * !!label) {
         notice.text = "Frame " + view[0] + " · " + label;
+    }
+    if (!editor.sceneNotice * timeline * !label) {
+        notice.text = "Frame " + view[0];
     }
     if (!editor.sceneNotice * !(editor.sceneTab - 4)) {
         notice.text = _root.desktopSVGMovieStatus(editor, view);
