@@ -28,11 +28,11 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:257](../src/core/runtime.hpp#L257) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:246](../src/core/runtime.hpp#L246) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `fvm_styxrpc_module_load` | function | [include/flashvm/styxrpc_module.h:76](../include/flashvm/styxrpc_module.h#L76) |
+| `fvm_styxrpc_module_load` | function | [include/flashvm/styxrpc_module.h:78](../include/flashvm/styxrpc_module.h#L78) |
 | `FVM_StyxRpcLoadSpec` | struct | [include/flashvm/styxrpc_module.h:62](../include/flashvm/styxrpc_module.h#L62) |
 | `FVM_Value` | struct | [include/flashvm/value.h:26](../include/flashvm/value.h#L26) |
 <!-- source-links:end -->

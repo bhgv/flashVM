@@ -53,6 +53,34 @@ FVM_API FVM_Result fvm_swf_inspect(const void *, size_t, FVM_SWFInfo *);
 FVM_API FVM_Result fvm_swf_info(FVM_Context *, FVM_SWFInfo *);
 
 
+/* EN: Borrow one resolved library until release is called on the importing thread.
+ * RU: Заимствовать разрешённую библиотеку до release в потоке импорта. */
+typedef struct FVM_SWFLibrarySource
+{
+    const void *bytes;                   /* Exact FWS/CWS bytes, valid through release. */
+    size_t size;                         /* Count of source bytes. */
+    const char *location;                /* Canonical NUL-terminated origin for nested imports and cycle detection. */
+    void (*release)(void *);             /* Optional cleanup for the returned source ownership. */
+    void *release_userdata;              /* Passed once to release, including a failure with cleanup installed. */
+} FVM_SWFLibrarySource;
+
+
+/* EN: Resolve reference relative to base using the host policy. Fill the
+ * zero-initialized out on success. Called synchronously on the VM owner.
+ * RU: Разрешить reference относительно base по правилам хоста. При успехе
+ * заполнить обнулённый out. Вызов синхронный в потоке владельца VM. */
+typedef FVM_Result (*FVM_SWFLibraryReader)(const char *base, const char *reference, FVM_SWFLibrarySource *out,
+    void *userdata);
+
+
+/* EN: Set the context's reader and copy its default base location. Pass a null
+ * reader to detach. Userdata is borrowed until replacement or context destruction.
+ * RU: Установить источник библиотек и скопировать базовый путь. Нулевой reader
+ * отключает чтение. userdata заимствуется до замены или уничтожения контекста. */
+FVM_API FVM_Result fvm_swf_set_library_reader(FVM_Context *context, const char *base, FVM_SWFLibraryReader reader,
+    void *userdata);
+
+
 /* [GC:] EN: Import and borrow the loaded SWF's root in out, owned by context.
  * Call between operations on the owner thread. Preserve identity until the next
  * successful load. Loading the root invokes no script and does not tick it.

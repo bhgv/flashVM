@@ -12,6 +12,7 @@
 #include "player_impl/navigation_bindings.inc"
 #include "player_impl/playback.inc"
 #include "player_impl/source_buffers.inc"
+#include "player_impl/library_source.inc"
 #include "player_impl/resource_service.inc"
 #include "player_impl/source_run.inc"
 #include "player_impl/managed_run.inc"

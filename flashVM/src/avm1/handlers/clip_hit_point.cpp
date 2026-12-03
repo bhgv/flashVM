@@ -45,7 +45,7 @@ fvm_exec_clip_hit_point(FVM_Context *c, FVM_Object *clip, double x, double y, in
             if (x >= -FVM_MOVIECLIP_MAX_HIT_COORDINATE && x <= FVM_MOVIECLIP_MAX_HIT_COORDINATE &&
                 y >= -FVM_MOVIECLIP_MAX_HIT_COORDINATE && y <= FVM_MOVIECLIP_MAX_HIT_COORDINATE)
             {
-                status = fvm_movieclip_world_shape_hit(c, clip, x, y, yes);
+                status = fvm_movieclip_masked_shape_hit(c, clip, x, y, yes);
             }
         }
         if (status == FVM_OK)

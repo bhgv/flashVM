@@ -20,6 +20,7 @@ struct FVM_SWFPlacement
     unsigned long token;                        /* Stable creation identity within the timeline. */
     unsigned int clip_depth;                    /* Raw inclusive mask end; zero disables masking. */
     unsigned int ratio;                         /* Optional character morph ratio. */
+    unsigned int tab_index;                     /* Tab order assigned by SetTabIndex. */
     unsigned long background;                   /* RGB24 value for SetBackgroundColor. */
     unsigned int effect_flags;                   /* Presence flags from the second PlaceObject3 byte. */
     unsigned int blend_mode;                     /* SWF blend selector if authored. */
@@ -33,8 +34,8 @@ struct FVM_SWFPlacement
 
     /* EN: Start without optional fields and with an identity matrix.
      * RU: Начать без необязательных полей и с единичной матрицей. */
-    FVM_SWFPlacement() : frame(0), tag(0), flags(0), depth(0), character(0), token(0), clip_depth(0), ratio(0), background(0),
-        effect_flags(0), blend_mode(0), cache_bitmap(false)
+    FVM_SWFPlacement() : frame(0), tag(0), flags(0), depth(0), character(0), token(0), clip_depth(0), ratio(0),
+        tab_index(0), background(0), effect_flags(0), blend_mode(0), cache_bitmap(false)
     {
         matrix.xx = matrix.yy = 1;
         matrix.xy = matrix.yx = matrix.x0 = matrix.y0 = 0;

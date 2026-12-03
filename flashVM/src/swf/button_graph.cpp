@@ -45,6 +45,25 @@ FVM_Result build_actions(FVM_Context *context, FVM_Object *symbol, const FVM_SWF
     FVM_Value menu;
     fvm_value_boolean(&menu, button.menu);
     symbol->properties["button_menu"] = menu;
+    if (button.authored_sounds)
+    {
+        FVM_Object *sounds = 0;
+        result = fvm_object_create(context, &sounds);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        for (unsigned int i = 0; i < FVM_SWF_BUTTON_SOUND_SLOTS; ++i)
+        {
+            if (button.sounds[i] != (size_t)-1)
+            {
+                FVM_Value value;
+                fvm_value_number(&value, (double)button.sounds[i]);
+                sounds->indexed[i] = value;
+            }
+        }
+        symbol->properties["button_sounds"] = fvm_swf::managed(sounds);
+    }
     return FVM_OK;
 }
 }

@@ -83,7 +83,7 @@ exception with [fvm_exception_clear](../include/flashvm/exception.h#L74) before 
 callback may cancel itself, register/cancel other timers and collect safely.
 Recursive [fvm_timers_poll](../include/flashvm/timers.h#L22) is rejected; [fvm_context_destroy](../include/flashvm/flashvm.h#L86) during dispatch is
 ignored, as for existing input dispatch. There is no sleeping, OS timer/thread,
-preemption of arbitrary native callbacks or implicit [fvm_advance](../include/flashvm/flashvm.h#L94) implementation.
+preemption of arbitrary native callbacks or implicit [fvm_advance](../include/flashvm/flashvm.h#L97) implementation.
 The host determines polling frequency. Desktop source integration is not foreign
 OS, visible playback or real-device acceptance.
 
@@ -127,7 +127,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_advance` | function | [include/flashvm/flashvm.h:94](../include/flashvm/flashvm.h#L94) |
+| `fvm_advance` | function | [include/flashvm/flashvm.h:97](../include/flashvm/flashvm.h#L97) |
 | `fvm_context_destroy` | function | [include/flashvm/flashvm.h:86](../include/flashvm/flashvm.h#L86) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `FVM_EXCEPTION` | enum constant | [include/flashvm/flashvm.h:50](../include/flashvm/flashvm.h#L50) |

@@ -1,6 +1,6 @@
 # MovieClip ticks and optional handlers — v0.624
 
-[Русский](MOVIECLIP_TICKS.ru.md). [fvm_movieclip_advance](../include/flashvm/movieclip.h#L160) drives synchronous owner-thread
+[Русский](MOVIECLIP_TICKS.ru.md). [fvm_movieclip_advance](../include/flashvm/movieclip.h#L166) drives synchronous owner-thread
 MovieClip ticks. It advances eligible timelines, runs retained initializers and frame
 scripts, delivers onEnterFrame, then visits a depth-ordered child snapshot. Stopped
 and single-frame clips still receive the handler. No timer poll, rendering or device
@@ -43,7 +43,7 @@ through the failed batch. Do not blindly replay a batch after an error.
 
 ## Optional method lookup and scene mutation
 
-onEnterFrame now uses [fvm_object_call_optional](../src/capi/value_c.cpp#L1623), like other explicit event routes.
+onEnterFrame now uses [fvm_object_call_optional](../src/capi/value_c.cpp#L1642), like other explicit event routes.
 Own/inherited Function properties, getters and native method registrations execute
 with the original clip receiver. Defining-owner and superclass metadata survive
 lookup; a getter executes once. Missing or noncallable members are ignored; errors
@@ -123,11 +123,11 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_gc_collect` | function | [include/flashvm/gc.h:54](../include/flashvm/gc.h#L54) |
 | `fvm_gc_step` | function | [include/flashvm/gc.h:116](../include/flashvm/gc.h#L116) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:160](../include/flashvm/movieclip.h#L160) |
+| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:166](../include/flashvm/movieclip.h#L166) |
 | `FVM_MOVIECLIP_ADVANCE_MAX_DEPTH` | macro / define | [src/standard/movieclip_constants.h:32](../src/standard/movieclip_constants.h#L32) |
 | `FVM_MOVIECLIP_MAX_TICKS_PER_CALL` | macro / define | [src/standard/movieclip_constants.h:40](../src/standard/movieclip_constants.h#L40) |
 | `FVM_NativeCallGuard` | class | [src/core/native_call_guard.hpp:11](../src/core/native_call_guard.hpp#L11) |
-| `fvm_object_call_optional` | function | [src/capi/value_c.cpp:1623](../src/capi/value_c.cpp#L1623) |
+| `fvm_object_call_optional` | function | [src/capi/value_c.cpp:1642](../src/capi/value_c.cpp#L1642) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 <!-- source-links:end -->

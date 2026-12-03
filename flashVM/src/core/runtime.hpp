@@ -339,6 +339,10 @@ struct FVM_Context
     FVM_Object *swf_root;                        /* [GC:] Cached root of the current context movie. */
     double swf_frame_fraction;                   /* Fractional frame credit after the last clock advance. */
     bool swf_advancing;                          /* Prevents nested clock advances and reloads from frame callbacks. */
+    FVM_SWFLibraryReader swf_library_reader;       /* Borrowed host policy for resolving ImportAssets. */
+    void *swf_library_userdata;                  /* Borrowed until reader replacement or destruction. */
+    fvm_detail::string swf_library_base;          /* Owned default importer location. */
+    bool swf_importing;                           /* Guards canonical movie storage against reader reentry. */
     FVM_MovieClipSoundCallback movieclip_sound_callback; /* Borrowed host callback; never a serialized graph edge. */
     void *movieclip_sound_userdata;   /* Borrowed until callback replacement or context destruction. */
     bool movieclip_sound_busy;        /* Reject recursive delivery/source replacement during a

@@ -4,6 +4,7 @@
  */
 #include "text_edit.hpp"
 #include "text_constants.h"
+#include "text_input_policy.hpp"
 #include "text_listeners.hpp"
 #include "movieclip_storage.hpp"
 #include "stage_update.hpp"
@@ -221,6 +222,18 @@ FVM_Result insert(FVM_Context *context, FVM_Object *field, const char *bytes, si
         return result;
     }
     const bool multiline = option.type == FVM_VALUE_BOOLEAN && option.boolean;
+    result = fvm_object_get(context, field, "restrict", &option);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_ExecutionWorkScope work(context);
+    FVM_TextInputRestriction restriction;
+    result = restriction.read(option, work);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
     fvm_detail::vector<char> accepted;
     size_t offset = 0;
     while (offset < size)
@@ -232,6 +245,16 @@ FVM_Result insert(FVM_Context *context, FVM_Object *field, const char *bytes, si
             return FVM_INVALID_ARGUMENT;
         }
         if (codepoint < 32 && !(multiline && (codepoint == 10 || codepoint == 13)))
+        {
+            continue;
+        }
+        bool allowed = false;
+        result = restriction.allows(codepoint, work, allowed);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (!allowed)
         {
             continue;
         }

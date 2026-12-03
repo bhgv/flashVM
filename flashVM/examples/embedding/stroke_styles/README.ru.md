@@ -60,7 +60,7 @@ square corner alpha: 255
 | [fvm_value_string](../../../include/flashvm/value.h#L58) | Заимствовать статическую строку на время синхронного вызова. |
 | [fvm_object_call](../../../include/flashvm/value.h#L184) | Синхронно вызвать lineStyle/drawing/hitTest/getBounds; аргументы заимствованы, объекты результата принадлежат контексту. |
 | [fvm_object_get](../../../include/flashvm/value.h#L102) | Прочитать числовое свойство удержанного bounds; getters могут исполняться. |
-| [fvm_movieclip_render](../../../include/flashvm/movieclip.h#L174) | Синхронно заимствовать host surface; без renderer вернуть UNSUPPORTED. |
+| [fvm_movieclip_render](../../../include/flashvm/movieclip.h#L180) | Синхронно заимствовать host surface; без renderer вернуть UNSUPPORTED. |
 | [fvm_gc_unpin](../../../include/flashvm/gc.h#L70) | Освободить ровно один полученный корень; не читать объект после удаления контекста. |
 | [fvm_context_destroy](../../../include/flashvm/flashvm.h#L86) | Удалить объекты контекста после снятия host-корней. |
 | [fvm_runtime_destroy](../../../include/flashvm/flashvm.h#L78) | Освободить runtime только после контекста. |
@@ -82,7 +82,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_gc_pin` | function | [include/flashvm/gc.h:60](../../../include/flashvm/gc.h#L60) |
 | `fvm_gc_unpin` | function | [include/flashvm/gc.h:70](../../../include/flashvm/gc.h#L70) |
 | `fvm_movieclip_create` | function | [include/flashvm/movieclip.h:120](../../../include/flashvm/movieclip.h#L120) |
-| `fvm_movieclip_render` | function | [include/flashvm/movieclip.h:174](../../../include/flashvm/movieclip.h#L174) |
+| `fvm_movieclip_render` | function | [include/flashvm/movieclip.h:180](../../../include/flashvm/movieclip.h#L180) |
 | `fvm_object_call` | function | [include/flashvm/value.h:184](../../../include/flashvm/value.h#L184) |
 | `fvm_object_get` | function | [include/flashvm/value.h:102](../../../include/flashvm/value.h#L102) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../../../include/flashvm/flashvm.h#L74) |

@@ -1,6 +1,6 @@
 # Файловые каналы в отладчике / File channel debugger
 
-В v0.63 [`fvm_debug_channel_freeze`](../include/flashvm/debug.h#L144) поддерживает локальные файловые каналы.
+В v0.63 [`fvm_debug_channel_freeze`](../include/flashvm/debug.h#L157) поддерживает локальные файловые каналы.
 Замораживается чтение: неблокирующий receive и raw read возвращают
 [`FVM_NOT_FOUND`](../include/flashvm/flashvm.h#L49); блокирующий receive ждёт resume или close. Запись разрешена.
 Close пробуждает читателей с [`FVM_ERROR`](../include/flashvm/flashvm.h#L45); закрытый файл просмотреть нельзя.
@@ -18,7 +18,7 @@ Close пробуждает читателей с [`FVM_ERROR`](../include/flashv
 Ограничения: raw bytes без framing FVMG не являются сообщениями; индексация
 проходит предыдущие записи последовательно и использует ограничение 64 MiB
 на запись. Изменение файла внешним процессом не замораживается. В v0.67 remote endpoints поддерживают freeze/state через совместимый broker,
-а v0.70 добавляет remote indexed peek (REMOTE_CHANNEL_DEBUG.md). В v0.65 [`fvm_debug_channel_state`](../include/flashvm/debug.h#L150) сканирует framed записи локального файла
+а v0.70 добавляет remote indexed peek (REMOTE_CHANNEL_DEBUG.md). В v0.65 [`fvm_debug_channel_state`](../include/flashvm/debug.h#L163) сканирует framed записи локального файла
 под lock и возвращает pending/frozen/closed без изменения read cursor. Pending
 считает complete framed records, а не проверенные decoded payloads; capacity=0.
 Закрытый file handle имеет pending=0 (дальнейшее чтение через него невозможно).
@@ -89,9 +89,9 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_debug_channel_freeze` | function | [include/flashvm/debug.h:144](../include/flashvm/debug.h#L144) |
-| `fvm_debug_channel_message` | function | [include/flashvm/debug.h:159](../include/flashvm/debug.h#L159) |
-| `fvm_debug_channel_state` | function | [include/flashvm/debug.h:150](../include/flashvm/debug.h#L150) |
+| `fvm_debug_channel_freeze` | function | [include/flashvm/debug.h:157](../include/flashvm/debug.h#L157) |
+| `fvm_debug_channel_message` | function | [include/flashvm/debug.h:172](../include/flashvm/debug.h#L172) |
+| `fvm_debug_channel_state` | function | [include/flashvm/debug.h:163](../include/flashvm/debug.h#L163) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 <!-- source-links:end -->

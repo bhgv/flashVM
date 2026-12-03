@@ -12,7 +12,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки **0.1937**. [English](README.md).
+Версия разработки **0.1938**. [English](README.md).
 
 [Тома DisVM для архивов, Git и SQLite](disVM/runtime/VFS-VOLUMES.ru.md)
 
@@ -22,6 +22,8 @@
 [Локальная кисть и объединение одноцветных заливок](ide/DESKTOP-PAIRED.ru.md#локальный-предпросмотр-кисти-и-пера)
 
 [Совместимость SWF 1–8](flashVM/doc/SWF8_ROADMAP.ru.md) · [Кнопки и Scale9](flashVM/doc/SWF_BUTTON_GRID.ru.md) · [Текст и ввод](flashVM/doc/SWF_AUTHORED_TEXT.ru.md)
+
+[Общие библиотеки SWF](flashVM/doc/SWF_IMPORT_ASSETS.ru.md)
 
 [Скрипты Limbo .bs в Inferno sh](compiler/limbo/SCRIPT.ru.md)
 

@@ -5,6 +5,7 @@
 #ifndef FVM_SWF_BUTTON_HPP
 #define FVM_SWF_BUTTON_HPP /* Guard authored control definitions. */
 #include "placement.hpp"
+#include "button_constants.h"
 
 
 /* EN: One conditional action with a slice of the canonical SWF.
@@ -33,13 +34,19 @@ struct FVM_SWFButton
 {
     unsigned id; /* Dictionary character ID. */
     bool menu;   /* Whether press tracking may transfer to another menu button. */
+    bool authored_sounds; /* Whether a DefineButtonSound tag has bound the slots. */
+    size_t sounds[FVM_SWF_BUTTON_SOUND_SLOTS]; /* Root event ordinals or the absent sentinel. */
     fvm_detail::vector<FVM_SWFButtonRecord> records; /* Owned visual states. */
     fvm_detail::vector<FVM_SWFButtonAction> actions; /* Validated views into the canonical SWF. */
 
 
     /* EN: Prepare an empty regular button. / RU: Подготовить пустую обычную кнопку. */
-    FVM_SWFButton() : id(0), menu(false)
+    FVM_SWFButton() : id(0), menu(false), authored_sounds(false)
     {
+        for (size_t i = 0; i < FVM_SWF_BUTTON_SOUND_SLOTS; ++i)
+        {
+            sounds[i] = (size_t)-1;
+        }
     }
 };
 

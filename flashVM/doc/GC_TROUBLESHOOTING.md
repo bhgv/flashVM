@@ -17,5 +17,5 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_gc_object_count` | function | [include/flashvm/gc.h:75](../include/flashvm/gc.h#L75) |
 | `fvm_gc_pin` | function | [include/flashvm/gc.h:60](../include/flashvm/gc.h#L60) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:133](../src/core/runtime.hpp#L133) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:117](../src/core/runtime.hpp#L117) |
 <!-- source-links:end -->

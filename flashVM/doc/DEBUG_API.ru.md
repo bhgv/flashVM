@@ -117,7 +117,7 @@ Declaration / декларация: [`flashvm/debug.h`](../include/flashvm/debug
 
 **Lifetime / время жизни.** The source label is copied. This creates no file loader or source-content ownership.
 
-**Behavior / поведение.** This changes current host location metadata; it does not add an action map or a breakpoint. Use [fvm_debug_map_action](../include/flashvm/debug.h#L87) for persistent body-offset mappings and load_swd for actual source contents.
+**Behavior / поведение.** This changes current host location metadata; it does not add an action map or a breakpoint. Use [fvm_debug_map_action](../include/flashvm/debug.h#L92) for persistent body-offset mappings and load_swd for actual source contents.
 
 
 ## fvm_debug_map_action
@@ -141,7 +141,7 @@ Declaration / декларация: [`flashvm/debug.h`](../include/flashvm/debug
 
 Declaration / декларация: [`flashvm/debug.h`](../include/flashvm/debug.h).
 
-**Parameters / параметры.** `out`: caller-owned [FVM_DebugMutex](../include/flashvm/debug.h#L93) array, or null only with capacity zero. `capacity`: row capacity. `count`: required nonnull output for total needed rows.
+**Parameters / параметры.** `out`: caller-owned [FVM_DebugMutex](../include/flashvm/debug.h#L98) array, or null only with capacity zero. `capacity`: row capacity. `count`: required nonnull output for total needed rows.
 
 **Results / результаты.** `OK` if all rows fit; `NOT_FOUND` if capacity is insufficient (count is still set, rows unchanged); `INVALID_ARGUMENT` for missing count or null array with nonzero capacity.
 
@@ -156,7 +156,7 @@ Declaration / декларация: [`flashvm/debug.h`](../include/flashvm/debug
 
 Declaration / декларация: [`flashvm/debug.h`](../include/flashvm/debug.h).
 
-**Parameters / параметры.** `out`: caller-owned [FVM_DebugMutexDetail](../include/flashvm/debug.h#L121) array, or null only with capacity zero. `capacity`: row capacity. `count`: required nonnull output for total needed rows.
+**Parameters / параметры.** `out`: caller-owned [FVM_DebugMutexDetail](../include/flashvm/debug.h#L126) array, or null only with capacity zero. `capacity`: row capacity. `count`: required nonnull output for total needed rows.
 
 **Results / результаты.** `OK` if all rows fit; `NOT_FOUND` if capacity is insufficient (count is still set, rows unchanged); `INVALID_ARGUMENT` for missing count or null array with nonzero capacity.
 
@@ -186,7 +186,7 @@ Declaration / декларация: [`flashvm/debug.h`](../include/flashvm/debug
 
 Declaration / декларация: [`flashvm/debug.h`](../include/flashvm/debug.h).
 
-**Parameters / параметры.** `channel`: retained endpoint. `out`: required [FVM_DebugChannel](../include/flashvm/debug.h#L135) output struct (identity, pending, capacity, closed, frozen).
+**Parameters / параметры.** `channel`: retained endpoint. `out`: required [FVM_DebugChannel](../include/flashvm/debug.h#L140) output struct (identity, pending, capacity, closed, frozen).
 
 **Results / результаты.** `OK`; `INVALID_ARGUMENT` for null inputs; transport, malformed framing, scan-budget or file-position errors otherwise. Failed scans leave output unchanged.
 
@@ -216,7 +216,7 @@ Declaration / декларация: [`flashvm/debug.h`](../include/flashvm/debug
 
 Declaration / декларация: [`flashvm/debug.h`](../include/flashvm/debug.h).
 
-**Parameters / параметры.** `out`: caller-owned [FVM_DebugChannelWait](../include/flashvm/debug.h#L171) rows, nullable only with capacity zero. `capacity`: maximum rows. `count`: required needed-row output.
+**Parameters / параметры.** `out`: caller-owned [FVM_DebugChannelWait](../include/flashvm/debug.h#L176) rows, nullable only with capacity zero. `capacity`: maximum rows. `count`: required needed-row output.
 
 **Results / результаты.** `OK` if all rows fit; `NOT_FOUND` if capacity is insufficient (count updated, rows and queue unchanged); `INVALID_ARGUMENT` for invalid array/count arguments.
 
@@ -231,7 +231,7 @@ Declaration / декларация: [`flashvm/debug.h`](../include/flashvm/debug
 
 Declaration / декларация: [`flashvm/debug.h`](../include/flashvm/debug.h).
 
-**Parameters / параметры.** `out`: caller-owned [FVM_DebugResourceError](../include/flashvm/debug.h#L192) rows, nullable only with capacity zero. `capacity`: maximum rows. `count`: required needed-row output. `clear`: nonzero removes the copied batch only after successful full copying.
+**Parameters / параметры.** `out`: caller-owned [FVM_DebugResourceError](../include/flashvm/debug.h#L197) rows, nullable only with capacity zero. `capacity`: maximum rows. `count`: required needed-row output. `clear`: nonzero removes the copied batch only after successful full copying.
 
 **Results / результаты.** `OK` if all rows fit; `NOT_FOUND` if capacity is insufficient (count updated, rows and queue unchanged); `INVALID_ARGUMENT` for invalid array/count arguments.
 
@@ -276,7 +276,7 @@ Declaration / декларация: [`flashvm/debug.h`](../include/flashvm/debug
 
 Declaration / декларация: [`flashvm/debug.h`](../include/flashvm/debug.h).
 
-**Parameters / параметры.** `context`: owning VM. `index`: zero-based row below its current count. `out`: required [FVM_Object](../src/core/runtime.hpp#L133) ** object output.
+**Parameters / параметры.** `context`: owning VM. `index`: zero-based row below its current count. `out`: required [FVM_Object](../src/core/runtime.hpp#L117) ** object output.
 
 **Results / результаты.** `OK`; `INVALID_ARGUMENT` for null arguments or an out-of-range index (legacy APIs do not use NOT_FOUND for end).
 
@@ -877,42 +877,42 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_crash_source_line` | function | [include/flashvm/crash.h:94](../include/flashvm/crash.h#L94) |
 | `FVM_CrashEngine` | enum | [include/flashvm/crash.h:29](../include/flashvm/crash.h#L29) |
 | `FVM_CrashFrame` | struct | [include/flashvm/crash.h:38](../include/flashvm/crash.h#L38) |
-| `fvm_debug_channel_freeze` | function | [include/flashvm/debug.h:152](../include/flashvm/debug.h#L152) |
-| `fvm_debug_channel_message` | function | [include/flashvm/debug.h:167](../include/flashvm/debug.h#L167) |
-| `fvm_debug_channel_state` | function | [include/flashvm/debug.h:158](../include/flashvm/debug.h#L158) |
-| `fvm_debug_channel_wait_snapshot` | function | [include/flashvm/debug.h:186](../include/flashvm/debug.h#L186) |
+| `fvm_debug_channel_freeze` | function | [include/flashvm/debug.h:157](../include/flashvm/debug.h#L157) |
+| `fvm_debug_channel_message` | function | [include/flashvm/debug.h:172](../include/flashvm/debug.h#L172) |
+| `fvm_debug_channel_state` | function | [include/flashvm/debug.h:163](../include/flashvm/debug.h#L163) |
+| `fvm_debug_channel_wait_snapshot` | function | [include/flashvm/debug.h:191](../include/flashvm/debug.h#L191) |
 | `fvm_debug_clear_symbols` | function | [include/flashvm/source_debug.h:29](../include/flashvm/source_debug.h#L29) |
 | `fvm_debug_current_source` | function | [include/flashvm/source_debug.h:51](../include/flashvm/source_debug.h#L51) |
 | `fvm_debug_exception_events` | function | [include/flashvm/exception.h:83](../include/flashvm/exception.h#L83) |
 | `fvm_debug_frame_at` | function | [include/flashvm/debug.h:38](../include/flashvm/debug.h#L38) |
 | `fvm_debug_frame_count` | function | [include/flashvm/debug.h:34](../include/flashvm/debug.h#L34) |
 | `fvm_debug_load_swd` | function | [include/flashvm/source_debug.h:24](../include/flashvm/source_debug.h#L24) |
-| `fvm_debug_map_action` | function | [include/flashvm/debug.h:87](../include/flashvm/debug.h#L87) |
-| `fvm_debug_mutex_detail_snapshot` | function | [include/flashvm/debug.h:131](../include/flashvm/debug.h#L131) |
-| `fvm_debug_mutex_snapshot` | function | [include/flashvm/debug.h:116](../include/flashvm/debug.h#L116) |
-| `fvm_debug_native_function_at` | function | [include/flashvm/debug.h:225](../include/flashvm/debug.h#L225) |
-| `fvm_debug_native_function_at_bytes` | function | [include/flashvm/debug.h:237](../include/flashvm/debug.h#L237) |
-| `fvm_debug_native_function_count` | function | [include/flashvm/debug.h:221](../include/flashvm/debug.h#L221) |
-| `fvm_debug_object_at` | function | [include/flashvm/debug.h:217](../include/flashvm/debug.h#L217) |
-| `fvm_debug_object_count` | function | [include/flashvm/debug.h:213](../include/flashvm/debug.h#L213) |
+| `fvm_debug_map_action` | function | [include/flashvm/debug.h:92](../include/flashvm/debug.h#L92) |
+| `fvm_debug_mutex_detail_snapshot` | function | [include/flashvm/debug.h:136](../include/flashvm/debug.h#L136) |
+| `fvm_debug_mutex_snapshot` | function | [include/flashvm/debug.h:121](../include/flashvm/debug.h#L121) |
+| `fvm_debug_native_function_at` | function | [include/flashvm/debug.h:230](../include/flashvm/debug.h#L230) |
+| `fvm_debug_native_function_at_bytes` | function | [include/flashvm/debug.h:242](../include/flashvm/debug.h#L242) |
+| `fvm_debug_native_function_count` | function | [include/flashvm/debug.h:226](../include/flashvm/debug.h#L226) |
+| `fvm_debug_object_at` | function | [include/flashvm/debug.h:222](../include/flashvm/debug.h#L222) |
+| `fvm_debug_object_count` | function | [include/flashvm/debug.h:218](../include/flashvm/debug.h#L218) |
 | `fvm_debug_register_name` | function | [include/flashvm/source_debug.h:55](../include/flashvm/source_debug.h#L55) |
-| `fvm_debug_resource_errors` | function | [include/flashvm/debug.h:207](../include/flashvm/debug.h#L207) |
-| `fvm_debug_script_function_at` | function | [include/flashvm/debug.h:233](../include/flashvm/debug.h#L233) |
-| `fvm_debug_script_function_at_bytes` | function | [include/flashvm/debug.h:242](../include/flashvm/debug.h#L242) |
-| `fvm_debug_script_function_count` | function | [include/flashvm/debug.h:229](../include/flashvm/debug.h#L229) |
-| `fvm_debug_set_breakpoint` | function | [include/flashvm/debug.h:61](../include/flashvm/debug.h#L61) |
-| `fvm_debug_set_breakpoint_handler` | function | [include/flashvm/debug.h:66](../include/flashvm/debug.h#L66) |
-| `fvm_debug_set_location` | function | [include/flashvm/debug.h:81](../include/flashvm/debug.h#L81) |
+| `fvm_debug_resource_errors` | function | [include/flashvm/debug.h:212](../include/flashvm/debug.h#L212) |
+| `fvm_debug_script_function_at` | function | [include/flashvm/debug.h:238](../include/flashvm/debug.h#L238) |
+| `fvm_debug_script_function_at_bytes` | function | [include/flashvm/debug.h:247](../include/flashvm/debug.h#L247) |
+| `fvm_debug_script_function_count` | function | [include/flashvm/debug.h:234](../include/flashvm/debug.h#L234) |
+| `fvm_debug_set_breakpoint` | function | [include/flashvm/debug.h:60](../include/flashvm/debug.h#L60) |
+| `fvm_debug_set_breakpoint_handler` | function | [include/flashvm/debug.h:65](../include/flashvm/debug.h#L65) |
+| `fvm_debug_set_location` | function | [include/flashvm/debug.h:86](../include/flashvm/debug.h#L86) |
 | `fvm_debug_source_at` | function | [include/flashvm/source_debug.h:37](../include/flashvm/source_debug.h#L37) |
 | `fvm_debug_source_count` | function | [include/flashvm/source_debug.h:33](../include/flashvm/source_debug.h#L33) |
 | `fvm_debug_source_position` | function | [include/flashvm/source_debug.h:45](../include/flashvm/source_debug.h#L45) |
-| `fvm_debug_step_action` | function | [include/flashvm/debug.h:74](../include/flashvm/debug.h#L74) |
-| `FVM_DebugChannel` | struct | [include/flashvm/debug.h:135](../include/flashvm/debug.h#L135) |
-| `FVM_DebugChannelWait` | struct | [include/flashvm/debug.h:171](../include/flashvm/debug.h#L171) |
+| `fvm_debug_step_action` | function | [include/flashvm/debug.h:73](../include/flashvm/debug.h#L73) |
+| `FVM_DebugChannel` | struct | [include/flashvm/debug.h:140](../include/flashvm/debug.h#L140) |
+| `FVM_DebugChannelWait` | struct | [include/flashvm/debug.h:176](../include/flashvm/debug.h#L176) |
 | `FVM_DebugFrame` | struct | [include/flashvm/debug.h:16](../include/flashvm/debug.h#L16) |
-| `FVM_DebugMutex` | struct | [include/flashvm/debug.h:93](../include/flashvm/debug.h#L93) |
-| `FVM_DebugMutexDetail` | struct | [include/flashvm/debug.h:121](../include/flashvm/debug.h#L121) |
-| `FVM_DebugResourceError` | struct | [include/flashvm/debug.h:192](../include/flashvm/debug.h#L192) |
+| `FVM_DebugMutex` | struct | [include/flashvm/debug.h:98](../include/flashvm/debug.h#L98) |
+| `FVM_DebugMutexDetail` | struct | [include/flashvm/debug.h:126](../include/flashvm/debug.h#L126) |
+| `FVM_DebugResourceError` | struct | [include/flashvm/debug.h:197](../include/flashvm/debug.h#L197) |
 | `FVM_DebugSourcePosition` | struct | [include/flashvm/source_debug.h:10](../include/flashvm/source_debug.h#L10) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_exception_clear` | function | [include/flashvm/exception.h:74](../include/flashvm/exception.h#L74) |
@@ -931,6 +931,6 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_jit_machine_code` | function | [include/flashvm/jit.h:47](../include/flashvm/jit.h#L47) |
 | `fvm_jit_source` | function | [include/flashvm/jit.h:43](../include/flashvm/jit.h#L43) |
 | `FVM_JitCode` | struct | [src/jit/internal.hpp:84](../src/jit/internal.hpp#L84) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:133](../src/core/runtime.hpp#L133) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:117](../src/core/runtime.hpp#L117) |
 | `FVM_ScriptBody` | callback typedef | [include/flashvm/function.h:40](../include/flashvm/function.h#L40) |
 <!-- source-links:end -->

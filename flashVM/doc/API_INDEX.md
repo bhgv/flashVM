@@ -20,7 +20,7 @@
 - `include/flashvm/avm1.h`: actions, rooted trace/URL sinks and borrowed active-target introspection.
 - [stage.h](../include/flashvm/stage.h): host background/quality plus [fvm_stage_request_update](../include/flashvm/stage.h#L52), [fvm_stage_get_update](../include/flashvm/stage.h#L57) and [fvm_stage_take_update](../include/flashvm/stage.h#L63) ([EN](UPDATE_AFTER_EVENT.md) / [RU](UPDATE_AFTER_EVENT.ru.md)).
 - [clip_actions.h](../include/flashvm/clip_actions.h): [fvm_movieclip_dispatch_clip_actions](../include/flashvm/clip_actions.h#L58), [`fvm_movieclip_dispatch_clip_input`](../include/flashvm/clip_actions.h#L76) for retained scene records, [`fvm_movieclip_dispatch_input`](../include/flashvm/clip_actions.h#L93) for records plus methods ([EN](CLIP_INPUT_METHODS.md) / [RU](CLIP_INPUT_METHODS.ru.md)), and individual FVM_CLIP_EVENT_* selectors ([EN](CLIP_ACTIONS.md) / [RU](CLIP_ACTIONS.ru.md)).
-- [movieclip.h](../include/flashvm/movieclip.h): host-authored clip frames, vector rendering and [fvm_movieclip_advance](../include/flashvm/movieclip.h#L160) ([EN ticks](MOVIECLIP_TICKS.md) / [RU](MOVIECLIP_TICKS.ru.md)).
+- [movieclip.h](../include/flashvm/movieclip.h): host-authored clip frames, vector rendering and [fvm_movieclip_advance](../include/flashvm/movieclip.h#L166) ([EN ticks](MOVIECLIP_TICKS.md) / [RU](MOVIECLIP_TICKS.ru.md)).
 - `include/flashvm/standard.h`: standard installation and primitive conversion.
 - [timers.h](../include/flashvm/timers.h): [fvm_timers_poll](../include/flashvm/timers.h#L22), explicit owning-thread scheduled callback delivery ([EN](TIMERS.md) / [RU](TIMERS.ru.md)).
 - `include/flashvm/capability.h`: TCP resource authority and imports.
@@ -140,7 +140,7 @@ macOS Intel classic JIT memory policy, frame chain and host preparation / пам
 ## Desktop host and authored stage
 
 [`fvm_swf_stage_bounds`](../include/flashvm/swf.h#L45) reads authored signed-twip geometry;
-[`fvm_movieclip_render_view`](../include/flashvm/movieclip.h#L179) projects rendering without modifying script poses.
+[`fvm_movieclip_render_view`](../include/flashvm/movieclip.h#L185) projects rendering without modifying script poses.
 Full parameters, ownership, errors and restrictions:
 [EN](DESKTOP_FRONTEND.md#new-public-vm-api) / [RU](DESKTOP_FRONTEND.ru.md#новые-публичные-функции-vm).
 ## Incremental StartSound mixing
@@ -273,16 +273,16 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_MEDIA_AUDIO_MIX_MAX_INPUTS` | macro / define | [include/flashvm/multimedia.h:19](../include/flashvm/multimedia.h#L19) |
 | `fvm_meta_call` | function | [include/flashvm/meta_call.h:22](../include/flashvm/meta_call.h#L22) |
 | `fvm_meta_register` | function | [include/flashvm/metamethod.h:22](../include/flashvm/metamethod.h#L22) |
-| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:160](../include/flashvm/movieclip.h#L160) |
+| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:166](../include/flashvm/movieclip.h#L166) |
 | `fvm_movieclip_dispatch_clip_actions` | function | [include/flashvm/clip_actions.h:58](../include/flashvm/clip_actions.h#L58) |
 | `fvm_movieclip_dispatch_clip_input` | function | [include/flashvm/clip_actions.h:76](../include/flashvm/clip_actions.h#L76) |
 | `fvm_movieclip_dispatch_input` | function | [include/flashvm/clip_actions.h:93](../include/flashvm/clip_actions.h#L93) |
 | `fvm_movieclip_dispatch_key_press` | function | [include/flashvm/clip_actions.h:106](../include/flashvm/clip_actions.h#L106) |
-| `fvm_movieclip_render_view` | function | [include/flashvm/movieclip.h:179](../include/flashvm/movieclip.h#L179) |
+| `fvm_movieclip_render_view` | function | [include/flashvm/movieclip.h:185](../include/flashvm/movieclip.h#L185) |
 | `fvm_movieclip_set_sound_callback` | function | [include/flashvm/movieclip.h:25](../include/flashvm/movieclip.h#L25) |
 | `fvm_movieclip_swf_document_info` | function | [include/flashvm/movieclip.h:41](../include/flashvm/movieclip.h#L41) |
 | `FVM_MovieClipSoundCallback` | callback typedef | [include/flashvm/movieclip.h:20](../include/flashvm/movieclip.h#L20) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:133](../src/core/runtime.hpp#L133) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:117](../src/core/runtime.hpp#L117) |
 | `fvm_object_call` | function | [include/flashvm/value.h:184](../include/flashvm/value.h#L184) |
 | `fvm_register_function` | function | [include/flashvm/value.h:153](../include/flashvm/value.h#L153) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

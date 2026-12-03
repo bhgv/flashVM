@@ -58,7 +58,7 @@ Function. Невызываемое значение не делает клип �
 клип — Boolean false без публикации кандидата. Побочные эффекты поиска/getter
 не откатываются. Закрытое нативное состояние проверяется
 до чтения допустимости и перед публикацией: getter мог удалить клип.
-[`FVM_MOVIECLIP_REMOVE_MAX_ANCESTORS`](../src/standard/movieclip_constants.h#L88) ограничивает обход предков, resolver путей
+[`FVM_MOVIECLIP_REMOVE_MAX_ANCESTORS`](../src/standard/movieclip_constants.h#L92) ограничивает обход предков, resolver путей
 сохраняет собственные пределы. Повреждённое состояние и настоящие ошибки
 пути/getter/resolver передаются статусом VM, а не подменяются штатным false.
 Отказ выделения памяти возвращает [`FVM_OUT_OF_MEMORY`](../include/flashvm/flashvm.h#L46).
@@ -218,7 +218,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_input_dispatch_keyboard` | function | [include/flashvm/keyboard.h:108](../include/flashvm/keyboard.h#L108) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `FVM_MOVIECLIP_REMOVE_MAX_ANCESTORS` | macro / define | [src/standard/movieclip_constants.h:88](../src/standard/movieclip_constants.h#L88) |
+| `FVM_MOVIECLIP_REMOVE_MAX_ANCESTORS` | macro / define | [src/standard/movieclip_constants.h:92](../src/standard/movieclip_constants.h#L92) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 | `fvm_selection_get_focus` | function | [src/standard/selection.cpp:276](../src/standard/selection.cpp#L276) |

@@ -33,11 +33,11 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_advance` | function | [include/flashvm/flashvm.h:97](../include/flashvm/flashvm.h#L97) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:265](../src/core/runtime.hpp#L265) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:246](../src/core/runtime.hpp#L246) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:136](../src/core/runtime.hpp#L136) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:117](../src/core/runtime.hpp#L117) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `fvm_swf_root` | function | [include/flashvm/swf.h:62](../include/flashvm/swf.h#L62) |
+| `fvm_swf_root` | function | [include/flashvm/swf.h:90](../include/flashvm/swf.h#L90) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

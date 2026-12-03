@@ -6,6 +6,8 @@
 #define FVM_SWF_BUTTON_CONSTANTS_H /* Guard the wire and runtime selectors. */
 
 #define FVM_SWF_DEFINE_BUTTON 7U        /* SWF 1 button definition. */
+#define FVM_SWF_DEFINE_BUTTON_SOUND 17U /* SWF 2 sound events for button state changes. */
+#define FVM_SWF_DEFINE_BUTTON_CXFORM 23U /* SWF 2 RGB transform for a legacy button. */
 #define FVM_SWF_DEFINE_BUTTON2 34U      /* SWF 3 button with conditional actions. */
 #define FVM_SWF_SCALING_GRID 78U        /* SWF 8 nine-slice rectangle. */
 #define FVM_SWF_BUTTON_UP 0x01U         /* BUTTONRECORD draws in the idle state. */
@@ -30,6 +32,7 @@
 #define FVM_SWF_BUTTON_KEY_MAX 127U     /* Highest representable keyboard selector. */
 #define FVM_SWF_BUTTON_MAX_RECORDS 4096U /* Bound per-definition visual or action entries. */
 #define FVM_SWF_BUTTON_ACTION_BYTES 65536U /* Bound author-controlled bytes per action block. */
+#define FVM_SWF_BUTTON_SOUND_SLOTS 4U  /* Four wire slots in DefineButtonSound. */
 
 #define FVM_BUTTON_UP_FRAME 1U        /* Independent native scene used at idle or outside. */
 #define FVM_BUTTON_OVER_FRAME 2U      /* Independent native scene used on hover. */

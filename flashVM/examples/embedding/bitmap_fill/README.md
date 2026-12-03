@@ -34,7 +34,7 @@ cmake --build build-examples --target flashvm_examples_embedding_bitmap_fill_mai
 | [`fvm_gc_pin`](../../../include/flashvm/gc.h#L60) | [GARBAGE_COLLECTION.md#api](../../../doc/GARBAGE_COLLECTION.md#api) — Корни, pin/unpin, режимы и ручная сборка. |
 | [`fvm_gc_unpin`](../../../include/flashvm/gc.h#L70) | [GARBAGE_COLLECTION.md#api](../../../doc/GARBAGE_COLLECTION.md#api) — Корни, pin/unpin, режимы и ручная сборка. |
 | [`fvm_movieclip_create`](../../../include/flashvm/movieclip.h#L120) | [STANDARD_OBJECTS.md#movieclip-model](../../../doc/STANDARD_OBJECTS.md#movieclip-model) — MovieClip и host API сцены. |
-| [`fvm_movieclip_render`](../../../include/flashvm/movieclip.h#L174) | [STANDARD_OBJECTS.md#movieclip-model](../../../doc/STANDARD_OBJECTS.md#movieclip-model) — MovieClip и host API сцены. |
+| [`fvm_movieclip_render`](../../../include/flashvm/movieclip.h#L180) | [STANDARD_OBJECTS.md#movieclip-model](../../../doc/STANDARD_OBJECTS.md#movieclip-model) — MovieClip и host API сцены. |
 | [`fvm_object_call`](../../../include/flashvm/value.h#L184) | [AVM1_FUNCTIONS.md](../../../doc/AVM1_FUNCTIONS.md) — Метод, receiver и аргументы. |
 | [`fvm_runtime_create`](../../../include/flashvm/flashvm.h#L74) | [API_INDEX.md#runtime-and-context](../../../doc/API_INDEX.md#runtime-and-context) — Жизненный цикл runtime/context; точные сигнатуры и ownership — в заголовке. |
 | [`fvm_runtime_destroy`](../../../include/flashvm/flashvm.h#L78) | [API_INDEX.md#runtime-and-context](../../../doc/API_INDEX.md#runtime-and-context) — Жизненный цикл runtime/context; точные сигнатуры и ownership — в заголовке. |
@@ -73,7 +73,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_gc_pin` | function | [include/flashvm/gc.h:60](../../../include/flashvm/gc.h#L60) |
 | `fvm_gc_unpin` | function | [include/flashvm/gc.h:70](../../../include/flashvm/gc.h#L70) |
 | `fvm_movieclip_create` | function | [include/flashvm/movieclip.h:120](../../../include/flashvm/movieclip.h#L120) |
-| `fvm_movieclip_render` | function | [include/flashvm/movieclip.h:174](../../../include/flashvm/movieclip.h#L174) |
+| `fvm_movieclip_render` | function | [include/flashvm/movieclip.h:180](../../../include/flashvm/movieclip.h#L180) |
 | `fvm_object_call` | function | [include/flashvm/value.h:184](../../../include/flashvm/value.h#L184) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../../../include/flashvm/flashvm.h#L74) |
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../../../include/flashvm/flashvm.h#L78) |

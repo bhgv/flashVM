@@ -22,5 +22,5 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_styxrpc_playback_destroy` | function | [include/flashvm/styxrpc_playback.h:54](../include/flashvm/styxrpc_playback.h#L54) |
-| `FVM_StyxRpcPlayback` | struct | [src/styxrpc/playback_internal.h:22](../src/styxrpc/playback_internal.h#L22) |
+| `FVM_StyxRpcPlayback` | struct | [src/styxrpc/playback_internal.h:25](../src/styxrpc/playback_internal.h#L25) |
 <!-- source-links:end -->

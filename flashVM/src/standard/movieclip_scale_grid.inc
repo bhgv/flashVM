@@ -10,10 +10,11 @@ FVM_Result scale_grid_rect(FVM_Context *context, FVM_Object *clip, FVM_Object *d
     FVM_PathBounds &center, bool &present)
 {
     present = false;
-    const Properties::const_iterator override = clip->properties.find("scale9Grid");
-    if (override != clip->properties.end())
+    const Properties::const_iterator override = data->properties.find("scale_grid_override");
+    const Properties::const_iterator legacy = clip->properties.find("scale9Grid");
+    if (override != data->properties.end() || legacy != clip->properties.end())
     {
-        const FVM_Value &value = override->second;
+        const FVM_Value &value = override != data->properties.end() ? override->second : legacy->second;
         if (value.type == FVM_VALUE_NULL || value.type == FVM_VALUE_UNDEFINED)
         {
             return FVM_OK;
@@ -81,6 +82,85 @@ FVM_Result scale_grid_rect(FVM_Context *context, FVM_Object *clip, FVM_Object *d
 }
 
 
+/* [GC:] EN: Read clip's center rectangle into a detached flash.geom.Rectangle,
+ * or return null if no grid is active. The native call retains clip.
+ * RU: Вернуть центр сетки clip отдельным flash.geom.Rectangle или null.
+ * Нативный вызов удерживает клип. */
+FVM_Result scale_grid_get(FVM_Context *context, FVM_Object *clip, unsigned int, const FVM_Value *, FVM_Value *out, void *)
+{
+    FVM_Object *data = 0;
+    FVM_Result result = state(clip, data);
+    FVM_PathBounds center;
+    bool present = false;
+    if (result == FVM_OK)
+    {
+        result = scale_grid_rect(context, clip, data, center, present);
+    }
+    if (result != FVM_OK || !present)
+    {
+        *out = object(0);
+        return result;
+    }
+    const double coordinates[] = {center.x_min, center.y_min, center.x_max - center.x_min, center.y_max - center.y_min};
+    FVM_Value args[4];
+    for (size_t i = 0; i < sizeof(args) / sizeof(args[0]); ++i)
+    {
+        args[i] = number(coordinates[i]);
+    }
+    FVM_Object *rectangle = 0;
+    result = fvm_construct(context, "flash.geom.Rectangle", 4, args, &rectangle);
+    if (result == FVM_OK)
+    {
+        *out = object(rectangle);
+    }
+    return result;
+}
+
+
+/* [GC:] EN: Copy the four coordinates in args into clip's private grid. Null
+ * disables the grid even if the source symbol declared one.
+ * RU: Скопировать четыре координаты из args в состояние clip. Null отключает
+ * и сетку, заданную символом SWF. */
+FVM_Result scale_grid_set(FVM_Context *context, FVM_Object *clip, unsigned int count, const FVM_Value *args,
+    FVM_Value *out, void *)
+{
+    FVM_Object *data = 0;
+    if (count != 1 || state(clip, data) != FVM_OK ||
+        (args->type != FVM_VALUE_NULL && args->type != FVM_VALUE_UNDEFINED &&
+         (args->type != FVM_VALUE_OBJECT || !args->object || args->object->owner != context)))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_Object *rectangle = 0;
+    if (args->type == FVM_VALUE_OBJECT)
+    {
+        const char *names[] = {"x", "y", "width", "height"};
+        double coordinates[4];
+        for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); ++i)
+        {
+            const FVM_Result result = numeric(context, args->object, names[i], coordinates[i]);
+            if (result != FVM_OK || !(std::fabs(coordinates[i]) <= DBL_MAX))
+            {
+                return result == FVM_OK ? FVM_INVALID_ARGUMENT : result;
+            }
+        }
+        FVM_Result result = fvm_object_create(context, &rectangle);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); ++i)
+        {
+            rectangle->properties[names[i]] = number(coordinates[i]);
+        }
+    }
+    data->properties["scale_grid_override"] = object(rectangle);
+    fvm_value_undefined(out);
+    context->stage_update_pending = true;
+    return FVM_OK;
+}
+
+
 /* [GC:] EN: Derive the natural bounds from the current graphics and the frame's children.
  * RU: Получить исходные габариты из текущей графики и дочерних фигур кадра. */
 FVM_Result prepare_scale_grid(FVM_Context *context, FVM_Object *clip, FVM_Object *data,
@@ -116,7 +196,7 @@ FVM_Result prepare_scale_grid(FVM_Context *context, FVM_Object *clip, FVM_Object
 FVM_Result render_scale_grid(FVM_Context *context, FVM_Object *clip, FVM_Object *data, FVM_RasterSurface *surface,
     const ColorAffine &parent_color, unsigned depth, const FVM_Affine *drawing_base, FVM_RasterSurface *coverage,
     FVM_MoviePathSink sink, FVM_MovieRaster *recording, const FVM_Affine &world, const FVM_Affine &projected,
-    bool &handled)
+    bool silhouette, bool &handled)
 {
     handled = false;
     if (drawing_base && !depth)
@@ -151,7 +231,7 @@ FVM_Result render_scale_grid(FVM_Context *context, FVM_Object *clip, FVM_Object 
         }
     }
     FVM_MovieEffectLayer effects;
-    result = effects.begin(data, surface, false, recording);
+    result = silhouette ? FVM_OK : effects.begin(data, surface, false, recording);
     for (unsigned row = 0; result == FVM_OK && row + 1 < FVM_SCALE_GRID_LINES; ++row)
     {
         for (unsigned column = 0; result == FVM_OK && column + 1 < FVM_SCALE_GRID_LINES; ++column)
@@ -165,11 +245,13 @@ FVM_Result render_scale_grid(FVM_Context *context, FVM_Object *clip, FVM_Object 
                 if (drawing_base)
                 {
                     const FVM_Affine base = multiply(correction, *drawing_base);
-                    result = render(context, clip, surface, parent_color, depth, &base, 0, 0, 0, 0, slice, true);
+                    result = render(context, clip, surface, parent_color, depth, &base, 0, 0, 0, 0, slice, true,
+                        true, silhouette);
                 }
                 else
                 {
-                    result = render(context, clip, surface, parent_color, depth, 0, 0, &correction, 0, 0, slice, true);
+                    result = render(context, clip, surface, parent_color, depth, 0, 0, &correction, 0, 0, slice,
+                        true, true, silhouette);
                 }
             }
         }

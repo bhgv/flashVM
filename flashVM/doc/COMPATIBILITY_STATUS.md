@@ -1,5 +1,19 @@
 # Реестр выполнения / Compatibility status
 
+## v0.1938
+
+The SWF importer resolves shared visual libraries, plays authored button sounds
+and applies legacy button RGB transforms and tab indices. The runtime reads and
+writes scale9Grid, clips vector art with setMask, and handles device password
+fields and restrict. The desktop import regression runs both execution modes.
+[SWF 1–8 compatibility](SWF8_ROADMAP.md)
+
+Импортёр SWF подключает внешние библиотеки визуальных символов, воспроизводит
+звуки кнопок и применяет цветовые преобразования и порядок Tab. Плеер читает
+и записывает scale9Grid, обрезает векторы по setMask и поддерживает поля
+паролей и restrict. Настольная проверка импорта запускает оба режима исполнения.
+[Совместимость SWF 1–8](SWF8_ROADMAP.ru.md)
+
 Checkpoint v0.1524 / Контрольная точка v0.1524: tiny public round-stroke queries avoid squared-distance underflow. Seventeen new fixtures; 360 no-graphics Release and 182 no-graphics ASan/UBSan executables pass. All nine stages and reference/device acceptance remain open. [EN](PUBLIC_ROUND_SCALE.md) / [RU](PUBLIC_ROUND_SCALE.ru.md).
 
 Checkpoint v0.1504 / Контрольная точка v0.1504: nearby translated Bezier controls retain extrema through exact local subtraction. Seventeen new fixtures; fresh no-graphics Release 149 and no-graphics ASan/UBSan 149 pass. Earlier native AGG/JIT 395 passed before workspace maintenance; interrupted text-JIT sanitizer run is not counted. All nine stages and physical/reference acceptance remain open. [EN](TRANSLATED_CURVE_EXTREMA.md) / [RU](TRANSLATED_CURVE_EXTREMA.ru.md).

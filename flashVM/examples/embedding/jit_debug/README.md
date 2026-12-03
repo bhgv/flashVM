@@ -30,9 +30,9 @@ cmake --build build-examples --target flashvm_examples_embedding_jit_debug_main 
 | [`fvm_config_init`](../../../include/flashvm/flashvm.h#L70) | [API_INDEX.md#runtime-and-context](../../../doc/API_INDEX.md#runtime-and-context) — Жизненный цикл runtime/context; точные сигнатуры и ownership — в заголовке. |
 | [`fvm_context_create`](../../../include/flashvm/flashvm.h#L82) | [API_INDEX.md#runtime-and-context](../../../doc/API_INDEX.md#runtime-and-context) — Жизненный цикл runtime/context; точные сигнатуры и ownership — в заголовке. |
 | [`fvm_context_destroy`](../../../include/flashvm/flashvm.h#L86) | [API_INDEX.md#runtime-and-context](../../../doc/API_INDEX.md#runtime-and-context) — Жизненный цикл runtime/context; точные сигнатуры и ownership — в заголовке. |
-| [`fvm_debug_map_action`](../../../include/flashvm/debug.h#L79) | [DEBUG_API.md#fvm_debug_map_action](../../../doc/DEBUG_API.md#fvm_debug_map_action) — Параметры, статусы, время жизни и ограничения вызова. |
-| [`fvm_debug_set_breakpoint`](../../../include/flashvm/debug.h#L61) | [DEBUG_API.md#fvm_debug_set_breakpoint](../../../doc/DEBUG_API.md#fvm_debug_set_breakpoint) — Параметры, статусы, время жизни и ограничения вызова. |
-| [`fvm_debug_set_breakpoint_handler`](../../../include/flashvm/debug.h#L66) | [DEBUG_API.md#fvm_debug_set_breakpoint_handler](../../../doc/DEBUG_API.md#fvm_debug_set_breakpoint_handler) — Параметры, статусы, время жизни и ограничения вызова. |
+| [`fvm_debug_map_action`](../../../include/flashvm/debug.h#L92) | [DEBUG_API.md#fvm_debug_map_action](../../../doc/DEBUG_API.md#fvm_debug_map_action) — Параметры, статусы, время жизни и ограничения вызова. |
+| [`fvm_debug_set_breakpoint`](../../../include/flashvm/debug.h#L60) | [DEBUG_API.md#fvm_debug_set_breakpoint](../../../doc/DEBUG_API.md#fvm_debug_set_breakpoint) — Параметры, статусы, время жизни и ограничения вызова. |
+| [`fvm_debug_set_breakpoint_handler`](../../../include/flashvm/debug.h#L65) | [DEBUG_API.md#fvm_debug_set_breakpoint_handler](../../../doc/DEBUG_API.md#fvm_debug_set_breakpoint_handler) — Параметры, статусы, время жизни и ограничения вызова. |
 | [`fvm_execution_get_stats`](../../../include/flashvm/execution_mode.h#L92) | [DEBUG_API.md#fvm_execution_get_stats](../../../doc/DEBUG_API.md#fvm_execution_get_stats) — Параметры, статусы, время жизни и ограничения вызова. |
 | [`fvm_execution_set_mode`](../../../include/flashvm/execution_mode.h#L79) | [DEBUG_API.md#fvm_execution_set_mode](../../../doc/DEBUG_API.md#fvm_execution_set_mode) — Параметры, статусы, время жизни и ограничения вызова. |
 | [`fvm_function_create_avm1`](../../../include/flashvm/function.h#L62) | [AVM1_FUNCTIONS.md](../../../doc/AVM1_FUNCTIONS.md) — Создание функций, аргументы, вызов и receiver. |
@@ -57,9 +57,9 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_config_init` | function | [include/flashvm/flashvm.h:70](../../../include/flashvm/flashvm.h#L70) |
 | `fvm_context_create` | function | [include/flashvm/flashvm.h:82](../../../include/flashvm/flashvm.h#L82) |
 | `fvm_context_destroy` | function | [include/flashvm/flashvm.h:86](../../../include/flashvm/flashvm.h#L86) |
-| `fvm_debug_map_action` | function | [include/flashvm/debug.h:79](../../../include/flashvm/debug.h#L79) |
-| `fvm_debug_set_breakpoint` | function | [include/flashvm/debug.h:61](../../../include/flashvm/debug.h#L61) |
-| `fvm_debug_set_breakpoint_handler` | function | [include/flashvm/debug.h:66](../../../include/flashvm/debug.h#L66) |
+| `fvm_debug_map_action` | function | [include/flashvm/debug.h:92](../../../include/flashvm/debug.h#L92) |
+| `fvm_debug_set_breakpoint` | function | [include/flashvm/debug.h:60](../../../include/flashvm/debug.h#L60) |
+| `fvm_debug_set_breakpoint_handler` | function | [include/flashvm/debug.h:65](../../../include/flashvm/debug.h#L65) |
 | `fvm_execution_get_stats` | function | [include/flashvm/execution_mode.h:92](../../../include/flashvm/execution_mode.h#L92) |
 | `fvm_execution_set_mode` | function | [include/flashvm/execution_mode.h:79](../../../include/flashvm/execution_mode.h#L79) |
 | `fvm_function_create_avm1` | function | [include/flashvm/function.h:62](../../../include/flashvm/function.h#L62) |

@@ -18,7 +18,7 @@ zlib, без лишних входных байтов, с ровно FileLength-
 FWS, включая исходный CWS. Это пока не проигрыватель временной шкалы: спрайты,
 события, display list и декодирование фигур не реализованы этой функцией.
 Структурно корректный неизвестный тег может быть не реализован.
-Для воспроизведения по времени получите корень контекста через [`fvm_swf_root`](../include/flashvm/swf.h#L62)
+Для воспроизведения по времени получите корень контекста через [`fvm_swf_root`](../include/flashvm/swf.h#L90)
 и передавайте прошедшее время в [`fvm_advance`](../include/flashvm/flashvm.h#L97). Корень строится из загруженных
 байтов при первом обращении. [Корень](SWF_ROOT.ru.md) · [Часы](FVM_ADVANCE.ru.md)
 
@@ -58,5 +58,5 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_Config` | struct | [include/flashvm/flashvm.h:55](../include/flashvm/flashvm.h#L55) |
 | `FVM_SWF_DEFAULT_LIMIT` | macro / define | [include/flashvm/swf.h:15](../include/flashvm/swf.h#L15) |
 | `fvm_swf_execute_actions` | function | [include/flashvm/avm1.h:93](../include/flashvm/avm1.h#L93) |
-| `fvm_swf_root` | function | [include/flashvm/swf.h:62](../include/flashvm/swf.h#L62) |
+| `fvm_swf_root` | function | [include/flashvm/swf.h:90](../include/flashvm/swf.h#L90) |
 <!-- source-links:end -->

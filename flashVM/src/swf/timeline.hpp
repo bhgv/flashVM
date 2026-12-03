@@ -8,6 +8,7 @@
 #include "button.hpp"
 #include "morph.hpp"
 #include "document.hpp"
+#include "import_assets.hpp"
 #include "placement.hpp"
 #include "retained_bytes.hpp"
 #include "shape.hpp"
@@ -46,18 +47,27 @@ struct Timeline
     unsigned int frames;                          /* Declared number of frames. */
     fvm_detail::vector<SoundRange> sounds;        /* Notifications, never replayed as visual reconstruction controls. */
     bool sound_source;                            /* Root dictionary needs matching canonical context bytes. */
+    size_t sound_events;                          /* Next ordinal for root timeline or button sound. */
     FVM_SWFDocument document;                     /* Borrowed root metadata copied into managed frame storage later. */
     fvm_detail::vector<FVM_SWFPlacement> controls;       /* Ordered display-list controls for all frames. */
     fvm_detail::vector<ActionRange> actions;      /* Independent DoAction byte ranges. */
     fvm_detail::vector<ActionRange> initializers; /* Root DoInitAction blocks in source order. */
     fvm_detail::vector<fvm_detail::string> labels; /* Optional label at each frame. */
+    fvm_detail::vector<ImportBatch> imports;        /* External dictionary requests in root file order. */
 
 
     /* Initialize a parsed timeline without allocating managed state. */
-    Timeline() : id(0), frames(0), sound_source(false)
+    Timeline() : id(0), frames(0), sound_source(false), sound_events(0)
     {
     }
 };
+
+
+/* EN: Register sounds and their ordered controls against the loaded canonical SWF.
+ * RU: Зарегистрировать звуки и их очередность по загруженному каноническому SWF. */
+FVM_Result read_timeline_sound(FVM_Context *context, const fvm_detail::vector<unsigned char> &bytes,
+    size_t offset, size_t size, unsigned int tag, unsigned int version, unsigned int frame, Timeline &timeline,
+    fvm_detail::map<unsigned long, bool> &known, FVM_SWFButtonResources &buttons);
 
 
 /* Exported linkage name for a previously defined sprite. */
@@ -89,7 +99,7 @@ bool extended_resource_tag(unsigned tag);
 FVM_Result read_extended_resource(const unsigned char *source, size_t offset, size_t size,
     unsigned tag, unsigned version, bool root, const fvm_detail::vector<FVM_SWFBitmap> *bitmaps,
     fvm_detail::map<unsigned long, bool> &known, FVM_SWFVideos &videos, FVM_SWFMorphs &morphs,
-    FVM_SWFButtonResources &buttons);
+    FVM_SWFButtonResources &buttons, fvm_detail::vector<ImportBatch> &imports);
 
 
 /* EN: Validate a shape's identity and bitmap references before registering it.
@@ -125,6 +135,7 @@ FVM_Result build_frames(FVM_Context *c, const fvm_detail::vector<unsigned char> 
 FVM_Result build_library(FVM_Context *c, const fvm_detail::vector<unsigned char> &bytes,
     unsigned int version, const fvm_detail::vector<Timeline> &sprites, const fvm_detail::vector<Export> &exports,
     const fvm_detail::vector<FVM_SWFShape> &shapes, const fvm_detail::vector<FVM_SWFBitmap> &bitmaps,
-    const FVM_SWFTextResources &text, const FVM_SWFVideos &videos, const FVM_SWFMorphs &morphs, const FVM_SWFButtonResources &buttons, FVM_Object *clip);
+    const FVM_SWFTextResources &text, const FVM_SWFVideos &videos, const FVM_SWFMorphs &morphs,
+    const FVM_SWFButtonResources &buttons, const fvm_detail::vector<ImportedSymbol> &imports, FVM_Object *clip);
 }
 #endif

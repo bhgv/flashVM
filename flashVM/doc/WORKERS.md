@@ -23,7 +23,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_worker_destroy` | function | [include/flashvm/worker.h:113](../include/flashvm/worker.h#L113) |
-| `fvm_worker_join` | function | [include/flashvm/worker.h:75](../include/flashvm/worker.h#L75) |
+| `fvm_worker_destroy` | function | [include/flashvm/worker.h:128](../include/flashvm/worker.h#L128) |
+| `fvm_worker_join` | function | [include/flashvm/worker.h:90](../include/flashvm/worker.h#L90) |
 | `fvm_worker_run` | function | [include/flashvm/worker.h:25](../include/flashvm/worker.h#L25) |
 <!-- source-links:end -->

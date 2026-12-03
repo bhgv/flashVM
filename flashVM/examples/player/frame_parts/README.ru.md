@@ -71,7 +71,7 @@ loopback с перестановкой, дубликатами, поврежде
 | [`fvm_rdispatch_grant`](../../../include/flashvm/rdispatch.h#L128) | Явно выдаёт READ доверенной сессии; wire metadata не создаёт права. [Contract](../../../doc/PLAYER_FRAME_PARTS.ru.md). |
 | [`fvm_scontrol_init`](../../../include/flashvm/scontrol.h#L86) | Копирует реальные пределы буфера без активации профиля и выделений. [Contract](../../../doc/PLAYER_FRAME_PARTS.ru.md). |
 | [`fvm_sbindings_payload_write`](../../../include/flashvm/sbindings.h#L51) | Кодирует две неизменяемые привязки типов направления; input заимствуется только на вызов. [Contract](../../../doc/PLAYER_FRAME_PARTS.ru.md). |
-| [`fvm_srecord_write`](../../../include/flashvm/srecord.h#L76) | Оборачивает metadata/привязки в компактные записи; output/used атомарны. [Contract](../../../doc/PLAYER_FRAME_PARTS.ru.md). |
+| [`fvm_srecord_write`](../../../include/flashvm/srecord.h#L72) | Оборачивает metadata/привязки в компактные записи; output/used атомарны. [Contract](../../../doc/PLAYER_FRAME_PARTS.ru.md). |
 | [`fvm_desktop_options_init`](../../../frontend/common/options.h#L53) | Инициализирует options до выбора mute/числа кадров/interpreter. [Contract](../../../doc/PLAYER_FRAME_PARTS.ru.md). |
 | [`fvm_desktop_frame_observer_init`](../../../frontend/common/frame.h#L55) | Инициализирует ABI observer; callback заимствует owner state до возврата runner. [Contract](../../../doc/PLAYER_FRAME_PARTS.ru.md). |
 | [`fvm_desktop_run_source_offscreen`](../../../frontend/common/frame.h#L106) | Синхронно запускает linked SWF/raster без SDL video/events; байты живут до возврата. [Contract](../../../doc/PLAYER_FRAME_PARTS.ru.md). |
@@ -88,7 +88,7 @@ loopback с перестановкой, дубликатами, поврежде
 | [`fvm_scontrol_commit`](../../../include/flashvm/scontrol.h#L108) | Активирует точный/коррелированный ACK после надёжной очереди, без сдвига границы. [Contract](../../../doc/PLAYER_FRAME_PARTS.ru.md). |
 | [`fvm_scontrol_active`](../../../include/flashvm/scontrol.h#L132) | Копирует выбранные committed limits; UNKNOWN до соглашения, ошибки сохраняют выходы. [Contract](../../../doc/PLAYER_FRAME_PARTS.ru.md). |
 | [`fvm_desktop_resource_frame_write_part`](../../../frontend/common/resource_frame.h#L116) | Проверяет READ/владельца lease, кодирует часть без выделений и VM. [Contract](../../../doc/PLAYER_FRAME_PARTS.ru.md). |
-| [`fvm_sinteger_write`](../../../include/flashvm/srecord.h#L62) | Кодирует два переносимых поля release, без native-endian структур. [Contract](../../../doc/PLAYER_FRAME_PARTS.ru.md). |
+| [`fvm_sinteger_write`](../../../include/flashvm/srecord.h#L61) | Кодирует два переносимых поля release, без native-endian структур. [Contract](../../../doc/PLAYER_FRAME_PARTS.ru.md). |
 | [`fvm_desktop_resource_frame_revoke`](../../../frontend/common/resource_frame.h#L97) | Владелец после quiescence снимает права/все pins, включая ошибки. [Contract](../../../doc/PLAYER_FRAME_PARTS.ru.md). |
 | [`fvm_desktop_resource_frame_destroy`](../../../frontend/common/resource_frame.h#L104) | Снимает регистрацию и освобождает cache после callback; успех обнуляет указатель. [Contract](../../../doc/PLAYER_FRAME_PARTS.ru.md). |
 | [`fvm_rdispatch_destroy`](../../../include/flashvm/rdispatch.h#L163) | Освобождает quiesced очередь после adapter/replies. [Contract](../../../doc/PLAYER_FRAME_PARTS.ru.md). |
@@ -184,6 +184,6 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_scontrol_read` | function | [include/flashvm/scontrol.h:79](../../../include/flashvm/scontrol.h#L79) |
 | `fvm_scontrol_respond` | function | [include/flashvm/scontrol.h:99](../../../include/flashvm/scontrol.h#L99) |
 | `fvm_scontrol_write` | function | [include/flashvm/scontrol.h:75](../../../include/flashvm/scontrol.h#L75) |
-| `fvm_sinteger_write` | function | [include/flashvm/srecord.h:62](../../../include/flashvm/srecord.h#L62) |
-| `fvm_srecord_write` | function | [include/flashvm/srecord.h:76](../../../include/flashvm/srecord.h#L76) |
+| `fvm_sinteger_write` | function | [include/flashvm/srecord.h:61](../../../include/flashvm/srecord.h#L61) |
+| `fvm_srecord_write` | function | [include/flashvm/srecord.h:72](../../../include/flashvm/srecord.h#L72) |
 <!-- source-links:end -->

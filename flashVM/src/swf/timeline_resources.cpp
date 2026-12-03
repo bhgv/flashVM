@@ -33,7 +33,8 @@ FVM_Result validate_shape(unsigned version, const FVM_SWFShape &shape,
         {
             ++source;
         }
-        if (!bitmaps || source == bitmaps->size())
+        const fvm_detail::map<unsigned long, bool>::const_iterator external = known.find(paint.bitmap_id);
+        if ((!bitmaps || source == bitmaps->size()) && (external == known.end() || !external->second))
         {
             return FVM_INVALID_ARGUMENT;
         }
@@ -47,7 +48,9 @@ bool extended_resource_tag(unsigned tag)
 {
     return tag == FVM_SWF_DEFINE_VIDEO || tag == FVM_SWF_VIDEO_FRAME ||
         tag == FVM_SWF_TAG_DEFINE_MORPH || tag == FVM_SWF_TAG_DEFINE_MORPH2 ||
-        tag == FVM_SWF_DEFINE_BUTTON || tag == FVM_SWF_DEFINE_BUTTON2 || tag == FVM_SWF_SCALING_GRID;
+        tag == FVM_SWF_DEFINE_BUTTON || tag == FVM_SWF_DEFINE_BUTTON_CXFORM ||
+        tag == FVM_SWF_DEFINE_BUTTON2 || tag == FVM_SWF_SCALING_GRID ||
+        tag == FVM_SWF_TAG_IMPORT_ASSETS || tag == FVM_SWF_TAG_IMPORT_ASSETS2;
 }
 
 
@@ -55,7 +58,7 @@ bool extended_resource_tag(unsigned tag)
 FVM_Result read_extended_resource(const unsigned char *source, size_t offset, size_t size,
     unsigned tag, unsigned version, bool root, const fvm_detail::vector<FVM_SWFBitmap> *bitmaps,
     fvm_detail::map<unsigned long, bool> &known, FVM_SWFVideos &videos, FVM_SWFMorphs &morphs,
-    FVM_SWFButtonResources &buttons)
+    FVM_SWFButtonResources &buttons, fvm_detail::vector<ImportBatch> &imports)
 {
     if (tag == FVM_SWF_DEFINE_VIDEO || tag == FVM_SWF_VIDEO_FRAME)
     {
@@ -64,6 +67,10 @@ FVM_Result read_extended_resource(const unsigned char *source, size_t offset, si
     if (!root)
     {
         return FVM_INVALID_ARGUMENT;
+    }
+    if (tag == FVM_SWF_TAG_IMPORT_ASSETS || tag == FVM_SWF_TAG_IMPORT_ASSETS2)
+    {
+        return read_imports(source + offset, size, tag, version, known, imports);
     }
     if (tag == FVM_SWF_TAG_DEFINE_MORPH || tag == FVM_SWF_TAG_DEFINE_MORPH2)
     {

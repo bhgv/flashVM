@@ -11,7 +11,7 @@ AVM1 и машинный код JIT. Дополнительные аргумен
 отсчёт недоступен, первый успешный вызов устанавливает ноль. Допустимый отсчёт
 платформы конечный и неотрицательный. Прошедшие миллисекунды округляются вниз и
 берутся по модулю 2^32; значения выше 2^31 остаются положительными. При откате
-часов сохраняется предыдущее полное прошедшее время. [fvm_advance](../include/flashvm/flashvm.h#L94) на эти часы не
+часов сохраняется предыдущее полное прошедшее время. [fvm_advance](../include/flashvm/flashvm.h#L97) на эти часы не
 влияет. Это существующий контракт execution-сервиса; совпадение начала отсчёта и
 знакового переполнения с оригинальным Flash Player ещё не подтверждено.
 
@@ -64,7 +64,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_advance` | function | [include/flashvm/flashvm.h:94](../include/flashvm/flashvm.h#L94) |
+| `fvm_advance` | function | [include/flashvm/flashvm.h:97](../include/flashvm/flashvm.h#L97) |
 | `fvm_call` | function | [include/flashvm/value.h:204](../include/flashvm/value.h#L204) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_exec_get_time` | function | [include/flashvm/execution.h:214](../include/flashvm/execution.h#L214) |

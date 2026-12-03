@@ -79,11 +79,11 @@ function links to its detailed reference or public ownership contract.
 
 | Функция | Где читать подробнее |
 | --- | --- |
-| [`fvm_debug_mutex_detail_snapshot`](../../../include/flashvm/debug.h#L123) | [DEBUG_API.md#fvm_debug_mutex_detail_snapshot](../../../doc/DEBUG_API.md#fvm_debug_mutex_detail_snapshot) — Параметры, статусы, время жизни и ограничения вызова. |
-| [`fvm_debug_native_function_at_bytes`](../../../include/flashvm/debug.h#L229) | [DEBUG_API.md#fvm_debug_native_function_at_bytes](../../../doc/DEBUG_API.md#fvm_debug_native_function_at_bytes) — Параметры, статусы, время жизни и ограничения вызова. |
-| [`fvm_debug_native_function_count`](../../../include/flashvm/debug.h#L213) | [DEBUG_API.md#fvm_debug_native_function_count](../../../doc/DEBUG_API.md#fvm_debug_native_function_count) — Параметры, статусы, время жизни и ограничения вызова. |
-| [`fvm_debug_object_count`](../../../include/flashvm/debug.h#L205) | [DEBUG_API.md#fvm_debug_object_count](../../../doc/DEBUG_API.md#fvm_debug_object_count) — Параметры, статусы, время жизни и ограничения вызова. |
-| [`fvm_debug_script_function_count`](../../../include/flashvm/debug.h#L221) | [DEBUG_API.md#fvm_debug_script_function_count](../../../doc/DEBUG_API.md#fvm_debug_script_function_count) — Параметры, статусы, время жизни и ограничения вызова. |
+| [`fvm_debug_mutex_detail_snapshot`](../../../include/flashvm/debug.h#L136) | [DEBUG_API.md#fvm_debug_mutex_detail_snapshot](../../../doc/DEBUG_API.md#fvm_debug_mutex_detail_snapshot) — Параметры, статусы, время жизни и ограничения вызова. |
+| [`fvm_debug_native_function_at_bytes`](../../../include/flashvm/debug.h#L242) | [DEBUG_API.md#fvm_debug_native_function_at_bytes](../../../doc/DEBUG_API.md#fvm_debug_native_function_at_bytes) — Параметры, статусы, время жизни и ограничения вызова. |
+| [`fvm_debug_native_function_count`](../../../include/flashvm/debug.h#L226) | [DEBUG_API.md#fvm_debug_native_function_count](../../../doc/DEBUG_API.md#fvm_debug_native_function_count) — Параметры, статусы, время жизни и ограничения вызова. |
+| [`fvm_debug_object_count`](../../../include/flashvm/debug.h#L218) | [DEBUG_API.md#fvm_debug_object_count](../../../doc/DEBUG_API.md#fvm_debug_object_count) — Параметры, статусы, время жизни и ограничения вызова. |
+| [`fvm_debug_script_function_count`](../../../include/flashvm/debug.h#L234) | [DEBUG_API.md#fvm_debug_script_function_count](../../../doc/DEBUG_API.md#fvm_debug_script_function_count) — Параметры, статусы, время жизни и ограничения вызова. |
 | [`fvm_mutex_create`](../../../include/flashvm/mutex.h#L22) | [MUTEX_CHECKPOINT.md](../../../doc/MUTEX_CHECKPOINT.md) — Идентичность mutex, захват и освобождение. |
 | [`fvm_mutex_release`](../../../include/flashvm/mutex.h#L30) | [MUTEX_CHECKPOINT.md](../../../doc/MUTEX_CHECKPOINT.md) — Идентичность mutex, захват и освобождение. |
 | [`fvm_mutex_reset`](../../../include/flashvm/mutex.h#L40) | [MUTEX_CHECKPOINT.md](../../../doc/MUTEX_CHECKPOINT.md) — Идентичность mutex, захват и освобождение. |
@@ -101,11 +101,11 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_debug_mutex_detail_snapshot` | function | [include/flashvm/debug.h:123](../../../include/flashvm/debug.h#L123) |
-| `fvm_debug_native_function_at_bytes` | function | [include/flashvm/debug.h:229](../../../include/flashvm/debug.h#L229) |
-| `fvm_debug_native_function_count` | function | [include/flashvm/debug.h:213](../../../include/flashvm/debug.h#L213) |
-| `fvm_debug_object_count` | function | [include/flashvm/debug.h:205](../../../include/flashvm/debug.h#L205) |
-| `fvm_debug_script_function_count` | function | [include/flashvm/debug.h:221](../../../include/flashvm/debug.h#L221) |
+| `fvm_debug_mutex_detail_snapshot` | function | [include/flashvm/debug.h:136](../../../include/flashvm/debug.h#L136) |
+| `fvm_debug_native_function_at_bytes` | function | [include/flashvm/debug.h:242](../../../include/flashvm/debug.h#L242) |
+| `fvm_debug_native_function_count` | function | [include/flashvm/debug.h:226](../../../include/flashvm/debug.h#L226) |
+| `fvm_debug_object_count` | function | [include/flashvm/debug.h:218](../../../include/flashvm/debug.h#L218) |
+| `fvm_debug_script_function_count` | function | [include/flashvm/debug.h:234](../../../include/flashvm/debug.h#L234) |
 | `fvm_mutex_create` | function | [include/flashvm/mutex.h:22](../../../include/flashvm/mutex.h#L22) |
 | `fvm_mutex_release` | function | [include/flashvm/mutex.h:30](../../../include/flashvm/mutex.h#L30) |
 | `fvm_mutex_reset` | function | [include/flashvm/mutex.h:40](../../../include/flashvm/mutex.h#L40) |

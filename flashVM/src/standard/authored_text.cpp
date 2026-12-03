@@ -118,9 +118,9 @@ FVM_Result fvm_movieclip_attach_authored_text(FVM_Context *context, FVM_Object *
         }
     }
     const unsigned int flags = (unsigned int)options->number;
-    const char *const switches[] = {"multiline", "wordWrap", "border", "background", "html"};
+    const char *const switches[] = {"multiline", "wordWrap", "border", "background", "html", "password"};
     const unsigned int bits[] = {FVM_SWF_EDIT_MULTILINE, FVM_SWF_EDIT_WORD_WRAP, FVM_SWF_EDIT_BORDER,
-        FVM_SWF_EDIT_BORDER, FVM_SWF_EDIT_HTML};
+        FVM_SWF_EDIT_BORDER, FVM_SWF_EDIT_HTML, FVM_SWF_EDIT_PASSWORD};
     FVM_Value output;
     for (size_t index = 0; index < sizeof(bits) / sizeof(bits[0]); ++index)
     {

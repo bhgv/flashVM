@@ -1,5 +1,6 @@
 /* FlashVM: incremental and seek reconstruction of managed SWF display lists. */
 #include "movieclip_scene.hpp"
+#include "movieclip_tab_focus.hpp"
 #include "movieclip_constants.h"
 #include "scene_constants.h"
 #include "../swf/format_constants.h"
@@ -230,6 +231,13 @@ FVM_Result fvm_movieclip_scene_run(FVM_Context *c, FVM_Object *parent, unsigned 
                     fvm_value_undefined(&empty);
                     empty.type = FVM_VALUE_NULL;
                     placement->properties["swf_filters"] = empty;
+                }
+                if (state->properties.find("swf_tab_index") != state->properties.end() &&
+                    placement->properties.find("swf_tab_index") == placement->properties.end())
+                {
+                    FVM_Value empty;
+                    fvm_value_undefined(&empty);
+                    placement->properties["swf_tab_index"] = empty;
                 }
                 r = fvm_movieclip_scene_update(c, existing, placement);
             }

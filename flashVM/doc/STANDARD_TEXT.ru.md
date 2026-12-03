@@ -1,5 +1,8 @@
 # Текстовые объекты ActionScript: проверенный поднабор Flash 6–8
 
+Поля с системным шрифтом поддерживают режим пароля и фильтрацию `restrict`.
+См. [текст SWF и ввод](SWF_AUTHORED_TEXT.ru.md).
+
 bottomScroll включён в native edit event trigger; folded descriptor discovery расходует общий work до публикации: [контракт](TEXT_VISIBLE_EVENTS.ru.md).
 
 
@@ -116,7 +119,7 @@ TEXT_LAYOUT.ru.md. Табуляция/условный дефис и други�
 могут храниться в text, но измерение/экспорт возвращают ошибку.
 
 Известные неподдержанные свойства отображения/ввода (HTML, border,
-background, embedFonts, password, selectable, параметры сглаживания,
+background, embedFonts, selectable, параметры сглаживания,
 filters, преобразования отображения) явно дают UNSUPPORTED при чтении/записи.
 Заблокированы replaceSel и методы узла отображения.
 MovieClip.createTextField, HTML, разные стили, каретка/выделение/ввод,

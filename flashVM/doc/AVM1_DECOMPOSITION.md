@@ -24,7 +24,7 @@ exception-block orchestration. No roadmap stage is marked complete.
 | trace.cpp | [fvm_exec_trace](../include/flashvm/execution.h#L273) | Conversion even without a sink; trace-specific undefined spelling and host barrier. |
 | frame_control.cpp | [fvm_exec_frame_control](../include/flashvm/execution.h#L451) | NEXT/PREVIOUS/PLAY/STOP/GOTO commands; intrinsic MovieClip dispatch. |
 | call_frame.cpp | [fvm_exec_call_frame](../include/flashvm/execution.h#L456) | Number/label/clip:frame resolution and nested actions without seeking. |
-| script_call.cpp | [fvm_avm1_call_script](../src/avm1/handlers/script_call.cpp#L23) | Shared version-aware activation preparation: formals, arguments aliases, super, Function2 preloads, scopes and caller restoration. Private interpreter fallback only. |
+| script_call.cpp | [fvm_avm1_call_script](../src/avm1/handlers/script_call.cpp#L24) | Shared version-aware activation preparation: formals, arguments aliases, super, Function2 preloads, scopes and caller restoration. Private interpreter fallback only. |
 | native_binding.cpp | [fvm_function_set_body](../include/flashvm/function.h#L49) | Validate and attach/remove a context-local generated body and GC capture. |
 | native_body.cpp | [fvm_exec_native_body](../src/avm1/handlers/native_body.cpp#L12) | Prepared-frame body entry, target/this restoration, result validation and finalizer-entry marker. Private activation dispatch. |
 
@@ -34,13 +34,13 @@ exception-block orchestration. No roadmap stage is marked complete.
 [`FVM_Value`](../include/flashvm/value.h#L26) operands and semantic command enums. They accept no Action opcode,
 bytecode pointer, instruction offset or interpreter operand stack. Outputs may
 alias inputs; failed value services leave the output intact. Runtime context
-[`FVM_Context`](../src/core/runtime.hpp#L257) remains necessary for object ownership, GC, SWF-version policy,
+[`FVM_Context`](../src/core/runtime.hpp#L246) remains necessary for object ownership, GC, SWF-version policy,
 display targets and host services. This is independence from the interpreter,
 not independence from the managed runtime. Private `Execution` state is isolated
 in `execution_state.hpp` and never appears in the public ABI.
 
 C89-функции принимают значения и смысловые команды. Коды Action, пи-код,
-счётчик команд и стек интерпретатора не входят в их интерфейсы. [`FVM_Context`](../src/core/runtime.hpp#L257)
+счётчик команд и стек интерпретатора не входят в их интерфейсы. [`FVM_Context`](../src/core/runtime.hpp#L246)
 нужен как среда объектов, GC, версионных правил и служб; он не передаёт
 обработчику детали декодирования. Результат можно записать поверх операнда;
 ошибка не меняет выходное значение. Изменения объектов, сделанные пользовательским
@@ -284,8 +284,8 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_affine_inverse_point` | function | [include/flashvm/affine.h:22](../include/flashvm/affine.h#L22) |
-| `fvm_avm1_call_script` | function | [src/avm1/handlers/script_call.cpp:23](../src/avm1/handlers/script_call.cpp#L23) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:257](../src/core/runtime.hpp#L257) |
+| `fvm_avm1_call_script` | function | [src/avm1/handlers/script_call.cpp:24](../src/avm1/handlers/script_call.cpp#L24) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:246](../src/core/runtime.hpp#L246) |
 | `fvm_exception_raise` | function | [include/flashvm/exception.h:78](../include/flashvm/exception.h#L78) |
 | `fvm_exec_call_frame` | function | [include/flashvm/execution.h:456](../include/flashvm/execution.h#L456) |
 | `fvm_exec_clip_copy_transform` | function | [include/flashvm/execution.h:84](../include/flashvm/execution.h#L84) |

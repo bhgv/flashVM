@@ -43,6 +43,8 @@
 #define FVM_SWF_TAG_FRAME_LABEL 43U
 /* SWF export assets tag identifier. */
 #define FVM_SWF_TAG_EXPORT_ASSETS 56U
+#define FVM_SWF_TAG_IMPORT_ASSETS 57U /* SWF 5 external linkage definitions. */
+#define FVM_SWF_TAG_IMPORT_ASSETS2 71U /* SWF 8 import, with two reserved bytes. */
 /* SWF do init action tag identifier. */
 #define FVM_SWF_TAG_DO_INIT_ACTION 59U
 /* SWF file attributes tag identifier. */
@@ -141,6 +143,10 @@
 #define FVM_SWF_TAG_PROTECT 24U
 /* Declare the movie's requested recursion depth and script timeout. */
 #define FVM_SWF_TAG_SCRIPT_LIMITS 65U
+/* Set the tab order of an instance already placed at a SWF depth. */
+#define FVM_SWF_TAG_SET_TAB_INDEX 66U
+#define FVM_SWF_TAB_INDEX_BYTES 4U /* Depth and tab index are each UI16. */
+#define FVM_SWF_TAB_INDEX_MAX 65535U /* Largest authored tab index. */
 /* ScriptLimits has two little-endian UI16 fields. */
 #define FVM_SWF_SCRIPT_LIMITS_BYTES 4U
 /* Authoring debugger password tag (legacy form). */

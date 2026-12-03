@@ -6,7 +6,7 @@ ordinal capture and require no source VM after preparation.
 
 
 [Русский](SOUND_SNAPSHOT.ru.md). This supplements [root sound delivery](MOVIECLIP_SOUND.md).
-[`fvm_movieclip_advance`](../include/flashvm/movieclip.h#L160) delivers root StartSound notifications through
+[`fvm_movieclip_advance`](../include/flashvm/movieclip.h#L166) delivers root StartSound notifications through
 [`fvm_movieclip_set_sound_callback`](../include/flashvm/movieclip.h#L25); no audio device is opened by these changes.
 
 A sound-bearing frame's private `sounds` table is a dense zero-based list, bounded
@@ -128,7 +128,7 @@ with [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47) before the first
 can still be inserted in arbitrary hash order. Callback mutation defense remains a
 shallow native snapshot and does not permit editing metadata from host callbacks.
 
-The private [`fvm_swf_sound_frame_ordinals`](../src/swf/sound_event_index.hpp#L10) helper validates root framing/SOUNDINFO,
+The private [`fvm_swf_sound_frame_ordinals`](../src/swf/sound_event_index.hpp#L34) helper validates root framing/SOUNDINFO,
 shares metadata work, and collects at most [`FVM_SWF_SOUND_MAX_FRAME_ORDINALS`](../src/swf/sound_event_constants.h#L14) entries.
 Its caller vector changes only on success; parsing/work/allocation/cap failures
 retain the old vector and release partial native storage. It does not resolve every
@@ -158,7 +158,7 @@ channels, destroys the source context, collects traced strings, checks rejection
 explicit repair/retry with destination-owned callbacks in interpreter/native JIT.
 The existing full delivery allocation sweep also covers index preparation.
 
-[`fvm_movieclip_define_frame`](../include/flashvm/movieclip.h#L143) retains the sound-table identity of a valid existing
+[`fvm_movieclip_define_frame`](../include/flashvm/movieclip.h#L149) retains the sound-table identity of a valid existing
 imported frame when replacing its actions/label. The new record is fully prepared
 before publication; allocation failure leaves the old frame/sound table intact.
 This prevents a supported action replacement from silently dropping sounds or
@@ -197,8 +197,8 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `FVM_ExecutionWorkScope` | class | [src/core/execution_work_scope.hpp:11](../src/core/execution_work_scope.hpp#L11) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:160](../include/flashvm/movieclip.h#L160) |
-| `fvm_movieclip_define_frame` | function | [include/flashvm/movieclip.h:143](../include/flashvm/movieclip.h#L143) |
+| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:166](../include/flashvm/movieclip.h#L166) |
+| `fvm_movieclip_define_frame` | function | [include/flashvm/movieclip.h:149](../include/flashvm/movieclip.h#L149) |
 | `fvm_movieclip_set_sound_callback` | function | [include/flashvm/movieclip.h:25](../include/flashvm/movieclip.h#L25) |
 | `FVM_MOVIECLIP_SOUND_MAX_FRAME_EVENTS` | macro / define | [src/standard/movieclip_sound_constants.h:8](../src/standard/movieclip_sound_constants.h#L8) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
@@ -208,7 +208,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_swf_sound_event_at` | function | [include/flashvm/swf_sound.h:74](../include/flashvm/swf_sound.h#L74) |
 | `fvm_swf_sound_event_count` | function | [include/flashvm/swf_sound.h:70](../include/flashvm/swf_sound.h#L70) |
 | `fvm_swf_sound_event_envelope` | function | [include/flashvm/swf_sound.h:78](../include/flashvm/swf_sound.h#L78) |
-| `fvm_swf_sound_frame_ordinals` | function | [src/swf/sound_event_index.hpp:10](../src/swf/sound_event_index.hpp#L10) |
+| `fvm_swf_sound_frame_ordinals` | function | [src/swf/sound_event_index.hpp:34](../src/swf/sound_event_index.hpp#L34) |
 | `fvm_swf_sound_info` | function | [include/flashvm/swf_sound.h:174](../include/flashvm/swf_sound.h#L174) |
 | `FVM_SWF_SOUND_MAX_FRAME_ORDINALS` | macro / define | [src/swf/sound_event_constants.h:14](../src/swf/sound_event_constants.h#L14) |
 | `FVM_SWFSoundInfo` | struct | [include/flashvm/swf_sound.h:16](../include/flashvm/swf_sound.h#L16) |

@@ -14,7 +14,7 @@ integer milliseconds, rounded down and reduced modulo 2^32. Clock rollback
 retains the previous unwrapped elapsed value; it cannot reduce time except at
 modulo wrap. The unsigned result includes values above 2^31. This preserves the
 existing execution-service contract; exact original-player movie-start and
-signed-wrap behavior remains unaccepted. [fvm_advance](../include/flashvm/flashvm.h#L94) does not advance this clock.
+signed-wrap behavior remains unaccepted. [fvm_advance](../include/flashvm/flashvm.h#L97) does not advance this clock.
 
 No sleep, scheduler, interval, timeout, network or device is created. Contexts
 have separate origins; calls belong on the owning VM thread. This change does
@@ -67,7 +67,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_advance` | function | [include/flashvm/flashvm.h:94](../include/flashvm/flashvm.h#L94) |
+| `fvm_advance` | function | [include/flashvm/flashvm.h:97](../include/flashvm/flashvm.h#L97) |
 | `fvm_call` | function | [include/flashvm/value.h:204](../include/flashvm/value.h#L204) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_exec_get_time` | function | [include/flashvm/execution.h:214](../include/flashvm/execution.h#L214) |

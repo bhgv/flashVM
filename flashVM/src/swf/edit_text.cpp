@@ -64,7 +64,7 @@ FVM_Result fvm_swf_read_edit_text(const unsigned char *bytes, size_t size, unsig
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (out.flags & (FVM_SWF_EDIT_PASSWORD | FVM_SWF_EDIT_USE_OUTLINES))
+    if (out.flags & FVM_SWF_EDIT_USE_OUTLINES)
     {
         return FVM_UNSUPPORTED;
     }

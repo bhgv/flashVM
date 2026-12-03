@@ -71,7 +71,7 @@ authentication, congestion controller, video codec or remote window is installed
 | [`fvm_rdispatch_grant`](../../../include/flashvm/rdispatch.h#L128) | Explicitly grant READ to the trusted local session; wire metadata grants no authority. [Contract](../../../doc/PLAYER_FRAME_PARTS.md). |
 | [`fvm_scontrol_init`](../../../include/flashvm/scontrol.h#L86) | Copy real local buffer ceilings; no active profile or allocation. [Contract](../../../doc/PLAYER_FRAME_PARTS.md). |
 | [`fvm_sbindings_payload_write`](../../../include/flashvm/sbindings.h#L51) | Encode two immutable direction-local type declarations; input is borrowed only during the call. [Contract](../../../doc/PLAYER_FRAME_PARTS.md). |
-| [`fvm_srecord_write`](../../../include/flashvm/srecord.h#L76) | Wrap metadata/type declarations as compact checked records; output/used atomic on error. [Contract](../../../doc/PLAYER_FRAME_PARTS.md). |
+| [`fvm_srecord_write`](../../../include/flashvm/srecord.h#L72) | Wrap metadata/type declarations as compact checked records; output/used atomic on error. [Contract](../../../doc/PLAYER_FRAME_PARTS.md). |
 | [`fvm_desktop_options_init`](../../../frontend/common/options.h#L53) | Initialize the native playback descriptor before choosing mute/frame limit/interpreter. [Contract](../../../doc/PLAYER_FRAME_PARTS.md). |
 | [`fvm_desktop_frame_observer_init`](../../../frontend/common/frame.h#L55) | Initialize exact observer ABI; callback borrows owner state through runner return. [Contract](../../../doc/PLAYER_FRAME_PARTS.md). |
 | [`fvm_desktop_run_source_offscreen`](../../../frontend/common/frame.h#L106) | Run real linked SWF/raster synchronously without SDL video/events; all borrowed bytes live through return. [Contract](../../../doc/PLAYER_FRAME_PARTS.md). |
@@ -88,7 +88,7 @@ authentication, congestion controller, video codec or remote window is installed
 | [`fvm_scontrol_commit`](../../../include/flashvm/scontrol.h#L108) | Activate only exact/correlated ACK after reliable host queueing, with the same boundary. [Contract](../../../doc/PLAYER_FRAME_PARTS.md). |
 | [`fvm_scontrol_active`](../../../include/flashvm/scontrol.h#L132) | Copy committed selected values; UNKNOWN before agreement; preserve outputs on errors. [Contract](../../../doc/PLAYER_FRAME_PARTS.md). |
 | [`fvm_desktop_resource_frame_write_part`](../../../frontend/common/resource_frame.h#L116) | Check current READ/lease owner and encode one agreed-size retained range without allocating or touching VM. [Contract](../../../doc/PLAYER_FRAME_PARTS.md). |
-| [`fvm_sinteger_write`](../../../include/flashvm/srecord.h#L62) | Encode two portable fields for explicit lease release; no native-endian struct serialization. [Contract](../../../doc/PLAYER_FRAME_PARTS.md). |
+| [`fvm_sinteger_write`](../../../include/flashvm/srecord.h#L61) | Encode two portable fields for explicit lease release; no native-endian struct serialization. [Contract](../../../doc/PLAYER_FRAME_PARTS.md). |
 | [`fvm_desktop_resource_frame_revoke`](../../../frontend/common/resource_frame.h#L97) | Quiesced owner removes session rights and every remaining pin, including error paths. [Contract](../../../doc/PLAYER_FRAME_PARTS.md). |
 | [`fvm_desktop_resource_frame_destroy`](../../../frontend/common/resource_frame.h#L104) | Unregister and free cache only after callbacks; successful destroy nulls its pointer. [Contract](../../../doc/PLAYER_FRAME_PARTS.md). |
 | [`fvm_rdispatch_destroy`](../../../include/flashvm/rdispatch.h#L163) | Free a quiesced queue after its adapters and terminal replies are gone. [Contract](../../../doc/PLAYER_FRAME_PARTS.md). |
@@ -185,6 +185,6 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_scontrol_read` | function | [include/flashvm/scontrol.h:79](../../../include/flashvm/scontrol.h#L79) |
 | `fvm_scontrol_respond` | function | [include/flashvm/scontrol.h:99](../../../include/flashvm/scontrol.h#L99) |
 | `fvm_scontrol_write` | function | [include/flashvm/scontrol.h:75](../../../include/flashvm/scontrol.h#L75) |
-| `fvm_sinteger_write` | function | [include/flashvm/srecord.h:62](../../../include/flashvm/srecord.h#L62) |
-| `fvm_srecord_write` | function | [include/flashvm/srecord.h:76](../../../include/flashvm/srecord.h#L76) |
+| `fvm_sinteger_write` | function | [include/flashvm/srecord.h:61](../../../include/flashvm/srecord.h#L61) |
+| `fvm_srecord_write` | function | [include/flashvm/srecord.h:72](../../../include/flashvm/srecord.h#L72) |
 <!-- source-links:end -->

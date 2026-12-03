@@ -82,8 +82,8 @@ function links to its detailed reference or public ownership contract.
 | [`fvm_debug_clear_symbols`](../../../include/flashvm/source_debug.h#L29) | [DEBUG_API.md#fvm_debug_clear_symbols](../../../doc/DEBUG_API.md#fvm_debug_clear_symbols) — Параметры, статусы, время жизни и ограничения вызова. |
 | [`fvm_debug_current_source`](../../../include/flashvm/source_debug.h#L51) | [DEBUG_API.md#fvm_debug_current_source](../../../doc/DEBUG_API.md#fvm_debug_current_source) — Параметры, статусы, время жизни и ограничения вызова. |
 | [`fvm_debug_load_swd`](../../../include/flashvm/source_debug.h#L24) | [DEBUG_API.md#fvm_debug_load_swd](../../../doc/DEBUG_API.md#fvm_debug_load_swd) — Параметры, статусы, время жизни и ограничения вызова. |
-| [`fvm_debug_set_breakpoint`](../../../include/flashvm/debug.h#L61) | [DEBUG_API.md#fvm_debug_set_breakpoint](../../../doc/DEBUG_API.md#fvm_debug_set_breakpoint) — Параметры, статусы, время жизни и ограничения вызова. |
-| [`fvm_debug_set_breakpoint_handler`](../../../include/flashvm/debug.h#L66) | [DEBUG_API.md#fvm_debug_set_breakpoint_handler](../../../doc/DEBUG_API.md#fvm_debug_set_breakpoint_handler) — Параметры, статусы, время жизни и ограничения вызова. |
+| [`fvm_debug_set_breakpoint`](../../../include/flashvm/debug.h#L60) | [DEBUG_API.md#fvm_debug_set_breakpoint](../../../doc/DEBUG_API.md#fvm_debug_set_breakpoint) — Параметры, статусы, время жизни и ограничения вызова. |
+| [`fvm_debug_set_breakpoint_handler`](../../../include/flashvm/debug.h#L65) | [DEBUG_API.md#fvm_debug_set_breakpoint_handler](../../../doc/DEBUG_API.md#fvm_debug_set_breakpoint_handler) — Параметры, статусы, время жизни и ограничения вызова. |
 | [`fvm_exception_clear`](../../../include/flashvm/exception.h#L74) | [STANDARD_ERROR.md](../../../doc/STANDARD_ERROR.md) — Ошибки и сохранение исходного исключения. |
 | [`fvm_execution_set_mode`](../../../include/flashvm/execution_mode.h#L79) | [DEBUG_API.md#fvm_execution_set_mode](../../../doc/DEBUG_API.md#fvm_execution_set_mode) — Параметры, статусы, время жизни и ограничения вызова. |
 
@@ -103,8 +103,8 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_debug_clear_symbols` | function | [include/flashvm/source_debug.h:29](../../../include/flashvm/source_debug.h#L29) |
 | `fvm_debug_current_source` | function | [include/flashvm/source_debug.h:51](../../../include/flashvm/source_debug.h#L51) |
 | `fvm_debug_load_swd` | function | [include/flashvm/source_debug.h:24](../../../include/flashvm/source_debug.h#L24) |
-| `fvm_debug_set_breakpoint` | function | [include/flashvm/debug.h:61](../../../include/flashvm/debug.h#L61) |
-| `fvm_debug_set_breakpoint_handler` | function | [include/flashvm/debug.h:66](../../../include/flashvm/debug.h#L66) |
+| `fvm_debug_set_breakpoint` | function | [include/flashvm/debug.h:60](../../../include/flashvm/debug.h#L60) |
+| `fvm_debug_set_breakpoint_handler` | function | [include/flashvm/debug.h:65](../../../include/flashvm/debug.h#L65) |
 | `fvm_exception_clear` | function | [include/flashvm/exception.h:74](../../../include/flashvm/exception.h#L74) |
 | `fvm_execution_set_mode` | function | [include/flashvm/execution_mode.h:79](../../../include/flashvm/execution_mode.h#L79) |
 <!-- source-links:end -->

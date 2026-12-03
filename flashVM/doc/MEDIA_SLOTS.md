@@ -174,7 +174,7 @@ consensus or cryptographic authentication.
 Quiesce old payload traffic before changing framing. A host applies active limits
 when validating the corresponding file/data stream: the generic fixed-slot reader
 checks slot boundaries, not an arbitrary per-tag record quota. Use the agreed
-record_limit with [fvm_srecord_read](../include/flashvm/srecord.h#L94) before dispatching general record payloads.
+record_limit with [fvm_srecord_read](../include/flashvm/srecord.h#L90) before dispatching general record payloads.
 Do not assume 9P msize changes the application record quota or socket datagram
 size. Service records themselves remain small variable-length S-records.
 
@@ -190,7 +190,7 @@ size. Service records themselves remain small variable-length S-records.
 | [`fvm_sslot_write_sized`](../include/flashvm/sslot.h#L57) | Encode one checked padded record at an already agreed slot extent, without slot-sized scratch or allocation. Atomic output/used on error. |
 | [`fvm_sslot_read_sized`](../include/flashvm/sslot.h#L62) | Check the configured full slot and zero padding; borrow one verified record only on OK. |
 | [`fvm_sslot_batch_sized`](../include/flashvm/sslot.h#L66) | Traverse up to 64 configured slots independently; never derive the next boundary from damaged contents. |
-| [`fvm_srecord_write_pair`](../include/flashvm/srecord.h#L84) | Encode two borrowed byte spans as one ordinary record, avoiding an object-sized concatenation buffer; same bytes/CRC as write of their concatenation. Atomic validation/capacity errors. |
+| [`fvm_srecord_write_pair`](../include/flashvm/srecord.h#L80) | Encode two borrowed byte spans as one ordinary record, avoiding an object-sized concatenation buffer; same bytes/CRC as write of their concatenation. Atomic validation/capacity errors. |
 | [`fvm_smedia_write_profile`](../include/flashvm/smedia.h#L112) | Use agreed slot/part geometry, default fragment schema and bounded object identity; write with header+data scatter input. |
 | [`fvm_smedia_read_profile`](../include/flashvm/smedia.h#L118) | Use already agreed geometry to verify exact typed part extent and expose borrowed bytes. Packet metadata cannot change geometry. |
 | [`fvm_smedia_receiver_init_profile`](../include/flashvm/smedia.h#L122) | Copy agreed profile and trusted identity; borrow sufficient object buffer. Old/default entry points retain the opt-in 1024/768 profile. |
@@ -299,8 +299,8 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_smedia_receiver_init_profile` | function | [include/flashvm/smedia.h:122](../include/flashvm/smedia.h#L122) |
 | `fvm_smedia_write` | function | [include/flashvm/smedia.h:72](../include/flashvm/smedia.h#L72) |
 | `fvm_smedia_write_profile` | function | [include/flashvm/smedia.h:112](../include/flashvm/smedia.h#L112) |
-| `fvm_srecord_read` | function | [include/flashvm/srecord.h:94](../include/flashvm/srecord.h#L94) |
-| `fvm_srecord_write_pair` | function | [include/flashvm/srecord.h:84](../include/flashvm/srecord.h#L84) |
+| `fvm_srecord_read` | function | [include/flashvm/srecord.h:90](../include/flashvm/srecord.h#L90) |
+| `fvm_srecord_write_pair` | function | [include/flashvm/srecord.h:80](../include/flashvm/srecord.h#L80) |
 | `fvm_sslot_batch` | function | [include/flashvm/sslot.h:50](../include/flashvm/sslot.h#L50) |
 | `fvm_sslot_batch_sized` | function | [include/flashvm/sslot.h:66](../include/flashvm/sslot.h#L66) |
 | `fvm_sslot_read` | function | [include/flashvm/sslot.h:27](../include/flashvm/sslot.h#L27) |

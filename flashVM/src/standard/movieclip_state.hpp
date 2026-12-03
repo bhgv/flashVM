@@ -49,6 +49,16 @@ FVM_Result fvm_movieclip_world_bounds(FVM_Context *, FVM_Object *, FVM_PathBound
 FVM_Result fvm_movieclip_world_shape_hit(FVM_Context *, FVM_Object *, double, double, bool &);
 
 
+/* [GC:] EN: Test fills in mask at a stage point, independent of stroke and opacity.
+ * RU: Проверить заливки mask в координатах сцены без обводки и прозрачности. */
+FVM_Result fvm_movieclip_mask_outline_hit(FVM_Context *context, FVM_Object *mask, double x, double y, bool &inside);
+
+
+/* [GC:] EN: Test clip's shape with the active timeline and script masks.
+ * RU: Проверить форму clip с действующими масками шкалы и скриптов. */
+FVM_Result fvm_movieclip_masked_shape_hit(FVM_Context *context, FVM_Object *clip, double x, double y, bool &inside);
+
+
 /* EN: Map a visible Scale9 point back to the clip's ordinary world geometry.
  * RU: Вернуть точку Scale9 в систему обычной мировой геометрии клипа. */
 FVM_Result fvm_movieclip_grid_point(FVM_Context *, FVM_Object *, double &x, double &y);

@@ -1,5 +1,8 @@
 # ActionScript text bridge (Flash 6–8 subset)
 
+Password display and restrict filtering are supported for device TextFields.
+See [authored text and input](SWF_AUTHORED_TEXT.md).
+
 bottomScroll now joins the native edit event trigger; folded descriptor discovery consumes shared work before publication: [contract](TEXT_VISIBLE_EVENTS.md).
 
 
@@ -121,7 +124,7 @@ and script-itemization restrictions. Tabs/soft hyphens and unsupported layout
 requests can be stored as text but fail when measured/exported.
 
 Known unsupported display/input properties (html/htmlText, border,
-background, embedFonts, password, selectable, antialias settings,
+background, embedFonts, selectable, antialias settings,
 filters and display transforms) explicitly return UNSUPPORTED on access/write.
 Likewise replaceSel and display-node methods are blocked.
 There is no timeline, MovieClip.createTextField, HTML parser, styled spans,

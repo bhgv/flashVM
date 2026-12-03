@@ -48,6 +48,12 @@
     {
         goto cleanup;
     }
+    if (navigation && !checked(
+            fvm_swf_set_library_reader(context, navigation->initial_base, read_swf_library, navigation),
+            "SWF library reader", path))
+    {
+        goto cleanup;
+    }
     if (!checked(fvm_load_memory(context, bytes, length), "SWF load", path))
     {
         goto cleanup;

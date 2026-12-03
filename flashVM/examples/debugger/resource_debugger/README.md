@@ -25,8 +25,8 @@ remote authentication or 9P.
 | [`fvm_config_init`](../../../include/flashvm/flashvm.h#L70) | Initialize the owned configuration before runtime creation. [Contract](../../../doc/API_INDEX.md). |
 | [`fvm_context_create`](../../../include/flashvm/flashvm.h#L82) | Allocate the VM context used only by its owner thread. [Contract](../../../doc/API_INDEX.md). |
 | [`fvm_context_destroy`](../../../include/flashvm/flashvm.h#L86) | Release managed state after callback detachment and unpin. [Contract](../../../doc/API_INDEX.md). |
-| [`fvm_debug_set_breakpoint`](../../../include/flashvm/debug.h#L61) | Owner sets an exact bytecode breakpoint; original interpreter fallback applies. [Contract](../../../doc/RESOURCE_DEBUGGER.md). |
-| [`fvm_debug_set_breakpoint_handler`](../../../include/flashvm/debug.h#L66) | Install/clear the borrowed callback explicitly; clear before freeing userdata. [Contract](../../../doc/RESOURCE_DEBUGGER.md). |
+| [`fvm_debug_set_breakpoint`](../../../include/flashvm/debug.h#L60) | Owner sets an exact bytecode breakpoint; original interpreter fallback applies. [Contract](../../../doc/RESOURCE_DEBUGGER.md). |
+| [`fvm_debug_set_breakpoint_handler`](../../../include/flashvm/debug.h#L65) | Install/clear the borrowed callback explicitly; clear before freeing userdata. [Contract](../../../doc/RESOURCE_DEBUGGER.md). |
 | [`fvm_function_create_avm1`](../../../include/flashvm/function.h#L62) | Copy AVM1 bytecode into a managed function, with caller pinning across setup. [Contract](../../../doc/API_INDEX.md). |
 | [`fvm_function_invoke`](../../../include/flashvm/function.h#L79) | Execute on the owner; result 42 proves progress after resume. [Contract](../../../doc/API_INDEX.md). |
 | [`fvm_gc_pin`](../../../include/flashvm/gc.h#L60) | Retain the managed function across host allocations and calls. [Contract](../../../doc/API_INDEX.md). |
@@ -44,7 +44,7 @@ remote authentication or 9P.
 | [`fvm_rdispatch_take`](../../../include/flashvm/rdispatch.h#L156) | Acknowledge/copy a completed reply and free its bounded slot. [Contract](../../../doc/RESOURCE_DISPATCH.md). |
 | [`fvm_runtime_create`](../../../include/flashvm/flashvm.h#L74) | Allocate the runtime; caller destroys it after its contexts. [Contract](../../../doc/API_INDEX.md). |
 | [`fvm_runtime_destroy`](../../../include/flashvm/flashvm.h#L78) | Release the runtime after context and adapter cleanup. [Contract](../../../doc/API_INDEX.md). |
-| [`fvm_sinteger_write`](../../../include/flashvm/srecord.h#L62) | Encode the expected stop as a canonical unsigned S integer into caller storage. [Contract](../../../doc/SRECORD.md). |
+| [`fvm_sinteger_write`](../../../include/flashvm/srecord.h#L61) | Encode the expected stop as a canonical unsigned S integer into caller storage. [Contract](../../../doc/SRECORD.md). |
 
 [Source](main.c), [guide](../../../doc/RESOURCE_DEBUGGER.md), [catalog](../../README.md#example-debugger-resource_debugger).
 
@@ -61,8 +61,8 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_config_init` | function | [include/flashvm/flashvm.h:70](../../../include/flashvm/flashvm.h#L70) |
 | `fvm_context_create` | function | [include/flashvm/flashvm.h:82](../../../include/flashvm/flashvm.h#L82) |
 | `fvm_context_destroy` | function | [include/flashvm/flashvm.h:86](../../../include/flashvm/flashvm.h#L86) |
-| `fvm_debug_set_breakpoint` | function | [include/flashvm/debug.h:61](../../../include/flashvm/debug.h#L61) |
-| `fvm_debug_set_breakpoint_handler` | function | [include/flashvm/debug.h:66](../../../include/flashvm/debug.h#L66) |
+| `fvm_debug_set_breakpoint` | function | [include/flashvm/debug.h:60](../../../include/flashvm/debug.h#L60) |
+| `fvm_debug_set_breakpoint_handler` | function | [include/flashvm/debug.h:65](../../../include/flashvm/debug.h#L65) |
 | `fvm_function_create_avm1` | function | [include/flashvm/function.h:62](../../../include/flashvm/function.h#L62) |
 | `fvm_function_invoke` | function | [include/flashvm/function.h:79](../../../include/flashvm/function.h#L79) |
 | `fvm_gc_pin` | function | [include/flashvm/gc.h:60](../../../include/flashvm/gc.h#L60) |
@@ -80,5 +80,5 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_rdispatch_take` | function | [include/flashvm/rdispatch.h:156](../../../include/flashvm/rdispatch.h#L156) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../../../include/flashvm/flashvm.h#L74) |
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../../../include/flashvm/flashvm.h#L78) |
-| `fvm_sinteger_write` | function | [include/flashvm/srecord.h:62](../../../include/flashvm/srecord.h#L62) |
+| `fvm_sinteger_write` | function | [include/flashvm/srecord.h:61](../../../include/flashvm/srecord.h#L61) |
 <!-- source-links:end -->

@@ -22,6 +22,6 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_styxrpc_session_close` | function | [include/flashvm/styxrpc_session.h:42](../include/flashvm/styxrpc_session.h#L42) |
-| `FVM_StyxRpcSession` | struct | [include/flashvm/styxrpc_session.h:24](../include/flashvm/styxrpc_session.h#L24) |
+| `fvm_styxrpc_session_close` | function | [include/flashvm/styxrpc_session.h:45](../include/flashvm/styxrpc_session.h#L45) |
+| `FVM_StyxRpcSession` | struct | [include/flashvm/styxrpc_session.h:26](../include/flashvm/styxrpc_session.h#L26) |
 <!-- source-links:end -->

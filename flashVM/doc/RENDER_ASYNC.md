@@ -15,9 +15,9 @@ independently: this checkpoint implements that separation in the Dis desktop.
 
 ## Desktop preparation and execution
 
-[`fvm_movieclip_capture_paths`](../include/flashvm/movieclip.h#L198) follows the ordinary protected MovieClip traversal,
+[`fvm_movieclip_capture_paths`](../include/flashvm/movieclip.h#L204) follows the ordinary protected MovieClip traversal,
 including world transforms, ancestor color, visibility and signed child depth.
-Its [`FVM_MoviePathSink`](../include/flashvm/movieclip.h#L186) receives borrowed solid contours, copied color, winding
+Its [`FVM_MoviePathSink`](../include/flashvm/movieclip.h#L192) receives borrowed solid contours, copied color, winding
 rule and round stroke width. Copy each contour during the callback. Capture runs
 on the VM owner; it neither advances the timeline nor rasterizes pixels.
 
@@ -105,8 +105,8 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_movieclip_capture_paths` | function | [include/flashvm/movieclip.h:198](../include/flashvm/movieclip.h#L198) |
-| `FVM_MoviePathSink` | callback typedef | [include/flashvm/movieclip.h:186](../include/flashvm/movieclip.h#L186) |
+| `fvm_movieclip_capture_paths` | function | [include/flashvm/movieclip.h:204](../include/flashvm/movieclip.h#L204) |
+| `FVM_MoviePathSink` | callback typedef | [include/flashvm/movieclip.h:192](../include/flashvm/movieclip.h#L192) |
 | `fvm_render_jobs_run` | function | [include/flashvm/render_jobs.h:25](../include/flashvm/render_jobs.h#L25) |
 | `fvm_render_queue_create` | function | [include/flashvm/render_queue.h:32](../include/flashvm/render_queue.h#L32) |
 | `fvm_render_queue_destroy` | function | [include/flashvm/render_queue.h:54](../include/flashvm/render_queue.h#L54) |

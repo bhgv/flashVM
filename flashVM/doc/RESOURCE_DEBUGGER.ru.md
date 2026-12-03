@@ -98,7 +98,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_Channel` | struct | [src/capi/channel_c.c:30](../src/capi/channel_c.c#L30) |
-| `fvm_debug_set_breakpoint_handler` | function | [include/flashvm/debug.h:66](../include/flashvm/debug.h#L66) |
+| `fvm_debug_set_breakpoint_handler` | function | [include/flashvm/debug.h:65](../include/flashvm/debug.h#L65) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_RDEBUG_BREAKPOINT` | macro / define | [include/flashvm/rdebug.h:12](../include/flashvm/rdebug.h#L12) |
 | `fvm_rdebug_breakpoint` | function | [include/flashvm/rdebug.h:95](../include/flashvm/rdebug.h#L95) |

@@ -12,6 +12,11 @@
 FVM_Result fvm_movieclip_pointer_visible(FVM_Context *context, FVM_Object *clip, double &x, double &y, bool &visible);
 
 
+/* [GC:] EN: Test the masks applied directly to clip at world point x,y.
+ * RU: Проверить маски непосредственно на clip в мировой точке x,y. */
+FVM_Result fvm_movieclip_point_in_masks(FVM_Context *context, FVM_Object *clip, double x, double y, bool &inside);
+
+
 /* [GC:] EN: Pick the frontmost target and drive press tracking from the same world point.
  * RU: Выбрать передний элемент и вести захват по той же мировой точке. */
 FVM_Result fvm_movieclip_pointer(FVM_Context *context, FVM_Object *root, unsigned long event,

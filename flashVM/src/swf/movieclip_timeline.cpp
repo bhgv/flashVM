@@ -14,14 +14,168 @@
 
 using namespace fvm_swf;
 
-
-/* EN: Validate all timelines and exports before creating out. A null input
- * selects c's canonical SWF. Otherwise borrow size source bytes for one decode.
- * RU: Проверить шкалы и экспорты до создания out. Пустой input выбирает
- * канонический SWF контекста. Иначе декодировать size заимствованных байтов. */
-static FVM_Result import_movie(FVM_Context *c, const void *input, size_t size,
-    const char *name, unsigned long flags, FVM_Object **out)
+namespace
 {
+
+
+/* [GC:] EN: Keep the resolved libraries and byte budget of one import operation.
+ * RU: Удерживать разрешённые библиотеки и общий бюджет байтов одного импорта. */
+struct ImportSession
+{
+    FVM_Context *context;                              /* Borrowed context on the VM owner thread. */
+    size_t remaining;                                 /* Remaining total decoded bytes across all sources. */
+    fvm_detail::vector<fvm_detail::string> active;     /* Canonical dependency stack for cycle detection. */
+    fvm_detail::map<fvm_detail::string, FVM_Object *> libraries; /* Borrowed graphs under the import barrier. */
+
+
+    /* EN: Prepare an owner-thread import for context c. / RU: Начать импорт в потоке владельца c. */
+    explicit ImportSession(FVM_Context *c) : context(c),
+        remaining(c->runtime->config.memory_limit_bytes ? (size_t)c->runtime->config.memory_limit_bytes :
+            (size_t)FVM_SWF_DEFAULT_LIMIT)
+    {
+        context->swf_importing = true;
+    }
+
+
+    /* EN: Restore the context's entry state. / RU: Восстановить возможность входа в контекст. */
+    ~ImportSession()
+    {
+        context->swf_importing = false;
+    }
+};
+
+
+/* EN: Own a reader result through decode and release it even on a failed fetch.
+ * RU: Удерживать результат чтения до декодирования и освобождать также при ошибке. */
+struct LibrarySource
+{
+    FVM_SWFLibrarySource value; /* Borrowed bytes and optional cleanup returned by the reader. */
+
+
+    /* EN: Start with no owned resource. / RU: Начать без ресурса. */
+    LibrarySource()
+    {
+        std::memset(&value, 0, sizeof(value));
+    }
+
+
+    /* EN: Release the reader lease on the same thread. / RU: Завершить заимствование в том же потоке. */
+    ~LibrarySource()
+    {
+        if (value.release)
+        {
+            value.release(value.release_userdata);
+        }
+    }
+};
+
+
+/* [GC:] EN: See the import_movie definition below. / RU: См. определение import_movie ниже. */
+FVM_Result import_movie(ImportSession &session, const void *input, size_t size, const char *name,
+    unsigned long flags, const char *location, FVM_Object **out);
+
+
+/* [GC:] EN: Resolve one library relative to base and return its private dictionary.
+ * Release the source before returning. Reuse a previously imported canonical location.
+ * RU: Разрешить библиотеку относительно base и вернуть её словарь. Освободить
+ * источник перед возвратом. Повторно использовать словарь по каноническому пути. */
+FVM_Result resolve_library(ImportSession &session, const char *base, const fvm_detail::string &reference,
+    FVM_Object *&library)
+{
+    FVM_Context *c = session.context;
+    if (!c->swf_library_reader)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    if (session.active.size() >= FVM_SWF_IMPORT_MAX_DEPTH)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    LibrarySource source;
+    FVM_Result result = c->swf_library_reader(base, reference.c_str(), &source.value, c->swf_library_userdata);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    const char *location = source.value.location;
+    if (!source.value.bytes || !source.value.size || !location || !*location ||
+        std::strlen(location) > FVM_SWF_IMPORT_LOCATION_MAX)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const fvm_detail::string canonical(location);
+    for (size_t i = 0; i < session.active.size(); ++i)
+    {
+        if (session.active[i] == canonical)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+    }
+    const fvm_detail::map<fvm_detail::string, FVM_Object *>::const_iterator cached = session.libraries.find(canonical);
+    if (cached != session.libraries.end())
+    {
+        library = cached->second;
+        return FVM_OK;
+    }
+    FVM_Object *root = 0;
+    session.active.push_back(canonical);
+    result = import_movie(session, source.value.bytes, source.value.size, "_root", 0, location, &root);
+    session.active.pop_back();
+    if (result == FVM_OK)
+    {
+        library = root->resource_result.object->properties["library"].object;
+        session.libraries[canonical] = library;
+    }
+    return result;
+}
+
+
+/* [GC:] EN: Bind the importer's requested names under its import barrier.
+ * RU: Связать запрошенные имена под барьером импорта текущего фильма. */
+FVM_Result resolve_names(ImportSession &session, const char *base, const fvm_detail::vector<ImportBatch> &requests,
+    fvm_detail::vector<ImportedSymbol> &symbols)
+{
+    fvm_detail::map<fvm_detail::string, FVM_Object *> by_reference;
+    for (size_t i = 0; i < requests.size(); ++i)
+    {
+        const ImportBatch &request = requests[i];
+        FVM_Object *&library = by_reference[request.reference];
+        if (!library)
+        {
+            const FVM_Result result = resolve_library(session, base, request.reference, library);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+        }
+        FVM_Object *names = library->properties["exports"].object;
+        for (size_t j = 0; j < request.names.size(); ++j)
+        {
+            typedef fvm_detail::map<fvm_detail::string, FVM_Value> Properties;
+            const Properties::const_iterator match = names->properties.find(request.names[j].name);
+            if (match == names->properties.end() || match->second.type != FVM_VALUE_OBJECT || !match->second.object)
+            {
+                return FVM_NOT_FOUND;
+            }
+            ImportedSymbol symbol;
+            symbol.local = request.names[j];
+            symbol.definition = match->second.object;
+            symbol.library = library;
+            symbols.push_back(symbol);
+        }
+    }
+    return FVM_OK;
+}
+
+
+/* EN: Validate timelines and resolve dependencies of location before publishing out.
+ * input borrows size bytes. Null input uses the context's canonical movie.
+ * RU: Проверить шкалы и разрешить зависимости location до публикации out.
+ * input заимствует size байтов, нулевой input берёт фильм контекста. */
+FVM_Result import_movie(ImportSession &session, const void *input, size_t size, const char *name,
+    unsigned long flags, const char *location, FVM_Object **out)
+{
+    FVM_Context *c = session.context;
     if (!out)
     {
         return FVM_INVALID_ARGUMENT;
@@ -38,8 +192,7 @@ static FVM_Result import_movie(FVM_Context *c, const void *input, size_t size,
         fvm_detail::vector<unsigned char> decoded;
         FVM_SWFInfo info = c->swf_info;
         info.struct_size = sizeof(info);
-        unsigned long configured = c->runtime->config.memory_limit_bytes;
-        size_t limit = configured ? (size_t)configured : (size_t)FVM_SWF_DEFAULT_LIMIT;
+        const size_t limit = session.remaining;
         FVM_Result r = FVM_OK;
         if (input)
         {
@@ -54,6 +207,11 @@ static FVM_Result import_movie(FVM_Context *c, const void *input, size_t size,
         {
             return FVM_INVALID_ARGUMENT;
         }
+        if (bytes.size() > session.remaining)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        session.remaining -= bytes.size();
         if (flags & FVM_SWF_IMPORT_MUTE_ROOT_STREAMS)
         { /* [GC:] Inspection borrows canonical bytes without publishing managed state. */
             if (!c->swf_loaded || bytes.size() != c->swf_bytes.size() ||
@@ -105,13 +263,20 @@ static FVM_Result import_movie(FVM_Context *c, const void *input, size_t size,
 
         /* [GC:] Hold a native-call barrier until the unpublished clip owns its entire library. */
         FVM_NativeCallGuard guard(c);
+        fvm_detail::vector<ImportedSymbol> resolved;
+        r = resolve_names(session, location, main_timeline.imports, resolved);
+        if (r != FVM_OK)
+        {
+            return r;
+        }
         FVM_Object *clip = 0, *frames = 0;
         r = fvm_movieclip_create(c, name, info.frame_count, &clip);
         if (r != FVM_OK)
         {
             return r;
         }
-        r = build_library(c, bytes, info.version, sprites, exports, shapes, bitmaps, text, videos, morphs, buttons, clip);
+        r = build_library(c, bytes, info.version, sprites, exports, shapes, bitmaps, text, videos, morphs, buttons,
+            resolved, clip);
         if (r != FVM_OK)
         {
             return r;
@@ -151,8 +316,47 @@ static FVM_Result import_movie(FVM_Context *c, const void *input, size_t size,
         {
             return r;
         }
+        if (*location)
+        {
+            r = fvm_movieclip_set_source(c, clip, location, std::strlen(location));
+            if (r != FVM_OK)
+            {
+                return r;
+            }
+        }
         *out = clip;
         return FVM_OK;
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+}
+}
+
+
+/* [GC:] EN/RU: See import_assets.hpp. / См. import_assets.hpp. */
+FVM_Result fvm_swf::import_from(FVM_Context *context, const void *bytes, size_t size, const char *name,
+    unsigned long flags, const char *location, FVM_Object **out)
+{
+    if (!out)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    *out = 0;
+    if (!context || context->swf_importing || context->destroying || context->gc_collecting || context->gc_releasing)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    try
+    {
+        ImportSession session(context);
+        const char *base = location ? location : context->swf_library_base.c_str();
+        if (*base)
+        {
+            session.active.push_back(fvm_detail::string(base));
+        }
+        return import_movie(session, bytes, size, name, flags, base, out);
     }
     catch (const std::bad_alloc &)
     {
@@ -164,7 +368,7 @@ static FVM_Result import_movie(FVM_Context *c, const void *input, size_t size,
 /* EN/RU: See decode.hpp. / См. decode.hpp. */
 FVM_Result fvm_movieclip_import_loaded(FVM_Context *c, FVM_Object **out)
 {
-    return import_movie(c, 0, c->swf_source_size, "_root", 0, out);
+    return import_from(c, 0, c->swf_source_size, "_root", 0, 0, out);
 }
 
 
@@ -181,7 +385,7 @@ extern "C" FVM_Result fvm_movieclip_load_swf_ex(
         }
         return FVM_INVALID_ARGUMENT;
     }
-    return import_movie(c, input, size, name, flags, out);
+    return import_from(c, input, size, name, flags, 0, out);
 }
 
 

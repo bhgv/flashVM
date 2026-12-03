@@ -47,7 +47,7 @@ context на его владеющем потоке возвращает OK. Nul
 Callback синхронный на VM-потоке под native-call GC barrier. Разрешены запросы
 метаданных и submit в host mixer. Нельзя менять граф кадров/клипа, исполнять script
 или уничтожать используемые runtime/host ресурсы. Context destroy уже блокируется
-native barrier. Рекурсивные [`fvm_movieclip_advance`](../include/flashvm/movieclip.h#L160), смена callback и
+native barrier. Рекурсивные [`fvm_movieclip_advance`](../include/flashvm/movieclip.h#L166), смена callback и
 [`fvm_load_memory`](../include/flashvm/flashvm.h#L90) во время доставки возвращают INVALID_ARGUMENT. Userdata должно
 жить до возврата. C++ bad_alloc преобразуется в OUT_OF_MEMORY, прочие исключения —
 ERROR, возвращённый статус передаётся без изменения. Busy снимается на любом выходе.
@@ -102,7 +102,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_load_memory` | function | [include/flashvm/flashvm.h:90](../include/flashvm/flashvm.h#L90) |
-| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:160](../include/flashvm/movieclip.h#L160) |
+| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:166](../include/flashvm/movieclip.h#L166) |
 | `fvm_movieclip_load_swf` | function | [include/flashvm/movieclip.h:129](../include/flashvm/movieclip.h#L129) |
 | `fvm_movieclip_set_sound_callback` | function | [include/flashvm/movieclip.h:25](../include/flashvm/movieclip.h#L25) |
 | `FVM_MovieClipSoundCallback` | callback typedef | [include/flashvm/movieclip.h:20](../include/flashvm/movieclip.h#L20) |

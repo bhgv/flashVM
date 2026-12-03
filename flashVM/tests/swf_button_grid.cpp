@@ -8,6 +8,7 @@
 #include "../src/render/movie_raster.h"
 #include "flashvm/clip_actions.h"
 #include "flashvm/input.h"
+#include "flashvm/keyboard.h"
 #include "flashvm/serialization.h"
 #include "flashvm/swf.h"
 
@@ -202,6 +203,94 @@ void verify_button(FVM_Context *context, bool extended)
 }
 
 
+/* EN: Set a button record's RGB additive terms in signed nine-bit fields.
+ * RU: Записать цветовые смещения элемента кнопки знаковыми девятибитными полями. */
+void rgb_offset(Bytes &tag_body, long red, long green, long blue)
+{
+    Bits transform;
+    transform.put(1, 1);
+    transform.put(0, 1);
+    transform.put(9, 4);
+    transform.put(red, 9);
+    transform.put(green, 9);
+    transform.put(blue, 9);
+    append(tag_body, transform.b);
+}
+
+
+/* EN: Encode one SetTabIndex tag for an instance at depth. / RU: Записать индекс Tab для глубины depth. */
+void tab_index(Bytes &tags, unsigned depth, unsigned index)
+{
+    Bytes control;
+    u16(control, depth);
+    u16(control, index);
+    tag(tags, 66, control);
+}
+
+
+/* EN: Drive legacy color transforms and Tab across authored controls and a seek.
+ * RU: Сверить цвет обычной кнопки и порядок Tab до и после перехода по кадрам. */
+void verify_legacy_color_and_tab(FVM_Context *context)
+{
+    Bytes tags, record, colors, empty;
+    tag(tags, 32, tile(1, 0));
+    u16(record, 2);
+    child(record, FVM_SWF_BUTTON_UP | FVM_SWF_BUTTON_HIT, 1, 0, false);
+    child(record, FVM_SWF_BUTTON_OVER | FVM_SWF_BUTTON_DOWN, 1, 0, false);
+    record.push_back(0);
+    record.push_back(0);
+    tag(tags, FVM_SWF_DEFINE_BUTTON, record);
+    u16(colors, 2);
+    rgb_offset(colors, -255, 255, 0);
+    rgb_offset(colors, -255, 0, 255);
+    tag(tags, 23, colors);
+    tag(tags, 26, place(38, 1, 2, 0, 0, "first"));
+    tag(tags, 26, place(38, 2, 2, 640, 0, "second"));
+    tag(tags, 26, place(38, 3, 2, 1280, 0, "third"));
+    tab_index(tags, 1, 20);
+    tab_index(tags, 2, 10);
+    tab_index(tags, 3, 30);
+    tab_index(tags, 4, 0);
+    tag(tags, 1, empty);
+    tab_index(tags, 1, 5);
+    tag(tags, 1, empty);
+    tag(tags, 0, empty);
+    FVM_Object *root = start(context, movie(tags, 2));
+    pixel(context, root, 8, 8, 1);
+    pointer(context, root, 8, FVM_CLIP_EVENT_MOUSE_MOVE);
+    pixel(context, root, 8, 8, 2);
+
+    FVM_Value first, second, value;
+    FVM_Object *focus = 0;
+    expect(fvm_object_get(context, root, "first", &first) == FVM_OK && first.type == FVM_VALUE_OBJECT &&
+        fvm_object_get(context, root, "second", &second) == FVM_OK && second.type == FVM_VALUE_OBJECT,
+        "expose both named buttons");
+    expect(fvm_object_get(context, first.object, "tabIndex", &value) == FVM_OK && value.number == 20,
+        "read the first frame's tabIndex");
+    expect(fvm_movieclip_dispatch_key_press(context, root, FVM_CLIP_KEY_TAB) == FVM_OK &&
+        fvm_input_get_keyboard_focus(context, &focus) == FVM_OK && focus == second.object, "Tab uses index order");
+    expect(fvm_movieclip_dispatch_key_press(context, root, FVM_CLIP_KEY_TAB) == FVM_OK &&
+        fvm_input_get_keyboard_focus(context, &focus) == FVM_OK && focus == first.object, "Tab advances focus");
+    FVM_KeyboardState keyboard;
+    keyboard.struct_size = sizeof(keyboard);
+    expect(fvm_input_get_keyboard(context, &keyboard) == FVM_OK, "read keyboard state");
+    keyboard.down[FVM_KEY_SHIFT] = 1;
+    expect(fvm_input_set_keyboard(context, &keyboard) == FVM_OK &&
+        fvm_movieclip_dispatch_key_press(context, root, FVM_CLIP_KEY_TAB) == FVM_OK &&
+        fvm_input_get_keyboard_focus(context, &focus) == FVM_OK && focus == second.object &&
+        fvm_input_reset_keyboard(context) == FVM_OK, "Shift+Tab reverses traversal");
+    expect(fvm_movieclip_advance(context, root, 1) == FVM_OK &&
+        fvm_object_get(context, first.object, "tabIndex", &value) == FVM_OK && value.number == 5,
+        "apply the next frame's tab index");
+    fvm_value_number(&value, 1);
+    FVM_Value ignored;
+    expect(fvm_object_call(context, root, "gotoAndStop", 1, &value, &ignored) == FVM_OK &&
+        fvm_movieclip_advance(context, root, 1) == FVM_OK &&
+        fvm_object_get(context, first.object, "tabIndex", &value) == FVM_OK && value.number == 20,
+        "restore tab order after a backward seek");
+}
+
+
 /* EN: Restore button definitions and dispatch from the receiver's native tree.
  * RU: Восстановить определения кнопок и доставить событие в дереве получателя. */
 void verify_transfer(FVM_Runtime *runtime, FVM_Context *source)
@@ -258,6 +347,56 @@ Bytes grid_film()
     tag(tags, 0, empty);
     return movie(tags, 1);
 }
+
+
+/* EN: Attach a filled vector mask in the root timeline. / RU: Добавить векторную маску в корневую шкалу. */
+FVM_Value draw_mask(FVM_Context *context, FVM_Object *root)
+{
+    FVM_Value args[2], mask, ignored;
+    fvm_value_string(args, "mask");
+    fvm_value_number(args + 1, 100);
+    expect(fvm_object_call(context, root, "createEmptyMovieClip", 2, args, &mask) == FVM_OK &&
+        mask.type == FVM_VALUE_OBJECT, "create mask clip");
+    fvm_value_number(args, 0x0000ff);
+    expect(fvm_object_call(context, mask.object, "beginFill", 1, args, &ignored) == FVM_OK, "begin mask fill");
+    const double points[][2] = {{0, 0}, {10, 0}, {10, 32}, {0, 32}, {0, 0}};
+    for (size_t i = 0; i < sizeof(points) / sizeof(points[0]); ++i)
+    {
+        fvm_value_number(args, points[i][0]);
+        fvm_value_number(args + 1, points[i][1]);
+        expect(fvm_object_call(context, mask.object, i ? "lineTo" : "moveTo", 2, args, &ignored) == FVM_OK,
+            "draw mask contour");
+    }
+    expect(fvm_object_call(context, mask.object, "endFill", 0, 0, &ignored) == FVM_OK, "finish mask fill");
+    return mask;
+}
+
+
+/* EN: Compare script mask geometry in both rendering and shape hit tests.
+ * RU: Сверить маску скрипта в отрисовке и проверке попаданий по форме. */
+void verify_script_mask(FVM_Context *context, FVM_Object *root, FVM_Object *target)
+{
+    FVM_Value mask = draw_mask(context, root);
+    FVM_Value ignored, value;
+    expect(fvm_object_call(context, target, "setMask", 1, &mask, &ignored) == FVM_OK, "set the sibling mask");
+    pixel(context, root, 8, 8, 0);
+    FVM_Value point[3];
+    fvm_value_number(point, 18);
+    fvm_value_number(point + 1, 8);
+    fvm_value_boolean(point + 2, 1);
+    expect(fvm_object_call(context, target, "hitTest", 3, point, &value) == FVM_OK && !value.boolean,
+        "hitTest excludes covered geometry");
+    fvm_value_number(point, 8);
+    expect(fvm_object_call(context, target, "hitTest", 3, point, &value) == FVM_OK && value.boolean,
+        "hitTest includes the mask interior");
+    fvm_value_undefined(&value);
+    value.type = FVM_VALUE_NULL;
+    expect(fvm_object_call(context, target, "setMask", 1, &value, &ignored) == FVM_OK, "remove script mask");
+    pixel(context, root, 8, 8, 2);
+    expect(fvm_object_call(context, target, "setMask", 1, &mask, &ignored) == FVM_OK &&
+        fvm_object_call(context, mask.object, "removeMovieClip", 0, 0, &ignored) == FVM_OK, "detach active mask");
+    pixel(context, root, 18, 8, 1);
+}
 }
 
 
@@ -271,6 +410,7 @@ int main()
     expect(fvm_standard_install(context) == FVM_OK, "install MovieClip");
     verify_button(context, false);
     verify_button(context, true);
+    verify_legacy_color_and_tab(context);
     verify_transfer(runtime, context);
     FVM_Object *masked = start(context, button_film(true, false, true));
     pointer(context, masked, 18, FVM_CLIP_EVENT_MOUSE_DOWN);
@@ -285,6 +425,18 @@ int main()
     FVM_Object *root = start(context, grid_film());
     FVM_Value panel;
     expect(fvm_object_get(context, root, "panel", &panel) == FVM_OK && panel.type == FVM_VALUE_OBJECT, "grid instance");
+    FVM_Value grid, coordinate;
+    expect(fvm_object_get(context, panel.object, "scale9Grid", &grid) == FVM_OK && grid.type == FVM_VALUE_OBJECT &&
+        fvm_object_get(context, grid.object, "x", &coordinate) == FVM_OK && coordinate.number == 16 &&
+        fvm_object_get(context, grid.object, "width", &coordinate) == FVM_OK && coordinate.number == 16,
+        "read the authored grid as a Rectangle in pixels");
+    expect(fvm_object_set(context, panel.object, "scale9Grid", &grid) == FVM_OK, "set a grid override");
+    fvm_value_number(&coordinate, 24);
+    expect(fvm_object_set(context, grid.object, "x", &coordinate) == FVM_OK &&
+        fvm_object_get(context, panel.object, "scale9Grid", &grid) == FVM_OK &&
+        fvm_object_get(context, grid.object, "x", &coordinate) == FVM_OK && coordinate.number == 16,
+        "grid setter copies the rectangle");
+    verify_script_mask(context, root, panel.object);
     const FVM_Affine scale = {2, 0, 0, 1, 0, 0};
     expect(fvm_movieclip_set_matrix(context, panel.object, &scale) == FVM_OK, "resize grid");
     pixel(context, root, 8, 8, 0);

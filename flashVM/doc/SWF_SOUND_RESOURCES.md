@@ -252,11 +252,12 @@ Explicit single-voice styled output is now available through
 [`fvm_swf_sound_event_submit`](../include/flashvm/swf_sound.h#L196): see [playback contracts](SWF_SOUND_PLAYBACK.md).
 Metadata queries below still never apply styles or activate output.
 
-## Root StartSound records / события StartSound
+## Root and button sound events / звуки корня и кнопок
 
 [`FVM_SWFSoundEvent`](../include/flashvm/swf_sound.h#L42) is a copied control record, not a playback handle. Its
 `struct_size` must equal sizeof([FVM_SWFSoundEvent](../include/flashvm/swf_sound.h#L42)). `sound_id` identifies the
-selected unique root definition; `frame` is one-based. `flags` preserves all six
+selected unique root definition. `frame` starts at one for StartSound and is
+zero for a DefineButtonSound transition. `flags` preserves all six
 SOUNDINFO bits: [`FVM_SWF_SOUND_EVENT_STOP`](../include/flashvm/swf_sound.h#L38), [`FVM_SWF_SOUND_EVENT_NO_MULTIPLE`](../include/flashvm/swf_sound.h#L37),
 [`FVM_SWF_SOUND_EVENT_ENVELOPE`](../include/flashvm/swf_sound.h#L36), [`FVM_SWF_SOUND_EVENT_LOOPS`](../include/flashvm/swf_sound.h#L35),
 [`FVM_SWF_SOUND_EVENT_OUT_POINT`](../include/flashvm/swf_sound.h#L34) and [`FVM_SWF_SOUND_EVENT_IN_POINT`](../include/flashvm/swf_sound.h#L33).
@@ -282,18 +283,20 @@ destruction, GC collection and release with INVALID_ARGUMENT. A context without
 canonical loaded SWF returns UNSUPPORTED. No allocations, host callbacks,
 managed roots or output activation occur. Ordinary nonterminal native callbacks
 can query events. Both FWS and CWS use the same context-owned canonical bytes.
-Every query scans the full root stream, validates every StartSound body, rejects
+Every query scans the full root stream and validates StartSound and
+DefineButtonSound bodies. It rejects
 reserved flag bits, incomplete/trailing fields and envelope levels above unity,
 and requires an exact ShowFrame count matching the declared frame count plus
 an exact terminal End. Controls beyond declared frames are invalid. Other tag
 bodies and nested sprite timelines are not inspected by this scanner; this is not
-a full SWF validator. StartSound2, button sounds and streaming controls are not
+a full SWF validator. StartSound2 and streaming controls are not
 included. Repeated queries are linear scans, with no persistent event cache.
 
 ### fvm_swf_sound_event_count
 
 Arguments: owning context and required size_t output pointer. On OK, copy the
-number of syntactically valid root StartSound occurrences, preserving order and
+number of syntactically valid StartSound occurrences and nonempty button sound
+slots, preserving tag and slot order and
 including multiple controls in one frame. An empty timeline returns zero.
 INVALID_ARGUMENT includes malformed controls/frame structure or a null output.
 UNSUPPORTED means no loaded SWF or incompatible byte representation. All failures
@@ -326,7 +329,8 @@ identity across successful reloads.
 
 ### Русский контракт событий
 
-Три API читают только корневые StartSound из canonical FWS/CWS после
+Три API читают корневые StartSound и непустые звуки DefineButtonSound в порядке
+тегов из canonical FWS/CWS после
 [fvm_load_memory](../include/flashvm/flashvm.h#L90), без воспроизведения. event_count получает context и обязательный
 size_t*: считает синтаксически корректные события, но не разрешает ID звука.
 event_at получает context, ordinal с нуля и [FVM_SWFSoundEvent](../include/flashvm/swf_sound.h#L42)* с точным
@@ -341,7 +345,8 @@ UNSUPPORTED — нет загруженного SWF/неподдерживаем
 возвращает NOT_FOUND из-за отсутствующей ссылки: разрешение ID выполняют at и
 envelope. Неподдерживаемый декодер не препятствует чтению метаданных ресурса.
 
-frame начинается с 1; flags сохраняет шесть бит SOUNDINFO. in_point/out_point —
+frame начинается с 1 для StartSound и равен 0 для перехода кнопки. flags
+сохраняет шесть бит SOUNDINFO. in_point/out_point —
 исходные позиции clock 44100 Hz, OutPoint означает последний сэмпл. loop_count и
 число точек сохраняются как в файле. Отсутствующие поля равны нулю; наличие
 определяется флагом. Диапазоны не ограничиваются длиной звука, число повторов не
@@ -352,9 +357,10 @@ frame начинается с 1; flags сохраняет шесть бит SOUN
 Операции выполняются на VM-потоке вне destruction/GC collection/release,
 не выделяют память и не вызывают host/GC. Копии не содержат borrowed pointers и
 живут независимо от reload/context; последующий запрос ordinal относится уже к
-текущему файлу. Каждое чтение полностью проверяет корневые StartSound, reserved
+текущему файлу. Каждое чтение полностью проверяет корневые StartSound и
+DefineButtonSound, reserved
 bits, размеры, уровни и точное число ShowFrame/End. Остальные тела тегов и sprites
-не проверяются; StartSound2, button/streaming sound пока не входят в этот API.
+не проверяются. StartSound2 и потоковый звук пока не входят в этот API.
 Это подготовка данных для планировщика, не автоматическое timeline playback.
 
 Shared metadata work and unchanged-output errors (v0.639):

@@ -163,6 +163,39 @@ FVM_Result actions(FVM_SWFReader &reader, const unsigned char *source, size_t of
     }
     return reader.finished() ? FVM_OK : FVM_INVALID_ARGUMENT;
 }
+
+
+/* EN: Apply RGB transforms to legacy button records in file order. reader
+ * starts after id. Invalid input leaves the dictionary unchanged.
+ * RU: Применить RGB-преобразования к обычной кнопке в порядке записей.
+ * reader стоит после id. При повреждении словарь остаётся прежним. */
+FVM_Result legacy_color(FVM_SWFButtonResources &resources, unsigned id, unsigned version, FVM_SWFReader &reader)
+{
+    fvm_detail::map<unsigned long, FVM_SWFButton>::iterator found = resources.buttons.find(id);
+    if (version < FVM_SWF_VERSION_2 || found == resources.buttons.end() ||
+        (found->second.records.front().placement.flags & FVM_SWF_PLACE_COLOR))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    fvm_detail::vector<FVM_SWFButtonRecord> &records = found->second.records;
+    fvm_detail::vector<FVM_SWFColorTransform> colors;
+    do
+    {
+        FVM_SWFColorTransform color;
+        if (colors.size() == records.size() || !fvm_swf_read_color(reader, false, color))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        colors.push_back(color);
+    }
+    while (!reader.finished());
+    for (size_t i = 0; i < colors.size(); ++i)
+    {
+        records[i].placement.color = colors[i];
+        records[i].placement.flags |= FVM_SWF_PLACE_COLOR;
+    }
+    return FVM_OK;
+}
 }
 
 
@@ -175,6 +208,10 @@ FVM_Result fvm_swf_button_tag(FVM_SWFButtonResources &resources, fvm_detail::map
     if (!reader.good() || !id)
     {
         return FVM_INVALID_ARGUMENT;
+    }
+    if (tag == FVM_SWF_DEFINE_BUTTON_CXFORM)
+    {
+        return legacy_color(resources, id, version, reader);
     }
     const fvm_detail::map<unsigned long, bool>::const_iterator existing = known.find(id);
     if (tag == FVM_SWF_SCALING_GRID)

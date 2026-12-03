@@ -5,11 +5,16 @@
 
 /* [GC:] EN: Check ClipDepth masks in the current parent coordinate path.
  * RU: Проверить маски ClipDepth в текущей системе координат предков. */
-static FVM_Result masked_point(FVM_Context *context, FVM_Object *clip, double x, double y, bool &inside)
+FVM_Result fvm_movieclip_point_in_masks(FVM_Context *context, FVM_Object *clip, double x, double y, bool &inside)
 {
+    FVM_Result result = fvm_movieclip_script_mask_hit(context, clip, x, y, inside);
+    if (result != FVM_OK || !inside)
+    {
+        return result;
+    }
     inside = false;
     FVM_Object *data = 0;
-    FVM_Result result = fvm_movieclip_scene_state(clip, &data);
+    result = fvm_movieclip_scene_state(clip, &data);
     if (result != FVM_OK || data->properties.find("clip_depth") != data->properties.end())
     {
         return result;
@@ -107,7 +112,7 @@ FVM_Result fvm_movieclip_pointer_visible(FVM_Context *context, FVM_Object *clip,
         {
             return result;
         }
-        result = masked_point(context, node, x, y, show);
+        result = fvm_movieclip_point_in_masks(context, node, x, y, show);
         if (result != FVM_OK || !show)
         {
             return result;

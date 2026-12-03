@@ -48,7 +48,7 @@ its once-only lifecycle policy. This API does not call a native onLoad method.
 | [fvm_standard_install](../../../include/flashvm/standard.h#L22) | Install classes and methods before constructing the loaded scene. |
 | [fvm_movieclip_load_swf](../../../include/flashvm/movieclip.h#L129) | Copy/inspect the embedded SWF and retain private handlers; returned root is borrowed, no script runs while loading. |
 | [fvm_gc_pin](../../../include/flashvm/gc.h#L60) | Keep the complete root/actor/library graph reachable between host calls; this example releases its pin by destroying the context. |
-| [fvm_movieclip_advance](../../../include/flashvm/movieclip.h#L160) | Perform one tick, place the actor and deliver its EnterFrame record; does not automatically deliver Load. |
+| [fvm_movieclip_advance](../../../include/flashvm/movieclip.h#L166) | Perform one tick, place the actor and deliver its EnterFrame record; does not automatically deliver Load. |
 | [fvm_object_get](../../../include/flashvm/value.h#L102) | Read authored actor and scalar marker synchronously; object results are borrowed and kept reachable through root. |
 | [fvm_movieclip_dispatch_clip_actions](../../../include/flashvm/clip_actions.h#L58) | Execute matching retained Load bytecode with the actor receiver and key_code zero; no target selection, native onX call, timeline advance or presentation. |
 | [fvm_context_destroy](../../../include/flashvm/flashvm.h#L86) | Release graph/registration/pin after calls return; managed pointers become unusable. |
@@ -111,7 +111,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_input_get_keyboard` | function | [include/flashvm/keyboard.h:77](../../../include/flashvm/keyboard.h#L77) |
 | `fvm_input_set_keyboard` | function | [include/flashvm/keyboard.h:73](../../../include/flashvm/keyboard.h#L73) |
 | `fvm_input_set_pointer` | function | [include/flashvm/input.h:91](../../../include/flashvm/input.h#L91) |
-| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:160](../../../include/flashvm/movieclip.h#L160) |
+| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:166](../../../include/flashvm/movieclip.h#L166) |
 | `fvm_movieclip_dispatch_clip_actions` | function | [include/flashvm/clip_actions.h:58](../../../include/flashvm/clip_actions.h#L58) |
 | `fvm_movieclip_dispatch_clip_input` | function | [include/flashvm/clip_actions.h:76](../../../include/flashvm/clip_actions.h#L76) |
 | `fvm_movieclip_dispatch_input` | function | [include/flashvm/clip_actions.h:93](../../../include/flashvm/clip_actions.h#L93) |

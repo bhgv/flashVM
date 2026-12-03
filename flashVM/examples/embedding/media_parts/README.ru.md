@@ -32,7 +32,7 @@ Expected / ожидается: `PASS compact control, bulk batch recovery, file 
 
 | API | Ownership / выполнение |
 | --- | --- |
-| [`fvm_srecord_write`](../../../include/flashvm/srecord.h#L76) | Мелкие команды кодируются с фактической переменной длиной; выход клиента, атомарные LIMIT/INVALID, без блокировки. [Contract](../../../doc/MEDIA_SLOTS.ru.md). |
+| [`fvm_srecord_write`](../../../include/flashvm/srecord.h#L72) | Мелкие команды кодируются с фактической переменной длиной; выход клиента, атомарные LIMIT/INVALID, без блокировки. [Contract](../../../doc/MEDIA_SLOTS.ru.md). |
 | [`fvm_sslot_batch`](../../../include/flashvm/sslot.h#L50) | Независимо проверяет известные границы; view заимствует input, без выделений/I/O; неполный пакет отвергается до callback. [Contract](../../../doc/MEDIA_SLOTS.ru.md). |
 | [`fvm_smedia_write`](../../../include/flashvm/smedia.h#L72) | Кодирует точную часть крупного объекта в слот клиента; metadata/extent INVALID, ёмкость LIMIT; ошибка не меняет выход. [Contract](../../../doc/MEDIA_SLOTS.ru.md). |
 | [`fvm_smedia_read`](../../../include/flashvm/smedia.h#L79) | Проверяет слот перед выдачей заимствованных байтов немедленному потребителю; чужой tag UNKNOWN, формат INVALID, checksum CHECKSUM. [Contract](../../../doc/MEDIA_SLOTS.ru.md). |
@@ -101,6 +101,6 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_smedia_receiver_init_profile` | function | [include/flashvm/smedia.h:122](../../../include/flashvm/smedia.h#L122) |
 | `fvm_smedia_write` | function | [include/flashvm/smedia.h:72](../../../include/flashvm/smedia.h#L72) |
 | `fvm_smedia_write_profile` | function | [include/flashvm/smedia.h:112](../../../include/flashvm/smedia.h#L112) |
-| `fvm_srecord_write` | function | [include/flashvm/srecord.h:76](../../../include/flashvm/srecord.h#L76) |
+| `fvm_srecord_write` | function | [include/flashvm/srecord.h:72](../../../include/flashvm/srecord.h#L72) |
 | `fvm_sslot_batch` | function | [include/flashvm/sslot.h:50](../../../include/flashvm/sslot.h#L50) |
 <!-- source-links:end -->

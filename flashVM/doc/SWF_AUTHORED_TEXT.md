@@ -32,8 +32,14 @@ HTML supports nested font colors, paragraphs, line breaks and named or numeric
 entities. `htmlText` retains the source until an edit and preserves the color
 spans in the edited markup. The renderer uses the same device-font layout for
 the resulting text. Mixed font faces and sizes within a field, CSS and inline
-images remain open. The importer reports [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48) for embedded-font
-edit fields and password mode. Historical local-encoding conversion is pending.
+images remain open. Dynamic fields using embedded outlines still report
+[`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48). Historical local-encoding conversion is pending.
+
+Password fields shape an asterisk per Unicode scalar using the active device
+font and preserve line breaks. Scripts read and edit the original text using
+the ordinary UTF-16 selection indices. `TextField.restrict` filters committed
+user input through ranges, inclusion/exclusion toggles and escaped literals.
+Script assignments can set any supported text.
 
 The context uses the requested registered device-font family or its default.
 The SDL player registers a platform fallback when built with [`FONTS`](../cmake/BuildDefinitions.cmake#L15).

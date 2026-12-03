@@ -7,6 +7,7 @@
 #include "movieclip_state.hpp"
 #include "movieclip_storage.hpp"
 #include "stage_update.hpp"
+#include "movieclip_sound.hpp"
 #include "../core/optional_method.hpp"
 #include "../swf/button_constants.h"
 #include "../avm1/block.hpp"
@@ -254,7 +255,11 @@ FVM_Result fvm_movieclip_button_transition(FVM_Context *context, FVM_Object *cli
         data->properties["entered"] = number(1);
         context->stage_update_pending = true;
     }
-    result = deliver(context, clip, event, 0, work);
+    result = fvm_movieclip_button_sound(context, data, event);
+    if (result == FVM_OK)
+    {
+        result = deliver(context, clip, event, 0, work);
+    }
     if (result != FVM_OK || !method)
     {
         return result;

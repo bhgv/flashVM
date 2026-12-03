@@ -13,6 +13,9 @@
 #define FVM_TEXT_FONT_MAX_BYTES (64UL * 1024UL * 1024UL) /* Aggregate owned font-source budget. */
 #define FVM_TEXT_FIELD_TAB_AVERAGE_MULTIPLIER 4.0        /* AS2 default tab interval in average character widths. */
 #define FVM_TEXT_FIELD_TAB 0x09U /* Stored tabs require actual layout admission before edits publish. */
+#define FVM_TEXT_FIELD_PASSWORD_GLYPH '*' /* Flash displays an asterisk for each hidden character. */
+#define FVM_TEXT_FIELD_PASSWORD_KEY "_text_password" /* Stored Boolean used by graph restore. */
+#define FVM_TEXT_FIELD_RESTRICTION_KEY "_text_restrict" /* Stored string used for committed input. */
 #define FVM_TEXT_FIELD_MAX_BYTES 16384UL
 #define FVM_TEXT_FIELD_MAX_SCALARS 4096UL
 #define FVM_TEXT_FIELD_MAX_UNITS 8192UL

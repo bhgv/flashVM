@@ -106,7 +106,7 @@ ports; a minimal NO_OS_PORTS build prints an explicit unavailable message.
 ## Breakpoints and JIT / Точки останова
 
 Use the existing `flashvm/debug.h` source mapping together with the new
-[`fvm_debug_set_breakpoint`](../include/flashvm/debug.h#L61) and [`fvm_debug_set_breakpoint_handler`](../include/flashvm/debug.h#L66) APIs. Offsets are
+[`fvm_debug_set_breakpoint`](../include/flashvm/debug.h#L60) and [`fvm_debug_set_breakpoint_handler`](../include/flashvm/debug.h#L65) APIs. Offsets are
 exact AVM1 action offsets. A source line by itself does not install a breakpoint;
 map the line to an actual action offset, then set that offset.
 
@@ -225,8 +225,8 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_debug_set_breakpoint` | function | [include/flashvm/debug.h:61](../include/flashvm/debug.h#L61) |
-| `fvm_debug_set_breakpoint_handler` | function | [include/flashvm/debug.h:66](../include/flashvm/debug.h#L66) |
+| `fvm_debug_set_breakpoint` | function | [include/flashvm/debug.h:60](../include/flashvm/debug.h#L60) |
+| `fvm_debug_set_breakpoint_handler` | function | [include/flashvm/debug.h:65](../include/flashvm/debug.h#L65) |
 | `fvm_jit_available` | function | [include/flashvm/jit.h:15](../include/flashvm/jit.h#L15) |
 | `fvm_jit_backend_name` | function | [include/flashvm/jit.h:19](../include/flashvm/jit.h#L19) |
 | `fvm_jit_body` | function | [include/flashvm/jit.h:32](../include/flashvm/jit.h#L32) |

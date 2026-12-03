@@ -68,7 +68,7 @@ set не вызывает автоматический повтор: захва�
 контекстом. При переполнении удаляется старейшее событие. Недостаточная ёмкость
 возвращает NOT_FOUND и требуемый размер без очистки. Catch и clear не удаляют
 события. Обычные скриптовые throw не входят в эту очередь событий ресурсов.
-Прежний [fvm_debug_resource_errors](../include/flashvm/debug.h#L199) сохранён. Интерактивный интерфейс отладчика,
+Прежний [fvm_debug_resource_errors](../include/flashvm/debug.h#L212) сохранён. Интерактивный интерфейс отладчика,
 остановка исполнения и удалённый протокол замораживания очередей не реализованы.
 
 Проверки: actionscript_exceptions.cpp проверяет именованный/регистровый catch,
@@ -102,7 +102,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_ABI_VERSION` | macro / define | [include/flashvm/flashvm.h:25](../include/flashvm/flashvm.h#L25) |
 | `fvm_debug_exception_events` | function | [include/flashvm/exception.h:83](../include/flashvm/exception.h#L83) |
-| `fvm_debug_resource_errors` | function | [include/flashvm/debug.h:199](../include/flashvm/debug.h#L199) |
+| `fvm_debug_resource_errors` | function | [include/flashvm/debug.h:212](../include/flashvm/debug.h#L212) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `FVM_EXCEPTION` | enum constant | [include/flashvm/flashvm.h:50](../include/flashvm/flashvm.h#L50) |
 | `fvm_exception_get` | function | [include/flashvm/exception.h:66](../include/flashvm/exception.h#L66) |

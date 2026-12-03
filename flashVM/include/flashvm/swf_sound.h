@@ -38,12 +38,12 @@ typedef struct FVM_SWFSoundInfo
 #define FVM_SWF_SOUND_EVENT_STOP 32U        /* Request stopping this sound rather than starting it. */
 
 
-/* Copied root StartSound control metadata, without scheduling or borrowing storage. */
+/* Copied root StartSound or DefineButtonSound metadata without scheduling or borrowing storage. */
 typedef struct FVM_SWFSoundEvent
 {
     unsigned long struct_size;   /* Required sizeof(FVM_SWFSoundEvent). */
     unsigned int sound_id;       /* Unique root DefineSound identifier, resolved by event_at. */
-    unsigned int frame;          /* One-based root timeline frame containing this control. */
+    unsigned int frame;          /* One-based StartSound frame, zero for a button transition. */
     unsigned int flags;          /* SOUNDINFO presence and synchronization bits, preserved verbatim. */
     unsigned long in_point;      /* Raw 44100 Hz start position; zero when absent, presence distinguished by flags. */
     unsigned long out_point;     /* Raw 44100 Hz last-sample position; zero when absent, not an exclusive bound. */
@@ -66,11 +66,11 @@ typedef struct FVM_SWFSoundEnvelope
      * These queries allocate nothing and run on the context owner thread. */
 
 
-/* Count syntactically valid root StartSound occurrences; no resource resolution or playback. */
+/* Count root StartSound and nonempty DefineButtonSound slots in file order. No playback or resource resolution. */
 FVM_API FVM_Result fvm_swf_sound_event_count(FVM_Context *, size_t *);
 
 
-/* Copy a zero-based StartSound occurrence after resolving its unique sound definition. */
+/* Copy a zero-based sound event after resolving its unique sound definition. */
 FVM_API FVM_Result fvm_swf_sound_event_at(FVM_Context *, size_t, FVM_SWFSoundEvent *);
 
 

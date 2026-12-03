@@ -74,20 +74,20 @@ process-wide registry lock and copy numeric state and fixed-size location string
 (no borrowed VM pointers). A row describes a mutex and a waiter, or has waiter=0
 when no interpreter is waiting. Source/function strings are truncated to 255 bytes.
 
-- [`fvm_debug_mutex_snapshot`](../include/flashvm/debug.h#L108): ID, origin, owner, state, waiter, owner acquisition
+- [`fvm_debug_mutex_snapshot`](../include/flashvm/debug.h#L121): ID, origin, owner, state, waiter, owner acquisition
   location, waiter location, and `deadlocked`. The flag is true for a waiter in
   an actual mutex wait-for cycle. An interpreter merely waiting behind that
   cycle is not itself marked as a cycle member.
-- [`fvm_debug_channel_wait_snapshot`](../include/flashvm/debug.h#L178): active blocking ActionScript send/receive
+- [`fvm_debug_channel_wait_snapshot`](../include/flashvm/debug.h#L191): active blocking ActionScript send/receive
   waits, channel ID, interpreter ID, operation, and script location. It reports
   waits, not proven channel or mixed channel/mutex deadlocks: channel producer
   and consumer obligations are not known to the runtime.
-- [`fvm_debug_channel_state`](../include/flashvm/debug.h#L150): coherent ID, queue length, capacity, closed and frozen
+- [`fvm_debug_channel_state`](../include/flashvm/debug.h#L163): coherent ID, queue length, capacity, closed and frozen
   flags for an in-process channel.
-- [`fvm_debug_channel_freeze`](../include/flashvm/debug.h#L144): stop dequeue, including primitive C receives;
+- [`fvm_debug_channel_freeze`](../include/flashvm/debug.h#L157): stop dequeue, including primitive C receives;
   producers may still enqueue. Resume explicitly with zero. A closed frozen
   queue remains frozen until resumed. It does not suspend the whole interpreter.
-- [`fvm_debug_channel_message`](../include/flashvm/debug.h#L159): inspect any currently queued message without
+- [`fvm_debug_channel_message`](../include/flashvm/debug.h#L172): inspect any currently queued message without
   dequeueing. Ordinary payloads are immutable serialized snapshots, decoded into
   the debugger's context. Capability handles remain live; separately capture
   their state with the mutex/channel snapshot APIs. Inspection does not grant
@@ -101,10 +101,10 @@ Snapshot APIs with caller-provided arrays return [`FVM_NOT_FOUND`](../include/fl
 count if capacity is insufficient; no partial snapshot is returned.
 
 AVM1 records action-block offsets and function names. An embedding compiler or
-SWF tooling supplies source maps through `[fvm_debug_map_action](../include/flashvm/debug.h#L79)(context,
+SWF tooling supplies source maps through `[fvm_debug_map_action](../include/flashvm/debug.h#L92)(context,
 function, offset, source, line)`; the nearest preceding entry in that function
 is used. Empty function names describe top-level action blocks. Script workers
-receive a copy of these mappings when launched. [`fvm_debug_set_location`](../include/flashvm/debug.h#L73) supplies
+receive a copy of these mappings when launched. [`fvm_debug_set_location`](../include/flashvm/debug.h#L86) supplies
 locations for native callbacks. No source compiler, automatic decompilation,
 interactive debugger UI, or complete call-stack reconstruction is claimed.
 Native primitive channel calls have no VM argument and therefore no script wait
@@ -140,13 +140,13 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_channel_send_value` | function | [include/flashvm/transfer.h:24](../include/flashvm/transfer.h#L24) |
 | `fvm_context_identity` | function | [include/flashvm/mutex.h:18](../include/flashvm/mutex.h#L18) |
-| `fvm_debug_channel_freeze` | function | [include/flashvm/debug.h:144](../include/flashvm/debug.h#L144) |
-| `fvm_debug_channel_message` | function | [include/flashvm/debug.h:159](../include/flashvm/debug.h#L159) |
-| `fvm_debug_channel_state` | function | [include/flashvm/debug.h:150](../include/flashvm/debug.h#L150) |
-| `fvm_debug_channel_wait_snapshot` | function | [include/flashvm/debug.h:178](../include/flashvm/debug.h#L178) |
-| `fvm_debug_map_action` | function | [include/flashvm/debug.h:79](../include/flashvm/debug.h#L79) |
-| `fvm_debug_mutex_snapshot` | function | [include/flashvm/debug.h:108](../include/flashvm/debug.h#L108) |
-| `fvm_debug_set_location` | function | [include/flashvm/debug.h:73](../include/flashvm/debug.h#L73) |
+| `fvm_debug_channel_freeze` | function | [include/flashvm/debug.h:157](../include/flashvm/debug.h#L157) |
+| `fvm_debug_channel_message` | function | [include/flashvm/debug.h:172](../include/flashvm/debug.h#L172) |
+| `fvm_debug_channel_state` | function | [include/flashvm/debug.h:163](../include/flashvm/debug.h#L163) |
+| `fvm_debug_channel_wait_snapshot` | function | [include/flashvm/debug.h:191](../include/flashvm/debug.h#L191) |
+| `fvm_debug_map_action` | function | [include/flashvm/debug.h:92](../include/flashvm/debug.h#L92) |
+| `fvm_debug_mutex_snapshot` | function | [include/flashvm/debug.h:121](../include/flashvm/debug.h#L121) |
+| `fvm_debug_set_location` | function | [include/flashvm/debug.h:86](../include/flashvm/debug.h#L86) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_extensions_install` | function | [include/flashvm/extensions.h:19](../include/flashvm/extensions.h#L19) |
 | `fvm_mutex_set` | function | [include/flashvm/mutex.h:36](../include/flashvm/mutex.h#L36) |

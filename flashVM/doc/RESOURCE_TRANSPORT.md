@@ -48,7 +48,7 @@
 С v0.8 ошибки AS-методов ресурсов выбрасывают `ResourceException` и возвращают
 [`FVM_EXCEPTION`](../include/flashvm/flashvm.h#L50) приложению; нативные API сохраняют [`FVM_ERROR`](../include/flashvm/flashvm.h#L45). Подробности:
 [исключения](EXCEPTIONS.ru.md). Ошибки также попадают в прежнюю очередь
-[`fvm_debug_resource_errors`](../include/flashvm/debug.h#L199): до 64 копий событий с источником, строкой, функцией,
+[`fvm_debug_resource_errors`](../include/flashvm/debug.h#L212): до 64 копий событий с источником, строкой, функцией,
 смещением, операцией и адресом. Переполнение удаляет старейшее событие. Это API
 перехвата ошибок, а не готовый интерфейс остановки и пошагового исполнения.
 Замораживание/просмотр сообщений выполняются на исходной очереди владельца
@@ -108,7 +108,7 @@ the caller's reference. Bound contexts hold their own references. Do not race
 stop/release. Keep runtimes alive until contexts are destroyed. The C89 example
 is `examples/embedding/resource_broker/main.c`.
 
-Closed/unreachable resource errors enter [`fvm_debug_resource_errors`](../include/flashvm/debug.h#L199), a 64-event
+Closed/unreachable resource errors enter [`fvm_debug_resource_errors`](../include/flashvm/debug.h#L212), a 64-event
 ring of copied source/function, line/offset, operation and address. Overflow drops
 the oldest event. This is an interception API, not a complete pause/step UI.
 Existing dequeue freeze/message inspection work at the authority's queue; remote
@@ -145,7 +145,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_broker_stop` | function | [include/flashvm/capability.h:50](../include/flashvm/capability.h#L50) |
 | `fvm_channel_open_network` | function | [include/flashvm/capability.h:91](../include/flashvm/capability.h#L91) |
 | `fvm_context_set_broker` | function | [include/flashvm/capability.h:58](../include/flashvm/capability.h#L58) |
-| `fvm_debug_resource_errors` | function | [include/flashvm/debug.h:199](../include/flashvm/debug.h#L199) |
+| `fvm_debug_resource_errors` | function | [include/flashvm/debug.h:212](../include/flashvm/debug.h#L212) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `FVM_EXCEPTION` | enum constant | [include/flashvm/flashvm.h:50](../include/flashvm/flashvm.h#L50) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |

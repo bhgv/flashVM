@@ -3,6 +3,7 @@
  * RU: Поддержание наведения и захвата авторских кнопок между событиями указателя.
  */
 #include "movieclip_control_input.hpp"
+#include "movieclip_mask.hpp"
 #include "movieclip_button.hpp"
 #include "movieclip_scene.hpp"
 #include "movieclip_state.hpp"

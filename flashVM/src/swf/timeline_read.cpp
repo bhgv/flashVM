@@ -151,59 +151,20 @@ FVM_Result inspect_timeline(FVM_Context *context,
         else if (extended_resource_tag(tag))
         {
             const FVM_Result r = read_extended_resource(p, at, count, tag, version, sprites != 0,
-                bitmaps, known, videos, morphs, buttons);
+                bitmaps, known, videos, morphs, buttons, timeline.imports);
             if (r != FVM_OK)
             {
                 return r;
             }
         }
-        else if (tag == FVM_SWF_TAG_DEFINE_SOUND || tag == FVM_SWF_SOUND_EVENT_TAG)
+        else if (tag == FVM_SWF_TAG_DEFINE_SOUND || tag == FVM_SWF_SOUND_EVENT_TAG ||
+                 tag == FVM_SWF_DEFINE_BUTTON_SOUND)
         {
-            /* Root ordinals address the context inspection API; sprite sounds need their own
-             * namespace. */
-            if (!sprites)
+            const FVM_Result result = read_timeline_sound(context, bytes, at, count, tag, version, frame,
+                timeline, known, buttons);
+            if (result != FVM_OK)
             {
-                return FVM_UNSUPPORTED;
-            }
-            if (!timeline.sound_source && (!context->swf_loaded || context->swf_bytes.size() != bytes.size() ||
-                                           std::memcmp(context->swf_bytes.begin(), bytes.begin(), bytes.size())))
-            {
-                return FVM_INVALID_ARGUMENT;
-            }
-            timeline.sound_source = true;
-            if (tag == FVM_SWF_TAG_DEFINE_SOUND)
-            {
-                if (count < 2)
-                {
-                    return FVM_INVALID_ARGUMENT;
-                }
-                unsigned int id = (unsigned int)little(p + at, 2);
-                if (known.find(id) != known.end())
-                {
-                    return FVM_INVALID_ARGUMENT;
-                }
-                FVM_SWFSoundInfo sound;
-                sound.struct_size = sizeof(sound);
-                FVM_Result status = fvm_swf_sound_info(context, id, &sound);
-                if (status != FVM_OK)
-                {
-                    return status;
-                }
-                known[id] = false; /* Occupy the dictionary ID without making sound a display symbol. */
-            }
-            else
-            {
-                FVM_SWFSoundEvent event;
-                event.struct_size = sizeof(event);
-                FVM_Result status = fvm_swf_sound_event_at(context, timeline.sounds.size(), &event);
-                if (status != FVM_OK || event.frame != frame)
-                {
-                    return status != FVM_OK ? status : FVM_INVALID_ARGUMENT;
-                }
-                SoundRange range;
-                range.frame = frame;
-                range.ordinal = (unsigned long)timeline.sounds.size();
-                timeline.sounds.push_back(range);
+                return result;
             }
         }
         else if (tag == FVM_SWF_TAG_FILE_ATTRIBUTES || tag == FVM_SWF_TAG_METADATA ||
@@ -422,6 +383,19 @@ FVM_Result inspect_timeline(FVM_Context *context,
                 {
                     control.token = ++token;
                 }
+                timeline.controls.push_back(control);
+            }
+            else if (tag == FVM_SWF_TAG_SET_TAB_INDEX)
+            {
+                if (version < FVM_SWF_VERSION_7 || count != FVM_SWF_TAB_INDEX_BYTES)
+                {
+                    return FVM_INVALID_ARGUMENT;
+                }
+                FVM_SWFPlacement control;
+                control.frame = frame;
+                control.tag = tag;
+                control.depth = (unsigned int)little(p + at, 2);
+                control.tab_index = (unsigned int)little(p + at + 2, 2);
                 timeline.controls.push_back(control);
             }
             else if (tag == FVM_SWF_TAG_SET_BACKGROUND_COLOR)

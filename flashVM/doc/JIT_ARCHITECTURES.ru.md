@@ -95,9 +95,9 @@ DEFS [`INTERPRETER`](../cmake/BuildDefinitions.cmake#L13) включает би�
 `flashvm/debug.h` объединяет существующие сведения о source/line/offset и новые
 операции установки breakpoint:
 
-- [`fvm_debug_map_action`](../include/flashvm/debug.h#L79): связать имя функции и AVM1 offset с файлом/строкой;
-- [`fvm_debug_set_breakpoint`](../include/flashvm/debug.h#L61): включить или удалить точную позицию инструкции;
-- [`fvm_debug_set_breakpoint_handler`](../include/flashvm/debug.h#L66): установить callback хоста.
+- [`fvm_debug_map_action`](../include/flashvm/debug.h#L92): связать имя функции и AVM1 offset с файлом/строкой;
+- [`fvm_debug_set_breakpoint`](../include/flashvm/debug.h#L60): включить или удалить точную позицию инструкции;
+- [`fvm_debug_set_breakpoint_handler`](../include/flashvm/debug.h#L65): установить callback хоста.
 
 Само добавление source map не устанавливает breakpoint. Для остановки по строке
 найдите соответствующий action offset и установите его. Callback вызывается
@@ -189,9 +189,9 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_avm1_execute_options` | function | [include/flashvm/execution_mode.h:96](../include/flashvm/execution_mode.h#L96) |
-| `fvm_debug_map_action` | function | [include/flashvm/debug.h:79](../include/flashvm/debug.h#L79) |
-| `fvm_debug_set_breakpoint` | function | [include/flashvm/debug.h:61](../include/flashvm/debug.h#L61) |
-| `fvm_debug_set_breakpoint_handler` | function | [include/flashvm/debug.h:66](../include/flashvm/debug.h#L66) |
+| `fvm_debug_map_action` | function | [include/flashvm/debug.h:92](../include/flashvm/debug.h#L92) |
+| `fvm_debug_set_breakpoint` | function | [include/flashvm/debug.h:60](../include/flashvm/debug.h#L60) |
+| `fvm_debug_set_breakpoint_handler` | function | [include/flashvm/debug.h:65](../include/flashvm/debug.h#L65) |
 | `FVM_EXEC_REPLAY_ON_EXCEPTION` | macro / define | [include/flashvm/execution_mode.h:18](../include/flashvm/execution_mode.h#L18) |
 | `FVM_EXECUTION_INTERPRETER` | enum constant | [include/flashvm/execution_mode.h:14](../include/flashvm/execution_mode.h#L14) |
 | `FVM_EXECUTION_JIT` | enum constant | [include/flashvm/execution_mode.h:15](../include/flashvm/execution_mode.h#L15) |

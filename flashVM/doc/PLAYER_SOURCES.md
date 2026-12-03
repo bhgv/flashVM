@@ -176,14 +176,14 @@ startup directory. No process-wide chdir or network working-directory global exi
 
 ### Core C89 APIs
 
-[fvm_movieclip_set_source](../include/flashvm/movieclip.h#L229) copies a nonempty counted location (1..4096, no NUL) into
+[fvm_movieclip_set_source](../include/flashvm/movieclip.h#L235) copies a nonempty counted location (1..4096, no NUL) into
 the private managed clip graph. Same-context clip and live owner thread required;
-no script runs. [fvm_movieclip_get_source](../include/flashvm/movieclip.h#L235) reads the nearest native ancestor source,
+no script runs. [fvm_movieclip_get_source](../include/flashvm/movieclip.h#L241) reads the nearest native ancestor source,
 returning a borrowed string; NOT_FOUND/errors preserve out. Retain the clip across
 GC. Private source metadata travels with ordinary graph fields; host callback code
 and transport sessions are not serialized.
 
-[fvm_movieclip_replace_swf](../include/flashvm/movieclip.h#L244) imports into the same context without changing the target
+[fvm_movieclip_replace_swf](../include/flashvm/movieclip.h#L250) imports into the same context without changing the target
 object, parent depth slot, transform/shear or existing host/script own properties.
 Only named bindings of old display children are removed; other saved references
 survive. Old children are detached. The new library root points to the existing
@@ -193,7 +193,7 @@ content. Owner thread, outside VM/native callbacks/GC/teardown; nested replaceme
 returns INVALID_ARGUMENT. The strict current importer rejects unsupported tags and
 child root streaming sound. Successful replacement requests a redraw.
 
-[fvm_object_load_variables](../include/flashvm/movieclip.h#L295) takes a same-context target and counted form bytes up to
+[fvm_object_load_variables](../include/flashvm/movieclip.h#L301) takes a same-context target and counted form bytes up to
 64 MiB. It decodes all percent escapes/plus/spaces and WTF-8 before writing, with
 at most 65536 fields, including ignored empty segments. NUL in decoded values/keys remains counted.
 Duplicate keys assign in input order, last value wins; missing equals means empty
@@ -274,10 +274,10 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_DesktopSource` | struct | [frontend/common/source.h:28](../frontend/common/source.h#L28) |
 | `FVM_DesktopWrite` | callback typedef | [frontend/common/source.h:38](../frontend/common/source.h#L38) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `fvm_movieclip_get_source` | function | [include/flashvm/movieclip.h:235](../include/flashvm/movieclip.h#L235) |
-| `fvm_movieclip_replace_swf` | function | [include/flashvm/movieclip.h:244](../include/flashvm/movieclip.h#L244) |
-| `fvm_movieclip_set_source` | function | [include/flashvm/movieclip.h:229](../include/flashvm/movieclip.h#L229) |
-| `fvm_object_load_variables` | function | [include/flashvm/movieclip.h:295](../include/flashvm/movieclip.h#L295) |
+| `fvm_movieclip_get_source` | function | [include/flashvm/movieclip.h:241](../include/flashvm/movieclip.h#L241) |
+| `fvm_movieclip_replace_swf` | function | [include/flashvm/movieclip.h:250](../include/flashvm/movieclip.h#L250) |
+| `fvm_movieclip_set_source` | function | [include/flashvm/movieclip.h:235](../include/flashvm/movieclip.h#L235) |
+| `fvm_object_load_variables` | function | [include/flashvm/movieclip.h:301](../include/flashvm/movieclip.h#L301) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_SWF_DEFAULT_LIMIT` | macro / define | [include/flashvm/swf.h:15](../include/flashvm/swf.h#L15) |
 <!-- source-links:end -->

@@ -24,9 +24,9 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:257](../src/core/runtime.hpp#L257) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:246](../src/core/runtime.hpp#L246) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `fvm_styxrpc_channel_mailbox_factory` | function | [include/flashvm/styxrpc_channel.h:141](../include/flashvm/styxrpc_channel.h#L141) |
+| `fvm_styxrpc_channel_mailbox_factory` | function | [include/flashvm/styxrpc_channel.h:142](../include/flashvm/styxrpc_channel.h#L142) |
 <!-- source-links:end -->

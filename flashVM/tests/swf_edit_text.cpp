@@ -26,9 +26,9 @@ static void expect(bool ok, const char *description)
 }
 
 
-/* EN: Author a named, device field with optional variable, input and markup.
- * RU: Создать именованное поле с необязательной привязкой переменной, вводом и разметкой. */
-static Bytes field_movie(bool variable, bool editable = false, bool html = false)
+/* EN: Author a named device field with optional binding, input, markup and password mode.
+ * RU: Создать именованное поле с привязкой, вводом, разметкой и режимом пароля. */
+static Bytes field_movie(bool variable, bool editable = false, bool html = false, bool password = false)
 {
     Bytes field, tags, empty;
     u16(field, 3);
@@ -39,7 +39,7 @@ static Bytes field_movie(bool variable, bool editable = false, bool html = false
     bounds.put(30, 12);
     bounds.put(430, 12);
     append(field, bounds.b);
-    field.push_back(editable ? 0xa6 : 0xac);
+    field.push_back((editable ? 0xa6 : 0xac) | (password ? 0x10 : 0));
     field.push_back(html ? 0x22 : 0x20);
     field.push_back(0x22);
     field.push_back(0x33);
@@ -114,11 +114,11 @@ static void expect_text(FVM_Context *context, FVM_Object *object, const char *pr
 }
 
 
-/* EN: Open and focus an authored field on its normal native display node.
- * RU: Открыть авторское поле и перевести фокус через его обычный элемент сцены. */
-static FVM_Object *input_field(FVM_Context *context, bool html, FVM_Object *&root)
+/* EN: Open the authored HTML or plain field, optionally masked, and focus by clicking.
+ * RU: Открыть авторское поле с разметкой или без неё, при необходимости скрыть ввод и дать фокус щелчком. */
+static FVM_Object *input_field(FVM_Context *context, bool html, FVM_Object *&root, bool password = false)
 {
-    const Bytes swf = field_movie(!html, true, html);
+    const Bytes swf = field_movie(!html, true, html, password);
     expect(fvm_load_memory(context, swf.begin(), swf.size()) == FVM_OK, "load editable SWF");
     expect(fvm_swf_root(context, &root) == FVM_OK && fvm_movieclip_advance(context, root, 1) == FVM_OK,
         "place editable field");
@@ -153,6 +153,57 @@ static void verify_edit(FVM_Context *context)
         fvm_movieclip_dispatch_key_press(context, root, FVM_CLIP_KEY_BACKSPACE) == FVM_OK, "delete a whole emoji");
     expect_text(context, field, "text", "AA");
     expect_text(context, root, "v", "AA");
+}
+
+
+/* EN: Use a SWF password field to test logical text, masked metrics and the input grammar.
+ * RU: Проверить исходный текст, метрики маски и правила ввода на поле пароля из SWF. */
+static void verify_password(FVM_Runtime *runtime, FVM_Context *context)
+{
+    FVM_Object *root = 0;
+    FVM_Object *field = input_field(context, false, root, true);
+    FVM_Value value, measured;
+    expect(fvm_object_get(context, field, "password", &value) == FVM_OK && value.type == FVM_VALUE_BOOLEAN &&
+        value.boolean, "authored password flag");
+    expect_text(context, field, "text", "AA");
+    expect(fvm_object_get(context, field, "textWidth", &measured) == FVM_OK && measured.type == FVM_VALUE_NUMBER,
+        "measure the masked display");
+    fvm_value_boolean(&value, 0);
+    expect(fvm_object_set(context, field, "password", &value) == FVM_OK, "disable masking");
+    fvm_value_string(&value, "**");
+    expect(fvm_object_set(context, field, "text", &value) == FVM_OK, "set the literal mask glyphs");
+    expect(fvm_object_get(context, field, "textWidth", &value) == FVM_OK && value.number == measured.number,
+        "masked field measures asterisks");
+    fvm_value_string(&value, "A-Z^Q\\-");
+    expect(fvm_object_set(context, field, "restrict", &value) == FVM_OK, "set the input character classes");
+    fvm_value_string(&value, "");
+    expect(fvm_object_set(context, field, "text", &value) == FVM_OK, "clear programmatically");
+    expect(fvm_input_dispatch_text(context, "A-BQz", 5) == FVM_OK, "filter committed input");
+    expect_text(context, field, "text", "AB");
+    fvm_value_string(&value, "Q-z");
+    expect(fvm_object_set(context, field, "text", &value) == FVM_OK, "allow script to set excluded text");
+    fvm_value_boolean(&value, 1);
+    expect(fvm_object_set(context, field, "password", &value) == FVM_OK &&
+        fvm_object_set(context, field, "autoSize", &value) == FVM_OK, "fit masked display");
+    fvm_value_undefined(&value);
+    value.type = FVM_VALUE_OBJECT;
+    value.object = root;
+    unsigned char *wire = 0;
+    size_t size = 0;
+    expect(fvm_value_serialize(context, &value, &wire, &size) == FVM_OK, "serialize masked field");
+    FVM_Context *receiver = 0;
+    expect(fvm_context_create(runtime, &receiver) == FVM_OK && fvm_standard_install(receiver) == FVM_OK &&
+        fvm_standard_text_install(receiver) == FVM_OK, "initialize masked field receiver");
+    expect(fvm_value_deserialize(receiver, wire, size, &value) == FVM_OK && value.type == FVM_VALUE_OBJECT,
+        "restore masked metrics and accessors");
+    fvm_serialized_free(wire);
+    FVM_Value restored;
+    expect(fvm_object_get(receiver, value.object, "caption", &restored) == FVM_OK && restored.type == FVM_VALUE_OBJECT &&
+        fvm_object_get(receiver, restored.object, "password", &value) == FVM_OK && value.boolean,
+        "restore password flag");
+    expect_text(receiver, restored.object, "text", "Q-z");
+    expect_text(receiver, restored.object, "restrict", "A-Z^Q\\-");
+    fvm_context_destroy(receiver);
 }
 
 
@@ -244,6 +295,7 @@ int main()
 #endif
 #ifdef FVM_HAS_FONTS
     verify_edit(context);
+    verify_password(runtime, context);
     verify_html(runtime, context);
 #endif
     fvm_context_destroy(context);

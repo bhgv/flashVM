@@ -8,7 +8,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version **0.1937**. [Русская версия](README.ru.md).
+Development version **0.1938**. [Русская версия](README.ru.md).
 
 [DisVM volumes for archives, Git and SQLite](disVM/runtime/VFS-VOLUMES.md)
 
@@ -22,6 +22,8 @@ Run `./8.sh` from the checkout to open the installed paired IDE. Pass
 [Author and script MovieClip definitions](ide/MOVIECLIP-AUTHORING.md)
 
 [SWF 1–8 compatibility](flashVM/doc/SWF8_ROADMAP.md) · [Buttons and Scale9](flashVM/doc/SWF_BUTTON_GRID.md) · [Authored text and input](flashVM/doc/SWF_AUTHORED_TEXT.md)
+
+[Shared SWF libraries](flashVM/doc/SWF_IMPORT_ASSETS.md)
 
 [Limbo .bs scripts in Inferno sh](compiler/limbo/SCRIPT.md)
 

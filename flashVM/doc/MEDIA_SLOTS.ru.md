@@ -163,7 +163,7 @@ Cancel оставляет active и не разрешает повторное �
 Перед сменой формата хост останавливает старые передачи. Active-ограничения
 применяются к соответствующему файловому/медиа-потоку: generic slot reader
 проверяет границы, а не произвольную per-tag квоту. Для обычных payload нужно
-применять agreed record_limit в [fvm_srecord_read](../include/flashvm/srecord.h#L94) до dispatch. Msize 9P не меняет
+применять agreed record_limit в [fvm_srecord_read](../include/flashvm/srecord.h#L90) до dispatch. Msize 9P не меняет
 автоматически квоту S-записи или размер UDP-датаграммы. Сами служебные записи
 остаются короткими, переменной длины.
 
@@ -179,7 +179,7 @@ Cancel оставляет active и не разрешает повторное �
 | [`fvm_sslot_write_sized`](../include/flashvm/sslot.h#L57) | Проверяемая padded-запись согласованного размера без scratch размером со слот; output/used атомарны. |
 | [`fvm_sslot_read_sized`](../include/flashvm/sslot.h#L62) | Проверяет полный согласованный слот и заполнение; выдаёт borrowed record только при OK. |
 | [`fvm_sslot_batch_sized`](../include/flashvm/sslot.h#L66) | До 64 слотов согласованного размера; следующая граница не зависит от повреждённого содержимого. |
-| [`fvm_srecord_write_pair`](../include/flashvm/srecord.h#L84) | Два заимствованных диапазона как одна запись, без большого промежуточного буфера; байты/CRC равны конкатенации. Ошибки атомарны. |
+| [`fvm_srecord_write_pair`](../include/flashvm/srecord.h#L80) | Два заимствованных диапазона как одна запись, без большого промежуточного буфера; байты/CRC равны конкатенации. Ошибки атомарны. |
 | [`fvm_smedia_write_profile`](../include/flashvm/smedia.h#L112) | Согласованные slot/part, прежняя схема fragment и bounded identity; scatter header+data. |
 | [`fvm_smedia_read_profile`](../include/flashvm/smedia.h#L118) | Проверяет типизированную часть с согласованной геометрией, выдаёт borrowed bytes; пакет не меняет profile. |
 | [`fvm_smedia_receiver_init_profile`](../include/flashvm/smedia.h#L122) | Копирует согласованные profile/identity, заимствует достаточный буфер. Старые entry points сохраняют opt-in профиль 1024/768. |
@@ -285,8 +285,8 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_smedia_receiver_init_profile` | function | [include/flashvm/smedia.h:122](../include/flashvm/smedia.h#L122) |
 | `fvm_smedia_write` | function | [include/flashvm/smedia.h:72](../include/flashvm/smedia.h#L72) |
 | `fvm_smedia_write_profile` | function | [include/flashvm/smedia.h:112](../include/flashvm/smedia.h#L112) |
-| `fvm_srecord_read` | function | [include/flashvm/srecord.h:94](../include/flashvm/srecord.h#L94) |
-| `fvm_srecord_write_pair` | function | [include/flashvm/srecord.h:84](../include/flashvm/srecord.h#L84) |
+| `fvm_srecord_read` | function | [include/flashvm/srecord.h:90](../include/flashvm/srecord.h#L90) |
+| `fvm_srecord_write_pair` | function | [include/flashvm/srecord.h:80](../include/flashvm/srecord.h#L80) |
 | `fvm_sslot_batch` | function | [include/flashvm/sslot.h:50](../include/flashvm/sslot.h#L50) |
 | `fvm_sslot_batch_sized` | function | [include/flashvm/sslot.h:66](../include/flashvm/sslot.h#L66) |
 | `fvm_sslot_read` | function | [include/flashvm/sslot.h:27](../include/flashvm/sslot.h#L27) |

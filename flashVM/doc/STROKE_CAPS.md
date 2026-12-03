@@ -14,7 +14,7 @@ Different start/end caps, miter joins, pixel hinting and non-scaling flags retur
 [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) before unsupported-style classification. Truncated supported
 records remain invalid, and decoder failure preserves the previous result.
 
-[fvm_swf_read_shape](../src/swf/shape.cpp#L600) copies the two style selectors into owned paint metadata.
+[fvm_swf_read_shape](../src/swf/shape.cpp#L325) copies the two style selectors into owned paint metadata.
 [fvm_swf_shape_build](../src/swf/shape_graph.cpp#L137) publishes optional lineCap and lineJoin scalar properties;
 missing properties retain round defaults in old graphs. The renderer reads own
 numeric integral metadata without getters. Invalid, fractional, non-finite or
@@ -23,7 +23,7 @@ pixels. Entire scenes remain non-transactional.
 
 Private per-call selectors in [fvm_path_draw_quality](../src/capi/path_c.cpp#L335),
 [fvm_path_mask_width_quality](../src/capi/path_c.cpp#L557), [fvm_path_gradient_focal_quality](../src/capi/gradient_c.cpp#L315) and
-[fvm_path_bitmap_paint_quality](../src/capi/bitmap_paint_c.cpp#L210) propagate the same geometry into solid colors,
+[fvm_path_bitmap_paint_quality](../src/capi/bitmap_paint_c.cpp#L230) propagate the same geometry into solid colors,
 gradient/bitmap masks and BitmapData.draw coverage. They borrow all inputs for
 the synchronous call, invoke no callbacks and retain no style/cache state.
 Invalid selectors are rejected before backend selection; valid NO_GRAPHICS
@@ -74,11 +74,11 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `fvm_path_bitmap_paint_quality` | function | [src/capi/bitmap_paint_c.cpp:210](../src/capi/bitmap_paint_c.cpp#L210) |
+| `fvm_path_bitmap_paint_quality` | function | [src/capi/bitmap_paint_c.cpp:230](../src/capi/bitmap_paint_c.cpp#L230) |
 | `fvm_path_draw_quality` | function | [src/capi/path_c.cpp:335](../src/capi/path_c.cpp#L335) |
 | `fvm_path_gradient_focal_quality` | function | [src/capi/gradient_c.cpp:315](../src/capi/gradient_c.cpp#L315) |
 | `fvm_path_mask_width_quality` | function | [src/capi/path_c.cpp:557](../src/capi/path_c.cpp#L557) |
-| `fvm_swf_read_shape` | function | [src/swf/shape.cpp:600](../src/swf/shape.cpp#L600) |
+| `fvm_swf_read_shape` | function | [src/swf/shape.cpp:325](../src/swf/shape.cpp#L325) |
 | `fvm_swf_shape_build` | function | [src/swf/shape_graph.cpp:137](../src/swf/shape_graph.cpp#L137) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

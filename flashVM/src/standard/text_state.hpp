@@ -79,8 +79,10 @@ size_t fvm_textfield_snapshot_size(FVM_Object *);
 FVM_Result fvm_textfield_snapshot(FVM_Object *, FVM_TextFieldState &);
 
 
-/* Restore textfield. */
-FVM_Result fvm_textfield_restore(FVM_Context *, FVM_Object *, const FVM_TextFieldState &);
+/* [GC:] EN: Restore object from state with the password flag read from its scalar properties.
+ * RU: Восстановить object из state с флагом password из скалярных свойств. */
+FVM_Result fvm_textfield_restore(FVM_Context *context, FVM_Object *object, const FVM_TextFieldState &state,
+    bool password = false);
 
 
 /* Resolve the serialized selector for a native text callback. */

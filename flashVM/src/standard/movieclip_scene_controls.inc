@@ -168,7 +168,7 @@ FVM_Result background(FVM_Context *context, const Properties &control)
 FVM_Result apply(FVM_Context *c, FVM_Object *parent, FVM_Object *children, const Properties &control)
 {
     unsigned long op = 0, depth = 0, flags = 0;
-    FVM_Result r = integer(control, "op", FVM_SWF_TAG_REMOVE_OBJECT2, op);
+    FVM_Result r = integer(control, "op", FVM_SWF_TAG_SET_TAB_INDEX, op);
     if (r == FVM_OK && op == FVM_SWF_TAG_SET_BACKGROUND_COLOR)
     {
         return background(c, control);
@@ -177,11 +177,17 @@ FVM_Result apply(FVM_Context *c, FVM_Object *parent, FVM_Object *children, const
     {
         r = integer(control, "depth", FVM_MOVIECLIP_MAX_AUTHORED_DEPTH, depth);
     }
-    if (r != FVM_OK || !depth)
+    if (r != FVM_OK || (!depth && op != FVM_SWF_TAG_SET_TAB_INDEX))
     {
         return FVM_INVALID_ARGUMENT;
     }
     FVM_Object *old = child(children, depth);
+    if (op == FVM_SWF_TAG_SET_TAB_INDEX)
+    {
+        unsigned long index = 0;
+        r = integer(control, "swf_tab_index", FVM_SWF_TAB_INDEX_MAX, index);
+        return r == FVM_OK && old ? fvm_movieclip_apply_tab_index(old, number(index)) : r;
+    }
     if (op == FVM_SWF_TAG_REMOVE_OBJECT || op == FVM_SWF_TAG_REMOVE_OBJECT2)
     {
         if (!old)
@@ -279,7 +285,7 @@ bool shape_symbol(FVM_Object *symbol)
 FVM_Result accumulate(FVM_Context *c, const Properties &control, Display &display)
 {
     unsigned long op = 0, depth = 0, flags = 0;
-    FVM_Result r = integer(control, "op", FVM_SWF_TAG_REMOVE_OBJECT2, op);
+    FVM_Result r = integer(control, "op", FVM_SWF_TAG_SET_TAB_INDEX, op);
     if (r == FVM_OK && op == FVM_SWF_TAG_SET_BACKGROUND_COLOR)
     {
         return background(c, control);
@@ -288,9 +294,20 @@ FVM_Result accumulate(FVM_Context *c, const Properties &control, Display &displa
     {
         r = integer(control, "depth", FVM_MOVIECLIP_MAX_AUTHORED_DEPTH, depth);
     }
-    if (r != FVM_OK || !depth)
+    if (r != FVM_OK || (!depth && op != FVM_SWF_TAG_SET_TAB_INDEX))
     {
         return FVM_INVALID_ARGUMENT;
+    }
+    if (op == FVM_SWF_TAG_SET_TAB_INDEX)
+    {
+        unsigned long index = 0;
+        r = integer(control, "swf_tab_index", FVM_SWF_TAB_INDEX_MAX, index);
+        Display::iterator instance = display.find(depth);
+        if (r == FVM_OK && instance != display.end())
+        {
+            instance->second["swf_tab_index"] = number(index);
+        }
+        return r;
     }
     if (op == FVM_SWF_TAG_REMOVE_OBJECT || op == FVM_SWF_TAG_REMOVE_OBJECT2)
     {
@@ -406,6 +423,7 @@ FVM_Result snapshot_controls(FVM_Context *c,
                           "name",
                           "clip_actions",
                           "clip_depth",
+                          "swf_tab_index",
                           "swf_blend",
                           "swf_cache",
                           "swf_filters"};

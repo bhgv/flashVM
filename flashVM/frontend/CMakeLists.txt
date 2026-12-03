@@ -190,6 +190,9 @@ if(FVM_BUILD_TESTS AND NOT ANDROID)
       set_tests_properties(flashvm_player_broadcaster_${mode} PROPERTIES TIMEOUT 90)
     endforeach()
     foreach(mode interpreter jit)
+      add_test(NAME flashvm_player_import_assets_${mode} COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/import_assets.py $<TARGET_FILE:flashvm_player> --${mode})
+      set_tests_properties(flashvm_player_import_assets_${mode} PROPERTIES TIMEOUT 45 SKIP_RETURN_CODE 77)
       add_test(NAME flashvm_player_clip_actions_${mode} COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/clip_actions.py $<TARGET_FILE:flashvm_player> --${mode})
       set_tests_properties(flashvm_player_clip_actions_${mode} PROPERTIES TIMEOUT 90)

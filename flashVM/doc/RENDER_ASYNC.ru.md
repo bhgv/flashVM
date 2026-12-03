@@ -15,9 +15,9 @@
 
 ## Подготовка и выполнение
 
-[`fvm_movieclip_capture_paths`](../include/flashvm/movieclip.h#L198) использует обычный защищённый обход MovieClip:
+[`fvm_movieclip_capture_paths`](../include/flashvm/movieclip.h#L204) использует обычный защищённый обход MovieClip:
 мировые преобразования, цвет предков, видимость и глубину детей. Калбэк
-[`FVM_MoviePathSink`](../include/flashvm/movieclip.h#L186) получает заимствованный контур, цвет, правило заполнения и
+[`FVM_MoviePathSink`](../include/flashvm/movieclip.h#L192) получает заимствованный контур, цвет, правило заполнения и
 ширину круглого штриха. Контур нужно скопировать до возврата из калбэка. Этот
 вызов работает у владельца VM, не двигает таймлайн и не рисует пиксели.
 
@@ -101,8 +101,8 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_movieclip_capture_paths` | function | [include/flashvm/movieclip.h:198](../include/flashvm/movieclip.h#L198) |
-| `FVM_MoviePathSink` | callback typedef | [include/flashvm/movieclip.h:186](../include/flashvm/movieclip.h#L186) |
+| `fvm_movieclip_capture_paths` | function | [include/flashvm/movieclip.h:204](../include/flashvm/movieclip.h#L204) |
+| `FVM_MoviePathSink` | callback typedef | [include/flashvm/movieclip.h:192](../include/flashvm/movieclip.h#L192) |
 | `fvm_render_jobs_run` | function | [include/flashvm/render_jobs.h:25](../include/flashvm/render_jobs.h#L25) |
 | `fvm_render_queue_create` | function | [include/flashvm/render_queue.h:32](../include/flashvm/render_queue.h#L32) |
 | `fvm_render_queue_destroy` | function | [include/flashvm/render_queue.h:54](../include/flashvm/render_queue.h#L54) |

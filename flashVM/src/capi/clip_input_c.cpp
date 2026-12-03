@@ -8,6 +8,7 @@
 #include "../standard/movieclip_scene.hpp"
 #include "../standard/movieclip_button.hpp"
 #include "../standard/movieclip_control_input.hpp"
+#include "../standard/movieclip_tab_focus.hpp"
 #include "../standard/text_edit.hpp"
 #include "../standard/movieclip_state.hpp"
 #include "../standard/movieclip_storage.hpp"
@@ -23,7 +24,7 @@ struct Recipient
 {
     FVM_Object *clip; /* [GC:] Borrowed native clip retained by the enclosing collector barrier. */
     size_t parent;    /* Earlier recipient index, or zero for the selected root. */
-    bool text;        /* Static input field included only for pointer hit testing. */
+    bool text;        /* Static input field included for pointer or Tab focus. */
 };
 
 
@@ -82,7 +83,7 @@ FVM_Result capture(FVM_Context *c,
                    fvm_detail::vector<Recipient> &batch,
                    fvm_detail::map<size_t, bool> &seen,
                    FVM_ExecutionWorkScope &work,
-                   unsigned long &visited, bool pointer)
+                   unsigned long &visited, bool include_text)
 {
     FVM_Result result = work.step();
     if (result != FVM_OK)
@@ -96,7 +97,7 @@ FVM_Result capture(FVM_Context *c,
     ++visited;
     bool art = false;
     result = state(c, clip, art);
-    if (result != FVM_OK || (art && !(pointer && fvm_textfield_is_input(fvm_movieclip_text_field(clip)))))
+    if (result != FVM_OK || (art && !(include_text && fvm_textfield_is_input(fvm_movieclip_text_field(clip)))))
     {
         return result;
     }
@@ -162,7 +163,7 @@ FVM_Result capture(FVM_Context *c,
         {
             continue;
         }
-        result = capture(c, child.object, self, depth + 1, batch, seen, work, visited, pointer);
+        result = capture(c, child.object, self, depth + 1, batch, seen, work, visited, include_text);
         if (result != FVM_OK)
         {
             return result;
@@ -255,7 +256,8 @@ FVM_Result dispatch(
         unsigned long visited = 0;
         const bool pointer = methods && (event == FVM_CLIP_EVENT_MOUSE_MOVE ||
             event == FVM_CLIP_EVENT_MOUSE_DOWN || event == FVM_CLIP_EVENT_MOUSE_UP);
-        result = capture(c, root, 0, 0, batch, seen, work, visited, pointer);
+        const bool tab = key_press && key == FVM_CLIP_KEY_TAB;
+        result = capture(c, root, 0, 0, batch, seen, work, visited, pointer || tab);
         if (result != FVM_OK)
         {
             return result;
@@ -278,7 +280,19 @@ FVM_Result dispatch(
         }
         if (key_press)
         {
-            result = fvm_textfield_input_key(c, key);
+            if (tab)
+            {
+                fvm_detail::vector<FVM_Object *> scene;
+                for (size_t i = 0; i < batch.size(); ++i)
+                {
+                    scene.push_back(batch[i].clip);
+                }
+                result = fvm_movieclip_tab_focus(c, scene, work);
+            }
+            else
+            {
+                result = fvm_textfield_input_key(c, key);
+            }
             if (result != FVM_OK)
             {
                 return result;

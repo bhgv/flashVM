@@ -74,6 +74,10 @@
 #define FVM_MOVIECLIP_CALLBACK_HEIGHT_GET 1212UL /* Stable named height getter. */
 #define FVM_MOVIECLIP_CALLBACK_HEIGHT_SET 1213UL /* Stable named height setter. */
 #define FVM_MOVIECLIP_CALLBACK_URL_GET 1214UL    /* Stable readonly content source getter. */
+#define FVM_MOVIECLIP_CALLBACK_SCALE_GRID_GET 1215UL /* Stable scale9Grid read callback. */
+#define FVM_MOVIECLIP_CALLBACK_SCALE_GRID_SET 1216UL /* Stable scale9Grid write callback. */
+#define FVM_MOVIECLIP_SCALE_GRID_VERSION_ATTRIBUTE 0x1000U /* scale9Grid starts at SWF8. */
+#define FVM_MOVIECLIP_SET_MASK_VERSION_ATTRIBUTE 0x0080U /* setMask starts at SWF6. */
 #define FVM_MOVIECLIP_CALLBACK_METHOD_BASE 1010UL
 #define FVM_MOVIECLIP_CLASS_PROTOTYPE_KEY                                                                              \
     "$classPrototype" /* Private Boolean marking the builtin prototype, not a live display         \

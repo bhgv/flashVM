@@ -1,7 +1,7 @@
 # Ограниченная обработка событий SDL
 
 [English](PLAYER_EVENT_FAIRNESS.md). С v0.658 один вызов
-[`fvm_desktop_window_events`](../frontend/common/window.h#L68) обрабатывает не более 64 записей SDL. При достижении
+[`fvm_desktop_window_events`](../frontend/common/window.h#L135) обрабатывает не более 64 записей SDL. При достижении
 предела он возвращается без ожидания, оставляя остальную очередь. Проигрыватель
 может доставить ввод, опросить таймеры, выполнить безопасный шаг GC и продолжить
 кадры. Поток window/expose/user events не удерживает хост в бесконечном drain.
@@ -73,5 +73,5 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_desktop_window_events` | function | [frontend/common/window.h:68](../frontend/common/window.h#L68) |
+| `fvm_desktop_window_events` | function | [frontend/common/window.h:135](../frontend/common/window.h#L135) |
 <!-- source-links:end -->

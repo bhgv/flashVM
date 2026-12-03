@@ -72,7 +72,7 @@ joining context. Handle/send the exception inside the worker when data is needed
 exception snapshots. Overflow drops the oldest event. Insufficient capacity
 returns NOT_FOUND and the required count without clearing. Events remain after
 AS catch/clear. Ordinary script throws do not enter this resource event ring.
-Legacy [`fvm_debug_resource_errors`](../include/flashvm/debug.h#L199) remains available. These APIs supply diagnostic
+Legacy [`fvm_debug_resource_errors`](../include/flashvm/debug.h#L212) remains available. These APIs supply diagnostic
 interception, not an interactive debugger UI, execution suspension or a remote
 queue-freeze protocol.
 
@@ -111,7 +111,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_ABI_VERSION` | macro / define | [include/flashvm/flashvm.h:25](../include/flashvm/flashvm.h#L25) |
 | `fvm_debug_exception_events` | function | [include/flashvm/exception.h:83](../include/flashvm/exception.h#L83) |
-| `fvm_debug_resource_errors` | function | [include/flashvm/debug.h:199](../include/flashvm/debug.h#L199) |
+| `fvm_debug_resource_errors` | function | [include/flashvm/debug.h:212](../include/flashvm/debug.h#L212) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `FVM_EXCEPTION` | enum constant | [include/flashvm/flashvm.h:50](../include/flashvm/flashvm.h#L50) |
 | `fvm_exception_clear` | function | [include/flashvm/exception.h:74](../include/flashvm/exception.h#L74) |

@@ -9,7 +9,7 @@
 FVM_Result render(FVM_Context *c, FVM_Object *o, FVM_RasterSurface *surface, const ColorAffine &parent_color,
     unsigned int depth, const FVM_Affine *drawing_base = 0, FVM_RasterSurface *coverage = 0,
     const FVM_Affine *viewport = 0, FVM_MoviePathSink sink = 0, void *sink_data = 0, FVM_MovieRaster *recording = 0,
-    bool inside_grid = false);
+    bool inside_grid = false, bool inside_mask = false, bool silhouette = false);
 
 
 /* EN: Hold a silhouette and the last affected slot in its own parent.
@@ -51,7 +51,7 @@ struct MaskRecording
 FVM_Result render_children(FVM_Context *c, FVM_Object *o, FVM_Object *data, FVM_Object *children,
     FVM_RasterSurface *surface, const ColorAffine &transform, unsigned int depth,
     const FVM_Affine *drawing_base, FVM_RasterSurface *coverage, const FVM_Affine *viewport,
-    FVM_MoviePathSink sink, void *sink_data, FVM_MovieRaster *recording)
+    FVM_MoviePathSink sink, void *sink_data, FVM_MovieRaster *recording, bool silhouette)
 {
     if (!children || children->owner != c || children->indexed.size() > FVM_MOVIECLIP_RENDER_MAX_CHILDREN)
     {
@@ -200,7 +200,7 @@ FVM_Result render_children(FVM_Context *c, FVM_Object *o, FVM_Object *data, FVM_
             }
         }
         result = render(c, child, surface, transform, depth + 1, drawing_base, coverage, viewport, sink, sink_data,
-            group ? group : recording);
+            group ? group : recording, false, false, silhouette);
         if (result != FVM_OK)
         {
             return result;

@@ -8,6 +8,7 @@
 #include "movieclip_constants.h"
 #include "../core/native_call_guard.hpp"
 #include "../core/optional_method.hpp"
+#include "../swf/import_assets.hpp"
 #include "flashvm/movieclip.h"
 #include "flashvm/swf.h"
 #include "flashvm/stage.h"
@@ -334,14 +335,14 @@ extern "C" FVM_Result fvm_movieclip_replace_swf(
         /* [GC:] Defer collection across import, staging and allocation-free publication. */
         FVM_NativeCallGuard guard(c);
         FVM_Object *fresh = 0;
-        FVM_Result r = fvm_movieclip_load_swf(c, bytes, size, "loaded", &fresh);
+        const fvm_detail::string location(source, source_size);
+        FVM_Result r = fvm_swf::import_from(c, bytes, size, "loaded", 0, location.c_str(), &fresh);
         if (r != FVM_OK)
         {
             return r;
         }
         FVM_Object *next = fresh->resource_result.object;
-        r = fvm_movieclip_set_source(c, fresh, source, source_size);
-        return r == FVM_OK ? publish_content(c, target, old, next) : r;
+        return publish_content(c, target, old, next);
     }
     catch (const std::bad_alloc &)
     {

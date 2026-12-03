@@ -32,7 +32,7 @@ Expected / ожидается: `PASS compact control, bulk batch recovery, file 
 
 | API | Ownership / выполнение |
 | --- | --- |
-| [`fvm_srecord_write`](../../../include/flashvm/srecord.h#L76) | Encode small control messages with their actual variable length; caller owns output, atomic LIMIT/INVALID errors, no blocking. [Contract](../../../doc/MEDIA_SLOTS.md). |
+| [`fvm_srecord_write`](../../../include/flashvm/srecord.h#L72) | Encode small control messages with their actual variable length; caller owns output, atomic LIMIT/INVALID errors, no blocking. [Contract](../../../doc/MEDIA_SLOTS.md). |
 | [`fvm_sslot_batch`](../../../include/flashvm/sslot.h#L50) | Inspect known fixed boundaries independently; callback views borrow input, no allocation/I/O; reject partial batch before callbacks. [Contract](../../../doc/MEDIA_SLOTS.md). |
 | [`fvm_smedia_write`](../../../include/flashvm/smedia.h#L72) | Encode an exact bulk part into caller slot storage; metadata/extent INVALID, insufficient capacity LIMIT; output unchanged on failure. [Contract](../../../doc/MEDIA_SLOTS.md). |
 | [`fvm_smedia_read`](../../../include/flashvm/smedia.h#L79) | Validate a full slot before exposing borrowed bytes for an immediate consumer; wrong bound tag UNKNOWN, malformed body INVALID, damaged checksum CHECKSUM. [Contract](../../../doc/MEDIA_SLOTS.md). |
@@ -101,6 +101,6 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_smedia_receiver_init_profile` | function | [include/flashvm/smedia.h:122](../../../include/flashvm/smedia.h#L122) |
 | `fvm_smedia_write` | function | [include/flashvm/smedia.h:72](../../../include/flashvm/smedia.h#L72) |
 | `fvm_smedia_write_profile` | function | [include/flashvm/smedia.h:112](../../../include/flashvm/smedia.h#L112) |
-| `fvm_srecord_write` | function | [include/flashvm/srecord.h:76](../../../include/flashvm/srecord.h#L76) |
+| `fvm_srecord_write` | function | [include/flashvm/srecord.h:72](../../../include/flashvm/srecord.h#L72) |
 | `fvm_sslot_batch` | function | [include/flashvm/sslot.h:50](../../../include/flashvm/sslot.h#L50) |
 <!-- source-links:end -->

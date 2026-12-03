@@ -1,6 +1,8 @@
 /* FlashVM: root StartSound notifications at real frame entry, without an implicit audio device. */
 #include "movieclip_sound.hpp"
 #include "movieclip_sound_constants.h"
+#include "movieclip_storage.hpp"
+#include "scene_constants.h"
 #include "movieclip_constants.h"
 #include "../core/execution_work_scope.hpp"
 #include "../swf/sound_event_constants.h"
@@ -192,6 +194,79 @@ FVM_Result fvm_movieclip_sound_run(FVM_Context *context, FVM_Object *clip, FVM_O
             }
         }
         return FVM_OK;
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    catch (...)
+    {
+        return FVM_ERROR;
+    }
+}
+
+
+/* [GC:] EN/RU: See movieclip_sound.hpp. / См. movieclip_sound.hpp. */
+FVM_Result fvm_movieclip_button_sound(FVM_Context *context, FVM_Object *data, unsigned int event)
+{
+    using namespace fvm_movieclip_storage;
+    const unsigned int transitions[] = {FVM_SWF_BUTTON_OVER_IDLE, FVM_SWF_BUTTON_IDLE_OVER,
+        FVM_SWF_BUTTON_PRESS, FVM_SWF_BUTTON_RELEASE};
+    size_t slot = 0;
+    while (slot < FVM_SWF_BUTTON_SOUND_SLOTS && transitions[slot] != event)
+    {
+        ++slot;
+    }
+    if (slot == FVM_SWF_BUTTON_SOUND_SLOTS)
+    {
+        return FVM_OK;
+    }
+    FVM_Object *definition = 0, *sounds = 0;
+    FVM_Result result = private_object(data, "scene_symbol", definition);
+    if (result != FVM_OK || !definition || definition->properties.find("button_sounds") == definition->properties.end())
+    {
+        return FVM_OK;
+    }
+    result = private_object(definition, "button_sounds", sounds);
+    if (result != FVM_OK || !sounds || sounds->owner != context)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const Slots::const_iterator found = sounds->indexed.find((unsigned long)slot);
+    if (found == sounds->indexed.end())
+    {
+        return FVM_OK;
+    }
+    const FVM_Value &value = found->second;
+    unsigned long button = 0;
+    if (value.type != FVM_VALUE_NUMBER ||
+        !(value.number >= 0 && value.number < context->swf_bytes.size() / FVM_SWF_SOUND_EVENT_MIN_BYTES) ||
+        value.number != std::floor(value.number) ||
+        integer_field(definition, "id", FVM_SCENE_MAX_CHARACTER_ID, button) != FVM_OK || !button)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const size_t ordinal = (size_t)value.number;
+    result = fvm_swf_check_button_sound(context, ordinal, (unsigned int)button, (unsigned int)slot);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (!context->movieclip_sound_callback)
+    {
+        return FVM_UNSUPPORTED;
+    }
+    FVM_Object *library = 0, *root = 0;
+    result = private_object(data, "library", library);
+    if (result != FVM_OK || !library || private_object(library, "root", root) != FVM_OK || !root ||
+        root->owner != context || context->movieclip_sound_busy)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    try
+    {
+        DeliveryScope scope(context);
+        return context->movieclip_sound_callback(context, root, ordinal, context->movieclip_sound_userdata);
     }
     catch (const std::bad_alloc &)
     {

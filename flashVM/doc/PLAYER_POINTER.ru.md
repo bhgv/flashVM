@@ -58,7 +58,7 @@ OOM подготовки, расходует его, оставляя поздн
 Зафиксированная ошибка сбора запрещает pump до уничтожения окна. Reentry flag
 снимается на всех обычных возвратах статуса. Callback не должен уничтожать или
 повторно входить в presentation lifecycle либо бросать исключение через C.
-[`fvm_desktop_window_pump_keyboard`](../frontend/common/window.h#L96) остаётся внутренней совместимой обёрткой
+[`fvm_desktop_window_pump_keyboard`](../frontend/common/window.h#L169) остаётся внутренней совместимой обёрткой
 над общей FIFO с нулевым stage origin.
 
 Плеер явно устанавливает Mouse cursor namespace для SWF5–8, listeners — SWF6–8;
@@ -119,8 +119,8 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_DESKTOP_PENDING_EVENTS` | macro / define | [frontend/common/window.h:9](../frontend/common/window.h#L9) |
-| `fvm_desktop_window_pump_input` | function | [frontend/common/window.h:92](../frontend/common/window.h#L92) |
-| `fvm_desktop_window_pump_keyboard` | function | [frontend/common/window.h:96](../frontend/common/window.h#L96) |
+| `fvm_desktop_window_pump_input` | function | [frontend/common/window.h:165](../frontend/common/window.h#L165) |
+| `fvm_desktop_window_pump_keyboard` | function | [frontend/common/window.h:169](../frontend/common/window.h#L169) |
 | `FVM_DesktopAudio` | struct | [frontend/common/audio.h:39](../frontend/common/audio.h#L39) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_input_dispatch_mouse` | function | [include/flashvm/mouse.h:37](../include/flashvm/mouse.h#L37) |

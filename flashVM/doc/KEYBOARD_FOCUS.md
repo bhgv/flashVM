@@ -27,7 +27,7 @@ no extra pin is needed while it remains selected. The previous selection loses
 only this root, not other globals, pins or listener registrations. No script
 runs, no keyboard state changes and no event is sent. Null clearing performs no
 allocation. Non-null validation may allocate temporary native lookup strings. The native
-ancestry walk is bounded by [`FVM_MOVIECLIP_REMOVE_MAX_ANCESTORS`](../src/standard/movieclip_constants.h#L88) (256 visited
+ancestry walk is bounded by [`FVM_MOVIECLIP_REMOVE_MAX_ANCESTORS`](../src/standard/movieclip_constants.h#L92) (256 visited
 nodes, including the selected clip).
 
 [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47) means invalid context, wrong ownership/type/prototype,
@@ -121,8 +121,8 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_load_memory` | function | [include/flashvm/flashvm.h:90](../include/flashvm/flashvm.h#L90) |
 | `fvm_movieclip_create` | function | [include/flashvm/movieclip.h:120](../include/flashvm/movieclip.h#L120) |
-| `FVM_MOVIECLIP_REMOVE_MAX_ANCESTORS` | macro / define | [src/standard/movieclip_constants.h:88](../src/standard/movieclip_constants.h#L88) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:133](../src/core/runtime.hpp#L133) |
+| `FVM_MOVIECLIP_REMOVE_MAX_ANCESTORS` | macro / define | [src/standard/movieclip_constants.h:92](../src/standard/movieclip_constants.h#L92) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:117](../src/core/runtime.hpp#L117) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 | `fvm_standard_selection_install` | function | [include/flashvm/keyboard.h:123](../include/flashvm/keyboard.h#L123) |

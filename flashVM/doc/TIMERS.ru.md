@@ -72,7 +72,7 @@ OOM подготовки активации Function. Ошибка/исключ�
 Callback может отменить себя/других, создать таймер и выполнить GC. Рекурсивный
 [fvm_timers_poll](../include/flashvm/timers.h#L22) отвергается; [fvm_context_destroy](../include/flashvm/flashvm.h#L86) во время доставки игнорируется,
 как при существующей доставке ввода. Ожидания, OS timer/thread, прерывания
-произвольного нативного callback и реализации [fvm_advance](../include/flashvm/flashvm.h#L94) здесь нет. Частота poll
+произвольного нативного callback и реализации [fvm_advance](../include/flashvm/flashvm.h#L97) здесь нет. Частота poll
 определяется host. Изменение desktop source не является приёмкой другой ОС,
 видимого воспроизведения или устройства.
 
@@ -115,7 +115,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_advance` | function | [include/flashvm/flashvm.h:94](../include/flashvm/flashvm.h#L94) |
+| `fvm_advance` | function | [include/flashvm/flashvm.h:97](../include/flashvm/flashvm.h#L97) |
 | `fvm_context_destroy` | function | [include/flashvm/flashvm.h:86](../include/flashvm/flashvm.h#L86) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `FVM_EXCEPTION` | enum constant | [include/flashvm/flashvm.h:50](../include/flashvm/flashvm.h#L50) |

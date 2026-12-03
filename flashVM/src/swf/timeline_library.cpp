@@ -25,6 +25,7 @@ FVM_Result build_library(FVM_Context *c,
                          const FVM_SWFVideos &videos,
                          const FVM_SWFMorphs &morphs,
                          const FVM_SWFButtonResources &buttons,
+                         const fvm_detail::vector<ImportedSymbol> &imports,
                          FVM_Object *clip)
 {
     FVM_Object *library = 0, *definitions = 0, *names = 0;
@@ -42,6 +43,27 @@ FVM_Result build_library(FVM_Context *c,
     if (r != FVM_OK)
     {
         return r;
+    }
+    for (size_t i = 0; i < imports.size(); ++i)
+    {
+        const ImportedSymbol &symbol = imports[i];
+        FVM_Object *alias = 0;
+        r = fvm_object_create(c, &alias);
+        if (r != FVM_OK)
+        {
+            return r;
+        }
+        /* [GC:] Independent ID and linkage, shared immutable artwork and bytecode. */
+        alias->properties = symbol.definition->properties;
+        if (alias->properties.find("import_library") == alias->properties.end())
+        {
+            alias->properties["import_library"] = managed(symbol.library);
+        }
+        FVM_Value id;
+        fvm_value_number(&id, symbol.local.id);
+        alias->properties["id"] = id;
+        definitions->indexed[symbol.local.id] = managed(alias);
+        names->properties[symbol.local.name] = managed(alias);
     }
     /* [GC:] Allocate all definition identities before installing any inter-definition edges. */
     for (size_t i = 0; i < sprites.size(); ++i)

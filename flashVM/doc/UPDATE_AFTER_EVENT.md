@@ -56,7 +56,7 @@ Host requests are independent of the global's SWF version/event restrictions.
 ## Common desktop player
 
 The active loop consumes a request before rendering the current scene between
-frames. [clear_stage](../frontend/common/player.c#L73) and [fvm_movieclip_render_view](../include/flashvm/movieclip.h#L179) feed the same presenter as normal
+frames. [clear_stage](../frontend/common/player.c#L73) and [fvm_movieclip_render_view](../include/flashvm/movieclip.h#L185) feed the same presenter as normal
 frames; no timeline step, frame-script rerun or authored deadline increment occurs.
 A request coinciding with an ordinary frame is satisfied by that frame. A request
 made during presentation stays pending and prevents sleeping past another draw.
@@ -117,7 +117,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `fvm_movieclip_render_view` | function | [include/flashvm/movieclip.h:179](../include/flashvm/movieclip.h#L179) |
+| `fvm_movieclip_render_view` | function | [include/flashvm/movieclip.h:185](../include/flashvm/movieclip.h#L185) |
 | `fvm_stage_get_update` | function | [include/flashvm/stage.h:57](../include/flashvm/stage.h#L57) |
 | `fvm_stage_request_update` | function | [include/flashvm/stage.h:52](../include/flashvm/stage.h#L52) |
 | `fvm_stage_take_update` | function | [include/flashvm/stage.h:63](../include/flashvm/stage.h#L63) |

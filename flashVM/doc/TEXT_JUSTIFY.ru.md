@@ -4,7 +4,7 @@ v0.877 добавляет [FVM_TEXT_ALIGN_JUSTIFY](../include/flashvm/text_layou
 [fvm_text_layout_create](../include/flashvm/text_layout.h#L94), [fvm_text_layout_create_configured](../include/flashvm/text_layout.h#L106) и
 [fvm_text_layout_create_spaced](../include/flashvm/text_layout.h#L122). Layout публичной структуры и прежние значения enum
 не меняются. Вызовы заимствуют шрифт, counted UTF-8 и options; возвращают независимый
-[FVM_TextLayout](../src/capi/text_layout_c.cpp#L15), освобождаемый через [fvm_text_layout_destroy](../include/flashvm/text_layout.h#L99). Экспортированные
+[FVM_TextLayout](../src/capi/text_layout_c.cpp#L16), освобождаемый через [fvm_text_layout_destroy](../include/flashvm/text_layout.h#L99). Экспортированные
 контуры отдельно принадлежат вызывающему и переживают font/layout. Общий изменяемый
 шрифт требует синхронизации вызывающего; неизменяемый layout читается независимо
 в потоках. VM, GC и устройства не используются.
@@ -76,6 +76,6 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_text_layout_create_configured` | function | [include/flashvm/text_layout.h:106](../include/flashvm/text_layout.h#L106) |
 | `fvm_text_layout_create_spaced` | function | [include/flashvm/text_layout.h:122](../include/flashvm/text_layout.h#L122) |
 | `fvm_text_layout_destroy` | function | [include/flashvm/text_layout.h:99](../include/flashvm/text_layout.h#L99) |
-| `FVM_TextLayout` | struct | [src/capi/text_layout_c.cpp:15](../src/capi/text_layout_c.cpp#L15) |
+| `FVM_TextLayout` | struct | [src/capi/text_layout_c.cpp:16](../src/capi/text_layout_c.cpp#L16) |
 | `FVM_TextLayoutOptions` | struct | [include/flashvm/text_layout.h:33](../include/flashvm/text_layout.h#L33) |
 <!-- source-links:end -->

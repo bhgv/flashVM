@@ -13,8 +13,24 @@ and blending.
 
 The runtime supports the ordinary press, release, release outside and drag
 transitions, as well as tracking between `TrackAsMenu` buttons. Placed buttons
-use native MovieClip objects. The dedicated Button class, button sounds and
-`DefineButtonCxform` require further implementation.
+use native MovieClip objects. `DefineButtonCxform` supplies RGB transforms in
+record order. `DefineButtonSound` dispatches the nonempty sound slots before
+the associated transition actions in the canonical root movie. The host
+receives normal sound event ordinals and applies SOUNDINFO through its mixer.
+The dedicated Button class remains open. [Event metadata](SWF_SOUND_RESOURCES.md)
+
+`SetTabIndex` applies to the instance at the named depth and updates the
+authored order after a seek. Tab and Shift+Tab navigate the focusable scene.
+`tabEnabled`, `tabChildren`, visibility and explicit indices determine
+membership. Without an explicit order, authored buttons, input fields and
+explicitly enabled clips are ranked by stage position.
+
+`MovieClip.setMask(mask)` clips the target with the filled vector geometry
+of a live MovieClip. Moving the source updates the silhouette. A source
+assigned as a mask is hidden from ordinary painting. Pass `null` to clear
+the relationship. Pointer input and shape hit tests use the masks. Deferred
+raster replay uses the same mask layer as direct painting. Bitmap alpha
+masking and the full combinations of nested masks remain open.
 
 `DefineScalingGrid` attaches a center rectangle to a sprite or button.
 During scaling, the three spans on each axis produce nine independently mapped
@@ -26,8 +42,9 @@ The pointer can map back through the regions when testing buttons.
 
 In SWF 8, an instance can override the authored rectangle by assigning
 `scale9Grid` an object with numeric `x`, `y`, `width` and `height` in pixels.
-`null` clears the instance grid. An authored rectangle has no synthesized
-ActionScript getter yet. Vector capture and a separate coverage surface report
+`null` clears the instance grid. Reading the property returns a fresh
+`flash.geom.Rectangle` or `null`. Assignment copies the coordinates.
+Per-path vector capture and a separate coverage surface report
 [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48) when the grid needs raster composition.
 
 The regression imports authored SWF 4 and 8 buttons and tests transitions,

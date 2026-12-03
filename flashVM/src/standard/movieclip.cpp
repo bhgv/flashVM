@@ -37,6 +37,10 @@
 #include "text_binding.hpp"
 #include "text_html.hpp"
 #include "movieclip_scene.hpp"
+#include "movieclip_mask.hpp"
+#include "movieclip_control_input.hpp"
+#include "../swf/import_assets.hpp"
+#include "movieclip_tab_focus.hpp"
 #include "movieclip_sound.hpp"
 #include "transform_scene.hpp"
 #include "gradient.hpp"
@@ -94,6 +98,40 @@ using fvm_movieclip_storage::integer_field;
 using fvm_movieclip_storage::depth_field;
 using fvm_movieclip_storage::slot_bias;
 using fvm_movieclip_storage::slot_key;
+
+
+/* [GC:] EN: Run pending library initializers with the source root as the receiver.
+ * RU: Выполнить ожидающие инициализаторы библиотеки с исходным корнем. */
+FVM_Result run_initializers(FVM_Context *c, FVM_Object *data, FVM_ExecutionWorkScope &work);
+
+
+/* [GC:] EN: Select an imported symbol's source library and initialize its
+ * classes before constructing an instance. origin borrows its retained source URL.
+ * RU: Выбрать исходную библиотеку импортированного символа и инициализировать
+ * её классы перед созданием экземпляра. origin заимствует сохранённый URL. */
+FVM_Result prepare_symbol_library(FVM_Context *context, FVM_Object *symbol, FVM_Object *&library, FVM_Value &origin)
+{
+    fvm_value_undefined(&origin);
+    if (symbol->properties.find("import_library") == symbol->properties.end())
+    {
+        return FVM_OK;
+    }
+    FVM_Object *data = 0, *root = 0;
+    FVM_Result result = private_object(symbol, "import_library", library);
+    if (result != FVM_OK || !library || library->owner != context ||
+        private_object(library, "root", root) != FVM_OK || state(root, data) != FVM_OK ||
+        !root || root->owner != context)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_ExecutionWorkScope work(context);
+    result = run_initializers(context, data, work);
+    if (result == FVM_OK)
+    {
+        result = fvm_movieclip_get_source(context, root, &origin);
+    }
+    return result == FVM_NOT_FOUND ? FVM_OK : result;
+}
 
 
 /* Release a temporary native vector path on every return or allocation exception. */
@@ -639,6 +677,7 @@ FVM_Result publish_child(FVM_Context *c, FVM_Object *o, FVM_Object *child, const
     if (old_data)
     {
         old_data->properties.swap(detached);
+        fvm_movieclip_forget_mask(replaced);
     }
     children->indexed.swap(next);
     o->properties.swap(props);
@@ -849,6 +888,12 @@ FVM_Result attach_movie(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM
     {
         return FVM_OK;
     }
+    FVM_Value origin;
+    r = prepare_symbol_library(c, definition, library, origin);
+    if (r != FVM_OK)
+    {
+        return r;
+    }
     unsigned long total = 0;
     r = integer_field(definition, "total", FVM_MOVIECLIP_MAX_FRAMES, total);
     if (r == FVM_OK)
@@ -890,6 +935,10 @@ FVM_Result attach_movie(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM
     /* [GC:] Only immutable frame records are shared; each child owns its mutable frame table. */
     child_frames->indexed = frames->indexed;
     child->resource_result.object->properties["library"] = object(library);
+    if (origin.type == FVM_VALUE_STRING)
+    {
+        child->resource_result.object->properties["source_base"] = origin;
+    }
     r = fvm_object_set(c, child->resource_result.object, "linkage", &linkage);
     if (r != FVM_OK)
     {
@@ -2608,7 +2657,8 @@ FVM_Result rect_method(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_
 
 
 /* [GC:] Test copied paint/child edges against a world-space point under the native call barrier. */
-FVM_Result shape_hit(FVM_Context *c, FVM_Object *o, double x, double y, bool &yes, unsigned depth)
+FVM_Result shape_hit(FVM_Context *c, FVM_Object *o, double x, double y, bool &yes, unsigned depth,
+    bool silhouette = false, bool masked = false, bool sibling_masks = false)
 {
     if (depth > FVM_MOVIECLIP_GEOMETRY_MAX_DEPTH)
     {
@@ -2627,6 +2677,25 @@ FVM_Result shape_hit(FVM_Context *c, FVM_Object *o, double x, double y, bool &ye
     if (r != FVM_OK)
     {
         return r;
+    }
+    if (masked && depth)
+    {
+        bool allowed = false;
+        r = sibling_masks ? fvm_movieclip_point_in_masks(c, o, x, y, allowed) :
+            fvm_movieclip_script_mask_hit(c, o, x, y, allowed);
+        if (r != FVM_OK || !allowed)
+        {
+            return r;
+        }
+    }
+    if (silhouette && depth)
+    {
+        double visible = 0;
+        r = numeric(c, o, "_visible", visible);
+        if (r != FVM_OK || !visible)
+        {
+            return r;
+        }
     }
     r = fvm_movieclip_grid_point(c, o, x, y);
     if (r != FVM_OK)
@@ -2679,7 +2748,7 @@ FVM_Result shape_hit(FVM_Context *c, FVM_Object *o, double x, double y, bool &ye
         {
             r = fvm_path_hit_test(geometry, x, y, 0, even_odd, &hit);
         }
-        if (r == FVM_OK && !hit && stroke)
+        if (r == FVM_OK && !hit && stroke && !silhouette)
         {
             r = numeric(c, paint, "width", width);
             double scale = vector_length(world.xx, world.yx);
@@ -2708,13 +2777,27 @@ FVM_Result shape_hit(FVM_Context *c, FVM_Object *o, double x, double y, bool &ye
             return FVM_OK;
         }
     }
+    bool authored_masks = false;
+    if (masked)
+    {
+        for (Slots::const_iterator i = descendants.begin(); i != descendants.end(); ++i)
+        {
+            FVM_Object *child_data = 0;
+            if (i->second.type == FVM_VALUE_OBJECT && state(i->second.object, child_data) == FVM_OK &&
+                child_data->properties.find("clip_depth") != child_data->properties.end())
+            {
+                authored_masks = true;
+                break;
+            }
+        }
+    }
     for (Slots::iterator i = descendants.begin(); i != descendants.end(); ++i)
     {
         if (i->second.type != FVM_VALUE_OBJECT)
         {
             return FVM_INVALID_ARGUMENT;
         }
-        r = shape_hit(c, i->second.object, x, y, yes, depth + 1);
+        r = shape_hit(c, i->second.object, x, y, yes, depth + 1, silhouette, masked, authored_masks);
         if (r != FVM_OK || yes)
         {
             return r;
@@ -2854,7 +2937,7 @@ FVM_Result hit(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_Value *a
                 return FVM_OK;
             }
             yes = false;
-            r = shape_hit(c, o, x, y, yes, 0);
+            r = fvm_movieclip_masked_shape_hit(c, o, x, y, yes);
             if (r != FVM_OK)
             {
                 return r;
@@ -3024,6 +3107,7 @@ FVM_Result bitmap_snap(FVM_Object *data, FVM_Affine &world)
 #include "movieclip_text_hits.inc"
 #include "movieclip_text_render.inc"
 #include "movieclip_render_children.inc"
+#include "movieclip_script_mask_render.inc"
 #include "movieclip_scale_grid.inc"
 
 /* Render the current value. */
@@ -3036,7 +3120,7 @@ FVM_Result render(FVM_Context *c,
                   FVM_RasterSurface *coverage,
                   const FVM_Affine *viewport,
                   FVM_MoviePathSink sink,
-                  void *sink_data, FVM_MovieRaster *recording, bool inside_grid)
+                  void *sink_data, FVM_MovieRaster *recording, bool inside_grid, bool inside_mask, bool silhouette)
 {
     if (!o || o->owner != c || depth > FVM_MOVIECLIP_RENDER_MAX_DEPTH)
     {
@@ -3050,7 +3134,16 @@ FVM_Result render(FVM_Context *c,
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (!drawing_base || depth)
+    if (!inside_mask)
+    {
+        FVM_Object *masked = 0;
+        r = fvm_movieclip_mask_link(c, o, true, masked);
+        if (r != FVM_OK || masked)
+        {
+            return r;
+        }
+    }
+    if ((!drawing_base || depth) && !(silhouette && inside_mask))
     {
         double visible = 0;
         r = numeric(c, o, "_visible", visible);
@@ -3064,7 +3157,7 @@ FVM_Result render(FVM_Context *c,
         }
     }
     ColorAffine transform = parent_color;
-    if (!drawing_base || depth)
+    if ((!drawing_base || depth) && !silhouette)
     {
         r = display_color(c, o, data, parent_color, transform);
         if (r != FVM_OK)
@@ -3124,11 +3217,21 @@ FVM_Result render(FVM_Context *c,
             return r;
         }
     }
+    if (!inside_mask && !silhouette)
+    {
+        bool handled = false;
+        r = render_script_mask(c, o, surface, parent_color, depth, drawing_base, viewport, world, coverage,
+            sink, recording, handled);
+        if (r != FVM_OK || handled)
+        {
+            return r;
+        }
+    }
     if (!inside_grid)
     {
         bool handled = false;
         r = render_scale_grid(c, o, data, surface, parent_color, depth, drawing_base, coverage, sink,
-            recording, unprojected, world, handled);
+            recording, unprojected, world, silhouette, handled);
         if (r != FVM_OK || handled)
         {
             return r;
@@ -3137,7 +3240,7 @@ FVM_Result render(FVM_Context *c,
     FVM_MovieRaster *parent_recording = recording;
     const size_t first_paint = fvm_movie_raster_count(parent_recording);
     FVM_MovieEffectLayer effects;
-    r = inside_grid ? FVM_OK : effects.begin(data, surface, coverage != 0 || sink != 0, recording);
+    r = inside_grid || silhouette ? FVM_OK : effects.begin(data, surface, coverage != 0 || sink != 0, recording);
     if (r != FVM_OK)
     {
         return r;
@@ -3145,6 +3248,10 @@ FVM_Result render(FVM_Context *c,
     FVM_Object *published = display_value(o);
     if (published != o)
     {
+        if (silhouette)
+        {
+            return FVM_OK;
+        }
         if (sink)
         {
             return FVM_UNSUPPORTED;
@@ -3177,6 +3284,22 @@ FVM_Result render(FVM_Context *c,
         }
         double fill = 0, stroke = 0, rgb = 0, a = 0, width = 0;
         r = numeric(c, part, "fill", fill);
+        if (r == FVM_OK && silhouette)
+        {
+            if (fill)
+            {
+                FVM_Value rule;
+                const int even_odd = field(part, "even_odd", rule) == FVM_OK &&
+                    rule.type == FVM_VALUE_NUMBER && rule.number != 0;
+                const FVM_RasterColor opaque = {255, 255, 255, 255};
+                r = fvm_movie_raster_path(recording, p, opaque, 0, even_odd, c->stage_quality != FVM_STAGE_QUALITY_LOW);
+            }
+            if (r != FVM_OK)
+            {
+                return r;
+            }
+            continue;
+        }
         if (r == FVM_OK)
         {
             r = numeric(c, part, "stroke", stroke);
@@ -3318,7 +3441,7 @@ FVM_Result render(FVM_Context *c,
     }
     /* [GC:] Child identities are captured after this node's drawing getters. */
     r = render_children(c, o, data, children, surface, transform, depth, drawing_base ? &world : 0,
-        coverage, viewport, sink, sink_data, recording);
+        coverage, viewport, sink, sink_data, recording, silhouette);
     if (r != FVM_OK)
     {
         return r;
@@ -4047,7 +4170,8 @@ const Method methods[] = {{"toString", clip_string},
                           {"getChildDepthAtPoint", pick_child_depth},
                           {"getTextScalarAtPoint", pick_text_scalar},
                           {"snapshotBitmap", snapshot_bitmap},
-                          {"cubicCurveTo", cubic_curve_to}};
+                          {"cubicCurveTo", cubic_curve_to},
+                          {"setMask", fvm_movieclip_set_mask}};
 } // namespace
 
 
@@ -4055,7 +4179,7 @@ const Method methods[] = {{"toString", clip_string},
 extern "C" FVM_Result fvm_movieclip_load_child_swf(FVM_Context *c, FVM_Object *parent_clip,
     const void *bytes, size_t size, const char *source, FVM_Object **out)
 {
-    if (!c || !parent_clip || parent_clip->owner != c || !source || !out ||
+    if (!c || !parent_clip || parent_clip->owner != c || !source || !*source || !out ||
         c->destroying || c->gc_collecting || c->gc_releasing)
     {
         return FVM_INVALID_ARGUMENT;
@@ -4072,15 +4196,11 @@ extern "C" FVM_Result fvm_movieclip_load_child_swf(FVM_Context *c, FVM_Object *p
         char name[32];
         snprintf(name, sizeof(name), "loaded%lu", (unsigned long)depth.number);
         FVM_Object *child;
-        status = fvm_movieclip_load_swf(c, bytes, size, name, &child);
+        status = bytes ? fvm_swf::import_from(c, bytes, size, name, 0, source, &child) : FVM_INVALID_ARGUMENT;
         if (status == FVM_OK)
         {
             FVM_ObjectRootScope root(c, child);
-            status = fvm_movieclip_set_source(c, child, source, strlen(source));
-            if (status == FVM_OK)
-            {
-                status = publish_child(c, parent_clip, child, name, (long)depth.number);
-            }
+            status = publish_child(c, parent_clip, child, name, (long)depth.number);
             if (status == FVM_OK)
             {
                 *out = child;
@@ -4176,6 +4296,36 @@ FVM_Result fvm_movieclip_world_bounds(FVM_Context *c, FVM_Object *clip, FVM_Path
 FVM_Result fvm_movieclip_world_shape_hit(FVM_Context *c, FVM_Object *clip, double x, double y, bool &yes)
 {
     return shape_hit(c, clip, x, y, yes, 0);
+}
+
+
+/* [GC:] EN/RU: See movieclip_state.hpp. / См. movieclip_state.hpp. */
+FVM_Result fvm_movieclip_mask_outline_hit(FVM_Context *context, FVM_Object *mask, double x, double y, bool &inside)
+{
+    inside = false;
+    return shape_hit(context, mask, x, y, inside, 0, true);
+}
+
+
+/* [GC:] EN/RU: See movieclip_state.hpp. / См. movieclip_state.hpp. */
+FVM_Result fvm_movieclip_masked_shape_hit(FVM_Context *context, FVM_Object *clip, double x, double y, bool &inside)
+{
+    inside = false;
+    unsigned int length = 0;
+    for (FVM_Object *node = clip; node; node = parent(node))
+    {
+        if (++length > FVM_MOVIECLIP_GEOMETRY_MAX_DEPTH)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        bool allowed = false;
+        const FVM_Result result = fvm_movieclip_point_in_masks(context, node, x, y, allowed);
+        if (result != FVM_OK || !allowed)
+        {
+            return result;
+        }
+    }
+    return shape_hit(context, clip, x, y, inside, 0, false, true);
 }
 
 
@@ -4359,6 +4509,15 @@ FVM_Result fvm_movieclip_scene_update(FVM_Context *c, FVM_Object *o, FVM_Object 
     {
         data->properties["ratio"] = placement->properties["ratio"];
     }
+    const fvm_movieclip_storage::Properties::const_iterator tab = placement->properties.find("swf_tab_index");
+    if (tab != placement->properties.end())
+    {
+        r = fvm_movieclip_apply_tab_index(o, tab->second);
+        if (r != FVM_OK)
+        {
+            return r;
+        }
+    }
     if (!static_art(o) && placement->properties.find("name") != placement->properties.end())
     {
         FVM_Value name = placement->properties["name"];
@@ -4421,6 +4580,11 @@ FVM_Result fvm_movieclip_scene_insert(FVM_Context *c, FVM_Object *p, FVM_Object 
     if (r == FVM_OK)
     {
         r = private_object(placement, "symbol", symbol);
+    }
+    FVM_Value origin;
+    if (r == FVM_OK)
+    {
+        r = prepare_symbol_library(c, symbol, library, origin);
     }
     if (r == FVM_OK)
     {
@@ -4518,6 +4682,10 @@ FVM_Result fvm_movieclip_scene_insert(FVM_Context *c, FVM_Object *p, FVM_Object 
     child_frames->indexed = frames->indexed;
     FVM_Object *data = child->resource_result.object;
     data->properties["library"] = object(library);
+    if (origin.type == FVM_VALUE_STRING)
+    {
+        data->properties["source_base"] = origin;
+    }
     data->properties["scene_symbol"] = object(symbol);
     data->properties["scene_token"] = number(token);
     if (probe)
@@ -5831,6 +5999,12 @@ fvm_movieclip_stage(FVM_Context *c,
     proto->attributes["_width"] = FVM_PROPERTY_DONT_ENUM | FVM_PROPERTY_DONT_DELETE;
     proto->attributes["_height"] = FVM_PROPERTY_DONT_ENUM | FVM_PROPERTY_DONT_DELETE;
 
+    FVM_AccessorEntry scale_grid;
+    scale_grid.getter = scale_grid_get;
+    scale_grid.setter = scale_grid_set;
+    proto->accessors["scale9Grid"] = scale_grid;
+    proto->attributes["scale9Grid"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_MOVIECLIP_SCALE_GRID_VERSION_ATTRIBUTE;
+
     /* _lockroot is a nonenumerable, nondeletable instance property, independent of _parent. */
     FVM_AccessorEntry lockroot;
     lockroot.getter = fvm_movieclip_lockroot_get;
@@ -5873,6 +6047,7 @@ fvm_movieclip_stage(FVM_Context *c,
     proto->attributes["getSWFVersion"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_MOVIECLIP_SWF_VERSION_ATTRIBUTE;
     /* The appended method retains every existing callback ID and is visible from SWF8. */
     proto->attributes["lineGradientStyle"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_MOVIECLIP_LINE_GRADIENT_VERSION_ATTRIBUTE;
+    proto->attributes["setMask"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_MOVIECLIP_SET_MASK_VERSION_ATTRIBUTE;
 
     const char *keys[] = {/* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
                           "_parent",
@@ -6021,6 +6196,14 @@ unsigned long fvm_movieclip_callback_id(FVM_NativeFunction cb)
     {
         return FVM_MOVIECLIP_CALLBACK_HEIGHT_SET;
     }
+    if (cb == scale_grid_get)
+    {
+        return FVM_MOVIECLIP_CALLBACK_SCALE_GRID_GET;
+    }
+    if (cb == scale_grid_set)
+    {
+        return FVM_MOVIECLIP_CALLBACK_SCALE_GRID_SET;
+    }
     for (size_t i = 0; i < sizeof(methods) / sizeof(methods[0]); ++i)
     {
         if (cb == methods[i].callback)
@@ -6110,6 +6293,14 @@ FVM_NativeFunction fvm_movieclip_callback_from_id(unsigned long id)
     if (id == FVM_MOVIECLIP_CALLBACK_HEIGHT_SET)
     {
         return fvm_movieclip_height_set;
+    }
+    if (id == FVM_MOVIECLIP_CALLBACK_SCALE_GRID_GET)
+    {
+        return scale_grid_get;
+    }
+    if (id == FVM_MOVIECLIP_CALLBACK_SCALE_GRID_SET)
+    {
+        return scale_grid_set;
     }
     return id >= FVM_MOVIECLIP_CALLBACK_METHOD_BASE &&
                    id < FVM_MOVIECLIP_CALLBACK_METHOD_BASE + sizeof(methods) / sizeof(methods[0])

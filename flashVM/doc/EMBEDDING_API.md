@@ -18,7 +18,7 @@ Register C callbacks with `fvm_register_function(context, name, callback, userda
 
 ## SWF / AVM1 inspection
 
-`flashvm/swf.h` exposes [`fvm_swf_inspect`](../include/flashvm/swf.h#L49) for inspecting uncompressed FWS files (versions 1–8); `flashvm/avm1.h` exposes [`fvm_avm1_inspect`](../include/flashvm/avm1.h#L40) for validating action record framing. Set each info struct's `struct_size` to `sizeof(info)` before use. Neither operation executes bytecode. [`fvm_load_memory`](../include/flashvm/flashvm.h#L90) and [`fvm_advance`](../include/flashvm/flashvm.h#L94) are not yet a functional player interface.
+`flashvm/swf.h` exposes [`fvm_swf_inspect`](../include/flashvm/swf.h#L49) for inspecting uncompressed FWS files (versions 1–8); `flashvm/avm1.h` exposes [`fvm_avm1_inspect`](../include/flashvm/avm1.h#L40) for validating action record framing. Set each info struct's `struct_size` to `sizeof(info)` before use. Neither operation executes bytecode. [`fvm_load_memory`](../include/flashvm/flashvm.h#L90) and [`fvm_advance`](../include/flashvm/flashvm.h#L97) are not yet a functional player interface.
 
 ## Safety
 
@@ -36,7 +36,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_abi_version` | function | [include/flashvm/flashvm.h:66](../include/flashvm/flashvm.h#L66) |
-| `fvm_advance` | function | [include/flashvm/flashvm.h:94](../include/flashvm/flashvm.h#L94) |
+| `fvm_advance` | function | [include/flashvm/flashvm.h:97](../include/flashvm/flashvm.h#L97) |
 | `fvm_avm1_inspect` | function | [include/flashvm/avm1.h:40](../include/flashvm/avm1.h#L40) |
 | `fvm_call` | function | [include/flashvm/value.h:204](../include/flashvm/value.h#L204) |
 | `fvm_config_init` | function | [include/flashvm/flashvm.h:70](../include/flashvm/flashvm.h#L70) |

@@ -2100,7 +2100,11 @@ void restore(FVM_Context *c, const Graph &g, FVM_Value *out)
             if (src.kind == FVM_RESOURCE_TEXT_FIELD)
             /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
             { /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-                FVM_Result result = fvm_textfield_restore(c, dst, src.text);
+                const fvm_detail::map<fvm_detail::string, Value>::const_iterator password =
+                    src.properties.find(FVM_TEXT_FIELD_PASSWORD_KEY);
+                const bool masked = password != src.properties.end() &&
+                    password->second.type == FVM_VALUE_BOOLEAN && password->second.boolean != 0;
+                FVM_Result result = fvm_textfield_restore(c, dst, src.text, masked);
                 /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
                 require(result == FVM_OK, result);
                 /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */

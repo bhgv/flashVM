@@ -21,6 +21,7 @@
 #include "../core/execution_work_scope.hpp"
 #include "flashvm/table.h"
 #include "text_edit.hpp"
+#include "text_input_policy.hpp"
 #include "text_binding.hpp"
 #include "text_html.hpp"
 #include "text_constants.h"
@@ -193,6 +194,7 @@ struct Field
     double width /* Current outer width including gutter. */, height; /* Current outer height. */
     bool multiline /* Allow hard line separators. */, wrap;           /* Wrap inside the outer width. */
     bool auto_size_left;           /* Automatic fitting enabled; anchor chooses the horizontal invariant. */
+    bool password;                 /* Mask visible glyphs while preserving the original text. */
     double x, y;                   /* Parent-space translation; exported outlines remain field-local. */
     unsigned long anchor;          /* Left, center or right automatic horizontal anchor. */
     unsigned long scroll, hscroll; /* Stored one-based line and zero-based pixel requests. */
@@ -206,8 +208,8 @@ struct Field
 
     /* Initialize Field and its owned state. */
     Field()
-        : text(""), text_size(0), width(100), height(100), multiline(false), wrap(false), auto_size_left(false), x(0),
-          y(0), anchor(FVM_TEXT_ANCHOR_LEFT), scroll(1), hscroll(0), layout(0), preview(false),
+        : text(""), text_size(0), width(100), height(100), multiline(false), wrap(false), auto_size_left(false),
+          password(false), x(0), y(0), anchor(FVM_TEXT_ANCHOR_LEFT), scroll(1), hscroll(0), layout(0), preview(false),
           preview_anchor(0), preview_caret(0), preview_fill(0), preview_ink(0)
     {
     }
@@ -715,6 +717,27 @@ static FVM_Result build_layout(FVM_Context *c,
 }
 
 
+/* EN: Create the regular or masked layout for size bytes of text in the field's style.
+ * The layout owns its glyph data after return. RU: Построить обычную или скрытую
+ * раскладку text длиной size. Раскладка владеет данными глифов. */
+static FVM_Result build_field_layout(FVM_Context *context, const Style &style, const char *text, size_t size,
+    double width, bool multiline, bool password, FVM_TextLayout **out)
+{
+    fvm_detail::vector<char> masked;
+    if (password && size)
+    {
+        const FVM_Result result = fvm_textfield_mask(text, size, masked);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        text = masked.begin();
+        size = masked.size();
+    }
+    return build_layout(context, style, text, size, width, multiline, out, 0);
+}
+
+
 /* Own a candidate layout and scalar geometry until every fallible edit succeeds. */
 struct PreparedGeometry
 {
@@ -722,6 +745,7 @@ struct PreparedGeometry
     double width, height; /* Candidate outer dimensions including the field gutter. */
     bool multiline, wrap; /* Candidate layout policies. */
     bool automatic;       /* Fitting is active for this candidate. */
+    bool password;        /* Candidate's display-only masking policy. */
     double x;             /* Candidate horizontal origin, published with measured width. */
     unsigned long anchor; /* Candidate horizontal fitting policy. */
 
@@ -729,7 +753,7 @@ struct PreparedGeometry
     /* Copy only scalar policies; never copy a field's owned layout pointer. */
     PreparedGeometry(const Field &field)
         : width(field.width), height(field.height), multiline(field.multiline), wrap(field.wrap),
-          automatic(field.auto_size_left), x(field.x), anchor(field.anchor)
+          automatic(field.auto_size_left), password(field.password), x(field.x), anchor(field.anchor)
     {
     }
 
@@ -743,6 +767,7 @@ struct PreparedGeometry
         field.multiline = multiline;
         field.wrap = wrap;
         field.auto_size_left = automatic;
+        field.password = password;
         field.x = x;
         field.anchor = anchor;
         if (owned.layout)
@@ -770,7 +795,8 @@ prepare_field_geometry(FVM_Context *c, const Style &style, const char *text, siz
     {
         width = FVM_TEXT_FIELD_MIN_INNER_WIDTH;
     }
-    FVM_Result result = build_layout(c, style, text, size, width, next.multiline, &next.owned.layout, 0);
+    FVM_Result result = build_field_layout(c, style, text, size, width, next.multiline, next.password,
+        &next.owned.layout);
     if (result != FVM_OK || !next.automatic)
     {
         return result;
@@ -823,7 +849,8 @@ static FVM_Result ensure_layout(FVM_Context *c, Field *field)
     {
         width = FVM_TEXT_FIELD_MIN_INNER_WIDTH;
     }
-    return build_layout(c, field->current, field->text, field->text_size, width, field->multiline, &field->layout, 0);
+    return build_field_layout(c, field->current, field->text, field->text_size, width, field->multiline,
+        field->password, &field->layout);
 }
 
 
@@ -952,6 +979,7 @@ class GeometryNotification
         candidate.height = geometry.height;
         candidate.multiline = geometry.multiline;
         candidate.wrap = geometry.wrap;
+        candidate.password = geometry.password;
         candidate.scroll = field_->scroll;
         candidate.hscroll = field_->hscroll;
         result = scroll_geometry(context_, &candidate, after);
@@ -1598,6 +1626,26 @@ field_get(FVM_Context *c, FVM_Object *self, unsigned int, const FVM_Value *, FVM
     /* Initialization / Инициализация локального состояния. */
     Field *field = (Field *)self->resource;
     const char *name = (const char *)userdata;
+    if (!std::strcmp(name, "password"))
+    {
+        fvm_value_boolean(out, field->password);
+        return FVM_OK;
+    }
+    if (!std::strcmp(name, "restrict"))
+    {
+        const fvm_detail::map<fvm_detail::string, FVM_Value>::const_iterator rule =
+            self->properties.find(FVM_TEXT_FIELD_RESTRICTION_KEY);
+        if (rule == self->properties.end())
+        {
+            fvm_value_undefined(out);
+            out->type = FVM_VALUE_NULL;
+        }
+        else
+        {
+            *out = rule->second;
+        }
+        return FVM_OK;
+    }
     if (!std::strcmp(name, "scroll") || !std::strcmp(name, "hscroll") || !std::strcmp(name, "maxscroll") ||
         !std::strcmp(name, "maxhscroll") || !std::strcmp(name, "bottomScroll"))
     {
@@ -1711,6 +1759,64 @@ field_set(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *arg
     /* Initialization / Инициализация локального состояния. */
     Field *field = (Field *)self->resource;
     const char *name = (const char *)userdata;
+    if (!std::strcmp(name, "password"))
+    {
+        FVM_Value mask;
+        FVM_Result result = fvm_exec_to_boolean(c, args, &mask);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        fvm_value_undefined(out);
+        if (field->password == (mask.boolean != 0))
+        {
+            return FVM_OK;
+        }
+        PreparedGeometry geometry(*field);
+        geometry.password = mask.boolean != 0;
+        result = prepare_field_geometry(c, field->current, field->text, field->text_size, geometry);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        GeometryNotification notification(c, self);
+        result = notification.prepare(geometry);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (mask.boolean)
+        {
+            self->properties[FVM_TEXT_FIELD_PASSWORD_KEY] = mask;
+        }
+        else
+        {
+            self->properties.erase(FVM_TEXT_FIELD_PASSWORD_KEY);
+        }
+        c->stage_update_pending = true;
+        return notification.commit(geometry);
+    }
+    if (!std::strcmp(name, "restrict"))
+    {
+        fvm_value_undefined(out);
+        if (args->type == FVM_VALUE_NULL || args->type == FVM_VALUE_UNDEFINED)
+        {
+            self->properties.erase(FVM_TEXT_FIELD_RESTRICTION_KEY);
+            return FVM_OK;
+        }
+        FVM_Value rule;
+        const FVM_Result result = fvm_exec_to_string(c, args, &rule);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (fvm_string_size(rule) > FVM_TEXT_FIELD_MAX_BYTES ||
+            fvm_utf8_validate(rule.string, fvm_string_size(rule), 0) != FVM_UTF8_OK)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        return fvm_object_set(c, self, FVM_TEXT_FIELD_RESTRICTION_KEY, &rule);
+    }
     if (!std::strcmp(name, "scroll") || !std::strcmp(name, "hscroll"))
     {
         double requested;
@@ -2476,7 +2582,17 @@ fvm_textfield_create(FVM_Context *c, const char *font_name, double width, double
         object->properties["backgroundColor"] = property;
         fvm_value_string(&property, "");
         object->properties["variable"] = property;
-        const char *unimplemented[] = {"embedFonts", "password", "restrict", "antiAliasType", "gridFitType",
+        const char *input_policy[] = {"password", "restrict"};
+        for (size_t i = 0; i < sizeof(input_policy) / sizeof(input_policy[0]); ++i)
+        {
+            result = fvm_object_define_accessor_rooted(c, object, input_policy[i], field_get, field_set,
+                (void *)input_policy[i], 0);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+        }
+        const char *unimplemented[] = {"embedFonts", "antiAliasType", "gridFitType",
                                        "sharpness", "thickness", "condenseWhite", "filters"};
         for (size_t i = 0; i < sizeof(unimplemented) / sizeof(unimplemented[0]); ++i)
         {
@@ -2590,7 +2706,9 @@ const char *field_selectors[] = {"getTextFormat",
                                  "maxscroll",
                                  "maxhscroll",
                                  "bottomScroll",
-                                 "htmlText"};
+                                 "htmlText",
+                                 "password",
+                                 "restrict"};
 
 
 /* Capture snapshot of style. */
@@ -2730,7 +2848,8 @@ const char *fvm_text_callback_selector(FVM_NativeFunction callback, void *userda
     for (size_t i = 0; i < sizeof(field_selectors) / sizeof(field_selectors[0]); ++i)
     {
         if (!std::strcmp(name, field_selectors[i]) && ((id == 201) == (i < FVM_TEXT_FIELD_METHOD_SELECTORS)) &&
-            (id != 203 || !std::strcmp(name, "htmlText") || i < FVM_TEXT_FIELD_WRITABLE_SELECTORS ||
+            (id != 203 || !std::strcmp(name, "htmlText") || !std::strcmp(name, "password") ||
+             !std::strcmp(name, "restrict") || i < FVM_TEXT_FIELD_WRITABLE_SELECTORS ||
              (i >= FVM_TEXT_FIELD_SCROLL_SELECTOR_FIRST &&
               i < FVM_TEXT_FIELD_SCROLL_SELECTOR_FIRST + FVM_TEXT_FIELD_SCROLL_WRITABLE_COUNT)))
         {
@@ -2764,12 +2883,13 @@ void fvm_textfield_upgrade_accessor(const char *name, FVM_AccessorEntry &entry)
             return;
         }
     }
-    if (name && (!std::strcmp(name, "autoSize") || !std::strcmp(name, "_x") || !std::strcmp(name, "_y")) &&
+    if (name && (!std::strcmp(name, "autoSize") || !std::strcmp(name, "_x") || !std::strcmp(name, "_y") ||
+                 !std::strcmp(name, "password") || !std::strcmp(name, "restrict")) &&
         entry.getter == unsupported && entry.setter == unsupported && !entry.userdata && !entry.root)
     {
         entry.getter = field_get;
         entry.setter = field_set;
-        entry.userdata = (void *)(!std::strcmp(name, "_x") ? "_x" : !std::strcmp(name, "_y") ? "_y" : "autoSize");
+        entry.userdata = fvm_text_callback_userdata(fvm_text_callback_id(field_get), name);
     }
 }
 
@@ -2846,7 +2966,7 @@ FVM_Result fvm_textfield_snapshot(FVM_Object *object, FVM_TextFieldState &out)
 
 
 /* Restore textfield. */
-FVM_Result fvm_textfield_restore(FVM_Context *context, FVM_Object *object, const FVM_TextFieldState &state)
+FVM_Result fvm_textfield_restore(FVM_Context *context, FVM_Object *object, const FVM_TextFieldState &state, bool password)
 {
     if (!context->standard_text_library)
     {
@@ -2915,6 +3035,7 @@ FVM_Result fvm_textfield_restore(FVM_Context *context, FVM_Object *object, const
         field->width = state.width;
         field->height = state.height;
         field->multiline = state.multiline;
+        field->password = password;
         field->wrap = state.wrap;
         field->auto_size_left = state.auto_size_left;
         field->x = state.x;

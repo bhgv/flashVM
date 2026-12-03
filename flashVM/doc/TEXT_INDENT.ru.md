@@ -25,7 +25,7 @@ max(0, advance + отступ первой строки) без выравнив
 Высота, исходные кластеры и диапазоны байтов сохраняются. Границы координат и
 бюджета shaping проверяются.
 
-[FVM_TextLayout](../src/capi/text_layout_c.cpp#L15) владеет копиями глифов, метаданными и контурами; освобождение —
+[FVM_TextLayout](../src/capi/text_layout_c.cpp#L16) владеет копиями глифов, метаданными и контурами; освобождение —
 [fvm_text_layout_destroy](../include/flashvm/text_layout.h#L99). [fvm_text_layout_path](../include/flashvm/text_layout.h#L199)/fvm_text_layout_glyph_path
 возвращают независимые [FVM_Path](../src/capi/path_c.cpp#L31), освобождаемые [fvm_path_destroy](../include/flashvm/path.h#L64) и способные
 пережить шрифт/раскладку. Шрифт, текст и параметры заимствуются только на вызов.
@@ -50,7 +50,7 @@ v0.895 применяет целый TextFormat.indent в [-4096,4096] к тек
 TextWidth/extent.width включают отступ первой строки, исключая поля абзаца;
 autoSize включает поля и gutter как раньше.
 
-[FVM_TEXT_STYLE_HAS_INDENT](../src/standard/text_constants.h#L30) сохраняет необязательное знаковое число после полей
+[FVM_TEXT_STYLE_HAS_INDENT](../src/standard/text_constants.h#L33) сохраняет необязательное знаковое число после полей
 абзаца. Старые записи получают ноль; публичные структуры и версия wire прежние.
 Текущий/будущий стили передаются отдельно; старые readers отвергают новый флаг.
 Восстановление проверяет соответствие флага, целые границы и отрицательную
@@ -80,6 +80,6 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_text_layout_destroy` | function | [include/flashvm/text_layout.h:99](../include/flashvm/text_layout.h#L99) |
 | `fvm_text_layout_glyph_path` | function | [include/flashvm/text_layout.h:218](../include/flashvm/text_layout.h#L218) |
 | `fvm_text_layout_path` | function | [include/flashvm/text_layout.h:199](../include/flashvm/text_layout.h#L199) |
-| `FVM_TEXT_STYLE_HAS_INDENT` | macro / define | [src/standard/text_constants.h:30](../src/standard/text_constants.h#L30) |
-| `FVM_TextLayout` | struct | [src/capi/text_layout_c.cpp:15](../src/capi/text_layout_c.cpp#L15) |
+| `FVM_TEXT_STYLE_HAS_INDENT` | macro / define | [src/standard/text_constants.h:33](../src/standard/text_constants.h#L33) |
+| `FVM_TextLayout` | struct | [src/capi/text_layout_c.cpp:16](../src/capi/text_layout_c.cpp#L16) |
 <!-- source-links:end -->

@@ -24,8 +24,8 @@ reenter/collect/destroy context из service. Сокеты, [FVM_Channel](../../
 | [`fvm_config_init`](../../../include/flashvm/flashvm.h#L70) | Инициализирует конфигурацию до создания runtime. [Contract](../../../doc/API_INDEX.ru.md). |
 | [`fvm_context_create`](../../../include/flashvm/flashvm.h#L82) | Создаёт context, используемый только потоком владельца. [Contract](../../../doc/API_INDEX.ru.md). |
 | [`fvm_context_destroy`](../../../include/flashvm/flashvm.h#L86) | Освобождает VM после снятия callback и корня. [Contract](../../../doc/API_INDEX.ru.md). |
-| [`fvm_debug_set_breakpoint`](../../../include/flashvm/debug.h#L61) | Владелец устанавливает breakpoint по offset; используется interpreter fallback. [Contract](../../../doc/RESOURCE_DEBUGGER.ru.md). |
-| [`fvm_debug_set_breakpoint_handler`](../../../include/flashvm/debug.h#L66) | Явно ставит/снимает заимствованный callback; снять до освобождения userdata. [Contract](../../../doc/RESOURCE_DEBUGGER.ru.md). |
+| [`fvm_debug_set_breakpoint`](../../../include/flashvm/debug.h#L60) | Владелец устанавливает breakpoint по offset; используется interpreter fallback. [Contract](../../../doc/RESOURCE_DEBUGGER.ru.md). |
+| [`fvm_debug_set_breakpoint_handler`](../../../include/flashvm/debug.h#L65) | Явно ставит/снимает заимствованный callback; снять до освобождения userdata. [Contract](../../../doc/RESOURCE_DEBUGGER.ru.md). |
 | [`fvm_function_create_avm1`](../../../include/flashvm/function.h#L62) | Копирует AVM1 в управляемую функцию; дальнейшее хранение требует корня. [Contract](../../../doc/API_INDEX.ru.md). |
 | [`fvm_function_invoke`](../../../include/flashvm/function.h#L79) | Исполняет во владельце; результат 42 подтверждает работу после resume. [Contract](../../../doc/API_INDEX.ru.md). |
 | [`fvm_gc_pin`](../../../include/flashvm/gc.h#L60) | Удерживает функцию через host-вызовы и выделения памяти. [Contract](../../../doc/API_INDEX.ru.md). |
@@ -43,7 +43,7 @@ reenter/collect/destroy context из service. Сокеты, [FVM_Channel](../../
 | [`fvm_rdispatch_take`](../../../include/flashvm/rdispatch.h#L156) | Копирует и подтверждает готовый ответ, освобождая слот. [Contract](../../../doc/RESOURCE_DISPATCH.ru.md). |
 | [`fvm_runtime_create`](../../../include/flashvm/flashvm.h#L74) | Создаёт runtime; владелец уничтожает его после context. [Contract](../../../doc/API_INDEX.ru.md). |
 | [`fvm_runtime_destroy`](../../../include/flashvm/flashvm.h#L78) | Освобождает runtime после context и адаптера. [Contract](../../../doc/API_INDEX.ru.md). |
-| [`fvm_sinteger_write`](../../../include/flashvm/srecord.h#L62) | Кодирует ожидаемый stop каноническим S-integer в буфер вызывающей стороны. [Contract](../../../doc/SRECORD.ru.md). |
+| [`fvm_sinteger_write`](../../../include/flashvm/srecord.h#L61) | Кодирует ожидаемый stop каноническим S-integer в буфер вызывающей стороны. [Contract](../../../doc/SRECORD.ru.md). |
 
 [Source](main.c), [guide](../../../doc/RESOURCE_DEBUGGER.ru.md), [catalog](../../README.md#example-debugger-resource_debugger).
 
@@ -60,8 +60,8 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_config_init` | function | [include/flashvm/flashvm.h:70](../../../include/flashvm/flashvm.h#L70) |
 | `fvm_context_create` | function | [include/flashvm/flashvm.h:82](../../../include/flashvm/flashvm.h#L82) |
 | `fvm_context_destroy` | function | [include/flashvm/flashvm.h:86](../../../include/flashvm/flashvm.h#L86) |
-| `fvm_debug_set_breakpoint` | function | [include/flashvm/debug.h:61](../../../include/flashvm/debug.h#L61) |
-| `fvm_debug_set_breakpoint_handler` | function | [include/flashvm/debug.h:66](../../../include/flashvm/debug.h#L66) |
+| `fvm_debug_set_breakpoint` | function | [include/flashvm/debug.h:60](../../../include/flashvm/debug.h#L60) |
+| `fvm_debug_set_breakpoint_handler` | function | [include/flashvm/debug.h:65](../../../include/flashvm/debug.h#L65) |
 | `fvm_function_create_avm1` | function | [include/flashvm/function.h:62](../../../include/flashvm/function.h#L62) |
 | `fvm_function_invoke` | function | [include/flashvm/function.h:79](../../../include/flashvm/function.h#L79) |
 | `fvm_gc_pin` | function | [include/flashvm/gc.h:60](../../../include/flashvm/gc.h#L60) |
@@ -79,5 +79,5 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_rdispatch_take` | function | [include/flashvm/rdispatch.h:156](../../../include/flashvm/rdispatch.h#L156) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../../../include/flashvm/flashvm.h#L74) |
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../../../include/flashvm/flashvm.h#L78) |
-| `fvm_sinteger_write` | function | [include/flashvm/srecord.h:62](../../../include/flashvm/srecord.h#L62) |
+| `fvm_sinteger_write` | function | [include/flashvm/srecord.h:61](../../../include/flashvm/srecord.h#L61) |
 <!-- source-links:end -->

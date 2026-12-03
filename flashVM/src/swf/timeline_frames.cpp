@@ -62,6 +62,12 @@ static FVM_Result build_control(FVM_Context *c, const FVM_SWFPlacement &control,
         fvm_value_number(&value, values[i]);
         record->properties[fields[i]] = value;
     }
+    if (control.tag == FVM_SWF_TAG_SET_TAB_INDEX)
+    {
+        FVM_Value value;
+        fvm_value_number(&value, control.tab_index);
+        record->properties["swf_tab_index"] = value;
+    }
     /* [GC:] The symbol edge retains its definition without a process-local dictionary pointer. */
     if (control.flags & 2)
     {

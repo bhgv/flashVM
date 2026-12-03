@@ -188,6 +188,9 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->swf_loaded = false;
     context->swf_source_size = 0;
     context->swf_root = 0;
+    context->swf_library_reader = 0;
+    context->swf_library_userdata = 0;
+    context->swf_importing = false;
     context->swf_frame_fraction = 0;
     context->swf_advancing = false;
     context->movieclip_sound_callback = 0;
@@ -365,8 +368,8 @@ void fvm_context_destroy(FVM_Context *context)
  * RU: При успехе заменить SWF контекста из length заимствованных байтов. */
 FVM_Result fvm_load_memory(FVM_Context *context, const void *data, size_t length)
 {
-    if (!context || (!data && length) || context->movieclip_sound_busy || context->swf_advancing || context->destroying ||
-        context->gc_collecting || context->gc_releasing)
+    if (!context || (!data && length) || context->movieclip_sound_busy || context->swf_advancing || context->swf_importing ||
+        context->destroying || context->gc_collecting || context->gc_releasing)
     {
         return FVM_INVALID_ARGUMENT;
     }

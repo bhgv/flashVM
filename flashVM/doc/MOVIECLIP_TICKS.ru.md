@@ -1,6 +1,6 @@
 # Ticks MovieClip и необязательные обработчики — v0.624
 
-[English](MOVIECLIP_TICKS.md). [fvm_movieclip_advance](../include/flashvm/movieclip.h#L160) синхронно исполняет ticks в потоке
+[English](MOVIECLIP_TICKS.md). [fvm_movieclip_advance](../include/flashvm/movieclip.h#L166) синхронно исполняет ticks в потоке
 владельца контекста: начальные блоки, переход кадра, действия, onEnterFrame и обход
 снимка детей по глубине. Остановленный и однокадровый клип также получает обработчик.
 Здесь нет poll таймеров, растеризации или показа устройства; отдельный контракт
@@ -41,7 +41,7 @@
 
 ## Поиск метода и изменение сцены
 
-onEnterFrame использует [fvm_object_call_optional](../src/capi/value_c.cpp#L1623), как другие явные события.
+onEnterFrame использует [fvm_object_call_optional](../src/capi/value_c.cpp#L1642), как другие явные события.
 Собственные/унаследованные Function, getter и зарегистрированные native methods
 получают исходный клип как receiver. Сохраняются владелец определения и метаданные
 superclass; getter вызывается один раз. Отсутствующее или невызываемое свойство
@@ -113,10 +113,10 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_EXCEPTION` | enum constant | [include/flashvm/flashvm.h:50](../include/flashvm/flashvm.h#L50) |
 | `FVM_ExecutionWorkScope` | class | [src/core/execution_work_scope.hpp:11](../src/core/execution_work_scope.hpp#L11) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:160](../include/flashvm/movieclip.h#L160) |
+| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:166](../include/flashvm/movieclip.h#L166) |
 | `FVM_MOVIECLIP_ADVANCE_MAX_DEPTH` | macro / define | [src/standard/movieclip_constants.h:32](../src/standard/movieclip_constants.h#L32) |
 | `FVM_MOVIECLIP_MAX_TICKS_PER_CALL` | macro / define | [src/standard/movieclip_constants.h:40](../src/standard/movieclip_constants.h#L40) |
 | `FVM_NativeCallGuard` | class | [src/core/native_call_guard.hpp:11](../src/core/native_call_guard.hpp#L11) |
-| `fvm_object_call_optional` | function | [src/capi/value_c.cpp:1623](../src/capi/value_c.cpp#L1623) |
+| `fvm_object_call_optional` | function | [src/capi/value_c.cpp:1642](../src/capi/value_c.cpp#L1642) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 <!-- source-links:end -->

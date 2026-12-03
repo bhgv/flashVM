@@ -53,6 +53,11 @@ typedef struct FVM_DesktopNavigation
 static FVM_Result service_requests(FVM_Context *, FVM_DesktopNavigation *);
 
 
+/* EN: Resolve an authored library with this navigation session's file and URL policy.
+ * RU: Разрешить библиотеку по правилам файлов и URL текущего сеанса. */
+static FVM_Result read_swf_library(const char *, const char *, FVM_SWFLibrarySource *, void *);
+
+
 /* [GC:] Release all native FIFO ownership before the corresponding context is destroyed. */
 static void discard_requests(FVM_Context *context, FVM_DesktopNavigation *navigation)
 {

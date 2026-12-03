@@ -54,7 +54,7 @@ never both. No physical window or device is required.
 
 The application path is described in [event-driven rendering](../../../doc/RENDER_ASYNC.md).
 The VM owner captures real MovieClip contours with
-[`fvm_movieclip_capture_paths`](../../../include/flashvm/movieclip.h#L198); the sink copies each borrowed contour before returning.
+[`fvm_movieclip_capture_paths`](../../../include/flashvm/movieclip.h#L204); the sink copies each borrowed contour before returning.
 The desktop adds immutable text, clipping and opacity commands. A persistent
 coordinator invokes the parallel batch away from the VM owner. Only damaged
 64×64 tiles are drawn and uploaded; unchanged overlapping layers are replayed
@@ -78,7 +78,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_movieclip_capture_paths` | function | [include/flashvm/movieclip.h:198](../../../include/flashvm/movieclip.h#L198) |
+| `fvm_movieclip_capture_paths` | function | [include/flashvm/movieclip.h:204](../../../include/flashvm/movieclip.h#L204) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../../../include/flashvm/flashvm.h#L49) |
 | `fvm_render_jobs_run` | function | [include/flashvm/render_jobs.h:25](../../../include/flashvm/render_jobs.h#L25) |
 | `fvm_render_queue_create` | function | [include/flashvm/render_queue.h:32](../../../include/flashvm/render_queue.h#L32) |
