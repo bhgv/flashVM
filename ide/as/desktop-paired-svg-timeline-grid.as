@@ -16,8 +16,8 @@ desktopSVGTimelineGrid = function(width, height, layers) {
 };
 
 
-// EN: Give each labelled or scripted frame a small, independent ruler mark.
-// RU: Поставить отдельную отметку метки или скрипта на шкале кадров.
+// EN: Mark labels, scripts and the adjacent frames of the active drawing aid.
+// RU: Отметить метки, скрипты и соседние кадры активной подсказки на шкале.
 paintDesktopSVGTimelineRuler = function(editor, panel, width, view, grid) {
     var left = _root.paintDesktopSVGSceneButton(panel, 20, "<", [0, 20, 18, 19], false);
     var right = _root.paintDesktopSVGSceneButton(panel, 21, ">", [width - 18, 20, 18, 19], false);
@@ -27,11 +27,19 @@ paintDesktopSVGTimelineRuler = function(editor, panel, width, view, grid) {
         scripts[view[9][at]] = true;
         at = at + 1;
     }
+    var onion = _root.desktopSVGOnionActive(editor);
     at = 0;
     while (Math.max(0, grid[1] - at)) {
         var frame = editor.timelineOrigin + at;
         var cell = _root.paintDesktopSVGSceneButton(panel, 100 + frame, "" + frame,
             [grid[0] + at * grid[2], 20, grid[2], 19], !(frame - view[0]));
+        var previous = !(frame - view[0] + 1);
+        var next = !(frame - view[0] - 1);
+        if (onion * (previous + next) * !Math.max(0, frame - view[4])) {
+            var band = cell.createEmptyMovieClip("onionMark", 3);
+            var mark = _root.paintDesktopSVGRect(band, 2, 1, Math.max(1, cell._hitWidth - 4), 2,
+                desktopSVGOnionColors[next * 1]);
+        }
         if (!!scripts[frame] + !!view[10][frame]) {
             var marks = cell.createEmptyMovieClip("frameMarks", 2);
             if (scripts[frame]) {

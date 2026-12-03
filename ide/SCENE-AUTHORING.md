@@ -87,6 +87,19 @@ order. Movie labels and ActionScript stay at the frame numbers on the ruler.
 **Ctrl+Z** and **Ctrl+Y** undo and redo the operation and show the restored
 playhead if it crosses a page.
 
+### See the adjacent frames
+
+Turn on **Onion** in **Scene → Timeline** when drawing a new pose. The
+previous frame appears in translucent red and the next in translucent blue.
+Matching marks on the frame ruler identify both exposures. The overlay samples
+visible layers, including bitmaps and motion between keys. Objects held from
+the same key as the current frame are drawn once. Zoom moves the overlays
+with the page, and the drawing and selection tools still act on the current
+exposure.
+
+Each editor has its own **Onion** toggle. **Play** and **Movie → Test** suspend
+the overlay until editing resumes. Save and Export SWF use the authored scene.
+
 ## Name a frame
 
 Select a frame in **Scene → Timeline** and click **Label**. Enter a unique

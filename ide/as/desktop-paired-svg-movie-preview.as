@@ -92,7 +92,7 @@ failDesktopSVGTest = function(editor, message) {
     var stopped = _root.stopDesktopSVGTest(editor);
     editor.sceneNotice = message;
     var drawn = _root.paintDesktopSVGScenePanel(editor);
-    var shown = _root.presentDesktopEditor(editor.pane);
+    var shown = _root.finishDesktopSVGFrame(editor);
 };
 
 

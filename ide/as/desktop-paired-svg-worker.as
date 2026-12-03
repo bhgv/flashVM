@@ -105,6 +105,7 @@ startDesktopSVG = function(editor, source) {
                     var applied = _root.applyDesktopSVG(editor, current);
                 }
                 var next = _root.sendDesktopEditorJob(editor);
+                var preview = _root.pumpDesktopSVGOnion(editor);
             }
         }
     });
@@ -122,7 +123,7 @@ startDesktopSVG = function(editor, source) {
             _root.desktopSVGCommands,
             [_root.desktopSVGMerge, _root.desktopSVGStrip, _root.desktopSVGClipContour, _root.desktopSVGClipEdge]],
         [_root.desktopSVGBounds, _root.desktopSVGAnchor, _root.desktopSVGTransform, _root.desktopSVGCapsule,
-            _root.desktopSVGPathPlan, _root.desktopSVGSelectionHints,
+            [_root.desktopSVGPathPlan, _root.desktopSVGOnionModel], _root.desktopSVGSelectionHints,
             [_root.desktopSVGNodeMutation, _root.desktopSVGTransformPoint]],
         [_root.desktopSVGTimeline, _root.desktopSVGSceneLimits, _root.desktopSVGSymbols,
             _root.desktopSVGSceneCover, _root.desktopSVGSceneFile, [_root.desktopSVGLayerActions, _root.desktopSVGKeyRetime],

@@ -12,6 +12,7 @@ desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
     var writeScene = model.sceneFile[1];
     var view = plan[0];
     var path = plan[1];
+    var onion = plan[2];
     return function(job) {
         var op = job[1];
         var sequence = job[0];
@@ -44,7 +45,7 @@ desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
                     if (job[4]) {
                         part = job[4];
                     }
-                    result = path(sequence, job[2], job[3], part);
+                    result = path(sequence, job[2], job[3], part, job[5]);
                 } else {
                     if (!op.indexOf("freeze") + !op.indexOf("movieSnapshot")) {
                         finish();
@@ -62,6 +63,9 @@ desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
                         }
                     }
                 }
+            }
+            if (!op.indexOf("onion")) {
+                result = onion(sequence, job[2], job[3], job[4]);
             }
             if (!op.indexOf("cancel")) {
                 model.origin = false;

@@ -3,11 +3,32 @@
 // RU: Вычислять точки кривых и публиковать изменения контуров в потоке SVG.
 
 
-// EN: Project ordered path identities, view state and bounded drawing fragments.
-// RU: Подготовить упорядоченные ID путей, вид и ограниченные части рисунка.
-desktopSVGPlan = function(model, bounds, path, selected) {
-    var shapePart = function(sequence, identity, offset, part) {
-        var shapes = model.visiblePaths();
+// EN: Combine the worker's model, bounds and selection helpers with the path
+// encoder and adjacent-exposure factory in readers.
+// RU: Связать модель, границы и выделение с кодированием пути и чтением
+// соседних экспозиций из readers в потоке документа.
+desktopSVGPlan = function(model, bounds, readers, selected) {
+    var path = readers[0];
+    var makeOnion = readers[1];
+    var onion = makeOnion(model);
+
+
+    // EN: Read one bounded fragment by identity, offset and leaf index.
+    // An optional [ticket, side] selects a held preview and its own library.
+    // RU: Прочитать часть по ID, смещению и номеру компонента.
+    // Необязательные [билет, сторона] выбирают снимок с его библиотекой.
+    var shapePart = function(sequence, identity, offset, part, preview) {
+        var shapes = [];
+        var library = model.scene[1];
+        if (preview) {
+            var projection = model.onionProjection;
+            if (!!projection * !(projection[0] - preview[0])) {
+                shapes = projection[preview[1] + 1];
+                library = projection[1];
+            }
+        } else {
+            shapes = model.visiblePaths();
+        }
         var at = 0;
         var found = false;
         while (!found * Math.max(0, shapes.length - at)) {
@@ -17,12 +38,11 @@ desktopSVGPlan = function(model, bounds, path, selected) {
             }
             at = at + 1;
         }
-        if (!(identity + 1)) {
+        if (!(identity + 1) * !preview) {
             found = model.draft;
         }
         var result = [sequence, "gone", identity];
         if (found) {
-            var library = model.scene[1];
             var parent = false;
             var group = !!found[7] * !library[found[7] - 1][1].indexOf("g");
             if (group) {
@@ -49,6 +69,10 @@ desktopSVGPlan = function(model, bounds, path, selected) {
         }
         return result;
     };
+
+
+    // EN: Copy the editable frame's drawing, tools and timeline for this sequence.
+    // RU: Скопировать рисунок, инструменты и таймлайн выбранного кадра для ответа.
     var view = function(sequence) {
         var ids = [];
         var names = [];
@@ -83,5 +107,5 @@ desktopSVGPlan = function(model, bounds, path, selected) {
         var metadata = reply.push(names, model.timelineView(), targets);
         return reply;
     };
-    return [view, shapePart];
+    return [view, shapePart, onion];
 };

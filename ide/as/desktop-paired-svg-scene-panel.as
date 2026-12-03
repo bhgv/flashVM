@@ -45,7 +45,7 @@ paintDesktopSVGScenePanel = function(editor) {
         var signature = editor.sceneTab + "|" + editor.timelineOrigin + "|" + editor.timelineLayerTop +
             "|" + editor.libraryCursor + "|" +
             !!editor.scenePlaying + "|" + !!editor.sceneTesting + "|" + editor.movieFrame + "|" +
-            !!editor.frameDraft + "|" + view.join("|") + "|" + editor.sceneNotice;
+            !!editor.frameDraft + "|" + !!editor.onionEnabled + "|" + view.join("|") + "|" + editor.sceneNotice;
         var panel = palette.controls;
         if (!panel + !!signature.indexOf(editor.scenePanelKey) + Math.abs(signature.length - editor.scenePanelKey.length)) {
             editor.scenePanelKey = signature;
@@ -80,13 +80,15 @@ paintDesktopSVGSceneControls = function(editor, panel, width, view) {
     var drawn = paint(editor, panel, width, view);
     var timeline = !(editor.sceneTab - 2);
     var label = view[10][view[0]];
-    var labelWidth = Math.min(60, width / 3);
+    var buttonWidth = Math.min(60, width / 4);
     var grid = editor.scenePalette.timelineGrid;
     var y = 60 + timeline * grid[3] * desktopSVGTimelineRowHeight;
     var statusX = 2;
     if (timeline) {
         var control = _root.paintDesktopSVGSceneButton(panel, 28, "Label",
-            [width - labelWidth, y, labelWidth, 19], !!label);
+            [width - buttonWidth, y, buttonWidth, 19], !!label);
+        var onion = _root.paintDesktopSVGSceneButton(panel, 29, "Onion",
+            [width - 2 * buttonWidth, y, buttonWidth, 19], editor.onionEnabled);
         if (Math.max(0, view[2].length - grid[3])) {
             var up = _root.paintDesktopSVGSceneButton(panel, 38, "↑", [0, y, 18, 19], false);
             var down = _root.paintDesktopSVGSceneButton(panel, 39, "↓", [18, y, 18, 19], false);
@@ -94,7 +96,7 @@ paintDesktopSVGSceneControls = function(editor, panel, width, view) {
         }
     }
     var notice = panel.createTextField("status", 5, statusX, y,
-        Math.max(1, width - statusX - 2 - timeline * labelWidth), 18);
+        Math.max(1, width - statusX - 2 - timeline * 2 * buttonWidth), 18);
     notice.text = editor.sceneNotice;
     if (!editor.sceneNotice * timeline * !!label) {
         notice.text = "Frame " + view[0] + " · " + label;

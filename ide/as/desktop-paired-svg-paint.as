@@ -100,6 +100,7 @@ resizeDesktopSVGPage = function(editor) {
 // EN: Add a viewport and bind its companion without moving the editor window.
 // RU: Добавить область просмотра и привязать палитру без перемещения редактора.
 bindDesktopSVG = function(editor, pane) {
+    var reset = _root.resetDesktopSVGOnion(editor);
     editor.pane = pane;
     editor.paths = false;
     editor.inkPreview = [];
@@ -141,7 +142,12 @@ projectDesktopSVG = function(editor) {
             display, display, width / 2 - camera[1] * display, height / 2 - camera[2] * display, true);
         paths._visible = false;
         if (pixels) {
-            var attached = editor.paper.attachBitmap(pixels, 2, "never", false);
+            // EN: A removable clip owns the static texture through camera reset.
+            // RU: Съёмный клип удерживает статический растр до сброса камеры.
+            if (!old) {
+                old = editor.paper.createEmptyMovieClip("cameraProjection", 2);
+            }
+            var attached = old.attachBitmap(pixels, 1, "never", false);
         }
     } else {
         if (old) {

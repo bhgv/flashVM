@@ -55,6 +55,8 @@ makeDesktopSVG = function(slot, info) {
     svg.timelineOrigin = 1;
     svg.timelineLayerTop = 0;
     svg.timelineScrubSerial = 0;
+    svg.onionEnabled = false;  // EN/RU: Pane preference / настройка панели.
+    svg.onionTicket = 0;      // EN/RU: Latest sample request / последний запрос кадров.
     svg.sceneNotice = "";
     svg.queue = [];
     return svg;
@@ -72,12 +74,15 @@ commitDesktopSVG = function() {
         if (info) {
             if (!editor + !!(editor.instance - info[0]) + !!Math.max(0, info[1] - editor.base)) {
                 var position = false;
+                var onion = false;
                 if (!!editor * !(editor.instance - info[0])) {
                     position = editor.scenePalettePosition;
+                    onion = editor.onionEnabled;
                 }
                 var stopped = _root.retireDesktopEditor(editor);
                 editor = _root.makeDesktopSVG(slot, info);
                 editor.scenePalettePosition = position;
+                editor.onionEnabled = onion;
                 desktopSVG[slot] = editor;
                 var loaded = _root.loadDesktopSVG(editor);
             }

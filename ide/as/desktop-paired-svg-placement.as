@@ -20,39 +20,41 @@ placeDesktopSVGObject = function(clip, value) {
 };
 
 
-// EN: Publish the ready clip after attaching pixels to its private child depth.
-// RU: Опубликовать готовый клип после присоединения пикселей на его глубину.
-attachDesktopSVGImage = function(editor, state, matrix, bitmap) {
+// EN: Place the decoded bitmap on this layer's ready leaf and advance delivery.
+// RU: Разместить декодированный растр в компоненте слоя и продолжить доставку.
+attachDesktopSVGImage = function(editor, layer, state, matrix, bitmap) {
     if (bitmap) {
         var placed = _root.placeDesktopSVGObject(state.target, matrix);
         var attached = state.target.attachBitmap(bitmap, 1, "never", true);
     } else {
         editor.sceneNotice = "Cannot decode a scene image.";
     }
-    var shown = _root.finishDesktopSVGPart(editor, state);
+    var shown = _root.finishDesktopSVGPart(editor, layer, state);
 };
 
 
-// EN: Receive bounded asset fragments and decode once per cached resource.
-// RU: Получить части ресурса и декодировать его один раз, пока он в кэше.
-receiveDesktopSVGImage = function(editor, state, result, offset) {
+// EN: Receive a layer's bounded asset fragment at offset and cache its pixels
+// across the editable and adjacent frames. The decoder owns its copied source.
+// RU: Принять часть ресурса слоя по смещению и сохранить пиксели в общем кэше
+// текущего и соседних кадров. Копией исходника владеет декодер.
+receiveDesktopSVGImage = function(editor, layer, state, result, offset) {
     var token = result[6][0];
     var bitmap = editor.sceneImages[token];
     if (bitmap) {
-        var shown = _root.attachDesktopSVGImage(editor, state, result[7], bitmap);
+        var shown = _root.attachDesktopSVGImage(editor, layer, state, result[7], bitmap);
     } else {
         if (!offset) {
             state.source = [];
         }
         var stored = state.source.push(result[3]);
         if (!result[5]) {
-            var more = _root.collectDesktopSVGPath(editor, state, result[4]);
+            var more = _root.continueDesktopSVGPath(editor, layer, state, result[4]);
         } else {
             var matrix = result[7];
             var source = state.source.join("");
             state.source = false;
             state.imageTask = _root.decodeDesktopSVGImage(source, function(bitmap) {
-                var current = editor.painted[state.id];
+                var current = layer.painted[state.id];
                 if (!editor.closed * !!current * !(state.generation - editor.geometry) *
                     !(state.delivery - current.delivery)) {
                     current.imageTask = false;
@@ -64,7 +66,7 @@ receiveDesktopSVGImage = function(editor, state, result, offset) {
                             editor.sceneImages[stale] = false;
                         }
                     }
-                    var attached = _root.attachDesktopSVGImage(editor, current, matrix, bitmap);
+                    var attached = _root.attachDesktopSVGImage(editor, layer, current, matrix, bitmap);
                 }
             });
         }

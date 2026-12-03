@@ -2,11 +2,18 @@
 // EN: Apply only the current pane's changed paths and decorations.
 // RU: Применять только изменённые контуры и оформление текущей панели.
 
-// EN/RU: Append a bounded plan fragment / Добавить ограниченную часть плана.
-collectDesktopSVGPath = function(editor, wanted, offset) {
-    var queued = _root.queueDesktopEditorJob(editor, ["path", wanted.id, offset, wanted.part], function(result) {
+// EN: Read a bounded fragment for the borrowed layer and exact path delivery.
+// Preview reads carry the worker's snapshot ticket and the side of the playhead.
+// RU: Прочитать часть пути для данного слоя и текущей доставки. Для соседнего
+// кадра запрос содержит билет снимка и сторону от курсора.
+collectDesktopSVGPath = function(editor, layer, wanted, offset) {
+    var request = ["path", wanted.id, offset, wanted.part];
+    if (layer.onion) {
+        var recorded = request.push([layer.ticket, layer.onion]);
+    }
+    var queued = _root.queueDesktopEditorJob(editor, request, function(result) {
         if (!editor.closed * !!editor.paths * !(editor.geometry - wanted.generation)) {
-            var current = editor.painted[wanted.id];
+            var current = layer.painted[wanted.id];
             if (!!current * !(current.delivery - wanted.delivery)) {
                 if (!offset) {
                     current.partCount = result[8];
@@ -24,20 +31,26 @@ collectDesktopSVGPath = function(editor, wanted, offset) {
                         var placed = _root.placeDesktopSVGObject(current.target, result[7]);
                         var first = _root.beginDesktopSVGPath(current.target, result[6]);
                     }
-                    var copied = current.parts.push(result[3]);
+                    if (!layer.onion) {
+                        var copied = current.parts.push(result[3]);
+                    }
                     var drawn = _root.replayDesktopSVGPath(current, result[3]);
                     if (!result[5]) {
-                        var more = _root.collectDesktopSVGPath(editor, wanted, result[4]);
+                        var more = _root.continueDesktopSVGPath(editor, layer, wanted, result[4]);
                     } else {
                         var end = current.target.endFill();
-                        if (!(current.partCount - 1) * !result[9]) {
+                        if (!layer.onion * !(current.partCount - 1) * !result[9]) {
                             editor.plans[wanted.id] = [current.style, current.parts, current.matrix];
                         }
-                        var shown = _root.finishDesktopSVGPart(editor, current);
+                        var shown = _root.finishDesktopSVGPart(editor, layer, current);
                     }
                 }
                 if (!result[1].indexOf("image")) {
-                    var image = _root.receiveDesktopSVGImage(editor, current, result, offset);
+                    var image = _root.receiveDesktopSVGImage(editor, layer, current, result, offset);
+                }
+                if (layer.onion * !result[1].indexOf("gone")) {
+                    current.ready = true;
+                    var retired = _root.finishDesktopSVGFrame(editor);
                 }
             }
         }
@@ -45,12 +58,26 @@ collectDesktopSVGPath = function(editor, wanted, offset) {
 };
 
 
-// EN: Finish a displayed leaf, then read the next leaf or publish the owning clip.
-// RU: Завершить компонент и запросить следующий либо опубликовать клип экземпляра.
-finishDesktopSVGPart = function(editor, state) {
+// EN: Continue an editable path immediately or remember a preview fragment's
+// byte or node offset until the document queue is idle.
+// RU: Сразу продолжить редактируемый путь или запомнить смещение байта или
+// точки соседнего кадра до освобождения очереди документа.
+continueDesktopSVGPath = function(editor, layer, state, offset) {
+    if (layer.onion) {
+        state.offset = offset;
+        var pump = _root.pumpDesktopSVGOnion(editor);
+    } else {
+        var more = _root.collectDesktopSVGPath(editor, layer, state, offset);
+    }
+};
+
+
+// EN: Complete a leaf on this display layer, then advance or publish its clip.
+// RU: Завершить компонент слоя и перейти дальше либо опубликовать клип.
+finishDesktopSVGPart = function(editor, layer, state) {
     if (Math.max(0, state.partCount - state.part - 1)) {
         state.part = state.part + 1;
-        var more = _root.collectDesktopSVGPath(editor, state, 0);
+        var more = _root.continueDesktopSVGPath(editor, layer, state, 0);
     } else {
         state.ready = true;
         var shown = _root.finishDesktopSVGFrame(editor);
@@ -87,8 +114,9 @@ finishDesktopSVGFrame = function(editor) {
             paper._svgWhite = true;
         }
         var draft = _root.paintDesktopSVGDraft(editor);
+        var onion = _root.showDesktopSVGOnion(editor);
         var camera = editor.frame[4].join("|");
-        if (draft + editor.projectionDirty + !!camera.indexOf(editor.cameraKey) +
+        if (draft + onion + editor.projectionDirty + !!camera.indexOf(editor.cameraKey) +
             Math.abs(camera.length - editor.cameraKey.length)) {
             var project = _root.projectDesktopSVG(editor);
             editor.projectionDirty = false;
@@ -102,6 +130,7 @@ finishDesktopSVGFrame = function(editor) {
         }
         var drawn = _root.presentDesktopEditor(editor.pane);
         var preview = _root.scheduleDesktopSVGPlayback(editor);
+        var adjacent = _root.pumpDesktopSVGOnion(editor);
     }
 };
 
@@ -139,7 +168,7 @@ paintDesktopSVGPane = function(editor) {
     var order = ids.join(",");
     var previous = editor.pathIds.join(",");
     if (!!order.indexOf(previous) + Math.abs(order.length - previous.length)) {
-        var paths = _root.updateDesktopSVGPaths(editor, ids);
+        var paths = _root.updateDesktopSVGPaths(editor, editor, ids);
     }
     var names = _root.paintDesktopSVGId(editor);
     var timeline = _root.paintDesktopSVGScenePanel(editor);

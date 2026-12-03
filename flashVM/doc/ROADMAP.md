@@ -1,5 +1,20 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1927 — Preview adjacent SVG frames with onion skin
+
+Each SVG timeline can tint the previous and next frame red and blue. The
+document worker samples visible layers and tween poses for the current editing
+revision. The owner draws the guide above static artwork and clips it with the
+camera. Playback suspends the guide, and SVG and SWF use the authored content.
+
+Таймлайн SVG показывает соседние кадры красным и синим. Поток документа
+вычисляет видимые слои и позы интерполяции для текущей ревизии. Интерфейс
+показывает подсветку поверх рисунка и обрезает её по области камеры. При
+проигрывании подсветка скрыта, а SVG и SWF используют авторское содержимое.
+
+[See the adjacent frames](../../ide/SCENE-AUTHORING.md#see-the-adjacent-frames) ·
+[Подсветка соседних кадров](../../ide/SCENE-AUTHORING.ru.md#подсветка-соседних-кадров)
+
 ## v0.1926 — Move and duplicate timeline keys
 
 Key drags move single-layer exposures. Ctrl-drag copies them, and holding
