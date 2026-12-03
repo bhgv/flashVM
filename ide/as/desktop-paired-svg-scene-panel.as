@@ -96,12 +96,15 @@ paintDesktopSVGScenePanel = function(editor) {
                 if (!(editor.sceneTab - 3)) {
                     var library = _root.paintDesktopSVGLibrary(editor, panel, width, view);
                 } else {
-                    var movie = _root.paintDesktopSVGMovie(editor, panel, width, view);
+                    var movie = _root.paintDesktopSVGMovie(editor, panel, width);
                 }
             }
         }
         var notice = panel.createTextField("status", 5, 2, 58, width - 4, 18);
         notice.text = editor.sceneNotice;
+        if (!editor.sceneNotice * !(editor.sceneTab - 4)) {
+            notice.text = _root.desktopSVGMovieStatus(editor, view);
+        }
         if (view[5]) {
             notice.text = view[5];
         }

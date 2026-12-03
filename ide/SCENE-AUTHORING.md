@@ -88,24 +88,29 @@ after creation can leave a partial new file. Export has a 4 MiB limit.
 
 ## Run a script on a frame
 
-1. Select the frame in **Scene → Timeline**. In **Scene → Movie**, choose
-   **Load AS2** and enter the workspace path of a UTF-8 source file.
-   The editor marks a frame with accepted code using `A`. A compiler error
-   leaves the previous script in place and shows the source line when available.
-2. Press **Ctrl+S** to save the source with the scene. **Save AS2** copies
-   the stored source to an unused workspace path for editing. Load that file
-   again to apply changes. **Clear AS2** removes the script from the frame.
-   Undo and Redo cover attachment, replacement and removal.
-3. Use **Movie → Test** or **Ctrl+Enter** to run the scene and click its
+1. Select a frame in **Scene → Timeline**, then press **F9** or choose
+   **Scene → Movie → Edit AS2**. The frame editor supports multiline
+   text, syntax coloring, selection and local Undo and Redo.
+2. Choose **Apply** to check and attach the draft. A compiler error shows
+   the line when available and keeps the draft open. **Cancel** or **Esc**
+   discards the draft. An accepted edit is one scene Undo item. Applying
+   empty text clears the action. The timeline marks accepted code with `A`.
+3. Choose **Apply & Test** or press **Ctrl+Enter** in the frame editor
+   to check the draft and run the changed movie. You can also use
+   **Movie → Test** or **Ctrl+Enter** on the page to run the scene and click its
    artwork on the page. A frame action runs after its placements are ready.
    The test uses an in-memory SWF of the queued revision in a separate
    FlashVM context with its own timeline, object names and globals. The
    editable playhead and artwork stay at the prior revision. The test stops
    with a message if the build fails or a script exhausts its execution budget.
-4. Choose **Movie → Export SWF** to keep a standalone movie built by the
-   same exporter.
+4. Press **Ctrl+S** on the page to save the SVG with its frame code.
+   **Movie → Export SWF** produces a standalone movie from the same revision.
 
-For example, name a root-level placement `hero.card` and attach this file
+**Load AS2** checks and imports a UTF-8 file from the workspace. **Save AS2**
+copies the accepted source to a new path. **Clear AS2** removes the action as
+a scene edit. In the frame editor, **Ctrl+S** is a shortcut for **Apply**.
+
+For example, name a root-level placement `hero.card` and attach this code
 to a frame where it is visible:
 
 ```actionscript
@@ -138,4 +143,5 @@ A scene supports up to 8 layers, 16 definitions, 64 keys and frame numbers
 SVG budgets. [Scene validation](dis/bridge/idevectorscene.b) ·
 [SWF writer](as/desktop-paired-swf-movie.as) · [Movie check](tests/check_scene_movie.py) ·
 [Test playback](../flashVM/src/styxrpc/player_preview.cpp) ·
+[Frame editor](as/desktop-paired-svg-frame-editor.as) ·
 [Frame script check](tests/check_scene_actions.py)

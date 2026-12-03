@@ -90,7 +90,7 @@ desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
             }
             if (!op.indexOf("putFrameSource")) {
                 var completed = finish();
-                var applied = model.putFrameSource(model.sceneValue(), job[2], job[3]);
+                var applied = model.putFrameSource(model.sceneValue(), job[2], job[3], job[4]);
             }
             if (!op.indexOf("readFrameSource")) {
                 var scripts = model.sceneValue()[2];

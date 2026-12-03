@@ -45,9 +45,11 @@ desktopSVGFrameModel = function(model) {
         return cost;
     };
 
-    // EN: Apply an admitted copied source or remove a script as one Undo item.
-    // RU: Сохранить принятую копию исходника либо удалить скрипт одной правкой Undo.
-    model.putFrameSource = function(scene, frame, text) {
+    // EN: Apply a copied source as one Undo item. An optional [hex] guards
+    // a draft against replacing an intervening edit on the same frame.
+    // RU: Применить копию исходника одной правкой Undo. Необязательный [hex]
+    // защищает от замены более свежего исходника того же кадра.
+    model.putFrameSource = function(scene, frame, text, expected) {
         var old = scene[2];
         var scripts = [];
         if (old) {
@@ -59,11 +61,15 @@ desktopSVGFrameModel = function(model) {
             if (scripts[frame]) {
                 other = scripts[frame];
             }
-            if (Math.abs(other.length - text.length) + !!other.indexOf(text)) {
-                scripts[frame] = text;
-                var selected = model.selected;
-                if (model.adoptScene([scene[0], scene[1], scripts], model.layer, model.frame)) {
-                    model.selected = selected;
+            if (!!expected * (Math.abs(other.length - expected[0].length) + !!other.indexOf(expected[0]))) {
+                model.sceneError = "Frame source changed. Reopen Edit AS2 to load it.";
+            } else {
+                if (Math.abs(other.length - text.length) + !!other.indexOf(text)) {
+                    scripts[frame] = text;
+                    var selected = model.selected;
+                    if (model.adoptScene([scene[0], scene[1], scripts], model.layer, model.frame)) {
+                        model.selected = selected;
+                    }
                 }
             }
         }

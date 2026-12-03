@@ -27,8 +27,7 @@ function frameTestEdits(editor, step, view) {
             var seek = _root.pressDesktopSVGScene(editor, 104);
             frameTestStep = 10;
         } else {
-            var load = _root.frameTestPath(editor, 64, "first.as2");
-            frameTestStep = 1;
+            frameTestStep = 23;
         }
     }
     if (!(step - 1) * !(scripts.join(",").indexOf("1")) * !(scripts.length - 1)) {
@@ -44,8 +43,8 @@ function frameTestEdits(editor, step, view) {
         frameTestStep = 4;
     }
     if (!(step - 4) * !(scripts.length - 2) * !(scripts[1] - 4) * !(view[4] - 4)) {
-        var clear = _root.pressDesktopSVGScene(editor, 65);
-        frameTestStep = 5;
+        var edited = _root.pressDesktopSVGScene(editor, 67);
+        frameTestStep = 31;
     }
     if (!(step - 5) * !(scripts.length - 1)) {
         var undo = _root.desktopSVGKeyCode(editor, 90, true);
@@ -63,8 +62,8 @@ function frameTestEdits(editor, step, view) {
         var testing = _root.frameTestBegin(editor);
     }
     if (!(step - 10) * !(view[0] - 4) * !(scripts[1] - 4)) {
-        var recovered = _root.frameTestPath(editor, 66, "recovered.as2");
-        frameTestStep = 11;
+        var edited = _root.pressDesktopSVGScene(editor, 67);
+        frameTestStep = 26;
     }
     if (!(step - 11) * !editor.sceneScriptTask * !editor.sceneNotice.indexOf("AS2 source saved")) {
         var testing = _root.frameTestBegin(editor);
@@ -88,6 +87,7 @@ onTerminalEvent = function() {
     if (desktopReady * !!editor.frame * !editor.closed * !editor.pending * !editor.queue.length) {
         var step = frameTestStep;
         var edits = _root.frameTestEdits(editor, step, editor.frame[9]);
+        var drafted = _root.frameTestDraft(editor, step, editor.frame[9]);
         var preview = _root.frameTestPreview(editor, step, editor.frame[9]);
         var failed = _root.frameTestFailure(editor, step, editor.frame[9]);
         if (!(step - 12) * !desktopOutgoing) {

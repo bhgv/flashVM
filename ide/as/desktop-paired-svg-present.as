@@ -97,6 +97,9 @@ finishDesktopSVGFrame = function(editor) {
         if (editor.sceneMovie) {
             var testing = _root.paintDesktopSVGTest(editor);
         }
+        if (editor.frameDraft) {
+            var source = _root.paintDesktopFrameEditor(editor);
+        }
         var drawn = _root.presentDesktopEditor(editor.pane);
         var preview = _root.scheduleDesktopSVGPlayback(editor);
     }

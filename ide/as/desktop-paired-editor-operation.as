@@ -53,6 +53,16 @@ runDesktopEditorCommand = function(model, next, edit, navigation, project, color
         result = [handled, "part", model.frozen.substring(next[2], end), end];
         view = false;
     }
+    if (!action.indexOf("snapshot")) {
+        // EN/RU: Bound the copied whole buffer in UTF-16 units. / Ограничить копию буфера в единицах UTF-16.
+        var text = "";
+        var admitted = !Math.max(0, model.text.length - next[2]);
+        if (admitted) {
+            text = model.text;
+        }
+        result = [handled, "snapshot", text, admitted];
+        view = false;
+    }
     if (!action.indexOf("copy")) {
         var first = Math.min(model.anchor, model.caret);
         var last = Math.max(model.anchor, model.caret);

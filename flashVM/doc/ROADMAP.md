@@ -1,5 +1,22 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1922 — Edit frame ActionScript in the scene editor
+
+F9 and Edit AS2 open the selected frame's source in a multiline editor with
+syntax highlighting and local history. Apply compiles the ordered draft
+and commits it as one scene edit. Apply & Test runs the accepted revision.
+Compiler refusal retains the draft and reports the source line when known.
+The SVG stores the accepted UTF-8 bytes.
+
+F9 и Edit AS2 открывают исходник выбранного кадра в многострочной панели
+с подсветкой и локальной историей. Apply проверяет черновик и применяет
+его одной правкой сцены. Apply & Test запускает принятую ревизию.
+При отказе компиляции черновик остаётся открыт с сообщением и номером
+строки, если он известен. SVG хранит точные принятые байты UTF-8.
+
+[Scene authoring](../../ide/SCENE-AUTHORING.md#run-a-script-on-a-frame) ·
+[Создание сцен](../../ide/SCENE-AUTHORING.ru.md#скрипт-на-кадре)
+
 ## v0.1921 — Test scripted movies inside the scene editor
 
 Movie Test and Ctrl+Enter compile the same ordered SVG snapshot as

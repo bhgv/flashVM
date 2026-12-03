@@ -50,10 +50,14 @@ desktopSVGKeyCode = function(svg, code, control) {
 // RU: Направить клавиши и готовый текст в заимствованную SVG-панель.
 handleDesktopSVGKey = function(svg, kind, code, phase, text, control) {
     var consumed = true;
-    if (svg.objectIdEdit) {
-        consumed = _root.handleDesktopSVGIdKey(svg, kind, code, phase, text, control);
+    if (svg.frameDraft) {
+        consumed = _root.handleDesktopFrameEditorKey(svg, kind, code, phase, text, control);
     } else {
-        consumed = _root.handleDesktopSVGCanvasKey(svg, kind, code, phase, text, control);
+        if (svg.objectIdEdit) {
+            consumed = _root.handleDesktopSVGIdKey(svg, kind, code, phase, text, control);
+        } else {
+            consumed = _root.handleDesktopSVGCanvasKey(svg, kind, code, phase, text, control);
+        }
     }
     return consumed;
 };
@@ -68,8 +72,12 @@ handleDesktopSVGCanvasKey = function(svg, kind, code, phase, text, control) {
         var tested = _root.testDesktopSVGMovie(svg);
         var shown = _root.paintDesktopSVGPane(svg);
     } else {
-        if (!svg.sceneTesting) {
-            consumed = _root.handleDesktopSVGEditingKey(svg, kind, code, phase, text, control);
+        if (!(kind - 1) * !!phase * !(code - 120)) {
+            var opened = _root.openDesktopSVGFrameEditor(svg);
+        } else {
+            if (!svg.sceneTesting) {
+                consumed = _root.handleDesktopSVGEditingKey(svg, kind, code, phase, text, control);
+            }
         }
     }
     return consumed;

@@ -104,4 +104,7 @@ pressDesktopSVGMovieControl = function(editor, view, code) {
         var field = _root.openDesktopSVGField(editor, view[0], "New AS2 path for frame " + view[0],
             "frame-" + view[0] + ".as2", "frameSave", 1024);
     }
+    if (!(code - 67)) {
+        var edited = _root.openDesktopSVGFrameEditor(editor);
+    }
 };

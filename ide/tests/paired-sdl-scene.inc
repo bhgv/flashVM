@@ -17,6 +17,14 @@ static void inspect_scene_toggle(SDL_Renderer *renderer)
         scene_clicked = 1;
         click(365, 83);
         puts("PASS SDL clicked the visible Scene button");
+        if (getenv("FVM_PAIRED_TEST_FRAME_DRAFT"))
+        {
+            key(SDL_KEYDOWN, SDLK_F9, 0);
+            key(SDL_KEYUP, SDLK_F9, 0);
+            text("// Черновик\n");
+            text("_root.phase = ;\n");
+            puts("PASS SDL opened frame actions and entered multiline source");
+        }
     }
 }
 

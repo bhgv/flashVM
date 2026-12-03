@@ -3,13 +3,11 @@
 // RU: Проверить отдельное проигрывание, возврат к правкам и ошибку гостя.
 
 
-// EN: Restart while the first snapshot is still queued and enter through Ctrl+Enter.
-// RU: Перезапустить, пока первый снимок в очереди, и войти через Ctrl+Enter.
+// EN: Open the frame editor before applying the accepted draft and testing it.
+// RU: Открыть редактор перед применением принятого черновика и его проверкой.
 function frameTestBegin(editor) {
-    var started = _root.pressDesktopSVGScene(editor, 62);
-    var cancelled = _root.pressDesktopSVGScene(editor, 62);
-    var restarted = _root.handleDesktopSVGKey(editor, 1, 13, 1, "", true);
-    frameTestStep = 14;
+    var edited = _root.pressDesktopSVGScene(editor, 67);
+    frameTestStep = 28;
 }
 
 

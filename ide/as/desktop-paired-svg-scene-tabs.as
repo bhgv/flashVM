@@ -88,31 +88,36 @@ paintDesktopSVGLibrary = function(editor, panel, width, view) {
 };
 
 
-// EN: Show the selected object's link and the film test/export controls.
-// RU: Показать переход выбранного объекта и управление проверкой и экспортом.
-paintDesktopSVGMovie = function(editor, panel, width, view) {
+// EN: Describe the authored frame, selected link or active test in the status row.
+// RU: Показать в строке состояния кадр, переход выбранного объекта или проверку.
+desktopSVGMovieStatus = function(editor, view) {
     var status = "Frame " + view[0];
     if (view[8]) {
         status = "Button target: frame " + view[8];
     }
-    var test = "Test";
     if (editor.sceneTesting) {
         status = "Test movie";
         if (editor.sceneMovie) {
             status = "Testing frame " + editor.sceneMovie.frame;
         }
-        test = "Exit test";
     }
     var marker = ("," + view[9].join(",") + ",").indexOf("," + view[0] + ",") + 1;
     if (marker * !editor.sceneTesting) {
         status = status + " · AS2";
     }
-    var size = width * 2 / 9;
-    var label = panel.createTextField("movieStatus", 59, 2, 18, width / 3 - 4, 18);
-    label.text = status;
-    var field = _root.paintDesktopSVGSceneButton(panel, 64, "Load AS2", [width / 3, 18, size, 17], !!marker);
-    var saved = _root.paintDesktopSVGSceneButton(panel, 66, "Save AS2", [width / 3 + size, 18, size, 17], false);
-    var clear = _root.paintDesktopSVGSceneButton(panel, 65, "Clear AS2", [width / 3 + 2 * size, 18, size, 17], false);
+    return status;
+};
+
+
+// EN: Lay out source actions beside the test/export controls.
+// RU: Разместить команды исходника рядом с проверкой и экспортом.
+paintDesktopSVGMovie = function(editor, panel, width) {
+    var test = "Test";
+    if (editor.sceneTesting) {
+        test = "Exit test";
+    }
+    var source = _root.paintDesktopSVGSceneRow(panel, 18, width, [67, 64, 66, 65],
+        ["Edit AS2", "Load AS2", "Save AS2", "Clear AS2"]);
     var controls = _root.paintDesktopSVGSceneRow(panel, 37, width, [60, 61, 62, 63],
         ["Button", "Clear link", test, "Export SWF"]);
 };
