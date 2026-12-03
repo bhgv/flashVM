@@ -116,8 +116,12 @@
       "import-image",
       "make-symbol",
       "make-group",
+      "make-movieclip",
       "place-instance",
       "edit-symbol",
+      "edit-movieclip-code",
+      "rename-movieclip",
+      "link-movieclip",
       "update-symbol",
       "delete-asset"
     ]

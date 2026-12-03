@@ -36,6 +36,10 @@ function pollDesktopInput(resizeOnly) {
         desktopPointerPhase = hostInput.get("phase");
         desktopPointerCode = hostInput.get("code");
         desktopPointerTime = hostInput.get("timeMs");
+        if (desktopClipHold) {
+            var observed = _root.observeDesktopClipHold(2, desktopPointerCode, desktopPointerPhase,
+                hostInput.get("x"), hostInput.get("y"));
+        }
         if (!(desktopPointerCode - 2)) {
             desktopPointerCode = 7;
         }
@@ -46,7 +50,7 @@ function pollDesktopInput(resizeOnly) {
                 desktopPointerPhase = 1;
             }
         }
-        if (desktopPointerCode) {
+        if (desktopPointerCode * (desktopPointerCode - 4)) {
             desktopPointerSent = _root.sendDesktopPointer();
         }
     }
@@ -78,6 +82,8 @@ function pollDesktopInput(resizeOnly) {
         }
     }
     if (!(desktopInputKind - 5)) {
+        var hold = _root.cancelDesktopClipHold();
+        desktopClipPointer = false;
         desktopEditorShift = false;
         desktopEditorPointer = false;
         var held = desktopScenePaletteContact;
@@ -91,6 +97,9 @@ function pollDesktopInput(resizeOnly) {
         desktopOutgoing = "fvd1:000000010000000100010003000000000000000000000000";
     }
     if (!(desktopInputKind - 8)) {
+        if (desktopClipHold) {
+            var observed = _root.observeDesktopClipHold(8, hostInput.get("code"), hostInput.get("phase"), 0, 0);
+        }
         desktopGestureRouted = _root.routeDesktopTouch();
     }
     if (!(desktopInputKind - 7)) {

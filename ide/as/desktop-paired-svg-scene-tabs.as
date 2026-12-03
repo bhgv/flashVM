@@ -62,16 +62,23 @@ paintDesktopSVGLibrary = function(editor, panel, width, view) {
     var choice = Math.max(0, Math.min(list.length - 1, editor.libraryCursor));
     var name = "Library empty";
     if (list.length) {
-        name = "Edit " + list[choice][1] + "  " + (choice + 1) + "/" + list.length;
-    }
-    if (view[12]) {
-        name = "Done editing symbol";
+        var entry = list[choice];
+        name = entry[1] + "  " + (choice + 1) + "/" + list.length;
+        if (entry[3]) {
+            name = name + " · " + entry[4];
+        }
     }
     var left = _root.paintDesktopSVGSceneButton(panel, 50, "<", [0, 20, 17, 19], false);
     var title = _root.paintDesktopSVGSceneButton(panel, 51, name, [17, 20, width - 34, 19], true);
     var right = _root.paintDesktopSVGSceneButton(panel, 52, ">", [width - 17, 20, 17, 19], false);
     var commands = _root.paintDesktopSVGSceneRow(panel, 40, width, [53, 54, 58, 55, 56, 57],
         ["Import", "Symbol", "Group", "Place", "Update", "Delete"]);
+    var edit = "Edit";
+    if (view[12]) {
+        edit = "Done";
+    }
+    var clip = _root.paintDesktopSVGSceneRow(panel, 60, width, [59, 83, 84, 85],
+        [edit, "Code", "Rename", "ID"]);
 };
 
 

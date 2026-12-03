@@ -36,18 +36,22 @@ desktopSWFRecords = function(codec) {
         return bytes;
     };
 
-    // EN: Write a one-frame sprite with children in back-to-front order.
-    // RU: Записать однокадровый спрайт с дочерними объектами по порядку показа.
-    var sprite = function(id, parts) {
+    // EN: Write children in display order and an optional first-frame script.
+    // RU: Записать дочерние фигуры по порядку и необязательный код первого кадра.
+    var sprite = function(id, parts, actions) {
         var bytes = [];
         var encoded = scalar(bytes, id, 2);
         var encoded = scalar(bytes, 1, 2);
         var at = 0;
         while (Math.max(0, parts.length - at)) {
-            var child = place(parts[at][0], at + 1, parts[at][1], "");
+            var child = place(parts[at][0], at + 1, parts[at][1], parts[at][2]);
             var encoded = header(bytes, 26, child.length);
             bytes = bytes.concat(child);
             at = at + 1;
+        }
+        if (actions) {
+            var action = header(bytes, 12, actions.length);
+            bytes = bytes.concat(actions);
         }
         var closed = header(bytes, 1, 0);
         var closed = header(bytes, 0, 0);

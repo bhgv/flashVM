@@ -48,7 +48,11 @@ desktopSVGLibraryActions = function(model, bounds, makePlacement) {
             var asset = library[slot - 1];
             if (!!asset * !asset[1].indexOf("g") * model.shapes.length) {
                 var next = library.slice();
-                next[slot - 1] = model.makeGroup(asset[0], model.shapes);
+                var updated = model.makeGroup(asset[0], model.shapes);
+                if (asset[4]) {
+                    updated = [asset[0], "g", model.shapes.slice(), asset[3], asset[4]];
+                }
+                next[slot - 1] = updated;
                 if (model.assetOrder(next, 0)) {
                     var derived = model.refreshInstances(model.sceneArtwork(scene, scene[0], next));
                     var applied = model.adoptScene(derived, model.layer, model.frame);

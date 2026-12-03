@@ -28,6 +28,9 @@ desktopSVGSceneLimits = function(model) {
             var nodes = 5;
             var cover = 0;
             stored = stored + 160;
+            if (asset[4]) {
+                stored = stored + 128 + asset[4][2].length;
+            }
             if (!asset[1].indexOf("b")) {
                 var bytes = asset[2][3].length;
                 stored = stored + bytes;

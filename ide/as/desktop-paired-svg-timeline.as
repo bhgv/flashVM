@@ -112,7 +112,12 @@ desktopSVGTimeline = function(model) {
         while (Math.max(0, scene[1].length - at)) {
             var entry = scene[1][at];
             if (entry) {
-                var logged = library.push([at + 1, entry[0], entry[1]]);
+                var info = entry[4];
+                var state = [at + 1, entry[0], entry[1]];
+                if (info) {
+                    var clip = state.push(info[0], info[1], !!info[2]);
+                }
+                var logged = library.push(state);
             }
             at = at + 1;
         }

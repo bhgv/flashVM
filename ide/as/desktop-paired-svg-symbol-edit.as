@@ -40,6 +40,9 @@ desktopSVGSymbolEdit = function(model) {
             if (!!entry[1].indexOf("v") + Math.max(0, shapes.length - 1) + !!shapes[0][7]) {
                 next = model.makeGroup(entry[0], shapes);
             }
+            if (entry[4]) {
+                next = [entry[0], "g", shapes, entry[3], entry[4]];
+            }
             library[slot - 1] = next;
             if (model.assetOrder(library, 0)) {
                 var scene = model.refreshInstances(model.sceneArtwork(scene, scene[0], library));

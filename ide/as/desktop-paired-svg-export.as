@@ -22,6 +22,7 @@ buildDesktopSVGMovie = function(source, modelTools, exportTools, files, strings,
     var compileAction = fileTools[4];
     var scriptBytes = fileTools[5];
     var makeSceneRead = fileTools[6];
+    var compileClips = fileTools[7];
     var model = makeModel();
     var timeline = makeTimeline(model);
     var sampler = makeTween(model, modelTools[1][1], modelTools[1][2]);
@@ -55,6 +56,11 @@ buildDesktopSVGMovie = function(source, modelTools, exportTools, files, strings,
     }
     var parts = false;
     if (!failure) {
+        var scripts = compileClips(scene[1], compileAction, scriptBytes, files, strings);
+        failure = scripts[0];
+        actions.clips = scripts[1];
+    }
+    if (!failure) {
         var decoder = exportTools.push(bitmap);
         parts = compile(model, scene, exportTools, actions);
     }
@@ -70,7 +76,7 @@ desktopSVGMovieTools = function() {
         _root.desktopSVGMovie, _root.desktopSVGSymbols, _root.desktopSWFMovie,
         [_root.desktopSVGGroups, [_root.desktopSVGCodec, _root.desktopSVGCodecPaint], _root.desktopSVGSceneFile,
             _root.desktopSVGFrameModel, _root.desktopCompileFrame, _root.desktopFrameBytes,
-            _root.desktopSVGSceneRead]];
+            _root.desktopSVGSceneRead, _root.desktopSVGClipActions]];
     var encode = [_root.desktopSWFBits, [_root.desktopSWFShape, _root.desktopSWFShapeEdges], _root.desktopSVGBounds,
         _root.desktopSWFCubic, _root.desktopSWFRecords, _root.desktopSWFAssets, _root.desktopSWFImage];
     return [model, encode];

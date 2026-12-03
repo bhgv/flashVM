@@ -128,7 +128,7 @@ static void direct_touch(FVM_DesktopWindow *view, const SDL_TouchFingerEvent *ev
         {
             ++view->input.clicks;
         }
-        queue_pointer(view, type, FVM_DESKTOP_BUTTON_LEFT, event->timestamp);
+        queue_pointer(view, type, FVM_DESKTOP_BUTTON_LEFT, event->timestamp, 1);
         return;
     }
     if (up)

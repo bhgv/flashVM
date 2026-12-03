@@ -10,6 +10,7 @@ offerDesktopPointer = function(kind, code, phase, allowPress) {
     if (allowPress) {
         desktopPointerX = hostInput.get("x");
         desktopPointerY = hostInput.get("y");
+        var held = _root.observeDesktopClipHold(kind, code, phase, desktopPointerX, desktopPointerY);
         if (!(kind - 2) * !code * !(phase - 1)) {
             if (!!desktopSVGMovieHover + !!desktopSVG[desktopSVGActive].sceneMovie) {
                 var picked = _root.pickDesktopPane();

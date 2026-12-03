@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="148" viewBox="0 0 480 148">
+  <title>Group the selected figures as a MovieClip</title>
+  <path fill="#f7faff" stroke="none" stroke-width="1" d="M 0 0 L 480 0 L 480 148 L 0 148 Z"/>
+  <path fill="#1b3159" stroke="none" stroke-width="1" d="M 0 0 L 480 0 L 480 29 L 0 29 Z"/>
+  <text x="14" y="20" font-family="monospace" font-size="13" fill="#f7faff">Obj → В MovieClip</text>
+  <path fill="#ffffff" stroke="#2855c1" stroke-width="1" d="M 20 47 L 210 47 L 210 125 L 20 125 Z"/>
+  <path fill="#e04444" stroke="none" stroke-width="1" d="M 32 65 L 62 65 L 62 97 L 32 97 Z"/>
+  <path fill="#245ac4" stroke="none" stroke-width="1" d="M 65 78 L 94 78 L 94 110 L 65 110 Z"/>
+  <path fill="#f7faff" stroke="#1b3159" stroke-width="1" d="M 101 62 L 235 62 L 235 110 L 101 110 Z"/>
+  <text x="109" y="78" font-family="monospace" font-size="10" fill="#142442">Редактор кода</text>
+  <path fill="#aed4f2" stroke="none" stroke-width="1" d="M 106 86 L 230 86 L 230 105 L 106 105 Z"/>
+  <text x="111" y="99" font-family="monospace" font-size="10" fill="#142442">В MovieClip</text>
+  <path fill="none" stroke="#2855c1" stroke-width="2" d="M 250 85 L 287 85 M 280 80 L 287 85 L 280 90"/>
+  <path fill="#ffffff" stroke="#2855c1" stroke-width="1" d="M 304 47 L 458 47 L 458 125 L 304 125 Z"/>
+  <text x="316" y="68" font-family="monospace" font-size="11" fill="#142442">Library</text>
+  <path fill="#aed4f2" stroke="none" stroke-width="1" d="M 312 77 L 450 77 L 450 107 L 312 107 Z"/>
+  <text x="321" y="96" font-family="monospace" font-size="12" fill="#142442">MovieClip1</text>
+</svg>

@@ -15,13 +15,6 @@ paintDesktopSVGObjects = function(editor, panel, width, view) {
 // EN: Dispatch a palette control with copied arguments to the document worker.
 // RU: Направить команду палитры с копией аргументов потоку документа.
 pressDesktopSVGObjects = function(editor, code) {
-    if (!(code - 51)) {
-        var library = editor.frame[9][3];
-        if (library.length) {
-            var selected = Math.max(0, Math.min(library.length - 1, editor.libraryCursor));
-            var queued = _root.queueDesktopScene(editor, "symbolEdit", library[selected][0]);
-        }
-    }
     if (!(code - 70)) {
         var queued = _root.queueDesktopScene(editor, "keyShape", 0);
     }

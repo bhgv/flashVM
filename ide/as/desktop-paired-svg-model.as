@@ -28,6 +28,7 @@ desktopSVGModel = function() {
     model.identity = 0;
     model.scene = false;
     model.symbolSlot = 0; // EN/RU: Open library slot or zero / открытый символ или ноль.
+    model.clipSerial = 0; // EN/RU: Max assigned clip number / выданный номер клипа.
     model.projected = false;
     model.layer = 0;
     model.frame = 1;

@@ -82,7 +82,8 @@ paintDesktopSVGSceneControls = function(editor, panel, width, view) {
     var label = view[10][view[0]];
     var buttonWidth = Math.min(60, width / 4);
     var grid = editor.scenePalette.timelineGrid;
-    var y = 60 + timeline * grid[3] * desktopSVGTimelineRowHeight + 20 * !(editor.sceneTab - 4);
+    var y = 60 + timeline * grid[3] * desktopSVGTimelineRowHeight +
+        20 * (!(editor.sceneTab - 4) + !(editor.sceneTab - 3));
     var statusX = 2;
     var statusRight = timeline * 2 * buttonWidth;
     if (timeline) {

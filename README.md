@@ -8,7 +8,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version **0.1935**. [Русская версия](README.ru.md).
+Development version **0.1936**. [Русская версия](README.ru.md).
 
 [DisVM volumes for archives, Git and SQLite](disVM/runtime/VFS-VOLUMES.md)
 
@@ -18,6 +18,8 @@ Run `./8.sh` from the checkout to open the installed paired IDE. Pass
 [Local drawing and same-color fills](ide/DESKTOP-PAIRED.md#local-brush-and-pen-preview)
 
 [Illustrated vector and timeline tutorials](ide/tutorials/README.md)
+
+[Author and script MovieClip definitions](ide/MOVIECLIP-AUTHORING.md)
 
 [SWF 1–8 compatibility](flashVM/doc/SWF8_ROADMAP.md) · [Buttons and Scale9](flashVM/doc/SWF_BUTTON_GRID.md) · [Authored text and input](flashVM/doc/SWF_AUTHORED_TEXT.md)
 

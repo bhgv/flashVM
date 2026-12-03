@@ -144,6 +144,7 @@ bindDesktopSVG = function(editor, pane) {
         editor.paths = editor.paper.createEmptyMovieClip("paths", 1);
     }
     var palette = _root.bindDesktopScenePalette(editor);
+    var drafts = _root.bindDesktopClipWindows(editor, desktopFrontWidth, desktopFrontHeight);
 };
 
 // EN: For a shifted camera, clip only the on-screen copy to the paper bounds.

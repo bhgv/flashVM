@@ -43,11 +43,13 @@ desktopSWFMovie = function(model, scene, tools, actions) {
         }
     };
 
-    var dictionary = makeDictionary(model, scene, codec, [shape, tools[6], records, tools[7]], emit);
+    var dictionary = makeDictionary(model, scene, codec, [shape, tools[6], records, tools[7], actions.clips], emit);
     var place = dictionary[0];
     var failed = dictionary[1];
+    var exports = dictionary[2];
     var written = emit(69, [0, 0, 0, 0]);
     var written = emit(9, [255, 255, 255]);
+    var written = exports();
     var previous = [];
     var frame = 1;
     while (allowed * !failed() * !Math.max(0, frame - frames)) {

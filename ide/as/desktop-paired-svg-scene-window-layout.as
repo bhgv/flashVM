@@ -62,7 +62,7 @@ fitDesktopScenePalette = function(editor) {
     var width = palette.viewportWidth;
     var height = palette.viewportHeight;
     var wide = Math.min(408, width - 8);
-    var tall = 110 + 20 * !(editor.sceneTab - 4);
+    var tall = 110 + 20 * (!(editor.sceneTab - 4) + !(editor.sceneTab - 3));
     var layers = 1;
     if (editor.frame) {
         layers = editor.frame[9][2].length;

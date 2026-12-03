@@ -12,6 +12,7 @@ desktopSWFAssets = function(model, scene, codec, parts, emit) {
     var imageTag = parts[1];
     var records = parts[2];
     var decoder = parts[3];
+    var actions = parts[4];
     var spriteTag = records[1];
     var buttonTag = records[2];
     var scalar = codec[0];
@@ -23,6 +24,7 @@ desktopSWFAssets = function(model, scene, codec, parts, emit) {
     var failed = false;
     var unit = [1, 0, 0, 1, 0, 0];
     var artwork = false;
+    var placement = false;
 
     // EN: Keep an immutable raw path once, irrespective of how often it is placed.
     // RU: Записать неизменный исходный контур один раз для всех его размещений.
@@ -62,12 +64,17 @@ desktopSWFAssets = function(model, scene, codec, parts, emit) {
                     var children = [];
                     var at = 0;
                     while (!failed * Math.max(0, asset[2].length - at)) {
-                        var child = children.push(artwork(asset[2][at]));
+                        var shape = asset[2][at];
+                        var child = artwork(shape);
+                        if (shape[6]) {
+                            child = placement(shape);
+                        }
+                        var kept = children.push(child);
                         at = at + 1;
                     }
                     next = next + 1;
                     id = next;
-                    var written = emit(39, spriteTag(id, children));
+                    var written = emit(39, spriteTag(id, children, actions[slot]));
                     sprites[id] = id;
                 } else {
                     id = vector(asset[2]);
@@ -94,7 +101,7 @@ desktopSWFAssets = function(model, scene, codec, parts, emit) {
 
     // EN: Supply a named clip or a button as the root frame placement.
     // RU: Подготовить именованный клип или кнопку для корневого кадра.
-    var placement = function(shape) {
+    placement = function(shape) {
         var part = artwork(shape);
         var id = part[0];
         if (id * !failed) {
@@ -126,7 +133,28 @@ desktopSWFAssets = function(model, scene, codec, parts, emit) {
         var named = part.push(name, part[1].join(","));
         return part;
     };
+    // EN: Emit an ExportAssets linkage table even for clips unused on the stage.
+    // RU: Записать ExportAssets, включая клипы без экземпляров на сцене.
+    var exports = function() {
+        var writeName = records[3];
+        var bytes = [0, 0];
+        var slot = 1;
+        while (!failed * !Math.max(0, slot - scene[1].length)) {
+            var asset = scene[1][slot - 1];
+            if (asset[4]) {
+                var id = definition(slot);
+                var written = scalar(bytes, id, 2);
+                var named = writeName(bytes, asset[4][1]);
+                bytes[0] = bytes[0] + 1;
+            }
+            slot = slot + 1;
+        }
+        if (bytes[0]) {
+            var written = emit(56, bytes);
+        }
+    };
+
     return [placement, function() {
         return failed;
-    }];
+    }, exports];
 };

@@ -52,6 +52,7 @@ makeDesktopSVG = function(slot, info) {
     svg.sceneTab = 1;
     svg.scenePanelKey = "";
     svg.libraryCursor = 0;
+    svg.clipDrafts = []; // EN/RU: Open source drafts by library slot / окна кода по номеру записи.
     svg.timelineOrigin = 1;
     svg.timelineLayerTop = 0;
     svg.timelineScrubSerial = 0;
@@ -66,6 +67,10 @@ makeDesktopSVG = function(slot, info) {
 // EN: Bind retained document workers to a newly committed scene.
 // RU: Привязать потоки документов к новому опубликованному снимку.
 commitDesktopSVG = function() {
+    if (desktopClipMenu) {
+        var closedMenu = _root.closeDesktopSVGClipMenu(false);
+    }
+    var hold = _root.cancelDesktopClipHold();
     desktopSVGActive = 0;
     var slot = 1;
     while (Math.max(0, 9 - slot)) {
@@ -104,4 +109,8 @@ commitDesktopSVG = function() {
         slot = slot + 1;
     }
     var raised = _root.raiseDesktopScenePalette(desktopSVG[desktopSVGActive]);
+    var draft = desktopClipFocus;
+    if (draft) {
+        var focused = _root.focusDesktopClipWindow(draft);
+    }
 };

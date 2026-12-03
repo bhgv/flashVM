@@ -17,6 +17,7 @@
 typedef struct FVM_DesktopEvent
 {
     unsigned int kind;             /* Select a key or primary-pointer transition. */
+    int from_touch;                /* Nonzero for a pointer copied from a finger. */
     FVM_MouseEventType mouse_type; /* Down/move/up when kind is the pointer variant. */
     double x, y;                   /* Logical coordinates captured at this event, before stage origin. */
     FVM_KeyboardState state;       /* Complete post-transition polling state. */
@@ -356,6 +357,7 @@ queue_input(FVM_DesktopWindow *view, unsigned int kind, FVM_MouseEventType mouse
     slot = (view->event_head + view->event_count) % FVM_DESKTOP_PENDING_EVENTS;
     queued = view->pending_events + slot;
     queued->kind = kind;
+    queued->from_touch = 0;
     queued->mouse_type = mouse_type;
     queued->state = view->input.keyboard;
     queued->pressed = pressed;
@@ -371,11 +373,12 @@ queue_input(FVM_DesktopWindow *view, unsigned int kind, FVM_MouseEventType mouse
 }
 
 
-/* EN: Queue a pointer transition and its SDL time on the window owner. Keep
+/* EN: Queue a pointer transition, source and SDL time on the window owner. Keep
  * separate primary moves for distinct milliseconds even in one poll batch.
- * RU: Поставить событие и время SDL в очередь владельца окна. Хранить движения
+ * RU: Поставить событие, источник и время SDL в очередь владельца окна. Хранить движения
  * основной кнопки из разных миллисекунд раздельно внутри одного опроса. */
-static void queue_pointer(FVM_DesktopWindow *view, FVM_MouseEventType type, unsigned int button, Uint32 time_ms)
+static void queue_pointer(FVM_DesktopWindow *view, FVM_MouseEventType type, unsigned int button, Uint32 time_ms,
+    int from_touch)
 {
     FVM_DesktopEvent *event;
     if (view->direct_input && type == FVM_MOUSE_EVENT_MOVE)
@@ -389,6 +392,7 @@ static void queue_pointer(FVM_DesktopWindow *view, FVM_MouseEventType type, unsi
             size_t last = (view->event_head + view->event_count - 1) % FVM_DESKTOP_PENDING_EVENTS;
             event = view->pending_events + last;
             if (event->kind == FVM_DESKTOP_EVENT_MOUSE && event->mouse_type == type && event->code == button &&
+                event->from_touch == from_touch &&
                 (view->drag_motion || button != FVM_DESKTOP_BUTTON_LEFT || event->time_ms == time_ms))
             {
                 event->x = view->input.x;
@@ -408,6 +412,7 @@ static void queue_pointer(FVM_DesktopWindow *view, FVM_MouseEventType type, unsi
     {
         event->code = button;
         event->time_ms = time_ms;
+        event->from_touch = from_touch;
     }
 }
 
@@ -478,6 +483,7 @@ int fvm_desktop_window_take_input(FVM_DesktopWindow *view, unsigned kind, FVM_De
     out->wheel = event->wheel_delta;
     out->control = event->state.down[FVM_KEY_CONTROL];
     out->time_ms = event->time_ms;
+    out->from_touch = event->from_touch;
     memcpy(out->text, event->text, sizeof(out->text));
     view->event_head = (view->event_head + 1) % FVM_DESKTOP_PENDING_EVENTS;
     --view->event_count;
@@ -576,7 +582,7 @@ static void touch_input(FVM_DesktopWindow *view, const SDL_TouchFingerEvent *eve
         view->touch_active = 0;
         view->input.buttons &= ~FVM_DESKTOP_BUTTON_LEFT;
     }
-    queue_pointer(view, type, FVM_DESKTOP_BUTTON_LEFT, event->timestamp);
+    queue_pointer(view, type, FVM_DESKTOP_BUTTON_LEFT, event->timestamp, 1);
 }
 
 
@@ -791,7 +797,7 @@ static int handle_event(FVM_DesktopWindow *view, const SDL_Event *event)
         view->input.y = event->motion.y;
         queue_pointer(view, FVM_MOUSE_EVENT_MOVE,
             view->input.buttons & FVM_DESKTOP_BUTTON_MIDDLE ? FVM_DESKTOP_BUTTON_MIDDLE :
-                view->input.buttons & FVM_DESKTOP_BUTTON_LEFT, event->motion.timestamp);
+                view->input.buttons & FVM_DESKTOP_BUTTON_LEFT, event->motion.timestamp, 0);
     }
     if (event->type == SDL_MOUSEBUTTONDOWN || event->type == SDL_MOUSEBUTTONUP)
     {
@@ -815,10 +821,11 @@ static int handle_event(FVM_DesktopWindow *view, const SDL_Event *event)
         {
             view->input.buttons &= ~bit;
         }
-        if (bit == FVM_DESKTOP_BUTTON_LEFT || (view->direct_input && bit == FVM_DESKTOP_BUTTON_MIDDLE))
+        if (bit == FVM_DESKTOP_BUTTON_LEFT ||
+            (view->direct_input && (bit == FVM_DESKTOP_BUTTON_MIDDLE || bit == FVM_DESKTOP_BUTTON_RIGHT)))
         {
             queue_pointer(view, event->type == SDL_MOUSEBUTTONDOWN ? FVM_MOUSE_EVENT_DOWN : FVM_MOUSE_EVENT_UP,
-                bit, event->button.timestamp);
+                bit, event->button.timestamp, 0);
         }
     }
     if (event->type == SDL_FINGERDOWN || event->type == SDL_FINGERMOTION || event->type == SDL_FINGERUP)

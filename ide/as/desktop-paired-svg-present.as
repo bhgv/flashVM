@@ -150,6 +150,7 @@ applyDesktopSVG = function(editor, response) {
     }
     if (!response[1].indexOf("svg")) {
         editor.frame = response;
+        var scripts = _root.syncDesktopClipSources(editor);
         if (editor.paths) {
             var view = _root.paintDesktopSVGPane(editor);
         }

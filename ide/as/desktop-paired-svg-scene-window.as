@@ -76,6 +76,9 @@ resizeDesktopScenePalettes = function(width, height) {
             var cancelled = _root.cancelDesktopSVGKeyDrag(editor, desktopScenePaletteContact);
             var updated = _root.layoutDesktopScenePalette(editor, width, height);
         }
+        if (editor) {
+            var resized = _root.bindDesktopClipWindows(editor, width, height);
+        }
         slot = slot + 1;
     }
 };

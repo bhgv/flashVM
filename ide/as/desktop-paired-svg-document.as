@@ -56,6 +56,13 @@ desktopSVGDocument = function(builders, operations, nativeGeometry, scene) {
     makeClipboard(model, codec[3]);
     var extra = nativeGeometry[6];
     var nodeGeometry = nativeGeometry[7];
+    var clips = scene[6][2];
+    var makeClip = clips[0];
+    var clipProperties = clips[1];
+    var clipClipboard = clips[2];
+    makeClip(model, nativeGeometry[2], extra[1]);
+    clipProperties(model);
+    clipClipboard(model);
     var align = objects[0];
     var makeBoolean = objects[1];
     var editSymbol = objects[4];

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="148" viewBox="0 0 480 148">
+  <title>Rename a library MovieClip</title>
+  <path fill="#f7faff" stroke="none" stroke-width="1" d="M 0 0 L 480 0 L 480 148 L 0 148 Z"/>
+  <path fill="#1b3159" stroke="none" stroke-width="1" d="M 0 0 L 480 0 L 480 29 L 0 29 Z"/>
+  <text x="14" y="20" font-family="monospace" font-size="13" fill="#f7faff">Library → Rename</text>
+  <path fill="#ffffff" stroke="#2855c1" stroke-width="1" d="M 25 46 L 210 46 L 210 129 L 25 129 Z"/>
+  <path fill="#aed4f2" stroke="none" stroke-width="1" d="M 34 55 L 201 55 L 201 81 L 34 81 Z"/>
+  <text x="43" y="73" font-family="monospace" font-size="12" fill="#142442">MovieClip1</text>
+  <path fill="#aed4f2" stroke="#2855c1" stroke-width="1" d="M 34 95 L 110 95 L 110 118 L 34 118 Z"/>
+  <text x="44" y="111" font-family="monospace" font-size="11" fill="#142442">Rename</text>
+  <path fill="none" stroke="#2855c1" stroke-width="2" d="M 224 87 L 266 87 M 259 82 L 266 87 L 259 92"/>
+  <path fill="#ffffff" stroke="#2855c1" stroke-width="1" d="M 280 46 L 455 46 L 455 129 L 280 129 Z"/>
+  <text x="290" y="68" font-family="monospace" font-size="11" fill="#142442">Library name</text>
+  <path fill="#f7faff" stroke="#2855c1" stroke-width="1" d="M 289 77 L 446 77 L 446 107 L 289 107 Z"/>
+  <text x="299" y="97" font-family="monospace" font-size="12" fill="#142442">Badge</text>
+</svg>

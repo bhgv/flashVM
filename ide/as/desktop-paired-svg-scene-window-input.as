@@ -67,7 +67,11 @@ routeDesktopScenePalettePointer = function(kind, code, phase, x, y) {
                 overPalette) {
                 if (!(held.command - _root.desktopSVGSceneHit(editor, x, y))) {
                     var closed = _root.closeDesktopSVGId(editor);
-                    var pressed = _root.pressDesktopSVGScene(editor, held.command);
+                    if (!(held.command - 51)) {
+                        var tapped = _root.tapDesktopLibraryClip(editor, x, y, hostInput.get("timeMs"));
+                    } else {
+                        var pressed = _root.pressDesktopSVGScene(editor, held.command);
+                    }
                 }
             }
         }

@@ -169,6 +169,48 @@ static void scripted_movie(FVM_Context *context, FVM_Object *root)
 }
 
 
+/* EN: Confirm a sprite's frame code ran on this instance and moved its named child.
+ * RU: Проверить запуск кода на этом экземпляре и перемещение его именованного потомка. */
+static void clip_pose(FVM_Context *context, FVM_Object *clip, const char *name)
+{
+    FVM_Value proof, child;
+    FVM_Affine matrix;
+    check(fvm_object_get(context, clip, "proof", &proof) == FVM_OK &&
+        proof.type == FVM_VALUE_STRING && strcmp(proof.string, name) == 0, "MovieClip code received its own this");
+    check(fvm_movieclip_get_matrix(context, clip, &matrix) == FVM_OK && matrix.x0 == 145,
+        "MovieClip code assigned its own _x");
+    check(fvm_object_get(context, clip, "left", &child) == FVM_OK && child.type == FVM_VALUE_OBJECT,
+        "MovieClip code has a named child");
+    check(fvm_movieclip_get_matrix(context, child.object, &matrix) == FVM_OK && matrix.x0 == 9,
+        "MovieClip code moved its named child");
+}
+
+
+/* EN: Test placed copies and standard attachMovie linkage in the exported movie.
+ * RU: Проверить размещённые копии и стандартную загрузку attachMovie в экспорте. */
+static void linked_clips(FVM_Context *context, FVM_Object *root)
+{
+    FVM_Value clip, args[3];
+    check(fvm_object_get(context, root, "bundle", &clip) == FVM_OK && clip.type == FVM_VALUE_OBJECT,
+        "first placed instance");
+    clip_pose(context, clip.object, "bundle");
+    check(fvm_object_get(context, root, "second", &clip) == FVM_OK && clip.type == FVM_VALUE_OBJECT,
+        "second placed instance");
+    clip_pose(context, clip.object, "second");
+    fvm_value_string(&args[0], "MovieClip1");
+    fvm_value_string(&args[1], "loaded");
+    fvm_value_number(&args[2], 301);
+    check(fvm_object_call(context, root, "attachMovie", 3, args, &clip) == FVM_OK &&
+        clip.type == FVM_VALUE_UNDEFINED, "the old linkage ID was replaced");
+    fvm_value_string(&args[0], "LinkedPair");
+    check(fvm_object_call(context, root, "attachMovie", 3, args, &clip) == FVM_OK &&
+        clip.type == FVM_VALUE_OBJECT, "attachMovie resolves the authored linkage ID");
+    check(fvm_movieclip_advance(context, root, 1) == FVM_OK, "play the dynamically placed clip");
+    clip_pose(context, clip.object, "loaded");
+    puts("PASS independent SWF: MovieClip this, named children, and attachMovie linkage");
+}
+
+
 /* EN: Verify a real independent SWF with the selected AVM1 dispatch policy.
  * RU: Проверить самостоятельный SWF с выбранной политикой выполнения AVM1. */
 int main(int argc, char **argv)
@@ -181,8 +223,8 @@ int main(int argc, char **argv)
     FVM_ExecutionMode mode;
     unsigned char *bytes;
     size_t size;
-    check(argc == 3 || (argc == 4 && strcmp(argv[3], "actions") == 0),
-        "usage: check_scene_movie_playback movie.swf --no-jit|--jit [actions]");
+    check(argc == 3 || (argc == 4 && (!strcmp(argv[3], "actions") || !strcmp(argv[3], "clips"))),
+        "usage: check_scene_movie_playback movie.swf --no-jit|--jit [actions|clips]");
     mode = strcmp(argv[2], "--jit") == 0 ? FVM_EXECUTION_JIT : FVM_EXECUTION_INTERPRETER;
     bytes = read_movie(argv[1], &size);
     check(fvm_config_init(&config) == FVM_OK && fvm_runtime_create(&config, &runtime) == FVM_OK, "runtime");
@@ -195,7 +237,14 @@ int main(int argc, char **argv)
     check(fvm_movieclip_advance(context, root, 2) == FVM_OK, "play the initial frames");
     if (argc == 4)
     {
-        scripted_movie(context, root);
+        if (strcmp(argv[3], "clips") == 0)
+        {
+            linked_clips(context, root);
+        }
+        else
+        {
+            scripted_movie(context, root);
+        }
         fvm_context_destroy(context);
         fvm_runtime_destroy(runtime);
         return EXIT_SUCCESS;

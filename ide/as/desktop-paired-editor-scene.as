@@ -46,6 +46,7 @@ retireDesktopEditor = function(editor) {
             var onion = _root.resetDesktopSVGOnion(editor);
             var removedPalette = _root.removeDesktopScenePalette(editor);
             var closedDraft = _root.closeDesktopSVGFrameEditor(editor);
+            var closedClips = _root.retireDesktopClipWindows(editor);
             var stoppedPreview = _root.stopDesktopSVGPlayback(editor);
             var stoppedTest = _root.stopDesktopSVGTest(editor);
             if (editor.sceneImport) {

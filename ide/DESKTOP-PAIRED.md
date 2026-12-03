@@ -407,6 +407,10 @@ it a script name. Save keeps the name in the SVG. The
 [object ID guide](VECTOR-EDITOR.md#object-ids) covers ActionScript and Limbo
 lookup, renaming and clipboard behavior.
 
+Right-click or long-tap the artwork to make it a MovieClip or open its code
+window. The **Library** tab can edit and place instances and change the
+definition's linkage ID. [MovieClip artwork and ActionScript](MOVIECLIP-AUTHORING.md)
+
 The geometry travels on the same UniBus session as input and scene descriptors.
 Dis declares the snapshot ticket, pane, document revision and byte count,
 then sends consecutive fragments before `EndView`. ActionScript starts

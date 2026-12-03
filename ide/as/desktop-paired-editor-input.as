@@ -84,7 +84,18 @@ dispatchDesktopFocusedKey = function(kind, code, phase, text, control) {
         if (desktopTutorialFocused * !!desktopTutorialPane * !desktopMenuOpen) {
             consumed = _root.handleDesktopTutorialKey(kind, code, phase, control);
         } else {
-            consumed = _root.dispatchDesktopDocumentKey(terminal, svg, kind, code, phase, text, control);
+            if (desktopClipMenu) {
+                if (!(kind - 1) * !(code - 27) * !!phase) {
+                    var dismissed = _root.closeDesktopSVGClipMenu(true);
+                }
+                consumed = true;
+            } else {
+                if (!!desktopClipFocus * !desktopMenuOpen * !desktopFront.getInstanceAtDepth(7).item57) {
+                    consumed = _root.handleDesktopClipWindowKey(desktopClipFocus, kind, code, phase, text, control);
+                } else {
+                    consumed = _root.dispatchDesktopDocumentKey(terminal, svg, kind, code, phase, text, control);
+                }
+            }
         }
     }
     return consumed;
@@ -116,7 +127,8 @@ drainDesktopEditorKeys = function() {
     var editor = _root.activeDesktopEditor();
     var terminal = _root.activeDesktopShell();
     var svg = _root.activeDesktopSVG();
-    var local = !!editor + !!terminal + !!svg + !!desktopField + desktopTutorialFocused * !!desktopTutorialPane;
+    var local = !!editor + !!terminal + !!svg + !!desktopField + desktopTutorialFocused * !!desktopTutorialPane +
+        !!desktopClipFocus + !!desktopClipMenu;
     var quota = 24 * !!local * !desktopEditorDeferred * !desktopEditorInputHeld;
     var ready = false;
     while (quota) {

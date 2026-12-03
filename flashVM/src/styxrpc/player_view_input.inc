@@ -85,7 +85,7 @@ static FVM_Result take_input(FVM_Context *c, FVM_Object *receiver, unsigned coun
     FVM_PairedView *view = state;
     FVM_DesktopHostEvent event;
     FVM_Result result;
-    const char *names[] = {"code", "phase", "x", "y", "wheel", "control", "timeMs", "dragDrop"};
+    const char *names[] = {"code", "phase", "x", "y", "wheel", "control", "timeMs", "dragDrop", "fromTouch"};
     double numbers[sizeof(names) / sizeof(names[0])];
     size_t i;
     int drag = -1;
@@ -167,6 +167,7 @@ static FVM_Result take_input(FVM_Context *c, FVM_Object *receiver, unsigned coun
     numbers[5] = event.control;
     numbers[6] = event.time_ms;
     numbers[7] = drag > 0 ? drag : 0;
+    numbers[8] = event.from_touch;
     result = FVM_OK;
     for (i = 0; result == FVM_OK && i < sizeof(names) / sizeof(names[0]); ++i)
     {

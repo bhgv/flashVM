@@ -69,8 +69,21 @@ desktopSVGSceneFile = function(model, codec, cover, makeRead) {
                         if (child[7]) {
                             reference = child[7];
                         }
-                        var added = lines.push("A|" + reference + "|" + record(child) + "\n");
+                        var name = "";
+                        if (child[6]) {
+                            name = "|" + child[6];
+                        }
+                        var added = lines.push("A|" + reference + "|" + record(child) + name + "\n");
                         part = part + 1;
+                    }
+                    var info = art[4];
+                    if (info) {
+                        var source = "~";
+                        if (info[2]) {
+                            source = info[2];
+                        }
+                        var added = lines.push("C|" + slot + "|" + info[0] + "|" + info[1] + "|" +
+                            art[3][2] + "|" + art[3][3] + "|" + source + "\n");
                     }
                 } else {
                     var added = lines.push("V|" + slot + "|" + art[0] + "|" + record(art[2]) + "\n");

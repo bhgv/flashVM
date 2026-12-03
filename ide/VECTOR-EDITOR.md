@@ -102,6 +102,10 @@ Save writes the name as a standard SVG `id` on the path. Use
 [`findSVGObject`](SVG-FIND-OBJECT.md) for a live clip in ActionScript or
 [`Idevector.findshape`](SVG-FINDSHAPE.md) for a saved path in a Limbo script.
 
+Use the selection's context menu to turn one or more objects into a shared
+MovieClip. Its artwork and AS2 source have separate editors in **Library**.
+[MovieClip authoring and linkage](MOVIECLIP-AUTHORING.md)
+
 ## SVG files and refusal policy
 
 A launcher document ending in `.svg` starts as a vector owner automatically:

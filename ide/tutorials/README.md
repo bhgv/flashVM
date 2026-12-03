@@ -101,8 +101,12 @@ Open **Help → Tutorials** on the right shelf of the IDE. Choose the language, 
 - [Import an image into the library](import-image.md)
 - [Create a reusable vector symbol](make-symbol.md)
 - [Make a symbol containing several objects](make-group.md)
+- [Convert selected figures to a MovieClip](make-movieclip.md)
 - [Place another library instance](place-instance.md)
 - [Edit a shared symbol definition](edit-symbol.md)
+- [Edit a MovieClip's ActionScript](edit-movieclip-code.md)
+- [Rename a MovieClip in the library](rename-movieclip.md)
+- [Set the ID for attachMovie](link-movieclip.md)
 - [Replace a library definition](update-symbol.md)
 - [Remove an unused library definition](delete-asset.md)
 

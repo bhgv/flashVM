@@ -83,7 +83,8 @@ desktopSVGSymbols = function(model, bounds) {
             if (!!asset * !asset[1].indexOf("g")) {
                 var at = 0;
                 while (!used * Math.max(0, asset[2].length - at)) {
-                    used = !(asset[2][at][7] - slot);
+                    var reference = asset[2][at][7];
+                    used = !!reference * !(reference - slot);
                     at = at + 1;
                 }
             }

@@ -1,5 +1,21 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1936 — Author MovieClip definitions and scripts in the paired IDE
+
+The SVG context menu groups selected artwork in the library and can open a
+movable AS2 source window for the definition. The library separates artwork
+editing, source, display name and linkage ID. Placed copies share one sprite
+script and each receives its own MovieClip as `this`. Saving the SVG retains
+the source and linking the SWF exports the ID for `attachMovie`.
+
+Контекстное меню SVG собирает выделенные фигуры в библиотеку и открывает
+перемещаемое окно исходника AS2. У рисунка, кода, имени и ID отдельные
+команды. Размещённые экземпляры выполняют общий скрипт со своим MovieClip
+в `this`. SVG сохраняет исходник, а SWF экспортирует ID для `attachMovie`.
+
+[Guide](../../ide/MOVIECLIP-AUTHORING.md) · [Руководство](../../ide/MOVIECLIP-AUTHORING.ru.md) ·
+[Paired and standalone checks](../../ide/tests/check_movieclip_authoring.py)
+
 ## v0.1931 — Illustrated editor tutorials and responsive input
 
 The right shelf opens **Help → Tutorials** in the existing Help pane. The

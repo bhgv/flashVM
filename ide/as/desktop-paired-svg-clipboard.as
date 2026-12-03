@@ -44,7 +44,8 @@ desktopSVGClipboardModel = function(model, encode) {
             link = !(a[7] - b[7]);
         }
         return link * !(a[0] - b[0]) * !(a[1] - b[1]) * !(a[2] - b[2]) *
-            same(a[4], b[4]) * same("" + a[9], "" + b[9]) * same(encode(a[3]), encode(b[3]));
+            same(a[4], b[4]) * same("" + a[6], "" + b[6]) *
+            same("" + a[9], "" + b[9]) * same(encode(a[3]), encode(b[3]));
     };
 
     // EN: Reuse an identical definition and preserve a different same-named asset.
@@ -56,7 +57,7 @@ desktopSVGClipboardModel = function(model, encode) {
                 result = same(a[2][3], b[2][3]);
             } else {
                 if (!a[1].indexOf("g")) {
-                    result = !(a[2].length - b[2].length);
+                    result = !(a[2].length - b[2].length) * model.sameClipEntry(a, b);
                     var at = 0;
                     while (result * Math.max(0, a[2].length - at)) {
                         result = samePath(a[2][at], b[2][at]);
@@ -91,7 +92,11 @@ desktopSVGClipboardModel = function(model, encode) {
             }
             slot = model.freeSymbol(library);
             if (slot) {
-                var entry = [name, asset[1], asset[2], asset[3]];
+                var entry = asset.slice();
+                entry[0] = name;
+                if (asset[4]) {
+                    entry[4] = model.copyClipInfo(library, asset[4]);
+                }
                 if (!asset[1].indexOf("b")) {
                     model.identity = model.identity + 1;
                     entry[3] = model.identity;
@@ -131,7 +136,8 @@ desktopSVGClipboardModel = function(model, encode) {
                     index = index + 1;
                 }
                 var tagged = model.identify(shapes);
-                asset = [asset[0], "g", shapes, asset[3]];
+                asset = asset.slice();
+                asset[2] = shapes;
             }
             slot = admit(library, asset);
             mapped[original] = slot;

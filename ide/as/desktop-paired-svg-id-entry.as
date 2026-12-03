@@ -77,6 +77,17 @@ closeDesktopSVGId = function(editor) {
 // EN: Keep checked names, labels and movie timing open until validation succeeds.
 // RU: Сохранять поля имён, меток и темпа ролика до успешной проверки.
 submitDesktopSVGId = function(editor, entry) {
+    if (!entry.action.indexOf("clipProperty")) {
+        var library = _root.submitDesktopClipField(editor, entry);
+    } else {
+        var object = _root.submitDesktopObjectField(editor, entry);
+    }
+};
+
+
+// EN: Submit ordinary object and scene fields through their existing routes.
+// RU: Отправить обычные поля объектов и сцены через существующие маршруты.
+submitDesktopObjectField = function(editor, entry) {
     var checked = !entry.action.indexOf("frameLabel") + !entry.action.indexOf("movieTiming") +
         !entry.action.indexOf("objectStyle");
     if (!!entry.action * !checked) {

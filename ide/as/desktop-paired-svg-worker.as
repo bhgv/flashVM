@@ -73,7 +73,8 @@ startDesktopSVG = function(editor, source) {
             [_root.desktopSVGShapeResample, _root.desktopSVGPolygons, _root.desktopSVGContourSamples]],
             _root.desktopSVGSceneLimits, _root.desktopSVGSymbols,
             _root.desktopSVGSceneCover, _root.desktopSVGSceneFile, [_root.desktopSVGLayerActions, _root.desktopSVGKeyRetime],
-            [_root.desktopSVGLibraryActions, _root.desktopSVGLibraryPlace],
+            [_root.desktopSVGLibraryActions, _root.desktopSVGLibraryPlace,
+                [_root.desktopSVGClipModel, _root.desktopSVGClipProperties, _root.desktopSVGClipClipboard]],
             [_root.desktopSVGClipboardModel, _root.desktopSVGTween, _root.desktopSVGMovie,
                 _root.desktopSVGGroups, _root.desktopSVGAssetOrder, _root.desktopSVGFrameModel,
                 _root.desktopSVGSceneRead, _root.desktopSVGFrameLabels]]);

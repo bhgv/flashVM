@@ -92,6 +92,9 @@ desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
         var sequence = job[0];
         var result = false;
         model.sceneError = "";
+        if (!op.indexOf("clip") + !op.indexOf("putFrameSource") + !op.indexOf("readFrameSource")) {
+            result = model.sourceAndClipCommand(job, view, finish);
+        }
         if (!op.indexOf("load")) {
             model.loading = model.loading + job[2];
             if (job[3]) {
@@ -159,14 +162,6 @@ desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
             }
             if (!op.indexOf("scene")) {
                 sceneCommand(job);
-            }
-            if (!op.indexOf("putFrameSource")) {
-                var completed = finish();
-                var applied = model.putFrameSource(model.sceneValue(), job[2], job[3], job[4]);
-            }
-            if (!op.indexOf("readFrameSource")) {
-                var scripts = model.sceneValue()[2];
-                result = [sequence, "frameSource", scripts[job[2]]];
             }
             if (!op.indexOf("name") + !op.indexOf("frameLabel") + !op.indexOf("movieTiming") + !op.indexOf("objectStyle")) {
                 var error = fieldCommand(op, job[2], job[3]);

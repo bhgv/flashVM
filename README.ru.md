@@ -12,7 +12,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки **0.1935**. [English](README.md).
+Версия разработки **0.1936**. [English](README.md).
 
 [Тома DisVM для архивов, Git и SQLite](disVM/runtime/VFS-VOLUMES.ru.md)
 
@@ -28,6 +28,8 @@
 [Тулбар сборки и отладки IDE и терминал Inferno](ide/DESKTOP-PAIRED.ru.md#сборка-отладка-и-терминал)
 
 [Уроки с иллюстрациями по векторному редактору и таймлайну](ide/tutorials/README.ru.md)
+
+[Рисунок, код и ID MovieClip](ide/MOVIECLIP-AUTHORING.ru.md)
 
 [Линкер NC64 для Limbo и FIR 1.0](fir/v1/doc/NC64_LINK.ru.md).
 

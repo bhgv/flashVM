@@ -1,0 +1,93 @@
+// Copyright (c) 2026 bhgv
+// EN: Validate and commit an exact clip source draft in SVG revision order.
+// RU: Проверять и сохранять черновик MovieClip в порядке ревизий SVG.
+
+
+// EN: Return a diagnostic to this draft and release its outstanding document fence.
+// RU: Вернуть диагностику черновику и освободить ожидающую команду документа.
+finishDesktopClipApply = function(draft, message) {
+    draft.message = message;
+    draft.applying = false;
+    draft.committing = false;
+    var released = _root.releaseDesktopFrameEdit(draft.editor, draft);
+    var shown = _root.showDesktopClipSource(draft);
+};
+
+
+// EN: Submit the checked bytes at the reserved document position with a source guard.
+// RU: Отправить проверенные байты в зарезервированной позиции с проверкой исходника.
+commitDesktopClipSource = function(draft, source, test) {
+    var editor = draft.editor;
+    var entry = draft.entry;
+    draft.entry = false;
+    draft.committing = true;
+    entry[0] = ["clipProperty", draft.slot, 2, source, [draft.number, draft.original]];
+    entry[1] = function(reply) {
+        if (!draft.closed * !editor.closed) {
+            var applied = _root.applyDesktopSVG(editor, reply);
+            if (!draft.closed) {
+                var message = reply[9][5];
+                if (!message) {
+                    draft.original = source;
+                    message = "Code applied";
+                }
+                var completed = _root.finishDesktopClipApply(draft, message);
+                if (!reply[9][5] * test) {
+                    var stopped = _root.stopDesktopSVGTest(editor);
+                    var preview = _root.testDesktopSVGMovie(editor);
+                }
+            }
+        }
+    };
+    entry.fitting = false;
+    var next = _root.sendDesktopEditorJob(editor);
+};
+
+
+// EN: Compile a frozen text snapshot on the existing detached AS2 compiler route.
+// RU: Проверить снимок текста через существующий отдельный поток компилятора AS2.
+checkDesktopClipSource = function(draft, text, test) {
+    var task = _root.checkDesktopFrameText(text, _root.desktopFrameTextBytes,
+        _root.desktopCompileFrame, _root.desktopFrameHex);
+    draft.check = task;
+    var watched = task.onDone(function(result) {
+        if (!draft.closed * !draft.editor.closed) {
+            draft.check = false;
+            var value = result.value;
+            if (!result.status * !!value * !value.indexOf("k")) {
+                var committed = _root.commitDesktopClipSource(draft, value.substr(1), test);
+            } else {
+                var message = "MovieClip compiler unavailable";
+                if (!result.status * !!value) {
+                    message = value.substr(1);
+                }
+                var refused = _root.finishDesktopClipApply(draft, message);
+            }
+        }
+    });
+};
+
+
+// EN: Freeze prior typing before compile. Later keystrokes can update the draft.
+// RU: Зафиксировать набранное перед компиляцией. Дальнейший ввод меняет черновик.
+applyDesktopClipSource = function(draft, test) {
+    var editor = draft.editor;
+    if (!!draft.frame * !draft.applying * !editor.closed) {
+        draft.applying = true;
+        draft.message = "Checking AS2";
+        var entry = [["view"], false];
+        entry.fitting = true;
+        draft.entry = entry;
+        var reserved = editor.queue.push(entry);
+        var frozen = _root.queueDesktopEditorJob(draft, ["snapshot", 8192], function(reply) {
+            if (!draft.closed * !editor.closed) {
+                if (reply[3]) {
+                    var checked = _root.checkDesktopClipSource(draft, reply[2], test);
+                } else {
+                    var refused = _root.finishDesktopClipApply(draft, "AS2 source exceeds 8192 UTF-8 bytes");
+                }
+            }
+        });
+        var shown = _root.showDesktopClipSource(draft);
+    }
+};

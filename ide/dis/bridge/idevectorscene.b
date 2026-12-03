@@ -133,21 +133,7 @@ scenequad(nodes: array of Node): int
 }
 
 
-# EN: Check the copied source envelope without compiling or executing it.
-# RU: Проверить оболочку скопированного исходника без компиляции и исполнения.
-sceneaction(text: string): int
-{
-    if (len text < 2 || len text > SceneActionHex || len text%2 != 0) {
-        return 0;
-    }
-    for (i := 0; i < len text; i++) {
-        c := text[i];
-        if (!(c >= '0' && c <= '9') && !(c >= 'a' && c <= 'f')) {
-            return 0;
-        }
-    }
-    return 1;
-}
+include "idevectorsceneactions.b";
 
 
 # EN: Check timing, layer/asset/key order, references, limits and object identities
@@ -157,12 +143,17 @@ sceneaction(text: string): int
 scenevalid(sys: Sys, source: string, r: ref Reader): int
 {
     (count, lines) := sys->tokenize(source, "\n");
-    if (count == 0 || count > 1 + 2*SceneFrames + SceneSlots*(MaxShapes+1) + 8 + SceneKeys*(MaxShapes+1)) {
+    if (count == 0 || count > 1 + 2*SceneFrames + SceneSlots*(MaxShapes+2) + 8 + SceneKeys*(MaxShapes+1)) {
         return 0;
     }
     assets := array[SceneSlots] of string;
     rendered := array[SceneSlots] of {* => 0};
     painted := array[SceneSlots] of {* => 0};
+    groups := array[SceneSlots] of {* => 0};
+    clipids := array[SceneSlots] of string;
+    clipnumbers := array[SceneSlots] of {* => 0};
+    childnames := array[MaxShapes] of string;
+    namedchildren := 0;
     group := -1;
     groupchildren := 0;
     layers := array[8] of string;
@@ -268,6 +259,8 @@ scenevalid(sys: Sys, source: string, r: ref Reader): int
                 }
             } else {
                 group = slot;
+                groups[slot] = 1;
+                namedchildren = 0;
                 painted[slot] = 0;
                 groupchildren = integer(words[3], r);
                 if (groupchildren <= 0 || groupchildren > MaxShapes) {
@@ -276,8 +269,23 @@ scenevalid(sys: Sys, source: string, r: ref Reader): int
             }
         'A' =>
             words := sceneitems(sys, line, "|", 7);
+            if (words == nil) {
+                words = sceneitems(sys, line, "|", 8);
+            }
             if (!groupchildren || words == nil) {
                 return 0;
+            }
+            if (len words == 8) {
+                name := words[7];
+                if (!validobjectid(name)) {
+                    return 0;
+                }
+                for (i := 0; i < namedchildren; i++) {
+                    if (childnames[i] == name) {
+                        return 0;
+                    }
+                }
+                childnames[namedchildren++] = name;
             }
             geometry := scenepath(words, 2, r);
             slot := integer(words[1], r);
@@ -299,6 +307,10 @@ scenevalid(sys: Sys, source: string, r: ref Reader): int
                 return 0;
             }
             groupchildren--;
+        'C' =>
+            if (layer || !sceneclip(sys, line, r, groups, clipnumbers, clipids)) {
+                return 0;
+            }
         'L' =>
             artwork = 1;
             words := sceneitems(sys, line, "|", 3);

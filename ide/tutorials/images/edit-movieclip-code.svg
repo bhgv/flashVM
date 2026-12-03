@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="148" viewBox="0 0 480 148">
+  <title>MovieClip1 ActionScript editor</title>
+  <path fill="#f7faff" stroke="none" stroke-width="1" d="M 0 0 L 480 0 L 480 148 L 0 148 Z"/>
+  <path fill="#1b3159" stroke="none" stroke-width="1" d="M 0 0 L 480 0 L 480 29 L 0 29 Z"/>
+  <text x="14" y="20" font-family="monospace" font-size="13" fill="#f7faff">Редактор кода</text>
+  <path fill="#ffffff" stroke="#2855c1" stroke-width="1" d="M 25 43 L 338 43 L 338 131 L 25 131 Z"/>
+  <path fill="#1b3159" stroke="none" stroke-width="1" d="M 25 43 L 338 43 L 338 63 L 25 63 Z"/>
+  <text x="34" y="56" font-family="monospace" font-size="11" fill="#f7faff">MovieClip1 · AS2</text>
+  <text x="37" y="84" font-family="monospace" font-size="12" fill="#142442">this._rotation = 30;</text>
+  <path fill="#aed4f2" stroke="#2855c1" stroke-width="1" d="M 34 104 L 101 104 L 101 124 L 34 124 Z"/>
+  <text x="43" y="118" font-family="monospace" font-size="10" fill="#142442">Apply</text>
+  <path fill="#aed4f2" stroke="#2855c1" stroke-width="1" d="M 111 104 L 222 104 L 222 124 L 111 124 Z"/>
+  <text x="119" y="118" font-family="monospace" font-size="10" fill="#142442">Apply &amp; Test</text>
+  <path fill="none" stroke="#2855c1" stroke-width="2" d="M 348 86 L 383 86 M 376 81 L 383 86 L 376 91"/>
+  <path fill="#e04444" stroke="none" stroke-width="1" d="M 415 60 L 450 80 L 430 115 L 395 95 Z"/>
+</svg>

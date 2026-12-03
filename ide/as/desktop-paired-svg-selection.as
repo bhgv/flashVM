@@ -6,6 +6,20 @@
 // EN: Install combined bounds and return the gesture's press and marquee functions.
 // RU: Подключить общую рамку и вернуть обработчики нажатия и выделения рамкой.
 desktopSVGSelection = function(model, bounds, anchor, candidate, marquee) {
+    // EN: Pick in object mode so the accepted selection is visible even from a drawing tool.
+    // RU: Выбирать в режиме объектов, чтобы выделение было видно и после инструмента рисования.
+    model.contextSelection = function(x, y, radius) {
+        var tool = model.tool;
+        model.tool = 6;
+        var index = candidate([x, y], radius);
+        var selected = model.picked();
+        if ((index + 1) * !(model.selectionIndex(selected, index) + 1)) {
+            model.select([index]);
+        }
+        if (!(index + 1) * !selected.length) {
+            model.tool = tool;
+        }
+    };
 
 
     // EN: Return the combined bounds for indices in the current exposure.

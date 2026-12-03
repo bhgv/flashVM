@@ -152,24 +152,7 @@ pressDesktopSVGScene = function(editor, code) {
     if (cell.length) {
         var queued = _root.queueDesktopScene(editor, "cell", cell);
     }
-    var library = view[3];
-    var selected = Math.max(0, Math.min(library.length - 1, editor.libraryCursor));
-    if (!(code - 50) + !(code - 52)) {
-        editor.libraryCursor = Math.max(0, Math.min(library.length - 1, selected + 2 * !(code - 52) - 1));
-    }
-    if (!(code - 53) * !editor.sceneImport) {
-        var field = _root.openDesktopSVGField(editor, 0, "Image path in workspace", "", "import", 1024);
-    }
-    if (!(code - 54) * !!editor.frame[5].length) {
-        var field = _root.openDesktopSVGField(editor, 0, "Symbol name", "", "define", 65);
-    }
-    if (!(code - 58)) {
-        var field = _root.openDesktopSVGField(editor, 0, "Group current layer as symbol", "", "groupDefine", 65);
-    }
-    if (library.length * Math.max(0, code - 54) * !Math.max(0, code - 57)) {
-        var mode = ["place", "update", "assetRemove"][code - 55];
-        var queued = _root.queueDesktopScene(editor, mode, library[selected][0]);
-    }
+    var library = _root.pressDesktopLibraryControls(editor, code);
     var movie = _root.pressDesktopSVGMovieControl(editor, view, code);
     var shown = _root.paintDesktopSVGPane(editor);
 };
