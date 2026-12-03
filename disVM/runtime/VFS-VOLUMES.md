@@ -28,6 +28,31 @@ use `Sys.unmount(nil, "/assets")`. An open file keeps its volume reference
 until its descriptor closes. Precompiled `.dis` modules can be loaded by
 their mounted paths.
 
+## Mount from Inferno sh
+
+The installed shell in DisVM and the IDE includes the `mount` command.
+Its mounts belong to that shell's namespace and are visible to commands it
+runs. Source and target paths are resolved in that namespace. The target
+directory can be created virtually by the mount.
+
+```sh
+mount guide.zip /guide
+cat /guide/README.md
+mount -t sqlite settings.sqlite /settings
+echo 42 > /settings/current
+mount -u /settings
+mount -t sqlite-ro /guide/help.sqlar /help
+```
+
+`mount FILE TARGET` or `mount -t archive FILE TARGET` accepts a seekable
+archive file, including an archive opened inside another mount.
+`mount -t sqlite` opens or creates a native file in the shell's namespace.
+`mount -t sqlite-ro` also accepts an immutable database image inside a
+mounted filesystem. Close the database before packaging it and switch it
+out of WAL mode so that the image contains all committed data.
+`mount -u TARGET` removes the mount from the shell namespace.
+[Limbo API](../module/VFSNATIVE-MOUNTVOLUME.md)
+
 ## Archive and Git behavior
 
 Archives use libarchive 3 (`libarchive.so.13` on common Linux distributions).

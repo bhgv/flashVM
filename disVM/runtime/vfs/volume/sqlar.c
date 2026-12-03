@@ -232,7 +232,7 @@ DVM_Provider *dvm_sqlar_provider(SqliteVolume *volume)
     DVM_Provider *provider = NULL;
     if (dvm_sqlite_exec(volume, "BEGIN") && index_sqlar(tree))
     {
-        provider = dvm_volume_tree_publish(tree);
+        provider = dvm_volume_tree_publish(tree, volume->local_code);
     }
     if (!provider)
     {

@@ -122,6 +122,7 @@ finishDesktopSVGFrame = function(editor) {
             editor.projectionDirty = false;
             editor.cameraKey = camera;
         }
+        var bars = _root.paintDesktopSVGScroll(editor);
         if (editor.sceneMovie) {
             var testing = _root.paintDesktopSVGTest(editor);
         }
@@ -140,6 +141,12 @@ finishDesktopSVGFrame = function(editor) {
 applyDesktopSVG = function(editor, response) {
     if (!response[1].indexOf("copy")) {
         desktopSVGClipboard = response[2];
+    }
+    if (!response[1].indexOf("camera") * !!editor.frame) {
+        editor.frame[4] = response[2];
+        if (editor.paths) {
+            var shown = _root.finishDesktopSVGFrame(editor);
+        }
     }
     if (!response[1].indexOf("svg")) {
         editor.frame = response;

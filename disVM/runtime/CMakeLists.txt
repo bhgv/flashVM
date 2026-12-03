@@ -239,6 +239,8 @@ add_executable(disvm
     vfs/volume/common.c vfs/volume/tree_index.c vfs/volume/tree_handles.c
     vfs/volume/archive.c vfs/volume/git.c vfs/volume/sqlite_volume.c
     vfs/volume/sqlite_tree.c vfs/volume/sqlite_stream.c vfs/volume/sqlar.c vfs/volume/options.c
+    vfs/volume/sqlite_anchor.c vfs/volume/sqlite_image.c vfs/volume/shell_mount.c
+    "${DVM_FLASHVM_SOURCE_ROOT}/ports/linux/anchor_fd.c"
     vfs/layer_bind.c
     vfs/managed_publish.c
     vfs/managed_array.c

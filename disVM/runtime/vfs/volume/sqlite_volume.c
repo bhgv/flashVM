@@ -134,6 +134,7 @@ void dvm_sqlite_release(SqliteVolume *volume)
     if (last)
     {
         sqlite3_close(volume->db);
+        dvm_anchor_release(volume->parent);
         fvm_port_sync_destroy(volume->lock);
         free(volume);
     }
@@ -198,9 +199,12 @@ static int verify_schema(SqliteVolume *volume)
 }
 
 
-/* EN: Open a host-selected database and return an owned filesystem provider or static error.
- * RU: Открыть выбранную базу и вернуть файловый провайдер либо статическое сообщение об ошибке. */
-DVM_Provider *dvm_volume_sqlite(const char *file, int writable, const char **error)
+/* EN: Open a borrowed path using the selected SQLite VFS. Retain the optional
+ * parent until database close. Return an owned provider or a static error.
+ * RU: Открыть путь через выбранный SQLite VFS. Удерживать необязательный
+ * родительский каталог до закрытия базы. Вернуть провайдер либо статическую ошибку. */
+DVM_Provider *dvm_sqlite_open_volume(const char *file, const char *vfs, DVM_Anchor *parent,
+    int writable, int local_code, const char **error)
 {
     SqliteVolume *volume = calloc(1, sizeof(*volume));
     *error = "cannot allocate SQLite volume";
@@ -216,9 +220,17 @@ DVM_Provider *dvm_volume_sqlite(const char *file, int writable, const char **err
     }
     volume->references = 1;
     volume->writable = writable;
+    volume->local_code = local_code;
+    if (parent && !dvm_anchor_retain(parent))
+    {
+        dvm_sqlite_release(volume);
+        return NULL;
+    }
+    volume->parent = parent;
     int policy = writable ? SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE : SQLITE_OPEN_READONLY;
     *error = "cannot open SQLite database";
-    if (sqlite3_open_v2(file, &volume->db, policy | SQLITE_OPEN_FULLMUTEX, NULL) != SQLITE_OK ||
+    if (sqlite3_open_v2(file, &volume->db, policy | SQLITE_OPEN_FULLMUTEX, vfs) != SQLITE_OK ||
+        (writable && sqlite3_db_readonly(volume->db, "main") != 0) ||
         sqlite3_db_config(volume->db, SQLITE_DBCONFIG_DEFENSIVE, 1, NULL) != SQLITE_OK ||
         sqlite3_db_config(volume->db, SQLITE_DBCONFIG_TRUSTED_SCHEMA, 0, NULL) != SQLITE_OK ||
         sqlite3_busy_handler(volume->db, sqlite_busy, NULL) != SQLITE_OK ||
@@ -245,4 +257,12 @@ DVM_Provider *dvm_volume_sqlite(const char *file, int writable, const char **err
     *error = "expected an empty SQLite database or a DisVM filesystem database (DVMF)";
     dvm_sqlite_release(volume);
     return NULL;
+}
+
+
+/* EN: Open an explicitly host-selected database with SQLite's ordinary pathname policy.
+ * RU: Открыть явно выбранную хостом базу со штатными правилами путей SQLite. */
+DVM_Provider *dvm_volume_sqlite(const char *file, int writable, const char **error)
+{
+    return dvm_sqlite_open_volume(file, NULL, NULL, writable, 1, error);
 }

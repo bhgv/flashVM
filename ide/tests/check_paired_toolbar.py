@@ -23,8 +23,9 @@ def main():
     args = parser.parse_args()
     runtime = args.disvm.resolve()
     player_path = args.player.resolve()
-    observers = tuple(Path(__file__).with_name(f"paired-toolbar{part}.as").resolve()
-                      for part in ("-build", "-shell", ""))
+    observers = tuple(Path(__file__).with_name(name).resolve() for name in
+                      ("paired-toolbar-build.as", "paired-toolbar-shell.as",
+                       "paired-scrollbars.as", "paired-toolbar.as"))
     with TemporaryDirectory(prefix="paired-toolbar-") as directory:
         root = Path(directory)
         package = root / "package"
@@ -53,8 +54,10 @@ def main():
 
             paired_exchange(workspace, player, desktop,
                             "PASS MovieClip desktop: independent panes and acknowledged shutdown", timeout=40)
-            if (workspace / "received.txt").read_bytes() != "проверка\n".encode():
-                raise RuntimeError(f"{mode}: foreground cat did not receive terminal stdin")
+            received = (workspace / "received.txt").read_text(encoding="utf-8")
+            if received != "проверка\n":
+                raise RuntimeError(f"{mode}: terminal scrolling or foreground cat failed: {received!r}")
+            print(f"PASS {mode}: terminal wheel, swipe, thumb and bottom follow; both SVG axes")
             print(f"PASS {mode}: Build, Error, Log, Debug and Inferno terminal with stdin, stdout, stderr and EOF")
 
 

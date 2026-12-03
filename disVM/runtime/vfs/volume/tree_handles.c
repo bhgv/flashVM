@@ -236,10 +236,17 @@ static const DVM_ProviderOps tree_ops = {
 };
 
 
+static const DVM_ProviderOps guest_tree_ops = {
+    .info = tree_info, .open = tree_open, .destroy = dvm_volume_tree_destroy,
+    .flags = DVM_PROVIDER_STABLE_BIND, .access = tree_access,
+};
+
+
 /* EN: Finalize the tree and transfer it to a provider on success only.
  * RU: Завершить индекс и передать его провайдеру только при успехе. */
-DVM_Provider *dvm_volume_tree_publish(DVM_VolumeTree *tree)
+DVM_Provider *dvm_volume_tree_publish(DVM_VolumeTree *tree, int local_code)
 {
     return dvm_volume_tree_index(tree) ?
-        dvm_provider_create_native(&tree_ops, tree, NULL, 0, DVM_PROVIDER_CANCEL_PATH | DVM_PROVIDER_CANCEL_LIST) : NULL;
+        dvm_provider_create_native(local_code ? &tree_ops : &guest_tree_ops, tree, NULL, 0,
+            DVM_PROVIDER_CANCEL_PATH | DVM_PROVIDER_CANCEL_LIST) : NULL;
 }

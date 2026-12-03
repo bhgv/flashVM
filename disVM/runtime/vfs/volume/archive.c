@@ -25,7 +25,7 @@ typedef struct ArchiveVolume
     void *library; /* Owned loader reference. */
     ArchiveApi api; /* Bound public entry points. */
     locale_t utf8; /* Owned decoding locale; active only during libarchive header calls. */
-    FVM_PortFile *file; /* Owned open image, never reopened by path. */
+    DVM_VfsHandle image; /* Owned seekable file, never reopened by path. */
     FVM_PortSync *lock; /* Serializes only a seek/read on the shared image. */
     long length; /* Image extent observed at mount. */
 } ArchiveVolume;
@@ -83,10 +83,10 @@ static ssize_t image_read(struct archive *codec, void *client, const void **byte
     }
     fvm_port_sync_lock(volume->lock);
     FVM_Result status = dvm_volume_cancelled() ? FVM_ERROR :
-        fvm_port_file_seek(volume->file, cursor->source, FVM_FILE_SEEK_START, &position);
+        dvm_vfs_seek(&volume->image, cursor->source, FVM_FILE_SEEK_START, &position);
     if (status == FVM_OK)
     {
-        status = fvm_port_file_read(volume->file, cursor->buffer, count, &received);
+        status = dvm_vfs_read(&volume->image, cursor->buffer, count, &received);
     }
     fvm_port_sync_unlock(volume->lock);
     if (status != FVM_OK || !received)
@@ -263,7 +263,7 @@ static FVM_Result archive_cursor_read(void *state, long position, void *bytes, s
 static void archive_destroy(void *state)
 {
     ArchiveVolume *volume = state;
-    fvm_port_file_close(volume->file);
+    dvm_vfs_close(&volume->image);
     if (volume->utf8)
     {
         freelocale(volume->utf8);
@@ -323,19 +323,28 @@ static int scan_archive(DVM_VolumeTree *tree)
 }
 
 
-/* EN: Open a host-selected archive and return an owned VFS provider or a static error message.
- * RU: Открыть выбранный архив и вернуть провайдер VFS либо статическое сообщение об ошибке. */
-DVM_Provider *dvm_volume_archive(const char *file, const char **error)
+/* EN: Consume the seekable image and return an owned provider or a static error.
+ * local_code carries an explicit host grant. Indexing may block outside VM locks.
+ * RU: Принять образ с seek и вернуть провайдер либо статическую ошибку.
+ * local_code передаёт разрешение хоста. Индексация может ждать вне замков VM. */
+DVM_Provider *dvm_volume_archive_handle(DVM_VfsHandle *image, int local_code, const char **error)
 {
     static const DVM_VolumeReader reader = {
         .open = archive_cursor_open, .read = archive_cursor_read, .close = archive_cursor_close,
         .destroy = archive_destroy,
     };
-    size_t size;
+    FVM_FileInfo metadata;
     ArchiveVolume *volume = calloc(1, sizeof(*volume));
     *error = "cannot allocate archive volume";
     if (!volume)
     {
+        dvm_vfs_close(image);
+        return NULL;
+    }
+    if (!dvm_vfs_move(&volume->image, image))
+    {
+        dvm_vfs_close(image);
+        free(volume);
         return NULL;
     }
     *error = "cannot load libarchive 3 (libarchive.so.13)";
@@ -357,13 +366,14 @@ DVM_Provider *dvm_volume_archive(const char *file, const char **error)
     }
     *error = "cannot open archive image";
     volume->lock = fvm_port_sync_create();
-    if (!volume->lock || fvm_port_file_open(file, "r", &volume->file) != FVM_OK ||
-        fvm_port_file_size(volume->file, &size) != FVM_OK || size > LONG_MAX)
+    long position;
+    if (!volume->lock || dvm_vfs_info(&volume->image, &metadata) != FVM_OK || metadata.directory ||
+        dvm_vfs_seek(&volume->image, 0, FVM_FILE_SEEK_END, &position) != FVM_OK || position < 0)
     {
         archive_destroy(volume);
         return NULL;
     }
-    volume->length = (long)size;
+    volume->length = position;
     DVM_VolumeTree *tree = dvm_volume_tree_new(&reader, volume);
     if (!tree)
     {
@@ -371,10 +381,26 @@ DVM_Provider *dvm_volume_archive(const char *file, const char **error)
         return NULL;
     }
     *error = "invalid archive, unsupported format, or conflicting archive paths";
-    DVM_Provider *provider = scan_archive(tree) ? dvm_volume_tree_publish(tree) : NULL;
+    DVM_Provider *provider = scan_archive(tree) ? dvm_volume_tree_publish(tree, local_code) : NULL;
     if (!provider)
     {
         dvm_volume_tree_destroy(tree);
     }
     return provider;
+}
+
+
+/* EN: Open a trusted host path and hand its independent descriptor to the archive driver.
+ * RU: Открыть путь хоста и передать его независимый дескриптор драйверу архива. */
+DVM_Provider *dvm_volume_archive(const char *file, const char **error)
+{
+    FVM_PortFile *native = NULL;
+    DVM_VfsHandle image = {0};
+    *error = "cannot open archive image";
+    if (fvm_port_file_open(file, "r", &native) != FVM_OK || !dvm_vfs_adopt(&image, native, NULL))
+    {
+        fvm_port_file_close(native);
+        return NULL;
+    }
+    return dvm_volume_archive_handle(&image, 1, error);
 }

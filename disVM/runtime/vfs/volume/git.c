@@ -213,7 +213,7 @@ DVM_Provider *dvm_volume_git(const char *repository, const char *revision, const
     DVM_Provider *provider = NULL;
     if (!api->git_tree_walk((const git_tree *)volume->root, GitWalkPreorder, git_index_entry, tree))
     {
-        provider = dvm_volume_tree_publish(tree);
+        provider = dvm_volume_tree_publish(tree, 1);
     }
     if (!provider)
     {

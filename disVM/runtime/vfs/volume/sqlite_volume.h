@@ -15,7 +15,9 @@ typedef struct SqliteVolume
     sqlite3 *db; /* Owned connection; serialized across captured roots. */
     FVM_PortSync *lock; /* Protect transactions and provider reference count. */
     size_t references; /* Number of published root objects. */
-    int writable; /* Host allowed this mount to change the database. */
+    int writable; /* Mount allowed to change the database. */
+    int local_code; /* Explicit host grant for loading bytecode. */
+    DVM_Anchor *parent; /* Retained directory for anchored SQLite paths, if any. */
 } SqliteVolume;
 
 typedef struct SqliteNode
@@ -54,5 +56,7 @@ void dvm_sqlite_node_info(SqliteVolume *volume, const SqliteNode *node, FVM_File
 void dvm_sqlite_release(SqliteVolume *volume);
 DVM_Provider *dvm_sqlite_root(SqliteVolume *volume, sqlite3_int64 id);
 DVM_Provider *dvm_sqlar_provider(SqliteVolume *volume);
+DVM_Provider *dvm_sqlite_open_volume(const char *file, const char *vfs, DVM_Anchor *parent,
+    int writable, int local_code, const char **error);
 
 #endif

@@ -31,11 +31,15 @@ handleDesktopShellKey = function(terminal, kind, code, phase, text, control) {
             if (!(code - 13) + control * !(code - 68)) {
                 var submitted = _root.queueDesktopEditorJob(terminal, ["send", code, control], false);
             } else {
-                var keys = ",8,33,34,35,36,37,38,39,40,46,";
-                if ((keys.indexOf("," + code + ",") + 1) + control * !(code - 65)) {
-                    var queued = _root.queueDesktopEditorJob(terminal, ["key", code, control, desktopEditorShift, ""], false);
+                if (!(code - 33) + !(code - 34)) {
+                    var moved = _root.scrollDesktopShell(terminal, terminal.top + terminal.pageRows * (1 - 2 * !(code - 33)));
                 } else {
-                    handled = !(control * !(code - 87) + !(code - 27) + !(code - 112) + !(code - 118) + !(code - 119));
+                    var keys = ",8,35,36,37,38,39,40,46,";
+                    if ((keys.indexOf("," + code + ",") + 1) + control * !(code - 65)) {
+                        var queued = _root.queueDesktopEditorJob(terminal, ["key", code, control, desktopEditorShift, ""], false);
+                    } else {
+                        handled = !(control * !(code - 87) + !(code - 27) + !(code - 112) + !(code - 118) + !(code - 119));
+                    }
                 }
             }
         }

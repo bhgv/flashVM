@@ -51,6 +51,6 @@ int dvm_volume_tree_add(DVM_VolumeTree *tree, const char *path, uint64_t size, u
     unsigned mode, int directory, size_t ordinal);
 size_t dvm_volume_tree_find(const DVM_VolumeTree *tree, const char *path);
 int dvm_volume_tree_index(DVM_VolumeTree *tree);
-DVM_Provider *dvm_volume_tree_publish(DVM_VolumeTree *tree);
+DVM_Provider *dvm_volume_tree_publish(DVM_VolumeTree *tree, int local_code);
 
 #endif

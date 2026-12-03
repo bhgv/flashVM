@@ -35,6 +35,13 @@ The `disvm-editor` package builds and installs two separate executables,
 
 ## Build, Debug and Terminal
 
+In the terminal, drag the vertical scrollbar, use the mouse wheel, swipe
+with two fingers or press Page Up and Page Down to review output. New
+input and output bring the prompt into view. The terminal runs Inferno
+sh, including [file-backed mounts](../disVM/runtime/VFS-VOLUMES.md#mount-from-inferno-sh).
+The SVG drawing pane has horizontal and vertical camera scrollbars for
+the zoomed stage. They move the viewport without editing the drawing.
+
 Use **Build → Build** or **F7** to compile the current source revision. An
 error with a source location opens the file, scrolls to the error, highlights
 the reported range, and shows the compiler message inside the editor. This

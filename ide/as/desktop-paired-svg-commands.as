@@ -144,6 +144,16 @@ desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
             if (!op.indexOf("tool")) {
                 tools(job[2], [job[3], job[4]]);
             }
+            if (!op.indexOf("camera")) {
+                var vertical = job[2];
+                var camera = model.camera;
+                var extent = 1000 - 400 * vertical;
+                var visible = Math.min(extent, 100 * extent / camera[0]);
+                var center = Math.round(visible / 2 + (extent - visible) * Math.max(0, Math.min(1, job[3])));
+                model.camera = [camera[0], camera[1] * vertical + center * !vertical,
+                    camera[2] * !vertical + center * vertical];
+                result = [sequence, "camera", model.camera];
+            }
             if (!op.indexOf("point")) {
                 gesture(job);
             }

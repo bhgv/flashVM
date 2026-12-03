@@ -254,6 +254,12 @@ static const DVM_ProviderOps sqlite_ops = {
 };
 
 
+static const DVM_ProviderOps guest_sqlite_ops = {
+    .info = sqlite_info, .open = sqlite_open, .destroy = sqlite_destroy,
+    .flags = DVM_PROVIDER_MKDIR, .access = sqlite_access,
+};
+
+
 /* EN: Return an owned provider rooted at the supplied row on a borrowed volume.
  * RU: Вернуть принадлежащий вызывающему провайдер заданной строки заимствованного тома. */
 DVM_Provider *dvm_sqlite_root(SqliteVolume *volume, sqlite3_int64 id)
@@ -264,7 +270,8 @@ DVM_Provider *dvm_sqlite_root(SqliteVolume *volume, sqlite3_int64 id)
         return NULL;
     }
     *root = (SqliteRoot){.volume = volume, .id = id};
-    DVM_Provider *provider = dvm_provider_create_native(&sqlite_ops, root, sqlite_capture, 1,
+    const DVM_ProviderOps *ops = volume->local_code ? &sqlite_ops : &guest_sqlite_ops;
+    DVM_Provider *provider = dvm_provider_create_native(ops, root, sqlite_capture, 1,
         DVM_PROVIDER_CANCEL_PATH | DVM_PROVIDER_CANCEL_LIST | DVM_PROVIDER_CANCEL_CAPTURE);
     if (!provider)
     {

@@ -4,13 +4,7 @@
  */
 
 
-/* EN/RU: Immutable descriptor, independent from directory enumeration cursors.
- * Неизменяемый descriptor, независимый от enumeration cursors каталога. */
-struct FVM_PortAnchor
-{
-    int confined; /* Descendant operations reject symlinks and dot-dot component traversal. */
-    int descriptor; /* Owned directory FD; concurrent openat/fstatat do not change its cursor. */
-};
+#include "filesystem_anchor_posix_layout.h"
 
 
 /* EN: Validate borrowed relative path, without claiming symlink confinement.

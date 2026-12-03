@@ -127,6 +127,38 @@ def run(runtime, work, mode, options, fail=None):
         raise RuntimeError(output)
 
 
+# EN: Run the installed shell, mount nested archive files and verify persisted SQLite content.
+# RU: Запустить поставляемую оболочку, подключить вложенные архивы и проверить сохранённые данные SQLite.
+def shell_mounts(runtime, compiler, include, root, work):
+    shell = work / "shell-test"
+    shell.mkdir()
+    shutil.copytree(runtime.parent / "shell", shell / "shell")
+    for library in (shell / "shell/lib").glob("*.dis"):
+        shutil.copy2(library, shell / library.name)
+    files = BytesIO()
+    with tarfile.open(fileobj=files, mode="w") as nested:
+        entry = tarfile.TarInfo("nested.txt")
+        entry.size = 6
+        nested.addfile(entry, BytesIO(b"nested"))
+    make_sqlar(shell / "help.sqlar", {"folder/help.txt": b"sqlite inside archive"})
+    with zipfile.ZipFile(shell / "assets.zip", "w", zipfile.ZIP_DEFLATED) as bundle:
+        bundle.writestr("sub/guide.txt", b"vector guide")
+        bundle.writestr("nested.tar", files.getvalue())
+        bundle.write(shell / "help.sqlar", "help.sqlar")
+    compile_image(compiler, include, root, root / "fixtures/volumes/shell.b", shell / "shell-test.dis")
+    (shell / "alias.sqlite").symlink_to("shell-state.sqlite")
+    for mode in ("--no-jit", "--jit"):
+        result = subprocess.run([runtime, "--native-spawn", mode, shell / "shell-test.dis"],
+                                cwd=shell, capture_output=True, text=True, timeout=30)
+        if result.returncode or "PASS shell volume commands" not in result.stdout:
+            raise RuntimeError(result.stdout + result.stderr)
+        for name, expected in (("archive-output", b"vector guide"), ("nested-output", b"nested"),
+                               ("sqlite-output", b"persisted\n"), ("embedded-output", b"sqlite inside archive")):
+            if (shell / name).read_bytes() != expected:
+                raise RuntimeError(f"invalid shell volume output from {name}")
+        print(f"PASS shell mounts {mode}")
+
+
 # EN: Generate fixtures, run interpreter and JIT, and inspect persisted bytes with another SQLite client.
 # RU: Подготовить данные, запустить интерпретатор и JIT, проверить байты другим клиентом SQLite.
 def main():
@@ -168,6 +200,7 @@ def main():
             raise RuntimeError("a refused SQLite mount changed the original file")
         run(runtime, work, "--no-jit", ["--mount-archive", "unsafe.zip", "/vol-zip"], "invalid archive")
         run(runtime, work, "--no-jit", ["--mount-git", "repository", "absent", "/vol-git"], "does not resolve to a tree")
+        shell_mounts(runtime, compiler, include, root, work)
     return 0
 
 

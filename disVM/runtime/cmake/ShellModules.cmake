@@ -39,6 +39,12 @@ add_custom_command(OUTPUT "${shell}/edit.dis" "${shell}/edit.sbl"
         "${root}/disVM/libraries/edit.b"
     DEPENDS limbo_dis "${root}/disVM/libraries/edit.b" ${module_headers} VERBATIM)
 list(APPEND shell_modules "${shell}/edit.dis" "${shell}/edit.sbl")
+add_custom_command(OUTPUT "${shell}/mount.dis" "${shell}/mount.sbl"
+    COMMAND "$<TARGET_FILE:limbo_dis>" -g ${includes} -o "${shell}/mount.dis"
+        "${root}/disVM/libraries/mount-volume.b"
+    DEPENDS limbo_dis "${root}/disVM/libraries/mount-volume.b" ${module_headers}
+        "${root}/disVM/module/vfsnative.m" VERBATIM)
+list(APPEND shell_modules "${shell}/mount.dis" "${shell}/mount.sbl")
 add_custom_target(disvm_shell_modules ALL DEPENDS ${shell_modules})
 add_dependencies(disvm_shell_modules disvm_native_modules)
 add_dependencies(disvm disvm_shell_modules)

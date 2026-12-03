@@ -26,7 +26,6 @@ startDesktopShellWorker = function(terminal, initial, running) {
         var input = reducer(line, keys(line), navigation(line));
         line.transcript = source;
         line.running = live;
-        line.scroll = 0;
         line.recalled = 0;
         line.commands = [];
         var handled = 0;
@@ -47,9 +46,6 @@ startDesktopShellWorker = function(terminal, initial, running) {
                 }
                 if (!name.indexOf("send")) {
                     input(["key", message[2], message[3], false, ""]);
-                }
-                if (!name.indexOf("rows")) {
-                    line.rows = message[2];
                 }
                 if (!name.indexOf("output")) {
                     line.transcript = (line.transcript + message[2]).substr(0 - 4096);

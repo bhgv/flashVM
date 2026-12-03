@@ -29,6 +29,10 @@ function onDesktopRecord() {
     }
     var phase = toolbarPhase;
     var committed = !kind.indexOf("00010023");
+    if (committed * !toolbarScrollbarsChecked) {
+        toolbarScrollbarsChecked = true;
+        toolbarScrollbarResult = _root.checkPairedScrollbars();
+    }
     var pointer = "fvd1:000000010000000100010024" + desktopFrontTicket;
     var testedBuild = _root.testBuildToolbar(phase, committed, pointer);
     var testedShell = _root.testShellToolbar(phase, committed, kind);

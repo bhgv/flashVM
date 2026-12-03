@@ -39,7 +39,8 @@ commitDesktopShells = function() {
                 terminal.instance = info[0];
                 terminal.base = 0;
                 terminal.queue = [];
-                terminal.rows = 0;
+                terminal.top = 1;
+                terminal.follow = true;
                 desktopTerminals[slot] = terminal;
                 var loading = _root.loadDesktopShell(terminal);
             }
@@ -48,7 +49,9 @@ commitDesktopShells = function() {
             if (terminal.focused * !!terminal.pane) {
                 desktopShellActive = slot;
             }
-            var resized = _root.resizeDesktopEditor(terminal);
+            if (terminal.pane) {
+                terminal.pane._desktopTerminal = terminal;
+            }
             var painted = _root.paintDesktopShell(terminal, false);
         } else {
             var removed = _root.retireDesktopEditor(terminal);

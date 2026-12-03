@@ -20,7 +20,11 @@ function testShellToolbar(phase, committed, kind) {
     if (committed * !(phase - 10) * (toolbarTerminal.indexOf("\nПривет\n") + 1)
         * (toolbarTerminal.indexOf("cat: ") + 1)) {
         toolbarPhase = 11;
-        desktopOutgoing = text + "проверка";
+        var input = "проверка";
+        if (!toolbarScrollbarResult[0] + !toolbarScrollbarResult[1]) {
+            input = input + " scrollbar failure " + toolbarScrollbarResult.join(",");
+        }
+        desktopOutgoing = text + input;
     }
     if (committed * !(phase - 11) * (toolbarTerminal.indexOf("проверка") + 1)) {
         toolbarPhase = 12;
