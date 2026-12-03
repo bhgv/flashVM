@@ -50,7 +50,7 @@ desktopSVGKeyRetime = function(model) {
                     }
                 }
                 var inserted = next.splice(insert, 0, key);
-                var updated = model.replaceLayer(scene, layer, [track[0], track[1], next]);
+                var updated = model.replaceLayer(scene, layer, [track[0], track[1], next, track[3]]);
                 var applied = model.adoptScene(updated, layer, to);
             }
         }

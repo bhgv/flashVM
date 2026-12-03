@@ -37,7 +37,9 @@ desktopSVGTransformPoint = function(x, y, edit, p, pick, motion) {
     }
     var u = clamp(x, 1000);
     var v = clamp(y, 600);
-    return [u, v];
+    var outside = Math.max(0, 0 - Math.round(x)) + Math.max(0, Math.round(x) - 1000) +
+        Math.max(0, 0 - Math.round(y)) + Math.max(0, Math.round(y) - 600);
+    return [u, v, !!outside];
 };
 
 
@@ -51,6 +53,7 @@ desktopSVGTransform = function(edit, p, project, nodeChanges) {
     var dx = p[0] - start[0];
     var dy = p[1] - start[1];
     var transformed = [];
+    var valid = true;
     if (!(edit[2] - 4)) {
         // EN/RU: Share untouched commands / Сохранить общие неизменённые команды.
         transformed = original.slice();
@@ -81,6 +84,7 @@ desktopSVGTransform = function(edit, p, project, nodeChanges) {
                 var x = node[pos];
                 var y = node[pos + 1];
                 var point = project(x, y, edit, p, [at, pos], motion);
+                valid = valid * !(point[2] * Math.max(0, edit[7].length - 1));
                 node[pos] = point[0];
                 node[pos + 1] = point[1];
                 part = part + 1;
@@ -89,8 +93,11 @@ desktopSVGTransform = function(edit, p, project, nodeChanges) {
             at = at + 1;
         }
     }
-    var changed = shape.slice();
-    changed[3] = transformed;
-    changed[5] = 0;
+    var changed = false;
+    if (valid) {
+        changed = shape.slice();
+        changed[3] = transformed;
+        changed[5] = 0;
+    }
     return changed;
 };

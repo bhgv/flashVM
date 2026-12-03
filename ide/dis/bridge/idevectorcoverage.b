@@ -425,7 +425,7 @@ refineone(doc: ref Document): int
         if (last.width == 0) {
             replacement := array[count] of ref Shape;
             replacement[0:] = doc.shapes;
-            replacement[count - 1] = ref Shape(last.color, 0, last.fill, last.nodes, last.area, 0, nil, last.objectid);
+            replacement[count - 1] = ref Shape(last.color, 0, last.fill, last.nodes, last.area, 0, nil, last.objectid, last.paint);
             doc.shapes = replacement;
             return Ok;
         }
@@ -442,7 +442,7 @@ refineone(doc: ref Document): int
         nodes[len last.nodes] = last.nodes[len last.nodes - 1];
         replacement := array[count] of ref Shape;
         replacement[0:] = doc.shapes;
-        replacement[count - 1] = ref Shape(last.color, last.width, 0, nodes, nil, 0, nil, last.objectid);
+        replacement[count - 1] = ref Shape(last.color, last.width, 0, nodes, nil, 0, nil, last.objectid, last.paint);
         doc.shapes = replacement;
         return Ok;
     }

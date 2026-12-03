@@ -44,7 +44,7 @@ desktopSVGClipboardModel = function(model, encode) {
             link = !(a[7] - b[7]);
         }
         return link * !(a[0] - b[0]) * !(a[1] - b[1]) * !(a[2] - b[2]) *
-            same(a[4], b[4]) * same(encode(a[3]), encode(b[3]));
+            same(a[4], b[4]) * same("" + a[9], "" + b[9]) * same(encode(a[3]), encode(b[3]));
     };
 
     // EN: Reuse an identical definition and preserve a different same-named asset.
@@ -146,7 +146,7 @@ desktopSVGClipboardModel = function(model, encode) {
     // ID в другом слое имя вставленной копии очищается.
     model.pasteObject = function(clip) {
         var copied = read(clip);
-        if (copied) {
+        if (!!copied * !model.locked()) {
             var object = copied[0][0][2][0][1][0].slice();
             object[5] = 0;
             var list = model.shapes.slice();
@@ -170,7 +170,7 @@ desktopSVGClipboardModel = function(model, encode) {
                     object[7] = slot;
                     ready = !!slot;
                 }
-                if (ready) {
+                if (ready * !model.symbolSlot) {
                     var changed = model.changeExposure(model.sceneArtwork(scene, scene[0], library),
                         model.layer, model.frame, list);
                     if (model.adoptScene(changed, model.layer, model.frame)) {

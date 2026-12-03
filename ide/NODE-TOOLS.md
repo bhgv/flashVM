@@ -16,6 +16,15 @@ separate subpaths of the same SVG object. On a closed contour, the path opens
 at the anchor and keeps its segments, including the closing edge. Save and
 reopen to continue editing with the same IDs and handle modes.
 
+Choose **Path** or press **K** to put down anchors. Press where the anchor
+belongs and drag to set its outgoing handle. Click the first anchor to close
+the path, or press **End** on the toolbar to finish an open path. **Esc** clears
+the draft.
+
+In **Node**, Ctrl-click adds or removes an anchor. Drag a rectangle to select
+anchors of the active path. Drag a selected anchor to move the set. Select
+two open ends and click **Join** to connect their subpaths or close one contour.
+
 ## Portable vector editor
 
 IDE0.7.15 / workspace v0.1731.

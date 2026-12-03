@@ -9,12 +9,18 @@ desktopSVGSceneRead = function(model, decode, open, close) {
     // EN: Restore one previously checked path record, including optional library reference.
     // RU: Восстановить проверенную запись контура и необязательную ссылку на определение.
     var path = function(words, offset, name, reference) {
-        var joins = words[offset + 3];
+        var format = words[offset + 3].split(":");
+        var joins = format[0];
         if (!joins.indexOf("~")) {
             joins = "";
         }
-        return [words[offset] * 1, words[offset + 1] * 1, words[offset + 2] * 1,
+        var result = [words[offset] * 1, words[offset + 1] * 1, words[offset + 2] * 1,
             decode(words[offset + 4]), joins, 0, name, reference];
+        if (format[1]) {
+            var paint = format[1].split(",");
+            result[9] = [paint[0] * 1, paint[1] * 1, paint[2] * 1, paint[3] * 1];
+        }
+        return result;
     };
 
     // EN: Return false for a plain SVG, otherwise restore immutable layers and definitions.
@@ -74,7 +80,7 @@ desktopSVGSceneRead = function(model, decode, open, close) {
                 }
                 if (!kind.indexOf("L")) {
                     keys = [];
-                    var added = layers.push([words[1], words[2] * 1, keys]);
+                    var added = layers.push([words[1], words[2] * 1, keys, !!(words[3] * 1)]);
                 }
                 if (!kind.indexOf("K")) {
                     shapes = [];

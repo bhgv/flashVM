@@ -39,8 +39,7 @@ A brush draws a vector stroke as the pointer moves. On release a separate
 AS thread fits the editable outline, and the document thread commits it.
 It uses cubic caps and walls where possible and
 vector capsules for crossings and tight turns. A straight stroke crossing an
-entire fill can cut it into vector pieces. Cuts through arbitrary curves and
-general Merge Drawing intersections still need a native implementation.
+entire fill can cut it into vector pieces.
 
 | Key | Action |
 | --- | --- |
@@ -64,6 +63,24 @@ cancellation. Undo and Redo keep up to sixteen immutable snapshots each. A line
 figure can span several gestures and commits as one history entry when finished
 or closed. Preview geometry stays out of the stored SVG. Zooming and tool
 selection leave the document revision unchanged.
+
+## Edit several objects and their appearance
+
+Use **Obj** to pick the painted artwork. Ctrl-click adds or removes a figure.
+Drag a rectangle from blank space to enclose figures on the current layer.
+Drag the selection or use its shared corner and rotation handles. The gesture
+is one Undo item.
+
+Open **Scene → Layers → Objects** for alignment and Boolean operations. **Union**,
+**Subtract** and **Intersect** operate on filled paths and retain the bottom
+operand's ID and style. **Subtract** removes the upper operands from the bottom
+one. The result uses editable line segments sampled from the original curves.
+
+**Style** applies to the selected paths. Enter the fill color, stroke color,
+stroke width, fill opacity, stroke opacity and horizontal gradient's second
+color in one line. For example, `#ff0000,#0000ff,3,80,40,#00ff00` makes a red to
+green fill and a 3-unit blue stroke. Use `none` for an unused paint and enter
+opacity as an integer from 0 to 100. The style survives SVG and SWF export.
 
 ## Object IDs
 
@@ -91,7 +108,13 @@ A launcher document ending in `.svg` starts as a vector owner automatically:
 sh out/disvm-editor/run-desktop-ide.sh --document /absolute/path/to/drawing.svg
 ```
 
-The first importer deliberately accepts a **strict subset**, not arbitrary SVG:
+The editor opens its own canonical SVG and normalizes supported ordinary SVG.
+Ordinary SVG can contain nested groups, inherited paint, affine transforms,
+SVG arcs and fractional coordinates. Group transforms are applied to the
+child paths, keeping their IDs. The editor fits the viewBox to the logical
+page and rounds imported coordinates to its grid. Arcs become editable cubics.
+
+Canonical SVG uses the following form.
 
 - One `svg` root, optional standard xmlns, width1000, height600 and
   viewBox=`0 0 1000 600` (omitted dimensions use that same logical page).
@@ -107,17 +130,14 @@ The first importer deliberately accepts a **strict subset**, not arbitrary SVG:
   coordinates inside the page. Exactly integral decimals such as100.000 are
   accepted without rounding. Each repeated segment needs its command letter;
   separators are whitespace. No nonzero fraction/exponent/relative/comma shorthand.
-- RGB colours `#rrggbb` or `none`; fill and stroke must share the same RGB when
-  both are present. Default fill is black, default stroke absent. Stroke width
+- RGB colours `#rrggbb` or `none`, with independent fill and stroke colors and
+  optional opacity. Default fill is black, default stroke absent. Stroke width
   is 1..32; fill-only paths disable their native stroke.
 - For primitives: x/y/width/height, cx/cy/rx/ry, or x1/y1/x2/y2 respectively.
 
-Unsupported elements/attributes, DOCTYPE/entities/unknown processing instructions,
-CSS, transforms, different fill/stroke colours, arbitrary viewBoxes, nonintegral
-numbers and arc commands are **rejected transactionally**.
-They are not silently dropped or converted. This prevents an apparently successful
-read/save from losing unsupported artwork. The SVG reader is a bounded data-format
-reader, not a replacement compiler parser; AS/Limbo recognition stays on Coco/R.
+Unsupported elements and attributes, CSS, DOCTYPE, entities and unsupported
+processing instructions receive a transactional import refusal. The reader
+checks the logical page and the document geometry budget before publishing.
 
 Export writes deterministic ordinary SVG paths; every file exported by this
 implementation roundtrips through its reader. Reading builds a new document

@@ -1,5 +1,23 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1930 — Expand vector authoring and shape animation
+
+The SVG editor can select and transform sets of objects or anchors, construct
+cubic paths, join open ends and combine filled contours. Independent paint,
+opacity and a two-color gradient survive SVG and SWF. Ordinary SVG groups,
+transforms, arcs and real coordinates normalize into editable paths. Library
+definitions open in the drawing pane, layers can be locked and Shape keys
+sample editable geometry for playback and export.
+
+Редактор SVG выделяет и преобразует группы фигур или опор, строит кубические
+пути, соединяет концы и выполняет булевы операции. Независимые цвета,
+непрозрачность и двухцветный градиент сохраняются в SVG и SWF. Группы,
+преобразования, дуги и дробные координаты обычного SVG переводятся в
+редактируемые пути. Символы открываются на листе, слои можно блокировать,
+а ключи Shape строят промежуточную геометрию для просмотра и экспорта.
+
+[Vector editor](../../ide/VECTOR-EDITOR.md) · [Векторный редактор](../../ide/VECTOR-EDITOR.ru.md)
+
 ## v0.1929 — Preserve SVG node constraints and cuts
 
 Smooth and Sym adjust both cubic handles during a drag. Cut preserves the

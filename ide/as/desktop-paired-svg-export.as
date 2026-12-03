@@ -9,14 +9,14 @@
 // Вернуть блоки либо ошибку до открытия файла назначения.
 buildDesktopSVGMovie = function(source, modelTools, exportTools, files, strings, bitmap) {
     var makeModel = modelTools[0];
-    var makeTimeline = modelTools[1];
+    var makeTimeline = modelTools[1][0];
     var makeTween = modelTools[2];
     var makeMovie = modelTools[3];
     var makeSymbols = modelTools[4];
     var compile = modelTools[5];
     var fileTools = modelTools[6];
     var makeGroups = fileTools[0];
-    var makeCodec = fileTools[1];
+    var makeCodec = fileTools[1][0];
     var makeSceneFile = fileTools[2];
     var makeActions = fileTools[3];
     var compileAction = fileTools[4];
@@ -24,12 +24,12 @@ buildDesktopSVGMovie = function(source, modelTools, exportTools, files, strings,
     var makeSceneRead = fileTools[6];
     var model = makeModel();
     var timeline = makeTimeline(model);
-    var sampler = makeTween(model);
+    var sampler = makeTween(model, modelTools[1][1], modelTools[1][2]);
     var movie = makeMovie(model);
     var frameScripts = makeActions(model);
     var symbols = makeSymbols(model, exportTools[2]);
     var groups = makeGroups(model, exportTools[2]);
-    var codec = makeCodec();
+    var codec = makeCodec(fileTools[1][1]);
     var fileCodec = makeSceneFile(model, codec, false, makeSceneRead);
     var readScene = fileCodec[0];
     var scene = readScene(source);
@@ -65,12 +65,13 @@ buildDesktopSVGMovie = function(source, modelTools, exportTools, files, strings,
 // EN: Capture the same compiler factories for the test and export workers.
 // RU: Скопировать одни фабрики компиляции для предпросмотра и экспорта.
 desktopSVGMovieTools = function() {
-    var model = [_root.desktopSVGModel, _root.desktopSVGTimeline, _root.desktopSVGTween,
+    var model = [_root.desktopSVGModel, [_root.desktopSVGTimeline, _root.desktopSVGShapeTween,
+        [_root.desktopSVGShapeResample, _root.desktopSVGPolygons, _root.desktopSVGContourSamples]], _root.desktopSVGTween,
         _root.desktopSVGMovie, _root.desktopSVGSymbols, _root.desktopSWFMovie,
-        [_root.desktopSVGGroups, _root.desktopSVGCodec, _root.desktopSVGSceneFile,
+        [_root.desktopSVGGroups, [_root.desktopSVGCodec, _root.desktopSVGCodecPaint], _root.desktopSVGSceneFile,
             _root.desktopSVGFrameModel, _root.desktopCompileFrame, _root.desktopFrameBytes,
             _root.desktopSVGSceneRead]];
-    var encode = [_root.desktopSWFBits, _root.desktopSWFShape, _root.desktopSVGBounds,
+    var encode = [_root.desktopSWFBits, [_root.desktopSWFShape, _root.desktopSWFShapeEdges], _root.desktopSVGBounds,
         _root.desktopSWFCubic, _root.desktopSWFRecords, _root.desktopSWFAssets, _root.desktopSWFImage];
     return [model, encode];
 };

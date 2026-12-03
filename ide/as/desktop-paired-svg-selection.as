@@ -1,80 +1,161 @@
 // Copyright (c) 2026 bhgv
-// EN: Pick and transform immutable SVG geometry on the editing worker.
-// RU: Выбирать и преобразовывать неизменяемые контуры в потоке редактирования.
+// EN: Pick artwork and track object and anchor selection in the document worker.
+// RU: Выбирать рисунок и хранить выделение фигур и узлов в потоке документа.
 
 
-// EN: Return a picker that starts at most one transform in this model.
-// RU: Вернуть выбор фигуры, запускающий не более одного преобразования модели.
-desktopSVGSelection = function(model, bounds, anchor) {
-    var near = function(x, y, px, py, radius) {
-        var dx = x - px;
-        var dy = y - py;
+// EN: Install combined bounds and return the gesture's press and marquee functions.
+// RU: Подключить общую рамку и вернуть обработчики нажатия и выделения рамкой.
+desktopSVGSelection = function(model, bounds, anchor, candidate, marquee) {
+
+
+    // EN: Return the combined bounds for indices in the current exposure.
+    // RU: Вернуть общую рамку фигур текущей экспозиции по их индексам.
+    model.selectionBounds = function(indices) {
+        var result = [1000, 600, 0, 0];
+        var at = 0;
+        while (Math.max(0, indices.length - at)) {
+            var box = bounds(model.shapes[indices[at]]);
+            result = [Math.min(result[0], box[0]), Math.min(result[1], box[1]),
+                Math.max(result[2], box[2]), Math.max(result[3], box[3])];
+            at = at + 1;
+        }
+        return result;
+    };
+
+
+    // EN/RU: Check a handle's hit radius / Проверить радиус попадания в ручку.
+    var near = function(p, x, y, radius) {
+        var dx = p[0] - x;
+        var dy = p[1] - y;
         return !Math.max(0, dx * dx + dy * dy - radius * radius);
     };
-    var candidate = function(p, radius) {
-        var list = model.shapes;
-        var at = list.length - 1;
-        var found = 0 - 1;
-        while (Math.max(0, at + 1) * !(found + 1)) {
-            var box = bounds(list[at]);
-            var padding = radius + list[at][1] / 2;
-            if ((!!(model.tool - 7) + !list[at][7]) *
-                !Math.max(0, box[0] - padding - p[0]) * !Math.max(0, p[0] - box[2] - padding) *
-                !Math.max(0, box[1] - padding - p[1]) * !Math.max(0, p[1] - box[3] - padding)) {
-                found = at;
-            }
-            at = at - 1;
-        }
-        return found;
-    };
-    var begin = function(p, radius, control) {
-        var old = model.selected;
+
+
+    // EN: Start a shared transform, a marquee, or a modifier-click selection.
+    // RU: Начать общее преобразование, выделение рамкой или щелчком с модификатором.
+    var objects = function(p, radius, control) {
+        var indices = model.picked();
         var picked = 0 - 1;
         var mode = 1;
         var center = [0, 0];
         var handle = [0, 0];
-        if (old + 1) {
-            var shape = model.shapes[old];
-            var box = bounds(shape);
+        if (indices.length * !control) {
+            var box = model.selectionBounds(indices);
             center = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
-            if (!(model.tool - 7) * !shape[7]) {
-                var closest = anchor(shape[3], p, radius);
-                if (closest[0] + 1) {
-                    model.node = closest[0];
-                    model.controlPoint = closest[1];
-                    picked = old;
-                    mode = 4;
-                }
-            } else {
-                var x = box[0];
-                var y = box[1];
-                if (Math.max(0, p[0] - center[0])) {
-                    x = box[2];
-                }
-                if (Math.max(0, p[1] - center[1])) {
-                    y = box[3];
-                }
-                if (near(x, y, p[0], p[1], radius)) {
-                    handle = [box[0] + box[2] - x, box[1] + box[3] - y];
-                    picked = old;
-                    mode = 2;
-                }
-                if (near(center[0], box[1] - radius * 2, p[0], p[1], radius)) {
-                    picked = old;
-                    mode = 3;
-                }
+            var x = box[0];
+            var y = box[1];
+            if (Math.max(0, p[0] - center[0])) {
+                x = box[2];
+            }
+            if (Math.max(0, p[1] - center[1])) {
+                y = box[3];
+            }
+            if (near(p, x, y, radius)) {
+                handle = [box[0] + box[2] - x, box[1] + box[3] - y];
+                picked = model.selected;
+                mode = 2;
+            }
+            if (near(p, center[0], box[1] - radius * 2, radius)) {
+                picked = model.selected;
+                mode = 3;
             }
         }
         if (!(picked + 1)) {
             picked = candidate(p, radius);
-            model.node = 0 - 1;
-            model.controlPoint = 1;
         }
-        model.selected = picked;
-        model.edit = false;
         if (picked + 1) {
-            model.edit = [model.shapes[picked], p, mode, center, handle, model.node, model.controlPoint];
+            var member = model.selectionIndex(indices, picked);
+            if (control) {
+                var toggled = indices.slice();
+                if (member + 1) {
+                    var removed = toggled.splice(member, 1);
+                } else {
+                    var added = toggled.push(picked);
+                }
+                model.select(toggled);
+            } else {
+                if (!(member + 1)) {
+                    indices = [picked];
+                    model.select(indices);
+                }
+                if (!(mode - 1)) {
+                    var box = model.selectionBounds(indices);
+                    center = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
+                }
+                model.edit = [model.shapes[picked], p, mode, center, handle, 0 - 1, 1, indices];
+            }
+        } else {
+            if (!control) {
+                indices = [];
+                model.select(indices);
+            }
+            model.marquee = [indices, false];
         }
     };
-    return begin;
+
+
+    // EN: Start a handle drag or a box selection of anchors on one path.
+    // RU: Начать движение ручки или выделение узлов одного пути рамкой.
+    var nodes = function(p, radius, control) {
+        var old = model.selected;
+        var shape = model.shapes[old];
+        var closest = [0 - 1, 1];
+        if (!!shape * !shape[7]) {
+            closest = anchor(shape[3], p, radius);
+        }
+        if (closest[0] + 1) {
+            var index = closest[0];
+            var component = closest[1];
+            model.node = index;
+            model.controlPoint = component;
+            var marks = model.anchors;
+            var member = model.selectionIndex(marks, index);
+            if (control * !(component - 1)) {
+                marks = marks.slice();
+                if (member + 1) {
+                    var removed = marks.splice(member, 1);
+                } else {
+                    var added = marks.push(index);
+                }
+                model.anchors = marks;
+                model.node = 0 - 1;
+                if (marks.length) {
+                    model.node = marks[marks.length - 1];
+                }
+            } else {
+                if (!(member + 1) + !!(component - 1)) {
+                    model.anchors = [index];
+                }
+                model.edit = [shape, p, 4, [0, 0], [0, 0], index, component];
+            }
+        } else {
+            var picked = candidate(p, radius);
+            if (!!shape * !shape[7] * (!(picked + 1) + !(picked - old))) {
+                var marks = [];
+                if (control) {
+                    marks = model.anchors;
+                }
+                model.marquee = [marks, true];
+            } else {
+                var indices = [];
+                if (picked + 1) {
+                    indices = [picked];
+                }
+                model.select(indices);
+            }
+        }
+    };
+
+
+    // EN/RU: Arm the current selection tool / Запустить текущее выделение.
+    var begin = function(p, radius, control) {
+        model.edit = false;
+        model.marquee = false;
+        if (!(model.tool - 7)) {
+            nodes(p, radius, control);
+        } else {
+            objects(p, radius, control);
+        }
+    };
+    return [begin, marquee];
 };

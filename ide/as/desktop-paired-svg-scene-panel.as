@@ -75,7 +75,7 @@ paintDesktopSVGSceneControls = function(editor, panel, width, view) {
         at = at + 1;
     }
     var painters = [_root.paintDesktopSVGLayers, _root.paintDesktopSVGTimeline,
-        _root.paintDesktopSVGLibrary, _root.paintDesktopSVGMovie];
+        _root.paintDesktopSVGLibrary, _root.paintDesktopSVGMovie, _root.paintDesktopSVGObjects];
     var paint = painters[editor.sceneTab - 1];
     var drawn = paint(editor, panel, width, view);
     var timeline = !(editor.sceneTab - 2);
@@ -84,6 +84,7 @@ paintDesktopSVGSceneControls = function(editor, panel, width, view) {
     var grid = editor.scenePalette.timelineGrid;
     var y = 60 + timeline * grid[3] * desktopSVGTimelineRowHeight + 20 * !(editor.sceneTab - 4);
     var statusX = 2;
+    var statusRight = timeline * 2 * buttonWidth;
     if (timeline) {
         var control = _root.paintDesktopSVGSceneButton(panel, 28, "Label",
             [width - buttonWidth, y, buttonWidth, 19], !!label);
@@ -94,9 +95,23 @@ paintDesktopSVGSceneControls = function(editor, panel, width, view) {
             var down = _root.paintDesktopSVGSceneButton(panel, 39, "↓", [18, y, 18, 19], false);
             statusX = 38;
         }
+        var shapeToggle = _root.paintDesktopSVGSceneButton(panel, 70, "Shape",
+            [statusX, y, buttonWidth, 19], false);
+        statusX = statusX + buttonWidth;
+    }
+    if (!(editor.sceneTab - 1)) {
+        var lock = "Lock";
+        if (view[2][view[1]][5]) {
+            lock = "Unlock";
+        }
+        var control = _root.paintDesktopSVGSceneButton(panel, 71, lock,
+            [width - 2 * buttonWidth, y, buttonWidth, 19], view[2][view[1]][5]);
+        var control = _root.paintDesktopSVGSceneButton(panel, 72, "Objects",
+            [width - buttonWidth, y, buttonWidth, 19], false);
+        statusRight = 2 * buttonWidth;
     }
     var notice = panel.createTextField("status", 5, statusX, y,
-        Math.max(1, width - statusX - 2 - timeline * 2 * buttonWidth), 18);
+        Math.max(1, width - statusX - 2 - statusRight), 18);
     notice.text = editor.sceneNotice;
     if (!editor.sceneNotice * timeline * !!label) {
         notice.text = "Frame " + view[0] + " · " + label;

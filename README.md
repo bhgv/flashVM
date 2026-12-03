@@ -8,7 +8,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version **0.1929**. [Русская версия](README.ru.md).
+Development version **0.1930**. [Русская версия](README.ru.md).
 
 Run `./8.sh` from the checkout to open the installed paired IDE. Pass
 `--out DIR` if the installation uses a different destination. [Desktop launch](ide/DESKTOP-PAIRED.md)

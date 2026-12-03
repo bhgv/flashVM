@@ -9,11 +9,11 @@
 // Вся сборка предшествует открытию выходного файла.
 desktopSWFMovie = function(model, scene, tools, actions) {
     var makeCodec = tools[0];
-    var makeShape = tools[1];
+    var makeShape = tools[1][0];
     var makeRecords = tools[4];
     var makeDictionary = tools[5];
     var codec = makeCodec();
-    var shape = makeShape(codec, tools[2], tools[3]);
+    var shape = makeShape(codec, tools[2], tools[3], tools[1][1]);
     var records = makeRecords(codec);
     var placed = records[0];
     var writeName = records[3];

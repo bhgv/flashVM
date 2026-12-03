@@ -113,8 +113,10 @@ paintDesktopSVGTimelineLayer = function(editor, panel, view, grid, index, y) {
             key = key + 1;
         }
         var exact = !(frame - keys[key]);
-        var stopped = Math.floor(flags[key] / 2);
-        var tween = (flags[key] - 2 * stopped) * Math.max(0, keys.length - key - 1);
+        var motion = flags[key] - 2 * Math.floor(flags[key] / 2);
+        var shape = Math.floor(flags[key] / 4);
+        var stopped = Math.floor(flags[key] / 2) - 2 * shape;
+        var tween = (motion + shape) * Math.max(0, keys.length - key - 1);
         var populated = layer[1] * !blanks[key] * !Math.max(0, frame - view[4]);
         var id = 256 + 120 * index + frame;
         var cell = _root.paintDesktopSVGTimelineCell(panel, id, [grid[0] + grid[2] * column, y, grid[2]],

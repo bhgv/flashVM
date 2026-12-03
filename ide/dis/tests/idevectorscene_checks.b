@@ -122,7 +122,7 @@ scenemovie()
         prefix + nested + group + leaf + scene + object + end + cover,
         prefix + group + "A|2|" + path + scene + object + end + cover,
         prefix + group + scene + object + end + cover,
-        prefix + group + leaf + nested + "L|Main|1\nK|1|4\n" + object + end + cover,
+        prefix + group + leaf + nested + "L|Main|1\nK|1|8\n" + object + end + cover,
         prefix + group + leaf + nested + scene + object[0:len object-1] + "|121\n" + end + cover,
         prefix + group + leaf + nested + scene + object + end + "<g id='placed'></g></svg>",
         prefix + group + leaf + nested + scene + object + end + "<g transform='translate(0)'/>" + cover};

@@ -159,7 +159,7 @@ mergebrush(doc: ref Document, raw: ref Shape): int
     }
     footprint: array of byte;
     if (exact != nil) {
-        footprint = shapearea(ref Shape(raw.color, 0, 1, exact, nil, 0, nil, ""), doc.work);
+        footprint = shapearea(ref Shape(raw.color, 0, 1, exact, nil, 0, nil, "", nil), doc.work);
     } else {
         footprint = shapearea(raw, doc.work);
     }
@@ -203,7 +203,7 @@ mergebrush(doc: ref Document, raw: ref Shape): int
             if (original != nil) {
                 pieces = array[] of {original};
             } else if (merged > 0 && outline != nil) {
-                geometric := shapearea(ref Shape(raw.color, 0, 1, outline.nodes, nil, 0, nil, ""), doc.work);
+                geometric := shapearea(ref Shape(raw.color, 0, 1, outline.nodes, nil, 0, nil, "", nil), doc.work);
                 pieces = paintregions(raw.color, geometric, outline.nodes, outline.modes, doc.work);
             }
             if (pieces == nil) {
@@ -294,7 +294,7 @@ brushoutline(doc: ref Document, path: string, deferred: int): int
             vertices++;
         }
     }
-    shape := ref Shape(doc.color, 0, 1, nodes, nil, 0, nil, "");
+    shape := ref Shape(doc.color, 0, 1, nodes, nil, 0, nil, "", nil);
     (left, top, right, bottom) := editbounds(shape);
     total := len nodes;
     overlaps := 0;

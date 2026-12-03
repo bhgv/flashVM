@@ -8,6 +8,11 @@
 desktopSVGTools = function(model, finish, viewport, nodes) {
     var colors = [2382532, 14697540, 2267477, 15774499, 2236962, 10040251];
     return function(code, point) {
+        if (!(code - 34)) {
+            finish();
+            model.select([]);
+            model.tool = 9;
+        }
         if (Math.max(0, code - 23)) {
             nodes(code);
         } else {
@@ -51,6 +56,13 @@ desktopSVGTools = function(model, finish, viewport, nodes) {
                 var next = 5 * !(code - 16) + 6 * !(code - 18) + 7 * !(code - 19);
                 if (tools[code]) {
                     next = tools[code];
+                }
+                if (next - model.tool) {
+                    var selection = [];
+                    if (model.selected + 1) {
+                        selection = [model.selected];
+                    }
+                    model.select(selection);
                 }
                 model.tool = next;
             }

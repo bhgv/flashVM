@@ -1,0 +1,132 @@
+# Copyright (c) 2026 bhgv
+# EN: Verify selection, style, pen, symbols and animation through paired IDE save and export.
+# RU: Проверить выделение, оформление, перо, символы и анимацию через запись и экспорт парной IDE.
+
+import argparse
+from pathlib import Path
+import struct
+from tempfile import TemporaryDirectory
+import xml.etree.ElementTree as ET
+
+from check_paired_desktop import build_movie
+from check_scene_authoring import SVG
+from check_scene_timeline import run_grid
+
+
+# EN: Return a named scene with overlapping paths and two keys of a third path.
+# RU: Вернуть именованную сцену с перекрывающимися путями и двумя ключами третьего.
+def source():
+    return """<svg xmlns="http://www.w3.org/2000/svg">
+  <metadata id="flashvm-scene-v1">
+V|1|Tile|13382451|0|1|~|M 20 20 L 60 20 L 60 60 L 20 60 Z\x20
+L|Art|1
+K|1
+P|base|0|2382532|0|1|~|M 100 100 L 250 100 L 250 200 L 100 200 Z\x20
+P|top|0|2267477|0|1|~|M 220 140 L 350 140 L 350 260 L 220 260 Z\x20
+P|morph|0|15774499|0|1|~|M 570 190 L 620 190 L 620 235 L 570 235 Z\x20
+P|tile|1|13382451|0|1|~|M 700 120 L 760 120 L 760 180 L 700 180 Z\x20
+K|5
+P|morph|0|15774499|0|1|~|M 610 190 L 650 190 L 680 190 L 680 235 L 610 235 Z\x20
+P|transparent|0|8438912|3|1|~:8421376,0,100,-1|M 595 170 L 700 170 L 700 250 L 595 250 Z\x20
+</metadata>
+<path id="base" fill="#245ac4" d="M 100 100 L 250 100 L 250 200 L 100 200 Z"/>
+</svg>
+"""
+
+
+# EN: Compute the signed area of the test's polygon commands.
+# RU: Вычислить знаковую площадь по командам тестового многоугольника.
+def area(path):
+    words = path.split()
+    vertices = [(int(words[i + 1]), int(words[i + 2])) for i in range(0, len(words) - 1, 3)]
+    return sum(x * v - u * y for (x, y), (u, v) in zip(vertices, vertices[1:] + vertices[:1])) / 2
+
+
+# EN: Confirm file metadata and ordinary SVG carry the same authored result.
+# RU: Проверить совпадение результата в метаданных и обычном SVG.
+def verify_svg(path):
+    failure = path.with_name("failure.txt")
+    if failure.exists():
+        raise RuntimeError(failure.read_text())
+    xml = ET.parse(path).getroot()
+    records = xml.find(SVG + "metadata").text.strip("\n").splitlines()
+    base = next(row for row in records if row.startswith("P|base|")).split("|")
+    if base[3:7] != ["16711680", "3", "1", "~:255,80,40,65280"] or abs(area(base[7])) != 27600:
+        raise RuntimeError(f"selection, alignment, transform, union or style differs: {base}")
+    expected = (
+        "V|1|Tile|13382451|0|1|~|M 32 29 L 72 29 L 72 69 L 32 69 Z ",
+        "P|~|0|2382532|8|0|~|M 410 290 C 445 265 465 290 495 305 Z ",
+        "L|Art|1|1",
+        "K|1|4",
+    )
+    if not all(row in records for row in expected):
+        raise RuntimeError(f"symbol, pen, lock or shape interpolation differs: {records}")
+    if len([row for row in records if row.startswith("P|")]) != 6:
+        raise RuntimeError("an edit passed the lock or union retained an operand")
+    cover = xml.find(f"{SVG}path[@id='base']")
+    gradient = xml.find(f"{SVG}defs/{SVG}linearGradient")
+    if cover.get("stroke") != "#0000ff" or cover.get("stroke-opacity") != "0.4" or gradient is None:
+        raise RuntimeError("ordinary SVG cover lost its gradient or independent stroke")
+    return path.read_bytes()
+
+
+# EN: Check both gradient stops, the stroke color and every emitted frame.
+# RU: Проверить обе точки градиента, цвет обводки и все записанные кадры.
+def verify_swf(path):
+    payload = path.read_bytes()
+    if not payload.startswith(b"FWS\x08") or int.from_bytes(payload[4:8], "little") != len(payload):
+        raise RuntimeError("expected complete uncompressed SWF")
+    at = 8 + (5 + 4 * (payload[8] >> 3) + 7) // 8 + 4
+    frames = 0
+    gradient = False
+    while at < len(payload):
+        tag = struct.unpack_from("<H", payload, at)[0]
+        at += 2
+        size = tag & 63
+        if size == 63:
+            size = struct.unpack_from("<I", payload, at)[0]
+            at += 4
+        frames += tag >> 6 == 1
+        if tag >> 6 == 32:
+            shape = payload[at:at + size]
+            gradient |= bytes.fromhex("0200ff0000ccff00ff00cc") in shape and bytes.fromhex("0000ff66") in shape
+        at += size
+    if frames != 5 or not gradient or at != len(payload):
+        raise RuntimeError("SWF lacks the authored gradient, stroke or frames")
+    return payload
+
+
+# EN: Run the same save, reopen and export through both native dispatch modes.
+# RU: Прогнать одинаковое сохранение, открытие и экспорт в обоих режимах.
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("disvm", "player", "as2", "fir", "swl"):
+        parser.add_argument("--" + name, type=lambda path: Path(path).resolve(), required=True)
+    args = parser.parse_args()
+    args.native_events = None
+    with TemporaryDirectory(prefix="paired-vector-authoring-") as directory:
+        root = Path(directory)
+        observer = Path(__file__).with_name("paired-vector-authoring.as").resolve()
+        opener = root / "vector-authoring-reopen.as"
+        opener.write_text(
+            'vectorAuthoringSteps = [["scene", "seek", 3], ["morph"], ["scene", "seek", 1]];\n',
+            encoding="ascii",
+        )
+        movie = build_movie(root / "desktop-view.swf", args.as2, args.fir, args.swl, (observer,), fps=1)
+        reopen = build_movie(root / "reopen.swf", args.as2, args.fir, args.swl, (observer, opener), fps=1)
+        outputs = []
+        for mode in ("--no-jit", "--jit"):
+            drawing = run_grid(args, root / mode[2:], movie, mode, source(), "", ())
+            saved = verify_svg(drawing)
+            exported = verify_swf(drawing.with_name("artwork.swf"))
+            loaded = run_grid(args, root / (mode[2:] + "-reopened"), reopen, mode, saved.decode("ascii"), "", ())
+            if verify_svg(loaded) != saved or verify_swf(loaded.with_name("artwork.swf")) != exported:
+                raise RuntimeError("SVG reopen changed artwork or exported SWF")
+            outputs.append((saved, exported))
+            print(f"PASS {mode}: marquee, alignment, Boolean paths, paint, pen, join, shape tween, layer lock and symbol edit")
+        if outputs[0] != outputs[1]:
+            raise RuntimeError("interpreter and JIT authored different output")
+
+
+if __name__ == "__main__":
+    main()

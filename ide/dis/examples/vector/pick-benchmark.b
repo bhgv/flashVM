@@ -33,7 +33,7 @@ init()
             int (500.5+200.0*factor*math->cos(middle)),int (300.5+150.0*factor*math->sin(middle)), 0, 0);
     }
     nodes[257] = Idevector->Node(vector->Close,0,0,0,0, 0, 0);
-    doc.shapes = array[] of {ref Idevector->Shape(16r245ac4,0,1,nodes,nil,0,nil, "")};
+    doc.shapes = array[] of {ref Idevector->Shape(16r245ac4,0,1,nodes,nil,0,nil, "", nil)};
     doc.tool = vector->Select;
     before := sys->millisec();
     for (i = 0; i < 20; i++) {

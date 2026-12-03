@@ -30,7 +30,7 @@ desktopSVGKeyCode = function(svg, code, control) {
     } else {
         action = 1 * !(code - 66) + 2 * !(code - 82) + 3 * !(code - 69) +
             4 * !(code - 76) + 16 * !(code - 80) + 18 * !(code - 86) + 19 * !(code - 78);
-        action = action + 15 * !(code - 70) + 17 * !(code - 13) +
+        action = action + 15 * !(code - 70) + 17 * !(code - 13) + 34 * !(code - 75) +
             25 * (!(code - 8) + !(code - 46));
         action = action + 7 * (!(code - 45) + !(code - 189) + !(code - 109)) +
             8 * (!(code - 43) + !(code - 61) + !(code - 187) + !(code - 107));

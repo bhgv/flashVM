@@ -29,6 +29,25 @@ svg(doc: ref Document): string
             stroke = color;
             thickness = " stroke-width=\"" + string shape.width + "\"";
         }
+        if (len shape.paint == 4) {
+            thickness += " data-flashvm-painted=\"1\"";
+            if (shape.width) {
+                stroke = "#" + codec->hexword(shape.paint[0])[2:];
+            }
+            if (shape.paint[1] != 100) {
+                thickness += sysopacity("fill", shape.paint[1]);
+            }
+            if (shape.paint[2] != 100) {
+                thickness += sysopacity("stroke", shape.paint[2]);
+            }
+            if (shape.fill && shape.paint[3] >= 0) {
+                id := "flashvm:fill" + string i;
+                end := "#" + codec->hexword(shape.paint[3])[2:];
+                result += "<defs><linearGradient id=\"" + id + "\"><stop offset=\"0\" stop-color=\"" +
+                    color + "\"/><stop offset=\"1\" stop-color=\"" + end + "\"/></linearGradient></defs>\n";
+                fill = "url(#" + id + ")";
+            }
+        }
         if (len shape.joins == len shape.nodes) {
             modes := array[len shape.joins] of byte;
             for (part := 0; part < len modes; part++) {
@@ -64,13 +83,25 @@ svg(doc: ref Document): string
 }
 
 
-# Transactionally import a strict bounded SVG subset on a1000×600 canvas.
-# All unsupported attributes/elements fail instead of disappearing on Save.
+# EN: Read canonical scenes first, then normalize supported standalone SVG.
+# RU: Прочитать каноническую сцену либо нормализовать поддерживаемый обычный SVG.
 parse(text: string): (int, ref Document)
 {
     if (len text > MaxSVG || len array of byte text > MaxSVG) {
         return (Limit, nil);
     }
+    (status, doc) := parsecanonical(text);
+    if (status == Invalid) {
+        return svgimport(text);
+    }
+    return (status, doc);
+}
+
+
+# EN: Preserve the canonical document and metadata validation route.
+# RU: Сохранить каноническое чтение документа и проверку его метаданных.
+parsecanonical(text: string): (int, ref Document)
+{
     r := ref Reader(text, 0, 0);
     if (len text != 0 && text[0] == 16rfeff) {
         r.at++;
@@ -121,6 +152,8 @@ parse(text: string): (int, ref Document)
     }
     storage := array[MaxShapes] of ref Shape;
     names := array[2*MaxShapes] of string;
+    gradients := array[MaxShapes] of ref Gradient;
+    gradientcount := 0;
     known := 0;
     count := 0;
     objects := 0;
@@ -149,6 +182,19 @@ parse(text: string): (int, ref Document)
                 return (Invalid, nil);
             }
             project = 1;
+            continue;
+        }
+        if (label == "defs" && !selfclose && !len values) {
+            gradient := paintdefinition(r);
+            if (gradient == nil || gradientcount == len gradients) {
+                return (Invalid, nil);
+            }
+            for (i = 0; i < gradientcount; i++) {
+                if (gradient.id == gradients[i].id) {
+                    return (Invalid, nil);
+                }
+            }
+            gradients[gradientcount++] = gradient;
             continue;
         }
         if (project && label == "/g") {
@@ -195,7 +241,7 @@ parse(text: string): (int, ref Document)
         if (count == MaxShapes) {
             return (Limit, nil);
         }
-        allowed := "|fill|stroke|stroke-width|id|";
+        allowed := "|fill|stroke|stroke-width|fill-opacity|stroke-opacity|data-flashvm-painted|id|";
         if (label == "path") {
             allowed += "d|data-flashvm-joins|";
         } else if (label == "rect") {
@@ -220,16 +266,17 @@ parse(text: string): (int, ref Document)
         fill := attribute(values, "fill", "#000000");
         stroke := attribute(values, "stroke", "none");
         rgb := 0;
+        linecolor := 0;
         wide := 0;
+        gradient := -1;
         if (fill != "none") {
-            rgb = colour(fill, r);
+            (rgb, gradient) = paintfill(fill, gradients[0:gradientcount], r);
         }
         if (stroke != "none") {
-            color := colour(stroke, r);
-            if (fill != "none" && color != rgb) {
-                r.bad = 1;
+            linecolor = colour(stroke, r);
+            if (fill == "none") {
+                rgb = linecolor;
             }
-            rgb = color;
             wide = integer(attribute(values, "stroke-width", "1"), r);
             if (wide < 1 || wide > 32) {
                 r.bad = 1;
@@ -239,6 +286,17 @@ parse(text: string): (int, ref Document)
         }
         if (fill == "none" && stroke == "none") {
             r.bad = 1;
+        }
+        flag := attribute(values, "data-flashvm-painted", "");
+        if (flag != "" && flag != "1") {
+            return (Invalid, nil);
+        }
+        opacity := paintopacity(attribute(values, "fill-opacity", "1"), r);
+        lineopacity := paintopacity(attribute(values, "stroke-opacity", "1"), r);
+        paint: array of int;
+        if (gradient >= 0 || opacity != 100 || lineopacity != 100 || flag != "" ||
+            (fill != "none" && wide && linecolor != rgb)) {
+            paint = array[] of {linecolor, opacity, lineopacity, gradient};
         }
         nodes: array of Node;
         if (label == "path") {
@@ -289,6 +347,6 @@ parse(text: string): (int, ref Document)
                 joins[part] = modes[part]-'0';
             }
         }
-        storage[count++] = ref Shape(rgb, wide, fill != "none", nodes, nil, 0, joins, object);
+        storage[count++] = ref Shape(rgb, wide, fill != "none", nodes, nil, 0, joins, object, paint);
     }
 }

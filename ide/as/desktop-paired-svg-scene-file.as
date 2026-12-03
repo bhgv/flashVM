@@ -20,6 +20,9 @@ desktopSVGSceneFile = function(model, codec, cover, makeRead) {
         if (!joins) {
             joins = "~";
         }
+        if (shape[9]) {
+            joins = joins + ":" + shape[9].join(",");
+        }
         return [shape[0], shape[1], !!shape[2] * 1, joins, encode(shape[3])].join("|");
     };
 
@@ -78,7 +81,11 @@ desktopSVGSceneFile = function(model, codec, cover, makeRead) {
         at = 0;
         while (Math.max(0, scene[0].length - at)) {
             var layer = scene[0][at];
-            var added = lines.push("L|" + layer[0] + "|" + (!!layer[1] * 1) + "\n");
+            var lock = "";
+            if (layer[3]) {
+                lock = "|1";
+            }
+            var added = lines.push("L|" + layer[0] + "|" + (!!layer[1] * 1) + lock + "\n");
             var key = 0;
             while (Math.max(0, layer[2].length - key)) {
                 var frame = layer[2][key];

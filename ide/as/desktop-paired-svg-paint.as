@@ -6,11 +6,34 @@
 // EN: Apply copied width, color and fill to the owner's path MovieClip.
 // RU: Установить скопированные толщину, цвет и заливку на клипе контура.
 beginDesktopSVGPath = function(clip, style) {
-    if (style[2]) {
-        var noStroke = clip.lineStyle();
-        var filled = clip.beginFill(style[0]);
+    var paint = style[3];
+    if (paint) {
+        var pen = clip.lineStyle();
+        if (style[1]) {
+            pen = clip.lineStyle(style[1], paint[0], paint[2]);
+        }
+        if (style[2]) {
+            if (paint[3] + 1) {
+                var box = style[4];
+                var matrix = [];
+                matrix.a = Math.max(1, box[2] - box[0]) * 20 / 32768;
+                matrix.b = 0;
+                matrix.c = 0;
+                matrix.d = 1;
+                matrix.tx = (box[0] + box[2]) / 2;
+                matrix.ty = (box[1] + box[3]) / 2;
+                var filled = clip.beginGradientFill("linear", [style[0], paint[3]], [paint[1], paint[1]], [0, 255], matrix);
+            } else {
+                var filled = clip.beginFill(style[0], paint[1]);
+            }
+        }
     } else {
-        var stroke = clip.lineStyle(style[1], style[0], 100);
+        if (style[2]) {
+            var noStroke = clip.lineStyle();
+            var filled = clip.beginFill(style[0]);
+        } else {
+            var stroke = clip.lineStyle(style[1], style[0], 100);
+        }
     }
 };
 

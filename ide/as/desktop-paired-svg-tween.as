@@ -7,7 +7,7 @@
 // its left key and matches only placements of the same symbol with the same ID.
 // RU: Подключить чтение промежуточного кадра. Интервал принадлежит левому ключу
 // и связывает экземпляры одного символа с одинаковым ID.
-desktopSVGTween = function(model) {
+desktopSVGTween = function(model, shapeTween, fallback) {
     // EN: Decompose a placement quad into center, rotation, scale and shear.
     // RU: Разложить рамку экземпляра на центр, угол, масштаб и скос.
     var pose = function(nodes) {
@@ -56,11 +56,17 @@ desktopSVGTween = function(model) {
         return shape;
     };
 
-    // EN: Tell edits whether frame falls strictly inside a motion span.
-    // RU: Определить, попадает ли кадр внутрь интервала движения.
+    // EN/RU: Keep the two interpolation bits / Сохранить два флага интерполяции.
+    model.tweenFlags = function(key) {
+        var flags = model.keyFlags(key);
+        var stopped = Math.floor(flags / 2);
+        return flags - 2 * (stopped - 2 * Math.floor(stopped / 2));
+    };
+
+    // EN: Tell edits whether frame falls strictly inside an interpolation span.
+    // RU: Определить, попадает ли кадр внутрь интервала интерполяции.
     model.insideTween = function(keys, index, frame) {
-        var flags = model.keyFlags(keys[index]);
-        return (flags - 2 * Math.floor(flags / 2)) * Math.max(0, frame - keys[index][0]) *
+        return model.tweenFlags(keys[index]) * Math.max(0, frame - keys[index][0]) *
             Math.max(0, keys.length - index - 1);
     };
 
@@ -74,11 +80,14 @@ desktopSVGTween = function(model) {
         if (model.insideTween(keys, index, frame)) {
             var right = keys[index + 1];
             var t = (frame - left[0]) / (right[0] - left[0]);
+            var flags = model.tweenFlags(left);
+            var geometric = Math.floor(flags / 4);
+            var placement = flags - 4 * geometric;
             var byId = [];
             var at = 0;
             while (Math.max(0, right[1].length - at)) {
                 var match = right[1][at];
-                if (!!match[6] * !!match[7]) {
+                if (match[6]) {
                     byId["id_" + match[6]] = match;
                 }
                 at = at + 1;
@@ -88,8 +97,14 @@ desktopSVGTween = function(model) {
             while (Math.max(0, result.length - at)) {
                 var shape = result[at];
                 var target = byId["id_" + shape[6]];
-                if (!!target * !(shape[7] - target[7])) {
+                if (!shape[6] * geometric * !(result.length - right[1].length) * !right[1][at][6]) {
+                    target = right[1][at];
+                }
+                if (!!target * placement * !!shape[7] * !(shape[7] - target[7])) {
                     result[at] = interpolate(shape, target, t);
+                }
+                if (!!target * geometric * !shape[7] * !target[7]) {
+                    result[at] = shapeTween(shape, target, t, fallback);
                 }
                 at = at + 1;
             }
@@ -118,7 +133,7 @@ desktopSVGTween = function(model) {
     // RU: Удержать неизменные ID отображения для чтения частей рисунка.
     model.visiblePaths = function() {
         var shapes = model.shapes;
-        if (model.scene) {
+        if (!!model.scene * !model.symbolSlot) {
             if (!model.projected) {
                 model.projected = [];
                 var at = 0;

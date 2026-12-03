@@ -147,6 +147,7 @@ pressDesktopSVGScene = function(editor, code) {
     if (!(code - 29)) {
         editor.onionEnabled = !editor.onionEnabled;
     }
+    var handled = _root.pressDesktopSVGObjects(editor, code);
     var cell = _root.desktopSVGTimelineTarget(editor, code);
     if (cell.length) {
         var queued = _root.queueDesktopScene(editor, "cell", cell);

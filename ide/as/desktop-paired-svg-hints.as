@@ -10,10 +10,12 @@ desktopSVGSelectionHints = function(model, bounds) {
     var shape = model.shapes[model.selected];
     if (!!shape * (!(model.tool - 6) + !(model.tool - 7))) {
         var nodeMode = !(model.tool - 7);
-        if (nodeMode * !!shape.guide * !(shape.guideNode - model.node)) {
+        var marked = model.anchors.join(",");
+        if (nodeMode * !!shape.guide * !(shape.guideNode - model.node) *
+            !(shape.guideAnchors.length - marked.length) * !marked.indexOf(shape.guideAnchors)) {
             hints = shape.guide;
         } else {
-            var box = bounds(shape);
+            var box = model.selectionBounds(model.picked());
             var markers = [];
             if (nodeMode) {
                 var nodes = shape[3];
@@ -24,7 +26,7 @@ desktopSVGSelectionHints = function(model, bounds) {
                     var verb = node[0];
                     if (verb - 4) {
                         var record = markers.push(verb, node[1], node[2], node[3] * 1, node[4] * 1,
-                            node[5] * 1, node[6] * 1, !(at - model.node));
+                            node[5] * 1, node[6] * 1, !!(model.selectionIndex(model.anchors, at) + 1) + !(at - model.node));
                     }
                     var next = at + stride;
                     if (Math.max(0, model.node - at) * Math.max(0, next - model.node)) {
@@ -38,9 +40,13 @@ desktopSVGSelectionHints = function(model, bounds) {
                 name = "";
             }
             hints = [box, markers.join(","), shape[5], name];
+            if (!shape[7]) {
+                var style = hints.push(model.styleText(shape));
+            }
             if (nodeMode) {
                 shape.guide = hints;
                 shape.guideNode = model.node;
+                shape.guideAnchors = marked;
             }
         }
     }

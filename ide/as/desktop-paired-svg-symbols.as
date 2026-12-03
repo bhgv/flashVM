@@ -134,7 +134,7 @@ desktopSVGSymbols = function(model, bounds) {
                 var kept = keys.push([frame[0], shapes, frame[2]]);
                 key = key + 1;
             }
-            var kept = layers.push([track[0], track[1], keys]);
+            var kept = layers.push([track[0], track[1], keys, track[3]]);
             layer = layer + 1;
         }
         return model.sceneArtwork(scene, layers, scene[1]);

@@ -107,7 +107,8 @@ desktopSVGMovie = function(model) {
         while (!stopped * Math.max(0, scene[0].length - at)) {
             var track = scene[0][at];
             var key = track[2][model.exposure(track, frame)];
-            stopped = track[1] * !(key[0] - frame) * Math.floor(model.keyFlags(key) / 2);
+            var flags = Math.floor(model.keyFlags(key) / 2);
+            stopped = track[1] * !(key[0] - frame) * (flags - 2 * Math.floor(flags / 2));
             at = at + 1;
         }
         return stopped;
@@ -128,7 +129,7 @@ desktopSVGMovie = function(model) {
             }
         }
         var selected = model.shapes[model.selected];
-        if (!!selected * valid) {
+        if (!!selected * valid * !model.locked() * !model.symbolSlot) {
             var shape = selected.slice();
             shape[8] = target;
             var shapes = model.shapes.slice();

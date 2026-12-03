@@ -38,6 +38,53 @@ desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
     };
 
 
+    // EN: Apply an ordered scene command after completing any pending path.
+    // RU: Выполнить команду сцены после завершения начатого пути.
+    var sceneCommand = function(job) {
+        var completed = finish();
+        var scene = model.sceneValue();
+        var mode = job[2];
+        if (!mode.indexOf("align")) {
+            var aligned = model.alignSelection(job[3]);
+        }
+        if (!mode.indexOf("boolean")) {
+            var computed = model.booleanSelection(job[3]);
+        }
+        if (!mode.indexOf("symbolEdit")) {
+            if (model.symbolSlot) {
+                var exited = model.seek(scene, model.layer, model.frame);
+            } else {
+                var opened = model.openSymbol(scene, job[3]);
+            }
+        }
+        var layerChanged = model.layerAction(mode, job[3], scene);
+        var libraryChanged = model.libraryAction(mode, job[3], job[4], scene);
+        if (!mode.indexOf("linkFrame") + !mode.indexOf("clearFrame")) {
+            var linked = model.linkFrame(scene, job[3], !mode.indexOf("clearFrame"));
+        }
+    };
+
+
+    // EN: Validate a field against the worker's current document identity.
+    // RU: Проверить поле в текущем документе потока.
+    var fieldCommand = function(op, identity, value) {
+        var error = "";
+        if (!op.indexOf("frameLabel")) {
+            error = model.putFrameLabel(model.sceneValue(), identity, value);
+        }
+        if (!op.indexOf("name")) {
+            error = model.nameObject(identity, value);
+        }
+        if (!op.indexOf("movieTiming")) {
+            error = model.putMovieTiming(model.sceneValue(), identity, value);
+        }
+        if (!op.indexOf("objectStyle")) {
+            error = model.putStyle(identity, value);
+        }
+        return error;
+    };
+
+
     // EN: Execute one ordered worker job and return its copied reply.
     // RU: Выполнить одну команду потока по порядку и вернуть копию ответа.
     return function(job) {
@@ -86,8 +133,10 @@ desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
             if (!op.indexOf("cancel")) {
                 model.origin = false;
                 model.edit = false;
+                model.marquee = false;
                 model.draft = false;
                 model.movingNode = false;
+                model.cancelPath();
             }
             if (!op.indexOf("ink")) {
                 var added = ink(job);
@@ -99,14 +148,7 @@ desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
                 gesture(job);
             }
             if (!op.indexOf("scene")) {
-                var completed = finish();
-                var scene = model.sceneValue();
-                var mode = job[2];
-                var layerChanged = model.layerAction(mode, job[3], scene);
-                var libraryChanged = model.libraryAction(mode, job[3], job[4], scene);
-                if (!mode.indexOf("linkFrame") + !mode.indexOf("clearFrame")) {
-                    var linked = model.linkFrame(scene, job[3], !mode.indexOf("clearFrame"));
-                }
+                sceneCommand(job);
             }
             if (!op.indexOf("putFrameSource")) {
                 var completed = finish();
@@ -116,17 +158,8 @@ desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
                 var scripts = model.sceneValue()[2];
                 result = [sequence, "frameSource", scripts[job[2]]];
             }
-            if (!op.indexOf("name") + !op.indexOf("frameLabel") + !op.indexOf("movieTiming")) {
-                var error = "";
-                if (!op.indexOf("frameLabel")) {
-                    error = model.putFrameLabel(model.sceneValue(), job[2], job[3]);
-                }
-                if (!op.indexOf("name")) {
-                    error = model.nameObject(job[2], job[3]);
-                }
-                if (!op.indexOf("movieTiming")) {
-                    error = model.putMovieTiming(model.sceneValue(), job[2], job[3]);
-                }
+            if (!op.indexOf("name") + !op.indexOf("frameLabel") + !op.indexOf("movieTiming") + !op.indexOf("objectStyle")) {
+                var error = fieldCommand(op, job[2], job[3]);
                 if (error) {
                     result = [sequence, "nameRefused", error];
                 }

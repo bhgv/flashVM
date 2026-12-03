@@ -39,7 +39,7 @@ wirecache()
     for (i := 1; i < len nodes; i++) {
         nodes[i] = Idevector->Node(vector->Segment, i, 20 + i % 100, 0, 0, 0, 0);
     }
-    shape := ref Idevector->Shape(16r245ac4, 8, 0, nodes, nil, 0, nil, "");
+    shape := ref Idevector->Shape(16r245ac4, 8, 0, nodes, nil, 0, nil, "", nil);
     cached.shapes = array[] of {shape};
     original := vector->wire(cached);
     require(cached.wirebuilds == 1, "initial geometry serialized once");
@@ -187,11 +187,11 @@ init()
         "<svg><path d='M 0 0 L 1 1' onclick='run()'/></svg>",
         "<svg><path d='M 0 0 A 1 1 2 2 3 3'/></svg>",
         "<svg><path d='M 0 0 L 1001 0'/></svg>",
-        "<svg><rect width='20.5' height='30'/></svg>",
+        "<svg><rect width='20.5.0' height='30'/></svg>",
         "<svg><rect width='20' width='30' height='30'/></svg>",
-        "<svg><rect width='20' height='30' fill='#ff0000' stroke='#000000'/></svg>",
-        "<svg><rect width='20' height='30' transform='rotate(30)'/></svg>",
-        "<svg></svg>trailing", "<svg viewBox='0 0 20 20'></svg>"};
+        "<svg><rect width='20' height='30' fill='url(#missing)' stroke='#000000'/></svg>",
+        "<svg><rect width='20' height='30' transform='unsupported(30)'/></svg>",
+        "<svg></svg>trailing", "<svg viewBox='0 0 0 20'></svg>"};
     for (i = 0; i < len bad; i++) {
         (status, loaded) = vector->parse(bad[i]);
         require(status != vector->Ok && loaded == nil, "unsupported SVG refused atomically");
@@ -224,12 +224,13 @@ init()
     invalidmeta := array[] of {"<!-- bad -- comment --><svg/>", "<!-- unterminated<svg/>",
         "<?xml version='1.0' encoding='ISO-8859-1'?><svg/>", "<?xml version='1.1'?><svg/>",
         "<!-- prefix --><?xml version='1.0'?><svg/>", "<svg><!-- open</svg>",
-        "<svg><path d='M 0 0 L 1.1 2'/></svg>",
+        "<svg><path d='M 0 0 L 1e- 2'/></svg>",
         "<svg><path d='M 0 0 L 1<!-- not path trivia --> 2'/></svg>"};
     for (i = 0; i < len invalidmeta; i++) {
         (status, loaded) = vector->parse(invalidmeta[i]);
         require(status != vector->Ok && loaded == nil, "invalid metadata or lossy geometry refused atomically");
     }
+    importing();
     utf8 := array[vector->MaxSVG + 2] of byte;
     for (i = 0; i < len utf8; i += 2) {
         utf8[i] = byte 16rce;
@@ -249,6 +250,35 @@ init()
     require(len vector->wire(crowded) <= 22000 && crowded.nundo == 16, "wire/history bounded");
     sys->print("PASS vector model: %d predicates, actual gestures, curves, history, SVG and refusal atomicity\n", checks);
 }
+
+# EN: Check nested transforms, numeric paths and independent paint after reloading.
+# RU: Проверить вложенные преобразования, координаты и оформление после открытия.
+importing()
+{
+    source := "<svg viewBox='0 0 1000 600'><g transform='translate(20.5 10.25)'>" +
+        "<g transform='scale(2)' stroke='#0000ff' fill='#882200' stroke-width='2' fill-opacity='0.5'>" +
+        "<path id='arc' d='M 20.25 20.25 a 15 10 0 0 1 30 0 l 0 20 Z'/></g></g></svg>";
+    (status, doc) := vector->parse(source);
+    require(status == vector->Ok && len doc.shapes == 1, "import nested transformed arc");
+    shape := doc.shapes[0];
+    require(shape.objectid == "arc" && shape.nodes[0].x == 61 && shape.nodes[0].y == 51 &&
+        shape.nodes[1].verb == vector->Cubic && shape.width == 4 &&
+        shape.color == 16r882200 && shape.paint[0] == 255 && shape.paint[1] == 50,
+        "import preserves ID and inherited paint, normalizes fractions and converts arcs to cubics");
+    canonical := vector->svg(doc);
+    (status, doc) = vector->parse(canonical);
+    require(status == vector->Ok && vector->svg(doc) == canonical, "normalized styled artwork reloads exactly");
+    source = "<svg><defs><linearGradient id='tone'><stop offset='0' stop-color='#aa0000'/>" +
+        "<stop offset='1' stop-color='#00aa00'/></linearGradient></defs>" +
+        "<rect width='100' height='80' fill='url(#tone)' stroke='#0000ff' stroke-opacity='0.4'/></svg>";
+    (status, doc) = vector->parse(source);
+    require(status == vector->Ok && doc.shapes[0].paint[3] == 16r00aa00 &&
+        doc.shapes[0].paint[2] == 40, "gradient and independent stroke transparency");
+    canonical = vector->svg(doc);
+    (status, doc) = vector->parse(canonical);
+    require(status == vector->Ok && vector->svg(doc) == canonical, "gradient canonical SVG reload");
+}
+
 
 include "idevectoredit_checks.b";
 

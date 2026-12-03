@@ -21,9 +21,13 @@ desktopSVGModel = function() {
     model.chain = [];
     model.selected = 0 - 1;
     model.node = 0 - 1;
+    model.selection = []; // EN/RU: Selected figures in gesture order / фигуры по порядку выбора.
+    model.anchors = []; // EN/RU: Selected anchors of the active path / узлы активного пути.
+    model.marquee = false; // EN/RU: Original selection during a box drag / выделение до рамки.
     model.change = 0;
     model.identity = 0;
     model.scene = false;
+    model.symbolSlot = 0; // EN/RU: Open library slot or zero / открытый символ или ноль.
     model.projected = false;
     model.layer = 0;
     model.frame = 1;
@@ -32,6 +36,51 @@ desktopSVGModel = function() {
     model.frozen = "";
     model.frozenChange = 0 - 1; // EN/RU: Revision used for frozen SVG / ревизия снимка SVG.
     model.ready = false;
+
+    // EN/RU: Check the active layer's edit lock / Проверить блокировку редактирования слоя.
+    model.locked = function() {
+        return !!model.scene * !!model.scene[0][model.layer][3] * !model.symbolSlot;
+    };
+
+    // EN/RU: Locate an integer selection member / Найти индекс в списке выделения.
+    model.selectionIndex = function(indices, index) {
+        var at = 0;
+        var found = 0 - 1;
+        while (!(found + 1) * Math.max(0, indices.length - at)) {
+            if (!(indices[at] - index)) {
+                found = at;
+            }
+            at = at + 1;
+        }
+        return found;
+    };
+
+    // EN: Resolve stable selected indices, accepting legacy single-object commands.
+    // RU: Вернуть индексы выделения с учётом команд для одной фигуры.
+    model.picked = function() {
+        var result = [];
+        if (!!model.shapes[model.selected] * !!(model.selected + 1)) {
+            result = [model.selected];
+            var group = model.selection;
+            if (group.length * !(group[group.length - 1] - model.selected)) {
+                result = group;
+            }
+        }
+        return result;
+    };
+
+    // EN: Adopt copied selection indices and reset the previous node selection.
+    // RU: Принять индексы выделенных фигур и сбросить прежнее выделение узлов.
+    model.select = function(indices) {
+        model.selection = indices;
+        model.selected = 0 - 1;
+        if (indices.length) {
+            model.selected = indices[indices.length - 1];
+        }
+        model.anchors = [];
+        model.node = 0 - 1;
+        model.controlPoint = 1;
+    };
     model.identify = function(shapes) {
         var at = 0;
         while (Math.max(0, shapes.length - at)) {
@@ -46,7 +95,7 @@ desktopSVGModel = function() {
     // EN: Retain the current authored revision and the cursor that can restore it.
     // RU: Сохранить текущую ревизию и позицию курсора для её восстановления.
     model.remember = function() {
-        var entry = model.undo.push([model.shapes, model.scene, model.layer, model.frame]);
+        var entry = model.undo.push([model.shapes, model.scene, model.layer, model.frame, model.symbolSlot]);
         if (Math.max(0, entry - 16)) {
             var removed = model.undo.shift();
         }
@@ -56,7 +105,11 @@ desktopSVGModel = function() {
     model.commit = function(shapes) {
         var at = 0;
         var count = 0;
-        var valid = !Math.max(0, shapes.length - 32);
+        var locked = model.locked();
+        var valid = !Math.max(0, shapes.length - 32) * !locked;
+        if (locked) {
+            model.sceneError = "Layer is locked.";
+        }
         while (valid * Math.max(0, shapes.length - at)) {
             var shape = shapes[at];
             var size = shape[3].length;
@@ -65,16 +118,20 @@ desktopSVGModel = function() {
             at = at + 1;
         }
         var scene = model.scene;
-        if (valid * !!scene) {
+        if (valid * !!scene * !model.symbolSlot) {
             scene = model.changeExposure(scene, model.layer, model.frame, shapes);
             valid = model.sceneFits(scene);
         }
         if (valid) {
-            var saved = model.remember();
-            var tagged = model.identify(shapes);
-            model.shapes = shapes;
-            model.scene = scene;
-            model.projected = false;
+            if (model.symbolSlot) {
+                valid = model.commitSymbol(shapes);
+            } else {
+                var saved = model.remember();
+                var tagged = model.identify(shapes);
+                model.shapes = shapes;
+                model.scene = scene;
+                model.projected = false;
+            }
         } else {
             if (!model.sceneError) {
                 model.sceneError = "Scene capacity reached.";
@@ -90,15 +147,15 @@ desktopSVGModel = function() {
             other = model.undo;
         }
         if (pick.length) {
-            var pushed = other.push([model.shapes, model.scene, model.layer, model.frame]);
+            var pushed = other.push([model.shapes, model.scene, model.layer, model.frame, model.symbolSlot]);
             var snapshot = pick.pop();
             model.shapes = snapshot[0];
             model.scene = snapshot[1];
             model.layer = snapshot[2];
             model.frame = snapshot[3];
+            model.symbolSlot = snapshot[4];
             model.projected = false;
-            model.selected = 0 - 1;
-            model.node = 0 - 1;
+            model.select([]);
             model.change = model.change + 1;
         }
     };

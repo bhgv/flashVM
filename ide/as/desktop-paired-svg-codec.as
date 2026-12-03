@@ -5,7 +5,7 @@
 
 // EN: Return readers and a writer for canonical SVG from the file owner.
 // RU: Вернуть чтение и запись канонического SVG от файлового владельца.
-desktopSVGCodec = function() {
+desktopSVGCodec = function(makePaint) {
     var verbs = "MLQCZ";
     var decode = function(path) {
         var words = path.split(" ");
@@ -61,50 +61,42 @@ desktopSVGCodec = function() {
         }
         return result;
     };
+
+    var paint = makePaint(attribute);
+    var appearance = paint[0];
+    var serializeAppearance = paint[1];
     var shapes = function(source) {
         var paths = source.split("<path ");
         var list = [];
         var at = 1;
         while (Math.max(0, paths.length - at)) {
             var tag = " " + paths[at];
-            var fill = attribute(tag, "fill");
-            var solid = !fill.indexOf("#");
-            var color = fill;
-            if (!solid) {
-                color = attribute(tag, "stroke");
+            var style = appearance(source, tag);
+            var path = [style[0], style[1], style[2], decode(attribute(tag, "d")),
+                attribute(tag, "data-flashvm-joins"), 0, attribute(tag, "id")];
+            if (style[3]) {
+                path[9] = style[3];
             }
-            var width = attribute(tag, "stroke-width");
-            var thickness = 0;
-            if (width) {
-                thickness = width * 1;
-            }
-            var added = list.push([("0x" + color.substr(1)) * 1, thickness,
-                solid, decode(attribute(tag, "d")), attribute(tag, "data-flashvm-joins"), 0,
-                attribute(tag, "id")]);
+            var added = list.push(path);
             at = at + 1;
         }
         return list;
     };
-    var snapshot = function(list, metadata) {
+    var snapshot = function(list, metadata, prefix) {
         var lines = ["<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1000\" height=\"600\" viewBox=\"0 0 1000 600\">\n"];
         if (metadata) {
             var added = lines.push(metadata);
         }
+        if (!prefix) {
+            prefix = "";
+        }
         var at = 0;
         while (Math.max(0, list.length - at)) {
             var shape = list[at];
-            var hex = "000000" + shape[0].toString(16);
-            var color = "#" + hex.substr(0 - 6);
-            var fill = "none";
-            var stroke = "none";
-            var attrs = "";
-            if (shape[2]) {
-                fill = color;
-            }
-            if (shape[1]) {
-                stroke = color;
-                attrs = " stroke-width=\"" + shape[1] + "\"";
-            }
+            var style = serializeAppearance(shape, prefix, at, lines);
+            var fill = style[0];
+            var stroke = style[1];
+            var attrs = style[2];
             if (shape[4]) {
                 attrs = attrs + " data-flashvm-joins=\"" + shape[4] + "\"";
             }

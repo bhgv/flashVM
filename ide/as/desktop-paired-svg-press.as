@@ -41,7 +41,7 @@ pressDesktopSVG = function(svg, point, style, x, y, kind, code) {
             } else {
                 var stopped = _root.stopDesktopSVGPlayback(svg);
                 var view = svg.frame[9];
-                if (!view[2][view[1]][1]) {
+                if (!view[12] * (!view[2][view[1]][1] + view[2][view[1]][5])) {
                     desktopSVGRelease = [kind, code];
                 } else {
                     if (!(style[0] - 1) + !(style[0] - 5)) {

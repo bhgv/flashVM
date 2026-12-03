@@ -123,7 +123,7 @@ editmove(doc: ref Document, x, y: int): int
     }
     result := array[len e.base] of ref Shape;
     result[0:] = e.base;
-    result[e.selected] = ref Shape(shape.color, shape.width, shape.fill, nodes, nil, 0, shape.joins, shape.objectid);
+    result[e.selected] = ref Shape(shape.color, shape.width, shape.fill, nodes, nil, 0, shape.joins, shape.objectid, shape.paint);
     doc.shapes = result;
     return Ok;
 }
@@ -334,7 +334,7 @@ editoverlay(doc: ref Document): ref Shape
             (a.y,b.y) = (b.y,a.y);
         }
         editbox(nodes,0,a.x,a.y,b.x,b.y);
-        return ref Shape(16r1687df,1,0,nodes,nil,0, nil, "");
+        return ref Shape(16r1687df,1,0,nodes,nil,0, nil, "", nil);
     }
     if (doc.tool == Zoom) {
         return nil;
@@ -430,7 +430,7 @@ editoverlay(doc: ref Document): ref Shape
     if (doc.tool == Nodes) {
         e.bindings = e.bindings[0:at];
     }
-    return ref Shape(16r1687df, 1, 0, nodes[0:at], nil, 0, nil, "");
+    return ref Shape(16r1687df, 1, 0, nodes[0:at], nil, 0, nil, "", nil);
 }
 
 

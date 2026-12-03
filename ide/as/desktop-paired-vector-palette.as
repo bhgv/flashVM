@@ -88,4 +88,6 @@ function paintDesktopVectorPalette(pane, width, height, gutter, source, tool) {
         var objectId = paintCommand(33, "ID", width - gutter + 3, 28 + rows * step,
             Math.max(1, step - 2), 14739684, false);
     }
+    var path = paintCommand(34, "Path", width - gutter + 3, 28 + (rows + !!named) * step,
+        Math.max(1, step - 2), 14739684, !(tool - 9));
 }

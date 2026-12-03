@@ -77,7 +77,8 @@ closeDesktopSVGId = function(editor) {
 // EN: Keep checked names, labels and movie timing open until validation succeeds.
 // RU: Сохранять поля имён, меток и темпа ролика до успешной проверки.
 submitDesktopSVGId = function(editor, entry) {
-    var checked = !entry.action.indexOf("frameLabel") + !entry.action.indexOf("movieTiming");
+    var checked = !entry.action.indexOf("frameLabel") + !entry.action.indexOf("movieTiming") +
+        !entry.action.indexOf("objectStyle");
     if (!!entry.action * !checked) {
         var closed = _root.closeDesktopSVGId(editor);
         var submitted = _root.submitDesktopSceneEntry(editor, entry.action, entry.value, entry[0]);

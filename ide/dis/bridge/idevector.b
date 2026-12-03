@@ -73,7 +73,7 @@ draft(doc: ref Document): ref Shape
             fill = 0; # An open line is always a stroke, regardless of the closed-shape preference.
         }
         return ref Shape(doc.color, 1, fill,
-                         figure(doc.tool, points[0], points[len points - 1]), nil, 0, nil, "");
+                         figure(doc.tool, points[0], points[len points - 1]), nil, 0, nil, "", nil);
     }
     if (len points == 1) {
         p := points[0];
@@ -111,14 +111,14 @@ draft(doc: ref Document): ref Shape
             bottom = top + 1;
         }
         return ref Shape(doc.color, 0, 1,
-            figure(tool, Point(left, top), Point(right, bottom)), area, doc.tool, nil, "");
+            figure(tool, Point(left, top), Point(right, bottom)), area, doc.tool, nil, "", nil);
     }
     nodes := array[len points] of Node;
     nodes[0] = Node(Move, points[0].x, points[0].y, 0, 0, 0, 0);
     for (i := 1; i < len points; i++) {
         nodes[i] = Node(Segment, points[i].x, points[i].y, 0, 0, 0, 0);
     }
-    return ref Shape(doc.color, doc.width, 0, nodes, nil, doc.tool, nil, "");
+    return ref Shape(doc.color, doc.width, 0, nodes, nil, doc.tool, nil, "", nil);
 }
 
 
@@ -310,6 +310,12 @@ include "idevectorxml.b";
 include "idevectorids.b";
 include "idevectorscene.b";
 include "idevectorfile.b";
+include "idevectorstyles.b";
+include "idevectorimportmath.b";
+include "idevectorimportpath.b";
+include "idevectorimportarc.b";
+include "idevectorimportfigures.b";
+include "idevectorimport.b";
 include "idevectorcoverage.b";
 
 include "idevectorchain.b";

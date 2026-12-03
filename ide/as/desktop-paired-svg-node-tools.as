@@ -59,12 +59,19 @@ desktopSVGNodes = function(model, mutate, geometry) {
         }
         return result;
     };
-    // EN/RU: Remove the selection from the private list / Удалить выделение из копии списка.
+    // EN/RU: Remove the selected figures together / Удалить выделенные фигуры вместе.
     var erase = function(list) {
-        var selected = model.selected;
-        var gone = list.splice(selected, 1);
-        model.selected = 0 - 1;
-        model.node = 0 - 1;
+        var selected = model.picked();
+        var at = list.length - 1;
+        while (Math.max(0, at + 1)) {
+            if (model.selectionIndex(selected, at) + 1) {
+                var gone = list.splice(at, 1);
+            }
+            at = at - 1;
+        }
+        if (model.commit(list)) {
+            model.select([]);
+        }
     };
     return function(code) {
         var selected = model.selected;
@@ -80,7 +87,6 @@ desktopSVGNodes = function(model, mutate, geometry) {
             var valid = false;
             if (!(code - 25) * (!!(model.tool - 7) + !(index + 1))) {
                 erase(list);
-                var removed = model.commit(list);
             } else {
                 var mode = !!Math.max(0, code - 29);
                 var component = model.controlPoint;
@@ -90,21 +96,31 @@ desktopSVGNodes = function(model, mutate, geometry) {
                         index = index - !(component - 3);
                     }
                     var changed = false;
-                    if (!(code - 26)) {
-                        var cut = geometry[2];
-                        changed = cut(nodes, index, joins);
+                    if (!(code - 27) * !(model.anchors.length - 2)) {
+                        var join = geometry[3];
+                        changed = join(nodes, model.anchors, joins);
                     } else {
-                        changed = mutate(nodes, index, code, joins, split, cubic, geometry);
+                        if (!(code - 26)) {
+                            var cut = geometry[2];
+                            changed = cut(nodes, index, joins);
+                        } else {
+                            changed = mutate(nodes, index, code, joins, split, cubic, geometry);
+                        }
                     }
                     valid = changed[0];
                     index = changed[1];
                     joins = changed[2];
                     if (valid) {
-                        list[selected] = [shape[0], shape[1], shape[2], changed[3], joins, 0, shape[6]];
+                        var next = shape.slice();
+                        next[3] = changed[3];
+                        next[4] = joins;
+                        next[5] = 0;
+                        list[selected] = next;
                         var applied = model.commit(list);
                         if (applied) {
                             model.node = index;
                             model.controlPoint = 1;
+                            model.anchors = [index];
                         }
                     }
                 }

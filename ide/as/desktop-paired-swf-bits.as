@@ -50,8 +50,8 @@ desktopSWFBits = function() {
     // EN: Compute the shared signed width of two or four components.
     // RU: Вычислить общую ширину знаковых полей для двух или четырёх чисел.
     var widthOf = function(a, b, c, d) {
-        var maximum = Math.max(a, b, c, d);
-        var minimum = Math.min(a, b, c, d);
+        var maximum = Math.max(Math.max(a, b), Math.max(c, d));
+        var minimum = Math.min(Math.min(a, b), Math.min(c, d));
         var width = 2;
         while (Math.max(0, 1 + maximum - powers[width - 1]) +
             Math.max(0, 0 - minimum - powers[width - 1])) {

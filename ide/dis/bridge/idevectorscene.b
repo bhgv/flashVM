@@ -90,6 +90,15 @@ scenepath(words: array of string, first: int, r: ref Reader): array of Node
         return nil;
     }
     joins := words[first+3];
+    for (i = 0; i < len joins; i++) {
+        if (joins[i] == ':') {
+            if (!paintrecord(joins[i+1:])) {
+                return nil;
+            }
+            joins = joins[0:i];
+            break;
+        }
+    }
     if (joins != "~") {
         if (len joins != len nodes) {
             return nil;
@@ -293,6 +302,12 @@ scenevalid(sys: Sys, source: string, r: ref Reader): int
         'L' =>
             artwork = 1;
             words := sceneitems(sys, line, "|", 3);
+            if (words == nil) {
+                words = sceneitems(sys, line, "|", 4);
+                if (words == nil || words[3] != "1") {
+                    return 0;
+                }
+            }
             if (layer >= len layers || (layer && !key) || words == nil ||
                 !validobjectid(words[1]) || (words[2] != "0" && words[2] != "1")) {
                 return 0;
@@ -310,7 +325,7 @@ scenevalid(sys: Sys, source: string, r: ref Reader): int
             words := sceneitems(sys, line, "|", 2);
             if (words == nil) {
                 words = sceneitems(sys, line, "|", 3);
-                if (words == nil || len words[2] != 1 || words[2][0] < '1' || words[2][0] > '3') {
+                if (words == nil || len words[2] != 1 || words[2][0] < '1' || words[2][0] > '7') {
                     return 0;
                 }
             }

@@ -1,0 +1,85 @@
+// Copyright (c) 2026 bhgv
+// EN: Compose one document's mutable state and immutable editing helpers.
+// RU: Собирать состояние документа и его функции редактирования.
+
+
+// EN: Set up the document reducer with functions copied into its own worker.
+// RU: Подготовить обработчик документа с функциями, скопированными в его поток.
+desktopSVGDocument = function(builders, operations, nativeGeometry, scene) {
+    var makeModel = builders[0];
+    var makeCodec = builders[1];
+    var makePrimitives = builders[2];
+    var makeCamera = builders[3];
+    var makeSelection = builders[4];
+    var makeNodes = builders[5];
+    var makeNames = builders[6];
+    var makeTools = operations[0];
+    var makeGesture = operations[1];
+    var makeInk = operations[2];
+    var makePlan = operations[3];
+    var makeCommands = operations[4];
+    var model = makeModel();
+    makeNames(model);
+    var objects = operations[6];
+    var codec = makeCodec(objects[6]);
+    var primes = makePrimitives(model);
+    var camera = makeCamera(model);
+    var bounds = nativeGeometry[0];
+    var makeTimeline = scene[0][0];
+    var makeLimits = scene[1];
+    var makeSymbols = scene[2];
+    var makeCover = scene[3];
+    var makeSceneFile = scene[4];
+    var makeLayerAction = scene[5][0];
+    var makeLibraryAction = scene[6][0];
+    var scripts = scene[7];
+    var makeClipboard = scripts[0];
+    var makeTween = scripts[1];
+    var makeMovie = scripts[2];
+    var makeGroups = scripts[3];
+    model.assetOrder = scripts[4];
+    var makeActions = scripts[5];
+    var makeRead = scripts[6];
+    var makeLabels = scripts[7];
+    makeTimeline(model);
+    makeTween(model, scene[0][1], scene[0][2]);
+    makeMovie(model);
+    makeActions(model);
+    makeLabels(model);
+    makeLimits(model);
+    makeSymbols(model, bounds);
+    makeGroups(model, bounds);
+    var cover = makeCover(model, codec[2]);
+    model.sceneFile = makeSceneFile(model, codec, cover, makeRead);
+    model.layerAction = makeLayerAction(model, scene[5][1]);
+    model.libraryAction = makeLibraryAction(model, bounds, scene[6][1]);
+    makeClipboard(model, codec[3]);
+    var extra = nativeGeometry[6];
+    var nodeGeometry = nativeGeometry[7];
+    var align = objects[0];
+    var makeBoolean = objects[1];
+    var editSymbol = objects[4];
+    editSymbol(model);
+    var makeStyle = objects[5];
+    makeStyle(model);
+    model.alignSelection = function(mode) {
+        var aligned = align(model, bounds, nativeGeometry[2], extra[1], mode);
+    };
+    model.booleanSelection = makeBoolean(model, [nodeGeometry[4], nodeGeometry[5], objects[2], objects[3]]);
+    var makePicker = extra[2];
+    var makeMarquee = extra[3];
+    var hit = makePicker(model, bounds, [nodeGeometry[4], nodeGeometry[5], nodeGeometry[6]]);
+    var selector = makeSelection(model, bounds, nativeGeometry[1], hit, makeMarquee(model, bounds));
+    var makePen = extra[5];
+    var pen = makePen(model, primes[1]);
+    var nodes = makeNodes(model, extra[0], [nodeGeometry[0], nodeGeometry[1], nodeGeometry[2], extra[4]]);
+    var tools = makeTools(model, primes[2], camera[0], nodes);
+    var gesture = makeGesture(model, primes, camera,
+        [selector, nativeGeometry[2], extra[1], nodeGeometry[3], nodeGeometry[0], nodeGeometry[1], pen]);
+    var mergeTools = operations[5];
+    var makeMerge = mergeTools[0];
+    var merge = makeMerge(model, [bounds, mergeTools[1], mergeTools[2], mergeTools[3]]);
+    var ink = makeInk(codec[0], primes[1], nativeGeometry[3], merge);
+    var plan = makePlan(model, bounds, nativeGeometry[4], nativeGeometry[5]);
+    return makeCommands(model, codec, tools, gesture, ink, plan, primes[2]);
+};

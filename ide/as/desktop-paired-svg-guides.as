@@ -27,13 +27,13 @@ paintDesktopSVGDraft = function(editor) {
             var clip = paths.createEmptyMovieClip("guides", 40);
             if (draft.length) {
                 var shown = editor.painted[guides[2]];
-                if (shown) {
+                if (!!shown * !draft[4]) {
                     shown.clip._visible = false;
                     editor.hiddenPath = shown;
                 }
                 var state = [];
                 state.clip = clip;
-                var style = _root.beginDesktopSVGPath(clip, [draft[1], draft[2], draft[3]]);
+                var style = _root.beginDesktopSVGPath(clip, [draft[1], draft[2], draft[3], draft[5], draft[6]]);
                 var painted = _root.replayDesktopSVGPath(state, draft[0]);
                 var finished = clip.endFill();
             } else {

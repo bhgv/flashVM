@@ -14,6 +14,9 @@ paintDesktopSVGLayers = function(editor, panel, width, view) {
         if (!layers[index][1]) {
             name = "(" + name + ")";
         }
+        if (layers[index][5]) {
+            name = name + " [L]";
+        }
         var item = _root.paintDesktopSVGSceneButton(panel, 30 + index, name,
             [size * index, 20, size, 19], !(index - view[1]));
         index = index + 1;
@@ -59,7 +62,10 @@ paintDesktopSVGLibrary = function(editor, panel, width, view) {
     var choice = Math.max(0, Math.min(list.length - 1, editor.libraryCursor));
     var name = "Library empty";
     if (list.length) {
-        name = list[choice][1] + "  " + (choice + 1) + "/" + list.length;
+        name = "Edit " + list[choice][1] + "  " + (choice + 1) + "/" + list.length;
+    }
+    if (view[12]) {
+        name = "Done editing symbol";
     }
     var left = _root.paintDesktopSVGSceneButton(panel, 50, "<", [0, 20, 17, 19], false);
     var title = _root.paintDesktopSVGSceneButton(panel, 51, name, [17, 20, width - 34, 19], true);

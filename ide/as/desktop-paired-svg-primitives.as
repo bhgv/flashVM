@@ -34,6 +34,7 @@ desktopSVGPrimitives = function(model) {
     };
     // EN/RU: Finish a separate open figure / Завершить отдельную открытую фигуру.
     var finish = function() {
+        model.finishPath();
         var nodes = model.chain;
         model.chain = [];
         if (Math.max(0, nodes.length - 1)) {

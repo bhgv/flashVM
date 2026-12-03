@@ -34,7 +34,7 @@ Idevector: module
 
     # Published paths and node arrays must not be mutated after insertion/history capture.
     Shape: adt {
-        color: int; # RGB24 shared by stroke and optional fill.
+        color: int; # RGB24 fill, or stroke without fill.
         width: int; # Logical stroke width,0 disables it; otherwise1..32.
         fill: int; # Zero for stroke only, one for same-colour fill.
         nodes: array of Node; # Owned complete ordered path, including closed compound contours.
@@ -42,6 +42,7 @@ Idevector: module
         author: int; # Pending Brush/Pen origin; zero after processing/import/primitive creation.
         joins: array of int; # Immutable per-anchor0 cusp/1 smooth/2 symmetric; nil means cusp.
         objectid: string; # Case-sensitive SVG id, unique in the document or empty.
+        paint: array of int; # Optional stroke RGB, two alpha percentages and gradient end RGB (-1 off).
     };
 
 

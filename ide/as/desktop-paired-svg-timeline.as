@@ -33,11 +33,12 @@ desktopSVGTimeline = function(model) {
         var track = scene[0][layer];
         model.frame = frame;
         model.layer = layer;
+        model.symbolSlot = 0;
         model.shapes = model.sample(track, frame);
         var tagged = model.identify(model.shapes);
         model.projected = false;
-        model.selected = 0 - 1;
-        model.node = 0 - 1;
+        model.select([]);
+        model.marquee = false;
         model.edit = false;
         model.origin = false;
         model.draft = false;
@@ -60,11 +61,11 @@ desktopSVGTimeline = function(model) {
         var index = model.exposure(track, frame);
         var key = keys[index];
         if (model.insideTween(keys, index, frame)) {
-            var inserted = keys.splice(index + 1, 0, [frame, shapes, 1]);
+            var inserted = keys.splice(index + 1, 0, [frame, shapes, model.tweenFlags(key)]);
         } else {
             keys[index] = [key[0], shapes, key[2]];
         }
-        return model.replaceLayer(scene, layer, [track[0], track[1], keys]);
+        return model.replaceLayer(scene, layer, [track[0], track[1], keys, track[3]]);
     };
 
     // EN: Validate a candidate scene before creating an Undo item or moving the cursor.
@@ -104,7 +105,7 @@ desktopSVGTimeline = function(model) {
                 var empty = blanks.push(!key[1].length);
                 index = index + 1;
             }
-            var layer = layers.push([track[0], track[1], keys, flags, blanks]);
+            var layer = layers.push([track[0], track[1], keys, flags, blanks, !!track[3]]);
             at = at + 1;
         }
         at = 0;
@@ -122,7 +123,7 @@ desktopSVGTimeline = function(model) {
         }
         var view = [model.frame, model.layer, layers, library, extent, model.sceneError, !!model.scene];
         var controls = view.push(model.movieStop(scene, model.frame), action, model.actionFrames(scene),
-            scene[3], model.movieTiming(scene));
+            scene[3], model.movieTiming(scene), model.symbolSlot);
         return view;
     };
 };

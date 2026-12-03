@@ -62,8 +62,12 @@ desktopSVGPlan = function(model, bounds, readers, selected) {
             } else {
                 var nodes = art[3];
                 var next = Math.min(nodes.length, offset + 128);
+                var style = [art[0], art[1], art[2], art[9]];
+                if (art[9]) {
+                    style[4] = bounds(art);
+                }
                 result = [sequence, "path", identity, path(nodes, offset, next), next, !(next - nodes.length),
-                    [art[0], art[1], art[2]], transform];
+                    style, transform];
             }
             var count = result.push(parts.length, parent);
         }
@@ -91,11 +95,18 @@ desktopSVGPlan = function(model, bounds, readers, selected) {
             at = at + 1;
         }
         var draft = [];
-        if (model.draft) {
-            var shape = model.draft;
+        var pending = model.draft;
+        if (model.penDraft) {
+            pending = model.penDraft;
+        }
+        if (pending) {
+            var shape = pending;
             var nodes = shape[3];
-            if (!Math.max(0, nodes.length - 48)) {
-                draft = [path(nodes, 0, nodes.length), shape[0], shape[1], shape[2]];
+            if (!Math.max(0, nodes.length - 48) + !!model.penDraft) {
+                draft = [path(nodes, 0, nodes.length), shape[0], shape[1], shape[2], !!shape.outline, shape[9]];
+                if (shape[9]) {
+                    draft[6] = bounds(shape);
+                }
             }
         } else {
             if (Math.max(0, model.chain.length - 1)) {

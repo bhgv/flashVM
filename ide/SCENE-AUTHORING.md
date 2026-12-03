@@ -43,6 +43,11 @@ outer placement. To update a group, select its library entry and choose
 **Update** on a layer with the replacement artwork. Every instance uses the
 updated artwork, including instances inside other groups.
 
+To edit a vector or group definition directly, select it in **Library** and
+click **Edit** on its name. The same drawing pane shows the definition in its
+own coordinates. Select **Done editing symbol** to return to the scene.
+Committed edits update the linked instances and can be undone.
+
 ## Animate with layers and keys
 
 **Layers** selects, adds, names, shows and hides tracks. **Front** and **Back**
@@ -71,6 +76,16 @@ blue line under the affected cells marks the tween span.
 **Play** previews the frames at the [movie's configured rate](#set-the-movie-timing).
 The preview waits for each exposure to draw. **Stop** leaves the playhead at the
 shown frame. Pointer and keyboard input remain event-driven.
+
+**Lock** protects a layer's artwork and keys from editing while keeping the
+layer visible. **Unlock** restores editing. Both actions are saved in the SVG.
+
+Use **Shape** on an earlier key to change editable path geometry between
+keys. Match named paths by ID or place unnamed paths in the same order.
+The editor interpolates matching controls directly and samples corresponding
+contours by length when their segment counts differ. The two paths need
+corresponding open or closed subpaths. Playback and SWF export use the same
+intermediate shapes.
 
 ### Move or duplicate a key
 

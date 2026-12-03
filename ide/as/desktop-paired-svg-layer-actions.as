@@ -21,14 +21,14 @@ desktopSVGLayerActions = function(model, makeRetime) {
         var at = model.exposure(track, current);
         var exact = !(frames[at][0] - current);
         var changed = false;
-        if (!mode.indexOf("keyTween") + !mode.indexOf("keyStop")) {
-            var tween = !mode.indexOf("keyTween");
+        if (!mode.indexOf("keyTween") + !mode.indexOf("keyStop") + !mode.indexOf("keyShape")) {
+            var bit = !mode.indexOf("keyTween") + 2 * !mode.indexOf("keyStop") + 4 * !mode.indexOf("keyShape");
             var previous = model.keyFlags(frames[at]);
-            var stopped = Math.floor(previous / 2);
-            var moving = previous - 2 * stopped;
-            if (exact * (!tween + tween * (moving + Math.max(0, frames.length - at - 1)))) {
+            var value = Math.floor(previous / bit);
+            var enabled = value - 2 * Math.floor(value / 2);
+            if (exact * (!(bit - 2) + enabled + Math.max(0, frames.length - at - 1))) {
                 var key = frames[at].slice();
-                key[2] = previous + tween * (1 - 2 * moving) + !tween * 2 * (1 - 2 * stopped);
+                key[2] = previous + bit * (1 - 2 * enabled);
                 frames[at] = key;
                 changed = true;
             } else {
@@ -51,7 +51,7 @@ desktopSVGLayerActions = function(model, makeRetime) {
                         flags = model.keyFlags(frames[at]);
                     } else {
                         if (model.insideTween(frames, at, current)) {
-                            flags = 1;
+                            flags = model.tweenFlags(frames[at]);
                         }
                     }
                     var added = frames.splice(at + !exact, exact, [current, shapes, flags]);
@@ -60,7 +60,7 @@ desktopSVGLayerActions = function(model, makeRetime) {
             }
         }
         if (changed) {
-            var next = model.replaceLayer(scene, model.layer, [track[0], track[1], frames]);
+            var next = model.replaceLayer(scene, model.layer, [track[0], track[1], frames, track[3]]);
             var applied = model.adoptScene(next, model.layer, current);
         }
     };
@@ -84,10 +84,10 @@ desktopSVGLayerActions = function(model, makeRetime) {
                 var sought = model.seek(scene, argument, model.frame);
             }
         }
-        if (!mode.indexOf("key")) {
+        if (!mode.indexOf("key") * !track[3]) {
             var key = keyEdit(mode, scene, track);
         }
-        if (!mode.indexOf("retimeKey")) {
+        if (!mode.indexOf("retimeKey") * !track[3]) {
             var retimed = retime(scene, argument);
         }
         var addingLayer = !mode.indexOf("layerAdd");
@@ -108,7 +108,7 @@ desktopSVGLayerActions = function(model, makeRetime) {
                     selected = next.length;
                     var added = next.push([argument, true, [[1, []]]]);
                 } else {
-                    next[selected] = [argument, track[1], track[2]];
+                    next[selected] = [argument, track[1], track[2], track[3]];
                 }
                 var applied = model.adoptScene(model.sceneArtwork(scene, next, scene[1]), selected, model.frame);
             }
@@ -117,7 +117,11 @@ desktopSVGLayerActions = function(model, makeRetime) {
             }
         }
         if (!mode.indexOf("layerVisible")) {
-            var next = model.replaceLayer(scene, model.layer, [track[0], !track[1], track[2]]);
+            var next = model.replaceLayer(scene, model.layer, [track[0], !track[1], track[2], track[3]]);
+            var applied = model.adoptScene(next, model.layer, model.frame);
+        }
+        if (!mode.indexOf("layerLock")) {
+            var next = model.replaceLayer(scene, model.layer, [track[0], track[1], track[2], !track[3]]);
             var applied = model.adoptScene(next, model.layer, model.frame);
         }
         if (!mode.indexOf("layerOrder")) {

@@ -28,7 +28,9 @@ desktopSVGSceneCover = function(model, write) {
             var added = nodes.push(node);
             at = at + 1;
         }
-        return [art[0], art[1], art[2], nodes, art[4], 0, name];
+        var baked = [art[0], art[1], art[2], nodes, art[4], 0, name];
+        baked[9] = art[9];
+        return baked;
     };
 
     // EN: Return one optional SVG ID attribute from a validated project name.
@@ -58,7 +60,7 @@ desktopSVGSceneCover = function(model, write) {
                 preview = art.slice();
                 preview[6] = name;
             }
-            var plain = write([preview], false);
+            var plain = write([preview], false, cover.length + "_");
             var item = cover.push(plain.substring(plain.indexOf("\n") + 1, plain.indexOf("</svg>")));
         }
     };
