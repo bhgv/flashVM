@@ -110,4 +110,10 @@ pressDesktopSVGMovieControl = function(editor, view, code) {
     if (!(code - 67)) {
         var edited = _root.openDesktopSVGFrameEditor(editor);
     }
+    if (!(code - 68) + !(code - 69)) {
+        var index = code - 68;
+        var titles = ["Frame rate (1–60 FPS)", "Minimum frames (0 for Auto)"];
+        var field = _root.openDesktopSVGField(editor, index, titles[index],
+            "" + view[11][index], "movieTiming", 16);
+    }
 };

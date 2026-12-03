@@ -83,8 +83,8 @@ desktopSVGTimeline = function(model) {
         return allowed;
     };
 
-    // EN: Describe layer names, visibility, keys, scripts and labels for the owner.
-    // RU: Передать владельцу имена слоёв, видимость, ключи, скрипты и метки.
+    // EN: Describe layers, keys, scripts, labels and [FPS, minimum frames] for the owner.
+    // RU: Передать владельцу слои, ключи, скрипты, метки и [кадров/с, минимум кадров].
     model.timelineView = function() {
         var scene = model.sceneValue();
         var layers = [];
@@ -121,7 +121,8 @@ desktopSVGTimeline = function(model) {
             action = shape[8];
         }
         var view = [model.frame, model.layer, layers, library, extent, model.sceneError, !!model.scene];
-        var controls = view.push(model.movieStop(scene, model.frame), action, model.actionFrames(scene), scene[3]);
+        var controls = view.push(model.movieStop(scene, model.frame), action, model.actionFrames(scene),
+            scene[3], model.movieTiming(scene));
         return view;
     };
 };

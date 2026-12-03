@@ -13,6 +13,33 @@ desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
     var view = plan[0];
     var path = plan[1];
     var onion = plan[2];
+
+
+    // EN: Finish pending artwork and freeze one revision for sequence. A movie
+    // reply carries copied SVG bytes and the same revision's FPS for the guest.
+    // RU: Завершить рисунок и зафиксировать одну ревизию для sequence. Ответ
+    // ролика содержит копию SVG и частоту той же ревизии для проигрывателя.
+    var freeze = function(sequence, movie) {
+        finish();
+        if (model.change - model.frozenChange) {
+            if (model.scene) {
+                model.frozen = writeScene(model.scene);
+            } else {
+                model.frozen = serialize(model.shapes, false);
+            }
+            model.frozenChange = model.change;
+        }
+        var result = [sequence, "frozen", model.frozen.length, 0, 0, model.change];
+        if (movie) {
+            var timing = model.movieTiming(model.sceneValue());
+            result = [sequence, "movie", model.frozen, timing[0]];
+        }
+        return result;
+    };
+
+
+    // EN: Execute one ordered worker job and return its copied reply.
+    // RU: Выполнить одну команду потока по порядку и вернуть копию ответа.
     return function(job) {
         var op = job[1];
         var sequence = job[0];
@@ -47,20 +74,9 @@ desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
                     }
                     result = path(sequence, job[2], job[3], part, job[5]);
                 } else {
-                    if (!op.indexOf("freeze") + !op.indexOf("movieSnapshot")) {
-                        finish();
-                        if (model.change - model.frozenChange) {
-                            if (model.scene) {
-                                model.frozen = writeScene(model.scene);
-                            } else {
-                                model.frozen = serialize(model.shapes, false);
-                            }
-                            model.frozenChange = model.change;
-                        }
-                        result = [sequence, "frozen", model.frozen.length, 0, 0, model.change];
-                        if (!op.indexOf("movieSnapshot")) {
-                            result = [sequence, "movie", model.frozen];
-                        }
+                    var movie = !op.indexOf("movieSnapshot");
+                    if (!op.indexOf("freeze") + movie) {
+                        result = freeze(sequence, movie);
                     }
                 }
             }
@@ -100,12 +116,16 @@ desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
                 var scripts = model.sceneValue()[2];
                 result = [sequence, "frameSource", scripts[job[2]]];
             }
-            if (!op.indexOf("name") + !op.indexOf("frameLabel")) {
+            if (!op.indexOf("name") + !op.indexOf("frameLabel") + !op.indexOf("movieTiming")) {
                 var error = "";
                 if (!op.indexOf("frameLabel")) {
                     error = model.putFrameLabel(model.sceneValue(), job[2], job[3]);
-                } else {
+                }
+                if (!op.indexOf("name")) {
                     error = model.nameObject(job[2], job[3]);
+                }
+                if (!op.indexOf("movieTiming")) {
+                    error = model.putMovieTiming(model.sceneValue(), job[2], job[3]);
                 }
                 if (error) {
                     result = [sequence, "nameRefused", error];

@@ -74,10 +74,11 @@ closeDesktopSVGId = function(editor) {
 };
 
 
-// EN: Keep an object name or frame label entry open until validation succeeds.
-// RU: Сохранять поле имени объекта или метки кадра до успешной проверки.
+// EN: Keep checked names, labels and movie timing open until validation succeeds.
+// RU: Сохранять поля имён, меток и темпа ролика до успешной проверки.
 submitDesktopSVGId = function(editor, entry) {
-    if (!!entry.action * !!entry.action.indexOf("frameLabel")) {
+    var checked = !entry.action.indexOf("frameLabel") + !entry.action.indexOf("movieTiming");
+    if (!!entry.action * !checked) {
         var closed = _root.closeDesktopSVGId(editor);
         var submitted = _root.submitDesktopSceneEntry(editor, entry.action, entry.value, entry[0]);
     } else {
@@ -90,9 +91,9 @@ submitDesktopSVGId = function(editor, entry) {
 };
 
 
-// EN: Send the name or label operation to the document worker for validation.
+// EN: Send a checked field to the document worker for validation.
 // The field remains owned by the pane and ignores replies to superseded entries.
-// RU: Передать проверку имени или метки потоку документа. Поле принадлежит
+// RU: Передать проверяемое поле потоку документа. Поле принадлежит
 // панели и игнорирует ответы для уже заменённых полей.
 sendDesktopSVGId = function(editor, entry, operation) {
     entry.pending = true;

@@ -27,6 +27,7 @@ desktopSVGSceneRead = function(model, decode, open, close) {
             var library = [];
             var actions = [];
             var labels = [];
+            var timing = false;
             var lines = source.substring(start + open.length, source.indexOf(close, start)).split("\n");
             var keys = [];
             var shapes = [];
@@ -36,6 +37,9 @@ desktopSVGSceneRead = function(model, decode, open, close) {
             while (Math.max(0, lines.length - at)) {
                 var words = lines[at].split("|");
                 var kind = words[0];
+                if (!kind.indexOf("M")) {
+                    timing = [words[1] * 1, words[2] * 1];
+                }
                 if (!kind.indexOf("S")) {
                     actions[words[1] * 1] = words[2];
                 }
@@ -88,7 +92,7 @@ desktopSVGSceneRead = function(model, decode, open, close) {
                 }
                 at = at + 1;
             }
-            scene = [layers, library, actions, labels];
+            scene = [layers, library, actions, labels, timing];
         }
         return scene;
     };

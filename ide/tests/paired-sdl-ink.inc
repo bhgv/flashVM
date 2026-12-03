@@ -407,6 +407,7 @@ static void inspect_sweep_frame(SDL_Renderer *renderer)
 #include "paired-sdl-scene.inc"
 #include "paired-sdl-key-retime.inc"
 #include "paired-sdl-scene-onion.inc"
+#include "paired-sdl-movie-timing.inc"
 
 
 #include "paired-sdl-palette.inc"
@@ -482,6 +483,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     inspect_scene_timeline(renderer);
     inspect_scene_key_retime(renderer);
     inspect_scene_onion(renderer);
+    inspect_scene_movie_timing(renderer);
     inspect_scene_movie(renderer);
     inspect_local_chrome(renderer);
     inspect_local_editor(renderer);

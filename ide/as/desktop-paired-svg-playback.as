@@ -14,9 +14,9 @@ stopDesktopSVGPlayback = function(editor) {
 };
 
 
-// EN: Wait one authored 12 FPS interval after a rendered exposure, then seek
+// EN: Wait one authored interval after a rendered exposure, then seek
 // the same pane by worker message. The owner never accumulates pending seeks.
-// RU: Выждать интервал при 12 кадрах/с после показа экспозиции и поставить
+// RU: Выждать интервал с частотой сцены после показа экспозиции и поставить
 // переход в очередь потока панели. Запросы перехода не накапливаются.
 scheduleDesktopSVGPlayback = function(editor) {
     if (editor.scenePlaying * !editor.sceneTimer * !editor.closed) {
@@ -29,6 +29,6 @@ scheduleDesktopSVGPlayback = function(editor) {
                 var revealed = _root.revealDesktopSVGTimelineFrame(editor, next);
                 var moved = _root.queueDesktopEditorJob(editor, ["scene", "seek", next], false);
             }
-        }, 83);
+        }, 1000 / editor.frame[9][11][0]);
     }
 };

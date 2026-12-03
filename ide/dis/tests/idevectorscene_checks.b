@@ -34,6 +34,39 @@ scenefile()
     }
     scenemovie();
     scenelabels();
+    scenetiming();
+}
+
+
+# EN: Round-trip movie timing and reject malformed, misplaced or repeated records.
+# RU: Сохранить темп ролика и отклонить неверные, смещённые и повторные записи.
+scenetiming()
+{
+    header := "<svg>\n  <metadata id=\"flashvm-scene-v1\">\n";
+    layer := "L|Main|1\nK|1\n";
+    closing := "</metadata>\n</svg>";
+    timing := "M|60|120\n";
+    file := header + timing + "N|120|ending\n" + layer + closing;
+    (status, document) := vector->parse(file);
+    require(status == vector->Ok && document.project == file && vector->svg(document) == file,
+        "movie timing survives the exact SVG snapshot");
+    file = header + "M|1|0\n" + layer + closing;
+    (status, document) = vector->parse(file);
+    require(status == vector->Ok && vector->svg(document) == file, "movie timing accepts automatic length");
+    invalid := array[] of {
+        header + "M|0|18\n" + layer + closing,
+        header + "M|61|18\n" + layer + closing,
+        header + "M|6|-1\n" + layer + closing,
+        header + "M|6|121\n" + layer + closing,
+        header + "M|6.5|18\n" + layer + closing,
+        header + "M|6||18\n" + layer + closing,
+        header + timing + timing + layer + closing,
+        header + "N|1|opening\n" + timing + layer + closing,
+        header + layer + timing + closing};
+    for (i := 0; i < len invalid; i++) {
+        (status, document) = vector->parse(invalid[i]);
+        require(status == vector->Invalid && document == nil, "refuse invalid movie timing atomically");
+    }
 }
 
 

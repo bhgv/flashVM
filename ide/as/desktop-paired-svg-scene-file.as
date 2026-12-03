@@ -23,12 +23,16 @@ desktopSVGSceneFile = function(model, codec, cover, makeRead) {
         return [shape[0], shape[1], !!shape[2] * 1, joins, encode(shape[3])].join("|");
     };
 
-    // EN: Pack timeline metadata first, then the library and layer keyframes.
+    // EN: Pack nondefault timing and frame metadata before library and layer keys.
     // The local clipboard can omit the cover to avoid copying any image twice.
-    // RU: Записать метаданные кадров, затем библиотеку и ключи слоёв.
+    // RU: Записать настройки темпа и метаданные кадров, затем библиотеку и ключи.
     // Локальному буферу обмена не нужен предпросмотр с повторной копией изображений.
     var save = function(scene, metadataOnly) {
         var lines = [open];
+        var timing = model.movieTiming(scene);
+        if (!!(timing[0] - 12) + timing[1]) {
+            var added = lines.push("M|" + timing[0] + "|" + timing[1] + "\n");
+        }
         var frames = model.actionFrames(scene);
         var action = 0;
         while (Math.max(0, frames.length - action)) {

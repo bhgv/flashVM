@@ -9,6 +9,7 @@ SceneImageExtent: con 2880;     # Public BitmapData extent in either dimension.
 SceneSlots: con 16;             # Stable one-based definition slots.
 SceneKeys: con 64;              # Maximum sum of keyed exposures over all layers.
 SceneFrames: con 120;           # One-based authored frame numbers.
+SceneMaxFps: con 60;             # Maximum integer frames per second in movie timing.
 SceneActionHex: con 16384;      # Two lowercase hex digits per byte of an 8 KiB source.
 
 
@@ -140,14 +141,14 @@ sceneaction(text: string): int
 }
 
 
-# EN: Check the layer/asset/key order, references, limits and object identities
+# EN: Check timing, layer/asset/key order, references, limits and object identities
 # before accepting any authored data. Metadata cannot execute or fetch a resource.
-# RU: Проверить порядок слоёв, ресурсов и ключей, ссылки, лимиты и идентичность
+# RU: Проверить темп, порядок слоёв, ресурсов и ключей, ссылки, лимиты и идентичность
 # объектов до приёма данных. Метаданные не исполняют код и не загружают ресурсы.
 scenevalid(sys: Sys, source: string, r: ref Reader): int
 {
     (count, lines) := sys->tokenize(source, "\n");
-    if (count == 0 || count > 2*SceneFrames + SceneSlots*(MaxShapes+1) + 8 + SceneKeys*(MaxShapes+1)) {
+    if (count == 0 || count > 1 + 2*SceneFrames + SceneSlots*(MaxShapes+1) + 8 + SceneKeys*(MaxShapes+1)) {
         return 0;
     }
     assets := array[SceneSlots] of string;
@@ -163,6 +164,7 @@ scenevalid(sys: Sys, source: string, r: ref Reader): int
     key := 0;
     action := 0;
     label := 0;
+    timing := 0;
     labels := array[SceneFrames+1] of string;
     artwork := 0;
     keys := 0;
@@ -183,6 +185,17 @@ scenevalid(sys: Sys, source: string, r: ref Reader): int
             return 0;
         }
         case line[0] {
+        'M' =>
+            words := sceneitems(sys, line, "|", 3);
+            if (timing || action || label || artwork || words == nil) {
+                return 0;
+            }
+            fps := integer(words[1], r);
+            frames := integer(words[2], r);
+            if (fps < 1 || fps > SceneMaxFps || frames < 0 || frames > SceneFrames) {
+                return 0;
+            }
+            timing = 1;
         'S' =>
             words := sceneitems(sys, line, "|", 3);
             if (artwork || words == nil) {

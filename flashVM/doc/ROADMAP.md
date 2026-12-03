@@ -1,5 +1,20 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1928 — Set SVG movie timing
+
+The Movie tab edits integer FPS and a minimum running length. Held exposures
+can extend to that minimum, and the full authored timeline can extend beyond
+it. The SVG retains both values for Undo, reload, preview and SWF export.
+Legacy scenes use 12 FPS and their authored length.
+
+Вкладка Movie задаёт целую частоту кадров и минимальную длину ролика.
+Экспозиции удерживаются до заданного минимума, а авторские кадры могут
+продлить ролик дальше. SVG сохраняет значения для истории правок, открытия,
+проигрывания и экспорта SWF. Старые сцены используют 12 кадров/с и авторскую длину.
+
+[Set the movie timing](../../ide/SCENE-AUTHORING.md#set-the-movie-timing) ·
+[Настройка темпа ролика](../../ide/SCENE-AUTHORING.ru.md#настройка-темпа-ролика)
+
 ## v0.1927 — Preview adjacent SVG frames with onion skin
 
 Each SVG timeline can tint the previous and next frame red and blue. The

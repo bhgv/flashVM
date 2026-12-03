@@ -96,8 +96,8 @@ failDesktopSVGTest = function(editor, message) {
 };
 
 
-// EN: Step the guest once at the exported frame rate, then schedule its next tick.
-// RU: Выполнить один такт гостя с частотой экспорта, затем назначить следующий.
+// EN: Step the guest once and schedule the next tick at its frozen frame rate.
+// RU: Выполнить такт гостя и назначить следующий с частотой снимка ролика.
 advanceDesktopSVGTest = function(editor) {
     var guest = editor.sceneMovie;
     if (!!guest * !editor.closed) {
@@ -114,7 +114,7 @@ advanceDesktopSVGTest = function(editor) {
             editor.movieTimer = setTimeout(function() {
                 editor.movieTimer = false;
                 var next = _root.advanceDesktopSVGTest(editor);
-            }, 1000 / 12);
+            }, 1000 / editor.sceneMovieRate);
         } else {
             var failed = _root.failDesktopSVGTest(editor,
                 "Test stopped near frame " + Math.max(1, editor.movieFrame));
@@ -138,6 +138,7 @@ testDesktopSVGMovie = function(editor) {
             var ordered = _root.stopDesktopSVGPlayback(editor);
             var queued = _root.queueDesktopEditorJob(editor, ["movieSnapshot"], function(reply) {
                 if (!editor.closed * editor.sceneTesting * !(ticket - editor.movieTicket)) {
+                    editor.sceneMovieRate = reply[3]; // EN/RU: Guest FPS from snapshot / кадров/с снимка.
                     var task = _root.buildDesktopSVGTest(reply[2], _root.buildDesktopSVGMovie,
                         _root.desktopSVGMovieTools(), _root.desktopFrameHex);
                     editor.movieTask = task;

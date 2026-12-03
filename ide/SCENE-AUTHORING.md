@@ -68,7 +68,7 @@ definition in the same layer. The interval interpolates position, scale and
 rotation along the shorter arc. Editing an intermediate pose adds a key. The
 blue line under the affected cells marks the tween span.
 
-**Play** previews the authored frames at a target rate of 12 frames per second.
+**Play** previews the frames at the [movie's configured rate](#set-the-movie-timing).
 The preview waits for each exposure to draw. **Stop** leaves the playhead at the
 shown frame. Pointer and keyboard input remain event-driven.
 
@@ -116,6 +116,22 @@ For example, name the destination frame `intro` and use
 `gotoAndPlay("intro")` resumes playback from that label. Both the in-editor
 test and the exported SWF use the labels saved in the SVG scene.
 
+## Set the movie timing
+
+In **Scene → Movie**, click the **FPS** value and enter a whole number from
+1 to 60. Click **Frames** to set the minimum playback length from 1 to 120
+frames. A value of `0` restores automatic length. The Frames button shows
+the actual length and the chosen minimum or **Auto**.
+
+A longer minimum holds the last exposure of each layer through the end of
+the movie. Keys, labels, frame scripts and button targets can extend the
+movie past the minimum. For example, 24 FPS and a minimum of 48 frames
+produce at least two seconds per full pass. **Enter** applies a setting,
+and **Undo** and **Redo** restore previous and later values.
+
+The SVG stores the settings for **Play**, **Movie → Test** and **Export SWF**.
+Older SVG scenes open at 12 FPS with automatic length.
+
 ## Add a button and export
 
 1. Select the artwork in **Obj** mode. In **Scene → Movie**, choose
@@ -132,7 +148,8 @@ test and the exported SWF use the labels saved in the SVG scene.
 
 Export takes the current revision, including queued edits. A separate worker
 builds the whole movie before opening the destination in exclusive-create mode.
-It writes a standalone, uncompressed SWF 8 with a 1000×600 stage at 12 FPS.
+It writes a standalone, uncompressed SWF 8 with a 1000×600 stage and the
+[configured playback timing](#set-the-movie-timing).
 Visibility, paint order, named placements, tween poses, labels, stops and button
 releases carry over. Images retain their encoded bytes. The exporter
 approximates cubic contours with subdivided quadratic curves. An I/O error

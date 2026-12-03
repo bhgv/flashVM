@@ -6,10 +6,13 @@
 // EN: Install sparse, immutable frame-source revisions on the document worker.
 // RU: Подключить неизменяемые разреженные ревизии исходников кадров.
 desktopSVGFrameModel = function(model) {
-    // EN: Replace artwork while retaining the movie's global script track.
-    // RU: Заменить содержимое сцены, сохранив общую дорожку скриптов.
+    // EN: Replace artwork while retaining the movie's frame metadata and timing.
+    // RU: Заменить рисунок сцены, сохраняя метаданные кадров и темп ролика.
     model.sceneArtwork = function(scene, layers, library) {
-        return [layers, library, scene[2], scene[3]];
+        var next = scene.slice();
+        next[0] = layers;
+        next[1] = library;
+        return next;
     };
 
     // EN: List the exact frame numbers with authored source in ascending order.
@@ -67,7 +70,9 @@ desktopSVGFrameModel = function(model) {
                 if (Math.abs(other.length - text.length) + !!other.indexOf(text)) {
                     scripts[frame] = text;
                     var selected = model.selected;
-                    if (model.adoptScene([scene[0], scene[1], scripts, scene[3]], model.layer, model.frame)) {
+                    var next = scene.slice();
+                    next[2] = scripts;
+                    if (model.adoptScene(next, model.layer, model.frame)) {
                         model.selected = selected;
                     }
                 }

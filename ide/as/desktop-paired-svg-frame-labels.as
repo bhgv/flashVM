@@ -65,7 +65,9 @@ desktopSVGFrameLabels = function(model) {
                         var trimmed = next.pop();
                     }
                     var selected = model.selected;
-                    if (model.adoptScene([scene[0], scene[1], scene[2], next], model.layer, model.frame)) {
+                    var updated = scene.slice();
+                    updated[3] = next;
+                    if (model.adoptScene(updated, model.layer, model.frame)) {
                         model.selected = selected;
                     } else {
                         error = model.sceneError;

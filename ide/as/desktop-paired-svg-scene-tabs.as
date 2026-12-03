@@ -93,9 +93,9 @@ desktopSVGMovieStatus = function(editor, view) {
 };
 
 
-// EN: Lay out source actions beside the test/export controls.
-// RU: Разместить команды исходника рядом с проверкой и экспортом.
-paintDesktopSVGMovie = function(editor, panel, width) {
+// EN: Lay out source, test, export and timing controls from the copied timeline.
+// RU: Разместить исходник, проверку, экспорт и темп по скопированному таймлайну.
+paintDesktopSVGMovie = function(editor, panel, width, view) {
     var test = "Test";
     if (editor.sceneTesting) {
         test = "Exit test";
@@ -104,4 +104,10 @@ paintDesktopSVGMovie = function(editor, panel, width) {
         ["Edit AS2", "Load AS2", "Save AS2", "Clear AS2"]);
     var controls = _root.paintDesktopSVGSceneRow(panel, 40, width, [60, 61, 62, 63],
         ["Button", "Clear link", test, "Export SWF"]);
+    var timing = view[11];
+    var length = "Frames " + view[4] + " (Auto)";
+    if (timing[1]) {
+        length = "Frames " + view[4] + " (min " + timing[1] + ")";
+    }
+    var settings = _root.paintDesktopSVGSceneRow(panel, 60, width, [68, 69], [timing[0] + " FPS", length]);
 };

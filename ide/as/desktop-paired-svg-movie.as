@@ -1,11 +1,63 @@
 // Copyright (c) 2026 bhgv
-// EN: Maintain explicit frame stops and frame links on authored artwork.
-// RU: Хранить остановки кадров и переходы по нажатию на фигуры.
+// EN: Maintain scene timing, explicit frame stops and links on authored artwork.
+// RU: Хранить темп сцены, остановки кадров и переходы по нажатию на фигуры.
 
 
 // EN: Install movie controls on the document worker without executing script.
 // RU: Подключить управление роликом к потоку документа без исполнения скриптов.
 desktopSVGMovie = function(model) {
+    // EN: Borrow [frames per second, minimum frames] from a scene. Older
+    // documents play at 12 FPS with their authored extent.
+    // RU: Получить [кадров в секунду, минимум кадров] из сцены. Старые
+    // документы проигрывают авторскую длину с частотой 12 кадров/с.
+    model.movieTiming = function(scene) {
+        var timing = scene[4];
+        if (!timing) {
+            timing = [12, 0];
+        }
+        return timing;
+    };
+
+
+    // EN: Set field 0 (FPS) or 1 (minimum frames) from the owner's text.
+    // Apply one scene revision or return a diagnostic for the input field.
+    // RU: Задать поле 0 (кадров/с) или 1 (минимум кадров) по введённой строке.
+    // Применить одну ревизию сцены либо вернуть сообщение для поля ввода.
+    model.putMovieTiming = function(scene, field, text) {
+        var speed = !field;
+        var number = text * 1;
+        var spelling = "" + number;
+        var minimum = 1 * speed;
+        var maximum = 60 * speed + 120 * !speed;
+        var valid = (speed + !(field - 1)) * Math.max(0, number - minimum + 1) *
+            !Math.max(0, number - maximum) * !(number - Math.floor(number)) *
+            !!text.length * !(text.length - spelling.length) * !text.indexOf(spelling);
+        var error = "";
+        if (valid) {
+            var timing = model.movieTiming(scene);
+            if (number - timing[field]) {
+                var next = scene.slice();
+                next[4] = timing.slice();
+                next[4][field] = number;
+                var selected = model.selected;
+                var node = model.node;
+                if (model.adoptScene(next, model.layer, model.frame)) {
+                    model.selected = selected;
+                    model.node = node;
+                } else {
+                    error = model.sceneError;
+                }
+            }
+        } else {
+            error = "Enter 0 to 120 frames.";
+            if (speed) {
+                error = "Enter 1 to 60 FPS.";
+            }
+        }
+        return error;
+    };
+
+
     // EN: Read key flags with the zero default used by older scene files.
     // RU: Читать флаги ключа. Для старых сцен значение по умолчанию равно нулю.
     model.keyFlags = function(key) {
@@ -16,10 +68,11 @@ desktopSVGMovie = function(model) {
         return flags;
     };
 
-    // EN: Include held exposures through the last key, target, label or action.
-    // RU: Учесть экспозиции до последнего ключа, цели, метки или действия.
+    // EN: Include the user's minimum and all keys, button targets, labels and actions.
+    // RU: Учесть заданный минимум, все ключи, цели кнопок, метки и скрипты.
     model.movieExtent = function(scene) {
         var result = Math.max(1, scene[3].length - 1);
+        result = Math.max(result, model.movieTiming(scene)[1]);
         var layer = 0;
         while (Math.max(0, scene[0].length - layer)) {
             var keys = scene[0][layer][2];
