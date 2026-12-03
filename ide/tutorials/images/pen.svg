@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="148" viewBox="0 0 480 148">
+  <title>Draw a stroked freehand line</title>
+  <path fill="#f7faff" stroke="none" stroke-width="1" d="M 0 0 L 480 0 L 480 148 L 0 148 Z"/>
+  <path fill="#1b3159" stroke="none" stroke-width="1" d="M 0 0 L 480 0 L 480 29 L 0 29 Z"/>
+  <text x="14" y="20" font-family="monospace" font-size="13" fill="#f7faff">Pen / P</text>
+  <path fill="none" stroke="#2855c1" stroke-width="4" d="M 58 99 C 145 33 162 122 223 73"/>
+  <path fill="none" stroke="#e16b53" stroke-width="7" d="M 276 99 C 328 54 364 113 430 65"/>
+  <path fill="#f7faff" stroke="#2855c1" stroke-width="2" d="M 55 96 L 61 96 L 61 102 L 55 102 Z"/>
+  <path fill="#f7faff" stroke="#2855c1" stroke-width="2" d="M 220 70 L 226 70 L 226 76 L 220 76 Z"/>
+</svg>

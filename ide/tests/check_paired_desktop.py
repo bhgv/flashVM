@@ -112,6 +112,8 @@ def check(args, directory, movie, mode):
                 environment.append("FVM_PAIRED_TEST_OBJECT_ID=1")
             if args.editor:
                 environment.append("FVM_PAIRED_TEST_LOCAL_EDITOR=1")
+            if args.tutorials:
+                environment.append("FVM_PAIRED_TEST_TUTORIALS=1")
             if args.merge:
                 environment.append("FVM_PAIRED_TEST_MERGE_DRAWING=1")
             if args.sweep:
@@ -128,7 +130,7 @@ def check(args, directory, movie, mode):
         assets = ["--assets", directory] if args.shell else []
         argv = [args.disvm / "disvm", *connection, "--at", "/rpc", *assets, *document, "--",
                 "--native-spawn", mode, "desktop-paired.dis"]
-        if args.ink or args.drag or args.chrome or args.editor or args.shell:
+        if args.ink or args.drag or args.chrome or args.editor or args.shell or args.tutorials:
             return ["sh", "-c", 'printf "%s\\n" "$$" > paired-ink-dis.pid; exec "$@"', "paired-ink", *argv]
         return argv
 
@@ -149,7 +151,13 @@ def check(args, directory, movie, mode):
         expected = {}
     if args.editor:
         expected = {"paired-local.b": 'include "sys.m";\ncode := 1;\n# Я🙂\n'}
-        provider_trace = ("PASS AS editor changed its text while Dis was suspended",)
+        provider_trace = ("PASS AS editor changed its text while Dis was suspended",
+                          "PASS workspace field changed while Dis was suspended")
+    if args.tutorials:
+        expected = {}
+        provider_trace = ("PASS Help submenu opened a Markdown lesson with vector SVG artwork",
+                          "PASS Help switched to Russian while Dis was suspended",
+                          "PASS Help paged to the lesson steps while Dis was suspended")
     if args.vector:
         provider_trace = ("PASS Files palette presented before release", "PASS new SVG shows a blank page and its tools")
     if args.overlays:
@@ -193,11 +201,15 @@ def check(args, directory, movie, mode):
     paired_exchange(directory, player, desktop, "PASS MovieClip desktop: independent panes and acknowledged shutdown",
                     provider_trace=provider_trace, timeout=timeout, tcp=args.tcp)
     for name, body in expected.items():
-        if (directory / name).read_bytes() != body.encode("utf-8"):
-            raise RuntimeError(f"{mode}: {name} did not contain the exact edited UTF-8 text")
+        actual = (directory / name).read_bytes()
+        if actual != body.encode("utf-8"):
+            raise RuntimeError(f"{mode}: {name} did not contain the exact edited UTF-8 text: {actual!r}")
     if args.drag:
         return verify_local_drag(directory, capture, mode)
     if args.chrome or args.shell:
+        return None
+    if args.tutorials:
+        print(f"PASS {mode}: Help submenu, bilingual Markdown, vector diagram and local pagination")
         return None
     if args.editor:
         print(f"PASS {mode}: local editor syntax colors, line numbers, replacement and snapshot save")
@@ -449,6 +461,7 @@ def main():
     scenarios.add_argument("--ink", action="store_true", help="preview and cancel ink while the test Dis child is suspended")
     scenarios.add_argument("--editor", action="store_true", help="edit locally while the test Dis child is suspended")
     scenarios.add_argument("--shell", action="store_true", help="edit a shell line while the test Dis child is suspended")
+    scenarios.add_argument("--tutorials", action="store_true", help="open, switch language and page the native Help window")
     scenarios.add_argument("--merge", action="store_true", help="cut a fill with the brush and move the resulting stroke")
     scenarios.add_argument("--sweep", action="store_true", help="draw one closed vector brush loop with SDL input")
     scenarios.add_argument("--curves", action="store_true", help="exercise curved brush fills and crossing topology")
@@ -469,7 +482,7 @@ def main():
         parser.error("building a test movie requires --player, --as2, --fir and --swl")
     if (args.mdi or args.thumbnails or args.vector or args.camera or args.ink or args.merge or args.sweep or args.curves or
             args.long_brush or args.overlays or args.drag or args.chrome or args.editor or args.shell or
-            args.object_ids) and not args.native_events:
+            args.object_ids or args.tutorials) and not args.native_events:
         parser.error("the selected desktop scenario requires --native-events")
     if args.native_events:
         args.text = args.window = True

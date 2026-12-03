@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="148" viewBox="0 0 480 148">
+  <title>Bend a curve by dragging a handle</title>
+  <path fill="#f7faff" stroke="none" stroke-width="1" d="M 0 0 L 480 0 L 480 148 L 0 148 Z"/>
+  <path fill="#1b3159" stroke="none" stroke-width="1" d="M 0 0 L 480 0 L 480 29 L 0 29 Z"/>
+  <text x="14" y="20" font-family="monospace" font-size="13" fill="#f7faff">Node / handle</text>
+  <path fill="#f7faff" stroke="#dce6f6" stroke-width="1" d="M 20 41 L 180 41 L 180 132 L 20 132 Z"/>
+  <path fill="#f7faff" stroke="#dce6f6" stroke-width="1" d="M 300 41 L 460 41 L 460 132 L 300 132 Z"/>
+  <path fill="none" stroke="#2855c1" stroke-width="2" d="M 201 85 L 272 85"/>
+  <path fill="none" stroke="#2855c1" stroke-width="2" d="M 265 80 L 272 85 L 265 90"/>
+  <path fill="none" stroke="#07947f" stroke-width="3" d="M 39 105 C 56 107 77 105 103 64 C 132 111 151 81 164 104"/>
+  <path fill="none" stroke="#e16b53" stroke-width="2" d="M 103 64 L 77 105"/>
+  <path fill="none" stroke="#e16b53" stroke-width="2" d="M 103 64 L 132 111"/>
+  <path fill="#f7faff" stroke="#2855c1" stroke-width="2" d="M 100 61 L 106 61 L 106 67 L 100 67 Z"/>
+  <path fill="#f7faff" stroke="#e16b53" stroke-width="2" d="M 74 102 L 80 102 L 80 108 L 74 108 Z"/>
+  <path fill="#f7faff" stroke="#e16b53" stroke-width="2" d="M 129 108 L 135 108 L 135 114 L 129 114 Z"/>
+  <path fill="none" stroke="#07947f" stroke-width="3" d="M 315 105 C 332 107 353 105 379 64 C 408 111 427 81 440 104"/>
+  <path fill="none" stroke="#e16b53" stroke-width="2" d="M 379 64 L 353 105"/>
+  <path fill="none" stroke="#e16b53" stroke-width="2" d="M 379 64 L 408 111"/>
+  <path fill="#f7faff" stroke="#2855c1" stroke-width="2" d="M 376 61 L 382 61 L 382 67 L 376 67 Z"/>
+  <path fill="#f7faff" stroke="#e16b53" stroke-width="2" d="M 350 102 L 356 102 L 356 108 L 350 108 Z"/>
+  <path fill="#f7faff" stroke="#e16b53" stroke-width="2" d="M 405 108 L 411 108 L 411 114 L 405 114 Z"/>
+</svg>

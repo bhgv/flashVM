@@ -63,10 +63,17 @@ function onTerminalEvent() {
                         desktopInkFragmentAdvanced = _root.advanceDesktopInkSend();
                     }
                 } else {
-                    delay = 0 - 1;
-                    if (desktopInputEnabled * (!(!desktopActiveDrag) + desktopDragQueue.length)) {
-                        if (_root.pollDesktopDrag(true)) {
-                            delay = 0;
+                    // EN: The peer may be publishing before it grants another send credit.
+                    // RU: Перед новым кредитом отправки партнёр может публиковать свои данные.
+                    desktopWire = styxTerminal.recv(channel.NOWAIT);
+                    delay = !!desktopWire - 1;
+                    if (desktopWire) {
+                        desktopApplied = _root.applyDesktopRecord();
+                    } else {
+                        if (desktopInputEnabled * (!(!desktopActiveDrag) + desktopDragQueue.length)) {
+                            if (_root.pollDesktopDrag(true)) {
+                                delay = 0;
+                            }
                         }
                     }
                     budget = 1;

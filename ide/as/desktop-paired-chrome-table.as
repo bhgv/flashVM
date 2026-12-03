@@ -3,7 +3,7 @@
 // RU: Показывать полку и меню по скопированной раскладке ActionScript.
 
 function showDesktopTable(pan, scroll) {
-    var table = desktopFront.getInstanceAtDepth(2);
+    var table = _root.desktopLayer(desktopFront, 2);
     var scale = desktopFrontTableScale;
     desktopFrontTableX = 84 * (1 - scale) + pan;
     desktopFrontTableY = 48 * (1 - scale) - scroll;

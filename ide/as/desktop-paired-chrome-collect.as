@@ -20,6 +20,9 @@ function collectDesktopChrome() {
         if (!(pending[0] - 3)) {
             desktopMaximizeFlight = [pending[1], pending[2] * 1];
         }
+        if (!(pending[0] - 5)) {
+            desktopFocusFlight = [desktopFrontTicket, pending[1]];
+        }
         desktopWord = pending[0];
         var first = _root.encodeDesktopWord();
         first = desktopHexWord;
@@ -27,4 +30,17 @@ function collectDesktopChrome() {
         var encoded = _root.encodeDesktopWord();
         desktopOutgoing = "fvd1:00000001000000010001002e" + desktopFrontTicket + first + desktopHexWord + pending[2];
     }
+}
+
+
+// EN: Raise an already visible pane locally and send only its focus identity.
+// RU: Поднять видимое окно локально и передать только ID фокуса.
+function mirrorDesktopLocalFocus(pane, slot) {
+    if (!pane._desktopWindowRoot * pane._parent._desktopWindowRoot) {
+        pane = pane._parent;
+    }
+    desktopLocalActive = pane._desktopWindowRoot;
+    var raised = _root.raiseDesktopWindow(pane, false);
+    var shown = _root.presentDesktopEditor();
+    var queued = desktopChromeCommands.push([5, slot, ""]);
 }

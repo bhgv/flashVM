@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="148" viewBox="0 0 480 148">
+  <title>Finish a path without closing it</title>
+  <path fill="#f7faff" stroke="none" stroke-width="1" d="M 0 0 L 480 0 L 480 148 L 0 148 Z"/>
+  <path fill="#1b3159" stroke="none" stroke-width="1" d="M 0 0 L 480 0 L 480 29 L 0 29 Z"/>
+  <text x="14" y="20" font-family="monospace" font-size="13" fill="#f7faff">End</text>
+  <path fill="none" stroke="#2855c1" stroke-width="3" d="M 37 112 L 83 57 L 123 95 L 167 66"/>
+  <path fill="#f7faff" stroke="#2855c1" stroke-width="2" d="M 34 109 L 40 109 L 40 115 L 34 115 Z"/>
+  <path fill="#f7faff" stroke="#2855c1" stroke-width="2" d="M 80 54 L 86 54 L 86 60 L 80 60 Z"/>
+  <path fill="#f7faff" stroke="#2855c1" stroke-width="2" d="M 120 92 L 126 92 L 126 98 L 120 98 Z"/>
+  <path fill="#f7faff" stroke="#2855c1" stroke-width="2" d="M 164 63 L 170 63 L 170 69 L 164 69 Z"/>
+  <path fill="none" stroke="#2855c1" stroke-width="3" d="M 279 112 L 325 57 L 365 95 L 409 66"/>
+  <path fill="#f7faff" stroke="#2855c1" stroke-width="2" d="M 276 109 L 282 109 L 282 115 L 276 115 Z"/>
+  <path fill="#f7faff" stroke="#2855c1" stroke-width="2" d="M 322 54 L 328 54 L 328 60 L 322 60 Z"/>
+  <path fill="#f7faff" stroke="#2855c1" stroke-width="2" d="M 362 92 L 368 92 L 368 98 L 362 98 Z"/>
+  <path fill="#f7faff" stroke="#2855c1" stroke-width="2" d="M 406 63 L 412 63 L 412 69 L 406 69 Z"/>
+  <path fill="none" stroke="#2855c1" stroke-width="2" d="M 200 86 L 267 86"/>
+  <path fill="none" stroke="#2855c1" stroke-width="2" d="M 260 81 L 267 86 L 260 91"/>
+</svg>

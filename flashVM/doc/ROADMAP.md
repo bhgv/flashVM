@@ -1,5 +1,29 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1931 — Illustrated editor tutorials and responsive input
+
+The right shelf opens **Help → Tutorials** in the existing Help pane. The
+English and Russian Markdown lessons have separate entries for drawing,
+objects, nodes, layers, timeline, library and movie controls. The portable
+IDE draws the bundled SVG illustrations as MovieClip vectors.
+
+The source editor submits only the changed pane for painting, including a
+maximized pane. Workspace fields keep typing local and submit the final value
+on Enter. A local focus change mirrors the pane identity and receives a
+short ticket acknowledgement.
+
+На правой полке **Help → Tutorials** открывает уроки в окне справки.
+Английские и русские уроки Markdown описывают отдельно рисование, правку
+объектов и узлов, слои, таймлайн, библиотеку и команды ролика. IDE рисует
+встроенные схемы SVG как векторы MovieClip.
+
+Редактор исходников передаёт на отрисовку изменённую панель, в том числе
+развёрнутую. Ввод в поля рабочего пространства остаётся локальным до
+Enter. При смене фокуса передаётся номер окна и приходит краткое
+подтверждение с билетом.
+
+[Tutorials](../../ide/tutorials/README.md) · [Уроки](../../ide/tutorials/README.ru.md)
+
 ## v0.1930 — Expand vector authoring and shape animation
 
 The SVG editor can select and transform sets of objects or anchors, construct

@@ -21,8 +21,7 @@ focusDesktopSVG = function(svg) {
         desktopSVGActive = svg.slot;
         desktopEditorActive = 0;
         desktopShellActive = 0;
-        var queued = desktopChromeCommands.push([2, svg.slot, ""]);
-        var raised = _root.raiseDesktopWindow(svg.pane, false);
+        var focused = _root.mirrorDesktopLocalFocus(svg.pane, svg.slot);
     }
     if (_root.raiseDesktopScenePalette(svg)) {
         var shown = _root.presentDesktopEditor();

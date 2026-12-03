@@ -7,7 +7,7 @@
 // RU: Оставить результат пустым, если в этой точке слой не содержит элементов.
 function pickDesktopLayer() {
     if (!desktopPointerPane) {
-        desktopPointerLayer = desktopFront.getInstanceAtDepth(desktopPointerLayerDepth);
+        desktopPointerLayer = _root.desktopLayer(desktopFront, desktopPointerLayerDepth);
         if (!(desktopPointerLayerDepth - desktopPaletteLayerDepth)) {
             desktopPointerLayer = desktopPointerLayer.getInstanceAtDepth(desktopFrontPaletteDepth);
             if (desktopLocalChrome * !desktopMenuOpen) {

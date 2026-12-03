@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="148" viewBox="0 0 480 148">
+  <title>Move the selected artwork</title>
+  <path fill="#f7faff" stroke="none" stroke-width="1" d="M 0 0 L 480 0 L 480 148 L 0 148 Z"/>
+  <path fill="#1b3159" stroke="none" stroke-width="1" d="M 0 0 L 480 0 L 480 29 L 0 29 Z"/>
+  <text x="14" y="20" font-family="monospace" font-size="13" fill="#f7faff">Obj / drag</text>
+  <path fill="#f7faff" stroke="#2855c1" stroke-width="1" d="M 18 39 L 198 39 L 198 133 L 18 133 Z"/>
+  <path fill="#1b3159" stroke="none" stroke-width="1" d="M 18 39 L 198 39 L 198 56 L 18 56 Z"/>
+  <text x="25" y="52" font-family="monospace" font-size="10" fill="#f7faff">SVG</text>
+  <path fill="#f7faff" stroke="#2855c1" stroke-width="1" d="M 282 39 L 462 39 L 462 133 L 282 133 Z"/>
+  <path fill="#1b3159" stroke="none" stroke-width="1" d="M 282 39 L 462 39 L 462 56 L 282 56 Z"/>
+  <text x="289" y="52" font-family="monospace" font-size="10" fill="#f7faff">SVG</text>
+  <path fill="none" stroke="#2855c1" stroke-width="2" d="M 201 85 L 272 85"/>
+  <path fill="none" stroke="#2855c1" stroke-width="2" d="M 265 80 L 272 85 L 265 90"/>
+  <path fill="#2855c1" stroke="none" stroke-width="1" d="M 58 74 L 94 74 L 94 97 L 58 97 Z"/>
+  <path fill="#e16b53" stroke="none" stroke-width="1" d="M 116 101 C 116 95 124 89 133 89 C 142 89 150 95 150 101 C 150 107 142 113 133 113 C 124 113 116 107 116 101 Z"/>
+  <path fill="#2855c1" stroke="none" stroke-width="1" d="M 338 75 L 374 75 L 374 98 L 338 98 Z"/>
+  <path fill="#e16b53" stroke="none" stroke-width="1" d="M 396 101 C 396 95 404 89 413 89 C 422 89 430 95 430 101 C 430 107 422 113 413 113 C 404 113 396 107 396 101 Z"/>
+  <path fill="none" stroke="#07947f" stroke-width="2" d="M 329 65 L 434 65 L 434 118 L 329 118 Z"/>
+  <path fill="#f7faff" stroke="#2855c1" stroke-width="2" d="M 326 62 L 332 62 L 332 68 L 326 68 Z"/>
+  <path fill="#f7faff" stroke="#2855c1" stroke-width="2" d="M 431 115 L 437 115 L 437 121 L 431 121 Z"/>
+</svg>

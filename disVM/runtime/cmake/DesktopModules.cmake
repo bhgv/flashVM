@@ -39,10 +39,13 @@ if(DVM_PAIRED_PLAYER_BIN)
     endif()
     get_filename_component(paired_fir_directory "${DVM_FIR_COMPILER}" DIRECTORY)
     file(GLOB paired_as_sources CONFIGURE_DEPENDS "${root}/ide/as/desktop-paired-*.as" "${root}/ide/as/chrome/*.as")
+    file(GLOB_RECURSE paired_tutorials CONFIGURE_DEPENDS "${root}/ide/tutorials/*.md" "${root}/ide/tutorials/*.svg"
+        "${root}/ide/tutorials/catalog.json")
     add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/desktop-view.swf"
         COMMAND "${PYTHON_EXECUTABLE}" "${root}/ide/build_paired_view.py" "${CMAKE_CURRENT_BINARY_DIR}/desktop-view.swf"
             --as2 "${DVM_AS_VIEW_COMPILER}" --fir "${paired_fir_directory}" --swl "${DVM_SWF_LINKER}"
-        DEPENDS ${paired_as_sources} "${root}/ide/build_paired_view.py" "${DVM_AS_VIEW_COMPILER}"
+        DEPENDS ${paired_as_sources} ${paired_tutorials} "${root}/ide/build_paired_view.py"
+            "${root}/ide/build_tutorials.py" "${DVM_AS_VIEW_COMPILER}"
             "${DVM_FIR_COMPILER}" "${DVM_FIR_OPTIMIZER}" "${DVM_SWF_LINKER}" VERBATIM)
     add_custom_target(disvm_desktop_paired_movie ALL DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/desktop-view.swf")
     add_dependencies(disvm_desktop_paired disvm_desktop_paired_movie)

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="148" viewBox="0 0 480 148">
+  <title>Convert a segment to cubic Bézier</title>
+  <path fill="#f7faff" stroke="none" stroke-width="1" d="M 0 0 L 480 0 L 480 148 L 0 148 Z"/>
+  <path fill="#1b3159" stroke="none" stroke-width="1" d="M 0 0 L 480 0 L 480 29 L 0 29 Z"/>
+  <text x="14" y="20" font-family="monospace" font-size="13" fill="#f7faff">Node / Curve</text>
+  <path fill="#f7faff" stroke="#dce6f6" stroke-width="1" d="M 20 41 L 180 41 L 180 132 L 20 132 Z"/>
+  <path fill="#f7faff" stroke="#dce6f6" stroke-width="1" d="M 300 41 L 460 41 L 460 132 L 300 132 Z"/>
+  <path fill="none" stroke="#2855c1" stroke-width="2" d="M 201 85 L 272 85"/>
+  <path fill="none" stroke="#2855c1" stroke-width="2" d="M 265 80 L 272 85 L 265 90"/>
+  <path fill="none" stroke="#07947f" stroke-width="3" d="M 43 105 C 76 76 135 29 154 64"/>
+  <path fill="#f7faff" stroke="#2855c1" stroke-width="2" d="M 40 102 L 46 102 L 46 108 L 40 108 Z"/>
+  <path fill="#f7faff" stroke="#2855c1" stroke-width="2" d="M 151 61 L 157 61 L 157 67 L 151 67 Z"/>
+  <path fill="none" stroke="#07947f" stroke-width="3" d="M 319 105 C 352 76 411 29 430 64"/>
+  <path fill="#f7faff" stroke="#2855c1" stroke-width="2" d="M 316 102 L 322 102 L 322 108 L 316 108 Z"/>
+  <path fill="#f7faff" stroke="#2855c1" stroke-width="2" d="M 427 61 L 433 61 L 433 67 L 427 67 Z"/>
+</svg>

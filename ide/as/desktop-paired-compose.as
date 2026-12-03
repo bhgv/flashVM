@@ -59,12 +59,13 @@ function composeDesktopItem(owner, depth, buttonArt) {
         desktopPane._hitWidth = desktopW;
         desktopPane._hitHeight = desktopH;
         var window = _root.setDesktopWindowMetadata();
-        if (desktopBand * !(desktopParent - 1) * (desktopGroup + (desktopPanes.indexOf("," + desktopId + ",") + 1))) {
+        if (desktopBand * (!(desktopParent - 1) + !(desktopParent - 4)) *
+            (desktopGroup + (desktopPanes.indexOf("," + desktopId + ",") + 1))) {
             desktopPane._dragRasterKey = desktopId;
             desktopPane._dragRasterWidth = desktopW;
             desktopPane._dragRasterHeight = desktopH;
             desktopPane._dragRasterHeader = desktopHeaderHeight;
-            if (!owner * desktopInputEnabled) {
+            if (!owner * desktopInputEnabled * !(desktopParent - 1)) {
                 desktopStagedPaneWorkers[desktopId] = true;
                 var worker = desktopPaneWorkers[desktopId];
                 if (!worker.task) {

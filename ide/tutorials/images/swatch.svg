@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="148" viewBox="0 0 480 148">
+  <title>Choose a drawing color</title>
+  <path fill="#f7faff" stroke="none" stroke-width="1" d="M 0 0 L 480 0 L 480 148 L 0 148 Z"/>
+  <path fill="#1b3159" stroke="none" stroke-width="1" d="M 0 0 L 480 0 L 480 29 L 0 29 Z"/>
+  <text x="14" y="20" font-family="monospace" font-size="13" fill="#f7faff">1–6</text>
+  <path fill="#2855c1" stroke="none" stroke-width="1" d="M 42 51 L 84 51 L 84 83 L 42 83 Z"/>
+  <text x="56" y="105" font-family="monospace" font-size="13" fill="#142442">1</text>
+  <path fill="#e16b53" stroke="none" stroke-width="1" d="M 108 51 L 150 51 L 150 83 L 108 83 Z"/>
+  <text x="122" y="105" font-family="monospace" font-size="13" fill="#142442">2</text>
+  <path fill="#07947f" stroke="none" stroke-width="1" d="M 174 51 L 216 51 L 216 83 L 174 83 Z"/>
+  <text x="188" y="105" font-family="monospace" font-size="13" fill="#142442">3</text>
+  <path fill="#b68025" stroke="none" stroke-width="1" d="M 240 51 L 282 51 L 282 83 L 240 83 Z"/>
+  <text x="254" y="105" font-family="monospace" font-size="13" fill="#142442">4</text>
+  <path fill="#142442" stroke="none" stroke-width="1" d="M 306 51 L 348 51 L 348 83 L 306 83 Z"/>
+  <text x="320" y="105" font-family="monospace" font-size="13" fill="#142442">5</text>
+  <path fill="#7653b6" stroke="none" stroke-width="1" d="M 372 51 L 414 51 L 414 83 L 372 83 Z"/>
+  <text x="386" y="105" font-family="monospace" font-size="13" fill="#142442">6</text>
+  <path fill="#f7faff" stroke="#2855c1" stroke-width="2" d="M 39 48 L 45 48 L 45 54 L 39 54 Z"/>
+  <path fill="#f7faff" stroke="#2855c1" stroke-width="2" d="M 81 80 L 87 80 L 87 86 L 81 86 Z"/>
+</svg>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="148" viewBox="0 0 480 148">
+  <title>Select several objects with a marquee</title>
+  <path fill="#f7faff" stroke="none" stroke-width="1" d="M 0 0 L 480 0 L 480 148 L 0 148 Z"/>
+  <path fill="#1b3159" stroke="none" stroke-width="1" d="M 0 0 L 480 0 L 480 29 L 0 29 Z"/>
+  <text x="14" y="20" font-family="monospace" font-size="13" fill="#f7faff">Obj / drag</text>
+  <path fill="#f7faff" stroke="#2855c1" stroke-width="1" d="M 18 39 L 198 39 L 198 133 L 18 133 Z"/>
+  <path fill="#1b3159" stroke="none" stroke-width="1" d="M 18 39 L 198 39 L 198 56 L 18 56 Z"/>
+  <text x="25" y="52" font-family="monospace" font-size="10" fill="#f7faff">SVG</text>
+  <path fill="#f7faff" stroke="#2855c1" stroke-width="1" d="M 282 39 L 462 39 L 462 133 L 282 133 Z"/>
+  <path fill="#1b3159" stroke="none" stroke-width="1" d="M 282 39 L 462 39 L 462 56 L 282 56 Z"/>
+  <text x="289" y="52" font-family="monospace" font-size="10" fill="#f7faff">SVG</text>
+  <path fill="none" stroke="#2855c1" stroke-width="2" d="M 201 85 L 272 85"/>
+  <path fill="none" stroke="#2855c1" stroke-width="2" d="M 265 80 L 272 85 L 265 90"/>
+  <path fill="#2855c1" stroke="none" stroke-width="1" d="M 58 74 L 94 74 L 94 97 L 58 97 Z"/>
+  <path fill="#e16b53" stroke="none" stroke-width="1" d="M 116 101 C 116 95 124 89 133 89 C 142 89 150 95 150 101 C 150 107 142 113 133 113 C 124 113 116 107 116 101 Z"/>
+  <path fill="#2855c1" stroke="none" stroke-width="1" d="M 318 75 L 354 75 L 354 98 L 318 98 Z"/>
+  <path fill="#e16b53" stroke="none" stroke-width="1" d="M 376 101 C 376 95 384 89 393 89 C 402 89 410 95 410 101 C 410 107 402 113 393 113 C 384 113 376 107 376 101 Z"/>
+  <path fill="none" stroke="#07947f" stroke-width="2" d="M 309 65 L 414 65 L 414 118 L 309 118 Z"/>
+  <path fill="#f7faff" stroke="#2855c1" stroke-width="2" d="M 306 62 L 312 62 L 312 68 L 306 68 Z"/>
+  <path fill="#f7faff" stroke="#2855c1" stroke-width="2" d="M 411 115 L 417 115 L 417 121 L 411 121 Z"/>
+</svg>

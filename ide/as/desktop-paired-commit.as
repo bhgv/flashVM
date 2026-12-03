@@ -37,6 +37,8 @@ function commitDesktopScene() {
         var editors = _root.commitDesktopEditors();
         var terminals = _root.commitDesktopShells();
         var drawings = _root.commitDesktopSVG();
+        var field = _root.commitDesktopField();
+        var tutorials = _root.commitDesktopTutorial();
     }
     if (desktopInkClip) {
         desktopInkDiscarded = _root.discardDesktopInk();
@@ -53,6 +55,7 @@ function commitDesktopScene() {
     }
     if (desktopLocalChrome) {
         desktopLocalActive = desktopStagedActive;
+        desktopFocusFlight = false;
         desktopHelpShown = desktopStagedHelpShown;
         // EN: An explicit reveal, such as opening the terminal, places its pane.
         // RU: Явное открытие окна, например терминала, задаёт положение стола.

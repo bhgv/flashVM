@@ -12,7 +12,12 @@ desktopMenuLayout = function(open, y, settings, actions) {
         var columns = 3 + !!Math.max(0, 340 - height);
         var count = actions[open].length;
         var legend = !(open - 1) * !Math.max(0, 300 - height) * 72;
-        var width = Math.min(count, columns) * 49 + 11;
+        var step = 49;
+        if (!(open - 6)) {
+            step = 108;
+            columns = 1;
+        }
+        var width = Math.min(count, columns) * step + 11;
         var tall = Math.ceil(count / columns) * 32 + 11 + legend;
         body = [settings[0] - 66 - width, Math.max(48, Math.min(anchor - 8, height - 8 - tall)),
             width, tall, anchor, columns, legend];

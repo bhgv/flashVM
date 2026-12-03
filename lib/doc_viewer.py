@@ -17,6 +17,7 @@ header a{color:#b9e4ff}aside{position:fixed;top:64px;bottom:0;width:280px;overfl
 aside a{display:block;padding:4px;color:#254b72;overflow-wrap:anywhere}[hidden]{display:none!important}input{box-sizing:border-box;width:100%;padding:9px}
 main{margin-left:320px;padding:28px;max-width:1100px}article{background:white;padding:32px;border-radius:10px}
 a{color:#1764a6}h1{font-size:30px}h2{margin-top:32px}h3{margin-top:24px}table{border-collapse:collapse;width:100%}
+article img{max-width:100%;height:auto;vertical-align:middle}
 th,td{border:1px solid #ccd6e2;padding:10px;text-align:left;vertical-align:top}th{background:#edf3fa}
 pre{overflow:auto;padding:18px;background:#112338;color:#edf4fb;border-radius:8px;font:14px/1.7 monospace}
 code{font-family:monospace}p code,td code{background:#edf3fa;padding:2px 5px}blockquote{border-left:4px solid #2673a8;padding-left:15px}
@@ -64,17 +65,23 @@ def link(current, value):
     return route + urllib.parse.quote(path) + ("#" + parsed.fragment if parsed.fragment else "")
 
 
-# EN: Escape all raw HTML and render only inline code/links; current is the package-relative Markdown path.
-# RU: Экранировать весь raw HTML и отрисовать только inline code/links; current — относительный путь Markdown.
+# EN: Render escaped inline code, links and package-local SVG illustrations.
+# RU: Отобразить экранированный код, ссылки и локальные иллюстрации SVG.
 def inline(value, current):
     result = []
     position = 0
-    for match in re.finditer(r"\[([^\]]+)\]\(([^)]+)\)|`([^`]+)`", value):
+    for match in re.finditer(r"(!?)\[([^\]]+)\]\(([^)]+)\)|`([^`]+)`", value):
         result.append(escape(value[position:match.start()]))
-        if match.group(3) is not None:
-            result.append("<code>" + escape(match.group(3)) + "</code>")
+        if match.group(4) is not None:
+            result.append("<code>" + escape(match.group(4)) + "</code>")
         else:
-            result.append('<a href="' + escape(link(current, match.group(2)), quote=True) + '">' + escape(match.group(1)) + "</a>")
+            target = link(current, match.group(3))
+            label = escape(match.group(2), quote=True)
+            if match.group(1) and target.startswith("/source/") and target.endswith(".svg"):
+                image = "/image/" + target[len("/source/"):]
+                result.append('<img src="' + escape(image, quote=True) + '" alt="' + label + '">')
+            else:
+                result.append('<a href="' + escape(target, quote=True) + '">' + label + "</a>")
         position = match.end()
     result.append(escape(value[position:]))
     return "".join(result)
@@ -167,9 +174,21 @@ class Handler(BaseHTTPRequestHandler):
                 self.end_headers()
                 return
             route, relative = urllib.parse.unquote(parsed.path).split("/", 2)[1:]
-            if route not in ("view", "source"):
+            if route not in ("view", "source", "image"):
                 raise ValueError("route")
             path = confined(self.server.root, relative)
+            if route == "image":
+                if path.suffix != ".svg":
+                    raise ValueError("image format")
+                payload = path.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "image/svg+xml")
+                self.send_header("Content-Security-Policy", "sandbox; default-src 'none'; style-src 'unsafe-inline'")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+                return
             text = path.read_text(encoding="utf-8")
             if route == "view":
                 content = markdown(text, Path(relative))

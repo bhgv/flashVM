@@ -6,7 +6,7 @@
 // EN: Pick the frontmost companion after the menu and before document windows.
 // RU: Найти переднюю палитру после меню и до окон документов.
 pickDesktopScenePalette = function() {
-    var dialog = !!desktopFront.getInstanceAtDepth(7).item57 + !!desktopFront.getInstanceAtDepth(5).item55;
+    var dialog = !!desktopFront.getInstanceAtDepth(7).item57 + !!_root.desktopLayer(desktopFront, 5).item55;
     if (!desktopPointerPane * !desktopMenuOpen * !dialog) {
         var layer = _root.desktopScenePaletteLayer();
         var depth = layer.getChildDepthAtPoint(desktopPointerX, desktopPointerY);

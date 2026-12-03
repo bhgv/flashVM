@@ -4,6 +4,9 @@
 
 
 function prepareDesktopOutgoing() {
+    if (!desktopOutgoing * desktopReady * !!desktopFieldOutgoing) {
+        var field = _root.offerDesktopField();
+    }
     if (!desktopOutgoing * desktopReady * !desktopEditorBarrier * !!desktopViewportPointer *
         !desktopViewportPending * !desktopViewportFlight) {
         desktopOutgoing = desktopViewportPointer.substr(0, 29) + desktopFrontTicket + desktopViewportPointer.substr(37);

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="148" viewBox="0 0 480 148">
+  <title>Attach an AS2 script to a frame</title>
+  <path fill="#f7faff" stroke="none" stroke-width="1" d="M 0 0 L 480 0 L 480 148 L 0 148 Z"/>
+  <path fill="#1b3159" stroke="none" stroke-width="1" d="M 0 0 L 480 0 L 480 29 L 0 29 Z"/>
+  <text x="14" y="20" font-family="monospace" font-size="13" fill="#f7faff">Movie / Edit AS2</text>
+  <path fill="#f7faff" stroke="#2855c1" stroke-width="1" d="M 19 44 L 183 44 L 183 129 L 19 129 Z"/>
+  <path fill="#1b3159" stroke="none" stroke-width="1" d="M 19 44 L 183 44 L 183 61 L 19 61 Z"/>
+  <text x="26" y="57" font-family="monospace" font-size="10" fill="#f7faff">Frame 1</text>
+  <path fill="#f7faff" stroke="#2855c1" stroke-width="1" d="M 299 44 L 463 44 L 463 129 L 299 129 Z"/>
+  <path fill="#1b3159" stroke="none" stroke-width="1" d="M 299 44 L 463 44 L 463 61 L 299 61 Z"/>
+  <text x="306" y="57" font-family="monospace" font-size="10" fill="#f7faff">Test</text>
+  <path fill="none" stroke="#2855c1" stroke-width="2" d="M 201 85 L 272 85"/>
+  <path fill="none" stroke="#2855c1" stroke-width="2" d="M 265 80 L 272 85 L 265 90"/>
+  <text x="30" y="86" font-family="monospace" font-size="12" fill="#07947f">_root.stop();</text>
+  <text x="316" y="86" font-family="monospace" font-size="13" fill="#142442">Frame 1</text>
+</svg>

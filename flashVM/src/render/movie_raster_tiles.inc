@@ -145,9 +145,10 @@ void copy_desktop_base(const FVM_RasterSurface &base, FVM_RasterSurface *target)
  * pane being dragged, which the preview will composite at its new position.
  * RU: Собрать видимые плитки в порядке глубины. Ненулевой ключ исключает
  * захваченную панель, которую предпросмотр наложит в новом положении. */
-void compose_desktop_panes(const FVM_MovieRaster &job, unsigned omitted, FVM_RasterSurface *target)
+void compose_desktop_panes(const FVM_MovieRaster &job, size_t first, size_t end,
+    unsigned omitted, FVM_RasterSurface *target)
 {
-    for (size_t i = 0; i < job.panes.size(); ++i)
+    for (size_t i = first; i < end; ++i)
     {
         const PaneTile &tile = *job.panes[i];
         if (!tile.hidden && (unsigned)tile.mark.key != omitted)
@@ -201,13 +202,18 @@ extern "C" FVM_Result fvm_movie_raster_draw_desktop(FVM_MovieRaster *job, FVM_Ra
             return FVM_OUT_OF_MEMORY;
         }
     }
-    size_t table_first = 0, table_end = 0;
+    size_t table_first = 0, table_end = 0, fixed_first = job->paints.size();
     for (size_t i = 0; i < job->marks.size(); ++i)
     {
-        if (job->marks[i].key == -1)
+        const RasterMark &mark = job->marks[i];
+        if (mark.key == -2 && fixed_first == job->paints.size())
         {
-            table_first = job->marks[i].first;
-            table_end = job->marks[i].end;
+            fixed_first = mark.first;
+        }
+        if (mark.key == -1)
+        {
+            table_first = mark.first;
+            table_end = mark.end;
             break;
         }
     }
@@ -229,11 +235,16 @@ extern "C" FVM_Result fvm_movie_raster_draw_desktop(FVM_MovieRaster *job, FVM_Ra
         {
             prepare_pane_tiles(*job, table_first, table_end);
             job->desktop = desktop_planes(*job, table_first, table_end);
+            while (job->movable_panes < job->panes.size() &&
+                job->panes[job->movable_panes]->mark.end <= fixed_first)
+            {
+                ++job->movable_panes;
+            }
         }
         if (job->desktop)
         {
             copy_desktop_base(job->desktop->stage.surface, surface);
-            compose_desktop_panes(*job, 0, surface);
+            compose_desktop_panes(*job, 0, job->panes.size(), 0, surface);
             fvm_raster_over(surface, &job->desktop->front.surface, 0, 0);
             return FVM_OK;
         }

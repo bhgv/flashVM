@@ -3,6 +3,13 @@
 // RU: Подключить локальные контроллеры к показанной сцене.
 
 function acknowledgeDesktopViewport() {
+    var focus = desktopFocusFlight;
+    var slot = ("0x" + desktopWire.substr(45, 8)) * 1;
+    if (!!focus * !(slot - focus[1]) * !desktopWire.substr(29, 8).indexOf(focus[0])) {
+        desktopFocusFlight = false;
+        desktopFrontTicket = desktopWire.substr(37, 8);
+        desktopReady = true;
+    }
     if (!(!desktopViewportFlight) * !desktopWire.substr(29, 8).indexOf(desktopFrontTicket)) {
         var moving = 0;
         if (desktopChromeCapture) {

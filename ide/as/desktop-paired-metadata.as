@@ -34,4 +34,8 @@ function applyDesktopMetadata(kind) {
     if (!kind.indexOf("00010032") * !desktopWire.substr(29, 8).indexOf(desktopFrontTicket)) {
         var searched = _root.queueDesktopEditorSearch(desktopWire);
     }
+    if (!kind.indexOf("00010036") * !!desktopOpen * !desktopWire.substr(29, 8).indexOf(desktopTicket)) {
+        desktopStagedField = [desktopWire.substr(53), ("0x" + desktopWire.substr(45, 8)) * 1,
+            ("0x" + desktopWire.substr(37, 8)) * 1];
+    }
 }

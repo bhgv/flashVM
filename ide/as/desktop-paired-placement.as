@@ -18,7 +18,7 @@ function placeDesktopItem() {
                     desktopOwner = desktopStagedPalette;
                 }
             } else {
-                desktopOwner = desktopPending.getInstanceAtDepth(desktopParent + 1);
+                desktopOwner = _root.desktopLayer(desktopPending, desktopParent + 1);
             }
         }
     } else {
@@ -28,7 +28,7 @@ function placeDesktopItem() {
             desktopOwnerLayer = ("0x" + desktopStagedGroups.substr(desktopSlot, 1)) * 1;
             desktopOwnerDepth = ("0x" + desktopStagedGroups.substr(desktopSlot + 1, 8)) * 1;
             if (desktopOwnerDepth) {
-                desktopOwner = desktopPending.getInstanceAtDepth(desktopOwnerLayer);
+                desktopOwner = _root.desktopLayer(desktopPending, desktopOwnerLayer);
                 desktopOwner = desktopOwner.getInstanceAtDepth(desktopOwnerDepth);
             }
         } else {

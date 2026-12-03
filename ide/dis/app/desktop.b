@@ -348,6 +348,7 @@ run(paired: int)
     dropack := 0; # Last processed paired drop sequence echoed on the next scene.
     dropbase := 0; # Correlation ticket for the next placement receipt, or zero.
     viewportbase := 0; # Correlation ticket for the next camera receipt.
+    focusbase := 0; # Previous layout ticket for the next local focus receipt.
     refresh := 1; # Geometry-only motion reuses immutable pane snapshots.
     terminaldirty := 0; # Defer terminal repaints until the current gesture ends.
     dirty := 0; # Last source-authoritative dirty count, refreshed after edits.
@@ -508,7 +509,11 @@ run(paired: int)
             }
             recentlabels = labels;
         }
-        if (viewportbase != 0) {
+        if (focusbase != 0) {
+            send(codec, output, desk->ChromeEvent, focusbase, view.ticket, active, "");
+            publishedticket = view.ticket;
+            focusbase = 0;
+        } else if (viewportbase != 0) {
             send(codec, output, desk->ChromeEvent, viewportbase, view.ticket, 0, "");
             publishedticket = view.ticket;
             viewportbase = 0;
@@ -584,10 +589,19 @@ run(paired: int)
                 if (last > len field.text) {
                     last = len field.text;
                 }
+                fieldtext := field.text[first:last];
+                caret := field.caret - first;
+                anchor := field.anchor - first;
+                if (paired) {
+                    send(codec, output, desk->FieldValue, view.ticket, field.caret, field.anchor, field.text);
+                    fieldtext = "";
+                    caret = 0;
+                    anchor = 0;
+                }
                 send(codec, output, desk->ItemView, view.ticket, 57, 0, codec->hexword(4) + codec->hexword(x)
                     + codec->hexword(240) + codec->hexword(wide) + codec->hexword(64)
-                    + codec->hexword(3) + codec->hexword(field.caret - first) + codec->hexword(0)
-                    + codec->hexword(-1) + field.text[first:last]);
+                    + codec->hexword(3) + codec->hexword(caret) + codec->hexword(0)
+                    + codec->hexword(anchor) + fieldtext);
             }
             for (index = 0; index < len items; index++) {
                 id := items[index].id;
@@ -879,6 +893,23 @@ run(paired: int)
                     continue;
                 }
             }
+            if (event.first == desk->ChromeFocus && event.text == "" &&
+                event.second >= 1 && event.second <= len windows && windows[event.second - 1] != nil) {
+                request.operation = desk->Activate;
+                request.window = event.second;
+                view = deskcall(layout, request);
+                if (view.status == desk->Ok) {
+                    if (view.focus != active) {
+                        panecall(windows[active-1], panes->Input, "", ref Uibridge->Message(codec->Focus, 0, 0, 0, 0, 0, ""));
+                    }
+                    active = view.focus;
+                    control = 0;
+                    shift = 0;
+                    focusbase = event.flags;
+                    refresh = 0;
+                    continue;
+                }
+            }
             if ((event.first == desk->ChromeSelect && event.text == "") ||
                 (event.first == desk->ChromeMaximize && (event.text == "0" || event.text == "1"))) {
                 request.operation = desk->Select;
@@ -942,6 +973,14 @@ run(paired: int)
             }
         }
         if (modal != 0) {
+            # EN/RU: Validate the complete edit once, on Enter / Проверить всё поле один раз при Enter.
+            if (paired && event.kind == codec->Request && event.code == desk->FieldValue) {
+                if (event.flags != view.ticket || event.first != 0 || event.second != 0 ||
+                    fields->set(field, event.text, 0) != fields->Ok) {
+                    continue;
+                }
+                event = ref Uibridge->Message(codec->Key, 0, 13, 1, 0, 0, "");
+            }
             if (event.kind == codec->Key && event.flags == 1 && event.code == 27) {
                 modal = 0;
                 request.operation = desk->Tool;

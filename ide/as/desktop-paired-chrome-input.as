@@ -10,7 +10,7 @@ function routeDesktopChrome(kind, code, phase, x, y) {
     var up = !(phase - 3);
     var hit = ("0x" + desktopPointerId) * 1;
     var consumed = _root.continueDesktopChrome(kind, code, down, motion, up, x, y, hit);
-    var dialog = !(!desktopFront.getInstanceAtDepth(7).item57) + !(!desktopFront.getInstanceAtDepth(5).item55);
+    var dialog = !!desktopFront.getInstanceAtDepth(7).item57 + !!_root.desktopLayer(desktopFront, 5).item55;
     if (!consumed * !dialog) {
         consumed = _root.beginDesktopChrome(kind, code, down, x, y, hit);
     }

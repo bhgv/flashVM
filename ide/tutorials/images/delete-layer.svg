@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="148" viewBox="0 0 480 148">
+  <title>Delete a layer and its keys</title>
+  <path fill="#f7faff" stroke="none" stroke-width="1" d="M 0 0 L 480 0 L 480 148 L 0 148 Z"/>
+  <path fill="#1b3159" stroke="none" stroke-width="1" d="M 0 0 L 480 0 L 480 29 L 0 29 Z"/>
+  <text x="14" y="20" font-family="monospace" font-size="13" fill="#f7faff">Layers / Delete</text>
+  <path fill="none" stroke="#2855c1" stroke-width="2" d="M 201 85 L 272 85"/>
+  <path fill="none" stroke="#2855c1" stroke-width="2" d="M 265 80 L 272 85 L 265 90"/>
+  <path fill="#f7faff" stroke="#dce6f6" stroke-width="1" d="M 28 50 L 175 50 L 175 69 L 28 69 Z"/>
+  <text x="36" y="63" font-family="monospace" font-size="11" fill="#142442">Guide</text>
+  <path fill="#dce6f6" stroke="#dce6f6" stroke-width="1" d="M 28 72 L 175 72 L 175 91 L 28 91 Z"/>
+  <text x="36" y="85" font-family="monospace" font-size="11" fill="#142442">Artwork</text>
+  <path fill="#f7faff" stroke="#dce6f6" stroke-width="1" d="M 28 94 L 175 94 L 175 113 L 28 113 Z"/>
+  <text x="36" y="107" font-family="monospace" font-size="11" fill="#142442">Backdrop</text>
+  <path fill="#dce6f6" stroke="#dce6f6" stroke-width="1" d="M 305 50 L 452 50 L 452 69 L 305 69 Z"/>
+  <text x="313" y="63" font-family="monospace" font-size="11" fill="#142442">Guide</text>
+  <path fill="#f7faff" stroke="#dce6f6" stroke-width="1" d="M 305 72 L 452 72 L 452 91 L 305 91 Z"/>
+  <text x="313" y="85" font-family="monospace" font-size="11" fill="#142442">Backdrop</text>
+</svg>

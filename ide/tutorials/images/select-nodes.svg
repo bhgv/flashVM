@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="148" viewBox="0 0 480 148">
+  <title>Select several anchors on one path</title>
+  <path fill="#f7faff" stroke="none" stroke-width="1" d="M 0 0 L 480 0 L 480 148 L 0 148 Z"/>
+  <path fill="#1b3159" stroke="none" stroke-width="1" d="M 0 0 L 480 0 L 480 29 L 0 29 Z"/>
+  <text x="14" y="20" font-family="monospace" font-size="13" fill="#f7faff">Node / Ctrl</text>
+  <path fill="#f7faff" stroke="#dce6f6" stroke-width="1" d="M 20 41 L 180 41 L 180 132 L 20 132 Z"/>
+  <path fill="#f7faff" stroke="#dce6f6" stroke-width="1" d="M 300 41 L 460 41 L 460 132 L 300 132 Z"/>
+  <path fill="none" stroke="#2855c1" stroke-width="2" d="M 201 85 L 272 85"/>
+  <path fill="none" stroke="#2855c1" stroke-width="2" d="M 265 80 L 272 85 L 265 90"/>
+  <path fill="none" stroke="#07947f" stroke-width="3" d="M 39 105 C 56 107 77 105 103 85 C 132 65 151 81 164 104"/>
+  <path fill="none" stroke="#e16b53" stroke-width="2" d="M 103 85 L 77 105"/>
+  <path fill="none" stroke="#e16b53" stroke-width="2" d="M 103 85 L 132 65"/>
+  <path fill="#f7faff" stroke="#2855c1" stroke-width="2" d="M 100 82 L 106 82 L 106 88 L 100 88 Z"/>
+  <path fill="#f7faff" stroke="#e16b53" stroke-width="2" d="M 74 102 L 80 102 L 80 108 L 74 108 Z"/>
+  <path fill="#f7faff" stroke="#e16b53" stroke-width="2" d="M 129 62 L 135 62 L 135 68 L 129 68 Z"/>
+  <path fill="#f7faff" stroke="#2855c1" stroke-width="2" d="M 36 102 L 42 102 L 42 108 L 36 108 Z"/>
+  <path fill="#f7faff" stroke="#2855c1" stroke-width="2" d="M 161 101 L 167 101 L 167 107 L 161 107 Z"/>
+  <path fill="none" stroke="#07947f" stroke-width="3" d="M 315 105 C 332 107 353 105 379 85 C 408 65 427 81 440 104"/>
+  <path fill="none" stroke="#e16b53" stroke-width="2" d="M 379 85 L 353 105"/>
+  <path fill="none" stroke="#e16b53" stroke-width="2" d="M 379 85 L 408 65"/>
+  <path fill="#f7faff" stroke="#2855c1" stroke-width="2" d="M 376 82 L 382 82 L 382 88 L 376 88 Z"/>
+  <path fill="#f7faff" stroke="#e16b53" stroke-width="2" d="M 350 102 L 356 102 L 356 108 L 350 108 Z"/>
+  <path fill="#f7faff" stroke="#e16b53" stroke-width="2" d="M 405 62 L 411 62 L 411 68 L 405 68 Z"/>
+  <path fill="#f7faff" stroke="#2855c1" stroke-width="2" d="M 312 102 L 318 102 L 318 108 L 312 108 Z"/>
+  <path fill="#f7faff" stroke="#2855c1" stroke-width="2" d="M 437 101 L 443 101 L 443 107 L 437 107 Z"/>
+</svg>

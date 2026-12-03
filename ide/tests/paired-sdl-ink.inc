@@ -442,6 +442,7 @@ static void inspect_dense_node(SDL_Renderer *renderer)
 #include "paired-sdl-chrome.inc"
 #include "paired-sdl-editor.inc"
 #include "paired-sdl-shell.inc"
+#include "paired-sdl-tutorial.inc"
 
 void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
 {
@@ -488,6 +489,7 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     inspect_local_chrome(renderer);
     inspect_local_editor(renderer);
     inspect_local_shell(renderer);
+    inspect_tutorials(renderer);
     present_real(renderer);
     advance_files_menu();
 }

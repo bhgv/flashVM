@@ -74,14 +74,29 @@ synchronizeDesktopEditorCommand = function(wire) {
     var paused = false;
     var kind = wire.substr(5, 8);
     var code = wire.substr(21, 8);
+    var keyCode = ("0x" + code) * 1;
     var desktopRequest = !kind.indexOf("00000001");
     var key = !kind.indexOf("00000004") * !wire.substr(29, 8).indexOf("00000001");
-    var shortcut = !!wire.substr(37, 8).indexOf("00000000") +
-        !code.indexOf("00000076") + !code.indexOf("00000077");
+    var build = !(keyCode - 118) + !(keyCode - 119);
+    var sourceKeys = ",79,83,87,";
+    var shortcut = build + !!wire.substr(37, 8).indexOf("00000000") *
+        !!(sourceKeys.indexOf("," + keyCode + ",") + 1);
     var lifecycle = !code.indexOf("00010003");
-    var toolbar = !code.indexOf("0001002e") * !wire.substr(37, 8).indexOf("00000001");
-    var pointer = !code.indexOf("00010024") * !wire.substr(53, 16).indexOf("0000000100000001");
+    var action = ("0x" + wire.substr(45, 8)) * 1;
+    var sourceActions = ",1,2,3,7,8,27,32,33,34,35,47,";
+    var toolbar = !code.indexOf("0001002e") * !wire.substr(37, 8).indexOf("00000001") *
+        !!(sourceActions.indexOf("," + action + ",") + 1);
+    var hit = ("0x" + wire.substr(69, 8)) * 1;
+    var pointer = !code.indexOf("00010024") * !wire.substr(53, 16).indexOf("0000000100000001") *
+        !Math.max(0, 30 - hit) * !Math.max(0, hit - 37);
     if (key * shortcut + desktopRequest * (lifecycle + toolbar + pointer)) {
+        var target = desktopEditorActive + desktopSVGActive;
+        if (pointer) {
+            target = hit - 29;
+        }
+        if (desktopRequest * (lifecycle + toolbar * (!(action - 3) + !(action - 7) + !(action - 47))) + key * build) {
+            target = 0;
+        }
         var editors = [];
         var slot = 1;
         while (Math.max(0, 9 - slot)) {
@@ -90,7 +105,8 @@ synchronizeDesktopEditorCommand = function(wire) {
             if (editor.frame) {
                 dirty = Math.abs(editor.frame[6] - editor.synced);
             }
-            if (!!editor * (!!editor.pending + editor.queue.length + dirty + !(slot - desktopEditorActive))) {
+            var included = !target + !(slot - target);
+            if (included * !!editor * (!!editor.pending + editor.queue.length + dirty)) {
                 var added = editors.push(editor);
             }
             var drawing = desktopSVG[slot];
@@ -98,7 +114,7 @@ synchronizeDesktopEditorCommand = function(wire) {
             if (drawing.frame) {
                 changed = Math.abs(drawing.frame[6] - drawing.synced);
             }
-            if (!!drawing.task * (changed + !!drawing.pending + drawing.queue.length + !(slot - desktopSVGActive))) {
+            if (included * !!drawing.task * (changed + !!drawing.pending + drawing.queue.length)) {
                 var added = editors.push(drawing);
             }
             slot = slot + 1;

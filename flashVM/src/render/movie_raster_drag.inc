@@ -35,7 +35,7 @@ const RasterMark *find_drag(const FVM_MovieRaster *job, unsigned key, size_t &en
     {
         const size_t i = drag_tile_index(*job, key);
         end = 0;
-        if (i == job->panes.size() || job->panes[i]->hidden)
+        if (i >= job->movable_panes || job->panes[i]->hidden)
         {
             return 0;
         }
@@ -48,9 +48,14 @@ const RasterMark *find_drag(const FVM_MovieRaster *job, unsigned key, size_t &en
         }
         return &job->panes[i]->mark;
     }
+    size_t fixed_first = job->paints.size();
     for (size_t i = 0; i < job->marks.size(); ++i)
     {
         const RasterMark &mark = job->marks[i];
+        if (mark.key == -2 && fixed_first == job->paints.size())
+        {
+            fixed_first = mark.first;
+        }
         if (mark.key == -1)
         {
             if (table)
@@ -69,12 +74,12 @@ const RasterMark *find_drag(const FVM_MovieRaster *job, unsigned key, size_t &en
         }
     }
     if (!pane || !table || !pane->w || !pane->h || pane->first >= pane->end ||
-        pane->first < table->first || pane->end > table->end ||
+        pane->first < table->first || pane->end > table->end || pane->end > fixed_first ||
         ((size_t)job->width * job->height * 2 + (size_t)pane->w * pane->h) * 4 > max_recording_bytes)
     {
         return 0;
     }
-    end = table->end;
+    end = (std::min)(table->end, fixed_first);
     return pane;
 }
 
@@ -147,11 +152,11 @@ extern "C" void fvm_movie_drag_place(FVM_MovieRaster *job, unsigned key, double 
         layers->x = tile->mark.x;
         layers->y = tile->mark.y;
     }
-    for (size_t i = at + 1; i < job->panes.size(); ++i)
+    for (size_t i = at + 1; i < job->movable_panes; ++i)
     {
         job->panes[i - 1] = job->panes[i];
     }
-    job->panes.back() = tile;
+    job->panes[job->movable_panes - 1] = tile;
 }
 
 
@@ -178,9 +183,16 @@ extern "C" FVM_Result fvm_movie_drag_prepare(const FVM_MovieRaster *job, unsigne
         if (job->desktop)
         {
             copy_desktop_base(job->desktop->stage.surface, &layers->back.surface);
-            compose_desktop_panes(*job, key, &layers->back.surface);
+            compose_desktop_panes(*job, 0, job->movable_panes, key, &layers->back.surface);
             layers->contents = &job->panes[drag_tile_index(*job, key)]->plane.surface;
             layers->overlay = &job->desktop->front.surface;
+            if (job->movable_panes < job->panes.size())
+            {
+                layers->front.allocate(job->width, job->height);
+                compose_desktop_panes(*job, job->movable_panes, job->panes.size(), 0, &layers->front.surface);
+                fvm_raster_over(&layers->front.surface, &job->desktop->front.surface, 0, 0);
+                layers->overlay = &layers->front.surface;
+            }
             *out = layers;
             return FVM_OK;
         }
@@ -201,7 +213,8 @@ extern "C" FVM_Result fvm_movie_drag_prepare(const FVM_MovieRaster *job, unsigne
                 }
                 else
                 {
-                    fvm_raster_over(&layers->back.surface, &tile.plane.surface, tile.mark.x, tile.mark.y);
+                    FVM_RasterSurface *target = i < table_end ? &layers->back.surface : &layers->front.surface;
+                    fvm_raster_over(target, &tile.plane.surface, tile.mark.x, tile.mark.y);
                 }
                 i = tile.mark.end - 1;
             }

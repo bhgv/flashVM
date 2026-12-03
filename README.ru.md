@@ -12,7 +12,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки **0.1930**. [English](README.md).
+Версия разработки **0.1931**. [English](README.md).
 
 `./8.sh` запускает установленную IDE из пункта 8. Если при сборке был задан
 другой каталог установки, передайте `--out DIR`. [Запуск рабочего стола](ide/DESKTOP-PAIRED.ru.md)
@@ -24,6 +24,8 @@
 [Скрипты Limbo .bs в Inferno sh](compiler/limbo/SCRIPT.ru.md)
 
 [Тулбар сборки и отладки IDE и терминал Inferno](ide/DESKTOP-PAIRED.ru.md#сборка-отладка-и-терминал)
+
+[Уроки с иллюстрациями по векторному редактору и таймлайну](ide/tutorials/README.ru.md)
 
 [Линкер NC64 для Limbo и FIR 1.0](fir/v1/doc/NC64_LINK.ru.md).
 

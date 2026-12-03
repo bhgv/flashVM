@@ -7,6 +7,8 @@ import re
 import subprocess
 from tempfile import TemporaryDirectory
 
+from build_tutorials import tutorial_sources
+
 SOURCES = Path(__file__).resolve().with_name("as")  # EN/RU: Application sources / исходники приложения.
 
 
@@ -41,12 +43,13 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60):
              "chrome-configure", "chrome-apply", "chrome-collect", "chrome-viewport-ack", "chrome-viewport",
              "chrome-draw-item", "chrome-skin", "chrome-shelf", "chrome-menu", "chrome-popup", "chrome-table",
              "chrome-window", "chrome-title-at", "chrome-tap", "chrome-root-window", "chrome-maximize",
+             "tutorial-art", "tutorial-layout", "tutorial", "tutorial-input",
              "chrome-replay-maximize", "chrome-show-maximize", "chrome-input", "chrome-route", "chrome-wheel", "chrome-capture", "chrome-press", "chrome-map",
              "poll", "touch", "text", "source", "diagnostic", "error-strip",
              "editor-model", "editor-scalars", "editor-coordinates", "editor-history", "editor-keys",
              "editor-colors", "editor-token", "editor-projection", "editor-navigation", "editor-operation",
              "editor-worker", "editor-queue", "editor-exchange",
-             "editor-transport", "editor-scene", "editor-paint", "editor-label", "editor-sync", "editor-input", "editor-pointer", "editor-tool", "editor-search",
+             "editor-transport", "editor-scene", "editor-paint", "editor-label", "editor-sync", "editor-input", "editor-pointer", "editor-tool", "editor-search", "field",
              "shell-model", "shell-worker", "shell-paint", "shell-scene", "shell-input",
              "mirror-source", "mirror-card", "mirror-pixels", "mirror", "atlas",
              "atlas-place", "atlas-refresh", "atlas-schedule",
@@ -88,7 +91,7 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60):
     with TemporaryDirectory(prefix="desktop-view-", dir=output.parent) as temporary:
         work = Path(temporary)
         objects = []
-        for index, source in enumerate(tuple(chrome_sources(work)) + sources):
+        for index, source in enumerate(tuple(chrome_sources(work)) + tuple(tutorial_sources(work)) + sources):
             ir = work / f"{index}.fir"
             optimized = work / f"{index}.opt.fir"
             obj = work / f"{index}.swo"

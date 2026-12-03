@@ -8,7 +8,7 @@
 function refreshDesktopAtlas() {
     desktopAtlasDue = false;
     var rail = desktopFront.getInstanceAtDepth(4);
-    var table = desktopFront.getInstanceAtDepth(2);
+    var table = _root.desktopLayer(desktopFront, 2);
     var map = rail.item60;
     var slot = 1;
     while (Math.max(0, 9 - slot)) {

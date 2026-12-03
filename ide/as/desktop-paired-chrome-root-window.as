@@ -3,10 +3,10 @@
 // RU: Переключать нормальный и развёрнутый вид по двойному тапу заголовка.
 
 function desktopRootWindow(key) {
-    var table = desktopFront.getInstanceAtDepth(2);
+    var table = _root.desktopLayer(desktopFront, 2);
     var pane = table["item" + key];
     if (!pane) {
-        var overlay = desktopFront.getInstanceAtDepth(5);
+        var overlay = _root.desktopLayer(desktopFront, 5);
         pane = overlay["item" + key];
     }
     if (!pane._desktopWindowRoot) {

@@ -3327,7 +3327,7 @@ FVM_Result render(FVM_Context *c,
     {
         Properties::const_iterator tag = o->properties.find("_dragRasterKey");
         if (tag != o->properties.end() && tag->second.type == FVM_VALUE_NUMBER &&
-            tag->second.number >= -1 && tag->second.number <= 65535 && tag->second.number != 0)
+            tag->second.number >= -2 && tag->second.number <= 65535 && tag->second.number != 0)
         {
             Properties::const_iterator w = o->properties.find("_dragRasterWidth");
             Properties::const_iterator h = o->properties.find("_dragRasterHeight");

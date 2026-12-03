@@ -8,7 +8,7 @@
 desktopEditorError = function(editor, message) {
     if (!editor.closed * !(!editor.pane)) {
         var shown = _root.paintDesktopErrorStrip(editor.pane, 0, message);
-        var painted = _root.presentDesktopEditor();
+        var painted = _root.presentDesktopEditor(editor.pane);
     }
 };
 
@@ -51,12 +51,20 @@ paintDesktopEditor = function(editor) {
         if (Math.abs(gutter.text.length - view[3].length) + !!gutter.text.indexOf(view[3])) {
             gutter.text = view[3];
         }
-        if (Math.abs(body.text.length - view[2].length) + !!body.text.indexOf(view[2])) {
+        var changed = Math.abs(body.text.length - view[2].length) + !!body.text.indexOf(view[2]);
+        if (changed) {
             body.text = view[2];
         }
-        body.colorRuns = false;
-        if (view[4]) {
-            body.colorRuns = [view[4], 2107702, 2563497, 9840911, 7742883, 3768645];
+        var ink = body._desktopEditorColors;
+        if (!ink) {
+            ink = "";
+        }
+        if (changed + Math.abs(ink.length - view[4].length) + !!ink.indexOf(view[4])) {
+            body.colorRuns = false;
+            if (view[4]) {
+                body.colorRuns = [view[4], 2107702, 2563497, 9840911, 7742883, 3768645];
+            }
+            body._desktopEditorColors = view[4];
         }
         var labels = _root.paintDesktopEditorLabel(editor, pane, body, view);
     }
@@ -68,6 +76,9 @@ paintDesktopEditor = function(editor) {
 presentDesktopEditor = function(pane) {
     if (desktopInputEnabled) {
         desktopPresentation = desktopPresentation + 1;
+        if (!!pane * !pane._dragRasterKey * pane._parent._desktopWindowRoot) {
+            pane = pane._parent;
+        }
         var key = pane._dragRasterKey;
         if (key * !desktopScenePalettesDirty) {
             var changed = hostInput.publishFrame(desktopPresentation, true, key, pane);
@@ -95,7 +106,7 @@ applyDesktopEditorReply = function(editor, reply) {
             }
             editor.frame = reply;
             var updated = _root.paintDesktopEditor(editor);
-            var shown = _root.presentDesktopEditor();
+            var shown = _root.presentDesktopEditor(editor.pane);
         }
     }
 };

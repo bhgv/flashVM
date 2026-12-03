@@ -23,7 +23,7 @@ static FVM_Result draw_desktop_overlay(FVM_MovieRaster &job, FVM_RasterSurface *
         }
     }
     copy_desktop_base(job.desktop->stage.surface, surface);
-    compose_desktop_panes(job, 0, surface);
+    compose_desktop_panes(job, 0, job.panes.size(), 0, surface);
     fvm_raster_over(surface, &job.desktop->front.surface, 0, 0);
     return FVM_OK;
 }
@@ -97,6 +97,7 @@ extern "C" int fvm_movie_raster_overlay_backdrop(FVM_MovieRaster *overlay, const
             }
             overlay->panes.push_back(tile);
         }
+        overlay->movable_panes = base->movable_panes;
         overlay->preview_tile = selected + 1;
         return 1;
     }

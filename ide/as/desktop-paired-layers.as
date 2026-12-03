@@ -7,11 +7,13 @@
 // RU: Настроить матрицу стола по той же точке и смещениям, что использует Dis.
 function setupDesktopLayers() {
     desktopStageLayer = desktopPending.createEmptyMovieClip("stage", 1);
-    desktopTableLayer = desktopPending.createEmptyMovieClip("table", 2);
-    desktopTableLayer._dragRasterKey = 0 - 1;
+    var windows = desktopPending.createEmptyMovieClip("windows", 2);
+    windows._dragRasterKey = 0 - 1;
+    desktopTableLayer = windows.createEmptyMovieClip("table", 1);
     desktopLeftLayer = desktopPending.createEmptyMovieClip("leftRail", 3);
     desktopRightLayer = desktopPending.createEmptyMovieClip("rightRail", 4);
-    desktopOverlayLayer = desktopPending.createEmptyMovieClip("overlay", 5);
+    desktopOverlayLayer = windows.createEmptyMovieClip("overlay", 2);
+    desktopOverlayLayer._dragRasterKey = 0 - 2;
     var palettes = desktopPending.createEmptyMovieClip("palettes", desktopPaletteLayerDepth);
     var companions = palettes.createEmptyMovieClip("scenePalettes", 0);
     desktopStagedPalette = palettes.createEmptyMovieClip("drawer1", 1);
@@ -23,4 +25,18 @@ function setupDesktopLayers() {
     desktopTableLayer._x = desktopTableX;
     desktopTableLayer._y = desktopTableY;
     desktopStagedGroups = "000000000000000000000000000000000000000000000000000000000000000000000000";
+}
+
+
+// EN: Resolve a descriptor's logical depth in either staged or displayed chrome.
+// RU: Найти слой описателя по логической глубине подготовленной или видимой сцены.
+function desktopLayer(scene, depth) {
+    var layer = scene.getInstanceAtDepth(depth);
+    if (!(depth - 2)) {
+        layer = layer.table;
+    }
+    if (!(depth - 5)) {
+        layer = scene.getInstanceAtDepth(2).overlay;
+    }
+    return layer;
 }

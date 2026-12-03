@@ -3,7 +3,7 @@
 // RU: Переключать нормальный и развёрнутый вид по двойному тапу заголовка.
 
 function showDesktopMaximize(pane, key, desired) {
-    var overlay = !(pane._parent.getDepth() - 5);
+    var overlay = !(pane._parent.getDepth() - 2);
     if (desired) {
         if (!overlay) {
             desktopMaximizedWindows[key] = [pane._x, pane._y, pane._xscale, pane._yscale,

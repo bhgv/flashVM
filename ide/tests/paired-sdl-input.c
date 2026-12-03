@@ -428,7 +428,7 @@ int SDLCALL SDL_WaitEventTimeout(SDL_Event *event, int timeout)
             exit(2);
         }
     }
-    if (!posted && desktop_ready && !getenv("FVM_PAIRED_TEST_VECTOR") &&
+    if (!posted && desktop_ready && !getenv("FVM_PAIRED_TEST_VECTOR") && !getenv("FVM_PAIRED_TEST_TUTORIALS") &&
         !getenv("FVM_PAIRED_TEST_LOCAL_EDITOR") && SDL_IsTextInputActive())
     {
         posted = 1;

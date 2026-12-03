@@ -6,6 +6,8 @@
 
 [Слои, символы, изображения и таймлайн](SCENE-AUTHORING.ru.md)
 
+[Уроки с иллюстрациями](tutorials/README.ru.md) · **Help → Tutorials** в IDE.
+
 [Живая кисть на C, фоновые задания и масштаб 1:1](NATIVE-INK.ru.md)
 
 # Векторный редактор в MDI и SVG

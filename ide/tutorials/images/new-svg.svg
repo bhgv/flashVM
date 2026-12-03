@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="148" viewBox="0 0 480 148">
+  <title>Open an SVG drawing window</title>
+  <path fill="#f7faff" stroke="none" stroke-width="1" d="M 0 0 L 480 0 L 480 148 L 0 148 Z"/>
+  <path fill="#1b3159" stroke="none" stroke-width="1" d="M 0 0 L 480 0 L 480 29 L 0 29 Z"/>
+  <text x="14" y="20" font-family="monospace" font-size="13" fill="#f7faff">Files / SVG</text>
+  <path fill="#f7faff" stroke="#2855c1" stroke-width="1" d="M 18 39 L 198 39 L 198 133 L 18 133 Z"/>
+  <path fill="#1b3159" stroke="none" stroke-width="1" d="M 18 39 L 198 39 L 198 56 L 18 56 Z"/>
+  <text x="25" y="52" font-family="monospace" font-size="10" fill="#f7faff">SVG</text>
+  <path fill="#f7faff" stroke="#2855c1" stroke-width="1" d="M 282 39 L 462 39 L 462 133 L 282 133 Z"/>
+  <path fill="#1b3159" stroke="none" stroke-width="1" d="M 282 39 L 462 39 L 462 56 L 282 56 Z"/>
+  <text x="289" y="52" font-family="monospace" font-size="10" fill="#f7faff">SVG</text>
+  <path fill="none" stroke="#2855c1" stroke-width="2" d="M 201 85 L 272 85"/>
+  <path fill="none" stroke="#2855c1" stroke-width="2" d="M 265 80 L 272 85 L 265 90"/>
+  <text x="38" y="83" font-family="monospace" font-size="13" fill="#142442">Files</text>
+  <text x="113" y="108" font-family="monospace" font-size="12" fill="#2855c1">SVG</text>
+  <path fill="#f7faff" stroke="#dce6f6" stroke-width="1" d="M 299 63 L 408 63 L 408 120 L 299 120 Z"/>
+  <path fill="#dce6f6" stroke="#2855c1" stroke-width="1" d="M 414 64 L 456 64 L 456 101 L 414 101 Z"/>
+</svg>

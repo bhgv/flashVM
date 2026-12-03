@@ -6,6 +6,8 @@
 
 [Layers, symbols, images and timeline](SCENE-AUTHORING.md)
 
+[Illustrated lessons](tutorials/README.md) · **Help → Tutorials** in the IDE.
+
 # MDI vector editor: drawing and SVG
 
 [Русский](VECTOR-EDITOR.ru.md) · [Entry points](ENTRYPOINTS.md) ·

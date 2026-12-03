@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="148" viewBox="0 0 480 148">
+  <title>Name a frame for navigation</title>
+  <path fill="#f7faff" stroke="none" stroke-width="1" d="M 0 0 L 480 0 L 480 148 L 0 148 Z"/>
+  <path fill="#1b3159" stroke="none" stroke-width="1" d="M 0 0 L 480 0 L 480 29 L 0 29 Z"/>
+  <text x="14" y="20" font-family="monospace" font-size="13" fill="#f7faff">Timeline / Label</text>
+  <path fill="#dce6f6" stroke="#dce6f6" stroke-width="1" d="M 30 54 L 48 54 L 48 85 L 30 85 Z"/>
+  <text x="34" y="67" font-family="monospace" font-size="10" fill="#142442">1</text>
+  <path fill="#2855c1" stroke="#2855c1" stroke-width="1" d="M 36 74 L 43 74 L 43 81 L 36 81 Z"/>
+  <path fill="#f7faff" stroke="#dce6f6" stroke-width="1" d="M 50 54 L 68 54 L 68 85 L 50 85 Z"/>
+  <text x="54" y="67" font-family="monospace" font-size="10" fill="#142442">2</text>
+  <path fill="#f7faff" stroke="#dce6f6" stroke-width="1" d="M 70 54 L 88 54 L 88 85 L 70 85 Z"/>
+  <text x="74" y="67" font-family="monospace" font-size="10" fill="#142442">3</text>
+  <path fill="#2855c1" stroke="#2855c1" stroke-width="1" d="M 76 74 L 83 74 L 83 81 L 76 81 Z"/>
+  <path fill="#f7faff" stroke="#dce6f6" stroke-width="1" d="M 90 54 L 108 54 L 108 85 L 90 85 Z"/>
+  <text x="94" y="67" font-family="monospace" font-size="10" fill="#142442">4</text>
+  <path fill="#f7faff" stroke="#dce6f6" stroke-width="1" d="M 110 54 L 128 54 L 128 85 L 110 85 Z"/>
+  <text x="114" y="67" font-family="monospace" font-size="10" fill="#142442">5</text>
+  <path fill="#f7faff" stroke="#dce6f6" stroke-width="1" d="M 130 54 L 148 54 L 148 85 L 130 85 Z"/>
+  <text x="134" y="67" font-family="monospace" font-size="10" fill="#142442">6</text>
+  <path fill="#2855c1" stroke="#2855c1" stroke-width="1" d="M 136 74 L 143 74 L 143 81 L 136 81 Z"/>
+  <path fill="#f7faff" stroke="#dce6f6" stroke-width="1" d="M 150 54 L 168 54 L 168 85 L 150 85 Z"/>
+  <text x="154" y="67" font-family="monospace" font-size="10" fill="#142442">7</text>
+  <path fill="none" stroke="#e16b53" stroke-width="2" d="M 39 51 L 39 90"/>
+  <path fill="#f7faff" stroke="#dce6f6" stroke-width="1" d="M 310 54 L 328 54 L 328 85 L 310 85 Z"/>
+  <text x="314" y="67" font-family="monospace" font-size="10" fill="#142442">1</text>
+  <path fill="#2855c1" stroke="#2855c1" stroke-width="1" d="M 316 74 L 323 74 L 323 81 L 316 81 Z"/>
+  <path fill="#f7faff" stroke="#dce6f6" stroke-width="1" d="M 330 54 L 348 54 L 348 85 L 330 85 Z"/>
+  <text x="334" y="67" font-family="monospace" font-size="10" fill="#142442">2</text>
+  <path fill="#f7faff" stroke="#dce6f6" stroke-width="1" d="M 350 54 L 368 54 L 368 85 L 350 85 Z"/>
+  <text x="354" y="67" font-family="monospace" font-size="10" fill="#142442">3</text>
+  <path fill="#2855c1" stroke="#2855c1" stroke-width="1" d="M 356 74 L 363 74 L 363 81 L 356 81 Z"/>
+  <path fill="#dce6f6" stroke="#dce6f6" stroke-width="1" d="M 370 54 L 388 54 L 388 85 L 370 85 Z"/>
+  <text x="374" y="67" font-family="monospace" font-size="10" fill="#142442">4</text>
+  <path fill="#f7faff" stroke="#dce6f6" stroke-width="1" d="M 390 54 L 408 54 L 408 85 L 390 85 Z"/>
+  <text x="394" y="67" font-family="monospace" font-size="10" fill="#142442">5</text>
+  <path fill="#f7faff" stroke="#dce6f6" stroke-width="1" d="M 410 54 L 428 54 L 428 85 L 410 85 Z"/>
+  <text x="414" y="67" font-family="monospace" font-size="10" fill="#142442">6</text>
+  <path fill="#2855c1" stroke="#2855c1" stroke-width="1" d="M 416 74 L 423 74 L 423 81 L 416 81 Z"/>
+  <path fill="#f7faff" stroke="#dce6f6" stroke-width="1" d="M 430 54 L 448 54 L 448 85 L 430 85 Z"/>
+  <text x="434" y="67" font-family="monospace" font-size="10" fill="#142442">7</text>
+  <path fill="none" stroke="#e16b53" stroke-width="2" d="M 379 51 L 379 90"/>
+  <path fill="none" stroke="#2855c1" stroke-width="2" d="M 196 74 L 277 74"/>
+  <path fill="none" stroke="#2855c1" stroke-width="2" d="M 270 69 L 277 74 L 270 79"/>
+  <text x="349" y="112" font-family="monospace" font-size="12" fill="#7653b6">intro</text>
+</svg>

@@ -8,7 +8,7 @@
 function replayDesktopDrops(acknowledged, scene) {
     var retired = _root.acknowledgeDesktopDrops(acknowledged);
     var index = 0;
-    var table = scene.getInstanceAtDepth(2);
+    var table = _root.desktopLayer(scene, 2);
     while (Math.max(0, desktopDragQueue.length - index)) {
         var drop = desktopDragQueue[index];
         var pane = table["item" + drop.key];

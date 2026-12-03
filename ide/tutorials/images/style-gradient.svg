@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="148" viewBox="0 0 480 148">
+  <title>Add a two-color fill gradient</title>
+  <path fill="#f7faff" stroke="none" stroke-width="1" d="M 0 0 L 480 0 L 480 148 L 0 148 Z"/>
+  <path fill="#1b3159" stroke="none" stroke-width="1" d="M 0 0 L 480 0 L 480 29 L 0 29 Z"/>
+  <text x="14" y="20" font-family="monospace" font-size="13" fill="#f7faff">Style / gradient</text>
+  <path fill="#f7faff" stroke="#dce6f6" stroke-width="1" d="M 20 41 L 180 41 L 180 132 L 20 132 Z"/>
+  <path fill="#f7faff" stroke="#dce6f6" stroke-width="1" d="M 300 41 L 460 41 L 460 132 L 300 132 Z"/>
+  <path fill="none" stroke="#2855c1" stroke-width="2" d="M 201 85 L 272 85"/>
+  <path fill="none" stroke="#2855c1" stroke-width="2" d="M 265 80 L 272 85 L 265 90"/>
+  <path fill="#dce6f6" stroke="#2855c1" stroke-width="1" d="M 46 66 L 148 66 L 148 110 L 46 110 Z"/>
+  <path fill="#2447b8" stroke="none" stroke-width="1" d="M 316 62 L 322 62 L 322 111 L 316 111 Z"/>
+  <path fill="#2e49b3" stroke="none" stroke-width="1" d="M 322 62 L 328 62 L 328 111 L 322 111 Z"/>
+  <path fill="#384cae" stroke="none" stroke-width="1" d="M 328 62 L 334 62 L 334 111 L 328 111 Z"/>
+  <path fill="#424ea8" stroke="none" stroke-width="1" d="M 334 62 L 340 62 L 340 111 L 334 111 Z"/>
+  <path fill="#4c50a3" stroke="none" stroke-width="1" d="M 340 62 L 346 62 L 346 111 L 340 111 Z"/>
+  <path fill="#56529e" stroke="none" stroke-width="1" d="M 346 62 L 352 62 L 352 111 L 346 111 Z"/>
+  <path fill="#605599" stroke="none" stroke-width="1" d="M 352 62 L 358 62 L 358 111 L 352 111 Z"/>
+  <path fill="#6a5794" stroke="none" stroke-width="1" d="M 358 62 L 364 62 L 364 111 L 358 111 Z"/>
+  <path fill="#74598e" stroke="none" stroke-width="1" d="M 364 62 L 370 62 L 370 111 L 364 111 Z"/>
+  <path fill="#7e5b89" stroke="none" stroke-width="1" d="M 370 62 L 376 62 L 376 111 L 370 111 Z"/>
+  <path fill="#895e84" stroke="none" stroke-width="1" d="M 376 62 L 382 62 L 382 111 L 376 111 Z"/>
+  <path fill="#93607f" stroke="none" stroke-width="1" d="M 382 62 L 388 62 L 388 111 L 382 111 Z"/>
+  <path fill="#9d6279" stroke="none" stroke-width="1" d="M 388 62 L 394 62 L 394 111 L 388 111 Z"/>
+  <path fill="#a76474" stroke="none" stroke-width="1" d="M 394 62 L 400 62 L 400 111 L 394 111 Z"/>
+  <path fill="#b1676f" stroke="none" stroke-width="1" d="M 400 62 L 406 62 L 406 111 L 400 111 Z"/>
+  <path fill="#bb696a" stroke="none" stroke-width="1" d="M 406 62 L 412 62 L 412 111 L 406 111 Z"/>
+  <path fill="#c56b65" stroke="none" stroke-width="1" d="M 412 62 L 418 62 L 418 111 L 412 111 Z"/>
+  <path fill="#cf6d5f" stroke="none" stroke-width="1" d="M 418 62 L 424 62 L 424 111 L 418 111 Z"/>
+  <path fill="#d9705a" stroke="none" stroke-width="1" d="M 424 62 L 430 62 L 430 111 L 424 111 Z"/>
+  <path fill="#e37255" stroke="none" stroke-width="1" d="M 430 62 L 436 62 L 436 111 L 430 111 Z"/>
+</svg>

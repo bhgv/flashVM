@@ -78,6 +78,22 @@ dispatchDesktopFocusedKey = function(kind, code, phase, text, control) {
     var terminal = _root.activeDesktopShell();
     var svg = _root.activeDesktopSVG();
     var consumed = false;
+    if (desktopField) {
+        consumed = _root.handleDesktopFieldKey(kind, code, phase, text, control);
+    } else {
+        if (desktopTutorialFocused * !!desktopTutorialPane * !desktopMenuOpen) {
+            consumed = _root.handleDesktopTutorialKey(kind, code, phase, control);
+        } else {
+            consumed = _root.dispatchDesktopDocumentKey(terminal, svg, kind, code, phase, text, control);
+        }
+    }
+    return consumed;
+};
+
+
+// EN/RU: Route nonmodal keys by document focus / Направить немодальные клавиши в документ.
+dispatchDesktopDocumentKey = function(terminal, svg, kind, code, phase, text, control) {
+    var consumed = false;
     if (terminal) {
         consumed = _root.handleDesktopShellKey(terminal, kind, code, phase, text, control);
     } else {
@@ -100,7 +116,8 @@ drainDesktopEditorKeys = function() {
     var editor = _root.activeDesktopEditor();
     var terminal = _root.activeDesktopShell();
     var svg = _root.activeDesktopSVG();
-    var quota = 24 * (!!editor + !!terminal + !!svg) * !desktopEditorDeferred * !desktopEditorInputHeld;
+    var local = !!editor + !!terminal + !!svg + !!desktopField + desktopTutorialFocused * !!desktopTutorialPane;
+    var quota = 24 * !!local * !desktopEditorDeferred * !desktopEditorInputHeld;
     var ready = false;
     while (quota) {
         var kind = hostInput.take(4);
@@ -114,6 +131,9 @@ drainDesktopEditorKeys = function() {
             var consumed = _root.dispatchDesktopFocusedKey(kind, code, phase, hostInput.get("text"), control);
             if (!consumed) {
                 desktopEditorDeferred = [code, phase, control];
+                quota = 1;
+            }
+            if (desktopEditorInputHeld) {
                 quota = 1;
             }
             ready = true;
