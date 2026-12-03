@@ -376,7 +376,7 @@ int dvm_styx_mount_cli(int argc, char **argv)
     }
     if (argc <= separator + 1 || strcmp(argv[separator], "--"))
     {
-        fprintf(stderr, "usage: disvm (--styx-mount-fd FD | --styx-mount-tcp HOST PORT | --styx-mount-unix SOCKET) [--raw | --launch|--launch-context ENTRY REQUEST TAG] [--at PATH] [--assets DIR] [--live-dis-load] [--document PATH | --new PATH] [--fd3 FD] [--fd N FD]... -- [VM OPTIONS] BOOTSTRAP.dis\n");
+        fprintf(stderr, "usage: disvm (--styx-mount-fd FD | --styx-mount-tcp HOST PORT | --styx-mount-unix SOCKET) [--raw | --launch|--launch-context ENTRY REQUEST TAG] [--at PATH] [--assets DIR_OR_ARCHIVE] [--live-dis-load] [--document PATH | --new PATH] [--fd3 FD] [--fd N FD]... -- [VM OPTIONS] BOOTSTRAP.dis\n");
         return 2;
     }
     int fd = tcp ? dvm_terminal_tcp(argv[2], argv[3], 0) :

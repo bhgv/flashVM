@@ -13,6 +13,9 @@ DisVM и плеер FlashVM. Лаунчер сначала запускает Fl
 в закрытом каталоге пользователя. После объявления сокета DisVM монтирует
 его, загружает стартовый SWF и запускает контроллер IDE.
 
+Параметр `--assets ФАЙЛ` подключает ресурсы IDE из ZIP, TAR, TAR.GZ или ISO.
+[Монтирование ресурсов](../disVM/runtime/VFS-VOLUMES.ru.md#ресурсы-ide-в-архиве)
+
 ```sh
 python3 build-menu.py --projects disvm-editor --backend cmake --launch desktop --document "example.b"
 ./8.sh --jit --new "drawing.svg"

@@ -1,5 +1,7 @@
 [Editor idle waits / Ожидание редактора](EDITOR-IDLE.md) · [Русский](EDITOR-IDLE.ru.md)
 
+[Filesystem volumes](VFS-VOLUMES.md) · [Русский](VFS-VOLUMES.ru.md)
+
 [Local Limbo publication capabilities — runtime0.135](VFS-PUBLICATION.md)
 
 [Prepared trees and publication requests — runtime0.134](VFS-EXPORT.md)

@@ -238,8 +238,8 @@ void Sys_fildes(void *frame)
 }
 
 
-/* Create/truncate a file only after validating flags and allocating its result owner.
- * The supported permission value is 0666 filtered by the platform umask. */
+/* EN: Create an ordinary file or a directory supported by the selected VFS backend.
+ * RU: Создать обычный файл либо каталог на поддерживающем его томе VFS. */
 void Sys_create(void *frame)
 {
     F_Sys_create local;
@@ -260,14 +260,16 @@ void Sys_create(void *frame)
     {
         error(exNilref);
     }
-    if ((call->mode == Sys_OWRITE || call->mode == (Sys_OWRITE | Sys_OEXCL)) && call->perm == 0666)
+    int mkdir_mode = call->mode == Sys_OREAD && call->perm == (Sys_DMDIR | 0777);
+    if (mkdir_mode || ((call->mode == Sys_OWRITE || call->mode == (Sys_OWRITE | Sys_OEXCL)) && call->perm == 0666))
     {
         result = H2D(Sys_FD *, heapz(TFD));
         result->fd = -1;
         /* [GC:] Preserve the unpublished FD while other owners collect. */
         ptradd(D2H(result));
         Setmark(D2H(result));
-        descriptor = open_file_mode(path, (call->mode & Sys_OEXCL) ? "wx" : "w", 1);
+        const char *mode = mkdir_mode ? "mkdir" : (call->mode & Sys_OEXCL) ? "wx" : "w";
+        descriptor = open_file_mode(path, mode, 1);
         ptrdel(D2H(result));
         if (descriptor < 0)
         {
@@ -281,7 +283,7 @@ void Sys_create(void *frame)
     }
     else
     {
-        kwerrstr("create supports OWRITE, optional OEXCL and permission 0666 only");
+        kwerrstr("create requires OWRITE with 0666, optional OEXCL, or OREAD with DMDIR|0777 on a volume");
     }
     publish_descriptor(call->ret, result, old);
 }

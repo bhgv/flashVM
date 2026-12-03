@@ -16,6 +16,8 @@
 #define DVM_PROVIDER_CANCEL_LIST 2U /* Requires PATH; directory open/list and all returned stream closes consume scope. */
 #define DVM_PROVIDER_CANCEL_PATH 1U /* Native factory info/open/access consume current cancellation scope. */
 #define DVM_PROVIDER_STABLE_BIND 1UL /* Factory promises immutable relative-name/node identity for bind aliases. */
+#define DVM_PROVIDER_MKDIR 2UL /* Factory accepts the explicit mkdir open mode. */
+#define DVM_PROVIDER_LOCAL_CODE 4UL /* Explicit host volume; readable executable files may supply Dis bytecode. */
 /* EN: Caller identity across per-call reverse grants.
  * RU: Идентичность клиента между обратными контекстами отдельных вызовов. */
 typedef struct DVM_StyxCallerKey
@@ -199,6 +201,16 @@ FVM_Result dvm_provider_open(DVM_Provider *provider, const char *relative, const
 /* EN/RU: Query immutable stable-bind promise on a retained provider; no callback.
  * Проверить immutable stable-bind promise удержанного provider; без callback. */
 int dvm_provider_bindable(DVM_Provider *provider);
+
+
+/* EN: Test whether a borrowed provider supports directory creation.
+ * RU: Проверить поддержку создания каталогов заимствованным провайдером. */
+int dvm_provider_can_mkdir(const DVM_Provider *provider);
+
+
+/* EN: Test the immutable local bytecode grant of a borrowed host provider.
+ * RU: Проверить неизменяемое разрешение на локальный байткод у провайдера хоста. */
+int dvm_provider_local_code(const DVM_Provider *provider);
 
 /* EN/RU: Borrow provider-scoped native event journal while holding a provider ref.
  * No authority or ownership transfer; changesretain can pin the journal independently.

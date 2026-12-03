@@ -17,6 +17,7 @@ typedef struct RuntimeEntry
     const char *startup_hex; /* Validated lowercase hex from the native launcher. */
     int launch_listener; /* Boot the embedded Styx listener on the initial resident. */
     int startup_fd; /* Optional sealed owner payload, consumed before dispatch. */
+    const DVM_VolumeOptions *volumes; /* Borrowed host options through return or thread join. */
 } RuntimeEntry;
 
 
@@ -158,6 +159,10 @@ static int runtime_execute_inner(const RuntimeEntry *argument)
     if (!dvm_namespace_boot_initialize(module_directory))
     {
         error("cannot initialize startup namespace");
+    }
+    if (!dvm_volume_apply(argument->volumes, dvm_namespace_boot_group()))
+    {
+        error("cannot install startup volumes");
     }
 #ifdef DVM_RUNTIME_EDITOR
     if (!dvm_editor_start(module_directory))

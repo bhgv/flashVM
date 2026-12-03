@@ -13,6 +13,7 @@
 #include "styxrpc/diagnostics.h"
 #endif
 #include "vfs/result_channels.h"
+#include "vfs/volume/options.h"
 #include "host_runtime/diagnostics_and_files.inc"
 #include "host_runtime/cancellations_and_stdio.inc"
 #include "host_runtime/provider_waits.inc"
@@ -30,6 +31,21 @@
 #include "host_runtime/dispatch.inc"
 #include "host_runtime/execution.inc"
 #include "host_runtime/gdb_launch.inc"
+
+static int runtime_main(int argc, char **argv, DVM_LaunchHandoff *handoff, int launch_listener);
+
 #include "host_runtime/options.inc"
+
+
+/* EN: Keep host mount options alive through all startup paths and release them at return.
+ * RU: Удержать параметры томов до возврата из запуска и освободить их. */
+static int runtime_main(int argc, char **argv, DVM_LaunchHandoff *handoff, int launch_listener)
+{
+    DVM_VolumeOptions volumes = {0};
+    int status = runtime_main_configured(argc, argv, handoff, launch_listener, &volumes);
+    dvm_volume_options_free(&volumes);
+    return status;
+}
+
 #include "host_runtime/launch_cli.inc"
 #include "host_runtime/system_entries.inc"

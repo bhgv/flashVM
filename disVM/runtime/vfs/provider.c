@@ -29,7 +29,7 @@ DVM_Provider *dvm_provider_create_routed(const DVM_ProviderOps *ops, void *state
     DVM_Provider *provider;
     if ((native_flags & ~(DVM_PROVIDER_CANCEL_PATH | DVM_PROVIDER_CANCEL_LIST | DVM_PROVIDER_CANCEL_CAPTURE | DVM_PROVIDER_CANCEL_LAUNCH)) ||
         ((native_flags & DVM_PROVIDER_CANCEL_LAUNCH) && !launch) ||
-        ((native_flags & (DVM_PROVIDER_CANCEL_LIST | DVM_PROVIDER_CANCEL_CAPTURE | DVM_PROVIDER_CANCEL_LAUNCH)) && !(native_flags & DVM_PROVIDER_CANCEL_PATH)) || (fixed_root != 0 && fixed_root != 1) || !ops || !ops->info || !ops->open || !ops->destroy || (ops->flags & ~DVM_PROVIDER_STABLE_BIND))
+        ((native_flags & (DVM_PROVIDER_CANCEL_LIST | DVM_PROVIDER_CANCEL_CAPTURE | DVM_PROVIDER_CANCEL_LAUNCH)) && !(native_flags & DVM_PROVIDER_CANCEL_PATH)) || (fixed_root != 0 && fixed_root != 1) || !ops || !ops->info || !ops->open || !ops->destroy || (ops->flags & ~(DVM_PROVIDER_STABLE_BIND | DVM_PROVIDER_MKDIR | DVM_PROVIDER_LOCAL_CODE)))
     {
         return NULL;
     }
@@ -400,6 +400,22 @@ FVM_Result dvm_provider_open(DVM_Provider *provider, const char *relative, const
 int dvm_provider_bindable(DVM_Provider *provider)
 {
     return provider && (provider->ops->flags & DVM_PROVIDER_STABLE_BIND) != 0;
+}
+
+
+/* EN: Inspect immutable mkdir capability on a borrowed provider.
+ * RU: Проверить неизменяемую возможность mkdir заимствованного провайдера. */
+int dvm_provider_can_mkdir(const DVM_Provider *provider)
+{
+    return provider && (provider->ops->flags & DVM_PROVIDER_MKDIR) != 0;
+}
+
+
+/* EN: Inspect the explicit grant on a borrowed native provider.
+ * RU: Проверить явное разрешение заимствованного нативного провайдера. */
+int dvm_provider_local_code(const DVM_Provider *provider)
+{
+    return provider && (provider->ops->flags & DVM_PROVIDER_LOCAL_CODE) != 0;
 }
 
 

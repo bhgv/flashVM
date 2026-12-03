@@ -383,6 +383,7 @@ Module *dvm_provider_readmod(char *path, DVM_ResourcePlan *plan, const Import *i
         kwerrstr("module provider requires native cancellation support");
         return NULL;
     }
+    int local = dvm_provider_local_code(plan->provider);
     ProviderModule *image = calloc(1, sizeof(*image)); /* Stable through native wait and error unwinding. */
     if (!image)
     {
@@ -441,8 +442,8 @@ Module *dvm_provider_readmod(char *path, DVM_ResourcePlan *plan, const Import *i
     {
         DVM_Provider *profile = NULL;
         unsigned long tag = 0;
-        adapter = process ? dvm_module_adapter_source(plan->provider, plan->relative, &denied, &profile, &tag, &request_tag, &reply_tag, &files) : NULL;
-        if (process && !denied && !adapter && !request_tag)
+        adapter = process && !local ? dvm_module_adapter_source(plan->provider, plan->relative, &denied, &profile, &tag, &request_tag, &reply_tag, &files) : NULL;
+        if (!local && process && !denied && !adapter && !request_tag)
         {
             image->mounted = mounted_functions(plan, copied, count, &channel_mismatch);
             if (image->mounted)
@@ -452,7 +453,7 @@ Module *dvm_provider_readmod(char *path, DVM_ResourcePlan *plan, const Import *i
                 reply_tag = STYX_FUNCTION_REPLY_TAG;
             }
         }
-        refused = denied || (!execution && !adapter && !request_tag);
+        refused = local ? dvm_provider_access(plan->provider, plan->relative, FVM_ACCESS_READ | FVM_ACCESS_EXEC) != FVM_OK : denied || (!execution && !adapter && !request_tag);
         FVM_FileInfo original;
         int available = !refused && (image->mounted || (!adapter && !request_tag) || adapter == plan->provider ||
             (dvm_provider_info(plan->provider, plan->relative, &original) == FVM_OK && !original.directory));
@@ -486,7 +487,7 @@ Module *dvm_provider_readmod(char *path, DVM_ResourcePlan *plan, const Import *i
         kwerrstr(cancelled || released == -2 ? "provider module load cancelled" :
             channel_mismatch ? "incompatible Styx UniBus channel profile" :
             mismatch ? "remote scalar interface mismatch" :
-            denied ? "adapter projection requires read and execute" :
+            local && refused ? "host volume requires read and execute" : denied ? "adapter projection requires read and execute" :
             refused ? "provider module execution requires an accepted execution-provider launch" :
             "cannot read complete provider module image");
     }

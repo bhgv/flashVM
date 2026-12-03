@@ -10,7 +10,8 @@
  * RU: Разобрать заимствованные argc/argv в стартовом потоке и проверить настройки
  * исполнения/GC до создания потоков. Вернуть код VM либо ненулевую диагностику
  * ошибки параметров/старта; профиль работающей VM не изменяется. */
-static int runtime_main(int argc, char **argv, DVM_LaunchHandoff *handoff, int launch_listener)
+static int runtime_main_configured(int argc, char **argv, DVM_LaunchHandoff *handoff, int launch_listener,
+                                   DVM_VolumeOptions *volumes)
 {
     struct sigaction pipe_action = {0};
     int startup_fd = -1; /* Owner-delegated sealed file, consumed at startup. */
@@ -48,6 +49,17 @@ static int runtime_main(int argc, char **argv, DVM_LaunchHandoff *handoff, int l
     cflag = 1;
     while (argc > 1 && argv[1][0] == '-')
     {
+        int consumed = handoff ? 0 : dvm_volume_option(volumes, argc - 1, argv + 1);
+        if (consumed)
+        {
+            if (consumed < 0)
+            {
+                return 2;
+            }
+            argc -= consumed;
+            argv += consumed;
+            continue;
+        }
         if (!strcmp(argv[1], "--managed-workers") || !strcmp(argv[1], "--managed-workers-limit") ||
             !strcmp(argv[1], "--gc-inline") || !strcmp(argv[1], "--sequential-ui"))
         {
@@ -290,6 +302,8 @@ static int runtime_main(int argc, char **argv, DVM_LaunchHandoff *handoff, int l
         {
             puts(
                 "usage: disvm [--gdb (first)] [--debug PATH|--debug-fds IN OUT] [--jit|--no-jit] [--stats] [--quantum COUNT] [--max-instructions COUNT] [--test-control] [--inspect-words OFFSET COUNT | --inspect-reals OFFSET COUNT] native-cell.dis");
+            puts("volume options (repeatable): --mount-archive FILE /PATH | --mount-git REPO REF /PATH\n"
+                 "                             --mount-sqlite DB /PATH | --mount-sqlite-ro DB /PATH");
 #ifdef DVM_RUNTIME_EDITOR
             puts(
                 "editor options: [--font TTF] [--line-numbers 0|1] (bundled Noto Sans Mono, default 11) [--document UTF8 | --new PATH] [--events FRAMES | --window-events FRAMES | --clipboard-events FRAMES] [--capture PPM]");
@@ -461,7 +475,7 @@ static int runtime_main(int argc, char **argv, DVM_LaunchHandoff *handoff, int l
         return 2;
     }
     RuntimeEntry entry = {.path = argv[1], .handoff = handoff, .startup_hex = startup_hex,
-        .startup_fd = startup_fd, .launch_listener = launch_listener};
+        .startup_fd = startup_fd, .launch_listener = launch_listener, .volumes = volumes};
 #ifdef DVM_RUNTIME_EDITOR
     if (threaded)
     {

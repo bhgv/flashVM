@@ -41,6 +41,7 @@ set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_EXTENSIONS ON)
 find_package(PythonInterp 3 REQUIRED)
 find_package(Threads REQUIRED)
+find_package(ZLIB REQUIRED)
 get_filename_component(root "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 set(DVM_FLASHVM_SOURCE_ROOT "${root}/flashVM" CACHE PATH "Shared FlashVM source")
 set(LIMBO_BOOTSTRAP_CELL_BYTES 8 CACHE STRING "Native-cell experimental compiler" FORCE)
@@ -235,6 +236,9 @@ add_executable(disvm
     vfs/changes_refresh.c
     vfs/cancel.c
     vfs/provider.c vfs/provider_capture.c vfs/provider_walk.c vfs/provider_launch.c
+    vfs/volume/common.c vfs/volume/tree_index.c vfs/volume/tree_handles.c
+    vfs/volume/archive.c vfs/volume/git.c vfs/volume/sqlite_volume.c
+    vfs/volume/sqlite_tree.c vfs/volume/sqlite_stream.c vfs/volume/sqlar.c vfs/volume/options.c
     vfs/layer_bind.c
     vfs/managed_publish.c
     vfs/managed_array.c
@@ -444,6 +448,13 @@ target_link_libraries(disvm PRIVATE disvm_remote_session)
 # are archived. Native-only acceptance is the sole default test profile.
 # Host-цели остаются; исторические reference-регистрации больше не подключаются.
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/RuntimeProducts.cmake")
+if(NOT TARGET fvm_sqlite)
+  add_subdirectory("${DVM_FLASHVM_SOURCE_ROOT}/external/sqlite" sqlite EXCLUDE_FROM_ALL)
+endif()
+target_link_libraries(disvm PRIVATE fvm_sqlite ZLIB::ZLIB ${CMAKE_DL_LIBS})
+if(TARGET disvm-editor)
+  target_link_libraries(disvm-editor PRIVATE fvm_sqlite ${CMAKE_DL_LIBS})
+endif()
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/NativeOnlyTests.cmake")
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/NativeUnitTests.cmake")
 

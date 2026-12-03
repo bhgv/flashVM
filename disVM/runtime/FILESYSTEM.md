@@ -1,5 +1,7 @@
 # Native files and directories — v0.1650
 
+[Mount ZIP, TAR, ISO, Git and SQLite volumes](VFS-VOLUMES.md)
+
 `Sys.open(ORDWR)` now opens existing read/write files with a shared offset, without create/truncate/append: [contract](PROVIDER-EVENT-FILES.md).
 
 `Sys.remove` now uses one retained namespace selection for file/symlink or empty

@@ -108,7 +108,8 @@ static FVM_Result open_result(const char *path,
         selected->requested_access = !strcmp(mode, "r") ? FVM_ACCESS_READ :
             (!strcmp(mode, "rw") || !strcmp(mode, "rwo")) ? FVM_ACCESS_READ | FVM_ACCESS_WRITE : FVM_ACCESS_WRITE;
     }
-    if (selected && dvm_union_select(selected, !strcmp(mode, "w") || !strcmp(mode, "wx")) != FVM_OK)
+    int mkdir_mode = !strcmp(mode, "mkdir");
+    if (selected && dvm_union_select(selected, mkdir_mode || !strcmp(mode, "w") || !strcmp(mode, "wx")) != FVM_OK)
     {
         status = FVM_ERROR;
     }
@@ -122,8 +123,9 @@ static FVM_Result open_result(const char *path,
     }
     else if (selected && selected->provider)
     {
-        if (!strcmp(mode, "wx") && (selected->mount_root ||
-            (selected->layer_id && !(selected->mount_flags & DVM_NS_CREATE))))
+        if ((mkdir_mode && !dvm_provider_can_mkdir(selected->provider)) ||
+            ((mkdir_mode || !strcmp(mode, "wx")) && (selected->mount_root ||
+             (selected->layer_id && !(selected->mount_flags & DVM_NS_CREATE)))))
         {
             status = FVM_UNSUPPORTED;
         }
@@ -132,6 +134,10 @@ static FVM_Result open_result(const char *path,
             status = provider_output && asynchronous ?
                 dvm_provider_open(selected->provider, selected->relative, !strcmp(mode, "rwo") ? "rw" : mode, provider_output) : FVM_UNSUPPORTED;
         }
+    }
+    else if (mkdir_mode)
+    {
+        status = FVM_UNSUPPORTED;
     }
     else if (selected)
     {

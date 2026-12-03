@@ -20,14 +20,15 @@ python3 build-menu.py --projects disvm-editor --backend cmake --launch desktop -
 
 The root launcher uses the existing package under `out/disvm-editor`. Pass
 `./8.sh --out DIR` to match a custom installation. It forwards document,
-interpreter, capture and socket options to the installed launcher.
+interpreter, capture, asset and socket options to the installed launcher.
 
 The launcher uses the selected file's directory as the live workspace. With
 no selected file it uses the current directory. DisVM mounts the installed modules, font
 and SWF at the read-only `/ide-assets` path. Limbo opens the SWF there and
 uploads it to the player. FlashVM opens the font in the mounted DisVM VFS
 across the same StyxRPC connection. The launcher defaults to `--jit` for both VMs.
-Pass `--no-jit` to select the interpreters.
+Pass `--no-jit` to select the interpreters. Use `--assets FILE` to mount the
+package assets from a ZIP, TAR, TAR.GZ or ISO image. [Volume options](../disVM/runtime/VFS-VOLUMES.md#ide-assets-in-an-archive)
 For deterministic local probes, use `--headless --capture frame.ppm`.
 The `disvm-editor` package builds and installs two separate executables,
 `disvm` and `flashvm_styx_player`.
