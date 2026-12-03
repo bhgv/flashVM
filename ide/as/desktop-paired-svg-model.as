@@ -28,6 +28,7 @@ desktopSVGModel = function() {
     model.identity = 0;
     model.scene = false;
     model.symbolSlot = 0; // EN/RU: Open library slot or zero / открытый символ или ноль.
+    model.symbolParents = []; // EN/RU: Prior [slot, layer, frame] cursors / прежние позиции.
     model.clipSerial = 0; // EN/RU: Max assigned clip number / выданный номер клипа.
     model.projected = false;
     model.layer = 0;
@@ -40,7 +41,7 @@ desktopSVGModel = function() {
 
     // EN/RU: Check the active layer's edit lock / Проверить блокировку редактирования слоя.
     model.locked = function() {
-        return !!model.scene * !!model.scene[0][model.layer][3] * !model.symbolSlot;
+        return !!model.scene * !!model.sceneValue()[0][model.layer][3];
     };
 
     // EN/RU: Locate an integer selection member / Найти индекс в списке выделения.
@@ -96,7 +97,8 @@ desktopSVGModel = function() {
     // EN: Retain the current authored revision and the cursor that can restore it.
     // RU: Сохранить текущую ревизию и позицию курсора для её восстановления.
     model.remember = function() {
-        var entry = model.undo.push([model.shapes, model.scene, model.layer, model.frame, model.symbolSlot]);
+        var entry = model.undo.push([model.shapes, model.scene, model.layer, model.frame, model.symbolSlot,
+            model.symbolParents]);
         if (Math.max(0, entry - 16)) {
             var removed = model.undo.shift();
         }
@@ -119,20 +121,17 @@ desktopSVGModel = function() {
             at = at + 1;
         }
         var scene = model.scene;
-        if (valid * !!scene * !model.symbolSlot) {
-            scene = model.changeExposure(scene, model.layer, model.frame, shapes);
-            valid = model.sceneFits(scene);
+        if (valid * !!scene) {
+            var scope = model.changeExposure(model.sceneValue(), model.layer, model.frame, shapes);
+            scene = model.checkedDocument(scope);
+            valid = !!scene;
         }
         if (valid) {
-            if (model.symbolSlot) {
-                valid = model.commitSymbol(shapes);
-            } else {
-                var saved = model.remember();
-                var tagged = model.identify(shapes);
-                model.shapes = shapes;
-                model.scene = scene;
-                model.projected = false;
-            }
+            var saved = model.remember();
+            var tagged = model.identify(shapes);
+            model.shapes = shapes;
+            model.scene = scene;
+            model.projected = false;
         } else {
             if (!model.sceneError) {
                 model.sceneError = "Scene capacity reached.";
@@ -148,13 +147,15 @@ desktopSVGModel = function() {
             other = model.undo;
         }
         if (pick.length) {
-            var pushed = other.push([model.shapes, model.scene, model.layer, model.frame, model.symbolSlot]);
+            var pushed = other.push([model.shapes, model.scene, model.layer, model.frame, model.symbolSlot,
+                model.symbolParents]);
             var snapshot = pick.pop();
             model.shapes = snapshot[0];
             model.scene = snapshot[1];
             model.layer = snapshot[2];
             model.frame = snapshot[3];
             model.symbolSlot = snapshot[4];
+            model.symbolParents = snapshot[5];
             model.projected = false;
             model.select([]);
             model.change = model.change + 1;

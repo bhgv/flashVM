@@ -51,11 +51,14 @@ desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
             var computed = model.booleanSelection(job[3]);
         }
         if (!mode.indexOf("symbolEdit")) {
-            if (model.symbolSlot) {
-                var exited = model.seek(scene, model.layer, model.frame);
+            if (!(model.symbolSlot - job[3])) {
+                var exited = model.leaveSymbol();
             } else {
-                var opened = model.openSymbol(scene, job[3]);
+                var opened = model.openSymbol(job[3]);
             }
+        }
+        if (!mode.indexOf("symbolExit")) {
+            var exited = model.leaveSymbol();
         }
         var layerChanged = model.layerAction(mode, job[3], scene);
         var libraryChanged = model.libraryAction(mode, job[3], job[4], scene);
@@ -101,6 +104,8 @@ desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
                 var scene = readScene(model.loading);
                 if (scene) {
                     model.scene = scene;
+                    model.symbolSlot = 0;
+                    model.symbolParents = [];
                     var sought = model.seek(scene, 0, 1);
                 } else {
                     model.shapes = read(model.loading);

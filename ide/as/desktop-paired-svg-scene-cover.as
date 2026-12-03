@@ -73,16 +73,18 @@ desktopSVGSceneCover = function(model, write) {
             var shape = shapes[at];
             var parts = model.paintParts(shape, scene[1]);
             var group = !!shape[7] * !scene[1][shape[7] - 1][1].indexOf("g");
-            if (group) {
-                var opened = cover.push("  <g" + id(shape[6]) + ">\n");
-                var index = 0;
-                while (Math.max(0, parts.length - index)) {
-                    var item = leaf(cover, parts[index], "");
-                    index = index + 1;
+            if (parts.length) {
+                if (group) {
+                    var opened = cover.push("  <g" + id(shape[6]) + ">\n");
+                    var index = 0;
+                    while (Math.max(0, parts.length - index)) {
+                        var item = leaf(cover, parts[index], "");
+                        index = index + 1;
+                    }
+                    var closed = cover.push("  </g>\n");
+                } else {
+                    var item = leaf(cover, parts[0], shape[6]);
                 }
-                var closed = cover.push("  </g>\n");
-            } else {
-                var item = leaf(cover, parts[0], shape[6]);
             }
             at = at + 1;
         }

@@ -48,7 +48,7 @@ collectDesktopSVGPath = function(editor, layer, wanted, offset) {
                 if (!result[1].indexOf("image")) {
                     var image = _root.receiveDesktopSVGImage(editor, layer, current, result, offset);
                 }
-                if (layer.onion * !result[1].indexOf("gone")) {
+                if (layer.onion * !result[1].indexOf("gone") + !result[1].indexOf("blank")) {
                     current.ready = true;
                     var retired = _root.finishDesktopSVGFrame(editor);
                 }
@@ -149,7 +149,9 @@ applyDesktopSVG = function(editor, response) {
         }
     }
     if (!response[1].indexOf("svg")) {
+        var before = editor.frame[9][12];
         editor.frame = response;
+        var scope = _root.refreshDesktopSVGScope(editor, before, response[9][12]);
         var scripts = _root.syncDesktopClipSources(editor);
         if (editor.paths) {
             var view = _root.paintDesktopSVGPane(editor);

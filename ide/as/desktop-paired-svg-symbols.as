@@ -71,41 +71,10 @@ desktopSVGSymbols = function(model, bounds) {
         return found;
     };
 
-    // EN: Check if any keyed exposure still refers to the library slot.
-    // RU: Проверить, остались ли в ключах ссылки на запись библиотеки.
+    // EN: Find references in the root timeline or any library definition.
+    // RU: Найти ссылки на сцене или в любом определении библиотеки.
     model.symbolReferenced = function(scene, slot) {
-        var layer = 0;
-        var used = false;
-        var index = 0;
-        var library = scene[1];
-        while (!used * Math.max(0, library.length - index)) {
-            var asset = library[index];
-            if (!!asset * !asset[1].indexOf("g")) {
-                var at = 0;
-                while (!used * Math.max(0, asset[2].length - at)) {
-                    var reference = asset[2][at][7];
-                    used = !!reference * !(reference - slot);
-                    at = at + 1;
-                }
-            }
-            index = index + 1;
-        }
-        while (!used * Math.max(0, scene[0].length - layer)) {
-            var keys = scene[0][layer][2];
-            var key = 0;
-            while (!used * Math.max(0, keys.length - key)) {
-                var shapes = keys[key][1];
-                var at = 0;
-                while (!used * Math.max(0, shapes.length - at)) {
-                    var reference = shapes[at][7];
-                    used = !!reference * !(reference - slot);
-                    at = at + 1;
-                }
-                key = key + 1;
-            }
-            layer = layer + 1;
-        }
-        return used;
+        return !!model.assetUsages(scene, slot).length;
     };
 
     // EN: Invalidate affected render identities across all keyframes on an edit

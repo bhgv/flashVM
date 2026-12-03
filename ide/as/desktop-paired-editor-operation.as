@@ -60,7 +60,7 @@ runDesktopEditorCommand = function(model, next, edit, navigation, project, color
         if (admitted) {
             text = model.text;
         }
-        result = [handled, "snapshot", text, admitted];
+        result = [handled, "snapshot", text, admitted, model.change];
         view = false;
     }
     if (!action.indexOf("copy")) {

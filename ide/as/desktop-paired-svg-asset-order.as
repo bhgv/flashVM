@@ -7,7 +7,7 @@
 // If root is zero visit the whole library. A missing dependency or cycle fails.
 // RU: Вернуть номера записей, где зависимости идут перед группами. Нулевой
 // root означает всю библиотеку. Недостающая ссылка или цикл дают отказ.
-desktopSVGAssetOrder = function(library, root) {
+desktopSVGAssetOrder = function(library, root, exposures) {
     var states = [];
     var ordered = [];
     var good = true;
@@ -22,15 +22,19 @@ desktopSVGAssetOrder = function(library, root) {
         } else {
             if (!state) {
                 states[slot] = 1;
-                if (!asset[1].indexOf("g")) {
+                var lists = exposures(asset);
+                var list = 0;
+                while (good * Math.max(0, lists.length - list)) {
+                    var shapes = lists[list];
                     var at = 0;
-                    while (good * Math.max(0, asset[2].length - at)) {
-                        var child = asset[2][at][7];
+                    while (good * Math.max(0, shapes.length - at)) {
+                        var child = shapes[at][7];
                         if (child) {
                             var visited = visit(child);
                         }
                         at = at + 1;
                     }
+                    list = list + 1;
                 }
                 states[slot] = 2;
                 var kept = ordered.push(slot);

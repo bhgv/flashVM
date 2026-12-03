@@ -36,9 +36,19 @@ sceneclip(sys: Sys, line: string, r: ref Reader, groups, clipnumbers: array of i
     id := words[3];
     width := integer(words[4], r);
     height := integer(words[5], r);
-    if (slot < 0 || slot >= SceneSlots || !groups[slot] || clipnumbers[slot] ||
-        number <= 0 || !validobjectid(id) || width < 1 || width > 1000 ||
-        height < 1 || height > 600 || (words[6] != "~" && !sceneaction(words[6]))) {
+    return slot >= 0 && slot < SceneSlots && groups[slot] &&
+        (words[6] == "~" || sceneaction(words[6])) &&
+        sceneclipidentity(slot, number, id, width, height, clipnumbers, clipids);
+}
+
+
+# EN: Reserve a unique MovieClip number and export ID with a bounded registration rectangle.
+# RU: Зарезервировать уникальные номер и ID MovieClip с ограниченной рамкой регистрации.
+sceneclipidentity(slot, number: int, id: string, width, height: int,
+    clipnumbers: array of int, clipids: array of string): int
+{
+    if (clipnumbers[slot] || number <= 0 || !validobjectid(id) || width < 1 || width > 1000 ||
+        height < 1 || height > 600) {
         return 0;
     }
     for (i := 0; i < SceneSlots; i++) {

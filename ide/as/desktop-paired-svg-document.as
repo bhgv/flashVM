@@ -37,7 +37,7 @@ desktopSVGDocument = function(builders, operations, nativeGeometry, scene) {
     var makeTween = scripts[1];
     var makeMovie = scripts[2];
     var makeGroups = scripts[3];
-    model.assetOrder = scripts[4];
+    var order = scripts[4];
     var makeActions = scripts[5];
     var makeRead = scripts[6];
     var makeLabels = scripts[7];
@@ -53,16 +53,25 @@ desktopSVGDocument = function(builders, operations, nativeGeometry, scene) {
     model.sceneFile = makeSceneFile(model, codec, cover, makeRead);
     model.layerAction = makeLayerAction(model, scene[5][1]);
     model.libraryAction = makeLibraryAction(model, bounds, scene[6][1]);
-    makeClipboard(model, codec[3]);
     var extra = nativeGeometry[6];
     var nodeGeometry = nativeGeometry[7];
     var clips = scene[6][2];
     var makeClip = clips[0];
     var clipProperties = clips[1];
     var clipClipboard = clips[2];
+    var clipTimeline = clips[3];
+    var assetFrames = clips[4];
+    clipTimeline(model);
+    model.assetFrames = assetFrames;
+    var libraryRemove = clips[5];
+    libraryRemove(model);
+    model.assetOrder = function(library, root) {
+        return order(library, root, assetFrames);
+    };
     makeClip(model, nativeGeometry[2], extra[1]);
     clipProperties(model);
-    clipClipboard(model);
+    clipClipboard(model, codec[3]);
+    makeClipboard(model, codec[3]);
     var align = objects[0];
     var makeBoolean = objects[1];
     var editSymbol = objects[4];

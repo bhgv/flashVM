@@ -119,7 +119,11 @@ synchronizeDesktopEditorCommand = function(wire) {
             }
             slot = slot + 1;
         }
-        if (editors.length) {
+        var retiring = key * shortcut * (!(keyCode - 87) + !(keyCode - 79)) + desktopRequest * (lifecycle + pointer + toolbar * (!(action - 1) + !(action - 7) + !(action - 8) + !(action - 47)));
+        if (retiring) {
+            paused = _root.guardDesktopClipRetirement(target, wire);
+        }
+        if (!paused * editors.length) {
             var batch = [];
             batch.wire = wire;
             batch.editors = editors;

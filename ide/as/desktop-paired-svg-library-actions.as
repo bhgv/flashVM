@@ -50,12 +50,15 @@ desktopSVGLibraryActions = function(model, bounds, makePlacement) {
                 var next = library.slice();
                 var updated = model.makeGroup(asset[0], model.shapes);
                 if (asset[4]) {
-                    updated = [asset[0], "g", model.shapes.slice(), asset[3], asset[4]];
+                    var scope = model.assetScene(asset, library, 12);
+                    var exposure = model.changeExposure(scope, 0, 1, model.shapes.slice());
+                    updated = model.withClipTimeline(asset, exposure);
                 }
                 next[slot - 1] = updated;
                 if (model.assetOrder(next, 0)) {
-                    var derived = model.refreshInstances(model.sceneArtwork(scene, scene[0], next));
-                    var applied = model.adoptScene(derived, model.layer, model.frame);
+                    var root = model.rootScene();
+                    var derived = model.refreshInstances(model.sceneArtwork(root, root[0], next));
+                    var applied = model.adoptDocument(derived);
                 } else {
                     model.sceneError = "Use artwork that does not contain this group.";
                 }
@@ -63,18 +66,20 @@ desktopSVGLibraryActions = function(model, bounds, makePlacement) {
                 if (!!asset * !asset[1].indexOf("v") * !!selected * !selected[7]) {
                     var next = library.slice();
                     next[slot - 1] = [asset[0], "v", selected];
-                    var derived = model.refreshInstances(model.sceneArtwork(scene, scene[0], next));
-                    var applied = model.adoptScene(derived, model.layer, model.frame);
+                    var root = model.rootScene();
+                    var derived = model.refreshInstances(model.sceneArtwork(root, root[0], next));
+                    var applied = model.adoptDocument(derived);
                 } else {
                     model.sceneError = "Select a vector symbol and an editable replacement path.";
                 }
             }
         }
         if (!mode.indexOf("assetRemove") * !!library[argument - 1]) {
-            if (!model.symbolReferenced(scene, argument)) {
+            var root = model.rootScene();
+            if (!model.symbolReferenced(root, argument) * !!(model.symbolSlot - argument)) {
                 var next = library.slice();
                 next[argument - 1] = false;
-                var applied = model.adoptScene(model.sceneArtwork(scene, scene[0], next), model.layer, model.frame);
+                var applied = model.adoptDocument(model.sceneArtwork(root, root[0], next));
             } else {
                 model.sceneError = "Remove the instances before deleting their definition.";
             }

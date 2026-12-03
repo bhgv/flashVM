@@ -1,5 +1,21 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1937 — Complete nested MovieClip editing
+
+MovieClips use independent layers, keys, labels and source. **Back** restores
+an enclosing edit cursor. Grouping a button retains its authored target scope.
+Closing an edited source window offers Apply, Discard and Keep Editing. Library
+removal shows all structural references and deletes them in one undoable edit.
+
+У MovieClip собственные слои, ключи, метки и скрипты. **Back** восстанавливает
+курсор родительского таймлайна. При группировке кнопка сохраняет область
+перехода. При закрытии черновика можно применить или сбросить код либо
+продолжить редактирование. Библиотека показывает ссылки и удаляет их одной
+отменяемой правкой.
+
+[Guide](../../ide/MOVIECLIP-AUTHORING.md) · [Руководство](../../ide/MOVIECLIP-AUTHORING.ru.md) ·
+[Saved timeline and standalone SWF checks](../../ide/tests/check_movieclip_timeline.py)
+
 ## v0.1936 — Author MovieClip definitions and scripts in the paired IDE
 
 The SVG context menu groups selected artwork in the library and can open a

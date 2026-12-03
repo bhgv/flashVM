@@ -144,6 +144,9 @@ pressDesktopSVGScene = function(editor, code) {
         }
         var field = _root.openDesktopSVGField(editor, view[0], "Label for frame " + view[0], label, "frameLabel", 65);
     }
+    if (!(code - 86) * !!view[12]) {
+        var parent = _root.queueDesktopScene(editor, "symbolExit", 0);
+    }
     if (!(code - 29)) {
         editor.onionEnabled = !editor.onionEnabled;
     }

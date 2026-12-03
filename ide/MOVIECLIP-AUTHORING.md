@@ -2,7 +2,7 @@
 
 [Русский](MOVIECLIP-AUTHORING.ru.md) · [Vector editor](VECTOR-EDITOR.md) · [Illustrated lessons](tutorials/README.md#library)
 
-A MovieClip definition in an SVG project holds shared artwork and optional AS2 source. Each instance has its own placement and runs the script with its own MovieClip as `this` on entry to its first frame. The IDE stores the definition in the SVG project and exports it as a SWF sprite.
+A MovieClip definition holds shared artwork, layers, keys, labels and AS2 source. Each instance has its own placement and playhead. Frame scripts run with the current instance as `this`. The IDE stores the definition in the SVG project and exports it as a SWF sprite.
 
 ## Create and edit a definition
 
@@ -11,17 +11,23 @@ Select figures on the current layer with **Obj**, a marquee or Ctrl+click/tap. R
 | Action | Effect |
 |---|---|
 | Double-click or double-tap the name, or press **Place** | Adds an independent instance to the current layer and frame. Move it with **Obj**. |
-| **Edit** | Opens the shared artwork in local coordinates. **Done editing symbol** returns to the Stage. All instances use the updated artwork. |
-| **Code** | Opens or raises the movable editor for this definition. The source is shared by all instances. |
+| **Edit** | Opens the shared timeline and artwork in local coordinates. **Back** restores the enclosing timeline and playhead. |
+| **Code** | Opens or raises the movable editor for frame one. The source is shared by all instances. |
 | **Rename** | Changes the displayed name. |
 | **ID** | Changes the case-sensitive string used in `attachMovie`. Update any code that passes the old ID. |
-| **Delete** | Removes an unused definition. Remove its placements from all keys and references from other definitions first. |
+| **Delete** | Shows each key or definition that uses the MovieClip. **Remove All & Delete** removes those placements and the definition as one Undo item. |
 
 Library names and linkage IDs can be up to 64 characters. They start with a letter from A–Z or a–z, or an underscore. The remaining characters can also include digits, hyphens and dots. The **ID** tool on the drawing pane sets the instance name used by its parent script.
 
+## Edit the clip timeline
+
+After **Edit**, use **Layers** and **Timeline** to add tracks, create keys, set labels, and preview the animation. MovieClips inherit the Stage FPS and have their own length. **F9** or **Movie → Edit AS2** edits the selected frame. Use **В MovieClip** on a local selection to make a nested definition. **Back** returns one level.
+
+A figure converted to a MovieClip keeps its **Movie → Button** action on the timeline where the action was assigned. Use **Test** on the Stage when a click needs to reach the Stage. Test within a clip runs its own timeline. The SVG cover shows its visible first exposure.
+
 ## Apply a script
 
-**Apply** or **Ctrl+S** in the code window checks and stores up to 8192 UTF-8 bytes of source. **Apply & Test** or **Ctrl+Enter** also runs the current scene. Compilation errors appear in the code window and leave the previous applied source in place. Close the window with **Close**, **Ctrl+W**, or **Esc**. Save the SVG project to persist the applied source.
+**Apply** or **Ctrl+S** in the code window checks and stores up to 8192 UTF-8 bytes of source. **Apply & Test** or **Ctrl+Enter** starts the selected MovieClip in Test. Compilation errors appear in the code window and leave the previous applied source in place. Close the window with **Close**, **Ctrl+W**, or **Esc**. For an edited draft, choose **Apply & Close**, **Discard**, or **Keep Editing**. **Apply & Close** waits for compilation and preserves the draft if it fails. Save the SVG project to persist the applied source.
 
 This script changes the active instance's rotation and, if the definition contains an object named `left`, moves that child by eight pixels within the clip.
 

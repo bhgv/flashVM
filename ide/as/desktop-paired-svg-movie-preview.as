@@ -5,8 +5,8 @@
 
 // EN: Build the same bytes as export and return a copied primitive to the owner.
 // RU: Собрать байты экспорта и вернуть владельцу копию в виде строки.
-asinc function buildDesktopSVGTest(source, build, tools, encode) {
-    var built = build(source, tools[0], tools[1], vfs, String, flash.display.BitmapData);
+asinc function buildDesktopSVGTest(source, build, tools, encode, focus) {
+    var built = build(source, tools[0], tools[1], vfs, String, flash.display.BitmapData, focus);
     var parts = built[0];
     var result = "!Could not build the test movie";
     if (built[1]) {
@@ -125,7 +125,7 @@ advanceDesktopSVGTest = function(editor) {
 
 // EN: Freeze prior edits, compile off-owner and start a fresh test on frame one.
 // RU: Зафиксировать предыдущие правки, собрать в фоне и начать с первого кадра.
-testDesktopSVGMovie = function(editor) {
+testDesktopSVGMovie = function(editor, slot) {
     if (editor.sceneTesting) {
         var stopped = _root.stopDesktopSVGTest(editor);
     } else {
@@ -136,11 +136,15 @@ testDesktopSVGMovie = function(editor) {
             var ticket = editor.movieTicket;
             editor.sceneNotice = "Building test movie";
             var ordered = _root.stopDesktopSVGPlayback(editor);
+            var focus = editor.frame[9][12];
+            if (slot) {
+                focus = slot;
+            }
             var queued = _root.queueDesktopEditorJob(editor, ["movieSnapshot"], function(reply) {
                 if (!editor.closed * editor.sceneTesting * !(ticket - editor.movieTicket)) {
                     editor.sceneMovieRate = reply[3]; // EN/RU: Guest FPS from snapshot / кадров/с снимка.
                     var task = _root.buildDesktopSVGTest(reply[2], _root.buildDesktopSVGMovie,
-                        _root.desktopSVGMovieTools(), _root.desktopFrameHex);
+                        _root.desktopSVGMovieTools(), _root.desktopFrameHex, focus);
                     editor.movieTask = task;
                     var watched = task.onDone(function(result) {
                         if (!editor.closed * editor.sceneTesting * !(ticket - editor.movieTicket)) {

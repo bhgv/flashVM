@@ -25,9 +25,12 @@ openDesktopClipSource = function(editor, slot) {
     var entry = _root.desktopClipEntry(editor, slot);
     if (!!entry[3] * !editor.closed) {
         var draft = editor.clipDrafts[slot];
+        var replacing = false;
         if (!!draft * !!(draft.number - entry[3])) {
-            var closed = _root.closeDesktopClipWindow(draft);
-            draft = false;
+            replacing = true;
+            var retired = _root.requestDesktopClipClose(draft, function() {
+                var opened = _root.openDesktopClipSource(editor, slot);
+            }, false);
         }
         if (!draft) {
             draft = [];
@@ -51,7 +54,9 @@ openDesktopClipSource = function(editor, slot) {
             var bound = _root.bindDesktopClipWindow(draft, desktopFrontWidth, desktopFrontHeight);
             var reading = _root.readDesktopClipSource(draft);
         }
-        var raised = _root.focusDesktopClipWindow(draft);
+        if (!replacing) {
+            var raised = _root.focusDesktopClipWindow(draft);
+        }
     }
 };
 
@@ -93,6 +98,7 @@ readDesktopClipSource = function(draft) {
 // RU: Показать состояние редактора и опубликовать плавающий слой.
 showDesktopClipSource = function(draft) {
     draft.pane.status.text = draft.message;
+    var controls = _root.paintDesktopClipButtons(draft);
     var shown = _root.presentDesktopEditor();
 };
 
@@ -108,8 +114,23 @@ syncDesktopClipSources = function(editor) {
             if (!!entry[3] * !(entry[3] - draft.number)) {
                 draft.title = entry[1];
                 draft.pane.title.text = draft.title + " · AS2";
+                if (draft.detached) {
+                    draft.detached = false;
+                    draft.buttonsDrawn = false;
+                    draft.message = "";
+                    var shown = _root.showDesktopClipSource(draft);
+                }
             } else {
-                var closed = _root.closeDesktopClipWindow(draft);
+                if (_root.dirtyDesktopClipDraft(draft)) {
+                    if (!draft.detached) {
+                        draft.detached = true;
+                        draft.buttonsDrawn = false;
+                        draft.message = "MovieClip was removed. Undo or copy the draft.";
+                        var shown = _root.showDesktopClipSource(draft);
+                    }
+                } else {
+                    var closed = _root.closeDesktopClipWindow(draft);
+                }
             }
         }
         at = at + 1;

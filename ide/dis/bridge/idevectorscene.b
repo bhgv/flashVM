@@ -7,6 +7,8 @@ SceneImageInput: con 196608;    # Compressed bytes per library image.
 SceneImagePixels: con 1048576;  # Total decoded pixels per library image.
 SceneImageExtent: con 2880;     # Public BitmapData extent in either dimension.
 SceneSlots: con 16;             # Stable one-based definition slots.
+SceneLayers: con 8;             # Maximum layers per timeline.
+SceneDefaultFps: con 12;        # Canonical inherited symbol timing field.
 SceneKeys: con 64;              # Maximum sum of keyed exposures over all layers.
 SceneFrames: con 120;           # One-based authored frame numbers.
 SceneMaxFps: con 60;             # Maximum integer frames per second in movie timing.
@@ -134,6 +136,7 @@ scenequad(nodes: array of Node): int
 
 
 include "idevectorsceneactions.b";
+include "idevectorscenetimeline.b";
 
 
 # EN: Check timing, layer/asset/key order, references, limits and object identities
@@ -143,7 +146,8 @@ include "idevectorsceneactions.b";
 scenevalid(sys: Sys, source: string, r: ref Reader): int
 {
     (count, lines) := sys->tokenize(source, "\n");
-    if (count == 0 || count > 1 + 2*SceneFrames + SceneSlots*(MaxShapes+2) + 8 + SceneKeys*(MaxShapes+1)) {
+    timelineRows := 1 + 2*SceneFrames + SceneLayers + SceneKeys*(MaxShapes+1);
+    if (count == 0 || count > (SceneSlots+1)*(timelineRows+2)) {
         return 0;
     }
     assets := array[SceneSlots] of string;
@@ -156,26 +160,9 @@ scenevalid(sys: Sys, source: string, r: ref Reader): int
     namedchildren := 0;
     group := -1;
     groupchildren := 0;
-    layers := array[8] of string;
-    names := array[SceneKeys*MaxShapes] of string;
-    owners := array[len names] of int;
-    known := 0;
-    layer := 0;
-    key := 0;
-    action := 0;
-    label := 0;
-    timing := 0;
-    labels := array[SceneFrames+1] of string;
-    artwork := 0;
-    keys := 0;
-    objects := 0;
-    leaves := 0;
-    nodes := 0;
-    maxobjects := 0;
-    maxnodes := 0;
-    totalobjects := 0;
-    totalnodes := 0;
-    keynames := array[MaxShapes] of string;
+    root := newscenetimeline();
+    clip: ref SceneTimeline = nil;
+    clipSlot := -1;
     for (; lines != nil; lines = tl lines) {
         line := hd lines;
         if (len line < 3 || line[1] != '|') {
@@ -184,56 +171,33 @@ scenevalid(sys: Sys, source: string, r: ref Reader): int
         if (groupchildren && line[0] != 'A') {
             return 0;
         }
-        case line[0] {
-        'M' =>
-            words := sceneitems(sys, line, "|", 3);
-            if (timing || action || label || artwork || words == nil) {
-                return 0;
-            }
-            fps := integer(words[1], r);
-            frames := integer(words[2], r);
-            if (fps < 1 || fps > SceneMaxFps || frames < 0 || frames > SceneFrames) {
-                return 0;
-            }
-            timing = 1;
-        'S' =>
-            words := sceneitems(sys, line, "|", 3);
-            if (artwork || words == nil) {
-                return 0;
-            }
-            frame := integer(words[1], r);
-            if (frame <= action || frame > SceneFrames || !sceneaction(words[2])) {
-                return 0;
-            }
-            action = frame;
-        'N' =>
-            words := sceneitems(sys, line, "|", 3);
-            if (artwork || words == nil) {
-                return 0;
-            }
-            frame := integer(words[1], r);
-            name := words[2];
-            if (frame <= label || frame > SceneFrames || !validobjectid(name)) {
-                return 0;
-            }
-            for (i := 1; i <= label; i++) {
-                if (labels[i] == name) {
+        if (clip != nil) {
+            if (line[0] == 'E') {
+                words := sceneitems(sys, line, "|", 2);
+                (valid, leaves, nodes) := scenetimelineextent(clip);
+                if (words == nil || integer(words[1], r) != clipSlot+1 || !valid || r.bad) {
                     return 0;
                 }
+                painted[clipSlot] = leaves;
+                rendered[clipSlot] = nodes;
+                clip = nil;
+            } else if (!scenetimelinerow(sys, line, r, clip, painted, rendered, 1)) {
+                return 0;
             }
-            labels[frame] = name;
-            label = frame;
-        'V' or 'B' or 'G' =>
-            artwork = 1;
+            continue;
+        }
+        case line[0] {
+        'V' or 'B' or 'G' or 'T' =>
+            root.artwork = 1;
             n := 8;
-            if (line[0] == 'B') {
+            if (line[0] == 'B' || line[0] == 'T') {
                 n = 7;
             }
             if (line[0] == 'G') {
                 n = 4;
             }
             words := sceneitems(sys, line, "|", n);
-            if (layer || words == nil) {
+            if (root.layer || words == nil) {
                 return 0;
             }
             slot := integer(words[1], r)-1;
@@ -257,14 +221,24 @@ scenevalid(sys: Sys, source: string, r: ref Reader): int
                 if (!rendered[slot]) {
                     return 0;
                 }
+            } else if (line[0] == 'T') {
+                if (!sceneclipidentity(slot, integer(words[3], r), words[4],
+                    integer(words[5], r), integer(words[6], r), clipnumbers, clipids)) {
+                    return 0;
+                }
+                clipSlot = slot;
+                clip = newscenetimeline();
             } else {
                 group = slot;
                 groups[slot] = 1;
                 namedchildren = 0;
                 painted[slot] = 0;
                 groupchildren = integer(words[3], r);
-                if (groupchildren <= 0 || groupchildren > MaxShapes) {
+                if (groupchildren < 0 || groupchildren > MaxShapes) {
                     return 0;
+                }
+                if (!groupchildren) {
+                    painted[slot] = rendered[slot] = 1;
                 }
             }
         'A' =>
@@ -308,115 +282,20 @@ scenevalid(sys: Sys, source: string, r: ref Reader): int
             }
             groupchildren--;
         'C' =>
-            if (layer || !sceneclip(sys, line, r, groups, clipnumbers, clipids)) {
+            if (root.layer || !sceneclip(sys, line, r, groups, clipnumbers, clipids)) {
                 return 0;
-            }
-        'L' =>
-            artwork = 1;
-            words := sceneitems(sys, line, "|", 3);
-            if (words == nil) {
-                words = sceneitems(sys, line, "|", 4);
-                if (words == nil || words[3] != "1") {
-                    return 0;
-                }
-            }
-            if (layer >= len layers || (layer && !key) || words == nil ||
-                !validobjectid(words[1]) || (words[2] != "0" && words[2] != "1")) {
-                return 0;
-            }
-            for (i := 0; i < layer; i++) {
-                if (layers[i] == words[1]) {
-                    return 0;
-                }
-            }
-            layers[layer++] = words[1];
-            totalobjects += maxobjects;
-            totalnodes += maxnodes;
-            maxobjects = maxnodes = key = 0;
-        'K' =>
-            words := sceneitems(sys, line, "|", 2);
-            if (words == nil) {
-                words = sceneitems(sys, line, "|", 3);
-                if (words == nil || len words[2] != 1 || words[2][0] < '1' || words[2][0] > '7') {
-                    return 0;
-                }
-            }
-            if (!layer || words == nil || ++keys > SceneKeys) {
-                return 0;
-            }
-            frame := integer(words[1], r);
-            if (frame <= key || frame > SceneFrames || (!key && frame != 1)) {
-                return 0;
-            }
-            key = frame;
-            objects = nodes = leaves = 0;
-        'P' =>
-            words := sceneitems(sys, line, "|", 8);
-            if (words == nil) {
-                words = sceneitems(sys, line, "|", 9);
-                if (words == nil) {
-                    return 0;
-                }
-                target := integer(words[8], r);
-                if (target <= 0 || target > SceneFrames) {
-                    return 0;
-                }
-            }
-            if (!key || words == nil || objects >= MaxShapes) {
-                return 0;
-            }
-            name := words[1];
-            if (name != "~") {
-                if (!validobjectid(name)) {
-                    return 0;
-                }
-                for (i := 0; i < objects; i++) {
-                    if (keynames[i] == name) {
-                        return 0;
-                    }
-                }
-                for (i = 0; i < known && names[i] != name; i++) {
-                }
-                if (i < known && owners[i] != layer) {
-                    return 0;
-                }
-                if (i == known) {
-                    names[known] = name;
-                    owners[known++] = layer;
-                }
-            }
-            keynames[objects++] = name;
-            geometry := scenepath(words, 3, r);
-            slot := integer(words[2], r);
-            if (len geometry == 0 || slot < 0 || slot > SceneSlots) {
-                return 0;
-            }
-            size := len geometry;
-            parts := 1;
-            if (slot) {
-                if (!rendered[slot-1] || !scenequad(geometry)) {
-                    return 0;
-                }
-                size = rendered[slot-1];
-                parts = painted[slot-1];
-            }
-            nodes += size;
-            leaves += parts;
-            if (leaves > maxobjects) {
-                maxobjects = leaves;
-            }
-            if (nodes > maxnodes) {
-                maxnodes = nodes;
             }
         * =>
-            return 0;
+            if (!scenetimelinerow(sys, line, r, root, painted, rendered, 0)) {
+                return 0;
+            }
         }
         if (r.bad) {
             return 0;
         }
     }
-    return groupchildren == 0 && layer != 0 && key != 0 && totalobjects+maxobjects <= MaxShapes &&
-        totalnodes+maxnodes <= MaxTotal;
+    (valid, nil, nil) := scenetimelineextent(root);
+    return groupchildren == 0 && clip == nil && valid;
 }
 
 

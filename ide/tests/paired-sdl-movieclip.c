@@ -13,10 +13,13 @@
 #define HEIGHT 640        /* Fixture desktop height in pixels. */
 #define RED 0xe04444      /* Color of the named rectangle. */
 #define HOLD_MS 500       /* Minimum elapsed time for a long tap. */
+#define TAP_INTERVAL 125  /* Gap in milliseconds between native taps. */
+#define WAIT_TARGET 25    /* Milliseconds between fixture coordinate checks. */
 
 static int phase;         /* Await artwork, await menu, or finish. */
 static int x, y;          /* The selected rectangle's context point. */
 static Uint32 start;      /* Time the held contact was queued. */
+static int tap_x, tap_y;  /* Displayed library row supplied by the AS observer. */
 
 
 /* EN: Fail if SDL discards a copied input event.
@@ -58,6 +61,38 @@ static void touch(Uint32 type, int px, int py)
     event.tfinger.x = ((float)px + 0.25f) / WIDTH;
     event.tfinger.y = ((float)py + 0.25f) / HEIGHT;
     post(&event);
+}
+
+
+/* EN: Post real SDL contacts after the observer publishes the displayed hit point.
+ * RU: Отправить контакты SDL после публикации координат отображаемой записи. */
+static Uint32 SDLCALL library_taps(Uint32 interval, void *data)
+{
+    FILE *target;
+    int ready;
+    (void)data;
+    if (interval == WAIT_TARGET)
+    {
+        target = fopen("library-tap.txt", "r");
+        if (!target)
+        {
+            return WAIT_TARGET;
+        }
+        ready = fscanf(target, "%d%d", &tap_x, &tap_y) == 2;
+        fclose(target);
+        if (!ready)
+        {
+            return WAIT_TARGET;
+        }
+    }
+    touch(SDL_FINGERDOWN, tap_x, tap_y);
+    touch(SDL_FINGERUP, tap_x, tap_y);
+    if (interval == WAIT_TARGET)
+    {
+        return TAP_INTERVAL;
+    }
+    puts("PASS SDL delivered a double tap to the displayed library row");
+    return 0;
 }
 
 
@@ -121,6 +156,11 @@ static void inspect(SDL_Renderer *renderer, int finger)
             touch(SDL_FINGERUP, x, y);
             touch(SDL_FINGERDOWN, x + 40, y + 35);
             touch(SDL_FINGERUP, x + 40, y + 35);
+            if (!SDL_AddTimer(WAIT_TARGET, library_taps, NULL))
+            {
+                fprintf(stderr, "MovieClip SDL timer: %s\n", SDL_GetError());
+                exit(2);
+            }
             puts("PASS SDL long tap drew the MovieClip menu before release");
         }
         else

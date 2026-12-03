@@ -10,4 +10,6 @@ Right-click or long-tap the artwork and choose **Редактор кода**. Th
 2. Choose **Apply** to check and store the script, or **Apply & Test** to run the scene. The status shows any compiler error.
 3. Save the SVG to keep the applied script between sessions. Reopening **Code** brings the same window forward.
 
+The close confirmation offers Apply & Close, Discard and Keep Editing.
+
 [MovieClip script and linkage guide](../MOVIECLIP-AUTHORING.md)

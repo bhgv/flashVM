@@ -50,7 +50,7 @@ desktopSVGClipModel = function(model, transform, point) {
             result = existing;
         } else {
             var slot = model.freeSymbol(library);
-            if (selected.length * slot * scene[0][model.layer][1] * !model.locked() * !model.symbolSlot) {
+            if (selected.length * slot * scene[0][model.layer][1] * !model.locked()) {
                 var box = model.selectionBounds(selected);
                 var width = Math.max(1, box[2] - box[0]);
                 var height = Math.max(1, box[3] - box[1]);
@@ -65,12 +65,27 @@ desktopSVGClipModel = function(model, transform, point) {
                 var list = [];
                 var at = 0;
                 var index = 0;
+                var lifted = 0;
+                var links = false;
                 while (Math.max(0, model.shapes.length - at)) {
                     var shape = model.shapes[at];
                     if (model.selectionIndex(selected, at) + 1) {
                         var edit = [shape, origin, 1, [0, 0], [0, 0], 0, 0, selected];
                         var child = transform(edit, [0, 0], point, []);
-                        child[8] = 0;
+                        if (child[8]) {
+                            links = true;
+                            var hops = 0;
+                            if (child[10]) {
+                                hops = child[10];
+                            }
+                            if (!hops) {
+                                lifted = Math.max(lifted, child[8]);
+                            }
+                            child[10] = 0 - 1;
+                            if (model.symbolSlot * Math.max(0, hops + 1)) {
+                                child[10] = hops + 1;
+                            }
+                        }
                         var included = parts.push(child);
                         index = list.length;
                     } else {
@@ -81,8 +96,16 @@ desktopSVGClipModel = function(model, transform, point) {
                 var tagged = model.identify(parts);
                 var placed = list.splice(index, 0, instance);
                 var next = library.slice();
-                next[slot - 1] = [info[1], "g", parts, [0, 0, width, height], info];
+                var entry = [info[1], "g", parts, [0, 0, width, height], info];
+                if (links) {
+                    entry = model.withClipTimeline(entry, model.assetScene(entry, next, model.movieTiming(scene)[0]));
+                }
+                next[slot - 1] = entry;
                 var artwork = model.sceneArtwork(scene, scene[0], next);
+                if (lifted) {
+                    var timing = model.movieTiming(scene);
+                    artwork[4] = [timing[0], Math.max(timing[1], lifted)];
+                }
                 var revision = model.changeExposure(artwork, model.layer, model.frame, list);
                 if (model.adoptScene(revision, model.layer, model.frame)) {
                     model.tool = 6;

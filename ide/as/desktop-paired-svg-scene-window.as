@@ -69,6 +69,9 @@ raiseDesktopScenePalette = function(editor) {
 // EN: Keep palettes in view during a native viewport resize, before Dis replies.
 // RU: Удержать палитры в видимой области при изменении окна до ответа Dis.
 resizeDesktopScenePalettes = function(width, height) {
+    if (desktopLibraryRemoval) {
+        var review = _root.paintDesktopLibraryRemoval(desktopLibraryRemoval, width, height);
+    }
     var slot = 1;
     while (Math.max(0, 9 - slot)) {
         var editor = desktopSVG[slot];

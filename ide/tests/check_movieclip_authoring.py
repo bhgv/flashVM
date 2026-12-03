@@ -57,13 +57,15 @@ def check_native_input(args, root, vector, mode):
         ("touch", (vector, observer, group), "PASS SDL long tap drew the MovieClip menu before release"),
     ):
         movie = build_movie(root / f"{gesture}.swf", args.as2, args.fir, args.swl, observers, fps=60)
+        traces = (trace,)
+        if gesture == "touch":
+            traces += ("PASS SDL delivered a double tap to the displayed library row",)
         drawing = run_grid(args, root / f"{gesture}-{mode[2:]}", movie, mode, ARTWORK,
-                           "FVM_PAIRED_TEST_MOVIECLIP_" + gesture.upper(), (trace,))
-        scene = ET.parse(drawing).getroot().find(SVG + "metadata").text.splitlines()
-        if "C|1|1|MovieClip1|95|75|~" not in scene or "G|1|MovieClip1|1" not in scene:
-            raise RuntimeError(f"{gesture} did not convert the hit artwork")
-        if len([row for row in scene if row.startswith("P|")]) != 3:
-            raise RuntimeError(f"{gesture} left a provisional drawing edit")
+                           "FVM_PAIRED_TEST_MOVIECLIP_" + gesture.upper(), traces)
+        expected = "MovieClip1|1|4|false" if gesture == "touch" else "MovieClip1|1|3|true"
+        result = drawing.with_name("native-movieclip-ok.txt")
+        if result.read_text() != expected:
+            raise RuntimeError(f"{gesture} did not produce the expected native MovieClip result")
         print(f"PASS {mode}: {gesture} opened and used the MovieClip context menu")
 
 

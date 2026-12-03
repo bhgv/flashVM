@@ -12,19 +12,32 @@ pressDesktopClipWindow = function(draft, x, y) {
     var drag = !button * !Math.max(0, y - pane._y - 24);
     var captured = [draft, drag, x - pane._x, y - pane._y];
     if (button) {
-        if (Math.max(0, button - 2)) {
-            if (!draft.committing) {
-                var closed = _root.closeDesktopClipWindow(draft);
-            }
-        } else {
-            var applied = _root.applyDesktopClipSource(draft, !(button - 2));
-        }
+        var handled = _root.pressDesktopClipButton(draft, button);
     } else {
-        if (!drag * !!draft.frame) {
+        if (!drag * !!draft.frame * !draft.closeRequest) {
             captured[4] = _root.placeDesktopFrameCaret(draft, x, y, desktopEditorShift);
         }
     }
     desktopClipPointer = captured;
+};
+
+
+// EN: Route a copied button hit to editing or to the pending close decision.
+// RU: Направить нажатие в редактор или к текущему решению о закрытии.
+pressDesktopClipButton = function(draft, button) {
+    if (draft.confirmClose) {
+        var choice = button;
+        if (!(button - 4)) {
+            choice = 8;
+        }
+        var resolved = _root.chooseDesktopClipClose(draft, choice);
+    } else {
+        if (Math.max(0, button - 2)) {
+            var closed = _root.requestDesktopClipClose(draft, false, false);
+        } else {
+            var applied = _root.applyDesktopClipSource(draft, !(button - 2));
+        }
+    }
 };
 
 
@@ -64,8 +77,12 @@ routeDesktopClipWindowPointer = function(kind, code, phase, x, y) {
             }
             consumed = true;
         } else {
-            if (down * !!desktopClipFocus) {
-                var blurred = _root.focusDesktopClipWindow(false);
+            if (desktopClipFocus.closeRequest) {
+                consumed = true;
+            } else {
+                if (down * !!desktopClipFocus) {
+                    var blurred = _root.focusDesktopClipWindow(false);
+                }
             }
         }
     }
@@ -80,15 +97,22 @@ routeDesktopClipWindowPointer = function(kind, code, phase, x, y) {
 // RU: Направить клавиши в активный исходник, включая локальное применение кода.
 handleDesktopClipWindowKey = function(draft, kind, code, phase, text, control) {
     var command = !(kind - 1) * !!phase;
-    if (command * (!(code - 27) + control * !(code - 87))) {
-        if (!draft.committing) {
-            var closed = _root.closeDesktopClipWindow(draft);
+    if (draft.closeRequest) {
+        if (command * !(code - 27)) {
+            var kept = _root.chooseDesktopClipClose(draft, 8);
+        }
+        if (command * !(code - 13)) {
+            var applied = _root.chooseDesktopClipClose(draft, 6);
         }
     } else {
-        if (command * control * (!(code - 13) + !(code - 83))) {
-            var saved = _root.applyDesktopClipSource(draft, !(code - 13));
+        if (command * (!(code - 27) + control * !(code - 87))) {
+            var closed = _root.requestDesktopClipClose(draft, false, false);
         } else {
-            var typed = _root.handleDesktopEditorKey(draft, kind, code, phase, text, control);
+            if (command * control * (!(code - 13) + !(code - 83))) {
+                var saved = _root.applyDesktopClipSource(draft, !(code - 13));
+            } else {
+                var typed = _root.handleDesktopEditorKey(draft, kind, code, phase, text, control);
+            }
         }
     }
     return true;

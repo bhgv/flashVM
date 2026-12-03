@@ -68,11 +68,15 @@ paintDesktopSVGScenePanel = function(editor) {
 // RU: Собрать подтверждённую вкладку и её состояние в теле палитры.
 paintDesktopSVGSceneControls = function(editor, panel, width, view) {
     var tabs = ["Layers", "Timeline", "Library", "Movie"];
+    var count = tabs.length + !!view[12];
     var at = 0;
     while (Math.max(0, tabs.length - at)) {
         var tab = _root.paintDesktopSVGSceneButton(panel, at + 1, tabs[at],
-            [width * at / tabs.length, 0, width / tabs.length, 19], !(editor.sceneTab - at - 1));
+            [width * at / count, 0, width / count, 19], !(editor.sceneTab - at - 1));
         at = at + 1;
+    }
+    if (view[12]) {
+        var back = _root.paintDesktopSVGSceneButton(panel, 86, "Back", [width * at / count, 0, width / count, 19], false);
     }
     var painters = [_root.paintDesktopSVGLayers, _root.paintDesktopSVGTimeline,
         _root.paintDesktopSVGLibrary, _root.paintDesktopSVGMovie, _root.paintDesktopSVGObjects];

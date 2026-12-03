@@ -74,10 +74,11 @@ startDesktopSVG = function(editor, source) {
             _root.desktopSVGSceneLimits, _root.desktopSVGSymbols,
             _root.desktopSVGSceneCover, _root.desktopSVGSceneFile, [_root.desktopSVGLayerActions, _root.desktopSVGKeyRetime],
             [_root.desktopSVGLibraryActions, _root.desktopSVGLibraryPlace,
-                [_root.desktopSVGClipModel, _root.desktopSVGClipProperties, _root.desktopSVGClipClipboard]],
+                [_root.desktopSVGClipModel, _root.desktopSVGClipProperties, _root.desktopSVGClipClipboard,
+                    _root.desktopSVGClipTimeline, _root.desktopSVGAssetFrames, _root.desktopSVGLibraryRemove]],
             [_root.desktopSVGClipboardModel, _root.desktopSVGTween, _root.desktopSVGMovie,
                 _root.desktopSVGGroups, _root.desktopSVGAssetOrder, _root.desktopSVGFrameModel,
-                _root.desktopSVGSceneRead, _root.desktopSVGFrameLabels]]);
+                [_root.desktopSVGSceneRead, _root.desktopSVGSceneRecordRead], _root.desktopSVGFrameLabels]]);
     var watched = editor.task.onDone(function(result) {
         editor.task = false;
         editor.pending = false;

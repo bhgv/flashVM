@@ -23,6 +23,13 @@ desktopSVGClipProperties = function(model) {
             var entry = model.sceneValue()[1][job[2] - 1];
             result = [job[0], "clipSourceRead", entry[4]];
         }
+        if (!op.indexOf("clipDeletePlan")) {
+            result = [job[0], "clipDeletePlan", model.clipDeletePlan(job[2])];
+        }
+        if (!(op.length - 10) * !op.indexOf("clipDelete")) {
+            var completed = finish();
+            var removed = model.removeMovieClip(job[2], job[3], job[4]);
+        }
         if (!op.indexOf("clipProperty")) {
             var completed = finish();
             var changed = model.putClipProperty(model.sceneValue(), job[2], job[3], job[4], job[5]);
@@ -87,16 +94,19 @@ desktopSVGClipProperties = function(model) {
                             var properties = info.slice();
                             properties[field] = value;
                             updated[4] = properties;
+                            if (!(field - 2) * !!updated[5]) {
+                                var timeline = updated[5].slice();
+                                timeline[1] = timeline[1].slice();
+                                timeline[1][1] = value;
+                                updated[5] = timeline;
+                            }
                         }
                         var next = library.slice();
                         next[slot - 1] = updated;
                         var selection = model.picked();
-                        var edit = model.symbolSlot;
-                        allowed = model.adoptScene(model.sceneArtwork(scene, scene[0], next), model.layer, model.frame);
+                        var root = model.rootScene();
+                        allowed = model.adoptDocument(model.sceneArtwork(root, root[0], next));
                         if (allowed) {
-                            if (edit) {
-                                var opened = model.openSymbol(model.scene, edit);
-                            }
                             model.select(selection);
                         }
                     }

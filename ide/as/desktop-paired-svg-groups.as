@@ -9,7 +9,10 @@ desktopSVGGroups = function(model, bounds) {
     // EN: Return the content bounds of a nonempty collection of placements.
     // RU: Вернуть рамку непустого набора размещённых объектов.
     model.groupBounds = function(parts) {
-        var box = bounds(parts[0]);
+        var box = [0, 0, 1, 1];
+        if (parts.length) {
+            box = bounds(parts[0]);
+        }
         var at = 1;
         while (Math.max(0, parts.length - at)) {
             var other = bounds(parts[at]);

@@ -36,17 +36,7 @@ desktopSVGClipboardModel = function(model, encode) {
         return result;
     };
 
-    // EN: Compare canonical geometry and resolved references without render IDs.
-    // RU: Сравнить геометрию и разрешённые ссылки без ID отображения.
-    var samePath = function(a, b) {
-        var link = true;
-        if (!!a[7] + !!b[7]) {
-            link = !(a[7] - b[7]);
-        }
-        return link * !(a[0] - b[0]) * !(a[1] - b[1]) * !(a[2] - b[2]) *
-            same(a[4], b[4]) * same("" + a[6], "" + b[6]) *
-            same("" + a[9], "" + b[9]) * same(encode(a[3]), encode(b[3]));
-    };
+    var samePath = model.clipSamePath;
 
     // EN: Reuse an identical definition and preserve a different same-named asset.
     // RU: Использовать тождественное определение, сохранив другой одноимённый ресурс.
@@ -57,7 +47,7 @@ desktopSVGClipboardModel = function(model, encode) {
                 result = same(a[2][3], b[2][3]);
             } else {
                 if (!a[1].indexOf("g")) {
-                    result = !(a[2].length - b[2].length) * model.sameClipEntry(a, b);
+                    result = !(a[2].length - b[2].length) * model.sameClipEntry(a, b, samePath);
                     var at = 0;
                     while (result * Math.max(0, a[2].length - at)) {
                         result = samePath(a[2][at], b[2][at]);
@@ -124,20 +114,15 @@ desktopSVGClipboardModel = function(model, encode) {
             var original = dependencies[at];
             var asset = source[original - 1];
             if (!asset[1].indexOf("g")) {
-                var shapes = [];
-                var index = 0;
-                while (Math.max(0, asset[2].length - index)) {
-                    var shape = asset[2][index].slice();
+                var copyPath = function(old) {
+                    var shape = old.slice();
                     if (shape[7]) {
                         shape[7] = mapped[shape[7]];
                     }
                     shape[5] = 0;
-                    var added = shapes.push(shape);
-                    index = index + 1;
-                }
-                var tagged = model.identify(shapes);
-                asset = asset.slice();
-                asset[2] = shapes;
+                    return shape;
+                };
+                asset = model.copyClipArtwork(asset, library, copyPath);
             }
             slot = admit(library, asset);
             mapped[original] = slot;
@@ -161,7 +146,7 @@ desktopSVGClipboardModel = function(model, encode) {
                 target = model.selected;
             }
             if (model.hasObjectId(object[6], model.selected) +
-                model.otherLayerId(model.scene, model.layer, object[6])) {
+                model.otherLayerId(model.sceneValue(), model.layer, object[6])) {
                 object[6] = "";
             }
             var added = list.splice(target, !!(model.selected + 1), object);
@@ -176,7 +161,7 @@ desktopSVGClipboardModel = function(model, encode) {
                     object[7] = slot;
                     ready = !!slot;
                 }
-                if (ready * !model.symbolSlot) {
+                if (ready) {
                     var changed = model.changeExposure(model.sceneArtwork(scene, scene[0], library),
                         model.layer, model.frame, list);
                     if (model.adoptScene(changed, model.layer, model.frame)) {

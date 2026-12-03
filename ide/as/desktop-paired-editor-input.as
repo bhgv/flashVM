@@ -78,6 +78,18 @@ dispatchDesktopFocusedKey = function(kind, code, phase, text, control) {
     var terminal = _root.activeDesktopShell();
     var svg = _root.activeDesktopSVG();
     var consumed = false;
+    if (desktopLibraryRemoval) {
+        consumed = _root.handleDesktopLibraryRemovalKey(kind, code, phase);
+    } else {
+        consumed = _root.dispatchDesktopEditorFocus(terminal, svg, kind, code, phase, text, control);
+    }
+    return consumed;
+};
+
+
+// EN/RU: Route keys after a modal library review / направить клавиши после окна удаления.
+dispatchDesktopEditorFocus = function(terminal, svg, kind, code, phase, text, control) {
+    var consumed = false;
     if (desktopField) {
         consumed = _root.handleDesktopFieldKey(kind, code, phase, text, control);
     } else {

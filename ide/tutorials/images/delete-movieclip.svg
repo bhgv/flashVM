@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="148" viewBox="0 0 480 148">
+  <title>Review MovieClip references</title>
+  <path fill="#f7faff" stroke="none" stroke-width="1" d="M 0 0 L 480 0 L 480 148 L 0 148 Z"/>
+  <path fill="#1b3159" stroke="none" stroke-width="1" d="M 0 0 L 480 0 L 480 29 L 0 29 Z"/>
+  <text x="14" y="20" font-family="monospace" font-size="13" fill="#f7faff">Delete MovieClip · Badge</text>
+  <path fill="#ffffff" stroke="#2855c1" stroke-width="1" d="M 23 43 L 457 43 L 457 102 L 23 102 Z"/>
+  <text x="34" y="66" font-family="monospace" font-size="12" fill="#142442">Stage / Layer_1 / frame 1  (2)</text>
+  <text x="34" y="87" font-family="monospace" font-size="12" fill="#142442">Banner / Motion / frame 3  (1)</text>
+  <path fill="#aed4f2" stroke="#2855c1" stroke-width="1" d="M 218 112 L 370 112 L 370 134 L 218 134 Z M 379 112 L 457 112 L 457 134 L 379 134 Z"/>
+  <text x="229" y="126" font-family="monospace" font-size="10" fill="#142442">Remove All &amp; Delete</text>
+  <text x="398" y="126" font-family="monospace" font-size="10" fill="#142442">Cancel</text>
+</svg>

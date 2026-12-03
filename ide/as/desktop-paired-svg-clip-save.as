@@ -9,14 +9,18 @@ finishDesktopClipApply = function(draft, message) {
     draft.message = message;
     draft.applying = false;
     draft.committing = false;
+    draft.applyingClose = false;
     var released = _root.releaseDesktopFrameEdit(draft.editor, draft);
     var shown = _root.showDesktopClipSource(draft);
+    if (!!draft.closeRequest * !draft.confirmClose) {
+        var checked = _root.checkDesktopClipClose(draft);
+    }
 };
 
 
 // EN: Submit the checked bytes at the reserved document position with a source guard.
 // RU: Отправить проверенные байты в зарезервированной позиции с проверкой исходника.
-commitDesktopClipSource = function(draft, source, test) {
+commitDesktopClipSource = function(draft, source, test, revision) {
     var editor = draft.editor;
     var entry = draft.entry;
     draft.entry = false;
@@ -29,12 +33,18 @@ commitDesktopClipSource = function(draft, source, test) {
                 var message = reply[9][5];
                 if (!message) {
                     draft.original = source;
+                    draft.synced = revision;
                     message = "Code applied";
                 }
+                var close = draft.applyingClose * !reply[9][5];
                 var completed = _root.finishDesktopClipApply(draft, message);
+                draft.applyingClose = false;
+                if (close) {
+                    var retired = _root.completeDesktopClipClose(draft);
+                }
                 if (!reply[9][5] * test) {
                     var stopped = _root.stopDesktopSVGTest(editor);
-                    var preview = _root.testDesktopSVGMovie(editor);
+                    var preview = _root.testDesktopSVGMovie(editor, draft.slot);
                 }
             }
         }
@@ -46,7 +56,7 @@ commitDesktopClipSource = function(draft, source, test) {
 
 // EN: Compile a frozen text snapshot on the existing detached AS2 compiler route.
 // RU: Проверить снимок текста через существующий отдельный поток компилятора AS2.
-checkDesktopClipSource = function(draft, text, test) {
+checkDesktopClipSource = function(draft, text, test, revision) {
     var task = _root.checkDesktopFrameText(text, _root.desktopFrameTextBytes,
         _root.desktopCompileFrame, _root.desktopFrameHex);
     draft.check = task;
@@ -55,7 +65,7 @@ checkDesktopClipSource = function(draft, text, test) {
             draft.check = false;
             var value = result.value;
             if (!result.status * !!value * !value.indexOf("k")) {
-                var committed = _root.commitDesktopClipSource(draft, value.substr(1), test);
+                var committed = _root.commitDesktopClipSource(draft, value.substr(1), test, revision);
             } else {
                 var message = "MovieClip compiler unavailable";
                 if (!result.status * !!value) {
@@ -72,7 +82,8 @@ checkDesktopClipSource = function(draft, text, test) {
 // RU: Зафиксировать набранное перед компиляцией. Дальнейший ввод меняет черновик.
 applyDesktopClipSource = function(draft, test) {
     var editor = draft.editor;
-    if (!!draft.frame * !draft.applying * !editor.closed) {
+    if (!!draft.frame * !draft.applying * !draft.detached * !editor.closed *
+        (!draft.closeRequest + !!draft.applyingClose)) {
         draft.applying = true;
         draft.message = "Checking AS2";
         var entry = [["view"], false];
@@ -82,7 +93,7 @@ applyDesktopClipSource = function(draft, test) {
         var frozen = _root.queueDesktopEditorJob(draft, ["snapshot", 8192], function(reply) {
             if (!draft.closed * !editor.closed) {
                 if (reply[3]) {
-                    var checked = _root.checkDesktopClipSource(draft, reply[2], test);
+                    var checked = _root.checkDesktopClipSource(draft, reply[2], test, reply[4]);
                 } else {
                     var refused = _root.finishDesktopClipApply(draft, "AS2 source exceeds 8192 UTF-8 bytes");
                 }

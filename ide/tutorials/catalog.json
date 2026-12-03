@@ -120,10 +120,12 @@
       "place-instance",
       "edit-symbol",
       "edit-movieclip-code",
+      "movieclip-timeline",
       "rename-movieclip",
       "link-movieclip",
       "update-symbol",
-      "delete-asset"
+      "delete-asset",
+      "delete-movieclip"
     ]
   ],
   [

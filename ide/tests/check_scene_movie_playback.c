@@ -211,6 +211,52 @@ static void linked_clips(FVM_Context *context, FVM_Object *root)
 }
 
 
+/* EN: Verify independent sprite keys, named objects and a preserved stage button.
+ * RU: Проверить отдельные ключи спрайта, именованные фигуры и сохранённую кнопку сцены. */
+static void nested_timeline(FVM_Context *context, FVM_Object *root)
+{
+    FVM_Value bundle, first, phase, marker, nested, label, unused;
+    FVM_Affine matrix;
+    frame(context, root, 1, 5);
+    check(fvm_object_get(context, root, "bundle", &bundle) == FVM_OK && bundle.type == FVM_VALUE_OBJECT,
+        "placed MovieClip with an independent timeline");
+    check(fvm_movieclip_advance(context, root, 4) == FVM_OK, "play the child while its stage is paused");
+    frame(context, root, 1, 5);
+    frame(context, bundle.object, 3, 3);
+    check(fvm_object_get(context, bundle.object, "first", &first) == FVM_OK &&
+        first.type == FVM_VALUE_STRING && strcmp(first.string, "bundle") == 0, "Code applied on close");
+    check(fvm_object_get(context, bundle.object, "phase", &phase) == FVM_OK &&
+        phase.type == FVM_VALUE_STRING && strcmp(phase.string, "third") == 0, "third sprite frame executed");
+    check(fvm_object_get(context, bundle.object, "mark", &marker) == FVM_OK && marker.type == FVM_VALUE_OBJECT,
+        "the second layer's third key is placed");
+    check(fvm_movieclip_get_matrix(context, marker.object, &matrix) == FVM_OK && matrix.x0 == 21,
+        "the sprite script moved its own artwork");
+    check(fvm_object_get(context, bundle.object, "inside", &nested) == FVM_OK && nested.type == FVM_VALUE_OBJECT,
+        "the nested conversion produced a named MovieClip");
+    seek(context, bundle.object, 1);
+    check(fvm_object_get(context, bundle.object, "mark", &marker) == FVM_OK && marker.type == FVM_VALUE_UNDEFINED,
+        "a prior blank exposure hides the third key");
+    fvm_value_string(&label, "arrival");
+    check(fvm_object_call(context, bundle.object, "gotoAndStop", 1, &label, &unused) == FVM_OK,
+        "the label resolves on this MovieClip");
+    check(fvm_movieclip_advance(context, root, 1) == FVM_OK, "enter the child label");
+    frame(context, bundle.object, 3, 3);
+    seek(context, bundle.object, 1);
+    pointer(context, root, 275, 175, FVM_CLIP_EVENT_MOUSE_MOVE);
+    pointer(context, root, 275, 175, FVM_CLIP_EVENT_MOUSE_DOWN);
+    pointer(context, root, 275, 175, FVM_CLIP_EVENT_MOUSE_UP);
+    check(fvm_movieclip_advance(context, root, 1) == FVM_OK, "follow the nested button to its enclosing timeline");
+    frame(context, bundle.object, 3, 3);
+    frame(context, root, 1, 5);
+    pointer(context, root, 145, 145, FVM_CLIP_EVENT_MOUSE_MOVE);
+    pointer(context, root, 145, 145, FVM_CLIP_EVENT_MOUSE_DOWN);
+    pointer(context, root, 145, 145, FVM_CLIP_EVENT_MOUSE_UP);
+    check(fvm_movieclip_advance(context, root, 1) == FVM_OK, "follow the preserved button action");
+    frame(context, root, 5, 5);
+    puts("PASS independent SWF: nested timeline, frame source, label, and grouped stage button");
+}
+
+
 /* EN: Verify a real independent SWF with the selected AVM1 dispatch policy.
  * RU: Проверить самостоятельный SWF с выбранной политикой выполнения AVM1. */
 int main(int argc, char **argv)
@@ -223,8 +269,9 @@ int main(int argc, char **argv)
     FVM_ExecutionMode mode;
     unsigned char *bytes;
     size_t size;
-    check(argc == 3 || (argc == 4 && (!strcmp(argv[3], "actions") || !strcmp(argv[3], "clips"))),
-        "usage: check_scene_movie_playback movie.swf --no-jit|--jit [actions|clips]");
+    check(argc == 3 || (argc == 4 && (!strcmp(argv[3], "actions") || !strcmp(argv[3], "clips") ||
+        !strcmp(argv[3], "timeline"))),
+        "usage: check_scene_movie_playback movie.swf --no-jit|--jit [actions|clips|timeline]");
     mode = strcmp(argv[2], "--jit") == 0 ? FVM_EXECUTION_JIT : FVM_EXECUTION_INTERPRETER;
     bytes = read_movie(argv[1], &size);
     check(fvm_config_init(&config) == FVM_OK && fvm_runtime_create(&config, &runtime) == FVM_OK, "runtime");
@@ -240,6 +287,10 @@ int main(int argc, char **argv)
         if (strcmp(argv[3], "clips") == 0)
         {
             linked_clips(context, root);
+        }
+        else if (strcmp(argv[3], "timeline") == 0)
+        {
+            nested_timeline(context, root);
         }
         else
         {

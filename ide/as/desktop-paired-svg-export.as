@@ -7,7 +7,7 @@
 // standard classes. Return parts or a diagnostic before opening a destination.
 // RU: Собрать фильм из исходника в отдельном контексте с его VFS и классами.
 // Вернуть блоки либо ошибку до открытия файла назначения.
-buildDesktopSVGMovie = function(source, modelTools, exportTools, files, strings, bitmap) {
+buildDesktopSVGMovie = function(source, modelTools, exportTools, files, strings, bitmap, focus) {
     var makeModel = modelTools[0];
     var makeTimeline = modelTools[1][0];
     var makeTween = modelTools[2];
@@ -24,6 +24,8 @@ buildDesktopSVGMovie = function(source, modelTools, exportTools, files, strings,
     var makeSceneRead = fileTools[6];
     var compileClips = fileTools[7];
     var model = makeModel();
+    var makeClipTimeline = modelTools[7];
+    var clipTimeline = makeClipTimeline(model);
     var timeline = makeTimeline(model);
     var sampler = makeTween(model, modelTools[1][1], modelTools[1][2]);
     var movie = makeMovie(model);
@@ -56,13 +58,13 @@ buildDesktopSVGMovie = function(source, modelTools, exportTools, files, strings,
     }
     var parts = false;
     if (!failure) {
-        var scripts = compileClips(scene[1], compileAction, scriptBytes, files, strings);
+        var scripts = compileClips(model, scene, compileAction, scriptBytes, files, strings);
         failure = scripts[0];
         actions.clips = scripts[1];
     }
     if (!failure) {
-        var decoder = exportTools.push(bitmap);
-        parts = compile(model, scene, exportTools, actions);
+        exportTools[7] = bitmap;
+        parts = compile(model, scene, exportTools, actions, focus);
     }
     return [parts, failure];
 };
@@ -76,9 +78,11 @@ desktopSVGMovieTools = function() {
         _root.desktopSVGMovie, _root.desktopSVGSymbols, _root.desktopSWFMovie,
         [_root.desktopSVGGroups, [_root.desktopSVGCodec, _root.desktopSVGCodecPaint], _root.desktopSVGSceneFile,
             _root.desktopSVGFrameModel, _root.desktopCompileFrame, _root.desktopFrameBytes,
-            _root.desktopSVGSceneRead, _root.desktopSVGClipActions]];
+            [_root.desktopSVGSceneRead, _root.desktopSVGSceneRecordRead], _root.desktopSVGClipActions],
+        _root.desktopSVGClipTimeline];
     var encode = [_root.desktopSWFBits, [_root.desktopSWFShape, _root.desktopSWFShapeEdges], _root.desktopSVGBounds,
-        _root.desktopSWFCubic, _root.desktopSWFRecords, _root.desktopSWFAssets, _root.desktopSWFImage];
+        _root.desktopSWFCubic, _root.desktopSWFRecords, _root.desktopSWFAssets, _root.desktopSWFImage, false];
+    encode[8] = _root.desktopSWFTimeline;
     return [model, encode];
 };
 
@@ -86,7 +90,7 @@ desktopSVGMovieTools = function() {
 // EN: Compile and then create a new workspace file for the completed movie.
 // RU: Собрать фильм и создать для него новый файл в рабочем каталоге.
 asinc function writeDesktopSVGMovie(path, source, build, tools) {
-    var built = build(source, tools[0], tools[1], vfs, String, flash.display.BitmapData);
+    var built = build(source, tools[0], tools[1], vfs, String, flash.display.BitmapData, 0);
     var parts = built[0];
     var size = 0;
     if (parts) {

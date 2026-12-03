@@ -49,10 +49,8 @@ bindDesktopClipWindow = function(draft, width, height) {
         var status = pane.createTextField("status", 4, 6, tall - 47, wide - 12, 25);
         status.multiline = true;
         status.wordWrap = true;
-        var buttons = pane.createEmptyMovieClip("buttons", 5);
-        var row = _root.paintDesktopSVGSceneRow(buttons, tall - 21, wide, [1, 2, 3],
-            ["Apply", "Apply & Test", "Close"]);
-        var close = _root.paintDesktopSVGSceneButton(buttons, 4, "×", [wide - 27, 3, 24, 19], false);
+        draft.buttonsDrawn = false;
+        var controls = _root.paintDesktopClipButtons(draft);
         if (draft.task) {
             var resized = _root.resizeDesktopEditor(draft);
         }
@@ -63,6 +61,33 @@ bindDesktopClipWindow = function(draft, width, height) {
     pane.title.text = draft.title + " · AS2";
     pane.status.text = draft.message;
     var moved = _root.moveDesktopClipWindow(draft, draft.x, draft.y, width, height);
+};
+
+
+// EN: Paint actions for either normal editing or an explicit close decision.
+// RU: Нарисовать команды редактирования либо явного решения о закрытии.
+paintDesktopClipButtons = function(draft) {
+    var pane = draft.pane;
+    if (!!pane * (!draft.buttonsDrawn + !!(draft.buttonsConfirm - !!draft.confirmClose))) {
+        var wide = pane._hitWidth;
+        var tall = pane._hitHeight;
+        var buttons = pane.createEmptyMovieClip("buttons", 5);
+        if (draft.confirmClose) {
+            if (draft.detached) {
+                var row = _root.paintDesktopSVGSceneRow(buttons, tall - 21, wide,
+                    [7, 8], ["Discard", "Keep Editing"]);
+            } else {
+                var row = _root.paintDesktopSVGSceneRow(buttons, tall - 21, wide,
+                    [6, 7, 8], ["Apply & Close", "Discard", "Keep Editing"]);
+            }
+        } else {
+            var row = _root.paintDesktopSVGSceneRow(buttons, tall - 21, wide,
+                [1, 2, 3], ["Apply", "Apply & Test", "Close"]);
+        }
+        var close = _root.paintDesktopSVGSceneButton(buttons, 4, "×", [wide - 27, 3, 24, 19], false);
+        draft.buttonsDrawn = true;
+        draft.buttonsConfirm = !!draft.confirmClose;
+    }
 };
 
 

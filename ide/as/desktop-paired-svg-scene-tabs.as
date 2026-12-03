@@ -74,7 +74,7 @@ paintDesktopSVGLibrary = function(editor, panel, width, view) {
     var commands = _root.paintDesktopSVGSceneRow(panel, 40, width, [53, 54, 58, 55, 56, 57],
         ["Import", "Symbol", "Group", "Place", "Update", "Delete"]);
     var edit = "Edit";
-    if (view[12]) {
+    if (view[12] * !(list[choice][0] - view[12])) {
         edit = "Done";
     }
     var clip = _root.paintDesktopSVGSceneRow(panel, 60, width, [59, 83, 84, 85],
@@ -88,7 +88,13 @@ desktopSVGMovieStatus = function(editor, view) {
     var status = "Frame " + view[0];
     if (view[8]) {
         status = "Button target: frame " + view[8];
-        if (view[10][view[8]]) {
+        if (view[15]) {
+            status = "Parent button target: frame " + view[8];
+            if (!(view[15] + 1)) {
+                status = "Stage button target: frame " + view[8];
+            }
+        }
+        if (!view[15] * !!view[10][view[8]]) {
             status = status + " · " + view[10][view[8]];
         }
     }
@@ -122,5 +128,9 @@ paintDesktopSVGMovie = function(editor, panel, width, view) {
     if (timing[1]) {
         length = "Frames " + view[4] + " (min " + timing[1] + ")";
     }
-    var settings = _root.paintDesktopSVGSceneRow(panel, 60, width, [68, 69], [timing[0] + " FPS", length]);
+    var rate = timing[0] + " FPS";
+    if (view[12]) {
+        rate = rate + " from Stage";
+    }
+    var settings = _root.paintDesktopSVGSceneRow(panel, 60, width, [68, 69], [rate, length]);
 };

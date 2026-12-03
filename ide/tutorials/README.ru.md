@@ -105,10 +105,12 @@
 - [Разместить ещё один экземпляр](place-instance.ru.md)
 - [Отредактировать определение символа](edit-symbol.ru.md)
 - [Написать ActionScript для MovieClip](edit-movieclip-code.ru.md)
+- [Редактировать собственный таймлайн MovieClip](movieclip-timeline.ru.md)
 - [Переименовать MovieClip в библиотеке](rename-movieclip.ru.md)
 - [Задать ID для attachMovie](link-movieclip.ru.md)
 - [Заменить рисунок определения в библиотеке](update-symbol.ru.md)
 - [Удалить неиспользуемое определение](delete-asset.ru.md)
+- [Удалить MovieClip и его экземпляры](delete-movieclip.ru.md)
 
 ## Ролик и скрипты
 

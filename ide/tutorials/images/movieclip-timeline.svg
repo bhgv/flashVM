@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="148" viewBox="0 0 480 148">
+  <title>Independent MovieClip timeline</title>
+  <path fill="#f7faff" stroke="none" stroke-width="1" d="M 0 0 L 480 0 L 480 148 L 0 148 Z"/>
+  <path fill="#1b3159" stroke="none" stroke-width="1" d="M 0 0 L 480 0 L 480 29 L 0 29 Z"/>
+  <text x="14" y="20" font-family="monospace" font-size="13" fill="#f7faff">MovieClip · Badge</text>
+  <path fill="#aed4f2" stroke="#2855c1" stroke-width="1" d="M 373 38 L 457 38 L 457 60 L 373 60 Z"/>
+  <text x="394" y="53" font-family="monospace" font-size="11" fill="#142442">Back</text>
+  <path fill="#ffffff" stroke="#2855c1" stroke-width="1" d="M 23 40 L 357 40 L 357 131 L 23 131 Z"/>
+  <path fill="none" stroke="#2855c1" stroke-width="1" d="M 23 66 L 357 66 M 23 97 L 357 97 M 131 40 L 131 131 M 178 40 L 178 131 M 225 40 L 225 131 M 272 40 L 272 131 M 319 40 L 319 131"/>
+  <text x="34" y="57" font-family="monospace" font-size="11" fill="#142442">Timeline</text>
+  <text x="150" y="57" font-family="monospace" font-size="11" fill="#142442">1</text>
+  <text x="245" y="57" font-family="monospace" font-size="11" fill="#142442">3</text>
+  <text x="34" y="86" font-family="monospace" font-size="11" fill="#142442">Motion</text>
+  <text x="34" y="117" font-family="monospace" font-size="11" fill="#142442">Artwork</text>
+  <path fill="#aed4f2" stroke="none" stroke-width="1" d="M 226 67 L 271 67 L 271 96 L 226 96 Z"/>
+  <path fill="#245ac4" stroke="none" stroke-width="1" d="M 147 109 L 161 109 L 161 121 L 147 121 Z M 242 76 L 256 76 L 256 88 L 242 88 Z"/>
+</svg>

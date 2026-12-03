@@ -35,6 +35,7 @@ scenefile()
     scenemovie();
     scenelabels();
     scenetiming();
+    scenenestedclips();
 }
 
 
@@ -143,5 +144,34 @@ scenemovie()
     for (i = 0; i < len bad; i++) {
         (status, document) = vector->parse(bad[i]);
         require(status == vector->Invalid && document == nil, "refuse an invalid frame-source record");
+    }
+}
+
+
+# EN: Check isolated MovieClip timelines, including a blank first-frame cover.
+# RU: Проверить отдельные таймлайны MovieClip, включая пустой вид первого кадра.
+scenenestedclips()
+{
+    header := "<svg>\n  <metadata id=\"flashvm-scene-v1\">\n";
+    clip := "T|1|Badge|1|BadgeLink|80|40\n";
+    rect := "2581959|1|0|~|M 10 10 L 90 10 L 90 50 L 10 50 Z ";
+    start := "L|Inside|1\nK|1\nK|3\n";
+    button := "P|jump|0|" + rect + "|5|R\n";
+    stage := "L|Stage|1\nK|1\nP|badge|1|" + rect + "\n</metadata>\n</svg>";
+    source := header + clip + "M|12|5\nS|3|61\nN|3|arrival\n" + start + button + "E|1\n" + stage;
+    (status, document) := vector->parse(source);
+    require(status == vector->Ok && document.project == source && vector->svg(document) == source,
+        "blank first MovieClip frame and private metadata persist");
+    invalid := array[] of {
+        header + clip + start + button + stage,
+        header + clip + start + button + "E|2\n" + stage,
+        header + clip + "M|24|5\n" + start + button + "E|1\n" + stage,
+        header + clip + start + "P|self|1|" + rect + "\nE|1\n" + stage,
+        header + clip + start + "P|bad|0|" + rect + "|5|0\nE|1\n" + stage,
+        header + clip + start + button + "E|1\nT|2|Other|1|OtherLink|80|40\n" + start + "E|2\n" + stage,
+        header + clip + start + button + "E|1\nT|2|Other|2|BadgeLink|80|40\n" + start + "E|2\n" + stage};
+    for (i := 0; i < len invalid; i++) {
+        (status, document) = vector->parse(invalid[i]);
+        require(status == vector->Invalid && document == nil, "refuse invalid MovieClip timeline atomically");
     }
 }

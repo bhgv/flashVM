@@ -50,26 +50,30 @@ desktopSVGPlan = function(model, bounds, readers, selected) {
             }
             var parts = model.paintParts(found, library, group);
             var leaf = parts[part];
-            var art = leaf[0];
-            var transform = leaf[1];
-            var image = leaf[2];
-            if (image) {
-                var source = art[3];
-                var next = Math.min(source.length, offset + 16384);
-                var token = leaf[3];
-                result = [sequence, "image", identity, source.substring(offset, next),
-                    next, !(next - source.length), [token, art[1], art[2]], transform];
-            } else {
-                var nodes = art[3];
-                var next = Math.min(nodes.length, offset + 128);
-                var style = [art[0], art[1], art[2], art[9]];
-                if (art[9]) {
-                    style[4] = bounds(art);
+            if (leaf) {
+                var art = leaf[0];
+                var transform = leaf[1];
+                var image = leaf[2];
+                if (image) {
+                    var source = art[3];
+                    var next = Math.min(source.length, offset + 16384);
+                    var token = leaf[3];
+                    result = [sequence, "image", identity, source.substring(offset, next),
+                        next, !(next - source.length), [token, art[1], art[2]], transform];
+                } else {
+                    var nodes = art[3];
+                    var next = Math.min(nodes.length, offset + 128);
+                    var style = [art[0], art[1], art[2], art[9]];
+                    if (art[9]) {
+                        style[4] = bounds(art);
+                    }
+                    result = [sequence, "path", identity, path(nodes, offset, next), next, !(next - nodes.length),
+                        style, transform];
                 }
-                result = [sequence, "path", identity, path(nodes, offset, next), next, !(next - nodes.length),
-                    style, transform];
+                var count = result.push(parts.length, parent);
+            } else {
+                result = [sequence, "blank", identity];
             }
-            var count = result.push(parts.length, parent);
         }
         return result;
     };

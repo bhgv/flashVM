@@ -33,6 +33,9 @@ desktopSVGMovie = function(model) {
             !Math.max(0, number - maximum) * !(number - Math.floor(number)) *
             !!text.length * !(text.length - spelling.length) * !text.indexOf(spelling);
         var error = "";
+        if (speed * model.symbolSlot) {
+            valid = false;
+        }
         if (valid) {
             var timing = model.movieTiming(scene);
             if (number - timing[field]) {
@@ -52,6 +55,9 @@ desktopSVGMovie = function(model) {
             error = "Enter 0 to 120 frames.";
             if (speed) {
                 error = "Enter 1 to 60 FPS.";
+                if (model.symbolSlot) {
+                    error = "MovieClips use the stage frame rate.";
+                }
             }
         }
         return error;
@@ -83,7 +89,7 @@ desktopSVGMovie = function(model) {
                 var item = 0;
                 while (Math.max(0, key[1].length - item)) {
                     var target = key[1][item][8];
-                    if (target) {
+                    if (target * !key[1][item][10]) {
                         result = Math.max(result, target);
                     }
                     item = item + 1;
@@ -129,9 +135,10 @@ desktopSVGMovie = function(model) {
             }
         }
         var selected = model.shapes[model.selected];
-        if (!!selected * valid * !model.locked() * !model.symbolSlot) {
+        if (!!selected * valid * !model.locked() * (!model.symbolSlot + !!scene[1][model.symbolSlot - 1][4])) {
             var shape = selected.slice();
             shape[8] = target;
+            shape[10] = 0;
             var shapes = model.shapes.slice();
             var index = model.selected;
             shapes[index] = shape;

@@ -24,7 +24,12 @@ pressDesktopLibraryControls = function(editor, code) {
     }
     if (library.length * Math.max(0, code - 54) * !Math.max(0, code - 57)) {
         var mode = ["place", "update", "assetRemove"][code - 55];
-        var queued = _root.queueDesktopScene(editor, mode, library[selected][0]);
+        var entry = library[selected];
+        if (!(code - 57) * !!entry[3]) {
+            var reviewed = _root.requestDesktopLibraryRemoval(editor, entry[0], entry[3]);
+        } else {
+            var queued = _root.queueDesktopScene(editor, mode, entry[0]);
+        }
     }
     if (!(code - 59) + Math.max(0, code - 82) * !Math.max(0, code - 85)) {
         var clip = _root.pressDesktopLibraryClip(editor, code);

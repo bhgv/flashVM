@@ -56,7 +56,10 @@ routeDesktopEditorPointer = function(phase, code, x, y) {
 
 // EN/RU: Accept editor input from the native offer / Принять ввод редактора из нативного события.
 routeDesktopOfferedPointer = function(kind, code, phase) {
-    var handled = _root.routeDesktopSVGClipMenu(kind, code, phase, desktopPointerX, desktopPointerY);
+    var handled = _root.routeDesktopLibraryRemoval(kind, code, phase, desktopPointerX, desktopPointerY);
+    if (!handled) {
+        handled = _root.routeDesktopSVGClipMenu(kind, code, phase, desktopPointerX, desktopPointerY);
+    }
     if (!handled) {
         handled = _root.routeDesktopClipWindowPointer(kind, code, phase, desktopPointerX, desktopPointerY);
     }

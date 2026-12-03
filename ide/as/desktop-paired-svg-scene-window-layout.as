@@ -84,18 +84,26 @@ fitDesktopScenePalette = function(editor) {
         format.size = 11;
         format.color = 16185078;
         var styled = title.setNewTextFormat(format);
-        var caption = editor.pane.getInstanceAtDepth(1).text;
-        var detail = caption.indexOf(" | ");
-        if (detail + 1) {
-            caption = caption.substr(0, detail);
-        }
-        title.text = "Scene";
-        if (caption) {
-            title.text = "Scene · " + caption;
-        }
         editor.scenePanelKey = "";
         desktopScenePalettesDirty = true;
     }
+    var caption = editor.pane.getInstanceAtDepth(1).text;
+    var detail = caption.indexOf(" | ");
+    if (detail + 1) {
+        caption = caption.substr(0, detail);
+    }
+    var view = editor.frame[9];
+    var title = "Scene";
+    if (caption) {
+        title = "Scene · " + caption;
+    }
+    if (view[12]) {
+        title = "Symbol · " + view[13];
+        if (view[14]) {
+            title = "MovieClip · " + view[13];
+        }
+    }
+    palette.title.text = title;
     if (!editor.scenePalettePosition) {
         editor.scenePalettePosition = _root.placeNewDesktopScenePalette(editor, wide, tall);
     }

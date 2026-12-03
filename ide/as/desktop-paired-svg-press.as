@@ -51,7 +51,7 @@ pressDesktopSVG = function(svg, point, style, x, y, kind, code) {
                 if (!(kind - 2) * hostInput.get("fromTouch")) {
                     var held = _root.holdDesktopClipPage(svg, x, y);
                 }
-                if (!view[12] * (!view[2][view[1]][1] + view[2][view[1]][5])) {
+                if (!view[2][view[1]][1] + view[2][view[1]][5]) {
                     desktopSVGRelease = [kind, code];
                 } else {
                     if (!(style[0] - 1) + !(style[0] - 5)) {

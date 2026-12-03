@@ -133,12 +133,13 @@ desktopSVGTween = function(model, shapeTween, fallback) {
     // RU: Удержать неизменные ID отображения для чтения частей рисунка.
     model.visiblePaths = function() {
         var shapes = model.shapes;
-        if (!!model.scene * !model.symbolSlot) {
+        if (model.scene) {
             if (!model.projected) {
                 model.projected = [];
+                var layers = model.sceneValue()[0];
                 var at = 0;
-                while (Math.max(0, model.scene[0].length - at)) {
-                    var layer = model.scene[0][at];
+                while (Math.max(0, layers.length - at)) {
+                    var layer = layers[at];
                     if (layer[1]) {
                         var part = model.shapes;
                         if (at - model.layer) {

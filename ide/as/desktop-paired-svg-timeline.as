@@ -8,10 +8,21 @@
 desktopSVGTimeline = function(model) {
     // EN: Return the current scene, projecting a legacy SVG as one layer at frame one.
     // RU: Вернуть сцену. Обычный SVG соответствует первому кадру одного слоя.
-    model.sceneValue = function() {
+    model.rootScene = function() {
         var scene = model.scene;
         if (!scene) {
             scene = [[["Layer_1", true, [[1, model.shapes]]]], [], [], []];
+        }
+        return scene;
+    };
+
+    // EN: Resolve the timeline shown on the sheet, sharing the document library.
+    // RU: Получить таймлайн открытого листа с общей библиотекой документа.
+    model.sceneValue = function() {
+        var scene = model.rootScene();
+        if (model.symbolSlot) {
+            var entry = scene[1][model.symbolSlot - 1];
+            scene = model.assetScene(entry, scene[1], model.movieTiming(scene)[0]);
         }
         return scene;
     };
@@ -33,7 +44,6 @@ desktopSVGTimeline = function(model) {
         var track = scene[0][layer];
         model.frame = frame;
         model.layer = layer;
-        model.symbolSlot = 0;
         model.shapes = model.sample(track, frame);
         var tagged = model.identify(model.shapes);
         model.projected = false;
@@ -71,17 +81,13 @@ desktopSVGTimeline = function(model) {
     // EN: Validate a candidate scene before creating an Undo item or moving the cursor.
     // RU: Проверить сцену перед записью Undo и перемещением курсора.
     model.adoptScene = function(scene, layer, frame) {
-        var allowed = model.sceneFits(scene);
-        if (allowed) {
+        var root = model.checkedDocument(scene);
+        if (root) {
             var saved = model.remember();
-            model.scene = scene;
-            var sought = model.seek(scene, layer, frame);
-        } else {
-            if (!model.sceneError) {
-                model.sceneError = "Scene capacity reached.";
-            }
+            model.scene = root;
+            var sought = model.seek(model.sceneValue(), layer, frame);
         }
-        return allowed;
+        return !!root;
     };
 
     // EN: Describe layers, keys, scripts, labels and [FPS, minimum frames] for the owner.
@@ -129,6 +135,12 @@ desktopSVGTimeline = function(model) {
         var view = [model.frame, model.layer, layers, library, extent, model.sceneError, !!model.scene];
         var controls = view.push(model.movieStop(scene, model.frame), action, model.actionFrames(scene),
             scene[3], model.movieTiming(scene), model.symbolSlot);
+        var entry = scene[1][model.symbolSlot - 1];
+        var parent = 0;
+        if (shape[10]) {
+            parent = shape[10];
+        }
+        var scope = view.push(entry[0], !!entry[4], parent);
         return view;
     };
 };

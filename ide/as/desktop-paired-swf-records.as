@@ -60,14 +60,29 @@ desktopSWFRecords = function(codec) {
 
     // EN: Write a DefineButton release action (GotoFrame followed by Stop).
     // RU: Записать в DefineButton переход с остановкой при отпускании кнопки.
-    var button = function(id, child, target) {
+    var button = function(id, child, target, parents) {
         var bytes = [];
         var encoded = scalar(bytes, id, 2);
         var added = bytes.push(15);
         var encoded = scalar(bytes, child, 2);
         var encoded = scalar(bytes, 1, 2);
         var encoded = matrix(bytes, [1, 0, 0, 1, 0, 0]);
-        var added = bytes.push(0, 129, 2, 0);
+        var ended = bytes.push(0);
+        if (parents) {
+            var path = "/";
+            if (Math.max(0, parents)) {
+                path = "..";
+                var at = 1;
+                while (Math.max(0, parents - at)) {
+                    path = path + "/..";
+                    at = at + 1;
+                }
+            }
+            var opcode = bytes.push(139);
+            var length = scalar(bytes, path.length + 1, 2);
+            var scope = writeName(bytes, path);
+        }
+        var added = bytes.push(129, 2, 0);
         var encoded = scalar(bytes, target - 1, 2);
         var added = bytes.push(7, 0);
         return bytes;

@@ -45,13 +45,8 @@ desktopSVGLibraryPlace = function(model, bounds) {
                 object[8] = model.shapes[model.selected][8];
             }
             var added = list.splice(index, !!replace, object);
-            var applied = false;
-            if (model.symbolSlot) {
-                applied = model.commit(list);
-            } else {
-                var next = model.changeExposure(scene, model.layer, model.frame, list);
-                applied = model.adoptScene(next, model.layer, model.frame);
-            }
+            var next = model.changeExposure(scene, model.layer, model.frame, list);
+            var applied = model.adoptScene(next, model.layer, model.frame);
             if (applied) {
                 model.tool = 6;
                 model.selected = index;

@@ -113,4 +113,27 @@ commitDesktopSVG = function() {
     if (draft) {
         var focused = _root.focusDesktopClipWindow(draft);
     }
+    var review = desktopLibraryRemoval;
+    if (review) {
+        if (review.editor.closed) {
+            var closed = _root.closeDesktopLibraryRemoval();
+        } else {
+            var painted = _root.paintDesktopLibraryRemoval(review, desktopFrontWidth, desktopFrontHeight);
+        }
+    }
+};
+
+
+// EN: Retire cached path plans when switching independently authored timelines.
+// RU: Снять старые планы контуров при переключении независимых таймлайнов.
+refreshDesktopSVGScope = function(editor, before, after) {
+    var changed = !!before * !after + !before * !!after + !!before * !!after * !!(before - after);
+    if (changed * !!editor.paths) {
+        var stopped = _root.stopDesktopSVGPlayback(editor);
+        var onion = _root.resetDesktopSVGOnion(editor);
+        var cleared = _root.updateDesktopSVGPaths(editor, editor, []);
+        if (!(editor.sceneTab - 2)) {
+            var revealed = _root.revealDesktopSVGTimelineFrame(editor, editor.frame[9][0]);
+        }
+    }
 };
