@@ -104,6 +104,7 @@ handleDesktopSVGEditingKey = function(svg, kind, code, phase, text, control) {
     } else {
         if (phase) {
             if (!(code - 27)) {
+                var cleared = _root.cancelDesktopSVGKeyDrag(svg, desktopScenePaletteContact);
                 desktopSVGMoviePress = false;
                 if (desktopInkClip) {
                     if (!!desktopInkPane._desktopVector * !!desktopInkPointer) {

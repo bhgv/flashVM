@@ -56,12 +56,12 @@ def verify(drawing):
     return drawing.read_bytes()
 
 
-# EN: Run the real UI with an isolated mounted SVG and one native fixture.
-# RU: Запустить штатный интерфейс с отдельным SVG и нативным тестом ввода.
-def check(args, root, movie, mode):
+# EN: Mount the supplied SVG in the real UI and await the selected SDL fixture's trace.
+# RU: Открыть переданный SVG в штатном интерфейсе и дождаться сообщений нативного теста.
+def run_grid(args, root, movie, mode, contents, fixture, traces):
     root.mkdir()
     drawing = root / "drawing.svg"
-    drawing.write_text(stage(), encoding="ascii")
+    drawing.write_text(contents, encoding="ascii")
     assets = root / "assets"
     assets.mkdir()
     for module in args.disvm.glob("*.dis"):
@@ -76,11 +76,19 @@ def check(args, root, movie, mode):
 
     def player(connection):
         return ["env", f"LD_PRELOAD={args.native_events}", "FVM_PAIRED_TEST_SCENE_PALETTE=1",
-                "FVM_PAIRED_TEST_SCENE_TIMELINE=1", args.player, *connection, mode, "--window"]
+                f"{fixture}=1", args.player, *connection, mode, "--window"]
 
     paired_exchange(root, player, desktop, "PASS MovieClip desktop: independent panes and acknowledged shutdown",
-                    provider_trace=("PASS SDL selected the layer and frame from one timeline cell",
-                                    "PASS SDL scrubbed the ruler and kept the selected layer"), timeout=80)
+                    provider_trace=traces, timeout=80)
+    return drawing
+
+
+# EN: Persist a blank key after selecting the layer and scrubbing to its frame.
+# RU: Сохранить пустой ключ после выбора слоя и перехода к его кадру.
+def check(args, root, movie, mode):
+    drawing = run_grid(args, root, movie, mode, stage(), "FVM_PAIRED_TEST_SCENE_TIMELINE",
+                       ("PASS SDL selected the layer and frame from one timeline cell",
+                        "PASS SDL scrubbed the ruler and kept the selected layer"))
     payload = verify(drawing)
     print(f"PASS {mode}: layer cell, captured scrub, frame source and exact blank-key save")
     return payload

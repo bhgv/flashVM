@@ -80,6 +80,8 @@ function pollDesktopInput(resizeOnly) {
     if (!(desktopInputKind - 5)) {
         desktopEditorShift = false;
         desktopEditorPointer = false;
+        var held = desktopScenePaletteContact;
+        var cleared = _root.cancelDesktopSVGKeyDrag(held[0], held);
         desktopScenePaletteContact = false;
         desktopWord = hostInput.get("phase");
         desktopEncoded = _root.encodeDesktopWord();

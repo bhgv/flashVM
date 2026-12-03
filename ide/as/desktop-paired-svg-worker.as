@@ -32,7 +32,7 @@ startDesktopSVG = function(editor, source) {
         var makeSymbols = scene[2];
         var makeCover = scene[3];
         var makeSceneFile = scene[4];
-        var makeLayerAction = scene[5];
+        var makeLayerAction = scene[5][0];
         var makeLibraryAction = scene[6];
         var scripts = scene[7];
         var makeClipboard = scripts[0];
@@ -53,7 +53,7 @@ startDesktopSVG = function(editor, source) {
         var groups = makeGroups(model, bounds);
         var cover = makeCover(model, codec[2]);
         model.sceneFile = makeSceneFile(model, codec, cover, makeRead);
-        model.layerAction = makeLayerAction(model);
+        model.layerAction = makeLayerAction(model, scene[5][1]);
         model.libraryAction = makeLibraryAction(model, bounds);
         var clipboard = makeClipboard(model, codec[3]);
         var picker = makeSelection(model, bounds, nativeGeometry[1]);
@@ -125,7 +125,7 @@ startDesktopSVG = function(editor, source) {
             _root.desktopSVGPathPlan, _root.desktopSVGSelectionHints,
             [_root.desktopSVGNodeMutation, _root.desktopSVGTransformPoint]],
         [_root.desktopSVGTimeline, _root.desktopSVGSceneLimits, _root.desktopSVGSymbols,
-            _root.desktopSVGSceneCover, _root.desktopSVGSceneFile, _root.desktopSVGLayerActions,
+            _root.desktopSVGSceneCover, _root.desktopSVGSceneFile, [_root.desktopSVGLayerActions, _root.desktopSVGKeyRetime],
             _root.desktopSVGLibraryActions,
             [_root.desktopSVGClipboardModel, _root.desktopSVGTween, _root.desktopSVGMovie,
                 _root.desktopSVGGroups, _root.desktopSVGAssetOrder, _root.desktopSVGFrameModel,

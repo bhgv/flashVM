@@ -121,9 +121,7 @@ pressDesktopSVGScene = function(editor, code) {
         var queued = _root.queueDesktopScene(editor, "layerRemove", 0);
     }
     if (!(code - 20) + !(code - 21)) {
-        var columns = editor.scenePalette.timelineGrid[1];
-        editor.timelineOrigin = Math.min(121 - columns,
-            Math.max(1, editor.timelineOrigin + columns * (2 * !(code - 21) - 1)));
+        var paged = _root.pageDesktopSVGTimeline(editor, 2 * !(code - 21) - 1);
     }
     if (!(code - 38) + !(code - 39)) {
         var scrolled = _root.scrollDesktopSVGTimelineLayers(editor, 1 - 2 * !(code - 38));

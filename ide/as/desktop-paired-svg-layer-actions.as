@@ -3,11 +3,12 @@
 // RU: Выполнять правки слоёв и ключевых кадров в потоке сцены.
 
 
-// EN: Return a reducer over the borrowed model. It receives a command, optional
-// argument and complete current scene, and commits only authored changes.
-// RU: Вернуть обработчик модели. Он получает команду, аргумент и текущую сцену
-// и записывает только правки содержимого.
-desktopSVGLayerActions = function(model) {
+// EN: Compose layer and key reducers on the worker model with the supplied
+// key retiming factory. Commands receive the current scene and copied arguments.
+// RU: Собрать обработчики слоёв и ключей модели с переданной фабрикой переноса.
+// Команды получают текущую сцену и скопированные аргументы.
+desktopSVGLayerActions = function(model, makeRetime) {
+    var retime = makeRetime(model);
     var same = function(first, second) {
         return !(first.length - second.length) * !first.indexOf(second);
     };
@@ -85,6 +86,9 @@ desktopSVGLayerActions = function(model) {
         }
         if (!mode.indexOf("key")) {
             var key = keyEdit(mode, scene, track);
+        }
+        if (!mode.indexOf("retimeKey")) {
+            var retimed = retime(scene, argument);
         }
         var addingLayer = !mode.indexOf("layerAdd");
         var changingName = addingLayer + !mode.indexOf("layerName");

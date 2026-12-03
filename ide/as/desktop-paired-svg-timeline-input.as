@@ -32,6 +32,17 @@ revealDesktopSVGTimelineFrame = function(editor, frame) {
 };
 
 
+// EN: Page the owner's ruler in the given direction and report a change.
+// RU: Перелистнуть шкалу в заданном направлении и сообщить об изменении.
+pageDesktopSVGTimeline = function(editor, direction) {
+    var columns = editor.scenePalette.timelineGrid[1];
+    var origin = Math.min(121 - columns, Math.max(1, editor.timelineOrigin + columns * direction));
+    var changed = !!(origin - editor.timelineOrigin);
+    editor.timelineOrigin = origin;
+    return changed;
+};
+
+
 // EN: Scroll the visible slice of front-to-back layer rows within its bounds.
 // RU: Прокрутить видимую часть дорожек от передней к задней в её пределах.
 scrollDesktopSVGTimelineLayers = function(editor, delta) {
@@ -66,9 +77,11 @@ queueDesktopSVGTimelineScrub = function(editor, contact, frame) {
 };
 
 
-// EN: Capture the pressed row and the displayed ruler in screen coordinates.
-// RU: Захватить нажатую дорожку и показанную шкалу в экранных координатах.
-beginDesktopSVGTimelineScrub = function(editor, contact) {
+// EN: Capture the pressed row and ruler. X is the screen press coordinate
+// used to distinguish a click from a subsequent drag of an exact key.
+// RU: Захватить дорожку и шкалу. Экранный x нажатия позволяет отличить
+// щелчок по ключу от его перетаскивания.
+beginDesktopSVGTimelineScrub = function(editor, contact, x) {
     var target = _root.desktopSVGTimelineTarget(editor, contact.command);
     if (target.length * !(editor.sceneTab - 2) * !editor.objectIdEdit.pending) {
         var closed = _root.closeDesktopSVGId(editor);
@@ -84,6 +97,7 @@ beginDesktopSVGTimelineScrub = function(editor, contact) {
         contact.left = palette._x + palette.controls._x + grid[0];
         contact.columns = grid[1];
         contact.cellWidth = grid[2];
+        var captured = _root.captureDesktopSVGKeyDrag(editor, contact, target, x);
         contact.command = 0;
         var moved = _root.queueDesktopSVGTimelineScrub(editor, contact, target[1]);
     }

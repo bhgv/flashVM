@@ -35,10 +35,10 @@ dragDesktopScenePalette = function(editor, contact, x, y) {
 };
 
 
-// EN: Keep a title drag or command press captured until its own release. A
-// release activates a command only over the same button on the same editor.
-// RU: Сохранять захват заголовка или кнопки до её отпускания. Команда
-// выполняется при отпускании на той же кнопке того же редактора.
+// EN: Capture title, button and timeline gestures through their own release.
+// A button requires a matching release in the owner palette.
+// RU: Захватывать жесты заголовка, кнопок и таймлайна до их отпускания.
+// Команде кнопки требуется совпадающее отпускание в своей палитре.
 routeDesktopScenePalettePointer = function(kind, code, phase, x, y) {
     var held = desktopScenePaletteContact;
     var consumed = false;
@@ -51,14 +51,20 @@ routeDesktopScenePalettePointer = function(kind, code, phase, x, y) {
         if (matching * available * held.drag) {
             var moved = _root.dragDesktopScenePalette(editor, held, x, y);
         }
-        if (matching * available * !!held.scrub * !editor.frameDraft) {
+        if (matching * available * !!held.scrub * !held.keyFrame * !editor.frameDraft) {
             var sought = _root.moveDesktopSVGTimelineScrub(editor, held, x);
         }
+        var target = desktopPointerPane._desktopSceneOwner;
+        var overPalette = !!target * !(target.slot - editor.slot);
+        if (matching * available * !!held.keyFrame * !held.keyCancelled * !editor.frameDraft *
+            !editor.sceneTesting) {
+            var retimed = _root.moveDesktopSVGKeyDrag(editor, held, x, y, release, overPalette);
+        }
         if (cancelled + matching * release) {
+            var cleared = _root.cancelDesktopSVGKeyDrag(editor, held);
             desktopScenePaletteContact = false;
-            var target = desktopPointerPane._desktopSceneOwner;
             if (!cancelled * available * !!held.command * !editor.frameDraft * !editor.objectIdEdit.pending *
-                !!target * !(target.slot - editor.slot)) {
+                overPalette) {
                 if (!(held.command - _root.desktopSVGSceneHit(editor, x, y))) {
                     var closed = _root.closeDesktopSVGId(editor);
                     var pressed = _root.pressDesktopSVGScene(editor, held.command);
@@ -81,7 +87,7 @@ routeDesktopScenePalettePointer = function(kind, code, phase, x, y) {
                 contact.drag = !Math.max(0, contact.y - 24);
                 if (!contact.drag * !!editor.frame * !editor.frameDraft) {
                     contact.command = _root.desktopSVGSceneHit(editor, x, y);
-                    var scrubbed = _root.beginDesktopSVGTimelineScrub(editor, contact);
+                    var scrubbed = _root.beginDesktopSVGTimelineScrub(editor, contact, x);
                 }
                 desktopScenePaletteContact = contact;
             }

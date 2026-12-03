@@ -1,5 +1,22 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1926 — Move and duplicate timeline keys
+
+Key drags move single-layer exposures. Ctrl-drag copies them, and holding
+beside the row pages the ruler. The document validates the starting revision,
+protects the first and occupied keys, and records each accepted drop in Undo.
+Stop and motion flags follow the key. Labels and ActionScript stay at their
+frame numbers.
+
+Перетаскивание переносит ключ в пределах слоя, а Ctrl создаёт копию.
+Удержание у края дорожки перелистывает шкалу. Документ проверяет исходную
+ревизию, сохраняет первый и занятые ключи и записывает принятую операцию
+в Undo. Остановки и флаги интерполяции следуют за ключом, а метки и
+ActionScript остаются на своих номерах кадров.
+
+[Move or duplicate a key](../../ide/SCENE-AUTHORING.md#move-or-duplicate-a-key) ·
+[Перенос и дублирование ключа](../../ide/SCENE-AUTHORING.ru.md#перенос-и-дублирование-ключа)
+
 ## v0.1925 — Edit SVG scenes on a multilayer timeline
 
 Timeline shows the visible page of frames for all scene layers. A cell

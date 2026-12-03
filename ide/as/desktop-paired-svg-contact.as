@@ -30,6 +30,15 @@ queueDesktopSVGTool = function(svg, code, x, y) {
         Math.max(0, code - 17) * !Math.max(0, code - 23));
     var queued = _root.queueDesktopEditorJob(svg, ["tool", code, x, y], function(result) {
         svg.toolJobs = svg.toolJobs - 1;
+        if ((!(code - 5) + !(code - 6)) * !(svg.sceneTab - 2) * (result[6] - svg.frame[6])) {
+            var frame = result[9][0];
+            var origin = svg.timelineOrigin;
+            var columns = svg.scenePalette.timelineGrid[1];
+            if ((frame - svg.frame[9][0]) *
+                (Math.max(0, origin - frame) + Math.max(0, frame - origin - columns + 1))) {
+                var revealed = _root.revealDesktopSVGTimelineFrame(svg, frame);
+            }
+        }
         var updated = _root.applyDesktopSVG(svg, result);
     }, independent);
 };

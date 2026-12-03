@@ -27,6 +27,7 @@ desktopSceneOwnerVisible = function(pane) {
 removeDesktopScenePalette = function(editor) {
     var palette = editor.scenePalette;
     if (palette) {
+        var cancelled = _root.cancelDesktopSVGKeyDrag(editor, desktopScenePaletteContact);
         editor.scenePalette = false;
         var removed = palette.removeMovieClip();
         desktopScenePalettesDirty = true;
@@ -72,6 +73,7 @@ resizeDesktopScenePalettes = function(width, height) {
     while (Math.max(0, 9 - slot)) {
         var editor = desktopSVG[slot];
         if (editor.scenePalette) {
+            var cancelled = _root.cancelDesktopSVGKeyDrag(editor, desktopScenePaletteContact);
             var updated = _root.layoutDesktopScenePalette(editor, width, height);
         }
         slot = slot + 1;

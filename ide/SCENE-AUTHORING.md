@@ -72,6 +72,21 @@ blue line under the affected cells marks the tween span.
 The preview waits for each exposure to draw. **Stop** leaves the playhead at the
 shown frame. Pointer and keyboard input remain event-driven.
 
+### Move or duplicate a key
+
+Drag a filled or hollow key square to a cell without a key in the same layer.
+Hold **Ctrl** before starting the drag to duplicate the key, including the
+first key of a layer. To reach another page, hold the pointer just beyond
+the frame cells on the same row until the ruler turns, then go to the desired
+cell. A green outline marks an available cell and a red outline marks a
+protected one. **Esc** cancels the drag.
+
+The transferred key carries its artwork, instance IDs, stop and tween flags.
+After the drop, each tween connects to the following key in the resulting
+order. Movie labels and ActionScript stay at the frame numbers on the ruler.
+**Ctrl+Z** and **Ctrl+Y** undo and redo the operation and show the restored
+playhead if it crosses a page.
+
 ## Name a frame
 
 Select a frame in **Scene → Timeline** and click **Label**. Enter a unique
