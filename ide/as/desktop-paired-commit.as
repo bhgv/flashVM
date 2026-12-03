@@ -77,6 +77,7 @@ function commitDesktopScene() {
     }
     if (desktopInputEnabled) {
         desktopPresentation = desktopPresentation + 1;
+        desktopScenePalettesDirty = false;
         desktopPresented = hostInput.publishFrame(desktopPresentation);
     }
     desktopVectorCache = desktopVectorNextCache;

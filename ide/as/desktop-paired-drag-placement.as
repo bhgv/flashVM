@@ -11,6 +11,7 @@ function placeDesktopDrop(pane, drop) {
     if (pane) {
         if (drop.shelf) {
             pane._visible = false;
+            var hidden = _root.syncDesktopScenePaletteVisibility();
         } else {
             var scale = desktopFrontTableScale;
             var percent = Math.floor((scale * 1000 + 5) / 10);

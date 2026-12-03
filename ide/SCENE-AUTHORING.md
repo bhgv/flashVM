@@ -2,9 +2,10 @@
 
 [Русский](SCENE-AUTHORING.ru.md) · [Vector editing](VECTOR-EDITOR.md) · [Script lookup](SVG-FIND-OBJECT.md)
 
-Open an SVG pane and click **Scene** in its header. The panel adds layers, a
-timeline and an artwork library to the document. The drawing tools continue
-to edit the selected layer at the current exposure.
+Each SVG editor opens with its own floating **Scene** palette for layers,
+the timeline, the library and movie controls. Drag its title bar to make
+room for drawing. The palette stays above its SVG window and closes with it.
+The drawing tools edit the selected layer at the current exposure.
 
 ## Import a picture and name it
 

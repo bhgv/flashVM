@@ -61,6 +61,7 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60):
              "svg-frame-editor", "svg-frame-editor-view", "svg-frame-editor-input",
              "svg-groups", "svg-asset-order",
              "svg-scene-cover", "svg-scene-file", "svg-scene-read", "svg-image-task", "svg-placement", "svg-playback",
+             "svg-scene-window", "svg-scene-window-layout", "svg-scene-window-input",
              "svg-scene-panel", "svg-scene-tabs", "svg-scene-input", "svg-clipboard",
              "svg-export", "svg-movie-preview", "svg-test-input", "swf-bits", "swf-curves", "swf-shape",
              "swf-records", "swf-image", "swf-assets", "swf-movie",

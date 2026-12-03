@@ -61,10 +61,10 @@ routeDesktopFrameEditorPointer = function(kind, code, phase, x, y) {
                 var focused = _root.focusDesktopSVG(editor);
                 var button = draft.pane.buttons.getChildDepthAtPoint(x, y);
                 desktopFrameDraftPointer = [draft, false];
-                if (!(button - 3) * !draft.committing) {
+                if (!!button * !(button - 3) * !draft.committing) {
                     var closed = _root.closeDesktopSVGFrameEditor(editor);
                 } else {
-                    if (!(button - 1) + !(button - 2)) {
+                    if (!!button * (!(button - 1) + !(button - 2))) {
                         var applied = _root.applyDesktopSVGFrameEditor(editor, !(button - 2));
                     } else {
                         desktopFrameDraftPointer[1] = _root.placeDesktopFrameCaret(draft, x, y, desktopEditorShift);

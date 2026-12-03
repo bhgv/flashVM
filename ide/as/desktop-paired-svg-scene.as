@@ -69,8 +69,13 @@ commitDesktopSVG = function() {
         var editor = desktopSVG[slot];
         if (info) {
             if (!editor + !!(editor.instance - info[0]) + !!Math.max(0, info[1] - editor.base)) {
+                var position = false;
+                if (!!editor * !(editor.instance - info[0])) {
+                    position = editor.scenePalettePosition;
+                }
                 var stopped = _root.retireDesktopEditor(editor);
                 editor = _root.makeDesktopSVG(slot, info);
+                editor.scenePalettePosition = position;
                 desktopSVG[slot] = editor;
                 var loaded = _root.loadDesktopSVG(editor);
             }
@@ -91,4 +96,5 @@ commitDesktopSVG = function() {
         }
         slot = slot + 1;
     }
+    var raised = _root.raiseDesktopScenePalette(desktopSVG[desktopSVGActive]);
 };

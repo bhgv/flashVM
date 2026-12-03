@@ -12,7 +12,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки **0.1923**. [English](README.md).
+Версия разработки **0.1924**. [English](README.md).
 
 `./8.sh` запускает установленную IDE из пункта 8. Если при сборке был задан
 другой каталог установки, передайте `--out DIR`. [Запуск рабочего стола](ide/DESKTOP-PAIRED.ru.md)

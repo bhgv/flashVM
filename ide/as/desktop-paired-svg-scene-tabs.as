@@ -15,14 +15,14 @@ paintDesktopSVGLayers = function(editor, panel, width, view) {
             name = "(" + name + ")";
         }
         var item = _root.paintDesktopSVGSceneButton(panel, 30 + index, name,
-            [size * index, 18, size, 17], !(index - view[1]));
+            [size * index, 20, size, 19], !(index - view[1]));
         index = index + 1;
     }
     var visibility = "Show";
     if (layers[view[1]][1]) {
         visibility = "Hide";
     }
-    var commands = _root.paintDesktopSVGSceneRow(panel, 37, width, [10, 11, 12, 13, 14, 15],
+    var commands = _root.paintDesktopSVGSceneRow(panel, 40, width, [10, 11, 12, 13, 14, 15],
         ["Add", "Rename", visibility, "Front", "Back", "Delete"]);
 };
 
@@ -57,20 +57,20 @@ paintDesktopSVGTimeline = function(editor, panel, width, view) {
             label = label + "A";
         }
         var made = _root.paintDesktopSVGSceneButton(panel, 100 + frame, label,
-            [17 + at * size, 18, size, 18], !(frame - view[0]));
+            [17 + at * size, 20, size, 19], !(frame - view[0]));
         if (view[10][frame]) {
-            var cell = panel.getInstanceAtDepth(100 + frame);
-            var stripe = _root.paintDesktopSVGRect(cell, 0, 15, Math.max(1, size - 1), 2, 7822509);
+            var mark = made.createEmptyMovieClip("frameLabelMark", 2);
+            var stripe = _root.paintDesktopSVGRect(mark, 3, 16, Math.max(1, made._hitWidth - 6), 2, 11705588);
         }
         at = at + 1;
     }
-    var left = _root.paintDesktopSVGSceneButton(panel, 20, "<", [0, 18, 17, 18], false);
-    var right = _root.paintDesktopSVGSceneButton(panel, 21, ">", [width - 17, 18, 17, 18], false);
+    var left = _root.paintDesktopSVGSceneButton(panel, 20, "<", [0, 20, 17, 19], false);
+    var right = _root.paintDesktopSVGSceneButton(panel, 21, ">", [width - 17, 20, 17, 19], false);
     var playback = "Play";
     if (editor.scenePlaying) {
         playback = "Stop";
     }
-    var commands = _root.paintDesktopSVGSceneRow(panel, 37, width, [22, 23, 24, 25, 26, 27],
+    var commands = _root.paintDesktopSVGSceneRow(panel, 40, width, [22, 23, 24, 25, 26, 27],
         [playback, "Copy key", "Blank key", "Remove key", "Tween", "Stop key"]);
 };
 
@@ -84,10 +84,10 @@ paintDesktopSVGLibrary = function(editor, panel, width, view) {
     if (list.length) {
         name = list[choice][1] + "  " + (choice + 1) + "/" + list.length;
     }
-    var left = _root.paintDesktopSVGSceneButton(panel, 50, "<", [0, 18, 17, 18], false);
-    var title = _root.paintDesktopSVGSceneButton(panel, 51, name, [17, 18, width - 34, 18], true);
-    var right = _root.paintDesktopSVGSceneButton(panel, 52, ">", [width - 17, 18, 17, 18], false);
-    var commands = _root.paintDesktopSVGSceneRow(panel, 37, width, [53, 54, 58, 55, 56, 57],
+    var left = _root.paintDesktopSVGSceneButton(panel, 50, "<", [0, 20, 17, 19], false);
+    var title = _root.paintDesktopSVGSceneButton(panel, 51, name, [17, 20, width - 34, 19], true);
+    var right = _root.paintDesktopSVGSceneButton(panel, 52, ">", [width - 17, 20, 17, 19], false);
+    var commands = _root.paintDesktopSVGSceneRow(panel, 40, width, [53, 54, 58, 55, 56, 57],
         ["Import", "Symbol", "Group", "Place", "Update", "Delete"]);
 };
 
@@ -123,8 +123,8 @@ paintDesktopSVGMovie = function(editor, panel, width) {
     if (editor.sceneTesting) {
         test = "Exit test";
     }
-    var source = _root.paintDesktopSVGSceneRow(panel, 18, width, [67, 64, 66, 65],
+    var source = _root.paintDesktopSVGSceneRow(panel, 20, width, [67, 64, 66, 65],
         ["Edit AS2", "Load AS2", "Save AS2", "Clear AS2"]);
-    var controls = _root.paintDesktopSVGSceneRow(panel, 37, width, [60, 61, 62, 63],
+    var controls = _root.paintDesktopSVGSceneRow(panel, 40, width, [60, 61, 62, 63],
         ["Button", "Clear link", test, "Export SWF"]);
 };

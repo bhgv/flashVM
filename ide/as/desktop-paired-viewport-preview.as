@@ -13,4 +13,5 @@ function previewDesktopViewport(width, height) {
     background._yscale = height * 100 / desktopFrontHeight;
     var right = desktopFront.getInstanceAtDepth(4);
     right._x = width - 60;
+    var palettes = _root.resizeDesktopScenePalettes(width, height);
 }

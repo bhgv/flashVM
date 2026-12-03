@@ -82,8 +82,23 @@ paintDesktopSVGRect = function(clip, x, y, w, h, color) {
     paint = clip.endFill();
 };
 
-// EN: Add a viewport once per scene; document data stays in the worker.
-// RU: Добавить область просмотра один раз для сцены. Документ остаётся в потоке.
+
+// EN: Fit the stage to the full drawing area. Floating controls use its sibling layer.
+// RU: Вписать лист в полную область рисования. Палитра находится на соседнем слое.
+resizeDesktopSVGPage = function(editor) {
+    var pane = editor.pane;
+    var width = pane._hitWidth;
+    var height = pane._hitHeight;
+    var scale = Math.max(1 / 1000, Math.min((width - 2 * editor.gutter - 4) / 1000, (height - 32) / 600));
+    pane._vectorScale = scale;
+    editor.scale = scale;
+    editor.paper._x = (width - 1000 * scale) / 2;
+    editor.paper._y = 28;
+};
+
+
+// EN: Add a viewport and bind its companion without moving the editor window.
+// RU: Добавить область просмотра и привязать палитру без перемещения редактора.
 bindDesktopSVG = function(editor, pane) {
     editor.pane = pane;
     editor.paths = false;
@@ -104,6 +119,7 @@ bindDesktopSVG = function(editor, pane) {
         var resized = _root.resizeDesktopSVGPage(editor);
         editor.paths = editor.paper.createEmptyMovieClip("paths", 1);
     }
+    var palette = _root.bindDesktopScenePalette(editor);
 };
 
 // EN: For a shifted camera, clip only the on-screen copy to the paper bounds.

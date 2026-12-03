@@ -12,8 +12,9 @@ function setupDesktopLayers() {
     desktopLeftLayer = desktopPending.createEmptyMovieClip("leftRail", 3);
     desktopRightLayer = desktopPending.createEmptyMovieClip("rightRail", 4);
     desktopOverlayLayer = desktopPending.createEmptyMovieClip("overlay", 5);
-    desktopStagedPalette = desktopPending.createEmptyMovieClip("palettes", desktopPaletteLayerDepth)
-        .createEmptyMovieClip("drawer1", 1);
+    var palettes = desktopPending.createEmptyMovieClip("palettes", desktopPaletteLayerDepth);
+    var companions = palettes.createEmptyMovieClip("scenePalettes", 0);
+    desktopStagedPalette = palettes.createEmptyMovieClip("drawer1", 1);
     desktopDialogLayer = desktopPending.createEmptyMovieClip("dialogs", desktopDialogLayerDepth);
     desktopTableLayer._xscale = 100 * desktopScale;
     desktopTableLayer._yscale = 100 * desktopScale;

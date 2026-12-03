@@ -27,7 +27,7 @@ function sceneTestPick(editor, x, y) {
 // EN: Observe the live scene and act only once per completed worker revision.
 // RU: Наблюдать живую сцену и выполнять действие после ответа потока.
 function sceneTestLibrary(editor, step, view, plate, copy, badge) {
-    if (!step * !!plate * editor.sceneOpen) {
+    if (!step * !!plate * !!editor.scenePalette) {
         sceneTestReopen = !!view[6];
         if (sceneTestReopen) {
             if (!!badge * !!copy * !(view[2].length - 2) * !(view[4] - 2) * !(badge.transform.matrix.tx - 70)) {

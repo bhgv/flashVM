@@ -69,9 +69,10 @@ presentDesktopEditor = function(pane) {
     if (desktopInputEnabled) {
         desktopPresentation = desktopPresentation + 1;
         var key = pane._dragRasterKey;
-        if (key) {
+        if (key * !desktopScenePalettesDirty) {
             var changed = hostInput.publishFrame(desktopPresentation, true, key, pane);
         } else {
+            desktopScenePalettesDirty = false;
             var shown = hostInput.publishFrame(desktopPresentation, true);
         }
     }

@@ -63,12 +63,12 @@ def check(args, root, movie, mode):
 
     def player(connection):
         draft = ["FVM_PAIRED_TEST_FRAME_DRAFT=1"] if i == 0 else []
-        return ["env", f"LD_PRELOAD={args.native_events}", "FVM_PAIRED_TEST_SCENE_TOGGLE=1",
+        return ["env", f"LD_PRELOAD={args.native_events}", "FVM_PAIRED_TEST_SCENE_PALETTE=1",
                 "FVM_PAIRED_TEST_MOVIE_POINTER=1", *draft,
                 args.player, *connection, mode, "--window"]
 
     for i in range(2):
-        traces = ("PASS SDL clicked the visible Scene button", "PASS SDL clicked both scripted poses in Movie Test")
+        traces = ("PASS SDL observed the initially visible Scene palette", "PASS SDL clicked both scripted poses in Movie Test")
         if i == 0:
             traces += ("PASS SDL opened frame actions and entered multiline source",)
         paired_exchange(root, player, desktop, "PASS MovieClip desktop: independent panes and acknowledged shutdown",

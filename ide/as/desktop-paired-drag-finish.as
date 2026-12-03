@@ -29,6 +29,11 @@ function finishDesktopDrag(key) {
         drop.pane = false;
         var recorded = _root.recordDesktopPlacement(drop);
         desktopPresentation = desktopPresentation + 1;
-        var published = hostInput.publishFrame(desktopPresentation, false, drop.shiftX, drop.shiftY);
+        if (desktopScenePalettesDirty) {
+            desktopScenePalettesDirty = false;
+            var published = hostInput.publishFrame(desktopPresentation);
+        } else {
+            var published = hostInput.publishFrame(desktopPresentation, false, drop.shiftX, drop.shiftY);
+        }
     }
 }

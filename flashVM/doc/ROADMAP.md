@@ -1,5 +1,20 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1924 — Float the SVG scene controls above their editor
+
+Each SVG editor opens with a movable Scene palette above its drawing window.
+Its title drag changes only the palette position. Closing the editor retires
+that companion. Layers, Timeline, Library and Movie share the IDE's button
+style and use screen-space hit testing independent of the drawing camera.
+
+У каждого SVG-редактора открывается подвижная палитра Scene поверх его
+окна. Перенос за заголовок меняет положение палитры. Закрытие редактора
+убирает его палитру. Кнопки Layers, Timeline, Library и Movie используют
+стиль IDE, а их попадания вычисляются в экранных координатах.
+
+[Scene authoring](../../ide/SCENE-AUTHORING.md) ·
+[Создание сцен](../../ide/SCENE-AUTHORING.ru.md)
+
 ## v0.1923 — Name timeline frames in SVG scenes
 
 Timeline labels identify frames for ActionScript and for the Movie tab's

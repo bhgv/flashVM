@@ -3,19 +3,18 @@
 // RU: Направлять команды показанной панели в очередь таймлайна и ресурсов.
 
 
-// EN: Measure one pointer press against the pane's scene controls.
-// RU: Проверить нажатие по элементам сцены панели.
+// EN: Resolve one screen point to a button in the editor's visible palette.
+// RU: Найти кнопку видимой палитры редактора по экранным координатам.
 desktopSVGSceneHit = function(editor, x, y) {
     var code = 0;
-    var header = editor.pane.getInstanceAtDepth(14);
-    if (!!header * header.hitTest(x, y, false)) {
-        code = 300;
-    }
-    var panel = editor.pane.getInstanceAtDepth(15);
-    if (!!panel * panel.hitTest(x, y, false)) {
-        code = panel.getChildDepthAtPoint(x, y);
-        if (!code) {
-            code = 301;
+    var palette = editor.scenePalette;
+    var panel = palette.controls;
+    if (!!panel * !!palette._visible) {
+        var depth = panel.getChildDepthAtPoint(x, y);
+        if (depth) {
+            if (panel.getInstanceAtDepth(depth)._desktopIdentity) {
+                code = depth;
+            }
         }
     }
     return code;
@@ -91,10 +90,6 @@ pressDesktopSVGScene = function(editor, code) {
     var view = editor.frame[9];
     if (code - 22) {
         var stopped = _root.stopDesktopSVGPlayback(editor);
-    }
-    if (!(code - 300)) {
-        editor.sceneOpen = !editor.sceneOpen;
-        var resized = _root.resizeDesktopSVGPage(editor);
     }
     if (code - 62) {
         var ended = _root.stopDesktopSVGTest(editor);

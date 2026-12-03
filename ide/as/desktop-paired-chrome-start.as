@@ -9,7 +9,6 @@
 function startDesktopChrome() {
     desktopChromeWorkers = [];
     desktopChromeCommands = [];
-    desktopChromeArt = [];
     desktopMenuPending = 0;
     desktopCameraPending = 0;
     desktopChromeWorkers[2] = _root.createDesktopChromeWorker(2, false, false, false);

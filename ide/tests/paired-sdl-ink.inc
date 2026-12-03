@@ -475,7 +475,8 @@ void SDLCALL SDL_RenderPresent(SDL_Renderer *renderer)
     inspect_drag_frame(renderer);
     inspect_files_menu(renderer);
     inspect_object_id(renderer);
-    inspect_scene_toggle(renderer);
+    inspect_scene_palette(renderer);
+    inspect_scene_drag(renderer);
     inspect_scene_movie(renderer);
     inspect_local_chrome(renderer);
     inspect_local_editor(renderer);

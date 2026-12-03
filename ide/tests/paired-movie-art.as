@@ -6,7 +6,7 @@
 // EN: Drive import, group, naming and movement one acknowledged step at a time.
 // RU: Выполнить импорт, группировку, именование и движение по подтверждённым шагам.
 function movieTestArtwork(editor, step, view, card) {
-    if (!step * editor.sceneOpen) {
+    if (!step * !!editor.scenePalette) {
         movieTestReopen = !!view[6];
         if (movieTestReopen) {
             var seek = _root.pressDesktopSVGScene(editor, 103);

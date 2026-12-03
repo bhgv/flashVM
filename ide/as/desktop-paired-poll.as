@@ -80,6 +80,7 @@ function pollDesktopInput(resizeOnly) {
     if (!(desktopInputKind - 5)) {
         desktopEditorShift = false;
         desktopEditorPointer = false;
+        desktopScenePaletteContact = false;
         desktopWord = hostInput.get("phase");
         desktopEncoded = _root.encodeDesktopWord();
         desktopOutgoing = "fvd1:000000060000000000000000" + desktopHexWord + "0000000000000000";

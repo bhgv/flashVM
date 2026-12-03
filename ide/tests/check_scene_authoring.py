@@ -81,12 +81,12 @@ def check(args, root, movie, mode):
     capture = root / "scene.ppm"
 
     def player(connection):
-        return ["env", f"LD_PRELOAD={args.native_events}", "FVM_PAIRED_TEST_SCENE_TOGGLE=1",
+        return ["env", f"LD_PRELOAD={args.native_events}", "FVM_PAIRED_TEST_SCENE_PALETTE=1",
                 args.player, *connection, mode, "--window", "--capture", capture]
 
     for attempt in range(2):
         paired_exchange(root, player, desktop, "PASS MovieClip desktop: independent panes and acknowledged shutdown",
-                        provider_trace=("PASS SDL clicked the visible Scene button",), timeout=75)
+                        provider_trace=("PASS SDL observed the initially visible Scene palette",), timeout=75)
         verify_source(drawing, pixels)
         encoded = capture.read_bytes()
         start = encoded.index(b"\n255\n") + 5

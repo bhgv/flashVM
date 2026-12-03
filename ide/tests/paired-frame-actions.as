@@ -20,7 +20,7 @@ function frameTestPath(editor, code, name) {
 // RU: Попасть по нарисованной кнопке Label и открыть штатное поле ввода.
 function frameTestOpenLabel(editor) {
     var timeline = _root.pressDesktopSVGScene(editor, 2);
-    var control = editor.pane.getInstanceAtDepth(15).getInstanceAtDepth(28);
+    var control = editor.scenePalette.controls.getInstanceAtDepth(28);
     var point = [];
     point.x = 5;
     point.y = 7;
@@ -49,7 +49,7 @@ function frameTestLabelText(editor, label) {
 // RU: Проверить исходник и ревизию перед каждой следующей командой.
 function frameTestEdits(editor, step, view) {
     var scripts = view[9];
-    if (!step * editor.sceneOpen * !!_root.findSVGObject(1, "hero.card")) {
+    if (!step * !!editor.scenePalette * !!_root.findSVGObject(1, "hero.card")) {
         var movie = _root.pressDesktopSVGScene(editor, 4);
         frameTestReopen = !!view[6];
         if (frameTestReopen) {

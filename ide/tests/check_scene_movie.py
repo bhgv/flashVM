@@ -64,12 +64,12 @@ def check(args, root, movie, mode):
                 args.disvm / "desktop-paired.dis"]
 
     def player(connection):
-        return ["env", f"LD_PRELOAD={args.native_events}", "FVM_PAIRED_TEST_SCENE_TOGGLE=1",
+        return ["env", f"LD_PRELOAD={args.native_events}", "FVM_PAIRED_TEST_SCENE_PALETTE=1",
                 args.player, *connection, mode, "--window"]
 
     for _ in range(2):
         paired_exchange(root, player, desktop, "PASS MovieClip desktop: independent panes and acknowledged shutdown",
-                        provider_trace=("PASS SDL clicked the visible Scene button",), timeout=80)
+                        provider_trace=("PASS SDL observed the initially visible Scene palette",), timeout=80)
     original = verify(drawing, root / "card.swf")
     if original != (root / "card-reopened.swf").read_bytes():
         raise RuntimeError("reopen changed the exported movie")

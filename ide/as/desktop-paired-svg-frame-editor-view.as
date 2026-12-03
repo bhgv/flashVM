@@ -63,5 +63,6 @@ paintDesktopFrameEditor = function(editor) {
 // RU: Опубликовать черновик и диагностику у владельца парной отрисовки.
 showDesktopFrameEditor = function(editor) {
     var painted = _root.paintDesktopFrameEditor(editor);
+    var scene = _root.paintDesktopSVGScenePanel(editor);
     var shown = _root.presentDesktopEditor(editor.pane);
 };

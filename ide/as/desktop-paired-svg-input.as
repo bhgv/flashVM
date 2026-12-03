@@ -24,6 +24,9 @@ focusDesktopSVG = function(svg) {
         var queued = desktopChromeCommands.push([2, svg.slot, ""]);
         var raised = _root.raiseDesktopWindow(svg.pane, false);
     }
+    if (_root.raiseDesktopScenePalette(svg)) {
+        var shown = _root.presentDesktopEditor();
+    }
 };
 
 

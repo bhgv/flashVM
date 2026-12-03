@@ -12,6 +12,7 @@ function pickDesktopPane() {
     desktopLayerPicked = _root.pickDesktopLayer();
     desktopPointerLayerDepth = desktopPaletteLayerDepth;
     desktopLayerPicked = _root.pickDesktopLayer();
+    var scene = _root.pickDesktopScenePalette();
     desktopPointerLayerDepth = 5;
     desktopLayerPicked = _root.pickDesktopLayer();
     desktopPointerLayerDepth = 4;

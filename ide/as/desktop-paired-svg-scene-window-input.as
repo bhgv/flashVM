@@ -1,0 +1,91 @@
+// Copyright (c) 2026 bhgv
+// EN: Route a floating scene palette's contacts without touching the stage.
+// RU: Направлять события плавающей палитре без вмешательства в лист рисунка.
+
+
+// EN: Pick the frontmost companion after the menu and before document windows.
+// RU: Найти переднюю палитру после меню и до окон документов.
+pickDesktopScenePalette = function() {
+    var dialog = !!desktopFront.getInstanceAtDepth(7).item57 + !!desktopFront.getInstanceAtDepth(5).item55;
+    if (!desktopPointerPane * !desktopMenuOpen * !dialog) {
+        var layer = _root.desktopScenePaletteLayer();
+        var depth = layer.getChildDepthAtPoint(desktopPointerX, desktopPointerY);
+        if (depth) {
+            desktopPointerPane = layer.getInstanceAtDepth(depth);
+        }
+    }
+};
+
+
+// EN: Move the exact editor's palette by a captured offset in desktop pixels.
+// RU: Переносить палитру конкретного редактора с захваченным смещением в пикселях.
+dragDesktopScenePalette = function(editor, contact, x, y) {
+    var palette = editor.scenePalette;
+    var width = desktopFrontWidth;
+    var height = desktopFrontHeight;
+    if (desktopResizePending) {
+        width = desktopResizeWidth;
+        height = desktopResizeHeight;
+    }
+    var moved = _root.moveDesktopScenePalette(palette, x - contact.x, y - contact.y, width, height);
+    editor.scenePalettePosition = [palette._x, palette._y];
+    if (desktopScenePalettesDirty) {
+        var shown = _root.presentDesktopEditor();
+    }
+};
+
+
+// EN: Keep a title drag or command press captured until its own release. A
+// release activates a command only over the same button on the same editor.
+// RU: Сохранять захват заголовка или кнопки до её отпускания. Команда
+// выполняется при отпускании на той же кнопке того же редактора.
+routeDesktopScenePalettePointer = function(kind, code, phase, x, y) {
+    var held = desktopScenePaletteContact;
+    var consumed = false;
+    if (held) {
+        var editor = held[0];
+        var matching = !(kind - held[1]) * !(code - held[2]);
+        var cancelled = !(kind - 8) * !(code - 6);
+        var release = !(phase - 3);
+        var available = !editor.closed * !!editor.scenePalette._visible;
+        if (matching * available * held.drag) {
+            var moved = _root.dragDesktopScenePalette(editor, held, x, y);
+        }
+        if (cancelled + matching * release) {
+            desktopScenePaletteContact = false;
+            var target = desktopPointerPane._desktopSceneOwner;
+            if (!cancelled * available * !!held.command * !editor.frameDraft * !editor.objectIdEdit.pending *
+                !!target * !(target.slot - editor.slot)) {
+                if (!(held.command - _root.desktopSVGSceneHit(editor, x, y))) {
+                    var closed = _root.closeDesktopSVGId(editor);
+                    var pressed = _root.pressDesktopSVGScene(editor, held.command);
+                }
+            }
+        }
+        consumed = !!(matching + cancelled);
+    } else {
+        var editor = desktopPointerPane._desktopSceneOwner;
+        if (!!editor * !desktopEditorInputHeld * !desktopSVGContact * !desktopSVGRelease *
+            !desktopSVGMoviePress * !desktopFrameDraftPointer * !desktopEditorPointer * !desktopChromeCapture) {
+            var primary = !(kind - 2) * !(code - 1) * !(phase - 2) +
+                !(kind - 8) * !(code - 2) * !(phase - 1);
+            if (primary) {
+                var focus = _root.focusDesktopSVG(editor);
+                var palette = editor.scenePalette;
+                var contact = [editor, kind, code];
+                contact.x = x - palette._x;
+                contact.y = y - palette._y;
+                contact.drag = !Math.max(0, contact.y - 24);
+                if (!contact.drag * !!editor.frame * !editor.frameDraft) {
+                    contact.command = _root.desktopSVGSceneHit(editor, x, y);
+                }
+                desktopScenePaletteContact = contact;
+            }
+            consumed = true;
+        }
+    }
+    if (consumed) {
+        consumed = hostInput.accept();
+    }
+    return consumed;
+};

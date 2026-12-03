@@ -472,9 +472,9 @@ int SDLCALL SDL_WaitEventTimeout(SDL_Event *event, int timeout)
         {
             start_object_id();
         }
-        else if (getenv("FVM_PAIRED_TEST_SCENE_TOGGLE"))
+        else if (getenv("FVM_PAIRED_TEST_SCENE_PALETTE"))
         {
-            /* The renderer posts the scene click when the header is visible. */
+            /* The renderer observes the companion before driving any scene input. */
         }
         else if (getenv("FVM_PAIRED_TEST_MERGE_DRAWING"))
         {
