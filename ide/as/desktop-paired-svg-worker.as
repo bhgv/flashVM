@@ -58,9 +58,11 @@ startDesktopSVG = function(editor, source) {
         var clipboard = makeClipboard(model, codec[3]);
         var picker = makeSelection(model, bounds, nativeGeometry[1]);
         var extra = nativeGeometry[6];
-        var nodes = makeNodes(model, extra[0]);
+        var nodeGeometry = nativeGeometry[7];
+        var nodes = makeNodes(model, extra[0], [nodeGeometry[0], nodeGeometry[1], nodeGeometry[2]]);
         var tools = makeTools(model, primes[2], camera[0], nodes);
-        var gesture = makeGesture(model, primes, camera, [picker, nativeGeometry[2], extra[1]]);
+        var gesture = makeGesture(model, primes, camera,
+            [picker, nativeGeometry[2], extra[1], nodeGeometry[3], nodeGeometry[0], nodeGeometry[1]]);
         var mergeTools = operations[5];
         var makeMerge = mergeTools[0];
         var merge = makeMerge(model, [bounds, mergeTools[1], mergeTools[2], mergeTools[3]]);
@@ -124,7 +126,8 @@ startDesktopSVG = function(editor, source) {
             [_root.desktopSVGMerge, _root.desktopSVGStrip, _root.desktopSVGClipContour, _root.desktopSVGClipEdge]],
         [_root.desktopSVGBounds, _root.desktopSVGAnchor, _root.desktopSVGTransform, _root.desktopSVGCapsule,
             [_root.desktopSVGPathPlan, _root.desktopSVGOnionModel], _root.desktopSVGSelectionHints,
-            [_root.desktopSVGNodeMutation, _root.desktopSVGTransformPoint]],
+            [_root.desktopSVGNodeMutation, _root.desktopSVGTransformPoint],
+            [_root.desktopSVGNodeArms, _root.desktopSVGReflectHandle, _root.desktopSVGNodeCut, _root.desktopSVGNodeMotion]],
         [_root.desktopSVGTimeline, _root.desktopSVGSceneLimits, _root.desktopSVGSymbols,
             _root.desktopSVGSceneCover, _root.desktopSVGSceneFile, [_root.desktopSVGLayerActions, _root.desktopSVGKeyRetime],
             _root.desktopSVGLibraryActions,

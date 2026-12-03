@@ -3,9 +3,11 @@
 // RU: Применять команды узлов как единые неизменяемые правки.
 
 
-// EN: Edit the copied node buffer and return validity, selection and join flags.
-// RU: Отредактировать копию узлов и вернуть статус, выбор и режимы стыков.
-desktopSVGNodeMutation = function(nodes, index, code, joins, split, cubic) {
+// EN: Edit the copied node buffer for one toolbar command. Return validity,
+// selection, join flags and the replacement array. A refusal discards the copy.
+// RU: Выполнить команду над копией узлов. Вернуть статус, выделение, режимы и
+// массив результата. При отказе копия отбрасывается.
+desktopSVGNodeMutation = function(nodes, index, code, joins, split, cubic, geometry) {
     var valid = false;
     var picked = nodes[index];
     var span = Math.min(nodes.length - 1, index + 1);
@@ -14,29 +16,36 @@ desktopSVGNodeMutation = function(nodes, index, code, joins, split, cubic) {
     if (!(code - 24) * connected) {
         var half = split(picked, next);
         var inserted = nodes.splice(span, 1, half[0], half[1]);
+        if (joins) {
+            joins = joins.substr(0, span) + "0" + joins.substr(span);
+        }
         index = span;
-        joins = "";
         valid = true;
     }
     if (!(code - 25) * Math.max(0, nodes.length - 2)) {
         if (picked[0]) {
-            var removed = nodes.splice(index, 1);
+            if (nodes[index - 1][0] + connected) {
+                var removed = nodes.splice(index, 1);
+                joins = joins.substr(0, index) + joins.substr(index + 1);
+                valid = true;
+            }
         } else {
-            if (connected) {
+            var following = nodes[index + 2];
+            if (connected * !!following * !!following[0] * !!(following[0] - 4)) {
                 var removed = nodes.splice(index, 2, [0, next[1], next[2]]);
+                joins = joins.substr(0, index) + joins.substr(index + 1);
+                valid = true;
             }
         }
         index = Math.max(0, index - 1);
-        joins = "";
-        valid = true;
-    }
-    if (!(code - 26) * connected * picked[0]) {
-        var broken = nodes.splice(span, 0, [0, picked[1], picked[2]]);
-        joins = "";
-        valid = true;
     }
     if (!(code - 27) * !next[0] * (span - index)) {
-        nodes[span] = [1, next[1], next[2]];
+        if (Math.abs(next[1] - picked[1]) + Math.abs(next[2] - picked[2])) {
+            nodes[span] = [1, next[1], next[2]];
+        } else {
+            var removed = nodes.splice(span, 1);
+            joins = joins.substr(0, span) + joins.substr(span + 1);
+        }
         valid = true;
     }
     if (!(code - 28) * connected) {
@@ -48,15 +57,42 @@ desktopSVGNodeMutation = function(nodes, index, code, joins, split, cubic) {
         valid = true;
     }
     if (Math.max(0, code - 29)) {
-        if (!joins) {
-            var at = 0;
-            while (Math.max(0, nodes.length - at)) {
-                joins = joins + "0";
-                at = at + 1;
+        var arms = geometry[0];
+        var reflect = geometry[1];
+        var join = arms(nodes, index);
+        index = join[0];
+        var before = join[1];
+        var after = join[2];
+        var mode = code - 30;
+        var aligned = true;
+        if (mode * (before + 1) * (after + 1)) {
+            var incoming = cubic(nodes[before - 1], nodes[before]);
+            var outgoing = cubic(nodes[index], nodes[after]);
+            var opposite = reflect(nodes[index], [outgoing[3], outgoing[4]], [incoming[5], incoming[6]], mode);
+            aligned = !!opposite;
+            if (aligned) {
+                incoming = incoming.slice();
+                incoming[5] = opposite[0];
+                incoming[6] = opposite[1];
+                nodes[before] = incoming;
+                nodes[after] = outgoing;
             }
         }
-        joins = joins.substr(0, index) + (code - 30) + joins.substr(index + 1);
-        valid = true;
+        if (aligned) {
+            if (!joins) {
+                var at = 0;
+                while (Math.max(0, nodes.length - at)) {
+                    joins = joins + "0";
+                    at = at + 1;
+                }
+            }
+            joins = joins.substr(0, index) + mode + joins.substr(index + 1);
+            if ((before + 1) * (before - index)) {
+                // EN/RU: Store a closed seam's mode only on its Move / Режим шва хранится на Move.
+                joins = joins.substr(0, before) + "0" + joins.substr(before + 1);
+            }
+            valid = true;
+        }
     }
-    return [valid, index, joins];
+    return [valid, index, joins, nodes];
 };

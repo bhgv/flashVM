@@ -75,6 +75,8 @@ def run_grid(args, root, movie, mode, contents, fixture, traces):
                 args.disvm / "desktop-paired.dis"]
 
     def player(connection):
+        if not args.native_events:
+            return [args.player, *connection, mode, "--window"]
         return ["env", f"LD_PRELOAD={args.native_events}", "FVM_PAIRED_TEST_SCENE_PALETTE=1",
                 f"{fixture}=1", args.player, *connection, mode, "--window"]
 

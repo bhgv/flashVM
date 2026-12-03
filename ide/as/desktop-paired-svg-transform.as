@@ -41,9 +41,9 @@ desktopSVGTransformPoint = function(x, y, edit, p, pick, motion) {
 };
 
 
-// EN: Copy the gesture's original path and transform each coordinate pair.
-// RU: Скопировать исходный путь жеста и преобразовать каждую пару координат.
-desktopSVGTransform = function(edit, p, project) {
+// EN: Transform the gesture's original path or apply its checked node changes.
+// RU: Преобразовать исходный путь жеста или применить проверенные замены узлов.
+desktopSVGTransform = function(edit, p, project, nodeChanges) {
     var shape = edit[0];
     var start = edit[1];
     var center = edit[3];
@@ -53,14 +53,18 @@ desktopSVGTransform = function(edit, p, project) {
     var transformed = [];
     if (!(edit[2] - 4)) {
         // EN/RU: Share untouched commands / Сохранить общие неизменённые команды.
-        var index = edit[5];
-        var position = edit[6];
         transformed = original.slice();
-        var node = original[index].slice();
-        var moved = project(node[position], node[position + 1], edit, p, [index, position], [dx, dy, 1, 0]);
-        node[position] = moved[0];
-        node[position + 1] = moved[1];
-        transformed[index] = node;
+        var at = 0;
+        while (Math.max(0, nodeChanges.length - at)) {
+            var change = nodeChanges[at];
+            var index = change[0];
+            var position = change[1];
+            var node = transformed[index].slice();
+            node[position] = change[2];
+            node[position + 1] = change[3];
+            transformed[index] = node;
+            at = at + 1;
+        }
     } else {
         var angle = Math.atan2(p[1] - center[1], p[0] - center[0])
             - Math.atan2(start[1] - center[1], start[0] - center[0]);

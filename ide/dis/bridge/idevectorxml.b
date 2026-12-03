@@ -241,14 +241,17 @@ colour(value: string, r: ref Reader): int
 }
 
 
-# Parse explicit absolute M/L/Q/Z commands. No implicit repeats/subpaths,
-# transforms or unsupported commands are silently approximated.
+# EN: Read copied absolute M/L/Q/C/Z commands in order, retaining every open
+# or closed subpath. Return nil and set the parent's error on invalid geometry.
+# RU: Прочитать абсолютные команды M/L/Q/C/Z, сохраняя открытые и замкнутые
+# подконтуры. При неверной геометрии вернуть nil и пометить ошибку родителя.
 pathdata(text: string, parent: ref Reader): array of Node
 {
     r := ref Reader(text, 0, 0);
     nodes := array[MaxNodes] of Node;
     count := 0;
-    closed := 0;
+    open := 0;
+    drawn := 0;
     for (;;) {
         space(r);
         if (r.bad || r.at == len text) {
@@ -266,13 +269,15 @@ pathdata(text: string, parent: ref Reader): array of Node
         cy := 0;
         c2x := 0;
         c2y := 0;
-        if (op == 'Z' && count >= 2 && !closed) {
+        if (op == 'Z' && open) {
             verb = Close;
-            closed = 1;
-        } else if (((count == 0 || closed) && op == 'M') || (count > 0 && !closed && (op == 'L' || op == 'Q' || op == 'C'))) {
+            open = 0;
+        } else if (op == 'M' || (open && (op == 'L' || op == 'Q' || op == 'C'))) {
             if (op == 'M') {
                 verb = Move;
-                closed = 0;
+                open = 1;
+            } else {
+                drawn = 1;
             }
             if (op == 'Q' || op == 'C') {
                 verb = Quadratic;
@@ -294,7 +299,7 @@ pathdata(text: string, parent: ref Reader): array of Node
         }
         nodes[count++] = Node(verb, x, y, cx, cy, c2x, c2y);
     }
-    if (r.bad || count < 2) {
+    if (r.bad || !drawn) {
         parent.bad = 1;
         return nil;
     }

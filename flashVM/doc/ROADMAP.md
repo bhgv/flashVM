@@ -1,5 +1,18 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1929 — Preserve SVG node constraints and cuts
+
+Smooth and Sym adjust both cubic handles during a drag. Cut preserves the
+original segments and the object ID. Open subpaths and their remaining join
+modes survive save, reopen and clipboard validation.
+
+Smooth и Sym перемещают обе ручки Безье во время перетаскивания. Cut
+сохраняет исходные сегменты и ID объекта. Открытые подконтуры и оставшиеся
+режимы узлов сохраняются при записи, открытии и проверке буфера обмена.
+
+[Edit nodes](../../ide/NODE-TOOLS.md#nodes-in-the-svg-editor) ·
+[Правка узлов](../../ide/NODE-TOOLS.ru.md#узлы-в-редакторе-сцен)
+
 ## v0.1928 — Set SVG movie timing
 
 The Movie tab edits integer FPS and a minimum running length. Held exposures

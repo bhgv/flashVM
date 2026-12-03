@@ -1,4 +1,6 @@
-# Exercise actual public contour commands, immutable history and tangent movement.
+# Copyright (c) 2026 bhgv
+# EN: Exercise contour operations, tangent movement and SVG interchange.
+# RU: Проверить команды контуров, движение ручек и обмен SVG.
 
 
 # Build a real owner-selected open three-anchor cubic path through SVG parsing.
@@ -16,8 +18,8 @@ nodefixture(): ref Idevector->Document
 }
 
 
-# All nine operations must alter the actual document or explicitly refuse an
-# invalid selection, with one transaction per command and exact Undo restoration.
+# EN: Verify node mutations, atomic refusals, path roundtrips and exact Undo.
+# RU: Проверить команды узлов, атомарные отказы, обмен SVG и точную отмену.
 nodeoperations()
 {
     d := nodefixture();
@@ -36,6 +38,15 @@ nodeoperations()
     require(vector->nodeoperation(d,vector->BreakNode) == vector->Ok &&
             d.shapes[0].nodes[2].verb == vector->Move && d.shapes[0].nodes[2].x == 300,
             "Break duplicates the anchor for detached subpath");
+    split := vector->svg(d);
+    (splitstatus, detached) := vector->parse(split);
+    require(splitstatus == vector->Ok && vector->svg(detached) == split,
+            "open subpaths from Break survive SVG reload");
+    require(vector->paste(vector->create(), split) == vector->Ok,
+            "graphic clipboard accepts a path split into open subpaths");
+    (splitstatus, detached) = vector->parse("<svg><path d='M 30 30 L 60 60 Z M 80 80 Z'/></svg>");
+    require(splitstatus == vector->Ok && len detached.shapes[0].nodes == 5,
+            "legacy empty closed subpath survives alongside visible spans");
     require(vector->nodeoperation(d,vector->JoinNodes) == vector->Ok && len d.shapes[0].nodes == 3,
             "Join welds the two split endpoints");
     d = nodefixture();

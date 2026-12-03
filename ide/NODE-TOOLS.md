@@ -1,6 +1,24 @@
 # Contour node bar and graphic clipboard
 
-IDE0.7.15 / workspace v0.1731. [Русский](NODE-TOOLS.ru.md).
+[Русский](NODE-TOOLS.ru.md).
+
+## Nodes in the SVG editor
+
+Choose **Node** in the SVG window, select a path and click an anchor or one
+of its cubic handles. **Smooth** aligns the handles and preserves the length
+of the opposite handle when you drag. **Sym** mirrors both the direction and
+length. **Cusp** makes the handles independent. A linked drag that would put
+a handle outside the page leaves the path unchanged. Undo records the entire
+drag as one edit.
+
+Select an anchor and click **Cut**. On an open contour, the two sides become
+separate subpaths of the same SVG object. On a closed contour, the path opens
+at the anchor and keeps its segments, including the closing edge. Save and
+reopen to continue editing with the same IDs and handle modes.
+
+## Portable vector editor
+
+IDE0.7.15 / workspace v0.1731.
 Choose **Nodes** on the left. The horizontal bar above the page has these icons,
 from left to right. The diagrams are original small vector glyphs using the
 familiar node-operation vocabulary; they are not copied CorelDRAW assets.

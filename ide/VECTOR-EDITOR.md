@@ -103,7 +103,7 @@ The first importer deliberately accepts a **strict subset**, not arbitrary SVG:
   supported attributes and whitespace between attributes.
 - An optional unique `id` on each supported element. Primitives retain it
   when normalized to paths.
-- Absolute explicit `M`, `L`, `Q`, `C`, `Z` path commands, closed compound subpaths (each new M follows Z), integer
+- Absolute explicit `M`, `L`, `Q`, `C`, `Z` path commands, open and closed subpaths, integer
   coordinates inside the page. Exactly integral decimals such as100.000 are
   accepted without rounding. Each repeated segment needs its command letter;
   separators are whitespace. No nonzero fraction/exponent/relative/comma shorthand.
@@ -114,7 +114,7 @@ The first importer deliberately accepts a **strict subset**, not arbitrary SVG:
 
 Unsupported elements/attributes, DOCTYPE/entities/unknown processing instructions,
 CSS, transforms, different fill/stroke colours, arbitrary viewBoxes, nonintegral
-numbers, arc commands and unterminated extra subpaths are **rejected transactionally**.
+numbers and arc commands are **rejected transactionally**.
 They are not silently dropped or converted. This prevents an apparently successful
 read/save from losing unsupported artwork. The SVG reader is a bounded data-format
 reader, not a replacement compiler parser; AS/Limbo recognition stays on Coco/R.

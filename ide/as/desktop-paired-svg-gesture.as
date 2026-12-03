@@ -13,6 +13,9 @@ desktopSVGGesture = function(model, primitives, camera, geometry) {
     var pick = geometry[0];
     var transform = geometry[1];
     var project = geometry[2];
+    var moveNode = geometry[3];
+    var arms = geometry[4];
+    var reflect = geometry[5];
     return function(job) {
         var phase = job[2];
         var point = [job[3], job[4]];
@@ -33,20 +36,32 @@ desktopSVGGesture = function(model, primitives, camera, geometry) {
             if (selecting) {
                 var edit = model.edit;
                 if (!!edit * moved) {
-                    if (!release * !(edit[2] - 4) * Math.max(0, edit[0][3].length - 48)) {
-                        // EN/RU: Move one handle during a dense edit / Двигать одну ручку сложного контура.
-                        var index = edit[6];
-                        var node = edit[0][3][edit[5]];
-                        model.movingNode = project(node[index], node[index + 1], edit, point,
-                            [edit[5], index], [point[0] - start[0], point[1] - start[1], 1, 0]);
-                    } else {
-                        var replacement = transform(edit, point, project);
-                        if (release) {
-                            var list = model.shapes.slice();
-                            list[model.selected] = replacement;
-                            var applied = model.commit(list);
-                        } else {
-                            model.draft = replacement;
+                    var nodeEdit = !(edit[2] - 4);
+                    var changes = [];
+                    if (nodeEdit) {
+                        changes = moveNode(edit, point, project, arms, reflect);
+                    }
+                    var dense = nodeEdit * !!Math.max(0, edit[0][3].length - 48);
+                    if (changes) {
+                        if (!release * nodeEdit * (dense + Math.max(0, changes.length - 1))) {
+                            // EN/RU: Preview just the moved markers on dense paths / Показать ручки сложного контура.
+                            var markers = [];
+                            var at = 0;
+                            while (Math.max(0, changes.length - at)) {
+                                var marker = markers.push(changes[at][2], changes[at][3]);
+                                at = at + 1;
+                            }
+                            model.movingNode = markers;
+                        }
+                        if (release + !dense) {
+                            var replacement = transform(edit, point, project, changes);
+                            if (release) {
+                                var list = model.shapes.slice();
+                                list[model.selected] = replacement;
+                                var applied = model.commit(list);
+                            } else {
+                                model.draft = replacement;
+                            }
                         }
                     }
                 }

@@ -41,22 +41,36 @@ paintDesktopSVGDraft = function(editor) {
             }
         }
     }
-    var point = editor.frame[7][1];
-    if (point) {
-        if (!editor.nodePreview + !!changed) {
+    var markers = editor.frame[7][1];
+    if (markers) {
+        var count = markers.length / 2;
+        if (!editor.nodePreview + !!changed + !!Math.abs(editor.nodePreview.count - count)) {
             if (editor.nodePreview) {
                 var stale = editor.nodePreview.removeMovieClip();
             }
             editor.nodePreview = paths.createEmptyMovieClip("nodePreview", 41);
+            editor.nodePreview.count = count;
             var weight = 1 / Math.max(editor.scale * zoom / 100, 1 / 8);
-            var marked = _root.paintDesktopSVGRect(editor.nodePreview, 0 - 3 * weight, 0 - 3 * weight,
-                6 * weight, 6 * weight, 2581959);
+            var at = 0;
+            while (Math.max(0, count - at)) {
+                var marker = editor.nodePreview.createEmptyMovieClip("handle" + at, at + 1);
+                var marked = _root.paintDesktopSVGRect(marker, 0 - 3 * weight, 0 - 3 * weight,
+                    6 * weight, 6 * weight, 2581959);
+                at = at + 1;
+            }
             changed = 1;
         }
-        if (Math.abs(editor.nodePreview._x - point[0]) + Math.abs(editor.nodePreview._y - point[1])) {
-            editor.nodePreview._x = point[0];
-            editor.nodePreview._y = point[1];
-            changed = 1;
+        var at = 0;
+        while (Math.max(0, count - at)) {
+            var marker = editor.nodePreview.getInstanceAtDepth(at + 1);
+            var x = markers[at * 2];
+            var y = markers[at * 2 + 1];
+            if (Math.abs(marker._x - x) + Math.abs(marker._y - y)) {
+                marker._x = x;
+                marker._y = y;
+                changed = 1;
+            }
+            at = at + 1;
         }
     } else {
         if (editor.nodePreview) {
