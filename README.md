@@ -8,14 +8,14 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version **0.1934**. [Русская версия](README.ru.md).
+Development version **0.1935**. [Русская версия](README.ru.md).
 
 [DisVM volumes for archives, Git and SQLite](disVM/runtime/VFS-VOLUMES.md)
 
 Run `./8.sh` from the checkout to open the installed paired IDE. Pass
 `--out DIR` if the installation uses a different destination. [Desktop launch](ide/DESKTOP-PAIRED.md)
 
-[Editable fills for long brush gestures](ide/DESKTOP-PAIRED.md#local-brush-and-pen-preview)
+[Local drawing and same-color fills](ide/DESKTOP-PAIRED.md#local-brush-and-pen-preview)
 
 [Illustrated vector and timeline tutorials](ide/tutorials/README.md)
 

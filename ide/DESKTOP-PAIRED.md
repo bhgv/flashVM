@@ -123,6 +123,12 @@ thread. FlashVM paints the resulting text and line numbers. DisVM serves the
 workspace files and consumes snapshots for actions such as Save and Build. A
 separate ActionScript thread handles the source channel. Full updates reuse unchanged native resources
 for window and toolbar chrome. Labels remain live `TextField` objects.
+The source worker reuses syntax colors for unchanged lines and for unchanged
+tails after the lexer reaches the same state. Source, shell and drawing workers
+release each capture slot after consuming its message, keeping the view in the pane.
+The [shell model](as/desktop-paired-shell-model.as) counts its transcript again only
+after new output or a submitted line. The [TextField renderer](../flashVM/src/standard/text_display.inc)
+copies glyph outlines that meet the visible rectangle. The full layout still supplies scrollbar ranges.
 Code windows share a FlashVM clipboard for selections of up to 12,000 UTF-16 code units.
 The same bounded `ItemView` batches carry the layout and palette descriptors.
 The MovieClip owner applies one full-scene descriptor per turn and returns to
@@ -445,9 +451,11 @@ The physical **+** and **−** buttons send width changes on the SDL input
 route. The `--ink` check observes wider and narrower previews while DisVM
 is suspended. With the build tools, the test movie declares 1 FPS.
 
-The [document worker](as/desktop-paired-svg-worker.as) acknowledges the local
-copy of a stroke before decoding it. Its sender clears the shared command
-at that acknowledgement. The worker reuses the [frozen SVG](as/desktop-paired-svg-commands.as)
+SVG samples carry a page position and elapsed milliseconds in one number per event.
+The [geometry worker](as/desktop-paired-svg-ink.as) keeps its copy after taking
+the command and passes packed editable outline commands to the document worker.
+The [document worker](as/desktop-paired-svg-worker.as) keeps the released stroke
+in its private job until commit. It reuses the [frozen SVG](as/desktop-paired-svg-commands.as)
 while the document revision stays the same, including when Quit follows Save.
 
 Brush fits circular arcs to smooth runs of the sampled centerline. The fit
@@ -465,6 +473,13 @@ endpoints for stitching. The worker traces the exact geometry of those
 candidates. A failure to close a ring falls back to the vector path of
 overlapping round sweeps. Straight strip cuts across an existing fill
 preserve the surviving cubic controls.
+
+A new brush fill or filled primitive [joins overlapping fills](as/desktop-paired-svg-merge-fills.as)
+with the same opaque solid color and compatible outlines on the active layer.
+The union uses the same sampled curve boundaries as the Boolean tools. Named
+objects, symbol instances, independently styled strokes and paint above an
+overlap keep their identities and stacking order. Undo restores the previous
+paths in a single step.
 
 The worker publishes only changed paths to FlashVM. The native MovieClip
 `cubicCurveTo(cx1, cy1, cx2, cy2, x, y)` extension takes both controls and the

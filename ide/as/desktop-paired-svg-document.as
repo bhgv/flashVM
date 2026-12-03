@@ -65,7 +65,12 @@ desktopSVGDocument = function(builders, operations, nativeGeometry, scene) {
     model.alignSelection = function(mode) {
         var aligned = align(model, bounds, nativeGeometry[2], extra[1], mode);
     };
-    model.booleanSelection = makeBoolean(model, [nodeGeometry[4], nodeGeometry[5], objects[2], objects[3]]);
+    var mergeTools = operations[5];
+    var booleanGeometry = objects[7];
+    model.booleanSelection = makeBoolean(model, [nodeGeometry[4], booleanGeometry[0], objects[2], objects[3],
+        booleanGeometry[1], booleanGeometry[2]]);
+    var mergeFills = mergeTools[4];
+    model.mergeFills = mergeFills(bounds, model.unionFills);
     var makePicker = extra[2];
     var makeMarquee = extra[3];
     var hit = makePicker(model, bounds, [nodeGeometry[4], nodeGeometry[5], nodeGeometry[6]]);
@@ -76,7 +81,6 @@ desktopSVGDocument = function(builders, operations, nativeGeometry, scene) {
     var tools = makeTools(model, primes[2], camera[0], nodes);
     var gesture = makeGesture(model, primes, camera,
         [selector, nativeGeometry[2], extra[1], nodeGeometry[3], nodeGeometry[0], nodeGeometry[1], pen]);
-    var mergeTools = operations[5];
     var makeMerge = mergeTools[0];
     var merge = makeMerge(model, [bounds, mergeTools[1], mergeTools[2], mergeTools[3]]);
     var ink = makeInk(codec[0], primes[1], nativeGeometry[3], merge);

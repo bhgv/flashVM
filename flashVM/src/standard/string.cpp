@@ -205,300 +205,7 @@ size_t clamp(double number, size_t length, bool relative)
 }
 
 
-/* Compute and return length. */
-FVM_Result length(FVM_Context *c, FVM_Object *self, unsigned int, const FVM_Value *, FVM_Value *out, void *)
-{
-
-    /* Initialization / Инициализация локального состояния. */
-    FVM_Value text;
-    FVM_Result result = value(c, self, 0, 0, &text, 0);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    size_t unit_count = 0;
-    result = fvm_string_unit_count(text, unit_count);
-    if (result == FVM_OK)
-    {
-        fvm_value_number(out, (double)unit_count);
-    }
-    return result;
-}
-
-
-/* Compute and return character. */
-FVM_Result
-character(FVM_Context *c, FVM_Object *self, unsigned int count, const FVM_Value *args, FVM_Value *out, bool code)
-{
-
-
-    /* Initialization / Инициализация локального состояния. */
-    FVM_ExecutionWorkScope work(c, c->swf_loaded);
-    Units units;
-    FVM_Result result = receiver(c, self, units);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    double index = 0;
-    result = argument(c, count, args, 0, 0, index);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    if (index < 0 || index >= (double)units.size())
-    {
-        if (code)
-        {
-            fvm_value_number(out,
-                             c->swf_loaded && c->swf_info.version == FVM_SWF_VERSION_5 && index >= 0
-                                 ? 0
-                                 : std::numeric_limits<double>::quiet_NaN());
-        }
-        else
-        {
-            fvm_value_string(out, "");
-        }
-        return FVM_OK;
-    }
-    size_t i = (size_t)index;
-    if (code)
-    {
-        result = work.step();
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        fvm_value_number(out, units[i]);
-        return FVM_OK;
-    }
-    return encode(c, units, i, i + 1, out, &work);
-}
-
-
-/* Compute and return char at. */
-FVM_Result char_at(FVM_Context *c, FVM_Object *s, unsigned int n, const FVM_Value *a, FVM_Value *o, void *)
-{
-    return character(c, s, n, a, o, false);
-}
-
-
-/* Compute and return char code. */
-FVM_Result char_code(FVM_Context *c, FVM_Object *s, unsigned int n, const FVM_Value *a, FVM_Value *o, void *)
-{
-    return character(c, s, n, a, o, true);
-}
-
-
-/* Compute and return portion. */
-FVM_Result
-portion(FVM_Context *c, FVM_Object *self, unsigned int count, const FVM_Value *args, FVM_Value *out, int mode)
-{ /* Loaded slice/substr/substring reject missing arguments before receiver coercion. */
-    if (c->swf_loaded && !count)
-    {
-        fvm_value_undefined(out);
-        return FVM_OK;
-    }
-
-
-    /* Keep receiver and argument callbacks inside the same loaded execution budget. */
-    FVM_ExecutionWorkScope work(c, c->swf_loaded);
-    Units units;
-    FVM_Result result = receiver(c, self, units);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    double first = 0, last = 0;
-    result = argument(c, count, args, 0, 0, first);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    result =
-        argument(c, count > 1 && args[1].type == FVM_VALUE_UNDEFINED ? 1 : count, args, 1, (double)units.size(), last);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    size_t start = clamp(first, units.size(), mode != 0), end;
-    if (mode == 2) /* substr's second argument is a count. */
-    {
-        end = c->swf_loaded ? clamp(loaded_index((double)start + last), units.size(), true)
-                            : start + clamp(last, units.size() - start, false);
-    }
-    else
-    {
-        end = clamp(last, units.size(), mode == 1);
-    }
-    if (mode == 0 && start > end)
-    {
-        size_t swap = start;
-        start = end;
-        end = swap;
-    }
-    if (end < start)
-    {
-        end = start;
-    }
-    return encode(c, units, start, end, out, &work);
-}
-
-
-/* Compute and return substring. */
-FVM_Result substring(FVM_Context *c, FVM_Object *s, unsigned int n, const FVM_Value *a, FVM_Value *o, void *)
-{
-    return portion(c, s, n, a, o, 0);
-}
-
-
-/* Copy the selected String range using versioned UTF-16 indices. */
-FVM_Result slice(FVM_Context *c, FVM_Object *s, unsigned int n, const FVM_Value *a, FVM_Value *o, void *)
-{
-    return portion(c, s, n, a, o, 1);
-}
-
-
-/* Compute and return substr. */
-FVM_Result substr(FVM_Context *c, FVM_Object *s, unsigned int n, const FVM_Value *a, FVM_Value *o, void *)
-{
-    return portion(c, s, n, a, o, 2);
-}
-
-
-/* Compute and return search. */
-FVM_Result
-search(FVM_Context *c, FVM_Object *self, unsigned int count, const FVM_Value *args, FVM_Value *out, bool backwards)
-{
-
-
-    /* Initialization / Инициализация локального состояния. */
-    FVM_ExecutionWorkScope work(c, c->swf_loaded);
-    Units haystack, needle;
-    FVM_Result result = receiver(c, self, haystack);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    /* Unlike portions, missing search arguments are checked after receiver coercion. */
-    if (c->swf_loaded && !count)
-    {
-        fvm_value_undefined(out);
-        return FVM_OK;
-    }
-
-    /* Initialization / Инициализация локального состояния. */
-    FVM_Value absent, text;
-    fvm_value_undefined(&absent);
-    result = c->swf_loaded ? fvm_avm1_string(c, args[0], &text) : fvm_value_to_string(c, count ? args : &absent, &text);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    result = decode(text, needle);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    double position = backwards ? (double)haystack.size() : 0;
-    if (count > 1 && (!c->swf_loaded || args[1].type != FVM_VALUE_UNDEFINED))
-    {
-        result = c->swf_loaded ? fvm_avm1_number(c, args + 1, &position) : fvm_value_to_number(c, args + 1, &position);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        if (c->swf_loaded)
-        {
-            position = loaded_index(position);
-        }
-        else if (position != position)
-        {
-            position = backwards ? (double)haystack.size() : 0;
-        }
-        else
-        {
-            position = position < 0 ? -std::floor(-position) : std::floor(position);
-        }
-    }
-    /* Preserve the reference's rejected ranges rather than clamping them to an endpoint. */
-    if (c->swf_loaded && ((backwards && position < 0) || (!backwards && position > (double)haystack.size())))
-    {
-        fvm_value_number(out, -1);
-        return FVM_OK;
-    }
-    size_t start = clamp(position, haystack.size(), false);
-    if (needle.empty())
-    {
-        fvm_value_number(out, (double)start);
-        return FVM_OK;
-    }
-    if (needle.size() > haystack.size())
-    {
-        fvm_value_number(out, -1);
-        return FVM_OK;
-    }
-    size_t max = haystack.size() - needle.size();
-    if (backwards && start > max)
-    {
-        start = max;
-    }
-    for (size_t i = start; i <= max;)
-    {
-        result = work.step();
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        bool equal = true;
-        for (size_t j = 0; j < needle.size(); ++j)
-        {
-            result = work.step();
-            if (result != FVM_OK)
-            {
-                return result;
-            }
-            if (haystack[i + j] != needle[j])
-            {
-                equal = false;
-                break;
-            }
-        }
-        if (equal)
-        {
-            fvm_value_number(out, (double)i);
-            return FVM_OK;
-        }
-        if (backwards)
-        {
-            if (!i)
-            {
-                break;
-            }
-            --i;
-        }
-        else
-        {
-            ++i;
-        }
-    }
-    fvm_value_number(out, -1);
-    return FVM_OK;
-}
-
-
-/* Compute and return index of. */
-FVM_Result index_of(FVM_Context *c, FVM_Object *s, unsigned int n, const FVM_Value *a, FVM_Value *o, void *)
-{
-    return search(c, s, n, a, o, false);
-}
-
-
-/* Compute and return last index. */
-FVM_Result last_index(FVM_Context *c, FVM_Object *s, unsigned int n, const FVM_Value *a, FVM_Value *o, void *)
-{
-    return search(c, s, n, a, o, true);
-}
+#include "string_indexed.inc"
 
 
 /* Capture the receiver, then append versioned string conversions of arguments in order. */
@@ -945,7 +652,9 @@ const Method methods[] = {{"valueOf", value},
                           {"concat", concat},
                           {"split", split},
                           {"toLowerCase", lower_case},
-                          {"toUpperCase", upper_case}};
+                          {"toUpperCase", upper_case},
+                          {"scalarCount", scalar_count},
+                          {"scalarOffset", scalar_offset}};
 
 
 /* Implement attach length for this subsystem. */
@@ -980,7 +689,17 @@ constructor(FVM_Context *c, FVM_Object *, unsigned int count, const FVM_Value *a
 
     /* [GC:] toString can detach the constructor while the selected receiver is pending. */
     FVM_ObjectRootScope object_root(c, object);
-    if (count)
+    if (count && args[0].type == FVM_VALUE_STRING)
+    {
+        // [GC:] Boxing may share an immutable VM string. Foreign input still gets a snapshot.
+        // [GC:] Обёртка может разделять неизменяемую строку VM. Внешний буфер копируется.
+        result = fvm_value_string_bytes(&text, args[0].string, fvm_string_size(args[0]));
+        if (result == FVM_OK)
+        {
+            result = fvm_native_result(c, result, &text);
+        }
+    }
+    else if (count)
     {
         result = c->swf_loaded ? fvm_avm1_string(c, args[0], &text) : fvm_value_to_string(c, args, &text);
     }
@@ -993,7 +712,7 @@ constructor(FVM_Context *c, FVM_Object *, unsigned int count, const FVM_Value *a
         return result;
     }
     size_t unit_count = 0;
-    result = fvm_string_unit_count(text, unit_count);
+    result = indexed_length(c, text, unit_count);
     if (result != FVM_OK)
     {
         return result;

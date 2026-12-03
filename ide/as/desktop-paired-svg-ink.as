@@ -32,7 +32,6 @@ startDesktopSVGFit = function(editor) {
                 // RU: Держать задачу локально во время расчёта. Владелец
                 // пришлёт следующую команду после приёма результата.
                 command = false;
-                response = false;
                 response = [sequence, fit(job[1], job[2], job[3])];
             } else {
                 var input = Async.wait();
@@ -48,6 +47,7 @@ startDesktopSVGFit = function(editor) {
         var entry = editor.fitPending;
         if (!!current * !editor.closed * !!entry * !(editor.fitSequence - current[0])) {
             entry[0][5] = current[1];
+            response = false;
             entry.fitting = false;
             editor.fitPending = false;
             var sent = _root.sendDesktopEditorJob(editor);
@@ -104,6 +104,7 @@ parkDesktopSVGInk = function(ink) {
     }
     var parked = editor.queue.push(entry);
     desktopInkClip = false;
+    desktopInkPoints = false;
     desktopInkPane = false;
     desktopInkPointer = false;
     var fit = _root.sendDesktopSVGFit(editor);

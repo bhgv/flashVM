@@ -5,16 +5,16 @@
 #include "paired-sdl-brush-long.inc"
 
 static const SDL_Point brush_arc[] = { /* EN/RU: Open bend / открытая дуга. */
-    {180, 420}, {189, 421}, {199, 423}, {207, 427}, {215, 431}, {222, 438},
-    {229, 445}, {233, 453}, {237, 461}, {239, 471}, {240, 480}
+    {180, 109}, {189, 110}, {199, 112}, {207, 116}, {215, 120}, {222, 127},
+    {229, 134}, {233, 142}, {237, 150}, {239, 160}, {240, 169}
 };
 static const SDL_Point brush_crossing[] = { /* EN/RU: Crossing with one hole / пересечение с одним отверстием. */
-    {278, 426}, {390, 526}, {278, 526}, {390, 426}
+    {278, 115}, {390, 215}, {278, 215}, {390, 115}
 };
 static const SDL_Point brush_loop[] = { /* EN/RU: Circle / круг. */
-    {227, 526}, {225, 537}, {218, 547}, {208, 554}, {197, 556}, {186, 554},
-    {176, 547}, {169, 537}, {167, 526}, {169, 515}, {176, 505}, {186, 498},
-    {197, 496}, {208, 498}, {218, 505}, {225, 515}, {227, 526}
+    {227, 215}, {225, 226}, {218, 236}, {208, 243}, {197, 245}, {186, 243},
+    {176, 236}, {169, 226}, {167, 215}, {169, 204}, {176, 194}, {186, 187},
+    {197, 185}, {208, 187}, {218, 194}, {225, 204}, {227, 215}
 };
 static unsigned brush_gesture; /* Zero before opening and after the last release. */
 static unsigned brush_point;   /* Last submitted point of the current gesture. */
@@ -22,8 +22,8 @@ static Uint32 brush_time;      /* Synthetic timestamp of the current press. */
 static int brush_do_long;      /* Select the continuous ten-crossing gesture. */
 
 
-/* EN: Select the sequence and open an empty SVG before queueing its strokes.
- * RU: Выбрать последовательность и открыть пустой SVG перед мазками. */
+/* EN: Select the sequence for the empty SVG opened at startup by the test runner.
+ * RU: Выбрать последовательность для пустого SVG, открытого при запуске теста. */
 static void brush_curves_burst(void)
 {
     const char *scenario = getenv("FVM_PAIRED_TEST_BRUSH_CURVES");
@@ -34,7 +34,6 @@ static void brush_curves_burst(void)
     }
     brush_point = 0;
     brush_gesture = 1;
-    open_vector();
 }
 
 

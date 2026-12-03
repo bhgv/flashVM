@@ -2,6 +2,9 @@
 
 # Native String checkpoint — v0.12
 
+Current Unicode helpers are documented under [String.scalarCount](STRING_SCALAR_COUNT.md)
+and [String.scalarOffset](STRING_SCALAR_OFFSET.md).
+
 The opt-in standard library now installs String constructor/prototype metadata.
 The existing String(value) function still returns a primitive string; new String
 through [`fvm_construct`](../include/flashvm/value.h#L232) or AVM1 NewObject creates a wrapper. No argument produces

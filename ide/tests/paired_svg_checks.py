@@ -107,8 +107,8 @@ def verify_merge_drawing(drawing, capture):
     data = capture.read_bytes()
     if not data.startswith(header) or len(data) != len(header) + 960 * 640 * 3:
         raise RuntimeError("wrong Merge Drawing raster extent")
-    expected = ((215, 454, "e04444"), (215, 470, "ffffff"), (215, 485, "e04444"),
-                (195, 569, "245ac4"), (212, 440, "ffffff"), (208, 440, "e04444"))
+    expected = ((215, 143, "e04444"), (215, 159, "ffffff"), (215, 174, "e04444"),
+                (195, 258, "245ac4"), (212, 129, "ffffff"), (206, 129, "e04444"))
     for x, y, color in expected:
         at = len(header) + (960 * y + x) * 3
         if data[at:at + 3].hex() != color:
@@ -163,9 +163,9 @@ def verify_brush_curves(drawing, capture):
     data = capture.read_bytes()
     if not data.startswith(header) or len(data) != len(header) + 960 * 640 * 3:
         raise RuntimeError("wrong brush curve raster extent")
-    expected = ((222, 438, "245ac4"), (200, 455, "ffffff"),
-                (334, 476, "245ac4"), (334, 515, "ffffff"),
-                (197, 496, "245ac4"), (197, 526, "ffffff"))
+    expected = ((222, 127, "245ac4"), (200, 144, "ffffff"),
+                (334, 165, "245ac4"), (334, 204, "ffffff"),
+                (197, 185, "245ac4"), (197, 215, "ffffff"))
     for x, y, color in expected:
         at = len(header) + (960 * y + x) * 3
         if data[at:at + 3].hex() != color:
@@ -188,7 +188,7 @@ def verify_long_brush(drawing, capture):
     if not data.startswith(header) or len(data) != len(header) + 960 * 640 * 3:
         raise RuntimeError("wrong long brush raster extent")
     for row in range(2):
-        y = 425 + 60 * row
+        y = 114 + 60 * row
         for column in range(5):
             x = 170 + 45 * column
             filled_x = x + (19 if not row else 13)

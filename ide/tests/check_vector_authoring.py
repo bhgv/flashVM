@@ -96,6 +96,34 @@ def verify_swf(path):
     return payload
 
 
+# EN: Seed the overlap test with anonymous, named and separate blue fills.
+# RU: Подготовить безымянную, именованную и отдельную синие заливки для слияния.
+def overlapping_fills():
+    return """<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600">
+  <rect x="100" y="100" width="100" height="100" fill="#245ac4"/>
+  <rect id="keep" x="269" y="177" width="12" height="10" fill="#245ac4"/>
+  <rect x="500" y="300" width="40" height="40" fill="#245ac4"/>
+</svg>
+"""
+
+
+# EN: Confirm the saved rectangle and brush fused, leaving independent paths.
+# RU: Проверить слияние прямоугольника и мазка с сохранением отдельных путей.
+def verify_overlapping_fills(drawing):
+    shapes = ET.parse(drawing).getroot().findall(SVG + "path")
+    if len(shapes) != 3 or not all(shape.get("fill") == "#245ac4" for shape in shapes):
+        raise RuntimeError("overlapping fills did not produce one path alongside the independent paths")
+    named, separate, combined = shapes
+    if named.get("id") != "keep" or abs(area(named.get("d"))) != 120 or abs(area(separate.get("d"))) != 1600:
+        raise RuntimeError("union changed a named or disjoint shape")
+    outline = combined.get("d")
+    vertices = outline.split()
+    right = max(int(vertices[index + 1]) for index in range(0, len(vertices) - 1, 3))
+    if outline.count("M") != 1 or right != 298 or not 15800 < abs(area(outline)) < 16500:
+        raise RuntimeError(f"rectangle and brush did not form one filled boundary: {outline}")
+    return drawing.read_bytes()
+
+
 # EN: Run the same save, reopen and export through both native dispatch modes.
 # RU: Прогнать одинаковое сохранение, открытие и экспорт в обоих режимах.
 def main():
@@ -114,6 +142,8 @@ def main():
         )
         movie = build_movie(root / "desktop-view.swf", args.as2, args.fir, args.swl, (observer,), fps=1)
         reopen = build_movie(root / "reopen.swf", args.as2, args.fir, args.swl, (observer, opener), fps=1)
+        merging = Path(__file__).with_name("paired-vector-merge-fills.as").resolve()
+        merge_movie = build_movie(root / "merge.swf", args.as2, args.fir, args.swl, (observer, merging), fps=1)
         outputs = []
         for mode in ("--no-jit", "--jit"):
             drawing = run_grid(args, root / mode[2:], movie, mode, source(), "", ())
@@ -122,8 +152,10 @@ def main():
             loaded = run_grid(args, root / (mode[2:] + "-reopened"), reopen, mode, saved.decode("ascii"), "", ())
             if verify_svg(loaded) != saved or verify_swf(loaded.with_name("artwork.swf")) != exported:
                 raise RuntimeError("SVG reopen changed artwork or exported SWF")
-            outputs.append((saved, exported))
+            merged = run_grid(args, root / (mode[2:] + "-merged"), merge_movie, mode, overlapping_fills(), "", ())
+            outputs.append((saved, exported, verify_overlapping_fills(merged)))
             print(f"PASS {mode}: marquee, alignment, Boolean paths, paint, pen, join, shape tween, layer lock and symbol edit")
+            print(f"PASS {mode}: same-color brush and rectangle union preserves named and disjoint fills")
         if outputs[0] != outputs[1]:
             raise RuntimeError("interpreter and JIT authored different output")
 

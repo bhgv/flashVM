@@ -16,14 +16,9 @@ startDesktopSVG = function(editor, source) {
             var job = command;
             if (!!job * Math.max(0, job[0] - sequence)) {
                 sequence = job[0];
-                if (!job[1].indexOf("ink")) {
-                    // EN: Keep the copied stroke in job while the sender releases its capture.
-                    // RU: Держать копию мазка в job, пока отправитель освобождает захват.
-                    response = [sequence, "accepted"];
-                    while (command) {
-                        var released = Async.wait();
-                    }
-                }
+                // EN: The private job retains the request through run.
+                // RU: Частная задача удерживает запрос до выхода из run.
+                command = false;
                 response = run(job);
             } else {
                 var wake = Async.wait();
@@ -36,21 +31,18 @@ startDesktopSVG = function(editor, source) {
         command = message;
     };
     var observed = response.onChangeVarAsinc(function(previous, current) {
-        if (!editor.closed * !!editor.pending * !(editor.sequence - current[0])) {
-            if (!current[1].indexOf("accepted")) {
-                command = false;
+        if (!!current * !editor.closed * !!editor.pending * !(editor.sequence - current[0])) {
+            response = false;
+            var job = editor.pending;
+            editor.pending = false;
+            if (job[1]) {
+                var callback = job[1];
+                var received = callback(current);
             } else {
-                var job = editor.pending;
-                editor.pending = false;
-                if (job[1]) {
-                    var callback = job[1];
-                    var received = callback(current);
-                } else {
-                    var applied = _root.applyDesktopSVG(editor, current);
-                }
-                var next = _root.sendDesktopEditorJob(editor);
-                var preview = _root.pumpDesktopSVGOnion(editor);
+                var applied = _root.applyDesktopSVG(editor, current);
             }
+            var next = _root.sendDesktopEditorJob(editor);
+            var preview = _root.pumpDesktopSVGOnion(editor);
         }
     });
     var at = 0;
@@ -66,9 +58,11 @@ startDesktopSVG = function(editor, source) {
         _root.desktopSVGDocument],
         [_root.desktopSVGTools, _root.desktopSVGGesture, _root.desktopSVGBrush, _root.desktopSVGPlan,
             _root.desktopSVGCommands,
-            [_root.desktopSVGMerge, _root.desktopSVGStrip, _root.desktopSVGClipContour, _root.desktopSVGClipEdge],
+            [_root.desktopSVGMerge, _root.desktopSVGStrip, _root.desktopSVGClipContour, _root.desktopSVGClipEdge,
+                _root.desktopSVGMergeFills],
             [_root.desktopSVGAlign, _root.desktopSVGBoolean, _root.desktopSVGEdgeParameters, _root.desktopSVGBooleanRings,
-                _root.desktopSVGSymbolEdit, _root.desktopSVGStyle, _root.desktopSVGCodecPaint]],
+                _root.desktopSVGSymbolEdit, _root.desktopSVGStyle, _root.desktopSVGCodecPaint,
+                [_root.desktopSVGBooleanCoverage, _root.desktopBrushGrid, _root.desktopSVGBooleanTrace]]],
         [_root.desktopSVGBounds, _root.desktopSVGAnchor, _root.desktopSVGTransform, _root.desktopSVGCapsule,
             [_root.desktopSVGPathPlan, _root.desktopSVGOnionModel], _root.desktopSVGSelectionHints,
             [_root.desktopSVGNodeMutation, _root.desktopSVGTransformPoint, _root.desktopSVGPicker, _root.desktopSVGMarquee,

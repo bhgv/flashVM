@@ -11,6 +11,7 @@
 #include "crash_state.hpp"
 #include "timer_state.hpp"
 #include "literal_strings.hpp"
+#include "string_storage.hpp"
 #include "../gc/background/state.hpp"
 #include "resource_kinds.h"
 #include "numeric_constants.h"
@@ -37,26 +38,6 @@ struct FVM_ResourceBroker;
 
 
 typedef FVM_Result (*FVM_StackCallbackInternal)(FVM_Context *, FVM_Stack *, void *);
-
-
-/* [GC:] Non-owning allocation descriptor; the enclosing context releases each registered buffer. */
-struct FVM_ContextString
-{
-    char *data;    /* [GC:] Context-owned terminated byte buffer, including counted embedded NULs. */
-    size_t length; /* [GC:] Payload bytes before the separately allocated final terminator. */
-
-
-    /* [GC:] Initialize an unused vector capacity entry without claiming a buffer. */
-    FVM_ContextString() : data(0), length(0)
-    {
-    }
-
-
-    /* [GC:] Record buffer ownership and exact byte length atomically in one vector element. */
-    FVM_ContextString(char *bytes, size_t count) : data(bytes), length(count)
-    {
-    }
-};
 
 
 /* Define FVM_StackEntry struct and its representation. */
@@ -341,6 +322,7 @@ struct FVM_Context
     fvm_detail::map<size_t, size_t> string_allocations; /* [GC:] Buffer address to descriptor index. */
     fvm_detail::vector<FVM_ContextString> strings;      /* [GC:] Owned strings with exact payload lengths. */
     FVM_LiteralStrings literal_strings;                 /* [GC:] Weak cache of AVM1 operands. */
+    FVM_StringReadCache string_reads;                    /* [GC:] Weak identities of decoded string views. */
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     fvm_detail::map<fvm_detail::string, FVM_NativeEntry> functions; /* [GC:] Registered native global functions. */
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */

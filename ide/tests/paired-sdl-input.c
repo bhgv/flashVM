@@ -233,11 +233,10 @@ static void vector_rectangle(void)
 static void merge_drawing_burst(void)
 {
     SDL_Event event;
-    open_vector();
     text("++++++++");
-    drag(140, 470, 225, 470);
+    drag(140, 159, 225, 159);
     key(SDL_KEYDOWN, SDLK_v, KMOD_NONE);
-    drag(170, 470, 170, 569);
+    drag(170, 159, 170, 258);
     shortcut(SDLK_s);
     memset(&event, 0, sizeof(event));
     event.type = SDL_QUIT;

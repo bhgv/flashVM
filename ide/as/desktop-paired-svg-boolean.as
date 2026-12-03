@@ -7,20 +7,26 @@
 // RU: Подключить булевы операции как одну правку по копиям геометрии контуров.
 desktopSVGBoolean = function(model, kernel) {
     var polygons = kernel[0];
-    var inside = kernel[1];
+    var coverage = kernel[1];
     var parameters = kernel[2];
     var close = kernel[3];
+    var makeGrid = kernel[4];
 
 
     // EN: Evaluate union, bottom-minus-others, or all-input intersection.
     // RU: Проверить принадлежность объединению, разности или пересечению.
-    var contains = function(inputs, x, y, operation) {
+    var contains = function(inputs, x, y, operation, contact) {
         var found = 0;
-        var first = inside(inputs[0], x, y);
+        var test = inputs[0];
+        var first = test(x, y);
         var at = 1;
         while (Math.max(0, inputs.length - at)) {
-            found = found + inside(inputs[at], x, y);
+            var test = inputs[at];
+            found = found + test(x, y);
             at = at + 1;
+        }
+        if (contact) {
+            contact[0] = contact[0] + !!Math.max(0, first + found - 1);
         }
         return !(operation - 0) * !!(first + found) + !(operation - 1) * first * !found +
             !(operation - 2) * !(first + found - inputs.length);
@@ -48,73 +54,39 @@ desktopSVGBoolean = function(model, kernel) {
     };
 
 
-    // EN: Keep an oriented interval only where the result's inside differs
-    // on either side. Integer vertices use the same grid as saved artwork.
-    // RU: Оставить направленный отрезок там, где заливка по его сторонам
-    // различается. Вершины записываются на сетке редактируемого рисунка.
-    var boundary = function(edge, low, high, inputs, operation) {
-        var a = edge[0];
-        var b = edge[1];
-        var dx = b[0] - a[0];
-        var dy = b[1] - a[1];
-        var middle = (low + high) / 2;
-        var x = a[0] + dx * middle;
-        var y = a[1] + dy * middle;
-        var size = Math.sqrt(dx * dx + dy * dy);
-        var offset = 1 / (20000 * size);
-        var left = contains(inputs, x - dy * offset, y + dx * offset, operation);
-        var right = contains(inputs, x + dy * offset, y - dx * offset, operation);
-        var result = false;
-        if (left - right) {
-            var first = [Math.round(a[0] + dx * low), Math.round(a[1] + dy * low)];
-            var last = [Math.round(a[0] + dx * high), Math.round(a[1] + dy * high)];
-            if (Math.abs(first[0] - last[0]) + Math.abs(first[1] - last[1])) {
-                result = [first, last, false];
-                if (right) {
-                    result = [last, first, false];
-                }
-            }
-        }
-        return result;
-    };
+    var makeTrace = kernel[5];
+    var trace = makeTrace(contains, parameters, close, makeGrid);
 
 
-    // EN: Split every input at crossings and index surviving output edges.
-    // RU: Разделить входные рёбра в пересечениях и собрать выходящие отрезки.
-    var trace = function(edges, inputs, operation) {
-        var result = [];
-        var outgoing = [];
-        var seen = [];
+    // EN: Combine filled operands within the editable boundary budget. A
+    // contact accumulator distinguishes overlapping fills from nearby paths.
+    // RU: Объединить заливки в пределах бюджета редактируемых контуров.
+    // Счётчик contact отличает перекрытие заливок от соседних контуров.
+    var combine = function(shapes, operation, contact) {
+        var edges = [];
+        var inputs = [];
         var at = 0;
-        var tested = 0;
-        while (Math.max(0, edges.length - at) * !Math.max(0, tested - 4096)) {
-            var edge = edges[at];
-            var cuts = parameters(edge, edges);
-            var part = 1;
-            while (Math.max(0, cuts.length - part) * !Math.max(0, tested - 4096)) {
-                if (Math.max(0, cuts[part] - cuts[part - 1] - 1 / 1000000)) {
-                    tested = tested + 1;
-                    var item = boundary(edge, cuts[part - 1], cuts[part], inputs, operation);
-                    if (item) {
-                        var start = item[0].join(",");
-                        var name = start + "_" + item[1].join(",");
-                        if (!seen[name]) {
-                            seen[name] = true;
-                            var added = result.push(item);
-                            if (!outgoing[start]) {
-                                outgoing[start] = [];
-                            }
-                            var added = outgoing[start].push(item);
-                        }
-                    }
-                }
-                part = part + 1;
-            }
+        while (Math.max(0, shapes.length - at) * !Math.max(0, edges.length - 1024)) {
+            var rings = polygons(shapes[at][3], false);
+            var added = inputs.push(coverage(rings));
+            var pieces = append(edges, rings);
             at = at + 1;
         }
         var nodes = false;
-        if (!Math.max(0, tested - 4096)) {
-            nodes = close(result, outgoing);
+        if (!Math.max(0, edges.length - 1024)) {
+            nodes = trace(edges, inputs, operation, contact);
+        }
+        return nodes;
+    };
+
+
+    // EN: Return one union for overlapping anonymous fills, or false for independent paths.
+    // RU: Вернуть объединение перекрывающихся безымянных заливок либо false для отдельных путей.
+    model.unionFills = function(first, second) {
+        var contact = [0];
+        var nodes = combine([first, second], 0, contact);
+        if (!contact[0] + !nodes.length) {
+            nodes = false;
         }
         return nodes;
     };
@@ -125,7 +97,6 @@ desktopSVGBoolean = function(model, kernel) {
     return function(operation) {
         var indices = model.picked();
         var valid = !!Math.max(0, indices.length - 1);
-        var edges = [];
         var inputs = [];
         var list = [];
         var base = false;
@@ -140,10 +111,7 @@ desktopSVGBoolean = function(model, kernel) {
                         base = shape;
                         target = list.length;
                     }
-                    var rings = polygons(shape[3], false);
-                    var added = inputs.push(rings);
-                    append(edges, rings);
-                    valid = !Math.max(0, edges.length - 1024);
+                    var added = inputs.push(shape);
                 }
             } else {
                 var kept = list.push(shape);
@@ -151,7 +119,7 @@ desktopSVGBoolean = function(model, kernel) {
             at = at + 1;
         }
         if (valid) {
-            var nodes = trace(edges, inputs, operation);
+            var nodes = combine(inputs, operation, false);
             if (nodes) {
                 var selection = [];
                 if (nodes.length) {

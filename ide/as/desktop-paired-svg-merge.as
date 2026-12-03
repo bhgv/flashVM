@@ -77,7 +77,7 @@ desktopSVGMerge = function(model, kernel) {
                 var old = list[at];
                 var box = bounds(old);
                 var cut = false;
-                if (!old[7] * !old[6] * old[2] * !old[1] * !Math.max(0, left - box[across - 1]) *
+                if ((old[0] - brush[0]) * !old[7] * !old[6] * old[2] * !old[1] * !Math.max(0, left - box[across - 1]) *
                     !Math.max(0, box[across + 1] - right) *
                     Math.max(0, far - box[axis - 1]) * Math.max(0, box[axis + 1] - near) * (far - near)) {
                     cut = strip(old, axis, near, far, clip, edge);
@@ -92,11 +92,10 @@ desktopSVGMerge = function(model, kernel) {
         } else {
             next = list.slice();
         }
-        var added = next.push(brush);
-        var saved = model.commit(next);
+        var merged = model.mergeFills(next, brush);
+        var saved = model.commit(merged);
         if (!saved) {
-            next = list.slice();
-            added = next.push(brush);
+            next = model.mergeFills(list, brush);
             saved = model.commit(next);
         }
         return saved;

@@ -7,12 +7,17 @@
 // RU: Добавить точку листа и шесть цифр неубывающего времени в миллисекундах.
 function appendDesktopInkSample() {
     desktopInkLastPoint = desktopPointerOffset;
-    desktopInkHexPoint = "00000" + desktopInkLastPoint.toString(16);
     desktopInkDelta = desktopPointerTime - desktopInkStartTime;
     desktopInkClockRange = 65536 * 65536;
     desktopInkDelta = desktopInkDelta - desktopInkClockRange * Math.floor(desktopInkDelta / desktopInkClockRange);
     desktopInkElapsed = Math.max(desktopInkElapsed, Math.min(16777215, desktopInkDelta));
-    desktopInkHexTime = "000000" + desktopInkElapsed.toString(16);
-    var stored = desktopInkSamples.push(desktopInkHexPoint.substr(0 - 5) + desktopInkHexTime.substr(0 - 6));
+    if (desktopInkPane._desktopVector) {
+        // EN/RU: Timestamp above the 20-bit page point / Время над 20 битами точки листа.
+        var stored = desktopInkSamples.push(1048576 * desktopInkElapsed + desktopInkLastPoint);
+    } else {
+        var point = "00000" + desktopInkLastPoint.toString(16);
+        var time = "000000" + desktopInkElapsed.toString(16);
+        var stored = desktopInkSamples.push(point.substr(0 - 5) + time.substr(0 - 6));
+    }
     desktopInkCount = desktopInkCount + 1;
 }

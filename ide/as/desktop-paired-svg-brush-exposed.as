@@ -14,7 +14,8 @@ desktopBrushExposed = function(sample) {
     // EN: Compare two unrounded points with the stitching tolerance.
     // RU: Сравнить две дробные точки с допуском стыка.
     var same = function(a, b) {
-        return !(Math.max(epsilon, Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])) - epsilon);
+        var distance = Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
+        return !Math.max(0, distance - epsilon);
     };
 
 

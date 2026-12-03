@@ -129,6 +129,7 @@ void FVM_StringGCPlan::sweep(fvm_detail::vector<char *> *retired)
     {
         return;
     }
+    context_->string_reads.forget(0);
     size_t kept = 0;
     /* [GC:] No allocation or callback is allowed once irreversible buffer release starts. */
     for (size_t i = 0; i < context_->strings.size(); ++i)

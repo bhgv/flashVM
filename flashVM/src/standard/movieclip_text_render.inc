@@ -91,7 +91,7 @@ FVM_Result render_text(FVM_Context *c, FVM_Object *field, const FVM_Affine &pare
     }
     if (result == FVM_OK && !colored)
     {
-        result = fvm_textfield_path(c, field, &glyphs);
+        result = fvm_textfield_visible_path(c, field, 0, 0, &glyphs);
     }
     OwnedPath owner(glyphs);
     if (result == FVM_OK && glyphs && fvm_path_count(glyphs))

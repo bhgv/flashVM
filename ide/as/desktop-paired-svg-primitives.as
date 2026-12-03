@@ -28,9 +28,7 @@ desktopSVGPrimitives = function(model) {
         return [model.color, 1, model.fill * !!(tool - 4), path, "", 0];
     };
     var insert = function(shape) {
-        var list = model.shapes.slice();
-        var added = list.push(shape);
-        return model.commit(list);
+        return model.commit(model.mergeFills(model.shapes, shape));
     };
     // EN/RU: Finish a separate open figure / Завершить отдельную открытую фигуру.
     var finish = function() {

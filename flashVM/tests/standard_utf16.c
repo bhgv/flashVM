@@ -48,7 +48,7 @@ int main(void)
     FVM_Object *s = 0, *array = 0;
     FVM_Channel *channel = 0;
     FVM_Stack *stack = 0;
-    FVM_Value input, out, arg, copy, object;
+    FVM_Value input, out, arg, copy, object, range[2];
     unsigned short units[] = {65, 0, 66, 0xd800, 0xdc00, 0xdfff};
     unsigned short lone[] = {0xd800};
     unsigned short suffix[] = {0, 66, 0xd800, 0xdc00, 0xdfff};
@@ -106,6 +106,20 @@ int main(void)
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
+    }
+    fvm_value_number(range, 3);
+    fvm_value_number(range + 1, 5);
+    if (fvm_object_call(c, s, "scalarCount", 0, 0, &out) != FVM_OK || out.number != 5 ||
+        fvm_object_call(c, s, "scalarCount", 2, range, &out) != FVM_OK || out.number != 1)
+    {
+        fputs("scalarCount lost a surrogate pair, a lone surrogate, or a counted NUL\n", stderr);
+        return EXIT_FAILURE;
+    }
+    fvm_value_number(&arg, 4);
+    if (fvm_object_call(c, s, "scalarOffset", 1, &arg, &out) != FVM_OK || out.number != 5)
+    {
+        fputs("scalarOffset did not cross the complete surrogate pair\n", stderr);
+        return EXIT_FAILURE;
     }
     fvm_value_number(&arg, 3);
     if (!(fvm_object_call(c, s, "charAt", 1, &arg, &out) == FVM_OK))

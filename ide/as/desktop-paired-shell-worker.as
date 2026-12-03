@@ -25,6 +25,7 @@ startDesktopShellWorker = function(terminal, initial, running) {
         history(line);
         var input = reducer(line, keys(line), navigation(line));
         line.transcript = source;
+        line.transcriptDirty = true;
         line.running = live;
         line.recalled = 0;
         line.commands = [];
@@ -35,6 +36,7 @@ startDesktopShellWorker = function(terminal, initial, running) {
             var message = shellCommand;
             if (!!message * Math.max(0, message[0] - handled)) {
                 handled = message[0];
+                shellCommand = false;
                 line.sent = "";
                 line.eof = false;
                 var name = message[1];
@@ -54,6 +56,7 @@ startDesktopShellWorker = function(terminal, initial, running) {
                     if (message[4]) {
                         line.transcript = message[2];
                     }
+                    line.transcriptDirty = true;
                     line.running = message[3];
                 }
                 shellReply = project(line, handled);
@@ -67,7 +70,10 @@ startDesktopShellWorker = function(terminal, initial, running) {
         shellCommand = message;
     };
     var observed = shellReply.onChangeVarAsinc(function(previous, current) {
-        if (!terminal.closed * !(terminal.sequence - current[0])) {
+        if (!!current * !terminal.closed * !(terminal.sequence - current[0])) {
+            // EN: Keep the transcript on the terminal, then empty the transport slot.
+            // RU: Сохранить журнал в терминале и освободить ячейку обмена.
+            shellReply = false;
             terminal.pending = false;
             var applied = _root.applyDesktopShellReply(terminal, current);
             var next = _root.sendDesktopEditorJob(terminal);

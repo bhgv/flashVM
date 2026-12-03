@@ -6,22 +6,22 @@
 // EN: Attach scalar and viewport operations to the worker-owned model.
 // RU: Добавить операции со скалярами и областью просмотра модели потока.
 setDesktopEditorCoordinates = function(model) {
+    // EN: One class per ASCII code, grouped in 32-code blocks.
+    // RU: По классу на код ASCII, группы по 32 кода.
+    var ascii = "00000000000000000000000000000000" + "02222222222222221111111111222222" +
+        "21111111111111111111111111122221" + "21111111111111111111111111122222";
+
     // EN: Classify scalars into spacing, identifiers and punctuation.
     // RU: Разделить скаляры на пробелы, идентификаторы и пунктуацию.
-    model.wordClass = function(position) {
-        var c = model.text.charCodeAt(position);
-        var group = 2;
-        if (!Math.max(0, c - 32)) {
-            group = 0;
-        } else {
-            if (!Math.max(0, 48 - c) * !Math.max(0, c - 57) +
-                !Math.max(0, 65 - c) * !Math.max(0, c - 90) +
-                !Math.max(0, 97 - c) * !Math.max(0, c - 122) +
-                !(c - 95) + Math.max(0, c - 127)) {
-                group = 1;
-            }
+    model.classify = function(c) {
+        var group = 1;
+        if (!Math.max(0, c - 127)) {
+            group = ascii.charCodeAt(c) - 48;
         }
         return group;
+    };
+    model.wordClass = function(position) {
+        return model.classify(model.text.charCodeAt(position));
     };
     model.word = function(position, direction) {
         var next = model.step(position, direction);

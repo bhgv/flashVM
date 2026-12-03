@@ -2,6 +2,9 @@
 
 # Проверенный этап нативного String — v0.12
 
+Актуальные методы Unicode описаны на страницах [String.scalarCount](STRING_SCALAR_COUNT.ru.md)
+и [String.scalarOffset](STRING_SCALAR_OFFSET.ru.md).
+
 Стандартная библиотека теперь устанавливает метаданные конструктора и прототипа
 String. Функция String(value) сохраняет возврат примитивной строки; new String
 через [`fvm_construct`](../include/flashvm/value.h#L232) или AVM1 NewObject создаёт обёртку. Без аргумента получается

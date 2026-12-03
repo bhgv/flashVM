@@ -17,11 +17,12 @@ desktopBrushOutline = function(fragments, writeRing, nearby) {
     // EN: Test whether two positions belong to the same unrounded vertex.
     // RU: Проверить принадлежность двух положений одной дробной вершине.
     var same = function(a, b) {
-        return !(Math.max(epsilon, Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])) - epsilon);
+        var distance = Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
+        return !Math.max(0, distance - epsilon);
     };
 
 
-    var words = [];
+    var nodes = [];
     var valid = true;
     var count = fragments.length;
     var first = 0;
@@ -63,14 +64,15 @@ desktopBrushOutline = function(fragments, writeRing, nearby) {
                 }
             }
             if (valid) {
-                var written = writeRing(words, path);
+                var written = writeRing(nodes, path);
             }
         }
         first = first + 1;
     }
-    var outline = "";
-    if (valid) {
-        outline = words.join("");
+    var outline = false;
+    // EN/RU: Bound the serialized numeric array / Ограничить перенос числового массива.
+    if (valid * nodes.length * !Math.max(0, nodes.length - 2048)) {
+        outline = nodes;
     }
     return outline;
 };

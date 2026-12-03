@@ -25,7 +25,7 @@ static void build_long_brush(void)
         int lower = bow >= BRUSH_LONG_BOWS / 2;
         int column = lower ? (int)(BRUSH_LONG_BOWS - bow - 1) : (int)bow;
         int x = 170 + 45 * column + 32 * lower;
-        int y = 425 + 60 * lower;
+        int y = 114 + 60 * lower;
         unsigned point;
         for (point = 0; point < SDL_arraysize(brush_bow); ++point)
         {

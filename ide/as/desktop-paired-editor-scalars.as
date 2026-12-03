@@ -15,20 +15,10 @@ setDesktopEditorScalars = function(model) {
         return !Math.max(0, 56320 - code) * !Math.max(0, code - 57343);
     };
     model.units = function(text, scalars) {
-        var point = 0;
-        while (Math.max(0, scalars) * Math.max(0, text.length - point)) {
-            point = point + 1 + model.high(text.charCodeAt(point));
-            scalars = scalars - 1;
-        }
-        return point;
+        return text.scalarOffset(scalars);
     };
     model.scalars = function(text, first, last) {
-        var count = last - first;
-        while (Math.max(0, last - first)) {
-            count = count - model.low(text.charCodeAt(first));
-            first = first + 1;
-        }
-        return count;
+        return text.scalarCount(first, last);
     };
 
     // EN: Move across a Unicode character or CRLF in direction -1/1.

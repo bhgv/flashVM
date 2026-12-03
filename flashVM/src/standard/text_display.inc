@@ -183,3 +183,177 @@ FVM_Result fvm_textfield_preview_paths(FVM_Context *c, FVM_Object *object, FVM_P
     caret_rgb = field->preview_ink;
     return result;
 }
+
+
+/* EN: Export selected or uniform contours from the cached layout of object
+ * in c. Validate count byte ranges if selected, omitting uniform underline.
+ * visible restricts paint to the clip. Return a detached path via out, or
+ * clear it on failure. Only the owner thread reads the layout.
+ * RU: Скопировать выбранные или единообразные контуры раскладки object в c.
+ * При selected проверить count байтовых диапазонов и пропустить общее
+ * подчёркивание. visible ограничивает отрисовку рамкой. Передать отдельный
+ * контур в out или очистить out при ошибке. Раскладку читает поток владельца. */
+static FVM_Result textfield_paths(
+    FVM_Context *c, FVM_Object *object, const FVM_TextPathRange *ranges, size_t count, bool selected,
+    bool visible, FVM_Path **out)
+{
+    if (!out)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    *out = 0;
+    if (!c || !object || object->owner != c || object->resource_kind != TEXT_FIELD || !object->resource)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+
+    /* Initialization / Инициализация локального состояния. */
+    Field *field = (Field *)object->resource;
+    if (selected)
+    {
+        if (count > FVM_TEXT_PATH_RANGE_LIMIT || (count && !ranges))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        for (size_t i = 0; i < count; ++i)
+        {
+            const FVM_TextPathRange &range = ranges[i];
+            if (range.first >= range.last || range.last > field->text_size || (i && range.first < ranges[i - 1].last) ||
+                ((unsigned char)field->text[range.first] & FVM_TEXT_RANGE_UTF8_MASK) == FVM_TEXT_RANGE_UTF8_CONTINUATION ||
+                (range.last < field->text_size &&
+                 ((unsigned char)field->text[range.last] & FVM_TEXT_RANGE_UTF8_MASK) ==
+                     FVM_TEXT_RANGE_UTF8_CONTINUATION))
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+        }
+    }
+    FVM_Result result = ensure_layout(c, field);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+
+    /* Initialization / Инициализация локального состояния. */
+    FVM_TextFieldScrollInfo viewport;
+    result = scroll_geometry(c, field, viewport);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    const FVM_PathBounds clip = {viewport.clip_x, viewport.clip_y,
+        viewport.clip_x + viewport.clip_width, viewport.clip_y + viewport.clip_height};
+    FVM_Path *path = 0;
+    result = fvm_path_create(&path);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_TextLayoutMetrics metrics;
+    result = fvm_text_layout_metrics(field->layout, &metrics);
+    for (size_t i = 0; result == FVM_OK && i < metrics.glyph_count; ++i)
+    {
+        FVM_TextLayoutGlyph glyph;
+        FVM_TextLayoutLine line;
+        result = fvm_text_layout_glyph(field->layout, i, &glyph);
+        if (result == FVM_OK && selected)
+        {
+            /* Visual bidi order need not follow source order: search each cluster. */
+            size_t low = 0;
+            size_t high = count;
+            while (low < high)
+            {
+                size_t middle = low + (high - low) / 2;
+                if (ranges[middle].last <= glyph.shaped.cluster)
+                {
+                    low = middle + 1;
+                }
+                else
+                {
+                    high = middle;
+                }
+            }
+            if (low == count || glyph.shaped.cluster < ranges[low].first)
+            {
+                continue;
+            }
+        }
+
+        if (result == FVM_OK)
+        {
+            result = fvm_text_layout_line(field->layout, glyph.line, &line);
+        }
+        if (result == FVM_OK)
+        {
+            const double x = 2 + field_line_shift(field, line) + viewport.offset_x;
+            result = fvm_text_layout_append_glyph(field->layout, i, x, 2 + viewport.offset_y,
+                visible ? &clip : 0, path);
+        }
+    }
+    if (result == FVM_OK && !selected && field->current.underline)
+    {
+        FontOwner font;
+        FVM_FontUnderlineMetrics underline;
+        result = open_font(c, field->current, &font.font);
+        if (result == FVM_OK)
+        {
+            result = fvm_font_underline_metrics(font.font, &underline);
+        }
+        for (size_t i = 0; result == FVM_OK && i < metrics.line_count; ++i)
+        {
+            FVM_TextLayoutLine line;
+            FVM_Path *bar = 0;
+            result = fvm_text_layout_line(field->layout, i, &line);
+            if (result == FVM_OK)
+            {
+                const double center = 2 + line.baseline + viewport.offset_y + underline.center_y;
+                if (visible && (center + underline.thickness / 2 <= clip.y_min ||
+                    center - underline.thickness / 2 >= clip.y_max))
+                {
+                    continue;
+                }
+                result = fvm_text_layout_line_underline_path(
+                    field->layout, i, underline.center_y, underline.thickness, &bar);
+            }
+            double shift = result == FVM_OK ? field_line_shift(field, line) : 0;
+            FVM_Affine place = {1, 0, 0, 1, 2 + shift + viewport.offset_x, 2 + viewport.offset_y};
+            if (result == FVM_OK)
+            {
+                result = fvm_path_append(path, bar, &place);
+            }
+            fvm_path_destroy(bar);
+        }
+    }
+    if (result != FVM_OK)
+    {
+        fvm_path_destroy(path);
+        return result;
+    }
+    field->scroll = viewport.scroll;
+    field->hscroll = viewport.hscroll;
+    *out = path;
+    return FVM_OK;
+}
+
+
+/* EN/RU: See flashvm/standard_text.h. / См. flashvm/standard_text.h. */
+extern "C" FVM_Result fvm_textfield_path(FVM_Context *c, FVM_Object *object, FVM_Path **out)
+{
+    return textfield_paths(c, object, 0, 0, false, false, out);
+}
+
+
+/* EN/RU: See flashvm/standard_text.h. / См. flashvm/standard_text.h. */
+extern "C" FVM_Result fvm_textfield_path_ranges(
+    FVM_Context *c, FVM_Object *object, const FVM_TextPathRange *ranges, size_t count, FVM_Path **out)
+{
+    return textfield_paths(c, object, ranges, count, true, false, out);
+}
+
+
+/* EN/RU: See text_display.hpp. / См. text_display.hpp. */
+FVM_Result fvm_textfield_visible_path(FVM_Context *c, FVM_Object *object, const FVM_TextPathRange *ranges,
+    size_t count, FVM_Path **out)
+{
+    return textfield_paths(c, object, ranges, count, ranges != 0, true, out);
+}

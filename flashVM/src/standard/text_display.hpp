@@ -16,4 +16,14 @@ FVM_Result fvm_textfield_scalar_at(FVM_Context *, FVM_Object *, double x, double
  * RU: Выдать отдельные контуры предпросмотра и два цвета RGB. Пустой результат содержит null. */
 FVM_Result fvm_textfield_preview_paths(FVM_Context *, FVM_Object *, FVM_Path **selection, FVM_Path **caret,
     double &selection_rgb, double &caret_rgb);
+
+
+/* EN: Copy paintable contours for field in context on its owner thread. A
+ * nonnull ranges array selects count source byte spans. On success out owns
+ * a detached path and partially visible contours keep their original shape.
+ * RU: Скопировать видимые контуры field в потоке владельца context. Ненулевой
+ * ranges задаёт count диапазонов байтов. При успехе out владеет отдельным
+ * контуром. Частично видимые контуры сохраняют форму. */
+FVM_Result fvm_textfield_visible_path(FVM_Context *, FVM_Object *, const FVM_TextPathRange *ranges,
+    size_t count, FVM_Path **out);
 #endif

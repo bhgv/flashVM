@@ -7,25 +7,24 @@
 // RU: Прочитать видимые строки модели в символьных координатах TextField.
 projectDesktopEditor = function(model, colorize, sequence) {
     var first = model.top;
-    var end = first;
-    var gutter = "";
+    var window = model.text.substr(first, 8193);
+    var lines = window.split("\n", model.rows);
+    var gutter = [];
+    var length = 0;
     var rows = 0;
-    var more = true;
-    while (more * Math.max(0, model.rows - rows) * Math.max(0, 8192 - end + first)) {
-        if (rows) {
-            gutter = gutter + "\n";
-        }
-        gutter = gutter + (model.line + rows).toString();
+    while (Math.max(0, lines.length - rows) * Math.max(0, 8192 - length)) {
+        var numbered = gutter.push((model.line + rows).toString());
+        length = length + lines[rows].length + 1;
         rows = rows + 1;
-        var next = model.text.indexOf("\n", end);
-        if (next + 1) {
-            end = next + 1;
-        } else {
-            end = model.text.length;
-            more = false;
-        }
     }
+    var end = first + Math.min(window.length, length);
+    var base = first;
     if (Math.max(0, model.caret - first - 8190) * !(model.lineStart(model.caret) - first)) {
+        var newline = model.text.indexOf("\n", first);
+        end = model.text.length;
+        if (newline + 1) {
+            end = newline + 1;
+        }
         first = model.caret - 256;
         first = first + model.low(model.text.charCodeAt(first));
     }
@@ -33,14 +32,24 @@ projectDesktopEditor = function(model, colorize, sequence) {
     if (Math.max(0, model.text.length - end)) {
         end = end - model.low(model.text.charCodeAt(end));
     }
-    var text = model.text.substring(first, end);
-    var anchor = model.scalars(model.text, first, Math.max(first, Math.min(end, model.anchor)));
-    var caret = model.scalars(model.text, first, Math.max(first, Math.min(end, model.caret)));
-    var column = model.scalars(model.text, Math.max(first, model.lineStart(model.caret)), model.caret);
+    var text = window.substr(0, end - first);
+    if (first - base) {
+        text = model.text.substring(first, end);
+    }
+    var caret = model.scalars(text, 0, Math.max(0, Math.min(end, model.caret) - first));
+    var anchor = caret;
+    if (model.anchor - model.caret) {
+        anchor = model.scalars(text, 0, Math.max(0, Math.min(end, model.anchor) - first));
+    }
+    var start = Math.max(first, model.lineStart(model.caret));
+    var column = caret;
+    if (Math.abs(start - first) + Math.max(0, model.caret - end) + Math.max(0, first - model.caret)) {
+        column = model.scalars(model.text, start, model.caret);
+    }
     var point = caret;
     if (Math.max(0, first - model.caret) + Math.max(0, model.caret - end)) {
         point = 0 - 1;
     }
-    var colors = colorize(first, end);
-    return [sequence, "view", text, gutter, colors, [first, anchor, point, column], model.change, model.line];
+    var colors = colorize(first, text);
+    return [sequence, "view", text, gutter.join("\n"), colors, [first, anchor, point, column], model.change, model.line];
 };

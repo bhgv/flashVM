@@ -35,6 +35,7 @@ startDesktopEditorWorker = function(editor, source, anchor, caret) {
             var next = editorCommand;
             if (!!next * Math.max(0, next[0] - handled)) {
                 handled = next[0];
+                editorCommand = false;
                 if (!next[1].indexOf("language")) {
                     colors = makeColors(model, next[2], token);
                 }
@@ -49,7 +50,10 @@ startDesktopEditorWorker = function(editor, source, anchor, caret) {
         editorCommand = message;
     };
     var subscribed = editorResponse.onChangeVarAsinc(function(previous, current) {
-        if (!!editor.pending * !(editor.sequence - current[0])) {
+        if (!!current * !!editor.pending * !(editor.sequence - current[0])) {
+            // EN: The callback owns current. Empty the capture before the next owner exchange.
+            // RU: Колбэк держит current. Освободить захват до следующего обмена.
+            editorResponse = false;
             var job = editor.pending;
             editor.pending = false;
             if (job[1]) {

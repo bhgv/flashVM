@@ -60,10 +60,11 @@ paintDesktopEditor = function(editor) {
             ink = "";
         }
         if (changed + Math.abs(ink.length - view[4].length) + !!ink.indexOf(view[4])) {
-            body.colorRuns = false;
+            var palette = false;
             if (view[4]) {
-                body.colorRuns = [view[4], 2107702, 2563497, 9840911, 7742883, 3768645];
+                palette = [view[4], 2107702, 2563497, 9840911, 7742883, 3768645];
             }
+            body.colorRuns = palette;
             body._desktopEditorColors = view[4];
         }
         var labels = _root.paintDesktopEditorLabel(editor, pane, body, view);

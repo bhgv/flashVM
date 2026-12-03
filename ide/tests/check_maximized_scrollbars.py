@@ -40,8 +40,8 @@ def check(args, directory, scenario, mode):
         document = ["--document", "/scroll.svg"]
         trace = SVG_TRACE
     else:
-        (directory / "rows").write_text("".join(f"terminal line {number:02}\n" for number in range(90)),
-                                       encoding="ascii")
+        (directory / "rows").write_text("".join(f"terminal output Я 🙂 line {number:03}\n" for number in range(115)),
+                                       encoding="utf-8")
 
     # EN: Start the packaged Dis controller with the scenario's workspace as its root.
     # RU: Запустить контроллер Dis из пакета в рабочем каталоге сценария.

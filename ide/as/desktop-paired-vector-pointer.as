@@ -8,17 +8,21 @@
 // RU: Использовать масштаб, родителя и преобразование стола показанного холста.
 // Вернуть смещение Dis Draw для точки на логической странице 1000 на 600.
 function placeDesktopVectorPointer() {
-    var point = [];
-    point.x = desktopPointerX;
-    point.y = desktopPointerY;
-    var mapped = desktopPointerPane.globalToLocal(point);
-    desktopVectorPointerScale = desktopPointerPane._vectorScale;
-    desktopVectorMouseX = point.x - (desktopPointerPane._hitWidth - 1000 * desktopVectorPointerScale) / 2;
-    desktopVectorMouseY = point.y - 28;
-    if (Math.max(0, 0 - desktopVectorMouseX) + Math.max(0, desktopVectorMouseX - 1000 * desktopVectorPointerScale)
-        + Math.max(0, 0 - desktopVectorMouseY) + Math.max(0, desktopVectorMouseY - 600 * desktopVectorPointerScale)) {
-        desktopVectorPointerInside = false;
-    } else {
-        desktopVectorUnprojected = _root.unprojectDesktopVectorPointer();
+    var paper = desktopPointerPane.getInstanceAtDepth(8);
+    desktopVectorPointerInside = false;
+    if (paper) {
+        var point = [];
+        point.x = desktopPointerX;
+        point.y = desktopPointerY;
+        var mapped = desktopPointerPane.globalToLocal(point);
+        desktopVectorPointerScale = desktopPointerPane._vectorScale;
+        desktopVectorMouseX = point.x - paper._x;
+        desktopVectorMouseY = point.y - paper._y;
+        if (!(Math.max(0, 0 - desktopVectorMouseX) +
+            Math.max(0, desktopVectorMouseX - 1000 * desktopVectorPointerScale) +
+            Math.max(0, 0 - desktopVectorMouseY) +
+            Math.max(0, desktopVectorMouseY - 600 * desktopVectorPointerScale))) {
+            desktopVectorUnprojected = _root.unprojectDesktopVectorPointer();
+        }
     }
 }

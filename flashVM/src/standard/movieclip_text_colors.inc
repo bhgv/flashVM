@@ -83,7 +83,7 @@ FVM_Result paint_text_colors(FVM_Context *c, FVM_Object *field, const FVM_Affine
             continue;
         }
         FVM_Path *path = 0;
-        result = fvm_textfield_path_ranges(c, field, &runs[ink][0], runs[ink].size(), &path);
+        result = fvm_textfield_visible_path(c, field, &runs[ink][0], runs[ink].size(), &path);
         OwnedPath owner(path);
         if (result == FVM_OK && fvm_path_count(path))
         {

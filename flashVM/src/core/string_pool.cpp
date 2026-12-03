@@ -77,7 +77,53 @@ void fvm_context_adopt_string(FVM_Context *c, char *data, size_t length)
  */
 void fvm_context_forget_string(FVM_Context *c, const char *data)
 { /* [GC:] Erasing integer metadata does not allocate or dereference the released payload. */
+    c->string_reads.forget(data);
     c->string_allocations.erase(reinterpret_cast<size_t>(data));
+}
+
+
+/* [GC:] EN/RU: See string_storage.hpp. / См. string_storage.hpp. */
+FVM_Result fvm_string_read_view(FVM_Context *context, const FVM_Value &text,
+                               const fvm_detail::vector<unsigned int> *&units)
+{
+    if (text.type != FVM_VALUE_STRING || !text.string)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const size_t bytes = fvm_string_size(text);
+    if (bytes < FVM_STRING_READ_MIN_BYTES || bytes > FVM_STRING_READ_MAX_BYTES)
+    {
+        return FVM_NOT_FOUND;
+    }
+    FVM_StringReadCache &cache = context->string_reads;
+    for (unsigned i = 0; i < FVM_STRING_READ_SLOTS; ++i)
+    {
+        const FVM_StringReadView &view = cache.views[i];
+        if (view.source == text.string && view.bytes == bytes)
+        {
+            units = &view.units;
+            return FVM_OK;
+        }
+    }
+    const fvm_detail::map<size_t, size_t>::iterator owned =
+        context->string_allocations.find(reinterpret_cast<size_t>(text.string));
+    if (owned == context->string_allocations.end() || owned->second >= context->strings.size() ||
+        context->strings[owned->second].length != bytes)
+    {
+        return FVM_NOT_FOUND;
+    }
+    FVM_StringReadView &view = cache.views[cache.next];
+    view.source = 0;
+    view.units.clear();
+    const FVM_Result result = fvm_string_units(text, view.units);
+    if (result == FVM_OK)
+    {
+        view.source = text.string;
+        view.bytes = bytes;
+        units = &view.units;
+        cache.next = (cache.next + 1) % FVM_STRING_READ_SLOTS;
+    }
+    return result;
 }
 
 

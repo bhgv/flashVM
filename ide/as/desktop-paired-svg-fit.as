@@ -42,6 +42,7 @@ desktopSVGFit = function(work) {
     return function(samples, width, tolerance) {
         var points = smooth(samples);
         var outline = straight(points, width);
+        var direct = false;
         if (!outline * Math.max(0, width - 1)) {
             var reduced = simplify(points);
             if (reduced) {
@@ -49,6 +50,7 @@ desktopSVGFit = function(work) {
                 var path = buildPath(reduced, arcs[1], arcs[2], tolerance);
                 if (path[2]) {
                     outline = sweep(path, width);
+                    direct = !!outline;
                 }
                 if (!outline) {
                     var fitting = clearance(reduced, width);
@@ -67,9 +69,10 @@ desktopSVGFit = function(work) {
                 }
                 if (!outline * !path[2]) {
                     outline = sweep(path, width);
+                    direct = !!outline;
                 }
             }
         }
-        return [points, outline];
+        return [points, outline, direct];
     };
 };

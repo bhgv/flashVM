@@ -5,6 +5,7 @@
 #include "flashvm/text_layout.h"
 #include "font_internal.hpp"
 #include "text_layout_constants.h"
+#include "text_layout_internal.hpp"
 #include "../details/vector.hpp"
 #include <cstring>
 #include <new>
@@ -167,6 +168,39 @@ extern "C" FVM_Result fvm_text_layout_glyph_path(const FVM_TextLayout *layout, s
     const FVM_TextLayoutGlyph &g = layout->glyphs[index];
     FVM_Affine matrix = {1, 0, 0, 1, g.x, g.y};
     return copy_path(layout->outlines[index], &matrix, out);
+}
+
+
+/* EN/RU: See text_layout_internal.hpp. / См. text_layout_internal.hpp. */
+FVM_Result fvm_text_layout_append_glyph(const FVM_TextLayout *layout, size_t index, double x, double y,
+    const FVM_PathBounds *clip, FVM_Path *path)
+{
+    if (!layout || index >= layout->glyphs.size() || !path)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const FVM_Path *outline = layout->outlines[index];
+    if (!fvm_path_count(outline))
+    {
+        return FVM_OK;
+    }
+    const FVM_TextLayoutGlyph &glyph = layout->glyphs[index];
+    const FVM_Affine place = {1, 0, 0, 1, glyph.x + x, glyph.y + y};
+    if (clip)
+    {
+        FVM_PathBounds ink;
+        const FVM_Result status = fvm_path_bounds(outline, &ink);
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+        if (ink.x_max + place.x0 <= clip->x_min || ink.y_max + place.y0 <= clip->y_min ||
+            ink.x_min + place.x0 >= clip->x_max || ink.y_min + place.y0 >= clip->y_max)
+        {
+            return FVM_OK;
+        }
+    }
+    return fvm_path_append(path, outline, &place);
 }
 
 

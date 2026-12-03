@@ -21,6 +21,7 @@ makeDesktopShellInput = function(line, edit, move) {
                     }
                 }
                 line.transcript = (line.transcript + line.sent).substr(0 - 4096);
+                line.transcriptDirty = true;
                 line.recalled = 0;
                 line.text = "";
                 line.limit = 0;
@@ -68,13 +69,30 @@ projectDesktopShell = function(line, sequence) {
     }
     var start = Math.max(0, past.length + input.length - 4096);
     start = start + line.low(past.charCodeAt(start)) * Math.max(0, Math.min(1, past.length - start));
-    past = past.substr(start);
     var caret = 0 - 1;
     var anchor = 0 - 1;
     if (line.running) {
-        var before = line.scalars(past, 0, past.length);
-        caret = before + line.scalars(line.text, 0, line.caret);
-        anchor = before + line.scalars(line.text, 0, line.anchor);
+        // EN: Recount the transcript only after output or Enter. As typing
+        // shifts the retained prefix, inspect only the characters it crosses.
+        // RU: Пересчитать журнал только после вывода или Enter. При вводе
+        // учитывать лишь символы, через которые сдвигается начало журнала.
+        if (line.transcriptDirty) {
+            line.transcriptScalars = line.scalars(past, 0, past.length);
+            line.transcriptStart = 0;
+            line.transcriptDirty = false;
+        }
+        if (start - line.transcriptStart) {
+            var first = Math.min(start, line.transcriptStart);
+            var last = Math.max(start, line.transcriptStart);
+            var direction = 2 * !(start - first) - 1;
+            line.transcriptScalars = line.transcriptScalars + direction * line.scalars(past, first, last);
+            line.transcriptStart = start;
+        }
+        caret = line.transcriptScalars + line.scalars(input, 0, line.caret);
+        anchor = caret;
+        if (line.anchor - line.caret) {
+            anchor = line.transcriptScalars + line.scalars(input, 0, line.anchor);
+        }
     }
-    return [sequence, past + input, anchor, caret, line.sent, line.eof];
+    return [sequence, past.substr(start) + input, anchor, caret, line.sent, line.eof];
 };

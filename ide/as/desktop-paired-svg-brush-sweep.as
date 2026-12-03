@@ -36,7 +36,9 @@ desktopBrushSweep = function(contact, prepare, coverage, exposed, outline, ring,
     // EN: Test whether two edge bounds meet, allowing for floating contacts.
     // RU: Проверить пересечение рамок с запасом на погрешность вычислений.
     var overlap = function(a, b) {
-        return !(Math.max(epsilon, a[0] - b[2], b[0] - a[2], a[1] - b[3], b[1] - a[3]) - epsilon);
+        var x = Math.max(a[0] - b[2], b[0] - a[2]);
+        var y = Math.max(a[1] - b[3], b[1] - a[3]);
+        return !Math.max(0, Math.max(x, y) - epsilon);
     };
 
 

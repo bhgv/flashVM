@@ -39,7 +39,7 @@ FVM_Result paint_html_colors(FVM_Context *context, FVM_Object *field, const FVM_
     for (Palette::const_iterator ink = palette.begin(); ink != palette.end(); ++ink)
     {
         FVM_Path *path = 0;
-        result = fvm_textfield_path_ranges(context, field, ink->second.begin(), ink->second.size(), &path);
+        result = fvm_textfield_visible_path(context, field, ink->second.begin(), ink->second.size(), &path);
         OwnedPath owner(path);
         if (result == FVM_OK && fvm_path_count(path))
         {

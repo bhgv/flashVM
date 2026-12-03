@@ -127,6 +127,8 @@ def check(args, directory, movie, mode):
 
     def desktop(connection):
         document = ["--document", "/paired-local.b"] if args.editor else []
+        if args.merge or args.curves or args.long_brush:
+            document = ["--document", "/paired-drawing.svg"]
         assets = ["--assets", directory] if args.shell else []
         argv = [args.disvm / "disvm", *connection, "--at", "/rpc", *assets, *document, "--",
                 "--native-spawn", mode, "desktop-paired.dis"]
