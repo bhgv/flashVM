@@ -28,6 +28,11 @@ to pixels; rotation/skew fields use signed 16.16 values. Color transforms compos
 through the parent hierarchy and affect the existing solid-vector renderer in
 both bundled AGG and Cairo. Public `_alpha` supplies the local alpha multiplier.
 
+In SWF 8, `MovieClip.blendMode` and `Button.blendMode` read and update the
+mode used by the renderer. They accept a named mode such as `"screen"` or
+an integer from 1 through 14. An unrecognized value selects `"normal"`.
+The getter returns the name, including for modes set in PlaceObject3.
+
 Controls, definitions, effective color and affine state are managed graph edges
 or scalars. They survive queue/file transport and graph snapshots, including the
 current scene frame and child identities. Native barriers protect temporary
@@ -58,6 +63,11 @@ AGG/Cairo. Команды, ресурсы и состояние продолжа
 очередь, файл и снимок, включая сборку мусора. Отказ памяти при загрузке оставляет
 нулевой результат; обновление целой сцены не является атомарной транзакцией и
 может сохранить уже выполненные команды. Откат побочных эффектов не обещается.
+
+В SWF 8 `MovieClip.blendMode` и `Button.blendMode` читают и меняют режим,
+который использует отрисовка. Можно задать имя вроде `"screen"` или целое
+число от 1 до 14. Неизвестное значение выбирает `"normal"`. При чтении
+свойство возвращает имя, в том числе для режима, заданного в PlaceObject3.
 
 ## Tests and limits / Тесты и ограничения
 

@@ -6004,6 +6004,7 @@ fvm_movieclip_stage(FVM_Context *c,
     scale_grid.setter = scale_grid_set;
     proto->accessors["scale9Grid"] = scale_grid;
     proto->attributes["scale9Grid"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_MOVIECLIP_SCALE_GRID_VERSION_ATTRIBUTE;
+    fvm_movieclip_bind_blend_mode(proto);
 
     /* _lockroot is a nonenumerable, nondeletable instance property, independent of _parent. */
     FVM_AccessorEntry lockroot;

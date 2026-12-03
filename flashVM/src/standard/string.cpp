@@ -274,7 +274,12 @@ from_char_code(FVM_Context *c, FVM_Object *, unsigned int count, const FVM_Value
         {
             number += FVM_UTF16_UNIT_MODULUS;
         }
-        units.push_back((unsigned int)number);
+        const unsigned int unit = (unsigned int)number;
+        if (c->swf_loaded && !unit)
+        {
+            break;
+        }
+        units.push_back(unit);
     }
     return encode(c, units, 0, units.size(), out, &work);
 }

@@ -39,7 +39,8 @@ static FVM_Result enqueue_request(FVM_Context *context,
                                   const FVM_Value *url,
                                   const FVM_Value *base,
                                   FVM_Object *target,
-                                  unsigned int flags)
+                                  unsigned int flags,
+                                  unsigned long serial)
 {
     FVM_DesktopRequest *request;
     FVM_Result status;
@@ -48,10 +49,13 @@ static FVM_Result enqueue_request(FVM_Context *context,
     {
         return FVM_UNSUPPORTED;
     }
-    status = fvm_movieclip_attached_to(context, target, navigation->root, &attached);
-    if (status != FVM_OK || !attached)
+    if (!serial)
     {
-        return status != FVM_OK ? status : FVM_NOT_FOUND;
+        status = fvm_movieclip_attached_to(context, target, navigation->root, &attached);
+        if (status != FVM_OK || !attached)
+        {
+            return status != FVM_OK ? status : FVM_NOT_FOUND;
+        }
     }
     request = (FVM_DesktopRequest *)calloc(1, sizeof(*request));
     if (!request)
@@ -62,6 +66,7 @@ static FVM_Result enqueue_request(FVM_Context *context,
     request->base = copy_location(base, &status);
     request->target = target;
     request->flags = flags;
+    request->serial = serial;
     if (status == FVM_OK)
     {
         status = fvm_gc_pin(context, request->target);
@@ -84,6 +89,34 @@ static FVM_Result enqueue_request(FVM_Context *context,
     navigation->tail = request;
     ++navigation->count;
     return FVM_OK;
+}
+
+
+/* [GC:] EN: Copy a data URL and its caller's movie origin, pinning target through delivery.
+ * RU: Скопировать URL и адрес фильма вызывающего скрипта, закрепив target до доставки. */
+static FVM_Result request_data(FVM_Context *context, FVM_Object *target, const char *url, size_t size,
+                               unsigned long serial, void *userdata)
+{
+    FVM_DesktopNavigation *navigation = (FVM_DesktopNavigation *)userdata;
+    FVM_AVM1TargetInfo info;
+    FVM_Value text, base;
+    FVM_Result status;
+    info.struct_size = sizeof(info);
+    status = fvm_avm1_get_target_info(context, &info);
+    if (status == FVM_OK)
+    {
+        status = fvm_movieclip_get_source(context, info.base_clip ? info.base_clip : navigation->root, &base);
+    }
+    if (status == FVM_OK && base.type != FVM_VALUE_STRING && navigation->initial_base)
+    {
+        status = fvm_value_string_bytes(&base, navigation->initial_base, strlen(navigation->initial_base));
+    }
+    if (status == FVM_OK)
+    {
+        status = fvm_value_string_bytes(&text, url, size);
+    }
+    return status == FVM_OK ?
+        enqueue_request(context, navigation, &text, &base, target, FVM_AVM1_URL_LOAD_VARIABLES, serial) : status;
 }
 
 
@@ -113,7 +146,7 @@ static FVM_Result request_direct(FVM_Context *context,
     {
         return status;
     }
-    return enqueue_request(context, navigation, &text, &base, target, flags);
+    return enqueue_request(context, navigation, &text, &base, target, flags, 0);
 }
 
 
@@ -178,7 +211,7 @@ static FVM_Result request_movie(FVM_Context *context,
     {
         return status;
     }
-    return enqueue_request(context, navigation, args + FVM_DESKTOP_URL_URL, &base, target.object, flags);
+    return enqueue_request(context, navigation, args + FVM_DESKTOP_URL_URL, &base, target.object, flags, 0);
 }
 
 

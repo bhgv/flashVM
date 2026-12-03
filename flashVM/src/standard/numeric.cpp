@@ -13,6 +13,9 @@
 #include "function_state.hpp"
 #include "date_state.hpp"
 #include "base_state.hpp"
+#include "xml/xml_internal.hpp"
+#include "data/data_internal.hpp"
+#include "movieclip_button.hpp"
 #include "string_state.hpp"
 #include "global_parsing.hpp"
 #include "url_encoding.hpp"
@@ -1257,6 +1260,10 @@ extern "C" FVM_Result fvm_standard_install(FVM_Context *c)
                                "Date",
                                "Function",
                                "MovieClip",
+                               "Button",
+                               "XML",
+                               "XMLNode",
+                               "LoadVars",
                                "flash",
                                "flash.geom.Point",
                                "flash.geom.Matrix",
@@ -1573,6 +1580,25 @@ extern "C" FVM_Result fvm_standard_install(FVM_Context *c)
         {
             return result;
         }
+        result = fvm_xml_stage(c, globals);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        attributes["XML"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_XML_CLASS_VERSION;
+        attributes["XMLNode"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_XML_CLASS_VERSION;
+        result = fvm_loadvars_stage(c, globals);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        attributes["LoadVars"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_LOADVARS_CLASS_VERSION;
+        result = fvm_button_stage(c, globals);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        attributes["Button"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_BUTTON_CLASS_VERSION;
         /* [GC:] Stage geometry namespace/captures before standard globals are published. */
         result = fvm_geometry_stage(c, globals, constructors);
         if (result != FVM_OK)

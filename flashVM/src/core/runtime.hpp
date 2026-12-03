@@ -25,6 +25,7 @@
 #include "flashvm/movieclip.h"
 #include "flashvm/stage.h"
 #include "flashvm/input_queue.h"
+#include "flashvm/avm1_data.h"
 #include "../details/hash_table.hpp"
 #include "../details/string.hpp"
 #include "../details/vector.hpp"
@@ -35,6 +36,22 @@ struct FVM_Stack;
 struct FVM_Worker;
 struct FVM_Channel;
 struct FVM_ResourceBroker;
+
+
+/* EN: Context-local host callback and request serial, independent of the managed graph.
+ * RU: Обработчик транспорта и номер запроса контекста вне управляемого графа. */
+struct FVM_AVM1DataHost
+{
+    FVM_AVM1DataRequest request; /* Borrowed owner-thread callback. */
+    void *userdata;             /* Borrowed native host state. */
+    unsigned long serial;       /* Last issued nonzero serial. */
+
+
+    /* EN: Start without a host or pending serial. / RU: Начать без транспорта и номера запроса. */
+    FVM_AVM1DataHost() : request(0), userdata(0), serial(0)
+    {
+    }
+};
 
 
 typedef FVM_Result (*FVM_StackCallbackInternal)(FVM_Context *, FVM_Stack *, void *);
@@ -363,6 +380,7 @@ struct FVM_Context
     FVM_Object *avm1_target_clip;     /* [GC:] Selected display target; null represents invalid target. */
     FVM_NativeEntry avm1_url;         /* [GC:] Host URL request sink retaining its optional capture. */
     FVM_NativeEntry avm1_trace;       /* [GC:] Host ActionTrace sink retaining its optional capture. */
+    FVM_AVM1DataHost avm1_data;      /* GET queue binding without owned or managed host state. */
     fvm_detail::vector<FVM_InputRule> input_rules; /* [GC:] Rules mapping input events to callbacks. */
     fvm_detail::vector<FVM_QueuedInput>
         queued_input;                    /* Copied native input payloads; no managed edges or callback userdata. */

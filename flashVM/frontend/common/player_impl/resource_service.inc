@@ -4,6 +4,18 @@
  */
 
 
+/* [GC:] EN: Report success or failure to a retained data receiver outside the provider thread.
+ * RU: Сообщить о результате закреплённому объекту в потоке владельца. */
+static FVM_Result deliver_data(FVM_Context *context, FVM_DesktopRequest *request, FVM_Result status,
+                               const void *bytes, size_t size)
+{
+    int success = status == FVM_OK;
+    FVM_Result delivered = fvm_avm1_data_update(context, request->target, request->serial,
+        success ? FVM_AVM1_DATA_COMPLETE : FVM_AVM1_DATA_FAILED, success ? bytes : 0, size);
+    return delivered == FVM_NOT_FOUND ? FVM_OK : delivered;
+}
+
+
 /* EN: Drain bounded requests after callbacks; context/navigation are owner-thread borrowed.
  * Native staged bytes are released before return; status reports actual service/import failure.
  * RU: Обработать очередь после callbacks; context/navigation borrowed в owner thread.
@@ -16,7 +28,7 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
         return unloaded;
     }
     /* A pin retains storage, not membership: removed ancestors invalidate an active target. */
-    if (navigation->active_request)
+    if (navigation->active_request && !navigation->active_request->serial)
     {
         int attached = 0;
         FVM_Result status =
@@ -42,6 +54,15 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
         status = background_poll(navigation->transfer, &view);
         if (status == FVM_OK && view.state == FVM_DESKTOP_TRANSFER_PENDING)
         {
+            if (request->serial)
+            {
+                status = fvm_avm1_data_update(context, request->target, request->serial,
+                    FVM_AVM1_DATA_PROGRESS, 0, view.received);
+                if (status != FVM_OK && status != FVM_NOT_FOUND)
+                {
+                    return status;
+                }
+            }
             background_notice(navigation->background,
                               navigation->transfer_id,
                               kind,
@@ -58,7 +79,11 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
         }
         background_terminal(
             navigation->background, navigation->transfer_id, kind, request->url, request->base, &view, status, 0);
-        if (status == FVM_OK)
+        if (request->serial)
+        {
+            status = deliver_data(context, request, status, view.bytes, status == FVM_OK ? view.size : view.received);
+        }
+        else if (status == FVM_OK)
         {
             if (request->flags & FVM_AVM1_URL_LOAD_VARIABLES)
             {
@@ -108,7 +133,15 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
             navigation->tail = 0;
         }
         --navigation->count;
-        status = fvm_movieclip_attached_to(context, request->target, navigation->root, &attached);
+        status = FVM_OK;
+        if (request->serial)
+        {
+            attached = 1;
+        }
+        else
+        {
+            status = fvm_movieclip_attached_to(context, request->target, navigation->root, &attached);
+        }
         if (status != FVM_OK || !attached)
         {
             release_request(context, request);
@@ -147,6 +180,10 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
                 navigation->active_request = request;
                 return FVM_OK; /* One FIFO resource; owner loop continues input/timers/timeline/GC.
                                 */
+            }
+            if (request->serial)
+            {
+                status = deliver_data(context, request, status, 0, 0);
             }
         }
         else if (status == FVM_OK)
@@ -201,6 +238,10 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
             {
                 status = FVM_OK;
             }
+            else if (request->serial)
+            {
+                status = deliver_data(context, request, status, bytes, size);
+            }
             else if (status == FVM_OK)
             {
                 if (variables)
@@ -215,6 +256,10 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
             }
             free(file_bytes);
             free(download.bytes);
+        }
+        else if (request->serial)
+        {
+            status = deliver_data(context, request, status, 0, 0);
         }
         /* [GC:] User setters have returned; drop only this queue entry's explicit root. */
         fvm_gc_unpin(context, request->target);

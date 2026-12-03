@@ -1,5 +1,29 @@
 # Реестр выполнения / Compatibility status
 
+## v0.1939
+
+ActionScript can parse and edit XML trees, encode LoadVars forms and queue
+GET requests for either data object. Timelines expose authored instances
+through Button and can read or change blendMode on Button and MovieClip.
+[XML and forms](AVM1_XML_DATA.md) · [SWF 1–8 coverage](SWF8_ROADMAP.md)
+
+The root timeline runner matches 23 of 24 XML traces for SWF 7–8 in the
+[pinned external corpus](https://github.com/ruffle-rs/ruffle/tree/5edd0008936bc25b110ef071a1f45aec39fba1d5/tests/tests/swfs/avm1).
+`xml_prototype_lazy` still differs in the timing and placement of the XML
+prototype defaults. The desktop data fixtures cover local and background HTTP
+delivery in the interpreter and JIT.
+
+ActionScript разбирает и меняет деревья XML, кодирует формы LoadVars и
+ставит GET-запросы для обоих классов в очередь. Кнопки из SWF доступны как
+Button, а MovieClip и Button читают и меняют blendMode.
+[XML и формы](AVM1_XML_DATA.ru.md) · [Совместимость SWF 1–8](SWF8_ROADMAP.ru.md)
+
+Запуск корневых шкал совпал с 23 из 24 эталонных трасс XML для SWF 7–8
+из [внешнего корпуса](https://github.com/ruffle-rs/ruffle/tree/5edd0008936bc25b110ef071a1f45aec39fba1d5/tests/tests/swfs/avm1).
+В `xml_prototype_lazy` различаются момент и место установки исходных
+свойств прототипа XML. Тесты настольного плеера покрывают локальную и
+фоновую HTTP-загрузку в интерпретаторе и JIT.
+
 ## v0.1938
 
 The SWF importer resolves shared visual libraries, plays authored button sounds

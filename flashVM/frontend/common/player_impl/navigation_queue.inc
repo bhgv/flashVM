@@ -11,6 +11,7 @@ typedef struct FVM_DesktopRequest
     char *base;                      /* Owned origin provenance, independent of selected target. */
     FVM_Object *target;              /* [GC:] Explicitly pinned while queued. */
     unsigned int flags;              /* Load family or private deferred unload operation. */
+    unsigned long serial;            /* Nonzero for a particular request on a data object. */
     int discard;                     /* Staged cancellation decision; publication happens later. */
     struct FVM_DesktopRequest *next; /* Native FIFO link. */
 } FVM_DesktopRequest;

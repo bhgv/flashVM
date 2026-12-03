@@ -14,7 +14,8 @@ slot is independent of editable ordinary properties. Input must be valid UTF-8.
 Implemented instance methods are valueOf, toString, charAt, charCodeAt, substring,
 slice, substr, indexOf, lastIndexOf and concat. The static native method
 String.fromCharCode accepts multiple numeric arguments and converts them modulo
-65536. The getter-only length accessor is present on each instance and on the
+65536. In loaded AVM1 movies the first resulting U+0000 ends the conversion.
+The getter-only length accessor is present on each instance and on the
 prototype. Ordinary assignment to length leaves its computed value unchanged.
 This does not establish full Flash property attributes or enumeration behavior.
 

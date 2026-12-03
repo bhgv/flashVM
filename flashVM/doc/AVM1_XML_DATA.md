@@ -1,0 +1,83 @@
+# XML documents and form data in ActionScript
+
+[Русский](AVM1_XML_DATA.ru.md) · [Standard objects](STANDARD_OBJECTS.md) · [SWF 1–8 compatibility](SWF8_ROADMAP.md)
+
+Use `XML` to read and edit a document tree and `LoadVars` to exchange
+URL-encoded fields. Both can read an external resource when the player has a
+data provider. `XML` and `XMLNode` are available from SWF 5. `LoadVars`
+is available from SWF 6 and its public `decode()` starts at SWF 7.
+
+## Read and edit a document
+
+```actionscript
+var document = new XML();
+document.ignoreWhite = true;
+document.parseXML('<list><item id="old">Tea &amp; milk</item></list>');
+if (document.status == 0) {
+    var item = document.firstChild.firstChild;
+    var newItem = document.createElement("item");
+    newItem.appendChild(document.createTextNode("Coffee"));
+    document.firstChild.insertBefore(newItem, item);
+    trace(document.toString());
+}
+```
+
+`parseXML()` replaces the contents. `status` is zero after a successful
+parse and negative when the source is malformed or exceeds the parser
+limits. `ignoreWhite` drops whitespace-only text nodes. The example
+outputs `<list><item>Coffee</item><item id="old">Tea &amp; milk</item></list>`.
+Text includes CDATA contents and decoded predefined or numeric entities.
+The parser retains the text of an XML declaration and a DOCTYPE. It does not
+load external DTDs or expand custom entities.
+
+Inspect `nodeName`, `nodeValue`, `nodeType`, `attributes`, `parentNode`
+and the child and sibling links to navigate the tree. `childNodes` returns
+a live array that updates when you edit the tree with `appendChild()`,
+`insertBefore()` or `removeNode()`. `cloneNode(true)` copies descendants into a detached
+tree. SWF 8 exposes `localName`, `prefix`, `namespaceURI`,
+`getNamespaceForPrefix()` and `getPrefixForNamespace()`. The SWF 8
+`idMap` accumulates IDs across parses and replaces a previous entry when
+the new document contains the same ID. Read `document.idMap.old` to find
+the second `item` in the example.
+
+## Load a document or form
+
+```actionscript
+var form = new LoadVars();
+form.onLoad = function(ok) {
+    if (ok) {
+        trace(this.message);
+    }
+};
+form.load("message.txt");
+```
+
+Save `message=hello+world` in UTF-8 as `message.txt` beside the SWF. Run
+`flashvm_player --loads 4 movie.swf`. `load()` returns true when the player
+queues the request. The default `onData` decodes the body and calls
+`onLoad(ok)`. Override `onData` to handle the complete body as text or
+`undefined` on failure. An override handles notification itself.
+`getBytesLoaded()` and `getBytesTotal()` distinguish received bytes and
+the known final size.
+
+`form.decode(text)` reads fields without loading a file. `form.toString()`
+percent-encodes its enumerable data properties. Call
+`form.sendAndLoad(url, recipient, "GET")` to add those fields to the query
+and deliver the result to a `LoadVars` or `XML` recipient. HTTP POST,
+custom headers, `send()`, `onHTTPStatus` and `XMLSocket` remain open.
+
+URLs resolve against the movie that called the method. The desktop player
+uses its existing load budget and provider. When the build has a background
+provider, `--async-loads` transfers HTTP bytes on a worker and delivers results
+between VM actions. The standard library limits XML source, XML output and
+data responses to 1 MiB. XML traversal is bounded to 128 levels and 65,536
+parsed nodes per call.
+
+## Embedding and implementation
+
+An embedder can [register the request sink](FVM_AVM1_SET_DATA_REQUEST.md)
+and [deliver progress and completion](FVM_AVM1_DATA_UPDATE.md). Standard
+object graphs retain XML links and callbacks on transfer between contexts.
+The host owns active fetches and their cancellation.
+
+[XML tree](../src/standard/xml/xml_tree.cpp) · [XML class](../src/standard/xml/xml_objects.cpp) · [LoadVars class](../src/standard/data/loadvars.cpp) · [Player regression](../frontend/tests/data_object_loading.py)

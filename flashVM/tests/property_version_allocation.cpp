@@ -194,7 +194,9 @@ int main()
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    /* A CRC-valid attribute outside UInt16 must fail before destination allocation. */
+    /* EN: An unknown flag outside UInt16 and the portable Table flags must fail atomically.
+     * RU: Неизвестный флаг вне UInt16 и переносимых флагов Table даёт атомарный отказ. */
+    const unsigned int unknown_flag = 0x00080000U;
     size_t offset = 0;
     for (size_t i = 0; i + 9 <= bytes; ++i)
     {
@@ -209,7 +211,7 @@ int main()
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    version_wire_u32(data + offset, 65536);
+    version_wire_u32(data + offset, unknown_flag);
     version_wire_u32(data + 12, (unsigned long)crc32(0, data + 16, (uInt)(bytes - 16)));
     FVM_Context *bad = 0;
     unsigned long before = 0, after = 0;
@@ -225,7 +227,7 @@ int main()
         exit(EXIT_FAILURE);
     }
     fvm_context_destroy(bad);
-    object->attributes["field"] = 65536;
+    object->attributes["field"] = unknown_flag;
     unsigned char *invalid = 0;
     size_t invalid_bytes = 0;
     if (!(fvm_value_serialize(source, &value, &invalid, &invalid_bytes) == FVM_INVALID_ARGUMENT && !invalid &&

@@ -213,6 +213,19 @@ int main()
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
         }
+        if (version)
+        {
+            FVM_Value terminated[3];
+            fvm_value_number(terminated, 65);
+            fvm_value_number(terminated + 1, 65536);
+            fvm_value_number(terminated + 2, 66);
+            if (fvm_object_call(c, klass.object, "fromCharCode", 3, terminated, &out) != FVM_OK ||
+                fvm_value_get_utf16(&out, &unit, 1, &count) != FVM_OK || count != 1 || unit != 65)
+            {
+                fprintf(stderr, "%s:%d: loaded fromCharCode did not stop at U+0000\n", __FILE__, __LINE__);
+                exit(EXIT_FAILURE);
+            }
+        }
         if (!(c->gc_frames == 0 && c->avm1_execution_depth == 0 && c->primitive_depth == 0 && c->string_depth == 0))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);

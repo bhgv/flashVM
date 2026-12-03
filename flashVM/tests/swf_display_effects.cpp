@@ -84,8 +84,15 @@ static Bytes film(bool blend)
     tag(tags, 32, solid(10, 128, 200, 80));
     if (blend)
     {
+        Bytes sprite;
+        u16(sprite, 11);
+        u16(sprite, 1);
+        tag(sprite, 26, place(6, 1, 10, 0, 0));
+        tag(sprite, 1, empty);
+        tag(sprite, 0, empty);
+        tag(tags, 39, sprite);
         tag(tags, 26, place(6, 1, 9, 0, 0));
-        tag(tags, 70, effect(6, 2, 10, 0, 3, 0));
+        tag(tags, 70, effect(6, 2, 11, 0, 3, 0));
     }
     else
     {
@@ -140,6 +147,27 @@ static void verify(FVM_Context *context, FVM_Object *root, bool blend, bool acti
     const FVM_Result replayed = fvm_movie_raster_draw(recording, &replay);
     fvm_movie_raster_destroy(recording);
     expect(replayed == FVM_OK && !std::memcmp(copied, pixels, sizeof(pixels)), "detached replay matches");
+}
+
+
+/* EN: Drive the same paint through the ActionScript blendMode setter and getter.
+ * RU: Проверить ту же отрисовку через запись и чтение свойства blendMode. */
+static void script_blend(FVM_Context *context, FVM_Object *root)
+{
+    FVM_Value depth, child, mode;
+    fvm_value_number(&depth, 2 - 16384);
+    expect(fvm_object_call(context, root, "getInstanceAtDepth", 1, &depth, &child) == FVM_OK &&
+        child.type == FVM_VALUE_OBJECT, "resolve the blended instance");
+    expect(fvm_object_get(context, child.object, "blendMode", &mode) == FVM_OK &&
+        mode.type == FVM_VALUE_STRING && !std::strcmp(mode.string, "multiply"), "authored blendMode");
+    fvm_value_string(&mode, "missing");
+    expect(fvm_object_set(context, child.object, "blendMode", &mode) == FVM_OK, "reset with an unknown mode");
+    expect(fvm_object_get(context, child.object, "blendMode", &mode) == FVM_OK &&
+        mode.type == FVM_VALUE_STRING && !std::strcmp(mode.string, "normal"), "unknown mode selects normal");
+    verify(context, root, true, false);
+    fvm_value_number(&mode, FVM_BLEND_MULTIPLY);
+    expect(fvm_object_set(context, child.object, "blendMode", &mode) == FVM_OK, "select numeric multiply");
+    verify(context, root, true, true);
 }
 
 
@@ -295,6 +323,10 @@ int main()
         {
             expect(fvm_movieclip_advance(context, root, 1) == FVM_OK, "play effects");
             verify(context, root, blend, tick != 1);
+            if (blend && !tick)
+            {
+                script_blend(context, root);
+            }
         }
     }
     const unsigned filters[] = {FVM_FILTER_SHADOW, FVM_FILTER_GLOW, FVM_FILTER_BEVEL, FVM_FILTER_GRADIENT_GLOW,

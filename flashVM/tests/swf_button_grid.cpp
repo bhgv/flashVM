@@ -7,6 +7,7 @@
 #include "../src/swf/button_constants.h"
 #include "../src/render/movie_raster.h"
 #include "flashvm/clip_actions.h"
+#include "flashvm/execution.h"
 #include "flashvm/input.h"
 #include "flashvm/keyboard.h"
 #include "flashvm/serialization.h"
@@ -177,6 +178,30 @@ void pointer(FVM_Context *context, FVM_Object *root, double x, unsigned long eve
 void verify_button(FVM_Context *context, bool extended)
 {
     FVM_Object *root = start(context, button_film(extended));
+    FVM_Value button_class;
+    expect(fvm_get_global(context, "Button", &button_class) == FVM_OK, "read versioned Button class");
+    if (extended)
+    {
+        FVM_Value button, type, value, movieclip_class;
+        expect(button_class.type == FVM_VALUE_OBJECT &&
+            fvm_object_get(context, root, "button", &button) == FVM_OK && button.type == FVM_VALUE_OBJECT,
+            "expose authored Button");
+        expect(fvm_exec_instance_of(context, &button, &button_class, &value) == FVM_OK &&
+            value.type == FVM_VALUE_BOOLEAN && value.boolean, "authored Button instanceof Button");
+        expect(fvm_get_global(context, "MovieClip", &movieclip_class) == FVM_OK &&
+            fvm_exec_instance_of(context, &button, &movieclip_class, &value) == FVM_OK &&
+            value.type == FVM_VALUE_BOOLEAN && !value.boolean, "Button has a distinct prototype");
+        expect(fvm_exec_type_of(context, &button, &type) == FVM_OK &&
+            type.type == FVM_VALUE_STRING && !std::strcmp(type.string, "object"), "Button typeof");
+        expect(fvm_object_call(context, button.object, "getDepth", 0, 0, &value) == FVM_OK &&
+            value.type == FVM_VALUE_NUMBER, "Button depth");
+        expect(fvm_object_get(context, button.object, "_parent", &value) == FVM_OK &&
+            value.type == FVM_VALUE_OBJECT && value.object == root, "Button parent");
+    }
+    else
+    {
+        expect(button_class.type == FVM_VALUE_UNDEFINED, "SWF4 hides the Button class");
+    }
     pixel(context, root, 8, 8, 0);
     pointer(context, root, 18, FVM_CLIP_EVENT_MOUSE_MOVE);
     pixel(context, root, 8, 8, 1);

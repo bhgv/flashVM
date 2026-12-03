@@ -6,6 +6,25 @@
 #define FVM_MOVIECLIP_BUTTON_HPP /* Guard button integration with scene and input. */
 #include "../core/execution_work_scope.hpp"
 
+#define FVM_BUTTON_CLASS_VERSION 0x0080U /* Hide the Button class before SWF6. */
+
+
+/* [GC:] EN: Stage the Button class and its prototype from retained Object and display bindings.
+ * RU: Подготовить Button и его прототип из сохранённых Object и свойств сцены. */
+FVM_Result fvm_button_stage(FVM_Context *, fvm_detail::map<fvm_detail::string, FVM_Value> &);
+
+
+/* [GC:] EN: Link a newly authored SWF6+ button to its own prototype.
+ * RU: Связать созданную кнопку SWF6+ с её отдельным прототипом. */
+void fvm_button_set_prototype(FVM_Object *clip);
+
+
+/* EN: Identify the constructor in a portable graph. / RU: Определить конструктор при переносе графа. */
+unsigned long fvm_button_callback_id(FVM_NativeFunction);
+
+
+/* EN: Restore the constructor from its ID. / RU: Восстановить конструктор по ID. */
+FVM_NativeFunction fvm_button_callback_from_id(unsigned long);
 
 /* [GC:] EN: Retain the immutable definition and start the instance in Up.
  * RU: Удержать неизменяемое описание и начать в состоянии Up. */

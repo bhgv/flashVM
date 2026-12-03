@@ -5,6 +5,20 @@
 #ifndef FVM_MOVIECLIP_EFFECTS_HPP
 #define FVM_MOVIECLIP_EFFECTS_HPP /* Guard MovieClip effect projection. */
 #include "../render/movie_raster.hpp"
+#include "flashvm/value.h"
+
+
+/* [GC:] EN: Bind Flash 8 blendMode to a staged display prototype.
+ * RU: Добавить свойство blendMode Flash 8 в подготовленный прототип объекта сцены. */
+void fvm_movieclip_bind_blend_mode(FVM_Object *prototype);
+
+
+/* EN: Identify a native effect accessor for transfer. / RU: Определить обработчик эффекта при переносе. */
+unsigned long fvm_movie_effect_callback_id(FVM_NativeFunction);
+
+
+/* EN: Restore an effect accessor from its ID. / RU: Восстановить обработчик эффекта по ID. */
+FVM_NativeFunction fvm_movie_effect_callback_from_id(unsigned long);
 
 
 /* [GC:] EN: Copy present placement fields to the child state. A null filter list and

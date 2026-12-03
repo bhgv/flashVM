@@ -1,5 +1,6 @@
 /* FlashVM: shared existing AVM1 type-name projection independent of operand encoding. */
 #include "support.hpp"
+#include "../../standard/movieclip_button.hpp"
 
 
 /* Classify validated values without allocation, coercion callbacks or collector entry. */
@@ -34,9 +35,16 @@ extern "C" FVM_Result fvm_exec_type_of(FVM_Context *c, const FVM_Value *value, F
             name = "object";
             break;
         }
-        name = value->object->invocable.callback || value->object->callable.callback ? "function"
-               : value->object->resource_kind == FVM_RESOURCE_MOVIECLIP              ? "movieclip"
-                                                                                     : "object";
+        if (value->object->invocable.callback || value->object->callable.callback)
+        {
+            name = "function";
+        }
+        else
+        {
+            const bool movieclip = value->object->resource_kind == FVM_RESOURCE_MOVIECLIP &&
+                !fvm_movieclip_is_button(value->object);
+            name = movieclip ? "movieclip" : "object";
+        }
         break;
     default:
         return FVM_INVALID_ARGUMENT;

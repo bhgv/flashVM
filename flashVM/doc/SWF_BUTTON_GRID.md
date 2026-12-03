@@ -13,11 +13,18 @@ and blending.
 
 The runtime supports the ordinary press, release, release outside and drag
 transitions, as well as tracking between `TrackAsMenu` buttons. Placed buttons
-use native MovieClip objects. `DefineButtonCxform` supplies RGB transforms in
+share the native display renderer with MovieClip. `DefineButtonCxform` supplies RGB transforms in
 record order. `DefineButtonSound` dispatches the nonempty sound slots before
 the associated transition actions in the canonical root movie. The host
 receives normal sound event ordinals and applies SOUNDINFO through its mixer.
-The dedicated Button class remains open. [Event metadata](SWF_SOUND_RESOURCES.md)
+[Event metadata](SWF_SOUND_RESOURCES.md)
+
+From SWF 6, an authored button has a `Button.prototype` that inherits from
+`Object.prototype`. Scripts can check `button instanceof Button` and read
+its transform, bounds, parent and `getDepth()`. SWF 8 scripts can set
+`button.blendMode` using a name such as `"multiply"` or its numeric selector.
+The getter returns the name. Button filter assignment and bitmap caching are
+open. [Scene effects](SWF_SCENE_CONTROLS.md)
 
 `SetTabIndex` applies to the instance at the named depth and updates the
 authored order after a seek. Tab and Shift+Tab navigate the focusable scene.

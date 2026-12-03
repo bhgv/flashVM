@@ -4,6 +4,7 @@
 - `value.h`: значения примитивов и объектов.
 - `value.h`: также свойства, регистрация функций и время жизни объектов.
 - `avm1.h`: действия AVM1, обработчики Trace/URL и просмотр активного target.
+- [avm1_data.h](../include/flashvm/avm1_data.h) объявляет [получатель GET](FVM_AVM1_SET_DATA_REQUEST.ru.md) и [доставку в потоке-владельце](FVM_AVM1_DATA_UPDATE.ru.md) для XML и LoadVars.
 - `stage.h`: получение, задание и сброс RGBA-фона.
 - `movieclip.h`: импорт SWF, кадры клипа, матрицы и отрисовка.
 - `table.h`: числовые элементы и метатаблицы.

@@ -11,6 +11,8 @@
 #include "../core/string_internal.hpp"
 #include "../core/property_key.hpp"
 #include "../standard/movieclip_state.hpp"
+#include "../standard/movieclip_button.hpp"
+#include "../standard/movieclip_effects.hpp"
 #include "../standard/movieclip_video.hpp"
 #include "../standard/geometry_state.hpp"
 #include "../standard/color_transform_state.hpp"
@@ -22,6 +24,8 @@
 #include "../standard/date_state.hpp"
 #include "../standard/base_state.hpp"
 #include "../standard/broadcaster.hpp"
+#include "../standard/xml/xml_internal.hpp"
+#include "../standard/data/data_internal.hpp"
 #include "../standard/url_encoding.hpp"
 #include "../standard/timers.hpp"
 #include "../standard/inheritance.hpp"
@@ -372,6 +376,22 @@ capture_callback(FVM_Context *c,
     if (!dst.builtin)
     {
         dst.builtin = fvm_broadcaster_callback_id(fn);
+    }
+    if (!dst.builtin)
+    {
+        dst.builtin = fvm_xml_callback_id(fn);
+    }
+    if (!dst.builtin)
+    {
+        dst.builtin = fvm_data_callback_id(fn);
+    }
+    if (!dst.builtin)
+    {
+        dst.builtin = fvm_button_callback_id(fn);
+    }
+    if (!dst.builtin)
+    {
+        dst.builtin = fvm_movie_effect_callback_id(fn);
     }
     /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */
     if (selector)
@@ -1990,6 +2010,22 @@ FVM_NativeEntry restore_callback(FVM_Context *c,
         if (!dst.callback)
         {
             dst.callback = fvm_broadcaster_callback_from_id(src.builtin);
+        }
+        if (!dst.callback)
+        {
+            dst.callback = fvm_xml_callback_from_id(src.builtin);
+        }
+        if (!dst.callback)
+        {
+            dst.callback = fvm_data_callback_from_id(src.builtin);
+        }
+        if (!dst.callback)
+        {
+            dst.callback = fvm_button_callback_from_id(src.builtin);
+        }
+        if (!dst.callback)
+        {
+            dst.callback = fvm_movie_effect_callback_from_id(src.builtin);
         }
         /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
         require(dst.callback != 0, FVM_UNSUPPORTED);

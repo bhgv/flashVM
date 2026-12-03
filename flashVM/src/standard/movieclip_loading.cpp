@@ -7,7 +7,6 @@
 #include "movieclip_provenance_constants.h"
 #include "movieclip_constants.h"
 #include "../core/native_call_guard.hpp"
-#include "../core/optional_method.hpp"
 #include "../swf/import_assets.hpp"
 #include "flashvm/movieclip.h"
 #include "flashvm/swf.h"
@@ -196,73 +195,6 @@ struct ImagePixels
 };
 
 
-/* Parse one hexadecimal digit; negative denotes malformed percent encoding. */
-int hex(unsigned char value)
-{
-    if (value >= '0' && value <= '9')
-    {
-        return value - '0';
-    }
-    if (value >= 'a' && value <= 'f')
-    {
-        return value - 'a' + FVM_FORM_HEX_ALPHA;
-    }
-    if (value >= 'A' && value <= 'F')
-    {
-        return value - 'A' + FVM_FORM_HEX_ALPHA;
-    }
-    return -1;
-}
-
-
-/* Decode application/x-www-form-urlencoded bytes before any destination mutation. */
-FVM_Result decode(const unsigned char *bytes, size_t size, fvm_detail::string &out)
-{
-    fvm_detail::vector<char> decoded;
-    for (size_t i = 0; i < size; ++i)
-    {
-        unsigned char value = bytes[i];
-        if (value == '+')
-        {
-            value = ' ';
-        }
-        else if (value == '%')
-        {
-            if (size - i < FVM_FORM_ESCAPE_BYTES)
-            {
-                return FVM_INVALID_ARGUMENT;
-            }
-            int high = hex(bytes[i + 1]), low = hex(bytes[i + 2]);
-            if (high < 0 || low < 0)
-            {
-                return FVM_INVALID_ARGUMENT;
-            }
-            value = (unsigned char)(high * FVM_FORM_HEX_RADIX + low);
-            i += FVM_FORM_ESCAPE_BYTES - 1;
-        }
-        decoded.push_back((char)value);
-    }
-    out = fvm_detail::string(decoded.begin(), decoded.size());
-    size_t at = 0;
-    while (at < out.size())
-    {
-        unsigned long scalar;
-        FVM_Result status = fvm_string_read(out.data(), out.size(), at, scalar);
-        if (status != FVM_OK)
-        {
-            return status;
-        }
-    }
-    return FVM_OK;
-}
-
-
-/* Fully decoded values own bytes until ordered property assignment finishes. */
-struct Variable
-{
-    fvm_detail::string name;  /* Counted property key, including decoded NUL. */
-    fvm_detail::string value; /* Counted string value. */
-};
 } // namespace
 
 
@@ -581,94 +513,6 @@ extern "C" FVM_Result fvm_movieclip_unload(FVM_Context *c, FVM_Object *target)
             return r;
         }
         return publish_content(c, target, old, next);
-    }
-    catch (const std::bad_alloc &)
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
-    catch (...)
-    {
-        return FVM_ERROR;
-    }
-}
-
-
-/* Decode all fields first; ordered public setters may execute script and retain earlier effects. */
-extern "C" FVM_Result fvm_object_load_variables(FVM_Context *c, FVM_Object *target, const void *input, size_t size)
-{
-    if (!c || !target || target->owner != c || (!input && size) || size > FVM_SWF_DEFAULT_LIMIT || c->destroying ||
-        c->gc_collecting || c->gc_releasing)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    try
-    {
-
-
-        /* [GC:] Retain the destination and staged string assignments across setter calls. */
-        FVM_NativeCallGuard guard(c);
-        const unsigned char *bytes = (const unsigned char *)input;
-        fvm_detail::vector<Variable> variables;
-        size_t fields = 0;
-        for (size_t begin = 0; begin < size;)
-        {
-            if (++fields > FVM_FORM_MAX_FIELDS)
-            {
-                return FVM_UNSUPPORTED;
-            }
-            size_t end = begin, equals;
-            while (end < size && bytes[end] != '&')
-            {
-                ++end;
-            }
-            equals = begin;
-            while (equals < end && bytes[equals] != '=')
-            {
-                ++equals;
-            }
-            Variable variable;
-            FVM_Result r = decode(bytes + begin, equals - begin, variable.name);
-            if (r == FVM_OK && equals < end)
-            {
-                r = decode(bytes + equals + 1, end - equals - 1, variable.value);
-            }
-            if (r != FVM_OK)
-            {
-                return r;
-            }
-            FVM_Value value;
-            fvm_value_string_bytes(&value, variable.value.data(), variable.value.size());
-            if (fvm_validate_value(c, &value) != FVM_OK)
-            {
-                return FVM_INVALID_ARGUMENT;
-            }
-            fvm_value_string_bytes(&value, variable.name.data(), variable.name.size());
-            if (fvm_validate_value(c, &value) != FVM_OK)
-            {
-                return FVM_INVALID_ARGUMENT;
-            }
-            if (!variable.name.empty())
-            {
-                variables.push_back(variable);
-            }
-            begin = end < size ? end + 1 : end;
-            if (variables.size() > FVM_FORM_MAX_FIELDS)
-            {
-                return FVM_UNSUPPORTED;
-            }
-        }
-        for (size_t i = 0; i < variables.size(); ++i)
-        {
-            FVM_Value value;
-            fvm_value_string_bytes(&value, variables[i].value.data(), variables[i].value.size());
-            FVM_Result r = fvm_object_set_bytes(c, target, variables[i].name.data(), variables[i].name.size(), &value);
-            if (r != FVM_OK)
-            {
-                return r;
-            }
-        }
-        FVM_Result delivered = fvm_object_call_optional(c, target, "onData");
-        return delivered == FVM_OK ? fvm_stage_request_update(c) : delivered;
     }
     catch (const std::bad_alloc &)
     {

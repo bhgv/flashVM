@@ -19,6 +19,7 @@ namespace
 {
 using namespace fvm_movieclip_storage;
 
+const fvm_detail::string actions_key("button_actions"); /* Action table and native button identity. */
 
 /* [GC:] EN: Prepare the probe's first-frame geometry without running frame scripts.
  * RU: Подготовить геометрию первого кадра проверки без запуска сценариев. */
@@ -170,12 +171,12 @@ FVM_Result deliver(FVM_Context *context, FVM_Object *clip, unsigned event, unsig
 /* [GC:] EN/RU: See movieclip_button.hpp. / См. movieclip_button.hpp. */
 void fvm_movieclip_init_button(FVM_Object *clip, FVM_Object *data, FVM_Object *definition)
 {
-    const Properties::const_iterator actions = definition->properties.find("button_actions");
+    const Properties::const_iterator actions = definition->properties.find(actions_key);
     if (actions == definition->properties.end())
     {
         return;
     }
-    data->properties["button_actions"] = actions->second;
+    data->properties[actions_key] = actions->second;
     data->properties["playing"] = number(0);
     const Properties::const_iterator menu = definition->properties.find("button_menu");
     FVM_Value flag;
@@ -184,6 +185,7 @@ void fvm_movieclip_init_button(FVM_Object *clip, FVM_Object *data, FVM_Object *d
     clip->properties["trackAsMenu"] = flag;
     fvm_value_boolean(&flag, 1);
     clip->properties["enabled"] = flag;
+    fvm_button_set_prototype(clip);
 }
 
 
@@ -191,7 +193,7 @@ void fvm_movieclip_init_button(FVM_Object *clip, FVM_Object *data, FVM_Object *d
 bool fvm_movieclip_is_button(FVM_Object *clip)
 {
     FVM_Object *data = 0;
-    return state(clip, data) == FVM_OK && data->properties.find("button_actions") != data->properties.end();
+    return state(clip, data) == FVM_OK && data->properties.find(actions_key) != data->properties.end();
 }
 
 
