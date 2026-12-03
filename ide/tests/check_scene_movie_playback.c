@@ -140,26 +140,32 @@ static void scripted_pose(FVM_Context *context, FVM_Object *root, const char *ph
  * RU: Войти во второй кадр с кодом и вызвать его обработчик ActionScript. */
 static void scripted_movie(FVM_Context *context, FVM_Object *root)
 {
-    frame(context, root, 1, 4);
+    FVM_Value label, unused;
+    frame(context, root, 1, 6);
     scripted_pose(context, root, "first", 30);
     pointer(context, root, 145, 135, FVM_CLIP_EVENT_MOUSE_MOVE);
     pointer(context, root, 145, 135, FVM_CLIP_EVENT_MOUSE_DOWN);
     pointer(context, root, 145, 135, FVM_CLIP_EVENT_MOUSE_UP);
     check(fvm_movieclip_advance(context, root, 1) == FVM_OK, "enter frame requested by initial click");
-    frame(context, root, 4, 4);
+    frame(context, root, 4, 6);
     scripted_pose(context, root, "last", 150);
     pointer(context, root, 170, 135, FVM_CLIP_EVENT_MOUSE_MOVE);
     pointer(context, root, 170, 135, FVM_CLIP_EVENT_MOUSE_DOWN);
     pointer(context, root, 170, 135, FVM_CLIP_EVENT_MOUSE_UP);
     check(fvm_movieclip_advance(context, root, 1) == FVM_OK, "ignore a click outside the named clip");
-    frame(context, root, 4, 4);
+    frame(context, root, 4, 6);
     pointer(context, root, 265, 135, FVM_CLIP_EVENT_MOUSE_MOVE);
     pointer(context, root, 265, 135, FVM_CLIP_EVENT_MOUSE_DOWN);
     pointer(context, root, 265, 135, FVM_CLIP_EVENT_MOUSE_UP);
     check(fvm_movieclip_advance(context, root, 1) == FVM_OK, "enter frame requested by ActionScript");
-    frame(context, root, 1, 4);
+    frame(context, root, 1, 6);
     scripted_pose(context, root, "first", 30);
-    puts("PASS independent SWF: frame actions, exact named clip, raster change and scripted release");
+    fvm_value_string(&label, "end");
+    check(fvm_object_call(context, root, "gotoAndStop", 1, &label, &unused) == FVM_OK,
+        "resolve a label on a held frame");
+    check(fvm_movieclip_advance(context, root, 1) == FVM_OK, "enter labelled hold");
+    frame(context, root, 6, 6);
+    puts("PASS independent SWF: labelled jumps, frame actions, named clip and raster change");
 }
 
 

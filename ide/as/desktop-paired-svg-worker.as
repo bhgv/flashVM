@@ -42,10 +42,12 @@ startDesktopSVG = function(editor, source) {
         model.assetOrder = scripts[4];
         var makeActions = scripts[5];
         var makeRead = scripts[6];
+        var makeLabels = scripts[7];
         var timeline = makeTimeline(model);
         var tween = makeTween(model);
         var movie = makeMovie(model);
         var actions = makeActions(model);
+        var labels = makeLabels(model);
         var limits = makeLimits(model);
         var symbols = makeSymbols(model, bounds);
         var groups = makeGroups(model, bounds);
@@ -127,7 +129,7 @@ startDesktopSVG = function(editor, source) {
             _root.desktopSVGLibraryActions,
             [_root.desktopSVGClipboardModel, _root.desktopSVGTween, _root.desktopSVGMovie,
                 _root.desktopSVGGroups, _root.desktopSVGAssetOrder, _root.desktopSVGFrameModel,
-                _root.desktopSVGSceneRead]]);
+                _root.desktopSVGSceneRead, _root.desktopSVGFrameLabels]]);
     var watched = editor.task.onDone(function(result) {
         editor.task = false;
         editor.pending = false;

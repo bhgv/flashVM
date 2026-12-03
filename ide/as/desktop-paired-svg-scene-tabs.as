@@ -58,6 +58,10 @@ paintDesktopSVGTimeline = function(editor, panel, width, view) {
         }
         var made = _root.paintDesktopSVGSceneButton(panel, 100 + frame, label,
             [17 + at * size, 18, size, 18], !(frame - view[0]));
+        if (view[10][frame]) {
+            var cell = panel.getInstanceAtDepth(100 + frame);
+            var stripe = _root.paintDesktopSVGRect(cell, 0, 15, Math.max(1, size - 1), 2, 7822509);
+        }
         at = at + 1;
     }
     var left = _root.paintDesktopSVGSceneButton(panel, 20, "<", [0, 18, 17, 18], false);
@@ -94,6 +98,9 @@ desktopSVGMovieStatus = function(editor, view) {
     var status = "Frame " + view[0];
     if (view[8]) {
         status = "Button target: frame " + view[8];
+        if (view[10][view[8]]) {
+            status = status + " · " + view[10][view[8]];
+        }
     }
     if (editor.sceneTesting) {
         status = "Test movie";

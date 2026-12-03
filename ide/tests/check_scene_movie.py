@@ -22,7 +22,7 @@ def verify(drawing, exported):
     if metadata is None or metadata.get("id") != "flashvm-scene-v1":
         raise RuntimeError("expected editable scene metadata")
     records = metadata.text.strip().splitlines()
-    for prefix in ("B|1|", "G|2|Card|2", "A|0|", "A|1|", "L|Layer_1|1", "K|1|3",
+    for prefix in ("N|5|destination", "B|1|", "G|2|Card|2", "A|0|", "A|1|", "L|Layer_1|1", "K|1|3",
                    "P|card|2|", "K|5", "L|Controls|1", "P|jump|0|"):
         if not any(row.startswith(prefix) for row in records):
             raise RuntimeError(f"saved scene lacks {prefix}")
@@ -75,7 +75,7 @@ def check(args, root, movie, mode):
         raise RuntimeError("reopen changed the exported movie")
     if args.movie_check:
         subprocess.run((args.movie_check, root / "card.swf", mode), check=True, timeout=30)
-    print(f"PASS {mode}: mixed symbol group, tween midpoint, button, save/reopen and SWF export")
+    print(f"PASS {mode}: mixed symbol group, tween midpoint, button assigned by label, save/reopen and SWF export")
     return original
 
 

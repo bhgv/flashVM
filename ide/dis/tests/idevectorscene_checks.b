@@ -33,6 +33,38 @@ scenefile()
         require(status == vector->Invalid && document == nil, "refuse an invalid scene atomically");
     }
     scenemovie();
+    scenelabels();
+}
+
+
+# EN: Check optional ordered labels at the document boundary, including the
+# last available frame. Invalid metadata must leave no parsed document.
+# RU: Проверить необязательные упорядоченные метки на границе документа,
+# в том числе кадр 120. Неверные метаданные не должны оставлять документ.
+scenelabels()
+{
+    header := "<svg>\n  <metadata id=\"flashvm-scene-v1\">\n";
+    layer := "L|Main|1\nK|1\n";
+    closing := "</metadata>\n</svg>";
+    intro := "N|1|intro\n";
+    ending := "N|120|Outro_End-2.0\n";
+    file := header + intro + ending + layer + closing;
+    (status, document) := vector->parse(file);
+    require(status == vector->Ok && document.project == file && vector->svg(document) == file,
+        "label records preserve exact names and frame positions");
+    invalid := array[] of {
+        header + "N|0|intro\n" + layer + closing,
+        header + "N|121|tail\n" + layer + closing,
+        header + intro + "N|1|cover\n" + layer + closing,
+        header + intro + "N|2|intro\n" + layer + closing,
+        header + ending + intro + layer + closing,
+        header + "N|2|2nd\n" + layer + closing,
+        header + "N|2|\n" + layer + closing,
+        header + layer + intro + closing};
+    for (i := 0; i < len invalid; i++) {
+        (status, document) = vector->parse(invalid[i]);
+        require(status == vector->Invalid && document == nil, "refuse invalid label records atomically");
+    }
 }
 
 

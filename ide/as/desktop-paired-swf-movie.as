@@ -16,6 +16,7 @@ desktopSWFMovie = function(model, scene, tools, actions) {
     var shape = makeShape(codec, tools[2], tools[3]);
     var records = makeRecords(codec);
     var placed = records[0];
+    var writeName = records[3];
     var rect = codec[3];
     var scalar = codec[0];
     var header = codec[5];
@@ -84,6 +85,12 @@ desktopSWFMovie = function(model, scene, tools, actions) {
             depth = depth + 1;
         }
         previous = display;
+        var label = scene[3][frame];
+        if (label) {
+            var bytes = [];
+            var encoded = writeName(bytes, label);
+            var written = emit(43, bytes);
+        }
         if (model.movieStop(scene, frame)) {
             var written = emit(12, [7, 0]);
         }

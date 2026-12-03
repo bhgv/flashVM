@@ -46,10 +46,15 @@ function movieTestArtwork(editor, step, view, card) {
         movieTestStep = 5;
     }
     if (!(step - 5) * !!card * !(card.transform.matrix.tx - 180)) {
-        var seek = _root.pressDesktopSVGScene(editor, 101);
-        var tween = _root.pressDesktopSVGScene(editor, 26);
-        var stopped = _root.pressDesktopSVGScene(editor, 27);
-        var middle = _root.pressDesktopSVGScene(editor, 103);
-        movieTestStep = 6;
+        if (view[10][5]) {
+            var seek = _root.pressDesktopSVGScene(editor, 101);
+            var tween = _root.pressDesktopSVGScene(editor, 26);
+            var stopped = _root.pressDesktopSVGScene(editor, 27);
+            var middle = _root.pressDesktopSVGScene(editor, 103);
+            movieTestStep = 6;
+        } else {
+            var field = _root.pressDesktopSVGScene(editor, 28);
+            var labeled = _root.movieTestText(editor, "destination");
+        }
     }
 }

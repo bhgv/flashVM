@@ -134,6 +134,13 @@ pressDesktopSVGScene = function(editor, code) {
         var mode = ["keyCopy", "keyBlank", "keyRemove", "keyTween", "keyStop"][code - 23];
         var queued = _root.queueDesktopScene(editor, mode, 0);
     }
+    if (!(code - 28)) {
+        var label = "";
+        if (view[10][view[0]]) {
+            label = view[10][view[0]];
+        }
+        var field = _root.openDesktopSVGField(editor, view[0], "Label for frame " + view[0], label, "frameLabel", 65);
+    }
     if (Math.max(0, code - 100) * !Math.max(0, code - 220)) {
         var queued = _root.queueDesktopScene(editor, "seek", code - 100);
     }

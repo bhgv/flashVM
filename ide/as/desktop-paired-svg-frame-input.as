@@ -79,8 +79,11 @@ pressDesktopSVGMovieControl = function(editor, view, code) {
         var value = "";
         if (view[8]) {
             value = "" + view[8];
+            if (view[10][view[8]]) {
+                value = view[10][view[8]];
+            }
         }
-        var field = _root.openDesktopSVGField(editor, 0, "Button target frame (1 to 120)", value, "linkFrame", 3);
+        var field = _root.openDesktopSVGField(editor, 0, "Button target frame or label", value, "linkFrame", 65);
     }
     if (!(code - 61)) {
         var cleared = _root.queueDesktopScene(editor, "clearFrame", "");

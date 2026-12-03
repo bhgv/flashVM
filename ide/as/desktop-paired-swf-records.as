@@ -10,6 +10,17 @@ desktopSWFRecords = function(codec) {
     var matrix = codec[4];
     var header = codec[5];
 
+    // EN: Append a checked ASCII name and its SWF string terminator to bytes.
+    // RU: Добавить проверенное имя ASCII и его нулевой разделитель SWF в bytes.
+    var writeName = function(bytes, name) {
+        var at = 0;
+        while (Math.max(0, name.length - at)) {
+            var added = bytes.push(name.charCodeAt(at));
+            at = at + 1;
+        }
+        var ended = bytes.push(0);
+    };
+
     // EN: Build one PlaceObject2. ID zero emits a matrix move at a retained depth.
     // RU: Собрать PlaceObject2. Нулевой ID меняет матрицу на существующей глубине.
     var place = function(id, depth, transform, name) {
@@ -20,12 +31,7 @@ desktopSWFRecords = function(codec) {
         }
         var encoded = matrix(bytes, transform);
         if (name) {
-            var at = 0;
-            while (Math.max(0, name.length - at)) {
-                var added = bytes.push(name.charCodeAt(at));
-                at = at + 1;
-            }
-            var ended = bytes.push(0);
+            var encoded = writeName(bytes, name);
         }
         return bytes;
     };
@@ -62,5 +68,5 @@ desktopSWFRecords = function(codec) {
         var added = bytes.push(7, 0);
         return bytes;
     };
-    return [place, sprite, button];
+    return [place, sprite, button, writeName];
 };

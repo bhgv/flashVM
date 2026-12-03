@@ -65,10 +65,27 @@ timeline marks a tween start with `>`.
 The preview waits for each exposure to draw. **Stop** leaves the playhead at the
 shown frame. Pointer and keyboard input remain event-driven.
 
+## Name a frame
+
+Select a frame in **Scene → Timeline** and click **Label**. Enter a unique
+name and press **Enter**. A purple underline marks the frame and the status
+row shows the selected label. Names are case-sensitive and use the same
+characters as [object IDs](VECTOR-EDITOR.md#object-ids), up to 64 characters.
+
+Open **Label** again to rename the frame. Clear the field and press **Enter**
+to remove the label. Undo and Redo cover either edit. A label belongs to the
+movie timeline and can mark a held frame beyond the last key.
+
+For example, name the destination frame `intro` and use
+`_root.gotoAndStop("intro");` from another frame or a mouse handler.
+`gotoAndPlay("intro")` resumes playback from that label. Both the in-editor
+test and the exported SWF use the labels saved in the SVG scene.
+
 ## Add a button and export
 
 1. Select the artwork in **Obj** mode. In **Scene → Movie**, choose
-   **Button**, enter a target frame from 1 to 120 and press **Enter**.
+   **Button**, enter a frame number from 1 to 120 or an existing label, and
+   press **Enter**. The field resolves a label to its current frame number.
    **Clear link** removes the action from that placement.
 2. To wait for interaction, select an exact key on a visible layer and click
    **Timeline → Stop key**. The timeline marks that stop with `!`.
@@ -81,7 +98,7 @@ shown frame. Pointer and keyboard input remain event-driven.
 Export takes the current revision, including queued edits. A separate worker
 builds the whole movie before opening the destination in exclusive-create mode.
 It writes a standalone, uncompressed SWF 8 with a 1000×600 stage at 12 FPS.
-Visibility, paint order, named placements, tween poses, stops and button
+Visibility, paint order, named placements, tween poses, labels, stops and button
 releases carry over. Images retain their encoded bytes. The exporter
 approximates cubic contours with subdivided quadratic curves. An I/O error
 after creation can leave a partial new file. Export has a 4 MiB limit.
@@ -128,7 +145,8 @@ export worker compiles the saved source before creating the destination.
 
 Ctrl+S saves a self-contained SVG. Its ordinary SVG contents display frame 1
 with embedded images. The `flashvm-scene-v1` metadata holds the editable
-layers, library, keys, button links and exact frame source bytes. FlashVM restores them on Open.
+layers, library, keys, timeline labels, button links and exact frame source bytes.
+FlashVM restores them on Open.
 SVG without scene data opens as a single layer. Undo and Redo include scene
 edits. Names up to 64 characters follow the same rules as
 [object IDs](VECTOR-EDITOR.md#object-ids).

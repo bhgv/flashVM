@@ -38,7 +38,7 @@ function movieTestButton(editor, step, view, card) {
         var named = _root.movieTestText(editor, "jump");
         var panel = _root.pressDesktopSVGScene(editor, 4);
         var assigned = _root.pressDesktopSVGScene(editor, 60);
-        var target = _root.movieTestText(editor, "5");
+        var target = _root.movieTestText(editor, "destination");
         movieTestStep = 10;
     }
     if (!(step - 10) * !(view[8] - 5)) {

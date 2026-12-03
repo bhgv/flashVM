@@ -100,8 +100,18 @@ paintDesktopSVGScenePanel = function(editor) {
                 }
             }
         }
-        var notice = panel.createTextField("status", 5, 2, 58, width - 4, 18);
+        var timeline = !(editor.sceneTab - 2);
+        var label = view[10][view[0]];
+        var labelWidth = Math.min(60, width / 3);
+        if (timeline) {
+            var control = _root.paintDesktopSVGSceneButton(panel, 28, "Label",
+                [width - labelWidth, 58, labelWidth, 17], !!label);
+        }
+        var notice = panel.createTextField("status", 5, 2, 58, Math.max(1, width - 4 - timeline * labelWidth), 18);
         notice.text = editor.sceneNotice;
+        if (!editor.sceneNotice * timeline * !!label) {
+            notice.text = "Frame " + view[0] + " · " + label;
+        }
         if (!editor.sceneNotice * !(editor.sceneTab - 4)) {
             notice.text = _root.desktopSVGMovieStatus(editor, view);
         }

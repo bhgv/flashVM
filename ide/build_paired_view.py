@@ -57,7 +57,7 @@ def build_movie(output, as2, fir, swl, observers=(), fps=60):
              "vector-pointer", "vector-unproject", "ink-style", "ink-input",
              "svg-codec", "svg-model", "svg-names", "svg-primitives", "svg-camera", "svg-brush", "svg-brush-model",
              "svg-timeline", "svg-tween", "svg-movie", "svg-scene-limits", "svg-symbols", "svg-layer-actions", "svg-library-actions",
-             "svg-frame-model", "svg-frame-source", "svg-frame-input", "svg-frame-text",
+             "svg-frame-model", "svg-frame-labels", "svg-frame-source", "svg-frame-input", "svg-frame-text",
              "svg-frame-editor", "svg-frame-editor-view", "svg-frame-editor-input",
              "svg-groups", "svg-asset-order",
              "svg-scene-cover", "svg-scene-file", "svg-scene-read", "svg-image-task", "svg-placement", "svg-playback",

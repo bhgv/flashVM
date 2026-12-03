@@ -16,10 +16,10 @@ desktopSVGMovie = function(model) {
         return flags;
     };
 
-    // EN: Include held exposures through the furthest key or button target.
-    // RU: Учесть экспозиции до последнего ключа или цели кнопки.
+    // EN: Include held exposures through the last key, target, label or action.
+    // RU: Учесть экспозиции до последнего ключа, цели, метки или действия.
     model.movieExtent = function(scene) {
-        var result = 1;
+        var result = Math.max(1, scene[3].length - 1);
         var layer = 0;
         while (Math.max(0, scene[0].length - layer)) {
             var keys = scene[0][layer][2];
@@ -60,8 +60,8 @@ desktopSVGMovie = function(model) {
         return stopped;
     };
 
-    // EN: Change the click target of the current selection as one scene edit.
-    // RU: Изменить цель нажатия выделенного объекта одной правкой сцены.
+    // EN: Resolve a label or frame number to the selected object's numeric target.
+    // RU: Найти метку или номер кадра и записать числовую цель выделенного объекта.
     model.linkFrame = function(scene, text, clear) {
         var target = 0;
         var valid = true;
@@ -69,6 +69,10 @@ desktopSVGMovie = function(model) {
             target = text * 1;
             valid = Math.max(0, target) * !Math.max(0, target - 120) *
                 !(target - Math.floor(target)) * !(text.length - ("" + target).length);
+            if (!valid) {
+                target = model.frameByLabel(scene, text);
+                valid = !!target;
+            }
         }
         var selected = model.shapes[model.selected];
         if (!!selected * valid) {
@@ -82,7 +86,7 @@ desktopSVGMovie = function(model) {
                 model.selected = index;
             }
         } else {
-            model.sceneError = "Select an object and enter a frame from 1 to 120.";
+            model.sceneError = "Select an object and enter a frame number or label.";
         }
     };
 };

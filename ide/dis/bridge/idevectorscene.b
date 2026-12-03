@@ -147,7 +147,7 @@ sceneaction(text: string): int
 scenevalid(sys: Sys, source: string, r: ref Reader): int
 {
     (count, lines) := sys->tokenize(source, "\n");
-    if (count == 0 || count > SceneFrames + SceneSlots*(MaxShapes+1) + 8 + SceneKeys*(MaxShapes+1)) {
+    if (count == 0 || count > 2*SceneFrames + SceneSlots*(MaxShapes+1) + 8 + SceneKeys*(MaxShapes+1)) {
         return 0;
     }
     assets := array[SceneSlots] of string;
@@ -162,6 +162,8 @@ scenevalid(sys: Sys, source: string, r: ref Reader): int
     layer := 0;
     key := 0;
     action := 0;
+    label := 0;
+    labels := array[SceneFrames+1] of string;
     artwork := 0;
     keys := 0;
     objects := 0;
@@ -191,6 +193,23 @@ scenevalid(sys: Sys, source: string, r: ref Reader): int
                 return 0;
             }
             action = frame;
+        'N' =>
+            words := sceneitems(sys, line, "|", 3);
+            if (artwork || words == nil) {
+                return 0;
+            }
+            frame := integer(words[1], r);
+            name := words[2];
+            if (frame <= label || frame > SceneFrames || !validobjectid(name)) {
+                return 0;
+            }
+            for (i := 1; i <= label; i++) {
+                if (labels[i] == name) {
+                    return 0;
+                }
+            }
+            labels[frame] = name;
+            label = frame;
         'V' or 'B' or 'G' =>
             artwork = 1;
             n := 8;

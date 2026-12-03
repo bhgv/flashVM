@@ -1,5 +1,20 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+## v0.1923 — Name timeline frames in SVG scenes
+
+Timeline labels identify frames for ActionScript and for the Movie tab's
+Button command. Label edits support Undo, survive SVG reopening and are
+written as FrameLabel tags in test and exported SWFs. A label can extend
+the movie through a held exposure with no key or action.
+
+Метки таймлайна задают кадры для ActionScript и команды Button на вкладке
+Movie. Правки меток входят в историю Undo, сохраняются при открытии SVG
+и записываются тегами FrameLabel в тестовый и экспортированный SWF.
+Метка может продлить ролик до кадра без ключа и скрипта.
+
+[Frame labels](../../ide/SCENE-AUTHORING.md#name-a-frame) ·
+[Метки кадров](../../ide/SCENE-AUTHORING.ru.md#метки-кадров)
+
 ## v0.1922 — Edit frame ActionScript in the scene editor
 
 F9 and Edit AS2 open the selected frame's source in a multiline editor with

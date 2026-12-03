@@ -31,7 +31,7 @@ desktopSVGClipboardModel = function(model, encode) {
                     at = at + 1;
                 }
             }
-            result = write([[["Clipboard", true, [[1, [object]]]]], library], true);
+            result = write([[["Clipboard", true, [[1, [object]]]]], library, [], []], true);
         }
         return result;
     };

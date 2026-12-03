@@ -96,8 +96,13 @@ desktopSVGCommands = function(model, codec, tools, gesture, ink, plan, finish) {
                 var scripts = model.sceneValue()[2];
                 result = [sequence, "frameSource", scripts[job[2]]];
             }
-            if (!op.indexOf("name")) {
-                var error = model.nameObject(job[2], job[3]);
+            if (!op.indexOf("name") + !op.indexOf("frameLabel")) {
+                var error = "";
+                if (!op.indexOf("frameLabel")) {
+                    error = model.putFrameLabel(model.sceneValue(), job[2], job[3]);
+                } else {
+                    error = model.nameObject(job[2], job[3]);
+                }
                 if (error) {
                     result = [sequence, "nameRefused", error];
                 }

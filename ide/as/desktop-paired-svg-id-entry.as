@@ -74,23 +74,29 @@ closeDesktopSVGId = function(editor) {
 };
 
 
-// EN: Submit one ordered name change and report validation on the same entry.
-// RU: Поставить изменение имени в очередь и сообщить ошибку в том же поле.
+// EN: Keep an object name or frame label entry open until validation succeeds.
+// RU: Сохранять поле имени объекта или метки кадра до успешной проверки.
 submitDesktopSVGId = function(editor, entry) {
-    if (entry.action) {
+    if (!!entry.action * !!entry.action.indexOf("frameLabel")) {
         var closed = _root.closeDesktopSVGId(editor);
         var submitted = _root.submitDesktopSceneEntry(editor, entry.action, entry.value, entry[0]);
     } else {
-        var queued = _root.sendDesktopSVGId(editor, entry);
+        var operation = "name";
+        if (entry.action) {
+            operation = entry.action;
+        }
+        var queued = _root.sendDesktopSVGId(editor, entry, operation);
     }
 };
 
 
-// EN: Wait for acknowledgement from the document worker and report refusal in place.
-// RU: Дождаться ответа документа и показать отказ в том же поле.
-sendDesktopSVGId = function(editor, entry) {
+// EN: Send the name or label operation to the document worker for validation.
+// The field remains owned by the pane and ignores replies to superseded entries.
+// RU: Передать проверку имени или метки потоку документа. Поле принадлежит
+// панели и игнорирует ответы для уже заменённых полей.
+sendDesktopSVGId = function(editor, entry, operation) {
     entry.pending = true;
-    var queued = _root.queueDesktopEditorJob(editor, ["name", entry[0], entry.value], function(result) {
+    var queued = _root.queueDesktopEditorJob(editor, [operation, entry[0], entry.value], function(result) {
         if (!editor.closed) {
             var current = editor.objectIdEdit;
             if (!result[1].indexOf("nameRefused")) {

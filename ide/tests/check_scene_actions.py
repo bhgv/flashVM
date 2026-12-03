@@ -17,26 +17,28 @@ FIRST = ('// Сцена + 🖌 в UTF-8\r\n_root["hero.card"]._x = 30;\n'
          '_root.phase = "first";\n'
          '_root.frameTestGuestProof = true;\n'
          '_root["hero.card"].onMouseUp = function() {\n'
-         '    if (this.hitTest(_root._xmouse, _root._ymouse, true)) { _root.gotoAndStop(4); }\n'
+         '    if (this.hitTest(_root._xmouse, _root._ymouse, true)) { _root.gotoAndStop("outro"); }\n'
          '};\n_root.stop();\n').encode()
 LAST = ('// Финал 🖌\r\n_root["hero.card"]._x = 150;\n_root.phase = "last";\n'
         '_root["hero.card"].onMouseUp = function() {\n'
-        '    if (this.hitTest(_root._xmouse, _root._ymouse, true)) { _root.gotoAndStop(1); }\n'
+        '    if (this.hitTest(_root._xmouse, _root._ymouse, true)) { _root.gotoAndStop("intro"); }\n'
         '};\n'
         '_root.stop();\n').encode()
 INVALID = b'_root["hero.card"]._x = 99;\n_root.phase = ;\n'
 LOOP = b'while (true) { _root.phase = "loop"; }\n'
 
 
-# EN: Verify exact original bytes, including UTF-8 and line endings, in the SVG.
-# RU: Проверить точные байты UTF-8 и переводы строк в сохранённом SVG.
-def scripts(path):
+# EN: Read exact saved script bytes and the ordered label table from the SVG.
+# RU: Прочитать исходные байты скриптов и упорядоченные метки из сохранённого SVG.
+def frame_records(path):
     svg = ET.parse(path).getroot()
     metadata = svg.find(SVG + "metadata")
     if metadata is None or metadata.get("id") != "flashvm-scene-v1":
         raise RuntimeError("expected editable scene metadata")
-    entries = [line.split("|") for line in metadata.text.splitlines() if line.startswith("S|")]
-    return [(int(frame), bytes.fromhex(source)) for _, frame, source in entries]
+    rows = [line.split("|") for line in metadata.text.splitlines()]
+    scripts = [(int(row[1]), bytes.fromhex(row[2])) for row in rows if row[0] == "S"]
+    labels = [(int(row[1]), row[2]) for row in rows if row[0] == "N"]
+    return scripts, labels
 
 
 # EN: Author and reopen a project in the matched pair, then run its SWF independently.
@@ -71,8 +73,9 @@ def check(args, root, movie, mode):
             traces += ("PASS SDL opened frame actions and entered multiline source",)
         paired_exchange(root, player, desktop, "PASS MovieClip desktop: independent panes and acknowledged shutdown",
                         provider_trace=traces, timeout=80)
-        if scripts(drawing) != [(1, FIRST), (4, LAST)]:
-            raise RuntimeError("scene changed its action source revisions")
+        scripts, labels = frame_records(drawing)
+        if scripts != [(1, FIRST), (4, LAST)] or labels != [(1, "intro"), (4, "outro"), (6, "end")]:
+            raise RuntimeError("scene changed its frame actions or labels")
         if i == 0:
             for name in ("last.as2", "invalid.as2", "loop.as2"):
                 (root / name).unlink()
@@ -82,7 +85,7 @@ def check(args, root, movie, mode):
     if exported != (root / "reopened.swf").read_bytes() or (root / "recovered.as2").read_bytes() != LAST:
         raise RuntimeError("reopening changed the compiled movie or recovered source")
     subprocess.run((args.movie_check, movie_path, mode, "actions"), check=True, timeout=30)
-    print(f"PASS {mode}: frame editor, compiler error recovery, undo, cancel, playback and byte-exact SWF export")
+    print(f"PASS {mode}: frame editor, label validation and undo, named jumps and byte-exact SWF export")
     return exported
 
 

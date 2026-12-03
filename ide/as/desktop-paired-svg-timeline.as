@@ -11,7 +11,7 @@ desktopSVGTimeline = function(model) {
     model.sceneValue = function() {
         var scene = model.scene;
         if (!scene) {
-            scene = [[["Layer_1", true, [[1, model.shapes]]]], [], []];
+            scene = [[["Layer_1", true, [[1, model.shapes]]]], [], [], []];
         }
         return scene;
     };
@@ -83,8 +83,8 @@ desktopSVGTimeline = function(model) {
         return allowed;
     };
 
-    // EN: Describe layer names, visibility, key positions and library entries for the owner.
-    // RU: Передать владельцу имена слоёв, видимость, позиции ключей и записи библиотеки.
+    // EN: Describe layer names, visibility, keys, scripts and labels for the owner.
+    // RU: Передать владельцу имена слоёв, видимость, ключи, скрипты и метки.
     model.timelineView = function() {
         var scene = model.sceneValue();
         var layers = [];
@@ -119,7 +119,7 @@ desktopSVGTimeline = function(model) {
             action = shape[8];
         }
         var view = [model.frame, model.layer, layers, library, extent, model.sceneError, !!model.scene];
-        var controls = view.push(model.movieStop(scene, model.frame), action, model.actionFrames(scene));
+        var controls = view.push(model.movieStop(scene, model.frame), action, model.actionFrames(scene), scene[3]);
         return view;
     };
 };

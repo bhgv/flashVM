@@ -9,7 +9,7 @@ desktopSVGFrameModel = function(model) {
     // EN: Replace artwork while retaining the movie's global script track.
     // RU: Заменить содержимое сцены, сохранив общую дорожку скриптов.
     model.sceneArtwork = function(scene, layers, library) {
-        return [layers, library, scene[2]];
+        return [layers, library, scene[2], scene[3]];
     };
 
     // EN: List the exact frame numbers with authored source in ascending order.
@@ -67,7 +67,7 @@ desktopSVGFrameModel = function(model) {
                 if (Math.abs(other.length - text.length) + !!other.indexOf(text)) {
                     scripts[frame] = text;
                     var selected = model.selected;
-                    if (model.adoptScene([scene[0], scene[1], scripts], model.layer, model.frame)) {
+                    if (model.adoptScene([scene[0], scene[1], scripts, scene[3]], model.layer, model.frame)) {
                         model.selected = selected;
                     }
                 }

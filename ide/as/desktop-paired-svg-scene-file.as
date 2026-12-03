@@ -23,9 +23,9 @@ desktopSVGSceneFile = function(model, codec, cover, makeRead) {
         return [shape[0], shape[1], !!shape[2] * 1, joins, encode(shape[3])].join("|");
     };
 
-    // EN: Pack the library before its references and keyframes in increasing order.
+    // EN: Pack timeline metadata first, then the library and layer keyframes.
     // The local clipboard can omit the cover to avoid copying any image twice.
-    // RU: Записать библиотеку перед ссылками, а ключевые кадры по возрастанию.
+    // RU: Записать метаданные кадров, затем библиотеку и ключи слоёв.
     // Локальному буферу обмена не нужен предпросмотр с повторной копией изображений.
     var save = function(scene, metadataOnly) {
         var lines = [open];
@@ -35,6 +35,14 @@ desktopSVGSceneFile = function(model, codec, cover, makeRead) {
             var frame = frames[action];
             var added = lines.push("S|" + frame + "|" + scene[2][frame] + "\n");
             action = action + 1;
+        }
+        var labels = scene[3];
+        var frame = 1;
+        while (Math.max(0, labels.length - frame)) {
+            if (labels[frame]) {
+                var added = lines.push("N|" + frame + "|" + labels[frame] + "\n");
+            }
+            frame = frame + 1;
         }
         var library = scene[1];
         var order = model.assetOrder(library, 0);
