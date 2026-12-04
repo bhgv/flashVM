@@ -113,6 +113,8 @@ static FVM_Result prepare_http(FVM_DesktopRequest *request, const FVM_DesktopNav
     const FVM_AVM1DataRequestInfo *info)
 {
     int post = info && info->method == FVM_AVM1_DATA_POST;
+    request->stream_body = info && info->struct_size >= sizeof(*info) &&
+        (info->flags & FVM_AVM1_DATA_STREAM_BODY);
     if ((request->serial || request->observer) && !navigation->managed &&
         (remote_request(request->url, 1) || remote_request(request->base, 1)))
     {

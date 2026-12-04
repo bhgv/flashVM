@@ -25,11 +25,13 @@ struct FVM_FLVFrame
  * RU: Владеть одним проверенным FLV и декодером в потоке VM. */
 struct FVM_FLVPlayback
 {
-    fvm_detail::vector<unsigned char> bytes; /* Immutable bytes received through the owner's GET sink. */
+    fvm_detail::vector<unsigned char> bytes; /* Retained bytes copied from the owner's GET sink. */
     fvm_detail::vector<FVM_FLVFrame> frames;  /* Video timestamps and payload ranges in order. */
     fvm_detail::vector<unsigned char> pixels; /* Latest visible RGBA picture. */
     FVM_VideoDecoder *decoder;                /* Decoder history since the preceding keyframe. */
     size_t next;                              /* Index of the next packet to feed. */
+    size_t parsed;                            /* First unparsed byte after the FLV header and complete tags. */
+    unsigned long origin;                     /* Timestamp of the first indexed video tag. */
     unsigned width;                          /* Pixel dimensions of all pictures in this file. */
     unsigned height;                         /* Pixel dimensions of all pictures in this file. */
 
@@ -43,9 +45,11 @@ struct FVM_FLVPlayback
      * RU: Перемотать историю декодера к ключевому кадру для time_ms. */
     void seek(double time_ms);
 
-    /* EN: Index and copy borrowed input. Replace this state after a successful parse.
-     * RU: Разобрать и скопировать входные данные. Заменить состояние после успешной проверки. */
-    FVM_Result read(FVM_Context *context, const void *input, size_t count);
+    /* EN: Copy and parse consecutive borrowed bytes on context's owner thread.
+     * Final input must end on a tag boundary and contain video.
+     * RU: Скопировать и разобрать очередные байты в потоке-владельце context.
+     * Последняя порция должна заканчиваться на границе записи и содержать видео. */
+    FVM_Result append(FVM_Context *context, const void *input, size_t count, bool final);
 
     /* EN: Consume up to the per-poll packet budget until time_ms. Set changed on a new picture.
      * RU: Обработать ограниченное число пакетов до time_ms. Установить changed при новом кадре. */

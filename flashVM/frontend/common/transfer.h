@@ -88,6 +88,13 @@ FVM_DESKTOP_API FVM_Result fvm_desktop_transfer_begin_timed(const char *referenc
 FVM_DESKTOP_API FVM_Result fvm_desktop_transfer_poll(FVM_DesktopTransfer *job, FVM_DesktopTransferView *out);
 
 
+/* EN: Copy up to capacity accumulated bytes starting at offset while holding the job mutex.
+ * On a stopped or failed job return zero. The caller owns buffer and consumes it after return.
+ * RU: Скопировать под блокировкой до capacity накопленных байтов с позиции offset.
+ * При остановке или ошибке вернуть ноль. Буфер принадлежит вызывающей стороне. */
+FVM_DESKTOP_API size_t fvm_desktop_transfer_copy(FVM_DesktopTransfer *job, size_t offset, void *buffer, size_t capacity);
+
+
 /* Synchronized stop latch: zero for none/null, CANCELLED or TIMED_OUT otherwise.
      * May be nonzero while poll is still PENDING because provider/DNS has not returned.
      * Lets the owner stop executing script at a deadline before the mandatory final join.

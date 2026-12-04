@@ -220,7 +220,8 @@ FVM_Result request(FVM_Context *context, FVM_Object *target, const FVM_Value &ur
     FVM_Result result;
     if (context->avm1_data.request_ex)
     {
-        FVM_AVM1DataRequestInfo get = {sizeof(get), url.string, size, FVM_AVM1_DATA_GET, 0, 0, 0, 0};
+        FVM_AVM1DataRequestInfo get = {sizeof(get), url.string, size, FVM_AVM1_DATA_GET, 0, 0, 0, 0,
+            target->resource_kind == FVM_RESOURCE_NET_STREAM ? FVM_AVM1_DATA_STREAM_BODY : 0U};
         result = context->avm1_data.request_ex(context, target, post ? post : &get, serial, context->avm1_data.userdata);
     }
     else
@@ -274,7 +275,9 @@ extern "C" FVM_Result fvm_avm1_data_update(FVM_Context *context, FVM_Object *tar
     unsigned int phase, const void *bytes, size_t size)
 {
     if (!context || context->destroying || context->gc_collecting || context->gc_releasing || !serial ||
-        phase > FVM_AVM1_DATA_HTTP_STATUS || (phase != FVM_AVM1_DATA_COMPLETE && bytes) ||
+        phase > FVM_AVM1_DATA_CHUNK ||
+        (phase != FVM_AVM1_DATA_COMPLETE && phase != FVM_AVM1_DATA_CHUNK && bytes) ||
+        (phase == FVM_AVM1_DATA_CHUNK && (!bytes || !size)) ||
         (phase == FVM_AVM1_DATA_COMPLETE && !bytes && size) ||
         (phase == FVM_AVM1_DATA_HTTP_STATUS && size && (size < http_status_min || size > FVM_AVM1_DATA_MAX_HTTP_STATUS)))
     {
@@ -304,6 +307,11 @@ extern "C" FVM_Result fvm_avm1_data_update(FVM_Context *context, FVM_Object *tar
             const FVM_Value status = fvm_xml::number((double)size);
             return fvm_object_call_optional_args(context, target, "onHTTPStatus", 1, &status);
         }
+        if (phase == FVM_AVM1_DATA_CHUNK)
+        {
+            return target->resource_kind == FVM_RESOURCE_NET_STREAM ?
+                fvm_net::received(context, target, bytes, size, phase) : FVM_INVALID_ARGUMENT;
+        }
         data->properties["received"] = fvm_xml::number((double)size);
         if (phase == FVM_AVM1_DATA_PROGRESS)
         {
@@ -312,7 +320,7 @@ extern "C" FVM_Result fvm_avm1_data_update(FVM_Context *context, FVM_Object *tar
         if (target->resource_kind == FVM_RESOURCE_NET_STREAM)
         {
             pending->second = fvm_xml::number(0);
-            return fvm_net::received(context, target, bytes, size, phase == FVM_AVM1_DATA_COMPLETE);
+            return fvm_net::received(context, target, bytes, size, phase);
         }
         FVM_Value input;
         fvm_value_undefined(&input);

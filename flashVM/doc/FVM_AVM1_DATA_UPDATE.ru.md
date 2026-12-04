@@ -2,7 +2,7 @@
 
 [English](FVM_AVM1_DATA_UPDATE.md) · [Загрузка данных](AVM1_XML_DATA.ru.md) · [Получатель запросов](FVM_AVM1_SET_DATA_REQUEST.ru.md)
 
-Публикует прогресс, статус HTTP или окончательный ответ на запрос `XML` или `LoadVars`.
+Публикует прогресс, статус HTTP или окончательный ответ на запрос `XML`, `LoadVars` или `NetStream`.
 Подключите `flashvm/avm1_data.h` и свяжите программу с FlashVM.
 
 ```c
@@ -21,6 +21,11 @@ FVM_Result fvm_avm1_data_update(FVM_Context *context, FVM_Object *target,
 | [`FVM_AVM1_DATA_COMPLETE`](../include/flashvm/avm1_data.h#L14) | Заимствованное тело, ноль для пустого тела | Длина тела в байтах. Задаёт итоговый размер и передаёт текст UTF-8/WTF-8 в `onData`. Тело свыше 1 МиБ и некорректный текст приводят к ошибке загрузки. |
 | [`FVM_AVM1_DATA_FAILED`](../include/flashvm/avm1_data.h#L15) | Ноль | Число байтов, принятых до ошибки. Передаёт `undefined` в `onData`. |
 | [`FVM_AVM1_DATA_HTTP_STATUS`](../include/flashvm/avm1_data.h#L16) | Ноль | Код HTTP 100–599 или ноль, если код неизвестен. В SWF 8 вызывает `onHTTPStatus` и сохраняет номер для результата. |
+| [`FVM_AVM1_DATA_CHUNK`](../include/flashvm/avm1_data.h#L17) | Заимствованная очередная непустая часть байтов | Для NetStream с флагом [`FVM_AVM1_DATA_STREAM_BODY`](../include/flashvm/avm1_data.h#L20) копирует часть FLV. Может вызвать `NetStream.Play.Start` до завершения ответа. |
+
+Для NetStream фаза COMPLETE передаёт всё двоичное тело FLV, включая ранее
+доставленные части. FAILED сообщает об ошибке через обработчик статуса потока.
+[Контракт NetStream](AVM1_NET_STREAM.ru.md).
 
 [`FVM_OK`](../include/flashvm/flashvm.h#L44) означает применение обновления. [`FVM_NOT_FOUND`](../include/flashvm/flashvm.h#L49) означает, что
 пришёл новый запрос или доставка уже завершилась. [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47)
@@ -42,11 +47,13 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
+| `FVM_AVM1_DATA_CHUNK` | macro / define | [include/flashvm/avm1_data.h:17](../include/flashvm/avm1_data.h#L17) |
 | `FVM_AVM1_DATA_COMPLETE` | macro / define | [include/flashvm/avm1_data.h:14](../include/flashvm/avm1_data.h#L14) |
 | `FVM_AVM1_DATA_FAILED` | macro / define | [include/flashvm/avm1_data.h:15](../include/flashvm/avm1_data.h#L15) |
 | `FVM_AVM1_DATA_HTTP_STATUS` | macro / define | [include/flashvm/avm1_data.h:16](../include/flashvm/avm1_data.h#L16) |
 | `FVM_AVM1_DATA_PROGRESS` | macro / define | [include/flashvm/avm1_data.h:13](../include/flashvm/avm1_data.h#L13) |
-| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:87](../include/flashvm/avm1_data.h#L87) |
+| `FVM_AVM1_DATA_STREAM_BODY` | macro / define | [include/flashvm/avm1_data.h:20](../include/flashvm/avm1_data.h#L20) |
+| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:94](../include/flashvm/avm1_data.h#L94) |
 | `FVM_Context` | struct | [src/core/runtime.hpp:305](../src/core/runtime.hpp#L305) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |

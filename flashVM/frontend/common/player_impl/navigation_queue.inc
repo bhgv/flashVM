@@ -16,6 +16,7 @@ typedef struct FVM_DesktopRequest
     int discard;                     /* Staged cancellation decision; publication happens later. */
     int cancelled;                   /* Owner request abandoned without waiting for the worker. */
     int started;                     /* The MovieClipLoader start event has been dispatched. */
+    int stream_body;                /* Binary receiver accepts consecutive chunks. */
     size_t received;                 /* Last observed progress delivered to the loader. */
     FVM_DesktopHTTPData http;         /* Private HTTP metadata, separate from VM roots. */
     FVM_DesktopTransferFetch http_fetch; /* Optional built-in provider that understands the HTTP data view. */

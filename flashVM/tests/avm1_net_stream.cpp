@@ -131,7 +131,7 @@ struct Trace
 FVM_Result acquire(FVM_Context *, FVM_Object *object, const FVM_AVM1DataRequestInfo *info,
     unsigned long serial, void *userdata)
 {
-    check(info->method == FVM_AVM1_DATA_GET && info->url_size == 8 && !std::memcmp(info->url, "clip.flv", 8),
+    check(info->method == FVM_AVM1_DATA_GET && (info->flags & FVM_AVM1_DATA_STREAM_BODY) && info->url_size == 8 && !std::memcmp(info->url, "clip.flv", 8),
         "play asks the existing source policy for the correct file");
     Trace &trace = *static_cast<Trace *>(userdata);
     trace.target = object;
@@ -243,15 +243,29 @@ int main()
     Bytes flv;
     flv.assign(header, header + sizeof(header));
     picture(flv, 0xff0000, 0);
+    const size_t first_picture = flv.size();
     picture(flv, 0x00ff00, 200);
     picture(flv, 0x0000ff, 400);
+    const size_t before_play = trace.events.size();
     check(fvm_avm1_data_update(context, stream, trace.serial, FVM_AVM1_DATA_PROGRESS, 0, 4) == FVM_OK &&
-        property(context, stream, "bytesLoaded").number == 4 &&
-        fvm_avm1_data_update(context, stream, trace.serial, FVM_AVM1_DATA_COMPLETE, flv.begin(), flv.size()) == FVM_OK &&
-        property(context, stream, "bytesTotal").number == flv.size(), "deliver counted binary FLV with embedded NULs");
+        property(context, stream, "bytesLoaded").number == 4, "keep count-only progress for existing hosts");
+    check(fvm_avm1_data_update(context, stream, trace.serial, FVM_AVM1_DATA_CHUNK, flv.begin(), 4) == FVM_OK &&
+        fvm_avm1_data_update(context, stream, trace.serial, FVM_AVM1_DATA_CHUNK, flv.begin() + 4,
+            first_picture - 5) == FVM_OK && trace.events.size() == before_play,
+        "an incomplete header or first tag cannot start playback");
+    check(fvm_avm1_data_update(context, stream, trace.serial, FVM_AVM1_DATA_CHUNK,
+            flv.begin() + first_picture - 1, 1) == FVM_OK &&
+        property(context, stream, "bytesLoaded").number == first_picture &&
+        property(context, stream, "bytesTotal").number == 0, "play a complete tag while HTTP is still pending");
     event(trace, "NetStream.Play.Start");
     stream_tick(context, 0);
     render(context, root, 0xffff0000UL);
+    stream_tick(context, 600);
+    check(trace.events.size() == before_play + 1 && property(context, stream, "time").number == 0,
+        "wait at the buffered edge without sending Play.Stop or advancing time");
+    check(fvm_avm1_data_update(context, stream, trace.serial, FVM_AVM1_DATA_COMPLETE, flv.begin(), flv.size()) == FVM_OK &&
+        property(context, stream, "bytesTotal").number == flv.size() && trace.events.size() == before_play + 1,
+        "append only the rest of the full terminal body without restarting playback");
     check(property(context, screen, "width").number == 1 && property(context, screen, "_width").number == 7,
         "retain separate decoded and authored widths");
     stream_tick(context, 200);

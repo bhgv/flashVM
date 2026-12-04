@@ -69,7 +69,7 @@ FAILED, CANCELLED, TIMED_OUT; виды 1..3: ROOT, CHILD, VARIABLES. Result — 
 по-прежнему могут называть URL фильма. Help/version работают без устройств, включая
 корректные monitor options. Отдельной реализации сети/планировщика в CLI нет.
 
-Owner проверяет [fvm_desktop_transfer_stop_requested](../frontend/common/transfer.h#L95), даже если job ещё PENDING.
+Owner проверяет [fvm_desktop_transfer_stop_requested](../frontend/common/transfer.h#L102), даже если job ещё PENDING.
 После дедлайна новые VM turns прекращаются, затем выполняется join: медленное
 подтверждение отмены провайдером больше не продлевает исполнение скрипта. Публичный
 view остаётся PENDING до выхода worker, изменяемые байты не публикуются. Уведомление
@@ -101,7 +101,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_desktop_run_monitored` | function | [frontend/common/load_monitor.h:71](../frontend/common/load_monitor.h#L71) |
 | `fvm_desktop_run_source_monitored` | function | [frontend/common/load_monitor.h:63](../frontend/common/load_monitor.h#L63) |
 | `FVM_DESKTOP_TRANSFER_MAX_TIMEOUT_MS` | macro / define | [frontend/common/transfer.h:14](../frontend/common/transfer.h#L14) |
-| `fvm_desktop_transfer_stop_requested` | function | [frontend/common/transfer.h:95](../frontend/common/transfer.h#L95) |
+| `fvm_desktop_transfer_stop_requested` | function | [frontend/common/transfer.h:102](../frontend/common/transfer.h#L102) |
 | `FVM_DesktopLoadEvent` | struct | [frontend/common/load_monitor.h:22](../frontend/common/load_monitor.h#L22) |
 | `FVM_DesktopLoadMonitor` | struct | [frontend/common/load_monitor.h:43](../frontend/common/load_monitor.h#L43) |
 | `FVM_DesktopLoadNotify` | callback typedef | [frontend/common/load_monitor.h:39](../frontend/common/load_monitor.h#L39) |

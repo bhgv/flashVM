@@ -4,6 +4,13 @@
 #include "../../standard/base_state.hpp"
 
 
+/* [GC:] EN: Build a key snapshot on context's owner thread, including inherited
+ * keys. Write the owned array to out on success.
+ * RU: Снять снимок имён, включая унаследованные, в потоке-владельце context.
+ * При успехе записать управляемый массив в out. */
+FVM_Result fvm_avm1_enumerate_object(FVM_Context *context, FVM_Object *object, FVM_Object **out);
+
+
 /* Snapshot enumerable object names; loaded primitives produce no names and are never boxed. */
 extern "C" FVM_Result fvm_exec_enumerate(FVM_Context *context, const FVM_Value *input, FVM_Value *output)
 {
@@ -22,7 +29,7 @@ extern "C" FVM_Result fvm_exec_enumerate(FVM_Context *context, const FVM_Value *
         FVM_Object *keys = 0;
         FVM_Result status =
             input->type == FVM_VALUE_OBJECT
-                ? fvm_object_enumerate(context, input->object, FVM_EXEC_ENUMERATE_INCLUDE_PROTOTYPES, &keys)
+                ? fvm_avm1_enumerate_object(context, input->object, &keys)
                 : fvm_array_create_like(context, 0, 0, &keys, true);
         if (status != FVM_OK)
         {

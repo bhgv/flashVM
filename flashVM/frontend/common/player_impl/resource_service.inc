@@ -4,6 +4,25 @@
  */
 
 
+#define FVM_DESKTOP_DATA_CHUNK_BYTES 65536U /* Bytes copied from a pending transfer per owner turn. */
+
+
+/* [GC:] EN: Copy newly received bytes from the worker before calling the retained VM receiver.
+ * RU: Скопировать новые байты из рабочего потока перед вызовом закреплённого получателя VM. */
+static FVM_Result deliver_chunk(FVM_Context *context, FVM_DesktopRequest *request, FVM_DesktopTransfer *transfer)
+{
+    unsigned char chunk[FVM_DESKTOP_DATA_CHUNK_BYTES];
+    const size_t size = fvm_desktop_transfer_copy(transfer, request->received, chunk, sizeof(chunk));
+    FVM_Result result = FVM_OK;
+    if (size)
+    {
+        request->received += size;
+        result = fvm_avm1_data_update(context, request->target, request->serial, FVM_AVM1_DATA_CHUNK, chunk, size);
+    }
+    return result;
+}
+
+
 /* [GC:] EN: Report success or failure to a retained data receiver outside the provider thread.
  * RU: Сообщить о результате закреплённому объекту в потоке владельца. */
 static FVM_Result deliver_data(FVM_Context *context, FVM_DesktopRequest *request, FVM_Result status,
@@ -166,8 +185,9 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
         {
             if (request->serial)
             {
-                status = fvm_avm1_data_update(context, request->target, request->serial,
-                    FVM_AVM1_DATA_PROGRESS, 0, view.received);
+                status = request->stream_body ? deliver_chunk(context, request, navigation->transfer) :
+                    fvm_avm1_data_update(context, request->target, request->serial,
+                        FVM_AVM1_DATA_PROGRESS, 0, view.received);
                 if (status != FVM_OK && status != FVM_NOT_FOUND)
                 {
                     return status;

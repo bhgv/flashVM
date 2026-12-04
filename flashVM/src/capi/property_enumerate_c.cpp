@@ -39,17 +39,19 @@ void add(FVM_Object *object,
         throw std::bad_alloc();
     }
 }
-} // namespace
-/* Compute and return object enumerate. */
-/* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-extern "C" FVM_Result
-fvm_object_enumerate(FVM_Context *c,
-                     FVM_Object *object,
-                     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-                     int include_prototypes,
-                     FVM_Object **out)
-/* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
-{ /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */
+
+
+
+/* [GC:] EN: Snapshot enumerable keys for object on the owning context c.
+ * Skip shadowed prototypes; script_order returns inherited keys first, in
+ * reverse insertion order within each stored property group. Set out only on
+ * success. The snapshot owns copies of the keys.
+ * RU: Снять снимок перечислимых имён object в контексте-владельце c.
+ * Скрытые имена прототипов пропускаются. При script_order сначала идут имена
+ * прототипов, в обратном порядке добавления внутри каждой группы хранения.
+ * Записать out при успехе. Снимок владеет копиями имён. */
+FVM_Result enumerate(FVM_Context *c, FVM_Object *object, bool include_prototypes, bool script_order, FVM_Object **out)
+{
     if (!out)
     { /* [GC:] Возвращаем результат операции сборщика или защиты корней. */
         return FVM_INVALID_ARGUMENT;
@@ -168,7 +170,8 @@ fvm_object_enumerate(FVM_Context *c,
         { /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
             FVM_Value value;
             /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-            fvm_value_string_bytes(&value, keys[i].data(), keys[i].size());
+            const fvm_detail::string &key = keys[script_order ? keys.size() - 1 - i : i];
+            fvm_value_string_bytes(&value, key.data(), key.size());
             /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
             /* Loaded key snapshots define own slots without inherited index setters. */
             r = c->swf_loaded ? fvm_array_store_own(c, result, (unsigned long)i, value)
@@ -194,4 +197,19 @@ fvm_object_enumerate(FVM_Context *c,
         /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
     }
     /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
+}
+} // namespace
+
+
+/* [GC:] EN: See flashvm/property.h. / RU: См. flashvm/property.h. */
+extern "C" FVM_Result fvm_object_enumerate(FVM_Context *c, FVM_Object *object, int include_prototypes, FVM_Object **out)
+{
+    return enumerate(c, object, include_prototypes != 0, false, out);
+}
+
+
+/* [GC:] EN/RU: See the AVM1 enumeration handler. / См. обработчик перечисления AVM1. */
+FVM_Result fvm_avm1_enumerate_object(FVM_Context *c, FVM_Object *object, FVM_Object **out)
+{
+    return enumerate(c, object, true, c && c->swf_loaded, out);
 }

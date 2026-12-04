@@ -5,7 +5,7 @@
 #define FVM_BITMAP_FIXTURE_ONLY
 #include "standard_bitmap.cpp"
 #include "flashvm/exception.h"
-#include "../src/render/movie_raster.h"
+#include "../src/render/movie_raster.hpp"
 #include "../src/render/movie_raster_cache.hpp"
 #include <cstring>
 
@@ -376,6 +376,58 @@ void display_cache(FVM_Runtime *runtime)
 }
 
 
+/* EN: Check reuse of the outer layer when the inner effect has no cache of its own.
+ * RU: Проверить переиспользование внешнего слоя, когда у вложенного эффекта нет кэша. */
+void nested_effect_cache()
+{
+#if defined(FVM_HAS_AGG) || defined(FVM_HAS_CAIRO)
+    const FVM_RasterColor transparent = {0, 0, 0, 0};
+    const FVM_RasterColor red = {255, 0, 0, 255};
+    const FVM_PathCommand square[] = {
+        {FVM_PATH_MOVE, {1, 0, 0}, {1, 0, 0}}, {FVM_PATH_LINE, {5, 0, 0}, {1, 0, 0}},
+        {FVM_PATH_LINE, {5, 0, 0}, {5, 0, 0}}, {FVM_PATH_LINE, {1, 0, 0}, {5, 0, 0}},
+        {FVM_PATH_CLOSE, {0, 0, 0}, {0, 0, 0}}
+    };
+    FVM_Path *path = 0;
+    expect(fvm_path_create(&path) == FVM_OK, "create a path for the nested layer");
+    for (size_t i = 0; i < sizeof(square) / sizeof(*square); ++i)
+    {
+        expect(fvm_path_add(path, square + i) == FVM_OK, "record the nested layer's square");
+    }
+    FVM_RasterCache *cache = fvm_raster_cache_create(0);
+    expect(cache != 0, "create a cache for the outer layer");
+    unsigned char rgba[8 * 8 * 4] = {0}, original[sizeof(rgba)] = {0};
+    FVM_RasterSurface surface = {rgba, 8, 8, 8 * 4};
+    for (unsigned pass = 0; pass < 3; ++pass)
+    {
+        FVM_MovieRaster *root = fvm_movie_raster_create(8, 8, transparent), *outer = 0, *inner = 0;
+        fvm_detail::vector<FVM_DisplayFilter> outer_filters, inner_filters;
+        FVM_DisplayFilter blur;
+        blur.kind = FVM_FILTER_BLUR;
+        blur.blur_x = blur.blur_y = pass == 2 ? 5 : 2;
+        blur.passes = 1;
+        inner_filters.push_back(blur);
+        expect(root && fvm_movie_raster_effect(root, FVM_BLEND_NORMAL, outer_filters, &outer, cache, false) == FVM_OK &&
+            fvm_movie_raster_effect(outer, FVM_BLEND_NORMAL, inner_filters, &inner, 0, false) == FVM_OK &&
+            fvm_movie_raster_path(inner, path, red, 0, 0, false) == FVM_OK, "record nested blur");
+        expect(fvm_movie_raster_draw(root, &surface) == FVM_OK, "draw a nested filter recording");
+        fvm_movie_raster_destroy(root);
+        if (!pass)
+        {
+            std::memcpy(original, rgba, sizeof(rgba));
+        }
+        else
+        {
+            expect((std::memcmp(original, rgba, sizeof(rgba)) == 0) == (pass == 1) &&
+                fvm_raster_cache_hits(cache) == 1, "reuse only when the nested filter settings match");
+        }
+    }
+    fvm_raster_cache_release(cache);
+    fvm_path_destroy(path);
+#endif
+}
+
+
 /* EN: Compare a viewport render to the same part of a complete detached displacement layer.
  * RU: Сравнить отрисовку в окне с соответствующей частью полного слоя смещения. */
 void display_viewport(FVM_Context *context)
@@ -480,6 +532,7 @@ int main()
     display_capture(runtime, context);
     display_viewport(context);
     display_cache(runtime);
+    nested_effect_cache();
     fvm_context_destroy(context);
     fvm_runtime_destroy(runtime);
     return EXIT_SUCCESS;

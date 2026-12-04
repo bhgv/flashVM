@@ -216,6 +216,41 @@ int main()
                 exit(EXIT_FAILURE);
             }
         }
+        FVM_Object *parent = 0;
+        if (fvm_object_create(c, &parent) != FVM_OK)
+        {
+            return EXIT_FAILURE;
+        }
+        fvm_value_number(&value, 1);
+        target->prototype = parent;
+        if (fvm_object_set(c, parent, "first", &value) != FVM_OK ||
+            fvm_object_set(c, parent, "a", &value) != FVM_OK ||
+            fvm_object_set(c, parent, "last", &value) != FVM_OK ||
+            fvm_object_set(c, target, "newest", &value) != FVM_OK)
+        {
+            return EXIT_FAILURE;
+        }
+        const char *names[] = {"key1", "key2", "key3", "key4"};
+        const char *expected[] = {"last", "first", "newest", "a"};
+        Bytes order;
+        variable(order, "target");
+        order.push_back(0x55);
+        for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i)
+        {
+            text(order, names[i]);
+            order.push_back(0x4d);
+            order.push_back(0x1d);
+        }
+        run(c, order);
+        for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i)
+        {
+            if (fvm_get_global(c, names[i], &out) != FVM_OK || out.type != FVM_VALUE_STRING ||
+                std::strcmp(out.string, expected[i]))
+            {
+                fprintf(stderr, "SWF %u: unexpected key at index %lu\n", version, (unsigned long)i);
+                return EXIT_FAILURE;
+            }
+        }
         fvm_context_destroy(c);
     }
     if (!(names == 10))

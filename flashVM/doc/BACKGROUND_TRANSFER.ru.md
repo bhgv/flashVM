@@ -55,16 +55,22 @@ ERROR без payload. received сохраняет накопленный progres
 ошибочного/отменённого буфера. Игнорирование ошибки sink провайдером не превращается
 в успех. Пустой/неограниченный NUL provenance — ошибка.
 
-[fvm_desktop_transfer_cancel](../frontend/common/transfer.h#L100) возвращает 1 для pending, 0 для terminal/null;
+`fvm_desktop_transfer_copy(job, offset, buffer, capacity)` копирует байты
+тела ожидающего или завершённого задания под блокировкой. Возвращает число
+записанных байтов в пределах capacity. Вызывающая сторона владеет buffer
+и удерживает задание до возврата. Ноль означает неверные аргументы, отсутствие
+байтов по offset, ошибку, отмену или истечение срока.
+
+[fvm_desktop_transfer_cancel](../frontend/common/transfer.h#L107) возвращает 1 для pending, 0 для terminal/null;
 не блокирует, не освобождает storage и не отзывает готовый view. Отмена до
 terminal publication побеждает поздний успех provider.
-[fvm_desktop_transfer_release](../frontend/common/transfer.h#L106) отменяет, join и освобождает на создавшем потоке:
+[fvm_desktop_transfer_release](../frontend/common/transfer.h#L113) отменяет, join и освобождает на создавшем потоке:
 OK, null также OK, другой поток INVALID_ARGUMENT. Некоперативный provider/DNS
 может задержать join. Нет detach/forced kill. Нельзя одновременно release и
 poll/cancel или выгружать библиотеку с активным worker. Все borrowed данные
 сохраняются до возврата release.
 
-[fvm_desktop_transfer_active](../frontend/common/transfer.h#L110) считает живые handles, включая готовые до release.
+[fvm_desktop_transfer_active](../frontend/common/transfer.h#L117) считает живые handles, включая готовые до release.
 [fvm_desktop_shutdown](../frontend/common/player.h#L65) отказывает, пока хотя бы один жив, даже без video/audio.
 Задания освобождаются до завершения соответствующего SDK; глобального setter
 провайдера нет. [fvm_desktop_socket_transfer_fetch](../frontend/common/socket_http.h#L86) принимает native options либо
@@ -220,14 +226,15 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_desktop_socket_fetch_controlled` | function | [frontend/common/socket_http.h:75](../frontend/common/socket_http.h#L75) |
 | `fvm_desktop_socket_request_init` | function | [frontend/common/socket_http.h:69](../frontend/common/socket_http.h#L69) |
 | `fvm_desktop_socket_transfer_fetch` | function | [frontend/common/socket_http.h:86](../frontend/common/socket_http.h#L86) |
-| `fvm_desktop_transfer_active` | function | [frontend/common/transfer.h:110](../frontend/common/transfer.h#L110) |
+| `fvm_desktop_transfer_active` | function | [frontend/common/transfer.h:117](../frontend/common/transfer.h#L117) |
 | `fvm_desktop_transfer_begin` | function | [frontend/common/transfer.h:69](../frontend/common/transfer.h#L69) |
 | `fvm_desktop_transfer_begin_timed` | function | [frontend/common/transfer.h:80](../frontend/common/transfer.h#L80) |
-| `fvm_desktop_transfer_cancel` | function | [frontend/common/transfer.h:100](../frontend/common/transfer.h#L100) |
+| `fvm_desktop_transfer_cancel` | function | [frontend/common/transfer.h:107](../frontend/common/transfer.h#L107) |
+| `fvm_desktop_transfer_copy` | function | [frontend/common/transfer.h:95](../frontend/common/transfer.h#L95) |
 | `FVM_DESKTOP_TRANSFER_MAX_TIMEOUT_MS` | macro / define | [frontend/common/transfer.h:14](../frontend/common/transfer.h#L14) |
 | `fvm_desktop_transfer_options_init` | function | [frontend/common/transfer.h:63](../frontend/common/transfer.h#L63) |
 | `fvm_desktop_transfer_poll` | function | [frontend/common/transfer.h:88](../frontend/common/transfer.h#L88) |
-| `fvm_desktop_transfer_release` | function | [frontend/common/transfer.h:106](../frontend/common/transfer.h#L106) |
+| `fvm_desktop_transfer_release` | function | [frontend/common/transfer.h:113](../frontend/common/transfer.h#L113) |
 | `FVM_DESKTOP_TRANSFER_TIMED_OUT` | macro / define | [frontend/common/transfer.h:13](../frontend/common/transfer.h#L13) |
 | `FVM_DesktopBackgroundLoader` | struct | [frontend/common/background.h:14](../frontend/common/background.h#L14) |
 | `FVM_DesktopTransfer` | struct | [frontend/common/transfer.c:14](../frontend/common/transfer.c#L14) |

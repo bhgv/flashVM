@@ -1,5 +1,32 @@
 # Реестр выполнения / Compatibility status
 
+## v0.1946
+
+NetStream begins ScreenVideo playback from complete FLV tags during a background
+HTTP response. Filtered raster layers can reuse a cached result when their
+nested effects and copied inputs match. Loaded AVM1 enumeration visits inherited
+names first and returns names newest-first within each stored property group.
+[NetStream](AVM1_NET_STREAM.md) · [Display filters](AVM1_DISPLAY_FILTERS.md)
+
+NetStream начинает воспроизведение ScreenVideo из готовых записей FLV во время
+фоновой загрузки HTTP. Слои с фильтрами используют кэш при совпадении вложенных
+эффектов и скопированных параметров. В загруженном AVM1 сначала перечисляются
+унаследованные имена, а в каждой группе хранения первыми идут более новые имена.
+[NetStream](AVM1_NET_STREAM.ru.md) · [Фильтры](AVM1_DISPLAY_FILTERS.ru.md)
+
+On Linux x86-64, 15 targeted regressions pass with the native socket backend.
+The desktop FLV fixture holds the HTTP response open and observes a decoded
+picture in interpreter and JIT modes. The core fixture checks stalling at the
+buffered edge and continuing after terminal delivery.
+[Desktop fixture](../frontend/tests/progressive_flv.py) · [Core fixture](../tests/avm1_net_stream.cpp)
+
+На Linux x86-64 прошли 15 целевых проверок с нативным транспортом сокетов.
+Тест настольного плеера удерживает HTTP-ответ открытым и проверяет декодированный
+кадр в интерпретаторе и JIT. Тест ядра проверяет ожидание у границы буфера
+и продолжение после получения всего ответа.
+[Тест плеера](../frontend/tests/progressive_flv.py) · [Тест ядра](../tests/avm1_net_stream.cpp)
+
+
 ## v0.1945
 
 A local NetConnection and NetStream play ScreenVideo v1 FLV from a complete

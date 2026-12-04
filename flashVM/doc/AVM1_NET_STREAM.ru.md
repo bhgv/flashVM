@@ -21,7 +21,10 @@ stream.play("demo.flv");
 SWF и файла FLV. Настольный плеер разрешает адрес по обычным правилам
 загрузки.
 В сборках с соответствующим провайдером принимаются адреса HTTP и HTTPS.
-VM начинает декодирование после передачи всего тела ответа. Кадры
+С `--async-loads` плеер начинает декодирование
+после получения первой полной видеозаписи. Если очередная запись ещё
+загружается, время воспроизведения остаётся на последнем буферизованном кадре.
+Кадры
 ScreenVideo обрабатывает встроенный декодер zlib. Изображение занимает
 авторский прямоугольник Video. Свойства `screen.width` и `screen.height`
 возвращают размеры пикселей исходного кадра. Свойство `screen.smoothing`
@@ -34,7 +37,7 @@ ScreenVideo обрабатывает встроенный декодер zlib. �
 | `connection.close()` | Останавливает воспроизведение и сбрасывает ожидающие загрузки связанных потоков. Для открытого соединения передаёт `NetConnection.Connect.Closed`. |
 | `new NetStream(connection)` | Создаёт состояние воспроизведения для указанного локального соединения. Поток удерживает соединение. |
 | `screen.attachVideo(stream)` | Выводит поток на размещённом Video. Аргумент `null` отключает источник и очищает поверхность. Объекты удерживают связи до отсоединения или общей сборки мусора. |
-| `stream.play(url)` | Заменяет прежний запрос и ставит GET в очередь. После разбора файла приходит `NetStream.Play.Start`. Если загрузка отклонена или файл отсутствует, приходит `NetStream.Play.StreamNotFound`. Ошибка формата или кадра возвращает `NetStream.Play.Failed`. |
+| `stream.play(url)` | Заменяет прежний запрос и ставит GET в очередь. После разбора первой видеозаписи приходит `NetStream.Play.Start`. Если загрузка отклонена или файл отсутствует, приходит `NetStream.Play.StreamNotFound`. Ошибка формата или кадра возвращает `NetStream.Play.Failed`. |
 | `stream.pause(flag)` | `true` ставит на паузу, `false` возобновляет. Вызов без аргумента переключает состояние. |
 | `stream.seek(seconds)` | Готовит декодирование от предыдущего ключевого кадра и передаёт `NetStream.Seek.Notify`. Позиция вне диапазона даёт `NetStream.Seek.InvalidTime`. Кадр выводится при следующих опросах владельца, в том числе на паузе. |
 | `stream.close()` | Освобождает декодер и данные, отменяет приём запоздалого ответа. Текущий кадр можно убрать методом `Video.clear()`. |
@@ -47,11 +50,14 @@ ScreenVideo обрабатывает встроенный декодер zlib. �
 поля `code` и `level`. Оба класса доступны с SWF 6. Воспроизведение
 файлов через данный путь поддерживается в SWF 7 и 8.
 
-Приложение настраивает приёмник через [`fvm_avm1_set_data_request_ex`](../include/flashvm/avm1_data.h#L74),
+Приложение настраивает приёмник через [`fvm_avm1_set_data_request_ex`](../include/flashvm/avm1_data.h#L77),
 закрепляет получателя запроса и передаёт сырое тело FLV через
-[`fvm_avm1_data_update`](../include/flashvm/avm1_data.h#L87) с фазой [`FVM_AVM1_DATA_COMPLETE`](../include/flashvm/avm1_data.h#L14) и исходным
+[`fvm_avm1_data_update`](../include/flashvm/avm1_data.h#L94) с фазой [`FVM_AVM1_DATA_COMPLETE`](../include/flashvm/avm1_data.h#L14) и исходным
 serial на том же потоке. Тело заимствовано на время вызова. VM владеет
-своей копией. В простое вызывайте [`fvm_avm1_poll_connections`](../include/flashvm/avm1_connections.h#L51) из потока
+своей копией. Если указан флаг [`FVM_AVM1_DATA_STREAM_BODY`](../include/flashvm/avm1_data.h#L20), приложение
+может передавать очередные непустые части через [`FVM_AVM1_DATA_CHUNK`](../include/flashvm/avm1_data.h#L17).
+В завершении всё равно передаётся полное тело, включая эти части.
+По-прежнему можно передавать только счётчик прогресса. В простое вызывайте [`fvm_avm1_poll_connections`](../include/flashvm/avm1_connections.h#L51) из потока
 владельца. Настольный цикл уже это делает. Достижимая связь с Video
 удерживает поток. Перенос графа с работающим потоком и его локальным
 соединением остаётся открытым.
@@ -59,8 +65,7 @@ serial на том же потоке. Тело заимствовано на в�
 Текущий формат — FLV версии 1 с кадрами ScreenVideo v1 одинакового
 размера и первым ключевым кадром. Лимиты составляют 16 МиБ на тело,
 65 535 видеопакетов, восемь декодируемых пакетов за один опрос и
-шестнадцать экземпляров Video на поток. Остаются декодирование до
-получения всего ответа, звук FLV, события метаданных, пакеты Sorenson
+шестнадцать экземпляров Video на поток. Остаются звук FLV, события метаданных, пакеты Sorenson
 Spark и VP6 в FLV, RTMP, публикация, камера и точная совместимость
 буферизации и событий.
 
@@ -78,8 +83,10 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
+| `FVM_AVM1_DATA_CHUNK` | macro / define | [include/flashvm/avm1_data.h:17](../include/flashvm/avm1_data.h#L17) |
 | `FVM_AVM1_DATA_COMPLETE` | macro / define | [include/flashvm/avm1_data.h:14](../include/flashvm/avm1_data.h#L14) |
-| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:87](../include/flashvm/avm1_data.h#L87) |
+| `FVM_AVM1_DATA_STREAM_BODY` | macro / define | [include/flashvm/avm1_data.h:20](../include/flashvm/avm1_data.h#L20) |
+| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:94](../include/flashvm/avm1_data.h#L94) |
 | `fvm_avm1_poll_connections` | function | [include/flashvm/avm1_connections.h:51](../include/flashvm/avm1_connections.h#L51) |
-| `fvm_avm1_set_data_request_ex` | function | [include/flashvm/avm1_data.h:74](../include/flashvm/avm1_data.h#L74) |
+| `fvm_avm1_set_data_request_ex` | function | [include/flashvm/avm1_data.h:77](../include/flashvm/avm1_data.h#L77) |
 <!-- source-links:end -->

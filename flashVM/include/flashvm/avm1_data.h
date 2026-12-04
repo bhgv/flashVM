@@ -14,8 +14,10 @@ extern "C"
 #define FVM_AVM1_DATA_COMPLETE 1U /* Deliver a successful counted text body, including an empty body. */
 #define FVM_AVM1_DATA_FAILED 2U   /* Deliver undefined to the destination's onData handler. */
 #define FVM_AVM1_DATA_HTTP_STATUS 3U /* Deliver an HTTP status before the terminal body event. */
+#define FVM_AVM1_DATA_CHUNK 4U       /* Deliver the next consecutive binary chunk before completion. */
 #define FVM_AVM1_DATA_GET 0U          /* Fetch without a body or custom request headers. */
 #define FVM_AVM1_DATA_POST 1U         /* Submit a counted body and its headers. */
+#define FVM_AVM1_DATA_STREAM_BODY 1U /* Host may deliver raw body chunks while a GET is pending. */
 #define FVM_AVM1_DATA_MAX_HEADERS 32U /* Maximum custom header count including Content-Type. */
 #define FVM_AVM1_DATA_MAX_HEADER_NAME 128U  /* Limit one terminated name in an outgoing request. */
 #define FVM_AVM1_DATA_MAX_HEADER_VALUE 4096U /* Limit one terminated value in an outgoing request. */
@@ -43,6 +45,7 @@ typedef struct FVM_AVM1DataRequestInfo
     size_t body_size;                      /* Exact body byte count. */
     const FVM_AVM1DataHeader *headers;     /* Borrowed validated POST headers, including Content-Type. */
     unsigned int header_count;             /* Header entries, zero for GET. */
+    unsigned int flags;                    /* Optional delivery capabilities such as STREAM_BODY. */
 } FVM_AVM1DataRequestInfo;
 
 /* [GC:] EN: Accept a queued GET on the owner thread. Copy url and pin the borrowed destination
@@ -78,11 +81,15 @@ FVM_API FVM_Result fvm_avm1_set_data_request_ex(FVM_Context *, FVM_AVM1DataReque
  * bytes and size specify a borrowed UTF-8 body for XML and LoadVars or raw FLV for NetStream.
  * For PROGRESS/FAILED, bytes is null and size
  * is the received count. For HTTP_STATUS, bytes is null and size is the status code.
+ * For CHUNK, bytes and size are the next nonempty part of a STREAM_BODY response.
+ * COMPLETE still carries the full body, including every previously delivered byte.
  * Stale or completed serials return FVM_NOT_FOUND without calling script.
  * RU: Обновить закреплённый destination и serial из потока-владельца вне callback транспорта.
  * Для COMPLETE bytes и size задают заимствованное тело UTF-8 для XML и LoadVars
  * или сырые байты FLV для NetStream. Для PROGRESS/FAILED bytes равен
  * null, size задаёт число принятых байтов. Для HTTP_STATUS size задаёт код при null bytes.
+ * Для CHUNK bytes и size задают очередную непустую часть ответа STREAM_BODY.
+ * COMPLETE по-прежнему передаёт всё тело, включая уже переданные байты.
  * Просроченный serial возвращает FVM_NOT_FOUND. */
 FVM_API FVM_Result fvm_avm1_data_update(FVM_Context *, FVM_Object *, unsigned long, unsigned int, const void *, size_t);
 #ifdef __cplusplus

@@ -68,21 +68,6 @@ class PaintKey
 };
 
 
-/* EN: Accept only copied leaf commands, excluding mutable deferred sources and backdrop-sensitive groups.
- * RU: Принять лишь скопированные команды без отложенных источников и групп, зависящих от фона. */
-bool cacheable_paints(const FVM_MovieRaster &job)
-{
-    for (size_t i = 0; i < job.paints.size(); ++i)
-    {
-        if (job.paints[i]->group || job.paints[i]->deferred)
-        {
-            return false;
-        }
-    }
-    return !job.paints.empty();
-}
-
-
 /* EN: Record all used RGBA components. / RU: Записать все компоненты RGBA. */
 void key_color(PaintKey &key, FVM_RasterColor color)
 {
@@ -240,6 +225,73 @@ void key_filter(PaintKey &key, const FVM_DisplayFilter &filter)
 }
 
 
+/* EN: Record a detached replay and its nested effects in paint order. Decline deferred
+ * sources, masks and optional groups whose fallback depends on successful allocation.
+ * RU: Записать команды и вложенные эффекты в порядке отрисовки. Пропустить отложенные
+ * источники, маски и необязательные группы с резервным режимом при нехватке памяти. */
+bool key_replay(PaintKey &key, const FVM_MovieRaster &job, int x, int y)
+{
+    key.scalar(job.isolated);
+    key.scalar(job.paints.size());
+    for (size_t i = 0; key.complete() && i < job.paints.size(); ++i)
+    {
+        const Paint &paint = *job.paints[i];
+        if (paint.deferred)
+        {
+            return false;
+        }
+        if (!paint.group)
+        {
+            if (!key_paint(key, paint, x, y))
+            {
+                return false;
+            }
+            continue;
+        }
+        const PaintGroup &child = *paint.group;
+        if (child.cache_only || !child.masks.empty())
+        {
+            return false;
+        }
+        key.scalar(paint.kind);
+        key.scalar(child.blend);
+        key.scalar(child.cache != 0);
+        key.scalar(child.cropped);
+        if (child.cropped)
+        {
+            const double crop[] = {child.crop.x_min + x, child.crop.y_min + y,
+                child.crop.x_max + x, child.crop.y_max + y};
+            key.append(crop, sizeof(crop));
+        }
+        key.scalar(child.filters.size());
+        for (size_t filter = 0; key.complete() && filter < child.filters.size(); ++filter)
+        {
+            key_filter(key, child.filters[filter]);
+        }
+        if (!key.complete() || !key_replay(key, *child.content, x, y))
+        {
+            return false;
+        }
+    }
+    return key.complete();
+}
+
+
+/* EN: Select the original tight bounds optimization only for copied leaf paints.
+ * RU: Выбирать тесные границы только для скопированных конечных команд. */
+bool cache_tile_paints(const FVM_MovieRaster &job)
+{
+    for (size_t i = 0; i < job.paints.size(); ++i)
+    {
+        if (job.paints[i]->group || job.paints[i]->deferred)
+        {
+            return false;
+        }
+    }
+    return !job.paints.empty();
+}
+
+
 /* EN: Build a key for one detached layer, treating allocation failure as a cache miss.
  * RU: Собрать ключ независимого слоя и считать отказ выделения памяти промахом кэша. */
 bool layer_key(const PaintGroup &group, const FilterTile &tile, int x, int y, const FVM_PathBounds &geometry,
@@ -256,13 +308,9 @@ bool layer_key(const PaintGroup &group, const FilterTile &tile, int x, int y, co
         key.scalar(tile.height);
         const double bounds[] = {geometry.x_min, geometry.y_min, geometry.x_max, geometry.y_max};
         key.append(bounds, sizeof(bounds));
-        key.scalar(group.content->paints.size());
-        for (size_t i = 0; i < group.content->paints.size(); ++i)
+        if (group.content->paints.empty() || !key_replay(key, *group.content, x, y))
         {
-            if (!key_paint(key, *group.content->paints[i], x, y))
-            {
-                return false;
-            }
+            return false;
         }
         key.scalar(group.filters.size());
         for (size_t i = 0; key.complete() && i < group.filters.size(); ++i)

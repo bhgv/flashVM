@@ -302,6 +302,30 @@ FVM_Result fvm_desktop_transfer_poll(FVM_DesktopTransfer *job, FVM_DesktopTransf
 }
 
 
+/* EN/RU: See transfer.h. / См. transfer.h. */
+size_t fvm_desktop_transfer_copy(FVM_DesktopTransfer *job, size_t offset, void *buffer, size_t capacity)
+{
+    size_t count = 0;
+    if (!job || !buffer || !capacity)
+    {
+        return 0;
+    }
+    SDL_LockMutex(job->mutex);
+    transfer_deadline(job);
+    if (!job->cancelled && !job->timed_out && job->result == FVM_OK && offset < job->size)
+    {
+        count = job->size - offset;
+        if (count > capacity)
+        {
+            count = capacity;
+        }
+        memcpy(buffer, job->bytes + offset, count);
+    }
+    SDL_UnlockMutex(job->mutex);
+    return count;
+}
+
+
 /* Observe the first cooperative stop reason without pretending the worker has exited. */
 unsigned int fvm_desktop_transfer_stop_requested(FVM_DesktopTransfer *job)
 {

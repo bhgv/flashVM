@@ -26,6 +26,7 @@ struct FVM_NetStreamState
     double sampled;                /* Last monotonic system-clock sample in milliseconds. */
     bool ticking;                  /* Clock can advance until paused or the last packet is shown. */
     bool paused;                   /* User pause overrides clock advancement. */
+    bool source_complete;          /* The successful transport completion has been processed. */
     bool seeking;                  /* Decode towards time even while paused. */
 
     FVM_NetStreamState(FVM_Object *owner, FVM_Object *connection, FVM_Object *targets);
@@ -53,9 +54,9 @@ void close(FVM_NetStreamState &stream);
  * RU: Считать монотонное время плеера без вызовов скрипта. */
 double clock();
 
-/* [GC:] EN: Read raw GET completion from the data transport. Handles a validated pending serial.
- * RU: Принять сырое завершение GET от транспорта после проверки serial. */
-FVM_Result received(FVM_Context *context, FVM_Object *target, const void *bytes, size_t count, bool success);
+/* [GC:] EN: Read a FLV chunk or terminal GET update for a validated pending serial.
+ * RU: Принять очередную часть FLV или завершение GET после проверки serial. */
+FVM_Result received(FVM_Context *context, FVM_Object *target, const void *bytes, size_t count, unsigned int phase);
 
 /* [GC:] EN: Present due frames and send pending stop events before returning to the owner loop.
  * RU: Вывести готовые кадры и передать события остановки в цикле владельца. */

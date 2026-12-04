@@ -44,11 +44,14 @@ A whole-pixel move can reuse the same pixels when the local raster and its
 clipping stay the same. Scale changes and fractional movement can require
 another rasterization.
 
+A filtered layer can reuse its pixels across captures with matching nested
+effects. Its key includes the nested blending and filter settings. Deferred
+paints, mask groups and nested optional bitmap caches use ordinary replay.
+
 Each context retains up to 16 layers and 8 MiB of keys and pixels. An eligible
 layer uses up to 1 MiB of RGBA pixels and up to 256 KiB of input data. The
-cache covers copied paths, gradients, bitmaps and text contours. A layer with
-separate mask or blend groups inside it, a deferred image, or larger inputs
-uses ordinary replay. A synchronous draw checks the copied texture budget
+cache covers copied paths, gradients, bitmaps and text contours. Inputs that
+exceed the cache limits use ordinary replay. A synchronous draw checks the copied texture budget
 before starting an optional capture. Detached jobs hold the cache without any
 ActionScript objects. They composite the retained source over the current
 backdrop each time.

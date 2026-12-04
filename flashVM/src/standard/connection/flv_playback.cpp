@@ -84,7 +84,7 @@ FVM_Result video(FVM_FLVPlayback &media, const unsigned char *body, size_t offse
 
 
 /* EN: Start without source or decoder. / RU: Начать без источника и декодера. */
-FVM_FLVPlayback::FVM_FLVPlayback() : decoder(0), next(0), width(0), height(0)
+FVM_FLVPlayback::FVM_FLVPlayback() : decoder(0), next(0), parsed(0), origin(0), width(0), height(0)
 {
 }
 
@@ -101,7 +101,8 @@ void FVM_FLVPlayback::reset()
 {
     fvm_video_decoder_destroy(decoder);
     decoder = 0;
-    next = 0;
+    next = parsed = 0;
+    origin = 0;
     width = height = 0;
     fvm_detail::vector<unsigned char>().swap(bytes);
     fvm_detail::vector<FVM_FLVFrame>().swap(frames);
@@ -132,52 +133,79 @@ void FVM_FLVPlayback::seek(double time_ms)
 
 
 /* EN/RU: See flv_playback.hpp. / См. flv_playback.hpp. */
-FVM_Result FVM_FLVPlayback::read(FVM_Context *context, const void *input, size_t count)
+FVM_Result FVM_FLVPlayback::append(FVM_Context *context, const void *input, size_t count, bool final)
 {
-    if (!input || count < FVM_FLV_HEADER_BYTES + FVM_FLV_BACK_LINK_BYTES || count > FVM_FLV_MAX_SOURCE)
+    if ((!input && count) || count > FVM_FLV_MAX_SOURCE - bytes.size())
     {
         return FVM_INVALID_ARGUMENT;
     }
-    const unsigned char *body = static_cast<const unsigned char *>(input);
-    if (std::memcmp(body, "FLV", 3) || body[3] != FVM_FLV_VERSION)
+    if (count)
     {
-        return FVM_UNSUPPORTED;
+        const size_t offset = bytes.size();
+        const size_t end = offset + count;
+        size_t capacity = FVM_FLV_HEADER_BYTES + FVM_FLV_BACK_LINK_BYTES;
+        while (capacity < end)
+        {
+            capacity = capacity <= FVM_FLV_MAX_SOURCE / 2 ? capacity * 2 : FVM_FLV_MAX_SOURCE;
+        }
+        bytes.reserve(capacity);
+        bytes.resize(end);
+        std::memcpy(bytes.begin() + offset, input, count);
     }
-    size_t at = read_field(body + 5, 4);
-    if (at < FVM_FLV_HEADER_BYTES || at > count - FVM_FLV_BACK_LINK_BYTES ||
-        read_field(body + at, FVM_FLV_BACK_LINK_BYTES))
+    const unsigned char *body = bytes.begin();
+    const size_t end = bytes.size();
+    if (!parsed)
     {
-        return FVM_INVALID_ARGUMENT;
+        if (end < FVM_FLV_HEADER_BYTES)
+        {
+            return final ? FVM_INVALID_ARGUMENT : FVM_OK;
+        }
+        if (std::memcmp(body, "FLV", 3) || body[3] != FVM_FLV_VERSION)
+        {
+            return FVM_UNSUPPORTED;
+        }
+        const unsigned long offset = read_field(body + 5, 4);
+        if (offset < FVM_FLV_HEADER_BYTES || offset > FVM_FLV_MAX_SOURCE - FVM_FLV_BACK_LINK_BYTES)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        if (offset + FVM_FLV_BACK_LINK_BYTES > end)
+        {
+            return final ? FVM_INVALID_ARGUMENT : FVM_OK;
+        }
+        if (read_field(body + offset, FVM_FLV_BACK_LINK_BYTES))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        parsed = offset + FVM_FLV_BACK_LINK_BYTES;
     }
-    at += FVM_FLV_BACK_LINK_BYTES;
 
-    FVM_FLVPlayback pending;
     FVM_ExecutionWorkScope work(context);
-    unsigned long origin = 0;
-    while (at < count)
+    const size_t overhead = FVM_FLV_TAG_HEADER_BYTES + FVM_FLV_BACK_LINK_BYTES;
+    while (end - parsed >= overhead)
     {
+        const unsigned char *tag = body + parsed;
+        const size_t size = read_field(tag + 1, 3);
+        if (size > end - parsed - overhead)
+        {
+            break;
+        }
         const FVM_Result charged = work.step();
         if (charged != FVM_OK)
         {
             return charged;
         }
-        if (count - at < FVM_FLV_TAG_HEADER_BYTES + FVM_FLV_BACK_LINK_BYTES)
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        const unsigned kind = body[at];
-        const size_t size = read_field(body + at + 1, 3);
-        const unsigned long time = read_field(body + at + 4, 3) | (static_cast<unsigned long>(body[at + 7]) << 24);
-        if (size > count - at - FVM_FLV_TAG_HEADER_BYTES - FVM_FLV_BACK_LINK_BYTES ||
-            read_field(body + at + 8, 3) ||
-            read_field(body + at + FVM_FLV_TAG_HEADER_BYTES + size, FVM_FLV_BACK_LINK_BYTES) !=
+        if (read_field(tag + 8, 3) ||
+            read_field(tag + FVM_FLV_TAG_HEADER_BYTES + size, FVM_FLV_BACK_LINK_BYTES) !=
                 FVM_FLV_TAG_HEADER_BYTES + size)
         {
             return FVM_INVALID_ARGUMENT;
         }
+        const unsigned kind = tag[0];
         if (kind == FVM_FLV_TAG_VIDEO)
         {
-            const FVM_Result result = video(pending, body, at + FVM_FLV_TAG_HEADER_BYTES, size, time, origin);
+            const unsigned long time = read_field(tag + 4, 3) | (static_cast<unsigned long>(tag[7]) << 24);
+            const FVM_Result result = video(*this, body, parsed + FVM_FLV_TAG_HEADER_BYTES, size, time, origin);
             if (result != FVM_OK)
             {
                 return result;
@@ -187,19 +215,19 @@ FVM_Result FVM_FLVPlayback::read(FVM_Context *context, const void *input, size_t
         {
             return FVM_UNSUPPORTED;
         }
-        at += FVM_FLV_TAG_HEADER_BYTES + size + FVM_FLV_BACK_LINK_BYTES;
+        parsed += overhead + size;
     }
-    if (pending.frames.empty())
+    if (final)
     {
-        return FVM_UNSUPPORTED;
+        if (parsed != end)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        if (frames.empty())
+        {
+            return FVM_UNSUPPORTED;
+        }
     }
-
-    pending.bytes.assign(body, body + count);
-    reset();
-    bytes.swap(pending.bytes);
-    frames.swap(pending.frames);
-    width = pending.width;
-    height = pending.height;
     return FVM_OK;
 }
 

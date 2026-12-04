@@ -307,8 +307,9 @@ static FVM_Result draw_effect_group(const PaintGroup &group, FVM_RasterSurface *
 {
     FilterTile tile = {0, 0, target->width, target->height, {0, 0, target->width, target->height}};
     FVM_PathBounds geometry = {0, 0, 0, 0};
-    const bool candidate = group.cache && cacheable_paints(*group.content);
-    const bool tiled = effect_tile(group, *target, x, y, in_layer, budget, candidate, tile, geometry);
+    const bool candidate = group.cache != 0;
+    const bool tight_cache = candidate && cache_tile_paints(*group.content);
+    const bool tiled = effect_tile(group, *target, x, y, in_layer, budget, tight_cache, tile, geometry);
     if (tiled && (tile.visible.left >= tile.visible.right || tile.visible.top >= tile.visible.bottom))
     {
         return FVM_OK;
@@ -320,7 +321,8 @@ static FVM_Result draw_effect_group(const PaintGroup &group, FVM_RasterSurface *
         offset_bounds(geometry, -static_cast<double>(tile.x), -static_cast<double>(tile.y));
     }
     fvm_detail::vector<unsigned char> key;
-    const bool keyed = candidate && (tiled || !group.cache_only) && layer_key(group, tile, origin_x, origin_y, geometry, key);
+    const bool keyed = candidate && (tiled || !group.cache_only) &&
+        layer_key(group, tile, origin_x, origin_y, geometry, key);
     if (group.cache_only && !keyed)
     {
         return FVM_NOT_FOUND;

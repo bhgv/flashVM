@@ -894,6 +894,9 @@ endif()
 
 if((FVM_PLAYER_HTTP OR FVM_PLAYER_SOCKET_HTTP) AND FVM_BUILD_TESTS AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
   foreach(mode interpreter jit)
+    add_test(NAME flashvm_progressive_flv_${mode} COMMAND ${Python3_EXECUTABLE}
+      ${CMAKE_CURRENT_SOURCE_DIR}/tests/progressive_flv.py $<TARGET_FILE:flashvm_player> --${mode})
+    set_tests_properties(flashvm_progressive_flv_${mode} PROPERTIES TIMEOUT 20 SKIP_RETURN_CODE 77)
     add_test(NAME flashvm_async_loading_${mode} COMMAND ${Python3_EXECUTABLE}
       ${CMAKE_CURRENT_SOURCE_DIR}/tests/async_loading.py $<TARGET_FILE:flashvm_player> --${mode})
     set_tests_properties(flashvm_async_loading_${mode} PROPERTIES TIMEOUT 45 SKIP_RETURN_CODE 77)

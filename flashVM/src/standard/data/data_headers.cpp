@@ -218,6 +218,6 @@ FVM_Result fvm_data::post(FVM_Context *context, FVM_Object *sender, FVM_Object *
     outgoing[count].name = content_type_key;
     outgoing[count++].value = content_type;
     FVM_AVM1DataRequestInfo request_info = {sizeof(request_info), url.string, fvm_string_size(url), FVM_AVM1_DATA_POST,
-        body.string, fvm_string_size(body), outgoing, count};
+        body.string, fvm_string_size(body), outgoing, count, 0};
     return request(context, target, url, out, &request_info);
 }
