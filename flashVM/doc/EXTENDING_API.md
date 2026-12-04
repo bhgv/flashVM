@@ -34,10 +34,10 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_call` | function | [include/flashvm/value.h:204](../include/flashvm/value.h#L204) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:301](../src/core/runtime.hpp#L301) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:302](../src/core/runtime.hpp#L302) |
 | `fvm_get_global` | function | [include/flashvm/value.h:125](../include/flashvm/value.h#L125) |
 | `FVM_NativeFunction` | callback typedef | [include/flashvm/value.h:41](../include/flashvm/value.h#L41) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:170](../src/core/runtime.hpp#L170) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:171](../src/core/runtime.hpp#L171) |
 | `fvm_object_create` | function | [include/flashvm/value.h:84](../include/flashvm/value.h#L84) |
 | `fvm_object_get` | function | [include/flashvm/value.h:102](../include/flashvm/value.h#L102) |
 | `fvm_object_set` | function | [include/flashvm/value.h:106](../include/flashvm/value.h#L106) |

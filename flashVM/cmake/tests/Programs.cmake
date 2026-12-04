@@ -65,6 +65,7 @@ function(fvm_add_program source)
         endif()
         set_tests_properties(${target} PROPERTIES TIMEOUT 30)
         if(target STREQUAL "flashvm_examples_frontends_headless_main" OR
+              target STREQUAL "flashvm_tests_avm1_local_connection_ipc" OR
               target STREQUAL "flashvm_tests_jit_macos_native" OR
               target STREQUAL "flashvm_tests_jit_windows_unwind" OR
               target STREQUAL "flashvm_tests_jit_macos_arm64_port" OR

@@ -36,6 +36,13 @@ int fvm_http_redirect_status(int status)
 }
 
 
+/* EN/RU: See http_redirect.h. / См. http_redirect.h. */
+unsigned int fvm_http_data_status(int status)
+{
+    return status >= FVM_HTTP_FINAL_MIN && status <= (int)FVM_AVM1_DATA_MAX_HTTP_STATUS ? (unsigned int)status : 0U;
+}
+
+
 /* URI resolver validates schemes/authority/escaping later, before any next-hop connection. */
 int fvm_http_redirect_location(FVM_HTTPResponse *response, const char *value, size_t size)
 {
@@ -167,7 +174,15 @@ static int redirect_cancelled(void *userdata)
 }
 
 
-/* Old callbacks are never switched implicitly to this explicit redirect-capable profile. */
+/* EN: Compare the scheme, normalized host and effective port of borrowed URI records.
+ * RU: Сравнить схему, нормализованное имя и фактический порт заимствованных URI. */
+static int same_origin(const FVM_SocketURL *from, const FVM_SocketURL *to)
+{
+    return from->tls == to->tls && !strcmp(from->host, to->host) && !strcmp(from->port, to->port);
+}
+
+
+/* EN/RU: See http_redirect.h. / См. http_redirect.h. */
 FVM_Result fvm_http_redirect_fetch(const char *reference,
                                    const char *base,
                                    FVM_DesktopWrite write,
@@ -215,6 +230,7 @@ FVM_Result fvm_http_redirect_fetch(const char *reference,
     bridge.userdata = &chain;
     for (;;)
     {
+        int switch_to_get;
         if (strlen(current.canonical) >= capacity)
         {
             return FVM_INVALID_ARGUMENT;
@@ -231,9 +247,9 @@ FVM_Result fvm_http_redirect_fetch(const char *reference,
         }
         memset(&response, 0, sizeof(response));
         result = hop(&current, write, sink, &limits, &bridge, &response, post);
-        if (data && response.status >= 100 && response.status <= (int)FVM_AVM1_DATA_MAX_HTTP_STATUS)
+        if (data)
         {
-            data->status = (unsigned int)response.status;
+            data->status = fvm_http_data_status(response.status);
         }
         if (result != FVM_OK)
         {
@@ -248,7 +264,7 @@ FVM_Result fvm_http_redirect_fetch(const char *reference,
             memcpy(resolved, current.canonical, strlen(current.canonical) + 1);
             return FVM_OK;
         }
-        if (post || !response.location_seen || redirects++ >= policy->max_redirects)
+        if (!response.location_seen || redirects >= policy->max_redirects)
         {
             return FVM_ERROR;
         }
@@ -261,10 +277,21 @@ FVM_Result fvm_http_redirect_fetch(const char *reference,
         {
             return FVM_UNSUPPORTED;
         }
-        if (!strcmp(current.canonical, next.canonical))
+        switch_to_get = post && (response.status == FVM_HTTP_MOVED || response.status == FVM_HTTP_FOUND ||
+                                     response.status == FVM_HTTP_SEE_OTHER);
+        if (switch_to_get)
+        {
+            post = 0; /* GET carries neither the body nor any custom POST headers. */
+        }
+        else if (!strcmp(current.canonical, next.canonical))
         {
             return FVM_ERROR;
         }
+        if (post && !same_origin(&current, &next))
+        {
+            return FVM_UNSUPPORTED;
+        }
+        ++redirects;
         current = next;
     }
 }

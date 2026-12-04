@@ -93,10 +93,7 @@ FVM_Result fvm_swf::read_text_resource(const unsigned char *bytes, size_t size, 
                 return FVM_INVALID_ARGUMENT;
             }
             FVM_SWFFont &stored = resources.fonts[font.id];
-            stored.id = font.id;
-            stored.tag = font.tag;
-            stored.name.swap(font.name);
-            stored.glyphs.swap(font.glyphs);
+            stored.take(font);
             known[font.id] = false;
             return FVM_OK;
         }

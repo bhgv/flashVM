@@ -14,7 +14,7 @@
 struct FVM_FontSource
 {
     fvm_detail::vector<unsigned char> bytes; /* Byte count or byte storage associated with this state. */
-    long index;                              /* Current position within the associated sequence. */
+    long index;                             /* Collection face index or the embedded first-face marker. */
 };
 
 

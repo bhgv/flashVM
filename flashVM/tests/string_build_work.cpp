@@ -67,7 +67,7 @@ int main()
         }
         fvm_value_number(args, 0xd83d);
         fvm_value_number(args + 1, 0xde00);
-        fvm_value_number(args + 2, 0);
+        fvm_value_number(args + 2, 1);
         rt->config.instruction_limit = 5;
         if (!(fvm_object_call(c, klass.object, "fromCharCode", 3, args, &out) == (version ? FVM_ERROR : FVM_OK)))
         {
@@ -84,7 +84,7 @@ int main()
         }
         rt->config.instruction_limit = 6;
         if (!(fvm_object_call(c, klass.object, "fromCharCode", 3, args, &out) == FVM_OK &&
-              fvm_value_string_size(&out) == 5 && !std::memcmp(out.string, "\xf0\x9f\x98\x80\0", 5)))
+              fvm_value_string_size(&out) == 5 && !std::memcmp(out.string, "\xf0\x9f\x98\x80\1", 5)))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
@@ -96,8 +96,26 @@ int main()
                 fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                 exit(EXIT_FAILURE);
             }
+            /* Loaded U+0000 consumes one argument step and emits no UTF-16 unit. */
+            fvm_value_number(args + 2, 0);
+            rt->config.instruction_limit = 4;
+            if (fvm_object_call(c, klass.object, "fromCharCode", 3, args, &out) != FVM_ERROR ||
+                out.type != FVM_VALUE_UNDEFINED || c->avm1_steps != 4)
+            {
+                fprintf(stderr, "%s:%d: U+0000 must consume its argument step\n", __FILE__, __LINE__);
+                exit(EXIT_FAILURE);
+            }
+            rt->config.instruction_limit = 5;
+            if (fvm_object_call(c, klass.object, "fromCharCode", 3, args, &out) != FVM_OK ||
+                fvm_value_string_size(&out) != 4 || std::memcmp(out.string, "\xf0\x9f\x98\x80", 4) ||
+                c->avm1_steps != 5)
+            {
+                fprintf(stderr, "%s:%d: U+0000 must omit the output step\n", __FILE__, __LINE__);
+                exit(EXIT_FAILURE);
+            }
             c->avm1_execution_depth = 1;
             c->avm1_steps = 5;
+            rt->config.instruction_limit = 6;
             if (!(fvm_object_call(c, klass.object, "fromCharCode", 3, args, &out) == FVM_ERROR && c->avm1_steps == 6 &&
                   c->avm1_execution_depth == 1))
             {

@@ -18,6 +18,8 @@
 #define FVM_SWF_FONT_HAS_LAYOUT 0x80U         /* The code map is followed by font metrics. */
 #define FVM_SWF_FONT_WIDE_OFFSETS 0x08U        /* Offsets in DefineFont2/3 are UI32. */
 #define FVM_SWF_FONT_WIDE_CODES 0x04U          /* Character and kerning codes are UI16. */
+#define FVM_SWF_FONT_ITALIC 0x02U              /* DefineFont2/3 contains italic glyphs. */
+#define FVM_SWF_FONT_BOLD 0x01U                /* DefineFont2/3 contains bold glyphs. */
 #define FVM_SWF_FONT_INFO_WIDE_CODES 0x01U     /* DefineFontInfo codes are UI16. */
 #define FVM_SWF_NARROW_OFFSET_BYTES 2U         /* Width of legacy font offsets. */
 #define FVM_SWF_WIDE_OFFSET_BYTES 4U           /* Width of wide font offsets. */
@@ -48,7 +50,7 @@
 #define FVM_SWF_EDIT_READ_ONLY 0x0800U      /* Disable user edits while keeping script writes. */
 #define FVM_SWF_EDIT_HAS_COLOR 0x0400U      /* Initial RGBA value follows font information. */
 #define FVM_SWF_EDIT_HAS_MAX_LENGTH 0x0200U /* UI16 maximum length used by input fields. */
-#define FVM_SWF_EDIT_HAS_FONT 0x0100U       /* Embedded font ID and height supply a device font request. */
+#define FVM_SWF_EDIT_HAS_FONT 0x0100U       /* Font ID and height follow. */
 #define FVM_SWF_EDIT_HAS_FONT_CLASS 0x0080U /* Introduced after SWF 8. */
 #define FVM_SWF_EDIT_AUTO_SIZE 0x0040U      /* Reflow the field to its contents. */
 #define FVM_SWF_EDIT_HAS_LAYOUT 0x0020U     /* Alignment, margins, indent and leading are present. */

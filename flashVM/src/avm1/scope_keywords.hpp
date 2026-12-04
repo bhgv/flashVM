@@ -9,6 +9,11 @@
 bool fvm_avm1_folded_name_equal(const fvm_detail::string &, const fvm_detail::string &);
 
 
+/* EN: Mix the same case-folded units into a 32-bit seed without allocating.
+ * RU: Смешать те же приведённые единицы с 32-битным началом без выделения памяти. */
+unsigned long fvm_avm1_folded_name_hash(const fvm_detail::string &, unsigned long seed);
+
+
 /* Match counted UCS2 text against an ASCII keyword, with optional pinned Flash folding. */
 bool fvm_avm1_keyword_name(const fvm_detail::string &, const char *, size_t, bool sensitive);
 

@@ -2,6 +2,7 @@
 #include "../core/runtime.hpp"
 #include "sound_event_constants.h"
 #include "sound_style.hpp"
+#include "script_sound.h"
 #include <cstring>
 #include <cmath>
 #include "flashvm/swf_sound_output.h"
@@ -15,10 +16,12 @@ struct FVM_SWFSoundVoice
     fvm_detail::vector<FVM_SWFSoundEnvelope> points; /* Retain ordered independent gain/time records. */
     FVM_SWFSoundVoiceInfo info; /* Retain copied geometry and the next sequential frame position. */
     size_t segment;             /* Cache the current envelope interpolation segment across reads. */
+    unsigned long script_instance; /* Native AVM1 identity or zero for an authored StartSound. */
+    double left_gain, right_gain; /* Initial channel gains, applied by the mixer after conversion. */
 
 
     /* Initialize every progress field before partially fallible preparation. */
-    FVM_SWFSoundVoice() : segment(0)
+    FVM_SWFSoundVoice() : segment(0), script_instance(0), left_gain(1), right_gain(1)
     {
         std::memset(&info, 0, sizeof(info));
         info.struct_size = sizeof(info);
@@ -44,35 +47,29 @@ static FVM_Result voice_charge(size_t frames, unsigned int channels, size_t poin
 }
 
 
-/* Capture one coherent event interval within an explicit native-object/PCM/envelope ceiling. */
-extern "C" FVM_Result
-fvm_swf_sound_voice_open_bounded(FVM_Context *context, size_t ordinal, size_t budget, FVM_SWFSoundVoice **out)
+/* EN: Decode either an authored event or a linked sound into one bounded owned voice.
+ * RU: Декодировать авторское событие или связанный звук в ограниченный голос. */
+static FVM_Result prepare_voice(FVM_Context *context, const FVM_SWFSoundEvent &event, size_t ordinal,
+    const FVM_ScriptSoundRequest *script, size_t budget, FVM_SWFSoundVoice **out)
 {
-    if (!out)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    *out = 0;
-    FVM_SWFSoundEvent event;
-    event.struct_size = sizeof(event);
-    FVM_Result result = fvm_swf_sound_event_at(context, ordinal, &event);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
     if (event.flags & FVM_SWF_SOUND_EVENT_STOP)
     {
         return FVM_UNSUPPORTED;
     }
     FVM_SWFSoundInfo source;
     source.struct_size = sizeof(source);
-    result = fvm_swf_sound_info(context, event.sound_id, &source);
+    FVM_Result result = fvm_swf_sound_info(context, event.sound_id, &source);
     if (result != FVM_OK)
     {
         return result;
     }
     unsigned long first = 0;
-    if (event.flags & FVM_SWF_SOUND_EVENT_IN_POINT)
+    if (script)
+    {
+        const double offset = script->seconds * source.sample_rate;
+        first = offset < source.sample_count ? static_cast<unsigned long>(offset) : source.sample_count;
+    }
+    else if (event.flags & FVM_SWF_SOUND_EVENT_IN_POINT)
     {
         FVM_Result position_result = fvm_swf_sound_position(event.in_point, source.sample_rate, &first);
         if (position_result != FVM_OK)
@@ -156,6 +153,11 @@ fvm_swf_sound_voice_open_bounded(FVM_Context *context, size_t ordinal, size_t bu
         voice->info.frames_per_play = (size_t)(end - first);
         voice->info.play_count = plays;
         voice->info.finished = !plays || first == end;
+        if (script)
+        {
+            voice->script_instance = script->instance;
+            fvm_script_sound_gains(script->volume, script->pan, &voice->left_gain, &voice->right_gain);
+        }
         *out = voice;
         return FVM_OK;
     }
@@ -164,6 +166,55 @@ fvm_swf_sound_voice_open_bounded(FVM_Context *context, size_t ordinal, size_t bu
         delete voice;
         return FVM_OUT_OF_MEMORY;
     }
+}
+
+
+/* Capture one coherent event interval within an explicit native-object/PCM/envelope ceiling. */
+extern "C" FVM_Result
+fvm_swf_sound_voice_open_bounded(FVM_Context *context, size_t ordinal, size_t budget, FVM_SWFSoundVoice **out)
+{
+    if (!out)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    *out = 0;
+    FVM_SWFSoundEvent event;
+    event.struct_size = sizeof(event);
+    const FVM_Result result = fvm_swf_sound_event_at(context, ordinal, &event);
+    return result == FVM_OK ? prepare_voice(context, event, ordinal, 0, budget, out) : result;
+}
+
+
+/* EN/RU: See script_sound.h. / См. script_sound.h. */
+extern "C" FVM_Result fvm_script_sound_open(FVM_Context *context, const FVM_ScriptSoundRequest *request,
+    size_t budget, FVM_SWFSoundVoice **out)
+{
+    if (!out)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    *out = 0;
+    if (!request || request->operation != FVM_SCRIPT_SOUND_START || !request->instance ||
+        !(request->seconds >= 0) || !request->plays || request->plays > FVM_SCRIPT_SOUND_MAX_PLAYS)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_SWFSoundEvent event;
+    std::memset(&event, 0, sizeof(event));
+    event.struct_size = sizeof(event);
+    event.sound_id = request->sound_id;
+    event.flags = FVM_SWF_SOUND_EVENT_LOOPS;
+    event.loop_count = request->plays;
+    return prepare_voice(context, event, 0, request, budget, out);
+}
+
+
+/* EN/RU: See script_sound.h. / См. script_sound.h. */
+extern "C" unsigned long fvm_script_sound_voice_gains(const FVM_SWFSoundVoice *voice, double *left, double *right)
+{
+    *left = voice->left_gain;
+    *right = voice->right_gain;
+    return voice->script_instance;
 }
 
 
@@ -227,6 +278,9 @@ extern "C" FVM_Result fvm_swf_sound_voice_clone(const FVM_SWFSoundVoice *source,
         }
         copy->info = source->info;
         copy->segment = source->segment;
+        copy->script_instance = source->script_instance;
+        copy->left_gain = source->left_gain;
+        copy->right_gain = source->right_gain;
         *out = copy;
         return FVM_OK;
     }

@@ -5,12 +5,13 @@
 #include "video.hpp"
 #include "timeline.hpp"
 #include "reader.hpp"
+#include "shape_graph.hpp"
 #include "../core/runtime.hpp"
 #include "../standard/scene_constants.h"
 
 #define FVM_VIDEO_FLAG_SMOOTH 0x01U /* Enable interpolated samples when scaling. */
 #define FVM_VIDEO_FLAG_RESERVED 0xf0U /* High four reserved descriptor bits. */
-#define FVM_VIDEO_DEBLOCK_MAX 5U   /* Highest assigned deblocking selector. */
+#define FVM_VIDEO_AUTHORED_DEBLOCK_MAX 5U /* Highest deblocking selector assigned in the SWF tag. */
 
 namespace
 {
@@ -29,13 +30,14 @@ FVM_Result definition(FVM_SWFReader &reader, unsigned id, unsigned version, FVM_
     video.codec = (unsigned)reader.integer(1);
     video.smoothing = (flags & FVM_VIDEO_FLAG_SMOOTH) != 0;
     video.deblocking = flags >> 1;
-    if (!reader.finished() || known.find(id) != known.end() || !video.count || !video.width || !video.height ||
-        (flags & FVM_VIDEO_FLAG_RESERVED) || video.deblocking > FVM_VIDEO_DEBLOCK_MAX)
+    if (!reader.finished() || known.find(id) != known.end() || !video.width || !video.height ||
+        (flags & FVM_VIDEO_FLAG_RESERVED) || video.deblocking > FVM_VIDEO_AUTHORED_DEBLOCK_MAX ||
+        (video.codec == FVM_VIDEO_EMPTY && video.count))
     {
         return FVM_INVALID_ARGUMENT;
     }
     if (video.width > FVM_VIDEO_MAX_EXTENT || video.height > FVM_VIDEO_MAX_EXTENT ||
-        video.codec < FVM_VIDEO_SORENSON || video.codec > FVM_VIDEO_SCREEN2)
+        (video.codec != FVM_VIDEO_EMPTY && (video.codec < FVM_VIDEO_SORENSON || video.codec > FVM_VIDEO_SCREEN2)))
     {
         return FVM_UNSUPPORTED;
     }
@@ -44,7 +46,7 @@ FVM_Result definition(FVM_SWFReader &reader, unsigned id, unsigned version, FVM_
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (!fvm_video_decoder_has(video.codec))
+    if (video.count && !fvm_video_decoder_has(video.codec))
     {
         return FVM_UNSUPPORTED;
     }
@@ -100,12 +102,13 @@ FVM_Result fvm_swf_video_build(FVM_Context *context, FVM_Object *definitions,
     for (FVM_SWFVideos::const_iterator i = videos.begin(); i != videos.end(); ++i)
     {
         const FVM_SWFVideo &video = i->second;
-        FVM_Object *symbol = 0, *empty = 0, *packets = 0;
-        FVM_Result result = fvm_object_create(context, &symbol);
-        if (result == FVM_OK)
-        {
-            result = fvm_object_create(context, &empty);
-        }
+        FVM_Object *symbol = 0, *packets = 0;
+        /* EN: Make a transparent outline so an empty Video still has authored bounds.
+         * RU: Сохранить размеры пустого Video с помощью прозрачного контура. */
+        FVM_SWFShape shape;
+        fvm_swf_bitmap_geometry(1, video.width, video.height, 0, shape);
+        shape.paints[0].alpha = 0;
+        FVM_Result result = fvm_swf_shape_build(context, shape, &symbol);
         if (result == FVM_OK)
         {
             result = fvm_object_create(context, &packets);
@@ -124,8 +127,6 @@ FVM_Result fvm_swf_video_build(FVM_Context *context, FVM_Object *definitions,
             fvm_value_number(&value, values[field]);
             symbol->properties[names[field]] = value;
         }
-        symbol->properties["frames"] = fvm_swf::managed(empty);
-        symbol->properties["paths"] = fvm_swf::managed(empty);
         symbol->properties["video_packets"] = fvm_swf::managed(packets);
         for (fvm_detail::map<unsigned long, FVM_SWFVideoPacket>::const_iterator frame = video.packets.begin();
             frame != video.packets.end(); ++frame)

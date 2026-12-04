@@ -97,6 +97,9 @@ void operator delete[](void *p, const std::nothrow_t &) throw()
 
 int main()
 {
+    /* EN: Process-wide keys already own their memory before the runtime is created.
+     * RU: Ключи времени жизни процесса выделяют память до создания рантайма. */
+    const long startup_allocations = active_allocations;
     bool completed = false;
     unsigned failures = 0;
     for (long limit = 0; limit < 8192 && !completed; ++limit)
@@ -137,7 +140,7 @@ int main()
         }
         fvm_context_destroy(c);
         fvm_runtime_destroy(rt);
-        if (!(!active_allocations))
+        if (active_allocations != startup_allocations)
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);

@@ -1,6 +1,7 @@
 /* Native PCM production is independent of slow VM/render/presentation work on the main thread. */
 #include "audio.h"
 #include "flashvm/movieclip.h"
+#include "../../src/swf/script_sound.h"
 #include <string.h>
 #include <stdlib.h>
 #include <limits.h>
@@ -266,6 +267,37 @@ static FVM_Result traced_clear(void *raw)
 static FVM_Result sync_timeline(FVM_Context *, FVM_Object *, FVM_DesktopAudio *, int authorize);
 
 
+/* EN: Inspect remaining retained event capacity under the producer mutex.
+ * RU: Проверить остаток памяти событий под мьютексом производителя PCM. */
+static FVM_Result event_remaining(FVM_DesktopAudio *audio, size_t *remaining)
+{
+    FVM_SWFSoundMixerStorageInfo storage;
+    FVM_Result result;
+    storage.struct_size = sizeof(storage);
+    result = fvm_swf_sound_mixer_storage_info(audio->mixer, &storage);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (storage.retained_bytes > FVM_DESKTOP_AUDIO_EVENT_BYTES)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    *remaining = FVM_DESKTOP_AUDIO_EVENT_BYTES - storage.retained_bytes;
+    return FVM_OK;
+}
+
+
+/* EN: Transfer one prepared voice to the current native PCM producer.
+ * RU: Передать подготовленный голос текущему нативному производителю PCM. */
+static FVM_Result submit_event_voice(FVM_DesktopAudio *audio, FVM_SWFSoundVoice **voice)
+{
+    return audio->composition
+        ? fvm_swf_sound_mix_queue_submit_prepared_bounded(audio->composition, voice, FVM_DESKTOP_AUDIO_EVENT_BYTES)
+        : fvm_swf_sound_output_submit_prepared_bounded(audio->output, voice, FVM_DESKTOP_AUDIO_EVENT_BYTES);
+}
+
+
 /* [GC:] Resolve/copy on the context owner without holding the native producer's mutex.
  * Owner calls are serialized; the worker can only retire voices during preparation, so the
  * available-byte observation is conservative. Recheck actual adoption under the mutex. */
@@ -273,7 +305,6 @@ static FVM_Result sound_event(FVM_Context *context, FVM_Object *clip, size_t ord
 {
     FVM_DesktopAudio *audio = (FVM_DesktopAudio *)raw;
     FVM_SWFSoundEvent event;
-    FVM_SWFSoundMixerStorageInfo storage;
     FVM_SWFSoundVoice *voice = 0;
     FVM_Result result;
     size_t remaining = 0;
@@ -310,16 +341,7 @@ static FVM_Result sound_event(FVM_Context *context, FVM_Object *clip, size_t ord
     }
     if (!handled && result == FVM_OK)
     {
-        storage.struct_size = sizeof(storage);
-        result = fvm_swf_sound_mixer_storage_info(audio->mixer, &storage);
-        if (result == FVM_OK && storage.retained_bytes <= FVM_DESKTOP_AUDIO_EVENT_BYTES)
-        {
-            remaining = FVM_DESKTOP_AUDIO_EVENT_BYTES - storage.retained_bytes;
-        }
-        else if (result == FVM_OK)
-        {
-            result = FVM_OUT_OF_MEMORY;
-        }
+        result = event_remaining(audio, &remaining);
     }
     SDL_UnlockMutex(audio->mutex);
     if (!handled && result == FVM_OK)
@@ -333,11 +355,7 @@ static FVM_Result sound_event(FVM_Context *context, FVM_Object *clip, size_t ord
     }
     if (!handled && result == FVM_OK)
     {
-        result =
-            audio->composition
-                ? fvm_swf_sound_mix_queue_submit_prepared_bounded(
-                      audio->composition, &voice, FVM_DESKTOP_AUDIO_EVENT_BYTES)
-                : fvm_swf_sound_output_submit_prepared_bounded(audio->output, &voice, FVM_DESKTOP_AUDIO_EVENT_BYTES);
+        result = submit_event_voice(audio, &voice);
     }
     fvm_desktop_trace_event(audio->trace, "event", (unsigned long)ordinal, result);
     if (result == FVM_OK)
@@ -346,6 +364,69 @@ static FVM_Result sound_event(FVM_Context *context, FVM_Object *clip, size_t ord
     }
     SDL_UnlockMutex(audio->mutex);
     fvm_swf_sound_voice_close(voice); /* Rejected temporary ownership is released outside the lock. */
+    return result;
+}
+
+
+/* [GC:] EN: Prepare linked sound PCM outside the native producer mutex.
+ * RU: Готовить PCM связанного звука вне мьютекса нативного производителя. */
+static FVM_Result script_sound(FVM_Context *context, FVM_Object *clip, FVM_ScriptSoundRequest *request, void *raw)
+{
+    FVM_DesktopAudio *audio = (FVM_DesktopAudio *)raw;
+    FVM_SWFSoundVoice *voice = 0;
+    FVM_Result result;
+    size_t remaining = 0;
+    if (request->operation == FVM_SCRIPT_SOUND_STOP && !request->sound_id && !request->instance)
+    {
+        return fvm_audio_stop_all(context);
+    }
+    if (request->operation == FVM_SCRIPT_SOUND_START && (audio->composition || audio->finite_event_tails))
+    {
+        result = sync_timeline(context, clip, audio, 0);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    if (SDL_LockMutex(audio->mutex) != 0)
+    {
+        return FVM_ERROR;
+    }
+    if (request->operation == FVM_SCRIPT_SOUND_STOP && !request->instance)
+    {
+        result = audio->composition ? fvm_swf_sound_mix_queue_stop_id(audio->composition, request->sound_id)
+                                    : fvm_swf_sound_output_stop_id(audio->output, request->sound_id);
+    }
+    else if (request->operation != FVM_SCRIPT_SOUND_START)
+    {
+        result = fvm_script_sound_mixer_control(audio->mixer, request);
+    }
+    else
+    {
+        result = event_remaining(audio, &remaining);
+    }
+    SDL_UnlockMutex(audio->mutex);
+    if (request->operation != FVM_SCRIPT_SOUND_START || result != FVM_OK)
+    {
+        return result;
+    }
+    result = fvm_script_sound_open(context, request, remaining, &voice);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (SDL_LockMutex(audio->mutex) != 0)
+    {
+        fvm_swf_sound_voice_close(voice);
+        return FVM_ERROR;
+    }
+    result = submit_event_voice(audio, &voice);
+    if (result == FVM_OK)
+    {
+        ++audio->events;
+    }
+    SDL_UnlockMutex(audio->mutex);
+    fvm_swf_sound_voice_close(voice);
     return result;
 }
 
@@ -744,6 +825,7 @@ FVM_Result fvm_desktop_audio_open_policy(FVM_Context *context,
     FVM_SWFSoundMixerConfig geometry;
     FVM_Result result;
     size_t count = 0, streams = 0, mix_budget = 0;
+    int linked = 0;
     if (!audio || (paused != 0 && paused != 1) || (finite_mixed_tails != 0 && finite_mixed_tails != 1) ||
         (finite_event_tails != 0 && finite_event_tails != 1))
     {
@@ -760,7 +842,10 @@ FVM_Result fvm_desktop_audio_open_policy(FVM_Context *context,
         return result;
     }
     result = fvm_swf_stream_sound_count(context, &streams);
-    if (result != FVM_OK || (!count && !streams))
+#ifdef FVM_HAS_SDL_AUDIO
+    linked = fvm_script_sound_has_exports(clip);
+#endif
+    if (result != FVM_OK || (!count && !streams && !linked))
     {
         return result;
     }
@@ -810,7 +895,7 @@ FVM_Result fvm_desktop_audio_open_policy(FVM_Context *context,
             }
         }
     }
-    if (!streams || count)
+    if (!streams || count || linked)
     {
         geometry.struct_size = sizeof(geometry);
         geometry.sample_rate = FVM_DESKTOP_AUDIO_RATE;
@@ -823,7 +908,7 @@ FVM_Result fvm_desktop_audio_open_policy(FVM_Context *context,
             return result;
         }
     }
-    result = composition_budget(streams, count, &mix_budget);
+    result = composition_budget(streams, count || linked, &mix_budget);
     if (result != FVM_OK)
     {
         return result;
@@ -930,6 +1015,10 @@ FVM_Result fvm_desktop_audio_open_policy(FVM_Context *context,
     if (result == FVM_OK && (!audio->stream_source || audio->composition))
     {
         result = fvm_movieclip_set_sound_callback(context, sound_event, audio);
+    }
+    if (result == FVM_OK && linked)
+    {
+        result = fvm_script_sound_set_callback(context, script_sound, audio);
     }
     if (result == FVM_OK)
     {
@@ -1335,6 +1424,10 @@ FVM_Result fvm_desktop_audio_clear(FVM_Context *context, FVM_DesktopAudio *audio
         return FVM_INVALID_ARGUMENT;
     }
     result = fvm_movieclip_set_sound_callback(context, 0, 0);
+    if (result == FVM_OK)
+    {
+        result = fvm_script_sound_set_callback(context, 0, 0);
+    }
     if (result != FVM_OK)
     {
         return result;

@@ -64,6 +64,10 @@ not published. Budget failure may stop before later callbacks. Decoding remains
 unaccounted per unit, and host accounting is unchanged. Native callbacks keep
 the existing GC barrier.
 
+When a loaded fromCharCode argument produces U+0000, that argument consumes
+work and ends conversion. It contributes no output unit. The string_build_work
+test checks the budget with a nonzero third unit and with a terminating zero.
+
 ## v0.388 public casing
 
 Loaded toLowerCase/toUpperCase share work before receiver coercion, charge each

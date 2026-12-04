@@ -16,10 +16,11 @@ cleanup:
     {
         navigation->audio = 0; /* Never retain a pointer to this play_bytes stack frame. */
     }
-    /* Release both real-output and explicit-mute registrations before audio userdata cleanup. */
+    /* Release authored and linked sound registrations before audio userdata cleanup. */
     if (context && clip)
     {
         fvm_movieclip_set_sound_callback(context, 0, 0);
+        fvm_script_sound_set_callback(context, 0, 0);
     }
     fvm_desktop_audio_close(&audio);
     fvm_desktop_window_close(window);

@@ -590,6 +590,12 @@ if(FVM_BUILD_TESTS AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
   set_tests_properties(flashvm_player_stream_preflight_jit PROPERTIES SKIP_RETURN_CODE 77)
 endif()
 
+if(FVM_BUILD_TESTS AND FVM_ENABLE_SDL_AUDIO AND NOT CMAKE_CROSSCOMPILING AND NOT ANDROID)
+  add_test(NAME flashvm_player_linked_sound COMMAND ${Python3_EXECUTABLE}
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/linked_sound.py $<TARGET_FILE:flashvm_player>)
+  set_tests_properties(flashvm_player_linked_sound PROPERTIES TIMEOUT 25)
+endif()
+
 if(FVM_BUILD_TESTS AND NOT ANDROID)
   add_executable(flashvm_frontend_input_reader tests/input_reader.c common/transfer.c common/frame.c common/playback.c common/playback_mailbox.c common/options.c
     common/sdl_window.c common/audio.c common/audio_trace.c common/local_shared.c)

@@ -61,6 +61,13 @@ edge, `clamp` uses the nearest edge, `ignore` uses the original pixel and
 its map pixels, so later bitmap edits appear in the next capture. On the scene,
 the viewport scales the displacement independently of the object's scale.
 
+For a display layer within the raster and scratch limits, FlashVM renders the
+whole source at its original position, including pixels outside the viewport.
+The offset modes use the source edges even when the viewport clips the source.
+In an ordered filter list, the work area includes blur and shadow margins.
+Only the visible intersection is composited. If the full work area cannot fit
+the renderer's limits, FlashVM uses the viewport-sized layer.
+
 ## Apply shadows and bevels to BitmapData
 
 `BitmapData.applyFilter()` accepts the five shade classes as well as blur,
@@ -70,8 +77,6 @@ Use `generateFilterRect()` to get the output rectangle for padding and
 placement. Pass the destination point of the original source rectangle.
 The filter can write around it, including into pixels before that point.
 
-Display displacement currently samples the isolated layer available in the
-viewport. Persistent caching, exact offscreen sampling and full Flash
-pixel and property parity remain open.
+Persistent caching and full Flash pixel and property parity remain open.
 
-[Property binding](../src/standard/clip_filters.cpp) · [Displacement class](../src/standard/displacement_filter.cpp) · [Bitmap path](../src/standard/bitmap_effects.cpp) · [Pixel and capture checks](../tests/bitmap_displacement_and_shade.cpp)
+[Property binding](../src/standard/clip_filters.cpp) · [Displacement class](../src/standard/displacement_filter.cpp) · [Bitmap path](../src/standard/bitmap_effects.cpp) · [Display layer bounds](../src/render/movie_raster_filter_region.inc#L201) · [Pixel and capture checks](../tests/bitmap_displacement_and_shade.cpp)

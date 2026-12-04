@@ -4,6 +4,7 @@
  */
 
 #include "../../src/gc/background/background.h"
+#include "../../src/swf/script_sound.h"
 #include "player_impl/platform_io.inc"
 #include "player_impl/presentation.inc"
 #include "player_impl/background.inc"

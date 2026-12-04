@@ -1,15 +1,16 @@
-/* Additive C89 HTTP GET policy; old provider option structures and callbacks remain unchanged. */
+/* C89 HTTP redirect policy for resource GET and ActionScript data requests. */
 #ifndef FVM_DESKTOP_HTTP_POLICY_H
 #define FVM_DESKTOP_HTTP_POLICY_H
 #include "source.h"
 #include "../../ports/network/socket.h"
 
 #define FVM_HTTP_REDIRECT_MAX 8U     /* Maximum caller-selected redirect transitions per resource. */
-#define FVM_HTTP_MOVED 301           /* Permanent GET redirection. */
-#define FVM_HTTP_FOUND 302           /* Temporary GET redirection. */
+#define FVM_HTTP_FINAL_MIN 200       /* First response code that is not informational. */
+#define FVM_HTTP_MOVED 301           /* Permanent redirection, switch POST to GET. */
+#define FVM_HTTP_FOUND 302           /* Temporary redirection, switch POST to GET. */
 #define FVM_HTTP_SEE_OTHER 303       /* Retrieve the Location with GET. */
-#define FVM_HTTP_TEMPORARY 307       /* Method-preserving temporary redirection (GET only here). */
-#define FVM_HTTP_PERMANENT 308       /* Method-preserving permanent redirection (GET only here). */
+#define FVM_HTTP_TEMPORARY 307      /* Method-preserving temporary redirection. */
+#define FVM_HTTP_PERMANENT 308      /* Method-preserving permanent redirection. */
 #define FVM_HTTP_HEADER_LINE 8192U   /* Maximum raw response line bytes. */
 #define FVM_HTTP_HEADER_BYTES 32768U /* Metadata budget per native response. */
 #define FVM_HTTP_HEADER_FIELDS 256U  /* Metadata field-work budget per response. */

@@ -34,6 +34,12 @@ FVM_FilterRect fvm_filter_expand(FVM_FilterRect bounds, const FVM_RasterSurface 
 FVM_Result fvm_display_shade(FVM_RasterSurface &surface, const FVM_DisplayFilter &filter, size_t available);
 
 
+/* EN: Report the blur reach and signed light displacement of one shade filter in layer pixels.
+ * RU: Вернуть радиусы размытия и знаковое смещение света в пикселях слоя. */
+void fvm_display_shade_extent(const FVM_DisplayFilter &filter, unsigned &radius_x, unsigned &radius_y,
+    double &dx, double &dy);
+
+
 /* EN: Apply a single clamped affine matrix or convolution within source coverage bounds.
  * RU: Применить матрицу или свёртку в границах покрытия источника. */
 FVM_Result fvm_display_adjust(FVM_RasterSurface &surface, const FVM_DisplayFilter &filter, size_t available);

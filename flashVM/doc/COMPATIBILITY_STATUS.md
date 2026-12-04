@@ -1,5 +1,52 @@
 # Реестр выполнения / Compatibility status
 
+## v0.1944
+
+AVM1 Sound resolves exported root sounds and controls native PCM voices.
+Placed Video instances expose their image dimensions and support clear and
+sampling controls. Core builds decode embedded ScreenVideo v1. Authored
+dynamic TextField instances retain embedded outlines and reuse them for
+layout, editing, rendering and graph transfer.
+[Sound](AVM1_SOUND.md) · [Video](AVM1_VIDEO.md) · [Text](SWF_AUTHORED_TEXT.md)
+
+On Linux, same-user desktop processes exchange LocalConnection arguments and
+receipts. Desktop HTTP redirects switch POST to GET on 301, 302 and 303 and
+preserve POST on same-origin 307 and 308. Display displacement samples beyond
+the viewport when the raster region fits its budget. The graph reader
+preserves Rectangle callbacks whose IDs overlap MovieClip accessors.
+[Connections](AVM1_CONNECTIONS.md) · [Redirects](HTTP_REDIRECTS.md) · [Filters](AVM1_DISPLAY_FILTERS.md) · [Rectangle](RECTANGLE.md)
+
+On Linux x86-64, 82 selected socket/TLS tests, 36 CURL tests, ten
+NO_OS_PORTS tests and five SDL audio tests pass. The named Unix socket case
+is skipped in the restricted environment. The two-process VM exchange with
+inherited Unix packet sockets passes for admitted, denied and replaced routes.
+The SDL audio test compares 9,600 stereo frames in the interpreter and JIT.
+Three ScreenVideo frames match the RGBA bytes decoded by FFmpeg.
+
+AVM1 Sound находит экспортированные ресурсы корня и управляет голосами
+микшера PCM. Размещённые Video возвращают размеры изображения и поддерживают
+очистку и настройки выборки. Базовые сборки декодируют встроенный
+ScreenVideo v1. Авторские динамические TextField сохраняют встроенные контуры
+для раскладки текста, редактирования, отрисовки и переноса графа.
+[Sound](AVM1_SOUND.ru.md) · [Video](AVM1_VIDEO.ru.md) · [Текст](SWF_AUTHORED_TEXT.ru.md)
+
+В Linux настольные процессы с одним UID обмениваются аргументами
+LocalConnection и ответами. При переадресации HTTP с кодами 301, 302 и 303
+плеер заменяет POST на GET. Коды 307 и 308 сохраняют POST в пределах
+исходного origin. Фильтр смещения берёт пиксели за границами области
+просмотра, если область укладывается в бюджет растра. Декодер графа
+сохраняет методы Rectangle при совпадении их ID с аксессорами MovieClip.
+[Соединения](AVM1_CONNECTIONS.ru.md) · [Переадресация](HTTP_REDIRECTS.ru.md) · [Фильтры](AVM1_DISPLAY_FILTERS.ru.md) · [Rectangle](RECTANGLE.md)
+
+На Linux x86-64 прошли 82 выбранных теста с SOCKET_HTTP и TLS, 36 с CURL,
+десять с NO_OS_PORTS и пять с SDL audio. Проверка регистрации именованного
+Unix-сокета пропущена в среде с ограничениями. Обмен двух процессов VM
+через наследуемые Unix-сокеты проверен для допуска, отказа и замены маршрута.
+Тест SDL audio сравнивает 9600 стереокадров в интерпретаторе и JIT.
+Пиксели трёх кадров ScreenVideo совпали с декодированием FFmpeg.
+[Оставшиеся возможности](SWF8_ROADMAP.ru.md)
+
+
 ## v0.1943
 
 SWF 8 scripts can use DisplacementMapFilter on display objects and in

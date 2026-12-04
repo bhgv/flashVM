@@ -8,6 +8,7 @@
 #include "flashvm/standard_text.h"
 #include "flashvm/standard.h"
 #include "flashvm/execution.h"
+#include "flashvm/property.h"
 #include "flashvm/utf8.h"
 #include <cstring>
 #include <cmath>
@@ -26,6 +27,7 @@
 #include "text_html.hpp"
 #include "text_constants.h"
 #include "text_display.hpp"
+#include "text_embedded_font.hpp"
 #include "clip_filters.hpp"
 
 
@@ -391,13 +393,27 @@ static FVM_Result read_tab_stops(FVM_Context *c, const FVM_Value &value, fvm_det
  * leave the previous style unchanged; unsupported visible effects are rejected. */
 
 
-/* Compute and return merge style. */
+/* EN: Inspect the source kind without re-opening the font.
+ * RU: Проверить вид источника без повторного открытия шрифта. */
+static bool uses_embedded_face(const FVM_Context *context, const Style &style)
+{
+    const fvm_detail::map<fvm_detail::string, FVM_FontSource *>::const_iterator source =
+        context->fonts.find(style.source_key);
+    return source != context->fonts.end() && source->second->index == FVM_TEXT_EMBEDDED_FACE_INDEX;
+}
+
+
+/* EN: Apply supplied format attributes, retaining a matching private outline face.
+ * RU: Применить свойства формата, сохранив соответствующий закрытый шрифт. */
 static FVM_Result merge_style(FVM_Context *c, FVM_Object *format, Style &style)
 {
     if (!format || format->owner != c || format->resource_kind != TEXT_FORMAT)
     {
         return FVM_INVALID_ARGUMENT;
     }
+    const bool embedded = uses_embedded_face(c, style);
+    const fvm_detail::string family = embedded ? style.font : fvm_detail::string();
+    const unsigned int variant = style.variant;
     for (size_t i = 0; i < sizeof(properties) / sizeof(properties[0]); ++i)
     {
         FVM_Value v;
@@ -574,6 +590,10 @@ static FVM_Result merge_style(FVM_Context *c, FVM_Object *format, Style &style)
     {
         return policy;
     }
+    if (embedded)
+    {
+        return family == style.font && variant == style.variant ? FVM_OK : FVM_NOT_FOUND;
+    }
     style.source_key = font_source_key(style.font.c_str(), style.font.size(), style.variant);
     return FVM_OK;
 }
@@ -593,9 +613,39 @@ static FVM_Result open_font(FVM_Context *c, const Style &style, FVM_Font **out)
     {
         return FVM_NOT_FOUND;
     }
-    return fvm_font_read(
-        source->second->bytes.begin(), source->second->bytes.size(), source->second->index, style.size, out);
+    const FVM_FontSource &face = *source->second;
+    return fvm_font_read(face.bytes.begin(), face.bytes.size(), face.index == FVM_TEXT_EMBEDDED_FACE_INDEX ? 0 :
+        face.index, style.size, out);
 #endif
+}
+
+
+/* EN: Check a style's face, baseline spacing and decorations before retaining it.
+ * RU: Проверить шрифт, шаг базовых линий и оформление перед сохранением стиля. */
+static FVM_Result validate_style_font(FVM_Context *context, const Style &style)
+{
+    FontOwner font;
+    FVM_Result result = open_font(context, style, &font.font);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_FontMetrics metrics;
+    result = fvm_font_metrics(font.font, &metrics);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (!finite_range(metrics.ascent + metrics.descent + style.leading, 1.0 / 64, 1000000))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (style.underline)
+    {
+        FVM_FontUnderlineMetrics underline;
+        return fvm_font_underline_metrics(font.font, &underline);
+    }
+    return FVM_OK;
 }
 
 
@@ -783,9 +833,10 @@ struct PreparedGeometry
 /* Measure before publication for tracking or automatic dimensions. Manual,
  * zero-spacing fields retain lazy layout; automatic fields retain the measured cache. */
 static FVM_Result
-prepare_field_geometry(FVM_Context *c, const Style &style, const char *text, size_t size, PreparedGeometry &next)
+prepare_field_geometry(FVM_Context *c, const Style &style, const char *text, size_t size, PreparedGeometry &next,
+    bool force_layout = false)
 {
-    if (!next.automatic && style.letter_spacing == 0 && style.alignment != FVM_TEXT_ALIGN_JUSTIFY &&
+    if (!force_layout && !next.automatic && style.letter_spacing == 0 && style.alignment != FVM_TEXT_ALIGN_JUSTIFY &&
         style.left_margin == 0 && style.right_margin == 0 && style.block_indent == 0 && style.indent == 0 &&
         style.tab_stops.empty() && !std::memchr(text, FVM_TEXT_FIELD_TAB, size))
     {
@@ -1549,30 +1600,10 @@ field_method(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *
     {
         return result;
     }
-    FontOwner font;
-    result = open_font(c, next, &font.font);
+    result = validate_style_font(c, next);
     if (result != FVM_OK)
     {
         return result;
-    }
-    FVM_FontMetrics metrics;
-    result = fvm_font_metrics(font.font, &metrics);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    if (!finite_range(metrics.ascent + metrics.descent + next.leading, 1.0 / 64, 1000000))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    if (next.underline)
-    {
-        FVM_FontUnderlineMetrics underline;
-        result = fvm_font_underline_metrics(font.font, &underline);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
     }
 
 
@@ -1615,6 +1646,68 @@ static FVM_Result unsupported(FVM_Context *, FVM_Object *, unsigned int, const F
 }
 
 
+/* [GC:] EN: Switch the live field between its authored and device outlines only
+ * after the new layout succeeds. Both current and insertion styles follow the face.
+ * RU: Переключить поле между встроенным и системным шрифтами после успешной
+ * подготовки раскладки. Вид шрифта меняется и в текущем формате, и в формате вставки. */
+static FVM_Result switch_embedded_face(FVM_Context *context, FVM_Object *object, Field &field, bool enabled)
+{
+    if (uses_embedded_face(context, field.current) == enabled)
+    {
+        return FVM_OK;
+    }
+    Style next = field.current, future = field.future;
+    if (enabled)
+    {
+        const fvm_detail::map<fvm_detail::string, FVM_Value>::const_iterator entry =
+            object->properties.find(FVM_TEXT_FIELD_EMBEDDED_KEY);
+        if (entry == object->properties.end() || entry->second.type != FVM_VALUE_OBJECT)
+        {
+            return FVM_UNSUPPORTED;
+        }
+        const FVM_Result result = fvm_text_open_outline_template(context, entry->second.object, next.font,
+            next.variant, next.source_key);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    else
+    {
+        next.source_key = font_source_key(next.font.c_str(), next.font.size(), next.variant);
+        if (context->fonts.find(next.source_key) == context->fonts.end())
+        {
+            next.font = context->default_font;
+            next.source_key = next.font;
+            next.variant = FVM_TEXT_FONT_REGULAR;
+        }
+    }
+    future.font = next.font;
+    future.source_key = next.source_key;
+    future.variant = next.variant;
+    PreparedGeometry geometry(field);
+    FVM_Result result = validate_style_font(context, future);
+    if (result == FVM_OK)
+    {
+        result = prepare_field_geometry(context, next, field.text, field.text_size, geometry, true);
+    }
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    GeometryNotification notification(context, object);
+    result = notification.prepare(geometry, next, field.text, field.text_size);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    field.current.swap(next);
+    field.future.swap(future);
+    context->stage_update_pending = true;
+    return notification.commit(geometry);
+}
+
+
 /* Read field. */
 static FVM_Result
 field_get(FVM_Context *c, FVM_Object *self, unsigned int, const FVM_Value *, FVM_Value *out, void *userdata)
@@ -1627,6 +1720,11 @@ field_get(FVM_Context *c, FVM_Object *self, unsigned int, const FVM_Value *, FVM
     /* Initialization / Инициализация локального состояния. */
     Field *field = (Field *)self->resource;
     const char *name = (const char *)userdata;
+    if (!std::strcmp(name, "embedFonts"))
+    {
+        fvm_value_boolean(out, uses_embedded_face(c, field->current));
+        return FVM_OK;
+    }
     if (!std::strcmp(name, "password"))
     {
         fvm_value_boolean(out, field->password);
@@ -1760,6 +1858,13 @@ field_set(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *arg
     /* Initialization / Инициализация локального состояния. */
     Field *field = (Field *)self->resource;
     const char *name = (const char *)userdata;
+    if (!std::strcmp(name, "embedFonts"))
+    {
+        FVM_Value enabled;
+        const FVM_Result result = fvm_exec_to_boolean(c, args, &enabled);
+        fvm_value_undefined(out);
+        return result == FVM_OK ? switch_embedded_face(c, self, *field, enabled.boolean != 0) : result;
+    }
     if (!std::strcmp(name, "password"))
     {
         FVM_Value mask;
@@ -2386,52 +2491,17 @@ extern "C" FVM_Result fvm_standard_text_register_font_variant(
     {
         return FVM_INVALID_ARGUMENT;
     }
-    FVM_FontSource *source = 0;
+    if (index < 0)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
     try
     {
-        fvm_detail::string key = font_source_key(name, std::strlen(name), variant);
-        if (c->fonts.find(key) != c->fonts.end())
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        if (size > FVM_TEXT_FONT_MAX_BYTES || c->fonts.size() >= FVM_TEXT_FONT_MAX_FACES)
-        {
-            return FVM_UNSUPPORTED;
-        }
-        size_t total = size;
-        for (fvm_detail::map<fvm_detail::string, FVM_FontSource *>::iterator i = c->fonts.begin(); i != c->fonts.end();
-             ++i)
-        {
-            if (total > FVM_TEXT_FONT_MAX_BYTES - i->second->bytes.size())
-            {
-                return FVM_UNSUPPORTED;
-            }
-            total += i->second->bytes.size();
-        }
-        FontOwner font;
-        FVM_Result result = fvm_font_read(bytes, size, index, 12, &font.font);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        source = new FVM_FontSource;
-        source->index = index;
-        source->bytes.resize(size);
-        std::memcpy(source->bytes.begin(), bytes, size);
-        fvm_detail::string default_name = c->default_font;
-        if (!variant && default_name.empty())
-        {
-            default_name = name;
-        }
-        /* All fallible preparation precedes publication; map owns the face afterwards. */
-        c->fonts[key] = source;
-        source = 0;
-        c->default_font.swap(default_name);
-        return FVM_OK;
+        const fvm_detail::string key = font_source_key(name, std::strlen(name), variant);
+        return fvm_text_register_source(c, key, variant ? 0 : name, bytes, size, index);
     }
-    catch (...)
+    catch (const std::bad_alloc &)
     {
-        delete source;
         return FVM_OUT_OF_MEMORY;
     }
 }
@@ -2445,9 +2515,10 @@ fvm_standard_text_register_font(FVM_Context *c, const char *name, const void *by
 }
 
 
-/* Create textfield. */
-extern "C" FVM_Result
-fvm_textfield_create(FVM_Context *c, const char *font_name, double width, double height, FVM_Object **out)
+/* [GC:] EN: Publish a live TextField using the device or private outline slot.
+ * RU: Опубликовать живой TextField с системным или встроенным шрифтом. */
+static FVM_Result create_field(FVM_Context *c, const char *font_name, const fvm_detail::string *key,
+    unsigned int variant, double width, double height, FVM_Object **out)
 {
     if (!out)
     {
@@ -2465,7 +2536,8 @@ fvm_textfield_create(FVM_Context *c, const char *font_name, double width, double
     {
         field = new Field;
         field->current.font = font_name ? font_name : c->default_font.c_str();
-        field->current.source_key = field->current.font;
+        field->current.source_key = key ? *key : field->current.font;
+        field->current.variant = variant;
         field->future = field->current;
         field->width = width;
         field->height = height;
@@ -2583,7 +2655,7 @@ fvm_textfield_create(FVM_Context *c, const char *font_name, double width, double
         object->properties["backgroundColor"] = property;
         fvm_value_string(&property, "");
         object->properties["variable"] = property;
-        const char *input_policy[] = {"password", "restrict"};
+        const char *input_policy[] = {"password", "restrict", "embedFonts"};
         for (size_t i = 0; i < sizeof(input_policy) / sizeof(input_policy[0]); ++i)
         {
             result = fvm_object_define_accessor_rooted(c, object, input_policy[i], field_get, field_set,
@@ -2593,7 +2665,7 @@ fvm_textfield_create(FVM_Context *c, const char *font_name, double width, double
                 return result;
             }
         }
-        const char *unimplemented[] = {"embedFonts", "antiAliasType", "gridFitType",
+        const char *unimplemented[] = {"antiAliasType", "gridFitType",
                                        "sharpness", "thickness", "condenseWhite", "filters"};
         for (size_t i = 0; i < sizeof(unimplemented) / sizeof(unimplemented[0]); ++i)
         {
@@ -2630,6 +2702,45 @@ fvm_textfield_create(FVM_Context *c, const char *font_name, double width, double
         delete field;
         return FVM_OUT_OF_MEMORY;
     }
+}
+
+
+/* [GC:] EN: Create a device-font field using the caller's registered family.
+ * RU: Создать поле с системным шрифтом зарегистрированного семейства. */
+extern "C" FVM_Result
+fvm_textfield_create(FVM_Context *c, const char *font_name, double width, double height, FVM_Object **out)
+{
+    return create_field(c, font_name, 0, FVM_TEXT_FONT_REGULAR, width, height, out);
+}
+
+
+/* [GC:] EN/RU: See text_embedded_font.hpp. / См. text_embedded_font.hpp. */
+FVM_Result fvm_textfield_create_embedded(FVM_Context *context, FVM_Object *face, double width, double height,
+    FVM_Object **out)
+{
+    if (!context || !out || !finite_range(width, 0, FVM_TEXT_FIELD_MAX_EXTENT) ||
+        !finite_range(height, 0, FVM_TEXT_FIELD_MAX_EXTENT))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    *out = 0;
+    fvm_detail::string family, key;
+    unsigned int variant = 0;
+    FVM_Result result = fvm_text_open_outline_template(context, face, family, variant, key);
+    FVM_Object *field = 0;
+    if (result == FVM_OK)
+    {
+        result = create_field(context, family.c_str(), &key, variant, width, height, &field);
+    }
+    if (result == FVM_OK)
+    {
+        FVM_Value source;
+        object_value(&source, face);
+        field->properties[FVM_TEXT_FIELD_EMBEDDED_KEY] = source;
+        field->attributes[FVM_TEXT_FIELD_EMBEDDED_KEY] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_PROPERTY_READ_ONLY;
+        *out = field;
+    }
+    return result;
 }
 
 
@@ -2713,7 +2824,8 @@ const char *field_selectors[] = {"getTextFormat",
                                  "bottomScroll",
                                  "htmlText",
                                  "password",
-                                 "restrict"};
+                                 "restrict",
+                                 "embedFonts"};
 
 
 /* Capture snapshot of style. */
@@ -2798,24 +2910,37 @@ FVM_Result restore_style(FVM_Context *context, const FVM_TextStyleState &src, St
     }
     unsigned int variant = (src.alignment & FVM_TEXT_STYLE_BOLD ? FVM_TEXT_FONT_BOLD : 0U) |
                            (src.alignment & FVM_TEXT_STYLE_ITALIC ? FVM_TEXT_FONT_ITALIC : 0U);
-    fvm_detail::string key = font_source_key(src.font.c_str(), src.font.size(), variant);
-    fvm_detail::map<fvm_detail::string, FVM_FontSource *>::iterator existing = context->fonts.find(key);
-    if (existing != context->fonts.end())
+    fvm_detail::string key;
+    if (src.source.index == FVM_TEXT_EMBEDDED_FACE_INDEX)
     {
-        FVM_FontSource *face = existing->second;
-        if (face->index != src.source.index || face->bytes.size() != src.source.bytes.size() ||
-            (face->bytes.size() && std::memcmp(face->bytes.begin(), src.source.bytes.begin(), face->bytes.size())))
+        const FVM_Result result = fvm_text_register_embedded_source(context, src.font, variant,
+            src.source.bytes.begin(), src.source.bytes.size(), key);
+        if (result != FVM_OK)
         {
-            return FVM_INVALID_ARGUMENT;
+            return result;
         }
     }
     else
     {
-        FVM_Result result = fvm_standard_text_register_font_variant(
-            context, src.font.c_str(), variant, src.source.bytes.begin(), src.source.bytes.size(), src.source.index);
-        if (result != FVM_OK)
+        key = font_source_key(src.font.c_str(), src.font.size(), variant);
+        const fvm_detail::map<fvm_detail::string, FVM_FontSource *>::const_iterator existing = context->fonts.find(key);
+        if (existing != context->fonts.end())
         {
-            return result;
+            const FVM_FontSource &face = *existing->second;
+            if (face.index != src.source.index || face.bytes.size() != src.source.bytes.size() ||
+                (face.bytes.size() && std::memcmp(face.bytes.begin(), src.source.bytes.begin(), face.bytes.size())))
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+        }
+        else
+        {
+            const FVM_Result result = fvm_standard_text_register_font_variant(
+                context, src.font.c_str(), variant, src.source.bytes.begin(), src.source.bytes.size(), src.source.index);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
         }
     }
 
@@ -2854,7 +2979,8 @@ const char *fvm_text_callback_selector(FVM_NativeFunction callback, void *userda
     {
         if (!std::strcmp(name, field_selectors[i]) && ((id == 201) == (i < FVM_TEXT_FIELD_METHOD_SELECTORS)) &&
             (id != 203 || !std::strcmp(name, "htmlText") || !std::strcmp(name, "password") ||
-             !std::strcmp(name, "restrict") || i < FVM_TEXT_FIELD_WRITABLE_SELECTORS ||
+             !std::strcmp(name, "restrict") || !std::strcmp(name, "embedFonts") ||
+             i < FVM_TEXT_FIELD_WRITABLE_SELECTORS ||
              (i >= FVM_TEXT_FIELD_SCROLL_SELECTOR_FIRST &&
               i < FVM_TEXT_FIELD_SCROLL_SELECTOR_FIRST + FVM_TEXT_FIELD_SCROLL_WRITABLE_COUNT)))
         {
@@ -2889,7 +3015,7 @@ void fvm_textfield_upgrade_accessor(const char *name, FVM_AccessorEntry &entry)
         }
     }
     if (name && (!std::strcmp(name, "autoSize") || !std::strcmp(name, "_x") || !std::strcmp(name, "_y") ||
-                 !std::strcmp(name, "password") || !std::strcmp(name, "restrict")) &&
+                 !std::strcmp(name, "password") || !std::strcmp(name, "restrict") || !std::strcmp(name, "embedFonts")) &&
         entry.getter == unsupported && entry.setter == unsupported && !entry.userdata && !entry.root)
     {
         entry.getter = field_get;

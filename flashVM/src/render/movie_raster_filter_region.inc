@@ -1,0 +1,276 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Size a displacement layer before clipping its result to the viewport.
+ * RU: Определение границ слоя смещения перед обрезкой результата по окну просмотра.
+ */
+
+namespace
+{
+
+#define FVM_FILTER_RASTER_MAX_SIDE 4096U /* Largest scratch axis accepted by native path replay. */
+
+
+/* EN: Track geometry for map alignment and a conservative rendered extent for allocation.
+ * RU: Хранить геометрию привязки карты и консервативные границы отрисовки для буфера. */
+struct LayerBounds
+{
+    FVM_PathBounds geometry; /* Bounds before filter expansion, including transparent bitmap margins. */
+    FVM_PathBounds coverage; /* Bounds covering source and all filter output pixels. */
+};
+
+
+/* EN: Check that the measured box covers a nonempty region.
+ * RU: Проверить, что измеренный прямоугольник покрывает непустую область. */
+bool area(const FVM_PathBounds &box)
+{
+    return box.x_min < box.x_max && box.y_min < box.y_max;
+}
+
+
+/* EN: Enclose two nonempty boxes, allowing total to start empty.
+ * RU: Объединить непустые прямоугольники, учитывая начальную пустую область total. */
+void include_bounds(FVM_PathBounds &total, const FVM_PathBounds &next)
+{
+    if (!area(next))
+    {
+        return;
+    }
+    if (!area(total))
+    {
+        total = next;
+        return;
+    }
+    total.x_min = total.x_min < next.x_min ? total.x_min : next.x_min;
+    total.y_min = total.y_min < next.y_min ? total.y_min : next.y_min;
+    total.x_max = total.x_max > next.x_max ? total.x_max : next.x_max;
+    total.y_max = total.y_max > next.y_max ? total.y_max : next.y_max;
+}
+
+
+/* EN: Limit one box to the intersection with its explicit clipping rectangle.
+ * RU: Ограничить область пересечением с явным прямоугольником отсечения. */
+void limit_bounds(FVM_PathBounds &box, const FVM_PathBounds &clip)
+{
+    box.x_min = box.x_min > clip.x_min ? box.x_min : clip.x_min;
+    box.y_min = box.y_min > clip.y_min ? box.y_min : clip.y_min;
+    box.x_max = box.x_max < clip.x_max ? box.x_max : clip.x_max;
+    box.y_max = box.y_max < clip.y_max ? box.y_max : clip.y_max;
+}
+
+
+/* EN: Enlarge a box by the supplied nonnegative horizontal and vertical margins.
+ * RU: Расширить область на неотрицательные горизонтальные и вертикальные поля. */
+void grow_bounds(FVM_PathBounds &box, double horizontal, double vertical)
+{
+    box.x_min -= horizontal;
+    box.y_min -= vertical;
+    box.x_max += horizontal;
+    box.y_max += vertical;
+}
+
+
+/* EN: Move a bounding box by the replay translation, without changing its extent.
+ * RU: Перенести область на сдвиг отрисовки, сохраняя её размеры. */
+void offset_bounds(FVM_PathBounds &box, double x, double y)
+{
+    box.x_min += x;
+    box.y_min += y;
+    box.x_max += x;
+    box.y_max += y;
+}
+
+
+/* EN: Project the four corners of a local box to a device-space bounding box.
+ * RU: Построить экранные границы по четырём преобразованным углам локальной области. */
+FVM_PathBounds projected(const FVM_PathBounds &local, const FVM_Affine &matrix)
+{
+    const double x[] = {local.x_min, local.x_max};
+    const double y[] = {local.y_min, local.y_max};
+    FVM_PathBounds out;
+    for (unsigned row = 0; row < 2; ++row)
+    {
+        for (unsigned col = 0; col < 2; ++col)
+        {
+            const double px = matrix.xx * x[col] + matrix.xy * y[row] + matrix.x0;
+            const double py = matrix.yx * x[col] + matrix.yy * y[row] + matrix.y0;
+            if (!row && !col)
+            {
+                out.x_min = out.x_max = px;
+                out.y_min = out.y_max = py;
+            }
+            else
+            {
+                out.x_min = px < out.x_min ? px : out.x_min;
+                out.y_min = py < out.y_min ? py : out.y_min;
+                out.x_max = px > out.x_max ? px : out.x_max;
+                out.y_max = py > out.y_max ? py : out.y_max;
+            }
+        }
+    }
+    return out;
+}
+
+
+/* EN: Accumulate the furthest coverage of the ordered filters without shifting map geometry.
+ * RU: Учесть поля последовательных фильтров без смещения геометрии карты. */
+void filter_coverage(FVM_PathBounds &box, const fvm_detail::vector<FVM_DisplayFilter> &filters)
+{
+    if (!area(box))
+    {
+        return;
+    }
+    for (size_t i = 0; i < filters.size(); ++i)
+    {
+        const FVM_DisplayFilter &filter = filters[i];
+        if (filter.kind == FVM_FILTER_DISPLACEMENT || filter.kind == FVM_FILTER_COLOR_MATRIX ||
+            filter.kind == FVM_FILTER_CONVOLUTION)
+        {
+            continue;
+        }
+        unsigned radius_x, radius_y;
+        double dx, dy;
+        fvm_display_shade_extent(filter, radius_x, radius_y, dx, dy);
+        grow_bounds(box, radius_x + std::ceil(std::fabs(dx)), radius_y + std::ceil(std::fabs(dy)));
+    }
+}
+
+
+/* EN: Measure copied paints before replay, accounting for clips and nested filter coverage.
+ * RU: Измерить записанные команды с учётом отсечения и полей вложенных фильтров. */
+LayerBounds measure_paints(const FVM_MovieRaster &job)
+{
+    LayerBounds total = {{0, 0, 0, 0}, {0, 0, 0, 0}};
+    for (size_t i = 0; i < job.paints.size(); ++i)
+    {
+        const Paint &paint = *job.paints[i];
+        LayerBounds next;
+        if (paint.group)
+        {
+            const PaintGroup &group = *paint.group;
+            next = measure_paints(*group.content);
+            filter_coverage(next.coverage, group.filters);
+            if (group.cropped)
+            {
+                limit_bounds(next.geometry, group.crop);
+                limit_bounds(next.coverage, group.crop);
+            }
+        }
+        else
+        {
+            if (!paint.path || fvm_path_bounds(paint.path, &next.geometry) != FVM_OK)
+            {
+                continue;
+            }
+            if (paint.kind == Text)
+            {
+                const FVM_TextFieldScrollInfo &view = paint.viewport;
+                const FVM_PathBounds clip = {view.clip_x, view.clip_y, view.clip_x + view.clip_width,
+                    view.clip_y + view.clip_height};
+                next.geometry = projected(next.geometry, paint.matrix);
+                limit_bounds(next.geometry, projected(clip, paint.matrix));
+            }
+            const double radius = paint.width * 0.5;
+            grow_bounds(next.geometry, radius, radius);
+            next.coverage = next.geometry;
+            if (paint.cap == FVM_STROKE_CAP_SQUARE)
+            {
+                const double extra = radius * (FVM_STROKE_SQUARE_BOUND_FACTOR - 1);
+                grow_bounds(next.coverage, extra, extra);
+            }
+        }
+        include_bounds(total.geometry, next.geometry);
+        include_bounds(total.coverage, next.coverage);
+    }
+    return total;
+}
+
+
+/* EN: Replay an effect rectangle at its source origin, then blend its viewport intersection.
+ * RU: Отрисовать область эффекта в исходных координатах, затем наложить видимую часть. */
+struct FilterTile
+{
+    int x;                  /* Left edge in destination coordinates, possibly offscreen. */
+    int y;                  /* Top edge in destination coordinates, possibly offscreen. */
+    unsigned width;         /* Scratch width in pixels. */
+    unsigned height;        /* Scratch height in pixels. */
+    FVM_FilterRect visible; /* Half-open intersection with the destination surface. */
+};
+
+
+/* EN: Locate one active map, then fit its detached layer inside the shared scratch budget.
+ * RU: Найти активную карту и подобрать независимый слой в пределах общего лимита памяти. */
+bool displacement_tile(const PaintGroup &group, const FVM_RasterSurface &target,
+    int x, int y, bool in_layer, size_t budget, FilterTile &tile, FVM_PathBounds &geometry)
+{
+    bool mapped = false;
+    for (size_t i = 0; i < group.filters.size() && !mapped; ++i)
+    {
+        mapped = !group.filters[i].map_pixels.empty();
+    }
+    if (!mapped)
+    {
+        return false;
+    }
+
+    LayerBounds bounds = measure_paints(*group.content);
+    geometry = area(bounds.geometry) ? bounds.geometry : bounds.coverage;
+    offset_bounds(geometry, x, y);
+    if (!area(geometry))
+    {
+        return false;
+    }
+    const double map_width = std::ceil(geometry.x_max) - std::floor(geometry.x_min);
+    const double map_height = std::ceil(geometry.y_max) - std::floor(geometry.y_min);
+    if (!(map_width <= FVM_DISPLACEMENT_MAX_SIDE && map_height <= FVM_DISPLACEMENT_MAX_SIDE))
+    {
+        return false;
+    }
+
+    filter_coverage(bounds.coverage, group.filters);
+    offset_bounds(bounds.coverage, x, y);
+    if (in_layer && group.blend == FVM_BLEND_ALPHA)
+    {
+        /* EN: Transparent source outside the shape clears an Alpha layer.
+         * RU: Прозрачный источник вне фигуры очищает слой Alpha. */
+        const FVM_PathBounds destination = {0, 0, static_cast<double>(target.width), static_cast<double>(target.height)};
+        include_bounds(bounds.coverage, destination);
+    }
+    const double left = std::floor(bounds.coverage.x_min);
+    const double top = std::floor(bounds.coverage.y_min);
+    const double right = std::ceil(bounds.coverage.x_max);
+    const double bottom = std::ceil(bounds.coverage.y_max);
+    const double width = right - left, height = bottom - top;
+    if (!(width > 0 && width <= FVM_FILTER_RASTER_MAX_SIDE && height > 0 && height <= FVM_FILTER_RASTER_MAX_SIDE))
+    {
+        return false;
+    }
+    const FVM_FilterRect overlap = {crop_pixel(left, target.width), crop_pixel(top, target.height),
+        crop_pixel(right, target.width), crop_pixel(bottom, target.height)};
+    if (overlap.left >= overlap.right || overlap.top >= overlap.bottom)
+    {
+        tile.visible = overlap;
+        return true;
+    }
+    if (height > budget / 4U / static_cast<unsigned>(width) ||
+        left < INT_MIN || right > INT_MAX || top < INT_MIN || bottom > INT_MAX ||
+        x - left < INT_MIN || x - left > INT_MAX || y - top < INT_MIN || y - top > INT_MAX)
+    {
+        return false;
+    }
+    tile.x = static_cast<int>(left);
+    tile.y = static_cast<int>(top);
+    tile.width = static_cast<unsigned>(width);
+    tile.height = static_cast<unsigned>(height);
+    tile.visible = overlap;
+    return true;
+}
+
+
+/* EN: Borrow a rectangular subview of a raster with the original row stride.
+ * RU: Заимствовать прямоугольный участок растра с исходным шагом строки. */
+FVM_RasterSurface filter_view(const FVM_RasterSurface &surface, unsigned left, unsigned top, unsigned width,
+    unsigned height)
+{
+    const FVM_RasterSurface view = {surface.pixels + top * surface.stride + left * 4U, width, height, surface.stride};
+    return view;
+}
+}

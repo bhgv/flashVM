@@ -276,7 +276,7 @@ FVM_Result apply(FVM_Context *c, FVM_Object *parent, FVM_Object *children, const
 bool shape_symbol(FVM_Object *symbol)
 {
     FVM_Value kind;
-    return symbol && field(symbol, "kind", kind) == FVM_OK && kind.type == FVM_VALUE_NUMBER &&
+    return symbol && !fvm_video_symbol(symbol) && field(symbol, "kind", kind) == FVM_OK && kind.type == FVM_VALUE_NUMBER &&
            kind.number == FVM_SCENE_SYMBOL_SHAPE;
 }
 

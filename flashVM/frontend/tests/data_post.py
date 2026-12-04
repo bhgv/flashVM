@@ -16,6 +16,8 @@ from data_object_loading import make, play
 from movie_loader_class import fail, handler, invoke, store
 from unload_loading import require_undefined
 
+MAX_POLLS = 240  # The two-frame polling loop must time out before the runner's 600-frame limit.
+
 
 def send(receiver, sender, url, method=None):
     """EN: Use sendAndLoad and require acceptance. RU: Вызвать sendAndLoad и проверить приём."""
@@ -29,7 +31,7 @@ def events(receiver, code, loaded):
     """EN: Check the status before recording onLoad. RU: Проверить статус перед записью результата onLoad."""
     status = receiver + "_http"
     return (
-        handler(receiver, "onHTTPStatus", ("status",), store(status, get("status")))
+        handler(receiver, "onHTTPStatus", ("status",), require_undefined(status) + store(status, get("status")))
         + handler(receiver, "onLoad", ("ok",),
             require(status, code) + store(loaded, get("ok") + b"\x4a"))
     )
@@ -71,7 +73,7 @@ def fixture(asynchronous):
     first += send("_root.redirect", "_root.form", "redirect")
     first += method_call("_root.latest", "load", "stale.txt")
     second = store("_root.iter", get("_root.iter") + push(1) + b"\x47")
-    second += when(get("_root.iter") + push(300) + b"\x67", fail("data POST timed out"))
+    second += when(get("_root.iter") + push(MAX_POLLS) + b"\x67", fail("data POST timed out"))
     checks = require("_root.reply.result", "received") + require_undefined("_root.denied.result")
     checks += store("_root.received_xml", invoke("_root.xml_reply", "toString"))
     checks += require("_root.received_xml", "<accepted />")
@@ -83,6 +85,40 @@ def fixture(asynchronous):
         + equal("_root.denied_done", 0) + b"\x10" + equal("_root.redirect_done", 0) + b"\x10"
         + equal("_root.latest_done", 1) + b"\x10", checks
     )
+    return swf([first, second, b"\x81\x02\x00\x01\x00\x06"])
+
+
+def redirect_fixture():
+    """EN: Run one logical AVM1 load per redirect scenario, with exact final status and data checks.
+    RU: Выполнить один запрос AVM1 на сценарий, проверив итоговые статус и данные.
+    """
+    first = (
+        make("_root.form", "LoadVars")
+        + method_call("_root.form", "decode", "word=snow+flake")
+        + method_call("_root.form", "addRequestHeader", "X-Mode", "snapshot")
+        + store("_root.iter", push(0))
+    )
+    ready = push(True)
+    checks = b""
+    cases = (
+        ("moved", 203, "reloaded"),
+        ("found", 423, None),
+        ("see", 203, "reloaded"),
+        ("temporary", 201, "replayed"),
+        ("otherOrigin", 307, None),
+        ("noStatus", 0, None),
+        ("limit1", 308, None),
+    )
+    for path, code, result in cases:
+        receiver = "_root." + path
+        loaded = receiver + "_done"
+        first += make(receiver, "LoadVars") + events(receiver, code, loaded) + send(receiver, "_root.form", path)
+        ready += equal(loaded, int(result is not None)) + b"\x10"
+        field = receiver + ".result"
+        checks += require(field, result) if result is not None else require_undefined(field)
+    second = store("_root.iter", get("_root.iter") + push(1) + b"\x47")
+    second += when(get("_root.iter") + push(MAX_POLLS) + b"\x67", fail("data POST redirects timed out"))
+    second += when(ready, checks + b"\x07")
     return swf([first, second, b"\x81\x02\x00\x01\x00\x06"])
 
 
@@ -102,7 +138,15 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
-        """EN: Serve a movie and two successive form responses. RU: Вернуть фильм и два ответа формы."""
+        """EN: Serve a fixture or the result of a GET rewrite. RU: Вернуть фильм или результат перехода на GET."""
+        if self.path in ("/app/read", "/app/failed", "/app/see"):
+            self.server.calls.append(("GET", self.path, self.headers["X-Mode"], self.headers["Content-Type"],
+                self.headers["Content-Length"]))
+            if self.path == "/app/failed":
+                self.reply(423, b"result=unexpected")
+            else:
+                self.reply(203, b"result=reloaded")
+            return
         self.server.calls.append(("GET", self.path))
         if self.path == "/app/movie.swf":
             self.reply(200, self.server.movie)
@@ -131,6 +175,28 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(202, b"<accepted />")
         elif self.path == "/app/redirect":
             self.reply(307, b"", (("Location", "denied"),))
+        elif self.path == "/app/moved":
+            self.reply(301, b"result=intermediate", (("Location", f"http://localhost:{self.server.server_port}/app/read"),))
+        elif self.path == "/app/found":
+            self.reply(302, b"result=intermediate", (("Location", "failed"),))
+        elif self.path == "/app/see":
+            self.reply(303, b"result=intermediate", (("Location", "see"),))
+        elif self.path == "/app/temporary":
+            self.reply(307, b"result=intermediate", (("Location", "./permanent"),))
+        elif self.path == "/app/permanent":
+            self.reply(308, b"result=intermediate", (("Location", "./accepted"),))
+        elif self.path == "/app/accepted":
+            self.reply(201, b"result=replayed")
+        elif self.path == "/app/otherOrigin":
+            self.reply(307, b"", (("Location", f"http://localhost:{self.server.server_port}/app/accepted"),))
+        elif self.path == "/app/noStatus":
+            self.reply(307, b"", (("Location", "informational"),))
+        elif self.path == "/app/informational":
+            self.send_response_only(100)
+            self.end_headers()
+        elif self.path in ("/app/limit1", "/app/limit2", "/app/limit3"):
+            hop = int(self.path[-1])
+            self.reply(308, b"", (("Location", f"limit{hop + 1}"),))
         else:
             self.reply(422, b"result=unexpected")
 
@@ -147,10 +213,11 @@ def main():
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
-            for arguments in ((), ("--background-loads",), ("--async-loads", "--redirects", "2")):
+            player_url = f"http://127.0.0.1:{server.server_port}/app/movie.swf"
+            for arguments in ((), ("--background-loads",), ("--async-loads",)):
                 server.calls = []
                 server.movie = fixture("--async-loads" in arguments)
-                play(player, mode, f"http://127.0.0.1:{server.server_port}/app/movie.swf", arguments)
+                play(player, mode, player_url, arguments)
                 expected = [
                     ("GET", "/app/movie.swf"),
                     ("POST", "/app/form", b"word=snow%20flake", "first", "application/x-www-form-urlencoded",
@@ -165,6 +232,25 @@ def main():
                 ]
                 if server.calls != expected:
                     raise AssertionError((arguments, server.calls))
+            for option in ("--background-loads", "--async-loads"):
+                server.calls = []
+                server.movie = redirect_fixture()
+                play(player, mode, player_url, (option, "--redirects", "2"))
+                expected_tail = (b"word=snow%20flake", "snapshot", "application/x-www-form-urlencoded", None, None, None)
+                expected = [("GET", "/app/movie.swf")]
+                for method, path in (
+                    ("POST", "moved"), ("GET", "read"),
+                    ("POST", "found"), ("GET", "failed"),
+                    ("POST", "see"), ("GET", "see"),
+                    ("POST", "temporary"), ("POST", "permanent"), ("POST", "accepted"),
+                    ("POST", "otherOrigin"),
+                    ("POST", "noStatus"), ("POST", "informational"),
+                    ("POST", "limit1"), ("POST", "limit2"), ("POST", "limit3"),
+                ):
+                    tail = expected_tail if method == "POST" else (None, None, None)
+                    expected.append((method, "/app/" + path, *tail))
+                if server.calls != expected:
+                    raise AssertionError((option, server.calls))
         finally:
             server.shutdown()
             thread.join()

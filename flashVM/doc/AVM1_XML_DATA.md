@@ -96,9 +96,17 @@ are rejected when building outgoing headers. SWF 8 receives
 an HTTP request without an available response code. A new request from a
 status handler supersedes the older response.
 
-The built-in desktop providers handle POST in one HTTP hop. The configured
-redirect policy applies to GET. Browser-targeted `send()` and `XMLSocket`
-remain open.
+Run with `--async-loads --redirects 2` or `--background-loads --redirects 2`
+to allow two redirects per request. A 301, 302 or 303 switches a POST to GET and
+drops its body and custom headers. A 307 or 308 resends the copied POST only
+when the scheme, host and port match. With redirects disabled, the redirect
+status reaches the recipient followed by a failed load.
+
+The recipient receives one `onHTTPStatus` for the whole request. It carries
+the final response code or zero if the last attempted connection supplied no
+final response. A redirect stopped by the policy reports that redirect's code.
+The host discards intermediate response bodies and keeps one deadline across
+the request. [HTTP redirect policy](HTTP_REDIRECTS.md#redirect-actionscript-data-requests)
 
 URLs resolve against the movie that called the method. The desktop player
 uses its existing load budget and provider. When the build has a background

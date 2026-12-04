@@ -25,6 +25,23 @@ const char *domain_name(const char *host, bool legacy)
     }
     return host;
 }
+
+/* EN: Check reserved APIs before allowing an application method name into the queue.
+ * RU: Проверить зарезервированные методы до постановки вызова в очередь. */
+bool reserved_method(const fvm_detail::string &method)
+{
+    const char *const names[] = {"connect", "close", "send", "domain", "allowDomain", "allowInsecureDomain",
+        "onStatus", "constructor", "__proto__", "__resolve"};
+    for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); ++i)
+    {
+        if (fvm_avm1_folded_name_equal(method, fvm_detail::string(names[i])))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
 }
 
 namespace
@@ -78,23 +95,6 @@ bool channel(const FVM_Value &input, const fvm_detail::string &domain, bool send
     }
     out.channel = fvm_detail::string(text, size);
     return true;
-}
-
-
-/* EN: Check reserved APIs before allowing an application method name into the queue.
- * RU: Проверить зарезервированные методы до постановки вызова в очередь. */
-bool reserved(const fvm_detail::string &method)
-{
-    const char *const names[] = {"connect", "close", "send", "domain", "allowDomain", "allowInsecureDomain",
-        "onStatus", "constructor", "__proto__", "__resolve"};
-    for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); ++i)
-    {
-        if (fvm_avm1_folded_name_equal(method, fvm_detail::string(names[i])))
-        {
-            return true;
-        }
-    }
-    return false;
 }
 
 
@@ -164,7 +164,7 @@ FVM_Result send(FVM_Context *context, FVM_Object *self, unsigned int argc, const
         return FVM_OK;
     }
     fvm_detail::string method(argv[1].string, fvm_string_size(argv[1]));
-    if (reserved(method))
+    if (reserved_method(method))
     {
         return FVM_OK;
     }
@@ -206,6 +206,7 @@ FVM_Result send(FVM_Context *context, FVM_Object *self, unsigned int argc, const
     ++owner->pending_count;
 
     message->sender_id = owner->id;
+    message->route_id = 0;
     message->ticket = pending->ticket;
     message->source_secure = source.secure;
     message->source_remote = source.remote;
@@ -216,6 +217,10 @@ FVM_Result send(FVM_Context *context, FVM_Object *self, unsigned int argc, const
     message->method.swap(method);
     message->bytes.swap(bytes);
     message->reachable = available(owner, message->destination);
+    if (!message->reachable && context->local_connection_ipc)
+    {
+        ipc_connect(*message);
+    }
     message->delivered = false;
     owner->outgoing.push(message);
     fvm_value_boolean(out, 1);

@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Native template for a device-font TextField authored on the SWF timeline.
- * RU: Шаблон TextField с системным шрифтом, заданного на шкале SWF.
+ * EN: Native template for a TextField authored on the SWF timeline.
+ * RU: Шаблон TextField, заданного на шкале SWF.
  */
 #ifndef FVM_SWF_EDIT_TEXT_HPP
 #define FVM_SWF_EDIT_TEXT_HPP /* Guard the normalized authoring template. */
@@ -13,6 +13,7 @@
 struct FVM_SWFEditText
 {
     unsigned int id;                 /* Dictionary ID used by placements. */
+    unsigned int outline_font_id;    /* Embedded face to retain, zero for device text. */
     unsigned int flags;              /* Packed DefineEditText flags in specification order. */
     unsigned int alignment;          /* Left, right, center or justify from the authored layout. */
     unsigned int max_chars;          /* Maximum accepted input length, zero for no authored cap. */
@@ -31,14 +32,15 @@ struct FVM_SWFEditText
 
     /* EN: Prepare the defaults for fields omitted by the author.
      * RU: Подготовить значения для полей, опущенных автором. */
-    FVM_SWFEditText() : id(0), flags(0), alignment(0), max_chars(0), opacity(255), rgb(0), size(12), left_margin(0), right_margin(0),
-        indent(0), leading(0)
+    FVM_SWFEditText() : id(0), outline_font_id(0), flags(0), alignment(0), max_chars(0), opacity(255), rgb(0),
+        size(12), left_margin(0), right_margin(0), indent(0), leading(0)
     {
         bounds.x_min = bounds.x_max = bounds.y_min = bounds.y_max = 0;
     }
 };
 
 struct FVM_SWFTextResources; /* Native-only prior font dictionary owned by the importer. */
+struct FVM_SWFFont; /* Validated native font tables and outline paths. */
 
 
 /* EN: Decode one bounded DefineEditText template using prior embedded font names.
@@ -47,7 +49,13 @@ FVM_Result fvm_swf_read_edit_text(const unsigned char *bytes, size_t size, unsig
     const FVM_SWFTextResources &resources, FVM_SWFEditText &out);
 
 
-/* [GC:] EN: Build a dictionary definition with an immutable text template.
- * RU: Построить ресурс словаря с неизменяемым шаблоном поля. */
-FVM_Result fvm_swf_build_edit_text(FVM_Context *context, const FVM_SWFEditText &text, FVM_Object **out);
+/* [GC:] EN: Retain a shared, immutable face in the same graph as the TextField templates.
+ * RU: Сохранить общий неизменяемый шрифт в графе шаблонов TextField. */
+FVM_Result fvm_swf_build_outline_face(FVM_Context *context, const FVM_SWFFont &font, FVM_Object **out);
+
+
+/* [GC:] EN: Build a dictionary definition with an immutable template and optional font.
+ * RU: Построить ресурс словаря с неизменяемым шаблоном и необязательным шрифтом. */
+FVM_Result fvm_swf_build_edit_text(FVM_Context *context, const FVM_SWFEditText &text, FVM_Object *face,
+    FVM_Object **out);
 #endif

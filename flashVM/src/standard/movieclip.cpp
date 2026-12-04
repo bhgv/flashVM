@@ -27,6 +27,7 @@
 #include "movieclip_effects.hpp"
 #include "movie_loader.hpp"
 #include "movieclip_video.hpp"
+#include "video_class.hpp"
 #include "movieclip_morph.hpp"
 #include "movieclip_storage.hpp"
 #include "movieclip_path_constants.h"
@@ -4616,10 +4617,11 @@ FVM_Result fvm_movieclip_scene_insert(FVM_Context *c, FVM_Object *p, FVM_Object 
         return r;
     }
     FVM_Value linkage;
-    bool art = shape_symbol(symbol);
+    const bool video = fvm_video_symbol(symbol);
+    const bool art = shape_symbol(symbol) && !video;
     const bool authored_text = symbol->properties.find("edit_text") != symbol->properties.end();
     const bool probe = pd->properties.find("button_probe") != pd->properties.end();
-    bool exported = !art && !authored_text && !probe &&
+    bool exported = !art && !video && !authored_text && !probe &&
         symbol->properties.find("button_actions") == symbol->properties.end() &&
         symbol->properties.find("linkage") != symbol->properties.end();
     if (exported)
@@ -4694,7 +4696,7 @@ FVM_Result fvm_movieclip_scene_insert(FVM_Context *c, FVM_Object *p, FVM_Object 
         data->properties["button_probe"] = number(1);
     }
     fvm_movieclip_init_button(child, data, symbol);
-    if (art)
+    if (art || video)
     {
         FVM_Object *paths = 0;
         r = private_object(symbol, "paths", paths);
@@ -4704,8 +4706,19 @@ FVM_Result fvm_movieclip_scene_insert(FVM_Context *c, FVM_Object *p, FVM_Object 
         }
         /* [GC:] Static nodes retain immutable contours through their source definition. */
         data->properties["paths"] = object(paths);
-        data->properties["static_art"] = number(1);
         data->properties["playing"] = number(0);
+        if (art)
+        {
+            data->properties["static_art"] = number(1);
+        }
+        else
+        {
+            r = fvm_video_bind(child);
+            if (r != FVM_OK)
+            {
+                return r;
+            }
+        }
     }
     if (authored_text)
     {
@@ -4761,7 +4774,7 @@ FVM_Result fvm_movieclip_scene_replace(FVM_Context *c, FVM_Object *o, FVM_Object
         {
             return r;
         }
-        if (shape_symbol(symbol))
+        if (shape_symbol(symbol) && !fvm_video_symbol(symbol))
         {
             r = private_object(symbol, "paths", paths);
             if (r != FVM_OK)

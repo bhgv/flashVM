@@ -10,6 +10,7 @@
 
 #define FVM_SWF_DEFINE_VIDEO 60U          /* DefineVideoStream tag identifier. */
 #define FVM_SWF_VIDEO_FRAME 61U           /* VideoFrame tag identifier. */
+#define FVM_VIDEO_EMPTY 0U                /* Empty authored display surface with no encoded packets. */
 #define FVM_VIDEO_SORENSON 2U             /* Sorenson Spark coded image. */
 #define FVM_VIDEO_SCREEN 3U               /* ScreenVideo coded image. */
 #define FVM_VIDEO_VP6 4U                  /* On2 VP6 coded image, without FLV adjustment byte. */
@@ -17,6 +18,8 @@
 #define FVM_VIDEO_SCREEN2 6U              /* ScreenVideo version 2 coded image. */
 #define FVM_VIDEO_MAX_EXTENT 2880U        /* Maximum dimension of the backing VM bitmap. */
 #define FVM_VIDEO_MAX_PACKET (8U * 1024U * 1024U) /* Bound one retained compressed record. */
+#define FVM_VIDEO_DEBLOCKING_MAX 7U       /* Highest assigned AVM1 deblocking selector. */
+#define FVM_VIDEO_DEBLOCKING_DISABLED 1U  /* Suppress codec deblocking. */
 
 
 /* EN: Reference one validated packet inside the canonical SWF byte buffer.
@@ -77,6 +80,11 @@ FVM_Result fvm_video_decoder_create(unsigned codec, unsigned width, unsigned hei
 /* EN: Feed an ordered packet and set decoded if it produced a new picture.
  * RU: Декодировать следующий пакет и установить decoded при появлении кадра. */
 FVM_Result fvm_video_decoder_push(FVM_VideoDecoder *decoder, const unsigned char *packet, size_t size, bool &decoded);
+
+
+/* EN: Apply a deblocking preference for the decoder's subsequent packets.
+ * RU: Установить режим устранения блочности для последующих пакетов. */
+void fvm_video_decoder_deblocking(FVM_VideoDecoder *decoder, unsigned deblocking);
 
 
 /* EN: Copy the latest decoded picture into a visible straight RGBA raster.

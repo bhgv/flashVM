@@ -302,6 +302,94 @@ void display_capture(FVM_Runtime *runtime, FVM_Context *context)
         property(context, clip, "cacheAsBitmap").boolean, "retain a script-requested cache preference");
     fvm_context_destroy(receiver);
 }
+
+
+/* EN: Compare a viewport render to the same part of a complete detached displacement layer.
+ * RU: Сравнить отрисовку в окне с соответствующей частью полного слоя смещения. */
+void display_viewport(FVM_Context *context)
+{
+#if defined(FVM_HAS_AGG) || defined(FVM_HAS_CAIRO)
+    FVM_Object *source = bitmap(context, 4, 4, false, 0);
+    FVM_Object *map = bitmap(context, 4, 4, false, 0xff000080);
+    for (unsigned y = 0; y < 4; ++y)
+    {
+        for (unsigned x = 0; x < 4; ++x)
+        {
+            write(context, source, x, y, 0xff000000UL | ((x + 1UL) * 32UL << 16) | ((y + 1UL) * 29UL << 8));
+        }
+    }
+
+    FVM_Object *clip = instance(context, "MovieClip");
+    const FVM_Value bitmap_args[] = {ref(source), num(1)};
+    call(context, clip, "attachBitmap", 2, bitmap_args);
+    FVM_Object *filter = warp(context, map, 4);
+    set_number(context, filter, "componentY", 2);
+    set_number(context, filter, "scaleY", 4);
+    set_number(context, filter, "color", 0x3344ff);
+    set_number(context, filter, "alpha", 1);
+    FVM_Object *filters = instance(context, "Array");
+    const FVM_Value displacement = ref(filter), list = ref(filters);
+    const char *const modes[] = {"wrap", "clamp", "ignore", "color"};
+    const FVM_Value shadow_options[] = {num(2), num(180), num(0x0000ff), num(1), num(0), num(0)};
+    FVM_Object *shadow = instance(context, "flash.filters.DropShadowFilter", 6, shadow_options);
+
+    const FVM_Affine full_view = {1, 0, 0, 1, 4, 4};
+    const FVM_Affine small_view = {1, 0, 0, 1, -1, -1};
+    for (unsigned i = 0; i < 5; ++i)
+    {
+        FVM_Value mode;
+        const FVM_Value first = i < 4 ? displacement : ref(shadow);
+        expect(fvm_value_string(&mode, modes[i % 4]) == FVM_OK &&
+            fvm_object_set(context, filter, "mode", &mode) == FVM_OK &&
+            fvm_object_set(context, filters, "0", &first) == FVM_OK, "choose viewport displacement mode and order");
+        if (i == 4)
+        {
+            expect(fvm_object_set(context, filters, "1", &displacement) == FVM_OK, "place shadow before displacement");
+        }
+        expect(fvm_object_set(context, clip, "filters", &list) == FVM_OK, "assign viewport displacement filters");
+
+        unsigned char full[12 * 12 * 4] = {0}, small[2 * 2 * 4] = {0};
+        FVM_RasterSurface reference = {full, 12, 12, 12 * 4};
+        FVM_RasterSurface viewport = {small, 2, 2, 2 * 4};
+        expect(fvm_movieclip_render_view(context, clip, &reference, &full_view) == FVM_OK &&
+            fvm_movieclip_render_view(context, clip, &viewport, &small_view) == FVM_OK, "render both viewport sizes");
+        expect(std::memcmp(small, full + (5 * 12 + 5) * 4, 8) == 0 &&
+            std::memcmp(small + 8, full + (6 * 12 + 5) * 4, 8) == 0, "sample beyond all four viewport edges");
+        if (i < 4)
+        {
+            expect(small[12] == 32 && small[13] == 29 && small[15] == 255, "sample the offscreen top-left texel");
+        }
+    }
+
+    FVM_Object *layer = instance(context, "MovieClip");
+    const FVM_Value backdrop[] = {ref(bitmap(context, 4, 4, false, 0xffff0000)), num(1)};
+    call(context, layer, "attachBitmap", 2, backdrop);
+    FVM_Value name, layer_mode, alpha_mode;
+    expect(fvm_value_string(&name, "mask") == FVM_OK && fvm_value_string(&layer_mode, "layer") == FVM_OK &&
+        fvm_value_string(&alpha_mode, "alpha") == FVM_OK &&
+        fvm_object_set(context, layer, "blendMode", &layer_mode) == FVM_OK, "isolate the Alpha blending backdrop");
+    const FVM_Value child_args[] = {name, num(2)};
+    const FVM_Value child_value = call(context, layer, "createEmptyMovieClip", 2, child_args);
+    expect(child_value.type == FVM_VALUE_OBJECT && child_value.object, "create the Alpha operand");
+    FVM_Object *child = child_value.object;
+    const FVM_Value mask[] = {ref(bitmap(context, 2, 2, false, 0)), num(1)};
+    call(context, child, "attachBitmap", 2, mask);
+    set_number(context, child, "_x", 1);
+    set_number(context, child, "_y", 1);
+    FVM_Object *alpha_filters = instance(context, "Array");
+    const FVM_Value alpha_array = ref(alpha_filters), neutral = ref(warp(context, map, 0));
+    expect(fvm_object_set(context, alpha_filters, "0", &neutral) == FVM_OK &&
+        fvm_object_set(context, child, "filters", &alpha_array) == FVM_OK &&
+        fvm_object_set(context, child, "blendMode", &alpha_mode) == FVM_OK, "assign a compact filtered Alpha operand");
+    unsigned char rgba[4 * 4 * 4] = {0};
+    FVM_RasterSurface alpha_view = {rgba, 4, 4, 4 * 4};
+    expect(fvm_movieclip_render(context, layer, &alpha_view) == FVM_OK && rgba[3] == 0 &&
+        rgba[(4 + 1) * 4] == 255 && rgba[(4 + 1) * 4 + 3] == 255 && rgba[sizeof(rgba) - 1] == 0,
+        "clear backdrop outside the filtered Alpha operand");
+#else
+    (void)context;
+#endif
+}
 }
 
 
@@ -318,6 +406,7 @@ int main()
     point_exception(context);
     bitmap_shade(context);
     display_capture(runtime, context);
+    display_viewport(context);
     fvm_context_destroy(context);
     fvm_runtime_destroy(runtime);
     return EXIT_SUCCESS;

@@ -1,13 +1,16 @@
 /* Copyright (c) 2026 bhgv
- * EN: Import plain device-font fields and preserve their authored geometry and layout.
- * RU: Импорт полей с системным шрифтом с сохранением геометрии и раскладки.
+ * EN: Import device and outline TextField templates with authored geometry and layout.
+ * RU: Импорт полей с системными и встроенными шрифтами, геометрией и раскладкой.
  */
 #include "edit_text.hpp"
 #include "font.hpp"
 #include "geometry.hpp"
+#include "outline_face.hpp"
+#include "retained_bytes.hpp"
 #include "timeline.hpp"
 #include "../core/runtime.hpp"
 #include "flashvm/utf8.h"
+#include "flashvm/standard_text.h"
 #include "../standard/text_constants.h"
 
 
@@ -37,6 +40,10 @@ FVM_Result fvm_swf_read_edit_text(const unsigned char *bytes, size_t size, unsig
         }
         out.font = font->second.name;
         out.size = reader.integer(2) / (double)FVM_SWF_TWIPS_PER_PIXEL;
+        if (out.flags & FVM_SWF_EDIT_USE_OUTLINES)
+        {
+            out.outline_font_id = id;
+        }
     }
     if (out.flags & FVM_SWF_EDIT_HAS_COLOR)
     {
@@ -64,7 +71,7 @@ FVM_Result fvm_swf_read_edit_text(const unsigned char *bytes, size_t size, unsig
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (out.flags & FVM_SWF_EDIT_USE_OUTLINES)
+    if ((out.flags & FVM_SWF_EDIT_USE_OUTLINES) && !out.outline_font_id)
     {
         return FVM_UNSUPPORTED;
     }
@@ -91,7 +98,38 @@ static FVM_Result store_string(FVM_Context *context, FVM_Object *record, const c
 
 
 /* [GC:] EN/RU: See edit_text.hpp. / См. edit_text.hpp. */
-FVM_Result fvm_swf_build_edit_text(FVM_Context *context, const FVM_SWFEditText &text, FVM_Object **out)
+FVM_Result fvm_swf_build_outline_face(FVM_Context *context, const FVM_SWFFont &font, FVM_Object **out)
+{
+    fvm_detail::vector<unsigned char> bytes;
+    FVM_Result result = fvm_swf_outline_face(font, bytes);
+    FVM_Object *face = 0;
+    if (result == FVM_OK)
+    {
+        result = fvm_object_create(context, &face);
+    }
+    if (result == FVM_OK)
+    {
+        result = fvm_swf::store_block(context, face, 0, bytes.begin(), bytes.size());
+    }
+    if (result == FVM_OK)
+    {
+        result = store_string(context, face, "name", font.name.empty() ? fvm_detail::string("_sans") : font.name);
+    }
+    if (result == FVM_OK)
+    {
+        FVM_Value variant;
+        fvm_value_number(&variant, (font.flags & FVM_SWF_FONT_BOLD ? FVM_TEXT_FONT_BOLD : 0U) |
+            (font.flags & FVM_SWF_FONT_ITALIC ? FVM_TEXT_FONT_ITALIC : 0U));
+        face->properties["variant"] = variant;
+        *out = face;
+    }
+    return result;
+}
+
+
+/* [GC:] EN/RU: See edit_text.hpp. / См. edit_text.hpp. */
+FVM_Result fvm_swf_build_edit_text(FVM_Context *context, const FVM_SWFEditText &text, FVM_Object *face,
+    FVM_Object **out)
 {
     FVM_Object *symbol = 0, *frames = 0, *field = 0;
     FVM_Result result = fvm_object_create(context, &symbol);
@@ -114,12 +152,17 @@ FVM_Result fvm_swf_build_edit_text(FVM_Context *context, const FVM_SWFEditText &
     symbol->properties["total"] = value;
     symbol->properties["frames"] = fvm_swf::managed(frames);
     symbol->properties["edit_text"] = fvm_swf::managed(field);
+    if (face)
+    {
+        field->properties["outline_face"] = fvm_swf::managed(face);
+    }
 
     const char *const keys[] = {"flags", "alignment", "color", "_x", "_y", "_width", "_height",
         "size", "leftMargin", "rightMargin", "indent", "leading", "maxChars", "opacity"};
     const double values[] = {double(text.flags), double(text.alignment), double(text.rgb),
         text.bounds.x_min, text.bounds.y_min, text.bounds.x_max - text.bounds.x_min, text.bounds.y_max - text.bounds.y_min,
-        text.size, text.left_margin, text.right_margin, text.indent, text.leading, text.max_chars, text.opacity};
+        text.size, text.left_margin, text.right_margin, text.indent, text.leading, double(text.max_chars),
+        double(text.opacity)};
     for (size_t index = 0; index < sizeof(values) / sizeof(values[0]); ++index)
     {
         fvm_value_number(&value, values[index]);

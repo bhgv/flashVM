@@ -4,8 +4,10 @@
  */
 #include "movie_raster.hpp"
 #include "movie_raster_plane.hpp"
+#include "display_filter_pixels.hpp"
 #include "raster_blit.h"
 #include "../details/vector.hpp"
+#include <climits>
 #include <cstring>
 #include <cmath>
 #include <new>

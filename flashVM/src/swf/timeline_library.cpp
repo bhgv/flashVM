@@ -126,11 +126,27 @@ FVM_Result build_library(FVM_Context *c,
         /* [GC:] The dictionary owns the managed solid vector resource. */
         definitions->indexed[shapes[i].id] = managed(definition);
     }
+    fvm_detail::map<unsigned long, FVM_Object *> outline_faces;
     for (fvm_detail::map<unsigned long, FVM_SWFEditText>::const_iterator i = text.fields.begin();
          i != text.fields.end(); ++i)
     {
+        const unsigned int font_id = i->second.outline_font_id;
+        FVM_Object *face = 0;
+        if (font_id)
+        {
+            FVM_Object *&cached = outline_faces[font_id];
+            if (!cached)
+            {
+                r = fvm_swf_build_outline_face(c, text.fonts.find(font_id)->second, &cached);
+                if (r != FVM_OK)
+                {
+                    return r;
+                }
+            }
+            face = cached;
+        }
         FVM_Object *definition = 0;
-        r = fvm_swf_build_edit_text(c, i->second, &definition);
+        r = fvm_swf_build_edit_text(c, i->second, face, &definition);
         if (r != FVM_OK)
         {
             return r;
@@ -175,6 +191,7 @@ FVM_Result build_library(FVM_Context *c,
         /* [GC:] A definition owns its frames, which may refer to earlier definitions. */
         definitions->indexed[sprites[i].id].object->properties["frames"] = managed(frames);
     }
+    FVM_Object *sounds = 0;
     fvm_detail::map<unsigned long, fvm_detail::string> previous;
     for (size_t i = 0; i < exports.size(); ++i)
     {
@@ -182,13 +199,43 @@ FVM_Result build_library(FVM_Context *c,
         if (old != previous.end())
         {
             fvm_detail::map<fvm_detail::string, FVM_Value>::iterator binding = names->properties.find(old->second);
-            if (binding != names->properties.end() &&
+            if (!exports[i].sound && binding != names->properties.end() &&
                 binding->second.object == definitions->indexed[exports[i].id].object)
             {
                 names->properties.erase(old->second);
             }
+            if (exports[i].sound && sounds)
+            {
+                fvm_detail::map<fvm_detail::string, FVM_Value>::iterator audio =
+                    sounds->properties.find(old->second);
+                if (audio != sounds->properties.end() && audio->second.number == exports[i].id)
+                {
+                    sounds->properties.erase(old->second);
+                }
+            }
         }
         previous[exports[i].id] = exports[i].name;
+        if (exports[i].sound)
+        {
+            if (!sounds)
+            {
+                r = fvm_object_create(c, &sounds);
+                if (r != FVM_OK)
+                {
+                    return r;
+                }
+                library->properties["sound_exports"] = managed(sounds);
+            }
+            FVM_Value id;
+            fvm_value_number(&id, exports[i].id);
+            sounds->properties[exports[i].name] = id;
+            names->properties.erase(exports[i].name);
+            continue;
+        }
+        if (sounds)
+        {
+            sounds->properties.erase(exports[i].name);
+        }
         names->properties[exports[i].name] = definitions->indexed[exports[i].id];
     }
     for (fvm_detail::map<fvm_detail::string, FVM_Value>::iterator i = names->properties.begin();

@@ -129,6 +129,9 @@ static int rank(FVM_Context *c, FVM_Object *array, unsigned index, bool fields)
 
 int main()
 {
+    /* EN: Process-wide keys already own their memory before the runtime is created.
+     * RU: Ключи времени жизни процесса выделяют память до создания рантайма. */
+    const long startup_allocations = active_allocations;
     FVM_Config cfg;
     FVM_Runtime *rt = 0;
     if (!(fvm_config_init(&cfg) == FVM_OK))
@@ -310,7 +313,7 @@ int main()
         }
     }
     fvm_runtime_destroy(rt);
-    if (!(active_allocations == 0))
+    if (active_allocations != startup_allocations)
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);

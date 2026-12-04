@@ -15,7 +15,7 @@ import. The vector renderer uses the outlines with ordinary coverage. Advanced
 CSM antialiasing and font hinting remain open.
 
 `DefineEditText` instantiates a native TextField for both read-only and editable
-device-font templates. It retains geometry, color and alpha, wrapping, margins,
+templates. It retains geometry, color and alpha, wrapping, margins,
 indent, leading, autosize, the border and the maximum input length. A variable
 name binds the field to an AVM1 slot in the containing timeline or its named
 target. Script assignments are read before text access and drawing. Edits write
@@ -30,10 +30,9 @@ committed UTF-8 through the same C input interface as embedders.
 
 HTML supports nested font colors, paragraphs, line breaks and named or numeric
 entities. `htmlText` retains the source until an edit and preserves the color
-spans in the edited markup. The renderer uses the same device-font layout for
+spans in the edited markup. The renderer uses the field's font for
 the resulting text. Mixed font faces and sizes within a field, CSS and inline
-images remain open. Dynamic fields using embedded outlines still report
-[`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48). Historical local-encoding conversion is pending.
+images remain open. Historical local-encoding conversion is pending.
 
 Password fields shape an asterisk per Unicode scalar using the active device
 font and preserve line breaks. Scripts read and edit the original text using
@@ -45,6 +44,33 @@ The context uses the requested registered device-font family or its default.
 The SDL player registers a platform fallback when built with [`FONTS`](../cmake/BuildDefinitions.cmake#L15).
 Set `FLASHVM_DEVICE_FONT` to a standalone font file to choose the fallback.
 [Host font registration](STANDARD_TEXT.md)
+
+## Embedded outlines in a TextField
+
+With the authoring option to embed glyph outlines enabled, an authored
+`DefineEditText` uses its referenced `DefineFont2` or `DefineFont3` face.
+The [`FONTS`](../cmake/BuildDefinitions.cmake#L15) build lays out and draws the outlines without a host font
+installation. The character map and advances control script-assigned text
+as well as the initial value and user input. A missing glyph leaves no
+outline. These faces stay private to their source and can coexist with
+registered device fonts of the same family. Placement reports
+[`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48) in a build without
+the dynamic text layout backend.
+
+Put a named instance such as `caption` on a timeline with glyph outlines
+embedded. A later frame can assign `caption.text = "A"` and read
+`caption.textWidth` in pixels. The authored field starts with
+`caption.embedFonts == true`. Set it to `false` to use the registered device
+family or the context default. A failed switch retains the old layout.
+Set it back to `true` to recover the authored face. The scene graph carries
+the embedded source when transferred to another context.
+
+The current scope covers a field's authored family and uniform format.
+Selecting arbitrary embedded faces by name from a script-created TextField,
+font exports for other movies, authored pair kerning and advanced hinting
+remain open. [Outline encoder](../src/swf/outline_face.cpp) ·
+[Placement](../src/standard/authored_text.cpp) ·
+[Embedded-field test](../tests/swf_embedded_edit_text.cpp)
 
 The [static-text regression](../tests/swf_static_text.cpp) imports independent
 SWF 2, 3 and 8 records, checks the glyph colors, fractional positions and

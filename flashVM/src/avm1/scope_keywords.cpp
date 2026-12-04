@@ -31,55 +31,71 @@ unsigned long lower_unit(unsigned long unit)
     }
     return unit;
 }
+
+
+/* EN: Read the next folded UTF-16 unit, or return false on invalid encoded text.
+ * RU: Прочитать следующую приведённую единицу UTF-16 либо вернуть false при ошибке текста. */
+bool next_folded(const fvm_detail::string &name, size_t &offset, unsigned long &pending, unsigned long &unit)
+{
+    if (pending)
+    {
+        unit = pending;
+        pending = 0;
+    }
+    else
+    {
+        if (fvm_string_read(name.data(), name.size(), offset, unit) != FVM_OK)
+        {
+            return false;
+        }
+        if (unit >= FVM_UTF16_SUPPLEMENTARY_OFFSET)
+        {
+            unit -= FVM_UTF16_SUPPLEMENTARY_OFFSET;
+            pending = FVM_UTF16_LOW_SURROGATE_BASE + (unit & FVM_UTF16_PAIR_PAYLOAD_MASK);
+            unit = FVM_UTF16_HIGH_SURROGATE_BASE + (unit >> FVM_UTF16_PAIR_PAYLOAD_BITS);
+        }
+    }
+    unit = lower_unit(unit);
+    return true;
+}
 }
 
 
 /* Compare counted names by individually folded UTF-16 units without allocating or invoking script. */
 bool fvm_avm1_folded_name_equal(const fvm_detail::string &left, const fvm_detail::string &right)
 {
-    const char *text[FVM_SCOPE_NAME_OPERAND_COUNT] = {left.data(), right.data()};
-    size_t length[FVM_SCOPE_NAME_OPERAND_COUNT] = {left.size(), right.size()};
-    size_t offset[FVM_SCOPE_NAME_OPERAND_COUNT] = {0, 0};
-    unsigned long pending[FVM_SCOPE_NAME_OPERAND_COUNT] = {0, 0};
-    for (;;)
+    size_t lhs = 0, rhs = 0;
+    unsigned long low_left = 0, low_right = 0;
+    while (low_left || lhs != left.size())
     {
-        unsigned long unit[FVM_SCOPE_NAME_OPERAND_COUNT] = {0, 0};
-        bool end[FVM_SCOPE_NAME_OPERAND_COUNT];
-        for (unsigned int i = 0; i < FVM_SCOPE_NAME_OPERAND_COUNT; ++i)
-        {
-            end[i] = !pending[i] && offset[i] == length[i];
-            if (end[i])
-            {
-                continue;
-            }
-            if (pending[i])
-            {
-                unit[i] = pending[i];
-                pending[i] = 0;
-            }
-            else
-            {
-                if (fvm_string_read(text[i], length[i], offset[i], unit[i]) != FVM_OK)
-                {
-                    return false;
-                }
-                if (unit[i] >= FVM_UTF16_SUPPLEMENTARY_OFFSET)
-                {
-                    unit[i] -= FVM_UTF16_SUPPLEMENTARY_OFFSET;
-                    pending[i] = FVM_UTF16_LOW_SURROGATE_BASE + (unit[i] & FVM_UTF16_PAIR_PAYLOAD_MASK);
-                    unit[i] = FVM_UTF16_HIGH_SURROGATE_BASE + (unit[i] >> FVM_UTF16_PAIR_PAYLOAD_BITS);
-                }
-            }
-        }
-        if (end[0] || end[1])
-        {
-            return end[0] && end[1];
-        }
-        if (lower_unit(unit[0]) != lower_unit(unit[1]))
+        unsigned long l = 0, r = 0;
+        if ((!low_right && rhs == right.size()) || !next_folded(left, lhs, low_left, l) ||
+            !next_folded(right, rhs, low_right, r) || l != r)
         {
             return false;
         }
     }
+    return !low_right && rhs == right.size();
+}
+
+
+/* EN/RU: See scope_keywords.hpp. / См. scope_keywords.hpp. */
+unsigned long fvm_avm1_folded_name_hash(const fvm_detail::string &name, unsigned long seed)
+{
+    const unsigned long prime = 16777619UL; /* FNV-1a 32-bit multiplication. */
+    const unsigned long mask = 0xffffffffUL; /* Retain the same width on LP64. */
+    size_t offset = 0;
+    unsigned long pending = 0;
+    while (pending || offset != name.size())
+    {
+        unsigned long unit = 0;
+        if (!next_folded(name, offset, pending, unit))
+        {
+            return 0;
+        }
+        seed = ((seed ^ unit) * prime) & mask;
+    }
+    return seed;
 }
 
 

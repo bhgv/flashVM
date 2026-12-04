@@ -88,6 +88,7 @@ FVM_Result read_timeline_sound(FVM_Context *context, const fvm_detail::vector<un
         if (result == FVM_OK)
         {
             known[id] = false;
+            timeline.sound_ids[id] = true;
         }
         return result;
     }

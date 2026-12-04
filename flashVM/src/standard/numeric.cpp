@@ -17,7 +17,9 @@
 #include "data/data_internal.hpp"
 #include "shared/shared_object.hpp"
 #include "connection/connections.hpp"
+#include "linked_sound.hpp"
 #include "movieclip_button.hpp"
+#include "video_class.hpp"
 #include "movie_loader.hpp"
 #include "string_state.hpp"
 #include "global_parsing.hpp"
@@ -1262,6 +1264,7 @@ extern "C" FVM_Result fvm_standard_install(FVM_Context *c)
                                "ASSetPropFlags",
                                "Date",
                                "Function",
+                               "Sound",
                                "MovieClip",
                                "MovieClipLoader",
                                "XMLSocket",
@@ -1577,6 +1580,12 @@ extern "C" FVM_Result fvm_standard_install(FVM_Context *c)
         {
             return result;
         }
+        result = fvm_linked_sound_stage(c, globals);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        attributes["Sound"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_LINKED_SOUND_VERSION;
         result = fvm_movieclip_stage(c, globals, constructors);
         if (result != FVM_OK)
         {
@@ -1624,6 +1633,12 @@ extern "C" FVM_Result fvm_standard_install(FVM_Context *c)
             return result;
         }
         attributes["Button"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_BUTTON_CLASS_VERSION;
+        result = fvm_video_stage(c, globals);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        attributes["Video"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_VIDEO_CLASS_VERSION;
         result = fvm_movie_loader_stage(c, globals);
         if (result != FVM_OK)
         {

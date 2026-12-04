@@ -16,13 +16,35 @@ struct FVM_SWFFont
 {
     unsigned int id; /* Dictionary character ID. */
     unsigned int tag; /* Wire font generation, which determines the outline scale. */
+    unsigned int flags; /* DefineFont2/3 layout and family style bits. */
+    long ascent; /* Authored distance above the baseline in font units. */
+    long descent; /* Authored distance below the baseline in font units. */
+    long leading; /* Authored interline space in font units. */
     fvm_detail::string name; /* Counted font family from DefineFont2/3. */
+    fvm_detail::vector<unsigned int> codes; /* Character code paired with each glyph. */
+    fvm_detail::vector<long> advances; /* Optional signed advances in glyph order. */
     fvm_detail::vector<fvm_detail::vector<FVM_PathCommand> > glyphs; /* Cached outlines in units divided by 20. */
 
 
     /* EN: Prepare an empty font for decoding. / RU: Подготовить пустой шрифт к разбору. */
-    FVM_SWFFont() : id(0), tag(0)
+    FVM_SWFFont() : id(0), tag(0), flags(0), ascent(0), descent(0), leading(0)
     {
+    }
+
+
+    /* EN: Relocate a decoded font and its owned tables. / RU: Перенести разобранный шрифт и его таблицы. */
+    void take(FVM_SWFFont &from)
+    {
+        id = from.id;
+        tag = from.tag;
+        flags = from.flags;
+        ascent = from.ascent;
+        descent = from.descent;
+        leading = from.leading;
+        name.swap(from.name);
+        codes.swap(from.codes);
+        advances.swap(from.advances);
+        glyphs.swap(from.glyphs);
     }
 };
 

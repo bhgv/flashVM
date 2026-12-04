@@ -3,7 +3,7 @@
 [English](HTTP_REDIRECTS.md) · [Socket-транспорт](SOCKET_TRANSPORT.ru.md) ·
 [Наблюдение загрузок](LOAD_MONITOR.ru.md).
 
-[fvm_desktop_http_policy_init](../frontend/common/http_policy.h#L33) инициализирует [FVM_DesktopHTTPPolicy](../frontend/common/http_policy.h#L22): без redirects,
+[fvm_desktop_http_policy_init](../frontend/common/http_policy.h#L34) инициализирует [FVM_DesktopHTTPPolicy](../frontend/common/http_policy.h#L23): без redirects,
 connect 10с / total 30с, штатный trust. Явные native callbacks [fvm_desktop_socket_fetch_policy](../frontend/common/socket_http.h#L99)
 и [fvm_desktop_socket_transfer_policy](../frontend/common/socket_http.h#L109) требуют policy в userdata; worker-вариант также
 заимствует [FVM_NetControl](../ports/network/socket.h#L23). Старые socket options/controlled requests/callbacks сохранены.
@@ -14,7 +14,7 @@ total_ms<=[FVM_NET_MAX_MS](../ports/network/socket.h#L9) (120с), необяза
 переполнение ticks учтено. DNS/CA/user callbacks принудительно не прерываются.
 Job deadlines и отмена хоста по-прежнему действуют на всю цепочку.
 
-Поддержаны GET 301/302/303/307/308. Единственный непустой Location разрешается относительно
+Обработчики загрузки ресурсов следуют за ответами GET с кодами 301/302/303/307/308. Единственный непустой Location разрешается относительно
 текущего URL строгим ASCII HTTP(S) resolver. Работают относительные пути, query и authority.
 Credentials, controls, пробелы, неверные escapes и посторонние схемы отклоняются до
 следующего соединения. HTTPS→HTTP запрещён. Другой origin разрешён в заданных пределах:
@@ -73,6 +73,22 @@ replacement. max_loads считает логические ресурсы; у HT
 stop-before-I/O, неверная policy и прежний no-redirect negative control.
 Это ограниченные GET загрузки, не полные Flash network APIs.
 
+## Переадресация запросов ActionScript
+
+Встроенные поставщики настольного плеера используют эту же политику для
+POST из `LoadVars.sendAndLoad()` и `XML.sendAndLoad()`. При 301, 302 и 303
+следующий запрос использует GET без пользовательских заголовков и тела.
+Смена метода позволяет повторно обратиться к тому же URL. При 307 и 308
+следующий запрос сохраняет исходные заголовки и тело при совпадении схемы,
+имени узла и фактического порта. При смене источника ответ 307 или 308
+завершает загрузку до отправки скопированного POST по новому адресу.
+
+Получатель получает один итоговый код перед обработчиком данных.
+Промежуточные коды и тела пропускаются. Если политика остановила
+переадресацию, её код становится итоговым. Если следующий запрос начался
+и получил только информационные ответы или вовсе остался без ответа,
+итоговым становится ноль. [Запросы ActionScript](AVM1_XML_DATA.ru.md) · [Общая реализация](../frontend/common/http_redirect.c)
+
 ## Явный trust-файл из консоли (v0.690)
 
 `--http-ca-file PATH` выбирает тот же network-policy runner и заимствует непустой
@@ -121,14 +137,14 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_desktop_http_fetch_policy` | function | [frontend/common/http.h:68](../frontend/common/http.h#L68) |
-| `fvm_desktop_http_policy_init` | function | [frontend/common/http_policy.h:33](../frontend/common/http_policy.h#L33) |
+| `fvm_desktop_http_policy_init` | function | [frontend/common/http_policy.h:34](../frontend/common/http_policy.h#L34) |
 | `fvm_desktop_http_transfer_policy` | function | [frontend/common/http.h:78](../frontend/common/http.h#L78) |
 | `fvm_desktop_network_policy_init` | function | [frontend/common/network_loader.h:16](../frontend/common/network_loader.h#L16) |
 | `fvm_desktop_run_network` | function | [frontend/common/network_loader.h:35](../frontend/common/network_loader.h#L35) |
 | `fvm_desktop_run_source_network` | function | [frontend/common/network_loader.h:27](../frontend/common/network_loader.h#L27) |
 | `fvm_desktop_socket_fetch_policy` | function | [frontend/common/socket_http.h:99](../frontend/common/socket_http.h#L99) |
 | `fvm_desktop_socket_transfer_policy` | function | [frontend/common/socket_http.h:109](../frontend/common/socket_http.h#L109) |
-| `FVM_DesktopHTTPPolicy` | struct | [frontend/common/http_policy.h:22](../frontend/common/http_policy.h#L22) |
+| `FVM_DesktopHTTPPolicy` | struct | [frontend/common/http_policy.h:23](../frontend/common/http_policy.h#L23) |
 | `FVM_HTTP_REDIRECT_MAX` | macro / define | [frontend/common/http_policy.h:7](../frontend/common/http_policy.h#L7) |
 | `FVM_NET_MAX_MS` | macro / define | [ports/network/socket.h:9](../ports/network/socket.h#L9) |
 | `FVM_NetControl` | struct | [ports/network/socket.h:23](../ports/network/socket.h#L23) |

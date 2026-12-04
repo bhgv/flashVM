@@ -64,7 +64,8 @@ Message *Queue::pop()
 
 /* EN: Initialize the runtime-scoped owner mailbox. / RU: Создать очередь владельца в пределах runtime. */
 FVM_LocalConnectionState::FVM_LocalConnectionState(FVM_Runtime *owner)
-    : next(0), runtime(owner), id(0), bindings(0), pending(0), binding_count(0), pending_count(0), last_ticket(0)
+    : next(0), runtime(owner), id(0), bindings(0), pending(0), binding_count(0), pending_count(0), ipc_cursor(0),
+      last_route(0), last_ticket(0)
 {
 }
 
@@ -175,7 +176,7 @@ FVM_Result bind(FVM_Context *context, FVM_Object *object, FVM_Object *factories,
     {
         return FVM_OUT_OF_MEMORY;
     }
-    if (owner->binding_count >= max_connections)
+    if (owner->binding_count >= max_connections || owner->last_route == ULONG_MAX)
     {
         return FVM_OK;
     }
@@ -216,8 +217,10 @@ FVM_Result bind(FVM_Context *context, FVM_Object *object, FVM_Object *factories,
     {
         RegistryLock lock;
         Binding *existing = 0;
-        if (!lookup(owner->runtime, name, existing))
+        if (!lookup(owner->runtime, name, existing) &&
+            (!context->local_connection_ipc || ipc_listen(binding->listener, name)))
         {
+            binding->route_id = ++owner->last_route;
             binding->next = owner->bindings;
             owner->bindings = binding;
             ++owner->binding_count;

@@ -273,80 +273,7 @@ static unsigned crop_pixel(double position, unsigned limit)
 }
 
 
-/* EN: Unite geometric paint extents, retaining transparent bitmap margins for displacement.
- * RU: Объединить границы рисования, сохраняя прозрачные края растров для смещения. */
-static bool paint_bounds(const FVM_MovieRaster &job, FVM_PathBounds &out)
-{
-    bool found = false;
-    for (size_t i = 0; i < job.paints.size(); ++i)
-    {
-        const Paint &paint = *job.paints[i];
-        FVM_PathBounds next;
-        if (paint.group)
-        {
-            const PaintGroup &group = *paint.group;
-            if (!paint_bounds(*group.content, next))
-            {
-                continue;
-            }
-            if (group.cropped)
-            {
-                next.x_min = next.x_min > group.crop.x_min ? next.x_min : group.crop.x_min;
-                next.y_min = next.y_min > group.crop.y_min ? next.y_min : group.crop.y_min;
-                next.x_max = next.x_max < group.crop.x_max ? next.x_max : group.crop.x_max;
-                next.y_max = next.y_max < group.crop.y_max ? next.y_max : group.crop.y_max;
-            }
-        }
-        else
-        {
-            if (!paint.path || fvm_path_bounds(paint.path, &next) != FVM_OK)
-            {
-                continue;
-            }
-            const double radius = paint.width * 0.5;
-            next.x_min -= radius;
-            next.y_min -= radius;
-            next.x_max += radius;
-            next.y_max += radius;
-        }
-        if (!(next.x_min < next.x_max && next.y_min < next.y_max))
-        {
-            continue;
-        }
-        if (!found)
-        {
-            out = next;
-            found = true;
-        }
-        else
-        {
-            out.x_min = next.x_min < out.x_min ? next.x_min : out.x_min;
-            out.y_min = next.y_min < out.y_min ? next.y_min : out.y_min;
-            out.x_max = next.x_max > out.x_max ? next.x_max : out.x_max;
-            out.y_max = next.y_max > out.y_max ? next.y_max : out.y_max;
-        }
-    }
-    return found;
-}
-
-
-/* EN: Find device-space source geometry only when a copied map needs it.
- * RU: Найти геометрию источника в экранных координатах лишь для фильтра с картой смещения. */
-static bool displacement_geometry(const PaintGroup &group, int x, int y, FVM_PathBounds &bounds)
-{
-    for (size_t i = 0; i < group.filters.size(); ++i)
-    {
-        if (!group.filters[i].map_pixels.empty() && paint_bounds(*group.content, bounds))
-        {
-            bounds.x_min += x;
-            bounds.x_max += x;
-            bounds.y_min += y;
-            bounds.y_max += y;
-            return true;
-        }
-    }
-    return false;
-}
+#include "movie_raster_filter_region.inc"
 
 
 /* EN: Replay a group with its real backdrop for masks or a transparent source for effects.
@@ -375,8 +302,16 @@ static FVM_Result draw_group(const PaintGroup &group, FVM_RasterSurface *target,
     }
     size_t local = max_layer_scratch_bytes;
     size_t &budget = available ? *available : local;
+    FilterTile tile = {0, 0, target->width, target->height, {0, 0, target->width, target->height}};
+    FVM_PathBounds geometry = {0, 0, 0, 0};
+    const bool tiled = group.masks.empty() && displacement_tile(group, *target, x, y, in_layer, budget, tile, geometry);
+    if (tiled && (tile.visible.left >= tile.visible.right || tile.visible.top >= tile.visible.bottom))
+    {
+        return FVM_OK;
+    }
+
     GroupScratch scratch(budget);
-    FVM_Result result = scratch.allocate(target->width, target->height, group.masks.size());
+    FVM_Result result = scratch.allocate(tile.width, tile.height, group.masks.size());
     if (result != FVM_OK)
     {
         return result;
@@ -390,19 +325,23 @@ static FVM_Result draw_group(const PaintGroup &group, FVM_RasterSurface *target,
                 (size_t)target->width * 4U);
         }
     }
-    result = replay(group.content, &content, x, y, &budget);
+    result = replay(group.content, &content, x - tile.x, y - tile.y, &budget);
     if (result != FVM_OK)
     {
         return result;
     }
     if (group.masks.empty())
     {
-        FVM_PathBounds geometry;
-        const bool bounded = displacement_geometry(group, x, y, geometry);
-        result = fvm_display_filters(content, group.filters, budget, bounded ? &geometry : 0);
+        offset_bounds(geometry, -static_cast<double>(tile.x), -static_cast<double>(tile.y));
+        result = fvm_display_filters(content, group.filters, budget, area(geometry) ? &geometry : 0);
         if (result == FVM_OK)
         {
-            fvm_display_blend(*target, content, group.blend, in_layer);
+            const FVM_FilterRect &overlap = tile.visible;
+            const unsigned width = overlap.right - overlap.left, height = overlap.bottom - overlap.top;
+            FVM_RasterSurface dest = filter_view(*target, overlap.left, overlap.top, width, height);
+            const FVM_RasterSurface source = filter_view(content, static_cast<unsigned>(static_cast<int>(overlap.left) - tile.x),
+                static_cast<unsigned>(static_cast<int>(overlap.top) - tile.y), width, height);
+            fvm_display_blend(dest, source, group.blend, in_layer);
         }
         return result;
     }

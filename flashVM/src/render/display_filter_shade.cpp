@@ -126,6 +126,17 @@ void tint_pixel(unsigned char *pixel, const FVM_RasterColor &color, double amoun
 
 
 /* EN/RU: See display_filter_pixels.hpp. / См. display_filter_pixels.hpp. */
+void fvm_display_shade_extent(const FVM_DisplayFilter &filter, unsigned &radius_x, unsigned &radius_y,
+    double &dx, double &dy)
+{
+    radius_x = fvm_blur_radius(filter.blur_x) * filter.passes;
+    radius_y = fvm_blur_radius(filter.blur_y) * filter.passes;
+    dx = filter.kind == FVM_FILTER_BLUR ? 0 : std::cos(filter.angle) * filter.distance;
+    dy = filter.kind == FVM_FILTER_BLUR ? 0 : std::sin(filter.angle) * filter.distance;
+}
+
+
+/* EN/RU: See display_filter_pixels.hpp. / См. display_filter_pixels.hpp. */
 FVM_Result fvm_display_shade(FVM_RasterSurface &surface, const FVM_DisplayFilter &filter, size_t available)
 {
     const bool blur = filter.kind == FVM_FILTER_BLUR;
@@ -138,8 +149,9 @@ FVM_Result fvm_display_shade(FVM_RasterSurface &surface, const FVM_DisplayFilter
     {
         return FVM_OK;
     }
-    const unsigned radius_x = fvm_blur_radius(filter.blur_x) * filter.passes;
-    const unsigned radius_y = fvm_blur_radius(filter.blur_y) * filter.passes;
+    unsigned radius_x, radius_y;
+    double dx, dy;
+    fvm_display_shade_extent(filter, radius_x, radius_y, dx, dy);
     FVM_FilterRect plane = fvm_filter_expand(bounds, surface, radius_x, radius_y);
     const unsigned width = plane.right - plane.left;
     const unsigned height = plane.bottom - plane.top;
@@ -162,8 +174,6 @@ FVM_Result fvm_display_shade(FVM_RasterSurface &surface, const FVM_DisplayFilter
         return FVM_OK;
     }
 
-    const double dx = std::cos(filter.angle) * filter.distance;
-    const double dy = std::sin(filter.angle) * filter.distance;
     const bool bevel = filter.kind == FVM_FILTER_BEVEL || filter.kind == FVM_FILTER_GRADIENT_BEVEL;
     FVM_FilterRect output = fvm_filter_expand(plane, surface, (unsigned)std::ceil(std::fabs(dx)),
         (unsigned)std::ceil(std::fabs(dy)));

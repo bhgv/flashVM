@@ -52,22 +52,27 @@ FVM_Result read_glyphs(const unsigned char *table, const fvm_detail::vector<size
 }
 
 
-/* EN: Consume the code map and layout bytes after DefineFont2/3 shapes.
+/* EN: Keep the code map and layout metrics after DefineFont2/3 shapes.
  * Validate each packed bounds rectangle and the complete kerning table.
- * RU: Проверить таблицу кодов и метрики DefineFont2/3 после контуров,
+ * RU: Сохранить таблицу кодов и метрики DefineFont2/3 после контуров,
  * включая прямоугольники глифов и таблицу кернинга. */
-bool read_layout(FVM_SWFReader &reader, unsigned int flags, size_t glyph_count)
+bool read_layout(FVM_SWFReader &reader, size_t glyph_count, FVM_SWFFont &font)
 {
-    unsigned int code_bytes = (flags & FVM_SWF_FONT_WIDE_CODES) ? 2 : 1;
-    if (!reader.skip(glyph_count * code_bytes))
+    const unsigned int code_bytes = (font.flags & FVM_SWF_FONT_WIDE_CODES) ? 2 : 1;
+    font.codes.resize(glyph_count);
+    for (size_t index = 0; index < glyph_count; ++index)
     {
-        return false;
+        font.codes[index] = (unsigned int)reader.integer(code_bytes);
     }
-    if (flags & FVM_SWF_FONT_HAS_LAYOUT)
+    if (font.flags & FVM_SWF_FONT_HAS_LAYOUT)
     {
-        if (!reader.skip(FVM_SWF_FONT_LAYOUT_HEADER_BYTES + glyph_count * 2))
+        font.ascent = reader.signed_integer16();
+        font.descent = reader.signed_integer16();
+        font.leading = reader.signed_integer16();
+        font.advances.resize(glyph_count);
+        for (size_t index = 0; index < glyph_count; ++index)
         {
-            return false;
+            font.advances[index] = reader.signed_integer16();
         }
         for (size_t index = 0; index < glyph_count; ++index)
         {
@@ -185,7 +190,9 @@ FVM_Result fvm_swf_read_font(const unsigned char *bytes, size_t size, unsigned i
     {
         offsets[glyph_count] = available;
     }
-    else if (!table.skip(offsets[glyph_count] - table.position()) || !read_layout(table, flags, glyph_count))
+    FVM_SWFFont font;
+    font.flags = flags;
+    if (!legacy && (!table.skip(offsets[glyph_count] - table.position()) || !read_layout(table, glyph_count, font)))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -194,14 +201,13 @@ FVM_Result fvm_swf_read_font(const unsigned char *bytes, size_t size, unsigned i
         return FVM_INVALID_ARGUMENT;
     }
 
-    FVM_SWFFont font;
     FVM_Result result = read_glyphs(bytes + table_start, offsets, resources, font);
     if (result == FVM_OK)
     {
-        out.id = id;
-        out.tag = tag;
-        out.name.swap(name);
-        out.glyphs.swap(font.glyphs);
+        font.id = id;
+        font.tag = tag;
+        font.name.swap(name);
+        out.take(font);
     }
     return result;
 }

@@ -413,10 +413,7 @@ FVM_Result fvm_desktop_http_transfer_data(const char *reference, const char *bas
         FVM_Result result;
         memset(&response, 0, sizeof(response));
         result = http_fetch(reference, base, write, sink, resolved, capacity, control, 0, &response, 0);
-        if (response.status >= 100 && response.status <= (int)FVM_AVM1_DATA_MAX_HTTP_STATUS)
-        {
-            data->status = (unsigned int)response.status;
-        }
+        data->status = fvm_http_data_status(response.status);
         return result == FVM_OK && fvm_http_redirect_status(response.status) ? FVM_ERROR : result;
     }
     return fvm_http_redirect_fetch(reference, base, write, sink, resolved, capacity, &data->policy, control,

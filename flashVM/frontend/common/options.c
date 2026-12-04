@@ -457,7 +457,7 @@ void fvm_desktop_help(const char *program)
     puts("  --async-loads           Keep timeline/timers running during network child/form fetches");
     puts("  --background-loads      Fetch network bytes on joined workers; pump the active window");
     puts("  --http-ca-file PATH     Explicit PEM trust for every TLS hop; requires a worker load mode");
-    puts("  --redirects N           Explicit HTTP GET redirect profile, 0..8 transitions per load");
+    puts("  --redirects N           Follow up to N HTTP redirects per load, 0..8 (includes data-object POST)");
     puts("                          Requires --async-loads or --background-loads; default disabled");
     puts("  --load-timeout MS       Total cooperative job budget, 0..2147483647 (0 disables)");
     puts("  --load-progress         Log owner-thread network request phases and body bytes");
@@ -471,7 +471,7 @@ void fvm_desktop_help(const char *program)
     puts("  --stats                 Print interpreter/JIT and presentation counters after playback");
     puts("  --                      Treat remaining arguments as filenames");
     puts(
-        "Network input and data-object POST require a CURL or SOCKET_HTTP provider; GET redirects use explicit policy.");
+        "Network input and data-object POST require a CURL or SOCKET_HTTP provider. Redirects use explicit policy.");
     puts("Single-file playback loops until window close/Escape; playlists run each file once.");
     puts("HostInput exposes logical pointer/buttons, arrows/space, key transitions and counters.");
     puts("Controls: Escape/window close exits the entire playlist. Resize preserves aspect.");

@@ -180,6 +180,7 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->timers_dispatching = false;
     context->xml_sockets = 0;
     context->local_connections = 0;
+    context->local_connection_ipc = false;
     context->xml_socket_policy = 0;
     context->xml_socket_policy_data = 0;
     context->avm1_connections_dispatching = false;
@@ -203,6 +204,9 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->movieclip_sound_callback = 0;
     context->movieclip_sound_userdata = 0;
     context->movieclip_sound_busy = false;
+    context->script_sound_callback = 0;
+    context->script_sound_userdata = 0;
+    context->script_sound_sequence = 0;
     std::memset(&context->keyboard, 0, sizeof(context->keyboard));
     context->keyboard.struct_size = sizeof(context->keyboard);
     context->keyboard_focus = 0; /* [GC:] No selected clip before host input setup. */

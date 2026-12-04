@@ -338,12 +338,13 @@ FVM_Result inspect_timeline(FVM_Context *context,
                 }
                 asset.name = (const char *)(p + pos);
                 pos = (size_t)(zero - p) + 1;
-                if (known.find(asset.id) == known.end())
+                const fvm_detail::map<unsigned long, bool>::const_iterator definition = known.find(asset.id);
+                if (definition == known.end())
                 {
                     return FVM_INVALID_ARGUMENT;
                 }
-                /* Sound linkage needs Sound.attachSound support, not a visual symbol binding. */
-                if (!known.find(asset.id)->second)
+                asset.sound = !definition->second;
+                if (asset.sound && timeline.sound_ids.find(asset.id) == timeline.sound_ids.end())
                 {
                     return FVM_UNSUPPORTED;
                 }

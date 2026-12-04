@@ -30,6 +30,15 @@ typedef int (*FVM_AVM1XMLSocketPolicy)(void *userdata, const char *source, const
 FVM_API FVM_Result fvm_avm1_set_xml_socket_policy(FVM_Context *, FVM_AVM1XMLSocketPolicy, void *userdata);
 
 
+/* EN: Enable same-effective-UID LocalConnection between Linux OS_PORTS
+ * processes on the context owner. Call before binding or queuing sends.
+ * Repeated enabling is allowed. Other builds return FVM_UNSUPPORTED.
+ * RU: Разрешить LocalConnection между процессами одного UID в Linux
+ * OS_PORTS. Вызвать у владельца до регистрации или отправки. Повторный
+ * вызов допустим. Другие сборки возвращают FVM_UNSUPPORTED. */
+FVM_API FVM_Result fvm_avm1_enable_local_connection_ipc(FVM_Context *);
+
+
 /* [GC:] EN: Deliver queued XMLSocket and LocalConnection events on the context owner.
  * No DNS, TCP or waiting for peer contexts. Optional pending is set while
  * connections or messages can still produce events. Safe at host idle points.

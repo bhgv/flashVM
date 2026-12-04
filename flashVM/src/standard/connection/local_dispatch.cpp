@@ -66,11 +66,16 @@ FVM_Result authorize(FVM_Context *context, Binding *binding, const Message &mess
 
 /* [GC:] EN: Decode the payload into the receiver heap and invoke its selected method.
  * RU: Декодировать аргументы в куче получателя и вызвать выбранный метод. */
-FVM_Result invoke(FVM_Context *context, Binding *binding, const Message &message)
+FVM_Result invoke(FVM_Context *context, Binding *binding, const Message &message, bool &delivered)
 {
     fvm_detail::vector<FVM_Value> values;
     FVM_Object *object = binding->object;
     FVM_Result result = fvm_sol::read_arguments(context, binding->factories, message.bytes, values);
+    if (message.route_id && (result == FVM_INVALID_ARGUMENT || result == FVM_UNSUPPORTED))
+    {
+        delivered = false;
+        return FVM_OK;
+    }
     if (result == FVM_OK)
     {
         result = fvm_object_call_optional_bytes(context, object, message.method.data(), message.method.size(),
@@ -100,7 +105,7 @@ FVM_Result process_local(FVM_Context *context, FVM_LocalConnectionState *owner, 
         active = receiver(owner, message.destination);
         if (active && active->object == object)
         {
-            result = invoke(context, active, message);
+            result = invoke(context, active, message, allowed);
         }
     }
     return result;
@@ -117,10 +122,11 @@ FVM_Result deliver(FVM_Context *context, Binding *binding, const Message &messag
     FVM_Object *object = binding ? binding->object : 0;
     FVM_Result result = authorize(context, binding, message, delivered);
     Binding *active = receiver(context->local_connections, message.destination);
-    delivered = delivered && active && active->object == object;
+    delivered = delivered && active && active->object == object &&
+        (!message.route_id || active->route_id == message.route_id);
     if (result == FVM_OK && delivered)
     {
-        result = invoke(context, active, message);
+        result = invoke(context, active, message, delivered);
     }
     return result;
 }
@@ -169,7 +175,7 @@ FVM_Result poll_local_connection(FVM_Context *context, int &pending)
     const unsigned int receipts = queued(owner->receipts);
     const unsigned int incoming = queued(owner->inbox);
     const unsigned int outgoing = owner->outgoing.count;
-    FVM_Result result = FVM_OK;
+    FVM_Result result = context->local_connection_ipc ? ipc_poll(context, owner) : FVM_OK;
     for (unsigned int i = 0; i < receipts && result == FVM_OK; ++i)
     {
         Message *message = take(owner->receipts);
@@ -188,7 +194,7 @@ FVM_Result poll_local_connection(FVM_Context *context, int &pending)
         Message *message = owner->outgoing.pop();
         bool handed_off;
         fvm_local::Binding *binding = route(owner, message, handed_off);
-        if (!handed_off)
+        if (!handed_off && !fvm_local::ipc_post(owner, message))
         {
             result = process_local(context, owner, binding, *message);
             delete message;

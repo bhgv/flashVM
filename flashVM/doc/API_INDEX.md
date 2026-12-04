@@ -116,7 +116,7 @@ These inspect controls without automatically scheduling playback.
 [`fvm_swf_sound_event_submit`](../include/flashvm/swf_sound.h#L196) applies one bounded styled voice to a dedicated
 channel: [playback contract](SWF_SOUND_PLAYBACK.md).
 
-Prepared independent sequential voices: [`FVM_SWFSoundVoice`](../src/swf/sound_voice.cpp#L12), [`FVM_SWFSoundVoiceInfo`](../include/flashvm/swf_sound.h#L83),
+Prepared independent sequential voices: [`FVM_SWFSoundVoice`](../src/swf/sound_voice.cpp#L13), [`FVM_SWFSoundVoiceInfo`](../include/flashvm/swf_sound.h#L83),
 [`fvm_swf_sound_voice_open`](../include/flashvm/swf_sound.h#L100), [`fvm_swf_sound_voice_read`](../include/flashvm/swf_sound.h#L158), [`fvm_swf_sound_voice_info`](../include/flashvm/swf_sound.h#L142),
 [`fvm_swf_sound_voice_close`](../include/flashvm/swf_sound.h#L162) — [incremental voice contracts](SWF_SOUND_VOICES.md).
 Source PCM is retained once; snapshot reads allocate nothing and outlive the VM.
@@ -283,7 +283,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_movieclip_set_sound_callback` | function | [include/flashvm/movieclip.h:25](../include/flashvm/movieclip.h#L25) |
 | `fvm_movieclip_swf_document_info` | function | [include/flashvm/movieclip.h:41](../include/flashvm/movieclip.h#L41) |
 | `FVM_MovieClipSoundCallback` | callback typedef | [include/flashvm/movieclip.h:20](../include/flashvm/movieclip.h#L20) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:170](../src/core/runtime.hpp#L170) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:171](../src/core/runtime.hpp#L171) |
 | `fvm_object_call` | function | [include/flashvm/value.h:184](../include/flashvm/value.h#L184) |
 | `fvm_register_function` | function | [include/flashvm/value.h:153](../include/flashvm/value.h#L153) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
@@ -334,7 +334,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_SWFSoundInfo` | struct | [include/flashvm/swf_sound.h:16](../include/flashvm/swf_sound.h#L16) |
 | `FVM_SWFSoundMixerConfig` | struct | [include/flashvm/swf_sound_mixer.h:33](../include/flashvm/swf_sound_mixer.h#L33) |
 | `FVM_SWFSoundOutputInfo` | struct | [include/flashvm/swf_sound_output.h:38](../include/flashvm/swf_sound_output.h#L38) |
-| `FVM_SWFSoundVoice` | struct | [src/swf/sound_voice.cpp:12](../src/swf/sound_voice.cpp#L12) |
+| `FVM_SWFSoundVoice` | struct | [src/swf/sound_voice.cpp:13](../src/swf/sound_voice.cpp#L13) |
 | `FVM_SWFSoundVoiceInfo` | struct | [include/flashvm/swf_sound.h:83](../include/flashvm/swf_sound.h#L83) |
 | `fvm_table_set_metatable` | function | [include/flashvm/table.h:34](../include/flashvm/table.h#L34) |
 | `fvm_timers_poll` | function | [include/flashvm/timers.h:22](../include/flashvm/timers.h#L22) |

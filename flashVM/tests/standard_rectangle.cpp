@@ -99,6 +99,8 @@ static void transported(FVM_Context *c, FVM_Object *o)
     point(c, o, "size", 10, 20);
 }
 #ifndef FVM_RECTANGLE_FIXTURE_ONLY
+#include "rectangle_missing_points.inc"
+
 static unsigned override_calls = 0;
 
 
@@ -452,6 +454,7 @@ int main()
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
+    missing_points(c);
     fvm_context_destroy(other);
     fvm_context_destroy(c);
     fvm_runtime_destroy(rt);

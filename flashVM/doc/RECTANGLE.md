@@ -24,6 +24,19 @@ standard_rectangle.cpp проверяет все публичные методы
 Установка библиотеки с отказами покрыта geometry_allocation.cpp.
 Учебный AS2 пример: examples/embedding/geometry/example_as2.as.
 
+При восстановлении графа поля конструктора и метода выбирают обработчики
+Rectangle, а поля геттеров и сеттеров выбирают аксессоры MovieClip там, где
+их исторические номера совпадают. Поэтому ранее записанный прямоугольник
+снова поддерживает clone и фабрики.
+[Восстановление обработчиков](../src/capi/serialization_c.cpp)
+
+В загруженном SWF присваивание `undefined` свойству `topLeft` делает
+`x` и `y` неопределёнными, а размеры становятся `NaN`. Для `bottomRight`
+в `NaN` переходят только размеры. Присваивание `size` сохраняет
+`undefined` в ширине и высоте. Без аргументов `containsPoint()` возвращает
+`undefined`, `offsetPoint()` записывает `NaN` в координаты, а
+`inflatePoint()` записывает `NaN` и в координаты, и в размеры.
+
 Это контрольная точка, а не полная совместимость. Точный порядок всех
 getter/valueOf, строковые сравнения, все случаи NaN/Infinity, абстрактное
 сравнение equals и Math overrides требуют эталонных сценариев и доработки.
@@ -45,6 +58,18 @@ selected override dispatch, queue/file/loopback TCP restoration without installe
 classes and GC. rectangle_allocation.cpp injects allocation failure through
 result factories and verifies unchanged inputs; standard installation injection
 is covered separately. The AS2 tutorial is intended for an external compiler.
+
+Graph restoration uses the constructor or method slot to resolve historical
+Rectangle IDs that share numbers with MovieClip getter and setter slots.
+Previously saved rectangles can call clone and use their factories.
+[Callback restoration](../src/capi/serialization_c.cpp)
+
+In a loaded SWF, assigning `undefined` to `topLeft` sets `x` and `y`
+to undefined and computes NaN dimensions. Assigning it to `bottomRight`
+computes NaN dimensions. Assigning it to `size` sets both dimensions to
+undefined. With no arguments, `containsPoint()` returns undefined,
+`offsetPoint()` writes NaN to the origin and `inflatePoint()` writes NaN
+to the origin and dimensions.
 
 Complete getter/coercion order, string comparisons, exceptional numeric values,
 abstract equals and overridden Math behavior remain conformance work. Bidirectional loopback TCP uses separate contexts in one process;

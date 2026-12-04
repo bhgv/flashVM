@@ -5,6 +5,7 @@
 #ifndef FVM_LOCAL_CONNECTION_HPP
 #define FVM_LOCAL_CONNECTION_HPP /* Private in-runtime channel contracts. */
 #include "connections.hpp"
+#include "local_ipc.hpp"
 #include "../shared/sol.hpp"
 
 namespace fvm_local
@@ -39,6 +40,8 @@ struct Message
     bool source_secure;              /* Sender originated in HTTPS. */
     bool source_remote;              /* Sender originated in HTTP(S). */
     bool reachable;                  /* A receiver was present when send was called. */
+    Endpoint ipc;                    /* Owned endpoint when sent to another process. */
+    unsigned long route_id;          /* Identity of the listener that accepted this packet. */
     bool delivered;                  /* Recipient admitted the dispatch. */
 };
 
@@ -65,6 +68,9 @@ struct Binding
     Binding *next;                  /* Route link protected by the registry lock. */
     Name name;                      /* Registered canonical route. */
     fvm_connections::Origin origin; /* Origin copied by the receiving owner at connect. */
+    Endpoint listener;              /* Bound process-level socket if enabled. */
+    Endpoint accepted;              /* At most one partially received request. */
+    unsigned long route_id;         /* Distinguishes a binding from a later rebind. */
     FVM_Object *object;              /* [GC:] Subscriber, dereferenced by its owner only. */
     FVM_Object *factories;           /* [GC:] Original Date and XML constructors for AMF0. */
 };
@@ -91,10 +97,13 @@ struct FVM_LocalConnectionState
     fvm_local::Binding *bindings;    /* Routes managed by the owner under the registry lock. */
     fvm_local::Queue inbox;          /* Other owners publish under the registry lock. */
     fvm_local::Queue receipts;       /* Other owners publish under the registry lock. */
+    fvm_local::Queue ipc_sent;       /* Owner-only messages waiting for process receipts. */
     fvm_local::Queue outgoing;       /* Owner-only sends waiting for end of turn. */
     fvm_local::Pending *pending;     /* [GC:] Owner-only sender pins through completion. */
     unsigned int binding_count;      /* Count of owner routes. */
     unsigned int pending_count;      /* Count of sender pins. */
+    unsigned long ipc_cursor;         /* Most recently polled IPC listener. */
+    unsigned long last_route;         /* Monotonic binding identity for IPC delivery. */
     unsigned long last_ticket;        /* Monotonic sender sequence. */
 
     explicit FVM_LocalConnectionState(FVM_Runtime *);
@@ -118,6 +127,11 @@ FVM_LocalConnectionState *state(FVM_Context *);
  * RU: Зарегистрировать или удалить маршрут с удержанием объектов владельца. */
 FVM_Result bind(FVM_Context *, FVM_Object *, FVM_Object *, const Name &, const fvm_connections::Origin &, FVM_Value *);
 void unbind(FVM_Context *, FVM_Object *);
+
+
+/* EN: Test a native method name against the reserved APIs.
+ * RU: Проверить нативное имя метода на совпадение с зарезервированными API. */
+bool reserved_method(const fvm_detail::string &);
 
 
 /* EN: Snapshot route presence without entering another context.

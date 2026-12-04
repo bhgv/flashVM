@@ -23,6 +23,7 @@
 #include "flashvm/input.h"
 #include "flashvm/keyboard.h"
 #include "flashvm/movieclip.h"
+#include "../swf/script_sound.h"
 #include "flashvm/stage.h"
 #include "flashvm/input_queue.h"
 #include "flashvm/avm1_data.h"
@@ -365,6 +366,7 @@ struct FVM_Context
     bool timers_dispatching;     /* Prevent recursive polling and destruction during callbacks. */
     FVM_XmlSocketConnection *xml_sockets; /* [GC:] Owned TCP attempts with independent instance pins. */
     FVM_LocalConnectionState *local_connections; /* [GC:] Owner routes and sender pins. */
+    bool local_connection_ipc; /* Opt in to same-user process routes on this owner. */
     FVM_AVM1XMLSocketPolicy xml_socket_policy; /* Borrowed host authorization for future connects. */
     void *xml_socket_policy_data;             /* Borrowed through replacement or teardown. */
     bool avm1_connections_dispatching;        /* Suppress nested connection event delivery. */
@@ -407,6 +409,9 @@ struct FVM_Context
     void *movieclip_sound_userdata;   /* Borrowed until callback replacement or context destruction. */
     bool movieclip_sound_busy;        /* Reject recursive delivery/source replacement during a
                                       notification. */
+    FVM_ScriptSoundCallback script_sound_callback; /* Borrowed owner-thread linked-audio provider. */
+    void *script_sound_userdata;                  /* Borrowed until provider replacement or teardown. */
+    unsigned long script_sound_sequence;          /* Monotonic numeric Sound instance identities. */
     fvm_detail::vector<FVM_AudioStopBinding *>
         audio_stop_bindings;          /* Context-owned, always-called native stop controls. */
     fvm_detail::vector<FVM_AudioChannel *>

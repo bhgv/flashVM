@@ -3,6 +3,10 @@
 Password display and restrict filtering are supported for device TextFields.
 See [authored text and input](SWF_AUTHORED_TEXT.md).
 
+An authored TextField can use an embedded SWF face and switch between embedded
+and registered device outlines through `embedFonts`.
+[Embedded outlines](SWF_AUTHORED_TEXT.md#embedded-outlines-in-a-textfield)
+
 bottomScroll now joins the native edit event trigger; folded descriptor discovery consumes shared work before publication: [contract](TEXT_VISIBLE_EVENTS.md).
 
 
@@ -124,11 +128,11 @@ and script-itemization restrictions. Tabs/soft hyphens and unsupported layout
 requests can be stored as text but fail when measured/exported.
 
 Known unsupported display/input properties (html/htmlText, border,
-background, embedFonts, selectable, antialias settings,
+background, selectable, antialias settings,
 filters and display transforms) explicitly return UNSUPPORTED on access/write.
 Likewise replaceSel and display-node methods are blocked.
 There is no timeline, MovieClip.createTextField, HTML parser, styled spans,
-selection/caret/input editing, font fallback, SWF embedded font decoding or
+selection/caret/input editing, font fallback or
 complete display list in this checkpoint. Direct new TextField is unsupported;
 host construction is the explicit temporary bridge.
 

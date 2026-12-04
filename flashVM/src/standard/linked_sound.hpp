@@ -1,0 +1,17 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Install the native AS1/AS2 Sound class and portable class callbacks.
+ * RU: Установить нативный класс AS1/AS2 Sound и переносимые обработчики класса.
+ */
+#ifndef FVM_LINKED_SOUND_HPP
+#define FVM_LINKED_SOUND_HPP /* Private standard-library declaration. */
+#include "connection/connections.hpp"
+
+#define FVM_LINKED_SOUND_VERSION 0x0008U /* Sound appears in SWF5. */
+#define FVM_LINKED_SOUND_TIME_VERSION 0x0080U /* Duration and position appear in SWF6. */
+
+/* [GC:] Stage the class and its prototype in the unpublished standard namespace. */
+FVM_Result fvm_linked_sound_stage(FVM_Context *, fvm_connections::Properties &);
+/* Resolve a class callback's stable graph ID in either direction. */
+unsigned long fvm_linked_sound_callback_id(FVM_NativeFunction);
+FVM_NativeFunction fvm_linked_sound_callback_from_id(unsigned long);
+#endif

@@ -8,9 +8,10 @@
 
 
 /* [GC:] EN: Make a fresh TextField from a private symbol in the owning context.
- * The unpublished clip state retains the field on success. A registered
- * device family is required at placement time.
+ * The unpublished clip state retains the field on success. A device field
+ * requires a registered family. An outline field retains its authored face.
  * RU: Создать TextField из внутреннего символа. При успехе неопубликованное
- * состояние клипа удерживает поле. Требуется зарегистрированный системный шрифт. */
+ * состояние клипа удерживает поле. Для системного поля нужен зарегистрированный
+ * шрифт. Поле с контурами сохраняет встроенный шрифт. */
 FVM_Result fvm_movieclip_attach_authored_text(FVM_Context *context, FVM_Object *symbol, FVM_Object *clip_state);
 #endif

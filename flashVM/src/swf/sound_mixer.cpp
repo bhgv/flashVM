@@ -2,6 +2,7 @@
 #include "flashvm/swf_sound_mixer.h"
 #include "sound_mixer_constants.h"
 #include "sound_constants.h"
+#include "script_sound.h"
 #include "../details/vector.hpp"
 #include <climits>
 #include <cstring>
@@ -18,6 +19,8 @@ struct FVM_SWFSoundMixerSlot
     unsigned long phase;          /* Exact fractional source position, numerator with output-rate denominator. */
     size_t release_frames;        /* Total opt-in stop-by-ID release duration; zero means normal voice. */
     size_t release_left;          /* Remaining output frames including the zero endpoint. */
+    unsigned long script_instance; /* AVM1 playback owner, or zero for timeline voices. */
+    double gains[FVM_SWF_SOUND_MIXER_CHANNELS]; /* Left and right sound percentages after normalization. */
     bool converted;               /* Use rational conversion only for mismatched source/output geometry. */
     bool ready;                   /* Left/right lookahead has been initialized by a validated read. */
     bool left_valid;              /* A current source frame remains audible even after voice lookahead reaches
@@ -30,8 +33,9 @@ struct FVM_SWFSoundMixerSlot
     /* Make construction/partial allocation cleanup safe before accepting any events. */
     FVM_SWFSoundMixerSlot()
         : voice(0), sound_id(0), source_rate(0), source_channels(0), phase(0), release_frames(0), release_left(0),
-          converted(false), ready(false), left_valid(false), right_valid(false)
+          script_instance(0), converted(false), ready(false), left_valid(false), right_valid(false)
     {
+        gains[0] = gains[1] = 1;
     }
 };
 
@@ -75,6 +79,68 @@ static bool mixer_rate(unsigned int rate)
 }
 
 
+/* Retire immediately or begin the configured release on one occupied slot. */
+static void release_slot(FVM_SWFSoundMixer *, size_t);
+
+
+/* EN/RU: See script_sound.h. / См. script_sound.h. */
+extern "C" void fvm_script_sound_gains(int volume, int pan, double *left, double *right)
+{
+    const int limit = FVM_SCRIPT_SOUND_GAIN_MAX;
+    volume = volume < 0 ? 0 : volume > limit ? limit : volume;
+    pan = pan < -limit ? -limit : pan > limit ? limit : pan;
+    const double level = static_cast<double>(volume) / limit;
+    *left = pan > 0 ? level * (limit - pan) / limit : level;
+    *right = pan < 0 ? level * (limit + pan) / limit : level;
+}
+
+
+/* EN/RU: See script_sound.h. / См. script_sound.h. */
+extern "C" FVM_Result fvm_script_sound_mixer_control(FVM_SWFSoundMixer *mixer, FVM_ScriptSoundRequest *request)
+{
+    if (!mixer || !request ||
+        (request->operation != FVM_SCRIPT_SOUND_TRANSFORM && request->operation != FVM_SCRIPT_SOUND_POSITION &&
+         request->operation != FVM_SCRIPT_SOUND_STOP) ||
+        !request->instance)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    for (size_t i = 0; i < mixer->slots.size(); ++i)
+    {
+        FVM_SWFSoundMixerSlot &slot = mixer->slots[i];
+        if (!slot.voice || slot.script_instance != request->instance || slot.release_frames)
+        {
+            continue;
+        }
+        if (request->operation == FVM_SCRIPT_SOUND_TRANSFORM)
+        {
+            fvm_script_sound_gains(request->volume, request->pan, &slot.gains[0], &slot.gains[1]);
+        }
+        else if (request->operation == FVM_SCRIPT_SOUND_STOP)
+        {
+            if (!request->sound_id || request->sound_id == slot.sound_id)
+            {
+                release_slot(mixer, i);
+            }
+        }
+        else
+        {
+            FVM_SWFSoundVoiceInfo progress;
+            progress.struct_size = sizeof(progress);
+            const FVM_Result result = fvm_swf_sound_voice_info(slot.voice, &progress);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+            request->seconds = (static_cast<double>(progress.source_first) + progress.frame_in_play) /
+                progress.sample_rate;
+            break;
+        }
+    }
+    return FVM_OK;
+}
+
+
 /* Retire exactly one occupied slot, releasing native PCM/envelope storage without allocation. */
 static void retire(FVM_SWFSoundMixer *mixer, size_t slot)
 {
@@ -83,6 +149,26 @@ static void retire(FVM_SWFSoundMixer *mixer, size_t slot)
         fvm_swf_sound_voice_close(mixer->slots[slot].voice);
         mixer->slots[slot].voice = 0;
         --mixer->info.active_voices;
+    }
+}
+
+
+/* EN: Stop one voice according to mixer policy. / RU: Остановить голос по настройкам микшера. */
+static void release_slot(FVM_SWFSoundMixer *mixer, size_t index)
+{
+    FVM_SWFSoundMixerSlot &slot = mixer->slots[index];
+    if (!(mixer->config.flags & FVM_SWF_SOUND_MIXER_DECLICK))
+    {
+        retire(mixer, index);
+    }
+    else if (!slot.release_frames)
+    {
+        slot.release_frames = mixer->info.sample_rate / FVM_SWF_SOUND_RELEASE_DIVISOR;
+        if (slot.release_frames < FVM_SWF_SOUND_RELEASE_MIN)
+        {
+            slot.release_frames = FVM_SWF_SOUND_RELEASE_MIN;
+        }
+        slot.release_left = slot.release_frames;
     }
 }
 
@@ -194,20 +280,7 @@ extern "C" FVM_Result fvm_swf_sound_mixer_stop_id(FVM_SWFSoundMixer *mixer, unsi
     {
         if (mixer->slots[i].voice && mixer->slots[i].sound_id == sound_id)
         {
-            FVM_SWFSoundMixerSlot &slot = mixer->slots[i];
-            if (!(mixer->config.flags & FVM_SWF_SOUND_MIXER_DECLICK))
-            {
-                retire(mixer, i);
-            }
-            else if (!slot.release_frames)
-            {
-                slot.release_frames = mixer->info.sample_rate / FVM_SWF_SOUND_RELEASE_DIVISOR;
-                if (slot.release_frames < FVM_SWF_SOUND_RELEASE_MIN)
-                {
-                    slot.release_frames = FVM_SWF_SOUND_RELEASE_MIN;
-                }
-                slot.release_left = slot.release_frames;
-            }
+            release_slot(mixer, i);
         }
     }
     return FVM_OK;
@@ -338,6 +411,7 @@ fvm_swf_sound_mixer_submit_prepared_bounded(FVM_SWFSoundMixer *mixer, FVM_SWFSou
             FVM_SWFSoundMixerSlot &slot = mixer->slots[i];
             slot.sound_id = progress.sound_id;
             slot.voice = *voice;
+            slot.script_instance = fvm_script_sound_voice_gains(*voice, &slot.gains[0], &slot.gains[1]);
             slot.source_rate = progress.sample_rate;
             slot.source_channels = progress.channels;
             slot.phase = 0;
@@ -470,7 +544,9 @@ static bool converted_slice(FVM_SWFSoundMixer *mixer, FVM_SWFSoundMixerSlot &slo
             {
                 value *= (double)(slot.release_left - 1) / (slot.release_frames - 1);
             }
-            mixer->sum[frame * channels + channel] += (long)value;
+            const double gain = channels == FVM_SWF_SOUND_MONO_CHANNELS
+                ? (slot.gains[0] + slot.gains[1]) * 0.5 : slot.gains[channel];
+            mixer->sum[frame * channels + channel] += (long)(value * gain);
         }
         if (slot.release_frames && --slot.release_left == 0)
         {
@@ -548,7 +624,9 @@ mixer_read(FVM_SWFSoundMixer *mixer, size_t frames, short *out, size_t capacity,
                 for (unsigned int channel = 0; channel < mixer->info.channels; ++channel)
                 {
                     size_t j = frame * mixer->info.channels + channel;
-                    mixer->sum[j] += (long)(mixer->source[j] * gain);
+                    const double level = mixer->info.channels == FVM_SWF_SOUND_MONO_CHANNELS
+                        ? (slot.gains[0] + slot.gains[1]) * 0.5 : slot.gains[channel];
+                    mixer->sum[j] += (long)(mixer->source[j] * gain * level);
                 }
                 if (slot.release_frames && --slot.release_left == 0)
                 {

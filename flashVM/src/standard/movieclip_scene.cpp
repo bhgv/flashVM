@@ -1,6 +1,7 @@
 /* FlashVM: incremental and seek reconstruction of managed SWF display lists. */
 #include "movieclip_scene.hpp"
 #include "movieclip_tab_focus.hpp"
+#include "movieclip_video.hpp"
 #include "movieclip_constants.h"
 #include "scene_constants.h"
 #include "../swf/format_constants.h"

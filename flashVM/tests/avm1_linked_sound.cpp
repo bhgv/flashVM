@@ -1,0 +1,163 @@
+/* Exercise real linked AVM1 playback through an embedding mixer without a sound device. */
+#include "flashvm/gc.h"
+#include "flashvm/standard.h"
+#include "flashvm/swf.h"
+#include "../src/swf/script_sound.h"
+#include "swf_sound_fixture.hpp"
+#include <cstdio>
+#include <cstdlib>
+#include <cmath>
+
+#define CHECK(condition)                                                                                               \
+    do                                                                                                                 \
+    {                                                                                                                  \
+        if (!(condition))                                                                                              \
+        {                                                                                                              \
+            std::fprintf(stderr, "%s:%d: %s\n", __FILE__, __LINE__, #condition);                                        \
+            std::exit(EXIT_FAILURE);                                                                                   \
+        }                                                                                                              \
+    } while (0)
+
+namespace
+{
+using namespace sound_fixture;
+
+const unsigned rate = 11025;
+const unsigned frames = 24;
+const unsigned short id = 7;
+
+struct Audio
+{
+    FVM_SWFSoundMixer *mixer;
+    unsigned starts, stops;
+};
+
+FVM_Result process(FVM_Context *context, FVM_Object *, FVM_ScriptSoundRequest *request, void *userdata)
+{
+    Audio &audio = *static_cast<Audio *>(userdata);
+    if (request->instance && request->operation == FVM_SCRIPT_SOUND_STOP)
+    {
+        ++audio.stops;
+        return fvm_script_sound_mixer_control(audio.mixer, request);
+    }
+    if (request->operation == FVM_SCRIPT_SOUND_STOP)
+    {
+        ++audio.stops;
+        return request->sound_id ? fvm_swf_sound_mixer_stop_id(audio.mixer, request->sound_id)
+                                 : fvm_swf_sound_mixer_stop_all(audio.mixer);
+    }
+    if (request->operation != FVM_SCRIPT_SOUND_START)
+    {
+        return fvm_script_sound_mixer_control(audio.mixer, request);
+    }
+    CHECK(request->sound_id == id && request->plays == 2);
+    ++audio.starts;
+    FVM_SWFSoundVoice *voice = 0;
+    FVM_Result result = fvm_script_sound_open(context, request, 4096, &voice);
+    if (result == FVM_OK)
+    {
+        result = fvm_swf_sound_mixer_submit_prepared(audio.mixer, &voice);
+    }
+    fvm_swf_sound_voice_close(voice);
+    return result;
+}
+
+Bytes audio_movie(bool exported, unsigned version)
+{
+    Bytes tags, pcm, links;
+    for (unsigned i = 0; i < frames; ++i)
+    {
+        word(pcm, (i + 1U) * 200U);
+        word(pcm, 65536U - (i + 1U) * 200U);
+    }
+    tag(tags, 14, sound(id, 0x37, frames, pcm.begin(), pcm.size()));
+    if (exported)
+    {
+        word(links, 1);
+        word(links, id);
+        const char name[] = "linked";
+        for (size_t i = 0; i < sizeof(name); ++i)
+        {
+            links.push_back(name[i]);
+        }
+        tag(tags, 56, links);
+    }
+    return movie(tags, version);
+}
+
+FVM_Value call(FVM_Context *context, FVM_Object *object, const char *name, unsigned argc = 0,
+    const FVM_Value *argv = 0)
+{
+    FVM_Value result;
+    CHECK(fvm_object_call(context, object, name, argc, argv, &result) == FVM_OK);
+    return result;
+}
+
+double number(FVM_Context *context, FVM_Object *object, const char *name)
+{
+    FVM_Value result;
+    CHECK(fvm_object_get(context, object, name, &result) == FVM_OK && result.type == FVM_VALUE_NUMBER);
+    return result.number;
+}
+}
+
+int main()
+{
+    FVM_Config config;
+    FVM_Runtime *runtime = 0;
+    FVM_Context *context = 0;
+    CHECK(fvm_config_init(&config) == FVM_OK && fvm_runtime_create(&config, &runtime) == FVM_OK &&
+        fvm_context_create(runtime, &context) == FVM_OK);
+    const Bytes source = audio_movie(true, 8);
+    CHECK(fvm_load_memory(context, source.begin(), source.size()) == FVM_OK &&
+        fvm_standard_install(context) == FVM_OK);
+    FVM_Object *root = 0;
+    CHECK(fvm_swf_root(context, &root) == FVM_OK && fvm_script_sound_has_exports(root));
+    Audio audio = {0, 0, 0};
+    CHECK(fvm_swf_sound_mixer_create(rate, 2, 4, &audio.mixer) == FVM_OK &&
+        fvm_script_sound_set_callback(context, process, &audio) == FVM_OK);
+    FVM_Object *object = 0;
+    CHECK(fvm_construct(context, "Sound", 0, 0, &object) == FVM_OK && fvm_gc_pin(context, object) == FVM_OK);
+    CHECK(call(context, object, "getVolume").number == 100 && call(context, object, "getPan").number == 0);
+    FVM_Value linkage;
+    CHECK(fvm_value_string(&linkage, "linked") == FVM_OK);
+    call(context, object, "attachSound", 1, &linkage);
+    CHECK(number(context, object, "duration") == std::floor(frames * 1000.0 / rate + 0.5));
+    CHECK(!audio.starts);
+    FVM_Value control;
+    fvm_value_number(&control, 50);
+    call(context, object, "setVolume", 1, &control);
+    fvm_value_number(&control, -100);
+    call(context, object, "setPan", 1, &control);
+    FVM_Value start[2];
+    fvm_value_number(start, 3.5 / rate);
+    fvm_value_number(start + 1, 2);
+    call(context, object, "start", 2, start);
+    CHECK(audio.starts == 1);
+    short output[2];
+    size_t written = 0;
+    CHECK(fvm_swf_sound_mixer_read(audio.mixer, 1, output, 2, &written) == FVM_OK &&
+        written == 2 && output[0] == 400 && output[1] == 0);
+    fvm_value_number(&control, 100);
+    call(context, object, "setPan", 1, &control);
+    CHECK(fvm_swf_sound_mixer_read(audio.mixer, 1, output, 2, &written) == FVM_OK &&
+        output[0] == 0 && output[1] == -500);
+    short later[32];
+    CHECK(fvm_swf_sound_mixer_read(audio.mixer, 16, later, 32, &written) == FVM_OK &&
+        number(context, object, "position") == 1);
+    call(context, object, "stop", 1, &linkage);
+    CHECK(audio.stops == 1 && fvm_swf_sound_mixer_read(audio.mixer, 1, output, 2, &written) == FVM_OK &&
+        output[0] == 0 && output[1] == 0);
+    CHECK(fvm_gc_collect(context, 0) == FVM_OK);
+    call(context, object, "start", 2, start);
+    CHECK(audio.starts == 2);
+    const Bytes replacement = audio_movie(false, 8);
+    CHECK(fvm_load_memory(context, replacement.begin(), replacement.size()) == FVM_OK);
+    call(context, object, "start", 2, start);
+    CHECK(audio.starts == 2);
+    CHECK(fvm_script_sound_set_callback(context, 0, 0) == FVM_OK);
+    fvm_swf_sound_mixer_close(audio.mixer);
+    fvm_context_destroy(context);
+    fvm_runtime_destroy(runtime);
+    return 0;
+}

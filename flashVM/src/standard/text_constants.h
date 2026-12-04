@@ -11,6 +11,8 @@
 #define FVM_TEXT_FONT_KEY_PREFIX 2U /* Leading NUL plus nonzero variant isolates private slots. */
 #define FVM_TEXT_FONT_MAX_FACES 16U /* Aggregate regular/styled registrations per context. */
 #define FVM_TEXT_FONT_MAX_BYTES (64UL * 1024UL * 1024UL) /* Aggregate owned font-source budget. */
+#define FVM_TEXT_EMBEDDED_FACE_INDEX (-1L) /* Portable native state marks the first face as embedded. */
+#define FVM_TEXT_FIELD_EMBEDDED_KEY "_text_outline_face" /* Managed template retained for switching font modes. */
 #define FVM_TEXT_FIELD_TAB_AVERAGE_MULTIPLIER 4.0        /* AS2 default tab interval in average character widths. */
 #define FVM_TEXT_FIELD_TAB 0x09U /* Stored tabs require actual layout admission before edits publish. */
 #define FVM_TEXT_FIELD_PASSWORD_GLYPH '*' /* Flash displays an asterisk for each hidden character. */

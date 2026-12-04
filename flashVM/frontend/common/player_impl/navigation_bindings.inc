@@ -98,6 +98,14 @@ static FVM_Result install_load_functions(FVM_Context *context, FVM_DesktopNaviga
     if (status == FVM_OK && !navigation->managed)
     {
         status = fvm_avm1_set_shared_object_storage(context, fvm_desktop_shared_storage, 0);
+        if (status == FVM_OK)
+        {
+            status = fvm_avm1_enable_local_connection_ipc(context);
+            if (status == FVM_UNSUPPORTED)
+            {
+                status = FVM_OK;
+            }
+        }
     }
     return status;
 }

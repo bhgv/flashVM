@@ -71,14 +71,42 @@ Call `close()` to unregister the receiver.
 AMF0 arguments are copied at send time, with a 40 KiB limit. Ordinary objects,
 arrays, Date and XML values can be transferred, including repeated object
 references and cycles. Each receiver owns its deserialized objects. Contexts
-that share one [`FVM_Runtime`](../src/core/runtime.hpp#L220) can exchange messages. Interprocess transport
-and Adobe player interoperability are open.
+that share one [`FVM_Runtime`](../src/core/runtime.hpp#L221) can exchange messages.
+
+## LocalConnection between Linux processes
+
+The native Linux desktop player with [`OS_PORTS`](../cmake/BuildDefinitions.cmake#L11) connects FlashVM instances
+running as the same effective user. Use the same ActionScript `connect()`
+and `send()` calls in either process. A channel can have only one listener
+in the process namespace. Its name becomes available when the listener closes
+or the process exits.
+
+The owner checks the peer's Unix credentials before exchanging a bounded
+packet. The receiver applies the same SWF domain rules as an in-runtime
+receiver. The owner loop queues the copied AMF0 packet and reads an
+acknowledgement without blocking for the other process. A missing channel,
+denial, expired exchange or disconnect produces `onStatus` with
+`level = "error"`. A pending exchange has a three-second deadline.
+
+In custom hosts, call `fvm_avm1_enable_local_connection_ipc(context)` on the owner
+before binding or sending on a context. The return is [`FVM_OK`](../include/flashvm/flashvm.h#L44) when enabled,
+[`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47) for an invalid context or an existing in-flight route,
+or [`FVM_UNSUPPORTED`](../include/flashvm/flashvm.h#L48) when the build or the host lacks Linux Unix socket binding. Repeated calls on an
+enabled context succeed. The VM owns the socket descriptors and closes them
+during context teardown. Poll both owners, including when their movies are idle.
+The desktop's managed source mode leaves this opt-in to the host.
+
+The native trust boundary is the effective Linux UID. A different program
+running with that UID can implement this wire format and supply its own
+origin metadata. Adobe player interoperability and other OS transports remain
+open. [Linux socket port](../ports/linux/local_ipc.c) ·
+[Owner dispatch](../src/standard/connection/local_ipc.cpp)
 
 ## Embedding
 
 [`fvm_advance`](../include/flashvm/flashvm.h#L97) delivers connection callbacks, including on idle calls that
 advance zero frames. [`fvm_movieclip_advance`](../include/flashvm/movieclip.h#L166) also delivers them after each
-tick. Custom owner loops can call [`fvm_avm1_poll_connections`](../include/flashvm/avm1_connections.h#L39) directly.
+tick. Custom owner loops can call [`fvm_avm1_poll_connections`](../include/flashvm/avm1_connections.h#L48) directly.
 The worker owns the TCP connection and byte buffers. ActionScript callbacks
 run on the context owner.
 
@@ -92,9 +120,13 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_advance` | function | [include/flashvm/flashvm.h:97](../include/flashvm/flashvm.h#L97) |
-| `fvm_avm1_poll_connections` | function | [include/flashvm/avm1_connections.h:39](../include/flashvm/avm1_connections.h#L39) |
+| `fvm_avm1_enable_local_connection_ipc` | function | [include/flashvm/avm1_connections.h:39](../include/flashvm/avm1_connections.h#L39) |
+| `fvm_avm1_poll_connections` | function | [include/flashvm/avm1_connections.h:48](../include/flashvm/avm1_connections.h#L48) |
 | `fvm_avm1_set_xml_socket_policy` | function | [include/flashvm/avm1_connections.h:30](../include/flashvm/avm1_connections.h#L30) |
+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:166](../include/flashvm/movieclip.h#L166) |
-| `FVM_Runtime` | struct | [src/core/runtime.hpp:220](../src/core/runtime.hpp#L220) |
+| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
+| `FVM_Runtime` | struct | [src/core/runtime.hpp:221](../src/core/runtime.hpp#L221) |
+| `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 | `OS_PORTS` | DEFS switch | [cmake/BuildDefinitions.cmake:11](../cmake/BuildDefinitions.cmake#L11) |
 <!-- source-links:end -->

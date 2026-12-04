@@ -1,8 +1,9 @@
 /* Copyright (c) 2026 bhgv
- * EN: Bind authored device text to the existing native TextField layout and display paths.
+ * EN: Bind authored device and embedded text to the native TextField layout and display paths.
  * RU: Подключение авторского текста к общим раскладке и отрисовке TextField.
  */
 #include "authored_text.hpp"
+#include "text_embedded_font.hpp"
 #include "../core/native_call_guard.hpp"
 #include "../swf/text_tags.h"
 #include "flashvm/standard_text.h"
@@ -95,10 +96,23 @@ FVM_Result fvm_movieclip_attach_authored_text(FVM_Context *context, FVM_Object *
     {
         return result;
     }
-    const char *family = !std::memchr(font->string, 0, fvm_value_string_size(font)) &&
-        context->fonts.find(font->string) != context->fonts.end() ? font->string : 0;
+    const unsigned int flags = (unsigned int)options->number;
     FVM_Object *field = 0;
-    result = fvm_textfield_create(context, family, width->number, height->number, &field);
+    if (flags & FVM_SWF_EDIT_USE_OUTLINES)
+    {
+        const FVM_Value *face = property(record, "outline_face", FVM_VALUE_OBJECT);
+        if (!face)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        result = fvm_textfield_create_embedded(context, face->object, width->number, height->number, &field);
+    }
+    else
+    {
+        const char *family = !std::memchr(font->string, 0, fvm_value_string_size(font)) &&
+            context->fonts.find(font->string) != context->fonts.end() ? font->string : 0;
+        result = fvm_textfield_create(context, family, width->number, height->number, &field);
+    }
     if (result != FVM_OK)
     {
         return result == FVM_NOT_FOUND ? FVM_UNSUPPORTED : result;
@@ -117,7 +131,6 @@ FVM_Result fvm_movieclip_attach_authored_text(FVM_Context *context, FVM_Object *
             return result;
         }
     }
-    const unsigned int flags = (unsigned int)options->number;
     const char *const switches[] = {"multiline", "wordWrap", "border", "background", "html", "password"};
     const unsigned int bits[] = {FVM_SWF_EDIT_MULTILINE, FVM_SWF_EDIT_WORD_WRAP, FVM_SWF_EDIT_BORDER,
         FVM_SWF_EDIT_BORDER, FVM_SWF_EDIT_HTML, FVM_SWF_EDIT_PASSWORD};

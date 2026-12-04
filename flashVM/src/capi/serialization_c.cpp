@@ -12,10 +12,12 @@
 #include "../core/property_key.hpp"
 #include "../standard/movieclip_state.hpp"
 #include "../standard/movieclip_button.hpp"
+#include "../standard/video_class.hpp"
 #include "../standard/movieclip_effects.hpp"
 #include "../standard/movie_loader.hpp"
 #include "../standard/movieclip_video.hpp"
 #include "../standard/geometry_state.hpp"
+#include "../standard/rectangle_state.hpp"
 #include "../standard/color_transform_state.hpp"
 #include "../standard/filter_state.hpp"
 #include "../standard/blur.hpp"
@@ -44,6 +46,7 @@
 #include "../standard/text_constants.h"
 #include "../standard/shared/shared_object.hpp"
 #include "../standard/connection/connections.hpp"
+#include "../standard/linked_sound.hpp"
 #include "zlib.h"
 #include <algorithm>
 #include <cstring>
@@ -394,6 +397,10 @@ capture_callback(FVM_Context *c,
     }
     if (!dst.builtin)
     {
+        dst.builtin = fvm_video_callback_id(fn);
+    }
+    if (!dst.builtin)
+    {
         dst.builtin = fvm_movie_effect_callback_id(fn);
     }
     if (!dst.builtin)
@@ -407,6 +414,10 @@ capture_callback(FVM_Context *c,
     if (!dst.builtin)
     {
         dst.builtin = fvm_connection_callback_id(fn);
+    }
+    if (!dst.builtin)
+    {
+        dst.builtin = fvm_linked_sound_callback_id(fn);
     }
     /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */
     if (selector)
@@ -1958,14 +1969,14 @@ FVM_Value restore_value(FVM_Context *c, const Value &src, const fvm_detail::vect
 }
 
 
-/* Restore callback. */
-
-
-/* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
+/* [GC:] EN: Restore the callback and its retained root. accessor distinguishes
+ * the getter/setter slots from ordinary constructor and method slots.
+ * RU: Восстановить обработчик и его корень. accessor отличает поля
+ * геттеров и сеттеров от полей конструкторов и обычных методов. */
 FVM_NativeEntry restore_callback(FVM_Context *c,
                                  const Callback &src,
-                                 /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-                                 const fvm_detail::vector<FVM_Object *> &objects)
+                                 const fvm_detail::vector<FVM_Object *> &objects,
+                                 bool accessor = false)
 /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
 { /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     FVM_NativeEntry dst;
@@ -2009,6 +2020,14 @@ FVM_NativeEntry restore_callback(FVM_Context *c,
         { /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
             dst.callback = fvm_function_callback_from_id(src.builtin);
         }
+        /* EN: Historic Rectangle callables and MovieClip accessors share IDs.
+         * Use the wire slot to preserve both identities.
+         * RU: Исторические ID вызовов Rectangle совпадают с ID аксессоров
+         * MovieClip. Назначение поля в записи различает эти обработчики. */
+        if (!dst.callback && !accessor)
+        {
+            dst.callback = fvm_rectangle_callback_from_id(src.builtin);
+        }
         /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */
         if (!dst.callback)
         { /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
@@ -2040,6 +2059,10 @@ FVM_NativeEntry restore_callback(FVM_Context *c,
         }
         if (!dst.callback)
         {
+            dst.callback = fvm_video_callback_from_id(src.builtin);
+        }
+        if (!dst.callback)
+        {
             dst.callback = fvm_movie_effect_callback_from_id(src.builtin);
         }
         if (!dst.callback)
@@ -2053,6 +2076,10 @@ FVM_NativeEntry restore_callback(FVM_Context *c,
         if (!dst.callback)
         {
             dst.callback = fvm_connection_callback_from_id(src.builtin);
+        }
+        if (!dst.callback)
+        {
+            dst.callback = fvm_linked_sound_callback_from_id(src.builtin);
         }
         /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
         require(dst.callback != 0, FVM_UNSUPPORTED);
@@ -2304,9 +2331,9 @@ void restore(FVM_Context *c, const Graph &g, FVM_Value *out)
             { /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
                 FVM_NativeEntry
                     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-                    get = restore_callback(c, p->second.getter, objects),
+                    get = restore_callback(c, p->second.getter, objects, true),
                     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-                    set = restore_callback(c, p->second.setter, objects);
+                    set = restore_callback(c, p->second.setter, objects, true);
                 /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
                 /* Old graphs shared callback 1010 for toString and _target. Preserve the
                  * accessor role while the method now restores the corrected dot-path callback. */

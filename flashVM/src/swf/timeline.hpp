@@ -47,6 +47,7 @@ struct Timeline
     unsigned int frames;                          /* Declared number of frames. */
     fvm_detail::vector<SoundRange> sounds;        /* Notifications, never replayed as visual reconstruction controls. */
     bool sound_source;                            /* Root dictionary needs matching canonical context bytes. */
+    fvm_detail::map<unsigned long, bool> sound_ids; /* Validated DefineSound identities, excluding font records. */
     size_t sound_events;                          /* Next ordinal for root timeline or button sound. */
     FVM_SWFDocument document;                     /* Borrowed root metadata copied into managed frame storage later. */
     fvm_detail::vector<FVM_SWFPlacement> controls;       /* Ordered display-list controls for all frames. */
@@ -70,11 +71,12 @@ FVM_Result read_timeline_sound(FVM_Context *context, const fvm_detail::vector<un
     fvm_detail::map<unsigned long, bool> &known, FVM_SWFButtonResources &buttons);
 
 
-/* Exported linkage name for a previously defined sprite. */
+/* EN: Linkage for a declared character. / RU: Имя связи объявленного ресурса. */
 struct Export
 {
-    unsigned int id;         /* Sprite character ID. */
+    unsigned int id;         /* Source character ID. */
     fvm_detail::string name; /* NUL-terminated linkage name copied from SWF. */
+    bool sound;              /* Omit audio resources from the visual dictionary. */
 };
 
 
