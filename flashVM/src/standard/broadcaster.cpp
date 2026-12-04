@@ -145,7 +145,7 @@ FVM_Result add(FVM_Context *c, FVM_Object *self, unsigned int count, const FVM_V
 
 
 /* Remove the first matching object while retaining a compact ordinary live list. */
-FVM_Result remove(FVM_Context *c, FVM_Object *self, unsigned int count, const FVM_Value *args, FVM_Value *out, void *)
+FVM_Result remove_listener(FVM_Context *c, FVM_Object *self, unsigned int count, const FVM_Value *args, FVM_Value *out, void *)
 {
     fvm_value_boolean(out, 0);
     FVM_Object *array = 0;
@@ -280,7 +280,7 @@ struct Method
     FVM_NativeFunction callback; /* Trusted rooted C++98 bridge. */
 };
 
-const Method instance_methods[] = {{"addListener", add}, {"removeListener", remove}, {"broadcastMessage", broadcast}};
+const Method instance_methods[] = {{"addListener", add}, {"removeListener", remove_listener}, {"broadcastMessage", broadcast}};
 
 
 /* Recognize our exact descriptors without running getters or allocating wrappers. */
@@ -526,7 +526,7 @@ unsigned long fvm_broadcaster_callback_id(FVM_NativeFunction callback)
     {
         return FVM_BROADCASTER_CALLBACK_ADD;
     }
-    if (callback == remove)
+    if (callback == remove_listener)
     {
         return FVM_BROADCASTER_CALLBACK_REMOVE;
     }
@@ -550,7 +550,7 @@ FVM_NativeFunction fvm_broadcaster_callback_from_id(unsigned long id)
     case FVM_BROADCASTER_CALLBACK_ADD:
         return add;
     case FVM_BROADCASTER_CALLBACK_REMOVE:
-        return remove;
+        return remove_listener;
     case FVM_BROADCASTER_CALLBACK_BROADCAST:
         return broadcast;
     default:
