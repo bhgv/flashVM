@@ -28,7 +28,7 @@ FVM_Result paint_html_colors(FVM_Context *context, FVM_Object *field, const FVM_
         return result;
     }
     typedef fvm_detail::map<unsigned long, fvm_detail::vector<FVM_TextPathRange> > Palette;
-    Palette palette[2];
+    Palette palette[FVM_TEXT_UNDERLINE_OFF + 1];
     for (size_t i = 0; i < runs.size(); ++i)
     {
         const FVM_TextPathRange span = {runs[i].first, runs[i].last};
@@ -43,7 +43,7 @@ FVM_Result paint_html_colors(FVM_Context *context, FVM_Object *field, const FVM_
         {
             FVM_Path *path = 0;
             result = fvm_textfield_html_visible_path(context, field, ink->second.begin(),
-                ink->second.size(), underlined != 0, &path);
+                ink->second.size(), static_cast<FVM_TextRangeUnderline>(underlined), &path);
             OwnedPath owner(path);
             if (result == FVM_OK && fvm_path_count(path))
             {

@@ -568,6 +568,15 @@ FVM_Result script(FVM_Context *c, FVM_Object *receiver, unsigned int n, const FV
         return FVM_INVALID_ARGUMENT;
     }
     FVM_ScriptFunction body;
+    if (c->swf_loaded && c->swf_info.version <= FVM_SWF_VERSION_5)
+    {
+        /* EN: Older graphs omit this field and use the existing call scope.
+         * RU: Старые графы без этого поля сохраняют прежнюю область вызова. */
+        fvm_detail::map<fvm_detail::string, FVM_Value>::const_iterator origin =
+            data->properties.find("defined_by_action");
+        body.defined_by_action = origin != data->properties.end() && origin->second.type == FVM_VALUE_BOOLEAN &&
+                                 origin->second.boolean;
+    }
     for (size_t i = 0; i < bytes; i += FVM_AVM1_HEX_DIGITS_PER_BYTE)
     {
         int high = hex((unsigned char)code.string[i]), low = hex((unsigned char)code.string[i + 1]);
@@ -1060,6 +1069,11 @@ fvm_function_make_script(FVM_Context *c, const FVM_ScriptFunction &body, FVM_Obj
     v.type = c->swf_loaded && c->avm1_base_clip ? FVM_VALUE_OBJECT : FVM_VALUE_NULL;
     v.object = c->swf_loaded ? c->avm1_base_clip : 0;
     data->properties["base_clip"] = v;
+    if (body.defined_by_action)
+    {
+        fvm_value_boolean(&v, 1);
+        data->properties["defined_by_action"] = v;
+    }
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     fvm_value_string_bytes(&v, body.name.data(), body.name.size());
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */

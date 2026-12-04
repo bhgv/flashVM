@@ -202,7 +202,8 @@ FVM_Result fvm_movieclip_bitmap_draw(FVM_Context *c,
                                      int even_odd,
                                      double stroke_width,
                                      unsigned cap,
-                                     unsigned join, FVM_MovieRaster *recording)
+                                     unsigned join, FVM_MovieRaster *recording,
+                                     double miter_limit)
 {
     Properties::iterator b = part->properties.find(stroke_width > 0 ? "lineBitmap" : "bitmap");
     if (b == part->properties.end() || b->second.type != FVM_VALUE_OBJECT || !b->second.object ||
@@ -283,7 +284,7 @@ FVM_Result fvm_movieclip_bitmap_draw(FVM_Context *c,
     if (recording)
     {
         return fvm_movie_raster_bitmap(recording, path, &paint, stroke_width, even_odd,
-            c->stage_quality != FVM_STAGE_QUALITY_LOW, cap, join, pixels->deferred);
+            c->stage_quality != FVM_STAGE_QUALITY_LOW, cap, join, pixels->deferred, miter_limit);
     }
     if (pixels->deferred)
     {
@@ -294,5 +295,5 @@ FVM_Result fvm_movieclip_bitmap_draw(FVM_Context *c,
         }
     }
     return fvm_path_bitmap_paint_quality(
-        path, destination, &paint, stroke_width, even_odd, c->stage_quality != FVM_STAGE_QUALITY_LOW, cap, join);
+        path, destination, &paint, stroke_width, even_odd, c->stage_quality != FVM_STAGE_QUALITY_LOW, cap, join, miter_limit);
 }

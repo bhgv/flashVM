@@ -537,7 +537,7 @@ FVM_Result display_path(FVM_Context *c, FVM_Object *clip, FVM_Value *out, bool s
         if (status == FVM_OK && data->properties.find(FVM_MOVIECLIP_LEVEL_KEY) != data->properties.end())
         {
             unsigned long number = 0;
-            status = integer_field(data, FVM_MOVIECLIP_LEVEL_KEY, FVM_MOVIECLIP_LEVEL_MAX, number);
+            status = integer_field(data, FVM_MOVIECLIP_LEVEL_KEY, FVM_AVM1_MOVIE_LEVEL_MAX, number);
             level = static_cast<long>(number);
         }
         else if (status == FVM_OK)
@@ -1842,7 +1842,7 @@ FVM_Result line_number(FVM_Context *c, unsigned n, const FVM_Value *a, unsigned 
 
 /* [GC:] Coerce supported SWF8 line options before publishing any new current style.
  * SWF1-7 ignore extra arguments without invoking their conversion callbacks. */
-FVM_Result line_options(FVM_Context *c, unsigned n, const FVM_Value *a, unsigned &cap, unsigned &join)
+FVM_Result line_options(FVM_Context *c, unsigned n, const FVM_Value *a, unsigned &cap, unsigned &join, double &miter_limit)
 {
     if (c->swf_loaded && c->swf_info.version < FVM_LINE_STYLE_EXTRA_MIN_VERSION)
     {
@@ -1903,6 +1903,17 @@ FVM_Result line_options(FVM_Context *c, unsigned n, const FVM_Value *a, unsigned
             {
                 join = FVM_STROKE_JOIN_BEVEL;
             }
+            else if (line_option(option, "miter"))
+            {
+                join = FVM_STROKE_JOIN_MITER;
+                r = line_number(c, n, a, FVM_LINE_STYLE_MITER_LIMIT, FVM_STROKE_MITER_DEFAULT_LIMIT, miter_limit);
+                if (r != FVM_OK)
+                {
+                    return r;
+                }
+                miter_limit = miter_limit < FVM_STROKE_MITER_MIN_LIMIT ? FVM_STROKE_MITER_MIN_LIMIT :
+                    miter_limit > FVM_LINE_STYLE_MAX_MITER ? FVM_LINE_STYLE_MAX_MITER : miter_limit;
+            }
             else if (!line_option(option, "round"))
             {
                 return FVM_UNSUPPORTED;
@@ -1926,6 +1937,7 @@ FVM_Result line_style(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_V
     bool enabled = n && a[FVM_LINE_STYLE_WIDTH].type != FVM_VALUE_UNDEFINED;
     double width = 0, rgb = 0, alpha = 100;
     unsigned cap = FVM_STROKE_CAP_ROUND, join = FVM_STROKE_JOIN_ROUND;
+    double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT;
     if (enabled)
     {
         r = line_number(c, n, a, FVM_LINE_STYLE_WIDTH, 0, width);
@@ -1939,7 +1951,7 @@ FVM_Result line_style(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_V
         }
         if (r == FVM_OK)
         {
-            r = line_options(c, n, a, cap, join);
+            r = line_options(c, n, a, cap, join, miter_limit);
         }
         if (r != FVM_OK)
         {
@@ -1955,6 +1967,7 @@ FVM_Result line_style(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_V
     staged["lineAlpha"] = number(alpha < 0 ? 0 : alpha > 100 ? 100 : alpha);
     staged.erase("lineCap");
     staged.erase("lineJoin");
+    staged.erase("lineMiterLimit");
     if (cap)
     {
         staged["lineCap"] = number(cap);
@@ -1962,6 +1975,10 @@ FVM_Result line_style(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_V
     if (join)
     {
         staged["lineJoin"] = number(join);
+    }
+    if (join == FVM_STROKE_JOIN_MITER)
+    {
+        staged["lineMiterLimit"] = number(miter_limit);
     }
     /* [GC:] Release the current gradient only; previous paths retain their own ramp. */
     staged.erase("lineGradient");
@@ -2041,7 +2058,7 @@ FVM_Result drawing(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_Valu
             part->properties["lineGradient"] = data->properties["lineGradient"];
         }
         /* Optional selectors preserve legacy round graphs while retaining each new path's style. */
-        const char *selectors[] = {"lineCap", "lineJoin"};
+        const char *selectors[] = {"lineCap", "lineJoin", "lineMiterLimit"};
         for (unsigned i = 0; i < sizeof(selectors) / sizeof(selectors[0]); ++i)
         {
             Properties::iterator selected = data->properties.find(selectors[i]);
@@ -2189,6 +2206,7 @@ FVM_Result clear(FVM_Context *, FVM_Object *o, unsigned int, const FVM_Value *, 
     data->properties.erase("lineGradient");
     data->properties.erase("lineCap");
     data->properties.erase("lineJoin");
+    data->properties.erase("lineMiterLimit");
     /* [GC:] Release only the current bitmap style; completed paths retain their own source. */
     data->properties.erase("bitmap");
     fvm_value_undefined(out);
@@ -2306,11 +2324,11 @@ FVM_Result path(FVM_Context *c, FVM_Object *part, const FVM_Affine &matrix, FVM_
 
 
 /* Restore own cap/join scalars without getters; absent values retain legacy round strokes. */
-FVM_Result stroke_selectors(FVM_Object *part, unsigned &cap, unsigned &join)
+FVM_Result stroke_selectors(FVM_Object *part, unsigned &cap, unsigned &join, double &miter_limit)
 {
     const char *style_names[] = {"lineCap", "lineJoin"};
     unsigned *style_values[] = {&cap, &join};
-    const unsigned style_limits[] = {FVM_STROKE_CAP_SQUARE, FVM_STROKE_JOIN_BEVEL};
+    const unsigned style_limits[] = {FVM_STROKE_CAP_SQUARE, FVM_STROKE_JOIN_MITER};
     /* Restore own scalar metadata without getters; absent values retain legacy round. */
     for (unsigned style = 0; style < 2; ++style)
     {
@@ -2326,6 +2344,20 @@ FVM_Result stroke_selectors(FVM_Object *part, unsigned &cap, unsigned &join)
             return FVM_INVALID_ARGUMENT;
         }
         *style_values[style] = (unsigned)value.number;
+    }
+    if (join == FVM_STROKE_JOIN_MITER)
+    {
+        const Properties::const_iterator entry = part->properties.find("lineMiterLimit");
+        if (entry != part->properties.end())
+        {
+            const FVM_Value &value = entry->second;
+            if (value.type != FVM_VALUE_NUMBER || !(value.number >= FVM_STROKE_MITER_MIN_LIMIT &&
+                value.number <= FVM_STROKE_MITER_MAX_LIMIT))
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            miter_limit = value.number;
+        }
     }
     return FVM_OK;
 }
@@ -2425,7 +2457,8 @@ FVM_Result bounds(FVM_Context *c,
                 scale = other;
             }
             unsigned cap = FVM_STROKE_CAP_ROUND, join = FVM_STROKE_JOIN_ROUND;
-            r = stroke_selectors(i->second.object, cap, join);
+            double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT;
+            r = stroke_selectors(i->second.object, cap, join, miter_limit);
             if (r != FVM_OK)
             {
                 return r;
@@ -2440,7 +2473,7 @@ FVM_Result bounds(FVM_Context *c,
                 }
                 if (effective > 0)
                 {
-                    r = fvm_path_stroke_bounds_style(p, effective, cap, join, &selected_bounds, &has_segments);
+                    r = fvm_path_stroke_bounds_style(p, effective, cap, join, &selected_bounds, &has_segments, miter_limit);
                 }
                 else
                 {
@@ -2486,13 +2519,8 @@ FVM_Result bounds(FVM_Context *c,
             }
             else
             {
-                /* Curves retain a conservative envelope; all caps include the effective
-                 * hairline width, and square ends also require their diagonal reach. */
-                double radius = effective / 2;
-                if (cap == FVM_STROKE_CAP_SQUARE)
-                {
-                    radius *= FVM_STROKE_SQUARE_BOUND_FACTOR;
-                }
+                /* Curves retain a conservative envelope for both caps and miters. */
+                const double radius = effective / 2 * fvm_stroke_extent_factor(cap, join, miter_limit);
                 b.x_min -= radius;
                 b.y_min -= radius;
                 b.x_max += radius;
@@ -2779,13 +2807,14 @@ FVM_Result shape_hit(FVM_Context *c, FVM_Object *o, double x, double y, bool &ye
                 scale = other;
             }
             unsigned cap = FVM_STROKE_CAP_ROUND, join = FVM_STROKE_JOIN_ROUND;
+            double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT;
             if (r == FVM_OK)
             {
-                r = stroke_selectors(paint, cap, join);
+                r = stroke_selectors(paint, cap, join, miter_limit);
             }
             if (r == FVM_OK)
             {
-                r = fvm_path_hit_test_style(geometry, x, y, width ? width * scale : 1, even_odd, &hit, cap, join);
+                r = fvm_path_hit_test_style(geometry, x, y, width ? width * scale : 1, even_odd, &hit, cap, join, miter_limit);
             }
         }
         if (r != FVM_OK)
@@ -3372,7 +3401,8 @@ FVM_Result render(FVM_Context *c,
         if (r == FVM_OK && stroke)
         {
             unsigned cap = FVM_STROKE_CAP_ROUND, join = FVM_STROKE_JOIN_ROUND;
-            r = stroke_selectors(part, cap, join);
+            double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT;
+            r = stroke_selectors(part, cap, join, miter_limit);
             if (r != FVM_OK)
             {
                 return r;
@@ -3403,7 +3433,7 @@ FVM_Result render(FVM_Context *c,
                                                       0,
                                                       width ? width * scale : 1,
                                                       cap,
-                                                      join, recording);
+                                                      join, recording, miter_limit);
                     }
                 }
                 else if (part->properties.find("lineGradient") != part->properties.end())
@@ -3420,7 +3450,7 @@ FVM_Result render(FVM_Context *c,
                                                         0,
                                                         width ? width * scale : 1,
                                                         cap,
-                                                        join, recording);
+                                                        join, recording, miter_limit);
                     }
                 }
                 else
@@ -3431,7 +3461,8 @@ FVM_Result render(FVM_Context *c,
                     }
                     r = sink ? sink(sink_data, p, color(rgb, a, transform), width ? width * scale : 1, 0)
                              : recording ? fvm_movie_raster_path(recording, p, color(rgb, a, transform),
-                                 width ? width * scale : 1, 0, c->stage_quality != FVM_STAGE_QUALITY_LOW, cap, join)
+                                 width ? width * scale : 1, 0, c->stage_quality != FVM_STAGE_QUALITY_LOW,
+                                 cap, join, miter_limit)
                              : fvm_path_draw_quality(p,
                                                      surface,
                                                      color(rgb, a, transform),
@@ -3439,7 +3470,8 @@ FVM_Result render(FVM_Context *c,
                                                      0,
                                                      c->stage_quality != FVM_STAGE_QUALITY_LOW,
                                                      cap,
-                                                     join);
+                                                     join,
+                                                     miter_limit);
                 }
             }
             if (r == FVM_OK && coverage)
@@ -3452,7 +3484,8 @@ FVM_Result render(FVM_Context *c,
                                           0,
                                           c->stage_quality != FVM_STAGE_QUALITY_LOW,
                                           cap,
-                                          join);
+                                          join,
+                                          miter_limit);
             }
         }
         if (r != FVM_OK)
@@ -4217,7 +4250,7 @@ extern "C" FVM_Result fvm_movieclip_load_child_swf(FVM_Context *c, FVM_Object *p
         char name[32];
         snprintf(name, sizeof(name), "loaded%lu", (unsigned long)depth.number);
         FVM_Object *child;
-        status = bytes ? fvm_swf::import_from(c, bytes, size, name, 0, source, &child) : FVM_INVALID_ARGUMENT;
+        status = bytes ? fvm_swf::import_from(c, bytes, size, name, 0, source, &child, true) : FVM_INVALID_ARGUMENT;
         if (status == FVM_OK)
         {
             FVM_ObjectRootScope root(c, child);

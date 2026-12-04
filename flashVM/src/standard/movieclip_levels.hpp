@@ -5,8 +5,8 @@
 #ifndef FVM_MOVIECLIP_LEVELS_HPP
 #define FVM_MOVIECLIP_LEVELS_HPP /* Owner-thread movie-level declarations. */
 #include "../core/runtime.hpp"
+#include "flashvm/avm1_movie_loader.h"
 
-#define FVM_MOVIECLIP_LEVEL_MAX 2147483647UL /* Largest nonnegative signed AVM1 level. */
 #define FVM_MOVIECLIP_LEVEL_KEY "avm1_level" /* Private level number preserved on content replacement. */
 #define FVM_MOVIECLIP_LEVEL_VISIBLE_KEY "avm1_level_visible" /* Level published by a start event. */
 

@@ -3,7 +3,7 @@
 Границы выбранных прямолинейных штрихов описаны в [STROKE_BOUNDS.ru.md](STROKE_BOUNDS.ru.md). Точные кривые и неравномерные/shear метрики открыты; прежняя контрольная точка не подтверждает их полноту.
 
 Точечная форма MovieClip.hitTest с истинным флагом shape учитывает симметричные
-round, butt и square торцы и round/bevel соединения, уже восстанавливаемые из
+round, butt и square торцы и соединения round, bevel и miter, восстанавливаемые из
 LINESTYLE2 тега DefineShape4 SWF 8. Проверяется геометрия, а не альфа пикселя:
 сплошные, линейные/фокальные градиентные и bitmap-линии используют общий тест.
 Прозрачность краски или texel bitmap не превращает shape-тест в проверку альфы.
@@ -11,7 +11,7 @@ LINESTYLE2 тега DefineShape4 SWF 8. Проверяется геометри�
 
 ## Геометрический контракт
 
-Внутренняя [fvm_path_hit_test_style](../src/capi/path_hit_c.cpp#L633) принимает координаты назначения и
+Внутренняя [fvm_path_hit_test_style](../src/capi/path_hit_c.cpp#L216) принимает координаты назначения и
 положительную ширину. Ненулевой прямой отрезок даёт конечный прямоугольник.
 Butt не продлевает отрезок, square продлевает его на половину ширины, round
 добавляет круглый торец. Соединение добавляет только внешний треугольник bevel
@@ -105,5 +105,5 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_path_hit_test` | function | [include/flashvm/path.h:103](../include/flashvm/path.h#L103) |
-| `fvm_path_hit_test_style` | function | [src/capi/path_hit_c.cpp:633](../src/capi/path_hit_c.cpp#L633) |
+| `fvm_path_hit_test_style` | function | [src/capi/path_hit_c.cpp:216](../src/capi/path_hit_c.cpp#L216) |
 <!-- source-links:end -->

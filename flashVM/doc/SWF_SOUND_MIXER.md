@@ -10,7 +10,7 @@ not retain or access a VM. Supported MP3 voices use effective source geometry.
 
 The C89 API in [swf_sound_mixer.h](../include/flashvm/swf_sound_mixer.h) combines
 independent [`FVM_SWFSoundVoice`](../src/swf/sound_voice.cpp#L15) snapshots into one native signed-16 stream. Unlike
-[`fvm_swf_sound_event_submit`](../include/flashvm/swf_sound.h#L196), it keeps voices playing across successive reads and
+[`fvm_swf_sound_event_submit`](../include/flashvm/swf_sound.h#L195), it keeps voices playing across successive reads and
 mixes overlapping voices into the same buffer. Events are delivered explicitly by
 the host. Neither MovieClip frame progression nor an OS audio callback invokes it
 automatically. The [tutorial](../examples/multimedia/swf_event_mixer/README.md)
@@ -59,7 +59,7 @@ mixing scratch is bounded independently of requested output block length.
 ### fvm_swf_sound_mixer_submit
 
 `fvm_swf_sound_mixer_submit(mixer, context, event_index)` resolves one zero-based
-root StartSound using [`fvm_swf_sound_event_at`](../include/flashvm/swf_sound.h#L74). Null/terminal/unloaded contexts,
+root StartSound using [`fvm_swf_sound_event_at`](../include/flashvm/swf_sound.h#L73). Null/terminal/unloaded contexts,
 missing events, malformed resources and unsupported decoders propagate the source
 API statuses. Missing ordinal is NOT_FOUND. Existing voices and their progress
 remain unchanged on failure.
@@ -73,7 +73,7 @@ Controls execute in host submission order:
    snapshot. Ordinary starts permit multiple copies of the same resource.
 3. A new voice in strict mode requires equal source rate/channels (otherwise UNSUPPORTED).
    Preparation applies range, repetitions and envelope using
-   [`fvm_swf_sound_voice_open`](../include/flashvm/swf_sound.h#L100). Each copy has independent playback/envelope state.
+   [`fvm_swf_sound_voice_open`](../include/flashvm/swf_sound.h#L99). Each copy has independent playback/envelope state.
 4. An empty interval or explicit zero loop count consumes no slot. Otherwise a
    full mixer returns OUT_OF_MEMORY without voice stealing or replacement.
 
@@ -178,8 +178,8 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_swf_sound_event_at` | function | [include/flashvm/swf_sound.h:74](../include/flashvm/swf_sound.h#L74) |
-| `fvm_swf_sound_event_submit` | function | [include/flashvm/swf_sound.h:196](../include/flashvm/swf_sound.h#L196) |
+| `fvm_swf_sound_event_at` | function | [include/flashvm/swf_sound.h:73](../include/flashvm/swf_sound.h#L73) |
+| `fvm_swf_sound_event_submit` | function | [include/flashvm/swf_sound.h:195](../include/flashvm/swf_sound.h#L195) |
 | `fvm_swf_sound_mixer_close` | function | [include/flashvm/swf_sound_mixer.h:184](../include/flashvm/swf_sound_mixer.h#L184) |
 | `fvm_swf_sound_mixer_create` | function | [include/flashvm/swf_sound_mixer.h:88](../include/flashvm/swf_sound_mixer.h#L88) |
 | `fvm_swf_sound_mixer_info` | function | [include/flashvm/swf_sound_mixer.h:176](../include/flashvm/swf_sound_mixer.h#L176) |
@@ -187,7 +187,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_swf_sound_mixer_read` | function | [include/flashvm/swf_sound_mixer.h:157](../include/flashvm/swf_sound_mixer.h#L157) |
 | `fvm_swf_sound_mixer_stop_all` | function | [include/flashvm/swf_sound_mixer.h:180](../include/flashvm/swf_sound_mixer.h#L180) |
 | `fvm_swf_sound_mixer_submit` | function | [include/flashvm/swf_sound_mixer.h:95](../include/flashvm/swf_sound_mixer.h#L95) |
-| `fvm_swf_sound_voice_open` | function | [include/flashvm/swf_sound.h:100](../include/flashvm/swf_sound.h#L100) |
+| `fvm_swf_sound_voice_open` | function | [include/flashvm/swf_sound.h:99](../include/flashvm/swf_sound.h#L99) |
 | `FVM_SWFSoundMixerInfo` | struct | [include/flashvm/swf_sound_mixer.h:15](../include/flashvm/swf_sound_mixer.h#L15) |
 | `FVM_SWFSoundVoice` | struct | [src/swf/sound_voice.cpp:15](../src/swf/sound_voice.cpp#L15) |
 <!-- source-links:end -->

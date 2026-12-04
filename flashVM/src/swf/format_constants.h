@@ -85,8 +85,10 @@
 #define FVM_SWF_LINESTYLE_RESERVED_BITS 5U
 /* LINESTYLE2 round cap and round join discriminator. */
 #define FVM_SWF_LINESTYLE_ROUND 0U
-/* Largest currently supported LINESTYLE2 join discriminator (bevel). */
+/* LINESTYLE2 bevel join discriminator. */
 #define FVM_SWF_LINESTYLE_BEVEL 1U
+#define FVM_SWF_LINESTYLE_MITER 2U /* Join followed by an unsigned 8.8 miter limit. */
+#define FVM_SWF_LINESTYLE_MITER_SCALE 256.0 /* Encoded units per authored miter factor. */
 /* Invalid cap/join discriminator, distinct from supported-but-unimplemented styles. */
 #define FVM_SWF_LINESTYLE_RESERVED_KIND 3U
 /* Maximum stop count in DefineShape/2/3, independent of the file version. */

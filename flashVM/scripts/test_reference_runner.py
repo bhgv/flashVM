@@ -11,7 +11,10 @@ runner = str(pathlib.Path(sys.argv[1]).resolve())
 
 
 def tag(code, data=b""):
-    return struct.pack("<H", code << 6 | len(data)) + data
+    size = len(data)
+    if size < 63:
+        return struct.pack("<H", code << 6 | size) + data
+    return struct.pack("<HI", code << 6 | 63, size) + data
 
 
 def text(value):
@@ -19,13 +22,22 @@ def text(value):
     return b"\x96" + struct.pack("<H", len(payload)) + payload
 
 
+def integer(value):
+    return b"\x96\x05\0\x07" + struct.pack("<i", value)
+
+
+def function(name, body):
+    header = name.encode("ascii") + b"\0\0\0" + struct.pack("<H", len(body))
+    return b"\x9b" + struct.pack("<H", len(header)) + header + body
+
+
 def actions(label):
     return text("this") + b"\x1c" + text("_root") + b"\x1c\x66\x26" + text(label) + b"\x26\0"
 
 
-def movie(tags):
+def movie(tags, version=8):
     body = b"\x08\0" + struct.pack("<HH", 12 * 256, 2) + tags
-    return b"FWS\x08" + struct.pack("<I", len(body) + 8) + body
+    return b"FWS" + bytes([version]) + struct.pack("<I", len(body) + 8) + body
 
 
 def run(args, code, output=None):
@@ -71,6 +83,43 @@ with tempfile.TemporaryDirectory() as directory:
     bad.write_bytes(movie(tag(83) + tag(1) + tag(1) + tag(0)))
     run(["--timeline", "1", str(bad)], 1, b"")
     run([], 2, b"")
+    run(["--device-font"], 2, b"")
+    run(["--device-font", str(root / "missing.ttf"), str(path)], 1, b"")
+
+    # SWF 5 widens action operand bytes individually. Exercise both sources
+    # of strings, including a byte in the C1 range.
+    pool = b"\x01\0test\xc5test\0"
+    legacy = (
+        b"\x88" + struct.pack("<H", len(pool)) + pool
+        + b"\x96\x02\0\x08\x00" + text("length") + b"\x4e\x26"
+        + b"\x96\x02\0\x08\x00\x26"
+        + b"\x96\x03\0\0\x80\0\x26\0"
+    )
+    old = movie(tag(12, legacy) + tag(1) + tag(1) + tag(0), version=5)
+    for data in [old, b"C" + old[1:8] + zlib.compress(old[8:])]:
+        path = root / "legacy-encoding.swf"
+        path.write_bytes(data)
+        for mode in [[], ["--timeline", "1"]]:
+            run([*mode, str(path)], 0, "9\ntestÅtest\n\x80\n".encode("utf-8"))
+
+    numeric = integer(1) * 2 + b"\x49\x26" + integer(4) + integer(0) + b"\x0d\x26"
+    legacy = numeric + function("legacy", numeric) + integer(0) + text("legacy") + b"\x3d\x17" + numeric + b"\0"
+    path = root / "legacy-function.swf"
+    path.write_bytes(movie(tag(12, legacy) + tag(1) + tag(1) + tag(0), version=4))
+    run(["--timeline", "1", str(path)], 0, b"1\n#ERROR#\ntrue\nInfinity\n1\n#ERROR#\n")
+
+    inner = text("binding") + b"\x1c\x26" + text("binding") + text("changed") + b"\x1d"
+    outer = text("binding") + text("captured") + b"\x3c" + function("", inner) + b"\x3e"
+    legacy = function("make", outer)
+    legacy += text("clip") + b"\x1c" + text("binding") + text("clip value") + b"\x4f"
+    legacy += text("clip") + b"\x1c" + text("method") + integer(0) + text("make") + b"\x3d\x4f"
+    legacy += integer(0) + text("clip") + b"\x1c" + text("method") + b"\x52\x17"
+    legacy += text("clip") + b"\x1c" + text("binding") + b"\x4e\x26\0"
+    sprite = tag(39, struct.pack("<HH", 1, 1) + tag(1) + tag(0))
+    place = tag(26, b"\x26" + struct.pack("<HH", 1, 1) + b"\0clip\0")
+    path = root / "legacy-scope.swf"
+    path.write_bytes(movie(sprite + place + tag(12, legacy) + tag(1) + tag(1) + tag(0), version=5))
+    run(["--timeline", "1", str(path)], 0, b"clip value\nchanged\n")
 
 with tempfile.TemporaryDirectory() as directory:
     path = pathlib.Path(directory) / "command.swf"

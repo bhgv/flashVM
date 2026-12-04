@@ -88,7 +88,7 @@ No automatic script eligibility or OS selection policy is exercised.
 
 | Function | Purpose and contract / Назначение и контракт |
 | --- | --- |
-| [`fvm_movieclip_create`](../../../include/flashvm/movieclip.h#L120) | Create a native scene receiver; [KEYBOARD_FOCUS.md](../../../doc/KEYBOARD_FOCUS.md#example-and-verification). |
+| [`fvm_movieclip_create`](../../../include/flashvm/movieclip.h#L121) | Create a native scene receiver; [KEYBOARD_FOCUS.md](../../../doc/KEYBOARD_FOCUS.md#example-and-verification). |
 | [`fvm_input_set_keyboard_focus`](../../../include/flashvm/keyboard.h#L97) | Replace/clear a strongly rooted native clip selection without sending events; [KEYBOARD_FOCUS.md](../../../doc/KEYBOARD_FOCUS.md#fvm_input_set_keyboard_focus), [RU](../../../doc/KEYBOARD_FOCUS.ru.md#fvm_input_set_keyboard_focus). |
 | [`fvm_input_get_keyboard_focus`](../../../include/flashvm/keyboard.h#L102) | Borrow the selection, lazily clearing detached clips; [KEYBOARD_FOCUS.md](../../../doc/KEYBOARD_FOCUS.md#fvm_input_get_keyboard_focus), [RU](../../../doc/KEYBOARD_FOCUS.ru.md#fvm_input_get_keyboard_focus). |
 
@@ -126,7 +126,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_input_get_keyboard_focus` | function | [include/flashvm/keyboard.h:102](../../../include/flashvm/keyboard.h#L102) |
 | `fvm_input_remove_key_listener` | function | [include/flashvm/keyboard.h:92](../../../include/flashvm/keyboard.h#L92) |
 | `fvm_input_set_keyboard_focus` | function | [include/flashvm/keyboard.h:97](../../../include/flashvm/keyboard.h#L97) |
-| `fvm_movieclip_create` | function | [include/flashvm/movieclip.h:120](../../../include/flashvm/movieclip.h#L120) |
+| `fvm_movieclip_create` | function | [include/flashvm/movieclip.h:121](../../../include/flashvm/movieclip.h#L121) |
 | `fvm_object_create` | function | [include/flashvm/value.h:84](../../../include/flashvm/value.h#L84) |
 | `fvm_object_define_method_rooted` | function | [include/flashvm/value.h:171](../../../include/flashvm/value.h#L171) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../../../include/flashvm/flashvm.h#L74) |

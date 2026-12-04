@@ -1,6 +1,6 @@
 # Bounded SWF 8 LINESTYLE2 strokes
 
-Current extension v0.1253+: [symmetric butt/square caps and bevel joins](STROKE_CAPS.md). Earlier round-only exclusions below are historical; miter and asymmetric caps remain unsupported.
+See the [current symmetric cap and join support](STROKE_CAPS.md), including clipped miter joins. The round-only restrictions below describe the initial release.
 
 Current extension v0.1239+: [LINESTYLE2 bitmap strokes](BITMAP_STROKES.md). Earlier blanket bitmap-stroke exclusions below are historical; other stroke limitations remain open.
 

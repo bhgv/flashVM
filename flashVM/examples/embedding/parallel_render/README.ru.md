@@ -54,7 +54,7 @@ destroy, либо take с дальнейшим release, без двойного 
 ## Использование в настоящем рабочем столе
 
 [Отрисовка по событиям](../../../doc/RENDER_ASYNC.ru.md) описывает прикладной путь.
-Владелец VM вызывает [`fvm_movieclip_capture_paths`](../../../include/flashvm/movieclip.h#L204), а калбэк копирует каждый
+Владелец VM вызывает [`fvm_movieclip_capture_paths`](../../../include/flashvm/movieclip.h#L205), а калбэк копирует каждый
 заимствованный контур до возврата. Стол добавляет независимые команды текста,
 обрезки и прозрачности. Постоянный фоновый координатор вызывает параллельный
 пакет вне владельца VM. Рисуются и загружаются только изменившиеся плитки 64×64;
@@ -79,7 +79,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_movieclip_capture_paths` | function | [include/flashvm/movieclip.h:204](../../../include/flashvm/movieclip.h#L204) |
+| `fvm_movieclip_capture_paths` | function | [include/flashvm/movieclip.h:205](../../../include/flashvm/movieclip.h#L205) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../../../include/flashvm/flashvm.h#L49) |
 | `fvm_render_jobs_run` | function | [include/flashvm/render_jobs.h:25](../../../include/flashvm/render_jobs.h#L25) |
 | `fvm_render_queue_create` | function | [include/flashvm/render_queue.h:32](../../../include/flashvm/render_queue.h#L32) |

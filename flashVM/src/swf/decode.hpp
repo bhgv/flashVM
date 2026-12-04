@@ -15,6 +15,11 @@
 FVM_Result fvm_swf_decode(const void *, size_t, size_t, fvm_detail::vector<unsigned char> &, FVM_SWFInfo *);
 
 
+/* EN: Validate canonical FWS and copy header metadata without copying the input.
+ * RU: Проверить канонический FWS и прочитать заголовок без копирования входных байтов. */
+FVM_Result fvm_swf_inspect_canonical(const unsigned char *, size_t, FVM_SWFInfo *);
+
+
 /* EN: Import context's validated canonical SWF into a private, unpinned root.
  * The owning caller must publish or pin out on success. No script runs.
  * RU: Импортировать проверенный SWF контекста в частный неудерживаемый корень.

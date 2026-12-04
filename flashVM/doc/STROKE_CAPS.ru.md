@@ -1,4 +1,4 @@
-# Симметричные концы LINESTYLE2 и bevel-соединения
+# Симметричные концы и соединения LINESTYLE2
 
 Поддержанные cap/join параметры script lineStyle связаны в [SCRIPT_STROKE_STYLES.ru.md](SCRIPT_STROKE_STYLES.ru.md). Прежние файловые/нативные checkpoints ниже не подтверждают полную расширенную AS2-семантику.
 
@@ -7,22 +7,25 @@
 Геометрический hitTest выбранных стилей описан в [STROKE_HIT_TEST.ru.md](STROKE_HIT_TEST.ru.md); точные bounds и неравномерные/shear метрики остаются открытыми. Исходная контрольная точка рендеринга ниже историческая.
 
 DefineShape4 рисует одинаковые round, butt (без удлинения) или square концы,
-сочетая их с round/bevel-соединениями, для сплошных, линейных/фокусных градиентных
-и bitmap-обводок. NoClose сохраняет концы при совпадении начальной и конечной точки.
-Разные стили начала/конца, miter, pixel hinting и non-scaling возвращают
+сочетая их с round, bevel и miter для сплошных, линейных/фокусных градиентных
+и bitmap-обводок. DefineMorphShape2 использует одно соединение для обоих
+состояний. Для miter читается беззнаковый предел FIXED8. Выступающий угол
+отсекается перпендикуляром на заданном расстоянии в половинах толщины.
+Пределы меньше 1 приводятся к 1. NoClose сохраняет торцы при совпадении
+начала и конца контура. Разные стили начала/конца, pixel hinting и non-scaling возвращают
 [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). Резервные коды и биты возвращают [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) раньше
 проверки неподдержанных стилей. Усечённые поддержанные записи недопустимы; ошибка
 декодирования сохраняет прежний результат.
 
-[fvm_swf_read_shape](../src/swf/shape.cpp#L325) копирует оба селектора в собственное описание paint.
-[fvm_swf_shape_build](../src/swf/shape_graph.cpp#L137) публикует необязательные скалярные lineCap и lineJoin;
-отсутствующие свойства старых графов означают round. Рендерер читает собственные
-целочисленные метаданные без getters. Неверные типы, дробные, бесконечные и
+[fvm_swf_read_shape](../src/swf/shape.cpp#L325) копирует селекторы и предел в собственное описание paint.
+[fvm_swf_shape_build](../src/swf/shape_graph.cpp#L137) публикует необязательные числа lineCap, lineJoin и lineMiterLimit.
+Отсутствующие селекторы старых графов означают round. Рендерер читает собственные
+числовые метаданные без getters. Селекторы требуют целых чисел. Неверные типы, бесконечные и
 внешние значения возвращают [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) до записи пикселей этой
 обводки. Сцена в целом не является транзакцией.
 
-Внутренние селекторы вызова [fvm_path_draw_quality](../src/capi/path_c.cpp#L335),
-[fvm_path_mask_width_quality](../src/capi/path_c.cpp#L557), [fvm_path_gradient_focal_quality](../src/capi/gradient_c.cpp#L315) и
+Внутренние селекторы вызова [fvm_path_draw_quality](../src/capi/path_c.cpp#L336),
+[fvm_path_mask_width_quality](../src/capi/path_c.cpp#L385), [fvm_path_gradient_focal_quality](../src/capi/gradient_c.cpp#L315) и
 [fvm_path_bitmap_paint_quality](../src/capi/bitmap_paint_c.cpp#L230) передают одну геометрию в сплошной цвет, маски
 градиента/bitmap и покрытие BitmapData.draw. Аргументы заимствуются на время
 синхронного вызова, callbacks не вызываются, глобальный стиль/кеш не сохраняется.
@@ -30,10 +33,9 @@ DefineShape4 рисует одинаковые round, butt (без удлине�
 [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). Прежние контракты подготовки/OOM сохранены. Публичные C89
 функции/структуры сохраняют ABI и round по умолчанию.
 
-AGG использует butt_cap, round_cap, square_cap и bevel_join; Cairo — соответствующие
-enum. Приёмка этой серии использует нативный AGG и SDK-free профиль без графики.
-Cairo, устройства и эталонный растр учитываются отдельно. Нового AS2-метода или
-политики преобразования скриптовых аргументов не добавлено.
+AGG строит обрезанный угол непосредственно. Cairo объединяет покрытие скоса
+с выступом угла перед нанесением цвета. Тест использует расстояния отсечения,
+измеренные на остром угле в Flash Player 8.0.22.0.
 
 ## Проверки и оставшийся объём
 
@@ -45,7 +47,7 @@ Cairo, устройства и эталонный растр учитывают�
 заливки/обводки и 24 новых банка. Тест всех 65536 заголовков LINESTYLE2 учитывает
 расширенную область допустимых стилей.
 
-Miter limits, разные концы, hinting/non-scaling, точные bounds/hit-test для
+Разные концы, hinting/non-scaling, точные bounds/hit-test для
 некруглых стилей, неравномерные/скошенные обводки Flash, эталонное округление и
 устройства/другие платформы остаются открытыми. Все девять этапов открыты;
 расширен только файловый рендеринг.
@@ -74,9 +76,9 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_path_bitmap_paint_quality` | function | [src/capi/bitmap_paint_c.cpp:230](../src/capi/bitmap_paint_c.cpp#L230) |
-| `fvm_path_draw_quality` | function | [src/capi/path_c.cpp:335](../src/capi/path_c.cpp#L335) |
+| `fvm_path_draw_quality` | function | [src/capi/path_c.cpp:336](../src/capi/path_c.cpp#L336) |
 | `fvm_path_gradient_focal_quality` | function | [src/capi/gradient_c.cpp:315](../src/capi/gradient_c.cpp#L315) |
-| `fvm_path_mask_width_quality` | function | [src/capi/path_c.cpp:557](../src/capi/path_c.cpp#L557) |
+| `fvm_path_mask_width_quality` | function | [src/capi/path_c.cpp:385](../src/capi/path_c.cpp#L385) |
 | `fvm_swf_read_shape` | function | [src/swf/shape.cpp:325](../src/swf/shape.cpp#L325) |
 | `fvm_swf_shape_build` | function | [src/swf/shape_graph.cpp:137](../src/swf/shape_graph.cpp#L137) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |

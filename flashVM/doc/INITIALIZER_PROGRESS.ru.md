@@ -1,8 +1,8 @@
 # Прогресс и бюджет инициализации — v0.632
 
 Сохраняется отложенная политика корневого DoInitAction SWF6–8 из
-[SWF_INIT_ACTION.md](SWF_INIT_ACTION.md): [`fvm_movieclip_load_swf`](../include/flashvm/movieclip.h#L129) проверяет/сохраняет
-код без исполнения, а [`fvm_movieclip_advance`](../include/flashvm/movieclip.h#L166) запускает инициализаторы библиотеки
+[SWF_INIT_ACTION.md](SWF_INIT_ACTION.md): [`fvm_movieclip_load_swf`](../include/flashvm/movieclip.h#L130) проверяет/сохраняет
+код без исполнения, а [`fvm_movieclip_advance`](../include/flashvm/movieclip.h#L167) запускает инициализаторы библиотеки
 в исходном корне перед сценой/кадром, в том числе при первом advance общего потомка.
 ActionCall по-прежнему исполняет только выбранные действия кадра и не запускает
 инициализацию. Полная Player preload/sprite-ID семантика остаётся открытой.
@@ -97,8 +97,8 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_ExecutionWorkScope` | class | [src/core/execution_work_scope.hpp:11](../src/core/execution_work_scope.hpp#L11) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:166](../include/flashvm/movieclip.h#L166) |
-| `fvm_movieclip_load_swf` | function | [include/flashvm/movieclip.h:129](../include/flashvm/movieclip.h#L129) |
+| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:167](../include/flashvm/movieclip.h#L167) |
+| `fvm_movieclip_load_swf` | function | [include/flashvm/movieclip.h:130](../include/flashvm/movieclip.h#L130) |
 | `FVM_MOVIECLIP_MAX_INITIALIZER_BLOCKS` | macro / define | [src/standard/movieclip_constants.h:28](../src/standard/movieclip_constants.h#L28) |
 | `FVM_NativeCallGuard` | class | [src/core/native_call_guard.hpp:11](../src/core/native_call_guard.hpp#L11) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |

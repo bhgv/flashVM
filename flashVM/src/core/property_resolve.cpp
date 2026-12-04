@@ -6,6 +6,7 @@
 #include "call_scope.hpp"
 #include "../standard/base_state.hpp"
 #include "../standard/function_state.hpp"
+#include "../standard/movieclip_state.hpp"
 #include "flashvm/function.h"
 
 namespace
@@ -39,7 +40,8 @@ class ResolveScope
 }
 
 
-/* Find the first Object-valued raw resolver; primitive entries do not shadow ancestors. */
+/* EN: Inspect stored resolver values directly without invoking getters.
+ * RU: Проверить сохранённые значения обработчика без вызова геттеров. */
 FVM_Result fvm_property_resolve(FVM_Context *c,
                                 FVM_Object *start,
                                 FVM_Object *receiver,
@@ -80,10 +82,12 @@ FVM_Result fvm_property_resolve(FVM_Context *c,
         }
         FVM_Value resolver;
         fvm_value_undefined(&resolver);
+        bool stored = false;
         fvm_detail::map<fvm_detail::string, FVM_Value>::iterator data = fvm_property_find(c, owner->properties, key);
         if (data != owner->properties.end())
         {
             resolver = data->second;
+            stored = true;
         }
         else
         {
@@ -91,7 +95,7 @@ FVM_Result fvm_property_resolve(FVM_Context *c,
                 fvm_property_find(c, owner->accessors, key);
             if (accessor != owner->accessors.end())
             {
-                fvm_base_accessor_data(accessor->second, resolver);
+                stored = fvm_base_accessor_data(accessor->second, resolver);
             }
             else
             {
@@ -106,6 +110,20 @@ FVM_Result fvm_property_resolve(FVM_Context *c,
                     }
                 }
             }
+        }
+        /* EN: Null and undefined mask inheritance. MovieClip references, like numbers, are skipped.
+         * RU: Null и undefined скрывают унаследованное значение. Ссылки на MovieClip, как и числа, пропускаются. */
+        if (stored && (resolver.type == FVM_VALUE_NULL || resolver.type == FVM_VALUE_UNDEFINED))
+        {
+            *handled = true;
+            fvm_value_undefined(out);
+            return FVM_OK;
+        }
+        if (resolver.type == FVM_VALUE_OBJECT && resolver.object->resource_kind == FVM_RESOURCE_MOVIECLIP &&
+            !fvm_movieclip_is_class_prototype(resolver.object))
+        {
+            owner = owner->prototype;
+            continue;
         }
         if (resolver.type == FVM_VALUE_OBJECT)
         {

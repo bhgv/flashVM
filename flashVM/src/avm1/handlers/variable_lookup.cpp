@@ -96,7 +96,9 @@ extern "C" FVM_Result fvm_exec_variable_lookup(FVM_Context *c,
             {
                 return status;
             }
-            if (found && with_scope)
+            /* EN: A loaded local binding supplies its storage object as the receiver.
+             * RU: Локальная переменная загруженного SWF передаёт объект своей области как this. */
+            if (found && (with_scope || c->swf_loaded))
             {
                 selected_receiver = owner;
             }

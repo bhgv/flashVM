@@ -2,140 +2,77 @@
  * EN: AVM1 FileReference and the explicit chooser and transfer host lifecycle.
  * RU: FileReference AVM1 и жизненный цикл выбора и передачи через хост.
  */
-#include "host_services.hpp"
-#include "connection/connections.hpp"
+#include "file_reference_state.hpp"
 #include "../core/native_call_guard.hpp"
-#include "../core/optional_method.hpp"
 #include "flashvm/avm1_file_reference.h"
-#include "flashvm/broadcaster.h"
-#include <climits>
 #include <cstring>
 #include <new>
+
+namespace fvm_file
+{
+using namespace fvm_movieclip_storage;
+
+
+/* [GC:] EN/RU: See file_reference_state.hpp. / См. file_reference_state.hpp. */
+FVM_Result construct_reference(FVM_Context *context, FVM_Object *capture, FVM_Object **out)
+{
+    FVM_Object *klass = 0, *instance = 0, *date = 0;
+    if (private_object(capture, "$class", klass) != FVM_OK || !klass)
+    {
+        /* EN: Older graphs captured the constructor itself. / RU: Старые графы хранили сам конструктор. */
+        klass = capture;
+    }
+    private_object(capture, "$date", date);
+    FVM_Result result = fvm_file::construct(context, klass, FVM_RESOURCE_FILE_REFERENCE, &instance);
+    if (result == FVM_OK)
+    {
+        fvm_movieclip_storage::Properties &metadata = instance->resource_result.object->properties;
+        FVM_Value undefined;
+        fvm_value_undefined(&undefined);
+        metadata["name"] = metadata["type"] = metadata["size"] = undefined;
+        metadata["creator"] = metadata["creationDate"] = metadata["modificationDate"] = undefined;
+        metadata["$date"] = object(date);
+        *out = instance;
+    }
+    return result;
+}
+}
 
 namespace
 {
 using namespace fvm_movieclip_storage;
 
 
-/* EN: Store request identities and the binding that chose the active file.
- * RU: Хранить номера запросов и поколение хоста, выдавшего выбранный файл. */
-struct FileState
-{
-    unsigned long serial;     /* Current pending operation, zero when idle. */
-    unsigned long generation; /* Host generation owning the file and request. */
-    unsigned long selection;  /* Opaque user-approved file token. */
-    unsigned int operation;   /* Pending browse, upload or download. */
-    bool selected;            /* The pending download already delivered onSelect. */
-    bool opened;              /* The transfer already delivered onOpen. */
-    size_t received;          /* Greatest observed progress count. */
-
-
-    /* EN: Start without a file or pending request. / RU: Начать без файла и запроса. */
-    FileState() : serial(0), generation(0), selection(0), operation(0), selected(false), opened(false), received(0)
-    {
-    }
-};
-
-
-/* EN: Fence a host request against synchronous delivery and replacement.
- * RU: Защитить запрос хосту от синхронной доставки и замены обработчика. */
-class HostRequest
-{
-    FVM_AVM1FileBinding &host_; /* Borrows the binding during one request. */
-    HostRequest(const HostRequest &);
-    HostRequest &operator=(const HostRequest &);
-
-  public:
-
-
-    /* EN: Mark host busy. / RU: Пометить хост как занятый. */
-    explicit HostRequest(FVM_AVM1FileBinding &host) : host_(host)
-    {
-        host_.dispatching = true;
-    }
-
-
-    /* EN: Release the dispatch flag. / RU: Снять флаг вызова. */
-    ~HostRequest()
-    {
-        host_.dispatching = false;
-    }
-};
-
-
-/* EN: Read private FileReference state from a same-context receiver.
- * RU: Прочитать состояние FileReference у получателя из того же контекста. */
-FileState *state(FVM_Context *context, FVM_Object *self)
-{
-    return self && self->owner == context && self->resource_kind == FVM_RESOURCE_FILE_REFERENCE ?
-        static_cast<FileState *>(self->resource) : 0;
-}
-
-
-/* EN: Release state without calling the host from the collector.
- * RU: Освободить состояние без вызова контейнера из сборщика мусора. */
-void release(void *data)
-{
-    delete static_cast<FileState *>(data);
-}
-
-
-/* [GC:] EN: Construct a FileReference with the captured class prototype and listener list.
- * RU: Создать FileReference с прототипом захваченного класса и списком слушателей. */
+/* [GC:] EN: Construct a script FileReference in a SWF 8 or host context.
+ * RU: Создать скриптовый FileReference в контексте SWF 8 или хоста. */
 FVM_Result construct(FVM_Context *context, FVM_Object *, unsigned int, const FVM_Value *, FVM_Value *out, void *data)
 {
     if (fvm_connections::origin(context).version < FVM_SWF_VERSION_8)
     {
         return FVM_UNSUPPORTED;
     }
-    FVM_Object *instance = 0, *prototype = 0;
-    FVM_Result result = private_object(static_cast<FVM_Object *>(data), "prototype", prototype);
+    FVM_Object *instance = 0;
+    const FVM_Result result = fvm_file::construct_reference(context, static_cast<FVM_Object *>(data), &instance);
     if (result == FVM_OK)
     {
-        result = fvm_object_create(context, &instance);
+        *out = object(instance);
     }
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    instance->prototype = prototype;
-    result = fvm_broadcaster_initialize(context, instance);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    FileState *file = new (std::nothrow) FileState;
-    if (!file)
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
-    instance->resource_kind = FVM_RESOURCE_FILE_REFERENCE;
-    instance->resource = file;
-    instance->release_resource = release;
-    FVM_Object *metadata = 0;
-    result = fvm_object_create(context, &metadata);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    FVM_Value undefined;
-    fvm_value_undefined(&undefined);
-    metadata->properties["name"] = metadata->properties["type"] = metadata->properties["size"] = undefined;
-    instance->resource_result = object(metadata);
-    instance->resource_result_valid = true;
-    *out = object(instance);
-    return FVM_OK;
+    return result;
 }
 
 
+/* EN: Read selected-file metadata fields. / RU: Прочитать сведения о выбранном файле. */
 enum Metadata
 {
     FILE_NAME, /* Display basename. */
     FILE_TYPE, /* Host-reported filename suffix. */
-    FILE_SIZE  /* Selected or downloaded byte count. */
+    FILE_SIZE, /* Selected or downloaded byte count. */
+    FILE_CREATION_DATE, /* Date of file creation. */
+    FILE_MODIFICATION_DATE, /* Date of last file modification. */
+    FILE_CREATOR /* Optional creator string. */
 };
 
-const char *const metadata_names[] = {"name", "type", "size"}; /* Private table slots indexed by Metadata. */
+const char *const metadata_names[] = {"name", "type", "size", "creationDate", "modificationDate", "creator"}; /* Private table slots indexed by Metadata. */
 
 
 /* [GC:] EN: Read hidden metadata by field name without consulting script properties.
@@ -145,20 +82,11 @@ FVM_Result read_metadata(FVM_Context *context, FVM_Object *self, unsigned int, c
     FVM_Value *out, void *)
 {
     fvm_value_undefined(out);
-    if (state(context, self))
+    if (fvm_file::state(context, self))
     {
         return field(self->resource_result.object, metadata_names[key], *out);
     }
     return FVM_OK;
-}
-
-
-/* EN: Reject paths in a basename supplied by the script or chooser.
- * RU: Отклонить путь в имени файла, полученном от скрипта или диалога. */
-bool basename(const char *text)
-{
-    return *text && std::strcmp(text, ".") && std::strcmp(text, "..") &&
-        !std::strchr(text, '/') && !std::strchr(text, '\\') && !std::strchr(text, ':');
 }
 
 
@@ -191,7 +119,7 @@ FVM_Result request(FVM_Context *context, FVM_Object *self, unsigned int argc, co
     FVM_Value *out, void *)
 {
     fvm_value_boolean(out, 0);
-    FileState *file = state(context, self);
+    fvm_file::State *file = fvm_file::state(context, self);
     FVM_AVM1FileBinding &host = context->avm1_file;
     if (!file || !host.callback || host.dispatching)
     {
@@ -218,36 +146,15 @@ FVM_Result request(FVM_Context *context, FVM_Object *self, unsigned int argc, co
     {
         return result == FVM_NOT_FOUND ? FVM_OK : result;
     }
-    if ((!name.empty() && !basename(name.c_str())) || !host.callback || host.dispatching ||
+    if ((!name.empty() && !fvm_file::basename(name.c_str())) || !host.callback || host.dispatching ||
         (file->generation == host.generation && file->serial) ||
         (upload && (file->generation != host.generation || !file->selection)))
     {
         return FVM_OK;
     }
-    if (host.serial == ULONG_MAX)
-    {
-        return FVM_UNSUPPORTED;
-    }
-
-    FVM_AVM1FileRequest info = {operation, ++host.serial, upload ? file->selection : 0,
+    FVM_AVM1FileRequest info = {operation, 0, upload ? file->selection : 0,
         origin.source.c_str(), url.c_str(), name.c_str(), browse && argc ? args : 0};
-    HostRequest dispatch(host);
-    result = host.callback(context, self, &info, host.userdata);
-    if (result == FVM_OK)
-    {
-        if (file->generation != host.generation)
-        {
-            file->selection = 0;
-        }
-        file->serial = info.serial;
-        file->generation = host.generation;
-        file->operation = operation;
-        file->selected = false;
-        file->opened = false;
-        file->received = 0;
-        fvm_value_boolean(out, 1);
-    }
-    return result == FVM_NOT_FOUND || result == FVM_UNSUPPORTED ? FVM_OK : result;
+    return fvm_file::queue(context, self, *file, info, out);
 }
 
 
@@ -256,7 +163,7 @@ FVM_Result request(FVM_Context *context, FVM_Object *self, unsigned int argc, co
 FVM_Result cancel(FVM_Context *context, FVM_Object *self, unsigned int, const FVM_Value *, FVM_Value *out, void *)
 {
     fvm_value_undefined(out);
-    FileState *file = state(context, self);
+    fvm_file::State *file = fvm_file::state(context, self);
     FVM_AVM1FileBinding &host = context->avm1_file;
     if (!file || !host.callback || host.dispatching || !file->serial || file->generation != host.generation)
     {
@@ -264,71 +171,11 @@ FVM_Result cancel(FVM_Context *context, FVM_Object *self, unsigned int, const FV
     }
     const FVM_AVM1FileRequest info = {FVM_AVM1_FILE_CANCEL, file->serial, 0, "", "", "", 0};
     file->serial = 0;
-    HostRequest dispatch(host);
-    const FVM_Result result = host.callback(context, self, &info, host.userdata);
+    const FVM_Result result = fvm_file::host_request(context, self, info);
     return result == FVM_NOT_FOUND || result == FVM_UNSUPPORTED ? FVM_OK : result;
 }
 
 
-/* [GC:] EN: Deliver one FileReference event with the receiver and optional progress fields.
- * RU: Передать событие FileReference с получателем и необязательными полями прогресса. */
-FVM_Result notify(FVM_Context *context, FVM_Object *self, const char *event,
-    unsigned int count, double a = 0, double b = 0)
-{
-    FVM_Value values[4];
-    FVM_Result result = fvm_value_string(&values[0], event);
-    if (result == FVM_OK)
-    {
-        values[1] = object(self);
-        values[2] = number(a);
-        values[3] = number(b);
-        result = fvm_object_call_optional_args(context, self, "broadcastMessage", count + 2, values);
-    }
-    return result;
-}
-
-
-/* [GC:] EN: Publish metadata only after copying the entire selected-file view.
- * RU: Опубликовать метаданные после копирования данных о выбранном файле. */
-FVM_Result selected(FVM_Context *context, FVM_Object *self, FileState &file, const FVM_AVM1FileUpdate &update)
-{
-    if (file.selected || file.operation == FVM_AVM1_FILE_UPLOAD ||
-        !update.selection || !update.name || !basename(update.name))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    FVM_Value name, type;
-    FVM_Result result = fvm_value_string(&name, update.name);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    fvm_value_undefined(&type);
-    if (update.type && (result = fvm_value_string(&type, update.type)) != FVM_OK)
-    {
-        return result;
-    }
-    result = fvm_native_result(context, FVM_OK, &name);
-    if (result == FVM_OK)
-    {
-        result = fvm_native_result(context, FVM_OK, &type);
-    }
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    fvm_movieclip_storage::Properties &metadata = self->resource_result.object->properties;
-    metadata.find("name")->second = name;
-    metadata.find("type")->second = type;
-    metadata.find("size")->second = number(static_cast<double>(update.total));
-    file.selection = update.selection;
-    file.selected = true;
-    if (file.operation == FVM_AVM1_FILE_BROWSE)
-    {
-        file.serial = 0;
-    }
-    return notify(context, self, "onSelect", 0);
-}
 }
 
 
@@ -351,7 +198,7 @@ extern "C" FVM_Result fvm_avm1_set_file_host(FVM_Context *context, FVM_AVM1FileH
 extern "C" FVM_Result fvm_avm1_file_update(FVM_Context *context, FVM_Object *self, unsigned long serial,
     const FVM_AVM1FileUpdate *update)
 {
-    FileState *file = context ? state(context, self) : 0;
+    fvm_file::State *file = context ? fvm_file::state(context, self) : 0;
     if (!file || !serial || !update || context->destroying || context->gc_collecting ||
         context->gc_releasing || context->avm1_file.dispatching)
     {
@@ -369,21 +216,24 @@ extern "C" FVM_Result fvm_avm1_file_update(FVM_Context *context, FVM_Object *sel
         switch (update->event)
         {
         case FVM_AVM1_FILE_SELECTED:
-            return selected(context, self, *file, *update);
+            {
+                const FVM_AVM1FileSelection entry = {update->selection, update->name, update->type, 0, update->total, 0, 0, 0};
+                return fvm_avm1_file_select(context, self, serial, &entry);
+            }
         case FVM_AVM1_FILE_OPENED:
             if (!transfer || file->opened)
             {
                 return FVM_INVALID_ARGUMENT;
             }
             file->opened = true;
-            return notify(context, self, "onOpen", 0);
+            return fvm_file::notify(context, self, "onOpen", 0);
         case FVM_AVM1_FILE_PROGRESS:
             if (!transfer || update->received < file->received || (update->total && update->total < update->received))
             {
                 return FVM_INVALID_ARGUMENT;
             }
             file->received = update->received;
-            return notify(context, self, "onProgress", 2, update->received, update->total);
+            return fvm_file::notify(context, self, "onProgress", 2, update->received, update->total);
         case FVM_AVM1_FILE_COMPLETED:
             if (!transfer)
             {
@@ -394,22 +244,49 @@ extern "C" FVM_Result fvm_avm1_file_update(FVM_Context *context, FVM_Object *sel
                 self->resource_result.object->properties.find("size")->second = number(static_cast<double>(update->total));
             }
             file->serial = 0;
-            return notify(context, self, "onComplete", 0);
+            return fvm_file::notify(context, self, "onComplete", 0);
         case FVM_AVM1_FILE_CANCELLED:
             file->serial = 0;
-            return notify(context, self, "onCancel", 0);
+            return fvm_file::notify(context, self, "onCancel", 0);
         case FVM_AVM1_FILE_IO_ERROR:
             file->serial = 0;
-            return notify(context, self, "onIOError", 0);
+            return fvm_file::notify(context, self, "onIOError", 0);
         case FVM_AVM1_FILE_HTTP_ERROR:
             file->serial = 0;
-            return notify(context, self, "onHTTPError", 1, update->http_status);
+            return fvm_file::notify(context, self, "onHTTPError", 1, update->http_status);
         case FVM_AVM1_FILE_DENIED:
             file->serial = 0;
-            return notify(context, self, "onSecurityError", 0);
+            return fvm_file::notify(context, self, "onSecurityError", 0);
         default:
             return FVM_INVALID_ARGUMENT;
         }
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+}
+
+
+/* [GC:] EN/RU: See avm1_file_reference.h. / См. avm1_file_reference.h. */
+extern "C" FVM_Result fvm_avm1_file_select(FVM_Context *context, FVM_Object *self,
+    unsigned long serial, const FVM_AVM1FileSelection *entry)
+{
+    fvm_file::State *file = context ? fvm_file::state(context, self) : 0;
+    if (!file || !serial || !entry || context->destroying || context->gc_collecting ||
+        context->gc_releasing || context->avm1_file.dispatching)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (file->serial != serial || file->generation != context->avm1_file.generation)
+    {
+        return FVM_NOT_FOUND;
+    }
+    try
+    {
+        FVM_NativeCallGuard guard(context);
+        const FVM_Result result = fvm_file::apply_selection(context, self, *file, *entry);
+        return result == FVM_OK ? fvm_file::notify(context, self, "onSelect", 0) : result;
     }
     catch (const std::bad_alloc &)
     {
@@ -427,6 +304,9 @@ const fvm_connections::Binding fvm_file_bindings[] = { /* Constructor, methods, 
     {5415, "name", read_metadata<FILE_NAME>},
     {5416, "type", read_metadata<FILE_TYPE>},
     {5417, "size", read_metadata<FILE_SIZE>},
+    {5418, "creationDate", read_metadata<FILE_CREATION_DATE>},
+    {5419, "modificationDate", read_metadata<FILE_MODIFICATION_DATE>},
+    {5420, "creator", read_metadata<FILE_CREATOR>},
     {0, 0, 0}
 };
 
@@ -435,7 +315,7 @@ const fvm_connections::Binding fvm_file_bindings[] = { /* Constructor, methods, 
 FVM_Result fvm_file_reference_stage(FVM_Context *context, FVM_Object *flash, fvm_movieclip_storage::Properties &globals)
 {
     const size_t method_count = 5; /* Number of constructor and method entries. */
-    FVM_Object *space = 0, *klass = 0;
+    FVM_Object *space = 0, *klass = 0, *capture = 0;
     FVM_Result result = fvm_object_create(context, &space);
     if (result == FVM_OK)
     {
@@ -444,6 +324,10 @@ FVM_Result fvm_file_reference_stage(FVM_Context *context, FVM_Object *flash, fvm
         staged["Function"] = globals["Function"];
         result = fvm_connections::stage(context, staged, "FileReference", fvm_file_bindings,
             method_count, false, &klass);
+    }
+    if (result == FVM_OK)
+    {
+        result = fvm_object_create(context, &capture);
     }
     if (result == FVM_OK)
     {
@@ -457,8 +341,17 @@ FVM_Result fvm_file_reference_stage(FVM_Context *context, FVM_Object *flash, fvm
         space->prototype = globals["Object"].object->properties["prototype"].object;
         space->properties["FileReference"] = object(klass);
         space->attributes["FileReference"] = flags;
-        flash->properties["net"] = object(space);
-        flash->attributes["net"] = flags;
+        capture->properties["$class"] = object(klass);
+        capture->properties["$date"] = globals["Date"];
+        klass->constructable.root = capture;
+        klass->constructable.userdata = capture;
+        klass->invocable = klass->constructable;
+        result = fvm_file_reference_list_stage(context, space, klass, globals);
+        if (result == FVM_OK)
+        {
+            flash->properties["net"] = object(space);
+            flash->attributes["net"] = flags;
+        }
     }
     return result;
 }

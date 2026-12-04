@@ -6,6 +6,7 @@
 #include "movieclip_storage.hpp"
 #include "movieclip_content.hpp"
 #include "../core/native_call_guard.hpp"
+#include "../swf/format_constants.h"
 #include "flashvm/movieclip.h"
 #include <algorithm>
 #include <new>
@@ -61,7 +62,7 @@ bool name(const char *text, size_t size, bool sensitive, unsigned long &level)
     for (size_t i = prefix_size; i < size; ++i)
     {
         const char ch = text[i];
-        if (ch < '0' || ch > '9' || number > (FVM_MOVIECLIP_LEVEL_MAX - (ch - '0')) / 10)
+        if (ch < '0' || ch > '9' || number > (FVM_AVM1_MOVIE_LEVEL_MAX - (ch - '0')) / 10)
         {
             return false;
         }
@@ -201,6 +202,59 @@ void snapshot(FVM_Context *context, FVM_Object *root, fvm_detail::vector<FVM_Obj
         }
     }
 }
+}
+
+
+/* [GC:] EN/RU: See flashvm/avm1_movie_loader.h. / См. flashvm/avm1_movie_loader.h. */
+extern "C" FVM_Result fvm_avm1_movie_level_action(FVM_Context *context, const FVM_Value *selector,
+    int create, FVM_AVM1MovieLevelAction action, void *userdata, int *matched)
+{
+    using namespace fvm_movieclip_levels;
+    if (!context || context->destroying || context->gc_collecting || context->gc_releasing ||
+        !matched || !action || fvm_validate_value(context, selector) != FVM_OK ||
+        selector->type != FVM_VALUE_STRING)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    unsigned long level = 0;
+    const bool sensitive = !context->swf_loaded || context->swf_info.version >= FVM_SWF_VERSION_7;
+    *matched = name(selector->string, fvm_string_size(*selector), sensitive, level);
+    if (!*matched)
+    {
+        return FVM_OK;
+    }
+    try
+    {
+        FVM_NativeCallGuard guard(context);
+        FVM_Object *clip = lookup(context, level);
+        if (!level && !clip)
+        {
+            clip = caller_root(context);
+        }
+        bool created = false;
+        if (level && create && !clip)
+        {
+            const FVM_Result result = reserve(context, level, clip, created);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+        }
+        if (!clip)
+        {
+            return FVM_NOT_FOUND;
+        }
+        const FVM_Result result = action(context, clip, level, userdata);
+        if (created && result != FVM_OK)
+        {
+            forget(context, level, clip);
+        }
+        return result;
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
 }
 
 

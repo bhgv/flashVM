@@ -22,7 +22,7 @@ int main()
             exit(EXIT_FAILURE);
         }
     }
-    const unsigned styles[][2] = {{3, 0}, {0, 2}, {~0U, 0}, {0, ~0U}};
+    const unsigned styles[][2] = {{3, 0}, {0, 3}, {~0U, 0}, {0, ~0U}};
     for (unsigned i = 0; i < 4; ++i)
     {
         if (!(fvm_path_stroke_bounds_style(p, 4, styles[i][0], styles[i][1], &out, &any) == FVM_INVALID_ARGUMENT))

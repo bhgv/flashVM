@@ -14,6 +14,7 @@ extern "C"
 #define FVM_AVM1_FILE_UPLOAD 2U   /* Upload the selected host-issued file. */
 #define FVM_AVM1_FILE_DOWNLOAD 3U /* Ask the user for a destination and download. */
 #define FVM_AVM1_FILE_CANCEL 4U   /* Cancel an outstanding serial. */
+#define FVM_AVM1_FILE_BROWSE_LIST 5U /* Open a chooser for one or more files. */
 
 #define FVM_AVM1_FILE_SELECTED 1U   /* The user authorized a file or destination. */
 #define FVM_AVM1_FILE_OPENED 2U     /* A transfer opened. */
@@ -23,6 +24,9 @@ extern "C"
 #define FVM_AVM1_FILE_IO_ERROR 6U   /* Local or transport I/O failed. */
 #define FVM_AVM1_FILE_HTTP_ERROR 7U /* The server returned an HTTP error. */
 #define FVM_AVM1_FILE_DENIED 8U     /* The host denied the operation. */
+
+#define FVM_AVM1_FILE_HAS_CREATION_DATE 1U     /* creation_ms is available. */
+#define FVM_AVM1_FILE_HAS_MODIFICATION_DATE 2U /* modification_ms is available. */
 
 
 /* EN: Borrowed chooser and transfer parameters.
@@ -55,6 +59,21 @@ typedef struct FVM_AVM1FileUpdate
 } FVM_AVM1FileUpdate;
 
 
+/* EN: Borrow one user-approved file and its optional metadata.
+ * RU: Заимствовать выбранный пользователем файл и необязательные метаданные. */
+typedef struct FVM_AVM1FileSelection
+{
+    unsigned long selection; /* Nonzero opaque token used by later upload. */
+    const char *name;         /* Display basename, with no path components. */
+    const char *type;         /* Optional extension or native file type. */
+    const char *creator;      /* Optional native creator code. */
+    size_t size;              /* Exact file size in bytes. */
+    unsigned int flags;       /* Combination of the two FILE_HAS date flags. */
+    double creation_ms;       /* UTC milliseconds since 1970 if available. */
+    double modification_ms;   /* UTC milliseconds since 1970 if available. */
+} FVM_AVM1FileSelection;
+
+
 /* [GC:] EN: Accept a request on the owner thread. Copy retained request data,
  * authorize the source and user interaction, and pin the destination until
  * completion or cancellation. Deliver updates after this callback returns.
@@ -76,6 +95,23 @@ FVM_API FVM_Result fvm_avm1_set_file_host(FVM_Context *, FVM_AVM1FileHost, void 
  * RU: Доставить заимствованное обновление закреплённому объекту в его потоке.
  * Устаревший serial возвращает FVM_NOT_FOUND без вызова слушателей. */
 FVM_API FVM_Result fvm_avm1_file_update(FVM_Context *, FVM_Object *, unsigned long, const FVM_AVM1FileUpdate *);
+
+
+/* [GC:] EN: Deliver a SELECTED result with optional dates and creator code to
+ * a pinned FileReference. Arguments and errors follow fvm_avm1_file_update.
+ * RU: Передать SELECTED с необязательными датами и creator закреплённому
+ * FileReference. Аргументы и ошибки как у fvm_avm1_file_update. */
+FVM_API FVM_Result fvm_avm1_file_select(FVM_Context *, FVM_Object *, unsigned long, const FVM_AVM1FileSelection *);
+
+
+/* [GC:] EN: Deliver one chooser result to a pinned FileReferenceList on its
+ * owner thread after the request returns. A null array and zero count deliver
+ * onCancel. Otherwise copy every entry before publishing fileList and onSelect.
+ * RU: Передать результат выбора закреплённому FileReferenceList в его потоке
+ * после возврата из запроса. Null и нулевое число доставляют onCancel.
+ * Иначе скопировать все элементы до публикации fileList и onSelect. */
+FVM_API FVM_Result fvm_avm1_file_list_select(FVM_Context *, FVM_Object *, unsigned long,
+    const FVM_AVM1FileSelection *, unsigned int);
 
 #ifdef __cplusplus
 }

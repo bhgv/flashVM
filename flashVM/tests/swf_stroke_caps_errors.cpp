@@ -33,8 +33,8 @@ int main()
             exit(EXIT_FAILURE);
         }
         b[at + 3] = 2;
-        b[at + 2] = (unsigned char)((2 << 6) | (2 << 4) | 8);
-        if (!(fvm_swf_read_shape(b.begin(), b.size(), 83, out) == FVM_UNSUPPORTED))
+        b[at + 2] = (unsigned char)((2 << 6) | (3 << 4) | 8);
+        if (!(fvm_swf_read_shape(b.begin(), b.size(), 83, out) == FVM_INVALID_ARGUMENT))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
@@ -64,7 +64,7 @@ int main()
     }
     bitmap.source = &image;
     FVM_RasterColor red = {255, 0, 0, 255};
-    const unsigned bad[][2] = {{3, 0}, {0, 2}, {~0U, 0}, {0, ~0U}};
+    const unsigned bad[][2] = {{3, 0}, {0, 3}, {~0U, 0}, {0, ~0U}};
     for (unsigned i = 0; i < 4; ++i)
     {
         if (!(fvm_path_draw_quality(path, &dst, red, 4, 0, true, bad[i][0], bad[i][1]) == FVM_INVALID_ARGUMENT))

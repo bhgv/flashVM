@@ -1,5 +1,6 @@
 /* FlashVM: allocation-free DefineSound lookup and bounded native-S16 extraction.
  * Parsing is independent of MovieClip timeline import and never opens an output. */
+#include "sound_source.hpp"
 #include "../core/runtime.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "flashvm/swf_sound.h"
@@ -90,14 +91,14 @@ sound_lookup(FVM_Context *context, unsigned int id, size_t ordinal, bool by_inde
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (!context->swf_info.declared_length)
+    if (!fvm_swf_sound_source_info(context).declared_length)
     {
         return FVM_UNSUPPORTED;
     }
 
 
     FVM_ExecutionWorkScope work(context);
-    const fvm_detail::vector<unsigned char> &bytes = context->swf_bytes;
+    const fvm_detail::vector<unsigned char> &bytes = fvm_swf_sound_source_bytes(context);
     if (CHAR_BIT != FVM_SWF_SOUND_BYTE_BITS)
     {
         return FVM_UNSUPPORTED;
@@ -157,7 +158,7 @@ sound_lookup(FVM_Context *context, unsigned int id, size_t ordinal, bool by_inde
                 return charged;
             }
             FVM_SWFSoundInfo current;
-            FVM_Result result = sound_header(data + at, count, context->swf_info.version, current);
+            FVM_Result result = sound_header(data + at, count, fvm_swf_sound_source_info(context).version, current);
             if (result != FVM_OK)
             {
                 return result;
@@ -273,7 +274,7 @@ extern "C" FVM_Result fvm_swf_sound_read_pcm(FVM_Context *context,
     {
         return result;
     }
-    if (info.format == FVM_SWF_SOUND_MP3 && context->swf_info.version < FVM_MP3_MIN_SWF_VERSION)
+    if (info.format == FVM_SWF_SOUND_MP3 && fvm_swf_sound_source_info(context).version < FVM_MP3_MIN_SWF_VERSION)
     {
         return FVM_UNSUPPORTED;
     }

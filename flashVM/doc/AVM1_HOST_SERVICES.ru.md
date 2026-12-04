@@ -31,7 +31,7 @@ ActionScript получает null.
 [fvm_avm1_external_invoke](FVM_AVM1_EXTERNAL_INVOKE.ru.md) в потоке-владельце.
 В более ранних профилях SWF эти сервисы SWF 8 скрыты.
 
-## Выбор и передача одного файла
+## Выбор и передача файлов
 
 `FileReference.browse(filters)` запрашивает диалог выбора. Хост может
 учесть список фильтров скрипта. После выбора VM получает непрозрачную
@@ -39,21 +39,35 @@ ActionScript получает null.
 хосту. По запросу `download(url, defaultName)` хост предлагает
 пользователю выбрать место сохранения. Скрипт добавляет и снимает
 слушателей через `addListener` и `removeListener` и читает метаданные
-`name`, `type` и `size`.
+`name`, `type` и `size`. Хост также может передать
+`creationDate`, `modificationDate` и `creator` через
+[fvm_avm1_file_select](FVM_AVM1_FILE_SELECT.ru.md). Переданная дата
+представлена объектом Date. Начальные значения метаданных равны undefined.
+
+Вызов `flash.net.FileReferenceList.browse(filters)` запрашивает диалог
+множественного выбора. Хост принимает [`FVM_AVM1_FILE_BROWSE_LIST`](../include/flashvm/avm1_file_reference.h#L17) и
+возвращает выбранные файлы через
+[fvm_avm1_file_list_select](FVM_AVM1_FILE_LIST_SELECT.ru.md).
+Слушатель получает список и читает массив `fileList`, изначально пустой. Каждый элемент
+является отдельным FileReference и может отправить файл по своей метке.
+При отмене или ошибке в данных сохраняется прежний массив.
 
 В потоке-владельце [назначьте обработчик](FVM_AVM1_SET_FILE_HOST.ru.md)
 и [передавайте события](FVM_AVM1_FILE_UPDATE.ru.md). Хост разрешает URL
 и проверяет согласие пользователя и допустимость источника. Скрипт
 предлагает только имя файла, а хост самостоятельно управляет путём и
 вводом-выводом. В автономном плеере пока нет встроенного браузерного
-адаптера и поставщика выбора и передачи файлов. FileReferenceList,
-даты файла, creator и расширенные параметры upload остаются в работе.
+адаптера и поставщика выбора и передачи файлов. Хост передаёт доступные
+метаданные платформы и доставляет события после возврата из обработчика запроса.
 
 [Реализация](../src/standard/external_interface.cpp) ·
 [Привязки FileReference](../src/standard/file_reference.cpp) ·
+[Привязки FileReferenceList](../src/standard/file_reference_list.cpp) ·
 [Регрессия контейнера](../tests/avm1_host_services.cpp) ·
 [Справочник ExternalInterface](https://open-flash.github.io/mirrors/as2-language-reference/flash/external/ExternalInterface.html) ·
-[Справочник FileReference](https://open-flash.github.io/mirrors/as2-language-reference/flash/net/FileReference.html)
+[Справочник FileReference](https://open-flash.github.io/mirrors/as2-language-reference/flash/net/FileReference.html) ·
+[Справочник FileReferenceList](https://open-flash.github.io/mirrors/as2-language-reference/flash/net/FileReferenceList.html) ·
+[Справочник FileReferenceList](https://open-flash.github.io/mirrors/as2-language-reference/flash/net/FileReferenceList.html)
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -65,5 +79,8 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_avm1_external_invoke` | function | [include/flashvm/avm1_external.h:44](../include/flashvm/avm1_external.h#L44) |
+| `FVM_AVM1_FILE_BROWSE_LIST` | macro / define | [include/flashvm/avm1_file_reference.h:17](../include/flashvm/avm1_file_reference.h#L17) |
+| `fvm_avm1_file_list_select` | function | [include/flashvm/avm1_file_reference.h:113](../include/flashvm/avm1_file_reference.h#L113) |
+| `fvm_avm1_file_select` | function | [include/flashvm/avm1_file_reference.h:104](../include/flashvm/avm1_file_reference.h#L104) |
 | `fvm_avm1_set_external_host` | function | [include/flashvm/avm1_external.h:35](../include/flashvm/avm1_external.h#L35) |
 <!-- source-links:end -->

@@ -201,7 +201,7 @@ helper для gotoAndStop.
 
 ## Нативное наблюдение таймлайна (v0.757)
 
-`fvm_movieclip_get_playback_info(context, clip, &info)` читает приватное состояние локального таймлайна, обходя заменяемое свойство `_currentframe`. Сначала установите `info.struct_size = sizeof(info)`. Снимок [`FVM_MovieClipPlaybackInfo`](../include/flashvm/movieclip.h#L88) содержит положительные `frame`, `total_frames` и флаги `playing`, `entered`. После создания и goto кадр выбран, но `entered=0`; реальный последующий вход устанавливает единицу. Один выбор кадра не разрешает его потоковый звук. Остановленный клип продолжает получать onEnterFrame при последующих ticks; пауза хоста — отдельная политика.
+`fvm_movieclip_get_playback_info(context, clip, &info)` читает приватное состояние локального таймлайна, обходя заменяемое свойство `_currentframe`. Сначала установите `info.struct_size = sizeof(info)`. Снимок [`FVM_MovieClipPlaybackInfo`](../include/flashvm/movieclip.h#L89) содержит положительные `frame`, `total_frames` и флаги `playing`, `entered`. После создания и goto кадр выбран, но `entered=0`; реальный последующий вход устанавливает единицу. Один выбор кадра не разрешает его потоковый звук. Остановленный клип продолжает получать onEnterFrame при последующих ticks; пауза хоста — отдельная политика.
 
 Вызывайте только из потока-владельца VM вне GC/teardown, удерживая клип того же контекста. Нет выделений памяти, callbacks, поиска script-свойств или продвижения кадров; наружу копируются скаляры, которым не нужен root. Null, неверный размер, чужой контекст, прототип и повреждённое состояние дают INVALID_ARGUMENT, сохраняя весь выходной дескриптор. Это не журнал навигации: несколько изменений между наблюдениями могут быть не видны. Идентичность источника, очистка очереди при переходах и синхронизация остаются обязанностью хоста. Тест movieclip_playback_info.cpp проверяет атомарность ошибок, отсутствие выделений, stopped ticks, различие выбора/входа, цикл, заменённое script-свойство и удержание через GC.
 
@@ -245,8 +245,8 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_AudioQueueBackend` | struct | [include/flashvm/swf_sound_output.h:18](../include/flashvm/swf_sound_output.h#L18) |
-| `fvm_movieclip_get_playback_info` | function | [include/flashvm/movieclip.h:104](../include/flashvm/movieclip.h#L104) |
-| `FVM_MovieClipPlaybackInfo` | struct | [include/flashvm/movieclip.h:88](../include/flashvm/movieclip.h#L88) |
+| `fvm_movieclip_get_playback_info` | function | [include/flashvm/movieclip.h:105](../include/flashvm/movieclip.h#L105) |
+| `FVM_MovieClipPlaybackInfo` | struct | [include/flashvm/movieclip.h:89](../include/flashvm/movieclip.h#L89) |
 | `fvm_swf_stream_output_bind_frame` | function | [include/flashvm/swf_stream_output.h:195](../include/flashvm/swf_stream_output.h#L195) |
 | `fvm_swf_stream_output_continue` | function | [include/flashvm/swf_stream_output.h:186](../include/flashvm/swf_stream_output.h#L186) |
 | `fvm_swf_stream_output_info` | function | [include/flashvm/swf_stream_output.h:148](../include/flashvm/swf_stream_output.h#L148) |

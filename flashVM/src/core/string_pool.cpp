@@ -241,12 +241,58 @@ static FVM_Result intern_literal(FVM_Context *context, const char *text, size_t 
 }
 
 
+/* [GC:] EN: Widen length legacy AVM1 operand bytes to matching Unicode
+ * units, then intern in context. Set out only on success.
+ * RU: Преобразовать length байт старого операнда AVM1 в соответствующие
+ * единицы Unicode, затем сохранить строку в context. Записать out при успехе. */
+static FVM_Result import_legacy_literal(FVM_Context *context, const char *text, size_t length, FVM_Value *out)
+{
+    size_t first = 0;
+    while (first < length && static_cast<unsigned char>(text[first]) < FVM_UTF8_ASCII_LIMIT)
+    {
+        ++first;
+    }
+    if (first == length)
+    {
+        return intern_literal(context, text, length, out);
+    }
+
+    try
+    {
+        fvm_detail::vector<char> decoded;
+        decoded.reserve(length);
+        for (size_t offset = 0; offset < first; ++offset)
+        {
+            decoded.push_back(text[offset]);
+        }
+        for (size_t offset = first; offset < length; ++offset)
+        {
+            const unsigned int unit = static_cast<unsigned char>(text[offset]);
+            FVM_Result status = fvm_string_append(unit, decoded);
+            if (status != FVM_OK)
+            {
+                return status;
+            }
+        }
+        return intern_literal(context, decoded.begin(), decoded.size(), out);
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+}
+
+
 /* [GC:] EN: See literal_strings.hpp. / RU: См. literal_strings.hpp. */
 FVM_Result fvm_literal_string(FVM_Context *context, const char *text, size_t length, FVM_Value *out)
 {
-    if (!context->swf_loaded || context->swf_info.version < FVM_SWF_VERSION_6)
+    if (!context->swf_loaded)
     {
         return intern_literal(context, text, length, out);
+    }
+    if (context->swf_info.version < FVM_SWF_VERSION_6)
+    {
+        return import_legacy_literal(context, text, length, out);
     }
 
     size_t first = 0;

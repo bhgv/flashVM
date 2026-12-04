@@ -6,13 +6,16 @@
 #include "flashvm/avm1_file_reference.h"
 #include "flashvm/function.h"
 #include "flashvm/gc.h"
+#include "flashvm/serialization.h"
 #include "flashvm/standard.h"
+#include "flashvm/table.h"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 
 namespace
 {
+const unsigned char swf7[] = {'F', 'W', 'S', 7, 18, 0, 0, 0, 8, 0, 0, 12, 1, 0, 0x40, 0, 0, 0}; /* Empty SWF 7 root. */
 
 /* EN: Stop the probe with a precise failure message. / RU: Остановить тест с точной ошибкой. */
 void check(bool valid, const char *description)
@@ -72,10 +75,11 @@ struct Trace
     unsigned int selects;  /* Delivered select notifications. */
     unsigned int completed; /* Delivered completion notifications. */
     unsigned int cancelled; /* Requests explicitly cancelled by ActionScript. */
+    unsigned long expected_selection; /* Token expected in the next upload. */
 
 
     /* EN: Start before host traffic. / RU: Начать до первых запросов. */
-    Trace() : receiver(0), serial(0), selects(0), completed(0), cancelled(0)
+    Trace() : receiver(0), serial(0), selects(0), completed(0), cancelled(0), expected_selection(41)
     {
     }
 };
@@ -116,7 +120,7 @@ FVM_Result file_host(FVM_Context *context, FVM_Object *self, const FVM_AVM1FileR
     Trace &trace = *static_cast<Trace *>(userdata);
     if (request->operation == FVM_AVM1_FILE_UPLOAD)
     {
-        check(request->selection == 41 && !std::strcmp(request->url, "https://example.test/upload"),
+        check(request->selection == trace.expected_selection && !std::strcmp(request->url, "https://example.test/upload"),
             "upload a host selection");
     }
     else if (request->operation == FVM_AVM1_FILE_DOWNLOAD)
@@ -127,6 +131,11 @@ FVM_Result file_host(FVM_Context *context, FVM_Object *self, const FVM_AVM1FileR
     {
         check(request->serial == trace.serial, "cancel the latest serial");
         ++trace.cancelled;
+    }
+    else if (request->operation == FVM_AVM1_FILE_BROWSE_LIST)
+    {
+        check(fvm_avm1_file_list_select(context, self, request->serial, 0, 0) == FVM_INVALID_ARGUMENT,
+            "prevent synchronous multi-file completion");
     }
     const FVM_AVM1FileUpdate update = {FVM_AVM1_FILE_CANCELLED, 0, 0, 0, 0, 0, 0};
     check(fvm_avm1_file_update(context, self, request->serial, &update) == FVM_INVALID_ARGUMENT,
@@ -199,6 +208,13 @@ void file_case(FVM_Context *context, FVM_Object *flash)
     FVM_Object *file = 0, *listener = 0;
     check(fvm_function_construct(context, klass, 0, 0, &file) == FVM_OK &&
         fvm_object_create(context, &listener) == FVM_OK, "construct FileReference and listener");
+    FVM_Value result;
+    const char *fields[] = {"name", "size", "type", "creationDate", "modificationDate", "creator"};
+    for (unsigned int index = 0; index < sizeof(fields) / sizeof(fields[0]); ++index)
+    {
+        check(fvm_object_get(context, file, fields[index], &result) == FVM_OK &&
+            result.type == FVM_VALUE_UNDEFINED, "metadata is undefined before the first selection");
+    }
     check(!call(context, file, "browse").boolean, "no chooser before explicit host binding");
     check(fvm_object_define_method_rooted(context, listener, "onSelect", on_select, &trace, 0) == FVM_OK &&
         fvm_object_define_method_rooted(context, listener, "onComplete", on_complete, &trace, 0) == FVM_OK &&
@@ -213,7 +229,6 @@ void file_case(FVM_Context *context, FVM_Object *flash)
     const unsigned long selection = trace.serial;
     check(fvm_avm1_file_update(context, file, selection, &update) == FVM_OK && trace.selects == 1,
         "deliver the user selection");
-    FVM_Value result;
     check(fvm_object_get(context, file, "size", &result) == FVM_OK && result.number == 17, "report selected size");
     check(fvm_object_get(context, file, "name", &result) == FVM_OK &&
         result.type == FVM_VALUE_STRING && !std::strcmp(result.string, "in.txt"), "report selected name");
@@ -232,9 +247,92 @@ void file_case(FVM_Context *context, FVM_Object *flash)
     call(context, file, "cancel");
     check(trace.cancelled == 1 && fvm_avm1_file_update(context, file, stopped, &update) == FVM_NOT_FOUND,
         "cancel and fence late completion");
+    check(call(context, file, "download", 2, download).boolean, "queue accepted download");
+    const unsigned long saved = trace.serial;
+    update.event = FVM_AVM1_FILE_SELECTED;
+    update.selection = 51;
+    update.name = "out.txt";
+    check(fvm_avm1_file_update(context, file, saved, &update) == FVM_OK, "deliver save destination");
+    update.event = FVM_AVM1_FILE_COMPLETED;
+    check(fvm_avm1_file_update(context, file, saved, &update) == FVM_OK &&
+        !call(context, file, "upload", 1, &upload).boolean, "a save destination does not authorize an upload");
     check(call(context, file, "browse").boolean, "queue chooser before rebinding");
     check(fvm_avm1_set_file_host(context, file_host, &trace) == FVM_OK &&
         fvm_avm1_file_update(context, file, trace.serial, &update) == FVM_NOT_FOUND, "fence old host requests");
+}
+
+
+/* [GC:] EN: Exercise multiple selections, file metadata, reuse and stale-token fencing.
+ * RU: Проверить множественный выбор, метаданные и защиту устаревших меток. */
+void list_case(FVM_Context *context, FVM_Object *flash)
+{
+    Trace trace;
+    FVM_Object *net = property(context, flash, "net");
+    FVM_Object *klass = property(context, net, "FileReferenceList");
+    unsigned char *serialized = 0;
+    size_t size = 0;
+    const FVM_Value source = object(klass);
+    FVM_Value copy;
+    check(fvm_value_serialize(context, &source, &serialized, &size) == FVM_OK &&
+        fvm_value_deserialize(context, serialized, size, &copy) == FVM_OK && copy.type == FVM_VALUE_OBJECT,
+        "transport file chooser class with captured builtin classes");
+    fvm_serialized_free(serialized);
+    FVM_Object *list = 0, *listener = 0;
+    check(fvm_function_construct(context, copy.object, 0, 0, &list) == FVM_OK &&
+        fvm_gc_pin(context, list) == FVM_OK &&
+        fvm_object_create(context, &listener) == FVM_OK, "construct FileReferenceList and listener");
+    FVM_Value result;
+    FVM_Object *empty = property(context, list, "fileList");
+    check(fvm_object_get(context, empty, "length", &result) == FVM_OK && result.number == 0,
+        "empty file array before selection");
+    check(fvm_object_define_method_rooted(context, listener, "onSelect", on_select, &trace, 0) == FVM_OK &&
+        fvm_avm1_set_file_host(context, file_host, &trace) == FVM_OK, "bind the multi-file chooser");
+    const FVM_Value observer = object(listener);
+    check(call(context, list, "addListener", 1, &observer).boolean &&
+        call(context, list, "browse").boolean, "queue a FileReferenceList browse");
+    check(!call(context, list, "browse").boolean, "one active request per list");
+
+    FVM_AVM1FileSelection entries[] = {
+        {41, "first.txt", ".txt", 0, 7, FVM_AVM1_FILE_HAS_CREATION_DATE, 12345, 0},
+        {42, "sub/second.txt", ".txt", "TEST", 16, FVM_AVM1_FILE_HAS_MODIFICATION_DATE, 0, 54321}
+    };
+    const unsigned long chosen = trace.serial;
+    check(fvm_avm1_file_list_select(context, list, chosen, entries, 2) == FVM_INVALID_ARGUMENT &&
+        property(context, list, "fileList") == empty &&
+        !trace.selects, "invalid entry must not expose a partial array");
+    entries[1].name = "second.txt";
+    check(fvm_avm1_file_list_select(context, list, chosen, entries, 2) == FVM_OK && trace.selects == 1 &&
+        fvm_gc_collect(context, 0) == FVM_OK, "publish and retain a complete selection");
+    FVM_Object *array = property(context, list, "fileList");
+    check(fvm_object_get(context, array, "length", &result) == FVM_OK && result.number == 2, "visible array length");
+    check(fvm_table_get_index(context, array, 0, &result) == FVM_OK && result.type == FVM_VALUE_OBJECT,
+        "read the first selected FileReference");
+    FVM_Object *first = result.object;
+    check(call(context, property(context, first, "creationDate"), "getTime").number == 12345, "first creation date");
+    check(fvm_table_get_index(context, array, 1, &result) == FVM_OK && result.type == FVM_VALUE_OBJECT &&
+        result.object != first, "read the second selected FileReference");
+    FVM_Object *second = result.object;
+    check(call(context, property(context, second, "modificationDate"), "getTime").number == 54321,
+        "second modification date");
+    check(fvm_object_get(context, second, "creator", &result) == FVM_OK && result.type == FVM_VALUE_STRING &&
+        !std::strcmp(result.string, "TEST"), "retain creator code");
+    const FVM_Value url = text("https://example.test/upload");
+    trace.expected_selection = 42;
+    check(call(context, second, "upload", 1, &url).boolean, "upload the second independent selection");
+    call(context, second, "cancel");
+    check(fvm_avm1_file_list_select(context, list, chosen, entries, 2) == FVM_NOT_FOUND,
+        "fence repeated chooser result");
+    check(call(context, list, "browse").boolean &&
+        fvm_avm1_file_list_select(context, list, trace.serial, 0, 0) == FVM_OK &&
+        property(context, list, "fileList") == array, "keep previous published files when cancelled");
+    check(fvm_avm1_set_file_host(context, 0, 0) == FVM_OK &&
+        !call(context, first, "upload", 1, &url).boolean, "fence selections after rebinding");
+    check(fvm_avm1_set_file_host(context, file_host, &trace) == FVM_OK &&
+        call(context, list, "browse").boolean && fvm_load_memory(context, swf7, sizeof(swf7)) == FVM_OK &&
+        fvm_avm1_file_list_select(context, list, trace.serial, entries, 2) == FVM_OK && trace.selects == 2,
+        "finish an approved request under a legacy root");
+    check(fvm_avm1_set_file_host(context, 0, 0) == FVM_OK && fvm_gc_unpin(context, list) == FVM_OK,
+        "release the chooser test host and receiver");
 }
 
 
@@ -243,8 +341,7 @@ void file_case(FVM_Context *context, FVM_Object *flash)
 void legacy_case(FVM_Runtime *runtime)
 {
     FVM_Context *context = 0;
-    const unsigned char movie[] = {'F', 'W', 'S', 7, 18, 0, 0, 0, 8, 0, 0, 12, 1, 0, 0x40, 0, 0, 0};
-    check(fvm_context_create(runtime, &context) == FVM_OK && fvm_load_memory(context, movie, sizeof(movie)) == FVM_OK &&
+    check(fvm_context_create(runtime, &context) == FVM_OK && fvm_load_memory(context, swf7, sizeof(swf7)) == FVM_OK &&
         fvm_standard_install(context) == FVM_OK, "load a SWF 7 movie");
     FVM_Value flash, value;
     check(fvm_get_global(context, "flash", &flash) == FVM_OK && flash.type == FVM_VALUE_OBJECT, "get legacy flash");
@@ -270,6 +367,7 @@ int main()
     check(fvm_get_global(context, "flash", &flash) == FVM_OK && flash.type == FVM_VALUE_OBJECT, "load flash namespace");
     external_case(context, flash.object);
     file_case(context, flash.object);
+    list_case(context, flash.object);
     fvm_context_destroy(context);
     legacy_case(runtime);
     fvm_runtime_destroy(runtime);

@@ -95,6 +95,53 @@ static void verify_instance(FVM_Context *context, FVM_Object *root)
 }
 
 
+/* EN: Check attached depths and remove only a script-created TextField.
+ * RU: Проверить глубины и удалить только TextField, созданный скриптом. */
+static void verify_field_scene(FVM_Context *context, FVM_Object *root)
+{
+    FVM_Value caption, out;
+    expect(fvm_object_get(context, root, "caption", &caption) == FVM_OK && caption.type == FVM_VALUE_OBJECT &&
+        fvm_object_call(context, caption.object, "getDepth", 0, 0, &out) == FVM_OK &&
+        out.type == FVM_VALUE_NUMBER && out.number == 1 - 16384, "read the authored TextField depth");
+    expect(fvm_object_call(context, caption.object, "removeTextField", 0, 0, &out) == FVM_OK &&
+        fvm_object_get(context, root, "caption", &out) == FVM_OK &&
+        out.type == FVM_VALUE_OBJECT && out.object == caption.object, "keep an authored TextField");
+
+    FVM_Value args[6];
+    fvm_value_string(&args[0], "overlay");
+    fvm_value_number(&args[1], 6);
+    fvm_value_number(&args[2], 0);
+    fvm_value_number(&args[3], 0);
+    fvm_value_number(&args[4], 40);
+    fvm_value_number(&args[5], 20);
+    expect(fvm_object_call(context, root, "createTextField", 6, args, &out) == FVM_OK &&
+        out.type == FVM_VALUE_OBJECT, "create a dynamic TextField");
+    FVM_Object *field = out.object;
+    expect(fvm_gc_pin(context, field) == FVM_OK &&
+        fvm_object_call(context, field, "getDepth", 0, 0, &out) == FVM_OK &&
+        out.type == FVM_VALUE_NUMBER && out.number == 6, "read a dynamic TextField depth");
+    expect(fvm_object_call(context, field, "removeTextField", 0, 0, &out) == FVM_OK &&
+        fvm_object_get(context, root, "overlay", &out) == FVM_OK &&
+        out.type == FVM_VALUE_UNDEFINED, "remove the public field binding with its depth");
+    expect(fvm_object_call(context, field, "getDepth", 0, 0, &out) == FVM_OK &&
+        out.type == FVM_VALUE_UNDEFINED &&
+        fvm_object_call(context, field, "removeTextField", 0, 0, &out) == FVM_OK,
+        "handle a detached field and repeated removal");
+    fvm_gc_unpin(context, field);
+
+    fvm_value_string(&args[0], "underlay");
+    fvm_value_number(&args[1], -5);
+    expect(fvm_object_call(context, root, "createTextField", 6, args, &out) == FVM_OK &&
+        out.type == FVM_VALUE_OBJECT, "create a dynamic TextField at a negative depth");
+    field = out.object;
+    expect(fvm_object_call(context, field, "getDepth", 0, 0, &out) == FVM_OK &&
+        out.type == FVM_VALUE_NUMBER && out.number == -5 &&
+        fvm_object_call(context, field, "removeTextField", 0, 0, &out) == FVM_OK &&
+        fvm_object_get(context, root, "underlay", &out) == FVM_OK &&
+        out.type == FVM_VALUE_OBJECT && out.object == field, "keep a TextField at a negative depth");
+}
+
+
 /* EN: Check whether rasterized text carries the installed green filter.
  * RU: Проверить зелёный эффект на растровом тексте. */
 static void verify_glow(FVM_Context *context, FVM_Object *root, bool active)
@@ -434,6 +481,7 @@ int main()
 #ifdef FVM_HAS_FONTS
     expect(placed == FVM_OK, "instantiate device text on first frame");
     verify_instance(context, root);
+    verify_field_scene(context, root);
     verify_filters(runtime, context, root);
 #else
     expect(placed == FVM_UNSUPPORTED, "device-font creation requires a font backend");

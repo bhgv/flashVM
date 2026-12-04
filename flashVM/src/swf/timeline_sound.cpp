@@ -5,6 +5,7 @@
 #include "timeline.hpp"
 #include "sound_constants.h"
 #include "sound_event_index.hpp"
+#include "sound_source.hpp"
 #include "sound_event_constants.h"
 #include "format_constants.h"
 #include <cstring>
@@ -62,8 +63,10 @@ FVM_Result read_timeline_sound(FVM_Context *context, const fvm_detail::vector<un
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (!timeline.sound_source && (!context->swf_loaded || context->swf_bytes.size() != bytes.size() ||
-                                   std::memcmp(context->swf_bytes.begin(), bytes.begin(), bytes.size())))
+    const fvm_detail::vector<unsigned char> &selected = fvm_swf_sound_source_bytes(context);
+    if (!timeline.sound_source && (!fvm_swf_sound_source_info(context).declared_length ||
+        (selected.begin() != bytes.begin() &&
+         (selected.size() != bytes.size() || std::memcmp(selected.begin(), bytes.begin(), bytes.size())))))
     {
         return FVM_INVALID_ARGUMENT;
     }

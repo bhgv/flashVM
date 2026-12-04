@@ -56,12 +56,13 @@ FVM_Result fvm_movie_raster_composite(const FVM_MovieRaster *job, FVM_RasterSurf
 
 FVM_Result fvm_movie_raster_path(FVM_MovieRaster *, const FVM_Path *, FVM_RasterColor,
     double width, int even_odd, bool antialias, unsigned cap = FVM_STROKE_CAP_ROUND,
-    unsigned join = FVM_STROKE_JOIN_ROUND);
+    unsigned join = FVM_STROKE_JOIN_ROUND, double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT);
 FVM_Result fvm_movie_raster_bitmap(FVM_MovieRaster *, const FVM_Path *, const FVM_BitmapPaint *,
-    double width, int even_odd, bool antialias, unsigned cap, unsigned join, FVM_DeferredRaster *deferred = 0);
+    double width, int even_odd, bool antialias, unsigned cap, unsigned join, FVM_DeferredRaster *deferred = 0,
+    double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT);
 FVM_Result fvm_movie_raster_gradient(FVM_MovieRaster *, const FVM_Path *, const FVM_Gradient *,
     double width, int even_odd, unsigned spread, unsigned interpolation, double focal,
-    bool antialias, unsigned cap, unsigned join);
+    bool antialias, unsigned cap, unsigned join, double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT);
 FVM_Result fvm_movie_raster_text(FVM_MovieRaster *, const FVM_Path *, const FVM_Affine &,
     const FVM_TextFieldScrollInfo &, FVM_RasterColor, bool antialias, unsigned long memory_limit);
 FVM_Result fvm_paint_text_tile(bool antialias, unsigned long memory_limit, const FVM_Path *,

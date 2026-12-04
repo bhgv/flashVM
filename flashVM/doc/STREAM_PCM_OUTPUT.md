@@ -203,7 +203,7 @@ Validation at v0.756: 77 selected native checks pass (one previously built MP3 t
 
 ## Intrinsic timeline observation (v0.757)
 
-`fvm_movieclip_get_playback_info(context, clip, &info)` reads private local timeline state rather than replaceable `_currentframe` properties. Set `info.struct_size = sizeof(info)` first. The [`FVM_MovieClipPlaybackInfo`](../include/flashvm/movieclip.h#L88) result contains positive `frame` and `total_frames`, plus `playing` and `entered` flags. Construction and goto select a frame with `entered=0`; the first subsequent actual entry changes it to one. Selection alone must not authorize a stream block. A stopped clip still receives onEnterFrame on later ticks. Host pause is a separate policy.
+`fvm_movieclip_get_playback_info(context, clip, &info)` reads private local timeline state rather than replaceable `_currentframe` properties. Set `info.struct_size = sizeof(info)` first. The [`FVM_MovieClipPlaybackInfo`](../include/flashvm/movieclip.h#L89) result contains positive `frame` and `total_frames`, plus `playing` and `entered` flags. Construction and goto select a frame with `entered=0`; the first subsequent actual entry changes it to one. Selection alone must not authorize a stream block. A stopped clip still receives onEnterFrame on later ticks. Host pause is a separate policy.
 
 Call only on the VM owner thread, outside collection/teardown, retaining the same-context native clip for the call. No allocation, callback, script lookup, tick or managed pointer escapes; copied scalars need no root. Null/wrong-sized/foreign/prototype/corrupt input returns INVALID_ARGUMENT and preserves the entire descriptor. The query is not a navigation event log: multiple changes between observations may be invisible. The host still owns source identity, queue discontinuity and synchronization policy. `movieclip_playback_info.cpp` verifies invalid-output atomicity, zero-allocation observation, stopped ticks, seek/entry distinction, looping, replaced script property and GC-safe retained ownership.
 
@@ -248,8 +248,8 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_AudioQueueBackend` | struct | [include/flashvm/swf_sound_output.h:18](../include/flashvm/swf_sound_output.h#L18) |
-| `fvm_movieclip_get_playback_info` | function | [include/flashvm/movieclip.h:104](../include/flashvm/movieclip.h#L104) |
-| `FVM_MovieClipPlaybackInfo` | struct | [include/flashvm/movieclip.h:88](../include/flashvm/movieclip.h#L88) |
+| `fvm_movieclip_get_playback_info` | function | [include/flashvm/movieclip.h:105](../include/flashvm/movieclip.h#L105) |
+| `FVM_MovieClipPlaybackInfo` | struct | [include/flashvm/movieclip.h:89](../include/flashvm/movieclip.h#L89) |
 | `fvm_swf_stream_output_bind_frame` | function | [include/flashvm/swf_stream_output.h:195](../include/flashvm/swf_stream_output.h#L195) |
 | `fvm_swf_stream_output_continue` | function | [include/flashvm/swf_stream_output.h:186](../include/flashvm/swf_stream_output.h#L186) |
 | `fvm_swf_stream_output_info` | function | [include/flashvm/swf_stream_output.h:148](../include/flashvm/swf_stream_output.h#L148) |

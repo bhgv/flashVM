@@ -81,10 +81,10 @@ Detailed codec/source contracts: [EN](../../../doc/MP3_AUDIO.md) / [RU](../../..
 | [fvm_swf_stream_sound_snapshot_open_pcm_bounded](../../../include/flashvm/swf_stream_sound.h#L128) | Decode and validate complete MP3 history under peak ceiling; publish independent immutable PCM |
 | [fvm_swf_stream_sound_snapshot_info](../../../include/flashvm/swf_stream_sound.h#L201) | Copy effective native geometry without allocation/VM/callback |
 | [fvm_swf_stream_pcm_reader_init](../../../include/flashvm/swf_stream_pcm.h#L44) | Initialize caller cursor borrowing snapshot; no new owner/allocation |
-| [fvm_swf_sound_event_at](../../../include/flashvm/swf_sound.h#L74) | Resolve first root StartSound synchronously before VM destruction |
-| [fvm_swf_sound_info](../../../include/flashvm/swf_sound.h#L174) | Inspect referenced codec and effective MPEG rate/channels; borrowed bytes stay owner-side |
-| [fvm_swf_sound_voice_open](../../../include/flashvm/swf_sound.h#L100) | Copy/decode authored native interval and envelope; failed acquisition clears output |
-| [fvm_swf_sound_voice_info](../../../include/flashvm/swf_sound.h#L142) | Copy native rate/channels/progress without source VM access |
+| [fvm_swf_sound_event_at](../../../include/flashvm/swf_sound.h#L73) | Resolve first root StartSound synchronously before VM destruction |
+| [fvm_swf_sound_info](../../../include/flashvm/swf_sound.h#L173) | Inspect referenced codec and effective MPEG rate/channels; borrowed bytes stay owner-side |
+| [fvm_swf_sound_voice_open](../../../include/flashvm/swf_sound.h#L99) | Copy/decode authored native interval and envelope; failed acquisition clears output |
+| [fvm_swf_sound_voice_info](../../../include/flashvm/swf_sound.h#L141) | Copy native rate/channels/progress without source VM access |
 | [fvm_context_destroy](../../../include/flashvm/flashvm.h#L86) | End managed context after independent source preparation |
 | [fvm_runtime_destroy](../../../include/flashvm/flashvm.h#L78) | End source runtime before native output; no reader borrows it |
 | [fvm_swf_stream_pcm_reader_next](../../../include/flashvm/swf_stream_pcm.h#L54) | Copy bounded normalized stream chunks; native EOF is NOT_FOUND |
@@ -93,7 +93,7 @@ Detailed codec/source contracts: [EN](../../../doc/MP3_AUDIO.md) / [RU](../../..
 | [fvm_swf_sound_mixer_read](../../../include/flashvm/swf_sound_mixer.h#L157) | Produce only explicitly authorized finite frames; same-geometry native PCM, no allocation/callback |
 | [fvm_swf_sound_mixer_stop_id](../../../include/flashvm/swf_sound_mixer.h#L151) | Apply native immediate/DECLICK same-ID stop to future composition; no queued-PCM cancellation |
 | [fvm_swf_sound_mixer_close](../../../include/flashvm/swf_sound_mixer.h#L184) | Release adopted voices after export quiescence; caller no longer closes a transferred handle |
-| [fvm_swf_sound_voice_close](../../../include/flashvm/swf_sound.h#L162) | Null-safe native voice release after reads stop; no device/VM callback |
+| [fvm_swf_sound_voice_close](../../../include/flashvm/swf_sound.h#L161) | Null-safe native voice release after reads stop; no device/VM callback |
 | [fvm_swf_stream_sound_snapshot_close](../../../include/flashvm/swf_stream_sound.h#L248) | Null-safe native stream release after reader quiescence |
 
 This is a native exporter, not a movie scheduler. Negative initial latency,
@@ -116,16 +116,16 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_load_memory` | function | [include/flashvm/flashvm.h:90](../../../include/flashvm/flashvm.h#L90) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../../../include/flashvm/flashvm.h#L74) |
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../../../include/flashvm/flashvm.h#L78) |
-| `fvm_swf_sound_event_at` | function | [include/flashvm/swf_sound.h:74](../../../include/flashvm/swf_sound.h#L74) |
-| `fvm_swf_sound_info` | function | [include/flashvm/swf_sound.h:174](../../../include/flashvm/swf_sound.h#L174) |
+| `fvm_swf_sound_event_at` | function | [include/flashvm/swf_sound.h:73](../../../include/flashvm/swf_sound.h#L73) |
+| `fvm_swf_sound_info` | function | [include/flashvm/swf_sound.h:173](../../../include/flashvm/swf_sound.h#L173) |
 | `fvm_swf_sound_mixer_close` | function | [include/flashvm/swf_sound_mixer.h:184](../../../include/flashvm/swf_sound_mixer.h#L184) |
 | `fvm_swf_sound_mixer_create_configured` | function | [include/flashvm/swf_sound_mixer.h:69](../../../include/flashvm/swf_sound_mixer.h#L69) |
 | `fvm_swf_sound_mixer_read` | function | [include/flashvm/swf_sound_mixer.h:157](../../../include/flashvm/swf_sound_mixer.h#L157) |
 | `fvm_swf_sound_mixer_stop_id` | function | [include/flashvm/swf_sound_mixer.h:151](../../../include/flashvm/swf_sound_mixer.h#L151) |
 | `fvm_swf_sound_mixer_submit_prepared` | function | [include/flashvm/swf_sound_mixer.h:109](../../../include/flashvm/swf_sound_mixer.h#L109) |
-| `fvm_swf_sound_voice_close` | function | [include/flashvm/swf_sound.h:162](../../../include/flashvm/swf_sound.h#L162) |
-| `fvm_swf_sound_voice_info` | function | [include/flashvm/swf_sound.h:142](../../../include/flashvm/swf_sound.h#L142) |
-| `fvm_swf_sound_voice_open` | function | [include/flashvm/swf_sound.h:100](../../../include/flashvm/swf_sound.h#L100) |
+| `fvm_swf_sound_voice_close` | function | [include/flashvm/swf_sound.h:161](../../../include/flashvm/swf_sound.h#L161) |
+| `fvm_swf_sound_voice_info` | function | [include/flashvm/swf_sound.h:141](../../../include/flashvm/swf_sound.h#L141) |
+| `fvm_swf_sound_voice_open` | function | [include/flashvm/swf_sound.h:99](../../../include/flashvm/swf_sound.h#L99) |
 | `fvm_swf_stream_pcm_reader_init` | function | [include/flashvm/swf_stream_pcm.h:44](../../../include/flashvm/swf_stream_pcm.h#L44) |
 | `fvm_swf_stream_pcm_reader_next` | function | [include/flashvm/swf_stream_pcm.h:54](../../../include/flashvm/swf_stream_pcm.h#L54) |
 | `fvm_swf_stream_sound_at` | function | [include/flashvm/swf_stream_sound.h:65](../../../include/flashvm/swf_stream_sound.h#L65) |

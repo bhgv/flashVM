@@ -95,8 +95,8 @@ lifetimes, aggregate mixer limits and atomic callback requirements.
 | [fvm_runtime_create](../../../include/flashvm/flashvm.h#L74) | Own source runtime through source preparation |
 | [fvm_context_create](../../../include/flashvm/flashvm.h#L82) | Own context borrowing runtime on its owner thread |
 | [fvm_load_memory](../../../include/flashvm/flashvm.h#L90) | Validate/copy immutable embedded SWF; no external file dependency |
-| [fvm_swf_sound_voice_open_bounded](../../../include/flashvm/swf_sound.h#L119) | Decode independent plain/NoMultiple native copies under each voice ceiling |
-| [fvm_swf_sound_voice_clone](../../../include/flashvm/swf_sound.h#L137) | Deep-copy NoMultiple playback metadata/PCM without another decoder call |
+| [fvm_swf_sound_voice_open_bounded](../../../include/flashvm/swf_sound.h#L118) | Decode independent plain/NoMultiple native copies under each voice ceiling |
+| [fvm_swf_sound_voice_clone](../../../include/flashvm/swf_sound.h#L136) | Deep-copy NoMultiple playback metadata/PCM without another decoder call |
 | [fvm_context_destroy](../../../include/flashvm/flashvm.h#L86) | Release managed source before native output is acquired |
 | [fvm_runtime_destroy](../../../include/flashvm/flashvm.h#L78) | End source runtime before native identity controls |
 | [fvm_swf_sound_voice_output_frames](../../../include/flashvm/swf_sound_mixer.h#L51) | Observe exact fresh-grid duration without advancing PCM |
@@ -115,7 +115,7 @@ lifetimes, aggregate mixer limits and atomic callback requirements.
 | [fvm_swf_sound_output_stop](../../../include/flashvm/swf_sound_output.h#L184) | Acknowledge pause/clear, cancel registrations and reset output epoch |
 | [fvm_swf_sound_output_close](../../../include/flashvm/swf_sound_output.h#L201) | Release retry/ID storage after callbacks/readers stop; does not own mixer |
 | [fvm_swf_sound_mixer_close](../../../include/flashvm/swf_sound_mixer.h#L184) | Release adopted native voices after output quiescence |
-| [fvm_swf_sound_voice_close](../../../include/flashvm/swf_sound.h#L162) | Release only remaining untransferred owners, independently of the destroyed VM |
+| [fvm_swf_sound_voice_close](../../../include/flashvm/swf_sound.h#L161) | Release only remaining untransferred owners, independently of the destroyed VM |
 
 The checker compares every exported S16 value with an independent rational PCM
 oracle, checks both identical blocks, exact report fields, replacement, usage,
@@ -152,8 +152,8 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_swf_sound_output_stop_id` | function | [include/flashvm/swf_sound_output.h:144](../../../include/flashvm/swf_sound_output.h#L144) |
 | `fvm_swf_sound_output_storage_info` | function | [include/flashvm/swf_sound_output.h:86](../../../include/flashvm/swf_sound_output.h#L86) |
 | `fvm_swf_sound_output_submit_prepared_bounded` | function | [include/flashvm/swf_sound_output.h:134](../../../include/flashvm/swf_sound_output.h#L134) |
-| `fvm_swf_sound_voice_clone` | function | [include/flashvm/swf_sound.h:137](../../../include/flashvm/swf_sound.h#L137) |
-| `fvm_swf_sound_voice_close` | function | [include/flashvm/swf_sound.h:162](../../../include/flashvm/swf_sound.h#L162) |
-| `fvm_swf_sound_voice_open_bounded` | function | [include/flashvm/swf_sound.h:119](../../../include/flashvm/swf_sound.h#L119) |
+| `fvm_swf_sound_voice_clone` | function | [include/flashvm/swf_sound.h:136](../../../include/flashvm/swf_sound.h#L136) |
+| `fvm_swf_sound_voice_close` | function | [include/flashvm/swf_sound.h:161](../../../include/flashvm/swf_sound.h#L161) |
+| `fvm_swf_sound_voice_open_bounded` | function | [include/flashvm/swf_sound.h:118](../../../include/flashvm/swf_sound.h#L118) |
 | `fvm_swf_sound_voice_output_frames` | function | [include/flashvm/swf_sound_mixer.h:51](../../../include/flashvm/swf_sound_mixer.h#L51) |
 <!-- source-links:end -->

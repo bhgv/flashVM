@@ -176,14 +176,14 @@ child разрешается относительно каталога child, а
 
 ### C89 API ядра
 
-[fvm_movieclip_set_source](../include/flashvm/movieclip.h#L235) копирует counted location (1..4096, без NUL) в приватный
+[fvm_movieclip_set_source](../include/flashvm/movieclip.h#L236) копирует counted location (1..4096, без NUL) в приватный
 управляемый граф клипа. Требуются same-context clip и живой основной поток;
-script не вызывается. [fvm_movieclip_get_source](../include/flashvm/movieclip.h#L241) читает ближайшую native ancestor
+script не вызывается. [fvm_movieclip_get_source](../include/flashvm/movieclip.h#L242) читает ближайшую native ancestor
 base, возвращая заимствованную строку; NOT_FOUND/ошибки сохраняют out. Удерживайте
 клип через GC. Приватные метаданные входят в обычный граф; callback-код хоста
 и транспортные сеансы не сериализуются.
 
-[fvm_movieclip_replace_swf](../include/flashvm/movieclip.h#L250) импортирует в тот же контекст, сохраняя объект target,
+[fvm_movieclip_replace_swf](../include/flashvm/movieclip.h#L251) импортирует в тот же контекст, сохраняя объект target,
 родительский depth slot, transform/shear и существующие host/script own properties.
 Удаляются только именные bindings прежних display children; прочие сохранённые
 ссылки остаются. Старые children отделяются. Root новой библиотеки указывает на
@@ -194,7 +194,7 @@ GC/teardown; вложенная замена даёт INVALID_ARGUMENT. Стро
 отклоняет неподдержанные теги и root streaming sound дочернего фильма. Успех
 запрашивает перерисовку.
 
-[fvm_object_load_variables](../include/flashvm/movieclip.h#L307) принимает same-context target и counted form до 64 MiB.
+[fvm_object_load_variables](../include/flashvm/movieclip.h#L308) принимает same-context target и counted form до 64 MiB.
 Сначала декодируются все percent escapes/plus/пробелы и WTF-8, до 65536 полей, включая игнорируемые пустые сегменты. NUL в декодированных ключах/значениях остаётся counted. Повторные
 ключи присваиваются по порядку, последний выигрывает; без equals значение пустое,
 пустой ключ игнорируется. Ошибка декодирования не меняет свойства. Публичные
@@ -271,10 +271,10 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_DesktopSource` | struct | [frontend/common/source.h:28](../frontend/common/source.h#L28) |
 | `FVM_DesktopWrite` | callback typedef | [frontend/common/source.h:38](../frontend/common/source.h#L38) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `fvm_movieclip_get_source` | function | [include/flashvm/movieclip.h:241](../include/flashvm/movieclip.h#L241) |
-| `fvm_movieclip_replace_swf` | function | [include/flashvm/movieclip.h:250](../include/flashvm/movieclip.h#L250) |
-| `fvm_movieclip_set_source` | function | [include/flashvm/movieclip.h:235](../include/flashvm/movieclip.h#L235) |
-| `fvm_object_load_variables` | function | [include/flashvm/movieclip.h:307](../include/flashvm/movieclip.h#L307) |
+| `fvm_movieclip_get_source` | function | [include/flashvm/movieclip.h:242](../include/flashvm/movieclip.h#L242) |
+| `fvm_movieclip_replace_swf` | function | [include/flashvm/movieclip.h:251](../include/flashvm/movieclip.h#L251) |
+| `fvm_movieclip_set_source` | function | [include/flashvm/movieclip.h:236](../include/flashvm/movieclip.h#L236) |
+| `fvm_object_load_variables` | function | [include/flashvm/movieclip.h:308](../include/flashvm/movieclip.h#L308) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_SWF_DEFAULT_LIMIT` | macro / define | [include/flashvm/swf.h:15](../include/flashvm/swf.h#L15) |
 <!-- source-links:end -->

@@ -12,6 +12,7 @@ typedef struct FVM_DesktopRequest
     FVM_Object *target;              /* [GC:] Explicitly pinned while queued. */
     FVM_Object *observer;            /* [GC:] Pinned MovieClipLoader, or null for a legacy request. */
     unsigned int flags;              /* Load family or private deferred unload operation. */
+    unsigned long level;              /* Positive legacy address used again after a queued unload. */
     unsigned long serial;            /* Nonzero for a particular request on a data object. */
     int discard;                     /* Staged cancellation decision; publication happens later. */
     int cancelled;                   /* Owner request abandoned without waiting for the worker. */
@@ -295,7 +296,11 @@ static FVM_Result service_unloads(FVM_Context *context, FVM_DesktopNavigation *n
         for (request = navigation->head; request != unload; request = request->next)
         {
             request->discard = 0;
-            if (attached && !request->serial)
+            if (unload->level && request->level == unload->level)
+            {
+                request->discard = 1;
+            }
+            else if (attached && !request->serial)
             {
                 status = fvm_movieclip_attached_to(context, request->target, unload->target, &request->discard);
                 if (status != FVM_OK)

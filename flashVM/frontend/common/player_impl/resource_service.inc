@@ -103,7 +103,8 @@ static FVM_Result deliver_observed(FVM_Context *context, FVM_DesktopNavigation *
  * RU: Разрешить путь ресурса относительно файла без учёта суффикса URL. */
 static int local_request_location(FVM_DesktopRequest *request, char *resolved)
 {
-    char *suffix = request->observer ? strpbrk(request->base, "?#") : NULL;
+    char *suffix = request->observer || (request->flags & FVM_DESKTOP_REQUEST_LEVEL) ?
+        strpbrk(request->base, "?#") : NULL;
     char delimiter = 0;
     int ok;
     if (suffix)
@@ -138,6 +139,42 @@ static unsigned char *read_local_request(char *resolved, size_t *size, int varia
         *suffix = delimiter;
     }
     return contents;
+}
+
+
+/* [GC:] EN: Install counted bytes at the pinned legacy target and apply level URL fields.
+ * RU: Установить bytes длины size в закреплённую цель и применить поля URL уровня. */
+static FVM_Result install_legacy(FVM_Context *context, FVM_DesktopRequest *request,
+                                 const void *bytes, size_t size, const char *location)
+{
+    FVM_Result status;
+    if (request->flags & FVM_AVM1_URL_LOAD_VARIABLES)
+    {
+        return fvm_object_load_variables(context, request->target, bytes, size);
+    }
+    status = fvm_movieclip_replace_resource(context, request->target, bytes, size, location, strlen(location));
+    if (status == FVM_OK && (request->flags & FVM_DESKTOP_REQUEST_LEVEL))
+    {
+        status = fvm_avm1_movie_load_event(context, 0, request->target,
+            FVM_AVM1_MOVIE_LOAD_COMPLETE, size, size, 0, request->response_status);
+    }
+    return status;
+}
+
+
+/* [GC:] EN: Move the queue pin to the new root for a legacy request after unload.
+ * RU: Перенести закрепление запроса на новый корень после выгрузки уровня. */
+static FVM_Result pin_reloaded_level(FVM_Context *context, FVM_Object *target, unsigned long level, void *userdata)
+{
+    FVM_DesktopRequest *request = (FVM_DesktopRequest *)userdata;
+    FVM_Result status = fvm_gc_pin(context, target);
+    (void)level;
+    if (status == FVM_OK)
+    {
+        fvm_gc_unpin(context, request->target);
+        request->target = target;
+    }
+    return status;
 }
 
 
@@ -234,15 +271,7 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
         }
         else if (status == FVM_OK)
         {
-            if (request->flags & FVM_AVM1_URL_LOAD_VARIABLES)
-            {
-                status = fvm_object_load_variables(context, request->target, view.bytes, view.size);
-            }
-            else
-            {
-                status = fvm_movieclip_replace_resource(
-                    context, request->target, view.bytes, view.size, view.location, strlen(view.location));
-            }
+            status = install_legacy(context, request, view.bytes, view.size, view.location);
         }
         fvm_desktop_transfer_release(navigation->transfer);
         navigation->transfer = 0;
@@ -273,8 +302,10 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
         }
         request = navigation->head;
         variables = (request->flags & FVM_AVM1_URL_LOAD_VARIABLES) != 0;
-        remote = remote_request(request->url, request->observer || request->serial) ||
-            remote_request(request->base, request->observer || request->serial);
+        remote = remote_request(request->url,
+                     request->observer || request->serial || (request->flags & FVM_DESKTOP_REQUEST_LEVEL)) ||
+            remote_request(request->base,
+                     request->observer || request->serial || (request->flags & FVM_DESKTOP_REQUEST_LEVEL));
         status = FVM_OK;
         if (request->serial)
         {
@@ -283,6 +314,16 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
         else
         {
             status = fvm_movieclip_stage_attached(context, request->target, navigation->root, &attached);
+            if (status == FVM_OK && !attached && request->level && !request->cancelled)
+            {
+                char name[FVM_DESKTOP_LEVEL_NAME_BYTES];
+                FVM_Value selector;
+                int matched = 0;
+                sprintf(name, "_level%lu", request->level);
+                fvm_value_string(&selector, name);
+                status = fvm_avm1_movie_level_action(context, &selector, 1, pin_reloaded_level, request, &matched);
+                attached = status == FVM_OK && matched;
+            }
         }
         if (status == FVM_OK && attached && request->observer && !request->started && !request->cancelled)
         {
@@ -407,7 +448,8 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
             }
             else
             {
-                file_bytes = read_local_request(resolved, &size, variables, request->observer != NULL);
+                file_bytes = read_local_request(resolved, &size, variables,
+                    request->observer != NULL || (request->flags & FVM_DESKTOP_REQUEST_LEVEL));
                 if (!file_bytes)
                 {
                     status = FVM_ERROR;
@@ -428,15 +470,7 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
             }
             else if (status == FVM_OK)
             {
-                if (variables)
-                {
-                    status = fvm_object_load_variables(context, request->target, bytes, size);
-                }
-                else
-                {
-                    status = fvm_movieclip_replace_resource(
-                        context, request->target, bytes, size, resolved, strlen(resolved));
-                }
+                status = install_legacy(context, request, bytes, size, resolved);
             }
             free(file_bytes);
             free(download.bytes);

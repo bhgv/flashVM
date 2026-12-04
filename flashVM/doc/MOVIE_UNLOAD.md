@@ -33,7 +33,7 @@ All pointers are required and both objects must be same-context instances. A liv
 instance includes itself. Any detached node on the selected chain yields zero;
 a chain ending before the ancestor also yields zero. Success writes zero or one.
 Invalid state, allocation failure and chains exceeding
-[`FVM_MOVIECLIP_QUERY_MAX_DEPTH`](../include/flashvm/movieclip.h#L273) preserve the caller's output. The depth bound
+[`FVM_MOVIECLIP_QUERY_MAX_DEPTH`](../include/flashvm/movieclip.h#L274) preserve the caller's output. The depth bound
 also rejects cycles. Use on the owner thread outside GC/teardown, retaining both
 borrowed objects through the call. This is a snapshot, not a retained subscription.
 
@@ -147,6 +147,25 @@ and source lifecycle. Relative requests from that replacement use its actual
 source directory. The `numbered_loading.py` fixture checks local and HTTP roots,
 cancelled earlier child/root loads, numeric string levels, nested new provenance,
 unsupported levels/methods and a wrong-response negative control in interpreter/JIT.
+
+## Legacy operations on positive levels
+
+The desktop accepts `loadMovieNum(url, level)`, `loadVariablesNum(url, level)`
+and `unloadMovieNum(level)` for nonnegative integer levels through 2147483647.
+The loader uses the same stage registry as MovieClipLoader. A literal GetURL
+or GetURL2 targeting `_levelN` selects that level. GetURL2's variable flag
+loads form fields even when the target flag is also set. A variables request
+can create an empty level. A movie URL's query fields are available on the
+loaded level before its first frame runs.
+
+An empty movie URL schedules unload. Unloading an absent level succeeds
+without changing the stage. An unload cancels earlier requests for its
+level. A queued legacy reload resolves to a new root when delivered. Root
+replacement at level zero preserves its whole-source behavior. The desktop
+continues to use a FIFO and supports the default and explicit GET methods.
+POST remains open for these entry points.
+[Stage loader API](FVM_AVM1_MOVIE_LEVEL_ACTION.md) · [Numbered loading regression](../frontend/tests/numbered_loading.py)
+
 ## Direct object destinations since v0.699
 
 Global `loadMovie(url, clip)` and `loadVariables(url, clip)` now retain the exact
@@ -179,9 +198,9 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_desktop_audio_clear` | function | [frontend/common/audio.h:198](../frontend/common/audio.h#L198) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `fvm_movieclip_attached_to` | function | [include/flashvm/movieclip.h:280](../include/flashvm/movieclip.h#L280) |
-| `FVM_MOVIECLIP_QUERY_MAX_DEPTH` | macro / define | [include/flashvm/movieclip.h:273](../include/flashvm/movieclip.h#L273) |
-| `fvm_movieclip_unload` | function | [include/flashvm/movieclip.h:298](../include/flashvm/movieclip.h#L298) |
+| `fvm_movieclip_attached_to` | function | [include/flashvm/movieclip.h:281](../include/flashvm/movieclip.h#L281) |
+| `FVM_MOVIECLIP_QUERY_MAX_DEPTH` | macro / define | [include/flashvm/movieclip.h:274](../include/flashvm/movieclip.h#L274) |
+| `fvm_movieclip_unload` | function | [include/flashvm/movieclip.h:299](../include/flashvm/movieclip.h#L299) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 <!-- source-links:end -->

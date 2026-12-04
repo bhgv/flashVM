@@ -16,7 +16,7 @@ FVM_Result fvm_avm1_movie_load_event(FVM_Context *context,
 
 `context`, `loader` and `target` belong to one live context. Keep
 borrowed objects pinned for a pending transfer. `received` and `total`
-are byte counts up to [`FVM_MOVIECLIP_CONTENT_MAX_BYTES`](../include/flashvm/movieclip.h#L55). Use zero for
+are byte counts up to [`FVM_MOVIECLIP_CONTENT_MAX_BYTES`](../include/flashvm/movieclip.h#L56). Use zero for
 an unknown total. `http_status` gives the response status or zero
 when unavailable. SWF 8 forwards it on completion and error.
 
@@ -57,13 +57,13 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_AVM1_MOVIE_LOAD_COMPLETE` | macro / define | [include/flashvm/avm1_movie_loader.h:16](../include/flashvm/avm1_movie_loader.h#L16) |
 | `FVM_AVM1_MOVIE_LOAD_ERROR` | macro / define | [include/flashvm/avm1_movie_loader.h:17](../include/flashvm/avm1_movie_loader.h#L17) |
-| `fvm_avm1_movie_load_event` | function | [include/flashvm/avm1_movie_loader.h:39](../include/flashvm/avm1_movie_loader.h#L39) |
+| `fvm_avm1_movie_load_event` | function | [include/flashvm/avm1_movie_loader.h:56](../include/flashvm/avm1_movie_loader.h#L56) |
 | `FVM_AVM1_MOVIE_LOAD_PROGRESS` | macro / define | [include/flashvm/avm1_movie_loader.h:15](../include/flashvm/avm1_movie_loader.h#L15) |
 | `FVM_AVM1_MOVIE_LOAD_START` | macro / define | [include/flashvm/avm1_movie_loader.h:14](../include/flashvm/avm1_movie_loader.h#L14) |
 | `FVM_Context` | struct | [src/core/runtime.hpp:343](../src/core/runtime.hpp#L343) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `FVM_MOVIECLIP_CONTENT_MAX_BYTES` | macro / define | [include/flashvm/movieclip.h:55](../include/flashvm/movieclip.h#L55) |
-| `fvm_movieclip_replace_resource` | function | [include/flashvm/movieclip.h:269](../include/flashvm/movieclip.h#L269) |
+| `FVM_MOVIECLIP_CONTENT_MAX_BYTES` | macro / define | [include/flashvm/movieclip.h:56](../include/flashvm/movieclip.h#L56) |
+| `fvm_movieclip_replace_resource` | function | [include/flashvm/movieclip.h:270](../include/flashvm/movieclip.h#L270) |
 | `FVM_Object` | struct | [src/core/runtime.hpp:208](../src/core/runtime.hpp#L208) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |

@@ -104,7 +104,7 @@ class Dispatch
 
 const fvm_connections::Binding *const tables[] = { /* Tables have disjoint stable ID ranges. */
     fvm_connections::xml_socket_bindings, fvm_connections::local_connection_bindings,
-    fvm_connections::socket_security_bindings, fvm_external_bindings, fvm_file_bindings};
+    fvm_connections::socket_security_bindings, fvm_external_bindings, fvm_file_bindings, fvm_file_list_bindings};
 }
 
 

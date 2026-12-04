@@ -88,18 +88,18 @@ Existing runtime and mixer contracts: [runtime declarations](../../../include/fl
 | [fvm_runtime_create](../../../include/flashvm/flashvm.h#L74) | Acquire source runtime; context must be destroyed before runtime |
 | [fvm_context_create](../../../include/flashvm/flashvm.h#L82) | Acquire owner-thread source context borrowing runtime |
 | [fvm_load_memory](../../../include/flashvm/flashvm.h#L90) | Validate/copy SWF; input malloc storage is released on success |
-| [fvm_swf_sound_voice_open_bounded](../../../include/flashvm/swf_sound.h#L119) | Decode first event once under native object/PCM/envelope ceiling; null on error |
-| [fvm_swf_sound_voice_info](../../../include/flashvm/swf_sound.h#L142) | Copy effective geometry and finite duration without a callback |
+| [fvm_swf_sound_voice_open_bounded](../../../include/flashvm/swf_sound.h#L118) | Decode first event once under native object/PCM/envelope ceiling; null on error |
+| [fvm_swf_sound_voice_info](../../../include/flashvm/swf_sound.h#L141) | Copy effective geometry and finite duration without a callback |
 | [fvm_context_destroy](../../../include/flashvm/flashvm.h#L86) | Release managed source before every replay operation |
 | [fvm_runtime_destroy](../../../include/flashvm/flashvm.h#L78) | End source runtime before native cloning/output |
-| [fvm_swf_sound_voice_storage_info](../../../include/flashvm/swf_sound.h#L125) | Observe exact template storage to reserve its retained charge |
+| [fvm_swf_sound_voice_storage_info](../../../include/flashvm/swf_sound.h#L124) | Observe exact template storage to reserve its retained charge |
 | [fvm_swf_sound_mixer_create_bounded](../../../include/flashvm/swf_sound_mixer.h#L78) | Allocate configured mixer only when its fixed storage fits remaining bytes |
 | [fvm_swf_sound_mixer_storage_info](../../../include/flashvm/swf_sound_mixer.h#L135) | Subtract fixed mixer storage before preparing a clone |
-| [fvm_swf_sound_voice_seek](../../../include/flashvm/swf_sound.h#L153) | Keep template at EOF and restart each independently owned copy without decode/allocation |
-| [fvm_swf_sound_voice_clone](../../../include/flashvm/swf_sound.h#L137) | Allocate independent current-progress PCM/envelope owner within remaining bytes; no VM |
+| [fvm_swf_sound_voice_seek](../../../include/flashvm/swf_sound.h#L152) | Keep template at EOF and restart each independently owned copy without decode/allocation |
+| [fvm_swf_sound_voice_clone](../../../include/flashvm/swf_sound.h#L136) | Allocate independent current-progress PCM/envelope owner within remaining bytes; no VM |
 | [fvm_swf_sound_mixer_submit_prepared_bounded](../../../include/flashvm/swf_sound_mixer.h#L119) | Recheck aggregate mixer/clone bytes, consume and clear copy only on success |
 | [fvm_swf_sound_mixer_read](../../../include/flashvm/swf_sound_mixer.h#L157) | Read only finite authorized frames; scalar capacity/written count channel values |
-| [fvm_swf_sound_voice_close](../../../include/flashvm/swf_sound.h#L162) | Release untransferred copy or retained template after all borrowers stop |
+| [fvm_swf_sound_voice_close](../../../include/flashvm/swf_sound.h#L161) | Release untransferred copy or retained template after all borrowers stop |
 | [fvm_swf_sound_mixer_close](../../../include/flashvm/swf_sound_mixer.h#L184) | Release adopted owners after every native read is quiescent |
 
 The checker uses independent FWS/CWS PCM/range/loop/envelope and ADPCM vectors,
@@ -127,10 +127,10 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_swf_sound_mixer_read` | function | [include/flashvm/swf_sound_mixer.h:157](../../../include/flashvm/swf_sound_mixer.h#L157) |
 | `fvm_swf_sound_mixer_storage_info` | function | [include/flashvm/swf_sound_mixer.h:135](../../../include/flashvm/swf_sound_mixer.h#L135) |
 | `fvm_swf_sound_mixer_submit_prepared_bounded` | function | [include/flashvm/swf_sound_mixer.h:119](../../../include/flashvm/swf_sound_mixer.h#L119) |
-| `fvm_swf_sound_voice_clone` | function | [include/flashvm/swf_sound.h:137](../../../include/flashvm/swf_sound.h#L137) |
-| `fvm_swf_sound_voice_close` | function | [include/flashvm/swf_sound.h:162](../../../include/flashvm/swf_sound.h#L162) |
-| `fvm_swf_sound_voice_info` | function | [include/flashvm/swf_sound.h:142](../../../include/flashvm/swf_sound.h#L142) |
-| `fvm_swf_sound_voice_open_bounded` | function | [include/flashvm/swf_sound.h:119](../../../include/flashvm/swf_sound.h#L119) |
-| `fvm_swf_sound_voice_seek` | function | [include/flashvm/swf_sound.h:153](../../../include/flashvm/swf_sound.h#L153) |
-| `fvm_swf_sound_voice_storage_info` | function | [include/flashvm/swf_sound.h:125](../../../include/flashvm/swf_sound.h#L125) |
+| `fvm_swf_sound_voice_clone` | function | [include/flashvm/swf_sound.h:136](../../../include/flashvm/swf_sound.h#L136) |
+| `fvm_swf_sound_voice_close` | function | [include/flashvm/swf_sound.h:161](../../../include/flashvm/swf_sound.h#L161) |
+| `fvm_swf_sound_voice_info` | function | [include/flashvm/swf_sound.h:141](../../../include/flashvm/swf_sound.h#L141) |
+| `fvm_swf_sound_voice_open_bounded` | function | [include/flashvm/swf_sound.h:118](../../../include/flashvm/swf_sound.h#L118) |
+| `fvm_swf_sound_voice_seek` | function | [include/flashvm/swf_sound.h:152](../../../include/flashvm/swf_sound.h#L152) |
+| `fvm_swf_sound_voice_storage_info` | function | [include/flashvm/swf_sound.h:124](../../../include/flashvm/swf_sound.h#L124) |
 <!-- source-links:end -->

@@ -201,6 +201,10 @@ fvm_swf_shape_build(FVM_Context *c, const FVM_SWFShape &shape, FVM_Object **out,
         {
             part->properties["lineJoin"] = number(paint.stroke_join);
         }
+        if (paint.stroke_join == FVM_SWF_LINESTYLE_MITER)
+        {
+            part->properties["lineMiterLimit"] = number(paint.stroke_miter_limit);
+        }
         part->properties["even_odd"] = number(1);
         if (paint.gradient_type)
         {

@@ -23,5 +23,6 @@ FVM_Result fvm_movieclip_bitmap_draw(FVM_Context *,
                                      int,
                                      double stroke_width = 0,
                                      unsigned cap = FVM_STROKE_CAP_ROUND,
-                                     unsigned join = FVM_STROKE_JOIN_ROUND, FVM_MovieRaster *recording = 0);
+                                     unsigned join = FVM_STROKE_JOIN_ROUND, FVM_MovieRaster *recording = 0,
+                                     double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT);
 #endif

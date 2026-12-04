@@ -2,12 +2,13 @@
 
 ## Supported path
 
-MovieClip imports root DefineSound (14) and StartSound (15) on the root and
-authored sprite timelines in the same SWF. Register
-[`fvm_movieclip_set_sound_callback`](../include/flashvm/movieclip.h#L25) before advancing a sound frame. Its
-[`FVM_MovieClipSoundCallback`](../include/flashvm/movieclip.h#L20) receives `(context, clip, event_index, userdata)` at
-actual frame entry. The clip is the entering instance. The zero-based index addresses the same loaded SWF's
-[`fvm_swf_sound_event_at`](../include/flashvm/swf_sound.h#L74) and [`fvm_swf_sound_mixer_submit`](../include/flashvm/swf_sound_mixer.h#L95). The host chooses its
+MovieClip imports DefineSound (14) from the movie dictionary and StartSound (15)
+on the movie's root and authored sprite timelines. This includes movies loaded
+into a child clip. Register
+[`fvm_movieclip_set_sound_callback`](../include/flashvm/movieclip.h#L26) before advancing a sound frame. Its
+[`FVM_MovieClipSoundCallback`](../include/flashvm/movieclip.h#L21) receives `(context, clip, event_index, userdata)` at
+actual frame entry. The clip is the entering instance. The zero-based index addresses the entering movie's
+[`fvm_swf_sound_event_at`](../include/flashvm/swf_sound.h#L73) and [`fvm_swf_sound_mixer_submit`](../include/flashvm/swf_sound_mixer.h#L95). The host chooses its
 mixer, output geometry and device queue. No hidden audio device/thread is created.
 This extends [incremental mixing](SWF_SOUND_MIXER.md), not automatic device-clock
 synchronization. [Runnable C89 example](../examples/multimedia/swf_event_mixer/README.md).
@@ -15,30 +16,33 @@ synchronization. [Runnable C89 example](../examples/multimedia/swf_event_mixer/R
 ## Loading and source identity
 
 For movies containing these tags, first call [`fvm_load_memory`](../include/flashvm/flashvm.h#L90) with the same SWF,
-then [`fvm_movieclip_load_swf`](../include/flashvm/movieclip.h#L129). FWS and equivalent CWS share canonical FWS bytes.
+then [`fvm_movieclip_load_swf`](../include/flashvm/movieclip.h#L130). FWS and equivalent CWS share canonical FWS bytes.
 A mismatch or absent context source returns INVALID_ARGUMENT with null clip output.
 The sound metadata parser validates definitions and all selected events,
 including resource resolution and SOUNDINFO syntax; importing does not decode or
 play audio. Unsupported sound codecs can therefore be imported but a host mixer
 can reject their later execution. Dictionary IDs are shared with visual symbols;
 a sound cannot be placed on the display list or redefine another character.
-DefineSound remains in the root dictionary. Sprite SoundStreamHead/Block and
-audio loaded from a separate SWF into a clip remain outside this path.
+DefineSound remains in its movie's root dictionary. `loadMovie` and
+`MovieClipLoader.loadClip` bind the new timeline to its own canonical bytes.
+During a sound callback, event and sound metadata queries use those bytes. The
+callback may create a native voice that owns its data. A borrowed SoundData
+pointer expires when the callback returns. Sprite SoundStreamHead/Block and
+sound imported through ImportAssets still use separate paths.
 Movies without sound retain the old independent importer behavior.
 
 [GC:] The imported frame graph retains ordered scalar ordinals and a complete
 canonical source snapshot encoded as ASCII hex, like transport-safe action data.
 Sprite frame tables refer to the shared source through the clip library.
-It contains no native callback/mixer pointer. Source comparison occurs at each
-sound-bearing frame entry, before delivering any of its events, and takes time
-linear in canonical file length. It compares the actual bytes, not a hash or an
-address/generation stamp that could survive incorrectly through graph transport.
+The graph holds only managed data. Before frame event delivery, the owner compares
+the bound root's actual bytes with the loaded SWF or reconstructs a separately
+loaded movie's own canonical bytes. This work scales with the source length.
 Hex uses twice the source byte length plus managed/container overhead; import also
 has transient decoded/source-string storage. Existing decode/graph limits apply;
 this is not a new aggregate memory-budget guarantee. A future prepared source
 index may reduce this cost without weakening source checks.
 
-Reloading unrelated bytes leaves old visual graphs alive but their sound delivery
+Reloading unrelated context bytes leaves old directly bound visual graphs alive but their sound delivery
 returns INVALID_ARGUMENT. Loading the original canonical file again permits a
 new explicit frame entry to execute. The callback cannot reload the source during
 delivery. Hosts must pin/root the clip until their operations finish.
@@ -57,7 +61,7 @@ The callback runs synchronously on the VM thread, under the existing native-call
 GC barrier. It can query metadata and submit to a host-owned mixer. It must not
 mutate the clip/frame graph, execute script or destroy runtime/host resources in
 use. Context destruction is already refused during the native barrier. Recursive
-[`fvm_movieclip_advance`](../include/flashvm/movieclip.h#L166), callback replacement and [`fvm_load_memory`](../include/flashvm/flashvm.h#L90) are rejected
+[`fvm_movieclip_advance`](../include/flashvm/movieclip.h#L167), callback replacement and [`fvm_load_memory`](../include/flashvm/flashvm.h#L90) are rejected
 with INVALID_ARGUMENT during sound delivery. Host userdata must outlive the call.
 A C++ bad_alloc becomes OUT_OF_MEMORY; other escaped exceptions become ERROR;
 returned VM statuses are propagated unchanged. Busy state resets on every exit.
@@ -86,9 +90,9 @@ independent software mixer/device queue requires an appropriate host stop bridge
 
 ## Graph transport and checks
 
-Frame/source data serialize as ordinary managed graph edges; callback code/userdata
-never serialize. A receiver loads the matching canonical SWF and installs its own
-callback/mixer. The original source context can then be destroyed. Regression tests
+Frame/source data serialize as ordinary managed graph edges. A receiver installs
+its own callback and mixer and loads the matching SWF for a directly bound root.
+The original source context can then be destroyed. Regression tests
 cover this path through GC, root pinning and an explicit retry after missing callback.
 Other tests cover Stop, goto, same-frame re-entry, natural loops, ordered controls,
 source replacement, exception/reentry guards, import OOM, duplicate IDs, invalid
@@ -98,7 +102,11 @@ timeline-driven controls against exact native PCM bytes. These software checks d
 not constitute audible device or Windows/macOS/Android acceptance.
 [Sound.attachSound and clip controls](AVM1_SOUND.md) use the same source
 dictionary. The desktop PCM test places a sound-bearing sprite and checks
-its transformed audio independently from a root event.
+its transformed audio independently from a root event. It also checks playback
+from an independently loaded movie when the parent is silent and when both
+movies play different sounds with the same dictionary ID. The loaded clip keeps
+its volume setting, and its authored stop leaves the parent sound playing.
+For separately loaded sounds, SyncNoMultiple checks active voices in the mixer.
 
 [Ordinal snapshots](SOUND_SNAPSHOT.md) — v0.637.
 
@@ -114,10 +122,10 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_load_memory` | function | [include/flashvm/flashvm.h:90](../include/flashvm/flashvm.h#L90) |
-| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:166](../include/flashvm/movieclip.h#L166) |
-| `fvm_movieclip_load_swf` | function | [include/flashvm/movieclip.h:129](../include/flashvm/movieclip.h#L129) |
-| `fvm_movieclip_set_sound_callback` | function | [include/flashvm/movieclip.h:25](../include/flashvm/movieclip.h#L25) |
-| `FVM_MovieClipSoundCallback` | callback typedef | [include/flashvm/movieclip.h:20](../include/flashvm/movieclip.h#L20) |
-| `fvm_swf_sound_event_at` | function | [include/flashvm/swf_sound.h:74](../include/flashvm/swf_sound.h#L74) |
+| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:167](../include/flashvm/movieclip.h#L167) |
+| `fvm_movieclip_load_swf` | function | [include/flashvm/movieclip.h:130](../include/flashvm/movieclip.h#L130) |
+| `fvm_movieclip_set_sound_callback` | function | [include/flashvm/movieclip.h:26](../include/flashvm/movieclip.h#L26) |
+| `FVM_MovieClipSoundCallback` | callback typedef | [include/flashvm/movieclip.h:21](../include/flashvm/movieclip.h#L21) |
+| `fvm_swf_sound_event_at` | function | [include/flashvm/swf_sound.h:73](../include/flashvm/swf_sound.h#L73) |
 | `fvm_swf_sound_mixer_submit` | function | [include/flashvm/swf_sound_mixer.h:95](../include/flashvm/swf_sound_mixer.h#L95) |
 <!-- source-links:end -->

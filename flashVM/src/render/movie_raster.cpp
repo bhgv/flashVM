@@ -62,6 +62,7 @@ struct Paint
     FVM_GradientStop stops[FVM_GRADIENT_MAX_STOPS];
     std::vector<unsigned char> pixels;
     double width, focal;
+    double miter_limit; /* Selected outer join limit, copied with the paint. */
     int even_odd;
     bool antialias;
     unsigned cap, join, spread, interpolation;
@@ -173,7 +174,7 @@ extern "C" void fvm_movie_raster_destroy(FVM_MovieRaster *job) { delete job; }
 /* EN: Admit and own a copied command, with room for its optional pixel source.
  * RU: Принять копию команды и учесть место для возможных исходных пикселей. */
 static FVM_Result append(FVM_MovieRaster *job, const FVM_Path *path, size_t extra,
-    PaintKind kind, double width, int even_odd, bool antialias, unsigned cap, unsigned join, Paint **out)
+    PaintKind kind, double width, int even_odd, bool antialias, unsigned cap, unsigned join, double miter_limit, Paint **out)
 {
     const size_t points = fvm_path_count(path);
     if (points > max_recording_bytes / sizeof(FVM_PathCommand) || extra > max_recording_bytes)
@@ -218,6 +219,7 @@ static FVM_Result append(FVM_MovieRaster *job, const FVM_Path *path, size_t extr
     paint->antialias = antialias;
     paint->cap = cap;
     paint->join = join;
+    paint->miter_limit = miter_limit;
     *job->budget_used += bytes;
     *out = paint;
     return FVM_OK;
@@ -225,7 +227,7 @@ static FVM_Result append(FVM_MovieRaster *job, const FVM_Path *path, size_t extr
 
 /* EN: Copy solid paint and stroke selectors. / RU: Скопировать цвет и параметры обводки. */
 FVM_Result fvm_movie_raster_path(FVM_MovieRaster *job, const FVM_Path *path, FVM_RasterColor color,
-    double width, int rule, bool aa, unsigned cap, unsigned join)
+    double width, int rule, bool aa, unsigned cap, unsigned join, double miter_limit)
 {
     if (job->silhouette)
     {
@@ -237,7 +239,7 @@ FVM_Result fvm_movie_raster_path(FVM_MovieRaster *job, const FVM_Path *path, FVM
         color = opaque;
     }
     Paint *paint;
-    FVM_Result result = append(job, path, 0, Solid, width, rule, aa, cap, join, &paint);
+    FVM_Result result = append(job, path, 0, Solid, width, rule, aa, cap, join, miter_limit, &paint);
     if (result == FVM_OK)
     {
         paint->color = color;
@@ -248,17 +250,17 @@ FVM_Result fvm_movie_raster_path(FVM_MovieRaster *job, const FVM_Path *path, FVM
 /* EN: Keep a private copy of sampled source pixels. / RU: Сохранить отдельную копию исходных пикселей. */
 FVM_Result fvm_movie_raster_bitmap(FVM_MovieRaster *job, const FVM_Path *path,
     const FVM_BitmapPaint *style, double width, int rule, bool aa, unsigned cap, unsigned join,
-    FVM_DeferredRaster *deferred)
+    FVM_DeferredRaster *deferred, double miter_limit)
 {
     if (job->silhouette)
     {
         const FVM_RasterColor opaque = {255, 255, 255, 255};
-        return fvm_movie_raster_path(job, path, opaque, width, rule, aa, cap, join);
+        return fvm_movie_raster_path(job, path, opaque, width, rule, aa, cap, join, miter_limit);
     }
     Paint *paint;
     const FVM_RasterSurface &source = *style->source;
     const size_t stride = (size_t)source.width * 4;
-    FVM_Result result = append(job, path, deferred ? 0 : stride * source.height, Bitmap, width, rule, aa, cap, join, &paint);
+    FVM_Result result = append(job, path, deferred ? 0 : stride * source.height, Bitmap, width, rule, aa, cap, join, miter_limit, &paint);
     if (result == FVM_OK)
     {
         paint->bitmap = *style;
@@ -285,15 +287,15 @@ FVM_Result fvm_movie_raster_bitmap(FVM_MovieRaster *job, const FVM_Path *path,
 /* EN: Copy the style and stops while they are borrowed. / RU: Скопировать заимствованные параметры и цвета. */
 FVM_Result fvm_movie_raster_gradient(FVM_MovieRaster *job, const FVM_Path *path,
     const FVM_Gradient *style, double width, int rule, unsigned spread, unsigned interpolation,
-    double focal, bool aa, unsigned cap, unsigned join)
+    double focal, bool aa, unsigned cap, unsigned join, double miter_limit)
 {
     if (job->silhouette)
     {
         const FVM_RasterColor opaque = {255, 255, 255, 255};
-        return fvm_movie_raster_path(job, path, opaque, width, rule, aa, cap, join);
+        return fvm_movie_raster_path(job, path, opaque, width, rule, aa, cap, join, miter_limit);
     }
     Paint *paint;
-    FVM_Result result = append(job, path, 0, Gradient, width, rule, aa, cap, join, &paint);
+    FVM_Result result = append(job, path, 0, Gradient, width, rule, aa, cap, join, miter_limit, &paint);
     if (result == FVM_OK)
     {
         paint->gradient = *style;
@@ -311,7 +313,7 @@ FVM_Result fvm_movie_raster_text(FVM_MovieRaster *job, const FVM_Path *path, con
     const FVM_TextFieldScrollInfo &viewport, FVM_RasterColor color, bool aa, unsigned long limit)
 {
     Paint *paint;
-    FVM_Result result = append(job, path, 0, Text, 0, 0, aa, 0, 0, &paint);
+    FVM_Result result = append(job, path, 0, Text, 0, 0, aa, 0, 0, FVM_STROKE_MITER_DEFAULT_LIMIT, &paint);
     if (result == FVM_OK)
     {
         paint->matrix = matrix;
@@ -398,7 +400,7 @@ static FVM_Result draw(const Paint &p, FVM_RasterSurface *s, int x = 0, int y = 
     case Group:
         return FVM_ERROR; /* Groups dispatch before path shifting. */
     case Solid:
-        return fvm_path_draw_quality(path, s, p.color, p.width, p.even_odd, p.antialias, p.cap, p.join);
+        return fvm_path_draw_quality(path, s, p.color, p.width, p.even_odd, p.antialias, p.cap, p.join, p.miter_limit);
     case Bitmap:
     {
         FVM_BitmapPaint style = p.bitmap;
@@ -414,7 +416,7 @@ static FVM_Result draw(const Paint &p, FVM_RasterSurface *s, int x = 0, int y = 
         }
         style.matrix.x0 += x;
         style.matrix.y0 += y;
-        return fvm_path_bitmap_paint_quality(path, s, &style, p.width, p.even_odd, p.antialias, p.cap, p.join);
+        return fvm_path_bitmap_paint_quality(path, s, &style, p.width, p.even_odd, p.antialias, p.cap, p.join, p.miter_limit);
     }
     case Gradient:
     {
@@ -422,7 +424,7 @@ static FVM_Result draw(const Paint &p, FVM_RasterSurface *s, int x = 0, int y = 
         style.matrix.x0 += x;
         style.matrix.y0 += y;
         return fvm_path_gradient_focal_quality(path, s, &style, p.width, p.even_odd, p.spread,
-            p.interpolation, p.focal, p.antialias, p.cap, p.join);
+            p.interpolation, p.focal, p.antialias, p.cap, p.join, p.miter_limit);
     }
     case Text:
     {

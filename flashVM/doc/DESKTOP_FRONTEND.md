@@ -223,8 +223,8 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_desktop_window_events` | function | [frontend/common/window.h:135](../frontend/common/window.h#L135) |
 | `fvm_desktop_window_open` | function | [frontend/common/window.h:120](../frontend/common/window.h#L120) |
 | `fvm_desktop_window_present` | function | [frontend/common/window.h:130](../frontend/common/window.h#L130) |
-| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:166](../include/flashvm/movieclip.h#L166) |
-| `fvm_movieclip_render_view` | function | [include/flashvm/movieclip.h:185](../include/flashvm/movieclip.h#L185) |
+| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:167](../include/flashvm/movieclip.h#L167) |
+| `fvm_movieclip_render_view` | function | [include/flashvm/movieclip.h:186](../include/flashvm/movieclip.h#L186) |
 | `FVM_SWF_DEFAULT_LIMIT` | macro / define | [include/flashvm/swf.h:15](../include/flashvm/swf.h#L15) |
 | `fvm_swf_stage_bounds` | function | [include/flashvm/swf.h:45](../include/flashvm/swf.h#L45) |
 | `fvm_swf_stream_sound_snapshot_open_pcm_inferred` | function | [include/flashvm/swf_stream_sound.h:167](../include/flashvm/swf_stream_sound.h#L167) |

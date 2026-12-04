@@ -21,6 +21,8 @@ struct FVM_SWFSoundMixerSlot
     unsigned long phase;          /* Exact fractional source position, numerator with output-rate denominator. */
     size_t release_frames;        /* Total opt-in stop-by-ID release duration; zero means normal voice. */
     size_t release_left;          /* Remaining output frames including the zero endpoint. */
+    unsigned int source_id;        /* Canonical ID inside a detached dictionary. */
+    unsigned long source;          /* Nonzero for detached dictionary audio. */
     unsigned long clip_scope;      /* Numeric clip identity for a scoped Sound control. */
     unsigned long script_instance; /* AVM1 playback owner, or zero for timeline voices. */
     double gains[FVM_SCRIPT_SOUND_MATRIX_SIZE]; /* Native stereo routing including overall volume. */
@@ -37,7 +39,7 @@ struct FVM_SWFSoundMixerSlot
     /* Make construction/partial allocation cleanup safe before accepting any events. */
     FVM_SWFSoundMixerSlot()
         : voice(0), sound_id(0), source_rate(0), source_channels(0), phase(0), release_frames(0), release_left(0),
-          clip_scope(0), script_instance(0), converted(false), streaming(false), ready(false), left_valid(false),
+          source_id(0), source(0), clip_scope(0), script_instance(0), converted(false), streaming(false), ready(false), left_valid(false),
           right_valid(false)
     {
         gains[FVM_SCRIPT_SOUND_LL] = gains[FVM_SCRIPT_SOUND_RR] = 1;
@@ -106,10 +108,11 @@ extern "C" void fvm_script_sound_gains(int volume, const int *transform, double 
 /* EN/RU: See script_sound.h. / См. script_sound.h. */
 extern "C" FVM_Result fvm_script_sound_mixer_control(FVM_SWFSoundMixer *mixer, FVM_ScriptSoundRequest *request)
 {
+    const bool source_stop = request && request->operation == FVM_SCRIPT_SOUND_STOP && request->source;
     if (!mixer || !request ||
         (request->operation != FVM_SCRIPT_SOUND_TRANSFORM && request->operation != FVM_SCRIPT_SOUND_POSITION &&
          request->operation != FVM_SCRIPT_SOUND_STOP) ||
-        (!request->instance && (request->operation == FVM_SCRIPT_SOUND_POSITION || !request->scope)))
+        (!request->instance && (request->operation == FVM_SCRIPT_SOUND_POSITION || (!request->scope && !source_stop))))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -117,7 +120,11 @@ extern "C" FVM_Result fvm_script_sound_mixer_control(FVM_SWFSoundMixer *mixer, F
     for (size_t i = 0; i < mixer->slots.size(); ++i)
     {
         FVM_SWFSoundMixerSlot &slot = mixer->slots[i];
-        const bool matches = scoped ? slot.clip_scope == request->scope : slot.script_instance == request->instance;
+        bool matches = scoped ? slot.clip_scope == request->scope : slot.script_instance == request->instance;
+        if (source_stop)
+        {
+            matches = slot.source == request->source;
+        }
         if (!slot.voice || !matches || slot.release_frames)
         {
             continue;
@@ -128,7 +135,7 @@ extern "C" FVM_Result fvm_script_sound_mixer_control(FVM_SWFSoundMixer *mixer, F
         }
         else if (request->operation == FVM_SCRIPT_SOUND_STOP)
         {
-            if (!request->sound_id || request->sound_id == slot.sound_id)
+            if (!request->sound_id || request->sound_id == slot.source_id)
             {
                 release_slot(mixer, i);
             }
@@ -148,6 +155,26 @@ extern "C" FVM_Result fvm_script_sound_mixer_control(FVM_SWFSoundMixer *mixer, F
         }
     }
     return FVM_OK;
+}
+
+
+/* EN/RU: See script_sound.h. / См. script_sound.h. */
+extern "C" int fvm_script_sound_mixer_source_active(const FVM_SWFSoundMixer *mixer,
+    unsigned long source, unsigned int sound_id)
+{
+    if (!mixer || !source || !sound_id)
+    {
+        return 0;
+    }
+    for (size_t i = 0; i < mixer->slots.size(); ++i)
+    {
+        const FVM_SWFSoundMixerSlot &slot = mixer->slots[i];
+        if (slot.voice && !slot.release_frames && slot.source == source && slot.source_id == sound_id)
+        {
+            return 1;
+        }
+    }
+    return 0;
 }
 
 

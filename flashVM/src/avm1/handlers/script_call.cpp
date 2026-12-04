@@ -71,9 +71,26 @@ FVM_Result fvm_avm1_call_script(FVM_Context *c,
     FVM_Object *local_this = local_this_value.type == FVM_VALUE_OBJECT ? local_this_value.object : 0;
 
 
-    /* [GC:] Root the definition timeline and restore the caller's target metadata
-     * across both activation preparation and body execution. */
-    FVM_AVM1TargetScope targets(c, base_clip ? base_clip : c->avm1_target_active ? 0 : receiver, false);
+    /* [GC:] EN: SWF 4–5 bytecode calls use the receiver's movie clip or
+     * active caller target and omit captured local bindings. Direct host
+     * invocations use the captured timeline and lexical environment.
+     * RU: Вызов из байт-кода SWF 4–5 использует клип получателя или текущую
+     * цель. Прямой вызов из хоста использует захваченные область и клип. */
+    FVM_Object *target = base_clip ? base_clip : c->avm1_target_active ? 0 : receiver;
+    if (c->swf_loaded && c->swf_info.version <= FVM_SWF_VERSION_5 && fn.defined_by_action && !fn.function2 &&
+        c->calling_function == callee)
+    {
+        closure = 0;
+        if (receiver && receiver->resource_kind == FVM_RESOURCE_MOVIECLIP)
+        {
+            target = receiver;
+        }
+        else if (c->avm1_target_active)
+        {
+            target = c->avm1_target_clip;
+        }
+    }
+    FVM_AVM1TargetScope targets(c, target, false);
     FVM_ScriptBodyEntry native_entry;
     if (callee)
     {

@@ -71,6 +71,13 @@ struct FVM_TextFieldState
 void fvm_textfield_upgrade_accessor(const char *, FVM_AccessorEntry &);
 
 
+/* [GC:] EN: Restore supported scene methods only when the saved native entry
+ * is the original rootless stub. Keep host and script replacements intact.
+ * RU: Восстановить методы сцены только для исходной заглушки без корней.
+ * Сохранить подмены хоста и скриптов. */
+bool fvm_textfield_upgrade_scene_method(const char *, FVM_NativeEntry &);
+
+
 /* [GC:] EN: Replace a legacy built-in filters stub on object when native filters are available.
  * RU: Заменить устаревшую заглушку filters на объекте при наличии нативных фильтров. */
 bool fvm_textfield_upgrade_filters(FVM_Context *, FVM_Object *, const char *, const FVM_AccessorEntry &);

@@ -208,6 +208,7 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->swf_importing = false;
     context->swf_frame_fraction = 0;
     context->swf_advancing = false;
+    context->swf_sound_source = 0;
     context->movieclip_sound_callback = 0;
     context->movieclip_sound_userdata = 0;
     context->movieclip_sound_busy = false;

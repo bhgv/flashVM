@@ -12,6 +12,7 @@ FVM_Result fvm_avm1_prepare_function(const unsigned char *data,
                                      const fvm_detail::vector<fvm_detail::string> *constants,
                                      FVM_ScriptFunction &fn)
 {
+    fn.defined_by_action = loaded && !record.function2;
     fn.function2 = record.function2;
     fn.register_count = record.register_count;
     fn.flags = record.flags;

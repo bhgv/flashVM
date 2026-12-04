@@ -8,6 +8,8 @@
 #define FVM_LINE_STYLE_SCALE 4U             /* SWF8 scale-mode string. */
 #define FVM_LINE_STYLE_CAP 5U               /* SWF8 symmetric cap string. */
 #define FVM_LINE_STYLE_JOIN 6U              /* SWF8 join string. */
+#define FVM_LINE_STYLE_MITER_LIMIT 7U       /* SWF8 miter limit in half stroke widths. */
+#define FVM_LINE_STYLE_MAX_MITER 255.0      /* Largest script miter limit after clamping. */
 #define FVM_LINE_STYLE_EXTRA_MIN_VERSION 8U /* Additional arguments begin in Flash Player 8. */
 #define FVM_LINE_STYLE_MAX_WIDTH 255.0      /* Finite script widths clamp to the Flash range. */
 #endif

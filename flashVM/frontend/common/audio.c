@@ -300,27 +300,71 @@ static FVM_Result submit_event_voice(FVM_DesktopAudio *audio, FVM_SWFSoundVoice 
 #include "audio_completion.inc"
 
 
+/* [GC:] EN: Initialize the producer at startup or the first deferred voice.
+ * RU: Инициализировать производитель при запуске или первом отложенном звуке. */
+static FVM_Result open_audio(FVM_Context *, FVM_Object *, FVM_DesktopAudio *, int, int, int, int);
+
+
+/* EN: Preserve startup policy if opening a device for a deferred voice fails.
+ * RU: Сохранить параметры запуска, если открытие устройства для отложенного звука не удалось. */
+static FVM_Result open_deferred_audio(FVM_Context *context, FVM_Object *clip, FVM_DesktopAudio *audio)
+{
+    int paused = audio->suspended;
+    int mixed = audio->finite_mixed_tails;
+    int finite = audio->finite_event_tails;
+    FVM_Result result = open_audio(context, clip, audio, paused, mixed, finite, 1);
+    if (result != FVM_OK)
+    {
+        fvm_desktop_audio_close(audio);
+        audio->suspended = paused;
+        audio->finite_mixed_tails = mixed;
+        audio->finite_event_tails = finite;
+    }
+    return result;
+}
+
+
 /* [GC:] Resolve/copy on the context owner without holding the native producer's mutex.
  * Owner calls are serialized; the worker can only retire voices during preparation, so the
  * available-byte observation is conservative. Recheck actual adoption under the mutex. */
 static FVM_Result sound_event(FVM_Context *context, FVM_Object *clip, size_t ordinal, void *raw)
 {
     FVM_DesktopAudio *audio = (FVM_DesktopAudio *)raw;
+    FVM_Object *root = fvm_clip_sound_root(clip);
     FVM_SWFSoundEvent event;
     FVM_SWFSoundVoice *voice = 0;
+    FVM_ScriptSoundRequest profile;
     FVM_Result result;
     size_t remaining = 0;
     int handled = 0, active = 0;
-    if (audio->composition || audio->finite_event_tails)
-    { /* Navigation must clear the old epoch before this frame's first new event is adopted. */
-        result = sync_timeline(context, fvm_clip_sound_root(clip), audio, 0);
+    event.struct_size = sizeof(event);
+    result = fvm_swf_sound_event_at(context, ordinal, &event);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (!audio->device)
+    {
+        if (event.flags & FVM_SWF_SOUND_EVENT_STOP)
+        {
+            return FVM_OK;
+        }
+        result = open_deferred_audio(context, root, audio);
         if (result != FVM_OK)
         {
             return result;
         }
     }
-    event.struct_size = sizeof(event);
-    result = fvm_swf_sound_event_at(context, ordinal, &event);
+    if (audio->composition || audio->finite_event_tails)
+    { /* Navigation must clear the old epoch before this frame's first new event is adopted. */
+        result = sync_timeline(context, root, audio, 0);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    memset(&profile, 0, sizeof(profile));
+    result = fvm_clip_sound_profile(context, clip, &profile);
     if (result != FVM_OK)
     {
         return result;
@@ -331,18 +375,34 @@ static FVM_Result sound_event(FVM_Context *context, FVM_Object *clip, size_t ord
     }
     if (event.flags & FVM_SWF_SOUND_EVENT_STOP)
     {
-        result = audio->composition ? fvm_swf_sound_mix_queue_stop_id(audio->composition, event.sound_id)
-                                    : fvm_swf_sound_output_stop_id(audio->output, event.sound_id);
-        if (result == FVM_OK)
+        if (profile.source)
         {
-            cancel_completions(audio, 0, 0, event.sound_id);
+            profile.operation = FVM_SCRIPT_SOUND_STOP;
+            profile.sound_id = event.sound_id;
+            result = fvm_script_sound_mixer_control(audio->mixer, &profile);
+        }
+        else
+        {
+            result = audio->composition ? fvm_swf_sound_mix_queue_stop_id(audio->composition, event.sound_id)
+                                        : fvm_swf_sound_output_stop_id(audio->output, event.sound_id);
+            if (result == FVM_OK)
+            {
+                cancel_completions(audio, 0, 0, event.sound_id);
+            }
         }
         handled = 1;
     }
     else if (event.flags & FVM_SWF_SOUND_EVENT_NO_MULTIPLE)
     {
-        result = audio->composition ? fvm_swf_sound_mix_queue_sound_active(audio->composition, event.sound_id, &active)
-                                    : fvm_swf_sound_output_sound_active(audio->output, event.sound_id, &active);
+        if (profile.source)
+        {
+            active = fvm_script_sound_mixer_source_active(audio->mixer, profile.source, event.sound_id);
+        }
+        else
+        {
+            result = audio->composition ? fvm_swf_sound_mix_queue_sound_active(audio->composition, event.sound_id, &active)
+                                        : fvm_swf_sound_output_sound_active(audio->output, event.sound_id, &active);
+        }
         handled = result != FVM_OK || active;
     }
     if (!handled && result == FVM_OK)
@@ -352,13 +412,7 @@ static FVM_Result sound_event(FVM_Context *context, FVM_Object *clip, size_t ord
     SDL_UnlockMutex(audio->mutex);
     if (!handled && result == FVM_OK)
     {
-        FVM_ScriptSoundRequest profile;
-        memset(&profile, 0, sizeof(profile));
-        result = fvm_clip_sound_profile(context, clip, &profile);
-        if (result == FVM_OK)
-        {
-            result = fvm_swf_sound_voice_open_bounded(context, ordinal, remaining, &voice);
-        }
+        result = fvm_swf_sound_voice_open_bounded(context, ordinal, remaining, &voice);
         if (result == FVM_OK)
         {
             fvm_script_sound_voice_set_profile(voice, &profile);
@@ -384,11 +438,6 @@ static FVM_Result sound_event(FVM_Context *context, FVM_Object *clip, size_t ord
 }
 
 
-/* [GC:] EN: Initialize the producer at startup or the first external voice.
- * RU: Инициализировать производитель при запуске или первом внешнем звуке. */
-static FVM_Result open_audio(FVM_Context *, FVM_Object *, FVM_DesktopAudio *, int, int, int, int);
-
-
 /* [GC:] EN: Prepare linked sound PCM outside the native producer mutex.
  * RU: Готовить PCM связанного звука вне мьютекса нативного производителя. */
 static FVM_Result script_sound(FVM_Context *context, FVM_Object *clip, FVM_ScriptSoundRequest *request, void *raw)
@@ -399,21 +448,13 @@ static FVM_Result script_sound(FVM_Context *context, FVM_Object *clip, FVM_Scrip
     size_t remaining = 0;
     if (!audio->device)
     {
-        int paused, mixed, finite;
         if (request->operation != FVM_SCRIPT_SOUND_START || !request->pcm)
         {
             return request->operation == FVM_SCRIPT_SOUND_APPEND ? FVM_NOT_FOUND : FVM_OK;
         }
-        paused = audio->suspended;
-        mixed = audio->finite_mixed_tails;
-        finite = audio->finite_event_tails;
-        result = open_audio(context, clip, audio, paused, mixed, finite, 1);
+        result = open_deferred_audio(context, fvm_clip_sound_root(clip), audio);
         if (result != FVM_OK)
         {
-            fvm_desktop_audio_close(audio);
-            audio->suspended = paused;
-            audio->finite_mixed_tails = mixed;
-            audio->finite_event_tails = finite;
             return result;
         }
     }
@@ -423,7 +464,7 @@ static FVM_Result script_sound(FVM_Context *context, FVM_Object *clip, FVM_Scrip
     }
     if (request->operation == FVM_SCRIPT_SOUND_START && (audio->composition || audio->finite_event_tails))
     {
-        result = sync_timeline(context, clip, audio, 0);
+        result = sync_timeline(context, fvm_clip_sound_root(clip), audio, 0);
         if (result != FVM_OK)
         {
             return result;
@@ -906,7 +947,8 @@ static FVM_Result open_audio(FVM_Context *context, FVM_Object *clip, FVM_Desktop
     if (!count && !streams && !linked)
     {
 #ifdef FVM_HAS_SDL_AUDIO
-        return fvm_script_sound_set_callback(context, script_sound, audio);
+        result = fvm_movieclip_set_sound_callback(context, sound_event, audio);
+        return result == FVM_OK ? fvm_script_sound_set_callback(context, script_sound, audio) : result;
 #else
         return FVM_OK;
 #endif

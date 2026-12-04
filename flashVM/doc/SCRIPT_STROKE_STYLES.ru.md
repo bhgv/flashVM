@@ -6,7 +6,7 @@
 
 [MovieClip.lineStyle](../src/standard/movieclip.cpp#L1438) связывает поддержанные строки параметров Flash Player 8 с
 той же геометрией штриха, которая используется восстановленными LINESTYLE2.
-Поддержаны round, none (butt), square и round/bevel для сплошных, линейных,
+Поддержаны round, none (butt), square и соединения round, bevel, miter для сплошных, линейных,
 радиальных и внутренних focal-градиентных линий. Исходная сигнатура описана в
 [Adobe AS2 MovieClip.lineStyle](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#lineStyle()).
 Реализация ограниченная; это не полная приёмка lineStyle или SWF <= 8.
@@ -21,8 +21,8 @@
 | pixelHinting | Boolean-преобразование в SWF8/host; false/default поддержан, true даёт [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). |
 | noScale | Строковое преобразование в SWF8/host; normal/default поддержан, остальные режимы дают [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). |
 | capsStyle | Строковое преобразование в SWF8/host; поддержаны round/default, none и square. |
-| jointStyle | Строковое преобразование в SWF8/host; поддержаны round/default и bevel; miter/неизвестное значение дают [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). |
-| miterLimit | Для поддержанных соединений игнорируется без преобразования; miter отклоняется до использования аргумента. |
+| jointStyle | Строковое преобразование в SWF8/host; поддержаны round/default, bevel и miter. Неизвестные значения дают [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). |
+| miterLimit | Для miter конечное число ограничивается диапазоном 1–255. При отсутствии или undefined используется 3. Для других соединений аргумент пропускается. Предел задаёт расстояние от поворота до среза в половинах толщины штриха. |
 
 Загруженные SWF1-7 сохраняют прежнюю видимость основного метода и игнорируют
 дополнительные аргументы без вызова их преобразований. Незагруженный host-контекст
@@ -30,7 +30,7 @@
 метода до SWF6. Необязательный undefined сохраняет значения по умолчанию.
 Другие опции сравниваются по полной длине преобразованной строки: суффикс после
 NUL не считается частью корректного ключевого слова. Неподдержанная строка
-возвращает ошибку, а не незаметный round. Неконечные thickness/color/alpha дают
+возвращает ошибку, а не незаметный round. Неконечные thickness, color, alpha и используемый miterLimit дают
 [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47); ошибка преобразования сохраняет исходный статус.
 Пограничные преобразования и неконечные значения требуют отдельной Flash-приёмки.
 
@@ -38,7 +38,7 @@ NUL не считается частью корректного ключевог
 
 [line_options](../src/standard/movieclip.cpp#L1392) обрабатывает Boolean hinting и строки scale/cap/join после
 числовых аргументов, в порядке параметров. Числа читает [line_number](../src/standard/movieclip.cpp#L1379), полные
-строки сравнивает [line_option](../src/standard/movieclip.cpp#L1371). Поддержанные ветки не преобразуют miterLimit.
+строки сравнивает [line_option](../src/standard/movieclip.cpp#L1371). После преобразования строки соединения miterLimit читается только для miter.
 Пользовательские callbacks могут исполнить код и изменить состояние; эти явные
 побочные эффекты не откатываются. Копия текущего состояния создаётся после
 преобразований, сохраняя их изменения заливки и drawing state.
@@ -50,7 +50,7 @@ NUL не считается частью корректного ключевог
 побочных эффектов пользовательского кода. Завершённые paint и их градиентные
 рёбра сохраняют независимость.
 
-Новый drawing record копирует необязательные lineCap/lineJoin. Следующий
+Новый drawing record копирует необязательные lineCap, lineJoin и lineMiterLimit. Следующий
 lineStyle начинает отдельную запись; clear удаляет selectors. beginFill/endFill
 и lineGradientStyle сохраняют выбранный стиль линии в соответствующих ветках.
 Round остаётся отсутствующим полем для совместимости старых графов. Публичный
@@ -70,7 +70,7 @@ Binary/channel сохраняют текущий и завершённый ст�
 при доступном AGG. В NO_GRAPHICS геометрические проверки выполняются.
 Пример использует обычную обработку ошибок и явно удерживает объект результата.
 
-Miter, pixel hinting, non-scaling, точные оболочки кривых, прежние round hairline
+Pixel hinting, non-scaling, точные оболочки кривых, прежние round hairline
 bounds, неравномерные/shear метрики Flash, полная независимая приёмка
 coercion/растра, Cairo и реальные устройства остаются открытыми. Все девять
 этапов плана и полная совместимость SWF <= 8 остаются открытыми.
@@ -88,6 +88,7 @@ coercion/растра, Cairo и реальные устройства остаю
 | [movieclip_script_stroke_gradients](../tests/movieclip_script_stroke_gradients.cpp) | 18 линейных/радиальных/focal стилей |
 | [movieclip_script_stroke_curves](../tests/movieclip_script_stroke_curves.cpp) | 48 квадратичных и угловых путей |
 | [movieclip_script_stroke_quality](../tests/movieclip_script_stroke_quality.cpp) | 96 сочетаний качества/стиля/краски |
+| [movieclip_script_stroke_miter](../tests/movieclip_script_stroke_miter.cpp) | Срез угла по Flash Player 8, границы, попадания и покрытие из кеша |
 | [movieclip_script_stroke_bounds](../tests/movieclip_script_stroke_bounds.cpp) | Выбранные bounds и shape hit |
 | [movieclip_script_stroke_mixed](../tests/movieclip_script_stroke_mixed.cpp) | Независимость заливки/текущего стиля/пути |
 | [movieclip_script_stroke_callbacks](../tests/movieclip_script_stroke_callbacks.cpp) | Порядок callbacks, ошибки и побочные эффекты fill |

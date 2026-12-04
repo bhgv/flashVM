@@ -21,7 +21,13 @@ FVM_Result fvm_external_stage(FVM_Context *, FVM_Object *flash, FVM_Object *obje
  * RU: Подготовить FileReference в flash.net со стандартными прототипами из globals. */
 FVM_Result fvm_file_reference_stage(FVM_Context *, FVM_Object *flash, fvm_movieclip_storage::Properties &globals);
 
+/* [GC:] EN: Stage FileReferenceList beside file_class in the existing flash.net namespace.
+ * RU: Подготовить FileReferenceList рядом с file_class в существующем flash.net. */
+FVM_Result fvm_file_reference_list_stage(FVM_Context *, FVM_Object *space, FVM_Object *file_class,
+    fvm_movieclip_storage::Properties &globals);
+
 extern const fvm_connections::Binding fvm_external_bindings[]; /* Serialization IDs for ExternalInterface. */
 extern const fvm_connections::Binding fvm_file_bindings[];     /* Serialization IDs for FileReference. */
+extern const fvm_connections::Binding fvm_file_list_bindings[]; /* Serialization IDs for FileReferenceList. */
 
 #endif

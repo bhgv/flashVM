@@ -270,15 +270,15 @@ struct FVM_ScriptFunction
     fvm_detail::vector<fvm_detail::string> constants;     /* Constant pool captured by the script function. */
     fvm_detail::vector<unsigned char> body;               /* Bytecode storage or view for this record. */
     fvm_detail::vector<fvm_detail::string> parameters;    /* Formal parameter names in declaration order. */
-
     fvm_detail::vector<unsigned int> parameter_registers; /* Register per parameter; zero selects a named binding. */
+    bool defined_by_action; /* EN: Loaded DefineFunction origin. RU: Создана действием DefineFunction. */
     bool function2;                                       /* Whether this function has private Function2 registers. */
     unsigned int register_count;                          /* Number of allocated Function2 registers. */
     unsigned int flags; /* Preload/suppression flags retained for calls and graph transfer. */
 
 
     /* Initialize legacy function metadata without Function2 flags or registers. */
-    FVM_ScriptFunction() : function2(false), register_count(0), flags(0)
+    FVM_ScriptFunction() : defined_by_action(false), function2(false), register_count(0), flags(0)
     {
     }
 };
@@ -452,6 +452,7 @@ struct FVM_Context
     void *swf_library_userdata;                  /* Borrowed until reader replacement or destruction. */
     fvm_detail::string swf_library_base;          /* Owned default importer location. */
     bool swf_importing;                           /* Guards canonical movie storage against reader reentry. */
+    const struct FVM_SWFSoundSource *swf_sound_source; /* Borrowed only during owner sound operations. */
     FVM_MovieClipSoundCallback movieclip_sound_callback; /* Borrowed host callback; never a serialized graph edge. */
     void *movieclip_sound_userdata;   /* Borrowed until callback replacement or context destruction. */
     bool movieclip_sound_busy;        /* Reject recursive delivery/source replacement during a

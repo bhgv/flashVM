@@ -183,7 +183,7 @@ still uses the strict existing import policy; child/sprite streams are unsupport
 
 ## Owner and worker
 
-The owner imports/pins the root and calls [fvm_movieclip_get_playback_info](../include/flashvm/movieclip.h#L104) at host service points.
+The owner imports/pins the root and calls [fvm_movieclip_get_playback_info](../include/flashvm/movieclip.h#L105) at host service points.
 Selected-but-not-entered frames authorize nothing. The scalar entered frame and local play
 flag are published under the audio mutex; no context, clip or managed value is read by the
 worker. The worker owns the prepared snapshot, converter position and retry buffer, and
@@ -200,7 +200,7 @@ old queued/pending bytes and starting phase zero at the first block at/after the
 frame. Gaps hold a later block; they do not synthesize silence. Source EOF and drained
 queue are distinct.
 
-Since v0.759 the owner also reads [fvm_movieclip_get_navigation](../include/flashvm/movieclip.h#L116). A changed per-instance token forces the same
+Since v0.759 the owner also reads [fvm_movieclip_get_navigation](../include/flashvm/movieclip.h#L117). A changed per-instance token forces the same
 clear/seek even when a goto selected and entered the same frame entirely between
 observations. Explicit nextFrame/prevFrame also change it; ordinary ticks/play/stop do
 not. Pending/backward/skipped frame checks remain in place, including natural loop rewind.
@@ -215,10 +215,10 @@ destroyed; GC runs only on the owner at normal safe points.
 
 `fvm_movieclip_get_navigation(context, clip, &token)` copies an unsigned long token. Null output, malformed/foreign/prototype state or
 GC/teardown phases return INVALID_ARGUMENT and preserve the output.
-Owner-thread/same-context/retained-clip restrictions match [fvm_movieclip_get_playback_info](../include/flashvm/movieclip.h#L104). No allocation, getters,
+Owner-thread/same-context/retained-clip restrictions match [fvm_movieclip_get_playback_info](../include/flashvm/movieclip.h#L105). No allocation, getters,
 callback, advancement or managed pointer escapes. Compare equality for the same retained
 clip/content only. New and old graphs without the optional private record return zero.
-Validated explicit navigation increments the token, including a same-frame goto; [FVM_MOVIECLIP_NAVIGATION_MAX](../include/flashvm/movieclip.h#L106) wraps
+Validated explicit navigation increments the token, including a same-frame goto; [FVM_MOVIECLIP_NAVIGATION_MAX](../include/flashvm/movieclip.h#L107) wraps
 to one. The optional numeric record follows ordinary graph serialization, but neither
 transfer nor reload creates a globally unique identity. Host content lifetime/transport
 epoch remains separate. MAX transitions between two observations can wrap; this is not a
@@ -329,9 +329,9 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_desktop_run` | function | [frontend/common/player.h:46](../frontend/common/player.h#L46) |
 | `fvm_desktop_run_memory` | function | [frontend/common/player.h:56](../frontend/common/player.h#L56) |
 | `FVM_DesktopStreamSegment` | struct | [frontend/common/audio.h:32](../frontend/common/audio.h#L32) |
-| `fvm_movieclip_get_navigation` | function | [include/flashvm/movieclip.h:116](../include/flashvm/movieclip.h#L116) |
-| `fvm_movieclip_get_playback_info` | function | [include/flashvm/movieclip.h:104](../include/flashvm/movieclip.h#L104) |
-| `FVM_MOVIECLIP_NAVIGATION_MAX` | macro / define | [include/flashvm/movieclip.h:106](../include/flashvm/movieclip.h#L106) |
+| `fvm_movieclip_get_navigation` | function | [include/flashvm/movieclip.h:117](../include/flashvm/movieclip.h#L117) |
+| `fvm_movieclip_get_playback_info` | function | [include/flashvm/movieclip.h:105](../include/flashvm/movieclip.h#L105) |
+| `FVM_MOVIECLIP_NAVIGATION_MAX` | macro / define | [include/flashvm/movieclip.h:107](../include/flashvm/movieclip.h#L107) |
 | `fvm_swf_stream_output_bind_frame` | function | [include/flashvm/swf_stream_output.h:195](../include/flashvm/swf_stream_output.h#L195) |
 | `fvm_swf_stream_output_continue` | function | [include/flashvm/swf_stream_output.h:186](../include/flashvm/swf_stream_output.h#L186) |
 | `fvm_swf_stream_output_pump_until` | function | [include/flashvm/swf_stream_output.h:86](../include/flashvm/swf_stream_output.h#L86) |

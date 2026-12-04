@@ -4,8 +4,8 @@ Since v0.797 the desktop uses output identity deadlines for NoMultiple; the low-
 
 ## v0.783: exact storage and preparation ceilings
 
-[`fvm_swf_sound_voice_open_bounded`](../include/flashvm/swf_sound.h#L119) retains the existing PCM/ADPCM/MP3, range,
-loop and envelope behavior of [`fvm_swf_sound_voice_open`](../include/flashvm/swf_sound.h#L100). Its additional budget
+[`fvm_swf_sound_voice_open_bounded`](../include/flashvm/swf_sound.h#L118) retains the existing PCM/ADPCM/MP3, range,
+loop and envelope behavior of [`fvm_swf_sound_voice_open`](../include/flashvm/swf_sound.h#L99). Its additional budget
 covers the native object, exact selected-interval S16 array and copied envelope
 records. Check addition/multiplication before allocating any of these owners;
 even an empty voice needs its native object. Zero or insufficient budget returns
@@ -13,7 +13,7 @@ OUT_OF_MEMORY and null output. Runtime payload limits still apply independently.
 Codec/source errors propagate. Decoder stack, VM allocations, allocator overhead,
 process RSS and output queues are excluded. The ceiling bounds storage, not CPU.
 
-[`fvm_swf_sound_voice_storage_info`](../include/flashvm/swf_sound.h#L125) copies exact retained/PCM/envelope charges
+[`fvm_swf_sound_voice_storage_info`](../include/flashvm/swf_sound.h#L124) copies exact retained/PCM/envelope charges
 without allocating, callbacks or source access. Caller sets exact struct_size;
 invalid arguments preserve output. The voice remains independently owned after
 reload, GC and context teardown. All operations require external serialization;
@@ -26,7 +26,7 @@ not certify complete SWF sound, reference timing or physical device behavior.
 
 ## v0.784: reusable prepared PCM
 
-[`fvm_swf_sound_voice_clone`](../include/flashvm/swf_sound.h#L137) makes a deep independent copy of a prepared voice,
+[`fvm_swf_sound_voice_clone`](../include/flashvm/swf_sound.h#L136) makes a deep independent copy of a prepared voice,
 including its current cursor, repetition and envelope segment, or EOF. It never
 re-enters a context or decoder. The explicit budget includes the object and exact
 arrays. On failure the source is unchanged and output is null. Keep source and
@@ -43,7 +43,7 @@ Exact/short budgets and argument preservation are exercised after source teardow
 
 ## v0.785: native cursor positioning
 
-[`fvm_swf_sound_voice_seek`](../include/flashvm/swf_sound.h#L153) selects a repeat and source-relative frame without
+[`fvm_swf_sound_voice_seek`](../include/flashvm/swf_sound.h#L152) selects a repeat and source-relative frame without
 allocation or decoding. For a nonempty voice choose play_index < play_count and
 frame < frames_per_play, or (play_count,0) for EOF. Empty/zero-play voices accept
 only (0,0), remaining finished. Invalid input leaves all progress unchanged.
@@ -201,9 +201,9 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_swf_sound_mixer_sound_active` | function | [include/flashvm/swf_sound_mixer.h:143](../include/flashvm/swf_sound_mixer.h#L143) |
 | `fvm_swf_sound_mixer_storage_info` | function | [include/flashvm/swf_sound_mixer.h:135](../include/flashvm/swf_sound_mixer.h#L135) |
 | `fvm_swf_sound_mixer_submit_prepared_bounded` | function | [include/flashvm/swf_sound_mixer.h:119](../include/flashvm/swf_sound_mixer.h#L119) |
-| `fvm_swf_sound_voice_clone` | function | [include/flashvm/swf_sound.h:137](../include/flashvm/swf_sound.h#L137) |
-| `fvm_swf_sound_voice_open` | function | [include/flashvm/swf_sound.h:100](../include/flashvm/swf_sound.h#L100) |
-| `fvm_swf_sound_voice_open_bounded` | function | [include/flashvm/swf_sound.h:119](../include/flashvm/swf_sound.h#L119) |
-| `fvm_swf_sound_voice_seek` | function | [include/flashvm/swf_sound.h:153](../include/flashvm/swf_sound.h#L153) |
-| `fvm_swf_sound_voice_storage_info` | function | [include/flashvm/swf_sound.h:125](../include/flashvm/swf_sound.h#L125) |
+| `fvm_swf_sound_voice_clone` | function | [include/flashvm/swf_sound.h:136](../include/flashvm/swf_sound.h#L136) |
+| `fvm_swf_sound_voice_open` | function | [include/flashvm/swf_sound.h:99](../include/flashvm/swf_sound.h#L99) |
+| `fvm_swf_sound_voice_open_bounded` | function | [include/flashvm/swf_sound.h:118](../include/flashvm/swf_sound.h#L118) |
+| `fvm_swf_sound_voice_seek` | function | [include/flashvm/swf_sound.h:152](../include/flashvm/swf_sound.h#L152) |
+| `fvm_swf_sound_voice_storage_info` | function | [include/flashvm/swf_sound.h:124](../include/flashvm/swf_sound.h#L124) |
 <!-- source-links:end -->

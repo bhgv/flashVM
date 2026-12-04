@@ -21,7 +21,7 @@
 - [avm1_data.h](../include/flashvm/avm1_data.h) defines the [GET request sink](FVM_AVM1_SET_DATA_REQUEST.md) and [owner-thread delivery](FVM_AVM1_DATA_UPDATE.md) for XML and LoadVars.
 - [stage.h](../include/flashvm/stage.h): host background/quality plus [fvm_stage_request_update](../include/flashvm/stage.h#L52), [fvm_stage_get_update](../include/flashvm/stage.h#L57) and [fvm_stage_take_update](../include/flashvm/stage.h#L63) ([EN](UPDATE_AFTER_EVENT.md) / [RU](UPDATE_AFTER_EVENT.ru.md)).
 - [clip_actions.h](../include/flashvm/clip_actions.h): [fvm_movieclip_dispatch_clip_actions](../include/flashvm/clip_actions.h#L58), [`fvm_movieclip_dispatch_clip_input`](../include/flashvm/clip_actions.h#L76) for retained scene records, [`fvm_movieclip_dispatch_input`](../include/flashvm/clip_actions.h#L93) for records plus methods ([EN](CLIP_INPUT_METHODS.md) / [RU](CLIP_INPUT_METHODS.ru.md)), and individual FVM_CLIP_EVENT_* selectors ([EN](CLIP_ACTIONS.md) / [RU](CLIP_ACTIONS.ru.md)).
-- [movieclip.h](../include/flashvm/movieclip.h): host-authored clip frames, vector rendering and [fvm_movieclip_advance](../include/flashvm/movieclip.h#L166) ([EN ticks](MOVIECLIP_TICKS.md) / [RU](MOVIECLIP_TICKS.ru.md)).
+- [movieclip.h](../include/flashvm/movieclip.h): host-authored clip frames, vector rendering and [fvm_movieclip_advance](../include/flashvm/movieclip.h#L167) ([EN ticks](MOVIECLIP_TICKS.md) / [RU](MOVIECLIP_TICKS.ru.md)).
 - `include/flashvm/standard.h`: standard installation and primitive conversion.
 - [timers.h](../include/flashvm/timers.h): [fvm_timers_poll](../include/flashvm/timers.h#L22), explicit owning-thread scheduled callback delivery ([EN](TIMERS.md) / [RU](TIMERS.ru.md)).
 - `include/flashvm/capability.h`: TCP resource authority and imports.
@@ -32,7 +32,7 @@ Object graph coverage and limitations: [EN](STANDARD_OBJECTS.md), [RU](STANDARD_
 
 `value.h`: ABI 3 counted UTF-8/WTF-8 and UTF-16 creation/query/copy helpers.
 
-[`fvm_movieclip_swf_document_info`](../include/flashvm/movieclip.h#L41) — [SWF document metadata / метаданные SWF](SWF_DOCUMENT_METADATA.md), `include/flashvm/movieclip.h`.
+[`fvm_movieclip_swf_document_info`](../include/flashvm/movieclip.h#L42) — [SWF document metadata / метаданные SWF](SWF_DOCUMENT_METADATA.md), `include/flashvm/movieclip.h`.
 
 ## Runtime and context
 
@@ -106,19 +106,19 @@ Native Linux output: [`fvm_audio_linux_alsa_open`](../include/flashvm/multimedia
 [static ALSA provider contracts](ALSA_AUDIO_OUTPUT.md).
 
 Loaded SWF audio resource/StartSound inspection and explicit PCM output: [`FVM_SWFSoundInfo`](../include/flashvm/swf_sound.h#L16),
-[`fvm_swf_sound_count`](../include/flashvm/swf_sound.h#L166), [`fvm_swf_sound_at`](../include/flashvm/swf_sound.h#L170), [`fvm_swf_sound_info`](../include/flashvm/swf_sound.h#L174),
-[`fvm_swf_sound_read_pcm`](../include/flashvm/swf_sound.h#L190), [`fvm_swf_sound_submit`](../include/flashvm/swf_sound.h#L201) —
+[`fvm_swf_sound_count`](../include/flashvm/swf_sound.h#L165), [`fvm_swf_sound_at`](../include/flashvm/swf_sound.h#L169), [`fvm_swf_sound_info`](../include/flashvm/swf_sound.h#L173),
+[`fvm_swf_sound_read_pcm`](../include/flashvm/swf_sound.h#L189), [`fvm_swf_sound_submit`](../include/flashvm/swf_sound.h#L200) —
 [SWF_SOUND_RESOURCES.md](SWF_SOUND_RESOURCES.md), [public header](../include/flashvm/swf_sound.h).
-Copied timeline metadata: [`FVM_SWFSoundEvent`](../include/flashvm/swf_sound.h#L42), [`FVM_SWFSoundEnvelope`](../include/flashvm/swf_sound.h#L56),
-[`fvm_swf_sound_event_count`](../include/flashvm/swf_sound.h#L70), [`fvm_swf_sound_event_at`](../include/flashvm/swf_sound.h#L74), [`fvm_swf_sound_event_envelope`](../include/flashvm/swf_sound.h#L78) —
+Copied timeline metadata: [`FVM_SWFSoundEvent`](../include/flashvm/swf_sound.h#L41), [`FVM_SWFSoundEnvelope`](../include/flashvm/swf_sound.h#L55),
+[`fvm_swf_sound_event_count`](../include/flashvm/swf_sound.h#L69), [`fvm_swf_sound_event_at`](../include/flashvm/swf_sound.h#L73), [`fvm_swf_sound_event_envelope`](../include/flashvm/swf_sound.h#L77) —
 [StartSound contracts](SWF_SOUND_RESOURCES.md#root-startsound-records--события-startsound).
 These inspect controls without automatically scheduling playback.
-[`fvm_swf_sound_event_submit`](../include/flashvm/swf_sound.h#L196) applies one bounded styled voice to a dedicated
+[`fvm_swf_sound_event_submit`](../include/flashvm/swf_sound.h#L195) applies one bounded styled voice to a dedicated
 channel: [playback contract](SWF_SOUND_PLAYBACK.md).
 
-Prepared independent sequential voices: [`FVM_SWFSoundVoice`](../src/swf/sound_voice.cpp#L15), [`FVM_SWFSoundVoiceInfo`](../include/flashvm/swf_sound.h#L83),
-[`fvm_swf_sound_voice_open`](../include/flashvm/swf_sound.h#L100), [`fvm_swf_sound_voice_read`](../include/flashvm/swf_sound.h#L158), [`fvm_swf_sound_voice_info`](../include/flashvm/swf_sound.h#L142),
-[`fvm_swf_sound_voice_close`](../include/flashvm/swf_sound.h#L162) — [incremental voice contracts](SWF_SOUND_VOICES.md).
+Prepared independent sequential voices: [`FVM_SWFSoundVoice`](../src/swf/sound_voice.cpp#L15), [`FVM_SWFSoundVoiceInfo`](../include/flashvm/swf_sound.h#L82),
+[`fvm_swf_sound_voice_open`](../include/flashvm/swf_sound.h#L99), [`fvm_swf_sound_voice_read`](../include/flashvm/swf_sound.h#L157), [`fvm_swf_sound_voice_info`](../include/flashvm/swf_sound.h#L141),
+[`fvm_swf_sound_voice_close`](../include/flashvm/swf_sound.h#L161) — [incremental voice contracts](SWF_SOUND_VOICES.md).
 Source PCM is retained once; snapshot reads allocate nothing and outlive the VM.
 
 Portable bounded S16 summing: [`fvm_audio_mix_s16`](../include/flashvm/multimedia.h#L179), [`FVM_MEDIA_AUDIO_MIX_MAX_INPUTS`](../include/flashvm/multimedia.h#L19) —
@@ -141,7 +141,7 @@ macOS Intel classic JIT memory policy, frame chain and host preparation / пам
 ## Desktop host and authored stage
 
 [`fvm_swf_stage_bounds`](../include/flashvm/swf.h#L45) reads authored signed-twip geometry;
-[`fvm_movieclip_render_view`](../include/flashvm/movieclip.h#L185) projects rendering without modifying script poses.
+[`fvm_movieclip_render_view`](../include/flashvm/movieclip.h#L186) projects rendering without modifying script poses.
 Full parameters, ownership, errors and restrictions:
 [EN](DESKTOP_FRONTEND.md#new-public-vm-api) / [RU](DESKTOP_FRONTEND.ru.md#новые-публичные-функции-vm).
 ## Incremental StartSound mixing
@@ -154,7 +154,7 @@ Full parameters, ownership, errors and restrictions:
 [annotated C89 tutorial](../examples/multimedia/swf_event_mixer/README.md).
 ## MovieClip root sound notifications
 
-[`fvm_movieclip_set_sound_callback`](../include/flashvm/movieclip.h#L25) and [`FVM_MovieClipSoundCallback`](../include/flashvm/movieclip.h#L20) connect actual
+[`fvm_movieclip_set_sound_callback`](../include/flashvm/movieclip.h#L26) and [`FVM_MovieClipSoundCallback`](../include/flashvm/movieclip.h#L21) connect actual
 root StartSound entry to host mixing, before DoAction. [EN contracts](MOVIECLIP_SOUND.md) /
 [RU](MOVIECLIP_SOUND.ru.md). Sprite sound and automatic device-clock scheduling remain unsupported.
 ## Explicit mixer rate/channel conversion
@@ -274,15 +274,15 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_MEDIA_AUDIO_MIX_MAX_INPUTS` | macro / define | [include/flashvm/multimedia.h:19](../include/flashvm/multimedia.h#L19) |
 | `fvm_meta_call` | function | [include/flashvm/meta_call.h:22](../include/flashvm/meta_call.h#L22) |
 | `fvm_meta_register` | function | [include/flashvm/metamethod.h:22](../include/flashvm/metamethod.h#L22) |
-| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:166](../include/flashvm/movieclip.h#L166) |
+| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:167](../include/flashvm/movieclip.h#L167) |
 | `fvm_movieclip_dispatch_clip_actions` | function | [include/flashvm/clip_actions.h:58](../include/flashvm/clip_actions.h#L58) |
 | `fvm_movieclip_dispatch_clip_input` | function | [include/flashvm/clip_actions.h:76](../include/flashvm/clip_actions.h#L76) |
 | `fvm_movieclip_dispatch_input` | function | [include/flashvm/clip_actions.h:93](../include/flashvm/clip_actions.h#L93) |
 | `fvm_movieclip_dispatch_key_press` | function | [include/flashvm/clip_actions.h:106](../include/flashvm/clip_actions.h#L106) |
-| `fvm_movieclip_render_view` | function | [include/flashvm/movieclip.h:185](../include/flashvm/movieclip.h#L185) |
-| `fvm_movieclip_set_sound_callback` | function | [include/flashvm/movieclip.h:25](../include/flashvm/movieclip.h#L25) |
-| `fvm_movieclip_swf_document_info` | function | [include/flashvm/movieclip.h:41](../include/flashvm/movieclip.h#L41) |
-| `FVM_MovieClipSoundCallback` | callback typedef | [include/flashvm/movieclip.h:20](../include/flashvm/movieclip.h#L20) |
+| `fvm_movieclip_render_view` | function | [include/flashvm/movieclip.h:186](../include/flashvm/movieclip.h#L186) |
+| `fvm_movieclip_set_sound_callback` | function | [include/flashvm/movieclip.h:26](../include/flashvm/movieclip.h#L26) |
+| `fvm_movieclip_swf_document_info` | function | [include/flashvm/movieclip.h:42](../include/flashvm/movieclip.h#L42) |
+| `FVM_MovieClipSoundCallback` | callback typedef | [include/flashvm/movieclip.h:21](../include/flashvm/movieclip.h#L21) |
 | `FVM_Object` | struct | [src/core/runtime.hpp:208](../src/core/runtime.hpp#L208) |
 | `fvm_object_call` | function | [include/flashvm/value.h:184](../include/flashvm/value.h#L184) |
 | `fvm_register_function` | function | [include/flashvm/value.h:153](../include/flashvm/value.h#L153) |
@@ -297,13 +297,13 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_stage_toggle_quality` | function | [include/flashvm/stage.h:31](../include/flashvm/stage.h#L31) |
 | `fvm_standard_keyboard_install` | function | [include/flashvm/keyboard.h:127](../include/flashvm/keyboard.h#L127) |
 | `fvm_standard_selection_install` | function | [include/flashvm/keyboard.h:123](../include/flashvm/keyboard.h#L123) |
-| `fvm_swf_sound_at` | function | [include/flashvm/swf_sound.h:170](../include/flashvm/swf_sound.h#L170) |
-| `fvm_swf_sound_count` | function | [include/flashvm/swf_sound.h:166](../include/flashvm/swf_sound.h#L166) |
-| `fvm_swf_sound_event_at` | function | [include/flashvm/swf_sound.h:74](../include/flashvm/swf_sound.h#L74) |
-| `fvm_swf_sound_event_count` | function | [include/flashvm/swf_sound.h:70](../include/flashvm/swf_sound.h#L70) |
-| `fvm_swf_sound_event_envelope` | function | [include/flashvm/swf_sound.h:78](../include/flashvm/swf_sound.h#L78) |
-| `fvm_swf_sound_event_submit` | function | [include/flashvm/swf_sound.h:196](../include/flashvm/swf_sound.h#L196) |
-| `fvm_swf_sound_info` | function | [include/flashvm/swf_sound.h:174](../include/flashvm/swf_sound.h#L174) |
+| `fvm_swf_sound_at` | function | [include/flashvm/swf_sound.h:169](../include/flashvm/swf_sound.h#L169) |
+| `fvm_swf_sound_count` | function | [include/flashvm/swf_sound.h:165](../include/flashvm/swf_sound.h#L165) |
+| `fvm_swf_sound_event_at` | function | [include/flashvm/swf_sound.h:73](../include/flashvm/swf_sound.h#L73) |
+| `fvm_swf_sound_event_count` | function | [include/flashvm/swf_sound.h:69](../include/flashvm/swf_sound.h#L69) |
+| `fvm_swf_sound_event_envelope` | function | [include/flashvm/swf_sound.h:77](../include/flashvm/swf_sound.h#L77) |
+| `fvm_swf_sound_event_submit` | function | [include/flashvm/swf_sound.h:195](../include/flashvm/swf_sound.h#L195) |
+| `fvm_swf_sound_info` | function | [include/flashvm/swf_sound.h:173](../include/flashvm/swf_sound.h#L173) |
 | `fvm_swf_sound_mixer_close` | function | [include/flashvm/swf_sound_mixer.h:184](../include/flashvm/swf_sound_mixer.h#L184) |
 | `FVM_SWF_SOUND_MIXER_CONVERT` | macro / define | [include/flashvm/swf_sound_mixer.h:24](../include/flashvm/swf_sound_mixer.h#L24) |
 | `fvm_swf_sound_mixer_create` | function | [include/flashvm/swf_sound_mixer.h:88](../include/flashvm/swf_sound_mixer.h#L88) |
@@ -322,20 +322,20 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_swf_sound_output_set_release` | function | [include/flashvm/swf_sound_output.h:188](../include/flashvm/swf_sound_output.h#L188) |
 | `fvm_swf_sound_output_stop` | function | [include/flashvm/swf_sound_output.h:184](../include/flashvm/swf_sound_output.h#L184) |
 | `fvm_swf_sound_output_stop_release` | function | [include/flashvm/swf_sound_output.h:196](../include/flashvm/swf_sound_output.h#L196) |
-| `fvm_swf_sound_read_pcm` | function | [include/flashvm/swf_sound.h:190](../include/flashvm/swf_sound.h#L190) |
-| `fvm_swf_sound_submit` | function | [include/flashvm/swf_sound.h:201](../include/flashvm/swf_sound.h#L201) |
-| `fvm_swf_sound_voice_close` | function | [include/flashvm/swf_sound.h:162](../include/flashvm/swf_sound.h#L162) |
-| `fvm_swf_sound_voice_info` | function | [include/flashvm/swf_sound.h:142](../include/flashvm/swf_sound.h#L142) |
-| `fvm_swf_sound_voice_open` | function | [include/flashvm/swf_sound.h:100](../include/flashvm/swf_sound.h#L100) |
-| `fvm_swf_sound_voice_read` | function | [include/flashvm/swf_sound.h:158](../include/flashvm/swf_sound.h#L158) |
+| `fvm_swf_sound_read_pcm` | function | [include/flashvm/swf_sound.h:189](../include/flashvm/swf_sound.h#L189) |
+| `fvm_swf_sound_submit` | function | [include/flashvm/swf_sound.h:200](../include/flashvm/swf_sound.h#L200) |
+| `fvm_swf_sound_voice_close` | function | [include/flashvm/swf_sound.h:161](../include/flashvm/swf_sound.h#L161) |
+| `fvm_swf_sound_voice_info` | function | [include/flashvm/swf_sound.h:141](../include/flashvm/swf_sound.h#L141) |
+| `fvm_swf_sound_voice_open` | function | [include/flashvm/swf_sound.h:99](../include/flashvm/swf_sound.h#L99) |
+| `fvm_swf_sound_voice_read` | function | [include/flashvm/swf_sound.h:157](../include/flashvm/swf_sound.h#L157) |
 | `fvm_swf_stage_bounds` | function | [include/flashvm/swf.h:45](../include/flashvm/swf.h#L45) |
-| `FVM_SWFSoundEnvelope` | struct | [include/flashvm/swf_sound.h:56](../include/flashvm/swf_sound.h#L56) |
-| `FVM_SWFSoundEvent` | struct | [include/flashvm/swf_sound.h:42](../include/flashvm/swf_sound.h#L42) |
+| `FVM_SWFSoundEnvelope` | struct | [include/flashvm/swf_sound.h:55](../include/flashvm/swf_sound.h#L55) |
+| `FVM_SWFSoundEvent` | struct | [include/flashvm/swf_sound.h:41](../include/flashvm/swf_sound.h#L41) |
 | `FVM_SWFSoundInfo` | struct | [include/flashvm/swf_sound.h:16](../include/flashvm/swf_sound.h#L16) |
 | `FVM_SWFSoundMixerConfig` | struct | [include/flashvm/swf_sound_mixer.h:33](../include/flashvm/swf_sound_mixer.h#L33) |
 | `FVM_SWFSoundOutputInfo` | struct | [include/flashvm/swf_sound_output.h:38](../include/flashvm/swf_sound_output.h#L38) |
 | `FVM_SWFSoundVoice` | struct | [src/swf/sound_voice.cpp:15](../src/swf/sound_voice.cpp#L15) |
-| `FVM_SWFSoundVoiceInfo` | struct | [include/flashvm/swf_sound.h:83](../include/flashvm/swf_sound.h#L83) |
+| `FVM_SWFSoundVoiceInfo` | struct | [include/flashvm/swf_sound.h:82](../include/flashvm/swf_sound.h#L82) |
 | `fvm_table_set_metatable` | function | [include/flashvm/table.h:34](../include/flashvm/table.h#L34) |
 | `fvm_timers_poll` | function | [include/flashvm/timers.h:22](../include/flashvm/timers.h#L22) |
 | `FVM_Value` | struct | [include/flashvm/value.h:26](../include/flashvm/value.h#L26) |

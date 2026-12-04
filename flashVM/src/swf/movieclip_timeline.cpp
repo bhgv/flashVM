@@ -3,6 +3,7 @@
  * RU: Импорт проверенного SWF в контекст или отдельный MovieClip.
  */
 #include "timeline.hpp"
+#include "sound_source.hpp"
 #include "decode.hpp"
 #include "font.hpp"
 #include "../standard/movieclip_content.hpp"
@@ -72,7 +73,7 @@ struct LibrarySource
 
 /* [GC:] EN: See the import_movie definition below. / RU: См. определение import_movie ниже. */
 FVM_Result import_movie(ImportSession &session, const void *input, size_t size, const char *name,
-    unsigned long flags, const char *location, FVM_Object **out);
+    unsigned long flags, const char *location, FVM_Object **out, bool detached_audio = false);
 
 
 /* [GC:] EN: Resolve one library relative to base and return its private dictionary.
@@ -173,7 +174,7 @@ FVM_Result resolve_names(ImportSession &session, const char *base, const fvm_det
  * RU: Проверить шкалы и разрешить зависимости location до публикации out.
  * input заимствует size байтов, нулевой input берёт фильм контекста. */
 FVM_Result import_movie(ImportSession &session, const void *input, size_t size, const char *name,
-    unsigned long flags, const char *location, FVM_Object **out)
+    unsigned long flags, const char *location, FVM_Object **out, bool detached_audio)
 {
     FVM_Context *c = session.context;
     if (!out)
@@ -238,23 +239,27 @@ FVM_Result import_movie(ImportSession &session, const void *input, size_t size, 
         FVM_SWFVideos videos;
         FVM_SWFMorphs morphs;
         FVM_SWFButtonResources buttons;
-        r = inspect_timeline(c,
-                             bytes,
-                             start,
-                             bytes.size(),
-                             info.version,
-                             main_timeline,
-                             &sprites,
-                             &exports,
-                             &shapes,
-                             &bitmaps,
-                             limit,
-                             known,
-                             &text,
-                             videos,
-                             morphs,
-                             buttons,
-                             (flags & FVM_SWF_IMPORT_MUTE_ROOT_STREAMS) != 0);
+        {
+            const FVM_SWFSoundSource source = {&bytes, &info};
+            FVM_SWFSoundSourceScope sound(c, detached_audio ? &source : 0);
+            r = inspect_timeline(c,
+                                 bytes,
+                                 start,
+                                 bytes.size(),
+                                 info.version,
+                                 main_timeline,
+                                 &sprites,
+                                 &exports,
+                                 &shapes,
+                                 &bitmaps,
+                                 limit,
+                                 known,
+                                 &text,
+                                 videos,
+                                 morphs,
+                                 buttons,
+                                 (flags & FVM_SWF_IMPORT_MUTE_ROOT_STREAMS) != 0);
+        }
         if (r != FVM_OK)
         {
             return r;
@@ -308,6 +313,12 @@ FVM_Result import_movie(ImportSession &session, const void *input, size_t size, 
         {
             return r;
         }
+        if (detached_audio && main_timeline.sound_source)
+        {
+            FVM_Value separate;
+            fvm_value_number(&separate, 1);
+            frames->properties["detached_sound_source"] = separate;
+        }
         /* [GC:] Replace the initially empty frame table with fully linked managed definitions. */
         clip->resource_result.object->properties["frames"] = managed(frames);
         r = fvm_movieclip_record_content(
@@ -337,7 +348,7 @@ FVM_Result import_movie(ImportSession &session, const void *input, size_t size, 
 
 /* [GC:] EN/RU: See import_assets.hpp. / См. import_assets.hpp. */
 FVM_Result fvm_swf::import_from(FVM_Context *context, const void *bytes, size_t size, const char *name,
-    unsigned long flags, const char *location, FVM_Object **out)
+    unsigned long flags, const char *location, FVM_Object **out, bool detached_audio)
 {
     if (!out)
     {
@@ -356,7 +367,7 @@ FVM_Result fvm_swf::import_from(FVM_Context *context, const void *bytes, size_t 
         {
             session.active.push_back(fvm_detail::string(base));
         }
-        return import_movie(session, bytes, size, name, flags, base, out);
+        return import_movie(session, bytes, size, name, flags, base, out, detached_audio);
     }
     catch (const std::bad_alloc &)
     {

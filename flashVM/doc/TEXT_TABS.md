@@ -31,7 +31,7 @@ source ranges. Underline spans the real tab advances.
 Creation borrows font/input/options/table only for the call. The returned
 [FVM_TextLayout](../src/capi/text_layout_c.cpp#L16) independently owns metadata, glyphs and outlines and is released
 with [fvm_text_layout_destroy](../include/flashvm/text_layout.h#L99). [fvm_text_layout_path](../include/flashvm/text_layout.h#L199)/fvm_text_layout_glyph_path
-return separate [FVM_Path](../src/capi/path_c.cpp#L31) objects released with [fvm_path_destroy](../include/flashvm/path.h#L64), allowed to outlive
+return separate [FVM_Path](../src/capi/path_c.cpp#L32) objects released with [fvm_path_destroy](../include/flashvm/path.h#L64), allowed to outlive
 layout/font. The font must be live; text may be NULL only for zero byte length.
 NULL options selects unlimited width, natural height and AUTO/START. Flags and
 spacing/indent bounds match the indented API. No VM/GC state is involved. Serialize
@@ -86,7 +86,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_gc_collect` | function | [include/flashvm/gc.h:54](../include/flashvm/gc.h#L54) |
-| `FVM_Path` | struct | [src/capi/path_c.cpp:31](../src/capi/path_c.cpp#L31) |
+| `FVM_Path` | struct | [src/capi/path_c.cpp:32](../src/capi/path_c.cpp#L32) |
 | `fvm_path_destroy` | function | [include/flashvm/path.h:64](../include/flashvm/path.h#L64) |
 | `fvm_text_layout_create_indented` | function | [include/flashvm/text_layout.h:142](../include/flashvm/text_layout.h#L142) |
 | `fvm_text_layout_create_tabbed` | function | [include/flashvm/text_layout.h:163](../include/flashvm/text_layout.h#L163) |

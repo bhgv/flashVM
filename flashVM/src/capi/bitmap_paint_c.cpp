@@ -234,11 +234,13 @@ FVM_Result fvm_path_bitmap_paint_quality(const FVM_Path *path,
                                          int even_odd,
                                          bool antialias,
                                          unsigned cap,
-                                         unsigned join)
+                                         unsigned join,
+                                         double miter_limit)
 {
     FVM_Affine inverse;
     FVM_PathBounds bounds;
-    if (cap > FVM_STROKE_CAP_SQUARE || join > FVM_STROKE_JOIN_BEVEL ||
+    if (cap > FVM_STROKE_CAP_SQUARE || join > FVM_STROKE_JOIN_MITER ||
+        !(miter_limit >= FVM_STROKE_MITER_MIN_LIMIT && miter_limit <= FVM_STROKE_MITER_MAX_LIMIT) ||
         !(width >= 0 && width <= FVM_BITMAP_STROKE_MAX_WIDTH) ||
         !validate(path, destination, paint, even_odd, inverse, bounds))
     {
@@ -289,7 +291,7 @@ FVM_Result fvm_path_bitmap_paint_quality(const FVM_Path *path,
         }
         FVM_RasterSurface coverage = {pixels.begin(), right - left, bottom - top, stride};
         const FVM_RasterColor opaque = {255, 255, 255, 255};
-        FVM_Result result = fvm_path_draw_quality(placed, &coverage, opaque, width, even_odd, antialias, cap, join);
+        FVM_Result result = fvm_path_draw_quality(placed, &coverage, opaque, width, even_odd, antialias, cap, join, miter_limit);
         fvm_path_destroy(shifted);
         if (result != FVM_OK)
         {

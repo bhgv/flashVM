@@ -26,7 +26,7 @@ Disposed images contribute no pixels; live changes appear in subsequent renders.
 Malformed owned metadata returns [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) before destination writes.
 
 The private [fvm_path_bitmap_paint_quality](../src/capi/bitmap_paint_c.cpp#L230) helper accepts width zero for a fill or
-a finite positive width up to [FVM_BITMAP_STROKE_MAX_WIDTH](../src/render/quality_internal.hpp#L91) for a round stroke.
+a finite positive width up to [FVM_BITMAP_STROKE_MAX_WIDTH](../src/render/quality_internal.hpp#L108) for a round stroke.
 It borrows path, surfaces and paint only during the synchronous call; it invokes
 no script or host callback. It validates before backend selection, so valid
 NO_GRAPHICS calls return [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) and invalid calls return
@@ -71,7 +71,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_BITMAP_STROKE_MAX_WIDTH` | macro / define | [src/render/quality_internal.hpp:91](../src/render/quality_internal.hpp#L91) |
+| `FVM_BITMAP_STROKE_MAX_WIDTH` | macro / define | [src/render/quality_internal.hpp:108](../src/render/quality_internal.hpp#L108) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_movieclip_bitmap_draw` | function | [src/standard/bitmap_fill.cpp:195](../src/standard/bitmap_fill.cpp#L195) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |

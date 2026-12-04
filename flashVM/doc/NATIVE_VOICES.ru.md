@@ -4,8 +4,8 @@
 
 ## v0.783: учёт памяти и предел подготовки
 
-[`fvm_swf_sound_voice_open_bounded`](../include/flashvm/swf_sound.h#L119) сохраняет поведение PCM/ADPCM/MP3, диапазонов,
-повторов и огибающих [`fvm_swf_sound_voice_open`](../include/flashvm/swf_sound.h#L100). Дополнительный бюджет включает
+[`fvm_swf_sound_voice_open_bounded`](../include/flashvm/swf_sound.h#L118) сохраняет поведение PCM/ADPCM/MP3, диапазонов,
+повторов и огибающих [`fvm_swf_sound_voice_open`](../include/flashvm/swf_sound.h#L99). Дополнительный бюджет включает
 нативный объект, точный массив выбранного интервала S16 и копии точек огибающей.
 Сложения и умножения проверяются до выделения этих владельцев. Даже пустому
 голосу нужен объект; нулевой или недостаточный бюджет возвращает OUT_OF_MEMORY
@@ -14,7 +14,7 @@
 накладные расходы аллокатора, RSS и очереди устройства не учитываются.
 Бюджет ограничивает хранение, а не время вычислений.
 
-[`fvm_swf_sound_voice_storage_info`](../include/flashvm/swf_sound.h#L125) копирует точные размеры объекта/PCM/огибающей
+[`fvm_swf_sound_voice_storage_info`](../include/flashvm/swf_sound.h#L124) копирует точные размеры объекта/PCM/огибающей
 без аллокаций, callbacks и доступа к источнику. Передайте точный struct_size;
 ошибка аргументов сохраняет выход. Голос независим от reload, GC и уничтожения
 контекста. Доступ требует внешней сериализации; подготовка выполняется владельцем
@@ -27,7 +27,7 @@
 
 ## v0.784: повторное использование подготовленного PCM
 
-[`fvm_swf_sound_voice_clone`](../include/flashvm/swf_sound.h#L137) создаёт независимую глубокую копию голоса вместе с
+[`fvm_swf_sound_voice_clone`](../include/flashvm/swf_sound.h#L136) создаёт независимую глубокую копию голоса вместе с
 текущей позицией, повтором, сегментом огибающей или EOF. Контекст и декодер не
 вызываются. Бюджет включает объект и точные массивы; ошибка сохраняет источник
 и обнуляет выход. Память выходного указателя не должна пересекаться с владением
@@ -43,7 +43,7 @@
 
 ## v0.785: позиционирование нативного голоса
 
-[`fvm_swf_sound_voice_seek`](../include/flashvm/swf_sound.h#L153) выбирает повтор и кадр исходного PCM без аллокаций и
+[`fvm_swf_sound_voice_seek`](../include/flashvm/swf_sound.h#L152) выбирает повтор и кадр исходного PCM без аллокаций и
 декодирования. Для непустого голоса: play_index < play_count и frame <
 frames_per_play либо EOF (play_count,0). Пустой голос/ноль повторов принимает
 только (0,0), оставаясь завершённым. Ошибка сохраняет всю позицию. (0,0)
@@ -204,9 +204,9 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_swf_sound_mixer_sound_active` | function | [include/flashvm/swf_sound_mixer.h:143](../include/flashvm/swf_sound_mixer.h#L143) |
 | `fvm_swf_sound_mixer_storage_info` | function | [include/flashvm/swf_sound_mixer.h:135](../include/flashvm/swf_sound_mixer.h#L135) |
 | `fvm_swf_sound_mixer_submit_prepared_bounded` | function | [include/flashvm/swf_sound_mixer.h:119](../include/flashvm/swf_sound_mixer.h#L119) |
-| `fvm_swf_sound_voice_clone` | function | [include/flashvm/swf_sound.h:137](../include/flashvm/swf_sound.h#L137) |
-| `fvm_swf_sound_voice_open` | function | [include/flashvm/swf_sound.h:100](../include/flashvm/swf_sound.h#L100) |
-| `fvm_swf_sound_voice_open_bounded` | function | [include/flashvm/swf_sound.h:119](../include/flashvm/swf_sound.h#L119) |
-| `fvm_swf_sound_voice_seek` | function | [include/flashvm/swf_sound.h:153](../include/flashvm/swf_sound.h#L153) |
-| `fvm_swf_sound_voice_storage_info` | function | [include/flashvm/swf_sound.h:125](../include/flashvm/swf_sound.h#L125) |
+| `fvm_swf_sound_voice_clone` | function | [include/flashvm/swf_sound.h:136](../include/flashvm/swf_sound.h#L136) |
+| `fvm_swf_sound_voice_open` | function | [include/flashvm/swf_sound.h:99](../include/flashvm/swf_sound.h#L99) |
+| `fvm_swf_sound_voice_open_bounded` | function | [include/flashvm/swf_sound.h:118](../include/flashvm/swf_sound.h#L118) |
+| `fvm_swf_sound_voice_seek` | function | [include/flashvm/swf_sound.h:152](../include/flashvm/swf_sound.h#L152) |
+| `fvm_swf_sound_voice_storage_info` | function | [include/flashvm/swf_sound.h:124](../include/flashvm/swf_sound.h#L124) |
 <!-- source-links:end -->

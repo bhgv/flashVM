@@ -2,6 +2,7 @@
  * EN: Inspect StartSound/SOUNDINFO from the root and authored sprites.
  * RU: Просмотр StartSound/SOUNDINFO на корневой шкале и в авторских спрайтах.
  */
+#include "sound_source.hpp"
 #include "../core/runtime.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "reader.hpp"
@@ -248,12 +249,12 @@ FVM_Result event_lookup(FVM_Context *context, size_t ordinal, FVM_SWFSoundEvent 
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (!context->swf_info.declared_length || CHAR_BIT != FVM_SWF_SOUND_BYTE_BITS)
+    if (!fvm_swf_sound_source_info(context).declared_length || CHAR_BIT != FVM_SWF_SOUND_BYTE_BITS)
     {
         return FVM_UNSUPPORTED;
     }
 
-    const fvm_detail::vector<unsigned char> &bytes = context->swf_bytes;
+    const fvm_detail::vector<unsigned char> &bytes = fvm_swf_sound_source_bytes(context);
     if (bytes.size() < FVM_SWF_SOUND_MIN_FILE_BYTES)
     {
         return FVM_INVALID_ARGUMENT;
@@ -272,8 +273,8 @@ FVM_Result event_lookup(FVM_Context *context, size_t ordinal, FVM_SWFSoundEvent 
     const FVM_SWFSoundEvent empty = {};
     EventScan scan = {ordinal, selected_frame, sprite, button, slot, frame_ordinals, 0, false, empty, 0};
     FVM_ExecutionWorkScope work(context);
-    const FVM_Result result = scan_events(bytes.begin() + at, bytes.size() - at, 0, context->swf_info.frame_count,
-        context->swf_info.version, scan, work);
+    const FVM_Result result = scan_events(bytes.begin() + at, bytes.size() - at, 0, fvm_swf_sound_source_info(context).frame_count,
+        fvm_swf_sound_source_info(context).version, scan, work);
     if (result != FVM_OK)
     {
         return result;
@@ -406,11 +407,11 @@ FVM_Result fvm_swf_sound_frame_ordinals(FVM_Context *context, unsigned int frame
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (!context->swf_info.declared_length)
+    if (!fvm_swf_sound_source_info(context).declared_length)
     {
         return FVM_UNSUPPORTED;
     }
-    if (!sprite && frame > context->swf_info.frame_count)
+    if (!sprite && frame > fvm_swf_sound_source_info(context).frame_count)
     {
         return FVM_INVALID_ARGUMENT;
     }

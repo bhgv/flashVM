@@ -3,6 +3,8 @@
  * RU: Разбор полей формы для прежнего loadVariables и нового LoadVars.
  */
 #include "data_internal.hpp"
+#include "../movieclip_levels.hpp"
+#include "../movieclip_storage.hpp"
 #include "../../core/native_call_guard.hpp"
 #include "../../core/optional_method.hpp"
 #include "../../core/string_internal.hpp"
@@ -181,6 +183,23 @@ extern "C" FVM_Result fvm_object_load_variables(FVM_Context *context, FVM_Object
     FVM_Result result = fvm_data::decode_form(context, target, input, size);
     if (result == FVM_OK)
     {
+        try
+        {
+            FVM_Object *data = 0;
+            if (fvm_movieclip_storage::state(target, data) == FVM_OK)
+            {
+                const fvm_movieclip_storage::Properties::iterator level =
+                    data->properties.find(FVM_MOVIECLIP_LEVEL_VISIBLE_KEY);
+                if (level != data->properties.end())
+                {
+                    fvm_value_number(&level->second, 1);
+                }
+            }
+        }
+        catch (const std::bad_alloc &)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
         result = fvm_object_call_optional(context, target, "onData");
     }
     return result == FVM_OK ? fvm_stage_request_update(context) : result;

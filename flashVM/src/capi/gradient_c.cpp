@@ -322,9 +322,11 @@ FVM_Result fvm_path_gradient_focal_quality(const FVM_Path *path,
                                            double focal,
                                            bool antialias,
                                            unsigned cap,
-                                           unsigned join)
+                                           unsigned join,
+                                         double miter_limit)
 {
-    if (cap > FVM_STROKE_CAP_SQUARE || join > FVM_STROKE_JOIN_BEVEL)
+    if (cap > FVM_STROKE_CAP_SQUARE || join > FVM_STROKE_JOIN_MITER ||
+        !(miter_limit >= FVM_STROKE_MITER_MIN_LIMIT && miter_limit <= FVM_STROKE_MITER_MAX_LIMIT))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -384,7 +386,7 @@ FVM_Result fvm_path_gradient_focal_quality(const FVM_Path *path,
             }
         }
         FVM_RasterSurface source = {pixels.begin(), surface->width, surface->height, stride};
-        return fvm_path_mask_width_quality(path, surface, &source, width, even_odd, antialias, cap, join);
+        return fvm_path_mask_width_quality(path, surface, &source, width, even_odd, antialias, cap, join, miter_limit);
     }
     catch (const std::bad_alloc &)
     {

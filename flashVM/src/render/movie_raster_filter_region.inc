@@ -171,10 +171,18 @@ LayerBounds measure_paints(const FVM_MovieRaster &job)
             const double radius = paint.width * 0.5;
             grow_bounds(next.geometry, radius, radius);
             next.coverage = next.geometry;
-            if (paint.cap == FVM_STROKE_CAP_SQUARE)
+            const double factor = fvm_stroke_extent_factor(paint.cap, paint.join, paint.miter_limit);
+            const double extra = radius * (factor - 1.0);
+            grow_bounds(next.coverage, extra, extra);
+            if (paint.width > 0 && paint.join == FVM_STROKE_JOIN_MITER)
             {
-                const double extra = radius * (FVM_STROKE_SQUARE_BOUND_FACTOR - 1);
-                grow_bounds(next.coverage, extra, extra);
+                FVM_PathBounds stroke;
+                int has_segments = 0;
+                if (fvm_path_stroke_bounds_style(paint.path, paint.width, paint.cap, paint.join, &stroke,
+                        &has_segments, paint.miter_limit) == FVM_OK && has_segments)
+                {
+                    next.coverage = stroke;
+                }
             }
         }
         include_bounds(total.geometry, next.geometry);

@@ -222,7 +222,8 @@ static size_t glyph_range(const Range *ranges, size_t count, size_t cluster)
  * контур в out или очистить out при ошибке. Раскладку читает поток владельца. */
 static FVM_Result textfield_paths(
     FVM_Context *c, FVM_Object *object, const FVM_TextPathRange *ranges, size_t count, bool selected,
-    bool visible, FVM_Path **out, bool html_selection = false, bool inline_underline = false)
+    bool visible, FVM_Path **out, bool html_selection = false,
+    FVM_TextRangeUnderline inline_underline = FVM_TEXT_UNDERLINE_INHERIT)
 {
     if (!out)
     {
@@ -272,10 +273,10 @@ static FVM_Result textfield_paths(
         viewport.clip_x + viewport.clip_width, viewport.clip_y + viewport.clip_height};
 
     fvm_detail::vector<FVM_TextHTMLRun> markup;
-    bool markup_underline = false;
-    const bool uniform_underline = !selected && field->current.underline;
-    const bool selected_underline = html_selection && (inline_underline || field->current.underline);
-    if (!selected && !uniform_underline)
+    bool range_underline = false;
+    bool range_override = false;
+    const bool selected_underline = html_selection && fvm_text_range_underlined(inline_underline, field->current.underline);
+    if (!selected)
     {
         try
         {
@@ -289,13 +290,15 @@ static FVM_Result textfield_paths(
         {
             return result;
         }
-        for (size_t i = 0; i < markup.size() && !markup_underline; ++i)
+        for (size_t i = 0; i < markup.size(); ++i)
         {
-            markup_underline = markup[i].underline;
+            range_override = range_override || markup[i].underline != FVM_TEXT_UNDERLINE_INHERIT;
+            range_underline = range_underline || fvm_text_range_underlined(markup[i].underline, field->current.underline);
         }
     }
+    const bool uniform_underline = !selected && !range_override && field->current.underline;
     FVM_FontUnderlineMetrics underline = {0, 0};
-    if (uniform_underline || selected_underline || markup_underline)
+    if (uniform_underline || selected_underline || range_underline)
     {
         FontOwner font;
         result = open_font(c, field->current, &font.font);
@@ -335,9 +338,11 @@ static FVM_Result textfield_paths(
             const double x = 2 + field_line_shift(field, line) + viewport.offset_x;
             result = fvm_text_layout_append_glyph(field->layout, i, x, 2 + viewport.offset_y,
                 visible ? &clip : 0, path);
-            const size_t span = markup_underline ? glyph_range(markup.begin(), markup.size(), glyph.shaped.cluster) :
+            const size_t span = range_override && range_underline ?
+                glyph_range(markup.begin(), markup.size(), glyph.shaped.cluster) :
                 markup.size();
-            if (result == FVM_OK && (selected_underline || (span < markup.size() && markup[span].underline)))
+            if (result == FVM_OK && (selected_underline || (span < markup.size() &&
+                fvm_text_range_underlined(markup[span].underline, field->current.underline))))
             {
                 const double y = 2 + line.baseline + viewport.offset_y + underline.center_y - underline.thickness / 2;
                 if (!visible || (y + underline.thickness > clip.y_min && y < clip.y_max))
@@ -411,7 +416,7 @@ FVM_Result fvm_textfield_visible_path(FVM_Context *c, FVM_Object *object, const 
 
 /* EN/RU: See text_display.hpp. / См. text_display.hpp. */
 FVM_Result fvm_textfield_html_visible_path(FVM_Context *c, FVM_Object *object, const FVM_TextPathRange *ranges,
-    size_t count, bool underline, FVM_Path **out)
+    size_t count, FVM_TextRangeUnderline underline, FVM_Path **out)
 {
     return textfield_paths(c, object, ranges, count, true, true, out, true, underline);
 }

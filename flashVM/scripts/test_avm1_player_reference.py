@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 bhgv
-"""EN: Build and verify Flash 7/8 literal decoding and MovieClip property probes.
-RU: Собрать и сверить пробы строк и свойств MovieClip для Flash 7/8.
+"""EN: Build and verify Flash 7/8 AVM1 probes.
+RU: Собрать и сверить пробы AVM1 для Flash 7/8.
 """
 
 import argparse
@@ -41,6 +41,20 @@ mixedXAfterWrite=12
 canonicalXAfterPathWrite=18
 plainMixedX=undefined
 """  # Trace shared by the tested SWF 7 and 8 projectors.
+SEMANTICS_REFERENCE = """resolverClip=inherited
+resolverNumber=inherited
+resolverObject=undefined
+resolverNull=undefined
+resolverUndefined=undefined
+qualifiedLocal=PQR
+nativeType=function
+nativeEmpty=NaN
+nativeAbs=3
+coerced=A
+caught=A
+finally=done
+"""
+FLASH7_SEMANTICS_REFERENCE = SEMANTICS_REFERENCE.replace("=inherited", "=undefined")
 
 
 def action(code, data):
@@ -93,16 +107,8 @@ def tag(code, body=b""):
     return struct.pack("<HI", code << 6 | 63, len(body)) + body
 
 
-def movie(version, origin=None):
-    """EN: Generate a one-frame SWF. POST to origin when supplied, otherwise Trace.
-    RU: Собрать SWF с одним кадром. Выполнить POST на origin или записать Trace.
-    """
-    header = b"\x78\x00\x00\x05\x00\x00\x00\x28\x00" + struct.pack("<HH", 12 * 256, 1)
-    attributes = tag(69, b"\x01\0\0\0") if version == VERSION_MAX else b""
-    code = assign("record", push(""))
-    if origin is not None:
-        code += report("version", get(PROBE_VERSION))
-    code += action(0x88, struct.pack("<H", 1) + text(SCALAR))
+def literal_actions():
+    code = action(0x88, struct.pack("<H", 1) + text(SCALAR))
     code += report("scalarLength", member(push(SCALAR), "length"))
     code += report("scalarFirst", character(push(SCALAR), 0))
     code += report("pairLength", member(push(PAIR), "length"))
@@ -125,6 +131,70 @@ def movie(version, origin=None):
     code += push("plain", 0, "Object") + b"\x40\x1d"
     code += get("plain") + push("_x", 7) + b"\x4f"
     code += report("plainMixedX", member(get("plain"), "_X"))
+    return code
+
+
+def function(name, body):
+    """EN: Define a parameterless function. RU: Объявить функцию без параметров."""
+    return action(0x9B, text(name) + struct.pack("<HH", 0, len(body))) + body
+
+
+def call(name, *args):
+    """EN: Call a named function with encoded operands. RU: Вызвать именованную функцию с операндами."""
+    return b"".join(reversed(args)) + push(len(args), name) + b"\x3d"
+
+
+def object_value():
+    return push(0, "Object") + b"\x40"
+
+
+def set_member(owner, key, value):
+    return get(owner) + push(key) + value + b"\x4f"
+
+
+def semantics_actions():
+    """EN: Exercise resolver inheritance, callable locals and Math catch boundaries.
+    RU: Проверить наследование обработчика, вызов локальной функции и границы catch в Math.
+    """
+    code = assign("base", object_value()) + assign("obj", object_value())
+    code += set_member("base", "__resolve", function("", push("inherited") + b"\x3e"))
+    code += set_member("obj", "__proto__", get("base"))
+    values = (("Clip", get("_root")), ("Number", push(42)), ("Object", object_value()),
+              ("Null", action(0x96, b"\x02")), ("Undefined", action(0x96, b"\x03")))
+    for label, value in values:
+        code += set_member("obj", "__resolve", value)
+        code += report("resolver" + label, member(get("obj"), "missing"))
+
+    code += function("read", member(get("this"), "/:pqr") + b"\x3e")
+    locals_code = push("/:pqr", "PQR") + b"\x3c" + push("read") + get("read") + b"\x3c"
+    code += function("localCall", locals_code + call("read") + b"\x3e")
+    code += report("qualifiedLocal", call("localCall"))
+
+    code += assign("unknownMath", push(50, 200, 2) + get("_global") + push("ASnative") + b"\x52")
+    code += report("nativeType", get("unknownMath") + b"\x44")
+    code += report("nativeEmpty", call("unknownMath"))
+    code += assign("nativeAbs", call("ASnative", push(200), push(0)))
+    code += report("nativeAbs", call("nativeAbs", push(-3)))
+    code += assign("coercion", object_value())
+    code += set_member("coercion", "valueOf", function("", report("coerced", push("A")) + push("A") + b"\x2a"))
+    try_body = report("callReturned", call("unknownMath", get("coercion")))
+    branch_to_end = action(0x99, struct.pack("<h", 0))
+    catch_body = report("caught", get("e")) + branch_to_end
+    finally_body = report("finally", push("done")) + branch_to_end
+    try_header = struct.pack("<BHHH", 3, len(try_body), len(catch_body), len(finally_body)) + text("e")
+    return code + action(0x8F, try_header) + try_body + catch_body + finally_body
+
+
+def movie(version, origin=None, actions=literal_actions):
+    """EN: Generate one SWF frame with a POST trace or local Trace.
+    RU: Собрать один кадр SWF с передачей трассы через POST или Trace.
+    """
+    header = b"\x78\x00\x00\x05\x00\x00\x00\x28\x00" + struct.pack("<HH", 12 * 256, 1)
+    attributes = tag(69, b"\x01\0\0\0") if version == VERSION_MAX else b""
+    code = assign("record", push(""))
+    if origin is not None:
+        code += report("version", get(PROBE_VERSION))
+    code += actions()
 
     if origin is None:
         code += get("record") + b"\x26"
@@ -137,7 +207,7 @@ def movie(version, origin=None):
     return b"FWS" + bytes((version,)) + struct.pack("<I", len(body) + 8) + body
 
 
-def capture(version, command):
+def capture(version, command, make_movie=movie):
     """EN: Run command against the SWF on loopback and return its posted trace.
     RU: Запустить command с SWF на loopback и вернуть присланную трассу.
     """
@@ -175,7 +245,7 @@ def capture(version, command):
 
     with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         origin = f"http://127.0.0.1:{server.server_port}"
-        data = movie(version, origin)
+        data = make_movie(version, origin)
         thread = threading.Thread(target=server.serve_forever)
         thread.start()
         player = None
@@ -197,16 +267,16 @@ def capture(version, command):
             thread.join()
 
 
-def check_runner(runner):
+def check_runner(runner, actions, reference):
     """EN: Verify both SWF versions through runner with exact trace bytes.
     RU: Проверить обе версии SWF через runner с точным сравнением трассы.
     """
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / "avm1-properties.swf"
         for version in range(VERSION_MIN, VERSION_MAX + 1):
-            path.write_bytes(movie(version))
+            path.write_bytes(movie(version, actions=actions))
             trace = subprocess.check_output([runner, "--timeline", "1", path], timeout=15)
-            if trace != (REFERENCE + "\n").encode():
+            if trace != (reference + "\n").encode():
                 raise RuntimeError(f"Unexpected SWF {version} output\n{trace.decode(errors='replace')}")
 
 
@@ -214,18 +284,25 @@ def main():
     """EN: Run the local trace tool or an HTTP projector. RU: Запустить трассировку или проектор через HTTP."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", type=int, choices=range(VERSION_MIN, VERSION_MAX + 1), default=VERSION_MAX)
+    parser.add_argument("--semantics", action="store_true", help="compare resolver, scope and Math behavior")
     runner = parser.add_mutually_exclusive_group(required=True)
     runner.add_argument("--runner")
     runner.add_argument("--command", nargs=argparse.REMAINDER)
     options = parser.parse_args()
+    actions = semantics_actions if options.semantics else literal_actions
+    reference = SEMANTICS_REFERENCE if options.semantics else REFERENCE
     if options.runner:
-        check_runner(options.runner)
+        check_runner(options.runner, actions, reference)
+        if not options.semantics:
+            check_runner(options.runner, semantics_actions, SEMANTICS_REFERENCE)
         return
     if not options.command:
         parser.error("--command requires a projector or player")
-    trace = capture(options.version, options.command)
+    trace = capture(options.version, options.command, lambda version, origin: movie(version, origin, actions))
     identity, separator, body = trace.partition("\n")
-    if not identity.startswith("version=") or not separator or body != REFERENCE:
+    if options.semantics and identity.partition(" ")[2].startswith("7,"):
+        reference = FLASH7_SEMANTICS_REFERENCE
+    if not identity.startswith("version=") or not separator or body != reference:
         raise RuntimeError(f"Unexpected SWF {options.version} output\n{trace}")
     print(trace, end="")
 

@@ -167,6 +167,7 @@ bool key_paint(PaintKey &key, const Paint &paint, int x, int y)
     key.scalar(paint.antialias);
     key.scalar(paint.cap);
     key.scalar(paint.join);
+    key.scalar(paint.miter_limit);
     const bool text = paint.kind == Text;
     if (!key_path(key, paint.path, text ? 0 : x, text ? 0 : y))
     {

@@ -27,7 +27,7 @@ max(0, advance + отступ первой строки) без выравнив
 
 [FVM_TextLayout](../src/capi/text_layout_c.cpp#L16) владеет копиями глифов, метаданными и контурами; освобождение —
 [fvm_text_layout_destroy](../include/flashvm/text_layout.h#L99). [fvm_text_layout_path](../include/flashvm/text_layout.h#L199)/fvm_text_layout_glyph_path
-возвращают независимые [FVM_Path](../src/capi/path_c.cpp#L31), освобождаемые [fvm_path_destroy](../include/flashvm/path.h#L64) и способные
+возвращают независимые [FVM_Path](../src/capi/path_c.cpp#L32), освобождаемые [fvm_path_destroy](../include/flashvm/path.h#L64) и способные
 пережить шрифт/раскладку. Шрифт, текст и параметры заимствуются только на вызов.
 VM/GC не участвуют. Изменяемый шрифт требует сериализации доступа; неизменяемая
 раскладка допускает конкурентное чтение.
@@ -73,7 +73,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_FONT_SHAPE_FLAGS` | macro / define | [include/flashvm/font.h:11](../include/flashvm/font.h#L11) |
-| `FVM_Path` | struct | [src/capi/path_c.cpp:31](../src/capi/path_c.cpp#L31) |
+| `FVM_Path` | struct | [src/capi/path_c.cpp:32](../src/capi/path_c.cpp#L32) |
 | `fvm_path_destroy` | function | [include/flashvm/path.h:64](../include/flashvm/path.h#L64) |
 | `fvm_text_layout_create_indented` | function | [include/flashvm/text_layout.h:142](../include/flashvm/text_layout.h#L142) |
 | `fvm_text_layout_create_spaced` | function | [include/flashvm/text_layout.h:122](../include/flashvm/text_layout.h#L122) |

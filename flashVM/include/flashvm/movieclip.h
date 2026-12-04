@@ -15,7 +15,8 @@ extern "C"
 
 
 /* Host event notification before the authored frame or button transition actions.
-     * Clip identifies the entering root/sprite or a button's source root; ordinal selects an event in the loaded SWF.
+     * Clip identifies the entering root/sprite or a button's source root. The ordinal selects an event in that
+     * source's dictionary during the callback, including when a separate SWF was loaded into a clip.
      * No callback pointers/userdata cross serialization; host must register on the receiving VM. */
 typedef FVM_Result (*FVM_MovieClipSoundCallback)(FVM_Context *, FVM_Object *, size_t, void *);
 

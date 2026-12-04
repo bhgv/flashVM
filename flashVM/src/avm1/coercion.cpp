@@ -2,6 +2,7 @@
 #include "encoding_constants.h"
 #include "coercion_constants.h"
 #include "coercion.hpp"
+#include "function_version.hpp"
 #include "decimal.hpp"
 #include "../core/string_internal.hpp"
 #include "../standard/primitive_state.hpp"
@@ -252,7 +253,7 @@ FVM_Result fvm_avm1_string(FVM_Context *context, const FVM_Value &value, FVM_Val
     {
         return fvm_value_string(out, "");
     }
-    if (value.type == FVM_VALUE_BOOLEAN && context->swf_loaded && context->swf_info.version < FVM_SWF_VERSION_5)
+    if (value.type == FVM_VALUE_BOOLEAN && context->swf_loaded && fvm_avm1_function_version(context) < FVM_SWF_VERSION_5)
     {
         return fvm_value_string(out, value.boolean ? "1" : "0");
     }

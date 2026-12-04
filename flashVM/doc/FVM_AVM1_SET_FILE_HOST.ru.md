@@ -21,8 +21,8 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_avm1_set_file_host` | function | [include/flashvm/avm1_file_reference.h:71](../include/flashvm/avm1_file_reference.h#L71) |
-| `FVM_AVM1FileHost` | callback typedef | [include/flashvm/avm1_file_reference.h:64](../include/flashvm/avm1_file_reference.h#L64) |
+| `fvm_avm1_set_file_host` | function | [include/flashvm/avm1_file_reference.h:90](../include/flashvm/avm1_file_reference.h#L90) |
+| `FVM_AVM1FileHost` | callback typedef | [include/flashvm/avm1_file_reference.h:83](../include/flashvm/avm1_file_reference.h#L83) |
 | `FVM_Context` | struct | [src/core/runtime.hpp:343](../src/core/runtime.hpp#L343) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

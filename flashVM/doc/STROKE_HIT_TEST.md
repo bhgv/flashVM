@@ -3,7 +3,7 @@
 Selected straight-stroke bounds are now described in [STROKE_BOUNDS.md](STROKE_BOUNDS.md). Exact curves and nonuniform/shear metrics remain open; this earlier checkpoint does not certify them.
 
 The point form of MovieClip.hitTest with a true shape flag now respects the
-symmetric round, butt and square caps and round/bevel joins already restored
+symmetric round, butt and square caps and round, bevel and miter joins restored
 from SWF 8 DefineShape4 LINESTYLE2. It queries geometry rather than raster alpha:
 solid, linear/focal gradient and bitmap strokes share the same coverage test.
 Transparent paint and bitmap texels do not turn shape testing into a pixel-alpha
@@ -11,7 +11,7 @@ query. Bounds/object hit testing is unchanged.
 
 ## Geometry contract
 
-The private [fvm_path_hit_test_style](../src/capi/path_hit_c.cpp#L633) uses destination-space coordinates and a
+The private [fvm_path_hit_test_style](../src/capi/path_hit_c.cpp#L216) uses destination-space coordinates and a
 positive stroke width. Each nonzero straight segment contributes its finite
 rectangular body. Butt caps add no extension, square caps extend by half the
 width, and round caps add circular endpoints. Joins add only the outside bevel
@@ -105,5 +105,5 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_path_hit_test` | function | [include/flashvm/path.h:103](../include/flashvm/path.h#L103) |
-| `fvm_path_hit_test_style` | function | [src/capi/path_hit_c.cpp:633](../src/capi/path_hit_c.cpp#L633) |
+| `fvm_path_hit_test_style` | function | [src/capi/path_hit_c.cpp:216](../src/capi/path_hit_c.cpp#L216) |
 <!-- source-links:end -->

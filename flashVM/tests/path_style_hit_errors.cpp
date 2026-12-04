@@ -16,7 +16,7 @@ int main()
             exit(EXIT_FAILURE);
         }
     }
-    const unsigned styles[][2] = {{3, 0}, {0, 2}, {~0U, 0}, {0, ~0U}};
+    const unsigned styles[][2] = {{3, 0}, {0, 3}, {~0U, 0}, {0, ~0U}};
     for (unsigned i = 0; i < 4; ++i)
     {
         int out = 77;

@@ -55,10 +55,10 @@ FVM_Result store(FVM_Context *context, const fvm_detail::vector<FVM_TextHTMLRun>
             entry->properties["first"] = number(runs[i].first);
             entry->properties["last"] = number(runs[i].last);
             entry->properties["rgb"] = number(runs[i].rgb);
-            if (runs[i].underline)
+            if (runs[i].underline != FVM_TEXT_UNDERLINE_INHERIT)
             {
                 FVM_Value enabled;
-                fvm_value_boolean(&enabled, 1);
+                fvm_value_boolean(&enabled, runs[i].underline == FVM_TEXT_UNDERLINE_ON);
                 entry->properties["underline"] = enabled;
             }
             state->indexed[(unsigned long)i] = object(entry);
@@ -226,8 +226,9 @@ FVM_Result fvm_text_html_runs(FVM_Object *field, size_t bytes, fvm_detail::vecto
         {
             return FVM_INVALID_ARGUMENT;
         }
-        const FVM_TextHTMLRun part = {first, last, rgb,
-            style != entry->properties.end() && style->second.boolean != 0};
+        const FVM_TextRangeUnderline underline = style == entry->properties.end() ? FVM_TEXT_UNDERLINE_INHERIT :
+            style->second.boolean ? FVM_TEXT_UNDERLINE_ON : FVM_TEXT_UNDERLINE_OFF;
+        const FVM_TextHTMLRun part = {first, last, rgb, underline};
         range(runs, first, last, part);
         previous = last;
     }
@@ -258,7 +259,7 @@ FVM_Result fvm_text_html_format(FVM_Object *field, size_t bytes, size_t first, s
             continue;
         }
         const unsigned long effective = part.rgb == FVM_TEXT_HTML_DEFAULT_RGB ? rgb : part.rgb;
-        const bool decorated = underline || part.underline;
+        const bool decorated = fvm_text_range_underlined(part.underline, underline);
         if (found)
         {
             mixed_color = mixed_color || color != effective;
@@ -292,6 +293,73 @@ FVM_Result fvm_text_html_format(FVM_Object *field, size_t bytes, size_t first, s
 
 
 /* [GC:] EN/RU: See text_html.hpp. / См. text_html.hpp. */
+FVM_Result fvm_text_range_paint(FVM_Context *context, FVM_Object *field, size_t bytes, size_t first, size_t last,
+    const FVM_TextHTMLRun &paint, unsigned changes, FVM_Object *&state)
+{
+    state = 0;
+    if (first > last || last > bytes)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (!changes || first == last)
+    {
+        return FVM_OK;
+    }
+    fvm_detail::vector<FVM_TextHTMLRun> old, next;
+    const FVM_Result result = fvm_text_html_runs(field, bytes, old);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (old.empty())
+    {
+        if (paint.rgb == FVM_TEXT_HTML_DEFAULT_RGB && paint.underline == FVM_TEXT_UNDERLINE_INHERIT)
+        {
+            return FVM_OK;
+        }
+        const FVM_TextHTMLRun plain = {0, bytes, FVM_TEXT_HTML_DEFAULT_RGB, FVM_TEXT_UNDERLINE_INHERIT};
+        old.push_back(plain);
+    }
+    bool changed = false;
+    for (size_t i = 0; i < old.size(); ++i)
+    {
+        const FVM_TextHTMLRun &part = old[i];
+        const size_t begin = part.first > first ? part.first : first;
+        const size_t end = part.last < last ? part.last : last;
+        if (begin >= end)
+        {
+            range(next, part.first, part.last, part);
+            continue;
+        }
+        FVM_TextHTMLRun current = part;
+        if (changes & FVM_TEXT_PAINT_COLOR)
+        {
+            current.rgb = paint.rgb;
+        }
+        if (changes & FVM_TEXT_PAINT_UNDERLINE)
+        {
+            current.underline = paint.underline;
+        }
+        changed = changed || current.rgb != part.rgb || current.underline != part.underline;
+        range(next, part.first, begin, part);
+        range(next, begin, end, current);
+        range(next, end, part.last, part);
+    }
+    return changed ? store(context, next, state) : FVM_OK;
+}
+
+
+/* [GC:] EN/RU: See text_html.hpp. / См. text_html.hpp. */
+void fvm_text_range_publish(FVM_Object *field, FVM_Object *state)
+{
+    if (state)
+    {
+        field->properties[FVM_TEXT_HTML_STATE] = object(state);
+    }
+}
+
+
+/* [GC:] EN/RU: See text_html.hpp. / См. text_html.hpp. */
 FVM_Result fvm_text_html_replace(FVM_Context *context, FVM_Object *field, size_t bytes,
     size_t first, size_t last, size_t inserted, FVM_Object *&state)
 {
@@ -306,12 +374,17 @@ FVM_Result fvm_text_html_replace(FVM_Context *context, FVM_Object *field, size_t
     {
         return result;
     }
-    const FVM_TextHTMLRun plain = {0, 0, FVM_TEXT_HTML_DEFAULT_RGB, false};
-    const FVM_TextHTMLRun *inherited = old.empty() ? &plain : &old[0];
-    for (size_t i = 0; i < old.size() && old[i].first < first; ++i)
+    const FVM_TextHTMLRun plain = {0, 0, FVM_TEXT_HTML_DEFAULT_RGB, FVM_TEXT_UNDERLINE_INHERIT};
+    const FVM_TextHTMLRun *inherited = old.empty() ? &plain : &old.back();
+    size_t i = 0;
+    for (; i < old.size() && old[i].last <= first; ++i)
+    {
+        range(next, old[i].first, old[i].last, old[i]);
+    }
+    if (i < old.size())
     {
         const FVM_TextHTMLRun &part = old[i];
-        range(next, part.first, part.last < first ? part.last : first, part);
+        range(next, part.first, first, part);
         inherited = &part;
     }
     range(next, first, first + inserted, *inherited);
@@ -328,7 +401,8 @@ FVM_Result fvm_text_html_replace(FVM_Context *context, FVM_Object *field, size_t
 
 
 /* [GC:] EN/RU: See text_html.hpp. / См. text_html.hpp. */
-FVM_Result fvm_text_html_get(FVM_Context *context, FVM_Object *field, const char *text, size_t size, FVM_Value *out)
+FVM_Result fvm_text_html_get(FVM_Context *context, FVM_Object *field, const char *text, size_t size, bool underline,
+    FVM_Value *out)
 {
     FVM_TextHTMLMode mode;
     const FVM_Result allowed = fvm_text_html_mode(context, field, mode);
@@ -353,7 +427,15 @@ FVM_Result fvm_text_html_get(FVM_Context *context, FVM_Object *field, const char
     fvm_detail::vector<char> markup;
     if (runs.empty())
     {
+        if (underline && size)
+        {
+            literal(markup, "<u>");
+        }
         escape(markup, text, 0, size);
+        if (underline && size)
+        {
+            literal(markup, "</u>");
+        }
     }
     for (size_t i = 0; i < runs.size(); ++i)
     {
@@ -364,12 +446,13 @@ FVM_Result fvm_text_html_get(FVM_Context *context, FVM_Object *field, const char
             std::sprintf(tag, "<font color=\"#%06lx\">", runs[i].rgb);
             literal(markup, tag);
         }
-        if (runs[i].underline)
+        const bool decorated = fvm_text_range_underlined(runs[i].underline, underline);
+        if (decorated)
         {
             literal(markup, "<u>");
         }
         escape(markup, text, runs[i].first, runs[i].last);
-        if (runs[i].underline)
+        if (decorated)
         {
             literal(markup, "</u>");
         }

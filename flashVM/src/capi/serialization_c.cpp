@@ -2314,7 +2314,8 @@ void restore(FVM_Context *c, const Graph &g, FVM_Value *out)
                 FVM_NativeEntry method = restore_callback(c, p->second, objects);
                 /* [GC:] Upgrade retired TextField methods without rewriting unrelated saved wrappers. */
                 if (src.kind == FVM_RESOURCE_TEXT_FIELD &&
-                    fvm_textfield_upgrade_listener_method(p->first.c_str(), method))
+                    (fvm_textfield_upgrade_listener_method(p->first.c_str(), method) ||
+                     fvm_textfield_upgrade_scene_method(p->first.c_str(), method)))
                 {
                     dst->method_values.erase(p->first);
                 }

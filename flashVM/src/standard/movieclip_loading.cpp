@@ -61,6 +61,7 @@ FVM_Result publish_content(FVM_Context *c, FVM_Object *target, FVM_Object *old, 
                               "scene_token",
                               "scene_symbol",
                               "clip_actions",
+                              "sound_profile",
                               "lock_root"};
     for (size_t i = 0; i < sizeof(preserve) / sizeof(preserve[0]); ++i)
     {
@@ -271,7 +272,7 @@ extern "C" FVM_Result fvm_movieclip_replace_swf(
         FVM_NativeCallGuard guard(c);
         FVM_Object *fresh = 0;
         const fvm_detail::string location(source, source_size);
-        FVM_Result r = fvm_swf::import_from(c, bytes, size, "loaded", 0, location.c_str(), &fresh);
+        FVM_Result r = fvm_swf::import_from(c, bytes, size, "loaded", 0, location.c_str(), &fresh, true);
         if (r != FVM_OK)
         {
             return r;
@@ -489,7 +490,7 @@ extern "C" FVM_Result fvm_movieclip_unload(FVM_Context *c, FVM_Object *target)
         FVM_NativeCallGuard guard(c);
         unsigned long level = 0;
         if (old->properties.find(FVM_MOVIECLIP_LEVEL_KEY) != old->properties.end() &&
-            integer_field(old, FVM_MOVIECLIP_LEVEL_KEY, FVM_MOVIECLIP_LEVEL_MAX, level) != FVM_OK)
+            integer_field(old, FVM_MOVIECLIP_LEVEL_KEY, FVM_AVM1_MOVIE_LEVEL_MAX, level) != FVM_OK)
         {
             return FVM_INVALID_ARGUMENT;
         }

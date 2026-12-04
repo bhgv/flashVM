@@ -44,9 +44,9 @@ scene KeyPress key: 1; marker: 168; redraw: 1
 | [fvm_runtime_create](../../../include/flashvm/flashvm.h#L74) | Скопировать конфигурацию и получить внешнего владельца; без worker/устройства. |
 | [fvm_context_create](../../../include/flashvm/flashvm.h#L82) | Создать managed heap; дальнейшие вызовы — в её потоке владельца. |
 | [fvm_standard_install](../../../include/flashvm/standard.h#L22) | Установить классы/методы до создания загруженной сцены. |
-| [fvm_movieclip_load_swf](../../../include/flashvm/movieclip.h#L129) | Скопировать/проверить SWF и сохранить private handlers; root заимствован, scripts при загрузке не исполняются. |
+| [fvm_movieclip_load_swf](../../../include/flashvm/movieclip.h#L130) | Скопировать/проверить SWF и сохранить private handlers; root заимствован, scripts при загрузке не исполняются. |
 | [fvm_gc_pin](../../../include/flashvm/gc.h#L60) | Удержать root/actor/library между вызовами; pin примера освобождает context_destroy. |
-| [fvm_movieclip_advance](../../../include/flashvm/movieclip.h#L166) | Выполнить tick, разместить actor и доставить EnterFrame; Load автоматически не доставляется. |
+| [fvm_movieclip_advance](../../../include/flashvm/movieclip.h#L167) | Выполнить tick, разместить actor и доставить EnterFrame; Load автоматически не доставляется. |
 | [fvm_object_get](../../../include/flashvm/value.h#L102) | Синхронно прочитать actor и scalar marker; borrowed object остаётся достижимым через root. |
 | [fvm_movieclip_dispatch_clip_actions](../../../include/flashvm/clip_actions.h#L58) | Исполнить retained Load bytecode с receiver actor и key_code ноль; без выбора цели, native onX, продвижения кадра или показа. |
 | [fvm_context_destroy](../../../include/flashvm/flashvm.h#L86) | Освободить граф/registration/pin после завершения вызовов; managed pointers недействительны. |
@@ -108,12 +108,12 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_input_get_keyboard` | function | [include/flashvm/keyboard.h:77](../../../include/flashvm/keyboard.h#L77) |
 | `fvm_input_set_keyboard` | function | [include/flashvm/keyboard.h:73](../../../include/flashvm/keyboard.h#L73) |
 | `fvm_input_set_pointer` | function | [include/flashvm/input.h:91](../../../include/flashvm/input.h#L91) |
-| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:166](../../../include/flashvm/movieclip.h#L166) |
+| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:167](../../../include/flashvm/movieclip.h#L167) |
 | `fvm_movieclip_dispatch_clip_actions` | function | [include/flashvm/clip_actions.h:58](../../../include/flashvm/clip_actions.h#L58) |
 | `fvm_movieclip_dispatch_clip_input` | function | [include/flashvm/clip_actions.h:76](../../../include/flashvm/clip_actions.h#L76) |
 | `fvm_movieclip_dispatch_input` | function | [include/flashvm/clip_actions.h:93](../../../include/flashvm/clip_actions.h#L93) |
 | `fvm_movieclip_dispatch_key_press` | function | [include/flashvm/clip_actions.h:106](../../../include/flashvm/clip_actions.h#L106) |
-| `fvm_movieclip_load_swf` | function | [include/flashvm/movieclip.h:129](../../../include/flashvm/movieclip.h#L129) |
+| `fvm_movieclip_load_swf` | function | [include/flashvm/movieclip.h:130](../../../include/flashvm/movieclip.h#L130) |
 | `fvm_object_define_method_rooted` | function | [include/flashvm/value.h:171](../../../include/flashvm/value.h#L171) |
 | `fvm_object_get` | function | [include/flashvm/value.h:102](../../../include/flashvm/value.h#L102) |
 | `fvm_object_set` | function | [include/flashvm/value.h:106](../../../include/flashvm/value.h#L106) |

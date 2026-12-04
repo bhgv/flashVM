@@ -51,7 +51,7 @@ python3 scripts/check_vendor_sources.py
 
 ## v0.777 декодирование DefineSound
 
-[fvm_swf_sound_read_pcm](../include/flashvm/swf_sound.h#L190) теперь читает MP3 в SWF4–8 без allocation/callback. Диапазон
+[fvm_swf_sound_read_pcm](../include/flashvm/swf_sound.h#L189) теперь читает MP3 в SWF4–8 без allocation/callback. Диапазон
 отсчитывается после неотрицательного SI16 SeekSamples. Сначала проверяются все
 полные packets; затем новый stack decoder копирует только выбранные кадры.
 Объявленная длина должна помещаться после latency; полный encoder tail проверяется,
@@ -59,7 +59,7 @@ python3 scripts/check_vendor_sources.py
 Даже нулевое чтение проверяет весь источник. Изменение/teardown и output buffers
 сериализуются owner; managed pointers после возврата не остаются.
 
-[fvm_swf_sound_info](../include/flashvm/swf_sound.h#L174) выдаёт фактические MPEG rate/channels из первого корректного
+[fvm_swf_sound_info](../include/flashvm/swf_sound.h#L173) выдаёт фактические MPEG rate/channels из первого корректного
 packet, сохраняя исходные байты и объявленную длину. Advisory SWF flags не вызывают
 скрытый resampling. Неверные opaque metadata остаются доступны для анализа, но
 decode отвергает данные. Отрицательная latency, free-format и другие MPEG layers
@@ -206,10 +206,10 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_swf_mp3_probe` | function | [src/swf/sound_mp3.cpp:128](../src/swf/sound_mp3.cpp#L128) |
-| `fvm_swf_sound_info` | function | [include/flashvm/swf_sound.h:174](../include/flashvm/swf_sound.h#L174) |
+| `fvm_swf_sound_info` | function | [include/flashvm/swf_sound.h:173](../include/flashvm/swf_sound.h#L173) |
 | `fvm_swf_sound_mixer_stop_id` | function | [include/flashvm/swf_sound_mixer.h:151](../include/flashvm/swf_sound_mixer.h#L151) |
 | `fvm_swf_sound_mixer_submit_prepared` | function | [include/flashvm/swf_sound_mixer.h:109](../include/flashvm/swf_sound_mixer.h#L109) |
-| `fvm_swf_sound_read_pcm` | function | [include/flashvm/swf_sound.h:190](../include/flashvm/swf_sound.h#L190) |
+| `fvm_swf_sound_read_pcm` | function | [include/flashvm/swf_sound.h:189](../include/flashvm/swf_sound.h#L189) |
 | `fvm_swf_stream_sound_snapshot_open_pcm` | function | [include/flashvm/swf_stream_sound.h:110](../include/flashvm/swf_stream_sound.h#L110) |
 | `FVM_SWFMP3Decoder` | struct | [src/swf/sound_mp3.hpp:45](../src/swf/sound_mp3.hpp#L45) |
 <!-- source-links:end -->

@@ -1,7 +1,7 @@
 # Stopped MovieClip ticks with a shared work limit
 
 [Русский](README.ru.md). This executable C89 host demonstrates onEnterFrame and
-partial completion with [fvm_movieclip_advance](../../../include/flashvm/movieclip.h#L166). A stopped one-frame clip still
+partial completion with [fvm_movieclip_advance](../../../include/flashvm/movieclip.h#L167). A stopped one-frame clip still
 receives tick handlers. Three requested ticks share five work units: two callbacks
 complete; the third node entry consumes the last unit and its handler is skipped.
 A new outer call resets the budget and delivers one further callback.
@@ -47,11 +47,11 @@ barriers remain active. There is no automatic retry of the failed batch.
 | [fvm_runtime_create](../../../include/flashvm/flashvm.h#L74) | Copy configuration into a new runtime; synchronous acquisition, no thread/device started. |
 | [fvm_context_create](../../../include/flashvm/flashvm.h#L82) | Create the runtime-owned independent managed heap; owner-thread use. |
 | [fvm_standard_install](../../../include/flashvm/standard.h#L22) | Install standard classes and methods; propagate installation errors before creating the clip. |
-| [fvm_movieclip_create](../../../include/flashvm/movieclip.h#L120) | Create a context-owned one-frame clip; returned pointer is borrowed until retained. |
+| [fvm_movieclip_create](../../../include/flashvm/movieclip.h#L121) | Create a context-owned one-frame clip; returned pointer is borrowed until retained. |
 | [fvm_gc_pin](../../../include/flashvm/gc.h#L60) | Retain the clip graph across host calls; destruction releases this example's pin. |
 | [fvm_object_call](../../../include/flashvm/value.h#L184) | Invoke stop synchronously on the clip; ignored output is borrowed, no argument values retained. |
 | [fvm_object_define_method_rooted](../../../include/flashvm/value.h#L171) | Store native onEnterFrame registration on the clip; borrowed counter userdata, null managed capture. |
-| [fvm_movieclip_advance](../../../include/flashvm/movieclip.h#L166) | Synchronously deliver ticks with shared native/AVM1 work; failure preserves completed effects and skips the remainder. |
+| [fvm_movieclip_advance](../../../include/flashvm/movieclip.h#L167) | Synchronously deliver ticks with shared native/AVM1 work; failure preserves completed effects and skips the remainder. |
 | [fvm_value_undefined](../../../include/flashvm/value.h#L46) | Initialize the callback's ignored output without allocating or transferring ownership. |
 | [fvm_context_destroy](../../../include/flashvm/flashvm.h#L86) | Release the managed graph/registration before borrowed userdata expires; do not call during a callback. |
 | [fvm_runtime_destroy](../../../include/flashvm/flashvm.h#L78) | Release the outer runtime after its context; no callback or device remains. |
@@ -80,7 +80,7 @@ The v0.630 extension renders the empty scene into caller-owned RGBA memory and c
 
 | Added API use | Purpose and lifetime |
 | --- | --- |
-| [`fvm_movieclip_render`](../../../include/flashvm/movieclip.h#L180) | Synchronously borrow the caller-owned surface and pinned scene; no tick or asynchronous memory retention. Errors preserve prior pixels/getter effects. |
+| [`fvm_movieclip_render`](../../../include/flashvm/movieclip.h#L181) | Synchronously borrow the caller-owned surface and pinned scene; no tick or asynchronous memory retention. Errors preserve prior pixels/getter effects. |
 
 v0.631 adds a third independent runtime / третий независимый runtime: define frame
 two, invoke its actions twice through the public execution service with a fresh five-unit
@@ -90,7 +90,7 @@ The fifth output line is shown above. / Пятая строка показана
 
 | Added API / API | Purpose, ownership and blocking / Назначение и владение |
 | --- | --- |
-| [`fvm_movieclip_define_frame`](../../../include/flashvm/movieclip.h#L149) | Copy/validate caller-owned AVM1 bytes and label into the clip's graph; synchronous, does not execute code. / Копирует bytes/метку; без исполнения. |
+| [`fvm_movieclip_define_frame`](../../../include/flashvm/movieclip.h#L150) | Copy/validate caller-owned AVM1 bytes and label into the clip's graph; synchronous, does not execute code. / Копирует bytes/метку; без исполнения. |
 | [`fvm_exec_call_frame`](../../../include/flashvm/execution.h#L456) | Borrow a rooted receiver and scalar operand synchronously; selected actions share one limit, preserve earlier effects on failure, and do not seek/tick. / Синхронно заимствует receiver/операнд; эффекты до ошибки сохраняются, playhead не меняется. |
 | [`fvm_object_get`](../../../include/flashvm/value.h#L102) | Read committed scalar properties into caller-owned values; callbacks/errors follow normal property semantics. / Читает числовой результат и playhead; обычные getters могут вернуть ошибку. |
 
@@ -103,7 +103,7 @@ is shown above. [EN](../../../doc/INITIALIZER_PROGRESS.md) / [RU](../../../doc/I
 
 | Added API / API | Purpose and ownership / Назначение и владение |
 | --- | --- |
-| [`fvm_movieclip_load_swf`](../../../include/flashvm/movieclip.h#L129) | Synchronously validate/import caller-owned bytes, retain copied code and return a borrowed context-owned clip; no initializer runs until advance. Pin the graph before later host GC. / Копирует код без исполнения; закрепить возвращённый граф до GC. |
+| [`fvm_movieclip_load_swf`](../../../include/flashvm/movieclip.h#L130) | Synchronously validate/import caller-owned bytes, retain copied code and return a borrowed context-owned clip; no initializer runs until advance. Pin the graph before later host GC. / Копирует код без исполнения; закрепить возвращённый граф до GC. |
 Loaded-scene control snapshots are described in the [contract](../../../doc/SCENE_CONTROLS.md). This example does not edit private metadata; mutation fixtures live in tests/.
 ## Native content clearing / Очистка содержимого
 
@@ -113,8 +113,8 @@ independent safe-point clear. / Пример также очищает экзе�
 
 | API | Purpose / Назначение |
 | --- | --- |
-| [`fvm_movieclip_unload`](../../../include/flashvm/movieclip.h#L298) | Atomically clear contents; caller retains the instance. / Атомарная очистка, экземпляр удерживает хост. |
-| [`fvm_movieclip_attached_to`](../../../include/flashvm/movieclip.h#L280) | Borrowed native ancestry snapshot; output changes only on success. / Проверка физических связей, выход меняется при успехе. |
+| [`fvm_movieclip_unload`](../../../include/flashvm/movieclip.h#L299) | Atomically clear contents; caller retains the instance. / Атомарная очистка, экземпляр удерживает хост. |
+| [`fvm_movieclip_attached_to`](../../../include/flashvm/movieclip.h#L281) | Borrowed native ancestry snapshot; output changes only on success. / Проверка физических связей, выход меняется при успехе. |
 
 Contracts, ownership, errors and remaining lifecycle limits:
 [MOVIE_UNLOAD.md](../../../doc/MOVIE_UNLOAD.md) /
@@ -136,13 +136,13 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../../../include/flashvm/flashvm.h#L45) |
 | `fvm_exec_call_frame` | function | [include/flashvm/execution.h:456](../../../include/flashvm/execution.h#L456) |
 | `fvm_gc_pin` | function | [include/flashvm/gc.h:60](../../../include/flashvm/gc.h#L60) |
-| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:166](../../../include/flashvm/movieclip.h#L166) |
-| `fvm_movieclip_attached_to` | function | [include/flashvm/movieclip.h:280](../../../include/flashvm/movieclip.h#L280) |
-| `fvm_movieclip_create` | function | [include/flashvm/movieclip.h:120](../../../include/flashvm/movieclip.h#L120) |
-| `fvm_movieclip_define_frame` | function | [include/flashvm/movieclip.h:149](../../../include/flashvm/movieclip.h#L149) |
-| `fvm_movieclip_load_swf` | function | [include/flashvm/movieclip.h:129](../../../include/flashvm/movieclip.h#L129) |
-| `fvm_movieclip_render` | function | [include/flashvm/movieclip.h:180](../../../include/flashvm/movieclip.h#L180) |
-| `fvm_movieclip_unload` | function | [include/flashvm/movieclip.h:298](../../../include/flashvm/movieclip.h#L298) |
+| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:167](../../../include/flashvm/movieclip.h#L167) |
+| `fvm_movieclip_attached_to` | function | [include/flashvm/movieclip.h:281](../../../include/flashvm/movieclip.h#L281) |
+| `fvm_movieclip_create` | function | [include/flashvm/movieclip.h:121](../../../include/flashvm/movieclip.h#L121) |
+| `fvm_movieclip_define_frame` | function | [include/flashvm/movieclip.h:150](../../../include/flashvm/movieclip.h#L150) |
+| `fvm_movieclip_load_swf` | function | [include/flashvm/movieclip.h:130](../../../include/flashvm/movieclip.h#L130) |
+| `fvm_movieclip_render` | function | [include/flashvm/movieclip.h:181](../../../include/flashvm/movieclip.h#L181) |
+| `fvm_movieclip_unload` | function | [include/flashvm/movieclip.h:299](../../../include/flashvm/movieclip.h#L299) |
 | `fvm_object_call` | function | [include/flashvm/value.h:184](../../../include/flashvm/value.h#L184) |
 | `fvm_object_define_method_rooted` | function | [include/flashvm/value.h:171](../../../include/flashvm/value.h#L171) |
 | `fvm_object_get` | function | [include/flashvm/value.h:102](../../../include/flashvm/value.h#L102) |

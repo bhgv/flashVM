@@ -78,8 +78,8 @@ teardown закрывает такой ресурс. Runtime освобожда�
 
 - [`fvm_audio_mix_s16`](../../../include/flashvm/multimedia.h#L179) — точная сумма, silence padding, лимиты/alias/ошибки:
   [AUDIO_MIXING.md](../../../doc/AUDIO_MIXING.md#fvm_audio_mix_s16).
-- [`fvm_swf_sound_voice_open`](../../../include/flashvm/swf_sound.h#L100), [`fvm_swf_sound_voice_info`](../../../include/flashvm/swf_sound.h#L142),
-  [`fvm_swf_sound_voice_read`](../../../include/flashvm/swf_sound.h#L158), [`fvm_swf_sound_voice_close`](../../../include/flashvm/swf_sound.h#L162) — ownership,
+- [`fvm_swf_sound_voice_open`](../../../include/flashvm/swf_sound.h#L99), [`fvm_swf_sound_voice_info`](../../../include/flashvm/swf_sound.h#L141),
+  [`fvm_swf_sound_voice_read`](../../../include/flashvm/swf_sound.h#L157), [`fvm_swf_sound_voice_close`](../../../include/flashvm/swf_sound.h#L161) — ownership,
   progression, EOF and cleanup: [SWF_SOUND_VOICES.md](../../../doc/SWF_SOUND_VOICES.md).
 - [`fvm_jit_available`](../../../include/flashvm/jit.h#L15), [`fvm_execution_set_mode`](../../../include/flashvm/execution_mode.h#L79),
   [`fvm_execution_get_stats`](../../../include/flashvm/execution_mode.h#L92), [`fvm_function_create_avm1`](../../../include/flashvm/function.h#L62), [`fvm_function_invoke`](../../../include/flashvm/function.h#L79) —
@@ -163,8 +163,8 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_load_memory` | function | [include/flashvm/flashvm.h:90](../../../include/flashvm/flashvm.h#L90) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../../../include/flashvm/flashvm.h#L74) |
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../../../include/flashvm/flashvm.h#L78) |
-| `fvm_swf_sound_voice_close` | function | [include/flashvm/swf_sound.h:162](../../../include/flashvm/swf_sound.h#L162) |
-| `fvm_swf_sound_voice_info` | function | [include/flashvm/swf_sound.h:142](../../../include/flashvm/swf_sound.h#L142) |
-| `fvm_swf_sound_voice_open` | function | [include/flashvm/swf_sound.h:100](../../../include/flashvm/swf_sound.h#L100) |
-| `fvm_swf_sound_voice_read` | function | [include/flashvm/swf_sound.h:158](../../../include/flashvm/swf_sound.h#L158) |
+| `fvm_swf_sound_voice_close` | function | [include/flashvm/swf_sound.h:161](../../../include/flashvm/swf_sound.h#L161) |
+| `fvm_swf_sound_voice_info` | function | [include/flashvm/swf_sound.h:141](../../../include/flashvm/swf_sound.h#L141) |
+| `fvm_swf_sound_voice_open` | function | [include/flashvm/swf_sound.h:99](../../../include/flashvm/swf_sound.h#L99) |
+| `fvm_swf_sound_voice_read` | function | [include/flashvm/swf_sound.h:157](../../../include/flashvm/swf_sound.h#L157) |
 <!-- source-links:end -->

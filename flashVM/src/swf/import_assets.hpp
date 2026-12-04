@@ -56,6 +56,6 @@ FVM_Result read_imports(const unsigned char *bytes, size_t size, unsigned tag, u
  * RU: Импортировать bytes как отдельный фильм с необязательным путём источника.
  * При нулевом bytes взять канонический фильм и длину из контекста. */
 FVM_Result import_from(FVM_Context *context, const void *bytes, size_t size, const char *name, unsigned long flags,
-    const char *location, FVM_Object **out);
+    const char *location, FVM_Object **out, bool detached_audio = false);
 }
 #endif

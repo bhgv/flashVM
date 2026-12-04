@@ -53,7 +53,7 @@ Renderer владеет презентацией и обработкой её о
 ## Общий desktop player
 
 Активный цикл потребляет запрос до внеочередного render текущей сцены между
-кадрами. [clear_stage](../frontend/common/player.c#L73) и [fvm_movieclip_render_view](../include/flashvm/movieclip.h#L185) используют тот же presenter,
+кадрами. [clear_stage](../frontend/common/player.c#L73) и [fvm_movieclip_render_view](../include/flashvm/movieclip.h#L186) используют тот же presenter,
 что обычные кадры. Timeline, frame scripts и authored deadline не продвигаются.
 Совпавший с обычным кадром запрос удовлетворяется этим кадром. Запрос во время
 презентации остаётся pending и не теряется за ожиданием. Фоновая приостановка и
@@ -114,7 +114,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `fvm_movieclip_render_view` | function | [include/flashvm/movieclip.h:185](../include/flashvm/movieclip.h#L185) |
+| `fvm_movieclip_render_view` | function | [include/flashvm/movieclip.h:186](../include/flashvm/movieclip.h#L186) |
 | `fvm_stage_get_update` | function | [include/flashvm/stage.h:57](../include/flashvm/stage.h#L57) |
 | `fvm_stage_request_update` | function | [include/flashvm/stage.h:52](../include/flashvm/stage.h#L52) |
 | `fvm_stage_take_update` | function | [include/flashvm/stage.h:63](../include/flashvm/stage.h#L63) |

@@ -18,7 +18,8 @@ FVM_Result fvm_movieclip_gradient_draw(FVM_Context *,
                                        int even_odd,
                                        double stroke_width = 0,
                                        unsigned cap = FVM_STROKE_CAP_ROUND,
-                                       unsigned join = FVM_STROKE_JOIN_ROUND, FVM_MovieRaster *recording = 0);
+                                       unsigned join = FVM_STROKE_JOIN_ROUND, FVM_MovieRaster *recording = 0,
+                                     double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT);
 /* Copy ActionScript gradient arguments into managed drawing state without borrowing arrays. */
 FVM_Result
 fvm_movieclip_gradient_begin(FVM_Context *, FVM_Object *, unsigned int, const FVM_Value *, FVM_Value *, void *);

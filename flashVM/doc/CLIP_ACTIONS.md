@@ -3,7 +3,7 @@
 [Русский](CLIP_ACTIONS.ru.md). PlaceObject2 can now retain placement-specific
 ClipActions on sprite instances instead of rejecting that entire optional field.
 The loader copies and inspects action blocks without executing them. A normal
-[fvm_movieclip_advance](../include/flashvm/movieclip.h#L166) delivers matching EnterFrame records, after the clip's frame
+[fvm_movieclip_advance](../include/flashvm/movieclip.h#L167) delivers matching EnterFrame records, after the clip's frame
 actions and before its optional onEnterFrame method. Other events have an explicit
 owner-thread C89 entry point; they are not automatically selected by the player.
 
@@ -158,7 +158,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_gc_collect` | function | [include/flashvm/gc.h:54](../include/flashvm/gc.h#L54) |
 | `fvm_gc_step` | function | [include/flashvm/gc.h:116](../include/flashvm/gc.h#L116) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:166](../include/flashvm/movieclip.h#L166) |
+| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:167](../include/flashvm/movieclip.h#L167) |
 | `fvm_movieclip_dispatch_clip_actions` | function | [include/flashvm/clip_actions.h:58](../include/flashvm/clip_actions.h#L58) |
 | `FVM_MOVIECLIP_MAX_FRAME_ACTION_BYTES` | macro / define | [src/standard/movieclip_constants.h:22](../src/standard/movieclip_constants.h#L22) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

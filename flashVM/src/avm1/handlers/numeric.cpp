@@ -1,5 +1,6 @@
 /* FlashVM: numeric semantics for C callers and generated code. */
 #include "support.hpp"
+#include "../function_version.hpp"
 #include "execution_roots.h"
 
 
@@ -88,7 +89,7 @@ extern "C" FVM_Result fvm_exec_numeric(FVM_Context *c,
                     return status;
                 }
                 if (operation == FVM_EXEC_DIVIDE && right == 0 && c->swf_loaded &&
-                    c->swf_info.version < FVM_SWF_VERSION_5)
+                    fvm_avm1_function_version(c) < FVM_SWF_VERSION_5)
                 {
                     status = fvm_value_string(&result, "#ERROR#");
                 }

@@ -201,7 +201,8 @@ FVM_Result append(const char *bytes, size_t size, unsigned long color, bool unde
     {
         plain.push_back(bytes[i]);
     }
-    if (!runs.empty() && runs.back().rgb == color && runs.back().underline == underline)
+    const FVM_TextRangeUnderline decoration = underline ? FVM_TEXT_UNDERLINE_ON : FVM_TEXT_UNDERLINE_INHERIT;
+    if (!runs.empty() && runs.back().rgb == color && runs.back().underline == decoration)
     {
         runs.back().last = plain.size();
     }
@@ -211,7 +212,7 @@ FVM_Result append(const char *bytes, size_t size, unsigned long color, bool unde
         {
             return FVM_UNSUPPORTED;
         }
-        const FVM_TextHTMLRun range = {start, plain.size(), color, underline};
+        const FVM_TextHTMLRun range = {start, plain.size(), color, decoration};
         runs.push_back(range);
     }
     return FVM_OK;

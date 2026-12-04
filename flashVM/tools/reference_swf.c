@@ -2,6 +2,7 @@
  * This tool does not simulate frame/input scheduling or certify whole-movie compatibility. */
 #include "flashvm/avm1.h"
 #include "flashvm/standard.h"
+#include "flashvm/standard_text.h"
 #include "flashvm/movieclip.h"
 #include "flashvm/swf.h"
 #include <stdio.h>
@@ -75,8 +76,9 @@ static FVM_Result acknowledge_quit(FVM_Context *context,
 }
 
 
-/* Read a bounded SWF into host memory; return no buffer on incomplete input. */
-static FVM_Result read_swf(const char *path, unsigned char **data, size_t *size)
+/* EN: Read path into owned data up to limit bytes. Return no buffer on failure.
+ * RU: Прочитать до limit байт из path в data. При ошибке не возвращать буфер. */
+static FVM_Result read_input(const char *path, unsigned long limit, unsigned char **data, size_t *size)
 {
     FILE *stream;
     long length;
@@ -88,7 +90,7 @@ static FVM_Result read_swf(const char *path, unsigned char **data, size_t *size)
     {
         return FVM_ERROR;
     }
-    if (fseek(stream, 0, SEEK_END) || (length = ftell(stream)) < 0 || (unsigned long)length > FVM_SWF_DEFAULT_LIMIT ||
+    if (fseek(stream, 0, SEEK_END) || (length = ftell(stream)) < 0 || (unsigned long)length > limit ||
         fseek(stream, 0, SEEK_SET))
     {
         fclose(stream);
@@ -114,6 +116,23 @@ static FVM_Result read_swf(const char *path, unsigned char **data, size_t *size)
     *data = buffer;
     *size = (size_t)length;
     return FVM_OK;
+}
+
+
+/* EN: Register the supplied typeface as the device font in context. The
+ * registration retains its own copy of the input bytes.
+ * RU: Установить указанную гарнитуру в context. Регистрация хранит свою копию. */
+static FVM_Result register_device_font(FVM_Context *context, const char *path)
+{
+    unsigned char *font = NULL;
+    size_t size = 0;
+    FVM_Result status = read_input(path, FVM_SWF_DEFAULT_LIMIT, &font, &size);
+    if (status == FVM_OK)
+    {
+        status = fvm_standard_text_register_font(context, "device", font, size, 0);
+    }
+    free(font);
+    return status;
 }
 
 
@@ -160,12 +179,23 @@ int main(int argc, char **argv)
     FVM_Value value;
     unsigned int ticks = 0;
     const char *path;
+    const char *device_font = NULL;
     int argument = 1;
     int allow_quit = 0;
     if (argc > 1 && strcmp(argv[1], "--acknowledge-quit") == 0)
     {
         allow_quit = 1;
         ++argument;
+    }
+    if (argc > argument && strcmp(argv[argument], "--device-font") == 0)
+    {
+        if (argc <= argument + 1)
+        {
+            fprintf(stderr, "--device-font requires a typeface path\n");
+            return 2;
+        }
+        device_font = argv[argument + 1];
+        argument += 2;
     }
     if (argc == argument + 3 && strcmp(argv[argument], "--timeline") == 0 && parse_ticks(argv[argument + 1], &ticks))
     {
@@ -177,10 +207,11 @@ int main(int argc, char **argv)
     }
     else
     {
-        fprintf(stderr, "Usage: flashvm_reference_swf [--acknowledge-quit] [--timeline TICKS] INPUT.swf\n");
+        fprintf(stderr,
+                "Usage: flashvm_reference_swf [--acknowledge-quit] [--device-font PATH] [--timeline TICKS] INPUT.swf\n");
         return 2;
     }
-    status = read_swf(path, &data, &size);
+    status = read_input(path, FVM_SWF_DEFAULT_LIMIT, &data, &size);
     if (status == FVM_OK)
     {
         status = fvm_config_init(&config);
@@ -209,6 +240,10 @@ int main(int argc, char **argv)
     if (status == FVM_OK && allow_quit)
     {
         status = fvm_avm1_set_url_rooted(context, acknowledge_quit, NULL, NULL);
+    }
+    if (status == FVM_OK && device_font)
+    {
+        status = register_device_font(context, device_font);
     }
     if (status == FVM_OK && ticks)
     {

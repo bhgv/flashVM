@@ -88,6 +88,7 @@ fvm_swf_sound_mixer_submit_prepared_bounded(FVM_SWFSoundMixer *mixer, FVM_SWFSou
             FVM_SWFSoundMixerSlot &slot = mixer->slots[i];
             slot.sound_id = progress.sound_id;
             slot.voice = *voice;
+            fvm_script_sound_voice_dictionary(*voice, &slot.source, &slot.source_id);
             slot.script_instance = fvm_script_sound_voice_gains(*voice, slot.gains, &slot.clip_scope);
             slot.streaming = fvm_script_sound_voice_stream_open(*voice);
             slot.source_rate = progress.sample_rate;

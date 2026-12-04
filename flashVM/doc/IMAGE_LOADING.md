@@ -35,13 +35,13 @@ arguments return [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47); all
 
 Encoded bytes and each decoded RGBA payload are bounded by [`FVM_SWF_DEFAULT_LIMIT`](../include/flashvm/swf.h#L15);
 codec dimensions are at most 2880 × 2880. Source names are nonempty counted text,
-no embedded NUL, at most [`FVM_MOVIE_SOURCE_MAX_BYTES`](../include/flashvm/movieclip.h#L225). Temporary decode/vector/bitmap
+no embedded NUL, at most [`FVM_MOVIE_SOURCE_MAX_BYTES`](../include/flashvm/movieclip.h#L226). Temporary decode/vector/bitmap
 copies can make peak memory larger than one payload; this is not a process memory
 quota. C decoder allocations are released on C++ allocation failure as well.
 
-[`fvm_movieclip_replace_resource`](../include/flashvm/movieclip.h#L269) selects FWS/CWS versus supported image bytes and
+[`fvm_movieclip_replace_resource`](../include/flashvm/movieclip.h#L270) selects FWS/CWS versus supported image bytes and
 uses the corresponding atomic operation. Invalid SWF never falls back to image
-decoding. The existing [`fvm_movieclip_replace_swf`](../include/flashvm/movieclip.h#L250) remains SWF-only. These additive
+decoding. The existing [`fvm_movieclip_replace_swf`](../include/flashvm/movieclip.h#L251) remains SWF-only. These additive
 functions do not change any existing public descriptor or callback structure.
 Desktop child delivery is described below.
 
@@ -120,10 +120,10 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `FVM_MOVIE_SOURCE_MAX_BYTES` | macro / define | [include/flashvm/movieclip.h:225](../include/flashvm/movieclip.h#L225) |
-| `fvm_movieclip_replace_image` | function | [include/flashvm/movieclip.h:263](../include/flashvm/movieclip.h#L263) |
-| `fvm_movieclip_replace_resource` | function | [include/flashvm/movieclip.h:269](../include/flashvm/movieclip.h#L269) |
-| `fvm_movieclip_replace_swf` | function | [include/flashvm/movieclip.h:250](../include/flashvm/movieclip.h#L250) |
+| `FVM_MOVIE_SOURCE_MAX_BYTES` | macro / define | [include/flashvm/movieclip.h:226](../include/flashvm/movieclip.h#L226) |
+| `fvm_movieclip_replace_image` | function | [include/flashvm/movieclip.h:264](../include/flashvm/movieclip.h#L264) |
+| `fvm_movieclip_replace_resource` | function | [include/flashvm/movieclip.h:270](../include/flashvm/movieclip.h#L270) |
+| `fvm_movieclip_replace_swf` | function | [include/flashvm/movieclip.h:251](../include/flashvm/movieclip.h#L251) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 | `FVM_SWF_DEFAULT_LIMIT` | macro / define | [include/flashvm/swf.h:15](../include/flashvm/swf.h#L15) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |

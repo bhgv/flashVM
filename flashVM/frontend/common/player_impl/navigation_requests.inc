@@ -40,6 +40,7 @@ static FVM_Result enqueue_with_data(FVM_Context *context,
                                   const FVM_Value *base,
                                   FVM_Object *target,
                                   unsigned int flags,
+                                  unsigned long level,
                                   unsigned long serial,
                                   FVM_Object *observer,
                                   const FVM_AVM1DataRequestInfo *data)
@@ -69,6 +70,7 @@ static FVM_Result enqueue_with_data(FVM_Context *context,
     request->target = target;
     request->observer = observer;
     request->flags = flags;
+    request->level = level;
     request->serial = serial;
     if (status == FVM_OK)
     {
@@ -126,9 +128,9 @@ static FVM_Result enqueue_with_data(FVM_Context *context,
 /* [GC:] EN: Queue legacy and observed movies through the same ownership path.
  * RU: Поставить прежние и наблюдаемые загрузки фильмов через общий путь владения. */
 static FVM_Result enqueue_request(FVM_Context *context, FVM_DesktopNavigation *navigation, const FVM_Value *url,
-    const FVM_Value *base, FVM_Object *target, unsigned int flags, unsigned long serial, FVM_Object *observer)
+    const FVM_Value *base, FVM_Object *target, unsigned int flags, unsigned long level, FVM_Object *observer)
 {
-    return enqueue_with_data(context, navigation, url, base, target, flags, serial, observer, 0);
+    return enqueue_with_data(context, navigation, url, base, target, flags, level, 0, observer, 0);
 }
 
 
@@ -165,7 +167,7 @@ static FVM_Result request_data(FVM_Context *context, FVM_Object *target, const F
         status = fvm_value_string_bytes(&text, info->url, info->url_size);
     }
     return status == FVM_OK ?
-        enqueue_with_data(context, navigation, &text, &base, target, FVM_AVM1_URL_LOAD_VARIABLES, serial, 0, info) :
+        enqueue_with_data(context, navigation, &text, &base, target, FVM_AVM1_URL_LOAD_VARIABLES, 0, serial, 0, info) :
         status;
 }
 
@@ -188,7 +190,8 @@ static FVM_Result request_observed(FVM_Context *context, FVM_Object *observer, F
         status = fvm_value_string_bytes(&text, url, size);
     }
     return status == FVM_OK ?
-        enqueue_request(context, navigation, &text, &base, target, FVM_AVM1_URL_LOAD_TARGET, 0, observer) : status;
+        enqueue_request(context, navigation, &text, &base, target,
+            FVM_AVM1_URL_LOAD_TARGET | (observer ? 0U : FVM_DESKTOP_REQUEST_LEVEL), 0, observer) : status;
 }
 
 
@@ -222,6 +225,46 @@ static FVM_Result request_direct(FVM_Context *context,
 }
 
 
+/* Request data borrowed through the synchronous numbered-target operation. */
+typedef struct FVM_DesktopLevelTransfer
+{
+    FVM_DesktopNavigation *navigation; /* Borrowed owner-thread navigation queue. */
+    const FVM_Value *url;              /* Borrowed counted URL from the URL callback. */
+    unsigned int flags;                /* Movie or variable destination and HTTP method. */
+} FVM_DesktopLevelTransfer;
+
+
+/* [GC:] EN: Queue a load or an empty-URL unload for a numbered stage target.
+ * RU: Поставить загрузку или выгрузку по пустому URL для нумерованной цели. */
+static FVM_Result request_level(FVM_Context *context, FVM_Object *target, unsigned long level, void *userdata)
+{
+    FVM_DesktopLevelTransfer *transfer = (FVM_DesktopLevelTransfer *)userdata;
+    FVM_Value base;
+    FVM_Result status;
+    unsigned int flags = transfer->flags;
+    if (!fvm_value_string_size(transfer->url))
+    {
+        if (flags & FVM_AVM1_URL_LOAD_VARIABLES)
+        {
+            return FVM_OK;
+        }
+        status = unload_builtin(context, target, 0, 0, &base, transfer->navigation);
+        if (status == FVM_OK)
+        {
+            transfer->navigation->tail->level = level;
+        }
+        return status;
+    }
+    if (level)
+    {
+        flags |= FVM_DESKTOP_REQUEST_LEVEL;
+    }
+    status = caller_location(context, transfer->navigation, &base);
+    return status == FVM_OK ?
+        enqueue_request(context, transfer->navigation, transfer->url, &base, target, flags, level, 0) : status;
+}
+
+
 /* Resolve and retain target/origin inside the active frame; transport waits for a safe point. */
 static FVM_Result request_movie(FVM_Context *context,
                                 FVM_Object *receiver,
@@ -236,6 +279,9 @@ static FVM_Result request_movie(FVM_Context *context,
     unsigned int flags;
     FVM_Result status;
     size_t target_size;
+    FVM_DesktopLevelTransfer transfer;
+    int matched = 0;
+    int create;
     (void)receiver;
     (void)result;
     if (argc != FVM_DESKTOP_URL_ARGUMENTS || !args || !navigation ||
@@ -245,9 +291,7 @@ static FVM_Result request_movie(FVM_Context *context,
         return FVM_INVALID_ARGUMENT;
     }
     flags = (unsigned int)args[FVM_DESKTOP_URL_FLAGS].number;
-    if (((flags & ~FVM_DESKTOP_URL_METHOD_MASK) != FVM_AVM1_URL_LOAD_TARGET &&
-         (flags & ~FVM_DESKTOP_URL_METHOD_MASK) != FVM_AVM1_URL_LOAD_VARIABLES) ||
-        (flags & FVM_DESKTOP_URL_METHOD_MASK) > FVM_AVM1_URL_METHOD_GET || navigation->count >= navigation->remaining)
+    if ((flags & FVM_DESKTOP_URL_METHOD_MASK) > FVM_AVM1_URL_METHOD_GET)
     {
         return FVM_UNSUPPORTED;
     }
@@ -257,14 +301,25 @@ static FVM_Result request_movie(FVM_Context *context,
     {
         return FVM_INVALID_ARGUMENT;
     }
+    transfer.navigation = navigation;
+    transfer.url = args + FVM_DESKTOP_URL_URL;
+    transfer.flags = (flags & FVM_AVM1_URL_LOAD_VARIABLES ? FVM_AVM1_URL_LOAD_VARIABLES : FVM_AVM1_URL_LOAD_TARGET) |
+        (flags & FVM_DESKTOP_URL_METHOD_MASK);
+    create = fvm_value_string_size(transfer.url) != 0;
+    status = fvm_avm1_movie_level_action(context, args + FVM_DESKTOP_URL_TARGET, create,
+        request_level, &transfer, &matched);
+    if (matched || status != FVM_OK)
+    {
+        return matched && !create && status == FVM_NOT_FOUND ? FVM_OK : status;
+    }
+    if ((flags & ~FVM_DESKTOP_URL_METHOD_MASK) != FVM_AVM1_URL_LOAD_TARGET &&
+        (flags & ~FVM_DESKTOP_URL_METHOD_MASK) != FVM_AVM1_URL_LOAD_VARIABLES)
+    {
+        return FVM_UNSUPPORTED;
+    }
     target_size = fvm_value_string_size(args + FVM_DESKTOP_URL_TARGET);
     fvm_value_undefined(&target);
-    if (target_size == strlen("_level0") && !memcmp(args[FVM_DESKTOP_URL_TARGET].string, "_level0", target_size))
-    {
-        target.type = FVM_VALUE_OBJECT;
-        target.object = navigation->root;
-    }
-    else if (!target_size)
+    if (!target_size)
     {
         target.type = FVM_VALUE_OBJECT;
         target.object = info.target_clip;
@@ -343,82 +398,4 @@ static FVM_Result load_builtin(FVM_Context *context,
         return request_direct(context, builtin->navigation, args, target.object, builtin->flags);
     }
     return fvm_exec_url(context, args, &target, builtin->flags);
-}
-
-
-/* Numbered level loading currently maps only level zero to the existing root lifecycle.
- * Numeric coercion is explicit; unsupported levels never trigger a transport request. */
-static FVM_Result load_numbered_builtin(FVM_Context *context,
-                                        FVM_Object *receiver,
-                                        unsigned int argc,
-                                        const FVM_Value *args,
-                                        FVM_Value *result,
-                                        void *userdata)
-{
-    FVM_Value target;
-    FVM_Value level;
-    FVM_Result status;
-    (void)receiver;
-    (void)userdata;
-    if (result)
-    {
-        fvm_value_undefined(result);
-    }
-    if (!args || argc < FVM_DESKTOP_NUMBERED_LOAD_MIN_ARGS || argc > FVM_DESKTOP_NUMBERED_LOAD_MAX_ARGS)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    status = fvm_exec_to_number(context, 0, args + FVM_DESKTOP_NUMBERED_LEVEL_INDEX, &level);
-    if (status != FVM_OK)
-    {
-        return status;
-    }
-    if (level.number != 0)
-    {
-        return FVM_UNSUPPORTED;
-    }
-    if (argc == FVM_DESKTOP_NUMBERED_LOAD_MAX_ARGS &&
-        args[FVM_DESKTOP_NUMBERED_METHOD_INDEX].type != FVM_VALUE_UNDEFINED)
-    {
-        const FVM_Value *method = args + FVM_DESKTOP_NUMBERED_METHOD_INDEX;
-        if (method->type != FVM_VALUE_STRING || fvm_value_string_size(method) != strlen("GET") ||
-            memcmp(method->string, "GET", strlen("GET")))
-        {
-            return FVM_UNSUPPORTED;
-        }
-    }
-    fvm_value_string(&target, "_level0");
-    return fvm_exec_url(context, args, &target, FVM_AVM1_URL_LOAD_TARGET);
-}
-
-
-/* Numbered root unloading reuses the exact same pin/queue/audio cancellation path. */
-static FVM_Result unload_numbered_builtin(FVM_Context *context,
-                                          FVM_Object *receiver,
-                                          unsigned int argc,
-                                          const FVM_Value *args,
-                                          FVM_Value *result,
-                                          void *userdata)
-{
-    FVM_DesktopNavigation *navigation = (FVM_DesktopNavigation *)userdata;
-    FVM_Value target;
-    FVM_Value level;
-    FVM_Result status;
-    if (!navigation || !args || argc != FVM_DESKTOP_UNLOAD_MAX_ARGS)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    status = fvm_exec_to_number(context, 0, args, &level);
-    if (status != FVM_OK)
-    {
-        return status;
-    }
-    if (level.number != 0)
-    {
-        return FVM_UNSUPPORTED;
-    }
-    fvm_value_undefined(&target);
-    target.type = FVM_VALUE_OBJECT;
-    target.object = navigation->root;
-    return unload_builtin(context, receiver, FVM_DESKTOP_UNLOAD_MAX_ARGS, &target, result, navigation);
 }

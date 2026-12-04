@@ -36,6 +36,7 @@ typedef struct FVM_ScriptSoundRequest
     unsigned int sound_id;  /* Root dictionary ID, or zero to stop all. */
     unsigned long instance; /* Context-local instance token, zero for whole-movie STOP. */
     unsigned long scope;    /* Context-local clip owning an authored or targeted event voice. */
+    unsigned long source;   /* Private detached dictionary identity, or zero for context audio. */
     unsigned int plays;     /* Number of plays, including the first. */
     double seconds;         /* Source offset for START, filled position for POSITION. */
     int volume;             /* Gain from 0 to FVM_SCRIPT_SOUND_GAIN_MAX. */
@@ -79,10 +80,16 @@ FVM_Result fvm_script_sound_mixer_append(FVM_SWFSoundMixer *mixer,
 int fvm_script_sound_mixer_stream_active(const FVM_SWFSoundMixer *mixer, unsigned long instance);
 /* Inspect the voice's numeric Sound identity and initial stereo matrix. */
 unsigned long fvm_script_sound_voice_gains(const FVM_SWFSoundVoice *, double *, unsigned long *);
+void fvm_script_sound_voice_dictionary(const FVM_SWFSoundVoice *, unsigned long *, unsigned int *);
 
 
-/* [GC:] EN: Borrow the library root supplying a clip's authored audio.
- * RU: Получить корень библиотеки, содержащей авторский звук клипа. */
+/* EN: Inspect a detached source's live native voices under the mixer lock.
+ * RU: Проверить активные голоса отдельного источника под блокировкой микшера. */
+int fvm_script_sound_mixer_source_active(const FVM_SWFSoundMixer *, unsigned long, unsigned int);
+
+
+/* [GC:] EN: Borrow the outer timeline supplying the authored voices' play clock.
+ * RU: Получить верхнюю шкалу, задающую часы авторского звука. */
 FVM_Object *fvm_clip_sound_root(FVM_Object *);
 
 

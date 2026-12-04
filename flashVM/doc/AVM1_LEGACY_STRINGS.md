@@ -1,5 +1,19 @@
 # Legacy AVM1 string actions / Старые строковые действия
 
+Loaded SWF 1–5 `Push` and `ConstantPool` string operands widen each byte to the
+corresponding Unicode code unit. Flash Player 7.0.19.0 and 8.0.22.0 returned
+197 for byte `0xc5` and 128 for `0x80` in the loopback probe. The interpreter
+and JIT share operand conversion. The `swf5_encoding` corpus movie checks
+`String.length` in the root timeline. The reference runner checks both literals
+in FWS and CWS movies.
+
+Каждый байт строковых операндов `Push` и `ConstantPool` в SWF 1–5 превращается
+в соответствующую единицу Unicode. Flash Player 7.0.19.0 и 8.0.22.0 вернули
+197 для байта `0xc5` и 128 для `0x80` в пробе через локальный HTTP-сервер.
+Интерпретатор и JIT используют общее преобразование. Фильм `swf5_encoding`
+проверяет `String.length` на корневой шкале времени. Тест reference runner
+проверяет обе строки в FWS и CWS.
+
 v0.100 adds StringEquals (0x13), StringLength (0x14), StringExtract (0x15),
 ToInteger (0x18), StringAdd (0x21), StringLess (0x29), MBStringLength (0x31),
 MBStringExtract (0x35) and StringGreater (0x68). String actions use counted

@@ -48,13 +48,13 @@ build/vm/flashvm_examples_player_muted_stream_main \
 | [fvm_load_memory](../../../include/flashvm/flashvm.h#L90) | Копирует канонический источник в контекст; вход остаётся у вызывающего. |
 | [fvm_standard_install](../../../include/flashvm/standard.h#L22) | Готовит стандартную модель MovieClip, без аудиоустройства. |
 | [fvm_swf_stream_sound_count](../../../include/flashvm/swf_stream_sound.h#L61) | Проверяет root streams и копирует числовой счётчик. |
-| [fvm_movieclip_load_swf_ex](../../../include/flashvm/movieclip.h#L222) | Явный [FVM_SWF_IMPORT_MUTE_ROOT_STREAMS](../../../include/flashvm/movieclip.h#L210); требуется совпадающий источник, выход при отказе null. |
+| [fvm_movieclip_load_swf_ex](../../../include/flashvm/movieclip.h#L223) | Явный [FVM_SWF_IMPORT_MUTE_ROOT_STREAMS](../../../include/flashvm/movieclip.h#L211); требуется совпадающий источник, выход при отказе null. |
 | [fvm_gc_pin](../../../include/flashvm/gc.h#L60) / [fvm_gc_unpin](../../../include/flashvm/gc.h#L70) | Сохраняют/освобождают корень клипа/библиотеки через сборку; владение памятью не передают. |
 | [fvm_gc_step](../../../include/flashvm/gc.h#L116) | Сборка в безопасной точке потока владельца, не внутри callback. |
-| [fvm_movieclip_advance](../../../include/flashvm/movieclip.h#L166) | Исполняет поддержанный root-кадр с отключёнными stream controls. |
+| [fvm_movieclip_advance](../../../include/flashvm/movieclip.h#L167) | Исполняет поддержанный root-кадр с отключёнными stream controls. |
 | [fvm_context_destroy](../../../include/flashvm/flashvm.h#L86) / [fvm_runtime_destroy](../../../include/flashvm/flashvm.h#L78) | Освобождают владение в порядке context, затем runtime. |
 
-Строгий [fvm_movieclip_load_swf](../../../include/flashvm/movieclip.h#L129) по-прежнему отвергает stream controls. Неизвестные
+Строгий [fvm_movieclip_load_swf](../../../include/flashvm/movieclip.h#L130) по-прежнему отвергает stream controls. Неизвестные
 флаги, другой источник, неверные записи root и sprite streams не игнорируются.
 Сжатые блоки остаются непрозрачными: MP3 decode, stream mixing, A/V sync,
 видеокодеки и полная семантика Flash sound не добавлены. Event sound сохраняет
@@ -76,12 +76,12 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_gc_step` | function | [include/flashvm/gc.h:116](../../../include/flashvm/gc.h#L116) |
 | `fvm_gc_unpin` | function | [include/flashvm/gc.h:70](../../../include/flashvm/gc.h#L70) |
 | `fvm_load_memory` | function | [include/flashvm/flashvm.h:90](../../../include/flashvm/flashvm.h#L90) |
-| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:166](../../../include/flashvm/movieclip.h#L166) |
-| `fvm_movieclip_load_swf` | function | [include/flashvm/movieclip.h:129](../../../include/flashvm/movieclip.h#L129) |
-| `fvm_movieclip_load_swf_ex` | function | [include/flashvm/movieclip.h:222](../../../include/flashvm/movieclip.h#L222) |
+| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:167](../../../include/flashvm/movieclip.h#L167) |
+| `fvm_movieclip_load_swf` | function | [include/flashvm/movieclip.h:130](../../../include/flashvm/movieclip.h#L130) |
+| `fvm_movieclip_load_swf_ex` | function | [include/flashvm/movieclip.h:223](../../../include/flashvm/movieclip.h#L223) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../../../include/flashvm/flashvm.h#L74) |
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../../../include/flashvm/flashvm.h#L78) |
 | `fvm_standard_install` | function | [include/flashvm/standard.h:22](../../../include/flashvm/standard.h#L22) |
-| `FVM_SWF_IMPORT_MUTE_ROOT_STREAMS` | macro / define | [include/flashvm/movieclip.h:210](../../../include/flashvm/movieclip.h#L210) |
+| `FVM_SWF_IMPORT_MUTE_ROOT_STREAMS` | macro / define | [include/flashvm/movieclip.h:211](../../../include/flashvm/movieclip.h#L211) |
 | `fvm_swf_stream_sound_count` | function | [include/flashvm/swf_stream_sound.h:61](../../../include/flashvm/swf_stream_sound.h#L61) |
 <!-- source-links:end -->

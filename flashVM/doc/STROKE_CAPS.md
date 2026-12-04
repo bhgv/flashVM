@@ -1,4 +1,4 @@
-# Symmetric LINESTYLE2 caps and bevel joins
+# Symmetric LINESTYLE2 caps and joins
 
 Supported script lineStyle cap/join options are now connected in [SCRIPT_STROKE_STYLES.md](SCRIPT_STROKE_STYLES.md). Earlier file/native checkpoints below do not imply complete extended AS2 semantics.
 
@@ -7,22 +7,25 @@ Selected straight-stroke bounds are now described in [STROKE_BOUNDS.md](STROKE_B
 Selected geometric hit testing is now covered by [STROKE_HIT_TEST.md](STROKE_HIT_TEST.md); exact bounds and nonuniform/shear metrics remain open. The original cap-rendering checkpoint below remains historical.
 
 DefineShape4 now renders matching round, butt (no extension), or square start/end
-caps, combined with round or bevel joins, for solid, linear/focal gradient and
-bitmap strokes. NoClose continues to leave coincident endpoints capped.
-Different start/end caps, miter joins, pixel hinting and non-scaling flags return
+caps with round, bevel or miter joins for solid, linear/focal gradient and bitmap
+strokes. DefineMorphShape2 uses the same join for both endpoints. Miter reads
+an unsigned FIXED8 limit and clips the tip with a perpendicular cut when the
+turn would exceed that distance. The distance is measured in half stroke widths.
+Limits below 1 use 1. NoClose leaves coincident endpoints capped.
+Different start/end caps, pixel hinting and non-scaling flags return
 [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). Reserved cap/join values and reserved bits return
 [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) before unsupported-style classification. Truncated supported
 records remain invalid, and decoder failure preserves the previous result.
 
-[fvm_swf_read_shape](../src/swf/shape.cpp#L325) copies the two style selectors into owned paint metadata.
-[fvm_swf_shape_build](../src/swf/shape_graph.cpp#L137) publishes optional lineCap and lineJoin scalar properties;
-missing properties retain round defaults in old graphs. The renderer reads own
-numeric integral metadata without getters. Invalid, fractional, non-finite or
+[fvm_swf_read_shape](../src/swf/shape.cpp#L325) copies the style selectors and limit into owned paint metadata.
+[fvm_swf_shape_build](../src/swf/shape_graph.cpp#L137) publishes optional lineCap, lineJoin and lineMiterLimit scalars.
+Missing selectors retain round defaults in old graphs. The renderer reads own
+numeric metadata without getters. Cap and join require integers. Invalid, non-finite or
 out-of-range selectors return [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) before that stroke writes any
 pixels. Entire scenes remain non-transactional.
 
-Private per-call selectors in [fvm_path_draw_quality](../src/capi/path_c.cpp#L335),
-[fvm_path_mask_width_quality](../src/capi/path_c.cpp#L557), [fvm_path_gradient_focal_quality](../src/capi/gradient_c.cpp#L315) and
+Private per-call selectors in [fvm_path_draw_quality](../src/capi/path_c.cpp#L336),
+[fvm_path_mask_width_quality](../src/capi/path_c.cpp#L385), [fvm_path_gradient_focal_quality](../src/capi/gradient_c.cpp#L315) and
 [fvm_path_bitmap_paint_quality](../src/capi/bitmap_paint_c.cpp#L230) propagate the same geometry into solid colors,
 gradient/bitmap masks and BitmapData.draw coverage. They borrow all inputs for
 the synchronous call, invoke no callbacks and retain no style/cache state.
@@ -30,10 +33,9 @@ Invalid selectors are rejected before backend selection; valid NO_GRAPHICS
 operations return [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). Existing preparation/OOM ownership contracts
 remain in force. Public C89 functions/layouts retain round defaults and their ABI.
 
-The AGG backend maps to butt_cap, round_cap, square_cap and bevel_join; Cairo maps
-to its matching cap/join enums. Validation in this checkpoint uses native AGG and
-SDK-free no-graphics profiles; Cairo/device/reference acceptance remains separate.
-There is no new AS2 drawing method or argument-coercion policy in this extension.
+AGG supplies the clipped miter geometry directly. Cairo combines bevel coverage
+with the extension at the turn before applying stroke color. The miter fixture
+uses the clipping distances measured on an acute turn in Flash Player 8.0.22.0.
 
 ## Verification and remaining scope
 
@@ -46,7 +48,7 @@ round restoration, 24 binary/channel scene transfers, allocation fault sweeps,
 24 new style banks. The complete 65536-header LINESTYLE2 fixture is updated to
 the expanded admission set.
 
-Miter limits, asymmetric caps, hinting/non-scaling, exact bounds/hit-test behavior
+Asymmetric caps, hinting/non-scaling, exact bounds/hit-test behavior
 for non-round styles, anisotropic/sheared Flash stroke rules, reference raster
 rounding and physical-device/foreign-platform acceptance remain open. All nine
 roadmap stages remain open; this checkpoint extends file rendering only.
@@ -75,9 +77,9 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_path_bitmap_paint_quality` | function | [src/capi/bitmap_paint_c.cpp:230](../src/capi/bitmap_paint_c.cpp#L230) |
-| `fvm_path_draw_quality` | function | [src/capi/path_c.cpp:335](../src/capi/path_c.cpp#L335) |
+| `fvm_path_draw_quality` | function | [src/capi/path_c.cpp:336](../src/capi/path_c.cpp#L336) |
 | `fvm_path_gradient_focal_quality` | function | [src/capi/gradient_c.cpp:315](../src/capi/gradient_c.cpp#L315) |
-| `fvm_path_mask_width_quality` | function | [src/capi/path_c.cpp:557](../src/capi/path_c.cpp#L557) |
+| `fvm_path_mask_width_quality` | function | [src/capi/path_c.cpp:385](../src/capi/path_c.cpp#L385) |
 | `fvm_swf_read_shape` | function | [src/swf/shape.cpp:325](../src/swf/shape.cpp#L325) |
 | `fvm_swf_shape_build` | function | [src/swf/shape_graph.cpp:137](../src/swf/shape_graph.cpp#L137) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |

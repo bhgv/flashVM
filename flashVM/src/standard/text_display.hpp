@@ -5,6 +5,7 @@
 #ifndef FVM_TEXT_DISPLAY_HPP
 #define FVM_TEXT_DISPLAY_HPP
 #include "flashvm/standard_text.h"
+#include "text_html.hpp"
 
 
 /* EN: Propose a Unicode scalar insertion point in field-local pixels, or -1 outside.
@@ -33,5 +34,5 @@ FVM_Result fvm_textfield_visible_path(FVM_Context *, FVM_Object *, const FVM_Tex
  * RU: Скопировать видимые глифы count диапазонов HTML с их подчёркиванием
  * или общим подчёркиванием поля. Поток владельца получает отдельный контур. */
 FVM_Result fvm_textfield_html_visible_path(FVM_Context *, FVM_Object *, const FVM_TextPathRange *ranges,
-    size_t count, bool underline, FVM_Path **out);
+    size_t count, FVM_TextRangeUnderline underline, FVM_Path **out);
 #endif

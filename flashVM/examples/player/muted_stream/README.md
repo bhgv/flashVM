@@ -49,13 +49,13 @@ SDK must match target OS/CPU, and the resulting host must run there.
 | [fvm_load_memory](../../../include/flashvm/flashvm.h#L90) | Copies canonical source into the context before flagged import; input remains caller-owned. |
 | [fvm_standard_install](../../../include/flashvm/standard.h#L22) | Prepares the standard MovieClip model; no audio device. |
 | [fvm_swf_stream_sound_count](../../../include/flashvm/swf_stream_sound.h#L61) | Validates root streams and returns a copied scalar count. |
-| [fvm_movieclip_load_swf_ex](../../../include/flashvm/movieclip.h#L222) | Uses explicit [FVM_SWF_IMPORT_MUTE_ROOT_STREAMS](../../../include/flashvm/movieclip.h#L210); requires matching decoded canonical source, clears output on failure. |
+| [fvm_movieclip_load_swf_ex](../../../include/flashvm/movieclip.h#L223) | Uses explicit [FVM_SWF_IMPORT_MUTE_ROOT_STREAMS](../../../include/flashvm/movieclip.h#L211); requires matching decoded canonical source, clears output on failure. |
 | [fvm_gc_pin](../../../include/flashvm/gc.h#L60) / [fvm_gc_unpin](../../../include/flashvm/gc.h#L70) | Host retains/releases the managed clip/library across collection; neither transfers allocation ownership. |
 | [fvm_gc_step](../../../include/flashvm/gc.h#L116) | Owner-thread safe-point collection, outside callbacks. |
-| [fvm_movieclip_advance](../../../include/flashvm/movieclip.h#L166) | Executes supported root frame behavior while stream controls remain muted. |
+| [fvm_movieclip_advance](../../../include/flashvm/movieclip.h#L167) | Executes supported root frame behavior while stream controls remain muted. |
 | [fvm_context_destroy](../../../include/flashvm/flashvm.h#L86) / [fvm_runtime_destroy](../../../include/flashvm/flashvm.h#L78) | Release managed/native ownership in context-before-runtime order. |
 
-Strict [fvm_movieclip_load_swf](../../../include/flashvm/movieclip.h#L129) still rejects stream controls. Unknown flags, source
+Strict [fvm_movieclip_load_swf](../../../include/flashvm/movieclip.h#L130) still rejects stream controls. Unknown flags, source
 mismatch, malformed root records and sprite streams are not silently ignored.
 Compressed stream bytes remain opaque; this example does not add MP3 decoding,
 stream mixing, A/V sync, video codecs or complete Flash sound semantics. Event
@@ -77,12 +77,12 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_gc_step` | function | [include/flashvm/gc.h:116](../../../include/flashvm/gc.h#L116) |
 | `fvm_gc_unpin` | function | [include/flashvm/gc.h:70](../../../include/flashvm/gc.h#L70) |
 | `fvm_load_memory` | function | [include/flashvm/flashvm.h:90](../../../include/flashvm/flashvm.h#L90) |
-| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:166](../../../include/flashvm/movieclip.h#L166) |
-| `fvm_movieclip_load_swf` | function | [include/flashvm/movieclip.h:129](../../../include/flashvm/movieclip.h#L129) |
-| `fvm_movieclip_load_swf_ex` | function | [include/flashvm/movieclip.h:222](../../../include/flashvm/movieclip.h#L222) |
+| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:167](../../../include/flashvm/movieclip.h#L167) |
+| `fvm_movieclip_load_swf` | function | [include/flashvm/movieclip.h:130](../../../include/flashvm/movieclip.h#L130) |
+| `fvm_movieclip_load_swf_ex` | function | [include/flashvm/movieclip.h:223](../../../include/flashvm/movieclip.h#L223) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../../../include/flashvm/flashvm.h#L74) |
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../../../include/flashvm/flashvm.h#L78) |
 | `fvm_standard_install` | function | [include/flashvm/standard.h:22](../../../include/flashvm/standard.h#L22) |
-| `FVM_SWF_IMPORT_MUTE_ROOT_STREAMS` | macro / define | [include/flashvm/movieclip.h:210](../../../include/flashvm/movieclip.h#L210) |
+| `FVM_SWF_IMPORT_MUTE_ROOT_STREAMS` | macro / define | [include/flashvm/movieclip.h:211](../../../include/flashvm/movieclip.h#L211) |
 | `fvm_swf_stream_sound_count` | function | [include/flashvm/swf_stream_sound.h:61](../../../include/flashvm/swf_stream_sound.h#L61) |
 <!-- source-links:end -->

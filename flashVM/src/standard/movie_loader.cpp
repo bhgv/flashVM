@@ -75,7 +75,7 @@ FVM_Result clip_target(FVM_Context *context, const FVM_Value &value, FVM_Object 
         (value.type == FVM_VALUE_STRING && fvm_movieclip_levels::name(value.string, fvm_string_size(value), true, level));
     if (value.type == FVM_VALUE_NUMBER)
     {
-        if (!(value.number >= 0 && value.number <= FVM_MOVIECLIP_LEVEL_MAX) ||
+        if (!(value.number >= 0 && value.number <= FVM_AVM1_MOVIE_LEVEL_MAX) ||
             value.number != std::floor(value.number))
         {
             return FVM_NOT_FOUND;
@@ -360,7 +360,8 @@ extern "C" FVM_Result fvm_avm1_movie_load_event(FVM_Context *context, FVM_Object
     unsigned int phase, size_t received, size_t total, const char *error, unsigned int http_status)
 {
     FVM_Object *data = 0;
-    if (!usable_loader(context, loader) || state(target, data) != FVM_OK || data->owner != context ||
+    if (!usable(context) || (loader && !usable_loader(context, loader)) ||
+        state(target, data) != FVM_OK || data->owner != context ||
         phase > FVM_AVM1_MOVIE_LOAD_ERROR || (phase == FVM_AVM1_MOVIE_LOAD_ERROR && !error) ||
         received > FVM_MOVIECLIP_CONTENT_MAX_BYTES || total > FVM_MOVIECLIP_CONTENT_MAX_BYTES)
     {
@@ -369,6 +370,12 @@ extern "C" FVM_Result fvm_avm1_movie_load_event(FVM_Context *context, FVM_Object
     try
     {
         FVM_NativeCallGuard guard(context);
+        if (!loader)
+        {
+            return phase == FVM_AVM1_MOVIE_LOAD_COMPLETE &&
+                data->properties.find(FVM_MOVIECLIP_LEVEL_KEY) != data->properties.end() ?
+                apply_query(context, target, data) : FVM_INVALID_ARGUMENT;
+        }
         FVM_Object *counts = 0;
         if (private_object(data, progress_key, counts) != FVM_OK || !counts)
         {

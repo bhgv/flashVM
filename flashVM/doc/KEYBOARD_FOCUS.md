@@ -88,7 +88,7 @@ ownership to another UI. OS focus loss resets physical state separately.
 
 [Runnable C89 tutorial](../examples/embedding/keyboard_listeners/README.md) compares
 ordinary listener routing and explicit native clip selection without a window.
-It calls [`fvm_movieclip_create`](../include/flashvm/movieclip.h#L120) after standard installation, then immediately
+It calls [`fvm_movieclip_create`](../include/flashvm/movieclip.h#L121) after standard installation, then immediately
 selects the returned borrowed clip before allocating handler setup. This protects
 the clip during construction; context destruction covers every error path.
 
@@ -120,7 +120,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_input_set_keyboard_focus` | function | [include/flashvm/keyboard.h:97](../include/flashvm/keyboard.h#L97) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_load_memory` | function | [include/flashvm/flashvm.h:90](../include/flashvm/flashvm.h#L90) |
-| `fvm_movieclip_create` | function | [include/flashvm/movieclip.h:120](../include/flashvm/movieclip.h#L120) |
+| `fvm_movieclip_create` | function | [include/flashvm/movieclip.h:121](../include/flashvm/movieclip.h#L121) |
 | `FVM_MOVIECLIP_REMOVE_MAX_ANCESTORS` | macro / define | [src/standard/movieclip_constants.h:92](../src/standard/movieclip_constants.h#L92) |
 | `FVM_Object` | struct | [src/core/runtime.hpp:208](../src/core/runtime.hpp#L208) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

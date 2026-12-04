@@ -24,22 +24,22 @@ pixels. Выход RGBA заимствуется на render. Ошибки ид�
 
 | API | Назначение и владение; руководство |
 | --- | --- |
-| [`fvm_movieclip_content_info_init`](../../../include/flashvm/movieclip.h#L72) | Заполнить структуру вызывающего и размер ABI без выделения памяти; [MOVIECLIP_CONTENT_INFO.ru.md](../../../doc/MOVIECLIP_CONTENT_INFO.ru.md). |
-| [`fvm_movieclip_get_content_info`](../../../include/flashvm/movieclip.h#L83) | Копировать сведения об источнике/пикселях без скрипта и I/O; ошибка сохраняет результат; [MOVIECLIP_CONTENT_INFO.ru.md](../../../doc/MOVIECLIP_CONTENT_INFO.ru.md). |
+| [`fvm_movieclip_content_info_init`](../../../include/flashvm/movieclip.h#L73) | Заполнить структуру вызывающего и размер ABI без выделения памяти; [MOVIECLIP_CONTENT_INFO.ru.md](../../../doc/MOVIECLIP_CONTENT_INFO.ru.md). |
+| [`fvm_movieclip_get_content_info`](../../../include/flashvm/movieclip.h#L84) | Копировать сведения об источнике/пикселях без скрипта и I/O; ошибка сохраняет результат; [MOVIECLIP_CONTENT_INFO.ru.md](../../../doc/MOVIECLIP_CONTENT_INFO.ru.md). |
 | [`fvm_config_init`](../../../include/flashvm/flashvm.h#L70) | Инициализация структуры вызывающего; API_INDEX.md. |
 | [`fvm_runtime_create`](../../../include/flashvm/flashvm.h#L74) | Внешний владелец, освобождается последним; API_INDEX.md. |
 | [`fvm_context_create`](../../../include/flashvm/flashvm.h#L82) | Владелец managed graph; API_INDEX.md. |
 | [`fvm_standard_install`](../../../include/flashvm/standard.h#L22) | Trusted native classes; API_INDEX.md. |
-| [`fvm_movieclip_create`](../../../include/flashvm/movieclip.h#L120) | Заимствованный экземпляр; MOVIECLIP_TICKS.md. |
+| [`fvm_movieclip_create`](../../../include/flashvm/movieclip.h#L121) | Заимствованный экземпляр; MOVIECLIP_TICKS.md. |
 | [`fvm_gc_pin`](../../../include/flashvm/gc.h#L60) | Удержание графа между вызовами; GC.md. |
 | [`fvm_value_string_size`](../../../include/flashvm/value.h#L67) | Получить длину заимствованного источника без выделения памяти и передачи владения; API_INDEX.md. |
 | [`fvm_value_number`](../../../include/flashvm/value.h#L50) | Scalar без managed storage; API_INDEX.md. |
 | [`fvm_object_set`](../../../include/flashvm/value.h#L106) | Копирование свойства; API_INDEX.md. |
-| [`fvm_movieclip_replace_image`](../../../include/flashvm/movieclip.h#L263) | Заимствование input/source и атомарная замена; IMAGE_LOADING.ru.md. |
-| [`fvm_movieclip_replace_resource`](../../../include/flashvm/movieclip.h#L269) | Dispatch SWF/image по bytes; IMAGE_LOADING.ru.md. |
+| [`fvm_movieclip_replace_image`](../../../include/flashvm/movieclip.h#L264) | Заимствование input/source и атомарная замена; IMAGE_LOADING.ru.md. |
+| [`fvm_movieclip_replace_resource`](../../../include/flashvm/movieclip.h#L270) | Dispatch SWF/image по bytes; IMAGE_LOADING.ru.md. |
 | [`fvm_gc_collect`](../../../include/flashvm/gc.h#L54) | GC при закреплённом экземпляре; GC.md. |
-| [`fvm_movieclip_render`](../../../include/flashvm/movieclip.h#L180) | Синхронно заимствует RGBA output; IMAGE_LOADING.ru.md. |
-| [`fvm_movieclip_unload`](../../../include/flashvm/movieclip.h#L298) | Удаляет content, сохраняет identity/data; MOVIE_UNLOAD.ru.md. |
+| [`fvm_movieclip_render`](../../../include/flashvm/movieclip.h#L181) | Синхронно заимствует RGBA output; IMAGE_LOADING.ru.md. |
+| [`fvm_movieclip_unload`](../../../include/flashvm/movieclip.h#L299) | Удаляет content, сохраняет identity/data; MOVIE_UNLOAD.ru.md. |
 | [`fvm_object_get`](../../../include/flashvm/value.h#L102) | Чтение сохранённого scalar; API_INDEX.md. |
 | [`fvm_context_destroy`](../../../include/flashvm/flashvm.h#L86) | Освобождает graph/pin; API_INDEX.md. |
 | [`fvm_runtime_destroy`](../../../include/flashvm/flashvm.h#L78) | Освобождает runtime после context; API_INDEX.md. |
@@ -51,7 +51,7 @@ C89-пример также читает и меняет `_width` через [fv
 [руководстве свойств](../../../doc/MOVIECLIP_NAMED_PROPERTIES.ru.md).
 
 
-С v0.709 пример инициализирует [FVM_MovieClipContentInfo](../../../include/flashvm/movieclip.h#L59), сверяет длину PNG с исходным
+С v0.709 пример инициализирует [FVM_MovieClipContentInfo](../../../include/flashvm/movieclip.h#L60), сверяет длину PNG с исходным
 RGBA-буфером и размерами, после выгрузки требует явную запись EMPTY. Снимок не
 содержит заимствованных указателей и хранится независимо от графа. Это не измерение
 текущего прогресса передачи.
@@ -70,14 +70,14 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_context_destroy` | function | [include/flashvm/flashvm.h:86](../../../include/flashvm/flashvm.h#L86) |
 | `fvm_gc_collect` | function | [include/flashvm/gc.h:54](../../../include/flashvm/gc.h#L54) |
 | `fvm_gc_pin` | function | [include/flashvm/gc.h:60](../../../include/flashvm/gc.h#L60) |
-| `fvm_movieclip_content_info_init` | function | [include/flashvm/movieclip.h:72](../../../include/flashvm/movieclip.h#L72) |
-| `fvm_movieclip_create` | function | [include/flashvm/movieclip.h:120](../../../include/flashvm/movieclip.h#L120) |
-| `fvm_movieclip_get_content_info` | function | [include/flashvm/movieclip.h:83](../../../include/flashvm/movieclip.h#L83) |
-| `fvm_movieclip_render` | function | [include/flashvm/movieclip.h:180](../../../include/flashvm/movieclip.h#L180) |
-| `fvm_movieclip_replace_image` | function | [include/flashvm/movieclip.h:263](../../../include/flashvm/movieclip.h#L263) |
-| `fvm_movieclip_replace_resource` | function | [include/flashvm/movieclip.h:269](../../../include/flashvm/movieclip.h#L269) |
-| `fvm_movieclip_unload` | function | [include/flashvm/movieclip.h:298](../../../include/flashvm/movieclip.h#L298) |
-| `FVM_MovieClipContentInfo` | struct | [include/flashvm/movieclip.h:59](../../../include/flashvm/movieclip.h#L59) |
+| `fvm_movieclip_content_info_init` | function | [include/flashvm/movieclip.h:73](../../../include/flashvm/movieclip.h#L73) |
+| `fvm_movieclip_create` | function | [include/flashvm/movieclip.h:121](../../../include/flashvm/movieclip.h#L121) |
+| `fvm_movieclip_get_content_info` | function | [include/flashvm/movieclip.h:84](../../../include/flashvm/movieclip.h#L84) |
+| `fvm_movieclip_render` | function | [include/flashvm/movieclip.h:181](../../../include/flashvm/movieclip.h#L181) |
+| `fvm_movieclip_replace_image` | function | [include/flashvm/movieclip.h:264](../../../include/flashvm/movieclip.h#L264) |
+| `fvm_movieclip_replace_resource` | function | [include/flashvm/movieclip.h:270](../../../include/flashvm/movieclip.h#L270) |
+| `fvm_movieclip_unload` | function | [include/flashvm/movieclip.h:299](../../../include/flashvm/movieclip.h#L299) |
+| `FVM_MovieClipContentInfo` | struct | [include/flashvm/movieclip.h:60](../../../include/flashvm/movieclip.h#L60) |
 | `fvm_object_get` | function | [include/flashvm/value.h:102](../../../include/flashvm/value.h#L102) |
 | `fvm_object_set` | function | [include/flashvm/value.h:106](../../../include/flashvm/value.h#L106) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../../../include/flashvm/flashvm.h#L74) |

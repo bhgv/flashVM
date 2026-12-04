@@ -6,17 +6,31 @@
 #include "flashvm/gradient.h"
 #include "flashvm/path.h"
 #include "stroke_constants.h"
+#include <cmath>
+
+
+/* EN: Bound stroke extensions along either axis in half stroke widths.
+ * RU: Ограничить выступ обводки по каждой оси в половинах её толщины. */
+inline double fvm_stroke_extent_factor(unsigned cap, unsigned join, double miter_limit)
+{
+    /* EN: A clipped tip can reach one half width across the angle bisector.
+     * RU: Срез угла может выступать на половину толщины поперёк биссектрисы. */
+    return join == FVM_STROKE_JOIN_MITER ? std::sqrt(miter_limit * miter_limit + 1.0) :
+        cap == FVM_STROKE_CAP_SQUARE ? FVM_STROKE_SQUARE_BOUND_FACTOR : 1.0;
+}
 
 
 /* Analytic round/round curves, straight strokes and certified linear Beziers.
  * Other selected curves return UNSUPPORTED without changing either output. */
 FVM_Result fvm_path_stroke_bounds_style(
-    const FVM_Path *, double width, unsigned cap, unsigned join, FVM_PathBounds *, int *has_segments);
+    const FVM_Path *, double width, unsigned cap, unsigned join, FVM_PathBounds *, int *has_segments,
+    double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT);
 
 
 /* Test geometry with selected caps/joins, independently of raster availability or quality. */
 FVM_Result fvm_path_hit_test_style(
-    const FVM_Path *, double x, double y, double width, int even_odd, int *out, unsigned cap, unsigned join);
+    const FVM_Path *, double x, double y, double width, int even_odd, int *out, unsigned cap, unsigned join,
+    double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT);
 
 
 /* Render vector coverage with per-call AA; no process/global renderer state is changed. */
@@ -27,7 +41,8 @@ FVM_Result fvm_path_draw_quality(const FVM_Path *,
                                  int even_odd,
                                  bool antialias,
                                  unsigned cap = FVM_STROKE_CAP_ROUND,
-                                 unsigned join = FVM_STROKE_JOIN_ROUND);
+                                 unsigned join = FVM_STROKE_JOIN_ROUND,
+                                 double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT);
 /* Composite a source image through a path mask with the selected coverage policy. */
 FVM_Result
 fvm_path_mask_quality(const FVM_Path *, FVM_RasterSurface *, const FVM_RasterSurface *, int even_odd, bool antialias);
@@ -70,7 +85,8 @@ FVM_Result fvm_path_gradient_focal_quality(const FVM_Path *,
                                            double focal,
                                            bool antialias,
                                            unsigned cap = FVM_STROKE_CAP_ROUND,
-                                           unsigned join = FVM_STROKE_JOIN_ROUND);
+                                           unsigned join = FVM_STROKE_JOIN_ROUND,
+                                           double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT);
 
 
 /* A zero width selects fill coverage; a positive width selects backend stroke coverage. */
@@ -81,7 +97,8 @@ FVM_Result fvm_path_mask_width_quality(const FVM_Path *,
                                        int even_odd,
                                        bool antialias,
                                        unsigned cap = FVM_STROKE_CAP_ROUND,
-                                       unsigned join = FVM_STROKE_JOIN_ROUND);
+                                       unsigned join = FVM_STROKE_JOIN_ROUND,
+                                       double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT);
 
 
 /* Sample existing bitmap paint without changing its smoothing option; select only edge AA. */
@@ -99,5 +116,6 @@ FVM_Result fvm_path_bitmap_paint_quality(const FVM_Path *,
                                          int even_odd,
                                          bool antialias,
                                          unsigned cap = FVM_STROKE_CAP_ROUND,
-                                         unsigned join = FVM_STROKE_JOIN_ROUND);
+                                         unsigned join = FVM_STROKE_JOIN_ROUND,
+                                         double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT);
 #endif

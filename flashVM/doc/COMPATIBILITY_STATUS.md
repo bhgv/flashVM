@@ -1,5 +1,61 @@
 # Реестр выполнения / Compatibility status
 
+## v0.1951
+
+Legacy loadMovieNum, unloadMovieNum and GetURL/GetURL2 targeting secondary
+levels use the desktop request queue. SWF and variable loads, initial query
+variables and same-turn replacement and unload run in interpreter and JIT.
+[Level actions](FVM_AVM1_MOVIE_LEVEL_ACTION.md) · [Unloading](MOVIE_UNLOAD.md)
+
+Authored StartSound from separately loaded SWF files resolves in the child
+dictionary. The desktop mixer opens on the first child event, keeps target
+volume and separates equal numeric sound IDs from different movies.
+[MovieClip sound](MOVIECLIP_SOUND.md)
+
+Shape4, MorphShape2 and script lineStyle retain the miter limit. Sharp joins
+clip at that limit for direct and cached rendering, with matching hit
+testing and conservative bounds. TextField keeps color and underline
+through range edits and exposes getDepth and removeTextField under the
+legacy creation and depth rules. [Authored text](SWF_AUTHORED_TEXT.md)
+
+FileReferenceList returns an Array of independent FileReference objects
+from a native chooser callback. The host can report file creator and dates
+and use a separate token for each selection. [Container services](AVM1_HOST_SERVICES.md)
+
+AVM1 reference checks cover corrected try/finally branch ranges, resolver
+fallback, qualified declarations, native Math dispatch and early SWF
+literal decoding, coercion and scope. The trace runner can open a device
+font for fixtures that create TextFields.
+[AVM1 reference runner](SWF_REFERENCE_RUNNER.md)
+
+Старые loadMovieNum, unloadMovieNum и GetURL/GetURL2 с дополнительным
+уровнем работают через очередь настольного плеера. Загрузка SWF и
+переменных, начальные параметры запроса, замена и отмена за один кадр
+проверены в интерпретаторе и JIT.
+[Команды уровней](FVM_AVM1_MOVIE_LEVEL_ACTION.ru.md) · [Выгрузка](MOVIE_UNLOAD.ru.md)
+
+Авторский StartSound в отдельно загруженном SWF обращается к его словарю.
+Настольный микшер открывается по первому звуковому событию, сохраняет
+громкость клипа и различает одинаковые ID из разных фильмов.
+[Звук MovieClip](MOVIECLIP_SOUND.ru.md)
+
+Shape4, MorphShape2 и lineStyle сохраняют предел углового стыка. Острые
+стыки срезаются по этому пределу при прямой отрисовке и через растровый кэш.
+Проверка попаданий учитывает этот контур, а границы охватывают его. TextField
+сохраняет цвет и подчёркивание при правках диапазона. getDepth и
+removeTextField учитывают способ создания поля и его глубину.
+[Текст из SWF](SWF_AUTHORED_TEXT.ru.md)
+
+FileReferenceList возвращает массив самостоятельных FileReference из
+диалога хоста. Хост передаёт автора, даты и отдельную метку каждого файла.
+[Сервисы контейнера](AVM1_HOST_SERVICES.ru.md)
+
+При сверке AVM1 исправлены переходы try/finally, поиск __resolve,
+объявления с путём, нативные вызовы Math, а также строки, преобразования
+и правила видимости ранних версий SWF. Утилита трасс может открыть
+системный шрифт для фильмов с TextField.
+[Сверка AVM1](SWF_REFERENCE_RUNNER.md)
+
 ## v0.1950
 
 The host can bind explicitly authorized ExternalInterface calls and callbacks
@@ -5250,7 +5306,7 @@ API StartSound/SOUNDINFO копирует метаданные без проиг
 
 ### v0.552 — explicit styled StartSound voice output
 
-Implemented / реализовано: [fvm_swf_sound_event_submit](../include/flashvm/swf_sound.h#L196) renders PCM/ADPCM in/out
+Implemented / реализовано: [fvm_swf_sound_event_submit](../include/flashvm/swf_sound.h#L195) renders PCM/ADPCM in/out
 ranges, repetitions and linear mono/stereo envelopes before one guarded output
 callback. Fixed-clock 44100 Hz positions convert without integer overflow;
 explicit zero loops produce no voice. Source/output/envelope storage share a
@@ -5820,7 +5876,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `fvm_path_stroke_gradient` | function | [include/flashvm/gradient.h:82](../include/flashvm/gradient.h#L82) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
-| `fvm_swf_sound_event_submit` | function | [include/flashvm/swf_sound.h:196](../include/flashvm/swf_sound.h#L196) |
+| `fvm_swf_sound_event_submit` | function | [include/flashvm/swf_sound.h:195](../include/flashvm/swf_sound.h#L195) |
 | `FVM_Value` | struct | [include/flashvm/value.h:26](../include/flashvm/value.h#L26) |
 | `FVM_WatchWriteScope` | class | [src/core/watch_write_scope.hpp:9](../src/core/watch_write_scope.hpp#L9) |
 <!-- source-links:end -->

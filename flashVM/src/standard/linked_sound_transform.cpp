@@ -5,6 +5,7 @@
 #include "linked_sound_state.hpp"
 #include "linked_sound_completion.hpp"
 #include "../core/resource_kinds.h"
+#include "movieclip_constants.h"
 #include "flashvm/standard.h"
 
 namespace fvm_linked_sound
@@ -160,11 +161,15 @@ FVM_Result copy_scope(FVM_Context *context, FVM_Object *data, FVM_ScriptSoundReq
 extern "C" FVM_Object *fvm_clip_sound_root(FVM_Object *clip)
 {
     using namespace fvm_movieclip_storage;
-    FVM_Object *data = 0, *library = 0, *root = 0;
-    if (state(clip, data) == FVM_OK && private_object(data, "library", library) == FVM_OK && library &&
-        private_object(library, "root", root) == FVM_OK && root && root->owner == clip->owner)
+    FVM_Object *root = clip;
+    for (unsigned int depth = 0; root && depth < FVM_MOVIECLIP_ROOT_MAX_ANCESTORS; ++depth)
     {
-        return root;
+        FVM_Object *owner = parent(root);
+        if (!owner || owner->owner != root->owner)
+        {
+            return root;
+        }
+        root = owner;
     }
     return clip;
 }
@@ -177,6 +182,25 @@ extern "C" FVM_Result fvm_clip_sound_profile(FVM_Context *context, FVM_Object *c
     if (result != FVM_OK)
     {
         return result;
+    }
+    if (context->swf_sound_source)
+    {
+        using namespace fvm_movieclip_storage;
+        FVM_Object *data = 0, *library = 0;
+        if (state(clip, data) != FVM_OK || private_object(data, "library", library) != FVM_OK ||
+            !library || library->owner != context)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        if (!library->sound_scope)
+        {
+            if (context->script_sound_sequence == FVM_SCRIPT_SOUND_MAX_TICKET)
+            {
+                return FVM_OUT_OF_MEMORY;
+            }
+            library->sound_scope = ++context->script_sound_sequence;
+        }
+        out->source = library->sound_scope;
     }
     FVM_Object *profile = clip_profile(clip);
     if (profile)

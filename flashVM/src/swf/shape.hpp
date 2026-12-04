@@ -3,6 +3,7 @@
 #define FVM_SWF_SHAPE_HPP /* Include guard for decoded shape resources. */
 #include "flashvm/gradient.h"
 #include "format_constants.h"
+#include "../render/stroke_constants.h"
 #include "../details/vector.hpp"
 
 
@@ -38,7 +39,8 @@ struct FVM_SWFShapePaint
     unsigned int bitmap_id;                        /* Referenced bitmap character ID, zero for non-bitmap paints. */
     FVM_Affine bitmap_matrix;                      /* Maps source pixel coordinates to shape-local pixels. */
     unsigned stroke_cap;                           /* Shared start/end LINESTYLE2 cap; zero retains legacy round. */
-    unsigned stroke_join;                          /* LINESTYLE2 round or bevel join selector. */
+    unsigned stroke_join;                          /* LINESTYLE2 round, bevel or miter join selector. */
+    double stroke_miter_limit;                     /* Decoded 8.8 limit for a miter join. */
     bool no_close;                                /* LINESTYLE2 keeps coincident endpoints capped rather than joined. */
     bool stroke;                                  /* Distinguishes a zero-width hairline from a fill. */
     fvm_detail::vector<FVM_PathCommand> commands; /* Owned vector commands in pixel coordinates. */
@@ -48,7 +50,8 @@ struct FVM_SWFShapePaint
     FVM_SWFShapePaint()
         : rgb(0), alpha(100), width(0), gradient_type(0), gradient_spread(0), gradient_interpolation(0),
           gradient_focal(0), bitmap_type(0), bitmap_id(0), stroke_cap(FVM_SWF_LINESTYLE_ROUND),
-          stroke_join(FVM_SWF_LINESTYLE_ROUND), no_close(false), stroke(false)
+          stroke_join(FVM_SWF_LINESTYLE_ROUND), stroke_miter_limit(FVM_STROKE_MITER_DEFAULT_LIMIT),
+          no_close(false), stroke(false)
     {
         bitmap_matrix.xx = bitmap_matrix.yy = 1;
         bitmap_matrix.xy = bitmap_matrix.yx = bitmap_matrix.x0 = bitmap_matrix.y0 = 0;

@@ -42,7 +42,7 @@ int main()
         for (unsigned style = 0; style < 2; ++style)
         {
             FVM_Value prior = part->properties[names[style]], bad;
-            const double values[] = {-1, .5, style ? 2.0 : 3.0, HUGE_VAL, HUGE_VAL - HUGE_VAL};
+            const double values[] = {-1, .5, 3.0, HUGE_VAL, HUGE_VAL - HUGE_VAL};
             for (unsigned i = 0; i < 5; ++i)
             {
                 fvm_value_number(&bad, values[i]);

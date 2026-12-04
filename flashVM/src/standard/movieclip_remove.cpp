@@ -2,6 +2,7 @@
 #include "movieclip_scene.hpp"
 #include "movieclip_mask.hpp"
 #include "movieclip_storage.hpp"
+#include "text_edit.hpp"
 #include <new>
 
 using namespace fvm_movieclip_storage;
@@ -79,7 +80,9 @@ FVM_Result fvm_movieclip_scene_remove(FVM_Context *c, FVM_Object *o)
 
                 fvm_detail::string binding(name.string, fvm_string_size(name));
                 Properties::iterator entry = next_bindings.find(binding);
-                if (entry != next_bindings.end() && entry->second.type == FVM_VALUE_OBJECT && entry->second.object == o)
+                FVM_Object *field = fvm_movieclip_text_field(o);
+                if (entry != next_bindings.end() && entry->second.type == FVM_VALUE_OBJECT &&
+                    (entry->second.object == o || (field && entry->second.object == field)))
                 {
                     next_bindings.erase(binding);
                 }

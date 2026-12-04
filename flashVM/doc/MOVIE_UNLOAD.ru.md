@@ -33,7 +33,7 @@ lockroot и сохранённые обработчики клипа. Новое
 семантики `_lockroot`. Все указатели обязательны; оба экземпляра принадлежат
 контексту. Живой экземпляр включает себя. Отсоединённый узел на выбранном пути
 или завершение пути до предка дают ноль. Успех записывает ноль либо единицу.
-Ошибки состояния, выделения памяти и превышение [`FVM_MOVIECLIP_QUERY_MAX_DEPTH`](../include/flashvm/movieclip.h#L273)
+Ошибки состояния, выделения памяти и превышение [`FVM_MOVIECLIP_QUERY_MAX_DEPTH`](../include/flashvm/movieclip.h#L274)
 не изменяют выход. Ограничение также останавливает циклы. Поток владельца,
 вне GC/уничтожения; оба объекта удерживаются вызывающей стороной до возврата.
 Это моментальная проверка, а не подписка на изменения.
@@ -141,6 +141,26 @@ unload/loader не синтезируются; многоуровневый disp
 `numbered_loading.py` проверяет local/HTTP, отменённые child/root запросы, числовые
 строки, новый вложенный origin, неподдержанные уровни/методы и ошибочный ответ
 в interpreter/JIT.
+
+## Прежние операции на положительных уровнях
+
+Настольный плеер принимает `loadMovieNum(url, level)`,
+`loadVariablesNum(url, level)` и `unloadMovieNum(level)` для целых
+неотрицательных уровней до 2147483647. Загрузчик использует общий с
+MovieClipLoader реестр сцены. Явная цель `_levelN` в GetURL или GetURL2
+выбирает этот уровень. Флаг загрузки переменных GetURL2 загружает поля
+формы и при установленном флаге цели. Загрузка переменных может создать
+пустой уровень. Поля строки запроса URL фильма доступны уровню перед
+выполнением его первого кадра.
+
+Пустой URL фильма ставит выгрузку в очередь. Выгрузка отсутствующего уровня
+проходит без изменения сцены. Выгрузка отменяет прежние запросы к уровню.
+Новый запрос к тому же номеру при обработке получает новый корень. Замена
+нулевого уровня сохраняет прежний запуск нового исходного фильма.
+Настольный плеер сохраняет очередь FIFO и принимает метод по умолчанию
+или явный GET. POST в этих точках входа остаётся открытым.
+[API загрузки по уровням](FVM_AVM1_MOVIE_LEVEL_ACTION.ru.md) · [Проверка нумерованной загрузки](../frontend/tests/numbered_loading.py)
+
 ## Прямые объектные цели с v0.699
 
 Глобальные `loadMovie(url, clip)` и `loadVariables(url, clip)` теперь удерживают
@@ -172,9 +192,9 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_desktop_audio_clear` | function | [frontend/common/audio.h:198](../frontend/common/audio.h#L198) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `fvm_movieclip_attached_to` | function | [include/flashvm/movieclip.h:280](../include/flashvm/movieclip.h#L280) |
-| `FVM_MOVIECLIP_QUERY_MAX_DEPTH` | macro / define | [include/flashvm/movieclip.h:273](../include/flashvm/movieclip.h#L273) |
-| `fvm_movieclip_unload` | function | [include/flashvm/movieclip.h:298](../include/flashvm/movieclip.h#L298) |
+| `fvm_movieclip_attached_to` | function | [include/flashvm/movieclip.h:281](../include/flashvm/movieclip.h#L281) |
+| `FVM_MOVIECLIP_QUERY_MAX_DEPTH` | macro / define | [include/flashvm/movieclip.h:274](../include/flashvm/movieclip.h#L274) |
+| `fvm_movieclip_unload` | function | [include/flashvm/movieclip.h:299](../include/flashvm/movieclip.h#L299) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 <!-- source-links:end -->

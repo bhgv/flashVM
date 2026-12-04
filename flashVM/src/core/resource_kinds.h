@@ -123,4 +123,5 @@
 #define FVM_RESOURCE_NET_STREAM 71     /* Owner-local buffered FLV and traced playback edges. */
 #define FVM_RESOURCE_NET_REMOTING_BATCH 72 /* Private queued or in-flight AMF0 HTTP response receiver. */
 #define FVM_RESOURCE_FILE_REFERENCE 73 /* Nonportable FileReference selection and request state. */
+#define FVM_RESOURCE_FILE_REFERENCE_LIST 74 /* Nonportable FileReferenceList chooser state. */
 #endif

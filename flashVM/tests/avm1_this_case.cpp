@@ -91,7 +91,9 @@ int main()
                 fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                 exit(EXIT_FAILURE);
             }
-            expected = i == 0 || (version <= 6 && i < 4);
+            /* EN: SWF 5 widens the two literal bytes independently. SWF 6 decodes U+0130.
+             * RU: SWF 5 расширяет два байта по отдельности. SWF 6 декодирует U+0130. */
+            expected = i == 0 || (version == 5 && i < 3) || (version == 6 && i < 4);
             if (!(expected ? out.type == FVM_VALUE_OBJECT && out.object == self : out.type == FVM_VALUE_UNDEFINED))
             {
                 fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);

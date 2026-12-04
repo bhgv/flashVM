@@ -18,6 +18,8 @@ struct FVM_SWFSoundVoice
     fvm_detail::vector<FVM_SWFSoundEnvelope> points; /* Retain ordered independent gain/time records. */
     FVM_SWFSoundVoiceInfo info; /* Retain copied geometry and the next sequential frame position. */
     size_t segment;             /* Cache the current envelope interpolation segment across reads. */
+    unsigned int source_id;  /* Original sound ID in a privately loaded dictionary. */
+    unsigned long source;    /* Numeric detached dictionary identity. */
     unsigned long clip_scope; /* Numeric MovieClip scope, or zero when absent. */
     unsigned long script_instance; /* Native AVM1 identity or zero for an authored StartSound. */
     size_t stream_capacity; /* Reserved PCM channel values, or zero for a finite snapshot. */
@@ -26,7 +28,7 @@ struct FVM_SWFSoundVoice
 
 
     /* Initialize every progress field before partially fallible preparation. */
-    FVM_SWFSoundVoice() : segment(0), clip_scope(0), script_instance(0), stream_capacity(0), stream_open(false)
+    FVM_SWFSoundVoice() : segment(0), source_id(0), source(0), clip_scope(0), script_instance(0), stream_capacity(0), stream_open(false)
     {
         std::memset(&info, 0, sizeof(info));
         info.struct_size = sizeof(info);
@@ -233,10 +235,27 @@ extern "C" unsigned long fvm_script_sound_voice_gains(const FVM_SWFSoundVoice *v
 }
 
 
+/* EN: Copy the voice's detached dictionary identity and local sound ID.
+ * RU: Скопировать идентификатор отдельного словаря и номер звука. */
+extern "C" void fvm_script_sound_voice_dictionary(const FVM_SWFSoundVoice *voice,
+    unsigned long *source, unsigned int *id)
+{
+    *source = voice->source;
+    *id = voice->source ? voice->source_id : voice->info.sound_id;
+}
+
+
 /* EN/RU: See script_sound.h. / См. script_sound.h. */
 extern "C" void fvm_script_sound_voice_set_profile(FVM_SWFSoundVoice *voice, const FVM_ScriptSoundRequest *request)
 {
     voice->clip_scope = request->scope;
+    if (request->source)
+    {
+        voice->source_id = voice->info.sound_id;
+        voice->source = request->source;
+        voice->info.sound_id = 0;
+        voice->info.flags &= ~FVM_SWF_SOUND_EVENT_NO_MULTIPLE;
+    }
     fvm_script_sound_gains(request->volume, request->transform, voice->gains);
 }
 
@@ -303,6 +322,8 @@ extern "C" FVM_Result fvm_swf_sound_voice_clone(const FVM_SWFSoundVoice *source,
         copy->segment = source->segment;
         copy->script_instance = source->script_instance;
         copy->clip_scope = source->clip_scope;
+        copy->source_id = source->source_id;
+        copy->source = source->source;
         copy->stream_capacity = source->stream_capacity ? copy->samples.size() : 0;
         copy->stream_open = source->stream_open;
         std::memcpy(copy->gains, source->gains, sizeof(copy->gains));

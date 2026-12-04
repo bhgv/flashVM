@@ -29,6 +29,8 @@
 #include "text_display.hpp"
 #include "text_embedded_font.hpp"
 #include "clip_filters.hpp"
+#include "movieclip_scene.hpp"
+#include "movieclip_storage.hpp"
 
 
 /* Release standard text state owned by the destroyed context. */
@@ -438,9 +440,12 @@ static FVM_Result select_scoped_style(FVM_Context *context, FVM_Object *catalog,
 }
 
 
-/* EN: Apply supplied format attributes within the field's font scope.
- * RU: Применить свойства формата в области шрифтов поля. */
-static FVM_Result merge_style(FVM_Context *c, FVM_Object *format, Style &style, FVM_Object *field = 0)
+/* EN: Apply supplied format attributes within the field's font scope, or
+ * only paint attributes for a partial range. Record supplied paints if requested.
+ * RU: Применить свойства формата в области шрифтов поля или только оформление
+ * для части строки. При запросе записать переданные свойства оформления. */
+static FVM_Result merge_style(FVM_Context *c, FVM_Object *format, Style &style, FVM_Object *field = 0,
+    unsigned *paint = 0, bool range_only = false)
 {
     if (!format || format->owner != c || format->resource_kind != TEXT_FORMAT)
     {
@@ -463,6 +468,17 @@ static FVM_Result merge_style(FVM_Context *c, FVM_Object *format, Style &style, 
             continue;
         }
         const char *name = properties[i];
+        const bool color = !std::strcmp(name, "color");
+        const bool underline = !std::strcmp(name, "underline");
+        if (range_only && !color && !underline)
+        {
+            if (!std::strcmp(name, "kerning") && v.type == FVM_VALUE_BOOLEAN &&
+                (v.boolean != 0) == style.kerning)
+            {
+                continue;
+            }
+            return FVM_UNSUPPORTED;
+        }
         if (std::strcmp(name, "font") == 0)
         {
             if (v.type != FVM_VALUE_STRING || std::memchr(v.string, 0, fvm_string_size(v)))
@@ -505,7 +521,7 @@ static FVM_Result merge_style(FVM_Context *c, FVM_Object *format, Style &style, 
                 return FVM_UNSUPPORTED;
             }
         }
-        else if (std::strcmp(name, "kerning") == 0 || std::strcmp(name, "underline") == 0 ||
+        else if (std::strcmp(name, "kerning") == 0 || underline ||
                  std::strcmp(name, "bold") == 0 || std::strcmp(name, "italic") == 0)
         {
             FVM_Value converted;
@@ -526,9 +542,13 @@ static FVM_Result merge_style(FVM_Context *c, FVM_Object *format, Style &style, 
                     style.variant &= ~bit;
                 }
             }
-            else if (std::strcmp(name, "underline") == 0)
+            else if (underline)
             {
                 style.underline = converted.boolean != 0;
+                if (paint)
+                {
+                    *paint |= FVM_TEXT_PAINT_UNDERLINE;
+                }
             }
             else
             {
@@ -603,19 +623,27 @@ static FVM_Result merge_style(FVM_Context *c, FVM_Object *format, Style &style, 
                     style.block_indent = d;
                 }
             }
-            else if (std::strcmp(name, "color") == 0)
+            else if (color)
             {
                 if (!finite_range(d, 0, 16777215) || d != std::floor(d))
                 {
                     return FVM_INVALID_ARGUMENT;
                 }
                 style.color = (unsigned long)d;
+                if (paint)
+                {
+                    *paint |= FVM_TEXT_PAINT_COLOR;
+                }
             }
             else if (d != 0)
             {
                 return FVM_UNSUPPORTED;
             }
         }
+    }
+    if (range_only)
+    {
+        return FVM_OK;
     }
     if (style.font.size() > FVM_TEXT_FONT_MAX_NAME || std::memchr(style.font.c_str(), 0, style.font.size()))
     {
@@ -1603,6 +1631,52 @@ replace_text(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *
 }
 
 
+/* [GC:] EN: Read the attached field's depth, or detach a script-created
+ * field through the same transaction that updates the parent's depth table.
+ * RU: Прочитать глубину размещённого поля или убрать поле, созданное
+ * скриптом, через транзакцию таблицы глубин родителя. */
+static FVM_Result field_timeline(FVM_Context *context, FVM_Object *field, bool remove, FVM_Value *out)
+{
+    using namespace fvm_movieclip_storage;
+    fvm_value_undefined(out);
+    FVM_Object *node = 0;
+    if (private_object(field, "_text_owner", node) != FVM_OK || !parent(node))
+    {
+        return FVM_OK;
+    }
+    if (node->owner != context || fvm_movieclip_text_field(node) != field)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_Object *data = 0;
+    FVM_Result got = state(node, data);
+    long depth;
+    if (got == FVM_OK)
+    {
+        got = depth_field(data, depth);
+    }
+    if (got != FVM_OK)
+    {
+        return got;
+    }
+    if (!remove)
+    {
+        fvm_value_number(out, depth);
+        return FVM_OK;
+    }
+    if (depth < 0 || data->properties.find("scene_symbol") != data->properties.end())
+    {
+        return FVM_OK;
+    }
+    const FVM_Result result = fvm_movieclip_scene_remove(context, node);
+    if (result == FVM_OK)
+    {
+        context->stage_update_pending = true;
+    }
+    return result;
+}
+
+
 /* Compute and return field method. */
 static FVM_Result
 field_method(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *args, FVM_Value *out, void *userdata)
@@ -1615,6 +1689,10 @@ field_method(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *
     /* Initialization / Инициализация локального состояния. */
     Field *field = (Field *)self->resource;
     const char *name = (const char *)userdata;
+    if (!std::strcmp(name, "getDepth") || !std::strcmp(name, "removeTextField"))
+    {
+        return field_timeline(c, self, name[0] == 'r', out);
+    }
     bool future = std::strcmp(name, "getNewTextFormat") == 0 || std::strcmp(name, "setNewTextFormat") == 0;
     if (name[0] == 'g')
     {
@@ -1645,18 +1723,66 @@ field_method(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *
         }
         return result;
     }
-    if (n != 1 || args[0].type != FVM_VALUE_OBJECT)
+    if (!n || n > 3 || (future && n != 1) || args[n - 1].type != FVM_VALUE_OBJECT)
     {
         return FVM_UNSUPPORTED;
     }
 
     /* Initialization / Инициализация локального состояния. */
+    const char *const text = field->text;
+    const size_t bytes = field->text_size;
+    size_t begin = 0;
+    size_t end = bytes;
+    if (n > 1)
+    {
+        size_t length;
+        const FVM_Result result = text_range(c, text, bytes, n - 1, args, begin, end, length);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (begin == end)
+        {
+            fvm_value_undefined(out);
+            return FVM_OK;
+        }
+    }
+    const bool range_only = begin != 0 || end != bytes;
+    unsigned paints = 0;
     Style next = future ? field->future : field->current;
-    FVM_Result result = merge_style(c, args[0].object, next, self);
+    FVM_Result result = merge_style(c, args[n - 1].object, next, self, &paints, range_only);
     if (result != FVM_OK)
     {
         return result;
     }
+    if (n > 1 && (field->text != text || field->text_size != bytes))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_Object *ranges = 0;
+    if (!future && paints)
+    {
+        const FVM_TextRangeUnderline underline = next.underline ? FVM_TEXT_UNDERLINE_ON : FVM_TEXT_UNDERLINE_OFF;
+        const FVM_TextHTMLRun paint = {begin, end, range_only ? next.color : FVM_TEXT_HTML_DEFAULT_RGB,
+            range_only ? underline : FVM_TEXT_UNDERLINE_INHERIT};
+        result = fvm_text_range_paint(c, self, field->text_size, begin, n == 1 ? field->text_size : end,
+            paint, paints, ranges);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
+    if (range_only)
+    {
+        if (ranges)
+        {
+            fvm_text_range_publish(self, ranges);
+            c->stage_update_pending = true;
+        }
+        fvm_value_undefined(out);
+        return FVM_OK;
+    }
+    FVM_ObjectRootScope range_root(c, ranges);
     result = validate_style_font(c, next);
     if (result != FVM_OK)
     {
@@ -1687,6 +1813,7 @@ field_method(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *
         {
             return result;
         }
+        fvm_text_range_publish(self, ranges);
         field->current.swap(next);
         fvm_value_undefined(out);
         return notification.commit(geometry);
@@ -1872,7 +1999,7 @@ field_get(FVM_Context *c, FVM_Object *self, unsigned int, const FVM_Value *, FVM
     }
     if (!std::strcmp(name, "htmlText"))
     {
-        return fvm_text_html_get(c, self, field->text, field->text_size, out);
+        return fvm_text_html_get(c, self, field->text, field->text_size, field->current.underline, out);
     }
     if (std::strcmp(name, "text") == 0)
     {
@@ -2255,6 +2382,16 @@ field_set(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *arg
             {
                 return FVM_INVALID_ARGUMENT;
             }
+            FVM_Object *ranges = 0;
+            const FVM_TextHTMLRun inherited = {0, field->text_size, FVM_TEXT_HTML_DEFAULT_RGB,
+                FVM_TEXT_UNDERLINE_INHERIT};
+            result = fvm_text_range_paint(c, self, field->text_size, 0, field->text_size,
+                inherited, FVM_TEXT_PAINT_COLOR, ranges);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+            fvm_text_range_publish(self, ranges);
             field->current.color = field->future.color = (unsigned long)d;
         }
         else
@@ -2801,12 +2938,13 @@ static FVM_Result create_field(FVM_Context *c, const char *font_name, const fvm_
         FVM_NativeEntry selection;
         selection.callback = fvm_textfield_replace_selection;
         object->methods["replaceSel"] = selection;
-        const char *unimplemented_methods[] = {"removeTextField", "getDepth"};
-        for (size_t i = 0; i < sizeof(unimplemented_methods) / sizeof(unimplemented_methods[0]); ++i)
+        const char *scene_methods[] = {"removeTextField", "getDepth"};
+        for (size_t i = 0; i < sizeof(scene_methods) / sizeof(scene_methods[0]); ++i)
         {
             FVM_NativeEntry entry;
-            entry.callback = unsupported;
-            object->methods[unimplemented_methods[i]] = entry;
+            entry.callback = field_method;
+            entry.userdata = (void *)scene_methods[i];
+            object->methods[scene_methods[i]] = entry;
         }
         *out = object;
         return FVM_OK;
@@ -2986,7 +3124,9 @@ const char *field_selectors[] = {"getTextFormat",
                                  "password",
                                  "restrict",
                                  "embedFonts",
-                                 "condenseWhite"};
+                                 "condenseWhite",
+                                 "getDepth",
+                                 "removeTextField"};
 
 
 /* Capture snapshot of style. */
@@ -3138,7 +3278,9 @@ const char *fvm_text_callback_selector(FVM_NativeFunction callback, void *userda
     const char *name = (const char *)userdata;
     for (size_t i = 0; i < sizeof(field_selectors) / sizeof(field_selectors[0]); ++i)
     {
-        if (!std::strcmp(name, field_selectors[i]) && ((id == 201) == (i < FVM_TEXT_FIELD_METHOD_SELECTORS)) &&
+        const bool method = i < FVM_TEXT_FIELD_METHOD_SELECTORS || !std::strcmp(field_selectors[i], "getDepth") ||
+            !std::strcmp(field_selectors[i], "removeTextField");
+        if (!std::strcmp(name, field_selectors[i]) && ((id == 201) == method) &&
             (id != 203 || !std::strcmp(name, "htmlText") || !std::strcmp(name, "password") ||
              !std::strcmp(name, "restrict") || !std::strcmp(name, "embedFonts") || !std::strcmp(name, "condenseWhite") ||
              i < FVM_TEXT_FIELD_WRITABLE_SELECTORS ||
@@ -3184,6 +3326,20 @@ void fvm_textfield_upgrade_accessor(const char *name, FVM_AccessorEntry &entry)
         entry.setter = field_set;
         entry.userdata = fvm_text_callback_userdata(fvm_text_callback_id(field_get), name);
     }
+}
+
+
+/* [GC:] EN/RU: See text_state.hpp. / См. text_state.hpp. */
+bool fvm_textfield_upgrade_scene_method(const char *name, FVM_NativeEntry &entry)
+{
+    if (!name || entry.callback != unsupported || entry.userdata || entry.root || entry.collector_entry ||
+        (std::strcmp(name, "getDepth") && std::strcmp(name, "removeTextField")))
+    {
+        return false;
+    }
+    entry.callback = field_method;
+    entry.userdata = fvm_text_callback_userdata(fvm_text_callback_id(field_method), name);
+    return true;
 }
 
 

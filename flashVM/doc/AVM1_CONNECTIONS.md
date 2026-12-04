@@ -170,7 +170,7 @@ open. [Linux socket port](../ports/linux/local_ipc.c) ·
 ## Embedding
 
 [`fvm_advance`](../include/flashvm/flashvm.h#L97) delivers connection callbacks, including on idle calls that
-advance zero frames. [`fvm_movieclip_advance`](../include/flashvm/movieclip.h#L166) also delivers them after each
+advance zero frames. [`fvm_movieclip_advance`](../include/flashvm/movieclip.h#L167) also delivers them after each
 tick. Custom owner loops can call [`fvm_avm1_poll_connections`](../include/flashvm/avm1_connections.h#L51) directly.
 The worker owns the TCP connection and byte buffers. ActionScript callbacks
 run on the context owner.
@@ -189,7 +189,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_avm1_poll_connections` | function | [include/flashvm/avm1_connections.h:51](../include/flashvm/avm1_connections.h#L51) |
 | `fvm_avm1_set_xml_socket_policy` | function | [include/flashvm/avm1_connections.h:33](../include/flashvm/avm1_connections.h#L33) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:166](../include/flashvm/movieclip.h#L166) |
+| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:167](../include/flashvm/movieclip.h#L167) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Runtime` | struct | [src/core/runtime.hpp:259](../src/core/runtime.hpp#L259) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |

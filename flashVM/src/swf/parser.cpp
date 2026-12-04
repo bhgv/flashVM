@@ -110,6 +110,19 @@ FVM_Result inspect_fws(const unsigned char *p, size_t size, FVM_SWFInfo *info)
 } // namespace
 
 
+/* EN/RU: See decode.hpp. / См. decode.hpp. */
+FVM_Result fvm_swf_inspect_canonical(const unsigned char *data, size_t size, FVM_SWFInfo *info)
+{
+    if (!data || size < 14 || !info || info->struct_size != sizeof(*info) ||
+        data[0] != 'F' || data[1] != 'W' || data[2] != 'S' || data[3] < 1 || data[3] > 8 ||
+        read32(data + 4) != size)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    return inspect_fws(data, size, info);
+}
+
+
 /* Decode swf. */
 FVM_Result
 fvm_swf_decode(const void *data, size_t size, size_t limit, fvm_detail::vector<unsigned char> &bytes, FVM_SWFInfo *info)
@@ -123,7 +136,9 @@ fvm_swf_decode(const void *data, size_t size, size_t limit, fvm_detail::vector<u
     {
         return FVM_UNSUPPORTED;
     }
-    if (p[0] == 'C' && p[3] < 6)
+    /* EN: Flash Player 7 and 8 also accept zlib-compressed SWF 5 movies.
+     * RU: Flash Player 7 и 8 читают и фильмы SWF 5, сжатые zlib. */
+    if (p[0] == 'C' && p[3] < FVM_SWF_VERSION_5)
     {
         return FVM_INVALID_ARGUMENT;
     }

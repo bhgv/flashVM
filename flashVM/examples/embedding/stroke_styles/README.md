@@ -56,7 +56,7 @@ Cairo, nonuniform transforms or full Flash reference compatibility.
 | [fvm_runtime_create](../../../include/flashvm/flashvm.h#L74) | Create the owned runtime synchronously; destroy it after all contexts. |
 | [fvm_context_create](../../../include/flashvm/flashvm.h#L82) | Create an isolated owned context whose objects remain context-owned. |
 | [fvm_standard_install](../../../include/flashvm/standard.h#L22) | Synchronously install built-in script methods in this context. |
-| [fvm_movieclip_create](../../../include/flashvm/movieclip.h#L120) | Create a context-owned clip; root it before later VM work. |
+| [fvm_movieclip_create](../../../include/flashvm/movieclip.h#L121) | Create a context-owned clip; root it before later VM work. |
 | [fvm_gc_pin](../../../include/flashvm/gc.h#L60) | Acquire one host GC root for a borrowed clip or bounds object. |
 | [fvm_value_undefined](../../../include/flashvm/value.h#L46) | Initialize or reset a caller-owned value; no owned allocation. |
 | [fvm_value_number](../../../include/flashvm/value.h#L50) | Copy a scalar operand into caller-owned storage. |
@@ -64,7 +64,7 @@ Cairo, nonuniform transforms or full Flash reference compatibility.
 | [fvm_value_string](../../../include/flashvm/value.h#L58) | Borrow a static literal for the synchronous method call; keep it alive. |
 | [fvm_object_call](../../../include/flashvm/value.h#L184) | Synchronously coerce/copy lineStyle, append geometry, query hitTest or allocate getBounds; arguments are borrowed and returned objects are context-owned. |
 | [fvm_object_get](../../../include/flashvm/value.h#L102) | Read a copied numeric bounds property while its owner is pinned; getters may execute. |
-| [fvm_movieclip_render](../../../include/flashvm/movieclip.h#L180) | Synchronously borrow the host surface; report UNSUPPORTED without a renderer. |
+| [fvm_movieclip_render](../../../include/flashvm/movieclip.h#L181) | Synchronously borrow the host surface; report UNSUPPORTED without a renderer. |
 | [fvm_gc_unpin](../../../include/flashvm/gc.h#L70) | Release exactly one acquired root; never access the object after context teardown. |
 | [fvm_context_destroy](../../../include/flashvm/flashvm.h#L86) | Finalize all context-owned clips and temporary results after dropping roots. |
 | [fvm_runtime_destroy](../../../include/flashvm/flashvm.h#L78) | Release the runtime only after destroying its context. |
@@ -85,8 +85,8 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_context_destroy` | function | [include/flashvm/flashvm.h:86](../../../include/flashvm/flashvm.h#L86) |
 | `fvm_gc_pin` | function | [include/flashvm/gc.h:60](../../../include/flashvm/gc.h#L60) |
 | `fvm_gc_unpin` | function | [include/flashvm/gc.h:70](../../../include/flashvm/gc.h#L70) |
-| `fvm_movieclip_create` | function | [include/flashvm/movieclip.h:120](../../../include/flashvm/movieclip.h#L120) |
-| `fvm_movieclip_render` | function | [include/flashvm/movieclip.h:180](../../../include/flashvm/movieclip.h#L180) |
+| `fvm_movieclip_create` | function | [include/flashvm/movieclip.h:121](../../../include/flashvm/movieclip.h#L121) |
+| `fvm_movieclip_render` | function | [include/flashvm/movieclip.h:181](../../../include/flashvm/movieclip.h#L181) |
 | `fvm_object_call` | function | [include/flashvm/value.h:184](../../../include/flashvm/value.h#L184) |
 | `fvm_object_get` | function | [include/flashvm/value.h:102](../../../include/flashvm/value.h#L102) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../../../include/flashvm/flashvm.h#L74) |

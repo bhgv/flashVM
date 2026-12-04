@@ -6,7 +6,7 @@ Current round/hairline correction: [contract](ROUND_STROKE_BOUNDS.md). The separ
 
 [MovieClip.lineStyle](../src/standard/movieclip.cpp#L1438) now connects supported Flash Player 8 option strings to the
 same selected stroke geometry used by restored LINESTYLE2 records. It supports
-round, none (butt) and square caps and round/bevel joins on solid and linear,
+round, none (butt) and square caps and round, bevel and miter joins on solid and linear,
 radial or interior focal-gradient strokes. The reference signature is Adobe's
 [AS2 MovieClip.lineStyle](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html#lineStyle()).
 This is a bounded implementation, not full lineStyle or SWF <= 8 acceptance.
@@ -21,8 +21,8 @@ This is a bounded implementation, not full lineStyle or SWF <= 8 acceptance.
 | pixelHinting | SWF8/host Boolean conversion; false/default supported, true returns [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). |
 | noScale | SWF8/host string conversion; normal/default supported, other modes return [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). |
 | capsStyle | SWF8/host string conversion; round/default, none and square supported. |
-| jointStyle | SWF8/host string conversion; round/default and bevel supported; miter/unknown values return [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). |
-| miterLimit | Ignored for supported non-miter joins; no conversion is performed. Miter is rejected before this argument is used. |
+| jointStyle | SWF8/host string conversion; round/default, bevel and miter. Unknown values return [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). |
+| miterLimit | For miter joins, finite numbers clamp to 1–255 and omitted or undefined values default to 3. Other joins skip the argument. The limit measures the distance from the turn to the cut in half stroke widths. |
 
 Loaded SWF1-7 retain existing basic-method visibility and ignore all additional
 arguments without invoking their conversions. Unloaded host contexts expose the
@@ -30,7 +30,7 @@ latest supported options. This does not establish correct pre-SWF6 visibility.
 Optional undefined color/alpha/options retain defaults. Other option values use
 counted string conversion: an embedded-NUL suffix does not match a valid keyword.
 Unsupported keywords are explicit errors rather than silent round substitution.
-Non-finite thickness/color/alpha inputs return [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47); conversion failures retain
+Non-finite thickness, color, alpha and selected miterLimit inputs return [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47); conversion failures retain
 their original status. Unknown/coercion/non-finite Flash edge behavior remains
 separate reference acceptance.
 
@@ -38,8 +38,7 @@ separate reference acceptance.
 
 [line_style](../src/standard/movieclip.cpp#L1438) converts width/color/alpha through [line_number](../src/standard/movieclip.cpp#L1379), then [line_options](../src/standard/movieclip.cpp#L1392)
 handles Boolean hinting and scale/cap/join strings before publication, in argument
-order; optional strings are compared by [line_option](../src/standard/movieclip.cpp#L1371). No supported code path
-converts miterLimit. User conversion callbacks can run script and mutate state;
+order; optional strings are compared by [line_option](../src/standard/movieclip.cpp#L1371). Only the miter branch converts miterLimit after the join string. User conversion callbacks can run script and mutate state;
 those deliberate side effects are not rolled back. The staged state is copied
 after conversion so their latest fill/drawing state is retained.
 
@@ -50,7 +49,7 @@ allocation failure or unsupported/failed conversion cannot partially replace
 this current style, apart from user callback side effects. Previously completed
 paint records and their gradient edges remain independent.
 
-When drawing begins a new record, optional lineCap/lineJoin scalars are copied
+When drawing begins a new record, optional lineCap, lineJoin and lineMiterLimit scalars are copied
 from current state. A later lineStyle call starts a separate record; clear resets
 the selectors. beginFill/endFill and lineGradientStyle retain the selected line
 style as appropriate. Round defaults remain absent, preserving old graphs.
@@ -70,7 +69,7 @@ verifies square-cap bounds and a corner hit, then checks an opaque corner pixel
 when AGG rendering is available. NO_GRAPHICS still executes geometry checks.
 The tutorial uses ordinary error handling and explicitly roots its result object.
 
-Miter, pixel hinting, non-scaling modes, exact curved envelopes, legacy round
+Pixel hinting, non-scaling modes, exact curved envelopes, legacy round
 hairline bounds, nonuniform/shear Flash metrics, independent full player-reference
 coercion/raster acceptance, Cairo and physical devices remain open. All nine
 roadmap stages and complete SWF <= 8 compatibility remain open.
@@ -88,6 +87,7 @@ roadmap stages and complete SWF <= 8 compatibility remain open.
 | [movieclip_script_stroke_gradients](../tests/movieclip_script_stroke_gradients.cpp) | Eighteen linear/radial/focal style cases |
 | [movieclip_script_stroke_curves](../tests/movieclip_script_stroke_curves.cpp) | 48 quadratic and corner-path cases |
 | [movieclip_script_stroke_quality](../tests/movieclip_script_stroke_quality.cpp) | 96 quality/style/paint combinations |
+| [movieclip_script_stroke_miter](../tests/movieclip_script_stroke_miter.cpp) | Flash Player 8 miter cut, bounds, hits and retained coverage |
 | [movieclip_script_stroke_bounds](../tests/movieclip_script_stroke_bounds.cpp) | Selected bounds and shape hits |
 | [movieclip_script_stroke_mixed](../tests/movieclip_script_stroke_mixed.cpp) | Fill/current/path style independence |
 | [movieclip_script_stroke_callbacks](../tests/movieclip_script_stroke_callbacks.cpp) | Ordered callbacks, failure recovery and fill side effects |

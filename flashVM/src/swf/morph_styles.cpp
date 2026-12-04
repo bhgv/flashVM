@@ -138,12 +138,22 @@ FVM_Result line(FVM_SWFReader &reader, bool extended, FVM_SWFMorphPaint &paint)
         {
             return FVM_INVALID_ARGUMENT;
         }
-        if (cap != end_cap || join > FVM_SWF_LINESTYLE_BEVEL || special)
+        if (cap != end_cap || special)
         {
             return FVM_UNSUPPORTED;
         }
         paint.start.stroke_cap = paint.end.stroke_cap = cap;
         paint.start.stroke_join = paint.end.stroke_join = join;
+        if (join == FVM_SWF_LINESTYLE_MITER)
+        {
+            const double limit = reader.integer(2) / FVM_SWF_LINESTYLE_MITER_SCALE;
+            if (!reader.good())
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            paint.start.stroke_miter_limit = paint.end.stroke_miter_limit =
+                limit < FVM_STROKE_MITER_MIN_LIMIT ? FVM_STROKE_MITER_MIN_LIMIT : limit;
+        }
         if (has_fill)
         {
             return fill(reader, extended, paint);

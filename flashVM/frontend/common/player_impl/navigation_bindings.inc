@@ -80,7 +80,14 @@ static FVM_Result install_load_functions(FVM_Context *context, FVM_DesktopNaviga
     if (status == FVM_OK)
     {
         status = fvm_register_function_rooted_bytes(
-            context, "loadMovieNum", strlen("loadMovieNum"), load_numbered_builtin, navigation, 0);
+            context, "loadMovieNum", strlen("loadMovieNum"), load_numbered_builtin,
+            &navigation->builtins[FVM_DESKTOP_LOAD_MOVIE_GLOBAL], 0);
+    }
+    if (status == FVM_OK)
+    {
+        status = fvm_register_function_rooted_bytes(
+            context, "loadVariablesNum", strlen("loadVariablesNum"), load_numbered_builtin,
+            &navigation->builtins[FVM_DESKTOP_LOAD_VARIABLES_GLOBAL], 0);
     }
     if (status == FVM_OK)
     {

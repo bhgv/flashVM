@@ -10,6 +10,8 @@
 #include "../core/execution_work_scope.hpp"
 #include "../swf/sound_event_constants.h"
 #include "../swf/sound_event_index.hpp"
+#include "../swf/sound_source.hpp"
+#include "../swf/decode.hpp"
 #include <cmath>
 #include <cstring>
 #include <new>
@@ -36,6 +38,94 @@ struct DeliveryScope
         context->movieclip_sound_busy = false;
     }
 };
+/* EN: Convert one hex digit stored in the movie graph.
+ * RU: Преобразовать шестнадцатеричную цифру из графа фильма. */
+int nibble(char value)
+{
+    if (value >= '0' && value <= '9')
+    {
+        return value - '0';
+    }
+    return value >= 'a' && value <= 'f' ? value - 'a' + 10 : -1;
+}
+
+
+/* [GC:] EN: Validate a rooted frame table's audio against its canonical source.
+ * Independently loaded movies decode their saved FWS into caller-owned storage.
+ * RU: Проверить звук удерживаемой таблицы кадров по каноническому источнику.
+ * Отдельно загруженные фильмы восстанавливают FWS в буфере вызывающей стороны. */
+FVM_Result source_bytes(FVM_Context *context, FVM_Object *frames, FVM_ExecutionWorkScope &work,
+    fvm_detail::vector<unsigned char> &decoded, FVM_SWFInfo &info, FVM_SWFSoundSource &source)
+{
+    using namespace fvm_movieclip_storage;
+    FVM_Value encoded;
+    if (field(frames, "sound_source", encoded) != FVM_OK || encoded.type != FVM_VALUE_STRING || !encoded.string ||
+        fvm_string_size(encoded) % FVM_MOVIECLIP_SOUND_HEX_PER_BYTE)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const size_t size = fvm_string_size(encoded) / FVM_MOVIECLIP_SOUND_HEX_PER_BYTE;
+    const Properties::const_iterator separate = frames->properties.find("detached_sound_source");
+    if (separate != frames->properties.end())
+    {
+        if (separate->second.type != FVM_VALUE_NUMBER || separate->second.number != 1)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        const size_t limit = context->runtime->config.memory_limit_bytes ? context->runtime->config.memory_limit_bytes :
+            FVM_SWF_DEFAULT_LIMIT;
+        if (size > limit)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        decoded.resize(size);
+        for (size_t i = 0; i < size; ++i)
+        {
+            const FVM_Result charged = work.step();
+            if (charged != FVM_OK)
+            {
+                return charged;
+            }
+            const int high = nibble(encoded.string[i * FVM_MOVIECLIP_SOUND_HEX_PER_BYTE]);
+            const int low = nibble(encoded.string[i * FVM_MOVIECLIP_SOUND_HEX_PER_BYTE + 1]);
+            if (high < 0 || low < 0)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            decoded[i] = static_cast<unsigned char>((high << FVM_MOVIECLIP_SOUND_NIBBLE_SHIFT) | low);
+        }
+        info.struct_size = sizeof(info);
+        const FVM_Result result = fvm_swf_inspect_canonical(decoded.begin(), size, &info);
+        if (result == FVM_OK)
+        {
+            source.bytes = &decoded;
+            source.info = &info;
+        }
+        return result;
+    }
+    if (!context->swf_loaded || size != context->swf_bytes.size())
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const char *digits = "0123456789abcdef";
+    for (size_t i = 0; i < size; ++i)
+    {
+        const FVM_Result charged = work.step();
+        if (charged != FVM_OK)
+        {
+            return charged;
+        }
+        const unsigned char byte = context->swf_bytes[i];
+        if (encoded.string[i * FVM_MOVIECLIP_SOUND_HEX_PER_BYTE] !=
+                digits[byte >> FVM_MOVIECLIP_SOUND_NIBBLE_SHIFT] ||
+            encoded.string[i * FVM_MOVIECLIP_SOUND_HEX_PER_BYTE + 1] !=
+                digits[byte & FVM_MOVIECLIP_SOUND_NIBBLE_MASK])
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+    }
+    return FVM_OK;
+}
 } // namespace
 
 
@@ -130,36 +220,22 @@ FVM_Result fvm_movieclip_sound_run(FVM_Context *context, FVM_Object *clip, FVM_O
             }
         }
     }
-    Properties::iterator source = source_frames->properties.find("sound_source");
-    if (source == source_frames->properties.end())
+    if (source_frames->properties.find("sound_source") == source_frames->properties.end())
     {
         return list ? FVM_INVALID_ARGUMENT : FVM_OK;
     }
-    if (source->second.type != FVM_VALUE_STRING || !source->second.string ||
-        !context->swf_loaded || fvm_value_string_size(&source->second) % FVM_MOVIECLIP_SOUND_HEX_PER_BYTE ||
-        fvm_value_string_size(&source->second) / FVM_MOVIECLIP_SOUND_HEX_PER_BYTE != context->swf_bytes.size())
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    const char *digits = "0123456789abcdef";
-    for (size_t i = 0; i < context->swf_bytes.size(); ++i)
-    {
-        FVM_Result charged = work.step();
-        if (charged != FVM_OK)
-        {
-            return charged;
-        }
-        unsigned char byte = context->swf_bytes[i];
-        if (source->second.string[i * FVM_MOVIECLIP_SOUND_HEX_PER_BYTE] !=
-                digits[byte >> FVM_MOVIECLIP_SOUND_NIBBLE_SHIFT] ||
-            source->second.string[i * FVM_MOVIECLIP_SOUND_HEX_PER_BYTE + 1] !=
-                digits[byte & FVM_MOVIECLIP_SOUND_NIBBLE_MASK])
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-    }
     try
     {
+        fvm_detail::vector<unsigned char> decoded;
+        FVM_SWFInfo info;
+        FVM_SWFSoundSource source = {};
+        const FVM_Result selected_source = source_bytes(context, source_frames, work, decoded, info, source);
+        if (selected_source != FVM_OK)
+        {
+            return selected_source;
+        }
+        FVM_SWFSoundSourceScope audio(context, source.bytes ? &source : 0);
+        const size_t source_size = fvm_swf_sound_source_bytes(context).size();
         /* [GC:] The caller's native barrier retains source values through host callbacks.
          * Capture by ordinal rather than map insertion order and validate the entire batch
          * before publishing its first external effect. */
@@ -179,7 +255,7 @@ FVM_Result fvm_movieclip_sound_run(FVM_Context *context, FVM_Object *clip, FVM_O
             Slots::const_iterator event = list->indexed.find((unsigned long)index);
             if (event == list->indexed.end() || event->second.type != FVM_VALUE_NUMBER ||
                 !(event->second.number >= 0 &&
-                  event->second.number < context->swf_bytes.size() / FVM_SWF_SOUND_EVENT_MIN_BYTES) ||
+                  event->second.number < source_size / FVM_SWF_SOUND_EVENT_MIN_BYTES) ||
                 event->second.number != std::floor(event->second.number))
             {
                 return FVM_INVALID_ARGUMENT;
@@ -278,34 +354,43 @@ FVM_Result fvm_movieclip_button_sound(FVM_Context *context, FVM_Object *data, un
     {
         return FVM_OK;
     }
-    const FVM_Value &value = found->second;
-    unsigned long button = 0;
-    if (value.type != FVM_VALUE_NUMBER ||
-        !(value.number >= 0 && value.number < context->swf_bytes.size() / FVM_SWF_SOUND_EVENT_MIN_BYTES) ||
-        value.number != std::floor(value.number) ||
-        integer_field(definition, "id", FVM_SCENE_MAX_CHARACTER_ID, button) != FVM_OK || !button)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    const size_t ordinal = (size_t)value.number;
-    result = fvm_swf_check_button_sound(context, ordinal, (unsigned int)button, (unsigned int)slot);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    if (!context->movieclip_sound_callback)
-    {
-        return FVM_UNSUPPORTED;
-    }
-    FVM_Object *library = 0, *root = 0;
+    FVM_Object *library = 0, *root = 0, *root_data = 0, *frames = 0;
     result = private_object(data, "library", library);
     if (result != FVM_OK || !library || private_object(library, "root", root) != FVM_OK || !root ||
-        root->owner != context || context->movieclip_sound_busy)
+        root->owner != context || context->movieclip_sound_busy || state(root, root_data) != FVM_OK ||
+        private_object(root_data, "frames", frames) != FVM_OK || !frames || frames->owner != context)
     {
         return FVM_INVALID_ARGUMENT;
     }
     try
     {
+        FVM_ExecutionWorkScope work(context);
+        fvm_detail::vector<unsigned char> decoded;
+        FVM_SWFInfo info;
+        FVM_SWFSoundSource source = {};
+        result = source_bytes(context, frames, work, decoded, info, source);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        FVM_SWFSoundSourceScope audio(context, source.bytes ? &source : 0);
+        const FVM_Value &value = found->second;
+        unsigned long button = 0;
+        if (value.type != FVM_VALUE_NUMBER ||
+            !(value.number >= 0 && value.number <
+                fvm_swf_sound_source_bytes(context).size() / FVM_SWF_SOUND_EVENT_MIN_BYTES) ||
+            value.number != std::floor(value.number) ||
+            integer_field(definition, "id", FVM_SCENE_MAX_CHARACTER_ID, button) != FVM_OK || !button)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        const size_t ordinal = static_cast<size_t>(value.number);
+        result = fvm_swf_check_button_sound(context, ordinal, static_cast<unsigned int>(button),
+            static_cast<unsigned int>(slot));
+        if (result != FVM_OK || !context->movieclip_sound_callback)
+        {
+            return result == FVM_OK ? FVM_UNSUPPORTED : result;
+        }
         DeliveryScope scope(context);
         return context->movieclip_sound_callback(context, root, ordinal, context->movieclip_sound_userdata);
     }

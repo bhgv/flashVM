@@ -6,8 +6,8 @@ ordinal capture and require no source VM after preparation.
 
 
 [Русский](SOUND_SNAPSHOT.ru.md). This supplements [root sound delivery](MOVIECLIP_SOUND.md).
-[`fvm_movieclip_advance`](../include/flashvm/movieclip.h#L166) delivers root StartSound notifications through
-[`fvm_movieclip_set_sound_callback`](../include/flashvm/movieclip.h#L25); no audio device is opened by these changes.
+[`fvm_movieclip_advance`](../include/flashvm/movieclip.h#L167) delivers root StartSound notifications through
+[`fvm_movieclip_set_sound_callback`](../include/flashvm/movieclip.h#L26); no audio device is opened by these changes.
 
 A sound-bearing frame's private `sounds` table is a dense zero-based list, bounded
 by [`FVM_MOVIECLIP_SOUND_MAX_FRAME_EVENTS`](../src/standard/movieclip_sound_constants.h#L8) (65536). Delivery captures scalar event
@@ -79,9 +79,9 @@ not audio playback or original-Player scheduling evidence.
 
 ## Metadata work (v0.639)
 
-The allocation-free read-only queries [`fvm_swf_sound_count`](../include/flashvm/swf_sound.h#L166), [`fvm_swf_sound_info`](../include/flashvm/swf_sound.h#L174),
-[`fvm_swf_sound_at`](../include/flashvm/swf_sound.h#L170), [`fvm_swf_sound_event_count`](../include/flashvm/swf_sound.h#L70), [`fvm_swf_sound_event_at`](../include/flashvm/swf_sound.h#L74) and
-[`fvm_swf_sound_event_envelope`](../include/flashvm/swf_sound.h#L78) now share native work and worker stops with their
+The allocation-free read-only queries [`fvm_swf_sound_count`](../include/flashvm/swf_sound.h#L165), [`fvm_swf_sound_info`](../include/flashvm/swf_sound.h#L173),
+[`fvm_swf_sound_at`](../include/flashvm/swf_sound.h#L169), [`fvm_swf_sound_event_count`](../include/flashvm/swf_sound.h#L69), [`fvm_swf_sound_event_at`](../include/flashvm/swf_sound.h#L73) and
+[`fvm_swf_sound_event_envelope`](../include/flashvm/swf_sound.h#L77) now share native work and worker stops with their
 caller. `sound_at` keeps both scans in one scope; an event lookup keeps its event
 scan and selected dictionary resolution in one scope. Host calls start a fresh
 query budget; queries inside the sound callback inherit the delivery budget.
@@ -158,7 +158,7 @@ channels, destroys the source context, collects traced strings, checks rejection
 explicit repair/retry with destination-owned callbacks in interpreter/native JIT.
 The existing full delivery allocation sweep also covers index preparation.
 
-[`fvm_movieclip_define_frame`](../include/flashvm/movieclip.h#L149) retains the sound-table identity of a valid existing
+[`fvm_movieclip_define_frame`](../include/flashvm/movieclip.h#L150) retains the sound-table identity of a valid existing
 imported frame when replacing its actions/label. The new record is fully prepared
 before publication; allocation failure leaves the old frame/sound table intact.
 This prevents a supported action replacement from silently dropping sounds or
@@ -197,19 +197,19 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `FVM_ExecutionWorkScope` | class | [src/core/execution_work_scope.hpp:11](../src/core/execution_work_scope.hpp#L11) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:166](../include/flashvm/movieclip.h#L166) |
-| `fvm_movieclip_define_frame` | function | [include/flashvm/movieclip.h:149](../include/flashvm/movieclip.h#L149) |
-| `fvm_movieclip_set_sound_callback` | function | [include/flashvm/movieclip.h:25](../include/flashvm/movieclip.h#L25) |
+| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:167](../include/flashvm/movieclip.h#L167) |
+| `fvm_movieclip_define_frame` | function | [include/flashvm/movieclip.h:150](../include/flashvm/movieclip.h#L150) |
+| `fvm_movieclip_set_sound_callback` | function | [include/flashvm/movieclip.h:26](../include/flashvm/movieclip.h#L26) |
 | `FVM_MOVIECLIP_SOUND_MAX_FRAME_EVENTS` | macro / define | [src/standard/movieclip_sound_constants.h:8](../src/standard/movieclip_sound_constants.h#L8) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
-| `fvm_swf_sound_at` | function | [include/flashvm/swf_sound.h:170](../include/flashvm/swf_sound.h#L170) |
-| `fvm_swf_sound_count` | function | [include/flashvm/swf_sound.h:166](../include/flashvm/swf_sound.h#L166) |
-| `fvm_swf_sound_event_at` | function | [include/flashvm/swf_sound.h:74](../include/flashvm/swf_sound.h#L74) |
-| `fvm_swf_sound_event_count` | function | [include/flashvm/swf_sound.h:70](../include/flashvm/swf_sound.h#L70) |
-| `fvm_swf_sound_event_envelope` | function | [include/flashvm/swf_sound.h:78](../include/flashvm/swf_sound.h#L78) |
+| `fvm_swf_sound_at` | function | [include/flashvm/swf_sound.h:169](../include/flashvm/swf_sound.h#L169) |
+| `fvm_swf_sound_count` | function | [include/flashvm/swf_sound.h:165](../include/flashvm/swf_sound.h#L165) |
+| `fvm_swf_sound_event_at` | function | [include/flashvm/swf_sound.h:73](../include/flashvm/swf_sound.h#L73) |
+| `fvm_swf_sound_event_count` | function | [include/flashvm/swf_sound.h:69](../include/flashvm/swf_sound.h#L69) |
+| `fvm_swf_sound_event_envelope` | function | [include/flashvm/swf_sound.h:77](../include/flashvm/swf_sound.h#L77) |
 | `fvm_swf_sound_frame_ordinals` | function | [src/swf/sound_event_index.hpp:34](../src/swf/sound_event_index.hpp#L34) |
-| `fvm_swf_sound_info` | function | [include/flashvm/swf_sound.h:174](../include/flashvm/swf_sound.h#L174) |
+| `fvm_swf_sound_info` | function | [include/flashvm/swf_sound.h:173](../include/flashvm/swf_sound.h#L173) |
 | `FVM_SWF_SOUND_MAX_FRAME_ORDINALS` | macro / define | [src/swf/sound_event_constants.h:14](../src/swf/sound_event_constants.h#L14) |
 | `FVM_SWFSoundInfo` | struct | [include/flashvm/swf_sound.h:16](../include/flashvm/swf_sound.h#L16) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |

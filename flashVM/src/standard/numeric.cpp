@@ -32,6 +32,7 @@
 #include "stage_update.hpp"
 #include "stage_update_constants.h"
 #include "flashvm/execution.h"
+#include "flashvm/function.h"
 #include "number_state.hpp"
 #include "../avm1/coercion.hpp"
 #include "error_state.hpp"
@@ -366,7 +367,8 @@ enum Operation
     ROUND,
     SIN,
     SQRT,
-    TAN
+    TAN,
+    UNKNOWN_MATH_METHOD
 };
 
 
@@ -479,6 +481,9 @@ FVM_Result math_operation(FVM_Context *c, unsigned int count, const FVM_Value *a
     {
         switch (op)
         {
+        case UNKNOWN_MATH_METHOD:
+            result = nan_value();
+            break;
         case ABS:
             result = std::fabs(x);
             break;
@@ -578,6 +583,45 @@ MATH_WRAPPER(math_sin, SIN)
 MATH_WRAPPER(math_sqrt, SQRT)
 /* Dispatch this Math operation through the shared numeric implementation. */
 MATH_WRAPPER(math_tan, TAN)
+MATH_WRAPPER(math_unknown, UNKNOWN_MATH_METHOD)
+
+
+/* EN: Resolve AVM1 Math IDs independently of graph IDs and writable script properties.
+ * RU: Разрешать индексы Math AVM1 независимо от ID графа и изменяемых свойств скрипта. */
+FVM_Result math_asnative(FVM_Context *c, FVM_Object *, unsigned int count, const FVM_Value *args, FVM_Value *out, void *)
+{
+    static const FVM_NativeFunction operations[] = {
+        math_abs, math_min, math_max, math_sin, math_cos, math_atan2, math_tan, math_exp, math_log,
+        math_sqrt, math_round, math_random, math_floor, math_ceil, math_atan, math_asin, math_acos, math_pow
+    };
+    fvm_value_undefined(out);
+    if (!c->swf_loaded || count != 2)
+    {
+        return FVM_OK;
+    }
+    FVM_Value category, index;
+    FVM_Result status = fvm_exec_to_number(c, 1, args, &category);
+    if (status == FVM_OK)
+    {
+        status = fvm_exec_to_number(c, 1, args + 1, &index);
+    }
+    if (status != FVM_OK || category.number != FVM_MATH_ASNATIVE_CATEGORY)
+    {
+        return status;
+    }
+    const size_t size = sizeof(operations) / sizeof(operations[0]);
+    const FVM_NativeFunction callback = index.number >= 0 && index.number < size
+                                           ? operations[(size_t)index.number]
+                                           : math_unknown;
+    FVM_Object *function = 0;
+    status = fvm_function_create_native(c, callback, 0, 0, &function);
+    if (status == FVM_OK)
+    {
+        out->type = FVM_VALUE_OBJECT;
+        out->object = function;
+    }
+    return status;
+}
 #undef MATH_WRAPPER
 
 
@@ -1010,6 +1054,14 @@ FVM_Result fvm_primitive_activate_loaded(FVM_Context *c)
 /* Map a native numeric callback to its stable serialization identifier. */
 unsigned long fvm_numeric_callback_id(FVM_NativeFunction callback)
 {
+    if (callback == math_asnative)
+    {
+        return FVM_MATH_ASNATIVE_CALLBACK;
+    }
+    if (callback == math_unknown)
+    {
+        return FVM_MATH_UNKNOWN_CALLBACK;
+    }
     unsigned long limbo = fvm_limbo_callback_id(callback);
     if (limbo)
     {
@@ -1092,6 +1144,14 @@ unsigned long fvm_numeric_callback_id(FVM_NativeFunction callback)
 /* Restore a native numeric callback from its stable serialization identifier. */
 FVM_NativeFunction fvm_numeric_callback_from_id(unsigned long id)
 {
+    if (id == FVM_MATH_ASNATIVE_CALLBACK)
+    {
+        return math_asnative;
+    }
+    if (id == FVM_MATH_UNKNOWN_CALLBACK)
+    {
+        return math_unknown;
+    }
     FVM_NativeFunction limbo = fvm_limbo_callback(id);
     if (limbo)
     {
@@ -1248,6 +1308,7 @@ extern "C" FVM_Result fvm_standard_install(FVM_Context *c)
                                "NaN",
                                "Infinity",
                                "Error",
+                               "ASnative",
                                "parseInt",
                                "parseFloat",
                                "escape",
@@ -1433,10 +1494,13 @@ extern "C" FVM_Result fvm_standard_install(FVM_Context *c)
         fvm_detail::map<fvm_detail::string, FVM_Value> globals = c->global->properties;
         /* [GC:] Stage constant descriptors and captures before publishing either map. */
         fvm_detail::map<fvm_detail::string, FVM_AccessorEntry> accessors = c->global->accessors;
+        fvm_detail::map<fvm_detail::string, FVM_NativeEntry> methods = c->global->methods;
         /* Keep constant attributes atomic with their descriptors and initial values. */
         fvm_detail::map<fvm_detail::string, unsigned int> attributes = c->global->attributes;
         fvm_detail::map<fvm_detail::string, FVM_NativeEntry> functions = c->functions;
         fvm_detail::map<fvm_detail::string, FVM_NativeEntry> constructors = c->constructors;
+        methods["ASnative"].callback = math_asnative;
+        attributes["ASnative"] = FVM_PROPERTY_DONT_ENUM;
         FVM_Object *math = 0;
         FVM_Result result = fvm_object_create(c, &math);
         if (result != FVM_OK)
@@ -1752,6 +1816,7 @@ extern "C" FVM_Result fvm_standard_install(FVM_Context *c)
             constructors.find("Array")->second.root->properties.find("prototype")->second.object;
         c->global->properties.swap(globals);
         c->global->accessors.swap(accessors);
+        c->global->methods.swap(methods);
         c->global->attributes.swap(attributes);
         c->functions.swap(functions);
         c->constructors.swap(constructors);

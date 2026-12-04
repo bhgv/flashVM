@@ -4,6 +4,9 @@
 #include "flashvm/property.h"
 
 #define FVM_MATH_CONSTANT_COUNT 8U                        /* E, logarithms, PI and square-root constants. */
+#define FVM_MATH_ASNATIVE_CATEGORY 200U /* EN: AVM1 Math category. RU: Категория Math в AVM1. */
+#define FVM_MATH_ASNATIVE_CALLBACK 175UL /* EN: Stable ASnative graph ID. RU: Постоянный ID ASnative в графе. */
+#define FVM_MATH_UNKNOWN_CALLBACK 176UL /* EN: Stable Math fallback ID. RU: Постоянный ID резерва Math. */
 #define FVM_MATH_LOADED_PROPERTY_FLAGS                                                                                 \
     (FVM_PROPERTY_BUILTIN_FLAGS | FVM_PROPERTY_READ_ONLY) /* Protected loaded methods/constants. */
 /* Correctly rounded binary64 values; independent of host libm evaluation. */

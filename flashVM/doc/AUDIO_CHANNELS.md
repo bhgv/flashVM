@@ -185,9 +185,9 @@ control, not evidence of audible sound-card playback.
 
 ## Dedicated SWF event voices
 
-[`fvm_swf_sound_event_submit`](../include/flashvm/swf_sound.h#L196) binds a channel to its first successful nonempty
+[`fvm_swf_sound_event_submit`](../include/flashvm/swf_sound.h#L195) binds a channel to its first successful nonempty
 StartSound resource. Binding persists through stop/reload until close. A different
-ID is rejected by event submit and [fvm_swf_sound_submit](../include/flashvm/swf_sound.h#L201); generic writes remain
+ID is rejected by event submit and [fvm_swf_sound_submit](../include/flashvm/swf_sound.h#L200); generic writes remain
 host-managed. Ordinary starts require inactive channels; no-multiple suppresses
 when any bound same-ID voice is active in this context. Resource SyncStop attempts
 all matching voices, preserving other IDs/unbound output/contexts and the first
@@ -225,6 +225,6 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_AudioChannel` | struct | [src/multimedia/audio/channel.hpp:7](../src/multimedia/audio/channel.hpp#L7) |
 | `FVM_MediaFrame` | struct | [include/flashvm/multimedia.h:40](../include/flashvm/multimedia.h#L40) |
 | `FVM_MediaOutput` | struct | [include/flashvm/multimedia.h:80](../include/flashvm/multimedia.h#L80) |
-| `fvm_swf_sound_event_submit` | function | [include/flashvm/swf_sound.h:196](../include/flashvm/swf_sound.h#L196) |
-| `fvm_swf_sound_submit` | function | [include/flashvm/swf_sound.h:201](../include/flashvm/swf_sound.h#L201) |
+| `fvm_swf_sound_event_submit` | function | [include/flashvm/swf_sound.h:195](../include/flashvm/swf_sound.h#L195) |
+| `fvm_swf_sound_submit` | function | [include/flashvm/swf_sound.h:200](../include/flashvm/swf_sound.h#L200) |
 <!-- source-links:end -->

@@ -46,9 +46,9 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_avm1_movie_load_event` | function | [include/flashvm/avm1_movie_loader.h:39](../include/flashvm/avm1_movie_loader.h#L39) |
-| `fvm_avm1_set_movie_request` | function | [include/flashvm/avm1_movie_loader.h:30](../include/flashvm/avm1_movie_loader.h#L30) |
-| `FVM_AVM1MovieRequest` | callback typedef | [include/flashvm/avm1_movie_loader.h:25](../include/flashvm/avm1_movie_loader.h#L25) |
+| `fvm_avm1_movie_load_event` | function | [include/flashvm/avm1_movie_loader.h:56](../include/flashvm/avm1_movie_loader.h#L56) |
+| `fvm_avm1_set_movie_request` | function | [include/flashvm/avm1_movie_loader.h:31](../include/flashvm/avm1_movie_loader.h#L31) |
+| `FVM_AVM1MovieRequest` | callback typedef | [include/flashvm/avm1_movie_loader.h:26](../include/flashvm/avm1_movie_loader.h#L26) |
 | `FVM_Context` | struct | [src/core/runtime.hpp:343](../src/core/runtime.hpp#L343) |
 | `fvm_gc_pin` | function | [include/flashvm/gc.h:60](../include/flashvm/gc.h#L60) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |

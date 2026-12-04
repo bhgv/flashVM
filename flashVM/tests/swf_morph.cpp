@@ -5,6 +5,7 @@
 #define FVM_SHAPE_FIXTURE_ONLY
 #include "swf_shape.cpp"
 #include "../src/swf/morph.hpp"
+#include "../src/swf/reader.hpp"
 
 namespace
 {
@@ -185,11 +186,37 @@ void transfer(FVM_Context *context, FVM_Context *other, FVM_Object *root)
     verify(other, copy.object, 2);
     verify(context, root, 1);
 }
+
+
+/* EN: Verify the shared unsigned FIXED8 limit precedes paired RGBA values.
+ * RU: Проверить общий беззнаковый предел FIXED8 перед парой значений RGBA. */
+void miter_styles()
+{
+    const unsigned char styles[] = {
+        0, 1,                          /* No fills and one stroke. */
+        160, 0, 240, 0,                /* Start and end widths in twips. */
+        0x60, 1, 0x80, 1,             /* Butt caps, miter join, limit 1.5. */
+        255, 0, 0, 255, 0, 0, 255, 255 /* Opaque red to opaque blue. */
+    };
+    FVM_SWFReader reader(styles, sizeof(styles));
+    FVM_SWFMorphPaints fills, lines;
+    expect(fvm_swf_read_morph_styles(reader, true, fills, lines) == FVM_OK && lines.size() == 1,
+        "read both ends of a miter style");
+    const FVM_SWFMorphPaint &paint = lines[0];
+    expect(paint.start.stroke_join == 2 && paint.end.stroke_join == 2 &&
+        paint.start.stroke_miter_limit == 1.5 && paint.end.stroke_miter_limit == 1.5 &&
+        paint.start.rgb == 0xff0000 && paint.end.rgb == 0x0000ff, "preserve miter limit and paired colors");
+    FVM_SWFReader short_reader(styles, 9);
+    lines.clear();
+    expect(fvm_swf_read_morph_styles(short_reader, true, fills, lines) == FVM_INVALID_ARGUMENT && lines.empty(),
+        "reject a truncated miter limit");
+}
 }
 
 
 int main()
 {
+    miter_styles();
     FVM_Config config;
     FVM_Runtime *runtime = 0;
     FVM_Context *context = 0, *other = 0;

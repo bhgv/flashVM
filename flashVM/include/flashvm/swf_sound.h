@@ -22,8 +22,7 @@ typedef struct FVM_SWFSoundInfo
     unsigned int bits_per_sample; /* Header 8/16-bit flag; compressed codecs can ignore it. */
     unsigned int channels;        /* Header mono/stereo count; supported MP3 uses effective MPEG channels. */
     unsigned long sample_count;   /* Declared sample frames, including both channels of each stereo pair. */
-    const unsigned char
-        *data;                    /* Borrowed complete SoundData bytes, valid until successful reload or context destruction. */
+    const unsigned char *data;     /* Borrowed SoundData until reload/destruction, or callback return for a separate clip. */
     size_t data_size;             /* Exact SoundData byte count; codec-specific prefixes are retained. */
 } FVM_SWFSoundInfo;
 

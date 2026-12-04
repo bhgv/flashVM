@@ -26,6 +26,25 @@ enum FVM_TextHTMLMode
 };
 
 
+/* EN: Underline choice for a range of text, independent of the field default.
+ * RU: Настройка подчёркивания диапазона независимо от формата всего поля. */
+enum FVM_TextRangeUnderline
+{
+    FVM_TEXT_UNDERLINE_INHERIT, /* Use the field default. */
+    FVM_TEXT_UNDERLINE_ON,      /* Explicitly underline the range. */
+    FVM_TEXT_UNDERLINE_OFF      /* Suppress underlining within the range. */
+};
+
+
+/* EN: Fields supplied by a TextFormat paint update.
+ * RU: Свойства оформления, переданные в изменении TextFormat. */
+enum FVM_TextPaintChange
+{
+    FVM_TEXT_PAINT_COLOR = 1U,    /* The update supplies a color. */
+    FVM_TEXT_PAINT_UNDERLINE = 2U /* The update supplies an underline choice. */
+};
+
+
 /* EN: One contiguous plain-text range with the active HTML paint style.
  * RU: Один диапазон открытого текста с действующим оформлением HTML. */
 struct FVM_TextHTMLRun
@@ -33,8 +52,16 @@ struct FVM_TextHTMLRun
     size_t first;       /* Inclusive UTF-8 byte boundary. */
     size_t last;        /* Exclusive UTF-8 byte boundary. */
     unsigned long rgb;  /* RGB24 or FVM_TEXT_HTML_DEFAULT_RGB. */
-    bool underline;     /* An enclosing U tag enables underlining. */
+    FVM_TextRangeUnderline underline; /* Inherited or explicit underline. */
 };
+
+
+/* EN: Resolve a span's underline against the uniform field style.
+ * RU: Вычислить подчёркивание диапазона с учётом общего формата поля. */
+inline bool fvm_text_range_underlined(FVM_TextRangeUnderline style, bool inherited)
+{
+    return style == FVM_TEXT_UNDERLINE_INHERIT ? inherited : style == FVM_TEXT_UNDERLINE_ON;
+}
 
 
 /* EN: Parse markup to plain text and paint spans. Replace inherited kerning
@@ -72,6 +99,21 @@ FVM_Result fvm_text_html_format(FVM_Object *field, size_t bytes, size_t first, s
     bool underline, FVM_Object *format);
 
 
+/* [GC:] EN: Stage the paint changes at UTF-8 bytes [first,last) in a field
+ * of bytes bytes. Apply just the selected FVM_TextPaintChange bits from paint.
+ * Set state to the new managed range graph, or null when no update is needed.
+ * RU: Подготовить изменения оформления [first,last) поля длиной bytes байтов
+ * UTF-8. Использовать только отмеченные свойства paint. Вернуть в state
+ * новый управляемый граф диапазонов или null при отсутствии изменений. */
+FVM_Result fvm_text_range_paint(FVM_Context *, FVM_Object *field, size_t bytes, size_t first, size_t last,
+    const FVM_TextHTMLRun &paint, unsigned changes, FVM_Object *&state);
+
+
+/* [GC:] EN: Publish the prepared ranges to field if state contains an update.
+ * RU: Опубликовать подготовленные диапазоны поля, если state содержит изменение. */
+void fvm_text_range_publish(FVM_Object *field, FVM_Object *state);
+
+
 /* [GC:] EN: Stage paint range adjustment for one plain-text replacement.
  * RU: Подготовить обновление диапазонов для одной замены текста. */
 FVM_Result fvm_text_html_replace(FVM_Context *, FVM_Object *field, size_t bytes,
@@ -80,7 +122,8 @@ FVM_Result fvm_text_html_replace(FVM_Context *, FVM_Object *field, size_t bytes,
 
 /* [GC:] EN: Return authored markup, or reconstruct escaped text and surviving styles.
  * RU: Вернуть исходную разметку либо восстановить экранированный текст и оформление. */
-FVM_Result fvm_text_html_get(FVM_Context *, FVM_Object *field, const char *text, size_t size, FVM_Value *out);
+FVM_Result fvm_text_html_get(FVM_Context *, FVM_Object *field, const char *text, size_t size, bool underline,
+    FVM_Value *out);
 
 
 /* [GC:] EN: Copy counted bytes into the context's string heap.

@@ -21,8 +21,8 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_avm1_file_update` | function | [include/flashvm/avm1_file_reference.h:78](../include/flashvm/avm1_file_reference.h#L78) |
-| `FVM_AVM1FileUpdate` | struct | [include/flashvm/avm1_file_reference.h:46](../include/flashvm/avm1_file_reference.h#L46) |
+| `fvm_avm1_file_update` | function | [include/flashvm/avm1_file_reference.h:97](../include/flashvm/avm1_file_reference.h#L97) |
+| `FVM_AVM1FileUpdate` | struct | [include/flashvm/avm1_file_reference.h:50](../include/flashvm/avm1_file_reference.h#L50) |
 | `FVM_Context` | struct | [src/core/runtime.hpp:343](../src/core/runtime.hpp#L343) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |

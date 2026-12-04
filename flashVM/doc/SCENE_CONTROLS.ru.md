@@ -1,6 +1,6 @@
 # Снимки управляющих записей сцены — v0.634
 
-[English](SCENE_CONTROLS.md). При [`fvm_movieclip_advance`](../include/flashvm/movieclip.h#L166) размещение символа SWF
+[English](SCENE_CONTROLS.md). При [`fvm_movieclip_advance`](../include/flashvm/movieclip.h#L167) размещение символа SWF
 может вызвать зарегистрированный конструктор. Раньше он мог заменить будущий
 элемент списка, изменить его скалярные поля, очистить список или добавить новое
 размещение прямо в текущий обход. Теперь значимые поля управляющих записей кадра
@@ -77,7 +77,7 @@ children/пропусков/вложенности/насыщения. Два н
 
 ## Граф сцены и старые глубины (v0.636)
 
-[`fvm_movieclip_scene_children`](../src/standard/movieclip.cpp#L4365) проверяет владельца private state/таблицы и лимит
+[`fvm_movieclip_scene_children`](../src/standard/movieclip.cpp#L4398) проверяет владельца private state/таблицы и лимит
 [`FVM_MOVIECLIP_ADVANCE_MAX_CHILDREN`](../src/standard/movieclip_constants.h#L33) до нормализации старых глубин. Выходной указатель
 публикуется только при успехе. Непустая ненормализованная таблица предварительно
 расходует единицу на child; исчерпание бюджета сохраняет прежние индексы и отсутствие
@@ -130,9 +130,9 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `FVM_ExecutionWorkScope` | class | [src/core/execution_work_scope.hpp:11](../src/core/execution_work_scope.hpp#L11) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:166](../include/flashvm/movieclip.h#L166) |
+| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:167](../include/flashvm/movieclip.h#L167) |
 | `FVM_MOVIECLIP_ADVANCE_MAX_CHILDREN` | macro / define | [src/standard/movieclip_constants.h:33](../src/standard/movieclip_constants.h#L33) |
 | `FVM_MOVIECLIP_MAX_SCENE_CONTROLS` | macro / define | [src/standard/movieclip_constants.h:26](../src/standard/movieclip_constants.h#L26) |
-| `fvm_movieclip_scene_children` | function | [src/standard/movieclip.cpp:4365](../src/standard/movieclip.cpp#L4365) |
+| `fvm_movieclip_scene_children` | function | [src/standard/movieclip.cpp:4398](../src/standard/movieclip.cpp#L4398) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 <!-- source-links:end -->

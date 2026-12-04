@@ -84,16 +84,16 @@ int main(void)
     fvm_context_destroy(context);
     fvm_runtime_destroy(runtime);
 
-    for (version = 6; version <= 8; ++version)
+    for (version = 5; version <= 8; ++version)
     {
         cws[3] = (unsigned char)version;
-        if (!(fvm_swf_inspect(cws, size, &info) == FVM_OK))
+        if (!(fvm_swf_inspect(cws, size, &info) == FVM_OK && info.version == version))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
         }
     }
-    cws[3] = 5;
+    cws[3] = 4;
     if (!(fvm_swf_inspect(cws, size, &info) == FVM_INVALID_ARGUMENT))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);

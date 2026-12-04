@@ -11,6 +11,11 @@
 #define FVM_STROKE_JOIN_ROUND 0U
 /* Bevel join connects the outer edges with a straight segment. */
 #define FVM_STROKE_JOIN_BEVEL 1U
+/* Miter join follows the outer edges up to its configured limit. */
+#define FVM_STROKE_JOIN_MITER 2U
+#define FVM_STROKE_MITER_MIN_LIMIT 1.0         /* Ratios below one use the minimum limit. */
+#define FVM_STROKE_MITER_DEFAULT_LIMIT 3.0     /* Default supplied by ActionScript lineStyle. */
+#define FVM_STROKE_MITER_MAX_LIMIT 255.99609375 /* Largest unsigned 8.8 value in an authored stroke. */
 /* Conservative axis expansion for square caps on curves: half-width times sqrt(2). */
 #define FVM_STROKE_SQUARE_BOUND_FACTOR 1.4142135623730951
 #endif

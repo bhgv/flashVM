@@ -531,7 +531,7 @@ static FVM_Result execute_impl(FVM_Context *c,
         {
             return FVM_INVALID_ARGUMENT;
         }
-        if (bounded && (actions.empty() || actions.back().op != FVM_AVM1_ACTION_END))
+        if (!shared && bounded && (actions.empty() || actions.back().op != FVM_AVM1_ACTION_END))
         {
             /* Model the exact record boundary as a terminal action, without changing source bytes.
              */
@@ -763,7 +763,8 @@ static FVM_Result execute_impl(FVM_Context *c,
                                      0,
                                      &execution,
                                      base + record.body + record.sizes[FVM_AVM1_TRY_BODY_INDEX],
-                                     depth + 1);
+                                     depth + 1,
+                                     true);
                     if (!c->swf_loaded && !(record.flags & FVM_AVM1_TRY_CATCH_REGISTER))
                     {
                         if (had_binding)
@@ -800,7 +801,8 @@ static FVM_Result execute_impl(FVM_Context *c,
                                                       0,
                                                       &execution,
                                                       base + start,
-                                                      depth + 1);
+                                                      depth + 1,
+                                                      true);
                     if (final_result != FVM_OK || execution.returned)
                     {
                         result = final_result;
@@ -2497,6 +2499,12 @@ static FVM_Result execute_impl(FVM_Context *c,
                         return FVM_INVALID_ARGUMENT;
                     }
                     size_t target = delta < 0 ? a.next - (size_t)(-delta) : a.next + (size_t)delta;
+                    if (shared && bounded && target == size)
+                    {
+                        /* EN: A structured block can end without executing a synthetic instruction.
+                         * RU: Структурный блок может завершиться без синтетической инструкции. */
+                        return FVM_OK;
+                    }
                     if (skip_catch && target == size + skip_catch)
                     {
                         /* EN: A jump over Catch completes Try so its enclosing Finally still runs.

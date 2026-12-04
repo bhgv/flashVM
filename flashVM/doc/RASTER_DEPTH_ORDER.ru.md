@@ -1,6 +1,6 @@
 # Снимки глубин при отрисовке — v0.630
 
-[`fvm_movieclip_render`](../include/flashvm/movieclip.h#L180) и [`fvm_movieclip_render_view`](../include/flashvm/movieclip.h#L185) синхронно рисуют выбранный
+[`fvm_movieclip_render`](../include/flashvm/movieclip.h#L181) и [`fvm_movieclip_render_view`](../include/flashvm/movieclip.h#L186) синхронно рисуют выбранный
 MovieClip в потоке владельца контекста. Они не двигают timeline, не опрашивают
 таймеры и не посылают события ввода. Вызывающий сохраняет контекст, клип и доступную
 для записи память [`FVM_RasterSurface`](../include/flashvm/raster.h#L16) на весь вызов. Вариант viewport копирует
@@ -89,10 +89,10 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_Affine` | struct | [include/flashvm/path.h:39](../include/flashvm/path.h#L39) |
 | `FVM_ExecutionWorkScope` | class | [src/core/execution_work_scope.hpp:11](../src/core/execution_work_scope.hpp#L11) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `fvm_movieclip_render` | function | [include/flashvm/movieclip.h:180](../include/flashvm/movieclip.h#L180) |
+| `fvm_movieclip_render` | function | [include/flashvm/movieclip.h:181](../include/flashvm/movieclip.h#L181) |
 | `FVM_MOVIECLIP_RENDER_MAX_CHILDREN` | macro / define | [src/standard/movieclip_constants.h:36](../src/standard/movieclip_constants.h#L36) |
 | `FVM_MOVIECLIP_RENDER_MAX_DEPTH` | macro / define | [src/standard/movieclip_constants.h:35](../src/standard/movieclip_constants.h#L35) |
-| `fvm_movieclip_render_view` | function | [include/flashvm/movieclip.h:185](../include/flashvm/movieclip.h#L185) |
+| `fvm_movieclip_render_view` | function | [include/flashvm/movieclip.h:186](../include/flashvm/movieclip.h#L186) |
 | `FVM_NativeCallGuard` | class | [src/core/native_call_guard.hpp:11](../src/core/native_call_guard.hpp#L11) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 | `FVM_RasterSurface` | struct | [include/flashvm/raster.h:16](../include/flashvm/raster.h#L16) |

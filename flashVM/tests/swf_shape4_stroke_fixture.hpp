@@ -15,7 +15,8 @@ static inline Bytes shape4_stroke(unsigned kind = 0x13,
                                   unsigned flags0 = 8,
                                   unsigned flags1 = 0,
                                   bool closed = false,
-                                  size_t *style_at = 0)
+                                  size_t *style_at = 0,
+                                  unsigned miter_fixed = 384)
 {
     size_t flags = 0, lines = 0;
     Bytes fill = shape4(kind, spread, interpolation, focal, stops, 0, &flags, &lines), b;
@@ -33,6 +34,10 @@ static inline Bytes shape4_stroke(unsigned kind = 0x13,
     u16(b, width);
     b.push_back((unsigned char)flags0);
     b.push_back((unsigned char)flags1);
+    if (((flags0 >> 4) & 3) == 2)
+    {
+        u16(b, miter_fixed);
+    }
     if (flags0 & 8)
     {
         if (kind == 0)

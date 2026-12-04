@@ -66,7 +66,7 @@ ALSA описана в [ALSA_AUDIO_OUTPUT.md](../../../doc/ALSA_AUDIO_OUTPUT.md)
 
 ## Демонстрируемые API и руководство
 
-- [`fvm_swf_sound_event_submit`](../../../include/flashvm/swf_sound.h#L196) — overlap, global no-multiple и stop-by-ID:
+- [`fvm_swf_sound_event_submit`](../../../include/flashvm/swf_sound.h#L195) — overlap, global no-multiple и stop-by-ID:
   [SWF_SOUND_PLAYBACK.md](../../../doc/SWF_SOUND_PLAYBACK.md#fvm_swf_sound_event_submit).
 - [`fvm_audio_channel_create`](../../../include/flashvm/multimedia.h#L100) — copied registration и host ownership:
   [AUDIO_CHANNELS.md](../../../doc/AUDIO_CHANNELS.md#fvm_audio_channel_create).
@@ -116,5 +116,5 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_load_memory` | function | [include/flashvm/flashvm.h:90](../../../include/flashvm/flashvm.h#L90) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../../../include/flashvm/flashvm.h#L74) |
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../../../include/flashvm/flashvm.h#L78) |
-| `fvm_swf_sound_event_submit` | function | [include/flashvm/swf_sound.h:196](../../../include/flashvm/swf_sound.h#L196) |
+| `fvm_swf_sound_event_submit` | function | [include/flashvm/swf_sound.h:195](../../../include/flashvm/swf_sound.h#L195) |
 <!-- source-links:end -->

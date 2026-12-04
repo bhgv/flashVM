@@ -6,8 +6,8 @@
 
 
 [English](SOUND_SNAPSHOT.md). Дополнение к [доставке звука MovieClip](MOVIECLIP_SOUND.ru.md).
-[`fvm_movieclip_advance`](../include/flashvm/movieclip.h#L166) доставляет root StartSound через
-[`fvm_movieclip_set_sound_callback`](../include/flashvm/movieclip.h#L25); изменения не открывают аудиоустройство.
+[`fvm_movieclip_advance`](../include/flashvm/movieclip.h#L167) доставляет root StartSound через
+[`fvm_movieclip_set_sound_callback`](../include/flashvm/movieclip.h#L26); изменения не открывают аудиоустройство.
 
 Private `sounds` кадра — плотный список от нуля, ограниченный
 [`FVM_MOVIECLIP_SOUND_MAX_FRAME_EVENTS`](../src/standard/movieclip_sound_constants.h#L8) (65536). Снимок скалярных индексов читается
@@ -77,9 +77,9 @@ callback канонического пакета из 200 событий. Это
 
 ## Бюджет метаданных (v0.639)
 
-Allocation-free read-only запросы [`fvm_swf_sound_count`](../include/flashvm/swf_sound.h#L166), [`fvm_swf_sound_info`](../include/flashvm/swf_sound.h#L174),
-[`fvm_swf_sound_at`](../include/flashvm/swf_sound.h#L170), [`fvm_swf_sound_event_count`](../include/flashvm/swf_sound.h#L70), [`fvm_swf_sound_event_at`](../include/flashvm/swf_sound.h#L74) и
-[`fvm_swf_sound_event_envelope`](../include/flashvm/swf_sound.h#L78) теперь разделяют native work и остановку worker
+Allocation-free read-only запросы [`fvm_swf_sound_count`](../include/flashvm/swf_sound.h#L165), [`fvm_swf_sound_info`](../include/flashvm/swf_sound.h#L173),
+[`fvm_swf_sound_at`](../include/flashvm/swf_sound.h#L169), [`fvm_swf_sound_event_count`](../include/flashvm/swf_sound.h#L69), [`fvm_swf_sound_event_at`](../include/flashvm/swf_sound.h#L73) и
+[`fvm_swf_sound_event_envelope`](../include/flashvm/swf_sound.h#L77) теперь разделяют native work и остановку worker
 с вызывающим кодом. `sound_at` удерживает один scope для обоих обходов; event lookup
 удерживает его при обходе событий и поиске выбранного ID. Внешний host query начинает
 новый бюджет, запрос из sound callback наследует бюджет доставки. Другие составные
@@ -152,7 +152,7 @@ memory channel, уничтожает source context, собирает traced str
 отказ и явную правку/повтор с callbacks получателя в interpreter/native JIT.
 Прежний полный allocation sweep доставки также охватывает подготовку индекса.
 
-[`fvm_movieclip_define_frame`](../include/flashvm/movieclip.h#L149) сохраняет идентичность звуковой таблицы корректного
+[`fvm_movieclip_define_frame`](../include/flashvm/movieclip.h#L150) сохраняет идентичность звуковой таблицы корректного
 импортированного кадра при замене actions/label. Новая запись готовится до
 публикации; OOM сохраняет прежний кадр/таблицу. Это позволяет допустимой замене
 actions не терять звук и не нарушать каноническую полноту. Уже повреждённые metadata
@@ -190,19 +190,19 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `FVM_ExecutionWorkScope` | class | [src/core/execution_work_scope.hpp:11](../src/core/execution_work_scope.hpp#L11) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:166](../include/flashvm/movieclip.h#L166) |
-| `fvm_movieclip_define_frame` | function | [include/flashvm/movieclip.h:149](../include/flashvm/movieclip.h#L149) |
-| `fvm_movieclip_set_sound_callback` | function | [include/flashvm/movieclip.h:25](../include/flashvm/movieclip.h#L25) |
+| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:167](../include/flashvm/movieclip.h#L167) |
+| `fvm_movieclip_define_frame` | function | [include/flashvm/movieclip.h:150](../include/flashvm/movieclip.h#L150) |
+| `fvm_movieclip_set_sound_callback` | function | [include/flashvm/movieclip.h:26](../include/flashvm/movieclip.h#L26) |
 | `FVM_MOVIECLIP_SOUND_MAX_FRAME_EVENTS` | macro / define | [src/standard/movieclip_sound_constants.h:8](../src/standard/movieclip_sound_constants.h#L8) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
-| `fvm_swf_sound_at` | function | [include/flashvm/swf_sound.h:170](../include/flashvm/swf_sound.h#L170) |
-| `fvm_swf_sound_count` | function | [include/flashvm/swf_sound.h:166](../include/flashvm/swf_sound.h#L166) |
-| `fvm_swf_sound_event_at` | function | [include/flashvm/swf_sound.h:74](../include/flashvm/swf_sound.h#L74) |
-| `fvm_swf_sound_event_count` | function | [include/flashvm/swf_sound.h:70](../include/flashvm/swf_sound.h#L70) |
-| `fvm_swf_sound_event_envelope` | function | [include/flashvm/swf_sound.h:78](../include/flashvm/swf_sound.h#L78) |
+| `fvm_swf_sound_at` | function | [include/flashvm/swf_sound.h:169](../include/flashvm/swf_sound.h#L169) |
+| `fvm_swf_sound_count` | function | [include/flashvm/swf_sound.h:165](../include/flashvm/swf_sound.h#L165) |
+| `fvm_swf_sound_event_at` | function | [include/flashvm/swf_sound.h:73](../include/flashvm/swf_sound.h#L73) |
+| `fvm_swf_sound_event_count` | function | [include/flashvm/swf_sound.h:69](../include/flashvm/swf_sound.h#L69) |
+| `fvm_swf_sound_event_envelope` | function | [include/flashvm/swf_sound.h:77](../include/flashvm/swf_sound.h#L77) |
 | `fvm_swf_sound_frame_ordinals` | function | [src/swf/sound_event_index.hpp:34](../src/swf/sound_event_index.hpp#L34) |
-| `fvm_swf_sound_info` | function | [include/flashvm/swf_sound.h:174](../include/flashvm/swf_sound.h#L174) |
+| `fvm_swf_sound_info` | function | [include/flashvm/swf_sound.h:173](../include/flashvm/swf_sound.h#L173) |
 | `FVM_SWF_SOUND_MAX_FRAME_ORDINALS` | macro / define | [src/swf/sound_event_constants.h:14](../src/swf/sound_event_constants.h#L14) |
 | `FVM_SWFSoundInfo` | struct | [include/flashvm/swf_sound.h:16](../include/flashvm/swf_sound.h#L16) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |

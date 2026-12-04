@@ -26,7 +26,7 @@ int main()
         }
         else
         {
-            if (!(fvm_value_string(a + field, field == 6 ? "miter" : "unsupported") == FVM_OK))
+            if (!(fvm_value_string(a + field, "unsupported") == FVM_OK))
             {
                 fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                 exit(EXIT_FAILURE);

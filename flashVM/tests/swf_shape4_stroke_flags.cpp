@@ -17,7 +17,7 @@ int main()
             {
                 expected = FVM_INVALID_ARGUMENT;
             }
-            else if ((first >> 6) != (second & 3) || ((first >> 4) & 3) > 1 || (first & 7))
+            else if ((first >> 6) != (second & 3) || (first & 7))
             {
                 expected = FVM_UNSUPPORTED;
             }
@@ -34,6 +34,12 @@ int main()
                     fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                     exit(EXIT_FAILURE);
                 }
+            }
+            else if (((first >> 4) & 3) == 2 &&
+                (out.paints.size() != 1 || out.paints[0].stroke_join != 2 || out.paints[0].stroke_miter_limit != 1.5))
+            {
+                fprintf(stderr, "%s:%d: miter limit must preserve the fractional FIXED8 value\n", __FILE__, __LINE__);
+                exit(EXIT_FAILURE);
             }
         }
     }

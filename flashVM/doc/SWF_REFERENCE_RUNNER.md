@@ -143,3 +143,41 @@ python3 scripts/test_avm1_player_reference.py --version 8 --command wine /path/t
 [Literal reader](../src/core/string_pool.cpp) ·
 [MovieClip aliases](../src/avm1/scope_keywords.cpp) ·
 [Display properties](AVM1_DISPLAY_PROPERTIES.md)
+
+## AVM1 resolver, local calls and Math
+
+The player fixture also checks the inherited `__resolve` fallback, calls
+through a function-local binding, and bounded `try`, `catch` and `finally`
+blocks. The local binding supplies its storage object as `this`, including
+when a property name contains colon or dot characters. `ASnative` supports
+the AVM1 Math category. An unknown Math index returns a callable that coerces
+its first two arguments and returns NaN.
+FlashVM follows the Flash Player 8 resolver behavior when playing SWF 7
+or 8. The original Flash Player 7 also masks an inherited resolver when the
+stored value is a number or a MovieClip reference.
+
+Режим `--semantics` проверяет наследование `__resolve`, объект `this` при
+вызове функции из локальной переменной и границы `try`, `catch` и `finally`.
+`ASnative` поддерживает категорию Math. Обработчик неизвестного индекса Math
+выполняет числовое преобразование первых двух аргументов и возвращает NaN.
+
+```sh
+python3 scripts/test_avm1_player_reference.py --semantics --version 8 --command wine /path/to/FlashPlayer.exe
+```
+
+## Device-font fixtures
+
+For reference movies with a TextField using a device font, supply a local
+TrueType or OpenType face with `--device-font PATH`. The runner registers
+the face before loading the root timeline. For the SWF 8 `typeof` fixture,
+DejaVu Sans is sufficient. The runner requires a build with font support
+to use this option. If the movie prints font metrics, use the face from the
+reference environment.
+
+Для SWF с системным шрифтом передайте путь к файлу TrueType или OpenType.
+Шрифт регистрируется до загрузки корневой сцены. Для `typeof` из SWF 8
+достаточно DejaVu Sans. Параметр доступен в сборках с поддержкой шрифтов.
+
+```sh
+flashvm_reference_swf --device-font /path/to/DejaVuSans.ttf --timeline 1 typeof/test.swf
+```

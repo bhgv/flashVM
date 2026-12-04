@@ -199,13 +199,21 @@ FVM_Result fvm_swf_read_styles(FVM_SWFReader &reader,
             {
                 return FVM_INVALID_ARGUMENT;
             }
-            /* Shared caps and round/bevel joins map directly to the selected backend. */
-            if (start_cap != end_cap || join > FVM_SWF_LINESTYLE_BEVEL || no_h_scale || no_v_scale || pixel_hinting)
+            if (start_cap != end_cap || no_h_scale || no_v_scale || pixel_hinting)
             {
                 return FVM_UNSUPPORTED;
             }
             paint.stroke_cap = (unsigned)start_cap;
             paint.stroke_join = (unsigned)join;
+            if (join == FVM_SWF_LINESTYLE_MITER)
+            {
+                const double limit = reader.integer(2) / FVM_SWF_LINESTYLE_MITER_SCALE;
+                if (!reader.good())
+                {
+                    return FVM_INVALID_ARGUMENT;
+                }
+                paint.stroke_miter_limit = limit < FVM_STROKE_MITER_MIN_LIMIT ? FVM_STROKE_MITER_MIN_LIMIT : limit;
+            }
             if (has_fill)
             {
                 FVM_Result r = fill(reader, tag, paint);

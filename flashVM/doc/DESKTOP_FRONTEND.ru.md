@@ -81,7 +81,7 @@ origin указывает на GitHub.
 FPS файла = frame_rate_fixed8 / 256. Итоговая частота — либо --fps, либо
 FPS файла * проценты / 100. Эти режимы не перемножаются. Итог должен быть больше
 нуля и не выше 1000. Очень медленные положительные частоты допустимы. При нулевом
-FPS файла нужен явный --fps. Каждый тик вызывает [fvm_movieclip_advance](../include/flashvm/movieclip.h#L166) с одним
+FPS файла нужен явный --fps. Каждый тик вызывает [fvm_movieclip_advance](../include/flashvm/movieclip.h#L167) с одним
 шагом, очищает фон, растеризует сцену и показывает результат. Первый тик входит
 в кадр 1. Последний ограниченный кадр виден весь свой период. Expose/resize
 перерисовывает сохранённую текстуру без нового тика VM, поэтому низкая скорость
@@ -220,8 +220,8 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_desktop_window_events` | function | [frontend/common/window.h:135](../frontend/common/window.h#L135) |
 | `fvm_desktop_window_open` | function | [frontend/common/window.h:120](../frontend/common/window.h#L120) |
 | `fvm_desktop_window_present` | function | [frontend/common/window.h:130](../frontend/common/window.h#L130) |
-| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:166](../include/flashvm/movieclip.h#L166) |
-| `fvm_movieclip_render_view` | function | [include/flashvm/movieclip.h:185](../include/flashvm/movieclip.h#L185) |
+| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:167](../include/flashvm/movieclip.h#L167) |
+| `fvm_movieclip_render_view` | function | [include/flashvm/movieclip.h:186](../include/flashvm/movieclip.h#L186) |
 | `FVM_SWF_DEFAULT_LIMIT` | macro / define | [include/flashvm/swf.h:15](../include/flashvm/swf.h#L15) |
 | `fvm_swf_stage_bounds` | function | [include/flashvm/swf.h:45](../include/flashvm/swf.h#L45) |
 | `fvm_swf_stream_sound_snapshot_open_pcm_inferred` | function | [include/flashvm/swf_stream_sound.h:167](../include/flashvm/swf_stream_sound.h#L167) |

@@ -127,12 +127,12 @@ these individual C APIs; ownership and error contracts are in the linked guides.
 
 | API | Behavior / Где читать |
 | --- | --- |
-| [`fvm_movieclip_advance`](../../../include/flashvm/movieclip.h#L166) | Выполняет очередной реальный кадр и его AVM1; [desktop host](../../../doc/DESKTOP_FRONTEND.md). |
-| [`fvm_movieclip_render_view`](../../../include/flashvm/movieclip.h#L185) | Растеризует сцену с отдельной viewport-проекцией; [render contract](../../../doc/DESKTOP_FRONTEND.md#new-public-vm-api). |
+| [`fvm_movieclip_advance`](../../../include/flashvm/movieclip.h#L167) | Выполняет очередной реальный кадр и его AVM1; [desktop host](../../../doc/DESKTOP_FRONTEND.md). |
+| [`fvm_movieclip_render_view`](../../../include/flashvm/movieclip.h#L186) | Растеризует сцену с отдельной viewport-проекцией; [render contract](../../../doc/DESKTOP_FRONTEND.md#new-public-vm-api). |
 | [`fvm_input_set_pointer`](../../../include/flashvm/input.h#L91) | Публикует scene/world координаты без callback; [input](../../../doc/INPUT_POINTER.md). |
 | [`fvm_set_global`](../../../include/flashvm/value.h#L129) | Привязывает HostInput в context; [API index](../../../doc/API_INDEX.md). |
 | [`fvm_object_set`](../../../include/flashvm/value.h#L106) | Обновляет отдельные scalar-поля host-снимка перед кадром; [API index](../../../doc/API_INDEX.md). |
-| [`fvm_movieclip_set_sound_callback`](../../../include/flashvm/movieclip.h#L25) | Синхронно доставляет настоящий root StartSound до DoAction; [contract](../../../doc/MOVIECLIP_SOUND.md). |
+| [`fvm_movieclip_set_sound_callback`](../../../include/flashvm/movieclip.h#L26) | Синхронно доставляет настоящий root StartSound до DoAction; [contract](../../../doc/MOVIECLIP_SOUND.md). |
 | [`fvm_swf_sound_mixer_submit`](../../../include/flashvm/swf_sound_mixer.h#L95) | Готовит независимый native voice или применяет stop/no-multiple; [mixer](../../../doc/SWF_SOUND_MIXER.md). |
 | [`fvm_swf_sound_mixer_create_configured`](../../../include/flashvm/swf_sound_mixer.h#L69) | Выделяет bounded mixer и явно выбирает 48 kHz stereo conversion; [conversion](../../../doc/SWF_SOUND_CONVERSION.md). |
 | [`fvm_swf_sound_output_pump`](../../../include/flashvm/swf_sound_output.h#L148) | Готовит/повторяет один PCM-блок; [output](../../../doc/SWF_SOUND_OUTPUT.md#pump-and-retry). |
@@ -184,9 +184,9 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_gc_pin` | function | [include/flashvm/gc.h:60](../../../include/flashvm/gc.h#L60) |
 | `fvm_gc_unpin` | function | [include/flashvm/gc.h:70](../../../include/flashvm/gc.h#L70) |
 | `fvm_input_set_pointer` | function | [include/flashvm/input.h:91](../../../include/flashvm/input.h#L91) |
-| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:166](../../../include/flashvm/movieclip.h#L166) |
-| `fvm_movieclip_render_view` | function | [include/flashvm/movieclip.h:185](../../../include/flashvm/movieclip.h#L185) |
-| `fvm_movieclip_set_sound_callback` | function | [include/flashvm/movieclip.h:25](../../../include/flashvm/movieclip.h#L25) |
+| `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:167](../../../include/flashvm/movieclip.h#L167) |
+| `fvm_movieclip_render_view` | function | [include/flashvm/movieclip.h:186](../../../include/flashvm/movieclip.h#L186) |
+| `fvm_movieclip_set_sound_callback` | function | [include/flashvm/movieclip.h:26](../../../include/flashvm/movieclip.h#L26) |
 | `fvm_object_set` | function | [include/flashvm/value.h:106](../../../include/flashvm/value.h#L106) |
 | `fvm_set_global` | function | [include/flashvm/value.h:129](../../../include/flashvm/value.h#L129) |
 | `fvm_swf_sound_mixer_create_configured` | function | [include/flashvm/swf_sound_mixer.h:69](../../../include/flashvm/swf_sound_mixer.h#L69) |
