@@ -80,10 +80,10 @@ FVM_API FVM_Result fvm_avm1_set_data_request_ex(FVM_Context *, FVM_AVM1DataReque
 
 /* [GC:] EN: Admit direct loopback RTMP media only for the selected local root
  * movie with UseNetwork. Retain root until replaced, unbound, or context exit.
- * Null disables admission. Install the extended data sink first.
+ * Null disables admission. Install the extended data sink or RTMP transport first.
  * RU: Разрешить прямой приём RTMP только для выбранного локального корня
  * с UseNetwork. Удерживать root до замены, отключения или конца контекста.
- * Ноль запрещает допуск. Сначала установите расширенный обработчик данных. */
+ * Ноль запрещает допуск. Сначала установите расширенный обработчик данных или транспорт RTMP. */
 FVM_API FVM_Result fvm_avm1_enable_local_rtmp(FVM_Context *context, FVM_Object *root);
 
 

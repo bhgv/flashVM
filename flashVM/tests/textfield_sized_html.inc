@@ -264,3 +264,71 @@ static void verify_html_faces(FVM_Context *source, FVM_Context *receiver)
     fvm_gc_unpin(receiver, copy);
     fvm_gc_unpin(source, field);
 }
+
+
+/* EN: Verify logical HTML ranges and visual bidi glyph order with distinct sizes.
+ * RU: Сверить логические диапазоны HTML и зрительный порядок глифов разных размеров. */
+static void verify_bidi_html(FVM_Context *context)
+{
+    FVM_TextLayoutFaceSpan spans[2] = {{2, 0, FVM_FontMetrics()}, {7, 0, FVM_FontMetrics()}};
+    check_paint(fvm_font_read(fvm_test_font, sizeof(fvm_test_font), 0, 36, &spans[0].font) == FVM_OK &&
+        fvm_font_read(fvm_test_font, sizeof(fvm_test_font), 0, 12, &spans[1].font) == FVM_OK &&
+        fvm_font_metrics(spans[0].font, &spans[0].metrics) == FVM_OK &&
+        fvm_font_metrics(spans[1].font, &spans[1].metrics) == FVM_OK, "open two distinct sizes of the bidi fixture");
+    const char text[] = "\xd7\x90\xd7\x91 AB";
+    FVM_TextLayoutOptions options = {0, 0, FVM_TEXT_AUTO, FVM_TEXT_ALIGN_LEFT, 0};
+    FVM_TextLayout *layout = 0;
+    check_paint(fvm_text_layout_create_spans(spans, 2, text, sizeof(text) - 1, &options,
+        FVM_FONT_SHAPE_NO_KERNING, 0, 0, 0, 0, 0, 0, &layout) == FVM_OK, "shape a mixed RTL paragraph");
+    const unsigned int clusters[] = {5, 6, 4, 2, 0};
+    double rtl_width = 0;
+    for (size_t i = 0; i < sizeof(clusters) / sizeof(*clusters); ++i)
+    {
+        FVM_TextLayoutGlyph glyph;
+        check_paint(fvm_text_layout_glyph(layout, i, &glyph) == FVM_OK && glyph.shaped.cluster == clusters[i],
+            "visual order reverses the two Hebrew spans while retaining logical byte offsets");
+        if (glyph.shaped.cluster < 5)
+        {
+            rtl_width += glyph.shaped.x_advance;
+        }
+    }
+    FVM_TextLayoutMetrics metrics;
+    check_paint(fvm_text_layout_metrics(layout, &metrics) == FVM_OK, "measure the bidi row");
+    fvm_text_layout_destroy(layout);
+
+    FVM_Object *field = 0;
+    check_paint(fvm_textfield_create(context, 0, 100, 100, &field) == FVM_OK && fvm_gc_pin(context, field) == FVM_OK,
+        "create an HTML bidi field");
+    put_sized_html(context, field, "<font size='36'>\xd7\x90</font>\xd7\x91 AB");
+    check_paint(counted_metric(context, field, "textWidth") == metrics.advance_width &&
+        counted_metric(context, field, "textHeight") == metrics.height, "apply the mixed bidi layout through htmlText");
+    expect_size(context, field, 0, 36);
+    expect_size(context, field, 1, 12);
+
+    options.max_width = rtl_width + 1;
+    check_paint(fvm_text_layout_create_spans(spans, 2, text, sizeof(text) - 1, &options,
+        FVM_FONT_SHAPE_NO_KERNING, 0, 0, 0, 0, 0, 0, &layout) == FVM_OK, "wrap the bidi paragraph");
+    FVM_TextLayoutLine first, second;
+    check_paint(fvm_text_layout_line(layout, 0, &first) == FVM_OK && first.byte_next == 5 &&
+        first.direction == FVM_TEXT_RTL && fvm_text_layout_line(layout, 1, &second) == FVM_OK &&
+        second.byte_start == 5 && second.direction == FVM_TEXT_RTL && second.baseline > first.baseline,
+        "retain the paragraph direction across a line starting with Latin letters");
+    fvm_text_layout_destroy(layout);
+
+    const char arabic[] = "\xd8\xa8\xd8\xa8\xd8\xa8";
+    spans[1].last = sizeof(arabic) - 1;
+    options.max_width = 0;
+    check_paint(fvm_text_layout_create_spans(spans, 2, arabic, sizeof(arabic) - 1, &options,
+        0, 0, 0, 0, 0, 0, 0, &layout) == FVM_OK, "shape contextual Arabic forms across a font-size boundary");
+    const unsigned int joined_forms[] = {15, 14, 13};
+    for (size_t i = 0; i < sizeof(joined_forms) / sizeof(*joined_forms); ++i)
+    {
+        FVM_TextLayoutGlyph glyph;
+        check_paint(fvm_text_layout_glyph(layout, i, &glyph) == FVM_OK && glyph.shaped.glyph == joined_forms[i],
+            "keep Arabic joining context on either side of the formatting boundary");
+    }
+    fvm_text_layout_destroy(layout);
+    fvm_font_destroy(spans[0].font);
+    fvm_font_destroy(spans[1].font);
+    fvm_gc_unpin(context, field);
+}

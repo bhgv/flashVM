@@ -10,22 +10,25 @@ FVM_Result fvm_avm1_enable_local_rtmp(FVM_Context *context, FVM_Object *root);
 ```
 
 Вызывайте в потоке владельца. `context` заимствован. Передайте локальный
-корневой MovieClip как `root` после установки расширенного обработчика
-через [`fvm_avm1_set_data_request_ex`](../include/flashvm/avm1_data.h#L78). FlashVM закрепляет объект до замены,
-отключения или завершения контекста. Нулевой `root` запрещает допуск новых
-запросов. Замена обработчика также сбрасывает опцию. Ранее принятые запросы
-сохраняют номера и владельцев до доставки результата или закрытия потока
-из ActionScript.
+корневой MovieClip как `root` после установки
+[постоянного транспорта](FVM_AVM1_SET_RTMP_TRANSPORT.ru.md) или расширенного
+обработчика через [`fvm_avm1_set_data_request_ex`](../include/flashvm/avm1_data.h#L78).
+FlashVM закрепляет объект до замены, отключения или завершения контекста.
+Нулевой `root` запрещает допуск новых запросов. Замена обработчика данных
+также сбрасывает разрешение. При отзыве или замене разрешения постоянные
+сессии закрываются. Уже принятые запросы прежнего транспорта сохраняют
+номера и владельцев до доставки результата или закрытия потока из ActionScript.
 
 При успехе функция возвращает [`FVM_OK`](../include/flashvm/flashvm.h#L44) без поиска имени, открытия
 соединения или вызова сценария. Нулевой контекст, неверная стадия
-жизненного цикла, чужой или неверный MovieClip и выбор корня без
-расширенного обработчика дают [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47). Ошибка выделения
+жизненного цикла, чужой или неверный MovieClip и выбор корня до регистрации
+транспорта дают [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47). Ошибка выделения
 памяти для закрепления сохраняет прежний выбранный корень.
 
 VM принимает запрос этого типа от локального корня с явным UseNetwork
-для числового адреса IPv4 loopback и непривилегированного порта TCP. В
-поле флагов GET передаются [`FVM_AVM1_DATA_RTMP_MEDIA`](../include/flashvm/avm1_data.h#L21) и
+для числового адреса IPv4 loopback и непривилегированного порта TCP.
+Постоянный транспорт получает команды с номером сессии. Прежний обработчик
+получает в поле флагов GET [`FVM_AVM1_DATA_RTMP_MEDIA`](../include/flashvm/avm1_data.h#L21) и
 [`FVM_AVM1_DATA_STREAM_BODY`](../include/flashvm/avm1_data.h#L20). Хост проверяет происхождение документа и
 может отклонить запрос. Принятый рабочий поток передаёт FLV через
 [`fvm_avm1_data_update`](../include/flashvm/avm1_data.h#L123) по правилам потока владельца, общим с FLV по HTTP.
@@ -50,9 +53,9 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:123](../include/flashvm/avm1_data.h#L123) |
 | `fvm_avm1_enable_local_rtmp` | function | [include/flashvm/avm1_data.h:87](../include/flashvm/avm1_data.h#L87) |
 | `fvm_avm1_set_data_request_ex` | function | [include/flashvm/avm1_data.h:78](../include/flashvm/avm1_data.h#L78) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:345](../src/core/runtime.hpp#L345) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:352](../src/core/runtime.hpp#L352) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:210](../src/core/runtime.hpp#L210) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:217](../src/core/runtime.hpp#L217) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

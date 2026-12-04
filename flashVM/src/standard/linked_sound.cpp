@@ -432,8 +432,22 @@ extern "C" FVM_Result fvm_script_sound_set_callback(FVM_Context *context, FVM_Sc
         fvm_linked_sound_clear(context);
     }
     context->script_sound_callback = callback;
+    context->script_sound_progressive = false;
     context->script_sound_userdata = userdata;
     return FVM_OK;
+}
+
+
+/* [GC:] EN/RU: See script_sound.h. / См. script_sound.h. */
+extern "C" FVM_Result fvm_script_sound_set_streaming_callback(FVM_Context *context, FVM_ScriptSoundCallback callback,
+    void *userdata)
+{
+    const FVM_Result result = fvm_script_sound_set_callback(context, callback, userdata);
+    if (result == FVM_OK)
+    {
+        context->script_sound_progressive = callback != 0;
+    }
+    return result;
 }
 
 

@@ -455,8 +455,11 @@ void fvm_desktop_help(const char *program)
     puts("  --speed N[%]            Percent of SWF FPS, 0.1..10000 (default: 100)");
     puts("                          --fps and --speed cannot be combined");
     puts("  --async-loads           Keep timeline/timers running during network child/form fetches");
-#ifdef FVM_DESKTOP_RTMP_LOOPBACK
+#if defined(FVM_DESKTOP_RTMP_LOOPBACK) || defined(FVM_DESKTOP_RTMP_SESSIONS)
     puts("  --rtmp-endpoint URL     Grant one exact RTMP application to one local SWF with --async-loads");
+#endif
+#ifdef FVM_DESKTOP_RTMP_SESSIONS
+    puts("  --rtmp-sessions         Keep RTMP applications connected between plays with --async-loads");
 #endif
     puts("  --background-loads      Fetch network bytes on joined workers; pump the active window");
     puts("  --http-ca-file PATH     Explicit PEM trust for every TLS hop; requires a worker load mode");

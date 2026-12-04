@@ -4,6 +4,15 @@
  */
 
 
+/* EN: Select the RTMP application grant and worker mode for a local root.
+ * RU: Выбор допуска RTMP и режима транспорта для локального корня. */
+typedef struct FVM_DesktopRTMPOptions
+{
+    const char *endpoint; /* Explicit application grant or null for numeric loopback. */
+    int persistent;      /* Enable the application connection worker. */
+} FVM_DesktopRTMPOptions;
+
+
 /* Explicit background session borrows only owner-thread native window/audio pointers. */
 typedef struct FVM_DesktopBackgroundSession
 {
@@ -14,7 +23,7 @@ typedef struct FVM_DesktopBackgroundSession
     int closed;                            /* Owner-thread close request, independent of worker status. */
     int asynchronous;                      /* Keep the timeline running for deferred network child/form jobs. */
     const FVM_DesktopLoadMonitor *monitor; /* Borrowed owner-only callbacks and deadline policy. */
-    const char *rtmp_endpoint;            /* Borrowed exact application grant until all workers join. */
+    FVM_DesktopRTMPOptions rtmp;            /* Copied transport policy with borrowed endpoint. */
     unsigned long next_id;                 /* One-based request IDs, bounded by validated load budget. */
     unsigned int kind;                     /* Source or synchronous child/form purpose for background_fetch. */
 } FVM_DesktopBackgroundSession;

@@ -43,7 +43,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_AVM1_SHARED_SOL_ADOBE` | macro / define | [include/flashvm/avm1_shared_object.h:18](../include/flashvm/avm1_shared_object.h#L18) |
 | `FVM_AVM1_SHARED_SOL_FLASHVM` | macro / define | [include/flashvm/avm1_shared_object.h:17](../include/flashvm/avm1_shared_object.h#L17) |
 | `FVM_AVM1SharedObjectStorage` | callback typedef | [include/flashvm/avm1_shared_object.h:46](../include/flashvm/avm1_shared_object.h#L46) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:345](../src/core/runtime.hpp#L345) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:352](../src/core/runtime.hpp#L352) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

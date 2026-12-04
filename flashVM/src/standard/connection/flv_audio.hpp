@@ -24,6 +24,7 @@ class FVM_FLVAudio
     FVM_FLVCodec *nellymoser_;      /* Owned optional Asao decoder with the track sample rate. */
     size_t reserved_;                /* Exact reserved PCM capacity in channel values. */
     size_t scheduled_;               /* Next source frame outside all submitted slices. */
+    size_t voice_first_;             /* Source frame corresponding to zero of the current open voice. */
     unsigned long first_;            /* Timestamp of the first supported audio tag. */
     unsigned long last_;             /* Timestamp of the latest accepted audio tag. */
     unsigned long instance_;         /* Unique context-local numeric identity used by the mixer. */
@@ -34,6 +35,7 @@ class FVM_FLVAudio
     bool positioned_;                /* The requested source frame has reached the decoded buffer. */
     bool aac_unavailable_;           /* A valid sequence header could not find an AAC decoder. */
     bool active_;                    /* Previous PCM may still be mixed by the host. */
+    bool stream_open_;               /* The host voice can accept additional PCM without a restart. */
 
     FVM_FLVAudio(const FVM_FLVAudio &);            /* Neither decoder nor mixer identity is shared. */
     FVM_FLVAudio &operator=(const FVM_FLVAudio &); /* Neither decoder nor mixer identity is shared. */
@@ -86,6 +88,11 @@ class FVM_FLVAudio
     /* EN: Map an absolute FLV timestamp to a complete retained source frame.
      * RU: Перевести абсолютное время FLV в позицию внутри сохранённых сэмплов. */
     size_t frame_at(double time_ms) const;
+
+
+    /* [GC:] EN: Keep an open mixer voice within the buffered boundary and resynchronize after underrun.
+     * RU: Пополнять голос микшера до конца общего буфера и выравнивать позицию после голодания. */
+    FVM_Result play_stream(FVM_Context *context, FVM_Object *root, size_t cursor, size_t boundary, bool complete);
 
   public:
 

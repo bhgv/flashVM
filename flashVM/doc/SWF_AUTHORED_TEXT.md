@@ -61,16 +61,20 @@ outer size follows `setNewTextFormat`; the SWF 7 profile uses the current size.
 Use `<font face="Family">` to select a registered device family or a family
 in the field's embedded font scope. Device runs use an available regular
 outline if the requested variant is missing, then the field face if the
-family is missing. Left-to-right lines can combine these fonts and sizes
-at grapheme boundaries. A multiline field retains explicit and empty
-lines. With `wordWrap` it breaks at Unicode line boundaries, or between
-graphemes if a word is wider than the line. Metrics, `autoSize` and paths
-use the positions on the shared baseline of each visual line.
+family is missing. Left-to-right and right-to-left runs can combine these
+fonts and sizes at grapheme boundaries. The paragraph determines the
+bidirectional order of each wrapped line. Shaping retains neighboring text
+at a style change, including Arabic joining. With `wordWrap` the field breaks
+at Unicode line boundaries or splits an overwide word between graphemes.
+Explicit and empty lines are preserved. Metrics, `autoSize` and paths use
+the positions on the shared baseline of each visual line.
 Flash Player 7.0.19 and 8.0.22 previously matched the nested size, mixed
-size and insertion tests. Mixed HTML with paragraph indents, justification,
-tabs, bidirectional text or password masking still uses the uniform layout.
+size and insertion tests. FlashVM tests also cover wrapped Hebrew and Arabic
+joining across a font size change. Password masking and combinations of
+right-to-left text with tab stops, paragraph indents or justification use
+the uniform face layout.
 [Mixed layout](../src/standard/text_sized_html.inc) ·
-[Wrapping](../src/standard/text_sized_wrap.inc) ·
+[Font spans and visual order](../src/capi/text_layout_faces.inc) ·
 [Formatting tests](../tests/textfield_sized_html.inc)
 
 Set `html = true` to interpret a loaded field's `htmlText` as markup.

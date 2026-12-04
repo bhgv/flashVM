@@ -31,15 +31,26 @@ static int remote_request(const char *location, int query_aware)
     return remote_span(location, strlen(location), query_aware);
 }
 
-#ifdef FVM_DESKTOP_RTMP_LOOPBACK
-/* EN: Require an explicitly compiled CURL worker and a directly opened disk root.
- * RU: Требовать сборку с CURL, рабочий поток и прямо открытый корневой файл. */
+#if defined(FVM_DESKTOP_RTMP_LOOPBACK) || defined(FVM_DESKTOP_RTMP_SESSIONS)
+/* EN: Admit only an asynchronous, directly opened disk root with an available RTMP worker.
+ * RU: Допустить прямо открытый корневой SWF с асинхронным транспортом RTMP. */
 static int rtmp_navigation_allowed(const FVM_DesktopNavigation *navigation)
 {
     const FVM_DesktopBackgroundSession *background = navigation->background;
-    return navigation->rtmp_local_source && !navigation->managed && background && background->asynchronous &&
-        (background->options.fetch == fvm_desktop_http_transfer_fetch ||
-         background->options.fetch == fvm_desktop_http_transfer_policy) && fvm_desktop_rtmp_supported();
+    if (!navigation->rtmp_local_source || navigation->managed || !background || !background->asynchronous)
+    {
+        return 0;
+    }
+    if (background->rtmp.persistent)
+    {
+        return 1;
+    }
+#ifdef FVM_DESKTOP_RTMP_LOOPBACK
+    return (background->options.fetch == fvm_desktop_http_transfer_fetch ||
+        background->options.fetch == fvm_desktop_http_transfer_policy) && fvm_desktop_rtmp_supported();
+#else
+    return 0;
+#endif
 }
 #endif
 

@@ -49,6 +49,7 @@ static FVM_Result prepare_pcm(const FVM_ScriptSoundRequest &request, size_t budg
         voice->info.finished = !frames;
         voice->script_instance = request.instance;
         voice->timeline = request.timeline_source != 0;
+        voice->compact_pcm = voice->timeline || request.compact_pcm != 0;
         if (request.stream_open)
         {
             voice->stream_capacity = voice->samples.size();
@@ -92,11 +93,15 @@ FVM_Result fvm_script_sound_voice_append(FVM_SWFSoundVoice *voice, const FVM_Scr
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (voice->timeline && voice->info.frame_in_play)
+    if (voice->compact_pcm && voice->info.frame_in_play)
     {
         /* Lookahead and interpolation phase already live in the mixer slot. */
         const size_t consumed = voice->info.frame_in_play;
         const size_t remaining = voice->info.frames_per_play - consumed;
+        if (consumed > ULONG_MAX - voice->info.source_first)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
         if (remaining)
         {
             std::memmove(voice->samples.begin(), voice->samples.begin() + consumed * channels,

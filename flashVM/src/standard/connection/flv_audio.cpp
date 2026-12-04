@@ -57,8 +57,9 @@ bool FVM_FLVAudio::tag_start(unsigned long elapsed, unsigned int rate, size_t cu
 
 /* EN/RU: See flv_audio.hpp. / См. flv_audio.hpp. */
 FVM_FLVAudio::FVM_FLVAudio()
-    : decoder_(0), aac_(0), nellymoser_(0), reserved_(0), scheduled_(0), first_(0), last_(0), instance_(0), seek_time_(-1), rate_(0), channels_(0),
-      format_(0), positioned_(false), aac_unavailable_(false), active_(false)
+    : decoder_(0), aac_(0), nellymoser_(0), reserved_(0), scheduled_(0), voice_first_(0), first_(0), last_(0),
+      instance_(0), seek_time_(-1), rate_(0), channels_(0), format_(0), positioned_(false),
+      aac_unavailable_(false), active_(false), stream_open_(false)
 {
 }
 
@@ -82,11 +83,11 @@ void FVM_FLVAudio::reset()
     aac_ = 0;
     nellymoser_ = 0;
     fvm_detail::vector<short>().swap(pcm_);
-    reserved_ = scheduled_ = 0;
+    reserved_ = scheduled_ = voice_first_ = 0;
     first_ = last_ = instance_ = 0;
     seek_time_ = -1;
     rate_ = channels_ = format_ = 0;
-    positioned_ = aac_unavailable_ = active_ = false;
+    positioned_ = aac_unavailable_ = active_ = stream_open_ = false;
 }
 
 
@@ -327,6 +328,7 @@ void FVM_FLVAudio::seek(double time_ms, unsigned long origin)
     positioned_ = false; /* The requested sample may arrive after this seek. */
 }
 
+#include "flv_audio_stream.inc"
 
 /* [GC:] EN/RU: See flv_audio.hpp. / См. flv_audio.hpp. */
 FVM_Result FVM_FLVAudio::play(FVM_Context *context, FVM_Object *target, double time_ms, unsigned long origin,
@@ -351,7 +353,7 @@ FVM_Result FVM_FLVAudio::play(FVM_Context *context, FVM_Object *target, double t
     if (!context->script_sound_callback)
     {
         scheduled_ = frames;
-        active_ = false;
+        active_ = stream_open_ = false;
         return FVM_OK;
     }
     const bool synchronize = shared_end >= 0;
@@ -372,6 +374,10 @@ FVM_Result FVM_FLVAudio::play(FVM_Context *context, FVM_Object *target, double t
     std::memset(&request, 0, sizeof(request));
     request.instance = instance_;
     FVM_Object *root = context->swf_root ? context->swf_root : target;
+    if (synchronize && context->script_sound_progressive)
+    {
+        return play_stream(context, root, frame_at(time_ms + origin), boundary, source_complete);
+    }
     if (active_)
     {
         request.operation = FVM_SCRIPT_SOUND_POSITION;
@@ -381,7 +387,7 @@ FVM_Result FVM_FLVAudio::play(FVM_Context *context, FVM_Object *target, double t
         {
             return result;
         }
-        active_ = false;
+        active_ = stream_open_ = false;
     }
     if (synchronize && scheduled_ < boundary)
     {
@@ -438,7 +444,7 @@ FVM_Result FVM_FLVAudio::stop(FVM_Context *context, FVM_Object *target)
     FVM_Result result = fvm_linked_sound_deliver(context, context->swf_root ? context->swf_root : target, request);
     if (result == FVM_OK || result == FVM_UNSUPPORTED)
     {
-        active_ = false;
+        active_ = stream_open_ = false;
         result = FVM_OK;
     }
     return result;

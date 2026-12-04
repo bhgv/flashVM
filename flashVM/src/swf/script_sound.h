@@ -67,6 +67,7 @@ typedef struct FVM_ScriptSoundRequest
     double effective_gains[FVM_SCRIPT_SOUND_MATRIX_SIZE]; /* Scope routing for a new voice. */
     const FVM_ScriptSoundRouting *routing; /* Borrowed targeted updates through callback return. */
     size_t routing_count;       /* Number of entries in routing. */
+    unsigned int compact_pcm; /* Allow a progressive voice to discard samples already consumed by the mixer. */
 } FVM_ScriptSoundRequest;
 
 /* Synchronous owner callback. May prepare native PCM, never borrow a managed object after return. */
@@ -74,6 +75,9 @@ typedef FVM_Result (*FVM_ScriptSoundCallback)(FVM_Context *, FVM_Object *, FVM_S
 
 /* [GC:] Register borrowed audio state, or clear before releasing that state. */
 FVM_Result fvm_script_sound_set_callback(FVM_Context *, FVM_ScriptSoundCallback, void *);
+/* [GC:] EN: Register an owner provider that supports START, POSITION and progressive PCM APPEND.
+ * RU: Установить транспорт владельца с поддержкой START, POSITION и пополнения PCM через APPEND. */
+FVM_Result fvm_script_sound_set_streaming_callback(FVM_Context *, FVM_ScriptSoundCallback, void *);
 /* Deliver ready onSoundComplete calls at a rooted owner safe point, outside native audio callbacks. */
 FVM_Result fvm_script_sound_poll(FVM_Context *);
 /* [GC:] Check linked sound exports on a validated root without invoking script. */

@@ -100,15 +100,19 @@ recover from delays beyond 50 ms, and `NetStream.Play.Stop` follows retirement
 of the final host voice. These rules operate on submitted PCM. The audio
 device can still have queued samples.
 [Mixed-track and hold tests](../tests/avm1_flv_audio.cpp) ·
-[Desktop SDL output test](../frontend/tests/progressive_flv.py)
+[Desktop SDL output test](../frontend/tests/progressive_flv.py) ·
+[Timestamped A/V test](../frontend/tests/netstream_av_sync.py)
 
 Each stream retains up to 16 MiB of compressed input and up to 16 MiB of
 decoded audio within its configured memory budget. At most 65,535 video
 packets, eight video decodes per owner poll and sixteen attached displays are
-supported. A PCM slice contains at most 100 ms in mixed playback or while
-the response is pending, and up to 250 ms for an audio-only file after EOF.
-Publishing, audio clip routing and
-camera input are outside this file playback path.
+supported. For mixed playback the desktop mixer adds PCM to the same
+voice as its lead drops below 100 ms. It queues up to 200 ms, bounded by the
+common buffer while the response is pending. Refill preserves the audio
+resampler phase and releases the consumed sample prefix. An audio-only file
+or a host with the original sound callback uses the slice path with 100 ms
+while loading or playing with video and up to 250 ms for audio-only playback
+after EOF. Publishing, audio clip routing and camera input remain separate.
 
 ## Compare playback with Macromedia Flash Player
 
@@ -134,7 +138,25 @@ position. Repeated `Buffer.Flush` reports and the final EOF sample can vary
 with the owner poll and the amount of buffered video. The trace includes
 unrounded samples for inspection. CTest runs the scenarios in interpreter and
 JIT modes with the FlashVM desktop player.
+
+The timestamped A/V test schedules four ScreenVideo color changes and PCM
+pulses 400 ms apart. It records the visible colors with `BitmapData.draw`
+and checks the actual sample positions in desktop SDL or projector PCM.
+For the projector, use a running Wine display and capture 48 kHz stereo
+signed 16-bit little-endian PCM to a file from a paced output. Pass that
+file before the reference player command.
+
+```sh
+python3 flashVM/frontend/tests/netstream_av_sync.py --capture /path/to/capture.s16 \
+  --reference wine /path/to/SAFlashPlayer.exe
+```
+
+One run with 8.0.22.0 under Wine and paced ALSA capture retained all three
+400 ms PCM intervals. The change in the offset between displayed colors and
+PCM markers stayed within 32 ms of the first marker. These measurements
+cover relative timing. Physical-device output latency still needs measurement.
 [Trace test](../frontend/tests/netstream_reference.py) ·
+[A/V test](../frontend/tests/netstream_av_sync.py) ·
 [ActionScript 2.0 reference](https://open-flash.github.io/mirrors/as2-language-reference/NetStream.html) ·
 [Archived Windows projectors](https://archive.org/details/standaloneflashplayers)
 
@@ -144,6 +166,48 @@ JIT modes with the FlashVM desktop player.
 [Playback verification](../tests/avm1_net_stream.cpp) · [Audio verification](../tests/avm1_flv_audio.cpp) · [FLV ADPCM decoding](../src/standard/connection/flv_audio_pcm.cpp) · [Nellymoser decoding](../src/standard/connection/flv_audio_nellymoser.cpp)
 
 ## Receive from a local RTMP application
+
+On Linux, build with `FVM_PLAYER_RTMP_SESSIONS=ON`, an HTTP loader
+(`FVM_PLAYER_HTTP=ON` or `FVM_PLAYER_SOCKET_HTTP=ON`), and the librtmp headers
+and library discoverable through `pkg-config`. Launch an originally local
+SWF 8 with UseNetwork in FileAttributes.
+
+```sh
+flashvm_player --async-loads --rtmp-sessions movie.swf
+```
+
+`NetConnection.connect()` opens the application session. Start a play after
+`NetConnection.Connect.Success`. When the server ends the play, the stream
+drains buffered media and releases its stream ID. `NetStream.close()` also
+releases the stream. Another `play()` uses the same application connection.
+Each connection has one active receive stream. `NetConnection.close()`
+releases the whole session. A server disconnect reports a connection failure
+or close according to whether the session had opened.
+
+```actionscript
+var connection = new NetConnection();
+var stream;
+connection.onStatus = function(info) {
+    if (info.code == "NetConnection.Connect.Success") {
+        stream = new NetStream(connection);
+        screen.attachVideo(stream);
+        stream.play("demo");
+    }
+};
+connection.connect("rtmp://127.0.0.1:19350/live");
+```
+
+`screen` is the timeline instance of Video that displays the FLV. A second
+play can be issued from its `NetStream.Play.Stop` handler. Use
+`--rtmp-endpoint rtmp://host:port/app` to grant an exact application instead
+of the default numeric loopback address. Plain RTMP receive supports audio,
+video and FLV data packets. Server RPC, subscriptions, publishing, RTMPS and
+IPv6 remain open. The [loopback test](../frontend/tests/rtmp_sessions.py)
+plays two names and verifies that the server accepts one TCP connection.
+[Transport setup](FVM_AVM1_SET_RTMP_TRANSPORT.md) ·
+[Delivering events](FVM_AVM1_RTMP_UPDATE.md)
+
+### Legacy curl transfer
 
 Build the player with `FVM_PLAYER_HTTP=ON` and
 `FVM_PLAYER_RTMP_LOOPBACK=ON`. The latter option is off by default. Use a
@@ -192,8 +256,7 @@ proxy or redirects. The FLV member is bounded to 16 MiB, with CURL connect
 and total budgets of 10 and 30 seconds. Cancellation is cooperative. A
 linked transport can wait for its current operation to return before it
 leaves the worker. A local RTMP feed must deliver a codec available in the
-player, as with HTTP FLV. Persistent command sessions, subscriptions, server
-messaging, publishing, RTMPS and IPv6 endpoints remain open.
+player, as with HTTP FLV.
 
 [Loopback opt-in](FVM_AVM1_ENABLE_LOCAL_RTMP.md) · [Exact endpoint API](FVM_AVM1_ENABLE_RTMP_ENDPOINT.md) ·
 [Worker](../frontend/common/rtmp.c) · [FFmpeg loopback check](../frontend/tests/rtmp_loopback.py)

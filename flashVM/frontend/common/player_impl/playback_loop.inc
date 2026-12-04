@@ -108,6 +108,13 @@
         {
             goto cleanup;
         }
+#ifdef FVM_DESKTOP_RTMP_SESSIONS
+        if (navigation && !checked(fvm_desktop_rtmp_sessions_poll(navigation->rtmp_sessions, context,
+            &connections_pending), "RTMP callbacks", path))
+        {
+            goto cleanup;
+        }
+#endif
         if (navigation && !checked(service_requests(context, navigation), "deferred resource load", path))
         {
             goto cleanup;

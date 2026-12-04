@@ -17,37 +17,20 @@ static FVM_Object *field_markup(const Field &field)
 }
 
 
-/* EN: Own independent layouts until line composition takes their outlines.
- * RU: Владеть отдельными раскладками до передачи контуров при сборке строки. */
-struct SizedSegments
+/* EN: Keep the native font instances alive through shaping.
+ * RU: Сохранять экземпляры нативных шрифтов до окончания раскладки. */
+struct SizedFaces
 {
-    fvm_detail::vector<FVM_TextLayout *> layouts; /* Owned segment layouts in logical order. */
+    fvm_detail::vector<FVM_TextLayoutFaceSpan> spans; /* Owned native faces in logical order. */
 
 
-    /* EN: Release every retained segment. / RU: Освободить все удержанные сегменты. */
-    ~SizedSegments()
+    /* EN: Release open font instances after layout creation or a partial failure.
+     * RU: Освободить открытые шрифты после раскладки или частичной ошибки. */
+    ~SizedFaces()
     {
-        for (size_t i = 0; i < layouts.size(); ++i)
+        for (size_t i = 0; i < spans.size(); ++i)
         {
-            fvm_text_layout_destroy(layouts[i]);
-        }
-    }
-};
-
-
-/* EN: Own each shaped line until transferred to the final field layout.
- * RU: Владеть раскладками строк до передачи результата для поля. */
-struct SizedLines
-{
-    fvm_detail::vector<FVM_TextLayoutPositionedLine> lines; /* Shaped lines with absolute byte boundaries. */
-
-
-    /* EN: Release temporary layouts. / RU: Освободить временные раскладки. */
-    ~SizedLines()
-    {
-        for (size_t i = 0; i < lines.size(); ++i)
-        {
-            fvm_text_layout_destroy(lines[i].layout);
+            fvm_font_destroy(spans[i].font);
         }
     }
 };
@@ -104,133 +87,90 @@ static FVM_Result select_span_style(FVM_Context *context, FVM_Object *catalog, b
 }
 
 
-/* [GC:] EN: Shape text[first,end) at safe grapheme boundaries with one baseline.
- * Update the style cursor to the final segment. Return an owned layout on success.
- * RU: Разложить text[first,end) с общей базовой линией. Продвинуть указатель
- * стиля до последнего участка и при успехе вернуть отдельную раскладку. */
-static FVM_Result build_sized_line(FVM_Context *context, FVM_Object *catalog, bool embedded, const Style &style,
-    const char *text, size_t first, size_t end, const fvm_detail::vector<FVM_TextHTMLRun> &runs, size_t &run,
-    FVM_TextLayout **out)
-{
-    *out = 0;
-    while (run + 1 < runs.size() && runs[run].last <= first)
-    {
-        ++run;
-    }
-    Style active = style;
-    SizedSegments parts;
-    size_t at = first;
-    do
-    {
-        const FVM_Result selected = select_span_style(context, catalog, embedded, style, runs[run], active);
-        if (selected != FVM_OK)
-        {
-            return selected;
-        }
-        while (runs[run].last < end && same_span_font(runs[run], runs[run + 1], style))
-        {
-            ++run;
-        }
-        const size_t last = runs[run].last < end ? runs[run].last : end;
-        if (parts.layouts.empty() && last == end)
-        {
-            return build_layout(context, active, text + at, last - at, 0, false, out, 0);
-        }
-        parts.layouts.push_back(0);
-        const FVM_Result result = build_layout(context, active, text + at, last - at, 0, false, &parts.layouts.back(), 0);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        at = last;
-        if (at < end)
-        {
-            ++run;
-        }
-    } while (at < end);
-    return fvm_text_layout_join_line(parts.layouts.begin(), parts.layouts.size(), out);
-}
-
-#include "text_sized_wrap.inc"
-
-
-/* EN: Find the next hard separator in validated text, treating CRLF as one.
- * RU: Найти разделитель строки в проверенном тексте, считая CRLF одним разделителем. */
-static FVM_Result next_sized_line(const char *text, size_t size, size_t &end, size_t &next)
-{
-    while (next < size)
-    {
-        end = next;
-        unsigned long codepoint;
-        if (fvm_utf8_read(text, size, &next, &codepoint) != FVM_UTF8_OK)
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-        if (fvm_text_layout_separator(codepoint))
-        {
-            if (codepoint == '\r' && next < size && text[next] == '\n')
-            {
-                ++next;
-            }
-            return FVM_OK;
-        }
-    }
-    end = next;
-    return FVM_OK;
-}
-
-
-/* [GC:] EN: Build mixed-font LTR lines from markup. Return a null layout
- * on success when regular shaping must handle the field.
- * RU: Разложить строки со смешанными шрифтами. При успехе с null
- * использовать обычную раскладку поля. */
+/* [GC:] EN: Resolve one font per logical run and pass the full text through
+ * the ordinary paragraph, bidi and wrap pipeline. A null result on success
+ * requests the field's uniform fallback for an inadmissible span boundary.
+ * RU: Разрешить шрифты логических диапазонов и передать весь текст общей
+ * раскладке. При успехе с null использовать единый шрифт поля. */
 static FVM_Result build_sized_layout(FVM_Context *context, FVM_Object *field, bool embedded, const Style &style,
     const char *text, size_t size, double width, bool multiline, FVM_Object *html, FVM_TextLayout **out)
 {
     *out = 0;
     fvm_detail::vector<FVM_TextHTMLRun> runs;
-    const FVM_Result decoded = fvm_text_html_sized_runs(context, html, size, runs);
-    if (decoded != FVM_OK || runs.empty())
+    FVM_Result result = fvm_text_html_sized_runs(context, html, size, runs);
+    if (result != FVM_OK || runs.empty())
     {
-        return decoded;
+        return result;
     }
-    if (width > 0)
+    for (size_t byte = 0; !multiline && byte < size;)
     {
-        width -= style.left_margin + style.right_margin + style.block_indent;
-        if (width <= 0)
+        unsigned long codepoint;
+        if (fvm_utf8_read(text, size, &byte, &codepoint) != FVM_UTF8_OK)
         {
-            width = FVM_TEXT_FIELD_MIN_INNER_WIDTH;
+            return FVM_INVALID_ARGUMENT;
+        }
+        if (fvm_text_layout_separator(codepoint))
+        {
+            return FVM_OK;
         }
     }
+
+    SizedFaces faces;
     FVM_Object *catalog = fvm_text_catalog(field);
-    SizedLines parts;
-    size_t start = 0, run = 0;
-    for (;;)
+    Style active = style;
+    for (size_t i = 0; i < runs.size(); ++i)
     {
-        size_t end = start, next = start;
-        const FVM_Result separated = next_sized_line(text, size, end, next);
-        if (separated != FVM_OK || (!multiline && end != next))
+        if (i && same_span_font(runs[i - 1], runs[i], style))
         {
-            return separated;
+            faces.spans.back().last = runs[i].last;
+            continue;
         }
-        const FVM_Result result = layout_html_paragraph(context, catalog, embedded, style, text, start, end, next,
-            width, runs, run, parts);
+        result = select_span_style(context, catalog, embedded, style, runs[i], active);
         if (result != FVM_OK)
         {
-            return result == FVM_UNSUPPORTED ? FVM_OK : result;
+            return result;
         }
-        if (end == size)
+        const FVM_TextLayoutFaceSpan empty = {runs[i].last, 0, FVM_FontMetrics()};
+        faces.spans.push_back(empty);
+        FVM_TextLayoutFaceSpan &face = faces.spans.back();
+        result = open_font(context, active, &face.font);
+        if (result == FVM_OK)
         {
-            break;
+            result = fvm_font_metrics(face.font, &face.metrics);
         }
-        start = next;
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        const double spacing = face.metrics.ascent + face.metrics.descent + style.leading;
+        if (!finite_range(spacing, 1.0 / 64, FVM_TEXT_FIELD_MAX_EXTENT))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
     }
-    if (parts.lines.size() == 1 && parts.lines.front().x == 0)
+
+    const FVM_TextLayoutOptions options = field_text_options(style, width);
+    double period = 0;
+    if (style.tab_stops.empty() && std::memchr(text, FVM_TEXT_FIELD_TAB, size))
     {
-        *out = parts.lines.front().layout;
-        parts.lines.front().layout = 0;
-        return FVM_OK;
+        FontOwner font;
+        result = open_font(context, style, &font.font);
+        if (result == FVM_OK)
+        {
+            result = fvm_font_average_width(font.font, &period);
+        }
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        period *= FVM_TEXT_FIELD_TAB_AVERAGE_MULTIPLIER;
+        if (!(period > 0 && period <= FVM_TEXT_FIELD_MAX_EXTENT))
+        {
+            return FVM_UNSUPPORTED;
+        }
     }
-    const FVM_Result joined = fvm_text_layout_join_lines(parts.lines.begin(), parts.lines.size(), style.leading, out);
-    return joined == FVM_UNSUPPORTED ? FVM_OK : joined;
+    result = fvm_text_layout_create_spans(faces.spans.begin(), faces.spans.size(), text, size, &options,
+        style.kerning ? 0 : FVM_FONT_SHAPE_NO_KERNING, style.letter_spacing, style.leading, style.indent,
+        style.tab_stops.empty() ? 0 : style.tab_stops.begin(), style.tab_stops.size(), period, out);
+    return result == FVM_UNSUPPORTED ? FVM_OK : result;
 }

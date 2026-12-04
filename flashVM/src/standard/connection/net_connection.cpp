@@ -5,6 +5,7 @@
 #include "net_stream.hpp"
 #include "net_remoting.hpp"
 #include "rtmp_uri.h"
+#include "rtmp_session.hpp"
 #include "../../swf/format_constants.h"
 #include "flashvm/movieclip.h"
 #include "../super.hpp"
@@ -24,7 +25,19 @@ using namespace fvm_net;
  * RU: Удалить закрытое нативное состояние при освобождении объекта. */
 void release_connection(void *state)
 {
-    delete static_cast<Connection *>(state);
+    Connection *remote = static_cast<Connection *>(state);
+    FVM_Context *context = remote->object->owner;
+    Connection **link = &context->avm1_data.connections;
+    while (*link && *link != remote)
+    {
+        link = &(*link)->next;
+    }
+    if (*link)
+    {
+        *link = remote->next;
+    }
+    close_rtmp_session(context, *remote);
+    delete remote;
 }
 
 
@@ -58,12 +71,14 @@ FVM_Result construct(FVM_Context *context, FVM_Object *self, unsigned count, con
     storage->properties["$solDate"] = factories->properties.find("$solDate")->second;
     storage->properties["$solXML"] = factories->properties.find("$solXML")->second;
 
-    Connection *state = new (std::nothrow) Connection(storage);
+    FVM_Object *instance = out->object;
+    Connection *state = new (std::nothrow) Connection(instance, storage);
     if (!state)
     {
         return FVM_OUT_OF_MEMORY;
     }
-    FVM_Object *instance = out->object;
+    state->next = context->avm1_data.connections;
+    context->avm1_data.connections = state;
     instance->resource_kind = FVM_RESOURCE_NET_CONNECTION;
     instance->resource_result = object(storage);
     instance->resource_result_valid = true;
@@ -82,6 +97,7 @@ void invalidate(FVM_Context *context, FVM_Object *self, Connection &state)
         ++state.generation;
     }
     state.headers.clear();
+    close_rtmp_session(context, state);
     state.local = state.rtmp = state.rtmp_open = false;
     for (FVM_NetStreamState *stream = context->net_streams; stream; stream = stream->next)
     {
@@ -175,9 +191,25 @@ FVM_Result connect(FVM_Context *context, FVM_Object *self, unsigned count, const
     {
         result = status(context, self, "NetConnection.Connect.Closed", false);
     }
-    if (result != FVM_OK || state->generation != changed || remote || rtmp)
+    if (result != FVM_OK || state->generation != changed || remote)
     {
         return result;
+    }
+    if (rtmp)
+    {
+        if (!context->avm1_data.rtmp_transport)
+        {
+            return FVM_OK;
+        }
+        const FVM_Value &admitted = state->storage->properties.find("uri")->second;
+        result = rtmp_allowed(context, admitted) ? open_rtmp_session(context, *state, admitted) : FVM_UNSUPPORTED;
+        if (result == FVM_OK)
+        {
+            return result;
+        }
+        state->rtmp = false;
+        fvm_value_boolean(out, 0);
+        return result == FVM_OUT_OF_MEMORY ? result : status(context, self, "NetConnection.Connect.Failed", true);
     }
     return status(context, self, local ? "NetConnection.Connect.Success" :
         "NetConnection.Connect.Failed", !local);

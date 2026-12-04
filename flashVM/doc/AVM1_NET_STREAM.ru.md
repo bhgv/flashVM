@@ -100,14 +100,20 @@ Nellymoser не более 32 полных блоков по 64 байта.
 последнего нативного голоса. Устройство может ещё выводить PCM из своей
 очереди.
 [Тесты двух дорожек](../tests/avm1_flv_audio.cpp) ·
-[Тест настольного вывода SDL](../frontend/tests/progressive_flv.py)
+[Тест настольного вывода SDL](../frontend/tests/progressive_flv.py) ·
+[Тест меток звука и видео](../frontend/tests/netstream_av_sync.py)
 
 Каждый поток хранит до 16 МиБ входных байтов и до 16 МиБ декодированного
 звука в пределах установленного бюджета. Поток поддерживает до 65 535
 видеопакетов, восемь декодируемых кадров на опрос и шестнадцать связанных
-Video. При двух дорожках или незавершённой загрузке порция PCM содержит до
-100 мс, а после EOF файла только со звуком до 250 мс. Публикация, привязка звука к MovieClip и камера выходят за
-рамки этого способа воспроизведения.
+Video. При воспроизведении двух дорожек настольный микшер добавляет PCM
+в тот же голос, когда запас опускается ниже 100 мс. Он заполняет очередь
+до 200 мс в пределах общего буфера во время загрузки. Пополнение сохраняет
+фазу преобразования частоты и освобождает уже прочитанные отсчёты.
+При воспроизведении только звука или использовании прежнего обработчика
+порция PCM содержит до 100 мс во время загрузки или воспроизведения видео
+и до 250 мс после EOF файла со звуком. Публикация, привязка звука к MovieClip
+и камера относятся к отдельным интерфейсам.
 
 ## Сравнение с Macromedia Flash Player
 
@@ -133,7 +139,27 @@ python3 flashVM/frontend/tests/netstream_reference.py 8 stall --check --command 
 загрузки зависят от момента опроса и оставшихся кадров. Трасса включает
 числовые замеры. CTest запускает эти сценарии в интерпретаторе и JIT
 настольного FlashVM.
+
+Тест синхронизации задаёт четыре смены цвета ScreenVideo и импульса PCM
+с шагом 400 мс. Он записывает видимые цвета через `BitmapData.draw` и
+проверяет позиции звуковых отсчётов SDL или PCM оригинального плеера.
+Для запуска оригинального плеера подготовьте дисплей Wine и запись
+стерео PCM 48 кГц со знаковыми 16-битными отсчётами little-endian с
+выхода, который работает в темпе воспроизведения. Передайте путь к этому
+файлу перед командой плеера.
+
+```sh
+python3 flashVM/frontend/tests/netstream_av_sync.py --capture /path/to/capture.s16 \
+  --reference wine /path/to/SAFlashPlayer.exe
+```
+
+При запуске 8.0.22.0 под Wine с записью ALSA в темпе воспроизведения
+сохранились все три интервала PCM по 400 мс. Относительное смещение между
+сменами цвета и метками PCM отклонялось от значения первой метки до 32 мс.
+Тест измеряет изменения синхронизации. Задержку вывода на физических
+устройствах ещё предстоит измерить.
 [Запись и сверка трассы](../frontend/tests/netstream_reference.py) ·
+[Тест синхронизации](../frontend/tests/netstream_av_sync.py) ·
 [Справочник ActionScript 2.0](https://open-flash.github.io/mirrors/as2-language-reference/NetStream.html) ·
 [Архив Windows-плееров](https://archive.org/details/standaloneflashplayers)
 
@@ -143,6 +169,49 @@ python3 flashVM/frontend/tests/netstream_reference.py 8 stall --check --command 
 [Проверка воспроизведения](../tests/avm1_net_stream.cpp) · [Проверка звука](../tests/avm1_flv_audio.cpp) · [Декодирование FLV ADPCM](../src/standard/connection/flv_audio_pcm.cpp) · [Декодирование Nellymoser](../src/standard/connection/flv_audio_nellymoser.cpp)
 
 ## Приём из локального приложения RTMP
+
+В Linux включите `FVM_PLAYER_RTMP_SESSIONS=ON` и загрузчик HTTP
+(`FVM_PLAYER_HTTP=ON` или `FVM_PLAYER_SOCKET_HTTP=ON`). `pkg-config` должен
+находить заголовки и библиотеку librtmp. Запустите исходный локальный SWF 8
+с UseNetwork в FileAttributes.
+
+```sh
+flashvm_player --async-loads --rtmp-sessions movie.swf
+```
+
+`NetConnection.connect()` открывает сессию приложения. Запускайте поток
+после `NetConnection.Connect.Success`. Когда сервер завершает передачу,
+поток доигрывает буфер и освобождает свой идентификатор. Вызов
+`NetStream.close()` также освобождает поток. Следующий `play()` использует
+то же соединение. В одном соединении одновременно работает один поток
+приёма. `NetConnection.close()` закрывает всю сессию. При отключении
+сервера событие сообщает об ошибке или закрытии в зависимости от стадии
+соединения.
+
+```actionscript
+var connection = new NetConnection();
+var stream;
+connection.onStatus = function(info) {
+    if (info.code == "NetConnection.Connect.Success") {
+        stream = new NetStream(connection);
+        screen.attachVideo(stream);
+        stream.play("demo");
+    }
+};
+connection.connect("rtmp://127.0.0.1:19350/live");
+```
+
+`screen` — экземпляр Video на шкале, на котором отображается FLV. Для
+повторного запуска можно вызвать `play()` из `NetStream.Play.Stop`.
+Параметр `--rtmp-endpoint rtmp://host:port/app` разрешает одно точное
+приложение вместо числового loopback. Прямой RTMP принимает звук, видео
+и пакеты данных FLV. Серверный RPC, подписки, публикация, RTMPS и IPv6
+остаются открытыми. [Тест loopback](../frontend/tests/rtmp_sessions.py)
+проигрывает два потока и проверяет, что сервер принял одно TCP-соединение.
+[Настройка транспорта](FVM_AVM1_SET_RTMP_TRANSPORT.ru.md) ·
+[Доставка событий](FVM_AVM1_RTMP_UPDATE.ru.md)
+
+### Передача через curl
 
 Соберите плеер с `FVM_PLAYER_HTTP=ON` и `FVM_PLAYER_RTMP_LOOPBACK=ON`.
 Вторая опция по умолчанию выключена. Нужна потокобезопасная библиотека
@@ -191,8 +260,7 @@ flashvm_player --async-loads --loads 2 --rtmp-endpoint rtmp://media.example:1935
 подключение и всю передачу составляют 10 и 30 секунд. Отмена
 кооперативная. Транспорт может завершить текущую операцию до выхода из
 рабочего потока. Как и для FLV по HTTP, поток RTMP должен использовать
-доступный в плеере кодек. Постоянные командные соединения, подписки,
-серверные сообщения, публикация, RTMPS и адреса IPv6 остаются открытыми.
+доступный в плеере кодек.
 
 [Допуск loopback](FVM_AVM1_ENABLE_LOCAL_RTMP.ru.md) · [API точного адреса](FVM_AVM1_ENABLE_RTMP_ENDPOINT.ru.md) ·
 [Рабочий поток](../frontend/common/rtmp.c) · [Проверка с FFmpeg](../frontend/tests/rtmp_loopback.py)

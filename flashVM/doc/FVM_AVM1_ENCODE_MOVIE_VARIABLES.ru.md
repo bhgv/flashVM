@@ -45,9 +45,9 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_avm1_encode_movie_variables` | function | [include/flashvm/avm1_data.h:105](../include/flashvm/avm1_data.h#L105) |
 | `FVM_AVM1_URL_METHOD_GET` | macro / define | [include/flashvm/avm1.h:58](../include/flashvm/avm1.h#L58) |
 | `FVM_AVM1_URL_METHOD_POST` | macro / define | [include/flashvm/avm1.h:60](../include/flashvm/avm1.h#L60) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:345](../src/core/runtime.hpp#L345) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:352](../src/core/runtime.hpp#L352) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:210](../src/core/runtime.hpp#L210) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:217](../src/core/runtime.hpp#L217) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

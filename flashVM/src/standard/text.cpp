@@ -734,6 +734,24 @@ static FVM_Result validate_style_font(FVM_Context *context, const Style &style)
 }
 
 
+/* EN: Convert field dimensions and insets into a shaping width and alignment.
+ * RU: Вычислить ширину раскладки и выравнивание с учётом отступов поля. */
+static FVM_TextLayoutOptions field_text_options(const Style &style, double width)
+{
+    FVM_TextLayoutOptions options = {width, 0, FVM_TEXT_AUTO, FVM_TEXT_ALIGN_LEFT, 0};
+    if (width > 0)
+    {
+        options.max_width -= style.left_margin + style.right_margin + style.block_indent;
+        if (options.max_width <= 0)
+        {
+            options.max_width = FVM_TEXT_FIELD_MIN_INNER_WIDTH;
+        }
+        options.alignment = style.alignment;
+    }
+    return options;
+}
+
+
 /* Build layout. */
 static FVM_Result build_layout(FVM_Context *c,
                                const Style &style,
@@ -795,20 +813,8 @@ static FVM_Result build_layout(FVM_Context *c,
             return FVM_UNSUPPORTED;
         }
     }
-    FVM_TextLayoutOptions options = {0, 0, FVM_TEXT_AUTO, FVM_TEXT_ALIGN_LEFT, 0};
-
-    /* Computation / Вычисление и обновление состояния. */
-    options.max_width = width;
-    if (width > 0)
-    {
-        options.max_width -= style.left_margin + style.right_margin + style.block_indent;
-        if (options.max_width <= 0)
-        {
-            options.max_width = FVM_TEXT_FIELD_MIN_INNER_WIDTH;
-        }
-    }
+    FVM_TextLayoutOptions options = field_text_options(style, width);
     options.line_height = spacing;
-    options.alignment = width ? style.alignment : FVM_TEXT_ALIGN_LEFT;
     if (style.tab_stops.empty() && std::memchr(text, FVM_TEXT_FIELD_TAB, size))
     {
         double average = 0;
@@ -872,7 +878,8 @@ static FVM_Result build_field_layout(FVM_Context *context, FVM_Object *field, bo
         text = masked.begin();
         size = masked.size();
     }
-    if (!password && html && style.indent == 0 && (!width || style.alignment != FVM_TEXT_ALIGN_JUSTIFY))
+    if (!password && html && indent_policy(context, style) == FVM_OK &&
+        (style.alignment != FVM_TEXT_ALIGN_JUSTIFY || justify_available(context)))
     {
         const FVM_Result result = build_sized_layout(context, field, embedded, style, text, size, width, multiline, html, out);
         if (result != FVM_OK || *out)

@@ -57,6 +57,7 @@ struct FVM_NetStreamState
     FVM_FLVPlayback media;         /* Owned playback file, index and decoder. */
     double time;                   /* Last committed media time in milliseconds. */
     unsigned long generation;      /* Invalidates in-flight callback continuations on close or play. */
+    unsigned long rtmp_play;       /* Ticket issued to a persistent RTMP receiver for this play. */
     double buffer_ms;              /* Desired delay before beginning or resuming the playhead. */
     double sampled;                /* Last monotonic system-clock sample in milliseconds. */
     double report_at;              /* Next monotonic buffer notification sample in milliseconds. */
@@ -104,7 +105,8 @@ double clock();
 
 /* [GC:] EN: Read a FLV chunk or terminal GET update for a validated pending serial.
  * RU: Принять очередную часть FLV или завершение GET после проверки serial. */
-FVM_Result received(FVM_Context *context, FVM_Object *target, const void *bytes, size_t count, unsigned int phase);
+FVM_Result received(FVM_Context *context, FVM_Object *target, const void *bytes, size_t count, unsigned int phase,
+    bool stream_eof = false);
 
 /* [GC:] EN: Present due frames and send pending stop events before returning to the owner loop.
  * RU: Вывести готовые кадры и передать события остановки в цикле владельца. */

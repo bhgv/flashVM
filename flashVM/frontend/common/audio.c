@@ -973,7 +973,7 @@ static FVM_Result open_audio(FVM_Context *context, FVM_Object *clip, FVM_Desktop
     {
 #ifdef FVM_HAS_SDL_AUDIO
         result = fvm_movieclip_set_sound_callback(context, sound_event, audio);
-        return result == FVM_OK ? fvm_script_sound_set_callback(context, script_sound, audio) : result;
+        return result == FVM_OK ? fvm_script_sound_set_streaming_callback(context, script_sound, audio) : result;
 #else
         return FVM_OK;
 #endif
@@ -1148,7 +1148,7 @@ static FVM_Result open_audio(FVM_Context *context, FVM_Object *clip, FVM_Desktop
 #ifdef FVM_HAS_SDL_AUDIO
     if (result == FVM_OK && !external && audio->mixer)
     {
-        result = fvm_script_sound_set_callback(context, script_sound, audio);
+        result = fvm_script_sound_set_streaming_callback(context, script_sound, audio);
     }
 #endif
     if (result == FVM_OK)

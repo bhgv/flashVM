@@ -27,6 +27,7 @@
 #include "flashvm/stage.h"
 #include "flashvm/input_queue.h"
 #include "flashvm/avm1_data.h"
+#include "flashvm/avm1_rtmp.h"
 #include "flashvm/avm1_external.h"
 #include "flashvm/avm1_file_reference.h"
 #include "flashvm/avm1_shared_object.h"
@@ -43,6 +44,7 @@ struct FVM_Worker;
 struct FVM_Channel;
 struct FVM_ResourceBroker;
 struct FVM_LocalSharedObject;
+namespace fvm_net { struct Connection; } /* Forward declaration of weak transport entries. */
 
 
 /* [GC:] EN: Keep the external container binding and its pinned callback table.
@@ -106,10 +108,15 @@ struct FVM_AVM1DataHost
     unsigned long serial;            /* Last issued nonzero serial. */
     FVM_Object *local_rtmp_root;       /* [GC:] Explicitly pinned root admitted to local RTMP. */
     fvm_detail::string rtmp_endpoint; /* Exact application grant, empty for numeric loopback. */
+    fvm_net::Connection *connections; /* [GC:] Weak list of owner-local NetConnection states. */
+    FVM_AVM1RTMPTransport rtmp_transport; /* Optional persistent RTMP request queue. */
+    void *rtmp_userdata;              /* Borrowed state for the RTMP queue. */
+    unsigned long rtmp_ticket;        /* Most recent persistent connection or play ticket. */
 
 
     /* EN: Start without a host or pending serial. / RU: Начать без транспорта и номера запроса. */
-    FVM_AVM1DataHost() : request(0), request_ex(0), userdata(0), serial(0), local_rtmp_root(0)
+    FVM_AVM1DataHost() : request(0), request_ex(0), userdata(0), serial(0), local_rtmp_root(0),
+        connections(0), rtmp_transport(0), rtmp_userdata(0), rtmp_ticket(0)
     {
     }
 };
@@ -460,6 +467,7 @@ struct FVM_Context
     bool movieclip_sound_busy;        /* Reject recursive delivery/source replacement during a
                                       notification. */
     FVM_ScriptSoundCallback script_sound_callback; /* Borrowed owner-thread linked-audio provider. */
+    bool script_sound_progressive; /* The provider can append PCM without retiring the current voice. */
     void *script_sound_userdata;                  /* Borrowed until provider replacement or teardown. */
     unsigned long script_sound_sequence;          /* Monotonic Sound instance and playback identities. */
     size_t external_sound_bytes;      /* Owner-local retained decoded Sound.loadSound source budget. */

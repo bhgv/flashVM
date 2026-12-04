@@ -98,12 +98,23 @@ static FVM_Result install_load_functions(FVM_Context *context, FVM_DesktopNaviga
     {
         status = fvm_avm1_set_data_request_ex(context, request_data, navigation);
     }
-#ifdef FVM_DESKTOP_RTMP_LOOPBACK
+#if defined(FVM_DESKTOP_RTMP_LOOPBACK) || defined(FVM_DESKTOP_RTMP_SESSIONS)
     if (status == FVM_OK && rtmp_navigation_allowed(navigation))
     {
         status = navigation->rtmp_endpoint ?
             fvm_avm1_enable_rtmp_endpoint(context, navigation->root, navigation->rtmp_endpoint) :
             fvm_avm1_enable_local_rtmp(context, navigation->root);
+#ifdef FVM_DESKTOP_RTMP_SESSIONS
+        if (status == FVM_OK && navigation->background->rtmp.persistent)
+        {
+            status = fvm_desktop_rtmp_sessions_create(navigation->rtmp_endpoint, &navigation->rtmp_sessions);
+            if (status == FVM_OK)
+            {
+                status = fvm_avm1_set_rtmp_transport(context, fvm_desktop_rtmp_sessions_request,
+                    navigation->rtmp_sessions);
+            }
+        }
+#endif
     }
 #endif
     if (status == FVM_OK)

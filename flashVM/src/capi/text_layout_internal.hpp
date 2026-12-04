@@ -27,37 +27,26 @@ FVM_Result fvm_text_layout_append_glyph(const FVM_TextLayout *layout, size_t ind
     const FVM_PathBounds *clip, FVM_Path *path);
 
 
-/* EN: Join complete LTR lines on a common baseline, transferring their owned outlines
- * only on success. The caller still destroys all segment layouts after return.
- * RU: Объединить строки слева направо на общей базовой линии. Передача контуров
- * выполняется только при успехе. Вызывающий затем освобождает раскладки сегментов. */
-FVM_Result fvm_text_layout_join_line(FVM_TextLayout *const *segments, size_t count, FVM_TextLayout **out);
-
-
-/* EN: Shaped display line and its position in the containing field.
- * RU: Сформированная строка и её позиция в поле. */
-struct FVM_TextLayoutPositionedLine
+/* EN: Font and metrics for a contiguous logical span.
+ * RU: Шрифт и метрики непрерывного логического диапазона. */
+struct FVM_TextLayoutFaceSpan
 {
-    FVM_TextLayout *layout; /* One mutable line holding glyph outlines until a join succeeds. */
-    size_t next;            /* Absolute next source byte, after any hard separator. */
-    double x;               /* Horizontal shift for center or right alignment in pixels. */
+    size_t last;             /* Exclusive UTF-8 byte limit. The preceding span supplies the start. */
+    FVM_Font *font;          /* Borrowed only until layout creation returns. */
+    FVM_FontMetrics metrics; /* Metrics at the resolved face size, in pixels. */
 };
 
 
-/* EN: Stack positioned lines with leading between them. Transfer their
- * outlines only on success. Result clusters still index the original text.
- * RU: Объединить размещённые строки с межстрочным интервалом leading.
- * Передать контуры при успехе. Кластеры сохраняют позиции исходного текста. */
-FVM_Result fvm_text_layout_join_lines(const FVM_TextLayoutPositionedLine *lines, size_t count, double leading,
-    FVM_TextLayout **out);
-
-
-/* EN: Classify grapheme ends for one Unicode line with no bidirectional embedding.
- * Fill safe at grapheme ends and, when nonnull, line at permitted line breaks.
- * Each output has one byte per input UTF-8 byte.
- * RU: Разметить границы графем в строке Unicode без уровней вложенности bidi.
- * Отметить в safe концы графем, а в необязательном line границы переноса.
- * Каждый выход содержит один байт на байт входного текста. */
-FVM_Result fvm_text_layout_sized_breaks(const char *text, size_t size, char *safe, char *line);
+/* EN: Lay out size UTF-8 bytes using count borrowed spans in logical order.
+ * Options, shaping flags, tracking, indent, stops, stop count and periodic
+ * tab behavior match the single-font layout. Leading separates variable
+ * line heights. On success out owns glyphs and retains no spans or fonts.
+ * RU: Разложить size байтов UTF-8 по count заимствованным диапазонам в
+ * логическом порядке. Options, flags, интервалы, отступ и табуляция
+ * имеют смысл обычной раскладки. Leading разделяет строки разной высоты.
+ * При успехе out владеет глифами без ссылок на диапазоны и шрифты. */
+FVM_Result fvm_text_layout_create_spans(const FVM_TextLayoutFaceSpan *spans, size_t count, const char *text,
+    size_t size, const FVM_TextLayoutOptions *options, unsigned int flags, double spacing, double leading,
+    double indent, const double *stops, size_t stop_count, double period, FVM_TextLayout **out);
 
 #endif

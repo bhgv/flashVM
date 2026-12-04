@@ -408,9 +408,6 @@ struct LayoutOwner
     LayoutOwner &operator=(const LayoutOwner &);
 };
 
-#include "text_layout_join.inc"
-
-
 /* Define Paragraph struct and its representation. */
 struct Paragraph
 {
@@ -419,8 +416,11 @@ struct Paragraph
     fvm_detail::vector<FriBidiLevel> levels;
     fvm_detail::vector<hb_script_t> scripts;
     fvm_detail::vector<size_t> bytes;
+    fvm_detail::vector<const FVM_TextLayoutFaceSpan *> faces; /* Optional logical font per scalar. */
     FriBidiParType base;
 };
+
+#include "text_layout_faces.inc"
 
 
 /* Compute and return separator. */
@@ -585,46 +585,6 @@ static FVM_Result paragraph_init(Paragraph &p,
 }
 
 
-/* EN/RU: See text_layout_internal.hpp. / См. text_layout_internal.hpp. */
-FVM_Result fvm_text_layout_sized_breaks(const char *text, size_t size, char *safe, char *line)
-{
-    fvm_detail::vector<FriBidiChar> chars;
-    fvm_detail::vector<size_t> bytes;
-    FVM_Result result = decode(text, size, chars, bytes, false);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    Paragraph paragraph;
-    result = paragraph_init(paragraph, chars, bytes, 0, chars.size(), FVM_TEXT_LTR);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    for (size_t i = 0; i < chars.size(); ++i)
-    {
-        if (separator(chars[i]) || paragraph.levels[i] || FRIBIDI_IS_EXPLICIT(paragraph.types[i]) ||
-            FRIBIDI_IS_ISOLATE(paragraph.types[i]))
-        {
-            return FVM_UNSUPPORTED;
-        }
-    }
-    result = fvm_text_breaks(text, size, 0, line, 0, safe);
-    if (result == FVM_OK)
-    {
-        for (size_t i = 0; i < size; ++i)
-        {
-            safe[i] = safe[i] == GRAPHEMEBREAK_BREAK;
-            if (line)
-            {
-                line[i] = line[i] == LINEBREAK_ALLOWBREAK || line[i] == LINEBREAK_MUSTBREAK;
-            }
-        }
-    }
-    return result;
-}
-
-
 /* Define Segment struct and its representation. */
 struct Segment
 {
@@ -707,7 +667,9 @@ static FVM_Result shape_line(FVM_Font *font,
         s.start = i;
         s.level = levels[i];
         s.rank = rank[i];
+        const FVM_Font *face = glyph_font(p, s.start, font);
         for (++i; i < end && levels[i] == s.level && p.scripts[i] == p.scripts[s.start] &&
+                  glyph_font(p, i, font) == face &&
                   p.chars[i] != FVM_TEXT_LAYOUT_TAB && p.chars[s.start] != FVM_TEXT_LAYOUT_TAB;
              ++i)
         {
@@ -719,22 +681,23 @@ static FVM_Result shape_line(FVM_Font *font,
         s.end = i;
         segments.push_back(s);
     }
-    /* Insertion sort avoids STL and preserves deterministic visual ordering. */
-    for (size_t i = 1; i < segments.size(); ++i)
+    /* Reuse ranks to visit one segment at each of its distinct first visual positions. */
+    for (size_t i = start; i < end; ++i)
     {
-        Segment current = segments[i];
-        size_t j = i;
-        while (j && segments[j - 1].rank > current.rank)
-        {
-            segments[j] = segments[j - 1];
-            --j;
-        }
-        segments[j] = current;
+        rank[i] = segments.size();
     }
-    size_t first_byte = p.bytes[start], line_size = p.bytes[end] - first_byte;
-    for (size_t n = 0; n < segments.size(); ++n)
+    for (size_t i = 0; i < segments.size(); ++i)
     {
-        const Segment &s = segments[n];
+        rank[segments[i].rank] = i;
+    }
+    const size_t first_byte = p.bytes[start], line_size = p.bytes[end] - first_byte;
+    for (size_t n = start; n < end; ++n)
+    {
+        if (rank[n] == segments.size())
+        {
+            continue;
+        }
+        const Segment &s = segments[rank[n]];
         if (p.chars[s.start] == FVM_TEXT_LAYOUT_TAB)
         {
             if (glyphs.size() == FVM_TEXT_LAYOUT_MAX_GLYPHS)
@@ -750,7 +713,7 @@ static FVM_Result shape_line(FVM_Font *font,
             continue;
         }
         RunOwner run;
-        FVM_Result result = fvm_font_shape_segment_configured(font,
+        FVM_Result result = fvm_font_shape_segment_configured(glyph_font(p, s.start, font),
                                                               text + first_byte,
                                                               line_size,
                                                               p.bytes[s.start] - first_byte,
@@ -1187,7 +1150,7 @@ static FVM_Result append_line(FVM_TextLayout &layout,
                               FVM_Font *font,
                               const char *text,
                               const FVM_TextLayoutOptions &options,
-                              const FVM_FontMetrics &metrics,
+                              double baseline,
                               const Paragraph &p,
                               size_t start,
                               size_t end,
@@ -1244,7 +1207,7 @@ static FVM_Result append_line(FVM_TextLayout &layout,
     line.glyph_start = layout.glyphs.size();
     line.glyph_count = glyphs.size();
     line.advance = advance;
-    line.baseline = metrics.ascent + layout.lines.size() * options.line_height;
+    line.baseline = baseline;
     if (!(line.baseline <= 1000000) || glyphs.size() > FVM_TEXT_LAYOUT_MAX_GLYPHS - layout.glyphs.size())
     {
         return FVM_UNSUPPORTED;
@@ -1275,7 +1238,11 @@ static FVM_Result append_line(FVM_TextLayout &layout,
         }
         else
         {
-            result = fvm_font_glyph(font, g.shaped.glyph, &outline.value, &ax, &ay);
+            if (!p.faces.empty() && scalar == end)
+            {
+                return FVM_UNSUPPORTED;
+            }
+            result = fvm_font_glyph(glyph_font(p, scalar, font), g.shaped.glyph, &outline.value, &ax, &ay);
         }
         if (result != FVM_OK)
         {
@@ -1360,7 +1327,10 @@ static FVM_Result create_tabs(FVM_Font *font,
                               const double *stops,
                               size_t stop_count,
                               double period,
-                              FVM_TextLayout **out)
+                              FVM_TextLayout **out,
+                              const FVM_TextLayoutFaceSpan *faces = 0,
+                              size_t face_count = 0,
+                              double leading = 0)
 {
     if (!out)
     {
@@ -1440,7 +1410,8 @@ static FVM_Result create_tabs(FVM_Font *font,
         {
             text = "";
         }
-        size_t budget = 1000000;
+        size_t budget = 1000000, face_cursor = 0;
+        double mixed_bottom = 0;
         for (size_t start = 0;;)
         {
             size_t end = start;
@@ -1462,6 +1433,16 @@ static FVM_Result create_tabs(FVM_Font *font,
             if (result != FVM_OK)
             {
                 return result;
+            }
+            const FVM_TextLayoutFaceSpan *paragraph_face = 0;
+            if (faces)
+            {
+                paragraph_face = &face_at(faces, face_count, bytes[start], face_cursor);
+                result = paragraph_faces(p, faces, face_count, face_cursor, grapheme);
+                if (result != FVM_OK)
+                {
+                    return result;
+                }
             }
             bool has_tabs = false;
             for (size_t i = 0; i < p.chars.size(); ++i)
@@ -1529,11 +1510,27 @@ static FVM_Result create_tabs(FVM_Font *font,
                     return result;
                 }
                 size_t next_byte = line_end == p.chars.size() ? bytes[next] : p.bytes[line_end];
+                double baseline = metrics.ascent + layout.value->lines.size() * options.line_height;
+                if (paragraph_face)
+                {
+                    double ascent, descent;
+                    line_face_metrics(p, line_start, line_end, paragraph_face->metrics, ascent, descent);
+                    baseline = ascent;
+                    if (!layout.value->lines.empty())
+                    {
+                        baseline += mixed_bottom + leading;
+                        if (!(baseline > layout.value->lines.back().baseline))
+                        {
+                            return FVM_UNSUPPORTED;
+                        }
+                    }
+                    mixed_bottom = baseline + descent;
+                }
                 result = append_line(*layout.value,
                                      font,
                                      text,
                                      placed,
-                                     metrics,
+                                     baseline,
                                      p,
                                      line_start,
                                      line_end,
@@ -1560,7 +1557,8 @@ static FVM_Result create_tabs(FVM_Font *font,
         layout.value->metrics.line_count = layout.value->lines.size();
         layout.value->metrics.glyph_count = layout.value->glyphs.size();
         layout.value->metrics.height =
-            metrics.ascent + metrics.descent + (layout.value->lines.size() - 1) * options.line_height;
+            faces ? mixed_bottom :
+                metrics.ascent + metrics.descent + (layout.value->lines.size() - 1) * options.line_height;
         if (!(layout.value->metrics.height <= 1000000))
         {
             return FVM_UNSUPPORTED;
@@ -1580,29 +1578,6 @@ static FVM_Result create_tabs(FVM_Font *font,
     }
 }
 #else
-
-/* EN/RU: See text_layout_internal.hpp. / См. text_layout_internal.hpp. */
-FVM_Result fvm_text_layout_join_line(FVM_TextLayout *const *, size_t, FVM_TextLayout **out)
-{
-    *out = 0;
-    return FVM_UNSUPPORTED;
-}
-
-
-/* EN/RU: See text_layout_internal.hpp. / См. text_layout_internal.hpp. */
-FVM_Result fvm_text_layout_join_lines(const FVM_TextLayoutPositionedLine *, size_t, double, FVM_TextLayout **out)
-{
-    *out = 0;
-    return FVM_UNSUPPORTED;
-}
-
-
-/* EN/RU: See text_layout_internal.hpp. / См. text_layout_internal.hpp. */
-FVM_Result fvm_text_layout_sized_breaks(const char *, size_t, char *, char *)
-{
-    return FVM_UNSUPPORTED;
-}
-
 
 /* Create text layout. */
 static FVM_Result create_tabs(FVM_Font *,
@@ -1630,6 +1605,41 @@ static FVM_Result create_tabs(FVM_Font *,
                : FVM_UNSUPPORTED;
 }
 #endif
+
+
+/* EN/RU: See text_layout_internal.hpp. / См. text_layout_internal.hpp. */
+FVM_Result fvm_text_layout_create_spans(const FVM_TextLayoutFaceSpan *spans, size_t count, const char *text,
+    size_t size, const FVM_TextLayoutOptions *options, unsigned int flags, double spacing, double leading,
+    double indent, const double *stops, size_t stop_count, double period, FVM_TextLayout **out)
+{
+    if (!out)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    *out = 0;
+#ifdef FVM_HAS_FONTS
+    if (!spans || !count || spans[count - 1].last != size)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    return create_tabs(spans[0].font, text, size, options, flags, spacing, indent, stops, stop_count, period,
+        out, spans, count, leading);
+#else
+    (void)spans;
+    (void)count;
+    (void)text;
+    (void)size;
+    (void)options;
+    (void)flags;
+    (void)spacing;
+    (void)leading;
+    (void)indent;
+    (void)stops;
+    (void)stop_count;
+    (void)period;
+    return FVM_UNSUPPORTED;
+#endif
+}
 
 
 /* Explicit tables retain their bounded, nonrepeating historical contract. */

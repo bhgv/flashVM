@@ -44,6 +44,13 @@ cleanup:
     {
         fvm_context_destroy(context);
     }
+#ifdef FVM_DESKTOP_RTMP_SESSIONS
+    if (navigation)
+    {
+        fvm_desktop_rtmp_sessions_destroy(navigation->rtmp_sessions);
+        navigation->rtmp_sessions = 0;
+    }
+#endif
     if (runtime)
     {
         fvm_runtime_destroy(runtime);

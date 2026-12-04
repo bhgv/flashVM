@@ -98,6 +98,11 @@ The host can [read an AVM1 camera mode request](FVM_AVM1_CAMERA_TAKE_MODE.md)
 and [grant a single RTMP application](FVM_AVM1_ENABLE_RTMP_ENDPOINT.md).
 [Запрос режима камеры](FVM_AVM1_CAMERA_TAKE_MODE.ru.md) · [Разрешение адреса RTMP](FVM_AVM1_ENABLE_RTMP_ENDPOINT.ru.md)
 
+Persistent RTMP receiver [setup](FVM_AVM1_SET_RTMP_TRANSPORT.md) and
+[event delivery](FVM_AVM1_RTMP_UPDATE.md).
+Постоянный приём RTMP · [Настройка](FVM_AVM1_SET_RTMP_TRANSPORT.ru.md) ·
+[Доставка событий](FVM_AVM1_RTMP_UPDATE.ru.md)
+
 Root streaming-sound segments, frame blocks and bounded PCM reads:
 [SWF_STREAM_SOUND.md](SWF_STREAM_SOUND.md), [MP3 prefix/encoded snapshots](SWF_STREAM_MP3.md), [swf_stream_sound.h](../include/flashvm/swf_stream_sound.h).
 
@@ -287,7 +292,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_movieclip_set_sound_callback` | function | [include/flashvm/movieclip.h:26](../include/flashvm/movieclip.h#L26) |
 | `fvm_movieclip_swf_document_info` | function | [include/flashvm/movieclip.h:42](../include/flashvm/movieclip.h#L42) |
 | `FVM_MovieClipSoundCallback` | callback typedef | [include/flashvm/movieclip.h:21](../include/flashvm/movieclip.h#L21) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:210](../src/core/runtime.hpp#L210) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:217](../src/core/runtime.hpp#L217) |
 | `fvm_object_call` | function | [include/flashvm/value.h:184](../include/flashvm/value.h#L184) |
 | `fvm_register_function` | function | [include/flashvm/value.h:153](../include/flashvm/value.h#L153) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

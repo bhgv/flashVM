@@ -396,6 +396,7 @@ void raw_nellymoser(FVM_Context *context, Output &output)
 }
 
 
+#include "avm1_flv_audio_mixer.inc"
 }
 
 
@@ -416,6 +417,7 @@ int main()
     raw_adpcm(context, output);
     raw_nellymoser(context, output);
     mixed_tracks(context, output);
+    continuous_audio(context);
     fvm_context_destroy(context);
     fvm_runtime_destroy(runtime);
 }

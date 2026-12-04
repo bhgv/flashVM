@@ -1,5 +1,31 @@
 # Реестр выполнения / Compatibility status
 
+## v0.1958
+
+Mixed-face HTML uses the paragraph's bidirectional order through wrapping.
+Tests cover Hebrew and Latin in the same paragraph, and Arabic joining
+across a font size boundary. The layout retains a common baseline on each
+line. [Authored text](SWF_AUTHORED_TEXT.md)
+
+The Linux desktop has an optional persistent RTMP receiver. The loopback
+test plays two streams and releases each stream ID over one TCP connection
+in the interpreter and JIT. The FLV mixer appends submitted PCM without
+resetting the resampler. Four PCM markers 400 ms apart retained their
+spacing in FlashVM and Macromedia Flash Player 8.0.22 under Wine, with a
+paced PCM capture. [FLV and RTMP](AVM1_NET_STREAM.md)
+
+HTML с разными шрифтами сохраняет двунаправленный порядок абзаца при
+переносе. Тесты охватывают иврит и латиницу в одном абзаце и соединения
+арабских букв при смене размера. У каждой строки общая базовая линия.
+[Текст в SWF](SWF_AUTHORED_TEXT.ru.md)
+
+Настольная сборка Linux поддерживает постоянный приём RTMP. Тест loopback
+проигрывает два потока и освобождает их идентификаторы через одно
+TCP-соединение в интерпретаторе и JIT. Микшер FLV дополняет PCM с сохранением
+фазы преобразования частоты. Четыре PCM-метки с шагом 400 мс сохранили
+интервалы в FlashVM и Macromedia Flash Player 8.0.22 под Wine при записи
+PCM с заданной частотой. [FLV и RTMP](AVM1_NET_STREAM.ru.md)
+
 ## v0.1957
 
 MP3 DefineSound honors signed SeekSamples. Independent FFmpeg PCM comparisons

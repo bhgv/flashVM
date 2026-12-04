@@ -22,6 +22,6 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_channel_open_file` | function | [include/flashvm/channel.h:63](../include/flashvm/channel.h#L63) |
 | `fvm_channel_open_file_in` | function | [include/flashvm/channel.h:154](../include/flashvm/channel.h#L154) |
 | `fvm_channel_release` | function | [include/flashvm/channel.h:96](../include/flashvm/channel.h#L96) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:345](../src/core/runtime.hpp#L345) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:352](../src/core/runtime.hpp#L352) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

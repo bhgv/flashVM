@@ -17,8 +17,11 @@ namespace fvm_net
  * RU: Хранить состояние транспорта и отслеживать URI и фабрики через storage. */
 struct Connection
 {
+    Connection *next;          /* Next entry in the context's weak connection list. */
+    FVM_Object *object;        /* [GC:] Owning NetConnection, valid until the resource finalizer exits. */
     FVM_Object *storage;      /* [GC:] Traced through the owning object. */
     unsigned long generation; /* Fences requests on close or reconnect. */
+    unsigned long rtmp_session; /* Host transport ticket, zero for HTTP and legacy RTMP. */
     bool local;               /* File and HTTP NetStream enabled by connect(null). */
     bool rtmp;                /* Admitted RTMP application awaiting a media request. */
     bool rtmp_open;           /* Confirmed RTMP transfer during one stream's playback. */
@@ -27,7 +30,8 @@ struct Connection
 
     /* EN: Prepare disconnected state with the borrowed managed fields.
      * RU: Подготовить отключённое состояние с управляемыми полями. */
-    explicit Connection(FVM_Object *fields) : storage(fields), generation(0), local(false), rtmp(false), rtmp_open(false)
+    Connection(FVM_Object *owner, FVM_Object *fields) : next(0), object(owner), storage(fields),
+        generation(0), rtmp_session(0), local(false), rtmp(false), rtmp_open(false)
     {
     }
 };

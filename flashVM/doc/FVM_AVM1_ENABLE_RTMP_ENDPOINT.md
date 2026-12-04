@@ -8,8 +8,9 @@
 FVM_Result fvm_avm1_enable_rtmp_endpoint(FVM_Context *context, FVM_Object *root, const char *endpoint);
 ```
 
-Register an extended data provider with [`fvm_avm1_set_data_request_ex`](../include/flashvm/avm1_data.h#L78), then
-call from the context owner. Pass a valid `root` MovieClip from `context` and
+Register a [persistent transport](FVM_AVM1_SET_RTMP_TRANSPORT.md) or an
+extended data provider with [`fvm_avm1_set_data_request_ex`](../include/flashvm/avm1_data.h#L78).
+Call from the context owner. Pass a valid `root` MovieClip from `context` and
 an application address in the exact form `rtmp://host:port/app`. The host is
 an ASCII DNS name or IPv4 address. The port is explicit and lies between 1024
 and 65535. App and stream names each use at most 127 ASCII letters, digits,
@@ -38,9 +39,9 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_avm1_enable_rtmp_endpoint` | function | [include/flashvm/avm1_data.h:96](../include/flashvm/avm1_data.h#L96) |
 | `fvm_avm1_set_data_request_ex` | function | [include/flashvm/avm1_data.h:78](../include/flashvm/avm1_data.h#L78) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:345](../src/core/runtime.hpp#L345) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:352](../src/core/runtime.hpp#L352) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:210](../src/core/runtime.hpp#L210) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:217](../src/core/runtime.hpp#L217) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

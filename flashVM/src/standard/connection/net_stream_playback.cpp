@@ -4,6 +4,7 @@
  */
 #include "net_stream.hpp"
 #include "net_remoting.hpp"
+#include "rtmp_session.hpp"
 #include "../data/data_internal.hpp"
 #include "../movieclip_storage.hpp"
 #include "../shared/sol.hpp"
@@ -15,7 +16,7 @@
 /* [GC:] EN: Prepare native state for a live graph object and its traced references.
  * RU: Подготовить нативное состояние объекта графа с отслеживаемыми ссылками. */
 FVM_NetStreamState::FVM_NetStreamState(FVM_Object *owner, FVM_Object *source, FVM_Object *clips)
-    : next(0), object(owner), connection(source), targets(clips), time(0), generation(0),
+    : next(0), object(owner), connection(source), targets(clips), time(0), generation(0), rtmp_play(0),
       buffer_ms(FVM_NET_INITIAL_BUFFER_MS), sampled(0), report_at(0), seek_time(0), version(0),
       buffer_notices(0), ticking(false), paused(false), rtmp(false), source_complete(false),
       buffering(FVM_NET_BUFFER_INITIAL), metadata_sent(false), seeking(false), seek_pending(false),
@@ -40,7 +41,7 @@ FVM_Result failed(FVM_Context *context, FVM_NetStreamState &stream, const char *
     FVM_Object *owner = stream.connection;
     const Connection *remote = stream.rtmp ? connection(context, owner) : 0;
     const bool opened = remote && remote->rtmp_open;
-    const bool notify = remote && remote->rtmp;
+    const bool notify = remote && remote->rtmp && !remote->rtmp_session;
     close(stream);
     FVM_Object *data = fvm_data::state(context, stream.object);
     data->properties.find("received")->second = number(static_cast<double>(count));
@@ -252,7 +253,11 @@ void close(FVM_NetStreamState &stream)
     if (stream.rtmp)
     {
         Connection *remote = connection(stream.object->owner, stream.connection);
-        if (remote)
+        if (stream.rtmp_play)
+        {
+            close_rtmp_play(stream);
+        }
+        else if (remote)
         {
             remote->rtmp_open = false;
         }
@@ -281,7 +286,8 @@ double clock()
 
 
 /* [GC:] EN/RU: See net_stream.hpp. / См. net_stream.hpp. */
-FVM_Result received(FVM_Context *context, FVM_Object *target, const void *bytes, size_t count, unsigned int phase)
+FVM_Result received(FVM_Context *context, FVM_Object *target, const void *bytes, size_t count, unsigned int phase,
+    bool stream_eof)
 {
     FVM_NetStreamState *stream = state(context, target);
     if (!stream)
@@ -295,7 +301,7 @@ FVM_Result received(FVM_Context *context, FVM_Object *target, const void *bytes,
     }
     const bool final = phase == FVM_AVM1_DATA_COMPLETE;
     const bool started = stream->media.ready();
-    const size_t prefix = final ? stream->media.bytes.size() : 0;
+    const size_t prefix = final && !stream_eof ? stream->media.bytes.size() : 0;
     const unsigned char *input = static_cast<const unsigned char *>(bytes);
     FVM_Result result = FVM_INVALID_ARGUMENT;
     if (prefix <= count && (!prefix || std::memcmp(stream->media.bytes.begin(), input, prefix) == 0))
@@ -315,7 +321,7 @@ FVM_Result received(FVM_Context *context, FVM_Object *target, const void *bytes,
     if (final)
     {
         stream->source_complete = true;
-        data->properties.find("total")->second = number(static_cast<double>(count));
+        data->properties.find("total")->second = number(static_cast<double>(stream->media.bytes.size()));
     }
     if (stream->buffering != FVM_NET_BUFFER_READY)
     {
@@ -343,7 +349,12 @@ FVM_Result received(FVM_Context *context, FVM_Object *target, const void *bytes,
         }
     }
     const unsigned long generation = stream->generation;
-    if (final && remote)
+    if (stream_eof)
+    {
+        stream->rtmp_play = 0;
+        stream->rtmp = false;
+    }
+    else if (final && remote)
     {
         result = rtmp_eof(context, *stream, *remote);
         if (result != FVM_OK || generation != stream->generation)

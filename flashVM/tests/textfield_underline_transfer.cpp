@@ -5,6 +5,7 @@
 #include "textfield_counted_text.cpp"
 #include "fixtures/font_bold_data.h"
 #include "fixtures/font_bold_italic_data.h"
+#include "../src/capi/text_layout_internal.hpp"
 #include "../src/standard/text_state.hpp"
 #include "../src/standard/text_constants.h"
 #include <cmath>
@@ -310,6 +311,7 @@ int main()
     verify_range_paint(c, other);
     verify_sized_html(c, other);
     verify_html_faces(c, other);
+    verify_bidi_html(c);
     fvm_context_destroy(c);
     if (!(fvm_gc_collect(other, 0) == FVM_OK && fvm_textfield_path(other, copy, &path) == FVM_OK &&
           fvm_path_count(path) == decorated))

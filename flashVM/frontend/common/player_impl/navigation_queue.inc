@@ -54,6 +54,9 @@ typedef struct FVM_DesktopNavigation
     const char *initial_base;                 /* Borrowed initial canonical location or executable resource path. */
     int rtmp_local_source;                    /* Originally launched local disk root, before any replacement. */
     const char *rtmp_endpoint;               /* Exact application grant for an eligible disk root. */
+#ifdef FVM_DESKTOP_RTMP_SESSIONS
+    FVM_DesktopRTMPSessions *rtmp_sessions;   /* Owned receive workers, released after context teardown. */
+#endif
     const FVM_DesktopManagedLoader *managed; /* Optional explicit VFS bridge; immutable through this run. */
     const FVM_DesktopLoader *policy;          /* Borrowed for the entire source run. */
     FVM_DesktopBackgroundSession *background; /* Optional borrowed owner-thread transfer session. */

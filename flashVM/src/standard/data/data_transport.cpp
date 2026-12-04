@@ -6,6 +6,7 @@
 #include "flashvm/gc.h"
 #include "../connection/net_stream.hpp"
 #include "../connection/net_remoting.hpp"
+#include "../connection/rtmp_session.hpp"
 #include "../connection/rtmp_uri.h"
 #include "../linked_sound.hpp"
 #include "../xml/xml_internal.hpp"
@@ -250,6 +251,10 @@ FVM_Result request(FVM_Context *context, FVM_Object *target, const FVM_Value &ur
  * RU: Снять закрепление допуска при замене или отключении обработчика. */
 static void release_rtmp_root(FVM_Context *context)
 {
+    if (context->avm1_data.rtmp_transport)
+    {
+        fvm_net::revoke_rtmp_sessions(context);
+    }
     if (context->avm1_data.local_rtmp_root)
     {
         fvm_gc_unpin(context, context->avm1_data.local_rtmp_root);
@@ -295,7 +300,7 @@ static FVM_Result enable_rtmp(FVM_Context *context, FVM_Object *root, const char
 {
     if (!context || context->destroying || context->gc_collecting || context->gc_releasing ||
         (root && (root->owner != context || root->resource_kind != FVM_RESOURCE_MOVIECLIP ||
-         !context->avm1_data.request_ex)))
+         (!context->avm1_data.request_ex && !context->avm1_data.rtmp_transport))))
     {
         return FVM_INVALID_ARGUMENT;
     }
