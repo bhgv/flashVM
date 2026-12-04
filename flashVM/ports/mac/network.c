@@ -3,6 +3,9 @@
  */
 
 #define _POSIX_C_SOURCE 200112L
+#ifndef _DARWIN_C_SOURCE
+#define _DARWIN_C_SOURCE 1 /* Expose SO_NOSIGPIPE on Darwin. */
+#endif
 #include "../network_port.h"
 #include <stdlib.h>
 #include <string.h>
