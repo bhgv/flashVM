@@ -313,6 +313,12 @@ bool rtmp_allowed(FVM_Context *context, const FVM_Value &endpoint)
     {
         return false;
     }
+    FVM_RTMPAddress address;
+    if (!context->avm1_data.rtmp_transport &&
+        (!fvm_rtmp_address(endpoint.string, fvm_string_size(endpoint), &address) || address.tls || address.ipv6))
+    {
+        return false;
+    }
     const fvm_connections::Origin source = fvm_connections::origin(context);
     if (source.remote || source.source.empty() || std::strstr(source.source.c_str(), "://"))
     {

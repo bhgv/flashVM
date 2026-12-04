@@ -11,6 +11,20 @@
 namespace fvm_net
 {
 
+/* EN: Queue a counted request to the transport. Bytes are borrowed for the call.
+ * RU: Поставить запрос транспорта в очередь, заимствуя байты на время вызова. */
+FVM_Result rtmp_request(FVM_Context *, unsigned int operation, unsigned long session, unsigned long ticket,
+    const void *bytes, size_t size);
+
+/* [GC:] EN: Snapshot and send NetConnection.call on an admitted session.
+ * RU: Скопировать аргументы NetConnection.call и передать допущенной сессии. */
+FVM_Result rtmp_call(FVM_Context *, Connection &, unsigned int count, const FVM_Value *args);
+
+/* [GC:] EN: Deliver a correlated return value or an FCSubscribe notification.
+ * RU: Передать ответ установленного вызова или уведомление FCSubscribe. */
+FVM_Result rtmp_reply(FVM_Context *, Connection &, unsigned long ticket, unsigned int event,
+    const void *bytes, size_t size);
+
 
 /* [GC:] EN: Queue an admitted endpoint on the installed host transport.
  * RU: Поставить допущенный адрес в очередь установленного транспорта. */
@@ -30,11 +44,22 @@ void revoke_rtmp_sessions(FVM_Context *context);
 /* [GC:] EN: Queue a validated short name on stream's existing session.
  * RU: Поставить проверенное имя потока в очередь действующей сессии. */
 FVM_Result open_rtmp_play(FVM_Context *context, FVM_NetStreamState &stream, const Connection &connection,
-    const FVM_Value &name);
+    const FVM_Value &name, unsigned int operation = FVM_AVM1_RTMP_PLAY);
 
 
 /* [GC:] EN: Retire a play ticket without closing the application.
  * RU: Завершить поток без отключения приложения. */
 void close_rtmp_play(FVM_NetStreamState &stream);
+
+/* [GC:] EN: Implement NetStream.publish, attachVideo(Camera), and send in the VM owner.
+ * RU: Реализовать NetStream.publish, attachVideo(Camera) и send у владельца VM. */
+FVM_Result publish(FVM_Context *, FVM_Object *, unsigned int, const FVM_Value *, FVM_Value *, void *);
+FVM_Result publish_camera(FVM_Context *, FVM_Object *, unsigned int, const FVM_Value *, FVM_Value *, void *);
+FVM_Result publish_data(FVM_Context *, FVM_Object *, unsigned int, const FVM_Value *, FVM_Value *, void *);
+
+/* [GC:] EN: Encode one frame from the explicitly granted Camera for each publishing subscriber.
+ * RU: Кодировать кадр явно разрешённой Camera для активных публикаций. */
+FVM_Result publish_frame(FVM_Context *, FVM_Object *camera, unsigned int width, unsigned int height,
+    const fvm_detail::vector<unsigned char> &pixels);
 }
 #endif

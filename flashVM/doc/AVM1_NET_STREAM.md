@@ -200,12 +200,67 @@ connection.connect("rtmp://127.0.0.1:19350/live");
 `screen` is the timeline instance of Video that displays the FLV. A second
 play can be issued from its `NetStream.Play.Stop` handler. Use
 `--rtmp-endpoint rtmp://host:port/app` to grant an exact application instead
-of the default numeric loopback address. Plain RTMP receive supports audio,
-video and FLV data packets. Server RPC, subscriptions, publishing, RTMPS and
-IPv6 remain open. The [loopback test](../frontend/tests/rtmp_sessions.py)
+of the default numeric loopback address. RTMP receive supports audio,
+video and FLV data packets. The [loopback test](../frontend/tests/rtmp_sessions.py)
 plays two names and verifies that the server accepts one TCP connection.
 [Transport setup](FVM_AVM1_SET_RTMP_TRANSPORT.md) ·
 [Delivering events](FVM_AVM1_RTMP_UPDATE.md)
+
+### Explicit IPv6 and RTMPS applications
+
+Pass a bracketed IPv6 literal or a DNS name in the exact application grant.
+Use the same address in the SWF's `connect()` call. For `rtmps://`, build
+with `FVM_PLAYER_RTMP_SESSIONS=ON` and `FVM_PLAYER_RTMP_TLS=ON` with
+OpenSSL 1.1.1 or later. The player verifies the certificate chain and the
+DNS name or IP address before exchanging RTMP messages over TLS 1.2 or
+later. The system trust store is used by default. `--http-ca-file` selects
+an explicit PEM trust bundle for the network run.
+
+```sh
+flashvm_player --async-loads --rtmp-sessions --rtmp-endpoint 'rtmp://[::1]:19350/live' movie.swf
+flashvm_player --async-loads --rtmp-sessions --rtmp-endpoint rtmps://media.example:19351/live movie.swf
+```
+
+`NetConnection.call()` can send AMF0 calls on the same connection. `FCSubscribe`
+and `FCUnsubscribe` requests take a stream name. A server that implements
+them can notify the script through `onFCSubscribe` and `onFCUnsubscribe`.
+[RTMP calls](AVM1_NET_REMOTING.md#persistent-rtmp-calls) ·
+[Endpoint and command test](../frontend/tests/rtmp_commands.py)
+
+### Publish camera frames and AMF0 data
+
+Run the local SWF with `flashvm_player --async-loads --rtmp-sessions --camera /dev/video0 movie.swf`
+to grant one Linux V4L2 capture device in addition to the RTMP application.
+After `NetConnection.Connect.Success`, create a NetStream whose source is
+`Camera.get()`. `NetStream.publish("camera", "live")` opens publication on
+that connection. The modes `record` and `append` also send the corresponding
+mode to the server. `NetStream.Publish.Start` confirms acceptance.
+
+```actionscript
+var connection = new NetConnection();
+var outgoing;
+connection.onStatus = function(info) {
+    if (info.code == "NetConnection.Connect.Success") {
+        outgoing = new NetStream(connection);
+        outgoing.attachVideo(Camera.get());
+        outgoing.onStatus = function(report) {
+            if (report.code == "NetStream.Publish.Start") {
+                outgoing.send("ready", "camera");
+            }
+        };
+        outgoing.publish("camera", "live");
+    }
+};
+connection.connect("rtmp://127.0.0.1:19350/live");
+```
+
+Each accepted camera frame of up to 1024 by 1024 pixels is encoded as a
+ScreenVideo keyframe with a timestamp relative to publication start. The
+bounded worker queue can drop frames when full. A data-only publisher can
+omit `--camera` and `attachVideo`. `publish(false)` or `close()` retires the
+stream ID. The application session stays available. AS2 microphone capture
+remains open.
+[Camera setup](AVM1_CAMERA.md) · [Publication test](../frontend/tests/rtmp_commands.py)
 
 ### Legacy curl transfer
 

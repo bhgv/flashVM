@@ -59,6 +59,26 @@ remain open.
 [Envelope codec](../src/standard/connection/amf_packet.cpp) ·
 [Desktop loopback checks](../frontend/tests/netconnection_http.py)
 
+## Persistent RTMP calls
+
+Wait for `NetConnection.Connect.Success` on an admitted RTMP or RTMPS
+application. `connection.call("method", responder, value)` sends a
+sequence of AMF0 arguments on the application connection. `_result` and
+`_error` deliver the first returned value to `responder.onResult` and
+`responder.onStatus` respectively. Use a null responder for a one-way call.
+Each application holds up to 32 responders. Closing the connection releases
+them. Protocol operations such as `createStream` and `publish` are handled
+by the NetStream methods. The AMF0 HTTP envelope and its headers keep their
+own behavior.
+
+A server that offers `FCSubscribe` can receive
+`connection.call("FCSubscribe", null, "demo")`. Set `connection.onFCSubscribe`
+to observe the status object. `FCUnsubscribe` and `onFCUnsubscribe` provide
+the corresponding release and notice. Use the server's published stream
+name and then call `NetStream.play` to receive media.
+[RTMP setup](AVM1_NET_STREAM.md#receive-from-a-local-rtmp-application) ·
+[Owner dispatch](../src/standard/connection/rtmp_rpc.cpp)
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

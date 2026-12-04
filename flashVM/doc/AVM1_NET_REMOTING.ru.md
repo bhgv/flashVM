@@ -60,6 +60,26 @@ Flash Remoting остаются открытыми.
 [Кодек пакетов](../src/standard/connection/amf_packet.cpp) ·
 [Проверки плеера на loopback](../frontend/tests/netconnection_http.py)
 
+## Вызовы через постоянный RTMP
+
+Дождитесь `NetConnection.Connect.Success` для разрешённого приложения RTMP
+или RTMPS. `connection.call("method", responder, value)` отправляет
+аргументы AMF0 через соединение приложения. Ответы `_result` и `_error`
+передают первое значение в `responder.onResult` и `responder.onStatus`
+соответственно. Для одностороннего вызова передайте null вместо responder.
+В одном приложении одновременно удерживаются до 32 получателей ответов.
+Закрытие соединения освобождает их. Команды протокола, такие как
+`createStream` и `publish`, выполняют методы NetStream. Конверт AMF0 и
+заголовки HTTP относятся к отдельному способу вызова.
+
+Серверу с поддержкой `FCSubscribe` можно отправить
+`connection.call("FCSubscribe", null, "demo")`. Объект статуса поступит в
+`connection.onFCSubscribe`. `FCUnsubscribe` и `onFCUnsubscribe` отвечают за
+отписку и её уведомление. Для приёма медиа используйте `NetStream.play`
+с именем потока, доступным на сервере.
+[Настройка RTMP](AVM1_NET_STREAM.ru.md#приём-из-локального-приложения-rtmp) ·
+[Доставка ответа владельцу](../src/standard/connection/rtmp_rpc.cpp)
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

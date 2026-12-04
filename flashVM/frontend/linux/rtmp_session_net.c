@@ -60,9 +60,9 @@ static void disable_interrupt(FVM_RTMPSlot *slot)
 }
 
 
-/* EN: Connect one resolved IPv4 address before deadline, observing owner cancellation.
+/* EN: Connect one resolved IP address before deadline, observing owner cancellation.
  * Return the connected descriptor to the caller, which assumes socket ownership.
- * RU: Подключить один IPv4-адрес до истечения времени с учётом отмены.
+ * RU: Подключить один IP-адрес до истечения времени с учётом отмены.
  * При успехе передать дескриптор вызывающему. */
 static int connect_address(FVM_RTMPSlot *slot, const struct addrinfo *address, Uint32 started)
 {
@@ -70,7 +70,7 @@ static int connect_address(FVM_RTMPSlot *slot, const struct addrinfo *address, U
     struct pollfd ready;
     socklen_t error_size = sizeof(int);
     int error = 0, connected = 0;
-    const int fd = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
+    const int fd = socket(address->ai_family, SOCK_STREAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
     if (fd < 0)
     {
         return FVM_RTMP_SESSION_NO_SOCKET;
@@ -115,7 +115,9 @@ static int connect_address(FVM_RTMPSlot *slot, const struct addrinfo *address, U
 /* EN: See rtmp_session_internal.h. / RU: См. rtmp_session_internal.h. */
 int fvm_rtmp_socket_open(FVM_RTMPReceiver *receiver)
 {
-    char host[FVM_RTMP_HOST_MAX + 1U], port[6]; /* One IPv4 DNS name and a 16-bit decimal port. */
+    char host[FVM_RTMP_HOST_MAX + 1U], port[6]; /* A DNS/IP name and a 16-bit decimal port. */
+    FVM_RTMPAddress address;
+    AVal name, url, app, empty = {0, 0};
     struct addrinfo hints, *resolved, *candidate;
     sigset_t signals;
     int fd = FVM_RTMP_SESSION_NO_SOCKET;
@@ -135,18 +137,32 @@ int fvm_rtmp_socket_open(FVM_RTMPReceiver *receiver)
     RTMP_Init(link);
     receiver->link = link;
     memcpy(receiver->url, receiver->slot->endpoint, strlen(receiver->slot->endpoint) + 1);
-    if (!RTMP_SetupURL(link, receiver->url) || link->Link.protocol != RTMP_PROTOCOL_RTMP ||
-        link->Link.hostname.av_len <= 0 || (size_t)link->Link.hostname.av_len >= sizeof(host))
+    if (!fvm_rtmp_address(receiver->url, strlen(receiver->url), &address))
     {
         return 0;
     }
-    memcpy(host, link->Link.hostname.av_val, (size_t)link->Link.hostname.av_len);
-    host[link->Link.hostname.av_len] = 0;
-    sprintf(port, "%u", (unsigned int)link->Link.port);
+#ifndef FVM_DESKTOP_RTMP_TLS
+    if (address.tls)
+    {
+        return 0;
+    }
+#endif
+    name.av_val = (char *)address.host;
+    name.av_len = (int)address.host_size;
+    url.av_val = receiver->url;
+    url.av_len = (int)strlen(receiver->url);
+    app.av_val = (char *)address.app;
+    app.av_len = (int)address.app_size;
+    RTMP_SetupStream(link, RTMP_PROTOCOL_RTMP, &name, address.port, &empty, &empty, &url,
+        &empty, &empty, &app, &empty, &empty, 0, &empty, &empty, &empty, 0, 0, 0,
+        FVM_RTMP_SESSION_IO_SECONDS);
+    memcpy(host, address.host, address.host_size);
+    host[address.host_size] = 0;
+    sprintf(port, "%u", address.port);
     memset(&hints, 0, sizeof(hints));
-    hints.ai_family = AF_INET;
+    hints.ai_family = address.ipv6 ? AF_INET6 : AF_UNSPEC;
     hints.ai_socktype = SOCK_STREAM;
-    hints.ai_flags = AI_NUMERICSERV;
+    hints.ai_flags = AI_NUMERICSERV | (address.ipv6 ? AI_NUMERICHOST : 0);
     if (getaddrinfo(host, port, &hints, &resolved) != 0)
     {
         return 0;
@@ -166,6 +182,17 @@ int fvm_rtmp_socket_open(FVM_RTMPReceiver *receiver)
         return 0;
     }
     link->m_sb.sb_socket = fd;
+#ifdef FVM_DESKTOP_RTMP_TLS
+    if (address.tls)
+    {
+        const int secure = fvm_rtmp_tls_open(receiver, fd, host);
+        if (secure < 0)
+        {
+            return 0;
+        }
+        link->m_sb.sb_socket = secure;
+    }
+#endif
     link->m_bSendCounter = 1;
     return RTMP_Connect1(link, 0);
 }
@@ -180,6 +207,9 @@ void fvm_rtmp_socket_close(FVM_RTMPReceiver *receiver)
         RTMP_Close(receiver->link);
         RTMP_Free(receiver->link);
     }
+#ifdef FVM_DESKTOP_RTMP_TLS
+    fvm_rtmp_tls_free(receiver);
+#endif
 }
 
 

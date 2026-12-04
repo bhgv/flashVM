@@ -5,6 +5,7 @@
 #include "camera.hpp"
 #include "base_state.hpp"
 #include "connection/net_stream.hpp"
+#include "connection/rtmp_session.hpp"
 #include "movieclip_provenance_constants.h"
 #include "../core/native_call_guard.hpp"
 #include "../multimedia/common/session.hpp"
@@ -414,7 +415,9 @@ extern "C" FVM_Result fvm_avm1_camera_frame(FVM_Context *context, const FVM_Medi
         }
         const bool was_muted = source->pixels.empty();
         source->pixels.swap(pixels);
-        return show(context, camera, *source, was_muted);
+        const FVM_Result shown = show(context, camera, *source, was_muted);
+        return shown == FVM_OK && frame ? fvm_net::publish_frame(context, camera, source->width, source->height,
+            source->pixels) : shown;
     }
     catch (const std::bad_alloc &)
     {

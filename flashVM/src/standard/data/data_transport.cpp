@@ -333,7 +333,9 @@ extern "C" FVM_Result fvm_avm1_enable_local_rtmp(FVM_Context *context, FVM_Objec
 /* EN/RU: See flashvm/avm1_data.h. / См. flashvm/avm1_data.h. */
 extern "C" FVM_Result fvm_avm1_enable_rtmp_endpoint(FVM_Context *context, FVM_Object *root, const char *endpoint)
 {
-    if (!root || !endpoint || !fvm_rtmp_endpoint(endpoint, std::strlen(endpoint)))
+    FVM_RTMPAddress address;
+    if (!context || !root || !endpoint || !fvm_rtmp_address(endpoint, std::strlen(endpoint), &address) ||
+        ((address.tls || address.ipv6) && !context->avm1_data.rtmp_transport))
     {
         return FVM_INVALID_ARGUMENT;
     }

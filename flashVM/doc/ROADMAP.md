@@ -1,12 +1,12 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
 The [SWF 1–8 checklist](SWF8_ROADMAP.md) tracks the current player scope.
-The [compatibility register](COMPATIBILITY_STATUS.md#v01958) records the
-v0.1958 checkpoint for persistent RTMP receive, FLV timing and bidirectional HTML.
+The [compatibility register](COMPATIBILITY_STATUS.md#v01959) records the
+v0.1959 checkpoint for RTMP publishing, AMF0 calls, IPv6, verified RTMPS and mixed HTML paragraph formatting.
 
 [Список SWF 1–8](SWF8_ROADMAP.ru.md) описывает текущее покрытие плеера.
-В [реестре совместимости](COMPATIBILITY_STATUS.md#v01958) отмечена
-версия v0.1958 с постоянным приёмом RTMP, синхронизацией FLV и двунаправленным HTML.
+В [реестре совместимости](COMPATIBILITY_STATUS.md#v01959) отмечена
+версия v0.1959 с публикацией RTMP, вызовами AMF0, IPv6, проверкой RTMPS и форматированием смешанных абзацев HTML.
 
 ## v0.1937 — Complete nested MovieClip editing
 

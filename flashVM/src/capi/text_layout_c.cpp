@@ -708,6 +708,7 @@ static FVM_Result shape_line(FVM_Font *font,
             std::memset(&tab, 0, sizeof(tab));
             tab.shaped.cluster = (unsigned int)p.bytes[s.start];
             tab.x = advance;
+            tab.bidi_level = (unsigned char)s.level;
             glyphs.push_back(tab);
             tabbed = true;
             continue;
@@ -803,17 +804,20 @@ static FVM_Result shape_line(FVM_Font *font,
             return FVM_UNSUPPORTED;
         }
         double shift = 0;
-        size_t previous = end;
+        fvm_detail::vector<unsigned char> seen(spacing != 0 ? end - start : 0);
         for (size_t i = 0; i < glyphs.size(); ++i)
         {
             FVM_TextLayoutGlyph &g = glyphs[i];
             size_t scalar = justify_scalar(p, start, end, g.shaped.cluster);
             if (scalar == end || p.bytes[scalar] != g.shaped.cluster ||
-                (spacing != 0 && previous != end && scalar != previous + 1))
+                (spacing != 0 && seen[scalar - start]))
             {
                 return FVM_UNSUPPORTED;
             }
-            previous = scalar;
+            if (spacing != 0)
+            {
+                seen[scalar - start] = 1;
+            }
             g.x += shift;
             if (p.chars[scalar] == FVM_TEXT_LAYOUT_TAB)
             {
@@ -881,125 +885,7 @@ static FVM_Result shape_line(FVM_Font *font,
 }
 
 
-/* Resolve an LTR source cluster without changing ligature/combining glyph order. */
-static size_t justify_scalar(const Paragraph &p, size_t start, size_t end, unsigned int cluster)
-{
-    while (start < end)
-    {
-        size_t middle = start + (end - start) / 2;
-        if (p.bytes[middle] < cluster)
-        {
-            start = middle + 1;
-        }
-        else
-        {
-            end = middle;
-        }
-    }
-    return start;
-}
-
-
-/* Apply the same trailing-space measurement in trials and final lines. Expansion
- * changes only independent U+0020 advances; word clusters keep original shaping. */
-static FVM_Result justify_line(const Paragraph &p,
-                               size_t start,
-                               size_t end,
-                               fvm_detail::vector<FVM_TextLayoutGlyph> &glyphs,
-                               double width,
-                               bool expand,
-                               double &advance)
-{
-    size_t first = start, visible = end, gaps = 0;
-    while (first < end && p.chars[first] == FVM_TEXT_LAYOUT_JUSTIFY_SPACE)
-    {
-        ++first;
-    }
-    while (visible > start && p.chars[visible - 1] == FVM_TEXT_LAYOUT_JUSTIFY_SPACE)
-    {
-        --visible;
-    }
-    for (size_t scalar = start; scalar < end; ++scalar)
-    {
-        if (p.chars[scalar] != FVM_TEXT_LAYOUT_JUSTIFY_SPACE)
-        {
-            continue;
-        }
-        size_t low = 0, high = glyphs.size();
-        while (low < high)
-        {
-            size_t middle = low + (high - low) / 2;
-            if (glyphs[middle].shaped.cluster < p.bytes[scalar])
-            {
-                low = middle + 1;
-            }
-            else
-            {
-                high = middle;
-            }
-        }
-        if (low == glyphs.size() || glyphs[low].shaped.cluster != p.bytes[scalar] ||
-            (low + 1 < glyphs.size() && glyphs[low + 1].shaped.cluster == p.bytes[scalar]))
-        {
-            return FVM_UNSUPPORTED;
-        }
-        if (scalar > first && scalar < visible)
-        {
-            ++gaps;
-        }
-    }
-    /* Sum retained advances directly: subtracting rounded all-space sums can
-     * create a tiny negative width under fractional tracking. */
-    double natural = 0;
-    for (size_t i = 0; i < glyphs.size(); ++i)
-    {
-        if (i && glyphs[i - 1].shaped.cluster > glyphs[i].shaped.cluster)
-        {
-            return FVM_UNSUPPORTED;
-        }
-        size_t scalar = justify_scalar(p, start, end, glyphs[i].shaped.cluster);
-        if (scalar == end || p.bytes[scalar] != glyphs[i].shaped.cluster)
-        {
-            return FVM_UNSUPPORTED;
-        }
-        if (scalar < visible)
-        {
-            natural += glyphs[i].shaped.x_advance;
-        }
-    }
-    if (!(natural >= 0 && natural <= FVM_TEXT_LAYOUT_MAX_EXTENT))
-    {
-        return FVM_UNSUPPORTED;
-    }
-    double extra = expand && gaps && width > natural ? (width - natural) / gaps : 0;
-    double shift = 0;
-    for (size_t i = 0; i < glyphs.size(); ++i)
-    {
-        FVM_TextLayoutGlyph &g = glyphs[i];
-        size_t scalar = justify_scalar(p, start, end, g.shaped.cluster);
-        if (scalar == end || p.bytes[scalar] != g.shaped.cluster)
-        {
-            return FVM_UNSUPPORTED;
-        }
-        g.x += shift;
-        if (p.chars[scalar] != FVM_TEXT_LAYOUT_JUSTIFY_SPACE)
-        {
-            continue;
-        }
-        if (scalar >= visible)
-        {
-            shift -= g.shaped.x_advance;
-            g.shaped.x_advance = 0;
-        }
-        else if (scalar > first)
-        {
-            g.shaped.x_advance += extra;
-            shift += extra;
-        }
-    }
-    advance = extra > 0 ? width : natural;
-    return FVM_OK;
-}
+#include "text_layout_justify.inc"
 
 
 /* Compute and return allowed. */
@@ -1452,11 +1338,11 @@ static FVM_Result create_tabs(FVM_Font *font,
                     has_tabs = true;
                 }
             }
-            if (has_tabs && options.alignment == FVM_TEXT_ALIGN_JUSTIFY)
+            if (!faces && has_tabs && options.alignment == FVM_TEXT_ALIGN_JUSTIFY)
             {
                 return FVM_UNSUPPORTED;
             }
-            if (has_tabs || indent != 0 || options.alignment == FVM_TEXT_ALIGN_JUSTIFY)
+            if (!faces && (has_tabs || indent != 0 || options.alignment == FVM_TEXT_ALIGN_JUSTIFY))
             {
                 if (FRIBIDI_IS_RTL(p.base))
                 {

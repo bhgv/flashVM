@@ -58,7 +58,7 @@ static int admit_packet(FVM_RTMPPartial *pending, const RTMPPacket *packet)
 
 /* EN: Snapshot the latest play and optionally copy its validated name.
  * RU: Получить номер последнего потока и при запросе скопировать его имя. */
-static unsigned long requested(FVM_RTMPReceiver *receiver, char *name)
+static unsigned long requested(FVM_RTMPReceiver *receiver, char *name, unsigned int *mode)
 {
     FVM_RTMPSlot *slot = receiver->slot;
     unsigned long play;
@@ -67,6 +67,10 @@ static unsigned long requested(FVM_RTMPReceiver *receiver, char *name)
     if (name)
     {
         memcpy(name, slot->name, sizeof(slot->name));
+    }
+    if (mode)
+    {
+        *mode = slot->mode;
     }
     SDL_UnlockMutex(slot->owner->lock);
     return play;
@@ -79,6 +83,7 @@ static int delete_stream(FVM_RTMPReceiver *receiver)
 {
     const int stream = receiver->stream;
     receiver->stream = 0;
+    receiver->published = 0;
     return !stream || fvm_rtmp_send_command(receiver->link, "deleteStream", 0,
         FVM_RTMP_SESSION_CONN_MESSAGE_ID, 0, (double)stream);
 }
@@ -104,11 +109,12 @@ static int finish_play(FVM_RTMPReceiver *receiver, unsigned int event)
 static int apply_play(FVM_RTMPReceiver *receiver)
 {
     unsigned long play;
+    unsigned int mode;
     if (!receiver->opened || receiver->creating)
     {
         return 1;
     }
-    play = requested(receiver, 0);
+    play = requested(receiver, 0, &mode);
     if (receiver->play == play)
     {
         return 1;
@@ -118,12 +124,13 @@ static int apply_play(FVM_RTMPReceiver *receiver)
         return 0;
     }
     receiver->play = play;
+    receiver->mode = mode;
     receiver->transferred = 0;
     if (!play)
     {
         return 1;
     }
-    if (receiver->txn == UINT_MAX)
+    if (receiver->txn == FVM_AVM1_RTMP_RPC_BASE - 1UL)
     {
         return 0;
     }
@@ -142,15 +149,63 @@ static int created(FVM_RTMPReceiver *receiver, double stream)
     receiver->creating = 0;
     if (!(stream >= 1 && stream <= INT_MAX) || (int)stream != stream)
     {
-        return finish_play(receiver, FVM_AVM1_RTMP_PLAY_FAILED);
+        return finish_play(receiver, receiver->mode == FVM_AVM1_RTMP_PLAY ?
+            FVM_AVM1_RTMP_PLAY_FAILED : FVM_AVM1_RTMP_PUBLISH_FAILED);
     }
     receiver->stream = (int)stream;
-    if (requested(receiver, name) != receiver->play)
+    if (requested(receiver, name, 0) != receiver->play)
     {
         return delete_stream(receiver);
     }
+    if (receiver->mode != FVM_AVM1_RTMP_PLAY)
+    {
+        receiver->pending_at = SDL_GetTicks();
+        return fvm_rtmp_send_publish(receiver, name);
+    }
     return RTMP_SendCtrl(receiver->link, FVM_RTMP_CONTROL_SET_BUFFER, receiver->stream, FVM_RTMP_CONTROL_BUFFER_MS) &&
         fvm_rtmp_send_command(receiver->link, "play", 0, receiver->stream, name, FVM_RTMP_SESSION_ANY_START);
+}
+
+
+/* EN: Copy one counted RPC reply or subscription notice to the owner queue.
+ * RU: Скопировать ответ RPC или сообщение подписки в очередь владельца. */
+static int queue_reply(FVM_RTMPSlot *slot, unsigned int event, unsigned long ticket, const FVM_RTMPReply *reply)
+{
+    FVM_Result result = FVM_OK;
+    SDL_LockMutex(slot->owner->lock);
+    if (!slot->cancel)
+    {
+        result = fvm_rtmp_queue_push(&slot->incoming, event, ticket, reply->args, reply->arg_size);
+    }
+    SDL_UnlockMutex(slot->owner->lock);
+    return result == FVM_OK;
+}
+
+
+/* EN: Route publication status for the current server message stream.
+ * RU: Передать статус публикации текущего потока сервера. */
+static int publication_status(FVM_RTMPReceiver *receiver, const AVal *code)
+{
+    FVM_RTMPSlot *slot = receiver->slot;
+    if (fvm_rtmp_value_is(code, "NetStream.Publish.Start"))
+    {
+        receiver->published = 1;
+        SDL_LockMutex(slot->owner->lock);
+        if (!slot->cancel && receiver->play == slot->play)
+        {
+            slot->play_event = FVM_AVM1_RTMP_PUBLISH_STARTED;
+        }
+        SDL_UnlockMutex(slot->owner->lock);
+    }
+    else if (fvm_rtmp_value_is(code, "NetStream.Publish.BadName"))
+    {
+        return finish_play(receiver, FVM_AVM1_RTMP_PUBLISH_BAD_NAME);
+    }
+    else if (fvm_rtmp_value_is(code, "NetStream.Publish.Failed") || fvm_rtmp_value_is(code, "NetStream.Failed"))
+    {
+        return finish_play(receiver, FVM_AVM1_RTMP_PUBLISH_FAILED);
+    }
+    return 1;
 }
 
 
@@ -185,11 +240,29 @@ static int response(FVM_RTMPReceiver *receiver, const RTMPPacket *packet)
         {
             return created(receiver, result ? reply.stream : 0);
         }
+        else if (receiver->opened && !packet->m_nInfoField2 && reply.transaction >= FVM_AVM1_RTMP_RPC_BASE &&
+            reply.transaction <= FVM_AVM1_RTMP_RPC_LAST && reply.transaction == (unsigned long)reply.transaction)
+        {
+            return queue_reply(slot, result ? FVM_AVM1_RTMP_CALL_RESULT : FVM_AVM1_RTMP_CALL_ERROR,
+                (unsigned long)reply.transaction, &reply);
+        }
+    }
+    else if (receiver->opened && !packet->m_nInfoField2 && fvm_rtmp_value_is(&reply.method, "onFCSubscribe"))
+    {
+        return queue_reply(slot, FVM_AVM1_RTMP_SUBSCRIBED, 0, &reply);
+    }
+    else if (receiver->opened && !packet->m_nInfoField2 && fvm_rtmp_value_is(&reply.method, "onFCUnsubscribe"))
+    {
+        return queue_reply(slot, FVM_AVM1_RTMP_UNSUBSCRIBED, 0, &reply);
     }
     else if (fvm_rtmp_value_is(&reply.method, "onStatus"))
     {
         if (receiver->stream && packet->m_nInfoField2 == receiver->stream)
         {
+            if (receiver->mode != FVM_AVM1_RTMP_PLAY)
+            {
+                return publication_status(receiver, &reply.code);
+            }
             if (fvm_rtmp_value_is(&reply.code, "NetStream.Play.Stop") ||
                 fvm_rtmp_value_is(&reply.code, "NetStream.Play.Complete"))
             {
@@ -227,7 +300,8 @@ static int control_message(FVM_RTMPReceiver *receiver, const RTMPPacket *packet)
     {
         return RTMP_SendCtrl(receiver->link, FVM_RTMP_SESSION_CONTROL_PONG, value, 0);
     }
-    if (kind == FVM_RTMP_SESSION_CONTROL_EOF && receiver->stream && value == (unsigned int)receiver->stream)
+    if (kind == FVM_RTMP_SESSION_CONTROL_EOF && receiver->mode == FVM_AVM1_RTMP_PLAY && receiver->stream &&
+        value == (unsigned int)receiver->stream)
     {
         return finish_play(receiver, FVM_AVM1_RTMP_EOF);
     }
@@ -271,7 +345,8 @@ static int receive_message(FVM_RTMPReceiver *receiver, const RTMPPacket *packet)
     case RTMP_PACKET_TYPE_VIDEO:
     case RTMP_PACKET_TYPE_INFO:
     case RTMP_PACKET_TYPE_FLASH_VIDEO:
-        if (receiver->stream && packet->m_nInfoField2 == receiver->stream && !fvm_rtmp_append_media(receiver, packet))
+        if (receiver->mode == FVM_AVM1_RTMP_PLAY && receiver->stream && packet->m_nInfoField2 == receiver->stream &&
+            !fvm_rtmp_append_media(receiver, packet))
         {
             return finish_play(receiver, FVM_AVM1_RTMP_PLAY_FAILED);
         }
@@ -328,7 +403,7 @@ int fvm_rtmp_receive_thread(void *userdata)
     if (fvm_rtmp_socket_open(&receiver))
     {
         receiver.pending_at = SDL_GetTicks();
-        while (!cancelled(slot) && apply_play(&receiver))
+        while (!cancelled(slot) && apply_play(&receiver) && (!receiver.opened || fvm_rtmp_send_pending(&receiver)))
         {
             const int ready = fvm_rtmp_socket_ready(&receiver);
             if (ready < 0 || (ready && !receive_packet(&receiver, pending)))
@@ -337,6 +412,12 @@ int fvm_rtmp_receive_thread(void *userdata)
             }
             if ((!receiver.opened || receiver.creating) &&
                 SDL_GetTicks() - receiver.pending_at >= FVM_RTMP_SESSION_START_MS)
+            {
+                break;
+            }
+            if (receiver.stream && receiver.mode != FVM_AVM1_RTMP_PLAY && !receiver.published &&
+                SDL_GetTicks() - receiver.pending_at >= FVM_RTMP_SESSION_START_MS &&
+                !finish_play(&receiver, FVM_AVM1_RTMP_PUBLISH_FAILED))
             {
                 break;
             }

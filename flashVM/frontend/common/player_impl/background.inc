@@ -10,6 +10,8 @@ typedef struct FVM_DesktopRTMPOptions
 {
     const char *endpoint; /* Explicit application grant or null for numeric loopback. */
     int persistent;      /* Enable the application connection worker. */
+    const char *ca_file;  /* Optional trust bundle for verified secure RTMP. */
+    const char *camera;   /* Explicit capture device for the original local SWF. */
 } FVM_DesktopRTMPOptions;
 
 

@@ -195,6 +195,9 @@ static void print_build_info(void)
 #ifdef FVM_DESKTOP_RTMP_SESSIONS
     puts("rtmp_sessions=yes");
 #endif
+#ifdef FVM_DESKTOP_RTMP_TLS
+    puts("rtmp_tls=yes");
+#endif
     puts("Build metadata only; no device or target-runtime acceptance is implied.");
 }
 

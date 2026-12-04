@@ -204,12 +204,67 @@ connection.connect("rtmp://127.0.0.1:19350/live");
 `screen` — экземпляр Video на шкале, на котором отображается FLV. Для
 повторного запуска можно вызвать `play()` из `NetStream.Play.Stop`.
 Параметр `--rtmp-endpoint rtmp://host:port/app` разрешает одно точное
-приложение вместо числового loopback. Прямой RTMP принимает звук, видео
-и пакеты данных FLV. Серверный RPC, подписки, публикация, RTMPS и IPv6
-остаются открытыми. [Тест loopback](../frontend/tests/rtmp_sessions.py)
+приложение вместо числового loopback. RTMP принимает звук, видео
+и пакеты данных FLV. [Тест loopback](../frontend/tests/rtmp_sessions.py)
 проигрывает два потока и проверяет, что сервер принял одно TCP-соединение.
 [Настройка транспорта](FVM_AVM1_SET_RTMP_TRANSPORT.ru.md) ·
 [Доставка событий](FVM_AVM1_RTMP_UPDATE.ru.md)
+
+### Точный адрес IPv6 или RTMPS
+
+В разрешении приложения можно указать литерал IPv6 в квадратных скобках
+или имя DNS. Передайте тот же адрес в `connect()` внутри SWF. Для `rtmps://`
+включите `FVM_PLAYER_RTMP_SESSIONS=ON` и `FVM_PLAYER_RTMP_TLS=ON` с
+OpenSSL 1.1.1 или новее. Плеер проверяет цепочку сертификата и имя DNS или
+IP-адрес до передачи команд RTMP по TLS 1.2 или новее. По умолчанию
+используется системное хранилище доверия. Параметр `--http-ca-file`
+выбирает явный набор доверенных сертификатов PEM.
+
+```sh
+flashvm_player --async-loads --rtmp-sessions --rtmp-endpoint 'rtmp://[::1]:19350/live' movie.swf
+flashvm_player --async-loads --rtmp-sessions --rtmp-endpoint rtmps://media.example:19351/live movie.swf
+```
+
+`NetConnection.call()` отправляет AMF0 через то же соединение. Запросы
+`FCSubscribe` и `FCUnsubscribe` принимают имя потока. Поддерживающий их
+сервер может вызвать `onFCSubscribe` или `onFCUnsubscribe` на соединении.
+[Вызовы RTMP](AVM1_NET_REMOTING.ru.md#вызовы-через-постоянный-rtmp) ·
+[Тест адреса и команд](../frontend/tests/rtmp_commands.py)
+
+### Публикация кадров камеры и данных AMF0
+
+Команда `flashvm_player --async-loads --rtmp-sessions --camera /dev/video0 movie.swf`
+разрешает локальному SWF одно устройство Linux V4L2 и приложение RTMP.
+После `NetConnection.Connect.Success` создайте NetStream с источником
+`Camera.get()`. `NetStream.publish("camera", "live")` открывает публикацию
+в том же соединении. Режимы `record` и `append` передают серверу
+соответствующий режим записи. `NetStream.Publish.Start` подтверждает приём.
+
+```actionscript
+var connection = new NetConnection();
+var outgoing;
+connection.onStatus = function(info) {
+    if (info.code == "NetConnection.Connect.Success") {
+        outgoing = new NetStream(connection);
+        outgoing.attachVideo(Camera.get());
+        outgoing.onStatus = function(report) {
+            if (report.code == "NetStream.Publish.Start") {
+                outgoing.send("ready", "camera");
+            }
+        };
+        outgoing.publish("camera", "live");
+    }
+};
+connection.connect("rtmp://127.0.0.1:19350/live");
+```
+
+Кадры камеры до 1024 на 1024 пикселей кодируются как ключевые кадры
+ScreenVideo с меткой времени от начала публикации. При заполненной очереди
+кадры могут пропускаться. Для публикации одних данных достаточно `send()`,
+а `--camera` и `attachVideo` можно опустить. `publish(false)` или `close()`
+освобождает номер потока, сохраняя сессию приложения. Захват микрофона
+через AS2 остаётся открытым.
+[Настройка камеры](AVM1_CAMERA.ru.md) · [Тест публикации](../frontend/tests/rtmp_commands.py)
 
 ### Передача через curl
 

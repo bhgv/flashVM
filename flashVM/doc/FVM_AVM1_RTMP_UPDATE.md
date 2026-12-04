@@ -13,20 +13,27 @@ FVM_Result fvm_avm1_rtmp_update(FVM_Context *context, unsigned long session,
 Call from the owner thread, outside the transport callback. `context` and
 `bytes` are borrowed for this call. Copy worker results into an owner-thread
 queue and keep their storage alive until delivery returns. `session` is the
-nonzero ticket from the request. `play` is zero for a session event and the
-matching receive ticket for a stream event.
+nonzero ticket from the request. `play` is zero for a session event, the
+matching ticket for a receive or publication event, and the transaction
+number for a correlated call response.
 
 | `event` | Scope | Meaning |
 | --- | --- | --- |
-| [`FVM_AVM1_RTMP_OPENED`](../include/flashvm/avm1_rtmp.h#L19) | Session | The server accepted the application. |
-| [`FVM_AVM1_RTMP_CONNECT_FAILED`](../include/flashvm/avm1_rtmp.h#L20) | Session | The application failed to open. |
-| [`FVM_AVM1_RTMP_CLOSED`](../include/flashvm/avm1_rtmp.h#L21) | Session | The transport lost the open connection. |
-| [`FVM_AVM1_RTMP_DATA`](../include/flashvm/avm1_rtmp.h#L22) | Play | The next contiguous portion of a single FLV byte stream, starting with its header. |
-| [`FVM_AVM1_RTMP_EOF`](../include/flashvm/avm1_rtmp.h#L23) | Play | The server ended the play and the application connection can receive a new play. |
-| [`FVM_AVM1_RTMP_PLAY_FAILED`](../include/flashvm/avm1_rtmp.h#L24) | Play | The play failed while the transport retained the application. |
+| [`FVM_AVM1_RTMP_OPENED`](../include/flashvm/avm1_rtmp.h#L25) | Session | The server accepted the application. |
+| [`FVM_AVM1_RTMP_CONNECT_FAILED`](../include/flashvm/avm1_rtmp.h#L26) | Session | The application failed to open. |
+| [`FVM_AVM1_RTMP_CLOSED`](../include/flashvm/avm1_rtmp.h#L27) | Session | The transport lost the open connection. |
+| [`FVM_AVM1_RTMP_DATA`](../include/flashvm/avm1_rtmp.h#L28) | Play | The next contiguous portion of a single FLV byte stream, starting with its header. |
+| [`FVM_AVM1_RTMP_EOF`](../include/flashvm/avm1_rtmp.h#L29) | Play | The server ended the play and the application connection can receive a new play. |
+| [`FVM_AVM1_RTMP_PLAY_FAILED`](../include/flashvm/avm1_rtmp.h#L30) | Play | The play failed while the transport retained the application. |
+| [`FVM_AVM1_RTMP_CALL_RESULT`](../include/flashvm/avm1_rtmp.h#L31) or [`FVM_AVM1_RTMP_CALL_ERROR`](../include/flashvm/avm1_rtmp.h#L32) | Call | Complete the call with a value for its responder. |
+| [`FVM_AVM1_RTMP_SUBSCRIBED`](../include/flashvm/avm1_rtmp.h#L33) or [`FVM_AVM1_RTMP_UNSUBSCRIBED`](../include/flashvm/avm1_rtmp.h#L34) | Session | Deliver a server subscription status value. |
+| [`FVM_AVM1_RTMP_PUBLISH_STARTED`](../include/flashvm/avm1_rtmp.h#L35) | Publication | The server accepted the publishing stream. |
+| [`FVM_AVM1_RTMP_PUBLISH_FAILED`](../include/flashvm/avm1_rtmp.h#L36) or [`FVM_AVM1_RTMP_PUBLISH_BAD_NAME`](../include/flashvm/avm1_rtmp.h#L37) | Publication | The server or transport refused the publication. |
 
-For [`FVM_AVM1_RTMP_DATA`](../include/flashvm/avm1_rtmp.h#L22), pass non-null `bytes` and a positive `size` in
-bytes. For other events pass null and zero. Deliver session open before
+For [`FVM_AVM1_RTMP_DATA`](../include/flashvm/avm1_rtmp.h#L28), pass non-null `bytes` and a positive `size` in
+bytes. For call and subscription events pass the AMF0 value bytes or null
+and zero for an undefined value. Use the transaction as `play` for calls.
+For events carrying status alone pass null and zero. Deliver session open before
 media, data in wire order and one terminal event for each completed play.
 FlashVM enforces the FLV input and decoder budgets and borrows no storage on
 return. Closing the grant or context invalidates pending tickets.
@@ -52,13 +59,20 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_AVM1_RTMP_CLOSED` | macro / define | [include/flashvm/avm1_rtmp.h:21](../include/flashvm/avm1_rtmp.h#L21) |
-| `FVM_AVM1_RTMP_CONNECT_FAILED` | macro / define | [include/flashvm/avm1_rtmp.h:20](../include/flashvm/avm1_rtmp.h#L20) |
-| `FVM_AVM1_RTMP_DATA` | macro / define | [include/flashvm/avm1_rtmp.h:22](../include/flashvm/avm1_rtmp.h#L22) |
-| `FVM_AVM1_RTMP_EOF` | macro / define | [include/flashvm/avm1_rtmp.h:23](../include/flashvm/avm1_rtmp.h#L23) |
-| `FVM_AVM1_RTMP_OPENED` | macro / define | [include/flashvm/avm1_rtmp.h:19](../include/flashvm/avm1_rtmp.h#L19) |
-| `FVM_AVM1_RTMP_PLAY_FAILED` | macro / define | [include/flashvm/avm1_rtmp.h:24](../include/flashvm/avm1_rtmp.h#L24) |
-| `fvm_avm1_rtmp_update` | function | [include/flashvm/avm1_rtmp.h:59](../include/flashvm/avm1_rtmp.h#L59) |
+| `FVM_AVM1_RTMP_CALL_ERROR` | macro / define | [include/flashvm/avm1_rtmp.h:32](../include/flashvm/avm1_rtmp.h#L32) |
+| `FVM_AVM1_RTMP_CALL_RESULT` | macro / define | [include/flashvm/avm1_rtmp.h:31](../include/flashvm/avm1_rtmp.h#L31) |
+| `FVM_AVM1_RTMP_CLOSED` | macro / define | [include/flashvm/avm1_rtmp.h:27](../include/flashvm/avm1_rtmp.h#L27) |
+| `FVM_AVM1_RTMP_CONNECT_FAILED` | macro / define | [include/flashvm/avm1_rtmp.h:26](../include/flashvm/avm1_rtmp.h#L26) |
+| `FVM_AVM1_RTMP_DATA` | macro / define | [include/flashvm/avm1_rtmp.h:28](../include/flashvm/avm1_rtmp.h#L28) |
+| `FVM_AVM1_RTMP_EOF` | macro / define | [include/flashvm/avm1_rtmp.h:29](../include/flashvm/avm1_rtmp.h#L29) |
+| `FVM_AVM1_RTMP_OPENED` | macro / define | [include/flashvm/avm1_rtmp.h:25](../include/flashvm/avm1_rtmp.h#L25) |
+| `FVM_AVM1_RTMP_PLAY_FAILED` | macro / define | [include/flashvm/avm1_rtmp.h:30](../include/flashvm/avm1_rtmp.h#L30) |
+| `FVM_AVM1_RTMP_PUBLISH_BAD_NAME` | macro / define | [include/flashvm/avm1_rtmp.h:37](../include/flashvm/avm1_rtmp.h#L37) |
+| `FVM_AVM1_RTMP_PUBLISH_FAILED` | macro / define | [include/flashvm/avm1_rtmp.h:36](../include/flashvm/avm1_rtmp.h#L36) |
+| `FVM_AVM1_RTMP_PUBLISH_STARTED` | macro / define | [include/flashvm/avm1_rtmp.h:35](../include/flashvm/avm1_rtmp.h#L35) |
+| `FVM_AVM1_RTMP_SUBSCRIBED` | macro / define | [include/flashvm/avm1_rtmp.h:33](../include/flashvm/avm1_rtmp.h#L33) |
+| `FVM_AVM1_RTMP_UNSUBSCRIBED` | macro / define | [include/flashvm/avm1_rtmp.h:34](../include/flashvm/avm1_rtmp.h#L34) |
+| `fvm_avm1_rtmp_update` | function | [include/flashvm/avm1_rtmp.h:78](../include/flashvm/avm1_rtmp.h#L78) |
 | `FVM_Context` | struct | [src/core/runtime.hpp:352](../src/core/runtime.hpp#L352) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |

@@ -26,6 +26,8 @@ static void cancel_slot(FVM_RTMPSlot *slot)
     slot->cancel = 1;
     slot->play = 0;
     clear_media(slot);
+    fvm_rtmp_queue_clear(&slot->incoming);
+    fvm_rtmp_queue_clear(&slot->outgoing);
     if (slot->interrupt >= 0)
     {
         shutdown(slot->interrupt, SHUT_RDWR);
@@ -34,7 +36,7 @@ static void cancel_slot(FVM_RTMPSlot *slot)
 
 
 /* EN/RU: See rtmp_sessions.h. / См. rtmp_sessions.h. */
-FVM_Result fvm_desktop_rtmp_sessions_create(const char *grant, FVM_DesktopRTMPSessions **out)
+FVM_Result fvm_desktop_rtmp_sessions_create(const char *grant, const char *ca_file, FVM_DesktopRTMPSessions **out)
 {
     FVM_DesktopRTMPSessions *owner;
     *out = 0;
@@ -54,6 +56,7 @@ FVM_Result fvm_desktop_rtmp_sessions_create(const char *grant, FVM_DesktopRTMPSe
         return FVM_OUT_OF_MEMORY;
     }
     owner->grant = grant;
+    owner->ca_file = ca_file;
     *out = owner;
     return FVM_OK;
 }
@@ -131,13 +134,22 @@ static FVM_Result change_slot(FVM_RTMPSlot *slot, const FVM_AVM1RTMPRequest *req
             clear_media(slot);
         }
     }
-    else if (request->operation == FVM_AVM1_RTMP_PLAY && request->play && !slot->cancel && !slot->finished &&
+    else if ((request->operation == FVM_AVM1_RTMP_PLAY || (request->operation >= FVM_AVM1_RTMP_PUBLISH_LIVE &&
+        request->operation <= FVM_AVM1_RTMP_PUBLISH_APPEND)) && request->play && !slot->cancel && !slot->finished &&
         fvm_rtmp_segment(request->name, request->size))
     {
         slot->play = request->play;
+        slot->mode = request->operation;
         memcpy(slot->name, request->name, request->size);
         slot->name[request->size] = 0;
         clear_media(slot);
+    }
+    else if (!slot->cancel && !slot->finished && request->name && request->size &&
+        (request->operation == FVM_AVM1_RTMP_CALL || ((request->operation == FVM_AVM1_RTMP_SEND_DATA ||
+         request->operation == FVM_AVM1_RTMP_SEND_VIDEO) && slot->play == request->play &&
+         slot->mode != FVM_AVM1_RTMP_PLAY)))
+    {
+        return fvm_rtmp_queue_push(&slot->outgoing, request->operation, request->play, request->name, request->size);
     }
     else
     {
@@ -180,6 +192,7 @@ FVM_Result fvm_desktop_rtmp_sessions_request(const FVM_AVM1RTMPRequest *request,
 static FVM_Result deliver(FVM_Context *context, FVM_RTMPSlot *view)
 {
     FVM_Result result = FVM_OK;
+    FVM_RTMPMessage *entry;
     if (!view->cancel)
     {
         if (view->opened)
@@ -195,10 +208,21 @@ static FVM_Result deliver(FVM_Context *context, FVM_RTMPSlot *view)
         {
             result = fvm_avm1_rtmp_update(context, view->session, view->play, view->play_event, 0, 0);
         }
+        while ((result == FVM_OK || result == FVM_NOT_FOUND) && (entry = fvm_rtmp_queue_pop(&view->incoming)) != 0)
+        {
+            result = fvm_avm1_rtmp_update(context, view->session, entry->ticket, entry->kind,
+                entry->size ? fvm_rtmp_message_body(entry) : 0, entry->size);
+            free(entry);
+        }
         if ((result == FVM_OK || result == FVM_NOT_FOUND) && view->session_event)
         {
             result = fvm_avm1_rtmp_update(context, view->session, 0, view->session_event, 0, 0);
         }
+    }
+    fvm_rtmp_queue_clear(&view->incoming);
+    if (view->finished)
+    {
+        fvm_rtmp_queue_clear(&view->outgoing);
     }
     free(view->data);
     return result == FVM_NOT_FOUND ? FVM_OK : result;
@@ -229,6 +253,7 @@ FVM_Result fvm_desktop_rtmp_sessions_poll(FVM_DesktopRTMPSessions *owner, FVM_Co
             slot->data = 0;
             slot->size = slot->capacity = 0;
             slot->play_event = slot->session_event = 0;
+            memset(&slot->incoming, 0, sizeof(slot->incoming));
         }
         SDL_UnlockMutex(owner->lock);
         if (view.finished)

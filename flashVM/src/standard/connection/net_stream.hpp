@@ -58,6 +58,7 @@ struct FVM_NetStreamState
     double time;                   /* Last committed media time in milliseconds. */
     unsigned long generation;      /* Invalidates in-flight callback continuations on close or play. */
     unsigned long rtmp_play;       /* Ticket issued to a persistent RTMP receiver for this play. */
+    double rtmp_published_at;       /* Monotonic origin of the current publication's timestamps. */
     double buffer_ms;              /* Desired delay before beginning or resuming the playhead. */
     double sampled;                /* Last monotonic system-clock sample in milliseconds. */
     double report_at;              /* Next monotonic buffer notification sample in milliseconds. */
@@ -67,6 +68,8 @@ struct FVM_NetStreamState
     bool ticking;                  /* Clock can advance until paused or the last packet is shown. */
     bool paused;                   /* User pause overrides clock advancement. */
     bool rtmp;                     /* This play request uses the admitted RTMP application. */
+    bool rtmp_publishing;          /* The current ticket is a publication rather than a receive stream. */
+    bool rtmp_published;           /* The server accepted publication and media can now be sent. */
     bool source_complete;          /* The successful transport completion has been processed. */
     FVM_NetStreamBuffer buffering; /* The playhead waits in the initial and starved states. */
     bool metadata_sent;            /* The indexed metadata was dispatched or discarded. */

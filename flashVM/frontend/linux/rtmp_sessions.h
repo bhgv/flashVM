@@ -10,9 +10,9 @@
 typedef struct FVM_DesktopRTMPSessions FVM_DesktopRTMPSessions; /* Owner-side queue and workers. */
 
 
-/* EN: Allocate a queue borrowing the validated grant until destroy.
- * RU: Создать очередь, заимствующую допуск до уничтожения. */
-FVM_Result fvm_desktop_rtmp_sessions_create(const char *grant, FVM_DesktopRTMPSessions **out);
+/* EN: Allocate a queue borrowing the validated grant and optional PEM bundle until destroy.
+ * RU: Создать очередь с заимствованным допуском и необязательным путём к PEM. */
+FVM_Result fvm_desktop_rtmp_sessions_create(const char *grant, const char *ca_file, FVM_DesktopRTMPSessions **out);
 
 
 /* EN: Cancel, join and release all workers after their VM context is destroyed.

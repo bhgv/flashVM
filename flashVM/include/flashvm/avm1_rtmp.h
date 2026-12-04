@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Bind an optional persistent RTMP receiver to an AVM1 context.
- * RU: Подключать постоянный приёмник RTMP к контексту AVM1.
+ * EN: Bind optional persistent RTMP sessions to an AVM1 context.
+ * RU: Подключать постоянные сессии RTMP к контексту AVM1.
  */
 #ifndef FLASHVM_AVM1_RTMP_H
 #define FLASHVM_AVM1_RTMP_H /* Scope the optional owner-thread transport API. */
@@ -15,6 +15,12 @@ extern "C" {
 #define FVM_AVM1_RTMP_PLAY 2U    /* Open a named receive stream on the session. */
 #define FVM_AVM1_RTMP_STOP 3U    /* Cancel one play, retaining the application connection. */
 #define FVM_AVM1_RTMP_CLOSE 4U   /* Cancel the application and all of its media work. */
+#define FVM_AVM1_RTMP_CALL 5U    /* Send a complete AMF0 connection command. */
+#define FVM_AVM1_RTMP_PUBLISH_LIVE 6U   /* Open and publish a live message stream. */
+#define FVM_AVM1_RTMP_PUBLISH_RECORD 7U /* Open and record a new server stream. */
+#define FVM_AVM1_RTMP_PUBLISH_APPEND 8U /* Open and append to a server recording. */
+#define FVM_AVM1_RTMP_SEND_DATA 9U      /* Send AMF0 data prefixed by its 32-bit big-endian timestamp. */
+#define FVM_AVM1_RTMP_SEND_VIDEO 10U    /* Send an FLV video payload prefixed by its 32-bit big-endian timestamp. */
 
 #define FVM_AVM1_RTMP_OPENED 1U        /* Server accepted the application. */
 #define FVM_AVM1_RTMP_CONNECT_FAILED 2U /* Application connection rejected before success. */
@@ -22,17 +28,28 @@ extern "C" {
 #define FVM_AVM1_RTMP_DATA 4U          /* Consecutive FLV stream bytes including a leading header. */
 #define FVM_AVM1_RTMP_EOF 5U           /* Application ended the named play without closing the session. */
 #define FVM_AVM1_RTMP_PLAY_FAILED 6U   /* Current play failed independently of the session. */
+#define FVM_AVM1_RTMP_CALL_RESULT 7U   /* One AMF0 value for the call ticket's onResult. */
+#define FVM_AVM1_RTMP_CALL_ERROR 8U    /* One AMF0 value for the call ticket's onStatus. */
+#define FVM_AVM1_RTMP_SUBSCRIBED 9U    /* AMF0 status value from onFCSubscribe, session scope. */
+#define FVM_AVM1_RTMP_UNSUBSCRIBED 10U /* AMF0 status value from onFCUnsubscribe, session scope. */
+#define FVM_AVM1_RTMP_PUBLISH_STARTED 11U /* The server accepted the publish request. */
+#define FVM_AVM1_RTMP_PUBLISH_FAILED 12U  /* The server or transport refused publication. */
+#define FVM_AVM1_RTMP_PUBLISH_BAD_NAME 13U /* The server rejected the selected stream name. */
+
+#define FVM_AVM1_RTMP_MAX_COMMAND 32768U /* Maximum encoded AMF0 command or notification bytes. */
+#define FVM_AVM1_RTMP_RPC_BASE 2147483648UL /* First wire transaction reserved for correlated calls. */
+#define FVM_AVM1_RTMP_RPC_LAST 4294967295UL /* Greatest wire transaction supported by this profile. */
 
 
 /* EN: Request hardware-independent transport work with a session and optional play ticket.
  * RU: Запросить работу транспорта по номеру сессии и необязательному номеру потока. */
 typedef struct FVM_AVM1RTMPRequest
 {
-    unsigned int operation;  /* One FVM_AVM1_RTMP_CONNECT/PLAY/STOP/CLOSE selector. */
+    unsigned int operation;  /* One FVM_AVM1_RTMP operation selector. */
     unsigned long session;   /* Nonzero opaque ticket scoped to the VM context. */
-    unsigned long play;      /* Nonzero only for PLAY and STOP. */
-    const char *name;        /* Counted admitted application URL or short stream name, or null. */
-    size_t size;             /* Name bytes borrowed for the synchronous callback. */
+    unsigned long play;      /* Stream ticket or CALL transaction, zero for session operations. */
+    const char *name;        /* Counted URL, stream name, encoded command/media, or null. */
+    size_t size;             /* Bytes borrowed for the synchronous callback. */
 } FVM_AVM1RTMPRequest;
 
 
@@ -53,9 +70,11 @@ FVM_API FVM_Result fvm_avm1_set_rtmp_transport(FVM_Context *context, FVM_AVM1RTM
 
 
 /* EN: Deliver an event on the owner thread. Data bytes are borrowed for this
- * call. Session events use play zero, and stale tickets return FVM_NOT_FOUND.
+ * call. Session events use play zero. Stream events and call results use
+ * their own matching tickets. Stale tickets return FVM_NOT_FOUND.
  * RU: Передать событие у владельца. Байты данных заимствуются на время вызова.
- * Для событий сессии play равен нулю. Просроченный номер даёт FVM_NOT_FOUND. */
+ * Для событий сессии play равен нулю. Потоки и ответы используют свои номера.
+ * Просроченный номер даёт FVM_NOT_FOUND. */
 FVM_API FVM_Result fvm_avm1_rtmp_update(FVM_Context *context, unsigned long session, unsigned long play,
     unsigned int event, const void *bytes, size_t size);
 

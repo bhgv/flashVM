@@ -3,6 +3,7 @@
  * RU: Собирать вызовы AVM1 в пакеты, передавать AMF0 хосту и доставлять результаты владельцу.
  */
 #include "net_remoting.hpp"
+#include "rtmp_session.hpp"
 #include "connections.hpp"
 #include "../data/data_internal.hpp"
 #include "../movieclip_storage.hpp"
@@ -226,9 +227,13 @@ FVM_Result remoting_call(FVM_Context *context, FVM_Object *self, unsigned int co
     fvm_value_undefined(out);
     self = fvm_super_receiver(context, self);
     Connection *state = connection(context, self);
-    if (!state || state->rtmp || state->storage->properties.find("uri")->second.type != FVM_VALUE_STRING || !count)
+    if (!state || state->storage->properties.find("uri")->second.type != FVM_VALUE_STRING || !count)
     {
         return FVM_OK;
+    }
+    if (state->rtmp)
+    {
+        return rtmp_call(context, *state, count, args);
     }
     const unsigned long generation = state->generation;
     FVM_Value name;

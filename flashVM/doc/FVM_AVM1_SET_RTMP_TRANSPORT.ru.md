@@ -21,9 +21,10 @@ FVM_Result fvm_avm1_set_rtmp_transport(FVM_Context *context,
 заменой. [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47) означает нулевой контекст, уничтожение или
 сборку мусора. Установка обработчика сама по себе не запускает обмен.
 
-Обработчик заимствует [`FVM_AVM1RTMPRequest`](../include/flashvm/avm1_rtmp.h#L29) на время вызова. Сессия имеет
-ненулевой номер в пределах `context`. `play` задаёт одну попытку приёма.
-`size` содержит число байтов `name` без терминатора.
+Обработчик заимствует [`FVM_AVM1RTMPRequest`](../include/flashvm/avm1_rtmp.h#L46) на время вызова. Сессия имеет
+ненулевой номер в пределах `context`. `play` задаёт попытку приёма,
+публикации или номер вызова AMF0. `size` содержит число байтов `name`,
+для строк без терминатора.
 
 | `operation` | `play` | `name` | Работа хоста |
 | --- | --- | --- | --- |
@@ -31,6 +32,16 @@ FVM_Result fvm_avm1_set_rtmp_transport(FVM_Context *context,
 | [`FVM_AVM1_RTMP_PLAY`](../include/flashvm/avm1_rtmp.h#L15) | Ненулевой | Короткое имя потока | Создать поток приёма и запустить его. |
 | [`FVM_AVM1_RTMP_STOP`](../include/flashvm/avm1_rtmp.h#L16) | Ненулевой | Null | Отменить воспроизведение и освободить номер потока. |
 | [`FVM_AVM1_RTMP_CLOSE`](../include/flashvm/avm1_rtmp.h#L17) | 0 | Null | Отменить сессию и освободить её потоки. |
+| [`FVM_AVM1_RTMP_CALL`](../include/flashvm/avm1_rtmp.h#L18) | Номер вызова или 0 | Команда AMF0 | Отправить вызов приложения. Ноль выбирает односторонний вызов. |
+| [`FVM_AVM1_RTMP_PUBLISH_LIVE`](../include/flashvm/avm1_rtmp.h#L19), [`FVM_AVM1_RTMP_PUBLISH_RECORD`](../include/flashvm/avm1_rtmp.h#L20), [`FVM_AVM1_RTMP_PUBLISH_APPEND`](../include/flashvm/avm1_rtmp.h#L21) | Ненулевой | Короткое имя потока | Создать поток и опубликовать его в выбранном режиме. |
+| [`FVM_AVM1_RTMP_SEND_DATA`](../include/flashvm/avm1_rtmp.h#L22) | Ненулевой | Метка времени и данные AMF0 | Передать сообщение данных в активную публикацию. |
+| [`FVM_AVM1_RTMP_SEND_VIDEO`](../include/flashvm/avm1_rtmp.h#L23) | Ненулевой | Метка времени и данные видеотега FLV | Передать кадр в активную публикацию. |
+
+Исходящие данные и видео начинаются с четырёх байтов метки времени в
+миллисекундах от начала публикации, старшим байтом вперёд. Для CALL
+копируйте полную команду AMF0. Номер внутри команды совпадает с `play`,
+включая ноль. Для вызовов с ответом зарезервированы номера от
+[`FVM_AVM1_RTMP_RPC_BASE`](../include/flashvm/avm1_rtmp.h#L40) до [`FVM_AVM1_RTMP_RPC_LAST`](../include/flashvm/avm1_rtmp.h#L41).
 
 Скопируйте нужные рабочему потоку данные запроса до возврата. Верните
 [`FVM_OK`](../include/flashvm/flashvm.h#L44) после постановки в очередь. Выполняйте операцию в рабочем потоке,
@@ -58,14 +69,22 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_avm1_enable_local_rtmp` | function | [include/flashvm/avm1_data.h:87](../include/flashvm/avm1_data.h#L87) |
+| `FVM_AVM1_RTMP_CALL` | macro / define | [include/flashvm/avm1_rtmp.h:18](../include/flashvm/avm1_rtmp.h#L18) |
 | `FVM_AVM1_RTMP_CLOSE` | macro / define | [include/flashvm/avm1_rtmp.h:17](../include/flashvm/avm1_rtmp.h#L17) |
 | `FVM_AVM1_RTMP_CONNECT` | macro / define | [include/flashvm/avm1_rtmp.h:14](../include/flashvm/avm1_rtmp.h#L14) |
 | `FVM_AVM1_RTMP_PLAY` | macro / define | [include/flashvm/avm1_rtmp.h:15](../include/flashvm/avm1_rtmp.h#L15) |
+| `FVM_AVM1_RTMP_PUBLISH_APPEND` | macro / define | [include/flashvm/avm1_rtmp.h:21](../include/flashvm/avm1_rtmp.h#L21) |
+| `FVM_AVM1_RTMP_PUBLISH_LIVE` | macro / define | [include/flashvm/avm1_rtmp.h:19](../include/flashvm/avm1_rtmp.h#L19) |
+| `FVM_AVM1_RTMP_PUBLISH_RECORD` | macro / define | [include/flashvm/avm1_rtmp.h:20](../include/flashvm/avm1_rtmp.h#L20) |
+| `FVM_AVM1_RTMP_RPC_BASE` | macro / define | [include/flashvm/avm1_rtmp.h:40](../include/flashvm/avm1_rtmp.h#L40) |
+| `FVM_AVM1_RTMP_RPC_LAST` | macro / define | [include/flashvm/avm1_rtmp.h:41](../include/flashvm/avm1_rtmp.h#L41) |
+| `FVM_AVM1_RTMP_SEND_DATA` | macro / define | [include/flashvm/avm1_rtmp.h:22](../include/flashvm/avm1_rtmp.h#L22) |
+| `FVM_AVM1_RTMP_SEND_VIDEO` | macro / define | [include/flashvm/avm1_rtmp.h:23](../include/flashvm/avm1_rtmp.h#L23) |
 | `FVM_AVM1_RTMP_STOP` | macro / define | [include/flashvm/avm1_rtmp.h:16](../include/flashvm/avm1_rtmp.h#L16) |
-| `fvm_avm1_rtmp_update` | function | [include/flashvm/avm1_rtmp.h:59](../include/flashvm/avm1_rtmp.h#L59) |
-| `fvm_avm1_set_rtmp_transport` | function | [include/flashvm/avm1_rtmp.h:52](../include/flashvm/avm1_rtmp.h#L52) |
-| `FVM_AVM1RTMPRequest` | struct | [include/flashvm/avm1_rtmp.h:29](../include/flashvm/avm1_rtmp.h#L29) |
-| `FVM_AVM1RTMPTransport` | callback typedef | [include/flashvm/avm1_rtmp.h:45](../include/flashvm/avm1_rtmp.h#L45) |
+| `fvm_avm1_rtmp_update` | function | [include/flashvm/avm1_rtmp.h:78](../include/flashvm/avm1_rtmp.h#L78) |
+| `fvm_avm1_set_rtmp_transport` | function | [include/flashvm/avm1_rtmp.h:69](../include/flashvm/avm1_rtmp.h#L69) |
+| `FVM_AVM1RTMPRequest` | struct | [include/flashvm/avm1_rtmp.h:46](../include/flashvm/avm1_rtmp.h#L46) |
+| `FVM_AVM1RTMPTransport` | callback typedef | [include/flashvm/avm1_rtmp.h:62](../include/flashvm/avm1_rtmp.h#L62) |
 | `FVM_Context` | struct | [src/core/runtime.hpp:352](../src/core/runtime.hpp#L352) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

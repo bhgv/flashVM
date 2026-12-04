@@ -1,5 +1,31 @@
 # Реестр выполнения / Compatibility status
 
+## v0.1959
+
+Persistent RTMP sessions send AMF0 calls with correlated success and error
+responses, and deliver FCSubscribe and FCUnsubscribe notices. NetStream
+publishes camera video and AMF0 data with live, record or append requests.
+Loopback tests cover IPv6, a trusted TLS connection, an unknown certificate
+and a certificate with the wrong name. The V4L2 vivid test receives and
+decodes camera frames published by both the interpreter and JIT.
+[RTMP](AVM1_NET_STREAM.md)
+
+Mixed-face RTL HTML retains first-line indentation and tab positions during
+justification. The layout test checks the tab stop and wrapped line extent
+with tracking and two font sizes. [Authored text](SWF_AUTHORED_TEXT.md)
+
+Постоянные сессии RTMP передают вызовы AMF0, сопоставляют ответы и ошибки
+и доставляют уведомления FCSubscribe и FCUnsubscribe. NetStream публикует
+видео камеры и данные AMF0 с режимами live, record и append. Тесты loopback
+охватывают IPv6, доверенное TLS-соединение, неизвестный сертификат и
+сертификат с чужим именем. Тест V4L2 vivid принимает и декодирует кадры,
+опубликованные интерпретатором и JIT. [RTMP](AVM1_NET_STREAM.ru.md)
+
+HTML справа налево с разными шрифтами сохраняет отступ первой строки и
+позиции табуляции при выравнивании. Тест проверяет позицию табуляции и
+ширину перенесённой строки с межбуквенным интервалом и двумя размерами
+шрифта. [Текст из SWF](SWF_AUTHORED_TEXT.ru.md)
+
 ## v0.1958
 
 Mixed-face HTML uses the paragraph's bidirectional order through wrapping.

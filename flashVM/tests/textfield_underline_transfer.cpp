@@ -5,6 +5,7 @@
 #include "textfield_counted_text.cpp"
 #include "fixtures/font_bold_data.h"
 #include "fixtures/font_bold_italic_data.h"
+#include "flashvm/table.h"
 #include "../src/capi/text_layout_internal.hpp"
 #include "../src/standard/text_state.hpp"
 #include "../src/standard/text_constants.h"

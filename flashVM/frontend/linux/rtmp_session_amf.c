@@ -128,6 +128,7 @@ static const char *skip_amf(const char *p, const char *end, unsigned int depth, 
 int fvm_rtmp_decode_reply(const char *body, size_t size, FVM_RTMPReply *out)
 {
     const char *p, *end = body + size;
+    const char *object;
     memset(out, 0, sizeof(*out));
     if (!size || size > FVM_RTMP_SESSION_COMMAND_MAX || *body != AMF_STRING)
     {
@@ -140,9 +141,28 @@ int fvm_rtmp_decode_reply(const char *body, size_t size, FVM_RTMPReply *out)
     }
     out->transaction = AMF_DecodeNumber(p);
     p += FVM_RTMP_AMF_NUMBER_BYTES;
+    object = p;
     if (p < end)
     {
         p = skip_amf(p, end, 0, &out->code);
+    }
+    if (p)
+    {
+        out->args = p;
+        out->arg_size = (size_t)(end - p);
+        if (out->transaction >= FVM_AVM1_RTMP_RPC_BASE)
+        {
+            return 1;
+        }
+        if (fvm_rtmp_value_is(&out->method, "onFCSubscribe") || fvm_rtmp_value_is(&out->method, "onFCUnsubscribe"))
+        {
+            if (p == end && object < end && (*object == AMF_OBJECT || *object == AMF_ECMA_ARRAY))
+            {
+                out->args = object;
+                out->arg_size = (size_t)(end - object);
+            }
+            return 1;
+        }
     }
     if (p && p < end && *p == AMF_NUMBER && (size_t)(end - p) > FVM_RTMP_AMF_NUMBER_BYTES)
     {
@@ -162,7 +182,6 @@ int fvm_rtmp_send_command(RTMP *link, const char *command, unsigned long transac
 {
     char buffer[RTMP_MAX_HEADER_SIZE + FVM_RTMP_SESSION_COMMAND_OUT];
     char *start = buffer + RTMP_MAX_HEADER_SIZE, *end = buffer + sizeof(buffer), *p;
-    RTMPPacket packet;
     AVal method, stream_name;
     method.av_val = (char *)command;
     method.av_len = (int)strlen(command);
@@ -187,12 +206,5 @@ int fvm_rtmp_send_command(RTMP *link, const char *command, unsigned long transac
     {
         return 0;
     }
-    memset(&packet, 0, sizeof(packet));
-    packet.m_nChannel = stream ? FVM_RTMP_SESSION_PLAY_CHANNEL : FVM_RTMP_SESSION_CONN_CHANNEL;
-    packet.m_headerType = RTMP_PACKET_SIZE_LARGE;
-    packet.m_packetType = RTMP_PACKET_TYPE_INVOKE;
-    packet.m_nInfoField2 = stream;
-    packet.m_nBodySize = (uint32_t)(p - start);
-    packet.m_body = start;
-    return RTMP_SendPacket(link, &packet, 0);
+    return fvm_rtmp_send_packet(link, RTMP_PACKET_TYPE_INVOKE, stream, 0, start, (size_t)(p - start));
 }

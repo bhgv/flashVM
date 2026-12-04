@@ -17,10 +17,8 @@ namespace
 FVM_Result send(FVM_Context *context, unsigned int operation, unsigned long session, unsigned long play,
     const FVM_Value *name)
 {
-    FVM_AVM1DataHost &host = context->avm1_data;
-    const FVM_AVM1RTMPRequest request = {
-        operation, session, play, name ? name->string : 0, name ? fvm_value_string_size(name) : 0};
-    return host.rtmp_transport ? host.rtmp_transport(&request, host.rtmp_userdata) : FVM_UNSUPPORTED;
+    return fvm_net::rtmp_request(context, operation, session, play, name ? name->string : 0,
+        name ? fvm_value_string_size(name) : 0);
 }
 
 
@@ -47,8 +45,10 @@ FVM_Result transport_closed(FVM_Context *context, fvm_net::Connection &connectio
 {
     const bool opened = connection.rtmp_open;
     FVM_NetStreamState *stream = active_play(context, connection, 0);
+    const bool publishing = stream && stream->rtmp_publishing;
     FVM_ObjectRootScope stream_root(context, stream ? stream->object : 0);
     connection.rtmp_session = 0;
+    connection.storage->indexed.clear(); /* Retire all responders before status handlers can reconnect. */
     connection.rtmp = connection.rtmp_open = false;
     ++connection.generation;
     unsigned long retired = 0;
@@ -61,7 +61,8 @@ FVM_Result transport_closed(FVM_Context *context, fvm_net::Connection &connectio
         "NetConnection.Connect.Closed" : "NetConnection.Connect.Failed", !opened);
     if (result == FVM_OK && stream && stream->generation == retired)
     {
-        return fvm_net::status(context, stream->object, "NetStream.Play.StreamNotFound", true);
+        return fvm_net::status(context, stream->object, publishing ? "NetStream.Publish.Failed" :
+            "NetStream.Play.StreamNotFound", true);
     }
     return result;
 }
@@ -69,6 +70,16 @@ FVM_Result transport_closed(FVM_Context *context, fvm_net::Connection &connectio
 
 namespace fvm_net
 {
+
+
+/* EN/RU: See rtmp_session.hpp. / См. rtmp_session.hpp. */
+FVM_Result rtmp_request(FVM_Context *context, unsigned int operation, unsigned long session, unsigned long ticket,
+    const void *bytes, size_t size)
+{
+    FVM_AVM1DataHost &host = context->avm1_data;
+    const FVM_AVM1RTMPRequest request = {operation, session, ticket, static_cast<const char *>(bytes), size};
+    return host.rtmp_transport ? host.rtmp_transport(&request, host.rtmp_userdata) : FVM_UNSUPPORTED;
+}
 
 
 /* EN/RU: See rtmp_session.hpp. / См. rtmp_session.hpp. */
@@ -83,6 +94,7 @@ FVM_Result open_rtmp_session(FVM_Context *context, Connection &connection, const
     if (queued == FVM_OK)
     {
         connection.rtmp_session = session;
+        connection.rtmp_call = FVM_AVM1_RTMP_RPC_BASE - 1UL;
     }
     return queued;
 }
@@ -95,6 +107,10 @@ void close_rtmp_session(FVM_Context *context, Connection &connection)
     connection.rtmp_session = 0;
     if (session)
     {
+        if (!context->destroying && !context->gc_collecting && !context->gc_releasing)
+        {
+            connection.storage->indexed.clear();
+        }
         send(context, FVM_AVM1_RTMP_CLOSE, session, 0, 0);
     }
 }
@@ -124,18 +140,19 @@ void revoke_rtmp_sessions(FVM_Context *context)
 
 /* EN/RU: See rtmp_session.hpp. / См. rtmp_session.hpp. */
 FVM_Result open_rtmp_play(FVM_Context *context, FVM_NetStreamState &stream, const Connection &connection,
-    const FVM_Value &name)
+    const FVM_Value &name, unsigned int operation)
 {
     if (context->avm1_data.rtmp_ticket == ULONG_MAX)
     {
         return FVM_OUT_OF_MEMORY;
     }
     const unsigned long play = ++context->avm1_data.rtmp_ticket;
-    const FVM_Result queued = send(context, FVM_AVM1_RTMP_PLAY, connection.rtmp_session, play, &name);
+    const FVM_Result queued = send(context, operation, connection.rtmp_session, play, &name);
     if (queued == FVM_OK)
     {
         stream.rtmp_play = play;
         stream.rtmp = true;
+        stream.rtmp_publishing = operation != FVM_AVM1_RTMP_PLAY;
     }
     return queued;
 }
@@ -146,6 +163,8 @@ void close_rtmp_play(FVM_NetStreamState &stream)
 {
     const unsigned long play = stream.rtmp_play;
     stream.rtmp_play = 0;
+    stream.rtmp_publishing = stream.rtmp_published = false;
+    stream.rtmp_published_at = 0;
     if (play)
     {
         FVM_Context *context = stream.object->owner;
@@ -186,10 +205,13 @@ extern "C" FVM_Result fvm_avm1_set_rtmp_transport(FVM_Context *context, FVM_AVM1
 extern "C" FVM_Result fvm_avm1_rtmp_update(FVM_Context *context, unsigned long session, unsigned long play,
     unsigned int event, const void *bytes, size_t size)
 {
+    const bool rpc = event >= FVM_AVM1_RTMP_CALL_RESULT && event <= FVM_AVM1_RTMP_UNSUBSCRIBED;
+    const bool needs_ticket = (event >= FVM_AVM1_RTMP_DATA && event <= FVM_AVM1_RTMP_CALL_ERROR) ||
+        event >= FVM_AVM1_RTMP_PUBLISH_STARTED;
     if (!context || context->destroying || context->gc_collecting || context->gc_releasing || !session ||
-        event < FVM_AVM1_RTMP_OPENED || event > FVM_AVM1_RTMP_PLAY_FAILED ||
-        (play != 0) != (event >= FVM_AVM1_RTMP_DATA) ||
-        (event == FVM_AVM1_RTMP_DATA ? !bytes || !size : bytes || size))
+        event < FVM_AVM1_RTMP_OPENED || event > FVM_AVM1_RTMP_PUBLISH_BAD_NAME ||
+        (play != 0) != needs_ticket || (bytes != 0) != (size != 0) ||
+        (rpc ? size > FVM_AVM1_RTMP_MAX_COMMAND : (size != 0) != (event == FVM_AVM1_RTMP_DATA)))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -206,6 +228,10 @@ extern "C" FVM_Result fvm_avm1_rtmp_update(FVM_Context *context, unsigned long s
             return FVM_NOT_FOUND;
         }
         FVM_ObjectRootScope root(context, remote->object);
+        if (rpc)
+        {
+            return remote->rtmp_open ? fvm_net::rtmp_reply(context, *remote, play, event, bytes, size) : FVM_NOT_FOUND;
+        }
         if (!play)
         {
             if (event != FVM_AVM1_RTMP_OPENED)
@@ -225,6 +251,30 @@ extern "C" FVM_Result fvm_avm1_rtmp_update(FVM_Context *context, unsigned long s
             return FVM_NOT_FOUND;
         }
         FVM_ObjectRootScope stream_root(context, stream->object);
+        if (event >= FVM_AVM1_RTMP_PUBLISH_STARTED)
+        {
+            if (!stream->rtmp_publishing)
+            {
+                return FVM_NOT_FOUND;
+            }
+            if (event == FVM_AVM1_RTMP_PUBLISH_STARTED)
+            {
+                if (stream->rtmp_published)
+                {
+                    return FVM_NOT_FOUND;
+                }
+                stream->rtmp_published = true;
+                stream->rtmp_published_at = fvm_net::clock();
+                return fvm_net::status(context, stream->object, "NetStream.Publish.Start", false);
+            }
+            fvm_net::close(*stream);
+            return fvm_net::status(context, stream->object, event == FVM_AVM1_RTMP_PUBLISH_BAD_NAME ?
+                "NetStream.Publish.BadName" : "NetStream.Publish.Failed", true);
+        }
+        if (stream->rtmp_publishing)
+        {
+            return FVM_NOT_FOUND;
+        }
         const unsigned int phase = event == FVM_AVM1_RTMP_DATA ? FVM_AVM1_DATA_CHUNK :
             event == FVM_AVM1_RTMP_EOF ? FVM_AVM1_DATA_COMPLETE : FVM_AVM1_DATA_FAILED;
         return fvm_net::received(context, stream->object, bytes, size, phase, event == FVM_AVM1_RTMP_EOF);

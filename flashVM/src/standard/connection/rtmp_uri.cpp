@@ -48,33 +48,119 @@ static int host_label(const char *text, size_t count)
 }
 
 
-/* EN: Validate the authority and the literal application/play path.
- * RU: Проверить адрес узла и буквальный путь приложения или потока. */
-static int valid_url(const char *text, size_t count, int media)
+/* EN: Validate a counted IPv6 literal with at most one compressed run.
+ * RU: Проверить литерал IPv6 заданной длины с одним допустимым сокращением. */
+static bool ipv6_literal(const char *text, size_t size)
 {
-    static const char prefix[] = "rtmp://"; /* Exact supported scheme. */
-    const size_t host = sizeof(prefix) - 1;
-    size_t i = host, label = host;
-    unsigned long port = 0;
-    if (!text || count <= i || count > FVM_RTMP_URI_MAX || memcmp(text, prefix, i))
+    size_t at = 0, groups = 0;
+    bool compressed = size >= 2 && text[0] == ':' && text[1] == ':';
+    if (compressed)
     {
-        return 0;
+        at = 2;
     }
-    for (; i < count && text[i] != ':' && i - host <= FVM_RTMP_HOST_MAX; ++i)
+    while (at < size)
     {
-        if (text[i] == '.')
+        const size_t start = at;
+        while (at < size && ((text[at] >= '0' && text[at] <= '9') ||
+            (text[at] >= 'a' && text[at] <= 'f') || (text[at] >= 'A' && text[at] <= 'F')))
         {
-            if (!host_label(text + label, i - label))
+            ++at;
+        }
+        if (at == start || at - start > 4 || ++groups > 8)
+        {
+            return false;
+        }
+        if (at == size)
+        {
+            break;
+        }
+        if (text[at++] != ':' || at == size)
+        {
+            return false;
+        }
+        if (text[at] == ':')
+        {
+            if (compressed)
             {
-                return 0;
+                return false;
             }
-            label = i + 1U;
+            compressed = true;
+            ++at;
         }
     }
-    if (i == count || text[i] != ':' || i - host > FVM_RTMP_HOST_MAX || !host_label(text + label, i - label) ||
-        ++i == count || text[i] == '0')
+    return compressed ? groups < 8 : groups == 8;
+}
+
+
+/* EN: Read a literal IPv6 address or a sequence of DNS labels up to the port.
+ * RU: Прочитать литерал IPv6 или имя DNS до разделителя порта. */
+static bool authority(const char *text, size_t count, size_t &i, FVM_RTMPAddress &address)
+{
+    if (text[i] == '[')
     {
-        return 0;
+        const size_t start = ++i;
+        while (i < count && text[i] != ']')
+        {
+            ++i;
+        }
+        if (i == count || !ipv6_literal(text + start, i - start))
+        {
+            return false;
+        }
+        address.host = text + start;
+        address.host_size = i++ - start;
+        address.ipv6 = 1;
+    }
+    else
+    {
+        const size_t start = i;
+        size_t label = i;
+        for (; i < count && text[i] != ':' && i - start <= FVM_RTMP_HOST_MAX; ++i)
+        {
+            if (text[i] == '.')
+            {
+                if (!host_label(text + label, i - label))
+                {
+                    return false;
+                }
+                label = i + 1U;
+            }
+        }
+        if (i - start > FVM_RTMP_HOST_MAX || !host_label(text + label, i - label))
+        {
+            return false;
+        }
+        address.host = text + start;
+        address.host_size = i - start;
+    }
+    return i < count && text[i++] == ':' && i < count && text[i] != '0';
+}
+
+
+/* EN: Validate the counted authority, port and literal application/media path.
+ * RU: Проверить узел, порт, имя приложения и необязательное имя потока. */
+static bool valid_url(const char *text, size_t count, int media, FVM_RTMPAddress &address)
+{
+    static const char plain[] = "rtmp://"; /* Plain RTMP scheme. */
+    static const char secure[] = "rtmps://"; /* RTMP enclosed in verified TLS. */
+    size_t i = sizeof(plain) - 1;
+    unsigned long port = 0;
+    if (!text || count <= i || count > FVM_RTMP_URI_MAX)
+    {
+        return false;
+    }
+    if (memcmp(text, plain, i))
+    {
+        i = sizeof(secure) - 1;
+        if (count <= i || memcmp(text, secure, i))
+        {
+            return false;
+        }
+        address.tls = 1;
+    }
+    if (!authority(text, count, i, address))
+    {
+        return false;
     }
     const size_t start = i;
     while (i < count && text[i] >= '0' && text[i] <= '9')
@@ -98,6 +184,9 @@ static int valid_url(const char *text, size_t count, int media)
     {
         return 0;
     }
+    address.port = (unsigned int)port;
+    address.app = text + app;
+    address.app_size = i - app;
     if (!media)
     {
         return i == count;
@@ -110,15 +199,30 @@ static int valid_url(const char *text, size_t count, int media)
 int fvm_rtmp_uri(const char *text, size_t count, int media)
 {
     static const char prefix[] = "rtmp://127.0.0.1:"; /* Default grant is numeric loopback only. */
+    FVM_RTMPAddress address = FVM_RTMPAddress();
     return text && count >= sizeof(prefix) && !memcmp(text, prefix, sizeof(prefix) - 1) &&
-        valid_url(text, count, media);
+        valid_url(text, count, media, address);
 }
 
 
 /* EN/RU: See rtmp_uri.h. / См. rtmp_uri.h. */
 int fvm_rtmp_endpoint(const char *text, size_t count)
 {
-    return valid_url(text, count, 0);
+    FVM_RTMPAddress address;
+    return fvm_rtmp_address(text, count, &address);
+}
+
+
+/* EN/RU: See rtmp_uri.h. / См. rtmp_uri.h. */
+int fvm_rtmp_address(const char *text, size_t count, FVM_RTMPAddress *out)
+{
+    FVM_RTMPAddress address = FVM_RTMPAddress();
+    if (!out || !valid_url(text, count, 0, address))
+    {
+        return 0;
+    }
+    *out = address;
+    return 1;
 }
 
 

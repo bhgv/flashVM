@@ -70,11 +70,15 @@ Explicit and empty lines are preserved. Metrics, `autoSize` and paths use
 the positions on the shared baseline of each visual line.
 Flash Player 7.0.19 and 8.0.22 previously matched the nested size, mixed
 size and insertion tests. FlashVM tests also cover wrapped Hebrew and Arabic
-joining across a font size change. Password masking and combinations of
-right-to-left text with tab stops, paragraph indents or justification use
-the uniform face layout.
+joining across a font size change. Mixed paragraphs also honor first-line
+indentation and tab stops measured from the left text inset. Justification
+trims logical trailing spaces and spreads additional width among eligible
+spaces after the last visual tab. This preserves the tab's endpoint even
+when the paragraph order is right-to-left. Password masking uses the
+uniform face layout.
 [Mixed layout](../src/standard/text_sized_html.inc) ·
 [Font spans and visual order](../src/capi/text_layout_faces.inc) ·
+[Space distribution](../src/capi/text_layout_justify.inc) ·
 [Formatting tests](../tests/textfield_sized_html.inc)
 
 Set `html = true` to interpret a loaded field's `htmlText` as markup.

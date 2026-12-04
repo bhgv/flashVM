@@ -251,7 +251,7 @@ int fvm_desktop_main(int argc, char **argv)
     FVM_DesktopCLIProgress progress;
     int timeout_selected = 0, progress_selected = 0;
     const char *camera_device = 0; /* Borrow an explicitly selected Linux device from argv. */
-    FVM_DesktopRTMPOptions rtmp = {0, 0}; /* Optional exact RTMP grant and persistent profile. */
+    FVM_DesktopRTMPOptions rtmp = {0, 0, 0, 0}; /* Optional exact RTMP grant and persistent profile. */
     const char *error = 0;
     const char **files;
     char **arguments;
@@ -312,7 +312,7 @@ int fvm_desktop_main(int argc, char **argv)
         {
             if (rtmp.endpoint || i + 1 >= argc || !fvm_rtmp_endpoint(argv[i + 1], strlen(argv[i + 1])))
             {
-                error = "--rtmp-endpoint requires one rtmp://host:port/application address";
+                error = "--rtmp-endpoint requires one RTMP application address with an explicit port";
                 goto argument_failure;
             }
             rtmp.endpoint = argv[++i];
@@ -383,7 +383,7 @@ int fvm_desktop_main(int argc, char **argv)
                 "--background-loads";
         goto argument_failure;
     }
-    if (camera_device && background)
+    if (camera_device && background && !(background == 2 && rtmp.persistent))
     {
         error = "--camera requires synchronous local playback";
         goto argument_failure;
@@ -407,6 +407,7 @@ int fvm_desktop_main(int argc, char **argv)
     {
 #if defined(FVM_DESKTOP_RTMP_LOOPBACK) || defined(FVM_DESKTOP_RTMP_SESSIONS)
         int rtmp_available = rtmp.persistent;
+        FVM_RTMPAddress endpoint;
 #ifdef FVM_DESKTOP_RTMP_LOOPBACK
         rtmp_available = rtmp_available || fvm_desktop_rtmp_supported();
 #endif
@@ -416,6 +417,23 @@ int fvm_desktop_main(int argc, char **argv)
             error = "RTMP options require --async-loads and one local SWF with a compiled transport";
             goto argument_failure;
         }
+        if (rtmp.endpoint && fvm_rtmp_address(rtmp.endpoint, strlen(rtmp.endpoint), &endpoint))
+        {
+            if ((endpoint.tls || endpoint.ipv6) && !rtmp.persistent)
+            {
+                error = "RTMPS and bracketed IPv6 require --rtmp-sessions";
+                goto argument_failure;
+            }
+#ifndef FVM_DESKTOP_RTMP_TLS
+            if (endpoint.tls)
+            {
+                error = "RTMPS requires a build with verified RTMP TLS";
+                goto argument_failure;
+            }
+#endif
+        }
+        rtmp.ca_file = network.ca_file;
+        rtmp.camera = camera_device;
 #endif
         status = (redirects_selected || ca_selected || rtmp.endpoint || rtmp.persistent) ?
                      run_network_playlist(&options, &network, &monitor, &error, &rtmp)

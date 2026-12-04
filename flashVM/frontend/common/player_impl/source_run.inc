@@ -248,7 +248,7 @@ static int run_background(const FVM_DesktopOptions *options,
     policy.fetch = background_fetch;
     policy.userdata = &session;
     policy.max_loads = loader->max_loads;
-    return run_source(options, source, &policy, error, closed, &session, control, frames, 0, 0);
+    return run_source(options, source, &policy, error, closed, &session, control, frames, 0, session.rtmp.camera);
 }
 
 

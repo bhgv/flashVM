@@ -328,6 +328,68 @@ static void verify_bidi_html(FVM_Context *context)
             "keep Arabic joining context on either side of the formatting boundary");
     }
     fvm_text_layout_destroy(layout);
+
+    const char paragraphs[] = "\xd7\x90 \xd7\x91\tAB AB AB AB AB AB AB AB";
+    spans[1].last = sizeof(paragraphs) - 1;
+    const double stops[] = {50};
+    const double indent = 7;
+    options.max_width = 100;
+    options.alignment = FVM_TEXT_ALIGN_JUSTIFY;
+    check_paint(fvm_text_layout_create_spans(spans, 2, paragraphs, sizeof(paragraphs) - 1, &options,
+        FVM_FONT_SHAPE_NO_KERNING, 1, 0, indent, stops, 1, 0, &layout) == FVM_OK,
+        "justify a wrapped RTL paragraph with indentation, tabs, and tracking");
+    check_paint(fvm_text_layout_line(layout, 0, &first) == FVM_OK && first.x == indent &&
+        first.direction == FVM_TEXT_RTL && std::fabs(first.advance + indent - options.max_width) < 0.02 &&
+        fvm_text_layout_line(layout, 1, &second) == FVM_OK && second.x == 0 && second.direction == FVM_TEXT_RTL,
+        "fill the first RTL line and reset the indent after wrapping");
+    bool tab_found = false;
+    for (size_t i = 0; i < first.glyph_count; ++i)
+    {
+        FVM_TextLayoutGlyph glyph;
+        check_paint(fvm_text_layout_glyph(layout, first.glyph_start + i, &glyph) == FVM_OK,
+            "read the positioned RTL glyph");
+        if (glyph.shaped.cluster == 5)
+        {
+            tab_found = true;
+            check_paint(std::fabs(glyph.x + glyph.shaped.x_advance - stops[0]) < 0.02,
+                "retain the explicit tab endpoint during justification");
+        }
+    }
+    check_paint(tab_found, "retain the tab on the first RTL line");
+    fvm_text_layout_destroy(layout);
+
+    FVM_Object *format = 0;
+    FVM_Value argument, value, out;
+    check_paint(fvm_construct(context, "TextFormat", 0, 0, &format) == FVM_OK &&
+        fvm_object_call(context, field, "getTextFormat", 0, 0, &out) == FVM_OK &&
+        fvm_object_get(context, out.object, "tabStops", &value) == FVM_OK && value.type == FVM_VALUE_OBJECT,
+        "create paragraph format and read an Array of tabStops");
+    FVM_Object *tab_array = value.object;
+    fvm_value_number(&value, stops[0]);
+    check_paint(fvm_table_set_index(context, tab_array, 0, &value) == FVM_OK, "set an explicit 50-pixel tab");
+    fvm_value_undefined(&value);
+    value.type = FVM_VALUE_OBJECT;
+    value.object = tab_array;
+    check_paint(fvm_object_set(context, format, "tabStops", &value) == FVM_OK, "apply the explicit tab table");
+    fvm_value_number(&value, indent);
+    check_paint(fvm_object_set(context, format, "indent", &value) == FVM_OK, "set the first-line indent");
+    fvm_value_number(&value, 1);
+    check_paint(fvm_object_set(context, format, "letterSpacing", &value) == FVM_OK, "set tracking for all faces");
+    fvm_value_string(&value, "justify");
+    check_paint(fvm_object_set(context, format, "align", &value) == FVM_OK, "set paragraph justification");
+    fvm_value_number(&value, 104);
+    check_paint(fvm_object_set(context, field, "_width", &value) == FVM_OK, "set a 100-pixel inner width");
+    fvm_value_boolean(&value, 1);
+    check_paint(fvm_object_set(context, field, "multiline", &value) == FVM_OK &&
+        fvm_object_set(context, field, "wordWrap", &value) == FVM_OK, "enable wrapping on the HTML field");
+    put_sized_html(context, field, "<font size='36'>\xd7\x90</font> \xd7\x91\tAB AB AB AB AB AB AB AB");
+    fvm_value_undefined(&argument);
+    argument.type = FVM_VALUE_OBJECT;
+    argument.object = format;
+    check_paint(fvm_object_call(context, field, "setTextFormat", 1, &argument, &out) == FVM_OK &&
+        std::fabs(counted_metric(context, field, "textWidth") - 100) < 0.02,
+        "combine bidi HTML with paragraph geometry through the TextField methods");
+    expect_size(context, field, 0, 36);
     fvm_font_destroy(spans[0].font);
     fvm_font_destroy(spans[1].font);
     fvm_gc_unpin(context, field);

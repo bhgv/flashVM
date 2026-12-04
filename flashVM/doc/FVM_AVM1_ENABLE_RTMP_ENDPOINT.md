@@ -11,10 +11,12 @@ FVM_Result fvm_avm1_enable_rtmp_endpoint(FVM_Context *context, FVM_Object *root,
 Register a [persistent transport](FVM_AVM1_SET_RTMP_TRANSPORT.md) or an
 extended data provider with [`fvm_avm1_set_data_request_ex`](../include/flashvm/avm1_data.h#L78).
 Call from the context owner. Pass a valid `root` MovieClip from `context` and
-an application address in the exact form `rtmp://host:port/app`. The host is
-an ASCII DNS name or IPv4 address. The port is explicit and lies between 1024
-and 65535. App and stream names each use at most 127 ASCII letters, digits,
-dots, underscores or hyphens.
+an application address in the exact form `rtmp://host:port/app`. With a
+persistent transport, the host may also be a bracketed IPv6 literal and the
+scheme may be `rtmps`. ASCII DNS names and IPv4 addresses work with either
+provider. The port is explicit and lies between 1024 and 65535. App and
+stream names each use at most 127 ASCII letters, digits, dots, underscores
+or hyphens.
 
 [`FVM_OK`](../include/flashvm/flashvm.h#L44) pins the root, copies the endpoint and replaces the preceding grant.
 Malformed endpoints, missing arguments and a foreign root return
