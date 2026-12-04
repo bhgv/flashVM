@@ -2225,13 +2225,19 @@ field_set(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *arg
         FVM_Value contents = args[0];
         FVM_Object *html = 0;
         bool kerning = field->future.kerning;
+        double markup_size = field->future.size;
         if (!std::strcmp(name, "htmlText"))
         {
             FVM_TextHTMLMode mode;
             FVM_Result parsed = fvm_text_html_mode(c, self, mode);
             if (parsed == FVM_OK && mode != FVM_TEXT_HTML_PLAIN)
             {
-                parsed = fvm_text_html_prepare(c, args[0], contents, html, kerning, mode);
+                if (fvm_text_html_version(c) == FVM_TEXT_HTML_CURRENT_SIZE_VERSION)
+                {
+                    markup_size = field->current.size;
+                }
+                parsed = fvm_text_html_prepare(c, args[0], contents, html, kerning, mode,
+                    static_cast<unsigned long>(markup_size));
             }
             if (parsed != FVM_OK)
             {
@@ -2255,6 +2261,10 @@ field_set(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *arg
             return FVM_OK;
         }
         Style next = field->future;
+        if (html)
+        {
+            next.size = markup_size;
+        }
         if (html && (!c->swf_loaded || c->swf_info.version >= FVM_TEXT_HTML_KERNING_MIN_VERSION))
         {
             next.kerning = kerning;
@@ -2999,7 +3009,8 @@ FVM_Result fvm_textfield_create_scoped(FVM_Context *context, FVM_Object *clip_st
         return FVM_INVALID_ARGUMENT;
     }
     *out = 0;
-    FVM_Result result = catalog ? fvm_standard_text_install(context) : FVM_OK;
+    /* A device-font movie can create its first field without an authored font catalog. */
+    FVM_Result result = catalog || !context->standard_text_library ? fvm_standard_text_install(context) : FVM_OK;
     if (result != FVM_OK)
     {
         return result;

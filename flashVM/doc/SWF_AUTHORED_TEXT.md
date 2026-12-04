@@ -35,7 +35,7 @@ After removal a retained field reference has no attached depth.
 [TextField methods](../src/standard/text.cpp) ·
 [Scene detachment](../src/standard/movieclip_remove.cpp)
 
-HTML supports nested font colors and absolute sizes, `<u>` underlining, paragraphs, line breaks and
+HTML supports nested font colors and sizes, `<u>` underlining, paragraphs, line breaks and
 named or numeric entities. `htmlText` retains the uncondensed source until an
 edit. Edits preserve the size, color and underline spans in the regenerated
 markup. `getTextFormat()` and its UTF-16 range overloads report the effective
@@ -54,7 +54,10 @@ underline ranges. A whole-field `setTextFormat` with a size applies that size
 throughout the text. Geometry and kerning writes over partial `TextFormat`
 ranges remain open.
 
-Use `<font size="24">` to select an absolute whole-pixel size from 1 to 4096.
+Use `<font size="24">` for an absolute size and `<font size="+3">` or
+`<font size="-2">` to adjust the inherited size. Flash reads the decimal
+integer prefix and clamps the result to 1–127 pixels. A sign at the start of the attribute value selects a relative size. In SWF 8 the
+outer size follows `setNewTextFormat`; the SWF 7 profile uses the current size.
 One unwrapped left-to-right line can use several sizes of the selected font,
 with size boundaries between graphemes. The renderer places the runs on a
 common baseline. Text metrics, `autoSize`, and exported glyph paths use the
@@ -75,7 +78,7 @@ The older and newer behaviors were observed on Flash Player 7.0.19.0 and
 8.0.22.0 respectively. FlashVM's text layout uses LF for explicit HTML breaks.
 Unchanged HTML-disabled fields read and write literal text through `htmlText`.
 
-Mixed font families and variants, relative sizes, CSS, inline images and Flash's
+Mixed font families and variants, CSS, inline images and Flash's
 complete canonical HTML serialization remain open. Historical local-encoding
 conversion is pending.
 [HTML parser](../src/standard/text_html.cpp) ·

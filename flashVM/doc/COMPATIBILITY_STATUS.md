@@ -1,5 +1,34 @@
 # Реестр выполнения / Compatibility status
 
+## v0.1955
+
+Child MP3 timeline jumps apply the signed sample position from the root stream
+resolver. Backward starts can use the earlier prepared audio and forward skips
+wait for each authored block. FFmpeg sample comparisons cover child sprites and
+loaded SWFs in both execution modes. [Child audio](MOVIECLIP_SOUND.md)
+
+SWF 8 `getBounds()` and `getRect()` project the local envelope of a clip,
+including children, into the requested coordinates. Direct `Push` in SWF 8
+retains overlong-encoded interior zero units. HTML sizes support relative
+changes and the legacy decimal and clamp rules. Device-only movies can create
+their first TextField without an embedded font catalog. Flash Player 7 and 8 traces
+cover these version-dependent cases.
+[Bounds](STROKE_BOUNDS.md) · [AVM1 probes](SWF_REFERENCE_RUNNER.md) · [HTML](SWF_AUTHORED_TEXT.md)
+
+При переходе по дочерней шкале MP3 применяется знаковая точка из общего
+расчёта для корневого потока. Переход назад может использовать подготовленный
+звук предыдущего блока, а переход вперёд дожидается входа в нужный кадр.
+Сэмплы спрайтов и загруженных SWF сверены с FFmpeg в обоих режимах.
+[Дочерний звук](MOVIECLIP_SOUND.ru.md)
+
+В SWF 8 `getBounds()` и `getRect()` преобразуют локальный прямоугольник клипа
+с дочерними элементами в запрошенную систему координат. Прямой `Push`
+сохраняет внутренние нули с длинной кодировкой. В HTML поддержаны относительные
+размеры, десятичные префиксы и ограничения диапазона Flash. Фильм с системным
+шрифтом может создать первое поле без каталога встроенных шрифтов. Проверены
+зависимые от версии сценарии в Flash Player 7 и 8.
+[Границы](STROKE_BOUNDS.ru.md) · [Пробы AVM1](SWF_REFERENCE_RUNNER.md) · [HTML](SWF_AUTHORED_TEXT.ru.md)
+
 ## v0.1954
 
 The desktop mixer decodes ADPCM and MP3 streams in sprites and loaded child

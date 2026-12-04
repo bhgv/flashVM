@@ -7,6 +7,7 @@
 #include "movieclip_storage.hpp"
 #include "../swf/retained_bytes.hpp"
 #include "../swf/sound_pcm.hpp"
+#include <cstring>
 #include <new>
 
 namespace
@@ -60,14 +61,16 @@ FVM_Result decode(FVM_Context *context, FVM_Object *block, unsigned long frame, 
         return FVM_INVALID_ARGUMENT;
     }
     const Slots::const_iterator payload = block->indexed.find(0);
-    if (payload == block->indexed.end())
+    const bool empty = payload == block->indexed.end();
+    unsigned long marker = 0;
+    if (empty && (integer_field(block, "empty", 1, marker) != FVM_OK || !marker))
     {
         return FVM_INVALID_ARGUMENT;
     }
     const size_t limit = context->runtime->config.memory_limit_bytes ? context->runtime->config.memory_limit_bytes :
         FVM_SWF_DEFAULT_LIMIT;
     fvm_detail::vector<unsigned char> bytes;
-    const FVM_Result found = fvm_swf::load_block(payload->second, limit, bytes);
+    const FVM_Result found = empty ? FVM_OK : fvm_swf::load_block(payload->second, limit, bytes);
     if (found != FVM_OK)
     {
         return found;
@@ -93,7 +96,8 @@ FVM_Result decode(FVM_Context *context, FVM_Object *block, unsigned long frame, 
     info.data_size = bytes.size();
     pcm.resize(values);
     size_t written = 0;
-    const FVM_Result result = fvm_swf_sound_decode_pcm(info, 0, info.sample_count, pcm.begin(), values, &written);
+    const FVM_Result result = empty ? FVM_OK :
+        fvm_swf_sound_decode_pcm(info, 0, info.sample_count, pcm.begin(), values, &written);
     if (result != FVM_OK || written != values)
     {
         return result == FVM_OK ? FVM_INVALID_ARGUMENT : result;
@@ -104,6 +108,29 @@ FVM_Result decode(FVM_Context *context, FVM_Object *block, unsigned long frame, 
     request.pcm_channels = info.channels;
     request.stream_open = following;
     request.timeline_previous_frame = static_cast<unsigned int>(previous_frame);
+    return FVM_OK;
+}
+
+
+/* EN: Read optional MP3 timing from a retained block and validate it before delivery.
+ * RU: Прочитать и проверить необязательную точку перемотки сохранённого блока MP3. */
+FVM_Result read_seek(FVM_Object *block, unsigned long frame, FVM_ScriptSoundRequest &request)
+{
+    unsigned long target = 0, first = 0, skip = 0;
+    if (block->properties.find("seek_frame") != block->properties.end() &&
+        (integer_field(block, "seek_frame", frame - 1, target) != FVM_OK || !target ||
+         integer_field(block, "seek_first", FVM_SWF_SOUND_SIGN_RANGE, first) != FVM_OK))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (block->properties.find("seek_skip") != block->properties.end() &&
+        (target || integer_field(block, "seek_skip", FVM_SWF_SOUND_SIGN_RANGE, skip) != FVM_OK))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    request.timeline_seek_frame = static_cast<unsigned int>(target);
+    request.timeline_seek_first = first;
+    request.timeline_seek_skip = skip;
     return FVM_OK;
 }
 }
@@ -156,6 +183,87 @@ extern "C" FVM_Result fvm_clip_pcm_sprite_streams(FVM_Object *clip, int *out)
 }
 
 
+/* [GC:] EN/RU: See script_sound.h. / См. script_sound.h. */
+extern "C" FVM_Result fvm_clip_pcm_seek_voice(FVM_Context *context, FVM_Object *clip, unsigned int selected,
+    const FVM_ScriptSoundRequest *request, size_t budget, FVM_SWFSoundVoice **out)
+{
+    if (!request || !request->timeline_seek_frame || request->timeline_seek_frame >= selected ||
+        (request->pcm_frames && !request->pcm) || !request->pcm_channels ||
+        request->pcm_channels > FVM_SWF_SOUND_STEREO_CHANNELS || !clip || clip->owner != context)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    try
+    {
+        FVM_Object *data = 0, *frames = 0, *stream = 0;
+        if (state(clip, data) != FVM_OK || private_object(data, "frames", frames) != FVM_OK ||
+            table(context, frames, stream) != FVM_OK || !stream || stream->sound_scope != request->timeline_source)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        const unsigned int channels = request->pcm_channels;
+        const size_t frame_bytes = channels * sizeof(short);
+        const size_t capacity = budget / frame_bytes;
+        if (request->pcm_frames > capacity || stream->indexed.find(request->timeline_seek_frame) == stream->indexed.end())
+        {
+            return request->pcm_frames > capacity ? FVM_OUT_OF_MEMORY : FVM_INVALID_ARGUMENT;
+        }
+        fvm_detail::vector<short> prefix, samples;
+        size_t used = 0;
+        for (unsigned int frame = request->timeline_seek_frame; frame < selected; ++frame)
+        {
+            const Slots::const_iterator entry = stream->indexed.find(frame);
+            if (entry == stream->indexed.end())
+            {
+                continue; /* Empty packets have no retained samples. */
+            }
+            const FVM_Value &value = entry->second;
+            if (value.type != FVM_VALUE_OBJECT || !value.object || value.object->owner != context)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            FVM_ScriptSoundRequest prior = {};
+            const FVM_Result result = decode(context, value.object, frame, prior, samples);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+            const size_t first = frame == request->timeline_seek_frame ? request->timeline_seek_first : 0;
+            if (prior.pcm_rate != request->pcm_rate || prior.pcm_channels != channels || first > prior.pcm_frames ||
+                prior.pcm_frames - first > FVM_SWF_SOUND_SIGN_RANGE - used)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            const size_t count = prior.pcm_frames - first;
+            if (!count)
+            {
+                continue;
+            }
+            if (count > capacity - request->pcm_frames - used)
+            {
+                return FVM_OUT_OF_MEMORY;
+            }
+            prefix.resize((used + count) * channels);
+            std::memcpy(prefix.begin() + used * channels, prior.pcm + first * channels, count * frame_bytes);
+            used += count;
+        }
+        prefix.resize((used + request->pcm_frames) * channels);
+        if (request->pcm_frames)
+        {
+            std::memcpy(prefix.begin() + used * channels, request->pcm, request->pcm_frames * frame_bytes);
+        }
+        FVM_ScriptSoundRequest start = *request;
+        start.pcm = prefix.begin();
+        start.pcm_frames += used;
+        return fvm_script_sound_open(context, &start, budget, out);
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+}
+
+
 /* [GC:] EN/RU: See movieclip_sound.hpp. / См. movieclip_sound.hpp. */
 FVM_Result fvm_movieclip_stream_run(FVM_Context *context, FVM_Object *clip, FVM_Object *frames, unsigned long frame)
 {
@@ -183,6 +291,10 @@ FVM_Result fvm_movieclip_stream_run(FVM_Context *context, FVM_Object *clip, FVM_
         FVM_ScriptSoundRequest request = {};
         fvm_detail::vector<short> pcm;
         FVM_Result result = decode(context, entry->second.object, frame, request, pcm);
+        if (result == FVM_OK)
+        {
+            result = read_seek(entry->second.object, frame, request);
+        }
         if (result == FVM_OK)
         {
             result = fvm_clip_sound_profile(context, clip, &request);

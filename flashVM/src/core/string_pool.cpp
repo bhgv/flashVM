@@ -283,15 +283,16 @@ static FVM_Result import_legacy_literal(FVM_Context *context, const char *text, 
 }
 
 
-/* EN: Advance past one Flash UTF-8 literal unit or discard an incomplete tail.
- * RU: Прочитать одну единицу литерала Flash UTF-8 или отбросить неполный хвост. */
-static unsigned long read_flash_literal_unit(const char *text, size_t length, size_t &offset)
+/* EN: Read one literal unit, or return false when the advertised bytes are incomplete.
+ * RU: Прочитать единицу литерала или вернуть false при неполной последовательности. */
+static bool read_flash_literal_unit(const char *text, size_t length, size_t &offset, unsigned long &unit)
 {
     const unsigned int lead = static_cast<unsigned char>(text[offset]);
     if (lead <= FVM_UTF8_CONTINUATION_BYTE_MAX)
     {
         ++offset;
-        return lead;
+        unit = lead;
+        return true;
     }
 
     /* EN: Flash counts the leading one bits, up to six sequence bytes.
@@ -307,31 +308,33 @@ static unsigned long read_flash_literal_unit(const char *text, size_t length, si
     if (width > length - offset)
     {
         offset = length;
-        return 0;
+        return false;
     }
 
     const size_t first = offset;
     offset += width;
     if (width >= FVM_UTF8_MAX_SEQUENCE_BYTES)
     {
-        return FVM_UNICODE_REPLACEMENT_CHARACTER;
+        unit = FVM_UNICODE_REPLACEMENT_CHARACTER;
+        return true;
     }
-    unsigned long unit = lead & (mask - 1);
+    unit = lead & (mask - 1);
     for (size_t cursor = first + 1; cursor < offset; ++cursor)
     {
         const unsigned int byte = static_cast<unsigned char>(text[cursor]);
         if ((byte & FVM_UTF8_CONTINUATION_CLASS_MASK) != FVM_UTF8_CONTINUATION_MARKER)
         {
-            return FVM_UNICODE_REPLACEMENT_CHARACTER;
+            unit = FVM_UNICODE_REPLACEMENT_CHARACTER;
+            return true;
         }
         unit = (unit << FVM_UTF8_CONTINUATION_PAYLOAD_BITS) | (byte & FVM_UTF8_CONTINUATION_PAYLOAD_MASK);
     }
-    return unit;
+    return true;
 }
 
 
 /* [GC:] EN: See literal_strings.hpp. / RU: См. literal_strings.hpp. */
-FVM_Result fvm_literal_string(FVM_Context *context, const char *text, size_t length, FVM_Value *out)
+FVM_Result fvm_literal_string(FVM_Context *context, const char *text, size_t length, FVM_Value *out, bool direct_push)
 {
     if (!context->swf_loaded)
     {
@@ -342,6 +345,7 @@ FVM_Result fvm_literal_string(FVM_Context *context, const char *text, size_t len
         return import_legacy_literal(context, text, length, out);
     }
 
+    const bool retain_zero = direct_push && context->swf_info.version >= FVM_SWF_VERSION_8;
     size_t first = 0;
     while (first < length)
     {
@@ -373,8 +377,8 @@ FVM_Result fvm_literal_string(FVM_Context *context, const char *text, size_t len
         size_t offset = first;
         while (offset < length)
         {
-            const unsigned long unit = read_flash_literal_unit(text, length, offset);
-            if (!unit)
+            unsigned long unit = 0;
+            if (!read_flash_literal_unit(text, length, offset, unit) || (!unit && (!retain_zero || offset == length)))
             {
                 break;
             }

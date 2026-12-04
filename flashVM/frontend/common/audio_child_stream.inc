@@ -36,8 +36,8 @@ static FVM_Result child_stream(FVM_Context *context, FVM_Object *clip, FVM_Scrip
     FVM_MovieClipPlaybackInfo playback;
     FVM_SWFSoundVoice *voice = 0;
     unsigned long navigation = 0;
-    size_t remaining = 0;
-    int continuing, fresh;
+    size_t remaining = 0, skip, discard;
+    int continuing, fresh, started, has_preroll;
     FVM_Result result = FVM_OK;
     if (!audio->device)
     {
@@ -84,6 +84,15 @@ static FVM_Result child_stream(FVM_Context *context, FVM_Object *clip, FVM_Scrip
     }
     continuing = !fresh && slot->open && slot->source == request->timeline_source &&
         slot->navigation == navigation && slot->epoch == audio->child_epoch && slot->frame == request->timeline_previous_frame;
+    skip = continuing ? slot->skip : request->timeline_seek_skip;
+    started = continuing && slot->started;
+    discard = skip < request->pcm_frames ? skip : request->pcm_frames;
+    if (discard)
+    {
+        request->pcm += discard * request->pcm_channels;
+        request->pcm_frames -= discard;
+        skip -= discard;
+    }
     if (SDL_LockMutex(audio->mutex) != 0)
     {
         return FVM_ERROR;
@@ -94,7 +103,7 @@ static FVM_Result child_stream(FVM_Context *context, FVM_Object *clip, FVM_Scrip
         fvm_script_sound_mixer_timeline_discard(audio->mixer, request->instance);
     }
     result = event_remaining(audio, &remaining);
-    if (result == FVM_OK && continuing)
+    if (result == FVM_OK && started && (request->pcm_frames || !request->stream_open))
     {
         request->operation = FVM_SCRIPT_SOUND_APPEND;
         result = fvm_script_sound_mixer_append(audio->mixer, request, remaining);
@@ -104,10 +113,13 @@ static FVM_Result child_stream(FVM_Context *context, FVM_Object *clip, FVM_Scrip
         }
     }
     SDL_UnlockMutex(audio->mutex);
-    if (result == FVM_OK && !continuing)
+    has_preroll = !continuing && request->timeline_seek_frame;
+    if (result == FVM_OK && !started && (request->pcm_frames || has_preroll))
     {
         request->operation = FVM_SCRIPT_SOUND_START;
-        result = fvm_script_sound_open(context, request, remaining, &voice);
+        result = has_preroll ?
+            fvm_clip_pcm_seek_voice(context, clip, playback.frame, request, remaining, &voice) :
+            fvm_script_sound_open(context, request, remaining, &voice);
         if (result == FVM_OK)
         {
             if (SDL_LockMutex(audio->mutex) != 0)
@@ -117,6 +129,7 @@ static FVM_Result child_stream(FVM_Context *context, FVM_Object *clip, FVM_Scrip
             else
             {
                 result = submit_event_voice(audio, &voice);
+                started = result == FVM_OK;
                 SDL_UnlockMutex(audio->mutex);
             }
         }
@@ -128,6 +141,8 @@ static FVM_Result child_stream(FVM_Context *context, FVM_Object *clip, FVM_Scrip
         slot->navigation = navigation;
         slot->epoch = audio->child_epoch;
         slot->frame = playback.frame;
+        slot->skip = skip;
+        slot->started = started;
         slot->open = request->stream_open != 0;
         ++audio->events;
     }

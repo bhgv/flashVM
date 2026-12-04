@@ -156,25 +156,29 @@ FVM_Result fvm_text_html_mode(FVM_Context *context, const FVM_Object *field, FVM
     }
     if (fvm_text_html_condense(field))
     {
-        unsigned version = context->swf_loaded ? context->swf_info.version : FVM_TEXT_HTML_TRIM_LEADING_MIN_VERSION;
-        unsigned local = 0;
-        if (context->avm1_base_clip && fvm_movieclip_movie_version(context, context->avm1_base_clip, &local) == FVM_OK)
-        {
-            if (local)
-            {
-                version = local;
-            }
-        }
-        mode = version < FVM_TEXT_HTML_TRIM_LEADING_MIN_VERSION ?
+        mode = fvm_text_html_version(context) < FVM_TEXT_HTML_TRIM_LEADING_MIN_VERSION ?
             FVM_TEXT_HTML_CONDENSE_SPANS : FVM_TEXT_HTML_CONDENSE_LINES;
     }
     return FVM_OK;
 }
 
 
+/* EN: Prefer the active movie if scripts are running in a separately loaded clip.
+ * RU: Использовать версию активного фильма при выполнении кода отдельно загруженного клипа. */
+unsigned int fvm_text_html_version(FVM_Context *context)
+{
+    unsigned int local = 0;
+    if (context->avm1_base_clip && fvm_movieclip_movie_version(context, context->avm1_base_clip, &local) == FVM_OK && local)
+    {
+        return local;
+    }
+    return context->swf_loaded ? context->swf_info.version : FVM_TEXT_HTML_TRIM_LEADING_MIN_VERSION;
+}
+
+
 /* [GC:] EN/RU: See text_html.hpp. / См. text_html.hpp. */
 FVM_Result fvm_text_html_prepare(FVM_Context *context, const FVM_Value &source, FVM_Value &plain, FVM_Object *&state,
-    bool &kerning, FVM_TextHTMLMode mode)
+    bool &kerning, FVM_TextHTMLMode mode, unsigned long base_size)
 {
     if (source.type != FVM_VALUE_STRING)
     {
@@ -182,7 +186,8 @@ FVM_Result fvm_text_html_prepare(FVM_Context *context, const FVM_Value &source, 
     }
     fvm_detail::vector<char> bytes;
     fvm_detail::vector<FVM_TextHTMLRun> runs;
-    FVM_Result result = fvm_text_html_parse(source.string, fvm_value_string_size(&source), bytes, runs, kerning, mode);
+    FVM_Result result = fvm_text_html_parse(source.string, fvm_value_string_size(&source), bytes, runs, kerning, mode,
+        base_size);
     if (result == FVM_OK)
     {
         result = store(context, runs, state);

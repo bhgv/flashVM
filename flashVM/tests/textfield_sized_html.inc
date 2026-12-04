@@ -9,7 +9,7 @@ static void put_sized_html(FVM_Context *context, FVM_Object *field, const char *
 {
     FVM_Value value;
     fvm_value_string(&value, html);
-    check_paint(fvm_object_set(context, field, "htmlText", &value) == FVM_OK, "assign absolute sizes in HTML");
+    check_paint(fvm_object_set(context, field, "htmlText", &value) == FVM_OK, "assign sized HTML");
 }
 
 
@@ -114,5 +114,39 @@ static void verify_sized_html(FVM_Context *source, FVM_Context *receiver)
     put_sized_html(source, field, "A<font size='80'>\xcc\x81</font>");
     check_paint(counted_metric(source, field, "textWidth") == grapheme,
         "do not split a base glyph from its combining mark at a style boundary");
+    put_sized_html(source, field, "A<font size='+5'>A<font size='-4'>A</font>A</font>A");
+    expect_size(source, field, 0, 12);
+    expect_size(source, field, 1, 17);
+    expect_size(source, field, 2, 13);
+    expect_size(source, field, 3, 17);
+    expect_size(source, field, 4, 12);
+
+    put_sized_html(source, field, "<font size='24'>A<font size='+3'>A</font>A</font>"
+        "<font size='  +5  '>A</font><font size='-3px'>A</font><font size='19.5'>A</font>");
+    expect_size(source, field, 0, 24);
+    expect_size(source, field, 1, 27);
+    expect_size(source, field, 2, 24);
+    expect_size(source, field, 3, 5);
+    expect_size(source, field, 4, 9);
+    expect_size(source, field, 5, 19);
+
+    put_sized_html(source, field, "<font size='0'>A</font><font size='bad'>A</font><font size='9999'>A</font>"
+        "<font size='+99999999999999999999999999'>A</font><font size='-99999999999999999999999999'>A</font>");
+    expect_size(source, field, 0, 1);
+    expect_size(source, field, 1, 12);
+    expect_size(source, field, 2, 127);
+    expect_size(source, field, 3, 1);
+    expect_size(source, field, 4, 127);
+
+    check_paint(fvm_construct(source, "TextFormat", 0, 0, &format) == FVM_OK, "create an insertion format");
+    fvm_value_number(&value, 32);
+    check_paint(fvm_object_set(source, format, "size", &value) == FVM_OK, "set the insertion size");
+    args[0].object = format;
+    check_paint(fvm_object_call(source, field, "setNewTextFormat", 1, args, &out) == FVM_OK,
+        "apply the insertion size to the field");
+    put_sized_html(source, field, "A<font size='+3'>A</font>A");
+    expect_size(source, field, 0, 32);
+    expect_size(source, field, 1, 35);
+    expect_size(source, field, 2, 32);
     fvm_gc_unpin(source, field);
 }

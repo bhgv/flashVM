@@ -16,6 +16,17 @@ same updated bounds. getRect still measures the underlying path without stroke
 expansion. Solid, linear/focal-gradient and bitmap paints share this geometry;
 paint alpha and bitmap pixels are not read to calculate geometric bounds.
 
+## SWF 8 script queries
+
+`MovieClip.getBounds()` and `getRect()` collect one envelope per clip in
+its own coordinates, then project its corners into the requested space.
+A child contributes its projected envelope to its parent. In these queries
+a hairline contributes its centerline, and `getRect()` excludes stroke
+width. Coordinates projected into another clip's space round to twips.
+Flash Player 8.0.22.0 traces cover rotations, reflections, skewed placements,
+hairlines and multiple children. Steep miter tip quantization remains open.
+[Reference runner](SWF_REFERENCE_RUNNER.md)
+
 ## Private geometry contract
 
 [fvm_path_stroke_bounds_style](../src/capi/path_hit_c.cpp#L317) borrows an immutable path, a positive finite width

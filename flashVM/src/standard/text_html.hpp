@@ -13,7 +13,9 @@
 #define FVM_TEXT_HTML_CONDENSE "_html_condense" /* Managed Boolean condenseWhite setting. */
 #define FVM_TEXT_HTML_KERNING_MIN_VERSION 8U  /* FONT kerning attribute on authored SWF text. */
 #define FVM_TEXT_HTML_TRIM_LEADING_MIN_VERSION 8U /* Condense leading whitespace in SWF 8. */
-#define FVM_TEXT_HTML_MAX_SIZE 4096U        /* Largest supported absolute FONT size in pixels. */
+#define FVM_TEXT_HTML_MAX_SIZE 4096U        /* Largest size accepted from existing retained text spans. */
+#define FVM_TEXT_HTML_FLASH_MAX_SIZE 127U   /* Legacy FONT size limit after parsing a signed decimal. */
+#define FVM_TEXT_HTML_CURRENT_SIZE_VERSION 7U /* Flash 7 markup uses the field's current size. */
 #define FVM_TEXT_HTML_SIZED "sized"         /* Managed state contains explicit size spans. */
 
 
@@ -73,19 +75,22 @@ inline bool fvm_text_range_underlined(FVM_TextRangeUnderline style, bool inherit
  * RU: Разобрать разметку на текст и диапазоны оформления. Заменить
  * унаследованный кернинг, если он одинаков для всего текста. */
 FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vector<char> &plain,
-    fvm_detail::vector<FVM_TextHTMLRun> &runs, bool &kerning, FVM_TextHTMLMode mode);
+    fvm_detail::vector<FVM_TextHTMLRun> &runs, bool &kerning, FVM_TextHTMLMode mode, unsigned long base_size);
 
 
 /* [GC:] EN: Read the field's whitespace switch and HTML mode on the context owner.
  * RU: Прочитать состояние пробелов и режим HTML поля в потоке владельца. */
 bool fvm_text_html_condense(const FVM_Object *field);
 FVM_Result fvm_text_html_mode(FVM_Context *, const FVM_Object *field, FVM_TextHTMLMode &mode);
+/* EN: Report the caller's source version for markup policy.
+ * RU: Получить версию исходника вызывающего кода для разбора разметки. */
+unsigned int fvm_text_html_version(FVM_Context *);
 
 
 /* [GC:] EN: Prepare counted plain text and managed HTML metadata before editing the field.
  * RU: Подготовить строку и управляемые параметры HTML до изменения поля. */
 FVM_Result fvm_text_html_prepare(FVM_Context *, const FVM_Value &source, FVM_Value &plain, FVM_Object *&state,
-    bool &kerning, FVM_TextHTMLMode mode);
+    bool &kerning, FVM_TextHTMLMode mode, unsigned long base_size);
 
 
 /* [GC:] EN: Read validated paint runs from a field's managed HTML record.

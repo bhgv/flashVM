@@ -67,9 +67,12 @@ queue's existing latency. The clip's `Sound(target)` volume and stereo routing
 apply to this stream as well as its event voices.
 
 Missing blocks end the contiguous PCM interval. Explicit empty MP3 blocks
-keep the resampling phase until the next block. Child MP3 seeks begin at the
-selected prepared block. The root stream path also applies later signed MP3
-seek offsets.
+keep the resampling phase until the next block. Child MP3 uses the same signed
+`SeekSamples` position as the root after a discontinuity. A backward seek can
+start in an earlier prepared block. A forward seek skips samples only as the
+child timeline authorizes their blocks. The selected empty frame can also
+carry a seek. Out-of-range positions fall back to the selected block. Negative
+initial header latency remains unsupported.
 
 When the desktop player can load another movie, for example with `--loads 2`,
 it prepares composition before starting a root stream. Audio from a child that

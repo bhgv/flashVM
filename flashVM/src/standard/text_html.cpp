@@ -4,6 +4,7 @@
  */
 #include "text_html.hpp"
 #include "text_constants.h"
+#include "../core/numeric_constants.h"
 #include "flashvm/standard_text.h"
 #include "flashvm/utf8.h"
 #include <cstring>
@@ -114,30 +115,41 @@ struct FontStyle
 };
 
 
-/* EN: Read bounded absolute pixel sizes; zero indicates an unsupported value.
- * RU: Прочитать абсолютный размер в пикселях. Ноль обозначает неподдерживаемое значение. */
-unsigned long font_size(const char *first, const char *last)
+/* EN: Parse a Flash decimal prefix and resolve a leading relative sign against the inherited size.
+ * RU: Прочитать десятичный префикс Flash и применить начальный относительный знак к размеру родителя. */
+unsigned long font_size(const char *first, const char *last, unsigned long inherited)
 {
-    unsigned long size = 0;
-    for (const char *p = first; p < last; ++p)
+    const bool relative = first < last && (*first == '+' || *first == '-');
+    while (first < last && space(*first))
     {
-        if (*p < '0' || *p > '9')
-        {
-            return 0;
-        }
-        size = size * 10 + static_cast<unsigned long>(*p - '0');
-        if (size > FVM_TEXT_HTML_MAX_SIZE)
-        {
-            return 0;
-        }
+        ++first;
     }
-    return size;
+    const bool negative = first < last && *first == '-';
+    if (first < last && (*first == '+' || negative))
+    {
+        ++first;
+    }
+    if (first == last || *first < '0' || *first > '9')
+    {
+        return 0;
+    }
+    unsigned long size = 0;
+    for (const char *p = first; p < last && *p >= '0' && *p <= '9'; ++p)
+    {
+        size = (size * 10 + static_cast<unsigned long>(*p - '0')) & FVM_UINT32_MASK;
+    }
+    size = ((negative ? 0UL - size : size) + (relative ? inherited : 0)) & FVM_UINT32_MASK;
+    if (!size || (size & FVM_UINT32_SIGN_BIT))
+    {
+        return 1;
+    }
+    return size > FVM_TEXT_HTML_FLASH_MAX_SIZE ? FVM_TEXT_HTML_FLASH_MAX_SIZE : size;
 }
 
 
 /* EN: Read quoted or unquoted color, kerning and size from a FONT tag.
  * RU: Прочитать атрибуты цвета, кернинга и размера FONT с кавычками или без. */
-FontStyle attributes(const char *first, const char *last, FontStyle inherited)
+FontStyle attributes(const char *first, const char *last, FontStyle inherited, unsigned long base_size)
 {
     bool color_seen = false, kerning_seen = false, size_seen = false;
     const char *cursor = first;
@@ -203,7 +215,7 @@ FontStyle attributes(const char *first, const char *last, FontStyle inherited)
         if (!size_seen && equal(name, end, "size"))
         {
             size_seen = true;
-            const unsigned long size = font_size(value, cursor);
+            const unsigned long size = font_size(value, cursor, inherited.size ? inherited.size : base_size);
             if (size)
             {
                 inherited.size = size;
@@ -254,7 +266,7 @@ FVM_Result append(const char *bytes, size_t size, const FontStyle &style, bool u
 
 /* EN/RU: See text_html.hpp. / См. text_html.hpp. */
 FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vector<char> &plain,
-    fvm_detail::vector<FVM_TextHTMLRun> &runs, bool &kerning, FVM_TextHTMLMode mode)
+    fvm_detail::vector<FVM_TextHTMLRun> &runs, bool &kerning, FVM_TextHTMLMode mode, unsigned long base_size)
 {
     if (size > FVM_TEXT_HTML_MAX_BYTES || fvm_utf8_validate(source, size, 0) != FVM_UTF8_OK)
     {
@@ -309,7 +321,7 @@ FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vect
                         {
                             return FVM_UNSUPPORTED;
                         }
-                        styles.push_back(attributes(source + after, source + end, styles.back()));
+                        styles.push_back(attributes(source + after, source + end, styles.back(), base_size));
                     }
                 }
                 else if (equal(source + name, source + after, "u"))

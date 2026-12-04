@@ -51,6 +51,9 @@ typedef struct FVM_ScriptSoundRequest
     unsigned int stream_open;   /* START/APPEND promises more PCM until a closing APPEND. */
     unsigned long timeline_source; /* Child frame table identity, or zero for script-owned audio. */
     unsigned int timeline_previous_frame; /* Previous contiguous nonempty block, or zero. */
+    unsigned int timeline_seek_frame; /* Earlier admitted PCM block for a discontinuous start, or zero. */
+    size_t timeline_seek_first; /* First source frame within timeline_seek_frame. */
+    size_t timeline_seek_skip;  /* Source frames to skip across newly entered blocks on a restart. */
 } FVM_ScriptSoundRequest;
 
 /* Synchronous owner callback. May prepare native PCM, never borrow a managed object after return. */
@@ -64,6 +67,14 @@ FVM_Result fvm_script_sound_poll(FVM_Context *);
 int fvm_script_sound_has_exports(const FVM_Object *);
 /* Own an independently decoded voice and charge it to both the source and explicit host budgets. */
 FVM_Result fvm_script_sound_open(FVM_Context *, const FVM_ScriptSoundRequest *, size_t, FVM_SWFSoundVoice **);
+
+
+/* [GC:] Prepare a restarted child voice on its owner. Prepend the samples of an
+ * earlier child block only when the stored seek point selects them. Copy all PCM.
+ * RU: Подготовить новый голос у владельца, при необходимости добавив отсчёты
+ * более раннего блока перед текущим. Голос получает свою копию PCM. */
+FVM_Result fvm_clip_pcm_seek_voice(FVM_Context *, FVM_Object *, unsigned int selected,
+    const FVM_ScriptSoundRequest *, size_t budget, FVM_SWFSoundVoice **);
 /* Route a prepared mixer command while the host owns the mixer lock. */
 FVM_Result fvm_script_sound_mixer_control(FVM_SWFSoundMixer *, FVM_ScriptSoundRequest *);
 

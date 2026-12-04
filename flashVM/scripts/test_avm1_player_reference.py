@@ -59,6 +59,29 @@ for raw, units in MALFORMED_LITERAL_CASES:
         REFERENCE += f"{label}Length={len(units)}\n"
         REFERENCE += "".join(f"{label}Unit{index}={unit}\n" for index, unit in enumerate(units))
 REFERENCE += "embeddedNullPoolLength=1\nembeddedNullPoolFirst=65\n"
+DIRECT_ZERO_CASES = (
+    ("twoByte", b"A\xc0\x80B", (65,), (65, 0, 66)),
+    ("threeByte", b"A\xe0\x80\x80B", (65,), (65, 0, 66)),
+    ("surrogate", b"\xc0\x80\xed\xa0\x80A", (), (0, 55296, 65)),
+    ("last", b"A\xc0\x80", (65,), (65,)),
+    ("twoLast", b"A\xc0\x80\xc0\x80", (65,), (65, 0)),
+    ("incompleteTail", b"A\xc0\x80\xe0A", (65,), (65, 0)),
+)
+
+
+def direct_zero_reference(profile):
+    """EN: Describe counted literals measured in the requested projector generation.
+    RU: Описать измеренные литералы со счётчиком для выбранной версии плеера.
+    """
+    trace = ""
+    for label, _, older, newer in DIRECT_ZERO_CASES:
+        units = newer if profile >= VERSION_MAX else older
+        trace += f"{label}Length={len(units)}\n"
+        trace += "".join(f"{label}Unit{i}={units[i] if i < len(units) else 'NaN'}\n" for i in range(3))
+    return trace
+
+
+LITERAL_REFERENCE = {version: REFERENCE + direct_zero_reference(version) for version in (VERSION_MIN, VERSION_MAX)}
 SEMANTICS_REFERENCE = """resolverClip=inherited
 resolverNumber=inherited
 resolverObject=undefined
@@ -206,6 +229,11 @@ def literal_actions():
     code += action(0x88, b"\x01\0A\xc0\x80B\0")
     code += report("embeddedNullPoolLength", member(pool_operand, "length"))
     code += report("embeddedNullPoolFirst", character(pool_operand, 0))
+    for label, raw, _, _ in DIRECT_ZERO_CASES:
+        operand = action(0x96, b"\0" + raw + b"\0")
+        code += report(label + "Length", member(operand, "length"))
+        for index in range(3):
+            code += report(f"{label}Unit{index}", character(operand, index))
     return code
 
 
@@ -379,6 +407,70 @@ def frame_call_movie(version, origin=None):
     return make_swf(version, 7, child + place + frames)
 
 
+BOUNDS_FIELDS = ("xMin", "yMin", "xMax", "yMax")
+BOUNDS_CASES = (
+    ("triangle", "_root", "getBounds", (68.2, 18.2, 131.8, 81.8)),
+    ("triangle", "_root", "getRect", (68.2, 18.2, 131.8, 81.8)),
+    ("stroke", "_root", "getBounds", (57.55, 7.55, 142.45, 92.45)),
+    ("stroke", "_root", "getRect", (68.2, 18.2, 131.8, 81.8)),
+    ("hairline", "_root", "getBounds", (68.2, 18.2, 131.8, 81.8)),
+    ("hairline", "hairline", "getBounds", (-12, -12, 12, 12)),
+    ("parent", "_root", "getBounds", (83.85, -13.65, 116.25, 19.5)),
+    ("parent", "parent", "getBounds", (-10, -10, 13, 15)),
+    ("slanted", "_root", "getBounds", (60.5, 18, 89, 66)),
+    ("slanted", "_root", "getRect", (60.5, 18, 89, 66)),
+)  # Measured in Macromedia Flash Player 8.0.22.0.
+BOUNDS_REFERENCE = {
+    VERSION_MAX: "".join(f"{clip}.{target}.{method}.{field}={value}\n" for clip, target, method, values in BOUNDS_CASES
+                         for field, value in zip(BOUNDS_FIELDS, values))
+}
+
+
+def draw_box_probe(clip, points, width=None):
+    """EN: Draw a filled polygon or stroked line and keep its authored envelope.
+    RU: Нарисовать залитый многоугольник или линию с авторскими границами.
+    """
+    def command(name, *args):
+        return push(*reversed(args), len(args)) + get(clip) + push(name) + b"\x52\x17"
+
+    code = command("beginFill", 255, 100) if width is None else command("lineStyle", width, 255, 100)
+    code += command("moveTo", *points[0])
+    for point in points[1:]:
+        code += command("lineTo", *point)
+    return code + (command("endFill") if width is None else b"")
+
+
+def bounds_movie(version, origin=None):
+    """EN: Query local and projected bounds for fills, strokes and nested children.
+    RU: Проверить локальные и преобразованные границы заливок, штрихов и дочерних клипов.
+    """
+    code = start_trace(origin)
+    for depth, name in enumerate(("triangle", "stroke", "hairline", "parent"), 2):
+        code += push(depth, name, 2) + get("_root") + push("createEmptyMovieClip") + b"\x52\x17"
+        if name == "parent":
+            code += set_member(name, "_rotation", push(30)) + set_member(name, "_x", push(100))
+            for child, pos in (("first", -10), ("second", 10)):
+                code += push(pos + 15, child, 2) + get(name) + push("createEmptyMovieClip") + b"\x52\x17"
+                code += draw_box_probe(name + "." + child, ((pos, pos), (pos + 3, pos), (pos + 3, pos + 5)))
+            continue
+        for key, value in (("_x", 100), ("_y", 50), ("_xscale", 150), ("_yscale", 225), ("_rotation", 45)):
+            code += set_member(name, key, push(value))
+        if name == "triangle":
+            code += draw_box_probe(name, ((-12, -12), (12, -12), (12, 12)))
+        else:
+            code += draw_box_probe(name, ((-12, -12), (12, 12)), 8 if name == "stroke" else 0)
+    code += draw_box_probe("slanted", ((-12, -8), (12, -8), (12, 10)))
+    for clip, target, method, _ in BOUNDS_CASES:
+        code += assign("result", get(target) + push(1) + get(clip) + push(method) + b"\x52")
+        for field in BOUNDS_FIELDS:
+            code += report(f"{clip}.{target}.{method}.{field}", member(get("result"), field))
+    # Authored matrix [1 0.5 -0.25 2 75 40], with translation in twips.
+    matrix = bytes.fromhex("d04000080003220003c00062ee1900")
+    child = tag(39, struct.pack("<HH", 1, 1) + tag(1) + tag(0))
+    place = tag(26, b"\x26" + struct.pack("<HH", 1, 1) + matrix + b"slanted\0")
+    return make_swf(version, 1, child + place + frame(None, code + emit_trace(origin) + b"\x07"))
+
+
 def capture(version, command, make_movie=movie):
     """EN: Run command against the SWF on loopback and return its posted trace.
     RU: Запустить command с SWF на loopback и вернуть присланную трассу.
@@ -440,15 +532,16 @@ def capture(version, command, make_movie=movie):
 
 
 def check_runner(runner, make_movie, reference):
-    """EN: Verify both SWF versions through runner with exact trace bytes.
-    RU: Проверить обе версии SWF через runner с точным сравнением трассы.
+    """EN: Verify the selected SWF versions with exact trace bytes from runner.
+    RU: Проверить выбранные версии SWF с точным сравнением трассы.
     """
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / "avm1-properties.swf"
-        for version in range(VERSION_MIN, VERSION_MAX + 1):
+        references = reference if isinstance(reference, dict) else {v: reference for v in (VERSION_MIN, VERSION_MAX)}
+        for version, expected in references.items():
             path.write_bytes(make_movie(version))
             trace = subprocess.check_output([runner, "--timeline", "1", path], timeout=15)
-            if trace != (reference + "\n").encode():
+            if trace != (expected + "\n").encode():
                 raise RuntimeError(f"Unexpected SWF {version} output\n{trace.decode(errors='replace')}")
 
 
@@ -463,15 +556,18 @@ def main():
                         help="compare indexed writes and legacy display settings")
     probes.add_argument("--frame-call", dest="probe", action="store_const", const="frame_call",
                         help="compare ActionCall frame selectors and playheads")
+    probes.add_argument("--bounds", dest="probe", action="store_const", const="bounds",
+                        help="compare projected Flash 8 clip bounds and rectangles")
     runner = parser.add_mutually_exclusive_group(required=True)
     runner.add_argument("--runner")
     runner.add_argument("--command", nargs=argparse.REMAINDER)
     options = parser.parse_args()
     checks = {
-        "literals": (movie, REFERENCE),
+        "literals": (movie, LITERAL_REFERENCE),
         "semantics": (partial(movie, actions=semantics_actions), SEMANTICS_REFERENCE),
         "display": (partial(movie, actions=display_actions), DISPLAY_REFERENCE),
         "frame_call": (frame_call_movie, FRAME_CALL_REFERENCE),
+        "bounds": (bounds_movie, BOUNDS_REFERENCE),
     }
     make_movie, reference = checks[options.probe or "literals"]
     if options.runner:
@@ -480,10 +576,19 @@ def main():
         return
     if not options.command:
         parser.error("--command requires a projector or player")
+    if options.probe == "bounds" and options.version != VERSION_MAX:
+        parser.error("--bounds requires --version 8")
     trace = capture(options.version, options.command, make_movie)
     identity, separator, body = trace.partition("\n")
     if options.probe == "semantics" and identity.partition(" ")[2].startswith("7,"):
         reference = FLASH7_SEMANTICS_REFERENCE
+    if isinstance(reference, dict):
+        profile = options.version
+        if options.probe is None:
+            player_version = identity.partition(" ")[2].split(",", 1)[0]
+            if player_version in (str(VERSION_MIN), str(VERSION_MAX)):
+                profile = int(player_version)
+        reference = reference[profile]
     if not identity.startswith("version=") or not separator or body != reference:
         raise RuntimeError(f"Unexpected SWF {options.version} output\n{trace}")
     print(trace, end="")

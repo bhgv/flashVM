@@ -61,6 +61,8 @@ typedef struct FVM_DesktopChildStream
     unsigned long navigation; /* Most recent explicit seek token of this clip. */
     unsigned long epoch;      /* Base audio reset generation at the last submitted block. */
     unsigned int frame;       /* Last submitted authored frame, one-based. */
+    size_t skip;              /* Remaining alignment samples to discard on later frame entry. */
+    int started;              /* One native voice was submitted within this contiguous run. */
     int open;                 /* More adjacent blocks belong to the same segment. */
 } FVM_DesktopChildStream;
 

@@ -121,9 +121,12 @@ and three-byte sequences consume their full width and produce U+FFFD if a
 continuation is invalid. The fixture checks `String.length`, `charCodeAt()`
 and relational comparisons using UTF-16 unit order.
 
-An overlong encoding of U+0000 ends an imported literal. Both measured
-players truncate ConstantPool entries there, as does Flash 7 for Push.
-Flash 8 direct Push can retain U+0000 and subsequent units.
+The Flash 7 profile truncates `Push` and `ConstantPool` at an overlong
+U+0000. In the SWF 8 profile direct `Push` preserves a counted zero when
+bytes follow it. A final encoded zero is discarded. `ConstantPool` keeps
+truncating at the first decoded zero. Flash Player 8 also preserves internal
+zeros when it runs older SWFs. FlashVM retains the Flash 7 profile for those
+older files.
 
 The same fixture checks mixed-case reads and assignments on supported classic
 MovieClip properties, both as explicit members and via a target path. It
@@ -134,9 +137,12 @@ checks case-sensitive ordinary objects, `_root` and `_parent` in SWF 7/8.
 суррогатов UTF-16. Одиночные байты продолжения сохраняют свои числовые
 значения, а неполная последовательность в конце отбрасывается. Некорректный
 байт продолжения внутри полной двух- или трёхбайтовой последовательности
-даёт U+FFFD за всю последовательность. Длинная кодировка нуля завершает
-строку в пуле констант обоих плееров и в Push Flash 7. Push Flash 8 может
-сохранить ноль и следующие единицы.
+даёт U+FFFD за всю последовательность. Профиль Flash 7 завершает `Push`
+и `ConstantPool` на длинной кодировке нуля. Для SWF 8 прямой `Push`
+сохраняет ноль, если за ним есть байты. Последний закодированный ноль
+отбрасывается, а `ConstantPool` завершает строку на первом нуле. Flash Player 8
+сохраняет внутренние нули и в старых SWF. FlashVM применяет к таким файлам
+профиль Flash 7.
 
 Проверяются чтение и запись классических полей MovieClip в смешанном регистре
 через имя и через путь. Обычные объекты, `_root` и `_parent` в SWF 7/8

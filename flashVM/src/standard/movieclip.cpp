@@ -2422,7 +2422,54 @@ FVM_Result stroke_selectors(FVM_Object *part, FVM_StrokeCaps &cap, unsigned &joi
 
 #include "stroke_hint.inc"
 
-/* Collect stable geometry snapshots in world space or an accumulated parent-space transform. */
+/* EN: Extend an existing envelope or initialize it from the first contributing shape.
+ * RU: Расширить границы или инициализировать их по первой фигуре. */
+void include_bounds(FVM_PathBounds &out, bool &any, const FVM_PathBounds &part)
+{
+    if (!any)
+    {
+        out = part;
+        any = true;
+        return;
+    }
+    if (part.x_min < out.x_min)
+    {
+        out.x_min = part.x_min;
+    }
+    if (part.y_min < out.y_min)
+    {
+        out.y_min = part.y_min;
+    }
+    if (part.x_max > out.x_max)
+    {
+        out.x_max = part.x_max;
+    }
+    if (part.y_max > out.y_max)
+    {
+        out.y_max = part.y_max;
+    }
+}
+
+
+/* EN: Project all four corners of an authored axis-aligned envelope.
+ * RU: Преобразовать четыре угла авторского прямоугольника. */
+FVM_PathBounds project_box(const FVM_PathBounds &box, const FVM_Affine &matrix)
+{
+    const FVM_PathBounds projected = {
+        matrix.x0 + matrix.xx * (matrix.xx < 0 ? box.x_max : box.x_min) +
+            matrix.xy * (matrix.xy < 0 ? box.y_max : box.y_min),
+        matrix.y0 + matrix.yx * (matrix.yx < 0 ? box.x_max : box.x_min) +
+            matrix.yy * (matrix.yy < 0 ? box.y_max : box.y_min),
+        matrix.x0 + matrix.xx * (matrix.xx < 0 ? box.x_min : box.x_max) +
+            matrix.xy * (matrix.xy < 0 ? box.y_min : box.y_max),
+        matrix.y0 + matrix.yx * (matrix.yx < 0 ? box.x_min : box.x_max) +
+            matrix.yy * (matrix.yy < 0 ? box.y_min : box.y_max)};
+    return projected;
+}
+
+
+/* Collect stable geometry snapshots in world space or an accumulated parent-space transform.
+ * SWF 8 script queries can keep one local envelope per clip before projecting it. */
 FVM_Result bounds(FVM_Context *c,
                   FVM_Object *o,
                   const FVM_Affine &target,
@@ -2431,7 +2478,8 @@ FVM_Result bounds(FVM_Context *c,
                   bool &any,
                   unsigned int depth,
                   bool parent_space = false,
-                  bool transform_self = true)
+                  bool transform_self = true,
+                  bool authored_box = false)
 {
     if (depth > FVM_MOVIECLIP_GEOMETRY_MAX_DEPTH)
     {
@@ -2476,8 +2524,12 @@ FVM_Result bounds(FVM_Context *c,
     world = multiply(target, world);
     /* EN: An axis-aligned nonuniform transform projects the authored envelope.
      * RU: При неравномерном масштабе по осям преобразуются авторские границы. */
-    const bool project_authored = stroke && !world.xy && !world.yx && world.xx && world.yy &&
+    const bool project_authored = !authored_box && stroke && !world.xy && !world.yx && world.xx && world.yy &&
         std::fabs(world.xx) != std::fabs(world.yy);
+    FVM_PathBounds local;
+    bool populated = false;
+    FVM_PathBounds &destination = authored_box ? local : out;
+    bool &present = authored_box ? populated : any;
     for (Slots::iterator i = path_snapshot.begin(); i != path_snapshot.end(); ++i)
     {
         if (i->second.type != FVM_VALUE_OBJECT)
@@ -2486,7 +2538,7 @@ FVM_Result bounds(FVM_Context *c,
         }
         FVM_Path *p = 0;
         bool project_bounds = project_authored;
-        r = path(c, i->second.object, project_bounds ? identity() : world, &p);
+        r = path(c, i->second.object, authored_box || project_bounds ? identity() : world, &p);
         if (r != FVM_OK)
         {
             return r;
@@ -2514,6 +2566,11 @@ FVM_Result bounds(FVM_Context *c,
             {
                 return r;
             }
+            if (authored_box && !width)
+            {
+                include_bounds(destination, present, b); /* Flash measures the authored centerline of a hairline. */
+                continue;
+            }
             if (project_bounds && !width)
             {
                 /* EN: Hairlines still use the one-pixel envelope in the target space.
@@ -2540,7 +2597,7 @@ FVM_Result bounds(FVM_Context *c,
                 return r;
             }
             double scale = 1;
-            if (!project_bounds && width)
+            if (!authored_box && !project_bounds && width)
             {
                 const double x_scale = vector_length(world.xx, world.yx);
                 const double y_scale = vector_length(world.xy, world.yy);
@@ -2613,39 +2670,9 @@ FVM_Result bounds(FVM_Context *c,
         }
         if (project_bounds)
         {
-            const double left = b.x_min * world.xx + world.x0;
-            const double right = b.x_max * world.xx + world.x0;
-            const double top = b.y_min * world.yy + world.y0;
-            const double bottom = b.y_max * world.yy + world.y0;
-            b.x_min = world.xx > 0 ? left : right;
-            b.x_max = world.xx > 0 ? right : left;
-            b.y_min = world.yy > 0 ? top : bottom;
-            b.y_max = world.yy > 0 ? bottom : top;
+            b = project_box(b, world);
         }
-        if (!any)
-        {
-            out = b;
-            any = true;
-        }
-        else
-        {
-            if (b.x_min < out.x_min)
-            {
-                out.x_min = b.x_min;
-            }
-            if (b.y_min < out.y_min)
-            {
-                out.y_min = b.y_min;
-            }
-            if (b.x_max > out.x_max)
-            {
-                out.x_max = b.x_max;
-            }
-            if (b.y_max > out.y_max)
-            {
-                out.y_max = b.y_max;
-            }
-        }
+        include_bounds(destination, present, b);
     }
     for (Slots::iterator i = child_snapshot.begin(); i != child_snapshot.end(); ++i)
     {
@@ -2653,11 +2680,17 @@ FVM_Result bounds(FVM_Context *c,
         {
             return FVM_INVALID_ARGUMENT;
         }
-        r = bounds(c, i->second.object, parent_space ? world : target, stroke, out, any, depth + 1, parent_space);
+        const FVM_Affine child_space = parent_space ? world : target;
+        r = bounds(c, i->second.object, authored_box ? identity() : child_space,
+            stroke, destination, present, depth + 1, parent_space || authored_box, true, authored_box);
         if (r != FVM_OK)
         {
             return r;
         }
+    }
+    if (authored_box && populated)
+    {
+        include_bounds(out, any, project_box(local, world));
     }
     return FVM_OK;
 }
@@ -2733,22 +2766,12 @@ FVM_Result get_bounds(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_V
 
     /* Initialization / Инициализация локального состояния. */
     FVM_Affine coordinate = identity();
-    FVM_Result r = FVM_OK;
-    if (n && a[0].type == FVM_VALUE_OBJECT)
+    FVM_Object *const space = n && a[0].type == FVM_VALUE_OBJECT ? a[0].object : o;
+    const bool authored_box = c->swf_loaded && c->swf_info.version >= FVM_SWF_VERSION_8;
+    const bool local = authored_box && space == o;
+    if (!local)
     {
-        r = matrix(c, a[0].object, coordinate);
-        if (r != FVM_OK)
-        {
-            return r;
-        }
-        if (!invert(coordinate))
-        {
-            return FVM_INVALID_ARGUMENT;
-        }
-    }
-    else
-    {
-        r = matrix(c, o, coordinate);
+        const FVM_Result r = matrix(c, space, coordinate);
         if (r != FVM_OK)
         {
             return r;
@@ -2761,10 +2784,24 @@ FVM_Result get_bounds(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_V
     FVM_PathBounds b;
     std::memset(&b, 0, sizeof(b));
     bool any = false;
-    r = bounds(c, o, coordinate, stroke, b, any, 0);
+    FVM_Result r = bounds(c, o, coordinate, stroke, b, any, 0, false, !local, authored_box);
     if (r != FVM_OK)
     {
         return r;
+    }
+    if (authored_box && any && !local)
+    {
+        double *const edges[] = {&b.x_min, &b.y_min, &b.x_max, &b.y_max};
+        const double finite = std::numeric_limits<double>::max() / FVM_MOVIECLIP_TWIPS_PER_PIXEL;
+        for (size_t edge = 0; edge < sizeof(edges) / sizeof(edges[0]); ++edge)
+        {
+            const double value = *edges[edge];
+            if (!(value >= -finite && value <= finite))
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            *edges[edge] = std::floor(value * FVM_MOVIECLIP_TWIPS_PER_PIXEL + 0.5) / FVM_MOVIECLIP_TWIPS_PER_PIXEL;
+        }
     }
 
     /* Initialization / Инициализация локального состояния. */

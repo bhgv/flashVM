@@ -148,6 +148,40 @@ void portable_pcm(const FVM_SWFStreamSoundSnapshot &snapshot, size_t ordinal, fv
 }
 
 
+/* EN: Retain the same discontinuous seek point as the root stream. In a child
+ * timeline, forward skips can cross a block that the timeline has yet to admit.
+ * RU: Сохранить ту же точку перемотки, что и у корневого потока. Смещение
+ * вперёд может зайти в блок, который дочерняя шкала ещё не разрешила. */
+void store_mp3_seek(const FVM_SWFStreamSoundSnapshot &snapshot, size_t ordinal, FVM_Object *record)
+{
+    if (!snapshot.prepared_mp3)
+    {
+        return;
+    }
+    FVM_SWFStreamSoundSeekPoint point = {};
+    point.struct_size = sizeof(point);
+    const FVM_SWFStreamSoundEntry &source = snapshot.blocks[ordinal];
+    if (fvm_swf_stream_sound_snapshot_seek_point(&snapshot, source.block.frame, &point) != FVM_OK)
+    {
+        return; /* Keep continuous playback usable when only the authored seek point is invalid. */
+    }
+    const FVM_SWFStreamSoundEntry *target = point.block_index < snapshot.blocks.size() ?
+        &snapshot.blocks[point.block_index] : 0;
+    const size_t frame_bytes = snapshot.info.channels * FVM_SWF_SOUND_PCM_BYTES;
+    const size_t current = source.offset / frame_bytes;
+    const size_t sample = target ? target->offset / frame_bytes + point.first : snapshot.pcm.size() / snapshot.info.channels;
+    if (sample < current)
+    {
+        record->properties["seek_frame"] = number(target->block.frame);
+        record->properties["seek_first"] = number(point.first);
+    }
+    else if (sample > current)
+    {
+        record->properties["seek_skip"] = number(sample - current);
+    }
+}
+
+
 /* [GC:] EN: Store playable PCM in frame order, retaining phase through explicit empty MP3 blocks.
  * RU: Сохранить PCM по кадрам с сохранением фазы на явных пустых блоках MP3. */
 FVM_Result store_segment(FVM_Context *context, FVM_Object *table, const fvm_detail::vector<unsigned char> &source,
@@ -158,6 +192,10 @@ FVM_Result store_segment(FVM_Context *context, FVM_Object *table, const fvm_deta
     if (result != FVM_OK)
     {
         return result;
+    }
+    if (prepared.pcm && prepared.pcm->pcm.empty())
+    {
+        return FVM_OK; /* An entirely empty segment has no seek position that can produce PCM. */
     }
     if (prepared.pcm && remaining)
     {
@@ -180,12 +218,9 @@ FVM_Result store_segment(FVM_Context *context, FVM_Object *table, const fvm_deta
         }
         last_frame = block.frame;
         const size_t size = prepared.pcm ? prepared.pcm->blocks[i - first].block.data_size : block.size;
-        if (!size)
+        if (!size && block.format != FVM_SWF_SOUND_STREAM_MP3)
         {
-            if (block.format != FVM_SWF_SOUND_STREAM_MP3)
-            {
-                prior = 0;
-            }
+            prior = 0;
             continue;
         }
         const unsigned char *data = source.begin() + block.offset;
@@ -200,10 +235,17 @@ FVM_Result store_segment(FVM_Context *context, FVM_Object *table, const fvm_deta
         {
             return result;
         }
-        result = store_block(context, record, 0, data, size);
-        if (result != FVM_OK)
+        if (size)
         {
-            return result;
+            result = store_block(context, record, 0, data, size);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+        }
+        else
+        {
+            record->properties["empty"] = number(1);
         }
         record->properties["format"] = number(prepared.pcm ? FVM_SWF_SOUND_PCM_LE : block.format);
         record->properties["rate"] = number(prepared.pcm ? prepared.pcm->info.sample_rate : block.rate);
@@ -218,6 +260,10 @@ FVM_Result store_segment(FVM_Context *context, FVM_Object *table, const fvm_deta
             {
                 record->properties["previous_frame"] = number(prior_frame);
             }
+        }
+        if (prepared.pcm)
+        {
+            store_mp3_seek(*prepared.pcm, i - first, record);
         }
         table->indexed[block.frame] = object(record);
         prior = record;

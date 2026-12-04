@@ -32,30 +32,35 @@ def adpcm_fixture():
     return packets, converted([first, second], 44100), 0
 
 
-def mp3_fixture(root):
+def mp3_fixture(root, align=None):
     """EN: Use independent packets and PCM, a one-time trim and a counted empty block.
     RU: Использовать независимые пакеты и PCM, однократное смещение и явный пустой блок.
     """
     rate, channels, packets, samples = reference(root, fixture_data()[0])
     latency = 529
     result = []
+    offsets = {"back": -latency - 37, "within": 37, "forward": packets[1][1] + 23, "empty": -latency - 37}
     for i, (data, count) in enumerate(packets):
-        seek = latency if i == 0 else 37
+        seek = latency if i == 0 else offsets.get(align, 37) if i == 1 else 37
         result.append(tag(19, struct.pack("<Hh", count, seek) + data))
         if not i:
             result.append(tag(19, bytes(4)))
     result[0] = tag(18, b"\x0e\x2e\x01\x00" + struct.pack("<h", latency)) + result[0]
-    pcm = [pair if channels == 2 else pair * 2 for pair in samples[latency:]]
+    skipped = (packets[0][1] + (0 if align == "empty" else offsets[align])) if align else 0
+    pcm = [pair if channels == 2 else pair * 2 for pair in samples[latency + skipped:]]
     return result, converted([pcm], rate), 3
 
 
-def film(root, frames, loaded, mix_root):
+def film(root, frames, loaded, mix_root, seek=None):
     """EN: Place a sprite or load identical authored tags from a compressed child SWF.
     RU: Разместить спрайт либо загрузить те же авторские теги из сжатого дочернего SWF.
     """
     frames = frames + [b"", b"", actions(b"\x07")]
     if loaded:
-        child = movie(frames)
+        if seek is not None:
+            child, _ = film(root, frames[:-3], False, False, seek)
+        else:
+            child = movie(frames)
         (root / "stream.swf").write_bytes(b"CWS" + child[3:8] + zlib.compress(child[8:]))
         code = method_call("_root", "createEmptyMovieClip", "track", 1)
         code += global_call("loadMovie", "stream.swf", "track")
@@ -63,6 +68,8 @@ def film(root, frames, loaded, mix_root):
     else:
         first = tag(39, struct.pack("<HH", 9, len(frames)) + timeline(frames))
         first += tag(26, b"\x26" + struct.pack("<HH", 1, 9) + b"\x00track\x00")
+        if seek is not None:
+            first += actions(method_call("track", "gotoAndPlay", seek))
     root_frames = [first] + [b""] * (len(frames) + 1)
     if mix_root:
         base = tag(19, struct.pack("<hh", 700, 0) * 4096)
@@ -72,12 +79,12 @@ def film(root, frames, loaded, mix_root):
     return movie(root_frames), len(root_frames)
 
 
-def run(player, root, frames, expected, tolerance, mode, loaded, mix_root=False):
+def run(player, root, frames, expected, tolerance, mode, loaded, mix_root=False, seek=None):
     """EN: Compare all queued sample frames, including silence, to an independent oracle.
     RU: Сравнить все поставленные в очередь сэмплы, включая тишину, с независимым эталоном.
     """
     path = root / "root.swf"
-    wire, count = film(root, frames, loaded, mix_root)
+    wire, count = film(root, frames, loaded, mix_root, seek)
     path.write_bytes(wire)
     trace = str(root / f"pcm-{mode}-{loaded}-{mix_root}")
     result = subprocess.run(
@@ -120,6 +127,13 @@ def main(player, codec):
                 run(player, root, frames, expected, tolerance, mode, loaded)
             if codec == "adpcm":
                 run(player, root, frames, expected, tolerance, mode, loaded=True, mix_root=True)
+        if codec == "mp3":
+            for name in ("back", "within", "forward", "empty"):
+                frames, expected, tolerance = mp3_fixture(root, name)
+                for mode in ("--interpreter", "--jit"):
+                    run(player, root, frames, expected, tolerance, mode, loaded=False, seek=2 if name == "empty" else 3)
+                    if name in ("back", "forward"):
+                        run(player, root, frames, expected, tolerance, mode, loaded=True, seek=3)
     return 0
 
 

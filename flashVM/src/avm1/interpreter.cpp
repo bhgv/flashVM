@@ -971,7 +971,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                             return FVM_INVALID_ARGUMENT;
                         }
                         v.type = FVM_VALUE_STRING;
-                        FVM_Result result = fvm_literal_string(c, (const char *)(data + start), p - start, &v);
+                        FVM_Result result = fvm_literal_string(c, (const char *)(data + start), p - start, &v, true);
                         if (result != FVM_OK)
                         {
                             return result;

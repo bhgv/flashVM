@@ -71,6 +71,49 @@ static Bytes field_movie(bool variable, bool editable = false, bool html = false
 
 
 #ifdef FVM_HAS_FONTS
+/* EN: Create the first field in a movie that only has a host device font.
+ * RU: Создать первое поле фильма, в котором доступен только системный шрифт хоста. */
+static void verify_first_device_field(FVM_Runtime *runtime, unsigned char version)
+{
+    FVM_Context *context = 0;
+    expect(fvm_context_create(runtime, &context) == FVM_OK && fvm_standard_install(context) == FVM_OK &&
+        fvm_standard_text_register_font(context, "Test default", fvm_test_font, sizeof(fvm_test_font), 0) == FVM_OK,
+        "register only the device font before script can create a field");
+    Bytes tags, empty;
+    tag(tags, 1, empty);
+    tag(tags, 0, empty);
+    Bytes swf = movie(tags, 1);
+    swf[3] = version;
+    FVM_Object *root = 0;
+    expect(fvm_load_memory(context, swf.begin(), swf.size()) == FVM_OK && fvm_swf_root(context, &root) == FVM_OK,
+        "open a movie without any authored fonts or text fields");
+    FVM_Value args[6], field, format, value;
+    fvm_value_string(&args[0], "deviceText");
+    const double geometry[] = {2, 0, 0, 50, 50};
+    for (unsigned int i = 0; i < 5; ++i)
+    {
+        fvm_value_number(&args[i + 1], geometry[i]);
+    }
+    expect(fvm_object_call(context, root, "createTextField", 6, args, &field) == FVM_OK &&
+        field.type == FVM_VALUE_OBJECT, "create a named TextField before any authored field installs the class");
+    fvm_value_boolean(&value, 1);
+    expect(fvm_object_set(context, field.object, "html", &value) == FVM_OK &&
+        fvm_object_call(context, field.object, "getNewTextFormat", 0, 0, &format) == FVM_OK,
+        "read the insertion format after creating the first field");
+    fvm_value_number(&value, 32);
+    expect(fvm_object_set(context, format.object, "size", &value) == FVM_OK &&
+        fvm_object_call(context, field.object, "setNewTextFormat", 1, &format, &value) == FVM_OK,
+        "set the insertion size independently of current text");
+    fvm_value_string(&value, "A<font size='+3'>A</font>A");
+    expect(fvm_object_set(context, field.object, "htmlText", &value) == FVM_OK, "apply relative HTML size");
+    fvm_value_number(&args[0], 1);
+    expect(fvm_object_call(context, field.object, "getTextFormat", 1, args, &format) == FVM_OK &&
+        fvm_object_get(context, format.object, "size", &value) == FVM_OK && value.type == FVM_VALUE_NUMBER &&
+        value.number == (version == 7 ? 15 : 35), "use the measured version-specific HTML default size");
+    fvm_context_destroy(context);
+}
+
+
 /* EN: Inspect and modify the instance through its authored parent binding.
  * RU: Прочитать и изменить экземпляр через имя в родительском клипе. */
 static void verify_instance(FVM_Context *context, FVM_Object *root)
@@ -467,6 +510,10 @@ int main()
     FVM_Context *context = 0;
     expect(fvm_config_init(&config) == FVM_OK, "config");
     expect(fvm_runtime_create(&config, &runtime) == FVM_OK, "runtime");
+#ifdef FVM_HAS_FONTS
+    verify_first_device_field(runtime, 7);
+    verify_first_device_field(runtime, 8);
+#endif
     expect(fvm_context_create(runtime, &context) == FVM_OK, "context");
     expect(fvm_standard_install(context) == FVM_OK, "standard objects");
 #ifdef FVM_HAS_FONTS
