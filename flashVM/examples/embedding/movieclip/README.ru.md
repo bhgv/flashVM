@@ -113,7 +113,7 @@ independent safe-point clear. / Пример также очищает экзе�
 
 | API | Purpose / Назначение |
 | --- | --- |
-| [`fvm_movieclip_unload`](../../../include/flashvm/movieclip.h#L292) | Atomically clear contents; caller retains the instance. / Атомарная очистка, экземпляр удерживает хост. |
+| [`fvm_movieclip_unload`](../../../include/flashvm/movieclip.h#L298) | Atomically clear contents; caller retains the instance. / Атомарная очистка, экземпляр удерживает хост. |
 | [`fvm_movieclip_attached_to`](../../../include/flashvm/movieclip.h#L280) | Borrowed native ancestry snapshot; output changes only on success. / Проверка физических связей, выход меняется при успехе. |
 
 Contracts, ownership, errors and remaining lifecycle limits:
@@ -142,7 +142,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_movieclip_define_frame` | function | [include/flashvm/movieclip.h:149](../../../include/flashvm/movieclip.h#L149) |
 | `fvm_movieclip_load_swf` | function | [include/flashvm/movieclip.h:129](../../../include/flashvm/movieclip.h#L129) |
 | `fvm_movieclip_render` | function | [include/flashvm/movieclip.h:180](../../../include/flashvm/movieclip.h#L180) |
-| `fvm_movieclip_unload` | function | [include/flashvm/movieclip.h:292](../../../include/flashvm/movieclip.h#L292) |
+| `fvm_movieclip_unload` | function | [include/flashvm/movieclip.h:298](../../../include/flashvm/movieclip.h#L298) |
 | `fvm_object_call` | function | [include/flashvm/value.h:184](../../../include/flashvm/value.h#L184) |
 | `fvm_object_define_method_rooted` | function | [include/flashvm/value.h:171](../../../include/flashvm/value.h#L171) |
 | `fvm_object_get` | function | [include/flashvm/value.h:102](../../../include/flashvm/value.h#L102) |

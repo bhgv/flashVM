@@ -1,5 +1,6 @@
 /* FlashVM: portable managed flash.geom.Point and flash.geom.Matrix numeric operations. */
 #include "geometry_support.hpp"
+#include "host_services.hpp"
 #include "rectangle_state.hpp"
 #include "color_transform_state.hpp"
 #include "transform_state.hpp"
@@ -1109,6 +1110,15 @@ FVM_Result fvm_geometry_stage(FVM_Context *c,
     }
     /* [GC:] Publish staged namespace edges only after all method/constructor records exist. */
     flash->properties["geom"] = managed(geometry);
+    r = fvm_external_stage(c, flash, object_proto);
+    if (r == FVM_OK)
+    {
+        r = fvm_file_reference_stage(c, flash, globals);
+    }
+    if (r != FVM_OK)
+    {
+        return r;
+    }
     /* [GC:] Bind MovieClip.transform only after its captured geometry constructor graph exists. */
     FVM_Object *clip_proto = own_object(c, globals["MovieClip"].object, "prototype");
     r = fvm_transform_install_movieclip(c, clip_proto, flash);

@@ -193,7 +193,7 @@ content. Owner thread, outside VM/native callbacks/GC/teardown; nested replaceme
 returns INVALID_ARGUMENT. The strict current importer rejects unsupported tags and
 child root streaming sound. Successful replacement requests a redraw.
 
-[fvm_object_load_variables](../include/flashvm/movieclip.h#L301) takes a same-context target and counted form bytes up to
+[fvm_object_load_variables](../include/flashvm/movieclip.h#L307) takes a same-context target and counted form bytes up to
 64 MiB. It decodes all percent escapes/plus/spaces and WTF-8 before writing, with
 at most 65536 fields, including ignored empty segments. NUL in decoded values/keys remains counted.
 Duplicate keys assign in input order, last value wins; missing equals means empty
@@ -277,7 +277,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_movieclip_get_source` | function | [include/flashvm/movieclip.h:241](../include/flashvm/movieclip.h#L241) |
 | `fvm_movieclip_replace_swf` | function | [include/flashvm/movieclip.h:250](../include/flashvm/movieclip.h#L250) |
 | `fvm_movieclip_set_source` | function | [include/flashvm/movieclip.h:235](../include/flashvm/movieclip.h#L235) |
-| `fvm_object_load_variables` | function | [include/flashvm/movieclip.h:301](../include/flashvm/movieclip.h#L301) |
+| `fvm_object_load_variables` | function | [include/flashvm/movieclip.h:307](../include/flashvm/movieclip.h#L307) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_SWF_DEFAULT_LIMIT` | macro / define | [include/flashvm/swf.h:15](../include/flashvm/swf.h#L15) |
 <!-- source-links:end -->

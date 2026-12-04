@@ -8,7 +8,7 @@
 
 #define FVM_SCRIPT_SOUND_START 1U     /* Prepare and adopt a linked sound voice. */
 #define FVM_SCRIPT_SOUND_STOP 2U      /* Stop a linkage ID or every active voice. */
-#define FVM_SCRIPT_SOUND_TRANSFORM 3U /* Update gain on voices of one Sound instance. */
+#define FVM_SCRIPT_SOUND_TRANSFORM 3U /* Update one Sound instance or a clip scope. */
 #define FVM_SCRIPT_SOUND_POSITION 4U  /* Read the latest mixed source position. */
 #define FVM_SCRIPT_SOUND_POLL 5U      /* Observe the latest playback's completion. */
 #define FVM_SCRIPT_SOUND_APPEND 6U    /* Add decoded PCM to the current progressive voice. */
@@ -35,6 +35,7 @@ typedef struct FVM_ScriptSoundRequest
     unsigned int operation; /* FVM_SCRIPT_SOUND_* selector. */
     unsigned int sound_id;  /* Root dictionary ID, or zero to stop all. */
     unsigned long instance; /* Context-local instance token, zero for whole-movie STOP. */
+    unsigned long scope;    /* Context-local clip owning an authored or targeted event voice. */
     unsigned int plays;     /* Number of plays, including the first. */
     double seconds;         /* Source offset for START, filled position for POSITION. */
     int volume;             /* Gain from 0 to FVM_SCRIPT_SOUND_GAIN_MAX. */
@@ -77,7 +78,22 @@ FVM_Result fvm_script_sound_mixer_append(FVM_SWFSoundMixer *mixer,
  * ту же блокировку, что при запуске и чтении. Ссылки не сохраняются. */
 int fvm_script_sound_mixer_stream_active(const FVM_SWFSoundMixer *mixer, unsigned long instance);
 /* Inspect the voice's numeric Sound identity and initial stereo matrix. */
-unsigned long fvm_script_sound_voice_gains(const FVM_SWFSoundVoice *, double *);
+unsigned long fvm_script_sound_voice_gains(const FVM_SWFSoundVoice *, double *, unsigned long *);
+
+
+/* [GC:] EN: Borrow the library root supplying a clip's authored audio.
+ * RU: Получить корень библиотеки, содержащей авторский звук клипа. */
+FVM_Object *fvm_clip_sound_root(FVM_Object *);
+
+
+/* [GC:] EN: Copy clip identity and its routing for an authored voice without retaining the clip.
+ * RU: Скопировать идентификатор клипа и его матрицу для авторского голоса без удержания клипа. */
+FVM_Result fvm_clip_sound_profile(FVM_Context *, FVM_Object *, FVM_ScriptSoundRequest *);
+
+
+/* EN: Set the initial clip routing before adopting an authored native voice.
+ * RU: Установить исходную матрицу клипа перед принятием авторского голоса. */
+void fvm_script_sound_voice_set_profile(FVM_SWFSoundVoice *, const FVM_ScriptSoundRequest *);
 /* Combine public volume and routing percentages without allocating. */
 void fvm_script_sound_gains(int, const int *, double *);
 

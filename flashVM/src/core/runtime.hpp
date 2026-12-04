@@ -27,6 +27,8 @@
 #include "flashvm/stage.h"
 #include "flashvm/input_queue.h"
 #include "flashvm/avm1_data.h"
+#include "flashvm/avm1_external.h"
+#include "flashvm/avm1_file_reference.h"
 #include "flashvm/avm1_shared_object.h"
 #include "flashvm/avm1_connections.h"
 #include "flashvm/avm1_movie_loader.h"
@@ -41,6 +43,41 @@ struct FVM_Worker;
 struct FVM_Channel;
 struct FVM_ResourceBroker;
 struct FVM_LocalSharedObject;
+
+
+/* [GC:] EN: Keep the external container binding and its pinned callback table.
+ * RU: Хранить обработчик контейнера и закреплённый реестр вызовов. */
+struct FVM_AVM1ExternalBinding
+{
+    FVM_AVM1ExternalHost callback; /* Owner-thread container callback, borrowed until replacement. */
+    void *userdata;                /* Borrowed opaque container data. */
+    FVM_Object *registry;          /* Pinned table of authorized callback records. */
+    unsigned long generation;      /* Reject registrations overtaken by rebinding. */
+
+
+    /* EN: Start without an external container. / RU: Начать без контейнера. */
+    FVM_AVM1ExternalBinding() : callback(0), userdata(0), registry(0), generation(0)
+    {
+    }
+};
+
+
+/* EN: Track the native file chooser/transfer binding and outstanding serials.
+ * RU: Учитывать обработчик выбора файлов и активные номера передач. */
+struct FVM_AVM1FileBinding
+{
+    FVM_AVM1FileHost callback; /* Borrowed owner-thread handler. */
+    void *userdata;            /* Borrowed native host state. */
+    unsigned long generation;  /* Invalidates replaced host selections and requests. */
+    unsigned long serial;      /* Last request identity used by this context. */
+    bool dispatching;          /* Disable same-context reentry from the host request sink. */
+
+
+    /* EN: Start without a file host or requests. / RU: Начать без хоста и запросов. */
+    FVM_AVM1FileBinding() : callback(0), userdata(0), generation(0), serial(0), dispatching(false)
+    {
+    }
+};
 
 
 /* EN: Keep the borrowed persistence policy and the context's local record identities.
@@ -186,6 +223,7 @@ struct FVM_Object
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     fvm_detail::map<fvm_detail::string, FVM_NativeEntry>
         metamethods;                    /* [GC:] Native metamethod callbacks keyed by name. */
+    unsigned long sound_scope;         /* Native audio identity, independent of copied clip state. */
     unsigned long swf_initializer_next; /* Context-local next init block; new graph copies start at zero. */
     bool swf_initializer_running;       /* Prevent recursive initialization of the same source library. */
     bool finalized;                     /* [GC:] Whether finalization has already run. */
@@ -407,6 +445,7 @@ struct FVM_Context
     bool swf_loaded;                             /* SWF language profile is active. Only swf_bytes stores a movie. */
     size_t swf_source_size;                      /* Original byte count, including compressed input. */
     FVM_Object *swf_root;                        /* [GC:] Cached root of the current context movie. */
+    FVM_Object *swf_levels;                      /* [GC:] Retains the additional numbered stage roots. */
     double swf_frame_fraction;                   /* Fractional frame credit after the last clock advance. */
     bool swf_advancing;                          /* Prevents nested clock advances and reloads from frame callbacks. */
     FVM_SWFLibraryReader swf_library_reader;       /* Borrowed host policy for resolving ImportAssets. */
@@ -440,6 +479,8 @@ struct FVM_Context
     FVM_NativeEntry avm1_url;         /* [GC:] Host URL request sink retaining its optional capture. */
     FVM_NativeEntry avm1_trace;       /* [GC:] Host ActionTrace sink retaining its optional capture. */
     FVM_AVM1DataHost avm1_data;      /* Data queue binding without owned or managed host state. */
+    FVM_AVM1ExternalBinding avm1_external; /* ExternalInterface authorization and callback roots. */
+    FVM_AVM1FileBinding avm1_file;   /* Native FileReference chooser and transport binding. */
     FVM_AVM1SharedHost avm1_shared;  /* Owned local SharedObject cache and borrowed storage callback. */
     FVM_AVM1MovieHost avm1_movies;  /* MovieClipLoader queue binding owned by the host. */
     fvm_detail::vector<FVM_InputRule> input_rules; /* [GC:] Rules mapping input events to callbacks. */

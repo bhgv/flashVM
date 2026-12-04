@@ -4,7 +4,13 @@
 #include "../core/runtime.hpp"
 
 
-/* [GC:] The caller's native-call barrier roots the clip/frame graph during synchronous delivery. */
+/* [GC:] EN: Carry the authored sprite binding when one timeline copies another's frame table.
+ * RU: Сохранить привязку спрайта при копировании таблицы кадров. */
+void fvm_movieclip_sound_copy_binding(FVM_Object *source, FVM_Object *destination);
+
+
+/* [GC:] EN: Deliver authored sound events while the caller roots the clip and frame graph.
+ * RU: Передать звуковые события, пока владелец вызова удерживает клип и граф кадров. */
 FVM_Result fvm_movieclip_sound_run(FVM_Context *, FVM_Object *, FVM_Object *frames, unsigned long frame);
 
 

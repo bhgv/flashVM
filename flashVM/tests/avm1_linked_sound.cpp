@@ -49,7 +49,7 @@ FVM_Result process(FVM_Context *context, FVM_Object *, FVM_ScriptSoundRequest *r
         }
         return FVM_OK;
     }
-    if (request->instance && request->operation == FVM_SCRIPT_SOUND_STOP)
+    if ((request->instance || request->scope) && request->operation == FVM_SCRIPT_SOUND_STOP)
     {
         ++audio.stops;
         audio.ticket = 0;
@@ -152,6 +152,45 @@ unsigned long pins(FVM_Context *context, FVM_Object *object)
 }
 }
 
+/* EN: Confirm active linked voices use the shared transform of their explicit MovieClip.
+ * RU: Проверить общую матрицу активных связанных голосов одного MovieClip. */
+static void check_clip_transform(FVM_Context *context, FVM_SWFSoundMixer *mixer)
+{
+    CHECK(fvm_swf_sound_mixer_stop_all(mixer) == FVM_OK);
+    FVM_Object *root = 0;
+    CHECK(fvm_swf_root(context, &root) == FVM_OK);
+    FVM_Value target;
+    fvm_value_undefined(&target);
+    target.type = FVM_VALUE_OBJECT;
+    target.object = root;
+    FVM_Object *voice = 0, *control = 0;
+    CHECK(fvm_construct(context, "Sound", 1, &target, &voice) == FVM_OK);
+    CHECK(fvm_construct(context, "Sound", 1, &target, &control) == FVM_OK);
+    FVM_Value name;
+    CHECK(fvm_value_string(&name, "linked") == FVM_OK);
+    call(context, voice, "attachSound", 1, &name);
+    FVM_Value start[2];
+    fvm_value_number(start, 0);
+    fvm_value_number(start + 1, 2);
+    call(context, voice, "start", 2, start);
+    short pcm[2];
+    size_t written = 0;
+    CHECK(fvm_swf_sound_mixer_read(mixer, 1, pcm, 2, &written) == FVM_OK &&
+        written == 2 && pcm[0] == 200 && pcm[1] == -200);
+    FVM_Value value;
+    fvm_value_number(&value, 25);
+    call(context, control, "setVolume", 1, &value);
+    fvm_value_number(&value, 100);
+    call(context, control, "setPan", 1, &value);
+    CHECK(call(context, voice, "getVolume").number == 25 && call(context, voice, "getPan").number == 100);
+    CHECK(fvm_swf_sound_mixer_read(mixer, 1, pcm, 2, &written) == FVM_OK &&
+        written == 2 && pcm[0] == 0 && pcm[1] == -100);
+    call(context, control, "stop");
+    CHECK(fvm_swf_sound_mixer_read(mixer, 1, pcm, 2, &written) == FVM_OK &&
+        written == 2 && pcm[0] == 0 && pcm[1] == 0);
+}
+
+
 int main()
 {
     FVM_Config config;
@@ -238,6 +277,8 @@ int main()
     call(context, object, "start", 2, start);
     CHECK(audio.starts == 5 && pins(context, object) == 1 && fvm_script_sound_poll(context) == FVM_OK &&
         completion.calls == 2);
+    CHECK(fvm_load_memory(context, source.begin(), source.size()) == FVM_OK);
+    check_clip_transform(context, audio.mixer);
     CHECK(fvm_script_sound_set_callback(context, 0, 0) == FVM_OK);
     fvm_swf_sound_mixer_close(audio.mixer);
     fvm_context_destroy(context);

@@ -971,6 +971,7 @@ FVM_Result fvm_object_create(FVM_Context *c, FVM_Object **out)
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     o->metatable = 0;
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
+    o->sound_scope = 0;
     o->swf_initializer_next = 0;
     o->swf_initializer_running = false;
     o->finalized = false;
@@ -1232,6 +1233,20 @@ FVM_Result fvm_object_set_bytes(FVM_Context *c, FVM_Object *o, const char *name,
         if (o->resource_kind == FVM_RESOURCE_SUPER)
         {
             return fvm_super_set(c, o, key, v);
+        }
+        const char *alias = fvm_avm1_movieclip_classic_alias(c, o, key);
+        if (alias)
+        {
+            int present = 0;
+            FVM_Result status = fvm_object_has_own_bytes(c, o, name, size, &present);
+            if (status != FVM_OK)
+            {
+                return status;
+            }
+            if (!present)
+            {
+                key = alias;
+            }
         }
         if (fvm_table_locked_name(c, *o, key))
         {

@@ -285,7 +285,7 @@ FVM_Result cache_get(FVM_Context *, FVM_Object *self, unsigned int, const FVM_Va
     FVM_Object *data = 0;
     if (effect_state(self, data) == FVM_OK)
     {
-        fvm_value_boolean(out, fvm_clip_cache_requested(data) || data->properties.find(filters_key) != data->properties.end());
+        fvm_value_boolean(out, fvm_clip_uses_bitmap_cache(data));
     }
     return FVM_OK;
 }
@@ -332,6 +332,13 @@ bool fvm_clip_cache_requested(const FVM_Object *state)
         }
     }
     return false;
+}
+
+
+/* EN/RU: See clip_filters.hpp. / См. clip_filters.hpp. */
+bool fvm_clip_uses_bitmap_cache(const FVM_Object *state)
+{
+    return fvm_clip_cache_requested(state) || state->properties.find(filters_key) != state->properties.end();
 }
 
 

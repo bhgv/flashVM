@@ -104,6 +104,53 @@ def movie(network):
     return swf([first, second, b"\x81\x02\x00\x01\x00\x06"])
 
 
+def level_movie():
+    """EN: Mark an independently advanced level and record its native root.
+    RU: Отметить продвижение отдельного уровня и сохранить его нативный корень.
+    """
+    actions = get("this") + push("payload", "first level frame") + b"\x4f"
+    actions += get("this") + push("rootName") + get("_root") + push("") + b"\x47\x4f"
+    actions += get("this") + push("parentType") + get("this") + push("_parent") + b"\x4e\x44\x4f"
+    return swf([actions + b"\x07"])
+
+
+def numbered_movie(network):
+    """EN: Exercise numeric observed loads, name-based levels, and independent unload.
+    RU: Проверить наблюдаемую загрузку по номеру, строковый уровень и независимую выгрузку.
+    """
+    first = store("_root.order", push(0)) + store("_root.iter", push(0)) + make("_root.loader", "MovieClipLoader")
+    started = require("_root.order", 0) + store("_root.levelTarget", get("target"))
+    started += when(get("target") + get("_level7") + b"\x66\x12", fail("level callback target differs"))
+    first += handler("_root.loader", "onLoadStart", ("target",), started + store("_root.order", push(1)))
+    complete = require("_root.order", 1) + require_undefined("_level7.payload")
+    complete += require("http_status", 200 if network else 0)
+    complete += store("_root.progress", invoke("_root.loader", "getProgress", push(7)))
+    complete += require("_root.progress.bytesLoaded", len(level_movie()))
+    first += handler("_root.loader", "onLoadComplete", ("target", "http_status"),
+                     complete + store("_root.order", push(2)))
+    init = require("_root.order", 2) + require("_level7.payload", "first level frame")
+    init += when(get("target") + get("_root.levelTarget") + b"\x66\x12", fail("level identity changed"))
+    first += handler("_root.loader", "onLoadInit", ("target",), init + store("_root.order", push(3)))
+    first += handler("_root.loader", "onLoadError", ("target", "code"), fail("level load failed"))
+    for location, destination in (("upper.swf", 7), ("lower.swf", "_level3")):
+        first += when(invoke("_root.loader", "loadClip", push(location), push(destination)) + b"\x12",
+                      fail("level request was rejected"))
+    first += require_undefined("_level7") + require_undefined("_level3")
+    first += when(invoke("_root.loader", "loadClip", push("never.swf"), push(-1)), fail("negative level accepted"))
+
+    second = store("_root.iter", get("_root.iter") + push(1) + b"\x47")
+    second += when(get("_root.iter") + push(220) + b"\x67", fail("level load did not finish"))
+    verified = require("_level7.rootName", "_level7") + require("_level7.parentType", "undefined")
+    verified += require("_level3.rootName", "_level3") + require("_level3.parentType", "undefined")
+    verified += when(invoke("_root.loader", "unloadClip", push(7)) + b"\x12", fail("level unload rejected"))
+    verified += store("_root.order", push(4))
+    second += when(equal("_root.order", 3) + equal("_level3.payload", "first level frame") + b"\x10", verified)
+    third = when(equal("_root.order", 4),
+                 require_undefined("_level7") + require("_level3.payload", "first level frame") + b"\x07")
+    third += when(get("_root.order") + push(4) + b"\x66\x12", b"\x81\x02\x00\x01\x00\x06")
+    return swf([first, second, third])
+
+
 class Handler(BaseHTTPRequestHandler):
     """EN: Serve a delayed child SWF and a separate form. RU: Выдать SWF с задержкой и форму."""
 
@@ -122,6 +169,10 @@ class Handler(BaseHTTPRequestHandler):
             body = child_movie()
         elif self.path == "/app/vars.txt":
             body = b"value=ready"
+        elif self.path == "/app/levels.swf":
+            body = numbered_movie(True)
+        elif self.path in ("/app/upper.swf", "/app/lower.swf"):
+            body = level_movie()
         else:
             self.send_error(404)
             return
@@ -146,6 +197,10 @@ def main():
         (folder / "child.swf").write_bytes(child_movie())
         (folder / "vars.txt").write_bytes(b"value=ready")
         play(player, mode, root)
+        (folder / "levels.swf").write_bytes(numbered_movie(False))
+        (folder / "upper.swf").write_bytes(level_movie())
+        (folder / "lower.swf").write_bytes(level_movie())
+        play(player, mode, folder / "levels.swf")
     if b"background_provider=no" in subprocess.check_output([player, "--version"]):
         return
     with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
@@ -153,10 +208,12 @@ def main():
         thread.start()
         try:
             play(player, mode, f"http://127.0.0.1:{server.server_port}/app/root.swf", ("--async-loads",))
+            play(player, mode, f"http://127.0.0.1:{server.server_port}/app/levels.swf", ("--async-loads",))
         finally:
             server.shutdown()
             thread.join()
-    if Handler.paths != ["/app/root.swf", "/app/" + CHILD_URL, "/app/missing.swf", "/app/vars.txt"]:
+    if Handler.paths != ["/app/root.swf", "/app/" + CHILD_URL, "/app/missing.swf", "/app/vars.txt",
+                         "/app/levels.swf", "/app/upper.swf", "/app/lower.swf"]:
         raise AssertionError(Handler.paths)
 
 

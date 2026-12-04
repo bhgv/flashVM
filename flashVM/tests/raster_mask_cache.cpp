@@ -1,0 +1,274 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Verify SWF8 alpha mask composition and detached raster cache reuse.
+ * RU: Сверка альфа-масок SWF8 и переиспользования независимого кэша растра.
+ */
+#include "flashvm/gc.h"
+#include "flashvm/movieclip.h"
+#include "flashvm/standard.h"
+#include "../src/render/movie_raster.hpp"
+#include "../src/render/movie_raster_cache.hpp"
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+
+#if defined(FVM_HAS_AGG) || defined(FVM_HAS_CAIRO)
+namespace
+{
+const FVM_RasterColor transparent = {0, 0, 0, 0}; /* Empty background for exact pixel comparisons. */
+const FVM_RasterColor red = {255, 0, 0, 255};       /* Initial paint used by detached replay. */
+
+
+/* EN: Stop at a failed render or pixel check. / RU: Остановиться при ошибке отрисовки или проверки пикселя. */
+void expect(bool success, const char *description)
+{
+    if (!success)
+    {
+        std::fprintf(stderr, "%s\n", description);
+        std::exit(EXIT_FAILURE);
+    }
+}
+
+
+/* EN: Invoke a fixture script method in context. / RU: Вызвать тестовый метод объекта в context. */
+FVM_Value call(FVM_Context *context, FVM_Object *object, const char *name, unsigned count, FVM_Value *arguments)
+{
+    FVM_Value result;
+    expect(fvm_object_call(context, object, name, count, arguments, &result) == FVM_OK, name);
+    return result;
+}
+
+
+/* EN: Draw a rectangle on a new named child of root. Return the attached script object.
+ * RU: Нарисовать прямоугольник в новом именованном потомке root и вернуть прикреплённый объект. */
+FVM_Value add_clip(FVM_Context *context, FVM_Object *root, const char *name, double depth,
+    double right, double fill_alpha)
+{
+    FVM_Value args[2];
+    fvm_value_string(args, name);
+    fvm_value_number(args + 1, depth);
+    const FVM_Value clip = call(context, root, "createEmptyMovieClip", 2, args);
+    expect(clip.type == FVM_VALUE_OBJECT, "create a named child");
+    fvm_value_number(args, 0xff0000);
+    fvm_value_number(args + 1, fill_alpha);
+    call(context, clip.object, "beginFill", 2, args);
+    const double points[][2] = {{0, 0}, {right, 0}, {right, 6}, {0, 6}, {0, 0}};
+    for (size_t i = 0; i < sizeof(points) / sizeof(*points); ++i)
+    {
+        fvm_value_number(args, points[i][0]);
+        fvm_value_number(args + 1, points[i][1]);
+        call(context, clip.object, i ? "lineTo" : "moveTo", 2, args);
+    }
+    call(context, clip.object, "endFill", 0, 0);
+    return clip;
+}
+
+
+/* EN: Compare vector and alpha coverage for all target and mask cache settings.
+ * RU: Сравнить контурное и альфа-покрытие при всех настройках кэша цели и маски. */
+void script_mask(FVM_Context *context)
+{
+    FVM_Object *root = 0;
+    expect(fvm_construct(context, "MovieClip", 0, 0, &root) == FVM_OK &&
+        fvm_gc_pin(context, root) == FVM_OK, "create root clip");
+    const FVM_Value target = add_clip(context, root, "target", 1, 8, 100);
+    FVM_Value mask = add_clip(context, root, "mask", 2, 4, 50);
+    call(context, target.object, "setMask", 1, &mask);
+
+    const unsigned width = 8, height = 8;
+    unsigned char rgba[width * height * 4];
+    FVM_RasterSurface surface = {rgba, width, height, width * 4};
+    const size_t inside = (2 * width + 2) * 4, outside = (2 * width + 5) * 4;
+    for (unsigned flags = 0; flags < 4; ++flags)
+    {
+        FVM_Value cache;
+        fvm_value_boolean(&cache, (flags & 1) != 0);
+        expect(fvm_object_set(context, target.object, "cacheAsBitmap", &cache) == FVM_OK, "set target cache flag");
+        fvm_value_boolean(&cache, (flags & 2) != 0);
+        expect(fvm_object_set(context, mask.object, "cacheAsBitmap", &cache) == FVM_OK, "set mask cache flag");
+        std::memset(rgba, 0, sizeof(rgba));
+        const unsigned char expected[] = {255, 255, 0, 128};
+        expect(fvm_movieclip_render(context, root, &surface) == FVM_OK &&
+            rgba[inside] == (expected[flags] ? 255 : 0) && rgba[inside + 3] == expected[flags] && !rgba[outside + 3],
+            "match coverage for each target and mask cache setting");
+    }
+    FVM_Value visible;
+    fvm_value_boolean(&visible, 0);
+    expect(fvm_object_set(context, mask.object, "_visible", &visible) == FVM_OK, "hide the mask clip");
+    FVM_Value zero, filter, filters;
+    fvm_value_number(&zero, 0);
+    fvm_value_undefined(&filter);
+    fvm_value_undefined(&filters);
+    const FVM_Value blur_args[] = {zero, zero};
+    filter.type = filters.type = FVM_VALUE_OBJECT;
+    expect(fvm_construct(context, "flash.filters.BlurFilter", 2, blur_args, &filter.object) == FVM_OK &&
+        fvm_gc_pin(context, filter.object) == FVM_OK, "create a neutral blur filter");
+    expect(fvm_construct(context, "Array", 0, 0, &filters.object) == FVM_OK &&
+        fvm_gc_pin(context, filters.object) == FVM_OK, "create the filter array");
+    expect(fvm_object_set(context, filters.object, "0", &filter) == FVM_OK, "populate the filter array");
+    expect(fvm_object_set(context, mask.object, "filters", &filters) == FVM_OK, "assign the filter array");
+    expect(fvm_object_set(context, mask.object, "cacheAsBitmap", &visible) == FVM_OK, "rely on the filter cache");
+    expect(fvm_gc_unpin(context, filters.object) == FVM_OK &&
+        fvm_gc_unpin(context, filter.object) == FVM_OK, "release the filter inputs after assignment");
+
+    const FVM_Affine identity = {1, 0, 0, 1, 0, 0};
+    FVM_MovieRaster *detached = 0;
+    expect(fvm_movie_raster_capture(context, root, &identity, width, height, transparent, &detached) == FVM_OK &&
+        fvm_movie_raster_draw(detached, &surface) == FVM_OK &&
+        rgba[inside] == 255 && rgba[inside + 3] == 128 && !rgba[outside + 3],
+        "preserve alpha-mask pixels in detached replay");
+    fvm_movie_raster_destroy(detached);
+    expect(fvm_gc_unpin(context, root) == FVM_OK, "release root clip");
+}
+
+
+/* EN: Create an owned rectangle from the origin to right and bottom.
+ * RU: Создать прямоугольник от начала координат до right и bottom. */
+FVM_Path *rectangle(double right, double bottom = 4)
+{
+    const FVM_PathCommand edges[] = {
+        {FVM_PATH_MOVE, {0, 0, 0}, {0, 0, 0}}, {FVM_PATH_LINE, {right, 0, 0}, {0, 0, 0}},
+        {FVM_PATH_LINE, {right, 0, 0}, {bottom, 0, 0}}, {FVM_PATH_LINE, {0, 0, 0}, {bottom, 0, 0}},
+        {FVM_PATH_CLOSE, {0, 0, 0}, {0, 0, 0}}
+    };
+    FVM_Path *path = 0;
+    expect(fvm_path_create(&path) == FVM_OK, "allocate a rectangular path");
+    for (size_t i = 0; i < sizeof(edges) / sizeof(*edges); ++i)
+    {
+        expect(fvm_path_add(path, edges + i) == FVM_OK, "append an edge");
+    }
+    return path;
+}
+
+
+/* EN: Draw an isolated masked group repeatedly. Changing only the mask must invalidate its key.
+ * RU: Повторно отрисовать изолированную группу. Смена одной маски должна обновить ключ. */
+void masked_layer_cache()
+{
+    FVM_RasterCache *cache = fvm_raster_cache_create(0);
+    expect(cache != 0, "allocate the cache");
+    FVM_Path *content = rectangle(6);
+    unsigned char pixels[8 * 4 * 4], initial[sizeof(pixels)];
+    FVM_RasterSurface surface = {pixels, 8, 4, 8 * 4};
+    for (unsigned pass = 0; pass < 3; ++pass)
+    {
+        FVM_MovieRaster *owner = fvm_movie_raster_create(8, 4, transparent);
+        FVM_MovieRaster *outer = 0, *mask = 0, *group = 0;
+        fvm_detail::vector<FVM_DisplayFilter> filters;
+        FVM_Path *contour = rectangle(pass < 2 ? 3 : 5);
+        expect(owner && fvm_movie_raster_effect(owner, FVM_BLEND_NORMAL, filters, &outer, cache, false) == FVM_OK &&
+            fvm_movie_raster_mask(outer, &mask) == FVM_OK &&
+            fvm_movie_raster_path(mask, contour, red, 0, 0, false) == FVM_OK &&
+            fvm_movie_raster_masked(outer, &mask, 1, &group) == FVM_OK &&
+            fvm_movie_raster_path(group, content, red, 0, 0, false) == FVM_OK &&
+            fvm_movie_raster_draw(owner, &surface) == FVM_OK, "replay an isolated masked recording");
+        fvm_path_destroy(contour);
+        fvm_movie_raster_destroy(owner);
+        if (!pass)
+        {
+            std::memcpy(initial, pixels, sizeof(pixels));
+        }
+        else
+        {
+            expect((std::memcmp(initial, pixels, sizeof(pixels)) == 0) == (pass == 1) &&
+                fvm_raster_cache_hits(cache) == 1, "reuse only matching mask coverage");
+        }
+    }
+    fvm_path_destroy(content);
+    fvm_raster_cache_release(cache);
+}
+
+
+/* EN: Repeat detached bitmap capture with matching and changed deferred paint.
+ * RU: Повторить независимую запись растра с совпавшей и изменённой отложенной отрисовкой. */
+void deferred_cache()
+{
+    FVM_RasterCache *cache = fvm_raster_cache_create(0);
+    expect(cache != 0, "allocate a deferred layer cache");
+    FVM_Path *path = rectangle(4);
+    unsigned char pixels[4 * 4 * 4];
+    FVM_RasterSurface target = {pixels, 4, 4, 4 * 4};
+    for (unsigned pass = 0; pass < 3; ++pass)
+    {
+        const FVM_RasterColor green = {0, 255, 0, 255};
+        FVM_MovieRaster *commands = fvm_movie_raster_create(4, 4, pass < 2 ? red : green);
+        expect(commands != 0, "record deferred bitmap input");
+        FVM_DeferredRaster *image = fvm_deferred_raster_create(commands, 4, 4);
+        expect(image != 0, "own deferred bitmap input");
+        FVM_MovieRaster *owner = fvm_movie_raster_create(4, 4, transparent), *group = 0;
+        FVM_RasterSurface deferred = {0, 4, 4, 4 * 4};
+        FVM_BitmapPaint style;
+        expect(fvm_bitmap_paint_init(&style) == FVM_OK, "initialize identity bitmap sampling");
+        style.source = &deferred;
+        fvm_detail::vector<FVM_DisplayFilter> filters;
+        expect(owner && fvm_movie_raster_effect(owner, FVM_BLEND_NORMAL, filters, &group, cache, true) == FVM_OK &&
+            fvm_movie_raster_bitmap(group, path, &style, 0, 0, false, FVM_STROKE_CAP_ROUND,
+                FVM_STROKE_JOIN_ROUND, image) == FVM_OK, "record a compact deferred bitmap");
+        fvm_deferred_raster_release(image);
+        expect(fvm_movie_raster_draw(owner, &target) == FVM_OK &&
+            pixels[pass < 2 ? 0 : 1] == 255 && fvm_raster_cache_hits(cache) == (pass ? 1UL : 0UL),
+            "replay or reuse resolved deferred pixels");
+        fvm_movie_raster_destroy(owner);
+    }
+    fvm_path_destroy(path);
+    fvm_raster_cache_release(cache);
+}
+
+
+/* EN: Render an entirely offscreen source with an effect still crossing the viewport.
+ * RU: Нарисовать источник за границей окна, если результат фильтра её пересекает. */
+void offscreen_filter()
+{
+    FVM_Path *path = rectangle(2);
+    FVM_Path *shifted = 0;
+    const FVM_Affine transform = {1, 0, 0, 1, -3, 0};
+    expect(fvm_path_create(&shifted) == FVM_OK && fvm_path_append(shifted, path, &transform) == FVM_OK,
+        "move source completely offscreen");
+    FVM_Path *oversized = rectangle(2000, 1000);
+    FVM_DisplayFilter blur;
+    blur.kind = FVM_FILTER_BLUR;
+    blur.blur_x = 8;
+    blur.blur_y = 0;
+    blur.passes = 1;
+    unsigned char rgba[4 * 4 * 4];
+    FVM_RasterSurface target = {rgba, 4, 4, 4 * 4};
+    for (unsigned attempt = 0; attempt < 2; ++attempt)
+    {
+        FVM_MovieRaster *owner = fvm_movie_raster_create(4, 4, transparent), *group = 0;
+        const FVM_Path *source = attempt ? oversized : shifted;
+        fvm_detail::vector<FVM_DisplayFilter> filters;
+        filters.push_back(blur);
+        expect(owner && fvm_movie_raster_effect(owner, FVM_BLEND_NORMAL, filters, &group, 0, false) == FVM_OK &&
+            fvm_movie_raster_path(group, source, red, 0, 0, false) == FVM_OK &&
+            fvm_movie_raster_draw(owner, &target) == FVM_OK && rgba[0] == 255 && rgba[3],
+            "include the offscreen source or retry on the visible surface");
+        expect(attempt || !rgba[15], "keep pixels beyond the blur transparent");
+        fvm_movie_raster_destroy(owner);
+    }
+    fvm_path_destroy(oversized);
+    fvm_path_destroy(shifted);
+    fvm_path_destroy(path);
+}
+}
+#endif
+
+
+/* EN: Run the fixtures when a raster backend is configured.
+ * RU: Выполнить проверки при наличии растрового бэкенда. */
+int main()
+{
+#if defined(FVM_HAS_AGG) || defined(FVM_HAS_CAIRO)
+    FVM_Config config;
+    FVM_Runtime *runtime = 0;
+    FVM_Context *context = 0;
+    expect(fvm_config_init(&config) == FVM_OK && fvm_runtime_create(&config, &runtime) == FVM_OK &&
+        fvm_context_create(runtime, &context) == FVM_OK && fvm_standard_install(context) == FVM_OK,
+        "initialize VM for mask checks");
+    script_mask(context);
+    masked_layer_cache();
+    deferred_cache();
+    offscreen_filter();
+    fvm_context_destroy(context);
+    fvm_runtime_destroy(runtime);
+#endif
+    return EXIT_SUCCESS;
+}

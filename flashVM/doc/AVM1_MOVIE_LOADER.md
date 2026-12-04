@@ -57,8 +57,24 @@ the loader itself.
 Call `loader.unloadClip(target)` to clear the target and cancel its pending
 load. Call `loader.removeListener(listener)` when the listener is no longer
 needed. A MovieClip instance, a path relative to the calling scope or level
-zero selects the target. Support for other numbered levels through this
-class remains open.
+number selects the target.
+
+## Load a numbered level
+
+Pass a nonnegative integer to select a stage level. For example,
+`loader.loadClip("overlay.swf", 7)` loads `_level7`. The current frame can
+continue while the request is queued. The new level is available when
+`onLoadStart` runs. The callbacks and `getProgress(7)` report the same level
+used by the loaded movie. In that movie, `_root` is the level itself and
+`_parent` is undefined. Higher numbers draw over lower numbers and each level
+advances its own timeline at the stage frame rate.
+
+Using a string such as `"_level7"` as the load target selects level navigation
+without MovieClipLoader callbacks. Use `unloadClip(7)` or
+`unloadClip("_level7")` to remove that level. Other levels keep their content.
+The loader's numeric target works independently of the legacy numbered
+`loadMovieNum()` entry point.
+[ActionScript 2.0 reference](https://open-flash.github.io/mirrors/as2-language-reference/MovieClipLoader.html)
 
 ## Desktop and embedded providers
 

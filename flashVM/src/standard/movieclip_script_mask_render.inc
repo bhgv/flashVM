@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Record the silhouette of a scripted mask and isolate its target's paint.
- * RU: Запись силуэта маски из скрипта и изолированная отрисовка её цели.
+ * EN: Record the coverage of a scripted mask and isolate its target's paint.
+ * RU: Запись покрытия маски из скрипта и изолированная отрисовка её цели.
  */
 
 
@@ -27,6 +27,26 @@ FVM_Result render_script_mask(FVM_Context *context, FVM_Object *clip, FVM_Raster
     {
         return FVM_UNSUPPORTED;
     }
+    FVM_Object *target_state = 0, *mask_state = 0;
+    unsigned version = 0;
+    result = state(clip, target_state);
+    if (result == FVM_OK)
+    {
+        result = state(mask, mask_state);
+    }
+    if (result == FVM_OK)
+    {
+        result = fvm_movieclip_movie_version(context, clip, &version);
+    }
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    const bool alpha = (!version || version >= FVM_SWF_VERSION_8) && fvm_clip_uses_bitmap_cache(mask_state);
+    if (alpha && !fvm_clip_uses_bitmap_cache(target_state))
+    {
+        return FVM_OK;
+    }
     FVM_Affine projection = viewport ? *viewport : identity();
     if (drawing_base)
     {
@@ -50,12 +70,12 @@ FVM_Result render_script_mask(FVM_Context *context, FVM_Object *clip, FVM_Raster
         recording = temporary.job;
     }
     FVM_MovieRaster *picture = 0, *group = 0;
-    result = fvm_movie_raster_mask(recording, &picture);
+    result = fvm_movie_raster_mask(recording, &picture, !alpha);
     if (result == FVM_OK)
     {
         const ColorAffine opaque;
         result = render(context, mask, surface, opaque, depth + 1, 0, 0, &projection, 0, 0, picture,
-            false, true, true);
+            false, true, !alpha);
     }
     if (result == FVM_OK)
     {

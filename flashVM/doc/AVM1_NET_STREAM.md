@@ -79,10 +79,14 @@ attachment remains reachable stays live. Portable graph transfer of a live
 stream and its local connection remains open.
 
 For FLV version 1 the core uses its bundled zlib decoder for ScreenVideo v1
-and supports mono or stereo PCM (native and little-endian), MP3 and the
-8 kHz MP3 selector. A MEDIA build adds Sorenson Spark, VP6, VP6 with alpha,
-ScreenVideo v2 and AAC when the supplied SDK provides those codecs. A video
-track starts with a keyframe. An audio-only FLV plays without attaching Video.
+and supports mono or stereo PCM (native and little-endian), SWF ADPCM, MP3
+and the 8 kHz MP3 selector. ADPCM tags carry no sample count. The decoder
+counts all complete sample codes in each encoded tag. A MEDIA build adds Sorenson Spark, VP6, VP6 with alpha,
+ScreenVideo v2, AAC and mono Nellymoser when the SDK supplies those decoders.
+The Nellymoser selectors for 8 and 16 kHz override the descriptor rate.
+The generic selector keeps that rate. Each Nellymoser tag holds at most 32
+complete blocks of 64 bytes.
+A video track starts with a keyframe. An audio-only FLV plays without attaching Video.
 Accompanying unsupported audio tags are skipped when video is playable. FLV
 audio requires a host PCM output. Pause and seek stop the native voice and
 reschedule from the new media position. A device can still drain already
@@ -126,7 +130,7 @@ JIT modes with the FlashVM desktop player.
 [Class bindings](../src/standard/connection/net_stream_class.cpp) ·
 [Owner playback](../src/standard/connection/net_stream_playback.cpp) ·
 [FLV packet index](../src/standard/connection/flv_playback.cpp) ·
-[Playback verification](../tests/avm1_net_stream.cpp) · [Audio verification](../tests/avm1_flv_audio.cpp)
+[Playback verification](../tests/avm1_net_stream.cpp) · [Audio verification](../tests/avm1_flv_audio.cpp) · [FLV ADPCM decoding](../src/standard/connection/flv_audio_pcm.cpp) · [Nellymoser decoding](../src/standard/connection/flv_audio_nellymoser.cpp)
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

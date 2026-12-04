@@ -35,8 +35,8 @@ struct ActionRange
 /* Parsed timeline data contains offsets only; it owns no interpreter objects. */
 struct SoundRange
 {
-    unsigned int frame;    /* Actual root frame containing this StartSound. */
-    unsigned long ordinal; /* Source root StartSound index, not a sound resource ID. */
+    unsigned int frame;    /* Frame of the timeline containing this StartSound. */
+    unsigned long ordinal; /* Canonical StartSound ordinal. */
 };
 
 
@@ -46,9 +46,9 @@ struct Timeline
     unsigned int id;                              /* Zero identifies the root; nonzero IDs identify sprites. */
     unsigned int frames;                          /* Declared number of frames. */
     fvm_detail::vector<SoundRange> sounds;        /* Notifications, never replayed as visual reconstruction controls. */
-    bool sound_source;                            /* Root dictionary needs matching canonical context bytes. */
+    bool sound_source;                            /* The timeline needs matching canonical context bytes. */
     fvm_detail::map<unsigned long, bool> sound_ids; /* Validated DefineSound identities, excluding font records. */
-    size_t sound_events;                          /* Next ordinal for root timeline or button sound. */
+    size_t sound_events;                          /* Next ordinal for all timelines and buttons (used by root). */
     FVM_SWFDocument document;                     /* Borrowed root metadata copied into managed frame storage later. */
     fvm_detail::vector<FVM_SWFPlacement> controls;       /* Ordered display-list controls for all frames. */
     fvm_detail::vector<ActionRange> actions;      /* Independent DoAction byte ranges. */
@@ -67,7 +67,7 @@ struct Timeline
 /* EN: Register sounds and their ordered controls against the loaded canonical SWF.
  * RU: Зарегистрировать звуки и их очередность по загруженному каноническому SWF. */
 FVM_Result read_timeline_sound(FVM_Context *context, const fvm_detail::vector<unsigned char> &bytes,
-    size_t offset, size_t size, unsigned int tag, unsigned int version, unsigned int frame, Timeline &timeline,
+    size_t offset, size_t size, unsigned int tag, unsigned int version, unsigned int frame, Timeline &timeline, size_t &sound_events,
     fvm_detail::map<unsigned long, bool> &known, FVM_SWFButtonResources &buttons);
 
 
@@ -92,7 +92,7 @@ FVM_Result inspect_timeline(FVM_Context *context, const fvm_detail::vector<unsig
     fvm_detail::vector<Timeline> *sprites, fvm_detail::vector<Export> *exports,
     fvm_detail::vector<FVM_SWFShape> *shapes, fvm_detail::vector<FVM_SWFBitmap> *bitmaps,
     size_t bitmap_limit, fvm_detail::map<unsigned long, bool> &known, FVM_SWFTextResources *text,
-    FVM_SWFVideos &videos, FVM_SWFMorphs &morphs, FVM_SWFButtonResources &buttons, bool mute_root_streams = false);
+    FVM_SWFVideos &videos, FVM_SWFMorphs &morphs, FVM_SWFButtonResources &buttons, bool mute_root_streams = false, size_t *shared_sound_events = 0);
 
 
 /* EN: Select and validate registered display resources outside the ordinary shape/bitmap branches.

@@ -53,7 +53,7 @@ static FVM_Result prepare_pcm(const FVM_ScriptSoundRequest &request, size_t budg
             voice->stream_capacity = voice->samples.size();
             voice->stream_open = true;
         }
-        fvm_script_sound_gains(request.volume, request.transform, voice->gains);
+        fvm_script_sound_voice_set_profile(voice, &request);
         *out = voice;
         return FVM_OK;
     }

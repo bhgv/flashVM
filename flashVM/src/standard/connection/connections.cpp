@@ -3,6 +3,7 @@
  * RU: Устанавливать классы соединений AVM1 и доставлять события в безопасных точках владельца.
  */
 #include "connections.hpp"
+#include "../host_services.hpp"
 #include "net_stream.hpp"
 #include "net_remoting.hpp"
 #include "../../core/native_call_guard.hpp"
@@ -103,7 +104,7 @@ class Dispatch
 
 const fvm_connections::Binding *const tables[] = { /* Tables have disjoint stable ID ranges. */
     fvm_connections::xml_socket_bindings, fvm_connections::local_connection_bindings,
-    fvm_connections::socket_security_bindings};
+    fvm_connections::socket_security_bindings, fvm_external_bindings, fvm_file_bindings};
 }
 
 

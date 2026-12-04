@@ -145,7 +145,8 @@ extern "C" FVM_Result fvm_exec_variable_set(FVM_Context *c,
                 {
                     return status;
                 }
-                if (own || (with && fvm_avm1_movieclip_path_kind(c, cursor, key) != FVM_SCOPE_PATH_NONE))
+                if (own || (with && (fvm_avm1_movieclip_path_kind(c, cursor, key) != FVM_SCOPE_PATH_NONE ||
+                                    fvm_avm1_movieclip_classic_alias(c, cursor, key))))
                 {
                     const FVM_Value *assigned = &roots.values[FVM_VARIABLE_SET_VALUE_ROOT];
                     return with ? fvm_object_set_bytes(c, object, key.data(), key.size(), assigned) :

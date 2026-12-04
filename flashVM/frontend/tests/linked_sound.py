@@ -54,6 +54,51 @@ def movie():
     return b"FWS\x08" + struct.pack("<I", len(body) + 8) + body
 
 
+def child_movie():
+    """EN: Place a sprite with its own timeline StartSound and render a root event separately.
+    RU: Разместить спрайт со своим StartSound и отдельно воспроизвести корневое событие.
+    """
+    frames = 2205
+    samples = struct.pack("<hh", 10000, -3000) * frames
+    contents = tag(14, struct.pack("<HBI", 7, 0x3F, frames) + samples)
+    start = tag(15, struct.pack("<HB", 7, 0))
+    sprite = struct.pack("<HH", 9, 1) + start + tag(1) + tag(0)
+    contents += tag(39, sprite)
+    contents += tag(26, b"\x26" + struct.pack("<HH", 1, 9) + b"\x00track\x00")
+    actions = push("speaker", "track") + b"\x1c" + push(1, "Sound") + b"\x40\x1d"
+    actions += method("setVolume", 50)
+    actions += push("speaker", "track") + b"\x1c" + push(1, "Sound") + b"\x40\x1d"
+    actions += method("setPan", -100) + b"\x00"
+    contents += tag(12, actions) + tag(1) * 2 + start + tag(1) * 4 + tag(0)
+    body = rect(0, 640, 0, 640) + struct.pack("<HH", 12 * 256, 6) + contents
+    return b"FWS\x08" + struct.pack("<I", len(body) + 8) + body
+
+
+def check_child(executable, root):
+    """EN: Compare queued PCM from the sprite and its unchanged root sibling.
+    RU: Сверить PCM спрайта и его неизменённого корневого соседа.
+    """
+    path = root / "child.swf"
+    path.write_bytes(child_movie())
+    for mode in ("interpreter", "jit"):
+        trace = str(root / ("child-" + mode))
+        run = subprocess.run(
+            [executable, "--" + mode, "--frames", "6", "--finite-audio-tails", "--stats", str(path)],
+            env=dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_RENDER_DRIVER="software",
+                     SDL_AUDIODRIVER="dummy", FVM_AUDIO_TRACE=trace),
+            capture_output=True, text=True, timeout=10,
+        )
+        if mode == "jit" and "requested JIT backend unavailable" in run.stderr:
+            continue
+        if run.returncode or "audio_device=1" not in run.stderr or "sound_events=2" not in run.stderr:
+            raise AssertionError(run.stderr)
+        with wave.open(trace + ".wav") as source:
+            samples = source.readframes(source.getnframes())
+        audible = [pair for pair in struct.iter_unpack("<hh", samples) if pair != (0, 0)]
+        if audible != [(5000, 0)] * 2400 + [(10000, -3000)] * 2400:
+            raise AssertionError((mode, len(audible), audible[:5], audible[-5:], run.stderr))
+
+
 def main(executable):
     with tempfile.TemporaryDirectory(prefix="flashvm-linked-sound-") as directory:
         root = Path(directory)
@@ -82,6 +127,7 @@ def main(executable):
             audio = [pair for pair in struct.iter_unpack("<hh", samples) if pair != (0, 0)]
             if audio != [(5000, 0)] * 9600 + [(-1500, 0)] * 4800:
                 raise AssertionError((mode, len(audio), audio[:5], audio[-5:], run.stderr))
+        check_child(executable, root)
         muted = subprocess.run(
             [executable, "--interpreter", "--mute", "--frames", "4", "--stats", str(path)],
             env=dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_RENDER_DRIVER="software",

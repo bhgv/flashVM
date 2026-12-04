@@ -122,4 +122,5 @@
 #define FVM_RESOURCE_NET_CONNECTION 70 /* AVM1 NetConnection endpoint and lifecycle state. */
 #define FVM_RESOURCE_NET_STREAM 71     /* Owner-local buffered FLV and traced playback edges. */
 #define FVM_RESOURCE_NET_REMOTING_BATCH 72 /* Private queued or in-flight AMF0 HTTP response receiver. */
+#define FVM_RESOURCE_FILE_REFERENCE 73 /* Nonportable FileReference selection and request state. */
 #endif

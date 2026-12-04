@@ -111,18 +111,29 @@ bool key_path(PaintKey &key, const FVM_Path *path, int x, int y)
 }
 
 
-/* EN: Record a copied bitmap's exact sampling state and its packed pixels.
- * RU: Записать параметры выборки и пиксели скопированного изображения. */
-void key_bitmap(PaintKey &key, const Paint &paint, int x, int y)
+/* EN: Record exact sampling inputs and immutable pixels. Resolve a small
+ * deferred image on the raster worker before building its key.
+ * RU: Записать параметры выборки и неизменяемые пиксели. Для небольшого
+ * отложенного изображения получить растр в рабочем потоке. */
+bool key_bitmap(PaintKey &key, const Paint &paint, int x, int y)
 {
     key_matrix(key, paint.bitmap.matrix, x, y);
     key.scalar(paint.bitmap.repeat);
     key.scalar(paint.bitmap.smoothing);
     key.append(paint.bitmap.multiply, sizeof(paint.bitmap.multiply));
     key.append(paint.bitmap.add, sizeof(paint.bitmap.add));
-    key.scalar(paint.image.width);
-    key.scalar(paint.image.height);
-    key.append(paint.image.pixels, paint.pixels.size());
+    FVM_RasterSurface image = paint.image;
+    if (paint.deferred && (!image.width ||
+        image.height > FVM_BITMAP_CACHE_KEY_BYTES / 4U / image.width ||
+        fvm_deferred_raster_surface(paint.deferred, &image) != FVM_OK))
+    {
+        return false;
+    }
+    key.scalar(image.width);
+    key.scalar(image.height);
+    const size_t count = paint.deferred ? image.stride * image.height : paint.pixels.size();
+    key.append(image.pixels, count);
+    return key.complete();
 }
 
 
@@ -167,8 +178,7 @@ bool key_paint(PaintKey &key, const Paint &paint, int x, int y)
         key_color(key, paint.color);
         break;
     case Bitmap:
-        key_bitmap(key, paint, x, y);
-        break;
+        return key_bitmap(key, paint, x, y);
     case Gradient:
         key_gradient(key, paint, x, y);
         break;
@@ -225,21 +235,18 @@ void key_filter(PaintKey &key, const FVM_DisplayFilter &filter)
 }
 
 
-/* EN: Record a detached replay and its nested effects in paint order. Decline deferred
- * sources, masks and optional groups whose fallback depends on successful allocation.
- * RU: Записать команды и вложенные эффекты в порядке отрисовки. Пропустить отложенные
- * источники, маски и необязательные группы с резервным режимом при нехватке памяти. */
+/* EN: Record nested effects and masks in paint order. Decline optional groups
+ * whose fallback depends on successful allocation.
+ * RU: Записать вложенные эффекты и маски в порядке отрисовки. Пропустить
+ * необязательные группы с резервным режимом при нехватке памяти. */
 bool key_replay(PaintKey &key, const FVM_MovieRaster &job, int x, int y)
 {
     key.scalar(job.isolated);
+    key.scalar(job.silhouette);
     key.scalar(job.paints.size());
     for (size_t i = 0; key.complete() && i < job.paints.size(); ++i)
     {
         const Paint &paint = *job.paints[i];
-        if (paint.deferred)
-        {
-            return false;
-        }
         if (!paint.group)
         {
             if (!key_paint(key, paint, x, y))
@@ -249,7 +256,7 @@ bool key_replay(PaintKey &key, const FVM_MovieRaster &job, int x, int y)
             continue;
         }
         const PaintGroup &child = *paint.group;
-        if (child.cache_only || !child.masks.empty())
+        if (child.cache_only)
         {
             return false;
         }
@@ -268,6 +275,14 @@ bool key_replay(PaintKey &key, const FVM_MovieRaster &job, int x, int y)
         {
             key_filter(key, child.filters[filter]);
         }
+        key.scalar(child.masks.size());
+        for (size_t mask = 0; mask < child.masks.size(); ++mask)
+        {
+            if (!key.complete() || !key_replay(key, *child.masks[mask], x, y))
+            {
+                return false;
+            }
+        }
         if (!key.complete() || !key_replay(key, *child.content, x, y))
         {
             return false;
@@ -277,13 +292,13 @@ bool key_replay(PaintKey &key, const FVM_MovieRaster &job, int x, int y)
 }
 
 
-/* EN: Select the original tight bounds optimization only for copied leaf paints.
- * RU: Выбирать тесные границы только для скопированных конечных команд. */
+/* EN: Select tight bounds only for leaf paints.
+ * RU: Выбирать тесные границы только для конечных команд. */
 bool cache_tile_paints(const FVM_MovieRaster &job)
 {
     for (size_t i = 0; i < job.paints.size(); ++i)
     {
-        if (job.paints[i]->group || job.paints[i]->deferred)
+        if (job.paints[i]->group)
         {
             return false;
         }

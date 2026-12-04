@@ -3,6 +3,7 @@
  * RU: Доставлять завершение последнего запуска Sound в потоке владельца.
  */
 #include "linked_sound_completion.hpp"
+#include "linked_sound_state.hpp"
 #include "../core/native_call_guard.hpp"
 #include "../core/optional_method.hpp"
 #include "flashvm/gc.h"
@@ -78,6 +79,11 @@ FVM_Result fvm_linked_sound_start(FVM_Context *context, FVM_Object *self, FVM_Ob
     if (!context->script_sound_callback || context->movieclip_sound_busy)
     {
         return FVM_OK;
+    }
+    const FVM_Result scoped = fvm_linked_sound::copy_scope(context, fvm_linked_sound::sound_state(self), request);
+    if (scoped != FVM_OK)
+    {
+        return scoped;
     }
     if (context->script_sound_sequence == FVM_SCRIPT_SOUND_MAX_TICKET)
     {

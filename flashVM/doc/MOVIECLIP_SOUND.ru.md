@@ -1,11 +1,13 @@
-# Доставка корневых звуковых событий MovieClip
+# Доставка авторских звуковых событий MovieClip
 
 ## Поддерживаемый путь
 
-Импортируются корневые DefineSound (14) и StartSound (15). Перед advance звукового
+Импортируются корневые DefineSound (14) и StartSound (15) из корневых и
+авторских дочерних шкал того же SWF. Перед advance звукового
 кадра зарегистрируйте [`fvm_movieclip_set_sound_callback`](../include/flashvm/movieclip.h#L25). Callback типа
 [`FVM_MovieClipSoundCallback`](../include/flashvm/movieclip.h#L20) получает `(context, clip, event_index, userdata)`
-при реальном входе в кадр. Нулевой индекс подходит для [`fvm_swf_sound_event_at`](../include/flashvm/swf_sound.h#L74)
+при реальном входе в кадр. Аргумент clip указывает вошедший в кадр экземпляр.
+Нулевой индекс подходит для [`fvm_swf_sound_event_at`](../include/flashvm/swf_sound.h#L74)
 и [`fvm_swf_sound_mixer_submit`](../include/flashvm/swf_sound_mixer.h#L95) того же загруженного SWF. Хост выбирает микшер,
 геометрию PCM и очередь устройства. Скрытых устройств/потоков нет.
 [Микшер](SWF_SOUND_MIXER.ru.md), [исполняемый C89 пример](../examples/multimedia/swf_event_mixer/README.md).
@@ -18,11 +20,13 @@ canonical FWS. Отсутствующий/другой source даёт INVALID_A
 Проверяются определения, разрешение ресурсов и SOUNDINFO, но импорт не декодирует
 и не играет PCM. Кодек может быть принят как метаданные, а затем отвергнут
 микшером при исполнении. Sound ID нельзя одновременно использовать как другой
-символ или помещать в display list. Звук внутри sprite и SoundStreamHead/Block
-по-прежнему UNSUPPORTED. Для файлов без звука порядок старого импорта не меняется.
+символ или помещать в display list. SoundStreamHead/Block у спрайта и звук
+из отдельно загруженных SWF требуют другого пути воспроизведения.
+Для файлов без звука используется обычный импорт.
 
 [GC:] Граф кадров хранит порядковые индексы и полную копию canonical source в ASCII
-hex. Native callback/mixer указателей в нём нет. Перед каждой группой событий
+hex. Шкалы спрайтов получают доступ к источнику через общую библиотеку клипа.
+Указатели нативных обработчиков и микшера хранятся отдельно. Перед каждой группой событий
 звукового кадра байты сравниваются с context source целиком — время линейно от
 длины файла. Не используется hash/адрес/поколение, которое могло бы ошибочно
 пережить перенос графа. Hex занимает удвоенную длину source плюс managed/контейнерные
@@ -80,13 +84,12 @@ Frame/source данные переносятся как managed edges. Callback/
 через serialization, GC, pin и явный retry после отсутствующего callback.
 Также проверяются Stop, goto, повторный вход, loop, порядок событий, reload,
 исключения/повторный вход, OOM импорта, duplicate ID, неверные флаги, попытка
-placement звука, неподдерживаемый sprite sound, FWS/CWS и реальные interpreter/JIT
+placement звука, повреждённые звуковые события спрайта, FWS/CWS и реальные interpreter/JIT
 счётчики. C89 учебник проверяет manual/timeline режимы по точным PCM-байтам.
 Это software-проверки, не слышимый вывод или нативная приёмка других ОС.
-Sound ExportAssets/linkage is explicitly UNSUPPORTED until Sound.attachSound
-support exists; it is never installed as an undefined visual symbol.
-Звуковой ExportAssets/linkage пока явно UNSUPPORTED: Sound.attachSound ещё
-не реализован этим изменением. Проверяется отдельным malformed/unsupported fixture.
+[Связывание Sound и управление клипом](AVM1_SOUND.ru.md) используют
+тот же словарь. Настольный тест PCM размещает спрайт со звуком и проверяет
+его настройки независимо от звукового события корня.
 
 [Снимки звуковых событий](SOUND_SNAPSHOT.ru.md) — v0.637.
 

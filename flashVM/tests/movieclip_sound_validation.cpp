@@ -1,4 +1,4 @@
-/* Reject malformed/ambiguous/sprite sound controls; FWS/CWS use the same canonical source. */
+/* Check authored sprite and malformed sound controls; FWS/CWS use the same canonical source. */
 #define FVM_MOVIECLIP_SOUND_FIXTURE_ONLY
 #include <stdio.h>
 #include <stdlib.h>
@@ -32,7 +32,7 @@ int main()
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    for (unsigned scenario = 0; scenario < 5; ++scenario)
+    for (unsigned scenario = 0; scenario < 6; ++scenario)
     {
         Bytes tags, empty;
         tag(tags, 14, definition());
@@ -52,12 +52,12 @@ int main()
             u16(placement, 7);
             tag(tags, 26, placement);
         }
-        if (scenario == 3)
+        if (scenario == 3 || scenario == 5)
         {
             Bytes sprite;
             u16(sprite, 9);
             u16(sprite, 1);
-            sound_event(sprite, 0);
+            sound_event(sprite, scenario == 3 ? 0 : 192);
             tag(sprite, 1, empty);
             tag(sprite, 0, empty);
             tag(tags, 39, sprite);
@@ -81,9 +81,10 @@ int main()
         }
         FVM_Object *clip = (FVM_Object *)1;
         FVM_Result result = fvm_movieclip_load_swf(context, swf.begin(), swf.size(), "root", &clip);
-        if (!(result == (scenario >= 3 ? FVM_UNSUPPORTED : FVM_INVALID_ARGUMENT) && !clip))
+        const FVM_Result expected = scenario == 3 || scenario == 4 ? FVM_OK : FVM_INVALID_ARGUMENT;
+        if (!(result == expected && (clip != 0) == (expected == FVM_OK)))
         {
-            fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
+            fprintf(stderr, "sound import scenario %u returned %d, expected %d\n", scenario, result, expected);
             exit(EXIT_FAILURE);
         }
     }

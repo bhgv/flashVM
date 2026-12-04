@@ -91,14 +91,14 @@ FVM_Result record_group(FVM_MovieRaster *owner, FVM_MovieRaster *const *masks, s
 
 
 /* EN/RU: See movie_raster.hpp. / См. movie_raster.hpp. */
-FVM_Result fvm_movie_raster_mask(FVM_MovieRaster *owner, FVM_MovieRaster **out)
+FVM_Result fvm_movie_raster_mask(FVM_MovieRaster *owner, FVM_MovieRaster **out, bool silhouette)
 {
     *out = 0;
     if (sizeof(FVM_MovieRaster) > max_recording_bytes - *owner->budget_used)
     {
         return FVM_OUT_OF_MEMORY;
     }
-    FVM_MovieRaster *mask = layer(owner, true, false);
+    FVM_MovieRaster *mask = layer(owner, silhouette, false);
     if (!mask)
     {
         return FVM_OUT_OF_MEMORY;
@@ -300,29 +300,18 @@ static void composite_tile(FVM_RasterSurface &target, const FVM_RasterSurface &c
 }
 
 
-/* EN: Reuse or realize one isolated source. An optional cache may decline the layer.
- * RU: Переиспользовать или создать отдельный источник. Кэш может отказаться от слоя. */
-static FVM_Result draw_effect_group(const PaintGroup &group, FVM_RasterSurface *target, int x, int y, size_t &budget,
-    bool in_layer)
+/* EN: Render an isolated effect tile and commit only after filters succeed.
+ * RU: Отрисовать область эффекта отдельно и наложить её после успеха всех фильтров. */
+static FVM_Result draw_effect_tile(const PaintGroup &group, FVM_RasterSurface *target, int x, int y, size_t &budget,
+    bool in_layer, const FilterTile &tile, FVM_PathBounds geometry)
 {
-    FilterTile tile = {0, 0, target->width, target->height, {0, 0, target->width, target->height}};
-    FVM_PathBounds geometry = {0, 0, 0, 0};
-    const bool candidate = group.cache != 0;
-    const bool tight_cache = candidate && cache_tile_paints(*group.content);
-    const bool tiled = effect_tile(group, *target, x, y, in_layer, budget, tight_cache, tile, geometry);
-    if (tiled && (tile.visible.left >= tile.visible.right || tile.visible.top >= tile.visible.bottom))
-    {
-        return FVM_OK;
-    }
-
     const int origin_x = x - tile.x, origin_y = y - tile.y;
     if (area(geometry))
     {
         offset_bounds(geometry, -static_cast<double>(tile.x), -static_cast<double>(tile.y));
     }
     fvm_detail::vector<unsigned char> key;
-    const bool keyed = candidate && (tiled || !group.cache_only) &&
-        layer_key(group, tile, origin_x, origin_y, geometry, key);
+    const bool keyed = group.cache && layer_key(group, tile, origin_x, origin_y, geometry, key);
     if (group.cache_only && !keyed)
     {
         return FVM_NOT_FOUND;
@@ -357,6 +346,49 @@ static FVM_Result draw_effect_group(const PaintGroup &group, FVM_RasterSurface *
         composite_tile(*target, content, tile, group.blend, in_layer);
     }
     return result;
+}
+
+
+/* EN: Prefer a bounded tile that includes offscreen source pixels. Retry a leaf
+ * filter on the visible surface if the expanded tile lacks scratch memory.
+ * RU: По возможности учесть исходные пиксели вне окна. При нехватке буфера
+ * повторить простой фильтр на видимой области. */
+static FVM_Result draw_effect_group(const PaintGroup &group, FVM_RasterSurface *target, int x, int y, size_t &budget,
+    bool in_layer)
+{
+    const FilterTile viewport = {0, 0, target->width, target->height, {0, 0, target->width, target->height}};
+    const FVM_PathBounds empty = {0, 0, 0, 0};
+    FilterTile tile = viewport;
+    FVM_PathBounds geometry = empty;
+    const bool leaf = cache_tile_paints(*group.content);
+    const bool tiled = effect_tile(group, *target, x, y, in_layer, budget, leaf, tile, geometry);
+    if (tiled && (tile.visible.left >= tile.visible.right || tile.visible.top >= tile.visible.bottom))
+    {
+        return FVM_OK;
+    }
+    if (group.cache_only && !tiled)
+    {
+        return FVM_NOT_FOUND;
+    }
+    const bool outside = tile.x < 0 || tile.y < 0 || tile.width > tile.visible.right - tile.visible.left ||
+        tile.height > tile.visible.bottom - tile.visible.top;
+    if (!outside || !leaf || group.filters.empty() || area(geometry))
+    {
+        return draw_effect_tile(group, target, x, y, budget, in_layer, tile, geometry);
+    }
+    try
+    {
+        const FVM_Result result = draw_effect_tile(group, target, x, y, budget, in_layer, tile, geometry);
+        if (result != FVM_OUT_OF_MEMORY)
+        {
+            return result;
+        }
+    }
+    catch (const std::bad_alloc &)
+    {
+        /* EN: The expanded raster is temporary. / RU: Расширенный растр временный. */
+    }
+    return draw_effect_tile(group, target, x, y, budget, in_layer, viewport, empty);
 }
 
 

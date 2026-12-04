@@ -1,4 +1,7 @@
-/* FlashVM: root StartSound notifications at real frame entry, without an implicit audio device. */
+/* Copyright (c) 2026 bhgv
+ * EN: Deliver authored sound events at real frame entry and button transitions.
+ * RU: Доставка авторского звука при входе в кадр и переходах кнопки.
+ */
 #include "movieclip_sound.hpp"
 #include "movieclip_sound_constants.h"
 #include "movieclip_storage.hpp"
@@ -51,7 +54,20 @@ fvm_movieclip_set_sound_callback(FVM_Context *context, FVM_MovieClipSoundCallbac
 }
 
 
-/* Dispatch this entry's ordered root ordinals; replayed visual reconstruction never calls here. */
+/* [GC:] EN/RU: See movieclip_sound.hpp. / См. movieclip_sound.hpp. */
+void fvm_movieclip_sound_copy_binding(FVM_Object *source, FVM_Object *destination)
+{
+    using namespace fvm_movieclip_storage;
+    const Properties::const_iterator found = source->properties.find("sound_timeline");
+    if (found != source->properties.end())
+    {
+        destination->properties["sound_timeline"] = found->second;
+    }
+}
+
+
+/* EN: Dispatch the current frame's canonical event ordinals with clip identity.
+ * RU: Передать исходные номера событий текущего кадра с идентификатором clip. */
 FVM_Result fvm_movieclip_sound_run(FVM_Context *context, FVM_Object *clip, FVM_Object *frames, unsigned long frame)
 {
     typedef fvm_detail::map<fvm_detail::string, FVM_Value> Properties;
@@ -88,12 +104,38 @@ FVM_Result fvm_movieclip_sound_run(FVM_Context *context, FVM_Object *clip, FVM_O
             list = sounds->second.object;
         }
     }
-    Properties::iterator source = frames->properties.find("sound_source");
-    if (source == frames->properties.end())
+    FVM_Object *source_frames = frames;
+    unsigned long sprite = 0;
+    if (frames->properties.find("sound_timeline") != frames->properties.end())
+    {
+        using namespace fvm_movieclip_storage;
+        FVM_Object *data = 0, *library = 0, *root = 0, *root_data = 0;
+        if (integer_field(frames, "sound_timeline", FVM_SCENE_MAX_CHARACTER_ID, sprite) != FVM_OK || !sprite ||
+            state(clip, data) != FVM_OK || private_object(data, "library", library) != FVM_OK || !library ||
+            private_object(library, "root", root) != FVM_OK || !root || root->owner != context ||
+            state(root, root_data) != FVM_OK || private_object(root_data, "frames", source_frames) != FVM_OK ||
+            !source_frames || source_frames->owner != context)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        if (data->properties.find("scene_symbol") != data->properties.end())
+        {
+            FVM_Object *definition = 0;
+            unsigned long definition_id = 0;
+            if (private_object(data, "scene_symbol", definition) != FVM_OK || !definition ||
+                integer_field(definition, "id", FVM_SCENE_MAX_CHARACTER_ID, definition_id) != FVM_OK ||
+                definition_id != sprite)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+        }
+    }
+    Properties::iterator source = source_frames->properties.find("sound_source");
+    if (source == source_frames->properties.end())
     {
         return list ? FVM_INVALID_ARGUMENT : FVM_OK;
     }
-    if (source == frames->properties.end() || source->second.type != FVM_VALUE_STRING || !source->second.string ||
+    if (source->second.type != FVM_VALUE_STRING || !source->second.string ||
         !context->swf_loaded || fvm_value_string_size(&source->second) % FVM_MOVIECLIP_SOUND_HEX_PER_BYTE ||
         fvm_value_string_size(&source->second) / FVM_MOVIECLIP_SOUND_HEX_PER_BYTE != context->swf_bytes.size())
     {
@@ -144,10 +186,9 @@ FVM_Result fvm_movieclip_sound_run(FVM_Context *context, FVM_Object *clip, FVM_O
             }
             ordinals.push_back((size_t)event->second.number);
         }
-        /* Validate membership, order and completeness in one canonical scan, not K rescans.
-         * Missing tables on a sound-bound root are empty candidates, not a silent bypass. */
+        /* Validate membership, order and completeness for this timeline in one canonical scan. */
         fvm_detail::vector<size_t> canonical;
-        FVM_Result checked = fvm_swf_sound_frame_ordinals(context, (unsigned int)frame, canonical);
+        FVM_Result checked = fvm_swf_sound_frame_ordinals(context, (unsigned int)frame, (unsigned int)sprite, canonical);
         if (checked != FVM_OK)
         {
             return checked;

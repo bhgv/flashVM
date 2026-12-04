@@ -43,7 +43,8 @@ FVM_Result inspect_timeline(FVM_Context *context,
                             FVM_SWFVideos &videos,
                             FVM_SWFMorphs &morphs,
                             FVM_SWFButtonResources &buttons,
-                            bool mute_root_streams)
+                            bool mute_root_streams,
+                            size_t *shared_sound_events)
 {
     /* Empty DefineSprite class symbols have zero frames and an End-only stream.
      * Root playback still requires a frame; do not synthesize one in the dictionary. */
@@ -51,6 +52,7 @@ FVM_Result inspect_timeline(FVM_Context *context,
     {
         return FVM_INVALID_ARGUMENT;
     }
+    size_t &sound_events = shared_sound_events ? *shared_sound_events : timeline.sound_events;
     timeline.labels.resize(timeline.frames);
     fvm_detail::vector<unsigned char> labelled(timeline.frames);
     const unsigned char *p = bytes.begin();
@@ -90,7 +92,8 @@ FVM_Result inspect_timeline(FVM_Context *context,
              * Preserve their duration; build_frames supplies empty records. Reject
              * partially populated streams whose declared frame count disagrees. */
             if (count || (frame != timeline.frames + 1 &&
-                          (!timeline.id || frame != 1 || !timeline.controls.empty() || !timeline.actions.empty())))
+                          (!timeline.id || frame != 1 || !timeline.controls.empty() ||
+                            !timeline.actions.empty() || !timeline.sounds.empty())))
             {
                 return FVM_INVALID_ARGUMENT;
             }
@@ -161,7 +164,7 @@ FVM_Result inspect_timeline(FVM_Context *context,
                  tag == FVM_SWF_DEFINE_BUTTON_SOUND)
         {
             const FVM_Result result = read_timeline_sound(context, bytes, at, count, tag, version, frame,
-                timeline, known, buttons);
+                timeline, sound_events, known, buttons);
             if (result != FVM_OK)
             {
                 return result;
@@ -274,11 +277,13 @@ FVM_Result inspect_timeline(FVM_Context *context,
                 return FVM_INVALID_ARGUMENT;
             }
             FVM_Result r =
-                inspect_timeline(context, bytes, at + 4, at + count, version, sprite, 0, 0, 0, 0, bitmap_limit, known, 0, videos, morphs, buttons);
+                inspect_timeline(context, bytes, at + 4, at + count, version, sprite, 0, 0, 0, 0, bitmap_limit, known, 0, videos, morphs, buttons,
+                    false, &sound_events);
             if (r != FVM_OK)
             {
                 return r;
             }
+            timeline.sound_source = timeline.sound_source || sprite.sound_source;
             sprites->push_back(sprite);
             known[sprite.id] = true;
         }

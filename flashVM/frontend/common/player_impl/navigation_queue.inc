@@ -224,7 +224,7 @@ static FVM_Result unload_builtin(FVM_Context *context,
     {
         return FVM_NOT_FOUND;
     }
-    status = fvm_movieclip_attached_to(context, target.object, navigation->root, &attached);
+    status = fvm_movieclip_stage_attached(context, target.object, navigation->root, &attached);
     if (status != FVM_OK || !attached)
     {
         return status != FVM_OK ? status : FVM_NOT_FOUND;
@@ -277,7 +277,7 @@ static FVM_Result service_unloads(FVM_Context *context, FVM_DesktopNavigation *n
         {
             return FVM_ERROR;
         }
-        status = fvm_movieclip_attached_to(context, unload->target, navigation->root, &attached);
+        status = fvm_movieclip_stage_attached(context, unload->target, navigation->root, &attached);
         if (status != FVM_OK)
         {
             return status;

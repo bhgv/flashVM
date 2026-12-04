@@ -4,8 +4,8 @@
  */
 
 
-/* [GC:] EN: Group authored color ranges by ink while sharing one shaped layout.
- * RU: Собрать диапазоны по цветам, используя общую раскладку поля. */
+/* [GC:] EN: Group authored ranges by ink and underline using one shaped layout.
+ * RU: Собрать диапазоны по цвету и подчёркиванию, используя общую раскладку. */
 FVM_Result paint_html_colors(FVM_Context *context, FVM_Object *field, const FVM_Affine &world,
     const FVM_TextFieldScrollInfo &viewport, const ColorAffine &transform, double rgb, double opacity,
     FVM_RasterSurface *surface, FVM_RasterSurface *coverage, FVM_MovieRaster *recording, bool &painted)
@@ -28,32 +28,37 @@ FVM_Result paint_html_colors(FVM_Context *context, FVM_Object *field, const FVM_
         return result;
     }
     typedef fvm_detail::map<unsigned long, fvm_detail::vector<FVM_TextPathRange> > Palette;
-    Palette palette;
+    Palette palette[2];
     for (size_t i = 0; i < runs.size(); ++i)
     {
         const FVM_TextPathRange span = {runs[i].first, runs[i].last};
         const unsigned long ink = runs[i].rgb == FVM_TEXT_HTML_DEFAULT_RGB ? (unsigned long)rgb : runs[i].rgb;
-        palette[ink].push_back(span);
+        palette[runs[i].underline][ink].push_back(span);
     }
     painted = true;
-    for (Palette::const_iterator ink = palette.begin(); ink != palette.end(); ++ink)
+    for (unsigned underlined = 0; underlined < sizeof(palette) / sizeof(palette[0]); ++underlined)
     {
-        FVM_Path *path = 0;
-        result = fvm_textfield_visible_path(context, field, ink->second.begin(), ink->second.size(), &path);
-        OwnedPath owner(path);
-        if (result == FVM_OK && fvm_path_count(path))
+        const Palette &spans = palette[underlined];
+        for (Palette::const_iterator ink = spans.begin(); ink != spans.end(); ++ink)
         {
-            result = paint_text_layer(context, path, world, viewport, color(ink->first, opacity, transform),
-                surface, recording);
-            if (result == FVM_OK && coverage)
+            FVM_Path *path = 0;
+            result = fvm_textfield_html_visible_path(context, field, ink->second.begin(),
+                ink->second.size(), underlined != 0, &path);
+            OwnedPath owner(path);
+            if (result == FVM_OK && fvm_path_count(path))
             {
-                const FVM_RasterColor opaque = {255, 255, 255, 255};
-                result = paint_text_layer(context, path, world, viewport, opaque, coverage);
+                result = paint_text_layer(context, path, world, viewport, color(ink->first, opacity, transform),
+                    surface, recording);
+                if (result == FVM_OK && coverage)
+                {
+                    const FVM_RasterColor opaque = {255, 255, 255, 255};
+                    result = paint_text_layer(context, path, world, viewport, opaque, coverage);
+                }
             }
-        }
-        if (result != FVM_OK)
-        {
-            return result;
+            if (result != FVM_OK)
+            {
+                return result;
+            }
         }
     }
     return FVM_OK;

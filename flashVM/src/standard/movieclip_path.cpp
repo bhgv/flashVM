@@ -2,6 +2,7 @@
 #include "movieclip_state.hpp"
 #include "movieclip_lockroot.hpp"
 #include "movieclip_path_constants.h"
+#include "movieclip_levels.hpp"
 #include "string_order.hpp"
 #include "../core/property_key.hpp"
 #include "../avm1/scope_keywords.hpp"
@@ -403,6 +404,7 @@ FVM_Result fvm_movieclip_resolve_path(FVM_Context *c,
                 }
                 FVM_Value value;
                 fvm_value_undefined(&value);
+                unsigned long level = 0;
                 if (modern && path_this && name == fvm_detail::string("this"))
                 { /* The embedding receiver cannot replace an Undefined script cell. */
                     if (c->swf_loaded && c->script_this_cell)
@@ -434,14 +436,22 @@ FVM_Result fvm_movieclip_resolve_path(FVM_Context *c,
                     value.type = FVM_VALUE_OBJECT;
                     value.object = root;
                 }
-                else if (first && (sensitive ? name == fvm_detail::string("_level0")
-                                             : fvm_avm1_folded_name_equal(name, "_level0")))
+                else if (first && fvm_movieclip_levels::name(name.data(), name.size(), sensitive, level) &&
+                         (level == 0 || fvm_movieclip_levels::published(c, level)))
                 {
-                    status = fvm_get_global(c, "_level0", &value);
-                    if (status == FVM_OK && value.type == FVM_VALUE_UNDEFINED)
+                    if (level)
                     {
                         value.type = FVM_VALUE_OBJECT;
-                        value.object = root;
+                        value.object = fvm_movieclip_levels::published(c, level);
+                    }
+                    else
+                    {
+                        status = fvm_get_global(c, "_level0", &value);
+                        if (status == FVM_OK && value.type == FVM_VALUE_UNDEFINED)
+                        {
+                            value.type = FVM_VALUE_OBJECT;
+                            value.object = root;
+                        }
                     }
                 }
                 else

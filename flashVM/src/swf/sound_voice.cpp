@@ -18,6 +18,7 @@ struct FVM_SWFSoundVoice
     fvm_detail::vector<FVM_SWFSoundEnvelope> points; /* Retain ordered independent gain/time records. */
     FVM_SWFSoundVoiceInfo info; /* Retain copied geometry and the next sequential frame position. */
     size_t segment;             /* Cache the current envelope interpolation segment across reads. */
+    unsigned long clip_scope; /* Numeric MovieClip scope, or zero when absent. */
     unsigned long script_instance; /* Native AVM1 identity or zero for an authored StartSound. */
     size_t stream_capacity; /* Reserved PCM channel values, or zero for a finite snapshot. */
     bool stream_open; /* The progressive producer may still add frames. */
@@ -25,7 +26,7 @@ struct FVM_SWFSoundVoice
 
 
     /* Initialize every progress field before partially fallible preparation. */
-    FVM_SWFSoundVoice() : segment(0), script_instance(0), stream_capacity(0), stream_open(false)
+    FVM_SWFSoundVoice() : segment(0), clip_scope(0), script_instance(0), stream_capacity(0), stream_open(false)
     {
         std::memset(&info, 0, sizeof(info));
         info.struct_size = sizeof(info);
@@ -162,7 +163,7 @@ static FVM_Result prepare_voice(FVM_Context *context, const FVM_SWFSoundEvent &e
         if (script)
         {
             voice->script_instance = script->instance;
-            fvm_script_sound_gains(script->volume, script->transform, voice->gains);
+            fvm_script_sound_voice_set_profile(voice, script);
         }
         *out = voice;
         return FVM_OK;
@@ -224,10 +225,19 @@ extern "C" FVM_Result fvm_script_sound_open(FVM_Context *context, const FVM_Scri
 
 
 /* EN/RU: See script_sound.h. / См. script_sound.h. */
-extern "C" unsigned long fvm_script_sound_voice_gains(const FVM_SWFSoundVoice *voice, double *matrix)
+extern "C" unsigned long fvm_script_sound_voice_gains(const FVM_SWFSoundVoice *voice, double *matrix, unsigned long *scope)
 {
     std::memcpy(matrix, voice->gains, sizeof(voice->gains));
+    *scope = voice->clip_scope;
     return voice->script_instance;
+}
+
+
+/* EN/RU: See script_sound.h. / См. script_sound.h. */
+extern "C" void fvm_script_sound_voice_set_profile(FVM_SWFSoundVoice *voice, const FVM_ScriptSoundRequest *request)
+{
+    voice->clip_scope = request->scope;
+    fvm_script_sound_gains(request->volume, request->transform, voice->gains);
 }
 
 
@@ -292,6 +302,7 @@ extern "C" FVM_Result fvm_swf_sound_voice_clone(const FVM_SWFSoundVoice *source,
         copy->info = source->info;
         copy->segment = source->segment;
         copy->script_instance = source->script_instance;
+        copy->clip_scope = source->clip_scope;
         copy->stream_capacity = source->stream_capacity ? copy->samples.size() : 0;
         copy->stream_open = source->stream_open;
         std::memcpy(copy->gains, source->gains, sizeof(copy->gains));

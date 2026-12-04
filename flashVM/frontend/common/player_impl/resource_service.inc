@@ -88,7 +88,7 @@ static FVM_Result deliver_observed(FVM_Context *context, FVM_DesktopNavigation *
     }
     if (status == FVM_OK && !request->cancelled)
     {
-        status = fvm_movieclip_attached_to(context, request->target, navigation->root, &attached);
+        status = fvm_movieclip_stage_attached(context, request->target, navigation->root, &attached);
     }
     if (status == FVM_OK && attached)
     {
@@ -157,7 +157,7 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
     {
         int attached = 0;
         FVM_Result status =
-            fvm_movieclip_attached_to(context, navigation->active_request->target, navigation->root, &attached);
+            fvm_movieclip_stage_attached(context, navigation->active_request->target, navigation->root, &attached);
         if (status != FVM_OK)
         {
             return status;
@@ -282,7 +282,7 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
         }
         else
         {
-            status = fvm_movieclip_attached_to(context, request->target, navigation->root, &attached);
+            status = fvm_movieclip_stage_attached(context, request->target, navigation->root, &attached);
         }
         if (status == FVM_OK && attached && request->observer && !request->started && !request->cancelled)
         {

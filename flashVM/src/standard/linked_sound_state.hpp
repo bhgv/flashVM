@@ -27,6 +27,10 @@ enum Slot
 FVM_Object *sound_state(FVM_Object *);
 /* Copy one complete transform into a start or update request after coercion. */
 void copy_transform(FVM_Object *, FVM_ScriptSoundRequest &);
+
+/* [GC:] EN: Allocate or read the context-local identity of data's explicit clip, if any.
+ * RU: Получить или выделить локальный идентификатор явно заданного клипа data. */
+FVM_Result copy_scope(FVM_Context *, FVM_Object *data, FVM_ScriptSoundRequest &);
 /* [GC:] AVM1 transform getters and setters, called with ordinary method ownership. */
 FVM_Result get_pan(FVM_Context *, FVM_Object *, unsigned int, const FVM_Value *, FVM_Value *, void *);
 FVM_Result set_pan(FVM_Context *, FVM_Object *, unsigned int, const FVM_Value *, FVM_Value *, void *);

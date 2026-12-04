@@ -1,5 +1,50 @@
 # Реестр выполнения / Compatibility status
 
+## v0.1950
+
+The host can bind explicitly authorized ExternalInterface calls and callbacks
+and supply a FileReference chooser and transport. File operations retain a
+host-issued selection token and fence stale updates by request serial.
+[Container services](AVM1_HOST_SERVICES.md)
+
+MovieClipLoader accepts numbered secondary levels. Child sprite StartSound
+events reach the desktop mixer, and Sound targeting a clip controls its voices.
+NetStream plays FLV ADPCM and supports mono Nellymoser when the MEDIA SDK
+provides the decoder. [MovieClipLoader](AVM1_MOVIE_LOADER.md) ·
+[Sound](AVM1_SOUND.md) · [NetStream](AVM1_NET_STREAM.md)
+
+SWF 8 bitmap-cached masks can apply alpha coverage. TextField supports
+compound HTML color and underline ranges and versioned condenseWhite
+processing. [Scene controls](SWF_SCENE_CONTROLS.md) ·
+[Authored text](SWF_AUTHORED_TEXT.md)
+
+Classic MovieClip fields accept mixed-case reads and writes in SWF 7 and 8.
+AVM1 literal imports handle four-byte UTF-8 and preserved CESU-8 units as
+observed in the original 7.0.19 and 8.0.22 projectors. The same fixture runs
+in interpreter and JIT modes. [AVM1 reference runner](SWF_REFERENCE_RUNNER.md)
+
+Хост может разрешать вызовы и регистрации ExternalInterface и предоставлять
+обработчики выбора и передачи файлов FileReference. Файловые операции
+используют метку хоста, а номера запросов защищают от устаревших событий.
+[Сервисы контейнера](AVM1_HOST_SERVICES.ru.md)
+
+MovieClipLoader загружает на дополнительные номерные уровни. StartSound
+дочерних спрайтов поступает в настольный микшер. Sound с указанным клипом
+управляет его голосами. NetStream воспроизводит ADPCM в FLV и монофонический
+Nellymoser при наличии декодера в SDK MEDIA. [MovieClipLoader](AVM1_MOVIE_LOADER.ru.md) ·
+[Sound](AVM1_SOUND.ru.md) · [NetStream](AVM1_NET_STREAM.ru.md)
+
+Растровые маски SWF 8 могут брать покрытие из альфа-канала. TextField
+поддерживает совместные диапазоны цвета и подчёркивания в HTML и
+обрабатывает condenseWhite по версии SWF. [Команды сцены](SWF_SCENE_CONTROLS.ru.md) ·
+[Текст из SWF](SWF_AUTHORED_TEXT.ru.md)
+
+Чтение и запись классических полей MovieClip поддерживают смешанный регистр
+в SWF 7 и 8. Импорт литералов AVM1 обрабатывает четырёхбайтовый UTF-8 и
+сохраняет единицы CESU-8 по поведению оригинальных плееров 7.0.19 и 8.0.22.
+Та же проба запускается в интерпретаторе и JIT.
+[Сверка AVM1](SWF_REFERENCE_RUNNER.md)
+
 ## v0.1949
 
 NetStream compatibility is checked with new loopback HTTP traces from the

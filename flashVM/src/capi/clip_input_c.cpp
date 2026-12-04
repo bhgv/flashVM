@@ -6,6 +6,7 @@
 #include "../core/execution_work_scope.hpp"
 #include "../core/depth_order.hpp"
 #include "../standard/movieclip_scene.hpp"
+#include "../standard/movieclip_levels.hpp"
 #include "../standard/movieclip_button.hpp"
 #include "../standard/movieclip_control_input.hpp"
 #include "../standard/movieclip_tab_focus.hpp"
@@ -181,7 +182,7 @@ FVM_Result eligible(FVM_Context *c,
                     FVM_ExecutionWorkScope &work)
 {
     deliver = false;
-    for (size_t current = index; current; current = batch[current].parent)
+    for (size_t current = index; current != batch[current].parent; current = batch[current].parent)
     {
         FVM_Result result = work.step();
         if (result != FVM_OK)
@@ -257,7 +258,13 @@ FVM_Result dispatch(
         const bool pointer = methods && (event == FVM_CLIP_EVENT_MOUSE_MOVE ||
             event == FVM_CLIP_EVENT_MOUSE_DOWN || event == FVM_CLIP_EVENT_MOUSE_UP);
         const bool tab = key_press && key == FVM_CLIP_KEY_TAB;
+        fvm_detail::vector<FVM_Object *> roots;
+        fvm_movieclip_levels::snapshot(c, root, roots);
         result = capture(c, root, 0, 0, batch, seen, work, visited, pointer || tab);
+        for (size_t i = 0; i < roots.size() && result == FVM_OK; ++i)
+        {
+            result = capture(c, roots[i], batch.size(), 0, batch, seen, work, visited, pointer || tab);
+        }
         if (result != FVM_OK)
         {
             return result;

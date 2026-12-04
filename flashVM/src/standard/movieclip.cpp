@@ -24,12 +24,14 @@
 #include "movieclip_drag.hpp"
 #include "movieclip_constants.h"
 #include "line_style_constants.h"
+#include "clip_filters.hpp"
 #include "movieclip_effects.hpp"
 #include "movie_loader.hpp"
 #include "movieclip_video.hpp"
 #include "video_class.hpp"
 #include "movieclip_morph.hpp"
 #include "movieclip_storage.hpp"
+#include "movieclip_levels.hpp"
 #include "movieclip_path_constants.h"
 #include "../avm1/display_property_ids.h"
 #include "../avm1/block.hpp"
@@ -417,7 +419,15 @@ FVM_Result parent_get(FVM_Context *c, FVM_Object *o, unsigned int, const FVM_Val
     FVM_Result status = fvm_movieclip_avm1_parent(c, o, &p);
     if (status == FVM_OK)
     {
-        *out = object(p);
+        FVM_Object *data = 0;
+        if (!p && state(o, data) == FVM_OK && data->properties.find(FVM_MOVIECLIP_LEVEL_KEY) != data->properties.end())
+        {
+            fvm_value_undefined(out);
+        }
+        else
+        {
+            *out = object(p);
+        }
     }
     return status;
 }
@@ -524,7 +534,13 @@ FVM_Result display_path(FVM_Context *c, FVM_Object *clip, FVM_Value *out, bool s
         FVM_Object *data = 0;
         long level = 0;
         FVM_Result status = state(root, data);
-        if (status == FVM_OK)
+        if (status == FVM_OK && data->properties.find(FVM_MOVIECLIP_LEVEL_KEY) != data->properties.end())
+        {
+            unsigned long number = 0;
+            status = integer_field(data, FVM_MOVIECLIP_LEVEL_KEY, FVM_MOVIECLIP_LEVEL_MAX, number);
+            level = static_cast<long>(number);
+        }
+        else if (status == FVM_OK)
         {
             status = depth_field(data, level);
         }
@@ -937,6 +953,7 @@ FVM_Result attach_movie(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM
     }
     /* [GC:] Only immutable frame records are shared; each child owns its mutable frame table. */
     child_frames->indexed = frames->indexed;
+    fvm_movieclip_sound_copy_binding(frames, child_frames);
     child->resource_result.object->properties["library"] = object(library);
     if (origin.type == FVM_VALUE_STRING)
     {
@@ -1041,6 +1058,7 @@ FVM_Result duplicate_instance(FVM_Context *c, FVM_Object *o, unsigned int n, con
     }
     /* [GC:] Frame definitions remain shared, while the duplicate owns its replaceable table. */
     child_frames->indexed = frames->indexed;
+    fvm_movieclip_sound_copy_binding(frames, child_frames);
     fvm_movieclip_copy_content_record(data, child->resource_result.object);
     /* [GC:] Retain the resource library for future descendant attachments and serialization. */
     if (library)
@@ -3146,7 +3164,7 @@ FVM_Result render(FVM_Context *c,
             return r;
         }
     }
-    if ((!drawing_base || depth) && !(silhouette && inside_mask))
+    if ((!drawing_base || depth) && !inside_mask)
     {
         double visible = 0;
         r = numeric(c, o, "_visible", visible);
@@ -4684,6 +4702,7 @@ FVM_Result fvm_movieclip_scene_insert(FVM_Context *c, FVM_Object *p, FVM_Object 
     }
     /* [GC:] The instance owns its frame table and retains its source library/definition. */
     child_frames->indexed = frames->indexed;
+    fvm_movieclip_sound_copy_binding(frames, child_frames);
     FVM_Object *data = child->resource_result.object;
     data->properties["library"] = object(library);
     if (origin.type == FVM_VALUE_STRING)
@@ -5746,7 +5765,13 @@ extern "C" FVM_Result fvm_movieclip_advance(FVM_Context *c, FVM_Object *o, unsig
             {
                 return r;
             }
+            fvm_detail::vector<FVM_Object *> roots;
+            fvm_movieclip_levels::snapshot(c, o, roots);
             r = advance(c, o, 0, work);
+            for (size_t j = 0; j < roots.size() && r == FVM_OK; ++j)
+            {
+                r = advance(c, roots[j], 0, work);
+            }
             fvm_async_tasks_exchange(c, false);
             /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */
             if (r != FVM_OK)
@@ -5837,9 +5862,20 @@ fvm_movieclip_render_view(FVM_Context *c, FVM_Object *clip, FVM_RasterSurface *s
 
 
         FVM_NativeCallGuard guard(c);
-        ColorAffine root_color;
-        FVM_Result result = ancestor_color(c, clip, root_color);
-        return result == FVM_OK ? render(c, clip, surface, root_color, 0, 0, 0, &viewport) : result;
+        fvm_detail::vector<FVM_Object *> roots;
+        fvm_movieclip_levels::snapshot(c, clip, roots);
+        FVM_Result result = FVM_OK;
+        for (size_t i = 0; i <= roots.size() && result == FVM_OK; ++i)
+        {
+            FVM_Object *layer = i ? roots[i - 1] : clip;
+            ColorAffine root_color;
+            result = ancestor_color(c, layer, root_color);
+            if (result == FVM_OK)
+            {
+                result = render(c, layer, surface, root_color, 0, 0, 0, &viewport);
+            }
+        }
+        return result;
     }
     catch (const std::bad_alloc &)
     {

@@ -24,12 +24,12 @@ struct FVM_LiteralStrings
 };
 
 
-/* [GC:] EN: Copy counted bytes into context storage or reuse identical owned
- * bytes. Set out on success. Call on the context owner and keep the result
- * reachable through the normal operand roots before a collection.
- * RU: Скопировать length байт text в context или использовать те же байты
- * из кучи. При успехе записать out. Вызов у владельца context. Перед сборкой
- * сохранить результат среди обычных корней операндов. */
+/* [GC:] EN: Import length bytes of AVM1 operands from text and return the
+ * interned result in out. Loaded SWF 6–8 replaces four-byte UTF-8 with U+FFFD.
+ * Call on the context owner and retain out before collection.
+ * RU: Импортировать length байт операнда AVM1 из text и вернуть строку в out.
+ * Загруженный SWF 6–8 заменяет четырёхбайтовый UTF-8 на U+FFFD.
+ * Вызывать у владельца context и сохранить out среди корней до сборки. */
 FVM_Result fvm_literal_string(FVM_Context *context, const char *text, size_t length, FVM_Value *out);
 
 #endif

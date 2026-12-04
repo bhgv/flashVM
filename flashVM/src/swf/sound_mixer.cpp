@@ -21,6 +21,7 @@ struct FVM_SWFSoundMixerSlot
     unsigned long phase;          /* Exact fractional source position, numerator with output-rate denominator. */
     size_t release_frames;        /* Total opt-in stop-by-ID release duration; zero means normal voice. */
     size_t release_left;          /* Remaining output frames including the zero endpoint. */
+    unsigned long clip_scope;      /* Numeric clip identity for a scoped Sound control. */
     unsigned long script_instance; /* AVM1 playback owner, or zero for timeline voices. */
     double gains[FVM_SCRIPT_SOUND_MATRIX_SIZE]; /* Native stereo routing including overall volume. */
     bool converted;               /* Use rational conversion only for mismatched source/output geometry. */
@@ -36,7 +37,7 @@ struct FVM_SWFSoundMixerSlot
     /* Make construction/partial allocation cleanup safe before accepting any events. */
     FVM_SWFSoundMixerSlot()
         : voice(0), sound_id(0), source_rate(0), source_channels(0), phase(0), release_frames(0), release_left(0),
-          script_instance(0), converted(false), streaming(false), ready(false), left_valid(false),
+          clip_scope(0), script_instance(0), converted(false), streaming(false), ready(false), left_valid(false),
           right_valid(false)
     {
         gains[FVM_SCRIPT_SOUND_LL] = gains[FVM_SCRIPT_SOUND_RR] = 1;
@@ -108,14 +109,16 @@ extern "C" FVM_Result fvm_script_sound_mixer_control(FVM_SWFSoundMixer *mixer, F
     if (!mixer || !request ||
         (request->operation != FVM_SCRIPT_SOUND_TRANSFORM && request->operation != FVM_SCRIPT_SOUND_POSITION &&
          request->operation != FVM_SCRIPT_SOUND_STOP) ||
-        !request->instance)
+        (!request->instance && (request->operation == FVM_SCRIPT_SOUND_POSITION || !request->scope)))
     {
         return FVM_INVALID_ARGUMENT;
     }
+    const bool scoped = request->operation != FVM_SCRIPT_SOUND_POSITION && request->scope;
     for (size_t i = 0; i < mixer->slots.size(); ++i)
     {
         FVM_SWFSoundMixerSlot &slot = mixer->slots[i];
-        if (!slot.voice || slot.script_instance != request->instance || slot.release_frames)
+        const bool matches = scoped ? slot.clip_scope == request->scope : slot.script_instance == request->instance;
+        if (!slot.voice || !matches || slot.release_frames)
         {
             continue;
         }

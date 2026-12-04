@@ -117,7 +117,7 @@ After successful content publication, the owner detaches root sound delivery and
 joins/releases the old PCM worker, mixer, queue and device. This happens before a
 possibly slow network cancellation join. Audio event/stop/underrun counters stay
 cumulative. Close is still safe afterwards. A muted source needs no audio device.
-The helper [fvm_desktop_audio_clear](../frontend/common/audio.h#L197) is private player
+The helper [fvm_desktop_audio_clear](../frontend/common/audio.h#L198) is private player
 integration, not a new exported host ABI or a change to independent C API unload.
 
 Core allocation failure leaves contents and native producers unchanged. An error
@@ -176,12 +176,12 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_desktop_audio_clear` | function | [frontend/common/audio.h:197](../frontend/common/audio.h#L197) |
+| `fvm_desktop_audio_clear` | function | [frontend/common/audio.h:198](../frontend/common/audio.h#L198) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_movieclip_attached_to` | function | [include/flashvm/movieclip.h:280](../include/flashvm/movieclip.h#L280) |
 | `FVM_MOVIECLIP_QUERY_MAX_DEPTH` | macro / define | [include/flashvm/movieclip.h:273](../include/flashvm/movieclip.h#L273) |
-| `fvm_movieclip_unload` | function | [include/flashvm/movieclip.h:292](../include/flashvm/movieclip.h#L292) |
+| `fvm_movieclip_unload` | function | [include/flashvm/movieclip.h:298](../include/flashvm/movieclip.h#L298) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 <!-- source-links:end -->

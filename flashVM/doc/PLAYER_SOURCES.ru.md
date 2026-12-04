@@ -194,7 +194,7 @@ GC/teardown; вложенная замена даёт INVALID_ARGUMENT. Стро
 отклоняет неподдержанные теги и root streaming sound дочернего фильма. Успех
 запрашивает перерисовку.
 
-[fvm_object_load_variables](../include/flashvm/movieclip.h#L301) принимает same-context target и counted form до 64 MiB.
+[fvm_object_load_variables](../include/flashvm/movieclip.h#L307) принимает same-context target и counted form до 64 MiB.
 Сначала декодируются все percent escapes/plus/пробелы и WTF-8, до 65536 полей, включая игнорируемые пустые сегменты. NUL в декодированных ключах/значениях остаётся counted. Повторные
 ключи присваиваются по порядку, последний выигрывает; без equals значение пустое,
 пустой ключ игнорируется. Ошибка декодирования не меняет свойства. Публичные
@@ -274,7 +274,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_movieclip_get_source` | function | [include/flashvm/movieclip.h:241](../include/flashvm/movieclip.h#L241) |
 | `fvm_movieclip_replace_swf` | function | [include/flashvm/movieclip.h:250](../include/flashvm/movieclip.h#L250) |
 | `fvm_movieclip_set_source` | function | [include/flashvm/movieclip.h:235](../include/flashvm/movieclip.h#L235) |
-| `fvm_object_load_variables` | function | [include/flashvm/movieclip.h:301](../include/flashvm/movieclip.h#L301) |
+| `fvm_object_load_variables` | function | [include/flashvm/movieclip.h:307](../include/flashvm/movieclip.h#L307) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_SWF_DEFAULT_LIMIT` | macro / define | [include/flashvm/swf.h:15](../include/flashvm/swf.h#L15) |
 <!-- source-links:end -->

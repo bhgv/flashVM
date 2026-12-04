@@ -3,6 +3,7 @@
 #include "../core/string_internal.hpp"
 #include "../standard/movieclip_state.hpp"
 #include "../../external/flash_case/case_table.hpp"
+#include <cstring>
 
 namespace
 {
@@ -163,7 +164,34 @@ unsigned int fvm_avm1_movieclip_path_kind(FVM_Context *c, FVM_Object *object, co
 }
 
 
-/* Resolve intrinsic display paths from private provenance, independently of replaceable fields. */
+/* EN/RU: See scope_keywords.hpp. / См. scope_keywords.hpp. */
+const char *fvm_avm1_movieclip_classic_alias(FVM_Context *c, FVM_Object *object, const fvm_detail::string &name)
+{
+    if (!c->swf_loaded || c->swf_info.version < FVM_SWF_VERSION_7 || !object ||
+        object->resource_kind != FVM_RESOURCE_MOVIECLIP || fvm_movieclip_is_class_prototype(object) ||
+        name.empty() || name[0] != '_')
+    {
+        return 0;
+    }
+
+    /* Classic named fields with a canonical implementation on MovieClip.
+     * Классические поля с реализацией канонического имени на MovieClip. */
+    const char *names[] = {"_alpha", "_currentframe", "_framesloaded", "_height", "_highquality", "_name", "_quality",
+        "_rotation", "_target", "_totalframes", "_url", "_visible", "_width", "_x", "_xmouse", "_xscale", "_y",
+        "_ymouse", "_yscale"};
+    for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); ++i)
+    {
+        if (name.size() == std::strlen(names[i]) && name != names[i] &&
+            fvm_avm1_keyword_name(name, names[i], name.size(), false))
+        {
+            return names[i];
+        }
+    }
+    return 0;
+}
+
+
+/* [GC:] EN/RU: See scope_keywords.hpp. / См. scope_keywords.hpp. */
 FVM_Result fvm_avm1_movieclip_path_property(
     FVM_Context *c, FVM_Object *object, const fvm_detail::string &name, FVM_Value *out, int *present)
 {
@@ -174,6 +202,16 @@ FVM_Result fvm_avm1_movieclip_path_property(
     unsigned int kind = fvm_avm1_movieclip_path_kind(c, object, name);
     if (kind == FVM_SCOPE_PATH_NONE)
     {
+        const char *alias = fvm_avm1_movieclip_classic_alias(c, object, name);
+        if (alias)
+        {
+            FVM_Result status = fvm_object_get(c, object, alias, out);
+            if (status == FVM_OK)
+            {
+                *present = 1;
+            }
+            return status;
+        }
         *present = 0;
         return FVM_OK;
     }

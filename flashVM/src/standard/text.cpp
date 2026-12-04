@@ -1618,13 +1618,15 @@ field_method(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *
     bool future = std::strcmp(name, "getNewTextFormat") == 0 || std::strcmp(name, "setNewTextFormat") == 0;
     if (name[0] == 'g')
     {
+        size_t begin = 0;
+        size_t end = field->text_size;
         if (n)
         {
             if (future || n > 2)
             {
                 return FVM_UNSUPPORTED;
             }
-            size_t begin, end, length;
+            size_t length;
             FVM_Result result = text_range(c, field->text, field->text_size, n, args, begin, end, length);
             if (result != FVM_OK)
             {
@@ -1635,7 +1637,13 @@ field_method(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *
                 return FVM_INVALID_ARGUMENT;
             }
         }
-        return style_format(c, future ? field->future : field->current, out);
+        FVM_Result result = style_format(c, future ? field->future : field->current, out);
+        if (result == FVM_OK && !future && begin < end)
+        {
+            result = fvm_text_html_format(self, field->text_size, begin, end, field->current.color,
+                field->current.underline, out->object);
+        }
+        return result;
     }
     if (n != 1 || args[0].type != FVM_VALUE_OBJECT)
     {
@@ -1792,6 +1800,11 @@ field_get(FVM_Context *c, FVM_Object *self, unsigned int, const FVM_Value *, FVM
     /* Initialization / Инициализация локального состояния. */
     Field *field = (Field *)self->resource;
     const char *name = (const char *)userdata;
+    if (!std::strcmp(name, "condenseWhite"))
+    {
+        fvm_value_boolean(out, fvm_text_html_condense(self));
+        return FVM_OK;
+    }
     if (!std::strcmp(name, "embedFonts"))
     {
         fvm_value_boolean(out, embedded_mode(c, self, field->current));
@@ -1930,6 +1943,25 @@ field_set(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *arg
     /* Initialization / Инициализация локального состояния. */
     Field *field = (Field *)self->resource;
     const char *name = (const char *)userdata;
+    if (!std::strcmp(name, "condenseWhite"))
+    {
+        FVM_Value enabled;
+        const FVM_Result result = fvm_exec_to_boolean(c, args, &enabled);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (enabled.boolean)
+        {
+            self->properties[FVM_TEXT_HTML_CONDENSE] = enabled;
+        }
+        else
+        {
+            self->properties.erase(FVM_TEXT_HTML_CONDENSE);
+        }
+        fvm_value_undefined(out);
+        return FVM_OK;
+    }
     if (!std::strcmp(name, "embedFonts"))
     {
         FVM_Value enabled;
@@ -2048,7 +2080,12 @@ field_set(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *arg
         bool kerning = field->future.kerning;
         if (!std::strcmp(name, "htmlText"))
         {
-            const FVM_Result parsed = fvm_text_html_prepare(c, args[0], contents, html, kerning);
+            FVM_TextHTMLMode mode;
+            FVM_Result parsed = fvm_text_html_mode(c, self, mode);
+            if (parsed == FVM_OK && mode != FVM_TEXT_HTML_PLAIN)
+            {
+                parsed = fvm_text_html_prepare(c, args[0], contents, html, kerning, mode);
+            }
             if (parsed != FVM_OK)
             {
                 return parsed;
@@ -2732,7 +2769,7 @@ static FVM_Result create_field(FVM_Context *c, const char *font_name, const fvm_
         object->properties["backgroundColor"] = property;
         fvm_value_string(&property, "");
         object->properties["variable"] = property;
-        const char *input_policy[] = {"password", "restrict", "embedFonts"};
+        const char *input_policy[] = {"password", "restrict", "embedFonts", "condenseWhite"};
         for (size_t i = 0; i < sizeof(input_policy) / sizeof(input_policy[0]); ++i)
         {
             result = fvm_object_define_accessor_rooted(c, object, input_policy[i], field_get, field_set,
@@ -2743,7 +2780,7 @@ static FVM_Result create_field(FVM_Context *c, const char *font_name, const fvm_
             }
         }
         const char *unimplemented[] = {"antiAliasType", "gridFitType",
-                                       "sharpness", "thickness", "condenseWhite", "filters"};
+                                       "sharpness", "thickness", "filters"};
         for (size_t i = 0; i < sizeof(unimplemented) / sizeof(unimplemented[0]); ++i)
         {
             if (!std::strcmp(unimplemented[i], "filters") && fvm_clip_filters_install_textfield(c, object))
@@ -2948,7 +2985,8 @@ const char *field_selectors[] = {"getTextFormat",
                                  "htmlText",
                                  "password",
                                  "restrict",
-                                 "embedFonts"};
+                                 "embedFonts",
+                                 "condenseWhite"};
 
 
 /* Capture snapshot of style. */
@@ -3102,7 +3140,7 @@ const char *fvm_text_callback_selector(FVM_NativeFunction callback, void *userda
     {
         if (!std::strcmp(name, field_selectors[i]) && ((id == 201) == (i < FVM_TEXT_FIELD_METHOD_SELECTORS)) &&
             (id != 203 || !std::strcmp(name, "htmlText") || !std::strcmp(name, "password") ||
-             !std::strcmp(name, "restrict") || !std::strcmp(name, "embedFonts") ||
+             !std::strcmp(name, "restrict") || !std::strcmp(name, "embedFonts") || !std::strcmp(name, "condenseWhite") ||
              i < FVM_TEXT_FIELD_WRITABLE_SELECTORS ||
              (i >= FVM_TEXT_FIELD_SCROLL_SELECTOR_FIRST &&
               i < FVM_TEXT_FIELD_SCROLL_SELECTOR_FIRST + FVM_TEXT_FIELD_SCROLL_WRITABLE_COUNT)))
@@ -3138,7 +3176,8 @@ void fvm_textfield_upgrade_accessor(const char *name, FVM_AccessorEntry &entry)
         }
     }
     if (name && (!std::strcmp(name, "autoSize") || !std::strcmp(name, "_x") || !std::strcmp(name, "_y") ||
-                 !std::strcmp(name, "password") || !std::strcmp(name, "restrict") || !std::strcmp(name, "embedFonts")) &&
+                 !std::strcmp(name, "password") || !std::strcmp(name, "restrict") || !std::strcmp(name, "embedFonts") ||
+                 !std::strcmp(name, "condenseWhite")) &&
         entry.getter == unsupported && entry.setter == unsupported && !entry.userdata && !entry.root)
     {
         entry.getter = field_get;

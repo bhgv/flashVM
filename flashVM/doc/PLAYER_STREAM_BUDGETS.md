@@ -21,7 +21,7 @@ per-snapshot part before allocation; runtime payload limits remain independent.
 
 ## Preflight, acquisition and cleanup
 
-[fvm_desktop_audio_validate](../frontend/common/audio.h#L107) performs the same arithmetic in source order before
+[fvm_desktop_audio_validate](../frontend/common/audio.h#L108) performs the same arithmetic in source order before
 window/device acquisition. It temporarily prepares **PCM as well as ADPCM**, queries
 charges, closes each temporary and virtually retains its charge in the remaining
 budget. Thus a sequence whose completed snapshots fit, but whose later temporary
@@ -117,6 +117,6 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_DESKTOP_AUDIO_PREPARED_BYTES` | macro / define | [frontend/common/audio_memory.h:5](../frontend/common/audio_memory.h#L5) |
-| `fvm_desktop_audio_validate` | function | [frontend/common/audio.h:107](../frontend/common/audio.h#L107) |
+| `fvm_desktop_audio_validate` | function | [frontend/common/audio.h:108](../frontend/common/audio.h#L108) |
 | `FVM_DesktopStreamSegment` | struct | [frontend/common/audio.h:32](../frontend/common/audio.h#L32) |
 <!-- source-links:end -->

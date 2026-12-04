@@ -43,6 +43,7 @@ typedef struct FVM_DesktopSoundCompletion
 {
     unsigned long instance; /* Sound identity, zero marks a vacant slot. */
     unsigned long ticket;   /* Latest successful start of this instance. */
+    unsigned long scope;    /* Clip-wide stop selector, or zero for an untargeted Sound. */
     unsigned int sound_id;  /* Dictionary ID for named and authored stops. */
     double end_frame;       /* Exclusive native queue endpoint once all frames are mixed. */
     int streaming;          /* The PCM extent is still unknown or has not been mixed yet. */
@@ -99,9 +100,9 @@ extern "C"
 
 
 /* Validate supported unmuted root stream policy before native presentation/device acquisition.
-     * Up to MAX_SEGMENTS PCM, whole-packet ADPCM or supported MP3 headers, optionally with root StartSound; other
+     * Up to MAX_SEGMENTS PCM, whole-packet ADPCM or supported MP3 headers, optionally with StartSound; other
      * codec/excess UNSUPPORTED. Owner only; may allocate/copy/decode temporary sources; no
-     * device or callbacks. Referenced root MP3 events are fully validated once per distinct
+     * device or callbacks. Referenced authored MP3 events are fully validated once per distinct
      * sound ID before acquisition, including CRC; metadata-only and muted paths stay separate.
      * Core stream alignment errors propagate. */
 FVM_Result fvm_desktop_audio_validate(FVM_Context *);
@@ -115,7 +116,7 @@ FVM_Result fvm_desktop_audio_validate(FVM_Context *);
 FVM_Result fvm_desktop_audio_timeline(FVM_Context *, FVM_Object *, FVM_DesktopAudio *);
 
 
-/* Acquire native ownership for root events, prepared root streams, or their tracked composition.
+/* Acquire native ownership for authored events, prepared root streams, or their tracked composition.
      * Event preparation runs on owner outside worker mutex; aggregate native mixer/voice storage
      * obeys EVENT_BYTES. SyncNoMultiple includes queued/pending identity time until dequeue end.
      * Native output/ID/device/trace storage and VM memory are separate budgets; composition

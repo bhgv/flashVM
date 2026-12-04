@@ -256,11 +256,18 @@ FVM_Result stop(FVM_Context *context, FVM_Object *self, unsigned int argc, const
         return result == FVM_NOT_FOUND ? FVM_OK : result;
     }
     FVM_ScriptSoundRequest request = {};
-    const unsigned long instance = (!argc && stop_external(context, self)) || data->indexed[TARGET].object
-        ? static_cast<unsigned long>(data->indexed[INSTANCE].number) : 0;
     request.operation = FVM_SCRIPT_SOUND_STOP;
     request.sound_id = id;
-    request.instance = instance;
+    const FVM_Result scoped = copy_scope(context, data, request);
+    if (scoped != FVM_OK)
+    {
+        return scoped;
+    }
+    const bool external = !argc && stop_external(context, self);
+    if (external && !request.scope)
+    {
+        request.instance = static_cast<unsigned long>(data->indexed[INSTANCE].number);
+    }
     return fvm_linked_sound_deliver(context, root, request);
 }
 
@@ -273,6 +280,21 @@ FVM_Result get(FVM_Context *, FVM_Object *self, unsigned int, const FVM_Value *,
     if (data)
     {
         *out = data->indexed[slot];
+    }
+    return FVM_OK;
+}
+
+
+/* EN: Read effective volume for a Sound or its explicit clip.
+ * RU: Прочитать действующую громкость Sound или явно заданного клипа. */
+FVM_Result volume(FVM_Context *, FVM_Object *self, unsigned int, const FVM_Value *, FVM_Value *out, void *)
+{
+    FVM_Object *data = sound_state(self);
+    if (data)
+    {
+        FVM_ScriptSoundRequest request = {};
+        copy_transform(data, request);
+        *out = number(request.volume);
     }
     return FVM_OK;
 }
@@ -303,7 +325,7 @@ const fvm_connections::Binding bindings[] = { /* Append-only graph IDs for the s
     {5073, "attachSound", attach},
     {5074, "start", start},
     {5075, "stop", stop},
-    {5076, "getVolume", get<VOLUME>},
+    {5076, "getVolume", volume},
     {5077, "setVolume", set_volume},
     {5078, "getPan", get_pan},
     {5079, "setPan", set_pan},

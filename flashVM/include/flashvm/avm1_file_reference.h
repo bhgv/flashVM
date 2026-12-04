@@ -1,0 +1,83 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Owner-thread FileReference chooser and transfer contracts.
+ * RU: Контракты выбора и передачи файлов FileReference в потоке-владельце.
+ */
+#ifndef FLASHVM_AVM1_FILE_REFERENCE_H
+#define FLASHVM_AVM1_FILE_REFERENCE_H /* C89 file chooser and transfer API. */
+#include "value.h"
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+
+#define FVM_AVM1_FILE_BROWSE 1U   /* Open a single-file chooser. */
+#define FVM_AVM1_FILE_UPLOAD 2U   /* Upload the selected host-issued file. */
+#define FVM_AVM1_FILE_DOWNLOAD 3U /* Ask the user for a destination and download. */
+#define FVM_AVM1_FILE_CANCEL 4U   /* Cancel an outstanding serial. */
+
+#define FVM_AVM1_FILE_SELECTED 1U   /* The user authorized a file or destination. */
+#define FVM_AVM1_FILE_OPENED 2U     /* A transfer opened. */
+#define FVM_AVM1_FILE_PROGRESS 3U   /* A transfer advanced. */
+#define FVM_AVM1_FILE_COMPLETED 4U  /* A transfer completed successfully. */
+#define FVM_AVM1_FILE_CANCELLED 5U  /* The chooser or transfer was cancelled. */
+#define FVM_AVM1_FILE_IO_ERROR 6U   /* Local or transport I/O failed. */
+#define FVM_AVM1_FILE_HTTP_ERROR 7U /* The server returned an HTTP error. */
+#define FVM_AVM1_FILE_DENIED 8U     /* The host denied the operation. */
+
+
+/* EN: Borrowed chooser and transfer parameters.
+ * RU: Заимствованные параметры выбора и передачи файла. */
+typedef struct FVM_AVM1FileRequest
+{
+    unsigned int operation;  /* One FVM_AVM1_FILE request operation. */
+    unsigned long serial;    /* Nonzero request identity, including cancellation. */
+    unsigned long selection; /* Opaque host selection for an upload, otherwise zero. */
+    const char *source;      /* Source SWF URL, empty if unknown. */
+    const char *url;         /* Raw script URL for transfer, resolved by the host. */
+    const char *name;        /* Optional requested download basename, never a path. */
+    const FVM_Value *filters; /* Borrowed browse filter list, or null. */
+} FVM_AVM1FileRequest;
+
+
+/* EN: Borrowed update. SELECTED supplies an opaque nonzero token and basename.
+ * PROGRESS supplies received and total. HTTP_ERROR supplies the response status.
+ * RU: Заимствованное обновление. SELECTED содержит ненулевую метку и имя файла.
+ * PROGRESS содержит переданные байты и общий размер. HTTP_ERROR содержит статус. */
+typedef struct FVM_AVM1FileUpdate
+{
+    unsigned int event;     /* One FVM_AVM1_FILE update event. */
+    unsigned long selection; /* Host token, never supplied by ActionScript. */
+    const char *name;        /* Selected filename without directory components. */
+    const char *type;        /* Optional filename extension with a leading dot. */
+    size_t received;        /* Bytes transferred so far. */
+    size_t total;           /* Transfer or selected file size. */
+    unsigned int http_status; /* HTTP status for HTTP_ERROR. */
+} FVM_AVM1FileUpdate;
+
+
+/* [GC:] EN: Accept a request on the owner thread. Copy retained request data,
+ * authorize the source and user interaction, and pin the destination until
+ * completion or cancellation. Deliver updates after this callback returns.
+ * RU: Принять запрос из потока-владельца, скопировать нужные данные, проверить
+ * источник и согласие пользователя, закрепить получателя до окончания или
+ * отмены. Доставлять обновления после выхода из callback. */
+typedef FVM_Result (*FVM_AVM1FileHost)(FVM_Context *, FVM_Object *, const FVM_AVM1FileRequest *, void *);
+
+
+/* EN: Replace the borrowed host binding on the owner thread. Pending requests
+ * and selections from the old binding become stale.
+ * RU: Заменить обработчик и заимствованные данные в потоке-владельце. Запросы
+ * и выбранные файлы прежнего обработчика теряют силу. */
+FVM_API FVM_Result fvm_avm1_set_file_host(FVM_Context *, FVM_AVM1FileHost, void *);
+
+
+/* [GC:] EN: Deliver an update to a pinned object on its owner thread. The view
+ * is borrowed. Stale serials return FVM_NOT_FOUND without calling listeners.
+ * RU: Доставить заимствованное обновление закреплённому объекту в его потоке.
+ * Устаревший serial возвращает FVM_NOT_FOUND без вызова слушателей. */
+FVM_API FVM_Result fvm_avm1_file_update(FVM_Context *, FVM_Object *, unsigned long, const FVM_AVM1FileUpdate *);
+
+#ifdef __cplusplus
+}
+#endif
+#endif

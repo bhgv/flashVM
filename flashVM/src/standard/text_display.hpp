@@ -26,4 +26,12 @@ FVM_Result fvm_textfield_preview_paths(FVM_Context *, FVM_Object *, FVM_Path **s
  * контуром. Частично видимые контуры сохраняют форму. */
 FVM_Result fvm_textfield_visible_path(FVM_Context *, FVM_Object *, const FVM_TextPathRange *ranges,
     size_t count, FVM_Path **out);
+
+
+/* EN: Copy the visible glyphs for count HTML ranges, including their chosen
+ * underline style or the field's underline. The owner receives an owned path.
+ * RU: Скопировать видимые глифы count диапазонов HTML с их подчёркиванием
+ * или общим подчёркиванием поля. Поток владельца получает отдельный контур. */
+FVM_Result fvm_textfield_html_visible_path(FVM_Context *, FVM_Object *, const FVM_TextPathRange *ranges,
+    size_t count, bool underline, FVM_Path **out);
 #endif

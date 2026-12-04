@@ -137,7 +137,7 @@ sender.send("preview", "showMessage", {text: "Привет"});
 Аргументы копируются в AMF0 при вызове `send()`. Лимит сообщения составляет
 40 КиБ. Передаются обычные объекты, массивы, Date и XML, включая повторные
 ссылки и циклы. Декодированные объекты принадлежат контексту получателя.
-Контексты одного [`FVM_Runtime`](../src/core/runtime.hpp#L221) могут обмениваться сообщениями.
+Контексты одного [`FVM_Runtime`](../src/core/runtime.hpp#L259) могут обмениваться сообщениями.
 
 ## LocalConnection между процессами Linux
 
@@ -192,7 +192,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:166](../include/flashvm/movieclip.h#L166) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
-| `FVM_Runtime` | struct | [src/core/runtime.hpp:221](../src/core/runtime.hpp#L221) |
+| `FVM_Runtime` | struct | [src/core/runtime.hpp:259](../src/core/runtime.hpp#L259) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 | `OS_PORTS` | DEFS switch | [cmake/BuildDefinitions.cmake:11](../cmake/BuildDefinitions.cmake#L11) |
 <!-- source-links:end -->

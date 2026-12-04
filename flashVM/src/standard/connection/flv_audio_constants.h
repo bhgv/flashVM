@@ -6,8 +6,14 @@
 #define FVM_FLV_AUDIO_CONSTANTS_H /* Guard the private descriptor and buffering limits. */
 
 #define FVM_FLV_AUDIO_PCM_NATIVE 0U       /* PCM in the legacy host byte order. */
+#define FVM_FLV_AUDIO_ADPCM 1U            /* SWF adaptive DPCM with no explicit frame count. */
 #define FVM_FLV_AUDIO_MP3 2U              /* Complete MPEG Layer-III access units. */
 #define FVM_FLV_AUDIO_PCM_LE 3U           /* Little-endian PCM (8-bit samples remain unsigned). */
+#define FVM_FLV_AUDIO_NELLYMOSER_16K 4U   /* Mono Asao at a fixed 16 kHz. */
+#define FVM_FLV_AUDIO_NELLYMOSER_8K 5U    /* Mono Asao at a fixed 8 kHz. */
+#define FVM_FLV_AUDIO_NELLYMOSER 6U       /* Mono Asao at the FLV descriptor rate. */
+#define FVM_FLV_AUDIO_NELLYMOSER_RATE_16K 16000U /* Effective frequency of format 4. */
+#define FVM_FLV_AUDIO_NELLYMOSER_RATE_8K 8000U   /* Effective frequency of format 5. */
 #define FVM_FLV_AUDIO_AAC 10U             /* AAC configuration and raw access units. */
 #define FVM_FLV_AUDIO_AAC_CONFIG 0U       /* AAC packet carries AudioSpecificConfig. */
 #define FVM_FLV_AUDIO_AAC_RAW 1U          /* AAC packet carries one raw access unit. */

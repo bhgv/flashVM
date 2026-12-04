@@ -106,3 +106,40 @@ the documented runner/host policies; no roadmap stage is closed.
 а не подтверждение поведения завершения настоящего проигрывателя. Два исходных
 SWF 5/6 полностью совпали с эталонами; теперь проверены двенадцать проб с
 указанными режимами и политиками, без изменения файлов. Все стадии открыты.
+
+## Flash 7/8 literal and display-property probes
+
+The [AVM1 player fixture](../scripts/test_avm1_player_reference.py) verifies the
+literal reader shared by Push and ConstantPool. In the Flash Player 7/8 SWF
+path, four-byte UTF-8 produces U+FFFD. Encoded high and low surrogate units
+are preserved individually. The fixture checks `String.length`,
+`charCodeAt()` and relational comparisons using UTF-16 unit order.
+
+The same fixture checks mixed-case reads and assignments on supported classic
+MovieClip properties, both as explicit members and via a target path. It
+checks case-sensitive ordinary objects, `_root` and `_parent` in SWF 7/8.
+
+Сгенерированный SWF проверяет прямую загрузку строк и пул констант, замену
+четырёхбайтовой последовательности одним U+FFFD и сохранение отдельных
+суррогатов UTF-16. Проверяются чтение и запись классических полей MovieClip
+в смешанном регистре через имя и через путь. Обычные объекты, `_root` и
+`_parent` в SWF 7/8 проверяются с учётом регистра.
+
+Use the runner built with `FVM_BUILD_REFERENCE_RUNNER` to compare both SWF
+versions without a network provider. To capture the same checks from an
+original player, pass `--version 7` or `--version 8` and its command. The SWF
+submits a bounded form trace to the test's loopback server and includes the
+player's reported version in its output.
+
+Режим `--runner` проверяет обе версии SWF без сетевого провайдера.
+Для оригинального плеера укажите `--version 7` или `--version 8` и команду
+запуска. SWF передаёт трассу на локальный сервер, включая версию плеера.
+
+```sh
+python3 scripts/test_avm1_player_reference.py --runner build/flashvm_reference_swf
+python3 scripts/test_avm1_player_reference.py --version 8 --command wine /path/to/FlashPlayer.exe
+```
+
+[Literal reader](../src/core/string_pool.cpp) ·
+[MovieClip aliases](../src/avm1/scope_keywords.cpp) ·
+[Display properties](AVM1_DISPLAY_PROPERTIES.md)

@@ -38,12 +38,12 @@ typedef struct FVM_SWFSoundInfo
 #define FVM_SWF_SOUND_EVENT_STOP 32U        /* Request stopping this sound rather than starting it. */
 
 
-/* Copied root StartSound or DefineButtonSound metadata without scheduling or borrowing storage. */
+/* Copied timeline StartSound or DefineButtonSound metadata without scheduling or borrowing storage. */
 typedef struct FVM_SWFSoundEvent
 {
     unsigned long struct_size;   /* Required sizeof(FVM_SWFSoundEvent). */
     unsigned int sound_id;       /* Unique root DefineSound identifier, resolved by event_at. */
-    unsigned int frame;          /* One-based StartSound frame, zero for a button transition. */
+    unsigned int frame;          /* One-based frame within its timeline, zero for a button transition. */
     unsigned int flags;          /* SOUNDINFO presence and synchronization bits, preserved verbatim. */
     unsigned long in_point;      /* Raw 44100 Hz start position; zero when absent, presence distinguished by flags. */
     unsigned long out_point;     /* Raw 44100 Hz last-sample position; zero when absent, not an exclusive bound. */
@@ -66,7 +66,7 @@ typedef struct FVM_SWFSoundEnvelope
      * These queries allocate nothing and run on the context owner thread. */
 
 
-/* Count root StartSound and nonempty DefineButtonSound slots in file order. No playback or resource resolution. */
+/* Count root and sprite StartSound and nonempty DefineButtonSound slots in file order. No playback or resource resolution. */
 FVM_API FVM_Result fvm_swf_sound_event_count(FVM_Context *, size_t *);
 
 
@@ -74,7 +74,7 @@ FVM_API FVM_Result fvm_swf_sound_event_count(FVM_Context *, size_t *);
 FVM_API FVM_Result fvm_swf_sound_event_at(FVM_Context *, size_t, FVM_SWFSoundEvent *);
 
 
-/* Re-resolve a root event and copy one zero-based envelope point; no borrowed pointers escape. */
+/* Re-resolve an authored event and copy one zero-based envelope point; no borrowed pointers escape. */
 FVM_API FVM_Result fvm_swf_sound_event_envelope(FVM_Context *, size_t, size_t, FVM_SWFSoundEnvelope *);
 typedef struct FVM_SWFSoundVoice FVM_SWFSoundVoice; /* Host-owned native snapshot; close independently of VM lifetime. */
 
@@ -96,7 +96,7 @@ typedef struct FVM_SWFSoundVoiceInfo
 } FVM_SWFSoundVoiceInfo;
 
 
-/* Snapshot one root event's decoded interval and envelope; publish null on failure, reject stop controls. */
+/* Snapshot one authored event's decoded interval and envelope; publish null on failure, reject stop controls. */
 FVM_API FVM_Result fvm_swf_sound_voice_open(FVM_Context *, size_t, FVM_SWFSoundVoice **);
 
 

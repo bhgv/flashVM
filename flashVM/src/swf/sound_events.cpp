@@ -1,8 +1,11 @@
-/* FlashVM: allocation-free root StartSound/SOUNDINFO inspection.
- * These APIs preserve control records for host scheduling; they never play audio. */
+/* Copyright (c) 2026 bhgv
+ * EN: Inspect StartSound/SOUNDINFO from the root and authored sprites.
+ * RU: Просмотр StartSound/SOUNDINFO на корневой шкале и в авторских спрайтах.
+ */
 #include "../core/runtime.hpp"
 #include "../core/execution_work_scope.hpp"
 #include "reader.hpp"
+#include "format_constants.h"
 #include "sound_constants.h"
 #include "sound_event_constants.h"
 #include "sound_event_index.hpp"
@@ -77,98 +80,93 @@ FVM_Result event_body(FVM_SWFReader &reader,
 }
 
 
-/* Scan all root controls before publishing an event, count or envelope pointer. */
-FVM_Result event_lookup(FVM_Context *context,
-                        size_t ordinal,
-                        FVM_SWFSoundEvent *out,
-                        const unsigned char **envelope,
-                        size_t *count,
-                        unsigned int selected_frame = 0,
-                        fvm_detail::vector<size_t> *frame_ordinals = 0,
-                        unsigned int button = 0,
-                        unsigned int slot = 0)
-{ /* [GC:] Canonical bytes are context-owned; refuse reads during terminal collector phases. */
-    if (!context || context->destroying || context->gc_collecting || context->gc_releasing)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    if (!context->swf_info.declared_length)
-    {
-        return FVM_UNSUPPORTED;
-    }
+/* EN: Collect selected event, envelope or frame ordinals during a canonical scan.
+ * RU: Собрать выбранное событие, огибающую или номера событий кадра при разборе. */
+struct EventScan
+{
+    size_t ordinal;                           /* Queried global event ordinal. */
+    unsigned int selected_frame;              /* One-based frame to collect. */
+    unsigned int sprite;                      /* Definition ID of the frame owner, or zero. */
+    unsigned int button;                      /* Optional button identity for slot verification. */
+    unsigned int slot;                        /* Slot checked when button is nonzero. */
+    fvm_detail::vector<size_t> *frame_ordinals; /* Optional borrowed destination. */
+    size_t count;                             /* Number of canonical events scanned so far. */
+    bool found;                               /* Selected ordinal satisfies the query. */
+    FVM_SWFSoundEvent event;                   /* Copy of the selected event. */
+    const unsigned char *envelope;            /* Selected envelope, borrowed for the query. */
+};
 
 
-    FVM_ExecutionWorkScope work(context);
-    if (CHAR_BIT != FVM_SWF_SOUND_BYTE_BITS)
-    {
-        return FVM_UNSUPPORTED;
-    }
-    const fvm_detail::vector<unsigned char> &bytes = context->swf_bytes;
-    if (bytes.size() < FVM_SWF_SOUND_MIN_FILE_BYTES)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    size_t rectangle =
-        (FVM_SWF_SOUND_RECT_WIDTH_BITS +
-         FVM_SWF_SOUND_RECT_COORDINATES * (bytes[FVM_SWF_SOUND_FILE_PREFIX_BYTES] >> FVM_SWF_SOUND_RECT_WIDTH_SHIFT) +
-         FVM_SWF_SOUND_BYTE_ROUNDING) /
-        FVM_SWF_SOUND_BYTE_BITS;
-    if (rectangle > bytes.size() - FVM_SWF_SOUND_FILE_PREFIX_BYTES ||
-        bytes.size() - FVM_SWF_SOUND_FILE_PREFIX_BYTES - rectangle < FVM_SWF_SOUND_MOVIE_HEADER_BYTES)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    size_t at = FVM_SWF_SOUND_FILE_PREFIX_BYTES + rectangle + FVM_SWF_SOUND_MOVIE_HEADER_BYTES;
-    size_t events = 0;
+/* EN: Walk one bounded control stream and any immediate sprite definitions.
+ * RU: Разобрать ограниченный поток команд и его определения спрайтов. */
+FVM_Result scan_events(const unsigned char *bytes, size_t size, unsigned int id, unsigned int total,
+    unsigned int version, EventScan &scan, FVM_ExecutionWorkScope &work)
+{
+    size_t at = 0;
     unsigned int frame = 1;
-    bool found = false;
-    FVM_SWFSoundEvent selected;
-    const unsigned char *selected_envelope = 0;
-    while (at < bytes.size())
+    bool saw_event = false;
+    while (at < size)
     {
-        FVM_Result charged = work.step();
+        const FVM_Result charged = work.step();
         if (charged != FVM_OK)
         {
             return charged;
         }
-
-
-        FVM_SWFReader reader(bytes.begin() + at, bytes.size() - at);
-        unsigned int header = (unsigned int)reader.integer(FVM_SWF_SOUND_UI16_BYTES);
-        unsigned int tag = header >> FVM_SWF_TAG_CODE_SHIFT;
+        FVM_SWFReader reader(bytes + at, size - at);
+        const unsigned int header = (unsigned int)reader.integer(FVM_SWF_SOUND_UI16_BYTES);
+        const unsigned int tag = header >> FVM_SWF_TAG_CODE_SHIFT;
         unsigned long length = header & FVM_SWF_TAG_LENGTH_MASK;
         if (length == FVM_SWF_TAG_LENGTH_MASK)
         {
             length = reader.integer(FVM_SWF_SOUND_UI32_BYTES);
         }
-        if (!reader.good() || length > bytes.size() - at - reader.position())
+        if (!reader.good() || length > size - at - reader.position())
         {
             return FVM_INVALID_ARGUMENT;
         }
         at += reader.position();
+        if (tag == FVM_SWF_TAG_END)
+        {
+            if (length || (frame - 1 != total && (!id || frame != 1 || saw_event)))
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            if (!id && at != size)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            for (; at < size; ++at)
+            {
+                if (bytes[at])
+                {
+                    return FVM_INVALID_ARGUMENT;
+                }
+            }
+            return FVM_OK;
+        }
         if (tag == FVM_SWF_SOUND_EVENT_TAG)
         {
-            if (frame > context->swf_info.frame_count)
+            if (frame > total)
             {
                 return FVM_INVALID_ARGUMENT;
             }
             FVM_SWFSoundEvent current;
             const unsigned char *points = 0;
-            FVM_SWFReader body(bytes.begin() + at, (size_t)length);
-            FVM_Result result = event_body(body, bytes.begin() + at, frame, current, points, work, false);
+            FVM_SWFReader body(bytes + at, (size_t)length);
+            FVM_Result result = event_body(body, bytes + at, frame, current, points, work, false);
             if (result != FVM_OK || !body.finished())
             {
                 return result == FVM_OK ? FVM_INVALID_ARGUMENT : result;
             }
-            if (events == ordinal && out && !button)
+            if (scan.count == scan.ordinal && !scan.button)
             {
-                selected = current;
-                selected_envelope = points;
-                found = true;
+                scan.event = current;
+                scan.envelope = points;
+                scan.found = true;
             }
-            if (frame_ordinals && frame == selected_frame)
+            if (scan.frame_ordinals && id == scan.sprite && frame == scan.selected_frame)
             {
-                if (frame_ordinals->size() >= FVM_SWF_SOUND_MAX_FRAME_ORDINALS)
+                if (scan.frame_ordinals->size() >= FVM_SWF_SOUND_MAX_FRAME_ORDINALS)
                 {
                     return FVM_INVALID_ARGUMENT;
                 }
@@ -177,18 +175,19 @@ FVM_Result event_lookup(FVM_Context *context,
                 {
                     return result;
                 }
-                frame_ordinals->push_back(events);
+                scan.frame_ordinals->push_back(scan.count);
             }
-            ++events;
+            ++scan.count;
+            saw_event = true;
         }
         else if (tag == FVM_SWF_DEFINE_BUTTON_SOUND)
         {
-            if (context->swf_info.version < FVM_SWF_VERSION_2)
+            if (id || version < FVM_SWF_VERSION_2)
             {
                 return FVM_INVALID_ARGUMENT;
             }
             FVM_SWFButtonSoundEvents record;
-            const FVM_Result result = fvm_swf_button_sound_events(bytes.begin() + at, (size_t)length, record, work);
+            const FVM_Result result = fvm_swf_button_sound_events(bytes + at, (size_t)length, record, work);
             if (result != FVM_OK)
             {
                 return result;
@@ -199,57 +198,110 @@ FVM_Result event_lookup(FVM_Context *context,
                 {
                     continue;
                 }
-                if (events == ordinal && out && (!button || (record.id == button && i == slot)))
+                if (scan.count == scan.ordinal && (!scan.button || (record.id == scan.button && i == scan.slot)))
                 {
-                    selected = record.events[i];
-                    selected_envelope = record.envelopes[i];
-                    found = true;
+                    scan.event = record.events[i];
+                    scan.envelope = record.envelopes[i];
+                    scan.found = true;
                 }
-                ++events;
+                ++scan.count;
+            }
+        }
+        else if (tag == FVM_SWF_TAG_DEFINE_SPRITE)
+        {
+            FVM_SWFReader body(bytes + at, (size_t)length);
+            const unsigned int child = (unsigned int)body.integer(FVM_SWF_SOUND_UI16_BYTES);
+            const unsigned int child_frames = (unsigned int)body.integer(FVM_SWF_SOUND_UI16_BYTES);
+            if (id || !child || !body.good())
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            const FVM_Result result = scan_events(bytes + at + body.position(),
+                length - body.position(), child, child_frames, version, scan, work);
+            if (result != FVM_OK)
+            {
+                return result;
             }
         }
         else if (tag == FVM_SWF_TAG_SHOW_FRAME)
         {
-            if (length || frame > context->swf_info.frame_count)
+            if (length || frame > total)
             {
                 return FVM_INVALID_ARGUMENT;
             }
             ++frame;
         }
         at += (size_t)length;
-        if (tag == FVM_SWF_TAG_END)
-        {
-            if (length || at != bytes.size() || frame - 1 != context->swf_info.frame_count)
-            {
-                return FVM_INVALID_ARGUMENT;
-            }
-            if (out && !found)
-            {
-                return FVM_NOT_FOUND;
-            }
-            if (out)
-            {
-                FVM_SWFSoundInfo info;
-                info.struct_size = sizeof(info);
-                FVM_Result result = fvm_swf_sound_info(context, selected.sound_id, &info);
-                if (result != FVM_OK)
-                {
-                    return result;
-                }
-                *out = selected;
-                if (envelope)
-                {
-                    *envelope = selected_envelope;
-                }
-            }
-            if (count)
-            {
-                *count = events;
-            }
-            return FVM_OK;
-        }
     }
     return FVM_INVALID_ARGUMENT;
+}
+
+
+/* EN: Resolve an event or frame against the loaded canonical source, before publishing any result.
+ * RU: Найти событие или кадр в загруженном исходном SWF до публикации результата. */
+FVM_Result event_lookup(FVM_Context *context, size_t ordinal, FVM_SWFSoundEvent *out,
+    const unsigned char **envelope, size_t *count, unsigned int selected_frame = 0,
+    fvm_detail::vector<size_t> *frame_ordinals = 0, unsigned int button = 0, unsigned int slot = 0,
+    unsigned int sprite = 0)
+{
+    if (!context || context->destroying || context->gc_collecting || context->gc_releasing)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (!context->swf_info.declared_length || CHAR_BIT != FVM_SWF_SOUND_BYTE_BITS)
+    {
+        return FVM_UNSUPPORTED;
+    }
+
+    const fvm_detail::vector<unsigned char> &bytes = context->swf_bytes;
+    if (bytes.size() < FVM_SWF_SOUND_MIN_FILE_BYTES)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const size_t rectangle =
+        (FVM_SWF_SOUND_RECT_WIDTH_BITS +
+         FVM_SWF_SOUND_RECT_COORDINATES * (bytes[FVM_SWF_SOUND_FILE_PREFIX_BYTES] >> FVM_SWF_SOUND_RECT_WIDTH_SHIFT) +
+         FVM_SWF_SOUND_BYTE_ROUNDING) /
+        FVM_SWF_SOUND_BYTE_BITS;
+    if (rectangle > bytes.size() - FVM_SWF_SOUND_FILE_PREFIX_BYTES ||
+        bytes.size() - FVM_SWF_SOUND_FILE_PREFIX_BYTES - rectangle < FVM_SWF_SOUND_MOVIE_HEADER_BYTES)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const size_t at = FVM_SWF_SOUND_FILE_PREFIX_BYTES + rectangle + FVM_SWF_SOUND_MOVIE_HEADER_BYTES;
+    const FVM_SWFSoundEvent empty = {};
+    EventScan scan = {ordinal, selected_frame, sprite, button, slot, frame_ordinals, 0, false, empty, 0};
+    FVM_ExecutionWorkScope work(context);
+    const FVM_Result result = scan_events(bytes.begin() + at, bytes.size() - at, 0, context->swf_info.frame_count,
+        context->swf_info.version, scan, work);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (out)
+    {
+        if (!scan.found)
+        {
+            return FVM_NOT_FOUND;
+        }
+        FVM_SWFSoundInfo info;
+        info.struct_size = sizeof(info);
+        const FVM_Result resolved = fvm_swf_sound_info(context, scan.event.sound_id, &info);
+        if (resolved != FVM_OK)
+        {
+            return resolved;
+        }
+        *out = scan.event;
+        if (envelope)
+        {
+            *envelope = scan.envelope;
+        }
+    }
+    if (count)
+    {
+        *count = scan.count;
+    }
+    return FVM_OK;
 }
 } // namespace
 
@@ -284,7 +336,8 @@ FVM_Result fvm_swf_check_button_sound(FVM_Context *context, size_t ordinal, unsi
 }
 
 
-/* Count structurally valid controls, without resolving every resource dictionary ID. */
+/* EN: Count valid canonical controls into out without resolving every sound ID.
+ * RU: Сосчитать корректные команды в out без разрешения всех идентификаторов звуков. */
 extern "C" FVM_Result fvm_swf_sound_event_count(FVM_Context *context, size_t *out)
 {
     if (!out)
@@ -301,7 +354,8 @@ extern "C" FVM_Result fvm_swf_sound_event_count(FVM_Context *context, size_t *ou
 }
 
 
-/* Publish a copied event only after complete root-stream and selected resource validation. */
+/* EN: Copy the event at ordinal after validating the control streams and sound resource.
+ * RU: Скопировать событие ordinal после проверки потоков команд и звукового ресурса. */
 extern "C" FVM_Result fvm_swf_sound_event_at(FVM_Context *context, size_t ordinal, FVM_SWFSoundEvent *out)
 {
     if (!out || out->struct_size != sizeof(*out))
@@ -345,7 +399,8 @@ fvm_swf_sound_event_envelope(FVM_Context *context, size_t ordinal, size_t point,
 
 
 /* Build one canonical frame index transactionally; parsing and collection share native work. */
-FVM_Result fvm_swf_sound_frame_ordinals(FVM_Context *context, unsigned int frame, fvm_detail::vector<size_t> &out)
+FVM_Result fvm_swf_sound_frame_ordinals(FVM_Context *context, unsigned int frame, unsigned int sprite,
+    fvm_detail::vector<size_t> &out)
 {
     if (!context || context->destroying || context->gc_collecting || context->gc_releasing || !frame)
     {
@@ -355,14 +410,14 @@ FVM_Result fvm_swf_sound_frame_ordinals(FVM_Context *context, unsigned int frame
     {
         return FVM_UNSUPPORTED;
     }
-    if (frame > context->swf_info.frame_count)
+    if (!sprite && frame > context->swf_info.frame_count)
     {
         return FVM_INVALID_ARGUMENT;
     }
     try
     {
         fvm_detail::vector<size_t> pending;
-        FVM_Result result = event_lookup(context, 0, 0, 0, 0, frame, &pending);
+        FVM_Result result = event_lookup(context, 0, 0, 0, 0, frame, &pending, 0, 0, sprite);
         if (result == FVM_OK)
         {
             out.swap(pending);

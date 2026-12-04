@@ -298,6 +298,8 @@ static void verify_script_scope(FVM_Runtime *runtime, FVM_ExecutionMode mode)
         format(context, field, "Embedded fixture", "setTextFormat", false);
         expect(width(context, field) == (i == 0 ? 20 : 17), "kerning=false restores the original advances");
         format(context, field, "Embedded fixture", "setNewTextFormat", false);
+        fvm_value_boolean(&value, 1);
+        expect(fvm_object_set(context, field, "html", &value) == FVM_OK, "enable HTML interpretation");
         fvm_value_string(&value, "<font color='#000000' kerning='1'>AV</font>");
         expect(fvm_object_set(context, field, "htmlText", &value) == FVM_OK &&
             width(context, field) == (i == 0 ? 18 : 15), "a uniform HTML font can enable kerning");

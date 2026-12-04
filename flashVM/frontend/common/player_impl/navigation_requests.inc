@@ -53,7 +53,7 @@ static FVM_Result enqueue_with_data(FVM_Context *context,
     }
     if (!serial)
     {
-        status = fvm_movieclip_attached_to(context, target, navigation->root, &attached);
+        status = fvm_movieclip_stage_attached(context, target, navigation->root, &attached);
         if (status != FVM_OK || !attached)
         {
             return status != FVM_OK ? status : FVM_NOT_FOUND;

@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Parse bounded TextField HTML and retain its UTF-8 color spans.
- * RU: Разбор ограниченного HTML поля TextField и хранение цветовых диапазонов UTF-8.
+ * EN: Parse bounded TextField HTML and retain UTF-8 color and underline spans.
+ * RU: Разбор ограниченного HTML поля TextField с хранением цвета и подчёркивания.
  */
 #ifndef FVM_TEXT_HTML_HPP
 #define FVM_TEXT_HTML_HPP /* Guard text markup declarations. */
@@ -10,46 +10,76 @@
 #define FVM_TEXT_HTML_MAX_NESTING 64U        /* Bound nested font color changes. */
 #define FVM_TEXT_HTML_MAX_BYTES 65536U       /* Bound source markup before plain-text limits. */
 #define FVM_TEXT_HTML_STATE "_html_state"    /* Managed original markup and ordered spans. */
+#define FVM_TEXT_HTML_CONDENSE "_html_condense" /* Managed Boolean condenseWhite setting. */
 #define FVM_TEXT_HTML_KERNING_MIN_VERSION 8U  /* FONT kerning attribute on authored SWF text. */
+#define FVM_TEXT_HTML_TRIM_LEADING_MIN_VERSION 8U /* Condense leading whitespace in SWF 8. */
 
 
-/* EN: One contiguous plain-text range with the active HTML ink.
- * RU: Один диапазон открытого текста с текущим цветом HTML. */
+/* EN: Select interpretation of htmlText and its whitespace rules.
+ * RU: Выбор интерпретации htmlText и правил обработки пробелов. */
+enum FVM_TextHTMLMode
+{
+    FVM_TEXT_HTML_PLAIN,          /* The HTML property is disabled for this SWF field. */
+    FVM_TEXT_HTML_MARKUP,         /* Parse markup with literal whitespace. */
+    FVM_TEXT_HTML_CONDENSE_SPANS, /* Condense each text node in the older SWF profile. */
+    FVM_TEXT_HTML_CONDENSE_LINES  /* Condense across tags and omit leading line whitespace. */
+};
+
+
+/* EN: One contiguous plain-text range with the active HTML paint style.
+ * RU: Один диапазон открытого текста с действующим оформлением HTML. */
 struct FVM_TextHTMLRun
 {
     size_t first;       /* Inclusive UTF-8 byte boundary. */
     size_t last;        /* Exclusive UTF-8 byte boundary. */
-    unsigned long rgb; /* RGB24 or FVM_TEXT_HTML_DEFAULT_RGB. */
+    unsigned long rgb;  /* RGB24 or FVM_TEXT_HTML_DEFAULT_RGB. */
+    bool underline;     /* An enclosing U tag enables underlining. */
 };
 
 
-/* EN: Parse markup to plain text and color spans. Replace inherited kerning
+/* EN: Parse markup to plain text and paint spans. Replace inherited kerning
  * only if all actual text has the same effective kerning setting.
- * RU: Разобрать разметку на текст и цветовые диапазоны. Заменить
+ * RU: Разобрать разметку на текст и диапазоны оформления. Заменить
  * унаследованный кернинг, если он одинаков для всего текста. */
 FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vector<char> &plain,
-    fvm_detail::vector<FVM_TextHTMLRun> &runs, bool &kerning);
+    fvm_detail::vector<FVM_TextHTMLRun> &runs, bool &kerning, FVM_TextHTMLMode mode);
+
+
+/* [GC:] EN: Read the field's whitespace switch and HTML mode on the context owner.
+ * RU: Прочитать состояние пробелов и режим HTML поля в потоке владельца. */
+bool fvm_text_html_condense(const FVM_Object *field);
+FVM_Result fvm_text_html_mode(FVM_Context *, const FVM_Object *field, FVM_TextHTMLMode &mode);
 
 
 /* [GC:] EN: Prepare counted plain text and managed HTML metadata before editing the field.
  * RU: Подготовить строку и управляемые параметры HTML до изменения поля. */
 FVM_Result fvm_text_html_prepare(FVM_Context *, const FVM_Value &source, FVM_Value &plain, FVM_Object *&state,
-    bool &kerning);
+    bool &kerning, FVM_TextHTMLMode mode);
 
 
-/* [GC:] EN: Read validated color runs from a field's managed HTML record.
- * RU: Прочитать проверенные цветовые диапазоны из управляемой записи поля. */
+/* [GC:] EN: Read validated paint runs from a field's managed HTML record.
+ * RU: Прочитать проверенные диапазоны оформления из управляемой записи поля. */
 FVM_Result fvm_text_html_runs(FVM_Object *field, size_t bytes, fvm_detail::vector<FVM_TextHTMLRun> &runs);
 
 
-/* [GC:] EN: Stage color range adjustment for one plain-text replacement.
+/* [GC:] EN: Read effective color and underline over [first,last) in a field
+ * of bytes UTF-8 bytes. Modify the new format, using null for mixed values
+ * and inheriting rgb and underline from the uniform field style.
+ * RU: Прочитать действующий цвет и подчёркивание [first,last) поля из
+ * bytes байтов UTF-8. Обновить format, применяя null для разных значений
+ * и наследуя rgb и underline из общей настройки. */
+FVM_Result fvm_text_html_format(FVM_Object *field, size_t bytes, size_t first, size_t last, unsigned long rgb,
+    bool underline, FVM_Object *format);
+
+
+/* [GC:] EN: Stage paint range adjustment for one plain-text replacement.
  * RU: Подготовить обновление диапазонов для одной замены текста. */
 FVM_Result fvm_text_html_replace(FVM_Context *, FVM_Object *field, size_t bytes,
     size_t first, size_t last, size_t inserted, FVM_Object *&state);
 
 
-/* [GC:] EN: Return authored markup, or reconstruct escaped text and surviving color spans.
- * RU: Вернуть исходную разметку либо восстановить экранированный текст и оставшиеся цвета. */
+/* [GC:] EN: Return authored markup, or reconstruct escaped text and surviving styles.
+ * RU: Вернуть исходную разметку либо восстановить экранированный текст и оформление. */
 FVM_Result fvm_text_html_get(FVM_Context *, FVM_Object *field, const char *text, size_t size, FVM_Value *out);
 
 

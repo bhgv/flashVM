@@ -167,6 +167,10 @@ if(FVM_BUILD_REFERENCE_RUNNER)
             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/test_reference_runner.py
                             $<TARGET_FILE:flashvm_reference_swf>)
         set_tests_properties(flashvm_reference_runner PROPERTIES TIMEOUT 60)
+        add_test(NAME flashvm_avm1_player_reference
+            COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/test_avm1_player_reference.py
+                            --runner $<TARGET_FILE:flashvm_reference_swf>)
+        set_tests_properties(flashvm_avm1_player_reference PROPERTIES TIMEOUT 60)
     endif()
 endif()
 

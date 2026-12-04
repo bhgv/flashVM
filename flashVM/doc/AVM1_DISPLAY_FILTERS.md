@@ -45,8 +45,10 @@ clipping stay the same. Scale changes and fractional movement can require
 another rasterization.
 
 A filtered layer can reuse its pixels across captures with matching nested
-effects. Its key includes the nested blending and filter settings. Deferred
-paints, mask groups and nested optional bitmap caches use ordinary replay.
+effects and mask coverage. Its key includes nested blending, filter settings
+and mask paint inputs. The raster worker can resolve a small deferred bitmap
+and compare its immutable pixels. Nested optional bitmap caches fall back to
+ordinary replay.
 
 Each context retains up to 16 layers and 8 MiB of keys and pixels. An eligible
 layer uses up to 1 MiB of RGBA pixels and up to 256 KiB of input data. The
@@ -55,6 +57,22 @@ exceed the cache limits use ordinary replay. A synchronous draw checks the copie
 before starting an optional capture. Detached jobs hold the cache without any
 ActionScript objects. They composite the retained source over the current
 backdrop each time.
+
+## Mask a bitmap-cached clip
+
+In SWF 8, assign `cacheAsBitmap = true` to a mask and its target before
+calling `target.setMask(mask)`. The visible target uses the mask's rendered
+alpha, including opacity in fills, strokes and filtered pixels. A filter
+also enables bitmap caching for its clip. A hidden mask can still supply
+coverage. If the mask uses vector rendering, its fill geometry supplies the
+coverage. A cached mask with an uncached target hides the target, as observed
+in Flash Player 8.0.22. [ActionScript 2.0 reference](https://open-flash.github.io/mirrors/learning-as2.pdf#page=540)
+· [Raster verification](../tests/raster_mask_cache.cpp)
+
+Filters on leaf paints sample the complete source before clipping their
+output to the viewport when the work plane fits the raster budget. For
+example, a blurred shape outside the viewport can appear at the viewport
+edge.
 
 ## Displace a bitmap
 

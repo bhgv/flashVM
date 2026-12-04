@@ -28,11 +28,31 @@ field, set and read the selection and query the caret. The SDL host feeds
 committed UTF-8 through the same C input interface as embedders.
 [Text input API](INPUT_TEXT.md) · [Selection](SELECTION.md)
 
-HTML supports nested font colors, paragraphs, line breaks and named or numeric
-entities. `htmlText` retains the source until an edit and preserves the color
-spans in the edited markup. The renderer uses the field's font for
-the resulting text. Mixed font faces and sizes within a field, CSS and inline
-images remain open. Historical local-encoding conversion is pending.
+HTML supports nested font colors, `<u>` underlining, paragraphs, line breaks and
+named or numeric entities. `htmlText` retains the uncondensed source until an
+edit. Edits preserve the color and underline spans in the regenerated markup.
+The renderer shapes the field in its selected font and paints both decorations
+in the corresponding text ranges. `getTextFormat()` and its UTF-16 range
+overloads report the effective color and underline. Each property reads as
+`null` if it differs within the requested range.
+
+Set `html = true` to interpret a loaded field's `htmlText` as markup.
+`condenseWhite` controls subsequent HTML assignments and defaults to `false`.
+When enabled, sequential literal spaces, tabs and line breaks contract to one
+space. Explicit tags and entities retain their breaks and spaces. The SWF 7
+profile collapses each text node and drops standalone whitespace nodes.
+The SWF 8 profile collapses across tags and drops line-leading whitespace.
+The older and newer behaviors were observed on Flash Player 7.0.19.0 and
+8.0.22.0 respectively. FlashVM's text layout uses LF for explicit HTML breaks.
+Unchanged HTML-disabled fields read and write literal text through `htmlText`.
+
+Mixed faces and sizes within one field, CSS, inline images and Flash's
+complete canonical HTML serialization remain open. Historical local-encoding
+conversion is pending.
+[HTML parser](../src/standard/text_html.cpp) ·
+[Portable HTML ranges](../src/standard/text_html_state.cpp) ·
+[TextField rendering](../src/standard/movieclip_text_html.inc) ·
+[Timeline and raster tests](../tests/swf_edit_text.cpp)
 
 Password fields shape an asterisk per Unicode scalar using the active device
 font and preserve line breaks. Scripts read and edit the original text using

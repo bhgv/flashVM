@@ -185,17 +185,44 @@ FVM_Result fvm_textfield_preview_paths(FVM_Context *c, FVM_Object *object, FVM_P
 }
 
 
+/* EN: Locate the span containing cluster in count ordered UTF-8 ranges.
+ * Return count when no range contains that byte.
+ * RU: Найти позицию cluster в count упорядоченных диапазонах UTF-8.
+ * Вернуть count, если байт не входит ни в один диапазон. */
+template <typename Range>
+static size_t glyph_range(const Range *ranges, size_t count, size_t cluster)
+{
+    size_t low = 0;
+    size_t high = count;
+    while (low < high)
+    {
+        const size_t middle = low + (high - low) / 2;
+        if (ranges[middle].last <= cluster)
+        {
+            low = middle + 1;
+        }
+        else
+        {
+            high = middle;
+        }
+    }
+    return low < count && ranges[low].first <= cluster ? low : count;
+}
+
+
 /* EN: Export selected or uniform contours from the cached layout of object
- * in c. Validate count byte ranges if selected, omitting uniform underline.
+ * in c. Validate count byte ranges if selected. An HTML selection may request
+ * decorations of the chosen ranges, including an explicit underline.
  * visible restricts paint to the clip. Return a detached path via out, or
  * clear it on failure. Only the owner thread reads the layout.
  * RU: Скопировать выбранные или единообразные контуры раскладки object в c.
- * При selected проверить count байтовых диапазонов и пропустить общее
- * подчёркивание. visible ограничивает отрисовку рамкой. Передать отдельный
+ * При selected проверить count байтовых диапазонов. Выделение HTML может
+ * запрашивать оформление, включая подчёркивание. visible ограничивает
+ * отрисовку рамкой. Передать отдельный
  * контур в out или очистить out при ошибке. Раскладку читает поток владельца. */
 static FVM_Result textfield_paths(
     FVM_Context *c, FVM_Object *object, const FVM_TextPathRange *ranges, size_t count, bool selected,
-    bool visible, FVM_Path **out)
+    bool visible, FVM_Path **out, bool html_selection = false, bool inline_underline = false)
 {
     if (!out)
     {
@@ -243,6 +270,44 @@ static FVM_Result textfield_paths(
     }
     const FVM_PathBounds clip = {viewport.clip_x, viewport.clip_y,
         viewport.clip_x + viewport.clip_width, viewport.clip_y + viewport.clip_height};
+
+    fvm_detail::vector<FVM_TextHTMLRun> markup;
+    bool markup_underline = false;
+    const bool uniform_underline = !selected && field->current.underline;
+    const bool selected_underline = html_selection && (inline_underline || field->current.underline);
+    if (!selected && !uniform_underline)
+    {
+        try
+        {
+            result = fvm_text_html_runs(object, field->text_size, markup);
+        }
+        catch (const std::bad_alloc &)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        for (size_t i = 0; i < markup.size() && !markup_underline; ++i)
+        {
+            markup_underline = markup[i].underline;
+        }
+    }
+    FVM_FontUnderlineMetrics underline = {0, 0};
+    if (uniform_underline || selected_underline || markup_underline)
+    {
+        FontOwner font;
+        result = open_font(c, field->current, &font.font);
+        if (result == FVM_OK)
+        {
+            result = fvm_font_underline_metrics(font.font, &underline);
+        }
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+    }
     FVM_Path *path = 0;
     result = fvm_path_create(&path);
     if (result != FVM_OK)
@@ -256,27 +321,9 @@ static FVM_Result textfield_paths(
         FVM_TextLayoutGlyph glyph;
         FVM_TextLayoutLine line;
         result = fvm_text_layout_glyph(field->layout, i, &glyph);
-        if (result == FVM_OK && selected)
+        if (result == FVM_OK && selected && glyph_range(ranges, count, glyph.shaped.cluster) == count)
         {
-            /* Visual bidi order need not follow source order: search each cluster. */
-            size_t low = 0;
-            size_t high = count;
-            while (low < high)
-            {
-                size_t middle = low + (high - low) / 2;
-                if (ranges[middle].last <= glyph.shaped.cluster)
-                {
-                    low = middle + 1;
-                }
-                else
-                {
-                    high = middle;
-                }
-            }
-            if (low == count || glyph.shaped.cluster < ranges[low].first)
-            {
-                continue;
-            }
+            continue;
         }
 
         if (result == FVM_OK)
@@ -288,17 +335,20 @@ static FVM_Result textfield_paths(
             const double x = 2 + field_line_shift(field, line) + viewport.offset_x;
             result = fvm_text_layout_append_glyph(field->layout, i, x, 2 + viewport.offset_y,
                 visible ? &clip : 0, path);
+            const size_t span = markup_underline ? glyph_range(markup.begin(), markup.size(), glyph.shaped.cluster) :
+                markup.size();
+            if (result == FVM_OK && (selected_underline || (span < markup.size() && markup[span].underline)))
+            {
+                const double y = 2 + line.baseline + viewport.offset_y + underline.center_y - underline.thickness / 2;
+                if (!visible || (y + underline.thickness > clip.y_min && y < clip.y_max))
+                {
+                    result = preview_box(path, x + glyph_left(glyph), y, glyph.shaped.x_advance, underline.thickness);
+                }
+            }
         }
     }
-    if (result == FVM_OK && !selected && field->current.underline)
+    if (result == FVM_OK && uniform_underline)
     {
-        FontOwner font;
-        FVM_FontUnderlineMetrics underline;
-        result = open_font(c, field->current, &font.font);
-        if (result == FVM_OK)
-        {
-            result = fvm_font_underline_metrics(font.font, &underline);
-        }
         for (size_t i = 0; result == FVM_OK && i < metrics.line_count; ++i)
         {
             FVM_TextLayoutLine line;
@@ -356,4 +406,12 @@ FVM_Result fvm_textfield_visible_path(FVM_Context *c, FVM_Object *object, const 
     size_t count, FVM_Path **out)
 {
     return textfield_paths(c, object, ranges, count, ranges != 0, true, out);
+}
+
+
+/* EN/RU: See text_display.hpp. / См. text_display.hpp. */
+FVM_Result fvm_textfield_html_visible_path(FVM_Context *c, FVM_Object *object, const FVM_TextPathRange *ranges,
+    size_t count, bool underline, FVM_Path **out)
+{
+    return textfield_paths(c, object, ranges, count, true, true, out, true, underline);
 }

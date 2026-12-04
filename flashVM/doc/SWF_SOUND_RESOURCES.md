@@ -283,14 +283,13 @@ destruction, GC collection and release with INVALID_ARGUMENT. A context without
 canonical loaded SWF returns UNSUPPORTED. No allocations, host callbacks,
 managed roots or output activation occur. Ordinary nonterminal native callbacks
 can query events. Both FWS and CWS use the same context-owned canonical bytes.
-Every query scans the full root stream and validates StartSound and
-DefineButtonSound bodies. It rejects
-reserved flag bits, incomplete/trailing fields and envelope levels above unity,
-and requires an exact ShowFrame count matching the declared frame count plus
-an exact terminal End. Controls beyond declared frames are invalid. Other tag
-bodies and nested sprite timelines are not inspected by this scanner; this is not
-a full SWF validator. StartSound2 and streaming controls are not
-included. Repeated queries are linear scans, with no persistent event cache.
+Every query scans the root and authored sprite timelines and validates
+StartSound and DefineButtonSound bodies. It rejects reserved flag bits,
+incomplete or trailing fields, envelope levels above unity and sounds outside
+declared frames. It also checks the frame boundaries and End tags of each
+timeline. The scanner treats other tag bodies as opaque. StartSound2 and
+streaming controls are outside the event index. Repeated queries are linear
+scans with no persistent event cache.
 
 ### fvm_swf_sound_event_count
 
@@ -305,7 +304,7 @@ otherwise well-formed event referencing an absent definition remains countable.
 
 ### fvm_swf_sound_event_at
 
-Arguments: owning context, zero-based root event ordinal, required initialized
+Arguments: owning context, zero-based authored event ordinal, required initialized
 [FVM_SWFSoundEvent](../include/flashvm/swf_sound.h#L42) output. Wrong struct_size/null output returns INVALID_ARGUMENT.
 After full control validation, the selected ID is resolved through
 [fvm_swf_sound_info](../include/flashvm/swf_sound.h#L174): NOT_FOUND means missing ordinal or missing sound; duplicate
@@ -329,8 +328,8 @@ identity across successful reloads.
 
 ### Русский контракт событий
 
-Три API читают корневые StartSound и непустые звуки DefineButtonSound в порядке
-тегов из canonical FWS/CWS после
+Три API читают StartSound корня и спрайтов, а также непустые звуки
+DefineButtonSound в порядке тегов из canonical FWS/CWS после
 [fvm_load_memory](../include/flashvm/flashvm.h#L90), без воспроизведения. event_count получает context и обязательный
 size_t*: считает синтаксически корректные события, но не разрешает ID звука.
 event_at получает context, ordinal с нуля и [FVM_SWFSoundEvent](../include/flashvm/swf_sound.h#L42)* с точным
@@ -345,7 +344,7 @@ UNSUPPORTED — нет загруженного SWF/неподдерживаем
 возвращает NOT_FOUND из-за отсутствующей ссылки: разрешение ID выполняют at и
 envelope. Неподдерживаемый декодер не препятствует чтению метаданных ресурса.
 
-frame начинается с 1 для StartSound и равен 0 для перехода кнопки. flags
+frame начинается с 1 в шкале соответствующего клипа для StartSound и равен 0 для перехода кнопки. flags
 сохраняет шесть бит SOUNDINFO. in_point/out_point —
 исходные позиции clock 44100 Hz, OutPoint означает последний сэмпл. loop_count и
 число точек сохраняются как в файле. Отсутствующие поля равны нулю; наличие
@@ -357,10 +356,9 @@ frame начинается с 1 для StartSound и равен 0 для пер�
 Операции выполняются на VM-потоке вне destruction/GC collection/release,
 не выделяют память и не вызывают host/GC. Копии не содержат borrowed pointers и
 живут независимо от reload/context; последующий запрос ordinal относится уже к
-текущему файлу. Каждое чтение полностью проверяет корневые StartSound и
-DefineButtonSound, reserved
-bits, размеры, уровни и точное число ShowFrame/End. Остальные тела тегов и sprites
-не проверяются. StartSound2 и потоковый звук пока не входят в этот API.
+текущему файлу. Каждое чтение проверяет StartSound корня и спрайтов,
+DefineButtonSound, зарезервированные биты, размеры, уровни и границы шкал.
+Остальные тела тегов остаются непрозрачными для этого чтения. StartSound2 и потоковый звук пока не входят в этот API.
 Это подготовка данных для планировщика, не автоматическое timeline playback.
 
 Shared metadata work and unchanged-output errors (v0.639):

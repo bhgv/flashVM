@@ -72,7 +72,7 @@ acceptance. All nine roadmap stages remain open.
 | --- | --- |
 | `stream_authorized` | [frontend/common/audio.c:168](../frontend/common/audio.c#L168) |
 | `refill_stream` | [frontend/common/audio.c:198](../frontend/common/audio.c#L198) |
-| [`fvm_desktop_audio_stream_pending`](../frontend/common/audio.h#L192) | [frontend/common/audio.c:625](../frontend/common/audio.c#L625) |
+| [`fvm_desktop_audio_stream_pending`](../frontend/common/audio.h#L193) | [frontend/common/audio.c:625](../frontend/common/audio.c#L625) |
 
 ## Revision validation
 
@@ -100,5 +100,5 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_desktop_audio_stream_pending` | function | [frontend/common/audio.h:192](../frontend/common/audio.h#L192) |
+| `fvm_desktop_audio_stream_pending` | function | [frontend/common/audio.h:193](../frontend/common/audio.h#L193) |
 <!-- source-links:end -->

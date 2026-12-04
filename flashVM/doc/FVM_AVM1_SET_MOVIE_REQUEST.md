@@ -14,15 +14,16 @@ FVM_Result fvm_avm1_set_movie_request(FVM_Context *context,
 `context` is the live owner context with its standard objects installed
 before script execution. `request` is invoked synchronously on that
 context's owner thread. The callback receives the context, loader, target,
-URL bytes, URL byte count and `userdata`. A null URL with a count of zero
+URL bytes, URL byte count and `userdata`. A null loader selects numbered
+navigation without MovieClipLoader events. A null URL with a count of zero
 selects unload. Return [`FVM_OK`](../include/flashvm/flashvm.h#L44) when the queue accepts the operation.
 The ActionScript method reports true for acceptance and false for a
 decline. [`FVM_OUT_OF_MEMORY`](../include/flashvm/flashvm.h#L46) propagates as a VM error.
 
-Copy the counted URL and pin the loader and target with `fvm_gc_pin()`
+Copy the counted URL and pin the target and any supplied loader with `fvm_gc_pin()`
 if the queue retains them. Perform I/O outside the callback. At a safe
 point on the owner thread, report transfer events with
-`fvm_avm1_movie_load_event()`. Release both pins when the request has
+`fvm_avm1_movie_load_event()` when the loader is supplied. Release the pins when the request has
 finished or is cancelled.
 
 The context borrows `userdata` until the next registration or context
@@ -34,7 +35,7 @@ context state or a null callback accompanied by nonnull userdata.
 The desktop binding demonstrates queue registration. Call
 `fvm_avm1_set_movie_request(context, 0, 0)` to disable requests while
 keeping the context alive.
-[Declaration](../include/flashvm/avm1_movie_loader.h) · [Desktop binding](../frontend/common/player_impl/navigation_bindings.inc)
+[Declaration](../include/flashvm/avm1_movie_loader.h) · [Desktop binding](../frontend/common/player_impl/navigation_bindings.inc) · [Stage membership](FVM_MOVIECLIP_STAGE_ATTACHED.md)
 
 <!-- source-links:start -->
 ## Исходники / Source declarations
@@ -45,10 +46,10 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_avm1_movie_load_event` | function | [include/flashvm/avm1_movie_loader.h:37](../include/flashvm/avm1_movie_loader.h#L37) |
-| `fvm_avm1_set_movie_request` | function | [include/flashvm/avm1_movie_loader.h:28](../include/flashvm/avm1_movie_loader.h#L28) |
-| `FVM_AVM1MovieRequest` | callback typedef | [include/flashvm/avm1_movie_loader.h:23](../include/flashvm/avm1_movie_loader.h#L23) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:305](../src/core/runtime.hpp#L305) |
+| `fvm_avm1_movie_load_event` | function | [include/flashvm/avm1_movie_loader.h:39](../include/flashvm/avm1_movie_loader.h#L39) |
+| `fvm_avm1_set_movie_request` | function | [include/flashvm/avm1_movie_loader.h:30](../include/flashvm/avm1_movie_loader.h#L30) |
+| `FVM_AVM1MovieRequest` | callback typedef | [include/flashvm/avm1_movie_loader.h:25](../include/flashvm/avm1_movie_loader.h#L25) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:343](../src/core/runtime.hpp#L343) |
 | `fvm_gc_pin` | function | [include/flashvm/gc.h:60](../include/flashvm/gc.h#L60) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

@@ -113,7 +113,7 @@ onEnterFrame продолжает вызываться: это не закрыт
 старых PCM worker, mixer, queue и device до потенциально долгого join сети.
 Счётчики events/stops/underruns остаются накопительными. Обычный close затем
 безопасен. При mute аудиоустройство не нужно. Приватный helper
-[fvm_desktop_audio_clear](../frontend/common/audio.h#L197) не меняет экспортируемый ABI
+[fvm_desktop_audio_clear](../frontend/common/audio.h#L198) не меняет экспортируемый ABI
 хоста и самостоятельный C API очистки.
 
 Отказ памяти до публикации сохраняет содержимое и native producers. Ошибка после
@@ -169,12 +169,12 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_desktop_audio_clear` | function | [frontend/common/audio.h:197](../frontend/common/audio.h#L197) |
+| `fvm_desktop_audio_clear` | function | [frontend/common/audio.h:198](../frontend/common/audio.h#L198) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_movieclip_attached_to` | function | [include/flashvm/movieclip.h:280](../include/flashvm/movieclip.h#L280) |
 | `FVM_MOVIECLIP_QUERY_MAX_DEPTH` | macro / define | [include/flashvm/movieclip.h:273](../include/flashvm/movieclip.h#L273) |
-| `fvm_movieclip_unload` | function | [include/flashvm/movieclip.h:292](../include/flashvm/movieclip.h#L292) |
+| `fvm_movieclip_unload` | function | [include/flashvm/movieclip.h:298](../include/flashvm/movieclip.h#L298) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 <!-- source-links:end -->

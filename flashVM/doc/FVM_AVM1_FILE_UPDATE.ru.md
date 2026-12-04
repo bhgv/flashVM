@@ -1,0 +1,31 @@
+# fvm_avm1_file_update
+
+[English](FVM_AVM1_FILE_UPDATE.md) · [AVM1](AVM1_HOST_SERVICES.ru.md)
+
+```c
+FVM_Result fvm_avm1_file_update(FVM_Context *context, FVM_Object *file, unsigned long serial, const FVM_AVM1FileUpdate *update);
+```
+
+Доставляет событие выбора или передачи в потоке-владельце после возврата из обработчика запроса. Передайте закреплённый FileReference, его ненулевой serial и заимствованное событие. Диалог возвращает разрешённую пользователем непрозрачную метку и имя файла через SELECTED. Для передачи используйте OPENED, PROGRESS и COMPLETED. Для отказа или остановки используйте HTTP_ERROR, IO_ERROR, DENIED либо CANCELLED. Обработчик итогового события может начать другой запрос.
+
+Возвращает [FVM_NOT_FOUND](../include/flashvm/flashvm.h#L49) для устаревшего serial и [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) при ошибочных данных или доставке внутри обработчика хоста. Иначе результат соответствует доставке события. Хост снимает удержание, когда оно больше не требуется.
+
+[C ABI](../include/flashvm/avm1_file_reference.h) · [Source / Исходник](../src/standard/file_reference.cpp)
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_avm1_file_update` | function | [include/flashvm/avm1_file_reference.h:78](../include/flashvm/avm1_file_reference.h#L78) |
+| `FVM_AVM1FileUpdate` | struct | [include/flashvm/avm1_file_reference.h:46](../include/flashvm/avm1_file_reference.h#L46) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:343](../src/core/runtime.hpp#L343) |
+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
+| `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:208](../src/core/runtime.hpp#L208) |
+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
+<!-- source-links:end -->

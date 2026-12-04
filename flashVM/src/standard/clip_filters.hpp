@@ -23,6 +23,11 @@ bool fvm_clip_filters_install_textfield(FVM_Context *, FVM_Object *);
 bool fvm_clip_cache_requested(const FVM_Object *state);
 
 
+/* EN: Include implicit bitmap caching from filters in the internal display state.
+ * RU: Учесть неявное растровое кэширование фильтров во внутреннем состоянии сцены. */
+bool fvm_clip_uses_bitmap_cache(const FVM_Object *state);
+
+
 /* [GC:] EN: Decode SWF or script settings and fill the zero-initialized array of borrowed maps.
  * RU: Декодировать параметры SWF или скрипта и заполнить обнулённый массив заимствованных карт. */
 FVM_Result fvm_clip_filter_values(FVM_Object *, const FVM_Value &, fvm_detail::vector<FVM_DisplayFilter> &,

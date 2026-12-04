@@ -1,6 +1,7 @@
 /* Same-context clip content replacement, retained source bases and form-variable assignment. */
 #include "../core/runtime.hpp"
 #include "movieclip_storage.hpp"
+#include "movieclip_levels.hpp"
 #include "movieclip_construction.hpp"
 #include "movieclip_content.hpp"
 #include "movieclip_state.hpp"
@@ -51,6 +52,8 @@ FVM_Result publish_content(FVM_Context *c, FVM_Object *target, FVM_Object *old, 
     FVM_Result r;
     const char *preserve[] = {"parent",
                               "depth",
+                              FVM_MOVIECLIP_LEVEL_KEY,
+                              FVM_MOVIECLIP_LEVEL_VISIBLE_KEY,
                               "detached",
                               "avm1_parent",
                               "basis_x",
@@ -484,6 +487,12 @@ extern "C" FVM_Result fvm_movieclip_unload(FVM_Context *c, FVM_Object *target)
 
         /* [GC:] Keep every temporary graph and old child edge reachable until publication. */
         FVM_NativeCallGuard guard(c);
+        unsigned long level = 0;
+        if (old->properties.find(FVM_MOVIECLIP_LEVEL_KEY) != old->properties.end() &&
+            integer_field(old, FVM_MOVIECLIP_LEVEL_KEY, FVM_MOVIECLIP_LEVEL_MAX, level) != FVM_OK)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
         FVM_Object *fresh = 0;
         FVM_Result r = fvm_movieclip_empty_content(c, &fresh);
         if (r != FVM_OK)
@@ -512,7 +521,12 @@ extern "C" FVM_Result fvm_movieclip_unload(FVM_Context *c, FVM_Object *target)
         {
             return r;
         }
-        return publish_content(c, target, old, next);
+        r = publish_content(c, target, old, next);
+        if (r == FVM_OK)
+        {
+            fvm_movieclip_levels::forget(c, level, target);
+        }
+        return r;
     }
     catch (const std::bad_alloc &)
     {

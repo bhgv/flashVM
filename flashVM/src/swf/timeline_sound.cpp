@@ -18,7 +18,7 @@ namespace
 /* EN: Validate a DefineButtonSound against known sounds and assign its root ordinals.
  * RU: Проверить ссылки DefineButtonSound на известные звуки и назначить номера событий. */
 FVM_Result assign_button_sound(FVM_Context *context, const unsigned char *bytes, size_t size,
-    const fvm_detail::map<unsigned long, bool> &known, FVM_SWFButtonResources &buttons, Timeline &timeline)
+    const fvm_detail::map<unsigned long, bool> &known, FVM_SWFButtonResources &buttons, size_t &sound_events)
 {
     FVM_ExecutionWorkScope work(context);
     FVM_SWFButtonSoundEvents record;
@@ -45,7 +45,7 @@ FVM_Result assign_button_sound(FVM_Context *context, const unsigned char *bytes,
         {
             return FVM_INVALID_ARGUMENT;
         }
-        button.sounds[i] = timeline.sound_events++;
+        button.sounds[i] = sound_events++;
     }
     button.authored_sounds = true;
     return FVM_OK;
@@ -55,12 +55,12 @@ FVM_Result assign_button_sound(FVM_Context *context, const unsigned char *bytes,
 
 /* EN/RU: See timeline.hpp. / См. timeline.hpp. */
 FVM_Result read_timeline_sound(FVM_Context *context, const fvm_detail::vector<unsigned char> &bytes,
-    size_t offset, size_t size, unsigned int tag, unsigned int version, unsigned int frame, Timeline &timeline,
+    size_t offset, size_t size, unsigned int tag, unsigned int version, unsigned int frame, Timeline &timeline, size_t &sound_events,
     fvm_detail::map<unsigned long, bool> &known, FVM_SWFButtonResources &buttons)
 {
-    if (timeline.id)
+    if (timeline.id && tag != FVM_SWF_SOUND_EVENT_TAG)
     {
-        return FVM_UNSUPPORTED;
+        return FVM_INVALID_ARGUMENT;
     }
     if (!timeline.sound_source && (!context->swf_loaded || context->swf_bytes.size() != bytes.size() ||
                                    std::memcmp(context->swf_bytes.begin(), bytes.begin(), bytes.size())))
@@ -71,7 +71,7 @@ FVM_Result read_timeline_sound(FVM_Context *context, const fvm_detail::vector<un
     if (tag == FVM_SWF_DEFINE_BUTTON_SOUND)
     {
         return version >= FVM_SWF_VERSION_2 ?
-            assign_button_sound(context, bytes.begin() + offset, size, known, buttons, timeline) :
+            assign_button_sound(context, bytes.begin() + offset, size, known, buttons, sound_events) :
             FVM_INVALID_ARGUMENT;
     }
     if (tag == FVM_SWF_TAG_DEFINE_SOUND)
@@ -94,12 +94,12 @@ FVM_Result read_timeline_sound(FVM_Context *context, const fvm_detail::vector<un
     }
     FVM_SWFSoundEvent event;
     event.struct_size = sizeof(event);
-    const FVM_Result result = fvm_swf_sound_event_at(context, timeline.sound_events, &event);
+    const FVM_Result result = fvm_swf_sound_event_at(context, sound_events, &event);
     if (result != FVM_OK || event.frame != frame)
     {
         return result == FVM_OK ? FVM_INVALID_ARGUMENT : result;
     }
-    const SoundRange range = {frame, (unsigned long)timeline.sound_events++};
+    const SoundRange range = {frame, (unsigned long)sound_events++};
     timeline.sounds.push_back(range);
     return FVM_OK;
 }

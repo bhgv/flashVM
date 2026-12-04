@@ -15,7 +15,7 @@ static bool source_frame(FVM_SWFSoundMixerSlot &slot, unsigned int output_channe
     {
         return false;
     }
-    if (output_channels == FVM_SWF_SOUND_MONO_CHANNELS && !slot.script_instance)
+    if (output_channels == FVM_SWF_SOUND_MONO_CHANNELS && !slot.script_instance && !slot.clip_scope)
     {
         long sum = slot.source_channels == FVM_SWF_SOUND_MONO_CHANNELS
                        ? (long)raw[0] * (long)FVM_SWF_SOUND_MIXER_CHANNELS
@@ -40,7 +40,7 @@ static bool source_frame(FVM_SWFSoundMixerSlot &slot, unsigned int output_channe
 static void add_frame(const FVM_SWFSoundMixerSlot &slot, unsigned int channels, double left, double right,
     double release, long *sum)
 {
-    if (slot.script_instance)
+    if (slot.script_instance || slot.clip_scope)
     {
         const double left_in = left;
         left = left_in * slot.gains[FVM_SCRIPT_SOUND_LL] + right * slot.gains[FVM_SCRIPT_SOUND_LR];

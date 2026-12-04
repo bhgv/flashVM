@@ -4,7 +4,7 @@
  */
 #include "flv_audio.hpp"
 #include "flv_audio_constants.h"
-#include "../../multimedia/audio/flv_aac.hpp"
+#include "../../multimedia/audio/flv_codec.hpp"
 #include <cstring>
 
 
@@ -20,7 +20,7 @@ FVM_Result FVM_FLVAudio::aac_packet(const unsigned char *data, size_t size, unsi
     --size;
     if (kind == FVM_FLV_AUDIO_AAC_CONFIG)
     {
-        FVM_FLVAACDecoder *next = 0;
+        FVM_FLVCodec *next = 0;
         const FVM_Result result = fvm_flv_aac_open(data, size, &next);
         if (result == FVM_UNSUPPORTED)
         {
@@ -31,7 +31,7 @@ FVM_Result FVM_FLVAudio::aac_packet(const unsigned char *data, size_t size, unsi
         {
             return result;
         }
-        fvm_flv_aac_close(aac_);
+        fvm_flv_codec_close(aac_);
         aac_ = next;
         return FVM_OK;
     }
@@ -44,7 +44,7 @@ FVM_Result FVM_FLVAudio::aac_packet(const unsigned char *data, size_t size, unsi
         return FVM_INVALID_ARGUMENT;
     }
     FVM_MediaFrame frame;
-    const FVM_Result decoded = fvm_flv_aac_decode(aac_, data, size, &frame);
+    const FVM_Result decoded = fvm_flv_codec_decode(aac_, data, size, &frame);
     if (decoded != FVM_OK)
     {
         return decoded == FVM_NOT_FOUND ? FVM_OK : decoded;

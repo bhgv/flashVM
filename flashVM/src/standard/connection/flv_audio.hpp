@@ -9,7 +9,9 @@
 #include "flashvm/flashvm.h"
 
 struct FVM_SWFMP3Decoder;
-struct FVM_FLVAACDecoder;
+struct FVM_SWFSoundInfo;
+class FVM_ExecutionWorkScope;
+struct FVM_FLVCodec;
 
 
 /* [GC:] EN: Retain native audio only, without holding the VM or script objects.
@@ -18,7 +20,8 @@ class FVM_FLVAudio
 {
     fvm_detail::vector<short> pcm_;  /* Timestamp-addressable interleaved S16, including bounded gaps. */
     FVM_SWFMP3Decoder *decoder_;     /* Owned MPEG reservoir, created for the first successful MP3 tag. */
-    FVM_FLVAACDecoder *aac_;        /* Owned optional AAC decoder after its sequence header. */
+    FVM_FLVCodec *aac_;             /* Owned optional AAC decoder after its sequence header. */
+    FVM_FLVCodec *nellymoser_;      /* Owned optional Asao decoder with the track sample rate. */
     size_t reserved_;                /* Exact reserved PCM capacity in channel values. */
     size_t scheduled_;               /* Next source frame outside all submitted slices. */
     unsigned long first_;            /* Timestamp of the first supported audio tag. */
@@ -46,9 +49,34 @@ class FVM_FLVAudio
     FVM_Result grow(size_t start, size_t frames, unsigned channels, size_t budget, size_t &skip);
 
 
+    /* EN: Convert size bytes of borrowed FLV PCM/ADPCM data at start under budget and work.
+     * Descriptor carries codec and word size, and channels is the validated channel count.
+     * RU: Преобразовать size заимствованных байтов PCM/ADPCM из FLV с позиции start.
+     * Descriptor несёт кодек и размер слова, channels задаёт проверенное число каналов. */
+    FVM_Result pcm_packet(const unsigned char *data, size_t size, unsigned descriptor, unsigned channels,
+                         size_t start, size_t budget, FVM_ExecutionWorkScope &work);
+
+
+    /* EN: Append PCM or ADPCM info at start, within budget, and charge work on the owner thread.
+     * The caller truncates the append if validation or the work budget fails.
+     * RU: Добавить PCM или ADPCM из info с позиции start в пределах budget, учитывая work.
+     * При ошибке проверки или исчерпании бюджета вызывающий восстанавливает прежний размер. */
+    FVM_Result append_pcm(const FVM_SWFSoundInfo &info, size_t start, size_t budget, FVM_ExecutionWorkScope &work);
+
+
     /* EN: Apply a counted AAC header or decoded frame to this audio track at timestamp.
      * RU: Принять заголовок AAC или декодированную порцию звуковой дорожки с временем timestamp. */
     FVM_Result aac_packet(const unsigned char *data, size_t size, unsigned long timestamp, size_t budget);
+
+
+    /* EN: Decode size borrowed bytes of FLV Asao at timestamp on context's owner thread.
+     * Format and rate are supplied by the descriptor; budget bounds retained PCM. Unsupported
+     * MEDIA profiles ignore the track, preserving any companion video.
+     * RU: Декодировать size заимствованных байтов Asao с меткой timestamp в потоке context.
+     * Format и rate заданы дескриптором, budget ограничивает PCM. Если кодек недоступен,
+     * пропустить дорожку, чтобы сохранить сопутствующее видео. */
+    FVM_Result nellymoser_packet(FVM_Context *context, unsigned int format, unsigned int rate, const unsigned char *data,
+                                size_t size, unsigned long timestamp, size_t budget);
 
 
     /* EN: Count complete retained frames. / RU: Подсчитать сохранённые полные кадры. */

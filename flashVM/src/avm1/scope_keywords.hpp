@@ -22,10 +22,19 @@ bool fvm_avm1_keyword_name(const fvm_detail::string &, const char *, size_t, boo
 bool fvm_avm1_global_keyword(FVM_Context *, const fvm_detail::string &);
 
 
+/* EN: Return the static canonical alias for a mixed-case name on a concrete
+ * MovieClip under the loaded SWF policy. Return null for other keys.
+ * RU: Вернуть статическое каноническое имя для ключа в смешанном регистре
+ * экземпляра MovieClip загруженного SWF. Для других ключей вернуть null. */
+const char *fvm_avm1_movieclip_classic_alias(FVM_Context *, FVM_Object *, const fvm_detail::string &);
+
+
 /* Classify virtual presence without allocation, getters or reading scene provenance. */
 unsigned int fvm_avm1_movieclip_path_kind(FVM_Context *, FVM_Object *, const fvm_detail::string &);
-/* Read loaded concrete MovieClip root/parent/global intrinsics after ordinary own slots.
- * Unmatched names preserve value; errors preserve both outputs. No callbacks or bytecode access. */
+/* EN: Read paths and classic display aliases after ordinary own slots. A
+ * matching alias invokes the normal named-member getter on the owner thread.
+ * RU: Прочитать пути и классические свойства после собственных полей.
+ * Сопоставленный псевдоним вызывает обычный getter в потоке владельца. */
 FVM_Result
 fvm_avm1_movieclip_path_property(FVM_Context *, FVM_Object *, const fvm_detail::string &, FVM_Value *, int *present);
 #endif

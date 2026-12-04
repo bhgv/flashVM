@@ -1,6 +1,6 @@
 [Текст из SWF](doc/SWF_AUTHORED_TEXT.ru.md) · [Кнопки и Scale9](doc/SWF_BUTTON_GRID.ru.md) · [Команды сцены, маски и эффекты](doc/SWF_SCENE_CONTROLS.md) · [Встроенное видео](../examples/firststeps/video/README.md)
 
-[XML и LoadVars из ActionScript](doc/AVM1_XML_DATA.ru.md) · [XMLSocket и LocalConnection](doc/AVM1_CONNECTIONS.ru.md) · [MovieClipLoader](doc/AVM1_MOVIE_LOADER.ru.md) · [Локальный SharedObject](doc/AVM1_SHARED_OBJECT.ru.md) · [Фильтры](doc/AVM1_DISPLAY_FILTERS.ru.md) · [Совместимость SWF 1–8](doc/SWF8_ROADMAP.ru.md)
+[XML и LoadVars из ActionScript](doc/AVM1_XML_DATA.ru.md) · [XMLSocket и LocalConnection](doc/AVM1_CONNECTIONS.ru.md) · [MovieClipLoader](doc/AVM1_MOVIE_LOADER.ru.md) · [Локальный SharedObject](doc/AVM1_SHARED_OBJECT.ru.md) · [Фильтры](doc/AVM1_DISPLAY_FILTERS.ru.md) · [Совместимость SWF 1–8](doc/SWF8_ROADMAP.ru.md) · [Сервисы контейнера SWF 8](doc/AVM1_HOST_SERVICES.ru.md)
 
 [Detached AVM1 workers / Отдельные AVM1-потоки](doc/WORKER_FUNCTION.md) · [RU](doc/WORKER_FUNCTION.ru.md)
 
@@ -10,7 +10,7 @@
 
 [Exclusive binary file creation / Эксклюзивное создание](doc/EXCLUSIVE_FILES.md)
 
-Версия разработки **0.1949** ([VERSION.txt](VERSION.txt)). Все стадии
+Версия разработки **0.1950** ([VERSION.txt](VERSION.txt)). Все стадии
 [роудмапа](doc/ROADMAP.md) остаются открытыми; текущие доказательства и
 ограничения описаны в [приёмке](doc/RELEASE_ACCEPTANCE.md).
 

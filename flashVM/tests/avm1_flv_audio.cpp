@@ -2,8 +2,8 @@
  * EN: Check decoded FLV audio timing, PCM values and owner-to-mixer delivery.
  * RU: Проверить временные метки FLV, значения PCM и выдачу из VM в микшер.
  */
-#include "../src/standard/connection/flv_audio.hpp"
-#include "../src/multimedia/audio/flv_aac.hpp"
+#include "../src/standard/connection/flv_playback.hpp"
+#include "../src/multimedia/audio/flv_codec.hpp"
 #include "../src/swf/script_sound.h"
 #include "../src/swf/sound_mp3.hpp"
 #include "swf_mp3_fixture.hpp"
@@ -220,9 +220,9 @@ void raw_aac(FVM_Context *context, Output &output)
         0xab, 0xff, 0xd5, 0x00, 0x7f, 0xfa, 0xaf, 0xff, 0x55, 0xff, 0xea, 0xbf, 0xfd, 0x50, 0x01,
         0xff, 0xea, 0xbf, 0xfd, 0x57, 0xff, 0xaa, 0xff, 0xf5, 0x5f, 0xfe, 0xab, 0x80,
     };
-    FVM_FLVAACDecoder *have = 0;
+    FVM_FLVCodec *have = 0;
     const FVM_Result available = fvm_flv_aac_open(config + 2, sizeof(config) - 2, &have);
-    fvm_flv_aac_close(have);
+    fvm_flv_codec_close(have);
     FVM_FLVAudio audio;
     check(audio.append(context, config, sizeof(config), 0) == FVM_OK &&
         audio.append(context, first, sizeof(first), 0) == FVM_OK, "AAC handles configuration followed by a raw tag");
@@ -249,6 +249,102 @@ void raw_aac(FVM_Context *context, Output &output)
     }
 }
 
+
+/* EN: Decode the first complete FLV tag as it arrives, even before EOF.
+ * RU: Декодировать первый полный тег FLV сразу по получении, до завершения загрузки. */
+void raw_adpcm(FVM_Context *context, Output &output)
+{
+    /* EN: A hand-packed stereo tag using four-bit codes. Independent FFmpeg FLV decoding
+     * yielded the six native samples below.
+     * RU: Стереотег с четырёхбитными кодами упакован вручную. Шесть отсчётов сверены с FFmpeg. */
+    const unsigned char flv[] = {
+        'F', 'L', 'V', 1, 4, 0, 0, 0, 9, 0, 0, 0, 0,
+        8, 0, 0, 9, 0, 0, 0, 0, 0, 0, 0,
+        0x1f, 0x80, 0xfa, 0x08, 0xfc, 0x18, 0x21, 0x30, 0x00,
+        0, 0, 0, 20,
+    };
+    const short expected[] = {1000, -1000, 1018, -1018, 1020, -1016};
+    FVM_FLVPlayback media;
+    const size_t split = sizeof(flv) - 5;
+    check(media.append(context, flv, split, false) == FVM_OK && !media.ready(),
+        "a partial FLV tag cannot publish an ADPCM frame");
+    check(media.append(context, flv + split, sizeof(flv) - split, false) == FVM_OK && media.ready(),
+        "complete ADPCM plays before HTTP EOF without a video track");
+    check(media.audio.play(context, 0, 0, 0, false) == FVM_OK && output.voice,
+        "ADPCM reaches the first native PCM voice");
+    short pcm[6] = {0};
+    check(consume(output, pcm, sizeof(pcm) / sizeof(*pcm)) == sizeof(pcm) / sizeof(*pcm) &&
+        std::memcmp(pcm, expected, sizeof(pcm)) == 0, "decode stereo predictors and differential values exactly");
+    check(media.append(context, 0, 0, true) == FVM_OK && media.audio.finished(),
+        "the final append preserves the exact ADPCM length");
+    FVM_FLVAudio audio;
+    const unsigned char short_packet[] = {0x1f, 0x80, 0xfa, 0x08, 0xfc, 0x18};
+    check(audio.append(context, short_packet, sizeof(short_packet), 0) == FVM_INVALID_ARGUMENT &&
+        !audio.has_samples(), "reject an incomplete stereo predictor header");
+}
+
+
+/* EN: Compare native Asao packet conversion with an independent FFmpeg FLV decode.
+ * RU: Сравнить преобразование пакетов Asao с независимым декодированием FLV в FFmpeg. */
+void raw_nellymoser(FVM_Context *context, Output &output)
+{
+    /* EN: The first two 64-byte blocks of a 523.25 Hz mono sine at 8 kHz, encoded with
+     * FFmpeg's nellymoser encoder. For each fixed-rate selector the SoundRate flags
+     * are intentionally misleading.
+     * RU: Первые два 64-байтовых блока синусоиды 523,25 Гц, 8 кГц, моно, закодированы
+     * в FFmpeg. Для форматов с фиксированной частотой флаги SoundRate намеренно отличаются. */
+    unsigned char first[] = {
+        0x5f, 0xa0, 0x8c, 0x52, 0x4e, 0x8a, 0x75, 0x39, 0xae, 0xb9, 0xe6, 0x1c, 0x7c, 0xef, 0x41, 0x18,
+        0xb7, 0x48, 0xb7, 0x48, 0xb7, 0x48, 0xcf, 0x8a, 0xd3, 0x80, 0x8b, 0x25, 0xf6, 0x0a, 0x2f, 0xf0,
+        0xf0, 0xf0, 0xf0, 0x70, 0x66, 0xe6, 0xcc, 0xcc, 0x6c, 0x78, 0x87, 0x77, 0x88, 0x67, 0xa8, 0xdb,
+        0x31, 0xe5, 0x6d, 0x41, 0x3d, 0x1b, 0xb7, 0x6d, 0xd3, 0xd2, 0x52, 0xd3, 0x72, 0xff, 0xff, 0xff,
+        0x7f,
+    };
+    const unsigned char second[] = {
+        0x5f, 0xc5, 0x9c, 0xb4, 0xd6, 0xbb, 0x7b, 0x20, 0x6a, 0xb1, 0xe5, 0x9a, 0x73, 0xce, 0xc5, 0xa8,
+        0x95, 0x53, 0xbc, 0x43, 0x3a, 0x33, 0x4b, 0xbc, 0xdf, 0x54, 0xbf, 0x56, 0x46, 0x57, 0x21, 0xd6,
+        0xa8, 0x8c, 0x4a, 0xb5, 0xa4, 0xa4, 0x99, 0x99, 0x39, 0x69, 0x93, 0x6c, 0x17, 0xb1, 0xb8, 0x04,
+        0xcd, 0x0a, 0x16, 0x94, 0xab, 0x2a, 0xd3, 0x6b, 0xd2, 0x0a, 0xad, 0xb0, 0xe1, 0xe1, 0xe1, 0xcc,
+        0x4c,
+    };
+    FVM_FLVCodec *backend = 0;
+    const FVM_Result available = fvm_flv_nellymoser_open(8000, &backend);
+    fvm_flv_codec_close(backend);
+    FVM_FLVAudio audio;
+    check(audio.append(context, first, sizeof(first), 0) == FVM_OK, "process the first Asao tag");
+    if (available == FVM_UNSUPPORTED)
+    {
+        check(!audio.has_samples(), "skip Asao without the optional decoder");
+        return;
+    }
+    check(available == FVM_OK && audio.end_time(0) == 32, "use the 8 kHz selector and mono geometry");
+    check(audio.append(context, second, sizeof(second) - 1, 32) == FVM_INVALID_ARGUMENT &&
+        audio.end_time(0) == 32, "a partial block leaves the decoded timeline unchanged");
+    check(audio.append(context, second, sizeof(second), 32) == FVM_OK && audio.end_time(0) == 64 &&
+        audio.play(context, 0, 0, 0, true) == FVM_OK && output.voice, "preserve overlap between two FLV tags");
+    short pcm[512];
+    check(consume(output, pcm, sizeof(pcm) / sizeof(*pcm)) == sizeof(pcm) / sizeof(*pcm),
+        "two Asao blocks produce 512 mono frames");
+    const size_t indices[] = {30, 128, 192, 255, 256, 300, 340, 400, 460, 511};
+    const short golden[] = {28, 363, 3813, 3878, 2899, 4172, -3204, -4108, -4016, 1302};
+    for (size_t i = 0; i < sizeof(indices) / sizeof(*indices); ++i)
+    {
+        check(std::labs(static_cast<long>(pcm[indices[i]]) - golden[i]) <= 3,
+            "independent Asao golden sample");
+    }
+
+    audio.reset();
+    first[0] = 0x4f;
+    check(audio.append(context, first, sizeof(first), 0) == FVM_OK && audio.end_time(0) == 16,
+        "use 16 kHz for the fixed 16 kHz selector");
+    audio.reset();
+    first[0] = 0x6a;
+    const double duration = 256000.0 / 22050;
+    check(audio.append(context, first, sizeof(first), 0) == FVM_OK && audio.end_time(0) == duration,
+        "use the descriptor rate for the general Nellymoser selector");
+}
+
+
 }
 
 
@@ -266,6 +362,8 @@ int main()
     raw_pcm(context, output);
     raw_mp3(context, output);
     raw_aac(context, output);
+    raw_adpcm(context, output);
+    raw_nellymoser(context, output);
     fvm_context_destroy(context);
     fvm_runtime_destroy(runtime);
 }

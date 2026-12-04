@@ -51,7 +51,7 @@ specified in IMAGE_LOADING.md. This small example does not certify every codec.
 | [`fvm_movieclip_replace_resource`](../../../include/flashvm/movieclip.h#L269) | Select SWF/image by bytes with the same transaction; IMAGE_LOADING.md. |
 | [`fvm_gc_collect`](../../../include/flashvm/gc.h#L54) | Collect while pin retains the clip; GC.md. |
 | [`fvm_movieclip_render`](../../../include/flashvm/movieclip.h#L180) | Borrow caller RGBA during synchronous native rendering; IMAGE_LOADING.md. |
-| [`fvm_movieclip_unload`](../../../include/flashvm/movieclip.h#L292) | Clear content, retain identity/data; MOVIE_UNLOAD.md. |
+| [`fvm_movieclip_unload`](../../../include/flashvm/movieclip.h#L298) | Clear content, retain identity/data; MOVIE_UNLOAD.md. |
 | [`fvm_object_get`](../../../include/flashvm/value.h#L102) | Read scalars or a borrowed managed source string; API_INDEX.md. |
 | [`fvm_context_destroy`](../../../include/flashvm/flashvm.h#L86) | Release graph/pin before runtime; API_INDEX.md. |
 | [`fvm_runtime_destroy`](../../../include/flashvm/flashvm.h#L78) | Release enclosing runtime after context; API_INDEX.md. |
@@ -88,7 +88,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_movieclip_render` | function | [include/flashvm/movieclip.h:180](../../../include/flashvm/movieclip.h#L180) |
 | `fvm_movieclip_replace_image` | function | [include/flashvm/movieclip.h:263](../../../include/flashvm/movieclip.h#L263) |
 | `fvm_movieclip_replace_resource` | function | [include/flashvm/movieclip.h:269](../../../include/flashvm/movieclip.h#L269) |
-| `fvm_movieclip_unload` | function | [include/flashvm/movieclip.h:292](../../../include/flashvm/movieclip.h#L292) |
+| `fvm_movieclip_unload` | function | [include/flashvm/movieclip.h:298](../../../include/flashvm/movieclip.h#L298) |
 | `FVM_MovieClipContentInfo` | struct | [include/flashvm/movieclip.h:59](../../../include/flashvm/movieclip.h#L59) |
 | `fvm_object_get` | function | [include/flashvm/value.h:102](../../../include/flashvm/value.h#L102) |
 | `fvm_object_set` | function | [include/flashvm/value.h:106](../../../include/flashvm/value.h#L106) |

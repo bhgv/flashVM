@@ -79,9 +79,14 @@ serial на том же потоке. Тело заимствовано на в�
 
 В FLV версии 1 ядро использует встроенный декодер ScreenVideo v1 на zlib и
 поддерживает моно- и стереодорожки PCM (нативный порядок байтов и little-endian),
-MP3 и вариант MP3 с частотой 8 кГц. В сборке MEDIA также доступны Sorenson
-Spark, VP6, VP6 с альфа-каналом, ScreenVideo v2 и AAC при наличии декодеров
-в SDK. Видеодорожка начинается ключевым кадром. Звуковая дорожка FLV может
+SWF ADPCM, MP3 и вариант MP3 с частотой 8 кГц. Тег ADPCM не хранит число
+отсчётов. Декодер учитывает все полные коды отсчётов в пределах тега.
+В сборке MEDIA также доступны Sorenson Spark, VP6, VP6 с альфа-каналом,
+ScreenVideo v2, AAC и монофонический Nellymoser при наличии декодеров в SDK.
+Специальные коды Nellymoser задают частоту 8 или 16 кГц без учёта поля
+SoundRate. Общий код использует частоту из дескриптора. В одном теге
+Nellymoser не более 32 полных блоков по 64 байта.
+Видеодорожка начинается ключевым кадром. Звуковая дорожка FLV может
 проигрываться без связи с Video. При воспроизводимом видео неподдерживаемые
 звуковые теги пропускаются. Для звука нужен PCM-выход хоста. Пауза и перемотка
 останавливают нативный голос и планируют вывод с новой позиции. Устройство
@@ -125,7 +130,7 @@ python3 flashVM/frontend/tests/netstream_reference.py 8 stall --check --command 
 [Привязка классов](../src/standard/connection/net_stream_class.cpp) ·
 [Воспроизведение](../src/standard/connection/net_stream_playback.cpp) ·
 [Индекс пакетов FLV](../src/standard/connection/flv_playback.cpp) ·
-[Проверка воспроизведения](../tests/avm1_net_stream.cpp) · [Проверка звука](../tests/avm1_flv_audio.cpp)
+[Проверка воспроизведения](../tests/avm1_net_stream.cpp) · [Проверка звука](../tests/avm1_flv_audio.cpp) · [Декодирование FLV ADPCM](../src/standard/connection/flv_audio_pcm.cpp) · [Декодирование Nellymoser](../src/standard/connection/flv_audio_nellymoser.cpp)
 
 <!-- source-links:start -->
 ## Исходники / Source declarations

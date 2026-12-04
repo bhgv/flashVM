@@ -18,7 +18,7 @@ bell.start(0, 2);
 It reads the duration but starts no playback. `start()` takes an offset in
 seconds and a play count. Both parameters are optional and default to zero
 seconds and one play. `getVolume()` and `getPan()` report the current
-instance settings. `setVolume()` takes 0–100 percent, and `setPan()`
+settings. `setVolume()` takes 0–100 percent, and `setPan()`
 takes −100 through 100. They adjust voices that are still in the mixer as
 well as later starts. `duration` reports milliseconds in SWF 6–8, and
 `position` reports the mixer's current source position in milliseconds.
@@ -26,6 +26,14 @@ well as later starts. `duration` reports milliseconds in SWF 6–8, and
 `getTransform()` returns a new object with the four stereo routing
 percentages. Pass `setTransform()` the own fields to update. The mixer
 combines these values with the volume when it prepares new samples.
+
+Pass a MovieClip to `new Sound(track)` to control voices on that clip.
+Sound objects targeting the same clip share volume and stereo routing.
+The controls affect that clip's author-defined StartSound events, as well
+as linked and external event voices started by a Sound targeting the same
+clip. A change affects subsequent PCM from an active voice. A sibling clip,
+queued device samples and the continuous SoundStream path each retain their
+own audio. [Authored sound delivery](MOVIECLIP_SOUND.md)
 
 | Field | Audio routing |
 | --- | --- |
@@ -36,7 +44,8 @@ combines these values with the volume when it prepares new samples.
 
 `stop("bell")` stops voices of that linkage. `stop()` on an untargeted
 Sound stops the movie's audio. An explicit MovieClip argument selects its
-library and limits stopping to the Sound instance's voices.
+library and limits either stop to active voices on that clip. Other Sound
+objects can operate on those voices by targeting the same clip.
 
 Set `bell.onSoundComplete` before calling `start()` to handle the end of
 the latest playback, including all its repeats. The desktop player looks
@@ -90,8 +99,8 @@ decoded data per context, or the configured context limit if smaller.
 
 File MP3 uses the bundled Layer III decoder at the encoded sample rate with one
 or two channels. The decoder skips optional ID3v2 and ID3v1 tags. Exposing tag
-contents, gapless trim from metadata, clip-wide transforms, child-movie sources
-and transferring the live source between contexts remain open. The desktop
+contents, gapless trim from metadata, independently loaded child-movie
+sources and transferring the live source between contexts remain open. The desktop
 mixer opens the audio device on first external playback for a movie with no
 authored sound. An existing legacy SWF stream-only output without a mixer
 cannot play an external voice alongside that stream. The `position` property

@@ -1,11 +1,12 @@
-# MovieClip root sound delivery
+# Authored MovieClip sound delivery
 
 ## Supported path
 
-MovieClip imports root DefineSound (14) and StartSound (15). Register
+MovieClip imports root DefineSound (14) and StartSound (15) on the root and
+authored sprite timelines in the same SWF. Register
 [`fvm_movieclip_set_sound_callback`](../include/flashvm/movieclip.h#L25) before advancing a sound frame. Its
 [`FVM_MovieClipSoundCallback`](../include/flashvm/movieclip.h#L20) receives `(context, clip, event_index, userdata)` at
-actual root frame entry. The zero-based index addresses the same loaded SWF's
+actual frame entry. The clip is the entering instance. The zero-based index addresses the same loaded SWF's
 [`fvm_swf_sound_event_at`](../include/flashvm/swf_sound.h#L74) and [`fvm_swf_sound_mixer_submit`](../include/flashvm/swf_sound_mixer.h#L95). The host chooses its
 mixer, output geometry and device queue. No hidden audio device/thread is created.
 This extends [incremental mixing](SWF_SOUND_MIXER.md), not automatic device-clock
@@ -16,16 +17,18 @@ synchronization. [Runnable C89 example](../examples/multimedia/swf_event_mixer/R
 For movies containing these tags, first call [`fvm_load_memory`](../include/flashvm/flashvm.h#L90) with the same SWF,
 then [`fvm_movieclip_load_swf`](../include/flashvm/movieclip.h#L129). FWS and equivalent CWS share canonical FWS bytes.
 A mismatch or absent context source returns INVALID_ARGUMENT with null clip output.
-The sound metadata parser validates definitions and all selected root events,
+The sound metadata parser validates definitions and all selected events,
 including resource resolution and SOUNDINFO syntax; importing does not decode or
 play audio. Unsupported sound codecs can therefore be imported but a host mixer
 can reject their later execution. Dictionary IDs are shared with visual symbols;
 a sound cannot be placed on the display list or redefine another character.
-Sprite sound controls/definitions and SoundStreamHead/Block remain UNSUPPORTED.
+DefineSound remains in the root dictionary. Sprite SoundStreamHead/Block and
+audio loaded from a separate SWF into a clip remain outside this path.
 Movies without sound retain the old independent importer behavior.
 
 [GC:] The imported frame graph retains ordered scalar ordinals and a complete
 canonical source snapshot encoded as ASCII hex, like transport-safe action data.
+Sprite frame tables refer to the shared source through the clip library.
 It contains no native callback/mixer pointer. Source comparison occurs at each
 sound-bearing frame entry, before delivering any of its events, and takes time
 linear in canonical file length. It compares the actual bytes, not a hash or an
@@ -89,14 +92,13 @@ callback/mixer. The original source context can then be destroyed. Regression te
 cover this path through GC, root pinning and an explicit retry after missing callback.
 Other tests cover Stop, goto, same-frame re-entry, natural loops, ordered controls,
 source replacement, exception/reentry guards, import OOM, duplicate IDs, invalid
-flags, attempted sound placement, unsupported sprite controls, equivalent FWS/CWS,
+flags, attempted sound placement, malformed sprite sound controls, equivalent FWS/CWS,
 and actual interpreter/native JIT entries. The C89 tutorial tests both manual and
 timeline-driven controls against exact native PCM bytes. These software checks do
 not constitute audible device or Windows/macOS/Android acceptance.
-Sound ExportAssets/linkage is explicitly UNSUPPORTED until Sound.attachSound
-support exists; it is never installed as an undefined visual symbol.
-Звуковой ExportAssets/linkage пока явно UNSUPPORTED: Sound.attachSound ещё
-не реализован этим изменением. Проверяется отдельным malformed/unsupported fixture.
+[Sound.attachSound and clip controls](AVM1_SOUND.md) use the same source
+dictionary. The desktop PCM test places a sound-bearing sprite and checks
+its transformed audio independently from a root event.
 
 [Ordinal snapshots](SOUND_SNAPSHOT.md) — v0.637.
 

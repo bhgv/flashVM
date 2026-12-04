@@ -14,8 +14,8 @@ extern "C"
 #endif
 
 
-/* Host event notification before root frame actions or before a button transition's actions.
-     * The object is the source root. Ordinal selects an event from the loaded SWF. Return a VM status.
+/* Host event notification before the authored frame or button transition actions.
+     * Clip identifies the entering root/sprite or a button's source root; ordinal selects an event in the loaded SWF.
      * No callback pointers/userdata cross serialization; host must register on the receiving VM. */
 typedef FVM_Result (*FVM_MovieClipSoundCallback)(FVM_Context *, FVM_Object *, size_t, void *);
 
@@ -279,6 +279,12 @@ FVM_API FVM_Result fvm_movieclip_replace_resource(FVM_Context *, FVM_Object *, c
      * Owner thread outside GC/teardown. Caller retains the borrowed clips through this call. */
 FVM_API FVM_Result fvm_movieclip_attached_to(FVM_Context *, FVM_Object *clip,
                                              FVM_Object *ancestor, int *out);
+
+
+/* Query attachment to root or its numbered stage roots without invoking scripts.
+ * Проверить принадлежность root или его нумерованным уровням без вызова скрипта. */
+FVM_API FVM_Result fvm_movieclip_stage_attached(FVM_Context *, FVM_Object *clip,
+                                                 FVM_Object *root, int *out);
 
 
 /* Atomically clear contents while retaining clip identity, placement, own properties,

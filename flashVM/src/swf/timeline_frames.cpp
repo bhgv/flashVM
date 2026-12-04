@@ -280,7 +280,13 @@ FVM_Result build_frames(FVM_Context *c,
         }
     }
     size_t next = 0, next_control = 0, next_sound = 0;
-    if (timeline.sound_source)
+    if (timeline.sound_source && timeline.id)
+    {
+        FVM_Value value;
+        fvm_value_number(&value, timeline.id);
+        frames->properties["sound_timeline"] = value;
+    }
+    else if (timeline.sound_source)
     { /* [GC:] ASCII hex retains arbitrary source bytes in the UTF-8 managed/transport graph. */
         if (bytes.size() > ((size_t)-1 - 1) / FVM_MOVIECLIP_SOUND_HEX_PER_BYTE)
         {

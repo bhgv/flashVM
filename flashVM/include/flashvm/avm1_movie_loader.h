@@ -17,9 +17,11 @@ extern "C"
 #define FVM_AVM1_MOVIE_LOAD_ERROR 3U    /* The provider or importer rejected the load. */
 
 /* [GC:] EN: Accept a load or unload from the owner thread. Null URL selects unload.
- * Copy the counted URL and pin the borrowed loader/target if retained beyond the call.
+ * A null loader selects level navigation without events. Copy the counted URL
+ * and pin the borrowed loader (if supplied) and target when retaining them.
  * RU: Принять загрузку или выгрузку от потока-владельца. Null URL выбирает выгрузку.
- * При удержании скопировать URL и закрепить заимствованные loader и target. */
+ * При null loader выполняется навигация по уровню без событий. При удержании
+ * скопировать URL и закрепить заимствованные loader (если задан) и target. */
 typedef FVM_Result (*FVM_AVM1MovieRequest)(FVM_Context *, FVM_Object *, FVM_Object *, const char *, size_t, void *);
 
 

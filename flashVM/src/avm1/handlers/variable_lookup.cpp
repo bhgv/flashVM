@@ -5,6 +5,7 @@
 #include "../../core/property_lookup.hpp"
 #include "../scope_keywords.hpp"
 #include "../../standard/function_state.hpp"
+#include "../../standard/movieclip_levels.hpp"
 
 
 /* Use the innermost scope class for SWF5 this spelling, including With over local frames. */
@@ -208,6 +209,19 @@ extern "C" FVM_Result fvm_exec_variable_lookup(FVM_Context *c,
             }
         }
         /* Ordinary scope/target/global bindings, including undefined, precede path fallback. */
+        unsigned long level = 0;
+        const bool sensitive = !c->swf_loaded || c->swf_info.version >= FVM_SWF_VERSION_7;
+        if (!found && fvm_movieclip_levels::name(key.data(), key.size(), sensitive, level) &&
+            level)
+        {
+            FVM_Object *clip = fvm_movieclip_levels::published(c, level);
+            if (clip)
+            {
+                result.type = FVM_VALUE_OBJECT;
+                result.object = clip;
+                found = 1;
+            }
+        }
         if (!found && fvm_avm1_global_keyword(c, key))
         {
             result.type = FVM_VALUE_OBJECT;

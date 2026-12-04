@@ -1,12 +1,12 @@
 /* Copyright (c) 2026 bhgv
- * EN: Convert FLV PCM and MPEG tags into one bounded stream-local timeline.
- * RU: Преобразовывать теги PCM и MPEG из FLV в ограниченную звуковую шкалу.
+ * EN: Convert FLV PCM, ADPCM and MPEG tags into one bounded stream-local timeline.
+ * RU: Преобразовывать теги PCM, ADPCM и MPEG из FLV в ограниченную звуковую шкалу.
  */
 #include "flv_audio.hpp"
 #include "flv_audio_constants.h"
 #include "../../core/execution_work_scope.hpp"
 #include "../../swf/sound_pcm.hpp"
-#include "../../multimedia/audio/flv_aac.hpp"
+#include "../../multimedia/audio/flv_codec.hpp"
 #include "../linked_sound_completion.hpp"
 #include <cstring>
 
@@ -18,7 +18,7 @@ namespace
  * RU: Пропустить неподдерживаемый звуковой формат, сохранив воспроизведение видео. */
 bool supported(unsigned format)
 {
-    return format == FVM_FLV_AUDIO_PCM_LE || format == FVM_FLV_AUDIO_PCM_NATIVE ||
+    return format == FVM_FLV_AUDIO_PCM_LE || format == FVM_FLV_AUDIO_PCM_NATIVE || format == FVM_FLV_AUDIO_ADPCM ||
            format == FVM_FLV_AUDIO_MP3 || format == FVM_FLV_AUDIO_MP3_8K;
 }
 
@@ -57,7 +57,7 @@ bool FVM_FLVAudio::tag_start(unsigned long elapsed, unsigned int rate, size_t cu
 
 /* EN/RU: See flv_audio.hpp. / См. flv_audio.hpp. */
 FVM_FLVAudio::FVM_FLVAudio()
-    : decoder_(0), aac_(0), reserved_(0), scheduled_(0), first_(0), last_(0), instance_(0), seek_time_(-1), rate_(0), channels_(0),
+    : decoder_(0), aac_(0), nellymoser_(0), reserved_(0), scheduled_(0), first_(0), last_(0), instance_(0), seek_time_(-1), rate_(0), channels_(0),
       format_(0), positioned_(false), aac_unavailable_(false), active_(false)
 {
 }
@@ -67,7 +67,8 @@ FVM_FLVAudio::FVM_FLVAudio()
 FVM_FLVAudio::~FVM_FLVAudio()
 {
     delete decoder_;
-    fvm_flv_aac_close(aac_);
+    fvm_flv_codec_close(aac_);
+    fvm_flv_codec_close(nellymoser_);
 }
 
 
@@ -76,8 +77,10 @@ void FVM_FLVAudio::reset()
 {
     delete decoder_;
     decoder_ = 0;
-    fvm_flv_aac_close(aac_);
+    fvm_flv_codec_close(aac_);
+    fvm_flv_codec_close(nellymoser_);
     aac_ = 0;
+    nellymoser_ = 0;
     fvm_detail::vector<short>().swap(pcm_);
     reserved_ = scheduled_ = 0;
     first_ = last_ = instance_ = 0;
@@ -148,6 +151,23 @@ FVM_Result FVM_FLVAudio::append(FVM_Context *context, const unsigned char *data,
         {
             return FVM_OUT_OF_MEMORY;
         }
+    }
+    if (format >= FVM_FLV_AUDIO_NELLYMOSER_16K && format <= FVM_FLV_AUDIO_NELLYMOSER)
+    {
+        if (format == FVM_FLV_AUDIO_NELLYMOSER && (descriptor & FVM_SWF_SOUND_STEREO_MASK))
+        {
+            return FVM_OK;
+        }
+        unsigned int rate = pcm_rate(descriptor);
+        if (format == FVM_FLV_AUDIO_NELLYMOSER_16K)
+        {
+            rate = FVM_FLV_AUDIO_NELLYMOSER_RATE_16K;
+        }
+        else if (format == FVM_FLV_AUDIO_NELLYMOSER_8K)
+        {
+            rate = FVM_FLV_AUDIO_NELLYMOSER_RATE_8K;
+        }
+        return nellymoser_packet(context, format, rate, data, size, timestamp, budget);
     }
     if (!supported(format) || !size)
     {
@@ -242,34 +262,7 @@ FVM_Result FVM_FLVAudio::append(FVM_Context *context, const unsigned char *data,
         }
         else
         {
-            FVM_SWFSoundInfo info;
-            std::memset(&info, 0, sizeof(info));
-            info.format = format == FVM_FLV_AUDIO_PCM_LE ? FVM_SWF_SOUND_PCM_LE : FVM_SWF_SOUND_PCM_NATIVE;
-            info.bits_per_sample = descriptor & FVM_SWF_SOUND_SIZE_MASK ? FVM_SWF_SOUND_BITS_16 : FVM_SWF_SOUND_BITS_8;
-            info.channels = geometry.channels;
-            info.data = data;
-            const size_t unit = (info.bits_per_sample / FVM_SWF_SOUND_BYTE_BITS) * info.channels;
-            if (size % unit)
-            {
-                return FVM_INVALID_ARGUMENT;
-            }
-            info.sample_count = static_cast<unsigned long>(size / unit);
-            size_t skip = 0;
-            result = grow(start, info.sample_count, info.channels, budget, skip);
-            for (size_t frame = skip; frame < info.sample_count && result == FVM_OK; )
-            {
-                result = work.step();
-                if (result != FVM_OK)
-                {
-                    break;
-                }
-                const size_t left = info.sample_count - frame;
-                const size_t take = left < FVM_FLV_AUDIO_WORK_BLOCK ? left : FVM_FLV_AUDIO_WORK_BLOCK;
-                size_t written = 0;
-                result = fvm_swf_sound_decode_pcm(info, static_cast<unsigned long>(frame), take,
-                    pcm_.begin() + (start + frame) * info.channels, take * info.channels, &written);
-                frame += take;
-            }
+            result = pcm_packet(data, size, descriptor, geometry.channels, start, budget, work);
         }
         if (result != FVM_OK)
         {

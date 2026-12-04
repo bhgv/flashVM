@@ -59,7 +59,7 @@ static Bytes field_movie(bool variable, bool editable = false, bool html = false
         field.push_back('v');
     }
     field.push_back(0);
-    text(field, html ? "<font color='#ff0000'>A</font><font color='#0000ff'>A</font>" : "AA");
+    text(field, html ? "<font color='#ff0000'><u>A</u></font><font color='#0000ff'>A</font>" : "AA");
     tag(tags, 37, field);
     tag(tags, 26, place(0x26, 1, 3, 0, 0, "caption"));
     tag(tags, 1, empty);
@@ -283,11 +283,27 @@ static void verify_html(FVM_Runtime *runtime, FVM_Context *context)
     FVM_Object *root = 0;
     FVM_Object *field = input_field(context, true, root);
     expect_text(context, field, "text", "AA");
+    FVM_Value index, format, property;
+    fvm_value_number(&index, 0);
+    expect(fvm_object_call(context, field, "getTextFormat", 1, &index, &format) == FVM_OK &&
+        format.type == FVM_VALUE_OBJECT &&
+        fvm_object_get(context, format.object, "color", &property) == FVM_OK &&
+        property.type == FVM_VALUE_NUMBER && property.number == 0xff0000 &&
+        fvm_object_get(context, format.object, "underline", &property) == FVM_OK &&
+        property.type == FVM_VALUE_BOOLEAN && property.boolean,
+        "read the first character's HTML format");
+    expect(fvm_object_call(context, field, "getTextFormat", 0, 0, &format) == FVM_OK &&
+        format.type == FVM_VALUE_OBJECT &&
+        fvm_object_get(context, format.object, "color", &property) == FVM_OK && property.type == FVM_VALUE_NULL &&
+        fvm_object_get(context, format.object, "underline", &property) == FVM_OK && property.type == FVM_VALUE_NULL,
+        "whole-field read marks varying HTML styles as mixed");
     expect(fvm_movieclip_dispatch_key_press(context, root, FVM_CLIP_KEY_END) == FVM_OK &&
         fvm_input_dispatch_text(context, "A", 1) == FVM_OK, "edit a colored field");
     expect_text(context, field, "text", "AAA");
-    expect_text(context, field, "htmlText", "<font color=\"#ff0000\">A</font><font color=\"#0000ff\">AA</font>");
+    expect_text(context, field, "htmlText", "<font color=\"#ff0000\"><u>A</u></font><font color=\"#0000ff\">AA</font>");
     FVM_Value value;
+    fvm_value_boolean(&value, 1);
+    expect(fvm_object_set(context, field, "condenseWhite", &value) == FVM_OK, "persist the whitespace policy");
     fvm_value_undefined(&value);
     value.type = FVM_VALUE_OBJECT;
     value.object = root;
@@ -307,19 +323,22 @@ static void verify_html(FVM_Runtime *runtime, FVM_Context *context)
     expect(fvm_object_get(receiver, root, "caption", &caption) == FVM_OK && caption.type == FVM_VALUE_OBJECT &&
         fvm_get_global(receiver, "Selection", &selection) == FVM_OK && selection.type == FVM_VALUE_OBJECT,
         "restore the field and the receiver's Selection namespace");
+    expect(fvm_object_get(receiver, caption.object, "condenseWhite", &accepted) == FVM_OK &&
+        accepted.type == FVM_VALUE_BOOLEAN && accepted.boolean, "preserve the HTML whitespace mode in graph transfer");
     expect(fvm_object_call(receiver, selection.object, "setFocus", 1, &caption, &accepted) == FVM_OK &&
         accepted.type == FVM_VALUE_BOOLEAN && accepted.boolean, "focus a restored TextField from script");
     expect(fvm_movieclip_dispatch_key_press(receiver, root, FVM_CLIP_KEY_END) == FVM_OK &&
         fvm_input_dispatch_text(receiver, "A", 1) == FVM_OK, "edit after graph transfer");
-    expect_text(receiver, caption.object, "htmlText", "<font color=\"#ff0000\">A</font><font color=\"#0000ff\">AAA</font>");
+    expect_text(receiver, caption.object, "htmlText",
+        "<font color=\"#ff0000\"><u>A</u></font><font color=\"#0000ff\">AAA</font>");
 
     unsigned char rgba[60 * 25 * 4] = {0};
     FVM_RasterSurface surface = {rgba, 60, 25, 60 * 4};
     const FVM_Result rendered = fvm_movieclip_render(receiver, root, &surface);
-    fvm_context_destroy(receiver);
 #if !defined(FVM_HAS_AGG) && !defined(FVM_HAS_CAIRO)
     if (rendered == FVM_UNSUPPORTED)
     {
+        fvm_context_destroy(receiver);
         return;
     }
 #endif
@@ -332,6 +351,62 @@ static void verify_html(FVM_Runtime *runtime, FVM_Context *context)
         blue = blue || (rgba[i + 2] > 200 && !rgba[i] && rgba[i + 3] > 40);
     }
     expect(red && blue, "paint both HTML colors");
+    fvm_value_string(&value, "<font color='#ff0000'>A</font><font color='#0000ff'>AAA</font>");
+    expect(fvm_object_set(receiver, caption.object, "htmlText", &value) == FVM_OK, "remove one HTML decoration");
+    unsigned char normal[sizeof(rgba)] = {0};
+    surface.pixels = normal;
+    expect(fvm_movieclip_render(receiver, root, &surface) == FVM_OK, "render the same glyphs without underline");
+    bool decoration = false;
+    for (size_t i = 0; i < sizeof(rgba); i += 4)
+    {
+        const bool changed = rgba[i + 3] > normal[i + 3] && rgba[i] > 200 && !rgba[i + 2];
+        decoration = decoration || changed;
+        if (rgba[i + 2] > 200 && !rgba[i])
+        {
+            expect(std::memcmp(rgba + i, normal + i, 4) == 0, "neighboring blue glyphs are unchanged");
+        }
+    }
+    expect(decoration, "underline paints in the marked range's color");
+    fvm_context_destroy(receiver);
+}
+
+
+/* EN: Check versioned whitespace at the actual SWF TextField setter.
+ * RU: Проверить версионное сжатие пробелов через свойство TextField в SWF. */
+static void verify_html_whitespace(FVM_Context *context)
+{
+    for (unsigned version = 7; version <= 8; ++version)
+    {
+        Bytes swf = field_movie(false, true, true);
+        swf[3] = static_cast<unsigned char>(version);
+        expect(fvm_load_memory(context, swf.begin(), swf.size()) == FVM_OK, "open a versioned HTML field");
+        FVM_Object *root = 0;
+        FVM_Value field, value, actual;
+        expect(fvm_swf_root(context, &root) == FVM_OK && fvm_movieclip_advance(context, root, 1) == FVM_OK &&
+            fvm_object_get(context, root, "caption", &field) == FVM_OK && field.type == FVM_VALUE_OBJECT,
+            "place a versioned HTML field");
+        expect(fvm_object_get(context, field.object, "condenseWhite", &actual) == FVM_OK &&
+            actual.type == FVM_VALUE_BOOLEAN && !actual.boolean, "default preserves whitespace");
+        fvm_value_number(&value, 1);
+        expect(fvm_object_set(context, field.object, "condenseWhite", &value) == FVM_OK &&
+            fvm_object_get(context, field.object, "condenseWhite", &actual) == FVM_OK &&
+            actual.type == FVM_VALUE_BOOLEAN && actual.boolean, "coerce the whitespace policy to Boolean");
+        fvm_value_string(&value, "  A  <u> \t B </u>   C <br>  D  ");
+        expect(fvm_object_set(context, field.object, "htmlText", &value) == FVM_OK, "condense across nested tags");
+        expect_text(context, field.object, "text", version == 7 ? " A  B  C \n D " : "A B C \nD ");
+        fvm_value_string(&value, "A &nbsp; &#32;  B");
+        expect(fvm_object_set(context, field.object, "htmlText", &value) == FVM_OK, "retain entity spaces");
+        expect_text(context, field.object, "text", "A \xc2\xa0   B");
+        fvm_value_string(&value, " \t \n \r ");
+        expect(fvm_object_set(context, field.object, "htmlText", &value) == FVM_OK, "condense an empty text node");
+        expect_text(context, field.object, "text", "");
+        fvm_value_boolean(&value, 0);
+        expect(fvm_object_set(context, field.object, "html", &value) == FVM_OK, "disable HTML interpretation");
+        fvm_value_string(&value, "<u>  A </u> B  ");
+        expect(fvm_object_set(context, field.object, "htmlText", &value) == FVM_OK, "assign literal htmlText");
+        expect_text(context, field.object, "text", value.string);
+        expect_text(context, field.object, "htmlText", value.string);
+    }
 }
 #endif
 
@@ -367,6 +442,7 @@ int main()
     verify_edit(context);
     verify_password(runtime, context);
     verify_html(runtime, context);
+    verify_html_whitespace(context);
 #endif
     fvm_context_destroy(context);
     fvm_runtime_destroy(runtime);

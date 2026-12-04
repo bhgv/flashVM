@@ -196,19 +196,20 @@ struct FilterTile
 };
 
 
-/* EN: Fit a cache or displacement work plane inside the layer budget. Only
- * displacement requires samples beyond the viewport.
- * RU: Подобрать растр кэша или смещения в пределах лимита слоя. Выборка
- * за границами окна требуется только смещению. */
+/* EN: Fit a work plane within the layer budget. Allow filters on leaf paints
+ * to sample the complete source before clipping output to the viewport.
+ * RU: Подобрать растр в пределах лимита слоя. Позволить фильтрам простых
+ * команд прочитать исходный растр до отсечения результата границами окна. */
 bool effect_tile(const PaintGroup &group, const FVM_RasterSurface &target,
-    int x, int y, bool in_layer, size_t budget, bool cacheable, FilterTile &tile, FVM_PathBounds &geometry)
+    int x, int y, bool in_layer, size_t budget, bool leaf, FilterTile &tile, FVM_PathBounds &geometry)
 {
     bool mapped = false;
     for (size_t i = 0; i < group.filters.size() && !mapped; ++i)
     {
         mapped = !group.filters[i].map_pixels.empty();
     }
-    if (!mapped && !cacheable)
+    const bool full_source = mapped || (leaf && !group.filters.empty());
+    if (!full_source && !(leaf && group.cache))
     {
         return false;
     }
@@ -235,7 +236,7 @@ bool effect_tile(const PaintGroup &group, const FVM_RasterSurface &target,
          * RU: Прозрачный источник вне фигуры очищает слой Alpha. */
         include_bounds(bounds.coverage, destination);
     }
-    if (!mapped)
+    if (!full_source)
     {
         limit_bounds(bounds.coverage, destination);
     }
@@ -248,7 +249,7 @@ bool effect_tile(const PaintGroup &group, const FVM_RasterSurface &target,
     {
         return false;
     }
-    if (!mapped && height > FVM_BITMAP_CACHE_PIXEL_BYTES / 4U / static_cast<unsigned>(width))
+    if (group.cache_only && height > FVM_BITMAP_CACHE_PIXEL_BYTES / 4U / static_cast<unsigned>(width))
     {
         return false;
     }

@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Decode the Flash text subset for entities, paragraphs, breaks and nested colors.
- * RU: Разбор сущностей, абзацев, переносов и вложенных цветов текстовой разметки Flash.
+ * EN: Decode entities, paragraphs, breaks, nested colors and underlines in Flash text.
+ * RU: Разбор сущностей, абзацев, переносов, цветов и подчёркивания разметки Flash.
  */
 #include "text_html.hpp"
 #include "text_constants.h"
@@ -40,6 +40,14 @@ bool equal(const char *first, const char *last, const char *literal)
 bool space(char byte)
 {
     return byte == ' ' || byte == '\r' || byte == '\n' || byte == '\t' || byte == '\f';
+}
+
+
+/* EN: Recognize the four characters condensed in Flash character data.
+ * RU: Определить четыре символа, сжимаемых Flash в текстовых данных. */
+bool collapsible(char byte)
+{
+    return byte == ' ' || byte == '\r' || byte == '\n' || byte == '\t';
 }
 
 
@@ -179,9 +187,9 @@ FontStyle attributes(const char *first, const char *last, FontStyle inherited)
 }
 
 
-/* EN: Append actual text bytes and merge adjacent ranges with the same ink.
- * RU: Добавить байты текста и объединить соседние диапазоны одного цвета. */
-FVM_Result append(const char *bytes, size_t size, unsigned long color, fvm_detail::vector<char> &plain,
+/* EN: Append size bytes with color and underline, merging adjacent equal styles.
+ * RU: Добавить size байтов с цветом и подчёркиванием, объединив одинаковые участки. */
+FVM_Result append(const char *bytes, size_t size, unsigned long color, bool underline, fvm_detail::vector<char> &plain,
     fvm_detail::vector<FVM_TextHTMLRun> &runs)
 {
     if (size > FVM_TEXT_FIELD_MAX_BYTES - plain.size())
@@ -193,7 +201,7 @@ FVM_Result append(const char *bytes, size_t size, unsigned long color, fvm_detai
     {
         plain.push_back(bytes[i]);
     }
-    if (!runs.empty() && runs.back().rgb == color)
+    if (!runs.empty() && runs.back().rgb == color && runs.back().underline == underline)
     {
         runs.back().last = plain.size();
     }
@@ -203,7 +211,7 @@ FVM_Result append(const char *bytes, size_t size, unsigned long color, fvm_detai
         {
             return FVM_UNSUPPORTED;
         }
-        const FVM_TextHTMLRun range = {start, plain.size(), color};
+        const FVM_TextHTMLRun range = {start, plain.size(), color, underline};
         runs.push_back(range);
     }
     return FVM_OK;
@@ -213,7 +221,7 @@ FVM_Result append(const char *bytes, size_t size, unsigned long color, fvm_detai
 
 /* EN/RU: See text_html.hpp. / См. text_html.hpp. */
 FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vector<char> &plain,
-    fvm_detail::vector<FVM_TextHTMLRun> &runs, bool &kerning)
+    fvm_detail::vector<FVM_TextHTMLRun> &runs, bool &kerning, FVM_TextHTMLMode mode)
 {
     if (size > FVM_TEXT_HTML_MAX_BYTES || fvm_utf8_validate(source, size, 0) != FVM_UTF8_OK)
     {
@@ -223,6 +231,11 @@ FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vect
     const FontStyle defaults = {FVM_TEXT_HTML_DEFAULT_RGB, kerning};
     styles.push_back(defaults);
     bool observed[2] = {false, false};
+    unsigned underline_depth = 0;
+    const bool condense = mode == FVM_TEXT_HTML_CONDENSE_SPANS || mode == FVM_TEXT_HTML_CONDENSE_LINES;
+    const bool per_line = mode == FVM_TEXT_HTML_CONDENSE_LINES;
+    bool space_tail = per_line;
+    bool span_text = false;
     bool paragraph = false;
     bool scan_tags = true;
     size_t offset = 0;
@@ -266,19 +279,36 @@ FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vect
                         styles.push_back(attributes(source + after, source + end, styles.back()));
                     }
                 }
+                else if (equal(source + name, source + after, "u"))
+                {
+                    if (close && underline_depth)
+                    {
+                        --underline_depth;
+                    }
+                    else if (!close && source[end - 1] != '/')
+                    {
+                        if (underline_depth == FVM_TEXT_HTML_MAX_NESTING)
+                        {
+                            return FVM_UNSUPPORTED;
+                        }
+                        ++underline_depth;
+                    }
+                }
                 else if (equal(source + name, source + after, "br") && !close)
                 {
-                    const FVM_Result result = append("\n", 1, styles.back().rgb, plain, runs);
+                    const FVM_Result result = append("\n", 1, styles.back().rgb, underline_depth != 0, plain, runs);
                     if (result != FVM_OK)
                     {
                         return result;
                     }
                     paragraph = false;
+                    space_tail = per_line;
                 }
-                else if (equal(source + name, source + after, "p") && !plain.empty())
+                else if (equal(source + name, source + after, "p") && !plain.empty() && (!condense || close))
                 {
                     paragraph = plain.back() != '\n';
                 }
+                span_text = false;
                 offset = end + 1;
                 continue;
             }
@@ -286,16 +316,45 @@ FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vect
              * Незавершённый тег остаётся текстом до конца строки. */
             scan_tags = false;
         }
-        if (paragraph && !space(byte))
+        const bool white = condense && collapsible(byte);
+        if (white)
         {
-            const FVM_Result result = append("\n", 1, styles.back().rgb, plain, runs);
+            while (offset < size && collapsible(source[offset]))
+            {
+                ++offset;
+            }
+            if (!per_line && !span_text && (offset == size || (scan_tags && source[offset] == '<')))
+            {
+                continue;
+            }
+        }
+        if (paragraph && (condense || !space(byte)))
+        {
+            const FVM_Result result = append("\n", 1, styles.back().rgb, underline_depth != 0, plain, runs);
             if (result != FVM_OK)
             {
                 return result;
             }
             paragraph = false;
+            space_tail = per_line;
+        }
+        if (white)
+        {
+            if (!per_line || !space_tail)
+            {
+                observed[styles.back().kerning] = true;
+                const FVM_Result result = append(" ", 1, styles.back().rgb, underline_depth != 0, plain, runs);
+                if (result != FVM_OK)
+                {
+                    return result;
+                }
+            }
+            space_tail = true;
+            continue;
         }
 
+        span_text = true;
+        space_tail = false;
         char encoded[4];
         size_t length = 0;
         if (byte == '&')
@@ -318,7 +377,7 @@ FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vect
             length = 1;
         }
         observed[styles.back().kerning] = true;
-        const FVM_Result result = append(encoded, length, styles.back().rgb, plain, runs);
+        const FVM_Result result = append(encoded, length, styles.back().rgb, underline_depth != 0, plain, runs);
         if (result != FVM_OK)
         {
             return result;

@@ -6,12 +6,14 @@
 #include "data/data_internal.hpp"
 #include "movieclip_scene.hpp"
 #include "movieclip_state.hpp"
+#include "movieclip_levels.hpp"
 #include "../core/native_call_guard.hpp"
 #include "../core/object_root_scope.hpp"
 #include "../core/optional_method.hpp"
 #include "flashvm/broadcaster.h"
 #include "flashvm/property.h"
 #include <cstring>
+#include <cmath>
 #include <new>
 
 namespace
@@ -62,18 +64,44 @@ FVM_Result apply_query(FVM_Context *context, FVM_Object *target, FVM_Object *dat
 }
 
 
-/* [GC:] EN: Resolve an object, current-scope path or level-zero selector to a native clip.
- * RU: Разрешить объект, путь в текущей области или ссылку на нулевой уровень в клип. */
-FVM_Result clip_target(FVM_Context *context, const FVM_Value &value, FVM_Object *&out)
+/* [GC:] EN: Resolve the target from value, reserving a numbered root only for a load.
+ * RU: Разрешить цель из value, резервируя нумерованный корень только для загрузки. */
+FVM_Result clip_target(FVM_Context *context, const FVM_Value &value, FVM_Object *&out,
+    bool load, unsigned long &level, bool &created)
 {
     FVM_Value target = value;
     FVM_Result result = FVM_OK;
-    const char level_zero[] = "_level0";
-    if ((value.type == FVM_VALUE_NUMBER && value.number == 0) ||
-        (value.type == FVM_VALUE_STRING && fvm_string_size(value) == sizeof(level_zero) - 1 &&
-         std::memcmp(value.string, level_zero, sizeof(level_zero) - 1) == 0))
+    const bool numbered = value.type == FVM_VALUE_NUMBER ||
+        (value.type == FVM_VALUE_STRING && fvm_movieclip_levels::name(value.string, fvm_string_size(value), true, level));
+    if (value.type == FVM_VALUE_NUMBER)
     {
-        result = fvm_get_global(context, "_root", &target);
+        if (!(value.number >= 0 && value.number <= FVM_MOVIECLIP_LEVEL_MAX) ||
+            value.number != std::floor(value.number))
+        {
+            return FVM_NOT_FOUND;
+        }
+        level = static_cast<unsigned long>(value.number);
+    }
+    if (numbered && level)
+    {
+        if (load)
+        {
+            return fvm_movieclip_levels::reserve(context, level, out, created);
+        }
+        out = fvm_movieclip_levels::lookup(context, level);
+        return out ? FVM_OK : FVM_NOT_FOUND;
+    }
+    if (numbered)
+    {
+        FVM_Object *root = fvm_movieclip_levels::lookup(context, 0);
+        if (root)
+        {
+            target = object(root);
+        }
+        else
+        {
+            result = fvm_get_global(context, "_root", &target);
+        }
     }
     else if (value.type == FVM_VALUE_STRING)
     {
@@ -124,12 +152,21 @@ FVM_Result request(FVM_Context *context, FVM_Object *self, unsigned int argc, co
         }
     }
     FVM_Object *target = 0;
-    result = clip_target(context, argv[unload ? 0 : 1], target);
+    unsigned long level = 0;
+    bool created = false;
+    result = clip_target(context, argv[unload ? 0 : 1], target, !unload, level, created);
     if (result != FVM_OK)
     {
-        return result == FVM_NOT_FOUND ? FVM_OK : result;
+        return result == FVM_NOT_FOUND || result == FVM_UNSUPPORTED ? FVM_OK : result;
     }
-    result = context->avm1_movies.request(context, self, target, url, size, context->avm1_movies.userdata);
+    /* A named level address uses level navigation without MovieClipLoader events.
+     * Строковый адрес уровня использует навигацию без событий MovieClipLoader. */
+    FVM_Object *observer = !unload && level && argv[1].type == FVM_VALUE_STRING ? 0 : self;
+    result = context->avm1_movies.request(context, observer, target, url, size, context->avm1_movies.userdata);
+    if (result != FVM_OK && created)
+    {
+        fvm_movieclip_levels::forget(context, level, target);
+    }
     if (result == FVM_OUT_OF_MEMORY)
     {
         return result;
@@ -149,7 +186,9 @@ FVM_Result progress(FVM_Context *context, FVM_Object *self, unsigned int argc, c
         return FVM_OK;
     }
     FVM_Object *clip = 0, *data = 0, *counts = 0;
-    FVM_Result result = clip_target(context, argv[0], clip);
+    unsigned long level = 0;
+    bool created = false;
+    FVM_Result result = clip_target(context, argv[0], clip, false, level, created);
     if (result != FVM_OK)
     {
         return result == FVM_NOT_FOUND ? FVM_OK : result;
@@ -347,8 +386,15 @@ extern "C" FVM_Result fvm_avm1_movie_load_event(FVM_Context *context, FVM_Object
         switch (phase)
         {
         case FVM_AVM1_MOVIE_LOAD_START:
+        {
+            const Properties::iterator level = data->properties.find(FVM_MOVIECLIP_LEVEL_VISIBLE_KEY);
+            if (level != data->properties.end())
+            {
+                level->second = number(1);
+            }
             data->properties.erase(init_key);
             return notify(context, loader, target, "onLoadStart", 0, 0);
+        }
         case FVM_AVM1_MOVIE_LOAD_PROGRESS:
             values[0] = number((double)received);
             values[1] = number((double)total);
