@@ -22,6 +22,7 @@ Termux prerequisites: `pkg install git clang make cmake python`.
 Physical Android execution is not accepted by this series.
 
 ```bash
+git submodule update --init --recursive
 python3 build-menu.py
 ./build-workspace.sh
 ./build-workspace.sh --projects cocor,cocor-limbo,limbo-bootstrap --tests
@@ -32,8 +33,7 @@ Choose one number/name, several separated by commas/spaces, or all. Individual
 language projects are as1/as2/as3/limbo. Explicit tools and disvm have separate menu
 entries. Builds are incremental; --build-root, --jobs and --config remain available.
 Successful builds now install local packages under out/ or --out. No system
-installation, cleanup, Git writes or scheduling is performed. Graphical builds
-automatically download/build a pinned SDL2 SDK when no usable installed SDK exists.
+installation, cleanup, Git writes or scheduling is performed. Graphical builds compile the pinned SDL2 from the [bundled checkout](external/README.md).
 
 Default Coco/R is source-built from tools/coco-r-C. The optional C/Limbo generators
 are in tools/coco-r-limbo, including cocor.b/runtime fragments. The native
@@ -183,8 +183,7 @@ Menu component `17` (`disvm-host`) is included in `all`.
 
 Both hyphenated and underscored launchers work. Use --out to choose a local prefix,
 --no-install to explicitly skip packaging, --vm-profiles minimal,agg for separate
-VM variants. Graphical profiles automatically build the SDL2 frontend and missing
-SDK; --no-player explicitly selects console-only builds. OS display/audio runtime
+VM variants. Graphical profiles build the SDL2 frontend and its in-tree SDL2; --no-player explicitly selects console-only builds. OS display/audio runtime
 libraries are still needed to open physical devices.
 The no-graphics-headless and agg-headless packages contain the console runner,
 headers/libs and numeric movies that trace 123/42. agg-sdl2 additionally contains

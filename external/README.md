@@ -1,0 +1,52 @@
+# Bundled dependencies / Встроенные зависимости
+
+Obtain the pinned source trees once from the repository root. Configuration and
+compilation then work offline.
+
+```sh
+git submodule update --init --recursive
+cmake -S flashVM -B build-player -DCMAKE_BUILD_TYPE=Release \
+  -DFVM_BUILD_DESKTOP_FRONTEND=ON -DFVM_ENABLE_SDL_AUDIO=ON -DFVM_PLAYER_HTTP=ON
+cmake --build build-player --config Release --target flashvm_player --parallel
+```
+
+Add the CMake toolchain arguments for the target to either build below. The
+bundled profiles use CMake 3.18+ and the native or cross SDK. Source-built
+`MEDIA` uses CMake 3.26+, a POSIX shell and GNU Make. The GitHub workflow builds the
+player and volume libraries for Linux, Windows, macOS and Android arm64.
+
+| Sources | Profile |
+| --- | --- |
+| [SQLite 3.50.4](sqlite/PROVENANCE.json) | Static amalgamation shared by FlashVM and DisVM |
+| [SDL2 2.32.10](sdl2/upstream) | Desktop audio and window host. Android packages the in-tree shared SDL2 with its Java activity |
+| [libcurl 8.23.0](curl/upstream) | HTTP(S). Windows uses Schannel, macOS uses the system trust store, Linux and Android use AWS-LC for TLS |
+| [AWS-LC 1.73.0](aws-lc/upstream) | TLS for curl where selected, native socket HTTPS and Linux RTMPS |
+| [librtmp](librtmp/upstream) | Linux persistent RTMP sessions. The host supplies verified RTMPS |
+| [libarchive 3.8.11](libarchive/upstream) | DisVM ZIP, TAR, gzip and ISO9660 drivers |
+| [libgit2 1.9.7](libgit2/upstream) | DisVM local Git object database, including packed objects |
+| [FFmpeg 6.1.6](ffmpeg/upstream) | Optional `MEDIA` profile, [configure and cross-build instructions](../flashVM/external/ffmpeg/README.md) |
+
+Use `cmake -S external -B build-volumes` and `cmake --build build-volumes --config Release`
+to compile the volume libraries independently. The DisVM runtime that consumes
+them currently targets Linux64. The libraries use the same source-built zlib
+as the [FlashVM core dependencies](../flashVM/external/README.md).
+
+The commit records each submodule revision. Upstream license files come with
+the checkout. A GitHub source ZIP contains the pins but omits their source
+trees. The build does not use a system SDL2 by default. An explicit `SDL2_DIR`
+still selects an existing SDK. The legacy `FVM_PLAYER_RTMP_LOOPBACK` loader
+requires a libcurl SDK exposing RTMP. The bundled Linux RTMP and RTMPS profiles
+use `FVM_PLAYER_RTMP_SESSIONS` instead.
+
+Сначала выполните `git submodule update --init --recursive` из корня. После этого
+CMake собирает зависимости из исходников без сети. Для Linux, Windows и macOS
+нужен целевой C/C++ toolchain. Для Android добавьте
+`-DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake"`,
+`-DANDROID_ABI=arm64-v8a` и `-DANDROID_PLATFORM=android-23`.
+[Сборка APK](../flashVM/frontend/android/README.md).
+
+Библиотеки для томов можно собрать командой `cmake -S external -B build-volumes`
+с тем же целевым toolchain. Сам рантайм DisVM использует их в Linux64. Для оконных
+и звуковых бэкендов SDL под Linux нужны заголовки соответствующей подсистемы.
+Опциональные адаптеры прямого ALSA и распознавания Vosk по-прежнему используют
+свои SDK. Они включаются отдельно.

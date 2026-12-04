@@ -10,7 +10,7 @@ if(FVM_EXAMPLE_SDL OR FVM_EXAMPLE_CLUTTER3D OR FVM_EXAMPLE_GTK3 OR FVM_EXAMPLE_Q
   endif()
 endif()
 if(FVM_EXAMPLE_SDL)
-  find_package(SDL2 2.0.9 CONFIG REQUIRED)
+  fvm_add_sdl2()
   add_executable(flashvm_example_sdl sdl/main.c)
   target_link_libraries(flashvm_example_sdl PRIVATE flashvm SDL2::SDL2)
 endif()

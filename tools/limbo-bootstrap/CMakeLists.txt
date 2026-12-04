@@ -27,7 +27,8 @@ if(NOT LIMBO_BOOTSTRAP_CELL_BYTES MATCHES "^(4|8)$")
 endif()
 # Python is a source-preparation tool only; no Python is deployed with the runtime.
 find_package(PythonInterp 3 REQUIRED)
-find_package(ZLIB REQUIRED)
+include(../../external/Dependencies.cmake)
+fvm_add_zlib()
 set(limbo_ecom "${CMAKE_CURRENT_BINARY_DIR}/prepared-ecom.c")
 execute_process(COMMAND "${PYTHON_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/prepare_ecom.py"
   --source "${u}/limbo/ecom.c" --output "${limbo_ecom}" --cells "${LIMBO_BOOTSTRAP_CELL_BYTES}"
@@ -296,7 +297,6 @@ if(BUILD_TESTING)
   # FindPython3 starts at CMake 3.12; retain standalone 3.10 builds.
   if(CMAKE_VERSION VERSION_LESS "3.12")
     find_package(PythonInterp 3 REQUIRED)
-find_package(ZLIB REQUIRED)
     set(Python3_EXECUTABLE "${PYTHON_EXECUTABLE}")
     set(Python3_Interpreter_FOUND "${PYTHONINTERP_FOUND}")
   else()

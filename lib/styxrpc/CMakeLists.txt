@@ -7,7 +7,8 @@ include(CTest)
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 find_package(Unibus CONFIG REQUIRED)
-find_package(ZLIB REQUIRED)
+include(../../external/Dependencies.cmake)
+fvm_add_zlib()
 option(STYXRPC_HOSTED "Build the Styx launch and virtual tree adapters" OFF)
 option(STYXRPC_EXAMPLES "Build the hosted Styx callback device" OFF)
 set(STYXRPC_DISVM_SOURCE "" CACHE PATH "DisVM source directory for integration tests")
@@ -20,7 +21,11 @@ add_library(styxrpc STATIC src/rpc.c src/managed.c src/value_codec.c src/graph.c
     protocol/load_profile.c protocol/dis_interface.c protocol/dis_metadata.c protocol/ref_names.c protocol/ref_pair_record.c protocol/scalar_record.c
     protocol/scalar_verify.c protocol/tuple_record.c protocol/utf8.c protocol/variable_file.c protocol/variable_ref.c protocol/module_ref.c protocol/indexed_variable.c
     vendor/hybrid/table.c)
-target_link_libraries(styxrpc PUBLIC Unibus::wire PRIVATE ZLIB::ZLIB)
+# Fold the implementation into the exported static SDK while keeping zlib private.
+target_sources(styxrpc PRIVATE $<TARGET_OBJECTS:fvm_zlib_objects>)
+get_target_property(styxrpc_zlib_headers fvm_zlib INTERFACE_INCLUDE_DIRECTORIES)
+target_include_directories(styxrpc PRIVATE "${styxrpc_zlib_headers}")
+target_link_libraries(styxrpc PUBLIC Unibus::wire)
 target_include_directories(styxrpc PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
     "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>" PRIVATE protocol include/styxrpc vendor/hybrid)
 set_target_properties(styxrpc PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED YES C_EXTENSIONS NO EXPORT_NAME rpc)

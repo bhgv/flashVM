@@ -1,8 +1,8 @@
 # External dependency sources
 
-`external/` is the single dependency directory. Existing mini_regex was moved
-from `extern/`; no forwarding directory remains. Build paths and live documentation
-were updated. Historical validation reports retain their original paths.
+Read [the root dependency guide](../../external/README.md) for the shared SQLite,
+player and DisVM dependencies. This page describes the core libraries that ship
+with the FlashVM component.
 
 | Dependency | Version | Integration |
 | --- | --- | --- |

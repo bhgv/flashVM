@@ -29,7 +29,7 @@ HEADLESS
 # SDL2
 # SDL3
 
-# Database / База данных: source is always external/sqlite/upstream.
+# Database / База данных: source is ../external/sqlite/upstream.
 SQLITE
 # NO_SQLITE
 

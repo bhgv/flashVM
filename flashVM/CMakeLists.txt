@@ -25,6 +25,7 @@ option(FVM_BUILD_TESTS "Build regression tests" ON)
 option(FVM_BUILD_EXAMPLES "Build embedding and extension examples" ON)
 option(FVM_BUILD_REFERENCE_RUNNER "Build the SWF action/root-timeline trace comparison runner" OFF)
 include(cmake/BuildDefinitions.cmake)
+include(../external/Dependencies.cmake)
 option(FVM_ENABLE_RENDER "Require a raster backend" OFF)
 if(FVM_ENABLE_RENDER AND NOT FVM_ENABLE_AGG AND NOT FVM_ENABLE_CAIRO)
     message(FATAL_ERROR "FVM_ENABLE_RENDER requires GRAPHICS_AGG or GRAPHICS_CAIRO in DEFS.txt")
@@ -65,7 +66,7 @@ endif()
 # Optional host SDK: default core builds retain explicit UNSUPPORTED SDL audio stubs.
 option(FVM_ENABLE_SDL_AUDIO "Enable the real SDL2 copied-PCM output queue bridge" OFF)
 if(FVM_ENABLE_SDL_AUDIO)
-    find_package(SDL2 2.0.9 CONFIG REQUIRED)
+    fvm_add_sdl2()
     target_compile_definitions(flashvm PUBLIC FVM_HAS_SDL_AUDIO=1)
     target_link_libraries(flashvm PUBLIC SDL2::SDL2)
 endif()
@@ -153,30 +154,10 @@ if(FVM_ENABLE_LINUX_STT)
 endif()
 if(FVM_ENABLE_MEDIA)
     add_subdirectory(external/ffmpeg)
-    target_include_directories(flashvm SYSTEM PRIVATE "${FVM_FFMPEG_ROOT}/include")
     target_link_libraries(flashvm PUBLIC fvm_ffmpeg)
 endif()
 
-# Compile real pinned dependency sources; no downloads during configuration.
-set(FVM_ZLIB_DIR ${PROJECT_SOURCE_DIR}/external/zlib/upstream)
-add_library(fvm_zlib STATIC
-    ${FVM_ZLIB_DIR}/adler32.c ${FVM_ZLIB_DIR}/crc32.c
-    ${FVM_ZLIB_DIR}/deflate.c ${FVM_ZLIB_DIR}/trees.c
-    ${FVM_ZLIB_DIR}/inflate.c ${FVM_ZLIB_DIR}/inftrees.c
-    ${FVM_ZLIB_DIR}/inffast.c ${FVM_ZLIB_DIR}/zutil.c
-    ${FVM_ZLIB_DIR}/compress.c ${FVM_ZLIB_DIR}/uncompr.c)
-target_include_directories(fvm_zlib PUBLIC ${FVM_ZLIB_DIR})
-# LLP64 Windows has 32-bit long: select zlib's supported 32-bit CRC braid in strict C89.
-if(WIN32)
-    target_compile_definitions(fvm_zlib PRIVATE Z_TESTW=4)
-    # Modern MinGW limits.h exposes ULLONG_MAX even in C90 mode. Its expansion
-    # inside unmodified upstream zutil.h triggers Clang's pedantic long-long
-    # diagnostic. Keep this compatibility exception on zlib alone: first-party
-    # C89/C++98 targets retain all strict language checks.
-    if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
-        target_compile_options(fvm_zlib PRIVATE -Wno-long-long)
-    endif()
-endif()
+fvm_add_zlib()
 target_link_libraries(flashvm PUBLIC fvm_zlib)
 if(FVM_ENABLE_AGG)
     file(GLOB FVM_AGG_SOURCES external/agg/upstream/src/*.cpp)
@@ -220,7 +201,7 @@ if(FVM_ENABLE_CAIRO)
     target_compile_definitions(flashvm PUBLIC FVM_HAS_CAIRO=1)
 endif()
 if(FVM_ENABLE_SQLITE)
-    add_subdirectory(external/sqlite)
+    fvm_add_sqlite()
     target_sources(flashvm PRIVATE src/capi/sqlite_c.cpp)
     target_link_libraries(flashvm PUBLIC fvm_sqlite)
     target_compile_definitions(flashvm PUBLIC FVM_HAS_SQLITE=1)

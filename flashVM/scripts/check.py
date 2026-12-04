@@ -78,7 +78,7 @@ if "IMAGE_CODECS" in keys:
         "-Iexternal/nanosvg/upstream",
     ]
 if "SQLITE" in keys:
-    flags += ["-Iexternal/sqlite/upstream", "-Iexternal/sqlite", "-DFVM_HAS_SQLITE=1"]
+    flags += ["-I../external/sqlite/upstream", "-I../external/sqlite", "-DFVM_HAS_SQLITE=1"]
 if args.sanitize:
     # The managed environment lacks /proc task access required by LeakSanitizer.
     os.environ["ASAN_OPTIONS"] = "detect_leaks=0:halt_on_error=1"
@@ -152,7 +152,7 @@ if "FONTS" in keys:
     if "GRAPHICS_CAIRO" in keys or "IMAGE_CODECS" in keys:
         sources += [root / "external/cairo/upstream/src/cairo-ft-font.c"]
 if "SQLITE" in keys:
-    sources += [root / "external/sqlite/upstream/sqlite3.c"]
+    sources += [root.parent / "external/sqlite/upstream/sqlite3.c"]
 else:
     sources = [source for source in sources if source.name != "sqlite_c.cpp"]
 if "NO_OS_PORTS" in keys:

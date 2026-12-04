@@ -1,0 +1,28 @@
+[submodule "external/curl/upstream"]
+	path = external/curl/upstream
+	url = https://github.com/curl/curl.git
+	shallow = true
+[submodule "external/libarchive/upstream"]
+	path = external/libarchive/upstream
+	url = https://github.com/libarchive/libarchive.git
+	shallow = true
+[submodule "external/aws-lc/upstream"]
+	path = external/aws-lc/upstream
+	url = https://github.com/aws/aws-lc.git
+	shallow = true
+[submodule "external/sdl2/upstream"]
+	path = external/sdl2/upstream
+	url = https://github.com/libsdl-org/SDL.git
+	shallow = true
+[submodule "external/librtmp/upstream"]
+	path = external/librtmp/upstream
+	url = https://github.com/mirror/rtmpdump.git
+	shallow = true
+[submodule "external/libgit2/upstream"]
+	path = external/libgit2/upstream
+	url = https://github.com/libgit2/libgit2.git
+	shallow = true
+[submodule "external/ffmpeg/upstream"]
+	path = external/ffmpeg/upstream
+	url = https://github.com/FFmpeg/FFmpeg.git
+	shallow = true

@@ -42,8 +42,6 @@ void dvm_volume_info(FVM_FileInfo *info, const char *name, uint64_t identity, ui
     uint64_t modified, unsigned mode, int directory);
 FVM_Result dvm_volume_seek(long *cursor, uint64_t size, long offset, int origin, long *position);
 unsigned dvm_volume_mode(const char *path, unsigned mode, int directory, int writable);
-void *dvm_volume_library(const char *const *names);
-int dvm_volume_symbol(void *library, const char *name, void *slot, size_t size);
 
 DVM_VolumeTree *dvm_volume_tree_new(const DVM_VolumeReader *reader, void *state);
 void dvm_volume_tree_destroy(void *state);

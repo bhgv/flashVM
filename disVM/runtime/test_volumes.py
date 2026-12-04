@@ -1,8 +1,6 @@
 # Copyright (c) 2026 bhgv
 # EN: Build independent archive, Git and SQLite fixtures and run native guest Sys calls.
 # RU: Подготовить независимые архивы, Git и SQLite, проверить нативные вызовы Sys.
-import ctypes as c
-from ctypes.util import find_library
 from io import BytesIO
 from pathlib import Path
 import shutil
@@ -19,46 +17,13 @@ from test_owner_location import compile_image
 
 # EN: Generate a real ISO9660 filesystem with Rock Ridge filenames; own the writer.
 # RU: Создать настоящую ISO9660 с именами Rock Ridge; закрыть используемый writer.
-def make_iso(path, files, archive_library):
-    library = c.CDLL(archive_library)
-    signatures = {
-        "archive_write_new": (c.c_void_p, ()),
-        "archive_write_set_format_iso9660": (c.c_int, (c.c_void_p,)),
-        "archive_write_open_filename": (c.c_int, (c.c_void_p, c.c_char_p)),
-        "archive_write_header": (c.c_int, (c.c_void_p, c.c_void_p)),
-        "archive_write_data": (c.c_ssize_t, (c.c_void_p, c.c_void_p, c.c_size_t)),
-        "archive_write_free": (c.c_int, (c.c_void_p,)),
-        "archive_entry_new": (c.c_void_p, ()),
-        "archive_entry_free": (None, (c.c_void_p,)),
-        "archive_entry_set_pathname": (None, (c.c_void_p, c.c_char_p)),
-        "archive_entry_set_mode": (None, (c.c_void_p, c.c_uint)),
-        "archive_entry_set_size": (None, (c.c_void_p, c.c_int64)),
-    }
-    for name, (result, arguments) in signatures.items():
-        function = getattr(library, name)
-        function.restype = result
-        function.argtypes = arguments
-    writer = library.archive_write_new()
-    if not writer:
-        raise RuntimeError("cannot allocate ISO writer")
-    try:
-        if library.archive_write_set_format_iso9660(writer) or library.archive_write_open_filename(writer, bytes(path)):
-            raise RuntimeError("cannot open ISO writer")
-        for name, content in files.items():
-            entry = library.archive_entry_new()
-            try:
-                library.archive_entry_set_pathname(entry, name.encode())
-                library.archive_entry_set_mode(entry, 0o100644)
-                library.archive_entry_set_size(entry, len(content))
-                if library.archive_write_header(writer, entry) != 0 or (
-                    library.archive_write_data(writer, content, len(content)) != len(content)
-                ):
-                    raise RuntimeError(f"cannot write ISO entry {name}")
-            finally:
-                library.archive_entry_free(entry)
-    finally:
-        if library.archive_write_free(writer):
-            raise RuntimeError("cannot finalize ISO")
+def make_iso(path, files, writer):
+    inputs = path.parent / "iso-input"
+    for name, content in files.items():
+        source = inputs / name
+        source.parent.mkdir(parents=True, exist_ok=True)
+        source.write_bytes(content)
+    subprocess.run([writer, path, *files], cwd=inputs, check=True)
 
 
 # EN: Create ZIP, TAR and gzip-TAR without materializing their members on disk.
@@ -162,9 +127,8 @@ def shell_mounts(runtime, compiler, include, root, work):
 # EN: Generate fixtures, run interpreter and JIT, and inspect persisted bytes with another SQLite client.
 # RU: Подготовить данные, запустить интерпретатор и JIT, проверить байты другим клиентом SQLite.
 def main():
-    runtime, compiler, include = (Path(arg).resolve() for arg in sys.argv[1:4])
-    archive_library = find_library("archive")
-    if not archive_library or not find_library("git2") or not shutil.which("git"):
+    runtime, compiler, include, iso_writer = (Path(arg).resolve() for arg in sys.argv[1:5])
+    if not shutil.which("git"):
         return 77
     root = Path(__file__).resolve().parent
     fixture = root / "fixtures/volumes"
@@ -176,7 +140,7 @@ def main():
         files.update({"sub/guide.txt": b"vector guide", "sub/урок.txt": b"utf8 name",
                       "sub/large.bin": b"0123" * 49152, "witness.dis": (work / "witness.dis").read_bytes()})
         make_archives(work, files)
-        make_iso(work / "assets.iso", files, archive_library)
+        make_iso(work / "assets.iso", files, iso_writer)
         make_git(work, files)
         make_sqlar(work / "assets.sqlar", files)
         mounts = ["--mount-archive", "assets.zip", "/vol-zip", "--mount-archive", "assets.tar", "/vol-tar",

@@ -12,7 +12,9 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки **0.1960**. [English](README.md).
+Версия разработки **0.1961**. [English](README.md).
+
+[Сборка встроенных зависимостей для разных ОС](external/README.md)
 
 [Тома DisVM для архивов, Git и SQLite](disVM/runtime/VFS-VOLUMES.ru.md)
 

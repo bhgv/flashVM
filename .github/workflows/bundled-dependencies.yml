@@ -1,0 +1,82 @@
+# Copyright (c) 2026 bhgv
+# EN: Compile bundled dependencies through the target platform's SDK.
+# RU: Проверить сборку встроенных зависимостей целевыми SDK.
+name: Bundled dependencies
+
+on:
+    workflow_dispatch:
+    push:
+        branches: [master]
+        paths:
+            - '.gitmodules'
+            - '.github/workflows/bundled-dependencies.yml'
+            - 'external/**'
+            - 'flashVM/**'
+
+permissions:
+    contents: read
+
+jobs:
+    desktop:
+        name: Player and volume libraries (${{ matrix.runner }})
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - runner: ubuntu-24.04
+                      rtmp: 'ON'
+                    - runner: windows-2022
+                      rtmp: 'OFF'
+                    - runner: macos-15
+                      rtmp: 'OFF'
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 30
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+              with:
+                  persist-credentials: false
+                  submodules: recursive
+            - name: Configure and build the player
+              run: >-
+                  cmake -S flashVM -B build-player -DCMAKE_BUILD_TYPE=Release
+                  -DFVM_BUILD_DESKTOP_FRONTEND=ON -DFVM_ENABLE_SDL_AUDIO=ON
+                  -DFVM_BUILD_TESTS=OFF -DFVM_BUILD_EXAMPLES=OFF -DFVM_PLAYER_HTTP=ON
+                  -DFVM_PLAYER_RTMP_SESSIONS=${{ matrix.rtmp }} -DFVM_PLAYER_RTMP_TLS=${{ matrix.rtmp }}
+            - name: Build the player
+              run: cmake --build build-player --config Release --target flashvm_player --parallel 4
+            - name: Check desktop startup
+              if: runner.os != 'Windows'
+              run: ./build-player/frontend/flashvm_player --help
+            - name: Check Windows startup
+              if: runner.os == 'Windows'
+              run: ./build-player/frontend/Release/flashvm_player.exe --help
+            - name: Configure volume libraries
+              run: cmake -S external -B build-volumes -DCMAKE_BUILD_TYPE=Release
+            - name: Build volume libraries
+              run: cmake --build build-volumes --config Release --parallel 4
+
+    android:
+        name: Android NDK arm64 player and volume libraries
+        runs-on: ubuntu-24.04
+        timeout-minutes: 30
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+              with:
+                  persist-credentials: false
+                  submodules: recursive
+            - name: Build native player and shared SDL for SDLActivity
+              shell: bash
+              run: |
+                  sdkmanager 'ndk;27.2.12479018'
+                  ndk="$ANDROID_HOME/ndk/27.2.12479018"
+                  android=(-DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake"
+                      -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-23
+                      -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON -DANDROID_STL=c++_static)
+                  cmake -S flashVM -B build-player "${android[@]}" -DCMAKE_BUILD_TYPE=Release \
+                      -DFVM_BUILD_DESKTOP_FRONTEND=ON -DFVM_ENABLE_SDL_AUDIO=ON \
+                      -DFVM_BUILD_TESTS=OFF -DFVM_BUILD_EXAMPLES=OFF -DFVM_PLAYER_HTTP=ON
+                  cmake --build build-player --target flashvm_player --parallel 4
+                  test -f build-player/frontend/libflashvm_android.so
+                  test -f build-player/bundled/sdl2/upstream/libSDL2.so
+                  cmake -S external -B build-volumes "${android[@]}" -DCMAKE_BUILD_TYPE=Release
+                  cmake --build build-volumes --parallel 4

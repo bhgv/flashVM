@@ -55,14 +55,14 @@ out of WAL mode so that the image contains all committed data.
 
 ## Archive and Git behavior
 
-Archives use libarchive 3 (`libarchive.so.13` on common Linux distributions).
+Archives use [bundled libarchive](../../external/README.md).
 DisVM indexes names and metadata at mount and decodes file data on demand.
 A backwards seek can replay compressed data. Opening a TAR.GZ member may
 also replay preceding members. ZIP is convenient for packages containing
 many independently opened resources. ISO9660 images can carry Joliet and
 Rock Ridge names.
 
-Git uses libgit2 1.x. A mount resolves the revision once and reads file data
+Git uses the bundled libgit2. A mount resolves the revision once and reads file data
 from the local object database, including packed objects. Moving a branch
 or editing the worktree leaves the mounted revision intact. Keep the
 repository and the selected objects available while using the mount.

@@ -5,7 +5,6 @@
 #include "tree.h"
 #include "vfs/cancel.h"
 #include "flashvm/utf8.h"
-#include <dlfcn.h>
 #include <limits.h>
 #include <string.h>
 
@@ -116,34 +115,4 @@ unsigned dvm_volume_mode(const char *path, unsigned mode, int directory, int wri
     size_t length = strlen(path);
     int module = length >= 4 && !strcmp(path + length - 4, ".dis");
     return 0444 | (writable ? 0222 : 0) | (directory || module ? 0111 : mode & 0111);
-}
-
-
-/* EN: Open the first available compatible library from a borrowed NULL-terminated list.
- * RU: Открыть первую доступную совместимую библиотеку из списка с концом NULL. */
-void *dvm_volume_library(const char *const *names)
-{
-    for (; *names; names++)
-    {
-        void *library = dlopen(*names, RTLD_NOW | RTLD_LOCAL);
-        if (library)
-        {
-            return library;
-        }
-    }
-    return NULL;
-}
-
-
-/* EN: Copy a required POSIX function symbol to the caller's typed pointer slot.
- * RU: Скопировать обязательный POSIX-символ в типизированный указатель вызывающего. */
-int dvm_volume_symbol(void *library, const char *name, void *slot, size_t size)
-{
-    void *symbol = dlsym(library, name);
-    if (!symbol || size != sizeof(symbol))
-    {
-        return 0;
-    }
-    memcpy(slot, &symbol, size);
-    return 1;
 }

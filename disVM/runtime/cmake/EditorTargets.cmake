@@ -164,7 +164,7 @@ if(DVM_RUNTIME_EDITOR)
   target_link_libraries(disvm-editor PRIVATE vfs_walk fvm_owned_table disvm_flashvm_host limbo_bootstrap_lib9
     limbo_bootstrap_support limbo_bootstrap_lib9 disvm_remote_session flashvm m)
   if(DVM_EDITOR_SDL)
-    find_package(SDL2 2.0.9 CONFIG REQUIRED)
+    fvm_add_sdl2()
     target_sources(disvm-editor PRIVATE editor_desktop_input.c editor_motion_batch.c)
     if(DVM_RUNTIME_TESTS)
       add_executable(disvm_paint_input_test test_paint_input.c editor_desktop_input.c)

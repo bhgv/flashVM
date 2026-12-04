@@ -4,7 +4,6 @@
 @PACKAGE_INIT@
 include(CMakeFindDependencyMacro)
 find_dependency(Unibus CONFIG)
-find_dependency(ZLIB)
 if("@STYXRPC_HAS_LAUNCH@" STREQUAL "ON")
     find_dependency(Styx CONFIG)
     find_dependency(Threads)

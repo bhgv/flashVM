@@ -9,6 +9,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#define FVM_FUNCTION_PROFILE_COUNTER_MAX ((uint64_t)-1) /* C89 spelling of the saturation bound. */
+
 
 /* EN: Copy a zero-terminated site label into native storage.
  * RU: Скопировать строку позиции в нативную память. */
@@ -52,7 +54,7 @@ unsigned fvm_function_profile_site(FVM_FunctionProfile *profile, const char *mod
         free(row->module);
         free(row->function);
     }
-    if (profile->dropped < UINT64_MAX)
+    if (profile->dropped < FVM_FUNCTION_PROFILE_COUNTER_MAX)
     {
         ++profile->dropped;
     }
@@ -64,11 +66,11 @@ unsigned fvm_function_profile_site(FVM_FunctionProfile *profile, const char *mod
 void fvm_function_profile_add(FVM_FunctionProfile *profile, unsigned slot, uint64_t elapsed)
 {
     FVM_FunctionProfileRow *row = &profile->rows[slot];
-    if (row->calls < UINT64_MAX)
+    if (row->calls < FVM_FUNCTION_PROFILE_COUNTER_MAX)
     {
         ++row->calls;
     }
-    row->total_ns = UINT64_MAX - row->total_ns < elapsed ? UINT64_MAX : row->total_ns + elapsed;
+    row->total_ns = FVM_FUNCTION_PROFILE_COUNTER_MAX - row->total_ns < elapsed ? FVM_FUNCTION_PROFILE_COUNTER_MAX : row->total_ns + elapsed;
     if (row->max_ns < elapsed)
     {
         row->max_ns = elapsed;

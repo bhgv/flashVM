@@ -66,6 +66,3 @@ target_sources(disvm PRIVATE vfs/managed_value.c vfs/scalar_call.c vfs/tuple_cal
     "${root}/disVM/native/terminal/tuple_record.c"
     "${root}/disVM/native/terminal/ref_pair_record.c"
     "${root}/disVM/native/terminal/scalar_route.c")
-
-find_package(ZLIB REQUIRED)
-target_link_libraries(disvm PRIVATE ZLIB::ZLIB)

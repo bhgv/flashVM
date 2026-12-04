@@ -171,8 +171,8 @@ python3 flashVM/frontend/tests/netstream_av_sync.py --capture /path/to/capture.s
 ## Приём из локального приложения RTMP
 
 В Linux включите `FVM_PLAYER_RTMP_SESSIONS=ON` и загрузчик HTTP
-(`FVM_PLAYER_HTTP=ON` или `FVM_PLAYER_SOCKET_HTTP=ON`). `pkg-config` должен
-находить заголовки и библиотеку librtmp. Запустите исходный локальный SWF 8
+(`FVM_PLAYER_HTTP=ON` или `FVM_PLAYER_SOCKET_HTTP=ON`). CMake собирает
+[встроенную librtmp](../../external/README.md). Запустите исходный локальный SWF 8
 с UseNetwork в FileAttributes.
 
 ```sh

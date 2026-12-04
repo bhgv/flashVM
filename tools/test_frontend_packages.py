@@ -45,7 +45,7 @@ class FrontendTests(unittest.TestCase):
                     'select_cocor_sdk() { COCOR_ROOT="$1/sdk"; '
                     'COCOR_EXECUTABLE="$2/cocor/cocor"; need_cocor=1; }\n'
                 )
-            environment = dict(os.environ, CMAKE=str(cmake), PROBE_LOG=str(log))
+            environment = dict(os.environ, CMAKE=str(cmake), PROBE_LOG=str(log), SDL2_DIR="")
             result = subprocess.run(
                 [
                     "bash",
@@ -64,13 +64,13 @@ class FrontendTests(unittest.TestCase):
             return result, log.read_text() if log.exists() else ""
 
     def test_default_graphical_build_uses_player_and_audio(self):
-        """Normal menu/root VM selection bootstraps the SDK and enables the actual player."""
+        """Normal menu/root VM selection builds the in-tree SDL2 and enables the player."""
         result, log = self.probe_builder([])
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("SDK_BOOTSTRAP", log)
+        self.assertNotIn("SDK_BOOTSTRAP", log)
         self.assertIn("-DFVM_BUILD_DESKTOP_FRONTEND=ON", log)
         self.assertIn("-DFVM_ENABLE_SDL_AUDIO=ON", log)
-        self.assertIn("-DSDL2_DIR=/private SDL SDK/lib/cmake/SDL2", log)
+        self.assertIn("-DSDL2_DIR=\n", log)
 
     def test_explicit_console_build_never_bootstraps_sdl(self):
         """Offline/no-player builds retain SDK-independent console behavior."""
@@ -96,7 +96,7 @@ class FrontendTests(unittest.TestCase):
             for option in ("-DDVM_AS_VIEW_COMPILER=", "-DDVM_FIR_COMPILER=",
                            "-DDVM_FIR_OPTIMIZER=", "-DDVM_SWF_LINKER=", "compiler/as2"):
                 self.assertIn(option, log)
-            self.assertEqual("SDK_BOOTSTRAP" in log, windowed)
+            self.assertNotIn("SDK_BOOTSTRAP", log)
             if not windowed:
                 self.assertIn("-DDVM_PAIRED_PLAYER_BIN=\n", log)
                 self.assertIn("-DDVM_TERMINAL_LAUNCH_SDK=\n", log)

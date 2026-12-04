@@ -56,7 +56,7 @@ cd out/flashvm/agg-sdl2
 ./flashvm_player examples/player/animation_audio/02-input-audio.swf
 ```
 
-При отсутствии подходящего SDK SDL2 скачивается и собирается автоматически.
+Исходники SDL2 собираются из [корневой external](external/README.md) после `git submodule update --init --recursive`.
 `--vm-profiles default,minimal,agg,cairo` выбирает отдельные конфигурации;
 доступность Cairo/SDL/прочих SDK проверяет соответствующая сборка. Примеры
 animation_audio содержат графику, pointer/keyboard input и звук. Для
@@ -399,7 +399,7 @@ bash build-workspace.sh --projects vm,disvm --vm-profiles player --jobs 4
 ./out/run-checks.sh --window
 ```
 
-SDL2 SDK при необходимости собирается автоматически, без ручной установки.
+SDL2 собирается из исходников, закреплённых в `external/`.
 `flashvm` в SDL2-пакете запускает настоящее окно, а `flashvm-console` — отдельную
 консольную проверку. См. [запуск плеера](flashVM/frontend/RUNNING.md) и
 [проверочные программы Dis](disVM/RUNNABLE-CHECKS.md). Проверки Dis/JIT исполнимы
@@ -411,7 +411,7 @@ SDL2 SDK при необходимости собирается автомати
 Запустите `python3 build_menu.py`, введите `all`, остальные вопросы можно
 подтверждать Enter. По умолчанию выбираются auto, настоящий оконный FlashVM
 с AGG/JIT, вводом и звуком, установка бинарных файлов и примеров в `out/`.
-SDL2 SDK при необходимости собирается автоматически.
+SDL2 собирается из исходников, закреплённых в `external/`.
 
 В меню FlashVM есть четыре варианта: оконный JIT, оконный интерпретатор,
 обе оконные сборки и консольная сборка. Интерпретатор устанавливается в

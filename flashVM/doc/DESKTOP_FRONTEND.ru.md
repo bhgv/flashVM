@@ -20,8 +20,8 @@ v0.780 добавляет поддержанный root MP3 stream/event decode 
 Приложение целиком находится в [frontend/](../frontend/README.ru.md). В папках
 Linux, Windows и macOS — точки входа, в common — общий C89-код. Это необязательная
 часть компонента VM; отдельные компиляторы и линковщик от SDL2 не зависят.
-Нужны toolchain C89/C++98, CMake и SDK разработки SDL2 версии 2.0.9 или новее с
-CMake-пакетом и целью SDL2::SDL2. Команды из папки flashVM:
+Нужны C/C++ toolchain, CMake и [встроенные исходники](../../external/README.md).
+Команды из папки `flashVM`:
 
 ```sh
 cmake -S . -B build-desktop -DFVM_BUILD_DESKTOP_FRONTEND=ON
@@ -33,10 +33,7 @@ cmake --build build-desktop --target flashvm_player --parallel
 
 В DEFS нужен GRAPHICS_AGG или GRAPHICS_CAIRO. HEADLESS в ядре означает вывод в
 принадлежащий host RGBA-буфер: приложение показывает его через SDL2, не заменяя
-растеризатор VM. Встроенные зависимости VM остаются статическими. SDL2 — внешний
-SDK с собственными runtime-библиотеками и лицензией. Нестандартный SDK задаётся
-через SDL2_DIR/CMAKE_PREFIX_PATH. При передаче изменений не предполагать, что
-origin указывает на GitHub.
+растеризатор VM. SDL2 по умолчанию собирается статически. Другой SDK можно задать через `SDL2_DIR`.
 
 Подготовка ОС: [Linux](../frontend/linux/README.md),
 [Windows](../frontend/windows/README.md), [macOS](../frontend/macos/README.md).

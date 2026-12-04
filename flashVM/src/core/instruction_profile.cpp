@@ -22,7 +22,7 @@ extern "C" int fvm_instruction_profile_start(void)
     {
         profile_lock = fvm_port_sync_create();
     }
-    fvm_instruction_profiling = profile_lock != NULL;
+    fvm_instruction_profiling = profile_lock != 0;
     return fvm_instruction_profiling;
 }
 

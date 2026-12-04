@@ -168,8 +168,7 @@ cover relative timing. Physical-device output latency still needs measurement.
 ## Receive from a local RTMP application
 
 On Linux, build with `FVM_PLAYER_RTMP_SESSIONS=ON`, an HTTP loader
-(`FVM_PLAYER_HTTP=ON` or `FVM_PLAYER_SOCKET_HTTP=ON`), and the librtmp headers
-and library discoverable through `pkg-config`. Launch an originally local
+(`FVM_PLAYER_HTTP=ON` or `FVM_PLAYER_SOCKET_HTTP=ON`), and the [bundled librtmp sources](../../external/README.md). Launch an originally local
 SWF 8 with UseNetwork in FileAttributes.
 
 ```sh

@@ -7,6 +7,9 @@
 #include "../../ports/channel_sync.h"
 #include "../../ports/monotonic_port.h"
 
+#define FVM_FUNCTION_PROFILE_FNV_OFFSET ((static_cast<uint64_t>(0xcbf29ce4UL) << 32) | 0x84222325UL)
+#define FVM_FUNCTION_PROFILE_FNV_PRIME ((static_cast<uint64_t>(0x100UL) << 32) | 0x1b3UL)
+
 bool fvm_function_profiling;         /* Frozen once the hosted player launches. */
 static FVM_PortSync *profile_lock;  /* Process-local synchronization, allocated on request. */
 static FVM_FunctionProfile profile; /* Protected by profile_lock. */
@@ -38,10 +41,10 @@ static uint64_t now_ns()
  * RU: Хешировать неизменный байткод, чтобы различать одинаковые имена и анонимные тела. */
 static uint64_t body_identity(const FVM_ScriptFunction &function)
 {
-    uint64_t hash = UINT64_C(14695981039346656037);
+    uint64_t hash = FVM_FUNCTION_PROFILE_FNV_OFFSET;
     for (size_t i = 0; i < function.body.size(); ++i)
     {
-        hash = (hash ^ function.body[i]) * UINT64_C(1099511628211);
+        hash = (hash ^ function.body[i]) * FVM_FUNCTION_PROFILE_FNV_PRIME;
     }
     return hash;
 }

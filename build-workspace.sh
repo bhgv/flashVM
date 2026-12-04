@@ -48,8 +48,9 @@ Optional explicit SDK overrides:
   LIMBO_MODULE_DIR                 Default: bundled bootstrap module headers
   EMU_EXECUTABLE                   Optional reference runtime; no emu needed for building or compiler tests
   DVM_EDITOR_TEST_FONT             Explicit TTF/OpenType font for graphical IDE tests
+  SDL2_DIR                        Optional existing SDL2 CMake SDK directory
   CMAKE, CTEST, PYTHON              Optional host executable paths
-Graphical VM builds automatically cache/build pinned SDL2 and missing public headers.
+Graphical VM builds compile SDL2 from external after git submodule update --init --recursive.
 No administrator/system installation or upstream writes; --no-player keeps VM builds offline.
 Successful products are installed locally under out/ unless --no-install is used.
 HELP
@@ -284,9 +285,9 @@ if [[ "$need_cmake" == 1 ]]; then
         command -v "$ctest" >/dev/null || fail 'CTest not found'
     fi
 fi
-# Resolve the real desktop SDK automatically when a graphical VM is requested.
+# Enable the desktop host for graphical VM profiles. CMake builds the pinned SDK.
 # Console-only builds and all non-VM components keep their existing SDK independence.
-SDL2_SDK_DIR=""
+SDL2_SDK_DIR="${SDL2_DIR:-}"
 if { has vm || has disvm-editor; } && [[ "$player" != OFF ]]; then
     graphical_vm=0
     if has disvm-editor; then
@@ -302,9 +303,6 @@ if { has vm || has disvm-editor; } && [[ "$player" != OFF ]]; then
         done
     fi
     if [[ "$graphical_vm" == 1 ]]; then
-        command -v "${PYTHON:-python3}" >/dev/null || fail 'The automatic desktop SDK bootstrap requires Python 3'
-        SDL2_SDK_DIR=$("${PYTHON:-python3}" "$ROOT/tools/sdl2/ensure_sdk.py" \
-            --workspace "$ROOT" --build-root "$build_root" --cmake "$cmake" --jobs "$jobs")
         player=ON
     else
         player=OFF
@@ -414,9 +412,7 @@ for project in vm compilers as1 as2 as3 limbo fir linker symbols disvm disvm-hos
         vm)
             source=flashVM
             args+=("-DFVM_BUILD_TESTS=$tests" -DFVM_BUILD_EXAMPLES=OFF -DFVM_BUILD_REFERENCE_RUNNER=ON "-DFVM_BUILD_DESKTOP_FRONTEND=$player" "-DFVM_ENABLE_SDL_AUDIO=$player")
-            if [[ -n "$SDL2_SDK_DIR" ]]; then
-                args+=("-DSDL2_DIR=$SDL2_SDK_DIR")
-            fi
+            args+=("-DSDL2_DIR=$SDL2_SDK_DIR")
             if [[ -n "$vm_profiles" ]]; then
                 for profile in "${requested_profiles[@]}"; do
                     if [[ "$profile" == default ]]; then

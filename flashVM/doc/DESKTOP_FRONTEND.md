@@ -20,8 +20,8 @@ v0.582 update: [test builds, HostInput, event audio and Android APK](PLAYER_TEST
 The application lives entirely in [frontend/](../frontend/README.md), with Linux,
 Windows and macOS entrypoints and shared C89 code. It is built inside the VM
 component and is optional; compiler/linker projects have no SDL dependency.
-Install a native C89/C++98 toolchain, CMake and an SDL2 2.0.9+ development package
-providing its CMake config/`SDL2::SDL2` target. Then, from `flashVM`:
+Install a native C/C++ toolchain and CMake and initialize the [bundled sources](../../external/README.md).
+Then, from `flashVM`:
 
 ```sh
 cmake -S . -B build-desktop -DFVM_BUILD_DESKTOP_FRONTEND=ON
@@ -33,10 +33,8 @@ cmake --build build-desktop --target flashvm_player --parallel
 
 The selected DEFS profile must enable GRAPHICS_AGG or GRAPHICS_CAIRO. The core's
 HEADLESS output choice still means a host-owned RGBA buffer; this optional host
-presents it through SDL2 instead of changing the VM's rendering backend. The VM's
-bundled libraries remain static; SDL2 is an external host SDK with its own runtime
-and notices. Use `SDL2_DIR`/`CMAKE_PREFIX_PATH` for a nonstandard SDK. Do not assume
-`origin` identifies the GitHub repository when transporting this change.
+presents it through SDL2 instead of changing the VM's rendering backend. SDL2 builds statically by default on desktop platforms. An explicit `SDL2_DIR`
+selects a different SDK.
 
 OS preparation: [Linux](../frontend/linux/README.md),
 [Windows](../frontend/windows/README.md), [macOS](../frontend/macos/README.md).

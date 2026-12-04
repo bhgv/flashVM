@@ -16,9 +16,11 @@ if(DVM_RUNTIME_TESTS)
         add_test(NAME disvm_limbo_script COMMAND "${PYTHON_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/test_limbo_script.py" "$<TARGET_FILE:disvm>" "$<TARGET_FILE:limbo_dis>")
         set_tests_properties(disvm_limbo_script PROPERTIES TIMEOUT 65)
+        add_executable(disvm_test_iso fixtures/volumes/write_iso.c)
+        target_link_libraries(disvm_test_iso PRIVATE archive_static)
         add_test(NAME disvm_native_volumes COMMAND "${PYTHON_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/test_volumes.py" "$<TARGET_FILE:disvm>"
-            "$<TARGET_FILE:limbo_dis>" "${u}/module")
+            "$<TARGET_FILE:limbo_dis>" "${u}/module" "$<TARGET_FILE:disvm_test_iso>")
         set_tests_properties(disvm_native_volumes PROPERTIES TIMEOUT 120 SKIP_RETURN_CODE 77 LABELS "native")
         execute_process(COMMAND "${PYTHON_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/register_native_tests.py"

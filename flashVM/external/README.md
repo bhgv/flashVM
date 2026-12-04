@@ -1,8 +1,7 @@
 # Bundled dependency sources / Встроенные исходники зависимостей
 
-All third-party sources are now under `external/`; `extern/` has been removed.
-CMake compiles these sources locally. It does not download dependencies, use
-pkg-config, or search for a system Cairo, Pixman, SQLite, zlib or AGG installation.
+Core libraries are compiled locally. SQLite and the libraries shared by the host and DisVM
+are documented in the [root external directory](../../external/README.md).
 
 | Directory | Pinned version | When compiled |
 | --- | --- | --- |
@@ -17,7 +16,7 @@ pkg-config, or search for a system Cairo, Pixman, SQLite, zlib or AGG installati
 | harfbuzz | 1.8.8 + C++98 patch | `FONTS` |
 | libunibreak | 6.1 | `FONTS` |
 | fribidi | 1.0.16 | `FONTS` |
-| sqlite | 3.50.4 amalgamation | `SQLITE` (default) |
+| [sqlite](../../external/sqlite/PROVENANCE.json) | 3.50.4 amalgamation | `SQLITE` (default) |
 | libpng | 1.6.59 | `IMAGE_CODECS` (default) |
 | giflib | 5.2.2 | `IMAGE_CODECS` |
 | libjpeg | IJG 9f | `IMAGE_CODECS` |
@@ -35,7 +34,7 @@ source change. `SOURCES.sha256` covers the vendored upstream files. See
 [build keys](../doc/BUILD_DEFINITIONS.md) and
 [dependency policy](../doc/EXTERNAL_DEPENDENCIES.md).
 
-Все сторонние исходники объединены в `external/`; папка `extern/` удалена.
+Исходники SQLite и библиотек для плеера и DisVM находятся в [корневой external](../../external/README.md).
 Библиотеки собираются из включённых исходников без сетевых загрузок и без
 поиска системных установок. Растеризатор выбирается в корневом `DEFS.txt`.
 По умолчанию включены AGG и SQLite; Cairo/Pixman собираются при выборе

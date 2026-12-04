@@ -2,28 +2,14 @@
  * EN: Read a pinned Git tree and its blobs through the native object database.
  * RU: Читать закреплённое дерево Git и его файлы через нативную базу объектов.
  */
-#include "git_api.h"
+#include <git2.h>
 #include "tree.h"
-#include <dlfcn.h>
 #include <limits.h>
 #include <stdlib.h>
 #include <string.h>
 
-enum
-{
-    GitTree = 2, /* libgit2 tree object kind. */
-    GitBlob = 3, /* libgit2 blob object kind. */
-    GitWalkPreorder = 0, /* Directory callback precedes children. */
-    GitNoSearch = 1, /* Resolve only the host-selected repository path. */
-    GitDirectory = 0040000,
-    GitFile = 0100644,
-    GitExecutable = 0100755
-};
-
 typedef struct GitVolume
 {
-    void *library; /* Owned loader reference. */
-    GitApi api; /* Bound public entry points. */
     int initialized; /* Owns one libgit2 initialization reference. */
     git_repository *repository; /* Owned local repository. */
     git_odb *odb; /* Owned object database for metadata scans. */
@@ -32,31 +18,9 @@ typedef struct GitVolume
 
 typedef struct GitReader
 {
-    GitVolume *volume; /* Borrowed under the provider reference. */
     git_object *blob; /* Owned blob keeps its raw bytes live. */
     const unsigned char *bytes; /* Borrowed from blob, NULL for an empty file. */
 } GitReader;
-
-
-/* EN: Bind the public API from a compatible shared library without a development SDK.
- * RU: Связать публичный API совместимой динамической библиотеки без SDK. */
-static int load_git_api(GitVolume *volume)
-{
-    static const char *const names[] = {"libgit2.so.1.9", "libgit2.so.1.8", "libgit2.so.1.7",
-        "libgit2.so.1.6", "libgit2.so.1.5", "libgit2.so.1.4", "libgit2.so.1.3", "libgit2.so.1.2",
-        "libgit2.so.1.1", "libgit2.so.1.0", "libgit2.so", NULL};
-    volume->library = dvm_volume_library(names);
-    if (!volume->library)
-    {
-        return 0;
-    }
-#define DVM_GIT_BIND(result, name, args) \
-    if (!dvm_volume_symbol(volume->library, #name, &volume->api.name, sizeof(volume->api.name))) return 0;
-    DVM_GIT_FUNCTIONS(DVM_GIT_BIND)
-#undef DVM_GIT_BIND
-    volume->initialized = volume->api.git_libgit2_init() > 0;
-    return volume->initialized;
-}
 
 
 /* EN: Free the owned blob reader before the outer provider reference is retired.
@@ -64,7 +28,7 @@ static int load_git_api(GitVolume *volume)
 static void git_reader_close(void *state)
 {
     GitReader *reader = state;
-    reader->volume->api.git_object_free(reader->blob);
+    git_object_free(reader->blob);
     free(reader);
 }
 
@@ -74,30 +38,29 @@ static void git_reader_close(void *state)
 static void *git_reader_open(void *state, const DVM_VolumeEntry *entry)
 {
     GitVolume *volume = state;
-    GitApi *api = &volume->api;
     git_tree_entry *record = NULL;
     git_object *blob = NULL;
-    if (api->git_tree_entry_bypath(&record, (const git_tree *)volume->root, entry->path) < 0)
+    if (git_tree_entry_bypath(&record, (const git_tree *)volume->root, entry->path) < 0)
     {
         return NULL;
     }
-    int status = dvm_volume_cancelled() ? -1 : api->git_tree_entry_to_object(&blob, volume->repository, record);
-    api->git_tree_entry_free(record);
+    int status = dvm_volume_cancelled() ? -1 : git_tree_entry_to_object(&blob, volume->repository, record);
+    git_tree_entry_free(record);
     if (status < 0)
     {
         return NULL;
     }
     GitReader *reader = NULL;
-    if (!dvm_volume_cancelled() && api->git_blob_rawsize((const git_blob *)blob) == entry->size)
+    if (!dvm_volume_cancelled() && git_blob_rawsize((const git_blob *)blob) == entry->size)
     {
         reader = malloc(sizeof(*reader));
     }
     if (!reader)
     {
-        api->git_object_free(blob);
+        git_object_free(blob);
         return NULL;
     }
-    *reader = (GitReader){.volume = volume, .blob = blob, .bytes = api->git_blob_rawcontent((const git_blob *)blob)};
+    *reader = (GitReader){.blob = blob, .bytes = git_blob_rawcontent((const git_blob *)blob)};
     return reader;
 }
 
@@ -120,15 +83,10 @@ static void git_destroy(void *state)
     GitVolume *volume = state;
     if (volume->initialized)
     {
-        GitApi *api = &volume->api;
-        api->git_object_free(volume->root);
-        api->git_odb_free(volume->odb);
-        api->git_repository_free(volume->repository);
-        api->git_libgit2_shutdown();
-    }
-    if (volume->library)
-    {
-        dlclose(volume->library);
+        git_object_free(volume->root);
+        git_odb_free(volume->odb);
+        git_repository_free(volume->repository);
+        git_libgit2_shutdown();
     }
     free(volume);
 }
@@ -136,19 +94,18 @@ static void git_destroy(void *state)
 
 /* EN: Add a directory or blob from borrowed walk metadata, without loading file contents.
  * RU: Добавить каталог или файл из метаданных обхода без загрузки его содержимого. */
-static int git_index_entry(const char *parent, const git_tree_entry *record, void *context)
+static int index_tree_entry(const char *parent, const git_tree_entry *record, void *context)
 {
     DVM_VolumeTree *tree = context;
     GitVolume *volume = tree->state;
-    GitApi *api = &volume->api;
-    int mode = api->git_tree_entry_filemode(record);
-    if (mode != GitDirectory && mode != GitFile && mode != GitExecutable)
+    git_filemode_t mode = git_tree_entry_filemode(record);
+    if (mode != GIT_FILEMODE_TREE && mode != GIT_FILEMODE_BLOB && mode != GIT_FILEMODE_BLOB_EXECUTABLE)
     {
         return 0;
     }
     size_t size = 0;
-    int kind = 0;
-    const char *name = api->git_tree_entry_name(record);
+    git_object_t kind = GIT_OBJECT_INVALID;
+    const char *name = git_tree_entry_name(record);
     char original[DVM_NS_PATH_LIMIT], path[DVM_NS_PATH_LIMIT];
     size_t prefix = strlen(parent), length = strlen(name);
     if (prefix + length >= sizeof(original))
@@ -158,12 +115,12 @@ static int git_index_entry(const char *parent, const git_tree_entry *record, voi
     memcpy(original, parent, prefix);
     memcpy(original + prefix, name, length + 1);
     if (!dvm_volume_path(original, path) || strcmp(path, original) ||
-        (mode != GitDirectory && (api->git_odb_read_header(&size, &kind, volume->odb,
-            api->git_tree_entry_id(record)) < 0 || kind != GitBlob || size > LONG_MAX)))
+        (mode != GIT_FILEMODE_TREE && (git_odb_read_header(&size, &kind, volume->odb,
+            git_tree_entry_id(record)) < 0 || kind != GIT_OBJECT_BLOB || size > LONG_MAX)))
     {
         return -1;
     }
-    return dvm_volume_tree_add(tree, path, size, 0, (unsigned)mode, mode == GitDirectory, 1) ? 0 : -1;
+    return dvm_volume_tree_add(tree, path, size, 0, (unsigned)mode, mode == GIT_FILEMODE_TREE, 1) ? 0 : -1;
 }
 
 
@@ -180,29 +137,29 @@ DVM_Provider *dvm_volume_git(const char *repository, const char *revision, const
     {
         return NULL;
     }
-    *error = "cannot load libgit2 1.x";
-    if (!load_git_api(volume))
+    *error = "cannot initialize libgit2";
+    if (git_libgit2_init() < 0)
     {
         git_destroy(volume);
         return NULL;
     }
-    GitApi *api = &volume->api;
+    volume->initialized = 1;
     *error = "cannot open local Git repository";
-    if (api->git_repository_open_ext(&volume->repository, repository, GitNoSearch, NULL) < 0 ||
-        api->git_repository_odb(&volume->odb, volume->repository) < 0)
+    if (git_repository_open_ext(&volume->repository, repository, GIT_REPOSITORY_OPEN_NO_SEARCH, NULL) < 0 ||
+        git_repository_odb(&volume->odb, volume->repository) < 0)
     {
         git_destroy(volume);
         return NULL;
     }
     git_object *selected = NULL;
     *error = "Git revision does not resolve to a tree";
-    if (api->git_revparse_single(&selected, volume->repository, revision) < 0)
+    if (git_revparse_single(&selected, volume->repository, revision) < 0)
     {
         git_destroy(volume);
         return NULL;
     }
-    int status = api->git_object_peel(&volume->root, selected, GitTree);
-    api->git_object_free(selected);
+    int status = git_object_peel(&volume->root, selected, GIT_OBJECT_TREE);
+    git_object_free(selected);
     DVM_VolumeTree *tree = status == 0 ? dvm_volume_tree_new(&reader, volume) : NULL;
     if (!tree)
     {
@@ -211,7 +168,7 @@ DVM_Provider *dvm_volume_git(const char *repository, const char *revision, const
     }
     *error = "cannot index Git tree or one of its objects";
     DVM_Provider *provider = NULL;
-    if (!api->git_tree_walk((const git_tree *)volume->root, GitWalkPreorder, git_index_entry, tree))
+    if (!git_tree_walk((const git_tree *)volume->root, GIT_TREEWALK_PRE, index_tree_entry, tree))
     {
         provider = dvm_volume_tree_publish(tree, 1);
     }

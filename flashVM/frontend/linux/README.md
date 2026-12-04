@@ -4,10 +4,10 @@ Source / Исходник: [main.c](main.c). The launcher calls the shared playe
 process main thread; SDL2 selects the native window system. No SDL_main shim is
 linked. `SDL_MAIN_HANDLED` and `SDL_SetMainReady` are used by the adapter.
 
-For Debian/Ubuntu / Для Debian/Ubuntu:
+Initialize the [bundled sources](../../../external/README.md). For Debian/Ubuntu:
 
 ```sh
-sudo apt-get install build-essential cmake libsdl2-dev
+sudo apt-get install build-essential cmake libx11-dev libxext-dev libasound2-dev
 # From flashVM / Из flashVM:
 cmake -S . -B build-desktop -DFVM_BUILD_DESKTOP_FRONTEND=ON
 cmake --build build-desktop --target flashvm_player --parallel
