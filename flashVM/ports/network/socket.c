@@ -24,6 +24,7 @@ typedef SOCKET FVM_NativeSocket;       /* Preserve pointer-sized Windows handles
 #include <sys/socket.h>
 #include <sys/select.h>
 #include <netdb.h>
+#include "ip_headers.h"
 #include <unistd.h>
 #include <fcntl.h>
 #include <errno.h>
