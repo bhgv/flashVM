@@ -5,6 +5,12 @@
 #include "../details/vector.hpp"
 
 
+/* EN: Validate a stream header for a timeline, without allocating or referring to the root.
+ * RU: Проверить заголовок потока шкалы без выделения памяти и доступа к корню. */
+FVM_Result fvm_swf_stream_header(const unsigned char *, size_t, unsigned int tag, unsigned int version,
+    FVM_SWFStreamSoundInfo &);
+
+
 /* Owned block plus source timing and its offset into immutable payload storage. */
 struct FVM_SWFStreamSoundEntry
 {

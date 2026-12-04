@@ -54,9 +54,35 @@ chooser results keep the previously published list.
 [deliver the events](FVM_AVM1_FILE_UPDATE.md) on the context owner. The container
 resolves transfer URLs and applies consent and source policy. A filename
 suggestion supplies a basename. The native host owns the actual file path and
-I/O. The standalone player has no built-in browser scripting adapter or file
-chooser/transfer provider. The host supplies metadata available from its
-platform and reports the file events after returning from the request.
+I/O. The host supplies metadata available from its platform and reports the file
+events after returning from the request.
+
+## Use the Linux desktop chooser
+
+GTK 3.20 or newer can provide single-file `FileReference.browse()` and
+multiple-file `FileReferenceList.browse()` in the Linux standalone player.
+Enable it explicitly for a windowed run with X11 or Wayland.
+
+```sh
+FLASHVM_FILE_CHOOSER=gtk3 ./flashvm_player movie.swf
+```
+
+Call `browse()` directly from a primary click or a non-repeated physical key
+handler. The player accepts one chooser at a time and publishes its result on
+the VM owner thread after the native response. It accepts `description` and
+semicolon-separated `extension` patterns as optional filters. Selecting a
+regular file exposes its basename, extension, size and modification date.
+The player discards the selection paths after publishing metadata. A dismissed
+chooser delivers `onCancel`. The optional chooser handles selection only.
+Transfers and browser scripting still require an embedding application.
+Missing GTK, a noninteractive player or an unset environment option leaves
+the native service disabled.
+
+The [native Linux regression](../frontend/tests/native_file_chooser.py) uses
+GTK and XTest on a dedicated X11 display. Set
+`FLASHVM_NATIVE_CHOOSER_TEST_DISPLAY` to the isolated display when running
+the `flashvm_native_file_chooser_*` tests with `FVM_DESKTOP_WINDOW_TESTS` enabled.
+[Linux chooser implementation](../frontend/linux/file_chooser.c)
 
 [Implementation](../src/standard/external_interface.cpp) ·
 [FileReference bindings](../src/standard/file_reference.cpp) ·

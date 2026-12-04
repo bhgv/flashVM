@@ -17,7 +17,7 @@ int main()
             {
                 expected = FVM_INVALID_ARGUMENT;
             }
-            else if (first & 7)
+            else if (first & 1)
             {
                 expected = FVM_UNSUPPORTED;
             }
@@ -36,9 +36,9 @@ int main()
                 }
             }
             else if (out.paints.size() != 1 || out.paints[0].stroke_cap != (first >> 6) ||
-                out.paints[0].stroke_end_cap != (second & 3))
+                out.paints[0].stroke_end_cap != (second & 3) || out.paints[0].stroke_scale != ((first >> 1) & 3))
             {
-                fprintf(stderr, "%s:%d: preserve both endpoint selectors\n", __FILE__, __LINE__);
+                fprintf(stderr, "%s:%d: preserve both endpoint selectors and the width mode\n", __FILE__, __LINE__);
                 exit(EXIT_FAILURE);
             }
             else if (((first >> 4) & 3) == 2 &&

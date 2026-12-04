@@ -19,7 +19,7 @@ This is a bounded implementation, not full lineStyle or SWF <= 8 acceptance.
 | rgb | Missing/undefined defaults to black; finite numbers retain existing packed 24-bit conversion. |
 | alpha | Missing/undefined defaults to 100; finite values clamp to 0..100. |
 | pixelHinting | SWF8/host Boolean conversion; false/default supported, true returns [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). |
-| noScale | SWF8/host string conversion; normal/default supported, other modes return [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). |
+| noScale | SWF8/host string conversion accepts `normal` (default), `none`, `horizontal` and `vertical`. Unknown strings return [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). |
 | capsStyle | SWF8/host string conversion; round/default, none and square supported. |
 | jointStyle | SWF8/host string conversion; round/default, bevel and miter. Unknown values return [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). |
 | miterLimit | For miter joins, finite numbers clamp to 1–255 and omitted or undefined values default to 3. Other joins skip the argument. The limit measures the distance from the turn to the cut in half stroke widths. |
@@ -49,7 +49,7 @@ allocation failure or unsupported/failed conversion cannot partially replace
 this current style, apart from user callback side effects. Previously completed
 paint records and their gradient edges remain independent.
 
-When drawing begins a new record, optional lineCap, lineJoin and lineMiterLimit scalars are copied
+When drawing begins a new record, optional lineCap, lineJoin, lineMiterLimit and lineScaleMode scalars are copied
 from current state. A later lineStyle call starts a separate record; clear resets
 the selectors. beginFill/endFill and lineGradientStyle retain the selected line
 style as appropriate. Round defaults remain absent, preserving old graphs.
@@ -62,6 +62,23 @@ is rejected by the existing collector policy; collection succeeds after the oute
 call restores its scopes. Binary/channel transfer retains both current and
 completed styles after sender destruction. Workers use isolated contexts.
 
+## Stroke width after a transform
+
+The path follows the complete display transform. Positive stroke widths are
+resolved in raster coordinates. FlashVM’s geometric shape hit test uses the
+same visual width. `normal` uses the arithmetic
+mean of the lengths of the transformed basis vectors. `none` keeps the supplied
+width. `horizontal` takes the signed Y component of the transformed `(1, 1)`
+vector, and `vertical` takes its signed X component. The one-axis modes draw
+with at least one pixel of thickness. A zero-width hairline stays one pixel.
+
+Flash Player 8.0.22.0 shows these rules under unequal axis scales and opposite
+rotations, including one-axis modes that reduce to a hairline under rotation.
+On axes aligned with the stage, `getBounds` projects the authored stroke
+envelope, so its result stays the same when the width mode changes. The
+[scale fixture](../tests/movieclip_script_stroke_scale.cpp) checks these
+bounds, geometric shape hits and stroke coverage, including cache replay.
+
 ## Example and limits
 
 The executable [C89 tutorial](../examples/embedding/stroke_styles/README.md)
@@ -69,7 +86,7 @@ verifies square-cap bounds and a corner hit, then checks an opaque corner pixel
 when AGG rendering is available. NO_GRAPHICS still executes geometry checks.
 The tutorial uses ordinary error handling and explicitly roots its result object.
 
-Pixel hinting, non-scaling modes, exact curved envelopes, legacy round
+Pixel hinting, exact curved envelopes, legacy round
 hairline bounds, nonuniform/shear Flash metrics, independent full player-reference
 coercion/raster acceptance, Cairo and physical devices remain open. All nine
 roadmap stages and complete SWF <= 8 compatibility remain open.

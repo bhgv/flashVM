@@ -1,7 +1,7 @@
 # Bounded SDL event processing
 
 [Русский](PLAYER_EVENT_FAIRNESS.ru.md). Since v0.658 each call to
-[`fvm_desktop_window_events`](../frontend/common/window.h#L135) handles at most 64 SDL records. On reaching that limit
+[`fvm_desktop_window_events`](../frontend/common/window.h#L141) handles at most 64 SDL records. On reaching that limit
 it returns immediately without waiting, leaving the remaining queue intact.
 The player can then deliver input, poll timers, take a safe GC step and advance
 or draw the movie. Window/exposure/user event storms cannot trap the host in one
@@ -74,5 +74,5 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_desktop_window_events` | function | [frontend/common/window.h:135](../frontend/common/window.h#L135) |
+| `fvm_desktop_window_events` | function | [frontend/common/window.h:141](../frontend/common/window.h#L141) |
 <!-- source-links:end -->

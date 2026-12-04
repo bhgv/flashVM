@@ -20,6 +20,7 @@
 #include "linked_sound.hpp"
 #include "movieclip_button.hpp"
 #include "video_class.hpp"
+#include "camera.hpp"
 #include "connection/net_stream.hpp"
 #include "movie_loader.hpp"
 #include "string_state.hpp"
@@ -1705,6 +1706,12 @@ extern "C" FVM_Result fvm_standard_install(FVM_Context *c)
             return result;
         }
         attributes["Video"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_VIDEO_CLASS_VERSION;
+        result = fvm_camera::stage(c, globals);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        attributes["Camera"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_CAMERA_CLASS_VERSION;
         result = fvm_net::stage(c, globals);
         if (result != FVM_OK)
         {

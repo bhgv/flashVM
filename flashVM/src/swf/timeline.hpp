@@ -12,6 +12,7 @@
 #include "placement.hpp"
 #include "retained_bytes.hpp"
 #include "shape.hpp"
+#include "timeline_stream.hpp"
 #include "video.hpp"
 #include "flashvm/flashvm.h"
 
@@ -46,6 +47,7 @@ struct Timeline
     unsigned int id;                              /* Zero identifies the root; nonzero IDs identify sprites. */
     unsigned int frames;                          /* Declared number of frames. */
     fvm_detail::vector<SoundRange> sounds;        /* Notifications, never replayed as visual reconstruction controls. */
+    TimelinePCM stream;                           /* PCM headers and ranges in an independently playing timeline. */
     bool sound_source;                            /* The timeline needs matching canonical context bytes. */
     fvm_detail::map<unsigned long, bool> sound_ids; /* Validated DefineSound identities, excluding font records. */
     size_t sound_events;                          /* Next ordinal for all timelines and buttons (used by root). */
@@ -83,16 +85,18 @@ struct Export
 /* EN: Validate a canonical stream starting at at and ending before end. A root
  * supplies dictionary outputs. Sprites borrow known and publish only their own
  * controls. Version and bitmap_limit bound decoding. The mute flag applies to root
- * sound blocks already validated by the caller.
+ * sound blocks already validated by the caller. A detached root retains its own PCM blocks.
  * RU: Проверить канонический поток [at, end). Корень заполняет словари,
  * спрайт заимствует known и заполняет свою шкалу. version и bitmap_limit ограничивают
- * разбор. Флаг mute относится к уже проверенным блокам звука корня. */
+ * разбор. Флаг mute относится к уже проверенным блокам звука корня. Отдельно
+ * загруженный корень хранит собственные блоки PCM. */
 FVM_Result inspect_timeline(FVM_Context *context, const fvm_detail::vector<unsigned char> &bytes,
     size_t at, size_t end, unsigned int version, Timeline &timeline,
     fvm_detail::vector<Timeline> *sprites, fvm_detail::vector<Export> *exports,
     fvm_detail::vector<FVM_SWFShape> *shapes, fvm_detail::vector<FVM_SWFBitmap> *bitmaps,
     size_t bitmap_limit, fvm_detail::map<unsigned long, bool> &known, FVM_SWFTextResources *text,
-    FVM_SWFVideos &videos, FVM_SWFMorphs &morphs, FVM_SWFButtonResources &buttons, bool mute_root_streams = false, size_t *shared_sound_events = 0);
+    FVM_SWFVideos &videos, FVM_SWFMorphs &morphs, FVM_SWFButtonResources &buttons, bool mute_root_streams = false,
+    size_t *shared_sound_events = 0, bool detached_root = false);
 
 
 /* EN: Select and validate registered display resources outside the ordinary shape/bitmap branches.

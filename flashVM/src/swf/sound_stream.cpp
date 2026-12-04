@@ -298,6 +298,14 @@ mp3_block(const FVM_SWFStreamSoundInfo &info, const FVM_SWFStreamSoundBlock &blo
 } // namespace
 
 
+/* EN/RU: See sound_stream_internal.hpp. / См. sound_stream_internal.hpp. */
+FVM_Result fvm_swf_stream_header(const unsigned char *data, size_t size, unsigned int tag,
+    unsigned int version, FVM_SWFStreamSoundInfo &out)
+{
+    return head(data, size, tag, version, out);
+}
+
+
 /* Count header segments without resolving nested sprite timelines or opening output. */
 extern "C" FVM_Result fvm_swf_stream_sound_count(FVM_Context *context, size_t *out)
 {

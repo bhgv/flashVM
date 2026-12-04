@@ -557,7 +557,7 @@ FVM_Result fvm_jit_decode(const unsigned char *data, size_t size, FVM_JitCode &c
         }
         else if (op == FVM_AVM1_ACTION_ASCII_TO_CHAR || op == FVM_AVM1_ACTION_MB_ASCII_TO_CHAR)
         {
-            action.calls.push_back(FVM_JitCall(fvm_jit_safe<fvm_jit_char_from_code>, 0));
+            action.calls.push_back(FVM_JitCall(fvm_jit_safe<fvm_jit_char_from_code>, op));
         }
         else if (op == FVM_AVM1_ACTION_STRING_EXTRACT || op == FVM_AVM1_ACTION_MB_STRING_EXTRACT)
         {

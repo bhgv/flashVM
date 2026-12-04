@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "avm1_standard_types.cpp"
+#include "flashvm/execution.h"
 #include "flashvm/extensions.h"
 #include "flashvm/gc.h"
 
@@ -373,7 +374,16 @@ int main()
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    fvm_value_string(&a, "\xc3\xa9");
+    /* EN: A widened SWF 5 byte is one action unit. The public C helper keeps its ASCII bound.
+     * RU: Расширенный байт SWF 5 считается одной единицей. Функция C сохраняет границу ASCII. */
+    fvm_value_string(&a, "\xc3\x85");
+    if (!(unary(legacy, 0x14, a).number == 1 && unary(legacy, 0x31, a).number == 1 &&
+          fvm_exec_string_length(legacy, &a, &result) == FVM_UNSUPPORTED))
+    {
+        fprintf(stderr, "%s:%d: SWF 5 character width disagrees with player or API contract\n", __FILE__, __LINE__);
+        exit(EXIT_FAILURE);
+    }
+    fvm_value_string(&a, "\xc4\xb0");
     if (!(fvm_set_global(legacy, "input", &a) == FVM_OK))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);

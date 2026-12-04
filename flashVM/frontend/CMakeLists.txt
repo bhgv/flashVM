@@ -76,6 +76,10 @@ add_library(flashvm_player_host ${player_host_type} common/resource_frame.c comm
   common/audio.c common/audio_trace.c)
 target_include_directories(flashvm_player_host PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/common)
 target_link_libraries(flashvm_player_host PUBLIC flashvm SDL2::SDL2)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT ANDROID)
+  target_sources(flashvm_player_host PRIVATE linux/file_chooser.c linux/file_chooser_gtk.c)
+  target_compile_definitions(flashvm_player_host PRIVATE FVM_DESKTOP_GTK_FILE_CHOOSER)
+endif()
 if(FVM_PLAYER_HOST_SHARED)
   target_compile_definitions(flashvm_player_host PUBLIC FVM_DESKTOP_SHARED PRIVATE FVM_DESKTOP_BUILD)
 endif()
@@ -270,6 +274,13 @@ if(FVM_BUILD_TESTS AND FVM_DESKTOP_WINDOW_TESTS AND NOT CMAKE_CROSSCOMPILING)
   add_test(NAME flashvm_desktop_playback COMMAND ${Python3_EXECUTABLE}
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke.py $<TARGET_FILE:flashvm_player>)
   set_tests_properties(flashvm_desktop_window_pixels flashvm_desktop_playback PROPERTIES TIMEOUT 60)
+  if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND (FVM_PLAYER_HTTP OR FVM_PLAYER_SOCKET_HTTP))
+    foreach(mode interpreter jit)
+      add_test(NAME flashvm_native_file_chooser_${mode} COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/native_file_chooser.py $<TARGET_FILE:flashvm_player> --${mode})
+      set_tests_properties(flashvm_native_file_chooser_${mode} PROPERTIES TIMEOUT 75 SKIP_RETURN_CODE 77 RUN_SERIAL TRUE)
+    endforeach()
+  endif()
 endif()
 
 # Explicit Linux X11 input/pixel acceptance for the delivered demo files; requires Pillow/xdotool.
@@ -594,6 +605,9 @@ if(FVM_BUILD_TESTS AND FVM_ENABLE_SDL_AUDIO AND NOT CMAKE_CROSSCOMPILING AND NOT
   add_test(NAME flashvm_player_linked_sound COMMAND ${Python3_EXECUTABLE}
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/linked_sound.py $<TARGET_FILE:flashvm_player>)
   set_tests_properties(flashvm_player_linked_sound PROPERTIES TIMEOUT 25)
+  add_test(NAME flashvm_player_child_stream_audio COMMAND ${Python3_EXECUTABLE}
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/child_stream_audio.py $<TARGET_FILE:flashvm_player>)
+  set_tests_properties(flashvm_player_child_stream_audio PROPERTIES TIMEOUT 30)
   if(FVM_PLAYER_HTTP OR FVM_PLAYER_SOCKET_HTTP)
     add_test(NAME flashvm_player_external_mp3 COMMAND ${Python3_EXECUTABLE}
       ${CMAKE_CURRENT_SOURCE_DIR}/tests/external_mp3.py $<TARGET_FILE:flashvm_player>)

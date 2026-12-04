@@ -52,8 +52,12 @@ FVM_Result append_glyph(const fvm_detail::vector<FVM_PathCommand> &glyph, const 
 
 /* EN/RU: See font.hpp. / См. font.hpp. */
 FVM_Result fvm_swf_read_static_text(const unsigned char *bytes, size_t size, unsigned int tag,
-    FVM_SWFTextResources &resources, FVM_SWFShape &out)
+    FVM_SWFTextResources &resources, FVM_SWFShape &out, bool *deferred)
 {
+    if (deferred)
+    {
+        *deferred = false;
+    }
     FVM_SWFReader reader(bytes, size);
     FVM_Affine matrix;
     out.id = (unsigned int)reader.integer(2);
@@ -68,7 +72,9 @@ FVM_Result fvm_swf_read_static_text(const unsigned char *bytes, size_t size, uns
         return FVM_INVALID_ARGUMENT;
     }
 
+    unsigned int font_id = 0;
     const FVM_SWFFont *font = 0;
+    bool waiting = false;
     FVM_SWFShapePaint style;
     double x = 0, y = 0, scale = 0;
     size_t commands = 0;
@@ -81,7 +87,14 @@ FVM_Result fvm_swf_read_static_text(const unsigned char *bytes, size_t size, uns
             {
                 break;
             }
-            resources.text_commands += commands;
+            if (!waiting)
+            {
+                resources.text_commands += commands;
+            }
+            if (deferred)
+            {
+                *deferred = waiting;
+            }
             return FVM_OK;
         }
         if (!(flags & FVM_SWF_TEXT_STYLE) || (flags & FVM_SWF_TEXT_RESERVED))
@@ -90,13 +103,23 @@ FVM_Result fvm_swf_read_static_text(const unsigned char *bytes, size_t size, uns
         }
         if (flags & FVM_SWF_TEXT_HAS_FONT)
         {
-            unsigned int id = (unsigned int)reader.integer(2);
-            fvm_detail::map<unsigned long, FVM_SWFFont>::const_iterator entry = resources.fonts.find(id);
-            if (entry == resources.fonts.end())
+            font_id = (unsigned int)reader.integer(2);
+            typedef fvm_detail::map<unsigned long, FVM_SWFFont> FontMap;
+            const FontMap::const_iterator local = resources.fonts.find(font_id);
+            const FontMap::const_iterator imported = resources.imported_fonts.find(font_id);
+            font = local != resources.fonts.end() ? &local->second :
+                imported != resources.imported_fonts.end() ? &imported->second : 0;
+            if (!font)
             {
-                break;
+                const fvm_detail::map<unsigned long, bool>::iterator linked = resources.import_ids.find(font_id);
+                if (!deferred || linked == resources.import_ids.end())
+                {
+                    break;
+                }
+                linked->second = true;
+                waiting = true;
+                out.paints.clear();
             }
-            font = &entry->second;
         }
         if (flags & FVM_SWF_TEXT_HAS_COLOR)
         {
@@ -116,11 +139,12 @@ FVM_Result fvm_swf_read_static_text(const unsigned char *bytes, size_t size, uns
         }
         if (flags & FVM_SWF_TEXT_HAS_FONT)
         {
-            const double units = font->tag == FVM_SWF_TAG_DEFINE_FONT3 ? FVM_SWF_FONT3_EM_UNITS : FVM_SWF_FONT_EM_UNITS;
+            const double units = font && font->tag == FVM_SWF_TAG_DEFINE_FONT3 ?
+                FVM_SWF_FONT3_EM_UNITS : FVM_SWF_FONT_EM_UNITS;
             scale = reader.integer(2) / units;
         }
         const unsigned int count = (unsigned int)reader.integer(1);
-        if (!reader.good() || (!font && count))
+        if (!reader.good() || (!font_id && count))
         {
             break;
         }
@@ -128,9 +152,13 @@ FVM_Result fvm_swf_read_static_text(const unsigned char *bytes, size_t size, uns
         {
             size_t glyph_id = (size_t)reader.bits(glyph_bits);
             double advance = reader.signed_bits(advance_bits) / (double)FVM_SWF_TWIPS_PER_PIXEL;
-            if (!reader.good() || glyph_id >= font->glyphs.size())
+            if (!reader.good() || (font && glyph_id >= font->glyphs.size()))
             {
                 return FVM_INVALID_ARGUMENT;
+            }
+            if (waiting)
+            {
+                continue;
             }
             const fvm_detail::vector<FVM_PathCommand> &glyph = font->glyphs[glyph_id];
             if (glyph.size() > FVM_SWF_TEXT_INSTANCE_COMMAND_LIMIT - commands ||

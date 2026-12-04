@@ -45,7 +45,8 @@ FVM_Result inspect_timeline(FVM_Context *context,
                             FVM_SWFMorphs &morphs,
                             FVM_SWFButtonResources &buttons,
                             bool mute_root_streams,
-                            size_t *shared_sound_events)
+                            size_t *shared_sound_events,
+                            bool detached_root)
 {
     /* Empty DefineSprite class symbols have zero frames and an End-only stream.
      * Root playback still requires a frame; do not synthesize one in the dictionary. */
@@ -94,7 +95,7 @@ FVM_Result inspect_timeline(FVM_Context *context,
              * partially populated streams whose declared frame count disagrees. */
             if (count || (frame != timeline.frames + 1 &&
                           (!timeline.id || frame != 1 || !timeline.controls.empty() ||
-                            !timeline.actions.empty() || !timeline.sounds.empty())))
+                            !timeline.actions.empty() || !timeline.sounds.empty() || timeline.stream.segment)))
             {
                 return FVM_INVALID_ARGUMENT;
             }
@@ -117,15 +118,24 @@ FVM_Result inspect_timeline(FVM_Context *context,
             }
             return fvm_swf_document_finish(timeline.document);
         }
-        if (mute_root_streams && sprites &&
-            (tag == FVM_SWF_SOUND_STREAM_HEAD || tag == FVM_SWF_SOUND_STREAM_HEAD2 ||
-             tag == FVM_SWF_SOUND_STREAM_BLOCK))
+        if (tag == FVM_SWF_SOUND_STREAM_HEAD || tag == FVM_SWF_SOUND_STREAM_HEAD2 ||
+            tag == FVM_SWF_SOUND_STREAM_BLOCK)
         {
-            /* The exact root source was validated before this scene walk. Never
-             * apply this opt-in to nested sprite timelines or synthesize playback. */
             if (frame > timeline.frames)
             {
                 return FVM_INVALID_ARGUMENT;
+            }
+            if (!mute_root_streams || !sprites)
+            {
+                if (!timeline.id && !detached_root)
+                {
+                    return FVM_UNSUPPORTED;
+                }
+                const FVM_Result result = read_timeline_stream(p, at, count, tag, version, frame, timeline.stream);
+                if (result != FVM_OK)
+                {
+                    return result;
+                }
             }
             at += count;
             continue;
@@ -154,11 +164,20 @@ FVM_Result inspect_timeline(FVM_Context *context,
         }
         else if (extended_resource_tag(tag))
         {
+            const size_t previous_imports = timeline.imports.size();
             const FVM_Result r = read_extended_resource(p, at, count, tag, version, sprites != 0,
                 bitmaps, known, videos, morphs, buttons, timeline.imports);
             if (r != FVM_OK)
             {
                 return r;
+            }
+            if (text && timeline.imports.size() != previous_imports)
+            {
+                const fvm_detail::vector<ImportName> &names = timeline.imports.back().names;
+                for (size_t i = 0; i < names.size(); ++i)
+                {
+                    text->import_ids[names[i].id] = false;
+                }
             }
         }
         else if (tag == FVM_SWF_TAG_DEFINE_SOUND || tag == FVM_SWF_SOUND_EVENT_TAG ||

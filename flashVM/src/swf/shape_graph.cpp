@@ -209,6 +209,10 @@ fvm_swf_shape_build(FVM_Context *c, const FVM_SWFShape &shape, FVM_Object **out,
         {
             part->properties["lineMiterLimit"] = number(paint.stroke_miter_limit);
         }
+        if (paint.stroke_scale != FVM_STROKE_SCALE_NORMAL)
+        {
+            part->properties["lineScaleMode"] = number(paint.stroke_scale);
+        }
         part->properties["even_odd"] = number(1);
         if (paint.gradient_type)
         {

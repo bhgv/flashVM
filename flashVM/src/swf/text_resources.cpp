@@ -4,6 +4,8 @@
  */
 #include "timeline.hpp"
 #include "font.hpp"
+#include "../core/runtime.hpp"
+#include "../standard/text_constants.h"
 
 
 /* EN: Identify the font/text resource tags handled by the timeline importer.
@@ -74,7 +76,8 @@ FVM_Result fvm_swf::read_text_resource(const unsigned char *bytes, size_t size, 
         case FVM_SWF_TAG_DEFINE_TEXT2:
         {
             FVM_SWFShape shape;
-            FVM_Result result = fvm_swf_read_static_text(bytes, size, tag, resources, shape);
+            bool deferred;
+            const FVM_Result result = fvm_swf_read_static_text(bytes, size, tag, resources, shape, &deferred);
             if (result != FVM_OK)
             {
                 return result;
@@ -83,7 +86,15 @@ FVM_Result fvm_swf::read_text_resource(const unsigned char *bytes, size_t size, 
             {
                 return FVM_INVALID_ARGUMENT;
             }
-            shapes.push_back(shape);
+            if (deferred)
+            {
+                const FVM_SWFTextWire record = {bytes, size, tag};
+                resources.deferred_text.push_back(record);
+            }
+            else
+            {
+                shapes.push_back(shape);
+            }
             known[shape.id] = true;
             resources.texts[shape.id] = true;
             return FVM_OK;
@@ -106,8 +117,96 @@ FVM_Result fvm_swf::read_text_resource(const unsigned char *bytes, size_t size, 
             }
             FVM_SWFFont &stored = resources.fonts[font.id];
             stored.take(font);
+            const FVM_SWFTextWire record = {bytes, size, tag};
+            resources.font_records[font.id] = record;
             known[font.id] = false;
             return FVM_OK;
         }
     }
+}
+
+
+/* [GC:] EN/RU: See font.hpp. / См. font.hpp. */
+void fvm_swf_keep_shared_fonts(const FVM_Object *library, const fvm_detail::vector<fvm_swf::Export> &exports,
+    const FVM_SWFTextResources &resources, FVM_SWFSharedFonts &shared)
+{
+    typedef fvm_detail::map<fvm_detail::string, FVM_Value> Properties;
+    const Properties::const_iterator names = library->properties.find(FVM_TEXT_LIBRARY_FONT_EXPORTS_KEY);
+    const Properties::const_iterator catalog = library->properties.find(FVM_TEXT_LIBRARY_CATALOG_KEY);
+    if (names == library->properties.end() || catalog == library->properties.end())
+    {
+        return;
+    }
+    const Properties &linked = names->second.object->properties;
+    const fvm_detail::map<unsigned long, FVM_Value> &faces = catalog->second.object->indexed;
+    for (size_t i = 0; i < exports.size(); ++i)
+    {
+        const fvm_swf::Export &entry = exports[i];
+        const fvm_detail::map<unsigned long, FVM_SWFTextWire>::const_iterator wire = resources.font_records.find(entry.id);
+        if (wire == resources.font_records.end())
+        {
+            continue;
+        }
+        const fvm_detail::map<unsigned long, FVM_Value>::const_iterator face = faces.find(entry.id);
+        const Properties::const_iterator exported = linked.find(entry.name);
+        if (face == faces.end() || exported == linked.end() || face->second.object != exported->second.object)
+        {
+            continue;
+        }
+        FVM_SWFSharedFont &font = shared[reinterpret_cast<uintptr_t>(face->second.object)];
+        if (font.bytes.empty())
+        {
+            font.tag = wire->second.tag;
+            font.bytes.assign(wire->second.bytes, wire->second.bytes + wire->second.size);
+        }
+    }
+}
+
+
+/* EN/RU: See font.hpp. / См. font.hpp. */
+FVM_Result fvm_swf_finish_static_text(const fvm_detail::vector<fvm_swf::ImportedSymbol> &imports,
+    const FVM_SWFSharedFonts &shared, FVM_SWFTextResources &resources, fvm_detail::vector<FVM_SWFShape> &shapes)
+{
+    if (resources.deferred_text.empty())
+    {
+        return FVM_OK;
+    }
+    for (size_t i = 0; i < imports.size(); ++i)
+    {
+        const fvm_swf::ImportedSymbol &alias = imports[i];
+        const fvm_detail::map<unsigned long, bool>::const_iterator needed = resources.import_ids.find(alias.local.id);
+        if (needed == resources.import_ids.end() || !needed->second)
+        {
+            continue;
+        }
+        if (!alias.font)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        const FVM_SWFSharedFonts::const_iterator raw = shared.find(reinterpret_cast<uintptr_t>(alias.definition));
+        if (raw == shared.end())
+        {
+            return FVM_UNSUPPORTED;
+        }
+        FVM_SWFFont font;
+        const FVM_Result result = fvm_swf_read_font(raw->second.bytes.begin(), raw->second.bytes.size(),
+            raw->second.tag, resources, font);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        resources.imported_fonts[alias.local.id].take(font);
+    }
+    for (size_t i = 0; i < resources.deferred_text.size(); ++i)
+    {
+        const FVM_SWFTextWire &record = resources.deferred_text[i];
+        FVM_SWFShape shape;
+        const FVM_Result result = fvm_swf_read_static_text(record.bytes, record.size, record.tag, resources, shape);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        shapes.push_back(shape);
+    }
+    return FVM_OK;
 }

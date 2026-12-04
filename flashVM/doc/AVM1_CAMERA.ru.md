@@ -1,0 +1,90 @@
+# Кадры камеры хоста в AVM1
+
+[English](AVM1_CAMERA.md) · [Видео AVM1](AVM1_VIDEO.ru.md) · [Мультимедиа](MULTIMEDIA_BRIDGES.md)
+
+Встраиваемое приложение может предоставить контексту FlashVM одну явно
+разрешённую камеру. Приложение открывает и останавливает устройство и
+управляет его разрешениями. Источник доступен фильмам в данном контексте.
+Выберите контекст, фильмы которого должны иметь этот доступ.
+
+Установите стандартную библиотеку и вызовите
+[`fvm_avm1_set_camera_source`](../include/flashvm/avm1_camera.h#L22) в потоке-владельце с непустым именем UTF-8.
+Для SWF 6 и новее в `Camera.names` появляется одна запись.
+`Camera.get()` и `Camera.get(0)` возвращают эту камеру. Другие индексы
+и обращение в контексте без камеры возвращают null.
+
+Для отображения используйте авторскую поверхность Video с именем
+например `preview`.
+
+```actionscript
+var camera = Camera.get();
+if (camera != null) {
+    preview.attachVideo(camera);
+    camera.onStatus = function(info) {
+        trace(info.code);
+    };
+}
+```
+
+Камера предоставляет `name`, `index`, `width`, `height` и `muted`.
+Размеры берутся из последнего полученного кадра и до него равны нулю.
+Первый кадр переводит `muted` в false и доставляет `Camera.Unmuted`.
+Отключение вывода очищает присоединённые поверхности и при активном
+захвате доставляет `Camera.Muted`. Скрипт может заменить источник на
+NetStream или отсоединить его через `preview.attachVideo(null)`.
+
+## Контракт хоста
+
+```c
+FVM_Result fvm_avm1_set_camera_source(FVM_Context *context, const char *name);
+FVM_Result fvm_avm1_camera_frame(FVM_Context *context, const FVM_MediaFrame *frame);
+```
+
+Обе функции работают с действующим контекстом в потоке-владельце между
+вызовами скрипта и нативных обработчиков. При регистрации VM копирует
+`name`. Null отзывает доступ и очищает прежний источник. Новое имя
+заменяет камеру. Старая ссылка Camera остаётся выключенной. Предел имени
+задаёт [`FVM_AVM1_CAMERA_NAME_MAX_BYTES`](../include/flashvm/avm1_camera.h#L13).
+
+Для показа передайте один кадр [`FVM_MEDIA_VIDEO`](../include/flashvm/multimedia.h#L21) в формате RGBA8. В строке
+должны помещаться все её пиксели, а `size` должен покрывать все строки.
+VM копирует пиксели до возврата функции и учитывает отступы `stride`.
+Null вместо кадра выключает вывод и оставляет камеру доступной для
+`Camera.get()`. Если устройство работает в другом потоке, передайте
+готовый кадр потоку-владельцу перед публикацией. Хост с [`fvm_camera_open`](../include/flashvm/multimedia.h#L156)
+может использовать результат [`fvm_media_read`](../include/flashvm/multimedia.h#L161) в пределах срока жизни кадра.
+
+При успехе возвращается [`FVM_OK`](../include/flashvm/flashvm.h#L44). Недопустимые аргументы, геометрия кадра и
+вложенный вызов из обработчика дают [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47). Публикация без
+зарегистрированной камеры и регистрация до установки стандартной библиотеки
+возвращают [`FVM_NOT_FOUND`](../include/flashvm/flashvm.h#L49). Ошибки выделения памяти, отрисовки или
+`Camera.onStatus` передаются вызывающему.
+
+Размер кадра задаёт хост. Перечисление устройств, диалог выбора,
+автоматическое открытие камеры автономным плеером, настройка режима
+Camera и отправка потока на сервер остаются в работе.
+
+[Открытые объявления](../include/flashvm/avm1_camera.h) · [Реализация](../src/standard/camera.cpp) · [Проверка Video](../tests/swf_video_class.cpp)
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `fvm_avm1_camera_frame` | function | [include/flashvm/avm1_camera.h:31](../include/flashvm/avm1_camera.h#L31) |
+| `FVM_AVM1_CAMERA_NAME_MAX_BYTES` | macro / define | [include/flashvm/avm1_camera.h:13](../include/flashvm/avm1_camera.h#L13) |
+| `fvm_avm1_set_camera_source` | function | [include/flashvm/avm1_camera.h:22](../include/flashvm/avm1_camera.h#L22) |
+| `fvm_camera_open` | function | [include/flashvm/multimedia.h:156](../include/flashvm/multimedia.h#L156) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:343](../src/core/runtime.hpp#L343) |
+| `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
+| `fvm_media_read` | function | [include/flashvm/multimedia.h:161](../include/flashvm/multimedia.h#L161) |
+| `FVM_MEDIA_VIDEO` | macro / define | [include/flashvm/multimedia.h:21](../include/flashvm/multimedia.h#L21) |
+| `FVM_MediaFrame` | struct | [include/flashvm/multimedia.h:40](../include/flashvm/multimedia.h#L40) |
+| `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
+| `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
+| `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
+<!-- source-links:end -->

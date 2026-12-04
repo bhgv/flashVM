@@ -35,11 +35,11 @@ combines these values with the volume when it prepares new samples.
 
 Pass a MovieClip to `new Sound(track)` to control voices on that clip.
 Sound objects targeting the same clip share volume and stereo routing.
-The controls affect that clip's author-defined StartSound events, as well
-as linked and external event voices started by a Sound targeting the same
-clip. A change affects subsequent PCM from an active voice. A sibling clip,
-queued device samples and the continuous SoundStream path each retain their
-own audio. [Authored sound delivery](MOVIECLIP_SOUND.md)
+The controls affect that clip's authored StartSound events and child timeline
+PCM, as well as linked and external voices started by a Sound targeting the same
+clip. A change affects subsequent PCM from an active voice. Root stream playback
+uses its own controls, and the device keeps its accepted samples.
+[Authored sound delivery](MOVIECLIP_SOUND.md)
 
 | Field | Audio routing |
 | --- | --- |

@@ -57,7 +57,7 @@ renderer profile. Dispatch coverage remains 94 references out of the pinned
 
 The complete transactional detachment body now lives in the single-operation
 movieclip_remove.cpp file. The stable removeMovieClip native callback and the C
-execution service both delegate to [fvm_movieclip_scene_remove](../src/standard/movieclip_remove.cpp#L12). Native callback
+execution service both delegate to [fvm_movieclip_scene_remove](../src/standard/movieclip_remove.cpp#L13). Native callback
 serialization identifiers and the graph schema remain unchanged.
 
 movieclip_storage.hpp contains the shared raw field/state/depth helpers used by
@@ -96,6 +96,6 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_Context` | struct | [src/core/runtime.hpp:343](../src/core/runtime.hpp#L343) |
 | `fvm_exec_detach_clip` | function | [include/flashvm/execution.h:323](../include/flashvm/execution.h#L323) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `fvm_movieclip_scene_remove` | function | [src/standard/movieclip_remove.cpp:12](../src/standard/movieclip_remove.cpp#L12) |
+| `fvm_movieclip_scene_remove` | function | [src/standard/movieclip_remove.cpp:13](../src/standard/movieclip_remove.cpp#L13) |
 | `FVM_Object` | struct | [src/core/runtime.hpp:208](../src/core/runtime.hpp#L208) |
 <!-- source-links:end -->

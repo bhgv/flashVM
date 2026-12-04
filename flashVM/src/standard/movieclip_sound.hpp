@@ -43,6 +43,11 @@ void fvm_movieclip_sound_copy_binding(FVM_Object *source, FVM_Object *destinatio
 FVM_Result fvm_movieclip_sound_run(FVM_Context *, FVM_Object *, FVM_Object *frames, unsigned long frame);
 
 
+/* [GC:] EN: Deliver a PCM block of the actual entered frame while owning the clip graph.
+ * RU: Передать блок PCM текущего вошедшего кадра, пока удерживается граф клипа. */
+FVM_Result fvm_movieclip_stream_run(FVM_Context *, FVM_Object *, FVM_Object *frames, unsigned long frame);
+
+
 /* [GC:] EN: Deliver one button transition to the loaded root's sound callback.
  * RU: Доставить звук перехода кнопки в колбэк загруженного корня. */
 FVM_Result fvm_movieclip_button_sound(FVM_Context *context, FVM_Object *data, unsigned int event);

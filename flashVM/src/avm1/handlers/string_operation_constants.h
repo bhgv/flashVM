@@ -10,6 +10,8 @@
     3U /* [GC:] All extraction operands are retained together.                                     \
         */
 #define FVM_STRING_EXTRACT_FIRST_POSITION 1U /* Legacy substring positions begin at one. */
+#define FVM_STRING_LEGACY_BYTE_MASK 255U    /* EN: Legacy character byte mask. RU: Маска старого байта символа. */
+#define FVM_STRING_LEGACY_BYTE_BITS 8U      /* EN: Shift to the high character byte. RU: Сдвиг к старшему байту. */
 /* Binary string operations retain original operands and both converted results separately. */
 #define FVM_STRING_BINARY_LEFT_ROOT 0U       /* [GC:] Left input retained during right conversion. */
 #define FVM_STRING_BINARY_RIGHT_ROOT 1U      /* [GC:] Right input retained during left conversion. */

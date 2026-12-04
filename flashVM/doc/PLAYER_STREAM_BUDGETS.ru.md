@@ -19,7 +19,7 @@ ADPCM-снимка. Перед источником `i` проверяется
 
 ## Предварительная проверка, получение и освобождение
 
-До открытия окна/устройства [fvm_desktop_audio_validate](../frontend/common/audio.h#L109) повторяет ту же арифметику
+До открытия окна/устройства [fvm_desktop_audio_validate](../frontend/common/audio.h#L127) повторяет ту же арифметику
 в порядке источников. Временно подготавливаются **и PCM, и ADPCM**, запрашиваются
 размеры, временный снимок закрывается, его retained виртуально вычитается из остатка.
 Поэтому последовательность, помещающаяся после полного раскрытия, но превышающая
@@ -109,6 +109,6 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_DESKTOP_AUDIO_PREPARED_BYTES` | macro / define | [frontend/common/audio_memory.h:5](../frontend/common/audio_memory.h#L5) |
-| `fvm_desktop_audio_validate` | function | [frontend/common/audio.h:109](../frontend/common/audio.h#L109) |
+| `fvm_desktop_audio_validate` | function | [frontend/common/audio.h:127](../frontend/common/audio.h#L127) |
 | `FVM_DesktopStreamSegment` | struct | [frontend/common/audio.h:32](../frontend/common/audio.h#L32) |
 <!-- source-links:end -->

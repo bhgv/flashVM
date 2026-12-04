@@ -13,13 +13,13 @@ retains the same cap pair and join throughout the morph. Miter reads
 an unsigned FIXED8 limit and clips the tip with a perpendicular cut when the
 turn would exceed that distance. The distance is measured in half stroke widths.
 Limits below 1 use 1. NoClose leaves coincident endpoints capped.
-Pixel hinting and non-scaling flags return
+NoHScaleFlag and NoVScaleFlag select the [same width modes as lineStyle](SCRIPT_STROKE_STYLES.md#stroke-width-after-a-transform). Pixel hinting returns
 [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). Reserved cap/join values and reserved bits return
 [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) before unsupported-style classification. Truncated supported
 records remain invalid, and decoder failure preserves the previous result.
 
 [fvm_swf_read_shape](../src/swf/shape.cpp#L325) copies the style selectors and limit into owned paint metadata.
-[fvm_swf_shape_build](../src/swf/shape_graph.cpp#L137) publishes optional lineCap, lineEndCap, lineJoin and lineMiterLimit scalars.
+[fvm_swf_shape_build](../src/swf/shape_graph.cpp#L137) publishes optional lineCap, lineEndCap, lineJoin, lineMiterLimit and lineScaleMode scalars.
 An absent lineEndCap inherits lineCap, preserving older graphs and script paths. The renderer reads own
 numeric metadata without getters. Cap and join require integers. Invalid, non-finite or
 out-of-range selectors return [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) before that stroke writes any
@@ -56,7 +56,7 @@ six mixed pairs in both path directions, including exact straight bounds, shape
 hits and cached pixels. Flash Player 8.0.22.0 puts the square and butt extensions
 on opposite sides when the authored path direction reverses.
 
-Pixel hinting, non-scaling, exact curved stroke bounds, anisotropic/sheared
+Pixel hinting, exact curved stroke bounds, anisotropic/sheared
 stroke rules and general pixel parity remain open.
 
 Reference: Adobe SWF specification, LINESTYLE2:

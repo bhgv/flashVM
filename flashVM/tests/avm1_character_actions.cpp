@@ -119,7 +119,7 @@ int main()
             }
             if (version >= 6)
             {
-                if (!(unary(c, op, in).number == 65533))
+                if (!(unary(c, op, in).number == first))
                 {
                     fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                     exit(EXIT_FAILURE);
@@ -128,7 +128,7 @@ int main()
             if (version >= 6)
             {
                 fvm_value_string(&in, "\xf0\x9f\x98\x80");
-                if (!(unary(c, op, in).number == 65533))
+                if (!(unary(c, op, in).number == first))
                 {
                     fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                     exit(EXIT_FAILURE);
@@ -146,13 +146,15 @@ int main()
             unit(c, op, 0, 0);
             unit(c, op, 65.9, 65);
             unit(c, op, 65536, 0);
-            unit(c, op, 65537, 1);
+            /* EN: Legacy mbchr emits an initial zero byte for 65537, ending the string.
+             * RU: Старая mbchr для 65537 начинает с нулевого байта, который завершает строку. */
+            unit(c, op, 65537, version < 6 && op == 0x37 ? 0 : 1);
             unit(c, op, std::numeric_limits<double>::infinity(), 0);
             if (version >= 6)
             {
                 unit(c, op, -1, 65535);
-                unit(c, op, 0xd800, 65533);
-                unit(c, op, 0xdfff, 65533);
+                unit(c, op, 0xd800, 0xd800);
+                unit(c, op, 0xdfff, 0xdfff);
                 unit(c, op, 0x20ac, 0x20ac);
             }
         }

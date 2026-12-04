@@ -102,6 +102,24 @@ with tempfile.TemporaryDirectory() as directory:
         for mode in [[], ["--timeline", "1"]]:
             run([*mode, str(path)], 0, "9\ntestÅtest\n\x80\n".encode("utf-8"))
 
+    # Original Flash 7/8 on byte-encoded movies counts and reads the widened bytes.
+    # Оригинальные Flash 7/8 считают и читают расширенные байты в старых SWF.
+    byte_literal = b"\x96\x04\0\0\xc5\x80\0"
+    legacy_chars = b"".join(byte_literal + bytes((opcode, 0x26)) for opcode in (0x14, 0x31, 0x32, 0x36))
+    legacy_chars += byte_literal + integer(2) + integer(1) + b"\x35\x32\x26"
+    legacy_chars += integer(8364) + b"\x33\x26" + integer(8364) + b"\x37\x26"
+    legacy_chars += integer(65537) + b"\x37\x14\x26\0"
+    for version in (4, 5):
+        path = root / "legacy-character-actions.swf"
+        path.write_bytes(movie(tag(12, legacy_chars) + tag(1) + tag(1) + tag(0), version=version))
+        run(["--timeline", "1", str(path)], 0, "2\n2\n197\n197\n128\n¬\n ¬\n0\n".encode("utf-8"))
+
+    wide_chars = integer(0xd800) + b"\x33\x32\x26" + integer(0xdfff) + b"\x37\x36\x26\0"
+    for version in (6, 7, 8):
+        path = root / "wide-character-actions.swf"
+        path.write_bytes(movie(tag(12, wide_chars) + tag(1) + tag(1) + tag(0), version=version))
+        run(["--timeline", "1", str(path)], 0, b"55296\n57343\n")
+
     numeric = integer(1) * 2 + b"\x49\x26" + integer(4) + integer(0) + b"\x0d\x26"
     legacy = numeric + function("legacy", numeric) + integer(0) + text("legacy") + b"\x3d\x17" + numeric + b"\0"
     path = root / "legacy-function.swf"

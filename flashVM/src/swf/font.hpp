@@ -61,11 +61,36 @@ struct FVM_SWFFont
 };
 
 
+/* EN: Borrow one validated tag body from its current source movie.
+ * RU: Заимствовать содержимое одного проверенного тега из текущего SWF. */
+struct FVM_SWFTextWire
+{
+    const unsigned char *bytes; /* Source buffer borrowed through library construction. */
+    size_t size;               /* Body length in bytes, excluding the tag header. */
+    unsigned int tag;           /* Wire generation of the font or text record. */
+};
+
+
+/* EN: Keep an exported font body after returning its source buffer to the host.
+ * RU: Удержать тело экспортированного шрифта после возврата исходного буфера. */
+struct FVM_SWFSharedFont
+{
+    fvm_detail::vector<unsigned char> bytes; /* Compact independent wire copy for this import session. */
+    unsigned int tag;                        /* DefineFont2 or DefineFont3 wire generation. */
+};
+
+typedef fvm_detail::map<uintptr_t, FVM_SWFSharedFont> FVM_SWFSharedFonts; /* Exported face identity to original wire. */
+
+
 /* EN: Track fonts and work limits across every text symbol in the source.
  * RU: Хранить шрифты и учитывать объём разбора всех текстов исходного SWF. */
 struct FVM_SWFTextResources
 {
     fvm_detail::map<unsigned long, FVM_SWFFont> fonts; /* Previously decoded fonts, by ID. */
+    fvm_detail::map<unsigned long, FVM_SWFTextWire> font_records; /* Local raw font tags for potential exports. */
+    fvm_detail::map<unsigned long, bool> import_ids; /* Prior import IDs, true when a static glyph run needs the face. */
+    fvm_detail::map<unsigned long, FVM_SWFFont> imported_fonts; /* Decoded shared fonts, keyed by consumer ID. */
+    fvm_detail::vector<FVM_SWFTextWire> deferred_text; /* Validated static text bodies waiting for external fonts. */
     fvm_detail::map<unsigned long, FVM_SWFEditText> fields; /* Valid authored device TextField definitions. */
     fvm_detail::map<unsigned long, bool> texts;        /* Previously decoded text IDs for CSM settings. */
     size_t glyph_count;                              /* Total cached outline entries, including empty glyphs. */
@@ -97,12 +122,36 @@ FVM_Result fvm_swf_read_font_info(const unsigned char *bytes, size_t size, unsig
     const FVM_SWFTextResources &resources);
 
 
-/* EN: Expand positioned glyph runs to an ordinary vector definition in out.
- * The caller supplies prior font definitions and imports the managed graph.
- * RU: Перенести размещённые глифы в векторный ресурс out.
- * Вызывающий передаёт ранее определённые шрифты и строит управляемый граф. */
+/* EN: Expand a static text tag to vector paths. When deferred is supplied,
+ * accept previously declared import IDs pending resolution and set it to true
+ * if this tag needs another pass. Preserve structural validation in both passes.
+ * RU: Развернуть статический текст в векторные контуры. При наличии deferred
+ * принять ранее объявленные ID импорта и выставить флаг для повторного прохода.
+ * Структура тега проверяется в обоих проходах. */
 FVM_Result fvm_swf_read_static_text(const unsigned char *bytes, size_t size, unsigned int tag,
-    FVM_SWFTextResources &resources, FVM_SWFShape &out);
+    FVM_SWFTextResources &resources, FVM_SWFShape &out, bool *deferred = 0);
+
+
+namespace fvm_swf
+{
+struct Export; /* Parsed source ID and linkage name. */
+}
+
+
+/* [GC:] EN: Keep original wire bytes for surviving font exports in the source library.
+ * The native session owns the copies. All borrowed face identities stay under its barrier.
+ * RU: Удержать исходные байты шрифтов, экспортированных библиотекой. Копии принадлежат
+ * нативной сессии, заимствованные адреса шрифтов защищены её барьером. */
+void fvm_swf_keep_shared_fonts(const FVM_Object *library, const fvm_detail::vector<fvm_swf::Export> &exports,
+    const FVM_SWFTextResources &resources, FVM_SWFSharedFonts &shared);
+
+
+/* EN: Decode the shared fonts required by static text and append the remaining
+ * vector definitions. Charge new work to the consumer's existing text counters.
+ * RU: Разобрать общие шрифты для статического текста и добавить остальные
+ * векторные ресурсы. Учесть их работу в действующих лимитах потребителя. */
+FVM_Result fvm_swf_finish_static_text(const fvm_detail::vector<fvm_swf::ImportedSymbol> &imports,
+    const FVM_SWFSharedFonts &shared, FVM_SWFTextResources &resources, fvm_detail::vector<FVM_SWFShape> &shapes);
 
 
 /* EN: Validate a full SWF 8 text render-settings record for a known text ID.

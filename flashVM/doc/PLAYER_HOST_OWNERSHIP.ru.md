@@ -1,7 +1,7 @@
 # Владение SDL при встраивании
 
-Начиная с v0.670 [fvm_desktop_window_open](../frontend/common/window.h#L120) отдельно получает ссылки TIMER и VIDEO.
-[fvm_desktop_window_close](../frontend/common/window.h#L187) уничтожает только ресурсы своего окна и освобождает
+Начиная с v0.670 [fvm_desktop_window_open](../frontend/common/window.h#L126) отдельно получает ссылки TIMER и VIDEO.
+[fvm_desktop_window_close](../frontend/common/window.h#L193) уничтожает только ресурсы своего окна и освобождает
 только успешно полученные ссылки подсистем. Закрытие null безопасно. Глобальный
 SDL_Quit не вызывается ни при обычном закрытии, ни при ошибке запуска.
 Окна и ранее полученные ссылки приложения сохраняются. Несколько окон плеера
@@ -57,6 +57,6 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_desktop_shutdown` | function | [frontend/common/player.h:65](../frontend/common/player.h#L65) |
-| `fvm_desktop_window_close` | function | [frontend/common/window.h:187](../frontend/common/window.h#L187) |
-| `fvm_desktop_window_open` | function | [frontend/common/window.h:120](../frontend/common/window.h#L120) |
+| `fvm_desktop_window_close` | function | [frontend/common/window.h:193](../frontend/common/window.h#L193) |
+| `fvm_desktop_window_open` | function | [frontend/common/window.h:126](../frontend/common/window.h#L126) |
 <!-- source-links:end -->

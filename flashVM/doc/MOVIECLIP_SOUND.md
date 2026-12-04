@@ -27,8 +27,8 @@ DefineSound remains in its movie's root dictionary. `loadMovie` and
 `MovieClipLoader.loadClip` bind the new timeline to its own canonical bytes.
 During a sound callback, event and sound metadata queries use those bytes. The
 callback may create a native voice that owns its data. A borrowed SoundData
-pointer expires when the callback returns. Sprite SoundStreamHead/Block and
-sound imported through ImportAssets still use separate paths.
+pointer expires when the callback returns. Event sounds through ImportAssets
+remain open.
 Movies without sound retain the old independent importer behavior.
 
 [GC:] The imported frame graph retains ordered scalar ordinals and a complete
@@ -41,6 +41,31 @@ Hex uses twice the source byte length plus managed/container overhead; import al
 has transient decoded/source-string storage. Existing decode/graph limits apply;
 this is not a new aggregate memory-budget guarantee. A future prepared source
 index may reduce this cost without weakening source checks.
+
+## Continuous PCM in child timelines
+
+The desktop mixer plays uncompressed `SoundStreamHead2` and `SoundStreamBlock`
+in authored sprites and SWFs loaded into child clips. PCM can use 8-bit or
+16-bit samples, one or two channels and the four nominal SWF sample rates.
+The owning MovieClip supplies frame permission. Adjacent blocks in one stream
+segment retain the native resampler's fractional phase and are mixed with event
+voices and an already composed root stream. A root with an authored PCM sprite
+selects composition at startup.
+
+Each entered frame authorizes only its own block. The desktop applies the clip's
+playing state after frame actions. `stop()` holds the stream cursor until
+`play()` resumes. A seek or loop begins a new conversion interval. An unloaded
+clip loses its future contributions as soon as the owner observes its removal
+or replacement. PCM already mixed or accepted by the audio device follows the
+queue's existing latency. The clip's `Sound(target)` volume and stereo routing
+apply to this stream as well as its event voices.
+
+Gaps and empty blocks end the contiguous PCM interval. Compressed child streams
+remain unsupported. A separately loaded stream needs a mixer or a silent parent
+that can open one lazily. The legacy root-stream-only output cannot admit a late
+child stream. Public root stream metadata and event-ordinal callbacks retain
+their existing source scopes. The desktop PCM fixture checks placement, loading,
+volume, compositing, pause, seek and unload in interpreter and JIT modes.
 
 Reloading unrelated context bytes leaves old directly bound visual graphs alive but their sound delivery
 returns INVALID_ARGUMENT. Loading the original canonical file again permits a

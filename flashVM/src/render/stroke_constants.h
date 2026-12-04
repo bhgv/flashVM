@@ -18,4 +18,8 @@
 #define FVM_STROKE_MITER_MAX_LIMIT 255.99609375 /* Largest unsigned 8.8 value in an authored stroke. */
 /* Conservative axis expansion for square caps on curves: half-width times sqrt(2). */
 #define FVM_STROKE_SQUARE_BOUND_FACTOR 1.4142135623730951
+#define FVM_STROKE_SCALE_NORMAL 0U       /* Scale the thickness with the display transform. */
+#define FVM_STROKE_NO_VERTICAL_SCALE 1U  /* Suppress the vertical scale component. */
+#define FVM_STROKE_NO_HORIZONTAL_SCALE 2U /* Suppress the horizontal scale component. */
+#define FVM_STROKE_SCALE_NONE 3U         /* Preserve the supplied device-space thickness. */
 #endif

@@ -28,6 +28,7 @@ struct ImportSession
     size_t remaining;                                 /* Remaining total decoded bytes across all sources. */
     fvm_detail::vector<fvm_detail::string> active;     /* Canonical dependency stack for cycle detection. */
     fvm_detail::map<fvm_detail::string, FVM_Object *> libraries; /* Borrowed graphs under the import barrier. */
+    FVM_SWFSharedFonts shared_fonts;                     /* Original wire for imported static glyph runs. */
 
 
     /* EN: Prepare an owner-thread import for context c. / RU: Начать импорт в потоке владельца c. */
@@ -273,7 +274,7 @@ FVM_Result import_movie(ImportSession &session, const void *input, size_t size, 
                                  videos,
                                  morphs,
                                  buttons,
-                                 (flags & FVM_SWF_IMPORT_MUTE_ROOT_STREAMS) != 0);
+                                 (flags & FVM_SWF_IMPORT_MUTE_ROOT_STREAMS) != 0, 0, detached_audio);
         }
         if (r != FVM_OK)
         {
@@ -285,6 +286,11 @@ FVM_Result import_movie(ImportSession &session, const void *input, size_t size, 
         FVM_NativeCallGuard guard(c);
         fvm_detail::vector<ImportedSymbol> resolved;
         r = resolve_names(session, location, main_timeline.imports, resolved);
+        if (r != FVM_OK)
+        {
+            return r;
+        }
+        r = fvm_swf_finish_static_text(resolved, session.shared_fonts, text, shapes);
         if (r != FVM_OK)
         {
             return r;
@@ -311,6 +317,7 @@ FVM_Result import_movie(ImportSession &session, const void *input, size_t size, 
             return r;
         }
         FVM_Object *library = clip->resource_result.object->properties["library"].object;
+        fvm_swf_keep_shared_fonts(library, exports, text, session.shared_fonts);
         library->properties["initializers"] = managed(initializers);
         for (size_t i = 0; i < main_timeline.initializers.size(); ++i)
         {

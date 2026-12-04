@@ -236,6 +236,12 @@ FVM_Result build_library(FVM_Context *c,
         }
         /* [GC:] A definition owns its frames, which may refer to earlier definitions. */
         definitions->indexed[sprites[i].id].object->properties["frames"] = managed(frames);
+        if (frames->properties.find("pcm_stream") != frames->properties.end())
+        {
+            FVM_Value present;
+            fvm_value_boolean(&present, 1);
+            library->properties["pcm_sprite_streams"] = present;
+        }
     }
     FVM_Object *sounds = 0;
     fvm_detail::map<unsigned long, fvm_detail::string> previous;

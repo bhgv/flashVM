@@ -166,6 +166,11 @@ void fvm_movieclip_sound_copy_binding(FVM_Object *source, FVM_Object *destinatio
     {
         destination->properties["sound_timeline"] = found->second;
     }
+    const Properties::const_iterator stream = source->properties.find("pcm_stream");
+    if (stream != source->properties.end())
+    {
+        destination->properties["pcm_stream"] = stream->second;
+    }
 }
 
 

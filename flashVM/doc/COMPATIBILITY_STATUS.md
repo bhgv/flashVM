@@ -1,5 +1,59 @@
 # Реестр выполнения / Compatibility status
 
+## v0.1953
+
+The desktop mixer plays uncompressed PCM SoundStreamHead2/Block in authored
+sprites and separately loaded child SWFs. Timeline playback authorizes each
+block, and the stream preserves resampling phase across adjacent blocks.
+Clip gain, stop/play, seek and unload have exact-sample regressions.
+[Child audio streams](MOVIECLIP_SOUND.md)
+
+The host can register a Camera and copy live RGBA frames into placed
+Video instances. Camera.names and Camera.get expose the authorized source.
+Mute, detach and revocation clear the displayed picture and release removed
+targets. [Host Camera](AVM1_CAMERA.md)
+
+Linux desktop builds can opt into a GTK 3 native chooser for FileReference
+and FileReferenceList. Browsing uses a user input event, with results and
+metadata delivered by the player owner loop. [Container services](AVM1_HOST_SERVICES.md)
+
+Line strokes support normal, none, horizontal and vertical scaling from
+ActionScript and authored Shape4 or MorphShape2 styles. DefineText and
+DefineText2 resolve imported DefineFont2/3 resources, including re-exports
+under remapped IDs. [Shared fonts and authored text](SWF_AUTHORED_TEXT.md)
+
+AVM1 string actions apply early byte rules and preserve lone UTF-16 units
+in the later profiles. ActionCall resolves qualified clip paths and named
+frame labels while preserving playback position. The original Flash 7/8
+probes match the interpreter and native JIT. [AVM1 reference runner](SWF_REFERENCE_RUNNER.md)
+
+Настольный микшер играет несжатые PCM-потоки SoundStreamHead2/Block в
+авторских спрайтах и отдельно загруженных дочерних SWF. Шкала разрешает
+вывод каждого блока. Между соседними блоками сохраняется фаза изменения
+частоты. Громкость клипа, остановка, продолжение, перемотка и выгрузка
+проверены по отсчётам. [Дочерние потоки](MOVIECLIP_SOUND.ru.md)
+
+Хост может зарегистрировать Camera и передавать кадры RGBA в размещённый
+Video. Camera.names и Camera.get показывают разрешённый источник.
+Отключение, отсоединение и отзыв доступа очищают кадр и освобождают
+удалённые со сцены объекты. [Камера хоста](AVM1_CAMERA.ru.md)
+
+В настольных сборках Linux можно включить системный диалог GTK 3 для
+FileReference и FileReferenceList. Выбор начинается из события пользователя.
+Результаты и метаданные доставляются в потоке-владельце плеера.
+[Сервисы контейнера](AVM1_HOST_SERVICES.ru.md)
+
+Штрихи поддерживают масштабирование normal, none, horizontal и vertical
+в ActionScript, Shape4 и MorphShape2. DefineText и DefineText2 используют
+импортированные DefineFont2/3, включая повторный экспорт с другими ID.
+[Общие шрифты и текст из SWF](SWF_AUTHORED_TEXT.ru.md)
+
+Строковые команды AVM1 учитывают правила байтов ранних версий и сохраняют
+одиночные единицы UTF-16 в поздних профилях. ActionCall разрешает пути
+клипов и метки кадров, сохраняя позицию воспроизведения. Пробы оригинальных
+Flash 7 и 8 совпали с интерпретатором и машинным JIT.
+[Сверка AVM1](SWF_REFERENCE_RUNNER.md)
+
 ## v0.1952
 
 Legacy SWF and variable requests use the method encoded by GetURL2. The

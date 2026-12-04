@@ -3,6 +3,7 @@
  */
 #include "authored_text.hpp"
 #include "movieclip_quality.hpp"
+#include "movieclip_call_frame_selector.hpp"
 #include "movieclip_legacy_options.hpp"
 #include "movieclip_dimensions.hpp"
 #include "movieclip_location.hpp"
@@ -1503,6 +1504,32 @@ double vector_length(double x, double y)
 }
 
 
+/* EN: Resolve width in the measurement space of world. One-axis modes use the
+ * signed component of the transformed unit diagonal as in Flash Player 8.
+ * RU: Вычислить толщину в координатах world. Одноосевые режимы используют
+ * знаковую компоненту преобразованной единичной диагонали, как Flash Player 8. */
+double stroke_width(double width, const FVM_Affine &world, unsigned scale_mode)
+{
+    if (!width)
+    {
+        return 1;
+    }
+    if (scale_mode == FVM_STROKE_SCALE_NONE)
+    {
+        return width;
+    }
+    if (scale_mode != FVM_STROKE_SCALE_NORMAL)
+    {
+        const double scale = scale_mode == FVM_STROKE_NO_HORIZONTAL_SCALE ?
+            world.yx + world.yy : world.xx + world.xy;
+        const double effective = width * scale;
+        return width > 0 && effective < 1 ? 1 : effective;
+    }
+    const double scale = vector_length(world.xx, world.yx) / 2 + vector_length(world.xy, world.yy) / 2;
+    return width * scale;
+}
+
+
 /* Update native display components from an affine matrix without losing reflection or shear. */
 FVM_Result apply_matrix(FVM_Object *o, const FVM_Affine &matrix)
 {
@@ -1843,7 +1870,8 @@ FVM_Result line_number(FVM_Context *c, unsigned n, const FVM_Value *a, unsigned 
 
 /* [GC:] Coerce supported SWF8 line options before publishing any new current style.
  * SWF1-7 ignore extra arguments without invoking their conversion callbacks. */
-FVM_Result line_options(FVM_Context *c, unsigned n, const FVM_Value *a, unsigned &cap, unsigned &join, double &miter_limit)
+FVM_Result line_options(FVM_Context *c, unsigned n, const FVM_Value *a,
+    unsigned &cap, unsigned &join, double &miter_limit, unsigned &scale_mode)
 {
     if (c->swf_loaded && c->swf_info.version < FVM_LINE_STYLE_EXTRA_MIN_VERSION)
     {
@@ -1878,7 +1906,19 @@ FVM_Result line_options(FVM_Context *c, unsigned n, const FVM_Value *a, unsigned
         }
         if (index == FVM_LINE_STYLE_SCALE)
         {
-            if (!line_option(option, "normal"))
+            if (line_option(option, "none"))
+            {
+                scale_mode = FVM_STROKE_SCALE_NONE;
+            }
+            else if (line_option(option, "horizontal"))
+            {
+                scale_mode = FVM_STROKE_NO_HORIZONTAL_SCALE;
+            }
+            else if (line_option(option, "vertical"))
+            {
+                scale_mode = FVM_STROKE_NO_VERTICAL_SCALE;
+            }
+            else if (!line_option(option, "normal"))
             {
                 return FVM_UNSUPPORTED;
             }
@@ -1938,6 +1978,7 @@ FVM_Result line_style(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_V
     bool enabled = n && a[FVM_LINE_STYLE_WIDTH].type != FVM_VALUE_UNDEFINED;
     double width = 0, rgb = 0, alpha = 100;
     unsigned cap = FVM_STROKE_CAP_ROUND, join = FVM_STROKE_JOIN_ROUND;
+    unsigned scale_mode = FVM_STROKE_SCALE_NORMAL;
     double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT;
     if (enabled)
     {
@@ -1952,7 +1993,7 @@ FVM_Result line_style(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_V
         }
         if (r == FVM_OK)
         {
-            r = line_options(c, n, a, cap, join, miter_limit);
+            r = line_options(c, n, a, cap, join, miter_limit, scale_mode);
         }
         if (r != FVM_OK)
         {
@@ -1969,6 +2010,7 @@ FVM_Result line_style(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_V
     staged.erase("lineCap");
     staged.erase("lineJoin");
     staged.erase("lineMiterLimit");
+    staged.erase("lineScaleMode");
     if (cap)
     {
         staged["lineCap"] = number(cap);
@@ -1980,6 +2022,10 @@ FVM_Result line_style(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_V
     if (join == FVM_STROKE_JOIN_MITER)
     {
         staged["lineMiterLimit"] = number(miter_limit);
+    }
+    if (scale_mode != FVM_STROKE_SCALE_NORMAL)
+    {
+        staged["lineScaleMode"] = number(scale_mode);
     }
     /* [GC:] Release the current gradient only; previous paths retain their own ramp. */
     staged.erase("lineGradient");
@@ -2059,7 +2105,7 @@ FVM_Result drawing(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_Valu
             part->properties["lineGradient"] = data->properties["lineGradient"];
         }
         /* Optional selectors preserve legacy round graphs while retaining each new path's style. */
-        const char *selectors[] = {"lineCap", "lineJoin", "lineMiterLimit"};
+        const char *selectors[] = {"lineCap", "lineJoin", "lineMiterLimit", "lineScaleMode"};
         for (unsigned i = 0; i < sizeof(selectors) / sizeof(selectors[0]); ++i)
         {
             Properties::iterator selected = data->properties.find(selectors[i]);
@@ -2208,6 +2254,7 @@ FVM_Result clear(FVM_Context *, FVM_Object *o, unsigned int, const FVM_Value *, 
     data->properties.erase("lineCap");
     data->properties.erase("lineJoin");
     data->properties.erase("lineMiterLimit");
+    data->properties.erase("lineScaleMode");
     /* [GC:] Release only the current bitmap style; completed paths retain their own source. */
     data->properties.erase("bitmap");
     fvm_value_undefined(out);
@@ -2326,11 +2373,12 @@ FVM_Result path(FVM_Context *c, FVM_Object *part, const FVM_Affine &matrix, FVM_
 
 /* EN: Restore own stroke scalars from part. Missing end cap inherits the start.
  * RU: Прочитать числовые параметры штриха из part. Отсутствующий конец наследует начало. */
-FVM_Result stroke_selectors(FVM_Object *part, FVM_StrokeCaps &cap, unsigned &join, double &miter_limit)
+FVM_Result stroke_selectors(FVM_Object *part, FVM_StrokeCaps &cap, unsigned &join, double &miter_limit, unsigned &scale_mode)
 {
-    const char *style_names[] = {"lineCap", "lineEndCap", "lineJoin"};
-    unsigned *style_values[] = {&cap.start, &cap.end, &join};
-    const unsigned style_limits[] = {FVM_STROKE_CAP_SQUARE, FVM_STROKE_CAP_SQUARE, FVM_STROKE_JOIN_MITER};
+    const char *style_names[] = {"lineCap", "lineEndCap", "lineJoin", "lineScaleMode"};
+    unsigned *style_values[] = {&cap.start, &cap.end, &join, &scale_mode};
+    const unsigned style_limits[] = {FVM_STROKE_CAP_SQUARE, FVM_STROKE_CAP_SQUARE, FVM_STROKE_JOIN_MITER,
+        FVM_STROKE_SCALE_NONE};
     for (unsigned style = 0; style < sizeof(style_values) / sizeof(style_values[0]); ++style)
     {
         Properties::iterator entry = part->properties.find(style_names[style]);
@@ -2420,6 +2468,10 @@ FVM_Result bounds(FVM_Context *c,
         return r;
     }
     world = multiply(target, world);
+    /* EN: An axis-aligned nonuniform transform projects the authored envelope.
+     * RU: При неравномерном масштабе по осям преобразуются авторские границы. */
+    const bool project_authored = stroke && !world.xy && !world.yx && world.xx && world.yy &&
+        std::fabs(world.xx) != std::fabs(world.yy);
     for (Slots::iterator i = path_snapshot.begin(); i != path_snapshot.end(); ++i)
     {
         if (i->second.type != FVM_VALUE_OBJECT)
@@ -2427,7 +2479,8 @@ FVM_Result bounds(FVM_Context *c,
             return FVM_INVALID_ARGUMENT;
         }
         FVM_Path *p = 0;
-        r = path(c, i->second.object, world, &p);
+        bool project_bounds = project_authored;
+        r = path(c, i->second.object, project_bounds ? identity() : world, &p);
         if (r != FVM_OK)
         {
             return r;
@@ -2455,21 +2508,38 @@ FVM_Result bounds(FVM_Context *c,
             {
                 return r;
             }
-            double scale = vector_length(world.xx, world.yx);
-            double other = vector_length(world.xy, world.yy);
-            if (other > scale)
+            if (project_bounds && !width)
             {
-                scale = other;
+                /* EN: Hairlines still use the one-pixel envelope in the target space.
+                 * RU: Тонкая линия сохраняет границы в один пиксель целевых координат. */
+                r = fvm_path_transform(p, &world);
+                if (r == FVM_OK)
+                {
+                    r = fvm_path_bounds(p, &b);
+                }
+                if (r != FVM_OK)
+                {
+                    return r;
+                }
+                project_bounds = false;
             }
             FVM_StrokeCaps cap;
             unsigned join = FVM_STROKE_JOIN_ROUND;
             double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT;
-            r = stroke_selectors(i->second.object, cap, join, miter_limit);
+            unsigned scale_mode = FVM_STROKE_SCALE_NORMAL;
+            r = stroke_selectors(i->second.object, cap, join, miter_limit, scale_mode);
             if (r != FVM_OK)
             {
                 return r;
             }
-            double effective = width ? width * scale : 1;
+            double scale = 1;
+            if (!project_bounds && width)
+            {
+                const double x_scale = vector_length(world.xx, world.yx);
+                const double y_scale = vector_length(world.xy, world.yy);
+                scale = x_scale > y_scale ? x_scale : y_scale;
+            }
+            const double effective = width ? width * scale : 1;
             FVM_PathBounds selected_bounds;
             int has_segments = 0;
             {
@@ -2533,6 +2603,17 @@ FVM_Result bounds(FVM_Context *c,
                 b.y_max += radius;
                 r = FVM_OK;
             }
+        }
+        if (project_bounds)
+        {
+            const double left = b.x_min * world.xx + world.x0;
+            const double right = b.x_max * world.xx + world.x0;
+            const double top = b.y_min * world.yy + world.y0;
+            const double bottom = b.y_max * world.yy + world.y0;
+            b.x_min = world.xx > 0 ? left : right;
+            b.x_max = world.xx > 0 ? right : left;
+            b.y_min = world.yy > 0 ? top : bottom;
+            b.y_max = world.yy > 0 ? bottom : top;
         }
         if (!any)
         {
@@ -2806,22 +2887,25 @@ FVM_Result shape_hit(FVM_Context *c, FVM_Object *o, double x, double y, bool &ye
         if (r == FVM_OK && !hit && stroke && !silhouette)
         {
             r = numeric(c, paint, "width", width);
-            double scale = vector_length(world.xx, world.yx);
-            double other = vector_length(world.xy, world.yy);
-            if (other > scale)
-            {
-                scale = other;
-            }
             FVM_StrokeCaps cap;
             unsigned join = FVM_STROKE_JOIN_ROUND;
             double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT;
+            unsigned scale_mode = FVM_STROKE_SCALE_NORMAL;
             if (r == FVM_OK)
             {
-                r = stroke_selectors(paint, cap, join, miter_limit);
+                r = stroke_selectors(paint, cap, join, miter_limit, scale_mode);
             }
             if (r == FVM_OK)
             {
-                r = fvm_path_hit_test_style(geometry, x, y, width ? width * scale : 1, even_odd, &hit, cap, join, miter_limit);
+                const double effective = stroke_width(width, world, scale_mode);
+                if (width < 0)
+                {
+                    return FVM_INVALID_ARGUMENT;
+                }
+                if (effective > 0)
+                {
+                    r = fvm_path_hit_test_style(geometry, x, y, effective, even_odd, &hit, cap, join, miter_limit);
+                }
             }
         }
         if (r != FVM_OK)
@@ -3410,7 +3494,8 @@ FVM_Result render(FVM_Context *c,
             FVM_StrokeCaps cap;
             unsigned join = FVM_STROKE_JOIN_ROUND;
             double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT;
-            r = stroke_selectors(part, cap, join, miter_limit);
+            unsigned scale_mode = FVM_STROKE_SCALE_NORMAL;
+            r = stroke_selectors(part, cap, join, miter_limit, scale_mode);
             if (r != FVM_OK)
             {
                 return r;
@@ -3424,42 +3509,40 @@ FVM_Result render(FVM_Context *c,
             {
                 r = numeric(c, part, "width", width);
             }
-            double scale = vector_length(world.xx, world.yx);
-            if (r == FVM_OK)
+            if (r == FVM_OK && width < 0)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            const double effective = r == FVM_OK ? stroke_width(width, world, scale_mode) : 0;
+            if (r == FVM_OK && effective > 0)
             {
                 if (part->properties.find("lineBitmap") != part->properties.end())
-                { /* A positive stroke collapsed by its world matrix paints no bitmap coverage. */
-                    if (!width || scale > 0)
-                    {
-                        r = fvm_movieclip_bitmap_draw(c,
-                                                      part,
-                                                      world,
-                                                      p,
-                                                      surface,
-                                                      transform.multiply,
-                                                      transform.add,
-                                                      0,
-                                                      width ? width * scale : 1,
-                                                      cap,
-                                                      join, recording, miter_limit);
-                    }
+                {
+                    r = fvm_movieclip_bitmap_draw(c,
+                                                  part,
+                                                  world,
+                                                  p,
+                                                  surface,
+                                                  transform.multiply,
+                                                  transform.add,
+                                                  0,
+                                                  effective,
+                                                  cap,
+                                                  join, recording, miter_limit);
                 }
                 else if (part->properties.find("lineGradient") != part->properties.end())
-                { /* A collapsed positive-width stroke contributes no gradient coverage. */
-                    if (!width || scale > 0)
-                    {
-                        r = fvm_movieclip_gradient_draw(c,
-                                                        part,
-                                                        world,
-                                                        p,
-                                                        surface,
-                                                        transform.multiply,
-                                                        transform.add,
-                                                        0,
-                                                        width ? width * scale : 1,
-                                                        cap,
-                                                        join, recording, miter_limit);
-                    }
+                {
+                    r = fvm_movieclip_gradient_draw(c,
+                                                    part,
+                                                    world,
+                                                    p,
+                                                    surface,
+                                                    transform.multiply,
+                                                    transform.add,
+                                                    0,
+                                                    effective,
+                                                    cap,
+                                                    join, recording, miter_limit);
                 }
                 else
                 {
@@ -3468,14 +3551,14 @@ FVM_Result render(FVM_Context *c,
                     {
                         return FVM_UNSUPPORTED;
                     }
-                    r = sink ? sink(sink_data, p, color(rgb, a, transform), width ? width * scale : 1, 0)
+                    r = sink ? sink(sink_data, p, color(rgb, a, transform), effective, 0)
                              : recording ? fvm_movie_raster_path(recording, p, color(rgb, a, transform),
-                                 width ? width * scale : 1, 0, c->stage_quality != FVM_STAGE_QUALITY_LOW,
+                                 effective, 0, c->stage_quality != FVM_STAGE_QUALITY_LOW,
                                  cap, join, miter_limit)
                              : fvm_path_draw_quality(p,
                                                      surface,
                                                      color(rgb, a, transform),
-                                                     width ? width * scale : 1,
+                                                     effective,
                                                      0,
                                                      c->stage_quality != FVM_STAGE_QUALITY_LOW,
                                                      cap,
@@ -3483,13 +3566,13 @@ FVM_Result render(FVM_Context *c,
                                                      miter_limit);
                 }
             }
-            if (r == FVM_OK && coverage)
+            if (r == FVM_OK && coverage && effective > 0)
             {
                 FVM_RasterColor opaque = {255, 255, 255, 255};
                 r = fvm_path_draw_quality(p,
                                           coverage,
                                           opaque,
-                                          width ? width * scale : 1,
+                                          effective,
                                           0,
                                           c->stage_quality != FVM_STAGE_QUALITY_LOW,
                                           cap,
@@ -3938,6 +4021,10 @@ FVM_Result advance(FVM_Context *c, FVM_Object *o, unsigned int depth, FVM_Execut
         }
         data->properties["entered"] = number(1);
         r = fvm_movieclip_sound_run(c, o, frames, current);
+        if (r == FVM_OK)
+        {
+            r = fvm_movieclip_stream_run(c, o, frames, current);
+        }
         if (r != FVM_OK)
         {
             return r;
@@ -5209,35 +5296,23 @@ FVM_Result fvm_movieclip_call_frame(FVM_Context *c, FVM_Object *clip, const FVM_
         if (argument.type == FVM_VALUE_NUMBER)
         {
             numeric = argument.number;
+            if (c->swf_loaded && std::floor(numeric) != numeric)
+            {
+                return FVM_OK;
+            }
         }
         else if (argument.type == FVM_VALUE_STRING)
         {
-            size_t size = fvm_string_size(argument);
-            bool decimal = size != 0;
-            for (size_t i = 0; i < size; ++i)
+            if (c->swf_loaded && !fvm_string_size(argument))
             {
-                status = work.step();
-                if (status != FVM_OK)
-                {
-                    return status;
-                }
-                unsigned char ch = (unsigned char)argument.string[i];
-                if (ch == ':' || ch == '/')
-                {
-                    return FVM_UNSUPPORTED;
-                }
-                if (!((ch >= '0' && ch <= '9') || ch == '+' || ch == '-' || ch == '.' || ch == 'e' || ch == 'E'))
-                {
-                    decimal = false;
-                }
+                /* EN: An empty request cannot select an unlabeled frame in a loaded movie.
+                 * RU: Пустой запрос загруженного фильма не выбирает кадр без метки. */
+                return FVM_OK;
             }
-            if (decimal)
+            status = fvm_movieclip_call_text_number(c, work, argument, numeric);
+            if (status != FVM_OK)
             {
-                status = fvm_value_to_number(c, &argument, &numeric);
-                if (status != FVM_OK)
-                {
-                    return status;
-                }
+                return status;
             }
             if (numeric != numeric)
             {
@@ -5260,7 +5335,7 @@ FVM_Result fvm_movieclip_call_frame(FVM_Context *c, FVM_Object *clip, const FVM_
                         return FVM_INVALID_ARGUMENT;
                     }
                     int order = 0;
-                    status = fvm_string_order(label, argument, order);
+                    status = fvm_string_order(label, argument, order, c->swf_loaded);
                     if (status != FVM_OK)
                     {
                         return status;

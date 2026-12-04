@@ -15,6 +15,12 @@
         {
             goto cleanup;
         }
+#ifdef FVM_DESKTOP_GTK_FILE_CHOOSER
+        if (!checked(fvm_desktop_files_poll(files), "file chooser", path))
+        {
+            goto cleanup;
+        }
+#endif
         {
             int was_paused = control && control->paused;
             if (!checked(

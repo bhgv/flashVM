@@ -413,7 +413,11 @@ FVM_Result build_frames(FVM_Context *c,
             }
         }
     }
-    *out = frames;
-    return FVM_OK;
+    r = build_timeline_stream(c, frames, bytes, timeline.stream);
+    if (r == FVM_OK)
+    {
+        *out = frames;
+    }
+    return r;
 }
 }

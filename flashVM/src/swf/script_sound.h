@@ -12,6 +12,7 @@
 #define FVM_SCRIPT_SOUND_POSITION 4U  /* Read the latest mixed source position. */
 #define FVM_SCRIPT_SOUND_POLL 5U      /* Observe the latest playback's completion. */
 #define FVM_SCRIPT_SOUND_APPEND 6U    /* Add decoded PCM to the current progressive voice. */
+#define FVM_SCRIPT_SOUND_TIMELINE 7U  /* Adopt PCM belonging to an entered child timeline frame. */
 #define FVM_SCRIPT_SOUND_INACTIVE 0U /* No tracked playback or a cancelled ticket. */
 #define FVM_SCRIPT_SOUND_PENDING 1U  /* The owner must poll this playback again. */
 #define FVM_SCRIPT_SOUND_COMPLETE 2U /* Natural completion, acknowledged once. */
@@ -48,6 +49,8 @@ typedef struct FVM_ScriptSoundRequest
     unsigned int pcm_rate;  /* Source PCM sample rate, zero for a linked sound. */
     unsigned int pcm_channels; /* One or two source channels. */
     unsigned int stream_open;   /* START/APPEND promises more PCM until a closing APPEND. */
+    unsigned long timeline_source; /* Child frame table identity, or zero for script-owned audio. */
+    int timeline_contiguous;      /* A block in the same segment immediately precedes this one. */
 } FVM_ScriptSoundRequest;
 
 /* Synchronous owner callback. May prepare native PCM, never borrow a managed object after return. */
@@ -78,6 +81,25 @@ FVM_Result fvm_script_sound_mixer_append(FVM_SWFSoundMixer *mixer,
  * RU: Проверить, остался ли прогрессивный голос instance в микшере. Держать
  * ту же блокировку, что при запуске и чтении. Ссылки не сохраняются. */
 int fvm_script_sound_mixer_stream_active(const FVM_SWFSoundMixer *mixer, unsigned long instance);
+
+
+/* EN: Inspect or change one timeline slot under the native mixer lock. A hold
+ * preserves its PCM cursor; discard removes all future samples immediately.
+ * RU: Проверить или изменить голос шкалы под блокировкой микшера. Пауза
+ * сохраняет позицию PCM, отмена сразу снимает все будущие сэмплы. */
+int fvm_script_sound_mixer_timeline_active(const FVM_SWFSoundMixer *, unsigned long instance);
+void fvm_script_sound_mixer_timeline_hold(FVM_SWFSoundMixer *, unsigned long instance, int hold);
+void fvm_script_sound_mixer_timeline_discard(FVM_SWFSoundMixer *, unsigned long instance);
+
+
+/* [GC:] EN: Read the current child PCM table identity without creating one.
+ * RU: Прочитать идентификатор текущей таблицы PCM дочернего клипа без её создания. */
+FVM_Result fvm_clip_pcm_stream_id(FVM_Context *, FVM_Object *, unsigned long *);
+
+
+/* [GC:] EN: Check whether the validated root library has authored sprite PCM.
+ * RU: Проверить наличие авторского PCM спрайтов в проверенной библиотеке корня. */
+FVM_Result fvm_clip_pcm_sprite_streams(FVM_Object *, int *);
 /* Inspect the voice's numeric Sound identity and initial stereo matrix. */
 unsigned long fvm_script_sound_voice_gains(const FVM_SWFSoundVoice *, double *, unsigned long *);
 void fvm_script_sound_voice_dictionary(const FVM_SWFSoundVoice *, unsigned long *, unsigned int *);

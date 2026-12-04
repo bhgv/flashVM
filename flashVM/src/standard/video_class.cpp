@@ -3,6 +3,7 @@
  * RU: Размещённые видеоповерхности и настройки воспроизведения для AVM1.
  */
 #include "video_class.hpp"
+#include "camera.hpp"
 #include "connection/net_stream.hpp"
 #include "bitmap_state.hpp"
 #include "movieclip_video.hpp"
@@ -257,7 +258,7 @@ unsigned long fvm_video_callback_id(FVM_NativeFunction callback)
             return FVM_VIDEO_CALLBACK_BASE + i;
         }
     }
-    return 0;
+    return fvm_camera::callback_id(callback);
 }
 
 
@@ -265,5 +266,5 @@ unsigned long fvm_video_callback_id(FVM_NativeFunction callback)
 FVM_NativeFunction fvm_video_callback_from_id(unsigned long id)
 {
     return id >= FVM_VIDEO_CALLBACK_BASE && id - FVM_VIDEO_CALLBACK_BASE < sizeof(callbacks) / sizeof(callbacks[0]) ?
-        callbacks[id - FVM_VIDEO_CALLBACK_BASE] : 0;
+        callbacks[id - FVM_VIDEO_CALLBACK_BASE] : fvm_camera::callback_from_id(id);
 }

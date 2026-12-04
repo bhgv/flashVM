@@ -29,7 +29,7 @@ per-snapshot бюджета ниже относятся к историческ�
 
 При `--frames`/`--once` плеер сохраняет длительность последнего кадра, затем ждёт
 завершения уже разрешённых потоковых блоков и принятого PCM в очереди.
-[fvm_desktop_audio_stream_pending](../frontend/common/audio.h#L194) копирует условие под mutex producer, не производит
+[fvm_desktop_audio_stream_pending](../frontend/common/audio.h#L212) копирует условие под mutex producer, не производит
 PCM, не выделяет память, не декодирует, не продвигает фильм и не разрешает будущие
 кадры. Пустые неактивные заголовки пропускаются ограниченным обходом; последующие
 источники проверяются с блока ноль, поскольку worker перезапускает их при переходе.
@@ -71,7 +71,7 @@ owner loop с протокольным presenter: успех в 180 мс, зак
 и другие кодеки остаются неподдержанными. Muted/raw-инспекция сохраняет непрозрачные
 байты: при mute декодирования и снимков нет.
 
-До открытия окна/устройства [fvm_desktop_audio_validate](../frontend/common/audio.h#L109) временно подготавливает
+До открытия окна/устройства [fvm_desktop_audio_validate](../frontend/common/audio.h#L127) временно подготавливает
 и закрывает ADPCM-снимки. Поэтому предварительная проверка теперь может выделять
 память/декодировать и возвращать OUT_OF_MEMORY; ошибки заполнения и неподдержанной
 геометрии передаются вызывающему. При последующем открытии аудио повторно проверяется
@@ -225,12 +225,12 @@ labels/неверные targets token не публикуют. [movieclip_playba
 
 | Операция | Контракт |
 | --- | --- |
-| [fvm_desktop_audio_validate](../frontend/common/audio.h#L109) | Owner-thread проверка количества, формата и event-политики. OK без stream, UNSUPPORTED для неподдержанных сочетаний, ошибки структуры распространяются. Нет native device или полученного владения. |
-| [fvm_desktop_audio_open_paused](../frontend/common/audio.h#L147) | Получает snapshot/converter/FIFO/device/mutex/worker и stop binding при наличии звука; pause только 0/1. После любой частичной ошибки вызывайте close. Snapshot независим от VM, но stop binding отсоединяется до context destroy. |
-| [fvm_desktop_audio_timeline](../frontend/common/audio.h#L117) | Владелец читает playback/navigation token удерживаемого клипа своего контекста и публикует скаляры под mutex. Ошибки query/seek/backend возвращаются; pause/clear имеют staged effects без rollback. Worker в VM не входит. |
-| [fvm_desktop_audio_stream_info](../frontend/common/audio.h#L169) | Копирует stream-only [FVM_SWFStreamOutputInfo](../include/flashvm/swf_stream_output.h#L12) под mutex. Ошибки сохраняют дескриптор; возможны ожидание lock/backend. Это FIFO dequeue position, не DAC/movie sync. |
-| [fvm_desktop_audio_pause](../frontend/common/audio.h#L160) / [fvm_desktop_audio_tick_paused](../frontend/common/audio.h#L156) | Независимая пауза хоста; нет очистки данных. Tick проверяет worker error latch. Хост вызывает последовательно; worker сериализован внутри. |
-| [fvm_desktop_audio_clear](../frontend/common/audio.h#L199) / [fvm_desktop_audio_close](../frontend/common/audio.h#L203) | Владелец отсоединяет binding/callback, join worker, закрывает snapshot и device, уничтожает mutex. Clear сохраняет счётчики. Context/userdata должны жить до detachment/quiescence. |
+| [fvm_desktop_audio_validate](../frontend/common/audio.h#L127) | Owner-thread проверка количества, формата и event-политики. OK без stream, UNSUPPORTED для неподдержанных сочетаний, ошибки структуры распространяются. Нет native device или полученного владения. |
+| [fvm_desktop_audio_open_paused](../frontend/common/audio.h#L165) | Получает snapshot/converter/FIFO/device/mutex/worker и stop binding при наличии звука; pause только 0/1. После любой частичной ошибки вызывайте close. Snapshot независим от VM, но stop binding отсоединяется до context destroy. |
+| [fvm_desktop_audio_timeline](../frontend/common/audio.h#L135) | Владелец читает playback/navigation token удерживаемого клипа своего контекста и публикует скаляры под mutex. Ошибки query/seek/backend возвращаются; pause/clear имеют staged effects без rollback. Worker в VM не входит. |
+| [fvm_desktop_audio_stream_info](../frontend/common/audio.h#L187) | Копирует stream-only [FVM_SWFStreamOutputInfo](../include/flashvm/swf_stream_output.h#L12) под mutex. Ошибки сохраняют дескриптор; возможны ожидание lock/backend. Это FIFO dequeue position, не DAC/movie sync. |
+| [fvm_desktop_audio_pause](../frontend/common/audio.h#L178) / [fvm_desktop_audio_tick_paused](../frontend/common/audio.h#L174) | Независимая пауза хоста; нет очистки данных. Tick проверяет worker error latch. Хост вызывает последовательно; worker сериализован внутри. |
+| [fvm_desktop_audio_clear](../frontend/common/audio.h#L217) / [fvm_desktop_audio_close](../frontend/common/audio.h#L221) | Владелец отсоединяет binding/callback, join worker, закрывает snapshot и device, уничтожает mutex. Clear сохраняет счётчики. Context/userdata должны жить до detachment/quiescence. |
 
 Регрессия [memory_movie.c](../frontend/tests/memory_movie.c) также запускает скопированный изменяемый `char buf[]` с PCM-фильмом через [fvm_desktop_run_memory](../frontend/common/player.h#L56),
 намеренно задаёт не-файловую source label и проверяет неизменность заимствованных байтов.
@@ -297,18 +297,18 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_desktop_audio_clear` | function | [frontend/common/audio.h:199](../frontend/common/audio.h#L199) |
-| `fvm_desktop_audio_close` | function | [frontend/common/audio.h:203](../frontend/common/audio.h#L203) |
+| `fvm_desktop_audio_clear` | function | [frontend/common/audio.h:217](../frontend/common/audio.h#L217) |
+| `fvm_desktop_audio_close` | function | [frontend/common/audio.h:221](../frontend/common/audio.h#L221) |
 | `FVM_DESKTOP_AUDIO_MAX_SEGMENTS` | macro / define | [frontend/common/audio.h:23](../frontend/common/audio.h#L23) |
-| `fvm_desktop_audio_open_paused` | function | [frontend/common/audio.h:147](../frontend/common/audio.h#L147) |
-| `fvm_desktop_audio_pause` | function | [frontend/common/audio.h:160](../frontend/common/audio.h#L160) |
+| `fvm_desktop_audio_open_paused` | function | [frontend/common/audio.h:165](../frontend/common/audio.h#L165) |
+| `fvm_desktop_audio_pause` | function | [frontend/common/audio.h:178](../frontend/common/audio.h#L178) |
 | `FVM_DESKTOP_AUDIO_PUMPS` | macro / define | [frontend/common/audio.h:20](../frontend/common/audio.h#L20) |
-| `fvm_desktop_audio_stream_info` | function | [frontend/common/audio.h:169](../frontend/common/audio.h#L169) |
-| `fvm_desktop_audio_stream_pending` | function | [frontend/common/audio.h:194](../frontend/common/audio.h#L194) |
+| `fvm_desktop_audio_stream_info` | function | [frontend/common/audio.h:187](../frontend/common/audio.h#L187) |
+| `fvm_desktop_audio_stream_pending` | function | [frontend/common/audio.h:212](../frontend/common/audio.h#L212) |
 | `FVM_DESKTOP_AUDIO_TAIL_MS` | macro / define | [frontend/common/audio.h:22](../frontend/common/audio.h#L22) |
-| `fvm_desktop_audio_tick_paused` | function | [frontend/common/audio.h:156](../frontend/common/audio.h#L156) |
-| `fvm_desktop_audio_timeline` | function | [frontend/common/audio.h:117](../frontend/common/audio.h#L117) |
-| `fvm_desktop_audio_validate` | function | [frontend/common/audio.h:109](../frontend/common/audio.h#L109) |
+| `fvm_desktop_audio_tick_paused` | function | [frontend/common/audio.h:174](../frontend/common/audio.h#L174) |
+| `fvm_desktop_audio_timeline` | function | [frontend/common/audio.h:135](../frontend/common/audio.h#L135) |
+| `fvm_desktop_audio_validate` | function | [frontend/common/audio.h:127](../frontend/common/audio.h#L127) |
 | `fvm_desktop_run` | function | [frontend/common/player.h:46](../frontend/common/player.h#L46) |
 | `fvm_desktop_run_memory` | function | [frontend/common/player.h:56](../frontend/common/player.h#L56) |
 | `FVM_DesktopStreamSegment` | struct | [frontend/common/audio.h:32](../frontend/common/audio.h#L32) |

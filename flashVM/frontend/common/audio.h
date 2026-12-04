@@ -51,6 +51,20 @@ typedef struct FVM_DesktopSoundCompletion
 } FVM_DesktopSoundCompletion;
 
 
+/* [GC:] EN: Retain a clip only on the owner while its native stream can continue.
+ * RU: Удерживать клип только у владельца, пока его нативный поток может продолжаться. */
+typedef struct FVM_DesktopChildStream
+{
+    FVM_Object *clip;         /* Pinned owner-only object; worker never reads this table. */
+    unsigned long instance;   /* Native voice identity, equal to clip scope. */
+    unsigned long source;     /* Frame table identity; detects movie replacement. */
+    unsigned long navigation; /* Most recent explicit seek token of this clip. */
+    unsigned long epoch;      /* Base audio reset generation at the last submitted block. */
+    unsigned int frame;       /* Last submitted authored frame, one-based. */
+    int open;                 /* More adjacent blocks belong to the same segment. */
+} FVM_DesktopChildStream;
+
+
 typedef struct FVM_DesktopAudio
 {
     FVM_SWFStreamSoundSnapshot *stream_source; /* Borrowed first-source alias; nonnull stream flag. */
@@ -75,6 +89,10 @@ typedef struct FVM_DesktopAudio
     int stream_cancelled;     /* StopSounds holds this stream until a detected navigation reset. */
     FVM_SWFSoundMixer *mixer; /* Owned native voices; every access is serialized by mutex. */
     FVM_DesktopSoundCompletion completions[FVM_DESKTOP_AUDIO_COMPLETIONS]; /* Native token-only queue deadlines. */
+    FVM_DesktopChildStream child_streams[FVM_DESKTOP_AUDIO_VOICES]; /* Owner-only lifecycle slots. */
+    FVM_Context *child_owner; /* Borrowed context for pins, alive until audio close. */
+    unsigned long child_epoch; /* Incremented on a resetting base stream seek. */
+    int child_held;            /* Worker waits for the full frame and pause state after a child block. */
     int composition_origins;  /* Immutable selection of paired observations after origin preparation. */
     FVM_SWFSoundMixQueue *composition;   /* Owned root stream/event adapter; null in legacy paths. */
     FVM_SWFSoundOutput *output;          /* Owned PCM producer, serialized by mutex. */

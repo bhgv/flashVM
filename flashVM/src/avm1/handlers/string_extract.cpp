@@ -1,7 +1,6 @@
 /* FlashVM: StringExtract/MBStringExtract across the supported Flash versions. */
 #include "support.hpp"
-#include "string_operation_constants.h"
-#include "../../core/unicode_constants.h"
+#include "string_operations.hpp"
 
 
 /* Convert a numeric operand to the low 32 unsigned bits without undefined float-to-int casts. */
@@ -26,9 +25,13 @@ static double signed_bits(unsigned long value)
 }
 
 
-/* Extract counted UTF-16 units after length/start/text conversion in player order. */
-extern "C" FVM_Result fvm_exec_string_extract(
-    FVM_Context *c, const FVM_Value *input, const FVM_Value *start, const FVM_Value *length, FVM_Value *out)
+/* EN/RU: See string_operations.hpp. / См. string_operations.hpp. */
+FVM_Result fvm_avm1_string_extract(FVM_Context *c,
+                                   FVM_AVM1StringMode mode,
+                                   const FVM_Value *input,
+                                   const FVM_Value *start,
+                                   const FVM_Value *length,
+                                   FVM_Value *out)
 {
     if (!c || !out || fvm_validate_value(c, input) != FVM_OK || fvm_validate_value(c, start) != FVM_OK ||
         fvm_validate_value(c, length) != FVM_OK)
@@ -67,9 +70,10 @@ extern "C" FVM_Result fvm_exec_string_extract(
         }
         if (c->swf_loaded && c->swf_info.version < FVM_SWF_VERSION_6)
         {
+            const unsigned int limit = fvm_avm1_legacy_unit_limit(mode);
             for (size_t unit = 0; unit < units.size(); ++unit)
             {
-                if (units[unit] >= FVM_UTF8_ASCII_LIMIT)
+                if (units[unit] >= limit)
                 {
                     return FVM_UNSUPPORTED;
                 }
@@ -106,4 +110,12 @@ extern "C" FVM_Result fvm_exec_string_extract(
     {
         return FVM_OUT_OF_MEMORY;
     }
+}
+
+
+/* EN/RU: See flashvm/execution.h. / См. flashvm/execution.h. */
+extern "C" FVM_Result fvm_exec_string_extract(
+    FVM_Context *c, const FVM_Value *input, const FVM_Value *start, const FVM_Value *length, FVM_Value *out)
+{
+    return fvm_avm1_string_extract(c, FVM_AVM1_STRING_API, input, start, length, out);
 }

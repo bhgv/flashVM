@@ -69,7 +69,7 @@ Each independent worker owns its query state.
 ## Remaining acceptance
 
 Exact curved envelopes, the legacy round hairline discrepancy, nonuniform/shear
-metrics, hinting and non-scaling styles remain open, as do
+metrics and pixel hinting remain open, as do
 full independent Flash reference comparison, Cairo and physical-device/platform
 acceptance. The series does not complete full SWF <= 8 support or any of the nine
 roadmap stages. The examples keep their existing public round APIs; the selected

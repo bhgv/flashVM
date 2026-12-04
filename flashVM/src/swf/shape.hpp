@@ -41,6 +41,7 @@ struct FVM_SWFShapePaint
     unsigned stroke_cap;                           /* LINESTYLE2 first cap; zero retains legacy round. */
     unsigned stroke_end_cap;                       /* LINESTYLE2 last cap; zero retains legacy round. */
     unsigned stroke_join;                          /* LINESTYLE2 round, bevel or miter join selector. */
+    unsigned stroke_scale;                        /* LINESTYLE2 flags suppressing width scale components. */
     double stroke_miter_limit;                     /* Decoded 8.8 limit for a miter join. */
     bool no_close;                                /* LINESTYLE2 keeps coincident endpoints capped rather than joined. */
     bool stroke;                                  /* Distinguishes a zero-width hairline from a fill. */
@@ -52,6 +53,7 @@ struct FVM_SWFShapePaint
         : rgb(0), alpha(100), width(0), gradient_type(0), gradient_spread(0), gradient_interpolation(0),
           gradient_focal(0), bitmap_type(0), bitmap_id(0), stroke_cap(FVM_SWF_LINESTYLE_ROUND),
           stroke_end_cap(FVM_SWF_LINESTYLE_ROUND), stroke_join(FVM_SWF_LINESTYLE_ROUND),
+          stroke_scale(FVM_STROKE_SCALE_NORMAL),
           stroke_miter_limit(FVM_STROKE_MITER_DEFAULT_LIMIT),
           no_close(false), stroke(false)
     {

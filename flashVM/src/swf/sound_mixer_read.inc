@@ -160,7 +160,7 @@ mixer_read(FVM_SWFSoundMixer *mixer, size_t frames, short *out, size_t capacity,
         for (size_t i = 0; i < mixer->slots.size(); ++i)
         {
             FVM_SWFSoundVoice *voice = mixer->slots[i].voice;
-            if (!voice)
+            if (!voice || mixer->slots[i].held)
             {
                 continue;
             }
@@ -272,7 +272,7 @@ extern "C" FVM_Result fvm_swf_sound_mixer_active_frames(const FVM_SWFSoundMixer 
     for (size_t i = 0; i < mixer->slots.size(); ++i)
     {
         const FVM_SWFSoundMixerSlot &slot = mixer->slots[i];
-        if (!slot.voice)
+        if (!slot.voice || slot.held)
         {
             continue;
         }

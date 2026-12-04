@@ -129,7 +129,8 @@ FVM_Result line(FVM_SWFReader &reader, bool extended, FVM_SWFMorphPaint &paint)
         const unsigned cap = (unsigned)reader.bits(2);
         const unsigned join = (unsigned)reader.bits(2);
         const bool has_fill = reader.bits(1) != 0;
-        const unsigned special = (unsigned)reader.bits(3); /* Non-scaling and pixel hinting flags. */
+        const unsigned scale = (unsigned)reader.bits(FVM_SWF_LINESTYLE_SCALE_BITS);
+        const bool pixel_hinting = reader.bits(1) != 0;
         const unsigned reserved = (unsigned)reader.bits(5);
         paint.start.no_close = paint.end.no_close = reader.bits(1) != 0;
         const unsigned end_cap = (unsigned)reader.bits(2);
@@ -138,13 +139,14 @@ FVM_Result line(FVM_SWFReader &reader, bool extended, FVM_SWFMorphPaint &paint)
         {
             return FVM_INVALID_ARGUMENT;
         }
-        if (special)
+        if (pixel_hinting)
         {
             return FVM_UNSUPPORTED;
         }
         paint.start.stroke_cap = paint.end.stroke_cap = cap;
         paint.start.stroke_end_cap = paint.end.stroke_end_cap = end_cap;
         paint.start.stroke_join = paint.end.stroke_join = join;
+        paint.start.stroke_scale = paint.end.stroke_scale = scale;
         if (join == FVM_SWF_LINESTYLE_MITER)
         {
             const double limit = reader.integer(2) / FVM_SWF_LINESTYLE_MITER_SCALE;

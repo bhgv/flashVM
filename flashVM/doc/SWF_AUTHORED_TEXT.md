@@ -142,15 +142,22 @@ remains open.
 
 Export a `DefineFont2` or `DefineFont3` face with `ExportAssets` in the source
 SWF. In the consumer, `ImportAssets` and `ImportAssets2` bind the linkage name
-to a local font ID. An authored `DefineEditText` can use that ID. A script field
-with `embedFonts = true` can select the same face by family. The Flash 8 profile
+to a local font ID. Authored `DefineText`, `DefineText2` and `DefineEditText`
+can use that ID. Static text keeps the original glyph indices and each run's
+color, position and advances. It can combine local and shared faces, including
+faces re-exported by an intermediate library. A script field with
+`embedFonts = true` can select the same face by family. The Flash 8 profile
 also accepts the linkage name in `TextFormat.font` and preserves its spelling
 when read back. Linkage lookup folds ASCII letter case like family lookup.
 Flash Player 7.0.19 and 8.0.22 both used the imported contours for the authored
 and scripted fields. The linkage-name selection was observed on 8.0.22.
-Imported font IDs in static `DefineText` and `DefineText2` remain open.
+Each player rendered the same two-glyph pixel mask with local and shared
+fonts in the static-text probe.
+Shared linkage requires fonts that FlashVM can convert to an editable face.
 [Shared library resolution](../src/swf/movieclip_timeline.cpp) ·
 [Font linkage lookup](../src/standard/text_embedded_font.cpp) ·
+[Static shared text](../src/swf/text_resources.cpp) ·
+[Static glyph regression](../tests/swf_static_text.cpp) ·
 [Shared-font regression](../tests/swf_shared_font_tests.inc)
 
 The [static-text regression](../tests/swf_static_text.cpp) imports independent

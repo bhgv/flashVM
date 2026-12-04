@@ -23,6 +23,9 @@ typedef struct FVM_DesktopEvent
     FVM_KeyboardState state;       /* Complete post-transition polling state. */
     double wheel_delta;            /* Signed host-normalized lines, used only by wheel entries. */
     int pressed;                   /* One for physical down/repeat, zero for release. */
+#ifdef FVM_DESKTOP_GTK_FILE_CHOOSER
+    int file_key;                  /* Physical key down without SDL repeat. */
+#endif
     unsigned int code;             /* Virtual key or button for direct input. */
     Uint32 time_ms;                /* Original SDL pointer timestamp. */
     char text[FVM_DESKTOP_INPUT_UTF8]; /* Copied committed text only for text events. */
@@ -54,6 +57,9 @@ struct FVM_DesktopWindow
     int drag_motion;               /* Captured mouse moves only need the latest coordinates. */
     FVM_Result event_error;         /* Latched overflow, never silently reported as successful delivery. */
     int pumping_events;             /* Reject recursive host pumping from a script/native handler. */
+#ifdef FVM_DESKTOP_GTK_FILE_CHOOSER
+    int file_gesture;               /* One permission within physical click or key dispatch. */
+#endif
     int direct_input;               /* The scene pulls copied native input from the ordered FIFO. */
     int started_text;               /* This window acquired SDL text input and must end it. */
     unsigned int min_width, min_height; /* Native-pixel resize policy; zero selects the fixed stage. */
@@ -361,6 +367,9 @@ queue_input(FVM_DesktopWindow *view, unsigned int kind, FVM_MouseEventType mouse
     queued->mouse_type = mouse_type;
     queued->state = view->input.keyboard;
     queued->pressed = pressed;
+#ifdef FVM_DESKTOP_GTK_FILE_CHOOSER
+    queued->file_key = 0;
+#endif
     queued->wheel_delta = wheel_delta;
     queued->x = view->input.x;
     queued->y = view->input.y;
@@ -873,6 +882,9 @@ static int handle_event(FVM_DesktopWindow *view, const SDL_Event *event)
             if (queued)
             {
                 queued->code = virtual_key;
+#ifdef FVM_DESKTOP_GTK_FILE_CHOOSER
+                queued->file_key = down && !event->key.repeat;
+#endif
                 if (view->direct_input &&
                     (virtual_key == FVM_KEY_SHIFT || virtual_key == FVM_KEY_CONTROL || virtual_key == FVM_KEY_ALT))
                 {
@@ -892,6 +904,20 @@ static int handle_event(FVM_DesktopWindow *view, const SDL_Event *event)
     }
     return 1;
 }
+
+
+#ifdef FVM_DESKTOP_GTK_FILE_CHOOSER
+/* EN/RU: See window.h. / См. window.h. */
+int fvm_desktop_window_file_gesture(FVM_DesktopWindow *view)
+{
+    int allowed = view && view->file_gesture;
+    if (allowed)
+    {
+        view->file_gesture = 0;
+    }
+    return allowed;
+}
+#endif
 
 
 /* Dispatch only the entry batch; callbacks may enqueue later work without an unbounded loop. */
@@ -937,6 +963,11 @@ FVM_Result fvm_desktop_window_pump_clip_input(
             }
             continue;
         }
+#ifdef FVM_DESKTOP_GTK_FILE_CHOOSER
+        view->file_gesture = (event.kind == FVM_DESKTOP_EVENT_KEY && event.file_key) ||
+            (event.kind == FVM_DESKTOP_EVENT_MOUSE && event.code == FVM_DESKTOP_BUTTON_LEFT &&
+             event.mouse_type != FVM_MOUSE_EVENT_MOVE);
+#endif
         if (event.kind == FVM_DESKTOP_EVENT_KEY)
         {
             result = fvm_input_set_pointer(context, world_x, world_y);
@@ -978,7 +1009,13 @@ FVM_Result fvm_desktop_window_pump_clip_input(
         {
             break;
         }
+#ifdef FVM_DESKTOP_GTK_FILE_CHOOSER
+        view->file_gesture = 0;
+#endif
     }
+#ifdef FVM_DESKTOP_GTK_FILE_CHOOSER
+    view->file_gesture = 0;
+#endif
     if (!view->direct_input && result == FVM_OK)
     {
         int editable = 0;

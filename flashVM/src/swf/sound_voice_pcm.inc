@@ -48,6 +48,7 @@ static FVM_Result prepare_pcm(const FVM_ScriptSoundRequest &request, size_t budg
         voice->info.play_count = request.plays;
         voice->info.finished = !frames;
         voice->script_instance = request.instance;
+        voice->timeline = request.timeline_source != 0;
         if (request.stream_open)
         {
             voice->stream_capacity = voice->samples.size();
@@ -73,11 +74,17 @@ bool fvm_script_sound_voice_stream_open(const FVM_SWFSoundVoice *voice)
 
 
 /* EN/RU: See sound_voice_pcm.hpp. / См. sound_voice_pcm.hpp. */
+bool fvm_script_sound_voice_is_timeline(const FVM_SWFSoundVoice *voice)
+{
+    return voice->timeline;
+}
+
+
+/* EN/RU: See sound_voice_pcm.hpp. / См. sound_voice_pcm.hpp. */
 FVM_Result fvm_script_sound_voice_append(FVM_SWFSoundVoice *voice, const FVM_ScriptSoundRequest &request,
     size_t budget)
 {
     const unsigned int channels = voice->info.channels;
-    const size_t existing = voice->samples.size();
     if (!voice->stream_open || request.stream_open > 1 ||
         (request.pcm_frames && (!request.pcm || request.pcm_channels != channels ||
             request.pcm_rate != voice->info.sample_rate)) ||
@@ -85,6 +92,22 @@ FVM_Result fvm_script_sound_voice_append(FVM_SWFSoundVoice *voice, const FVM_Scr
     {
         return FVM_INVALID_ARGUMENT;
     }
+    if (voice->timeline && voice->info.frame_in_play)
+    {
+        /* Lookahead and interpolation phase already live in the mixer slot. */
+        const size_t consumed = voice->info.frame_in_play;
+        const size_t remaining = voice->info.frames_per_play - consumed;
+        if (remaining)
+        {
+            std::memmove(voice->samples.begin(), voice->samples.begin() + consumed * channels,
+                remaining * channels * sizeof(short));
+        }
+        voice->samples.resize(remaining * channels);
+        voice->info.frames_per_play = remaining;
+        voice->info.frame_in_play = 0;
+        voice->info.source_first += static_cast<unsigned long>(consumed);
+    }
+    const size_t existing = voice->samples.size();
     const size_t maximum = (size_t)-1 / sizeof(short);
     if (request.pcm_frames > (maximum - existing) / channels)
     {

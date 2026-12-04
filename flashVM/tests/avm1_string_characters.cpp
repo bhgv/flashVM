@@ -1,4 +1,4 @@
-/* Ordinary and multibyte action variants use the same supported value operations. */
+/* Ordinary and multibyte character actions in loaded SWF 4–8. */
 #define FVM_AVM1_STANDARD_FIXTURE_ONLY
 #include <stdio.h>
 #include <stdlib.h>
@@ -58,10 +58,13 @@ int main()
                 exit(EXIT_FAILURE);
             }
             b.clear();
-            integer(b, 65601);
+            integer(b, 65537);
             b.push_back(from_ops[i]);
             out = run(c, b);
-            if (!(out.type == FVM_VALUE_STRING && !strcmp(out.string, "A")))
+            /* EN: SWF 4–5 mbchr stops at the high zero byte of this Int32 value.
+             * RU: В SWF 4–5 mbchr останавливается на старшем нулевом байте этого Int32. */
+            const char *expected = version < 6 && i == 1 ? "" : "\x01";
+            if (!(out.type == FVM_VALUE_STRING && !strcmp(out.string, expected)))
             {
                 fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                 exit(EXIT_FAILURE);

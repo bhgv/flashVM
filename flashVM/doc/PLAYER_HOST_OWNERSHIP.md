@@ -1,7 +1,7 @@
 # SDL ownership in an embedding host
 
-Since v0.670, [fvm_desktop_window_open](../frontend/common/window.h#L120) acquires TIMER and VIDEO subsystem
-references independently. [fvm_desktop_window_close](../frontend/common/window.h#L187) destroys only its own native
+Since v0.670, [fvm_desktop_window_open](../frontend/common/window.h#L126) acquires TIMER and VIDEO subsystem
+references independently. [fvm_desktop_window_close](../frontend/common/window.h#L193) destroys only its own native
 resources and releases references actually acquired by that view. Null close is
 harmless. Neither normal cleanup nor failed startup calls global SDL_Quit.
 A host's windows and preexisting subsystem references remain alive. Multiple
@@ -58,6 +58,6 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_desktop_shutdown` | function | [frontend/common/player.h:65](../frontend/common/player.h#L65) |
-| `fvm_desktop_window_close` | function | [frontend/common/window.h:187](../frontend/common/window.h#L187) |
-| `fvm_desktop_window_open` | function | [frontend/common/window.h:120](../frontend/common/window.h#L120) |
+| `fvm_desktop_window_close` | function | [frontend/common/window.h:193](../frontend/common/window.h#L193) |
+| `fvm_desktop_window_open` | function | [frontend/common/window.h:126](../frontend/common/window.h#L126) |
 <!-- source-links:end -->

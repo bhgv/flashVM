@@ -117,9 +117,16 @@ FVM_Result attach(FVM_Context *, FVM_Object *, unsigned int, const FVM_Value *, 
  * RU: Вывести сохранённый кадр в связанные экземпляры Video. */
 FVM_Result present(FVM_Context *context, FVM_NetStreamState &stream);
 
+/* [GC:] EN: Update a traced Video list from one native source and borrowed RGBA pixels.
+ * RU: Обновить список Video от одного нативного источника и заимствованных пикселей RGBA. */
+FVM_Result present_live(FVM_Context *, FVM_Object *source, FVM_Object *targets,
+    unsigned int width, unsigned int height, const fvm_detail::vector<unsigned char> &pixels);
+
 /* EN: Report whether the clip uses external playback instead of authored ratios.
  * RU: Проверить, использует ли экземпляр внешний поток вместо кадров SWF. */
 bool attached(FVM_Object *video_state);
+
+extern const char video_source_key[]; /* Historical private edge from Video to its live source. */
 
 /* EN: Resolve portable class callback IDs. / RU: Получить переносимое имя обработчика класса. */
 unsigned long callback_id(FVM_NativeFunction callback);

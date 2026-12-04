@@ -400,7 +400,9 @@ int main()
         fvm_value_number(args, 0);
         fvm_value_string(&expected, "");
         string_check(c, string_program(0x33, 1), 1, args, &expected);
-        const unsigned short replacement[] = {0xfffd};
+        /* EN: Loaded opcodes keep their units. Old MB construction emits only the high byte here.
+         * RU: Команды загруженного SWF сохраняют кодовые единицы. Старая MB-команда даёт только старший байт. */
+        const unsigned short replacement[] = {static_cast<unsigned short>(version == 0 ? 0xfffd : version < 6 ? 0xd8 : 0xd800)};
         fvm_value_number(args, 0xd800);
         if (!(fvm_value_string_utf16(c, replacement, 1, &expected) == FVM_OK &&
               fvm_gc_roots_add(hold, &expected) == FVM_OK))
@@ -408,7 +410,27 @@ int main()
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
         }
-        string_check(c, string_program(0x37, 1), 1, args, &expected, version && version < 6 ? FVM_UNSUPPORTED : FVM_OK);
+        string_check(c, string_program(0x37, 1), 1, args, &expected);
+        if (version && version < 6)
+        {
+            const unsigned short lead[] = {0x20, 0xac};
+            fvm_value_number(args, 8364);
+            if (fvm_value_string_utf16(c, lead + 1, 1, &expected) != FVM_OK || fvm_gc_roots_add(hold, &expected) != FVM_OK)
+            {
+                fprintf(stderr, "%s:%d: cannot prepare single-byte character\n", __FILE__, __LINE__);
+                return EXIT_FAILURE;
+            }
+            string_check(c, string_program(0x33, 1), 1, args, &expected);
+            if (fvm_value_string_utf16(c, lead, 2, &expected) != FVM_OK || fvm_gc_roots_add(hold, &expected) != FVM_OK)
+            {
+                fprintf(stderr, "%s:%d: cannot prepare multibyte character\n", __FILE__, __LINE__);
+                return EXIT_FAILURE;
+            }
+            string_check(c, string_program(0x37, 1), 1, args, &expected);
+            fvm_value_number(args, 65537);
+            fvm_value_string(&expected, "");
+            string_check(c, string_program(0x37, 1), 1, args, &expected);
+        }
         if (!(fvm_gc_roots_end(hold) == FVM_OK))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);

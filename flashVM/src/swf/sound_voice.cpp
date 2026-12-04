@@ -24,11 +24,13 @@ struct FVM_SWFSoundVoice
     unsigned long script_instance; /* Native AVM1 identity or zero for an authored StartSound. */
     size_t stream_capacity; /* Reserved PCM channel values, or zero for a finite snapshot. */
     bool stream_open; /* The progressive producer may still add frames. */
+    bool timeline;    /* PCM belongs to an authored child timeline. */
     double gains[FVM_SCRIPT_SOUND_MATRIX_SIZE]; /* Initial stereo gains applied after conversion. */
 
 
     /* Initialize every progress field before partially fallible preparation. */
-    FVM_SWFSoundVoice() : segment(0), source_id(0), source(0), clip_scope(0), script_instance(0), stream_capacity(0), stream_open(false)
+    FVM_SWFSoundVoice() : segment(0), source_id(0), source(0), clip_scope(0), script_instance(0), stream_capacity(0),
+        stream_open(false), timeline(false)
     {
         std::memset(&info, 0, sizeof(info));
         info.struct_size = sizeof(info);
@@ -326,6 +328,7 @@ extern "C" FVM_Result fvm_swf_sound_voice_clone(const FVM_SWFSoundVoice *source,
         copy->source = source->source;
         copy->stream_capacity = source->stream_capacity ? copy->samples.size() : 0;
         copy->stream_open = source->stream_open;
+        copy->timeline = source->timeline;
         std::memcpy(copy->gains, source->gains, sizeof(copy->gains));
         *out = copy;
         return FVM_OK;

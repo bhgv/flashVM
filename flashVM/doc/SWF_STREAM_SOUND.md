@@ -319,8 +319,8 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_swf_stream_sound_snapshot_open_pcm` | function | [include/flashvm/swf_stream_sound.h:110](../include/flashvm/swf_stream_sound.h#L110) |
 | `fvm_swf_stream_sound_snapshot_read_pcm` | function | [include/flashvm/swf_stream_sound.h:217](../include/flashvm/swf_stream_sound.h#L217) |
 | `FVM_SWFStreamSoundBlock` | struct | [include/flashvm/swf_stream_sound.h:29](../include/flashvm/swf_stream_sound.h#L29) |
-| `FVM_SWFStreamSoundEntry` | struct | [src/swf/sound_stream_internal.hpp:9](../src/swf/sound_stream_internal.hpp#L9) |
+| `FVM_SWFStreamSoundEntry` | struct | [src/swf/sound_stream_internal.hpp:15](../src/swf/sound_stream_internal.hpp#L15) |
 | `FVM_SWFStreamSoundInfo` | struct | [include/flashvm/swf_stream_sound.h:10](../include/flashvm/swf_stream_sound.h#L10) |
-| `FVM_SWFStreamSoundSnapshot` | struct | [src/swf/sound_stream_internal.hpp:19](../src/swf/sound_stream_internal.hpp#L19) |
+| `FVM_SWFStreamSoundSnapshot` | struct | [src/swf/sound_stream_internal.hpp:25](../src/swf/sound_stream_internal.hpp#L25) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |
 <!-- source-links:end -->

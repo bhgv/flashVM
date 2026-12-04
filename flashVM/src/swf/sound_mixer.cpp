@@ -28,6 +28,8 @@ struct FVM_SWFSoundMixerSlot
     double gains[FVM_SCRIPT_SOUND_MATRIX_SIZE]; /* Native stereo routing including overall volume. */
     bool converted;               /* Use rational conversion only for mismatched source/output geometry. */
     bool streaming;               /* Keep source phase while more input can arrive. */
+    bool timeline;                /* Authored timeline voice rather than a script Sound receiver. */
+    bool held;                    /* Pause this voice without consuming samples or changing phase. */
     bool ready;                   /* Left/right lookahead has been initialized by a validated read. */
     bool left_valid;              /* A current source frame remains audible even after voice lookahead reaches
                          EOF. */
@@ -39,7 +41,8 @@ struct FVM_SWFSoundMixerSlot
     /* Make construction/partial allocation cleanup safe before accepting any events. */
     FVM_SWFSoundMixerSlot()
         : voice(0), sound_id(0), source_rate(0), source_channels(0), phase(0), release_frames(0), release_left(0),
-          source_id(0), source(0), clip_scope(0), script_instance(0), converted(false), streaming(false), ready(false), left_valid(false),
+          source_id(0), source(0), clip_scope(0), script_instance(0), converted(false), streaming(false),
+          timeline(false), held(false), ready(false), left_valid(false),
           right_valid(false)
     {
         gains[FVM_SCRIPT_SOUND_LL] = gains[FVM_SCRIPT_SOUND_RR] = 1;
@@ -240,6 +243,57 @@ extern "C" int fvm_script_sound_mixer_stream_active(const FVM_SWFSoundMixer *mix
 }
 
 
+/* EN: Find a child timeline's native voice, or return the table length for a miss.
+ * RU: Найти голос дочерней шкалы либо вернуть длину таблицы при отсутствии. */
+static size_t timeline_slot(const FVM_SWFSoundMixer *mixer, unsigned long instance)
+{
+    for (size_t i = 0; i < mixer->slots.size(); ++i)
+    {
+        const FVM_SWFSoundMixerSlot &slot = mixer->slots[i];
+        if (slot.voice && slot.timeline && slot.script_instance == instance)
+        {
+            return i;
+        }
+    }
+    return mixer->slots.size();
+}
+
+
+/* EN/RU: See script_sound.h. / См. script_sound.h. */
+extern "C" int fvm_script_sound_mixer_timeline_active(const FVM_SWFSoundMixer *mixer, unsigned long instance)
+{
+    return mixer && timeline_slot(mixer, instance) < mixer->slots.size();
+}
+
+
+/* EN/RU: See script_sound.h. / См. script_sound.h. */
+extern "C" void fvm_script_sound_mixer_timeline_hold(FVM_SWFSoundMixer *mixer, unsigned long instance, int hold)
+{
+    if (mixer)
+    {
+        const size_t index = timeline_slot(mixer, instance);
+        if (index < mixer->slots.size())
+        {
+            mixer->slots[index].held = hold != 0;
+        }
+    }
+}
+
+
+/* EN/RU: See script_sound.h. / См. script_sound.h. */
+extern "C" void fvm_script_sound_mixer_timeline_discard(FVM_SWFSoundMixer *mixer, unsigned long instance)
+{
+    if (mixer)
+    {
+        const size_t index = timeline_slot(mixer, instance);
+        if (index < mixer->slots.size())
+        {
+            retire(mixer, index);
+        }
+    }
+}
+
+
 /* Retire exactly one occupied slot, releasing native PCM/envelope storage without allocation. */
 static void retire(FVM_SWFSoundMixer *mixer, size_t slot)
 {
@@ -256,7 +310,7 @@ static void retire(FVM_SWFSoundMixer *mixer, size_t slot)
 static void release_slot(FVM_SWFSoundMixer *mixer, size_t index)
 {
     FVM_SWFSoundMixerSlot &slot = mixer->slots[index];
-    if (slot.streaming || !(mixer->config.flags & FVM_SWF_SOUND_MIXER_DECLICK))
+    if (slot.streaming || slot.timeline || !(mixer->config.flags & FVM_SWF_SOUND_MIXER_DECLICK))
     {
         retire(mixer, index);
     }

@@ -179,6 +179,28 @@ and 8.0.22.
 настройки фокуса и звукового буфера. Трасса сверена с Flash Player 7.0.19
 и 8.0.22. Локальный эталонный запуск обходится без обработчика URL.
 
+## AVM1 string actions
+
+In SWF 4 and 5, `chr` takes the low byte. `mbchr` uses the signed 32-bit
+value to select one or two bytes and stops at a zero byte. For example,
+`chr(8364)` produces one unit with value 172 and `mbchr(8364)` produces the
+units 32 and 172. Length, substring, and the two ordinal actions support
+byte-valued inputs in these files. In SWF 6–8, both character constructors
+and both ordinal actions preserve the numeric value of a lone UTF-16
+surrogate. Flash Player 7.0.19 and 8.0.22 agreed in these checks.
+
+В SWF 4 и 5 команда `chr` использует младший байт. `mbchr` по знаковому
+значению Int32 выбирает один или два байта и останавливается на нулевом
+байте. Например, `chr(8364)` даёт единицу 172, а `mbchr(8364)` даёт
+единицы 32 и 172. Команды длины, подстроки и чтения кода символа принимают
+байтовые значения. В SWF 6–8 команды создания символа и чтения его кода
+сохраняют числовое значение одиночного суррогата UTF-16. Flash Player
+7.0.19 и 8.0.22 дали одинаковые результаты.
+
+[Character operations](../src/avm1/handlers/string_operations.hpp) ·
+[Generated SWF fixtures](../scripts/test_reference_runner.py) ·
+[Interpreter and JIT comparison](../tests/jit_strings.cpp)
+
 ## Device-font fixtures
 
 For reference movies with a TextField using a device font, supply a local

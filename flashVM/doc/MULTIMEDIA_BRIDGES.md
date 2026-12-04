@@ -10,8 +10,11 @@ DefineSound/StartSound и root streaming PCM теперь можно напра�
 зарегистрированный output: [SWF_SOUND_RESOURCES.md](SWF_SOUND_RESOURCES.md),
 [SWF_STREAM_SOUND.md](SWF_STREAM_SOUND.md). Встроенное видео использует
 шкалу MovieClip в сборке MEDIA. [Примеры SWF](../../examples/firststeps/video/README.md).
-Скриптовые Video, NetStream и полный AS Sound/Camera/Microphone остаются открытыми. StopSounds теперь управляет явно зарегистрированными
-контекстными выходами: [AUDIO_CHANNELS.md](AUDIO_CHANNELS.md). Это не является заявлением о завершении мультимедиа Flash.
+Скриптовый Video принимает NetStream и кадры камеры, явно предоставленной
+хостом. [Камера AVM1](AVM1_CAMERA.ru.md) · [NetStream](AVM1_NET_STREAM.ru.md)
+
+StopSounds управляет явно зарегистрированными контекстными выходами.
+[Остановка звука](AUDIO_CHANNELS.md)
 
 The C ABI separates decoding/capture, host playback/presentation and native
 input. Default NO_MEDIA retains custom bridges; MEDIA enables the real static

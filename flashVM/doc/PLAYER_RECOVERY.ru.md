@@ -2,7 +2,7 @@
 
 [English](PLAYER_RECOVERY.md). Необязательный SDL-проигрыватель владеет одной
 плотной RGBA-копией последнего успешно загруженного кадра. Исходная поверхность
-заимствуется только на время [`fvm_desktop_window_present`](../frontend/common/window.h#L130); после возврата её
+заимствуется только на время [`fvm_desktop_window_present`](../frontend/common/window.h#L136); после возврата её
 можно изменять или освобождать. Межстрочный padding не копируется. В адаптере
 окна нет VM-значений и корней GC. Снимок освобождается перед завершением SDL.
 Ошибка выделения памяти сообщается явно, указатель вызывающей стороны не сохраняется.
@@ -27,8 +27,8 @@ SDL_RENDER_TARGETS_RESET только перерисовывает: исполь
 неинициализированных пикселей. Нет шага timeline, вызовов скрипта/таймера или
 нового VM-render. Exposure/resize также повторно выводят готовую текстуру.
 
-[`fvm_desktop_window_status`](../frontend/common/window.h#L150) отделяет постоянную ошибку представления/ввода от
-обычного закрытия в [`fvm_desktop_window_events`](../frontend/common/window.h#L135). Проигрыватель проверяет статус
+[`fvm_desktop_window_status`](../frontend/common/window.h#L156) отделяет постоянную ошибку представления/ввода от
+обычного закрытия в [`fvm_desktop_window_events`](../frontend/common/window.h#L141). Проигрыватель проверяет статус
 в активном, фоновом и финальном ожидании; отказ восстановления не считается
 успешной отменой пользователем. Ошибки перерисовки также сохраняются.
 SDL-тест посылает оба события и читает настоящие восстановленные пиксели
@@ -141,7 +141,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_desktop_window_events` | function | [frontend/common/window.h:135](../frontend/common/window.h#L135) |
-| `fvm_desktop_window_present` | function | [frontend/common/window.h:130](../frontend/common/window.h#L130) |
-| `fvm_desktop_window_status` | function | [frontend/common/window.h:150](../frontend/common/window.h#L150) |
+| `fvm_desktop_window_events` | function | [frontend/common/window.h:141](../frontend/common/window.h#L141) |
+| `fvm_desktop_window_present` | function | [frontend/common/window.h:136](../frontend/common/window.h#L136) |
+| `fvm_desktop_window_status` | function | [frontend/common/window.h:156](../frontend/common/window.h#L156) |
 <!-- source-links:end -->

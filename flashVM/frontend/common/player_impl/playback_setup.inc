@@ -14,6 +14,9 @@
     FVM_DesktopPlaybackSession *control = navigation ? navigation->control : 0;
     FVM_DesktopFrameSession *frames = navigation ? navigation->frames : 0;
     FVM_DesktopWindow *window = 0;
+#ifdef FVM_DESKTOP_GTK_FILE_CHOOSER
+    FVM_DesktopFiles *files = 0;
+#endif
     FVM_SWFInfo info;
     FVM_SWFStageBounds bounds;
     FVM_RasterSurface surface;
@@ -216,6 +219,13 @@
         fprintf(stderr, "%s: cannot initialize presentation: %s\n", path, fvm_desktop_window_error());
         goto cleanup;
     }
+#ifdef FVM_DESKTOP_GTK_FILE_CHOOSER
+    if ((!frames || !frames->offscreen) && (!navigation || !navigation->managed) &&
+        !checked(fvm_desktop_files_install(context, window, &files), "file chooser", path))
+    {
+        goto cleanup;
+    }
+#endif
     if (navigation && navigation->background)
     {
         navigation->background->window = window;

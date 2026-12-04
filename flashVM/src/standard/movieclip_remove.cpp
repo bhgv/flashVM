@@ -1,6 +1,7 @@
 /* FlashVM: transactional forced native MovieClip detachment, independent of Action encoding. */
 #include "movieclip_scene.hpp"
 #include "movieclip_mask.hpp"
+#include "camera.hpp"
 #include "movieclip_storage.hpp"
 #include "text_edit.hpp"
 #include <new>
@@ -96,6 +97,7 @@ FVM_Result fvm_movieclip_scene_remove(FVM_Context *c, FVM_Object *o)
         }
         data->properties.swap(detached);
         fvm_movieclip_forget_mask(o);
+        fvm_camera::prune(c);
         return FVM_OK;
     }
     catch (const std::bad_alloc &)

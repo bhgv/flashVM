@@ -15,8 +15,9 @@
  * two units; U+10000 consequently sorts before U+E000. */
 
 
-/* Compute and return string order. */
-inline FVM_Result fvm_string_order(const FVM_Value &left, const FVM_Value &right, int &order)
+/* EN: Compare counted strings into order. An ASCII fold leaves other UTF-16 units untouched.
+ * RU: Сравнить строки известной длины. Приведение регистра ASCII сохраняет другие единицы UTF-16. */
+inline FVM_Result fvm_string_order(const FVM_Value &left, const FVM_Value &right, int &order, bool fold_ascii = false)
 {
 
     /* Initialization / Инициализация локального состояния. */
@@ -51,6 +52,10 @@ inline FVM_Result fvm_string_order(const FVM_Value &left, const FVM_Value &right
                     pending[i] = FVM_UTF16_LOW_SURROGATE_BASE + (unit[i] & FVM_UTF16_PAIR_PAYLOAD_MASK);
                     unit[i] = FVM_UTF16_HIGH_SURROGATE_BASE + (unit[i] >> FVM_UTF16_PAIR_PAYLOAD_BITS);
                 }
+            }
+            if (fold_ascii && unit[i] >= 'A' && unit[i] <= 'Z')
+            {
+                unit[i] += 'a' - 'A';
             }
         }
         if (end[0] || end[1] || unit[0] != unit[1])

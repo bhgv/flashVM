@@ -13,13 +13,13 @@ DefineShape4 независимо задаёт round, butt (без удлине�
 беззнаковый предел FIXED8. Выступающий угол
 отсекается перпендикуляром на заданном расстоянии в половинах толщины.
 Пределы меньше 1 приводятся к 1. NoClose сохраняет торцы при совпадении
-начала и конца контура. Pixel hinting и non-scaling возвращают
+начала и конца контура. NoHScaleFlag и NoVScaleFlag управляют [режимами толщины lineStyle](SCRIPT_STROKE_STYLES.ru.md#толщина-штриха-после-преобразования). Pixel hinting возвращает
 [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). Резервные коды и биты возвращают [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) раньше
 проверки неподдержанных стилей. Усечённые поддержанные записи недопустимы; ошибка
 декодирования сохраняет прежний результат.
 
 [fvm_swf_read_shape](../src/swf/shape.cpp#L325) копирует селекторы и предел в собственное описание paint.
-[fvm_swf_shape_build](../src/swf/shape_graph.cpp#L137) публикует необязательные числа lineCap, lineEndCap, lineJoin и lineMiterLimit.
+[fvm_swf_shape_build](../src/swf/shape_graph.cpp#L137) публикует необязательные числа lineCap, lineEndCap, lineJoin, lineMiterLimit и lineScaleMode.
 При отсутствии lineEndCap используется lineCap, как в старых графах и рисовании AS2. Рендерер читает собственные
 числовые метаданные без getters. Селекторы требуют целых чисел. Неверные типы, бесконечные и
 внешние значения возвращают [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) до записи пикселей этой
@@ -55,7 +55,7 @@ AGG строит обрезанный угол непосредственно. C
 геометрические попадания и пиксели из кеша. Flash Player 8.0.22.0 меняет стороны
 квадратного и плоского торцов при обратном направлении записи контура.
 
-Открыты pixel hinting, non-scaling, точные границы кривых, неравномерные и
+Открыты pixel hinting, точные границы кривых, неравномерные и
 скошенные преобразования штрихов и полное совпадение растра.
 
 Первоисточник: Adobe SWF specification, LINESTYLE2:

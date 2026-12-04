@@ -5,6 +5,7 @@ RU: Собрать и сверить пробы AVM1 для Flash 7/8.
 """
 
 import argparse
+from functools import partial
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import os
 from pathlib import Path
@@ -80,6 +81,26 @@ childBufferAfter=-2
 ignoredBuffer=-2
 infiniteBuffer=0
 """
+FRAME_CALL_CASES = (
+    ("rootExact", "Main", "root2"), ("rootFold", "mAIN", "root2"), ("duplicate", "MAIN", "root2"),
+    ("number", 2, "root2"), ("numberString", "2", "root2"), ("exponent", "2e0", "-"),
+    ("numberDot", "2.0", "-"), ("leadingSpace", " 2", "root2"), ("trailingSpace", "2 ", "-"),
+    ("colon", ":Main", "root2"), ("absoluteRoot", "/:Main", "root2"),
+    ("colonChild", "child:Child", "clip2"), ("childFold", "child:cHILD", "clip2"),
+    ("absoluteChild", "/child:Child", "clip2"), ("dotChild", "child.Child", "clip2"),
+    ("absoluteDot", "/child.Child", "clip2"), ("numericChild", "child.2", "clip2"),
+    ("slash", "child/Child", "-"), ("absoluteSlash", "/child/Child", "-"), ("colonFloat", "child:2.0", "-"),
+    ("dotRoot", "_root.Main", "root2"), ("labelSlash", "slash/name", "root3"), ("labelDot", "Dot.Label", "-"),
+    ("null", None, "-"), ("empty", "", "-"), ("invalid", "missing:Child", "-"),
+    ("unicodeExact", "Äbc", "root7"), ("unicodeFold", "äbc", "-"),
+    ("signed", "+2", "root2"), ("leadingSigned", " +2", "root2"),
+    ("negativeWrap", "-4294967294", "root2"), ("largeText", "4294967298", "root2"), ("largeText16", "65538", "-"),
+    ("hex", "0x2", "-"), ("leadingZero", "02", "root2"), ("tab", "\t2", "root2"), ("lf", "\n2", "root2"),
+    ("cr", "\r2", "root2"), ("vertical", "\v2", "-"), ("form", "\f2", "-"), ("nbsp", "\u00a02", "-"),
+    ("negativeLiteral", -4294967294.0, "root2"), ("fractionLiteral", 2.5, "-"),
+)
+FRAME_CALL_REFERENCE = "".join(f"{key}={result}\n" for key, _, result in FRAME_CALL_CASES)
+FRAME_CALL_REFERENCE += "withPath=-\nplayhead=1\nchildPlayhead=1\n"
 
 
 def action(code, data):
@@ -252,26 +273,81 @@ def display_actions():
     return code + report("infiniteBuffer", push("/clip", 18) + b"\x22")
 
 
-def movie(version, origin=None, actions=literal_actions):
-    """EN: Generate one SWF frame with a POST trace or local Trace.
-    RU: Собрать один кадр SWF с передачей трассы через POST или Trace.
-    """
-    header = b"\x78\x00\x00\x05\x00\x00\x00\x28\x00" + struct.pack("<HH", 12 * 256, 1)
-    attributes = tag(69, b"\x01\0\0\0") if version == VERSION_MAX else b""
+def start_trace(origin):
+    """EN: Initialize the trace and identify the projector when posting it.
+    RU: Подготовить трассу и указать версию проектора при отправке."""
     code = assign("record", push(""))
     if origin is not None:
         code += report("version", get(PROBE_VERSION))
-    code += actions()
+    return code
 
+
+def emit_trace(origin):
+    """EN: Emit the accumulated trace locally or post it to the capture server.
+    RU: Вывести собранную трассу локально или отправить на сервер проверки."""
     if origin is None:
-        code += get("record") + b"\x26"
-    else:
-        code += push("answer", 0, "LoadVars") + b"\x40\x1d"
-        code += get("answer") + push("log") + get("record") + b"\x4f"
-        code += push("POST") + get("answer") + push(origin + "/trace", 3) + get("answer")
-        code += push("sendAndLoad") + b"\x52\x17"
-    body = header + attributes + tag(12, code + b"\x07\0") + tag(1) + tag(0)
+        return get("record") + b"\x26"
+    code = push("answer", 0, "LoadVars") + b"\x40\x1d"
+    code += get("answer") + push("log") + get("record") + b"\x4f"
+    code += push("POST") + get("answer") + push(origin + "/trace", 3) + get("answer")
+    return code + push("sendAndLoad") + b"\x52\x17"
+
+
+def make_swf(version, count, tags):
+    """EN: Wrap root tags and their frame count in a small uncompressed SWF.
+    RU: Завернуть корневые теги и число кадров в небольшой несжатый SWF."""
+    header = b"\x78\x00\x00\x05\x00\x00\x00\x28\x00" + struct.pack("<HH", 12 * 256, count)
+    attributes = tag(69, b"\x01\0\0\0") if version == VERSION_MAX else b""
+    body = header + attributes + tags + tag(0)
     return b"FWS" + bytes((version,)) + struct.pack("<I", len(body) + 8) + body
+
+
+def movie(version, origin=None, actions=literal_actions):
+    """EN: Generate one SWF frame with a POST trace or local Trace.
+    RU: Собрать один кадр SWF с передачей трассы через POST или Trace."""
+    code = start_trace(origin) + actions() + emit_trace(origin)
+    return make_swf(version, 1, tag(12, code + b"\x07\0") + tag(1))
+
+
+def frame(label, code):
+    """EN: Encode a frame, optional authored label and one DoAction block.
+    RU: Закодировать кадр с необязательной меткой и блоком DoAction."""
+    prefix = tag(43, text(label)) if label is not None else b""
+    return prefix + tag(12, code + b"\0") + tag(1)
+
+
+def call_frame(operand):
+    """EN: Push the specified frame selector and invoke ActionCall.
+    RU: Положить аргумент вызова кадра и выполнить ActionCall."""
+    if operand is None:
+        value = action(0x96, b"\x02")
+    elif isinstance(operand, float):
+        raw = struct.pack("<d", operand)
+        value = action(0x96, b"\x06" + raw[4:] + raw[:4])
+    else:
+        value = push(operand)
+    return value + action(0x9E, b"")
+
+
+def frame_call_movie(version, origin=None):
+    """EN: Test legacy selector syntax without changing either timeline's playhead.
+    RU: Проверить синтаксис выбора кадра без перемещения указателей обеих шкал."""
+    child = tag(39, struct.pack("<HH", 1, 2) + frame(None, b"\x07") +
+                frame("Child", set_member("_root", "marker", push("clip2"))) + tag(0))
+    place = tag(26, b"\x26" + struct.pack("<HH", 1, 1) + b"\0child\0")
+    code = start_trace(origin)
+    for key, value, _ in FRAME_CALL_CASES:
+        code += set_member("_root", "marker", push("-")) + call_frame(value) + report(key, get("marker"))
+    code += assign("scope", push("alias") + get("child") + push(1) + b"\x43")
+    inside = call_frame("alias:Child")
+    code += set_member("_root", "marker", push("-")) + get("scope") + action(0x94, struct.pack("<H", len(inside)))
+    code += inside + report("withPath", get("marker"))
+    code += report("playhead", member(get("_root"), "_currentframe"))
+    code += report("childPlayhead", member(get("child"), "_currentframe"))
+    frames = frame(None, code + emit_trace(origin) + b"\x07")
+    for number, label in enumerate(("Main", "slash/name", "Dot.Label", None, "MAIN", "Äbc"), start=2):
+        frames += frame(label, set_member("_root", "marker", push(f"root{number}")))
+    return make_swf(version, 7, child + place + frames)
 
 
 def capture(version, command, make_movie=movie):
@@ -334,14 +410,14 @@ def capture(version, command, make_movie=movie):
             thread.join()
 
 
-def check_runner(runner, actions, reference):
+def check_runner(runner, make_movie, reference):
     """EN: Verify both SWF versions through runner with exact trace bytes.
     RU: Проверить обе версии SWF через runner с точным сравнением трассы.
     """
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / "avm1-properties.swf"
         for version in range(VERSION_MIN, VERSION_MAX + 1):
-            path.write_bytes(movie(version, actions=actions))
+            path.write_bytes(make_movie(version))
             trace = subprocess.check_output([runner, "--timeline", "1", path], timeout=15)
             if trace != (reference + "\n").encode():
                 raise RuntimeError(f"Unexpected SWF {version} output\n{trace.decode(errors='replace')}")
@@ -352,29 +428,32 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", type=int, choices=range(VERSION_MIN, VERSION_MAX + 1), default=VERSION_MAX)
     probes = parser.add_mutually_exclusive_group()
-    probes.add_argument("--semantics", action="store_true", help="compare resolver, scope and Math behavior")
-    probes.add_argument("--display", action="store_true", help="compare indexed writes and legacy display settings")
+    probes.add_argument("--semantics", dest="probe", action="store_const", const="semantics",
+                        help="compare resolver, scope and Math behavior")
+    probes.add_argument("--display", dest="probe", action="store_const", const="display",
+                        help="compare indexed writes and legacy display settings")
+    probes.add_argument("--frame-call", dest="probe", action="store_const", const="frame_call",
+                        help="compare ActionCall frame selectors and playheads")
     runner = parser.add_mutually_exclusive_group(required=True)
     runner.add_argument("--runner")
     runner.add_argument("--command", nargs=argparse.REMAINDER)
     options = parser.parse_args()
-    if options.display:
-        actions, reference = display_actions, DISPLAY_REFERENCE
-    elif options.semantics:
-        actions, reference = semantics_actions, SEMANTICS_REFERENCE
-    else:
-        actions, reference = literal_actions, REFERENCE
+    checks = {
+        "literals": (movie, REFERENCE),
+        "semantics": (partial(movie, actions=semantics_actions), SEMANTICS_REFERENCE),
+        "display": (partial(movie, actions=display_actions), DISPLAY_REFERENCE),
+        "frame_call": (frame_call_movie, FRAME_CALL_REFERENCE),
+    }
+    make_movie, reference = checks[options.probe or "literals"]
     if options.runner:
-        check_runner(options.runner, actions, reference)
-        if not options.display and not options.semantics:
-            check_runner(options.runner, semantics_actions, SEMANTICS_REFERENCE)
-            check_runner(options.runner, display_actions, DISPLAY_REFERENCE)
+        for generator, expected in checks.values() if not options.probe else [(make_movie, reference)]:
+            check_runner(options.runner, generator, expected)
         return
     if not options.command:
         parser.error("--command requires a projector or player")
-    trace = capture(options.version, options.command, lambda version, origin: movie(version, origin, actions))
+    trace = capture(options.version, options.command, make_movie)
     identity, separator, body = trace.partition("\n")
-    if options.semantics and identity.partition(" ")[2].startswith("7,"):
+    if options.probe == "semantics" and identity.partition(" ")[2].startswith("7,"):
         reference = FLASH7_SEMANTICS_REFERENCE
     if not identity.startswith("version=") or not separator or body != reference:
         raise RuntimeError(f"Unexpected SWF {options.version} output\n{trace}")

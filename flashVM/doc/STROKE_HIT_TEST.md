@@ -58,7 +58,7 @@ hairline and UI16 width boundaries, restored metadata, uniform rotations and
 reflections, stage quality, transfer, seek, isolated OS workers and managed
 allocation failures. See the final checkpoint for measured build results.
 
-Non-scaling strokes, pixel hinting, exact curved stroke bounds,
+Pixel hinting, exact curved stroke bounds,
 Flash nonuniform/shear stroke metrics, a full independent reference-player
 corpus, Cairo and physical-device acceptance remain open. The current managed
 hit width still uses its existing maximum-axis scale rule, while drawing uses

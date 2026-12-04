@@ -1,6 +1,7 @@
 /* FlashVM: call frame semantics for C callers and generated code. */
 #include "support.hpp"
 #include "execution_roots.h"
+#include "reference_path_constants.h"
 #include "../../core/execution_work_scope.hpp"
 
 
@@ -65,9 +66,11 @@ extern "C" FVM_Result fvm_exec_call_frame(FVM_Context *c, FVM_Object *scope_rece
         if (argument.type == FVM_VALUE_STRING)
         {
             size_t size = fvm_string_size(argument), separator = size;
+            const bool dot_path = c->swf_loaded && c->swf_info.version >= FVM_SWF_VERSION_5;
             for (size_t part = 0; part < size; ++part)
             {
-                if (argument.string[part] == ':')
+                if (argument.string[part] == FVM_REFERENCE_PATH_COLON ||
+                    (dot_path && argument.string[part] == FVM_REFERENCE_PATH_DOT))
                 {
                     separator = part;
                 }

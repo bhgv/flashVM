@@ -19,6 +19,7 @@
 #include "../core/numeric_constants.h"
 #include "../swf/record_constants.h"
 #include "handlers/script_call.hpp"
+#include "handlers/string_operations.hpp"
 #include "../jit/mode_internal.hpp"
 #include "block.hpp"
 #include "coercion.hpp"
@@ -1826,7 +1827,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                     return prepared;
                 }
                 FVM_Value output;
-                FVM_Result status = fvm_exec_string_length(c, &stack.back(), &output);
+                FVM_Result status = fvm_avm1_string_length(c, FVM_AVM1_STRING_ACTION, &stack.back(), &output);
                 if (status != FVM_OK)
                 {
                     return status;
@@ -1841,7 +1842,8 @@ static FVM_Result execute_impl(FVM_Context *c,
                     return prepared;
                 }
                 FVM_Value output;
-                FVM_Result status = fvm_exec_string_extract(c,
+                FVM_Result status = fvm_avm1_string_extract(c,
+                                                            FVM_AVM1_STRING_ACTION,
                                                             &stack[stack.size() - FVM_AVM1_STRING_EXTRACT_OPERANDS],
                                                             &stack[stack.size() - FVM_AVM1_STRING_EXTRACT_START_OFFSET],
                                                             &stack.back(),
@@ -1861,7 +1863,7 @@ static FVM_Result execute_impl(FVM_Context *c,
                     return prepared;
                 }
                 FVM_Value output;
-                FVM_Result status = fvm_exec_char_code(c, &stack.back(), &output);
+                FVM_Result status = fvm_avm1_char_code(c, FVM_AVM1_STRING_ACTION, &stack.back(), &output);
                 if (status != FVM_OK)
                 {
                     return status;
@@ -1869,14 +1871,17 @@ static FVM_Result execute_impl(FVM_Context *c,
                 stack.back() = output;
             }
             else if (a.op == FVM_AVM1_ACTION_ASCII_TO_CHAR || a.op == FVM_AVM1_ACTION_MB_ASCII_TO_CHAR)
-            { /* AsciiToChar/MBAsciiToChar share value-based character construction. */
+            { /* Preserve the opcode distinction for the legacy byte encoding. */
                 FVM_Result prepared = fvm_avm1_require_value(c->swf_loaded, stack);
                 if (prepared != FVM_OK)
                 {
                     return prepared;
                 }
                 FVM_Value output;
-                FVM_Result status = fvm_exec_char_from_code(c, &stack.back(), &output);
+                const FVM_AVM1StringMode mode = a.op == FVM_AVM1_ACTION_MB_ASCII_TO_CHAR
+                                                   ? FVM_AVM1_STRING_MB_ACTION
+                                                   : FVM_AVM1_STRING_ACTION;
+                FVM_Result status = fvm_avm1_char_from_code(c, mode, &stack.back(), &output);
                 if (status != FVM_OK)
                 {
                     return status;

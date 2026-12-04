@@ -544,7 +544,7 @@ struct FVM_Context
     FVM_Object *pending_finalizer;  /* [GC:] Resolved finalizer whose user-code entry is not yet
                                       committed. */
     FVM_RasterCache *raster_cache;  /* Lazy bitmap cache with no managed heap references. */
-    /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
+    FVM_Object *avm1_camera;        /* [GC:] Explicitly pinned active host camera, null when unbound. */
 };
 
 /* Allocate a process-local shared resource identity under the registry lock. */

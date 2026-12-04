@@ -45,6 +45,38 @@ native work limits and preserve selected code through source mutation. Public na
 frame calls include operand coercion; labels choose the lowest stored exact match.
 [EN](FRAME_BLOCKS.md) / [RU](FRAME_BLOCKS.ru.md). Это не закрывает стадии 1–9.
 
+## Frame selectors in loaded SWF
+
+The final colon or dot separates the clip path from its frame selector. A
+slash alone belongs to the label. Frame labels use ASCII case folding and
+duplicate labels select their earliest frame. Empty requests and unresolved
+paths complete without running a frame action.
+
+Integer Number operands wrap to Uint32. A string selector accepts complete
+decimal integers with an optional sign and initial spaces, tabs or line breaks.
+Both timeline playheads retain their positions after a call.
+
+Последнее двоеточие или точка разделяет путь клипа и аргумент выбора кадра.
+Слеш без этих разделителей входит в метку. Регистр букв ASCII игнорируется.
+Повторная метка выбирает первый по порядку кадр. Пустой и неразрешимый запросы
+завершаются без вызова действий кадра.
+
+Целое значение Number приводится к Uint32. Строковый аргумент принимает целое
+десятичное число со знаком и начальными пробелами, табуляцией или переводами
+строки. Указатели обеих шкал сохраняют позиции.
+
+The frame-call probe checks the same trace in FlashVM and original Flash
+Player 7.0.19 and 8.0.22, including qualified targets, duplicate labels,
+numeric forms and playhead preservation.
+
+Проба вызова сверяет трассу FlashVM с оригинальными Flash Player 7.0.19 и
+8.0.22. Проверяются пути, повторные метки, формы числа и позиции кадров.
+
+```sh
+python3 scripts/test_avm1_player_reference.py --frame-call --runner build/flashvm_reference_swf
+python3 scripts/test_avm1_player_reference.py --frame-call --version 8 --command wine /path/to/FlashPlayer.exe
+```
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 

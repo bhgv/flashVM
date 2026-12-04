@@ -6,8 +6,13 @@
 #include "swf_scene.cpp"
 #include "../src/swf/video.hpp"
 #include "../src/standard/movieclip_video.hpp"
+#include "../src/standard/movieclip_scene.hpp"
 #include "../src/standard/bitmap_state.hpp"
 #include "../src/standard/movieclip_storage.hpp"
+#include "flashvm/avm1_camera.h"
+#include "flashvm/avm1.h"
+#include "flashvm/execution.h"
+#include "flashvm/gc.h"
 #include "flashvm/swf.h"
 #include "flashvm/property.h"
 #include <zlib.h>
@@ -211,6 +216,102 @@ void malformed()
         "reject truncated interframe without changing reference");
     fvm_video_decoder_destroy(decoder);
 }
+
+
+/* EN: Inspect camera status after each committed mute transition.
+ * RU: Проверить событие камеры после каждого завершённого изменения muted. */
+FVM_Result camera_status(FVM_Context *context, FVM_Object *camera, unsigned int argc, const FVM_Value *args,
+    FVM_Value *, void *userdata)
+{
+    unsigned int &count = *static_cast<unsigned int *>(userdata);
+    expect(argc == 1 && args[0].type == FVM_VALUE_OBJECT, "camera status object");
+    const FVM_Value code = video_property(context, args[0].object, "code");
+    const bool muted = video_property(context, camera, "muted").boolean != 0;
+    expect(code.type == FVM_VALUE_STRING && !std::strcmp(code.string, muted ? "Camera.Muted" : "Camera.Unmuted") &&
+        fvm_avm1_camera_frame(context, 0) == FVM_INVALID_ARGUMENT, "capture status and owner callback guard");
+    ++count;
+    return FVM_OK;
+}
+
+
+/* EN: Exercise authorized frame copies, attachment, status callbacks and revocation.
+ * RU: Проверить разрешённые кадры, присоединение, события и отзыв доступа. */
+void camera_case(FVM_Context *context, FVM_Object *video, FVM_Object *peer)
+{
+    FVM_Value klass, camera, result;
+    expect(fvm_get_global(context, "Camera", &klass) == FVM_OK && klass.type == FVM_VALUE_OBJECT &&
+        fvm_object_call(context, klass.object, "get", 0, 0, &camera) == FVM_OK && camera.type == FVM_VALUE_NULL &&
+        video_property(context, video_property(context, klass.object, "names").object, "length").number == 0 &&
+        fvm_avm1_camera_frame(context, 0) == FVM_NOT_FOUND, "no camera without explicit host registration");
+    expect(fvm_avm1_set_camera_source(context, "Capture fixture") == FVM_OK && fvm_gc_collect(context, 0) == FVM_OK,
+        "retain the source across GC");
+    expect(fvm_object_call(context, klass.object, "get", 0, 0, &camera) == FVM_OK && camera.type == FVM_VALUE_OBJECT &&
+        fvm_gc_pin(context, camera.object) == FVM_OK && video_property(context, camera.object, "index").number == 0 &&
+        video_property(context, video_property(context, klass.object, "names").object, "length").number == 1,
+        "registered camera name and index");
+    const FVM_Value label = video_property(context, camera.object, "name");
+    expect(label.type == FVM_VALUE_STRING && std::strcmp(label.string, "Capture fixture") == 0, "copy the host label");
+    FVM_Value invalid_index;
+    fvm_value_number(&invalid_index, 1);
+    expect(fvm_object_call(context, klass.object, "get", 1, &invalid_index, &result) == FVM_OK &&
+        result.type == FVM_VALUE_NULL && video_property(context, camera.object, "muted").boolean,
+        "unknown index and initial mute");
+
+    unsigned int notices = 0;
+    const unsigned char attach[] = { /* this.attachVideo(Camera.get()) */
+        0x96, 13, 0, 7, 0, 0, 0, 0, 0, 'C', 'a', 'm', 'e', 'r', 'a', 0, 0x1c,
+        0x96, 5, 0, 0, 'g', 'e', 't', 0, 0x52,
+        0x96, 11, 0, 7, 1, 0, 0, 0, 0, 't', 'h', 'i', 's', 0, 0x1c,
+        0x96, 13, 0, 0, 'a', 't', 't', 'a', 'c', 'h', 'V', 'i', 'd', 'e', 'o', 0, 0x52, 0x17, 0};
+    expect(fvm_object_define_method_rooted(context, camera.object, "onStatus", camera_status, &notices, 0) == FVM_OK &&
+        fvm_execution_set_mode(context, FVM_EXECUTION_INTERPRETER, 0) == FVM_OK &&
+        fvm_avm1_execute_receiver(context, attach, sizeof(attach), video) == FVM_OK, "attach Camera in the interpreter");
+    expect(fvm_gc_pin(context, peer) == FVM_OK && (!fvm_jit_available() ||
+        fvm_execution_set_mode(context, FVM_EXECUTION_JIT, 0) == FVM_OK) &&
+        fvm_avm1_execute_receiver(context, attach, sizeof(attach), peer) == FVM_OK, "attach Camera to a second Video");
+    unsigned char rgba[] = {255, 0, 0, 255, 0, 255, 0, 255, 42, 42, 42, 42,
+                           0, 0, 255, 255, 255, 255, 255, 255, 42, 42, 42, 42};
+    FVM_MediaFrame frame;
+    std::memset(&frame, 0, sizeof(frame));
+    frame.kind = FVM_MEDIA_VIDEO;
+    frame.data = rgba;
+    frame.size = sizeof(rgba);
+    frame.width = frame.height = 2;
+    frame.stride = 12;
+    expect(fvm_avm1_camera_frame(context, &frame) == FVM_OK && notices == 1 &&
+        !video_property(context, camera.object, "muted").boolean &&
+        video_property(context, camera.object, "width").number == 2 &&
+        video_property(context, video, "height").number == 2, "publish a padded RGBA frame and unmute");
+    rgba[0] = 0;
+    expect(pixel(video, 0, 0) == 0xffff0000UL && pixel(video, 0, 1) == 0xff0000ffUL,
+        "present copied pixels across padded rows");
+    expect(pixel(peer, 0, 1) == 0xff0000ffUL && fvm_movieclip_scene_remove(context, peer) == FVM_OK,
+        "show on a second surface and remove it while capture is active");
+    FVM_Object *data = 0, *symbol = 0;
+    expect(fvm_movieclip_video_state(peer, data, symbol) &&
+        data->properties.find("swf_video_surface") == data->properties.end() &&
+        data->properties.find("$netStream") == data->properties.end() && fvm_gc_unpin(context, peer) == FVM_OK,
+        "prune removed Video and clear its picture");
+    frame.stride = 4;
+    expect(fvm_avm1_camera_frame(context, &frame) == FVM_INVALID_ARGUMENT &&
+        pixel(video, 0, 0) == 0xffff0000UL && notices == 1, "reject invalid stride without publishing");
+    expect(fvm_avm1_camera_frame(context, 0) == FVM_OK && notices == 2 &&
+        video_property(context, camera.object, "muted").boolean, "mute without revoking");
+    frame.stride = 12;
+    expect(fvm_avm1_camera_frame(context, &frame) == FVM_OK && notices == 3 &&
+        fvm_avm1_set_camera_source(context, 0) == FVM_OK && notices == 4 &&
+        fvm_object_call(context, klass.object, "get", 0, 0, &result) == FVM_OK && result.type == FVM_VALUE_NULL,
+        "resume and revoke camera access");
+    expect(fvm_movieclip_video_state(video, data, symbol) &&
+        data->properties.find("swf_video_surface") == data->properties.end() &&
+        data->properties.find("$netStream") == data->properties.end() &&
+        fvm_gc_unpin(context, camera.object) == FVM_OK, "clear the revoked surface and release the test pin");
+    unsigned char *wire = 0;
+    size_t size = 0;
+    const FVM_Value value = fvm_movieclip_storage::object(video);
+    expect(fvm_value_serialize(context, &value, &wire, &size) == FVM_OK, "serialize Video after revocation");
+    fvm_serialized_free(wire);
+}
 }
 
 
@@ -284,6 +385,8 @@ int main()
         pixel(video_property(context, root, "screen").object, 17, 0) == 0xffffff00UL, "rewind decoder at timeline loop");
 
     malformed();
+    camera_case(context, video_property(context, root, "blank").object,
+        video_property(context, root, "screen").object);
     replace_prototype(context, klass.object);
     fvm_context_destroy(copy_context);
     fvm_context_destroy(context);

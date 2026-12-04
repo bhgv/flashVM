@@ -13,6 +13,10 @@
 bool fvm_script_sound_voice_stream_open(const FVM_SWFSoundVoice *voice);
 
 
+/* EN: Inspect ownership without retaining a VM edge. / RU: Проверить владельца без ссылки на VM. */
+bool fvm_script_sound_voice_is_timeline(const FVM_SWFSoundVoice *voice);
+
+
 /* EN: Copy into an open voice under the mixer lock. Budget bounds additional
  * retained bytes. Preserve the voice on failure and borrow request only during
  * the call. A closed request with no samples seals the current PCM extent.

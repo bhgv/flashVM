@@ -81,6 +81,7 @@
 #define FVM_SWF_GRADIENT_COUNT_MASK 15U
 /* Width of each LINESTYLE2 cap/join discriminator. */
 #define FVM_SWF_LINESTYLE_KIND_BITS 2U
+#define FVM_SWF_LINESTYLE_SCALE_BITS 2U /* NoHScaleFlag followed by NoVScaleFlag. */
 /* Width of the mandatory zero LINESTYLE2 reserved field. */
 #define FVM_SWF_LINESTYLE_RESERVED_BITS 5U
 /* LINESTYLE2 round cap and round join discriminator. */

@@ -150,7 +150,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_swf_stream_sound_snapshot_close` | function | [include/flashvm/swf_stream_sound.h:248](../include/flashvm/swf_stream_sound.h#L248) |
 | `fvm_swf_stream_sound_snapshot_mp3_block_at` | function | [include/flashvm/swf_stream_sound.h:213](../include/flashvm/swf_stream_sound.h#L213) |
 | `fvm_swf_stream_sound_snapshot_open` | function | [include/flashvm/swf_stream_sound.h:83](../include/flashvm/swf_stream_sound.h#L83) |
-| `FVM_SWFStreamSoundEntry` | struct | [src/swf/sound_stream_internal.hpp:9](../src/swf/sound_stream_internal.hpp#L9) |
+| `FVM_SWFStreamSoundEntry` | struct | [src/swf/sound_stream_internal.hpp:15](../src/swf/sound_stream_internal.hpp#L15) |
 | `FVM_SWFStreamSoundMP3Block` | struct | [include/flashvm/swf_stream_sound.h:43](../include/flashvm/swf_stream_sound.h#L43) |
-| `FVM_SWFStreamSoundSnapshot` | struct | [src/swf/sound_stream_internal.hpp:19](../src/swf/sound_stream_internal.hpp#L19) |
+| `FVM_SWFStreamSoundSnapshot` | struct | [src/swf/sound_stream_internal.hpp:25](../src/swf/sound_stream_internal.hpp#L25) |
 <!-- source-links:end -->

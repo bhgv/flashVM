@@ -94,7 +94,7 @@ static Bytes font(unsigned int font_tag, bool bad_offset)
 
 /* EN: Position two glyphs using a nonzero matrix translation, pen offset and advance.
  * RU: Разместить два глифа с ненулевой матрицей, смещением пера и шагом. */
-static Bytes text(unsigned int text_tag, bool bad_index)
+static Bytes text(unsigned int text_tag, bool bad_index, unsigned int font_id, bool mixed)
 {
     Bytes result;
     u16(result, 22);
@@ -115,7 +115,7 @@ static Bytes text(unsigned int text_tag, bool bad_index)
     result.push_back(1);
     result.push_back(12);
     result.push_back(0x8f);
-    u16(result, 9);
+    u16(result, font_id);
     result.push_back(25);
     result.push_back(74);
     result.push_back(200);
@@ -126,10 +126,19 @@ static Bytes text(unsigned int text_tag, bool bad_index)
     u16(result, 40);
     u16(result, 40);
     u16(result, 320);
-    result.push_back(2);
+    result.push_back(mixed ? 1 : 2);
     Bits entries;
     entries.put(bad_index ? 1 : 0, 1);
     entries.put(240, 12);
+    if (mixed)
+    {
+        append(result, entries.b);
+        result.push_back(0x88); /* Switch to the local font and retain the pen position and color. */
+        u16(result, 9);
+        u16(result, 320);
+        result.push_back(1);
+        entries = Bits();
+    }
     entries.put(0, 1);
     entries.put(0, 12);
     append(result, entries.b);
@@ -138,9 +147,28 @@ static Bytes text(unsigned int text_tag, bool bad_index)
 }
 
 
+/* EN: Import a linked font under a new ID from the given library.
+ * RU: Импортировать шрифт из указанной библиотеки под новым ID. */
+static void import_font(Bytes &tags, const char *library, unsigned int id, unsigned int version)
+{
+    Bytes link;
+    text(link, library);
+    if (version == 8)
+    {
+        link.push_back(1);
+        link.push_back(0);
+    }
+    u16(link, 1);
+    u16(link, id);
+    text(link, "SharedFont");
+    tag(tags, version == 8 ? 71 : 57, link);
+}
+
+
 /* EN: Assemble the source movie with optional SWF 8 text metadata and a normal placement.
  * RU: Собрать фильм со служебными записями текста SWF 8 и обычным размещением. */
-static Bytes text_movie(unsigned int font_tag, unsigned int version, bool bad_offset, bool bad_index)
+static Bytes text_movie(unsigned int font_tag, unsigned int version, bool bad_offset, bool bad_index,
+    bool shared = false)
 {
     Bytes tags, empty;
     if (version == 8)
@@ -154,7 +182,18 @@ static Bytes text_movie(unsigned int font_tag, unsigned int version, bool bad_of
         tag(tags, 65, limits);
     }
     tag(tags, 24, empty);
-    tag(tags, font_tag, font(font_tag, bad_offset));
+    const bool mixed = shared && version == 8;
+    if (shared)
+    {
+        if (!bad_offset)
+        {
+            import_font(tags, "font.swf", 17, version);
+        }
+    }
+    if (!shared || mixed)
+    {
+        tag(tags, font_tag, font(font_tag, !shared && bad_offset));
+    }
     if (font_tag == 10)
     {
         Bytes info;
@@ -165,7 +204,7 @@ static Bytes text_movie(unsigned int font_tag, unsigned int version, bool bad_of
         info.push_back('A');
         tag(tags, 13, info);
     }
-    if (font_tag == 75)
+    if (font_tag == 75 && !shared)
     {
         Bytes zones;
         u16(zones, 9);
@@ -178,8 +217,8 @@ static Bytes text_movie(unsigned int font_tag, unsigned int version, bool bad_of
         zones.push_back(3);
         tag(tags, 73, zones);
     }
-    const unsigned int text_tag = font_tag == 10 ? 11 : 33;
-    tag(tags, text_tag, text(text_tag, bad_index));
+    const unsigned int text_tag = font_tag == 10 || (shared && version == 7) ? 11 : 33;
+    tag(tags, text_tag, text(text_tag, bad_index, shared ? 17 : 9, mixed));
     if (version == 8)
     {
         Bytes settings(12);
@@ -210,9 +249,9 @@ static Bytes text_movie(unsigned int font_tag, unsigned int version, bool bad_of
  * is exercised in portable builds through import and timing without a raster backend.
  * RU: Проверить пиксели при воспроизведении и записи кадра. Переносимый профиль
  * проверяет тот же файл через импорт и часы без растеризации. */
-static void check_movie(FVM_Context *context, unsigned int font_tag, unsigned int version)
+static void check_movie(FVM_Context *context, unsigned int font_tag, unsigned int version, bool shared = false)
 {
-    Bytes bytes = text_movie(font_tag, version, false, false);
+    Bytes bytes = text_movie(font_tag, version, false, false, shared);
     expect(fvm_load_memory(context, bytes.begin(), bytes.size()) == FVM_OK, "load text movie");
     FVM_Object *root = 0;
     expect(fvm_swf_root(context, &root) == FVM_OK && root, "import embedded font and text symbol");
@@ -244,11 +283,76 @@ static void check_movie(FVM_Context *context, unsigned int font_tag, unsigned in
 
     for (unsigned int fault = 0; fault < 2; ++fault)
     {
-        Bytes invalid = text_movie(font_tag, version, fault == 0, fault == 1);
+        Bytes invalid = text_movie(font_tag, version, fault == 0, fault == 1, shared);
         FVM_Object *out = root;
         expect(fvm_movieclip_load_swf(context, invalid.begin(), invalid.size(), "invalid", &out) ==
-            FVM_INVALID_ARGUMENT && !out, "bad font offsets and bad glyph indices must fail without a published clip");
+            FVM_INVALID_ARGUMENT && !out, "bad font references or glyph records must fail without a published clip");
     }
+}
+
+
+/* EN: Own the source and optional re-exporting library through the import.
+ * RU: Удержать исходную библиотеку и библиотеку повторного экспорта до конца импорта. */
+struct FontLibrary
+{
+    Bytes source; /* SWF containing the original font. */
+    Bytes relay;  /* Optional SWF importing and re-exporting that font. */
+};
+
+
+/* EN: Serve the independent library that owns the indexed glyphs.
+ * RU: Отдать отдельную библиотеку, которой принадлежат глифы. */
+static FVM_Result read_font_library(const char *, const char *reference, FVM_SWFLibrarySource *out, void *data)
+{
+    const FontLibrary &library = *static_cast<const FontLibrary *>(data);
+    const bool source = !std::strcmp(reference, "source.swf");
+    if (!source && std::strcmp(reference, "font.swf"))
+    {
+        return FVM_NOT_FOUND;
+    }
+    const Bytes &film = source || library.relay.empty() ? library.source : library.relay;
+    out->bytes = film.begin();
+    out->size = film.size();
+    out->location = source ? "source.swf" : "font.swf";
+    return FVM_OK;
+}
+
+
+/* EN: Export the selected ID, finish the timeline and return a versioned SWF.
+ * RU: Экспортировать выбранный ID, завершить шкалу и вернуть SWF нужной версии. */
+static Bytes exported_font(Bytes tags, unsigned int id, unsigned int version)
+{
+    Bytes exports, empty;
+    u16(exports, 1);
+    u16(exports, id);
+    text(exports, "SharedFont");
+    tag(tags, 56, exports);
+    tag(tags, 1, empty);
+    tag(tags, 0, empty);
+    Bytes library = movie(tags, 1);
+    library[3] = (unsigned char)version;
+    return library;
+}
+
+
+/* EN: Test an independent font dictionary and, for SWF 8, a re-exporting relay.
+ * RU: Проверить отдельный словарь шрифтов и, для SWF 8, повторный экспорт. */
+static void check_shared(FVM_Context *context, unsigned int font_tag, unsigned int version)
+{
+    Bytes tags;
+    tag(tags, font_tag, font(font_tag, false));
+    FontLibrary library;
+    library.source = exported_font(tags, 9, version);
+    if (version == 8)
+    {
+        tags.clear();
+        import_font(tags, "source.swf", 31, version);
+        library.relay = exported_font(tags, 31, version);
+    }
+    expect(fvm_swf_set_library_reader(context, "main.swf", read_font_library, &library) == FVM_OK,
+        "provide the exported embedded font");
+    check_movie(context, font_tag, version, true);
+    expect(fvm_swf_set_library_reader(context, 0, 0, 0) == FVM_OK, "release the borrowed reader data");
 }
 
 
@@ -266,6 +370,8 @@ int main()
     check_movie(context, 10, 2);
     check_movie(context, 48, 3);
     check_movie(context, 75, 8);
+    check_shared(context, 48, 7);
+    check_shared(context, 75, 8);
     fvm_context_destroy(context);
     fvm_runtime_destroy(runtime);
     return EXIT_SUCCESS;

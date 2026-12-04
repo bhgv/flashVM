@@ -1,5 +1,6 @@
 /* Native PCM production is independent of slow VM/render/presentation work on the main thread. */
 #include "audio.h"
+#include "flashvm/gc.h"
 #include "flashvm/movieclip.h"
 #include "../../src/swf/script_sound.h"
 #include <string.h>
@@ -324,6 +325,9 @@ static FVM_Result open_deferred_audio(FVM_Context *context, FVM_Object *clip, FV
 }
 
 
+#include "audio_child_stream.inc"
+
+
 /* [GC:] Resolve/copy on the context owner without holding the native producer's mutex.
  * Owner calls are serialized; the worker can only retire voices during preparation, so the
  * available-byte observation is conservative. Recheck actual adoption under the mutex. */
@@ -447,6 +451,10 @@ static FVM_Result script_sound(FVM_Context *context, FVM_Object *clip, FVM_Scrip
     FVM_SWFSoundVoice *voice = 0;
     FVM_Result result;
     size_t remaining = 0;
+    if (request->operation == FVM_SCRIPT_SOUND_TIMELINE)
+    {
+        return child_stream(context, clip, request, audio);
+    }
     if (!audio->device)
     {
         if (request->operation != FVM_SCRIPT_SOUND_START || (!request->pcm && !request->source))
@@ -554,6 +562,14 @@ static FVM_Result stop_context_audio(void *raw)
     }
     if (result == FVM_OK)
     {
+        size_t i;
+        for (i = 0; i < FVM_DESKTOP_AUDIO_VOICES; ++i)
+        {
+            if (audio->child_streams[i].clip)
+            {
+                fvm_script_sound_mixer_timeline_discard(audio->mixer, audio->child_streams[i].instance);
+            }
+        }
         cancel_completions(audio, 0, 0, 0, 0);
         ++audio->stops;
         audio->was_starved = 0;
@@ -825,6 +841,10 @@ static FVM_Result refill(FVM_DesktopAudio *audio)
     unsigned int attempt;
     size_t future = 0;
     int held = 0;
+    if (audio->child_held)
+    {
+        return FVM_OK;
+    }
     if (audio->stream_source)
     {
         return refill_stream(audio);
@@ -939,7 +959,11 @@ static FVM_Result open_audio(FVM_Context *context, FVM_Object *clip, FVM_Desktop
     }
     result = fvm_swf_stream_sound_count(context, &streams);
 #ifdef FVM_HAS_SDL_AUDIO
-    linked = external || fvm_script_sound_has_exports(clip);
+    if (result == FVM_OK && streams)
+    {
+        result = fvm_clip_pcm_sprite_streams(clip, &linked);
+    }
+    linked = linked || external || fvm_script_sound_has_exports(clip);
 #endif
     if (result != FVM_OK)
     {
@@ -1285,6 +1309,7 @@ static FVM_Result sync_timeline(FVM_Context *context, FVM_Object *clip, FVM_Desk
         if (result == FVM_OK)
         {
             cancel_completions(audio, 0, 0, 0, 0);
+            ++audio->child_epoch;
             audio->stream_cancelled = 0;
             audio->was_starved = 0;
             audio->stream_waiting = 1;
@@ -1325,7 +1350,8 @@ static FVM_Result sync_timeline(FVM_Context *context, FVM_Object *clip, FVM_Desk
 /* [GC:] Publish completed root frame authorization only from the VM owner's safe point. */
 FVM_Result fvm_desktop_audio_timeline(FVM_Context *context, FVM_Object *clip, FVM_DesktopAudio *audio)
 {
-    return sync_timeline(context, clip, audio, 1);
+    const FVM_Result result = sync_timeline(context, clip, audio, 1);
+    return result == FVM_OK ? child_stream_sync(context, clip, audio) : result;
 }
 
 
@@ -1574,6 +1600,7 @@ void fvm_desktop_audio_close(FVM_DesktopAudio *audio)
     {
         SDL_WaitThread(audio->thread, 0);
     }
+    child_stream_close(audio);
     if (audio->stream_source && audio->stream_output.struct_size)
     {
         fvm_swf_stream_output_seek(
