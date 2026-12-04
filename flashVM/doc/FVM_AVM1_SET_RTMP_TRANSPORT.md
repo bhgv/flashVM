@@ -20,7 +20,7 @@ is live. Close it or revoke its grant before changing the binding.
 [`FVM_INVALID_ARGUMENT`](../include/flashvm/flashvm.h#L47) indicates a null context, destruction or garbage
 collection. Installation itself performs no media I/O.
 
-The callback borrows an [`FVM_AVM1RTMPRequest`](../include/flashvm/avm1_rtmp.h#L46) during the call. A session is
+The callback borrows an [`FVM_AVM1RTMPRequest`](../include/flashvm/avm1_rtmp.h#L48) during the call. A session is
 a nonzero opaque ticket scoped to `context`. `play` identifies a receive
 or publication attempt, or the transaction of an AMF0 call. `size` measures
 bytes of `name`, with no terminator counted for text.
@@ -35,11 +35,13 @@ bytes of `name`, with no terminator counted for text.
 | [`FVM_AVM1_RTMP_PUBLISH_LIVE`](../include/flashvm/avm1_rtmp.h#L19), [`FVM_AVM1_RTMP_PUBLISH_RECORD`](../include/flashvm/avm1_rtmp.h#L20), [`FVM_AVM1_RTMP_PUBLISH_APPEND`](../include/flashvm/avm1_rtmp.h#L21) | Nonzero | Short stream name | Create and publish one stream with the selected mode. |
 | [`FVM_AVM1_RTMP_SEND_DATA`](../include/flashvm/avm1_rtmp.h#L22) | Nonzero | Timestamp and encoded AMF0 data | Send a data message on the active publication stream. |
 | [`FVM_AVM1_RTMP_SEND_VIDEO`](../include/flashvm/avm1_rtmp.h#L23) | Nonzero | Timestamp and FLV video payload | Send a frame on the active publication stream. |
+| [`FVM_AVM1_RTMP_SEND_AUDIO`](../include/flashvm/avm1_rtmp.h#L24) | Nonzero | Timestamp and FLV audio payload | Send a PCM block on the active publication stream. |
+| [`FVM_AVM1_RTMP_STOP_AUDIO`](../include/flashvm/avm1_rtmp.h#L25) | Nonzero | Null | Discard pending audio for the stream and keep its publication open. |
 
-Outgoing data and video start with a four-byte big-endian timestamp in
+Outgoing data, video and audio start with a four-byte big-endian timestamp in
 milliseconds from publication start. For CALL, copy the complete AMF0
-command. Its transaction matches `play`, including zero. [`FVM_AVM1_RTMP_RPC_BASE`](../include/flashvm/avm1_rtmp.h#L40)
-through [`FVM_AVM1_RTMP_RPC_LAST`](../include/flashvm/avm1_rtmp.h#L41) are reserved for these correlated calls.
+command. Its transaction matches `play`, including zero. [`FVM_AVM1_RTMP_RPC_BASE`](../include/flashvm/avm1_rtmp.h#L42)
+through [`FVM_AVM1_RTMP_RPC_LAST`](../include/flashvm/avm1_rtmp.h#L43) are reserved for these correlated calls.
 
 Copy any request values needed by a worker before returning. Return [`FVM_OK`](../include/flashvm/flashvm.h#L44)
 once the work is accepted. Complete queued operations on a worker and send
@@ -74,15 +76,17 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_AVM1_RTMP_PUBLISH_APPEND` | macro / define | [include/flashvm/avm1_rtmp.h:21](../include/flashvm/avm1_rtmp.h#L21) |
 | `FVM_AVM1_RTMP_PUBLISH_LIVE` | macro / define | [include/flashvm/avm1_rtmp.h:19](../include/flashvm/avm1_rtmp.h#L19) |
 | `FVM_AVM1_RTMP_PUBLISH_RECORD` | macro / define | [include/flashvm/avm1_rtmp.h:20](../include/flashvm/avm1_rtmp.h#L20) |
-| `FVM_AVM1_RTMP_RPC_BASE` | macro / define | [include/flashvm/avm1_rtmp.h:40](../include/flashvm/avm1_rtmp.h#L40) |
-| `FVM_AVM1_RTMP_RPC_LAST` | macro / define | [include/flashvm/avm1_rtmp.h:41](../include/flashvm/avm1_rtmp.h#L41) |
+| `FVM_AVM1_RTMP_RPC_BASE` | macro / define | [include/flashvm/avm1_rtmp.h:42](../include/flashvm/avm1_rtmp.h#L42) |
+| `FVM_AVM1_RTMP_RPC_LAST` | macro / define | [include/flashvm/avm1_rtmp.h:43](../include/flashvm/avm1_rtmp.h#L43) |
+| `FVM_AVM1_RTMP_SEND_AUDIO` | macro / define | [include/flashvm/avm1_rtmp.h:24](../include/flashvm/avm1_rtmp.h#L24) |
 | `FVM_AVM1_RTMP_SEND_DATA` | macro / define | [include/flashvm/avm1_rtmp.h:22](../include/flashvm/avm1_rtmp.h#L22) |
 | `FVM_AVM1_RTMP_SEND_VIDEO` | macro / define | [include/flashvm/avm1_rtmp.h:23](../include/flashvm/avm1_rtmp.h#L23) |
 | `FVM_AVM1_RTMP_STOP` | macro / define | [include/flashvm/avm1_rtmp.h:16](../include/flashvm/avm1_rtmp.h#L16) |
-| `fvm_avm1_rtmp_update` | function | [include/flashvm/avm1_rtmp.h:78](../include/flashvm/avm1_rtmp.h#L78) |
-| `fvm_avm1_set_rtmp_transport` | function | [include/flashvm/avm1_rtmp.h:69](../include/flashvm/avm1_rtmp.h#L69) |
-| `FVM_AVM1RTMPRequest` | struct | [include/flashvm/avm1_rtmp.h:46](../include/flashvm/avm1_rtmp.h#L46) |
-| `FVM_AVM1RTMPTransport` | callback typedef | [include/flashvm/avm1_rtmp.h:62](../include/flashvm/avm1_rtmp.h#L62) |
+| `FVM_AVM1_RTMP_STOP_AUDIO` | macro / define | [include/flashvm/avm1_rtmp.h:25](../include/flashvm/avm1_rtmp.h#L25) |
+| `fvm_avm1_rtmp_update` | function | [include/flashvm/avm1_rtmp.h:80](../include/flashvm/avm1_rtmp.h#L80) |
+| `fvm_avm1_set_rtmp_transport` | function | [include/flashvm/avm1_rtmp.h:71](../include/flashvm/avm1_rtmp.h#L71) |
+| `FVM_AVM1RTMPRequest` | struct | [include/flashvm/avm1_rtmp.h:48](../include/flashvm/avm1_rtmp.h#L48) |
+| `FVM_AVM1RTMPTransport` | callback typedef | [include/flashvm/avm1_rtmp.h:64](../include/flashvm/avm1_rtmp.h#L64) |
 | `FVM_Context` | struct | [src/core/runtime.hpp:352](../src/core/runtime.hpp#L352) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

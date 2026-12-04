@@ -54,23 +54,6 @@ void word(fvm_sol::Bytes &bytes, unsigned int value)
 }
 
 
-/* EN: Set the leading big-endian millisecond timestamp in an outgoing packet.
- * RU: Установить метку в миллисекундах старшим байтом вперёд. */
-bool timestamp(fvm_sol::Bytes &packet, double elapsed)
-{
-    if (!(elapsed >= 0 && elapsed <= timestamp_limit))
-    {
-        return false;
-    }
-    const unsigned long value = static_cast<unsigned long>(elapsed);
-    packet[0] = static_cast<unsigned char>(value >> 24);
-    packet[1] = static_cast<unsigned char>(value >> 16);
-    packet[2] = static_cast<unsigned char>(value >> 8);
-    packet[3] = static_cast<unsigned char>(value);
-    return true;
-}
-
-
 /* EN: Encode one complete ScreenVideo keyframe from a validated top-down RGBA image.
  * RU: Кодировать полный ключевой кадр ScreenVideo из проверенного RGBA. */
 FVM_Result screen_frame(unsigned int width, unsigned int height, const fvm_sol::Bytes &pixels, fvm_sol::Bytes &packet)
@@ -116,6 +99,22 @@ FVM_Result screen_frame(unsigned int width, unsigned int height, const fvm_sol::
 
 namespace fvm_net
 {
+
+
+/* EN/RU: See rtmp_session.hpp. / См. rtmp_session.hpp. */
+bool write_publish_timestamp(unsigned char *bytes, double elapsed)
+{
+    if (!(elapsed >= 0 && elapsed <= timestamp_limit))
+    {
+        return false;
+    }
+    const unsigned long value = static_cast<unsigned long>(elapsed);
+    bytes[0] = static_cast<unsigned char>(value >> 24);
+    bytes[1] = static_cast<unsigned char>(value >> 16);
+    bytes[2] = static_cast<unsigned char>(value >> 8);
+    bytes[3] = static_cast<unsigned char>(value);
+    return true;
+}
 
 
 /* [GC:] EN/RU: See rtmp_session.hpp. / См. rtmp_session.hpp. */
@@ -229,7 +228,7 @@ FVM_Result publish_data(FVM_Context *context, FVM_Object *self, unsigned int cou
     if (result == FVM_OK)
     {
         fvm_sol::Bytes packet(stamp_bytes + body.size() - native_count_bytes);
-        if (timestamp(packet, clock() - stream->rtmp_published_at))
+        if (write_publish_timestamp(packet.begin(), clock() - stream->rtmp_published_at))
         {
             std::memcpy(packet.begin() + stamp_bytes, body.begin() + native_count_bytes, body.size() - native_count_bytes);
             result = rtmp_request(context, FVM_AVM1_RTMP_SEND_DATA, remote->rtmp_session, stream->rtmp_play,
@@ -270,7 +269,7 @@ FVM_Result publish_frame(FVM_Context *context, FVM_Object *camera, unsigned int 
                 return result;
             }
         }
-        if (!timestamp(packet, now - stream->rtmp_published_at))
+        if (!write_publish_timestamp(packet.begin(), now - stream->rtmp_published_at))
         {
             continue;
         }

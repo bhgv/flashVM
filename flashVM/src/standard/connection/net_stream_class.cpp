@@ -51,7 +51,7 @@ FVM_Result stage(FVM_Context *context, fvm_connections::Properties &globals)
         klass->attributes["$solDate"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_PROPERTY_READ_ONLY;
         klass->attributes["$solXML"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_PROPERTY_READ_ONLY;
     }
-    return result == FVM_OK ? stage_class(context, globals, "NetStream", stream_bindings, 9, 5) : result;
+    return result == FVM_OK ? stage_class(context, globals, "NetStream", stream_bindings, 10, 5) : result;
 }
 
 

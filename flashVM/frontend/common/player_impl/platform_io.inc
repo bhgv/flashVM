@@ -40,6 +40,7 @@
 #include "../window.h"
 #ifdef FVM_DESKTOP_RTMP_SESSIONS
 #include "../../linux/rtmp_sessions.h"
+#include "../../../src/multimedia/audio/sdl_microphone.h"
 #endif
 
 #ifdef FVM_DESKTOP_HTTP
@@ -194,6 +195,7 @@ static void print_build_info(void)
 #endif
 #ifdef FVM_DESKTOP_RTMP_SESSIONS
     puts("rtmp_sessions=yes");
+    puts("rtmp_microphone=yes");
 #endif
 #ifdef FVM_DESKTOP_RTMP_TLS
     puts("rtmp_tls=yes");

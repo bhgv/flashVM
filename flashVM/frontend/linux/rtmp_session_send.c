@@ -7,6 +7,7 @@
 #include <string.h>
 
 #define FVM_RTMP_SESSION_VIDEO_CHANNEL 6   /* Separate chunk history for outgoing video. */
+#define FVM_RTMP_SESSION_AUDIO_CHANNEL 4   /* Separate chunk history for outgoing audio. */
 #define FVM_RTMP_SESSION_SEND_PER_POLL 8U  /* Check reception after this many outgoing packets. */
 #define FVM_RTMP_SESSION_TIMESTAMP_BYTES 4U /* Big-endian timestamp field in outgoing media. */
 
@@ -16,7 +17,8 @@ int fvm_rtmp_send_packet(RTMP *link, unsigned char kind, int stream, unsigned in
 {
     RTMPPacket packet;
     memset(&packet, 0, sizeof(packet));
-    packet.m_nChannel = !stream ? FVM_RTMP_SESSION_CONN_CHANNEL : kind == RTMP_PACKET_TYPE_VIDEO ?
+    packet.m_nChannel = !stream ? FVM_RTMP_SESSION_CONN_CHANNEL : kind == RTMP_PACKET_TYPE_AUDIO ?
+        FVM_RTMP_SESSION_AUDIO_CHANNEL : kind == RTMP_PACKET_TYPE_VIDEO ?
         FVM_RTMP_SESSION_VIDEO_CHANNEL : FVM_RTMP_SESSION_PLAY_CHANNEL;
     packet.m_headerType = RTMP_PACKET_SIZE_LARGE;
     packet.m_hasAbsTimestamp = 1;
@@ -83,7 +85,8 @@ int fvm_rtmp_send_pending(FVM_RTMPReceiver *receiver)
             entry->size > FVM_RTMP_SESSION_TIMESTAMP_BYTES)
         {
             const unsigned int stamp = AMF_DecodeInt32(body);
-            const unsigned char kind = entry->kind == FVM_AVM1_RTMP_SEND_DATA ? RTMP_PACKET_TYPE_INFO : RTMP_PACKET_TYPE_VIDEO;
+            const unsigned char kind = entry->kind == FVM_AVM1_RTMP_SEND_DATA ? RTMP_PACKET_TYPE_INFO :
+                entry->kind == FVM_AVM1_RTMP_SEND_AUDIO ? RTMP_PACKET_TYPE_AUDIO : RTMP_PACKET_TYPE_VIDEO;
             okay = fvm_rtmp_send_packet(receiver->link, kind, receiver->stream, stamp,
                 body + FVM_RTMP_SESSION_TIMESTAMP_BYTES, entry->size - FVM_RTMP_SESSION_TIMESTAMP_BYTES);
         }

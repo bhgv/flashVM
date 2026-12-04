@@ -389,6 +389,7 @@ const fvm_connections::Binding stream_bindings[] = {
     {FVM_NET_STREAM_CALLBACK_ID + 12, "publish", publish},
     {FVM_NET_STREAM_CALLBACK_ID + 13, "attachVideo", publish_camera},
     {FVM_NET_STREAM_CALLBACK_ID + 14, "send", publish_data},
+    {FVM_NET_STREAM_CALLBACK_ID + 15, "attachAudio", publish_audio},
     {FVM_NET_STREAM_CALLBACK_ID + 5, "time", time},
     {FVM_NET_STREAM_CALLBACK_ID + 6, "bytesLoaded", size<false>},
     {FVM_NET_STREAM_CALLBACK_ID + 7, "bytesTotal", size<true>},

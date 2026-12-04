@@ -164,6 +164,10 @@ FVM_RTMPMessage *fvm_rtmp_queue_pop(FVM_RTMPQueue *);
 /* EN: Dispose of the entire queue. RU: Освободить все сообщения очереди. */
 void fvm_rtmp_queue_clear(FVM_RTMPQueue *);
 
+/* EN: Drop queued items with the given kind and stream ticket while holding the slot lock.
+ * RU: Удалить сообщения заданного вида и номера потока под замком сессии. */
+void fvm_rtmp_queue_discard(FVM_RTMPQueue *, unsigned int kind, unsigned long ticket);
+
 /* EN: Borrow the payload with writable SDK header space before it.
  * RU: Заимствовать данные с запасом места для записи заголовка SDK. */
 char *fvm_rtmp_message_body(FVM_RTMPMessage *);

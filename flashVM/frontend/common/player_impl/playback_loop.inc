@@ -42,6 +42,9 @@
         }
         if (!fvm_desktop_window_active(window))
         {
+#ifdef FVM_DESKTOP_RTMP_SESSIONS
+            fvm_sdl_microphone_suspend(microphone);
+#endif
             if (audio.device && !checked(fvm_desktop_audio_pause(&audio, 1), "background audio pause", path))
             {
                 goto cleanup;
@@ -82,6 +85,23 @@
         {
             goto cleanup;
         }
+#ifdef FVM_DESKTOP_RTMP_SESSIONS
+        if (microphone)
+        {
+            FVM_Result captured = fvm_sdl_microphone_poll(microphone, context);
+            if (captured == FVM_NOT_FOUND)
+            {
+                fprintf(stderr, "%s: SDL microphone unavailable\n", path);
+                fvm_sdl_microphone_close(microphone);
+                microphone = 0;
+                captured = fvm_avm1_set_microphone_source(context, 0);
+            }
+            if (!checked(captured, "microphone PCM", path))
+            {
+                goto cleanup;
+            }
+        }
+#endif
 #ifdef FVM_DESKTOP_V4L2_CAMERA
         if (camera)
         {
@@ -253,6 +273,12 @@
                 wait = FVM_DESKTOP_CAMERA_WAIT_MS;
             }
 #endif
+#ifdef FVM_DESKTOP_RTMP_SESSIONS
+            if (microphone && wait > FVM_SDL_MICROPHONE_WAIT_MS)
+            {
+                wait = FVM_SDL_MICROPHONE_WAIT_MS;
+            }
+#endif
             if (!wait)
             {
                 continue; /* A deadline became due after polling; retry without a blocking wait. */
@@ -342,6 +368,9 @@
             next = now;
         }
     }
+#ifdef FVM_DESKTOP_RTMP_SESSIONS
+    fvm_sdl_microphone_suspend(microphone);
+#endif
     /* Retain final-frame visibility, then finish authorized stream work within a native deadline. */
     tail_deadline = fvm_desktop_now();
     if (tail_deadline < next)

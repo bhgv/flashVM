@@ -17,6 +17,7 @@
  * RU: Подготовить нативное состояние объекта графа с отслеживаемыми ссылками. */
 FVM_NetStreamState::FVM_NetStreamState(FVM_Object *owner, FVM_Object *source, FVM_Object *clips)
     : next(0), object(owner), connection(source), targets(clips), time(0), generation(0), rtmp_play(0), rtmp_published_at(0),
+      rtmp_audio_at(0),
       buffer_ms(FVM_NET_INITIAL_BUFFER_MS), sampled(0), report_at(0), seek_time(0), version(0),
       buffer_notices(0), ticking(false), paused(false), rtmp(false), rtmp_publishing(false), rtmp_published(false),
       source_complete(false),

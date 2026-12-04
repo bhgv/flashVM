@@ -125,4 +125,5 @@
 #define FVM_RESOURCE_FILE_REFERENCE 73 /* Nonportable FileReference selection and request state. */
 #define FVM_RESOURCE_FILE_REFERENCE_LIST 74 /* Nonportable FileReferenceList chooser state. */
 #define FVM_RESOURCE_AVM1_CAMERA 75 /* Owner-local camera stream and retained Video attachments. */
+#define FVM_RESOURCE_AVM1_MICROPHONE 76 /* Owner-local microphone controls and host authorization. */
 #endif

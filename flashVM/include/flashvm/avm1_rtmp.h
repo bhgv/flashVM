@@ -21,6 +21,8 @@ extern "C" {
 #define FVM_AVM1_RTMP_PUBLISH_APPEND 8U /* Open and append to a server recording. */
 #define FVM_AVM1_RTMP_SEND_DATA 9U      /* Send AMF0 data prefixed by its 32-bit big-endian timestamp. */
 #define FVM_AVM1_RTMP_SEND_VIDEO 10U    /* Send an FLV video payload prefixed by its 32-bit big-endian timestamp. */
+#define FVM_AVM1_RTMP_SEND_AUDIO 11U    /* Send an FLV audio payload prefixed by its 32-bit big-endian timestamp. */
+#define FVM_AVM1_RTMP_STOP_AUDIO 12U    /* Discard queued audio on the publication without closing its stream. */
 
 #define FVM_AVM1_RTMP_OPENED 1U        /* Server accepted the application. */
 #define FVM_AVM1_RTMP_CONNECT_FAILED 2U /* Application connection rejected before success. */

@@ -4,6 +4,7 @@
  */
 #include "video_class.hpp"
 #include "camera.hpp"
+#include "microphone.hpp"
 #include "connection/net_stream.hpp"
 #include "bitmap_state.hpp"
 #include "movieclip_video.hpp"
@@ -258,13 +259,18 @@ unsigned long fvm_video_callback_id(FVM_NativeFunction callback)
             return FVM_VIDEO_CALLBACK_BASE + i;
         }
     }
-    return fvm_camera::callback_id(callback);
+    const unsigned long camera = fvm_camera::callback_id(callback);
+    return camera ? camera : fvm_microphone::callback_id(callback);
 }
 
 
 /* EN/RU: See video_class.hpp. / См. video_class.hpp. */
 FVM_NativeFunction fvm_video_callback_from_id(unsigned long id)
 {
-    return id >= FVM_VIDEO_CALLBACK_BASE && id - FVM_VIDEO_CALLBACK_BASE < sizeof(callbacks) / sizeof(callbacks[0]) ?
-        callbacks[id - FVM_VIDEO_CALLBACK_BASE] : fvm_camera::callback_from_id(id);
+    if (id >= FVM_VIDEO_CALLBACK_BASE && id - FVM_VIDEO_CALLBACK_BASE < sizeof(callbacks) / sizeof(callbacks[0]))
+    {
+        return callbacks[id - FVM_VIDEO_CALLBACK_BASE];
+    }
+    const FVM_NativeFunction camera = fvm_camera::callback_from_id(id);
+    return camera ? camera : fvm_microphone::callback_from_id(id);
 }

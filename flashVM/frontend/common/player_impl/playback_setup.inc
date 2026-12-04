@@ -14,6 +14,9 @@
     FVM_DesktopPlaybackSession *control = navigation ? navigation->control : 0;
     FVM_DesktopFrameSession *frames = navigation ? navigation->frames : 0;
     FVM_DesktopWindow *window = 0;
+#ifdef FVM_DESKTOP_RTMP_SESSIONS
+    FVM_SdlMicrophone *microphone = 0;
+#endif
 #ifdef FVM_DESKTOP_V4L2_CAMERA
     FVM_LinuxCamera *camera = 0;
 #endif
@@ -268,6 +271,15 @@
         !checked(info.version >= FVM_DESKTOP_CAMERA_SWF_MIN ?
             fvm_linux_camera_open(context, navigation->camera_device, &camera) : FVM_UNSUPPORTED,
             "V4L2 camera (numbered YUYV capture device and SWF 6 or later required)", path))
+    {
+        goto cleanup;
+    }
+#endif
+#ifdef FVM_DESKTOP_RTMP_SESSIONS
+    if (navigation && navigation->microphone_device &&
+        !checked(info.version >= FVM_SDL_MICROPHONE_SWF_MIN ?
+            fvm_sdl_microphone_open(context, navigation->microphone_device, &microphone) : FVM_UNSUPPORTED,
+            "SDL microphone (SWF 6 or later required)", path))
     {
         goto cleanup;
     }

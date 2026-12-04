@@ -57,6 +57,27 @@ FVM_Result publish(FVM_Context *, FVM_Object *, unsigned int, const FVM_Value *,
 FVM_Result publish_camera(FVM_Context *, FVM_Object *, unsigned int, const FVM_Value *, FVM_Value *, void *);
 FVM_Result publish_data(FVM_Context *, FVM_Object *, unsigned int, const FVM_Value *, FVM_Value *, void *);
 
+/* [GC:] EN: Attach a host Microphone or detach it from a publication stream.
+ * RU: Присоединить микрофон хоста к публикации или отсоединить его. */
+FVM_Result publish_audio(FVM_Context *, FVM_Object *, unsigned int, const FVM_Value *, FVM_Value *, void *);
+
+/* [GC:] EN: Test whether a live publication needs samples from the specified microphone.
+ * RU: Проверить, нужны ли действующей публикации отсчёты указанного микрофона. */
+bool uses_microphone(FVM_Context *, FVM_Object *microphone);
+
+/* [GC:] EN: Cancel queued audio and drop attachments to a revoked microphone.
+ * RU: Отменить ожидающий звук и удалить ссылки на отозванный микрофон. */
+void revoke_microphone(FVM_Context *, FVM_Object *microphone);
+
+/* [GC:] EN: Publish borrowed mono samples at rate in Hz from the monotonic start in milliseconds.
+ * RU: Опубликовать заимствованные отсчёты моно с частотой в Гц и монотонным началом в мс. */
+FVM_Result publish_pcm(FVM_Context *, FVM_Object *microphone, const short *samples, size_t count,
+    unsigned int rate, double start);
+
+/* EN: Write four big-endian RTMP timestamp bytes if elapsed milliseconds are representable.
+ * RU: Записать четыре байта метки RTMP старшим байтом вперёд при допустимом времени в мс. */
+bool write_publish_timestamp(unsigned char *bytes, double elapsed);
+
 /* [GC:] EN: Encode one frame from the explicitly granted Camera for each publishing subscriber.
  * RU: Кодировать кадр явно разрешённой Camera для активных публикаций. */
 FVM_Result publish_frame(FVM_Context *, FVM_Object *camera, unsigned int width, unsigned int height,

@@ -68,6 +68,7 @@ static int run_source(const FVM_DesktopOptions *options,
     navigation.frames = frames;
     navigation.policy = &policy;
     navigation.camera_device = camera_device;
+    navigation.microphone_device = background ? background->rtmp.microphone : 0;
     navigation.rtmp_endpoint = background ? background->rtmp.endpoint : 0;
     navigation.remaining = policy.max_loads - 1;
     kind = source->kind;
@@ -166,6 +167,7 @@ static int run_source(const FVM_DesktopOptions *options,
         navigation.pending = 0;
         status = play_bytes(&value, location, bytes, size, &quit, &navigation);
         navigation.camera_device = 0; /* A replacement root must receive no inherited capture grant. */
+        navigation.microphone_device = 0;
         free(file_bytes);
         free(download.bytes);
         if (status || quit || !navigation.pending)

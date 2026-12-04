@@ -79,3 +79,30 @@ void fvm_rtmp_queue_clear(FVM_RTMPQueue *queue)
         free(entry);
     }
 }
+
+
+/* EN/RU: See rtmp_session_internal.h. / См. rtmp_session_internal.h. */
+void fvm_rtmp_queue_discard(FVM_RTMPQueue *queue, unsigned int kind, unsigned long ticket)
+{
+    FVM_RTMPMessage **next = &queue->first, *previous = 0;
+    while (*next)
+    {
+        FVM_RTMPMessage *entry = *next;
+        if (entry->kind == kind && entry->ticket == ticket)
+        {
+            *next = entry->next;
+            if (queue->last == entry)
+            {
+                queue->last = previous;
+            }
+            queue->bytes -= entry->size;
+            --queue->size;
+            free(entry);
+        }
+        else
+        {
+            previous = entry;
+            next = &entry->next;
+        }
+    }
+}

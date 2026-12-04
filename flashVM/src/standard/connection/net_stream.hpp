@@ -59,6 +59,7 @@ struct FVM_NetStreamState
     unsigned long generation;      /* Invalidates in-flight callback continuations on close or play. */
     unsigned long rtmp_play;       /* Ticket issued to a persistent RTMP receiver for this play. */
     double rtmp_published_at;       /* Monotonic origin of the current publication's timestamps. */
+    double rtmp_audio_at;          /* First eligible audio time or end of the last queued PCM block, in milliseconds. */
     double buffer_ms;              /* Desired delay before beginning or resuming the playhead. */
     double sampled;                /* Last monotonic system-clock sample in milliseconds. */
     double report_at;              /* Next monotonic buffer notification sample in milliseconds. */

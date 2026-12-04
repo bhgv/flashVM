@@ -78,19 +78,26 @@ class Peer:
                 header = take(self.sock, 11)
                 length, kind = int.from_bytes(header[3:6], "big"), header[6]
                 stream = int.from_bytes(header[7:11], "little")
+                stamp, delta = int.from_bytes(header[:3], "big"), 0
                 body = b""
             else:
-                length, kind, stream, body = self.channels.get(channel, (0, 0, 0, b""))
+                length, kind, stream, stamp, delta, body = self.channels.get(channel, (0, 0, 0, 0, 0, b""))
                 if fmt == 1:
                     header = take(self.sock, 7)
                     length, kind = int.from_bytes(header[3:6], "big"), header[6]
+                    delta = int.from_bytes(header[:3], "big")
+                    stamp += delta
                 elif fmt == 2:
-                    take(self.sock, 3)
+                    delta = int.from_bytes(take(self.sock, 3), "big")
+                    stamp += delta
+                elif not body:
+                    stamp += delta
             body += take(self.sock, min(CHUNK, length - len(body)))
             if len(body) == length:
-                self.channels[channel] = (length, kind, stream, b"")
+                self.channels[channel] = (length, kind, stream, stamp, delta, b"")
+                self.timestamp = stamp
                 return kind, stream, body
-            self.channels[channel] = (length, kind, stream, body)
+            self.channels[channel] = (length, kind, stream, stamp, delta, body)
 
     def command(self, name, stream=0):
         """Require one command and return its transaction number and arguments."""

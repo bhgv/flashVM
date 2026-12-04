@@ -165,6 +165,7 @@ void close_rtmp_play(FVM_NetStreamState &stream)
     stream.rtmp_play = 0;
     stream.rtmp_publishing = stream.rtmp_published = false;
     stream.rtmp_published_at = 0;
+    stream.rtmp_audio_at = 0;
     if (play)
     {
         FVM_Context *context = stream.object->owner;

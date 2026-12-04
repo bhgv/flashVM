@@ -1,5 +1,23 @@
 # Реестр выполнения / Compatibility status
 
+## v0.1960
+
+The host can grant one SDL microphone to a local SWF. `NetStream.attachAudio`
+publishes gain-adjusted mono PCM with timestamps from the same clock as
+camera video. Detachment clears pending audio and leaves video active.
+The SDL file-input fixture verifies samples, timestamps, detachment and a
+rate change. A Linux vivid guest publishes both tracks in the interpreter
+and JIT. Physical output latency still needs measurement.
+[Microphone](AVM1_MICROPHONE.md)
+
+Хост разрешает локальному SWF один микрофон SDL. `NetStream.attachAudio`
+публикует PCM моно с учётом усиления и с метками тех же часов, что и видео
+камеры. Отсоединение отменяет ожидающий звук и сохраняет видео. Тест SDL
+с файловым входом проверяет отсчёты, метки, отсоединение и смену частоты.
+В гостевом Linux драйвер vivid проверен при публикации обеих дорожек в
+интерпретаторе и JIT. Задержку физического вывода ещё предстоит измерить.
+[Microphone](AVM1_MICROPHONE.ru.md)
+
 ## v0.1959
 
 Persistent RTMP sessions send AMF0 calls with correlated success and error

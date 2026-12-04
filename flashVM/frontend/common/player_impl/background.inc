@@ -12,6 +12,7 @@ typedef struct FVM_DesktopRTMPOptions
     int persistent;      /* Enable the application connection worker. */
     const char *ca_file;  /* Optional trust bundle for verified secure RTMP. */
     const char *camera;   /* Explicit capture device for the original local SWF. */
+    const char *microphone; /* Explicit SDL capture name for the original local SWF. */
 } FVM_DesktopRTMPOptions;
 
 

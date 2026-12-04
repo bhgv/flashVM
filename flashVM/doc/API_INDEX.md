@@ -103,6 +103,13 @@ Persistent RTMP receiver [setup](FVM_AVM1_SET_RTMP_TRANSPORT.md) and
 Постоянный приём RTMP · [Настройка](FVM_AVM1_SET_RTMP_TRANSPORT.ru.md) ·
 [Доставка событий](FVM_AVM1_RTMP_UPDATE.ru.md)
 
+Microphone capture [setup](AVM1_MICROPHONE.md),
+[source registration](FVM_AVM1_SET_MICROPHONE_SOURCE.md),
+[capture rate](FVM_AVM1_MICROPHONE_RATE.md) and [PCM block](FVM_AVM1_MICROPHONE_FRAME.md).
+Захват микрофона · [Настройка](AVM1_MICROPHONE.ru.md) ·
+[Регистрация](FVM_AVM1_SET_MICROPHONE_SOURCE.ru.md) ·
+[Частота](FVM_AVM1_MICROPHONE_RATE.ru.md) · [Блок PCM](FVM_AVM1_MICROPHONE_FRAME.ru.md).
+
 Root streaming-sound segments, frame blocks and bounded PCM reads:
 [SWF_STREAM_SOUND.md](SWF_STREAM_SOUND.md), [MP3 prefix/encoded snapshots](SWF_STREAM_MP3.md), [swf_stream_sound.h](../include/flashvm/swf_stream_sound.h).
 

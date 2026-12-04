@@ -183,6 +183,7 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->timers_dispatching = false;
     context->net_streams = 0;
     context->avm1_camera = 0;
+    context->avm1_microphone = 0;
     context->remoting_head = context->remoting_tail = 0;
     context->remoting_count = 0;
     context->xml_sockets = 0;

@@ -51,6 +51,7 @@ typedef struct FVM_DesktopNavigation
     FVM_Object *root;                         /* Borrowed active root, pinned by play_bytes. */
     FVM_DesktopAudio *audio;                  /* Borrowed owner-thread audio until play_bytes cleanup. */
     const char *camera_device;                /* Borrowed CLI grant for the first local root context only. */
+    const char *microphone_device;            /* Borrowed SDL input grant for the first local root. */
     const char *initial_base;                 /* Borrowed initial canonical location or executable resource path. */
     int rtmp_local_source;                    /* Originally launched local disk root, before any replacement. */
     const char *rtmp_endpoint;               /* Exact application grant for an eligible disk root. */

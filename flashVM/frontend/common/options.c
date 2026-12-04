@@ -460,6 +460,8 @@ void fvm_desktop_help(const char *program)
 #endif
 #ifdef FVM_DESKTOP_RTMP_SESSIONS
     puts("  --rtmp-sessions         Keep RTMP applications connected between plays with --async-loads");
+    puts("  --microphone NAME       Grant one SDL input or default to a local SWF with --rtmp-sessions");
+    puts("  --list-microphones     List SDL input device names without starting capture");
 #endif
     puts("  --background-loads      Fetch network bytes on joined workers; pump the active window");
     puts("  --http-ca-file PATH     Explicit PEM trust for every TLS hop; requires a worker load mode");

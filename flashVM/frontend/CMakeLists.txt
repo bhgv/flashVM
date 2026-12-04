@@ -99,7 +99,8 @@ if(FVM_PLAYER_RTMP_SESSIONS)
   find_package(Threads REQUIRED)
   target_sources(flashvm_player_host PRIVATE linux/rtmp_sessions.c linux/rtmp_session_net.c
     linux/rtmp_session_amf.c linux/rtmp_session_flv.c linux/rtmp_session_receive.c
-    linux/rtmp_session_queue.c linux/rtmp_session_send.c)
+    linux/rtmp_session_queue.c linux/rtmp_session_send.c
+    ${PROJECT_SOURCE_DIR}/src/multimedia/audio/sdl_microphone.c)
   target_compile_definitions(flashvm_player_host PRIVATE FVM_DESKTOP_RTMP_SESSIONS)
   target_link_libraries(flashvm_player_host PRIVATE PkgConfig::FVM_LIBRTMP Threads::Threads)
   if(FVM_PLAYER_RTMP_TLS)
@@ -251,6 +252,12 @@ if(FVM_BUILD_TESTS AND NOT ANDROID)
           set_tests_properties(flashvm_rtmp_${transport}_${mode} PROPERTIES TIMEOUT 30 SKIP_RETURN_CODE 77)
         endforeach()
         set_tests_properties(flashvm_rtmp_camera_${mode} PROPERTIES RUN_SERIAL TRUE)
+        add_test(NAME flashvm_rtmp_microphone_${mode} COMMAND ${Python3_EXECUTABLE}
+          ${CMAKE_CURRENT_SOURCE_DIR}/tests/rtmp_microphone.py $<TARGET_FILE:flashvm_player> --${mode})
+        set_tests_properties(flashvm_rtmp_microphone_${mode} PROPERTIES TIMEOUT 35 SKIP_RETURN_CODE 77)
+        add_test(NAME flashvm_rtmp_microphone_camera_${mode} COMMAND ${Python3_EXECUTABLE}
+          ${CMAKE_CURRENT_SOURCE_DIR}/tests/rtmp_microphone.py $<TARGET_FILE:flashvm_player> --${mode} camera)
+        set_tests_properties(flashvm_rtmp_microphone_camera_${mode} PROPERTIES TIMEOUT 35 SKIP_RETURN_CODE 77 RUN_SERIAL TRUE)
         if(FVM_PLAYER_RTMP_TLS AND FVM_OPENSSL_PROGRAM)
           add_test(NAME flashvm_rtmp_tls_${mode} COMMAND ${Python3_EXECUTABLE}
             ${CMAKE_CURRENT_SOURCE_DIR}/tests/rtmp_commands.py $<TARGET_FILE:flashvm_player> --${mode} tls ${FVM_OPENSSL_PROGRAM})

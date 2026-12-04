@@ -258,9 +258,15 @@ Each accepted camera frame of up to 1024 by 1024 pixels is encoded as a
 ScreenVideo keyframe with a timestamp relative to publication start. The
 bounded worker queue can drop frames when full. A data-only publisher can
 omit `--camera` and `attachVideo`. `publish(false)` or `close()` retires the
-stream ID. The application session stays available. AS2 microphone capture
-remains open.
-[Camera setup](AVM1_CAMERA.md) · [Publication test](../frontend/tests/rtmp_commands.py)
+stream ID. The application session stays available.
+
+Grant an input with `--microphone default` or an explicit SDL device name
+to include mono PCM. Attach `Microphone.get()` with `NetStream.attachAudio`
+and the camera with `NetStream.attachVideo` before publishing. Both tracks
+use the publication time base. `attachAudio(null)` stops sound from that
+source while the camera remains attached.
+[Microphone setup](AVM1_MICROPHONE.md) · [Camera setup](AVM1_CAMERA.md) ·
+[Publication test](../frontend/tests/rtmp_microphone.py)
 
 ### Legacy curl transfer
 

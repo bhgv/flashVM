@@ -251,7 +251,7 @@ int fvm_desktop_main(int argc, char **argv)
     FVM_DesktopCLIProgress progress;
     int timeout_selected = 0, progress_selected = 0;
     const char *camera_device = 0; /* Borrow an explicitly selected Linux device from argv. */
-    FVM_DesktopRTMPOptions rtmp = {0, 0, 0, 0}; /* Optional exact RTMP grant and persistent profile. */
+    FVM_DesktopRTMPOptions rtmp = {0, 0, 0, 0, 0}; /* Optional exact application and capture grants. */
     const char *error = 0;
     const char **files;
     char **arguments;
@@ -266,6 +266,13 @@ int fvm_desktop_main(int argc, char **argv)
     if (argc == 2 && !strcmp(argv[1], "--list-cameras"))
     {
         return checked(fvm_linux_camera_list(), "list V4L2 cameras", 0) ?
+            FVM_DESKTOP_EXIT_OK : FVM_DESKTOP_EXIT_PLAYBACK;
+    }
+#endif
+#ifdef FVM_DESKTOP_RTMP_SESSIONS
+    if (argc == 2 && !strcmp(argv[1], "--list-microphones"))
+    {
+        return checked(fvm_sdl_microphone_list(), "list SDL capture devices", 0) ?
             FVM_DESKTOP_EXIT_OK : FVM_DESKTOP_EXIT_PLAYBACK;
     }
 #endif
@@ -319,6 +326,16 @@ int fvm_desktop_main(int argc, char **argv)
         }
 #endif
 #ifdef FVM_DESKTOP_RTMP_SESSIONS
+        else if (!literal && !strcmp(argv[i], "--microphone"))
+        {
+            if (rtmp.microphone || i + 1 >= argc || !argv[i + 1][0] ||
+                strlen(argv[i + 1]) > FVM_AVM1_MICROPHONE_NAME_MAX_BYTES)
+            {
+                error = "--microphone requires one SDL input name or default";
+                goto argument_failure;
+            }
+            rtmp.microphone = argv[++i];
+        }
         else if (!literal && !strcmp(argv[i], "--rtmp-sessions"))
         {
             rtmp.persistent = 1;
@@ -411,6 +428,11 @@ int fvm_desktop_main(int argc, char **argv)
 #ifdef FVM_DESKTOP_RTMP_LOOPBACK
         rtmp_available = rtmp_available || fvm_desktop_rtmp_supported();
 #endif
+        if (rtmp.microphone && !rtmp.persistent)
+        {
+            error = "--microphone requires --async-loads and --rtmp-sessions with one local SWF";
+            goto argument_failure;
+        }
         if ((rtmp.endpoint || rtmp.persistent) && (background != 2 || options.file_count != 1 ||
             strstr(options.files[0], "://") || !rtmp_available))
         {
