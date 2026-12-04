@@ -1,6 +1,6 @@
 # Work with an embedded Video
 
-[Русский](AVM1_VIDEO.ru.md) · [SWF 1–8 compatibility](SWF8_ROADMAP.md) · [Video example](../../examples/firststeps/video/README.md)
+[Русский](AVM1_VIDEO.ru.md) · [SWF 1–8 compatibility](SWF8_ROADMAP.md) · [Play an FLV](AVM1_NET_STREAM.md) · [Video example](../../examples/firststeps/video/README.md)
 
 In the SWF authoring tool, place an embedded video symbol on the timeline and
 give the instance a name. The example uses `screen`. Put the script on a frame
@@ -30,5 +30,5 @@ v2 use the optional MEDIA codecs when those decoders are present. Codec history
 belongs to the placed instance and can be rebuilt after a seek or graph
 transfer. The display snapshot retains the managed scene and pixels.
 
-External streams, camera attachment and the complete Flash deblocking behavior
+Other streaming formats, camera attachment and the complete Flash deblocking behavior
 remain open. [Video class](../src/standard/video_class.cpp) · [Scene binding](../src/standard/movieclip_video.cpp) · [ScreenVideo decoder](../src/multimedia/video/screen_decode.cpp) · [Regression test](../tests/swf_video_class.cpp)

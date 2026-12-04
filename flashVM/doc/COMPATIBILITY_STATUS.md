@@ -1,5 +1,70 @@
 # Реестр выполнения / Compatibility status
 
+## v0.1945
+
+A local NetConnection and NetStream play ScreenVideo v1 FLV from a complete
+file or HTTP response and display it through Video.attachVideo().
+Linked Sound calls onSoundComplete on the owner after the accepted PCM leaves
+the native queue and supports per-instance stereo transforms.
+[NetStream](AVM1_NET_STREAM.md) · [Sound](AVM1_SOUND.md)
+
+TextField can select an embedded font family from its own source movie and
+use authored pair kerning. Eligible display layers reuse bounded raster cache
+entries after their recorded content and clip conditions match. The local
+SOL codec writes registered AMF0 class aliases and restores prototypes and
+constructors after validating and caching a complete record.
+[Text](SWF_AUTHORED_TEXT.md) · [Display cache](AVM1_DISPLAY_FILTERS.md) · [SharedObject](AVM1_SHARED_OBJECT.md)
+
+SWF 7–8 can register explicit socket policies with
+System.security.loadPolicyFile(). The background worker checks source domain
+and destination port before connecting. Rectangle handles the loaded-SWF
+coercion and operand cases reached in the reference geometry trace.
+[Connections](AVM1_CONNECTIONS.md) · [Rectangle](RECTANGLE.md)
+
+On Linux x86-64, 84 selected socket/TLS tests, 38 CURL tests, twelve
+NO_OS_PORTS tests and five SDL audio tests pass. The named Unix socket case
+is skipped in the restricted environment. The original SWF 8 typed-object
+fixture matches its trace and all 383 SOL bytes in both execution modes.
+NetStream displays a generated SWF 8 demo over local file and loopback HTTP
+in both modes. Eight SWF 7–8 socket-policy cases pass with the native worker.
+The SDL test compares 14,400 stereo PCM frames across completion and restart.
+The unmodified SWF 8 edittext_default_format fixture matches all 222 trace lines.
+Rectangle matches 623 of 630 reference lines in each mode. The remaining
+differences are property enumeration. [Open work](SWF8_ROADMAP.md)
+
+
+Локальный NetConnection и NetStream воспроизводят ScreenVideo v1 FLV
+из полного файла или ответа HTTP и выводят его через Video.attachVideo().
+Sound вызывает onSoundComplete в потоке-владельце после выхода звука из
+нативной очереди и применяет матрицу громкости экземпляра.
+[NetStream](AVM1_NET_STREAM.ru.md) · [Sound](AVM1_SOUND.ru.md)
+
+TextField выбирает встроенное семейство из своего фильма и использует
+авторский парный кернинг. Подходящие слои повторно используют ограниченный
+растр при совпадении команд рисования и условий отсечения. Кодек SOL
+записывает зарегистрированные классы AMF0 и восстанавливает их прототипы
+и конструкторы после проверки и кэширования полной записи.
+[Текст](SWF_AUTHORED_TEXT.ru.md) · [Кэш растра](AVM1_DISPLAY_FILTERS.ru.md) · [SharedObject](AVM1_SHARED_OBJECT.ru.md)
+
+В SWF 7–8 System.security.loadPolicyFile() регистрирует явную политику
+сокета. Рабочий поток сверяет домен источника и порт назначения до
+подключения. Rectangle обрабатывает преобразования и операнды
+загруженных SWF, проверенные в эталонной трассе геометрии.
+[Соединения](AVM1_CONNECTIONS.ru.md) · [Rectangle](RECTANGLE.md)
+
+На Linux x86-64 прошли 84 выбранных теста с SOCKET_HTTP и TLS, 38 с CURL,
+двенадцать с NO_OS_PORTS и пять с SDL audio. Проверка именованного Unix-сокета
+пропущена в среде с ограничениями. Исходный фильм SWF 8 для типизированного SOL
+даёт ту же трассу и все 383 байта файла в обоих режимах.
+NetStream выводит тестовый SWF 8 с видео из файла и по HTTP на loopback
+в интерпретаторе и JIT. Восемь проверок политики сокетов SWF 7–8 прошли
+с нативным потоком. Тест SDL сверяет 14400 стереокадров со срабатыванием
+завершения и повторным запуском. У исходного SWF 8 edittext_default_format
+совпали все 222 строки трассы. Для Rectangle совпали 623 из 630 строк
+в каждом режиме. Остальные различия относятся к перечислению свойств.
+[Оставшиеся возможности](SWF8_ROADMAP.ru.md)
+
+
 ## v0.1944
 
 AVM1 Sound resolves exported root sounds and controls native PCM voices.

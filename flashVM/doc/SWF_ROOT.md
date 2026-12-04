@@ -33,7 +33,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_advance` | function | [include/flashvm/flashvm.h:97](../include/flashvm/flashvm.h#L97) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:302](../src/core/runtime.hpp#L302) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:305](../src/core/runtime.hpp#L305) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_Object` | struct | [src/core/runtime.hpp:171](../src/core/runtime.hpp#L171) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

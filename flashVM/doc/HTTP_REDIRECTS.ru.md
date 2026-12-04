@@ -6,7 +6,7 @@
 [fvm_desktop_http_policy_init](../frontend/common/http_policy.h#L34) инициализирует [FVM_DesktopHTTPPolicy](../frontend/common/http_policy.h#L23): без redirects,
 connect 10с / total 30с, штатный trust. Явные native callbacks [fvm_desktop_socket_fetch_policy](../frontend/common/socket_http.h#L99)
 и [fvm_desktop_socket_transfer_policy](../frontend/common/socket_http.h#L109) требуют policy в userdata; worker-вариант также
-заимствует [FVM_NetControl](../ports/network/socket.h#L23). Старые socket options/controlled requests/callbacks сохранены.
+заимствует [FVM_NetControl](../ports/network/socket.h#L24). Старые socket options/controlled requests/callbacks сохранены.
 
 max_redirects=0..[FVM_HTTP_REDIRECT_MAX](../frontend/common/http_policy.h#L7) (8), connect_ms>0 и <=total_ms,
 total_ms<=[FVM_NET_MAX_MS](../ports/network/socket.h#L9) (120с), необязательный ca_file. Неверная policy не запускает I/O.
@@ -147,5 +147,5 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_DesktopHTTPPolicy` | struct | [frontend/common/http_policy.h:23](../frontend/common/http_policy.h#L23) |
 | `FVM_HTTP_REDIRECT_MAX` | macro / define | [frontend/common/http_policy.h:7](../frontend/common/http_policy.h#L7) |
 | `FVM_NET_MAX_MS` | macro / define | [ports/network/socket.h:9](../ports/network/socket.h#L9) |
-| `FVM_NetControl` | struct | [ports/network/socket.h:23](../ports/network/socket.h#L23) |
+| `FVM_NetControl` | struct | [ports/network/socket.h:24](../ports/network/socket.h#L24) |
 <!-- source-links:end -->

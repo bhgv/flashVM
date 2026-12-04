@@ -82,7 +82,7 @@ validated root sound notifications without decoding/queueing PCM, starting a
 worker or opening an audio device. Normal non-muted device/error behavior is unchanged.
 Other unsupported scene tags/actions still fail through their existing checks.
 
-The context borrows callback userdata from the player's live [FVM_DesktopAudio](../frontend/common/audio.h#L39)
+The context borrows callback userdata from the player's live [FVM_DesktopAudio](../frontend/common/audio.h#L51)
 storage; cleanup clears the callback before clearing that storage on every exit.
 The stats sound_events counter includes intentionally muted notifications;
 audio_device stays zero. StopSounds succeeds through the existing empty-context
@@ -127,7 +127,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_DESKTOP_PENDING_EVENTS` | macro / define | [frontend/common/window.h:9](../frontend/common/window.h#L9) |
 | `fvm_desktop_window_pump_input` | function | [frontend/common/window.h:165](../frontend/common/window.h#L165) |
 | `fvm_desktop_window_pump_keyboard` | function | [frontend/common/window.h:169](../frontend/common/window.h#L169) |
-| `FVM_DesktopAudio` | struct | [frontend/common/audio.h:39](../frontend/common/audio.h#L39) |
+| `FVM_DesktopAudio` | struct | [frontend/common/audio.h:51](../frontend/common/audio.h#L51) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_input_dispatch_mouse` | function | [include/flashvm/mouse.h:37](../include/flashvm/mouse.h#L37) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |

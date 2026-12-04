@@ -403,15 +403,51 @@ static bool uses_embedded_face(const FVM_Context *context, const Style &style)
 }
 
 
-/* EN: Apply supplied format attributes, retaining a matching private outline face.
- * RU: Применить свойства формата, сохранив соответствующий закрытый шрифт. */
-static FVM_Result merge_style(FVM_Context *c, FVM_Object *format, Style &style)
+/* EN: Read scoped mode while recognizing embedded fields from older graphs.
+ * RU: Получить режим поля и распознать встроенный шрифт в старом графе. */
+static bool embedded_mode(const FVM_Context *context, const FVM_Object *field, const Style &style)
+{
+    if (field)
+    {
+        const fvm_detail::map<fvm_detail::string, FVM_Value>::const_iterator mode =
+            field->properties.find(FVM_TEXT_FIELD_EMBED_MODE_KEY);
+        if (mode != field->properties.end() && mode->second.type == FVM_VALUE_BOOLEAN)
+        {
+            return mode->second.boolean != 0;
+        }
+    }
+    return uses_embedded_face(context, style);
+}
+
+
+/* EN: Resolve an exact scoped style. A missing family has empty contours and
+ * retains its public name so setting the format before embedFonts works.
+ * RU: Разрешить стиль в каталоге. У отсутствующего семейства контуры пусты,
+ * а имя сохраняется для установки формата перед embedFonts. */
+static FVM_Result select_scoped_style(FVM_Context *context, FVM_Object *catalog, Style &style, bool embedded)
+{
+    if (!embedded)
+    {
+        style.source_key = font_source_key(style.font.c_str(), style.font.size(), style.variant);
+        if (context->fonts.find(style.source_key) != context->fonts.end())
+        {
+            return FVM_OK;
+        }
+    }
+    return fvm_text_resolve_outline(context, catalog, style.font, style.variant, !embedded, style.source_key);
+}
+
+
+/* EN: Apply supplied format attributes within the field's font scope.
+ * RU: Применить свойства формата в области шрифтов поля. */
+static FVM_Result merge_style(FVM_Context *c, FVM_Object *format, Style &style, FVM_Object *field = 0)
 {
     if (!format || format->owner != c || format->resource_kind != TEXT_FORMAT)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    const bool embedded = uses_embedded_face(c, style);
+    FVM_Object *catalog = fvm_text_catalog(field);
+    const bool embedded = embedded_mode(c, field, style);
     const fvm_detail::string family = embedded ? style.font : fvm_detail::string();
     const unsigned int variant = style.variant;
     for (size_t i = 0; i < sizeof(properties) / sizeof(properties[0]); ++i)
@@ -590,9 +626,17 @@ static FVM_Result merge_style(FVM_Context *c, FVM_Object *format, Style &style)
     {
         return policy;
     }
+    if (embedded && family == style.font && variant == style.variant)
+    {
+        return FVM_OK; /* Keep an authored ID even when two faces share a name and style. */
+    }
+    if (catalog)
+    {
+        return select_scoped_style(c, catalog, style, embedded);
+    }
     if (embedded)
     {
-        return family == style.font && variant == style.variant ? FVM_OK : FVM_NOT_FOUND;
+        return FVM_NOT_FOUND;
     }
     style.source_key = font_source_key(style.font.c_str(), style.font.size(), style.variant);
     return FVM_OK;
@@ -1306,6 +1350,11 @@ static FVM_Result style_format(FVM_Context *c, const Style &style, FVM_Value *ou
     object->properties["underline"] = v;
     fvm_value_boolean(&v, style.kerning);
     object->properties["kerning"] = v;
+    fvm_value_boolean(&v, 0);
+    object->properties["bullet"] = v;
+    fvm_value_string(&v, "");
+    object->properties["target"] = v;
+    object->properties["url"] = v;
 
     /* Initialization / Инициализация локального состояния. */
     const char *align = style.alignment == FVM_TEXT_ALIGN_LEFT     ? "left"
@@ -1595,7 +1644,7 @@ field_method(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *
 
     /* Initialization / Инициализация локального состояния. */
     Style next = future ? field->future : field->current;
-    FVM_Result result = merge_style(c, args[0].object, next);
+    FVM_Result result = merge_style(c, args[0].object, next, self);
     if (result != FVM_OK)
     {
         return result;
@@ -1652,20 +1701,34 @@ static FVM_Result unsupported(FVM_Context *, FVM_Object *, unsigned int, const F
  * подготовки раскладки. Вид шрифта меняется и в текущем формате, и в формате вставки. */
 static FVM_Result switch_embedded_face(FVM_Context *context, FVM_Object *object, Field &field, bool enabled)
 {
-    if (uses_embedded_face(context, field.current) == enabled)
+    if (embedded_mode(context, object, field.current) == enabled)
     {
         return FVM_OK;
     }
     Style next = field.current, future = field.future;
-    if (enabled)
+    FVM_Object *catalog = fvm_text_catalog(object);
+    const fvm_detail::map<fvm_detail::string, FVM_Value>::const_iterator original =
+        object->properties.find(FVM_TEXT_FIELD_EMBEDDED_KEY);
+    const bool authored = original != object->properties.end() && original->second.type == FVM_VALUE_OBJECT;
+    if (catalog && !authored)
     {
-        const fvm_detail::map<fvm_detail::string, FVM_Value>::const_iterator entry =
-            object->properties.find(FVM_TEXT_FIELD_EMBEDDED_KEY);
-        if (entry == object->properties.end() || entry->second.type != FVM_VALUE_OBJECT)
+        FVM_Result status = select_scoped_style(context, catalog, next, enabled);
+        if (status == FVM_OK)
+        {
+            status = select_scoped_style(context, catalog, future, enabled);
+        }
+        if (status != FVM_OK)
+        {
+            return status;
+        }
+    }
+    else if (enabled)
+    {
+        if (!authored)
         {
             return FVM_UNSUPPORTED;
         }
-        const FVM_Result result = fvm_text_open_outline_template(context, entry->second.object, next.font,
+        const FVM_Result result = fvm_text_open_outline_template(context, original->second.object, next.font,
             next.variant, next.source_key);
         if (result != FVM_OK)
         {
@@ -1682,9 +1745,12 @@ static FVM_Result switch_embedded_face(FVM_Context *context, FVM_Object *object,
             next.variant = FVM_TEXT_FONT_REGULAR;
         }
     }
-    future.font = next.font;
-    future.source_key = next.source_key;
-    future.variant = next.variant;
+    if (!catalog || authored)
+    {
+        future.font = next.font;
+        future.source_key = next.source_key;
+        future.variant = next.variant;
+    }
     PreparedGeometry geometry(field);
     FVM_Result result = validate_style_font(context, future);
     if (result == FVM_OK)
@@ -1700,6 +1766,12 @@ static FVM_Result switch_embedded_face(FVM_Context *context, FVM_Object *object,
     if (result != FVM_OK)
     {
         return result;
+    }
+    const fvm_detail::map<fvm_detail::string, FVM_Value>::iterator mode =
+        object->properties.find(FVM_TEXT_FIELD_EMBED_MODE_KEY);
+    if (mode != object->properties.end())
+    {
+        fvm_value_boolean(&mode->second, enabled);
     }
     field.current.swap(next);
     field.future.swap(future);
@@ -1722,7 +1794,7 @@ field_get(FVM_Context *c, FVM_Object *self, unsigned int, const FVM_Value *, FVM
     const char *name = (const char *)userdata;
     if (!std::strcmp(name, "embedFonts"))
     {
-        fvm_value_boolean(out, uses_embedded_face(c, field->current));
+        fvm_value_boolean(out, embedded_mode(c, self, field->current));
         return FVM_OK;
     }
     if (!std::strcmp(name, "password"))
@@ -1973,9 +2045,10 @@ field_set(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *arg
         }
         FVM_Value contents = args[0];
         FVM_Object *html = 0;
+        bool kerning = field->future.kerning;
         if (!std::strcmp(name, "htmlText"))
         {
-            const FVM_Result parsed = fvm_text_html_prepare(c, args[0], contents, html);
+            const FVM_Result parsed = fvm_text_html_prepare(c, args[0], contents, html, kerning);
             if (parsed != FVM_OK)
             {
                 return parsed;
@@ -1998,6 +2071,10 @@ field_set(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *arg
             return FVM_OK;
         }
         Style next = field->future;
+        if (html && (!c->swf_loaded || c->swf_info.version >= FVM_TEXT_HTML_KERNING_MIN_VERSION))
+        {
+            next.kerning = kerning;
+        }
 
 
         PreparedGeometry geometry(*field);
@@ -2711,6 +2788,52 @@ extern "C" FVM_Result
 fvm_textfield_create(FVM_Context *c, const char *font_name, double width, double height, FVM_Object **out)
 {
     return create_field(c, font_name, 0, FVM_TEXT_FONT_REGULAR, width, height, out);
+}
+
+
+/* [GC:] EN/RU: See text_embedded_font.hpp. / См. text_embedded_font.hpp. */
+FVM_Result fvm_textfield_create_scoped(FVM_Context *context, FVM_Object *clip_state, double width, double height,
+    FVM_Object **out)
+{
+    FVM_Object *catalog = fvm_text_clip_catalog(clip_state);
+    if (!context || !out || !finite_range(width, 0, FVM_TEXT_FIELD_MAX_EXTENT) ||
+        !finite_range(height, 0, FVM_TEXT_FIELD_MAX_EXTENT))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    *out = 0;
+    FVM_Result result = catalog ? fvm_standard_text_install(context) : FVM_OK;
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_Object *field = 0;
+    if (catalog && context->default_font.empty())
+    {
+#if defined(MAC)
+        const fvm_detail::string family("Times");
+#else
+        const fvm_detail::string family("Times New Roman");
+#endif
+        fvm_detail::string key;
+        result = fvm_text_resolve_outline(context, catalog, family, FVM_TEXT_FONT_REGULAR, true, key);
+        if (result == FVM_OK)
+        {
+            result = create_field(context, family.c_str(), &key, FVM_TEXT_FONT_REGULAR, width, height, &field);
+        }
+    }
+    else
+    {
+        result = fvm_textfield_create(context, 0, width, height, &field);
+    }
+    if (result == FVM_OK)
+    {
+        fvm_text_bind_catalog(field, clip_state, false);
+        Field &data = *static_cast<Field *>(field->resource);
+        data.current.leading = data.future.leading = 0;
+        *out = field;
+    }
+    return result;
 }
 
 

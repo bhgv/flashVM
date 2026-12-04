@@ -1,0 +1,261 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Expose buffered file playback through the AVM1 NetStream class.
+ * RU: Буферизованное воспроизведение файлов через класс NetStream AVM1.
+ */
+#include "net_stream.hpp"
+#include "../data/data_internal.hpp"
+#include "../movieclip_storage.hpp"
+#include "../../core/native_call_guard.hpp"
+#include "flashvm/execution.h"
+#include "monotonic_port.h"
+#include <new>
+
+namespace
+{
+using namespace fvm_movieclip_storage;
+
+
+/* [GC:] EN: Remove a weak native stream from its owner's list and destroy its buffers.
+ * RU: Удалить слабую нативную запись из списка владельца и освободить буферы. */
+void release(void *data)
+{
+    FVM_NetStreamState *stream = static_cast<FVM_NetStreamState *>(data);
+    FVM_NetStreamState **link = &stream->object->owner->net_streams;
+    while (*link && *link != stream)
+    {
+        link = &(*link)->next;
+    }
+    if (*link)
+    {
+        *link = stream->next;
+    }
+    delete stream;
+}
+
+
+/* [GC:] EN: Construct a native stream retaining its connection and attached clips in private data.
+ * RU: Создать нативный поток с управляемыми связями с соединением и экземплярами Video. */
+FVM_Result construct(FVM_Context *context, FVM_Object *self, unsigned count, const FVM_Value *args,
+    FVM_Value *out, void *klass)
+{
+    FVM_NativeCallGuard guard(context);
+    const FVM_Result created = fvm_connections::construct(context, self, count, args, out, klass);
+    if (created != FVM_OK)
+    {
+        return created;
+    }
+    FVM_Object *stream = out->object;
+    FVM_Object *connection = count && args[0].type == FVM_VALUE_OBJECT &&
+        args[0].object->resource_kind == FVM_RESOURCE_NET_CONNECTION ? args[0].object : 0;
+    FVM_Object *targets = 0;
+    FVM_Result result = fvm_object_create(context, &targets);
+    if (result == FVM_OK)
+    {
+        result = fvm_data::initialize(context, stream);
+    }
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+
+    /* [GC:] Trace the private reference set with the regular resource-result graph edge. */
+    FVM_Object *storage = 0;
+    result = fvm_object_create(context, &storage);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    storage->indexed[0] = object(targets);
+    if (connection)
+    {
+        storage->indexed[1] = object(connection);
+    }
+    FVM_NetStreamState *state = new (std::nothrow) FVM_NetStreamState(stream, connection, targets);
+    if (!state)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    stream->resource_kind = FVM_RESOURCE_NET_STREAM;
+    stream->resource_result = object(storage);
+    stream->resource_result_valid = true;
+    stream->resource = state;
+    stream->release_resource = release;
+    state->next = context->net_streams;
+    context->net_streams = state;
+    return FVM_OK;
+}
+
+
+/* [GC:] EN: Queue a new FLV GET with source resolution left to the host transport.
+ * RU: Поставить GET для FLV в очередь, оставив разрешение источника транспорту хоста. */
+FVM_Result play(FVM_Context *context, FVM_Object *self, unsigned count, const FVM_Value *args,
+    FVM_Value *, void *)
+{
+    FVM_NetStreamState *stream = fvm_net::state(context, self);
+    if (!stream || !count)
+    {
+        return FVM_OK;
+    }
+    if (!fvm_net::connected(context, stream->connection) ||
+        fvm_connections::origin(context).version < FVM_NET_FILE_PLAY_VERSION)
+    {
+        return fvm_net::status(context, self, "NetStream.Play.Failed", true);
+    }
+    FVM_Value url;
+    FVM_Result result = fvm_exec_to_string(context, args, &url);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (!fvm_net::connected(context, stream->connection))
+    {
+        return fvm_net::status(context, self, "NetStream.Play.Failed", true);
+    }
+    fvm_net::close(*stream);
+    FVM_Value accepted;
+    result = fvm_data::request(context, self, url, &accepted);
+    return result == FVM_OK && !accepted.boolean ?
+        fvm_net::status(context, self, "NetStream.Play.StreamNotFound", true) : result;
+}
+
+
+/* [GC:] EN: Invalidate a pending request and stop native playback.
+ * RU: Отменить ожидание ответа и остановить воспроизведение. */
+FVM_Result close_stream(FVM_Context *context, FVM_Object *self, unsigned, const FVM_Value *, FVM_Value *, void *)
+{
+    FVM_NetStreamState *stream = fvm_net::state(context, self);
+    if (stream)
+    {
+        fvm_net::close(*stream);
+    }
+    return FVM_OK;
+}
+
+
+/* [GC:] EN: Set or toggle the user pause while preserving current media time.
+ * RU: Установить или переключить паузу с сохранением времени видео. */
+FVM_Result pause(FVM_Context *context, FVM_Object *self, unsigned count, const FVM_Value *args, FVM_Value *, void *)
+{
+    FVM_NetStreamState *stream = fvm_net::state(context, self);
+    if (!stream)
+    {
+        return FVM_OK;
+    }
+    bool enabled = !stream->paused;
+    if (count && args[0].type != FVM_VALUE_UNDEFINED)
+    {
+        FVM_Value value;
+        const FVM_Result result = fvm_exec_to_boolean(context, args, &value);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        enabled = value.boolean != 0;
+    }
+    if (stream->paused != enabled)
+    {
+        stream->paused = enabled;
+        stream->sampled = fvm_net::clock();
+    }
+    return FVM_OK;
+}
+
+
+/* [GC:] EN: Prepare to seek from the preceding keyframe, including while paused.
+ * RU: Подготовить перемотку от предыдущего ключевого кадра, в том числе на паузе. */
+FVM_Result seek(FVM_Context *context, FVM_Object *self, unsigned count, const FVM_Value *args, FVM_Value *, void *)
+{
+    FVM_NetStreamState *stream = fvm_net::state(context, self);
+    if (!stream || !count || stream->media.frames.empty())
+    {
+        return FVM_OK;
+    }
+    FVM_Value seconds;
+    const FVM_Result result = fvm_exec_to_number(context, 0, args, &seconds);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    const double target = seconds.number * FVM_FLV_TIME_SCALE;
+    if (stream->media.frames.empty() || !(target >= 0.0 && target <= stream->media.frames.back().time))
+    {
+        return fvm_net::status(context, self, "NetStream.Seek.InvalidTime", true);
+    }
+    stream->time = target;
+    stream->sampled = fvm_net::clock();
+    stream->ticking = true;
+    stream->seeking = true;
+    stream->media.seek(target);
+    return fvm_net::status(context, self, "NetStream.Seek.Notify", false);
+}
+
+
+/* [GC:] EN: Expose the committed playback position in seconds.
+ * RU: Вернуть подтверждённое время воспроизведения в секундах. */
+FVM_Result time(FVM_Context *context, FVM_Object *self, unsigned, const FVM_Value *, FVM_Value *out, void *)
+{
+    const FVM_NetStreamState *stream = fvm_net::state(context, self);
+    if (stream)
+    {
+        fvm_value_number(out, stream->time / FVM_FLV_TIME_SCALE);
+    }
+    return FVM_OK;
+}
+
+
+/* [GC:] EN: Expose counted progress or final source size, starting at zero.
+ * RU: Вернуть число принятых байтов или размер источника, начиная с нуля. */
+template <bool total>
+FVM_Result size(FVM_Context *context, FVM_Object *self, unsigned, const FVM_Value *, FVM_Value *out, void *)
+{
+    const FVM_NetStreamState *stream = fvm_net::state(context, self);
+    if (stream)
+    {
+        FVM_Object *data = fvm_data::state(context, self);
+        const FVM_Value &value = data->properties.find(total ? "total" : "received")->second;
+        fvm_value_number(out, value.type == FVM_VALUE_NUMBER ? value.number : 0.0);
+    }
+    return FVM_OK;
+}
+
+
+/* [GC:] EN: Expose available buffered video duration after the current timestamp.
+ * RU: Вернуть длительность буферизованного видео после текущего времени. */
+FVM_Result buffered(FVM_Context *context, FVM_Object *self, unsigned, const FVM_Value *, FVM_Value *out, void *)
+{
+    const FVM_NetStreamState *stream = fvm_net::state(context, self);
+    if (stream)
+    {
+        fvm_value_number(out, stream->media.frames.empty() ? 0.0 :
+            (stream->media.frames.back().time - stream->time) / FVM_FLV_TIME_SCALE);
+    }
+    return FVM_OK;
+}
+}
+
+namespace fvm_net
+{
+
+/* EN: Stable stream callbacks, methods followed by measured properties.
+ * RU: Стабильные привязки методов и измеряемых свойств потока. */
+const fvm_connections::Binding stream_bindings[] = {
+    {FVM_NET_STREAM_CALLBACK_ID, 0, construct},
+    {FVM_NET_STREAM_CALLBACK_ID + 1, "play", play},
+    {FVM_NET_STREAM_CALLBACK_ID + 2, "close", close_stream},
+    {FVM_NET_STREAM_CALLBACK_ID + 3, "pause", pause},
+    {FVM_NET_STREAM_CALLBACK_ID + 4, "seek", seek},
+    {FVM_NET_STREAM_CALLBACK_ID + 5, "time", time},
+    {FVM_NET_STREAM_CALLBACK_ID + 6, "bytesLoaded", size<false>},
+    {FVM_NET_STREAM_CALLBACK_ID + 7, "bytesTotal", size<true>},
+    {FVM_NET_STREAM_CALLBACK_ID + 8, "bufferLength", buffered},
+    {FVM_NET_STREAM_CALLBACK_ID + 9, "attachVideo", attach},
+    {0, 0, 0}};
+
+
+/* [GC:] EN/RU: See net_stream.hpp. / См. net_stream.hpp. */
+FVM_NetStreamState *state(FVM_Context *context, FVM_Object *object)
+{
+    return object && object->owner == context && object->resource_kind == FVM_RESOURCE_NET_STREAM &&
+        object->release_resource == release ? static_cast<FVM_NetStreamState *>(object->resource) : 0;
+}
+}

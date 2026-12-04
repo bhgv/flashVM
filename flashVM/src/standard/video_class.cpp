@@ -3,6 +3,7 @@
  * RU: Размещённые видеоповерхности и настройки воспроизведения для AVM1.
  */
 #include "video_class.hpp"
+#include "connection/net_stream.hpp"
 #include "bitmap_state.hpp"
 #include "movieclip_video.hpp"
 #include "../swf/video.hpp"
@@ -218,6 +219,9 @@ FVM_Result fvm_video_stage(FVM_Context *context, Properties &globals)
     entry.callback = clear;
     prototype->methods["clear"] = entry;
     prototype->attributes["clear"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_VIDEO_CLASS_VERSION;
+    entry.callback = fvm_net::attach;
+    prototype->methods["attachVideo"] = entry;
+    prototype->attributes["attachVideo"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_VIDEO_CLASS_VERSION;
     entry.callback = construct;
     entry.root = klass;
     entry.userdata = klass;

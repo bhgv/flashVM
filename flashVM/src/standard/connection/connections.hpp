@@ -11,6 +11,7 @@
 
 #define FVM_XML_SOCKET_CLASS_VERSION 0x0008U /* Ignore the XMLSocket global before SWF5. */
 #define FVM_LOCAL_CONNECTION_CLASS_VERSION 0x0080U /* Ignore LocalConnection before SWF6. */
+#define FVM_SYSTEM_NAMESPACE_VERSION 0x0080U /* Ignore the System global before SWF6. */
 
 namespace fvm_connections
 {
@@ -64,6 +65,10 @@ FVM_Result construct(FVM_Context *, FVM_Object *, unsigned int, const FVM_Value 
 FVM_Result stage_xml_socket(FVM_Context *, Properties &);
 FVM_Result stage_local_connection(FVM_Context *, Properties &);
 
+/* [GC:] EN: Stage the System.security namespace and its policy registration method.
+ * RU: Подготовить пространство System.security и метод регистрации политики. */
+FVM_Result stage_socket_security(FVM_Context *, Properties &);
+
 
 /* [GC:] EN: Poll ready events of one service and set pending for later owner turns.
  * RU: Опросить готовые события службы и выставить pending для последующих проходов владельца. */
@@ -78,6 +83,7 @@ void close_local_connections(FVM_Context *);
 
 extern const Binding xml_socket_bindings[];   /* Terminated XMLSocket callback table. */
 extern const Binding local_connection_bindings[]; /* Terminated LocalConnection callback table. */
+extern const Binding socket_security_bindings[]; /* Terminated System.security callback table. */
 }
 
 

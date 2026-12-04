@@ -13,6 +13,7 @@
 #include "../standard/movieclip_state.hpp"
 #include "../standard/movieclip_button.hpp"
 #include "../standard/video_class.hpp"
+#include "../standard/connection/net_stream.hpp"
 #include "../standard/movieclip_effects.hpp"
 #include "../standard/movie_loader.hpp"
 #include "../standard/movieclip_video.hpp"
@@ -398,6 +399,10 @@ capture_callback(FVM_Context *c,
     if (!dst.builtin)
     {
         dst.builtin = fvm_video_callback_id(fn);
+    }
+    if (!dst.builtin)
+    {
+        dst.builtin = fvm_net::callback_id(fn);
     }
     if (!dst.builtin)
     {
@@ -2060,6 +2065,10 @@ FVM_NativeEntry restore_callback(FVM_Context *c,
         if (!dst.callback)
         {
             dst.callback = fvm_video_callback_from_id(src.builtin);
+        }
+        if (!dst.callback)
+        {
+            dst.callback = fvm_net::callback_from_id(src.builtin);
         }
         if (!dst.callback)
         {

@@ -187,20 +187,7 @@ FVM_Result put(FVM_Context *c, FVM_Object *self, unsigned int argc, const FVM_Va
     for (unsigned int axis = 0; axis < 2; ++axis)
     {
         FVM_Value coordinate;
-        r = coordinate_at(c, value, axis, coordinate);
-        if (r != FVM_OK)
-        {
-            return r;
-        }
-        if (Property == 6)
-        {
-            r = fvm_object_set(c, self, names[axis + 2], &coordinate);
-        }
-        else if (Property == 5)
-        {
-            r = side(c, self, axis, false, coordinate);
-        }
-        else
+        if (Property == 4)
         {
             double origin = 0, target = 0;
             FVM_Value extent, changed;
@@ -208,6 +195,10 @@ FVM_Result put(FVM_Context *c, FVM_Object *self, unsigned int argc, const FVM_Va
             if (r == FVM_OK)
             {
                 r = number(c, self, names[axis], origin);
+            }
+            if (r == FVM_OK)
+            {
+                r = coordinate_at(c, value, axis, coordinate);
             }
             if (r == FVM_OK)
             {
@@ -220,6 +211,15 @@ FVM_Result put(FVM_Context *c, FVM_Object *self, unsigned int argc, const FVM_Va
             if (r == FVM_OK)
             {
                 r = fvm_object_set(c, self, names[axis + 2], &changed);
+            }
+        }
+        else
+        {
+            r = coordinate_at(c, value, axis, coordinate);
+            if (r == FVM_OK)
+            {
+                r = Property == 5 ? side(c, self, axis, false, coordinate)
+                                  : fvm_object_set(c, self, names[axis + 2], &coordinate);
             }
         }
         if (r != FVM_OK)

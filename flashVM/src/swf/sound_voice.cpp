@@ -17,14 +17,16 @@ struct FVM_SWFSoundVoice
     FVM_SWFSoundVoiceInfo info; /* Retain copied geometry and the next sequential frame position. */
     size_t segment;             /* Cache the current envelope interpolation segment across reads. */
     unsigned long script_instance; /* Native AVM1 identity or zero for an authored StartSound. */
-    double left_gain, right_gain; /* Initial channel gains, applied by the mixer after conversion. */
+    double gains[FVM_SCRIPT_SOUND_MATRIX_SIZE]; /* Initial stereo gains applied after conversion. */
 
 
     /* Initialize every progress field before partially fallible preparation. */
-    FVM_SWFSoundVoice() : segment(0), script_instance(0), left_gain(1), right_gain(1)
+    FVM_SWFSoundVoice() : segment(0), script_instance(0)
     {
         std::memset(&info, 0, sizeof(info));
         info.struct_size = sizeof(info);
+        gains[FVM_SCRIPT_SOUND_LL] = gains[FVM_SCRIPT_SOUND_RR] = 1;
+        gains[FVM_SCRIPT_SOUND_LR] = gains[FVM_SCRIPT_SOUND_RL] = 0;
     }
 };
 
@@ -156,7 +158,7 @@ static FVM_Result prepare_voice(FVM_Context *context, const FVM_SWFSoundEvent &e
         if (script)
         {
             voice->script_instance = script->instance;
-            fvm_script_sound_gains(script->volume, script->pan, &voice->left_gain, &voice->right_gain);
+            fvm_script_sound_gains(script->volume, script->transform, voice->gains);
         }
         *out = voice;
         return FVM_OK;
@@ -210,10 +212,9 @@ extern "C" FVM_Result fvm_script_sound_open(FVM_Context *context, const FVM_Scri
 
 
 /* EN/RU: See script_sound.h. / См. script_sound.h. */
-extern "C" unsigned long fvm_script_sound_voice_gains(const FVM_SWFSoundVoice *voice, double *left, double *right)
+extern "C" unsigned long fvm_script_sound_voice_gains(const FVM_SWFSoundVoice *voice, double *matrix)
 {
-    *left = voice->left_gain;
-    *right = voice->right_gain;
+    std::memcpy(matrix, voice->gains, sizeof(voice->gains));
     return voice->script_instance;
 }
 
@@ -279,8 +280,7 @@ extern "C" FVM_Result fvm_swf_sound_voice_clone(const FVM_SWFSoundVoice *source,
         copy->info = source->info;
         copy->segment = source->segment;
         copy->script_instance = source->script_instance;
-        copy->left_gain = source->left_gain;
-        copy->right_gain = source->right_gain;
+        std::memcpy(copy->gains, source->gains, sizeof(copy->gains));
         *out = copy;
         return FVM_OK;
     }

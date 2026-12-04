@@ -48,8 +48,36 @@ a Boolean result. The quota dialog and remote SharedObject APIs remain open.
 
 SOL support covers AMF0 scalars, anonymous objects, sparse arrays, dense
 array input, dates, XML documents and complex-object references. The writer
-uses ECMA Array records and skips functions and native handles. Typed classes
-and AMF3 remain open. The maximum file size is 1 MiB. An embedder without
+uses ECMA Array records and skips functions and native handles. The maximum file size is 1 MiB. AMF3 remains open. An embedder without
 a storage callback keeps local objects for the lifetime of the context.
+
+
+## Restore a registered class
+
+Register the same class name before opening its record on every run. AMF0
+stores the alias and the object's enumerable data. On reload, the receiving
+movie supplies its own prototype and constructor. Give the constructor
+defaults that preserve the stored values.
+
+```actionscript
+function Preferences() {
+    if (this.volume == undefined) {
+        this.volume = 70;
+    }
+}
+Object.registerClass("demo.Preferences", Preferences);
+var settings = SharedObject.getLocal("preferences");
+if (settings != null && settings.data.audio == undefined) {
+    settings.data.audio = new Preferences();
+    settings.flush();
+}
+```
+
+The constructor sees the decoded object and can obtain the same fully loaded
+record through `getLocal()`. An unknown alias restores as an ordinary Object.
+Reading a malformed record finishes before any user constructor runs. Typed
+arguments read from LocalConnection remain ordinary data objects.
+[Alias resolution](../src/standard/shared/sol_class.cpp) ·
+[Typed round trip](../tests/avm1_typed_shared_object.cpp)
 
 [Runtime](../src/standard/shared/shared_object.cpp) · [Player regression](../frontend/tests/shared_object_storage.py)

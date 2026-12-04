@@ -4,7 +4,7 @@
 
 ## Cancellation since v0.680
 
-Original options/loader structures keep their ABI. [FVM_NetControl](../ports/network/socket.h#L23) in
+Original options/loader structures keep their ABI. [FVM_NetControl](../ports/network/socket.h#L24) in
 [socket.h](../ports/network/socket.h) contains cancelled and borrowed userdata.
 A null callback disables cancellation; nonzero requests it. Keep callback/state
 alive until return. It runs on the transfer thread: it must be short, thread-safe,
@@ -15,7 +15,7 @@ unchanged socket options and control. [fvm_desktop_socket_request_init](../front
 all fields without startup (1 success, 0 null).
 [fvm_desktop_socket_fetch_controlled](../frontend/common/socket_http.h#L75) uses the ordinary fetch signature; userdata
 is null for defaults or points to this request. [fvm_desktop_http_fetch_controlled](../frontend/common/http.h#L41)
-in [http.h](../frontend/common/http.h) instead accepts null or [FVM_NetControl](../ports/network/socket.h#L23).
+in [http.h](../frontend/common/http.h) instead accepts null or [FVM_NetControl](../ports/network/socket.h#L24).
 The original libcurl callback still rejects nonnull userdata.
 
 Cancellation returns [FVM_ERROR](../include/flashvm/flashvm.h#L45) without publishing resolved. Sink errors retain
@@ -244,6 +244,6 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_DesktopTransferFetch` | callback typedef | [frontend/common/transfer.h:27](../frontend/common/transfer.h#L27) |
 | `FVM_DesktopTransferOptions` | struct | [frontend/common/transfer.h:39](../frontend/common/transfer.h#L39) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `FVM_NetControl` | struct | [ports/network/socket.h:23](../ports/network/socket.h#L23) |
+| `FVM_NetControl` | struct | [ports/network/socket.h:24](../ports/network/socket.h#L24) |
 | `FVM_SocketHTTPRequest` | struct | [frontend/common/socket_http.h:61](../frontend/common/socket_http.h#L61) |
 <!-- source-links:end -->

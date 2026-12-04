@@ -20,7 +20,7 @@ struct FVM_SWFSoundMixerSlot
     size_t release_frames;        /* Total opt-in stop-by-ID release duration; zero means normal voice. */
     size_t release_left;          /* Remaining output frames including the zero endpoint. */
     unsigned long script_instance; /* AVM1 playback owner, or zero for timeline voices. */
-    double gains[FVM_SWF_SOUND_MIXER_CHANNELS]; /* Left and right sound percentages after normalization. */
+    double gains[FVM_SCRIPT_SOUND_MATRIX_SIZE]; /* Native stereo routing including overall volume. */
     bool converted;               /* Use rational conversion only for mismatched source/output geometry. */
     bool ready;                   /* Left/right lookahead has been initialized by a validated read. */
     bool left_valid;              /* A current source frame remains audible even after voice lookahead reaches
@@ -35,7 +35,8 @@ struct FVM_SWFSoundMixerSlot
         : voice(0), sound_id(0), source_rate(0), source_channels(0), phase(0), release_frames(0), release_left(0),
           script_instance(0), converted(false), ready(false), left_valid(false), right_valid(false)
     {
-        gains[0] = gains[1] = 1;
+        gains[FVM_SCRIPT_SOUND_LL] = gains[FVM_SCRIPT_SOUND_RR] = 1;
+        gains[FVM_SCRIPT_SOUND_LR] = gains[FVM_SCRIPT_SOUND_RL] = 0;
     }
 };
 
@@ -84,14 +85,15 @@ static void release_slot(FVM_SWFSoundMixer *, size_t);
 
 
 /* EN/RU: See script_sound.h. / См. script_sound.h. */
-extern "C" void fvm_script_sound_gains(int volume, int pan, double *left, double *right)
+extern "C" void fvm_script_sound_gains(int volume, const int *transform, double *gains)
 {
     const int limit = FVM_SCRIPT_SOUND_GAIN_MAX;
     volume = volume < 0 ? 0 : volume > limit ? limit : volume;
-    pan = pan < -limit ? -limit : pan > limit ? limit : pan;
-    const double level = static_cast<double>(volume) / limit;
-    *left = pan > 0 ? level * (limit - pan) / limit : level;
-    *right = pan < 0 ? level * (limit + pan) / limit : level;
+    for (unsigned int i = 0; i < FVM_SCRIPT_SOUND_MATRIX_SIZE; ++i)
+    {
+        const int coefficient = transform[i] < 0 ? 0 : transform[i] > limit ? limit : transform[i];
+        gains[i] = static_cast<double>(volume * coefficient) / (limit * limit);
+    }
 }
 
 
@@ -114,7 +116,7 @@ extern "C" FVM_Result fvm_script_sound_mixer_control(FVM_SWFSoundMixer *mixer, F
         }
         if (request->operation == FVM_SCRIPT_SOUND_TRANSFORM)
         {
-            fvm_script_sound_gains(request->volume, request->pan, &slot.gains[0], &slot.gains[1]);
+            fvm_script_sound_gains(request->volume, request->transform, slot.gains);
         }
         else if (request->operation == FVM_SCRIPT_SOUND_STOP)
         {
@@ -411,7 +413,7 @@ fvm_swf_sound_mixer_submit_prepared_bounded(FVM_SWFSoundMixer *mixer, FVM_SWFSou
             FVM_SWFSoundMixerSlot &slot = mixer->slots[i];
             slot.sound_id = progress.sound_id;
             slot.voice = *voice;
-            slot.script_instance = fvm_script_sound_voice_gains(*voice, &slot.gains[0], &slot.gains[1]);
+            slot.script_instance = fvm_script_sound_voice_gains(*voice, slot.gains);
             slot.source_rate = progress.sample_rate;
             slot.source_channels = progress.channels;
             slot.phase = 0;
@@ -500,7 +502,7 @@ static bool source_frame(FVM_SWFSoundMixerSlot &slot, unsigned int output_channe
     {
         return false;
     }
-    if (output_channels == FVM_SWF_SOUND_MONO_CHANNELS)
+    if (output_channels == FVM_SWF_SOUND_MONO_CHANNELS && !slot.script_instance)
     {
         long sum = slot.source_channels == FVM_SWF_SOUND_MONO_CHANNELS
                        ? (long)raw[0] * (long)FVM_SWF_SOUND_MIXER_CHANNELS
@@ -509,6 +511,7 @@ static bool source_frame(FVM_SWFSoundMixerSlot &slot, unsigned int output_channe
         long magnitude = sum < 0 ? -sum : sum;
         long average = magnitude / (long)FVM_SWF_SOUND_MIXER_CHANNELS;
         out[0] = sum < 0 ? -average : average;
+        out[1] = out[0];
     }
     else
     {
@@ -516,6 +519,29 @@ static bool source_frame(FVM_SWFSoundMixerSlot &slot, unsigned int output_channe
         out[1] = slot.source_channels == FVM_SWF_SOUND_MONO_CHANNELS ? raw[0] : raw[1];
     }
     return true;
+}
+
+
+/* EN: Route a styled frame through the stereo matrix before final mix saturation.
+ * RU: Направить подготовленный кадр через матрицу стерео до ограничения суммы. */
+static void add_frame(const FVM_SWFSoundMixerSlot &slot, unsigned int channels, double left, double right,
+    double release, long *sum)
+{
+    if (slot.script_instance)
+    {
+        const double left_in = left;
+        left = left_in * slot.gains[FVM_SCRIPT_SOUND_LL] + right * slot.gains[FVM_SCRIPT_SOUND_LR];
+        right = left_in * slot.gains[FVM_SCRIPT_SOUND_RL] + right * slot.gains[FVM_SCRIPT_SOUND_RR];
+        if (channels == FVM_SWF_SOUND_MONO_CHANNELS)
+        {
+            left = (left + right) * 0.5;
+        }
+    }
+    sum[0] += static_cast<long>(left * release);
+    if (channels != FVM_SWF_SOUND_MONO_CHANNELS)
+    {
+        sum[1] += static_cast<long>(right * release);
+    }
 }
 
 
@@ -533,21 +559,17 @@ static bool converted_slice(FVM_SWFSoundMixer *mixer, FVM_SWFSoundMixerSlot &slo
     }
     for (size_t frame = 0; frame < frames && slot.left_valid; ++frame)
     {
-        for (unsigned int channel = 0; channel < channels; ++channel)
+        double samples[FVM_SWF_SOUND_MIXER_CHANNELS];
+        for (unsigned int channel = 0; channel < FVM_SWF_SOUND_MIXER_CHANNELS; ++channel)
         {
             long left = slot.left[channel];
             long right = slot.right_valid ? slot.right[channel] : left;
             /* Products fit exactly in a double, avoiding non-C++98 64-bit integer extensions.
              * One final division/truncation rounds this voice toward zero before wide summation. */
-            double value = ((double)left * (rate - slot.phase) + (double)right * slot.phase) / rate;
-            if (slot.release_frames)
-            {
-                value *= (double)(slot.release_left - 1) / (slot.release_frames - 1);
-            }
-            const double gain = channels == FVM_SWF_SOUND_MONO_CHANNELS
-                ? (slot.gains[0] + slot.gains[1]) * 0.5 : slot.gains[channel];
-            mixer->sum[frame * channels + channel] += (long)(value * gain);
+            samples[channel] = ((double)left * (rate - slot.phase) + (double)right * slot.phase) / rate;
         }
+        const double release = slot.release_frames ? (double)(slot.release_left - 1) / (slot.release_frames - 1) : 1.0;
+        add_frame(slot, channels, samples[0], samples[1], release, mixer->sum + frame * channels);
         if (slot.release_frames && --slot.release_left == 0)
         {
             return false; /* The final release frame is exactly zero in every channel. */
@@ -559,7 +581,7 @@ static bool converted_slice(FVM_SWFSoundMixer *mixer, FVM_SWFSoundMixerSlot &slo
             slot.left_valid = slot.right_valid;
             if (slot.left_valid)
             {
-                for (unsigned int channel = 0; channel < channels; ++channel)
+                for (unsigned int channel = 0; channel < FVM_SWF_SOUND_MIXER_CHANNELS; ++channel)
                 {
                     slot.left[channel] = slot.right[channel];
                 }
@@ -620,14 +642,12 @@ mixer_read(FVM_SWFSoundMixer *mixer, size_t frames, short *out, size_t capacity,
             bool released = false;
             for (size_t frame = 0; frame < received / mixer->info.channels; ++frame)
             {
-                double gain = slot.release_frames ? (double)(slot.release_left - 1) / (slot.release_frames - 1) : 1.0;
-                for (unsigned int channel = 0; channel < mixer->info.channels; ++channel)
-                {
-                    size_t j = frame * mixer->info.channels + channel;
-                    const double level = mixer->info.channels == FVM_SWF_SOUND_MONO_CHANNELS
-                        ? (slot.gains[0] + slot.gains[1]) * 0.5 : slot.gains[channel];
-                    mixer->sum[j] += (long)(mixer->source[j] * gain * level);
-                }
+                const double release = slot.release_frames ? (double)(slot.release_left - 1) /
+                    (slot.release_frames - 1) : 1.0;
+                const size_t j = frame * mixer->info.channels;
+                const short right = mixer->info.channels == FVM_SWF_SOUND_MONO_CHANNELS ?
+                    mixer->source[j] : mixer->source[j + 1];
+                add_frame(slot, mixer->info.channels, mixer->source[j], right, release, mixer->sum + j);
                 if (slot.release_frames && --slot.release_left == 0)
                 {
                     released = true;

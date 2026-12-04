@@ -3,6 +3,7 @@
  * RU: Независимый декодер и одно изображение вывода для каждого экземпляра видео.
  */
 #include "movieclip_video.hpp"
+#include "connection/net_stream.hpp"
 #include "bitmap_state.hpp"
 #include "movieclip_storage.hpp"
 #include "stage_update.hpp"
@@ -49,18 +50,21 @@ void release(void *data)
 /* [GC:] EN: Build the display geometry once, then replace pixels while preserving its identity.
  * RU: Создать геометрию один раз и заменять пиксели с сохранением её идентичности. */
 FVM_Result show(FVM_Context *context, FVM_Object *state, unsigned width, unsigned height, bool alpha,
-    bool smoothing, fvm_detail::vector<unsigned char> &pixels)
+    bool smoothing, unsigned display_width, unsigned display_height, fvm_detail::vector<unsigned char> &pixels)
 {
     FVM_Object *existing = 0;
     if (private_object(state, "swf_video_surface", existing) == FVM_OK)
     {
         FVM_BitmapState *bitmap = fvm_bitmap_pixels(existing);
-        if (!bitmap || bitmap->disposed || bitmap->width != width || bitmap->height != height)
+        if (!bitmap || bitmap->disposed)
         {
             return FVM_INVALID_ARGUMENT;
         }
-        bitmap->pixels.swap(pixels);
-        return FVM_OK;
+        if (bitmap->width == width && bitmap->height == height)
+        {
+            bitmap->pixels.swap(pixels);
+            return FVM_OK;
+        }
     }
 
     FVM_Value bitmap;
@@ -82,8 +86,10 @@ FVM_Result show(FVM_Context *context, FVM_Object *state, unsigned width, unsigne
     source->properties["bitmap_data"] = bitmap;
     bindings->indexed[1] = object(source);
     FVM_SWFShape shape;
-    fvm_swf_bitmap_geometry(1, width, height,
+    fvm_swf_bitmap_geometry(1, display_width, display_height,
         smoothing ? FVM_SWF_FILL_BITMAP_CLIPPED : FVM_SWF_FILL_BITMAP_CLIPPED_NEAREST, shape);
+    shape.paints[0].bitmap_matrix.xx = static_cast<double>(display_width) / width;
+    shape.paints[0].bitmap_matrix.yy = static_cast<double>(display_height) / height;
     result = fvm_swf_shape_build(context, shape, &definition, bindings);
     if (result == FVM_OK)
     {
@@ -245,6 +251,10 @@ FVM_Result fvm_movieclip_update_video(FVM_Context *context, FVM_Object *clip, FV
     {
         return FVM_OK;
     }
+    if (fvm_net::attached(state))
+    {
+        return FVM_OK;
+    }
     if (private_object(symbol, "video_packets", packets) != FVM_OK || packets->owner != context)
     {
         return FVM_INVALID_ARGUMENT;
@@ -323,7 +333,7 @@ FVM_Result fvm_movieclip_update_video(FVM_Context *context, FVM_Object *clip, FV
         if (result == FVM_OK && !rgba.empty())
         {
             result = show(context, state, (unsigned)fields[0], (unsigned)fields[1], fields[3] == FVM_VIDEO_VP6_ALPHA,
-                fields[5] != 0, rgba);
+                fields[5] != 0, (unsigned)fields[0], (unsigned)fields[1], rgba);
         }
         else if (result == FVM_OK && state->properties.find("swf_video_surface") != state->properties.end() &&
                  cache->position < 0)
@@ -346,4 +356,22 @@ FVM_Result fvm_movieclip_update_video(FVM_Context *context, FVM_Object *clip, FV
         fvm_movieclip_reset_video(clip);
     }
     return result;
+}
+
+
+/* [GC:] EN/RU: See movieclip_video.hpp. / См. movieclip_video.hpp. */
+FVM_Result fvm_movieclip_present_video(FVM_Context *context, FVM_Object *state, FVM_Object *symbol,
+    unsigned width, unsigned height, const fvm_detail::vector<unsigned char> &rgba)
+{
+    unsigned long display_width = 0, display_height = 0, smoothing = 0;
+    if (integer_field(symbol, "video_width", FVM_VIDEO_MAX_EXTENT, display_width) != FVM_OK ||
+        integer_field(symbol, "video_height", FVM_VIDEO_MAX_EXTENT, display_height) != FVM_OK ||
+        (integer_field(state, "video_smoothing", 1, smoothing) != FVM_OK &&
+         integer_field(symbol, "video_smoothing", 1, smoothing) != FVM_OK))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    fvm_detail::vector<unsigned char> pixels(rgba);
+    return show(context, state, width, height, false, smoothing != 0, static_cast<unsigned>(display_width),
+        static_cast<unsigned>(display_height), pixels);
 }

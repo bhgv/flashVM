@@ -10,6 +10,16 @@
 #include "../details/hash_table.hpp"
 
 
+/* EN: Move the second character horizontally by this adjustment to the first advance.
+ * RU: Сдвинуть второй символ поправкой к шагу первого. */
+struct FVM_SWFFontPair
+{
+    unsigned int left; /* First character code in the face. */
+    unsigned int right; /* Second character code in the face. */
+    long adjustment; /* Signed increment in the face's own font units. */
+};
+
+
 /* EN: Own the contours indexed by glyph number in one embedded font.
  * RU: Владеть контурами по номеру глифа в одном встроенном шрифте. */
 struct FVM_SWFFont
@@ -23,6 +33,7 @@ struct FVM_SWFFont
     fvm_detail::string name; /* Counted font family from DefineFont2/3. */
     fvm_detail::vector<unsigned int> codes; /* Character code paired with each glyph. */
     fvm_detail::vector<long> advances; /* Optional signed advances in glyph order. */
+    fvm_detail::vector<FVM_SWFFontPair> pairs; /* Optional adjustment table in source order. */
     fvm_detail::vector<fvm_detail::vector<FVM_PathCommand> > glyphs; /* Cached outlines in units divided by 20. */
 
 
@@ -44,6 +55,7 @@ struct FVM_SWFFont
         name.swap(from.name);
         codes.swap(from.codes);
         advances.swap(from.advances);
+        pairs.swap(from.pairs);
         glyphs.swap(from.glyphs);
     }
 };

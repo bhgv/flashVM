@@ -108,8 +108,9 @@ Use nonzero fill for combined contours. [Contract and evidence](TEXT_UNDERLINE.m
 
 setTextFormat changes current text; setNewTextFormat changes future text.
 Replacing text uses a copy of the future format. get methods return independent
-TextFormat objects. Unimplemented properties in these snapshots remain null;
-this is an explicit difference from complete AS2 getTextFormat results.
+TextFormat objects. Uniform snapshots report `bullet = false` and empty
+`url` and `target` values. A field created by `createTextField` starts with
+zero leading.
 Character-range formatting writes remain UNSUPPORTED. Numeric formatting
 uses the existing primitive ToNumber subset; text requires a UTF-8 string and
 multiline/wordWrap require booleans. Full AS coercion and SWF-version gating are
@@ -163,7 +164,7 @@ spans, selection, input events, CSS and HTML editing remain unimplemented.
 independent snapshots of the uniform current style for a nonempty valid range.
 The single-index overload addresses one UTF-16 unit and therefore cannot select
 only half of a supplementary character. Empty/out-of-range reads return
-INVALID_ARGUMENT. Unimplemented format properties still remain null. Partial
+INVALID_ARGUMENT. Partial
 `setTextFormat` writes and argument-bearing `getNewTextFormat` stay UNSUPPORTED.
 
 The AS2 reference establishes the half-open range and overload signatures;

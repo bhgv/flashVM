@@ -14,6 +14,7 @@
 #include "../swf/display_filters.hpp"
 #include "../swf/retained_bytes.hpp"
 #include "flashvm/property.h"
+#include <cstring>
 
 namespace
 {
@@ -284,10 +285,7 @@ FVM_Result cache_get(FVM_Context *, FVM_Object *self, unsigned int, const FVM_Va
     FVM_Object *data = 0;
     if (effect_state(self, data) == FVM_OK)
     {
-        const Properties::const_iterator value = data->properties.find(cache_key);
-        const bool requested = value != data->properties.end() && value->second.type == FVM_VALUE_NUMBER &&
-            value->second.number != 0;
-        fvm_value_boolean(out, requested || data->properties.find(filters_key) != data->properties.end());
+        fvm_value_boolean(out, fvm_clip_cache_requested(data) || data->properties.find(filters_key) != data->properties.end());
     }
     return FVM_OK;
 }
@@ -319,6 +317,21 @@ FVM_Result cache_put(FVM_Context *context, FVM_Object *self, unsigned int argc, 
     }
     return fvm_stage_request_update(context);
 }
+}
+
+
+/* EN/RU: See clip_filters.hpp. / См. clip_filters.hpp. */
+bool fvm_clip_cache_requested(const FVM_Object *state)
+{
+    for (Properties::const_iterator value = state->properties.begin(); value != state->properties.end(); ++value)
+    {
+        if (value->first.size() == sizeof(cache_key) - 1 &&
+            std::memcmp(value->first.data(), cache_key, sizeof(cache_key) - 1) == 0)
+        {
+            return value->second.type == FVM_VALUE_NUMBER && value->second.number != 0;
+        }
+    }
+    return false;
 }
 
 

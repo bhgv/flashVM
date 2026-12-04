@@ -30,19 +30,35 @@ struct Audio
 {
     FVM_SWFSoundMixer *mixer;
     unsigned starts, stops;
+    unsigned long ticket;
+    bool finished;
 };
 
 FVM_Result process(FVM_Context *context, FVM_Object *, FVM_ScriptSoundRequest *request, void *userdata)
 {
     Audio &audio = *static_cast<Audio *>(userdata);
+    if (request->operation == FVM_SCRIPT_SOUND_POLL)
+    {
+        if (request->ticket == audio.ticket)
+        {
+            request->outcome = audio.finished ? FVM_SCRIPT_SOUND_COMPLETE : FVM_SCRIPT_SOUND_PENDING;
+            if (audio.finished)
+            {
+                audio.ticket = 0;
+            }
+        }
+        return FVM_OK;
+    }
     if (request->instance && request->operation == FVM_SCRIPT_SOUND_STOP)
     {
         ++audio.stops;
+        audio.ticket = 0;
         return fvm_script_sound_mixer_control(audio.mixer, request);
     }
     if (request->operation == FVM_SCRIPT_SOUND_STOP)
     {
         ++audio.stops;
+        audio.ticket = 0;
         return request->sound_id ? fvm_swf_sound_mixer_stop_id(audio.mixer, request->sound_id)
                                  : fvm_swf_sound_mixer_stop_all(audio.mixer);
     }
@@ -57,6 +73,12 @@ FVM_Result process(FVM_Context *context, FVM_Object *, FVM_ScriptSoundRequest *r
     if (result == FVM_OK)
     {
         result = fvm_swf_sound_mixer_submit_prepared(audio.mixer, &voice);
+        if (result == FVM_OK)
+        {
+            audio.ticket = request->ticket;
+            audio.finished = false;
+            request->outcome = FVM_SCRIPT_SOUND_PENDING;
+        }
     }
     fvm_swf_sound_voice_close(voice);
     return result;
@@ -99,6 +121,35 @@ double number(FVM_Context *context, FVM_Object *object, const char *name)
     CHECK(fvm_object_get(context, object, name, &result) == FVM_OK && result.type == FVM_VALUE_NUMBER);
     return result.number;
 }
+
+struct Completion
+{
+    FVM_Object *receiver;
+    FVM_Value start[2];
+    unsigned calls;
+};
+
+FVM_Result complete(FVM_Context *context, FVM_Object *self, unsigned argc, const FVM_Value *, FVM_Value *out,
+    void *userdata)
+{
+    Completion &completion = *static_cast<Completion *>(userdata);
+    CHECK(self == completion.receiver && argc == 0);
+    CHECK(fvm_script_sound_poll(context) == FVM_OK);
+    ++completion.calls;
+    if (completion.calls == 1)
+    {
+        call(context, self, "start", 2, completion.start);
+    }
+    fvm_value_undefined(out);
+    return FVM_OK;
+}
+
+unsigned long pins(FVM_Context *context, FVM_Object *object)
+{
+    unsigned long count = 0;
+    CHECK(fvm_gc_pin_count(context, object, &count) == FVM_OK);
+    return count;
+}
 }
 
 int main()
@@ -113,7 +164,7 @@ int main()
         fvm_standard_install(context) == FVM_OK);
     FVM_Object *root = 0;
     CHECK(fvm_swf_root(context, &root) == FVM_OK && fvm_script_sound_has_exports(root));
-    Audio audio = {0, 0, 0};
+    Audio audio = {0, 0, 0, 0, false};
     CHECK(fvm_swf_sound_mixer_create(rate, 2, 4, &audio.mixer) == FVM_OK &&
         fvm_script_sound_set_callback(context, process, &audio) == FVM_OK);
     FVM_Object *object = 0;
@@ -132,8 +183,11 @@ int main()
     FVM_Value start[2];
     fvm_value_number(start, 3.5 / rate);
     fvm_value_number(start + 1, 2);
+    Completion completion = {object, {start[0], start[1]}, 0};
+    CHECK(fvm_object_define_method_rooted(context, object, "onSoundComplete", complete, &completion, 0) == FVM_OK);
     call(context, object, "start", 2, start);
-    CHECK(audio.starts == 1);
+    CHECK(audio.starts == 1 && pins(context, object) == 2 && fvm_script_sound_poll(context) == FVM_OK &&
+        completion.calls == 0);
     short output[2];
     size_t written = 0;
     CHECK(fvm_swf_sound_mixer_read(audio.mixer, 1, output, 2, &written) == FVM_OK &&
@@ -142,19 +196,48 @@ int main()
     call(context, object, "setPan", 1, &control);
     CHECK(fvm_swf_sound_mixer_read(audio.mixer, 1, output, 2, &written) == FVM_OK &&
         output[0] == 0 && output[1] == -500);
+    FVM_Value transform = call(context, object, "getTransform");
+    CHECK(transform.type == FVM_VALUE_OBJECT && number(context, transform.object, "ll") == 0 &&
+        number(context, transform.object, "rr") == 100);
+    fvm_value_number(&control, 100);
+    CHECK(fvm_object_set(context, transform.object, "lr", &control) == FVM_OK);
+    fvm_value_number(&control, 0);
+    CHECK(fvm_object_set(context, transform.object, "rr", &control) == FVM_OK);
+    call(context, object, "setTransform", 1, &transform);
+    CHECK(fvm_swf_sound_mixer_read(audio.mixer, 1, output, 2, &written) == FVM_OK &&
+        output[0] == -600 && output[1] == 0);
     short later[32];
     CHECK(fvm_swf_sound_mixer_read(audio.mixer, 16, later, 32, &written) == FVM_OK &&
         number(context, object, "position") == 1);
     call(context, object, "stop", 1, &linkage);
     CHECK(audio.stops == 1 && fvm_swf_sound_mixer_read(audio.mixer, 1, output, 2, &written) == FVM_OK &&
         output[0] == 0 && output[1] == 0);
+    CHECK(fvm_script_sound_poll(context) == FVM_OK && completion.calls == 0 && pins(context, object) == 1);
     CHECK(fvm_gc_collect(context, 0) == FVM_OK);
     call(context, object, "start", 2, start);
-    CHECK(audio.starts == 2);
+    const unsigned long first = audio.ticket;
+    call(context, object, "start", 2, start);
+    CHECK(audio.starts == 3 && audio.ticket != first && pins(context, object) == 2);
+    CHECK(fvm_gc_unpin(context, object) == FVM_OK && fvm_gc_collect(context, 0) == FVM_OK &&
+        pins(context, object) == 1);
+    short drained[90];
+    CHECK(fvm_swf_sound_mixer_read(audio.mixer, 45, drained, 90, &written) == FVM_OK);
+    audio.finished = true;
+    CHECK(fvm_script_sound_poll(context) == FVM_OK && completion.calls == 1 &&
+        audio.starts == 4 && pins(context, object) == 1);
+    CHECK(fvm_gc_pin(context, object) == FVM_OK);
+    CHECK(fvm_script_sound_poll(context) == FVM_OK && completion.calls == 1);
+    CHECK(fvm_swf_sound_mixer_read(audio.mixer, 45, drained, 90, &written) == FVM_OK);
+    audio.finished = true;
+    CHECK(fvm_script_sound_poll(context) == FVM_OK && completion.calls == 2 && pins(context, object) == 1);
+    call(context, object, "start", 2, start);
+    CHECK(audio.starts == 5 && pins(context, object) == 2);
+    audio.finished = true;
     const Bytes replacement = audio_movie(false, 8);
     CHECK(fvm_load_memory(context, replacement.begin(), replacement.size()) == FVM_OK);
     call(context, object, "start", 2, start);
-    CHECK(audio.starts == 2);
+    CHECK(audio.starts == 5 && pins(context, object) == 1 && fvm_script_sound_poll(context) == FVM_OK &&
+        completion.calls == 2);
     CHECK(fvm_script_sound_set_callback(context, 0, 0) == FVM_OK);
     fvm_swf_sound_mixer_close(audio.mixer);
     fvm_context_destroy(context);

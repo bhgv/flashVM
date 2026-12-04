@@ -37,6 +37,19 @@ Rectangle, а поля геттеров и сеттеров выбирают а�
 `undefined`, `offsetPoint()` записывает `NaN` в координаты, а
 `inflatePoint()` записывает `NaN` и в координаты, и в размеры.
 
+В загруженном SWF методы включения сохраняют результат `undefined`, если
+сравнение с неопределённой координатой прерывает проверку. Пересечение и
+объединение вызывают переопределённые `isEmpty`, `clone` и `setEmpty` и
+складывают координаты с размерами по правилам AVM1. Для строк это может
+означать конкатенацию перед вычислением ширины. `equals` проверяет класс
+Rectangle и сравнивает его поля с приведением типов. [Операции AVM1](../src/standard/rectangle_avm1.inc)
+
+Трасса Rectangle из корпуса Ruffle прошла до конца с заголовком SWF 8 в
+интерпретаторе и JIT. Совпали 623 строки из 630, включая порядок геттеров,
+сеттеров и вызовов преобразования в проверенных операциях. Семь различий
+относятся к перечислению свойств и прототипа.
+[Эталонный фильм](https://github.com/ruffle-rs/ruffle/tree/b614c26873bd1fb247d8998e3a1108bc2ea50540/tests/tests/swfs/avm1/rectangle)
+
 Это контрольная точка, а не полная совместимость. Точный порядок всех
 getter/valueOf, строковые сравнения, все случаи NaN/Infinity, абстрактное
 сравнение equals и Math overrides требуют эталонных сценариев и доработки.
@@ -70,6 +83,19 @@ computes NaN dimensions. Assigning it to `size` sets both dimensions to
 undefined. With no arguments, `containsPoint()` returns undefined,
 `offsetPoint()` writes NaN to the origin and `inflatePoint()` writes NaN
 to the origin and dimensions.
+
+Loaded containment methods can return undefined when a short-circuited
+comparison encounters a missing coordinate. Intersection and union dispatch
+public `isEmpty`, `clone` and `setEmpty` and compute edges with AVM1 addition.
+String coordinates and dimensions can concatenate before width is computed.
+`equals` checks the Rectangle class and compares its fields with AVM1 coercion.
+[AVM1 operations](../src/standard/rectangle_avm1.inc)
+
+The pinned Rectangle fixture completes with a SWF 8 header in the interpreter
+and JIT. Of 630 trace lines, 623 match, including getter, setter and conversion
+order in the exercised operations. Seven differences concern property and
+prototype enumeration.
+[Reference movie](https://github.com/ruffle-rs/ruffle/tree/b614c26873bd1fb247d8998e3a1108bc2ea50540/tests/tests/swfs/avm1/rectangle)
 
 Complete getter/coercion order, string comparisons, exceptional numeric values,
 abstract equals and overridden Math behavior remain conformance work. Bidirectional loopback TCP uses separate contexts in one process;

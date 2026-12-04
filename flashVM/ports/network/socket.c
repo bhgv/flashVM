@@ -198,9 +198,10 @@ static int net_configure(FVM_NetSocket *s)
 }
 
 
-/* Resolve each request independently; no global socket manager or cached host pointers. */
-FVM_NetSocket *fvm_net_open_controlled(
-    const char *host, const char *port, unsigned long connect_ms, unsigned long total_ms, const FVM_NetControl *control)
+/* EN: Connect with the requested resolver flags. See socket.h for ownership and deadlines.
+ * RU: Подключиться с заданными флагами разрешения адреса. Владение и сроки см. в socket.h. */
+static FVM_NetSocket *net_open_controlled(const char *host, const char *port, unsigned long connect_ms,
+    unsigned long total_ms, const FVM_NetControl *control, int flags)
 {
     FVM_NetSocket *s;
     struct addrinfo hints, *addresses = 0, *address;
@@ -245,6 +246,7 @@ FVM_NetSocket *fvm_net_open_controlled(
     hints.ai_family = AF_UNSPEC;
     hints.ai_socktype = SOCK_STREAM;
     hints.ai_protocol = IPPROTO_TCP;
+    hints.ai_flags = flags;
     if (!net_now(&s->start) || getaddrinfo(host, port, &hints, &addresses))
     {
         goto failed;
@@ -288,6 +290,35 @@ failed:
     }
     fvm_net_close(s);
     return 0;
+}
+
+
+/* EN/RU: See socket.h. / См. socket.h. */
+FVM_NetSocket *fvm_net_open_controlled(
+    const char *host, const char *port, unsigned long connect_ms, unsigned long total_ms, const FVM_NetControl *control)
+{
+    return net_open_controlled(host, port, connect_ms, total_ms, control, 0);
+}
+
+
+/* EN/RU: See socket.h. / См. socket.h. */
+FVM_NetSocket *fvm_net_open_numeric(const char *host, const char *port, unsigned long ms, const FVM_NetControl *control)
+{
+    return net_open_controlled(host, port, ms, ms, control, AI_NUMERICHOST | AI_NUMERICSERV);
+}
+
+
+/* EN/RU: See socket.h. / См. socket.h. */
+int fvm_net_peer_host(FVM_NetSocket *s, char out[FVM_NET_PEER_HOST_BYTES])
+{
+    struct sockaddr_storage address;
+#ifdef _WIN32
+    int size = sizeof(address);
+#else
+    socklen_t size = sizeof(address);
+#endif
+    return s && out && !getpeername(s->handle, (struct sockaddr *)&address, &size) &&
+        !getnameinfo((struct sockaddr *)&address, size, out, FVM_NET_PEER_HOST_BYTES, 0, 0, NI_NUMERICHOST);
 }
 
 

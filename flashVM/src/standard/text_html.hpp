@@ -10,6 +10,7 @@
 #define FVM_TEXT_HTML_MAX_NESTING 64U        /* Bound nested font color changes. */
 #define FVM_TEXT_HTML_MAX_BYTES 65536U       /* Bound source markup before plain-text limits. */
 #define FVM_TEXT_HTML_STATE "_html_state"    /* Managed original markup and ordered spans. */
+#define FVM_TEXT_HTML_KERNING_MIN_VERSION 8U  /* FONT kerning attribute on authored SWF text. */
 
 
 /* EN: One contiguous plain-text range with the active HTML ink.
@@ -22,15 +23,18 @@ struct FVM_TextHTMLRun
 };
 
 
-/* EN: Parse UTF-8 markup to plain content and contiguous color spans.
- * RU: Преобразовать разметку UTF-8 в открытый текст и цветовые диапазоны. */
+/* EN: Parse markup to plain text and color spans. Replace inherited kerning
+ * only if all actual text has the same effective kerning setting.
+ * RU: Разобрать разметку на текст и цветовые диапазоны. Заменить
+ * унаследованный кернинг, если он одинаков для всего текста. */
 FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vector<char> &plain,
-    fvm_detail::vector<FVM_TextHTMLRun> &runs);
+    fvm_detail::vector<FVM_TextHTMLRun> &runs, bool &kerning);
 
 
 /* [GC:] EN: Prepare counted plain text and managed HTML metadata before editing the field.
  * RU: Подготовить строку и управляемые параметры HTML до изменения поля. */
-FVM_Result fvm_text_html_prepare(FVM_Context *, const FVM_Value &source, FVM_Value &plain, FVM_Object *&state);
+FVM_Result fvm_text_html_prepare(FVM_Context *, const FVM_Value &source, FVM_Value &plain, FVM_Object *&state,
+    bool &kerning);
 
 
 /* [GC:] EN: Read validated color runs from a field's managed HTML record.

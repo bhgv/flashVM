@@ -2,7 +2,7 @@
 
 ## Model
 
-Each [`FVM_Context`](../src/core/runtime.hpp#L302) owns its objects. A full mark-and-sweep pass begins at the VM global object and all explicitly pinned objects. It traces own named properties, numeric indexed properties, prototypes and metatables. It therefore collects **cycles** that are unreachable from roots; reference counting alone cannot do this.
+Each [`FVM_Context`](../src/core/runtime.hpp#L305) owns its objects. A full mark-and-sweep pass begins at the VM global object and all explicitly pinned objects. It traces own named properties, numeric indexed properties, prototypes and metatables. It therefore collects **cycles** that are unreachable from roots; reference counting alone cannot do this.
 
 Automatic collection uses two native threads for copied graph tracing and
 physical memory release. The context owner publishes roots and commits the
@@ -38,7 +38,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:302](../src/core/runtime.hpp#L302) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:305](../src/core/runtime.hpp#L305) |
 | `fvm_gc_collect` | function | [include/flashvm/gc.h:54](../include/flashvm/gc.h#L54) |
 | `FVM_GC_FULL` | macro / define | [include/flashvm/gc.h:26](../include/flashvm/gc.h#L26) |
 | `fvm_gc_mode` | function | [include/flashvm/gc.h:43](../include/flashvm/gc.h#L43) |

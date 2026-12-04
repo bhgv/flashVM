@@ -17,4 +17,8 @@
 #define FVM_SFNT_FONT3_EM 10240L /* Half-resolution font units for DefineFont3. */
 #define FVM_SFNT_VALUE_LOW (-32768L) /* Minimum signed glyph coordinate or delta. */
 #define FVM_SFNT_VALUE_HIGH 32767L /* Maximum signed glyph coordinate or delta. */
+#define FVM_SFNT_KERN_HORIZONTAL 1U /* Horizontal kerning, format 0. */
+#define FVM_SFNT_KERN_HEADER_BYTES 14U /* Bytes before the first format-zero pair. */
+#define FVM_SFNT_KERN_PAIR_BYTES 6U /* Two glyph IDs and a signed word adjustment. */
+#define FVM_SFNT_KERN_MAX_PAIRS 10920U /* A subtable's byte length fits an unsigned word. */
 #endif

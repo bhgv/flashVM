@@ -53,6 +53,15 @@ void fvm_base_commit_loaded(FVM_BasePrototypeActivation &);
 /* Return the registry backing Object.registerClass in this context. */
 FVM_Result fvm_base_class_registry(FVM_Context *, FVM_Object **);
 
+/* [GC:] EN: Borrow the registration table captured by the staged Object class.
+ * RU: Заимствовать реестр, захваченный при установке класса Object. */
+FVM_Object *fvm_base_object_class_registry(FVM_Context *, FVM_Object *object_class);
+
+
+/* [GC:] EN: Borrow the registration environment for this movie version.
+ * RU: Заимствовать среду регистрации данной версии фильма. */
+FVM_Object *fvm_base_registry_environment(FVM_Context *, FVM_Object *registry, unsigned int version);
+
 
 /* Read a constructor from a current/transported registry using versioned linkage casing. */
 FVM_Result fvm_base_registered_class(FVM_Context *, FVM_Object *, const fvm_detail::string &, FVM_Object **);

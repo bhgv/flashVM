@@ -295,9 +295,12 @@ struct FVM_ThisCell
 /* [GC:] Объявляем представление состояния сборщика или корней. */
 struct FVM_AudioChannel; /* Host-owned callback state has no managed GC edges. */
 struct FVM_AsyncTask; /* Private owner-side record for a detached ActionScript task. */
+struct FVM_NetStreamState; /* Owner-local native FLV state. */
 struct FVM_XmlSocketConnection; /* Owner-side XMLSocket attempt with a pinned script object. */
+struct FVM_XmlSocketPolicyRegistration; /* Owner-side explicit socket policy endpoint. */
 struct FVM_LocalConnectionState; /* Runtime-scoped LocalConnection mailbox for this owner. */
 struct FVM_StyxRpcMovies; /* Optional paired byte-channel codec state. */
+struct FVM_RasterCache; /* Native raster data retained by an owner and its recordings. */
 
 struct FVM_Context
 /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
@@ -364,7 +367,9 @@ struct FVM_Context
         scheduled_calls;         /* [GC:] Strong pending timer records, ordered by registration. */
     unsigned long last_timer_id; /* Last published ID; zero precedes the first registration. */
     bool timers_dispatching;     /* Prevent recursive polling and destruction during callbacks. */
+    FVM_NetStreamState *net_streams; /* [GC:] Weak list of owner-local FLV decoder states. */
     FVM_XmlSocketConnection *xml_sockets; /* [GC:] Owned TCP attempts with independent instance pins. */
+    FVM_XmlSocketPolicyRegistration *xml_socket_registrations; /* Native registrations owned by this context. */
     FVM_LocalConnectionState *local_connections; /* [GC:] Owner routes and sender pins. */
     bool local_connection_ipc; /* Opt in to same-user process routes on this owner. */
     FVM_AVM1XMLSocketPolicy xml_socket_policy; /* Borrowed host authorization for future connects. */
@@ -411,7 +416,9 @@ struct FVM_Context
                                       notification. */
     FVM_ScriptSoundCallback script_sound_callback; /* Borrowed owner-thread linked-audio provider. */
     void *script_sound_userdata;                  /* Borrowed until provider replacement or teardown. */
-    unsigned long script_sound_sequence;          /* Monotonic numeric Sound instance identities. */
+    unsigned long script_sound_sequence;          /* Monotonic Sound instance and playback identities. */
+    struct FVM_ScriptSoundPending *script_sound_pending; /* [GC:] Owner-local pinned pending receivers. */
+    bool script_sound_dispatching;                 /* Exclude nested completion delivery. */
     fvm_detail::vector<FVM_AudioStopBinding *>
         audio_stop_bindings;          /* Context-owned, always-called native stop controls. */
     fvm_detail::vector<FVM_AudioChannel *>
@@ -488,6 +495,7 @@ struct FVM_Context
     FVM_ThisCell *script_this_cell; /* [GC:] Active and suspended typed this cells. */
     FVM_Object *pending_finalizer;  /* [GC:] Resolved finalizer whose user-code entry is not yet
                                       committed. */
+    FVM_RasterCache *raster_cache;  /* Lazy bitmap cache with no managed heap references. */
     /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
 };
 

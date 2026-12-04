@@ -3,6 +3,7 @@
  * RU: Постановка стандартных загрузок в очередь, доставка прогресса и результата владельцу.
  */
 #include "data_internal.hpp"
+#include "../connection/net_stream.hpp"
 #include "../xml/xml_internal.hpp"
 #include "../../core/native_call_guard.hpp"
 #include "../../core/optional_method.hpp"
@@ -295,7 +296,8 @@ extern "C" FVM_Result fvm_avm1_data_update(FVM_Context *context, FVM_Object *tar
         }
         if (phase == FVM_AVM1_DATA_HTTP_STATUS)
         {
-            if (context->swf_loaded && context->swf_info.version < 8)
+            if (target->resource_kind == FVM_RESOURCE_NET_STREAM ||
+                (context->swf_loaded && context->swf_info.version < 8))
             {
                 return FVM_OK;
             }
@@ -306,6 +308,11 @@ extern "C" FVM_Result fvm_avm1_data_update(FVM_Context *context, FVM_Object *tar
         if (phase == FVM_AVM1_DATA_PROGRESS)
         {
             return FVM_OK;
+        }
+        if (target->resource_kind == FVM_RESOURCE_NET_STREAM)
+        {
+            pending->second = fvm_xml::number(0);
+            return fvm_net::received(context, target, bytes, size, phase == FVM_AVM1_DATA_COMPLETE);
         }
         FVM_Value input;
         fvm_value_undefined(&input);

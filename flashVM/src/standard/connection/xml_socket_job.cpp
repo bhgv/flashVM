@@ -122,8 +122,10 @@ struct FVM_XmlSocketJob
 {
     FVM_PortThread *thread;       /* TCP worker, joined only after quiescence or on teardown. */
     FVM_PortSync *sync;           /* Guards queue links and shared flags. */
-    char host[254];              /* Immutable normalized hostname, including NUL. */
+    char host[FVM_XML_SOCKET_HOST_BYTES]; /* Immutable normalized hostname, including NUL. */
     char port[6];                /* Immutable decimal TCP port, including NUL. */
+    unsigned int destination;    /* Numeric TCP destination port. */
+    FVM_XmlSocketPolicyProbe policy; /* Copied policy endpoints and source identity, or no probes. */
     Queue incoming, outgoing;    /* Copied messages owned by this attempt. */
     bool cancelled;              /* Owner no longer accepts events. */
     bool connected;              /* TCP establishment was published. */
@@ -132,7 +134,8 @@ struct FVM_XmlSocketJob
 
 
     /* EN: Initialize flags before publication. / RU: Инициализировать флаги до публикации. */
-    FVM_XmlSocketJob() : thread(0), sync(0), cancelled(false), connected(false), initial_delivered(false), finished(false)
+    FVM_XmlSocketJob() : thread(0), sync(0), destination(0), policy(), cancelled(false), connected(false),
+        initial_delivered(false), finished(false)
     {
     }
 };
@@ -267,8 +270,9 @@ void worker(void *opaque)
 {
     FVM_XmlSocketJob *job = static_cast<FVM_XmlSocketJob *>(opaque);
     const FVM_NetControl control = {cancelled, job};
-    FVM_NetSocket *socket =
-        fvm_net_open_controlled(job->host, job->port, FVM_NET_CONNECT_MS, FVM_NET_CONNECT_MS, &control);
+    FVM_NetSocket *socket = job->policy.count
+        ? fvm_xml_socket_policy_open(job->host, job->port, job->destination, job->policy, &control)
+        : fvm_net_open_controlled(job->host, job->port, FVM_NET_CONNECT_MS, FVM_NET_CONNECT_MS, &control);
     if (socket)
     {
         fvm_port_sync_lock(job->sync);
@@ -292,7 +296,7 @@ void worker(void *opaque)
 
 
 /* EN/RU: See xml_socket_job.hpp. / См. xml_socket_job.hpp. */
-FVM_XmlSocketJob *fvm_xml_socket_job_start(const char *host, unsigned int port)
+FVM_XmlSocketJob *fvm_xml_socket_job_start(const char *host, unsigned int port, const FVM_XmlSocketPolicyProbe &policy)
 {
     FVM_XmlSocketJob *job = new (std::nothrow) FVM_XmlSocketJob;
     if (!job)
@@ -300,13 +304,15 @@ FVM_XmlSocketJob *fvm_xml_socket_job_start(const char *host, unsigned int port)
         return 0;
     }
     const size_t length = std::strlen(host);
-    if (!length || length >= sizeof(job->host) || port > 65535U)
+    if (!length || length >= sizeof(job->host) || port < FVM_XML_SOCKET_FIRST_PORT || port > FVM_XML_SOCKET_LAST_PORT)
     {
         delete job;
         return 0;
     }
     std::memcpy(job->host, host, length + 1);
     std::sprintf(job->port, "%u", port);
+    job->destination = port;
+    job->policy = policy;
     job->sync = fvm_port_sync_create();
     if (job->sync)
     {

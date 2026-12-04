@@ -455,6 +455,7 @@ int main()
         exit(EXIT_FAILURE);
     }
     missing_points(c);
+    loaded_regions(c);
     fvm_context_destroy(other);
     fvm_context_destroy(c);
     fvm_runtime_destroy(rt);

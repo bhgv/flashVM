@@ -117,6 +117,7 @@ FVM_Result fvm_movieclip_attach_authored_text(FVM_Context *context, FVM_Object *
     {
         return result == FVM_NOT_FOUND ? FVM_UNSUPPORTED : result;
     }
+    fvm_text_bind_catalog(field, clip_state, (flags & FVM_SWF_EDIT_USE_OUTLINES) != 0);
     const char *const positions[] = {"_x", "_y"};
     for (size_t index = 0; index < sizeof(positions) / sizeof(positions[0]); ++index)
     {

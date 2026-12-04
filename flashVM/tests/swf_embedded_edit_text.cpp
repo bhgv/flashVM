@@ -5,6 +5,8 @@
 #define FVM_SHAPE_FIXTURE_ONLY
 #include "swf_shape.cpp"
 #include "flashvm/serialization.h"
+#include "flashvm/execution_mode.h"
+#include "flashvm/jit.h"
 #include "flashvm/standard_text.h"
 #include "flashvm/swf.h"
 #ifdef FVM_HAS_FONTS
@@ -58,14 +60,14 @@ static Bytes glyph(long width, long height)
 
 /* EN: Encode a two-glyph embedded font with explicit bounds, colorless paths and advances.
  * RU: Закодировать встроенный шрифт из двух глифов с контурами и шагами пера. */
-static Bytes font(unsigned int tag_kind)
+static Bytes font(unsigned int tag_kind, bool alternate = false, bool kerning = false, bool bold = false)
 {
     const long factor = tag_kind == 75 ? 20 : 1;
     const Bytes first = glyph(384 * factor, 512 * factor);
     const Bytes second = glyph(640 * factor, 320 * factor);
     Bytes font;
-    u16(font, 9);
-    font.push_back(0x84);
+    u16(font, bold ? 10 : 9);
+    font.push_back(bold ? 0x85 : 0x84);
     font.push_back(0);
     font.push_back(16);
     const char name[] = "Embedded fixture";
@@ -80,15 +82,21 @@ static Bytes font(unsigned int tag_kind)
     append(font, first);
     append(font, second);
     u16(font, 'A');
-    u16(font, 0x0416);
+    u16(font, kerning ? (unsigned int)'V' : 0x0416);
     u16(font, (unsigned int)(800 * factor));
     u16(font, (unsigned int)(224 * factor));
     u16(font, (unsigned int)(32 * factor));
-    u16(font, (unsigned int)(512 * factor));
+    u16(font, (unsigned int)((alternate ? 320 : 512) * factor));
     u16(font, (unsigned int)(768 * factor));
     font.push_back(0); /* Empty RECT for each optional metric bound. */
     font.push_back(0);
-    u16(font, 0);
+    u16(font, kerning ? 1 : 0);
+    if (kerning)
+    {
+        u16(font, 'A');
+        u16(font, 'V');
+        u16(font, (unsigned int)(-128 * factor));
+    }
     return font;
 }
 
@@ -136,6 +144,188 @@ static double width(FVM_Context *context, FVM_Object *field)
     expect(fvm_object_get(context, field, "textWidth", &value) == FVM_OK && value.type == FVM_VALUE_NUMBER,
         "read the measured width");
     return value.number;
+}
+
+
+/* EN: Append a bounded AVM1 Push action with one operand.
+ * RU: Добавить ограниченную команду AVM1 Push с одним операндом. */
+static void push(Bytes &actions, const Bytes &operand)
+{
+    actions.push_back(0x96);
+    u16(actions, (unsigned int)operand.size());
+    append(actions, operand);
+}
+
+
+/* EN: Build a font-only SWF with AVM1 creating its TextField through the normal player.
+ * RU: Построить SWF со шрифтом, создающий TextField обычной командой AVM1. */
+static Bytes script_movie(bool alternate)
+{
+    Bytes tags, actions, empty, operand;
+    tag(tags, 75, font(75, alternate, true));
+    tag(tags, 75, font(75, !alternate, true, true));
+    const unsigned int reversed[] = {30, 50, 0, 0, 1};
+    for (size_t i = 0; i < sizeof(reversed) / sizeof(reversed[0]); ++i)
+    {
+        operand.clear();
+        operand.push_back(7);
+        u32(operand, reversed[i]);
+        push(actions, operand);
+    }
+    operand.clear();
+    operand.push_back(0);
+    text(operand, "caption");
+    push(actions, operand);
+    operand.clear();
+    operand.push_back(7);
+    u32(operand, 6);
+    push(actions, operand);
+    operand.clear();
+    operand.push_back(0);
+    text(operand, "this");
+    push(actions, operand);
+    actions.push_back(0x1c); /* GetVariable. */
+    operand.clear();
+    operand.push_back(0);
+    text(operand, "createTextField");
+    push(actions, operand);
+    actions.push_back(0x52); /* CallMethod. */
+    actions.push_back(0x17); /* Pop. */
+    actions.push_back(0);
+    tag(tags, 12, actions);
+    tag(tags, 1, empty);
+    tag(tags, 0, empty);
+    Bytes result = movie(tags, 1);
+    result[3] = 8;
+    return result;
+}
+
+
+/* EN: Select a family and the kerning policy using a real TextFormat.
+ * RU: Выбрать семейство и кернинг через настоящий TextFormat. */
+static void format(FVM_Context *context, FVM_Object *field, const char *family,
+    const char *method, bool kern, bool bold = false)
+{
+    FVM_Object *style = 0;
+    expect(fvm_construct(context, "TextFormat", 0, 0, &style) == FVM_OK, "construct TextFormat");
+    FVM_Value value, argument, ignored;
+    fvm_value_string(&value, family);
+    expect(fvm_object_set(context, style, "font", &value) == FVM_OK, "set family name");
+    fvm_value_number(&value, 16);
+    expect(fvm_object_set(context, style, "size", &value) == FVM_OK, "set embedded pixel size");
+    fvm_value_boolean(&value, kern);
+    expect(fvm_object_set(context, style, "kerning", &value) == FVM_OK, "set kerning mode");
+    fvm_value_boolean(&value, bold);
+    expect(fvm_object_set(context, style, "bold", &value) == FVM_OK, "set face style");
+    fvm_value_undefined(&argument);
+    argument.type = FVM_VALUE_OBJECT;
+    argument.object = style;
+    expect(fvm_object_call(context, field, method, 1, &argument, &ignored) == FVM_OK,
+        "apply the scoped family and pair-kerning policy");
+}
+
+
+/* [GC:] EN: Verify that identical names in two source movies retain different metrics.
+ * RU: Проверить разные метрики одноимённых семейств в двух исходных фильмах. */
+static void verify_script_scope(FVM_Runtime *runtime, FVM_ExecutionMode mode)
+{
+    FVM_Context *context = 0;
+    expect(fvm_context_create(runtime, &context) == FVM_OK && fvm_standard_install(context) == FVM_OK,
+        "create a context without device fonts");
+    const FVM_Result execution = fvm_execution_set_mode(context, mode, 0);
+    if (execution == FVM_UNSUPPORTED && mode == FVM_EXECUTION_JIT)
+    {
+        fvm_context_destroy(context);
+        return;
+    }
+    expect(execution == FVM_OK, "select AVM1 execution mode");
+    const Bytes first = script_movie(false), second = script_movie(true);
+    FVM_Object *root = 0, *child = 0;
+    expect(fvm_load_memory(context, first.begin(), first.size()) == FVM_OK && fvm_swf_root(context, &root) == FVM_OK &&
+        fvm_movieclip_load_child_swf(context, root, second.begin(), second.size(), "second", &child) == FVM_OK,
+        "load two same-name font scopes");
+    expect(fvm_movieclip_advance(context, root, 1) == FVM_OK, "run the SWF calls to createTextField");
+    FVM_ExecutionStats stats;
+    stats.struct_size = sizeof(stats);
+    expect(fvm_execution_get_stats(context, &stats) == FVM_OK, "observe the two AVM1 frame entries");
+    if (mode == FVM_EXECUTION_JIT && fvm_jit_available())
+    {
+        expect(stats.native_entries >= 2, "both font scopes ran native AVM1");
+    }
+    if (mode == FVM_EXECUTION_INTERPRETER)
+    {
+        expect(stats.interpreter_entries >= 2 && !stats.native_entries, "both font scopes ran interpreted AVM1");
+    }
+    FVM_Value fields[2], value;
+    expect(fvm_object_get(context, root, "caption", fields) == FVM_OK && fields[0].type == FVM_VALUE_OBJECT &&
+        fvm_object_get(context, child, "caption", fields + 1) == FVM_OK && fields[1].type == FVM_VALUE_OBJECT,
+        "get both script-created fields");
+    FVM_Value defaults;
+    expect(fvm_object_call(context, fields[0].object, "getNewTextFormat", 0, 0, &defaults) == FVM_OK &&
+        defaults.type == FVM_VALUE_OBJECT, "read the default TextFormat of a script field");
+#if defined(MAC)
+    const char *family = "Times";
+#else
+    const char *family = "Times New Roman";
+#endif
+    expect(fvm_object_get(context, defaults.object, "font", &value) == FVM_OK && value.type == FVM_VALUE_STRING &&
+        !std::strcmp(value.string, family) &&
+        fvm_object_get(context, defaults.object, "leading", &value) == FVM_OK && value.number == 0 &&
+        fvm_object_get(context, defaults.object, "bullet", &value) == FVM_OK &&
+        value.type == FVM_VALUE_BOOLEAN && !value.boolean &&
+        fvm_object_get(context, defaults.object, "url", &value) == FVM_OK &&
+        value.type == FVM_VALUE_STRING && !fvm_value_string_size(&value) &&
+        fvm_object_get(context, defaults.object, "target", &value) == FVM_OK &&
+        value.type == FVM_VALUE_STRING && !fvm_value_string_size(&value), "match the runtime TextFormat defaults");
+    for (size_t i = 0; i < 2; ++i)
+    {
+        FVM_Object *field = fields[i].object;
+        if (i == 0)
+        {
+            format(context, field, "eMbEdDeD fixture", "setNewTextFormat", true);
+        }
+        fvm_value_boolean(&value, 1);
+        expect(fvm_object_set(context, field, "embedFonts", &value) == FVM_OK, "opt into the source catalog");
+        if (i == 1)
+        {
+            format(context, field, "Embedded fixture", "setNewTextFormat", true);
+        }
+        fvm_value_string(&value, "AV");
+        expect(fvm_object_set(context, field, "text", &value) == FVM_OK &&
+            width(context, field) == (i == 0 ? 18 : 15), "use the local advances and signed pair adjustment");
+        format(context, field, "Embedded fixture", "setTextFormat", true, true);
+        expect(width(context, field) == (i == 0 ? 15 : 18), "find the requested bold face inside the same source");
+        format(context, field, "Embedded fixture", "setTextFormat", false);
+        expect(width(context, field) == (i == 0 ? 20 : 17), "kerning=false restores the original advances");
+        format(context, field, "Embedded fixture", "setNewTextFormat", false);
+        fvm_value_string(&value, "<font color='#000000' kerning='1'>AV</font>");
+        expect(fvm_object_set(context, field, "htmlText", &value) == FVM_OK &&
+            width(context, field) == (i == 0 ? 18 : 15), "a uniform HTML font can enable kerning");
+        fvm_value_string(&value, "<font kerning='1'>A</font><font kerning='0'>V</font>");
+        expect(fvm_object_set(context, field, "htmlText", &value) == FVM_OK &&
+            width(context, field) == (i == 0 ? 20 : 17), "mixed HTML kerning retains the insertion policy");
+        fvm_value_boolean(&value, 0);
+        expect(fvm_object_set(context, field, "embedFonts", &value) == FVM_OK && width(context, field) == 0,
+            "device mode remains empty without its requested native family");
+        fvm_value_boolean(&value, 1);
+        expect(fvm_object_set(context, field, "embedFonts", &value) == FVM_OK &&
+            width(context, field) == (i == 0 ? 20 : 17), "toggling preserves the requested source family");
+    }
+    unsigned char *wire = 0;
+    size_t size = 0;
+    FVM_Context *receiver = 0;
+    expect(fvm_value_serialize(context, fields + 1, &wire, &size) == FVM_OK &&
+        fvm_context_create(runtime, &receiver) == FVM_OK && fvm_standard_install(receiver) == FVM_OK &&
+        fvm_standard_text_install(receiver) == FVM_OK &&
+        fvm_value_deserialize(receiver, wire, size, &value) == FVM_OK && value.type == FVM_VALUE_OBJECT,
+        "transfer the field and source catalog");
+    fvm_serialized_free(wire);
+    format(receiver, value.object, "missing family", "setTextFormat", true);
+    expect(width(receiver, value.object) == 0, "an absent embedded family leaves an empty layout");
+    format(receiver, value.object, "Embedded fixture", "setTextFormat", true);
+    expect(width(receiver, value.object) == 15, "resolve kerning in the restored source catalog");
+    fvm_context_destroy(receiver);
+    fvm_context_destroy(context);
 }
 
 
@@ -239,6 +429,10 @@ int main()
 #endif
         fvm_context_destroy(context);
     }
+#ifdef FVM_HAS_FONTS
+    verify_script_scope(runtime, FVM_EXECUTION_INTERPRETER);
+    verify_script_scope(runtime, FVM_EXECUTION_JIT);
+#endif
     fvm_runtime_destroy(runtime);
     return EXIT_SUCCESS;
 }

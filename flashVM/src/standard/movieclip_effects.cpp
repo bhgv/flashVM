@@ -6,6 +6,7 @@
 #include "clip_filters.hpp"
 #include "bitmap_state.hpp"
 #include "../core/runtime.hpp"
+#include "../render/movie_raster_cache.hpp"
 #include "movieclip_storage.hpp"
 #include "flashvm/property.h"
 #include <cmath>
@@ -14,6 +15,9 @@
 namespace
 {
 using fvm_movieclip_storage::Properties;
+using fvm_movieclip_storage::Slots;
+
+#define FVM_BITMAP_CACHE_PREFLIGHT_RECORDS 128U /* Bound inspection before optional synchronous capture. */
 
 const char *const blend_names[] = { /* Canonical ActionScript names in SWF selector order. */
     "normal", "layer", "multiply", "screen", "lighten", "darken", "difference", "add",
@@ -22,6 +26,69 @@ const char blend_key[] = "swf_blend";            /* Shared authored and script r
 const unsigned int blend_version = 0x1000U;     /* AVM1 property visibility starting in SWF8. */
 const unsigned long get_blend_callback = 4971U; /* Stable native callback ID for graph encoding. */
 const unsigned long set_blend_callback = 4972U; /* Stable native callback ID for graph encoding. */
+
+
+/* EN: Charge bitmap fills before an optional capture copies their images.
+ * RU: Учесть пиксели заливок до их копирования при необязательной записи. */
+bool capture_bitmap_bytes(FVM_Object *part, size_t &available)
+{
+    const char *const fields[] = {"bitmap", "lineBitmap"};
+    for (unsigned i = 0; i < sizeof(fields) / sizeof(fields[0]); ++i)
+    {
+        FVM_Object *paint = 0, *image = 0;
+        if (fvm_movieclip_storage::private_object(part, fields[i], paint) != FVM_OK)
+        {
+            continue;
+        }
+        if (!paint || fvm_movieclip_storage::private_object(paint, "source", image) != FVM_OK)
+        {
+            return false;
+        }
+        FVM_BitmapState *pixels = fvm_bitmap_paint_source(image);
+        if (!pixels || pixels->deferred || pixels->pixels.size() > available)
+        {
+            return false;
+        }
+        available -= pixels->pixels.size();
+    }
+    return true;
+}
+
+
+/* EN: Admit ordinary synchronous cache captures without copying large or deferred textures.
+ * RU: Допустить синхронную запись кэша без копирования больших или отложенных текстур. */
+bool capture_fits(FVM_Object *data, size_t &available, unsigned &records)
+{
+    FVM_Object *paths = 0, *children = 0;
+    if (!records || fvm_movieclip_storage::private_object(data, "paths", paths) != FVM_OK || !paths ||
+        fvm_movieclip_storage::private_object(data, "children", children) != FVM_OK || !children)
+    {
+        return false;
+    }
+    --records;
+    if (paths->indexed.size() > records)
+    {
+        return false;
+    }
+    records -= static_cast<unsigned>(paths->indexed.size());
+    for (Slots::const_iterator i = paths->indexed.begin(); i != paths->indexed.end(); ++i)
+    {
+        if (i->second.type != FVM_VALUE_OBJECT || !i->second.object || !capture_bitmap_bytes(i->second.object, available))
+        {
+            return false;
+        }
+    }
+    for (Slots::const_iterator i = children->indexed.begin(); i != children->indexed.end(); ++i)
+    {
+        FVM_Object *child = 0;
+        if (i->second.type != FVM_VALUE_OBJECT || fvm_movieclip_storage::state(i->second.object, child) != FVM_OK ||
+            !capture_fits(child, available, records))
+        {
+            return false;
+        }
+    }
+    return true;
+}
 
 
 /* EN: Select a blend mode for a Number or String value, falling back to normal.
@@ -163,13 +230,32 @@ FVM_Result FVM_MovieEffectLayer::begin(FVM_Object *state, FVM_RasterSurface *tar
 {
     const bool blending = state->properties.find(blend_key) != state->properties.end();
     Properties::const_iterator list = state->properties.find("swf_filters");
-    if (!blending && list == state->properties.end())
+    const bool filtered = list != state->properties.end();
+    const bool cache_requested = filtered || fvm_clip_cache_requested(state);
+    const bool cache_only = !blending && !filtered;
+    if (cache_only && (!cache_requested || incompatible))
     {
         return FVM_OK;
     }
     if (incompatible)
     {
         return FVM_UNSUPPORTED;
+    }
+    if (cache_only && !recording)
+    {
+        size_t available = FVM_BITMAP_CACHE_KEY_BYTES;
+        unsigned records = FVM_BITMAP_CACHE_PREFLIGHT_RECORDS;
+        try
+        {
+            if (!capture_fits(state, available, records))
+            {
+                return FVM_OK;
+            }
+        }
+        catch (const std::bad_alloc &)
+        {
+            return FVM_OK;
+        }
     }
 
     unsigned long mode = FVM_BLEND_NORMAL;
@@ -183,13 +269,23 @@ FVM_Result FVM_MovieEffectLayer::begin(FVM_Object *state, FVM_RasterSurface *tar
     }
     fvm_detail::vector<FVM_DisplayFilter> parameters;
     FVM_Object *maps[FVM_FILTER_MAX_COUNT] = {0};
-    if (list != state->properties.end())
+    if (filtered)
     {
         FVM_Result result = fvm_clip_filter_values(state, list->second, parameters, maps);
         if (result != FVM_OK)
         {
             return result;
         }
+    }
+    FVM_Context *context = state->owner;
+    if (cache_requested && !context->raster_cache)
+    {
+        context->raster_cache = fvm_raster_cache_create(context->runtime->config.memory_limit_bytes);
+    }
+    FVM_RasterCache *cache = cache_requested ? context->raster_cache : 0;
+    if (cache_only && !cache)
+    {
+        return FVM_OK;
     }
     FVM_MovieRaster *owner = recording;
     if (!owner)
@@ -202,7 +298,7 @@ FVM_Result FVM_MovieEffectLayer::begin(FVM_Object *state, FVM_RasterSurface *tar
         owned_ = fvm_movie_raster_create(target->width, target->height, transparent);
         if (!owned_)
         {
-            return FVM_OUT_OF_MEMORY;
+            return cache_only ? FVM_OK : FVM_OUT_OF_MEMORY;
         }
         owner = owned_;
     }
@@ -234,7 +330,19 @@ FVM_Result FVM_MovieEffectLayer::begin(FVM_Object *state, FVM_RasterSurface *tar
         filter.map_pixels = map->pixels;
         available -= map->pixels.size();
     }
-    return fvm_movie_raster_effect(owner, (unsigned)mode, parameters, &recording);
+    FVM_MovieRaster *group = 0;
+    const FVM_Result result = fvm_movie_raster_effect(owner, (unsigned)mode, parameters, &group, cache, cache_only);
+    if (result == FVM_OK)
+    {
+        recording = group;
+    }
+    else if (cache_only && result == FVM_OUT_OF_MEMORY)
+    {
+        fvm_movie_raster_destroy(owned_);
+        owned_ = 0;
+        return FVM_OK;
+    }
+    return result;
 }
 
 

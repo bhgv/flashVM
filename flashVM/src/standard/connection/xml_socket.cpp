@@ -27,8 +27,6 @@ namespace
 #ifdef OS_PORTS
 const unsigned int max_jobs = 32;      /* Bound live and retired workers in one context. */
 const unsigned int pump_events = 16;   /* Maximum deliveries per socket and host poll. */
-const double first_port = 1024.0;      /* Lowest TCP port in Flash Player 5–8. */
-const double last_port = 65535.0;     /* Last representable TCP port. */
 
 
 /* EN: Find the current connection for object. / RU: Найти текущее соединение object. */
@@ -106,6 +104,11 @@ FVM_Result start(FVM_Context *context, FVM_Object *self, const Origin &source, c
     const bool allowed = context->xml_socket_policy
         ? context->xml_socket_policy(context->xml_socket_policy_data, source.source.c_str(), host.c_str(), port) != 0
         : source.remote && host == source.domain;
+    FVM_XmlSocketPolicyProbe policy = {{0}, 0, {0}, false};
+    if (!allowed && !context->xml_socket_policy)
+    {
+        policy = xml_socket_policy_probes(context, source, host.c_str());
+    }
     FVM_XmlSocketConnection *entry = new (std::nothrow) FVM_XmlSocketConnection;
     if (!entry)
     {
@@ -117,7 +120,7 @@ FVM_Result start(FVM_Context *context, FVM_Object *self, const Origin &source, c
         delete entry;
         return result;
     }
-    entry->job = allowed ? fvm_xml_socket_job_start(host.c_str(), port) : 0;
+    entry->job = allowed || policy.count ? fvm_xml_socket_job_start(host.c_str(), port, policy) : 0;
     retire(context, current(context, self));
     entry->object = self;
     entry->active = true;
@@ -166,7 +169,7 @@ FVM_Result connect(FVM_Context *context, FVM_Object *self, unsigned int argc, co
     {
         return result;
     }
-    if (!host.empty() && port.number >= first_port && port.number <= last_port)
+    if (!host.empty() && port.number >= FVM_XML_SOCKET_FIRST_PORT && port.number <= FVM_XML_SOCKET_LAST_PORT)
     {
         return start(context, self, source, host, static_cast<unsigned int>(port.number), out);
     }
@@ -329,6 +332,7 @@ FVM_Result stage_xml_socket(FVM_Context *context, Properties &globals)
     {
         klass->properties["$socketXML"] = globals["XML"];
         klass->attributes["$socketXML"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_PROPERTY_READ_ONLY;
+        return stage_socket_security(context, globals);
     }
     return result;
 }
@@ -362,8 +366,7 @@ void close_xml_sockets(FVM_Context *context)
 {
 #ifdef OS_PORTS
     reap(context, true);
-#else
-    (void)context;
 #endif
+    close_xml_socket_policies(context);
 }
 }

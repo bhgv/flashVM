@@ -12,6 +12,7 @@
 #define FVM_DESKTOP_AUDIO_RATE 48000U          /* Native frame clock, independent of movie FPS. */
 #define FVM_DESKTOP_AUDIO_CHANNELS 2U          /* Stereo native S16. */
 #define FVM_DESKTOP_AUDIO_VOICES 32U           /* Maximum overlapping prepared voices. */
+#define FVM_DESKTOP_AUDIO_COMPLETIONS 64U      /* Active and queued latest linked Sound tickets. */
 #define FVM_DESKTOP_AUDIO_BLOCK 1024U          /* Bounded preparation buffer in frames. */
 #define FVM_DESKTOP_AUDIO_MIN_TARGET 4800U     /* At least 100 ms of scheduling reserve. */
 #define FVM_DESKTOP_AUDIO_QUANTA 4U            /* Keep at least four obtained driver blocks in reserve. */
@@ -34,6 +35,17 @@ typedef struct FVM_DesktopStreamSegment
     FVM_SWFStreamConverter converter;   /* Exclusively bound/worker or inactive under same mutex. */
     unsigned int frame;                 /* Header's one-based movie frame; source order breaks same-frame ties. */
 } FVM_DesktopStreamSegment;
+
+
+/* EN: Track a linked Sound through the device's accepted PCM queue.
+ * RU: Отслеживать связанный звук в принятой очереди PCM. */
+typedef struct FVM_DesktopSoundCompletion
+{
+    unsigned long instance; /* Sound identity, zero marks a vacant slot. */
+    unsigned long ticket;   /* Latest successful start of this instance. */
+    unsigned int sound_id;  /* Dictionary ID for named and authored stops. */
+    double end_frame;       /* Exclusive endpoint in the current output epoch. */
+} FVM_DesktopSoundCompletion;
 
 
 typedef struct FVM_DesktopAudio
@@ -59,6 +71,7 @@ typedef struct FVM_DesktopAudio
     int stream_waiting;       /* Prior native observation was a frame gate/EOF or explicit pause. */
     int stream_cancelled;     /* StopSounds holds this stream until a detected navigation reset. */
     FVM_SWFSoundMixer *mixer; /* Owned native voices; every access is serialized by mutex. */
+    FVM_DesktopSoundCompletion completions[FVM_DESKTOP_AUDIO_COMPLETIONS]; /* Native token-only queue deadlines. */
     int composition_origins;  /* Immutable selection of paired observations after origin preparation. */
     FVM_SWFSoundMixQueue *composition;   /* Owned root stream/event adapter; null in legacy paths. */
     FVM_SWFSoundOutput *output;          /* Owned PCM producer, serialized by mutex. */

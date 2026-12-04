@@ -18,6 +18,11 @@ void fvm_clip_filters_install(FVM_Object *, FVM_Object *);
 bool fvm_clip_filters_install_textfield(FVM_Context *, FVM_Object *);
 
 
+/* EN: Read the explicit cache preference in display state without running script or allocating.
+ * RU: Прочитать явный признак кэша из состояния сцены без вызовов скрипта и выделения памяти. */
+bool fvm_clip_cache_requested(const FVM_Object *state);
+
+
 /* [GC:] EN: Decode SWF or script settings and fill the zero-initialized array of borrowed maps.
  * RU: Декодировать параметры SWF или скрипта и заполнить обнулённый массив заимствованных карт. */
 FVM_Result fvm_clip_filter_values(FVM_Object *, const FVM_Value &, fvm_detail::vector<FVM_DisplayFilter> &,

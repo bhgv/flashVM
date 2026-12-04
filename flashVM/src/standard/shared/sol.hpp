@@ -33,7 +33,8 @@ enum Marker
     DATE = 0x0b,        /* Milliseconds and legacy timezone. */
     LONG_STRING = 0x0c, /* UTF-8 length with 32-bit prefix. */
     UNSUPPORTED = 0x0d, /* AMF0 placeholder for an unsupported value. */
-    XML = 0x0f          /* Counted XML document text. */
+    XML = 0x0f,         /* Counted XML document text. */
+    TYPED_OBJECT = 0x10 /* Registered class alias followed by named properties. */
 };
 
 typedef fvm_detail::vector<unsigned char> Bytes; /* Owned native buffer, independent of the managed heap. */
@@ -62,14 +63,51 @@ void require(bool condition, FVM_Result result = FVM_INVALID_ARGUMENT);
 bool little_double();
 
 
-/* [GC:] EN: Read a complete AMF0 local-object file into a fresh record. Factories are borrowed.
- * RU: Прочитать файл локального объекта AMF0 в новую запись. Фабрики заимствуются. */
-FVM_Result read(FVM_Context *, FVM_Object *factories, const void *, size_t, FVM_Object **);
+/* [GC:] EN: One local class to initialize after a complete decoded record is cached.
+ * RU: Один локальный класс для инициализации после помещения целой записи в кэш. */
+struct Initializer
+{
+    FVM_Object *instance;    /* Decoded member guarded by the caller's native barrier. */
+    FVM_Object *constructor; /* Function resolved in the receiving movie. */
+};
+
+typedef fvm_detail::vector<Initializer> Initializers; /* Constructors queued in decode order. */
 
 
-/* [GC:] EN: Write only enumerable user data. An empty record leaves output empty.
- * RU: Записать перечислимые пользовательские данные. Пустая запись даёт пустой результат. */
-FVM_Result write(FVM_Context *, FVM_Object *data, const fvm_detail::string &name, Bytes &output);
+/* [GC:] EN: Read AMF0 local data and prepare its loaded class initializers.
+ * RU: Прочитать локальные данные AMF0 и подготовить инициализацию классов. */
+FVM_Result read(FVM_Context *, FVM_Object *factories, FVM_Object *registry,
+                unsigned int version, const void *, size_t,
+                FVM_Object **, Initializers &);
+
+
+/* [GC:] EN: Write enumerable user data and registered aliases for the source movie version.
+ * RU: Записать перечислимые данные и зарегистрированные имена версии исходного SWF. */
+FVM_Result write(FVM_Context *, FVM_Object *data, FVM_Object *registry, const fvm_detail::string &name,
+                 unsigned int version, Bytes &output);
+
+
+typedef fvm_detail::map<unsigned long, fvm_detail::string> Aliases; /* Owned alias names by constructor slot. */
+
+
+/* EN: Index registered constructor aliases for one getter-free write.
+ * RU: Индексировать имена зарегистрированных конструкторов для одной записи без геттеров. */
+void index_classes(FVM_Context *, FVM_Object *registry, unsigned int version, Aliases &);
+
+
+/* EN: Borrow the alias of a stored constructor. / RU: Заимствовать имя сохранённого конструктора. */
+const fvm_detail::string *class_alias(FVM_Object *object, const Aliases &, unsigned int version);
+
+
+/* [GC:] EN: Attach a registered local prototype and return the constructor to run after decode.
+ * RU: Установить зарегистрированный локальный прототип и вернуть конструктор для вызова после чтения. */
+FVM_Object *attach_class(FVM_Context *, FVM_Object *instance, FVM_Object *registry, unsigned int version,
+                         const fvm_detail::string &name);
+
+
+/* [GC:] EN: Invoke the local constructors after caching the complete record.
+ * RU: Вызвать локальные конструкторы после кэширования полной записи. */
+FVM_Result initialize_classes(FVM_Context *, const Initializers &);
 
 
 /* [GC:] EN: Snapshot an argument list with a single AMF0 reference table and byte limit.

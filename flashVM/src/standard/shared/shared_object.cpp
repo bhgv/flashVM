@@ -3,8 +3,11 @@
  * RU: Получение локального SharedObject, снимки и сохранение в потоке-владельце.
  */
 #include "shared_object.hpp"
+#include "../movieclip_state.hpp"
 #include "../xml/xml_internal.hpp"
 #include "../../core/native_call_guard.hpp"
+#include "../base_state.hpp"
+#include "flashvm/movieclip.h"
 #include "flashvm/gc.h"
 #include "flashvm/property.h"
 #include "flashvm/standard.h"
@@ -19,11 +22,15 @@ struct FVM_LocalSharedObject
     FVM_Object *instance;          /* Borrowed object held by an explicit context root. */
     fvm_detail::string name;       /* Original SharedObject name written to the file envelope. */
     fvm_sol::Bytes committed;      /* Canonical bytes used to skip unchanged writes on close. */
+    unsigned int version;          /* Source movie version for alias resolution on later writes. */
+    FVM_Object *registry;           /* Independently pinned alias registry from the staged SharedObject class. */
 
 
     /* [GC:] EN: Borrow the new instance and copy its immutable record name.
      * RU: Заимствовать новый экземпляр и скопировать неизменяемое имя записи. */
-    FVM_LocalSharedObject(FVM_Object *created, const fvm_detail::string &filename) : instance(created), name(filename)
+    FVM_LocalSharedObject(FVM_Object *created, const fvm_detail::string &filename, unsigned int movie_version,
+                          FVM_Object *classes)
+        : instance(created), name(filename), version(movie_version), registry(classes)
     {
     }
 };
@@ -102,7 +109,8 @@ Records::iterator find(FVM_Context *context, FVM_Object *instance)
 
 /* [GC:] EN: Open a fresh data object or restore a complete hosted record.
  * RU: Открыть новый объект данных или восстановить полную запись хоста. */
-FVM_Result open(FVM_Context *context, FVM_Object *factories, const fvm_detail::string &key, FVM_Object **out)
+FVM_Result open(FVM_Context *context, FVM_Object *factories, const fvm_detail::string &key,
+                unsigned int version, FVM_Object **out, fvm_sol::Initializers &initializers)
 {
     if (context->avm1_shared.storage)
     {
@@ -114,7 +122,8 @@ FVM_Result open(FVM_Context *context, FVM_Object *factories, const fvm_detail::s
             {
                 return result == FVM_OK ? FVM_INVALID_ARGUMENT : result;
             }
-            return fvm_sol::read(context, factories, inbox.bytes.begin(), inbox.bytes.size(), out);
+            return fvm_sol::read(context, factories, fvm_xml::edge(factories, "$solClasses"), version,
+                                 inbox.bytes.begin(), inbox.bytes.size(), out, initializers);
         }
     }
     const FVM_Result result = fvm_object_create(context, out);
@@ -126,22 +135,41 @@ FVM_Result open(FVM_Context *context, FVM_Object *factories, const fvm_detail::s
 }
 
 
+/* [GC:] EN: Release both roots owned by a cached record.
+ * RU: Снять оба удержания, принадлежащих записи кэша. */
+void release(FVM_Context *context, FVM_LocalSharedObject *entry)
+{
+    if (entry->registry)
+    {
+        fvm_gc_unpin(context, entry->registry);
+    }
+    fvm_gc_unpin(context, entry->instance);
+    delete entry;
+}
+
+
 /* [GC:] EN: Publish a newly initialized instance after preparing its cache pin and snapshot.
  * RU: Опубликовать новый экземпляр после подготовки закрепления и исходного снимка. */
-FVM_Result remember(FVM_Context *context, FVM_Object *instance, FVM_Object *data, const fvm_detail::string &name,
-    const fvm_detail::string &key)
+FVM_Result remember(FVM_Context *context, FVM_Object *instance, FVM_Object *data, FVM_Object *registry,
+                     const fvm_detail::string &name, const fvm_detail::string &key, unsigned int version)
 {
     fvm_sol::Bytes committed;
-    FVM_Result result = context->avm1_shared.storage ? fvm_sol::write(context, data, name, committed) : FVM_OK;
+    FVM_Result result = context->avm1_shared.storage ? fvm_sol::write(context, data, registry, name, version, committed) : FVM_OK;
     if (result != FVM_OK)
     {
         return result;
     }
-    FVM_LocalSharedObject *entry = new FVM_LocalSharedObject(instance, name);
+    FVM_LocalSharedObject *entry = new FVM_LocalSharedObject(instance, name, version, registry);
     entry->committed.swap(committed);
     result = fvm_gc_pin(context, instance);
     if (result != FVM_OK)
     {
+        delete entry;
+        return result;
+    }
+    if (registry && (result = fvm_gc_pin(context, registry)) != FVM_OK)
+    {
+        fvm_gc_unpin(context, instance);
         delete entry;
         return result;
     }
@@ -151,8 +179,7 @@ FVM_Result remember(FVM_Context *context, FVM_Object *instance, FVM_Object *data
     }
     catch (...)
     {
-        fvm_gc_unpin(context, instance);
-        delete entry;
+        release(context, entry);
         throw;
     }
     return FVM_OK;
@@ -177,8 +204,16 @@ FVM_Result get_local(FVM_Context *context, FVM_Object *, unsigned int argc, cons
         *out = fvm_xml::object(prior->second->instance);
         return FVM_OK;
     }
+    unsigned int version = 0;
+    result = fvm_movieclip_movie_version(context, context->avm1_target_active ? context->avm1_base_clip : 0, &version);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_NativeCallGuard guard(context);
     FVM_Object *klass = static_cast<FVM_Object *>(userdata), *data = 0, *instance = 0;
-    result = open(context, klass, key, &data);
+    fvm_sol::Initializers initializers;
+    result = open(context, klass, key, version, &data, initializers);
     if (result != FVM_OK)
     {
         return result == FVM_OUT_OF_MEMORY ? result : FVM_OK;
@@ -191,10 +226,29 @@ FVM_Result get_local(FVM_Context *context, FVM_Object *, unsigned int argc, cons
     instance->prototype = fvm_xml::edge(klass, "prototype");
     instance->properties["data"] = fvm_xml::object(data);
     instance->attributes["data"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_PROPERTY_READ_ONLY;
-    result = remember(context, instance, data, name, key);
+    result = remember(context, instance, data, fvm_xml::edge(klass, "$solClasses"), name, key, version);
     if (result == FVM_OK)
     {
         *out = fvm_xml::object(instance);
+    }
+    /* [GC:] A constructor can getLocal again or change its own stored fields. The
+     * complete object and pre-constructor snapshot are already in the owner cache.
+     * RU: Конструктор может повторно вызвать getLocal. Полная запись и исходный
+     * снимок уже находятся в кэше владельца. */
+    if (result == FVM_OK)
+    {
+        result = fvm_sol::initialize_classes(context, initializers);
+    }
+    if (result != FVM_OK && !initializers.empty())
+    {
+        const Records::iterator failed = context->avm1_shared.records.find(key);
+        if (failed != context->avm1_shared.records.end() && failed->second->instance == instance)
+        {
+            FVM_LocalSharedObject *entry = failed->second;
+            context->avm1_shared.records.erase(key);
+            release(context, entry);
+        }
+        *out = fvm_xml::object(0);
     }
     return result;
 }
@@ -207,7 +261,7 @@ FVM_Result commit(FVM_Context *context, Records::iterator entry, size_t reserve,
     FVM_LocalSharedObject &record = *entry->second;
     FVM_Object *data = fvm_xml::edge(record.instance, "data");
     fvm_sol::Bytes encoded;
-    FVM_Result result = fvm_sol::write(context, data, record.name, encoded);
+    FVM_Result result = fvm_sol::write(context, data, record.registry, record.name, record.version, encoded);
     if (result != FVM_OK)
     {
         return result;
@@ -302,7 +356,9 @@ FVM_Result get_size(FVM_Context *context, FVM_Object *self, unsigned int, const 
         return FVM_OK;
     }
     fvm_sol::Bytes bytes;
-    const FVM_Result result = fvm_sol::write(context, fvm_xml::edge(self, "data"), record->second->name, bytes);
+    const FVM_LocalSharedObject &entry = *record->second;
+    const FVM_Result result = fvm_sol::write(context, fvm_xml::edge(self, "data"), entry.registry,
+                                            entry.name, entry.version, bytes);
     if (result == FVM_OK)
     {
         fvm_value_number(out, (double)bytes.size());
@@ -354,6 +410,8 @@ FVM_Result fvm_shared_object_stage(FVM_Context *context, fvm_xml::Properties &gl
         klass->properties[slots[i]] = globals[factories[i]];
         klass->attributes[slots[i]] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_PROPERTY_READ_ONLY;
     }
+    klass->properties["$solClasses"] = fvm_xml::object(fvm_base_object_class_registry(context, globals["Object"].object));
+    klass->attributes["$solClasses"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_PROPERTY_READ_ONLY;
     FVM_NativeEntry entry;
     entry.callback = get_local;
     entry.root = klass;
@@ -407,8 +465,7 @@ void fvm_shared_objects_close(FVM_Context *context)
                 /* Destruction still releases every record if a host or allocator fails. */
             }
         }
-        fvm_gc_unpin(context, i->second->instance);
-        delete i->second;
+        release(context, i->second);
     }
     records.clear();
 }

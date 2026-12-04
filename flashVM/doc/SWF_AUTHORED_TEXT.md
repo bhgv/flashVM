@@ -65,10 +65,36 @@ family or the context default. A failed switch retains the old layout.
 Set it back to `true` to recover the authored face. The scene graph carries
 the embedded source when transferred to another context.
 
-The current scope covers a field's authored family and uniform format.
-Selecting arbitrary embedded faces by name from a script-created TextField,
-font exports for other movies, authored pair kerning and advanced hinting
-remain open. [Outline encoder](../src/swf/outline_face.cpp) ·
+## Choose an embedded family from ActionScript
+
+Embed the face in the same SWF that owns the clip, then create the field
+and apply a TextFormat referring to the embedded family:
+
+```actionscript
+this.createTextField("caption", 1, 0, 0, 180, 30);
+this.caption.embedFonts = true;
+var format = new TextFormat("Embedded fixture", 16);
+format.kerning = true;
+this.caption.setNewTextFormat(format);
+this.caption.text = "AV";
+```
+
+In embedded mode a TextField resolves family and bold/italic settings
+within its source SWF. Same-name faces in a separately loaded movie keep
+their own glyphs and metrics. The scene graph carries this font scope.
+Family lookup folds ASCII letter case, and an unavailable embedded family has
+empty outlines. A script field in a movie containing an embedded font can
+start without a registered device face. Its default family name in this
+case is Times New Roman, or Times on macOS. It uses empty outlines in device
+mode when its requested device family is unavailable. You can apply the
+TextFormat before enabling `embedFonts`; switching modes resolves the
+current and insertion formats again.
+
+SWF 8 embedded outlines use signed pair adjustments within a shaping run
+when the format's `kerning` flag is true. A uniform HTML `<font kerning="1">`
+setting also enables pair adjustments for the current text.
+Font exports for other movies and advanced hinting remain open.
+[Outline encoder](../src/swf/outline_face.cpp) ·
 [Placement](../src/standard/authored_text.cpp) ·
 [Embedded-field test](../tests/swf_embedded_edit_text.cpp)
 

@@ -8,6 +8,7 @@
 #include "../core/string_internal.hpp"
 #include "../swf/retained_bytes.hpp"
 #include "flashvm/font.h"
+#include "flashvm/property.h"
 #include "flashvm/standard_text.h"
 #include <cstring>
 #include <new>
@@ -17,25 +18,25 @@ namespace
 typedef fvm_detail::map<fvm_detail::string, FVM_FontSource *> Sources; /* Context-owned font cache. */
 
 
-/* EN: Derive a private key of the public family, style and source contents.
- * RU: Вычислить закрытый ключ по имени семейства, стилю и содержимому. */
-fvm_detail::string outline_key(const fvm_detail::string &name, unsigned int variant,
-    const unsigned char *bytes, size_t size)
+/* EN: Derive a private content key. Font names and fallback aliases remain
+ * in the style, so the same bytes occupy one cache slot.
+ * RU: Вычислить закрытый ключ данных. Имена остаются в стиле, поэтому
+ * одинаковый шрифт занимает одну ячейку кэша. */
+fvm_detail::string outline_key(const unsigned char *bytes, size_t size)
 {
     unsigned long hash = FVM_TEXT_FACE_HASH_START;
     for (size_t i = 0; i < size; ++i)
     {
         hash = ((hash ^ bytes[i]) * FVM_TEXT_FACE_HASH_FACTOR) & FVM_TEXT_FACE_HASH_MASK;
     }
-    char key[FVM_TEXT_FONT_MAX_NAME + FVM_TEXT_EMBEDDED_KEY_BYTES];
+    char key[FVM_TEXT_EMBEDDED_KEY_BYTES];
     key[0] = 0;
-    key[1] = (char)(FVM_TEXT_EMBEDDED_KEY_TAG | variant);
+    key[1] = (char)FVM_TEXT_EMBEDDED_KEY_TAG;
     for (unsigned int i = 0; i < 4; ++i)
     {
         key[2 + i] = (char)(hash >> (8 * i));
     }
-    std::memcpy(key + FVM_TEXT_EMBEDDED_KEY_BYTES, name.c_str(), name.size());
-    return fvm_detail::string(key, name.size() + FVM_TEXT_EMBEDDED_KEY_BYTES);
+    return fvm_detail::string(key, sizeof(key));
 }
 }
 
@@ -103,7 +104,7 @@ FVM_Result fvm_text_register_embedded_source(FVM_Context *context, const fvm_det
     }
     try
     {
-        key = outline_key(name, variant, bytes, size);
+        key = outline_key(bytes, size);
         const Sources::const_iterator existing = context->fonts.find(key);
         if (existing == context->fonts.end())
         {
@@ -120,6 +121,82 @@ FVM_Result fvm_text_register_embedded_source(FVM_Context *context, const fvm_det
 }
 
 
+namespace
+{
+typedef fvm_detail::map<fvm_detail::string, FVM_Value> Values; /* Raw properties of the managed face. */
+typedef fvm_detail::map<unsigned long, FVM_Value> Faces; /* Raw catalog entries keyed by SWF ID. */
+
+
+/* [GC:] EN: Read an own object link in the same context, bypassing ActionScript.
+ * RU: Получить собственную ссылку в том же контексте без выполнения ActionScript. */
+FVM_Object *object_link(const FVM_Object *source, const char *name)
+{
+    if (!source)
+    {
+        return 0;
+    }
+    const Values::const_iterator value = source->properties.find(name);
+    return value != source->properties.end() && value->second.type == FVM_VALUE_OBJECT &&
+        value->second.object && value->second.object->owner == source->owner ? value->second.object : 0;
+}
+
+
+/* [GC:] EN: Open the portable outline bytes under a public family/style.
+ * RU: Открыть переносимые данные контуров под именем семейства и стилем. */
+FVM_Result open_face(FVM_Context *context, FVM_Object *face, const fvm_detail::string &name,
+    unsigned int variant, fvm_detail::string &key)
+{
+    if (!face || face->owner != context)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const Faces::const_iterator entry = face->indexed.find(0);
+    if (entry == face->indexed.end())
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    try
+    {
+        fvm_detail::vector<unsigned char> bytes;
+        const FVM_Result result = fvm_swf::load_block(entry->second, FVM_TEXT_FONT_MAX_BYTES, bytes);
+        return result == FVM_OK ?
+            fvm_text_register_embedded_source(context, name, variant, bytes.begin(), bytes.size(), key) : result;
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+}
+
+
+/* EN: Fold ASCII family-name characters without relying on process locale.
+ * RU: Привести буквы ASCII в имени семейства без зависимости от локали процесса. */
+unsigned char lower(unsigned char value)
+{
+    return value >= 'A' && value <= 'Z' ? (unsigned char)(value + ('a' - 'A')) : value;
+}
+
+
+/* EN: Match a counted family name with ASCII case folding.
+ * RU: Сравнить имена семейств заданной длины без учёта регистра ASCII. */
+bool matches(const FVM_Value &value, const fvm_detail::string &name)
+{
+    if (value.type != FVM_VALUE_STRING || fvm_string_size(value) != name.size())
+    {
+        return false;
+    }
+    for (size_t i = 0; i < name.size(); ++i)
+    {
+        if (lower((unsigned char)value.string[i]) != lower((unsigned char)name[i]))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+}
+
+
 /* [GC:] EN/RU: See text_embedded_font.hpp. / См. text_embedded_font.hpp. */
 FVM_Result fvm_text_open_outline_template(FVM_Context *context, FVM_Object *face, fvm_detail::string &name,
     unsigned int &variant, fvm_detail::string &key)
@@ -128,13 +205,10 @@ FVM_Result fvm_text_open_outline_template(FVM_Context *context, FVM_Object *face
     {
         return FVM_INVALID_ARGUMENT;
     }
-    const fvm_detail::map<fvm_detail::string, FVM_Value>::const_iterator family = face->properties.find("name");
-    const fvm_detail::map<fvm_detail::string, FVM_Value>::const_iterator style = face->properties.find("variant");
-    const fvm_detail::map<unsigned long, FVM_Value>::const_iterator entry = face->indexed.find(0);
+    const Values::const_iterator family = face->properties.find("name"), style = face->properties.find("variant");
     if (family == face->properties.end() || family->second.type != FVM_VALUE_STRING ||
         style == face->properties.end() || style->second.type != FVM_VALUE_NUMBER ||
-        !(style->second.number >= 0 && style->second.number <= FVM_TEXT_FONT_VARIANTS) ||
-        entry == face->indexed.end())
+        !(style->second.number >= 0 && style->second.number <= FVM_TEXT_FONT_VARIANTS))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -145,17 +219,80 @@ FVM_Result fvm_text_open_outline_template(FVM_Context *context, FVM_Object *face
     }
     try
     {
-        fvm_detail::vector<unsigned char> bytes;
-        const FVM_Result result = fvm_swf::load_block(entry->second, FVM_TEXT_FONT_MAX_BYTES, bytes);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
         name = fvm_detail::string(family->second.string, fvm_string_size(family->second));
-        return fvm_text_register_embedded_source(context, name, variant, bytes.begin(), bytes.size(), key);
+        return open_face(context, face, name, variant, key);
     }
     catch (const std::bad_alloc &)
     {
         return FVM_OUT_OF_MEMORY;
     }
+}
+
+
+/* [GC:] EN/RU: See text_embedded_font.hpp. / См. text_embedded_font.hpp. */
+FVM_Object *fvm_text_catalog(const FVM_Object *field)
+{
+    return object_link(field, FVM_TEXT_FIELD_CATALOG_KEY);
+}
+
+
+/* [GC:] EN/RU: See text_embedded_font.hpp. / См. text_embedded_font.hpp. */
+FVM_Object *fvm_text_clip_catalog(const FVM_Object *clip_state)
+{
+    return object_link(object_link(clip_state, "library"), FVM_TEXT_LIBRARY_CATALOG_KEY);
+}
+
+
+/* [GC:] EN/RU: See text_embedded_font.hpp. / См. text_embedded_font.hpp. */
+void fvm_text_bind_catalog(FVM_Object *field, FVM_Object *clip_state, bool embedded)
+{
+    FVM_Object *catalog = fvm_text_clip_catalog(clip_state);
+    if (catalog)
+    {
+        FVM_Value value;
+        fvm_value_undefined(&value);
+        value.type = FVM_VALUE_OBJECT;
+        value.object = catalog;
+        field->properties[FVM_TEXT_FIELD_CATALOG_KEY] = value;
+        field->attributes[FVM_TEXT_FIELD_CATALOG_KEY] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_PROPERTY_READ_ONLY;
+        fvm_value_boolean(&value, embedded);
+        field->properties[FVM_TEXT_FIELD_EMBED_MODE_KEY] = value;
+        field->attributes[FVM_TEXT_FIELD_EMBED_MODE_KEY] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_PROPERTY_READ_ONLY;
+    }
+}
+
+
+/* [GC:] EN/RU: See text_embedded_font.hpp. / См. text_embedded_font.hpp. */
+FVM_Result fvm_text_resolve_outline(FVM_Context *context, FVM_Object *catalog, const fvm_detail::string &name,
+    unsigned int variant, bool missing_only, fvm_detail::string &key)
+{
+    if (!catalog || catalog->owner != context)
+    {
+        return FVM_NOT_FOUND;
+    }
+    FVM_Object *selected = 0;
+    unsigned long id = 0;
+    if (!missing_only)
+    {
+        for (Faces::const_iterator i = catalog->indexed.begin(); i != catalog->indexed.end(); ++i)
+        {
+            if ((id && i->first >= id) || i->second.type != FVM_VALUE_OBJECT || !i->second.object ||
+                i->second.object->owner != context)
+            {
+                continue;
+            }
+            FVM_Object *face = i->second.object;
+            const Values::const_iterator family = face->properties.find("name"),
+                style = face->properties.find("variant");
+            if (family != face->properties.end() && matches(family->second, name) &&
+                style != face->properties.end() && style->second.type == FVM_VALUE_NUMBER &&
+                style->second.number == variant)
+            {
+                selected = face;
+                id = i->first;
+            }
+        }
+    }
+    return open_face(context, selected ? selected : object_link(catalog, FVM_TEXT_CATALOG_MISSING_KEY),
+        name, variant, key);
 }

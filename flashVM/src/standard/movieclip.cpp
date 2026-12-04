@@ -64,6 +64,7 @@
 #include "flashvm/standard.h"
 #include "flashvm/standard_text.h"
 #include "text_display.hpp"
+#include "text_embedded_font.hpp"
 #include "flashvm/avm1.h"
 #include "flashvm/path.h"
 #include "flashvm/gc.h"

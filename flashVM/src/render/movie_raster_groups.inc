@@ -27,7 +27,8 @@ FVM_MovieRaster *layer(FVM_MovieRaster *owner, bool silhouette, bool isolated)
 /* EN: Stage the copied effect or mask list before publishing one group command.
  * RU: Подготовить копию эффектов или масок до публикации команды группы. */
 FVM_Result record_group(FVM_MovieRaster *owner, FVM_MovieRaster *const *masks, size_t count,
-    unsigned blend, fvm_detail::vector<FVM_DisplayFilter> *filters, FVM_MovieRaster **out)
+    unsigned blend, fvm_detail::vector<FVM_DisplayFilter> *filters, FVM_MovieRaster **out,
+    FVM_RasterCache *cache = 0, bool cache_only = false)
 {
     *out = 0;
     size_t bytes = sizeof(Paint) + sizeof(PaintGroup) + sizeof(FVM_MovieRaster) + count * sizeof(*masks);
@@ -58,13 +59,20 @@ FVM_Result record_group(FVM_MovieRaster *owner, FVM_MovieRaster *const *masks, s
         {
             paint->group->masks.assign(masks, masks + count);
         }
-        paint->group->content = layer(owner, owner->silhouette, count ? owner->isolated : blend == FVM_BLEND_LAYER);
+        const bool isolated = count || cache_only ? owner->isolated : blend == FVM_BLEND_LAYER;
+        paint->group->content = layer(owner, owner->silhouette, isolated);
         if (!paint->group->content)
         {
             delete paint;
             return FVM_OUT_OF_MEMORY;
         }
         owner->paints.push_back(paint);
+        if (cache)
+        {
+            fvm_raster_cache_retain(cache);
+            paint->group->cache = cache;
+            paint->group->cache_only = cache_only;
+        }
         if (filters)
         {
             paint->group->filters.swap(*filters);
@@ -135,14 +143,14 @@ FVM_Result fvm_movie_raster_masked_region(FVM_MovieRaster *owner, FVM_MovieRaste
 
 /* EN/RU: See movie_raster.hpp. / См. movie_raster.hpp. */
 FVM_Result fvm_movie_raster_effect(FVM_MovieRaster *owner, unsigned blend,
-    fvm_detail::vector<FVM_DisplayFilter> &filters, FVM_MovieRaster **out)
+    fvm_detail::vector<FVM_DisplayFilter> &filters, FVM_MovieRaster **out, FVM_RasterCache *cache, bool cache_only)
 {
     if (owner->silhouette)
     {
         *out = owner;
         return FVM_OK;
     }
-    return record_group(owner, 0, 0, blend, &filters, out);
+    return record_group(owner, 0, 0, blend, &filters, out, cache, cache_only);
 }
 
 
@@ -274,6 +282,80 @@ static unsigned crop_pixel(double position, unsigned limit)
 
 
 #include "movie_raster_filter_region.inc"
+#include "movie_raster_cache_key.inc"
+
+
+/* EN: Blend the visible views of a complete source, keeping the live destination separate.
+ * RU: Наложить видимые участки готового источника, сохранив собственный фон назначения. */
+static void composite_tile(FVM_RasterSurface &target, const FVM_RasterSurface &content, const FilterTile &tile,
+    unsigned blend, bool in_layer)
+{
+    const FVM_FilterRect &overlap = tile.visible;
+    const unsigned width = overlap.right - overlap.left, height = overlap.bottom - overlap.top;
+    FVM_RasterSurface dest = filter_view(target, overlap.left, overlap.top, width, height);
+    const unsigned left = static_cast<unsigned>(static_cast<int>(overlap.left) - tile.x);
+    const unsigned top = static_cast<unsigned>(static_cast<int>(overlap.top) - tile.y);
+    const FVM_RasterSurface source = filter_view(content, left, top, width, height);
+    fvm_display_blend(dest, source, blend, in_layer);
+}
+
+
+/* EN: Reuse or realize one isolated source. An optional cache may decline the layer.
+ * RU: Переиспользовать или создать отдельный источник. Кэш может отказаться от слоя. */
+static FVM_Result draw_effect_group(const PaintGroup &group, FVM_RasterSurface *target, int x, int y, size_t &budget,
+    bool in_layer)
+{
+    FilterTile tile = {0, 0, target->width, target->height, {0, 0, target->width, target->height}};
+    FVM_PathBounds geometry = {0, 0, 0, 0};
+    const bool candidate = group.cache && cacheable_paints(*group.content);
+    const bool tiled = effect_tile(group, *target, x, y, in_layer, budget, candidate, tile, geometry);
+    if (tiled && (tile.visible.left >= tile.visible.right || tile.visible.top >= tile.visible.bottom))
+    {
+        return FVM_OK;
+    }
+
+    const int origin_x = x - tile.x, origin_y = y - tile.y;
+    if (area(geometry))
+    {
+        offset_bounds(geometry, -static_cast<double>(tile.x), -static_cast<double>(tile.y));
+    }
+    fvm_detail::vector<unsigned char> key;
+    const bool keyed = candidate && (tiled || !group.cache_only) && layer_key(group, tile, origin_x, origin_y, geometry, key);
+    if (group.cache_only && !keyed)
+    {
+        return FVM_NOT_FOUND;
+    }
+    if (keyed)
+    {
+        RasterPlane pixels;
+        if (fvm_raster_cache_find(group.cache, key, pixels))
+        {
+            composite_tile(*target, pixels.surface, tile, group.blend, in_layer);
+            return FVM_OK;
+        }
+    }
+
+    GroupScratch scratch(budget);
+    FVM_Result result = scratch.allocate(tile.width, tile.height, 0);
+    FVM_RasterSurface &content = scratch.content.surface;
+    if (result == FVM_OK)
+    {
+        result = replay(group.content, &content, origin_x, origin_y, &budget);
+    }
+    if (result == FVM_OK)
+    {
+        result = fvm_display_filters(content, group.filters, budget, area(geometry) ? &geometry : 0);
+    }
+    if (result == FVM_OK)
+    {
+        if (keyed)
+        {
+            fvm_raster_cache_store(group.cache, key, scratch.content);
+        }
+        composite_tile(*target, content, tile, group.blend, in_layer);
+    }
+    return result;
+}
 
 
 /* EN: Replay a group with its real backdrop for masks or a transparent source for effects.
@@ -302,47 +384,42 @@ static FVM_Result draw_group(const PaintGroup &group, FVM_RasterSurface *target,
     }
     size_t local = max_layer_scratch_bytes;
     size_t &budget = available ? *available : local;
-    FilterTile tile = {0, 0, target->width, target->height, {0, 0, target->width, target->height}};
-    FVM_PathBounds geometry = {0, 0, 0, 0};
-    const bool tiled = group.masks.empty() && displacement_tile(group, *target, x, y, in_layer, budget, tile, geometry);
-    if (tiled && (tile.visible.left >= tile.visible.right || tile.visible.top >= tile.visible.bottom))
+    if (group.masks.empty())
     {
-        return FVM_OK;
+        if (!group.cache_only)
+        {
+            return draw_effect_group(group, target, x, y, budget, in_layer);
+        }
+        try
+        {
+            if (draw_effect_group(group, target, x, y, budget, in_layer) == FVM_OK)
+            {
+                return FVM_OK;
+            }
+        }
+        catch (const std::bad_alloc &)
+        {
+            /* EN: A declined optional cache never commits partial destination pixels.
+             * RU: Отказ необязательного кэша оставляет целевой растр без частичной записи. */
+        }
+        return replay(group.content, target, x, y, &budget);
     }
 
     GroupScratch scratch(budget);
-    FVM_Result result = scratch.allocate(tile.width, tile.height, group.masks.size());
+    FVM_Result result = scratch.allocate(target->width, target->height, group.masks.size());
     if (result != FVM_OK)
     {
         return result;
     }
     FVM_RasterSurface &content = scratch.content.surface;
-    if (!group.masks.empty())
+    for (unsigned row = 0; row < target->height; ++row)
     {
-        for (unsigned row = 0; row < target->height; ++row)
-        {
-            std::memcpy(content.pixels + row * content.stride, target->pixels + row * target->stride,
-                (size_t)target->width * 4U);
-        }
+        std::memcpy(content.pixels + row * content.stride, target->pixels + row * target->stride,
+            (size_t)target->width * 4U);
     }
-    result = replay(group.content, &content, x - tile.x, y - tile.y, &budget);
+    result = replay(group.content, &content, x, y, &budget);
     if (result != FVM_OK)
     {
-        return result;
-    }
-    if (group.masks.empty())
-    {
-        offset_bounds(geometry, -static_cast<double>(tile.x), -static_cast<double>(tile.y));
-        result = fvm_display_filters(content, group.filters, budget, area(geometry) ? &geometry : 0);
-        if (result == FVM_OK)
-        {
-            const FVM_FilterRect &overlap = tile.visible;
-            const unsigned width = overlap.right - overlap.left, height = overlap.bottom - overlap.top;
-            FVM_RasterSurface dest = filter_view(*target, overlap.left, overlap.top, width, height);
-            const FVM_RasterSurface source = filter_view(content, static_cast<unsigned>(static_cast<int>(overlap.left) - tile.x),
-                static_cast<unsigned>(static_cast<int>(overlap.top) - tile.y), width, height);
-            fvm_display_blend(dest, source, group.blend, in_layer);
-        }
         return result;
     }
     result = replay(group.masks[0], &scratch.mask.surface, x, y, &budget);

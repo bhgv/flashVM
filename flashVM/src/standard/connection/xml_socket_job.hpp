@@ -5,6 +5,7 @@
 #ifndef FVM_XML_SOCKET_JOB_HPP
 #define FVM_XML_SOCKET_JOB_HPP /* Private worker contract. */
 #include <cstddef>
+#include "xml_socket_policy.hpp"
 
 
 struct FVM_XmlSocketJob; /* Owns one worker, a mutex and bounded native queues. */
@@ -31,9 +32,11 @@ enum FVM_XmlSocketEvent
 };
 
 
-/* EN: Copy host and start DNS/connect on a worker; return null on start failure.
- * RU: Скопировать host и начать DNS/соединение в отдельном потоке; null при ошибке запуска. */
-FVM_XmlSocketJob *fvm_xml_socket_job_start(const char *host, unsigned int port);
+/* EN: Copy host and policy; start DNS, any policy probes and TCP on a worker.
+ * Return an owned job or null on start failure.
+ * RU: Скопировать host и политику, запустить DNS, проверку политики и TCP в рабочем потоке.
+ * Вернуть задачу во владение либо null при ошибке запуска. */
+FVM_XmlSocketJob *fvm_xml_socket_job_start(const char *host, unsigned int port, const FVM_XmlSocketPolicyProbe &);
 
 
 /* EN: Append a bounded copy to the outgoing queue, with no socket I/O.

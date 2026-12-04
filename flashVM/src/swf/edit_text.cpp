@@ -128,6 +128,58 @@ FVM_Result fvm_swf_build_outline_face(FVM_Context *context, const FVM_SWFFont &f
 
 
 /* [GC:] EN/RU: See edit_text.hpp. / См. edit_text.hpp. */
+FVM_Result fvm_swf_build_font_catalog(FVM_Context *context, const FVM_SWFTextResources &resources, FVM_Object **out)
+{
+    FVM_Object *catalog = 0;
+    for (fvm_detail::map<unsigned long, FVM_SWFFont>::const_iterator i = resources.fonts.begin();
+         i != resources.fonts.end(); ++i)
+    {
+        if (i->second.glyphs.empty() || i->second.tag == FVM_SWF_TAG_DEFINE_FONT)
+        {
+            continue;
+        }
+        FVM_Object *face = 0;
+        FVM_Result result = fvm_swf_build_outline_face(context, i->second, &face);
+        if (result == FVM_UNSUPPORTED)
+        {
+            continue; /* Static contour rendering has its own wider path representation. */
+        }
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (!catalog)
+        {
+            result = fvm_object_create(context, &catalog);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+        }
+        catalog->indexed[i->first] = fvm_swf::managed(face);
+    }
+    if (catalog)
+    {
+        FVM_SWFFont empty;
+        empty.tag = FVM_SWF_TAG_DEFINE_FONT2;
+        empty.glyphs.resize(1);
+        empty.codes.push_back(0);
+        empty.flags = FVM_SWF_FONT_HAS_LAYOUT;
+        empty.advances.push_back(0);
+        FVM_Object *face = 0;
+        const FVM_Result result = fvm_swf_build_outline_face(context, empty, &face);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        catalog->properties[FVM_TEXT_CATALOG_MISSING_KEY] = fvm_swf::managed(face);
+    }
+    *out = catalog;
+    return FVM_OK;
+}
+
+
+/* [GC:] EN/RU: See edit_text.hpp. / См. edit_text.hpp. */
 FVM_Result fvm_swf_build_edit_text(FVM_Context *context, const FVM_SWFEditText &text, FVM_Object *face,
     FVM_Object **out)
 {

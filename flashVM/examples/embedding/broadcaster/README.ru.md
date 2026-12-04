@@ -77,7 +77,7 @@ pin защищают частичное построение и позднее �
 
 ## Callback и значения
 
-[`FVM_Config`](../../../include/flashvm/flashvm.h#L55) хранится у хоста; [`FVM_Runtime`](../../../src/core/runtime.hpp#L221) и [`FVM_Context`](../../../src/core/runtime.hpp#L302) — приобретённые
+[`FVM_Config`](../../../include/flashvm/flashvm.h#L55) хранится у хоста; [`FVM_Runtime`](../../../src/core/runtime.hpp#L221) и [`FVM_Context`](../../../src/core/runtime.hpp#L305) — приобретённые
 владельцы. [`FVM_Object`](../../../src/core/runtime.hpp#L171) заимствован и защищается pin/достижимостью. [`FVM_Value`](../../../include/flashvm/value.h#L26)
 содержит тег: [`FVM_VALUE_OBJECT`](../../../include/flashvm/value.h#L21) выбирает object, [`FVM_VALUE_NUMBER`](../../../include/flashvm/value.h#L19) — number.
 [`FVM_Result`](../../../include/flashvm/flashvm.h#L42) передаёт статус без скрытой замены ошибки.
@@ -118,7 +118,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_channel_send_value` | function | [include/flashvm/transfer.h:24](../../../include/flashvm/transfer.h#L24) |
 | `FVM_Config` | struct | [include/flashvm/flashvm.h:55](../../../include/flashvm/flashvm.h#L55) |
 | `fvm_config_init` | function | [include/flashvm/flashvm.h:70](../../../include/flashvm/flashvm.h#L70) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:302](../../../src/core/runtime.hpp#L302) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:305](../../../src/core/runtime.hpp#L305) |
 | `fvm_context_create` | function | [include/flashvm/flashvm.h:82](../../../include/flashvm/flashvm.h#L82) |
 | `fvm_context_destroy` | function | [include/flashvm/flashvm.h:86](../../../include/flashvm/flashvm.h#L86) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../../../include/flashvm/flashvm.h#L45) |

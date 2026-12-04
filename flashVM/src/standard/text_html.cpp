@@ -96,10 +96,20 @@ bool entity(const char *first, const char *last, unsigned long &out)
 }
 
 
-/* EN: Read the quoted or unquoted color attribute from a FONT tag.
- * RU: Прочитать атрибут цвета FONT с кавычками или без. */
-unsigned long ink(const char *first, const char *last, unsigned long inherited)
+/* EN: Effective properties of one nested FONT scope.
+ * RU: Действующие свойства вложенного FONT. */
+struct FontStyle
 {
+    unsigned long rgb; /* Text color or inherited field ink. */
+    bool kerning;      /* Whether adjacent character pairs may be adjusted. */
+};
+
+
+/* EN: Read quoted or unquoted color and kerning attributes from a FONT tag.
+ * RU: Прочитать атрибуты цвета и кернинга FONT с кавычками или без. */
+FontStyle attributes(const char *first, const char *last, FontStyle inherited)
+{
+    bool color_seen = false, kerning_seen = false;
     const char *cursor = first;
     while (cursor < last)
     {
@@ -136,19 +146,29 @@ unsigned long ink(const char *first, const char *last, unsigned long inherited)
         {
             ++cursor;
         }
-        if (equal(name, end, "color") && cursor - value == 7 && *value == '#')
+        if (!color_seen && equal(name, end, "color") && cursor - value == 7 && *value == '#')
         {
+            color_seen = true;
             unsigned long color = 0;
-            for (const char *p = value + 1; p < cursor; ++p)
+            const char *p = value + 1;
+            for (; p < cursor; ++p)
             {
                 const unsigned nibble = digit(*p);
                 if (nibble >= 16)
                 {
-                    return inherited;
+                    break;
                 }
                 color = color * 16 + nibble;
             }
-            return color;
+            if (p == cursor)
+            {
+                inherited.rgb = color;
+            }
+        }
+        if (!kerning_seen && equal(name, end, "kerning") && cursor - value == 1 && (*value == '0' || *value == '1'))
+        {
+            kerning_seen = true;
+            inherited.kerning = *value == '1';
         }
         if (quote && cursor < last)
         {
@@ -193,14 +213,16 @@ FVM_Result append(const char *bytes, size_t size, unsigned long color, fvm_detai
 
 /* EN/RU: See text_html.hpp. / См. text_html.hpp. */
 FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vector<char> &plain,
-    fvm_detail::vector<FVM_TextHTMLRun> &runs)
+    fvm_detail::vector<FVM_TextHTMLRun> &runs, bool &kerning)
 {
     if (size > FVM_TEXT_HTML_MAX_BYTES || fvm_utf8_validate(source, size, 0) != FVM_UTF8_OK)
     {
         return FVM_INVALID_ARGUMENT;
     }
-    fvm_detail::vector<unsigned long> colors;
-    colors.push_back(FVM_TEXT_HTML_DEFAULT_RGB);
+    fvm_detail::vector<FontStyle> styles;
+    const FontStyle defaults = {FVM_TEXT_HTML_DEFAULT_RGB, kerning};
+    styles.push_back(defaults);
+    bool observed[2] = {false, false};
     bool paragraph = false;
     bool scan_tags = true;
     size_t offset = 0;
@@ -231,22 +253,22 @@ FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vect
                 }
                 if (equal(source + name, source + after, "font"))
                 {
-                    if (close && colors.size() > 1)
+                    if (close && styles.size() > 1)
                     {
-                        colors.pop_back();
+                        styles.pop_back();
                     }
                     else if (!close)
                     {
-                        if (colors.size() >= FVM_TEXT_HTML_MAX_NESTING)
+                        if (styles.size() >= FVM_TEXT_HTML_MAX_NESTING)
                         {
                             return FVM_UNSUPPORTED;
                         }
-                        colors.push_back(ink(source + after, source + end, colors.back()));
+                        styles.push_back(attributes(source + after, source + end, styles.back()));
                     }
                 }
                 else if (equal(source + name, source + after, "br") && !close)
                 {
-                    const FVM_Result result = append("\n", 1, colors.back(), plain, runs);
+                    const FVM_Result result = append("\n", 1, styles.back().rgb, plain, runs);
                     if (result != FVM_OK)
                     {
                         return result;
@@ -266,7 +288,7 @@ FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vect
         }
         if (paragraph && !space(byte))
         {
-            const FVM_Result result = append("\n", 1, colors.back(), plain, runs);
+            const FVM_Result result = append("\n", 1, styles.back().rgb, plain, runs);
             if (result != FVM_OK)
             {
                 return result;
@@ -295,11 +317,16 @@ FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vect
             encoded[0] = byte;
             length = 1;
         }
-        const FVM_Result result = append(encoded, length, colors.back(), plain, runs);
+        observed[styles.back().kerning] = true;
+        const FVM_Result result = append(encoded, length, styles.back().rgb, plain, runs);
         if (result != FVM_OK)
         {
             return result;
         }
+    }
+    if (observed[0] != observed[1])
+    {
+        kerning = observed[1];
     }
     return FVM_OK;
 }

@@ -92,6 +92,10 @@ FVM_Result fvm_swf::read_text_resource(const unsigned char *bytes, size_t size, 
             {
                 return FVM_INVALID_ARGUMENT;
             }
+            if (version < FVM_SWF_VERSION_8)
+            {
+                font.pairs.clear();
+            }
             FVM_SWFFont &stored = resources.fonts[font.id];
             stored.take(font);
             known[font.id] = false;

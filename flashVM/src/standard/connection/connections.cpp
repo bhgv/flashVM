@@ -3,6 +3,7 @@
  * RU: Устанавливать классы соединений AVM1 и доставлять события в безопасных точках владельца.
  */
 #include "connections.hpp"
+#include "net_stream.hpp"
 #include "../../core/native_call_guard.hpp"
 #include "../xml/xml_internal.hpp"
 
@@ -91,7 +92,8 @@ class Dispatch
 };
 
 const fvm_connections::Binding *const tables[] = { /* Tables have disjoint stable ID ranges. */
-    fvm_connections::xml_socket_bindings, fvm_connections::local_connection_bindings};
+    fvm_connections::xml_socket_bindings, fvm_connections::local_connection_bindings,
+    fvm_connections::socket_security_bindings};
 }
 
 
@@ -107,7 +109,7 @@ extern "C" FVM_Result fvm_avm1_poll_connections(FVM_Context *context, int *pendi
         return FVM_INVALID_ARGUMENT;
     }
     if (context->avm1_connections_dispatching || context->avm1_target_active || context->script_depth ||
-        (!context->xml_sockets && !context->local_connections))
+        (!context->xml_sockets && !context->local_connections && !context->net_streams))
     {
         return FVM_OK;
     }
@@ -121,6 +123,10 @@ extern "C" FVM_Result fvm_avm1_poll_connections(FVM_Context *context, int *pendi
         if (result == FVM_OK)
         {
             result = fvm_connections::poll_local_connection(context, active);
+        }
+        if (result == FVM_OK && context->net_streams)
+        {
+            result = fvm_net::poll(context, active);
         }
         if (pending)
         {

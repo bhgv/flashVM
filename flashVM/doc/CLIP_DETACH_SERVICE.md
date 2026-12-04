@@ -93,7 +93,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:302](../src/core/runtime.hpp#L302) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:305](../src/core/runtime.hpp#L305) |
 | `fvm_exec_detach_clip` | function | [include/flashvm/execution.h:323](../include/flashvm/execution.h#L323) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_movieclip_scene_remove` | function | [src/standard/movieclip_remove.cpp:11](../src/standard/movieclip_remove.cpp#L11) |

@@ -54,6 +54,13 @@ FVM_Result fvm_swf_read_edit_text(const unsigned char *bytes, size_t size, unsig
 FVM_Result fvm_swf_build_outline_face(FVM_Context *context, const FVM_SWFFont &font, FVM_Object **out);
 
 
+/* [GC:] EN: Build the editable face catalog keyed by native SWF ID. The owner
+ * can retain it independently of the source timeline and other resources.
+ * RU: Построить каталог редактируемых шрифтов по ID SWF. Владелец может
+ * удерживать его отдельно от исходной шкалы и прочих ресурсов. */
+FVM_Result fvm_swf_build_font_catalog(FVM_Context *context, const FVM_SWFTextResources &resources, FVM_Object **out);
+
+
 /* [GC:] EN: Build a dictionary definition with an immutable template and optional font.
  * RU: Построить ресурс словаря с неизменяемым шаблоном и необязательным шрифтом. */
 FVM_Result fvm_swf_build_edit_text(FVM_Context *context, const FVM_SWFEditText &text, FVM_Object *face,

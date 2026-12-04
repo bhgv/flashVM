@@ -83,9 +83,18 @@ bool read_layout(FVM_SWFReader &reader, size_t glyph_count, FVM_SWFFont &font)
             }
         }
         size_t pairs = (size_t)reader.integer(2);
-        if (!reader.skip(pairs * (2 * code_bytes + 2)))
+        FVM_SWFReader boundary = reader;
+        if (!boundary.skip(pairs * (2 * code_bytes + 2)) || !boundary.finished())
         {
             return false;
+        }
+        font.pairs.resize(pairs);
+        for (size_t index = 0; index < pairs; ++index)
+        {
+            FVM_SWFFontPair &pair = font.pairs[index];
+            pair.left = (unsigned int)reader.integer(code_bytes);
+            pair.right = (unsigned int)reader.integer(code_bytes);
+            pair.adjustment = reader.signed_integer16();
         }
     }
     return reader.finished();

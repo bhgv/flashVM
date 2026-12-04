@@ -40,7 +40,7 @@ FVM_Result create_text_field(FVM_Context *c, FVM_Object *clip, unsigned count, c
         return FVM_INVALID_ARGUMENT;
     }
     FVM_Object *text = 0;
-    result = fvm_textfield_create(c, 0, position[3], position[4], &text);
+    result = fvm_textfield_create_scoped(c, clip_data, position[3], position[4], &text);
     if (result == FVM_OK)
     {
         FVM_Value x = number(position[1]), y = number(position[2]);

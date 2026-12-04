@@ -77,7 +77,7 @@ processes and network transport.
 
 ## Callback and values
 
-[`FVM_Config`](../../../include/flashvm/flashvm.h#L55) is host storage; [`FVM_Runtime`](../../../src/core/runtime.hpp#L221) and [`FVM_Context`](../../../src/core/runtime.hpp#L302) are acquired owners.
+[`FVM_Config`](../../../include/flashvm/flashvm.h#L55) is host storage; [`FVM_Runtime`](../../../src/core/runtime.hpp#L221) and [`FVM_Context`](../../../src/core/runtime.hpp#L305) are acquired owners.
 [`FVM_Object`](../../../src/core/runtime.hpp#L171) is borrowed and needs a pin/reachable owner. [`FVM_Value`](../../../include/flashvm/value.h#L26) has a tag:
 [`FVM_VALUE_OBJECT`](../../../include/flashvm/value.h#L21) selects object and [`FVM_VALUE_NUMBER`](../../../include/flashvm/value.h#L19) selects number.
 [`FVM_Result`](../../../include/flashvm/flashvm.h#L42) carries the real operation status.
@@ -118,7 +118,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_channel_send_value` | function | [include/flashvm/transfer.h:24](../../../include/flashvm/transfer.h#L24) |
 | `FVM_Config` | struct | [include/flashvm/flashvm.h:55](../../../include/flashvm/flashvm.h#L55) |
 | `fvm_config_init` | function | [include/flashvm/flashvm.h:70](../../../include/flashvm/flashvm.h#L70) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:302](../../../src/core/runtime.hpp#L302) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:305](../../../src/core/runtime.hpp#L305) |
 | `fvm_context_create` | function | [include/flashvm/flashvm.h:82](../../../include/flashvm/flashvm.h#L82) |
 | `fvm_context_destroy` | function | [include/flashvm/flashvm.h:86](../../../include/flashvm/flashvm.h#L86) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../../../include/flashvm/flashvm.h#L45) |

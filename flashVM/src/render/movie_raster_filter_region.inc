@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Size a displacement layer before clipping its result to the viewport.
- * RU: Определение границ слоя смещения перед обрезкой результата по окну просмотра.
+ * EN: Size the work rectangle of a displacement map or reusable bitmap layer.
+ * RU: Определение рабочего прямоугольника карты смещения или кэша растра.
  */
 
 namespace
@@ -196,43 +196,48 @@ struct FilterTile
 };
 
 
-/* EN: Locate one active map, then fit its detached layer inside the shared scratch budget.
- * RU: Найти активную карту и подобрать независимый слой в пределах общего лимита памяти. */
-bool displacement_tile(const PaintGroup &group, const FVM_RasterSurface &target,
-    int x, int y, bool in_layer, size_t budget, FilterTile &tile, FVM_PathBounds &geometry)
+/* EN: Fit a cache or displacement work plane inside the layer budget. Only
+ * displacement requires samples beyond the viewport.
+ * RU: Подобрать растр кэша или смещения в пределах лимита слоя. Выборка
+ * за границами окна требуется только смещению. */
+bool effect_tile(const PaintGroup &group, const FVM_RasterSurface &target,
+    int x, int y, bool in_layer, size_t budget, bool cacheable, FilterTile &tile, FVM_PathBounds &geometry)
 {
     bool mapped = false;
     for (size_t i = 0; i < group.filters.size() && !mapped; ++i)
     {
         mapped = !group.filters[i].map_pixels.empty();
     }
-    if (!mapped)
+    if (!mapped && !cacheable)
     {
         return false;
     }
 
     LayerBounds bounds = measure_paints(*group.content);
-    geometry = area(bounds.geometry) ? bounds.geometry : bounds.coverage;
-    offset_bounds(geometry, x, y);
-    if (!area(geometry))
+    if (mapped)
     {
-        return false;
-    }
-    const double map_width = std::ceil(geometry.x_max) - std::floor(geometry.x_min);
-    const double map_height = std::ceil(geometry.y_max) - std::floor(geometry.y_min);
-    if (!(map_width <= FVM_DISPLACEMENT_MAX_SIDE && map_height <= FVM_DISPLACEMENT_MAX_SIDE))
-    {
-        return false;
+        geometry = area(bounds.geometry) ? bounds.geometry : bounds.coverage;
+        offset_bounds(geometry, x, y);
+        const double map_width = std::ceil(geometry.x_max) - std::floor(geometry.x_min);
+        const double map_height = std::ceil(geometry.y_max) - std::floor(geometry.y_min);
+        if (!area(geometry) || !(map_width <= FVM_DISPLACEMENT_MAX_SIDE && map_height <= FVM_DISPLACEMENT_MAX_SIDE))
+        {
+            return false;
+        }
     }
 
     filter_coverage(bounds.coverage, group.filters);
     offset_bounds(bounds.coverage, x, y);
+    const FVM_PathBounds destination = {0, 0, static_cast<double>(target.width), static_cast<double>(target.height)};
     if (in_layer && group.blend == FVM_BLEND_ALPHA)
     {
         /* EN: Transparent source outside the shape clears an Alpha layer.
          * RU: Прозрачный источник вне фигуры очищает слой Alpha. */
-        const FVM_PathBounds destination = {0, 0, static_cast<double>(target.width), static_cast<double>(target.height)};
         include_bounds(bounds.coverage, destination);
+    }
+    if (!mapped)
+    {
+        limit_bounds(bounds.coverage, destination);
     }
     const double left = std::floor(bounds.coverage.x_min);
     const double top = std::floor(bounds.coverage.y_min);
@@ -240,6 +245,10 @@ bool displacement_tile(const PaintGroup &group, const FVM_RasterSurface &target,
     const double bottom = std::ceil(bounds.coverage.y_max);
     const double width = right - left, height = bottom - top;
     if (!(width > 0 && width <= FVM_FILTER_RASTER_MAX_SIDE && height > 0 && height <= FVM_FILTER_RASTER_MAX_SIDE))
+    {
+        return false;
+    }
+    if (!mapped && height > FVM_BITMAP_CACHE_PIXEL_BYTES / 4U / static_cast<unsigned>(width))
     {
         return false;
     }

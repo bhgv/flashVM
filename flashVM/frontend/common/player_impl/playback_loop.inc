@@ -317,6 +317,10 @@
     {
         int wait, pending = 0;
         double tail_now = fvm_desktop_now();
+        if (!checked(fvm_script_sound_poll(context), "tail sound completion", path))
+        {
+            goto cleanup;
+        }
         if (tail_now >= next)
         {
             if (!checked(fvm_desktop_audio_stream_pending(&audio, &pending), "stream tail observation", path))
@@ -325,7 +329,16 @@
             }
             if (!pending)
             {
-                break;
+                /* The device may have dequeued its last frame since the earlier completion poll. */
+                if (!checked(fvm_script_sound_poll(context), "final sound completion", path) ||
+                    !checked(fvm_desktop_audio_stream_pending(&audio, &pending), "restarted sound tail", path))
+                {
+                    goto cleanup;
+                }
+                if (!pending)
+                {
+                    break;
+                }
             }
             if (tail_now >= tail_deadline)
             {

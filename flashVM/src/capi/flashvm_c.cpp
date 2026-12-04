@@ -20,6 +20,8 @@
 #include "flashvm/metamethod.h"
 #include "../standard/shared/shared_object.hpp"
 #include "../standard/connection/connections.hpp"
+#include "../render/movie_raster_cache.hpp"
+#include "../standard/linked_sound_completion.hpp"
 
 extern "C"
 {
@@ -178,7 +180,9 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->random_state = FVM_RANDOM_INITIAL_STATE;
     context->last_timer_id = 0;
     context->timers_dispatching = false;
+    context->net_streams = 0;
     context->xml_sockets = 0;
+    context->xml_socket_registrations = 0;
     context->local_connections = 0;
     context->local_connection_ipc = false;
     context->xml_socket_policy = 0;
@@ -207,6 +211,8 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->script_sound_callback = 0;
     context->script_sound_userdata = 0;
     context->script_sound_sequence = 0;
+    context->script_sound_pending = 0;
+    context->script_sound_dispatching = false;
     std::memset(&context->keyboard, 0, sizeof(context->keyboard));
     context->keyboard.struct_size = sizeof(context->keyboard);
     context->keyboard_focus = 0; /* [GC:] No selected clip before host input setup. */
@@ -285,6 +291,7 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->stage_background_set = false;
     context->stage_background.r = context->stage_background.g = context->stage_background.b =
         context->stage_background.a = 0;
+    context->raster_cache = 0;
     /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */
     if (fvm_object_create(context, &context->global) != FVM_OK)
     /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
@@ -327,6 +334,7 @@ void fvm_context_destroy(FVM_Context *context)
     fvm_shared_objects_close(context);
     fvm_connections::close_local_connections(context);
     fvm_connections::close_xml_sockets(context);
+    fvm_linked_sound_clear(context);
     context->destroying = true;
     /* [GC:] Cancel its copied result and native wake before tearing down the heap. */
     fvm_gc_background_cancel(context);
@@ -372,6 +380,7 @@ void fvm_context_destroy(FVM_Context *context)
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     fvm_capability_context_cleanup(context);
     fvm_filesystem_cleanup(context);
+    fvm_raster_cache_release(context->raster_cache);
     /* [GC:] Удаляем запись или область корней после завершения работы с ней. */
     delete context;
     /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
@@ -406,6 +415,7 @@ FVM_Result fvm_load_memory(FVM_Context *context, const void *data, size_t length
     {
         return result;
     }
+    fvm_linked_sound_clear(context);
     context->swf_bytes.swap(decoded);
     context->swf_info = info;
     context->swf_loaded = true;

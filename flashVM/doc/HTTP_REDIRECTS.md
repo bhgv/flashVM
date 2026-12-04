@@ -6,7 +6,7 @@
 [fvm_desktop_http_policy_init](../frontend/common/http_policy.h#L34) initializes [FVM_DesktopHTTPPolicy](../frontend/common/http_policy.h#L23): no redirects,
 10s connect/30s total budget, default trust. Explicit native callbacks
 [fvm_desktop_socket_fetch_policy](../frontend/common/socket_http.h#L99) and [fvm_desktop_socket_transfer_policy](../frontend/common/socket_http.h#L109) take this
-policy as required userdata. The worker adapter additionally borrows [FVM_NetControl](../ports/network/socket.h#L23).
+policy as required userdata. The worker adapter additionally borrows [FVM_NetControl](../ports/network/socket.h#L24).
 Existing socket options, controlled requests and callbacks keep their ABI/behavior.
 
 Choose max_redirects=0..[FVM_HTTP_REDIRECT_MAX](../frontend/common/http_policy.h#L7) (8), connect_ms>0 and <=total_ms,
@@ -151,5 +151,5 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_DesktopHTTPPolicy` | struct | [frontend/common/http_policy.h:23](../frontend/common/http_policy.h#L23) |
 | `FVM_HTTP_REDIRECT_MAX` | macro / define | [frontend/common/http_policy.h:7](../frontend/common/http_policy.h#L7) |
 | `FVM_NET_MAX_MS` | macro / define | [ports/network/socket.h:9](../ports/network/socket.h#L9) |
-| `FVM_NetControl` | struct | [ports/network/socket.h:23](../ports/network/socket.h#L23) |
+| `FVM_NetControl` | struct | [ports/network/socket.h:24](../ports/network/socket.h#L24) |
 <!-- source-links:end -->

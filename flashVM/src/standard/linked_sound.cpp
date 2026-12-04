@@ -3,7 +3,8 @@
  * RU: Находить связи AVM1 Sound и выполнять числовые команды звука у владельца.
  */
 #include "linked_sound.hpp"
-#include "movieclip_storage.hpp"
+#include "linked_sound_completion.hpp"
+#include "linked_sound_state.hpp"
 #include "movieclip_sound_constants.h"
 #include "../core/property_lookup.hpp"
 #include "../core/resource_kinds.h"
@@ -16,30 +17,9 @@
 namespace
 {
 using namespace fvm_movieclip_storage;
+using namespace fvm_linked_sound;
 
 const double milliseconds_per_second = 1000.0; /* Sound time getters return milliseconds. */
-const unsigned long max_identity = 0xffffffffUL; /* Stable exact decimal identity range. */
-
-/* Keep internal data separate from user Sound properties. */
-enum Slot
-{
-    TARGET,    /* Optional destination MovieClip. */
-    SOURCE,    /* Root defining the attached sound. */
-    SOUND_ID,  /* Validated DefineSound identity. */
-    INSTANCE,  /* Unique numeric identity for host controls. */
-    DURATION,  /* Duration in milliseconds. */
-    VOLUME,    /* Volume percentage. */
-    PAN        /* Stereo balance percentage. */
-};
-
-
-/* [GC:] EN: Borrow the state of a real Sound. / RU: Заимствовать состояние нативного Sound. */
-FVM_Object *sound_state(FVM_Object *receiver)
-{
-    return receiver && receiver->resource_kind == FVM_RESOURCE_LINKED_SOUND
-        ? receiver->resource_result.object : 0;
-}
-
 
 /* [GC:] EN: Read a fixed own object edge by bytes without allocating.
  * RU: Прочитать собственную ссылку по байтам имени без выделения памяти. */
@@ -147,39 +127,12 @@ FVM_Result find_linkage(FVM_Context *context, FVM_Object *data, const FVM_Value 
 }
 
 
-/* [GC:] EN: Separate native requests from script reentry and canonical replacement.
- * RU: Отделить нативные запросы от повторного входа скрипта и замены источника. */
-class Delivery
-{
-    FVM_Context *context_; /* Owner with busy flag set for this call. */
-
-  public:
-    /* Enter one non-reentrant host audio request. */
-    explicit Delivery(FVM_Context *context) : context_(context) { context->movieclip_sound_busy = true; }
-    /* Restore canonical access at every exit. */
-    ~Delivery() { context_->movieclip_sound_busy = false; }
-};
-
-
-/* [GC:] EN: Send a copied request to the owner-side audio provider if installed.
- * RU: Передать копию запроса звуковому поставщику владельца, если он установлен. */
-FVM_Result deliver(FVM_Context *context, FVM_Object *root, FVM_ScriptSoundRequest &request)
-{
-    if (!context->script_sound_callback || context->movieclip_sound_busy)
-    {
-        return FVM_OK;
-    }
-    Delivery active(context);
-    return context->script_sound_callback(context, root, &request, context->script_sound_userdata);
-}
-
-
 /* [GC:] EN: Create one Sound with private native identity and traced clip edges.
  * RU: Создать Sound с нативным идентификатором и отслеживаемыми ссылками на клипы. */
 FVM_Result construct(FVM_Context *context, FVM_Object *self, unsigned int argc, const FVM_Value *argv,
     FVM_Value *out, void *klass)
 {
-    if (context->script_sound_sequence == max_identity)
+    if (context->script_sound_sequence == FVM_SCRIPT_SOUND_MAX_TICKET)
     {
         return FVM_OUT_OF_MEMORY;
     }
@@ -202,7 +155,10 @@ FVM_Result construct(FVM_Context *context, FVM_Object *self, unsigned int argc, 
     data->indexed[INSTANCE] = number(++context->script_sound_sequence);
     fvm_value_undefined(&data->indexed[DURATION]);
     data->indexed[VOLUME] = number(FVM_SCRIPT_SOUND_GAIN_MAX);
-    data->indexed[PAN] = number(0);
+    data->indexed[MATRIX + FVM_SCRIPT_SOUND_LL] = number(FVM_SCRIPT_SOUND_GAIN_MAX);
+    data->indexed[MATRIX + FVM_SCRIPT_SOUND_RR] = number(FVM_SCRIPT_SOUND_GAIN_MAX);
+    data->indexed[MATRIX + FVM_SCRIPT_SOUND_LR] = number(0);
+    data->indexed[MATRIX + FVM_SCRIPT_SOUND_RL] = number(0);
     instance.object->resource_kind = FVM_RESOURCE_LINKED_SOUND;
     instance.object->resource_result = object(data);
     instance.object->resource_result_valid = true;
@@ -265,12 +221,15 @@ FVM_Result start(FVM_Context *context, FVM_Object *self, unsigned int argc, cons
     {
         return result;
     }
-    FVM_ScriptSoundRequest request = {FVM_SCRIPT_SOUND_START, static_cast<unsigned int>(data->indexed[SOUND_ID].number),
-        static_cast<unsigned long>(data->indexed[INSTANCE].number),
-        !(plays >= 1) ? 1U : plays > FVM_SCRIPT_SOUND_MAX_PLAYS ? FVM_SCRIPT_SOUND_MAX_PLAYS : static_cast<unsigned int>(plays),
-        seconds >= 0 ? seconds : 0, static_cast<int>(data->indexed[VOLUME].number),
-        static_cast<int>(data->indexed[PAN].number)};
-    return deliver(context, root, request);
+    FVM_ScriptSoundRequest request = {};
+    request.operation = FVM_SCRIPT_SOUND_START;
+    request.sound_id = static_cast<unsigned int>(data->indexed[SOUND_ID].number);
+    request.instance = static_cast<unsigned long>(data->indexed[INSTANCE].number);
+    request.plays = !(plays >= 1) ? 1U : plays > FVM_SCRIPT_SOUND_MAX_PLAYS ?
+        FVM_SCRIPT_SOUND_MAX_PLAYS : static_cast<unsigned int>(plays);
+    request.seconds = seconds >= 0 ? seconds : 0;
+    copy_transform(data, request);
+    return fvm_linked_sound_start(context, self, root, request);
 }
 
 
@@ -292,8 +251,11 @@ FVM_Result stop(FVM_Context *context, FVM_Object *self, unsigned int argc, const
     }
     const unsigned long instance = data->indexed[TARGET].object
         ? static_cast<unsigned long>(data->indexed[INSTANCE].number) : 0;
-    FVM_ScriptSoundRequest request = {FVM_SCRIPT_SOUND_STOP, id, instance, 0, 0, 0, 0};
-    return deliver(context, root, request);
+    FVM_ScriptSoundRequest request = {};
+    request.operation = FVM_SCRIPT_SOUND_STOP;
+    request.sound_id = id;
+    request.instance = instance;
+    return fvm_linked_sound_deliver(context, root, request);
 }
 
 
@@ -310,32 +272,6 @@ FVM_Result get(FVM_Context *, FVM_Object *self, unsigned int, const FVM_Value *,
 }
 
 
-/* [GC:] EN: Update the instance and any still active voices.
- * RU: Обновить экземпляр и его активные голоса. */
-template <Slot slot>
-FVM_Result set(FVM_Context *context, FVM_Object *self, unsigned int argc, const FVM_Value *argv, FVM_Value *, void *)
-{
-    FVM_Object *data = sound_state(self);
-    if (!data || !argc)
-    {
-        return FVM_OK;
-    }
-    double value = 0;
-    const FVM_Result result = fvm_value_to_number(context, argv, &value);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    const int lower = slot == PAN ? -FVM_SCRIPT_SOUND_GAIN_MAX : 0;
-    const int upper = FVM_SCRIPT_SOUND_GAIN_MAX;
-    data->indexed[slot] = number(value != value ? 0 : value < lower ? lower : value > upper ? upper : static_cast<int>(value));
-    FVM_ScriptSoundRequest request = {FVM_SCRIPT_SOUND_TRANSFORM, 0,
-        static_cast<unsigned long>(data->indexed[INSTANCE].number), 0, 0,
-        static_cast<int>(data->indexed[VOLUME].number), static_cast<int>(data->indexed[PAN].number)};
-    return deliver(context, data->indexed[SOURCE].object, request);
-}
-
-
 /* EN: Read the producer's latest source-frame position in milliseconds.
  * RU: Прочитать текущую позицию исходного кадра микшера в миллисекундах. */
 FVM_Result position(FVM_Context *context, FVM_Object *self, unsigned int, const FVM_Value *, FVM_Value *out, void *)
@@ -345,9 +281,10 @@ FVM_Result position(FVM_Context *context, FVM_Object *self, unsigned int, const 
     {
         return FVM_OK;
     }
-    FVM_ScriptSoundRequest request = {FVM_SCRIPT_SOUND_POSITION, 0,
-        static_cast<unsigned long>(data->indexed[INSTANCE].number), 0, 0, 0, 0};
-    const FVM_Result result = deliver(context, data->indexed[SOURCE].object, request);
+    FVM_ScriptSoundRequest request = {};
+    request.operation = FVM_SCRIPT_SOUND_POSITION;
+    request.instance = static_cast<unsigned long>(data->indexed[INSTANCE].number);
+    const FVM_Result result = fvm_linked_sound_deliver(context, data->indexed[SOURCE].object, request);
     if (result == FVM_OK)
     {
         *out = number(std::floor(request.seconds * milliseconds_per_second));
@@ -361,12 +298,14 @@ const fvm_connections::Binding bindings[] = { /* Append-only graph IDs for the s
     {5074, "start", start},
     {5075, "stop", stop},
     {5076, "getVolume", get<VOLUME>},
-    {5077, "setVolume", set<VOLUME>},
-    {5078, "getPan", get<PAN>},
-    {5079, "setPan", set<PAN>},
+    {5077, "setVolume", set_volume},
+    {5078, "getPan", get_pan},
+    {5079, "setPan", set_pan},
+    {5082, "getTransform", get_transform},
+    {5083, "setTransform", set_transform},
     {5080, "duration", get<DURATION>},
     {5081, "position", position}};
-const size_t duration_index = 8; /* First read-only time getter in the descriptor table. */
+const size_t duration_index = 10; /* First read-only time getter in the descriptor table. */
 const size_t binding_count = sizeof(bindings) / sizeof(bindings[0]); /* Method and getter count plus constructor. */
 }
 
@@ -428,6 +367,10 @@ extern "C" FVM_Result fvm_script_sound_set_callback(FVM_Context *context, FVM_Sc
         context->movieclip_sound_busy || (!callback && userdata))
     {
         return FVM_INVALID_ARGUMENT;
+    }
+    if (callback != context->script_sound_callback || userdata != context->script_sound_userdata)
+    {
+        fvm_linked_sound_clear(context);
     }
     context->script_sound_callback = callback;
     context->script_sound_userdata = userdata;

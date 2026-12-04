@@ -4,6 +4,7 @@
  */
 #include "movie_raster.hpp"
 #include "movie_raster_plane.hpp"
+#include "movie_raster_cache.hpp"
 #include "display_filter_pixels.hpp"
 #include "raster_blit.h"
 #include "../details/vector.hpp"
@@ -28,10 +29,12 @@ struct PaintGroup
     unsigned blend;                               /* Composition into the owning destination. */
     bool cropped;                                /* Restrict scratch and replay to the given view bounds. */
     FVM_PathBounds crop;                          /* Device-space extent of the clipping polygon. */
+    FVM_RasterCache *cache;                       /* Optional retained native plane cache. */
+    bool cache_only;                              /* Preserve direct replay if no caching is possible. */
 
 
     /* EN: Initialize ownership before adding a run. / RU: Подготовить владение до добавления группы. */
-    PaintGroup() : content(0), blend(FVM_BLEND_NORMAL), cropped(false), crop()
+    PaintGroup() : content(0), blend(FVM_BLEND_NORMAL), cropped(false), crop(), cache(0), cache_only(false)
     {
     }
 
@@ -40,6 +43,7 @@ struct PaintGroup
     ~PaintGroup()
     {
         fvm_movie_raster_destroy(content);
+        fvm_raster_cache_release(cache);
     }
 };
 

@@ -4,6 +4,7 @@
  */
 #include "outline_face.hpp"
 #include "outline_face_constants.h"
+#include "outline_kerning.hpp"
 #include "flashvm/swf.h"
 #include <cmath>
 #include <cstring>
@@ -231,11 +232,10 @@ bool glyph(const fvm_detail::vector<FVM_PathCommand> &path, double scale, Bounds
 }
 
 
-/* EN: Write one Unicode cmap from the code table, sorted by code for lookup.
- * RU: Записать Unicode cmap из таблицы кодов, упорядочив коды для поиска. */
-void cmap(const FVM_SWFFont &font, Bytes &table)
+/* EN: Assign each code to its first embedded glyph; reserve glyph zero.
+ * RU: Связать код с первым встроенным глифом, оставив глиф ноль служебным. */
+void assign_glyphs(const FVM_SWFFont &font, fvm_detail::vector<unsigned int> &glyphs)
 {
-    fvm_detail::vector<unsigned int> glyphs(FVM_SFNT_CODE_COUNT);
     for (size_t i = 0; i < font.codes.size(); ++i)
     {
         if (!glyphs[font.codes[i]])
@@ -243,6 +243,13 @@ void cmap(const FVM_SWFFont &font, Bytes &table)
             glyphs[font.codes[i]] = (unsigned int)i + 1;
         }
     }
+}
+
+
+/* EN: Write one Unicode cmap from the code table, sorted by code for lookup.
+ * RU: Записать Unicode cmap из таблицы кодов, упорядочив коды для поиска. */
+void cmap(const fvm_detail::vector<unsigned int> &glyphs, Bytes &table)
+{
     integer(table, 0, 2);
     integer(table, 1, 2);
     integer(table, 3, 2); /* Microsoft Unicode encoding. */
@@ -379,8 +386,19 @@ FVM_Result fvm_swf_outline_face(const FVM_SWFFont &font, Bytes &bytes)
         integer(metrics, (unsigned long)bounds.min_x, 2);
     }
     integer(offsets, outlines.size(), 4);
-    Bytes codes;
-    cmap(font, codes);
+    if (outlines.empty())
+    {
+        outlines.resize(4); /* Keep a table entry for empty outlines with equal loca offsets. */
+    }
+    fvm_detail::vector<unsigned int> glyphs(FVM_SFNT_CODE_COUNT);
+    assign_glyphs(font, glyphs);
+    Bytes codes, kern;
+    cmap(glyphs, codes);
+    fvm_swf_outline_kerning(font, glyphs, kern);
+    if (kern.empty())
+    {
+        integer(kern, 0, 4); /* Version zero with no pair subtables. */
+    }
 
     Bytes head(54), hhea(36), maxp(32), os2(78), post(32);
     put(head, 0, FVM_SFNT_VERSION, 4);
@@ -420,7 +438,7 @@ FVM_Result fvm_swf_outline_face(const FVM_SWFFont &font, Bytes &bytes)
     put(post, 10, (unsigned long)(em / 20), 2);
 
     const Table tables[] = {{"OS/2", os2}, {"cmap", codes}, {"glyf", outlines}, {"head", head}, {"hhea", hhea},
-        {"hmtx", metrics}, {"loca", offsets}, {"maxp", maxp}, {"post", post}};
+        {"hmtx", metrics}, {"kern", kern}, {"loca", offsets}, {"maxp", maxp}, {"post", post}};
     Bytes encoded;
     assemble(tables, sizeof(tables) / sizeof(tables[0]), encoded);
     bytes.swap(encoded);

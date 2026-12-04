@@ -8,6 +8,7 @@
 #define FVM_NET_TOTAL_MS 30000UL       /* Default connection and transfer budget. */
 #define FVM_NET_MAX_MS 120000UL        /* Maximum caller-selected synchronous budget. */
 #define FVM_NET_MAX_ADDRESSES 16U      /* Bound resolver-result connection attempts. */
+#define FVM_NET_PEER_HOST_BYTES 128U   /* Numeric IPv6, optional scope identifier and terminator. */
 #define FVM_NET_MILLISECONDS 1000      /* Milliseconds per second. */
 #define FVM_NET_MICROSECONDS 1000      /* Microseconds per millisecond. */
 #define FVM_NET_NANOSECONDS 1000000.0  /* Nanoseconds per millisecond. */
@@ -42,6 +43,17 @@ FVM_NetSocket *fvm_net_open_controlled(const char *host,
                                        unsigned long connect_ms,
                                        unsigned long total_ms,
                                        const FVM_NetControl *control);
+
+
+/* EN: Connect to numeric host and port without DNS. Use one ms budget, borrow control,
+ * and return an owned handle on success. RU: Подключиться к числовому адресу и порту
+ * без DNS, с общим бюджетом ms и заимствованным control. При успехе вернуть владение. */
+FVM_NetSocket *fvm_net_open_numeric(const char *host, const char *port, unsigned long ms, const FVM_NetControl *control);
+
+
+/* EN: Write the connected peer's numeric address to out without DNS. Return one on success.
+ * RU: Записать числовой адрес соединения в out без DNS. При успехе вернуть единицу. */
+int fvm_net_peer_host(FVM_NetSocket *, char out[FVM_NET_PEER_HOST_BYTES]);
 
 
 /* Read/write a partial chunk. Return 1 on success, 0 on error/timeout; read size 0 means EOF.

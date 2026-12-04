@@ -6,6 +6,7 @@
 #include "standard_bitmap.cpp"
 #include "flashvm/exception.h"
 #include "../src/render/movie_raster.h"
+#include "../src/render/movie_raster_cache.hpp"
 #include <cstring>
 
 namespace
@@ -270,6 +271,12 @@ void display_capture(FVM_Runtime *runtime, FVM_Context *context)
     write(context, map, 0, 0, 0xff808080);
 
     const FVM_Result drawn = fvm_movie_raster_draw(recording, &surface);
+    if (drawn == FVM_OK)
+    {
+        const unsigned long hits = fvm_raster_cache_hits(context->raster_cache);
+        expect(fvm_movie_raster_draw(recording, &surface) == FVM_OK && output[1] == 255 &&
+            fvm_raster_cache_hits(context->raster_cache) == hits + 1, "reuse the result of the captured filter");
+    }
     fvm_movie_raster_destroy(recording);
 #if !defined(FVM_HAS_AGG) && !defined(FVM_HAS_CAIRO)
     if (drawn == FVM_UNSUPPORTED)
@@ -280,8 +287,9 @@ void display_capture(FVM_Runtime *runtime, FVM_Context *context)
 #endif
     expect(drawn == FVM_OK && output[1] == 255, "detached recording retains the original map");
     std::memset(output, 0, sizeof(output));
-    expect(fvm_movieclip_render(context, clip, &surface) == FVM_OK && output[3] == 0,
-        "a new recording sees the changed live map");
+    const unsigned long hits = fvm_raster_cache_hits(context->raster_cache);
+    expect(fvm_movieclip_render(context, clip, &surface) == FVM_OK && output[3] == 0 &&
+        fvm_raster_cache_hits(context->raster_cache) == hits, "a changed live map invalidates the filtered layer");
     std::memset(output, 0, sizeof(output));
     expect(fvm_movieclip_render(receiver, restored.object, &surface) == FVM_OK && output[1] == 255,
         "restored clip owns an independent map");
@@ -301,6 +309,70 @@ void display_capture(FVM_Runtime *runtime, FVM_Context *context)
     expect(fvm_object_set(context, clip, "cacheAsBitmap", &preference) == FVM_OK &&
         property(context, clip, "cacheAsBitmap").boolean, "retain a script-requested cache preference");
     fvm_context_destroy(receiver);
+}
+
+
+/* EN: Check persistent reuse, mutation invalidation, and replay after deleting the VM owner.
+ * RU: Проверить переиспользование, сброс при изменении и отрисовку после удаления владельца. */
+void display_cache(FVM_Runtime *runtime)
+{
+#if defined(FVM_HAS_AGG) || defined(FVM_HAS_CAIRO)
+    FVM_Context *context = 0;
+    expect(fvm_context_create(runtime, &context) == FVM_OK && fvm_standard_install(context) == FVM_OK,
+        "set up the isolated cache fixture");
+    FVM_Object *source = bitmap(context, 2, 2, false, 0x00ff0000);
+    FVM_Object *clip = instance(context, "MovieClip");
+    const FVM_Value bitmap_args[] = {ref(source), num(1)};
+    call(context, clip, "attachBitmap", 2, bitmap_args);
+    FVM_Value enabled, disabled;
+    fvm_value_boolean(&enabled, 1);
+    fvm_value_boolean(&disabled, 0);
+    expect(fvm_object_set(context, clip, "cacheAsBitmap", &enabled) == FVM_OK, "enable an explicit bitmap cache");
+
+    unsigned char rgba[6 * 4 * 4] = {0};
+    FVM_RasterSurface view = {rgba, 6, 4, 6 * 4};
+    FVM_Object *oversized = instance(context, "MovieClip");
+    const FVM_Value oversized_args[] = {ref(bitmap(context, 257, 257, false, 0x00010203)), num(1)};
+    call(context, oversized, "attachBitmap", 2, oversized_args);
+    expect(fvm_object_set(context, oversized, "cacheAsBitmap", &enabled) == FVM_OK &&
+        fvm_movieclip_render(context, oversized, &view) == FVM_OK && rgba[0] == 1 && !context->raster_cache,
+        "bypass optional capture before copying an oversized texture");
+    std::memset(rgba, 0, sizeof(rgba));
+    expect(fvm_movieclip_render(context, clip, &view) == FVM_OK && rgba[0] == 255 &&
+        fvm_raster_cache_hits(context->raster_cache) == 0, "populate a new cache with the red bitmap");
+    std::memset(rgba, 0, sizeof(rgba));
+    expect(fvm_movieclip_render(context, clip, &view) == FVM_OK && rgba[0] == 255 &&
+        fvm_raster_cache_hits(context->raster_cache) == 1, "reuse the raster from another capture");
+
+    write(context, source, 0, 0, 0xff00ff00UL);
+    std::memset(rgba, 0, sizeof(rgba));
+    expect(fvm_movieclip_render(context, clip, &view) == FVM_OK && rgba[1] == 255 &&
+        fvm_raster_cache_hits(context->raster_cache) == 1, "invalidate after mutating live BitmapData");
+    set_number(context, clip, "_x", 1);
+    std::memset(rgba, 0, sizeof(rgba));
+    expect(fvm_movieclip_render(context, clip, &view) == FVM_OK && rgba[3] == 0 && rgba[5] == 255 &&
+        fvm_raster_cache_hits(context->raster_cache) == 2, "reuse the moved raster at an integer offset");
+    set_number(context, clip, "_xscale", 200);
+    std::memset(rgba, 0, sizeof(rgba));
+    expect(fvm_movieclip_render(context, clip, &view) == FVM_OK && rgba[5] == 255 &&
+        fvm_raster_cache_hits(context->raster_cache) == 2, "rasterize a different projected scale");
+
+    const FVM_Affine identity = {1, 0, 0, 1, 0, 0};
+    const FVM_RasterColor blue = {0, 0, 255, 255};
+    FVM_MovieRaster *detached = 0;
+    expect(fvm_movie_raster_capture(context, clip, &identity, 6, 4, blue, &detached) == FVM_OK,
+        "capture an independent cache reference");
+    expect(fvm_object_set(context, clip, "cacheAsBitmap", &disabled) == FVM_OK &&
+        fvm_movieclip_render(context, clip, &view) == FVM_OK && fvm_raster_cache_hits(context->raster_cache) == 2,
+        "bypass the reusable tile when the live instance clears the preference");
+    FVM_RasterCache *retained = context->raster_cache;
+    fvm_context_destroy(context);
+    expect(fvm_movie_raster_draw(detached, &view) == FVM_OK && rgba[2] == 255 && rgba[5] == 255 &&
+        fvm_raster_cache_hits(retained) == 3, "replay retained pixels over a new backdrop after context destruction");
+    fvm_movie_raster_destroy(detached);
+#else
+    (void)runtime;
+#endif
 }
 
 
@@ -407,6 +479,7 @@ int main()
     bitmap_shade(context);
     display_capture(runtime, context);
     display_viewport(context);
+    display_cache(runtime);
     fvm_context_destroy(context);
     fvm_runtime_destroy(runtime);
     return EXIT_SUCCESS;

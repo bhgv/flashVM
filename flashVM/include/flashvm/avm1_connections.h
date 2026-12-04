@@ -20,13 +20,16 @@ extern "C"
 typedef int (*FVM_AVM1XMLSocketPolicy)(void *userdata, const char *source, const char *host, unsigned int port);
 
 
-/* EN: Replace the XMLSocket authorization policy for future connects on this owner.
- * Userdata is borrowed until replacement or destroy. Null restores the default:
- * the source SWF must have an HTTP(S) URL with the same hostname as the peer,
- * and destination ports below 1024 are always rejected in the SWF 5–8 profile.
- * RU: Заменить разрешение XMLSocket для новых соединений. Userdata заимствуется
- * до замены или завершения контекста. Null восстанавливает правило: у исходного SWF
- * должен быть URL HTTP(S) с тем же именем узла; порты ниже 1024 всегда отклоняются. */
+/* EN: Replace the owner-thread XMLSocket policy for future connects. An installed
+ * callback alone decides whether to connect, without querying script-registered policy
+ * endpoints. Userdata is borrowed until replacement or destroy. Null restores HTTP(S)
+ * same-host access and the registered socket policy path for remote SWF 7–8.
+ * Ports below 1024 are rejected before all checks.
+ * RU: Заменить политику XMLSocket для будущих соединений у владельца. При установленном
+ * обработчике допуск определяет он, без опроса адресов политик из скрипта. Userdata
+ * заимствуется до замены или завершения контекста. Null возвращает доступ с HTTP(S)
+ * к тому же узлу и через зарегистрированные политики для удалённых SWF 7–8.
+ * Порты ниже 1024 отклоняются до проверок. */
 FVM_API FVM_Result fvm_avm1_set_xml_socket_policy(FVM_Context *, FVM_AVM1XMLSocketPolicy, void *userdata);
 
 

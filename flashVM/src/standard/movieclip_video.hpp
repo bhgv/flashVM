@@ -5,6 +5,7 @@
 #ifndef FVM_MOVIECLIP_VIDEO_HPP
 #define FVM_MOVIECLIP_VIDEO_HPP /* Guard clip video state and serialization helpers. */
 #include "flashvm/flashvm.h"
+#include "../details/vector.hpp"
 
 
 /* [GC:] EN: Decode the current ratio for a video instance on the owner thread.
@@ -45,4 +46,9 @@ FVM_Result fvm_movieclip_smooth_video(FVM_Context *context, FVM_Object *state, b
 /* [GC:] EN: Update the instance's deblocking preference for subsequent decode work.
  * RU: Задать предпочтение устранения блочности для следующих кадров. */
 void fvm_movieclip_deblock_video(FVM_Object *clip, FVM_Object *state, unsigned deblocking);
+
+/* [GC:] EN: Publish borrowed RGB video pixels fitted to the authored rectangle.
+ * RU: Вывести заимствованные пиксели видео в пределах авторского прямоугольника. */
+FVM_Result fvm_movieclip_present_video(FVM_Context *context, FVM_Object *state, FVM_Object *symbol,
+    unsigned width, unsigned height, const fvm_detail::vector<unsigned char> &rgba);
 #endif

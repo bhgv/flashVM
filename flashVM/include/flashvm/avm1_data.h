@@ -75,11 +75,13 @@ FVM_API FVM_Result fvm_avm1_set_data_request_ex(FVM_Context *, FVM_AVM1DataReque
 
 
 /* [GC:] EN: Update a pinned destination and serial at an owner-thread safe point. For COMPLETE,
- * bytes and size specify the borrowed UTF-8 body. For PROGRESS/FAILED, bytes is null and size
+ * bytes and size specify a borrowed UTF-8 body for XML and LoadVars or raw FLV for NetStream.
+ * For PROGRESS/FAILED, bytes is null and size
  * is the received count. For HTTP_STATUS, bytes is null and size is the status code.
  * Stale or completed serials return FVM_NOT_FOUND without calling script.
  * RU: Обновить закреплённый destination и serial из потока-владельца вне callback транспорта.
- * Для COMPLETE bytes и size задают заимствованное тело UTF-8. Для PROGRESS/FAILED bytes равен
+ * Для COMPLETE bytes и size задают заимствованное тело UTF-8 для XML и LoadVars
+ * или сырые байты FLV для NetStream. Для PROGRESS/FAILED bytes равен
  * null, size задаёт число принятых байтов. Для HTTP_STATUS size задаёт код при null bytes.
  * Просроченный serial возвращает FVM_NOT_FOUND. */
 FVM_API FVM_Result fvm_avm1_data_update(FVM_Context *, FVM_Object *, unsigned long, unsigned int, const void *, size_t);

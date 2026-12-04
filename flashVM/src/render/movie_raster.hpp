@@ -10,6 +10,7 @@
 #include "flashvm/standard_text.h"
 
 struct FVM_DeferredRaster;
+struct FVM_RasterCache;
 
 FVM_DeferredRaster *fvm_deferred_raster_create(FVM_MovieRaster *, unsigned width, unsigned height);
 void fvm_deferred_raster_retain(FVM_DeferredRaster *);
@@ -40,7 +41,7 @@ FVM_Result fvm_movie_raster_masked_region(FVM_MovieRaster *parent, FVM_MovieRast
 /* EN: Add a display layer and move filters into it on success, or keep the owner for a silhouette.
  * RU: Добавить слой и передать ему фильтры при успехе, либо оставить запись родителя для маски. */
 FVM_Result fvm_movie_raster_effect(FVM_MovieRaster *owner, unsigned blend,
-    fvm_detail::vector<FVM_DisplayFilter> &filters, FVM_MovieRaster **out);
+    fvm_detail::vector<FVM_DisplayFilter> &filters, FVM_MovieRaster **out, FVM_RasterCache *cache, bool cache_only);
 
 
 /* EN: Return the remaining copied-command budget. / RU: Вернуть оставшийся лимит записи команд. */

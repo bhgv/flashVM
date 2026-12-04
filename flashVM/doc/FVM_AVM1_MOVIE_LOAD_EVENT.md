@@ -60,7 +60,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_avm1_movie_load_event` | function | [include/flashvm/avm1_movie_loader.h:37](../include/flashvm/avm1_movie_loader.h#L37) |
 | `FVM_AVM1_MOVIE_LOAD_PROGRESS` | macro / define | [include/flashvm/avm1_movie_loader.h:15](../include/flashvm/avm1_movie_loader.h#L15) |
 | `FVM_AVM1_MOVIE_LOAD_START` | macro / define | [include/flashvm/avm1_movie_loader.h:14](../include/flashvm/avm1_movie_loader.h#L14) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:302](../src/core/runtime.hpp#L302) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:305](../src/core/runtime.hpp#L305) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_MOVIECLIP_CONTENT_MAX_BYTES` | macro / define | [include/flashvm/movieclip.h:55](../include/flashvm/movieclip.h#L55) |
 | `fvm_movieclip_replace_resource` | function | [include/flashvm/movieclip.h:269](../include/flashvm/movieclip.h#L269) |

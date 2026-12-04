@@ -113,7 +113,8 @@ FVM_Result fvm_text_owned_bytes(FVM_Context *context, const char *bytes, size_t 
 
 
 /* [GC:] EN/RU: See text_html.hpp. / См. text_html.hpp. */
-FVM_Result fvm_text_html_prepare(FVM_Context *context, const FVM_Value &source, FVM_Value &plain, FVM_Object *&state)
+FVM_Result fvm_text_html_prepare(FVM_Context *context, const FVM_Value &source, FVM_Value &plain, FVM_Object *&state,
+    bool &kerning)
 {
     if (source.type != FVM_VALUE_STRING)
     {
@@ -121,7 +122,7 @@ FVM_Result fvm_text_html_prepare(FVM_Context *context, const FVM_Value &source, 
     }
     fvm_detail::vector<char> bytes;
     fvm_detail::vector<FVM_TextHTMLRun> runs;
-    FVM_Result result = fvm_text_html_parse(source.string, fvm_value_string_size(&source), bytes, runs);
+    FVM_Result result = fvm_text_html_parse(source.string, fvm_value_string_size(&source), bytes, runs, kerning);
     if (result == FVM_OK)
     {
         result = store(context, runs, state);

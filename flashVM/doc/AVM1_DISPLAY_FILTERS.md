@@ -34,6 +34,25 @@ The scene holds its own parameters, which survive graph transport. A later
 timeline control can replace or clear them. The current implementation
 normalizes shade options on construction, cloning and assignment.
 
+## Reuse a rendered layer
+
+Set `cacheAsBitmap = true` to reuse eligible display pixels across frames.
+An active filter also enables reuse. FlashVM compares the copied drawing
+commands, transforms, bitmap pixels and filter parameters before reusing a
+layer. A bitmap or displacement map edit takes effect in the next capture.
+A whole-pixel move can reuse the same pixels when the local raster and its
+clipping stay the same. Scale changes and fractional movement can require
+another rasterization.
+
+Each context retains up to 16 layers and 8 MiB of keys and pixels. An eligible
+layer uses up to 1 MiB of RGBA pixels and up to 256 KiB of input data. The
+cache covers copied paths, gradients, bitmaps and text contours. A layer with
+separate mask or blend groups inside it, a deferred image, or larger inputs
+uses ordinary replay. A synchronous draw checks the copied texture budget
+before starting an optional capture. Detached jobs hold the cache without any
+ActionScript objects. They composite the retained source over the current
+backdrop each time.
+
 ## Displace a bitmap
 
 The map values in this example shift a sample one pixel horizontally.
@@ -77,6 +96,6 @@ Use `generateFilterRect()` to get the output rectangle for padding and
 placement. Pass the destination point of the original source rectangle.
 The filter can write around it, including into pixels before that point.
 
-Persistent caching and full Flash pixel and property parity remain open.
+Flash-style pixel snapping and full Flash pixel and property parity remain open.
 
-[Property binding](../src/standard/clip_filters.cpp) · [Displacement class](../src/standard/displacement_filter.cpp) · [Bitmap path](../src/standard/bitmap_effects.cpp) · [Display layer bounds](../src/render/movie_raster_filter_region.inc#L201) · [Pixel and capture checks](../tests/bitmap_displacement_and_shade.cpp)
+[Property binding](../src/standard/clip_filters.cpp) · [Bitmap cache](../src/render/movie_raster_cache.hpp) · [Displacement class](../src/standard/displacement_filter.cpp) · [Bitmap path](../src/standard/bitmap_effects.cpp) · [Display layer bounds](../src/render/movie_raster_filter_region.inc#L203) · [Pixel and capture checks](../tests/bitmap_displacement_and_shade.cpp)

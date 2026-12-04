@@ -4016,6 +4016,33 @@ FVM_Result fvm_base_class_registry(FVM_Context *c, FVM_Object **out)
 }
 
 
+/* [GC:] EN/RU: See base_state.hpp. / См. base_state.hpp. */
+FVM_Object *fvm_base_object_class_registry(FVM_Context *context, FVM_Object *klass)
+{
+    if (!context || !klass || klass->owner != context || klass->resource_kind != OBJECT_CLASS)
+    {
+        return 0;
+    }
+    const fvm_detail::map<fvm_detail::string, FVM_NativeEntry>::const_iterator method =
+        klass->methods.find("registerClass");
+    if (method == klass->methods.end() || method->second.callback != register_class ||
+        !method->second.root || method->second.root != method->second.userdata ||
+        method->second.root->owner != context)
+    {
+        return 0;
+    }
+    return method->second.root;
+}
+
+
+/* [GC:] EN/RU: See base_state.hpp. / См. base_state.hpp. */
+FVM_Object *fvm_base_registry_environment(FVM_Context *context, FVM_Object *registry, unsigned int version)
+{
+    return registry && registry->owner == context
+        ? registry_environment(context, registry, version && version < FVM_SWF_VERSION_7)
+        : 0;
+}
+
 /* Compute and return registered class. */
 extern "C" FVM_Result fvm_registered_class(FVM_Context *c, const char *name, FVM_Object **out)
 {

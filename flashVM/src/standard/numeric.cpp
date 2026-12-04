@@ -20,6 +20,7 @@
 #include "linked_sound.hpp"
 #include "movieclip_button.hpp"
 #include "video_class.hpp"
+#include "connection/net_stream.hpp"
 #include "movie_loader.hpp"
 #include "string_state.hpp"
 #include "global_parsing.hpp"
@@ -1626,6 +1627,7 @@ extern "C" FVM_Result fvm_standard_install(FVM_Context *c)
             return result;
         }
         attributes["XMLSocket"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_XML_SOCKET_CLASS_VERSION;
+        attributes["System"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_SYSTEM_NAMESPACE_VERSION;
         attributes["LocalConnection"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_LOCAL_CONNECTION_CLASS_VERSION;
         result = fvm_button_stage(c, globals);
         if (result != FVM_OK)
@@ -1639,6 +1641,13 @@ extern "C" FVM_Result fvm_standard_install(FVM_Context *c)
             return result;
         }
         attributes["Video"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_VIDEO_CLASS_VERSION;
+        result = fvm_net::stage(c, globals);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        attributes["NetConnection"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_NET_CLASS_VERSION;
+        attributes["NetStream"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_NET_CLASS_VERSION;
         result = fvm_movie_loader_stage(c, globals);
         if (result != FVM_OK)
         {

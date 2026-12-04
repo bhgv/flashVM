@@ -27,6 +27,35 @@ FVM_Result fvm_text_open_outline_template(FVM_Context *context, FVM_Object *face
     unsigned int &variant, fvm_detail::string &key);
 
 
+/* [GC:] EN: Borrow the font catalog retained by one TextField's source movie.
+ * RU: Получить каталог шрифтов исходного фильма текстового поля. */
+FVM_Object *fvm_text_catalog(const FVM_Object *field);
+
+
+/* [GC:] EN: Borrow the catalog from the prepared source clip state.
+ * RU: Получить каталог из подготовленного состояния исходного клипа. */
+FVM_Object *fvm_text_clip_catalog(const FVM_Object *clip_state);
+
+
+/* [GC:] EN: Retain the source catalog from clip state on the prepared field.
+ * RU: Закрепить каталог исходного клипа в подготовленном поле. */
+void fvm_text_bind_catalog(FVM_Object *field, FVM_Object *clip_state, bool embedded);
+
+
+/* [GC:] EN: Resolve one family and style strictly within the supplied catalog.
+ * Select the empty outline source when fallback is requested or the face is absent.
+ * RU: Найти семейство и стиль только в указанном каталоге. При явном запросе
+ * или отсутствии шрифта использовать источник пустых контуров. */
+FVM_Result fvm_text_resolve_outline(FVM_Context *context, FVM_Object *catalog, const fvm_detail::string &name,
+    unsigned int variant, bool missing_only, fvm_detail::string &key);
+
+
+/* [GC:] EN: Create a script field with the parent clip's source font scope.
+ * RU: Создать поле из скрипта в области шрифтов родительского клипа. */
+FVM_Result fvm_textfield_create_scoped(FVM_Context *context, FVM_Object *clip_state, double width, double height,
+    FVM_Object **out);
+
+
 /* [GC:] EN: Create a live field with the supplied SWF face and view dimensions.
  * RU: Создать живое текстовое поле с заданным шрифтом SWF и размерами. */
 FVM_Result fvm_textfield_create_embedded(FVM_Context *context, FVM_Object *face, double width, double height,

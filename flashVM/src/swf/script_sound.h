@@ -10,8 +10,18 @@
 #define FVM_SCRIPT_SOUND_STOP 2U      /* Stop a linkage ID or every active voice. */
 #define FVM_SCRIPT_SOUND_TRANSFORM 3U /* Update gain on voices of one Sound instance. */
 #define FVM_SCRIPT_SOUND_POSITION 4U  /* Read the latest mixed source position. */
+#define FVM_SCRIPT_SOUND_POLL 5U      /* Observe the latest playback's completion. */
+#define FVM_SCRIPT_SOUND_INACTIVE 0U /* No tracked playback or a cancelled ticket. */
+#define FVM_SCRIPT_SOUND_PENDING 1U  /* The owner must poll this playback again. */
+#define FVM_SCRIPT_SOUND_COMPLETE 2U /* Natural completion, acknowledged once. */
+#define FVM_SCRIPT_SOUND_MAX_TICKET 0xffffffffUL /* Exact numeric context-local identities. */
 #define FVM_SCRIPT_SOUND_MAX_PLAYS 65535U /* Match authored SWF loop-counter width. */
 #define FVM_SCRIPT_SOUND_GAIN_MAX 100 /* Whole-volume percent and absolute pan limit. */
+#define FVM_SCRIPT_SOUND_LL 0U /* Left input to left output. */
+#define FVM_SCRIPT_SOUND_LR 1U /* Right input to left output, named lr in AVM1. */
+#define FVM_SCRIPT_SOUND_RL 2U /* Left input to right output, named rl in AVM1. */
+#define FVM_SCRIPT_SOUND_RR 3U /* Right input to right output. */
+#define FVM_SCRIPT_SOUND_MATRIX_SIZE 4U /* Stereo routing coefficients. */
 
 #ifdef __cplusplus
 extern "C" {
@@ -27,7 +37,9 @@ typedef struct FVM_ScriptSoundRequest
     unsigned int plays;     /* Number of plays, including the first. */
     double seconds;         /* Source offset for START, filled position for POSITION. */
     int volume;             /* Gain from 0 to FVM_SCRIPT_SOUND_GAIN_MAX. */
-    int pan;                /* Signed stereo balance percentage. */
+    int transform[FVM_SCRIPT_SOUND_MATRIX_SIZE]; /* LL, LR, RL and RR routing percentages. */
+    unsigned long ticket;   /* Unique START identity echoed by a later POLL. */
+    unsigned int outcome;   /* Provider reports INACTIVE, PENDING or COMPLETE. */
 } FVM_ScriptSoundRequest;
 
 /* Synchronous owner callback. May prepare native PCM, never borrow a managed object after return. */
@@ -35,16 +47,18 @@ typedef FVM_Result (*FVM_ScriptSoundCallback)(FVM_Context *, FVM_Object *, FVM_S
 
 /* [GC:] Register borrowed audio state, or clear before releasing that state. */
 FVM_Result fvm_script_sound_set_callback(FVM_Context *, FVM_ScriptSoundCallback, void *);
+/* Deliver ready onSoundComplete calls at a rooted owner safe point, outside native audio callbacks. */
+FVM_Result fvm_script_sound_poll(FVM_Context *);
 /* [GC:] Check linked sound exports on a validated root without invoking script. */
 int fvm_script_sound_has_exports(const FVM_Object *);
 /* Own an independently decoded voice and charge it to both the source and explicit host budgets. */
 FVM_Result fvm_script_sound_open(FVM_Context *, const FVM_ScriptSoundRequest *, size_t, FVM_SWFSoundVoice **);
 /* Route a prepared mixer command while the host owns the mixer lock. */
 FVM_Result fvm_script_sound_mixer_control(FVM_SWFSoundMixer *, FVM_ScriptSoundRequest *);
-/* Inspect the voice's numeric Sound identity and initial channel gains. */
-unsigned long fvm_script_sound_voice_gains(const FVM_SWFSoundVoice *, double *, double *);
-/* Convert public percentages to per-channel native gains without allocations. */
-void fvm_script_sound_gains(int, int, double *, double *);
+/* Inspect the voice's numeric Sound identity and initial stereo matrix. */
+unsigned long fvm_script_sound_voice_gains(const FVM_SWFSoundVoice *, double *);
+/* Combine public volume and routing percentages without allocating. */
+void fvm_script_sound_gains(int, const int *, double *);
 
 #ifdef __cplusplus
 }

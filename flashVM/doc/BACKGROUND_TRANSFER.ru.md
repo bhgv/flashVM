@@ -4,7 +4,7 @@
 
 ## Отмена с v0.680
 
-ABI прежних options/loader сохраняется. [FVM_NetControl](../ports/network/socket.h#L23) в
+ABI прежних options/loader сохраняется. [FVM_NetControl](../ports/network/socket.h#L24) в
 [socket.h](../ports/network/socket.h) содержит cancelled и заимствованный userdata.
 Null callback отключает отмену, ненулевой результат запрашивает её. Сохраняйте
 callback/состояние до возврата. Callback выполняется на потоке загрузки: он должен
@@ -16,7 +16,7 @@ callback/состояние до возврата. Callback выполняетс
 0 — null. [fvm_desktop_socket_fetch_controlled](../frontend/common/socket_http.h#L75) имеет обычную сигнатуру fetch;
 userdata — null для defaults либо указатель request.
 [fvm_desktop_http_fetch_controlled](../frontend/common/http.h#L41) из [http.h](../frontend/common/http.h)
-принимает null либо [FVM_NetControl](../ports/network/socket.h#L23). Прежний libcurl callback по-прежнему
+принимает null либо [FVM_NetControl](../ports/network/socket.h#L24). Прежний libcurl callback по-прежнему
 отклоняет ненулевой userdata.
 
 Отмена даёт [FVM_ERROR](../include/flashvm/flashvm.h#L45) без публикации resolved. Ошибки sink возвращаются точно;
@@ -234,6 +234,6 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_DesktopTransferFetch` | callback typedef | [frontend/common/transfer.h:27](../frontend/common/transfer.h#L27) |
 | `FVM_DesktopTransferOptions` | struct | [frontend/common/transfer.h:39](../frontend/common/transfer.h#L39) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
-| `FVM_NetControl` | struct | [ports/network/socket.h:23](../ports/network/socket.h#L23) |
+| `FVM_NetControl` | struct | [ports/network/socket.h:24](../ports/network/socket.h#L24) |
 | `FVM_SocketHTTPRequest` | struct | [frontend/common/socket_http.h:61](../frontend/common/socket_http.h#L61) |
 <!-- source-links:end -->

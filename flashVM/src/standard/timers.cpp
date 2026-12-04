@@ -406,6 +406,11 @@ extern "C" FVM_Result fvm_timers_poll(FVM_Context *c, unsigned int *delivered)
         DispatchScope dispatch(c);
         c->async_event_pending = false;
 
+        const FVM_Result sound = fvm_script_sound_poll(c);
+        if (sound != FVM_OK)
+        {
+            return sound;
+        }
 
         FVM_ExecutionWorkScope work(c);
         if (c->scheduled_calls.empty())

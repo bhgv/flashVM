@@ -56,6 +56,9 @@ class Reader
     size_t pos_;                          /* Bytes consumed so far. */
     bool little_;                         /* Host IEEE byte order. */
     bool message_;                        /* Apply LocalConnection XML fallback rules. */
+    unsigned int version_;               /* Version of the movie that opened this record. */
+    FVM_Object *registry_;                /* Stored local class aliases, borrowed during decode. */
+    Initializers *initializers_;           /* Optional record constructor work, staged until decode succeeds. */
     fvm_detail::vector<FVM_Object *> refs_; /* [GC:] Borrowed complex objects in wire order. */
 
 
@@ -175,14 +178,21 @@ class Reader
     FVM_Value complex(unsigned long marker, unsigned int depth)
     {
         require(refs_.size() < FVM_SOL_MAX_REFERENCES, FVM_UNSUPPORTED);
-        FVM_Object *node = 0;
-        const unsigned long count = marker == OBJECT ? 0 : integer(4);
-        if (marker == OBJECT)
+        FVM_Object *node = 0, *constructor = 0;
+        unsigned long count = 0;
+        if (marker == OBJECT || marker == TYPED_OBJECT)
         {
             node = object();
+            if (marker == TYPED_OBJECT)
+            {
+                const size_t length = integer(2);
+                const char *alias = text(length);
+                constructor = attach_class(context_, node, registry_, version_, fvm_detail::string(alias, length));
+            }
         }
         else
         {
+            count = integer(4);
             require(marker != STRICT_ARRAY || count <= size_ - pos_);
             const FVM_Result result = fvm_array_create_like(context_, 0, count, &node, true);
             require(result == FVM_OK, result);
@@ -209,6 +219,11 @@ class Reader
                 }
                 property(node, fvm_detail::string(key, length), value(depth + 1));
             }
+        }
+        if (constructor)
+        {
+            const Initializer initializer = {node, constructor};
+            initializers_->push_back(initializer);
         }
         return fvm_xml::object(node);
     }
@@ -263,6 +278,7 @@ class Reader
             return construct("$solXML", argument);
         }
         case OBJECT:
+        case TYPED_OBJECT:
         case ARRAY:
         case STRICT_ARRAY:
             return complex(marker, depth);
@@ -277,9 +293,11 @@ class Reader
 
     /* EN: Borrow a complete input record for the current parse.
      * RU: Заимствовать полную запись на время разбора. */
-    Reader(FVM_Context *context, FVM_Object *factories, const void *input, size_t size, bool message = false)
+    Reader(FVM_Context *context, FVM_Object *factories, const void *input, size_t size,
+           unsigned int version = 0, Initializers *initializers = 0, FVM_Object *registry = 0)
         : context_(context), factories_(factories), bytes_(static_cast<const unsigned char *>(input)), size_(size),
-          pos_(0), little_(little_double()), message_(message)
+          pos_(0), little_(little_double()), message_(!initializers), version_(version),
+          registry_(registry), initializers_(initializers)
     {
     }
 
@@ -323,7 +341,8 @@ class Reader
 
 
 /* [GC:] EN/RU: See sol.hpp. / См. sol.hpp. */
-FVM_Result read(FVM_Context *context, FVM_Object *factories, const void *input, size_t size, FVM_Object **out)
+FVM_Result read(FVM_Context *context, FVM_Object *factories, FVM_Object *registry, unsigned int version, const void *input,
+                size_t size, FVM_Object **out, Initializers &initializers)
 {
     if (!context || !input || !size || size > FVM_SOL_MAX_BYTES || !out)
     {
@@ -332,8 +351,10 @@ FVM_Result read(FVM_Context *context, FVM_Object *factories, const void *input, 
     try
     {
         FVM_NativeCallGuard guard(context);
-        Reader reader(context, factories, input, size);
+        Initializers staged;
+        Reader reader(context, factories, input, size, version, &staged, registry);
         *out = reader.record();
+        initializers.swap(staged);
         return FVM_OK;
     }
     catch (const Failure &error)
@@ -354,7 +375,7 @@ FVM_Result read_arguments(FVM_Context *context, FVM_Object *factories, const Byt
     try
     {
         FVM_NativeCallGuard guard(context);
-        Reader reader(context, factories, input.begin(), input.size(), true);
+        Reader reader(context, factories, input.begin(), input.size());
         reader.arguments(out);
         return FVM_OK;
     }

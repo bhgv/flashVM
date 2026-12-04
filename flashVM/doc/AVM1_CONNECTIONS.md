@@ -31,10 +31,59 @@ socket.connect(null, 8001);
 
 By default an HTTP(S) movie can connect to its source hostname. For trusted
 local files or additional destinations, install a host callback with
-[`fvm_avm1_set_xml_socket_policy`](../include/flashvm/avm1_connections.h#L30). Ports below 1024 are rejected before the
-callback. The socket uses plain TCP. Flash socket policy discovery and the
-full Flash local sandbox are open. A native DNS lookup can delay context
-destruction on platforms with synchronous name resolution.
+[`fvm_avm1_set_xml_socket_policy`](../include/flashvm/avm1_connections.h#L33).
+An installed callback decides before DNS or TCP and takes priority over
+script-registered policies. Ports below 1024 are rejected before the callback.
+The socket uses plain TCP. A native DNS lookup can delay context destruction
+on platforms with synchronous name resolution.
+
+### Register an explicit socket policy
+
+For an HTTP(S) movie compiled to SWF 7 or 8, register a policy endpoint before
+connecting to a separate host. The policy server and the application server use
+the same hostname. They may listen on different ports.
+
+```actionscript
+System.security.loadPolicyFile("xmlsocket://messages.example.test:1800");
+var socket = new XMLSocket();
+socket.onConnect = function(ok) {
+    trace(ok);
+};
+socket.connect("messages.example.test", 1801);
+```
+
+For a movie served from `app.example.test`, the policy server on port 1800 can
+return the following document, followed by one NUL byte. It receives
+`<policy-file-request />` followed by NUL on a separate TCP connection.
+
+```xml
+<cross-domain-policy>
+    <allow-access-from domain="app.example.test" to-ports="1801" />
+</cross-domain-policy>
+```
+
+`loadPolicyFile()` registers a location and returns `undefined`. The worker
+fetches it when a matching cross-host connection needs authorization. The
+registrations belong to the owning context and the movie's hostname and source
+scheme. The worker opens the application socket at the numeric peer address
+that returned a matching policy. The destination hostname must match the
+registered hostname throughout.
+
+The parser checks the entire NUL-terminated document within 16 KiB. Rules
+accept exact hostnames, `*` and domain suffix patterns such as
+`*.example.test`, plus comma-separated ports, inclusive ranges and `*`.
+`secure="true"` requires an HTTPS source movie. Comments and a plain external
+DOCTYPE are allowed. The worker performs no entity expansion or external DTD
+loads and rejects unknown directives. Up to four matching registered endpoints
+share a three-second probe budget. The result arrives through the usual
+`onConnect(ok)` callback.
+
+The legacy HTTP `/crossdomain.xml` lookup, automatic socket discovery, policy
+ports below 1024 and the full Flash local sandbox remain open.
+
+[Flash ActionScript reference](https://open-flash.github.io/mirrors/as2-language-reference/System/security.html) ·
+[Worker](../src/standard/connection/xml_socket_policy_open.cpp) ·
+[Loopback regression](../tests/avm1_xml_socket_os_ports.cpp)
 
 ## LocalConnection
 
@@ -106,7 +155,7 @@ open. [Linux socket port](../ports/linux/local_ipc.c) ·
 
 [`fvm_advance`](../include/flashvm/flashvm.h#L97) delivers connection callbacks, including on idle calls that
 advance zero frames. [`fvm_movieclip_advance`](../include/flashvm/movieclip.h#L166) also delivers them after each
-tick. Custom owner loops can call [`fvm_avm1_poll_connections`](../include/flashvm/avm1_connections.h#L48) directly.
+tick. Custom owner loops can call [`fvm_avm1_poll_connections`](../include/flashvm/avm1_connections.h#L51) directly.
 The worker owns the TCP connection and byte buffers. ActionScript callbacks
 run on the context owner.
 
@@ -120,9 +169,9 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_advance` | function | [include/flashvm/flashvm.h:97](../include/flashvm/flashvm.h#L97) |
-| `fvm_avm1_enable_local_connection_ipc` | function | [include/flashvm/avm1_connections.h:39](../include/flashvm/avm1_connections.h#L39) |
-| `fvm_avm1_poll_connections` | function | [include/flashvm/avm1_connections.h:48](../include/flashvm/avm1_connections.h#L48) |
-| `fvm_avm1_set_xml_socket_policy` | function | [include/flashvm/avm1_connections.h:30](../include/flashvm/avm1_connections.h#L30) |
+| `fvm_avm1_enable_local_connection_ipc` | function | [include/flashvm/avm1_connections.h:42](../include/flashvm/avm1_connections.h#L42) |
+| `fvm_avm1_poll_connections` | function | [include/flashvm/avm1_connections.h:51](../include/flashvm/avm1_connections.h#L51) |
+| `fvm_avm1_set_xml_socket_policy` | function | [include/flashvm/avm1_connections.h:33](../include/flashvm/avm1_connections.h#L33) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_movieclip_advance` | function | [include/flashvm/movieclip.h:166](../include/flashvm/movieclip.h#L166) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

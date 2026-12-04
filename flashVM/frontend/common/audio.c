@@ -297,6 +297,8 @@ static FVM_Result submit_event_voice(FVM_DesktopAudio *audio, FVM_SWFSoundVoice 
         : fvm_swf_sound_output_submit_prepared_bounded(audio->output, voice, FVM_DESKTOP_AUDIO_EVENT_BYTES);
 }
 
+#include "audio_completion.inc"
+
 
 /* [GC:] Resolve/copy on the context owner without holding the native producer's mutex.
  * Owner calls are serialized; the worker can only retire voices during preparation, so the
@@ -331,6 +333,10 @@ static FVM_Result sound_event(FVM_Context *context, FVM_Object *clip, size_t ord
     {
         result = audio->composition ? fvm_swf_sound_mix_queue_stop_id(audio->composition, event.sound_id)
                                     : fvm_swf_sound_output_stop_id(audio->output, event.sound_id);
+        if (result == FVM_OK)
+        {
+            cancel_completions(audio, 0, event.sound_id);
+        }
         handled = 1;
     }
     else if (event.flags & FVM_SWF_SOUND_EVENT_NO_MULTIPLE)
@@ -392,7 +398,11 @@ static FVM_Result script_sound(FVM_Context *context, FVM_Object *clip, FVM_Scrip
     {
         return FVM_ERROR;
     }
-    if (request->operation == FVM_SCRIPT_SOUND_STOP && !request->instance)
+    if (request->operation == FVM_SCRIPT_SOUND_POLL)
+    {
+        result = poll_completion(audio, request);
+    }
+    else if (request->operation == FVM_SCRIPT_SOUND_STOP && !request->instance)
     {
         result = audio->composition ? fvm_swf_sound_mix_queue_stop_id(audio->composition, request->sound_id)
                                     : fvm_swf_sound_output_stop_id(audio->output, request->sound_id);
@@ -404,6 +414,10 @@ static FVM_Result script_sound(FVM_Context *context, FVM_Object *clip, FVM_Scrip
     else
     {
         result = event_remaining(audio, &remaining);
+    }
+    if (result == FVM_OK && request->operation == FVM_SCRIPT_SOUND_STOP)
+    {
+        cancel_completions(audio, request->instance, request->sound_id);
     }
     SDL_UnlockMutex(audio->mutex);
     if (request->operation != FVM_SCRIPT_SOUND_START || result != FVM_OK)
@@ -420,7 +434,7 @@ static FVM_Result script_sound(FVM_Context *context, FVM_Object *clip, FVM_Scrip
         fvm_swf_sound_voice_close(voice);
         return FVM_ERROR;
     }
-    result = submit_event_voice(audio, &voice);
+    result = submit_linked_voice(audio, &voice, request);
     if (result == FVM_OK)
     {
         ++audio->events;
@@ -455,6 +469,7 @@ static FVM_Result stop_context_audio(void *raw)
     }
     if (result == FVM_OK)
     {
+        cancel_completions(audio, 0, 0);
         ++audio->stops;
         audio->was_starved = 0;
         SDL_AtomicSet(&audio->error, FVM_OK);
@@ -1166,6 +1181,7 @@ static FVM_Result sync_timeline(FVM_Context *context, FVM_Object *clip, FVM_Desk
         result = stream_seek_frame(audio, info.frame);
         if (result == FVM_OK)
         {
+            cancel_completions(audio, 0, 0);
             audio->stream_cancelled = 0;
             audio->was_starved = 0;
             audio->stream_waiting = 1;

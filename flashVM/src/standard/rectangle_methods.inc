@@ -23,6 +23,8 @@ bool truth(const FVM_Value &v)
     return v.type == FVM_VALUE_OBJECT && v.object;
 }
 
+#include "rectangle_avm1.inc"
+
 
 /* EN: Invoke isEmpty on o and convert its return value to a Boolean.
  * RU: Вызвать isEmpty у o и преобразовать результат в Boolean. */
@@ -109,6 +111,10 @@ method(FVM_Context *c, FVM_Object *self, unsigned int argc, const FVM_Value *arg
     if (Operation >= 3 && Operation <= 6)
     {
         const bool point_operand = Operation == 4 || Operation == 6;
+        if (c->swf_loaded)
+        {
+            return loaded_rectangle_move(c, self, argc, args, point_operand, Operation >= 5);
+        }
         const FVM_Value point = argument(argc, args, 0);
         FVM_Result r = FVM_OK;
         for (unsigned int axis = 0; axis < 2 && r == FVM_OK; ++axis)
@@ -157,6 +163,32 @@ method(FVM_Context *c, FVM_Object *self, unsigned int argc, const FVM_Value *arg
     if (Operation == 14)
     {
         return formatted(c, self, out);
+    }
+    if (c->swf_loaded)
+    {
+        if (Operation >= 7 && Operation <= 9)
+        {
+            return loaded_contains(c, self, argc, args, Operation != 7, Operation == 9, out);
+        }
+        if (Operation == 10 || Operation == 12)
+        {
+            return loaded_rectangle_pair(c, self, argument(argc, args, 0), Operation == 12, bindings, out);
+        }
+        if (Operation == 11)
+        {
+            const FVM_Value other = argument(argc, args, 0);
+            FVM_Value intersection;
+            FVM_Result r = rectangle_call(c, managed(self), "intersection", 1, &other, &intersection);
+            if (r == FVM_OK)
+            {
+                r = rectangle_call(c, intersection, "isEmpty", 0, 0, out);
+            }
+            return r == FVM_OK ? fvm_exec_logical(c, FVM_EXEC_LOGICAL_NOT, out, 0, out) : r;
+        }
+        if (Operation == 13)
+        {
+            return loaded_rectangle_equals(c, self, argument(argc, args, 0), bindings, out);
+        }
     }
     if (Operation == 7 || Operation == 8)
     {

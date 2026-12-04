@@ -8,6 +8,7 @@
 #include "../standard/base_state.hpp"
 #include "../standard/bitmap_state.hpp"
 #include "../standard/movieclip_provenance_constants.h"
+#include "../standard/text_constants.h"
 
 namespace fvm_swf
 {
@@ -126,7 +127,16 @@ FVM_Result build_library(FVM_Context *c,
         /* [GC:] The dictionary owns the managed solid vector resource. */
         definitions->indexed[shapes[i].id] = managed(definition);
     }
-    fvm_detail::map<unsigned long, FVM_Object *> outline_faces;
+    FVM_Object *outline_faces = 0;
+    r = fvm_swf_build_font_catalog(c, text, &outline_faces);
+    if (r != FVM_OK)
+    {
+        return r;
+    }
+    if (outline_faces)
+    {
+        library->properties[FVM_TEXT_LIBRARY_CATALOG_KEY] = managed(outline_faces);
+    }
     for (fvm_detail::map<unsigned long, FVM_SWFEditText>::const_iterator i = text.fields.begin();
          i != text.fields.end(); ++i)
     {
@@ -134,16 +144,16 @@ FVM_Result build_library(FVM_Context *c,
         FVM_Object *face = 0;
         if (font_id)
         {
-            FVM_Object *&cached = outline_faces[font_id];
-            if (!cached)
+            if (!outline_faces)
             {
-                r = fvm_swf_build_outline_face(c, text.fonts.find(font_id)->second, &cached);
-                if (r != FVM_OK)
-                {
-                    return r;
-                }
+                return FVM_UNSUPPORTED;
             }
-            face = cached;
+            const fvm_detail::map<unsigned long, FVM_Value>::const_iterator entry = outline_faces->indexed.find(font_id);
+            if (entry == outline_faces->indexed.end())
+            {
+                return FVM_UNSUPPORTED;
+            }
+            face = entry->second.object;
         }
         FVM_Object *definition = 0;
         r = fvm_swf_build_edit_text(c, i->second, face, &definition);

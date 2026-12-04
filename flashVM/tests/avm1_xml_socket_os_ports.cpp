@@ -218,6 +218,114 @@ void exchange(FVM_Runtime *vm, bool use_xml)
     fvm_context_destroy(owner);
     fvm_port_socket_close(server.listener);
 }
+
+
+/* EN: Track a loopback policy probe served on a dedicated port.
+ * RU: Учитывать запрос политики к выделенному порту loopback. */
+struct PolicyPeer
+{
+    FVM_PortSocket *listener; /* Borrowed until the server joins. */
+    const char *document;    /* Borrowed policy bytes with trailing NUL. */
+    bool served;             /* Set by the worker, read after joining. */
+};
+
+
+/* EN: Verify the exact request and split the bounded policy response over two writes.
+ * RU: Проверить точный запрос и отправить ограниченный ответ двумя порциями. */
+void policy_peer(void *opaque)
+{
+    PolicyPeer &server = *static_cast<PolicyPeer *>(opaque);
+    FVM_PortSocket *socket = fvm_port_tcp_accept(server.listener, 3000);
+    if (socket)
+    {
+        const char request[] = "<policy-file-request />";
+        const size_t size = std::strlen(server.document);
+        server.served = fvm_port_socket_timeout(socket, 3500) && read(socket, request, sizeof(request)) &&
+            write(socket, server.document, size / 2) &&
+            write(socket, server.document + size / 2, size - size / 2 + 1U);
+        fvm_port_socket_close(socket);
+    }
+}
+
+
+/* EN: Resolve the staged System.security object via the public properties.
+ * RU: Получить подготовленный System.security через открытые свойства. */
+FVM_Object *security(FVM_Context *owner)
+{
+    FVM_Value system, namespace_value;
+    check(fvm_get_global(owner, "System", &system) == FVM_OK && system.type == FVM_VALUE_OBJECT &&
+        fvm_object_get(owner, system.object, "security", &namespace_value) == FVM_OK &&
+        namespace_value.type == FVM_VALUE_OBJECT, "resolve System.security");
+    return namespace_value.object;
+}
+
+
+/* EN: Reject a socket address regardless of registered policy files.
+ * RU: Отклонить адрес сокета независимо от зарегистрированной политики. */
+int deny(void *, const char *, const char *, unsigned int)
+{
+    return 0;
+}
+
+
+/* EN: Run one policy path with independent loopback policy and destination ports.
+ * RU: Проверить один сценарий с независимыми портами политики и назначения на loopback. */
+void policy_exchange(FVM_Runtime *vm, const char *rule, const char *registered_host, const char *source,
+    bool host_denies, bool expect_probe, bool expect_success)
+{
+    unsigned short port = 0, policy_port = 0;
+    FVM_PortSocket *listener = fvm_port_tcp_listen("127.0.0.1", 0, &port);
+    FVM_PortSocket *policy = fvm_port_tcp_listen("127.0.0.1", 0, &policy_port);
+    check(listener && policy && port >= 1024 && policy_port >= 1024, "create independent policy and data listeners");
+    char document[512], url[96];
+    std::sprintf(document, rule, static_cast<unsigned int>(port));
+    std::sprintf(url, "xmlsocket://%s:%u", registered_host, static_cast<unsigned int>(policy_port));
+
+    FVM_Context *owner = context(vm, source);
+    FVM_Object *socket = instance(owner, "XMLSocket");
+    Trace trace = {0, 0, 0, 0, 0, true};
+    check(fvm_object_define_method_rooted(owner, socket, "onConnect", connected, &trace, 0) == FVM_OK &&
+        fvm_object_define_method_rooted(owner, socket, "onClose", closed, &trace, 0) == FVM_OK,
+        "define explicit policy connection handlers");
+    const FVM_Value location = text(url);
+    check(call(owner, security(owner), "loadPolicyFile", 1, &location).type == FVM_VALUE_UNDEFINED,
+        "register policy without a return value");
+    check(!fvm_port_tcp_accept(policy, 1), "policy registration performs no I/O");
+    if (host_denies)
+    {
+        check(fvm_avm1_set_xml_socket_policy(owner, deny, 0) == FVM_OK, "install the host veto");
+    }
+    PolicyPeer peer = {policy, document, false};
+    FVM_PortThread *thread = expect_probe ? fvm_port_thread_start(policy_peer, &peer) : 0;
+    check(!expect_probe || thread, "start the native policy peer");
+    FVM_Value args[] = {text("127.0.0.1"), text("")};
+    fvm_value_number(args + 1, port);
+    check(call(owner, socket, "connect", 2, args).boolean && !trace.connected && !trace.failed,
+        "queue the policy-mediated connect before callbacks");
+
+    int pending = 1;
+    for (unsigned int i = 0; i < 4000 && !trace.connected && !trace.failed; ++i)
+    {
+        check(fvm_avm1_poll_connections(owner, &pending) == FVM_OK, "poll the explicit policy outcome");
+        fvm_port_thread_sleep_us(1000);
+    }
+    if (thread)
+    {
+        fvm_port_thread_join(thread);
+    }
+    check(peer.served == expect_probe && !fvm_port_tcp_accept(policy, 1), "only the matching policy peer was contacted");
+    check(trace.connected == (expect_success ? 1U : 0U) && trace.failed == (expect_success ? 0U : 1U),
+        "receive one policy-mediated onConnect result");
+    FVM_PortSocket *client = fvm_port_tcp_accept(listener, 1);
+    check((client != 0) == expect_success, "destination TCP follows successful authorization");
+    if (client)
+    {
+        fvm_port_socket_close(client);
+    }
+    fvm_context_destroy(owner);
+    fvm_port_socket_close(policy);
+    fvm_port_socket_close(listener);
+}
 }
 
 
@@ -227,6 +335,22 @@ int main()
     FVM_Runtime *vm = runtime();
     exchange(vm, false);
     exchange(vm, true);
+    const char valid[] = "<?xml version='1.0' encoding='UTF-8'?><!DOCTYPE cross-domain-policy SYSTEM 'policy.dtd'>"
+        "<cross-domain-policy><!-- origins --><allow-access-from domain='*.EXAMPLE' to-ports='1-5, %u'/></cross-domain-policy>";
+    const char secure[] = "<cross-domain-policy><allow-access-from domain='source.example' secure='true'"
+        " to-ports='%u'></allow-access-from></cross-domain-policy>";
+    const char wrong[] = "<cross-domain-policy><allow-access-from domain='other.example' to-ports='%u'/></cross-domain-policy>";
+    const char malformed[] = "<cross-domain-policy><allow-access-from domain='*' to-ports='%u'/>"
+        "<allow-access-from domain='*' to-ports='20-10'/></cross-domain-policy>";
+    policy_exchange(vm, valid, "127.0.0.1", "http://source.example/movie.swf", false, true, true);
+    policy_exchange(vm, valid, "127.0.0.1", "http://example/movie.swf", false, true, true);
+    policy_exchange(vm, secure, "127.0.0.1", "https://source.example/movie.swf", false, true, true);
+    policy_exchange(vm, secure, "127.0.0.1", "http://source.example/movie.swf", false, true, false);
+    policy_exchange(vm, wrong, "127.0.0.1", "http://source.example/movie.swf", false, true, false);
+    policy_exchange(vm, malformed, "127.0.0.1", "http://source.example/movie.swf", false, true, false);
+    policy_exchange(vm, valid, "localhost", "http://source.example/movie.swf", false, false, false);
+    policy_exchange(vm, valid, "127.0.0.1", "http://source.example/movie.swf", true, false, false);
+    policy_exchange(vm, valid, "127.0.0.1", "local.swf", false, false, false);
     fvm_runtime_destroy(vm);
     return EXIT_SUCCESS;
 }

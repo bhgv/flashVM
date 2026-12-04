@@ -54,6 +54,15 @@ bool enumerable(FVM_Object *object, const fvm_detail::string &key)
 }
 
 
+/* [GC:] EN: Snapshot one enumerable data field before encoding nested XML.
+ * RU: Скопировать перечислимое поле до кодирования вложенного XML. */
+struct Field
+{
+    fvm_detail::string name; /* Copied key in wire order. */
+    FVM_Value value;         /* Saved scalar or object under the native GC barrier. */
+};
+
+
 /* EN: Own the output and reference numbering during one encoding.
  * RU: Владеть выходным буфером и нумерацией ссылок одного кодирования. */
 class Writer
@@ -64,6 +73,8 @@ class Writer
     size_t limit_;                             /* Byte limit for this AMF0 container. */
     size_t reserved_;                          /* Geometrically grown backing capacity. */
     bool message_;                             /* Apply LocalConnection array snapshot rules. */
+    unsigned int version_;                    /* Version of the local source movie. */
+    Aliases aliases_;                         /* Owned alias snapshot even if XML coercion runs script. */
     fvm_detail::map<unsigned long, unsigned long> refs_; /* Complex-object indices keyed by stable heap slot. */
 
 
@@ -126,16 +137,18 @@ class Writer
     }
 
 
-    /* [GC:] EN: Write one named property, skipping functions, native handles and non-enumerable entries.
-     * RU: Записать свойство, пропуская функции, нативные ресурсы и неперечислимые записи. */
-    void property(FVM_Object *object, const fvm_detail::string &key, const FVM_Value &value, unsigned int depth,
-        bool root)
+    /* EN: Check whether this data value can appear in the AMF0 output.
+     * RU: Проверить возможность записи значения в AMF0. */
+    bool eligible(FVM_Object *object, const fvm_detail::string &key, const FVM_Value &value)
     {
-        if (!enumerable(object, key) ||
-            (value.type == FVM_VALUE_OBJECT && object_marker(context_, value.object) == UNSUPPORTED))
-        {
-            return;
-        }
+        return enumerable(object, key) &&
+            (value.type != FVM_VALUE_OBJECT || object_marker(context_, value.object) != UNSUPPORTED);
+    }
+
+
+    /* [GC:] EN: Write one selected property. / RU: Записать выбранное свойство. */
+    void named(const fvm_detail::string &key, const FVM_Value &value, unsigned int depth, bool root)
+    {
         text(key.data(), key.size(), 2);
         encode(value, depth);
         if (root)
@@ -145,22 +158,42 @@ class Writer
     }
 
 
-    /* [GC:] EN: Emit indexed and named fields using their current own values.
-     * RU: Записать текущие собственные индексные и именованные поля. */
+    /* [GC:] EN: Capture one eligible field under the maximum possible output count.
+     * RU: Сохранить одно допустимое поле с учётом максимума выходной записи. */
+    void capture(fvm_detail::vector<Field> &fields, FVM_Object *object, const fvm_detail::string &key,
+                 const FVM_Value &value)
+    {
+        if (eligible(object, key, value))
+        {
+            const size_t min_field_bytes = 3; /* Two key-length bytes and one AMF marker. */
+            require(fields.size() < (limit_ - bytes_.size()) / min_field_bytes, FVM_UNSUPPORTED);
+            const Field field = {key, value};
+            fields.push_back(field);
+        }
+    }
+
+
+    /* [GC:] EN: Copy own fields before a descendant can invoke XML coercion.
+     * RU: Скопировать собственные поля до возможного преобразования вложенного XML. */
     void properties(FVM_Object *object, unsigned int depth, bool root)
     {
+        fvm_detail::vector<Field> fields;
         for (fvm_xml::Slots::const_iterator i = object->indexed.begin(); i != object->indexed.end(); ++i)
         {
             char index[3 * sizeof(unsigned long) + 1U];
             std::sprintf(index, "%lu", i->first);
-            property(object, fvm_detail::string(index), i->second, depth, root);
+            capture(fields, object, fvm_detail::string(index), i->second);
         }
         for (fvm_xml::Properties::const_iterator i = object->properties.begin(); i != object->properties.end(); ++i)
         {
             if (object->resource_kind != FVM_RESOURCE_ARRAY || !(i->first == "length"))
             {
-                property(object, i->first, i->second, depth, root);
+                capture(fields, object, i->first, i->second);
             }
+        }
+        for (size_t i = 0; i < fields.size(); ++i)
+        {
+            named(fields[i].name, fields[i].value, depth, root);
         }
     }
 
@@ -180,20 +213,29 @@ class Writer
             const fvm_xml::Slots::const_iterator slot = cursor->indexed.find(index);
             if (indexed && slot != cursor->indexed.end())
             {
-                property(cursor, key, slot->second, depth, false);
+                if (eligible(cursor, key, slot->second))
+                {
+                    this->named(key, slot->second, depth, false);
+                }
                 return;
             }
             const fvm_xml::Properties::const_iterator named = fvm_property_find(context_, cursor->properties, key);
             if (named != cursor->properties.end())
             {
-                property(cursor, key, named->second, depth, false);
+                if (eligible(cursor, key, named->second))
+                {
+                    this->named(key, named->second, depth, false);
+                }
                 return;
             }
             if (fvm_property_find(context_, cursor->accessors, key) != cursor->accessors.end())
             {
                 FVM_Value undefined;
                 fvm_value_undefined(&undefined);
-                property(cursor, key, undefined, depth, false);
+                if (eligible(cursor, key, undefined))
+                {
+                    this->named(key, undefined, depth, false);
+                }
                 return;
             }
             if (fvm_property_find(context_, cursor->methods, key) != cursor->methods.end())
@@ -225,7 +267,7 @@ class Writer
 
     /* [GC:] EN: Emit one complex value or its already assigned AMF0 reference.
      * RU: Записать сложное значение или присвоенную ему ссылку AMF0. */
-    void complex(FVM_Object *object, Marker marker, unsigned int depth)
+    void complex(FVM_Object *object, Marker marker, unsigned int depth, const fvm_detail::string *alias = 0)
     {
         const unsigned long slot = (unsigned long)object->gc_slot;
         const fvm_detail::map<unsigned long, unsigned long>::const_iterator prior = refs_.find(slot);
@@ -239,6 +281,10 @@ class Writer
         require(index < FVM_SOL_MAX_REFERENCES, FVM_UNSUPPORTED);
         refs_[slot] = (unsigned long)index;
         integer(marker, 1);
+        if (alias)
+        {
+            text(alias->data(), alias->size(), 2);
+        }
         if (marker == ARRAY)
         {
             require(object->resource_result_valid && object->resource_result.type == FVM_VALUE_NUMBER &&
@@ -265,7 +311,8 @@ class Writer
         const Marker marker = object_marker(context_, object);
         if (marker == OBJECT || marker == ARRAY)
         {
-            complex(object, marker, depth);
+            const fvm_detail::string *alias = marker == OBJECT ? class_alias(object, aliases_, version_) : 0;
+            complex(object, alias ? TYPED_OBJECT : marker, depth, alias);
         }
         else if (marker == DATE)
         {
@@ -328,9 +375,14 @@ class Writer
 
     /* EN: Prepare an empty encoding with the current host's IEEE representation.
      * RU: Подготовить пустую запись с текущим порядком байтов IEEE. */
-    explicit Writer(FVM_Context *context, size_t limit = FVM_SOL_MAX_BYTES, bool message = false)
-        : context_(context), little_(little_double()), limit_(limit), reserved_(0), message_(message)
+    explicit Writer(FVM_Context *context, size_t limit = FVM_SOL_MAX_BYTES, bool message = false,
+                    unsigned int version = 0, FVM_Object *registry = 0)
+        : context_(context), little_(little_double()), limit_(limit), reserved_(0), message_(message), version_(version)
     {
+        if (!message)
+        {
+            index_classes(context, registry, version, aliases_);
+        }
     }
 
 
@@ -387,7 +439,8 @@ class Writer
 
 
 /* [GC:] EN/RU: See sol.hpp. / См. sol.hpp. */
-FVM_Result write(FVM_Context *context, FVM_Object *data, const fvm_detail::string &name, Bytes &output)
+FVM_Result write(FVM_Context *context, FVM_Object *data, FVM_Object *registry, const fvm_detail::string &name,
+                 unsigned int version, Bytes &output)
 {
     if (!context || !data || data->owner != context)
     {
@@ -396,7 +449,7 @@ FVM_Result write(FVM_Context *context, FVM_Object *data, const fvm_detail::strin
     try
     {
         FVM_NativeCallGuard guard(context);
-        Writer writer(context);
+        Writer writer(context, FVM_SOL_MAX_BYTES, false, version, registry);
         writer.record(data, name, output);
         return FVM_OK;
     }
