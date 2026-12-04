@@ -50,6 +50,11 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(fvm_harfbuzz PRIVATE -fno-strict-aliasing)
 endif()
 
+if(ANDROID AND CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+  # Bionic's static_assert is an _Static_assert macro even in C++98 mode.
+  target_compile_options(fvm_harfbuzz PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-Wno-c11-extensions>)
+endif()
+
 if(NOT WIN32)
   target_compile_definitions(fvm_harfbuzz PRIVATE HAVE_PTHREAD=1)
   target_link_libraries(fvm_harfbuzz PUBLIC Threads::Threads)
