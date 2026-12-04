@@ -42,6 +42,7 @@ struct ImportedSymbol
     ImportName local;       /* Requested name and importer-local ID. */
     FVM_Object *definition; /* Borrowed immutable definition in the source library. */
     FVM_Object *library;    /* Borrowed source library with its own scripts and provenance. */
+    bool font;              /* Definition is a nonvisual embedded face. */
 };
 
 

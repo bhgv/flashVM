@@ -20,7 +20,9 @@ enum Slot
     INSTANCE,  /* Unique numeric identity for host controls. */
     DURATION,  /* Duration in milliseconds. */
     VOLUME,    /* Volume percentage. */
-    MATRIX     /* First of four indexed stereo routing coefficients. */
+    MATRIX,    /* First of four indexed stereo routing coefficients. */
+    SOURCE_FRAMES = MATRIX + FVM_SCRIPT_SOUND_MATRIX_SIZE, /* Retained independent source table. */
+    SOURCE_LIBRARY /* Retained independent dictionary identity. */
 };
 
 /* [GC:] Borrow internal state only from an actual Sound receiver. */
@@ -31,6 +33,10 @@ void copy_transform(FVM_Object *, FVM_ScriptSoundRequest &);
 /* [GC:] EN: Allocate or read the context-local identity of data's explicit clip, if any.
  * RU: Получить или выделить локальный идентификатор явно заданного клипа data. */
 FVM_Result copy_scope(FVM_Context *, FVM_Object *data, FVM_ScriptSoundRequest &);
+
+/* [GC:] EN: Set the numeric identity of a validated independent library for the native mixer.
+ * RU: Установить числовой идентификатор проверенной отдельной библиотеки для микшера. */
+FVM_Result copy_dictionary(FVM_Context *, FVM_Object *library, FVM_ScriptSoundRequest &);
 /* [GC:] AVM1 transform getters and setters, called with ordinary method ownership. */
 FVM_Result get_pan(FVM_Context *, FVM_Object *, unsigned int, const FVM_Value *, FVM_Value *, void *);
 FVM_Result set_pan(FVM_Context *, FVM_Object *, unsigned int, const FVM_Value *, FVM_Value *, void *);

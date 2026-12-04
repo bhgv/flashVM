@@ -75,8 +75,11 @@ Six additional original pinned Ruffle assets complete with exit 0 and exact
 output: equals2_swf5 (7487 bytes), equals2_swf6/7 (7488 each),
 lessthan2_swf5/6 (10642 each), lessthan2_swf7 (11000). Together with the four
 previous matches this gives ten passing external probes, without patched assets.
-The broader swf4_actions_coercion_order asset now reaches CharToAscii and fails
-there; its matching prefix is not acceptance evidence for the entire probe.
+The broader `swf4_actions_coercion_order` asset now reaches both GetURL2
+coercions. Running past the request requires an explicit host callback.
+With a no-I/O callback, the trace differs from the later-player reference
+at four SetProperty value conversions for missing targets. Original Flash
+Player 7 and 8 skip those conversions.
 
 Режим `--timeline` загружает настоящий корневой MovieClip и исполняет заданное
 число тактов. Шесть эталонов SWF 5–7 полностью совпали, включая `this`/`_root`.
@@ -164,6 +167,17 @@ stored value is a number or a MovieClip reference.
 ```sh
 python3 scripts/test_avm1_player_reference.py --semantics --version 8 --command wine /path/to/FlashPlayer.exe
 ```
+
+Use `--display` to check value coercion on valid and missing SetProperty
+targets, and named and indexed focus and sound-buffer settings. This probe
+records results through a loopback form. It runs without a URL provider in the
+local reference runner. The same trace was compared with Flash Player 7.0.19
+and 8.0.22.
+
+Режим `--display` проверяет преобразование значений SetProperty для
+существующего и отсутствующего клипа, а также именованные и индексные
+настройки фокуса и звукового буфера. Трасса сверена с Flash Player 7.0.19
+и 8.0.22. Локальный эталонный запуск обходится без обработчика URL.
 
 ## Device-font fixtures
 

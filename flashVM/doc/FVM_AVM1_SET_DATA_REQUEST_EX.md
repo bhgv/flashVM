@@ -58,7 +58,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_AVM1_DATA_HTTP_STATUS` | macro / define | [include/flashvm/avm1_data.h:16](../include/flashvm/avm1_data.h#L16) |
 | `FVM_AVM1_DATA_POST` | macro / define | [include/flashvm/avm1_data.h:19](../include/flashvm/avm1_data.h#L19) |
 | `FVM_AVM1_DATA_STREAM_BODY` | macro / define | [include/flashvm/avm1_data.h:20](../include/flashvm/avm1_data.h#L20) |
-| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:94](../include/flashvm/avm1_data.h#L94) |
+| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:104](../include/flashvm/avm1_data.h#L104) |
 | `fvm_avm1_set_data_request_ex` | function | [include/flashvm/avm1_data.h:77](../include/flashvm/avm1_data.h#L77) |
 | `FVM_AVM1DataHeader` | struct | [include/flashvm/avm1_data.h:29](../include/flashvm/avm1_data.h#L29) |
 | `FVM_AVM1DataRequestEx` | callback typedef | [include/flashvm/avm1_data.h:62](../include/flashvm/avm1_data.h#L62) |

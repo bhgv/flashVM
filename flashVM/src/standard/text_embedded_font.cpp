@@ -179,20 +179,62 @@ unsigned char lower(unsigned char value)
 
 /* EN: Match a counted family name with ASCII case folding.
  * RU: Сравнить имена семейств заданной длины без учёта регистра ASCII. */
-bool matches(const FVM_Value &value, const fvm_detail::string &name)
+bool matches(const char *value, size_t size, const fvm_detail::string &name)
 {
-    if (value.type != FVM_VALUE_STRING || fvm_string_size(value) != name.size())
+    if (size != name.size())
     {
         return false;
     }
     for (size_t i = 0; i < name.size(); ++i)
     {
-        if (lower((unsigned char)value.string[i]) != lower((unsigned char)name[i]))
+        if (lower((unsigned char)value[i]) != lower((unsigned char)name[i]))
         {
             return false;
         }
     }
     return true;
+}
+
+
+/* EN: Match the candidate face's explicit variant against the requested style.
+ * RU: Сопоставить записанное начертание шрифта с запрошенным. */
+bool matches_variant(const FVM_Object *face, unsigned int variant)
+{
+    const Values::const_iterator style = face->properties.find("variant");
+    return style != face->properties.end() && style->second.type == FVM_VALUE_NUMBER && style->second.number == variant;
+}
+
+
+/* [GC:] EN: Look up a shared face in the same context by linkage and variant.
+ * Prefer an exact name when spellings differ only by ASCII case.
+ * RU: Найти общий шрифт в текущем контексте по имени связи и начертанию.
+ * При различиях только в регистре ASCII предпочесть точное написание. */
+FVM_Object *find_linked_face(FVM_Object *catalog, const fvm_detail::string &name, unsigned int variant)
+{
+    const FVM_Object *names = object_link(catalog, FVM_TEXT_CATALOG_LINKAGE_KEY);
+    if (!names)
+    {
+        return 0;
+    }
+    const Values &aliases = names->properties;
+    Values::const_iterator selected = aliases.end();
+    for (Values::const_iterator i = aliases.begin(); i != aliases.end(); ++i)
+    {
+        if (!matches(i->first.c_str(), i->first.size(), name) || i->second.type != FVM_VALUE_OBJECT ||
+            !i->second.object || i->second.object->owner != catalog->owner || !matches_variant(i->second.object, variant))
+        {
+            continue;
+        }
+        if (i->first == name)
+        {
+            return i->second.object;
+        }
+        if (selected == aliases.end() || std::memcmp(i->first.c_str(), selected->first.c_str(), name.size()) < 0)
+        {
+            selected = i;
+        }
+    }
+    return selected == aliases.end() ? 0 : selected->second.object;
 }
 }
 
@@ -282,15 +324,17 @@ FVM_Result fvm_text_resolve_outline(FVM_Context *context, FVM_Object *catalog, c
                 continue;
             }
             FVM_Object *face = i->second.object;
-            const Values::const_iterator family = face->properties.find("name"),
-                style = face->properties.find("variant");
-            if (family != face->properties.end() && matches(family->second, name) &&
-                style != face->properties.end() && style->second.type == FVM_VALUE_NUMBER &&
-                style->second.number == variant)
+            const Values::const_iterator family = face->properties.find("name");
+            if (family != face->properties.end() && family->second.type == FVM_VALUE_STRING &&
+                matches(family->second.string, fvm_string_size(family->second), name) && matches_variant(face, variant))
             {
                 selected = face;
                 id = i->first;
             }
+        }
+        if (!selected)
+        {
+            selected = find_linked_face(catalog, name, variant);
         }
     }
     return open_face(context, selected ? selected : object_link(catalog, FVM_TEXT_CATALOG_MISSING_KEY),

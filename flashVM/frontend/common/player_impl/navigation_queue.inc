@@ -40,8 +40,7 @@ typedef struct FVM_DesktopLoadBuiltin
 typedef struct FVM_DesktopNavigation
 {
     FVM_DesktopLoadBuiltin builtins[FVM_DESKTOP_LOAD_BINDING_COUNT]; /* Context callback payloads. */
-    char *pending;                            /* Owned next root URL after the old VM is released. */
-    char *pending_base;                       /* Owned provenance for the next root request. */
+    FVM_DesktopRequest *pending;              /* Owned next root request with its VM pins released. */
     FVM_DesktopRequest *head, *tail;          /* Owned FIFO, drained only outside VM callbacks. */
     size_t count;                             /* Bound queued fetches by the remaining load budget. */
     size_t unload_count;                      /* Independently bound unloads even when fetch budget is zero. */
@@ -69,8 +68,22 @@ static FVM_Result service_requests(FVM_Context *, FVM_DesktopNavigation *);
 static FVM_Result read_swf_library(const char *, const char *, FVM_SWFLibrarySource *, void *);
 
 
-/* [GC:] EN: Release the queue entry's counted text and explicit object pins.
- * RU: Освободить текст записи очереди и снять закрепления объектов. */
+/* EN: Free the native storage of a request whose VM pins were released, if present.
+ * RU: Освободить память запроса, если он задан и его закрепления в VM сняты. */
+static void free_request(FVM_DesktopRequest *request)
+{
+    if (request)
+    {
+        free(request->url);
+        free(request->base);
+        free(request->payload);
+        free(request);
+    }
+}
+
+
+/* [GC:] EN: Release an owned entry and its explicit target and optional observer pins.
+ * RU: Освободить запись, сняв закрепление цели и возможного наблюдателя. */
 static void release_request(FVM_Context *context, FVM_DesktopRequest *request)
 {
     if (request->observer)
@@ -78,10 +91,7 @@ static void release_request(FVM_Context *context, FVM_DesktopRequest *request)
         fvm_gc_unpin(context, request->observer);
     }
     fvm_gc_unpin(context, request->target);
-    free(request->url);
-    free(request->base);
-    free(request->payload);
-    free(request);
+    free_request(request);
 }
 
 

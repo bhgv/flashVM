@@ -1,4 +1,4 @@
-# Симметричные концы и соединения LINESTYLE2
+# Торцы и соединения LINESTYLE2
 
 Поддержанные cap/join параметры script lineStyle связаны в [SCRIPT_STROKE_STYLES.ru.md](SCRIPT_STROKE_STYLES.ru.md). Прежние файловые/нативные checkpoints ниже не подтверждают полную расширенную AS2-семантику.
 
@@ -6,26 +6,27 @@
 
 Геометрический hitTest выбранных стилей описан в [STROKE_HIT_TEST.ru.md](STROKE_HIT_TEST.ru.md); точные bounds и неравномерные/shear метрики остаются открытыми. Исходная контрольная точка рендеринга ниже историческая.
 
-DefineShape4 рисует одинаковые round, butt (без удлинения) или square концы,
-сочетая их с round, bevel и miter для сплошных, линейных/фокусных градиентных
-и bitmap-обводок. DefineMorphShape2 использует одно соединение для обоих
-состояний. Для miter читается беззнаковый предел FIXED8. Выступающий угол
+DefineShape4 независимо задаёт round, butt (без удлинения) и square в начале
+и конце каждого открытого контура. Торцы сочетаются с round, bevel и miter
+для сплошных, линейных/фокусных градиентных и bitmap-обводок. DefineMorphShape2
+сохраняет пару торцов и тип соединения при морфинге. Для miter читается
+беззнаковый предел FIXED8. Выступающий угол
 отсекается перпендикуляром на заданном расстоянии в половинах толщины.
 Пределы меньше 1 приводятся к 1. NoClose сохраняет торцы при совпадении
-начала и конца контура. Разные стили начала/конца, pixel hinting и non-scaling возвращают
+начала и конца контура. Pixel hinting и non-scaling возвращают
 [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). Резервные коды и биты возвращают [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) раньше
 проверки неподдержанных стилей. Усечённые поддержанные записи недопустимы; ошибка
 декодирования сохраняет прежний результат.
 
 [fvm_swf_read_shape](../src/swf/shape.cpp#L325) копирует селекторы и предел в собственное описание paint.
-[fvm_swf_shape_build](../src/swf/shape_graph.cpp#L137) публикует необязательные числа lineCap, lineJoin и lineMiterLimit.
-Отсутствующие селекторы старых графов означают round. Рендерер читает собственные
+[fvm_swf_shape_build](../src/swf/shape_graph.cpp#L137) публикует необязательные числа lineCap, lineEndCap, lineJoin и lineMiterLimit.
+При отсутствии lineEndCap используется lineCap, как в старых графах и рисовании AS2. Рендерер читает собственные
 числовые метаданные без getters. Селекторы требуют целых чисел. Неверные типы, бесконечные и
 внешние значения возвращают [FVM_INVALID_ARGUMENT](../include/flashvm/flashvm.h#L47) до записи пикселей этой
 обводки. Сцена в целом не является транзакцией.
 
-Внутренние селекторы вызова [fvm_path_draw_quality](../src/capi/path_c.cpp#L336),
-[fvm_path_mask_width_quality](../src/capi/path_c.cpp#L385), [fvm_path_gradient_focal_quality](../src/capi/gradient_c.cpp#L315) и
+Внутренние селекторы вызова [fvm_path_draw_quality](../src/capi/path_c.cpp#L337),
+[fvm_path_mask_width_quality](../src/capi/path_c.cpp#L386), [fvm_path_gradient_focal_quality](../src/capi/gradient_c.cpp#L315) и
 [fvm_path_bitmap_paint_quality](../src/capi/bitmap_paint_c.cpp#L230) передают одну геометрию в сплошной цвет, маски
 градиента/bitmap и покрытие BitmapData.draw. Аргументы заимствуются на время
 синхронного вызова, callbacks не вызываются, глобальный стиль/кеш не сохраняется.
@@ -34,8 +35,10 @@ DefineShape4 рисует одинаковые round, butt (без удлине�
 функции/структуры сохраняют ABI и round по умолчанию.
 
 AGG строит обрезанный угол непосредственно. Cairo объединяет покрытие скоса
-с выступом угла перед нанесением цвета. Тест использует расстояния отсечения,
-измеренные на остром угле в Flash Player 8.0.22.0.
+с выступом угла перед нанесением цвета. Оба растеризатора добавляют покрытие
+отдельных торцов открытого контура перед нанесением цвета. В замкнутых контурах
+используются соединения. Тест углов использует расстояния отсечения, измеренные
+на остром угле в Flash Player 8.0.22.0.
 
 ## Проверки и оставшийся объём
 
@@ -47,10 +50,13 @@ AGG строит обрезанный угол непосредственно. C
 заливки/обводки и 24 новых банка. Тест всех 65536 заголовков LINESTYLE2 учитывает
 расширенную область допустимых стилей.
 
-Разные концы, hinting/non-scaling, точные bounds/hit-test для
-некруглых стилей, неравномерные/скошенные обводки Flash, эталонное округление и
-устройства/другие платформы остаются открытыми. Все девять этапов открыты;
-расширен только файловый рендеринг.
+[Тест разных торцов](../tests/swf_stroke_asymmetric_caps.cpp) проверяет все
+шесть различных пар в обоих направлениях, в том числе точные границы отрезка,
+геометрические попадания и пиксели из кеша. Flash Player 8.0.22.0 меняет стороны
+квадратного и плоского торцов при обратном направлении записи контура.
+
+Открыты pixel hinting, non-scaling, точные границы кривых, неравномерные и
+скошенные преобразования штрихов и полное совпадение растра.
 
 Первоисточник: Adobe SWF specification, LINESTYLE2:
 https://open-flash.github.io/mirrors/swf-spec-19.pdf
@@ -76,9 +82,9 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_path_bitmap_paint_quality` | function | [src/capi/bitmap_paint_c.cpp:230](../src/capi/bitmap_paint_c.cpp#L230) |
-| `fvm_path_draw_quality` | function | [src/capi/path_c.cpp:336](../src/capi/path_c.cpp#L336) |
+| `fvm_path_draw_quality` | function | [src/capi/path_c.cpp:337](../src/capi/path_c.cpp#L337) |
 | `fvm_path_gradient_focal_quality` | function | [src/capi/gradient_c.cpp:315](../src/capi/gradient_c.cpp#L315) |
-| `fvm_path_mask_width_quality` | function | [src/capi/path_c.cpp:385](../src/capi/path_c.cpp#L385) |
+| `fvm_path_mask_width_quality` | function | [src/capi/path_c.cpp:386](../src/capi/path_c.cpp#L386) |
 | `fvm_swf_read_shape` | function | [src/swf/shape.cpp:325](../src/swf/shape.cpp#L325) |
 | `fvm_swf_shape_build` | function | [src/swf/shape_graph.cpp:137](../src/swf/shape_graph.cpp#L137) |
 | `FVM_UNSUPPORTED` | enum constant | [include/flashvm/flashvm.h:48](../include/flashvm/flashvm.h#L48) |

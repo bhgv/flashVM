@@ -53,6 +53,14 @@ FVM_Result fvm_swf::read_text_resource(const unsigned char *bytes, size_t size, 
             {
                 return result;
             }
+            if (field.font_id && resources.fonts.find(field.font_id) == resources.fonts.end())
+            {
+                const fvm_detail::map<unsigned long, bool>::const_iterator linked = known.find(field.font_id);
+                if (linked == known.end() || !linked->second)
+                {
+                    return FVM_INVALID_ARGUMENT;
+                }
+            }
             if (known.find(field.id) != known.end())
             {
                 return FVM_INVALID_ARGUMENT;

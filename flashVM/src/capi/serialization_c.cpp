@@ -27,6 +27,7 @@
 #include "../standard/function_state.hpp"
 #include "../standard/date_state.hpp"
 #include "../standard/base_state.hpp"
+#include "../standard/array_member_order.hpp"
 #include "../standard/broadcaster.hpp"
 #include "../standard/xml/xml_internal.hpp"
 #include "../standard/data/data_internal.hpp"
@@ -2378,6 +2379,10 @@ void restore(FVM_Context *c, const Graph &g, FVM_Value *out)
                 }
                 dst->accessors[p->first] = a;
                 /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
+            }
+            if (src.kind == FVM_RESOURCE_ARRAY)
+            {
+                fvm_array_restore_member_order(dst);
             }
             /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
         }

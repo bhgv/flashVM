@@ -6,7 +6,7 @@
 #define FVM_DESKTOP_LEVEL_NAME_BYTES 32U      /* _level prefix, bounded ordinal and terminal NUL. */
 #define FVM_DESKTOP_UNLOAD_MAX_ARGS 1U        /* Zero-argument receiver or one explicit target. */
 #define FVM_DESKTOP_NUMBERED_LOAD_MIN_ARGS 2U /* URL plus numeric level. */
-#define FVM_DESKTOP_NUMBERED_LOAD_MAX_ARGS 3U /* Optional explicit GET selector. */
+#define FVM_DESKTOP_NUMBERED_LOAD_MAX_ARGS 3U /* Optional explicit GET or POST selector. */
 #define FVM_DESKTOP_NUMBERED_LEVEL_INDEX 1U   /* Level operand follows the URL. */
 #define FVM_DESKTOP_NUMBERED_METHOD_INDEX 2U  /* Optional method follows the level. */
 #define FVM_DESKTOP_LOAD_BINDING_COUNT 4U     /* Owned callback descriptors per navigation session. */

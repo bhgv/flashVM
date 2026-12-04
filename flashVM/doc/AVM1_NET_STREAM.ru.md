@@ -67,7 +67,7 @@ HTTP-ответ ещё загружается. Шкала ждёт, пока б�
 
 Приложение настраивает приёмник через [`fvm_avm1_set_data_request_ex`](../include/flashvm/avm1_data.h#L77),
 закрепляет получателя запроса и передаёт сырое тело FLV через
-[`fvm_avm1_data_update`](../include/flashvm/avm1_data.h#L94) с фазой [`FVM_AVM1_DATA_COMPLETE`](../include/flashvm/avm1_data.h#L14) и исходным
+[`fvm_avm1_data_update`](../include/flashvm/avm1_data.h#L104) с фазой [`FVM_AVM1_DATA_COMPLETE`](../include/flashvm/avm1_data.h#L14) и исходным
 serial на том же потоке. Тело заимствовано на время вызова. VM владеет
 своей копией. Если указан флаг [`FVM_AVM1_DATA_STREAM_BODY`](../include/flashvm/avm1_data.h#L20), приложение
 может передавать очередные непустые части через [`FVM_AVM1_DATA_CHUNK`](../include/flashvm/avm1_data.h#L17).
@@ -144,7 +144,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_AVM1_DATA_CHUNK` | macro / define | [include/flashvm/avm1_data.h:17](../include/flashvm/avm1_data.h#L17) |
 | `FVM_AVM1_DATA_COMPLETE` | macro / define | [include/flashvm/avm1_data.h:14](../include/flashvm/avm1_data.h#L14) |
 | `FVM_AVM1_DATA_STREAM_BODY` | macro / define | [include/flashvm/avm1_data.h:20](../include/flashvm/avm1_data.h#L20) |
-| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:94](../include/flashvm/avm1_data.h#L94) |
+| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:104](../include/flashvm/avm1_data.h#L104) |
 | `fvm_avm1_poll_connections` | function | [include/flashvm/avm1_connections.h:51](../include/flashvm/avm1_connections.h#L51) |
 | `fvm_avm1_set_data_request_ex` | function | [include/flashvm/avm1_data.h:77](../include/flashvm/avm1_data.h#L77) |
 <!-- source-links:end -->

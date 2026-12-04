@@ -138,11 +138,12 @@ FVM_Result line(FVM_SWFReader &reader, bool extended, FVM_SWFMorphPaint &paint)
         {
             return FVM_INVALID_ARGUMENT;
         }
-        if (cap != end_cap || special)
+        if (special)
         {
             return FVM_UNSUPPORTED;
         }
         paint.start.stroke_cap = paint.end.stroke_cap = cap;
+        paint.start.stroke_end_cap = paint.end.stroke_end_cap = end_cap;
         paint.start.stroke_join = paint.end.stroke_join = join;
         if (join == FVM_SWF_LINESTYLE_MITER)
         {

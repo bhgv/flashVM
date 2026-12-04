@@ -66,7 +66,8 @@ FVM_Result publish(FVM_Context *context, const fvm_detail::vector<char> &bytes, 
 
 
 /* Share coercion, traversal and nested script work without exposing an unfinished result. */
-FVM_Result convert(FVM_Context *context, unsigned int count, const FVM_Value *args, FVM_Value *out, bool decode)
+FVM_Result convert(FVM_Context *context, unsigned int count, const FVM_Value *args, FVM_Value *out, bool decode,
+                   bool form)
 {
     if (!out)
     {
@@ -77,7 +78,7 @@ FVM_Result convert(FVM_Context *context, unsigned int count, const FVM_Value *ar
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (context->swf_loaded && context->swf_info.version < FVM_URL_MIN_SWF_VERSION)
+    if (!form && context->swf_loaded && context->swf_info.version < FVM_URL_MIN_SWF_VERSION)
     {
         return FVM_UNSUPPORTED;
     }
@@ -145,6 +146,10 @@ FVM_Result convert(FVM_Context *context, unsigned int count, const FVM_Value *ar
         {
             bytes.push_back(static_cast<char>(value));
         }
+        else if (form && value == ' ')
+        {
+            bytes.push_back('+');
+        }
         else
         {
             bytes.push_back('%');
@@ -178,7 +183,7 @@ FVM_Result convert(FVM_Context *context, unsigned int count, const FVM_Value *ar
 FVM_Result fvm_builtin_escape(
     FVM_Context *context, FVM_Object *, unsigned int count, const FVM_Value *args, FVM_Value *out, void *)
 {
-    return convert(context, count, args, out, false);
+    return convert(context, count, args, out, false, false);
 }
 
 
@@ -186,5 +191,12 @@ FVM_Result fvm_builtin_escape(
 FVM_Result fvm_builtin_unescape(
     FVM_Context *context, FVM_Object *, unsigned int count, const FVM_Value *args, FVM_Value *out, void *)
 {
-    return convert(context, count, args, out, true);
+    return convert(context, count, args, out, true, false);
+}
+
+
+/* [GC:] EN/RU: See url_encoding.hpp. / См. url_encoding.hpp. */
+FVM_Result fvm_form_escape(FVM_Context *context, const FVM_Value &value, FVM_Value *out)
+{
+    return convert(context, 1, &value, out, false, true);
 }

@@ -8,6 +8,7 @@
 #include "string.hpp"
 #include <cstddef>
 #include <new>
+#include <stdint.h>
 
 namespace fvm_detail
 {
@@ -53,11 +54,12 @@ template <class K, class V> class map
         entry *next;        /* Link to the next entry. */
         entry *previous;    /* Prior entry in enumeration order, or null at the head. */
         entry *bucket_next; /* Next entry in the same hash bucket. */
+        uint64_t insertion_order; /* EN: Shared insertion position, or zero. RU: Общий порядковый номер или ноль. */
 
 
         /* EN: Construct an unlinked entry with a copy of key k.
          * RU: Создать несвязанную запись с копией ключа k. */
-        entry(const K &k) : first(k), second(), next(0), previous(0), bucket_next(0)
+        entry(const K &k) : first(k), second(), next(0), previous(0), bucket_next(0), insertion_order(0)
         {
         }
     };
@@ -120,6 +122,30 @@ template <class K, class V> class map
     size_t capacity_ /* Allocated storage limit; zero may denote an unbounded queue. */,
         count_;                                              /* Number of active entries. */
     entry *head_ /* First entry in the sequence. */, *tail_; /* Last entry in the sequence. */
+    uint64_t *insertion_counter_; /* EN: Optional owner counter. RU: Необязательный счётчик владельца. */
+
+
+    /* EN: Preserve old ranks on a staged replacement. New slots follow existing ones.
+     * RU: Сохранить номера при замене таблицы, добавляя новые записи после старых. */
+    void rank_replacement(map &incoming, bool retain_existing)
+    {
+        for (entry *e = incoming.head_; e; e = e->next)
+        {
+            iterator previous = retain_existing ? find(e->first) : end();
+            if (previous != end())
+            {
+                e->insertion_order = previous->insertion_order;
+            }
+            else
+            {
+                if (*insertion_counter_ != (uint64_t)-1)
+                {
+                    ++*insertion_counter_;
+                }
+                e->insertion_order = *insertion_counter_;
+            }
+        }
+    }
 
 
     /* Rebuild hash buckets for the current value. */
@@ -147,19 +173,21 @@ template <class K, class V> class map
 
 
     /* Initialize map and its owned state. */
-    map() : buckets_(0), capacity_(0), count_(0), head_(0), tail_(0)
+    map() : buckets_(0), capacity_(0), count_(0), head_(0), tail_(0), insertion_counter_(0)
     {
     }
 
 
     /* Initialize map and its owned state. */
-    map(const map &m) : buckets_(0), capacity_(0), count_(0), head_(0), tail_(0)
+    map(const map &m) : buckets_(0), capacity_(0), count_(0), head_(0), tail_(0), insertion_counter_(0)
     {
         try
         {
             for (entry *e = m.head_; e; e = e->next)
             {
-                (*this)[e->first] = e->second;
+                entry *copy = lookup_or_insert(e->first);
+                copy->second = e->second;
+                copy->insertion_order = e->insertion_order;
             }
         }
         catch (...)
@@ -192,9 +220,21 @@ template <class K, class V> class map
     }
 
 
-    /* Exchange the current value. */
+    /* EN: Exchange stored entries. Each owner keeps its own insertion counter.
+     * RU: Обменяться записями. Каждый владелец сохраняет свой счётчик вставок. */
     void swap(map &m)
     {
+        if (insertion_counter_ != m.insertion_counter_)
+        {
+            if (insertion_counter_)
+            {
+                rank_replacement(m, !m.insertion_counter_);
+            }
+            if (m.insertion_counter_)
+            {
+                m.rank_replacement(*this, !insertion_counter_);
+            }
+        }
         entry **b = buckets_;
 
         /* Computation / Вычисление и обновление состояния. */
@@ -332,16 +372,30 @@ template <class K, class V> class map
     }
 
 
-    /* EN: Return the slot at key, appending a default slot if absent.
+    /* EN: Use the owner's counter for future insertions. The owner outlives the table.
+     * RU: Использовать счётчик владельца для новых записей. Владелец живёт дольше таблицы. */
+    void track_insertions(uint64_t *counter)
+    {
+        insertion_counter_ = counter;
+    }
+
+  private:
+
+
+    /* EN: Return the entry at key, appending a default slot if absent.
      * Allocation may fail before insertion. Existing entries stay valid.
      * RU: Вернуть ячейку key, при отсутствии добавить ячейку со значением
      * по умолчанию. Выделение может отказать до вставки. Старые ячейки живы. */
-    V &operator[](const K &key)
+    entry *lookup_or_insert(const K &key)
     {
         iterator it = find(key);
         if (it != end())
         {
-            return it->second;
+            return it.operator->();
+        }
+        if (insertion_counter_ && *insertion_counter_ == (uint64_t)-1)
+        {
+            throw std::bad_alloc();
         }
         if (!capacity_ || (count_ + 1) * 4 >= capacity_ * 3)
         {
@@ -368,7 +422,21 @@ template <class K, class V> class map
         /* Computation / Вычисление и обновление состояния. */
         tail_ = e;
         ++count_;
-        return e->second;
+        if (insertion_counter_)
+        {
+            e->insertion_order = ++*insertion_counter_;
+        }
+        return e;
+    }
+
+  public:
+
+
+    /* EN: Return the value at key, inserting a default on a successful new allocation.
+     * RU: Вернуть значение key, добавив пустую запись при успешном выделении. */
+    V &operator[](const K &key)
+    {
+        return lookup_or_insert(key)->second;
     }
 };
 } // namespace fvm_detail

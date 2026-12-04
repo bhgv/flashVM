@@ -359,12 +359,14 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
         {
             --navigation->remaining;
         }
-        /* Whole-root replacement retains its textual request beyond old-context cleanup. */
+        /* Whole-root replacement retains only native request storage after releasing the old pin. */
         if (status == FVM_OK && !variables && !request->observer && request->target == navigation->root)
         {
-            navigation->pending = request->url;
-            navigation->pending_base = request->base;
-            request->url = request->base = 0;
+            fvm_gc_unpin(context, request->target);
+            request->target = 0;
+            request->next = 0;
+            navigation->pending = request;
+            return FVM_OK;
         }
         else if (status == FVM_OK && navigation->background && navigation->background->asynchronous && remote)
         {
@@ -411,18 +413,7 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
                 }
                 else if (request->http_fetch)
                 {
-                    if (navigation->background)
-                    {
-                        FVM_DesktopTransferOptions options;
-                        status = background_read(request->url, request->base, collect_movie, &download, resolved,
-                            sizeof(resolved), navigation->background,
-                            data_worker_options(navigation->background, request, &options));
-                    }
-                    else
-                    {
-                        status = request->http_fetch(request->url, request->base, collect_movie, &download, resolved,
-                            sizeof(resolved), 0, &request->http);
-                    }
+                    status = read_request_http(navigation, request, collect_movie, &download, resolved, sizeof(resolved));
                     request->response_status = request->http.status;
                 }
                 else

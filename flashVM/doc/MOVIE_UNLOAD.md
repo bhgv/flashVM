@@ -117,7 +117,7 @@ After successful content publication, the owner detaches root sound delivery and
 joins/releases the old PCM worker, mixer, queue and device. This happens before a
 possibly slow network cancellation join. Audio event/stop/underrun counters stay
 cumulative. Close is still safe afterwards. A muted source needs no audio device.
-The helper [fvm_desktop_audio_clear](../frontend/common/audio.h#L198) is private player
+The helper [fvm_desktop_audio_clear](../frontend/common/audio.h#L199) is private player
 integration, not a new exported host ABI or a change to independent C API unload.
 
 Core allocation failure leaves contents and native producers unchanged. An error
@@ -134,12 +134,10 @@ then verifies the device has closed and the event counter remains one. Dummy SDL
 is a native ownership/protocol test, not audible hardware or foreign-OS acceptance.
 ## Numbered level-zero entrypoints since v0.698
 
-The optional player now installs `loadMovieNum(url, 0[, "GET"])` and
-`unloadMovieNum(0)`. Number operands use version-aware AVM1 numeric coercion.
-Only zero (including a coerced numeric string) is supported; other values,
-including NaN, return UNSUPPORTED before transport. Missing/malformed argument
-counts return INVALID_ARGUMENT. POST is still unsupported. These are facades over
-the existing queue and root lifecycle, not a second level or network subsystem.
+In v0.698 the optional player first installed `loadMovieNum(url, 0[, "GET"])` and
+`unloadMovieNum(0)`. This first version used version-aware AVM1 numeric coercion
+and accepted only zero, including a coerced numeric string. It rejected other
+values before transport. Missing or malformed argument counts returned INVALID_ARGUMENT.
 
 An earlier queued root load is cancelled by a following level-zero unload;
 a later level-zero load survives. Root replacement still starts a new context
@@ -161,10 +159,29 @@ loaded level before its first frame runs.
 An empty movie URL schedules unload. Unloading an absent level succeeds
 without changing the stage. An unload cancels earlier requests for its
 level. A queued legacy reload resolves to a new root when delivered. Root
-replacement at level zero preserves its whole-source behavior. The desktop
-continues to use a FIFO and supports the default and explicit GET methods.
-POST remains open for these entry points.
+replacement at level zero preserves its whole-source behavior. The desktop uses a FIFO.
 [Stage loader API](FVM_AVM1_MOVIE_LEVEL_ACTION.md) · [Numbered loading regression](../frontend/tests/numbered_loading.py)
+
+## HTTP methods and timeline fields
+
+The built-in desktop HTTP providers support explicit `"GET"` and `"POST"`
+for `loadMovie`, `loadVariables`, their numbered functions and MovieClip methods.
+Literal GetURL has no method operand. GetURL2 uses the low method bits.
+An omitted method fetches the URL as-is. Explicit GET appends form fields to
+the URL query. Explicit POST sends those fields as `application/x-www-form-urlencoded`
+and uses GET when the encoded fields are empty. This also applies to whole-source
+replacement at `_level0`, including a 307 or 308 redirect that retains the body.
+
+The sender for a function or GetURL2 is the current timeline, including the
+target chosen by SetTarget. A MovieClip method sends fields from its receiver.
+The snapshot uses enumerable own timeline data at the time of the request.
+It excludes installed display-list names and preserves explicit variables that
+refer to a clip. Spaces use `+` and other non-alphanumeric bytes use uppercase
+percent escapes. The desktop HTTP providers omit URL fragments from the request.
+Relative locations keep the existing calling-movie origin and cross-domain policy.
+Custom and local-file providers still use their GET-only interface.
+
+[Form encoder API](FVM_AVM1_ENCODE_MOVIE_VARIABLES.md) · [Legacy form requests regression](../frontend/tests/legacy_form_loading.py)
 
 ## Direct object destinations since v0.699
 
@@ -195,7 +212,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_desktop_audio_clear` | function | [frontend/common/audio.h:198](../frontend/common/audio.h#L198) |
+| `fvm_desktop_audio_clear` | function | [frontend/common/audio.h:199](../frontend/common/audio.h#L199) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `fvm_movieclip_attached_to` | function | [include/flashvm/movieclip.h:281](../include/flashvm/movieclip.h#L281) |

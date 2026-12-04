@@ -40,7 +40,8 @@ matrix getter, blocked nested collection, exceptions and restored roots.
 execution_clip_pointer_allocation injects every direct/named/indexed allocation
 failure with collection between attempts and unchanged direct-query outputs.
 avm1_pointer_properties exercises raw GetProperty/SetProperty bytecode, path
-resolution, local values and legacy readonly coercion suppression in SWF4–8.
+resolution and local values. In loaded SWF4–8 a write to either mouse coordinate
+converts the value without changing the pointer.
 
 ## Русский
 
@@ -53,8 +54,8 @@ resolution, local values and legacy readonly coercion suppression in SWF4–8.
 Транспортированный клип читает позицию своего нового контекста. _lockroot не
 меняет проекцию. Проверяются вложенные трансформации, канал, подмена именованного
 геттера, readonly, вырожденные матрицы, GC, исключения и отказы памяти.
-Сохранена прежняя политика преобразований readonly-записи для старого профиля
-Flash. Полная историческая точность, округление twips, удалённые предки,
+Запись по индексу в координату указателя преобразует значение, оставляя
+координату прежней. Полная историческая точность, округление twips, удалённые предки,
 мышиные события и drag остаются открытыми; стадии роудмапа не закрываются.
 
 ## v0.340: loaded scene arithmetic / арифметика загруженной сцены

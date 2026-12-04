@@ -14,6 +14,25 @@ namespace fvm_swf
 {
 
 
+/* [GC:] EN: Bind an embedded face by linkage in the library's font table.
+ * RU: Сохранить встроенный шрифт по имени связи в таблице шрифтов библиотеки. */
+static FVM_Result publish_font_export(FVM_Context *context, FVM_Object *library, FVM_Object *&fonts,
+    const fvm_detail::string &name, const FVM_Value &face)
+{
+    if (!fonts)
+    {
+        const FVM_Result result = fvm_object_create(context, &fonts);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        library->properties[FVM_TEXT_LIBRARY_FONT_EXPORTS_KEY] = managed(fonts);
+    }
+    fonts->properties[name] = face;
+    return FVM_OK;
+}
+
+
 /* [GC:] EN/RU: See timeline.hpp. / См. timeline.hpp. */
 FVM_Result build_library(FVM_Context *c,
                          const fvm_detail::vector<unsigned char> &bytes,
@@ -29,7 +48,7 @@ FVM_Result build_library(FVM_Context *c,
                          const fvm_detail::vector<ImportedSymbol> &imports,
                          FVM_Object *clip)
 {
-    FVM_Object *library = 0, *definitions = 0, *names = 0;
+    FVM_Object *library = 0, *definitions = 0, *names = 0, *font_names = 0;
     FVM_Result r = fvm_object_create(c, &library);
     if (r != FVM_OK)
     {
@@ -48,6 +67,20 @@ FVM_Result build_library(FVM_Context *c,
     for (size_t i = 0; i < imports.size(); ++i)
     {
         const ImportedSymbol &symbol = imports[i];
+        if (symbol.font)
+        {
+            r = publish_font_export(c, library, font_names, symbol.local.name, managed(symbol.definition));
+            if (r != FVM_OK)
+            {
+                return r;
+            }
+            names->properties.erase(symbol.local.name);
+            continue;
+        }
+        if (font_names)
+        {
+            font_names->properties.erase(symbol.local.name);
+        }
         FVM_Object *alias = 0;
         r = fvm_object_create(c, &alias);
         if (r != FVM_OK)
@@ -128,7 +161,7 @@ FVM_Result build_library(FVM_Context *c,
         definitions->indexed[shapes[i].id] = managed(definition);
     }
     FVM_Object *outline_faces = 0;
-    r = fvm_swf_build_font_catalog(c, text, &outline_faces);
+    r = fvm_swf_build_font_catalog(c, text, imports, &outline_faces);
     if (r != FVM_OK)
     {
         return r;
@@ -140,20 +173,23 @@ FVM_Result build_library(FVM_Context *c,
     for (fvm_detail::map<unsigned long, FVM_SWFEditText>::const_iterator i = text.fields.begin();
          i != text.fields.end(); ++i)
     {
-        const unsigned int font_id = i->second.outline_font_id;
+        const unsigned int font_id = i->second.font_id;
         FVM_Object *face = 0;
-        if (font_id)
+        const bool imported_font = font_id && text.fonts.find(font_id) == text.fonts.end();
+        if (imported_font || (i->second.flags & FVM_SWF_EDIT_USE_OUTLINES))
         {
-            if (!outline_faces)
+            if (outline_faces)
             {
-                return FVM_UNSUPPORTED;
+                const fvm_detail::map<unsigned long, FVM_Value>::const_iterator entry = outline_faces->indexed.find(font_id);
+                if (entry != outline_faces->indexed.end())
+                {
+                    face = entry->second.object;
+                }
             }
-            const fvm_detail::map<unsigned long, FVM_Value>::const_iterator entry = outline_faces->indexed.find(font_id);
-            if (entry == outline_faces->indexed.end())
+            if (!face)
             {
-                return FVM_UNSUPPORTED;
+                return imported_font ? FVM_INVALID_ARGUMENT : FVM_UNSUPPORTED;
             }
-            face = entry->second.object;
         }
         FVM_Object *definition = 0;
         r = fvm_swf_build_edit_text(c, i->second, face, &definition);
@@ -205,11 +241,21 @@ FVM_Result build_library(FVM_Context *c,
     fvm_detail::map<unsigned long, fvm_detail::string> previous;
     for (size_t i = 0; i < exports.size(); ++i)
     {
+        const FVM_Value *face = 0;
+        if (outline_faces)
+        {
+            const fvm_detail::map<unsigned long, FVM_Value>::const_iterator item =
+                outline_faces->indexed.find(exports[i].id);
+            if (item != outline_faces->indexed.end())
+            {
+                face = &item->second;
+            }
+        }
         fvm_detail::map<unsigned long, fvm_detail::string>::iterator old = previous.find(exports[i].id);
         if (old != previous.end())
         {
             fvm_detail::map<fvm_detail::string, FVM_Value>::iterator binding = names->properties.find(old->second);
-            if (!exports[i].sound && binding != names->properties.end() &&
+            if (!exports[i].sound && !face && binding != names->properties.end() &&
                 binding->second.object == definitions->indexed[exports[i].id].object)
             {
                 names->properties.erase(old->second);
@@ -223,8 +269,20 @@ FVM_Result build_library(FVM_Context *c,
                     sounds->properties.erase(old->second);
                 }
             }
+            if (face && font_names)
+            {
+                fvm_detail::map<fvm_detail::string, FVM_Value>::iterator font = font_names->properties.find(old->second);
+                if (font != font_names->properties.end() && font->second.object == face->object)
+                {
+                    font_names->properties.erase(old->second);
+                }
+            }
         }
         previous[exports[i].id] = exports[i].name;
+        if (font_names)
+        {
+            font_names->properties.erase(exports[i].name);
+        }
         if (exports[i].sound)
         {
             if (!sounds)
@@ -246,7 +304,28 @@ FVM_Result build_library(FVM_Context *c,
         {
             sounds->properties.erase(exports[i].name);
         }
-        names->properties[exports[i].name] = definitions->indexed[exports[i].id];
+        if (face)
+        {
+            r = publish_font_export(c, library, font_names, exports[i].name, *face);
+            if (r != FVM_OK)
+            {
+                return r;
+            }
+            names->properties.erase(exports[i].name);
+        }
+        else
+        {
+            const fvm_detail::map<unsigned long, FVM_Value>::const_iterator item = definitions->indexed.find(exports[i].id);
+            if (item == definitions->indexed.end())
+            {
+                return FVM_UNSUPPORTED;
+            }
+            names->properties[exports[i].name] = item->second;
+        }
+    }
+    if (version >= FVM_SWF_VERSION_8 && outline_faces && font_names)
+    {
+        outline_faces->properties[FVM_TEXT_CATALOG_LINKAGE_KEY] = managed(font_names);
     }
     for (fvm_detail::map<fvm_detail::string, FVM_Value>::iterator i = names->properties.begin();
          i != names->properties.end();

@@ -3,7 +3,7 @@
 [Русский](MANAGED_SOURCE.ru.md) · [Accepted DisVM modes](../../disVM/runtime/FLASHVM-IO-MODES.md)
 
 The shared player now has two explicit source entry points. Ordinary
-[`fvm_desktop_run_source`](../frontend/common/source.h#L75) retains its current native
+[`fvm_desktop_run_source`](../frontend/common/source.h#L76) retains its current native
 file/optional HTTP behavior. New [`fvm_desktop_run_source_managed`](../frontend/common/managed_source.h#L48)
 delegates **every supported file/URL acquisition** to an explicitly supplied
 native bridge, including startup, root replacement, child movie loads and
@@ -113,7 +113,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_DESKTOP_FETCH_CODE` | macro / define | [frontend/common/managed_source.h:8](../frontend/common/managed_source.h#L8) |
 | `FVM_DESKTOP_FETCH_DATA` | macro / define | [frontend/common/managed_source.h:9](../frontend/common/managed_source.h#L9) |
 | `fvm_desktop_managed_loader_init` | function | [frontend/common/managed_source.h:39](../frontend/common/managed_source.h#L39) |
-| `fvm_desktop_run_source` | function | [frontend/common/source.h:75](../frontend/common/source.h#L75) |
+| `fvm_desktop_run_source` | function | [frontend/common/source.h:76](../frontend/common/source.h#L76) |
 | `fvm_desktop_run_source_managed` | function | [frontend/common/managed_source.h:48](../frontend/common/managed_source.h#L48) |
 | `FVM_DesktopManagedFetch` | callback typedef | [frontend/common/managed_source.h:21](../frontend/common/managed_source.h#L21) |
 | `FVM_DesktopManagedLoader` | struct | [frontend/common/managed_source.h:28](../frontend/common/managed_source.h#L28) |

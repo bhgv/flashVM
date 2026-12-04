@@ -44,6 +44,7 @@ typedef struct FVM_DesktopSoundCompletion
     unsigned long instance; /* Sound identity, zero marks a vacant slot. */
     unsigned long ticket;   /* Latest successful start of this instance. */
     unsigned long scope;    /* Clip-wide stop selector, or zero for an untargeted Sound. */
+    unsigned long source;   /* Private dictionary identity for named or authored stops. */
     unsigned int sound_id;  /* Dictionary ID for named and authored stops. */
     double end_frame;       /* Exclusive native queue endpoint once all frames are mixed. */
     int streaming;          /* The PCM extent is still unknown or has not been mixed yet. */

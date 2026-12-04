@@ -7,6 +7,7 @@
 #include "flashvm/function.h"
 #include "../standard/base_state.hpp"
 #include "../standard/array_generic.hpp"
+#include "../standard/array_member_order.hpp"
 #include "../core/property_watch.hpp"
 #include "../core/property_resolve.hpp"
 #include "../core/property_resolve_constants.h"
@@ -851,7 +852,12 @@ FVM_Result fvm_object_set_from(FVM_Context *c,
     }
     try
     {
+        const uint64_t previous_order = fvm_array_member_position(o, name);
         o->properties[name] = copy;
+        if (previous_order)
+        {
+            o->properties.find(name)->insertion_order = previous_order;
+        }
         fvm_property_clear_versions(c, o, name);
         /* [GC:] Published own data replaces the hidden method and lazy wrapper roots. */
         o->methods.erase(name);
@@ -1853,7 +1859,12 @@ FVM_Result fvm_object_define_accessor_rooted_bytes(
         {
             return FVM_INVALID_ARGUMENT;
         }
+        const uint64_t previous_order = fvm_array_member_position(object, key);
         object->accessors[key] = entry;
+        if (previous_order)
+        {
+            object->accessors.find(key)->insertion_order = previous_order;
+        }
         /* [GC:] A published accessor shadows and replaces any native method root. */
         object->methods.erase(key);
         object->method_values.erase(key);

@@ -27,7 +27,8 @@ int main()
         Bytes raw = bs_shape(0x42, 80, false, false, 0, 7, &at);
         b = caps_shape(type, 2, 1);
         b[at + 3] = 1;
-        if (!(fvm_swf_read_shape(b.begin(), b.size(), 83, out) == FVM_UNSUPPORTED))
+        if (!(fvm_swf_read_shape(b.begin(), b.size(), 83, out) == FVM_OK &&
+            out.paints.size() == 1 && out.paints[0].stroke_cap == 2 && out.paints[0].stroke_end_cap == 1))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);

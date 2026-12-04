@@ -1,4 +1,4 @@
-/* Raw GetProperty reads context pointer in selected clip space; legacy readonly writes skip coercion. */
+/* Raw GetProperty reads the pointer in clip space. SetProperty coerces without moving it. */
 #define FVM_VALUE_CALLBACKS_FIXTURE_ONLY
 #include <stdio.h>
 #include <stdlib.h>
@@ -9,7 +9,7 @@
 static unsigned conversions;
 
 
-static FVM_Result unexpected_number(FVM_Context *, const FVM_ScriptFrame *, FVM_Value *out, void *)
+static FVM_Result counted_number(FVM_Context *, const FVM_ScriptFrame *, FVM_Value *out, void *)
 {
     ++conversions;
     fvm_value_number(out, 91);
@@ -66,7 +66,7 @@ int main()
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
         }
-        attach(c, input, "valueOf", unexpected_number, 0);
+        attach(c, input, "valueOf", counted_number, 0);
         fvm_value_undefined(&value);
         value.type = FVM_VALUE_OBJECT;
         value.object = input;
@@ -97,7 +97,7 @@ int main()
         b.push_back(0);
         conversions = 0;
         FVM_GCRootFrame *roots = c->gc_frames;
-        if (!(fvm_avm1_execute_receiver(c, b.begin(), b.size(), root) == FVM_OK && !conversions &&
+        if (!(fvm_avm1_execute_receiver(c, b.begin(), b.size(), root) == FVM_OK && conversions == 2 &&
               c->gc_frames == roots && !c->avm1_target_active && !c->avm1_execution_depth && !c->gc_native_depth &&
               !c->script_depth))
         {

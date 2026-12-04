@@ -123,7 +123,7 @@ extern "C" FVM_Result fvm_script_sound_mixer_control(FVM_SWFSoundMixer *mixer, F
         bool matches = scoped ? slot.clip_scope == request->scope : slot.script_instance == request->instance;
         if (source_stop)
         {
-            matches = slot.source == request->source;
+            matches = slot.source == request->source && (!scoped || matches);
         }
         if (!slot.voice || !matches || slot.release_frames)
         {
@@ -135,7 +135,7 @@ extern "C" FVM_Result fvm_script_sound_mixer_control(FVM_SWFSoundMixer *mixer, F
         }
         else if (request->operation == FVM_SCRIPT_SOUND_STOP)
         {
-            if (!request->sound_id || request->sound_id == slot.source_id)
+            if (!request->sound_id || (request->source == slot.source && request->sound_id == slot.source_id))
             {
                 release_slot(mixer, i);
             }

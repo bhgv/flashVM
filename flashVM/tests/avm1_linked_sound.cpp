@@ -1,5 +1,6 @@
 /* Exercise real linked AVM1 playback through an embedding mixer without a sound device. */
 #include "flashvm/gc.h"
+#include "flashvm/movieclip.h"
 #include "flashvm/standard.h"
 #include "flashvm/swf.h"
 #include "../src/swf/script_sound.h"
@@ -84,13 +85,15 @@ FVM_Result process(FVM_Context *context, FVM_Object *, FVM_ScriptSoundRequest *r
     return result;
 }
 
-Bytes audio_movie(bool exported, unsigned version)
+/* EN: Generate a sound dictionary with a distinct sample ramp when requested.
+ * RU: Сгенерировать словарь звука с отдельной амплитудой нарастания по запросу. */
+Bytes audio_movie(bool exported, unsigned version, unsigned step = 200)
 {
     Bytes tags, pcm, links;
     for (unsigned i = 0; i < frames; ++i)
     {
-        word(pcm, (i + 1U) * 200U);
-        word(pcm, 65536U - (i + 1U) * 200U);
+        word(pcm, (i + 1U) * step);
+        word(pcm, 65536U - (i + 1U) * step);
     }
     tag(tags, 14, sound(id, 0x37, frames, pcm.begin(), pcm.size()));
     if (exported)
@@ -191,6 +194,40 @@ static void check_clip_transform(FVM_Context *context, FVM_SWFSoundMixer *mixer)
 }
 
 
+/* [GC:] EN: Keep an attached child sound available after unload and collection without shadowing the root dictionary.
+ * RU: Сохранить привязанный звук дочернего клипа после выгрузки и сборки без подмены словаря корня. */
+static void check_detached_binding(FVM_Context *context, FVM_SWFSoundMixer *mixer)
+{
+    CHECK(fvm_swf_sound_mixer_stop_all(mixer) == FVM_OK);
+    FVM_Object *root = 0, *child = 0, *voice = 0;
+    const Bytes source = audio_movie(true, 8, 320);
+    CHECK(fvm_swf_root(context, &root) == FVM_OK);
+    CHECK(fvm_movieclip_load_child_swf(context, root, source.begin(), source.size(), "child.swf", &child) == FVM_OK);
+    FVM_Value target;
+    fvm_value_undefined(&target);
+    target.type = FVM_VALUE_OBJECT;
+    target.object = child;
+    CHECK(fvm_construct(context, "Sound", 1, &target, &voice) == FVM_OK && fvm_gc_pin(context, voice) == FVM_OK);
+    FVM_Value name;
+    CHECK(fvm_value_string(&name, "linked") == FVM_OK);
+    call(context, voice, "attachSound", 1, &name);
+    CHECK(number(context, voice, "duration") == std::floor(frames * 1000.0 / rate + 0.5));
+    CHECK(fvm_movieclip_unload(context, child) == FVM_OK && fvm_gc_collect(context, 0) == FVM_OK);
+    FVM_Value start[2];
+    fvm_value_number(start, 0);
+    fvm_value_number(start + 1, 2);
+    call(context, voice, "start", 2, start);
+    short pcm[2];
+    size_t written = 0;
+    CHECK(fvm_swf_sound_mixer_read(mixer, 1, pcm, 2, &written) == FVM_OK &&
+        written == 2 && pcm[0] == 320 && pcm[1] == -320);
+    CHECK(fvm_swf_sound_read_pcm(context, id, 0, 1, pcm, 2, &written) == FVM_OK &&
+        written == 2 && pcm[0] == 200 && pcm[1] == -200);
+    call(context, voice, "stop");
+    CHECK(fvm_gc_unpin(context, voice) == FVM_OK);
+}
+
+
 int main()
 {
     FVM_Config config;
@@ -279,6 +316,7 @@ int main()
         completion.calls == 2);
     CHECK(fvm_load_memory(context, source.begin(), source.size()) == FVM_OK);
     check_clip_transform(context, audio.mixer);
+    check_detached_binding(context, audio.mixer);
     CHECK(fvm_script_sound_set_callback(context, 0, 0) == FVM_OK);
     fvm_swf_sound_mixer_close(audio.mixer);
     fvm_context_destroy(context);

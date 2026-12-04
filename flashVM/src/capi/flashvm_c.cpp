@@ -22,6 +22,7 @@
 #include "../standard/connection/connections.hpp"
 #include "../render/movie_raster_cache.hpp"
 #include "../standard/linked_sound_completion.hpp"
+#include "../standard/movieclip_legacy_options_constants.h"
 
 extern "C"
 {
@@ -293,6 +294,8 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->stage_update_pending = context->stage_update_allowed = false;
     context->stage_quality = FVM_STAGE_QUALITY_HIGH;
     context->stage_quality_best = false;
+    context->avm1_stage_focus_rect = true;
+    context->avm1_sound_buffer_seconds = FVM_MOVIECLIP_SOUND_BUFFER_DEFAULT;
     context->stage_background_set = false;
     context->stage_background.r = context->stage_background.g = context->stage_background.b =
         context->stage_background.a = 0;

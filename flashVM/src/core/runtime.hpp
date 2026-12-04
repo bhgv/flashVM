@@ -80,17 +80,17 @@ struct FVM_AVM1FileBinding
 };
 
 
-/* EN: Keep the borrowed persistence policy and the context's local record identities.
- * RU: Хранить заимствованное хранилище и идентичность локальных записей контекста. */
+/* EN: Keep owner-local storage policy and record identities. / RU: Хранилище и идентичность записей владельца. */
 struct FVM_AVM1SharedHost
 {
     FVM_AVM1SharedObjectStorage storage; /* Borrowed owner-thread callback for persistence. */
     void *userdata;                     /* Borrowed until the context is destroyed. */
+    unsigned int sol_format;            /* Explicit reference numbering for hosted SOL files. */
     fvm_detail::map<fvm_detail::string, FVM_LocalSharedObject *> records; /* Native records with explicit VM pins. */
 
 
     /* EN: Start with session-only SharedObject data. / RU: Начать с объектов только на время сеанса. */
-    FVM_AVM1SharedHost() : storage(0), userdata(0)
+    FVM_AVM1SharedHost() : storage(0), userdata(0), sol_format(FVM_AVM1_SHARED_SOL_FLASHVM)
     {
     }
 };
@@ -211,9 +211,9 @@ struct FVM_Object
     fvm_detail::map<fvm_detail::string, FVM_Value> properties; /* [GC:] Named own property values. */
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     fvm_detail::map<fvm_detail::string, unsigned int> attributes; /* [GC:] Named property attribute flags. */
-    /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     fvm_detail::map<fvm_detail::string, FVM_AccessorEntry> accessors; /* [GC:] Named native getter/setter pairs. */
     fvm_detail::map<unsigned long, FVM_Value> indexed;                /* [GC:] Numeric own property values. */
+    uint64_t array_insertion_order; /* EN: Array data insertion counter. RU: Счётчик вставок данных в Array. */
     FVM_Object *metatable;          /* [GC:] Metadata object used for metamethod dispatch. */
     FVM_Context *owner;             /* [GC:] Owner responsible for the lifetime of this resource. */
     FVM_Object *prototype;          /* [GC:] Prototype used for inherited property lookup. */
@@ -472,6 +472,8 @@ struct FVM_Context
     bool stage_update_allowed;        /* Dynamic eligibility of supported input/interval callback chains. */
     FVM_StageQuality stage_quality;   /* Context-wide vector rendering policy, default HIGH. */
     bool stage_quality_best;          /* Remember BEST across LOW transitions from ToggleQuality. */
+    bool avm1_stage_focus_rect;       /* Script-visible context focus outline policy, default true. */
+    long avm1_sound_buffer_seconds;   /* Script-visible signed legacy buffer setting in seconds. */
     bool stage_background_set;        /* Whether a host or encountered SWF control selected a color. */
     FVM_RasterColor stage_background; /* Straight-alpha RGBA stage color, containing no managed edges. */
     bool avm1_target_active;          /* Whether an AVM1 activation has published display target state. */

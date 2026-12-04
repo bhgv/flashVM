@@ -56,7 +56,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_AVM1_DATA_HTTP_STATUS` | macro / define | [include/flashvm/avm1_data.h:16](../include/flashvm/avm1_data.h#L16) |
 | `FVM_AVM1_DATA_PROGRESS` | macro / define | [include/flashvm/avm1_data.h:13](../include/flashvm/avm1_data.h#L13) |
 | `FVM_AVM1_DATA_STREAM_BODY` | macro / define | [include/flashvm/avm1_data.h:20](../include/flashvm/avm1_data.h#L20) |
-| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:94](../include/flashvm/avm1_data.h#L94) |
+| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:104](../include/flashvm/avm1_data.h#L104) |
 | `FVM_Context` | struct | [src/core/runtime.hpp:343](../src/core/runtime.hpp#L343) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |

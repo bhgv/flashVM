@@ -77,6 +77,16 @@ FVM_API FVM_Result fvm_avm1_set_data_request(FVM_Context *, FVM_AVM1DataRequest,
 FVM_API FVM_Result fvm_avm1_set_data_request_ex(FVM_Context *, FVM_AVM1DataRequestEx, void *);
 
 
+/* [GC:] EN: Encode one MovieClip's enumerable timeline fields for legacy GetURL2.
+ * POST returns a context-owned form body. GET appends fields to the counted URL.
+ * Use a FVM_AVM1_URL_METHOD_GET or FVM_AVM1_URL_METHOD_POST selector on the context owner.
+ * RU: Закодировать перечислимые поля MovieClip для прежнего GetURL2.
+ * POST возвращает тело формы в памяти контекста. GET дописывает поля в URL заданной длины.
+ * Передать FVM_AVM1_URL_METHOD_GET или FVM_AVM1_URL_METHOD_POST из потока-владельца. */
+FVM_API FVM_Result fvm_avm1_encode_movie_variables(FVM_Context *, FVM_Object *, const FVM_Value *,
+    unsigned int, FVM_Value *);
+
+
 /* [GC:] EN: Update a pinned destination and serial at an owner-thread safe point. For COMPLETE,
  * bytes and size specify borrowed UTF-8 for XML and LoadVars or binary FLV, MP3 or AMF0.
  * For PROGRESS/FAILED, bytes is null and size

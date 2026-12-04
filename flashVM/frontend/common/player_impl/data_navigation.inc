@@ -6,10 +6,29 @@
 
 /* EN: Classify a location without treating a scheme in query values as the resource transport.
  * RU: Определить транспорт ресурса, не принимая схему из значения параметра за адрес запроса. */
+static int remote_span(const char *location, size_t size, int query_aware)
+{
+    static const char separator[] = "://";
+    size_t i;
+    for (i = 0; i + sizeof(separator) - 1 <= size; ++i)
+    {
+        if (query_aware && (location[i] == '?' || location[i] == '#'))
+        {
+            break;
+        }
+        if (!memcmp(location + i, separator, sizeof(separator) - 1))
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+
+/* EN: Classify a NUL-terminated native location. RU: Определить транспорт нативной строки с NUL. */
 static int remote_request(const char *location, int query_aware)
 {
-    const char *scheme = strstr(location, "://");
-    return scheme && (!query_aware || (size_t)(scheme - location) < strcspn(location, "?#"));
+    return remote_span(location, strlen(location), query_aware);
 }
 
 
@@ -115,7 +134,7 @@ static FVM_Result prepare_http(FVM_DesktopRequest *request, const FVM_DesktopNav
     int post = info && info->method == FVM_AVM1_DATA_POST;
     request->stream_body = info && info->struct_size >= sizeof(*info) &&
         (info->flags & FVM_AVM1_DATA_STREAM_BODY);
-    if ((request->serial || request->observer) && !navigation->managed &&
+    if ((post || request->serial || request->observer) && !navigation->managed &&
         (remote_request(request->url, 1) || remote_request(request->base, 1)))
     {
         request->http.request.method = post ? FVM_AVM1_DATA_POST : FVM_AVM1_DATA_GET;
@@ -142,4 +161,19 @@ static const FVM_DesktopTransferOptions *data_worker_options(FVM_DesktopBackgrou
     out->fetch = request->http_fetch;
     out->userdata = &request->http;
     return out;
+}
+
+
+/* EN: Read one retained HTTP request through the selected provider and optional worker policy.
+ * RU: Прочитать сохранённый запрос HTTP через выбранного поставщика с возможным worker. */
+static FVM_Result read_request_http(FVM_DesktopNavigation *navigation, FVM_DesktopRequest *request,
+                                   FVM_DesktopWrite write, void *userdata, char *resolved, size_t capacity)
+{
+    if (navigation->background)
+    {
+        FVM_DesktopTransferOptions options;
+        return background_read(request->url, request->base, write, userdata, resolved, capacity, navigation->background,
+            data_worker_options(navigation->background, request, &options));
+    }
+    return request->http_fetch(request->url, request->base, write, userdata, resolved, capacity, 0, &request->http);
 }

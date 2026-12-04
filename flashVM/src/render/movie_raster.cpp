@@ -65,7 +65,8 @@ struct Paint
     double miter_limit; /* Selected outer join limit, copied with the paint. */
     int even_odd;
     bool antialias;
-    unsigned cap, join, spread, interpolation;
+    FVM_StrokeCaps cap; /* First and last endpoint selectors. */
+    unsigned join, spread, interpolation;
     unsigned long memory_limit;
 
     /* EN: Initialize ownership before copying data. / RU: Подготовить владение перед копированием. */
@@ -174,7 +175,7 @@ extern "C" void fvm_movie_raster_destroy(FVM_MovieRaster *job) { delete job; }
 /* EN: Admit and own a copied command, with room for its optional pixel source.
  * RU: Принять копию команды и учесть место для возможных исходных пикселей. */
 static FVM_Result append(FVM_MovieRaster *job, const FVM_Path *path, size_t extra,
-    PaintKind kind, double width, int even_odd, bool antialias, unsigned cap, unsigned join, double miter_limit, Paint **out)
+    PaintKind kind, double width, int even_odd, bool antialias, FVM_StrokeCaps cap, unsigned join, double miter_limit, Paint **out)
 {
     const size_t points = fvm_path_count(path);
     if (points > max_recording_bytes / sizeof(FVM_PathCommand) || extra > max_recording_bytes)
@@ -227,7 +228,7 @@ static FVM_Result append(FVM_MovieRaster *job, const FVM_Path *path, size_t extr
 
 /* EN: Copy solid paint and stroke selectors. / RU: Скопировать цвет и параметры обводки. */
 FVM_Result fvm_movie_raster_path(FVM_MovieRaster *job, const FVM_Path *path, FVM_RasterColor color,
-    double width, int rule, bool aa, unsigned cap, unsigned join, double miter_limit)
+    double width, int rule, bool aa, FVM_StrokeCaps cap, unsigned join, double miter_limit)
 {
     if (job->silhouette)
     {
@@ -249,7 +250,7 @@ FVM_Result fvm_movie_raster_path(FVM_MovieRaster *job, const FVM_Path *path, FVM
 
 /* EN: Keep a private copy of sampled source pixels. / RU: Сохранить отдельную копию исходных пикселей. */
 FVM_Result fvm_movie_raster_bitmap(FVM_MovieRaster *job, const FVM_Path *path,
-    const FVM_BitmapPaint *style, double width, int rule, bool aa, unsigned cap, unsigned join,
+    const FVM_BitmapPaint *style, double width, int rule, bool aa, FVM_StrokeCaps cap, unsigned join,
     FVM_DeferredRaster *deferred, double miter_limit)
 {
     if (job->silhouette)
@@ -287,7 +288,7 @@ FVM_Result fvm_movie_raster_bitmap(FVM_MovieRaster *job, const FVM_Path *path,
 /* EN: Copy the style and stops while they are borrowed. / RU: Скопировать заимствованные параметры и цвета. */
 FVM_Result fvm_movie_raster_gradient(FVM_MovieRaster *job, const FVM_Path *path,
     const FVM_Gradient *style, double width, int rule, unsigned spread, unsigned interpolation,
-    double focal, bool aa, unsigned cap, unsigned join, double miter_limit)
+    double focal, bool aa, FVM_StrokeCaps cap, unsigned join, double miter_limit)
 {
     if (job->silhouette)
     {

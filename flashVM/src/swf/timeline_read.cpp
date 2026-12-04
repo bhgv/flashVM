@@ -3,6 +3,7 @@
  * RU: Разбор ограниченных команд шкал и ресурсов корня и спрайтов.
  */
 #include "timeline.hpp"
+#include "font.hpp"
 #include "flashvm/swf_sound.h"
 #include "sound_stream_constants.h"
 #include "sound_event_constants.h"
@@ -348,8 +349,8 @@ FVM_Result inspect_timeline(FVM_Context *context,
                 {
                     return FVM_INVALID_ARGUMENT;
                 }
-                asset.sound = !definition->second;
-                if (asset.sound && timeline.sound_ids.find(asset.id) == timeline.sound_ids.end())
+                asset.sound = timeline.sound_ids.find(asset.id) != timeline.sound_ids.end();
+                if (!definition->second && !asset.sound && (!text || text->fonts.find(asset.id) == text->fonts.end()))
                 {
                     return FVM_UNSUPPORTED;
                 }

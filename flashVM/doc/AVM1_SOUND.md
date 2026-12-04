@@ -23,6 +23,12 @@ takes −100 through 100. They adjust voices that are still in the mixer as
 well as later starts. `duration` reports milliseconds in SWF 6–8, and
 `position` reports the mixer's current source position in milliseconds.
 
+A script in a separately loaded SWF resolves its own exports. An explicit
+MovieClip target selects the library loaded into that clip. A Sound that
+attached an export from a separately loaded dictionary keeps that attachment
+across movie replacement or unload while the Sound is reachable. The desktop
+mixer opens the audio device at the first linked playback when the parent was silent.
+
 `getTransform()` returns a new object with the four stereo routing
 percentages. Pass `setTransform()` the own fields to update. The mixer
 combines these values with the volume when it prepares new samples.
@@ -45,7 +51,9 @@ own audio. [Authored sound delivery](MOVIECLIP_SOUND.md)
 `stop("bell")` stops voices of that linkage. `stop()` on an untargeted
 Sound stops the movie's audio. An explicit MovieClip argument selects its
 library and limits either stop to active voices on that clip. Other Sound
-objects can operate on those voices by targeting the same clip.
+objects can operate on those voices by targeting the same clip. A named stop
+resolves the current library and cancels matching completion tickets. The same
+numeric sound ID in a different dictionary keeps playing.
 
 Set `bell.onSoundComplete` before calling `start()` to handle the end of
 the latest playback, including all its repeats. The desktop player looks
@@ -99,8 +107,8 @@ decoded data per context, or the configured context limit if smaller.
 
 File MP3 uses the bundled Layer III decoder at the encoded sample rate with one
 or two channels. The decoder skips optional ID3v2 and ID3v1 tags. Exposing tag
-contents, gapless trim from metadata, independently loaded child-movie
-sources and transferring the live source between contexts remain open. The desktop
+contents, gapless trim from metadata and transferring the live external source
+between contexts remain open. The desktop
 mixer opens the audio device on first external playback for a movie with no
 authored sound. An existing legacy SWF stream-only output without a mixer
 cannot play an external voice alongside that stream. The `position` property

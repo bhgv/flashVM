@@ -428,21 +428,6 @@ FVM_Result fvm_shared_object_stage(FVM_Context *context, fvm_xml::Properties &gl
 }
 
 
-/* EN/RU: See flashvm/avm1_shared_object.h. / См. flashvm/avm1_shared_object.h. */
-extern "C" FVM_Result fvm_avm1_set_shared_object_storage(FVM_Context *context, FVM_AVM1SharedObjectStorage callback,
-    void *userdata)
-{
-    if (!context || context->destroying || context->gc_collecting || context->gc_releasing ||
-        !context->avm1_shared.records.empty() || (!callback && userdata))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    context->avm1_shared.storage = callback;
-    context->avm1_shared.userdata = userdata;
-    return FVM_OK;
-}
-
-
 /* [GC:] EN/RU: See shared_object.hpp. / См. shared_object.hpp. */
 void fvm_shared_objects_close(FVM_Context *context)
 {

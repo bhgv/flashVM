@@ -71,7 +71,13 @@ static FVM_Result build_control(FVM_Context *c, const FVM_SWFPlacement &control,
     /* [GC:] The symbol edge retains its definition without a process-local dictionary pointer. */
     if (control.flags & 2)
     {
-        record->properties["symbol"] = definitions->indexed[control.character];
+        const fvm_detail::map<unsigned long, FVM_Value>::const_iterator symbol =
+            definitions->indexed.find(control.character);
+        if (symbol == definitions->indexed.end() || symbol->second.type != FVM_VALUE_OBJECT || !symbol->second.object)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        record->properties["symbol"] = symbol->second;
     }
     if (control.flags & 4)
     {

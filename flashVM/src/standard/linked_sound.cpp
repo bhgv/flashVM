@@ -6,7 +6,8 @@
 #include "linked_sound_completion.hpp"
 #include "linked_sound_external.hpp"
 #include "linked_sound_state.hpp"
-#include "movieclip_sound_constants.h"
+#include "movieclip_sound.hpp"
+#include "../core/execution_work_scope.hpp"
 #include "../core/property_lookup.hpp"
 #include "../core/resource_kinds.h"
 #include "../swf/sound_constants.h"
@@ -47,38 +48,20 @@ FVM_Object *clip_library(FVM_Object *clip)
 }
 
 
-/* [GC:] EN: Validate a canonical source before resolving an audio identity.
- * RU: Проверить канонический источник до разрешения идентификатора звука. */
-bool matches_source(FVM_Context *context, FVM_Object *root)
+/* [GC:] EN: Borrow the root's sound-bearing frame table while the caller owns its graph.
+ * RU: Заимствовать таблицу кадров корня со звуком, пока вызывающая сторона удерживает граф. */
+FVM_Object *source_frames(FVM_Context *context, FVM_Object *root)
 {
     FVM_Object *data = 0, *frames = 0;
-    FVM_Value source;
-    if (!root || root->owner != context || state(root, data) != FVM_OK ||
-        private_object(data, "frames", frames) != FVM_OK || field(frames, "sound_source", source) != FVM_OK ||
-        source.type != FVM_VALUE_STRING || !source.string ||
-        fvm_string_size(source) % FVM_MOVIECLIP_SOUND_HEX_PER_BYTE ||
-        fvm_string_size(source) / FVM_MOVIECLIP_SOUND_HEX_PER_BYTE != context->swf_bytes.size())
-    {
-        return false;
-    }
-    const char digits[] = "0123456789abcdef";
-    for (size_t i = 0; i < context->swf_bytes.size(); ++i)
-    {
-        const unsigned char byte = context->swf_bytes[i];
-        if (source.string[i * FVM_MOVIECLIP_SOUND_HEX_PER_BYTE] != digits[byte >> FVM_MOVIECLIP_SOUND_NIBBLE_SHIFT] ||
-            source.string[i * FVM_MOVIECLIP_SOUND_HEX_PER_BYTE + 1] != digits[byte & FVM_MOVIECLIP_SOUND_NIBBLE_MASK])
-        {
-            return false;
-        }
-    }
-    return true;
+    return root && root->owner == context && state(root, data) == FVM_OK &&
+        private_object(data, "frames", frames) == FVM_OK ? frames : 0;
 }
 
 
 /* [GC:] EN: Look up a linkage in the constructor target's or calling clip's library.
  * RU: Найти имя связи в библиотеке цели конструктора или вызывающего клипа. */
-FVM_Result find_linkage(FVM_Context *context, FVM_Object *data, const FVM_Value &name, FVM_Object *&root,
-    unsigned int &id)
+FVM_Result find_linkage(FVM_Context *context, FVM_Object *data, const FVM_Value &name, FVM_Object *&library,
+    FVM_Object *&root, unsigned int &id)
 {
     FVM_Value converted;
     FVM_Result result = fvm_exec_to_string(context, &name, &converted);
@@ -99,7 +82,8 @@ FVM_Result find_linkage(FVM_Context *context, FVM_Object *data, const FVM_Value 
             return result == FVM_UNSUPPORTED ? FVM_NOT_FOUND : result;
         }
     }
-    FVM_Object *library = clip_library(clip), *exports = 0;
+    library = clip_library(clip);
+    FVM_Object *exports = 0;
     if (!library || private_object(library, "sound_exports", exports) != FVM_OK ||
         private_object(library, "root", root) != FVM_OK)
     {
@@ -118,8 +102,7 @@ FVM_Result find_linkage(FVM_Context *context, FVM_Object *data, const FVM_Value 
         }
     }
     if (found == exports->properties.end() || found->second.type != FVM_VALUE_NUMBER ||
-        !(found->second.number >= 1 && found->second.number <= FVM_SWF_SOUND_ID_MAX) ||
-        !matches_source(context, root))
+        !(found->second.number >= 1 && found->second.number <= FVM_SWF_SOUND_ID_MAX))
     {
         return FVM_NOT_FOUND;
     }
@@ -152,6 +135,8 @@ FVM_Result construct(FVM_Context *context, FVM_Object *self, unsigned int argc, 
         argv->object->resource_kind == FVM_RESOURCE_MOVIECLIP ? argv->object : 0;
     data->indexed[TARGET] = object(clip);
     data->indexed[SOURCE] = object(0);
+    data->indexed[SOURCE_FRAMES] = object(0);
+    data->indexed[SOURCE_LIBRARY] = object(0);
     data->indexed[SOUND_ID] = number(0);
     data->indexed[INSTANCE] = number(++context->script_sound_sequence);
     fvm_value_undefined(&data->indexed[DURATION]);
@@ -173,27 +158,39 @@ FVM_Result construct(FVM_Context *context, FVM_Object *self, unsigned int argc, 
 FVM_Result attach(FVM_Context *context, FVM_Object *self, unsigned int argc, const FVM_Value *argv,
     FVM_Value *, void *)
 {
-    FVM_Object *data = sound_state(self), *root = 0;
+    FVM_Object *data = sound_state(self), *root = 0, *library = 0;
     unsigned int id = 0;
     if (!data || !argc || context->movieclip_sound_busy)
     {
         return FVM_OK;
     }
-    FVM_Result result = find_linkage(context, data, *argv, root, id);
+    FVM_Result result = find_linkage(context, data, *argv, library, root, id);
     if (result == FVM_NOT_FOUND)
     {
         return FVM_OK;
     }
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    FVM_ExecutionWorkScope work(context);
+    FVM_ClipSoundSource source;
+    FVM_Object *frames = source_frames(context, root);
+    result = source.read(context, frames, work);
+    if (result != FVM_OK)
+    {
+        return result == FVM_INVALID_ARGUMENT ? FVM_OK : result;
+    }
+    FVM_SWFSoundSourceScope audio(context, source.get());
     FVM_SWFSoundInfo info;
     info.struct_size = sizeof(info);
-    if (result == FVM_OK)
-    {
-        result = fvm_swf_sound_info(context, id, &info);
-    }
+    result = fvm_swf_sound_info(context, id, &info);
     if (result == FVM_OK)
     {
         detach_external(context, self);
         data->indexed[SOURCE] = object(root);
+        data->indexed[SOURCE_FRAMES] = object(source.get() ? frames : 0);
+        data->indexed[SOURCE_LIBRARY] = object(source.get() ? library : 0);
         data->indexed[SOUND_ID] = number(id);
         const double seconds = static_cast<double>(info.sample_count) / info.sample_rate;
         data->indexed[DURATION] = number(std::floor(seconds * milliseconds_per_second + 0.5));
@@ -208,7 +205,7 @@ FVM_Result start(FVM_Context *context, FVM_Object *self, unsigned int argc, cons
     FVM_Value *, void *)
 {
     FVM_Object *data = sound_state(self);
-    if (!data)
+    if (!data || context->movieclip_sound_busy)
     {
         return FVM_OK;
     }
@@ -224,10 +221,22 @@ FVM_Result start(FVM_Context *context, FVM_Object *self, unsigned int argc, cons
     }
     FVM_Object *root = data->indexed[SOURCE].object;
     FVM_ScriptSoundRequest request = {};
-    if (!external_pcm(self, request) && (!root || !matches_source(context, root)))
+    FVM_ClipSoundSource source;
+    if (!external_pcm(self, request))
     {
-        return FVM_OK;
+        FVM_Object *frames = data->indexed[SOURCE_FRAMES].object;
+        FVM_ExecutionWorkScope work(context);
+        result = source.read(context, frames ? frames : source_frames(context, root), work);
+        if (result == FVM_OK && source.get())
+        {
+            result = copy_dictionary(context, data->indexed[SOURCE_LIBRARY].object, request);
+        }
+        if (result != FVM_OK)
+        {
+            return result == FVM_INVALID_ARGUMENT ? FVM_OK : result;
+        }
     }
+    FVM_SWFSoundSourceScope audio(context, source.get());
     request.operation = FVM_SCRIPT_SOUND_START;
     request.sound_id = static_cast<unsigned int>(data->indexed[SOUND_ID].number);
     request.instance = static_cast<unsigned long>(data->indexed[INSTANCE].number);
@@ -244,13 +253,13 @@ FVM_Result start(FVM_Context *context, FVM_Object *self, unsigned int argc, cons
 FVM_Result stop(FVM_Context *context, FVM_Object *self, unsigned int argc, const FVM_Value *argv,
     FVM_Value *, void *)
 {
-    FVM_Object *data = sound_state(self), *root = 0;
+    FVM_Object *data = sound_state(self), *root = 0, *library = 0;
     unsigned int id = 0;
     if (!data || context->movieclip_sound_busy)
     {
         return FVM_OK;
     }
-    const FVM_Result result = argc ? find_linkage(context, data, *argv, root, id) : FVM_OK;
+    FVM_Result result = argc ? find_linkage(context, data, *argv, library, root, id) : FVM_OK;
     if (result != FVM_OK)
     {
         return result == FVM_NOT_FOUND ? FVM_OK : result;
@@ -258,6 +267,20 @@ FVM_Result stop(FVM_Context *context, FVM_Object *self, unsigned int argc, const
     FVM_ScriptSoundRequest request = {};
     request.operation = FVM_SCRIPT_SOUND_STOP;
     request.sound_id = id;
+    if (argc)
+    {
+        FVM_ExecutionWorkScope work(context);
+        FVM_ClipSoundSource source;
+        result = source.read(context, source_frames(context, root), work);
+        if (result == FVM_OK && source.get())
+        {
+            result = copy_dictionary(context, library, request);
+        }
+        if (result != FVM_OK)
+        {
+            return result == FVM_INVALID_ARGUMENT ? FVM_OK : result;
+        }
+    }
     const FVM_Result scoped = copy_scope(context, data, request);
     if (scoped != FVM_OK)
     {

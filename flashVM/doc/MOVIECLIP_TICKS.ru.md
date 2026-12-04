@@ -41,7 +41,7 @@
 
 ## Поиск метода и изменение сцены
 
-onEnterFrame использует [fvm_object_call_optional](../src/capi/value_c.cpp#L1657), как другие явные события.
+onEnterFrame использует [fvm_object_call_optional](../src/capi/value_c.cpp#L1663), как другие явные события.
 Собственные/унаследованные Function, getter и зарегистрированные native methods
 получают исходный клип как receiver. Сохраняются владелец определения и метаданные
 superclass; getter вызывается один раз. Отсутствующее или невызываемое свойство
@@ -117,6 +117,6 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_MOVIECLIP_ADVANCE_MAX_DEPTH` | macro / define | [src/standard/movieclip_constants.h:32](../src/standard/movieclip_constants.h#L32) |
 | `FVM_MOVIECLIP_MAX_TICKS_PER_CALL` | macro / define | [src/standard/movieclip_constants.h:40](../src/standard/movieclip_constants.h#L40) |
 | `FVM_NativeCallGuard` | class | [src/core/native_call_guard.hpp:11](../src/core/native_call_guard.hpp#L11) |
-| `fvm_object_call_optional` | function | [src/capi/value_c.cpp:1657](../src/capi/value_c.cpp#L1657) |
+| `fvm_object_call_optional` | function | [src/capi/value_c.cpp:1663](../src/capi/value_c.cpp#L1663) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 <!-- source-links:end -->

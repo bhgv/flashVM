@@ -78,7 +78,7 @@ v0.597 исправляет найденный при запуске готов�
 очереди PCM, worker и открытия аудиоустройства. Обычный режим со звуком и его
 ошибки не меняются. Прочие неподдержанные scene tags/actions по прежнему отклоняются.
 
-Userdata callback заимствованы из живого [FVM_DesktopAudio](../frontend/common/audio.h#L53) плеера; очистка всегда
+Userdata callback заимствованы из живого [FVM_DesktopAudio](../frontend/common/audio.h#L54) плеера; очистка всегда
 снимает callback до обнуления этой памяти. sound_events учитывает и намеренно
 пропущенные звуковые уведомления, audio_device остаётся нулём. StopSounds успешен
 по существующему контракту пустого контекста: фиктивный output/stop binding не создаётся.
@@ -121,7 +121,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_DESKTOP_PENDING_EVENTS` | macro / define | [frontend/common/window.h:9](../frontend/common/window.h#L9) |
 | `fvm_desktop_window_pump_input` | function | [frontend/common/window.h:165](../frontend/common/window.h#L165) |
 | `fvm_desktop_window_pump_keyboard` | function | [frontend/common/window.h:169](../frontend/common/window.h#L169) |
-| `FVM_DesktopAudio` | struct | [frontend/common/audio.h:53](../frontend/common/audio.h#L53) |
+| `FVM_DesktopAudio` | struct | [frontend/common/audio.h:54](../frontend/common/audio.h#L54) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_input_dispatch_mouse` | function | [include/flashvm/mouse.h:37](../include/flashvm/mouse.h#L37) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |

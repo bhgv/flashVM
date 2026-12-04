@@ -43,7 +43,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:94](../include/flashvm/avm1_data.h#L94) |
+| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:104](../include/flashvm/avm1_data.h#L104) |
 | `fvm_avm1_set_data_request` | function | [include/flashvm/avm1_data.h:70](../include/flashvm/avm1_data.h#L70) |
 | `FVM_AVM1DataRequest` | callback typedef | [include/flashvm/avm1_data.h:55](../include/flashvm/avm1_data.h#L55) |
 | `FVM_Context` | struct | [src/core/runtime.hpp:343](../src/core/runtime.hpp#L343) |

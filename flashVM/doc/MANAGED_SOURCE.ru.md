@@ -4,7 +4,7 @@
 
 Общий player получил отдельный управляемый вход [`fvm_desktop_run_source_managed`](../frontend/common/managed_source.h#L48).
 Начальный SWF, замена root, вложенные movie и данные `loadVariables` получают
-байты только через явно заданный native bridge. Обычный [`fvm_desktop_run_source`](../frontend/common/source.h#L75)
+байты только через явно заданный native bridge. Обычный [`fvm_desktop_run_source`](../frontend/common/source.h#L76)
 сохраняет текущую самостоятельную файловую/HTTP-загрузку.
 
 Реализована сторона player. Кодирование запросов моста в Styx/S-record и сервер
@@ -85,7 +85,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_DESKTOP_FETCH_CODE` | macro / define | [frontend/common/managed_source.h:8](../frontend/common/managed_source.h#L8) |
 | `FVM_DESKTOP_FETCH_DATA` | macro / define | [frontend/common/managed_source.h:9](../frontend/common/managed_source.h#L9) |
 | `fvm_desktop_managed_loader_init` | function | [frontend/common/managed_source.h:39](../frontend/common/managed_source.h#L39) |
-| `fvm_desktop_run_source` | function | [frontend/common/source.h:75](../frontend/common/source.h#L75) |
+| `fvm_desktop_run_source` | function | [frontend/common/source.h:76](../frontend/common/source.h#L76) |
 | `fvm_desktop_run_source_managed` | function | [frontend/common/managed_source.h:48](../frontend/common/managed_source.h#L48) |
 | `FVM_DesktopManagedFetch` | callback typedef | [frontend/common/managed_source.h:21](../frontend/common/managed_source.h#L21) |
 | `FVM_DesktopManagedLoader` | struct | [frontend/common/managed_source.h:28](../frontend/common/managed_source.h#L28) |

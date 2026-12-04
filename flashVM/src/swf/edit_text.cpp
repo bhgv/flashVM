@@ -32,18 +32,17 @@ FVM_Result fvm_swf_read_edit_text(const unsigned char *bytes, size_t size, unsig
     }
     if (out.flags & FVM_SWF_EDIT_HAS_FONT)
     {
-        unsigned int id = (unsigned int)reader.integer(2);
-        fvm_detail::map<unsigned long, FVM_SWFFont>::const_iterator font = resources.fonts.find(id);
-        if (font == resources.fonts.end() || font->second.tag == FVM_SWF_TAG_DEFINE_FONT)
+        out.font_id = (unsigned int)reader.integer(2);
+        const fvm_detail::map<unsigned long, FVM_SWFFont>::const_iterator font = resources.fonts.find(out.font_id);
+        if (!out.font_id || (font != resources.fonts.end() && font->second.tag == FVM_SWF_TAG_DEFINE_FONT))
         {
             return FVM_INVALID_ARGUMENT;
         }
-        out.font = font->second.name;
-        out.size = reader.integer(2) / (double)FVM_SWF_TWIPS_PER_PIXEL;
-        if (out.flags & FVM_SWF_EDIT_USE_OUTLINES)
+        if (font != resources.fonts.end())
         {
-            out.outline_font_id = id;
+            out.font = font->second.name;
         }
+        out.size = reader.integer(2) / (double)FVM_SWF_TWIPS_PER_PIXEL;
     }
     if (out.flags & FVM_SWF_EDIT_HAS_COLOR)
     {
@@ -71,7 +70,7 @@ FVM_Result fvm_swf_read_edit_text(const unsigned char *bytes, size_t size, unsig
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if ((out.flags & FVM_SWF_EDIT_USE_OUTLINES) && !out.outline_font_id)
+    if ((out.flags & FVM_SWF_EDIT_USE_OUTLINES) && !out.font_id)
     {
         return FVM_UNSUPPORTED;
     }
@@ -128,9 +127,26 @@ FVM_Result fvm_swf_build_outline_face(FVM_Context *context, const FVM_SWFFont &f
 
 
 /* [GC:] EN/RU: See edit_text.hpp. / См. edit_text.hpp. */
-FVM_Result fvm_swf_build_font_catalog(FVM_Context *context, const FVM_SWFTextResources &resources, FVM_Object **out)
+FVM_Result fvm_swf_build_font_catalog(FVM_Context *context, const FVM_SWFTextResources &resources,
+    const fvm_detail::vector<fvm_swf::ImportedSymbol> &imports, FVM_Object **out)
 {
     FVM_Object *catalog = 0;
+    for (size_t i = 0; i < imports.size(); ++i)
+    {
+        if (!imports[i].font)
+        {
+            continue;
+        }
+        if (!catalog)
+        {
+            const FVM_Result result = fvm_object_create(context, &catalog);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+        }
+        catalog->indexed[imports[i].local.id] = fvm_swf::managed(imports[i].definition);
+    }
     for (fvm_detail::map<unsigned long, FVM_SWFFont>::const_iterator i = resources.fonts.begin();
          i != resources.fonts.end(); ++i)
     {
@@ -204,7 +220,7 @@ FVM_Result fvm_swf_build_edit_text(FVM_Context *context, const FVM_SWFEditText &
     symbol->properties["total"] = value;
     symbol->properties["frames"] = fvm_swf::managed(frames);
     symbol->properties["edit_text"] = fvm_swf::managed(field);
-    if (face)
+    if (face && (text.flags & FVM_SWF_EDIT_USE_OUTLINES))
     {
         field->properties["outline_face"] = fvm_swf::managed(face);
     }
@@ -220,7 +236,19 @@ FVM_Result fvm_swf_build_edit_text(FVM_Context *context, const FVM_SWFEditText &
         fvm_value_number(&value, values[index]);
         field->properties[keys[index]] = value;
     }
-    result = store_string(context, field, "font", text.font);
+    if (face && text.font.empty())
+    {
+        const fvm_detail::map<fvm_detail::string, FVM_Value>::const_iterator name = face->properties.find("name");
+        if (name == face->properties.end() || name->second.type != FVM_VALUE_STRING)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        field->properties["font"] = name->second;
+    }
+    else
+    {
+        result = store_string(context, field, "font", text.font);
+    }
     if (result == FVM_OK)
     {
         result = store_string(context, field, "text", text.initial_text);

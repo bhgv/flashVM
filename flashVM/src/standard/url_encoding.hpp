@@ -12,6 +12,11 @@ FVM_Result fvm_builtin_escape(FVM_Context *, FVM_Object *, unsigned int, const F
 FVM_Result fvm_builtin_unescape(FVM_Context *, FVM_Object *, unsigned int, const FVM_Value *, FVM_Value *, void *);
 
 
+/* [GC:] EN: Encode one value as a legacy HTML form field, including spaces as plus signs.
+ * RU: Закодировать значение для прежней HTML-формы, включая пробелы в виде плюсов. */
+FVM_Result fvm_form_escape(FVM_Context *, const FVM_Value &, FVM_Value *);
+
+
 /* [GC:] Only these codecs may collect during rooted ToString coercion after graph restoration. */
 inline bool fvm_url_collector_callback(FVM_NativeFunction callback)
 {

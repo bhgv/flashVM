@@ -1,4 +1,4 @@
-/* Native scene bridges retain ordered collecting coercions and skip readonly/invalid writes. */
+/* Native scene bridges preserve collecting coercions, exceptions, and missing-target no-ops. */
 #define FVM_DISPLAY_FIXTURE_ONLY
 #include <stdio.h>
 #include <stdlib.h>
@@ -145,16 +145,17 @@ int main()
             property_index = 20;
             fail_conversion = 3;
             conversion_count = 0;
-            class_run(c, p, FVM_OK, root);
-            if (!(conversion_count == 2 && sequence[0] == 1 && sequence[1] == 2))
+            class_run(c, p, version ? FVM_EXCEPTION : FVM_OK, root);
+            if (!(conversion_count == (version ? 3U : 2U) && sequence[0] == 1 && sequence[1] == 2 &&
+                  (!version || sequence[2] == 3)))
             {
                 fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                 exit(EXIT_FAILURE);
             }
             property_index = 99;
             conversion_count = 0;
-            class_run(c, p, FVM_OK, root);
-            if (!(conversion_count == 2))
+            class_run(c, p, version ? FVM_EXCEPTION : FVM_OK, root);
+            if (!(conversion_count == (version ? 3U : 2U)))
             {
                 fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                 exit(EXIT_FAILURE);

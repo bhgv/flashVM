@@ -56,10 +56,20 @@ class Reader
     size_t pos_;                          /* Bytes consumed so far. */
     bool little_;                         /* Host IEEE byte order. */
     bool message_;                        /* Apply LocalConnection XML fallback rules. */
+    bool adobe_;                          /* Reserve SOL slot zero and track XML object references. */
     unsigned int version_;               /* Version of the movie that opened this record. */
     FVM_Object *registry_;                /* Stored local class aliases, borrowed during decode. */
     Initializers *initializers_;           /* Optional record constructor work, staged until decode succeeds. */
     fvm_detail::vector<FVM_Object *> refs_; /* [GC:] Borrowed complex objects in wire order. */
+
+
+    /* [GC:] EN: Retain a wire reference under the surrounding native-call barrier.
+     * RU: Сохранить ссылку из потока под внешней защитой нативного вызова. */
+    void add_reference(FVM_Object *object)
+    {
+        require(refs_.size() < FVM_SOL_MAX_REFERENCES, FVM_UNSUPPORTED);
+        refs_.push_back(object);
+    }
 
 
     /* EN: Consume exactly count bytes within the record. / RU: Прочитать count байтов в пределах записи. */
@@ -177,7 +187,6 @@ class Reader
      * RU: Прочитать Object или Array и зарегистрировать ссылку до его дочерних значений. */
     FVM_Value complex(unsigned long marker, unsigned int depth)
     {
-        require(refs_.size() < FVM_SOL_MAX_REFERENCES, FVM_UNSUPPORTED);
         FVM_Object *node = 0, *constructor = 0;
         unsigned long count = 0;
         if (marker == OBJECT || marker == TYPED_OBJECT)
@@ -197,7 +206,7 @@ class Reader
             const FVM_Result result = fvm_array_create_like(context_, 0, count, &node, true);
             require(result == FVM_OK, result);
         }
-        refs_.push_back(node);
+        add_reference(node);
         if (marker == STRICT_ARRAY)
         {
             for (unsigned long i = 0; i < count; ++i)
@@ -269,13 +278,17 @@ class Reader
             const FVM_Value argument = string(4);
             if (message_ && !fvm_xml::edge(context_->global, "XML"))
             {
-                require(refs_.size() < FVM_SOL_MAX_REFERENCES, FVM_UNSUPPORTED);
-                refs_.push_back(0);
+                add_reference(0);
                 FVM_Object *empty = object();
                 empty->prototype = 0;
                 return fvm_xml::object(empty);
             }
-            return construct("$solXML", argument);
+            const FVM_Value xml = construct("$solXML", argument);
+            if (adobe_)
+            {
+                add_reference(xml.object);
+            }
+            return xml;
         }
         case OBJECT:
         case TYPED_OBJECT:
@@ -296,7 +309,8 @@ class Reader
     Reader(FVM_Context *context, FVM_Object *factories, const void *input, size_t size,
            unsigned int version = 0, Initializers *initializers = 0, FVM_Object *registry = 0)
         : context_(context), factories_(factories), bytes_(static_cast<const unsigned char *>(input)), size_(size),
-          pos_(0), little_(little_double()), message_(!initializers), version_(version),
+          pos_(0), little_(little_double()), message_(!initializers),
+          adobe_(initializers && context->avm1_shared.sol_format == FVM_AVM1_SHARED_SOL_ADOBE), version_(version),
           registry_(registry), initializers_(initializers)
     {
     }
@@ -312,6 +326,10 @@ class Reader
         text(name_length);
         require(integer(4) == encoding, FVM_UNSUPPORTED);
         FVM_Object *out = object();
+        if (adobe_)
+        {
+            add_reference(0); /* Adobe reserves the implicit data object's slot. */
+        }
         while (pos_ < size_)
         {
             const size_t length = integer(2);

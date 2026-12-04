@@ -7,6 +7,7 @@
 #include "flashvm/metamethod.h"
 #include "../core/native_call_guard.hpp"
 #include "../standard/base_state.hpp"
+#include "../standard/array_member_order.hpp"
 #include "flashvm/property.h"
 #include "property_enumerate_constants.h"
 #include "flashvm/table.h"
@@ -64,13 +65,53 @@ void add_native_members(FVM_Object *object,
 }
 
 
+/* EN: Convert one stored index to its decimal property name before adding it.
+ * RU: Преобразовать сохранённый индекс в десятичное имя перед добавлением. */
+void add_index(FVM_Object *object,
+               unsigned long index,
+               fvm_detail::map<fvm_detail::string, bool> &seen,
+               fvm_detail::vector<fvm_detail::string> &keys)
+{
+    char name[FVM_PROPERTY_ENUMERATE_INDEX_BYTES];
+    std::sprintf(name, "%lu", index);
+    add(object, fvm_detail::string(name), seen, keys);
+}
+
+
+/* EN: Visit own Array keys across storage types, in ascending insertion order.
+ * RU: Обойти собственные ключи Array в порядке вставки с учётом всех таблиц. */
+void add_array_members(FVM_Object *array,
+                       fvm_detail::map<fvm_detail::string, bool> &seen,
+                       fvm_detail::vector<fvm_detail::string> &keys)
+{
+    if (array->indexed.size() + array->properties.size() + array->methods.size() + array->accessors.size() >
+        FVM_PROPERTY_ENUMERATE_MAX_NAMES)
+    {
+        throw std::bad_alloc();
+    }
+    fvm_detail::vector<FVM_ArrayMemberOrder> ordered;
+    fvm_array_sorted_members(array, ordered);
+    for (size_t i = 0; i < ordered.size(); ++i)
+    {
+        if (ordered[i].name)
+        {
+            add(array, *ordered[i].name, seen, keys);
+        }
+        else
+        {
+            add_index(array, ordered[i].index, seen, keys);
+        }
+    }
+}
+
+
 /* [GC:] EN: Snapshot enumerable keys for object on the owning context c.
  * Skip shadowed prototypes; script_order returns inherited keys first, in
- * reverse insertion order within each stored property group. Set out only on
+ * reverse insertion order across Array own properties. Set out only on
  * success. The snapshot owns copies of the keys.
  * RU: Снять снимок перечислимых имён object в контексте-владельце c.
- * Скрытые имена прототипов пропускаются. При script_order сначала идут имена
- * прототипов, в обратном порядке добавления внутри каждой группы хранения.
+ * Скрытые имена прототипов пропускаются. При script_order сначала идут
+ * прототипы, а собственные ключи Array идут в обратном порядке вставки.
  * Записать out при успехе. Снимок владеет копиями имён. */
 FVM_Result enumerate(FVM_Context *c, FVM_Object *object, bool include_prototypes, bool script_order, FVM_Object **out)
 {
@@ -122,17 +163,19 @@ FVM_Result enumerate(FVM_Context *c, FVM_Object *object, bool include_prototypes
         while (cursor && depth++ < FVM_PROTOTYPE_MAX_DEPTH)
         /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
         { /* [GC:] Обходим корни, ссылки или записи кучи в этой фазе сборки. */
+            if (script_order && cursor->resource_kind == FVM_RESOURCE_ARRAY && !fvm_array_grouped_members(cursor))
+            {
+                add_array_members(cursor, seen, keys);
+                cursor = include_prototypes ? cursor->prototype : 0;
+                continue;
+            }
             for (fvm_detail::map<unsigned long, FVM_Value>::iterator i = cursor->indexed.begin();
                  /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
                  i != cursor->indexed.end();
                  ++i)
             /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
             { /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-                char name[FVM_PROPERTY_ENUMERATE_INDEX_BYTES];
-                /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-                std::sprintf(name, "%lu", i->first);
-                /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-                add(cursor, fvm_detail::string(name), seen, keys);
+                add_index(cursor, i->first, seen, keys);
                 /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
             }
             /* [GC:] Обходим корни, ссылки или записи кучи в этой фазе сборки. */

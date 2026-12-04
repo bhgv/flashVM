@@ -1,5 +1,64 @@
 # Реестр выполнения / Compatibility status
 
+## v0.1952
+
+Legacy SWF and variable requests use the method encoded by GetURL2. The
+desktop player snapshots the selected timeline's form fields for explicit
+GET or POST, including numbered levels and replacement of level zero.
+[Level actions](FVM_AVM1_MOVIE_LEVEL_ACTION.md) · [Data loading](AVM1_XML_DATA.md)
+
+Sound.attachSound can use audio exports from a separately loaded SWF.
+The mixer distinguishes identical asset IDs from different dictionaries.
+An attached sound retains its source across unload and can complete or stop
+independently. [AVM1 Sound](AVM1_SOUND.md)
+
+Open Shape4 and MorphShape2 strokes keep distinct start and end caps through
+draw, hit testing and bitmap caching. DefineFont2/3 exports load through
+ImportAssets and ImportAssets2. Editable text uses the importing movie's
+font ID and can select a shared family. TextFormat.font also resolves
+linkage names in the Flash 8 profile. [Authored text](SWF_AUTHORED_TEXT.md)
+
+AVM1 for-in follows insertion chronology across numeric and named Array
+keys. Decoded graph snapshots retain the existing grouped order. Writes to
+legacy display properties follow the target-sensitive coercion observed
+in Flash Player 7 and 8. The focus rectangle and streaming buffer setting
+are available as legacy script properties. SWF4 applies its original numeric
+input rules to these settings and to _highquality.
+
+SharedObject can select Adobe AMF0 SOL reference numbering for a host store.
+The desktop Adobe profile uses its own filename prefix. The codec preserves
+nested aliases and XML identity, and reads the original Flash Player fixture.
+[Local SharedObject](AVM1_SHARED_OBJECT.md)
+
+Старые команды загрузки SWF и переменных учитывают метод GetURL2. При
+явном GET или POST настольный плеер берёт поля формы с выбранной шкалы,
+включая номерные уровни и замену нулевого уровня.
+[Команды уровней](FVM_AVM1_MOVIE_LEVEL_ACTION.ru.md) · [Загрузка данных](AVM1_XML_DATA.ru.md)
+
+Sound.attachSound использует экспорт звука из отдельно загруженного SWF.
+Микшер различает одинаковые ID из разных словарей. Привязанный звук
+сохраняет источник при выгрузке и может завершиться или остановиться
+самостоятельно. [Звук AVM1](AVM1_SOUND.ru.md)
+
+Открытые штрихи Shape4 и MorphShape2 сохраняют разные начальный и конечный
+торцы при отрисовке, проверке попаданий и растровом кэшировании.
+ImportAssets и ImportAssets2 загружают экспортированные DefineFont2/3.
+Редактируемое поле использует ID шрифта в импортирующем фильме, скрипт может
+выбрать общее семейство. В профиле Flash 8 TextFormat.font принимает имена
+связи. [Текст из SWF](SWF_AUTHORED_TEXT.ru.md)
+
+Перебор AVM1 for-in учитывает порядок вставки числовых и именованных
+ключей Array. При чтении снимка графа сохраняется прежний порядок по
+группам. Преобразования в старых командах записи свойств шкалы
+зависят от цели, как во Flash Player 7 и 8. Рамка фокуса и настройка
+звукового буфера доступны в виде свойств скрипта. В SWF4 эти настройки и
+_highquality применяют исходные правила числового ввода.
+
+Для хоста SharedObject можно выбрать нумерацию ссылок Adobe SOL с AMF0.
+Настольный профиль Adobe использует отдельный префикс файлов. Кодек
+сохраняет вложенные ссылки и идентичность XML и читает запись оригинального
+Flash Player. [Локальный SharedObject](AVM1_SHARED_OBJECT.ru.md)
+
 ## v0.1951
 
 Legacy loadMovieNum, unloadMovieNum and GetURL/GetURL2 targeting secondary

@@ -55,6 +55,31 @@ caught=A
 finally=done
 """
 FLASH7_SEMANTICS_REFERENCE = SEMANTICS_REFERENCE.replace("=inherited", "=undefined")
+DISPLAY_REFERENCE = """present0=IPN
+present5=IPN
+present13=IPS
+present15=IP
+present20=IPN
+present99=IPN
+missing0=IP
+missing5=IP
+missing13=IP
+missing15=IP
+missing20=IP
+missing99=IP
+x=5
+name=renamed
+stageFocus=true
+childFocus=null
+stageFocusAfter=false
+childFocusAfter=true
+childFocusReset=null
+initialBuffer=5
+rootBufferAfter=-2
+childBufferAfter=-2
+ignoredBuffer=-2
+infiniteBuffer=0
+"""
 
 
 def action(code, data):
@@ -185,6 +210,48 @@ def semantics_actions():
     return code + action(0x8F, try_header) + try_body + catch_body + finally_body
 
 
+def display_actions():
+    """EN: Trace indexed write coercions and named legacy settings for root and a child.
+    RU: Проследить индексные записи и общие настройки для корня и дочернего клипа.
+    """
+    null = action(0x96, b"\x02")
+    write = b"\x23"
+    code = assign("selector", object_value()) + assign("target", object_value()) + assign("input", object_value())
+    for owner, method, label, value in (
+        ("selector", "valueOf", "I", get("index")),
+        ("target", "toString", "P", get("path")),
+        ("input", "valueOf", "N", push(5)),
+        ("input", "toString", "S", push("renamed")),
+    ):
+        note = assign("sequence", get("sequence") + push(label) + b"\x47")
+        code += set_member(owner, method, function("", note + value + b"\x3e"))
+    for label, path in (("present", "/"), ("missing", "noSuchClip")):
+        code += assign("path", push(path))
+        for index in (0, 5, 13, 15, 20, 99):
+            code += assign("index", push(index)) + assign("sequence", push(""))
+            code += get("target") + get("selector") + get("input") + write
+            code += report(label + str(index), get("sequence"))
+    root = get("_root")
+    child = get("clip")
+    code += report("x", member(root, "_x")) + report("name", member(root, "_name"))
+    code += push(9, "clip", 2) + root + push("createEmptyMovieClip") + b"\x52\x17"
+    code += report("stageFocus", member(root, "_focusrect"))
+    code += report("childFocus", member(child, "_focusrect"))
+    code += push("/", 17, 0) + write + push("/clip", 17, "text") + write
+    code += report("stageFocusAfter", member(root, "_focusrect"))
+    code += report("childFocusAfter", member(child, "_focusrect"))
+    code += set_member("clip", "_focusrect", null)
+    code += report("childFocusReset", push("/clip", 17) + b"\x22")
+    code += report("initialBuffer", member(root, "_soundbuftime"))
+    code += push("/clip", 18, "-2.75") + write
+    code += report("rootBufferAfter", member(root, "_soundbuftime"))
+    code += report("childBufferAfter", member(child, "_soundbuftime"))
+    code += set_member("_root", "_soundbuftime", push("invalid"))
+    code += report("ignoredBuffer", push("/clip", 18) + b"\x22")
+    code += set_member("_root", "_soundbuftime", get("Infinity"))
+    return code + report("infiniteBuffer", push("/clip", 18) + b"\x22")
+
+
 def movie(version, origin=None, actions=literal_actions):
     """EN: Generate one SWF frame with a POST trace or local Trace.
     RU: Собрать один кадр SWF с передачей трассы через POST или Trace.
@@ -284,17 +351,24 @@ def main():
     """EN: Run the local trace tool or an HTTP projector. RU: Запустить трассировку или проектор через HTTP."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", type=int, choices=range(VERSION_MIN, VERSION_MAX + 1), default=VERSION_MAX)
-    parser.add_argument("--semantics", action="store_true", help="compare resolver, scope and Math behavior")
+    probes = parser.add_mutually_exclusive_group()
+    probes.add_argument("--semantics", action="store_true", help="compare resolver, scope and Math behavior")
+    probes.add_argument("--display", action="store_true", help="compare indexed writes and legacy display settings")
     runner = parser.add_mutually_exclusive_group(required=True)
     runner.add_argument("--runner")
     runner.add_argument("--command", nargs=argparse.REMAINDER)
     options = parser.parse_args()
-    actions = semantics_actions if options.semantics else literal_actions
-    reference = SEMANTICS_REFERENCE if options.semantics else REFERENCE
+    if options.display:
+        actions, reference = display_actions, DISPLAY_REFERENCE
+    elif options.semantics:
+        actions, reference = semantics_actions, SEMANTICS_REFERENCE
+    else:
+        actions, reference = literal_actions, REFERENCE
     if options.runner:
         check_runner(options.runner, actions, reference)
-        if not options.semantics:
+        if not options.display and not options.semantics:
             check_runner(options.runner, semantics_actions, SEMANTICS_REFERENCE)
+            check_runner(options.runner, display_actions, DISPLAY_REFERENCE)
         return
     if not options.command:
         parser.error("--command requires a projector or player")

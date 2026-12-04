@@ -5,6 +5,9 @@
 Назначает хранилище для локальных файлов SharedObject в AMF0. Подключите
 `flashvm/avm1_shared_object.h` и библиотеку FlashVM.
 
+Эта функция выбирает прежнюю нумерацию ссылок FlashVM. Для файлов с известной
+нумерацией Adobe вызовите [fvm_avm1_set_shared_object_storage_ex](FVM_AVM1_SET_SHARED_OBJECT_STORAGE_EX.ru.md).
+
 ```c
 FVM_Result fvm_avm1_set_shared_object_storage(FVM_Context *context,
                                               FVM_AVM1SharedObjectStorage storage,
@@ -13,7 +16,7 @@ FVM_Result fvm_avm1_set_shared_object_storage(FVM_Context *context,
 
 `context` — живой контекст в потоке-владельце. Назначьте `storage` до
 того, как скрипты откроют локальные объекты. Обработчик получает
-заимствованную [`FVM_AVM1SharedObjectRequest`](../include/flashvm/avm1_shared_object.h#L26) и `userdata`. `struct_size`
+заимствованную [`FVM_AVM1SharedObjectRequest`](../include/flashvm/avm1_shared_object.h#L28) и `userdata`. `struct_size`
 задаёт размер нативной структуры. `key` и `key_size` обозначают запись
 непрозрачными байтами. Кодируйте ключ перед использованием в имени файла.
 
@@ -46,13 +49,14 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_avm1_set_shared_object_storage` | function | [include/flashvm/avm1_shared_object.h:51](../include/flashvm/avm1_shared_object.h#L51) |
+| `fvm_avm1_set_shared_object_storage` | function | [include/flashvm/avm1_shared_object.h:53](../include/flashvm/avm1_shared_object.h#L53) |
+| `fvm_avm1_set_shared_object_storage_ex` | function | [include/flashvm/avm1_shared_object.h:60](../include/flashvm/avm1_shared_object.h#L60) |
 | `FVM_AVM1_SHARED_MAX_BYTES` | macro / define | [include/flashvm/avm1_shared_object.h:16](../include/flashvm/avm1_shared_object.h#L16) |
 | `FVM_AVM1_SHARED_READ` | macro / define | [include/flashvm/avm1_shared_object.h:13](../include/flashvm/avm1_shared_object.h#L13) |
 | `FVM_AVM1_SHARED_REMOVE` | macro / define | [include/flashvm/avm1_shared_object.h:15](../include/flashvm/avm1_shared_object.h#L15) |
 | `FVM_AVM1_SHARED_WRITE` | macro / define | [include/flashvm/avm1_shared_object.h:14](../include/flashvm/avm1_shared_object.h#L14) |
-| `FVM_AVM1SharedObjectRequest` | struct | [include/flashvm/avm1_shared_object.h:26](../include/flashvm/avm1_shared_object.h#L26) |
-| `FVM_AVM1SharedObjectStorage` | callback typedef | [include/flashvm/avm1_shared_object.h:44](../include/flashvm/avm1_shared_object.h#L44) |
+| `FVM_AVM1SharedObjectRequest` | struct | [include/flashvm/avm1_shared_object.h:28](../include/flashvm/avm1_shared_object.h#L28) |
+| `FVM_AVM1SharedObjectStorage` | callback typedef | [include/flashvm/avm1_shared_object.h:46](../include/flashvm/avm1_shared_object.h#L46) |
 | `FVM_Context` | struct | [src/core/runtime.hpp:343](../src/core/runtime.hpp#L343) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |

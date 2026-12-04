@@ -379,16 +379,17 @@ static FVM_Result sound_event(FVM_Context *context, FVM_Object *clip, size_t ord
         {
             profile.operation = FVM_SCRIPT_SOUND_STOP;
             profile.sound_id = event.sound_id;
+            profile.scope = 0;
             result = fvm_script_sound_mixer_control(audio->mixer, &profile);
         }
         else
         {
             result = audio->composition ? fvm_swf_sound_mix_queue_stop_id(audio->composition, event.sound_id)
                                         : fvm_swf_sound_output_stop_id(audio->output, event.sound_id);
-            if (result == FVM_OK)
-            {
-                cancel_completions(audio, 0, 0, event.sound_id);
-            }
+        }
+        if (result == FVM_OK)
+        {
+            cancel_completions(audio, 0, 0, profile.source, event.sound_id);
         }
         handled = 1;
     }
@@ -448,7 +449,7 @@ static FVM_Result script_sound(FVM_Context *context, FVM_Object *clip, FVM_Scrip
     size_t remaining = 0;
     if (!audio->device)
     {
-        if (request->operation != FVM_SCRIPT_SOUND_START || !request->pcm)
+        if (request->operation != FVM_SCRIPT_SOUND_START || (!request->pcm && !request->source))
         {
             return request->operation == FVM_SCRIPT_SOUND_APPEND ? FVM_NOT_FOUND : FVM_OK;
         }
@@ -486,7 +487,7 @@ static FVM_Result script_sound(FVM_Context *context, FVM_Object *clip, FVM_Scrip
             result = fvm_script_sound_mixer_append(audio->mixer, request, remaining);
         }
     }
-    else if (request->operation == FVM_SCRIPT_SOUND_STOP && !request->instance && !request->scope)
+    else if (request->operation == FVM_SCRIPT_SOUND_STOP && !request->instance && !request->scope && !request->source)
     {
         result = audio->composition ? fvm_swf_sound_mix_queue_stop_id(audio->composition, request->sound_id)
                                     : fvm_swf_sound_output_stop_id(audio->output, request->sound_id);
@@ -501,7 +502,7 @@ static FVM_Result script_sound(FVM_Context *context, FVM_Object *clip, FVM_Scrip
     }
     if (result == FVM_OK && request->operation == FVM_SCRIPT_SOUND_STOP)
     {
-        cancel_completions(audio, request->instance, request->scope, request->sound_id);
+        cancel_completions(audio, request->instance, request->scope, request->source, request->sound_id);
     }
     SDL_UnlockMutex(audio->mutex);
     if (request->operation != FVM_SCRIPT_SOUND_START || result != FVM_OK)
@@ -553,7 +554,7 @@ static FVM_Result stop_context_audio(void *raw)
     }
     if (result == FVM_OK)
     {
-        cancel_completions(audio, 0, 0, 0);
+        cancel_completions(audio, 0, 0, 0, 0);
         ++audio->stops;
         audio->was_starved = 0;
         SDL_AtomicSet(&audio->error, FVM_OK);
@@ -1283,7 +1284,7 @@ static FVM_Result sync_timeline(FVM_Context *context, FVM_Object *clip, FVM_Desk
         result = stream_seek_frame(audio, info.frame);
         if (result == FVM_OK)
         {
-            cancel_completions(audio, 0, 0, 0);
+            cancel_completions(audio, 0, 0, 0, 0);
             audio->stream_cancelled = 0;
             audio->was_starved = 0;
             audio->stream_waiting = 1;

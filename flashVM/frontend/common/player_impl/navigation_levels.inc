@@ -38,6 +38,7 @@ static FVM_Result load_numbered_builtin(FVM_Context *context,
     char name[FVM_DESKTOP_LEVEL_NAME_BYTES];
     FVM_Value target;
     FVM_Result status;
+    unsigned int method;
     (void)receiver;
     if (result)
     {
@@ -52,17 +53,12 @@ static FVM_Result load_numbered_builtin(FVM_Context *context,
     {
         return status;
     }
-    if (argc == FVM_DESKTOP_NUMBERED_LOAD_MAX_ARGS &&
-        args[FVM_DESKTOP_NUMBERED_METHOD_INDEX].type != FVM_VALUE_UNDEFINED)
+    method = legacy_method(argc == FVM_DESKTOP_NUMBERED_LOAD_MAX_ARGS ? args + FVM_DESKTOP_NUMBERED_METHOD_INDEX : 0);
+    if (method == FVM_DESKTOP_URL_METHOD_MASK)
     {
-        const FVM_Value *method = args + FVM_DESKTOP_NUMBERED_METHOD_INDEX;
-        if (method->type != FVM_VALUE_STRING || fvm_value_string_size(method) != strlen("GET") ||
-            memcmp(method->string, "GET", strlen("GET")))
-        {
-            return FVM_UNSUPPORTED;
-        }
+        return FVM_UNSUPPORTED;
     }
-    return fvm_exec_url(context, args, &target, builtin->flags);
+    return fvm_exec_url(context, args, &target, builtin->flags | method);
 }
 
 

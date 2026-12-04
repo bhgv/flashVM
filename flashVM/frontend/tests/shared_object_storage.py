@@ -14,6 +14,18 @@ from child_loading import method_call, push, require, swf
 from data_object_loading import make, play
 from movie_loader_class import fail, invoke, store
 
+# Flash Player 8.0.22 on-disk fixture. FP7 produces the same reference indices.
+ADOBE_GRAPH = bytes.fromhex(
+    "00bf000000935443534f0004000000000013464c415348564d5f414d46305f4f5241434c4500000000"
+    "000278310f000000093c656e747279202f3e00000264310b40fe24000000000000000000026f3103"
+    "000473656c66070002000009000002613108000000020001310700020000090000027832070001"
+    "00000264320b40fe24000000000000000000026f32070002000002613207000300"
+)
+AMBIGUOUS_GRAPH = bytes.fromhex(
+    "00bf000000395443534f0004000000000012464c415348564d5f414d46305f414d42494700000000"
+    "0001610300000900000162030000090000016307000100"
+)
+
 
 def local(name, scope="/"):
     """EN: Look up a shared object from the calling SWF. RU: Получить объект из вызывающего SWF."""
@@ -107,6 +119,66 @@ def strict_record():
     return b"\x00\xbf" + struct.pack(">I", len(payload)) + payload
 
 
+def adobe_profile(player, mode, film, profile):
+    """EN: Prove source-format selection, identity and profile isolation.
+    RU: Проверить выбор исходного формата, идентичность и разделение профилей.
+    """
+    film.write_bytes(swf([create_record() + b"\x07"]))
+    play(player, mode, film)
+    legacy = {path: path.read_bytes() for path in profile.rglob("*.sol")}
+    legacy_record = next(path for path, data in legacy.items() if b"saved at close" in data)
+
+    os.environ["FLASHVM_SHARED_OBJECTS_FORMAT"] = "adobe"
+    try:
+        actions = create_record()
+        actions += store("_root.so.data.xmlAlias", get("_root.so.data.xml"))
+        actions += store("_root.so.data.root", get("_root.so.data"))
+        film.write_bytes(swf([actions + b"\x07"]))
+        play(player, mode, film)
+        new_records = set(profile.rglob("*.sol")) - legacy.keys()
+        if len(new_records) != 1 or not all(path.read_bytes() == data for path, data in legacy.items()):
+            raise AssertionError("Adobe profile overwrote a FlashVM record")
+        record = new_records.pop()
+        if not record.name.startswith("shared-adobe-"):
+            raise AssertionError(record)
+        emitted = record_bytes(record)
+        if b"\x00\x04root\x0d\x00" not in emitted:
+            raise AssertionError("Adobe root field did not use the unsupported-value marker")
+
+        actions = inspect_record()
+        actions += require_same(get("_root.so.data.xmlAlias"), get("_root.so.data.xml"))
+        actions += require_same(get("_root.so.data.root"), b"\x96\x01\x00\x03")
+        film.write_bytes(swf([actions + b"\x07"]))
+        play(player, mode, film)
+
+        record.write_bytes(ADOBE_GRAPH)
+        actions = store("_root.so", local("RoundTrip"))
+        for first, second in (("x1", "x2"), ("o1", "o1.self"), ("o1", "o2"), ("o1", "a1.1"), ("a1", "a2")):
+            actions += require_same(get("_root.so.data." + first), get("_root.so.data." + second))
+        actions += when(get("_root.so.data.d1") + get("_root.so.data.d2") + b"\x66", fail("Date became an alias"))
+        actions += store("_root.time", invoke("_root.so.data.d2", "getTime")) + require("_root.time", 123456)
+        film.write_bytes(swf([actions + b"\x07"]))
+        play(player, mode, film)
+        if record.read_bytes() != ADOBE_GRAPH:
+            raise AssertionError("opening the Adobe record rewrote its bytes")
+
+        record.write_bytes(AMBIGUOUS_GRAPH)
+        actions = store("_root.so", local("RoundTrip"))
+        actions += require_same(get("_root.so.data.c"), get("_root.so.data.a"))
+        film.write_bytes(swf([actions + b"\x07"]))
+        play(player, mode, film)
+    finally:
+        os.environ["FLASHVM_SHARED_OBJECTS_FORMAT"] = "flashvm"
+
+    legacy_record.write_bytes(AMBIGUOUS_GRAPH)
+    actions = store("_root.so", local("RoundTrip"))
+    actions += require_same(get("_root.so.data.c"), get("_root.so.data.b"))
+    film.write_bytes(swf([actions + b"\x07"]))
+    play(player, mode, film)
+    if record.read_bytes() != AMBIGUOUS_GRAPH or legacy_record.read_bytes() != AMBIGUOUS_GRAPH:
+        raise AssertionError("opening an ambiguous record changed its provenance")
+
+
 def main():
     """EN: Start independent player contexts sharing only the configured disk profile.
     RU: Запустить независимые контексты плеера с общим каталогом данных.
@@ -118,6 +190,7 @@ def main():
         profile = root / "profile"
         profile.mkdir()
         os.environ["FLASHVM_SHARED_OBJECTS_DIR"] = str(profile)
+        os.environ.pop("FLASHVM_SHARED_OBJECTS_FORMAT", None)
         film = root / "movie.swf"
         for action in (create_record, inspect_record, clear_record):
             film.write_bytes(swf([action() + b"\x07"]))
@@ -158,6 +231,7 @@ def main():
         second += store("_root.size", invoke("_root.so", "getSize")) + require("_root.size", 0)
         (root / "second.swf").write_bytes(swf([second + b"\x07"]))
         play(player, mode, root / "second.swf")
+        adobe_profile(player, mode, film, profile)
 
 
 if __name__ == "__main__":

@@ -3,6 +3,7 @@
  */
 #include "authored_text.hpp"
 #include "movieclip_quality.hpp"
+#include "movieclip_legacy_options.hpp"
 #include "movieclip_dimensions.hpp"
 #include "movieclip_location.hpp"
 #include "movieclip_content.hpp"
@@ -2323,18 +2324,22 @@ FVM_Result path(FVM_Context *c, FVM_Object *part, const FVM_Affine &matrix, FVM_
 }
 
 
-/* Restore own cap/join scalars without getters; absent values retain legacy round strokes. */
-FVM_Result stroke_selectors(FVM_Object *part, unsigned &cap, unsigned &join, double &miter_limit)
+/* EN: Restore own stroke scalars from part. Missing end cap inherits the start.
+ * RU: Прочитать числовые параметры штриха из part. Отсутствующий конец наследует начало. */
+FVM_Result stroke_selectors(FVM_Object *part, FVM_StrokeCaps &cap, unsigned &join, double &miter_limit)
 {
-    const char *style_names[] = {"lineCap", "lineJoin"};
-    unsigned *style_values[] = {&cap, &join};
-    const unsigned style_limits[] = {FVM_STROKE_CAP_SQUARE, FVM_STROKE_JOIN_MITER};
-    /* Restore own scalar metadata without getters; absent values retain legacy round. */
-    for (unsigned style = 0; style < 2; ++style)
+    const char *style_names[] = {"lineCap", "lineEndCap", "lineJoin"};
+    unsigned *style_values[] = {&cap.start, &cap.end, &join};
+    const unsigned style_limits[] = {FVM_STROKE_CAP_SQUARE, FVM_STROKE_CAP_SQUARE, FVM_STROKE_JOIN_MITER};
+    for (unsigned style = 0; style < sizeof(style_values) / sizeof(style_values[0]); ++style)
     {
         Properties::iterator entry = part->properties.find(style_names[style]);
         if (entry == part->properties.end())
         {
+            if (style_values[style] == &cap.end)
+            {
+                cap.end = cap.start;
+            }
             continue;
         }
         const FVM_Value &value = entry->second;
@@ -2456,7 +2461,8 @@ FVM_Result bounds(FVM_Context *c,
             {
                 scale = other;
             }
-            unsigned cap = FVM_STROKE_CAP_ROUND, join = FVM_STROKE_JOIN_ROUND;
+            FVM_StrokeCaps cap;
+            unsigned join = FVM_STROKE_JOIN_ROUND;
             double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT;
             r = stroke_selectors(i->second.object, cap, join, miter_limit);
             if (r != FVM_OK)
@@ -2806,7 +2812,8 @@ FVM_Result shape_hit(FVM_Context *c, FVM_Object *o, double x, double y, bool &ye
             {
                 scale = other;
             }
-            unsigned cap = FVM_STROKE_CAP_ROUND, join = FVM_STROKE_JOIN_ROUND;
+            FVM_StrokeCaps cap;
+            unsigned join = FVM_STROKE_JOIN_ROUND;
             double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT;
             if (r == FVM_OK)
             {
@@ -3400,7 +3407,8 @@ FVM_Result render(FVM_Context *c,
         }
         if (r == FVM_OK && stroke)
         {
-            unsigned cap = FVM_STROKE_CAP_ROUND, join = FVM_STROKE_JOIN_ROUND;
+            FVM_StrokeCaps cap;
+            unsigned join = FVM_STROKE_JOIN_ROUND;
             double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT;
             r = stroke_selectors(part, cap, join, miter_limit);
             if (r != FVM_OK)
@@ -3455,7 +3463,8 @@ FVM_Result render(FVM_Context *c,
                 }
                 else
                 {
-                    if (sink && (cap != FVM_STROKE_CAP_ROUND || join != FVM_STROKE_JOIN_ROUND))
+                    if (sink && (cap.start != FVM_STROKE_CAP_ROUND || cap.end != FVM_STROKE_CAP_ROUND ||
+                        join != FVM_STROKE_JOIN_ROUND))
                     {
                         return FVM_UNSUPPORTED;
                     }
@@ -4903,6 +4912,10 @@ FVM_Result fvm_movieclip_get_action_property(FVM_Context *c, FVM_Object *clip, u
     {
         return fvm_movieclip_url_read(c, clip, out);
     }
+    if (index == FVM_AVM1_PROPERTY_FOCUS_RECT || index == FVM_AVM1_PROPERTY_SOUND_BUFFER_TIME)
+    {
+        return fvm_movieclip_legacy_option_read(c, clip, index, out);
+    }
     if (index > FVM_AVM1_PROPERTY_NAME)
     {
         return FVM_UNSUPPORTED;
@@ -4992,6 +5005,10 @@ fvm_movieclip_set_action_property(FVM_Context *c, FVM_Object *clip, unsigned int
     if (index == FVM_AVM1_PROPERTY_URL)
     {
         return FVM_OK; /* Location is read-only; writing never changes provenance. */
+    }
+    if (index == FVM_AVM1_PROPERTY_FOCUS_RECT || index == FVM_AVM1_PROPERTY_SOUND_BUFFER_TIME)
+    {
+        return fvm_movieclip_legacy_option_write(c, clip, index, input, true);
     }
     if (index > FVM_AVM1_PROPERTY_NAME)
     {
@@ -6070,6 +6087,7 @@ fvm_movieclip_stage(FVM_Context *c,
     proto->accessors["_highquality"] = highquality;
     proto->attributes["_quality"] = FVM_PROPERTY_DONT_ENUM | FVM_PROPERTY_DONT_DELETE;
     proto->attributes["_highquality"] = FVM_PROPERTY_DONT_ENUM | FVM_PROPERTY_DONT_DELETE;
+    fvm_movieclip_bind_legacy_options(proto);
 
     /* Location is a readonly view of private source provenance, never an own URL scalar. */
     FVM_AccessorEntry url;
@@ -6210,6 +6228,11 @@ FVM_Result fvm_movieclip_preload_display(FVM_Context *c, FVM_Object *clip, bool 
 /* Map a native movieclip callback to its stable serialization identifier. */
 unsigned long fvm_movieclip_callback_id(FVM_NativeFunction cb)
 {
+    const unsigned long legacy = fvm_movieclip_legacy_option_callback_id(cb);
+    if (legacy)
+    {
+        return legacy;
+    }
     if (cb == constructor)
     {
         return FVM_MOVIECLIP_CALLBACK_CONSTRUCTOR;
@@ -6308,6 +6331,11 @@ unsigned long fvm_movieclip_callback_id(FVM_NativeFunction cb)
 /* Restore a native movieclip callback from its stable serialization identifier. */
 FVM_NativeFunction fvm_movieclip_callback_from_id(unsigned long id)
 {
+    FVM_NativeFunction legacy = fvm_movieclip_legacy_option_callback_from_id(id);
+    if (legacy)
+    {
+        return legacy;
+    }
     if (id == FVM_MOVIECLIP_CALLBACK_CONSTRUCTOR)
     {
         return constructor;

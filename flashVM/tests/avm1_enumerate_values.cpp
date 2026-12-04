@@ -4,6 +4,9 @@
 #include <stdlib.h>
 #include "execution_value_callbacks.cpp"
 #include "../src/core/runtime.hpp"
+#include "../src/capi/graph_constants.h"
+#include "flashvm/property.h"
+#include "flashvm/serialization.h"
 #include "flashvm/table.h"
 
 static unsigned names;
@@ -88,6 +91,145 @@ static void rectangle_members(FVM_Context *context)
 }
 
 
+/* EN: Fail the test with the current Array operation if it does not succeed.
+ * RU: При ошибке завершить проверку с названием операции над Array. */
+static void check_array(bool passed, const char *operation)
+{
+    if (!passed)
+    {
+        fprintf(stderr, "%s: Array %s\n", __FILE__, operation);
+        exit(EXIT_FAILURE);
+    }
+}
+
+
+/* EN: Compare script or C enumeration of array to all expected keys.
+ * RU: Сравнить перечисление array в скрипте или API C со всеми ожидаемыми ключами. */
+static void array_keys(FVM_Context *context,
+                       const FVM_Value &array,
+                       const char *const *expected,
+                       size_t count,
+                       bool script = true)
+{
+    FVM_Value keys;
+    fvm_value_undefined(&keys);
+    keys.type = FVM_VALUE_OBJECT;
+    FVM_Result status = script ? fvm_exec_enumerate(context, &array, &keys)
+                               : fvm_object_enumerate(context, array.object, 0, &keys.object);
+    size_t actual = 0;
+    check_array(status == FVM_OK && keys.type == FVM_VALUE_OBJECT &&
+                    fvm_table_indexed_count(context, keys.object, &actual) == FVM_OK && actual == count,
+                "enumeration size");
+    for (size_t i = 0; i < count; ++i)
+    {
+        FVM_Value key;
+        if (fvm_table_get_index(context, keys.object, (unsigned long)i, &key) != FVM_OK ||
+            key.type != FVM_VALUE_STRING || std::strcmp(key.string, expected[i]))
+        {
+            fprintf(stderr, "%s: Array %s key at %lu: expected %s, got %s\n", __FILE__, script ? "script" : "C",
+                (unsigned long)i, expected[i], key.type == FVM_VALUE_STRING ? key.string : "<non-string>");
+            exit(EXIT_FAILURE);
+        }
+    }
+}
+
+
+/* EN: Compare mixed Array insertion, replacement, deletion and transport with the Flash 8 trace.
+ * RU: Сверить вставку, замену, удаление и перенос смешанных ключей Array с трассой Flash 8. */
+static void array_members(FVM_Context *context)
+{
+    FVM_Value array, data, copy;
+    fvm_value_undefined(&array);
+    array.type = FVM_VALUE_OBJECT;
+    fvm_value_number(&data, 1);
+    check_array(fvm_construct(context, "Array", 0, 0, &array.object) == FVM_OK &&
+                    fvm_table_set_index(context, array.object, 1, &data) == FVM_OK &&
+                    fvm_object_set(context, array.object, "a", &data) == FVM_OK,
+                "initial slots");
+
+    unsigned char *wire = 0;
+    size_t bytes = 0;
+    check_array(fvm_value_serialize(context, &array, &wire, &bytes) == FVM_OK &&
+                    bytes > FVM_GRAPH_VERSION_OFFSET && wire[FVM_GRAPH_VERSION_OFFSET] == FVM_GRAPH_BASE_WIRE_VERSION &&
+                    fvm_value_deserialize(context, wire, bytes, &copy) == FVM_OK,
+                "base graph compatibility");
+    fvm_serialized_free(wire);
+    const char *initial[] = {"a", "1"};
+    array_keys(context, copy, initial, sizeof(initial) / sizeof(*initial));
+
+    const char *additions[] = {"3", "b", "-5", "2147483648"};
+    for (size_t i = 0; i < sizeof(additions) / sizeof(*additions); ++i)
+    {
+        check_array(fvm_object_set(context, array.object, additions[i], &data) == FVM_OK, additions[i]);
+    }
+    check_array(fvm_object_set(context, array.object, "a", &data) == FVM_OK &&
+                    fvm_object_set(context, array.object, "1", &data) == FVM_OK,
+                "data overwrite");
+    const char *overwritten[] = {"2147483648", "-5", "b", "3", "a", "1"};
+    array_keys(context, array, overwritten, sizeof(overwritten) / sizeof(*overwritten));
+
+    int deleted = 0;
+    check_array(fvm_object_delete(context, array.object, "a", &deleted) == FVM_OK && deleted &&
+                    fvm_object_set(context, array.object, "a", &data) == FVM_OK,
+                "delete and reinsert");
+    FVM_Value args[3];
+    fvm_value_undefined(args + 1);
+    args[1].type = FVM_VALUE_OBJECT;
+    fvm_value_undefined(args + 2);
+    args[2].type = FVM_VALUE_NULL;
+    const unsigned char body[] = {0x96, 5, 0, 7, 42, 0, 0, 0, 0x3e, 0};
+    check_array(fvm_function_create_avm1(context, body, sizeof(body), 0, 0, 0, &args[1].object) == FVM_OK,
+                "getter function");
+    const char *accessors[] = {"acc", "1", "b"};
+    for (size_t i = 0; i < sizeof(accessors) / sizeof(*accessors); ++i)
+    {
+        FVM_Value result;
+        check_array(fvm_value_string(args, accessors[i]) == FVM_OK &&
+                        fvm_object_call(context, array.object, "addProperty", 3, args, &result) == FVM_OK &&
+                        result.type == FVM_VALUE_BOOLEAN && result.boolean,
+                    accessors[i]);
+    }
+    FVM_Value getter_value;
+    check_array(fvm_object_get(context, array.object, "1", &getter_value) == FVM_OK &&
+                    getter_value.type == FVM_VALUE_NUMBER && getter_value.number == 42,
+                "numeric getter body");
+    check_array(fvm_table_set_index(context, array.object, 2, &data) == FVM_OK, "new numeric slot");
+    const char *own[] = {"2", "acc", "a", "2147483648", "-5", "b", "3", "1"};
+    array_keys(context, array, own, sizeof(own) / sizeof(*own));
+
+    FVM_Object *prototype = 0;
+    check_array(fvm_construct(context, "Object", 0, 0, &prototype) == FVM_OK &&
+                    fvm_object_set(context, prototype, "base", &data) == FVM_OK &&
+                    fvm_object_set(context, prototype, "a", &data) == FVM_OK &&
+                    fvm_object_set_prototype(context, array.object, prototype) == FVM_OK,
+                "prototype slots");
+    const char *inherited[] = {"base", "2", "acc", "a", "2147483648", "-5", "b", "3", "1"};
+    const char *host[] = {"3", "2147483648", "2", "-5", "a", "acc", "1", "b"};
+    array_keys(context, array, inherited, sizeof(inherited) / sizeof(*inherited));
+    array_keys(context, array, host, sizeof(host) / sizeof(*host), false);
+
+    check_array(fvm_value_serialize(context, &array, &wire, &bytes) == FVM_OK &&
+                    wire[FVM_GRAPH_VERSION_OFFSET] == FVM_GRAPH_BASE_WIRE_VERSION &&
+                    fvm_value_deserialize(context, wire, bytes, &copy) == FVM_OK,
+                "legacy graph format");
+    fvm_serialized_free(wire);
+    const char *grouped[] = {"base", "b", "1", "acc", "a", "-5", "2", "2147483648", "3"};
+    array_keys(context, copy, grouped, sizeof(grouped) / sizeof(*grouped));
+    array_keys(context, copy, host, sizeof(host) / sizeof(*host), false);
+
+    FVM_Channel *channel = 0;
+    check_array(fvm_channel_create(&channel) == FVM_OK &&
+                    fvm_channel_send_value(context, channel, &array, 0) == FVM_OK &&
+                    fvm_channel_recv_value(context, channel, &copy, 0) == FVM_OK,
+                "channel value");
+    fvm_channel_destroy(channel);
+    array_keys(context, copy, grouped, sizeof(grouped) / sizeof(*grouped));
+    check_array(fvm_table_set_index(context, copy.object, 6, &data) == FVM_OK, "mutation after restore");
+    const char *restored[] = {"base", "6", "b", "1", "acc", "a", "-5", "2", "2147483648", "3"};
+    array_keys(context, copy, restored, sizeof(restored) / sizeof(*restored));
+}
+
+
 int main()
 {
     FVM_Config cfg;
@@ -112,6 +254,7 @@ int main()
         if (version == 8)
         {
             rectangle_members(c);
+            array_members(c);
         }
         attach(c, c->global, "Number", forbidden_box, 0);
         attach(c, c->global, "Boolean", forbidden_box, 0);

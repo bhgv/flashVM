@@ -64,7 +64,7 @@ ctest --test-dir build-player --output-on-failure -R 'flashvm_frontend_stream_(r
 | --- | --- |
 | `stream_authorized` | [frontend/common/audio.c:168](../frontend/common/audio.c#L168) |
 | `refill_stream` | [frontend/common/audio.c:198](../frontend/common/audio.c#L198) |
-| [`fvm_desktop_audio_stream_pending`](../frontend/common/audio.h#L193) | [frontend/common/audio.c:625](../frontend/common/audio.c#L625) |
+| [`fvm_desktop_audio_stream_pending`](../frontend/common/audio.h#L194) | [frontend/common/audio.c:625](../frontend/common/audio.c#L625) |
 
 ## Проверка ревизии
 
@@ -91,5 +91,5 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_desktop_audio_stream_pending` | function | [frontend/common/audio.h:193](../frontend/common/audio.h#L193) |
+| `fvm_desktop_audio_stream_pending` | function | [frontend/common/audio.h:194](../frontend/common/audio.h#L194) |
 <!-- source-links:end -->

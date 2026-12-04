@@ -199,11 +199,12 @@ FVM_Result fvm_swf_read_styles(FVM_SWFReader &reader,
             {
                 return FVM_INVALID_ARGUMENT;
             }
-            if (start_cap != end_cap || no_h_scale || no_v_scale || pixel_hinting)
+            if (no_h_scale || no_v_scale || pixel_hinting)
             {
                 return FVM_UNSUPPORTED;
             }
             paint.stroke_cap = (unsigned)start_cap;
+            paint.stroke_end_cap = (unsigned)end_cap;
             paint.stroke_join = (unsigned)join;
             if (join == FVM_SWF_LINESTYLE_MITER)
             {

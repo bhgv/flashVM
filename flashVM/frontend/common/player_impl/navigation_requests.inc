@@ -134,6 +134,54 @@ static FVM_Result enqueue_request(FVM_Context *context, FVM_DesktopNavigation *n
 }
 
 
+/* [GC:] EN: Snapshot legacy GET query or POST body while the sender is in the caller's activation.
+ * RU: Скопировать GET-параметры или тело POST, пока отправитель доступен в активации. */
+static FVM_Result enqueue_legacy(FVM_Context *context, FVM_DesktopNavigation *navigation, const FVM_Value *url,
+    const FVM_Value *base, FVM_Object *sender, FVM_Object *target, unsigned int flags, unsigned long level)
+{
+    static const FVM_AVM1DataHeader header = {"Content-Type", "application/x-www-form-urlencoded"};
+    FVM_AVM1DataRequestInfo post;
+    FVM_Value encoded;
+    FVM_Result status;
+    unsigned int method = flags & FVM_DESKTOP_URL_METHOD_MASK;
+    if (method == FVM_AVM1_URL_METHOD_NONE)
+    {
+        return enqueue_request(context, navigation, url, base, target, flags, level, 0);
+    }
+    if (fvm_value_string_size(url) > FVM_DESKTOP_MAX_LOCATION ||
+        memchr(url->string, 0, fvm_value_string_size(url)))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (!remote_span(url->string, fvm_value_string_size(url), 1) &&
+        (base->type != FVM_VALUE_STRING || !remote_span(base->string, fvm_value_string_size(base), 1)))
+    {
+        return method == FVM_AVM1_URL_METHOD_POST ? FVM_UNSUPPORTED :
+            enqueue_request(context, navigation, url, base, target, flags, level, 0);
+    }
+    status = fvm_avm1_encode_movie_variables(context, sender, url, method, &encoded);
+    if (status != FVM_OK)
+    {
+        return status;
+    }
+    if (method == FVM_AVM1_URL_METHOD_GET || !fvm_value_string_size(&encoded))
+    {
+        return enqueue_request(context, navigation, method == FVM_AVM1_URL_METHOD_GET ? &encoded : url,
+            base, target, flags, level, 0);
+    }
+    memset(&post, 0, sizeof(post));
+    post.struct_size = sizeof(post);
+    post.url = url->string;
+    post.url_size = fvm_value_string_size(url);
+    post.method = FVM_AVM1_DATA_POST;
+    post.body = encoded.string;
+    post.body_size = fvm_value_string_size(&encoded);
+    post.headers = &header;
+    post.header_count = 1;
+    return enqueue_with_data(context, navigation, url, base, target, flags, level, 0, 0, &post);
+}
+
+
 /* [GC:] EN: Read the calling movie's URL or the initial source outside an AVM1 frame.
  * RU: Прочитать URL вызывающего фильма или исходный адрес вне кадра AVM1. */
 static FVM_Result caller_location(FVM_Context *context, FVM_DesktopNavigation *navigation, FVM_Value *base)
@@ -201,6 +249,7 @@ static FVM_Result request_direct(FVM_Context *context,
                                  FVM_DesktopNavigation *navigation,
                                  const FVM_Value *url,
                                  FVM_Object *target,
+                                 int receiver_form,
                                  unsigned int flags)
 {
     FVM_AVM1TargetInfo info;
@@ -221,7 +270,11 @@ static FVM_Result request_direct(FVM_Context *context,
     {
         return status;
     }
-    return enqueue_request(context, navigation, &text, &base, target, flags, 0, 0);
+    if (!fvm_value_string_size(&text))
+    {
+        return flags & FVM_AVM1_URL_LOAD_VARIABLES ? FVM_OK : unload_builtin(context, target, 0, 0, 0, navigation);
+    }
+    return enqueue_legacy(context, navigation, &text, &base, receiver_form ? target : info.target_clip, target, flags, 0);
 }
 
 
@@ -230,6 +283,7 @@ typedef struct FVM_DesktopLevelTransfer
 {
     FVM_DesktopNavigation *navigation; /* Borrowed owner-thread navigation queue. */
     const FVM_Value *url;              /* Borrowed counted URL from the URL callback. */
+    FVM_Object *sender;                /* Borrowed display target of the active frame. */
     unsigned int flags;                /* Movie or variable destination and HTTP method. */
 } FVM_DesktopLevelTransfer;
 
@@ -261,7 +315,7 @@ static FVM_Result request_level(FVM_Context *context, FVM_Object *target, unsign
     }
     status = caller_location(context, transfer->navigation, &base);
     return status == FVM_OK ?
-        enqueue_request(context, transfer->navigation, transfer->url, &base, target, flags, level, 0) : status;
+        enqueue_legacy(context, transfer->navigation, transfer->url, &base, transfer->sender, target, flags, level) : status;
 }
 
 
@@ -291,10 +345,6 @@ static FVM_Result request_movie(FVM_Context *context,
         return FVM_INVALID_ARGUMENT;
     }
     flags = (unsigned int)args[FVM_DESKTOP_URL_FLAGS].number;
-    if ((flags & FVM_DESKTOP_URL_METHOD_MASK) > FVM_AVM1_URL_METHOD_GET)
-    {
-        return FVM_UNSUPPORTED;
-    }
     info.struct_size = sizeof(info);
     status = fvm_avm1_get_target_info(context, &info);
     if (status != FVM_OK || !info.active || !info.base_clip)
@@ -303,6 +353,7 @@ static FVM_Result request_movie(FVM_Context *context,
     }
     transfer.navigation = navigation;
     transfer.url = args + FVM_DESKTOP_URL_URL;
+    transfer.sender = info.target_clip;
     transfer.flags = (flags & FVM_AVM1_URL_LOAD_VARIABLES ? FVM_AVM1_URL_LOAD_VARIABLES : FVM_AVM1_URL_LOAD_TARGET) |
         (flags & FVM_DESKTOP_URL_METHOD_MASK);
     create = fvm_value_string_size(transfer.url) != 0;
@@ -312,8 +363,7 @@ static FVM_Result request_movie(FVM_Context *context,
     {
         return matched && !create && status == FVM_NOT_FOUND ? FVM_OK : status;
     }
-    if ((flags & ~FVM_DESKTOP_URL_METHOD_MASK) != FVM_AVM1_URL_LOAD_TARGET &&
-        (flags & ~FVM_DESKTOP_URL_METHOD_MASK) != FVM_AVM1_URL_LOAD_VARIABLES)
+    if (!(flags & (FVM_AVM1_URL_LOAD_TARGET | FVM_AVM1_URL_LOAD_VARIABLES)))
     {
         return FVM_UNSUPPORTED;
     }
@@ -338,7 +388,33 @@ static FVM_Result request_movie(FVM_Context *context,
     {
         return status;
     }
-    return enqueue_request(context, navigation, args + FVM_DESKTOP_URL_URL, &base, target.object, flags, 0, 0);
+    if (!create)
+    {
+        return flags & FVM_AVM1_URL_LOAD_VARIABLES ? FVM_OK : unload_builtin(context, target.object, 0, 0, 0, navigation);
+    }
+    return enqueue_legacy(context, navigation, transfer.url, &base, transfer.sender, target.object, flags, 0);
+}
+
+
+/* EN: Match an optional counted legacy function method, returning the reserved selector for invalid input.
+ * RU: Сопоставить необязательный метод старой функции; для ошибки вернуть зарезервированный выбор. */
+static unsigned int legacy_method(const FVM_Value *value)
+{
+    size_t size;
+    if (!value || value->type == FVM_VALUE_UNDEFINED)
+    {
+        return FVM_AVM1_URL_METHOD_NONE;
+    }
+    size = fvm_value_string_size(value);
+    if (size == strlen("GET") && !memcmp(value->string, "GET", size))
+    {
+        return FVM_AVM1_URL_METHOD_GET;
+    }
+    if (size == strlen("POST") && !memcmp(value->string, "POST", size))
+    {
+        return FVM_AVM1_URL_METHOD_POST;
+    }
+    return FVM_DESKTOP_URL_METHOD_MASK;
 }
 
 
@@ -353,7 +429,7 @@ static FVM_Result load_builtin(FVM_Context *context,
     const FVM_DesktopLoadBuiltin *builtin = (const FVM_DesktopLoadBuiltin *)userdata;
     FVM_Value target;
     int method_form = builtin->method;
-    unsigned int method_index;
+    unsigned int method_index, method;
     if (!argc || !args)
     {
         return FVM_INVALID_ARGUMENT;
@@ -363,10 +439,7 @@ static FVM_Result load_builtin(FVM_Context *context,
     if (method_form && argc >= FVM_DESKTOP_LOAD_GLOBAL_MIN_ARGS &&
         (argc >= FVM_DESKTOP_LOAD_GLOBAL_FULL_ARGS || args[FVM_DESKTOP_LOAD_TARGET_INDEX].type == FVM_VALUE_OBJECT ||
          (args[FVM_DESKTOP_LOAD_TARGET_INDEX].type == FVM_VALUE_STRING &&
-          !((fvm_value_string_size(args + FVM_DESKTOP_LOAD_TARGET_INDEX) == strlen("GET") &&
-             !memcmp(args[FVM_DESKTOP_LOAD_TARGET_INDEX].string, "GET", strlen("GET"))) ||
-            (fvm_value_string_size(args + FVM_DESKTOP_LOAD_TARGET_INDEX) == strlen("POST") &&
-             !memcmp(args[FVM_DESKTOP_LOAD_TARGET_INDEX].string, "POST", strlen("POST")))))))
+          legacy_method(args + FVM_DESKTOP_LOAD_TARGET_INDEX) == FVM_DESKTOP_URL_METHOD_MASK)))
     {
         method_form = 0;
     }
@@ -379,23 +452,19 @@ static FVM_Result load_builtin(FVM_Context *context,
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (argc > method_index && args[method_index].type != FVM_VALUE_UNDEFINED)
+    method = legacy_method(argc > method_index ? args + method_index : 0);
+    if (method == FVM_DESKTOP_URL_METHOD_MASK)
     {
-        const FVM_Value *method = args + method_index;
-        if (method->type != FVM_VALUE_STRING || fvm_value_string_size(method) != strlen("GET") ||
-            memcmp(method->string, "GET", strlen("GET")))
-        {
-            return FVM_UNSUPPORTED;
-        }
+        return FVM_UNSUPPORTED;
     }
     if (method_form)
     {
-        return request_direct(context, builtin->navigation, args, receiver, builtin->flags);
+        return request_direct(context, builtin->navigation, args, receiver, 1, builtin->flags | method);
     }
     target = args[FVM_DESKTOP_LOAD_TARGET_INDEX];
     if (target.type == FVM_VALUE_OBJECT)
     {
-        return request_direct(context, builtin->navigation, args, target.object, builtin->flags);
+        return request_direct(context, builtin->navigation, args, target.object, 0, builtin->flags | method);
     }
-    return fvm_exec_url(context, args, &target, builtin->flags);
+    return fvm_exec_url(context, args, &target, builtin->flags | method);
 }

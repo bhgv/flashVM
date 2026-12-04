@@ -1,5 +1,6 @@
 /* FlashVM: AVM1 named quality properties and typed intrinsic quality operations. */
 #include "movieclip_quality.hpp"
+#include "movieclip_legacy_options.hpp"
 #include "../avm1/coercion.hpp"
 #include "../core/string_internal.hpp"
 #include "flashvm/stage.h"
@@ -128,7 +129,7 @@ quality_set(FVM_Context *c, FVM_Object *clip, unsigned int argc, const FVM_Value
     if (legacy)
     {
         double number = 0;
-        result = fvm_avm1_number(c, argv, &number);
+        result = fvm_movieclip_option_number(c, argv[0], number);
         fvm_value_number(&converted, number);
     }
     else

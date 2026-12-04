@@ -103,7 +103,7 @@ static Bytes font(unsigned int tag_kind, bool alternate = false, bool kerning = 
 
 /* EN: Assemble an authored TextField template and one placement.
  * RU: Собрать шаблон TextField и одно размещение на шкале. */
-static Bytes movie_bytes(unsigned int tag_kind)
+static Bytes movie_bytes(unsigned int tag_kind, bool imported = false)
 {
     Bytes field, tags, empty;
     u16(field, 3);
@@ -116,7 +116,7 @@ static Bytes movie_bytes(unsigned int tag_kind)
     append(field, bounds.b);
     field.push_back(0x85); /* Initial value, font ID and RGBA text color. */
     field.push_back(0x01); /* UseOutlines. */
-    u16(field, 9);
+    u16(field, imported ? 23 : 9);
     u16(field, 480);
     field.push_back(0x22);
     field.push_back(0xa6);
@@ -124,13 +124,30 @@ static Bytes movie_bytes(unsigned int tag_kind)
     field.push_back(0xff);
     field.push_back(0); /* An unbound field. */
     text(field, "A");
-    tag(tags, tag_kind, font(tag_kind));
+    if (imported)
+    {
+        Bytes source;
+        text(source, "faces.swf");
+        if (tag_kind == 75)
+        {
+            source.push_back(1);
+            source.push_back(0);
+        }
+        u16(source, 1);
+        u16(source, 23);
+        text(source, "SharedFace");
+        tag(tags, tag_kind == 75 ? 71 : 57, source);
+    }
+    else
+    {
+        tag(tags, tag_kind, font(tag_kind));
+    }
     tag(tags, 37, field);
     tag(tags, 26, place(0x26, 1, 3, 0, 0, "caption"));
     tag(tags, 1, empty);
     tag(tags, 0, empty);
     Bytes result = movie(tags, 1);
-    result[3] = tag_kind == 75 ? 8 : 4;
+    result[3] = tag_kind == 75 ? 8 : imported ? 7 : 4;
     return result;
 }
 
@@ -405,6 +422,9 @@ static void verify(FVM_Runtime *runtime, FVM_Context *context, FVM_Object *root)
 #endif
 
 
+#include "swf_shared_font_tests.inc"
+
+
 /* EN: Load the two supported wire generations independently and exercise placement.
  * RU: Загрузить оба формата встроенного шрифта и проверить размещение. */
 int main()
@@ -430,6 +450,8 @@ int main()
         expect(placed == FVM_UNSUPPORTED, "explicitly report a missing dynamic text layout backend");
 #endif
         fvm_context_destroy(context);
+
+        verify_shared_font(runtime, tags[i]);
     }
 #ifdef FVM_HAS_FONTS
     verify_script_scope(runtime, FVM_EXECUTION_INTERPRETER);

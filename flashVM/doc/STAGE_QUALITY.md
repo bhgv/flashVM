@@ -96,7 +96,7 @@ The conversion policy follows pinned Ruffle
 [stage properties](https://github.com/ruffle-rs/ruffle/blob/2372a4e148a67d68efd796f4477b3cddd4f880cd/core/src/avm1/object/stage_object.rs)
 and [quality labels](https://github.com/ruffle-rs/ruffle/blob/2372a4e148a67d68efd796f4477b3cddd4f880cd/render/src/quality.rs).
 This source comparison is separate from original Flash Player acceptance.
-Implementation: [`fvm_movieclip_quality_read`](../src/standard/movieclip_quality.cpp#L35), [`fvm_movieclip_quality_write`](../src/standard/movieclip_quality.cpp#L63) and
+Implementation: [`fvm_movieclip_quality_read`](../src/standard/movieclip_quality.cpp#L36), [`fvm_movieclip_quality_write`](../src/standard/movieclip_quality.cpp#L64) and
 [`fvm_exec_display_property`](../include/flashvm/execution.h#L229).
 
 ### Свойства качества
@@ -120,8 +120,8 @@ callback сохраняет его назначение, но качество �
 
 ## Renderer integration and limits
 
-[`fvm_path_draw_quality`](../src/capi/path_c.cpp#L336) applies AGG's half-coverage threshold for LOW and Cairo's
-ANTIALIAS_NONE. [`fvm_path_mask_quality`](../src/capi/path_c.cpp#L377) carries the same choice into gradient
+[`fvm_path_draw_quality`](../src/capi/path_c.cpp#L337) applies AGG's half-coverage threshold for LOW and Cairo's
+ANTIALIAS_NONE. [`fvm_path_mask_quality`](../src/capi/path_c.cpp#L378) carries the same choice into gradient
 and bitmap paint. Solid fills, strokes and optional geometry-coverage surfaces
 use the same context selection. Bitmap paint's own smoothing option is retained;
 edge antialiasing is a separate decision.
@@ -192,10 +192,10 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_exec_display_property` | function | [include/flashvm/execution.h:229](../include/flashvm/execution.h#L229) |
 | `fvm_jit_toggle_quality` | function | [src/jit/display.cpp:9](../src/jit/display.cpp#L9) |
-| `fvm_movieclip_quality_read` | function | [src/standard/movieclip_quality.cpp:35](../src/standard/movieclip_quality.cpp#L35) |
-| `fvm_movieclip_quality_write` | function | [src/standard/movieclip_quality.cpp:63](../src/standard/movieclip_quality.cpp#L63) |
-| `fvm_path_draw_quality` | function | [src/capi/path_c.cpp:336](../src/capi/path_c.cpp#L336) |
-| `fvm_path_mask_quality` | function | [src/capi/path_c.cpp:377](../src/capi/path_c.cpp#L377) |
+| `fvm_movieclip_quality_read` | function | [src/standard/movieclip_quality.cpp:36](../src/standard/movieclip_quality.cpp#L36) |
+| `fvm_movieclip_quality_write` | function | [src/standard/movieclip_quality.cpp:64](../src/standard/movieclip_quality.cpp#L64) |
+| `fvm_path_draw_quality` | function | [src/capi/path_c.cpp:337](../src/capi/path_c.cpp#L337) |
+| `fvm_path_mask_quality` | function | [src/capi/path_c.cpp:378](../src/capi/path_c.cpp#L378) |
 | `fvm_stage_get_quality` | function | [include/flashvm/stage.h:21](../include/flashvm/stage.h#L21) |
 | `FVM_STAGE_QUALITY_HIGH` | enum constant | [include/flashvm/stage.h:15](../include/flashvm/stage.h#L15) |
 | `fvm_stage_set_quality` | function | [include/flashvm/stage.h:26](../include/flashvm/stage.h#L26) |

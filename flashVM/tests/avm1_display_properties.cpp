@@ -310,7 +310,8 @@ int main()
         number(c, selected, "_x", 2.1);
         fvm_value_number(&index, 4);
         conversions = 0;
-        if (!(set(c, root, path, index, value) == FVM_OK && conversions == 1 && sequence[0] == 2))
+        if (!(set(c, root, path, index, value) == FVM_OK && conversions == 2 && sequence[0] == 2 &&
+              sequence[1] == 3))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
@@ -323,7 +324,8 @@ int main()
             exit(EXIT_FAILURE);
         }
         fvm_value_number(&index, 14);
-        if (!(set(c, root, path, index, value) == FVM_UNSUPPORTED))
+        conversions = 0;
+        if (!(set(c, root, path, index, value) == FVM_OK && conversions == 1 && sequence[0] == 2))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);

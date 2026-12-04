@@ -44,10 +44,15 @@
             stroke.line_join(join == FVM_STROKE_JOIN_MITER ? agg::miter_join :
                 join == FVM_STROKE_JOIN_BEVEL ? agg::bevel_join : agg::round_join);
             stroke.miter_limit(miter_limit);
-            stroke.line_cap(cap == FVM_STROKE_CAP_BUTT     ? agg::butt_cap
-                            : cap == FVM_STROKE_CAP_SQUARE ? agg::square_cap
+            const bool mixed_caps = cap.start != cap.end;
+            stroke.line_cap(mixed_caps || cap.start == FVM_STROKE_CAP_BUTT ? agg::butt_cap
+                            : cap.start == FVM_STROKE_CAP_SQUARE ? agg::square_cap
                                                            : agg::round_cap);
             ras.add_path(stroke);
+            if (mixed_caps)
+            {
+                agg_add_asymmetric_caps(ras, curves, cap, width);
+            }
         }
         else
         {
@@ -135,17 +140,19 @@
     if (width > 0)
     {
         cairo_set_line_width(cr, width);
+        const bool miter = join == FVM_STROKE_JOIN_MITER;
+        const bool mixed_caps = cap.start != cap.end;
         cairo_set_line_cap(cr,
-                           cap == FVM_STROKE_CAP_BUTT     ? CAIRO_LINE_CAP_BUTT
-                           : cap == FVM_STROKE_CAP_SQUARE ? CAIRO_LINE_CAP_SQUARE
+                           mixed_caps || cap.start == FVM_STROKE_CAP_BUTT ? CAIRO_LINE_CAP_BUTT
+                           : cap.start == FVM_STROKE_CAP_SQUARE ? CAIRO_LINE_CAP_SQUARE
                                                           : CAIRO_LINE_CAP_ROUND);
-        if (join == FVM_STROKE_JOIN_MITER)
+        cairo_set_line_join(cr, miter || join == FVM_STROKE_JOIN_BEVEL ? CAIRO_LINE_JOIN_BEVEL : CAIRO_LINE_JOIN_ROUND);
+        if (miter || mixed_caps)
         {
-            status = cairo_stroke_clipped_miter(cr, width / 2, miter_limit);
+            status = cairo_stroke_selected(cr, width / 2, miter_limit, miter, cap);
         }
         else
         {
-            cairo_set_line_join(cr, join == FVM_STROKE_JOIN_BEVEL ? CAIRO_LINE_JOIN_BEVEL : CAIRO_LINE_JOIN_ROUND);
             cairo_stroke(cr);
         }
     }

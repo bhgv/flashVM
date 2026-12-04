@@ -7,6 +7,7 @@
 #include "array_generic.hpp"
 #include "array_work.hpp"
 #include "array_length.hpp"
+#include "array_member_order.hpp"
 #include "array_signed_constants.h"
 #include "array_traversal_constants.h"
 #include "../core/numeric_constants.h"
@@ -879,6 +880,7 @@ FVM_Result array_build(FVM_Context *c, unsigned int n, const FVM_Value *a, FVM_V
         o->resource_result_valid = true;
         fvm_value_number(&o->resource_result, (double)length);
         length_accessor(o);
+        fvm_array_track_member_order(o);
     }
     else
     {
@@ -2624,11 +2626,16 @@ FVM_Result store_receiver_data(FVM_Context *c,
         stored.metatable = input.metatable;
     }
     unsigned long index = 0;
+    const uint64_t previous_order = fvm_array_member_position(receiver, name);
     /* [GC:] Commit copied bytes/edges before removing obsolete method metadata. */
     if ((receiver->resource_kind == ARRAY_OBJECT || receiver->resource_kind == OBJECT_OBJECT) &&
         fvm_property_terminated(name) && fvm_as_index(name.c_str(), &index))
     {
         receiver->indexed[index] = stored;
+        if (previous_order)
+        {
+            receiver->indexed.find(index)->insertion_order = previous_order;
+        }
         receiver->properties.erase(name);
         if (note_length)
         {
@@ -2638,6 +2645,10 @@ FVM_Result store_receiver_data(FVM_Context *c,
     else
     {
         receiver->properties[name] = stored;
+        if (previous_order)
+        {
+            receiver->properties.find(name)->insertion_order = previous_order;
+        }
     }
     receiver->methods.erase(name);
     receiver->method_values.erase(name);
@@ -2865,6 +2876,7 @@ FVM_Result add_property(FVM_Context *c,
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     unsigned int old_flags = flag == receiver->attributes.end() ? 0 : flag->second;
     bool new_flags = flag == receiver->attributes.end();
+    const uint64_t previous_order = fvm_array_member_position(receiver, name);
     if (new_flags)
     {
         receiver->attributes[name] = 0;
@@ -2872,6 +2884,10 @@ FVM_Result add_property(FVM_Context *c,
     try
     {
         receiver->accessors[name] = entry;
+        if (previous_order)
+        {
+            receiver->accessors.find(name)->insertion_order = previous_order;
+        }
     }
     catch (...)
     { /* Restore an absent flags record if descriptor allocation could not complete. */
@@ -3420,6 +3436,7 @@ fvm_array_create_like(FVM_Context *c, FVM_Object *source, unsigned long length, 
         }
     }
     length_accessor(result);
+    fvm_array_track_member_order(result);
     return FVM_OK;
 }
 

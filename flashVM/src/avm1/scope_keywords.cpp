@@ -176,9 +176,9 @@ const char *fvm_avm1_movieclip_classic_alias(FVM_Context *c, FVM_Object *object,
 
     /* Classic named fields with a canonical implementation on MovieClip.
      * Классические поля с реализацией канонического имени на MovieClip. */
-    const char *names[] = {"_alpha", "_currentframe", "_framesloaded", "_height", "_highquality", "_name", "_quality",
-        "_rotation", "_target", "_totalframes", "_url", "_visible", "_width", "_x", "_xmouse", "_xscale", "_y",
-        "_ymouse", "_yscale"};
+    const char *names[] = {"_alpha", "_currentframe", "_focusrect", "_framesloaded", "_height", "_highquality",
+        "_name", "_quality", "_rotation", "_soundbuftime", "_target", "_totalframes", "_url", "_visible",
+        "_width", "_x", "_xmouse", "_xscale", "_y", "_ymouse", "_yscale"};
     for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); ++i)
     {
         if (name.size() == std::strlen(names[i]) && name != names[i] &&

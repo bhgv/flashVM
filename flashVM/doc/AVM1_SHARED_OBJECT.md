@@ -52,6 +52,21 @@ uses ECMA Array records and skips functions and native handles. The maximum file
 a storage callback keeps local objects for the lifetime of the context.
 
 
+## Open records saved by Flash Player
+
+Set `FLASHVM_SHARED_OBJECTS_FORMAT=adobe` before launching the desktop player
+to select the Adobe AMF0 SOL format. The player reads and writes its encoded
+keys with a `shared-adobe-` filename prefix under the configured profile.
+The default `flashvm` format continues to use `shared-`. The app uses its
+own movie scope and filename rules in both formats.
+
+Flash Player 7 and 8 reserve index zero for the top-level `data` object and
+assign references to XML documents. Fields pointing to `data` restore as undefined. The historical FlashVM format starts its table
+at the first nested object or array. Both use the same TCSO file signature.
+Choose the format from the record's origin before opening it.
+[Host format selection](FVM_AVM1_SET_SHARED_OBJECT_STORAGE_EX.md)
+
+
 ## Restore a registered class
 
 Register the same class name before opening its record on every run. AMF0

@@ -48,18 +48,32 @@ int nibble(char value)
     }
     return value >= 'a' && value <= 'f' ? value - 'a' + 10 : -1;
 }
+} // namespace
 
 
-/* [GC:] EN: Validate a rooted frame table's audio against its canonical source.
- * Independently loaded movies decode their saved FWS into caller-owned storage.
- * RU: Проверить звук удерживаемой таблицы кадров по каноническому источнику.
- * Отдельно загруженные фильмы восстанавливают FWS в буфере вызывающей стороны. */
-FVM_Result source_bytes(FVM_Context *context, FVM_Object *frames, FVM_ExecutionWorkScope &work,
-    fvm_detail::vector<unsigned char> &decoded, FVM_SWFInfo &info, FVM_SWFSoundSource &source)
+/* EN/RU: See movieclip_sound.hpp. / См. movieclip_sound.hpp. */
+FVM_ClipSoundSource::FVM_ClipSoundSource()
+{
+    source_.bytes = 0;
+    source_.info = 0;
+}
+
+
+/* EN/RU: See movieclip_sound.hpp. / См. movieclip_sound.hpp. */
+const FVM_SWFSoundSource *FVM_ClipSoundSource::get() const
+{
+    return source_.bytes ? &source_ : 0;
+}
+
+
+/* [GC:] EN/RU: See movieclip_sound.hpp. / См. movieclip_sound.hpp. */
+FVM_Result FVM_ClipSoundSource::read(FVM_Context *context, FVM_Object *frames, FVM_ExecutionWorkScope &work)
 {
     using namespace fvm_movieclip_storage;
+    source_.bytes = 0;
     FVM_Value encoded;
-    if (field(frames, "sound_source", encoded) != FVM_OK || encoded.type != FVM_VALUE_STRING || !encoded.string ||
+    if (!frames || frames->owner != context || field(frames, "sound_source", encoded) != FVM_OK ||
+        encoded.type != FVM_VALUE_STRING || !encoded.string ||
         fvm_string_size(encoded) % FVM_MOVIECLIP_SOUND_HEX_PER_BYTE)
     {
         return FVM_INVALID_ARGUMENT;
@@ -78,7 +92,7 @@ FVM_Result source_bytes(FVM_Context *context, FVM_Object *frames, FVM_ExecutionW
         {
             return FVM_OUT_OF_MEMORY;
         }
-        decoded.resize(size);
+        decoded_.resize(size);
         for (size_t i = 0; i < size; ++i)
         {
             const FVM_Result charged = work.step();
@@ -92,14 +106,14 @@ FVM_Result source_bytes(FVM_Context *context, FVM_Object *frames, FVM_ExecutionW
             {
                 return FVM_INVALID_ARGUMENT;
             }
-            decoded[i] = static_cast<unsigned char>((high << FVM_MOVIECLIP_SOUND_NIBBLE_SHIFT) | low);
+            decoded_[i] = static_cast<unsigned char>((high << FVM_MOVIECLIP_SOUND_NIBBLE_SHIFT) | low);
         }
-        info.struct_size = sizeof(info);
-        const FVM_Result result = fvm_swf_inspect_canonical(decoded.begin(), size, &info);
+        info_.struct_size = sizeof(info_);
+        const FVM_Result result = fvm_swf_inspect_canonical(decoded_.begin(), size, &info_);
         if (result == FVM_OK)
         {
-            source.bytes = &decoded;
-            source.info = &info;
+            source_.bytes = &decoded_;
+            source_.info = &info_;
         }
         return result;
     }
@@ -126,7 +140,6 @@ FVM_Result source_bytes(FVM_Context *context, FVM_Object *frames, FVM_ExecutionW
     }
     return FVM_OK;
 }
-} // namespace
 
 
 /* Register borrowed host state; never place process pointers in a transferable MovieClip graph. */
@@ -226,15 +239,13 @@ FVM_Result fvm_movieclip_sound_run(FVM_Context *context, FVM_Object *clip, FVM_O
     }
     try
     {
-        fvm_detail::vector<unsigned char> decoded;
-        FVM_SWFInfo info;
-        FVM_SWFSoundSource source = {};
-        const FVM_Result selected_source = source_bytes(context, source_frames, work, decoded, info, source);
+        FVM_ClipSoundSource source;
+        const FVM_Result selected_source = source.read(context, source_frames, work);
         if (selected_source != FVM_OK)
         {
             return selected_source;
         }
-        FVM_SWFSoundSourceScope audio(context, source.bytes ? &source : 0);
+        FVM_SWFSoundSourceScope audio(context, source.get());
         const size_t source_size = fvm_swf_sound_source_bytes(context).size();
         /* [GC:] The caller's native barrier retains source values through host callbacks.
          * Capture by ordinal rather than map insertion order and validate the entire batch
@@ -365,15 +376,13 @@ FVM_Result fvm_movieclip_button_sound(FVM_Context *context, FVM_Object *data, un
     try
     {
         FVM_ExecutionWorkScope work(context);
-        fvm_detail::vector<unsigned char> decoded;
-        FVM_SWFInfo info;
-        FVM_SWFSoundSource source = {};
-        result = source_bytes(context, frames, work, decoded, info, source);
+        FVM_ClipSoundSource source;
+        result = source.read(context, frames, work);
         if (result != FVM_OK)
         {
             return result;
         }
-        FVM_SWFSoundSourceScope audio(context, source.bytes ? &source : 0);
+        FVM_SWFSoundSourceScope audio(context, source.get());
         const FVM_Value &value = found->second;
         unsigned long button = 0;
         if (value.type != FVM_VALUE_NUMBER ||

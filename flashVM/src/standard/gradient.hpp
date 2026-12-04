@@ -2,7 +2,7 @@
 #ifndef FVM_STANDARD_GRADIENT_HPP
 #define FVM_STANDARD_GRADIENT_HPP /* Include guard for gradient graph rendering. */
 #include "../core/runtime.hpp"
-#include "../render/stroke_constants.h"
+#include "../render/stroke_caps.hpp"
 #include "../render/movie_raster.h"
 #include "flashvm/gradient.h"
 
@@ -17,7 +17,7 @@ FVM_Result fvm_movieclip_gradient_draw(FVM_Context *,
                                        const double add[4],
                                        int even_odd,
                                        double stroke_width = 0,
-                                       unsigned cap = FVM_STROKE_CAP_ROUND,
+                                       FVM_StrokeCaps cap = FVM_STROKE_CAP_ROUND,
                                        unsigned join = FVM_STROKE_JOIN_ROUND, FVM_MovieRaster *recording = 0,
                                      double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT);
 /* Copy ActionScript gradient arguments into managed drawing state without borrowing arrays. */

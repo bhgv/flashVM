@@ -168,6 +168,58 @@ def check_loaded_child(executable, root):
                 raise AssertionError((mode, "sound IDs were not active concurrently", run.stderr))
 
 
+def loaded_linked_movie(named_stop):
+    """EN: Export the child's own sound, with optional named stop on its second frame.
+    RU: Экспортировать звук дочернего фильма с необязательной остановкой по имени во втором кадре.
+    """
+    frames = 22050 if named_stop else 4410
+    samples = struct.pack("<hh", 0, -8000) * frames
+    contents = tag(14, struct.pack("<HBI", 7, 0x3F, frames) + samples)
+    contents += tag(56, struct.pack("<HH", 1, 7) + b"bell\x00")
+    actions = push("speaker", 0, "Sound") + b"\x40\x1d"
+    actions += method("attachSound", "bell") + method("setVolume", 50) + on_complete() + method("start")
+    contents += tag(12, actions + b"\x00") + tag(1)
+    contents += tag(12, (method("stop", "bell") if named_stop else b"") + b"\x07\x00") + tag(1)
+    body = rect(0, 640, 0, 640) + struct.pack("<HH", 12 * 256, 2) + contents + tag(0)
+    return b"FWS\x08" + struct.pack("<I", len(body) + 8) + body
+
+
+def check_loaded_linked(executable, root):
+    """EN: Check child linkage, natural completion and independent named stop through SDL PCM.
+    RU: Проверить связывание, естественное завершение и независимую остановку по имени через PCM SDL.
+    """
+    child_path = root / "loaded-child.swf"
+    path = root / "loaded-linked-root.swf"
+    actions = method_call("_root", "createEmptyMovieClip", "target", 1)
+    actions += global_call("loadMovie", "loaded-child.swf", "target")
+    for mode in ("interpreter", "jit"):
+        for root_left in (0, 11000):
+            path.write_bytes(loaded_movie(root_left, 0, actions))
+            child_path.write_bytes(loaded_linked_movie(bool(root_left)))
+            trace = str(root / f"loaded-linked-{mode}-{root_left}")
+            run = subprocess.run(
+                [executable, "--" + mode, "--frames", "8", "--loads", "2",
+                 "--finite-audio-tails", "--stats", str(path)],
+                env=dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_RENDER_DRIVER="software",
+                         SDL_AUDIODRIVER="dummy", FVM_AUDIO_TRACE=trace),
+                capture_output=True, text=True, timeout=10,
+            )
+            if mode == "jit" and "requested JIT backend unavailable" in run.stderr:
+                break
+            if run.returncode or "audio_device=1" not in run.stderr or "sound_events=2" not in run.stderr:
+                raise AssertionError(run.stderr)
+            with wave.open(trace + ".wav") as source:
+                samples = source.readframes(source.getnframes())
+            pairs = list(struct.iter_unpack("<hh", samples))
+            left = [l_value for l_value, _ in pairs if l_value]
+            right = [r_value for _, r_value in pairs if r_value]
+            if root_left:
+                if left != [root_left] * 24000 or not 0 < len(right) < 12000 or (root_left, -4000) not in pairs:
+                    raise AssertionError((mode, len(left), len(right), run.stderr))
+            elif left != [-4000] * 4800 or right != [-4000] * 4800:
+                raise AssertionError((mode, len(left), len(right), run.stderr))
+
+
 def main(executable):
     with tempfile.TemporaryDirectory(prefix="flashvm-linked-sound-") as directory:
         root = Path(directory)
@@ -198,6 +250,7 @@ def main(executable):
                 raise AssertionError((mode, len(audio), audio[:5], audio[-5:], run.stderr))
         check_child(executable, root)
         check_loaded_child(executable, root)
+        check_loaded_linked(executable, root)
         muted = subprocess.run(
             [executable, "--interpreter", "--mute", "--frames", "4", "--stats", str(path)],
             env=dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_RENDER_DRIVER="software",

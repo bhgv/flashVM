@@ -132,11 +132,26 @@ current and insertion formats again.
 
 SWF 8 embedded outlines use signed pair adjustments within a shaping run
 when the format's `kerning` flag is true. A uniform HTML `<font kerning="1">`
-setting also enables pair adjustments for the current text.
-Font exports for other movies and advanced hinting remain open.
+setting also enables pair adjustments for the current text. Advanced hinting
+remains open.
 [Outline encoder](../src/swf/outline_face.cpp) ·
 [Placement](../src/standard/authored_text.cpp) ·
 [Embedded-field test](../tests/swf_embedded_edit_text.cpp)
+
+## Share embedded fonts across SWFs
+
+Export a `DefineFont2` or `DefineFont3` face with `ExportAssets` in the source
+SWF. In the consumer, `ImportAssets` and `ImportAssets2` bind the linkage name
+to a local font ID. An authored `DefineEditText` can use that ID. A script field
+with `embedFonts = true` can select the same face by family. The Flash 8 profile
+also accepts the linkage name in `TextFormat.font` and preserves its spelling
+when read back. Linkage lookup folds ASCII letter case like family lookup.
+Flash Player 7.0.19 and 8.0.22 both used the imported contours for the authored
+and scripted fields. The linkage-name selection was observed on 8.0.22.
+Imported font IDs in static `DefineText` and `DefineText2` remain open.
+[Shared library resolution](../src/swf/movieclip_timeline.cpp) ·
+[Font linkage lookup](../src/standard/text_embedded_font.cpp) ·
+[Shared-font regression](../tests/swf_shared_font_tests.inc)
 
 The [static-text regression](../tests/swf_static_text.cpp) imports independent
 SWF 2, 3 and 8 records, checks the glyph colors, fractional positions and

@@ -3,11 +3,16 @@
  * RU: Конструктор LoadVars, кодирование и разбор форм и отправка GET для AVM1.
  */
 #include "data_internal.hpp"
+#include "../movieclip_storage.hpp"
 #include "../xml/xml_internal.hpp"
 #include "../url_encoding.hpp"
+#include "../../core/native_call_guard.hpp"
 #include "../../core/string_internal.hpp"
+#include "flashvm/avm1.h"
+#include "flashvm/avm1_data.h"
 #include "flashvm/property.h"
 #include <cstring>
+#include <new>
 
 namespace
 {
@@ -29,6 +34,17 @@ FVM_Result append(fvm_detail::vector<char> &bytes, const char *input, size_t siz
 }
 
 
+/* EN: Distinguish an installed display-list name from an ActionScript variable alias.
+ * RU: Отличить имя элемента списка отображения от ссылки в переменной ActionScript. */
+bool display_binding(FVM_Object *clip, const fvm_detail::string &key, FVM_Object *value)
+{
+    FVM_Value name;
+    return value->resource_kind == FVM_RESOURCE_MOVIECLIP && fvm_movieclip_storage::parent(value) == clip &&
+        fvm_movieclip_storage::field(value, "_name", name) == FVM_OK && name.type == FVM_VALUE_STRING &&
+        fvm_string_size(name) == key.size() && !std::memcmp(name.string, key.data(), key.size());
+}
+
+
 /* [GC:] EN: Return a VM-owned copy of the encoded bytes.
  * RU: Вернуть копию закодированных байтов, принадлежащую VM. */
 FVM_Result publish(FVM_Context *context, const fvm_detail::vector<char> &bytes, FVM_Value *out)
@@ -40,17 +56,18 @@ FVM_Result publish(FVM_Context *context, const fvm_detail::vector<char> &bytes, 
 
 /* [GC:] EN: Convert value to the AVM1 URL encoding and append it to bytes.
  * RU: Преобразовать value в кодировку URL AVM1 и добавить к bytes. */
-FVM_Result field(FVM_Context *context, FVM_Object *self, const FVM_Value &value, fvm_detail::vector<char> &bytes)
+FVM_Result field(FVM_Context *context, const FVM_Value &value, fvm_detail::vector<char> &bytes, bool timeline)
 {
     FVM_Value encoded;
-    const FVM_Result result = fvm_builtin_escape(context, self, 1, &value, &encoded, 0);
+    const FVM_Result result = timeline ? fvm_form_escape(context, value, &encoded) :
+        fvm_builtin_escape(context, 0, 1, &value, &encoded, 0);
     return result == FVM_OK ? append(bytes, encoded.string, fvm_string_size(encoded)) : result;
 }
 
 
 /* [GC:] EN: Encode enumerable own data fields from a stable snapshot of self.
  * RU: Кодировать собственные перечисляемые поля из снимка self. */
-FVM_Result to_string(FVM_Context *context, FVM_Object *self, unsigned int, const FVM_Value *, FVM_Value *out, void *)
+FVM_Result encode_form(FVM_Context *context, FVM_Object *self, FVM_Value *out, bool timeline)
 {
     if (!self || self->owner != context)
     {
@@ -68,6 +85,12 @@ FVM_Result to_string(FVM_Context *context, FVM_Object *self, unsigned int, const
         {
             continue;
         }
+        if (timeline && i->second.type == FVM_VALUE_OBJECT &&
+            (i->second.object->invocable.callback || i->second.object->constructable.callback ||
+             display_binding(self, i->first, i->second.object)))
+        {
+            continue;
+        }
         FVM_Result result = work.step();
         if (result == FVM_OK && !bytes.empty())
         {
@@ -80,7 +103,7 @@ FVM_Result to_string(FVM_Context *context, FVM_Object *self, unsigned int, const
         }
         if (result == FVM_OK)
         {
-            result = field(context, self, name, bytes);
+            result = field(context, name, bytes, timeline);
         }
         if (result == FVM_OK)
         {
@@ -88,7 +111,7 @@ FVM_Result to_string(FVM_Context *context, FVM_Object *self, unsigned int, const
         }
         if (result == FVM_OK)
         {
-            result = field(context, self, i->second, bytes);
+            result = field(context, i->second, bytes, timeline);
         }
         if (result != FVM_OK)
         {
@@ -96,6 +119,14 @@ FVM_Result to_string(FVM_Context *context, FVM_Object *self, unsigned int, const
         }
     }
     return publish(context, bytes, out);
+}
+
+
+/* [GC:] EN: Encode a LoadVars receiver as its script-visible string.
+ * RU: Закодировать получатель LoadVars в строку для ActionScript. */
+FVM_Result to_string(FVM_Context *context, FVM_Object *self, unsigned int, const FVM_Value *, FVM_Value *out, void *)
+{
+    return encode_form(context, self, out, false);
 }
 
 
@@ -242,6 +273,39 @@ const Binding bindings[] = { /* LoadVars callbacks, append without renumbering. 
     {4961, "toString", to_string, 0},
     {4962, "decode", decode, 0x0100U},
     {4963, "sendAndLoad", send_load, 0}};
+}
+
+
+/* [GC:] EN/RU: See flashvm/avm1_data.h. / См. flashvm/avm1_data.h. */
+extern "C" FVM_Result fvm_avm1_encode_movie_variables(FVM_Context *context, FVM_Object *clip,
+    const FVM_Value *url, unsigned int method, FVM_Value *out)
+{
+    if (!context || !clip || clip->owner != context || clip->resource_kind != FVM_RESOURCE_MOVIECLIP ||
+        !url || url->type != FVM_VALUE_STRING || fvm_validate_value(context, url) != FVM_OK || !out ||
+        (method != FVM_AVM1_URL_METHOD_GET && method != FVM_AVM1_URL_METHOD_POST))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    try
+    {
+        FVM_NativeCallGuard guard(context);
+        FVM_Value form;
+        const FVM_Result result = encode_form(context, clip, &form, true);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        if (method == FVM_AVM1_URL_METHOD_GET)
+        {
+            return query(context, *url, form, out);
+        }
+        *out = form;
+        return FVM_OK;
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
 }
 
 

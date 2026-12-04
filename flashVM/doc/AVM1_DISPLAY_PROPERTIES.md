@@ -4,18 +4,20 @@ v0.113 adds ActionGetProperty (0x22) and ActionSetProperty (0x23). Numeric
 index coercion precedes target resolution, then writable value coercion. Direct
 MovieClip arguments bypass string conversion; other arguments resolve counted
 paths relative to the current target or activation base after invalid selection.
-An empty path selects only a valid current target. Invalid indices/targets give
-undefined on reads and no change on writes. Invalid/read-only writes do not
-coerce their value under the current Flash Player 7/8 policy; later player
-behavior and selectable profiles remain open.
+An empty path selects only a valid current target. An invalid target yields
+undefined on reads and skips value coercion on writes. For a valid target,
+Flash Player 7 and 8 coerce values numerically for frame-count, mouse-coordinate
+and unknown indices, including when a write has no resulting mutation. Values
+for target, drop target and URL skip this conversion.
 
 Implemented/tested indices: 0 _x, 1 _y, 2 _xscale, 3 _yscale, 4 _currentframe,
 5 _totalframes, 6 _alpha, 7 _visible, 10 _rotation, 11 _target, 12 _framesloaded,
 13 _name. v0.327 also supports 20 _xmouse and 21 _ymouse through the shared
 clip-local pointer query (CLIP_POINTER.md). v0.379 adds indexed vector dimension
 reads 8/9 (MOVIECLIP_INDEXED_SIZE.md); v0.385 adds vector dimension writes
-(MOVIECLIP_DIMENSION_WRITES.md). Quality indices 16/19 now use the shared context policy ([quality contract](STAGE_QUALITY.md#script-quality-properties)). Remaining system/media
-fields 14/15/17/18 explicitly return [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48) for a valid target. Pointer reads
+(MOVIECLIP_DIMENSION_WRITES.md). Quality indices 16/19 now use the shared context policy ([quality contract](STAGE_QUALITY.md#script-quality-properties)).
+Index 15 reads the content URL. Drop-target reads return
+[FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). Pointer reads
 project the context position through the inverse world matrix; other scalar reads use stored intrinsic fields;
 frame counts and slash target use native state. Visibility reads a boolean.
 Position writes truncate to twips with Int32 saturation; coordinate infinities
@@ -25,7 +27,15 @@ its own versioned conversion policy. Non-coordinate
 infinities remain unsupported. Name writes use AVM1 string coercion, with a
 numeric NaN name becoming "0" in SWF 7–8. Full rename binding reconciliation,
 public named-member intrinsic behavior and complete matrix/field semantics are
-not certified by these indexed actions.
+tested separately.
+
+`_focusrect` (17) reads the stage setting in SWF 4/5 and on a top-level
+clip. The stage default is true and SWF 4/5 expose it as a number. Other
+clips return their own Boolean override or null for inherited focus behavior.
+`_soundbuftime` (18) reads and writes signed whole seconds shared by clips
+in the context, initially 5. NaN, null and undefined leave that setting
+unchanged. These fields provide AVM1 property state. Keyboard focus drawing
+and playback buffering have separate acceptance.
 
 [GC:] The resolved clip and converted values have temporary roots across later
 script coercion. A regression detaches the selected child during valueOf,
@@ -45,7 +55,17 @@ readonly/no-op поведение и сохранение отсоединённ
 размеров 8/9 (MOVIECLIP_INDEXED_SIZE.ru.md), в v0.385 — индексная запись
 (MOVIECLIP_DIMENSION_WRITES.ru.md). Системные индексы
 16/19 реализованы через общее качество контекста ([контракт](STAGE_QUALITY.md#свойства-качества));
-14/15/17/18 ещё явно не поддерживаются. Полный named-member
+Индекс 15 читает URL фильма. Чтение цели перетаскивания пока не поддерживается.
+При существующем клипе Flash Player 7 и 8 численно преобразуют значение
+записи в счётчик кадров, координату указателя или неизвестный индекс.
+При отсутствующем клипе преобразование значения пропускается.
+
+`_focusrect` (17) хранит настройку сцены для SWF 4/5 и клипа верхнего уровня.
+Начальное значение истинно. Для SWF 4/5 оно представлено числом.
+Дочерние клипы имеют собственное логическое значение или null при
+наследовании. `_soundbuftime` (18) хранит общее для контекста целое число
+секунд со знаком, исходно 5. Значения NaN, null и undefined игнорируются.
+Отрисовка фокуса и буферизация звука проверяются отдельно. Полный named-member
 контракт и согласование имени с родительскими bindings остаются открытыми.
 
 avm1_display_properties and C89 avm1_target_api are the new tests. All 276 core

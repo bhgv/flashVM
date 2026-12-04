@@ -255,6 +255,8 @@ FVM_Result load_external(FVM_Context *context, FVM_Object *self, unsigned int ar
     data->properties[progressive_key] = autoplay;
     fvm_value_boolean(&data->properties[failed_key], 0);
     state->indexed[SOURCE] = object(0);
+    state->indexed[SOURCE_FRAMES] = object(0);
+    state->indexed[SOURCE_LIBRARY] = object(0);
     state->indexed[SOUND_ID] = number(0);
     fvm_value_undefined(&state->indexed[DURATION]);
     return result;

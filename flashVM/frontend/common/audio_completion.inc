@@ -4,17 +4,17 @@
  */
 
 
-/* EN: Cancel matching tickets under the worker mutex. Zero selectors are wildcards.
- * RU: Отменить совпавшие билеты под мьютексом. Нулевые селекторы принимают все. */
+/* EN: Cancel matching tickets under the worker mutex. A nonzero ID selects its source dictionary.
+ * RU: Отменить совпавшие билеты под мьютексом. Ненулевой ID выбирает словарь своего источника. */
 static void cancel_completions(FVM_DesktopAudio *audio, unsigned long instance, unsigned long scope,
-    unsigned int id)
+    unsigned long source, unsigned int id)
 {
     size_t i;
     for (i = 0; i < FVM_DESKTOP_AUDIO_COMPLETIONS; ++i)
     {
         FVM_DesktopSoundCompletion *entry = &audio->completions[i];
         if ((!instance || entry->instance == instance) && (!scope || entry->scope == scope) &&
-            (!id || entry->sound_id == id))
+            (!id || (entry->source == source && entry->sound_id == id)))
         {
             entry->instance = 0;
         }
@@ -110,6 +110,7 @@ static FVM_Result submit_linked_voice(FVM_DesktopAudio *audio, FVM_SWFSoundVoice
         slot->instance = request->instance;
         slot->ticket = request->ticket;
         slot->scope = request->scope;
+        slot->source = request->source;
         slot->sound_id = request->sound_id;
         slot->end_frame = cursor + duration;
         slot->streaming = request->stream_open != 0;

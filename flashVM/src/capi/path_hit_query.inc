@@ -11,7 +11,8 @@ struct Query
     double x, y;        /* Query coordinates in the same space as path commands. */
     double radius;      /* Half the requested stroke width; zero selects filled contours. */
     bool styled;        /* Explicit private cap/join policy; public queries retain legacy distances. */
-    unsigned cap, join; /* Validated stroke selectors. */
+    FVM_StrokeCaps cap;  /* Styles of the first and last endpoints. */
+    unsigned join;      /* Form of the turns between segments. */
     double miter_limit; /* Maximum distance of the outer corner in half stroke widths. */
     bool segment;       /* Whether this contour has a nonzero tangent. */
     double first_x, first_y, first_dx, first_dy; /* Initial point and unit tangent. */
@@ -28,7 +29,7 @@ struct Query
           double py,
           double width,
           bool selected = false,
-          unsigned selected_cap = FVM_STROKE_CAP_ROUND,
+          FVM_StrokeCaps selected_cap = FVM_STROKE_CAP_ROUND,
           unsigned selected_join = FVM_STROKE_JOIN_ROUND,
           bool measure = false,
           double selected_limit = FVM_STROKE_MITER_DEFAULT_LIMIT)
@@ -201,16 +202,30 @@ struct Query
     }
 
 
-    /* Include only the outward half-width square extension at an open endpoint. */
-    void endpoint(double ax, double ay, double ux, double uy)
+    /* EN: Include the chosen cap at (ax,ay), with (ux,uy) pointing out of the path.
+     * RU: Учесть выбранный торец в (ax,ay) с направленной наружу касательной (ux,uy). */
+    void endpoint(double ax, double ay, double ux, double uy, unsigned style)
     {
-        if (cap == FVM_STROKE_CAP_ROUND)
+        if (style == FVM_STROKE_CAP_ROUND)
         {
-            point(ax - radius, ay - radius);
-            point(ax + radius, ay + radius);
-            disk(ax, ay);
+            if (tracking)
+            {
+                const double dx[] = {1, 0, -1, 0};
+                const double dy[] = {0, 1, 0, -1};
+                for (unsigned index = 0; index < sizeof(dx) / sizeof(dx[0]); ++index)
+                {
+                    if (dx[index] * ux + dy[index] * uy >= 0)
+                    {
+                        point(ax + radius * dx[index], ay + radius * dy[index]);
+                    }
+                }
+            }
+            if ((x - ax) * ux + (y - ay) * uy >= 0)
+            {
+                disk(ax, ay);
+            }
         }
-        else if (cap == FVM_STROKE_CAP_SQUARE)
+        else if (style == FVM_STROKE_CAP_SQUARE)
         {
             point(ax + radius * (ux - uy), ay + radius * (uy + ux));
             point(ax + radius * (ux + uy), ay + radius * (uy - ux));
@@ -235,8 +250,8 @@ struct Query
             }
             else
             {
-                endpoint(first_x, first_y, -first_dx, -first_dy);
-                endpoint(last_x, last_y, last_dx, last_dy);
+                endpoint(first_x, first_y, -first_dx, -first_dy, cap.start);
+                endpoint(last_x, last_y, last_dx, last_dy, cap.end);
             }
         }
         segment = false;

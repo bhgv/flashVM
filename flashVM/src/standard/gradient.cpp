@@ -63,7 +63,7 @@ FVM_Result fvm_movieclip_gradient_draw(FVM_Context *c,
                                        const double add[4],
                                        int even_odd,
                                        double stroke_width,
-                                       unsigned cap,
+                                       FVM_StrokeCaps cap,
                                        unsigned join, FVM_MovieRaster *recording,
                                      double miter_limit)
 {

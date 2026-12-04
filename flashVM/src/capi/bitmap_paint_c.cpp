@@ -233,13 +233,13 @@ FVM_Result fvm_path_bitmap_paint_quality(const FVM_Path *path,
                                          double width,
                                          int even_odd,
                                          bool antialias,
-                                         unsigned cap,
+                                         FVM_StrokeCaps cap,
                                          unsigned join,
                                          double miter_limit)
 {
     FVM_Affine inverse;
     FVM_PathBounds bounds;
-    if (cap > FVM_STROKE_CAP_SQUARE || join > FVM_STROKE_JOIN_MITER ||
+    if (!cap.valid() || join > FVM_STROKE_JOIN_MITER ||
         !(miter_limit >= FVM_STROKE_MITER_MIN_LIMIT && miter_limit <= FVM_STROKE_MITER_MAX_LIMIT) ||
         !(width >= 0 && width <= FVM_BITMAP_STROKE_MAX_WIDTH) ||
         !validate(path, destination, paint, even_odd, inverse, bounds))

@@ -2,7 +2,7 @@
 #ifndef FVM_BITMAP_FILL_HPP
 #define FVM_BITMAP_FILL_HPP /* Include guard for managed bitmap fill bridges. */
 #include "../core/runtime.hpp"
-#include "../render/stroke_constants.h"
+#include "../render/stroke_caps.hpp"
 #include "../render/movie_raster.h"
 #include "flashvm/bitmap_paint.h"
 
@@ -22,7 +22,7 @@ FVM_Result fvm_movieclip_bitmap_draw(FVM_Context *,
                                      const double *,
                                      int,
                                      double stroke_width = 0,
-                                     unsigned cap = FVM_STROKE_CAP_ROUND,
+                                     FVM_StrokeCaps cap = FVM_STROKE_CAP_ROUND,
                                      unsigned join = FVM_STROKE_JOIN_ROUND, FVM_MovieRaster *recording = 0,
                                      double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT);
 #endif

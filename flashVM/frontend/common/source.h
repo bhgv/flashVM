@@ -68,8 +68,9 @@ FVM_DESKTOP_API int fvm_desktop_loader_init(FVM_DesktopLoader *out);
      * Same UI-thread, scalar options, static error and 0/1/2 status rules as memory run.
      * Caller storage remains borrowed/immutable until return; no concurrent/reentrant runs.
      * GetURL2 LOAD_TARGET resolves clip paths; LOAD_VARIABLES assigns decoded form fields.
-     * GET/no-method only; POST/browser navigation are unsupported. Child import uses the
-     * strict current SWF subset. Native FIFO targets are pinned until safe-point delivery.
+     * The built-in HTTP providers support explicit GET and POST with timeline fields.
+     * A custom fetch callback receives GET requests only. Browser navigation is unsupported.
+     * Child import uses the strict SWF subset. FIFO targets are pinned through owner delivery.
      * Memory defaults to the executable directory, URL to each loaded movie's canonical URL.
      * An absolute memory source location explicitly overrides platform path discovery. */
 FVM_DESKTOP_API int fvm_desktop_run_source(const FVM_DesktopOptions *options,

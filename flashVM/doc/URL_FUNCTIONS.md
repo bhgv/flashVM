@@ -13,7 +13,7 @@ from ECMAScript/AS3 escape. Unicode byte encoding was also compared with the
 that implementation is supporting comparison, not an original-player oracle.
 No dependency or upstream source is imported.
 
-Implementation: [`fvm_builtin_escape`](../src/standard/url_encoding.cpp#L178) / [`fvm_builtin_unescape`](../src/standard/url_encoding.cpp#L186); public invocation uses [`fvm_call`](../include/flashvm/value.h#L204) or [`fvm_function_invoke`](../include/flashvm/function.h#L79).
+Implementation: [`fvm_builtin_escape`](../src/standard/url_encoding.cpp#L183) / [`fvm_builtin_unescape`](../src/standard/url_encoding.cpp#L191); public invocation uses [`fvm_call`](../include/flashvm/value.h#L204) or [`fvm_function_invoke`](../include/flashvm/function.h#L79).
 
 ## Accepted profile
 
@@ -88,8 +88,8 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_builtin_escape` | function | [src/standard/url_encoding.cpp:178](../src/standard/url_encoding.cpp#L178) |
-| `fvm_builtin_unescape` | function | [src/standard/url_encoding.cpp:186](../src/standard/url_encoding.cpp#L186) |
+| `fvm_builtin_escape` | function | [src/standard/url_encoding.cpp:183](../src/standard/url_encoding.cpp#L183) |
+| `fvm_builtin_unescape` | function | [src/standard/url_encoding.cpp:191](../src/standard/url_encoding.cpp#L191) |
 | `fvm_call` | function | [include/flashvm/value.h:204](../include/flashvm/value.h#L204) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `fvm_function_invoke` | function | [include/flashvm/function.h:79](../include/flashvm/function.h#L79) |

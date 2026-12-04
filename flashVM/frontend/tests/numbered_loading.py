@@ -35,7 +35,7 @@ def startup():
     )
     first += push("_root.level") + b"\x1c" + push(1, "unloadMovieNum") + b"\x3d\x17"
     first += require("_root.coerced", 1)
-    first += global_call("loadMovieNum", "nested/next.swf", "0", "GET")
+    first += global_call("loadMovieNum", "nested/next.swf", "0")
     return swf([first, push("old root continued after replacement") + b"\x2a"])
 
 
@@ -88,7 +88,7 @@ def positive_levels():
     ready += equal("_level8.answer", "empty level") + b"\x10"
     checks = require("_level7.query", "from number") + require("_level9.query", "from url2")
     checks += require("_level11.query", "from literal")
-    checks += global_call("loadVariablesNum", "numbered.txt", 7, "GET")
+    checks += global_call("loadVariablesNum", "numbered.txt", 7)
     checks += url2("both.txt", "_level9", 0xC0)
     checks += store("_root.phase", push(1))
     second += when(equal("_root.phase", 0) + ready + b"\x10", checks)
@@ -135,7 +135,7 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     player, mode = sys.argv[1:]
     player = str(Path(player).resolve())
-    env = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_RENDER_DRIVER="software")
+    env = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_RENDER_DRIVER="software", NO_PROXY="127.0.0.1")
     with tempfile.TemporaryDirectory() as folder:
         folder = Path(folder)
         (folder / "nested").mkdir()

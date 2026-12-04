@@ -7,8 +7,7 @@
 #include "flashvm/avm1_shared_object.h"
 
 
-/* EN: Read, replace or remove one record under the desktop's per-user storage directory.
- * RU: Прочитать, заменить или удалить запись в каталоге данных пользователя.
- */
-FVM_Result fvm_desktop_shared_storage(const FVM_AVM1SharedObjectRequest *, void *);
+/* EN: Bind the desktop store and its configured SOL format to this owner context.
+ * RU: Назначить контексту-владельцу настольное хранилище и выбранный формат SOL. */
+FVM_Result fvm_desktop_shared_install(FVM_Context *);
 #endif

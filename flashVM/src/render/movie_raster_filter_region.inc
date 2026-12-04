@@ -174,7 +174,7 @@ LayerBounds measure_paints(const FVM_MovieRaster &job)
             const double factor = fvm_stroke_extent_factor(paint.cap, paint.join, paint.miter_limit);
             const double extra = radius * (factor - 1.0);
             grow_bounds(next.coverage, extra, extra);
-            if (paint.width > 0 && paint.join == FVM_STROKE_JOIN_MITER)
+            if (paint.width > 0 && (paint.join == FVM_STROKE_JOIN_MITER || paint.cap.start != paint.cap.end))
             {
                 FVM_PathBounds stroke;
                 int has_segments = 0;

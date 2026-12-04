@@ -108,6 +108,16 @@ with tempfile.TemporaryDirectory() as directory:
     path.write_bytes(movie(tag(12, legacy) + tag(1) + tag(1) + tag(0), version=4))
     run(["--timeline", "1", str(path)], 0, b"1\n#ERROR#\ntrue\nInfinity\n1\n#ERROR#\n")
 
+    # Original players reject incomplete numeric setting strings even in SWF 4.
+    # Оригинальные плееры отклоняют неполные числа в настройках и для SWF 4.
+    settings = b""
+    for selector, value in [(16, "bad"), (17, "bad"), (18, "bad"), (18, "12suffix"), (18, "2.75")]:
+        property_key = text("") + integer(selector)
+        settings += property_key + text(value) + b"\x23" + property_key + b"\x22\x26"
+    path = root / "legacy-settings.swf"
+    path.write_bytes(movie(tag(12, settings + b"\0") + tag(1) + tag(1) + tag(0), version=4))
+    run(["--timeline", "1", str(path)], 0, b"1\n1\n5\n5\n2\n")
+
     inner = text("binding") + b"\x1c\x26" + text("binding") + text("changed") + b"\x1d"
     outer = text("binding") + text("captured") + b"\x3c" + function("", inner) + b"\x3e"
     legacy = function("make", outer)

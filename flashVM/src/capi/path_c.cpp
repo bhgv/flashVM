@@ -22,6 +22,7 @@
 #include "agg_rasterizer_scanline_aa.h"
 #include "agg_scanline_u.h"
 #include "agg_gamma_functions.h"
+#include "path_agg_caps.inc"
 
 #elif defined(FVM_HAS_CAIRO)
 #include "cairo.h"
@@ -339,13 +340,13 @@ FVM_Result fvm_path_draw_quality(const FVM_Path *p,
                                  double width,
                                  int even_odd,
                                  bool antialias,
-                                 unsigned cap,
+                                 FVM_StrokeCaps cap,
                                  unsigned join,
                                  double miter_limit)
 {
     (void)antialias; /* NO_GRAPHICS validates inputs but has no backend policy to apply. */
     if (!p || !valid_surface(s) || !(width >= 0 && width <= 4096) || (even_odd != 0 && even_odd != 1) ||
-        cap > FVM_STROKE_CAP_SQUARE || join > FVM_STROKE_JOIN_MITER ||
+        !cap.valid() || join > FVM_STROKE_JOIN_MITER ||
         !(miter_limit >= FVM_STROKE_MITER_MIN_LIMIT && miter_limit <= FVM_STROKE_MITER_MAX_LIMIT))
     {
         return FVM_INVALID_ARGUMENT;
@@ -388,11 +389,11 @@ FVM_Result fvm_path_mask_width_quality(const FVM_Path *p,
                                        double width,
                                        int even_odd,
                                        bool antialias,
-                                       unsigned cap,
+                                       FVM_StrokeCaps cap,
                                        unsigned join,
                                        double miter_limit)
 {
-    if (cap > FVM_STROKE_CAP_SQUARE || join > FVM_STROKE_JOIN_MITER ||
+    if (!cap.valid() || join > FVM_STROKE_JOIN_MITER ||
         !(miter_limit >= FVM_STROKE_MITER_MIN_LIMIT && miter_limit <= FVM_STROKE_MITER_MAX_LIMIT) || !p || !(width >= 0 && width <= 4096) ||
         !valid_surface(dst) || !valid_surface(src) || src->width != dst->width || src->height != dst->height)
     {

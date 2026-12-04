@@ -3,6 +3,7 @@
  * RU: Импорт проверенного SWF в контекст или отдельный MovieClip.
  */
 #include "timeline.hpp"
+#include "../standard/text_constants.h"
 #include "sound_source.hpp"
 #include "decode.hpp"
 #include "font.hpp"
@@ -149,19 +150,33 @@ FVM_Result resolve_names(ImportSession &session, const char *base, const fvm_det
                 return result;
             }
         }
+        typedef fvm_detail::map<fvm_detail::string, FVM_Value> Properties;
         FVM_Object *names = library->properties["exports"].object;
+        const Properties::const_iterator font_names = library->properties.find(FVM_TEXT_LIBRARY_FONT_EXPORTS_KEY);
         for (size_t j = 0; j < request.names.size(); ++j)
         {
-            typedef fvm_detail::map<fvm_detail::string, FVM_Value> Properties;
-            const Properties::const_iterator match = names->properties.find(request.names[j].name);
-            if (match == names->properties.end() || match->second.type != FVM_VALUE_OBJECT || !match->second.object)
+            const fvm_detail::string &name = request.names[j].name;
+            const Properties::const_iterator visual = names->properties.find(name);
+            FVM_Object *definition = visual != names->properties.end() ? visual->second.object : 0;
+            const bool font = !definition;
+            if (font && font_names != library->properties.end())
+            {
+                const Properties &fonts = font_names->second.object->properties;
+                const Properties::const_iterator match = fonts.find(name);
+                if (match != fonts.end())
+                {
+                    definition = match->second.object;
+                }
+            }
+            if (!definition)
             {
                 return FVM_NOT_FOUND;
             }
             ImportedSymbol symbol;
             symbol.local = request.names[j];
-            symbol.definition = match->second.object;
+            symbol.definition = definition;
             symbol.library = library;
+            symbol.font = font;
             symbols.push_back(symbol);
         }
     }

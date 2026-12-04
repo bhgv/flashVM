@@ -105,7 +105,7 @@ static FVM_Result hit_test(const FVM_Path *path,
                            int even_odd,
                            int *out,
                            bool styled,
-                           unsigned cap,
+                           FVM_StrokeCaps cap,
                            unsigned join,
                            double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT,
                            FVM_PathBounds *extent = 0,
@@ -113,7 +113,7 @@ static FVM_Result hit_test(const FVM_Path *path,
 {
     if (!path || !out || !(x >= -2000000 && x <= 2000000 && y >= -2000000 && y <= 2000000) ||
         !(width >= 0 && width <= FVM_PATH_GEOMETRY_MAX_STROKE_WIDTH) || (even_odd != 0 && even_odd != 1) ||
-        cap > FVM_STROKE_CAP_SQUARE || join > FVM_STROKE_JOIN_MITER ||
+        !cap.valid() || join > FVM_STROKE_JOIN_MITER ||
         !(miter_limit >= FVM_STROKE_MITER_MIN_LIMIT && miter_limit <= FVM_STROKE_MITER_MAX_LIMIT))
     {
         return FVM_INVALID_ARGUMENT;
@@ -214,7 +214,7 @@ extern "C" FVM_Result fvm_path_hit_test(const FVM_Path *path, double x, double y
 
 /* Query selected private strokes independently of AGG/Cairo or a rendering surface. */
 FVM_Result fvm_path_hit_test_style(
-    const FVM_Path *path, double x, double y, double width, int even_odd, int *out, unsigned cap, unsigned join,
+    const FVM_Path *path, double x, double y, double width, int even_odd, int *out, FVM_StrokeCaps cap, unsigned join,
     double miter_limit)
 {
     return hit_test(path, x, y, width, even_odd, out, true, cap, join, miter_limit);
@@ -315,16 +315,16 @@ static FVM_Result round_stroke_bounds(const FVM_Path *path, double width, FVM_Pa
 
 /* Measure straight selected strokes or analytic round/round Bezier strokes. */
 FVM_Result fvm_path_stroke_bounds_style(
-    const FVM_Path *path, double width, unsigned cap, unsigned join, FVM_PathBounds *out, int *has_segments,
+    const FVM_Path *path, double width, FVM_StrokeCaps cap, unsigned join, FVM_PathBounds *out, int *has_segments,
     double miter_limit)
 {
     if (!path || !out || !has_segments || !(width > 0 && width <= FVM_PATH_GEOMETRY_MAX_STROKE_WIDTH) ||
-        cap > FVM_STROKE_CAP_SQUARE || join > FVM_STROKE_JOIN_MITER ||
+        !cap.valid() || join > FVM_STROKE_JOIN_MITER ||
         !(miter_limit >= FVM_STROKE_MITER_MIN_LIMIT && miter_limit <= FVM_STROKE_MITER_MAX_LIMIT))
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (cap == FVM_STROKE_CAP_ROUND && join == FVM_STROKE_JOIN_ROUND)
+    if (cap.start == FVM_STROKE_CAP_ROUND && cap.end == FVM_STROKE_CAP_ROUND && join == FVM_STROKE_JOIN_ROUND)
     {
         return round_stroke_bounds(path, width, out, has_segments);
     }

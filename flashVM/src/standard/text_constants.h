@@ -15,7 +15,9 @@
 #define FVM_TEXT_FIELD_EMBEDDED_KEY "_text_outline_face" /* Managed template retained for switching font modes. */
 #define FVM_TEXT_FIELD_CATALOG_KEY "_text_font_catalog" /* Private source movie catalog held by a TextField. */
 #define FVM_TEXT_LIBRARY_CATALOG_KEY "outline_faces" /* Catalog in a source SWF's managed library. */
+#define FVM_TEXT_LIBRARY_FONT_EXPORTS_KEY "font_exports" /* Linkage names for shared embedded faces. */
 #define FVM_TEXT_CATALOG_MISSING_KEY "missing_face" /* Empty outline source used for missing characters/families. */
+#define FVM_TEXT_CATALOG_LINKAGE_KEY "linked_names" /* Flash 8 font linkage lookup in a portable catalog. */
 #define FVM_TEXT_FIELD_EMBED_MODE_KEY "_text_embed_mode" /* Explicit embedded mode for scoped script fields. */
 #define FVM_TEXT_FIELD_TAB_AVERAGE_MULTIPLIER 4.0        /* AS2 default tab interval in average character widths. */
 #define FVM_TEXT_FIELD_TAB 0x09U /* Stored tabs require actual layout admission before edits publish. */

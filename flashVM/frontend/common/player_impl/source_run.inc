@@ -88,6 +88,11 @@ static int run_source(const FVM_DesktopOptions *options,
                 fetched = managed->fetch(FVM_DESKTOP_FETCH_CODE, reference, base, collect_movie,
                     &download, resolved, sizeof(resolved), managed->userdata);
             }
+            else if (navigation.pending && navigation.pending->http_fetch)
+            {
+                fetched = read_request_http(&navigation, navigation.pending, collect_movie, &download, resolved,
+                    sizeof(resolved));
+            }
             else
             {
                 fetched = policy.fetch ? policy.fetch(reference, base, collect_movie,
@@ -151,9 +156,8 @@ static int run_source(const FVM_DesktopOptions *options,
             SDL_free(executable_base);
         }
         /* The pending reference belongs to the previous VM and is no longer needed. */
-        free(navigation.pending);
-        free(navigation.pending_base);
-        navigation.pending = navigation.pending_base = 0;
+        free_request(navigation.pending);
+        navigation.pending = 0;
         status = play_bytes(&value, location, bytes, size, &quit, &navigation);
         free(file_bytes);
         free(download.bytes);
@@ -161,13 +165,12 @@ static int run_source(const FVM_DesktopOptions *options,
         {
             break;
         }
-        reference = navigation.pending;
-        base = navigation.pending_base;
+        reference = navigation.pending->url;
+        base = navigation.pending->base;
         kind = strstr(reference, "://") || (base && strstr(base, "://")) ? FVM_DESKTOP_SOURCE_URL
                                                                          : FVM_DESKTOP_SOURCE_FILE;
     }
-    free(navigation.pending);
-    free(navigation.pending_base);
+    free_request(navigation.pending);
     if (closed)
     {
         *closed = quit;

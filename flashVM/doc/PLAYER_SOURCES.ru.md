@@ -48,7 +48,7 @@ ctest --test-dir build-player -R 'player_memory|example_embedded' --output-on-fa
 [source.h](../frontend/common/source.h) содержит [FVM_DesktopSource](../frontend/common/source.h#L28) (kind, bytes,
 size, location), [FVM_DesktopLoader](../frontend/common/source.h#L55) (fetch, userdata, max_loads), [FVM_DesktopWrite](../frontend/common/source.h#L38)
 и [FVM_DesktopFetch](../frontend/common/source.h#L45). [fvm_desktop_loader_init](../frontend/common/source.h#L64) задаёт отсутствие транспорта и
-max_loads=1. [fvm_desktop_run_source](../frontend/common/source.h#L75) принимает MEMORY, FILE или URL; проверки
+max_loads=1. [fvm_desktop_run_source](../frontend/common/source.h#L76) принимает MEMORY, FILE или URL; проверки
 скалярных параметров, игнорирование плейлиста, коды/ошибки и UI-поток совпадают
 с memory run. Для FILE/URL bytes=null и size=0. Имя — 1..4096 байтов;
 max_loads — 1..1024 с учётом стартового фильма. Структуры и данные заимствуются
@@ -117,7 +117,7 @@ cmake --build build-player --target flashvm_player
 
 При встраивании C/C++ подключите player.h и http.h, инициализируйте options/loader,
 задайте source.kind=[FVM_DESKTOP_SOURCE_URL](../frontend/common/source.h#L10), bytes=null, size=0, location=URL;
-loader.fetch=[fvm_desktop_http_fetch](../frontend/common/http.h#L25), затем [fvm_desktop_run_source](../frontend/common/source.h#L75). Для стартового
+loader.fetch=[fvm_desktop_http_fetch](../frontend/common/http.h#L25), затем [fvm_desktop_run_source](../frontend/common/source.h#L76). Для стартового
 ресурса в программе выберите MEMORY и точный sizeof массива; тот же loader
 может обслуживать запросы из встроенного фильма. Относительная ссылка разрешается
 провайдером только при корректной HTTP(S)-базе источника.
@@ -262,7 +262,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_desktop_http_fetch` | function | [frontend/common/http.h:25](../frontend/common/http.h#L25) |
 | `fvm_desktop_loader_init` | function | [frontend/common/source.h:64](../frontend/common/source.h#L64) |
 | `fvm_desktop_run_memory` | function | [frontend/common/player.h:56](../frontend/common/player.h#L56) |
-| `fvm_desktop_run_source` | function | [frontend/common/source.h:75](../frontend/common/source.h#L75) |
+| `fvm_desktop_run_source` | function | [frontend/common/source.h:76](../frontend/common/source.h#L76) |
 | `fvm_desktop_shutdown` | function | [frontend/common/player.h:65](../frontend/common/player.h#L65) |
 | `FVM_DESKTOP_SOURCE_URL` | macro / define | [frontend/common/source.h:10](../frontend/common/source.h#L10) |
 | `FVM_DesktopFetch` | callback typedef | [frontend/common/source.h:45](../frontend/common/source.h#L45) |

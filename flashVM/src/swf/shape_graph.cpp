@@ -197,6 +197,10 @@ fvm_swf_shape_build(FVM_Context *c, const FVM_SWFShape &shape, FVM_Object **out,
         {
             part->properties["lineCap"] = number(paint.stroke_cap);
         }
+        if (paint.stroke_end_cap != paint.stroke_cap)
+        {
+            part->properties["lineEndCap"] = number(paint.stroke_end_cap);
+        }
         if (paint.stroke_join)
         {
             part->properties["lineJoin"] = number(paint.stroke_join);

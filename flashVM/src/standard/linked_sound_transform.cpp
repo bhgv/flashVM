@@ -157,6 +157,26 @@ FVM_Result copy_scope(FVM_Context *context, FVM_Object *data, FVM_ScriptSoundReq
 }
 
 
+/* [GC:] EN/RU: See linked_sound_state.hpp. / См. linked_sound_state.hpp. */
+FVM_Result copy_dictionary(FVM_Context *context, FVM_Object *library, FVM_ScriptSoundRequest &request)
+{
+    if (!library || library->owner != context)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (!library->sound_scope)
+    {
+        if (context->script_sound_sequence == FVM_SCRIPT_SOUND_MAX_TICKET)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        library->sound_scope = ++context->script_sound_sequence;
+    }
+    request.source = library->sound_scope;
+    return FVM_OK;
+}
+
+
 /* [GC:] EN/RU: See script_sound.h. / См. script_sound.h. */
 extern "C" FVM_Object *fvm_clip_sound_root(FVM_Object *clip)
 {
@@ -187,20 +207,15 @@ extern "C" FVM_Result fvm_clip_sound_profile(FVM_Context *context, FVM_Object *c
     {
         using namespace fvm_movieclip_storage;
         FVM_Object *data = 0, *library = 0;
-        if (state(clip, data) != FVM_OK || private_object(data, "library", library) != FVM_OK ||
-            !library || library->owner != context)
+        if (state(clip, data) != FVM_OK || private_object(data, "library", library) != FVM_OK)
         {
             return FVM_INVALID_ARGUMENT;
         }
-        if (!library->sound_scope)
+        const FVM_Result dictionary = fvm_linked_sound::copy_dictionary(context, library, *out);
+        if (dictionary != FVM_OK)
         {
-            if (context->script_sound_sequence == FVM_SCRIPT_SOUND_MAX_TICKET)
-            {
-                return FVM_OUT_OF_MEMORY;
-            }
-            library->sound_scope = ++context->script_sound_sequence;
+            return dictionary;
         }
-        out->source = library->sound_scope;
     }
     FVM_Object *profile = clip_profile(clip);
     if (profile)

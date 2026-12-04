@@ -321,11 +321,11 @@ FVM_Result fvm_path_gradient_focal_quality(const FVM_Path *path,
                                            unsigned int interpolation,
                                            double focal,
                                            bool antialias,
-                                           unsigned cap,
+                                           FVM_StrokeCaps cap,
                                            unsigned join,
                                          double miter_limit)
 {
-    if (cap > FVM_STROKE_CAP_SQUARE || join > FVM_STROKE_JOIN_MITER ||
+    if (!cap.valid() || join > FVM_STROKE_JOIN_MITER ||
         !(miter_limit >= FVM_STROKE_MITER_MIN_LIMIT && miter_limit <= FVM_STROKE_MITER_MAX_LIMIT))
     {
         return FVM_INVALID_ARGUMENT;

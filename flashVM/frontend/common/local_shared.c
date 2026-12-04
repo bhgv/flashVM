@@ -25,6 +25,7 @@
 #define FVM_SHARED_KEY_CHUNK 96U /* Bytes per component keep hex names under native limits. */
 
 static const char shared_prefix[] = "shared-"; /* Separates records and key directories from other app files. */
+static char adobe_prefix[] = "shared-adobe-"; /* Identifies the explicit Adobe numbering namespace. */
 static const char hex[] = "0123456789abcdef";   /* Encode every key byte without path syntax. */
 
 
@@ -52,11 +53,13 @@ static int make_component(const char *path)
 }
 
 
-/* EN: Encode an opaque key beneath directory, creating key directories only for WRITE.
- * RU: Закодировать ключ внутри directory, создавая каталоги ключа только при WRITE. */
-static FVM_Result record_path(const char *directory, const FVM_AVM1SharedObjectRequest *request, char *out)
+/* EN: Encode a key beneath directory using the selected format's path prefix.
+ * RU: Закодировать ключ внутри directory с префиксом выбранного формата. */
+static FVM_Result record_path(const char *directory, const char *prefix,
+    const FVM_AVM1SharedObjectRequest *request, char *out)
 {
     size_t length = strlen(directory);
+    const size_t prefix_size = strlen(prefix);
     size_t position = 0;
     if (!length || length > FVM_DESKTOP_MAX_LOCATION)
     {
@@ -72,7 +75,7 @@ static FVM_Result record_path(const char *directory, const FVM_AVM1SharedObjectR
         {
             count = FVM_SHARED_KEY_CHUNK;
         }
-        if (1 + sizeof(shared_prefix) - 1 + 2 * count + strlen(suffix) > FVM_DESKTOP_MAX_LOCATION - length)
+        if (1 + prefix_size + 2 * count + strlen(suffix) > FVM_DESKTOP_MAX_LOCATION - length)
         {
             return FVM_UNSUPPORTED;
         }
@@ -80,8 +83,8 @@ static FVM_Result record_path(const char *directory, const FVM_AVM1SharedObjectR
         {
             out[length++] = '/';
         }
-        memcpy(out + length, shared_prefix, sizeof(shared_prefix) - 1);
-        length += sizeof(shared_prefix) - 1;
+        memcpy(out + length, prefix, prefix_size);
+        length += prefix_size;
         for (i = 0; i < count; ++i)
         {
             const unsigned char byte = (unsigned char)request->key[position++];
@@ -239,14 +242,15 @@ static FVM_Result write_record(const char *path, const FVM_AVM1SharedObjectReque
 }
 
 
-/* EN/RU: See local_shared.h. / См. local_shared.h. */
-FVM_Result fvm_desktop_shared_storage(const FVM_AVM1SharedObjectRequest *request, void *userdata)
+/* EN: Execute a bounded storage request in the format namespace selected at binding.
+ * RU: Выполнить ограниченный запрос в пространстве формата, выбранного при подключении. */
+static FVM_Result desktop_shared_storage(const FVM_AVM1SharedObjectRequest *request, void *userdata)
 {
     const char *directory = getenv("FLASHVM_SHARED_OBJECTS_DIR");
+    const char *prefix = userdata ? (const char *)userdata : shared_prefix;
     char *preference = 0;
     char path[FVM_DESKTOP_MAX_LOCATION + 1];
     FVM_Result result;
-    (void)userdata;
     if (!request || request->struct_size != sizeof(*request) || !request->key || !request->key_size ||
         request->operation > FVM_AVM1_SHARED_REMOVE)
     {
@@ -261,7 +265,7 @@ FVM_Result fvm_desktop_shared_storage(const FVM_AVM1SharedObjectRequest *request
     {
         return FVM_ERROR;
     }
-    result = record_path(directory, request, path);
+    result = record_path(directory, prefix, request, path);
     if (result == FVM_OK)
     {
         if (request->operation == FVM_AVM1_SHARED_READ && request->receive)
@@ -284,4 +288,21 @@ FVM_Result fvm_desktop_shared_storage(const FVM_AVM1SharedObjectRequest *request
     }
     SDL_free(preference);
     return result;
+}
+
+
+/* EN/RU: See local_shared.h. / См. local_shared.h. */
+FVM_Result fvm_desktop_shared_install(FVM_Context *context)
+{
+    const char *format = getenv("FLASHVM_SHARED_OBJECTS_FORMAT");
+    if (!format || !*format || !strcmp(format, "flashvm"))
+    {
+        return fvm_avm1_set_shared_object_storage(context, desktop_shared_storage, 0);
+    }
+    if (!strcmp(format, "adobe"))
+    {
+        return fvm_avm1_set_shared_object_storage_ex(context, desktop_shared_storage, adobe_prefix,
+            FVM_AVM1_SHARED_SOL_ADOBE);
+    }
+    return FVM_INVALID_ARGUMENT;
 }

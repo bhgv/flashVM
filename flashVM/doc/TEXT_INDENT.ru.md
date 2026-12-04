@@ -27,7 +27,7 @@ max(0, advance + отступ первой строки) без выравнив
 
 [FVM_TextLayout](../src/capi/text_layout_c.cpp#L16) владеет копиями глифов, метаданными и контурами; освобождение —
 [fvm_text_layout_destroy](../include/flashvm/text_layout.h#L99). [fvm_text_layout_path](../include/flashvm/text_layout.h#L199)/fvm_text_layout_glyph_path
-возвращают независимые [FVM_Path](../src/capi/path_c.cpp#L32), освобождаемые [fvm_path_destroy](../include/flashvm/path.h#L64) и способные
+возвращают независимые [FVM_Path](../src/capi/path_c.cpp#L33), освобождаемые [fvm_path_destroy](../include/flashvm/path.h#L64) и способные
 пережить шрифт/раскладку. Шрифт, текст и параметры заимствуются только на вызов.
 VM/GC не участвуют. Изменяемый шрифт требует сериализации доступа; неизменяемая
 раскладка допускает конкурентное чтение.
@@ -50,7 +50,7 @@ v0.895 применяет целый TextFormat.indent в [-4096,4096] к тек
 TextWidth/extent.width включают отступ первой строки, исключая поля абзаца;
 autoSize включает поля и gutter как раньше.
 
-[FVM_TEXT_STYLE_HAS_INDENT](../src/standard/text_constants.h#L39) сохраняет необязательное знаковое число после полей
+[FVM_TEXT_STYLE_HAS_INDENT](../src/standard/text_constants.h#L41) сохраняет необязательное знаковое число после полей
 абзаца. Старые записи получают ноль; публичные структуры и версия wire прежние.
 Текущий/будущий стили передаются отдельно; старые readers отвергают новый флаг.
 Восстановление проверяет соответствие флага, целые границы и отрицательную
@@ -73,13 +73,13 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_FONT_SHAPE_FLAGS` | macro / define | [include/flashvm/font.h:11](../include/flashvm/font.h#L11) |
-| `FVM_Path` | struct | [src/capi/path_c.cpp:32](../src/capi/path_c.cpp#L32) |
+| `FVM_Path` | struct | [src/capi/path_c.cpp:33](../src/capi/path_c.cpp#L33) |
 | `fvm_path_destroy` | function | [include/flashvm/path.h:64](../include/flashvm/path.h#L64) |
 | `fvm_text_layout_create_indented` | function | [include/flashvm/text_layout.h:142](../include/flashvm/text_layout.h#L142) |
 | `fvm_text_layout_create_spaced` | function | [include/flashvm/text_layout.h:122](../include/flashvm/text_layout.h#L122) |
 | `fvm_text_layout_destroy` | function | [include/flashvm/text_layout.h:99](../include/flashvm/text_layout.h#L99) |
 | `fvm_text_layout_glyph_path` | function | [include/flashvm/text_layout.h:218](../include/flashvm/text_layout.h#L218) |
 | `fvm_text_layout_path` | function | [include/flashvm/text_layout.h:199](../include/flashvm/text_layout.h#L199) |
-| `FVM_TEXT_STYLE_HAS_INDENT` | macro / define | [src/standard/text_constants.h:39](../src/standard/text_constants.h#L39) |
+| `FVM_TEXT_STYLE_HAS_INDENT` | macro / define | [src/standard/text_constants.h:41](../src/standard/text_constants.h#L41) |
 | `FVM_TextLayout` | struct | [src/capi/text_layout_c.cpp:16](../src/capi/text_layout_c.cpp#L16) |
 <!-- source-links:end -->

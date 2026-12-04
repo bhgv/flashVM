@@ -74,7 +74,9 @@ class Writer
     size_t reserved_;                          /* Geometrically grown backing capacity. */
     bool message_;                             /* Apply LocalConnection array snapshot rules. */
     bool remoting_;                            /* Apply HTTP remoting array snapshot rules. */
+    bool adobe_;                               /* Reserve SOL slot zero and track XML object references. */
     unsigned int reserved_refs_;              /* Reference slots for implicit packet containers. */
+    FVM_Object *record_root_;                  /* [GC:] Borrowed Adobe data container under the native barrier. */
     unsigned int version_;                    /* Version of the local source movie. */
     Aliases aliases_;                         /* Owned alias snapshot even if XML coercion runs script. */
     fvm_detail::map<unsigned long, unsigned long> refs_; /* Complex-object indices keyed by stable heap slot. */
@@ -264,53 +266,18 @@ class Writer
 #include "sol_remoting_array.inc"
 
 
-    /* [GC:] EN: Emit one complex value or its already assigned AMF0 reference.
-     * RU: Записать сложное значение или присвоенную ему ссылку AMF0. */
-    void complex(FVM_Object *object, Marker marker, unsigned int depth, const fvm_detail::string *alias = 0)
-    {
-        const unsigned long slot = (unsigned long)object->gc_slot;
-        const fvm_detail::map<unsigned long, unsigned long>::const_iterator prior = refs_.find(slot);
-        if (prior != refs_.end())
-        {
-            integer(REFERENCE, 1);
-            integer(prior->second, 2);
-            return;
-        }
-        const size_t index = refs_.size() + reserved_refs_;
-        require(index < FVM_SOL_MAX_REFERENCES, FVM_UNSUPPORTED);
-        refs_[slot] = (unsigned long)index;
-        if (marker == ARRAY && remoting_ && remoting_array(object, depth))
-        {
-            return;
-        }
-        integer(marker, 1);
-        if (alias)
-        {
-            text(alias->data(), alias->size(), 2);
-        }
-        if (marker == ARRAY)
-        {
-            require(object->resource_result_valid && object->resource_result.type == FVM_VALUE_NUMBER &&
-                object->resource_result.number >= 0 && object->resource_result.number <= FVM_SOL_ARRAY_MAX);
-            integer((unsigned long)object->resource_result.number, 4);
-        }
-        if (marker == ARRAY && (message_ || remoting_))
-        {
-            array_fields(object, depth + 1);
-        }
-        else
-        {
-            properties(object, depth + 1, false);
-        }
-        integer(0, 2);
-        integer(OBJECT_END, 1);
-    }
+#include "sol_write_reference.inc"
 
 
     /* [GC:] EN: Dispatch native data object serialization by its supported AMF0 marker.
      * RU: Выбрать сериализацию нативного объекта по поддерживаемому маркеру AMF0. */
     void data_object(FVM_Object *object, unsigned int depth)
     {
+        if (record_root_ && object == record_root_)
+        {
+            integer(UNSUPPORTED, 1);
+            return;
+        }
         const Marker marker = object_marker(context_, object);
         if (marker == OBJECT || marker == ARRAY)
         {
@@ -325,6 +292,10 @@ class Writer
         }
         else if (marker == XML)
         {
+            if (adobe_ && reference(object))
+            {
+                return;
+            }
             FVM_Value contents;
             const FVM_Result result = fvm_xml::stringify(context_, object, &contents);
             require(result == FVM_OK, result);
@@ -381,7 +352,9 @@ class Writer
     explicit Writer(FVM_Context *context, size_t limit = FVM_SOL_MAX_BYTES, bool message = false,
                     unsigned int version = 0, FVM_Object *registry = 0, bool remoting = false)
         : context_(context), little_(little_double()), limit_(limit), reserved_(0), message_(message),
-          remoting_(remoting), reserved_refs_(0), version_(version)
+          remoting_(remoting), adobe_(!message && !remoting &&
+              context->avm1_shared.sol_format == FVM_AVM1_SHARED_SOL_ADOBE), reserved_refs_(0), record_root_(0),
+          version_(version)
     {
         if (!message && !remoting)
         {
@@ -400,6 +373,11 @@ class Writer
         text(name.data(), name.size(), 2);
         integer(encoding, 4);
         const size_t header_size = bytes_.size();
+        if (adobe_)
+        {
+            record_root_ = object;
+            reserved_refs_ = 1;
+        }
         properties(object, 0, true);
         if (bytes_.size() == header_size)
         {
