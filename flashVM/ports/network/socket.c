@@ -388,3 +388,81 @@ void fvm_net_close(FVM_NetSocket *s)
 #endif
     free(s);
 }
+
+
+/* EN/RU: See socket.h. / См. socket.h. */
+int fvm_net_stream_poll(FVM_NetSocket *s, int writing, unsigned long timeout_ms)
+{
+    fd_set readers, writers;
+    struct timeval time;
+    int status;
+    if (!s || s->handle == FVM_NET_INVALID || timeout_ms > FVM_NET_MAX_MS)
+    {
+        return FVM_NET_STREAM_ERROR;
+    }
+#ifndef _WIN32
+    if (s->handle >= FD_SETSIZE)
+    {
+        return FVM_NET_STREAM_ERROR;
+    }
+#endif
+    FD_ZERO(&readers);
+    FD_ZERO(&writers);
+    FD_SET(s->handle, &readers);
+    if (writing)
+    {
+        FD_SET(s->handle, &writers);
+    }
+    time.tv_sec = (long)(timeout_ms / FVM_NET_MILLISECONDS);
+    time.tv_usec = (long)((timeout_ms % FVM_NET_MILLISECONDS) * FVM_NET_MICROSECONDS);
+#ifdef _WIN32
+    status = select(0, &readers, writing ? &writers : 0, 0, &time);
+#else
+    status = select(s->handle + 1, &readers, writing ? &writers : 0, 0, &time);
+#endif
+    if (status <= 0)
+    {
+        return status == 0 || net_retry() ? 0 : FVM_NET_STREAM_ERROR;
+    }
+    return (FD_ISSET(s->handle, &readers) ? FVM_NET_STREAM_READ : 0) |
+        (writing && FD_ISSET(s->handle, &writers) ? FVM_NET_STREAM_WRITE : 0);
+}
+
+
+/* EN/RU: See socket.h. / См. socket.h. */
+int fvm_net_stream_read(FVM_NetSocket *s, void *bytes, size_t size, size_t *received)
+{
+    int count;
+    if (!s || !bytes || !size || !received)
+    {
+        return FVM_NET_STREAM_ERROR;
+    }
+    count = (int)recv(s->handle, (char *)bytes, (int)(size > INT_MAX ? INT_MAX : size), 0);
+    if (count < 0)
+    {
+        return net_retry() ? 0 : FVM_NET_STREAM_ERROR;
+    }
+    *received = (size_t)count;
+    return 1;
+}
+
+
+/* EN/RU: See socket.h. / См. socket.h. */
+int fvm_net_stream_write(FVM_NetSocket *s, const void *bytes, size_t size, size_t *sent)
+{
+    int count, flags = 0;
+    if (!s || !bytes || !size || !sent)
+    {
+        return FVM_NET_STREAM_ERROR;
+    }
+#ifdef MSG_NOSIGNAL
+    flags = MSG_NOSIGNAL;
+#endif
+    count = (int)send(s->handle, (const char *)bytes, (int)(size > INT_MAX ? INT_MAX : size), flags);
+    if (count <= 0)
+    {
+        return count < 0 && net_retry() ? 0 : FVM_NET_STREAM_ERROR;
+    }
+    *sent = (size_t)count;
+    return 1;
+}

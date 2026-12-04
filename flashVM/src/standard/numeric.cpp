@@ -16,6 +16,7 @@
 #include "xml/xml_internal.hpp"
 #include "data/data_internal.hpp"
 #include "shared/shared_object.hpp"
+#include "connection/connections.hpp"
 #include "movieclip_button.hpp"
 #include "movie_loader.hpp"
 #include "string_state.hpp"
@@ -1263,6 +1264,8 @@ extern "C" FVM_Result fvm_standard_install(FVM_Context *c)
                                "Function",
                                "MovieClip",
                                "MovieClipLoader",
+                               "XMLSocket",
+                               "LocalConnection",
                                "Button",
                                "XML",
                                "XMLNode",
@@ -1603,6 +1606,18 @@ extern "C" FVM_Result fvm_standard_install(FVM_Context *c)
             return result;
         }
         attributes["SharedObject"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_SHARED_OBJECT_CLASS_VERSION;
+        result = fvm_connections::stage_xml_socket(c, globals);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        result = fvm_connections::stage_local_connection(c, globals);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        attributes["XMLSocket"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_XML_SOCKET_CLASS_VERSION;
+        attributes["LocalConnection"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_LOCAL_CONNECTION_CLASS_VERSION;
         result = fvm_button_stage(c, globals);
         if (result != FVM_OK)
         {

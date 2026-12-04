@@ -19,10 +19,10 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:298](../src/core/runtime.hpp#L298) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:301](../src/core/runtime.hpp#L301) |
 | `FVM_ERROR` | enum constant | [include/flashvm/flashvm.h:45](../include/flashvm/flashvm.h#L45) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:169](../src/core/runtime.hpp#L169) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:170](../src/core/runtime.hpp#L170) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 | `fvm_styxrpc_int_variable_bind` | function | [include/flashvm/styxrpc_filesystem.h:29](../include/flashvm/styxrpc_filesystem.h#L29) |
 <!-- source-links:end -->

@@ -283,7 +283,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_movieclip_set_sound_callback` | function | [include/flashvm/movieclip.h:25](../include/flashvm/movieclip.h#L25) |
 | `fvm_movieclip_swf_document_info` | function | [include/flashvm/movieclip.h:41](../include/flashvm/movieclip.h#L41) |
 | `FVM_MovieClipSoundCallback` | callback typedef | [include/flashvm/movieclip.h:20](../include/flashvm/movieclip.h#L20) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:169](../src/core/runtime.hpp#L169) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:170](../src/core/runtime.hpp#L170) |
 | `fvm_object_call` | function | [include/flashvm/value.h:184](../include/flashvm/value.h#L184) |
 | `fvm_register_function` | function | [include/flashvm/value.h:153](../include/flashvm/value.h#L153) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

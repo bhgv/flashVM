@@ -70,5 +70,15 @@ FVM_Result read(FVM_Context *, FVM_Object *factories, const void *, size_t, FVM_
 /* [GC:] EN: Write only enumerable user data. An empty record leaves output empty.
  * RU: Записать перечислимые пользовательские данные. Пустая запись даёт пустой результат. */
 FVM_Result write(FVM_Context *, FVM_Object *data, const fvm_detail::string &name, Bytes &output);
+
+
+/* [GC:] EN: Snapshot an argument list with a single AMF0 reference table and byte limit.
+ * RU: Скопировать список аргументов с единой таблицей ссылок AMF0 и ограничением байтов. */
+FVM_Result write_arguments(FVM_Context *, unsigned int, const FVM_Value *, size_t, Bytes &);
+
+
+/* [GC:] EN: Decode the complete native argument buffer into values in the receiving context.
+ * RU: Декодировать полный нативный буфер аргументов в значения принимающего контекста. */
+FVM_Result read_arguments(FVM_Context *, FVM_Object *factories, const Bytes &, fvm_detail::vector<FVM_Value> &);
 }
 #endif

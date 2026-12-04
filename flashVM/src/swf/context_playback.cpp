@@ -64,7 +64,10 @@ extern "C" FVM_Result fvm_advance(FVM_Context *context, double milliseconds)
     if (!ticks)
     {
         context->swf_frame_fraction = frames;
-        return FVM_OK;
+        context->swf_advancing = true;
+        const FVM_Result result = fvm_avm1_poll_connections(context, 0);
+        context->swf_advancing = false;
+        return result;
     }
     FVM_Object *root;
     const FVM_Result loaded = fvm_swf_root(context, &root);

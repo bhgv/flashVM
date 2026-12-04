@@ -1,5 +1,33 @@
 # Реестр выполнения / Compatibility status
 
+## v0.1942
+
+XMLSocket runs DNS and TCP on a native worker and delivers complete
+NUL-delimited messages and connection events to the owning context.
+LocalConnection routes AMF0 snapshots and status callbacks between contexts
+of one runtime, with SWF 6 superdomains, SWF 7–8 exact hostnames and domain
+admission callbacks. [Connections](AVM1_CONNECTIONS.md)
+
+On Linux x86-64, 41 selected socket/TLS checks, 12 CURL checks and the
+LocalConnection check with NO_OS_PORTS pass. Twelve original SWF 7–8 fixtures
+from [the pinned AVM1 corpus](https://github.com/ruffle-rs/ruffle/tree/b614c26873bd1fb247d8998e3a1108bc2ea50540/tests/tests/swfs/avm1)
+match in interpreter and JIT modes. The XMLSocket fixtures used a loopback
+TCP peer. The top-level LocalConnection fixture used a host-registered font
+to create its TextField. [Open work](SWF8_ROADMAP.md)
+
+XMLSocket разрешает адрес и обслуживает TCP в рабочем потоке, доставляя
+потоку-владельцу события подключения и готовые сообщения с разделителем NUL.
+LocalConnection передаёт снимки AMF0 и события результата между контекстами
+одного runtime. В SWF 6 учитываются супердомены, в SWF 7–8 точные имена
+узлов и обработчики допуска. [Соединения](AVM1_CONNECTIONS.ru.md)
+
+В Linux x86-64 прошли 41 выбранная проверка с SOCKET_HTTP и TLS, 12 проверок
+с CURL и тест LocalConnection в сборке NO_OS_PORTS. Трассы 12 исходных
+фильмов SWF 7–8 из [эталонного набора AVM1](https://github.com/ruffle-rs/ruffle/tree/b614c26873bd1fb247d8998e3a1108bc2ea50540/tests/tests/swfs/avm1)
+совпали в интерпретаторе и JIT. Фильмы XMLSocket проверялись с локальным
+TCP-сервером. Тест LocalConnection с TextField использовал шрифт,
+зарегистрированный хостом. [Оставшиеся возможности](SWF8_ROADMAP.ru.md)
+
 ## v0.1941
 
 XML and LoadVars submit POST bodies and validated headers through the desktop

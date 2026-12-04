@@ -55,6 +55,7 @@ class Reader
     size_t size_;                         /* Total available bytes. */
     size_t pos_;                          /* Bytes consumed so far. */
     bool little_;                         /* Host IEEE byte order. */
+    bool message_;                        /* Apply LocalConnection XML fallback rules. */
     fvm_detail::vector<FVM_Object *> refs_; /* [GC:] Borrowed complex objects in wire order. */
 
 
@@ -240,7 +241,7 @@ class Reader
         {
             const unsigned long index = integer(2);
             require(index < refs_.size());
-            return fvm_xml::object(refs_[index]);
+            return refs_[index] ? fvm_xml::object(refs_[index]) : out;
         }
         case DATE:
         {
@@ -249,7 +250,18 @@ class Reader
             return construct("$solDate", time);
         }
         case XML:
-            return construct("$solXML", string(4));
+        {
+            const FVM_Value argument = string(4);
+            if (message_ && !fvm_xml::edge(context_->global, "XML"))
+            {
+                require(refs_.size() < FVM_SOL_MAX_REFERENCES, FVM_UNSUPPORTED);
+                refs_.push_back(0);
+                FVM_Object *empty = object();
+                empty->prototype = 0;
+                return fvm_xml::object(empty);
+            }
+            return construct("$solXML", argument);
+        }
         case OBJECT:
         case ARRAY:
         case STRICT_ARRAY:
@@ -265,9 +277,9 @@ class Reader
 
     /* EN: Borrow a complete input record for the current parse.
      * RU: Заимствовать полную запись на время разбора. */
-    Reader(FVM_Context *context, FVM_Object *factories, const void *input, size_t size)
+    Reader(FVM_Context *context, FVM_Object *factories, const void *input, size_t size, bool message = false)
         : context_(context), factories_(factories), bytes_(static_cast<const unsigned char *>(input)), size_(size),
-          pos_(0), little_(little_double())
+          pos_(0), little_(little_double()), message_(message)
     {
     }
 
@@ -291,6 +303,21 @@ class Reader
         }
         return out;
     }
+
+
+    /* [GC:] EN: Decode a counted argument list, keeping identity across all arguments.
+     * RU: Прочитать список аргументов, сохраняя идентичность во всём списке. */
+    void arguments(fvm_detail::vector<FVM_Value> &out)
+    {
+        const unsigned long count = integer(2);
+        require(count <= size_ - pos_);
+        out.resize(count);
+        for (unsigned long i = 0; i < count; ++i)
+        {
+            out[i] = value(0);
+        }
+        require(pos_ == size_);
+    }
 };
 }
 
@@ -307,6 +334,28 @@ FVM_Result read(FVM_Context *context, FVM_Object *factories, const void *input, 
         FVM_NativeCallGuard guard(context);
         Reader reader(context, factories, input, size);
         *out = reader.record();
+        return FVM_OK;
+    }
+    catch (const Failure &error)
+    {
+        return error.result;
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+}
+
+
+/* [GC:] EN/RU: See sol.hpp. / См. sol.hpp. */
+FVM_Result read_arguments(FVM_Context *context, FVM_Object *factories, const Bytes &input,
+    fvm_detail::vector<FVM_Value> &out)
+{
+    try
+    {
+        FVM_NativeCallGuard guard(context);
+        Reader reader(context, factories, input.begin(), input.size(), true);
+        reader.arguments(out);
         return FVM_OK;
     }
     catch (const Failure &error)

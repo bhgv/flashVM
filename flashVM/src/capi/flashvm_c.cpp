@@ -19,6 +19,7 @@
 #include <cstring>
 #include "flashvm/metamethod.h"
 #include "../standard/shared/shared_object.hpp"
+#include "../standard/connection/connections.hpp"
 
 extern "C"
 {
@@ -177,6 +178,11 @@ FVM_Result fvm_context_create(FVM_Runtime *runtime, FVM_Context **out_context)
     context->random_state = FVM_RANDOM_INITIAL_STATE;
     context->last_timer_id = 0;
     context->timers_dispatching = false;
+    context->xml_sockets = 0;
+    context->local_connections = 0;
+    context->xml_socket_policy = 0;
+    context->xml_socket_policy_data = 0;
+    context->avm1_connections_dispatching = false;
     context->timer_origin_ms = context->timer_elapsed_ms = 0;
     context->timer_clock_valid = fvm_timer_read(&context->timer_origin_ms);
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
@@ -315,6 +321,8 @@ void fvm_context_destroy(FVM_Context *context)
     /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
     fvm_function_context_cleanup(context);
     fvm_shared_objects_close(context);
+    fvm_connections::close_local_connections(context);
+    fvm_connections::close_xml_sockets(context);
     context->destroying = true;
     /* [GC:] Cancel its copied result and native wake before tearing down the heap. */
     fvm_gc_background_cancel(context);

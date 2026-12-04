@@ -59,7 +59,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_AVM1DataHeader` | struct | [include/flashvm/avm1_data.h:27](../include/flashvm/avm1_data.h#L27) |
 | `FVM_AVM1DataRequestEx` | callback typedef | [include/flashvm/avm1_data.h:59](../include/flashvm/avm1_data.h#L59) |
 | `FVM_AVM1DataRequestInfo` | struct | [include/flashvm/avm1_data.h:36](../include/flashvm/avm1_data.h#L36) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:298](../src/core/runtime.hpp#L298) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:301](../src/core/runtime.hpp#L301) |
 | `fvm_gc_pin` | function | [include/flashvm/gc.h:60](../include/flashvm/gc.h#L60) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

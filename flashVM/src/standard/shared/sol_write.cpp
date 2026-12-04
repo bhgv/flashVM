@@ -3,8 +3,10 @@
  * RU: Кодирование данных локального объекта Flash как снимка SOL с AMF0.
  */
 #include "sol.hpp"
+#include "../base_state.hpp"
 #include "../xml/xml_internal.hpp"
 #include "../../core/native_call_guard.hpp"
+#include "../../core/property_lookup.hpp"
 #include "../../core/string_internal.hpp"
 #include "flashvm/property.h"
 #include <cstdio>
@@ -59,17 +61,28 @@ class Writer
     FVM_Context *context_;                     /* Borrowed owner of fields and strings. */
     Bytes bytes_;                              /* Staged output that is published on success. */
     bool little_;                              /* Native IEEE byte order. */
+    size_t limit_;                             /* Byte limit for this AMF0 container. */
+    size_t reserved_;                          /* Geometrically grown backing capacity. */
+    bool message_;                             /* Apply LocalConnection array snapshot rules. */
     fvm_detail::map<unsigned long, unsigned long> refs_; /* Complex-object indices keyed by stable heap slot. */
 
 
     /* EN: Append a bounded byte range. / RU: Добавить байты в пределах ограничения записи. */
     void append(const void *data, size_t count)
     {
-        require(count <= FVM_SOL_MAX_BYTES - bytes_.size(), FVM_UNSUPPORTED);
+        require(count <= limit_ - bytes_.size(), FVM_UNSUPPORTED);
         if (count)
         {
             const size_t offset = bytes_.size();
-            bytes_.resize(offset + count);
+            const size_t size = offset + count;
+            if (size > reserved_)
+            {
+                const size_t doubled = reserved_ ? 2 * reserved_ : 256;
+                const size_t grown = doubled > limit_ ? limit_ : doubled;
+                reserved_ = size > grown ? size : grown;
+                bytes_.reserve(reserved_);
+            }
+            bytes_.resize(size);
             std::memcpy(bytes_.begin() + offset, data, count);
         }
     }
@@ -152,6 +165,64 @@ class Writer
     }
 
 
+    /* [GC:] EN: Snapshot an enumerable array index without executing getters or prototype methods.
+     * RU: Скопировать перечислимый индекс массива без вызова геттеров и методов прототипа. */
+    void array_field(FVM_Object *object, const fvm_detail::string &key, unsigned int depth)
+    {
+        unsigned long index = 0;
+        const bool indexed = !std::memchr(key.data(), 0, key.size()) && fvm_as_index(key.c_str(), &index);
+        for (FVM_Object *cursor = object; cursor; cursor = indexed ? cursor->prototype : 0)
+        {
+            if (!fvm_property_available(context_, cursor, key))
+            {
+                continue;
+            }
+            const fvm_xml::Slots::const_iterator slot = cursor->indexed.find(index);
+            if (indexed && slot != cursor->indexed.end())
+            {
+                property(cursor, key, slot->second, depth, false);
+                return;
+            }
+            const fvm_xml::Properties::const_iterator named = fvm_property_find(context_, cursor->properties, key);
+            if (named != cursor->properties.end())
+            {
+                property(cursor, key, named->second, depth, false);
+                return;
+            }
+            if (fvm_property_find(context_, cursor->accessors, key) != cursor->accessors.end())
+            {
+                FVM_Value undefined;
+                fvm_value_undefined(&undefined);
+                property(cursor, key, undefined, depth, false);
+                return;
+            }
+            if (fvm_property_find(context_, cursor->methods, key) != cursor->methods.end())
+            {
+                return;
+            }
+        }
+    }
+
+
+    /* [GC:] EN: Copy enumerable array fields including inherited indices and sparse accessor placeholders.
+     * RU: Скопировать перечислимые поля массива, включая унаследованные индексы и места геттеров. */
+    void array_fields(FVM_Object *object, unsigned int depth)
+    {
+        FVM_Object *keys = 0;
+        const FVM_Result result = fvm_object_enumerate(context_, object, 1, &keys);
+        require(result == FVM_OK, result);
+        for (fvm_xml::Slots::const_iterator i = keys->indexed.begin(); i != keys->indexed.end(); ++i)
+        {
+            const FVM_Value &name = i->second;
+            const fvm_detail::string key(name.string, fvm_string_size(name));
+            if (!(key == "length"))
+            {
+                array_field(object, key, depth);
+            }
+        }
+    }
+
+
     /* [GC:] EN: Emit one complex value or its already assigned AMF0 reference.
      * RU: Записать сложное значение или присвоенную ему ссылку AMF0. */
     void complex(FVM_Object *object, Marker marker, unsigned int depth)
@@ -174,7 +245,14 @@ class Writer
                 object->resource_result.number >= 0 && object->resource_result.number <= FVM_SOL_ARRAY_MAX);
             integer((unsigned long)object->resource_result.number, 4);
         }
-        properties(object, depth + 1, false);
+        if (marker == ARRAY && message_)
+        {
+            array_fields(object, depth + 1);
+        }
+        else
+        {
+            properties(object, depth + 1, false);
+        }
         integer(0, 2);
         integer(OBJECT_END, 1);
     }
@@ -250,7 +328,8 @@ class Writer
 
     /* EN: Prepare an empty encoding with the current host's IEEE representation.
      * RU: Подготовить пустую запись с текущим порядком байтов IEEE. */
-    explicit Writer(FVM_Context *context) : context_(context), little_(little_double())
+    explicit Writer(FVM_Context *context, size_t limit = FVM_SOL_MAX_BYTES, bool message = false)
+        : context_(context), little_(little_double()), limit_(limit), reserved_(0), message_(message)
     {
     }
 
@@ -280,6 +359,29 @@ class Writer
         }
         out.swap(bytes_);
     }
+
+
+    /* [GC:] EN: Encode a counted argument list and publish only complete results.
+     * RU: Записать список аргументов с количеством и вернуть только полный результат. */
+    void arguments(unsigned int count, const FVM_Value *values, Bytes &out)
+    {
+        require(count <= FVM_SOL_MAX_SHORT_STRING, FVM_UNSUPPORTED);
+        integer(count, 2);
+        for (unsigned int i = 0; i < count; ++i)
+        {
+            const FVM_Value &value = values[i];
+            if (value.type == FVM_VALUE_OBJECT &&
+                (value.object->invocable.callback || value.object->constructable.callback))
+            {
+                complex(value.object, OBJECT, 0); /* A top-level function loses its executable body. */
+            }
+            else
+            {
+                encode(value, 0);
+            }
+        }
+        out.swap(bytes_);
+    }
 };
 }
 
@@ -296,6 +398,28 @@ FVM_Result write(FVM_Context *context, FVM_Object *data, const fvm_detail::strin
         FVM_NativeCallGuard guard(context);
         Writer writer(context);
         writer.record(data, name, output);
+        return FVM_OK;
+    }
+    catch (const Failure &error)
+    {
+        return error.result;
+    }
+    catch (const std::bad_alloc &)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+}
+
+
+/* [GC:] EN/RU: See sol.hpp. / См. sol.hpp. */
+FVM_Result write_arguments(FVM_Context *context, unsigned int count, const FVM_Value *values, size_t limit,
+    Bytes &out)
+{
+    try
+    {
+        FVM_NativeCallGuard guard(context);
+        Writer writer(context, limit, true);
+        writer.arguments(count, values, out);
         return FVM_OK;
     }
     catch (const Failure &error)

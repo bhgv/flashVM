@@ -5,6 +5,7 @@
     while (!*quit && (!limit || ticks < limit) && !(navigation && navigation->pending))
     {
         double now;
+        int connections_pending = 0;
         if (!fvm_desktop_window_events(window, 0))
         {
             *quit = 1;
@@ -77,6 +78,10 @@
         }
         /* Input may register timers; deliver due work even between timeline frames. */
         if (!checked(fvm_timers_poll(context, &timer_callbacks), "scheduled callbacks", path))
+        {
+            goto cleanup;
+        }
+        if (!checked(fvm_avm1_poll_connections(context, &connections_pending), "connection callbacks", path))
         {
             goto cleanup;
         }
@@ -207,7 +212,8 @@
                 goto cleanup;
             }
             wait = (int)timer_wait;
-            if (navigation && navigation->transfer && wait > (int)FVM_DESKTOP_BACKGROUND_WAIT_MS)
+            if ((connections_pending || (navigation && navigation->transfer)) &&
+                wait > (int)FVM_DESKTOP_BACKGROUND_WAIT_MS)
             {
                 wait = FVM_DESKTOP_BACKGROUND_WAIT_MS; /* Publish completions even at low movie FPS. */
             }

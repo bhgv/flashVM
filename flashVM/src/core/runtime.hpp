@@ -27,6 +27,7 @@
 #include "flashvm/input_queue.h"
 #include "flashvm/avm1_data.h"
 #include "flashvm/avm1_shared_object.h"
+#include "flashvm/avm1_connections.h"
 #include "flashvm/avm1_movie_loader.h"
 #include "../details/hash_table.hpp"
 #include "../details/string.hpp"
@@ -293,6 +294,8 @@ struct FVM_ThisCell
 /* [GC:] Объявляем представление состояния сборщика или корней. */
 struct FVM_AudioChannel; /* Host-owned callback state has no managed GC edges. */
 struct FVM_AsyncTask; /* Private owner-side record for a detached ActionScript task. */
+struct FVM_XmlSocketConnection; /* Owner-side XMLSocket attempt with a pinned script object. */
+struct FVM_LocalConnectionState; /* Runtime-scoped LocalConnection mailbox for this owner. */
 struct FVM_StyxRpcMovies; /* Optional paired byte-channel codec state. */
 
 struct FVM_Context
@@ -360,6 +363,11 @@ struct FVM_Context
         scheduled_calls;         /* [GC:] Strong pending timer records, ordered by registration. */
     unsigned long last_timer_id; /* Last published ID; zero precedes the first registration. */
     bool timers_dispatching;     /* Prevent recursive polling and destruction during callbacks. */
+    FVM_XmlSocketConnection *xml_sockets; /* [GC:] Owned TCP attempts with independent instance pins. */
+    FVM_LocalConnectionState *local_connections; /* [GC:] Owner routes and sender pins. */
+    FVM_AVM1XMLSocketPolicy xml_socket_policy; /* Borrowed host authorization for future connects. */
+    void *xml_socket_policy_data;             /* Borrowed through replacement or teardown. */
+    bool avm1_connections_dispatching;        /* Suppress nested connection event delivery. */
     bool timer_clock_valid;      /* Whether a valid timer origin has been captured. */
     unsigned long random_state;  /* [GC:] State of the context-local pseudo-random generator. */
     FVM_Runtime *runtime;        /* [GC:] Runtime owning this context. */

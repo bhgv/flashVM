@@ -43,6 +43,7 @@
 #include "../standard/text_listeners.hpp"
 #include "../standard/text_constants.h"
 #include "../standard/shared/shared_object.hpp"
+#include "../standard/connection/connections.hpp"
 #include "zlib.h"
 #include <algorithm>
 #include <cstring>
@@ -402,6 +403,10 @@ capture_callback(FVM_Context *c,
     if (!dst.builtin)
     {
         dst.builtin = fvm_shared_object_callback_id(fn);
+    }
+    if (!dst.builtin)
+    {
+        dst.builtin = fvm_connection_callback_id(fn);
     }
     /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */
     if (selector)
@@ -2044,6 +2049,10 @@ FVM_NativeEntry restore_callback(FVM_Context *c,
         if (!dst.callback)
         {
             dst.callback = fvm_shared_object_callback_from_id(src.builtin);
+        }
+        if (!dst.callback)
+        {
+            dst.callback = fvm_connection_callback_from_id(src.builtin);
         }
         /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
         require(dst.callback != 0, FVM_UNSUPPORTED);

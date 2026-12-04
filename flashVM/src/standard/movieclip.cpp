@@ -5739,6 +5739,11 @@ extern "C" FVM_Result fvm_movieclip_advance(FVM_Context *c, FVM_Object *o, unsig
             { /* [GC:] Возвращаем результат операции сборщика или защиты корней. */
                 return r;
             }
+            r = fvm_avm1_poll_connections(c, 0);
+            if (r != FVM_OK)
+            {
+                return r;
+            }
             /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
         }
         /* [GC:] Возвращаем результат операции сборщика или защиты корней. */

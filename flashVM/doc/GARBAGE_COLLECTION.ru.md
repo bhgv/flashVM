@@ -2,7 +2,7 @@
 
 ## Принцип работы
 
-Каждый [`FVM_Context`](../src/core/runtime.hpp#L298) владеет собственными объектами. Полный проход mark-and-sweep начинается с глобального объекта VM и объектов, закреплённых через [`fvm_gc_pin`](../include/flashvm/gc.h#L60). Обходятся именованные и числовые поля, прототипы и метатаблицы. **Циклические ссылки** между недостижимыми объектами не препятствуют их освобождению.
+Каждый [`FVM_Context`](../src/core/runtime.hpp#L301) владеет собственными объектами. Полный проход mark-and-sweep начинается с глобального объекта VM и объектов, закреплённых через [`fvm_gc_pin`](../include/flashvm/gc.h#L60). Обходятся именованные и числовые поля, прототипы и метатаблицы. **Циклические ссылки** между недостижимыми объектами не препятствуют их освобождению.
 
 Автоматическая сборка использует два нативных потока для обхода копии графа
 и физического освобождения памяти. Владелец контекста публикует корни и
@@ -37,7 +37,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:298](../src/core/runtime.hpp#L298) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:301](../src/core/runtime.hpp#L301) |
 | `fvm_gc_collect` | function | [include/flashvm/gc.h:54](../include/flashvm/gc.h#L54) |
 | `FVM_GC_FULL` | macro / define | [include/flashvm/gc.h:26](../include/flashvm/gc.h#L26) |
 | `fvm_gc_mode` | function | [include/flashvm/gc.h:43](../include/flashvm/gc.h#L43) |

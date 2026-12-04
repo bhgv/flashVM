@@ -1,0 +1,43 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Owner-thread event delivery and host authorization for AVM1 connections.
+ * RU: Доставка событий AVM1 и разрешение соединений хостом в потоке-владельце.
+ */
+#ifndef FLASHVM_AVM1_CONNECTIONS_H
+#define FLASHVM_AVM1_CONNECTIONS_H /* Public C89 connection interface. */
+#include "flashvm.h"
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+
+
+/* EN: Authorize one XMLSocket destination. Source (possibly empty) and normalized host
+ * are borrowed NUL-terminated strings. Return nonzero to allow. Called on the VM
+ * owner before DNS or TCP, with no network lock held. Do not reenter the context.
+ * RU: Разрешить адрес XMLSocket. Source (возможно пустой) и нормализованный host —
+ * заимствованные строки с завершающим NUL. Ненулевой результат разрешает адрес.
+ * Вызов в потоке VM до DNS и TCP без сетевой блокировки. Не входить повторно в VM. */
+typedef int (*FVM_AVM1XMLSocketPolicy)(void *userdata, const char *source, const char *host, unsigned int port);
+
+
+/* EN: Replace the XMLSocket authorization policy for future connects on this owner.
+ * Userdata is borrowed until replacement or destroy. Null restores the default:
+ * the source SWF must have an HTTP(S) URL with the same hostname as the peer,
+ * and destination ports below 1024 are always rejected in the SWF 5–8 profile.
+ * RU: Заменить разрешение XMLSocket для новых соединений. Userdata заимствуется
+ * до замены или завершения контекста. Null восстанавливает правило: у исходного SWF
+ * должен быть URL HTTP(S) с тем же именем узла; порты ниже 1024 всегда отклоняются. */
+FVM_API FVM_Result fvm_avm1_set_xml_socket_policy(FVM_Context *, FVM_AVM1XMLSocketPolicy, void *userdata);
+
+
+/* [GC:] EN: Deliver queued XMLSocket and LocalConnection events on the context owner.
+ * No DNS, TCP or waiting for peer contexts. Optional pending is set while
+ * connections or messages can still produce events. Safe at host idle points.
+ * RU: Доставить события XMLSocket и LocalConnection в потоке-владельце контекста.
+ * Без DNS, TCP и ожидания других контекстов. Необязательный pending показывает,
+ * могут ли соединения или сообщения ещё порождать события. Вызов допустим в простое. */
+FVM_API FVM_Result fvm_avm1_poll_connections(FVM_Context *, int *pending);
+#ifdef __cplusplus
+}
+#endif
+#endif

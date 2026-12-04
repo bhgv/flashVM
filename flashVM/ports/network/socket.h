@@ -56,6 +56,22 @@ int fvm_net_write(FVM_NetSocket *socket, const void *bytes, size_t size, size_t 
 int fvm_net_active(FVM_NetSocket *socket);
 
 
+/* EN: Poll an established stream for at most timeout_ms without an HTTP deadline.
+ * RU: Опросить открытый поток не дольше timeout_ms без ограничения времени HTTP. */
+#define FVM_NET_STREAM_READ 1  /* Readable bytes or peer shutdown. */
+#define FVM_NET_STREAM_WRITE 2 /* Can accept some outgoing bytes. */
+#define FVM_NET_STREAM_ERROR (-1) /* Hard error or invalid handle. */
+int fvm_net_stream_poll(FVM_NetSocket *, int writing, unsigned long timeout_ms);
+
+
+/* EN: Attempt one nonblocking transfer. Return 1 with a byte count (0 for EOF
+ * on read), 0 when retryable, or -1 on failure. Buffers belong to the caller.
+ * RU: Попытаться передать или прочитать без ожидания. 1 с числом байтов (0 при
+ * EOF чтения), 0 для повтора, -1 при ошибке. Буферы принадлежат вызывающему. */
+int fvm_net_stream_read(FVM_NetSocket *, void *, size_t, size_t *);
+int fvm_net_stream_write(FVM_NetSocket *, const void *, size_t, size_t *);
+
+
 /* Close the owned socket and release its platform state; null is harmless. */
 void fvm_net_close(FVM_NetSocket *socket);
 #ifdef __cplusplus

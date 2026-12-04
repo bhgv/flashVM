@@ -7,7 +7,7 @@ Build via CMake with `FVM_BUILD_EXAMPLES=ON`; run `flashvm_examples_embedding_gc
 <!-- example-catalog-api:start -->
 ## Назначение и особенности
 
-Создаёт объект, закрепляет его C-корнем, запускает сборку, снимает закрепление и собирает снова. Показывает, когда borrowed [FVM_Object](../../../src/core/runtime.hpp#L169) перестаёт быть допустимым для доступа.
+Создаёт объект, закрепляет его C-корнем, запускает сборку, снимает закрепление и собирает снова. Показывает, когда borrowed [FVM_Object](../../../src/core/runtime.hpp#L170) перестаёт быть допустимым для доступа.
 
 **Текущая CMake-цель:** `flashvm_examples_embedding_gc_main`.
 
@@ -47,7 +47,7 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_gc_collect` | function | [include/flashvm/gc.h:54](../../../include/flashvm/gc.h#L54) |
 | `fvm_gc_pin` | function | [include/flashvm/gc.h:60](../../../include/flashvm/gc.h#L60) |
 | `fvm_gc_unpin` | function | [include/flashvm/gc.h:70](../../../include/flashvm/gc.h#L70) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:169](../../../src/core/runtime.hpp#L169) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:170](../../../src/core/runtime.hpp#L170) |
 | `fvm_object_create` | function | [include/flashvm/value.h:84](../../../include/flashvm/value.h#L84) |
 | `fvm_runtime_create` | function | [include/flashvm/flashvm.h:74](../../../include/flashvm/flashvm.h#L74) |
 | `fvm_runtime_destroy` | function | [include/flashvm/flashvm.h:78](../../../include/flashvm/flashvm.h#L78) |
