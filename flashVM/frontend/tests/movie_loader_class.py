@@ -21,12 +21,14 @@ CHILD_URL = "child.swf?source=other%2Fclip.swf&label=first+clip"  # Query copied
 
 def handler(owner, method, parameters, body):
     """EN: Bind a script function to an event name. RU: Привязать скрипт к событию."""
-    code = body + b"\0"
     definition = b"\0" + struct.pack("<H", len(parameters))
     for name in parameters:
         definition += name.encode() + b"\0"
-    definition += struct.pack("<H", len(code)) + code
-    return get(owner) + push(method) + b"\x9b" + struct.pack("<H", len(definition)) + definition + b"\x4f"
+    definition += struct.pack("<H", len(body))
+    # The action length covers the function header. CodeSize covers the body.
+    # Длина действия охватывает заголовок функции. Длина тела задана в CodeSize.
+    action = b"\x9b" + struct.pack("<H", len(definition)) + definition + body
+    return get(owner) + push(method) + action + b"\x4f"
 
 
 def store(name, result):

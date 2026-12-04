@@ -178,7 +178,7 @@ double FVM_FLVPlayback::end_time() const
 
 
 /* EN/RU: See flv_playback.hpp. / См. flv_playback.hpp. */
-void FVM_FLVPlayback::seek(double time_ms)
+double FVM_FLVPlayback::seek(double time_ms)
 {
     size_t begin = 0, end = frames.size();
     while (begin < end)
@@ -194,10 +194,16 @@ void FVM_FLVPlayback::seek(double time_ms)
         }
     }
     next = begin ? frames[begin - 1].key : 0;
+    double position = time_ms;
+    if (begin)
+    {
+        position = frames[next].time >= origin ? static_cast<double>(frames[next].time - origin) : 0;
+    }
     clear_frame = !begin && !pixels.empty();
     fvm_video_decoder_destroy(decoder);
     decoder = 0;
-    audio.seek(time_ms, origin);
+    audio.seek(position, origin);
+    return position;
 }
 
 

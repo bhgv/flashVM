@@ -9,7 +9,9 @@
 
 #define FVM_NET_CLASS_VERSION 0x0080U        /* NetConnection and NetStream become visible in SWF 6. */
 #define FVM_NET_FILE_PLAY_VERSION 7U         /* Local or HTTP FLV playback first available in SWF 7. */
+#define FVM_NET_FILE_STATUS_VERSION 8U       /* SWF profile with Seek.Notify and EOF buffer status. */
 #define FVM_NET_INITIAL_BUFFER_MS 100.0   /* Default minimum buffered time for the playhead. */
+#define FVM_NET_BUFFER_REPORT_MS 1000.0      /* Interval between playback buffer reports. */
 #define FVM_NET_MAX_VIDEO_TARGETS 16U       /* Bound raster copies retained by one stream. */
 #define FVM_NET_CONNECTION_CALLBACK_ID 5100UL /* Stable beginning of local connection IDs. */
 #define FVM_NET_STREAM_CALLBACK_ID 5110UL   /* Stable beginning of FLV stream IDs. */
@@ -22,6 +24,25 @@ enum FVM_NetStreamBuffer
     FVM_NET_BUFFER_INITIAL, /* No buffer has permitted playback for the current source. */
     FVM_NET_BUFFER_READY,   /* The playhead can consume the buffered media. */
     FVM_NET_BUFFER_STARVED  /* Playback consumed the available media before transfer completion. */
+};
+
+
+/* EN: Coalesce buffer transitions between status reports.
+ * RU: Собирать переходы буфера между отчётами о его состоянии. */
+enum FVM_NetStreamBufferNotice
+{
+    FVM_NET_NOTIFY_BUFFER_FULL = 1U, /* The queue reached the playback lead. */
+    FVM_NET_NOTIFY_BUFFER_EMPTY = 2U /* The playhead used all available packets. */
+};
+
+
+/* EN: Track the two buffer reports following a seek while paused.
+ * RU: Учитывать два отчёта о буфере после перемотки на паузе. */
+enum FVM_NetStreamSeekBuffer
+{
+    FVM_NET_SEEK_BUFFER_NONE,      /* No paused seek discarded a ready queue. */
+    FVM_NET_SEEK_BUFFER_RESUMING,  /* Report the rebuilt queue at resume. */
+    FVM_NET_SEEK_BUFFER_REBUILT    /* Report the empty-to-full transition at the next live sample. */
 };
 
 
@@ -38,13 +59,21 @@ struct FVM_NetStreamState
     unsigned long generation;      /* Invalidates in-flight callback continuations on close or play. */
     double buffer_ms;              /* Desired delay before beginning or resuming the playhead. */
     double sampled;                /* Last monotonic system-clock sample in milliseconds. */
+    double report_at;              /* Next monotonic buffer notification sample in milliseconds. */
+    double seek_time;              /* Requested position in milliseconds before keyframe alignment. */
+    unsigned int version;          /* FlashVM playback profile selected by the calling SWF. */
+    unsigned int buffer_notices;   /* Pending FVM_NetStreamBufferNotice bits. */
     bool ticking;                  /* Clock can advance until paused or the last packet is shown. */
     bool paused;                   /* User pause overrides clock advancement. */
     bool source_complete;          /* The successful transport completion has been processed. */
     FVM_NetStreamBuffer buffering; /* The playhead waits in the initial and starved states. */
     bool metadata_sent;            /* The indexed metadata was dispatched or discarded. */
     bool seeking;                  /* Decode towards time even while paused. */
-    bool seek_notify;              /* An explicit seek still needs a completion event. */
+    bool seek_pending;             /* An explicit seek still needs to reset the decoder. */
+    FVM_NetStreamSeekBuffer seek_buffer; /* Buffer reports for playback restarted after a paused seek. */
+    bool buffer_reported_full;     /* An initial Buffer.Full has already reached the script. */
+    bool buffer_was_flushing;      /* A sampled EOF buffer still held the requested lead. */
+    bool ending;                   /* Play.Stop was dispatched and a final buffer report is due. */
 
     FVM_NetStreamState(FVM_Object *owner, FVM_Object *connection, FVM_Object *targets);
 };

@@ -16,8 +16,10 @@
  * RU: Подготовить нативное состояние объекта графа с отслеживаемыми ссылками. */
 FVM_NetStreamState::FVM_NetStreamState(FVM_Object *owner, FVM_Object *source, FVM_Object *clips)
     : next(0), object(owner), connection(source), targets(clips), time(0), generation(0),
-      buffer_ms(FVM_NET_INITIAL_BUFFER_MS), sampled(0), ticking(false), paused(false), source_complete(false),
-      buffering(FVM_NET_BUFFER_INITIAL), metadata_sent(false), seeking(false), seek_notify(false)
+      buffer_ms(FVM_NET_INITIAL_BUFFER_MS), sampled(0), report_at(0), seek_time(0), version(0),
+      buffer_notices(0), ticking(false), paused(false), source_complete(false),
+      buffering(FVM_NET_BUFFER_INITIAL), metadata_sent(false), seeking(false), seek_pending(false),
+      seek_buffer(FVM_NET_SEEK_BUFFER_NONE), buffer_reported_full(false), buffer_was_flushing(false), ending(false)
 {
 }
 
@@ -31,7 +33,7 @@ namespace
 
 /* [GC:] EN: Decode the indexed metadata payload once, then call this stream's
  * handler on context. Unsupported auxiliary data leaves playback available.
- * RU: Прочитать метаданные один раз и вызвать обработчик потока. Неподдерживаемые
+ * RU: Прочитать ожидающие метаданные и вызвать обработчик потока. Неподдерживаемые
  * вспомогательные данные не мешают воспроизведению. */
 FVM_Result send_metadata(FVM_Context *context, FVM_NetStreamState &stream)
 {
@@ -57,54 +59,152 @@ FVM_Result send_metadata(FVM_Context *context, FVM_NetStreamState &stream)
 }
 
 
-/* [GC:] EN: On the context owner, resume the playhead when stream has enough
- * media before last (milliseconds). Use now to discard elapsed wait time.
- * Returns the result of dispatching Buffer.Full when the buffer fills.
- * RU: Возобновить воспроизведение в потоке context, когда до позиции last
- * (миллисекунды) достаточно данных. Учесть now, чтобы пропустить время ожидания.
- * При заполнении буфера вернуть результат вызова Buffer.Full. */
+/* EN: Check whether buffered media up to last can advance the stream.
+ * RU: Проверить, достаточно ли данных до last для продвижения потока. */
+bool playable_lead(const FVM_NetStreamState &stream, double last)
+{
+    const double remaining = last - stream.time;
+    return stream.source_complete || (remaining > 0 && remaining >= stream.buffer_ms);
+}
+
+
+/* [GC:] EN: Resume the playhead when the stream has enough media before last
+ * (milliseconds). Use now to discard elapsed wait time and deliver pending metadata on context.
+ * RU: Возобновить воспроизведение, когда до last (миллисекунды) достаточно данных.
+ * Учесть now, чтобы пропустить время ожидания, и передать метаданные в context. */
 FVM_Result refill(FVM_Context *context, FVM_NetStreamState &stream, double now, double last)
 {
     if (stream.buffering == FVM_NET_BUFFER_READY)
     {
-        return FVM_OK;
+        return send_metadata(context, stream);
     }
     if (now >= stream.sampled)
     {
         stream.sampled = now;
     }
-    const double remaining = last - stream.time;
-    if (!stream.source_complete && (remaining <= 0 || remaining < stream.buffer_ms))
+    if (!playable_lead(stream, last))
     {
         return FVM_OK;
     }
-    const bool drained = stream.buffering == FVM_NET_BUFFER_STARVED && remaining <= 0;
+    const double remaining = last - stream.time;
     stream.buffering = FVM_NET_BUFFER_READY;
-    return drained ? FVM_OK : status(context, stream.object, "NetStream.Buffer.Full", false);
+    if (remaining > 0 && remaining >= stream.buffer_ms)
+    {
+        stream.buffer_notices |= FVM_NET_NOTIFY_BUFFER_FULL;
+    }
+    return send_metadata(context, stream);
 }
 
 
-/* [GC:] EN: Report the natural end of stream in the context owner's event
- * order. A handler can replace the source or seek, which ends this sequence.
- * Returns the first callback failure.
- * RU: Сообщить о естественном конце stream в потоке context с соблюдением
- * порядка событий. Замена источника или перемотка прекращает последовательность.
- * Вернуть первую ошибку обработчика. */
-FVM_Result finish(FVM_Context *context, FVM_NetStreamState &stream)
+/* EN: Check whether a callback changed the source generation or queued another seek.
+ * RU: Проверить, заменил ли обработчик источник generation либо запросил новую перемотку. */
+bool playback_changed(const FVM_NetStreamState &stream, unsigned long generation)
+{
+    return generation != stream.generation || stream.seek_pending;
+}
+
+
+/* [GC:] EN: Report and apply a queued seek on context's owner at now. A handler
+ * can replace the seek or the whole stream before the decoder is reset.
+ * RU: Передать событие и выполнить перемотку в потоке context в момент now.
+ * Обработчик может заменить позицию или весь поток до сброса декодера. */
+FVM_Result apply_seek(FVM_Context *context, FVM_NetStreamState &stream, double now)
 {
     const unsigned long generation = stream.generation;
-    stream.ticking = false;
-    FVM_Result result = status(context, stream.object, "NetStream.Buffer.Flush", false);
-    if (result != FVM_OK || generation != stream.generation || stream.ticking)
+    stream.seek_pending = false;
+    if (stream.version >= FVM_NET_FILE_STATUS_VERSION)
     {
-        return result;
+        const FVM_Result result = status(context, stream.object, "NetStream.Seek.Notify", false);
+        if (result != FVM_OK || playback_changed(stream, generation))
+        {
+            return result;
+        }
     }
-    result = status(context, stream.object, "NetStream.Play.Stop", false);
-    if (result != FVM_OK || generation != stream.generation || stream.ticking)
+    const bool rewind = stream.seek_time == 0;
+    stream.metadata_sent = !rewind || stream.version < FVM_NET_FILE_STATUS_VERSION;
+    if (rewind)
     {
-        return result;
+        stream.buffer_reported_full = false;
     }
-    return status(context, stream.object, "NetStream.Buffer.Empty", false);
+    stream.time = stream.media.seek(stream.seek_time);
+    stream.sampled = now;
+    const bool rebuild = !rewind && stream.paused && (stream.buffering == FVM_NET_BUFFER_READY ||
+        stream.seek_buffer == FVM_NET_SEEK_BUFFER_RESUMING);
+    stream.seek_buffer = rebuild ? FVM_NET_SEEK_BUFFER_RESUMING : FVM_NET_SEEK_BUFFER_NONE;
+    stream.buffering = FVM_NET_BUFFER_INITIAL;
+    stream.buffer_notices = 0;
+    stream.buffer_was_flushing = false;
+    return stream.paused && playable_lead(stream, stream.media.end_time()) ?
+        send_metadata(context, stream) : FVM_OK;
+}
+
+
+/* [GC:] EN: Dispatch due buffer reports on context using now and the last
+ * media timestamp. Consumption is independent of the report interval.
+ * RU: Передать очередные события буфера в context по now и последнему времени
+ * кадров last. Воспроизведение не зависит от интервала уведомлений. */
+FVM_Result report_buffer(FVM_Context *context, FVM_NetStreamState &stream, double now, double last)
+{
+    if (now < stream.report_at)
+    {
+        return FVM_OK;
+    }
+    stream.report_at = now + FVM_NET_BUFFER_REPORT_MS;
+    const unsigned long generation = stream.generation;
+    const bool ended = stream.ending;
+    const bool starved = (stream.buffer_notices & FVM_NET_NOTIFY_BUFFER_EMPTY) != 0;
+    const bool rebuild = stream.seek_buffer == FVM_NET_SEEK_BUFFER_REBUILT &&
+        stream.buffering == FVM_NET_BUFFER_READY && !starved && !ended;
+    const unsigned int notices = stream.buffer_notices | (rebuild ?
+        FVM_NET_NOTIFY_BUFFER_EMPTY | FVM_NET_NOTIFY_BUFFER_FULL : 0U);
+    const bool full = (notices & FVM_NET_NOTIFY_BUFFER_FULL) != 0;
+    const bool empty = (notices & FVM_NET_NOTIFY_BUFFER_EMPTY) != 0;
+    const bool initial_short = ended && !full && !stream.buffer_reported_full;
+    const bool eof_reports = stream.version >= FVM_NET_FILE_STATUS_VERSION && stream.source_complete;
+    const bool resume_after_seek = stream.seek_buffer == FVM_NET_SEEK_BUFFER_RESUMING && full && !ended;
+    const bool flush = eof_reports && (ended ? initial_short || stream.buffer_was_flushing :
+        stream.buffer_reported_full && stream.buffering == FVM_NET_BUFFER_READY && !resume_after_seek);
+    stream.buffer_notices = 0;
+    stream.ending = false;
+    if (resume_after_seek)
+    {
+        stream.seek_buffer = FVM_NET_SEEK_BUFFER_REBUILT;
+    }
+    else if (rebuild || ended || (starved && stream.seek_buffer == FVM_NET_SEEK_BUFFER_REBUILT))
+    {
+        stream.seek_buffer = FVM_NET_SEEK_BUFFER_NONE;
+    }
+    if (flush && !ended)
+    {
+        stream.buffer_was_flushing = last - stream.time >= stream.buffer_ms;
+    }
+    const bool empty_first = empty && full && !ended && stream.buffering == FVM_NET_BUFFER_READY;
+    if (empty_first)
+    {
+        const FVM_Result result = status(context, stream.object, "NetStream.Buffer.Empty", false);
+        if (result != FVM_OK || playback_changed(stream, generation))
+        {
+            return result;
+        }
+    }
+    if (full)
+    {
+        stream.buffer_reported_full = true;
+        const FVM_Result result = status(context, stream.object, "NetStream.Buffer.Full", false);
+        if (result != FVM_OK || playback_changed(stream, generation))
+        {
+            return result;
+        }
+    }
+    if (empty && !empty_first && !(initial_short && eof_reports))
+    {
+        const FVM_Result result = status(context, stream.object, "NetStream.Buffer.Empty", false);
+        if (result != FVM_OK || playback_changed(stream, generation))
+        {
+            return result;
+        }
+    }
+    return flush ? status(context, stream.object, "NetStream.Buffer.Flush", false) : FVM_OK;
 }
 }
 
@@ -121,10 +221,13 @@ void close(FVM_NetStreamState &stream)
     }
     stream.media.audio.stop(stream.object->owner, stream.object);
     ++stream.generation;
-    stream.ticking = stream.paused = stream.source_complete = stream.seeking = stream.seek_notify = false;
+    stream.ticking = stream.paused = stream.source_complete = stream.seeking = stream.seek_pending = false;
+    stream.seek_buffer = FVM_NET_SEEK_BUFFER_NONE;
+    stream.buffer_reported_full = stream.buffer_was_flushing = stream.ending = false;
     stream.buffering = FVM_NET_BUFFER_INITIAL;
+    stream.buffer_notices = 0;
     stream.metadata_sent = false;
-    stream.time = stream.sampled = 0;
+    stream.time = stream.sampled = stream.report_at = stream.seek_time = 0;
     stream.media.reset();
 }
 
@@ -194,7 +297,12 @@ FVM_Result received(FVM_Context *context, FVM_Object *target, const void *bytes,
             return result;
         }
     }
-    return send_metadata(context, *stream);
+    if (stream->paused && stream->ticking && !stream->seek_pending &&
+        playable_lead(*stream, stream->media.end_time()))
+    {
+        return send_metadata(context, *stream);
+    }
+    return FVM_OK;
 }
 
 
@@ -204,7 +312,7 @@ FVM_Result poll(FVM_Context *context, int &pending)
     double now = 0;
     for (FVM_NetStreamState *stream = context->net_streams; stream; stream = stream->next)
     {
-        if (!stream->seeking && (!stream->ticking || stream->paused))
+        if (!stream->seeking && !stream->ending && (!stream->ticking || stream->paused))
         {
             continue;
         }
@@ -215,6 +323,32 @@ FVM_Result poll(FVM_Context *context, int &pending)
         const unsigned long generation = stream->generation;
         const double last = stream->media.end_time();
         FVM_Result result = FVM_OK;
+        if (stream->ending)
+        {
+            result = report_buffer(context, *stream, now, last);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+            if (stream->ending || stream->seeking || stream->ticking)
+            {
+                pending = 1;
+            }
+            continue;
+        }
+        if (stream->seek_pending)
+        {
+            result = apply_seek(context, *stream, now);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+            if (playback_changed(*stream, generation))
+            {
+                pending = 1;
+                continue;
+            }
+        }
         if (!stream->paused && !stream->seeking)
         {
             result = refill(context, *stream, now, last);
@@ -222,7 +356,7 @@ FVM_Result poll(FVM_Context *context, int &pending)
             {
                 return result;
             }
-            if (generation != stream->generation || stream->seeking)
+            if (playback_changed(*stream, generation))
             {
                 pending = 1;
                 continue;
@@ -256,20 +390,6 @@ FVM_Result poll(FVM_Context *context, int &pending)
             {
                 result = present(context, *stream);
             }
-            if (result == FVM_OK && stream->seek_notify && !stream->seeking)
-            {
-                stream->seek_notify = false;
-                result = status(context, stream->object, "NetStream.Seek.Notify", false);
-                if (generation != stream->generation || stream->seeking)
-                {
-                    if (result != FVM_OK)
-                    {
-                        return result;
-                    }
-                    pending = 1;
-                    continue;
-                }
-            }
             if (result == FVM_OK && !stream->paused && stream->buffering == FVM_NET_BUFFER_READY)
             {
                 result = stream->media.audio.play(context, stream->object, stream->time,
@@ -280,12 +400,15 @@ FVM_Result poll(FVM_Context *context, int &pending)
             {
                 if (stream->source_complete && stream->media.audio.finished())
                 {
-                    result = finish(context, *stream);
+                    stream->ticking = false;
+                    stream->ending = true;
+                    stream->buffer_notices |= FVM_NET_NOTIFY_BUFFER_EMPTY;
+                    result = status(context, stream->object, "NetStream.Play.Stop", false);
                 }
                 else if (!stream->source_complete)
                 {
                     stream->buffering = FVM_NET_BUFFER_STARVED;
-                    result = status(context, stream->object, "NetStream.Buffer.Empty", false);
+                    stream->buffer_notices |= FVM_NET_NOTIFY_BUFFER_EMPTY;
                 }
             }
         }
@@ -293,7 +416,15 @@ FVM_Result poll(FVM_Context *context, int &pending)
         {
             return result;
         }
-        if (stream->seeking || (stream->ticking && !stream->paused))
+        if (!playback_changed(*stream, generation) && !stream->paused)
+        {
+            result = report_buffer(context, *stream, now, last);
+            if (result != FVM_OK)
+            {
+                return result;
+            }
+        }
+        if (stream->ending || stream->seeking || (stream->ticking && !stream->paused))
         {
             pending = 1;
         }

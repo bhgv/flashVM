@@ -97,8 +97,8 @@ FVM_Result play(FVM_Context *context, FVM_Object *self, unsigned count, const FV
     {
         return FVM_OK;
     }
-    if (!fvm_net::connected(context, stream->connection) ||
-        fvm_connections::origin(context).version < FVM_NET_FILE_PLAY_VERSION)
+    const unsigned int version = fvm_connections::origin(context).version;
+    if (!fvm_net::connected(context, stream->connection) || version < FVM_NET_FILE_PLAY_VERSION)
     {
         return fvm_net::status(context, self, "NetStream.Play.Failed", true);
     }
@@ -113,6 +113,8 @@ FVM_Result play(FVM_Context *context, FVM_Object *self, unsigned count, const FV
         return fvm_net::status(context, self, "NetStream.Play.Failed", true);
     }
     fvm_net::close(*stream);
+    stream->version = version;
+    stream->report_at = fvm_net::clock() + FVM_NET_BUFFER_REPORT_MS;
     FVM_Value accepted;
     result = fvm_data::request(context, self, url, &accepted);
     return result == FVM_OK && !accepted.boolean ?
@@ -166,6 +168,10 @@ FVM_Result pause(FVM_Context *context, FVM_Object *self, unsigned count, const F
         stream->media.audio.seek(stream->time, stream->media.origin);
         stream->paused = enabled;
         stream->sampled = fvm_net::clock();
+        if (!enabled && stream->ticking)
+        {
+            stream->report_at = stream->sampled;
+        }
     }
     return FVM_OK;
 }
@@ -198,12 +204,11 @@ FVM_Result seek(FVM_Context *context, FVM_Object *self, unsigned count, const FV
     {
         return stopped;
     }
-    stream->time = target;
-    stream->sampled = fvm_net::clock();
+    stream->seek_time = target;
     stream->ticking = true;
     stream->seeking = true;
-    stream->seek_notify = true;
-    stream->media.seek(target);
+    stream->seek_pending = true;
+    stream->ending = false;
     return FVM_OK;
 }
 
@@ -244,7 +249,8 @@ FVM_Result buffered(FVM_Context *context, FVM_Object *self, unsigned, const FVM_
     const FVM_NetStreamState *stream = fvm_net::state(context, self);
     if (stream)
     {
-        const double seconds = (stream->media.end_time() - stream->time) / FVM_FLV_TIME_SCALE;
+        const double seconds = stream->seeking ? 0 :
+            (stream->media.end_time() - stream->time) / FVM_FLV_TIME_SCALE;
         fvm_value_number(out, seconds > 0 ? seconds : 0);
     }
     return FVM_OK;

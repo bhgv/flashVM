@@ -38,28 +38,33 @@ Use `screen.smoothing` to change sampling.
 | `screen.attachVideo(stream)` | Displays that stream on the placed Video. Pass `null` to detach and clear the surface. The two objects retain their private attachment edges until detached or collected together. |
 | `stream.play(url)` | Replaces the previous request and queues a GET. The first accepted audio or video packet reports `NetStream.Play.Start`. Missing or rejected acquisition reports `NetStream.Play.StreamNotFound`. An unsupported or damaged stream reports `NetStream.Play.Failed`. |
 | `stream.pause(flag)` | Pass `true` to pause, `false` to resume, or omit the argument to toggle. |
-| `stream.seek(seconds)` | Queues decode from the preceding keyframe. The owner polls present the resulting picture, including while paused, then report `NetStream.Seek.Notify`. Out-of-range positions report `NetStream.Seek.InvalidTime` and give the last available position in `details`, in seconds. |
+| `stream.seek(seconds)` | Queues a seek to the preceding video keyframe, including while paused. The SWF 8 profile reports `NetStream.Seek.Notify` before committing the new picture and time. The SWF 7 profile applies a successful seek silently. Out-of-range positions report `NetStream.Seek.InvalidTime` and give the last available position in `details`, in seconds. |
 | `stream.close()` | Releases decoder and source data and fences late responses. Use the Video's `clear()` to remove its current picture. |
 | `stream.time` | Committed playback time in seconds, updated at owner polls. |
 | `stream.bytesLoaded` and `stream.bytesTotal` | Counted response progress and final source bytes. |
-| `stream.bufferLength` | Seconds of retained media after the current timestamp. |
+| `stream.bufferLength` | Seconds of retained media after the current timestamp. The buffer length is zero during `NetStream.Seek.Notify`. |
 | `stream.setBufferTime(seconds)` | Sets the requested buffer lead before the playhead starts or resumes. Its default is 0.1 seconds. A completed response can play the available data immediately. |
 | `stream.bufferTime` | Read-only requested buffer lead in seconds. |
-| `stream.onMetaData = function(info) { … }` | Receives the first recognized AMF0 metadata object or ECMA array. Its properties come from the FLV author. |
+| `stream.onMetaData = function(info) { … }` | Receives the first recognized AMF0 metadata object or ECMA array once media is ready to advance. An early seek can skip this callback. Rewinding to zero in the SWF 8 profile delivers the initial metadata again when available. |
 
-The first playable packet produces `NetStream.Play.Start`. Once the buffer
-can sustain playback, the stream sends `NetStream.Buffer.Full`. A stall
-after playback begins sends `NetStream.Buffer.Empty`, followed by
-`NetStream.Buffer.Full` when more playable data arrives. Initial buffering
-can show the first picture and deliver metadata before the playhead advances.
+The first playable packet produces `NetStream.Play.Start`. Initial buffering
+can show the first picture before the playhead advances. Metadata is available
+before the initial `NetStream.Buffer.Full` when the FLV carries it up front.
+Buffer reports sample playback about once per second. During a stall,
+`NetStream.Buffer.Empty` and the succeeding `NetStream.Buffer.Full` can arrive
+in the same report. After a seek while paused, resuming a previously full
+stream reports the rebuilt buffer and the next live report can include both
+transitions.
 
-At natural completion, the successful download has been consumed and the
-stream sends `NetStream.Buffer.Flush`, `NetStream.Play.Stop` and
-`NetStream.Buffer.Empty` in that order. The last frame stays visible.
-A handler that starts another source or seeks cancels the rest of the
-previous completion sequence. Each status object contains `code` and
-`level`. The two classes appear in SWF 6 and later, and this file playback
-path is available in SWF 7 and 8.
+At natural completion, `NetStream.Play.Stop` follows consumption of the
+media and the last picture stays visible. The final buffer report follows
+`Play.Stop`. The SWF 7 profile reports `NetStream.Buffer.Empty`. The SWF 8
+profile can also report `NetStream.Buffer.Flush` while a completed response
+drains and at the final report. A clip shorter than the requested lead can
+finish without `Buffer.Full`. Its final status is `Buffer.Empty` in the
+SWF 7 profile and `Buffer.Flush` in the SWF 8 profile. Each status object
+contains `code` and `level`. A handler that replaces the source or queues
+a seek cancels the rest of the previous report.
 
 An embedding host installs its existing [`fvm_avm1_set_data_request_ex`](../include/flashvm/avm1_data.h#L77)
 sink. The sink pins its destination and later reports a raw FLV body at
@@ -90,15 +95,33 @@ supported. The owner submits at most 250 ms of PCM per slice, or at most
 100 ms while the response is pending. RTMP, publishing, audio clip routing
 and camera input are outside this file playback path.
 
-The completed-file sequence is covered by the FlashVM playback regression
-and by a preserved SWF 8 playback transcript. The seek fixture's harness
-changed the ordering around `onMetaData` and `Buffer.Full`. FlashVM
-delivers metadata before the playhead advances, as described in the
-ActionScript 2.0 reference. Timing across original player releases still
-requires direct measurement.
+## Compare playback with Macromedia Flash Player
+
+The reference runs use the Windows projectors 7.0.19.0 and 8.0.22.0 under
+Wine. The test serves a generated SWF and ScreenVideo FLV over loopback HTTP
+and receives the callback trace from the SWF. Eight scenarios cover a complete
+response, a clip shorter than the buffer lead, a seek during playback, seeks
+while paused before and after the first refill, rewinds to zero at both
+stages, and two HTTP stalls. FlashVM
+selects the notification profile using the version of the SWF that calls
+`play()`. The 8.0.22.0 projector also emitted `Buffer.Flush` for SWF 7 content
+in the cross-version probe.
+
+With a running Wine display and the 8.0.22.0 projector available, run this
+command from the repository root to reproduce the stall trace.
+
+```sh
+python3 flashVM/frontend/tests/netstream_reference.py 8 stall --check --command wine /path/to/SAFlashPlayer.exe
+```
+
+The check compares callback order, status levels, metadata and the held seek
+position. Repeated `Buffer.Flush` reports and the final EOF sample can vary
+with the owner poll and the amount of buffered video. The trace includes
+unrounded samples for inspection. CTest runs the scenarios in interpreter and
+JIT modes with the FlashVM desktop player.
+[Trace test](../frontend/tests/netstream_reference.py) ·
 [ActionScript 2.0 reference](https://open-flash.github.io/mirrors/as2-language-reference/NetStream.html) ·
-[Preserved playback transcript](https://github.com/ruffle-rs/ruffle/blob/4944d81dd75c5e3441b268772c6cb46d5dd3c313/tests/tests/swfs/avm1/netstream_play_flv/output.txt) ·
-[Seek harness change](https://github.com/ruffle-rs/ruffle/commit/81740d09f73d7846921b32a01ab5d5f4414962f2)
+[Archived Windows projectors](https://archive.org/details/standaloneflashplayers)
 
 [Class bindings](../src/standard/connection/net_stream_class.cpp) ·
 [Owner playback](../src/standard/connection/net_stream_playback.cpp) ·

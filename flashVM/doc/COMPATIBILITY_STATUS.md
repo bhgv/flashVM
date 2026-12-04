@@ -1,5 +1,29 @@
 # Реестр выполнения / Compatibility status
 
+## v0.1949
+
+NetStream compatibility is checked with new loopback HTTP traces from the
+original Windows projectors 7.0.19.0 and 8.0.22.0. The checks cover a
+complete response, a clip shorter than the configured buffer, paused
+seeks and rewinds before and after initial buffering, a seek during
+playback and starvation with refills.
+FlashVM uses the caller's SWF version for the
+notification profile. It samples buffer events separately from playback,
+delivers metadata when playback can start and reports the SWF 8 seek
+before committing the preceding keyframe. Final buffer events follow
+Play.Stop. [NetStream](AVM1_NET_STREAM.md)
+
+Совместимость NetStream проверена по свежим трассам HTTP на loopback
+в оригинальных Windows-плеерах 7.0.19.0 и 8.0.22.0. Проверены полный
+ответ, клип короче запаса буфера, перемотки на паузе и возвраты в начало
+до и после начального заполнения, перемотка при проигрывании и остановки
+с пополнением.
+FlashVM выбирает профиль уведомлений по версии вызывающего SWF.
+События буфера формируются отдельно от проигрывания, метаданные
+поступают при готовности данных, а в SWF 8 событие перемотки приходит
+до вывода предыдущего ключевого кадра. Итоговые события буфера следуют
+за Play.Stop. [NetStream](AVM1_NET_STREAM.ru.md)
+
 ## v0.1948
 
 Sound.loadSound(url, true) begins playing external MP3 after receiving complete

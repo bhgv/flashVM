@@ -54,9 +54,11 @@ struct FVM_FLVPlayback
     unsigned long first_time() const;
     double end_time() const;
 
-    /* EN: Rewind decoder history to the keyframe for time_ms. Borrow nothing.
-     * RU: Перемотать историю декодера к ключевому кадру для time_ms. */
-    void seek(double time_ms);
+    /* EN: Reset decoding to the preceding video keyframe for time_ms, or keep
+     * the requested audio position before the first video packet. Return the new time.
+     * RU: Сбросить декодирование к предыдущему ключевому кадру для time_ms.
+     * До первого видеопакета сохранить время звука. Вернуть новую позицию. */
+    double seek(double time_ms);
 
     /* EN: Copy and parse consecutive borrowed bytes on context's owner thread.
      * Final input must end on a tag boundary and contain playable media.

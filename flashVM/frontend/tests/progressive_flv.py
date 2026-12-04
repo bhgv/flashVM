@@ -59,13 +59,14 @@ def movie(body_size):
     setup += store("_root.iteration", push(0))
     wait = store("_root.iteration", get("_root.iteration") + push(1) + b"\x47")
     ready = equal("_root.display.width", 1) + equal("_root.stream.bytesTotal", body_size) + b"\x10"
-    ready += equal("_root.duration", 1) + b"\x10"
+    expected_metadata = push(1) if body_size else b"\x96\x01\0\x03"
+    ready += get("_root.duration") + expected_metadata + b"\x66\x10"
     check = when(ready + b"\x12", push("FLV picture, metadata or transfer length is incorrect") + b"\x2a")
     if body_size:
         events = "".join("NetStream." + code + "/status\n" for code in (
-            "Play.Start", "Buffer.Full", "Buffer.Flush", "Play.Stop", "Buffer.Empty"))
+            "Play.Start", "Play.Stop", "Buffer.Flush"))
         check += require("_root.events", events)
-    wait += when(equal("_root.iteration", 70), check)
+    wait += when(equal("_root.iteration", 140), check)
     body = header + video + placement
     for actions in (setup, wait, b"\x81\x02\0\x01\0\x06"):
         body += tag(12, actions + b"\0") + tag(1)
@@ -142,7 +143,7 @@ def main():
             finish_response.set()
             server.shutdown()
             worker.join(timeout=3)
-    print("PASS FLV picture and metadata before HTTP EOF and ordered playback completion")
+    print("PASS early FLV picture, deferred metadata and short-file completion order")
     return 0
 
 

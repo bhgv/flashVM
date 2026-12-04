@@ -908,6 +908,15 @@ if((FVM_PLAYER_HTTP OR FVM_PLAYER_SOCKET_HTTP) AND FVM_BUILD_TESTS AND NOT ANDRO
     add_test(NAME flashvm_progressive_flv_${mode} COMMAND ${Python3_EXECUTABLE}
       ${CMAKE_CURRENT_SOURCE_DIR}/tests/progressive_flv.py $<TARGET_FILE:flashvm_player> --${mode})
     set_tests_properties(flashvm_progressive_flv_${mode} PROPERTIES TIMEOUT 20 SKIP_RETURN_CODE 77)
+    foreach(swf_version 7 8)
+      foreach(scenario complete short seek early-seek rewind rewind-ready play-seek stall)
+        set(netstream_test flashvm_netstream_${swf_version}_${scenario}_${mode})
+        add_test(NAME ${netstream_test} COMMAND ${Python3_EXECUTABLE}
+          ${CMAKE_CURRENT_SOURCE_DIR}/tests/netstream_reference.py ${swf_version} ${scenario} --check --flashvm
+          --command $<TARGET_FILE:flashvm_player> --${mode} --async-loads --loads 3 --fps 24 --frames 200 --mute)
+        set_tests_properties(${netstream_test} PROPERTIES TIMEOUT 27 SKIP_RETURN_CODE 77)
+      endforeach()
+    endforeach()
     add_test(NAME flashvm_async_loading_${mode} COMMAND ${Python3_EXECUTABLE}
       ${CMAKE_CURRENT_SOURCE_DIR}/tests/async_loading.py $<TARGET_FILE:flashvm_player> --${mode})
     set_tests_properties(flashvm_async_loading_${mode} PROPERTIES TIMEOUT 45 SKIP_RETURN_CODE 77)
