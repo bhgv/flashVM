@@ -17,20 +17,13 @@ int main()
     FVM_Object *clip = ss_clip(c, 2, 1);
     FVM_Object *data = clip->resource_result.object, *active = data->properties["active"].object;
     FVM_Value a[8], out;
-    for (unsigned field = 3; field <= 6; ++field)
+    for (unsigned field = 4; field <= 6; ++field)
     {
         ss_args(a, 1, 0);
-        if (field == 3)
+        if (!(fvm_value_string(a + field, "unsupported") == FVM_OK))
         {
-            fvm_value_boolean(a + field, 1);
-        }
-        else
-        {
-            if (!(fvm_value_string(a + field, "unsupported") == FVM_OK))
-            {
-                fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
-                exit(EXIT_FAILURE);
-            }
+            fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
+            exit(EXIT_FAILURE);
         }
         if (!(fvm_object_call(c, clip, "lineStyle", 8, a, &out) == FVM_UNSUPPORTED))
         {

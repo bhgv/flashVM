@@ -115,8 +115,15 @@ SWF 5/6 полностью совпали с эталонами; теперь п
 The [AVM1 player fixture](../scripts/test_avm1_player_reference.py) verifies the
 literal reader shared by Push and ConstantPool. In the Flash Player 7/8 SWF
 path, four-byte UTF-8 produces U+FFFD. Encoded high and low surrogate units
-are preserved individually. The fixture checks `String.length`,
-`charCodeAt()` and relational comparisons using UTF-16 unit order.
+are preserved individually. Standalone continuation bytes widen to their
+byte values. Incomplete trailing sequences are discarded. Complete two-byte
+and three-byte sequences consume their full width and produce U+FFFD if a
+continuation is invalid. The fixture checks `String.length`, `charCodeAt()`
+and relational comparisons using UTF-16 unit order.
+
+An overlong encoding of U+0000 ends an imported literal. Both measured
+players truncate ConstantPool entries there, as does Flash 7 for Push.
+Flash 8 direct Push can retain U+0000 and subsequent units.
 
 The same fixture checks mixed-case reads and assignments on supported classic
 MovieClip properties, both as explicit members and via a target path. It
@@ -124,9 +131,16 @@ checks case-sensitive ordinary objects, `_root` and `_parent` in SWF 7/8.
 
 Сгенерированный SWF проверяет прямую загрузку строк и пул констант, замену
 четырёхбайтовой последовательности одним U+FFFD и сохранение отдельных
-суррогатов UTF-16. Проверяются чтение и запись классических полей MovieClip
-в смешанном регистре через имя и через путь. Обычные объекты, `_root` и
-`_parent` в SWF 7/8 проверяются с учётом регистра.
+суррогатов UTF-16. Одиночные байты продолжения сохраняют свои числовые
+значения, а неполная последовательность в конце отбрасывается. Некорректный
+байт продолжения внутри полной двух- или трёхбайтовой последовательности
+даёт U+FFFD за всю последовательность. Длинная кодировка нуля завершает
+строку в пуле констант обоих плееров и в Push Flash 7. Push Flash 8 может
+сохранить ноль и следующие единицы.
+
+Проверяются чтение и запись классических полей MovieClip в смешанном регистре
+через имя и через путь. Обычные объекты, `_root` и `_parent` в SWF 7/8
+проверяются с учётом регистра.
 
 Use the runner built with `FVM_BUILD_REFERENCE_RUNNER` to compare both SWF
 versions without a network provider. To capture the same checks from an
@@ -196,6 +210,16 @@ surrogate. Flash Player 7.0.19 and 8.0.22 agreed in these checks.
 байтовые значения. В SWF 6–8 команды создания символа и чтения его кода
 сохраняют числовое значение одиночного суррогата UTF-16. Flash Player
 7.0.19 и 8.0.22 дали одинаковые результаты.
+
+In SWF 5, `String.fromCharCode` wraps each argument to Uint16 and emits its
+high byte when nonzero, followed by its low byte. In SWF 6–8, it emits a
+UTF-16 unit for each argument. The first zero byte or unit ends the output
+and the method still coerces subsequent arguments.
+
+В SWF 5 метод `String.fromCharCode` приводит аргументы к Uint16, записывает
+ненулевой старший байт и затем младший. В SWF 6–8 метод записывает единицу
+UTF-16 на аргумент. Первый нулевой байт или нулевая единица завершает строку,
+а метод продолжает преобразовывать последующие аргументы.
 
 [Character operations](../src/avm1/handlers/string_operations.hpp) ·
 [Generated SWF fixtures](../scripts/test_reference_runner.py) ·

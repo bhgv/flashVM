@@ -3,6 +3,7 @@
  * RU: Постановка стандартных загрузок в очередь, доставка прогресса и результата владельцу.
  */
 #include "data_internal.hpp"
+#include "flashvm/gc.h"
 #include "../connection/net_stream.hpp"
 #include "../connection/net_remoting.hpp"
 #include "../linked_sound.hpp"
@@ -244,6 +245,18 @@ FVM_Result request(FVM_Context *context, FVM_Object *target, const FVM_Value &ur
 }
 
 
+/* [GC:] EN: Release the admission pin when replacing or disabling the sink.
+ * RU: Снять закрепление допуска при замене или отключении обработчика. */
+static void release_rtmp_root(FVM_Context *context)
+{
+    if (context->avm1_data.local_rtmp_root)
+    {
+        fvm_gc_unpin(context, context->avm1_data.local_rtmp_root);
+        context->avm1_data.local_rtmp_root = 0;
+    }
+}
+
+
 /* EN/RU: See flashvm/avm1_data.h. / См. flashvm/avm1_data.h. */
 extern "C" FVM_Result fvm_avm1_set_data_request(FVM_Context *context, FVM_AVM1DataRequest request, void *userdata)
 {
@@ -254,6 +267,7 @@ extern "C" FVM_Result fvm_avm1_set_data_request(FVM_Context *context, FVM_AVM1Da
     context->avm1_data.request = request;
     context->avm1_data.request_ex = 0;
     context->avm1_data.userdata = userdata;
+    release_rtmp_root(context);
     return FVM_OK;
 }
 
@@ -268,7 +282,27 @@ extern "C" FVM_Result fvm_avm1_set_data_request_ex(FVM_Context *context, FVM_AVM
     context->avm1_data.request = 0;
     context->avm1_data.request_ex = request;
     context->avm1_data.userdata = userdata;
+    release_rtmp_root(context);
     return FVM_OK;
+}
+
+
+/* EN/RU: See flashvm/avm1_data.h. / См. flashvm/avm1_data.h. */
+extern "C" FVM_Result fvm_avm1_enable_local_rtmp(FVM_Context *context, FVM_Object *root)
+{
+    if (!context || context->destroying || context->gc_collecting || context->gc_releasing ||
+        (root && (root->owner != context || root->resource_kind != FVM_RESOURCE_MOVIECLIP ||
+         !context->avm1_data.request_ex)))
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const FVM_Result result = root ? fvm_gc_pin(context, root) : FVM_OK;
+    if (result == FVM_OK)
+    {
+        release_rtmp_root(context);
+        context->avm1_data.local_rtmp_root = root;
+    }
+    return result;
 }
 
 

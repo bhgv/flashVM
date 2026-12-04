@@ -38,5 +38,5 @@ int fvm_desktop_run_source_managed(const FVM_DesktopOptions *options, const FVM_
     snapshot = *loader;
     fvm_desktop_loader_init(&budget);
     budget.max_loads = snapshot.max_loads;
-    return run_source(options, source, &budget, error, 0, 0, 0, 0, &snapshot);
+    return run_source(options, source, &budget, error, 0, 0, 0, 0, &snapshot, 0);
 }

@@ -73,8 +73,7 @@ the VM owner thread after the native response. It accepts `description` and
 semicolon-separated `extension` patterns as optional filters. Selecting a
 regular file exposes its basename, extension, size and modification date.
 The player discards the selection paths after publishing metadata. A dismissed
-chooser delivers `onCancel`. The optional chooser handles selection only.
-Transfers and browser scripting still require an embedding application.
+chooser delivers `onCancel`. Browser scripting requires an embedding application.
 Missing GTK, a noninteractive player or an unset environment option leaves
 the native service disabled.
 
@@ -83,6 +82,39 @@ GTK and XTest on a dedicated X11 display. Set
 `FLASHVM_NATIVE_CHOOSER_TEST_DISPLAY` to the isolated display when running
 the `flashvm_native_file_chooser_*` tests with `FVM_DESKTOP_WINDOW_TESTS` enabled.
 [Linux chooser implementation](../frontend/linux/file_chooser.c)
+
+## Transfer files in the Linux desktop player
+
+With a built-in HTTP provider, a SWF loaded from HTTP or HTTPS can transfer
+up to 16 MiB per file at the same scheme, host and port. Relative transfer
+URLs resolve from the calling movie. Redirects are disabled for file transfers.
+
+Call `upload(url)` on a selected FileReference. For FileReferenceList, call
+`upload(url)` on each entry. The player processes queued entries in order and
+asks for separate confirmation showing the file name and destination origin.
+The first request may come from `onSelect`. Another request for the same
+selection needs a new gesture. The native grant retains the chosen regular
+file's descriptor and identity. The player checks for changes before and
+after reading it, then sends a multipart POST with a `Filedata` part. It
+releases stale grants on subsequent selections and closes all retained grants
+when the context closes. The path is never exposed to the SWF or the server.
+
+Call `download(url, defaultName)` directly from a primary click or physical key
+handler. The Save dialog confirms the destination before a network request.
+The chosen directory is held open through a background download. Linux
+`O_TMPFILE` stores the bytes in an unnamed file in that directory. The owner
+publishes it only after the complete successful response. Publication fails
+if the filesystem or process cannot link the temporary file, or if the
+destination already exists. This also protects an entry created concurrently
+while the download is running. Cancellation discards unpublished data.
+
+`onOpen` signals that the worker has started. Downloads report bytes received
+and uploads report the selected byte count after successful delivery.
+`onComplete` follows successful upload or publication of a download.
+`onHTTPError` reports failed upload HTTP responses. A failed download reports
+`onIOError`. User cancellation in a native prompt reports `onCancel`.
+
+[Grant inspection API](FVM_AVM1_FILE_LIVE_SELECTIONS.md) · [Native transfer implementation](../frontend/linux/file_transfer.c) · [Loopback native test](../frontend/tests/native_file_transfer.py)
 
 [Implementation](../src/standard/external_interface.cpp) ·
 [FileReference bindings](../src/standard/file_reference.cpp) ·

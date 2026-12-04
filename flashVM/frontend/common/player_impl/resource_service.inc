@@ -19,6 +19,11 @@ static FVM_Result deliver_chunk(FVM_Context *context, FVM_DesktopRequest *reques
         request->received += size;
         result = fvm_avm1_data_update(context, request->target, request->serial, FVM_AVM1_DATA_CHUNK, chunk, size);
     }
+    else if (request_is_rtmp(request))
+    {
+        result = fvm_avm1_data_update(context, request->target, request->serial,
+            FVM_AVM1_DATA_PROGRESS, 0, request->received);
+    }
     return result;
 }
 
@@ -30,7 +35,7 @@ static FVM_Result deliver_data(FVM_Context *context, FVM_DesktopRequest *request
 {
     int success = status == FVM_OK;
     FVM_Result delivered = FVM_OK;
-    if (request->http_fetch)
+    if (request->http_fetch && !request_is_rtmp(request))
     {
         delivered = fvm_avm1_data_update(context, request->target, request->serial,
             FVM_AVM1_DATA_HTTP_STATUS, 0, request->response_status);
@@ -225,6 +230,11 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
                 status = request->stream_body ? deliver_chunk(context, request, navigation->transfer) :
                     fvm_avm1_data_update(context, request->target, request->serial,
                         FVM_AVM1_DATA_PROGRESS, 0, view.received);
+                if (status == FVM_NOT_FOUND && request_is_rtmp(request) && !request->cancelled)
+                {
+                    request->cancelled = 1;
+                    fvm_desktop_transfer_cancel(navigation->transfer);
+                }
                 if (status != FVM_OK && status != FVM_NOT_FOUND)
                 {
                     return status;

@@ -10,7 +10,7 @@ S16. Event-only и stream-only пути сохраняются. Это огра�
 
 ## Владение и публикация кадра
 
-[`fvm_desktop_audio_open_paused`](../frontend/common/audio.h#L165) готовит bounded root-snapshots на VM-потоке,
+[`fvm_desktop_audio_open_paused`](../frontend/common/audio.h#L171) готовит bounded root-snapshots на VM-потоке,
 создаёт микшер и optional [`FVM_SWFSoundMixQueue`](../src/swf/sound_mix_queue.cpp#L14), начинает пустую общую эпоху,
 включает ID и подключает stream-producer к адаптеру. Worker читает только native
 копии и не хранит VM/GC-указателей. Операции микшера, producer и controls используют
@@ -51,7 +51,7 @@ EOF источника, converter и последний source chunk не мен
 | API | Статусы, владение и исполнение |
 | --- | --- |
 | [`fvm_swf_stream_output_pump_mix_tail`](../include/flashvm/swf_stream_output.h#L106) | Живые stream/mix обязательны; optional accepted обнуляется сразу. Null/reentry, ненаблюдённый EOF, base retry, иной backend или разные эпохи: INVALID_ARGUMENT. Общий clock выключен: NOT_FOUND. Нет голосов/headroom: NOT_FOUND. Прочие backend/mixer статусы передаются; исключения callbacks: ERROR. Без выделений/VM/GC, передачи владения и неявных pause/clear. Нужна внешняя сериализация всех зависимостей. |
-| [`fvm_desktop_audio_stream_pending`](../frontend/common/audio.h#L212) | Учитывает разрешённый source, FIFO, mixed voices и сохранённый mix retry. Host suspension и авторский stop возвращают ноль; после StopSounds новые события могут продлить completion, не включая отменённый base. Без pump/decode/VM; mutex, выход сохраняется при ошибке. |
+| [`fvm_desktop_audio_stream_pending`](../frontend/common/audio.h#L218) | Учитывает разрешённый source, FIFO, mixed voices и сохранённый mix retry. Host suspension и авторский stop возвращают ноль; после StopSounds новые события могут продлить completion, не включая отменённый base. Без pump/decode/VM; mutex, выход сохраняется при ошибке. |
 
 При failed tail write микшер продвигается один раз, точный TAIL retry хранит mix queue.
 Base-буфер producer не используется под хвост; `FVM_SWFStreamOutputInfo.pending_frames`
@@ -137,8 +137,8 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_DESKTOP_AUDIO_MIX_BYTES` | macro / define | [frontend/common/audio_memory.h:13](../frontend/common/audio_memory.h#L13) |
-| `fvm_desktop_audio_open_paused` | function | [frontend/common/audio.h:165](../frontend/common/audio.h#L165) |
-| `fvm_desktop_audio_stream_pending` | function | [frontend/common/audio.h:212](../frontend/common/audio.h#L212) |
+| `fvm_desktop_audio_open_paused` | function | [frontend/common/audio.h:171](../frontend/common/audio.h#L171) |
+| `fvm_desktop_audio_stream_pending` | function | [frontend/common/audio.h:218](../frontend/common/audio.h#L218) |
 | `fvm_desktop_audio_timeline` | function | [frontend/common/audio.h:135](../frontend/common/audio.h#L135) |
 | `fvm_desktop_audio_validate` | function | [frontend/common/audio.h:127](../frontend/common/audio.h#L127) |
 | `fvm_swf_sound_mix_queue_pending` | function | [include/flashvm/swf_sound_mix_queue.h:38](../include/flashvm/swf_sound_mix_queue.h#L38) |

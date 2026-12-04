@@ -3,6 +3,8 @@
  * RU: Буферизованное воспроизведение файлов через класс NetStream AVM1.
  */
 #include "net_stream.hpp"
+#include "net_remoting.hpp"
+#include "rtmp_uri.h"
 #include "../data/data_internal.hpp"
 #include "../movieclip_storage.hpp"
 #include "../../core/native_call_guard.hpp"
@@ -10,6 +12,7 @@
 #include "monotonic_port.h"
 #include <new>
 #include <limits>
+#include <cstring>
 
 namespace
 {
@@ -98,27 +101,61 @@ FVM_Result play(FVM_Context *context, FVM_Object *self, unsigned count, const FV
         return FVM_OK;
     }
     const unsigned int version = fvm_connections::origin(context).version;
-    if (!fvm_net::connected(context, stream->connection) || version < FVM_NET_FILE_PLAY_VERSION)
+    const fvm_net::Connection *connection = fvm_net::connection(context, stream->connection);
+    if (!connection || (!connection->local && !connection->rtmp) || version < FVM_NET_FILE_PLAY_VERSION)
     {
         return fvm_net::status(context, self, "NetStream.Play.Failed", true);
     }
+    const unsigned long generation = connection->generation;
     FVM_Value url;
     FVM_Result result = fvm_exec_to_string(context, args, &url);
     if (result != FVM_OK)
     {
         return result;
     }
-    if (!fvm_net::connected(context, stream->connection))
+    if (connection->generation != generation)
     {
         return fvm_net::status(context, self, "NetStream.Play.Failed", true);
+    }
+    char reference[FVM_RTMP_URI_MAX + 1U];
+    const bool rtmp = connection->rtmp;
+    if (rtmp)
+    {
+        if (!fvm_net::rtmp_allowed(context) || !fvm_rtmp_segment(url.string, fvm_string_size(url)))
+        {
+            return fvm_net::status(context, self, "NetStream.Play.Failed", true);
+        }
+        for (const FVM_NetStreamState *current = context->net_streams; current; current = current->next)
+        {
+            if (current != stream && current->connection == stream->connection && current->rtmp)
+            {
+                return fvm_net::status(context, self, "NetStream.Play.Failed", true);
+            }
+        }
+        const FVM_Value &remote = connection->storage->properties.find("uri")->second;
+        const size_t app = fvm_string_size(remote), name = fvm_string_size(url);
+        std::memcpy(reference, remote.string, app);
+        reference[app] = '/';
+        std::memcpy(reference + app + 1U, url.string, name);
+        reference[app + 1U + name] = 0;
+        result = fvm_value_string_bytes(&url, reference, app + 1U + name);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
     }
     fvm_net::close(*stream);
     stream->version = version;
     stream->report_at = fvm_net::clock() + FVM_NET_BUFFER_REPORT_MS;
+    stream->rtmp = rtmp;
     FVM_Value accepted;
-    result = fvm_data::request(context, self, url, &accepted);
-    return result == FVM_OK && !accepted.boolean ?
-        fvm_net::status(context, self, "NetStream.Play.StreamNotFound", true) : result;
+    result = fvm_data::request(context, self, url, &accepted, 0, rtmp ? FVM_AVM1_DATA_RTMP_MEDIA : 0U);
+    if (result != FVM_OK)
+    {
+        fvm_net::close(*stream);
+        return result;
+    }
+    return accepted.boolean ? FVM_OK : fvm_net::received(context, self, 0, 0, FVM_AVM1_DATA_FAILED);
 }
 
 
@@ -127,11 +164,15 @@ FVM_Result play(FVM_Context *context, FVM_Object *self, unsigned count, const FV
 FVM_Result close_stream(FVM_Context *context, FVM_Object *self, unsigned, const FVM_Value *, FVM_Value *, void *)
 {
     FVM_NetStreamState *stream = fvm_net::state(context, self);
-    if (stream)
+    if (!stream)
     {
-        fvm_net::close(*stream);
+        return FVM_OK;
     }
-    return FVM_OK;
+    FVM_Object *owner = stream->connection;
+    const fvm_net::Connection *connection = stream->rtmp ? fvm_net::connection(context, owner) : 0;
+    const bool notify = connection && connection->rtmp_open;
+    fvm_net::close(*stream);
+    return notify ? fvm_net::status(context, owner, "NetConnection.Connect.Closed", false) : FVM_OK;
 }
 
 

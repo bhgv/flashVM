@@ -25,9 +25,16 @@ int main()
         FVM_Value a[8], out;
         ss_args(a, 2, 1);
         fvm_value_boolean(a + 3, 1);
-        if (!(fvm_object_call(c, clip, "lineStyle", 8, a, &out) == (version == 8 ? FVM_UNSUPPORTED : FVM_OK)))
+        if (!(fvm_object_call(c, clip, "lineStyle", 8, a, &out) == FVM_OK))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
+            exit(EXIT_FAILURE);
+        }
+        FVM_Object *data = clip->resource_result.object;
+        const bool hinted = data->properties.find("linePixelHinting") != data->properties.end();
+        if (hinted != (version == 8))
+        {
+            fprintf(stderr, "%s:%d: pixel hinting must start in SWF8\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
         }
         fvm_context_destroy(c);

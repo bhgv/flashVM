@@ -111,7 +111,7 @@ class Display:
         finally:
             self.x.XFree(data)
 
-    def find(self, wanted, pid=None):
+    def find(self, wanted, pid=None, exclude=None):
         """EN: Find a named top-level test window. RU: Найти тестовое окно по заголовку."""
         observed = set()
         for _ in range(150):
@@ -121,7 +121,7 @@ class Display:
             if self.x.XQueryTree(self.handle, main, c.byref(root), c.byref(parent), c.byref(children), c.byref(count)):
                 try:
                     for child in list(children[:count.value]):
-                        if not self.visible(child, pid):
+                        if child == exclude or not self.visible(child, pid):
                             continue
                         name_utf8 = self.property(child, b"_NET_WM_NAME")
                         if isinstance(name_utf8, bytes) and wanted in name_utf8:
@@ -157,10 +157,10 @@ class Display:
         return (self.x.XGetWindowAttributes(self.handle, window, c.byref(attributes)) and
                 attributes.map_state == 2 and (not stage or (attributes.width, attributes.height) == (32, 32)))
 
-    def click(self, window):
+    def click(self, window, x=12, y=12):
         """EN: Give the test player a native left click. RU: Передать тестовому плееру нажатие левой кнопки."""
         self.x.XSetInputFocus(self.handle, window, 2, 0)
-        self.x.XWarpPointer(self.handle, 0, window, 0, 0, 0, 0, 12, 12)
+        self.x.XWarpPointer(self.handle, 0, window, 0, 0, 0, 0, x, y)
         self.xt.XTestFakeButtonEvent(self.handle, 1, 1, 0)
         self.xt.XTestFakeButtonEvent(self.handle, 1, 0, 0)
         self.x.XSync(self.handle, 0)
@@ -207,6 +207,24 @@ class Display:
         self.key(key, 1)
         self.key(key, 0)
         self.x.XSync(self.handle, 0)
+
+    def shortcut(self, window, modifier, key):
+        """EN: Send a native accelerator to the named window. RU: Послать сочетание клавиш указанному окну."""
+        self.x.XSetInputFocus(self.handle, window, 2, 0)
+        self.x.XSync(self.handle, 0)
+        time.sleep(0.45)
+        self.key(modifier, 1)
+        self.key(key, 1)
+        self.key(key, 0)
+        self.key(modifier, 0)
+        self.x.XSync(self.handle, 0)
+
+    def confirm(self, window):
+        """EN: Confirm the default action in a visible GTK window. RU: Подтвердить действие по умолчанию в окне GTK."""
+        self.x.XSetInputFocus(self.handle, window, 2, 0)
+        self.x.XSync(self.handle, 0)
+        time.sleep(0.85)
+        self.finish(False)
 
 
 def run(player, mode, display, path, multiple, cancel):

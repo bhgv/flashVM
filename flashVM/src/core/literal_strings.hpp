@@ -26,11 +26,11 @@ struct FVM_LiteralStrings
 
 /* [GC:] EN: Import length bytes of AVM1 operands from text and return the
  * interned result in out. Loaded SWF 1–5 widens each byte to its Unicode
- * code unit. Loaded SWF 6–8 replaces four-byte UTF-8 with U+FFFD.
+ * code unit. Loaded SWF 6–8 uses the bounded Flash UTF-8 decoder.
  * Call on the context owner and retain out before collection.
  * RU: Импортировать length байт операнда AVM1 из text и вернуть строку в out.
  * В SWF 1–5 каждый байт преобразуется в одноимённую единицу Unicode.
- * Загруженный SWF 6–8 заменяет четырёхбайтовый UTF-8 на U+FFFD.
+ * В SWF 6–8 используется декодер UTF-8 Flash с контролем границ.
  * Вызывать у владельца context и сохранить out среди корней до сборки. */
 FVM_Result fvm_literal_string(FVM_Context *context, const char *text, size_t length, FVM_Value *out);
 

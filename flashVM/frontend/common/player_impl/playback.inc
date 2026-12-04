@@ -5,6 +5,11 @@
 
 
 #include "device_font.inc"
+#ifdef FVM_DESKTOP_V4L2_CAMERA
+#include "../../linux/camera.h"
+#define FVM_DESKTOP_CAMERA_WAIT_MS 16 /* Keep camera polling responsive between slow timeline ticks. */
+#define FVM_DESKTOP_CAMERA_SWF_MIN 6U /* AS2 Camera is installed beginning with SWF 6. */
+#endif
 #ifdef FVM_DESKTOP_GTK_FILE_CHOOSER
 #include "../../linux/file_chooser.h"
 #endif

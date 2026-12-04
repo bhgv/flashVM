@@ -49,7 +49,7 @@ the base gate to zero; event voices may prime, resume and drain the real queue.
 Host/session pause still suspends the complete output, and NoMultiple includes
 accepted/pending ID time until dequeue.
 
-[`fvm_desktop_audio_stream_pending`](../frontend/common/audio.h#L212) includes authorized source work, accepted FIFO,
+[`fvm_desktop_audio_stream_pending`](../frontend/common/audio.h#L218) includes authorized source work, accepted FIFO,
 live events and processable mixed retry even under authored Stop. A retained BASE
 whose original frame is held cannot progress; once accepted lead drains it does
 not keep finite completion waiting forever. Resume or acknowledged seek/clear is
@@ -135,7 +135,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_desktop_audio_stream_pending` | function | [frontend/common/audio.h:212](../frontend/common/audio.h#L212) |
+| `fvm_desktop_audio_stream_pending` | function | [frontend/common/audio.h:218](../frontend/common/audio.h#L218) |
 | `fvm_desktop_audio_timeline` | function | [frontend/common/audio.h:135](../frontend/common/audio.h#L135) |
 | `fvm_swf_sound_mix_queue_pending` | function | [include/flashvm/swf_sound_mix_queue.h:38](../include/flashvm/swf_sound_mix_queue.h#L38) |
 | `fvm_swf_sound_mix_queue_pump_tail_up_to` | function | [include/flashvm/swf_sound_mix_queue.h:315](../include/flashvm/swf_sound_mix_queue.h#L315) |

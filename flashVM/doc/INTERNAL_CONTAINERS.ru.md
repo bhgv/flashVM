@@ -10,7 +10,7 @@
 | `std::vector<T>` | `fvm_detail::vector<T>` | `src/details/vector.hpp` |
 | `std::map<string,T>` | `fvm_detail::map<fvm_detail::string,T>` | `src/details/hash_table.hpp` |
 
-Это **внутренние реализации**, не часть стабильного публичного C ABI. Для встраивания и расширений используются непрозрачные [`FVM_Context`](../src/core/runtime.hpp#L343), [`FVM_Object`](../src/core/runtime.hpp#L208) и [`FVM_Value`](../include/flashvm/value.h#L26) из `include/flashvm/`.
+Это **внутренние реализации**, не часть стабильного публичного C ABI. Для встраивания и расширений используются непрозрачные [`FVM_Context`](../src/core/runtime.hpp#L344), [`FVM_Object`](../src/core/runtime.hpp#L209) и [`FVM_Value`](../include/flashvm/value.h#L26) из `include/flashvm/`.
 
 ### Строка
 
@@ -24,7 +24,7 @@
 
 ### Гибридная таблица и метатаблицы: фактическое состояние
 
-Сейчас [`FVM_Object`](../src/core/runtime.hpp#L208) содержит **два контейнера**: `properties` для строковых ключей и `indexed` для беззнаковых числовых ключей. Это **пока не** единая гибридная таблица Lua (массив + хэш + очередь). Запланированы плотная массивная часть, разреженная хэш-часть и операции очереди с определённым порядком.
+Сейчас [`FVM_Object`](../src/core/runtime.hpp#L209) содержит **два контейнера**: `properties` для строковых ключей и `indexed` для беззнаковых числовых ключей. Это **пока не** единая гибридная таблица Lua (массив + хэш + очередь). Запланированы плотная массивная часть, разреженная хэш-часть и операции очереди с определённым порядком.
 
 `FVM_Object::metatable` — ссылка на обычный объект-таблицу; копия не создаётся. Подстановка через `__index` и `__newindex` пока ограничена табличными значениями. Функциональные метаметоды, метатаблицы примитивных типов, общая диспетчеризация метаметодов и полноценные `setmetatable`/`getmetatable` ещё не реализованы. Прототипы AVM1 и метатаблицы — разные механизмы.
 
@@ -41,7 +41,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:343](../src/core/runtime.hpp#L343) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:208](../src/core/runtime.hpp#L208) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:344](../src/core/runtime.hpp#L344) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:209](../src/core/runtime.hpp#L209) |
 | `FVM_Value` | struct | [include/flashvm/value.h:26](../include/flashvm/value.h#L26) |
 <!-- source-links:end -->

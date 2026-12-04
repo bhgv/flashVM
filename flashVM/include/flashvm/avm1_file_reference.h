@@ -113,6 +113,13 @@ FVM_API FVM_Result fvm_avm1_file_select(FVM_Context *, FVM_Object *, unsigned lo
 FVM_API FVM_Result fvm_avm1_file_list_select(FVM_Context *, FVM_Object *, unsigned long,
     const FVM_AVM1FileSelection *, unsigned int);
 
+
+/* [GC:] EN: Mark tokens still held by FileReference instances of the current host binding.
+ * Call from an owner safe point after collection. Inputs and flags each contain count entries.
+ * RU: Отметить метки, удерживаемые экземплярами FileReference текущей привязки хоста.
+ * Вызывать из безопасной точки владельца после GC. Во входе и флагах по count элементов. */
+FVM_API FVM_Result fvm_avm1_file_live_selections(FVM_Context *, const unsigned long *, unsigned char *, size_t);
+
 #ifdef __cplusplus
 }
 #endif

@@ -147,7 +147,7 @@ int fvm_desktop_run_source_controlled(const FVM_DesktopOptions *options,
         }
         return FVM_DESKTOP_EXIT_ARGUMENT;
     }
-    return run_source(options, source, loader, error, 0, 0, &session, 0, 0);
+    return run_source(options, source, loader, error, 0, 0, &session, 0, 0, 0);
 }
 
 
@@ -225,7 +225,7 @@ int fvm_desktop_run_source_observed(const FVM_DesktopOptions *options,
     {
         return FVM_DESKTOP_EXIT_ARGUMENT;
     }
-    return run_source(options, source, loader, error, 0, 0, &playback, &frames, 0);
+    return run_source(options, source, loader, error, 0, 0, &playback, &frames, 0, 0);
 }
 
 
@@ -263,7 +263,7 @@ int fvm_desktop_run_source_offscreen(const FVM_DesktopOptions *options,
         return FVM_DESKTOP_EXIT_ARGUMENT;
     }
     frames.offscreen = 1;
-    return run_source(options, source, loader, error, 0, 0, &playback, &frames, 0);
+    return run_source(options, source, loader, error, 0, 0, &playback, &frames, 0, 0);
 }
 
 

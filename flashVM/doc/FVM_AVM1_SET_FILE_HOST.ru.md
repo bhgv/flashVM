@@ -23,7 +23,7 @@ Source line links describe the current checkout, including in historical notes.
 | --- | --- | --- |
 | `fvm_avm1_set_file_host` | function | [include/flashvm/avm1_file_reference.h:90](../include/flashvm/avm1_file_reference.h#L90) |
 | `FVM_AVM1FileHost` | callback typedef | [include/flashvm/avm1_file_reference.h:83](../include/flashvm/avm1_file_reference.h#L83) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:343](../src/core/runtime.hpp#L343) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:344](../src/core/runtime.hpp#L344) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |

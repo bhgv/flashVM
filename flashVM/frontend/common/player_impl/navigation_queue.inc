@@ -49,7 +49,9 @@ typedef struct FVM_DesktopNavigation
     FVM_DesktopRequest *active_request;       /* [GC:] Keeps its target pinned across VM turns. */
     FVM_Object *root;                         /* Borrowed active root, pinned by play_bytes. */
     FVM_DesktopAudio *audio;                  /* Borrowed owner-thread audio until play_bytes cleanup. */
+    const char *camera_device;                /* Borrowed CLI grant for the first local root context only. */
     const char *initial_base;                 /* Borrowed initial canonical location or executable resource path. */
+    int rtmp_local_source;                    /* Originally launched local disk root, before any replacement. */
     const FVM_DesktopManagedLoader *managed; /* Optional explicit VFS bridge; immutable through this run. */
     const FVM_DesktopLoader *policy;          /* Borrowed for the entire source run. */
     FVM_DesktopBackgroundSession *background; /* Optional borrowed owner-thread transfer session. */

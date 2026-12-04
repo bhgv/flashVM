@@ -1,5 +1,52 @@
 # Реестр выполнения / Compatibility status
 
+## v0.1954
+
+The desktop mixer decodes ADPCM and MP3 streams in sprites and loaded child
+SWFs. Desktop sessions that allow later child loads prepare the root mixer at
+startup. This lets a child stream join the device queue during playback.
+[Child audio streams](MOVIECLIP_SOUND.md)
+
+The Linux player accepts `--camera /dev/videoN` for an explicitly trusted
+local movie. It obtains progressive YUYV frames through V4L2 and presents them
+through the existing host Camera binding. An optional libcurl transport
+receives RTMP from a numeric loopback address for a directly loaded local
+SWF 8 with UseNetwork. [Camera](AVM1_CAMERA.md) · [RTMP](AVM1_NET_STREAM.md#receive-from-a-local-rtmp-application)
+
+The Linux GTK 3 picker also supports confirmed FileReference uploads
+and downloads to the movie origin over HTTP(S). Downloads publish the
+selected file atomically without replacing an existing entry.
+[Host services](AVM1_HOST_SERVICES.md)
+
+AVM1 applies SWF 5 byte rules to `String.fromCharCode` and historical UTF-8
+recovery to `Push` and `ConstantPool` string literals in SWF 6–8. Stroke
+pixel hinting works in AS2, Shape4 and MorphShape2. HTML text supports mixed
+sizes on an unwrapped left-to-right line with a shared baseline.
+[AVM1 strings](SWF_REFERENCE_RUNNER.md) · [Stroke styles](SCRIPT_STROKE_STYLES.md) · [Text](SWF_AUTHORED_TEXT.md)
+
+Настольный микшер декодирует ADPCM и MP3 в спрайтах и загруженных дочерних
+SWF. Плеер заранее готовит корневой микшер при разрешённой дальнейшей
+загрузке клипов. Дочерний поток может подключиться к очереди устройства
+во время воспроизведения. [Дочерние потоки](MOVIECLIP_SOUND.ru.md)
+
+Плеер Linux принимает `--camera /dev/videoN` для явно доверенного локального
+фильма. Он получает прогрессивные кадры YUYV через V4L2 и показывает их
+через Camera хоста. Опциональный транспорт libcurl принимает RTMP с
+адреса loopback для локального SWF 8 с UseNetwork.
+[Камера](AVM1_CAMERA.ru.md) · [RTMP](AVM1_NET_STREAM.ru.md)
+
+Диалог GTK 3 в Linux поддерживает подтверждаемые операции FileReference
+по HTTP(S) в пределах источника фильма. Загрузка публикует выбранный
+файл атомарно и сохраняет уже существующие записи.
+[Сервисы контейнера](AVM1_HOST_SERVICES.ru.md)
+
+`String.fromCharCode` применяет байтовые правила SWF 5. Для строковых
+литералов `Push` и `ConstantPool` в SWF 6–8 действует историческая обработка
+ошибок UTF-8. AS2, Shape4 и MorphShape2 поддерживают привязку штрихов к
+пиксельной сетке. HTML-текст поддерживает смешанные размеры в одной строке
+слева направо без переноса с общей базовой линией.
+[Строки AVM1](SWF_REFERENCE_RUNNER.md) · [Штрихи](SCRIPT_STROKE_STYLES.ru.md) · [Текст](SWF_AUTHORED_TEXT.ru.md)
+
 ## v0.1953
 
 The desktop mixer plays uncompressed PCM SoundStreamHead2/Block in authored

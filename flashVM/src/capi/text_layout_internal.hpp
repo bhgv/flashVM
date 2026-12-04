@@ -17,4 +17,18 @@
 FVM_Result fvm_text_layout_append_glyph(const FVM_TextLayout *layout, size_t index, double x, double y,
     const FVM_PathBounds *clip, FVM_Path *path);
 
+
+/* EN: Join complete LTR lines on a common baseline, transferring their owned outlines
+ * only on success. The caller still destroys all segment layouts after return.
+ * RU: Объединить строки слева направо на общей базовой линии. Передача контуров
+ * выполняется только при успехе. Вызывающий затем освобождает раскладки сегментов. */
+FVM_Result fvm_text_layout_join_line(FVM_TextLayout *const *segments, size_t count, FVM_TextLayout **out);
+
+
+/* EN: Classify grapheme ends for one Unicode line with no bidirectional embedding.
+ * Write one byte per text byte, true only at a safe grapheme end.
+ * RU: Разметить границы графем в строке Unicode без уровней вложенности bidi.
+ * Заполнить по одному байту на байт текста, отмечая только конец графемы. */
+FVM_Result fvm_text_layout_sized_breaks(const char *text, size_t size, char *safe);
+
 #endif

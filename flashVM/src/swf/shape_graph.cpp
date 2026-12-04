@@ -213,6 +213,10 @@ fvm_swf_shape_build(FVM_Context *c, const FVM_SWFShape &shape, FVM_Object **out,
         {
             part->properties["lineScaleMode"] = number(paint.stroke_scale);
         }
+        if (paint.stroke_hint)
+        {
+            part->properties["linePixelHinting"] = number(1);
+        }
         part->properties["even_odd"] = number(1);
         if (paint.gradient_type)
         {

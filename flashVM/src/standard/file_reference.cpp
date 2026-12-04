@@ -295,6 +295,39 @@ extern "C" FVM_Result fvm_avm1_file_select(FVM_Context *context, FVM_Object *sel
 }
 
 
+/* [GC:] EN/RU: See avm1_file_reference.h. / См. avm1_file_reference.h. */
+extern "C" FVM_Result fvm_avm1_file_live_selections(FVM_Context *context, const unsigned long *tokens,
+    unsigned char *live, size_t count)
+{
+    if (!context || (count && (!tokens || !live)) || context->destroying || context->gc_collecting ||
+        context->gc_releasing || context->avm1_file.dispatching)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    if (!count)
+    {
+        return FVM_OK;
+    }
+    std::memset(live, 0, count);
+    for (size_t i = 0; i < context->objects.size(); ++i)
+    {
+        const fvm_file::State *file = fvm_file::state(context, context->objects[i]);
+        if (!file || !file->selection || file->generation != context->avm1_file.generation)
+        {
+            continue;
+        }
+        for (size_t j = 0; j < count; ++j)
+        {
+            if (tokens[j] == file->selection)
+            {
+                live[j] = 1;
+            }
+        }
+    }
+    return FVM_OK;
+}
+
+
 const fvm_connections::Binding fvm_file_bindings[] = { /* Constructor, methods, getters and terminator. */
     {5410, "FileReference", construct},
     {5411, "browse", request<FVM_AVM1_FILE_BROWSE>},

@@ -14,6 +14,7 @@
 #include "../../external/unicode/case_table.hpp"
 #include "../../external/flash_case/case_table.hpp"
 #include "../avm1/coercion.hpp"
+#include "../avm1/handlers/string_operation_constants.h"
 #include "base_state.hpp"
 #include "flashvm/table.h"
 #include "flashvm/standard.h"
@@ -244,13 +245,19 @@ FVM_Result concat(FVM_Context *c, FVM_Object *self, unsigned int count, const FV
 }
 
 
-/* Resolve from char code. */
+/* EN: Convert args in order and encode the result in out. SWF 5 expands each
+ * Uint16 into legacy bytes. A zero terminates a loaded string's output.
+ * RU: Преобразовать args по порядку и записать строку в out. SWF 5 разворачивает
+ * каждое Uint16 в старые байты. Ноль завершает результат загруженного SWF. */
 FVM_Result
 from_char_code(FVM_Context *c, FVM_Object *, unsigned int count, const FVM_Value *args, FVM_Value *out, void *)
 {
 
 
     FVM_ExecutionWorkScope work(c, c->swf_loaded);
+    const unsigned int version = c->swf_loaded ? c->swf_info.version : 0;
+    const bool legacy_bytes = version == FVM_SWF_VERSION_5;
+    bool terminated = false;
     Units units;
     for (unsigned int i = 0; i < count; ++i)
     {
@@ -265,6 +272,11 @@ from_char_code(FVM_Context *c, FVM_Object *, unsigned int count, const FVM_Value
         {
             return result;
         }
+        /* Argument conversion remains observable after the output ends. */
+        if (terminated)
+        {
+            continue;
+        }
         if (std::fabs(number) == std::numeric_limits<double>::infinity())
         {
             number = 0;
@@ -274,12 +286,24 @@ from_char_code(FVM_Context *c, FVM_Object *, unsigned int count, const FVM_Value
         {
             number += FVM_UTF16_UNIT_MODULUS;
         }
-        const unsigned int unit = (unsigned int)number;
-        if (c->swf_loaded && !unit)
+        unsigned int unit = (unsigned int)number;
+        if (legacy_bytes && unit > FVM_STRING_LEGACY_BYTE_MASK)
         {
-            break;
+            units.push_back(unit >> FVM_STRING_LEGACY_BYTE_BITS);
+            unit &= FVM_STRING_LEGACY_BYTE_MASK;
         }
-        units.push_back(unit);
+        if (version && !unit)
+        {
+            if (version < FVM_SWF_VERSION_5)
+            {
+                break;
+            }
+            terminated = true;
+        }
+        else
+        {
+            units.push_back(unit);
+        }
     }
     return encode(c, units, 0, units.size(), out, &work);
 }

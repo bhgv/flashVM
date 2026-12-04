@@ -1,0 +1,118 @@
+/* Copyright (c) 2026 bhgv
+ * EN: Check mixed HTML font sizes through metrics, editing and graph transport.
+ * RU: Проверить размеры шрифтов HTML по метрикам, правкам и переносу графа.
+ */
+
+
+/* EN: Set raw HTML through the script property. / RU: Задать HTML через свойство скрипта. */
+static void put_sized_html(FVM_Context *context, FVM_Object *field, const char *html)
+{
+    FVM_Value value;
+    fvm_value_string(&value, html);
+    check_paint(fvm_object_set(context, field, "htmlText", &value) == FVM_OK, "assign absolute sizes in HTML");
+}
+
+
+/* EN: Read size at a UTF-16 position, or null for mixed whole-field sizes.
+ * RU: Прочитать размер в позиции UTF-16 либо null для смешанных размеров всего поля. */
+static void expect_size(FVM_Context *context, FVM_Object *field, int index, double size)
+{
+    FVM_Value arg, format, actual;
+    fvm_value_number(&arg, index);
+    check_paint(fvm_object_call(context, field, "getTextFormat", index < 0 ? 0 : 1, &arg, &format) == FVM_OK &&
+        format.type == FVM_VALUE_OBJECT && fvm_object_get(context, format.object, "size", &actual) == FVM_OK &&
+        (size ? actual.type == FVM_VALUE_NUMBER && actual.number == size : actual.type == FVM_VALUE_NULL),
+        "read the effective size of a plain-text range");
+}
+
+
+/* EN: Read bounds of the shaped field path, retaining no snapshots.
+ * RU: Прочитать границы контура раскладки, не удерживая снимок. */
+static FVM_PathBounds sized_html_bounds(FVM_Context *context, FVM_Object *field)
+{
+    FVM_Path *path = 0;
+    FVM_PathBounds bounds;
+    check_paint(fvm_textfield_path(context, field, &path) == FVM_OK && fvm_path_count(path) != 0 &&
+        fvm_path_bounds(path, &bounds) == FVM_OK, "export the positioned outlines");
+    fvm_path_destroy(path);
+    return bounds;
+}
+
+
+/* EN: Check joined sizes against independently shaped glyph metrics and a restored graph.
+ * RU: Сверить общую строку с отдельными метриками глифов и восстановленным графом. */
+static void verify_sized_html(FVM_Context *source, FVM_Context *receiver)
+{
+    FVM_Object *field = 0;
+    check_paint(fvm_textfield_create(source, 0, 100, 100, &field) == FVM_OK && fvm_gc_pin(source, field) == FVM_OK,
+        "create the size fixture field");
+    put_sized_html(source, field, "A");
+    const double small = counted_metric(source, field, "textWidth");
+    put_sized_html(source, field, "<font size='24'>A</font>");
+    const double medium = counted_metric(source, field, "textWidth");
+    put_sized_html(source, field, "<font size='36'>A</font>");
+    const double large = counted_metric(source, field, "textWidth");
+    const double height = counted_metric(source, field, "textHeight");
+    const FVM_PathBounds large_bounds = sized_html_bounds(source, field);
+    check_paint(small < medium && medium < large, "distinct sizes shape distinct advances");
+
+    put_sized_html(source, field, "A<font size='24'>A<font size='36' color='#336600'>A</font>A</font>A");
+    const double width = small * 2 + medium * 2 + large;
+    const FVM_PathBounds joined = sized_html_bounds(source, field);
+    check_paint(counted_metric(source, field, "textWidth") == width &&
+        counted_metric(source, field, "textHeight") == height && joined.y_min == large_bounds.y_min &&
+        joined.y_max == large_bounds.y_max && joined.x_max > large_bounds.x_max, "join runs on a shared baseline");
+    expect_size(source, field, -1, 0);
+    expect_size(source, field, 0, 12);
+    expect_size(source, field, 1, 24);
+    expect_size(source, field, 2, 36);
+    expect_size(source, field, 3, 24);
+    expect_size(source, field, 4, 12);
+
+    FVM_Value value, out, args[3];
+    fvm_value_boolean(&value, 1);
+    check_paint(fvm_object_set(source, field, "autoSize", &value) == FVM_OK &&
+        counted_metric(source, field, "_width") == width + 4, "fit the field to styled advances");
+    fvm_value_number(&args[0], 1);
+    args[1] = args[0];
+    fvm_value_string(&args[2], "A");
+    check_paint(fvm_object_call(source, field, "replaceText", 3, args, &out) == FVM_OK &&
+        counted_metric(source, field, "textWidth") == width + medium &&
+        fvm_object_get(source, field, "htmlText", &value) == FVM_OK && value.type == FVM_VALUE_STRING &&
+        std::strstr(value.string, "size=\"24\""), "inherit the following size and retain markup after editing");
+
+    fvm_value_undefined(&value);
+    value.type = FVM_VALUE_OBJECT;
+    value.object = field;
+    unsigned char *wire = 0;
+    size_t size = 0;
+    check_paint(fvm_value_serialize(source, &value, &wire, &size) == FVM_OK &&
+        fvm_value_deserialize(receiver, wire, size, &out) == FVM_OK && out.type == FVM_VALUE_OBJECT,
+        "transport the resized field and its runs");
+    fvm_serialized_free(wire);
+    FVM_Object *copy = out.object;
+    check_paint(fvm_gc_pin(receiver, copy) == FVM_OK &&
+        counted_metric(receiver, copy, "_width") == width + medium + 4 &&
+        counted_metric(receiver, copy, "textWidth") == width + medium, "restore mixed-size layout and geometry");
+    expect_size(receiver, copy, 1, 24);
+    fvm_value_number(&value, 0x123456);
+    check_paint(fvm_object_set(receiver, copy, "textColor", &value) == FVM_OK &&
+        counted_metric(receiver, copy, "textWidth") == width + medium, "repaint mixed text without changing sizes");
+    FVM_Object *format = 0;
+    check_paint(fvm_construct(receiver, "TextFormat", 0, 0, &format) == FVM_OK, "create a whole-field format");
+    fvm_value_number(&value, 18);
+    check_paint(fvm_object_set(receiver, format, "size", &value) == FVM_OK, "set the uniform size");
+    args[0].type = FVM_VALUE_OBJECT;
+    args[0].object = format;
+    check_paint(fvm_object_call(receiver, copy, "setTextFormat", 1, args, &out) == FVM_OK,
+        "overwrite all HTML sizes with a uniform size");
+    expect_size(receiver, copy, -1, 18);
+    fvm_gc_unpin(receiver, copy);
+
+    put_sized_html(source, field, "A\xcc\x81");
+    const double grapheme = counted_metric(source, field, "textWidth");
+    put_sized_html(source, field, "A<font size='80'>\xcc\x81</font>");
+    check_paint(counted_metric(source, field, "textWidth") == grapheme,
+        "do not split a base glyph from its combining mark at a style boundary");
+    fvm_gc_unpin(source, field);
+}

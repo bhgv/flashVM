@@ -7,7 +7,12 @@
 #include <string.h>
 
 #define FVM_GTK_CHOOSER_ACTION_OPEN 0   /* GTK_FILE_CHOOSER_ACTION_OPEN from the GTK 3 C ABI. */
+#define FVM_GTK_CHOOSER_ACTION_SAVE 1   /* GTK_FILE_CHOOSER_ACTION_SAVE from the GTK 3 C ABI. */
 #define FVM_GTK_DIALOG_ACCEPT (-3)      /* GTK_RESPONSE_ACCEPT from the GTK 3 C ABI. */
+#define FVM_GTK_DIALOG_CANCEL (-6)      /* GTK_RESPONSE_CANCEL from the GTK 3 C ABI. */
+#define FVM_GTK_DIALOG_MODAL 1          /* GTK_DIALOG_MODAL prevents competing prompt input. */
+#define FVM_GTK_MESSAGE_QUESTION 2      /* GTK_MESSAGE_QUESTION from the GTK 3 C ABI. */
+#define FVM_GTK_BUTTONS_NONE 0          /* GTK_BUTTONS_NONE allows an explicit Upload button. */
 
 typedef struct FVM_GtkFileFilter FVM_GtkFileFilter; /* Opaque GtkFileFilter. */
 typedef void (*FVM_GtkSignal)(void); /* GLib's generic GCallback representation. */
@@ -23,6 +28,7 @@ typedef struct FVM_GtkApi
     FVM_GtkNativeDialog *(*chooser_new)(const char *, void *, int, const char *, const char *); /* Create dialog. */
     void (*chooser_multiple)(FVM_GtkNativeDialog *, int); /* Toggle selection of more than one file. */
     void (*chooser_local)(FVM_GtkNativeDialog *, int);    /* Accept only files exposed as local paths. */
+    void (*chooser_name)(FVM_GtkNativeDialog *, const char *); /* Suggested basename in Save mode. */
     void (*chooser_add_filter)(FVM_GtkNativeDialog *, FVM_GtkFileFilter *); /* Transfer floating ref to GTK. */
     FVM_GtkFilePaths *(*chooser_filenames)(FVM_GtkNativeDialog *); /* Copy the selected filesystem paths. */
     FVM_GtkFileFilter *(*filter_new)(void); /* Construct one native glob filter. */
@@ -34,6 +40,13 @@ typedef struct FVM_GtkApi
     void (*unref)(void *);                   /* Release an owned GObject reference. */
     int (*pending)(void);                    /* Whether GTK's native loop would dispatch work. */
     int (*iterate)(int);                     /* Process one GTK iteration. */
+    FVM_GtkUploadDialog *(*message_new)(void *, int, int, int, const char *, ...); /* Plain text confirmation. */
+    void (*message_details)(FVM_GtkUploadDialog *, const char *, ...); /* Canonical destination separate from filename. */
+    void *(*dialog_button)(FVM_GtkUploadDialog *, const char *, int); /* Add one response button. */
+    void (*dialog_default)(FVM_GtkUploadDialog *, int); /* Initial response default. */
+    void (*window_title)(FVM_GtkUploadDialog *, const char *); /* Trusted prompt title. */
+    void (*widget_show)(FVM_GtkUploadDialog *); /* Open GTK confirmation without nesting a main loop. */
+    void (*widget_destroy)(FVM_GtkUploadDialog *); /* Destroy confirmation without emitting a file event. */
     char *(*display_basename)(const char *); /* Convert a native filename to user-facing UTF-8. */
     void (*free_text)(void *);               /* Free owned GLib memory. */
     void (*free_list)(FVM_GtkFilePaths *);    /* Free owned GLib linked nodes. */
@@ -77,6 +90,7 @@ int fvm_gtk_files_available(void)
     FVM_GTK_FIND(loaded.chooser_new, "gtk_file_chooser_native_new");
     FVM_GTK_FIND(loaded.chooser_multiple, "gtk_file_chooser_set_select_multiple");
     FVM_GTK_FIND(loaded.chooser_local, "gtk_file_chooser_set_local_only");
+    FVM_GTK_FIND(loaded.chooser_name, "gtk_file_chooser_set_current_name");
     FVM_GTK_FIND(loaded.chooser_add_filter, "gtk_file_chooser_add_filter");
     FVM_GTK_FIND(loaded.chooser_filenames, "gtk_file_chooser_get_filenames");
     FVM_GTK_FIND(loaded.filter_new, "gtk_file_filter_new");
@@ -88,6 +102,13 @@ int fvm_gtk_files_available(void)
     FVM_GTK_FIND(loaded.unref, "g_object_unref");
     FVM_GTK_FIND(loaded.pending, "gtk_events_pending");
     FVM_GTK_FIND(loaded.iterate, "gtk_main_iteration_do");
+    FVM_GTK_FIND(loaded.message_new, "gtk_message_dialog_new");
+    FVM_GTK_FIND(loaded.message_details, "gtk_message_dialog_format_secondary_text");
+    FVM_GTK_FIND(loaded.dialog_button, "gtk_dialog_add_button");
+    FVM_GTK_FIND(loaded.dialog_default, "gtk_dialog_set_default_response");
+    FVM_GTK_FIND(loaded.window_title, "gtk_window_set_title");
+    FVM_GTK_FIND(loaded.widget_show, "gtk_widget_show");
+    FVM_GTK_FIND(loaded.widget_destroy, "gtk_widget_destroy");
     FVM_GTK_FIND(loaded.display_basename, "g_filename_display_basename");
     FVM_GTK_FIND(loaded.free_text, "g_free");
     FVM_GTK_FIND(loaded.free_list, "g_slist_free");
@@ -130,17 +151,26 @@ static void add_filter(FVM_GtkNativeDialog *dialog, FVM_GtkFileFilterSpec *spec)
 
 
 /* EN/RU: See file_chooser_gtk.h. / См. file_chooser_gtk.h. */
-FVM_GtkNativeDialog *fvm_gtk_files_open(int multiple, FVM_GtkFileFilterSpec *filters, unsigned int count,
+FVM_GtkNativeDialog *fvm_gtk_files_open(int multiple, const char *save_name, FVM_GtkFileFilterSpec *filters, unsigned int count,
                                        FVM_GtkFileResponse callback, void *userdata)
 {
     unsigned int i;
-    FVM_GtkNativeDialog *dialog = gtk.chooser_new(multiple ? "FlashVM: Select files" : "FlashVM: Select a file", 0,
-        FVM_GTK_CHOOSER_ACTION_OPEN, 0, 0);
+    const char *title = save_name ? "FlashVM: Save a download" :
+        (multiple ? "FlashVM: Select files" : "FlashVM: Select a file");
+    FVM_GtkNativeDialog *dialog = gtk.chooser_new(title, 0,
+        save_name ? FVM_GTK_CHOOSER_ACTION_SAVE : FVM_GTK_CHOOSER_ACTION_OPEN, 0, 0);
     if (!dialog)
     {
         return 0;
     }
-    gtk.chooser_multiple(dialog, multiple);
+    if (save_name)
+    {
+        gtk.chooser_name(dialog, save_name);
+    }
+    else
+    {
+        gtk.chooser_multiple(dialog, multiple);
+    }
     gtk.chooser_local(dialog, 1);
     for (i = 0; i < count; ++i)
     {
@@ -153,6 +183,41 @@ FVM_GtkNativeDialog *fvm_gtk_files_open(int multiple, FVM_GtkFileFilterSpec *fil
     }
     gtk.show(dialog);
     return dialog;
+}
+
+
+/* EN/RU: See file_chooser_gtk.h. / См. file_chooser_gtk.h. */
+FVM_GtkUploadDialog *fvm_gtk_files_upload(const char *name, const char *target, FVM_GtkFileResponse callback,
+                                        void *userdata)
+{
+    FVM_GtkUploadDialog *dialog = gtk.message_new(0, FVM_GTK_DIALOG_MODAL, FVM_GTK_MESSAGE_QUESTION,
+        FVM_GTK_BUTTONS_NONE, "Upload the selected file?");
+    if (!dialog)
+    {
+        return 0;
+    }
+    gtk.window_title(dialog, "FlashVM: Confirm upload");
+    gtk.message_details(dialog, "File: %s\nDestination: %s", name, target);
+    gtk.dialog_button(dialog, "_Cancel", FVM_GTK_DIALOG_CANCEL);
+    gtk.dialog_button(dialog, "_Upload", FVM_GTK_DIALOG_ACCEPT);
+    gtk.dialog_default(dialog, FVM_GTK_DIALOG_CANCEL);
+    if (!gtk.connect_response(dialog, "response", (FVM_GtkSignal)callback, userdata, 0, 0))
+    {
+        fvm_gtk_files_close_upload(dialog);
+        return 0;
+    }
+    gtk.widget_show(dialog);
+    return dialog;
+}
+
+
+/* EN/RU: See file_chooser_gtk.h. / См. file_chooser_gtk.h. */
+void fvm_gtk_files_close_upload(FVM_GtkUploadDialog *dialog)
+{
+    if (dialog)
+    {
+        gtk.widget_destroy(dialog);
+    }
 }
 
 

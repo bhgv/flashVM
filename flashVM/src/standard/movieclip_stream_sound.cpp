@@ -39,19 +39,23 @@ FVM_Result table(FVM_Context *context, FVM_Object *frames, FVM_Object *&out)
 
 /* EN: Validate a transportable block's geometry and produce bounded S16 samples.
  * RU: Проверить геометрию переносимого блока и получить ограниченный буфер S16. */
-FVM_Result decode(FVM_Context *context, FVM_Object *block, FVM_ScriptSoundRequest &request,
+FVM_Result decode(FVM_Context *context, FVM_Object *block, unsigned long frame, FVM_ScriptSoundRequest &request,
     fvm_detail::vector<short> &pcm)
 {
     unsigned long format = 0, rate = 0, bits = 0, channels = 0, prior = 0, following = 0;
     if (integer_field(block, "format", FVM_SWF_SOUND_FORMAT_LE, format) != FVM_OK ||
         (format != FVM_SWF_SOUND_FORMAT_NATIVE && format != FVM_SWF_SOUND_FORMAT_LE) ||
-        integer_field(block, "rate", FVM_SWF_SOUND_RATE_44K, rate) != FVM_OK ||
-        (rate != FVM_SWF_SOUND_RATE_5K && rate != FVM_SWF_SOUND_RATE_11K &&
-            rate != FVM_SWF_SOUND_RATE_22K && rate != FVM_SWF_SOUND_RATE_44K) ||
+        integer_field(block, "rate", FVM_SWF_SOUND_MIXER_MAX_RATE, rate) != FVM_OK || rate < FVM_SWF_SOUND_MIXER_MIN_RATE ||
         integer_field(block, "bits", FVM_SWF_SOUND_BITS_16, bits) != FVM_OK ||
         (bits != FVM_SWF_SOUND_BITS_8 && bits != FVM_SWF_SOUND_BITS_16) ||
         integer_field(block, "channels", FVM_SWF_SOUND_STEREO_CHANNELS, channels) != FVM_OK || !channels ||
         integer_field(block, "previous", 1, prior) != FVM_OK || integer_field(block, "following", 1, following) != FVM_OK)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    unsigned long previous_frame = prior ? frame - 1 : 0;
+    if (block->properties.find("previous_frame") != block->properties.end() &&
+        (!prior || integer_field(block, "previous_frame", previous_frame, previous_frame) != FVM_OK || !previous_frame))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -99,7 +103,7 @@ FVM_Result decode(FVM_Context *context, FVM_Object *block, FVM_ScriptSoundReques
     request.pcm_rate = info.sample_rate;
     request.pcm_channels = info.channels;
     request.stream_open = following;
-    request.timeline_contiguous = prior != 0;
+    request.timeline_previous_frame = static_cast<unsigned int>(previous_frame);
     return FVM_OK;
 }
 }
@@ -178,7 +182,7 @@ FVM_Result fvm_movieclip_stream_run(FVM_Context *context, FVM_Object *clip, FVM_
     {
         FVM_ScriptSoundRequest request = {};
         fvm_detail::vector<short> pcm;
-        FVM_Result result = decode(context, entry->second.object, request, pcm);
+        FVM_Result result = decode(context, entry->second.object, frame, request, pcm);
         if (result == FVM_OK)
         {
             result = fvm_clip_sound_profile(context, clip, &request);

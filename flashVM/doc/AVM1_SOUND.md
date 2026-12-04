@@ -108,10 +108,10 @@ decoded data per context, or the configured context limit if smaller.
 File MP3 uses the bundled Layer III decoder at the encoded sample rate with one
 or two channels. The decoder skips optional ID3v2 and ID3v1 tags. Exposing tag
 contents, gapless trim from metadata and transferring the live external source
-between contexts remain open. The desktop
-mixer opens the audio device on first external playback for a movie with no
-authored sound. An existing legacy SWF stream-only output without a mixer
-cannot play an external voice alongside that stream. The `position` property
+between contexts remain open. The desktop mixer opens the audio device on
+first external playback for a movie with no authored sound. When resource
+loading is enabled, the desktop player prepares a mixer before starting a
+root stream, so external sounds can share its queue. The `position` property
 describes producer progress and can lead the audio reaching the device.
 
 [External source and callbacks](../src/standard/linked_sound_external.cpp) ·

@@ -65,6 +65,7 @@ struct FVM_NetStreamState
     unsigned int buffer_notices;   /* Pending FVM_NetStreamBufferNotice bits. */
     bool ticking;                  /* Clock can advance until paused or the last packet is shown. */
     bool paused;                   /* User pause overrides clock advancement. */
+    bool rtmp;                     /* This play request uses the admitted RTMP application. */
     bool source_complete;          /* The successful transport completion has been processed. */
     FVM_NetStreamBuffer buffering; /* The playhead waits in the initial and starved states. */
     bool metadata_sent;            /* The indexed metadata was dispatched or discarded. */
@@ -135,6 +136,11 @@ FVM_NativeFunction callback_from_id(unsigned long id);
 /* [GC:] EN: Test whether a native connection is local and connected.
  * RU: Проверить, что нативное соединение локально и активно. */
 bool connected(FVM_Context *context, FVM_Object *object);
+
+/* [GC:] EN: Check whether this owner's executing local root may request RTMP.
+ * RU: Проверить допуск RTMP для исполняемого локального корня у владельца. */
+bool rtmp_allowed(FVM_Context *context);
+
 
 /* EN: Terminated class bindings. / RU: Завершённые таблицы методов классов. */
 extern const fvm_connections::Binding connection_bindings[];

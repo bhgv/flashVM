@@ -150,6 +150,34 @@ int main()
                 string_work_clean(c);
             }
         }
+        if (version >= 5)
+        {
+            FVM_Value tail[3];
+            fvm_value_number(tail, 65);
+            fvm_value_number(tail + 1, version == 5 ? 256 : 0);
+            tail[2] = args[0];
+            calls = 0;
+            failure = 0;
+            const char *expected = version == 5 ? "A\1" : "A";
+            if (fvm_object_call(c, klass.object, "fromCharCode", 3, tail, &out) != FVM_OK ||
+                out.type != FVM_VALUE_STRING || std::strcmp(out.string, expected) || calls != 1)
+            {
+                fprintf(stderr, "%s:%d: fromCharCode must coerce arguments after its output terminator\n",
+                        __FILE__, __LINE__);
+                exit(EXIT_FAILURE);
+            }
+            string_work_clean(c);
+            calls = 0;
+            failure = 1;
+            if (fvm_object_call(c, klass.object, "fromCharCode", 3, tail, &out) != FVM_EXCEPTION ||
+                calls != 1 || fvm_exception_clear(c) != FVM_OK)
+            {
+                fprintf(stderr, "%s:%d: fromCharCode lost an argument exception after its output terminator\n",
+                        __FILE__, __LINE__);
+                exit(EXIT_FAILURE);
+            }
+            string_work_clean(c);
+        }
         if (!(fvm_gc_collect(c, 0) == FVM_OK))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);

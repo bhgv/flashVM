@@ -50,7 +50,7 @@ typedef struct FVM_ScriptSoundRequest
     unsigned int pcm_channels; /* One or two source channels. */
     unsigned int stream_open;   /* START/APPEND promises more PCM until a closing APPEND. */
     unsigned long timeline_source; /* Child frame table identity, or zero for script-owned audio. */
-    int timeline_contiguous;      /* A block in the same segment immediately precedes this one. */
+    unsigned int timeline_previous_frame; /* Previous contiguous nonempty block, or zero. */
 } FVM_ScriptSoundRequest;
 
 /* Synchronous owner callback. May prepare native PCM, never borrow a managed object after return. */

@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Parse bounded TextField HTML and retain UTF-8 color and underline spans.
- * RU: Разбор ограниченного HTML поля TextField с хранением цвета и подчёркивания.
+ * EN: Parse bounded TextField HTML and retain UTF-8 size, color and underline spans.
+ * RU: Разбор ограниченного HTML поля TextField с хранением размеров, цвета и подчёркивания.
  */
 #ifndef FVM_TEXT_HTML_HPP
 #define FVM_TEXT_HTML_HPP /* Guard text markup declarations. */
@@ -13,6 +13,8 @@
 #define FVM_TEXT_HTML_CONDENSE "_html_condense" /* Managed Boolean condenseWhite setting. */
 #define FVM_TEXT_HTML_KERNING_MIN_VERSION 8U  /* FONT kerning attribute on authored SWF text. */
 #define FVM_TEXT_HTML_TRIM_LEADING_MIN_VERSION 8U /* Condense leading whitespace in SWF 8. */
+#define FVM_TEXT_HTML_MAX_SIZE 4096U        /* Largest supported absolute FONT size in pixels. */
+#define FVM_TEXT_HTML_SIZED "sized"         /* Managed state contains explicit size spans. */
 
 
 /* EN: Select interpretation of htmlText and its whitespace rules.
@@ -41,7 +43,8 @@ enum FVM_TextRangeUnderline
 enum FVM_TextPaintChange
 {
     FVM_TEXT_PAINT_COLOR = 1U,    /* The update supplies a color. */
-    FVM_TEXT_PAINT_UNDERLINE = 2U /* The update supplies an underline choice. */
+    FVM_TEXT_PAINT_UNDERLINE = 2U, /* The update supplies an underline choice. */
+    FVM_TEXT_PAINT_SIZE = 4U       /* Whole-field format drops HTML size overrides. */
 };
 
 
@@ -53,6 +56,7 @@ struct FVM_TextHTMLRun
     size_t last;        /* Exclusive UTF-8 byte boundary. */
     unsigned long rgb;  /* RGB24 or FVM_TEXT_HTML_DEFAULT_RGB. */
     FVM_TextRangeUnderline underline; /* Inherited or explicit underline. */
+    unsigned long size; /* Absolute pixel size, zero to inherit. */
 };
 
 
@@ -89,14 +93,20 @@ FVM_Result fvm_text_html_prepare(FVM_Context *, const FVM_Value &source, FVM_Val
 FVM_Result fvm_text_html_runs(FVM_Object *field, size_t bytes, fvm_detail::vector<FVM_TextHTMLRun> &runs);
 
 
-/* [GC:] EN: Read effective color and underline over [first,last) in a field
+/* [GC:] EN: Read size overrides from the prepared HTML graph; null means none.
+ * RU: Прочитать переопределения размера из подготовленного графа HTML. */
+FVM_Result fvm_text_html_sized_runs(FVM_Context *, FVM_Object *state, size_t bytes,
+    fvm_detail::vector<FVM_TextHTMLRun> &runs);
+
+
+/* [GC:] EN: Read effective color, underline and size over [first,last) in a field
  * of bytes UTF-8 bytes. Modify the new format, using null for mixed values
- * and inheriting rgb and underline from the uniform field style.
- * RU: Прочитать действующий цвет и подчёркивание [first,last) поля из
+ * and inheriting missing properties from the uniform field style.
+ * RU: Прочитать действующий цвет, подчёркивание и размер [first,last) поля из
  * bytes байтов UTF-8. Обновить format, применяя null для разных значений
- * и наследуя rgb и underline из общей настройки. */
+ * и наследуя отсутствующие свойства из общей настройки. */
 FVM_Result fvm_text_html_format(FVM_Object *field, size_t bytes, size_t first, size_t last, unsigned long rgb,
-    bool underline, FVM_Object *format);
+    bool underline, double size, FVM_Object *format);
 
 
 /* [GC:] EN: Stage the paint changes at UTF-8 bytes [first,last) in a field

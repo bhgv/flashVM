@@ -10,7 +10,7 @@ remain separate. This is bounded root integration, not complete SWF multimedia a
 
 ## Ownership and frame publication
 
-[`fvm_desktop_audio_open_paused`](../frontend/common/audio.h#L165) snapshots bounded root sources on the VM owner,
+[`fvm_desktop_audio_open_paused`](../frontend/common/audio.h#L171) snapshots bounded root sources on the VM owner,
 creates the mixer and the optional [`FVM_SWFSoundMixQueue`](../src/swf/sound_mix_queue.cpp#L14), begins its empty shared
 epoch, enables ID tracking, then initializes the stream producer against that
 adapter. Only the native worker renders copied sources; it retains no VM/GC pointer.
@@ -54,7 +54,7 @@ counted as submitted PCM, not source samples or physical DAC playback.
 | API | Status, ownership and execution contract |
 | --- | --- |
 | [`fvm_swf_stream_output_pump_mix_tail`](../include/flashvm/swf_stream_output.h#L106) | Required live stream/mix owners; optional accepted is cleared first. Null, reentry, no observed EOF, base retry, different backend or inconsistent epoch: INVALID_ARGUMENT. Inactive shared clock: NOT_FOUND. No voice or queue headroom: NOT_FOUND. Other backend/mixer statuses propagate; callback exceptions are ERROR. No allocation/VM/GC, ownership transfer or implicit pause/clear. Externally serialize all borrowed dependencies. |
-| [`fvm_desktop_audio_stream_pending`](../frontend/common/audio.h#L212) | Include authorized source work, accepted FIFO, live mixed voices and retained mix retry. Host suspension or authored stop returns zero; after StopSounds, a newly delivered event may keep completion alive while the base remains cancelled. No pumping, decoding or VM access; mutex-serialized and output preserved on failure. |
+| [`fvm_desktop_audio_stream_pending`](../frontend/common/audio.h#L218) | Include authorized source work, accepted FIFO, live mixed voices and retained mix retry. Host suspension or authored stop returns zero; after StopSounds, a newly delivered event may keep completion alive while the base remains cancelled. No pumping, decoding or VM access; mutex-serialized and output preserved on failure. |
 
 A rejected tail write advances the mixer once and remains an exact TAIL retry in
 the mix queue. The producer's base buffer is not repurposed;
@@ -141,8 +141,8 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `FVM_DESKTOP_AUDIO_MIX_BYTES` | macro / define | [frontend/common/audio_memory.h:13](../frontend/common/audio_memory.h#L13) |
-| `fvm_desktop_audio_open_paused` | function | [frontend/common/audio.h:165](../frontend/common/audio.h#L165) |
-| `fvm_desktop_audio_stream_pending` | function | [frontend/common/audio.h:212](../frontend/common/audio.h#L212) |
+| `fvm_desktop_audio_open_paused` | function | [frontend/common/audio.h:171](../frontend/common/audio.h#L171) |
+| `fvm_desktop_audio_stream_pending` | function | [frontend/common/audio.h:218](../frontend/common/audio.h#L218) |
 | `fvm_desktop_audio_timeline` | function | [frontend/common/audio.h:135](../frontend/common/audio.h#L135) |
 | `fvm_desktop_audio_validate` | function | [frontend/common/audio.h:127](../frontend/common/audio.h#L127) |
 | `fvm_swf_sound_mix_queue_pending` | function | [include/flashvm/swf_sound_mix_queue.h:38](../include/flashvm/swf_sound_mix_queue.h#L38) |

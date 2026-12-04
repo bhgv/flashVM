@@ -46,7 +46,7 @@ Worker переключает исчерпанные сегменты до event
 resume и drain настоящую очередь. Host/session pause по-прежнему останавливает
 весь output. NoMultiple включает accepted/pending ID до dequeue.
 
-[`fvm_desktop_audio_stream_pending`](../frontend/common/audio.h#L212) учитывает source, FIFO, события и processable
+[`fvm_desktop_audio_stream_pending`](../frontend/common/audio.h#L218) учитывает source, FIFO, события и processable
 mix retry также при authored Stop. BASE с запрещённым исходным кадром не может
 продвинуться; после drain принятого lead он не заставляет finite completion ждать
 бесконечно. Для разрешения нужны resume или подтверждённый seek/clear. Уже принятый
@@ -129,7 +129,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_desktop_audio_stream_pending` | function | [frontend/common/audio.h:212](../frontend/common/audio.h#L212) |
+| `fvm_desktop_audio_stream_pending` | function | [frontend/common/audio.h:218](../frontend/common/audio.h#L218) |
 | `fvm_desktop_audio_timeline` | function | [frontend/common/audio.h:135](../frontend/common/audio.h#L135) |
 | `fvm_swf_sound_mix_queue_pending` | function | [include/flashvm/swf_sound_mix_queue.h:38](../include/flashvm/swf_sound_mix_queue.h#L38) |
 | `fvm_swf_sound_mix_queue_pump_tail_up_to` | function | [include/flashvm/swf_sound_mix_queue.h:315](../include/flashvm/swf_sound_mix_queue.h#L315) |

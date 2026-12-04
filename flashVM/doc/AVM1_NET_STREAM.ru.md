@@ -65,9 +65,9 @@ HTTP-ответ ещё загружается. Шкала ждёт, пока б�
 `level`. Запуск другого источника или перемотки в обработчике отменяет
 оставшиеся события прежнего отчёта.
 
-Приложение настраивает приёмник через [`fvm_avm1_set_data_request_ex`](../include/flashvm/avm1_data.h#L77),
+Приложение настраивает приёмник через [`fvm_avm1_set_data_request_ex`](../include/flashvm/avm1_data.h#L78),
 закрепляет получателя запроса и передаёт сырое тело FLV через
-[`fvm_avm1_data_update`](../include/flashvm/avm1_data.h#L104) с фазой [`FVM_AVM1_DATA_COMPLETE`](../include/flashvm/avm1_data.h#L14) и исходным
+[`fvm_avm1_data_update`](../include/flashvm/avm1_data.h#L114) с фазой [`FVM_AVM1_DATA_COMPLETE`](../include/flashvm/avm1_data.h#L14) и исходным
 serial на том же потоке. Тело заимствовано на время вызова. VM владеет
 своей копией. Если указан флаг [`FVM_AVM1_DATA_STREAM_BODY`](../include/flashvm/avm1_data.h#L20), приложение
 может передавать очередные непустые части через [`FVM_AVM1_DATA_CHUNK`](../include/flashvm/avm1_data.h#L17).
@@ -96,8 +96,8 @@ Nellymoser не более 32 полных блоков по 64 байта.
 звука в пределах установленного бюджета. Поток поддерживает до 65 535
 видеопакетов, восемь декодируемых кадров на опрос и шестнадцать связанных
 Video. Одна порция PCM содержит до 250 мс, а до завершения загрузки —
-до 100 мс. RTMP, публикация, привязка звука к MovieClip и камера выходят
-за рамки этого способа воспроизведения.
+до 100 мс. Публикация, привязка звука к MovieClip и камера выходят за
+рамки этого способа воспроизведения.
 
 ## Сравнение с Macromedia Flash Player
 
@@ -132,6 +132,50 @@ python3 flashVM/frontend/tests/netstream_reference.py 8 stall --check --command 
 [Индекс пакетов FLV](../src/standard/connection/flv_playback.cpp) ·
 [Проверка воспроизведения](../tests/avm1_net_stream.cpp) · [Проверка звука](../tests/avm1_flv_audio.cpp) · [Декодирование FLV ADPCM](../src/standard/connection/flv_audio_pcm.cpp) · [Декодирование Nellymoser](../src/standard/connection/flv_audio_nellymoser.cpp)
 
+## Приём из локального приложения RTMP
+
+Соберите плеер с `FVM_PLAYER_HTTP=ON` и `FVM_PLAYER_RTMP_LOOPBACK=ON`.
+Вторая опция по умолчанию выключена. Нужна потокобезопасная библиотека
+libcurl с RTMP. В выводе `flashvm_player --version` должно быть
+`rtmp_loopback=yes`. Запустите исходный локальный SWF 8 с диска командой
+`flashvm_player --async-loads --loads 2 movie.swf`. Фильм должен запросить
+UseNetwork в FileAttributes.
+
+```actionscript
+var connection = new NetConnection();
+connection.onStatus = function(info) {
+    trace(info.code);
+};
+if (connection.connect("rtmp://127.0.0.1:19350/live")) {
+    var stream = new NetStream(connection);
+    screen.attachVideo(stream);
+    stream.play("demo");
+}
+```
+
+В этом режиме `connect()` подготавливает адрес, а следующий вызов `play()`
+открывает передачу. До первого воспроизводимого пакета FLV от сервера
+`isConnected` равен false. Первый принятый пакет вызывает
+`NetConnection.Connect.Success`. Отказ или ошибка при запуске дают
+`NetConnection.Connect.Failed`. При успешном завершении передачи приходит
+`NetConnection.Connect.Closed`, а поток проигрывает остаток буфера.
+Каждое соединение ведёт одну передачу одновременно и принимает новый
+`play()` по окончании предыдущей.
+
+Укажите числовой адрес `127.0.0.1`, порт TCP от 1024 до 65535 и по одному
+имени приложения и потока. Имя содержит до 127 байтов из букв ASCII,
+цифр, точки, подчёркивания и дефиса. Рабочий поток не использует прокси или
+переадресацию. Предел входного FLV составляет 16 МиБ. Бюджеты CURL на
+подключение и всю передачу составляют 10 и 30 секунд. Отмена
+кооперативная. Транспорт может завершить текущую операцию до выхода из
+рабочего потока. Как и для FLV по HTTP, поток RTMP должен использовать
+доступный в плеере кодек. Поддерживается прямой приём, без постоянного
+канала команд, подписок, серверных сообщений, публикации или адресов
+вне loopback.
+
+[Включение в хосте](FVM_AVM1_ENABLE_LOCAL_RTMP.ru.md) ·
+[Рабочий поток](../frontend/common/rtmp.c) · [Проверка с FFmpeg](../frontend/tests/rtmp_loopback.py)
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -144,7 +188,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_AVM1_DATA_CHUNK` | macro / define | [include/flashvm/avm1_data.h:17](../include/flashvm/avm1_data.h#L17) |
 | `FVM_AVM1_DATA_COMPLETE` | macro / define | [include/flashvm/avm1_data.h:14](../include/flashvm/avm1_data.h#L14) |
 | `FVM_AVM1_DATA_STREAM_BODY` | macro / define | [include/flashvm/avm1_data.h:20](../include/flashvm/avm1_data.h#L20) |
-| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:104](../include/flashvm/avm1_data.h#L104) |
+| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:114](../include/flashvm/avm1_data.h#L114) |
 | `fvm_avm1_poll_connections` | function | [include/flashvm/avm1_connections.h:51](../include/flashvm/avm1_connections.h#L51) |
-| `fvm_avm1_set_data_request_ex` | function | [include/flashvm/avm1_data.h:77](../include/flashvm/avm1_data.h#L77) |
+| `fvm_avm1_set_data_request_ex` | function | [include/flashvm/avm1_data.h:78](../include/flashvm/avm1_data.h#L78) |
 <!-- source-links:end -->

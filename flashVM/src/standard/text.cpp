@@ -194,6 +194,7 @@ static FVM_Result indent_policy(FVM_Context *context, const Style &style)
 struct Field
 {
     Style current, future;
+    FVM_Object *owner; /* [GC:] Managed owner of this native state, null for a temporary layout. */
     const char *text; /* [GC:] Context-owned text retained by the reachable field. */
     size_t text_size; /* Counted UTF-8 bytes, including embedded NUL. */
     double width /* Current outer width including gutter. */, height; /* Current outer height. */
@@ -213,7 +214,7 @@ struct Field
 
     /* Initialize Field and its owned state. */
     Field()
-        : text(""), text_size(0), width(100), height(100), multiline(false), wrap(false), auto_size_left(false),
+        : owner(0), text(""), text_size(0), width(100), height(100), multiline(false), wrap(false), auto_size_left(false),
           password(false), x(0), y(0), anchor(FVM_TEXT_ANCHOR_LEFT), scroll(1), hscroll(0), layout(0), preview(false),
           preview_anchor(0), preview_caret(0), preview_fill(0), preview_ink(0)
     {
@@ -578,6 +579,10 @@ static FVM_Result merge_style(FVM_Context *c, FVM_Object *format, Style &style, 
                     return FVM_INVALID_ARGUMENT;
                 }
                 style.size = d;
+                if (paint)
+                {
+                    *paint |= FVM_TEXT_PAINT_SIZE;
+                }
             }
             else if (std::strcmp(name, "leading") == 0)
             {
@@ -839,12 +844,14 @@ static FVM_Result build_layout(FVM_Context *c,
     return result;
 }
 
+#include "text_sized_html.inc"
+
 
 /* EN: Create the regular or masked layout for size bytes of text in the field's style.
  * The layout owns its glyph data after return. RU: Построить обычную или скрытую
  * раскладку text длиной size. Раскладка владеет данными глифов. */
 static FVM_Result build_field_layout(FVM_Context *context, const Style &style, const char *text, size_t size,
-    double width, bool multiline, bool password, FVM_TextLayout **out)
+    double width, bool multiline, bool password, FVM_Object *html, FVM_TextLayout **out)
 {
     fvm_detail::vector<char> masked;
     if (password && size)
@@ -857,6 +864,14 @@ static FVM_Result build_field_layout(FVM_Context *context, const Style &style, c
         text = masked.begin();
         size = masked.size();
     }
+    if (!password && html && !width && style.indent == 0)
+    {
+        const FVM_Result result = build_sized_line(context, style, text, size, html, out);
+        if (result != FVM_OK || *out)
+        {
+            return result;
+        }
+    }
     return build_layout(context, style, text, size, width, multiline, out, 0);
 }
 
@@ -865,6 +880,7 @@ static FVM_Result build_field_layout(FVM_Context *context, const Style &style, c
 struct PreparedGeometry
 {
     LayoutOwner owned;    /* Unpublished layout; cleanup unwinds failed measurements. */
+    FVM_Object *html;     /* [GC:] Current or prepared markup, borrowed under the edit barrier. */
     double width, height; /* Candidate outer dimensions including the field gutter. */
     bool multiline, wrap; /* Candidate layout policies. */
     bool automatic;       /* Fitting is active for this candidate. */
@@ -875,7 +891,7 @@ struct PreparedGeometry
 
     /* Copy only scalar policies; never copy a field's owned layout pointer. */
     PreparedGeometry(const Field &field)
-        : width(field.width), height(field.height), multiline(field.multiline), wrap(field.wrap),
+        : html(field_markup(field)), width(field.width), height(field.height), multiline(field.multiline), wrap(field.wrap),
           automatic(field.auto_size_left), password(field.password), x(field.x), anchor(field.anchor)
     {
     }
@@ -919,7 +935,7 @@ prepare_field_geometry(FVM_Context *c, const Style &style, const char *text, siz
     {
         width = FVM_TEXT_FIELD_MIN_INNER_WIDTH;
     }
-    FVM_Result result = build_field_layout(c, style, text, size, width, next.multiline, next.password,
+    FVM_Result result = build_field_layout(c, style, text, size, width, next.multiline, next.password, next.html,
         &next.owned.layout);
     if (result != FVM_OK || !next.automatic)
     {
@@ -953,7 +969,7 @@ prepare_field_geometry(FVM_Context *c, const Style &style, const char *text, siz
 
 
 /* Compute and return ensure layout. */
-static FVM_Result ensure_layout(FVM_Context *c, Field *field)
+static FVM_Result ensure_layout(FVM_Context *c, Field *field, FVM_Object *candidate = 0)
 {
     if (field->current.alignment == FVM_TEXT_ALIGN_JUSTIFY && !justify_available(c))
     {
@@ -974,14 +990,15 @@ static FVM_Result ensure_layout(FVM_Context *c, Field *field)
         width = FVM_TEXT_FIELD_MIN_INNER_WIDTH;
     }
     return build_field_layout(c, field->current, field->text, field->text_size, width, field->multiline,
-        field->password, &field->layout);
+        field->password, field->owner ? field_markup(*field) : candidate, &field->layout);
 }
 
 
 /* Compute uniform visual-line viewport geometry without publishing any field state. */
-static FVM_Result scroll_geometry(FVM_Context *context, Field *field, FVM_TextFieldScrollInfo &info)
+static FVM_Result scroll_geometry(FVM_Context *context, Field *field, FVM_TextFieldScrollInfo &info,
+    FVM_Object *candidate = 0)
 {
-    FVM_Result result = ensure_layout(context, field);
+    FVM_Result result = ensure_layout(context, field, candidate);
     if (result != FVM_OK)
     {
         return result;
@@ -1106,7 +1123,7 @@ class GeometryNotification
         candidate.password = geometry.password;
         candidate.scroll = field_->scroll;
         candidate.hscroll = field_->hscroll;
-        result = scroll_geometry(context_, &candidate, after);
+        result = scroll_geometry(context_, &candidate, after, geometry.html);
         if (result != FVM_OK)
         {
             return result;
@@ -1565,12 +1582,17 @@ replace_text(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *
         {
             return FVM_UNSUPPORTED;
         }
-        /* Preserve the uniform current format. In an empty field the first
-         * inserted text uses the future format. Styled spans are not simulated. */
+        /* Preserve the base current format, using the future format for an empty field.
+         * The managed HTML edit below handles formatting at the insertion boundary. */
         Style next = length ? field->current : field->future;
 
 
         PreparedGeometry geometry(*field);
+        result = fvm_text_html_replace(c, self, bytes, begin, end, inserted, geometry.html);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
         result = prepare_field_geometry(c, next, joined.begin(), total, geometry);
         if (result != FVM_OK)
         {
@@ -1601,18 +1623,12 @@ replace_text(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *
             delete[] owned;
             return FVM_OUT_OF_MEMORY;
         }
-        FVM_Object *html = 0;
-        result = fvm_text_html_replace(c, self, bytes, begin, end, inserted, html);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        if (html)
+        if (geometry.html)
         {
             FVM_Value value;
             fvm_value_undefined(&value);
             value.type = FVM_VALUE_OBJECT;
-            value.object = html;
+            value.object = geometry.html;
             self->properties[FVM_TEXT_HTML_STATE] = value;
         }
         /* All validation/allocation completes before changing the field. Old
@@ -1719,7 +1735,7 @@ field_method(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *
         if (result == FVM_OK && !future && begin < end)
         {
             result = fvm_text_html_format(self, field->text_size, begin, end, field->current.color,
-                field->current.underline, out->object);
+                field->current.underline, field->current.size, out->object);
         }
         return result;
     }
@@ -1764,7 +1780,7 @@ field_method(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *
     {
         const FVM_TextRangeUnderline underline = next.underline ? FVM_TEXT_UNDERLINE_ON : FVM_TEXT_UNDERLINE_OFF;
         const FVM_TextHTMLRun paint = {begin, end, range_only ? next.color : FVM_TEXT_HTML_DEFAULT_RGB,
-            range_only ? underline : FVM_TEXT_UNDERLINE_INHERIT};
+            range_only ? underline : FVM_TEXT_UNDERLINE_INHERIT, 0};
         result = fvm_text_range_paint(c, self, field->text_size, begin, n == 1 ? field->text_size : end,
             paint, paints, ranges);
         if (result != FVM_OK)
@@ -1793,6 +1809,10 @@ field_method(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *
     PreparedGeometry geometry(*field);
     if (!future)
     {
+        if (ranges)
+        {
+            geometry.html = ranges;
+        }
         result = prepare_field_geometry(c, next, field->text, field->text_size, geometry);
         if (result != FVM_OK)
         {
@@ -2242,6 +2262,7 @@ field_set(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *arg
 
 
         PreparedGeometry geometry(*field);
+        geometry.html = html;
         FVM_Result result = prepare_field_geometry(c, next, contents.string, size, geometry);
         if (result != FVM_OK)
         {
@@ -2384,7 +2405,7 @@ field_set(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *arg
             }
             FVM_Object *ranges = 0;
             const FVM_TextHTMLRun inherited = {0, field->text_size, FVM_TEXT_HTML_DEFAULT_RGB,
-                FVM_TEXT_UNDERLINE_INHERIT};
+                FVM_TEXT_UNDERLINE_INHERIT, 0};
             result = fvm_text_range_paint(c, self, field->text_size, 0, field->text_size,
                 inherited, FVM_TEXT_PAINT_COLOR, ranges);
             if (result != FVM_OK)
@@ -2809,6 +2830,7 @@ static FVM_Result create_field(FVM_Context *c, const char *font_name, const fvm_
         object->resource_kind = TEXT_FIELD;
         object->resource = field;
         object->release_resource = release_field;
+        field->owner = object;
         field = 0; /* The GC-owned object now owns all native resources. */
         FVM_Value klass, prototype;
         result = fvm_get_global(c, "TextField", &klass);
@@ -3446,6 +3468,7 @@ FVM_Result fvm_textfield_restore(FVM_Context *context, FVM_Object *object, const
         return FVM_INVALID_ARGUMENT;
     }
     Field *field = new Field;
+    field->owner = object;
     try
     {
         FVM_Result result = restore_style(context, state.current, field->current);

@@ -44,9 +44,15 @@ index may reduce this cost without weakening source checks.
 
 ## Continuous PCM in child timelines
 
-The desktop mixer plays uncompressed `SoundStreamHead2` and `SoundStreamBlock`
-in authored sprites and SWFs loaded into child clips. PCM can use 8-bit or
-16-bit samples, one or two channels and the four nominal SWF sample rates.
+The desktop mixer plays `SoundStreamHead` or `SoundStreamHead2` with
+`SoundStreamBlock` in authored sprites and SWFs loaded into child clips.
+Uncompressed PCM can use 8-bit or 16-bit samples, one or two channels and
+the four nominal SWF sample rates. The importer prepares ADPCM whole blocks
+and partial blocks whose sample count can be determined from the packet.
+For MP3, it uses the root stream decoder across all blocks of each segment,
+keeps the MPEG reservoir, and trims the header's initial latency once.
+The resulting child PCM uses portable little-endian samples. The import
+budget covers decoded SWF bytes and expanded child audio.
 The owning MovieClip supplies frame permission. Adjacent blocks in one stream
 segment retain the native resampler's fractional phase and are mixed with event
 voices and an already composed root stream. A root with an authored PCM sprite
@@ -60,12 +66,21 @@ or replacement. PCM already mixed or accepted by the audio device follows the
 queue's existing latency. The clip's `Sound(target)` volume and stereo routing
 apply to this stream as well as its event voices.
 
-Gaps and empty blocks end the contiguous PCM interval. Compressed child streams
-remain unsupported. A separately loaded stream needs a mixer or a silent parent
-that can open one lazily. The legacy root-stream-only output cannot admit a late
-child stream. Public root stream metadata and event-ordinal callbacks retain
-their existing source scopes. The desktop PCM fixture checks placement, loading,
-volume, compositing, pause, seek and unload in interpreter and JIT modes.
+Missing blocks end the contiguous PCM interval. Explicit empty MP3 blocks
+keep the resampling phase until the next block. Child MP3 seeks begin at the
+selected prepared block. The root stream path also applies later signed MP3
+seek offsets.
+
+When the desktop player can load another movie, for example with `--loads 2`,
+it prepares composition before starting a root stream. Audio from a child that
+arrives later can then join the same device queue. A silent parent opens the
+device at the first child block. The standalone root-only output of an embedding
+can still be selected at startup.
+
+Public root stream metadata and event-ordinal callbacks retain their existing
+source scopes. Desktop PCM fixtures check placement, loading, volume, root mixing,
+pause, seek and unload in interpreter and JIT modes. The compressed fixtures check
+inferred and whole ADPCM exactly and use FFmpeg as an independent MP3 sample oracle.
 
 Reloading unrelated context bytes leaves old directly bound visual graphs alive but their sound delivery
 returns INVALID_ARGUMENT. Loading the original canonical file again permits a

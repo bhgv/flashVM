@@ -195,7 +195,7 @@ void miter_styles()
     const unsigned char styles[] = {
         0, 1,                          /* No fills and one stroke. */
         160, 0, 240, 0,                /* Start and end widths in twips. */
-        0x66, 2, 0x80, 1,             /* Butt start, square end, miter 1.5, no scale. */
+        0x67, 2, 0x80, 1,             /* Butt start, square end, miter 1.5, no scale, hinted. */
         255, 0, 0, 255, 0, 0, 255, 255 /* Opaque red to opaque blue. */
     };
     FVM_SWFReader reader(styles, sizeof(styles));
@@ -207,6 +207,7 @@ void miter_styles()
         paint.start.stroke_cap == 1 && paint.end.stroke_cap == 1 &&
         paint.start.stroke_end_cap == 2 && paint.end.stroke_end_cap == 2 &&
         paint.start.stroke_scale == 3 && paint.end.stroke_scale == 3 &&
+        paint.start.stroke_hint && paint.end.stroke_hint &&
         paint.start.stroke_miter_limit == 1.5 && paint.end.stroke_miter_limit == 1.5 &&
         paint.start.rgb == 0xff0000 && paint.end.rgb == 0x0000ff, "preserve miter limit and paired colors");
     FVM_SWFReader short_reader(styles, 9);

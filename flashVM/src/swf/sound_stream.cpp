@@ -394,24 +394,15 @@ extern "C" FVM_Result fvm_swf_stream_sound_read_pcm(FVM_Context *context,
 }
 
 
-/* Prepare an indexed immutable encoded segment in two linear scans, publishing only on success. */
-static FVM_Result
-snapshot_open(FVM_Context *context, size_t stream, const size_t *budget, FVM_SWFStreamSoundSnapshot **out)
+/* EN/RU: See sound_stream_internal.hpp. / См. sound_stream_internal.hpp. */
+FVM_Result fvm_swf_stream_allocate_snapshot(const FVM_SWFStreamSoundInfo &info, size_t count, size_t bytes,
+    size_t limit, const size_t *budget, FVM_SWFStreamSoundSnapshot **out)
 {
     if (!out)
     {
         return FVM_INVALID_ARGUMENT;
     }
     *out = 0;
-    FVM_SWFStreamSoundInfo info;
-    size_t count = 0, bytes = 0;
-    FVM_Result result = scan(context, stream, 0, &info, 0, 0, &count, &bytes);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    size_t limit = context->runtime->config.memory_limit_bytes ? context->runtime->config.memory_limit_bytes
-                                                               : FVM_SWF_DEFAULT_LIMIT;
     if (bytes > limit || count > (limit - bytes) / sizeof(FVM_SWFStreamSoundEntry))
     {
         return FVM_OUT_OF_MEMORY;
@@ -436,12 +427,6 @@ snapshot_open(FVM_Context *context, size_t stream, const size_t *budget, FVM_SWF
         snapshot->info = info;
         snapshot->blocks.resize(count);
         snapshot->bytes.resize(bytes);
-        result = scan(context, stream, 0, 0, 0, 0, 0, 0, snapshot);
-        if (result != FVM_OK)
-        {
-            delete snapshot;
-            return result;
-        }
         *out = snapshot;
         return FVM_OK;
     }
@@ -450,6 +435,41 @@ snapshot_open(FVM_Context *context, size_t stream, const size_t *budget, FVM_SWF
         delete snapshot;
         return FVM_OUT_OF_MEMORY;
     }
+}
+
+
+/* EN: Index the root timeline twice and publish only a completely captured segment.
+ * RU: Дважды индексировать корневую шкалу и вернуть только полностью сохранённый сегмент. */
+static FVM_Result snapshot_open(FVM_Context *context, size_t stream, const size_t *budget,
+    FVM_SWFStreamSoundSnapshot **out)
+{
+    if (!out)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    *out = 0;
+    FVM_SWFStreamSoundInfo info;
+    size_t count = 0, bytes = 0;
+    FVM_Result result = scan(context, stream, 0, &info, 0, 0, &count, &bytes);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    const size_t limit = context->runtime->config.memory_limit_bytes ? context->runtime->config.memory_limit_bytes :
+        FVM_SWF_DEFAULT_LIMIT;
+    FVM_SWFStreamSoundSnapshot *snapshot = 0;
+    result = fvm_swf_stream_allocate_snapshot(info, count, bytes, limit, budget, &snapshot);
+    if (result == FVM_OK)
+    {
+        result = scan(context, stream, 0, 0, 0, 0, 0, 0, snapshot);
+    }
+    if (result != FVM_OK)
+    {
+        delete snapshot;
+        return result;
+    }
+    *out = snapshot;
+    return FVM_OK;
 }
 
 
@@ -686,31 +706,18 @@ extern "C" FVM_Result fvm_swf_stream_sound_snapshot_read_adpcm(const FVM_SWFStre
 }
 
 
-/* [GC:] Prepare independent native PCM before worker publication; the temporary never escapes.
- * Encoded plus decoded payload and block-index bytes share the runtime preparation budget. */
-static FVM_Result snapshot_open_pcm(FVM_Context *context,
-                                    size_t stream,
+/* [GC:] EN: Consume an encoded segment, applying the selected block-count and memory policy.
+ * RU: Принять закодированный сегмент с выбранными правилами числа кадров и лимита памяти. */
+static FVM_Result snapshot_prepare_pcm(FVM_SWFStreamSoundSnapshot *snapshot,
+                                    size_t limit,
                                     const size_t *budget,
                                     const size_t *counts,
                                     const size_t *count,
                                     bool inferred,
                                     FVM_SWFStreamSoundSnapshot **out)
 {
-    if (!out)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
     *out = 0;
-    if (count && *count && !counts)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    FVM_SWFStreamSoundSnapshot *snapshot = 0;
-    FVM_Result result = snapshot_open(context, stream, budget, &snapshot);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
+    FVM_Result result = FVM_OK;
     if (count && (*count != snapshot->blocks.size() || snapshot->info.format != FVM_SWF_SOUND_ADPCM))
     {
         FVM_Result failure = *count != snapshot->blocks.size() ? FVM_INVALID_ARGUMENT : FVM_UNSUPPORTED;
@@ -724,8 +731,6 @@ static FVM_Result snapshot_open_pcm(FVM_Context *context,
     }
     if (snapshot->info.format == FVM_SWF_SOUND_STREAM_MP3)
     {
-        size_t limit = context->runtime->config.memory_limit_bytes ? context->runtime->config.memory_limit_bytes
-                                                                   : FVM_SWF_DEFAULT_LIMIT;
         return fvm_swf_stream_prepare_mp3(snapshot, limit, budget, out);
     }
     if (snapshot->info.format != FVM_SWF_SOUND_ADPCM || sizeof(short) != FVM_SWF_SOUND_PCM_BYTES ||
@@ -734,8 +739,6 @@ static FVM_Result snapshot_open_pcm(FVM_Context *context,
         delete snapshot;
         return FVM_UNSUPPORTED;
     }
-    size_t limit = context->runtime->config.memory_limit_bytes ? context->runtime->config.memory_limit_bytes
-                                                               : FVM_SWF_DEFAULT_LIMIT;
     size_t used = snapshot->bytes.size() + snapshot->blocks.size() * sizeof(FVM_SWFStreamSoundEntry);
     size_t values = 0;
     for (size_t i = 0; i < snapshot->blocks.size(); ++i)
@@ -812,6 +815,40 @@ static FVM_Result snapshot_open_pcm(FVM_Context *context,
         delete snapshot;
         return FVM_OUT_OF_MEMORY;
     }
+}
+
+
+/* EN/RU: See sound_stream_internal.hpp. / См. sound_stream_internal.hpp. */
+FVM_Result fvm_swf_stream_prepare_child_pcm(FVM_SWFStreamSoundSnapshot *snapshot, size_t budget,
+    FVM_SWFStreamSoundSnapshot **out)
+{
+    return snapshot_prepare_pcm(snapshot, budget, &budget, 0, 0, true, out);
+}
+
+
+/* [GC:] EN: Capture a bounded root segment before decoding under the requested ADPCM policy.
+ * RU: Сохранить ограниченный сегмент корня до декодирования по выбранным правилам ADPCM. */
+static FVM_Result snapshot_open_pcm(FVM_Context *context, size_t stream, const size_t *budget,
+    const size_t *counts, const size_t *count, bool inferred, FVM_SWFStreamSoundSnapshot **out)
+{
+    if (!out)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    *out = 0;
+    if (count && *count && !counts)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    FVM_SWFStreamSoundSnapshot *snapshot = 0;
+    const FVM_Result result = snapshot_open(context, stream, budget, &snapshot);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    const size_t limit = context->runtime->config.memory_limit_bytes ? context->runtime->config.memory_limit_bytes :
+        FVM_SWF_DEFAULT_LIMIT;
+    return snapshot_prepare_pcm(snapshot, limit, budget, counts, count, inferred, out);
 }
 
 

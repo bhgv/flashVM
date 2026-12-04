@@ -4,6 +4,9 @@
  */
 #include "net_stream.hpp"
 #include "net_remoting.hpp"
+#include "rtmp_uri.h"
+#include "../../swf/format_constants.h"
+#include "flashvm/movieclip.h"
 #include "../super.hpp"
 #include "../movieclip_storage.hpp"
 #include "../../core/optional_method.hpp"
@@ -79,7 +82,7 @@ void invalidate(FVM_Context *context, FVM_Object *self, Connection &state)
         ++state.generation;
     }
     state.headers.clear();
-    state.local = false;
+    state.local = state.rtmp = state.rtmp_open = false;
     for (FVM_NetStreamState *stream = context->net_streams; stream; stream = stream->next)
     {
         if (stream->connection == self)
@@ -139,7 +142,7 @@ FVM_Result connect(FVM_Context *context, FVM_Object *self, unsigned count, const
     FVM_Value endpoint;
     fvm_value_undefined(&endpoint);
     endpoint.type = FVM_VALUE_NULL;
-    bool remote = false;
+    bool remote = false, rtmp = false;
     if (!local)
     {
         FVM_Result result = fvm_exec_to_string(context, args, &endpoint);
@@ -148,14 +151,17 @@ FVM_Result connect(FVM_Context *context, FVM_Object *self, unsigned count, const
             return result;
         }
         remote = generation < ULONG_MAX - 1 && (scheme(endpoint, "https://") || scheme(endpoint, "http://"));
-        if (!remote)
+        rtmp = generation < ULONG_MAX - 1 && fvm_rtmp_uri(endpoint.string, fvm_string_size(endpoint), 0) &&
+            rtmp_allowed(context);
+        if (!remote && !rtmp)
         {
             fvm_value_undefined(&endpoint);
             endpoint.type = FVM_VALUE_NULL;
         }
     }
 
-    const bool was_remote = state->storage->properties.find("uri")->second.type == FVM_VALUE_STRING;
+    const bool was_remote = state->storage->properties.find("uri")->second.type == FVM_VALUE_STRING &&
+        (!state->rtmp || state->rtmp_open);
     FVM_Result result = fvm_object_set(context, state->storage, "uri", &endpoint);
     if (result != FVM_OK)
     {
@@ -163,13 +169,14 @@ FVM_Result connect(FVM_Context *context, FVM_Object *self, unsigned count, const
     }
     invalidate(context, self, *state);
     state->local = local;
-    fvm_value_boolean(out, local || remote);
+    state->rtmp = rtmp;
+    fvm_value_boolean(out, local || remote || rtmp);
     const unsigned long changed = state->generation;
     if (was_remote)
     {
         result = status(context, self, "NetConnection.Connect.Closed", false);
     }
-    if (result != FVM_OK || state->generation != changed || remote)
+    if (result != FVM_OK || state->generation != changed || remote || rtmp)
     {
         return result;
     }
@@ -193,10 +200,11 @@ FVM_Result close_connection(FVM_Context *context, FVM_Object *self, unsigned, co
     {
         return FVM_OK;
     }
+    const bool notify = !state->rtmp || state->rtmp_open;
     fvm_value_undefined(&uri);
     uri.type = FVM_VALUE_NULL;
     invalidate(context, self, *state);
-    return status(context, self, "NetConnection.Connect.Closed", false);
+    return notify ? status(context, self, "NetConnection.Connect.Closed", false) : FVM_OK;
 }
 
 
@@ -207,7 +215,7 @@ FVM_Result get_connected(FVM_Context *context, FVM_Object *self, unsigned, const
     Connection *state = connection(context, fvm_super_receiver(context, self));
     if (state)
     {
-        fvm_value_boolean(out, state->local);
+        fvm_value_boolean(out, state->local || state->rtmp_open);
     }
     return FVM_OK;
 }
@@ -257,6 +265,26 @@ bool connected(FVM_Context *context, FVM_Object *object)
 {
     Connection *state = connection(context, object);
     return state && state->local;
+}
+
+
+/* [GC:] EN/RU: See net_stream.hpp. / См. net_stream.hpp. */
+bool rtmp_allowed(FVM_Context *context)
+{
+    FVM_Object *root = context->avm1_data.local_rtmp_root;
+    if (!root || context->avm1_base_clip != root)
+    {
+        return false;
+    }
+    const fvm_connections::Origin source = fvm_connections::origin(context);
+    if (source.remote || source.source.empty() || std::strstr(source.source.c_str(), "://"))
+    {
+        return false;
+    }
+    FVM_SWFDocumentInfo document;
+    document.struct_size = sizeof(document);
+    return fvm_movieclip_swf_document_info(context, root, &document) == FVM_OK &&
+        document.file_attributes_present && (document.file_attributes & FVM_SWF_FILE_ATTRIBUTES_NETWORK);
 }
 
 

@@ -68,6 +68,8 @@ int main()
         fvm_value_number(args, 0xd83d);
         fvm_value_number(args + 1, 0xde00);
         fvm_value_number(args + 2, 1);
+        const bool legacy_bytes = version == 5;
+        const char *packed = legacy_bytes ? "\xc3\x98=\xc3\x9e" : "\xf0\x9f\x98\x80\1";
         rt->config.instruction_limit = 5;
         if (!(fvm_object_call(c, klass.object, "fromCharCode", 3, args, &out) == (version ? FVM_ERROR : FVM_OK)))
         {
@@ -84,7 +86,7 @@ int main()
         }
         rt->config.instruction_limit = 6;
         if (!(fvm_object_call(c, klass.object, "fromCharCode", 3, args, &out) == FVM_OK &&
-              fvm_value_string_size(&out) == 5 && !std::memcmp(out.string, "\xf0\x9f\x98\x80\1", 5)))
+              fvm_value_string_size(&out) == 5 && !std::memcmp(out.string, packed, 5)))
         {
             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
             exit(EXIT_FAILURE);
@@ -98,17 +100,19 @@ int main()
             }
             /* Loaded U+0000 consumes one argument step and emits no UTF-16 unit. */
             fvm_value_number(args + 2, 0);
-            rt->config.instruction_limit = 4;
+            const unsigned steps = legacy_bytes ? 6 : 5;
+            const unsigned length = legacy_bytes ? 5 : 4;
+            rt->config.instruction_limit = steps - 1;
             if (fvm_object_call(c, klass.object, "fromCharCode", 3, args, &out) != FVM_ERROR ||
-                out.type != FVM_VALUE_UNDEFINED || c->avm1_steps != 4)
+                out.type != FVM_VALUE_UNDEFINED || c->avm1_steps != steps - 1)
             {
                 fprintf(stderr, "%s:%d: U+0000 must consume its argument step\n", __FILE__, __LINE__);
                 exit(EXIT_FAILURE);
             }
-            rt->config.instruction_limit = 5;
+            rt->config.instruction_limit = steps;
             if (fvm_object_call(c, klass.object, "fromCharCode", 3, args, &out) != FVM_OK ||
-                fvm_value_string_size(&out) != 4 || std::memcmp(out.string, "\xf0\x9f\x98\x80", 4) ||
-                c->avm1_steps != 5)
+                fvm_value_string_size(&out) != length || std::memcmp(out.string, packed, length) ||
+                c->avm1_steps != steps)
             {
                 fprintf(stderr, "%s:%d: U+0000 must omit the output step\n", __FILE__, __LINE__);
                 exit(EXIT_FAILURE);

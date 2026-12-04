@@ -32,7 +32,7 @@ The per-snapshot-only statements in older checkpoints below are historical.
 
 Finite `--frames`/`--once` playback now retains final-frame visibility and then
 waits for already-authorized stream blocks and accepted queued PCM to finish.
-[fvm_desktop_audio_stream_pending](../frontend/common/audio.h#L212) copies this condition under the producer mutex;
+[fvm_desktop_audio_stream_pending](../frontend/common/audio.h#L218) copies this condition under the producer mutex;
 it never pumps PCM, allocates, decodes, advances a movie or authorizes a future
 frame. Empty inactive headers are skipped in a bounded scan; later sources are
 inspected at block zero because the worker re-primes them when reached.
@@ -241,11 +241,11 @@ new stable plugin ABI. The existing public player C entry points retain their si
 | Operation | Contract |
 | --- | --- |
 | [fvm_desktop_audio_validate](../frontend/common/audio.h#L127) | Owner-thread root count/format/event policy; OK for no streams, UNSUPPORTED for unsupported combinations or excess header count, malformed stream status propagates. No native device or retained ownership is acquired; ADPCM preflight may temporarily allocate/decode. |
-| [fvm_desktop_audio_open_paused](../frontend/common/audio.h#L165) | Acquire snapshot/converter/FIFO/device/mutex/worker and stop binding only for actual audio. Supplied pause is 0/1. Errors propagate; caller must close even after partial acquisition. Snapshot is independent of VM lifetime, but owner unregisters stop binding before context destruction. |
+| [fvm_desktop_audio_open_paused](../frontend/common/audio.h#L171) | Acquire snapshot/converter/FIFO/device/mutex/worker and stop binding only for actual audio. Supplied pause is 0/1. Errors propagate; caller must close even after partial acquisition. Snapshot is independent of VM lifetime, but owner unregisters stop binding before context destruction. |
 | [fvm_desktop_audio_timeline](../frontend/common/audio.h#L135) | Owner reads retained same-context clip/playback/navigation token and publishes copied policy under mutex. VM query, seek and backend errors propagate. Navigation clear/pause has staged external effects; it is not rollback. No worker VM call. |
-| [fvm_desktop_audio_stream_info](../frontend/common/audio.h#L187) | Stream-only copied [FVM_SWFStreamOutputInfo](../include/flashvm/swf_stream_output.h#L12) under mutex; invalid input/error preserves descriptor. May wait for worker lock/backend observation. It reports FIFO dequeue position, not DAC/movie synchronization. |
-| [fvm_desktop_audio_pause](../frontend/common/audio.h#L178) / [fvm_desktop_audio_tick_paused](../frontend/common/audio.h#L174) | Preserve host pause independently of local play; pause never clears bytes, tick polls latched worker error. Both require serial host use; worker is internally serialized. |
-| [fvm_desktop_audio_clear](../frontend/common/audio.h#L217) / [fvm_desktop_audio_close](../frontend/common/audio.h#L221) | Owner detaches binding/callback, joins worker, closes snapshot and real device, then destroys mutex. Clear retains cumulative diagnostics. Never destroy a context or free userdata before detachment/quiescence. |
+| [fvm_desktop_audio_stream_info](../frontend/common/audio.h#L193) | Stream-only copied [FVM_SWFStreamOutputInfo](../include/flashvm/swf_stream_output.h#L12) under mutex; invalid input/error preserves descriptor. May wait for worker lock/backend observation. It reports FIFO dequeue position, not DAC/movie synchronization. |
+| [fvm_desktop_audio_pause](../frontend/common/audio.h#L184) / [fvm_desktop_audio_tick_paused](../frontend/common/audio.h#L180) | Preserve host pause independently of local play; pause never clears bytes, tick polls latched worker error. Both require serial host use; worker is internally serialized. |
+| [fvm_desktop_audio_clear](../frontend/common/audio.h#L223) / [fvm_desktop_audio_close](../frontend/common/audio.h#L227) | Owner detaches binding/callback, joins worker, closes snapshot and real device, then destroys mutex. Clear retains cumulative diagnostics. Never destroy a context or free userdata before detachment/quiescence. |
 
 The [memory_movie.c](../frontend/tests/memory_movie.c) regression also plays a copied mutable `char buf[]` PCM movie through [fvm_desktop_run_memory](../frontend/common/player.h#L56) with a
 deliberately non-file source label and verifies the borrowed bytes are unchanged. It uses
@@ -314,16 +314,16 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_desktop_audio_clear` | function | [frontend/common/audio.h:217](../frontend/common/audio.h#L217) |
-| `fvm_desktop_audio_close` | function | [frontend/common/audio.h:221](../frontend/common/audio.h#L221) |
+| `fvm_desktop_audio_clear` | function | [frontend/common/audio.h:223](../frontend/common/audio.h#L223) |
+| `fvm_desktop_audio_close` | function | [frontend/common/audio.h:227](../frontend/common/audio.h#L227) |
 | `FVM_DESKTOP_AUDIO_MAX_SEGMENTS` | macro / define | [frontend/common/audio.h:23](../frontend/common/audio.h#L23) |
-| `fvm_desktop_audio_open_paused` | function | [frontend/common/audio.h:165](../frontend/common/audio.h#L165) |
-| `fvm_desktop_audio_pause` | function | [frontend/common/audio.h:178](../frontend/common/audio.h#L178) |
+| `fvm_desktop_audio_open_paused` | function | [frontend/common/audio.h:171](../frontend/common/audio.h#L171) |
+| `fvm_desktop_audio_pause` | function | [frontend/common/audio.h:184](../frontend/common/audio.h#L184) |
 | `FVM_DESKTOP_AUDIO_PUMPS` | macro / define | [frontend/common/audio.h:20](../frontend/common/audio.h#L20) |
-| `fvm_desktop_audio_stream_info` | function | [frontend/common/audio.h:187](../frontend/common/audio.h#L187) |
-| `fvm_desktop_audio_stream_pending` | function | [frontend/common/audio.h:212](../frontend/common/audio.h#L212) |
+| `fvm_desktop_audio_stream_info` | function | [frontend/common/audio.h:193](../frontend/common/audio.h#L193) |
+| `fvm_desktop_audio_stream_pending` | function | [frontend/common/audio.h:218](../frontend/common/audio.h#L218) |
 | `FVM_DESKTOP_AUDIO_TAIL_MS` | macro / define | [frontend/common/audio.h:22](../frontend/common/audio.h#L22) |
-| `fvm_desktop_audio_tick_paused` | function | [frontend/common/audio.h:174](../frontend/common/audio.h#L174) |
+| `fvm_desktop_audio_tick_paused` | function | [frontend/common/audio.h:180](../frontend/common/audio.h#L180) |
 | `fvm_desktop_audio_timeline` | function | [frontend/common/audio.h:135](../frontend/common/audio.h#L135) |
 | `fvm_desktop_audio_validate` | function | [frontend/common/audio.h:127](../frontend/common/audio.h#L127) |
 | `fvm_desktop_run` | function | [frontend/common/player.h:46](../frontend/common/player.h#L46) |

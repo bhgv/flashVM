@@ -283,6 +283,53 @@ static FVM_Result import_legacy_literal(FVM_Context *context, const char *text, 
 }
 
 
+/* EN: Advance past one Flash UTF-8 literal unit or discard an incomplete tail.
+ * RU: Прочитать одну единицу литерала Flash UTF-8 или отбросить неполный хвост. */
+static unsigned long read_flash_literal_unit(const char *text, size_t length, size_t &offset)
+{
+    const unsigned int lead = static_cast<unsigned char>(text[offset]);
+    if (lead <= FVM_UTF8_CONTINUATION_BYTE_MAX)
+    {
+        ++offset;
+        return lead;
+    }
+
+    /* EN: Flash counts the leading one bits, up to six sequence bytes.
+     * RU: Flash считает начальные единичные биты, до шести байт на последовательность. */
+    const unsigned int max_width = 6;
+    unsigned int mask = FVM_UTF8_ASCII_LIMIT;
+    unsigned int width = 0;
+    while ((lead & mask) && width < max_width)
+    {
+        ++width;
+        mask >>= 1;
+    }
+    if (width > length - offset)
+    {
+        offset = length;
+        return 0;
+    }
+
+    const size_t first = offset;
+    offset += width;
+    if (width >= FVM_UTF8_MAX_SEQUENCE_BYTES)
+    {
+        return FVM_UNICODE_REPLACEMENT_CHARACTER;
+    }
+    unsigned long unit = lead & (mask - 1);
+    for (size_t cursor = first + 1; cursor < offset; ++cursor)
+    {
+        const unsigned int byte = static_cast<unsigned char>(text[cursor]);
+        if ((byte & FVM_UTF8_CONTINUATION_CLASS_MASK) != FVM_UTF8_CONTINUATION_MARKER)
+        {
+            return FVM_UNICODE_REPLACEMENT_CHARACTER;
+        }
+        unit = (unit << FVM_UTF8_CONTINUATION_PAYLOAD_BITS) | (byte & FVM_UTF8_CONTINUATION_PAYLOAD_MASK);
+    }
+    return unit;
+}
+
+
 /* [GC:] EN: See literal_strings.hpp. / RU: См. literal_strings.hpp. */
 FVM_Result fvm_literal_string(FVM_Context *context, const char *text, size_t length, FVM_Value *out)
 {
@@ -296,9 +343,19 @@ FVM_Result fvm_literal_string(FVM_Context *context, const char *text, size_t len
     }
 
     size_t first = 0;
-    while (first < length && static_cast<unsigned char>(text[first]) < FVM_UTF8_FOUR_BYTE_LEAD_MIN)
+    while (first < length)
     {
-        ++first;
+        size_t next = first + 1;
+        if (static_cast<unsigned char>(text[first]) >= FVM_UTF8_ASCII_LIMIT)
+        {
+            unsigned long unit = 0;
+            next = first;
+            if (fvm_string_read(text, length, next, unit) != FVM_OK || unit >= FVM_UTF16_SUPPLEMENTARY_OFFSET)
+            {
+                break;
+            }
+        }
+        first = next;
     }
     if (first == length)
     {
@@ -307,36 +364,27 @@ FVM_Result fvm_literal_string(FVM_Context *context, const char *text, size_t len
 
     try
     {
-        /* Flash Player 7/8 decodes SWF literals as UTF-16 units. Each four-byte
-         * sequence produces U+FFFD. Encoded surrogate units stay intact.
-         * Flash Player 7/8 декодирует литералы SWF по единицам UTF-16.
-         * Четырёхбайтовая последовательность даёт U+FFFD, суррогаты сохраняются. */
-        char replacement[FVM_UTF8_MAX_SEQUENCE_BYTES];
-        size_t replacement_size = 0;
-        if (fvm_utf8_write(FVM_UNICODE_REPLACEMENT_CHARACTER, replacement, sizeof(replacement), &replacement_size) !=
-            FVM_UTF8_OK)
+        fvm_detail::vector<char> decoded;
+        decoded.reserve(length);
+        for (size_t offset = 0; offset < first; ++offset)
         {
-            return FVM_ERROR;
+            decoded.push_back(text[offset]);
         }
-        fvm_detail::vector<char> decoded(length);
-        std::memcpy(decoded.begin(), text, first);
-        size_t used = first;
         size_t offset = first;
         while (offset < length)
         {
-            const size_t unit_start = offset;
-            unsigned long unit = 0;
-            if (fvm_string_read(text, length, offset, unit) != FVM_OK)
+            const unsigned long unit = read_flash_literal_unit(text, length, offset);
+            if (!unit)
             {
-                return FVM_INVALID_ARGUMENT;
+                break;
             }
-            const bool replace = unit >= FVM_UTF16_SUPPLEMENTARY_OFFSET;
-            const char *part = replace ? replacement : text + unit_start;
-            const size_t count = replace ? replacement_size : offset - unit_start;
-            std::memcpy(decoded.begin() + used, part, count);
-            used += count;
+            const FVM_Result status = fvm_string_append(unit, decoded);
+            if (status != FVM_OK)
+            {
+                return status;
+            }
         }
-        return intern_literal(context, decoded.begin(), used, out);
+        return intern_literal(context, decoded.size() ? decoded.begin() : text, decoded.size(), out);
     }
     catch (const std::bad_alloc &)
     {

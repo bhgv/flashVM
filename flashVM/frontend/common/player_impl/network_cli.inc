@@ -60,7 +60,7 @@ static int run_network_source(const FVM_DesktopOptions *options,
     (void)monitor;
     fvm_desktop_loader_init(&loader);
     loader.max_loads = options ? options->max_loads : 1;
-    return run_source(options, source, &loader, error, closed, 0, 0, 0, 0);
+    return run_source(options, source, &loader, error, closed, 0, 0, 0, 0, 0);
 #endif
 }
 
@@ -116,8 +116,8 @@ int fvm_desktop_run_network(const FVM_DesktopOptions *options,
 }
 
 
-/* Shared synchronous runner; the CLI translates arguments into this same contract. */
-int fvm_desktop_run(const FVM_DesktopOptions *options, const char **error)
+/* Run the synchronous playlist with an optional CLI-only grant for one local source. */
+static int run_playlist(const FVM_DesktopOptions *options, const char *camera_device, const char **error)
 {
     FVM_DesktopOptions value;
     FVM_DesktopSource source;
@@ -126,6 +126,14 @@ int fvm_desktop_run(const FVM_DesktopOptions *options, const char **error)
     int status = FVM_DESKTOP_EXIT_OK, closed = 0;
     if (!fvm_desktop_options_validate(options, error))
     {
+        return FVM_DESKTOP_EXIT_ARGUMENT;
+    }
+    if (camera_device && (options->file_count != 1 || strstr(options->files[0], "://")))
+    {
+        if (error)
+        {
+            *error = "--camera requires one local SWF file";
+        }
         return FVM_DESKTOP_EXIT_ARGUMENT;
     }
     value = *options;
@@ -146,13 +154,20 @@ int fvm_desktop_run(const FVM_DesktopOptions *options, const char **error)
     {
         source.location = value.files[i];
         source.kind = strstr(source.location, "://") ? FVM_DESKTOP_SOURCE_URL : FVM_DESKTOP_SOURCE_FILE;
-        status = run_source(&value, &source, &loader, error, &closed, 0, 0, 0, 0);
+        status = run_source(&value, &source, &loader, error, &closed, 0, 0, 0, 0, camera_device);
         if (status || closed)
         {
             break;
         }
     }
     return status;
+}
+
+
+/* Run the public synchronous entry point without the CLI's explicit device grant. */
+int fvm_desktop_run(const FVM_DesktopOptions *options, const char **error)
+{
+    return run_playlist(options, 0, error);
 }
 
 
@@ -222,6 +237,7 @@ int fvm_desktop_main(int argc, char **argv)
     int redirects_selected = 0, ca_selected = 0;
     FVM_DesktopCLIProgress progress;
     int timeout_selected = 0, progress_selected = 0;
+    const char *camera_device = 0; /* Borrow an explicitly selected Linux device from argv. */
     const char *error = 0;
     const char **files;
     char **arguments;
@@ -259,6 +275,17 @@ int fvm_desktop_main(int argc, char **argv)
             ca_selected = 1;
             network.ca_file = argv[++i];
         }
+#ifdef FVM_DESKTOP_V4L2_CAMERA
+        else if (!literal && !strcmp(argv[i], "--camera"))
+        {
+            if (camera_device || i + 1 >= argc || !fvm_linux_camera_path(argv[i + 1]))
+            {
+                error = "--camera requires one /dev/videoN device";
+                goto argument_failure;
+            }
+            camera_device = argv[++i];
+        }
+#endif
         else if (!literal && !strcmp(argv[i], "--redirects"))
         {
             if (redirects_selected || i + 1 >= argc || !cli_load_timeout(argv[i + 1], &redirects) ||
@@ -318,6 +345,11 @@ int fvm_desktop_main(int argc, char **argv)
                 "--background-loads";
         goto argument_failure;
     }
+    if (camera_device && background)
+    {
+        error = "--camera requires synchronous local playback";
+        goto argument_failure;
+    }
     monitor.asynchronous = background == 2;
     parsed = fvm_desktop_parse(count, arguments, files, &options, &error);
     if (parsed == FVM_DESKTOP_PARSE_HELP)
@@ -339,7 +371,7 @@ int fvm_desktop_main(int argc, char **argv)
                  : (timeout_selected || progress_selected) ? fvm_desktop_run_monitored(&options, &monitor, &error)
                  : background == 2                         ? fvm_desktop_run_async(&options, &error)
                  : background == 1                         ? fvm_desktop_run_background(&options, &error)
-                                                           : fvm_desktop_run(&options, &error);
+                                                           : run_playlist(&options, camera_device, &error);
         if (status == FVM_DESKTOP_EXIT_ARGUMENT)
         {
             fprintf(stderr, "%s\n", error);

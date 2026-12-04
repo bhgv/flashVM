@@ -25,7 +25,7 @@ namespace
 struct ImportSession
 {
     FVM_Context *context;                              /* Borrowed context on the VM owner thread. */
-    size_t remaining;                                 /* Remaining total decoded bytes across all sources. */
+    size_t remaining;                                 /* Remaining canonical SWF and prepared child PCM bytes. */
     fvm_detail::vector<fvm_detail::string> active;     /* Canonical dependency stack for cycle detection. */
     fvm_detail::map<fvm_detail::string, FVM_Object *> libraries; /* Borrowed graphs under the import barrier. */
     FVM_SWFSharedFonts shared_fonts;                     /* Original wire for imported static glyph runs. */
@@ -302,7 +302,7 @@ FVM_Result import_movie(ImportSession &session, const void *input, size_t size, 
             return r;
         }
         r = build_library(c, bytes, info.version, sprites, exports, shapes, bitmaps, text, videos, morphs, buttons,
-            resolved, clip);
+            resolved, clip, &session.remaining);
         if (r != FVM_OK)
         {
             return r;
@@ -330,7 +330,7 @@ FVM_Result import_movie(ImportSession &session, const void *input, size_t size, 
         }
         FVM_Object *definitions =
             clip->resource_result.object->properties["library"].object->properties["sprites"].object;
-        r = build_frames(c, bytes, main_timeline, definitions, &frames);
+        r = build_frames(c, bytes, main_timeline, definitions, &frames, &session.remaining);
         if (r != FVM_OK)
         {
             return r;

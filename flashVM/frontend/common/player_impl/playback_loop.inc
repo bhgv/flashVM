@@ -82,6 +82,23 @@
         {
             goto cleanup;
         }
+#ifdef FVM_DESKTOP_V4L2_CAMERA
+        if (camera)
+        {
+            FVM_Result captured = fvm_linux_camera_poll(camera, context);
+            if (captured == FVM_NOT_FOUND)
+            {
+                fprintf(stderr, "%s: V4L2 camera disconnected\n", path);
+                fvm_linux_camera_close(camera);
+                camera = 0;
+                captured = fvm_avm1_set_camera_source(context, 0);
+            }
+            if (!checked(captured, "camera frame", path))
+            {
+                goto cleanup;
+            }
+        }
+#endif
         /* Input may register timers; deliver due work even between timeline frames. */
         if (!checked(fvm_timers_poll(context, &timer_callbacks), "scheduled callbacks", path))
         {
@@ -223,6 +240,12 @@
             {
                 wait = FVM_DESKTOP_BACKGROUND_WAIT_MS; /* Publish completions even at low movie FPS. */
             }
+#ifdef FVM_DESKTOP_V4L2_CAMERA
+            if (camera && wait > FVM_DESKTOP_CAMERA_WAIT_MS)
+            {
+                wait = FVM_DESKTOP_CAMERA_WAIT_MS;
+            }
+#endif
             if (!wait)
             {
                 continue; /* A deadline became due after polling; retry without a blocking wait. */

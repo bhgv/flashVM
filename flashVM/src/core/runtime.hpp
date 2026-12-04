@@ -104,10 +104,11 @@ struct FVM_AVM1DataHost
     FVM_AVM1DataRequestEx request_ex; /* Alternative GET/POST callback. */
     void *userdata;                  /* Borrowed native host state. */
     unsigned long serial;            /* Last issued nonzero serial. */
+    FVM_Object *local_rtmp_root;       /* [GC:] Explicitly pinned root admitted to local RTMP. */
 
 
     /* EN: Start without a host or pending serial. / RU: Начать без транспорта и номера запроса. */
-    FVM_AVM1DataHost() : request(0), request_ex(0), userdata(0), serial(0)
+    FVM_AVM1DataHost() : request(0), request_ex(0), userdata(0), serial(0), local_rtmp_root(0)
     {
     }
 };

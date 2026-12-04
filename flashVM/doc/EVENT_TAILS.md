@@ -73,7 +73,7 @@ drain while future production is withheld; it cannot be selectively recalled.
 
 The worker pumps finite blocks, resumes a short queue that cannot reach the normal
 driver reserve and treats expected end/idle as completion rather than an underrun.
-The existing serialized [`fvm_desktop_audio_stream_pending`](../frontend/common/audio.h#L212) also observes finite
+The existing serialized [`fvm_desktop_audio_stream_pending`](../frontend/common/audio.h#L218) also observes finite
 event-only work, including pending release with no mixer voices. Suspended hosts
 report no processable completion work; this is not cancellation or a drain claim.
 The player's bounded tail loop waits for current voices/retry/FIFO, while retaining
@@ -117,7 +117,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_desktop_audio_open_policy` | function | [frontend/common/audio.h:152](../frontend/common/audio.h#L152) |
-| `fvm_desktop_audio_stream_pending` | function | [frontend/common/audio.h:212](../frontend/common/audio.h#L212) |
+| `fvm_desktop_audio_stream_pending` | function | [frontend/common/audio.h:218](../frontend/common/audio.h#L218) |
 | `fvm_desktop_audio_timeline` | function | [frontend/common/audio.h:135](../frontend/common/audio.h#L135) |
 | `fvm_swf_sound_output_pending` | function | [include/flashvm/swf_sound_output.h:170](../include/flashvm/swf_sound_output.h#L170) |
 | `fvm_swf_sound_output_pump_finite` | function | [include/flashvm/swf_sound_output.h:159](../include/flashvm/swf_sound_output.h#L159) |

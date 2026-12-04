@@ -188,7 +188,7 @@ FVM_Result fvm_swf_read_styles(FVM_SWFReader &reader,
             unsigned long join = reader.bits(FVM_SWF_LINESTYLE_KIND_BITS);
             bool has_fill = reader.bits(1) != 0;
             unsigned long scale = reader.bits(FVM_SWF_LINESTYLE_SCALE_BITS);
-            bool pixel_hinting = reader.bits(1) != 0;
+            paint.stroke_hint = reader.bits(1) != 0;
             unsigned long reserved = reader.bits(FVM_SWF_LINESTYLE_RESERVED_BITS);
             paint.no_close = reader.bits(1) != 0;
             unsigned long end_cap = reader.bits(FVM_SWF_LINESTYLE_KIND_BITS);
@@ -197,10 +197,6 @@ FVM_Result fvm_swf_read_styles(FVM_SWFReader &reader,
                 join == FVM_SWF_LINESTYLE_RESERVED_KIND || end_cap == FVM_SWF_LINESTYLE_RESERVED_KIND)
             {
                 return FVM_INVALID_ARGUMENT;
-            }
-            if (pixel_hinting)
-            {
-                return FVM_UNSUPPORTED;
             }
             paint.stroke_cap = (unsigned)start_cap;
             paint.stroke_end_cap = (unsigned)end_cap;

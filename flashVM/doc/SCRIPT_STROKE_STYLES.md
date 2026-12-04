@@ -18,7 +18,7 @@ This is a bounded implementation, not full lineStyle or SWF <= 8 acceptance.
 | thickness | Missing or explicit undefined disables the current stroke without coercing later arguments. Finite numbers clamp to 0..255; zero is hairline. Existing fractional widths are preserved. |
 | rgb | Missing/undefined defaults to black; finite numbers retain existing packed 24-bit conversion. |
 | alpha | Missing/undefined defaults to 100; finite values clamp to 0..100. |
-| pixelHinting | SWF8/host Boolean conversion; false/default supported, true returns [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). |
+| pixelHinting | SWF8/host Boolean conversion. `true` aligns the rendered stroke to the target pixel grid. The default is `false`. |
 | noScale | SWF8/host string conversion accepts `normal` (default), `none`, `horizontal` and `vertical`. Unknown strings return [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). |
 | capsStyle | SWF8/host string conversion; round/default, none and square supported. |
 | jointStyle | SWF8/host string conversion; round/default, bevel and miter. Unknown values return [FVM_UNSUPPORTED](../include/flashvm/flashvm.h#L48). |
@@ -49,7 +49,7 @@ allocation failure or unsupported/failed conversion cannot partially replace
 this current style, apart from user callback side effects. Previously completed
 paint records and their gradient edges remain independent.
 
-When drawing begins a new record, optional lineCap, lineJoin, lineMiterLimit and lineScaleMode scalars are copied
+When drawing begins a new record, optional lineCap, lineJoin, lineMiterLimit, lineScaleMode and linePixelHinting scalars are copied
 from current state. A later lineStyle call starts a separate record; clear resets
 the selectors. beginFill/endFill and lineGradientStyle retain the selected line
 style as appropriate. Round defaults remain absent, preserving old graphs.
@@ -79,6 +79,19 @@ envelope, so its result stays the same when the width mode changes. The
 [scale fixture](../tests/movieclip_script_stroke_scale.cpp) checks these
 bounds, geometric shape hits and stroke coverage, including cache replay.
 
+## Pixel hinting
+
+Hinting acts after the display transform and width scaling. The raster uses a
+whole-pixel thickness with a minimum of one pixel. Widths within one eighth of
+the next integer advance to that integer before the fractional part is removed.
+Even widths align stroke anchors to integer coordinates. Odd widths align them
+to half-pixel coordinates. Fill paths and bounds use the authored coordinates.
+
+Flash Player 8.0.22.0 shows the width transition between 1.85 and 1.9 pixels
+and the corresponding change in cap coverage. The [hinting fixture](../tests/movieclip_script_stroke_hint.cpp)
+checks the snapped stroke, geometric hits and cache replay before and after a
+fractional translation.
+
 ## Example and limits
 
 The executable [C89 tutorial](../examples/embedding/stroke_styles/README.md)
@@ -86,7 +99,7 @@ verifies square-cap bounds and a corner hit, then checks an opaque corner pixel
 when AGG rendering is available. NO_GRAPHICS still executes geometry checks.
 The tutorial uses ordinary error handling and explicitly roots its result object.
 
-Pixel hinting, exact curved envelopes, legacy round
+Exact curved envelopes, legacy round
 hairline bounds, nonuniform/shear Flash metrics, independent full player-reference
 coercion/raster acceptance, Cairo and physical devices remain open. All nine
 roadmap stages and complete SWF <= 8 compatibility remain open.

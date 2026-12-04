@@ -18,6 +18,7 @@ extern "C"
 #define FVM_AVM1_DATA_GET 0U          /* Fetch without a body or custom request headers. */
 #define FVM_AVM1_DATA_POST 1U         /* Submit a counted body and its headers. */
 #define FVM_AVM1_DATA_STREAM_BODY 1U /* Host may deliver raw body chunks while a GET is pending. */
+#define FVM_AVM1_DATA_RTMP_MEDIA 2U   /* Opt-in worker GET of FLV from an admitted local RTMP URL. */
 #define FVM_AVM1_DATA_MAX_HEADERS 32U /* Maximum custom header count including Content-Type. */
 #define FVM_AVM1_DATA_MAX_HEADER_NAME 128U  /* Limit one terminated name in an outgoing request. */
 #define FVM_AVM1_DATA_MAX_HEADER_VALUE 4096U /* Limit one terminated value in an outgoing request. */
@@ -75,6 +76,15 @@ FVM_API FVM_Result fvm_avm1_set_data_request(FVM_Context *, FVM_AVM1DataRequest,
  * RU: Заменить обработчик контекста приёмником GET/POST с заимствованным userdata.
  * Два нулевых указателя отключают приём. Вызывать из потока-владельца. */
 FVM_API FVM_Result fvm_avm1_set_data_request_ex(FVM_Context *, FVM_AVM1DataRequestEx, void *);
+
+
+/* [GC:] EN: Admit direct loopback RTMP media only for the selected local root
+ * movie with UseNetwork. Retain root until replaced, unbound, or context exit.
+ * Null disables admission. Install the extended data sink first.
+ * RU: Разрешить прямой приём RTMP только для выбранного локального корня
+ * с UseNetwork. Удерживать root до замены, отключения или конца контекста.
+ * Ноль запрещает допуск. Сначала установите расширенный обработчик данных. */
+FVM_API FVM_Result fvm_avm1_enable_local_rtmp(FVM_Context *context, FVM_Object *root);
 
 
 /* [GC:] EN: Encode one MovieClip's enumerable timeline fields for legacy GetURL2.

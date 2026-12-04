@@ -31,6 +31,31 @@ static int remote_request(const char *location, int query_aware)
     return remote_span(location, strlen(location), query_aware);
 }
 
+#ifdef FVM_DESKTOP_RTMP_LOOPBACK
+/* EN: Require an explicitly compiled CURL worker and a directly opened disk root.
+ * RU: Требовать сборку с CURL, рабочий поток и прямо открытый корневой файл. */
+static int rtmp_navigation_allowed(const FVM_DesktopNavigation *navigation)
+{
+    const FVM_DesktopBackgroundSession *background = navigation->background;
+    return navigation->rtmp_local_source && !navigation->managed && background && background->asynchronous &&
+        (background->options.fetch == fvm_desktop_http_transfer_fetch ||
+         background->options.fetch == fvm_desktop_http_transfer_policy) && fvm_desktop_rtmp_supported();
+}
+#endif
+
+
+/* EN: Test whether a native request selected the isolated RTMP worker.
+ * RU: Проверить, выбрал ли нативный запрос отдельный поток RTMP. */
+static int request_is_rtmp(const FVM_DesktopRequest *request)
+{
+#ifdef FVM_DESKTOP_RTMP_LOOPBACK
+    return request->http_fetch == fvm_desktop_rtmp_transfer;
+#else
+    (void)request;
+    return 0;
+#endif
+}
+
 
 /* EN: Select the data variant of the user-selected provider and retain its scalar network policy.
  * RU: Выбрать вариант используемого поставщика для запросов данных и сохранить его сетевые параметры. */
@@ -134,6 +159,19 @@ static FVM_Result prepare_http(FVM_DesktopRequest *request, const FVM_DesktopNav
     int post = info && info->method == FVM_AVM1_DATA_POST;
     request->stream_body = info && info->struct_size >= sizeof(*info) &&
         (info->flags & FVM_AVM1_DATA_STREAM_BODY);
+    if (info && info->struct_size >= sizeof(*info) && (info->flags & FVM_AVM1_DATA_RTMP_MEDIA))
+    {
+#ifdef FVM_DESKTOP_RTMP_LOOPBACK
+        if (info->method == FVM_AVM1_DATA_GET && request->serial && request->stream_body &&
+            rtmp_navigation_allowed(navigation) && !strcmp(request->base, navigation->initial_base) &&
+            fvm_rtmp_uri(request->url, strlen(request->url), 1))
+        {
+            request->http_fetch = fvm_desktop_rtmp_transfer;
+            return FVM_OK;
+        }
+#endif
+        return FVM_UNSUPPORTED;
+    }
     if ((post || request->serial || request->observer) && !navigation->managed &&
         (remote_request(request->url, 1) || remote_request(request->base, 1)))
     {
@@ -160,6 +198,12 @@ static const FVM_DesktopTransferOptions *data_worker_options(FVM_DesktopBackgrou
     *out = background->options;
     out->fetch = request->http_fetch;
     out->userdata = &request->http;
+#ifdef FVM_DESKTOP_RTMP_LOOPBACK
+    if (request_is_rtmp(request) && out->max_bytes > FVM_DESKTOP_RTMP_MAX_FLV_BYTES)
+    {
+        out->max_bytes = FVM_DESKTOP_RTMP_MAX_FLV_BYTES;
+    }
+#endif
     return out;
 }
 

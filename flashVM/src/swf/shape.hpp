@@ -44,6 +44,7 @@ struct FVM_SWFShapePaint
     unsigned stroke_scale;                        /* LINESTYLE2 flags suppressing width scale components. */
     double stroke_miter_limit;                     /* Decoded 8.8 limit for a miter join. */
     bool no_close;                                /* LINESTYLE2 keeps coincident endpoints capped rather than joined. */
+    bool stroke_hint;                             /* LINESTYLE2 aligns stroke anchors to physical pixels. */
     bool stroke;                                  /* Distinguishes a zero-width hairline from a fill. */
     fvm_detail::vector<FVM_PathCommand> commands; /* Owned vector commands in pixel coordinates. */
 
@@ -55,7 +56,7 @@ struct FVM_SWFShapePaint
           stroke_end_cap(FVM_SWF_LINESTYLE_ROUND), stroke_join(FVM_SWF_LINESTYLE_ROUND),
           stroke_scale(FVM_STROKE_SCALE_NORMAL),
           stroke_miter_limit(FVM_STROKE_MITER_DEFAULT_LIMIT),
-          no_close(false), stroke(false)
+          no_close(false), stroke_hint(false), stroke(false)
     {
         bitmap_matrix.xx = bitmap_matrix.yy = 1;
         bitmap_matrix.xy = bitmap_matrix.yx = bitmap_matrix.x0 = bitmap_matrix.y0 = 0;

@@ -11,6 +11,7 @@
 #define FVM_FILE_CHOOSER_BATCH 16U      /* Maximum GTK iterations in one player turn. */
 
 typedef struct FVM_GtkNativeDialog FVM_GtkNativeDialog; /* Opaque GTK3 native chooser. */
+typedef struct FVM_GtkUploadDialog FVM_GtkUploadDialog; /* Opaque GTK3 upload consent dialog. */
 
 
 /* EN: Use GLib's public GSList representation for filenames returned by GTK.
@@ -33,7 +34,7 @@ typedef struct FVM_GtkFileFilterSpec
 
 /* EN: Notify native owner state after acceptance or dismissal, without entering the VM.
  * RU: Сообщить владельцу о выборе или закрытии без входа в VM. */
-typedef void (*FVM_GtkFileResponse)(FVM_GtkNativeDialog *, int, void *);
+typedef void (*FVM_GtkFileResponse)(void *, int, void *);
 
 
 /* EN: Resolve and initialize GTK once on the playback thread. RU: Загрузить GTK в потоке плеера. */
@@ -42,8 +43,17 @@ int fvm_gtk_files_available(void);
 
 /* EN: Create then show one chooser. The borrowed callback state must outlive the dialog.
  * RU: Создать и показать диалог. Заимствованное состояние обработчика должно пережить диалог. */
-FVM_GtkNativeDialog *fvm_gtk_files_open(int multiple, FVM_GtkFileFilterSpec *, unsigned int,
+FVM_GtkNativeDialog *fvm_gtk_files_open(int multiple, const char *save_name, FVM_GtkFileFilterSpec *, unsigned int,
                                        FVM_GtkFileResponse, void *);
+
+
+/* EN: Present a separate upload prompt containing the selected name and canonical destination.
+ * RU: Показать запрос согласия на отправку с выбранным именем и проверенным адресом. */
+FVM_GtkUploadDialog *fvm_gtk_files_upload(const char *, const char *, FVM_GtkFileResponse, void *);
+
+
+/* EN: Close one upload prompt. RU: Закрыть запрос согласия на отправку. */
+void fvm_gtk_files_close_upload(FVM_GtkUploadDialog *);
 
 
 /* EN: Advance the optional GTK owner's main context with a bounded nonblocking poll.

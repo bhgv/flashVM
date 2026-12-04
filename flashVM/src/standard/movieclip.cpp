@@ -1871,7 +1871,7 @@ FVM_Result line_number(FVM_Context *c, unsigned n, const FVM_Value *a, unsigned 
 /* [GC:] Coerce supported SWF8 line options before publishing any new current style.
  * SWF1-7 ignore extra arguments without invoking their conversion callbacks. */
 FVM_Result line_options(FVM_Context *c, unsigned n, const FVM_Value *a,
-    unsigned &cap, unsigned &join, double &miter_limit, unsigned &scale_mode)
+    unsigned &cap, unsigned &join, double &miter_limit, unsigned &scale_mode, bool &pixel_hinting)
 {
     if (c->swf_loaded && c->swf_info.version < FVM_LINE_STYLE_EXTRA_MIN_VERSION)
     {
@@ -1885,10 +1885,7 @@ FVM_Result line_options(FVM_Context *c, unsigned n, const FVM_Value *a,
         {
             return r;
         }
-        if (hint.boolean)
-        {
-            return FVM_UNSUPPORTED;
-        }
+        pixel_hinting = hint.boolean != 0;
     }
     const unsigned indices[] = {FVM_LINE_STYLE_SCALE, FVM_LINE_STYLE_CAP, FVM_LINE_STYLE_JOIN};
     for (unsigned i = 0; i < sizeof(indices) / sizeof(indices[0]); ++i)
@@ -1979,6 +1976,7 @@ FVM_Result line_style(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_V
     double width = 0, rgb = 0, alpha = 100;
     unsigned cap = FVM_STROKE_CAP_ROUND, join = FVM_STROKE_JOIN_ROUND;
     unsigned scale_mode = FVM_STROKE_SCALE_NORMAL;
+    bool pixel_hinting = false;
     double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT;
     if (enabled)
     {
@@ -1993,7 +1991,7 @@ FVM_Result line_style(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_V
         }
         if (r == FVM_OK)
         {
-            r = line_options(c, n, a, cap, join, miter_limit, scale_mode);
+            r = line_options(c, n, a, cap, join, miter_limit, scale_mode, pixel_hinting);
         }
         if (r != FVM_OK)
         {
@@ -2011,6 +2009,7 @@ FVM_Result line_style(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_V
     staged.erase("lineJoin");
     staged.erase("lineMiterLimit");
     staged.erase("lineScaleMode");
+    staged.erase("linePixelHinting");
     if (cap)
     {
         staged["lineCap"] = number(cap);
@@ -2026,6 +2025,10 @@ FVM_Result line_style(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_V
     if (scale_mode != FVM_STROKE_SCALE_NORMAL)
     {
         staged["lineScaleMode"] = number(scale_mode);
+    }
+    if (pixel_hinting)
+    {
+        staged["linePixelHinting"] = number(1);
     }
     /* [GC:] Release the current gradient only; previous paths retain their own ramp. */
     staged.erase("lineGradient");
@@ -2105,7 +2108,7 @@ FVM_Result drawing(FVM_Context *c, FVM_Object *o, unsigned int n, const FVM_Valu
             part->properties["lineGradient"] = data->properties["lineGradient"];
         }
         /* Optional selectors preserve legacy round graphs while retaining each new path's style. */
-        const char *selectors[] = {"lineCap", "lineJoin", "lineMiterLimit", "lineScaleMode"};
+        const char *selectors[] = {"lineCap", "lineJoin", "lineMiterLimit", "lineScaleMode", "linePixelHinting"};
         for (unsigned i = 0; i < sizeof(selectors) / sizeof(selectors[0]); ++i)
         {
             Properties::iterator selected = data->properties.find(selectors[i]);
@@ -2255,6 +2258,7 @@ FVM_Result clear(FVM_Context *, FVM_Object *o, unsigned int, const FVM_Value *, 
     data->properties.erase("lineJoin");
     data->properties.erase("lineMiterLimit");
     data->properties.erase("lineScaleMode");
+    data->properties.erase("linePixelHinting");
     /* [GC:] Release only the current bitmap style; completed paths retain their own source. */
     data->properties.erase("bitmap");
     fvm_value_undefined(out);
@@ -2373,12 +2377,13 @@ FVM_Result path(FVM_Context *c, FVM_Object *part, const FVM_Affine &matrix, FVM_
 
 /* EN: Restore own stroke scalars from part. Missing end cap inherits the start.
  * RU: Прочитать числовые параметры штриха из part. Отсутствующий конец наследует начало. */
-FVM_Result stroke_selectors(FVM_Object *part, FVM_StrokeCaps &cap, unsigned &join, double &miter_limit, unsigned &scale_mode)
+FVM_Result stroke_selectors(FVM_Object *part, FVM_StrokeCaps &cap, unsigned &join, double &miter_limit,
+    unsigned &scale_mode, unsigned &pixel_hinting)
 {
-    const char *style_names[] = {"lineCap", "lineEndCap", "lineJoin", "lineScaleMode"};
-    unsigned *style_values[] = {&cap.start, &cap.end, &join, &scale_mode};
+    const char *style_names[] = {"lineCap", "lineEndCap", "lineJoin", "lineScaleMode", "linePixelHinting"};
+    unsigned *style_values[] = {&cap.start, &cap.end, &join, &scale_mode, &pixel_hinting};
     const unsigned style_limits[] = {FVM_STROKE_CAP_SQUARE, FVM_STROKE_CAP_SQUARE, FVM_STROKE_JOIN_MITER,
-        FVM_STROKE_SCALE_NONE};
+        FVM_STROKE_SCALE_NONE, 1};
     for (unsigned style = 0; style < sizeof(style_values) / sizeof(style_values[0]); ++style)
     {
         Properties::iterator entry = part->properties.find(style_names[style]);
@@ -2415,6 +2420,7 @@ FVM_Result stroke_selectors(FVM_Object *part, FVM_StrokeCaps &cap, unsigned &joi
     return FVM_OK;
 }
 
+#include "stroke_hint.inc"
 
 /* Collect stable geometry snapshots in world space or an accumulated parent-space transform. */
 FVM_Result bounds(FVM_Context *c,
@@ -2527,7 +2533,8 @@ FVM_Result bounds(FVM_Context *c,
             unsigned join = FVM_STROKE_JOIN_ROUND;
             double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT;
             unsigned scale_mode = FVM_STROKE_SCALE_NORMAL;
-            r = stroke_selectors(i->second.object, cap, join, miter_limit, scale_mode);
+            unsigned pixel_hinting = 0;
+            r = stroke_selectors(i->second.object, cap, join, miter_limit, scale_mode, pixel_hinting);
             if (r != FVM_OK)
             {
                 return r;
@@ -2891,18 +2898,23 @@ FVM_Result shape_hit(FVM_Context *c, FVM_Object *o, double x, double y, bool &ye
             unsigned join = FVM_STROKE_JOIN_ROUND;
             double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT;
             unsigned scale_mode = FVM_STROKE_SCALE_NORMAL;
+            unsigned pixel_hinting = 0;
             if (r == FVM_OK)
             {
-                r = stroke_selectors(paint, cap, join, miter_limit, scale_mode);
+                r = stroke_selectors(paint, cap, join, miter_limit, scale_mode, pixel_hinting);
             }
             if (r == FVM_OK)
             {
-                const double effective = stroke_width(width, world, scale_mode);
+                double effective = stroke_width(width, world, scale_mode);
                 if (width < 0)
                 {
                     return FVM_INVALID_ARGUMENT;
                 }
-                if (effective > 0)
+                if (pixel_hinting && effective > 0)
+                {
+                    r = hint_stroke(geometry, effective);
+                }
+                if (r == FVM_OK && effective > 0)
                 {
                     r = fvm_path_hit_test_style(geometry, x, y, effective, even_odd, &hit, cap, join, miter_limit);
                 }
@@ -3495,7 +3507,8 @@ FVM_Result render(FVM_Context *c,
             unsigned join = FVM_STROKE_JOIN_ROUND;
             double miter_limit = FVM_STROKE_MITER_DEFAULT_LIMIT;
             unsigned scale_mode = FVM_STROKE_SCALE_NORMAL;
-            r = stroke_selectors(part, cap, join, miter_limit, scale_mode);
+            unsigned pixel_hinting = 0;
+            r = stroke_selectors(part, cap, join, miter_limit, scale_mode, pixel_hinting);
             if (r != FVM_OK)
             {
                 return r;
@@ -3513,7 +3526,11 @@ FVM_Result render(FVM_Context *c,
             {
                 return FVM_INVALID_ARGUMENT;
             }
-            const double effective = r == FVM_OK ? stroke_width(width, world, scale_mode) : 0;
+            double effective = r == FVM_OK ? stroke_width(width, world, scale_mode) : 0;
+            if (pixel_hinting && effective > 0)
+            {
+                r = hint_stroke(p, effective);
+            }
             if (r == FVM_OK && effective > 0)
             {
                 if (part->properties.find("lineBitmap") != part->properties.end())

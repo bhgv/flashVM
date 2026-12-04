@@ -226,7 +226,7 @@ FVM_Result remoting_call(FVM_Context *context, FVM_Object *self, unsigned int co
     fvm_value_undefined(out);
     self = fvm_super_receiver(context, self);
     Connection *state = connection(context, self);
-    if (!state || state->storage->properties.find("uri")->second.type != FVM_VALUE_STRING || !count)
+    if (!state || state->rtmp || state->storage->properties.find("uri")->second.type != FVM_VALUE_STRING || !count)
     {
         return FVM_OK;
     }
@@ -297,7 +297,7 @@ FVM_Result remoting_header(FVM_Context *context, FVM_Object *self, unsigned int 
     fvm_value_undefined(out);
     self = fvm_super_receiver(context, self);
     Connection *state = connection(context, self);
-    if (!state || state->storage->properties.find("uri")->second.type != FVM_VALUE_STRING || !count)
+    if (!state || state->rtmp || state->storage->properties.find("uri")->second.type != FVM_VALUE_STRING || !count)
     {
         return FVM_OK;
     }

@@ -13,7 +13,7 @@ FVM_Result fvm_avm1_set_data_request_ex(FVM_Context *context,
 
 `context` — живой контекст-владелец. VM вызывает `request` в его потоке
 при исполнении метода ActionScript. Обработчик получает контекст,
-объект-получатель, заимствованную [`FVM_AVM1DataRequestInfo`](../include/flashvm/avm1_data.h#L38), ненулевой
+объект-получатель, заимствованную [`FVM_AVM1DataRequestInfo`](../include/flashvm/avm1_data.h#L39), ненулевой
 номер запроса и `userdata`.
 
 | Поле запроса | Значение |
@@ -22,7 +22,7 @@ FVM_Result fvm_avm1_set_data_request_ex(FVM_Context *context,
 | `url`, `url_size` | Адрес и точная длина в байтах. Относительные адреса разрешаются от вызывающего фильма. |
 | `method` | [`FVM_AVM1_DATA_GET`](../include/flashvm/avm1_data.h#L18) или [`FVM_AVM1_DATA_POST`](../include/flashvm/avm1_data.h#L19). |
 | `body`, `body_size` | Байты POST и точный размер. У GET указатель и размер нулевые. |
-| `headers`, `header_count` | Массив проверенных пар [`FVM_AVM1DataHeader`](../include/flashvm/avm1_data.h#L29) со строками с завершающим нулём. У GET указатель и число пар нулевые. В POST входит Content-Type. |
+| `headers`, `header_count` | Массив проверенных пар [`FVM_AVM1DataHeader`](../include/flashvm/avm1_data.h#L30) со строками с завершающим нулём. У GET указатель и число пар нулевые. В POST входит Content-Type. |
 | `flags` | Необязательные возможности. Если `struct_size` включает поле и задан [`FVM_AVM1_DATA_STREAM_BODY`](../include/flashvm/avm1_data.h#L20), приложение может передавать [`FVM_AVM1_DATA_CHUNK`](../include/flashvm/avm1_data.h#L17). |
 
 Верните [`FVM_OK`](../include/flashvm/flashvm.h#L44), когда запрос принят. При отказе очереди метод
@@ -57,12 +57,12 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_AVM1_DATA_HTTP_STATUS` | macro / define | [include/flashvm/avm1_data.h:16](../include/flashvm/avm1_data.h#L16) |
 | `FVM_AVM1_DATA_POST` | macro / define | [include/flashvm/avm1_data.h:19](../include/flashvm/avm1_data.h#L19) |
 | `FVM_AVM1_DATA_STREAM_BODY` | macro / define | [include/flashvm/avm1_data.h:20](../include/flashvm/avm1_data.h#L20) |
-| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:104](../include/flashvm/avm1_data.h#L104) |
-| `fvm_avm1_set_data_request_ex` | function | [include/flashvm/avm1_data.h:77](../include/flashvm/avm1_data.h#L77) |
-| `FVM_AVM1DataHeader` | struct | [include/flashvm/avm1_data.h:29](../include/flashvm/avm1_data.h#L29) |
-| `FVM_AVM1DataRequestEx` | callback typedef | [include/flashvm/avm1_data.h:62](../include/flashvm/avm1_data.h#L62) |
-| `FVM_AVM1DataRequestInfo` | struct | [include/flashvm/avm1_data.h:38](../include/flashvm/avm1_data.h#L38) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:343](../src/core/runtime.hpp#L343) |
+| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:114](../include/flashvm/avm1_data.h#L114) |
+| `fvm_avm1_set_data_request_ex` | function | [include/flashvm/avm1_data.h:78](../include/flashvm/avm1_data.h#L78) |
+| `FVM_AVM1DataHeader` | struct | [include/flashvm/avm1_data.h:30](../include/flashvm/avm1_data.h#L30) |
+| `FVM_AVM1DataRequestEx` | callback typedef | [include/flashvm/avm1_data.h:63](../include/flashvm/avm1_data.h#L63) |
+| `FVM_AVM1DataRequestInfo` | struct | [include/flashvm/avm1_data.h:39](../include/flashvm/avm1_data.h#L39) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:344](../src/core/runtime.hpp#L344) |
 | `fvm_gc_pin` | function | [include/flashvm/gc.h:60](../include/flashvm/gc.h#L60) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |

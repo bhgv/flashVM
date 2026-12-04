@@ -153,6 +153,12 @@ FVM_Result fvm_desktop_audio_open_policy(
     FVM_Context *, FVM_Object *, FVM_DesktopAudio *, int paused, int finite_mixed_tails, int finite_event_tails);
 
 
+/* EN: Reserve root-stream composition at startup if the owner can load additional movies.
+ * RU: При запуске подготовить смешивание корневого потока, если владелец может загрузить другие фильмы. */
+FVM_Result fvm_desktop_audio_open_loaded_policy(FVM_Context *, FVM_Object *, FVM_DesktopAudio *,
+    int paused, int finite_mixed_tails, int finite_event_tails, int mix_children);
+
+
 /* Initialize finite mixed-tail policy before starting the native producer; both flags are 0/1.
      * Same acquisition/cleanup ownership as open; invalid flags INVALID_ARGUMENT before mutation.
      * Legacy functions choose padded tails. Only root stream/event composition uses this policy;

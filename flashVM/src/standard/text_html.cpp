@@ -110,14 +110,36 @@ struct FontStyle
 {
     unsigned long rgb; /* Text color or inherited field ink. */
     bool kerning;      /* Whether adjacent character pairs may be adjusted. */
+    unsigned long size; /* Absolute pixel size, zero to inherit. */
 };
 
 
-/* EN: Read quoted or unquoted color and kerning attributes from a FONT tag.
- * RU: Прочитать атрибуты цвета и кернинга FONT с кавычками или без. */
+/* EN: Read bounded absolute pixel sizes; zero indicates an unsupported value.
+ * RU: Прочитать абсолютный размер в пикселях. Ноль обозначает неподдерживаемое значение. */
+unsigned long font_size(const char *first, const char *last)
+{
+    unsigned long size = 0;
+    for (const char *p = first; p < last; ++p)
+    {
+        if (*p < '0' || *p > '9')
+        {
+            return 0;
+        }
+        size = size * 10 + static_cast<unsigned long>(*p - '0');
+        if (size > FVM_TEXT_HTML_MAX_SIZE)
+        {
+            return 0;
+        }
+    }
+    return size;
+}
+
+
+/* EN: Read quoted or unquoted color, kerning and size from a FONT tag.
+ * RU: Прочитать атрибуты цвета, кернинга и размера FONT с кавычками или без. */
 FontStyle attributes(const char *first, const char *last, FontStyle inherited)
 {
-    bool color_seen = false, kerning_seen = false;
+    bool color_seen = false, kerning_seen = false, size_seen = false;
     const char *cursor = first;
     while (cursor < last)
     {
@@ -178,6 +200,15 @@ FontStyle attributes(const char *first, const char *last, FontStyle inherited)
             kerning_seen = true;
             inherited.kerning = *value == '1';
         }
+        if (!size_seen && equal(name, end, "size"))
+        {
+            size_seen = true;
+            const unsigned long size = font_size(value, cursor);
+            if (size)
+            {
+                inherited.size = size;
+            }
+        }
         if (quote && cursor < last)
         {
             ++cursor;
@@ -189,7 +220,7 @@ FontStyle attributes(const char *first, const char *last, FontStyle inherited)
 
 /* EN: Append size bytes with color and underline, merging adjacent equal styles.
  * RU: Добавить size байтов с цветом и подчёркиванием, объединив одинаковые участки. */
-FVM_Result append(const char *bytes, size_t size, unsigned long color, bool underline, fvm_detail::vector<char> &plain,
+FVM_Result append(const char *bytes, size_t size, const FontStyle &style, bool underline, fvm_detail::vector<char> &plain,
     fvm_detail::vector<FVM_TextHTMLRun> &runs)
 {
     if (size > FVM_TEXT_FIELD_MAX_BYTES - plain.size())
@@ -202,7 +233,8 @@ FVM_Result append(const char *bytes, size_t size, unsigned long color, bool unde
         plain.push_back(bytes[i]);
     }
     const FVM_TextRangeUnderline decoration = underline ? FVM_TEXT_UNDERLINE_ON : FVM_TEXT_UNDERLINE_INHERIT;
-    if (!runs.empty() && runs.back().rgb == color && runs.back().underline == decoration)
+    if (!runs.empty() && runs.back().rgb == style.rgb && runs.back().underline == decoration &&
+        runs.back().size == style.size)
     {
         runs.back().last = plain.size();
     }
@@ -212,7 +244,7 @@ FVM_Result append(const char *bytes, size_t size, unsigned long color, bool unde
         {
             return FVM_UNSUPPORTED;
         }
-        const FVM_TextHTMLRun range = {start, plain.size(), color, decoration};
+        const FVM_TextHTMLRun range = {start, plain.size(), style.rgb, decoration, style.size};
         runs.push_back(range);
     }
     return FVM_OK;
@@ -229,7 +261,7 @@ FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vect
         return FVM_INVALID_ARGUMENT;
     }
     fvm_detail::vector<FontStyle> styles;
-    const FontStyle defaults = {FVM_TEXT_HTML_DEFAULT_RGB, kerning};
+    const FontStyle defaults = {FVM_TEXT_HTML_DEFAULT_RGB, kerning, 0};
     styles.push_back(defaults);
     bool observed[2] = {false, false};
     unsigned underline_depth = 0;
@@ -297,7 +329,7 @@ FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vect
                 }
                 else if (equal(source + name, source + after, "br") && !close)
                 {
-                    const FVM_Result result = append("\n", 1, styles.back().rgb, underline_depth != 0, plain, runs);
+                    const FVM_Result result = append("\n", 1, styles.back(), underline_depth != 0, plain, runs);
                     if (result != FVM_OK)
                     {
                         return result;
@@ -331,7 +363,7 @@ FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vect
         }
         if (paragraph && (condense || !space(byte)))
         {
-            const FVM_Result result = append("\n", 1, styles.back().rgb, underline_depth != 0, plain, runs);
+            const FVM_Result result = append("\n", 1, styles.back(), underline_depth != 0, plain, runs);
             if (result != FVM_OK)
             {
                 return result;
@@ -344,7 +376,7 @@ FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vect
             if (!per_line || !space_tail)
             {
                 observed[styles.back().kerning] = true;
-                const FVM_Result result = append(" ", 1, styles.back().rgb, underline_depth != 0, plain, runs);
+                const FVM_Result result = append(" ", 1, styles.back(), underline_depth != 0, plain, runs);
                 if (result != FVM_OK)
                 {
                     return result;
@@ -378,7 +410,7 @@ FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vect
             length = 1;
         }
         observed[styles.back().kerning] = true;
-        const FVM_Result result = append(encoded, length, styles.back().rgb, underline_depth != 0, plain, runs);
+        const FVM_Result result = append(encoded, length, styles.back(), underline_depth != 0, plain, runs);
         if (result != FVM_OK)
         {
             return result;

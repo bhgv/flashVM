@@ -35,12 +35,11 @@ After removal a retained field reference has no attached depth.
 [TextField methods](../src/standard/text.cpp) ·
 [Scene detachment](../src/standard/movieclip_remove.cpp)
 
-HTML supports nested font colors, `<u>` underlining, paragraphs, line breaks and
+HTML supports nested font colors and absolute sizes, `<u>` underlining, paragraphs, line breaks and
 named or numeric entities. `htmlText` retains the uncondensed source until an
-edit. Edits preserve the color and underline spans in the regenerated markup.
-The renderer shapes the field in its selected font and paints both decorations
-in the corresponding text ranges. `getTextFormat()` and its UTF-16 range
-overloads report the effective color and underline. Each property reads as
+edit. Edits preserve the size, color and underline spans in the regenerated
+markup. `getTextFormat()` and its UTF-16 range overloads report the effective
+size, color and underline. Each property reads as
 `null` if it differs within the requested range.
 
 `setTextFormat(index, format)` updates one UTF-16 position, and
@@ -49,11 +48,22 @@ ending before `endIndex`. Partial ranges accept `color` and `underline`.
 Unset properties retain their existing values. A false underline can remove
 the decoration in the selected span even if the rest of the field is
 underlined. The ranges survive text edits and graph transfer. `replaceText`
-uses the paint at its starting position or the last character's paint when
-appending. Assigning `textColor` repaints the text and keeps its underline
-ranges. Applying a format to the whole field uses the ordinary layout and
-formatting rules.
-A partial range that changes geometry or kerning requires mixed layout.
+uses the formatting at its starting position or the last character's format
+when appending. Assigning `textColor` repaints the text and keeps its size and
+underline ranges. A whole-field `setTextFormat` with a size applies that size
+throughout the text. Geometry and kerning writes over partial `TextFormat`
+ranges remain open.
+
+Use `<font size="24">` to select an absolute whole-pixel size from 1 to 4096.
+One unwrapped left-to-right line can use several sizes of the selected font,
+with size boundaries between graphemes. The renderer places the runs on a
+common baseline. Text metrics, `autoSize`, and exported glyph paths use the
+joined layout. Flash Player 7.0.19 and 8.0.22 reported the same nested size
+sequence, mixed size result, and insertion behavior in the test movie.
+Mixed-size wrapping, hard line breaks, paragraph indents, bidirectional
+layout, and password display remain open.
+[Size composition](../src/standard/text_sized_html.inc) ·
+[Size regression](../tests/textfield_sized_html.inc)
 
 Set `html = true` to interpret a loaded field's `htmlText` as markup.
 `condenseWhite` controls subsequent HTML assignments and defaults to `false`.
@@ -65,7 +75,7 @@ The older and newer behaviors were observed on Flash Player 7.0.19.0 and
 8.0.22.0 respectively. FlashVM's text layout uses LF for explicit HTML breaks.
 Unchanged HTML-disabled fields read and write literal text through `htmlText`.
 
-Mixed faces and sizes within one field, CSS, inline images and Flash's
+Mixed font families and variants, relative sizes, CSS, inline images and Flash's
 complete canonical HTML serialization remain open. Historical local-encoding
 conversion is pending.
 [HTML parser](../src/standard/text_html.cpp) ·

@@ -43,6 +43,10 @@
 #include "../http.h"
 
 #endif
+#ifdef FVM_DESKTOP_RTMP_LOOPBACK
+#include "../rtmp.h"
+#include "../../../src/standard/connection/rtmp_uri.h"
+#endif
 #ifdef FVM_DESKTOP_SOCKET_HTTP
 #include "../socket_http.h"
 
@@ -180,6 +184,9 @@ static void print_build_info(void)
            network & FVM_DESKTOP_NETWORK_HTTP ? "yes" : "no",
            network & FVM_DESKTOP_NETWORK_HTTPS ? "yes" : "no");
     printf("background_provider=%s\n", fvm_desktop_background_supported() ? "yes" : "no");
+#ifdef FVM_DESKTOP_RTMP_LOOPBACK
+    printf("rtmp_loopback=%s\n", fvm_desktop_rtmp_supported() ? "yes" : "no");
+#endif
     puts("Build metadata only; no device or target-runtime acceptance is implied.");
 }
 

@@ -42,6 +42,23 @@ mixedXAfterWrite=12
 canonicalXAfterPathWrite=18
 plainMixedX=undefined
 """  # Trace shared by the tested SWF 7 and 8 projectors.
+MALFORMED_LITERAL_CASES = (
+    (b"\x80", (128,)),
+    (b"A\xc5", (65,)),
+    (b"\xc2AB", (65533, 66)),
+    (b"\xe2AB", (65533,)),
+    (b"\xe2A", ()),
+    (b"\xc0\xaf", (47,)),
+    (b"\xe0\x80\x81", (1,)),
+    (b"\xf5\x80\x80\x80", (65533,)),
+    (b"\xfeABCDEF", (65533, 70)),
+)
+for raw, units in MALFORMED_LITERAL_CASES:
+    for kind in ("Push", "Pool"):
+        label = kind + raw.hex()
+        REFERENCE += f"{label}Length={len(units)}\n"
+        REFERENCE += "".join(f"{label}Unit{index}={unit}\n" for index, unit in enumerate(units))
+REFERENCE += "embeddedNullPoolLength=1\nembeddedNullPoolFirst=65\n"
 SEMANTICS_REFERENCE = """resolverClip=inherited
 resolverNumber=inherited
 resolverObject=undefined
@@ -177,6 +194,18 @@ def literal_actions():
     code += push("plain", 0, "Object") + b"\x40\x1d"
     code += get("plain") + push("_x", 7) + b"\x4f"
     code += report("plainMixedX", member(get("plain"), "_X"))
+
+    pool_operand = action(0x96, b"\x08\x00")
+    for raw, units in MALFORMED_LITERAL_CASES:
+        code += action(0x88, struct.pack("<H", 1) + raw + b"\0")
+        for kind, operand in (("Push", action(0x96, b"\0" + raw + b"\0")), ("Pool", pool_operand)):
+            label = kind + raw.hex()
+            code += report(label + "Length", member(operand, "length"))
+            for index in range(len(units)):
+                code += report(f"{label}Unit{index}", character(operand, index))
+    code += action(0x88, b"\x01\0A\xc0\x80B\0")
+    code += report("embeddedNullPoolLength", member(pool_operand, "length"))
+    code += report("embeddedNullPoolFirst", character(pool_operand, 0))
     return code
 
 

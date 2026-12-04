@@ -19,13 +19,15 @@ struct Connection
 {
     FVM_Object *storage;      /* [GC:] Traced through the owning object. */
     unsigned long generation; /* Fences requests on close or reconnect. */
-    bool local;               /* Local NetStream is allowed only after connect(null). */
+    bool local;               /* File and HTTP NetStream enabled by connect(null). */
+    bool rtmp;                /* Admitted RTMP application awaiting a media request. */
+    bool rtmp_open;           /* Confirmed RTMP transfer during one stream's playback. */
     fvm_amf::Records headers; /* Independently encoded AMF headers in order. */
 
 
     /* EN: Prepare disconnected state with the borrowed managed fields.
      * RU: Подготовить отключённое состояние с управляемыми полями. */
-    explicit Connection(FVM_Object *fields) : storage(fields), generation(0), local(false)
+    explicit Connection(FVM_Object *fields) : storage(fields), generation(0), local(false), rtmp(false), rtmp_open(false)
     {
     }
 };

@@ -7,6 +7,7 @@
 #endif
 #include "file_chooser.h"
 #include "file_chooser_gtk.h"
+#include "file_transfer.h"
 #include "flashvm/avm1_file_reference.h"
 #include "flashvm/gc.h"
 #include "flashvm/utf8.h"
@@ -19,10 +20,20 @@
 #include <sys/stat.h>
 
 #define FVM_DESKTOP_FILE_CHOICES 64U       /* Bound one published FileReferenceList. */
-#define FVM_DESKTOP_FILE_NAME_BYTES 255U   /* Maximum returned basename byte length. */
 #define FVM_DESKTOP_FILE_ORDINAL_BYTES (3U * sizeof(unsigned int) + 1U) /* Decimal index plus terminator. */
 #define FVM_FILE_MILLISECONDS_SECOND 1000.0   /* Epoch seconds to Flash Date milliseconds. */
 #define FVM_FILE_NANOSECONDS_MILLISECOND 1000000.0 /* Convert the POSIX subsecond timestamp. */
+
+
+/* [GC:] EN: Own one queued or active transfer and protect its VM receiver.
+ * RU: Владеть ожидающей или активной передачей и закреплять её получателя в VM. */
+typedef struct FVM_QueuedFile
+{
+    FVM_FileTransfer job;             /* Native descriptor copies used by the transfer worker. */
+    FVM_Object *object;                /* Explicit receiver pin. */
+    unsigned long serial;              /* Exact pending request id. */
+    struct FVM_QueuedFile *next;      /* Next queued upload in ActionScript request order. */
+} FVM_QueuedFile;
 
 
 /* [GC:] EN: Keep one chooser and pin its receiver until response, cancellation or context close.
@@ -33,12 +44,23 @@ struct FVM_DesktopFiles
     FVM_DesktopWindow *window;            /* Borrowed view that grants the gesture. */
     FVM_Object *receiver;                 /* Native pin for one outstanding request. */
     FVM_GtkNativeDialog *dialog;          /* Owned native chooser until delivery. */
+    FVM_GtkUploadDialog *prompt;           /* Owned upload confirmation, or null. */
     unsigned long serial;                 /* Core request ordinal for the receiver. */
     unsigned long token;                  /* Last opaque selection ordinal issued in the context. */
     unsigned int operation;               /* Single or multiple selection. */
     unsigned int filter_count;            /* Initialized copied filter entries. */
     int completed;                        /* The GTK callback staged a final response. */
     int accepted;                         /* That response represented explicit user approval. */
+    char browse_source[FVM_DESKTOP_MAX_LOCATION + 1U]; /* Copied source that obtained the file grants. */
+    FVM_FileGrant grants[FVM_DESKTOP_FILE_CHOICES]; /* Bounded live descriptors with opaque identities. */
+    FVM_DesktopTransferFetch fetch;       /* The installed asset provider's corresponding HTTP worker. */
+    FVM_DesktopHTTPPolicy policy;         /* Copied native limits; CA path is borrowed through playback. */
+    FVM_QueuedFile *active;               /* Owned active file transfer, or null for a browse. */
+    FVM_QueuedFile *first, *last;         /* FIFO transfers each awaiting their own consent prompt. */
+    unsigned int queued;                  /* Pending transfer count, excluding active. */
+    int ready;                            /* Consent received and native worker can be launched. */
+    int cancelled;                        /* Active native work may still be unwinding cancellation. */
+    size_t notified;                      /* Last transferred byte count delivered to script. */
     FVM_GtkFileFilterSpec filters[FVM_FILE_CHOOSER_FILTERS]; /* Small copied filter specifications. */
 };
 
@@ -121,6 +143,14 @@ static void discard(FVM_DesktopFiles *files)
 {
     fvm_gtk_files_close(files->dialog);
     files->dialog = 0;
+    fvm_gtk_files_close_upload(files->prompt);
+    files->prompt = 0;
+    if (files->active)
+    {
+        fvm_file_transfer_close(&files->active->job);
+        free(files->active);
+        files->active = 0;
+    }
     if (files->receiver)
     {
         fvm_gc_unpin(files->context, files->receiver);
@@ -128,47 +158,18 @@ static void discard(FVM_DesktopFiles *files)
     }
     files->completed = 0;
     files->accepted = 0;
+    files->ready = 0;
+    files->cancelled = 0;
+    files->notified = 0;
 }
 
 
-/* [GC:] EN: Stage a gesture-authorized operation, or cancel the exact pending serial.
- * RU: Поставить в очередь разрешённый действием пользователя запрос или отменить его по serial. */
-static FVM_Result request(FVM_Context *context, FVM_Object *object, const FVM_AVM1FileRequest *view, void *userdata)
-{
-    FVM_DesktopFiles *files = (FVM_DesktopFiles *)userdata;
-    FVM_Result result;
-    if (view->operation == FVM_AVM1_FILE_CANCEL)
-    {
-        if (object != files->receiver || view->serial != files->serial)
-        {
-            return FVM_NOT_FOUND;
-        }
-        discard(files);
-        return FVM_OK;
-    }
-    if ((view->operation != FVM_AVM1_FILE_BROWSE && view->operation != FVM_AVM1_FILE_BROWSE_LIST) ||
-        files->receiver || !fvm_desktop_window_file_gesture(files->window))
-    {
-        return FVM_UNSUPPORTED;
-    }
-    result = copy_filters(files, view->filters);
-    if (result == FVM_OK)
-    {
-        result = fvm_gc_pin(context, object);
-    }
-    if (result == FVM_OK)
-    {
-        files->receiver = object;
-        files->serial = view->serial;
-        files->operation = view->operation;
-    }
-    return result;
-}
+#include "file_chooser_requests.inc"
 
 
 /* EN: Record the GTK result. The playback safe point delivers it after returning from GTK.
  * RU: Записать результат GTK. Плеер доставит его в безопасной точке после выхода из GTK. */
-static void response(FVM_GtkNativeDialog *dialog, int status, void *userdata)
+static void response(void *dialog, int status, void *userdata)
 {
     FVM_DesktopFiles *files = (FVM_DesktopFiles *)userdata;
     (void)dialog;
@@ -179,7 +180,7 @@ static void response(FVM_GtkNativeDialog *dialog, int status, void *userdata)
 
 /* EN: Populate bounded metadata for a locally selected regular file without reading its contents.
  * RU: Заполнить метаданные выбранного локального обычного файла без чтения содержимого. */
-static int metadata(const char *path, FVM_AVM1FileSelection *entry)
+static int metadata(const char *path, FVM_AVM1FileSelection *entry, struct stat *observed)
 {
     struct stat status;
     const char *extension;
@@ -190,7 +191,7 @@ static int metadata(const char *path, FVM_AVM1FileSelection *entry)
         return 0;
     }
     name = fvm_gtk_files_display_name(path);
-    if (!name || !*name || strlen(name) > FVM_DESKTOP_FILE_NAME_BYTES || strchr(name, '/') ||
+    if (!name || !*name || strlen(name) > FVM_FILE_NAME_BYTES || strchr(name, '/') ||
         strchr(name, '\\') || strchr(name, ':'))
     {
         fvm_gtk_files_free_text(name);
@@ -203,7 +204,53 @@ static int metadata(const char *path, FVM_AVM1FileSelection *entry)
     entry->flags = FVM_AVM1_FILE_HAS_MODIFICATION_DATE;
     entry->modification_ms = (double)status.st_mtim.tv_sec * FVM_FILE_MILLISECONDS_SECOND +
         (double)status.st_mtim.tv_nsec / FVM_FILE_NANOSECONDS_MILLISECOND;
+    *observed = status;
     return 1;
+}
+
+
+/* [GC:] EN: Close grants whose old FileReference is gone or now names another selection.
+ * RU: Закрыть разрешения после удаления FileReference или замены выбранного им файла. */
+static void reap_grants(FVM_DesktopFiles *files)
+{
+    unsigned int i;
+    unsigned long tokens[FVM_DESKTOP_FILE_CHOICES];
+    unsigned char live[FVM_DESKTOP_FILE_CHOICES];
+    for (i = 0; i < FVM_DESKTOP_FILE_CHOICES; ++i)
+    {
+        tokens[i] = files->grants[i].token;
+    }
+    if (fvm_avm1_file_live_selections(files->context, tokens, live, FVM_DESKTOP_FILE_CHOICES) == FVM_OK)
+    {
+        for (i = 0; i < FVM_DESKTOP_FILE_CHOICES; ++i)
+        {
+            if (tokens[i] && !live[i])
+            {
+                fvm_file_grant_close(files->grants + i);
+            }
+        }
+    }
+}
+
+
+/* EN: Retain a selected regular file for later upload while its opaque selection is live.
+ * RU: Удержать выбранный обычный файл для отправки, пока действует его непрозрачная метка. */
+static void capture_grant(FVM_DesktopFiles *files, const char *path, const FVM_AVM1FileSelection *entry,
+                          const struct stat *observed)
+{
+    unsigned int i;
+    if (!files->fetch || !files->browse_source[0] || entry->size > FVM_FILE_TRANSFER_LIMIT)
+    {
+        return;
+    }
+    for (i = 0; i < FVM_DESKTOP_FILE_CHOICES; ++i)
+    {
+        if (!files->grants[i].token)
+        {
+            fvm_file_grant_open(files->grants + i, observed, path, entry->name, files->browse_source, entry->selection);
+            break;
+        }
+    }
 }
 
 
@@ -217,21 +264,31 @@ static FVM_Result deliver(FVM_DesktopFiles *files)
     FVM_GtkFilePaths *paths = files->accepted ? fvm_gtk_files_paths(files->dialog) : 0;
     FVM_GtkFilePaths *path;
     FVM_AVM1FileSelection entries[FVM_DESKTOP_FILE_CHOICES];
+    struct stat observations[FVM_DESKTOP_FILE_CHOICES];
     FVM_AVM1FileUpdate event;
     unsigned int count = 0;
     int success = 0;
     FVM_Result result;
     memset(entries, 0, sizeof(entries));
     memset(&event, 0, sizeof(event));
+    reap_grants(files);
     for (path = paths; path && count < FVM_DESKTOP_FILE_CHOICES && files->token < ULONG_MAX; path = path->next)
     {
-        if (!metadata(path->file, entries + count))
+        if (!metadata(path->file, entries + count, observations + count))
         {
             break;
         }
         entries[count++].selection = ++files->token;
     }
     success = !path && count && (multiple || count == 1);
+    if (success)
+    {
+        unsigned int i;
+        for (path = paths, i = 0; path; path = path->next, ++i)
+        {
+            capture_grant(files, path->file, entries + i, observations + i);
+        }
+    }
     event.event = files->accepted ? FVM_AVM1_FILE_IO_ERROR : FVM_AVM1_FILE_CANCELLED;
     files->receiver = 0;
     discard(files);
@@ -254,12 +311,17 @@ static FVM_Result deliver(FVM_DesktopFiles *files)
         fvm_gtk_files_free_text((char *)entries[--count].name);
     }
     fvm_gc_unpin(files->context, receiver);
+    reap_grants(files);
     return result == FVM_NOT_FOUND ? FVM_OK : result;
 }
 
 
+#include "file_chooser_transfer.inc"
+
+
 /* EN/RU: See file_chooser.h. / См. file_chooser.h. */
-FVM_Result fvm_desktop_files_install(FVM_Context *context, FVM_DesktopWindow *window, FVM_DesktopFiles **out)
+FVM_Result fvm_desktop_files_install(FVM_Context *context, FVM_DesktopWindow *window, FVM_DesktopTransferFetch fetch,
+                                    const FVM_DesktopHTTPPolicy *policy, FVM_DesktopFiles **out)
 {
     const char *setting = getenv("FLASHVM_FILE_CHOOSER");
     const char *driver = SDL_GetCurrentVideoDriver();
@@ -278,6 +340,8 @@ FVM_Result fvm_desktop_files_install(FVM_Context *context, FVM_DesktopWindow *wi
     }
     files->context = context;
     files->window = window;
+    files->fetch = fetch;
+    files->policy = *policy;
     result = fvm_avm1_set_file_host(context, request, files);
     if (result != FVM_OK)
     {
@@ -292,13 +356,25 @@ FVM_Result fvm_desktop_files_install(FVM_Context *context, FVM_DesktopWindow *wi
 /* [GC:] EN/RU: See file_chooser.h. / См. file_chooser.h. */
 FVM_Result fvm_desktop_files_poll(FVM_DesktopFiles *files)
 {
-    if (!files || !files->receiver)
+    if (!files)
     {
         return FVM_OK;
     }
+    if (!files->receiver && files->first)
+    {
+        begin_queued(files);
+    }
+    if (!files->receiver)
+    {
+        return FVM_OK;
+    }
+    if (files->active)
+    {
+        return poll_transfer(files);
+    }
     if (!files->dialog)
     {
-        files->dialog = fvm_gtk_files_open(files->operation == FVM_AVM1_FILE_BROWSE_LIST,
+        files->dialog = fvm_gtk_files_open(files->operation == FVM_AVM1_FILE_BROWSE_LIST, 0,
             files->filters, files->filter_count, response, files);
         if (!files->dialog)
         {
@@ -315,8 +391,14 @@ void fvm_desktop_files_close(FVM_DesktopFiles *files)
 {
     if (files)
     {
+        unsigned int i;
         fvm_avm1_set_file_host(files->context, 0, 0);
         discard(files);
+        clear_queue(files);
+        for (i = 0; i < FVM_DESKTOP_FILE_CHOICES; ++i)
+        {
+            fvm_file_grant_close(files->grants + i);
+        }
         free(files);
     }
 }

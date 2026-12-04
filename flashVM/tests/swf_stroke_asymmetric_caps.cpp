@@ -154,6 +154,53 @@ static void verify_authored_scale(FVM_Context *context, unsigned scale, unsigned
 }
 
 
+/* EN: Render an authored fractional-pixel contour with the LINESTYLE2 hint bit.
+ * RU: Отрисовать дробный контур SWF с включённым битом привязки LINESTYLE2. */
+static void verify_authored_hint(FVM_Context *context)
+{
+    size_t style = 0;
+    size_t end = 0;
+    bs_shape(0x42, 34, false, false, 0, 7, &style);
+    Bytes bytes = caps_shape(0, 1, 0, 34, false, false, &end);
+    bytes[style + 2] |= 1;
+    bytes.resize(end);
+    Bits records;
+    records.put(0, 4);
+    records.put(1, 4);
+    records.put(0, 1);
+    records.put(9, 5);
+    records.put(11, 5);
+    records.put(55, 11);
+    records.put(216, 11);
+    records.put(1, 1);
+    edge(records, 210, 0);
+    records.put(0, 6);
+    append(bytes, records.b);
+    FVM_Object *root = load(context, bs_tags(bytes), 1);
+    tick(context, root);
+    const unsigned size = 16;
+    unsigned char rgba[size * size * 4] = {0};
+    FVM_RasterSurface surface = {rgba, size, size, size * 4};
+    const FVM_Result result = fvm_movieclip_render(context, root, &surface);
+#if !defined(FVM_HAS_AGG) && !defined(FVM_HAS_CAIRO)
+    if (result == FVM_UNSUPPORTED)
+    {
+        return;
+    }
+#endif
+    check_caps(result == FVM_OK, "render an authored pixel-hinted stroke");
+    for (unsigned y = 0; y < size; ++y)
+    {
+        for (unsigned x = 0; x < size; ++x)
+        {
+            const unsigned cap = x == 2 || x == 13 ? 64 : 128;
+            const unsigned expected = y == 10 && x >= 2 && x <= 13 ? cap : 0;
+            check_caps(rgba[(y * size + x) * 4 + 3] == expected, "apply LINESTYLE2 hinting to width and anchors");
+        }
+    }
+}
+
+
 /* EN: Cover all six mixed pairs in both traversal directions and through bitmap caching.
  * RU: Проверить шесть разных пар в обоих направлениях и с растровым кешем. */
 int main()
@@ -193,6 +240,7 @@ int main()
     {
         verify_authored_scale(context, scale, authored_width[scale]);
     }
+    verify_authored_hint(context);
     fvm_context_destroy(context);
     fvm_runtime_destroy(runtime);
     return EXIT_SUCCESS;

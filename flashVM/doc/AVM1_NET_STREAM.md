@@ -66,9 +66,9 @@ SWF 7 profile and `Buffer.Flush` in the SWF 8 profile. Each status object
 contains `code` and `level`. A handler that replaces the source or queues
 a seek cancels the rest of the previous report.
 
-An embedding host installs its existing [`fvm_avm1_set_data_request_ex`](../include/flashvm/avm1_data.h#L77)
+An embedding host installs its existing [`fvm_avm1_set_data_request_ex`](../include/flashvm/avm1_data.h#L78)
 sink. The sink pins its destination and later reports a raw FLV body at
-[`fvm_avm1_data_update`](../include/flashvm/avm1_data.h#L104) with [`FVM_AVM1_DATA_COMPLETE`](../include/flashvm/avm1_data.h#L14) and the issued
+[`fvm_avm1_data_update`](../include/flashvm/avm1_data.h#L114) with [`FVM_AVM1_DATA_COMPLETE`](../include/flashvm/avm1_data.h#L14) and the issued
 serial on the same thread. The body is borrowed through the completion call.
 The VM owns the retained copy. For a request with [`FVM_AVM1_DATA_STREAM_BODY`](../include/flashvm/avm1_data.h#L20),
 the host can also deliver consecutive nonempty parts via [`FVM_AVM1_DATA_CHUNK`](../include/flashvm/avm1_data.h#L17).
@@ -96,8 +96,8 @@ Each stream retains up to 16 MiB of compressed input and up to 16 MiB of
 decoded audio within its configured memory budget. At most 65,535 video
 packets, eight video decodes per owner poll and sixteen attached displays are
 supported. The owner submits at most 250 ms of PCM per slice, or at most
-100 ms while the response is pending. RTMP, publishing, audio clip routing
-and camera input are outside this file playback path.
+100 ms while the response is pending. Publishing, audio clip routing and
+camera input are outside this file playback path.
 
 ## Compare playback with Macromedia Flash Player
 
@@ -132,6 +132,50 @@ JIT modes with the FlashVM desktop player.
 [FLV packet index](../src/standard/connection/flv_playback.cpp) ·
 [Playback verification](../tests/avm1_net_stream.cpp) · [Audio verification](../tests/avm1_flv_audio.cpp) · [FLV ADPCM decoding](../src/standard/connection/flv_audio_pcm.cpp) · [Nellymoser decoding](../src/standard/connection/flv_audio_nellymoser.cpp)
 
+## Receive from a local RTMP application
+
+Build the player with `FVM_PLAYER_HTTP=ON` and
+`FVM_PLAYER_RTMP_LOOPBACK=ON`. The latter option is off by default. Use a
+thread-safe libcurl with RTMP support, and check that `flashvm_player
+--version` reports `rtmp_loopback=yes`. Launch an originally local SWF 8
+from disk with `flashvm_player --async-loads --loads 2 movie.swf`. The movie
+must request UseNetwork in FileAttributes.
+
+```actionscript
+var connection = new NetConnection();
+connection.onStatus = function(info) {
+    trace(info.code);
+};
+if (connection.connect("rtmp://127.0.0.1:19350/live")) {
+    var stream = new NetStream(connection);
+    screen.attachVideo(stream);
+    stream.play("demo");
+}
+```
+
+This profile stages the address in `connect()`. Call `play()` afterwards to
+open the transfer. `isConnected` remains false and no success event is sent
+until a playable FLV packet arrives from the RTMP server. The first accepted
+packet reports `NetConnection.Connect.Success`. A refused or failed startup
+reports `NetConnection.Connect.Failed`. At successful transport EOF the
+connection reports `NetConnection.Connect.Closed`; buffered media finishes
+on the stream. Each admitted connection drives one transfer at a time
+and admits another play after the preceding transfer finishes.
+
+Use the explicit numeric address `127.0.0.1`, a TCP port from 1024 through
+65535, and one application and stream name. A name contains up to 127 bytes
+from ASCII letters, digits, dot, underscore and hyphen. The worker uses no
+proxy or redirects. The FLV member is bounded to 16 MiB, with CURL connect
+and total budgets of 10 and 30 seconds. Cancellation is cooperative. A
+linked transport can wait for its current operation to return before it
+leaves the worker. A local RTMP feed must deliver a codec available in the
+player, as with HTTP FLV. The profile covers a direct receive, with no
+persistent command session, subscriptions, server messaging, publishing or
+non-loopback endpoints.
+
+[Host opt-in](FVM_AVM1_ENABLE_LOCAL_RTMP.md) ·
+[Worker](../frontend/common/rtmp.c) · [FFmpeg loopback check](../frontend/tests/rtmp_loopback.py)
+
 <!-- source-links:start -->
 ## Исходники / Source declarations
 
@@ -144,7 +188,7 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_AVM1_DATA_CHUNK` | macro / define | [include/flashvm/avm1_data.h:17](../include/flashvm/avm1_data.h#L17) |
 | `FVM_AVM1_DATA_COMPLETE` | macro / define | [include/flashvm/avm1_data.h:14](../include/flashvm/avm1_data.h#L14) |
 | `FVM_AVM1_DATA_STREAM_BODY` | macro / define | [include/flashvm/avm1_data.h:20](../include/flashvm/avm1_data.h#L20) |
-| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:104](../include/flashvm/avm1_data.h#L104) |
+| `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:114](../include/flashvm/avm1_data.h#L114) |
 | `fvm_avm1_poll_connections` | function | [include/flashvm/avm1_connections.h:51](../include/flashvm/avm1_connections.h#L51) |
-| `fvm_avm1_set_data_request_ex` | function | [include/flashvm/avm1_data.h:77](../include/flashvm/avm1_data.h#L77) |
+| `fvm_avm1_set_data_request_ex` | function | [include/flashvm/avm1_data.h:78](../include/flashvm/avm1_data.h#L78) |
 <!-- source-links:end -->

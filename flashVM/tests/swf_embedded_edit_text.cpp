@@ -419,6 +419,21 @@ static void verify(FVM_Runtime *runtime, FVM_Context *context, FVM_Object *root)
         width(receiver, field.object) == 15, "switch back to the authored outline at the same size");
     fvm_context_destroy(receiver);
 }
+
+
+/* EN: Join Latin and Cyrillic glyphs from the actual embedded face at different sizes.
+ * RU: Объединить латинский и кириллический глифы встроенного шрифта разных размеров. */
+static void verify_html_sizes(FVM_Context *context, FVM_Object *root)
+{
+    FVM_Value field, value;
+    expect(fvm_object_get(context, root, "caption", &field) == FVM_OK && field.type == FVM_VALUE_OBJECT,
+        "resolve the placed field for its mixed-size edit");
+    fvm_value_boolean(&value, 1);
+    expect(fvm_object_set(context, field.object, "html", &value) == FVM_OK, "enable HTML in an authored field");
+    fvm_value_string(&value, "A<font size='32'>\xd0\x96</font>");
+    expect(fvm_object_set(context, field.object, "htmlText", &value) == FVM_OK && width(context, field.object) == 36,
+        "shape the 12-pixel Latin and 24-pixel Cyrillic advances on one baseline");
+}
 #endif
 
 
@@ -446,6 +461,7 @@ int main()
 #ifdef FVM_HAS_FONTS
         expect(placed == FVM_OK, "place an embedded-font TextField without device fonts");
         verify(runtime, context, root);
+        verify_html_sizes(context, root);
 #else
         expect(placed == FVM_UNSUPPORTED, "explicitly report a missing dynamic text layout backend");
 #endif

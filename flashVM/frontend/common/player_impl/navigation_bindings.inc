@@ -98,6 +98,12 @@ static FVM_Result install_load_functions(FVM_Context *context, FVM_DesktopNaviga
     {
         status = fvm_avm1_set_data_request_ex(context, request_data, navigation);
     }
+#ifdef FVM_DESKTOP_RTMP_LOOPBACK
+    if (status == FVM_OK && rtmp_navigation_allowed(navigation))
+    {
+        status = fvm_avm1_enable_local_rtmp(context, navigation->root);
+    }
+#endif
     if (status == FVM_OK)
     {
         status = fvm_avm1_set_movie_request(context, request_observed, navigation);

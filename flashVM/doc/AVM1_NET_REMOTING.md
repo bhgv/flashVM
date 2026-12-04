@@ -7,7 +7,7 @@ HTTPS endpoint. In a desktop build with an HTTP provider, `--async-loads`
 keeps the owner's timeline and callbacks running while the host waits on
 the gateway. The host resolves transport security and redirects using the
 calling movie's source. An embedding host can accept the binary POST through
-[`fvm_avm1_set_data_request_ex`](../include/flashvm/avm1_data.h#L77).
+[`fvm_avm1_set_data_request_ex`](../include/flashvm/avm1_data.h#L78).
 
 ```actionscript
 var connection = new NetConnection();
@@ -68,5 +68,5 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_avm1_set_data_request_ex` | function | [include/flashvm/avm1_data.h:77](../include/flashvm/avm1_data.h#L77) |
+| `fvm_avm1_set_data_request_ex` | function | [include/flashvm/avm1_data.h:78](../include/flashvm/avm1_data.h#L78) |
 <!-- source-links:end -->

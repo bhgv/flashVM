@@ -6,6 +6,7 @@
 
 /* EN: Keep transport and successive VM lifetimes disjoint across root replacements.
  * Borrow all run policies/options through return; each iteration owns its staged bytes.
+ * A non-null camera path grants capture to the initial local movie only.
  * Optional closed/error outputs describe normal stop or desktop failure; owner thread only.
  * RU: Сохранять transport policy между root replacements, освобождая bytes каждой итерации.
  * Options/policies borrowed до return; closed/error — результаты, только owner thread. */
@@ -17,7 +18,8 @@ static int run_source(const FVM_DesktopOptions *options,
                       FVM_DesktopBackgroundSession *background,
                       FVM_DesktopPlaybackSession *control,
                       FVM_DesktopFrameSession *frames,
-                      const FVM_DesktopManagedLoader *managed)
+                      const FVM_DesktopManagedLoader *managed,
+                      const char *camera_device)
 {
     FVM_DesktopOptions value;
     FVM_DesktopLoader policy;
@@ -65,6 +67,7 @@ static int run_source(const FVM_DesktopOptions *options,
     navigation.control = control;
     navigation.frames = frames;
     navigation.policy = &policy;
+    navigation.camera_device = camera_device;
     navigation.remaining = policy.max_loads - 1;
     kind = source->kind;
     reference = source->location;
@@ -138,6 +141,8 @@ static int run_source(const FVM_DesktopOptions *options,
         }
         memcpy(location, resolved, strlen(resolved) + 1);
         navigation.initial_base = location;
+        navigation.rtmp_local_source = kind == FVM_DESKTOP_SOURCE_FILE &&
+            source->kind == FVM_DESKTOP_SOURCE_FILE && !navigation.pending;
         if (!managed && kind == FVM_DESKTOP_SOURCE_MEMORY && location[0] != '/' && location[0] != '\\' &&
             !(strlen(location) > 2 && location[1] == ':' && (location[2] == '/' || location[2] == '\\')) &&
             strncmp(location, "http://", strlen("http://")) && strncmp(location, "https://", strlen("https://")))
@@ -159,6 +164,7 @@ static int run_source(const FVM_DesktopOptions *options,
         free_request(navigation.pending);
         navigation.pending = 0;
         status = play_bytes(&value, location, bytes, size, &quit, &navigation);
+        navigation.camera_device = 0; /* A replacement root must receive no inherited capture grant. */
         free(file_bytes);
         free(download.bytes);
         if (status || quit || !navigation.pending)
@@ -189,7 +195,7 @@ int fvm_desktop_run_source(const FVM_DesktopOptions *options,
                            const FVM_DesktopLoader *loader,
                            const char **error)
 {
-    return run_source(options, source, loader, error, 0, 0, 0, 0, 0);
+    return run_source(options, source, loader, error, 0, 0, 0, 0, 0, 0);
 }
 
 
@@ -236,7 +242,7 @@ static int run_background(const FVM_DesktopOptions *options,
     policy.fetch = background_fetch;
     policy.userdata = &session;
     policy.max_loads = loader->max_loads;
-    return run_source(options, source, &policy, error, closed, &session, control, frames, 0);
+    return run_source(options, source, &policy, error, closed, &session, control, frames, 0, 0);
 }
 
 

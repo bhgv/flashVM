@@ -468,6 +468,9 @@ void fvm_desktop_help(const char *program)
     puts("  --finite-audio-tails     End event-only and root mixed tails with finite drain");
     puts("  --finite-mixed-tails     End fresh root mixed event tails without block padding");
     puts("  --mute                  Mute event sound and validated root streams; no device");
+#ifdef FVM_DESKTOP_V4L2_CAMERA
+    puts("  --camera /dev/videoN   Allow camera capture in one local SWF (Linux V4L2/YUYV)");
+#endif
     puts("  --stats                 Print interpreter/JIT and presentation counters after playback");
     puts("  --                      Treat remaining arguments as filenames");
     puts(

@@ -241,7 +241,8 @@ FVM_Result build_frames(FVM_Context *c,
                         const fvm_detail::vector<unsigned char> &bytes,
                         const Timeline &timeline,
                         FVM_Object *definitions,
-                        FVM_Object **out)
+                        FVM_Object **out,
+                        size_t *remaining)
 {
     FVM_Object *frames = 0;
     FVM_Result r = fvm_object_create(c, &frames);
@@ -413,7 +414,7 @@ FVM_Result build_frames(FVM_Context *c,
             }
         }
     }
-    r = build_timeline_stream(c, frames, bytes, timeline.stream);
+    r = build_timeline_stream(c, frames, bytes, timeline.stream, remaining);
     if (r == FVM_OK)
     {
         *out = frames;

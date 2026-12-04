@@ -82,8 +82,8 @@ static FVM_Result child_stream(FVM_Context *context, FVM_Object *clip, FVM_Scrip
         slot->clip = clip;
         slot->instance = request->instance;
     }
-    continuing = !fresh && request->timeline_contiguous && slot->open && slot->source == request->timeline_source &&
-        slot->navigation == navigation && slot->epoch == audio->child_epoch && slot->frame + 1 == playback.frame;
+    continuing = !fresh && slot->open && slot->source == request->timeline_source &&
+        slot->navigation == navigation && slot->epoch == audio->child_epoch && slot->frame == request->timeline_previous_frame;
     if (SDL_LockMutex(audio->mutex) != 0)
     {
         return FVM_ERROR;

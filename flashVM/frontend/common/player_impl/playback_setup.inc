@@ -14,6 +14,9 @@
     FVM_DesktopPlaybackSession *control = navigation ? navigation->control : 0;
     FVM_DesktopFrameSession *frames = navigation ? navigation->frames : 0;
     FVM_DesktopWindow *window = 0;
+#ifdef FVM_DESKTOP_V4L2_CAMERA
+    FVM_LinuxCamera *camera = 0;
+#endif
 #ifdef FVM_DESKTOP_GTK_FILE_CHOOSER
     FVM_DesktopFiles *files = 0;
 #endif
@@ -220,10 +223,17 @@
         goto cleanup;
     }
 #ifdef FVM_DESKTOP_GTK_FILE_CHOOSER
-    if ((!frames || !frames->offscreen) && (!navigation || !navigation->managed) &&
-        !checked(fvm_desktop_files_install(context, window, &files), "file chooser", path))
+    if ((!frames || !frames->offscreen) && (!navigation || !navigation->managed))
     {
-        goto cleanup;
+        FVM_DesktopHTTPData file_http;
+        FVM_DesktopTransferFetch file_fetch;
+        memset(&file_http, 0, sizeof(file_http));
+        file_fetch = navigation ? data_http_backend(navigation, &file_http) : 0;
+        if (!checked(fvm_desktop_files_install(context, window, file_fetch, &file_http.policy, &files),
+                     "file chooser", path))
+        {
+            goto cleanup;
+        }
     }
 #endif
     if (navigation && navigation->background)
@@ -237,12 +247,13 @@
         goto cleanup;
     }
     if (!options->mute &&
-        !checked(fvm_desktop_audio_open_policy(context,
-                                               clip,
-                                               &audio,
-                                               control && control->paused,
-                                               options->finite_mixed_tails || options->finite_audio_tails,
-                                               options->finite_audio_tails),
+        !checked(fvm_desktop_audio_open_loaded_policy(context,
+                                                      clip,
+                                                      &audio,
+                                                      control && control->paused,
+                                                      options->finite_mixed_tails || options->finite_audio_tails,
+                                                      options->finite_audio_tails,
+                                                      navigation && navigation->remaining),
                  "event audio (use --mute to disable)",
                  path))
     {
@@ -252,6 +263,15 @@
     {
         limit = info.frame_count;
     }
+#ifdef FVM_DESKTOP_V4L2_CAMERA
+    if (navigation && navigation->camera_device &&
+        !checked(info.version >= FVM_DESKTOP_CAMERA_SWF_MIN ?
+            fvm_linux_camera_open(context, navigation->camera_device, &camera) : FVM_UNSUPPORTED,
+            "V4L2 camera (numbered YUYV capture device and SWF 6 or later required)", path))
+    {
+        goto cleanup;
+    }
+#endif
     fprintf(stderr,
             "%s: SWF%u %ux%u source=%.6g fps effective=%.6g fps\n",
             path,

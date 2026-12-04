@@ -127,6 +127,7 @@ static void verify_range_paint(FVM_Context *source, FVM_Context *receiver)
     fvm_value_number(&args[1], 0);
     expect_paint(receiver, copy, args + 1, 0x00ff00, false);
 }
+#include "textfield_sized_html.inc"
 #endif
 
 
@@ -304,6 +305,7 @@ int main()
     }
     fvm_path_destroy(path);
     verify_range_paint(c, other);
+    verify_sized_html(c, other);
     fvm_context_destroy(c);
     if (!(fvm_gc_collect(other, 0) == FVM_OK && fvm_textfield_path(other, copy, &path) == FVM_OK &&
           fvm_path_count(path) == decorated))

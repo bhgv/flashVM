@@ -303,7 +303,7 @@ static FVM_Result submit_event_voice(FVM_DesktopAudio *audio, FVM_SWFSoundVoice 
 
 /* [GC:] EN: Initialize the producer at startup or the first deferred voice.
  * RU: Инициализировать производитель при запуске или первом отложенном звуке. */
-static FVM_Result open_audio(FVM_Context *, FVM_Object *, FVM_DesktopAudio *, int, int, int, int);
+static FVM_Result open_audio(FVM_Context *, FVM_Object *, FVM_DesktopAudio *, int, int, int, int, int);
 
 
 /* EN: Preserve startup policy if opening a device for a deferred voice fails.
@@ -313,7 +313,7 @@ static FVM_Result open_deferred_audio(FVM_Context *context, FVM_Object *clip, FV
     int paused = audio->suspended;
     int mixed = audio->finite_mixed_tails;
     int finite = audio->finite_event_tails;
-    FVM_Result result = open_audio(context, clip, audio, paused, mixed, finite, 1);
+    FVM_Result result = open_audio(context, clip, audio, paused, mixed, finite, 1, 0);
     if (result != FVM_OK)
     {
         fvm_desktop_audio_close(audio);
@@ -934,7 +934,7 @@ static int SDLCALL audio_worker(void *raw)
 
 /* Complete acquisition before publication; partial cleanup joins any started worker first. */
 static FVM_Result open_audio(FVM_Context *context, FVM_Object *clip, FVM_DesktopAudio *audio,
-    int paused, int finite_mixed_tails, int finite_event_tails, int external)
+    int paused, int finite_mixed_tails, int finite_event_tails, int external, int mix_children)
 {
     FVM_AudioQueueBackend backend;
     FVM_SDLAudioQueueInfo device_info;
@@ -943,7 +943,7 @@ static FVM_Result open_audio(FVM_Context *context, FVM_Object *clip, FVM_Desktop
     size_t count = 0, streams = 0, mix_budget = 0;
     int linked = 0;
     if (!audio || (paused != 0 && paused != 1) || (finite_mixed_tails != 0 && finite_mixed_tails != 1) ||
-        (finite_event_tails != 0 && finite_event_tails != 1))
+        (finite_event_tails != 0 && finite_event_tails != 1) || (mix_children != 0 && mix_children != 1))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -963,7 +963,7 @@ static FVM_Result open_audio(FVM_Context *context, FVM_Object *clip, FVM_Desktop
     {
         result = fvm_clip_pcm_sprite_streams(clip, &linked);
     }
-    linked = linked || external || fvm_script_sound_has_exports(clip);
+    linked = linked || external || (streams && mix_children) || fvm_script_sound_has_exports(clip);
 #endif
     if (result != FVM_OK)
     {
@@ -1184,7 +1184,15 @@ static FVM_Result open_audio(FVM_Context *context, FVM_Object *clip, FVM_Desktop
 FVM_Result fvm_desktop_audio_open_policy(FVM_Context *context, FVM_Object *clip, FVM_DesktopAudio *audio,
     int paused, int finite_mixed_tails, int finite_event_tails)
 {
-    return open_audio(context, clip, audio, paused, finite_mixed_tails, finite_event_tails, 0);
+    return fvm_desktop_audio_open_loaded_policy(context, clip, audio, paused, finite_mixed_tails, finite_event_tails, 0);
+}
+
+
+/* EN/RU: See audio.h. / См. audio.h. */
+FVM_Result fvm_desktop_audio_open_loaded_policy(FVM_Context *context, FVM_Object *clip, FVM_DesktopAudio *audio,
+    int paused, int finite_mixed_tails, int finite_event_tails, int mix_children)
+{
+    return open_audio(context, clip, audio, paused, finite_mixed_tails, finite_event_tails, 0, mix_children);
 }
 
 

@@ -408,6 +408,8 @@ struct LayoutOwner
     LayoutOwner &operator=(const LayoutOwner &);
 };
 
+#include "text_layout_join.inc"
+
 
 /* Define Paragraph struct and its representation. */
 struct Paragraph
@@ -580,6 +582,42 @@ static FVM_Result paragraph_init(Paragraph &p,
         return FVM_OUT_OF_MEMORY;
     }
     return FVM_OK;
+}
+
+
+/* EN/RU: See text_layout_internal.hpp. / См. text_layout_internal.hpp. */
+FVM_Result fvm_text_layout_sized_breaks(const char *text, size_t size, char *safe)
+{
+    fvm_detail::vector<FriBidiChar> chars;
+    fvm_detail::vector<size_t> bytes;
+    FVM_Result result = decode(text, size, chars, bytes, false);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    Paragraph paragraph;
+    result = paragraph_init(paragraph, chars, bytes, 0, chars.size(), FVM_TEXT_LTR);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    for (size_t i = 0; i < chars.size(); ++i)
+    {
+        if (separator(chars[i]) || paragraph.levels[i] || FRIBIDI_IS_EXPLICIT(paragraph.types[i]) ||
+            FRIBIDI_IS_ISOLATE(paragraph.types[i]))
+        {
+            return FVM_UNSUPPORTED;
+        }
+    }
+    result = fvm_text_breaks(text, size, 0, 0, 0, safe);
+    if (result == FVM_OK)
+    {
+        for (size_t i = 0; i < size; ++i)
+        {
+            safe[i] = safe[i] == GRAPHEMEBREAK_BREAK;
+        }
+    }
+    return result;
 }
 
 
@@ -1538,6 +1576,20 @@ static FVM_Result create_tabs(FVM_Font *font,
     }
 }
 #else
+
+/* EN/RU: See text_layout_internal.hpp. / См. text_layout_internal.hpp. */
+FVM_Result fvm_text_layout_join_line(FVM_TextLayout *const *, size_t, FVM_TextLayout **out)
+{
+    *out = 0;
+    return FVM_UNSUPPORTED;
+}
+
+
+/* EN/RU: See text_layout_internal.hpp. / См. text_layout_internal.hpp. */
+FVM_Result fvm_text_layout_sized_breaks(const char *, size_t, char *)
+{
+    return FVM_UNSUPPORTED;
+}
 
 
 /* Create text layout. */

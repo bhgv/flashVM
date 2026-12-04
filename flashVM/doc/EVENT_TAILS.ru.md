@@ -68,7 +68,7 @@ stream/event хвосты. Прежний --finite-mixed-tails остаётся 
 быть выборочно отозван. Worker подаёт конечные блоки, возобновляет короткий FIFO
 ниже driver reserve и отличает ожидаемый конец/idle от underrun.
 
-[`fvm_desktop_audio_stream_pending`](../frontend/common/audio.h#L212) теперь также сериализованно наблюдает finite
+[`fvm_desktop_audio_stream_pending`](../frontend/common/audio.h#L218) теперь также сериализованно наблюдает finite
 event-only голоса/retry/FIFO, включая release без голосов. При suspended хосте
 возвращается отсутствие обрабатываемой работы, не подтверждение drain или отмены.
 Существующий ограниченный tail loop плеера ждёт завершения с прежними STOP/pause/
@@ -109,7 +109,7 @@ Source line links describe the current checkout, including in historical notes.
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
 | `fvm_desktop_audio_open_policy` | function | [frontend/common/audio.h:152](../frontend/common/audio.h#L152) |
-| `fvm_desktop_audio_stream_pending` | function | [frontend/common/audio.h:212](../frontend/common/audio.h#L212) |
+| `fvm_desktop_audio_stream_pending` | function | [frontend/common/audio.h:218](../frontend/common/audio.h#L218) |
 | `fvm_desktop_audio_timeline` | function | [frontend/common/audio.h:135](../frontend/common/audio.h#L135) |
 | `fvm_swf_sound_output_pending` | function | [include/flashvm/swf_sound_output.h:170](../include/flashvm/swf_sound_output.h#L170) |
 | `fvm_swf_sound_output_pump_finite` | function | [include/flashvm/swf_sound_output.h:159](../include/flashvm/swf_sound_output.h#L159) |

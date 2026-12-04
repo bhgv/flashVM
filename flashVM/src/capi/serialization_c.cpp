@@ -2197,19 +2197,6 @@ void restore(FVM_Context *c, const Graph &g, FVM_Value *out)
             /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
             dst->resource_kind = (int)src.kind;
             /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */
-            if (src.kind == FVM_RESOURCE_TEXT_FIELD)
-            /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
-            { /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-                const fvm_detail::map<fvm_detail::string, Value>::const_iterator password =
-                    src.properties.find(FVM_TEXT_FIELD_PASSWORD_KEY);
-                const bool masked = password != src.properties.end() &&
-                    password->second.type == FVM_VALUE_BOOLEAN && password->second.boolean != 0;
-                FVM_Result result = fvm_textfield_restore(c, dst, src.text, masked);
-                /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
-                require(result == FVM_OK, result);
-                /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
-            }
-            /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */
             if (src.kind == FVM_RESOURCE_BITMAP_DATA)
             { /* [GC:] Attach a restored bitmap's separately owned pixel allocation. */
                 FVM_Result restored = fvm_bitmap_restore(dst, src.state.string);
@@ -2385,6 +2372,21 @@ void restore(FVM_Context *c, const Graph &g, FVM_Value *out)
                 fvm_array_restore_member_order(dst);
             }
             /* [GC:] Граница блока, управляющего жизненным циклом объектов или корней. */
+        }
+        /* [GC:] HTML spans may come after their TextField in the graph. Restore fields only
+         * after installing all managed edges so fitting validates the actual geometry. */
+        for (size_t i = 0; i < objects.size(); ++i)
+        {
+            if (g.objects[i].kind == FVM_RESOURCE_TEXT_FIELD)
+            {
+                FVM_Object *field = objects[i];
+                const fvm_detail::map<fvm_detail::string, FVM_Value>::const_iterator password =
+                    field->properties.find(FVM_TEXT_FIELD_PASSWORD_KEY);
+                const bool masked = password != field->properties.end() &&
+                    password->second.type == FVM_VALUE_BOOLEAN && password->second.boolean != 0;
+                const FVM_Result restored = fvm_textfield_restore(c, field, g.objects[i].text, masked);
+                require(restored == FVM_OK, restored);
+            }
         }
         FVM_Value result = restore_value(c, g.value, objects);
         if (random)

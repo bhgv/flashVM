@@ -17,7 +17,7 @@
 FVM_NetStreamState::FVM_NetStreamState(FVM_Object *owner, FVM_Object *source, FVM_Object *clips)
     : next(0), object(owner), connection(source), targets(clips), time(0), generation(0),
       buffer_ms(FVM_NET_INITIAL_BUFFER_MS), sampled(0), report_at(0), seek_time(0), version(0),
-      buffer_notices(0), ticking(false), paused(false), source_complete(false),
+      buffer_notices(0), ticking(false), paused(false), rtmp(false), source_complete(false),
       buffering(FVM_NET_BUFFER_INITIAL), metadata_sent(false), seeking(false), seek_pending(false),
       seek_buffer(FVM_NET_SEEK_BUFFER_NONE), buffer_reported_full(false), buffer_was_flushing(false), ending(false)
 {
@@ -29,6 +29,36 @@ using namespace fvm_movieclip_storage;
 
 namespace
 {
+
+
+/* [GC:] EN: Reset a failed media receiver and report a terminal event on the
+ * associated RTMP connection, if any. A handler can replace the source.
+ * RU: Сбросить ошибочный поток и сообщить о завершении связанного RTMP.
+ * Обработчик может заменить источник. */
+FVM_Result failed(FVM_Context *context, FVM_NetStreamState &stream, const char *code, size_t count = 0)
+{
+    FVM_Object *owner = stream.connection;
+    const Connection *remote = stream.rtmp ? connection(context, owner) : 0;
+    const bool opened = remote && remote->rtmp_open;
+    const bool notify = remote && remote->rtmp;
+    close(stream);
+    FVM_Object *data = fvm_data::state(context, stream.object);
+    data->properties.find("received")->second = number(static_cast<double>(count));
+    const unsigned long generation = stream.generation;
+    const FVM_Result result = notify ? status(context, owner, opened ? "NetConnection.Connect.Closed" :
+        "NetConnection.Connect.Failed", !opened) : FVM_OK;
+    return result == FVM_OK && generation == stream.generation ? status(context, stream.object, code, true) : result;
+}
+
+
+/* [GC:] EN: Close a confirmed RTMP transfer after successful EOF, retaining the buffered media.
+ * RU: Закрыть подтверждённую передачу RTMP после EOF, сохранив буферизованные кадры. */
+FVM_Result rtmp_eof(FVM_Context *context, FVM_NetStreamState &stream, Connection &remote)
+{
+    stream.rtmp = false;
+    remote.rtmp_open = false;
+    return status(context, stream.connection, "NetConnection.Connect.Closed", false);
+}
 
 
 /* [GC:] EN: Decode the indexed metadata payload once, then call this stream's
@@ -219,6 +249,15 @@ void close(FVM_NetStreamState &stream)
         fvm_value_number(&data->properties.find("received")->second, 0);
         fvm_value_undefined(&data->properties.find("total")->second);
     }
+    if (stream.rtmp)
+    {
+        Connection *remote = connection(stream.object->owner, stream.connection);
+        if (remote)
+        {
+            remote->rtmp_open = false;
+        }
+        stream.rtmp = false;
+    }
     stream.media.audio.stop(stream.object->owner, stream.object);
     ++stream.generation;
     stream.ticking = stream.paused = stream.source_complete = stream.seeking = stream.seek_pending = false;
@@ -249,12 +288,10 @@ FVM_Result received(FVM_Context *context, FVM_Object *target, const void *bytes,
     {
         return FVM_INVALID_ARGUMENT;
     }
-    if (phase == FVM_AVM1_DATA_FAILED || !connected(context, stream->connection))
+    Connection *remote = stream->rtmp ? connection(context, stream->connection) : 0;
+    if (phase == FVM_AVM1_DATA_FAILED || !(connected(context, stream->connection) || (remote && remote->rtmp)))
     {
-        close(*stream);
-        FVM_Object *data = fvm_data::state(context, target);
-        data->properties.find("received")->second = number(static_cast<double>(count));
-        return status(context, target, "NetStream.Play.StreamNotFound", true);
+        return failed(context, *stream, "NetStream.Play.StreamNotFound", count);
     }
     const bool final = phase == FVM_AVM1_DATA_COMPLETE;
     const bool started = stream->media.ready();
@@ -267,8 +304,7 @@ FVM_Result received(FVM_Context *context, FVM_Object *target, const void *bytes,
     }
     if (result == FVM_INVALID_ARGUMENT || result == FVM_UNSUPPORTED)
     {
-        close(*stream);
-        return status(context, target, "NetStream.Play.Failed", true);
+        return failed(context, *stream, "NetStream.Play.Failed");
     }
     if (result != FVM_OK)
     {
@@ -291,7 +327,25 @@ FVM_Result received(FVM_Context *context, FVM_Object *target, const void *bytes,
         stream->ticking = true;
         stream->seeking = true;
         const unsigned long generation = stream->generation;
+        if (remote && !remote->rtmp_open)
+        {
+            remote->rtmp_open = true;
+            result = status(context, stream->connection, "NetConnection.Connect.Success", false);
+            if (result != FVM_OK || generation != stream->generation)
+            {
+                return result;
+            }
+        }
         result = status(context, target, "NetStream.Play.Start", false);
+        if (result != FVM_OK || generation != stream->generation)
+        {
+            return result;
+        }
+    }
+    const unsigned long generation = stream->generation;
+    if (final && remote)
+    {
+        result = rtmp_eof(context, *stream, *remote);
         if (result != FVM_OK || generation != stream->generation)
         {
             return result;
@@ -376,8 +430,7 @@ FVM_Result poll(FVM_Context *context, int &pending)
         result = stream->media.advance(context, stream->time, changed);
         if (result == FVM_INVALID_ARGUMENT || result == FVM_UNSUPPORTED)
         {
-            close(*stream);
-            result = status(context, stream->object, "NetStream.Play.Failed", true);
+            result = failed(context, *stream, "NetStream.Play.Failed");
         }
         else if (result == FVM_OK)
         {

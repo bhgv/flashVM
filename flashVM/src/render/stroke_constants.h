@@ -22,4 +22,5 @@
 #define FVM_STROKE_NO_VERTICAL_SCALE 1U  /* Suppress the vertical scale component. */
 #define FVM_STROKE_NO_HORIZONTAL_SCALE 2U /* Suppress the horizontal scale component. */
 #define FVM_STROKE_SCALE_NONE 3U         /* Preserve the supplied device-space thickness. */
+#define FVM_STROKE_HINT_WIDTH_BIAS 0.125 /* Advance to the next whole pixel within one eighth of a pixel. */
 #endif

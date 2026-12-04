@@ -47,7 +47,7 @@ struct Timeline
     unsigned int id;                              /* Zero identifies the root; nonzero IDs identify sprites. */
     unsigned int frames;                          /* Declared number of frames. */
     fvm_detail::vector<SoundRange> sounds;        /* Notifications, never replayed as visual reconstruction controls. */
-    TimelinePCM stream;                           /* PCM headers and ranges in an independently playing timeline. */
+    TimelineStream stream;                        /* Stream headers and ranges in an independently playing timeline. */
     bool sound_source;                            /* The timeline needs matching canonical context bytes. */
     fvm_detail::map<unsigned long, bool> sound_ids; /* Validated DefineSound identities, excluding font records. */
     size_t sound_events;                          /* Next ordinal for all timelines and buttons (used by root). */
@@ -133,7 +133,7 @@ FVM_Value managed(FVM_Object *object);
 /* [GC:] EN: Turn one parsed timeline and its borrowed source and dictionary into owned frames.
  * RU: Построить управляемые кадры из шкалы, исходных байтов и словаря. */
 FVM_Result build_frames(FVM_Context *c, const fvm_detail::vector<unsigned char> &bytes,
-    const Timeline &timeline, FVM_Object *definitions, FVM_Object **out);
+    const Timeline &timeline, FVM_Object *definitions, FVM_Object **out, size_t *remaining = 0);
 
 
 /* [GC:] EN: Build and attach resource definitions and linkage to clip using the owning context.
@@ -142,6 +142,7 @@ FVM_Result build_library(FVM_Context *c, const fvm_detail::vector<unsigned char>
     unsigned int version, const fvm_detail::vector<Timeline> &sprites, const fvm_detail::vector<Export> &exports,
     const fvm_detail::vector<FVM_SWFShape> &shapes, const fvm_detail::vector<FVM_SWFBitmap> &bitmaps,
     const FVM_SWFTextResources &text, const FVM_SWFVideos &videos, const FVM_SWFMorphs &morphs,
-    const FVM_SWFButtonResources &buttons, const fvm_detail::vector<ImportedSymbol> &imports, FVM_Object *clip);
+    const FVM_SWFButtonResources &buttons, const fvm_detail::vector<ImportedSymbol> &imports, FVM_Object *clip,
+    size_t *remaining);
 }
 #endif

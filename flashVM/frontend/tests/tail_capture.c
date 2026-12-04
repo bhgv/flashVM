@@ -124,6 +124,16 @@ FVM_Result fvm_desktop_audio_open_policy(FVM_Context *context, FVM_Object *clip,
 }
 
 
+/* EN: Keep the fake device's existing behavior; it never composes loaded child audio.
+ * RU: Сохранить прежнее поведение имитации устройства без смешивания дочернего звука. */
+FVM_Result fvm_desktop_audio_open_loaded_policy(FVM_Context *context, FVM_Object *clip,
+    FVM_DesktopAudio *audio, int paused, int finite_mixed_tails, int finite_event_tails, int mix_children)
+{
+    (void)mix_children;
+    return fvm_desktop_audio_open_policy(context, clip, audio, paused, finite_mixed_tails, finite_event_tails);
+}
+
+
 /* EN: No mixed composition exists in this fixture; reject observation without changing output.
  * Borrowed audio/out are unused; no locking, VM entry or real-device acceptance is implied.
  * RU: Mixed composition здесь нет; вернуть UNSUPPORTED, не меняя borrowed out. */

@@ -35,6 +35,18 @@ struct FVM_SWFStreamSoundSnapshot
 };
 
 
+/* EN: Allocate one encoded segment with all blocks and wire storage bounded before publication.
+ * RU: Выделить закодированный сегмент с ограничением блоков и исходных байтов до публикации. */
+FVM_Result fvm_swf_stream_allocate_snapshot(const FVM_SWFStreamSoundInfo &, size_t blocks, size_t bytes,
+    size_t runtime_limit, const size_t *peak_budget, FVM_SWFStreamSoundSnapshot **);
+
+
+/* EN: Consume a child segment and publish normalized PCM within the same ceiling.
+ * RU: Принять сегмент дочерней шкалы и вернуть нормализованный PCM в пределах того же лимита. */
+FVM_Result fvm_swf_stream_prepare_child_pcm(FVM_SWFStreamSoundSnapshot *, size_t budget,
+    FVM_SWFStreamSoundSnapshot **);
+
+
 /* Consume an owned encoded MP3 snapshot; close it on failure, publish independent PCM on OK. */
 FVM_Result fvm_swf_stream_prepare_mp3(FVM_SWFStreamSoundSnapshot *,
                                       size_t runtime_limit,

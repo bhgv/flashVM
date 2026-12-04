@@ -40,12 +40,12 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `fvm_avm1_encode_movie_variables` | function | [include/flashvm/avm1_data.h:86](../include/flashvm/avm1_data.h#L86) |
+| `fvm_avm1_encode_movie_variables` | function | [include/flashvm/avm1_data.h:96](../include/flashvm/avm1_data.h#L96) |
 | `FVM_AVM1_URL_METHOD_GET` | macro / define | [include/flashvm/avm1.h:58](../include/flashvm/avm1.h#L58) |
 | `FVM_AVM1_URL_METHOD_POST` | macro / define | [include/flashvm/avm1.h:60](../include/flashvm/avm1.h#L60) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:343](../src/core/runtime.hpp#L343) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:344](../src/core/runtime.hpp#L344) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:208](../src/core/runtime.hpp#L208) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:209](../src/core/runtime.hpp#L209) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_OUT_OF_MEMORY` | enum constant | [include/flashvm/flashvm.h:46](../include/flashvm/flashvm.h#L46) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
