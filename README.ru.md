@@ -12,7 +12,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки **0.1962**. [English](README.md).
+Версия разработки **0.1963**. [English](README.md).
 
 [Сборка встроенных зависимостей для разных ОС](external/README.md)
 

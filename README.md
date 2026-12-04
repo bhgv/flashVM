@@ -8,7 +8,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Development version **0.1962**. [Русская версия](README.ru.md).
+Development version **0.1963**. [Русская версия](README.ru.md).
 
 [Offline dependencies and platform builds](external/README.md)
 

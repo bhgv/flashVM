@@ -43,6 +43,10 @@ set(FVM_FREETYPE_SOURCES
   upstream/src/base/ftdebug.c
 )
 add_library(fvm_freetype STATIC ${FVM_FREETYPE_SOURCES})
-target_include_directories(fvm_freetype PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/upstream/include)
+target_include_directories(fvm_freetype SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/upstream/include)
 target_compile_definitions(fvm_freetype PRIVATE FT2_BUILD_LIBRARY FT_CONFIG_OPTION_SYSTEM_ZLIB)
 target_link_libraries(fvm_freetype PUBLIC fvm_zlib)
+if(ANDROID AND CMAKE_C_COMPILER_ID MATCHES "Clang")
+  # Bionic exposes ULLONG_MAX to the FreeType integer-width probe in C89 mode.
+  target_compile_options(fvm_freetype PRIVATE -Wno-long-long)
+endif()
