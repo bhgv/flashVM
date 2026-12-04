@@ -12,7 +12,7 @@
 
 [First steps / Первые шаги](README-FIRSTSTEPS.md) · [English](README-FIRSTSTEPS.en.md)
 
-Версия разработки **0.1947**. [English](README.md).
+Версия разработки **0.1948**. [English](README.md).
 
 [Тома DisVM для архивов, Git и SQLite](disVM/runtime/VFS-VOLUMES.ru.md)
 

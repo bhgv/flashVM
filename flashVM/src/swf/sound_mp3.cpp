@@ -6,7 +6,7 @@
 
 
 /* Parse a Layer-III header; zero bytes denotes a valid free-format header awaiting geometry. */
-static FVM_Result mp3_header(const unsigned char *data, size_t size, FVM_SWFMP3Frame *out)
+static FVM_Result mp3_header(const unsigned char *data, size_t size, FVM_SWFMP3Frame *out, bool complete = true)
 {
     if (!out || !data || size < FVM_MP3_HEADER_BYTES || data[0] != FVM_MP3_SYNC_FIRST ||
         (data[1] & FVM_MP3_SYNC_MASK) != FVM_MP3_SYNC_MASK)
@@ -45,7 +45,7 @@ static FVM_Result mp3_header(const unsigned char *data, size_t size, FVM_SWFMP3F
     {
         info.bytes = 0;
     }
-    else if (info.bytes < FVM_MP3_HEADER_BYTES || info.bytes > size)
+    else if (info.bytes < FVM_MP3_HEADER_BYTES || (complete && info.bytes > size))
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -177,6 +177,48 @@ FVM_SWFMP3Decoder::FVM_SWFMP3Decoder()
 {
     std::memset(&state, 0, sizeof(state));
     fvm_minimp3_init(&state);
+}
+
+
+/* EN/RU: See sound_mp3.hpp. / См. sound_mp3.hpp. */
+FVM_Result FVM_SWFMP3Decoder::span(const unsigned char *data, size_t size, bool final, size_t &bytes) const
+{
+    if (size < FVM_MP3_HEADER_BYTES)
+    {
+        return final ? FVM_INVALID_ARGUMENT : FVM_NOT_FOUND;
+    }
+    FVM_SWFMP3Frame packet;
+    FVM_Result result = mp3_header(data, size, &packet, false);
+    if (result != FVM_OK)
+    {
+        return result;
+    }
+    if (!packet.bytes)
+    {
+        if (state.free_format_bytes)
+        {
+            packet.bytes = (size_t)state.free_format_bytes + ((data[2] & FVM_MP3_PADDING_MASK) != 0);
+            if (packet.bytes >= FVM_MP3_FREE_MAX_BYTES)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+        }
+        else
+        {
+            result = fvm_swf_mp3_probe(data, size, &packet);
+            if (result != FVM_OK)
+            {
+                const size_t probe_limit = 2U * FVM_MP3_FREE_MAX_BYTES + FVM_MP3_HEADER_BYTES;
+                return !final && size < probe_limit ? FVM_NOT_FOUND : result;
+            }
+        }
+    }
+    if (packet.bytes > size)
+    {
+        return final ? FVM_INVALID_ARGUMENT : FVM_NOT_FOUND;
+    }
+    bytes = packet.bytes;
+    return FVM_OK;
 }
 
 

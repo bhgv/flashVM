@@ -73,8 +73,14 @@ bell.loadSound("bell.mp3", false);
 `getBytesLoaded()`. `getBytesTotal()` возвращает ноль до получения всего
 ответа. При успешном декодировании обновляется `duration` и вызывается
 `onLoad(true)`. Отказ загрузки или повреждённый MP3 вызывает `onLoad(false)`.
-Истинный второй аргумент запускает одно воспроизведение после декодирования
-всего тела. Воспроизведение во время загрузки файла остаётся открытым.
+Вызов `bell.loadSound("bell.mp3", true)` начинает одно воспроизведение,
+как только декодер получает полный пакет. При потоковой загрузке приложение
+передаёт очередные байты MP3 через [`FVM_AVM1_DATA_CHUNK`](../include/flashvm/avm1_data.h#L17), а при завершении
+передаёт всё тело ответа. Если буфер исчерпан, воспроизведение продолжается
+с той же позиции при поступлении данных. `onSoundComplete` вызывается после
+успешной загрузки и выдачи декодированного звука. Приложение с передачей
+только полного ответа запускает звук после его декодирования.
+[Контракт встраивания](FVM_AVM1_DATA_UPDATE.ru.md).
 
 После загрузки `start()` позволяет повторно использовать PCM с новым
 смещением, числом повторов и преобразованием. Вызов `stop()` у такого
@@ -95,6 +101,18 @@ bell.loadSound("bell.mp3", false);
 
 [Источник и обработчики](../src/standard/linked_sound_external.cpp) ·
 [Декодер файлов MP3](../src/swf/external_sound_pcm.cpp) ·
-[Проверка PCM](../tests/avm1_external_sound.cpp)
+[Проверка PCM](../tests/avm1_external_sound.cpp) · [Тест воспроизведения по HTTP](../frontend/tests/external_mp3.py)
 
 [Класс Sound и имена связи](../src/standard/linked_sound.cpp) · [Доставка завершения](../src/standard/linked_sound_completion.cpp) · [Проверка PCM в плеере](../frontend/tests/linked_sound.py)
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `FVM_AVM1_DATA_CHUNK` | macro / define | [include/flashvm/avm1_data.h:17](../include/flashvm/avm1_data.h#L17) |
+<!-- source-links:end -->

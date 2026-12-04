@@ -1,5 +1,35 @@
 # Реестр выполнения / Compatibility status
 
+## v0.1948
+
+Sound.loadSound(url, true) begins playing external MP3 after receiving complete
+MPEG frames. Playback keeps its source position through buffer stalls. Tests
+hold the HTTP response open during audible playback and compare the PCM from
+a split HTTP response with the same file loaded as an event sound.
+[Sound](AVM1_SOUND.md)
+
+NetStream publishes Seek.Notify after presenting the requested picture and
+reports Buffer.Flush, Play.Stop and Buffer.Empty in order at natural
+completion. The pinned SWF 8 playback transcript matches in interpreter and
+JIT, both from a local file and over loopback HTTP. Seek notification order
+matches the fixture. Metadata remains available before playback advances, as
+in the original seek transcript. The pinned seek harness moved Buffer.Full
+relative to that transcript. [NetStream](AVM1_NET_STREAM.md)
+
+Sound.loadSound(url, true) начинает проигрывать внешний MP3 после получения
+полных кадров MPEG. При ожидании новых данных сохраняется позиция звука.
+Тесты удерживают HTTP-ответ открытым во время проигрывания и сверяют PCM из
+разделённого HTTP-ответа с тем же файлом, загруженным как событийный звук.
+[Sound](AVM1_SOUND.ru.md)
+
+NetStream передаёт Seek.Notify после вывода кадра и при естественном
+окончании соблюдает порядок Buffer.Flush, Play.Stop и Buffer.Empty.
+Закреплённая трасса проигрывания SWF 8 совпала в интерпретаторе и JIT из
+файла и по HTTP на loopback. Уведомления о перемотке идут в эталонном
+порядке. Метаданные поступают до продвижения позиции воспроизведения
+согласно исходной трассе перемотки. В закреплённой версии теста момент
+Buffer.Full был изменён под особенности стенда. [NetStream](AVM1_NET_STREAM.ru.md)
+
 ## v0.1947
 
 SWF 6–8 Sound loads external MP3. The host can start the decoded sound

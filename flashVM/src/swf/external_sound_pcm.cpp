@@ -24,14 +24,22 @@ const size_t id3v1_bytes = 128U;                    /* Fixed legacy trailer, rec
  * metadata; reject a malformed size or footer before scanning audio.
  * RU: Пропустить необязательную начальную запись ID3v2 без копирования
  * метаданных. Отклонить неверный размер или подвал до разбора звука. */
-FVM_Result audio_offset(const unsigned char *bytes, size_t size, size_t &offset)
+FVM_Result audio_offset(const unsigned char *bytes, size_t size, size_t &offset, bool final = true)
 {
     offset = 0;
+    if (!final && size < 3)
+    {
+        return FVM_NOT_FOUND;
+    }
     if (size < 3 || std::memcmp(bytes, "ID3", 3))
     {
         return FVM_OK;
     }
-    if (size < id3_header_bytes || bytes[3] < 2 || bytes[3] > id3_footer_version || bytes[4] == 0xffU)
+    if (size < id3_header_bytes)
+    {
+        return final ? FVM_INVALID_ARGUMENT : FVM_NOT_FOUND;
+    }
+    if (bytes[3] < 2 || bytes[3] > id3_footer_version || bytes[4] == 0xffU)
     {
         return FVM_INVALID_ARGUMENT;
     }
@@ -46,18 +54,55 @@ FVM_Result audio_offset(const unsigned char *bytes, size_t size, size_t &offset)
     }
     if (body > size - id3_header_bytes)
     {
-        return FVM_INVALID_ARGUMENT;
+        return final ? FVM_INVALID_ARGUMENT : FVM_NOT_FOUND;
     }
     offset = id3_header_bytes + body;
     if (bytes[3] == id3_footer_version && (bytes[5] & id3_footer_flag))
     {
-        if (size - offset < id3_header_bytes || std::memcmp(bytes + offset, "3DI", 3) ||
+        if (size - offset < id3_header_bytes)
+        {
+            return final ? FVM_INVALID_ARGUMENT : FVM_NOT_FOUND;
+        }
+        if (std::memcmp(bytes + offset, "3DI", 3) ||
             std::memcmp(bytes + offset + 3, bytes + 3, id3_header_bytes - 3))
         {
             return FVM_INVALID_ARGUMENT;
         }
         offset += id3_header_bytes;
     }
+    return FVM_OK;
+}
+
+
+/* EN: Grow a retained vector inside its caller-supplied element limit, keeping the exact
+ * reserve charge. The element count changes only after reserve succeeds.
+ * RU: Расширить вектор в пределах допустимого числа элементов с точным учётом ёмкости.
+ * Число элементов меняется только после успешного резервирования. */
+template <class T>
+FVM_Result resize(fvm_detail::vector<T> &values, size_t &capacity, size_t count, size_t limit)
+{
+    if (count > limit)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    if (count > capacity)
+    {
+        size_t next = capacity < limit / 2 ? capacity * 2 : limit;
+        if (next < count)
+        {
+            next = count;
+        }
+        try
+        {
+            values.reserve(next);
+            capacity = next;
+        }
+        catch (const std::bad_alloc &)
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+    }
+    values.resize(count);
     return FVM_OK;
 }
 
@@ -153,4 +198,132 @@ FVM_Result fvm_external_sound_decode(FVM_Context *context, const void *input, si
     {
         return FVM_OUT_OF_MEMORY;
     }
+}
+
+
+/* EN/RU: See external_sound_pcm.hpp. / См. external_sound_pcm.hpp. */
+FVM_ExternalSoundStream::FVM_ExternalSoundStream()
+    : encoded_capacity_(0), sample_capacity_(0), offset_(0), header_(false)
+{
+}
+
+
+/* EN/RU: See external_sound_pcm.hpp. / См. external_sound_pcm.hpp. */
+size_t FVM_ExternalSoundStream::retained() const
+{
+    return encoded_capacity_ + pcm_bytes();
+}
+
+
+/* EN/RU: See external_sound_pcm.hpp. / См. external_sound_pcm.hpp. */
+size_t FVM_ExternalSoundStream::pcm_bytes() const
+{
+    return sample_capacity_ * sizeof(short);
+}
+
+
+/* EN/RU: See external_sound_pcm.hpp. / См. external_sound_pcm.hpp. */
+FVM_Result FVM_ExternalSoundStream::append(FVM_Context *context, const void *input, size_t size, bool final,
+    size_t limit, FVM_ExternalSoundPCM &pcm)
+{
+    if (!input || !size || size > max_file_bytes)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    const unsigned char *bytes = static_cast<const unsigned char *>(input);
+    if (final)
+    {
+        if (size < encoded_.size() ||
+            (encoded_.size() && std::memcmp(bytes, encoded_.begin(), encoded_.size())))
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        fvm_detail::vector<unsigned char>().swap(encoded_);
+        encoded_capacity_ = 0;
+    }
+    else
+    {
+        const size_t base = encoded_.size();
+        if (size > max_file_bytes - base || limit < pcm_bytes())
+        {
+            return FVM_OUT_OF_MEMORY;
+        }
+        const size_t reserve_limit = limit - pcm_bytes();
+        const FVM_Result result = resize(encoded_, encoded_capacity_, base + size,
+            reserve_limit < max_file_bytes ? reserve_limit : max_file_bytes);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        std::memcpy(encoded_.begin() + base, input, size);
+        bytes = encoded_.begin();
+        size = encoded_.size();
+    }
+    if (!header_)
+    {
+        size_t start;
+        const FVM_Result result = audio_offset(bytes, size, start, final);
+        if (result != FVM_OK)
+        {
+            return !final && result == FVM_NOT_FOUND ? FVM_OK : result;
+        }
+        offset_ = start;
+        header_ = true;
+    }
+    if (limit < encoded_capacity_)
+    {
+        return FVM_OUT_OF_MEMORY;
+    }
+    const size_t value_limit = (limit - encoded_capacity_) / sizeof(short);
+    FVM_ExecutionWorkScope work(context);
+    while (offset_ < size)
+    {
+        const unsigned char *packet_bytes = bytes + offset_;
+        const size_t available = size - offset_;
+        if (available >= 3 && available <= id3v1_bytes && !std::memcmp(packet_bytes, "TAG", 3))
+        {
+            if (final && available != id3v1_bytes)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            break;
+        }
+        size_t span;
+        FVM_Result result = decoder_.span(packet_bytes, available, final, span);
+        if (!final && result == FVM_NOT_FOUND)
+        {
+            break;
+        }
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        result = work.step();
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        FVM_SWFMP3Frame packet;
+        result = decoder_.decode(packet_bytes, available, &packet);
+        if (result != FVM_OK || packet.bytes != span)
+        {
+            return result != FVM_OK ? result : FVM_INVALID_ARGUMENT;
+        }
+        if (pcm.channels && (pcm.rate != packet.rate || pcm.channels != packet.channels))
+        {
+            return FVM_UNSUPPORTED;
+        }
+        const size_t old_values = pcm.samples.size();
+        const size_t values = packet.samples * packet.channels;
+        result = resize(pcm.samples, sample_capacity_, old_values + values, value_limit);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        std::memcpy(pcm.samples.begin() + old_values, decoder_.pcm, values * sizeof(short));
+        pcm.rate = packet.rate;
+        pcm.channels = packet.channels;
+        offset_ += packet.bytes;
+    }
+    return final && pcm.samples.empty() ? FVM_INVALID_ARGUMENT : FVM_OK;
 }

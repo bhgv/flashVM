@@ -202,8 +202,9 @@ FVM_Result seek(FVM_Context *context, FVM_Object *self, unsigned count, const FV
     stream->sampled = fvm_net::clock();
     stream->ticking = true;
     stream->seeking = true;
+    stream->seek_notify = true;
     stream->media.seek(target);
-    return fvm_net::status(context, self, "NetStream.Seek.Notify", false);
+    return FVM_OK;
 }
 
 
@@ -265,7 +266,7 @@ FVM_Result set_buffer_time(FVM_Context *context, FVM_Object *self, unsigned coun
         seconds.number <= std::numeric_limits<double>::max() / FVM_FLV_TIME_SCALE)
     {
         stream->buffer_ms = seconds.number * FVM_FLV_TIME_SCALE;
-        if (stream->waiting_for_buffer)
+        if (stream->buffering != FVM_NET_BUFFER_READY)
         {
             stream->sampled = fvm_net::clock();
         }

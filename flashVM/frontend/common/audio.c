@@ -392,7 +392,7 @@ static FVM_Result script_sound(FVM_Context *context, FVM_Object *clip, FVM_Scrip
         int paused, mixed, finite;
         if (request->operation != FVM_SCRIPT_SOUND_START || !request->pcm)
         {
-            return FVM_OK;
+            return request->operation == FVM_SCRIPT_SOUND_APPEND ? FVM_NOT_FOUND : FVM_OK;
         }
         paused = audio->suspended;
         mixed = audio->finite_mixed_tails;
@@ -426,6 +426,14 @@ static FVM_Result script_sound(FVM_Context *context, FVM_Object *clip, FVM_Scrip
     if (request->operation == FVM_SCRIPT_SOUND_POLL)
     {
         result = poll_completion(audio, request);
+    }
+    else if (request->operation == FVM_SCRIPT_SOUND_APPEND)
+    {
+        result = event_remaining(audio, &remaining);
+        if (result == FVM_OK)
+        {
+            result = fvm_script_sound_mixer_append(audio->mixer, request, remaining);
+        }
     }
     else if (request->operation == FVM_SCRIPT_SOUND_STOP && !request->instance)
     {

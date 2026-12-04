@@ -3,13 +3,15 @@
 #include "sound_mixer_constants.h"
 #include "sound_constants.h"
 #include "script_sound.h"
+#include "sound_voice_pcm.hpp"
 #include "../details/vector.hpp"
 #include <climits>
 #include <cstring>
 #include <new>
 
 
-/* One occupied slot owns one immutable-source voice with independent playback progress. */
+/* EN: Each occupied slot owns one native PCM voice and independent playback progress.
+ * RU: Каждая занятая ячейка владеет голосом PCM и отдельной позицией воспроизведения. */
 struct FVM_SWFSoundMixerSlot
 {
     FVM_SWFSoundVoice *voice;     /* Owned snapshot; null identifies a reusable slot. */
@@ -22,10 +24,11 @@ struct FVM_SWFSoundMixerSlot
     unsigned long script_instance; /* AVM1 playback owner, or zero for timeline voices. */
     double gains[FVM_SCRIPT_SOUND_MATRIX_SIZE]; /* Native stereo routing including overall volume. */
     bool converted;               /* Use rational conversion only for mismatched source/output geometry. */
+    bool streaming;               /* Keep source phase while more input can arrive. */
     bool ready;                   /* Left/right lookahead has been initialized by a validated read. */
     bool left_valid;              /* A current source frame remains audible even after voice lookahead reaches
                          EOF. */
-    bool right_valid;             /* The next source frame exists; false holds the left value to the end. */
+    bool right_valid;             /* The next source frame exists; sealed voices hold left at EOF. */
     long left[FVM_SWF_SOUND_MIXER_CHANNELS];  /* Channel-mapped current styled source frame. */
     long right[FVM_SWF_SOUND_MIXER_CHANNELS]; /* Channel-mapped next styled source frame. */
 
@@ -33,7 +36,8 @@ struct FVM_SWFSoundMixerSlot
     /* Make construction/partial allocation cleanup safe before accepting any events. */
     FVM_SWFSoundMixerSlot()
         : voice(0), sound_id(0), source_rate(0), source_channels(0), phase(0), release_frames(0), release_left(0),
-          script_instance(0), converted(false), ready(false), left_valid(false), right_valid(false)
+          script_instance(0), converted(false), streaming(false), ready(false), left_valid(false),
+          right_valid(false)
     {
         gains[FVM_SCRIPT_SOUND_LL] = gains[FVM_SCRIPT_SOUND_RR] = 1;
         gains[FVM_SCRIPT_SOUND_LR] = gains[FVM_SCRIPT_SOUND_RL] = 0;
@@ -82,6 +86,7 @@ static bool mixer_rate(unsigned int rate)
 
 /* Retire immediately or begin the configured release on one occupied slot. */
 static void release_slot(FVM_SWFSoundMixer *, size_t);
+static void retire(FVM_SWFSoundMixer *, size_t);
 
 
 /* EN/RU: See script_sound.h. / См. script_sound.h. */
@@ -143,6 +148,68 @@ extern "C" FVM_Result fvm_script_sound_mixer_control(FVM_SWFSoundMixer *mixer, F
 }
 
 
+/* EN/RU: See script_sound.h. / См. script_sound.h. */
+extern "C" FVM_Result fvm_script_sound_mixer_append(FVM_SWFSoundMixer *mixer,
+    const FVM_ScriptSoundRequest *request, size_t budget)
+{
+    if (!mixer || !request || request->operation != FVM_SCRIPT_SOUND_APPEND || !request->instance)
+    {
+        return FVM_INVALID_ARGUMENT;
+    }
+    for (size_t i = 0; i < mixer->slots.size(); ++i)
+    {
+        FVM_SWFSoundMixerSlot &slot = mixer->slots[i];
+        if (slot.voice && slot.script_instance == request->instance && fvm_script_sound_voice_stream_open(slot.voice))
+        {
+            const FVM_Result added = fvm_script_sound_voice_append(slot.voice, *request, budget);
+            if (added != FVM_OK || request->stream_open)
+            {
+                return added;
+            }
+            FVM_SWFSoundVoiceInfo progress;
+            progress.struct_size = sizeof(progress);
+            const FVM_Result observed = fvm_swf_sound_voice_info(slot.voice, &progress);
+            if (observed != FVM_OK)
+            {
+                return observed;
+            }
+            /* EN: A finite producer does not read a zero horizon after EOF.
+             * RU: При нулевом горизонте конечный производитель больше не читает. */
+            size_t remaining = progress.frames_per_play - progress.frame_in_play;
+            if (slot.converted)
+            {
+                remaining += slot.left_valid + slot.right_valid;
+            }
+            if (!remaining || (slot.converted && slot.phase / mixer->info.sample_rate >= remaining))
+            {
+                retire(mixer, i);
+            }
+            return FVM_OK;
+        }
+    }
+    return FVM_NOT_FOUND;
+}
+
+
+/* EN/RU: See script_sound.h. / См. script_sound.h. */
+extern "C" int fvm_script_sound_mixer_stream_active(const FVM_SWFSoundMixer *mixer, unsigned long instance)
+{
+    if (!mixer || !instance)
+    {
+        return 0;
+    }
+    for (size_t i = 0; i < mixer->slots.size(); ++i)
+    {
+        const FVM_SWFSoundMixerSlot &slot = mixer->slots[i];
+        if (slot.voice && slot.streaming && slot.script_instance == instance)
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+
 /* Retire exactly one occupied slot, releasing native PCM/envelope storage without allocation. */
 static void retire(FVM_SWFSoundMixer *mixer, size_t slot)
 {
@@ -159,7 +226,7 @@ static void retire(FVM_SWFSoundMixer *mixer, size_t slot)
 static void release_slot(FVM_SWFSoundMixer *mixer, size_t index)
 {
     FVM_SWFSoundMixerSlot &slot = mixer->slots[index];
-    if (!(mixer->config.flags & FVM_SWF_SOUND_MIXER_DECLICK))
+    if (slot.streaming || !(mixer->config.flags & FVM_SWF_SOUND_MIXER_DECLICK))
     {
         retire(mixer, index);
     }
@@ -329,471 +396,10 @@ extern "C" FVM_Result fvm_swf_sound_mixer_storage_info(const FVM_SWFSoundMixer *
 }
 
 
-/* Match SyncNoMultiple policy without consulting a source context or preparing a voice. */
-extern "C" FVM_Result fvm_swf_sound_mixer_sound_active(const FVM_SWFSoundMixer *mixer, unsigned int id, int *out)
-{
-    if (!mixer || !out || !id || id > FVM_SWF_SOUND_ID_MAX)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    int active = 0;
-    for (size_t i = 0; i < mixer->slots.size(); ++i)
-    {
-        if (mixer->slots[i].voice && !mixer->slots[i].release_frames && mixer->slots[i].sound_id == id)
-        {
-            active = 1;
-            break;
-        }
-    }
-    *out = active;
-    return FVM_OK;
-}
+#include "sound_mixer_submit.inc"
 
 
-/* Adopt prepared independent ownership only after every fallible policy check has succeeded. */
-extern "C" FVM_Result
-fvm_swf_sound_mixer_submit_prepared_bounded(FVM_SWFSoundMixer *mixer, FVM_SWFSoundVoice **voice, size_t budget)
-{
-    if (!mixer || !voice || !*voice)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    FVM_SWFSoundVoiceInfo progress;
-    progress.struct_size = sizeof(progress);
-    FVM_Result result = fvm_swf_sound_voice_info(*voice, &progress);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    if (progress.flags & FVM_SWF_SOUND_EVENT_NO_MULTIPLE)
-    {
-        for (size_t i = 0; i < mixer->slots.size(); ++i)
-        {
-            if (mixer->slots[i].voice && !mixer->slots[i].release_frames &&
-                mixer->slots[i].sound_id == progress.sound_id)
-            {
-                fvm_swf_sound_voice_close(*voice);
-                *voice = 0;
-                return FVM_OK;
-            }
-        }
-    }
-    if (!(mixer->config.flags & FVM_SWF_SOUND_MIXER_CONVERT) &&
-        (progress.sample_rate != mixer->info.sample_rate || progress.channels != mixer->info.channels))
-    {
-        return FVM_UNSUPPORTED;
-    }
-    if (progress.finished)
-    {
-        fvm_swf_sound_voice_close(*voice);
-        *voice = 0;
-        return FVM_OK;
-    }
-    FVM_SWFSoundMixerStorageInfo retained;
-    FVM_SWFSoundVoiceStorageInfo incoming;
-    retained.struct_size = sizeof(retained);
-    incoming.struct_size = sizeof(incoming);
-    result = fvm_swf_sound_mixer_storage_info(mixer, &retained);
-    if (result == FVM_OK)
-    {
-        result = fvm_swf_sound_voice_storage_info(*voice, &incoming);
-    }
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    if (retained.retained_bytes > budget || incoming.retained_bytes > budget - retained.retained_bytes)
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
-    for (size_t i = 0; i < mixer->slots.size(); ++i)
-    {
-        if (!mixer->slots[i].voice)
-        {
-            FVM_SWFSoundMixerSlot &slot = mixer->slots[i];
-            slot.sound_id = progress.sound_id;
-            slot.voice = *voice;
-            slot.script_instance = fvm_script_sound_voice_gains(*voice, slot.gains);
-            slot.source_rate = progress.sample_rate;
-            slot.source_channels = progress.channels;
-            slot.phase = 0;
-            slot.release_frames = slot.release_left = 0;
-            slot.ready = slot.left_valid = slot.right_valid = false;
-            slot.converted =
-                progress.sample_rate != mixer->info.sample_rate || progress.channels != mixer->info.channels;
-            ++mixer->info.active_voices;
-            *voice = 0;
-            return FVM_OK;
-        }
-    }
-    return FVM_OUT_OF_MEMORY;
-}
-
-
-/* Preserve the existing adoption ABI with no additional host-wide storage ceiling. */
-extern "C" FVM_Result fvm_swf_sound_mixer_submit_prepared(FVM_SWFSoundMixer *mixer, FVM_SWFSoundVoice **voice)
-{
-    return fvm_swf_sound_mixer_submit_prepared_bounded(mixer, voice, (size_t)-1);
-}
-
-
-/* Resolve control identity before changing slots; a failed snapshot never interrupts old voices. */
-extern "C" FVM_Result fvm_swf_sound_mixer_submit(FVM_SWFSoundMixer *mixer, FVM_Context *context, size_t ordinal)
-{
-    if (!mixer)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    FVM_SWFSoundEvent event;
-    event.struct_size = sizeof(event);
-    FVM_Result result = fvm_swf_sound_event_at(context, ordinal, &event);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    /* A stop is meaningful even if its source codec/rate cannot be rendered by this mixer. */
-    if (event.flags & FVM_SWF_SOUND_EVENT_STOP)
-    {
-        return fvm_swf_sound_mixer_stop_id(mixer, event.sound_id);
-    }
-    if (event.flags & FVM_SWF_SOUND_EVENT_NO_MULTIPLE)
-    {
-        for (size_t i = 0; i < mixer->slots.size(); ++i)
-        {
-            if (mixer->slots[i].voice && !mixer->slots[i].release_frames && mixer->slots[i].sound_id == event.sound_id)
-            {
-                return FVM_OK;
-            }
-        }
-    }
-    FVM_SWFSoundInfo source;
-    source.struct_size = sizeof(source);
-    result = fvm_swf_sound_info(context, event.sound_id, &source);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    if (!(mixer->config.flags & FVM_SWF_SOUND_MIXER_CONVERT) &&
-        (source.sample_rate != mixer->info.sample_rate || source.channels != mixer->info.channels))
-    {
-        return FVM_UNSUPPORTED;
-    }
-    /* Prepare before publication. Empty/zero-loop events consume no voice slot, even when full. */
-    FVM_SWFSoundVoice *voice = 0;
-    result = fvm_swf_sound_voice_open(context, ordinal, &voice);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    result = fvm_swf_sound_mixer_submit_prepared(mixer, &voice);
-    fvm_swf_sound_voice_close(voice); /* Failure leaves the temporary owner with this caller. */
-    return result;
-}
-
-
-/* Pull/map one styled source frame. The owned voice decoder cannot fail with these validated
- * arguments. */
-static bool source_frame(FVM_SWFSoundMixerSlot &slot, unsigned int output_channels, long *out)
-{
-    short raw[FVM_SWF_SOUND_MIXER_CHANNELS];
-    size_t received = 0;
-    fvm_swf_sound_voice_read(slot.voice, 1, raw, FVM_SWF_SOUND_MIXER_CHANNELS, &received);
-    if (!received)
-    {
-        return false;
-    }
-    if (output_channels == FVM_SWF_SOUND_MONO_CHANNELS && !slot.script_instance)
-    {
-        long sum = slot.source_channels == FVM_SWF_SOUND_MONO_CHANNELS
-                       ? (long)raw[0] * (long)FVM_SWF_SOUND_MIXER_CHANNELS
-                       : (long)raw[0] + raw[1];
-        /* Define negative rounding explicitly even on pre-C++11 signed-division implementations. */
-        long magnitude = sum < 0 ? -sum : sum;
-        long average = magnitude / (long)FVM_SWF_SOUND_MIXER_CHANNELS;
-        out[0] = sum < 0 ? -average : average;
-        out[1] = out[0];
-    }
-    else
-    {
-        out[0] = raw[0];
-        out[1] = slot.source_channels == FVM_SWF_SOUND_MONO_CHANNELS ? raw[0] : raw[1];
-    }
-    return true;
-}
-
-
-/* EN: Route a styled frame through the stereo matrix before final mix saturation.
- * RU: Направить подготовленный кадр через матрицу стерео до ограничения суммы. */
-static void add_frame(const FVM_SWFSoundMixerSlot &slot, unsigned int channels, double left, double right,
-    double release, long *sum)
-{
-    if (slot.script_instance)
-    {
-        const double left_in = left;
-        left = left_in * slot.gains[FVM_SCRIPT_SOUND_LL] + right * slot.gains[FVM_SCRIPT_SOUND_LR];
-        right = left_in * slot.gains[FVM_SCRIPT_SOUND_RL] + right * slot.gains[FVM_SCRIPT_SOUND_RR];
-        if (channels == FVM_SWF_SOUND_MONO_CHANNELS)
-        {
-            left = (left + right) * 0.5;
-        }
-    }
-    sum[0] += static_cast<long>(left * release);
-    if (channels != FVM_SWF_SOUND_MONO_CHANNELS)
-    {
-        sum[1] += static_cast<long>(right * release);
-    }
-}
-
-
-/* Add one converted voice using exact rational phase; hold the final sample for its source
- * interval. */
-static bool converted_slice(FVM_SWFSoundMixer *mixer, FVM_SWFSoundMixerSlot &slot, size_t frames)
-{
-    unsigned int channels = mixer->info.channels;
-    unsigned long rate = mixer->info.sample_rate;
-    if (!slot.ready)
-    {
-        slot.left_valid = source_frame(slot, channels, slot.left);
-        slot.right_valid = slot.left_valid && source_frame(slot, channels, slot.right);
-        slot.ready = true;
-    }
-    for (size_t frame = 0; frame < frames && slot.left_valid; ++frame)
-    {
-        double samples[FVM_SWF_SOUND_MIXER_CHANNELS];
-        for (unsigned int channel = 0; channel < FVM_SWF_SOUND_MIXER_CHANNELS; ++channel)
-        {
-            long left = slot.left[channel];
-            long right = slot.right_valid ? slot.right[channel] : left;
-            /* Products fit exactly in a double, avoiding non-C++98 64-bit integer extensions.
-             * One final division/truncation rounds this voice toward zero before wide summation. */
-            samples[channel] = ((double)left * (rate - slot.phase) + (double)right * slot.phase) / rate;
-        }
-        const double release = slot.release_frames ? (double)(slot.release_left - 1) / (slot.release_frames - 1) : 1.0;
-        add_frame(slot, channels, samples[0], samples[1], release, mixer->sum + frame * channels);
-        if (slot.release_frames && --slot.release_left == 0)
-        {
-            return false; /* The final release frame is exactly zero in every channel. */
-        }
-        slot.phase += slot.source_rate;
-        while (slot.phase >= rate && slot.left_valid)
-        {
-            slot.phase -= rate;
-            slot.left_valid = slot.right_valid;
-            if (slot.left_valid)
-            {
-                for (unsigned int channel = 0; channel < FVM_SWF_SOUND_MIXER_CHANNELS; ++channel)
-                {
-                    slot.left[channel] = slot.right[channel];
-                }
-                slot.right_valid = source_frame(slot, channels, slot.right);
-            }
-        }
-    }
-    return slot.left_valid;
-}
-
-
-/* Mix in bounded passes: wide addition precedes one final saturation, independent of voice order.
- */
-static FVM_Result
-mixer_read(FVM_SWFSoundMixer *mixer, size_t frames, short *out, size_t capacity, size_t *written, bool additive)
-{
-    if (!written)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    *written = 0;
-    if (!mixer || frames > capacity / mixer->info.channels || (frames && !out))
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    size_t at = 0;
-    while (at < frames)
-    {
-        size_t count = frames - at;
-        if (count > FVM_SWF_SOUND_MIXER_CHUNK)
-        {
-            count = FVM_SWF_SOUND_MIXER_CHUNK;
-        }
-        size_t values = count * mixer->info.channels;
-        for (size_t j = 0; j < values; ++j)
-        {
-            mixer->sum[j] = additive ? out[at * mixer->info.channels + j] : 0;
-        }
-        for (size_t i = 0; i < mixer->slots.size(); ++i)
-        {
-            FVM_SWFSoundVoice *voice = mixer->slots[i].voice;
-            if (!voice)
-            {
-                continue;
-            }
-            if (mixer->slots[i].converted)
-            {
-                if (!converted_slice(mixer, mixer->slots[i], count))
-                {
-                    retire(mixer, i);
-                }
-                continue;
-            }
-            size_t received = 0;
-            /* Owned, validated geometry makes read infallible here; short tails are silence. */
-            fvm_swf_sound_voice_read(voice, count, mixer->source, values, &received);
-            FVM_SWFSoundMixerSlot &slot = mixer->slots[i];
-            bool released = false;
-            for (size_t frame = 0; frame < received / mixer->info.channels; ++frame)
-            {
-                const double release = slot.release_frames ? (double)(slot.release_left - 1) /
-                    (slot.release_frames - 1) : 1.0;
-                const size_t j = frame * mixer->info.channels;
-                const short right = mixer->info.channels == FVM_SWF_SOUND_MONO_CHANNELS ?
-                    mixer->source[j] : mixer->source[j + 1];
-                add_frame(slot, mixer->info.channels, mixer->source[j], right, release, mixer->sum + j);
-                if (slot.release_frames && --slot.release_left == 0)
-                {
-                    released = true;
-                    break;
-                }
-            }
-            FVM_SWFSoundVoiceInfo progress;
-            progress.struct_size = sizeof(progress);
-            fvm_swf_sound_voice_info(voice, &progress);
-            if (progress.finished || released)
-            {
-                retire(mixer, i);
-            }
-        }
-        for (size_t j = 0; j < values; ++j)
-        {
-            long value = mixer->sum[j];
-            if (value < FVM_SWF_SOUND_SHORT_MIN)
-            {
-                value = FVM_SWF_SOUND_SHORT_MIN;
-            }
-            if (value > FVM_SWF_SOUND_SHORT_MAX)
-            {
-                value = FVM_SWF_SOUND_SHORT_MAX;
-            }
-            out[at * mixer->info.channels + j] = (short)value;
-        }
-        at += count;
-    }
-    *written = frames * mixer->info.channels;
-    return FVM_OK;
-}
-
-
-/* Preserve legacy zero-base output, including silence after the last prepared voice. */
-extern "C" FVM_Result
-fvm_swf_sound_mixer_read(FVM_SWFSoundMixer *mixer, size_t frames, short *out, size_t capacity, size_t *written)
-{
-    return mixer_read(mixer, frames, out, capacity, written, false);
-}
-
-
-/* Add all native event voices to caller PCM in wide precision before the only clipping pass. */
-extern "C" FVM_Result
-fvm_swf_sound_mixer_add(FVM_SWFSoundMixer *mixer, size_t frames, short *pcm, size_t capacity, size_t *written)
-{
-    return mixer_read(mixer, frames, pcm, capacity, written, true);
-}
-
-
-/* Clamp source repeats before multiplication; large authored durations never lose low bits. */
-static size_t source_horizon(const FVM_SWFSoundVoiceInfo &info, size_t bound)
-{
-    if (info.finished)
-    {
-        return 0;
-    }
-    size_t remaining = info.frames_per_play - info.frame_in_play;
-    if (remaining >= bound)
-    {
-        return bound;
-    }
-    unsigned int repeats = info.play_count - info.play_index - 1;
-    if (repeats)
-    {
-        size_t room = bound - remaining;
-        if (info.frames_per_play > room / repeats)
-        {
-            return bound;
-        }
-        remaining += info.frames_per_play * repeats;
-    }
-    return remaining;
-}
-
-
-/* Observe bounded remaining output on the live conversion grid without consuming lookahead. */
-extern "C" FVM_Result fvm_swf_sound_mixer_active_frames(const FVM_SWFSoundMixer *mixer, size_t maximum, size_t *out)
-{
-    if (!mixer || !out || !maximum || maximum > FVM_SWF_SOUND_MIXER_MAX_HORIZON)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    size_t longest = 0;
-    for (size_t i = 0; i < mixer->slots.size(); ++i)
-    {
-        const FVM_SWFSoundMixerSlot &slot = mixer->slots[i];
-        if (!slot.voice)
-        {
-            continue;
-        }
-        FVM_SWFSoundVoiceInfo info;
-        info.struct_size = sizeof(info);
-        FVM_Result result = fvm_swf_sound_voice_info(slot.voice, &info);
-        if (result != FVM_OK)
-        {
-            return result;
-        }
-        size_t count = 0;
-        if (!slot.converted)
-        {
-            count = source_horizon(info, maximum);
-        }
-        else
-        { /* Products stay exact below 2^53 under the public rate/horizon bounds. */
-            size_t bound = (size_t)((double)maximum * slot.source_rate / mixer->info.sample_rate) +
-                           FVM_SWF_SOUND_MIXER_HORIZON_GUARD;
-            size_t source = source_horizon(info, bound);
-            if (slot.ready)
-            {
-                if (slot.left_valid && source < bound)
-                {
-                    ++source;
-                }
-                if (slot.right_valid && source < bound)
-                {
-                    ++source;
-                }
-            }
-            double numerator = (double)source * mixer->info.sample_rate - slot.phase;
-            if (numerator > 0)
-            {
-                double frames = numerator / slot.source_rate;
-                count = frames >= maximum ? maximum : (size_t)frames;
-                if (count < maximum && (double)count * slot.source_rate < numerator)
-                {
-                    ++count;
-                }
-            }
-        }
-        if (slot.release_frames && count > slot.release_left)
-        {
-            count = slot.release_left;
-        }
-        if (count > longest)
-        {
-            longest = count;
-        }
-        if (longest == maximum)
-        {
-            break;
-        }
-    }
-    *out = longest;
-    return FVM_OK;
-}
+#include "sound_mixer_read.inc"
 
 
 /* Return copied activity without consulting a source context or a hardware clock. */

@@ -14,6 +14,17 @@
 #define FVM_NET_CONNECTION_CALLBACK_ID 5100UL /* Stable beginning of local connection IDs. */
 #define FVM_NET_STREAM_CALLBACK_ID 5110UL   /* Stable beginning of FLV stream IDs. */
 
+
+/* EN: Distinguish the initial buffer from a refill after playback has stalled.
+ * RU: Отличать начальное заполнение буфера от пополнения после остановки. */
+enum FVM_NetStreamBuffer
+{
+    FVM_NET_BUFFER_INITIAL, /* No buffer has permitted playback for the current source. */
+    FVM_NET_BUFFER_READY,   /* The playhead can consume the buffered media. */
+    FVM_NET_BUFFER_STARVED  /* Playback consumed the available media before transfer completion. */
+};
+
+
 /* [GC:] EN: Own native file playback. The list is weak and only accessed on the VM owner.
  * RU: Владеть воспроизведением файла. Список слабый и доступен только владельцу VM. */
 struct FVM_NetStreamState
@@ -30,10 +41,10 @@ struct FVM_NetStreamState
     bool ticking;                  /* Clock can advance until paused or the last packet is shown. */
     bool paused;                   /* User pause overrides clock advancement. */
     bool source_complete;          /* The successful transport completion has been processed. */
-    bool waiting_for_buffer;       /* The media clock is held until the buffered time is sufficient. */
-    bool empty_notified;           /* A buffer-empty status has been published for this hold. */
+    FVM_NetStreamBuffer buffering; /* The playhead waits in the initial and starved states. */
     bool metadata_sent;            /* The indexed metadata was dispatched or discarded. */
     bool seeking;                  /* Decode towards time even while paused. */
+    bool seek_notify;              /* An explicit seek still needs a completion event. */
 
     FVM_NetStreamState(FVM_Object *owner, FVM_Object *connection, FVM_Object *targets);
 };

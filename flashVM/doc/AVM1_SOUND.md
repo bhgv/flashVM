@@ -70,9 +70,16 @@ The desktop player resolves the URL through its resource policy. With
 pending. The host can report the received byte count through
 `getBytesLoaded()`. `getBytesTotal()` reports zero until the full response
 arrives. A valid response updates `duration` and calls `onLoad(true)`.
-A failed request or rejected MP3 calls `onLoad(false)`. Use a true second
-argument to start one play after the complete body has been decoded. Playback
-during file download remains open.
+A failed request or rejected MP3 calls `onLoad(false)`.
+
+Use `bell.loadSound("bell.mp3", true)` to start one play as soon as the
+decoder has a complete packet. A streaming host sends consecutive MP3 bytes
+using [`FVM_AVM1_DATA_CHUNK`](../include/flashvm/avm1_data.h#L17) and completes the request with the full body.
+If buffered samples run out, playback resumes from the same source position
+when more data arrives. `onSoundComplete` waits for successful completion of
+the response and consumption of the decoded audio. A host that only sends a
+final response starts automatic playback after decoding that response.
+[Embedding contract](FVM_AVM1_DATA_UPDATE.md).
 
 Once loaded, `start()` can replay the decoded sample buffer with a new offset,
 count and transform. Calling `stop()` on that receiver stops only its external
@@ -92,6 +99,18 @@ describes producer progress and can lead the audio reaching the device.
 
 [External source and callbacks](../src/standard/linked_sound_external.cpp) ·
 [File MP3 decoder](../src/swf/external_sound_pcm.cpp) ·
-[PCM fixture](../tests/avm1_external_sound.cpp)
+[PCM fixture](../tests/avm1_external_sound.cpp) · [HTTP playback test](../frontend/tests/external_mp3.py)
 
 [Sound class and linkage](../src/standard/linked_sound.cpp) · [Completion delivery](../src/standard/linked_sound_completion.cpp) · [Desktop PCM test](../frontend/tests/linked_sound.py)
+
+<!-- source-links:start -->
+## Исходники / Source declarations
+
+Ссылки ведут к объявлениям/определениям в текущем дереве исходников;
+номера строк обновляются скриптом `scripts/link_documentation_sources.py`.
+Source line links describe the current checkout, including in historical notes.
+
+| Символ / Symbol | Вид / Kind | Исходник / Source |
+| --- | --- | --- |
+| `FVM_AVM1_DATA_CHUNK` | macro / define | [include/flashvm/avm1_data.h:17](../include/flashvm/avm1_data.h#L17) |
+<!-- source-links:end -->

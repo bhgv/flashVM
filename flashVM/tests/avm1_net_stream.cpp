@@ -174,8 +174,9 @@ struct Trace
     unsigned metadata_count;             /* Metadata delivered by the owner after a complete tag. */
     double last_seek;                    /* Last available position signalled for an invalid seek. */
     fvm_detail::vector<fvm_detail::string> events; /* Ordered onStatus codes. */
+    const FVM_Value *restart_path;        /* Optional URL borrowed by the flush callback. */
 
-    Trace() : target(0), serial(0), metadata_count(0), last_seek(-1)
+    Trace() : target(0), serial(0), metadata_count(0), last_seek(-1), restart_path(0)
     {
     }
 };
@@ -197,7 +198,7 @@ FVM_Result acquire(FVM_Context *, FVM_Object *object, const FVM_AVM1DataRequestI
 
 /* [GC:] EN: Record one native status code from an actual ActionScript method invocation.
  * RU: Сохранить код события из вызванного метода ActionScript. */
-FVM_Result status(FVM_Context *context, FVM_Object *, unsigned count, const FVM_Value *args, FVM_Value *,
+FVM_Result status(FVM_Context *context, FVM_Object *stream, unsigned count, const FVM_Value *args, FVM_Value *,
     void *userdata)
 {
     check(count == 1 && args[0].type == FVM_VALUE_OBJECT, "status carries a native event");
@@ -210,6 +211,12 @@ FVM_Result status(FVM_Context *context, FVM_Object *, unsigned count, const FVM_
         const FVM_Value detail = property(context, args[0].object, "details");
         check(detail.type == FVM_VALUE_NUMBER, "invalid seek reports the last available position");
         trace.last_seek = detail.number;
+    }
+    if (trace.restart_path && trace.events.back() == "NetStream.Buffer.Flush")
+    {
+        const FVM_Value *path = trace.restart_path;
+        trace.restart_path = 0;
+        invoke(context, stream, "play", path);
     }
     return FVM_OK;
 }
@@ -352,9 +359,8 @@ int main()
     stream_tick(context, 0);
     render(context, root, 0xffff0000UL);
     stream_tick(context, 600);
-    check(trace.events.size() == before_play + 2 && property(context, stream, "time").number == 0,
-        "wait at the buffered edge without sending Play.Stop or advancing time");
-    event(trace, "NetStream.Buffer.Empty");
+    check(trace.events.size() == before_play + 1 && property(context, stream, "time").number == 0,
+        "initial buffering renders the poster and holds the clock without reporting starvation");
     check(fvm_avm1_data_update(context, stream, trace.serial, FVM_AVM1_DATA_CHUNK, flv.begin() + first_picture,
             second_picture - first_picture) == FVM_OK && trace.metadata_count == 1,
         "append video without repeating metadata");
@@ -362,13 +368,20 @@ int main()
     event(trace, "NetStream.Buffer.Full");
     check(property(context, stream, "time").number == 0,
         "a late owner poll resumes from the held time without consuming buffered time");
+    stream_tick(context, 200);
+    event(trace, "NetStream.Buffer.Empty");
+    check(trace.events.size() == before_play + 3 && property(context, stream, "time").number == 0.2,
+        "report one buffer underrun after the playhead consumed the received frames");
+    stream_tick(context, 300);
+    check(trace.events.size() == before_play + 3 && property(context, stream, "time").number == 0.2,
+        "waiting for a refill holds the playhead without repeating Buffer.Empty");
     check(fvm_avm1_data_update(context, stream, trace.serial, FVM_AVM1_DATA_COMPLETE, flv.begin(), flv.size()) == FVM_OK &&
-        property(context, stream, "bytesTotal").number == flv.size() && trace.events.size() == before_play + 4,
-        "append only the rest of the full terminal body without restarting playback");
-    event(trace, "NetStream.Buffer.Flush");
+        property(context, stream, "bytesTotal").number == flv.size() && trace.events.size() == before_play + 3,
+        "receiving the terminal body leaves playback events pending");
+    stream_tick(context, 7);
+    event(trace, "NetStream.Buffer.Full");
     check(property(context, screen, "width").number == 1 && property(context, screen, "_width").number == 7,
         "retain separate decoded and authored widths");
-    stream_tick(context, 200);
     render(context, root, 0xff00ff00UL);
     invoke(context, stream, "pause");
     stream_tick(context, 300);
@@ -381,17 +394,38 @@ int main()
     event(trace, "NetStream.Seek.InvalidTime");
     check(trace.last_seek == 0.4, "invalid seek names the buffered end in seconds");
     fvm_value_number(&begin, 0);
+    const size_t before_seek = trace.events.size();
     invoke(context, stream, "seek", &begin);
-    event(trace, "NetStream.Seek.Notify");
+    check(trace.events.size() == before_seek, "a queued seek has no synchronous completion");
+    render(context, root, 0xff00ff00UL);
     stream_tick(context, 0);
+    event(trace, "NetStream.Seek.Notify");
     render(context, root, 0xffff0000UL);
     invoke(context, stream, "pause");
     stream_tick(context, 400);
     render(context, root, 0xff0000ffUL);
-    event(trace, "NetStream.Play.Stop");
+    check(trace.events.size() == before_seek + 4 &&
+        trace.events[before_seek + 1] == "NetStream.Buffer.Flush" &&
+        trace.events[before_seek + 2] == "NetStream.Play.Stop" &&
+        trace.events[before_seek + 3] == "NetStream.Buffer.Empty",
+        "natural exhaustion reports Flush, Stop and Empty in order");
     const size_t stopped = trace.events.size();
     stream_tick(context, 100);
     check(trace.events.size() == stopped, "dispatch end-of-file only once");
+
+    invoke(context, stream, "play", &path);
+    const unsigned long ending = trace.serial;
+    check(fvm_avm1_data_update(context, stream, ending, FVM_AVM1_DATA_COMPLETE, flv.begin(), flv.size()) == FVM_OK,
+        "load a complete source for callback replacement");
+    stream_tick(context, 0);
+    stream_tick(context, 0);
+    event(trace, "NetStream.Buffer.Full");
+    const size_t before_flush = trace.events.size();
+    trace.restart_path = &path;
+    stream_tick(context, 400);
+    check(trace.serial != ending && trace.events.size() == before_flush + 1,
+        "play inside Buffer.Flush cancels the previous source's remaining statuses");
+    event(trace, "NetStream.Buffer.Flush");
 
     invoke(context, stream, "play", &path);
     flv.back() ^= 1;

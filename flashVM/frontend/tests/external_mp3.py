@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 bhgv
-"""EN: Play one external MP3 through SDL from a file and an HTTP worker.
-RU: Воспроизвести внешний MP3 через SDL из файла и через фоновый HTTP.
+"""EN: Play an external MP3 through SDL from a file and a split HTTP response.
+RU: Воспроизвести внешний MP3 через SDL из файла и из частичного HTTP-ответа.
 """
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import os
@@ -31,9 +31,9 @@ def fixture():
     return bytes(int(value) for value in re.findall(r"\d+", frame_bytes))
 
 
-def movie(autoplay):
-    """EN: Issue loadSound and verify both callbacks on the advancing timeline.
-    RU: Вызвать loadSound и проверить оба обработчика при продвижении фильма.
+def movie(autoplay, pending_bytes=0):
+    """EN: Verify terminal callbacks or playback with pending_bytes available.
+    RU: Проверить завершение или воспроизведение при наличии pending_bytes.
     """
     begin = make("_root.speaker", "Sound")
     begin += store("_root.loaded", push(0)) + store("_root.completed", push(0))
@@ -48,8 +48,15 @@ def movie(autoplay):
     begin += invoke("_root.speaker", "loadSound", push("tone.mp3"), boolean) + b"\x17"
 
     wait = store("_root.iteration", get("_root.iteration") + push(1) + b"\x47")
-    wait += when(equal("_root.iteration", 22),
-                 require("_root.loaded", 1) + require("_root.completed", 1))
+    if pending_bytes:
+        progress = invoke("_root.speaker", "getBytesLoaded") + push(pending_bytes) + b"\x66"
+        playing = get("_root.speaker") + push("position") + b"\x4e" + push(0) + b"\x67"
+        ready = equal("_root.loaded", 0) + equal("_root.completed", 0) + b"\x10"
+        ready += progress + b"\x10" + playing + b"\x10"
+        check = when(ready + b"\x12", fail("MP3 must play while HTTP is pending"))
+    else:
+        check = require("_root.loaded", 1) + require("_root.completed", 1)
+    wait += when(equal("_root.iteration", 22), check)
     return swf([begin, wait, b"\x81\x02\0\x01\0\x06"])
 
 
@@ -81,14 +88,19 @@ def samples(player, mode, source, trace, remote):
 
 
 def main():
-    """EN: Compare local event mode with automatic playback after an HTTP response.
-    RU: Сравнить запуск локального звука с автоматическим воспроизведением после ответа HTTP.
+    """EN: Compare local PCM to split HTTP PCM and verify startup before EOF.
+    RU: Сравнить PCM из файла и HTTP и проверить запуск до конца передачи.
     """
     player = sys.argv[1]
     audio = fixture()
+    prefix = audio * 2
     if b"background_provider=no" in subprocess.check_output([player, "--version"]):
         return 77
     paths = []
+    finished = threading.Event()
+    pending = False
+    ready_resources = {"/loader.swf": movie(True), "/tone.mp3": audio}
+    pending_resources = {"/loader.swf": movie(True, len(prefix)), "/tone.mp3": prefix}
 
     class Handler(BaseHTTPRequestHandler):
         """EN: Host a same-origin SWF and MP3. RU: Разместить SWF и MP3 на одном источнике."""
@@ -99,14 +111,29 @@ def main():
         def do_GET(self):
             """EN: Serve a counted response. RU: Передать ответ с указанной длиной."""
             paths.append(self.path)
-            content = {"/loader.swf": movie(True), "/tone.mp3": audio}.get(self.path)
+            resources = pending_resources if pending else ready_resources
+            content = resources.get(self.path)
             if content is None:
                 self.send_error(404)
                 return
+            held = pending and self.path == "/tone.mp3"
             self.send_response(200)
-            self.send_header("Content-Length", str(len(content)))
+            self.send_header("Content-Length", str(len(content) + (len(audio) if held else 0)))
             self.end_headers()
-            self.wfile.write(content)
+            if held:
+                # EN: Keep the last MPEG packets out of the response until the player exits.
+                # RU: Удержать последние пакеты MPEG до завершения работы плеера.
+                self.wfile.write(content)
+                finished.wait(8)
+            elif self.path == "/tone.mp3":
+                # EN: Delay part of the MP3 so arrival boundaries differ from MPEG frame boundaries.
+                # RU: Задержать часть MP3, чтобы границы порций отличались от границ кадров MPEG.
+                split = len(content) * 3 // 4
+                self.wfile.write(content[:split])
+                finished.wait(0.18)
+                self.wfile.write(content[split:])
+            else:
+                self.wfile.write(content)
 
     with tempfile.TemporaryDirectory(prefix="flashvm-external-mp3-") as directory:
         root = Path(directory)
@@ -124,6 +151,7 @@ def main():
                         continue
                     url = f"http://127.0.0.1:{server.server_port}/loader.swf"
                     paths.clear()
+                    finished.clear()
                     remote_pcm = samples(player, mode, url, root / (mode + "-http"), True)
                     if paths != ["/loader.swf", "/tone.mp3"]:
                         raise AssertionError(paths)
@@ -131,6 +159,16 @@ def main():
                         baseline = local_pcm
                     if remote_pcm != local_pcm or baseline != local_pcm:
                         raise AssertionError("external MP3 PCM differs across transports or execution modes")
+                    paths.clear()
+                    finished.clear()
+                    pending = True
+                    try:
+                        samples(player, mode, url, root / (mode + "-pending"), True)
+                    finally:
+                        finished.set()
+                        pending = False
+                    if paths != ["/loader.swf", "/tone.mp3"]:
+                        raise AssertionError(paths)
             finally:
                 server.shutdown()
                 thread.join(timeout=3)

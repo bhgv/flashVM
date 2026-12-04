@@ -202,7 +202,7 @@ void bind(FVM_Object *prototype, bool xml)
 
 /* [GC:] EN/RU: See data_internal.hpp. / См. data_internal.hpp. */
 FVM_Result request(FVM_Context *context, FVM_Object *target, const FVM_Value &url, FVM_Value *out,
-    const FVM_AVM1DataRequestInfo *post)
+    const FVM_AVM1DataRequestInfo *post, unsigned int get_flags)
 {
     fvm_value_boolean(out, 0);
     FVM_Object *data = state(context, target);
@@ -223,7 +223,7 @@ FVM_Result request(FVM_Context *context, FVM_Object *target, const FVM_Value &ur
     if (context->avm1_data.request_ex)
     {
         FVM_AVM1DataRequestInfo get = {sizeof(get), url.string, size, FVM_AVM1_DATA_GET, 0, 0, 0, 0,
-            target->resource_kind == FVM_RESOURCE_NET_STREAM ? FVM_AVM1_DATA_STREAM_BODY : 0U};
+            get_flags | (target->resource_kind == FVM_RESOURCE_NET_STREAM ? FVM_AVM1_DATA_STREAM_BODY : 0U)};
         result = context->avm1_data.request_ex(context, target, post ? post : &get, serial, context->avm1_data.userdata);
     }
     else
@@ -289,7 +289,7 @@ extern "C" FVM_Result fvm_avm1_data_update(FVM_Context *context, FVM_Object *tar
     {
         FVM_NativeCallGuard guard(context);
         FVM_Object *data = fvm_data::state(context, target);
-        if (!data)
+        if (!data || (target->resource_kind == FVM_RESOURCE_LINKED_SOUND && context->movieclip_sound_busy))
         {
             return FVM_INVALID_ARGUMENT;
         }
@@ -315,6 +315,10 @@ extern "C" FVM_Result fvm_avm1_data_update(FVM_Context *context, FVM_Object *tar
         }
         if (phase == FVM_AVM1_DATA_CHUNK)
         {
+            if (target->resource_kind == FVM_RESOURCE_LINKED_SOUND)
+            {
+                return fvm_external_sound_chunk(context, target, bytes, size);
+            }
             return target->resource_kind == FVM_RESOURCE_NET_STREAM ?
                 fvm_net::received(context, target, bytes, size, phase) : FVM_INVALID_ARGUMENT;
         }

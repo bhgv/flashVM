@@ -109,6 +109,7 @@ static FVM_Result submit_linked_voice(FVM_DesktopAudio *audio, FVM_SWFSoundVoice
         slot->ticket = request->ticket;
         slot->sound_id = request->sound_id;
         slot->end_frame = cursor + duration;
+        slot->streaming = request->stream_open != 0;
         request->outcome = FVM_SCRIPT_SOUND_PENDING;
     }
     return result;
@@ -126,9 +127,19 @@ static FVM_Result poll_completion(FVM_DesktopAudio *audio, FVM_ScriptSoundReques
     {
         return FVM_OK;
     }
+    if (slot->streaming && fvm_script_sound_mixer_stream_active(audio->mixer, request->instance))
+    {
+        request->outcome = FVM_SCRIPT_SOUND_PENDING;
+        return FVM_OK;
+    }
     result = completion_clock(audio, &played, &cursor);
     if (result == FVM_OK)
     {
+        if (slot->streaming)
+        {
+            slot->end_frame = cursor; /* The retired voice's final PCM is already mixed. */
+            slot->streaming = 0;
+        }
         request->outcome = FVM_SCRIPT_SOUND_PENDING;
         if (played >= slot->end_frame)
         {

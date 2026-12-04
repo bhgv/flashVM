@@ -175,7 +175,7 @@ FVM_Result attach(FVM_Context *context, FVM_Object *self, unsigned int argc, con
 {
     FVM_Object *data = sound_state(self), *root = 0;
     unsigned int id = 0;
-    if (!data || !argc)
+    if (!data || !argc || context->movieclip_sound_busy)
     {
         return FVM_OK;
     }
@@ -246,7 +246,7 @@ FVM_Result stop(FVM_Context *context, FVM_Object *self, unsigned int argc, const
 {
     FVM_Object *data = sound_state(self), *root = 0;
     unsigned int id = 0;
-    if (!data)
+    if (!data || context->movieclip_sound_busy)
     {
         return FVM_OK;
     }
@@ -284,7 +284,7 @@ FVM_Result position(FVM_Context *context, FVM_Object *self, unsigned int, const 
 {
     FVM_Object *data = sound_state(self);
     FVM_ScriptSoundRequest request = {};
-    if (!data || (!data->indexed[SOURCE].object && !external_pcm(self, request)))
+    if (!data || (!data->indexed[SOURCE].object && !external_playing(self) && !external_pcm(self, request)))
     {
         return FVM_OK;
     }

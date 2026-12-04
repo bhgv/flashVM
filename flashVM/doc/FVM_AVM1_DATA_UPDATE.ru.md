@@ -21,11 +21,11 @@ FVM_Result fvm_avm1_data_update(FVM_Context *context, FVM_Object *target,
 | [`FVM_AVM1_DATA_COMPLETE`](../include/flashvm/avm1_data.h#L14) | Заимствованное тело, ноль для пустого тела | Длина тела в байтах. Задаёт итоговый размер и передаёт текст UTF-8/WTF-8 в `onData`. Тело свыше 1 МиБ и некорректный текст приводят к ошибке загрузки. |
 | [`FVM_AVM1_DATA_FAILED`](../include/flashvm/avm1_data.h#L15) | Ноль | Число байтов, принятых до ошибки. Передаёт `undefined` в `onData`. |
 | [`FVM_AVM1_DATA_HTTP_STATUS`](../include/flashvm/avm1_data.h#L16) | Ноль | Код HTTP 100–599 или ноль, если код неизвестен. В SWF 8 вызывает `onHTTPStatus` и сохраняет номер для результата. |
-| [`FVM_AVM1_DATA_CHUNK`](../include/flashvm/avm1_data.h#L17) | Заимствованная очередная непустая часть байтов | Для NetStream с флагом [`FVM_AVM1_DATA_STREAM_BODY`](../include/flashvm/avm1_data.h#L20) копирует часть FLV. Может вызвать `NetStream.Play.Start` до завершения ответа. |
+| [`FVM_AVM1_DATA_CHUNK`](../include/flashvm/avm1_data.h#L17) | Заимствованная очередная непустая часть байтов | Для NetStream с флагом [`FVM_AVM1_DATA_STREAM_BODY`](../include/flashvm/avm1_data.h#L20) копирует часть FLV и может вызвать `NetStream.Play.Start`. Для потокового Sound копирует часть MP3 и может запустить воспроизведение. Оба действия возможны до завершения ответа. |
 
 Для NetStream фаза COMPLETE передаёт всё двоичное тело FLV, включая ранее
 доставленные части. FAILED сообщает об ошибке через обработчик статуса потока.
-[Контракт NetStream](AVM1_NET_STREAM.ru.md). Для Sound тело содержит MP3, для
+[Контракт NetStream](AVM1_NET_STREAM.ru.md). Для Sound тело содержит MP3 и при COMPLETE включает все ранее переданные части. [Контракт Sound](AVM1_SOUND.ru.md). Для
 NetConnection — конверт AMF0. Ошибка HTTP-запроса AMF0 вызывает
 `NetConnection.onStatus()` без аргументов.
 [Звук](AVM1_SOUND.ru.md) · [Вызовы AMF0](AVM1_NET_REMOTING.ru.md).

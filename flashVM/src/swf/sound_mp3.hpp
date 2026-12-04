@@ -50,6 +50,13 @@ struct FVM_SWFMP3Decoder
     FVM_SWFMP3Decoder();
 
 
+    /* EN: Find a complete packet in borrowed data without changing history.
+     * Return NOT_FOUND while more bytes can complete it and final is false.
+     * RU: Найти полный пакет в заимствованных данных без изменения истории.
+     * Вернуть NOT_FOUND, если при false final ещё нужны байты. */
+    FVM_Result span(const unsigned char *data, size_t size, bool final, size_t &bytes) const;
+
+
     /* Learn free-format framing from one complete SWF block and its exact sample count.
      * Does not consume PCM/history; malformed input preserves decoder state. No allocation. */
     FVM_Result prepare_block(const unsigned char *, size_t, unsigned int samples);

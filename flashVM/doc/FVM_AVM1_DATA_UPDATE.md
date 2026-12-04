@@ -21,11 +21,11 @@ callback returns. The phase determines the use of the last two arguments.
 | [`FVM_AVM1_DATA_COMPLETE`](../include/flashvm/avm1_data.h#L14) | Borrowed body, null for an empty body | Body byte count. Updates final size and delivers UTF-8/WTF-8 text to `onData`. A body above 1 MiB or invalid text is delivered as a load failure. |
 | [`FVM_AVM1_DATA_FAILED`](../include/flashvm/avm1_data.h#L15) | Null | Received byte count before failure. Delivers `undefined` to `onData`. |
 | [`FVM_AVM1_DATA_HTTP_STATUS`](../include/flashvm/avm1_data.h#L16) | Null | HTTP status 100–599 or zero for an unknown status. In SWF 8 calls `onHTTPStatus` and keeps the serial pending for the result. |
-| [`FVM_AVM1_DATA_CHUNK`](../include/flashvm/avm1_data.h#L17) | Borrowed consecutive nonempty bytes | For NetStream with [`FVM_AVM1_DATA_STREAM_BODY`](../include/flashvm/avm1_data.h#L20), copies a portion of the FLV. This can deliver `NetStream.Play.Start` before the response completes. |
+| [`FVM_AVM1_DATA_CHUNK`](../include/flashvm/avm1_data.h#L17) | Borrowed consecutive nonempty bytes | For NetStream with [`FVM_AVM1_DATA_STREAM_BODY`](../include/flashvm/avm1_data.h#L20), copies a portion of the FLV and can deliver `NetStream.Play.Start`. For a streaming Sound it copies a portion of the MP3 and can start playback. Both can occur before response completion. |
 
 For NetStream, COMPLETE carries the full binary FLV, including any previously
 delivered chunks. FAILED reports the stream acquisition failure through its
-status callback. [NetStream contract](AVM1_NET_STREAM.md). A Sound request delivers MP3 bytes. A
+status callback. [NetStream contract](AVM1_NET_STREAM.md). A Sound request delivers MP3 bytes. Its COMPLETE body includes any chunks already delivered for streaming. [Sound contract](AVM1_SOUND.md). A
 NetConnection request delivers an AMF0 envelope. A failed AMF0 HTTP request
 calls `NetConnection.onStatus()` with no arguments.
 [Sound](AVM1_SOUND.md) · [AMF0 calls](AVM1_NET_REMOTING.md).

@@ -9,7 +9,7 @@
 ## Назначение и владение
 
 C89 API [swf_sound_mixer.h](../include/flashvm/swf_sound_mixer.h) объединяет
-независимые снимки [`FVM_SWFSoundVoice`](../src/swf/sound_voice.cpp#L14) в один native signed-16 PCM поток. В отличие
+независимые снимки [`FVM_SWFSoundVoice`](../src/swf/sound_voice.cpp#L15) в один native signed-16 PCM поток. В отличие
 от [`fvm_swf_sound_event_submit`](../include/flashvm/swf_sound.h#L196), голоса продолжают играть между чтениями и
 смешиваются в одном выходном буфере. События явно передаёт хост. MovieClip и
 системный аудиовыход автоматически этого не делают.
@@ -179,5 +179,5 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_swf_sound_mixer_submit` | function | [include/flashvm/swf_sound_mixer.h:95](../include/flashvm/swf_sound_mixer.h#L95) |
 | `fvm_swf_sound_voice_open` | function | [include/flashvm/swf_sound.h:100](../include/flashvm/swf_sound.h#L100) |
 | `FVM_SWFSoundMixerInfo` | struct | [include/flashvm/swf_sound_mixer.h:15](../include/flashvm/swf_sound_mixer.h#L15) |
-| `FVM_SWFSoundVoice` | struct | [src/swf/sound_voice.cpp:14](../src/swf/sound_voice.cpp#L14) |
+| `FVM_SWFSoundVoice` | struct | [src/swf/sound_voice.cpp:15](../src/swf/sound_voice.cpp#L15) |
 <!-- source-links:end -->

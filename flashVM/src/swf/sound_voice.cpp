@@ -3,6 +3,7 @@
 #include "sound_event_constants.h"
 #include "sound_style.hpp"
 #include "script_sound.h"
+#include "sound_voice_pcm.hpp"
 #include <cstring>
 #include <cmath>
 #include <climits>
@@ -18,11 +19,13 @@ struct FVM_SWFSoundVoice
     FVM_SWFSoundVoiceInfo info; /* Retain copied geometry and the next sequential frame position. */
     size_t segment;             /* Cache the current envelope interpolation segment across reads. */
     unsigned long script_instance; /* Native AVM1 identity or zero for an authored StartSound. */
+    size_t stream_capacity; /* Reserved PCM channel values, or zero for a finite snapshot. */
+    bool stream_open; /* The progressive producer may still add frames. */
     double gains[FVM_SCRIPT_SOUND_MATRIX_SIZE]; /* Initial stereo gains applied after conversion. */
 
 
     /* Initialize every progress field before partially fallible preparation. */
-    FVM_SWFSoundVoice() : segment(0), script_instance(0)
+    FVM_SWFSoundVoice() : segment(0), script_instance(0), stream_capacity(0), stream_open(false)
     {
         std::memset(&info, 0, sizeof(info));
         info.struct_size = sizeof(info);
@@ -188,58 +191,7 @@ fvm_swf_sound_voice_open_bounded(FVM_Context *context, size_t ordinal, size_t bu
 }
 
 
-/* EN: Copy external samples into one independently owned voice. The caller
- * supplies a validated counted PCM view through request. Honor the host byte
- * budget before allocating; no caller or VM pointer is retained.
- * RU: Скопировать внешний PCM в независимо владеющий голос. request содержит
- * проверенный буфер со счётчиком. Учесть лимит до выделения. Заимствованных
- * указателей вызывающей стороны и VM голос не сохраняет. */
-static FVM_Result prepare_pcm(const FVM_ScriptSoundRequest &request, size_t budget, FVM_SWFSoundVoice **out)
-{
-    if (request.sound_id || !request.pcm_frames || !request.pcm_rate ||
-        request.pcm_channels < FVM_SWF_SOUND_MONO_CHANNELS || request.pcm_channels > FVM_SWF_SOUND_STEREO_CHANNELS ||
-        request.pcm_frames > (size_t)-1 / sizeof(short) / request.pcm_channels ||
-        request.pcm_frames > ULONG_MAX)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    const double offset = request.seconds * request.pcm_rate;
-    const size_t first = offset < request.pcm_frames ? static_cast<size_t>(offset) : request.pcm_frames;
-    const size_t frames = request.pcm_frames - first;
-    size_t bytes = 0;
-    const FVM_Result result = voice_charge(frames, request.pcm_channels, 0, &bytes);
-    if (result != FVM_OK || bytes > budget)
-    {
-        return FVM_OUT_OF_MEMORY;
-    }
-    FVM_SWFSoundVoice *voice = 0;
-    try
-    {
-        voice = new FVM_SWFSoundVoice;
-        voice->samples.resize(frames * request.pcm_channels);
-        if (frames)
-        {
-            std::memcpy(voice->samples.begin(), request.pcm + first * request.pcm_channels,
-                voice->samples.size() * sizeof(short));
-        }
-        voice->info.flags = FVM_SWF_SOUND_EVENT_LOOPS;
-        voice->info.sample_rate = request.pcm_rate;
-        voice->info.channels = request.pcm_channels;
-        voice->info.source_first = static_cast<unsigned long>(first);
-        voice->info.frames_per_play = frames;
-        voice->info.play_count = request.plays;
-        voice->info.finished = !frames;
-        voice->script_instance = request.instance;
-        fvm_script_sound_gains(request.volume, request.transform, voice->gains);
-        *out = voice;
-        return FVM_OK;
-    }
-    catch (const std::bad_alloc &)
-    {
-        delete voice;
-        return FVM_OUT_OF_MEMORY;
-    }
-}
+#include "sound_voice_pcm.inc"
 
 
 /* EN/RU: See script_sound.h. / См. script_sound.h. */
@@ -252,6 +204,7 @@ extern "C" FVM_Result fvm_script_sound_open(FVM_Context *context, const FVM_Scri
     }
     *out = 0;
     if (!request || request->operation != FVM_SCRIPT_SOUND_START || !request->instance ||
+        (request->stream_open && !request->pcm) ||
         !(request->seconds >= 0) || !request->plays || request->plays > FVM_SCRIPT_SOUND_MAX_PLAYS)
     {
         return FVM_INVALID_ARGUMENT;
@@ -295,7 +248,7 @@ extern "C" FVM_Result fvm_swf_sound_voice_storage_info(const FVM_SWFSoundVoice *
     }
     FVM_SWFSoundVoiceStorageInfo info;
     info.struct_size = sizeof(info);
-    info.pcm_bytes = voice->samples.size() * sizeof(short);
+    info.pcm_bytes = (voice->stream_capacity ? voice->stream_capacity : voice->samples.size()) * sizeof(short);
     info.envelope_bytes = voice->points.size() * sizeof(FVM_SWFSoundEnvelope);
     info.retained_bytes = sizeof(*voice) + info.pcm_bytes + info.envelope_bytes;
     *out = info;
@@ -339,6 +292,8 @@ extern "C" FVM_Result fvm_swf_sound_voice_clone(const FVM_SWFSoundVoice *source,
         copy->info = source->info;
         copy->segment = source->segment;
         copy->script_instance = source->script_instance;
+        copy->stream_capacity = source->stream_capacity ? copy->samples.size() : 0;
+        copy->stream_open = source->stream_open;
         std::memcpy(copy->gains, source->gains, sizeof(copy->gains));
         *out = copy;
         return FVM_OK;
@@ -407,6 +362,10 @@ extern "C" FVM_Result fvm_swf_sound_voice_seek(FVM_SWFSoundVoice *voice, unsigne
     {
         return FVM_INVALID_ARGUMENT;
     }
+    if (voice->stream_capacity)
+    {
+        return FVM_UNSUPPORTED;
+    }
     bool empty = !voice->info.play_count || !voice->info.frames_per_play;
     if (empty)
     {
@@ -448,6 +407,11 @@ fvm_swf_sound_voice_read(FVM_SWFSoundVoice *voice, size_t frames, short *out, si
     if (voice->info.finished)
     {
         return FVM_NOT_FOUND;
+    }
+    if (voice->stream_capacity)
+    {
+        *written = read_progressive_pcm(*voice, frames, out);
+        return FVM_OK;
     }
     size_t count = 0;
     while (count < frames && !voice->info.finished)

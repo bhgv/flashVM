@@ -11,6 +11,7 @@
 #define FVM_SCRIPT_SOUND_TRANSFORM 3U /* Update gain on voices of one Sound instance. */
 #define FVM_SCRIPT_SOUND_POSITION 4U  /* Read the latest mixed source position. */
 #define FVM_SCRIPT_SOUND_POLL 5U      /* Observe the latest playback's completion. */
+#define FVM_SCRIPT_SOUND_APPEND 6U    /* Add decoded PCM to the current progressive voice. */
 #define FVM_SCRIPT_SOUND_INACTIVE 0U /* No tracked playback or a cancelled ticket. */
 #define FVM_SCRIPT_SOUND_PENDING 1U  /* The owner must poll this playback again. */
 #define FVM_SCRIPT_SOUND_COMPLETE 2U /* Natural completion, acknowledged once. */
@@ -40,10 +41,11 @@ typedef struct FVM_ScriptSoundRequest
     int transform[FVM_SCRIPT_SOUND_MATRIX_SIZE]; /* LL, LR, RL and RR routing percentages. */
     unsigned long ticket;   /* Unique START identity echoed by a later POLL. */
     unsigned int outcome;   /* Provider reports INACTIVE, PENDING or COMPLETE. */
-    const short *pcm;       /* Borrowed interleaved PCM during START, null for a linked sound. */
-    size_t pcm_frames;     /* Positive count of borrowed PCM frames. */
-    unsigned int pcm_rate; /* Source PCM sample rate, zero for a linked sound. */
+    const short *pcm;       /* Borrowed interleaved PCM during START or APPEND. */
+    size_t pcm_frames;      /* Count of borrowed frames, zero for an empty final APPEND. */
+    unsigned int pcm_rate;  /* Source PCM sample rate, zero for a linked sound. */
     unsigned int pcm_channels; /* One or two source channels. */
+    unsigned int stream_open;   /* START/APPEND promises more PCM until a closing APPEND. */
 } FVM_ScriptSoundRequest;
 
 /* Synchronous owner callback. May prepare native PCM, never borrow a managed object after return. */
@@ -59,6 +61,21 @@ int fvm_script_sound_has_exports(const FVM_Object *);
 FVM_Result fvm_script_sound_open(FVM_Context *, const FVM_ScriptSoundRequest *, size_t, FVM_SWFSoundVoice **);
 /* Route a prepared mixer command while the host owns the mixer lock. */
 FVM_Result fvm_script_sound_mixer_control(FVM_SWFSoundMixer *, FVM_ScriptSoundRequest *);
+
+
+/* EN: Copy request PCM into its mixer voice under the host's mixer lock. Budget
+ * bounds additional retained storage. An empty closed request seals the voice.
+ * RU: Скопировать PCM запроса в голос под блокировкой микшера. Budget ограничивает
+ * прирост хранимой памяти. Пустой закрывающий запрос завершает приём данных. */
+FVM_Result fvm_script_sound_mixer_append(FVM_SWFSoundMixer *mixer,
+    const FVM_ScriptSoundRequest *request, size_t budget);
+
+
+/* EN: Test whether instance still occupies a progressive mixer slot. Hold
+ * the same mixer lock used for submit and read. No references are retained.
+ * RU: Проверить, остался ли прогрессивный голос instance в микшере. Держать
+ * ту же блокировку, что при запуске и чтении. Ссылки не сохраняются. */
+int fvm_script_sound_mixer_stream_active(const FVM_SWFSoundMixer *mixer, unsigned long instance);
 /* Inspect the voice's numeric Sound identity and initial stereo matrix. */
 unsigned long fvm_script_sound_voice_gains(const FVM_SWFSoundVoice *, double *);
 /* Combine public volume and routing percentages without allocating. */

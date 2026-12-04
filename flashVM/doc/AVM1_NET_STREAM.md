@@ -38,7 +38,7 @@ Use `screen.smoothing` to change sampling.
 | `screen.attachVideo(stream)` | Displays that stream on the placed Video. Pass `null` to detach and clear the surface. The two objects retain their private attachment edges until detached or collected together. |
 | `stream.play(url)` | Replaces the previous request and queues a GET. The first accepted audio or video packet reports `NetStream.Play.Start`. Missing or rejected acquisition reports `NetStream.Play.StreamNotFound`. An unsupported or damaged stream reports `NetStream.Play.Failed`. |
 | `stream.pause(flag)` | Pass `true` to pause, `false` to resume, or omit the argument to toggle. |
-| `stream.seek(seconds)` | Prepares decode from the preceding keyframe and reports `NetStream.Seek.Notify`. Out-of-range positions report `NetStream.Seek.InvalidTime` and give the last available position in `details`, in seconds. The next owner polls display the resulting picture, including while paused. |
+| `stream.seek(seconds)` | Queues decode from the preceding keyframe. The owner polls present the resulting picture, including while paused, then report `NetStream.Seek.Notify`. Out-of-range positions report `NetStream.Seek.InvalidTime` and give the last available position in `details`, in seconds. |
 | `stream.close()` | Releases decoder and source data and fences late responses. Use the Video's `clear()` to remove its current picture. |
 | `stream.time` | Committed playback time in seconds, updated at owner polls. |
 | `stream.bytesLoaded` and `stream.bytesTotal` | Counted response progress and final source bytes. |
@@ -47,12 +47,19 @@ Use `screen.smoothing` to change sampling.
 | `stream.bufferTime` | Read-only requested buffer lead in seconds. |
 | `stream.onMetaData = function(info) { … }` | Receives the first recognized AMF0 metadata object or ECMA array. Its properties come from the FLV author. |
 
-`NetStream.Buffer.Empty` reports a wait for more data, and
-`NetStream.Buffer.Full` reports that the playhead can advance again.
-`NetStream.Buffer.Flush` marks the successful end of transfer. The last
-frame stays visible after one `NetStream.Play.Stop` at natural completion. Each status object contains `code`
-and `level`. Instances of the two classes are visible in SWF 6 and later.
-This file playback path is available in SWF 7 and 8.
+The first playable packet produces `NetStream.Play.Start`. Once the buffer
+can sustain playback, the stream sends `NetStream.Buffer.Full`. A stall
+after playback begins sends `NetStream.Buffer.Empty`, followed by
+`NetStream.Buffer.Full` when more playable data arrives. Initial buffering
+can show the first picture and deliver metadata before the playhead advances.
+
+At natural completion, the successful download has been consumed and the
+stream sends `NetStream.Buffer.Flush`, `NetStream.Play.Stop` and
+`NetStream.Buffer.Empty` in that order. The last frame stays visible.
+A handler that starts another source or seeks cancels the rest of the
+previous completion sequence. Each status object contains `code` and
+`level`. The two classes appear in SWF 6 and later, and this file playback
+path is available in SWF 7 and 8.
 
 An embedding host installs its existing [`fvm_avm1_set_data_request_ex`](../include/flashvm/avm1_data.h#L77)
 sink. The sink pins its destination and later reports a raw FLV body at
@@ -81,8 +88,17 @@ decoded audio within its configured memory budget. At most 65,535 video
 packets, eight video decodes per owner poll and sixteen attached displays are
 supported. The owner submits at most 250 ms of PCM per slice, or at most
 100 ms while the response is pending. RTMP, publishing, audio clip routing
-and camera input are outside this file playback path. Full event ordering
-parity with Adobe Flash Player remains to be measured.
+and camera input are outside this file playback path.
+
+The completed-file sequence is covered by the FlashVM playback regression
+and by a preserved SWF 8 playback transcript. The seek fixture's harness
+changed the ordering around `onMetaData` and `Buffer.Full`. FlashVM
+delivers metadata before the playhead advances, as described in the
+ActionScript 2.0 reference. Timing across original player releases still
+requires direct measurement.
+[ActionScript 2.0 reference](https://open-flash.github.io/mirrors/as2-language-reference/NetStream.html) ·
+[Preserved playback transcript](https://github.com/ruffle-rs/ruffle/blob/4944d81dd75c5e3441b268772c6cb46d5dd3c313/tests/tests/swfs/avm1/netstream_play_flv/output.txt) ·
+[Seek harness change](https://github.com/ruffle-rs/ruffle/commit/81740d09f73d7846921b32a01ab5d5f4414962f2)
 
 [Class bindings](../src/standard/connection/net_stream_class.cpp) ·
 [Owner playback](../src/standard/connection/net_stream_playback.cpp) ·

@@ -9,7 +9,7 @@ not retain or access a VM. Supported MP3 voices use effective source geometry.
 ## Purpose and ownership
 
 The C89 API in [swf_sound_mixer.h](../include/flashvm/swf_sound_mixer.h) combines
-independent [`FVM_SWFSoundVoice`](../src/swf/sound_voice.cpp#L14) snapshots into one native signed-16 stream. Unlike
+independent [`FVM_SWFSoundVoice`](../src/swf/sound_voice.cpp#L15) snapshots into one native signed-16 stream. Unlike
 [`fvm_swf_sound_event_submit`](../include/flashvm/swf_sound.h#L196), it keeps voices playing across successive reads and
 mixes overlapping voices into the same buffer. Events are delivered explicitly by
 the host. Neither MovieClip frame progression nor an OS audio callback invokes it
@@ -189,5 +189,5 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_swf_sound_mixer_submit` | function | [include/flashvm/swf_sound_mixer.h:95](../include/flashvm/swf_sound_mixer.h#L95) |
 | `fvm_swf_sound_voice_open` | function | [include/flashvm/swf_sound.h:100](../include/flashvm/swf_sound.h#L100) |
 | `FVM_SWFSoundMixerInfo` | struct | [include/flashvm/swf_sound_mixer.h:15](../include/flashvm/swf_sound_mixer.h#L15) |
-| `FVM_SWFSoundVoice` | struct | [src/swf/sound_voice.cpp:14](../src/swf/sound_voice.cpp#L14) |
+| `FVM_SWFSoundVoice` | struct | [src/swf/sound_voice.cpp:15](../src/swf/sound_voice.cpp#L15) |
 <!-- source-links:end -->

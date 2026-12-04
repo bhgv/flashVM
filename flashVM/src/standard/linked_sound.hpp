@@ -21,4 +21,11 @@ FVM_NativeFunction fvm_linked_sound_callback_from_id(unsigned long);
  * the Sound.onLoad callback. RU: Передать двоичные данные или отказ после
  * проверки serial у владельца. Скопировать звук до возврата; возможен onLoad. */
 FVM_Result fvm_external_sound_received(FVM_Context *, FVM_Object *, const void *, size_t, bool);
+
+
+/* [GC:] EN: Consume the next borrowed sound body chunk after the owner checked its serial.
+ * Submit complete PCM frames without issuing a terminal script callback.
+ * RU: Принять очередную порцию звуковых данных после проверки serial владельцем.
+ * Передать готовые кадры PCM без завершающего вызова скрипта. */
+FVM_Result fvm_external_sound_chunk(FVM_Context *, FVM_Object *, const void *, size_t);
 #endif

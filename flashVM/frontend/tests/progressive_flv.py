@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 bhgv
-"""EN: Verify that the desktop player presents FLV while the HTTP body is pending.
-RU: Проверить вывод FLV настольным плеером до окончания ответа HTTP.
+"""EN: Check FLV presentation before HTTP EOF and ordered completion events.
+RU: Проверить вывод FLV до завершения HTTP и порядок событий окончания.
 """
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import os
@@ -12,7 +12,7 @@ import threading
 import zlib
 
 from async_loading import equal, get, when
-from child_loading import method_call, push
+from child_loading import method_call, push, require
 from data_object_loading import make
 from movie_loader_class import handler, invoke, store
 from smoke import rect, tag
@@ -36,9 +36,9 @@ def metadata():
     return flv_tag(18, data, 0)
 
 
-def movie():
-    """EN: Check the authored Video receives pixels before EOF.
-    RU: Проверить, что экземпляр Video получает пиксели до конца ответа.
+def movie(body_size):
+    """EN: Expect held playback with body_size zero, otherwise verify successful EOF.
+    RU: При нулевом body_size проверить частичный вывод, иначе успешное завершение.
     """
     header = rect(0, 640, 0, 640) + struct.pack("<HH", 24 * 256, 3)
     video = tag(60, struct.pack("<HHHHBB", 1, 0, 7, 9, 0, 0))
@@ -49,13 +49,23 @@ def movie():
     setup += invoke("_root.display", "attachVideo", get("_root.stream")) + b"\x17"
     setup += handler("_root.stream", "onMetaData", ("info",),
                      store("_root.duration", get("info") + push("duration") + b"\x4e"))
-    setup += method_call("_root.stream", "play", "video.flv")
+    if body_size:
+        setup += store("_root.events", push(""))
+        code = get("info") + push("code") + b"\x4e"
+        level = get("info") + push("level") + b"\x4e"
+        record = get("_root.events") + code + b"\x47" + push("/") + b"\x47" + level + b"\x47"
+        setup += handler("_root.stream", "onStatus", ("info",), store("_root.events", record + push("\n") + b"\x47"))
+    setup += method_call("_root.stream", "play", "complete.flv" if body_size else "video.flv")
     setup += store("_root.iteration", push(0))
     wait = store("_root.iteration", get("_root.iteration") + push(1) + b"\x47")
-    ready = equal("_root.display.width", 1) + equal("_root.stream.bytesTotal", 0) + b"\x10"
+    ready = equal("_root.display.width", 1) + equal("_root.stream.bytesTotal", body_size) + b"\x10"
     ready += equal("_root.duration", 1) + b"\x10"
-    wait += when(equal("_root.iteration", 70),
-                 when(ready + b"\x12", push("FLV picture and metadata must arrive before EOF") + b"\x2a"))
+    check = when(ready + b"\x12", push("FLV picture, metadata or transfer length is incorrect") + b"\x2a")
+    if body_size:
+        events = "".join("NetStream." + code + "/status\n" for code in (
+            "Play.Start", "Buffer.Full", "Buffer.Flush", "Play.Stop", "Buffer.Empty"))
+        check += require("_root.events", events)
+    wait += when(equal("_root.iteration", 70), check)
     body = header + video + placement
     for actions in (setup, wait, b"\x81\x02\0\x01\0\x06"):
         body += tag(12, actions + b"\0") + tag(1)
@@ -74,6 +84,13 @@ def main():
     requested = threading.Event()
     first = b"FLV\x01\x01\0\0\0\x09\0\0\0\0" + metadata() + picture(b"\0\0\xff", 0)
     last = picture(b"\0\xff\0", 40)
+    body_length = len(first) + len(last)
+    resources = {
+        "/start.swf": movie(0),
+        "/complete.swf": movie(body_length),
+        "/video.flv": first,
+        "/complete.flv": first + last,
+    }
 
     class Handler(BaseHTTPRequestHandler):
         """EN: Serve a delayed FLV. RU: Выдать FLV с задержкой между кадрами."""
@@ -85,13 +102,16 @@ def main():
             """EN: Keep the FLV response pending while the SWF checks the first frame.
             RU: Удержать ответ FLV, пока SWF проверяет первый кадр.
             """
-            is_flv = self.path == "/video.flv"
-            part = first if is_flv else movie()
+            held = self.path == "/video.flv"
+            part = resources.get(self.path)
+            if part is None:
+                self.send_error(404)
+                return
             self.send_response(200)
-            self.send_header("Content-Length", str(len(part) + (len(last) if is_flv else 0)))
+            self.send_header("Content-Length", str(body_length if held else len(part)))
             self.end_headers()
             self.wfile.write(part)
-            if is_flv:
+            if held:
                 requested.set()
                 if finish_response.wait(8):
                     try:
@@ -102,21 +122,27 @@ def main():
     with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         worker = threading.Thread(target=server.serve_forever, daemon=True)
         worker.start()
-        url = f"http://127.0.0.1:{server.server_port}/start.swf"
+        url = f"http://127.0.0.1:{server.server_port}"
         env = dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_RENDER_DRIVER="software", NO_PROXY="127.0.0.1")
-        command = [player, mode, "--async-loads", "--frames", "200", "--fps", "100", "--mute", "--loads", "2", url]
+        command = [player, mode, "--frames", "200", "--fps", "100", "--mute", "--loads", "2"]
         try:
-            process = subprocess.run(command, env=env, capture_output=True, text=True, timeout=12)
+            process = subprocess.run(command + ["--async-loads", url + "/start.swf"],
+                                     env=env, capture_output=True, text=True, timeout=12)
+            output = process.stdout + process.stderr
+            if mode == "--jit" and "requested JIT backend unavailable" in output:
+                return 77
+            if process.returncode or not requested.is_set():
+                raise AssertionError(output)
+            finish_response.set()
+            complete = subprocess.run(command + ["--background-loads", url + "/complete.swf"],
+                                      env=env, capture_output=True, text=True, timeout=12)
+            if complete.returncode:
+                raise AssertionError(complete.stdout + complete.stderr)
         finally:
             finish_response.set()
             server.shutdown()
             worker.join(timeout=3)
-    output = process.stdout + process.stderr
-    if mode == "--jit" and "requested JIT backend unavailable" in output:
-        return 77
-    if process.returncode or not requested.is_set():
-        raise AssertionError(output)
-    print("PASS first decoded ScreenVideo picture and AMF0 metadata before HTTP EOF")
+    print("PASS FLV picture and metadata before HTTP EOF and ordered playback completion")
     return 0
 
 

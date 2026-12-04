@@ -28,10 +28,10 @@ void bind(FVM_Object *prototype, bool xml);
 FVM_Object *state(FVM_Context *context, FVM_Object *object);
 
 
-/* [GC:] EN: Queue a counted GET for target; write a Boolean acceptance result to out.
- * RU: Поставить GET к target в очередь и записать в out результат принятия. */
+/* [GC:] EN: Queue a counted request for target. Use get_flags on a GET and write acceptance to out.
+ * RU: Поставить запрос к target в очередь. Применить get_flags для GET и записать результат в out. */
 FVM_Result request(FVM_Context *context, FVM_Object *target, const FVM_Value &url, FVM_Value *out,
-    const FVM_AVM1DataRequestInfo *post = 0);
+    const FVM_AVM1DataRequestInfo *post = 0, unsigned int get_flags = 0);
 
 
 /* [GC:] EN: Collect validated headers from sender and queue its text body for target.
