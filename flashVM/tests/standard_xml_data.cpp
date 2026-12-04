@@ -4,6 +4,7 @@
  */
 #include "flashvm/avm1_data.h"
 #include "flashvm/gc.h"
+#include "flashvm/property.h"
 #include "flashvm/serialization.h"
 #include "flashvm/standard.h"
 #include <cstdio>
@@ -73,6 +74,27 @@ FVM_Object *xml(FVM_Context *context, const char *input)
     expect(fvm_construct(context, "XML", 1, &arg, &out) == FVM_OK && out &&
         fvm_gc_pin(context, out) == FVM_OK, "construct XML");
     return out;
+}
+
+
+/* EN: Verify that the first construction initializes defaults only once per prototype.
+ * RU: Проверить, что первое создание устанавливает свойства прототипа ровно один раз. */
+void lazy_prototype(FVM_Context *context)
+{
+    FVM_Value klass;
+    expect(fvm_get_global(context, "XML", &klass) == FVM_OK && klass.type == FVM_VALUE_OBJECT, "XML class");
+    const FVM_Value proto = read(context, klass.object, "prototype");
+    expect(proto.type == FVM_VALUE_OBJECT && read(context, proto.object, "status").type == FVM_VALUE_UNDEFINED,
+        "no default status before the first document");
+    FVM_Object *doc = xml(context, "<first />");
+    expect(read(context, proto.object, "status").type == FVM_VALUE_NUMBER, "initialize prototype on construction");
+    fvm_gc_unpin(context, doc);
+    int deleted = 0;
+    expect(fvm_object_delete(context, proto.object, "status", &deleted) == FVM_OK && deleted,
+        "delete default prototype status");
+    doc = xml(context, "<second />");
+    expect(read(context, proto.object, "status").type == FVM_VALUE_UNDEFINED, "preserve a deleted default");
+    fvm_gc_unpin(context, doc);
 }
 
 
@@ -262,6 +284,7 @@ int main()
     expect(fvm_config_init(&config) == FVM_OK && fvm_runtime_create(&config, &runtime) == FVM_OK, "runtime");
     expect(fvm_context_create(runtime, &first) == FVM_OK && fvm_context_create(runtime, &second) == FVM_OK &&
         fvm_standard_install(first) == FVM_OK && fvm_standard_install(second) == FVM_OK, "standard library");
+    lazy_prototype(first);
     tree(first, second);
     requests(first);
     versions(first);

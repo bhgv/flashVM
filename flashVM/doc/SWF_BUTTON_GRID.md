@@ -23,8 +23,9 @@ From SWF 6, an authored button has a `Button.prototype` that inherits from
 `Object.prototype`. Scripts can check `button instanceof Button` and read
 its transform, bounds, parent and `getDepth()`. SWF 8 scripts can set
 `button.blendMode` using a name such as `"multiply"` or its numeric selector.
-The getter returns the name. Button filter assignment and bitmap caching are
-open. [Scene effects](SWF_SCENE_CONTROLS.md)
+The getter returns the name. In SWF 8, `button.filters` takes an array of
+filter objects and copies their parameters. Bitmap caching remains open.
+[Assign filters](AVM1_DISPLAY_FILTERS.md)
 
 `SetTabIndex` applies to the instance at the named depth and updates the
 authored order after a seek. Tab and Shift+Tab navigate the focusable scene.

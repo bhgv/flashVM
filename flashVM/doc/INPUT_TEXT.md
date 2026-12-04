@@ -2,7 +2,7 @@
 
 [Русский](INPUT_TEXT.ru.md) · [Input API](INPUT_API.md) · [Authored text](SWF_AUTHORED_TEXT.md)
 
-Both functions take a live [`FVM_Context`](../src/core/runtime.hpp#L263) on its owning VM thread and are
+Both functions take a live [`FVM_Context`](../src/core/runtime.hpp#L279) on its owning VM thread and are
 declared in `flashvm/input.h`. The host sends platform key events through its
 keyboard path and commits composed text as UTF-8 separately.
 
@@ -17,7 +17,7 @@ Source line links describe the current checkout, including in historical notes.
 
 | Символ / Symbol | Вид / Kind | Исходник / Source |
 | --- | --- | --- |
-| `FVM_Context` | struct | [src/core/runtime.hpp:263](../src/core/runtime.hpp#L263) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:279](../src/core/runtime.hpp#L279) |
 | `fvm_input_accepts_text` | function | [include/flashvm/input.h:102](../include/flashvm/input.h#L102) |
 | `fvm_input_dispatch_text` | function | [include/flashvm/input.h:111](../include/flashvm/input.h#L111) |
 <!-- source-links:end -->

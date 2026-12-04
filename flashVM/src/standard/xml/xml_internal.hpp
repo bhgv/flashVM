@@ -146,6 +146,16 @@ FVM_Result parse_into(FVM_Context *context, FVM_Object *document, FVM_Object *no
 FVM_Result parse(FVM_Context *context, FVM_Object *document, const FVM_Value &input);
 
 
+/* [GC:] EN: Construct a document, including the selected prototype's first-use defaults.
+ * RU: Создать документ и при первом использовании заполнить свойства выбранного прототипа. */
+FVM_Result construct_document(FVM_Context *, FVM_Object *, unsigned int, const FVM_Value *, FVM_Value *, void *);
+
+
+/* [GC:] EN: Invoke XML as a function or initialize an existing receiver during super().
+ * RU: Вызвать XML как функцию или инициализировать существующий receiver при super(). */
+FVM_Result invoke_document(FVM_Context *, FVM_Object *, unsigned int, const FVM_Value *, FVM_Value *, void *);
+
+
 /* EN: Decode XML's predefined and numeric entities into owned UTF-8 bytes.
  * RU: Декодировать стандартные и числовые ссылки XML в новый буфер UTF-8. */
 FVM_Result unescape(const char *source, size_t size, fvm_detail::vector<char> &bytes);

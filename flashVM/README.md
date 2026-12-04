@@ -1,6 +1,6 @@
 [Authored SWF text](doc/SWF_AUTHORED_TEXT.md) · [Buttons and Scale9](doc/SWF_BUTTON_GRID.md) · [Scene controls, masks and effects](doc/SWF_SCENE_CONTROLS.md) · [Embedded video](../examples/firststeps/video/README.md)
 
-[ActionScript XML and LoadVars](doc/AVM1_XML_DATA.md) · [SWF 1–8 compatibility](doc/SWF8_ROADMAP.md)
+[ActionScript XML and LoadVars](doc/AVM1_XML_DATA.md) · [MovieClipLoader](doc/AVM1_MOVIE_LOADER.md) · [Display filters](doc/AVM1_DISPLAY_FILTERS.md) · [SWF 1–8 compatibility](doc/SWF8_ROADMAP.md)
 
 [Detached AVM1 workers / Отдельные AVM1-потоки](doc/WORKER_FUNCTION.md) · [RU](doc/WORKER_FUNCTION.ru.md)
 
@@ -10,7 +10,7 @@
 
 [Exclusive binary file creation / Эксклюзивное создание](doc/EXCLUSIVE_FILES.md)
 
-Development version **0.1939** (see [VERSION.txt](VERSION.txt)). New commit subjects
+Development version **0.1940** (see [VERSION.txt](VERSION.txt)). New commit subjects
 start with `v<version> ` and an English description. Increase the subversion before each
 commit and append `-v<version>` before `.zip` in delivered source/Git archive names.
 

@@ -19,6 +19,7 @@
 #include "flashvm/gc.h"
 #include "flashvm/avm1.h"
 #include "flashvm/avm1_data.h"
+#include "flashvm/avm1_movie_loader.h"
 #include "flashvm/execution.h"
 #include "flashvm/broadcaster.h"
 #include "flashvm/input.h"

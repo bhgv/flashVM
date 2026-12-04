@@ -16,6 +16,7 @@
 #include "xml/xml_internal.hpp"
 #include "data/data_internal.hpp"
 #include "movieclip_button.hpp"
+#include "movie_loader.hpp"
 #include "string_state.hpp"
 #include "global_parsing.hpp"
 #include "url_encoding.hpp"
@@ -1260,6 +1261,7 @@ extern "C" FVM_Result fvm_standard_install(FVM_Context *c)
                                "Date",
                                "Function",
                                "MovieClip",
+                               "MovieClipLoader",
                                "Button",
                                "XML",
                                "XMLNode",
@@ -1599,6 +1601,12 @@ extern "C" FVM_Result fvm_standard_install(FVM_Context *c)
             return result;
         }
         attributes["Button"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_BUTTON_CLASS_VERSION;
+        result = fvm_movie_loader_stage(c, globals);
+        if (result != FVM_OK)
+        {
+            return result;
+        }
+        attributes["MovieClipLoader"] = FVM_PROPERTY_BUILTIN_FLAGS | FVM_MOVIE_LOADER_VERSION_FLAGS;
         /* [GC:] Stage geometry namespace/captures before standard globals are published. */
         result = fvm_geometry_stage(c, globals, constructors);
         if (result != FVM_OK)

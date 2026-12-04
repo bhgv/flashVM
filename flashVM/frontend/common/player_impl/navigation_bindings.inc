@@ -87,7 +87,11 @@ static FVM_Result install_load_functions(FVM_Context *context, FVM_DesktopNaviga
         status = fvm_register_function_rooted_bytes(
             context, "unloadMovieNum", strlen("unloadMovieNum"), unload_numbered_builtin, navigation, 0);
     }
-    return status == FVM_OK ? fvm_avm1_set_data_request(context, request_data, navigation) : status;
+    if (status == FVM_OK)
+    {
+        status = fvm_avm1_set_data_request(context, request_data, navigation);
+    }
+    return status == FVM_OK ? fvm_avm1_set_movie_request(context, request_observed, navigation) : status;
 }
 
 

@@ -1,6 +1,7 @@
 /* FlashVM: BitmapFilter and ColorMatrixFilter classes, atomic matrix copies and bitmap filtering.
  */
 #include "filter_state.hpp"
+#include "shade_filter.hpp"
 #include "convolution.hpp"
 #include "blur.hpp"
 #include "bitmap_region.hpp"
@@ -347,7 +348,11 @@ FVM_Result fvm_filter_stage(FVM_Context *c,
     /* [GC:] Publish the complete filter namespace into the staged flash graph. */
     flash->properties["filters"] = managed(space);
     r = fvm_convolution_stage(c, space, bindings, function_proto, constructors);
-    return r == FVM_OK ? fvm_blur_stage(c, space, bindings, function_proto, constructors) : r;
+    if (r == FVM_OK)
+    {
+        r = fvm_blur_stage(c, space, bindings, function_proto, constructors);
+    }
+    return r == FVM_OK ? fvm_shade_filter_stage(c, space, bindings, prototypes[0], function_proto, constructors) : r;
 }
 
 
@@ -374,7 +379,11 @@ unsigned long fvm_filter_callback_id(FVM_NativeFunction fn)
         }
     }
     unsigned long id = fvm_convolution_callback_id(fn);
-    return id ? id : fvm_blur_callback_id(fn);
+    if (!id)
+    {
+        id = fvm_blur_callback_id(fn);
+    }
+    return id ? id : fvm_shade_filter_callback_id(fn);
 }
 
 
@@ -386,7 +395,11 @@ FVM_NativeFunction fvm_filter_callback_from_id(unsigned long id)
         return callbacks[id - 1600];
     }
     FVM_NativeFunction fn = fvm_convolution_callback_from_id(id);
-    return fn ? fn : fvm_blur_callback_from_id(id);
+    if (!fn)
+    {
+        fn = fvm_blur_callback_from_id(id);
+    }
+    return fn ? fn : fvm_shade_filter_callback_from_id(id);
 }
 
 

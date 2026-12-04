@@ -45,10 +45,10 @@ Source line links describe the current checkout, including in historical notes.
 | `FVM_AVM1_DATA_FAILED` | macro / define | [include/flashvm/avm1_data.h:15](../include/flashvm/avm1_data.h#L15) |
 | `FVM_AVM1_DATA_PROGRESS` | macro / define | [include/flashvm/avm1_data.h:13](../include/flashvm/avm1_data.h#L13) |
 | `fvm_avm1_data_update` | function | [include/flashvm/avm1_data.h:37](../include/flashvm/avm1_data.h#L37) |
-| `FVM_Context` | struct | [src/core/runtime.hpp:263](../src/core/runtime.hpp#L263) |
+| `FVM_Context` | struct | [src/core/runtime.hpp:279](../src/core/runtime.hpp#L279) |
 | `FVM_INVALID_ARGUMENT` | enum constant | [include/flashvm/flashvm.h:47](../include/flashvm/flashvm.h#L47) |
 | `FVM_NOT_FOUND` | enum constant | [include/flashvm/flashvm.h:49](../include/flashvm/flashvm.h#L49) |
-| `FVM_Object` | struct | [src/core/runtime.hpp:134](../src/core/runtime.hpp#L134) |
+| `FVM_Object` | struct | [src/core/runtime.hpp:150](../src/core/runtime.hpp#L150) |
 | `FVM_OK` | enum constant | [include/flashvm/flashvm.h:44](../include/flashvm/flashvm.h#L44) |
 | `FVM_Result` | enum | [include/flashvm/flashvm.h:42](../include/flashvm/flashvm.h#L42) |
 <!-- source-links:end -->

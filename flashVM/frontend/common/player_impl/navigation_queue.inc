@@ -10,9 +10,13 @@ typedef struct FVM_DesktopRequest
     char *url;                       /* Owned reference copied from the VM's counted string. */
     char *base;                      /* Owned origin provenance, independent of selected target. */
     FVM_Object *target;              /* [GC:] Explicitly pinned while queued. */
+    FVM_Object *observer;            /* [GC:] Pinned MovieClipLoader, or null for a legacy request. */
     unsigned int flags;              /* Load family or private deferred unload operation. */
     unsigned long serial;            /* Nonzero for a particular request on a data object. */
     int discard;                     /* Staged cancellation decision; publication happens later. */
+    int cancelled;                   /* Owner request abandoned without waiting for the worker. */
+    int started;                     /* The MovieClipLoader start event has been dispatched. */
+    size_t received;                 /* Last observed progress delivered to the loader. */
     struct FVM_DesktopRequest *next; /* Native FIFO link. */
 } FVM_DesktopRequest;
 
@@ -59,6 +63,21 @@ static FVM_Result service_requests(FVM_Context *, FVM_DesktopNavigation *);
 static FVM_Result read_swf_library(const char *, const char *, FVM_SWFLibrarySource *, void *);
 
 
+/* [GC:] EN: Release the queue entry's counted text and explicit object pins.
+ * RU: Освободить текст записи очереди и снять закрепления объектов. */
+static void release_request(FVM_Context *context, FVM_DesktopRequest *request)
+{
+    if (request->observer)
+    {
+        fvm_gc_unpin(context, request->observer);
+    }
+    fvm_gc_unpin(context, request->target);
+    free(request->url);
+    free(request->base);
+    free(request);
+}
+
+
 /* [GC:] Release all native FIFO ownership before the corresponding context is destroyed. */
 static void discard_requests(FVM_Context *context, FVM_DesktopNavigation *navigation)
 {
@@ -84,19 +103,13 @@ static void discard_requests(FVM_Context *context, FVM_DesktopNavigation *naviga
     {
         FVM_DesktopRequest *request = navigation->active_request;
         navigation->active_request = 0;
-        fvm_gc_unpin(context, request->target);
-        free(request->url);
-        free(request->base);
-        free(request);
+        release_request(context, request);
     }
     while (navigation && navigation->head)
     {
         FVM_DesktopRequest *request = navigation->head;
         navigation->head = request->next;
-        fvm_gc_unpin(context, request->target);
-        free(request->url);
-        free(request->base);
-        free(request);
+        release_request(context, request);
     }
     if (navigation)
     {
@@ -130,20 +143,16 @@ static void abandon_active(FVM_Context *context, FVM_DesktopNavigation *navigati
     fvm_desktop_transfer_release(navigation->transfer);
     navigation->transfer = 0;
     navigation->active_request = 0;
-    fvm_gc_unpin(context, request->target);
-    free(request->url);
-    free(request->base);
-    free(request);
+    release_request(context, request);
 }
 
 
-/* [GC:] Remove one linked request after its native effects have committed or been discarded. */
-static void release_request(FVM_Context *context, FVM_DesktopRequest *request)
+/* EN: Cancel an observed transfer; its worker owner reaps it on the next terminal poll.
+ * RU: Отменить наблюдаемую загрузку. Владелец освободит её после завершения worker. */
+static void cancel_observed(FVM_DesktopNavigation *navigation)
 {
-    fvm_gc_unpin(context, request->target);
-    free(request->url);
-    free(request->base);
-    free(request);
+    navigation->active_request->cancelled = 1;
+    fvm_desktop_transfer_cancel(navigation->transfer);
 }
 
 
@@ -267,7 +276,7 @@ static FVM_Result service_unloads(FVM_Context *context, FVM_DesktopNavigation *n
         {
             return status;
         }
-        if (attached && navigation->active_request)
+        if (attached && navigation->active_request && !navigation->active_request->serial)
         {
             status =
                 fvm_movieclip_attached_to(context, navigation->active_request->target, unload->target, &cancel_active);
@@ -280,7 +289,7 @@ static FVM_Result service_unloads(FVM_Context *context, FVM_DesktopNavigation *n
         for (request = navigation->head; request != unload; request = request->next)
         {
             request->discard = 0;
-            if (attached)
+            if (attached && !request->serial)
             {
                 status = fvm_movieclip_attached_to(context, request->target, unload->target, &request->discard);
                 if (status != FVM_OK)
@@ -308,7 +317,14 @@ static FVM_Result service_unloads(FVM_Context *context, FVM_DesktopNavigation *n
         }
         if (cancel_active)
         {
-            abandon_active(context, navigation);
+            if (navigation->active_request->observer)
+            {
+                cancel_observed(navigation);
+            }
+            else
+            {
+                abandon_active(context, navigation);
+            }
         }
         previous = 0;
         request = navigation->head;

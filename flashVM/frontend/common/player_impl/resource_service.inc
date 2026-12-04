@@ -16,6 +16,112 @@ static FVM_Result deliver_data(FVM_Context *context, FVM_DesktopRequest *request
 }
 
 
+/* [GC:] EN: Install an observed download before its complete event. Failures notify the listener.
+ * RU: Установить загруженный ресурс до события завершения. Об ошибках сообщить слушателю. */
+static FVM_Result deliver_observed(FVM_Context *context, FVM_DesktopNavigation *navigation,
+    FVM_DesktopRequest *request, FVM_Result fetched, const void *bytes, size_t size, const char *location)
+{
+    FVM_Result status = fetched;
+    const char *error = "URLNotFound";
+    int attached = 0;
+    if (request->cancelled || (navigation->background && navigation->background->closed))
+    {
+        return FVM_OK;
+    }
+    if (status == FVM_OK)
+    {
+        status = fvm_movieclip_replace_resource(context, request->target, bytes, size, location, strlen(location));
+        error = "LoadNeverCompleted";
+    }
+    if (status == FVM_OUT_OF_MEMORY)
+    {
+        return status;
+    }
+    if (status != FVM_OK)
+    {
+        return fvm_avm1_movie_load_event(context, request->observer, request->target,
+            FVM_AVM1_MOVIE_LOAD_ERROR, request->received, 0, error, 0);
+    }
+    status = fvm_avm1_movie_load_event(context, request->observer, request->target,
+        FVM_AVM1_MOVIE_LOAD_PROGRESS, size, size, 0, 0);
+    if (status == FVM_OK && navigation->unload_count)
+    {
+        FVM_MovieClipContentInfo info;
+        status = service_unloads(context, navigation);
+        if (status == FVM_OK)
+        {
+            fvm_movieclip_content_info_init(&info);
+            status = fvm_movieclip_get_content_info(context, request->target, &info);
+            if (status == FVM_OK && info.format == FVM_MOVIECLIP_CONTENT_EMPTY)
+            {
+                return FVM_OK;
+            }
+        }
+    }
+    if (status == FVM_OK && !request->cancelled)
+    {
+        status = fvm_movieclip_attached_to(context, request->target, navigation->root, &attached);
+    }
+    if (status == FVM_OK && attached)
+    {
+        status = fvm_avm1_movie_load_event(context, request->observer, request->target,
+            FVM_AVM1_MOVIE_LOAD_COMPLETE, size, size, 0, 0);
+    }
+    return status;
+}
+
+
+/* EN: Classify an observed URL by its resource part so form values cannot select the transport.
+ * RU: Выбирать транспорт по части URL ресурса без учёта значений переменных. */
+static int remote_request(const char *location, int observed)
+{
+    const char *scheme = strstr(location, "://");
+    return scheme && (!observed || (size_t)(scheme - location) < strcspn(location, "?#"));
+}
+
+
+/* EN: Resolve an observed file relative to the base path before its URL suffix.
+ * RU: Разрешить путь ресурса относительно файла без учёта суффикса URL. */
+static int local_request_location(FVM_DesktopRequest *request, char *resolved)
+{
+    char *suffix = request->observer ? strpbrk(request->base, "?#") : NULL;
+    char delimiter = 0;
+    int ok;
+    if (suffix)
+    {
+        delimiter = *suffix;
+        *suffix = 0;
+    }
+    ok = local_location(request->url, request->base, resolved);
+    if (suffix)
+    {
+        *suffix = delimiter;
+    }
+    return ok;
+}
+
+
+/* EN: Open only the local file path and retain the complete URL for content setup.
+ * RU: Открыть локальный файл и сохранить полный URL для настройки содержимого. */
+static unsigned char *read_local_request(char *resolved, size_t *size, int variables, int observed)
+{
+    char *suffix = observed ? strpbrk(resolved, "?#") : NULL;
+    char delimiter = 0;
+    unsigned char *contents;
+    if (suffix)
+    {
+        delimiter = *suffix;
+        *suffix = 0;
+    }
+    contents = read_resource(resolved, size, variables);
+    if (suffix)
+    {
+        *suffix = delimiter;
+    }
+    return contents;
+}
+
+
 /* EN: Drain bounded requests after callbacks; context/navigation are owner-thread borrowed.
  * Native staged bytes are released before return; status reports actual service/import failure.
  * RU: Обработать очередь после callbacks; context/navigation borrowed в owner thread.
@@ -37,7 +143,11 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
         {
             return status;
         }
-        if (!attached)
+        if (!attached && navigation->active_request->observer)
+        {
+            cancel_observed(navigation);
+        }
+        else if (!attached)
         {
             abandon_active(context, navigation);
         }
@@ -63,6 +173,16 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
                     return status;
                 }
             }
+            else if (request->observer && !request->cancelled && request->received != view.received)
+            {
+                request->received = view.received;
+                status = fvm_avm1_movie_load_event(context, request->observer, request->target,
+                    FVM_AVM1_MOVIE_LOAD_PROGRESS, view.received, 0, 0, 0);
+                if (status != FVM_OK)
+                {
+                    return status;
+                }
+            }
             background_notice(navigation->background,
                               navigation->transfer_id,
                               kind,
@@ -78,10 +198,15 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
             status = view.result;
         }
         background_terminal(
-            navigation->background, navigation->transfer_id, kind, request->url, request->base, &view, status, 0);
+            navigation->background, navigation->transfer_id, kind, request->url, request->base, &view, status,
+            request->cancelled);
         if (request->serial)
         {
             status = deliver_data(context, request, status, view.bytes, status == FVM_OK ? view.size : view.received);
+        }
+        else if (request->observer)
+        {
+            status = deliver_observed(context, navigation, request, status, view.bytes, view.size, view.location);
         }
         else if (status == FVM_OK)
         {
@@ -98,10 +223,7 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
         fvm_desktop_transfer_release(navigation->transfer);
         navigation->transfer = 0;
         navigation->active_request = 0;
-        fvm_gc_unpin(context, request->target);
-        free(request->url);
-        free(request->base);
-        free(request);
+        release_request(context, request);
         if (status != FVM_OK)
         {
             return status;
@@ -127,12 +249,6 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
         }
         request = navigation->head;
         variables = (request->flags & FVM_AVM1_URL_LOAD_VARIABLES) != 0;
-        navigation->head = request->next;
-        if (!navigation->head)
-        {
-            navigation->tail = 0;
-        }
-        --navigation->count;
         status = FVM_OK;
         if (request->serial)
         {
@@ -142,7 +258,24 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
         {
             status = fvm_movieclip_attached_to(context, request->target, navigation->root, &attached);
         }
-        if (status != FVM_OK || !attached)
+        if (status == FVM_OK && attached && request->observer && !request->started && !request->cancelled)
+        {
+            request->started = 1;
+            status = fvm_avm1_movie_load_event(context, request->observer, request->target,
+                FVM_AVM1_MOVIE_LOAD_START, 0, 0, 0, 0);
+            if (status != FVM_OK)
+            {
+                return status;
+            }
+            continue; /* Keep queued until an onLoadStart unload or replacement is applied. */
+        }
+        navigation->head = request->next;
+        if (!navigation->head)
+        {
+            navigation->tail = 0;
+        }
+        --navigation->count;
+        if (status != FVM_OK || !attached || request->cancelled)
         {
             release_request(context, request);
             if (status != FVM_OK)
@@ -160,14 +293,15 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
             --navigation->remaining;
         }
         /* Whole-root replacement retains its textual request beyond old-context cleanup. */
-        if (status == FVM_OK && !variables && request->target == navigation->root)
+        if (status == FVM_OK && !variables && !request->observer && request->target == navigation->root)
         {
             navigation->pending = request->url;
             navigation->pending_base = request->base;
             request->url = request->base = 0;
         }
         else if (status == FVM_OK && navigation->background && navigation->background->asynchronous &&
-                 (strstr(request->url, "://") || strstr(request->base, "://")))
+                 (remote_request(request->url, request->observer != NULL) ||
+                  remote_request(request->base, request->observer != NULL)))
         {
             status = background_begin(navigation->background,
                                       request->url,
@@ -185,13 +319,18 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
             {
                 status = deliver_data(context, request, status, 0, 0);
             }
+            else if (request->observer)
+            {
+                status = deliver_observed(context, navigation, request, status, 0, 0, 0);
+            }
         }
         else if (status == FVM_OK)
         {
             memset(&download, 0, sizeof(download));
             download.status = FVM_OK;
             memset(resolved, 0, sizeof(resolved));
-            if (navigation->managed || strstr(request->url, "://") || strstr(request->base, "://"))
+            if (navigation->managed || remote_request(request->url, request->observer != NULL) ||
+                remote_request(request->base, request->observer != NULL))
             {
                 if (navigation->background)
                 {
@@ -221,13 +360,13 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
                 bytes = download.bytes;
                 size = download.size;
             }
-            else if (!local_location(request->url, request->base, resolved))
+            else if (!local_request_location(request, resolved))
             {
                 status = FVM_INVALID_ARGUMENT;
             }
             else
             {
-                file_bytes = read_resource(resolved, &size, variables);
+                file_bytes = read_local_request(resolved, &size, variables, request->observer != NULL);
                 if (!file_bytes)
                 {
                     status = FVM_ERROR;
@@ -241,6 +380,10 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
             else if (request->serial)
             {
                 status = deliver_data(context, request, status, bytes, size);
+            }
+            else if (request->observer)
+            {
+                status = deliver_observed(context, navigation, request, status, bytes, size, resolved);
             }
             else if (status == FVM_OK)
             {
@@ -261,11 +404,12 @@ static FVM_Result service_requests(FVM_Context *context, FVM_DesktopNavigation *
         {
             status = deliver_data(context, request, status, 0, 0);
         }
+        else if (request->observer)
+        {
+            status = deliver_observed(context, navigation, request, status, 0, 0, 0);
+        }
         /* [GC:] User setters have returned; drop only this queue entry's explicit root. */
-        fvm_gc_unpin(context, request->target);
-        free(request->url);
-        free(request->base);
-        free(request);
+        release_request(context, request);
         if (navigation->background && navigation->background->closed)
         {
             return FVM_OK;

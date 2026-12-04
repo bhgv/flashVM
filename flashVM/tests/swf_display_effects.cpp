@@ -4,6 +4,7 @@
  */
 #define FVM_SHAPE_FIXTURE_ONLY
 #include "swf_shape.cpp"
+#include "flashvm/serialization.h"
 #include "flashvm/swf.h"
 #include "../src/render/movie_raster.h"
 #include "../src/render/display_effects.hpp"
@@ -171,6 +172,107 @@ static void script_blend(FVM_Context *context, FVM_Object *root)
 }
 
 
+/* EN: Read one object-valued member needed by the filter fixture.
+ * RU: Прочитать свойство с объектом для проверки фильтров. */
+static FVM_Object *object_at(FVM_Context *context, FVM_Object *owner, const char *name)
+{
+    FVM_Value value;
+    expect(fvm_object_get(context, owner, name, &value) == FVM_OK && value.type == FVM_VALUE_OBJECT, name);
+    return value.object;
+}
+
+
+/* EN: Wrap a borrowed object as a fixture argument. / RU: Обернуть объект для тестового вызова. */
+static FVM_Value object_value(FVM_Object *object)
+{
+    FVM_Value value;
+    fvm_value_undefined(&value);
+    value.type = FVM_VALUE_OBJECT;
+    value.object = object;
+    return value;
+}
+
+
+/* EN: Sample beyond the placer's right edge where only the green GlowFilter can be visible.
+ * RU: Проверить пиксель правее края фигуры, где виден только зелёный GlowFilter. */
+static void verify_script_halo(FVM_Context *context, FVM_Object *root, bool active)
+{
+    unsigned char pixels[32 * 16 * 4] = {0};
+    FVM_RasterSurface target = {pixels, 32, 16, 32 * 4};
+    const FVM_Result rendered = fvm_movieclip_render(context, root, &target);
+#if !defined(FVM_HAS_AGG) && !defined(FVM_HAS_CAIRO)
+    if (rendered == FVM_UNSUPPORTED)
+    {
+        return;
+    }
+#endif
+    expect(rendered == FVM_OK, "render assigned filter");
+    const unsigned char *halo = pixels + (6 * 32 + 17) * 4;
+    expect(active ? halo[3] > 0 && halo[1] > halo[0] && halo[1] > halo[2] : halo[3] == 0,
+        "set or clear outer glow pixels");
+}
+
+
+/* EN: Exercise typed copy-in and copy-out plus graph transport of the live display effect.
+ * RU: Проверить типизированные копии при записи и чтении, а также перенос эффекта с графом сцены. */
+static void script_filters(FVM_Runtime *runtime, FVM_Context *context, FVM_Object *root)
+{
+    FVM_Value depth, child, color;
+    fvm_value_number(&depth, 2 - 16384);
+    expect(fvm_object_call(context, root, "getInstanceAtDepth", 1, &depth, &child) == FVM_OK &&
+        child.type == FVM_VALUE_OBJECT, "resolve filter target");
+    fvm_value_number(&color, 0x00ff00);
+    FVM_Object *shade = 0, *blur = 0, *list = 0;
+    expect(fvm_construct(context, "flash.filters.GlowFilter", 1, &color, &shade) == FVM_OK,
+        "construct GlowFilter");
+    FVM_Value diameters[2];
+    fvm_value_number(&diameters[0], 0);
+    fvm_value_number(&diameters[1], 0);
+    expect(fvm_construct(context, "flash.filters.BlurFilter", 2, diameters, &blur) == FVM_OK &&
+        fvm_construct(context, "Array", 0, 0, &list) == FVM_OK, "construct blur and array");
+    const FVM_Value glow = object_value(shade);
+    const FVM_Value neutral = object_value(blur);
+    FVM_Value array = object_value(list);
+    expect(fvm_object_set(context, array.object, "1", &glow) == FVM_OK &&
+        fvm_object_set(context, array.object, "0", &neutral) == FVM_OK &&
+        fvm_object_set(context, child.object, "filters", &array) == FVM_OK, "assign in numeric order");
+
+    FVM_Object *snapshot = object_at(context, child.object, "filters");
+    FVM_Object *first = object_at(context, snapshot, "0");
+    FVM_Object *copied = object_at(context, snapshot, "1");
+    FVM_Value read, clone;
+    expect(snapshot != array.object && first != neutral.object && copied != glow.object &&
+        fvm_object_get(context, first, "blurX", &read) == FVM_OK && read.number == 0 &&
+        fvm_object_call(context, copied, "clone", 0, 0, &clone) == FVM_OK &&
+        clone.type == FVM_VALUE_OBJECT && clone.object != copied &&
+        fvm_object_get(context, clone.object, "color", &read) == FVM_OK && read.number == 0x00ff00,
+        "get an independent typed copy");
+    fvm_value_number(&color, 0xff0000);
+    expect(fvm_object_set(context, glow.object, "color", &color) == FVM_OK &&
+        fvm_object_set(context, copied, "color", &color) == FVM_OK, "mutate both script copies");
+    verify_script_halo(context, root, true);
+
+    FVM_Context *receiver = 0;
+    const FVM_Value original = object_value(root);
+    FVM_Value restored;
+    unsigned char *wire = 0;
+    size_t size = 0;
+    expect(fvm_value_serialize(context, &original, &wire, &size) == FVM_OK, "serialize live filtered clip");
+    expect(fvm_context_create(runtime, &receiver) == FVM_OK && fvm_standard_install(receiver) == FVM_OK &&
+        fvm_value_deserialize(receiver, wire, size, &restored) == FVM_OK && restored.type == FVM_VALUE_OBJECT,
+        "restore live filtered clip");
+    fvm_serialized_free(wire);
+    verify_script_halo(receiver, restored.object, true);
+    fvm_context_destroy(receiver);
+
+    FVM_Object *empty = 0;
+    expect(fvm_construct(context, "Array", 0, 0, &empty) == FVM_OK, "construct empty array");
+    array = object_value(empty);
+    expect(fvm_object_set(context, child.object, "filters", &array) == FVM_OK, "clear script filters");
+    verify_script_halo(context, root, false);
+}
+
+
 /* EN: Encode one remaining filter record with independently visible output.
  * RU: Закодировать ещё один фильтр с независимо проверяемым результатом. */
 static Bytes filter_record(unsigned kind)
@@ -326,6 +428,7 @@ int main()
             if (blend && !tick)
             {
                 script_blend(context, root);
+                script_filters(runtime, context, root);
             }
         }
     }

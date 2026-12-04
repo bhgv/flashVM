@@ -40,10 +40,11 @@ static FVM_Result enqueue_request(FVM_Context *context,
                                   const FVM_Value *base,
                                   FVM_Object *target,
                                   unsigned int flags,
-                                  unsigned long serial)
+                                  unsigned long serial,
+                                  FVM_Object *observer)
 {
-    FVM_DesktopRequest *request;
-    FVM_Result status;
+    FVM_DesktopRequest *request, *prior;
+    FVM_Result status = FVM_OK;
     int attached = 0;
     if (navigation->count >= navigation->remaining)
     {
@@ -65,11 +66,20 @@ static FVM_Result enqueue_request(FVM_Context *context,
     request->url = copy_location(url, &status);
     request->base = copy_location(base, &status);
     request->target = target;
+    request->observer = observer;
     request->flags = flags;
     request->serial = serial;
     if (status == FVM_OK)
     {
         status = fvm_gc_pin(context, request->target);
+        if (status == FVM_OK && observer)
+        {
+            status = fvm_gc_pin(context, observer);
+            if (status != FVM_OK)
+            {
+                fvm_gc_unpin(context, request->target);
+            }
+        }
     }
     if (status != FVM_OK)
     {
@@ -77,6 +87,21 @@ static FVM_Result enqueue_request(FVM_Context *context,
         free(request->base);
         free(request);
         return status;
+    }
+    if (observer)
+    {
+        for (prior = navigation->head; prior; prior = prior->next)
+        {
+            if (prior->observer && prior->target == target)
+            {
+                prior->cancelled = 1;
+            }
+        }
+        prior = navigation->active_request;
+        if (prior && prior->observer && prior->target == target)
+        {
+            cancel_observed(navigation);
+        }
     }
     if (navigation->tail)
     {
@@ -92,31 +117,62 @@ static FVM_Result enqueue_request(FVM_Context *context,
 }
 
 
-/* [GC:] EN: Copy a data URL and its caller's movie origin, pinning target through delivery.
- * RU: Скопировать URL и адрес фильма вызывающего скрипта, закрепив target до доставки. */
-static FVM_Result request_data(FVM_Context *context, FVM_Object *target, const char *url, size_t size,
-                               unsigned long serial, void *userdata)
+/* [GC:] EN: Read the calling movie's URL or the initial source outside an AVM1 frame.
+ * RU: Прочитать URL вызывающего фильма или исходный адрес вне кадра AVM1. */
+static FVM_Result caller_location(FVM_Context *context, FVM_DesktopNavigation *navigation, FVM_Value *base)
 {
-    FVM_DesktopNavigation *navigation = (FVM_DesktopNavigation *)userdata;
     FVM_AVM1TargetInfo info;
-    FVM_Value text, base;
     FVM_Result status;
     info.struct_size = sizeof(info);
     status = fvm_avm1_get_target_info(context, &info);
     if (status == FVM_OK)
     {
-        status = fvm_movieclip_get_source(context, info.base_clip ? info.base_clip : navigation->root, &base);
+        status = fvm_movieclip_get_source(context, info.base_clip ? info.base_clip : navigation->root, base);
     }
-    if (status == FVM_OK && base.type != FVM_VALUE_STRING && navigation->initial_base)
+    if (status == FVM_OK && base->type != FVM_VALUE_STRING && navigation->initial_base)
     {
-        status = fvm_value_string_bytes(&base, navigation->initial_base, strlen(navigation->initial_base));
+        status = fvm_value_string_bytes(base, navigation->initial_base, strlen(navigation->initial_base));
     }
+    return status;
+}
+
+
+/* [GC:] EN: Queue a counted GET for a data object using the caller's movie origin.
+ * RU: Поставить в очередь GET для объекта данных относительно фильма вызывающего скрипта. */
+static FVM_Result request_data(FVM_Context *context, FVM_Object *target, const char *url, size_t size,
+                               unsigned long serial, void *userdata)
+{
+    FVM_DesktopNavigation *navigation = (FVM_DesktopNavigation *)userdata;
+    FVM_Value text, base;
+    FVM_Result status = caller_location(context, navigation, &base);
     if (status == FVM_OK)
     {
         status = fvm_value_string_bytes(&text, url, size);
     }
     return status == FVM_OK ?
-        enqueue_request(context, navigation, &text, &base, target, FVM_AVM1_URL_LOAD_VARIABLES, serial) : status;
+        enqueue_request(context, navigation, &text, &base, target, FVM_AVM1_URL_LOAD_VARIABLES, serial, 0) : status;
+}
+
+
+/* [GC:] EN: Queue a MovieClipLoader request, retaining both observer and exact display target.
+ * RU: Поставить запрос MovieClipLoader в очередь и закрепить слушателя и точный клип. */
+static FVM_Result request_observed(FVM_Context *context, FVM_Object *observer, FVM_Object *target,
+                                   const char *url, size_t size, void *userdata)
+{
+    FVM_DesktopNavigation *navigation = (FVM_DesktopNavigation *)userdata;
+    FVM_Value text, base;
+    FVM_Result status;
+    if (!url)
+    {
+        return unload_builtin(context, target, 0, 0, &text, navigation);
+    }
+    status = caller_location(context, navigation, &base);
+    if (status == FVM_OK)
+    {
+        status = fvm_value_string_bytes(&text, url, size);
+    }
+    return status == FVM_OK ?
+        enqueue_request(context, navigation, &text, &base, target, FVM_AVM1_URL_LOAD_TARGET, 0, observer) : status;
 }
 
 
@@ -146,7 +202,7 @@ static FVM_Result request_direct(FVM_Context *context,
     {
         return status;
     }
-    return enqueue_request(context, navigation, &text, &base, target, flags, 0);
+    return enqueue_request(context, navigation, &text, &base, target, flags, 0, 0);
 }
 
 
@@ -211,7 +267,7 @@ static FVM_Result request_movie(FVM_Context *context,
     {
         return status;
     }
-    return enqueue_request(context, navigation, args + FVM_DESKTOP_URL_URL, &base, target.object, flags, 0);
+    return enqueue_request(context, navigation, args + FVM_DESKTOP_URL_URL, &base, target.object, flags, 0, 0);
 }
 
 

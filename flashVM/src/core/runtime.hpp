@@ -26,6 +26,7 @@
 #include "flashvm/stage.h"
 #include "flashvm/input_queue.h"
 #include "flashvm/avm1_data.h"
+#include "flashvm/avm1_movie_loader.h"
 #include "../details/hash_table.hpp"
 #include "../details/string.hpp"
 #include "../details/vector.hpp"
@@ -49,6 +50,21 @@ struct FVM_AVM1DataHost
 
     /* EN: Start without a host or pending serial. / RU: Начать без транспорта и номера запроса. */
     FVM_AVM1DataHost() : request(0), userdata(0), serial(0)
+    {
+    }
+};
+
+
+/* EN: Borrow the owner-thread movie queue callback and host state.
+ * RU: Заимствовать обработчик очереди фильмов и состояние хоста. */
+struct FVM_AVM1MovieHost
+{
+    FVM_AVM1MovieRequest request; /* Borrowed queue sink, null when disabled. */
+    void *userdata;              /* Borrowed owner-thread state. */
+
+
+    /* EN: Start without a bound host. / RU: Начать без привязки к хосту. */
+    FVM_AVM1MovieHost() : request(0), userdata(0)
     {
     }
 };
@@ -381,6 +397,7 @@ struct FVM_Context
     FVM_NativeEntry avm1_url;         /* [GC:] Host URL request sink retaining its optional capture. */
     FVM_NativeEntry avm1_trace;       /* [GC:] Host ActionTrace sink retaining its optional capture. */
     FVM_AVM1DataHost avm1_data;      /* GET queue binding without owned or managed host state. */
+    FVM_AVM1MovieHost avm1_movies;  /* MovieClipLoader queue binding owned by the host. */
     fvm_detail::vector<FVM_InputRule> input_rules; /* [GC:] Rules mapping input events to callbacks. */
     fvm_detail::vector<FVM_QueuedInput>
         queued_input;                    /* Copied native input payloads; no managed edges or callback userdata. */

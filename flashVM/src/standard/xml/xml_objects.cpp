@@ -300,19 +300,17 @@ FVM_Result create(FVM_Context *context, FVM_Object *self, unsigned int argc, con
 }
 
 
-/* [GC:] EN: Use the captured class to construct XML from source or XMLNode from kind and text.
- * RU: Использовать сохранённый класс для создания XML из текста или XMLNode из типа и текста.
+/* [GC:] EN: Construct an XMLNode with the captured prototype, node kind and optional name or value.
+ * RU: Создать XMLNode из сохранённого прототипа, типа и необязательного имени или значения.
  */
-template <bool document>
-FVM_Result construct(FVM_Context *context, FVM_Object *, unsigned int argc, const FVM_Value *argv,
+FVM_Result construct_node(FVM_Context *context, FVM_Object *, unsigned int argc, const FVM_Value *argv,
     FVM_Value *out, void *userdata)
 {
     FVM_Object *klass = static_cast<FVM_Object *>(userdata);
     FVM_Object *prototype = edge(klass, "prototype");
-    FVM_Object *node_prototype = document ? edge(klass, "$nodePrototype") : prototype;
     FVM_Object *node = 0;
-    unsigned int type = document ? FVM_XML_DOCUMENT : FVM_XML_ELEMENT;
-    if (!document && argc)
+    unsigned int type = FVM_XML_ELEMENT;
+    if (argc)
     {
         double input = 0;
         const FVM_Result result = fvm_value_to_number(context, argv, &input);
@@ -322,17 +320,12 @@ FVM_Result construct(FVM_Context *context, FVM_Object *, unsigned int argc, cons
         }
         type = input == FVM_XML_TEXT ? FVM_XML_TEXT : FVM_XML_ELEMENT;
     }
-    const unsigned int source = document ? 0 : 1;
     FVM_Value text;
-    FVM_Result result = argc > source ?
-        fvm_exec_to_string(context, argv + source, &text) : fvm_value_string_bytes(&text, "", 0);
+    FVM_Result result = argc > 1 ?
+        fvm_exec_to_string(context, argv + 1, &text) : fvm_value_string_bytes(&text, "", 0);
     if (result == FVM_OK)
     {
-        result = make_node(context, prototype, node_prototype, type, document ? object(0) : text, &node);
-    }
-    if (result == FVM_OK && document && argc)
-    {
-        result = parse(context, node, text);
+        result = make_node(context, prototype, prototype, type, text, &node);
     }
     if (result == FVM_OK)
     {
@@ -356,8 +349,8 @@ struct Binding
 };
 
 const Binding bindings[] = { /* XML callback IDs, append new entries without renumbering. */
-    {4900, 0, construct<false>, false, false, 0},
-    {4901, 0, construct<true>, true, false, 0},
+    {4900, 0, construct_node, false, false, 0},
+    {4901, 0, construct_document, true, false, 0},
     {4902, "nodeType", relation_get<NODE_TYPE>, false, true, 0},
     {4903, "parentNode", relation_get<PARENT_NODE>, false, true, 0},
     {4904, "firstChild", relation_get<FIRST_CHILD>, false, true, 0},
@@ -381,7 +374,8 @@ const Binding bindings[] = { /* XML callback IDs, append new entries without ren
     {4922, "createTextNode", create<FVM_XML_TEXT>, true, false, 0},
     {4923, "nodeName", label_get<false>, false, true, 0},
     {4924, "nodeValue", label_get<true>, false, true, 0},
-    {4925, 0, label_set, false, false, 0}};
+    {4925, 0, label_set, false, false, 0},
+    {4926, 0, invoke_document, true, false, 0}};
 }
 
 
@@ -421,6 +415,10 @@ FVM_Result fvm_xml_stage(FVM_Context *context, fvm_xml::Properties &globals)
         entry.root = klass;
         entry.userdata = klass;
         klass->constructable = klass->invocable = entry;
+        if (i)
+        {
+            klass->invocable.callback = invoke_document;
+        }
         globals[classes[i]] = object(klass);
     }
     for (size_t i = 2; i < sizeof(bindings) / sizeof(bindings[0]); ++i)
@@ -449,10 +447,6 @@ FVM_Result fvm_xml_stage(FVM_Context *context, fvm_xml::Properties &globals)
         prototypes[0]->accessors[labels[i]].setter = label_set;
         prototypes[0]->attributes[labels[i]] = FVM_PROPERTY_BUILTIN_FLAGS;
     }
-    FVM_Value flag;
-    fvm_value_boolean(&flag, 0);
-    prototypes[1]->properties["ignoreWhite"] = flag;
-    prototypes[1]->properties["status"] = number(0);
     fvm_data::bind(prototypes[1], true);
     return FVM_OK;
 }

@@ -1052,6 +1052,9 @@ if(FVM_BUILD_TESTS AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
     add_test(NAME flashvm_data_object_loading_${mode} COMMAND ${Python3_EXECUTABLE}
       ${CMAKE_CURRENT_SOURCE_DIR}/tests/data_object_loading.py $<TARGET_FILE:flashvm_player> --${mode})
     set_tests_properties(flashvm_data_object_loading_${mode} PROPERTIES TIMEOUT 35 SKIP_RETURN_CODE 77)
+    add_test(NAME flashvm_movie_loader_class_${mode} COMMAND ${Python3_EXECUTABLE}
+      ${CMAKE_CURRENT_SOURCE_DIR}/tests/movie_loader_class.py $<TARGET_FILE:flashvm_player> --${mode})
+    set_tests_properties(flashvm_movie_loader_class_${mode} PROPERTIES TIMEOUT 35 SKIP_RETURN_CODE 77)
   endforeach()
 endif()
 
@@ -1066,7 +1069,7 @@ endif()
 # New subprocess fixtures must locate the same private shared host as earlier player tests.
 if(FVM_PLAYER_HOST_SHARED AND UNIX AND NOT APPLE AND NOT CMAKE_CROSSCOMPILING)
   foreach(mode interpreter jit)
-    foreach(family root_unload root_unload_tls numbered_loading object_loading data_object_loading)
+    foreach(family root_unload root_unload_tls numbered_loading object_loading data_object_loading movie_loader_class)
       if(TEST flashvm_${family}_${mode})
         set_property(TEST flashvm_${family}_${mode} APPEND PROPERTY ENVIRONMENT
           "LD_LIBRARY_PATH=$<TARGET_FILE_DIR:flashvm_player_host>:$ENV{LD_LIBRARY_PATH}")

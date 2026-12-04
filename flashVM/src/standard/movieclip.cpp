@@ -25,6 +25,7 @@
 #include "movieclip_constants.h"
 #include "line_style_constants.h"
 #include "movieclip_effects.hpp"
+#include "movie_loader.hpp"
 #include "movieclip_video.hpp"
 #include "movieclip_morph.hpp"
 #include "movieclip_storage.hpp"
@@ -3991,7 +3992,7 @@ FVM_Result advance(FVM_Context *c, FVM_Object *o, unsigned int depth, FVM_Execut
             return r;
         }
     }
-    return FVM_OK;
+    return fvm_movie_loader_init_frame(c, o, data);
 }
 
 

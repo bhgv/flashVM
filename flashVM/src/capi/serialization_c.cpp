@@ -13,6 +13,7 @@
 #include "../standard/movieclip_state.hpp"
 #include "../standard/movieclip_button.hpp"
 #include "../standard/movieclip_effects.hpp"
+#include "../standard/movie_loader.hpp"
 #include "../standard/movieclip_video.hpp"
 #include "../standard/geometry_state.hpp"
 #include "../standard/color_transform_state.hpp"
@@ -392,6 +393,10 @@ capture_callback(FVM_Context *c,
     if (!dst.builtin)
     {
         dst.builtin = fvm_movie_effect_callback_id(fn);
+    }
+    if (!dst.builtin)
+    {
+        dst.builtin = fvm_movie_loader_callback_id(fn);
     }
     /* [GC:] Выбираем безопасную ветку обработки состояния сборки или корней. */
     if (selector)
@@ -2026,6 +2031,10 @@ FVM_NativeEntry restore_callback(FVM_Context *c,
         if (!dst.callback)
         {
             dst.callback = fvm_movie_effect_callback_from_id(src.builtin);
+        }
+        if (!dst.callback)
+        {
+            dst.callback = fvm_movie_loader_callback_from_id(src.builtin);
         }
         /* [GC:] Операция в блоке управления достижимостью и временем жизни объектов. */
         require(dst.callback != 0, FVM_UNSUPPORTED);

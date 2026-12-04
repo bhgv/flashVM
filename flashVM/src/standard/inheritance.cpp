@@ -93,10 +93,11 @@ FVM_Result prototype(FVM_Context *c, FVM_Object *ctor, FVM_Object **out)
 } // namespace
 
 
-/* Accept the same constructor kinds as instanceof, including native classes. */
+/* EN: Recognize script class kinds and native objects with an installed constructor.
+ * RU: Определить класс скрипта или нативный объект с установленным конструктором. */
 bool fvm_is_class_constructor(const FVM_Object *constructor)
 {
-    return constructor && fvm_class_kind(constructor->resource_kind);
+    return constructor && (constructor->constructable.callback || fvm_class_kind(constructor->resource_kind));
 }
 
 

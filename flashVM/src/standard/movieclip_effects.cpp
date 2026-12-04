@@ -3,17 +3,15 @@
  * RU: Хранение эффектов на шкале и их копирование для растрового вывода.
  */
 #include "movieclip_effects.hpp"
+#include "clip_filters.hpp"
 #include "../core/runtime.hpp"
 #include "movieclip_storage.hpp"
-#include "../swf/display_filters.hpp"
-#include "../swf/retained_bytes.hpp"
 #include "flashvm/property.h"
 #include <cstring>
 
 namespace
 {
 using fvm_movieclip_storage::Properties;
-using fvm_movieclip_storage::Slots;
 
 const char *const blend_names[] = { /* Canonical ActionScript names in SWF selector order. */
     "normal", "layer", "multiply", "screen", "lighten", "darken", "difference", "add",
@@ -90,33 +88,6 @@ FVM_Result blend_set(FVM_Context *context, FVM_Object *clip, unsigned int count,
     return fvm_stage_request_update(context);
 }
 
-/* [GC:] EN: Decode the retained raw list while the VM owner protects the source strings.
- * RU: Разобрать сохранённый список, пока поток VM удерживает исходную строку. */
-FVM_Result filters(FVM_Object *state, const FVM_Value &value, fvm_detail::vector<FVM_DisplayFilter> &out)
-{
-    if (value.type != FVM_VALUE_OBJECT || !value.object || value.object->owner != state->owner)
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    Slots::const_iterator code = value.object->indexed.find(0);
-    if (code == value.object->indexed.end())
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    fvm_detail::vector<unsigned char> bytes;
-    FVM_Result result = fvm_swf::load_block(code->second, FVM_FILTER_MAX_LIST_BYTES, bytes);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    FVM_SWFReader reader(bytes.begin(), bytes.size());
-    result = fvm_swf_read_filters(reader, out);
-    if (result == FVM_OK && !reader.finished())
-    {
-        return FVM_INVALID_ARGUMENT;
-    }
-    return result;
-}
 }
 
 
@@ -211,7 +182,7 @@ FVM_Result FVM_MovieEffectLayer::begin(FVM_Object *state, FVM_RasterSurface *tar
     fvm_detail::vector<FVM_DisplayFilter> parameters;
     if (list != state->properties.end())
     {
-        FVM_Result result = filters(state, list->second, parameters);
+        FVM_Result result = fvm_clip_filter_values(state, list->second, parameters);
         if (result != FVM_OK)
         {
             return result;
@@ -257,12 +228,14 @@ void fvm_movieclip_bind_blend_mode(FVM_Object *prototype)
 /* EN/RU: See movieclip_effects.hpp. / См. movieclip_effects.hpp. */
 unsigned long fvm_movie_effect_callback_id(FVM_NativeFunction callback)
 {
-    return callback == blend_get ? get_blend_callback : callback == blend_set ? set_blend_callback : 0;
+    return callback == blend_get ? get_blend_callback : callback == blend_set ? set_blend_callback :
+        fvm_clip_filter_callback_id(callback);
 }
 
 
 /* EN/RU: See movieclip_effects.hpp. / См. movieclip_effects.hpp. */
 FVM_NativeFunction fvm_movie_effect_callback_from_id(unsigned long id)
 {
-    return id == get_blend_callback ? blend_get : id == set_blend_callback ? blend_set : 0;
+    return id == get_blend_callback ? blend_get : id == set_blend_callback ? blend_set :
+        fvm_clip_filter_callback_from_id(id);
 }

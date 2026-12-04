@@ -173,6 +173,31 @@ void pointer(FVM_Context *context, FVM_Object *root, double x, unsigned long eve
 }
 
 
+/* EN: Confirm an authored Button exposes SWF8 display filters through its own prototype.
+ * RU: Проверить доступ к фильтрам SWF8 через прототип кнопки, созданной из тега. */
+void button_filters(FVM_Context *context, FVM_Object *button)
+{
+    FVM_Value filters, length, filter, copied;
+    expect(fvm_object_get(context, button, "filters", &filters) == FVM_OK && filters.type == FVM_VALUE_OBJECT &&
+        fvm_object_get(context, filters.object, "length", &length) == FVM_OK && length.number == 0,
+        "authored Button starts with an empty Array");
+    FVM_Object *glow = 0;
+    expect(fvm_construct(context, "flash.filters.GlowFilter", 0, 0, &glow) == FVM_OK, "create Button glow");
+    fvm_value_undefined(&filter);
+    filter.type = FVM_VALUE_OBJECT;
+    filter.object = glow;
+    expect(fvm_object_set(context, filters.object, "0", &filter) == FVM_OK &&
+        fvm_object_set(context, button, "filters", &filters) == FVM_OK &&
+        fvm_object_get(context, button, "filters", &filters) == FVM_OK &&
+        fvm_object_get(context, filters.object, "0", &copied) == FVM_OK &&
+        copied.type == FVM_VALUE_OBJECT && copied.object != glow, "copy assigned Button filters");
+    FVM_Object *empty = 0;
+    expect(fvm_construct(context, "Array", 0, 0, &empty) == FVM_OK, "create empty filter list");
+    filters.object = empty;
+    expect(fvm_object_set(context, button, "filters", &filters) == FVM_OK, "remove Button filters");
+}
+
+
 /* EN: Check hover, press, outside release and parent-scope authored actions.
  * RU: Проверить наведение, нажатие, отпускание вне кнопки и область действий. */
 void verify_button(FVM_Context *context, bool extended)
@@ -197,6 +222,7 @@ void verify_button(FVM_Context *context, bool extended)
             value.type == FVM_VALUE_NUMBER, "Button depth");
         expect(fvm_object_get(context, button.object, "_parent", &value) == FVM_OK &&
             value.type == FVM_VALUE_OBJECT && value.object == root, "Button parent");
+        button_filters(context, button.object);
     }
     else
     {

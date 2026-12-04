@@ -5,6 +5,7 @@
 #include "transform_state.hpp"
 #include "bitmap_state.hpp"
 #include "filter_state.hpp"
+#include "clip_filters.hpp"
 #include "primitive_state.hpp"
 #include "inheritance.hpp"
 #include "../core/native_call_guard.hpp"
@@ -1115,6 +1116,8 @@ FVM_Result fvm_geometry_stage(FVM_Context *c,
     {
         return r;
     }
+    fvm_clip_filters_install(clip_proto, bindings);
+    fvm_clip_filters_install(own_object(c, globals["Button"].object, "prototype"), bindings);
     /* [GC:] The staged global map owns the complete geometry namespace before installer
      * publication. */
     globals["flash"] = managed(flash);

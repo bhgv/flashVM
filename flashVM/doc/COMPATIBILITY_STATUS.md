@@ -1,5 +1,37 @@
 # Реестр выполнения / Compatibility status
 
+## v0.1940
+
+MovieClipLoader loads into live clips and reports progress, completion, first-frame
+initialization and errors. The child's URL variables are available before frame
+actions. The desktop supports local files and background HTTP. SWF 8 scripts can
+assign eight display filter classes to MovieClip and Button. The assigned
+parameters survive a scene graph round trip.
+[MovieClipLoader](AVM1_MOVIE_LOADER.md) · [Display filters](AVM1_DISPLAY_FILTERS.md)
+
+The Linux x86-64 native build passes 38 selected checks, including load and
+cancellation in the interpreter and JIT, inheritance, XML and effect pixels. All 24 selected
+SWF 7–8 XML traces now match the pinned corpus, including `xml_prototype_lazy`.
+`moviecliploader_flashvars` matches through the desktop player with a trace sink
+in both modes. The corpus is pinned at
+[`b614c26`](https://github.com/ruffle-rs/ruffle/tree/b614c26873bd1fb247d8998e3a1108bc2ea50540/tests/tests/swfs/avm1).
+[Open coverage](SWF8_ROADMAP.md)
+
+MovieClipLoader загружает содержимое в существующий клип, сообщает о прогрессе,
+завершении, первом кадре и ошибках. Переменные из URL доступны дочернему клипу
+до кадровых действий. Настольный плеер поддерживает файлы и фоновый HTTP.
+Скрипты SWF 8 могут назначить восемь типов фильтров клипам и кнопкам.
+Параметры фильтров сохраняются при переносе графа сцены.
+[MovieClipLoader](AVM1_MOVIE_LOADER.ru.md) · [Фильтры](AVM1_DISPLAY_FILTERS.ru.md)
+
+Нативная сборка Linux x86-64 прошла 38 выбранных тестов, включая загрузку
+и отмену в интерпретаторе и JIT, наследование, XML и пиксели эффектов. Все 24 выбранные
+XML-трассы SWF 7–8 совпали с закреплённым корпусом, включая `xml_prototype_lazy`.
+`moviecliploader_flashvars` совпал в обоих режимах на настольном плеере
+с подключённым выводом трассы. Версия корпуса
+[`b614c26`](https://github.com/ruffle-rs/ruffle/tree/b614c26873bd1fb247d8998e3a1108bc2ea50540/tests/tests/swfs/avm1).
+[Оставшиеся возможности](SWF8_ROADMAP.ru.md)
+
 ## v0.1939
 
 ActionScript can parse and edit XML trees, encode LoadVars forms and queue
