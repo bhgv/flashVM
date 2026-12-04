@@ -8,8 +8,11 @@ import os
 import struct
 import subprocess
 import sys
+import tempfile
 import threading
+import wave
 import zlib
+from pathlib import Path
 
 from async_loading import equal, get, when
 from child_loading import method_call, push, require
@@ -36,7 +39,7 @@ def metadata():
     return flv_tag(18, data, 0)
 
 
-def movie(body_size):
+def movie(body_size, mixed=False):
     """EN: Expect held playback with body_size zero, otherwise verify successful EOF.
     RU: При нулевом body_size проверить частичный вывод, иначе успешное завершение.
     """
@@ -55,17 +58,21 @@ def movie(body_size):
         level = get("info") + push("level") + b"\x4e"
         record = get("_root.events") + code + b"\x47" + push("/") + b"\x47" + level + b"\x47"
         setup += handler("_root.stream", "onStatus", ("info",), store("_root.events", record + push("\n") + b"\x47"))
-    setup += method_call("_root.stream", "play", "complete.flv" if body_size else "video.flv")
+    media = "mixed.flv" if mixed else "complete.flv" if body_size else "video.flv"
+    setup += method_call("_root.stream", "play", media)
     setup += store("_root.iteration", push(0))
     wait = store("_root.iteration", get("_root.iteration") + push(1) + b"\x47")
     ready = equal("_root.display.width", 1) + equal("_root.stream.bytesTotal", body_size) + b"\x10"
-    expected_metadata = push(1) if body_size else b"\x96\x01\0\x03"
+    expected_metadata = push(1) if body_size or mixed else b"\x96\x01\0\x03"
     ready += get("_root.duration") + expected_metadata + b"\x66\x10"
     check = when(ready + b"\x12", push("FLV picture, metadata or transfer length is incorrect") + b"\x2a")
     if body_size:
         events = "".join("NetStream." + code + "/status\n" for code in (
             "Play.Start", "Play.Stop", "Buffer.Flush"))
         check += require("_root.events", events)
+    if mixed:
+        check += store("_root.scaledTime", get("_root.stream.time") + push(4) + b"\x0c")
+        check += require("_root.scaledTime", 1)
     wait += when(equal("_root.iteration", 140), check)
     body = header + video + placement
     for actions in (setup, wait, b"\x81\x02\0\x01\0\x06"):
@@ -82,15 +89,23 @@ def main():
     if b"background_provider=no" in subprocess.check_output([player, "--version"]):
         return 77
     finish_response = threading.Event()
+    finish_mixed = threading.Event()
     requested = threading.Event()
+    requested_mixed = threading.Event()
     first = b"FLV\x01\x01\0\0\0\x09\0\0\0\0" + metadata() + picture(b"\0\0\xff", 0)
     last = picture(b"\0\xff\0", 40)
     body_length = len(first) + len(last)
+    audio = flv_tag(8, b"\x3e" + struct.pack("<h", 4096) * 11025, 0)
+    mixed = (b"FLV\x01\x05\0\0\0\x09\0\0\0\0" + metadata() + picture(b"\0\0\xff", 0)
+             + audio + picture(b"\0\xff\0", 600))
+    mixed_tail = picture(b"\xff\0\0", 700)
     resources = {
         "/start.swf": movie(0),
         "/complete.swf": movie(body_length),
         "/video.flv": first,
         "/complete.flv": first + last,
+        "/mixed.swf": movie(0, mixed=True),
+        "/mixed.flv": mixed,
     }
 
     class Handler(BaseHTTPRequestHandler):
@@ -104,19 +119,22 @@ def main():
             RU: Удержать ответ FLV, пока SWF проверяет первый кадр.
             """
             held = self.path == "/video.flv"
+            held_mixed = self.path == "/mixed.flv"
             part = resources.get(self.path)
             if part is None:
                 self.send_error(404)
                 return
             self.send_response(200)
-            self.send_header("Content-Length", str(body_length if held else len(part)))
+            extra = last if held else mixed_tail if held_mixed else b""
+            self.send_header("Content-Length", str(len(part) + len(extra)))
             self.end_headers()
             self.wfile.write(part)
-            if held:
-                requested.set()
-                if finish_response.wait(8):
+            if held or held_mixed:
+                delivered, finished = (requested, finish_response) if held else (requested_mixed, finish_mixed)
+                delivered.set()
+                if finished.wait(8):
                     try:
-                        self.wfile.write(last)
+                        self.wfile.write(extra)
                     except (BrokenPipeError, ConnectionResetError):
                         pass  # The player can close this connection after its final frame.
 
@@ -139,11 +157,27 @@ def main():
                                       env=env, capture_output=True, text=True, timeout=12)
             if complete.returncode:
                 raise AssertionError(complete.stdout + complete.stderr)
+            with tempfile.TemporaryDirectory() as output:
+                trace = Path(output) / "mixed"
+                env.update(SDL_AUDIODRIVER="dummy", FVM_AUDIO_TRACE=str(trace))
+                audio_command = [argument for argument in command if argument != "--mute"]
+                result = subprocess.run(audio_command + ["--async-loads", url + "/mixed.swf"],
+                                        env=env, capture_output=True, text=True, timeout=12)
+                if result.returncode or not requested_mixed.is_set():
+                    raise AssertionError(result.stdout + result.stderr)
+                with wave.open(str(trace) + ".wav") as wav:
+                    accepted = list(struct.iter_unpack("<hh", wav.readframes(wav.getnframes())))
+                    expected = wav.getframerate() // 4
+                audible = [sample for sample in accepted if sample != (0, 0)]
+                if not (expected - 1024 <= len(audible) <= expected + 2 and
+                        all(left == right and left == 4096 for left, right in audible)):
+                    raise AssertionError(("held mixed FLV output", len(audible), expected, set(audible)))
         finally:
             finish_response.set()
+            finish_mixed.set()
             server.shutdown()
             worker.join(timeout=3)
-    print("PASS early FLV picture, deferred metadata and short-file completion order")
+    print("PASS early FLV picture, short-file events and buffered A/V lead on actual SDL output")
     return 0
 
 

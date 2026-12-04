@@ -304,6 +304,17 @@ FVM_Result fvm_linux_camera_poll(FVM_LinuxCamera *camera, FVM_Context *context)
             (int)camera->frame.stride) == 0 ? 1 : -1;
         SDL_SetYUVConversionMode(previous);
     }
+    if (converted > 0)
+    {
+        camera->frame.has_timestamp = (slot.flags & V4L2_BUF_FLAG_TIMESTAMP_MASK) == V4L2_BUF_FLAG_TIMESTAMP_MONOTONIC &&
+            slot.timestamp.tv_sec >= 0 && slot.timestamp.tv_usec >= 0 &&
+            slot.timestamp.tv_usec < FVM_DEVICE_MICROSECONDS_PER_SECOND;
+        if (camera->frame.has_timestamp)
+        {
+            camera->frame.seconds = (double)slot.timestamp.tv_sec +
+                slot.timestamp.tv_usec / FVM_DEVICE_MICROSECONDS_PER_SECOND;
+        }
+    }
     if (camera_ioctl(camera->fd, VIDIOC_QBUF, &slot) < 0)
     {
         return FVM_NOT_FOUND;

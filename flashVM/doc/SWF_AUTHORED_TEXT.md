@@ -35,11 +35,11 @@ After removal a retained field reference has no attached depth.
 [TextField methods](../src/standard/text.cpp) ·
 [Scene detachment](../src/standard/movieclip_remove.cpp)
 
-HTML supports nested font colors and sizes, `<u>` underlining, paragraphs, line breaks and
-named or numeric entities. `htmlText` retains the uncondensed source until an
-edit. Edits preserve the size, color and underline spans in the regenerated
-markup. `getTextFormat()` and its UTF-16 range overloads report the effective
-size, color and underline. Each property reads as
+HTML supports nested font families, colors and sizes, `<b>`, `<i>` and `<u>`,
+paragraphs, line breaks and named or numeric entities. `htmlText` retains the
+uncondensed source until an edit. Edits preserve these spans in the regenerated
+markup. `getTextFormat()` and its UTF-16 range overloads report each effective
+property. Each property reads as
 `null` if it differs within the requested range.
 
 `setTextFormat(index, format)` updates one UTF-16 position, and
@@ -50,24 +50,28 @@ the decoration in the selected span even if the rest of the field is
 underlined. The ranges survive text edits and graph transfer. `replaceText`
 uses the formatting at its starting position or the last character's format
 when appending. Assigning `textColor` repaints the text and keeps its size and
-underline ranges. A whole-field `setTextFormat` with a size applies that size
-throughout the text. Geometry and kerning writes over partial `TextFormat`
+underline ranges. A whole-field `setTextFormat` can replace the corresponding
+HTML font family, size or variant throughout the text. Geometry and kerning writes over partial `TextFormat`
 ranges remain open.
 
 Use `<font size="24">` for an absolute size and `<font size="+3">` or
 `<font size="-2">` to adjust the inherited size. Flash reads the decimal
 integer prefix and clamps the result to 1–127 pixels. A sign at the start of the attribute value selects a relative size. In SWF 8 the
 outer size follows `setNewTextFormat`; the SWF 7 profile uses the current size.
-Unwrapped left-to-right lines can use several sizes of the selected font,
-with size boundaries between graphemes. Each line places its runs on a
-common baseline. A multiline field retains explicit breaks and empty lines.
-Text metrics, `autoSize`, and exported glyph paths use the joined layout.
-Flash Player 7.0.19 and 8.0.22 reported the same nested size
-sequence, mixed size result, and insertion behavior in the test movie.
-Mixed-size wrapping, paragraph indents, bidirectional
-layout, and password display remain open.
-[Size composition](../src/standard/text_sized_html.inc) ·
-[Size regression](../tests/textfield_sized_html.inc)
+Use `<font face="Family">` to select a registered device family or a family
+in the field's embedded font scope. Device runs use an available regular
+outline if the requested variant is missing, then the field face if the
+family is missing. Left-to-right lines can combine these fonts and sizes
+at grapheme boundaries. A multiline field retains explicit and empty
+lines. With `wordWrap` it breaks at Unicode line boundaries, or between
+graphemes if a word is wider than the line. Metrics, `autoSize` and paths
+use the positions on the shared baseline of each visual line.
+Flash Player 7.0.19 and 8.0.22 previously matched the nested size, mixed
+size and insertion tests. Mixed HTML with paragraph indents, justification,
+tabs, bidirectional text or password masking still uses the uniform layout.
+[Mixed layout](../src/standard/text_sized_html.inc) ·
+[Wrapping](../src/standard/text_sized_wrap.inc) ·
+[Formatting tests](../tests/textfield_sized_html.inc)
 
 Set `html = true` to interpret a loaded field's `htmlText` as markup.
 `condenseWhite` controls subsequent HTML assignments and defaults to `false`.
@@ -79,8 +83,8 @@ The older and newer behaviors were observed on Flash Player 7.0.19.0 and
 8.0.22.0 respectively. FlashVM's text layout uses LF for explicit HTML breaks.
 Unchanged HTML-disabled fields read and write literal text through `htmlText`.
 
-Mixed font families and variants, CSS, inline images and Flash's
-complete canonical HTML serialization remain open. Historical local-encoding
+CSS, inline images and Flash's complete canonical HTML serialization remain
+open. Historical local-encoding
 conversion is pending.
 [HTML parser](../src/standard/text_html.cpp) ·
 [Portable HTML ranges](../src/standard/text_html_state.cpp) ·

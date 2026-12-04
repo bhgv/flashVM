@@ -31,8 +31,10 @@ FVM_Result fvm_swf_mp3_probe(const unsigned char *, size_t, FVM_SWFMP3Frame *);
 FVM_Result fvm_swf_mp3_verify_crc(const unsigned char *, size_t);
 
 
-/* Validate complete event MPEG data before decoding the selected latency-trimmed range.
- * Stack-only two-pass extraction; metadata and output storage remain caller-owned. */
+/* EN: Validate complete event MPEG data before reading a range with signed
+ * latency. Stack-only extraction from caller-owned source into caller storage.
+ * RU: Проверить все MPEG-данные события перед чтением с учётом знаковой
+ * задержки. Чтение выполняется без выделения памяти в буфер вызывающего. */
 FVM_Result fvm_swf_mp3_read(const FVM_SWFSoundInfo &,
                             unsigned long first,
                             size_t frames,

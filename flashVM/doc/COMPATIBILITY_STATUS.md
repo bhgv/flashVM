@@ -1,5 +1,38 @@
 # Реестр выполнения / Compatibility status
 
+## v0.1957
+
+MP3 DefineSound honors signed SeekSamples. Independent FFmpeg PCM comparisons
+cover event mixing in the interpreter and JIT. HTML now retains font families
+and local variants through edits and graph transfer. Multiline LTR text can
+wrap with mixed fonts and sizes. Tests cover registered faces and embedded
+catalogs with the same family name in different SWFs.
+[MP3](MP3_AUDIO.md) · [HTML](SWF_AUTHORED_TEXT.md)
+
+Progressive FLV with two decoded tracks buffers against their shared lead.
+The desktop test holds HTTP while checking the playhead and SDL PCM. Camera
+cadence is measured from V4L2 timestamps, including after a mode change in
+the Linux vivid driver. Replacing an active RTMP play reports its close
+before a new request. The transport tests include stale responses and a
+replacement requested inside the callback.
+[FLV and RTMP](AVM1_NET_STREAM.md) · [Camera](AVM1_CAMERA.md)
+
+MP3 DefineSound учитывает знаковый SeekSamples. Смешанный PCM событий
+сверен с FFmpeg в интерпретаторе и JIT. HTML сохраняет семейства и
+начертания шрифтов после редактирования и переноса графа. Многострочные
+поля слева направо переносят текст с разными шрифтами и размерами.
+Тесты охватывают системные шрифты и каталоги с одинаковым именем
+семейства в разных SWF.
+[MP3](MP3_AUDIO.ru.md) · [HTML](SWF_AUTHORED_TEXT.ru.md)
+
+При загрузке FLV с двумя декодируемыми дорожками используется общий
+интервал буфера. Настольный тест задерживает HTTP и проверяет позицию
+воспроизведения и PCM в SDL. Частота кадров измеряется по меткам V4L2
+в том числе после смены режима в драйвере vivid. Повторный запуск
+активного RTMP-потока сообщает о закрытии до нового запроса. Тесты
+проверяют просроченные ответы и замену потока из обработчика закрытия.
+[FLV и RTMP](AVM1_NET_STREAM.ru.md) · [Камера](AVM1_CAMERA.ru.md)
+
 ## v0.1956
 
 The root and sprite MP3 decoders apply signed header latency once and share

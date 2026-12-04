@@ -1,6 +1,6 @@
 /* Copyright (c) 2026 bhgv
- * EN: Compose independently shaped spans and stack complete unwrapped lines.
- * RU: Соединение сформированных участков и объединение полных строк без переноса.
+ * EN: Compose independently shaped spans and stack positioned lines.
+ * RU: Соединение сформированных участков и размещённых строк.
  */
 
 
@@ -132,7 +132,7 @@ FVM_Result fvm_text_layout_join_line(FVM_TextLayout *const *segments, size_t cou
 
 
 /* EN/RU: See text_layout_internal.hpp. / См. text_layout_internal.hpp. */
-FVM_Result fvm_text_layout_join_lines(const FVM_TextLayoutHardLine *lines, size_t count, double leading,
+FVM_Result fvm_text_layout_join_lines(const FVM_TextLayoutPositionedLine *lines, size_t count, double leading,
     FVM_TextLayout **out)
 {
     *out = 0;
@@ -160,13 +160,18 @@ FVM_Result fvm_text_layout_join_lines(const FVM_TextLayoutHardLine *lines, size_
             line.byte_end += first;
             line.byte_next = lines[i].next;
             line.glyph_start = layout.glyphs.size();
+            line.x += lines[i].x;
             line.baseline += top;
+            if (i && line.baseline <= layout.lines.back().baseline)
+            {
+                return FVM_UNSUPPORTED;
+            }
             layout.metrics.height = top + source.metrics.height;
             if (layout.metrics.height > FVM_TEXT_LAYOUT_MAX_EXTENT)
             {
                 return FVM_UNSUPPORTED;
             }
-            result = append_positioned(layout, source, 0, top, first, i);
+            result = append_positioned(layout, source, lines[i].x, top, first, i);
             if (result != FVM_OK)
             {
                 return result;

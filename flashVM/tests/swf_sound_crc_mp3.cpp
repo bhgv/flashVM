@@ -189,7 +189,9 @@ int main()
                 fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                 exit(EXIT_FAILURE);
             }
-            if (!(fvm_swf_sound_read_pcm(c, 7, 0, 0, 0, 0, &written) == FVM_UNSUPPORTED && !written))
+            short silence[2] = {321, 654};
+            if (!(fvm_swf_sound_read_pcm(c, 7, 0, 1, silence, 2, &written) == FVM_OK &&
+                  written == fixture.channels && !silence[0] && (written == 1 || !silence[1])))
             {
                 fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                 exit(EXIT_FAILURE);

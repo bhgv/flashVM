@@ -487,6 +487,10 @@ static FVM_Result merge_style(FVM_Context *c, FVM_Object *format, Style &style, 
                 return FVM_UNSUPPORTED;
             }
             style.font = fvm_detail::string(v.string, fvm_string_size(v));
+            if (paint)
+            {
+                *paint |= FVM_TEXT_PAINT_FACE;
+            }
         }
         else if (std::strcmp(name, "align") == 0)
         {
@@ -534,6 +538,10 @@ static FVM_Result merge_style(FVM_Context *c, FVM_Object *format, Style &style, 
             if (std::strcmp(name, "bold") == 0 || std::strcmp(name, "italic") == 0)
             {
                 unsigned int bit = std::strcmp(name, "bold") == 0 ? FVM_TEXT_FONT_BOLD : FVM_TEXT_FONT_ITALIC;
+                if (paint)
+                {
+                    *paint |= bit == FVM_TEXT_FONT_BOLD ? FVM_TEXT_PAINT_BOLD : FVM_TEXT_PAINT_ITALIC;
+                }
                 if (converted.boolean)
                 {
                     style.variant |= bit;
@@ -850,8 +858,8 @@ static FVM_Result build_layout(FVM_Context *c,
 /* EN: Create the regular or masked layout for size bytes of text in the field's style.
  * The layout owns its glyph data after return. RU: Построить обычную или скрытую
  * раскладку text длиной size. Раскладка владеет данными глифов. */
-static FVM_Result build_field_layout(FVM_Context *context, const Style &style, const char *text, size_t size,
-    double width, bool multiline, bool password, FVM_Object *html, FVM_TextLayout **out)
+static FVM_Result build_field_layout(FVM_Context *context, FVM_Object *field, bool embedded, const Style &style, const char *text,
+    size_t size, double width, bool multiline, bool password, FVM_Object *html, FVM_TextLayout **out)
 {
     fvm_detail::vector<char> masked;
     if (password && size)
@@ -864,9 +872,9 @@ static FVM_Result build_field_layout(FVM_Context *context, const Style &style, c
         text = masked.begin();
         size = masked.size();
     }
-    if (!password && html && !width && style.indent == 0)
+    if (!password && html && style.indent == 0 && (!width || style.alignment != FVM_TEXT_ALIGN_JUSTIFY))
     {
-        const FVM_Result result = build_sized_layout(context, style, text, size, multiline, html, out);
+        const FVM_Result result = build_sized_layout(context, field, embedded, style, text, size, width, multiline, html, out);
         if (result != FVM_OK || *out)
         {
             return result;
@@ -880,19 +888,24 @@ static FVM_Result build_field_layout(FVM_Context *context, const Style &style, c
 struct PreparedGeometry
 {
     LayoutOwner owned;    /* Unpublished layout; cleanup unwinds failed measurements. */
+    FVM_Object *field;     /* [GC:] Borrowed field supplies its local font catalog. */
     FVM_Object *html;     /* [GC:] Current or prepared markup, borrowed under the edit barrier. */
     double width, height; /* Candidate outer dimensions including the field gutter. */
     bool multiline, wrap; /* Candidate layout policies. */
     bool automatic;       /* Fitting is active for this candidate. */
     bool password;        /* Candidate's display-only masking policy. */
+    bool embedded;        /* Font mode of the candidate, including a pending embedFonts change. */
     double x;             /* Candidate horizontal origin, published with measured width. */
     unsigned long anchor; /* Candidate horizontal fitting policy. */
 
 
     /* Copy only scalar policies; never copy a field's owned layout pointer. */
     PreparedGeometry(const Field &field)
-        : html(field_markup(field)), width(field.width), height(field.height), multiline(field.multiline), wrap(field.wrap),
-          automatic(field.auto_size_left), password(field.password), x(field.x), anchor(field.anchor)
+        : field(field.owner), html(field_markup(field)), width(field.width), height(field.height),
+          multiline(field.multiline), wrap(field.wrap),
+          automatic(field.auto_size_left), password(field.password),
+          embedded(field.owner && embedded_mode(field.owner->owner, field.owner, field.current)),
+          x(field.x), anchor(field.anchor)
     {
     }
 
@@ -935,8 +948,8 @@ prepare_field_geometry(FVM_Context *c, const Style &style, const char *text, siz
     {
         width = FVM_TEXT_FIELD_MIN_INNER_WIDTH;
     }
-    FVM_Result result = build_field_layout(c, style, text, size, width, next.multiline, next.password, next.html,
-        &next.owned.layout);
+    FVM_Result result = build_field_layout(c, next.field, next.embedded, style, text, size, width,
+        next.multiline, next.password, next.html, &next.owned.layout);
     if (result != FVM_OK || !next.automatic)
     {
         return result;
@@ -989,8 +1002,10 @@ static FVM_Result ensure_layout(FVM_Context *c, Field *field, FVM_Object *candid
     {
         width = FVM_TEXT_FIELD_MIN_INNER_WIDTH;
     }
-    return build_field_layout(c, field->current, field->text, field->text_size, width, field->multiline,
-        field->password, field->owner ? field_markup(*field) : candidate, &field->layout);
+    FVM_Object *object = field->owner ? field->owner : candidate;
+    return build_field_layout(c, object, embedded_mode(c, object, field->current), field->current,
+        field->text, field->text_size, width, field->multiline, field->password,
+        field->owner ? field_markup(*field) : candidate, &field->layout);
 }
 
 
@@ -1780,7 +1795,7 @@ field_method(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *
     {
         const FVM_TextRangeUnderline underline = next.underline ? FVM_TEXT_UNDERLINE_ON : FVM_TEXT_UNDERLINE_OFF;
         const FVM_TextHTMLRun paint = {begin, end, range_only ? next.color : FVM_TEXT_HTML_DEFAULT_RGB,
-            range_only ? underline : FVM_TEXT_UNDERLINE_INHERIT, 0};
+            range_only ? underline : FVM_TEXT_UNDERLINE_INHERIT, 0, fvm_detail::string(), 0};
         result = fvm_text_range_paint(c, self, field->text_size, begin, n == 1 ? field->text_size : end,
             paint, paints, ranges);
         if (result != FVM_OK)
@@ -1907,6 +1922,7 @@ static FVM_Result switch_embedded_face(FVM_Context *context, FVM_Object *object,
         future.variant = next.variant;
     }
     PreparedGeometry geometry(field);
+    geometry.embedded = enabled;
     FVM_Result result = validate_style_font(context, future);
     if (result == FVM_OK)
     {
@@ -2415,7 +2431,7 @@ field_set(FVM_Context *c, FVM_Object *self, unsigned int n, const FVM_Value *arg
             }
             FVM_Object *ranges = 0;
             const FVM_TextHTMLRun inherited = {0, field->text_size, FVM_TEXT_HTML_DEFAULT_RGB,
-                FVM_TEXT_UNDERLINE_INHERIT, 0};
+                FVM_TEXT_UNDERLINE_INHERIT, 0, fvm_detail::string(), 0};
             result = fvm_text_range_paint(c, self, field->text_size, 0, field->text_size,
                 inherited, FVM_TEXT_PAINT_COLOR, ranges);
             if (result != FVM_OK)

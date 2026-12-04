@@ -10,13 +10,20 @@ uses the original decoded prefix and the later block adjustment, measured in
 the normalized PCM. The FFmpeg comparison checks the added silence, the following
 samples and exact output length. Reference decoder read-ahead and A/V timing remain open.
 
+Since v0.1957, the same signed initial latency applies to MP3 in
+DefineSound. A negative SeekSamples adds silence within the declared sample
+count. Native PCM reads and prepared event voices use the normalized index.
+The decoder validates all complete encoded packets before returning a range,
+including ranges consisting entirely of silence.
+[Decoder](../src/swf/sound_mp3.cpp) · [Event tests](../tests/swf_sound_mp3.cpp)
+
 
 [Русский](MP3_AUDIO.ru.md) · [functional roadmap](ROADMAP.md)
 
 Codec foundation v0.819: [free-format decoding](FREE_FORMAT_MP3.md) and protected-region
 [CRC validation](MP3_CRC.md) are implemented. Historical checkpoint limitations
 below are superseded by these contracts. Short standalone events without framing
-evidence, negative latency in DefineSound, complete Huffman integrity and reference seek/A/V
+evidence, complete Huffman integrity and reference seek/A/V
 remain outside this support. MPEG CRC covers header/side information, not main data.
 
 ## v0.776 scalar decoder foundation
@@ -31,7 +38,7 @@ This first checkpoint does not yet route public SWF resource reads to the decode
 before exposing its exact bytes/rate/channels/576-or-1152 frame count. It rejects
 reserved fields, short packets and synchronization gaps; Layer I/II and free-format
 bitrate return UNSUPPORTED. CBR and variable standard bitrate indices are allowed.
-[FVM_SWFMP3Decoder](../src/swf/sound_mp3.hpp#L45) retains reservoir/filter history across packets and publishes PCM
+[FVM_SWFMP3Decoder](../src/swf/sound_mp3.hpp#L47) retains reservoir/filter history across packets and publishes PCM
 only after matching exact geometry. A failed decode is terminal for that decoder;
 no search over junk bytes or missing-reservoir concealment is presented as success.
 CRC verification, free-format bitrate inference and complete corrupt-Huffman
@@ -225,5 +232,5 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_swf_sound_mixer_submit_prepared` | function | [include/flashvm/swf_sound_mixer.h:109](../include/flashvm/swf_sound_mixer.h#L109) |
 | `fvm_swf_sound_read_pcm` | function | [include/flashvm/swf_sound.h:189](../include/flashvm/swf_sound.h#L189) |
 | `fvm_swf_stream_sound_snapshot_open_pcm` | function | [include/flashvm/swf_stream_sound.h:111](../include/flashvm/swf_stream_sound.h#L111) |
-| `FVM_SWFMP3Decoder` | struct | [src/swf/sound_mp3.hpp:45](../src/swf/sound_mp3.hpp#L45) |
+| `FVM_SWFMP3Decoder` | struct | [src/swf/sound_mp3.hpp:47](../src/swf/sound_mp3.hpp#L47) |
 <!-- source-links:end -->

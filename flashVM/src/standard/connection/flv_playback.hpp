@@ -52,7 +52,13 @@ struct FVM_FLVPlayback
      * RU: Проверить наличие медиа и получить его диапазон в миллисекундах. */
     bool ready() const;
     unsigned long first_time() const;
-    double end_time() const;
+
+
+    /* EN: Confirm the playable end in milliseconds. Use the common buffered
+     * lead of known tracks until complete signals EOF.
+     * RU: Получить конец воспроизводимого буфера в миллисекундах. До EOF
+     * использовать общий интервал известных дорожек. */
+    double end_time(bool complete = true) const;
 
     /* EN: Reset decoding to the preceding video keyframe for time_ms, or keep
      * the requested audio position before the first video packet. Return the new time.

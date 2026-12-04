@@ -586,7 +586,7 @@ static FVM_Result paragraph_init(Paragraph &p,
 
 
 /* EN/RU: See text_layout_internal.hpp. / См. text_layout_internal.hpp. */
-FVM_Result fvm_text_layout_sized_breaks(const char *text, size_t size, char *safe)
+FVM_Result fvm_text_layout_sized_breaks(const char *text, size_t size, char *safe, char *line)
 {
     fvm_detail::vector<FriBidiChar> chars;
     fvm_detail::vector<size_t> bytes;
@@ -609,12 +609,16 @@ FVM_Result fvm_text_layout_sized_breaks(const char *text, size_t size, char *saf
             return FVM_UNSUPPORTED;
         }
     }
-    result = fvm_text_breaks(text, size, 0, 0, 0, safe);
+    result = fvm_text_breaks(text, size, 0, line, 0, safe);
     if (result == FVM_OK)
     {
         for (size_t i = 0; i < size; ++i)
         {
             safe[i] = safe[i] == GRAPHEMEBREAK_BREAK;
+            if (line)
+            {
+                line[i] = line[i] == LINEBREAK_ALLOWBREAK || line[i] == LINEBREAK_MUSTBREAK;
+            }
         }
     }
     return result;
@@ -1586,7 +1590,7 @@ FVM_Result fvm_text_layout_join_line(FVM_TextLayout *const *, size_t, FVM_TextLa
 
 
 /* EN/RU: See text_layout_internal.hpp. / См. text_layout_internal.hpp. */
-FVM_Result fvm_text_layout_join_lines(const FVM_TextLayoutHardLine *, size_t, double, FVM_TextLayout **out)
+FVM_Result fvm_text_layout_join_lines(const FVM_TextLayoutPositionedLine *, size_t, double, FVM_TextLayout **out)
 {
     *out = 0;
     return FVM_UNSUPPORTED;
@@ -1594,7 +1598,7 @@ FVM_Result fvm_text_layout_join_lines(const FVM_TextLayoutHardLine *, size_t, do
 
 
 /* EN/RU: See text_layout_internal.hpp. / См. text_layout_internal.hpp. */
-FVM_Result fvm_text_layout_sized_breaks(const char *, size_t, char *)
+FVM_Result fvm_text_layout_sized_breaks(const char *, size_t, char *, char *)
 {
     return FVM_UNSUPPORTED;
 }

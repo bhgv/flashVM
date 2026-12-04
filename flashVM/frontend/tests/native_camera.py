@@ -49,6 +49,7 @@ def movie(device=None, resize=None):
             ready += get("_root.input.width") + push(width) + b"\x66\x10"
             ready += get("_root.input.height") + push(height) + b"\x66\x10"
             ready += get("_root.modeRequested") + b"\x10"
+        ready += get("_root.input.currentFps") + push(0) + b"\x67\x10"
         check = invoke("_root.bitmap", "draw", get("_root.display")) + b"\x17"
         sample = invoke("_root.bitmap", "getPixel32", push(4), push(4))
         check += when(sample + push(0) + b"\x66", fail("V4L2 pixels did not reach Video"))

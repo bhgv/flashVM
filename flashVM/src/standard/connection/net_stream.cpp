@@ -90,6 +90,21 @@ FVM_Result construct(FVM_Context *context, FVM_Object *self, unsigned count, con
 }
 
 
+/* [GC:] EN: Check whether another stream already uses this RTMP application.
+ * RU: Проверить, занят ли текущий адрес RTMP другим потоком. */
+bool other_rtmp_stream(FVM_Context *context, FVM_NetStreamState *stream)
+{
+    for (const FVM_NetStreamState *current = context->net_streams; current; current = current->next)
+    {
+        if (current != stream && current->connection == stream->connection && current->rtmp)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+
 /* [GC:] EN: Queue a new FLV GET with source resolution left to the host transport.
  * RU: Поставить GET для FLV в очередь, оставив разрешение источника транспорту хоста. */
 FVM_Result play(FVM_Context *context, FVM_Object *self, unsigned count, const FVM_Value *args,
@@ -106,12 +121,16 @@ FVM_Result play(FVM_Context *context, FVM_Object *self, unsigned count, const FV
     {
         return fvm_net::status(context, self, "NetStream.Play.Failed", true);
     }
-    const unsigned long generation = connection->generation;
+    const unsigned long generation = connection->generation, previous = stream->generation;
     FVM_Value url;
     FVM_Result result = fvm_exec_to_string(context, args, &url);
     if (result != FVM_OK)
     {
         return result;
+    }
+    if (stream->generation != previous)
+    {
+        return FVM_OK;
     }
     if (connection->generation != generation)
     {
@@ -122,16 +141,10 @@ FVM_Result play(FVM_Context *context, FVM_Object *self, unsigned count, const FV
     if (rtmp)
     {
         const FVM_Value &remote = connection->storage->properties.find("uri")->second;
-        if (!fvm_net::rtmp_allowed(context, remote) || !fvm_rtmp_segment(url.string, fvm_string_size(url)))
+        if (!fvm_net::rtmp_allowed(context, remote) || !fvm_rtmp_segment(url.string, fvm_string_size(url)) ||
+            other_rtmp_stream(context, stream))
         {
             return fvm_net::status(context, self, "NetStream.Play.Failed", true);
-        }
-        for (const FVM_NetStreamState *current = context->net_streams; current; current = current->next)
-        {
-            if (current != stream && current->connection == stream->connection && current->rtmp)
-            {
-                return fvm_net::status(context, self, "NetStream.Play.Failed", true);
-            }
         }
         const size_t app = fvm_string_size(remote), name = fvm_string_size(url);
         std::memcpy(reference, remote.string, app);
@@ -144,7 +157,22 @@ FVM_Result play(FVM_Context *context, FVM_Object *self, unsigned count, const FV
             return result;
         }
     }
+    const bool notify_close = stream->rtmp && connection->rtmp_open;
     fvm_net::close(*stream);
+    if (notify_close)
+    {
+        const unsigned long retired = stream->generation;
+        result = fvm_net::status(context, stream->connection, "NetConnection.Connect.Closed", false);
+        if (result != FVM_OK || stream->generation != retired || connection->generation != generation ||
+            other_rtmp_stream(context, stream))
+        {
+            return result;
+        }
+        if (!fvm_net::rtmp_allowed(context, connection->storage->properties.find("uri")->second))
+        {
+            return fvm_net::status(context, self, "NetStream.Play.Failed", true);
+        }
+    }
     stream->version = version;
     stream->report_at = fvm_net::clock() + FVM_NET_BUFFER_REPORT_MS;
     stream->rtmp = rtmp;
@@ -291,7 +319,7 @@ FVM_Result buffered(FVM_Context *context, FVM_Object *self, unsigned, const FVM_
     if (stream)
     {
         const double seconds = stream->seeking ? 0 :
-            (stream->media.end_time() - stream->time) / FVM_FLV_TIME_SCALE;
+            (stream->media.end_time(stream->source_complete) - stream->time) / FVM_FLV_TIME_SCALE;
         fvm_value_number(out, seconds > 0 ? seconds : 0);
     }
     return FVM_OK;

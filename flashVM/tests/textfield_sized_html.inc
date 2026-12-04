@@ -168,3 +168,99 @@ static void verify_sized_html(FVM_Context *source, FVM_Context *receiver)
     expect_size(source, field, 2, 32);
     fvm_gc_unpin(source, field);
 }
+
+
+/* EN: Inspect family and variant of one UTF-16 range, with negative flags for null.
+ * RU: Сверить семейство и начертание диапазона UTF-16, отрицательные флаги означают null. */
+static void expect_face(FVM_Context *context, FVM_Object *field, int index, const char *family,
+    int bold, int italic)
+{
+    FVM_Value at, format, font, b, i;
+    fvm_value_number(&at, index);
+    check_paint(fvm_object_call(context, field, "getTextFormat", index < 0 ? 0 : 1, &at, &format) == FVM_OK &&
+        format.type == FVM_VALUE_OBJECT && fvm_object_get(context, format.object, "font", &font) == FVM_OK &&
+        fvm_object_get(context, format.object, "bold", &b) == FVM_OK &&
+        fvm_object_get(context, format.object, "italic", &i) == FVM_OK, "read the HTML face and variant");
+    check_paint((family ? font.type == FVM_VALUE_STRING && !std::strcmp(font.string, family) :
+        font.type == FVM_VALUE_NULL) &&
+        (bold < 0 ? b.type == FVM_VALUE_NULL : b.type == FVM_VALUE_BOOLEAN && b.boolean == bold) &&
+        (italic < 0 ? i.type == FVM_VALUE_NULL : i.type == FVM_VALUE_BOOLEAN && i.boolean == italic),
+        "read the inherited or mixed family and variant");
+}
+
+
+/* EN: Verify variant outlines, width-constrained layout and edited graph transport.
+ * RU: Проверить контуры начертаний, перенос по ширине и передачу изменённого графа. */
+static void verify_html_faces(FVM_Context *source, FVM_Context *receiver)
+{
+    const char family[] = "Wide \"Face&\"";
+    FVM_Context *contexts[] = {source, receiver};
+    for (size_t i = 0; i < sizeof(contexts) / sizeof(*contexts); ++i)
+    {
+        check_paint(fvm_standard_text_register_font(contexts[i], family, fvm_test_font_bold,
+            sizeof(fvm_test_font_bold), 0) == FVM_OK &&
+            fvm_standard_text_register_font_variant(contexts[i], family, FVM_TEXT_FONT_VARIANTS,
+                fvm_test_font_bold_italic, sizeof(fvm_test_font_bold_italic), 0) == FVM_OK,
+            "register alternate family and distinct bold italic outlines");
+    }
+
+    FVM_Object *field = 0;
+    check_paint(fvm_textfield_create(source, 0, 100, 100, &field) == FVM_OK && fvm_gc_pin(source, field) == FVM_OK,
+        "create mixed-face fixture");
+    const char styled[] = "<font face='Wide &quot;Face&amp;&quot;' size='40'><b><i>A</i></b></font>";
+    put_sized_html(source, field, styled);
+    const double height = counted_metric(source, field, "textHeight");
+    const FVM_PathBounds variant = sized_html_bounds(source, field);
+    check_paint(std::fabs(counted_metric(source, field, "textWidth") - 30) < 0.02,
+        "measure the independently known bold italic face at 40 pixels");
+    expect_face(source, field, 0, family, 1, 1);
+    put_sized_html(source, field, "<font face='Wide &quot;Face&amp;&quot;' size='40'>A</font>");
+    check_paint(std::fabs(counted_metric(source, field, "textWidth") - 28) < 0.02 &&
+        variant.x_max > sized_html_bounds(source, field).x_max, "use the alternate regular outlines");
+    put_sized_html(source, field, "<font face='missing'>A</font>");
+    const double small = counted_metric(source, field, "textWidth");
+    expect_face(source, field, 0, "missing", 0, 0);
+    put_sized_html(source, field, "A");
+    check_paint(counted_metric(source, field, "textWidth") == small, "fall back to the field font for a missing family");
+
+    FVM_Value value, out, args[3];
+    fvm_value_number(&value, 37);
+    check_paint(fvm_object_set(source, field, "_width", &value) == FVM_OK, "set a 33-pixel inner width");
+    fvm_value_boolean(&value, 1);
+    check_paint(fvm_object_set(source, field, "multiline", &value) == FVM_OK &&
+        fvm_object_set(source, field, "wordWrap", &value) == FVM_OK, "wrap the mixed field");
+    put_sized_html(source, field, "A<font face='Wide &quot;Face&amp;&quot;' size='40'><b><i>AA</i></b></font>A");
+    expect_face(source, field, 0, "Geometry", 0, 0);
+    expect_face(source, field, 1, family, 1, 1);
+    expect_face(source, field, -1, 0, -1, -1);
+    const double wrapped_height = counted_metric(source, field, "textHeight");
+    const FVM_PathBounds wrapped = sized_html_bounds(source, field);
+    check_paint(std::fabs(counted_metric(source, field, "textWidth") - 30) < 0.02 && wrapped_height >= height * 2 &&
+        wrapped.y_max > variant.y_max + height, "wrap differently styled glyphs on separate baselines");
+    fvm_value_number(&args[0], 1);
+    args[1] = args[0];
+    fvm_value_string(&args[2], "A");
+    check_paint(fvm_object_call(source, field, "replaceText", 3, args, &out) == FVM_OK &&
+        fvm_object_get(source, field, "htmlText", &value) == FVM_OK && value.type == FVM_VALUE_STRING &&
+        std::strstr(value.string, "face=\"Wide &quot;Face&amp;&quot;\"") &&
+        std::strstr(value.string, "<b><i>AAA</i></b>"), "retain escaped face and variants after an edit");
+    expect_face(source, field, 1, family, 1, 1);
+
+    unsigned char *wire = 0;
+    size_t size = 0;
+    fvm_value_undefined(&value);
+    value.type = FVM_VALUE_OBJECT;
+    value.object = field;
+    check_paint(fvm_value_serialize(source, &value, &wire, &size) == FVM_OK &&
+        fvm_value_deserialize(receiver, wire, size, &out) == FVM_OK && out.type == FVM_VALUE_OBJECT,
+        "transport a mixed-face field and retained markup");
+    fvm_serialized_free(wire);
+    FVM_Object *copy = out.object;
+    check_paint(fvm_gc_pin(receiver, copy) == FVM_OK, "retain restored field");
+    expect_face(receiver, copy, 1, family, 1, 1);
+    check_paint(counted_metric(receiver, copy, "textHeight") > wrapped_height &&
+        std::fabs(counted_metric(receiver, copy, "textWidth") - 30) < 0.02,
+        "restore wrapped layout and the inserted glyph using the receiver's registered family");
+    fvm_gc_unpin(receiver, copy);
+    fvm_gc_unpin(source, field);
+}

@@ -16,8 +16,7 @@ Text assignment, replaceText и current setTextFormat уведомляют об 
 read-only maxscroll/maxhscroll/bottomScroll и нативный query viewport.
 [Геометрия и передача состояния](TEXT_SCROLL.ru.md). Контуры учитывают scroll,
 clipping выполняет хост. Явные изменения offsets поддерживают
-[onScroller/listeners](TEXT_SCROLL_EVENTS.ru.md); reflow вне native setters,
-Остаётся раскладка HTML и смешанных шрифтов. [Текст из SWF](SWF_AUTHORED_TEXT.ru.md).
+[onScroller/listeners](TEXT_SCROLL_EVENTS.ru.md). Изменение раскладки вне нативных сеттеров остаётся в работе. Семейства HTML и пределы переноса описаны в разделе [Текст из SWF](SWF_AUTHORED_TEXT.ru.md).
 
 
 Native _x/_y и опоры left/center/right поддержаны в пределах [контракта геометрии](TEXT_AUTOSIZE.ru.md). Остальные преобразования display остаются неподдержанными.

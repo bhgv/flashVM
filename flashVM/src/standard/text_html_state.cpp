@@ -8,6 +8,7 @@
 #include "movieclip_state.hpp"
 #include "flashvm/execution.h"
 #include "flashvm/standard_text.h"
+#include "flashvm/utf8.h"
 #include <cstdio>
 #include <cstring>
 
@@ -25,13 +26,13 @@ void range(fvm_detail::vector<FVM_TextHTMLRun> &runs, size_t first, size_t last,
         return;
     }
     if (!runs.empty() && runs.back().last == first && runs.back().rgb == style.rgb &&
-        runs.back().underline == style.underline && runs.back().size == style.size)
+        runs.back().underline == style.underline && fvm_text_html_same_font(runs.back(), style))
     {
         runs.back().last = last;
     }
     else
     {
-        const FVM_TextHTMLRun value = {first, last, style.rgb, style.underline, style.size};
+        const FVM_TextHTMLRun value = {first, last, style.rgb, style.underline, style.size, style.face, style.variant};
         runs.push_back(value);
     }
 }
@@ -58,6 +59,23 @@ FVM_Result store(FVM_Context *context, const fvm_detail::vector<FVM_TextHTMLRun>
             if (runs[i].size)
             {
                 entry->properties["size"] = number(runs[i].size);
+            }
+            if (runs[i].variant)
+            {
+                entry->properties["variant"] = number(runs[i].variant);
+            }
+            if (!runs[i].face.empty())
+            {
+                FVM_Value face;
+                result = fvm_text_owned_bytes(context, runs[i].face.c_str(), runs[i].face.size(), face);
+                if (result != FVM_OK)
+                {
+                    return result;
+                }
+                entry->properties["face"] = face;
+            }
+            if (runs[i].size || runs[i].variant || !runs[i].face.empty())
+            {
                 state->properties[FVM_TEXT_HTML_SIZED] = number(1);
             }
             if (runs[i].underline != FVM_TEXT_UNDERLINE_INHERIT)
@@ -84,9 +102,9 @@ void literal(fvm_detail::vector<char> &out, const char *escape)
 }
 
 
-/* EN: Escape character data and preserve hard line breaks.
- * RU: Экранировать текстовые символы и сохранить явные переводы строк. */
-void escape(fvm_detail::vector<char> &out, const char *text, size_t first, size_t last)
+/* EN: Escape UTF-8 bytes in character data or a double-quoted attribute.
+ * RU: Экранировать байты UTF-8 в тексте или атрибуте с двойными кавычками. */
+void escape(fvm_detail::vector<char> &out, const char *text, size_t first, size_t last, bool attribute = false)
 {
     for (size_t i = first; i < last; ++i)
     {
@@ -95,7 +113,17 @@ void escape(fvm_detail::vector<char> &out, const char *text, size_t first, size_
         case '&': literal(out, "&amp;"); break;
         case '<': literal(out, "&lt;"); break;
         case '>': literal(out, "&gt;"); break;
-        case '\n': literal(out, "<br>"); break;
+        case '"':
+            if (attribute)
+            {
+                literal(out, "&quot;");
+            }
+            else
+            {
+                out.push_back(text[i]);
+            }
+            break;
+        case '\n': literal(out, attribute ? "&#10;" : "<br>"); break;
         case '\0': literal(out, "&#0;"); break;
         default: out.push_back(text[i]); break;
         }
@@ -241,7 +269,25 @@ static FVM_Result read_runs(FVM_Context *context, FVM_Object *state, size_t byte
         {
             return FVM_INVALID_ARGUMENT;
         }
-        const FVM_TextHTMLRun part = {first, last, rgb, underline, size};
+        unsigned long variant = 0;
+        if (entry->properties.find("variant") != entry->properties.end() &&
+            integer_field(entry, "variant", FVM_TEXT_FONT_VARIANTS, variant) != FVM_OK)
+        {
+            return FVM_INVALID_ARGUMENT;
+        }
+        FVM_TextHTMLRun part = {first, last, rgb, underline, size, fvm_detail::string(), (unsigned int)variant};
+        const Properties::const_iterator face = entry->properties.find("face");
+        if (face != entry->properties.end())
+        {
+            const FVM_Value &text = face->second;
+            if (text.type != FVM_VALUE_STRING || !text.string || fvm_string_size(text) > FVM_TEXT_FONT_MAX_NAME ||
+                std::memchr(text.string, 0, fvm_string_size(text)) ||
+                fvm_utf8_validate(text.string, fvm_string_size(text), 0) != FVM_UTF8_OK)
+            {
+                return FVM_INVALID_ARGUMENT;
+            }
+            part.face = fvm_detail::string(text.string, fvm_string_size(text));
+        }
         range(runs, first, last, part);
         previous = last;
     }
@@ -267,71 +313,7 @@ FVM_Result fvm_text_html_sized_runs(FVM_Context *context, FVM_Object *state, siz
 }
 
 
-/* [GC:] EN/RU: See text_html.hpp. / См. text_html.hpp. */
-FVM_Result fvm_text_html_format(FVM_Object *field, size_t bytes, size_t first, size_t last, unsigned long rgb,
-    bool underline, double size, FVM_Object *format)
-{
-    fvm_detail::vector<FVM_TextHTMLRun> runs;
-    const FVM_Result result = fvm_text_html_runs(field, bytes, runs);
-    if (result != FVM_OK)
-    {
-        return result;
-    }
-    bool found = false;
-    bool mixed_color = false;
-    bool mixed_underline = false;
-    bool mixed_size = false;
-    unsigned long color = rgb;
-    bool decoration = underline;
-    double measured_size = size;
-    for (size_t i = 0; i < runs.size() && runs[i].first < last; ++i)
-    {
-        const FVM_TextHTMLRun &part = runs[i];
-        if (part.last <= first)
-        {
-            continue;
-        }
-        const unsigned long effective = part.rgb == FVM_TEXT_HTML_DEFAULT_RGB ? rgb : part.rgb;
-        const bool decorated = fvm_text_range_underlined(part.underline, underline);
-        const double effective_size = part.size ? part.size : size;
-        if (found)
-        {
-            mixed_color = mixed_color || color != effective;
-            mixed_underline = mixed_underline || decoration != decorated;
-            mixed_size = mixed_size || measured_size != effective_size;
-        }
-        else
-        {
-            found = true;
-            color = effective;
-            decoration = decorated;
-            measured_size = effective_size;
-        }
-    }
-    if (found)
-    {
-        FVM_Value value;
-        fvm_value_number(&value, color);
-        if (mixed_color)
-        {
-            value.type = FVM_VALUE_NULL;
-        }
-        format->properties["color"] = value;
-        fvm_value_boolean(&value, decoration);
-        if (mixed_underline)
-        {
-            value.type = FVM_VALUE_NULL;
-        }
-        format->properties["underline"] = value;
-        fvm_value_number(&value, measured_size);
-        if (mixed_size)
-        {
-            value.type = FVM_VALUE_NULL;
-        }
-        format->properties["size"] = value;
-    }
-    return FVM_OK;
-}
+#include "text_html_format.inc"
 
 
 /* [GC:] EN/RU: See text_html.hpp. / См. text_html.hpp. */
@@ -359,7 +341,8 @@ FVM_Result fvm_text_range_paint(FVM_Context *context, FVM_Object *field, size_t 
         {
             return FVM_OK;
         }
-        const FVM_TextHTMLRun plain = {0, bytes, FVM_TEXT_HTML_DEFAULT_RGB, FVM_TEXT_UNDERLINE_INHERIT, 0};
+        const FVM_TextHTMLRun plain = {0, bytes, FVM_TEXT_HTML_DEFAULT_RGB, FVM_TEXT_UNDERLINE_INHERIT, 0,
+            fvm_detail::string(), 0};
         old.push_back(plain);
     }
     bool changed = false;
@@ -386,7 +369,20 @@ FVM_Result fvm_text_range_paint(FVM_Context *context, FVM_Object *field, size_t 
         {
             current.size = paint.size;
         }
-        changed = changed || current.rgb != part.rgb || current.underline != part.underline || current.size != part.size;
+        if (changes & FVM_TEXT_PAINT_FACE)
+        {
+            current.face = paint.face;
+        }
+        if (changes & FVM_TEXT_PAINT_BOLD)
+        {
+            current.variant &= ~FVM_TEXT_FONT_BOLD;
+        }
+        if (changes & FVM_TEXT_PAINT_ITALIC)
+        {
+            current.variant &= ~FVM_TEXT_FONT_ITALIC;
+        }
+        changed = changed || current.rgb != part.rgb || current.underline != part.underline ||
+            !fvm_text_html_same_font(current, part);
         range(next, part.first, begin, part);
         range(next, begin, end, current);
         range(next, end, part.last, part);
@@ -420,7 +416,8 @@ FVM_Result fvm_text_html_replace(FVM_Context *context, FVM_Object *field, size_t
     {
         return result;
     }
-    const FVM_TextHTMLRun plain = {0, 0, FVM_TEXT_HTML_DEFAULT_RGB, FVM_TEXT_UNDERLINE_INHERIT, 0};
+    const FVM_TextHTMLRun plain = {0, 0, FVM_TEXT_HTML_DEFAULT_RGB, FVM_TEXT_UNDERLINE_INHERIT, 0,
+        fvm_detail::string(), 0};
     const FVM_TextHTMLRun *inherited = old.empty() ? &plain : &old.back();
     size_t i = 0;
     for (; i < old.size() && old[i].last <= first; ++i)

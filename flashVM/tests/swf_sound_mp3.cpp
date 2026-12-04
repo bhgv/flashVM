@@ -10,7 +10,7 @@ using namespace sound_fixture;
 
 /* Deliberately wrong advisory flags must not alter MPEG rate/channel decoding. */
 static Bytes
-mp3_movie(const mp3_fixture::Fixture &fixture, unsigned seek, unsigned version = 8, unsigned long declared = 0)
+mp3_movie(const mp3_fixture::Fixture &fixture, int seek, unsigned version = 8, unsigned long declared = 0)
 {
     Bytes payload, tags;
     word(payload, seek);
@@ -20,7 +20,7 @@ mp3_movie(const mp3_fixture::Fixture &fixture, unsigned seek, unsigned version =
     }
     if (!declared)
     {
-        declared = (unsigned long)(fixture.frames - seek);
+        declared = (unsigned long)((long)fixture.frames - seek);
     }
     tag(tags, 14, sound(7, 0x22, declared, payload.begin(), payload.size()));
     return movie(tags, version);
@@ -43,8 +43,10 @@ int main()
         for (size_t f = 0; f < sizeof(mp3_fixture::fixtures) / sizeof(mp3_fixture::fixtures[0]); ++f)
         {
             const mp3_fixture::Fixture &fixture = mp3_fixture::fixtures[f];
-            for (unsigned seek = 0; seek <= 529; seek += 529)
+            const int offsets[] = {0, 529, -529, -32768};
+            for (size_t variant = 0; variant < sizeof(offsets) / sizeof(offsets[0]); ++variant)
             {
+                const int seek = offsets[variant];
                 Bytes swf = mp3_movie(fixture, seek, version);
                 if (!(fvm_load_memory(c, swf.begin(), swf.size()) == FVM_OK))
                 {
@@ -55,7 +57,7 @@ int main()
                 info.struct_size = sizeof(info);
                 if (!(fvm_swf_sound_info(c, 7, &info) == FVM_OK && info.format == FVM_SWF_SOUND_MP3 &&
                       info.sample_rate == fixture.rate && info.channels == fixture.channels &&
-                      info.bits_per_sample == 16 && info.sample_count == fixture.frames - seek))
+                      info.bits_per_sample == 16 && info.sample_count == (unsigned long)((long)fixture.frames - seek)))
                 {
                     fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                     exit(EXIT_FAILURE);
@@ -64,12 +66,12 @@ int main()
                 size_t written = 91;
                 for (size_t p = 0; p < sizeof(mp3_fixture::positions) / sizeof(mp3_fixture::positions[0]); ++p)
                 {
-                    size_t position = mp3_fixture::positions[p];
-                    if (position < seek)
+                    const long position = (long)mp3_fixture::positions[p] - seek;
+                    if (position < 0)
                     {
                         continue;
                     }
-                    if (!(fvm_swf_sound_read_pcm(c, 7, (unsigned long)(position - seek), 1, pcm, 4, &written) ==
+                    if (!(fvm_swf_sound_read_pcm(c, 7, (unsigned long)position, 1, pcm, 4, &written) ==
                               FVM_OK &&
                           written == fixture.channels))
                     {
@@ -81,6 +83,23 @@ int main()
                         if (!(std::labs((long)pcm[ch] - fixture.golden[p * fixture.channels + ch]) <= 2))
                         {
                             fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
+                            exit(EXIT_FAILURE);
+                        }
+                    }
+                }
+                if (seek < 0)
+                {
+                    if (fvm_swf_sound_read_pcm(c, 7, (unsigned long)(-seek - 1), 2, pcm, 4, &written) != FVM_OK ||
+                        written != fixture.channels * 2U)
+                    {
+                        fprintf(stderr, "%s:%d: cannot read the padding boundary\n", __FILE__, __LINE__);
+                        exit(EXIT_FAILURE);
+                    }
+                    for (unsigned ch = 0; ch < fixture.channels; ++ch)
+                    {
+                        if (pcm[ch] || std::labs(pcm[fixture.channels + ch] - (long)fixture.golden[ch]) > 2)
+                        {
+                            fprintf(stderr, "%s:%d: incorrect signed padding boundary\n", __FILE__, __LINE__);
                             exit(EXIT_FAILURE);
                         }
                     }
@@ -142,18 +161,31 @@ int main()
                 fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                 exit(EXIT_FAILURE);
             }
-            swf = mp3_movie(fixture, 65535, version, 1);
+            swf = mp3_movie(fixture, -1, version, 1);
             if (!(fvm_load_memory(c, swf.begin(), swf.size()) == FVM_OK))
             {
                 fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                 exit(EXIT_FAILURE);
             }
-            if (!(fvm_swf_sound_read_pcm(c, 7, 0, 0, 0, 0, &written) == FVM_UNSUPPORTED && !written))
+            short silence[2] = {321, 654};
+            if (!(fvm_swf_sound_read_pcm(c, 7, 0, 1, silence, 2, &written) == FVM_OK &&
+                  written == fixture.channels && !silence[0] && (written == 1 || !silence[1])))
             {
                 fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
                 exit(EXIT_FAILURE);
             }
         }
+    }
+    Bytes seek_only, empty_mp3_tags;
+    word(seek_only, 0xffff);
+    tag(empty_mp3_tags, 14, sound(7, 0x22, 1, seek_only.begin(), seek_only.size()));
+    const Bytes empty_mp3 = movie(empty_mp3_tags, 8);
+    size_t written = 91;
+    if (!(fvm_load_memory(c, empty_mp3.begin(), empty_mp3.size()) == FVM_OK &&
+          fvm_swf_sound_read_pcm(c, 7, 0, 0, 0, 0, &written) == FVM_INVALID_ARGUMENT && !written))
+    {
+        fprintf(stderr, "%s:%d: a negative seek cannot replace absent MP3 packets\n", __FILE__, __LINE__);
+        exit(EXIT_FAILURE);
     }
     Bytes old = mp3_movie(mp3_fixture::fixtures[0], 0, 3);
     if (!(fvm_load_memory(c, old.begin(), old.size()) == FVM_OK))
@@ -161,7 +193,7 @@ int main()
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    size_t written = 91;
+    written = 91;
     if (!(fvm_swf_sound_read_pcm(c, 7, 0, 0, 0, 0, &written) == FVM_UNSUPPORTED && !written))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);

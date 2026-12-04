@@ -214,7 +214,7 @@ int main()
                 }
                 /* Metadata admits opaque codecs; eight-bit PCM decodes to signed-16. */
                 definitions.clear();
-                payload = sound(9, 0x20, 17, data, 3);
+                payload = sound(9, 0x60, 17, data, 3);
                 tag(definitions, 14, payload);
                 swf = movie(definitions, version);
                 if (!(fvm_load_memory(c, swf.begin(), swf.size()) == FVM_OK))

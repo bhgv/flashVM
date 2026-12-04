@@ -82,6 +82,11 @@ class FVM_FLVAudio
     /* EN: Count complete retained frames. / RU: Подсчитать сохранённые полные кадры. */
     size_t count() const;
 
+
+    /* EN: Map an absolute FLV timestamp to a complete retained source frame.
+     * RU: Перевести абсолютное время FLV в позицию внутри сохранённых сэмплов. */
+    size_t frame_at(double time_ms) const;
+
   public:
 
 
@@ -126,11 +131,14 @@ class FVM_FLVAudio
 
     /* [GC:] EN: Try to publish one PCM slice on context's owner thread for target.
      * Source time is in milliseconds relative to origin and source_complete confirms download EOF.
-     * No sample or target remains borrowed after the callback returns.
+     * A nonnegative shared_end enables video synchronization and bounds a live
+     * slice to that relative time. No sample or target is retained by the callback.
      * RU: Попытаться выдать одну порцию PCM для target в потоке-владельце context.
      * Время в миллисекундах от origin, source_complete означает конец загрузки.
-     * После возврата заимствованных PCM и target у хоста не остаётся. */
-    FVM_Result play(FVM_Context *context, FVM_Object *target, double time_ms, unsigned long origin, bool source_complete);
+     * Неотрицательный shared_end включает синхронизацию с видео и ограничивает
+     * выдачу при загрузке этим относительным временем. Хост не удерживает PCM и target. */
+    FVM_Result play(FVM_Context *context, FVM_Object *target, double time_ms, unsigned long origin,
+        bool source_complete, double shared_end = -1);
 
 
     /* [GC:] EN: Stop the submitted voice on the owner thread. Context and target are borrowed.
@@ -138,8 +146,8 @@ class FVM_FLVAudio
     FVM_Result stop(FVM_Context *context, FVM_Object *target);
 
 
-    /* EN: Check whether every retained frame has been submitted to the host.
-     * RU: Проверить, все ли сохранённые кадры переданы хосту. */
-    bool finished() const;
+    /* EN: Check submitted coverage and, if drain is set, retirement of the current voice.
+     * RU: Проверить полноту выдачи и при drain завершение текущего голоса. */
+    bool finished(bool drain = false) const;
 };
 #endif

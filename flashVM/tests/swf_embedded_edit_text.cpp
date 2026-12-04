@@ -323,12 +323,18 @@ static void verify_script_scope(FVM_Runtime *runtime, FVM_ExecutionMode mode)
         fvm_value_string(&value, "<font kerning='1'>A</font><font kerning='0'>V</font>");
         expect(fvm_object_set(context, field, "htmlText", &value) == FVM_OK &&
             width(context, field) == (i == 0 ? 20 : 17), "mixed HTML kerning retains the insertion policy");
+        fvm_value_string(&value, "<font face='eMbEdDeD fixture'><b>A</b></font>V");
+        expect(fvm_object_set(context, field, "htmlText", &value) == FVM_OK &&
+            width(context, field) == (i == 0 ? 17 : 20), "choose the bold HTML outline from each film's own catalog");
         fvm_value_boolean(&value, 0);
         expect(fvm_object_set(context, field, "embedFonts", &value) == FVM_OK && width(context, field) == 0,
             "device mode remains empty without its requested native family");
         fvm_value_boolean(&value, 1);
         expect(fvm_object_set(context, field, "embedFonts", &value) == FVM_OK &&
-            width(context, field) == (i == 0 ? 20 : 17), "toggling preserves the requested source family");
+            width(context, field) == (i == 0 ? 17 : 20), "restore the scoped mixed faces after changing mode");
+        fvm_value_string(&value, "<font kerning='1'>A</font><font kerning='0'>V</font>");
+        expect(fvm_object_set(context, field, "htmlText", &value) == FVM_OK &&
+            width(context, field) == (i == 0 ? 20 : 17), "restore the original regular layout for transfer");
     }
     unsigned char *wire = 0;
     size_t size = 0;

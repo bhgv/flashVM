@@ -16,9 +16,9 @@ from stream_segments import converted
 from stream_audio import assignment
 
 
-def movie(encoded, frames, compressed):
+def movie(encoded, frames, compressed, latency):
     """Three simultaneous root voices; opposing large PCM/ADPCM expose premature clipping."""
-    tags = tag(14, struct.pack("<HBIh", 7, 0x22, frames - 529, 529) + encoded)
+    tags = tag(14, struct.pack("<HBIh", 7, 0x22, frames - latency, latency) + encoded)
     tags += tag(14, struct.pack("<HBI", 8, 0x3E, 4608) + struct.pack("<h", 30000) * 4608)
     bits = "10" + format((-28000) & 65535, "016b") + "000000" + "0000" * 4095
     bits += "0" * (-len(bits) % 8)
@@ -52,15 +52,18 @@ def main():
         for encoded in fixture_data():
             rate, channels, packets, samples = reference(root, encoded)
             source_frames = sum(p[1] for p in packets)
-            stereo = [value if channels == 2 else value * 2 for value in samples[529:]]
+            stereo = [value if channels == 2 else value * 2 for value in samples]
             voices = [
-                frames(converted([stereo], rate)),
+                None,
                 frames(converted([[(30000, 30000)] * 4608], 44100)),
                 frames(converted([[(-28000, -28000)] * 4096], 44100)),
             ]
             for compressed in (False, True):
+                latency = -529 if compressed else 529
+                normalized = [(0, 0)] * -latency + stereo if latency < 0 else stereo[latency:]
+                voices[0] = frames(converted([normalized], rate))
                 source = root / "movie.swf"
-                source.write_bytes(movie(encoded, source_frames, compressed))
+                source.write_bytes(movie(encoded, source_frames, compressed, latency))
                 for mode in ("--interpreter", "--jit"):
                     base = root / "trace"
                     env = dict(

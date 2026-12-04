@@ -34,27 +34,30 @@ FVM_Result fvm_text_layout_append_glyph(const FVM_TextLayout *layout, size_t ind
 FVM_Result fvm_text_layout_join_line(FVM_TextLayout *const *segments, size_t count, FVM_TextLayout **out);
 
 
-/* EN: One shaped hard line with its absolute next byte after the separator.
- * RU: Сформированная строка и её абсолютная позиция после разделителя. */
-struct FVM_TextLayoutHardLine
+/* EN: Shaped display line and its position in the containing field.
+ * RU: Сформированная строка и её позиция в поле. */
+struct FVM_TextLayoutPositionedLine
 {
     FVM_TextLayout *layout; /* One mutable line holding glyph outlines until a join succeeds. */
-    size_t next;            /* Absolute start of the following line, or end of the source. */
+    size_t next;            /* Absolute next source byte, after any hard separator. */
+    double x;               /* Horizontal shift for center or right alignment in pixels. */
 };
 
 
-/* EN: Stack unwrapped lines with leading between them. Transfer their
+/* EN: Stack positioned lines with leading between them. Transfer their
  * outlines only on success. Result clusters still index the original text.
- * RU: Объединить строки без переноса с межстрочным интервалом leading.
+ * RU: Объединить размещённые строки с межстрочным интервалом leading.
  * Передать контуры при успехе. Кластеры сохраняют позиции исходного текста. */
-FVM_Result fvm_text_layout_join_lines(const FVM_TextLayoutHardLine *lines, size_t count, double leading,
+FVM_Result fvm_text_layout_join_lines(const FVM_TextLayoutPositionedLine *lines, size_t count, double leading,
     FVM_TextLayout **out);
 
 
 /* EN: Classify grapheme ends for one Unicode line with no bidirectional embedding.
- * Write one byte per text byte, true only at a safe grapheme end.
+ * Fill safe at grapheme ends and, when nonnull, line at permitted line breaks.
+ * Each output has one byte per input UTF-8 byte.
  * RU: Разметить границы графем в строке Unicode без уровней вложенности bidi.
- * Заполнить по одному байту на байт текста, отмечая только конец графемы. */
-FVM_Result fvm_text_layout_sized_breaks(const char *text, size_t size, char *safe);
+ * Отметить в safe концы графем, а в необязательном line границы переноса.
+ * Каждый выход содержит один байт на байт входного текста. */
+FVM_Result fvm_text_layout_sized_breaks(const char *text, size_t size, char *safe, char *line);
 
 #endif

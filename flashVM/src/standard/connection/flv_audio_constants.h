@@ -25,5 +25,6 @@
 #define FVM_FLV_AUDIO_PCM_BYTES (16UL * 1024UL * 1024UL) /* Maximum native PCM retained by one stream. */
 #define FVM_FLV_AUDIO_SLICE_DIVISOR 4U     /* One prepared voice holds at most one quarter second. */
 #define FVM_FLV_AUDIO_LIVE_SLICE_DIVISOR 10U /* Bound one pre-EOF voice to one tenth second. */
+#define FVM_FLV_AUDIO_SYNC_DIVISOR 20U      /* Correct source drift outside 50 ms of scheduling jitter. */
 #define FVM_FLV_AUDIO_WORK_BLOCK 256U     /* Charge work in spans of converted PCM frames. */
 #endif

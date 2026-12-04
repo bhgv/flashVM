@@ -11,12 +11,19 @@
 выбранного блока в координатах нормализованного PCM. Проверка с FFmpeg сверяет
 тишину, следующие за ней сэмплы и точную длину вывода.
 
+С v0.1957 знаковая задержка применяется и к MP3 в DefineSound.
+Отрицательное значение SeekSamples добавляет тишину в пределах
+объявленного числа сэмплов. Нативное чтение PCM и подготовленные голоса
+используют нормализованную позицию. Перед выдачей любого диапазона
+декодер проверяет все пакеты, даже если в диапазоне только тишина.
+[Декодер](../src/swf/sound_mp3.cpp) · [Тесты событий](../tests/swf_sound_mp3.cpp)
+
 
 [English](MP3_AUDIO.md) · [План функциональности](ROADMAP.md)
 
 Основа кодека v0.819: реализованы [free-format](FREE_FORMAT_MP3.ru.md) и
 [CRC защищённых областей](MP3_CRC.ru.md). Исторические ограничения ниже заменены
-этими контрактами. Короткие события без framing evidence, отрицательная задержка в DefineSound,
+этими контрактами. Короткие события без достаточных заголовков,
 полная Huffman integrity и reference seek/A/V остаются вне поддержки. MPEG CRC
 покрывает заголовок/side information, а не main audio data.
 
@@ -32,7 +39,7 @@
 публикации bytes/rate/channels и числа кадров 576 либо 1152. Reserved поля,
 укороченный packet и мусор перед sync отвергаются; Layer I/II и free-format bitrate
 возвращают UNSUPPORTED. Поддержаны CBR и переменные стандартные bitrate indices.
-[FVM_SWFMP3Decoder](../src/swf/sound_mp3.hpp#L45) сохраняет reservoir/filter history между пакетами и публикует
+[FVM_SWFMP3Decoder](../src/swf/sound_mp3.hpp#L47) сохраняет reservoir/filter history между пакетами и публикует
 PCM после проверки точной геометрии. Decode failure терминален для этого decoder;
 поиск sync через мусор и concealment отсутствующего reservoir не выдаются за успех.
 Проверка CRC, определение free-format bitrate и полная верификация corrupt Huffman
@@ -217,5 +224,5 @@ Source line links describe the current checkout, including in historical notes.
 | `fvm_swf_sound_mixer_submit_prepared` | function | [include/flashvm/swf_sound_mixer.h:109](../include/flashvm/swf_sound_mixer.h#L109) |
 | `fvm_swf_sound_read_pcm` | function | [include/flashvm/swf_sound.h:189](../include/flashvm/swf_sound.h#L189) |
 | `fvm_swf_stream_sound_snapshot_open_pcm` | function | [include/flashvm/swf_stream_sound.h:111](../include/flashvm/swf_stream_sound.h#L111) |
-| `FVM_SWFMP3Decoder` | struct | [src/swf/sound_mp3.hpp:45](../src/swf/sound_mp3.hpp#L45) |
+| `FVM_SWFMP3Decoder` | struct | [src/swf/sound_mp3.hpp:47](../src/swf/sound_mp3.hpp#L47) |
 <!-- source-links:end -->

@@ -37,6 +37,12 @@ frame dimensions. `fps` reports the requested rate. The request belongs to
 the existing camera grant and the host applies it between script callbacks.
 [Mode request API](FVM_AVM1_CAMERA_TAKE_MODE.md)
 
+`currentFps` reports delivered frames per second over up to 16 recent frames.
+It reads zero before two timed frames are available, while capture is muted,
+or after a second without deliveries. A capture mode change, different frame
+dimensions or a discontinuity in frame timestamps restarts the measurement.
+[Cadence implementation](../src/standard/camera_rate.inc)
+
 ## Linux desktop capture
 
 ```sh
@@ -58,12 +64,12 @@ device disconnects, the context revokes access and clears attached pictures.
 The player negotiates `setMode` with V4L2 on the same descriptor. If the driver
 rejects a change, the player restores the earlier capture mode when possible.
 Devices with discrete sizes and known frame intervals can prioritize capture
-rate when `favorArea` is false. Measured `currentFps`, motion detection and
-camera publishing remain open.
+rate when `favorArea` is false. The host forwards V4L2 monotonic capture
+timestamps for `currentFps`. Motion detection and camera publishing remain open.
 
 To exercise the real device path with a dedicated test device, set
 `FLASHVM_TEST_V4L2_DEVICE=/dev/video0` when running the `flashvm_native_camera`
-CTest cases. They check capture in AVM1 and read pixels from `Video`. Set
+CTest cases. They check capture cadence in AVM1 and read pixels from `Video`. Set
 `FLASHVM_TEST_V4L2_RESIZE=320x180` to also test switching to that native
 size during capture, when the test device supports the requested mode.
 
@@ -85,7 +91,9 @@ Each row must contain all its pixels, and `size` must cover all declared
 rows. The VM copies the pixels before returning and respects a padded
 `stride`. A null frame mutes the current source while keeping it available
 to `Camera.get()`. If the actual device runs on another thread, transfer a
-complete frame to the owner before delivery. A host using [`fvm_camera_open`](../include/flashvm/multimedia.h#L156)
+complete frame to the owner before delivery. Set `has_timestamp` and supply
+`seconds` from a consistent monotonic capture clock when available. Otherwise,
+delivery times on the owner thread determine the rate. A host using [`fvm_camera_open`](../include/flashvm/multimedia.h#L156)
 can pass a decoded frame from [`fvm_media_read`](../include/flashvm/multimedia.h#L161) within that frame's lifetime.
 
 Success returns [`FVM_OK`](../include/flashvm/flashvm.h#L44). Invalid arguments, invalid frame geometry and

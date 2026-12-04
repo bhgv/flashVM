@@ -9,6 +9,9 @@
 #include "flashvm/avm1_camera.h"
 
 #define FVM_CAMERA_CLASS_VERSION 0x0080U /* Global Camera first visible in SWF 6. */
+#define FVM_CAMERA_RATE_HISTORY 16U    /* Fixed recent sample count for the capture rate. */
+#define FVM_CAMERA_RATE_IDLE_MS 1000.0 /* Expire the estimate after one second without frames. */
+#define FVM_CAMERA_RATE_MIN_MS 1.0     /* Shortest elapsed window used to estimate a rate. */
 
 namespace fvm_camera
 {
@@ -24,6 +27,11 @@ struct State
     unsigned int height; /* Height of the most recently accepted frame. */
     bool mode_pending; /* A script requested another mode since the host's last take. */
     FVM_AVM1CameraMode mode; /* Most recent validated request for this camera. */
+    double capture_ms[FVM_CAMERA_RATE_HISTORY]; /* Recent capture times in their common clock. */
+    unsigned int capture_count; /* Number of times currently in the history. */
+    unsigned int capture_next;  /* Ring slot for the next accepted frame. */
+    double capture_receipt;     /* Latest owner receipt time, used to expire stale estimates. */
+    bool capture_timestamped;   /* True while history uses source timestamps. */
     const fvm_detail::string attachment_key; /* Allocated at registration for infallible revocation. */
     const fvm_detail::string scene_key; /* Authored symbol on the Video state. */
     const fvm_detail::string video_key; /* Marks a video descriptor. */

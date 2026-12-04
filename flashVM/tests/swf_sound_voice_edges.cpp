@@ -49,7 +49,7 @@ int main()
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
-    load(c, body(0), 0x20);
+    load(c, body(0), 0x60);
     if (!(fvm_swf_sound_voice_open(c, 0, &v) == FVM_UNSUPPORTED && !v))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);

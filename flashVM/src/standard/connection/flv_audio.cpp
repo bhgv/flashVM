@@ -98,6 +98,15 @@ size_t FVM_FLVAudio::count() const
 
 
 /* EN/RU: See flv_audio.hpp. / См. flv_audio.hpp. */
+size_t FVM_FLVAudio::frame_at(double time_ms) const
+{
+    const double frame = (time_ms - first_) * rate_ / FVM_FLV_AUDIO_CLOCK;
+    const size_t frames = count();
+    return frame >= frames ? frames : frame > 0 ? static_cast<size_t>(frame) : 0;
+}
+
+
+/* EN/RU: See flv_audio.hpp. / См. flv_audio.hpp. */
 FVM_Result FVM_FLVAudio::grow(size_t start, size_t frames, unsigned channels, size_t budget, size_t &skip)
 {
     const size_t existing = pcm_.size() / channels;
@@ -321,7 +330,7 @@ void FVM_FLVAudio::seek(double time_ms, unsigned long origin)
 
 /* [GC:] EN/RU: See flv_audio.hpp. / См. flv_audio.hpp. */
 FVM_Result FVM_FLVAudio::play(FVM_Context *context, FVM_Object *target, double time_ms, unsigned long origin,
-    bool source_complete)
+    bool source_complete, double shared_end)
 {
     if (!has_samples() || time_ms + origin < first_ || context->movieclip_sound_busy)
     {
@@ -331,20 +340,23 @@ FVM_Result FVM_FLVAudio::play(FVM_Context *context, FVM_Object *target, double t
     if (!positioned_)
     {
         const double start_time = seek_time_ < 0 ? origin : seek_time_;
-        const double frame = (start_time - first_) * rate_ / FVM_FLV_AUDIO_CLOCK;
+        const size_t frame = frame_at(start_time);
         if (frame >= frames && !source_complete)
         {
             return FVM_OK;
         }
-        scheduled_ = frame >= frames ? frames : frame > 0 ? static_cast<size_t>(frame) : 0;
+        scheduled_ = frame;
         positioned_ = true;
     }
     if (!context->script_sound_callback)
     {
         scheduled_ = frames;
+        active_ = false;
         return FVM_OK;
     }
-    if (scheduled_ >= frames)
+    const bool synchronize = shared_end >= 0;
+    const size_t boundary = synchronize && !source_complete ? frame_at(shared_end + origin) : frames;
+    if (scheduled_ >= boundary && (!synchronize || !active_))
     {
         return FVM_OK;
     }
@@ -371,9 +383,27 @@ FVM_Result FVM_FLVAudio::play(FVM_Context *context, FVM_Object *target, double t
         }
         active_ = false;
     }
-
-    const size_t available = frames - scheduled_;
-    const size_t limit = rate_ / (source_complete ? FVM_FLV_AUDIO_SLICE_DIVISOR : FVM_FLV_AUDIO_LIVE_SLICE_DIVISOR);
+    if (synchronize && scheduled_ < boundary)
+    {
+        const size_t cursor = frame_at(time_ms + origin);
+        const size_t tolerance = rate_ / FVM_FLV_AUDIO_SYNC_DIVISOR;
+        const bool draining_buffer = !source_complete && cursor >= boundary;
+        if (!draining_buffer && cursor > scheduled_ && cursor - scheduled_ > tolerance)
+        {
+            scheduled_ = cursor < boundary ? cursor : boundary;
+        }
+        else if (scheduled_ > cursor && scheduled_ - cursor > tolerance)
+        {
+            return FVM_OK;
+        }
+    }
+    if (scheduled_ >= boundary)
+    {
+        return FVM_OK;
+    }
+    const size_t available = boundary - scheduled_;
+    const size_t limit = rate_ / (source_complete && !synchronize ?
+        FVM_FLV_AUDIO_SLICE_DIVISOR : FVM_FLV_AUDIO_LIVE_SLICE_DIVISOR);
     request.operation = FVM_SCRIPT_SOUND_START;
     request.seconds = 0;
     request.plays = 1;
@@ -416,7 +446,7 @@ FVM_Result FVM_FLVAudio::stop(FVM_Context *context, FVM_Object *target)
 
 
 /* EN/RU: See flv_audio.hpp. / См. flv_audio.hpp. */
-bool FVM_FLVAudio::finished() const
+bool FVM_FLVAudio::finished(bool drain) const
 {
-    return scheduled_ >= count();
+    return scheduled_ >= count() && (!drain || !active_);
 }

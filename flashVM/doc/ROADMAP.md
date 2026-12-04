@@ -1,5 +1,13 @@
 # План завершения FlashVM / FlashVM completion roadmap
 
+The [SWF 1–8 checklist](SWF8_ROADMAP.md) tracks the current player scope.
+The [compatibility register](COMPATIBILITY_STATUS.md#v01957) records the
+v0.1957 checkpoint for MP3 events, FLV, HTML, Camera and RTMP.
+
+[Список SWF 1–8](SWF8_ROADMAP.ru.md) описывает текущее покрытие плеера.
+В [реестре совместимости](COMPATIBILITY_STATUS.md#v01957) отмечена
+версия v0.1957 для событий MP3, FLV, HTML, Camera и RTMP.
+
 ## v0.1937 — Complete nested MovieClip editing
 
 MovieClips use independent layers, keys, labels and source. **Back** restores

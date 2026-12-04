@@ -301,10 +301,20 @@ void camera_case(FVM_Context *context, FVM_Object *video, FVM_Object *peer)
     frame.size = sizeof(rgba);
     frame.width = frame.height = 2;
     frame.stride = 12;
+    frame.has_timestamp = 1;
+    frame.seconds = 8.0;
     expect(fvm_avm1_camera_frame(context, &frame) == FVM_OK && notices == 1 &&
         !video_property(context, camera.object, "muted").boolean &&
         video_property(context, camera.object, "width").number == 2 &&
-        video_property(context, video, "height").number == 2, "publish a padded RGBA frame and unmute");
+        video_property(context, video, "height").number == 2 &&
+        video_property(context, camera.object, "currentFps").number == 0, "publish a padded RGBA frame and unmute");
+    frame.seconds = 8.125;
+    expect(fvm_avm1_camera_frame(context, &frame) == FVM_OK &&
+        video_property(context, camera.object, "currentFps").number == 8,
+        "measure capture cadence in the source clock");
+    frame.seconds = 7.0;
+    expect(fvm_avm1_camera_frame(context, &frame) == FVM_OK &&
+        video_property(context, camera.object, "currentFps").number == 0, "reset after a capture clock jump");
     rgba[0] = 0;
     expect(pixel(video, 0, 0) == 0xffff0000UL && pixel(video, 0, 1) == 0xff0000ffUL,
         "present copied pixels across padded rows");
@@ -319,7 +329,8 @@ void camera_case(FVM_Context *context, FVM_Object *video, FVM_Object *peer)
     expect(fvm_avm1_camera_frame(context, &frame) == FVM_INVALID_ARGUMENT &&
         pixel(video, 0, 0) == 0xffff0000UL && notices == 1, "reject invalid stride without publishing");
     expect(fvm_avm1_camera_frame(context, 0) == FVM_OK && notices == 2 &&
-        video_property(context, camera.object, "muted").boolean, "mute without revoking");
+        video_property(context, camera.object, "muted").boolean &&
+        video_property(context, camera.object, "currentFps").number == 0, "mute without revoking");
     frame.stride = 12;
     expect(fvm_avm1_camera_frame(context, &frame) == FVM_OK && notices == 3 &&
         fvm_avm1_set_camera_source(context, 0) == FVM_OK && notices == 4 &&

@@ -15,6 +15,7 @@
 #include "flashvm/property.h"
 #include "flashvm/stage.h"
 #include "flashvm/utf8.h"
+#include <cfloat>
 #include <cstring>
 #include <new>
 
@@ -181,9 +182,10 @@ FVM_Result index(FVM_Context *context, FVM_Object *self, unsigned int, const FVM
 
 
 #include "camera_mode.inc"
+#include "camera_rate.inc"
 
 const FVM_NativeFunction callbacks[] = { /* Stable append-only Camera class entries. */
-    get, names, extent<true>, extent<false>, muted, name, index, set_mode, requested_fps};
+    get, names, extent<true>, extent<false>, muted, name, index, set_mode, requested_fps, measured_fps};
 
 
 #include "camera_targets.inc"
@@ -215,6 +217,7 @@ FVM_Result revoke(FVM_Context *context, FVM_Object *camera)
     }
     const bool was_muted = source->pixels.empty();
     fvm_detail::vector<unsigned char>().swap(source->pixels);
+    reset_rate(*source);
     const FVM_Result result = update_targets(context, camera, *source, true, true);
     /* [GC:] The caller's native barrier retains the unpinned camera through event delivery. */
     fvm_gc_unpin(context, camera);
@@ -228,6 +231,7 @@ namespace fvm_camera
 
 /* [GC:] EN/RU: See camera.hpp. / См. camera.hpp. */
 State::State(FVM_Object *attached) : targets(attached), width(0), height(0), mode_pending(false), mode(),
+    capture_count(0), capture_next(0), capture_receipt(0), capture_timestamped(false),
     attachment_key(fvm_net::video_source_key), scene_key("scene_symbol"), video_key("video_packets"),
     paths_key("paths"), surface_key("swf_video_surface"), parent_key("parent"), detached_key("detached")
 {
@@ -289,6 +293,8 @@ FVM_Result stage(FVM_Context *context, Properties &globals)
     instance->attributes["setMode"] = FVM_PROPERTY_BUILTIN_FLAGS;
     instance->accessors["fps"].getter = requested_fps;
     instance->attributes["fps"] = flags;
+    instance->accessors["currentFps"].getter = measured_fps;
+    instance->attributes["currentFps"] = flags;
     instance->properties["constructor"] = object(klass);
     instance->attributes["constructor"] = FVM_PROPERTY_BUILTIN_FLAGS;
     movieclip->properties[prototype_key] = object(instance);
@@ -398,8 +404,13 @@ extern "C" FVM_Result fvm_avm1_camera_frame(FVM_Context *context, const FVM_Medi
             {
                 std::memcpy(pixels.begin() + y * row, frame->data + y * frame->stride, row);
             }
+            record_rate(*source, *frame);
             source->width = frame->width;
             source->height = frame->height;
+        }
+        else
+        {
+            reset_rate(*source);
         }
         const bool was_muted = source->pixels.empty();
         source->pixels.swap(pixels);
@@ -426,5 +437,6 @@ extern "C" FVM_Result fvm_avm1_camera_take_mode(FVM_Context *context, FVM_AVM1Ca
     }
     *out = camera->mode;
     camera->mode_pending = false;
+    reset_rate(*camera);
     return FVM_OK;
 }

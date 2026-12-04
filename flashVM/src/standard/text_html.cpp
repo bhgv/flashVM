@@ -112,127 +112,50 @@ struct FontStyle
     unsigned long rgb; /* Text color or inherited field ink. */
     bool kerning;      /* Whether adjacent character pairs may be adjusted. */
     unsigned long size; /* Absolute pixel size, zero to inherit. */
+    fvm_detail::string face; /* Borrow no source storage after the tag is parsed. */
 };
 
 
-/* EN: Parse a Flash decimal prefix and resolve a leading relative sign against the inherited size.
- * RU: Прочитать десятичный префикс Flash и применить начальный относительный знак к размеру родителя. */
-unsigned long font_size(const char *first, const char *last, unsigned long inherited)
+#include "text_html_font.inc"
+
+
+/* EN: Independent depths of the HTML tags that add inline decoration.
+ * RU: Независимая глубина тегов, добавляющих оформление строки. */
+struct InlineStyle
 {
-    const bool relative = first < last && (*first == '+' || *first == '-');
-    while (first < last && space(*first))
+    unsigned int underline; /* Number of open U tags. */
+    unsigned int bold;      /* Number of open B tags. */
+    unsigned int italic;    /* Number of open I tags. */
+};
+
+
+/* EN: Apply an opening/closing tag to depth; report a nesting overflow.
+ * RU: Применить открывающий или закрывающий тег к depth с проверкой вложенности. */
+bool change_depth(unsigned int &depth, bool closing, bool self_closed)
+{
+    if (closing)
     {
-        ++first;
+        if (depth)
+        {
+            --depth;
+        }
     }
-    const bool negative = first < last && *first == '-';
-    if (first < last && (*first == '+' || negative))
+    else if (!self_closed)
     {
-        ++first;
+        if (depth == FVM_TEXT_HTML_MAX_NESTING)
+        {
+            return false;
+        }
+        ++depth;
     }
-    if (first == last || *first < '0' || *first > '9')
-    {
-        return 0;
-    }
-    unsigned long size = 0;
-    for (const char *p = first; p < last && *p >= '0' && *p <= '9'; ++p)
-    {
-        size = (size * 10 + static_cast<unsigned long>(*p - '0')) & FVM_UINT32_MASK;
-    }
-    size = ((negative ? 0UL - size : size) + (relative ? inherited : 0)) & FVM_UINT32_MASK;
-    if (!size || (size & FVM_UINT32_SIGN_BIT))
-    {
-        return 1;
-    }
-    return size > FVM_TEXT_HTML_FLASH_MAX_SIZE ? FVM_TEXT_HTML_FLASH_MAX_SIZE : size;
+    return true;
 }
 
 
-/* EN: Read quoted or unquoted color, kerning and size from a FONT tag.
- * RU: Прочитать атрибуты цвета, кернинга и размера FONT с кавычками или без. */
-FontStyle attributes(const char *first, const char *last, FontStyle inherited, unsigned long base_size)
-{
-    bool color_seen = false, kerning_seen = false, size_seen = false;
-    const char *cursor = first;
-    while (cursor < last)
-    {
-        while (cursor < last && space(*cursor))
-        {
-            ++cursor;
-        }
-        const char *name = cursor;
-        while (cursor < last && !space(*cursor) && *cursor != '=')
-        {
-            ++cursor;
-        }
-        const char *end = cursor;
-        while (cursor < last && space(*cursor))
-        {
-            ++cursor;
-        }
-        if (cursor == last)
-        {
-            break;
-        }
-        if (*cursor != '=')
-        {
-            continue;
-        }
-        ++cursor;
-        while (cursor < last && space(*cursor))
-        {
-            ++cursor;
-        }
-        const char quote = cursor < last && (*cursor == '"' || *cursor == '\'') ? *cursor++ : 0;
-        const char *value = cursor;
-        while (cursor < last && (quote ? *cursor != quote : !space(*cursor)))
-        {
-            ++cursor;
-        }
-        if (!color_seen && equal(name, end, "color") && cursor - value == 7 && *value == '#')
-        {
-            color_seen = true;
-            unsigned long color = 0;
-            const char *p = value + 1;
-            for (; p < cursor; ++p)
-            {
-                const unsigned nibble = digit(*p);
-                if (nibble >= 16)
-                {
-                    break;
-                }
-                color = color * 16 + nibble;
-            }
-            if (p == cursor)
-            {
-                inherited.rgb = color;
-            }
-        }
-        if (!kerning_seen && equal(name, end, "kerning") && cursor - value == 1 && (*value == '0' || *value == '1'))
-        {
-            kerning_seen = true;
-            inherited.kerning = *value == '1';
-        }
-        if (!size_seen && equal(name, end, "size"))
-        {
-            size_seen = true;
-            const unsigned long size = font_size(value, cursor, inherited.size ? inherited.size : base_size);
-            if (size)
-            {
-                inherited.size = size;
-            }
-        }
-        if (quote && cursor < last)
-        {
-            ++cursor;
-        }
-    }
-    return inherited;
-}
-
-
-/* EN: Append size bytes with color and underline, merging adjacent equal styles.
- * RU: Добавить size байтов с цветом и подчёркиванием, объединив одинаковые участки. */
-FVM_Result append(const char *bytes, size_t size, const FontStyle &style, bool underline, fvm_detail::vector<char> &plain,
+/* EN: Append size bytes, coalescing adjacent ranges with equal paint and font.
+ * RU: Добавить size байтов, объединив соседние участки одинакового стиля. */
+FVM_Result append(const char *bytes, size_t size, const FontStyle &style, const InlineStyle &inline_style,
+    fvm_detail::vector<char> &plain,
     fvm_detail::vector<FVM_TextHTMLRun> &runs)
 {
     if (size > FVM_TEXT_FIELD_MAX_BYTES - plain.size())
@@ -244,9 +167,12 @@ FVM_Result append(const char *bytes, size_t size, const FontStyle &style, bool u
     {
         plain.push_back(bytes[i]);
     }
-    const FVM_TextRangeUnderline decoration = underline ? FVM_TEXT_UNDERLINE_ON : FVM_TEXT_UNDERLINE_INHERIT;
+    const FVM_TextRangeUnderline decoration =
+        inline_style.underline ? FVM_TEXT_UNDERLINE_ON : FVM_TEXT_UNDERLINE_INHERIT;
+    const unsigned int variant = (inline_style.bold ? FVM_TEXT_FONT_BOLD : 0U) |
+        (inline_style.italic ? FVM_TEXT_FONT_ITALIC : 0U);
     if (!runs.empty() && runs.back().rgb == style.rgb && runs.back().underline == decoration &&
-        runs.back().size == style.size)
+        runs.back().size == style.size && runs.back().face == style.face && runs.back().variant == variant)
     {
         runs.back().last = plain.size();
     }
@@ -256,7 +182,7 @@ FVM_Result append(const char *bytes, size_t size, const FontStyle &style, bool u
         {
             return FVM_UNSUPPORTED;
         }
-        const FVM_TextHTMLRun range = {start, plain.size(), style.rgb, decoration, style.size};
+        const FVM_TextHTMLRun range = {start, plain.size(), style.rgb, decoration, style.size, style.face, variant};
         runs.push_back(range);
     }
     return FVM_OK;
@@ -273,10 +199,10 @@ FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vect
         return FVM_INVALID_ARGUMENT;
     }
     fvm_detail::vector<FontStyle> styles;
-    const FontStyle defaults = {FVM_TEXT_HTML_DEFAULT_RGB, kerning, 0};
+    const FontStyle defaults = {FVM_TEXT_HTML_DEFAULT_RGB, kerning, 0, fvm_detail::string()};
     styles.push_back(defaults);
     bool observed[2] = {false, false};
-    unsigned underline_depth = 0;
+    InlineStyle decoration = {0, 0, 0};
     const bool condense = mode == FVM_TEXT_HTML_CONDENSE_SPANS || mode == FVM_TEXT_HTML_CONDENSE_LINES;
     const bool per_line = mode == FVM_TEXT_HTML_CONDENSE_LINES;
     bool space_tail = per_line;
@@ -309,7 +235,27 @@ FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vect
                 {
                     ++after;
                 }
-                if (equal(source + name, source + after, "font"))
+                unsigned int *depth = 0;
+                if (equal(source + name, source + after, "b"))
+                {
+                    depth = &decoration.bold;
+                }
+                else if (equal(source + name, source + after, "i"))
+                {
+                    depth = &decoration.italic;
+                }
+                else if (equal(source + name, source + after, "u"))
+                {
+                    depth = &decoration.underline;
+                }
+                if (depth)
+                {
+                    if (!change_depth(*depth, close, source[end - 1] == '/'))
+                    {
+                        return FVM_UNSUPPORTED;
+                    }
+                }
+                else if (equal(source + name, source + after, "font"))
                 {
                     if (close && styles.size() > 1)
                     {
@@ -324,24 +270,9 @@ FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vect
                         styles.push_back(attributes(source + after, source + end, styles.back(), base_size));
                     }
                 }
-                else if (equal(source + name, source + after, "u"))
-                {
-                    if (close && underline_depth)
-                    {
-                        --underline_depth;
-                    }
-                    else if (!close && source[end - 1] != '/')
-                    {
-                        if (underline_depth == FVM_TEXT_HTML_MAX_NESTING)
-                        {
-                            return FVM_UNSUPPORTED;
-                        }
-                        ++underline_depth;
-                    }
-                }
                 else if (equal(source + name, source + after, "br") && !close)
                 {
-                    const FVM_Result result = append("\n", 1, styles.back(), underline_depth != 0, plain, runs);
+                    const FVM_Result result = append("\n", 1, styles.back(), decoration, plain, runs);
                     if (result != FVM_OK)
                     {
                         return result;
@@ -375,7 +306,7 @@ FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vect
         }
         if (paragraph && (condense || !space(byte)))
         {
-            const FVM_Result result = append("\n", 1, styles.back(), underline_depth != 0, plain, runs);
+            const FVM_Result result = append("\n", 1, styles.back(), decoration, plain, runs);
             if (result != FVM_OK)
             {
                 return result;
@@ -388,7 +319,7 @@ FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vect
             if (!per_line || !space_tail)
             {
                 observed[styles.back().kerning] = true;
-                const FVM_Result result = append(" ", 1, styles.back(), underline_depth != 0, plain, runs);
+                const FVM_Result result = append(" ", 1, styles.back(), decoration, plain, runs);
                 if (result != FVM_OK)
                 {
                     return result;
@@ -422,7 +353,7 @@ FVM_Result fvm_text_html_parse(const char *source, size_t size, fvm_detail::vect
             length = 1;
         }
         observed[styles.back().kerning] = true;
-        const FVM_Result result = append(encoded, length, styles.back(), underline_depth != 0, plain, runs);
+        const FVM_Result result = append(encoded, length, styles.back(), decoration, plain, runs);
         if (result != FVM_OK)
         {
             return result;

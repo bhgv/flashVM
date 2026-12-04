@@ -263,7 +263,7 @@ int main()
     e = event(7, 35);
     integer(e, 0xffffffffUL);
     integer(e, 0);
-    load(c, e, 0x20);
+    load(c, e, 0x60);
     unsigned old = sink.writes;
     if (!(fvm_swf_sound_event_submit(c, 0, sink.channel) == FVM_OK && sink.writes == old))
     {
@@ -271,10 +271,16 @@ int main()
         exit(EXIT_FAILURE);
     }
     e = event(7, 0);
-    load(c, e, 0x20);
+    load(c, e, 0x60);
     if (!(fvm_swf_sound_event_submit(c, 0, sink.channel) == FVM_UNSUPPORTED && sink.writes == old))
     {
         fprintf(stderr, "%s:%d: condition check failed\n", __FILE__, __LINE__);
+        exit(EXIT_FAILURE);
+    }
+    load(c, e, 0x20);
+    if (!(fvm_swf_sound_event_submit(c, 0, sink.channel) == FVM_INVALID_ARGUMENT && sink.writes == old))
+    {
+        fprintf(stderr, "%s:%d: a negative seek cannot admit a truncated MP3 packet\n", __FILE__, __LINE__);
         exit(EXIT_FAILURE);
     }
     load(c, e, 0x0c, 0);

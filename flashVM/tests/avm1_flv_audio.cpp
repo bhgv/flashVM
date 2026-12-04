@@ -136,6 +136,57 @@ void raw_pcm(FVM_Context *context, Output &output)
 }
 
 
+/* EN: Exercise mixed buffering and subsecond PCM scheduling with decoded S16.
+ * RU: Проверить общий буфер и выдачу коротких порций декодированного S16. */
+void mixed_tracks(FVM_Context *context, Output &output)
+{
+    FVM_FLVPlayback playback;
+    const unsigned long origin = 100;
+    playback.origin = origin;
+    const FVM_FLVFrame frame = {0, 3, 0, origin + 80};
+    playback.frames.push_back(frame);
+    FVM_FLVAudio &audio = playback.audio;
+    unsigned char pcm[1 + 2200];
+    pcm[0] = 0x30;
+    for (size_t i = 1; i < sizeof(pcm); ++i)
+    {
+        pcm[i] = static_cast<unsigned char>(i % 251);
+    }
+    check(audio.append(context, pcm, sizeof(pcm), origin) == FVM_OK && playback.end_time(false) == 80 &&
+        playback.end_time(true) > 390, "use the shorter buffered track until EOF");
+    short samples[1024];
+    check(audio.play(context, 0, 0, origin, false, 80) == FVM_OK &&
+        consume(output, samples, 1024) == 440 && samples[0] == -32512,
+        "do not submit PCM beyond the latest available video timestamp");
+    check(audio.play(context, 0, 80, origin, false, 80) == FVM_OK && !output.voice,
+        "wait for the common buffered horizon to advance");
+
+    playback.frames[0].time = origin + 275;
+    check(audio.play(context, 0, 250, origin, false, playback.end_time(false)) == FVM_OK &&
+        consume(output, samples, 1024) == 137 && samples[0] == (pcm[1 + 1378] - 128) * 256,
+        "recover from a mixer underrun at the current video sample");
+    check(audio.play(context, 0, 200, origin, true, playback.end_time()) == FVM_OK && !output.voice,
+        "an early mixer completion must wait for the media clock");
+    check(audio.play(context, 0, 275, origin, true, playback.end_time()) == FVM_OK &&
+        consume(output, samples, 1024) == 551 && samples[0] == (pcm[1 + 1515] - 128) * 256,
+        "at EOF the longer audio track continues by source time");
+    check(audio.play(context, 0, 370, origin, true, playback.end_time()) == FVM_OK && output.voice &&
+        !audio.finished(true) && audio.finished(false), "delay mixed Play.Stop until the last voice retires");
+    check(consume(output, samples, 1024) == 134 &&
+        audio.play(context, 0, 400, origin, true, playback.end_time()) == FVM_OK && audio.finished(true),
+        "report drained completion on the owner poll");
+
+    audio.reset();
+    check(audio.append(context, pcm, sizeof(pcm), origin) == FVM_OK &&
+        audio.play(context, 0, 0, origin, false, 250) == FVM_OK && output.voice &&
+        audio.play(context, 0, 250, origin, false, 250) == FVM_OK &&
+        consume(output, samples, 1024) == 551, "the current voice can outlive the exhausted lead");
+    check(audio.play(context, 0, 250, origin, false, 250) == FVM_OK &&
+        consume(output, samples, 1024) == 551 && samples[0] == (pcm[1 + 551] - 128) * 256,
+        "drain remaining buffered audio after the playhead stops advancing");
+}
+
+
 /* EN: Compare assembly of separate MPEG tags against an independent PCM oracle.
  * RU: Сравнить сборку отдельных MPEG-тегов с эталонными PCM-сэмплами. */
 void raw_mp3(FVM_Context *context, Output &output)
@@ -364,6 +415,7 @@ int main()
     raw_aac(context, output);
     raw_adpcm(context, output);
     raw_nellymoser(context, output);
+    mixed_tracks(context, output);
     fvm_context_destroy(context);
     fvm_runtime_destroy(runtime);
 }

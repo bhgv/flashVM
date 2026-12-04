@@ -92,11 +92,22 @@ audio requires a host PCM output. Pause and seek stop the native voice and
 reschedule from the new media position. A device can still drain already
 mixed output.
 
+For a progressive FLV with both tracks decoded, the playhead and new audio
+slices stop at the shorter buffered track. Pending PCM up to that limit can
+finish while the playhead is held. At EOF the longer track can finish.
+In mixed playback the audio scheduler uses the shared media clock to
+recover from delays beyond 50 ms, and `NetStream.Play.Stop` follows retirement
+of the final host voice. These rules operate on submitted PCM. The audio
+device can still have queued samples.
+[Mixed-track and hold tests](../tests/avm1_flv_audio.cpp) ·
+[Desktop SDL output test](../frontend/tests/progressive_flv.py)
+
 Each stream retains up to 16 MiB of compressed input and up to 16 MiB of
 decoded audio within its configured memory budget. At most 65,535 video
 packets, eight video decodes per owner poll and sixteen attached displays are
-supported. The owner submits at most 250 ms of PCM per slice, or at most
-100 ms while the response is pending. Publishing, audio clip routing and
+supported. A PCM slice contains at most 100 ms in mixed playback or while
+the response is pending, and up to 250 ms for an audio-only file after EOF.
+Publishing, audio clip routing and
 camera input are outside this file playback path.
 
 ## Compare playback with Macromedia Flash Player
@@ -160,7 +171,9 @@ packet reports `NetConnection.Connect.Success`. A refused or failed startup
 reports `NetConnection.Connect.Failed`. At successful transport EOF the
 connection reports `NetConnection.Connect.Closed`; buffered media finishes
 on the stream. Each admitted connection drives one transfer at a time
-and admits another play after the preceding transfer finishes.
+and admits another play after the preceding transfer finishes. Calling
+`play()` again on the same stream retires the confirmed transfer first.
+Its close handler runs before a replacement request is queued.
 
 The default grant uses the explicit numeric address `127.0.0.1`. To allow
 one other application for the local film, give the player its exact address.

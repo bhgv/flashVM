@@ -168,11 +168,15 @@ unsigned long FVM_FLVPlayback::first_time() const
 
 
 /* EN/RU: See flv_playback.hpp. / См. flv_playback.hpp. */
-double FVM_FLVPlayback::end_time() const
+double FVM_FLVPlayback::end_time(bool complete) const
 {
     const double video_end = frames.empty() || frames.back().time < origin ? 0 :
         static_cast<double>(frames.back().time - origin);
     const double audio_end = audio.end_time(origin);
+    if (!complete && !frames.empty() && audio.has_samples())
+    {
+        return video_end < audio_end ? video_end : audio_end;
+    }
     return video_end > audio_end ? video_end : audio_end;
 }
 

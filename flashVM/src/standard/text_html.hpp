@@ -16,7 +16,7 @@
 #define FVM_TEXT_HTML_MAX_SIZE 4096U        /* Largest size accepted from existing retained text spans. */
 #define FVM_TEXT_HTML_FLASH_MAX_SIZE 127U   /* Legacy FONT size limit after parsing a signed decimal. */
 #define FVM_TEXT_HTML_CURRENT_SIZE_VERSION 7U /* Flash 7 markup uses the field's current size. */
-#define FVM_TEXT_HTML_SIZED "sized"         /* Managed state contains explicit size spans. */
+#define FVM_TEXT_HTML_SIZED "sized"         /* A layout override exists. Keep the saved graph key. */
 
 
 /* EN: Select interpretation of htmlText and its whitespace rules.
@@ -46,7 +46,10 @@ enum FVM_TextPaintChange
 {
     FVM_TEXT_PAINT_COLOR = 1U,    /* The update supplies a color. */
     FVM_TEXT_PAINT_UNDERLINE = 2U, /* The update supplies an underline choice. */
-    FVM_TEXT_PAINT_SIZE = 4U       /* Whole-field format drops HTML size overrides. */
+    FVM_TEXT_PAINT_SIZE = 4U,      /* Whole-field format drops HTML size overrides. */
+    FVM_TEXT_PAINT_FACE = 8U,      /* Whole-field format drops HTML face overrides. */
+    FVM_TEXT_PAINT_BOLD = 16U,     /* Whole-field format drops the HTML bold bit. */
+    FVM_TEXT_PAINT_ITALIC = 32U    /* Whole-field format drops the HTML italic bit. */
 };
 
 
@@ -59,7 +62,17 @@ struct FVM_TextHTMLRun
     unsigned long rgb;  /* RGB24 or FVM_TEXT_HTML_DEFAULT_RGB. */
     FVM_TextRangeUnderline underline; /* Inherited or explicit underline. */
     unsigned long size; /* Absolute pixel size, zero to inherit. */
+    fvm_detail::string face; /* Authored family, empty to inherit. */
+    unsigned int variant; /* Bold and italic bits added by HTML nesting. */
 };
+
+
+/* EN: Compare the layout-changing properties of two adjacent ranges.
+ * RU: Сравнить влияющие на раскладку свойства соседних диапазонов. */
+inline bool fvm_text_html_same_font(const FVM_TextHTMLRun &a, const FVM_TextHTMLRun &b)
+{
+    return a.size == b.size && a.face == b.face && a.variant == b.variant;
+}
 
 
 /* EN: Resolve a span's underline against the uniform field style.

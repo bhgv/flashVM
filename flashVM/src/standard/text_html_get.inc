@@ -43,6 +43,13 @@ FVM_Result fvm_text_html_get(FVM_Context *context, FVM_Object *field, const char
     }
     for (size_t i = 0; i < runs.size(); ++i)
     {
+        const FVM_TextHTMLRun &run = runs[i];
+        if (!run.face.empty())
+        {
+            literal(markup, "<font face=\"");
+            escape(markup, run.face.c_str(), 0, run.face.size(), true);
+            literal(markup, "\">");
+        }
         if (runs[i].size)
         {
             char tag[32];
@@ -57,6 +64,16 @@ FVM_Result fvm_text_html_get(FVM_Context *context, FVM_Object *field, const char
             literal(markup, tag);
         }
         const bool decorated = fvm_text_range_underlined(runs[i].underline, underline);
+        const bool bold = (run.variant & FVM_TEXT_FONT_BOLD) != 0;
+        const bool italic = (run.variant & FVM_TEXT_FONT_ITALIC) != 0;
+        if (bold)
+        {
+            literal(markup, "<b>");
+        }
+        if (italic)
+        {
+            literal(markup, "<i>");
+        }
         if (decorated)
         {
             literal(markup, "<u>");
@@ -66,11 +83,23 @@ FVM_Result fvm_text_html_get(FVM_Context *context, FVM_Object *field, const char
         {
             literal(markup, "</u>");
         }
+        if (italic)
+        {
+            literal(markup, "</i>");
+        }
+        if (bold)
+        {
+            literal(markup, "</b>");
+        }
         if (color)
         {
             literal(markup, "</font>");
         }
         if (runs[i].size)
+        {
+            literal(markup, "</font>");
+        }
+        if (!run.face.empty())
         {
             literal(markup, "</font>");
         }

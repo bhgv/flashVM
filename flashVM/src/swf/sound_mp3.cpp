@@ -369,12 +369,17 @@ FVM_Result FVM_SWFMP3Decoder::decode(const unsigned char *data, size_t size, FVM
 }
 
 
-/* Decode one complete event pass, optionally copying only the selected declared source interval. */
+/* EN: Validate all MPEG packets in source, starting its normalized frame
+ * count at lead. With out, write only the requested first/frames interval
+ * after skip, including any silence before the first packet.
+ * RU: Проверить все MPEG-пакеты source с начальным смещением lead.
+ * При наличии out записать диапазон first/frames после skip, включая тишину
+ * перед первым пакетом. */
 static FVM_Result
-event_pass(const FVM_SWFSoundInfo &source, size_t skip, unsigned long first, size_t frames, short *out)
+event_pass(const FVM_SWFSoundInfo &source, size_t skip, size_t lead, unsigned long first, size_t frames, short *out)
 {
     FVM_SWFMP3Decoder decoder;
-    size_t at = FVM_MP3_SEEK_BYTES, total = 0;
+    size_t at = FVM_MP3_SEEK_BYTES, total = lead;
     if (source.sample_count > (size_t)-1 - skip)
     {
         return FVM_OUT_OF_MEMORY;
@@ -382,6 +387,11 @@ event_pass(const FVM_SWFSoundInfo &source, size_t skip, unsigned long first, siz
     size_t required = skip + (size_t)source.sample_count;
     size_t begin = skip + (size_t)first;
     size_t end = begin + frames;
+    if (out && begin < lead)
+    {
+        const size_t silent = end < lead ? frames : lead - begin;
+        std::memset(out, 0, silent * source.channels * sizeof(short));
+    }
     while (at < source.data_size)
     {
         FVM_SWFMP3Frame packet;
@@ -414,7 +424,10 @@ event_pass(const FVM_SWFSoundInfo &source, size_t skip, unsigned long first, siz
 }
 
 
-/* Validate complete source first so malformed suffixes cannot partially overwrite a range. */
+/* EN: Read a normalized range, checking the complete source before changing
+ * out. Capacity and written count interleaved channel values.
+ * RU: Прочитать нормализованный диапазон. Проверить весь источник до изменения
+ * out. Capacity и written считают чередующиеся значения каналов. */
 FVM_Result fvm_swf_mp3_read(
     const FVM_SWFSoundInfo &source, unsigned long first, size_t frames, short *out, size_t capacity, size_t *written)
 {
@@ -427,25 +440,25 @@ FVM_Result fvm_swf_mp3_read(
     {
         return FVM_UNSUPPORTED;
     }
-    if (!source.data || source.data_size < FVM_MP3_SEEK_BYTES || source.channels < FVM_SWF_SOUND_MONO_CHANNELS ||
+    if (!source.data || source.data_size < FVM_MP3_SEEK_BYTES ||
+        (source.sample_count && source.data_size == FVM_MP3_SEEK_BYTES) || source.channels < FVM_SWF_SOUND_MONO_CHANNELS ||
         source.channels > FVM_SWF_SOUND_STEREO_CHANNELS || first > source.sample_count ||
-        frames > source.sample_count - first || frames > capacity / source.channels || (frames && !out))
+        frames > source.sample_count - first || frames > capacity / source.channels ||
+        frames > (size_t)-1 / (source.channels * sizeof(short)) || (frames && !out))
     {
         return FVM_INVALID_ARGUMENT;
     }
-    unsigned long raw = (unsigned long)source.data[0] | ((unsigned long)source.data[1] << FVM_SWF_SOUND_BYTE_BITS);
-    if (raw >= FVM_SWF_SOUND_SIGN_BIT)
-    {
-        return FVM_UNSUPPORTED;
-    }
-    FVM_Result result = event_pass(source, (size_t)raw, first, frames, 0);
+    const unsigned long raw = (unsigned long)source.data[0] | ((unsigned long)source.data[1] << FVM_SWF_SOUND_BYTE_BITS);
+    const size_t skip = raw < FVM_SWF_SOUND_SIGN_BIT ? (size_t)raw : 0;
+    const size_t lead = raw >= FVM_SWF_SOUND_SIGN_BIT ? (size_t)(FVM_SWF_SOUND_SIGN_RANGE - raw) : 0;
+    FVM_Result result = event_pass(source, skip, lead, first, frames, 0);
     if (result != FVM_OK)
     {
         return result;
     }
     if (frames)
     {
-        result = event_pass(source, (size_t)raw, first, frames, out);
+        result = event_pass(source, skip, lead, first, frames, out);
         if (result != FVM_OK)
         {
             return result;

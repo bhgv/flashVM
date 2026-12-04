@@ -4,6 +4,7 @@
  */
 #define FVM_SCENE_FIXTURE_ONLY
 #include "swf_scene.cpp"
+#include "../src/core/runtime.hpp"
 #include "../src/standard/connection/flv_playback.hpp"
 #include "flashvm/avm1_connections.h"
 #include "flashvm/avm1_data.h"
@@ -123,9 +124,18 @@ void optional_video(FVM_Context *context, const unsigned char *header, size_t he
 
 /* EN: Load the authored SWF's empty named 7×9 screen as a real timeline instance.
  * RU: Загрузить именованный пустой экран 7×9 как экземпляр на шкале времени SWF. */
-FVM_Object *movie_screen(FVM_Context *context, FVM_Object **root)
+FVM_Object *movie_screen(FVM_Context *context, FVM_Object **root, bool network = false)
 {
     Bytes cover, definition, blank;
+    if (network)
+    {
+        Bytes attributes;
+        attributes.push_back(1);
+        attributes.push_back(0);
+        attributes.push_back(0);
+        attributes.push_back(0);
+        tag(cover, 69, attributes);
+    }
     u16(definition, 1);
     u16(definition, 0);
     u16(definition, 7);
@@ -279,6 +289,8 @@ void stream_tick(FVM_Context *context, double elapsed)
     now += elapsed;
     check(fvm_avm1_poll_connections(context, 0) == FVM_OK, "poll owner playback");
 }
+
+#include "avm1_net_stream_rtmp.inc"
 }
 
 
@@ -446,6 +458,7 @@ int main()
             FVM_NOT_FOUND, "close invalidates a queued load");
     invoke(context, screen, "attachVideo", &null_value);
     render(context, root, 0);
+    verify_rtmp_replacement(context, header, sizeof(header));
     fvm_context_destroy(context);
     fvm_runtime_destroy(runtime);
     return EXIT_SUCCESS;
