@@ -20,6 +20,11 @@
  #elif defined (__sun) || (defined (__STDC_VERSION__) && __STDC_VERSION__ >= 199901L)
  #  define FUNC     ((const char*) (__func__))
  #else
+@@ -176,3 +176,3 @@
+ #   define PIXMAN_DEFINE_THREAD_LOCAL(type, name)			\
+-    static __declspec(thread) type name
++    static __declspec(thread) type name;
+ #   define PIXMAN_GET_THREAD_LOCAL(name)				\
 --- a/pixman/pixman-fast-path.c
 +++ b/pixman/pixman-fast-path.c
 @@ -2405,10 +2405,10 @@
